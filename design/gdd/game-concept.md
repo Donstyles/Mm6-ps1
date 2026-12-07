@@ -1,0 +1,457 @@
+# Game Concept: The Folded Kingdom (working title)
+
+*Created: 2026-12-07*
+*Status: Draft*
+
+> **Creative Director Review (CD-PILLARS)**: REVISED 2026-12-07 — returned CONCERNS; all four requested changes applied. Pillar 5 was reworded again afterwards at the owner's direction (1999 limits per object, modern scene scale) and that wording has NOT been re-reviewed.
+> **Art Director Review (AD-CONCEPT-VISUAL)**: STRONG 2026-12-07 — the art director recommended a different direction (Cut-Paper Mountain); the owner chose Moss and Mortar. Mitigations for its rated weaknesses are recorded under Visual Identity Anchor.
+> **Technical Director Review (TD-FEASIBILITY)**: CONCERNS (accepted) 2026-12-07 — engine-specific feasibility NOT ASSESSED, because no engine is chosen.
+> **Producer Review (PR-SCOPE)**: OPTIMISTIC 2026-12-07 — adjustments applied (owner playtest time, tier structure, MVP order). Estimates are uncalibrated.
+
+---
+
+## Elevator Pitch
+
+> It's a first-person party RPG where you lead four heroes through a mountain
+> kingdom built as one interlocking knot, kicking open shortcut after shortcut
+> on the way to its sealed heart.
+
+In the owner's words: "an original first-person, party based, open world fantasy
+RPG developed by a AAA game studio in 1999 ... Low poly. PlayStation or n64 3d
+graphics."
+
+---
+
+## Core Identity
+
+| Aspect | Detail |
+| ---- | ---- |
+| **Genre** | First-person party RPG; open-world action RPG with an interlocked world |
+| **Platform** | PC (Steam / Epic), mouse and keyboard plus controller |
+| **Target Audience** | Explorers who want a dense handcrafted world to learn by heart; see Target Player Profile |
+| **Player Count** | Single-player |
+| **Session Length** | 1 to 2 hours |
+| **Monetization** | None yet (project goal: hobby) |
+| **Estimated Scope** | Large (30-60+ months to the full vision, AI agent team directed by one owner; smallest shippable tier 10-24 months). Producer's estimate, low confidence, not calibrated to measured pace; re-estimate after MVP steps 1 and 2. |
+| **Comparable Titles** | Might and Magic VI, Dark Souls, The Legend of Zelda: Ocarina of Time. Sales and audience: not researched. |
+
+---
+
+## Core Fantasy
+
+Holding an entire handcrafted land in your head, and realising the tower you see
+from the valley is where you will stand ten hours later.
+
+You are four people you chose, walking into a kingdom nobody will explain to you.
+Every road is open, most of them will kill you today, and each one you survive
+ends by opening a way home. The reward is not a number going up; it is the moment
+a place that once ended your journey becomes a path you stroll through.
+
+---
+
+## Unique Hook
+
+It's like a late-90s first-person party RPG, AND ALSO the open world is a single
+dense place folded on itself: lifts, gates barred from the far side and broken
+bridges tie every region back to one sanctuary, and the sealed heart of the
+kingdom is visible from that sanctuary on day one.
+
+Why this hook and not another: density comes from layout rather than acreage, so
+a world small enough to build can still feel endless. Alternatives considered
+and set aside during brainstorming: discovery as currency in a map-making game
+(The Cartographers' Charter), a keep rebuilt from loot and defended in sieges
+(Marchwarden), seven theatrical tyrants each with a song (Court of Masques),
+skill teachers as the plot (The Last Masters), and a combat-first design (Four
+Against the Dusk). The theatrical tone and the four-button party survive from
+those as Pillars 5 and 4.
+
+---
+
+## Player Experience Analysis (MDA Framework)
+
+### Target Aesthetics (What the player FEELS)
+
+| Aesthetic | Priority | How We Deliver It |
+| ---- | ---- | ---- |
+| **Sensation** (sensory pleasure) | 5 | Period look with modern scene scale; a signature sound for every place and villain; the thud of a committed blow landing |
+| **Fantasy** (make-believe, role-playing) | 4 | A party of four you chose and built; a kingdom with its own names and history |
+| **Narrative** (drama, story arc) | 3 | Told by places, masters and staged villains, in whatever order the player arrives; no quest log leading the way |
+| **Challenge** (obstacle course, mastery) | 2 | No enemy scaling; readable but lethal enemies; four separately timed heroes |
+| **Fellowship** (social connection) | N/A | Single-player |
+| **Discovery** (exploration, secrets) | 1 | One interlocked world; shortcuts, hidden masters, relics; landmarks you see long before you reach them |
+| **Expression** (self-expression, creativity) | 6 | Party composition and which masters' teachings each hero takes |
+| **Submission** (relaxation, comfort zone) | N/A | The sanctuary is a rest between pushes, not a mode of play |
+
+### Key Dynamics (Emergent player behaviors)
+
+- Players build a mental map and predict connections ("that barred gate must come out by the mill").
+- Players probe a road, read that it is too dangerous, retreat, and try another.
+- Players return to an old danger once stronger, and enjoy the reversal.
+- Players plan party builds around the masters they have found so far.
+- Players learn each enemy's tells and sequence four heroes' actions against them.
+
+### Core Mechanics (Systems we build)
+
+1. **The folded world.** One continuous space with physical shortcuts (lifts, far-side gates, bridges) around a central sanctuary.
+2. **Four committed hands.** Real-time first-person combat where the party moves as one body and each hero's attack or spell is a separate act with wind-up and recovery.
+3. **Progression by finding.** Skills taught by masters hidden in the world, placed relics and spells; nothing scales to the party.
+4. **Rest shrines.** Resting restores the party and resets enemies that are not permanently dealt with.
+5. **The sanctuary.** The place to train, trade and resupply, which fills with the people you find.
+6. **Staged entrances.** Every place and villain is introduced with a composed moment and a signature sound.
+
+---
+
+## Player Motivation Profile
+
+### Primary Psychological Needs Served
+
+| Need | How This Game Satisfies It | Strength |
+| ---- | ---- | ---- |
+| **Autonomy** (freedom, meaningful choice) | Every road is open from the first minute; the party is the player's own design | Core |
+| **Competence** (mastery, skill growth) | Places that killed you become routes; each shortcut is proof; enemy tells are learned | Core |
+| **Relatedness** (connection, belonging) | The party as your people; the sanctuary filling up; villains who know you are coming | Supporting |
+
+### Player Type Appeal (Bartle Taxonomy)
+
+- [x] **Achievers** (goal completion, collection, progression) — How: mastery tiers from masters, every shortcut opened, the sealed heart as a visible final goal.
+- [x] **Explorers** (discovery, understanding systems, finding secrets) — How: the primary audience; the whole game is learning one place by heart.
+- [ ] **Socializers** (relationships, cooperation, community) — How: not served; single-player.
+- [ ] **Killers/Competitors** (domination, PvP, leaderboards) — How: not served.
+
+In Quantic Foundry's terms the lead motivations are Discovery and Fantasy, with
+Challenge second.
+
+### Flow State Design
+
+- **Onboarding curve**: The game opens in the sanctuary with the sealed heart in view. The gentlest road shows a gate barred from the far side within minutes, and the first shortcut opens within the first session. A clearly too-strong monster is visible early on another road, to teach that danger is the gate.
+- **Difficulty scaling**: None by level. The player sets difficulty by choosing a road; danger grows with distance and depth from the sanctuary.
+- **Feedback clarity**: Shortcuts opened, masters found, and old dangers that have become easy.
+- **Recovery from failure**: The party returns to the last rest shrine. What dying costs is not decided yet (see Open Questions); it must be settled in the first system design, because it is what prices the player's nerve.
+
+---
+
+## Core Loop
+
+### Moment-to-Moment (30 seconds)
+Read the space, pick your ground, and strafe around a pack while timing each
+hero's committed swing or spell against the enemy's tells. Movement is always
+free; damage has to be earned. The owner asked for a blend of deliberate, weighty
+combat and fast free-flowing skirmish, and this is that blend: quick feet, heavy
+hands.
+
+### Short-Term (5-15 minutes)
+Push from a known safe point into unknown ground while health, mana and supplies
+drain. The pull is "one more corner": a tower through the trees, a gate barred
+from the far side. The choices are which road, what to spend, and when to turn
+back.
+
+### Session-Level (30-120 minutes)
+Leave the sanctuary, choose a road, press on until a shortcut opens or a rest
+shrine is reached, then return to train, sell and resupply. Natural stopping
+points are the shortcut kicked open, the new shrine, and the trip home. The
+reason to come back is the place you saw and could not reach, or the road that
+was too dangerous today.
+
+### Long-Term Progression
+The party grows through skills taught by masters hidden across the kingdom, plus
+gear and spells found in the world. Because nothing scales, getting stronger
+means more of the map becomes survivable. The long-term goal is the sealed heart;
+it opens with things found out in the world, not with story flags, and the game
+is done when the party stands inside it.
+
+### Retention Hooks
+- **Curiosity**: Landmarks seen but not reached; gates seen from the wrong side; roads abandoned as too dangerous.
+- **Investment**: A party built by hand; a web of opened shortcuts; a sanctuary that has filled up.
+- **Social**: None in the game.
+- **Mastery**: Enemies and villains to learn; old dangers to overturn.
+
+---
+
+## Game Pillars
+
+### Pillar 1: One Place, Folded
+The kingdom is one continuous handcrafted space that loops back on itself, and
+anything you can see, you can eventually stand on.
+
+*Design test*: If we're debating a new standalone area or a new connection
+between existing ones, this pillar picks the connection. If we're debating a
+skybox backdrop or a real, reachable landmark, it picks the landmark.
+
+*Owner's clarification*: Not every region has to be visible from the sanctuary.
+Enclosed regions such as catacombs or a deep wood cannot be looked into from
+outside. What is hidden is not promised; what is shown is.
+
+### Pillar 2: Danger Is the Only Gate
+Every road is open from the first minute. No door ever keeps you from new ground;
+one-way gates only shorten roads you could already walk. Only the party's
+strength and the player's nerve decide where they go.
+
+*Design test*: If we're debating a locked door or a monster too strong for now,
+this pillar picks the monster, and that monster must read as too strong before
+it is fought.
+
+### Pillar 3: Earned by Finding
+Power comes mainly from what you discover (teachers, relics, shortcuts); fighting
+may sustain the party but never beats exploring as the way to grow.
+
+*Design test*: If we're debating experience from repeat kills or a reward placed
+in the world, this pillar picks the placed reward. There must always be another
+road to try.
+
+### Pillar 4: Free Feet, Four Committed Hands
+The party moves as one body and can always reposition; each hero's attack or
+spell is a separate, committed, timeable act with a price if mistimed.
+
+*Design test*: If we're debating a quick safe attack or a slower one that can be
+punished, this pillar picks the one that can be punished. If we're debating one
+party-wide attack button or a per-hero action, it picks per-hero.
+
+### Pillar 5: A 1999 Showpiece
+Every place and villain gets an entrance, a signature sound and a moment. Each
+object is built to 1999 limits (polygons, texture size); the number of objects,
+effects and moving things on screen is not limited.
+
+*Design test*: If we're debating more detail or better staging, this pillar
+picks staging. For a single object, a period technique beats a modern one. For
+scene scale, effects, dynamics and usability, modern is fine; usability always
+respects the player's time.
+
+### Intended tensions
+- Pillar 2 lets the player wander into death; Pillar 3 rewards wandering.
+- Pillar 5 wants spectacle; its own per-object limits ration it.
+- Pillar 1 wants long sightlines; the chosen art direction and period haze hide them.
+- Pillar 2's any-order roads work against staged story beats, which must land whichever way the player arrives.
+
+### Anti-Pillars (What This Game Is NOT)
+
+- **NOT enemy scaling**: it would compromise Danger Is the Only Gate.
+- **NOT quest markers or free fast travel**: it would compromise One Place, Folded. Getting around quickly comes from shortcuts the player has physically opened.
+- **NOT procedural or filler regions**: it would compromise One Place, Folded.
+- **NOT respawn farming as the best way to grow**: it would compromise Earned by Finding.
+- **NOT turn-based or pause-and-queue party combat**: it would compromise Free Feet, Four Committed Hands. Fights are always real time.
+- **NOT one avatar with followers**: the party the player built is the protagonist.
+- **NOT normal maps or high-resolution textures**: it would compromise A 1999 Showpiece. Dynamic shadows and modern scene scale are the allowed exceptions.
+- **NOT any name, place, character or map from an existing game**: this is an original work, and that binds every department.
+
+---
+
+## Visual Identity Anchor
+
+**Direction: Moss and Mortar**
+
+**Visual rule**: Everything built is losing to everything growing; read who holds
+a place by what grows on it.
+
+**Supporting principles**
+
+1. **Growth tells history; upkeep tells danger.** Overgrowth means long abandoned, which is where finds lie. Scrubbed stone, fresh timber and trampled ground mean something holds this place.
+   *Design test*: If we're debating a sign or marker or a change in what grows, pick the growth.
+2. **The fold breaks the canopy.** Landmarks rise above the treeline as real, reachable geometry. Every wood breaks onto an overlook where the mountain reads in haze bands. A monster that bars a road stands in a clearing or a gap, so it reads before the fight.
+   *Design test*: If we're debating a denser wood or a sightline to a landmark, pick the sightline.
+3. **One fictional 1999 machine, fenced.** Hard unfiltered texels and dither; stable geometry, correct texture perspective and graded haze. Each object keeps a period budget; scenes may hold modern numbers of objects, effects and moving things.
+   *Design test*: If we're debating more detail on one object or more objects and better staging, pick the objects and the staging.
+
+**Colour philosophy**: Naturalistic greens, ochres and lichen greys, with season
+as each region's identity (a spring wood, an autumn wood, a winter pass). The
+sealed heart is the only plumb, clean, ungrown structure in the kingdom and owns
+one colour nothing else uses. No meaning is carried by hue alone.
+
+**Mood**: Hushed, damp and intimate, like a garden gone wild; wonder at small
+scale, such as a shrine in a birch wood.
+
+**Rendering rules chosen by the owner**
+- Hybrid machine: PlayStation-side hard texels and dither, N64-side stable geometry, correct perspective and graded haze. No vertex wobble or texture warp by default.
+- Fidelity: 1999 detail and textures per object; modern limits on drawn objects, effects and dynamics.
+- Dynamic shadows: cast by moving things only (characters, creatures, moving machinery). The world's own shadows are baked.
+- Shadow rules from the art director: hard edge always; one flat tone per region; edges do not crawl; characters do not shadow themselves; fog covers shadows at distance.
+
+**Starting figures** (the art director's first feel, to be fixed in the art bible
+once an engine exists): an internal picture of about 360 lines upscaled without
+smoothing; 64 px texture tiles, 128 px for hero surfaces; roughly 300-600
+triangles for creatures, 800-1,500 for villains, 300-800 for a landmark building.
+
+**World rules that follow from the pillars**
+- Landmarks are real geometry in their true place, never painted into the sky.
+- Gates are grilles, not slabs: a one-way gate shows the ground beyond and the bar on its far side, so it reads as a promise and never as a lock.
+- Shortcut hardware shares one material and shape signature across the kingdom.
+- Entrances play once; roads are re-walked many times and nothing staged may hold the player on a return visit.
+- Mood attaches to place, never to story progress, because roads can be walked in any order.
+
+**References**: Six images supplied by the owner are in `references/`. They guide
+mood and composition only (a path leading to a threshold; a landmark in haze;
+mossy stone; one atmospheric hue per scene). Three of them exceed a 1999
+per-object budget. None of their layouts or assets are to be reproduced. Nothing
+in them anchors characters, creatures, villains, interiors, night or interface.
+
+**Recorded disagreement**: The art director rated Moss and Mortar the most
+labour-heavy of three directions and the weakest for One Place, Folded, because
+canopy and mist hide the fold. Principle 2 above is the mitigation. Each region
+needs its own plant set and three growth states of its stonework.
+
+---
+
+## Inspiration and References
+
+| Reference | What We Take From It | What We Do Differently | Why It Matters |
+| ---- | ---- | ---- | ---- |
+| Might and Magic VI | A free-roaming first-person party; skills taught by masters you have to find; running real-time fights | No turn-based mode; one folded world instead of separate maps; our own world, names and characters | Shows a self-built party and open roads can carry a long game |
+| Dark Souls | An interlocked world, shortcuts home, a hub, readable lethal enemies, regions hidden from the hub | First person, a party of four, power from finding rather than kills, an overgrown daylight tone | Shows density can come from layout |
+| The Legend of Zelda: Ocarina of Time | Sense of place; dungeons as set pieces; the landmark you see long before you reach it | No item gates | Shows period 3D can stage memorable places |
+| Stronghold Crusader | Castles as characters; rivals with showmanship | No building or strategy layer | Informs masonry and villain staging |
+| A villain's musical number in Baldur's Gate 3 | Theatricality: a villain with a signature song and a grand entrance | Every place and villain gets an entrance and a signature sound, inside 1999 staging | The emotional target for entrances |
+
+How well any of these sell or how large their audiences are: not researched.
+
+**Non-game inspirations**: Overgrown ruins and walled gardens; stagecraft (the
+entrance, the held beat, a motif per character).
+
+---
+
+## Target Player Profile
+
+| Attribute | Detail |
+| ---- | ---- |
+| **Age range** | Not researched; assumed adults who played or admire late-90s and early-2000s RPGs |
+| **Gaming experience** | Mid-core to hardcore |
+| **Time availability** | Sessions of 1 to 2 hours |
+| **Platform preference** | PC |
+| **Current games they play** | Interlocked-world action RPGs, classic party RPGs, 3D action-adventures |
+| **What they're looking for** | A dense handcrafted world to learn by heart, a party to build, and no hand-holding |
+| **What would turn them away** | Wanting quest markers and a guided story, turn-based tactics, a relaxed low-stakes game, or multiplayer |
+
+---
+
+## Technical Considerations
+
+| Consideration | Assessment |
+| ---- | ---- |
+| **Recommended Engine** | None recommended here. The owner has no preference; `/setup-engine` chooses against the requirements below. |
+| **Key Technical Challenges** | Real-time four-hero combat feel (go/no-go); creature and animation volume; saves that survive years of world edits; one continuous world with long sightlines; period rendering with dynamic shadows; RPG menus for four heroes with full controller support |
+| **Art Style** | 3D stylized: period low-poly on a fictional 1999 console |
+| **Art Pipeline Complexity** | High (custom 3D). Source undecided: owner-supplied, hand-made, generated then cleaned up, or a mix. Licence terms of any generation service and store AI-content disclosure rules: not researched. |
+| **Audio Needs** | Music-heavy, with a signature sound per place and villain. No source identified yet. |
+| **Networking** | None |
+| **Content Volume** | Full vision: a sanctuary plus 8-10 regions, 10-12 dungeons, 6-8 staged villains, creature families on 12-15 shared skeletons, about 30-50 hours |
+| **Procedural Systems** | None (anti-pillar) |
+
+**What the engine must be able to do** (technical director; test candidates
+against these at `/setup-engine`):
+1. Custom rendering: unlit vertex-colour shading that can still read dynamic shadows, a low-resolution picture with unsmoothed upscale, interface at native resolution, custom banded haze.
+2. Large-world support: precision at mountain scale; manual far versions of landmarks; long draw distance.
+3. A first-person controller that is reliable on lifts and moving platforms; pathfinding with links and dynamic blockers.
+4. Rebindable input treating keyboard and mouse and controller equally, with several buttons held at once.
+5. Shared skeletons and retargeting; animation events for tell and hit frames; fast reimport from modelling tools.
+6. Stable per-object identifiers that survive scene edits; versioned saves.
+7. Editor scripting for in-house tools and headless runs for automated tests.
+8. Steam and Epic integration with controller glyphs.
+9. A version policy that can be lived with for years.
+
+**Production assumptions**: The game is built by AI agents in this repository.
+The owner directs, supplies some assets, and has committed 10-20 hours a week to
+playing and judging feel, look and sound. Approvals are batched: whole changesets
+approved once or twice a day in guided mode.
+
+---
+
+## Risks and Open Questions
+
+### Design Risks
+- Four separately timed heroes with free movement may not feel good, especially on a controller. This is the go/no-go for the concept; failure means returning to Pillar 4, not a technical fix.
+- With no markers and any-order roads, players may feel lost or miss the story.
+- The chosen art direction hides the fold that Pillar 1 depends on.
+- Balance in a non-scaling world that can be played in any order.
+- What dying costs is undecided, and it prices the player's nerve.
+
+### Technical Risks
+Ranked by the technical director (verdict: CONCERNS):
+1. Real-time four-hero combat: HIGH. Readability and input load, not hit detection.
+2. Creature, animation and asset volume: HIGH as production risk. Several hundred clips at dozens of creatures.
+3. Persistent state and long-lived saves: MEDIUM, HIGH cost if built late.
+4. Continuous world, sightlines and far landmarks: MEDIUM, probably easier than it looks at period budgets.
+5. Period rendering with dynamic shadows: MEDIUM, engine-dependent.
+6. Solo tooling (blockout, sightline checks, loop graph): MEDIUM.
+7. Any-order arrival: LOW technically, MEDIUM for design and testing.
+Also: RPG menu volume, lifts and moving platforms in first person, testing a 30-50 hour game, engine version churn over years.
+Engine-specific feasibility: NOT ASSESSED until an engine is chosen.
+
+### Market Risks
+- Nothing about the market has been researched: audience size, comparable sales, store policy, or whether a 5-8 hour first tier is commercially viable. The project goal is hobby, so this affects a later release decision, not the concept.
+
+### Scope Risks
+Ranked by the producer (verdict: OPTIMISTIC):
+1. Owner judgement time is the critical path: combat feel, the look on real hardware, playtests, sound, approvals.
+2. The combat go/no-go.
+3. Creature animation volume through an unproven pipeline.
+4. Tier boundaries in a one-knot world.
+5. Moss and Mortar art labour across every region.
+6. Whether an engine can be run and screenshotted in the cloud containers the agents work in is unverified; if not, every visual check falls to the owner.
+7. No named source for music and signature sounds.
+8. Menu volume; balance and testing; no deadline and a hobby goal mean additions face no natural brake.
+
+### Open Questions
+- What does dying cost? Decide in the first system design.
+- Do kills grant any experience at all? Decide with the progression design.
+- Is there any travel between rest shrines, or only physical shortcuts?
+- What opens the sealed heart, and how many of those things are there?
+- Fixed time of day per region, or a day cycle? (The art director favours fixed.)
+- How is one hero's committed act shown with no visible hands: portraits, overlays, sound?
+- Does the party cast a shadow on the ground? Does it carry a light?
+- Are entrances a short camera move or seen in first person?
+- Which regions are the hidden ones (catacombs, deep wood), and how do later tiers join the inner fold without a locked door? For creative-director and level-designer.
+- May the first tier ship with fewer stonework growth states? For art-director.
+- What is the edge of the world in the fiction?
+- Which engine, which 3D art source, which music source?
+
+---
+
+## MVP Definition
+
+**Core hypothesis**: Pushing out from a sanctuary through dangerous ground with a
+four-hero real-time party, and opening a shortcut home, is satisfying on both
+mouse and keyboard and controller.
+
+**Required for MVP** (in this order):
+0. An engine run-and-screenshot test in the agents' cloud container, done with `/setup-engine`.
+1. A grey-box combat room: three enemy types (one slow and readable, one fast, one ranged) and four heroes with one or two committed actions each. The owner playtests both control schemes. This is an explicit go/no-go; pass means testers time actions against tells without watching the interface after about 15 minutes, and the controller scores about as well as mouse and keyboard. In parallel: three creatures timed through the full art pipeline.
+2. A grey-box of the visible mountain at final scale: the sealed heart visible from the sanctuary, one distant landmark actually reachable, frame time and memory measured.
+3. A save that survives a world edit, as an automated test.
+4. A two-region loop with one lift and one far-side gate, one rest shrine, one hidden master, one clearly too-strong enemy, and a stub villain entrance tested from both directions.
+5. A menu proof: one hero's equipment and spell screen driven entirely by controller.
+6. One signature sound and one music cue made through whichever route is chosen.
+
+**Explicitly NOT in MVP** (defer to later):
+- Final art beyond the two-region loop.
+- A polished villain; more than three enemy types plus the too-strong one.
+- Full menus, the economy, the story.
+
+### Scope Tiers (if budget/time shrinks)
+
+Estimates are the producer's, in calendar time, low to very low confidence, and
+assume the owner's 10-20 hours a week and daily batched approvals.
+
+| Tier | Content | Features | Timeline |
+| ---- | ---- | ---- | ---- |
+| **MVP** (proof, not shippable) | Combat room, grey-box mountain, two-region loop | Core loop only | 10-20 weeks |
+| **Tier 1: the inner fold** (smallest shippable game) | Sanctuary plus 3 regions in complete loops, 2 dungeons, 2 villains, 5 creature skeletons, the sealed heart reachable; about 5-8 hours | Every system | 10-24 months in total |
+| **Tier 2** | Adds 2 regions, 3 dungeons, 2 villains, 3 skeletons; about 15-20 hours | Same systems | 18-42 months in total |
+| **Tier 3: full vision** | Sanctuary plus 8-10 regions, 10-12 dungeons, 6-8 villains, 12-15 skeletons; about 30-50 hours | Same systems | 30-60+ months in total |
+
+**Tier rules**
+- Each tier is a finished game with every loop complete. Never ship part of a tier.
+- Per the owner, later-tier regions are enclosed ones (catacombs, a deep wood) that cannot be looked into from the inner fold, so a smaller release shows nothing it cannot deliver.
+- Tier 1 is smaller in content, not in systems: it carries all of the expensive systems.
+
+---
+
+## Next Steps
+
+- [ ] `/prototype` — a playable browser sketch of the core loop, combat room first, before any engine
+- [ ] `/setup-engine` — choose the engine against the requirements above; include the run-and-screenshot test
+- [ ] `/art-bible` — the visual identity, from the Visual Identity Anchor
+- [ ] `/design-review design/gdd/game-concept.md` — check the concept is complete; includes the creative director's look at Pillar 5 as reworded
+- [ ] The `creative-director` agent — refine the pillars
+- [ ] `/map-systems` — systems, dependencies and design order
+- [ ] `/design-system [system-name]` — one design document per system, with `/design-review` after each
+- [ ] `/create-architecture`, then `/architecture-decision` per decision, then `/architecture-review`
+- [ ] `/vertical-slice` and `/playtest-report` in Pre-Production
+- [ ] `/gate-check` — the stage gate before each new stage
