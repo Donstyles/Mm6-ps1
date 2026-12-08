@@ -249,6 +249,7 @@ formulas:
     source: design/gdd/game-flow.md
     referenced_by:
       - design/gdd/game-flow.md
+      - design/gdd/party-movement-and-camera.md
     variables:
       - frame_time
       - max_world_step
@@ -267,6 +268,7 @@ formulas:
     source: design/gdd/input-and-bindings.md
     referenced_by:
       - design/gdd/input-and-bindings.md
+      - design/gdd/party-movement-and-camera.md
     variables:
       - axis_dir
       - stick_shaped
@@ -286,6 +288,7 @@ formulas:
     source: design/gdd/heroes-and-party.md
     referenced_by:
       - design/gdd/heroes-and-party.md
+      - design/gdd/party-movement-and-camera.md
     variables:
       - base
       - flat_total
@@ -403,6 +406,27 @@ formulas:
 #       damage_cap in combat.md clamps at 999."
 #     added: 2026-03-26
 #     revised: ""
+  - name: target_speed
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+    variables:
+      - party_walk_speed
+      - move_length
+      - forward_part
+      - back_factor
+      - careful
+      - ground_factor
+    output_range: [0, 9.0]
+    expression: "party_walk_speed * move_length * (1 - (1 - back_factor) * max(0, -forward_part)) * careful * ground_factor"
+    notes: "Formula 3. How fast the party means to walk, in metres a second.
+      5.0 forwards and sideways and 3.75 straight back with no modifiers.
+      party_walk_speed is a stat of the party in Heroes and party's catalogue
+      (base 5.0, lowest 1.5, highest 9.0); nothing slows the party except a
+      modifier on it. Creature behaviour sets creature speeds against this."
+    added: 2026-12-08
+    revised: ""
 
 
 # ─── CONSTANTS ───────────────────────────────────────────────────────────────
@@ -419,6 +443,7 @@ constants:
     source: design/gdd/game-flow.md
     referenced_by:
       - design/gdd/game-flow.md
+      - design/gdd/party-movement-and-camera.md
     value: 0.10
     unit: seconds
     notes: "The most the world clock may move forward in one frame. A tuning
@@ -511,6 +536,126 @@ constants:
       heard at once; critical_reserve (4) of them are kept for Critical
       sounds. A tuning knob with a safe range of 16 to 64. Systems that make
       many sounds at once plan against it."
+    added: 2026-12-08
+    revised: ""
+  - name: walk_speed_base
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+    value: 5.0
+    unit: metres a second
+    notes: "Rule 5. The base of the stat party_walk_speed. A tuning knob with a safe range of 3.5 to 6.5. Not yet tried in a running game."
+    added: 2026-12-08
+    revised: ""
+  - name: walk_speed_min
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+    value: 1.5
+    unit: metres a second
+    notes: "Rule 5. The lowest value of party_walk_speed. Above nothing on purpose: no condition, load or act can bring the party to a stop (Pillar 4). Safe range 0.8 to 2.5, never 0."
+    added: 2026-12-08
+    revised: ""
+  - name: walk_speed_max
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+    value: 9.0
+    unit: metres a second
+    notes: "Rule 5. The highest value of party_walk_speed. Safe range 6 to 10. The widest gap the party can cross is worked from it."
+    added: 2026-12-08
+    revised: ""
+  - name: back_factor
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+    value: 0.75
+    unit: share of full speed
+    notes: "Rule 4. The party's speed straight backwards. A creature faster than this share of the party's speed catches a party that backs away. Safe range 0.5 to 1."
+    added: 2026-12-08
+    revised: ""
+  - name: body_radius
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+    value: 0.4
+    unit: metres
+    notes: "Rule 1. Half the width of the one body that stands for the party. Every passage the party is meant to use is at least 1.0 m wide (rule 25)."
+    added: 2026-12-08
+    revised: ""
+  - name: body_height
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+    value: 1.8
+    unit: metres
+    notes: "Rule 1. The height of the party's body. Every passage the party is meant to use is at least 2.0 m high (rule 25)."
+    added: 2026-12-08
+    revised: ""
+  - name: eye_height
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+    value: 1.6
+    unit: metres
+    notes: "Rule 1. The height of the view above the body's feet. Also where the sound listener is."
+    added: 2026-12-08
+    revised: ""
+  - name: step_height
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+    value: 0.4
+    unit: metres
+    notes: "Rule 9. The highest rise the party walks up without losing speed, and the highest drop it walks down without leaving the ground. Every stair riser and kerb the party is meant to climb is at or under it (rule 25)."
+    added: 2026-12-08
+    revised: ""
+  - name: max_slope
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+    value: 40
+    unit: degrees
+    notes: "Rule 10. The steepest ground the party can walk on; on steeper ground it slides. Every walked slope is at or under it (rule 25)."
+    added: 2026-12-08
+    revised: ""
+  - name: wade_depth
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+    value: 0.5
+    unit: metres
+    notes: "Rule 13. The deepest water the party can walk through, at 0.6 of its speed. Deeper water is closed and must be marked in the area's data."
+    added: 2026-12-08
+    revised: ""
+  - name: push_speed_max
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+    value: 8
+    unit: metres a second
+    notes: "Rule 15. The fastest another system may push the party. A push fades to nothing over 0.3 s and carries the party at most 1.2 m."
+    added: 2026-12-08
+    revised: ""
+  - name: platform_speed_max
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+    value: 6
+    unit: metres a second
+    notes: "Rule 16. The fastest a lift or other mover that carries the party is expected to move. A faster one is reported as a fault in its data."
     added: 2026-12-08
     revised: ""
 

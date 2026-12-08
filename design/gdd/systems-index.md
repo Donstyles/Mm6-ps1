@@ -223,7 +223,7 @@ commas.
 | # | System Name | Category | Priority | Status | Design Doc | Depends On |
 |---|-------------|----------|----------|--------|------------|------------|
 | 1 | Input and bindings | Core | MVP | Designed | [input-and-bindings.md](input-and-bindings.md) | — |
-| 2 | Party movement and camera | Core | MVP | Not Started | — | 1 Input and bindings; 6 Game flow |
+| 2 | Party movement and camera | Core | MVP | Designed | [party-movement-and-camera.md](party-movement-and-camera.md) | 1 Input and bindings; 6 Game flow; 7 Heroes and party |
 | 3 | World structure and area loading | Core | Vertical Slice | Not Started | — | 4 Period rendering; 26 World state and object identity |
 | 4 | Period rendering | Core | Vertical Slice | Not Started | — | — |
 | 5 | Interaction (inferred) | Core | Vertical Slice | Not Started | — | 1 Input and bindings; 2 Party movement and camera; 6 Game flow |
@@ -403,7 +403,7 @@ Presentation is interface and feedback that wrap them; Polish is meta.
 
 ### Core Layer (depends on foundation)
 
-1. **2 Party movement and camera**: depends on 1, 6.
+1. **2 Party movement and camera**: depends on 1, 6, and on 7 for its walking-speed stat (found when it was designed).
 2. **3 World structure and area loading**: depends on 4, 26.
 3. **9 Hits, damage and defence**: depends on 7.
 4. **27 Save and load**: depends on 6, 26.
@@ -644,10 +644,10 @@ with Creature population (47) after 3 exists.
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 47 |
-| Design docs started | 4 |
+| Design docs started | 5 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 4/13 |
+| MVP systems designed | 5/13 |
 | Vertical Slice systems designed | 0/16 |
 
 ---

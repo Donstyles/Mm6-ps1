@@ -134,6 +134,7 @@ designed yet and may rename or remove it.
 |---|---|---|---|---|
 | Exploring | `move` | Axis pair | Party movement and camera | Decided |
 | Exploring | `look` | Axis pair | Party movement and camera | Decided |
+| Exploring | `walk_slowly` | Button, held | Party movement and camera (its rule 7) | Decided with Party movement and camera |
 | Exploring | `attack` | Button | Hero actions | Owner's decision |
 | Exploring | `quick_spell` | Button | Hero actions | Owner's decision |
 | Exploring | `hero_previous`, `hero_next` | Button | Hero actions | Owner's decision |
@@ -164,6 +165,7 @@ for any brand. All of these are starting values to be judged in the combat room.
 |---|---|---|
 | `move` | W, A, S, D (second slot: arrow keys) | Left stick |
 | `look` | Mouse movement | Right stick |
+| `walk_slowly` | Left Shift, held | Left stick click, held |
 | `attack` | Left mouse button | Right trigger |
 | `quick_spell` | Right mouse button | Left trigger |
 | `hero_previous` / `hero_next` | Mouse wheel up / down | Left bumper / right bumper |
@@ -189,7 +191,7 @@ Why this layout:
   exploring, step to another tab in a menu.
 - On mouse and keyboard no finger that moves the party (W, A, S, D) is needed
   for an act: the right hand attacks, casts and steps heroes on the mouse.
-- The d-pad, the stick clicks and the left face button are left free in
+- The d-pad, the right stick click and the left face button are left free in
   Exploring for systems not yet designed.
 
 Alternatives considered: one button per hero (four shoulder buttons, or Shift,
@@ -258,7 +260,7 @@ read raw, with no smoothing and no acceleration added. See Formulas.
 fires once, waits `nav_repeat_delay`, then fires every `nav_repeat_interval`.
 
 **13. Hold or toggle.** Every held button action has a player option to work as
-a toggle instead. Today that is `free_pointer`. Any system that adds a held
+a toggle instead. Today that is `free_pointer` and `walk_slowly`. Any system that adds a held
 action gets the same option without asking.
 
 **14. Keys by position.** Default keyboard bindings are defined by where a key
@@ -1030,7 +1032,8 @@ given for them. Each row is a claim the other document must confirm or change.
 | Each mode names one context | `design/gdd/game-flow.md` | Rule 11, the table of modes | State trigger |
 | Device and focus events lead to a pause | `design/gdd/game-flow.md` | Rule 17 | Ownership handoff |
 | The world is stopped in every Menu and Conversation mode, so those contexts need no `move` or `look` | `design/gdd/game-flow.md` | Rule 11, the pause level of each mode | Rule dependency |
-| `move` and `look` become walking and turning | 2 Party movement and camera (not yet written) | Walk speed, turn speed, degrees for each unit of mouse travel, whether the view tilts | Ownership handoff |
+| `move` and `look` become walking and turning | `design/gdd/party-movement-and-camera.md` | Walk speed (its formula 3), turn speed (formula 1), degrees for each unit of mouse travel (formula 2), the tilt and its limit (rule 3) | Ownership handoff |
+| `walk_slowly`, added under rule 19 | `design/gdd/party-movement-and-camera.md` | Its rule 7. Context Exploring; a held button; defaults in rule 5; player-facing name "Walk slowly", text key `action_walk_slowly` until the text system names its keys | Ownership handoff |
 | A pick of a hero who is not ready is refused | 8 Hero actions (not yet written) | The rule for who is up and what "ready" means | Rule dependency |
 | A press with nobody ready may or may not be remembered | 8 Hero actions (not yet written) | Its rule for early presses | Rule dependency |
 | `use` acts on something in reach | 5 Interaction (not yet written) | What can be used | Ownership handoff |

@@ -855,7 +855,7 @@ design and are not in the index:
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
-| 2 Party movement and camera | It would depend on this | Soft. Adds the party's walking speed as a stat so that modifiers can reach it. The index states this as the contract "Combined stats" without listing the dependency. |
+| 2 Party movement and camera | It depends on this | Hard for system 2. It adds `party_walk_speed` to the catalogue at start-up (bearer the party, tier 3, base 5.0, lowest 1.5, highest 9.0, step 0.01) and reads its final value; see `design/gdd/party-movement-and-camera.md`, rule 5. The index now lists the dependency. |
 | 23 Placed rewards and loot | It would depend on this | Soft. Raises natural values when a find grants one. |
 | 27 Save and load | It would depend on this | Hard. Saves each hero's record and starts a build from it. |
 | 31 Combat presentation and feedback | It would depend on this | Soft. Hears the announcements for falls, rises and harm. |

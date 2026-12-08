@@ -449,7 +449,7 @@ A single sound never sleeps: one that cannot be heard now is not owed later.
 | System | Comes in | Goes out | Who owns what |
 |---|---|---|---|
 | 6 Game flow | Every announcement, with the level in force. The three clocks. | Nothing | Game flow owns the level and the clocks. This system owns what sound does at each level (rules 6 to 9). World speed is read by nobody here (rule 8). |
-| 2 Party movement and camera | The view's position and facing, every frame | Nothing | System 2 owns the view. This system only listens from it. Provisional: system 2 is not written. |
+| 2 Party movement and camera | The view's position and facing, every frame. Requests for its footfalls, landings, slides and wading (its Visual/Audio Requirements). | Nothing | System 2 owns the view and the list of its own sounds. This system only listens from the view and mixes what is asked for. |
 | 7 Heroes and party | A hero's slot, 1 to 4, and `party_size` | Nothing | Heroes and party owns slots. Its voice sets and cues are requests; they become definitions in system 31's list. |
 | 31 Combat presentation and feedback | Its definitions and its requests | The reason when a request is refused. The announcement of rule 21. | System 31 owns which event makes which sound, at which importance. This system owns whether it is heard and what is lowered for it. |
 | 30 HUD | Its definitions and requests for HUD cues | The announcement of rule 21, where the HUD is the named visible equivalent | The HUD owns what it shows. |
@@ -788,7 +788,7 @@ More relations came out of this design and are not in the index:
 |--------|-----------|---------------------|
 | 6 Game flow | This depends on it | Hard. Rules 6 to 9 need its announcements and its three clocks. Game flow's document already names this system as a listener ("Soft. Each hears the announcements"). The index says this system "depends on no game rule"; this one is new. |
 | 7 Heroes and party | This depends on it | Soft. Slot placement reads a hero's slot and `party_size`. Without it, heroes' sounds come from the middle. |
-| 2 Party movement and camera | This would depend on it | Hard. The listener is its view. Not yet written. |
+| 2 Party movement and camera | This depends on it; it depends on this | Hard for this system: the listener is its view (its rule 22). Soft for system 2: its footfalls and landings are silent without this system. |
 | 3 World structure and area loading | This would depend on it | Soft. The listener's place and its room sound; notice that an area unloads. Without it there is one room sound, Open air. |
 | 39 Staged entrances | It would depend on this | Soft. A performer's sounds follow the stage clock. |
 | 30 HUD, 42 Accessibility options | They would depend on this | Soft. Each may listen to the announcement of rule 21. |
@@ -1018,7 +1018,7 @@ Rules for those screens:
 | Which event makes which sound, at which importance | 31 Combat presentation and feedback (not yet written) | Its list of definitions | Ownership handoff |
 | What music plays and when it changes | 37 Music and signature sounds (not yet written) | Its cues | Ownership handoff |
 | The background sound of each region | 45 Region atmosphere and weather (not yet written) | Its backgrounds and weather loops | Ownership handoff |
-| The view the listener follows | 2 Party movement and camera (not yet written) | The view's position and facing | Data dependency |
+| The view the listener follows | `design/gdd/party-movement-and-camera.md` | Rule 22: the view's position and facing, readable each frame | Data dependency |
 | A place's room sound | 3 World structure and area loading, or 45 (not yet written) | Open | Ownership handoff |
 | An entrance's performers | 39 Staged entrances (not yet written) | Its staging rules | Data dependency |
 | Showing sounds on screen | 42 Accessibility options (not yet written) | Any captions or direction marks | Ownership handoff |
