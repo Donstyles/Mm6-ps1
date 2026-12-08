@@ -45,6 +45,10 @@ concept's Tier 1 content.
 - World time: "Fixed time per region".
 - Journal: "A record, not a guide".
 - Tiering: "Combat first".
+- Controls: "Attacking or using a spell switches to the next ready character. I
+  say attack and quick spell are the right shoulder Buttons." A ready hero can
+  be stepped to or picked, "but unready Heroes can't be picked that way".
+  Pillar 4's design test was amended to match.
 
 The owner's 21 menu screenshots in `references/interface/` were read as evidence
 of which systems the owner wants. Names, numbers, terms and content are this
@@ -53,8 +57,9 @@ game's own.
 ### Core
 
 - **1 Input and bindings.** Keyboard, mouse and controller treated equally,
-  every action rebindable, several buttons held at once. It comes first because
-  Pillar 4 asks one player to drive four heroes and the feet at once.
+  every action rebindable, several buttons held at once. Attack and quick spell
+  act through the hero who is up. It comes first because Pillar 4 asks one
+  player to drive four heroes and the feet at once.
 - **2 Party movement and camera.** The party walks, strafes and looks as one
   first-person body, and rides moving platforms. Pillar 4's "free feet".
 - **3 World structure and area loading.** Regions are separate areas joined by
@@ -217,7 +222,7 @@ commas.
 
 | # | System Name | Category | Priority | Status | Design Doc | Depends On |
 |---|-------------|----------|----------|--------|------------|------------|
-| 1 | Input and bindings | Core | MVP | Not Started | — | — |
+| 1 | Input and bindings | Core | MVP | Designed | [input-and-bindings.md](input-and-bindings.md) | — |
 | 2 | Party movement and camera | Core | MVP | Not Started | — | 1 Input and bindings; 6 Game flow |
 | 3 | World structure and area loading | Core | Vertical Slice | Not Started | — | 4 Period rendering; 26 World state and object identity |
 | 4 | Period rendering | Core | Vertical Slice | Not Started | — | — |
@@ -636,10 +641,10 @@ with Creature population (47) after 3 exists.
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 47 |
-| Design docs started | 0 |
+| Design docs started | 1 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 0/13 |
+| MVP systems designed | 1/13 |
 | Vertical Slice systems designed | 0/16 |
 
 ---
@@ -648,6 +653,8 @@ with Creature population (47) after 3 exists.
 
 - [ ] Design MVP-tier systems first, in the order above (`/design-system [system-name]` or `/map-systems next`)
 - [ ] After systems 1, 6 and 7 are designed, record the pace and re-estimate
-- [ ] Run `/design-review` on each completed GDD
+- [ ] Run `/design-review` on each completed GDD. Waiting: `design/gdd/input-and-bindings.md` (system 1), in a fresh session
+- [ ] When 6 Game flow and 31 Combat presentation and feedback are designed, decide whether each depends on 1 Input and bindings. System 1's document found both relations; this index lists neither
+- [ ] System 1 has interface requirements (the bindings screen, input options, prompts that follow the device): run `/ux-design` for those screens before writing epics
 - [ ] Run `/gate-check technical-setup` when the 13 MVP systems are designed and reviewed
 - [ ] Prove the highest-risk systems early: the combat room first, then the grey-box mountain and the save that survives a world edit

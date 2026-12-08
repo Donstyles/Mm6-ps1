@@ -54,7 +54,7 @@
 #   in any other shape is reported as unsupported layout, with its number.
 
 version: 1
-last_updated: ""
+last_updated: "2026-12-08"
 
 # ─── ENTITIES ────────────────────────────────────────────────────────────────
 # Named game-world objects: enemies, NPCs, characters, factions, bosses.
@@ -123,7 +123,41 @@ items: []
 #   output_range[min, max], added
 # Optional: expression (the actual formula), notes
 
-formulas: []
+formulas:
+  - name: axis_out
+    status: active
+    source: design/gdd/input-and-bindings.md
+    referenced_by:
+      - design/gdd/input-and-bindings.md
+    variables:
+      - key_dir
+      - stick_out
+    output_range: [0, 1]
+    expression: "the longer of key_dir and stick_out; on a tie, the active device's"
+    notes: "Formula 6. The value of the move action: a direction whose length
+      is 0 to 1. Keys and a stick are compared, never added. Feeds Party
+      movement and camera, which owns walk speed."
+    added: 2026-12-08
+    revised: ""
+  - name: look_rate
+    status: active
+    source: design/gdd/input-and-bindings.md
+    referenced_by:
+      - design/gdd/input-and-bindings.md
+    variables:
+      - axis_dir
+      - stick_shaped
+      - look_sens_stick
+      - invert
+    output_range: [-3.0, 3.0]
+    expression: "axis_dir * stick_shaped * look_sens_stick * invert"
+    notes: "Formula 3. The look action from a stick, per axis, as a rate. It is
+      -1 to 1 at the starting sensitivity of 1.0. Feeds Party movement and
+      camera, which owns turn speed. Look from the mouse (formula 4,
+      look_distance) is a distance with no upper limit and is not registered,
+      because an entry needs a bounded output range."
+    added: 2026-12-08
+    revised: ""
 
 # Example:
 #

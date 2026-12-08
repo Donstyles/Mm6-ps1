@@ -62,7 +62,7 @@ and set aside during brainstorming: discovery as currency in a map-making game
 (The Cartographers' Charter), a keep rebuilt from loot and defended in sieges
 (Marchwarden), seven theatrical tyrants each with a song (Court of Masques),
 skill teachers as the plot (The Last Masters), and a combat-first design (Four
-Against the Dusk). The theatrical tone and the four-button party survive from
+Against the Dusk). The theatrical tone and the four-hero party survive from
 those as Pillars 5 and 4.
 
 ---
@@ -210,8 +210,16 @@ The party moves as one body and can always reposition; each hero's attack or
 spell is a separate, committed, timeable act with a price if mistimed.
 
 *Design test*: If we're debating a quick safe attack or a slower one that can be
-punished, this pillar picks the one that can be punished. If we're debating one
-party-wide attack button or a per-hero action, it picks per-hero.
+punished, this pillar picks the one that can be punished. If we're debating
+whether one press makes the whole party act or one hero act, it picks one hero.
+
+*Owner's decision (2026-12-08)*: "Attacking or using a spell switches to the
+next ready character. I say attack and quick spell are the right shoulder
+Buttons." Attack and quick spell act through the hero who is up; after the act
+the next ready hero is up. The player can step to or pick another ready hero,
+"but unready Heroes can't be picked that way". This replaces the earlier test
+line, which picked a separate button for each hero
+(`design/gdd/input-and-bindings.md`).
 
 ### Pillar 5: A 1999 Showpiece
 Every place and villain gets an entrance, a signature sound and a moment. Each
