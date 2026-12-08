@@ -1,0 +1,653 @@
+# Systems Index: The Folded Kingdom (working title)
+
+> **Status**: Draft
+> **Created**: 2026-12-08
+> **Last Updated**: 2026-12-08
+> **Source Concept**: design/gdd/game-concept.md
+> **Technical Director Review (TD-SYSTEM-BOUNDARY)**: CONCERNS 2026-12-08. Map changes applied; the changed map was not re-reviewed. Remaining items are under "Contracts each design document must state".
+> **Producer Review (PR-SCOPE)**: OPTIMISTIC 2026-12-08. The owner applied the combat-first tiering; the other suggestions are under "Priority Tiers".
+> **Creative Director Review (CD-SYSTEMS)**: CONCERNS 2026-12-08. On the owner's choice, system 24 moved to Vertical Slice and system 19 left the cut candidates; every concern is recorded under "Priority Tiers". The changed index was not re-reviewed.
+
+---
+
+## Overview
+
+The Folded Kingdom is a first-person party RPG. Four heroes move as one body
+through a kingdom of interconnected regions, fight in real time with each hero's
+attack or spell as a separate committed act, and grow by what they find. It needs
+47 systems: 7 Core, 13 Gameplay, 4 Progression, 4 Economy, 3 Persistence, 7 UI,
+2 Audio, 3 Narrative and 4 Meta. Nothing is procedural, networked or scaled to
+the party, so the weight sits in combat, the world's structure and what the
+world remembers.
+
+### How the tiers map to the concept
+
+The concept's "MVP" is six proof steps. This index splits them across two tiers
+so the riskiest test comes first (the owner's decision, 2026-12-08).
+
+| Tier here | Systems | What it covers | Concept term |
+|---|---|---|---|
+| MVP | 13 | The grey-box combat room: the go/no-go for the whole concept | MVP step 1 |
+| Vertical Slice | 16 | The grey-box mountain, a save that survives a world edit, the two-region loop with attrition pressing the party home, the menu proof, the sound proof | MVP steps 2 to 6 |
+| Alpha | 16 | Every remaining system a finished game needs | Needed for Tier 1, the smallest shippable game |
+| Full Vision | 2 | Store features; set-piece stealth | Later |
+
+No tier before Alpha is shippable. The first releasable game is Alpha plus the
+concept's Tier 1 content.
+
+### Owner decisions that shape this index (2026-12-08, verbatim)
+
+- World structure: "doesn't have to be one continuous map. It's more about it
+  being interconnected. Doenst have to load the whole kingdom at once that would
+  be nuts. Think dark souls 1 or ocarina of time."
+- "Rudimentary Stealth in set pieces perhaps."
+- "Weather effect definitely needed."
+- World time: "Fixed time per region".
+- Journal: "A record, not a guide".
+- Tiering: "Combat first".
+
+The owner's 21 menu screenshots in `references/interface/` were read as evidence
+of which systems the owner wants. Names, numbers, terms and content are this
+game's own.
+
+### Core
+
+- **1 Input and bindings.** Keyboard, mouse and controller treated equally,
+  every action rebindable, several buttons held at once. It comes first because
+  Pillar 4 asks one player to drive four heroes and the feet at once.
+- **2 Party movement and camera.** The party walks, strafes and looks as one
+  first-person body, and rides moving platforms. Pillar 4's "free feet".
+- **3 World structure and area loading.** Regions are separate areas joined by
+  passages and shortcuts, loaded as the party nears them, with far landmarks in
+  view (Pillar 1). Whether a crossing is seamless or a short load is not decided.
+- **4 Period rendering.** The techniques behind the 1999-machine picture: low
+  resolution, banded haze, dither, moving shadows. The art bible sets the look;
+  this system sets how it is produced.
+- **5 Interaction (inferred).** Pointing at a thing and using it, and the name
+  shown on pointing. Shortcuts, shrines, chests and people must all be used the
+  same way.
+- **6 Game flow (inferred).** Which mode the game is in and what pauses the
+  world. Fights are always real time, so every menu, conversation, entrance and
+  defeat must say whether the world stops.
+- **45 Region atmosphere and weather.** Each region's fixed hour, season,
+  weather and haze. The owner asked for weather; the art bible writes "one
+  season under one weather at one fixed hour".
+
+### Gameplay
+
+- **7 Heroes and party.** What a hero is (attributes, health, magic) and how
+  four make one party. It also owns how every bonus and penalty combines.
+- **8 Hero actions.** Each hero's attack or spell as its own timed act with
+  wind-up, commit and recovery. This is Pillar 4 and the concept's go/no-go.
+- **9 Hits, damage and defence (inferred).** Whether a blow lands, on whom, and
+  how much it hurts, by one set of rules for heroes and creatures.
+- **10 Conditions (inferred).** Lasting states such as poisoned or asleep, on
+  heroes and creatures alike.
+- **11 Spells and schools.** Magic grouped into schools, cast as a committed act
+  and paid for from a hero's magic.
+- **12 Creature behaviour (inferred).** How creatures notice, chase, show a tell
+  and attack. Learning tells needs creatures that act in readable patterns. It
+  also owns perception, which stealth would use.
+- **13 Creature roster and threat reading.** What each creature family is, and
+  the Pillar 2 rule that a creature "must read as too strong before it is
+  fought".
+- **14 Shortcuts and mechanisms.** Lifts, gates barred from the far side,
+  bridges and levers that stay open once opened. The fold itself (Pillar 1).
+- **15 Rest shrines, defeat and return.** Resting restores the party and
+  announces that the party rested; defeat returns the party to the last shrine.
+- **16 The sanctuary.** The home place, which fills with the people the party
+  finds and gains services as it does.
+- **17 Villain encounters.** The rules of a fight with a staged villain: arena,
+  stages, permanent defeat.
+- **46 Set-piece stealth.** Tentative; the owner said "perhaps". A thin layer of
+  scripted staging over Creature behaviour's perception.
+- **47 Creature population (inferred).** Which creatures are alive where, what
+  rest resets, what happens when an area unloads, and what "permanently dealt
+  with" means. Added on the technical director's finding that no system owned
+  these.
+
+### Progression
+
+- **18 Skills and masters.** Skills in ranks, taught by masters hidden in the
+  world (Pillar 3). It also settles whether kills grant any experience.
+- **19 Party creation (inferred).** Choosing and building the four heroes at the
+  start: "four people you chose".
+- **20 Danger gradient and encounter placement.** How dangerous each place is
+  with no scaling, and the rules for placing creatures by hand (Pillar 2).
+- **21 The sealed heart.** What opens it, how many of those things exist, and
+  how the game ends.
+
+### Economy
+
+- **22 Items, equipment and inventory.** What items are, what heroes wear and
+  wield, how much the party carries. It owns money as something the party holds.
+- **23 Placed rewards and loot.** Rewards placed by hand and what creatures
+  drop, so that finding beats farming (Pillar 3).
+- **24 Attrition and supplies.** What drains on a push and what restores it away
+  from a shrine. It owns every cost, including the cost of defeat.
+- **25 Trade and services.** Prices, buying and selling, paid services such as
+  training.
+
+### Persistence
+
+- **26 World state and object identity.** A stable identity for every lasting
+  thing, the rule each system follows to be saved, and three classes of state:
+  permanent, reset on rest, lost on unload.
+- **27 Save and load.** The versioned save file built on that rule, including
+  saves from older versions of the world.
+- **28 Settings (inferred).** Video, sound, control and comfort options, kept
+  between sessions.
+
+### UI
+
+- **29 Interface foundation (inferred).** The shared kit: plates, lettering,
+  focus movement on a controller, button pictures that match the device, and
+  the rule that all text comes from keyed tables.
+- **30 HUD.** The four hero plates along the bottom and the slot the map fills,
+  as the owner laid them out.
+- **31 Combat presentation and feedback.** How a hero's wind-up, commit and hit
+  are shown and heard with no hands on screen. Tuned with Hero actions.
+- **32 Hero menus.** Hero sheet, skills, equipment, inventory, spell book.
+- **33 Map.** The corner map and a full map, drawn from what the party has seen,
+  with no markers.
+- **34 Conversation and service screens (inferred).** Talking, trading, learning
+  from a master, resting.
+- **35 Title and system menus (inferred).** Title, save, load, options, pause.
+
+### Audio
+
+- **36 Sound playback and mix (inferred).** Playing, placing and balancing every
+  sound. Tells are heard as well as seen.
+- **37 Music and signature sounds.** Music per place and a signature sound for
+  every place and villain (Pillar 5).
+
+### Narrative
+
+- **38 People and conversation (inferred).** Masters, sanctuary residents and
+  others, and what they say.
+- **39 Staged entrances.** The composed moment that introduces each place and
+  villain, from whichever side the party arrives (Pillar 5).
+- **40 Journal (inferred).** A written record of what the party has seen and
+  been told. No task list and no markers.
+
+### Meta
+
+- **41 Onboarding.** How the first session teaches the game without a tutorial
+  screen.
+- **42 Accessibility options (inferred).** Text size, cues that do not rely on
+  colour, hold or toggle. Four timed heroes is a heavy input load.
+- **43 Localisation readiness (inferred).** Delivery of translated text and the
+  letters the drawn typefaces must cover.
+- **44 Store platform integration.** Store features, including the button
+  pictures the store supplies.
+
+### Relationships that matter most
+
+- **Combat is one chain.** Heroes and party feeds Hits, damage and defence,
+  which feeds Conditions, Hero actions, Creature behaviour and the Creature
+  roster, which feed the HUD and Combat presentation. A no-go in the combat room
+  sends all of them back to Pillar 4.
+- **The world is another chain.** World state and object identity feeds World
+  structure, which feeds Shortcuts, Creature population, Region atmosphere,
+  Music, Staged entrances and the Map. The undecided crossing (seamless or a
+  short load) shapes all of them.
+- **Growth is a third.** Items, Spells, and People and conversation feed Skills
+  and masters, which feeds Party creation, the Sanctuary and the Danger
+  gradient.
+- **Hero actions and Combat presentation are tuned together**, as are Hero
+  actions and Creature behaviour (wind-up lengths against tell lengths). Neither
+  pair is a dependency loop.
+
+### Left out on purpose
+
+- Ruled out by the concept: enemy scaling, quest markers, free fast travel,
+  procedural regions, multiplayer.
+- Not requested: crafting, a clock or calendar.
+- Experience, levels and skill points are not a system. The concept defers "do
+  kills grant any experience" to Skills and masters.
+- Travel between shrines is decided in Rest shrines, defeat and return.
+- Developer tools (sightline and loop checks) are tracked with the architecture.
+
+---
+
+## Systems Enumeration
+
+In "Depends On", entries are separated by semicolons because some names contain
+commas.
+
+| # | System Name | Category | Priority | Status | Design Doc | Depends On |
+|---|-------------|----------|----------|--------|------------|------------|
+| 1 | Input and bindings | Core | MVP | Not Started | — | — |
+| 2 | Party movement and camera | Core | MVP | Not Started | — | 1 Input and bindings; 6 Game flow |
+| 3 | World structure and area loading | Core | Vertical Slice | Not Started | — | 4 Period rendering; 26 World state and object identity |
+| 4 | Period rendering | Core | Vertical Slice | Not Started | — | — |
+| 5 | Interaction (inferred) | Core | Vertical Slice | Not Started | — | 1 Input and bindings; 2 Party movement and camera; 6 Game flow |
+| 6 | Game flow (inferred) | Core | MVP | Not Started | — | — |
+| 7 | Heroes and party | Gameplay | MVP | Not Started | — | — |
+| 8 | Hero actions | Gameplay | MVP | Not Started | — | 1 Input and bindings; 2 Party movement and camera; 7 Heroes and party; 9 Hits, damage and defence; 10 Conditions |
+| 9 | Hits, damage and defence (inferred) | Gameplay | MVP | Not Started | — | 7 Heroes and party |
+| 10 | Conditions (inferred) | Gameplay | MVP | Not Started | — | 7 Heroes and party; 9 Hits, damage and defence |
+| 11 | Spells and schools | Gameplay | Vertical Slice | Not Started | — | 7 Heroes and party; 8 Hero actions; 9 Hits, damage and defence; 10 Conditions |
+| 12 | Creature behaviour (inferred) | Gameplay | MVP | Not Started | — | 2 Party movement and camera; 9 Hits, damage and defence; 10 Conditions; 3 World structure and area loading (second pass only) |
+| 13 | Creature roster and threat reading | Gameplay | MVP | Not Started | — | 7 Heroes and party; 9 Hits, damage and defence; 10 Conditions; 12 Creature behaviour |
+| 14 | Shortcuts and mechanisms | Gameplay | Vertical Slice | Not Started | — | 2 Party movement and camera; 3 World structure and area loading; 5 Interaction; 26 World state and object identity |
+| 15 | Rest shrines, defeat and return | Gameplay | Vertical Slice | Not Started | — | 5 Interaction; 7 Heroes and party; 26 World state and object identity |
+| 16 | The sanctuary | Gameplay | Alpha | Not Started | — | 15 Rest shrines, defeat and return; 18 Skills and masters; 25 Trade and services; 26 World state and object identity; 38 People and conversation |
+| 17 | Villain encounters | Gameplay | Alpha | Not Started | — | 8 Hero actions; 12 Creature behaviour; 13 Creature roster and threat reading; 26 World state and object identity; 39 Staged entrances; 47 Creature population |
+| 18 | Skills and masters | Progression | Vertical Slice | Not Started | — | 7 Heroes and party; 8 Hero actions; 11 Spells and schools; 22 Items, equipment and inventory; 26 World state and object identity; 38 People and conversation |
+| 19 | Party creation (inferred) | Progression | Alpha | Not Started | — | 7 Heroes and party; 11 Spells and schools; 18 Skills and masters; 22 Items, equipment and inventory; 29 Interface foundation |
+| 20 | Danger gradient and encounter placement | Progression | Alpha | Not Started | — | 3 World structure and area loading; 13 Creature roster and threat reading; 18 Skills and masters; 23 Placed rewards and loot; 47 Creature population |
+| 21 | The sealed heart | Progression | Alpha | Not Started | — | 3 World structure and area loading; 14 Shortcuts and mechanisms; 17 Villain encounters; 23 Placed rewards and loot; 26 World state and object identity |
+| 22 | Items, equipment and inventory | Economy | Vertical Slice | Not Started | — | 7 Heroes and party; 8 Hero actions; 9 Hits, damage and defence; 10 Conditions |
+| 23 | Placed rewards and loot | Economy | Alpha | Not Started | — | 5 Interaction; 13 Creature roster and threat reading; 22 Items, equipment and inventory; 26 World state and object identity |
+| 24 | Attrition and supplies | Economy | Vertical Slice | Not Started | — | 7 Heroes and party; 11 Spells and schools; 15 Rest shrines, defeat and return; 22 Items, equipment and inventory |
+| 25 | Trade and services | Economy | Alpha | Not Started | — | 7 Heroes and party; 22 Items, equipment and inventory; 38 People and conversation |
+| 26 | World state and object identity | Persistence | Vertical Slice | Not Started | — | — |
+| 27 | Save and load | Persistence | Vertical Slice | Not Started | — | 6 Game flow; 26 World state and object identity |
+| 28 | Settings (inferred) | Persistence | Alpha | Not Started | — | 1 Input and bindings; 4 Period rendering; 36 Sound playback and mix |
+| 29 | Interface foundation (inferred) | UI | MVP | Not Started | — | 1 Input and bindings; 6 Game flow |
+| 30 | HUD | UI | MVP | Not Started | — | 7 Heroes and party; 8 Hero actions; 10 Conditions; 29 Interface foundation |
+| 31 | Combat presentation and feedback | UI | MVP | Not Started | — | 8 Hero actions; 9 Hits, damage and defence; 13 Creature roster and threat reading; 30 HUD; 36 Sound playback and mix |
+| 32 | Hero menus | UI | Vertical Slice | Not Started | — | 7 Heroes and party; 10 Conditions; 11 Spells and schools; 18 Skills and masters; 22 Items, equipment and inventory; 29 Interface foundation |
+| 33 | Map | UI | Alpha | Not Started | — | 3 World structure and area loading; 26 World state and object identity; 29 Interface foundation; 30 HUD |
+| 34 | Conversation and service screens (inferred) | UI | Alpha | Not Started | — | 15 Rest shrines, defeat and return; 18 Skills and masters; 25 Trade and services; 29 Interface foundation; 38 People and conversation |
+| 35 | Title and system menus (inferred) | UI | Alpha | Not Started | — | 6 Game flow; 27 Save and load; 28 Settings; 29 Interface foundation |
+| 36 | Sound playback and mix (inferred) | Audio | MVP | Not Started | — | — |
+| 37 | Music and signature sounds | Audio | Vertical Slice | Not Started | — | 3 World structure and area loading; 36 Sound playback and mix |
+| 38 | People and conversation (inferred) | Narrative | Vertical Slice | Not Started | — | 5 Interaction; 6 Game flow; 26 World state and object identity |
+| 39 | Staged entrances | Narrative | Vertical Slice | Not Started | — | 3 World structure and area loading; 6 Game flow; 26 World state and object identity; 37 Music and signature sounds |
+| 40 | Journal (inferred) | Narrative | Alpha | Not Started | — | 3 World structure and area loading; 26 World state and object identity; 29 Interface foundation; 38 People and conversation |
+| 41 | Onboarding | Meta | Alpha | Not Started | — | 2 Party movement and camera; 8 Hero actions; 13 Creature roster and threat reading; 14 Shortcuts and mechanisms; 15 Rest shrines, defeat and return; 30 HUD |
+| 42 | Accessibility options (inferred) | Meta | Alpha | Not Started | — | 1 Input and bindings; 28 Settings; 29 Interface foundation; 31 Combat presentation and feedback |
+| 43 | Localisation readiness (inferred) | Meta | Alpha | Not Started | — | 29 Interface foundation; 38 People and conversation; 40 Journal |
+| 44 | Store platform integration | Meta | Full Vision | Not Started | — | 27 Save and load; 28 Settings; 29 Interface foundation |
+| 45 | Region atmosphere and weather | Core | Alpha | Not Started | — | 3 World structure and area loading; 4 Period rendering; 36 Sound playback and mix |
+| 46 | Set-piece stealth (tentative) | Gameplay | Full Vision | Not Started | — | 2 Party movement and camera; 12 Creature behaviour |
+| 47 | Creature population (inferred) | Gameplay | Vertical Slice | Not Started | — | 3 World structure and area loading; 12 Creature behaviour; 13 Creature roster and threat reading; 15 Rest shrines, defeat and return; 26 World state and object identity |
+
+---
+
+## Categories
+
+| Category | Description | Systems here |
+|----------|-------------|--------------|
+| **Core** | Foundation systems everything depends on, and the world's picture | 1, 2, 3, 4, 5, 6, 45 |
+| **Gameplay** | The systems that make the game fun | 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 46, 47 |
+| **Progression** | How the party grows over time | 18, 19, 20, 21 |
+| **Economy** | Resource creation and consumption | 22, 23, 24, 25 |
+| **Persistence** | Save state and continuity | 26, 27, 28 |
+| **UI** | Player-facing information displays | 29, 30, 31, 32, 33, 34, 35 |
+| **Audio** | Sound and music systems | 36, 37 |
+| **Narrative** | Story and its delivery | 38, 39, 40 |
+| **Meta** | Systems outside the core game loop | 41, 42, 43, 44 |
+
+---
+
+## Priority Tiers
+
+| Tier | Definition | Target Milestone | Design Urgency |
+|------|------------|------------------|----------------|
+| **MVP** | The 13 systems of the grey-box combat room. Without these the 30-second loop cannot be tested. | The combat go/no-go (concept MVP step 1) | Design FIRST |
+| **Vertical Slice** | The 16 systems of the concept's other proof steps: the mountain, the save, the two-region loop, the menu proof, the sound proof. | Concept MVP steps 2 to 6 | Design SECOND |
+| **Alpha** | The 16 remaining systems a finished game needs. All features present in rough form. | Concept Tier 1, the smallest shippable game | Design THIRD |
+| **Full Vision** | Store features, and set-piece stealth if the owner keeps it. | Release | Design as needed |
+
+> **Creative Director Note** (MVP): CD-SYSTEMS returned CONCERNS on 2026-12-08.
+> - **Accepted condition**: the 13 MVP systems deliver only Pillar 4 and the
+>   threat-reading half of Pillar 2. The core fantasy (the fold, the reversal, a
+>   party you chose) is first testable at the end of the Vertical Slice.
+> - **Retreat must work** (12): Pillar 2 depends on probing a road and getting
+>   away. Creature behaviour's document states leash and give-up rules and
+>   pursuit speed against the party's, with "retreat is viable" as an acceptance
+>   criterion. The combat room tests it.
+> - **Judge tells in the period picture** (4, 31): the combat room runs at the
+>   target internal resolution with placeholder haze, so a pass is not undone
+>   when the period picture arrives. That is a slice of Period rendering, not
+>   its whole design.
+> - **One spell-shaped act** (8): the combat room includes at least one cast
+>   with a magic cost, owned by Hero actions, so a mixed party is tested before
+>   Spells and schools exists.
+> - **Vertical movement** (2): Party movement's document says whether the party
+>   can jump, fall, take fall damage, climb or swim.
+>
+> **Creative Director Note** (Vertical Slice):
+> - **Attrition and supplies (24) moved here from Alpha** on the owner's choice.
+>   Without drain and a cost of defeat, the two-region loop cannot test whether
+>   a shortcut home feels earned. It is designed in full and built only as far
+>   as the proof needs.
+> - **No keys** (14, 22): neither document may add a key or key item that gates
+>   new ground. Only far-side bars and one-way shortcuts are allowed (Pillar 2).
+> - **Travel between shrines** (15): tested against the anti-pillar "NOT quest
+>   markers or free fast travel". At most, travel along shortcuts the party has
+>   physically opened.
+> - **A home point**: the two-region loop needs one before The sanctuary (16)
+>   is designed; a rest shrine may stand in.
+>
+> **Creative Director Note** (Alpha):
+> - **Party creation (19) is not a cut candidate.** The core fantasy is "four
+>   people you chose". A ready-made party may stand in only until Alpha.
+> - **Finding must out-earn farming** (18, 23, 25, 47): creatures reset on rest,
+>   drop loot, and loot sells for money that buys training. These four documents
+>   share the rule that placed finds out-earn repeat kills; Danger gradient (20)
+>   tests it.
+> - **One lock only** (21, 17): the sealed heart is the single sanctioned lock,
+>   and its document says so and why. A villain's arena does not trap the party
+>   as a way to keep it from ground.
+> - **Weather never hides a tell** (45): weather and haze do not hide a
+>   creature's tell or a threat read at combat range.
+>
+> **Creative Director Note** (Full Vision):
+> - **Stealth without instant failure** (46): if kept, being detected leads to a
+>   real-time fight or a retreat, never an instant fail.
+>
+> **Creative Director Note** (originality, all tiers): no system name copies
+> another game. Ranked skills from masters (18), paid training (25), magic in
+> schools (11), a condition list (10), four hero plates along the bottom (30)
+> and rest that uses supplies (24) are each a genre convention, but together
+> they resemble one particular series. Rank count and names, the set of schools,
+> condition names and effects, and the make-up of a hero plate must be this
+> game's own. The art director and UX designer check the HUD against
+> `references/interface/`. Unverified: the creative director did not open those
+> screenshots, so this is a caution, not a finding.
+
+> **Producer Note** (all tiers): PR-SCOPE returned OPTIMISTIC on 2026-12-08
+> against the first tiering (28 systems at MVP). The owner chose "Combat first",
+> which is the tiering above. Still open from that review:
+> - **Not assessed**: build effort per system. No architecture exists and no
+>   pace has been measured, so the concept's "10-20 weeks" for its MVP is
+>   neither confirmed nor corrected.
+> - **Measure pace** after the first three design documents (systems 1, 6, 7):
+>   sessions, owner hours and calendar days per document. Re-estimate from that.
+> - **Sliced builds** (Vertical Slice): design 11, 18, 22, 24 and 32 in full, but
+>   build only what the proofs need (one master, one hero's equipment and spell
+>   screen), as the concept's MVP excludes "full menus, the economy".
+> - **Proofs before documents** (Vertical Slice): the mountain grey-box and the
+>   save that survives a world edit can run as engineering work while the owner
+>   judges combat. World state and object identity has the most dependents and
+>   an unproven engine risk; its proof should not wait for its document.
+> - **Cut candidates** if ever wanted: 46 Set-piece stealth, 44 Store platform
+>   integration. The producer also named 19 Party creation; the owner removed it
+>   on the creative director's concern (see the Alpha note above).
+> - **Owner's setting, unchanged**: at workflow `full` every system gets an
+>   eight-section document, a review and all ADRs. Lighter documents for small
+>   systems (5, 6, 10, 28, 35, 36, 40, 43, 44, 46) would mean fewer approvals.
+
+---
+
+## Dependency Map
+
+"Depends on" means a design dependency: a system's design document cannot be
+written until the documents it depends on exist. It is not a statement about
+code coupling. Layers follow one rule: Foundation has no dependencies; Core
+depends only on Foundation; Feature depends on Core or other Feature systems;
+Presentation is interface and feedback that wrap them; Polish is meta.
+
+### Foundation Layer (no dependencies)
+
+1. **1 Input and bindings**: every act the player makes starts here.
+2. **4 Period rendering**: the picture's techniques depend on no game rule.
+3. **6 Game flow**: defines the modes and pause rules that others join.
+4. **7 Heroes and party**: plain party data, and the rule for combining
+   modifiers. 13 systems read it.
+5. **26 World state and object identity**: identity and the save rule. 14
+   systems depend on it, the most of any.
+6. **36 Sound playback and mix**: depends on no game rule.
+
+### Core Layer (depends on foundation)
+
+1. **2 Party movement and camera**: depends on 1, 6.
+2. **3 World structure and area loading**: depends on 4, 26.
+3. **9 Hits, damage and defence**: depends on 7.
+4. **27 Save and load**: depends on 6, 26.
+5. **28 Settings**: depends on 1, 4, 36.
+6. **29 Interface foundation**: depends on 1, 6. The shared rule with Period
+   rendering (how the interface sits over the low-resolution picture) is
+   already written in the art bible, Sections 7 and 8, so it is not drawn as a
+   dependency.
+
+### Feature Layer (depends on core)
+
+1. **5 Interaction**: depends on 1, 2, 6.
+2. **10 Conditions**: depends on 7, 9.
+3. **8 Hero actions**: depends on 1, 2, 7, 9, 10.
+4. **12 Creature behaviour**: depends on 2, 9, 10, and on 3 for its second pass.
+5. **13 Creature roster and threat reading**: depends on 7, 9, 10, 12.
+6. **22 Items, equipment and inventory**: depends on 7, 8, 9, 10.
+7. **11 Spells and schools**: depends on 7, 8, 9, 10.
+8. **38 People and conversation**: depends on 5, 6, 26.
+9. **14 Shortcuts and mechanisms**: depends on 2, 3, 5, 26.
+10. **15 Rest shrines, defeat and return**: depends on 5, 7, 26.
+11. **47 Creature population**: depends on 3, 12, 13, 15, 26.
+12. **18 Skills and masters**: depends on 7, 8, 11, 22, 26, 38.
+13. **37 Music and signature sounds**: depends on 3, 36.
+14. **39 Staged entrances**: depends on 3, 6, 26, 37.
+15. **45 Region atmosphere and weather**: depends on 3, 4, 36.
+16. **23 Placed rewards and loot**: depends on 5, 13, 22, 26.
+17. **24 Attrition and supplies**: depends on 7, 11, 15, 22.
+18. **25 Trade and services**: depends on 7, 22, 38.
+19. **17 Villain encounters**: depends on 8, 12, 13, 26, 39, 47.
+20. **20 Danger gradient and encounter placement**: depends on 3, 13, 18, 23, 47.
+21. **16 The sanctuary**: depends on 15, 18, 25, 26, 38.
+22. **19 Party creation**: depends on 7, 11, 18, 22, 29.
+23. **21 The sealed heart**: depends on 3, 14, 17, 23, 26.
+24. **46 Set-piece stealth**: depends on 2, 12.
+
+### Presentation Layer (depends on features)
+
+1. **30 HUD**: depends on 7, 8, 10, 29. It defines the slot the map fills.
+2. **31 Combat presentation and feedback**: depends on 8, 9, 13, 30, 36.
+3. **32 Hero menus**: depends on 7, 10, 11, 18, 22, 29.
+4. **33 Map**: depends on 3, 26, 29, 30.
+5. **34 Conversation and service screens**: depends on 15, 18, 25, 29, 38.
+6. **35 Title and system menus**: depends on 6, 27, 28, 29. "New game" hands
+   over to Party creation, which owns its own screen.
+7. **40 Journal**: depends on 3, 26, 29, 38.
+
+### Polish Layer (depends on everything)
+
+1. **41 Onboarding**: depends on 2, 8, 13, 14, 15, 30.
+2. **42 Accessibility options**: depends on 1, 28, 29, 31.
+3. **43 Localisation readiness**: depends on 29, 38, 40.
+4. **44 Store platform integration**: depends on 27, 28, 29.
+
+### Bottlenecks (direct dependents)
+
+| System | Dependents |
+|---|---|
+| 26 World state and object identity | 14 |
+| 7 Heroes and party | 13 |
+| 3 World structure and area loading | 10 |
+| 29 Interface foundation | 10 |
+| 6 Game flow, 8 Hero actions, 9 Hits, damage and defence, 10 Conditions | 7 each |
+| 1 Input and bindings, 2 Party movement and camera, 13 Creature roster and threat reading, 22 Items, equipment and inventory, 38 People and conversation | 6 each |
+
+Systems nothing depends on: 16, 19, 20, 21, 24, 32, 33, 34, 35, 41, 42, 43, 44,
+45, 46.
+
+### Contracts each design document must state
+
+From the technical director's review (TD-SYSTEM-BOUNDARY, CONCERNS). These are
+shared rules that need one owner. They are obligations on the named documents,
+not extra dependencies.
+
+- **Combined stats** (7): Heroes and party defines how modifiers from equipment,
+  conditions, skills and spells combine. Sources register modifiers; 7 combines
+  them. Movement speed changes reach 2 the same way.
+- **Who can be hit** (9): Hits, damage and defence defines a damage receiver
+  that heroes and creatures both are, and the rule for which hero takes a blow.
+  Conditions (10) target that receiver, not hero data.
+- **What is saved** (26, 27): 26 defines identity, the rule a system follows to
+  be saved, and the three classes of state. 27 owns the versioned file. Every
+  system's document says what it saves and in which class. 26 does not hold
+  other systems' data.
+- **Creature population** (47): owns spawning, unloading, what rest resets and
+  permanent defeat. Rest shrines (15) only announces the rest.
+- **Each region's atmosphere** (45): owns hour, season, weather and haze per
+  region, how a crossing between two regions looks, and how a far landmark in
+  another region is lit. Period rendering (4) keeps only the techniques.
+- **Actions as data** (8): an action is defined so a weapon or skill can supply
+  its numbers without Hero actions knowing about items.
+- **Cost of defeat** (24): Attrition and supplies owns it, so Rest shrines does
+  not grow a hidden dependency on items.
+- **Navigation links** (3): World structure owns each area's navigation links.
+  Shortcuts (14) switch them; Creature behaviour (12) reads them.
+- **Lifts** (2, 14): Party movement owns riding any moving platform. Shortcuts
+  owns the lift as a mechanism.
+- **Modes** (6): Game flow defines a list of modes that systems extend, with a
+  pause rule for each, including entrance, defeat and crossing.
+- **Settings** (28): defines a registry that systems join, so its dependency
+  list does not grow with every system.
+- **Text** (29): the rule that every name and line comes from a keyed table
+  lives in Interface foundation, from the first piece of content. Localisation
+  readiness (43) is delivery only.
+- **Held buttons** (1, 8): alternatives to holding several buttons at once are
+  written into Input and Hero actions, not left to Accessibility options.
+- **Tells and threat** (12, 13, 31): 12 owns behaviour and perception; 13 owns
+  creature data and the too-strong rule; 31 owns how both are shown.
+- **Device pictures** (1, 29, 44): 1 identifies the active device; 29 draws the
+  button pictures; 44 only supplies the store's own.
+- **Money** (22): Items, equipment and inventory owns it.
+
+Unverified until the documents settle them: whether Hero menus (32) assign
+actions and so depend on 8; whether music reacts to combat (37 on 12); whether
+weather affects what creatures perceive (45 on 12 and 46); whether Accessibility
+options also needs 2, 4 and 36. Not assessed by the review: whether the engine
+can give objects identities that survive scene edits, and can load areas while
+keeping far landmarks in view. Both belong to ADRs.
+
+---
+
+## Recommended Design Order
+
+Dependencies first, then tier. Effort is design effort only: S = 1 session,
+M = 2-3 sessions, L = 4 or more.
+
+| Order | System | Priority | Layer | Agent(s) | Est. Effort |
+|-------|--------|----------|-------|----------|-------------|
+| 1 | 1 Input and bindings | MVP | Foundation | game-designer, ux-designer, gameplay-programmer | M |
+| 2 | 6 Game flow | MVP | Foundation | systems-designer, gameplay-programmer | S |
+| 3 | 7 Heroes and party | MVP | Foundation | game-designer, systems-designer, art-director | M |
+| 4 | 36 Sound playback and mix | MVP | Foundation | game-designer, audio-director, sound-designer | S |
+| 5 | 2 Party movement and camera | MVP | Core | game-designer, ux-designer, gameplay-programmer | M |
+| 6 | 9 Hits, damage and defence | MVP | Core | game-designer, systems-designer, ai-programmer | M |
+| 7 | 29 Interface foundation | MVP | Core | game-designer, ux-designer, ui-programmer, art-director | L |
+| 8 | 10 Conditions | MVP | Feature | game-designer, systems-designer | S |
+| 9 | 8 Hero actions | MVP | Feature | game-designer, systems-designer, ux-designer, gameplay-programmer | L |
+| 10 | 12 Creature behaviour (first pass) | MVP | Feature | game-designer, ai-programmer, systems-designer | L |
+| 11 | 13 Creature roster and threat reading | MVP | Feature | game-designer, systems-designer, art-director | L |
+| 12 | 30 HUD | MVP | Presentation | game-designer, ux-designer, ui-programmer, art-director | M |
+| 13 | 31 Combat presentation and feedback | MVP | Presentation | game-designer, ux-designer, art-director, technical-artist, sound-designer | L |
+| 14 | 4 Period rendering | Vertical Slice | Foundation | systems-designer, engine-programmer, technical-artist, art-director | M |
+| 15 | 26 World state and object identity | Vertical Slice | Foundation | systems-designer, gameplay-programmer, engine-programmer | M |
+| 16 | 3 World structure and area loading | Vertical Slice | Core | systems-designer, engine-programmer, level-designer | L |
+| 17 | 27 Save and load | Vertical Slice | Core | systems-designer, gameplay-programmer, engine-programmer | M |
+| 18 | 5 Interaction | Vertical Slice | Feature | game-designer, ux-designer, gameplay-programmer | S |
+| 19 | 14 Shortcuts and mechanisms | Vertical Slice | Feature | game-designer, level-designer, gameplay-programmer | M |
+| 20 | 15 Rest shrines, defeat and return | Vertical Slice | Feature | game-designer, systems-designer, level-designer | M |
+| 21 | 47 Creature population, with the second pass of 12 | Vertical Slice | Feature | game-designer, ai-programmer, systems-designer | M |
+| 22 | 38 People and conversation | Vertical Slice | Feature | game-designer, narrative-director, writer | M |
+| 23 | 22 Items, equipment and inventory | Vertical Slice | Feature | economy-designer, systems-designer, game-designer | L |
+| 24 | 11 Spells and schools | Vertical Slice | Feature | game-designer, systems-designer, art-director | L |
+| 25 | 24 Attrition and supplies | Vertical Slice | Feature | economy-designer, systems-designer, game-designer | M |
+| 26 | 18 Skills and masters | Vertical Slice | Feature | game-designer, systems-designer, economy-designer | L |
+| 27 | 37 Music and signature sounds | Vertical Slice | Feature | game-designer, audio-director, sound-designer | M |
+| 28 | 39 Staged entrances | Vertical Slice | Feature | game-designer, narrative-director, art-director | M |
+| 29 | 32 Hero menus | Vertical Slice | Presentation | game-designer, ux-designer, ui-programmer, art-director | L |
+| 30 | 28 Settings | Alpha | Core | systems-designer, gameplay-programmer | S |
+| 31 | 45 Region atmosphere and weather | Alpha | Feature | systems-designer, art-director, technical-artist | M |
+| 32 | 23 Placed rewards and loot | Alpha | Feature | economy-designer, systems-designer, level-designer | M |
+| 33 | 25 Trade and services | Alpha | Feature | economy-designer, systems-designer, game-designer | M |
+| 34 | 17 Villain encounters | Alpha | Feature | game-designer, ai-programmer, narrative-director | L |
+| 35 | 20 Danger gradient and encounter placement | Alpha | Feature | game-designer, systems-designer, level-designer | L |
+| 36 | 16 The sanctuary | Alpha | Feature | game-designer, level-designer, narrative-director | M |
+| 37 | 19 Party creation | Alpha | Feature | game-designer, systems-designer, ux-designer | M |
+| 38 | 21 The sealed heart | Alpha | Feature | game-designer, narrative-director, level-designer | M |
+| 39 | 33 Map | Alpha | Presentation | game-designer, ux-designer, ui-programmer | M |
+| 40 | 34 Conversation and service screens | Alpha | Presentation | game-designer, ux-designer, ui-programmer | M |
+| 41 | 35 Title and system menus | Alpha | Presentation | game-designer, ux-designer, ui-programmer | S |
+| 42 | 40 Journal | Alpha | Presentation | game-designer, narrative-director, writer | S |
+| 43 | 41 Onboarding | Alpha | Polish | game-designer, ux-designer | M |
+| 44 | 42 Accessibility options | Alpha | Polish | game-designer, ux-designer, accessibility-specialist | M |
+| 45 | 43 Localisation readiness | Alpha | Polish | systems-designer, localization-lead | S |
+| 46 | 46 Set-piece stealth | Full Vision | Feature | game-designer, ai-programmer, level-designer | S |
+| 47 | 44 Store platform integration | Full Vision | Polish | systems-designer, engine-programmer, release-manager | S |
+
+Design effort by tier, counting S as 1 session, M as 2.5 and L as 4:
+
+| Tier | Systems | S | M | L | Sessions |
+|---|---|---|---|---|---|
+| MVP | 13 | 3 | 5 | 5 | about 36 |
+| Vertical Slice | 16 | 1 | 10 | 5 | about 46 |
+| Alpha | 16 | 4 | 10 | 2 | about 37 |
+| Full Vision | 2 | 2 | 0 | 0 | 2 |
+| Total | 47 | 10 | 25 | 12 | about 121 |
+
+How long a session takes has not been measured.
+
+---
+
+## Circular Dependencies
+
+None remain in the map. Four two-way relationships were found and broken by
+giving one side the shared rule:
+
+- **Hits, damage and defence (9) <-> Conditions (10)**: a condition can deal
+  damage and a hit can apply a condition. 9 owns the damage rule; 10 depends on
+  9. Applying a condition on a hit is done by the acting system (8, 11 or 12),
+  which depends on both.
+- **Hero actions (8) <-> Items, equipment and inventory (22)**: a weapon shapes
+  an action, but an action needs no item to exist. 8 owns the action
+  definition; 22 depends on 8.
+- **Rest shrines, defeat and return (15) <-> Attrition and supplies (24)**: rest
+  restores what attrition drains, and rest may cost supplies. 15 owns the rest
+  event; 24 depends on 15 and owns every cost and restore amount.
+- **Danger gradient (20) <-> Placed rewards (23) and Skills and masters (18)**:
+  danger sets where rewards go, and rewards set how much danger is survivable.
+  18 and 23 own reward kinds and their value scale; 20 depends on them and owns
+  the pairing of danger with reward value.
+
+One deliberate exception to the tier order: **Creature behaviour (12)** is MVP
+and depends on **World structure and area loading (3)**, which is Vertical
+Slice. Its document is written in two passes. The first covers everything a
+single room needs. The second, on creatures pursuing between areas, is written
+with Creature population (47) after 3 exists.
+
+---
+
+## High-Risk Systems
+
+| System | Risk Type | Risk Description | Mitigation |
+|--------|-----------|-----------------|------------|
+| 8 Hero actions, 12 Creature behaviour, 31 Combat presentation and feedback | Design | Four separately timed heroes with free movement may not feel good, especially on a controller. The concept makes this its go/no-go; failure returns to Pillar 4. | Designed first and built first as the combat room. Tune wind-ups against tells, and feedback against a playable room. |
+| 3 World structure and area loading | Technical | Seamless crossing or a short load between regions is undecided. It shapes 12, 37, 39, 45 and 47. Far landmarks must stay in view either way. | Decide in an ADR written with this system's document, before the documents it shapes. Prove with the grey-box mountain. |
+| 26 World state and object identity | Technical | Whether the engine can give objects identities that survive scene edits is unproven. 14 systems rest on it. | Prove early with the save-survives-a-world-edit test and an ADR; the proof should not wait for the document. |
+| 7 Heroes and party | Design | 13 systems read it. If the rule for combining modifiers is unclear, it spreads into every one. | State the modifier rule in its document; review it with 9 and 10 before 8 is written. |
+| 29 Interface foundation, 32 Hero menus | Scope | Menus for four heroes with full controller support are a large volume of screens. The typeface is not yet chosen. | Fix focus movement and the plate kit once in 29. Prove with one hero's equipment and spell screen before the rest. |
+| 13 Creature roster and threat reading | Scope | Creature and animation volume through an unproven art pipeline. | Time three creatures through the full pipeline alongside the combat room, as the concept asks. |
+| 20 Danger gradient and encounter placement | Design | Balance in a world with no scaling that can be walked in any order. | Design after rewards and skills exist; test from more than one road. |
+| 15 Rest shrines, defeat and return, 24 Attrition and supplies | Design | What dying costs is undecided, and it prices the player's nerve. The concept asks for it "in the first system design". | Here that is system 15, with the cost owned by 24. The owner is asked at that point. No earlier document may assume an answer. |
+| 37 Music and signature sounds | Scope | No source for music and signature sounds is identified. | Settle the route with the sound proof: one signature sound and one music cue. |
+| 46 Set-piece stealth | Scope | Tentative. It could grow into a full stealth system. | Keep it a thin layer over 12's perception. Promote or cut on the owner's word. |
+
+---
+
+## Progress Tracker
+
+| Metric | Count |
+|--------|-------|
+| Total systems identified | 47 |
+| Design docs started | 0 |
+| Design docs reviewed | 0 |
+| Design docs approved | 0 |
+| MVP systems designed | 0/13 |
+| Vertical Slice systems designed | 0/16 |
+
+---
+
+## Next Steps
+
+- [ ] Design MVP-tier systems first, in the order above (`/design-system [system-name]` or `/map-systems next`)
+- [ ] After systems 1, 6 and 7 are designed, record the pace and re-estimate
+- [ ] Run `/design-review` on each completed GDD
+- [ ] Run `/gate-check technical-setup` when the 13 MVP systems are designed and reviewed
+- [ ] Prove the highest-risk systems early: the combat room first, then the grey-box mountain and the save that survives a world edit

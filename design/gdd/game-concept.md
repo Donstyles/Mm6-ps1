@@ -75,7 +75,7 @@ those as Pillars 5 and 4.
 | ---- | ---- | ---- |
 | **Sensation** (sensory pleasure) | 5 | Period look with modern scene scale; a signature sound for every place and villain; the thud of a committed blow landing |
 | **Fantasy** (make-believe, role-playing) | 4 | A party of four you chose and built; a kingdom with its own names and history |
-| **Narrative** (drama, story arc) | 3 | Told by places, masters and staged villains, in whatever order the player arrives; no quest log leading the way |
+| **Narrative** (drama, story arc) | 3 | Told by places, masters and staged villains, in whatever order the player arrives; no quest log leading the way. A journal records what the party has seen and been told; it is "a record, not a guide" (owner, 2026-12-08) |
 | **Challenge** (obstacle course, mastery) | 2 | No enemy scaling; readable but lethal enemies; four separately timed heroes |
 | **Fellowship** (social connection) | N/A | Single-player |
 | **Discovery** (exploration, secrets) | 1 | One interlocked world; shortcuts, hidden masters, relics; landmarks you see long before you reach them |
@@ -92,7 +92,7 @@ those as Pillars 5 and 4.
 
 ### Core Mechanics (Systems we build)
 
-1. **The folded world.** One continuous space with physical shortcuts (lifts, far-side gates, bridges) around a central sanctuary.
+1. **The folded world.** One interconnected kingdom: regions joined by passages and physical shortcuts (lifts, far-side gates, bridges) around a central sanctuary, each loaded as the party reaches it.
 2. **Four committed hands.** Real-time first-person combat where the party moves as one body and each hero's attack or spell is a separate act with wind-up and recovery.
 3. **Progression by finding.** Skills taught by masters hidden in the world, placed relics and spells; nothing scales to the party.
 4. **Rest shrines.** Resting restores the party and resets enemies that are not permanently dealt with.
@@ -170,8 +170,15 @@ is done when the party stands inside it.
 ## Game Pillars
 
 ### Pillar 1: One Place, Folded
-The kingdom is one continuous handcrafted space that loops back on itself, and
-anything you can see, you can eventually stand on.
+The kingdom is one interconnected handcrafted place that loops back on itself,
+and anything you can see, you can eventually stand on.
+
+*Owner's clarification (2026-12-08)*: "doesn't have to be one continuous map.
+It's more about it being interconnected. Doenst have to load the whole kingdom
+at once that would be nuts. Think dark souls 1 or ocarina of time." Regions are
+separate areas joined by passages and shortcuts and loaded as needed. Whether a
+crossing is seamless or a short load is decided with the World structure and
+area loading design (`design/gdd/systems-index.md`, system 3).
 
 *Design test*: If we're debating a new standalone area or a new connection
 between existing ones, this pillar picks the connection. If we're debating a
@@ -337,7 +344,7 @@ entrance, the held beat, a motif per character).
 | Consideration | Assessment |
 | ---- | ---- |
 | **Recommended Engine** | None recommended here. The owner has no preference; `/setup-engine` chooses against the requirements below. |
-| **Key Technical Challenges** | Real-time four-hero combat feel (go/no-go); creature and animation volume; saves that survive years of world edits; one continuous world with long sightlines; period rendering with dynamic shadows; RPG menus for four heroes with full controller support |
+| **Key Technical Challenges** | Real-time four-hero combat feel (go/no-go); creature and animation volume; saves that survive years of world edits; an interconnected world of regions loaded as needed, with long sightlines; period rendering with dynamic shadows; RPG menus for four heroes with full controller support |
 | **Art Style** | 3D stylized: period low-poly on a fictional 1999 console |
 | **Art Pipeline Complexity** | High (custom 3D). Source undecided: owner-supplied, hand-made, generated then cleaned up, or a mix. Licence terms of any generation service and store AI-content disclosure rules: not researched. |
 | **Audio Needs** | Music-heavy, with a signature sound per place and villain. No source identified yet. |
@@ -404,7 +411,9 @@ Ranked by the producer (verdict: OPTIMISTIC):
 - Do kills grant any experience at all? Decide with the progression design.
 - Is there any travel between rest shrines, or only physical shortcuts?
 - What opens the sealed heart, and how many of those things are there?
-- Fixed time of day per region, or a day cycle? (The art director favours fixed.)
+- Decided 2026-12-08 by the owner: time of day is fixed per region; there is no clock or calendar. Each region also has its own weather ("Weather effect definitely needed").
+- Is a crossing between regions seamless or a short load? Decide with the World structure and area loading design.
+- Is there set-piece stealth? The owner said "Rudimentary Stealth in set pieces perhaps"; it is system 46 in the systems index, tentative.
 - How is one hero's committed act shown with no visible hands: portraits, overlays, sound?
 - Does the party cast a shadow on the ground? Does it carry a light?
 - Are entrances a short camera move or seen in first person?
