@@ -5,7 +5,7 @@
 > **Last Updated**: 2026-12-08
 > **Last Verified**: 2026-12-08
 > **Implements Pillar**: Pillar 4: Free Feet, Four Committed Hands
-> **Creative Director Review (CD-GDD-ALIGN)**: CONCERNS (accepted) 2026-12-08. The owner chose to leave both concerns as open questions. The check was run by the authoring agent against the pillars, as the design skill requires; no separate reviewer has read this document. Concerns: (1) Detailed Design, rule 3: Menu and Conversation carry no `move` or `look`, which works against Pillar 4 if the world keeps running in those modes; (2) Detailed Design, rule 5: the controller has no direct way to pick a hero while the keyboard has four, which bears on the concept's controller test. Both are in Open Questions.
+> **Creative Director Review (CD-GDD-ALIGN)**: CONCERNS (accepted) 2026-12-08. The owner chose to leave both concerns as open questions. The check was run by the authoring agent against the pillars, as the design skill requires; no separate reviewer has read this document. Concerns: (1) Detailed Design, rule 3: Menu and Conversation carry no `move` or `look`, which works against Pillar 4 if the world keeps running in those modes; (2) Detailed Design, rule 5: the controller has no direct way to pick a hero while the keyboard has four, which bears on the concept's controller test. Both are in Open Questions. Concern (1) was settled later the same day: the owner chose that the world freezes in menus and conversations (`design/gdd/game-flow.md`).
 
 ## Summary
 
@@ -121,9 +121,11 @@ button or stick. An action is one of two kinds:
 
 **3. Contexts.** Every action belongs to one context. Exactly one context is
 live at a time and only its actions fire. The contexts are Exploring (which
-includes fighting), Menu, Conversation, Text entry, Capture (rule 8) and
-Blocked, in which no action fires (a loading screen, for example). States and
-Transitions says how one follows another.
+includes fighting), Menu, Conversation, Text entry, Capture (rule 8),
+Watching, in which only the pause menu can be opened (a staged entrance, for
+example), and Blocked, in which no action fires (a loading screen, for
+example). States and Transitions says how one follows another. Watching was
+added on 2026-12-08 with `design/gdd/game-flow.md`, which needs it.
 
 **4. The actions.** "Provisional" means the system that reads the action is not
 designed yet and may rename or remove it.
@@ -140,7 +142,7 @@ designed yet and may rename or remove it.
 | Exploring | `free_pointer` | Button, held | This system (rule 10) | Owner's decision |
 | Exploring | `open_hero_menus` | Button | Hero menus | Provisional |
 | Exploring | `open_map` | Button | Map | Provisional |
-| Exploring | `open_system_menu` | Button | Title and system menus | Provisional |
+| Exploring, Watching | `open_system_menu` | Button | Game flow | Decided with Game flow |
 | Menu, Conversation | `navigate` | Axis pair, repeating (rule 12) | Interface foundation | Provisional |
 | Menu, Conversation | `confirm`, `back` | Button | Interface foundation | Provisional |
 | Menu | `tab_previous`, `tab_next` | Button | Interface foundation | Provisional |
@@ -204,9 +206,9 @@ for the controller. Either slot fires the action.
 - Rebinding is per device kind. Changing a keyboard binding never changes a
   controller binding.
 - **Reserved inputs**: Esc on the keyboard and the Menu button on the
-  controller always mean `open_system_menu` when exploring and `back`
-  elsewhere. They cannot be rebound or given to another action, so the player
-  can never lock themselves out.
+  controller always mean `open_system_menu` in Exploring and Watching, and
+  `back` in Menu, Conversation and Text entry. They cannot be rebound or given
+  to another action, so the player can never lock themselves out.
 - **One input, one action, per context.** Within a context an input can drive
   only one action. The same input may be used in different contexts.
 - **On a clash**, the two actions swap inputs and the screen says which action
@@ -305,15 +307,16 @@ The system holds four small sets of states. They are independent of each other
 except where a row says otherwise.
 
 **1. The live context.** Game flow names the base context: each of its modes
-maps to exactly one of Exploring, Menu, Conversation or Blocked. Text entry and
-Capture are overlays: short-lived contexts that sit on top of a base context
-and return to it. There is at most one overlay at a time.
+maps to exactly one of Exploring, Menu, Conversation, Watching or Blocked.
+Text entry and Capture are overlays: short-lived contexts that sit on top of a
+base context and return to it. There is at most one overlay at a time.
 
 | State | Entry Condition | Exit Condition | Behavior |
 |---|---|---|---|
 | Exploring | Game flow enters a mode of play in the world | Game flow enters a mode that maps to another context | Exploring actions fire. The mouse looks (rule 10). |
 | Menu | Game flow enters a mode that shows a screen: hero menus, the map, the system menu, a shop | That mode ends, or an overlay starts | Menu actions fire. The pointer is free. |
 | Conversation | Game flow enters a conversation | The conversation ends, or it opens a screen | Conversation actions fire. The pointer is free. |
+| Watching | Game flow enters a mode the player only watches, such as a staged entrance | Game flow enters another mode | Only `open_system_menu` fires. The pointer is hidden. Every other press is discarded, never saved up. |
 | Blocked | The game launches; or Game flow enters a mode that takes no input, such as loading or a fade | Game flow enters another mode | No action fires. The pointer is hidden. Presses made here are discarded, never saved up. |
 | Text entry (overlay) | Interface foundation gives a text field focus, from Menu or Conversation | `confirm`, `back`, or the field loses focus | Keys type. Only `confirm`, `back` and `delete` fire. Returns to the context beneath. |
 | Capture (overlay) | The player picks a slot on the bindings screen, from Menu | An input is captured, the player cancels, or `capture_timeout` passes | The next input becomes the binding (rule 8). No action fires. Returns to Menu. |
@@ -326,9 +329,9 @@ Transitions:
 - If Game flow changes the base context while an overlay is live, the overlay
   ends first as if cancelled, then the base changes. Capture binds nothing.
   What happens to half-typed text is Interface foundation's rule.
-- Not valid: an overlay from Exploring or Blocked; an overlay on top of an
-  overlay. Such a request is refused, nothing changes, and the refusal is
-  logged for the developers.
+- Not valid: an overlay from Exploring, Watching or Blocked; an overlay on top
+  of an overlay. Such a request is refused, nothing changes, and the refusal
+  is logged for the developers.
 - Every change of the live context applies rule 17.
 
 **2. A button action.** Every button action is in one of three states.
@@ -352,7 +355,7 @@ Transitions:
 |---|---|---|---|
 | Looking | Keyboard and mouse is the active device, the context is Exploring and `free_pointer` is Up | Any of those three stops being true | The pointer is hidden and kept inside the window. Mouse movement drives `look`. Mouse buttons fire their actions. |
 | Free | Keyboard and mouse is the active device, and either the context is Menu, Conversation, Text entry or Capture, or the context is Exploring and `free_pointer` is Down | That stops being true | The pointer is visible. Mouse movement drives nothing in the world. Mouse buttons click interface pieces. Coming from Looking, the pointer appears at the centre of the screen. |
-| Hidden | The controller is the active device, or the context is Blocked | Keyboard and mouse becomes the active device and the context is not Blocked | The pointer is not shown. Mouse movement counts only toward becoming the active device (rule 9). Coming back, the pointer appears where it last was. |
+| Hidden | The controller is the active device, or the context is Watching or Blocked | Keyboard and mouse becomes the active device and the context is neither Watching nor Blocked | The pointer is not shown. Mouse movement counts only toward becoming the active device (rule 9). Coming back, the pointer appears where it last was. |
 | Let go | The game window loses focus | The window regains focus | The pointer belongs to the desktop and no mouse input is read. On return the state is worked out afresh from the rows above. The click that brings the window back fires nothing. |
 
 **4. The active device.**
@@ -379,7 +382,7 @@ side of the agreement and is provisional until the other document is written.
 |---|---|---|---|
 | 2 Party movement and camera | `move`: a direction with a length from 0 to 1. `look`: a value marked as a rate (stick) or a distance (mouse), already shaped, scaled by the player's sensitivity and inverted if chosen. | Nothing | This system owns shaping, sensitivity and inversion. System 2 owns how fast the party walks and turns, any easing of movement, whether the view can tilt up and down, and any vertical movement. |
 | 5 Interaction | `use`: pressed, with its time. | Nothing | System 5 owns what is used and whether anything is in reach. |
-| 6 Game flow | The events of rule 18: active controller lost, controller back, window focus lost and regained. | The base context for the current mode. | Game flow owns the list of modes and what each pauses. This system owns the list of contexts. Each mode must name one of them. |
+| 6 Game flow | `open_system_menu`. The events of rule 18: active controller lost, controller back, window focus lost and regained. | The base context for the current mode. | Game flow owns the list of modes and what each pauses. This system owns the list of contexts. Each mode must name one of them. |
 | 8 Hero actions | `attack`, `quick_spell`, `hero_previous`, `hero_next`, `hero_pick_1` to `hero_pick_4`: pressed, with times, in the order they happened. | Nothing | System 8 owns who is up, what "ready" means, moving to the next ready hero after an act, refusing a pick of a hero who is not ready, and whether a press made with nobody ready is remembered. This system does not know any hero's state. |
 | 28 Settings | The list of player options this system defines, with their defaults and ranges (see Tuning Knobs), and the current bindings. | The stored values at launch; each change the player makes. | Settings owns storage, the options screen as a whole and "reset everything". This system owns the values, their ranges and the rebinding rules. |
 | 29 Interface foundation | `navigate`, `confirm`, `back`, `tab_previous`, `tab_next`, `secondary`, `scroll`, typed text. The active device. For any action, the inputs bound to it on the active device. The pointer's state. | Requests to start and end Text entry. The bindings screen's request to start Capture. | System 29 owns drawing button pictures, moving focus between pieces, what `secondary` does on each screen, and hover and click on pieces. This system says which device and which input; system 29 draws it. |
@@ -390,12 +393,13 @@ when the other document is written:
 
 - **31 Combat presentation and feedback** would ask this system to vibrate the
   controller (rule 20). That makes 31 depend on this system.
-- **6 Game flow** names contexts from this document's list. That makes Game
-  flow depend on this system, which the index does not show; the index gives
-  Game flow no dependencies.
-- **32 Hero menus, 33 Map, 35 Title and system menus**: the three `open_`
-  actions are provisional. Whether each menu reads its own action or Game flow
-  reads all three is settled in Game flow's document.
+- **6 Game flow** names contexts from this document's list and reads
+  `open_system_menu`. Game flow depends on this system; its document
+  (`design/gdd/game-flow.md`) says so.
+- **32 Hero menus, 33 Map**: `open_hero_menus` and `open_map` are each read by
+  the system that owns that screen, which then asks Game flow for its mode
+  (`design/gdd/game-flow.md`, rule 16). Both actions stay provisional until
+  those systems are designed.
 - **44 Store platform integration** supplies only the store's own button
   pictures. If the store's software remaps the controller underneath the game,
   the game sees the result and cannot tell.
@@ -759,10 +763,12 @@ list of thirty lines is crossed in three seconds with every step still seen.
   it**: nothing happens. It does not attack.
 - **If a movement key is still held when the game returns to Exploring**: the
   party moves at once, because axis pairs are read at once (rule 17).
-- **If an overlay is asked for from Exploring or Blocked**: refused and logged;
-  nothing changes.
+- **If an overlay is asked for from Exploring, Watching or Blocked**: refused
+  and logged; nothing changes.
 - **If a press arrives during Blocked**: it is discarded. It is not replayed
   when Blocked ends.
+- **If a press other than the pause input arrives during Watching**: it is
+  discarded in the same way.
 
 **Text entry**
 
@@ -847,7 +853,7 @@ and are not in the index yet:
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
-| 6 Game flow | It would depend on this | Hard, if it stands. Each mode names a context from this document, and Game flow receives the device and focus events. The index gives Game flow no dependencies. To be settled in Game flow's document. |
+| 6 Game flow | It depends on this | Hard. Each mode names a context from this document; Game flow reads `open_system_menu` and receives the device and focus events. Settled in `design/gdd/game-flow.md`, which names this document in return. |
 | 31 Combat presentation and feedback | It would depend on this | Soft. Asks for controller vibration. |
 
 No other design document exists yet, so the rule that each side of a dependency
@@ -1021,8 +1027,9 @@ given for them. Each row is a claim the other document must confirm or change.
 |--------------------------|-----------|----------------------------|--------|
 | Attack and quick spell act through the hero who is up; one press makes one hero act | `design/gdd/game-concept.md` | Pillar 4's design test, as amended 2026-12-08 | Rule dependency |
 | Controller and mouse and keyboard are equals | `design/gdd/game-concept.md` | The go/no-go line "the controller scores about as well as mouse and keyboard" | Rule dependency |
-| Each mode names one context | 6 Game flow (not yet written) | The list of modes | State trigger |
-| Device and focus events lead to a pause | 6 Game flow (not yet written) | The pause rule for each mode | Ownership handoff |
+| Each mode names one context | `design/gdd/game-flow.md` | Rule 11, the table of modes | State trigger |
+| Device and focus events lead to a pause | `design/gdd/game-flow.md` | Rule 17 | Ownership handoff |
+| The world is stopped in every Menu and Conversation mode, so those contexts need no `move` or `look` | `design/gdd/game-flow.md` | Rule 11, the pause level of each mode | Rule dependency |
 | `move` and `look` become walking and turning | 2 Party movement and camera (not yet written) | Walk speed, turn speed, degrees for each unit of mouse travel, whether the view tilts | Ownership handoff |
 | A pick of a hero who is not ready is refused | 8 Hero actions (not yet written) | The rule for who is up and what "ready" means | Rule dependency |
 | A press with nobody ready may or may not be remembered | 8 Hero actions (not yet written) | Its rule for early presses | Rule dependency |
@@ -1076,8 +1083,8 @@ Numbers are checked to within 0.001 unless a criterion says otherwise.
   binding has changed.
 - [ ] **AC-09** (rule 7, reserved, Logic) **GIVEN** the bindings list, **WHEN**
   the player tries to change or reuse Esc or the controller's Menu button,
-  **THEN** the change is refused and both still mean `open_system_menu` when
-  exploring and `back` elsewhere.
+  **THEN** the change is refused and both still mean `open_system_menu` in
+  Exploring and Watching and `back` in Menu, Conversation and Text entry.
 - [ ] **AC-10** (rule 7, device and context, Logic) **GIVEN** defaults,
   **WHEN** the keyboard binding of `use` is changed to F, **THEN** the
   controller binding of `use` is unchanged, `secondary` in Menu still has F,
@@ -1156,11 +1163,16 @@ Numbers are checked to within 0.001 unless a criterion says otherwise.
 - [ ] **AC-26** (Text entry, Logic) **GIVEN** a text field has focus, **WHEN**
   W is pressed, **THEN** the letter is typed and `navigate` does not fire.
   **WHEN** Enter is pressed, **THEN** `confirm` fires.
+- [ ] **AC-45** (Watching, Logic) **GIVEN** the context is Watching, **WHEN**
+  the inputs bound to `attack`, `move` and `use` are pressed, **THEN** none
+  fires and none fires because of those presses when Watching ends. **WHEN**
+  Esc or the controller's Menu button is pressed, **THEN**
+  `open_system_menu` fires once.
 
 **Formulas**
 
-- [ ] **AC-27** (rule 11 and formula 1, Logic) **GIVEN** `dz_inner` 0.15 and `dz_outer`
-  0.95, **WHEN** stick_raw is 0, 0.15, 0.50, 0.95 and 1.42, **THEN**
+- [ ] **AC-27** (rule 11 and formula 1, Logic) **GIVEN** `dz_inner` 0.15 and
+  `dz_outer` 0.95, **WHEN** stick_raw is 0, 0.15, 0.50, 0.95 and 1.42, **THEN**
   stick_scaled is 0, 0, 0.4375, 1 and 1.
 - [ ] **AC-28** (formula 2, Logic) **GIVEN** an exponent of 1.5, **WHEN**
   stick_scaled is 0, 0.4375, 0.5 and 1, **THEN** stick_shaped is 0, 0.289,
@@ -1271,9 +1283,9 @@ answer.
 | What does the player see as the name for "quick spell"? It must be this game's own term. | Owner and writer | Before Hero actions is approved | Open |
 | Is a press made with nobody ready remembered, and for how long? Does a press at the wrong moment cost anything? | 8 Hero actions | When Hero actions is designed | Open |
 | Is 50 ms from press to first response the right target for an act? | 8 Hero actions and 31 Combat presentation and feedback | When each is designed | Open |
-| The Menu and Conversation contexts carry no `move` or `look` (rule 3). If the world keeps running while a menu or a conversation is open, the party cannot step away, which works against Pillar 4's "can always reposition". Does the world stop in those modes, or should `move` and `look` stay live in them? | 6 Game flow, with the owner | When Game flow is designed | Open. Raised by the pillar review of this document. |
-| Should Game flow list this system as a dependency? Do the three `open_` actions go to each menu or to Game flow? | 6 Game flow | When Game flow is designed | Open |
-| Does a staged entrance need a context of its own, for example to skip it? | 39 Staged entrances | When it is designed | Open |
+| The Menu and Conversation contexts carry no `move` or `look` (rule 3). If the world keeps running while a menu or a conversation is open, the party cannot step away, which works against Pillar 4's "can always reposition". Does the world stop in those modes, or should `move` and `look` stay live in them? | 6 Game flow, with the owner | When Game flow is designed | Resolved 2026-12-08. The owner chose "Yes, the world freezes (Recommended)" for menus, the map and conversations (`design/gdd/game-flow.md`). The contexts stay as they are. |
+| Should Game flow list this system as a dependency? Do the three `open_` actions go to each menu or to Game flow? | 6 Game flow | When Game flow is designed | Resolved 2026-12-08. Game flow depends on this system and reads `open_system_menu`; each other `open_` action is read by the system that owns that screen. |
+| Does a staged entrance need a context of its own, for example to skip it? | 39 Staged entrances | When it is designed | Partly resolved 2026-12-08. The Watching context was added; skipping is offered from the pause menu, so it needs no action. What skipping does stays with system 39. |
 | Are there actions for jumping or other vertical movement, the journal, quick use of an item, or resting? | 2, 40, 22 and 15 | When each is designed | Open |
 | How does a player on a controller type into a text field? | 29 Interface foundation | When it is designed | Open |
 | With the pointer free, does clicking a hero's plate pick that hero? | 30 HUD and 8 Hero actions | When each is designed | Open |

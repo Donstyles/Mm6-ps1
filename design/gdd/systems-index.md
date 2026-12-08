@@ -227,7 +227,7 @@ commas.
 | 3 | World structure and area loading | Core | Vertical Slice | Not Started | — | 4 Period rendering; 26 World state and object identity |
 | 4 | Period rendering | Core | Vertical Slice | Not Started | — | — |
 | 5 | Interaction (inferred) | Core | Vertical Slice | Not Started | — | 1 Input and bindings; 2 Party movement and camera; 6 Game flow |
-| 6 | Game flow (inferred) | Core | MVP | Not Started | — | — |
+| 6 | Game flow (inferred) | Core | MVP | Designed | [game-flow.md](game-flow.md) | 1 Input and bindings |
 | 7 | Heroes and party | Gameplay | MVP | Not Started | — | — |
 | 8 | Hero actions | Gameplay | MVP | Not Started | — | 1 Input and bindings; 2 Party movement and camera; 7 Heroes and party; 9 Hits, damage and defence; 10 Conditions |
 | 9 | Hits, damage and defence (inferred) | Gameplay | MVP | Not Started | — | 7 Heroes and party |
@@ -391,7 +391,10 @@ Presentation is interface and feedback that wrap them; Polish is meta.
 
 1. **1 Input and bindings**: every act the player makes starts here.
 2. **4 Period rendering**: the picture's techniques depend on no game rule.
-3. **6 Game flow**: defines the modes and pause rules that others join.
+3. **6 Game flow**: defines the modes and pause rules that others join. Its
+   design document found one dependency, on 1 Input and bindings (each mode
+   names an input context). It is left in this layer until the next mapping
+   pass; the design order is not affected, because 1 is designed first.
 4. **7 Heroes and party**: plain party data, and the rule for combining
    modifiers. 13 systems read it.
 5. **26 World state and object identity**: identity and the save rule. 14
@@ -463,8 +466,8 @@ Presentation is interface and feedback that wrap them; Polish is meta.
 | 7 Heroes and party | 13 |
 | 3 World structure and area loading | 10 |
 | 29 Interface foundation | 10 |
-| 6 Game flow, 8 Hero actions, 9 Hits, damage and defence, 10 Conditions | 7 each |
-| 1 Input and bindings, 2 Party movement and camera, 13 Creature roster and threat reading, 22 Items, equipment and inventory, 38 People and conversation | 6 each |
+| 1 Input and bindings, 6 Game flow, 8 Hero actions, 9 Hits, damage and defence, 10 Conditions | 7 each |
+| 2 Party movement and camera, 13 Creature roster and threat reading, 22 Items, equipment and inventory, 38 People and conversation | 6 each |
 
 Systems nothing depends on: 16, 19, 20, 21, 24, 32, 33, 34, 35, 41, 42, 43, 44,
 45, 46.
@@ -641,10 +644,10 @@ with Creature population (47) after 3 exists.
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 47 |
-| Design docs started | 1 |
+| Design docs started | 2 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 1/13 |
+| MVP systems designed | 2/13 |
 | Vertical Slice systems designed | 0/16 |
 
 ---
@@ -653,8 +656,10 @@ with Creature population (47) after 3 exists.
 
 - [ ] Design MVP-tier systems first, in the order above (`/design-system [system-name]` or `/map-systems next`)
 - [ ] After systems 1, 6 and 7 are designed, record the pace and re-estimate
-- [ ] Run `/design-review` on each completed GDD. Waiting: `design/gdd/input-and-bindings.md` (system 1), in a fresh session
-- [ ] When 6 Game flow and 31 Combat presentation and feedback are designed, decide whether each depends on 1 Input and bindings. System 1's document found both relations; this index lists neither
+- [ ] Run `/design-review` on each completed GDD. Waiting: `design/gdd/input-and-bindings.md` (system 1) and `design/gdd/game-flow.md` (system 6), each in a fresh session
+- [ ] When 31 Combat presentation and feedback is designed, decide whether it depends on 1 Input and bindings (vibration) and on 6 Game flow (slowing the world). Neither is listed here
+- [ ] At the next mapping pass, add the relations system 6's document found: 3, 15, 30, 32, 33, 34 and 36 use Game flow's modes or announcements; and decide whether Game flow stays in the Foundation layer now that it depends on 1
+- [ ] Every system in the game world must say in its document that it measures time by Game flow's world clock (`design/gdd/game-flow.md`, rule 5)
 - [ ] System 1 has interface requirements (the bindings screen, input options, prompts that follow the device): run `/ux-design` for those screens before writing epics
 - [ ] Run `/gate-check technical-setup` when the 13 MVP systems are designed and reviewed
 - [ ] Prove the highest-risk systems early: the combat room first, then the grey-box mountain and the save that survives a world edit

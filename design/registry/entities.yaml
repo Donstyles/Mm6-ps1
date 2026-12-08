@@ -139,6 +139,38 @@ formulas:
       movement and camera, which owns walk speed."
     added: 2026-12-08
     revised: ""
+  - name: level_in_force
+    status: active
+    source: design/gdd/game-flow.md
+    referenced_by:
+      - design/gdd/game-flow.md
+    variables:
+      - level
+      - stack
+    output_range: [0, 2]
+    expression: "max(level of every mode on the stack)"
+    notes: "Formula 1. 0 is Running, 1 is Staged, 2 is Stopped. Announced with
+      every change of mode; sound, the HUD and input act on it."
+    added: 2026-12-08
+    revised: ""
+  - name: world_step
+    status: active
+    source: design/gdd/game-flow.md
+    referenced_by:
+      - design/gdd/game-flow.md
+    variables:
+      - frame_time
+      - max_world_step
+      - world_speed
+      - world_running
+    output_range: [0, 0.25]
+    expression: "min(frame_time, max_world_step) * world_speed * world_running"
+    notes: "Formula 2. Seconds added to the world clock in one frame. Every
+      system in the game world measures time by this clock and no other. The
+      upper end is the top of max_world_step's safe range; it is 0.10 at the
+      starting value."
+    added: 2026-12-08
+    revised: ""
   - name: look_rate
     status: active
     source: design/gdd/input-and-bindings.md
@@ -190,7 +222,19 @@ formulas:
 #
 # Required fields: name, status, source, referenced_by, value, unit, added
 
-constants: []
+constants:
+  - name: max_world_step
+    status: active
+    source: design/gdd/game-flow.md
+    referenced_by:
+      - design/gdd/game-flow.md
+    value: 0.10
+    unit: seconds
+    notes: "The most the world clock may move forward in one frame. A tuning
+      knob with a safe range of 0.05 to 0.25. Anything that moves in the world
+      must not be able to cross a thin obstacle in one step of this length."
+    added: 2026-12-08
+    revised: ""
 
 # Example:
 #

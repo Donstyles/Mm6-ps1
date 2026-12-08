@@ -1,0 +1,974 @@
+# Game Flow
+
+> **Status**: Designed
+> **Author**: project owner + agents
+> **Last Updated**: 2026-12-08
+> **Last Verified**: 2026-12-08
+> **Implements Pillar**: Pillar 4: Free Feet, Four Committed Hands; Pillar 5: A 1999 Showpiece (its line on usability)
+> **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-12-08. The owner chose "Fix the sentence, keep the rest open": concern (3) was corrected in Player Fantasy; concerns (1) and (2) stay in Open Questions. The check was run by the authoring agent against the pillars, as the design skill requires; no separate reviewer has read this document. Concerns: (1) Detailed Design, rule 14: what an act made from a menu costs is handed to Hero actions; until that rule exists a frozen world lets a player heal or change equipment mid-fight for nothing, which weakens Pillar 4's "price if mistimed". (2) Detailed Design, rule 11: during an entrance the party cannot move, against Pillar 4's "can always reposition"; acceptable only if entrances are short, harmless and can be skipped, which is system 39's to ensure. (3) Player Fantasy: "only when you ask it to" overstates; defeat, an entrance, a crossing and a lost controller also stop the world.
+
+## Summary
+
+Game flow decides which mode the game is in (playing, a menu, a conversation,
+loading, a staged entrance, defeat) and what is stopped in each. For the
+player it means the world freezes the moment a menu, the map or a conversation
+opens and goes on exactly where it was when the screen closes, while fights
+themselves are never paused or queued by the game. It exists so that one
+system, not every system separately, guarantees that a stopped world is
+completely stopped.
+
+> **Quick reference** — Layer: `Foundation` · Priority: `MVP` · Key deps: `Input and bindings`
+
+## Overview
+
+Game flow keeps track of which mode the game is in (playing, a menu, a
+conversation, loading, a staged entrance, defeat) and decides what is stopped
+in each. Every other system asks Game flow before it takes over the screen,
+and every system that lives in the game world measures time by a clock Game
+flow owns. When that clock stops, the whole world holds still at once, without
+each system needing a pause rule of its own.
+
+The system owns five things:
+
+- **The modes**: a short list of its own, the rule by which other systems add
+  theirs, and the rule for which mode may follow which.
+- **The pause rule**: three levels (running, staged, stopped) and which one is
+  in force.
+- **The world clock**: the only measure of passing time that things in the
+  game world may use, with a limit on how far it can jump in one frame.
+- **What happens when play cannot go on as it is**: the window loses focus, the
+  controller is lost, loading fails.
+- **The announcement** of every change of mode, which other systems listen to.
+
+It does not own what any screen shows, what a conversation says, how an
+entrance is staged, what defeat costs, how an area is loaded or what is saved.
+Those belong to the systems that add the modes.
+
+The owner's decision of 2026-12-08 sets the central rule. Asked whether a fight
+should freeze while a hero's inventory, the map or a conversation is open, the
+owner chose "Yes, the world freezes (Recommended)".
+
+The game needs this system early because the concept rules out "turn-based or
+pause-and-queue party combat" and says "fights are always real time". Without
+one owner for pausing, each menu, conversation and entrance would stop the
+world in its own way, and some creature or timer would always be missed.
+
+Alternative considered: each system pauses itself when a screen opens.
+Rejected, because one forgotten timer means a hero is hurt while the player
+reads a menu, and that kind of fault is found late and one case at a time.
+
+This document describes behaviour only. How the engine is made to do it is for
+an architecture decision record.
+
+## Player Fantasy
+
+The player never meets this system. They feel what it guarantees: **when you
+open a screen the world waits for you, and nothing moves behind your back**.
+
+The moment: a fight is going badly and one hero is nearly down. The player
+opens that hero's pack. Everything holds: the creature's raised arm, the bolt
+in the air, the other heroes' readiness. The player chooses, closes the pack,
+and the fight goes on from exactly where it stopped. Nothing moved behind the
+screen and nothing was lost. Pillar 5 says "usability always respects the
+player's time"; a party of four with packs, skills and spells needs room to
+think.
+
+The fence around it: the game never stops a fight so that acts can be lined
+up. Pillar 4 says each act is "a separate, committed, timeable act with a
+price if mistimed", and the concept rules out "pause-and-queue party combat".
+So a stopped world is for looking and deciding, never for preparing acts to
+fire when it starts again. The world also stops without being asked, for
+defeat, a staged entrance, a crossing between regions and a lost controller or
+window; in none of those can the player act on the fight either.
+
+What this asks of the design:
+
+- When the world stops, all of it stops, in the same frame.
+- Starting again is exact: no jump, no lost press, no act the player did not
+  make.
+- The player always knows which mode the game is in.
+- Nothing the player does while the world is stopped can be queued for later.
+- The game never leaves the player stuck: every mode has a way out.
+
+Alternatives considered: leading with "real time means real time", which is
+the fence here and belongs more to Hero actions; and "never lost", the promise
+that the player always knows what state the game is in, which is kept as one
+of the demands above.
+
+## Detailed Design
+
+### Core Rules
+
+Owner decision this section carries (2026-12-08, verbatim). Question: "You are
+in the middle of a fight and open a hero's inventory, the map, or talk to
+someone. Should the fight freeze while that screen is open?" Answer: "Yes, the
+world freezes (Recommended)".
+
+**1. Modes.** A mode is a named state of the whole game, such as Exploring or
+Conversation. At every moment exactly one mode is on top, and it decides what
+the player can do.
+
+**2. What a mode states.** Every mode states seven things, as data:
+
+- its **name**;
+- its **kind**: base or overlay (rule 3);
+- its **pause level** (rule 4);
+- its **input context**, one of those in Input and bindings;
+- the modes it **may be entered from**;
+- whether the **pause menu** may open over it;
+- its **priority**, used only when two modes are asked for in one frame
+  (rule 9).
+
+**3. The stack.** Modes form a stack. The bottom is always a base mode.
+Overlays sit on top of it, each opened from the one beneath.
+
+- Entering an overlay puts it on top. Leaving it returns to the mode beneath,
+  exactly as that mode was.
+- Entering a base mode replaces the whole stack.
+- No mode can be on the stack twice.
+- The stack holds at most `max_stack_depth` modes.
+
+Example: Exploring, then Conversation on top of it, then a shop screen on top
+of that. Closing the shop returns to the conversation; ending the conversation
+returns to exploring.
+
+**4. Pause levels.** There are three, from least to most stopped:
+
+- **Running**: the world goes on.
+- **Staged**: the world holds still, except for the things the mode names as
+  its performers. A villain's entrance is the example: the villain, a door and
+  the view move; the party and every other creature do not.
+- **Stopped**: everything in the world holds still.
+
+The level in force is the most stopped level of any mode on the stack
+(formula 1). A pause menu over an entrance therefore stops the performers too.
+
+**5. Three clocks.** Time in the game is measured by one of three clocks, and
+nothing may measure it any other way.
+
+| Clock | Runs when the level in force is | Used by |
+|---|---|---|
+| World clock | Running | Everything in the game world: the party's movement, each hero's readiness, creatures, conditions, anything in flight, mechanisms, weather, world animation and the timing of world sounds |
+| Stage clock | Running or Staged | The performers of a staged mode |
+| Interface clock | Always | Screens, the HUD, prompts, the pointer and interface sounds |
+
+Because every world system uses the world clock, stopping it stops all of them
+in the same frame. A world system that reads the machine's own time instead is
+a fault (see Acceptance Criteria).
+
+**6. Step limit.** The world clock and the stage clock never move forward by
+more than `max_world_step` in one frame (formula 2). After a slow frame, the
+world loses time instead of jumping, so nothing passes through a wall or skips
+a creature's tell.
+
+**7. World speed.** A system may ask for the world clock to run slower for a
+moment, for example to mark a heavy blow. A request gives a speed from 0 to 1
+and a length of time on the interface clock, cut to `slow_max_duration`. With
+several live, the slowest wins (formula 3). The world never runs faster than
+normal. Game flow owns the clock; the system that asks owns when and why.
+
+**8. Asking for a mode.** A system asks Game flow to enter a mode, or to leave
+the one it entered. Game flow answers yes or no in that frame. A yes takes
+effect at the start of the next frame, so no system ever sees two modes in one
+frame. At most one change happens per frame.
+
+A request to enter is refused, and the asker told why, if:
+
+- the mode on top is not in the new mode's "may be entered from" list;
+- the mode is already on the stack;
+- the stack is full;
+- another request with higher priority was already accepted for this frame.
+
+A refused request is not kept for later. The asker must be ready for "no": a
+menu that is refused simply does not open.
+
+**9. Two requests in one frame.** The one with the higher priority wins and
+the other is refused. With equal priority, the one asked first wins.
+
+**10. Leaving.** Only the mode on top can be left, and only by the system that
+entered it. The exception is a change of base mode: every overlay is closed,
+from the top down, and each one's owner is told it was "closed from outside"
+so it can tidy up.
+
+**11. The modes.** Game flow owns the first five. The others are expected from
+the systems named and are provisional until those are designed. In the combat
+room only Boot, Loading, Exploring and Pause exist.
+
+| Mode | Kind | Pause level | Input context | May be entered from | Pause menu over it | Priority | Added by |
+|---|---|---|---|---|---|---|---|
+| Boot | Base | Stopped (no world yet) | Blocked | Launch only | No | 100 | Game flow |
+| Loading | Base | Stopped | Blocked | Boot, Title, Pause, Defeat | No | 100 | Game flow |
+| Exploring | Base | Running | Exploring | Loading | Yes | 100 | Game flow |
+| Pause | Overlay | Stopped | Menu | Any mode that allows the pause menu | Not applicable | 60 | Game flow; the screen is 35 Title and system menus |
+| Title | Base | Stopped (no world) | Menu | Boot, Loading, Pause, Defeat | No | 100 | 35 Title and system menus |
+| Defeat | Overlay | Staged | Watching, then Menu | Exploring | No | 90 | 15 Rest shrines, defeat and return |
+| Crossing | Overlay | Stopped | Blocked | Exploring | No | 80 | 3 World structure and area loading, if a crossing needs a load |
+| Entrance | Overlay | Staged | Watching | Exploring | Yes | 70 | 39 Staged entrances |
+| Conversation | Overlay | Stopped | Conversation | Exploring | No | 50 | 38 People and conversation |
+| Rest | Overlay | Stopped | Menu | Exploring | No | 50 | 15 Rest shrines, defeat and return |
+| Service screen | Overlay | Stopped | Menu | Conversation | No | 40 | 34 Conversation and service screens |
+| Hero menus | Overlay | Stopped | Menu | Exploring | No | 30 | 32 Hero menus |
+| Map | Overlay | Stopped | Menu | Exploring | No | 30 | 33 Map |
+
+Notes on the table:
+
+- Exploring is the only mode in which the world runs. It is therefore the only
+  mode in which the party can be hurt.
+- "Watching" is an input context in which only the pause menu can be opened.
+  Input and bindings gains it with this document (see Cross-References).
+- Where the pause menu cannot open over a mode in the Menu or Conversation
+  context, nothing is lost: the world is already stopped there, and Esc means
+  "back".
+- For the combat room a bare pause screen (resume, quit) is enough. System 35
+  replaces it.
+
+**12. Adding a mode.** A system adds a mode at start-up by stating the seven
+things of rule 2. A mode with a missing field, an unknown input context or a
+"may be entered from" entry that names no known mode is refused and reported.
+Game flow never needs to know what a mode is for.
+
+**13. No fight mode.** A fight is Exploring. No system may add a mode that the
+game enters by itself because a fight begins or ends. The concept says "fights
+are always real time".
+
+**14. Nothing is queued while the world is stopped.** In a Stopped or Staged
+mode the player may look, read and change things that take effect at once,
+such as moving an item. Nothing done there may line up an act to happen when
+the world runs again. Whether using an item or changing equipment from a menu
+during a fight costs that hero their next act is Hero actions' rule; the owner
+was told it would.
+
+**15. Starting again.** When the level in force returns to Running, the world
+clock starts on the next frame after `resume_delay` (0 s today) has passed on
+the interface clock. Its first step obeys the step limit. Input and bindings'
+rule 17 already ensures that a button held while a screen closes does not fire
+an act.
+
+**16. The pause menu.** Game flow reads `open_system_menu` itself. When it
+fires in a mode that allows the pause menu, Pause is entered. Every other
+`open_` action is read by the system that owns that screen, which then asks
+for its mode like any other system.
+
+**17. When play cannot go on.**
+
+- **The active controller is lost**, as reported by Input and bindings. If the
+  mode on top allows the pause menu, Pause is entered with the reason
+  "controller lost". If it does not, no mode changes; the reason is announced
+  at once, so a screen that is open can show a notice, and it is looked at
+  again each time the mode on top changes. If the reason still holds then and
+  the new mode allows the pause menu, Pause is entered. The reason holds until
+  any device produces input.
+- **The window loses focus.** If the player's option `pause_on_focus_loss` is
+  on, which it is by default, the same steps are followed with the reason
+  "window in the background". That reason holds until the window has focus
+  again. If the option is off, the game goes on.
+- **Loading fails or stalls** (rule 18).
+
+**18. Loading.** Loading is given a list of tasks by other systems (read a
+saved game, load an area) and a base mode to enter when all are done. It ends
+by itself.
+
+- If a task reports failure, Loading returns to Title with a message. With no
+  Title mode, as in the combat room, the game shows the message and offers to
+  try again or quit.
+- If no task reports progress for `loading_stall_time`, a notice offers to keep
+  waiting or to go back the same way. The player is never left on a loading
+  screen with no way out.
+
+**19. Closing the game.** A request to close the window is never refused and
+never waits on a mode. What is written to disk on the way out is Save and
+load's rule.
+
+**20. Announcing changes.** Each time the stack changes, Game flow announces,
+in this order: what changed (a mode entered on top, a mode left, or the whole
+stack replaced), the level now in force if it changed, and the mode now on top
+with its input context and the reason it is there. Other systems listen
+and act: Input and bindings switches context, Sound playback holds or releases
+world sounds, the HUD shows or hides itself. Game flow does not know who is
+listening.
+
+**21. Play time.** Game flow counts the time spent with the level in force at
+Running or Staged (formula 4). Save and load may show it; nothing in the game
+depends on it.
+
+### States and Transitions
+
+**1. Game flow's own modes.** The other modes are in rule 11's table; their
+entry and exit conditions belong to the systems that add them.
+
+| State | Entry Condition | Exit Condition | Behavior |
+|---|---|---|---|
+| Boot | The game launches | Start-up is done: to Title if a Title mode exists, otherwise to Loading | Systems add their modes (rule 12). No world exists. Never entered again. |
+| Loading | A base mode is asked for that needs work first: a new game, a saved game, a return after defeat | Every task reports done: to the base mode named. A task fails: to Title (rule 18) | Stopped, input Blocked. Shows that it is working. |
+| Exploring | Loading finishes | A change of base mode. Overlays come and go on top of it without ending it. | The world runs. The only Running mode. |
+| Pause | `open_system_menu` fires in a mode that allows it; or rule 17 | The player resumes: back to the mode beneath. The player loads or quits: a change of base mode | Stopped. Shows the reason it opened. |
+| Title | Boot finishes; or the player quits to it; or Loading fails | The player starts or loads a game: to Loading | No world exists. Provisional until system 35 is designed. |
+
+Every mode has a way out. Boot and Loading end by themselves; Loading has
+rule 18 for the case where it does not. Every overlay can be left by its owner
+and is closed by any change of base mode.
+
+**2. Base modes follow each other only in these ways.**
+
+| From | To | When |
+|---|---|---|
+| Boot | Title | Start-up is done and a Title mode exists |
+| Boot | Loading | Start-up is done and no Title mode exists (the combat room) |
+| Title | Loading | The player starts or loads a game |
+| Loading | Exploring | Every task is done |
+| Loading | Title | A task failed, or the player gave up on a stalled load |
+| Exploring, with Pause on top | Loading | The player loads a game from the pause menu |
+| Exploring, with Pause on top | Title | The player quits to the title |
+| Exploring, with Defeat on top | Loading or Title | Whatever defeat leads to; system 15's rule |
+
+Not valid: Title to Exploring without Loading; anything to Boot; Exploring to
+Exploring.
+
+**3. The level in force.**
+
+| State | Entry Condition | Exit Condition | Behavior |
+|---|---|---|---|
+| Running | Every mode on the stack is Running. Today that means Exploring alone. | A Staged or Stopped mode is entered | The world clock, the stage clock and the interface clock run. |
+| Staged | The most stopped mode on the stack is Staged | A Stopped mode is entered; or the Staged mode is left | The world clock is stopped. The stage clock and the interface clock run. |
+| Stopped | Any mode on the stack is Stopped | The last Stopped mode is left | Only the interface clock runs. |
+
+Every change between these three is valid, in either direction, and takes
+effect at the start of a frame together with the mode change that caused it.
+
+**4. A request.**
+
+| State | Entry Condition | Exit Condition | Behavior |
+|---|---|---|---|
+| Asked | A system asks to enter or leave a mode | Game flow answers in the same frame | Checked against rules 8 to 10. |
+| Accepted | It passed every check and no higher request was accepted this frame | The start of the next frame | Nothing has changed yet. A higher-priority request in the same frame takes its place, and it becomes Refused. |
+| In effect | The start of the next frame | Not applicable | The stack changes and rule 20's announcements go out. |
+| Refused | A check failed, or a higher request won | Not applicable | The asker is told the reason. Nothing is kept. |
+
+### Interactions with Other Systems
+
+Only Input and bindings has a design document. Every other row is this
+document's side of the agreement and is provisional. "Out" is what Game flow
+hands over; "In" is what it is given.
+
+| System | Out | In | Who owns what |
+|---|---|---|---|
+| 1 Input and bindings | The input context of the mode on top, with every announcement. | `open_system_menu`. The events of its rule 18: active controller lost, controller back, window focus lost and regained. | Input and bindings owns the list of contexts and what fires in each. Game flow owns which context is live. |
+| Every system in the game world (2, 8, 9, 10, 12, 14, 45, 47 and others) | The world clock. | Nothing | Game flow owns the clock. Each world system owns the duty to use it and nothing else. This is a rule on each document, not a new dependency in the index. |
+| 3 World structure and area loading | The Crossing mode's place on the stack; Loading's task list. | A request for Crossing, if a crossing needs a load. Tasks for Loading, with progress and a result. | System 3 owns whether a crossing is seamless. If it is, there is no Crossing mode. |
+| 8 Hero actions | The world clock, on which readiness is measured. | Nothing | Hero actions owns what an act made from a menu costs (rule 14). |
+| 15 Rest shrines, defeat and return | Places on the stack for Rest and Defeat. | Requests for those modes. The base mode that follows defeat. | System 15 owns what defeat and rest do. |
+| 27 Save and load | The mode on top, so it can decide when saving is allowed. Play time. | Tasks for Loading. | Save and load owns when a save may be made and what closing the game writes. |
+| 28 Settings | The option `pause_on_focus_loss` and its default. | The stored value. | Settings owns storage. |
+| 29 Interface foundation | Every announcement. The interface clock. | Nothing | Interface foundation owns how screens appear and stack on the display. One open screen is one mode on Game flow's stack. |
+| 30 HUD | Every announcement. | Nothing | The HUD owns in which modes it shows. |
+| 31 Combat presentation and feedback | The world clock, slowed as asked. | Requests to slow the world (rule 7). | System 31 owns when and how much. |
+| 32, 33, 34, 35, 38, 39 (Hero menus, Map, Conversation and service screens, Title and system menus, People and conversation, Staged entrances) | A yes or no to each request; a "closed from outside" notice. | Their modes at start-up; requests to enter and leave. | Each owns its screen or scene and reads its own `open_` action (rule 16). System 39 names an entrance's performers and decides what skipping does. |
+| 36 Sound playback and mix | Every announcement, with the level in force. | Nothing | Sound playback owns what world sounds do when the world stops and starts, and whether music changes in a menu. |
+
+## Formulas
+
+The starting values are first settings. None has been tried in a running game.
+There are no feedback loops: no formula's output feeds its own input.
+
+### 1. The level in force
+
+The level_in_force formula is defined as:
+
+`level_in_force = max(level of every mode on the stack)`
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| level | int | 0–2 | data file | A mode's pause level from rule 11's table: Running is 0, Staged is 1, Stopped is 2. |
+| stack | list of modes | 1 to `max_stack_depth` modes | calculated | The modes now on the stack. |
+
+**Output Range:** 0 to 2.
+**Example:** Exploring (0) with Entrance (1) on top gives 1, Staged. The player
+opens the pause menu (2): the result is 2, Stopped, and the performers hold.
+Exploring alone gives 0.
+
+Boundaries worked: one mode gives that mode's level. The stack is never empty,
+because the bottom is always a base mode; if a fault ever emptied it, the
+result is taken as 2, the safe answer.
+
+### 2. The world step
+
+The world_step formula is defined as:
+
+`world_step = min(frame_time, max_world_step) * world_speed * world_running`
+
+The stage clock uses the same limit without the speed:
+`stage_step = min(frame_time, max_world_step) * stage_running`
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| frame_time | float | 0 s and up | calculated | Real time since the last frame. |
+| max_world_step | float | 0.05–0.25 s | data file | The most the world may move forward in one frame. Starting value 0.10 s. |
+| world_speed | float | 0–1 | calculated | The result of formula 3. |
+| world_running | int | 0 or 1 | calculated | 1 when level_in_force is 0 and `resume_delay` has passed; otherwise 0. |
+| stage_running | int | 0 or 1 | calculated | 1 when level_in_force is 0 or 1; otherwise 0. |
+
+**Output Range:** 0 to `max_world_step`, in seconds added to the clock this
+frame.
+**Example:** at 60 frames a second, running at full speed:
+0.0167 × 1 × 1 = 0.0167 s. After a hitch of 0.75 s: min(0.75, 0.10) = 0.10 s,
+and 0.65 s is dropped. With a menu open: 0. At a world speed of 0.2:
+0.0167 × 0.2 = 0.0033 s.
+
+Boundaries worked: frame_time 0 gives 0. world_speed 0 gives 0, a held frame.
+With `max_world_step` at its lowest, 0.05 s, the world runs slower than real
+time below 20 frames a second. A value below one ordinary frame, for example
+0.01 s at 60 frames a second, would slow the world all the time, which is why
+the range stops at 0.05 s.
+
+Why 0.10 s: it is six ordinary frames, so dips down to 10 frames a second lose
+no time, and it is short enough that a creature's tell lasting half a second is
+still drawn in several frames after a hitch.
+
+### 3. World speed
+
+The world_speed formula is defined as:
+
+`world_speed = min(1, the lowest speed among live slow requests)`
+
+and 1 when no request is live. A request is live while the interface time
+since it was made is less than `min(asked_duration, slow_max_duration)`.
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| speed | float | 0–1 | calculated | The speed a request asks for. Values outside the range are brought to its nearest end. |
+| asked_duration | float | 0 s and up | calculated | How long the request asks for, on the interface clock. |
+| slow_max_duration | float | 0.1–3.0 s | data file | The longest any one request can last. Starting value 1.0 s. |
+
+**Output Range:** 0 to 1.
+**Example:** two requests are made in the same frame: speed 0.2 for 0.08 s and
+speed 0.5 for 0.30 s. The world runs at 0.2 for 0.08 s, then at 0.5 until
+0.30 s, then at 1.
+
+Boundaries worked: speed 0 holds the world for at most `slow_max_duration`. A
+request for speed 1.5 becomes 1 and one for -1 becomes 0. A duration of 0 is
+never live. A request for 60 s is cut to 1.0 s.
+
+Why 1.0 s: a hold that marks a blow is felt at about a twentieth to a tenth of
+a second. One second is far beyond any intended use; the limit exists so a
+fault cannot freeze the world for good.
+
+### 4. Play time
+
+The play_step formula is defined as:
+
+`play_step = min(frame_time, max_play_step) if level_in_force < 2; otherwise 0`
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| frame_time | float | 0 s and up | calculated | Real time since the last frame. |
+| max_play_step | float | 1.0 s | constant | A guard for the machine going to sleep and waking. Not a design value, so it is fixed. |
+| level_in_force | int | 0–2 | calculated | The result of formula 1. |
+
+**Output Range:** 0 to 1.0 s added to play time each frame.
+**Example:** two hours exploring, entrances included, and half an hour in
+menus: play time rises by two hours.
+
+Boundaries worked: a stopped world adds nothing. A machine that sleeps for
+eight hours with the game running produces one frame of 28,800 s, which adds
+1 s.
+
+### 5. A stalled load
+
+The load_stalled formula is defined as:
+
+`load_stalled = time_since_progress >= loading_stall_time`
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| time_since_progress | float | 0 s and up | calculated | Interface time since any Loading task last reported progress. |
+| loading_stall_time | float | 10–120 s | data file | How long without progress before the player is offered a way out. Starting value 30 s. |
+
+**Output Range:** true or false.
+**Example:** 12 s without progress: false. 30 s: true, and the notice of rule
+18 appears.
+
+Boundaries worked: a Loading with no tasks ends at once and never stalls. When
+the player chooses to keep waiting, time_since_progress starts again from 0.
+
+Why 30 s: no loading time has been measured yet. The value is set properly
+once areas and saved games exist to be loaded.
+
+## Edge Cases
+
+**Requests**
+
+- **If two systems ask to enter a mode in the same frame**: the higher
+  priority wins and the other is refused; with equal priority the first asked
+  wins (rule 9). Example: the party falls in the frame the player opens the
+  map; Defeat (90) is entered and the map does not open.
+- **If the player opens the pause menu in the frame the party falls**: Defeat
+  (90) wins over Pause (60). The pause menu does not open.
+- **If a request is refused**: the asker is told the reason, nothing changes,
+  and the request is not tried again by Game flow.
+- **If a system asks for a mode that is already on the stack**: refused.
+- **If the stack is full**: refused and logged. Six deep has no known use, so
+  this points to a fault.
+- **If a system asks to leave a mode that is not on top**: refused. The modes
+  above it must be left first.
+- **If a system asks to leave a mode it did not enter**: refused and logged.
+- **If a base mode is entered while overlays are open**: every overlay is
+  closed from the top down, each owner is told "closed from outside", and then
+  the base mode changes. All of it happens in one frame and counts as one
+  change.
+- **If a system adds a mode with a missing field, an unknown input context or
+  an unknown "may be entered from" entry**: the mode is refused at start-up
+  and reported. Requests for it are then refused.
+- **If a request to enter is accepted and its asker asks to leave again in the
+  same frame**: the leave is refused, because the mode is not on top yet. The
+  asker may leave on the next frame.
+
+**The clocks**
+
+- **If a frame takes longer than `max_world_step`**: the world moves forward by
+  `max_world_step` and the rest is dropped (formula 2). The world loses time;
+  it does not jump.
+- **If the machine sleeps and wakes with the game running**: the first frame is
+  very long. The world moves by `max_world_step` at most, play time by 1 s at
+  most, and if the window lost focus the focus rule applies.
+- **If a slow request is made while the world is stopped**: it is accepted and
+  its time runs on the interface clock. It has no effect while the world is
+  stopped and may have ended before the world starts again.
+- **If a slow request asks for more than `slow_max_duration`**: it is cut to
+  that length.
+- **If a slow request asks for a speed outside 0 to 1**: it is brought to the
+  nearest end and logged.
+- **If the pause menu opens during an entrance**: the level in force becomes
+  Stopped and the performers hold with everything else. When the menu closes
+  the entrance goes on from the same point.
+- **If a world system measures time by the machine's clock**: it keeps moving
+  while the world is stopped. That is a fault in that system, and AC-06 is the
+  test that finds it.
+- **If the frame rate is so low that every frame exceeds `max_world_step`**:
+  the world runs slower than real time for as long as that lasts. The
+  interface keeps real time.
+
+**Stopping and starting**
+
+- **If the player opens and closes a menu again and again during a fight**:
+  each time the world stops and starts exactly where it was. The player gains
+  time to think and nothing else: no press made while stopped is kept, and a
+  button held as the menu closes does not fire (Input and bindings, rule 17).
+  This is allowed. If the combat room shows it is being used to take the
+  timing out of fights, `resume_delay` can be raised above 0.
+- **If the world starts again with a movement key or stick still held**: the
+  party moves at once (Input and bindings, rule 17).
+- **If a creature's blow was about to land when the world stopped**: it lands
+  after the world starts again, at the same point on the world clock. Stopping
+  never cancels or delays anything in world time.
+
+**Losing the controller or the window**
+
+- **If the active controller is lost while exploring**: Pause is entered with
+  the reason "controller lost" (rule 17).
+- **If it is lost while a menu or conversation is open**: no mode changes. The
+  reason is announced so the open screen can show a notice. If the controller
+  is still lost and no device has produced input when the player returns to
+  Exploring, Pause is entered then.
+- **If it is lost during Loading or Crossing**: nothing is shown until that
+  mode ends; then the same check is made.
+- **If the window loses focus with `pause_on_focus_loss` on**: as for a lost
+  controller, with the reason "window in the background". When the window has
+  focus again the pause menu stays open; the player resumes by choice.
+- **If the window loses focus with the option off**: no mode changes and the
+  world goes on. Input and bindings still lets go of every held action.
+- **If the window loses focus while the pause menu is already open**: nothing
+  more happens.
+- **If both reasons arise in the same frame**: Pause is entered once and both
+  reasons are announced.
+
+**Loading and closing**
+
+- **If a Loading task reports failure**: Loading returns to Title with a
+  message; with no Title mode, the message offers to try again or quit
+  (rule 18).
+- **If no Loading task reports progress for `loading_stall_time`**: a notice
+  offers to keep waiting or to go back. Choosing to wait starts the count
+  again.
+- **If Loading is given no tasks**: it ends on the next frame.
+- **If the player closes the window in any mode, Loading included**: the game
+  closes. No mode can refuse (rule 19).
+- **If an overlay's owner never leaves its mode** (a fault): the world stays
+  stopped. In any Menu or Conversation mode the player can still press "back";
+  each owning system must make "back" lead out. This is a rule on those
+  systems' documents.
+
+Degenerate uses looked for: stopping the world to line up acts (ruled out by
+rule 14); stopping to dodge a blow (not possible, see above); slowing the
+world for good through repeated slow requests (each is cut to
+`slow_max_duration`, but a system that asks every frame could still hold the
+world slow; that would be a fault in the asking system and is listed in Open
+Questions for system 31).
+
+## Dependencies
+
+"Hard" means the system cannot work without the other. "Soft" means it works
+without, but is better with.
+
+| System | Direction | Nature of Dependency |
+|--------|-----------|---------------------|
+| 1 Input and bindings | This depends on it | Hard. Every mode names one of its input contexts; Game flow reads `open_system_menu` and receives its controller and focus events. Its document names Game flow in return. The systems index gives Game flow no dependencies; this one is new. |
+| 2 Party movement and camera | It depends on this | Hard. Moves on the world clock. |
+| 5 Interaction | It depends on this | Hard. Uses things only in Exploring. |
+| 27 Save and load | It depends on this | Hard. Hands tasks to Loading; reads the mode to decide when saving is allowed. |
+| 29 Interface foundation | It depends on this | Hard. Hears every announcement; uses the interface clock. |
+| 35 Title and system menus | It depends on this | Hard. Adds Title; draws the pause screen. |
+| 38 People and conversation | It depends on this | Hard. Adds Conversation. |
+| 39 Staged entrances | It depends on this | Hard. Adds Entrance and names its performers. |
+
+The seven systems that depend on this one match the systems index. More
+relations came out of this design and are not in the index:
+
+| System | Direction | Nature of Dependency |
+|--------|-----------|---------------------|
+| 3 World structure and area loading | It would depend on this | Hard. Hands tasks to Loading; adds Crossing if a crossing needs a load. |
+| 15 Rest shrines, defeat and return | It would depend on this | Hard. Adds Rest and Defeat. |
+| 31 Combat presentation and feedback | It would depend on this | Soft. Asks for the world to slow. |
+| 32 Hero menus, 33 Map, 34 Conversation and service screens | They would depend on this | Hard. Each adds a mode. They may reach Game flow only through Interface foundation; to be settled in their documents. |
+| 30 HUD, 36 Sound playback and mix | They would depend on this | Soft. Each hears the announcements. |
+| 28 Settings | This would use it | Soft. Stores `pause_on_focus_loss`. Under the index's rule that systems join Settings' registry, this adds nothing to Settings' own list. |
+
+The world clock is used by every system in the game world. Following the
+index's own wording for shared rules, that is "an obligation on the named
+documents, not an extra dependency": each world system's document must say
+that it measures time by the world clock.
+
+Only Input and bindings is written, so only that pairing can be checked today,
+and it holds once that document is amended as Cross-References describes.
+
+## Tuning Knobs
+
+All of these live in data. "Player" means the value is also an option the
+player can change; "Design" means only the team changes it.
+
+| Parameter | Current Value | Safe Range | Effect of Increase | Effect of Decrease |
+|-----------|--------------|------------|-------------------|-------------------|
+| `max_world_step` (Design) | 0.10 s | 0.05–0.25 s | After a hitch the world moves further in one frame; fast things may pass through thin ones and a short tell may be missed. | The world slows down sooner when the frame rate drops. Below one ordinary frame it would slow the world all the time. |
+| `slow_max_duration` (Design) | 1.0 s | 0.1–3.0 s | A faulty request can hold the world slow for longer. | Long intended slow moments are cut short. |
+| `resume_delay` (Design) | 0 s | 0–1.0 s | The player has time to get their hands back on the controls; closing a menu feels sluggish. | At 0 the world starts on the frame after the screen closes. |
+| `max_stack_depth` (Design) | 6 | 4–10 | A runaway chain of screens is caught later. | A real chain of screens is refused. The deepest known today is 3: Exploring, Conversation, Service screen. |
+| `loading_stall_time` (Design) | 30 s | 10–120 s | The player waits longer before being offered a way out. | The notice appears during loads that are merely slow. |
+| `pause_on_focus_loss` (Player) | On | Off or on | Not a range. | Not a range. |
+
+Also data, though not single numbers: rule 11's table of modes, with each
+mode's level, input context, "may be entered from" list, pause-menu flag and
+priority.
+
+Knobs that act on each other:
+
+- `max_world_step` and world speed: the step limit is applied before the
+  speed, so a hitch during a slow moment still loses time.
+- `resume_delay` applies only when the level in force returns to Running. It
+  does nothing when one stopped screen follows another.
+- A mode's priority matters only when two requests arrive in one frame.
+
+Not a knob: `max_play_step` (1.0 s) is fixed. It only guards play time against
+the machine sleeping.
+
+## Visual/Audio Requirements
+
+Game flow draws nothing and plays nothing. The table lists its events that
+need feedback and which system gives it.
+
+| Event | Visual Feedback | Audio Feedback | Priority |
+|-------|----------------|---------------|----------|
+| The world stops under a screen | The world is seen held still behind the screen. The art bible rules out full opaque bands; how a held world is marked (dimmed, tinted or left as it is) is not yet specified. | World sounds are held; what music does is Sound playback and mix's and Music's choice | High |
+| The world starts again | The mark is removed in the same frame the world moves | World sounds go on from where they were held | High |
+| Loading | A screen that shows the game is working, with motion on the interface clock so a stall can be told from work | Not yet specified | High |
+| Loading stalls or fails | A notice with the choices of rule 18 (Interface foundation) | A cue | High |
+| The pause menu opens for a reason other than the player's own press | The reason is shown in words on the pause screen | A cue that is heard with the world stopped | High |
+| A request is refused | Nothing from Game flow. The asking system decides whether the player should be told. | The same | Low |
+| The world is slowed | Nothing from Game flow. The asking system owns the look of the moment. | World sound follows the world clock or not: Sound playback and mix's choice | Medium |
+
+Nothing in this table is shown by colour alone.
+
+## Game Feel
+
+### Feel Reference
+
+No particular game is named. The target: opening a screen in a fight feels
+like pressing "hold" on a film, and closing it like pressing "play". The
+picture does not lurch, nothing has crept forward, and the player's hands are
+back in control at once. What it must not feel like: a menu that slides open
+while the fight carries on for a few more frames, or a fight that stutters as
+it starts again.
+
+### Input Responsiveness
+
+| Action | Max Input-to-Response Latency (ms) | Frame Budget (at 60fps) | Notes |
+|--------|-----------------------------------|------------------------|-------|
+| Any request that stops the world: press to the world holding still | 33 | 2 frames | The press is read in one frame and the change takes effect at the start of the next (rule 8). This is Game flow's own promise. |
+| Press to the screen being visible | 100 | 6 frames | Shared with Interface foundation, which owns how a screen appears. Provisional. The world is already stopped while the screen arrives. |
+| Closing a screen to the world moving | 33 | 2 frames | With `resume_delay` at 0. |
+| A lost controller or window to the world holding still | 33 | 2 frames | From the frame Input and bindings reports it. |
+
+### Animation Feel Targets
+
+None. Game flow has no animation.
+
+### Impact Moments
+
+| Impact Type | Duration (ms) | Effect Description | Configurable? |
+|-------------|--------------|-------------------|---------------|
+| Slowing or holding the world | Set by the system that asks; never more than 1000 | Game flow provides the means (rule 7). Combat presentation and feedback owns every use of it. | Yes, `slow_max_duration` |
+
+### Weight and Responsiveness Profile
+
+- **Weight**: none of its own.
+- **Player control**: the player decides when the world stops, except for
+  defeat, an entrance and a crossing, which the world decides.
+- **Snap quality**: crisp. The world is either moving or held; there is no
+  easing in or out of a stop.
+- **Acceleration model**: none. The world clock starts and stops at full rate.
+- **Failure texture**: if a screen does not open, it is because something more
+  important happened in that frame, and the player sees that thing instead.
+
+### Feel Acceptance Criteria
+
+These are questions for a playtest, not automated tests.
+
+- [ ] No tester reports being hurt, or seeing anything move, while a menu,
+      the map or a conversation was open.
+- [ ] No tester reports a lurch, a stutter or a lost press when a screen
+      closes during a fight.
+- [ ] No tester is ever unsure whether the game is paused.
+- [ ] No tester is left on a screen with no way out.
+
+## UI Requirements
+
+Game flow has no screen of its own. It needs these from the screens other
+systems will own.
+
+| Information | Display Location | Update Frequency | Condition |
+|-------------|-----------------|-----------------|-----------|
+| That the game is paused | Pause screen (system 35; a bare one for the combat room) | On entering Pause | Always while Pause is on top |
+| Why it paused, when the player did not ask: "controller lost" or "window in the background" | Pause screen, or a notice on whatever screen is open | On the event | Until any device produces input, or the window has focus again |
+| Resume; quit; later, options, load and quit to title | Pause screen | Not applicable | Resume is always first and is what "back" does |
+| "Skip this scene" | Pause screen | Not applicable | Only when an Entrance is beneath the pause menu. What skipping does is system 39's rule. |
+| That the game is loading, and that it is still working | Loading screen | Every frame, on the interface clock | During Loading |
+| A stalled or failed load, with the choices of rule 18 | Loading screen | On the event | Until the player chooses |
+
+Rules for those screens:
+
+- Every one works on a controller alone and on keyboard and mouse alone.
+- "Back" always leads out of a Menu or Conversation mode.
+- A screen over a stopped world must make plain that the world is held.
+
+## Cross-References
+
+| This Document References | Target GDD | Specific Element Referenced | Nature |
+|--------------------------|-----------|----------------------------|--------|
+| Every mode names an input context | `design/gdd/input-and-bindings.md` | Rule 3, the list of contexts, and the first table of States and Transitions | Rule dependency |
+| Entrance and Defeat need a context in which only the pause menu can be opened | `design/gdd/input-and-bindings.md` | A new context, Watching, added to that document together with this one | Rule dependency |
+| A button held as a screen closes does not fire | `design/gdd/input-and-bindings.md` | Rule 17 | Rule dependency |
+| A lost controller or window leads to Pause | `design/gdd/input-and-bindings.md` | Rule 18, its events | State trigger |
+| Game flow reads the pause action | `design/gdd/input-and-bindings.md` | `open_system_menu` in rule 4 | Data dependency |
+| Fights are real time; nothing is queued | `design/gdd/game-concept.md` | Pillar 4, and the line "NOT turn-based or pause-and-queue party combat" | Rule dependency |
+| A stopped world is for the player's convenience | `design/gdd/game-concept.md` | Pillar 5, "usability always respects the player's time" | Rule dependency |
+| Game flow defines modes that systems extend, with a pause rule for each | `design/gdd/systems-index.md` | "Contracts each design document must state", the Modes line | Rule dependency |
+| An act made from a menu during a fight has a cost | 8 Hero actions (not yet written) | Its rule for acts made outside Exploring | Ownership handoff |
+| What a held world looks like behind a screen | `design/art/art-bible.md` | Section 7; the owner's "No full opaque bands" | Rule dependency |
+| Performers of an entrance; what skipping does | 39 Staged entrances (not yet written) | Its staging rules | Ownership handoff |
+| What defeat and rest do | 15 Rest shrines, defeat and return (not yet written) | Its Defeat and Rest modes | Ownership handoff |
+| When saving is allowed; what closing writes | 27 Save and load (not yet written) | Its rules | Ownership handoff |
+| Whether a crossing needs a load | 3 World structure and area loading (not yet written) | Its open decision | Rule dependency |
+| World sounds when the world stops | 36 Sound playback and mix (not yet written) | Its rule for held sounds | Ownership handoff |
+| Requests to slow the world | 31 Combat presentation and feedback (not yet written) | Its uses of rule 7 | Data dependency |
+
+## Acceptance Criteria
+
+Each criterion names the kind of proof it needs. **Logic** is an automated
+test with made-up modes, requests and frame times. **Integration** needs Game
+flow and another system running together, or a real device. "Test mode" means
+a mode added only for the test. Times are checked to within 0.0001 s unless a
+criterion says otherwise.
+
+**Rules**
+
+- [ ] **AC-01** (rules 1 and 3, Logic) **GIVEN** Exploring with a test
+  Conversation mode on top and a test Service mode on top of that, **WHEN**
+  Service is left, **THEN** Conversation is on top. **WHEN** Conversation is
+  left, **THEN** Exploring is on top. In every frame exactly one mode is on
+  top.
+- [ ] **AC-02** (rules 2 and 12, Logic) **GIVEN** a test mode added with no
+  pause level, and another with the input context "Flying", **WHEN** start-up
+  finishes, **THEN** neither is added, a report names each mode and the fault,
+  and a request to enter either is refused.
+- [ ] **AC-03** (rule 3, Logic) **GIVEN** Exploring with a test overlay on top,
+  **WHEN** Loading is entered, **THEN** the stack holds Loading alone and the
+  overlay's owner was told "closed from outside" exactly once. **GIVEN** Pause
+  is on the stack, **WHEN** Pause is asked for again, **THEN** it is refused.
+  **GIVEN** `max_stack_depth` 4 and four modes on the stack, **WHEN** a fifth
+  is asked for, **THEN** it is refused.
+- [ ] **AC-04** (rule 4 and formula 1, Logic) **GIVEN** Exploring alone,
+  **THEN** the level in force is Running. **WHEN** a Staged test mode is
+  entered, **THEN** Staged. **WHEN** Pause is entered over it, **THEN**
+  Stopped. **WHEN** Pause is left, **THEN** Staged. **WHEN** the Staged mode is
+  left, **THEN** Running.
+- [ ] **AC-05** (rule 5, Logic) **GIVEN** the level in force is Staged for 2 s
+  of frames, **THEN** the world clock moved 0 s and the stage and interface
+  clocks 2 s each. **GIVEN** Stopped for 2 s, **THEN** the world and stage
+  clocks moved 0 s and the interface clock 2 s.
+- [ ] **AC-06** (rule 5, Integration) **GIVEN** the combat room with a creature
+  part-way through an attack, a hero part-way to ready, a condition counting
+  down and something in flight, **WHEN** the pause menu is held open for 10 s
+  and closed, **THEN** in the last frame before the world starts again each of
+  those four values equals its value in the first frame the world was stopped.
+  Evidence: the logged values and a screenshot of each of the two frames. This
+  test is repeated for every world system as it is built.
+- [ ] **AC-07** (rule 6 and formula 2, Logic) **GIVEN** `max_world_step`
+  0.10 s, full speed and a running world, **WHEN** frame_time is 0.0167, 0.75
+  and 0, **THEN** world_step is 0.0167, 0.10 and 0. **GIVEN** a stopped world,
+  **THEN** it is 0. **GIVEN** world speed 0.2 and frame_time 0.0167, **THEN**
+  it is 0.0033. **GIVEN** ten frames of 0.2 s each, **THEN** the world clock
+  moves 1.0 s while the interface clock moves 2.0 s.
+- [ ] **AC-08** (rule 7 and formula 3, Logic) **GIVEN** requests for speed 0.2
+  for 0.08 s and speed 0.5 for 0.30 s made in one frame, **THEN** world speed
+  is 0.2 at 0.05 s, 0.5 at 0.20 s and 1 at 0.35 s. **GIVEN** a request for
+  speed 1.5, **THEN** it counts as 1; for -1, as 0. **GIVEN** a request for
+  60 s, **THEN** it ends at 1.0 s.
+- [ ] **AC-09** (rule 8, Logic) **GIVEN** Exploring, **WHEN** a test overlay
+  that may be entered from Exploring is asked for in frame N, **THEN** the
+  answer in frame N is yes, Exploring is still on top in frame N, the overlay
+  is on top in frame N+1, and the world clock does not move in frame N+1 if
+  the overlay is Stopped. **GIVEN** a test Conversation mode on top, **WHEN**
+  an overlay that may be entered only from Exploring is asked for, **THEN** it
+  is refused with that reason and nothing has changed in frame N+1.
+- [ ] **AC-10** (rule 9, Logic) **GIVEN** Exploring, **WHEN** test modes of
+  priority 30 and 90 are asked for in one frame, in either order, **THEN** the
+  one of priority 90 is entered and the other's asker is told it was refused.
+  **GIVEN** two of priority 30, **THEN** the one asked first is entered.
+- [ ] **AC-11** (rule 10, Logic) **GIVEN** Exploring, a test Conversation and a
+  test Service mode stacked in that order, **WHEN** Conversation's owner asks
+  to leave Conversation, **THEN** it is refused. **WHEN** any system other
+  than Service's owner asks to leave Service, **THEN** it is refused.
+- [ ] **AC-12** (rule 11, Logic) **GIVEN** the mode data, **WHEN** it is
+  listed, **THEN** Boot, Loading, Exploring and Pause carry exactly the values
+  in rule 11's table.
+- [ ] **AC-13** (rule 13, Integration) **GIVEN** the combat room, **WHEN** a
+  creature notices the party, attacks and is defeated, **THEN** Exploring is
+  on top throughout and no announcement is made.
+- [ ] **AC-14** (rule 14, Integration) **GIVEN** the pause menu is open during
+  a fight, **WHEN** the player presses the inputs bound to `attack` and
+  `quick_spell` several times and then resumes without touching them again,
+  **THEN** no hero acts.
+- [ ] **AC-15** (rule 15, Logic) **GIVEN** `resume_delay` 0, **WHEN** Pause is
+  left in frame N, **THEN** the world clock moves in frame N+1 by no more than
+  `max_world_step`. **GIVEN** `resume_delay` 0.5 s, **THEN** the world clock
+  first moves in the first frame at least 0.5 s of interface time later.
+- [ ] **AC-16** (rule 16, Integration) **GIVEN** Exploring, **WHEN**
+  `open_system_menu` is pressed, **THEN** in the next frame Pause is on top,
+  the input context is Menu and the level in force is Stopped. **GIVEN** a
+  test overlay in the Menu context that does not allow the pause menu,
+  **WHEN** Esc is pressed, **THEN** Pause is not entered.
+- [ ] **AC-17** (rule 17, controller, Integration) **GIVEN** Exploring on a
+  controller, **WHEN** the controller disconnects, **THEN** within two frames
+  Pause is on top with the reason "controller lost" and the world clock has
+  stopped. **GIVEN** a test Menu overlay on top, **WHEN** the controller
+  disconnects, **THEN** no mode changes and the reason is announced once.
+- [ ] **AC-18** (rule 17, focus, Integration) **GIVEN** Exploring with
+  `pause_on_focus_loss` on, **WHEN** the window loses focus, **THEN** within
+  two frames Pause is on top with the reason "window in the background".
+  **WHEN** focus returns, **THEN** Pause is still on top. **GIVEN** the option
+  off, **THEN** Exploring stays on top and the world clock keeps moving.
+- [ ] **AC-19** (rule 17, remembered, Logic) **GIVEN** Loading is on top and
+  the controller is reported lost, **WHEN** Loading ends into Exploring and no
+  device has produced input, **THEN** Pause is on top within two frames of
+  Exploring beginning. **GIVEN** a key was pressed before Loading ended,
+  **THEN** Pause is not entered.
+- [ ] **AC-20** (rule 18 and formula 5, Logic) **GIVEN** a Loading task that
+  reports failure and a Title mode, **THEN** Title is on top with a message.
+  **GIVEN** no Title mode, **THEN** a message offers to try again or quit.
+  **GIVEN** a task that reports nothing, **THEN** the notice appears at 30 s
+  and not at 29 s; after "keep waiting" it appears again 30 s later.
+  **GIVEN** no tasks, **THEN** Loading ends on the next frame.
+- [ ] **AC-21** (rule 19, Integration) **GIVEN** each of Boot, Loading,
+  Exploring and Pause in turn, **WHEN** the window is asked to close,
+  **THEN** the game begins closing in that frame and no mode refuses.
+- [ ] **AC-22** (rule 20, Logic) **GIVEN** a listener and Exploring, **WHEN**
+  Pause is entered, **THEN** the listener receives, in order: "Pause entered
+  on top", "level in force: Stopped", and "on top: Pause, context Menu,
+  reason: asked by the player". Each arrives once.
+- [ ] **AC-23** (rule 21 and formula 4, Logic) **GIVEN** 100 frames of
+  0.0167 s at Running, 100 at Staged and 100 at Stopped, **THEN** play time
+  rose by 3.34 s. **GIVEN** one frame of 28,800 s at Running, **THEN** it rose
+  by 1.0 s.
+
+**Edge cases that could ship broken**
+
+- [ ] **AC-24** (pause over an entrance, Logic) **GIVEN** Exploring with a
+  Staged test mode on top and a performer moving on the stage clock, **WHEN**
+  Pause is held for 5 s, **THEN** the stage clock and the performer do not
+  move; when Pause is left they go on from the same point.
+- [ ] **AC-25** (slow request while stopped, Logic) **GIVEN** a stopped world,
+  **WHEN** a request for speed 0.2 for 0.5 s is made and the world starts
+  again 1 s later, **THEN** world speed is 1.
+- [ ] **AC-26** (empty stack, Logic) **GIVEN** a fault that leaves the stack
+  empty, **THEN** the level in force is Stopped.
+- [ ] **AC-27** (stopping is prompt, Logic) **GIVEN** Exploring, **WHEN** a
+  Stopped mode is accepted in frame N, **THEN** the world clock moves in frame
+  N and by 0 in every frame from N+1 until that mode is left.
+
+**Working with other systems**
+
+- [ ] **AC-28** (with Input and bindings, Integration) **GIVEN** Exploring
+  with the right trigger held, **WHEN** Pause is entered, **THEN** in the
+  frame the stack changes the input context is Menu and `attack` reports
+  "cancelled" once. **WHEN** Pause is left with the trigger still held,
+  **THEN** `attack` does not fire until the trigger is let go and pulled
+  again.
+- [ ] **AC-29** (with Input and bindings, Integration) **GIVEN** a Staged test
+  mode in the Watching context on top, **WHEN** the inputs bound to `attack`,
+  `move` and `use` are pressed, **THEN** none fires. **WHEN**
+  `open_system_menu` is pressed, **THEN** Pause is entered.
+
+**Cost and data**
+
+- [ ] **AC-30** (Logic) **GIVEN** the target of 60 frames a second, **WHEN**
+  Game flow's own work is measured over 1,000 frames with a change of mode
+  every tenth frame, **THEN** it averages under 0.05 ms a frame. The figure is
+  a proposal; no budget has been shared out between systems yet.
+- [ ] **AC-31** (Logic) **GIVEN** `max_world_step` is changed to 0.05 s in the
+  data with no change to code, **WHEN** a frame takes 0.75 s, **THEN**
+  world_step is 0.05 s.
+
+**Not covered by a criterion, and why**
+
+- That every world system uses the world clock can only be shown system by
+  system. AC-06 is the test, run again as each is built.
+- That "back" always leads out of another system's screen is a rule on that
+  system's document.
+- Whether the pinned engine can do what rules 5, 6 and 18 describe has not been
+  checked (Open Questions).
+- "Feels right" is under Game Feel, for a playtest.
+
+## Open Questions
+
+The project has no dates, so each deadline is the piece of work that needs the
+answer.
+
+| Question | Owner | Deadline | Resolution |
+|----------|-------|----------|-----------|
+| Can the pinned engine hold the world still while the interface runs, keep three clocks, hold and release sounds, and load in the background while reporting progress? NOT SOURCEABLE: `docs/engine-reference/godot/modules/` has no page for this domain, so feasibility was not checked. Rules 5, 6 and 18 assume yes. | Technical director, in an architecture decision record | Before the first story for this system | Open |
+| Does using an item or changing equipment from a menu during a fight cost that hero their next act? The owner was told it would when choosing that the world freezes. | 8 Hero actions and 22 Items, equipment and inventory | When each is designed | Open |
+| What does a held world look like behind a screen: dimmed, tinted or unchanged? | Owner and art director | Before Interface foundation is designed | Open |
+| Is `resume_delay` of 0 right, or should a fight take a moment to start again? | Owner | In the combat room | Open |
+| What are an entrance's performers, what does skipping do, and can an entrance begin while creatures are attacking? | 39 Staged entrances | When it is designed | Open |
+| What happens in Defeat, which base mode follows it, and should the pause menu open over it? | 15 Rest shrines, defeat and return | When it is designed | Open |
+| Is a crossing seamless? If so there is no Crossing mode. | 3 World structure and area loading | When it is designed | Open |
+| When may the game be saved, what is written when the window closes, and is play time shown? | 27 Save and load | When it is designed | Open |
+| What do world sounds and music do when the world stops, and does world sound follow a slowed clock? | 36 Sound playback and mix and 37 Music and signature sounds | When each is designed | Open |
+| Should a system be limited in how often it may slow the world? A system asking every frame could hold it slow. | 31 Combat presentation and feedback | When it is designed | Open |
+| Do Hero menus, Map and service screens ask Game flow directly or through Interface foundation? Can the player go from Hero menus to the Map without returning to Exploring? | 29, 32 and 33 | When each is designed | Open |
+| Can a conversation begin while a creature is attacking the party? | 38 People and conversation | When it is designed | Open |
+| The systems index puts Game flow in the Foundation layer, "no dependencies". It now depends on Input and bindings. Should its layer change? The design order is not affected. | Technical director, at the next `/map-systems` pass | Before `/gate-check` for systems design | Open |
+| `loading_stall_time` has no measured basis. | Whoever builds loading | When areas and saved games exist | Open |
