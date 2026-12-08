@@ -252,9 +252,10 @@ a place by what grows on it.
    *Design test*: If we're debating more detail on one object or more objects and better staging, pick the objects and the staging.
 
 **Colour philosophy**: Naturalistic greens, ochres and lichen greys, with season
-as each region's identity (a spring wood, an autumn wood, a winter pass). The
-sealed heart is the only plumb, clean, ungrown structure in the kingdom and owns
-one colour nothing else uses. No meaning is carried by hue alone.
+as each region's identity (a spring wood, an autumn wood, a winter pass). No
+colour is reserved for anything: on 2026-12-08 the owner ruled that the sealed
+heart does not have to be visually distinct, so its look is open (art bible,
+Section 1). No meaning is carried by hue alone.
 
 **Mood**: Hushed, damp and intimate, like a garden gone wild; wonder at small
 scale, such as a shrine in a birch wood.
@@ -263,7 +264,9 @@ scale, such as a shrine in a birch wood.
 - Hybrid machine: PlayStation-side hard texels and dither, N64-side stable geometry, correct perspective and graded haze. No vertex wobble or texture warp by default.
 - Fidelity: 1999 detail and textures per object; modern limits on drawn objects, effects and dynamics.
 - Dynamic shadows: cast by moving things only (characters, creatures, moving machinery). The world's own shadows are baked.
-- Shadow rules from the art director: hard edge always; one flat tone per region; edges do not crawl; characters do not shadow themselves; fog covers shadows at distance.
+- The world's baked light is soft, as in the owner's reference images (owner's decision, 2026-12-08): gentle shading that is darkest in recesses and where things meet the ground, with no shadow designed as a hard-edged shape. This replaces the art director's earlier rule of a hard edge and one flat tone per region.
+- Still standing from the art director: characters do not shadow themselves; fog covers shadows at distance. How a mover's own cast shadow looks is a proposal in the art bible (Section 2) that the owner has not ruled on.
+- Screen layout (owner's decision, 2026-12-08): the 3D picture fills the screen with no fixed viewport; four hero portraits with health bars sit at the bottom, a map most likely in the top right, with trims and buttons, and no full opaque bands (art bible, Section 7).
 
 **Starting figures** (the art director's first feel, to be fixed in the art bible
 once an engine exists): an internal picture of about 360 lines upscaled without
@@ -277,11 +280,19 @@ triangles for creatures, 800-1,500 for villains, 300-800 for a landmark building
 - Entrances play once; roads are re-walked many times and nothing staged may hold the player on a return visit.
 - Mood attaches to place, never to story progress, because roads can be walked in any order.
 
-**References**: Six images supplied by the owner are in `references/`. They guide
-mood and composition only (a path leading to a threshold; a landmark in haze;
-mossy stone; one atmospheric hue per scene). Three of them exceed a 1999
-per-object budget. None of their layouts or assets are to be reproduced. Nothing
-in them anchors characters, creatures, villains, interiors, night or interface.
+**References**: Ten world images supplied by the owner are in `references/`.
+They guide mood and composition (a path leading to a threshold; a landmark in
+haze; mossy stone; one atmospheric hue per scene), and by the owner's decision
+of 2026-12-08 they are also the standard for the world's baked light. Three of
+the first six exceed a 1999 per-object budget. None of their layouts or assets
+are to be reproduced. Nothing in them anchors characters, creatures, villains or
+night.
+
+A further 21 interface screenshots of an existing game, supplied by the owner on
+2026-12-08, are in `references/interface/`. They are a reference for the
+character of the lettering and for how menus are organised. Nothing in them is
+reproduced: this game's screen, pictures, names, terms and typefaces are its own
+(art bible, Sections 7 and 9).
 
 **Recorded disagreement**: The art director rated Moss and Mortar the most
 labour-heavy of three directions and the weakest for One Place, Folded, because

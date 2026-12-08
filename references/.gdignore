@@ -1,0 +1,2 @@
+# Godot skips this folder. The owner's reference images are not game resources:
+# without this file a Godot project imports them and exports them with the game.

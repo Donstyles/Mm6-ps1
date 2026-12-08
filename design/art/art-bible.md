@@ -1,0 +1,1804 @@
+# Art Bible: The Folded Kingdom (working title)
+
+> **Status**: Draft
+> **Owned By**: art-director
+> **Last Updated**: 2026-12-08
+> **Art Director Sign-Off (AD-ART-BIBLE)**: CONCERNS (accepted) 2026-12-08
+
+`/art-bible` writes these nine sections in this order and replaces each
+section's `[To be designed]` line as that section is approved. A section still
+holding its placeholder is incomplete; a later run fills only those.
+
+## 1. Visual Identity Statement
+
+Direction: **Moss and Mortar**, chosen by the project owner in
+`design/gdd/game-concept.md` (Visual Identity Anchor) and built on here unchanged.
+
+### The rule
+
+> **Everything built is losing to everything growing; read who holds a place by
+> what grows on it.**
+
+Read "what grows on it" as one axis that every built surface sits on, from
+swallowed to defended: how far the growth has got, and what has been cleared
+back.
+
+### Principle 1: Growth tells history; upkeep tells danger
+
+Every built surface sits between swallowed and defended. Deep overgrowth means
+long abandonment, which is where finds lie; cleared ground, scraped stone and
+fresh timber patched onto old walls mean something holds the place. Upkeep is
+visible labour against growth, never cleanliness. Because no meaning may ride on
+hue alone, growth
+states must differ in silhouette and surface pattern (a broken roofline, roots
+lifting paving), not only in how green the stone is. Nothing but danger gates
+the player and there are no quest markers, so scenery is the only warning and
+the only invitation.
+
+*Design test*: When the way to show who holds a place is ambiguous, this
+principle says choose a change in growth over a sign, marker or glow.
+
+*Serves*: Pillar 2, Danger Is the Only Gate; secondarily Pillar 3, Earned by
+Finding.
+
+### Principle 2: The fold breaks the canopy
+
+This direction was recorded as the weakest of the three considered for Pillar 1,
+because canopy and mist hide the fold; this principle is the price of choosing
+it. Landmarks rise above the treeline as real geometry in their true place.
+Every wood breaks onto an overlook where the mountain reads in haze bands; haze
+may reduce a landmark to a silhouette, never remove it from a view built to show
+it. A creature that bars a road stands in a clearing or gap, so it reads against
+open ground before the fight. Canopy may hide what lies beneath it, never what
+rises above it.
+
+*Design test*: When the choice between a denser, more intimate wood and a
+sightline to a landmark is ambiguous, this principle says choose the sightline.
+
+*Serves*: Pillar 1, One Place, Folded.
+
+### Principle 3: One fictional 1999 machine, fenced
+
+Every frame must look as if one imagined machine drew it: hard unfiltered texels
+and dither, stable geometry, correct texture perspective and graded haze, under
+soft baked light. The world's own light is soft and diffuse, as in the owner's
+reference images: forms shade in gradients, darkness gathers in recesses and
+where things meet the ground, and a cast shadow is a soft patch with no drawn
+edge. A machine convinces only while its limits hold everywhere, so one filtered
+texture spends the credibility of the whole picture, and the soft shade lies
+over hard texels as a smooth tone, never as a blur of the texels themselves. The
+fence is the object: each keeps a period budget, while the number of objects,
+effects and moving things is modern. Spectacle therefore comes from arrangement,
+silhouette and number, not surface detail.
+
+*Design test*: When the choice between more detail on one object and more
+objects with better staging is ambiguous, this principle says choose the objects
+and the staging.
+
+*Serves*: Pillar 5, A 1999 Showpiece.
+
+### What this rules out
+
+- A landmark painted into the sky or onto a backdrop.
+- A wood with no overlook, or a road-barring creature shown under canopy or in
+  mist too thick to read it.
+- Signposts, painted arrows, glows or colour codes in the world to say who holds
+  a place. (This binds world dressing only; the interface is Section 7's.)
+- A pristine built structure. (Whether this binds the sealed heart is open,
+  with its look.)
+- Normal maps, high-resolution or filtered textures, self-shadowed characters,
+  default vertex wobble or texture warp, or any object over its period budget.
+- A hard-edged shadow shape designed into the world's baked light. The world is
+  shaded softly, as in the owner's reference images.
+- Any layout or asset from the reference images, or any recognisable look from
+  an existing game.
+
+### Recorded for this section
+
+- Pillar 4 (Free Feet, Four Committed Hands) has no principle here. Readable
+  per-hero wind-ups belong to Sections 3, 5 and 7.
+- "Hushed, damp and intimate" wants enclosure and Pillar 1 wants sightlines.
+  Principle 2 settles each ambiguous case for the sightline. How often a wood
+  must break onto an overlook is a level-design call and is not fixed here.
+- Principle 1 needs three growth states of stonework and a plant set per region
+  to exist. That labour cost was recorded in the concept and stands.
+- **Owner's decision (2026-12-08): the sealed heart does not have to look
+  distinct.** No rule in this bible depends on it, and its look is undecided. It
+  is still in view from the sanctuary (the concept's hook): a matter of position
+  and sightline under Principle 2. Art director's note: a goal the player cannot
+  pick out on the skyline is not yet a visible goal, so the sanctuary's view
+  must point to it by composition alone.
+- **Owner's decision (2026-12-08): the world's baked light is soft, as in the
+  reference images.** It replaces the art director's standard of hard, flat
+  world shadow. Art director's note: soft light beside hard texels can read as
+  two machines in one frame; that risk is recorded, not reopened.
+- How a mover's own shadow looks and how figures are lit were not ruled on.
+  Sections 2 and 5 carry proposals.
+- The concept's Visual Identity Anchor still carries the two rules these
+  decisions replace (the heart as "the only plumb, clean, ungrown structure"
+  with a colour of its own, and "hard edge always; one flat tone per region").
+  It is amended to match in the same change as this bible.
+
+## 2. Mood & Atmosphere
+
+The kingdom's resting register is the anchor's: hushed, damp and intimate. Every
+state below is a departure from that, and none may regrade a place.
+
+**Merged and split.** Wood interior and overlook are split, because one exists
+to release the other. Catacombs and deep wood are merged as enclosed ground,
+because what defines both is the absence of sky and of promise. "Shortcut
+opened" is added as this game's victory state. Seven states are places; combat,
+entrance, shortcut opened and defeat are moments laid over a place; menus are
+the interface.
+
+**Inherited light.** Abandoned road, held place, wood interior and overlook
+recur in every region. They inherit that region's hour and temperature from
+Section 4 and fix only contrast, where the shade gathers, sky and haze distance.
+
+### State targets
+
+| State | Emotional target | Lighting character | Adjectives | Energy | Carried by |
+|---|---|---|---|---|---|
+| **Sanctuary** | The exhale: safe enough to put the pack down, with the sealed heart in view | Warm; low early-evening side light; medium contrast; the clearest air in the kingdom | tended, sun-warmed, lived-in, open, unhurried | Low, steady | Cultivated growth in rows on patched stone; hearth smoke |
+| **Abandoned road** | Curiosity outweighing caution: "one more corner" | Inherited; diffuse, low contrast; soft, ragged dapple; haze begins close | hushed, damp, soft-edged, swallowed, patient | Low, drifting | Roots lifting paving; a road running to a half-hidden threshold |
+| **Held place** | Trespass: the prickle of standing on ground something keeps | Inherited; nothing overhead: the most evenly and brightly lit ground in its region, dark only in doorways and under eaves; fire as the hottest point | stripped, trampled, exposed, braced, watchful | Tense, held still | Scraped ground, cut stumps, pale new timber on old stone, smoke |
+| **Wood interior** | Intimacy and small wonder; a pleasant loss of bearings | Inherited; ambient takes the haze hue; dark under the canopy, with light gathered in soft lighter patches; low-to-medium contrast; haze closes within a stone's throw | close, dappled, mossy, muffled, secret | Low, slow | Leaning trunks barring the view; one small made thing in the brightest pool |
+| **Overlook** | Orientation and appetite: "I know where I am, and I want that tower" | Inherited; open sky; the brightest key in its region; three or four flat haze bands; a dark wood-edge frame | wide, layered, far, clear-headed, promised | Still: a held pause | Landmark tops stacked in haze bands above the treeline |
+| **Enclosed ground** | Commitment: no bearings, no promise, alone until we come out | Cool and dim, the lowest key in the game; no sky, no haze bands; light pooled at openings and made sources; distance falls to the shadow tone, never to black | close, rooted, blind, heavy, airless | Low, taut | The season above leaking in: leaves, meltwater, roots through a vault |
+| **Sealed heart** | Undecided. It is the journey's end; what arriving should feel like is not fixed | Undecided | Undecided | Undecided | Its position: in view from the sanctuary (Principle 2). Its look is open |
+| **Combat** | Focus and nerve: quick feet, heavy hands | The place's light unchanged; no combat grade | sharp, percussive, committed, crowded, legible | High, in bursts | Mover shadows crossing still ground; effects as the most saturated, shortest-lived things on screen |
+| **Entrance** (place or villain) | Theatre: the curtain going up | The region's own light at its widest value range: a dark threshold frame, the subject on the plainest, lightest ground behind it | framed, deliberate, sudden, grand, poised | A spike, then stillness | The threshold as proscenium; the subject as one clean silhouette |
+| **Shortcut opened** | Relief turning into ownership: the kingdom just folded | Two places' air meeting at one threshold: the known side's haze hue seen through the grille | familiar, connected, earned, homeward, sudden | Release | Known ground framed in the hardware's lattice |
+| **Party defeat** | Rueful resolve: "too much for today", never humiliation | The place's own light sinking to its shadow tone; no red wash | quiet, dimmed, level, brief, fair | Falls to still | A dithered close from the frame edges; the place stays recognisable to the last |
+| **Menus and inventory** | Calm competence: the pack opened on a dry table | No scene light: flat, warm and dry; quiet frames, strong text contrast | dry, kept, orderly, warm, legible | Still | Worn, kept materials; any world behind dims to its shadow tone and never blurs |
+
+**Telling them apart at a glance.** No two places share the same pairing of sky
+(wide, strip, pinhole, none) and growth (tended, wild, cleared). The sealed
+heart is left out of this key until its look is decided. The four moments are
+told apart by what moves, and menus by being flat.
+
+### The place owns the light
+
+No state may change a place's baked light, haze hue or shadow tone. Combat,
+entrances, opened shortcuts and defeat add movers, effects and interface over a
+place; they never regrade it. Roads are walked in any order, so a place that
+looked different by story progress would lie to a player arriving the other way.
+An entrance built from permanent light and architecture also still stands on the
+return visit, while holding nobody.
+
+*Design test*: When a moment could be sold by changing the light or by movers
+and staging, this says choose movers and staging.
+*Serves*: Pillar 2, Danger Is the Only Gate; secondarily Pillar 5, A 1999
+Showpiece.
+
+### Enclosure is paid out at an overlook
+
+Wood interior and overlook are a pair: the wood's closeness is the set-up and
+the overlook is the release. The wood stays pinhole-skied and short-sighted so
+that the wide banded view lands as a change of state, not as a slightly thinner
+wood.
+
+*Design test*: When a wood could be opened a little everywhere or kept close and
+broken cleanly, this says choose close and broken cleanly.
+*Serves*: Pillar 1, One Place, Folded.
+
+### Only movers move the shadows
+
+The world's light is baked, soft and still: its shadows are soft patches with no
+drawn edge. Every shadow that moves therefore belongs to a hero, a creature or
+a machine. A dark shape sliding over lit ground announces a creature before its
+body clears the trunks, and a wind-up changes the shadow's outline as well as
+the body's. Held places are lit open partly for this: open, evenly lit ground
+shows mover shadows best.
+
+*Proposal, not ruled on by the owner*: a mover's shadow is the figure's true
+shape, never a round patch, in the region's shadow tone, with the same soft edge
+the world's own shadows have. One shadow language in the frame keeps Principle 3
+whole, and the shape still changes with a wind-up. The alternative is a hard
+edge: a crisper tell, but the one thing in the picture unlike the owner's
+references.
+
+*Design test*: When a moving shadow could come from scenery (swaying branches,
+drifting cloud) or stay reserved for movers, this says reserve it.
+*Serves*: Pillar 4, Free Feet, Four Committed Hands.
+
+### If a day and night cycle is adopted
+
+Whether the game has a day and night cycle is an open design question in the
+concept and is not decided here. The targets above hold under one fixed hour per
+region. If a cycle is adopted, each region's season, haze hue and shadow hue
+would stay fixed and only the key light's angle and value would travel; the
+hours above would become each region's signature hour, the one its entrances and
+overlooks are composed for. Two things would then need the owner's decision:
+baked light cannot follow a moving sun, and night must keep landmark
+silhouettes readable.
+
+### Recorded for this section
+
+- Combat has no grade of its own, so it is the least distinct state in a still
+  image. That is the price of "mood attaches to place".
+- The three-way reading of who holds a place (tended growth means people, cleared
+  growth means something hostile, wild growth means nobody) extends Principle 1.
+  The sanctuary row depends on it.
+- Whether menus pause the game or show the world behind them, and how long the
+  defeat treatment lasts, are not decided here.
+- The sealed heart's row is undecided (owner's decision, recorded in Section 1).
+- With soft world light, places no longer differ by hard cast-shadow pattern.
+  They are told apart by sky, growth, how evenly they are lit and where soft
+  shade lies.
+- The edge of a mover's shadow is a proposal the owner has not ruled on.
+
+## 3. Shape Language
+
+### Two families
+
+Every shape in the kingdom belongs to one of two families.
+
+- **Built**: straight runs, right angles, level courses and the round arch,
+  always out of true: leaning a few degrees, sagging, shored. It tells the
+  player that someone made this and it is tired.
+- **Grown**: tapering, branching, leaning toward light, never repeating at an
+  even interval. It tells the player that this is alive, patient and winning.
+
+No built form is exactly vertical or level. No grown form is
+straight or evenly spaced unless hands arranged it: the sanctuary's rows, a held
+place's cut stumps. Tilt costs no triangles, so the rule suits the period
+budget.
+
+*Design test*: When a wall could be modelled true or out of true, this says
+choose out of true.
+*Serves*: Pillar 2, Danger Is the Only Gate.
+
+### Environment geometry
+
+Horizontals and soft low masses dominate: courses, terraces, the treeline, haze
+bands. They are the shapes of rest and they carry the hush. Verticals are
+punctuation: trunks and landmarks. The round arch and the gap in the trees are
+the threshold shapes, a lighter shape inside a darker frame, and every road
+composes toward one.
+
+The three growth states of stonework are shape changes first (the names are
+working names):
+
+| State | Skyline | Edges and ground | Tells the player |
+|---|---|---|---|
+| Kept | Unbroken, with straight props and patches added | Square corners, bare flat ground, cut ends | Something holds this |
+| Yielding | Unbroken | Growth climbs the lower third; corners capped and rounded; joints opened | Nobody has been here for a while |
+| Swallowed | Broken: a tree through a roof, a fallen corner | Roots lift paving; plant outweighs masonry in the outline | Long abandoned; look closer |
+
+A state must be legible from a black silhouette alone.
+
+*Design test*: When a growth state could be shown in texture or in outline, this
+says choose outline.
+*Serves*: Pillar 2, Danger Is the Only Gate; secondarily Pillar 3, Earned by
+Finding.
+
+Each landmark owns one top profile no other shares: angular and asymmetric
+against the treeline's soft bumps, legible as a flat shape in a haze band.
+Landmarks lean or are broken.
+
+*Design test*: When a landmark could gain detail or a more distinct outline,
+this says choose outline.
+*Serves*: Pillar 1, One Place, Folded.
+
+### Characters and creatures
+
+Every figure must read as a filled black shape about 32 pixels tall and within
+its triangle budget (Section 8). Each archetype has one trait, carried by the
+largest feature of the outline and never by texture.
+
+| Archetype | Silhouette trait | Tells the player |
+|---|---|---|
+| Heroes (portraits and hands) | Four different head-and-shoulder outlines; each hand repeats its portrait's shape class | Which of my four this is, without reading |
+| Townsfolk | Wider at the base than the shoulders, rounded, hands occupied | No threat; approach |
+| Ordinary creatures | Compact, at or below eye-line, one exaggerated attacking part | How it will hit me |
+| Road-barring creatures | Top-heavy, above eye-line, wider than the road it bars, small head, staged beside a familiar built object for scale | Not today |
+| Villains | The most complete, deliberate outline of any figure, with one crowning element nobody else has | One of a kind |
+
+Mass rises with danger: no weaker creature out-masses a stronger one, and danger
+is added as bigger shapes, never as more spikes. Straightness rises with rank:
+the more a creature holds a place rather than merely lives in it, the more of
+its outline is worked and straight.
+
+*Design test*: When a creature could look stronger through more detail or
+through a larger, simpler mass, this says choose mass.
+*Serves*: Pillar 2, Danger Is the Only Gate.
+
+Every attack, a hero's or an enemy's, has three shapes:
+
+- **Rest**: compact.
+- **Wind-up**: the outline lengthens away from its target by at least half, and
+  holds.
+- **Release**: it crosses back along the opposite diagonal.
+
+A strike is a line; a spell gathers to a closed shape, then bursts open. The
+wind-up must be identifiable from one still frame.
+
+*Design test*: When a wind-up pose could be richer in detail or clearer in
+outline, this says choose outline.
+*Serves*: Pillar 4, Free Feet, Four Committed Hands.
+
+### Shortcut hardware
+
+One signature holds kingdom-wide: **an open diagonal lattice and a ring, in dark
+iron**. Grille gates, lift cages and bridge rails are all lattice, at least half
+open, so the far side always shows: a promise, never a lock. Gates are never
+slabs. A ring at hand height marks the point of use; on a gate it carries the
+bar, visible from the wrong side.
+
+The crossed diagonal grid is reserved for hardware. Masonry runs level and
+trunks run upright, so the lattice reads as "a way home" at any distance. It is
+staged against a lighter far side so it reads as a dark net.
+In every growth state, growth may wrap, stain and hang from it, but never breaks
+its outline or closes more than a third of the lattice. The emotion it should
+produce is relief and trust.
+
+*Design test*: When hardware could suit its region or match the signature, this
+says choose the signature.
+*Serves*: Pillar 1, One Place, Folded.
+
+### Interface shape grammar
+
+The interface echoes the world, in one register only: built and kept. Panels are
+jointed rectangles with chamfered corners: worked, worn and maintained, because
+the party's kit is the one thing in the kingdom the party itself keeps. It takes
+nothing from the grown family, since growth on the interface would say the party
+is losing. It stands apart from the scene by being flat, frontal and square-on.
+
+State is carried by shape: ready is solid, winding up fills along one axis,
+spent is hollow, harmed is notched.
+
+*Design test*: When an interface element could take a grown ornament or a plain
+worked edge, this says choose the worked edge.
+*Serves*: Pillar 4, Free Feet, Four Committed Hands; secondarily Pillar 5, A
+1999 Showpiece.
+
+### Hero and supporting shapes
+
+There is one hero shape per view. The eye goes to a threshold, a landmark top, a
+mover in wind-up, or the lattice and ring. Each earns it
+by isolation (clear ground around it), by straightness among organic neighbours
+or the reverse, and by the palette extremes Section 4 reserves for it. Canopy,
+ground cover, wall runs and rock recede: large, low, repeated and mid-value.
+
+*Design test*: When a prop could be made interesting or quiet, this says choose
+quiet unless it is the view's hero.
+*Serves*: Pillar 5, A 1999 Showpiece.
+
+### Recorded for this section
+
+- "Mass rises with danger" supports Pillar 2 but constrains creature design: a
+  small, deadly creature would need another cue before the fight. Game design
+  has not weighed this yet.
+- "Straightness rises with rank" constrains what villains and road-barring
+  creatures can look like without deciding what they are. No cast exists yet to
+  test it against.
+- The shortcut signature implies open lift cages and hardware always staged
+  against a lighter far side, which touches level design.
+- Kept, Yielding and Swallowed are working names for the three growth states.
+- The sealed heart was this section's one exception: plumb, seamless and
+  symmetric. The owner has ruled that it does not have to look distinct, so that
+  rule is withdrawn and the heart's shape is undecided. Whether it follows the
+  built family or breaks it, and whether the landmark rule applies to it, are
+  part of that open question.
+
+## 4. Color System
+
+### Colour is a consequence, never a code
+
+In the world a surface has its colour because of what happened to it: stone is
+pale because it was scraped, not painted pale as a warning. That honours two
+rules at once: no colour codes in the world, and no meaning by hue alone. Every
+meaning below arrives with a second cue in value, pattern or shape.
+
+*Design test*: When a meaning could ride on colour alone or on colour plus
+shape, this says choose both; if only one fits, choose shape.
+*Serves*: Pillar 2, Danger Is the Only Gate.
+
+### Primary palette
+
+| Colour | Hex | Meaning in this world | Why it means that |
+|---|---|---|---|
+| Moss | `#587830` | Growth winning: time and abandonment, so finds | Moss needs years of neglect; where it is thick, nobody has been |
+| Lichen grey | `#98A088` | Stone left alone; the kingdom's neutral | Unscraped stone greys and spots |
+| Mortar | `#D0C8B0` | Stone scraped and kept: something holds this | Working stone lifts it to its lightest value |
+| Ochre | `#B88838` | Hands: trodden earth, timber, thatch, brass | It is what is left where feet and tools pass, and the colour of made things, so a find is Ochre inside Moss |
+| Ember | `#E87028` | Made light: someone is here now | Fire must be fed; it cannot be left over from last year |
+| Iron | `#302820` | Shortcut hardware; the darkest lit surface | The built material that outlasts growth; dark enough to read against leaf and haze alike |
+
+Danger is therefore the absence of green: Mortar and Ochre where Moss should be,
+with Ember. Reward is Moss at its deepest with an Ochre made thing inside it.
+Safety has no colour; the sanctuary is known by tended growth, which is a shape
+(Section 3). These hexes are ceilings: surface ramps step down from them, and
+only Ember and effects may be stronger.
+
+### No colour is reserved
+
+The owner has ruled that the sealed heart does not have to be visually distinct.
+No colour is kept for it, and no hue is barred on its account. Violet, purple
+and blue-violet are ordinary hues: a flower, a haze, a shade or an effect may
+use them under the rules every other hue obeys. Those are the palette ceilings
+above, the region rule below, and no meaning by hue alone.
+
+What the sealed heart looks like, its colour included, is undecided.
+
+### Regions: season sets the temperature
+
+A region is one season under one weather at one fixed hour.
+
+- **Season gives the haze hue**: spring blue-green, summer straw, autumn amber,
+  winter blue-grey.
+- **Weather gives the opposition**: clear means a warm key over cool shadow;
+  overcast means a cool key over warm shadow.
+- **The key is only ever a pale tint.** A region's colour lives in its air and
+  its shadow, so surfaces keep their palette roles everywhere.
+- **To derive a new region**, pair a season with a weather and hour no existing
+  region uses. No two regions may share both haze hue and shadow tone.
+
+| Region | Season, weather, hour | Haze, near to far band | Shadow tone: the deepest shade (as seen on Lichen grey) | Leading growth |
+|---|---|---|---|---|
+| Sanctuary (season proposed) | Late summer, clear, early evening | `#E8D8A8` to `#F0E8D0`, thin | `#505860` | Deep tended green with Ochre |
+| Spring wood | Spring, clear, mid-morning | `#B8D0C8` to `#D8E8E0` | `#486058` | Yellow-green `#88A838` |
+| Autumn wood | Autumn, overcast, afternoon | `#D8B880` to `#E0D0B0` | `#605040` | Rust `#B06828` |
+| Winter pass | Winter, clear, low noon | `#B8C8D8` to `#E0E8F0` | `#485870` | Grey-green; snow stays off pure white |
+| Enclosed ground | The season above; no sky | None: distance falls to the shadow tone | `#283028` | Whatever falls in |
+| Sealed heart | Undecided | Undecided | Undecided | Undecided |
+
+Haze is three or four flat bands, each lighter and greyer than the last, never a
+smooth ramp.
+
+A region's shadow tone is the colour its baked shading deepens toward. Shading
+is soft, as in the owner's reference images: it is deepest in recesses and where
+things meet the ground, lies in soft patches under and beside things on open
+ground, and shades open surfaces part of the way. No shadow in the world's baked
+light has a drawn edge.
+
+*Design test*: When a region's identity could come from recolouring surfaces or
+from its air and shadow, this says choose air and shadow.
+*Serves*: Pillar 1, One Place, Folded.
+
+### Interface palette
+
+| Colour | Hex | Role |
+|---|---|---|
+| Ink | `#201810` | Dark plates; lettering on Parchment; keylines |
+| Parchment | `#F0E0C0` | Lettering on dark plates; the ground of book screens |
+| Oak | `#684828` | Frames |
+| Brass | `#D8A830` | Ready, selected: a state colour only |
+| Madder | `#B03028` | Harm, vital resource |
+| Woad | `#2868A8` | Magic resource |
+| Ash | `#888078` | Spent, unavailable |
+
+It diverges from the world in exactly four ways:
+
+1. Its grounds are dry warm neutrals, dark Ink or pale Parchment, never green
+   or grey-green, so no panel dissolves into foliage.
+2. Its fills are flat: no dither, no mottling, no haze tint, so it looks the
+   same in every region.
+3. Every element laid over the world carries an Ink keyline.
+4. It may use two saturated signals, Madder and Woad, that world surfaces may
+   not.
+
+The owner's lettering references set most lettering pale on a dark ground, and
+dark on parchment only in book screens; the roles above follow them.
+
+- Brass sits on Ink or Oak, never on Parchment, and as lettering on Ink only
+  (Brass on Oak is 3.8:1). It marks ready and selected and nothing else. It is
+  not spent on headings, titles or numerals.
+- Woad and Madder are never lettering: neither reaches a text figure on a dark
+  plate (Measured, below). A person's name is marked by its voice and its place,
+  and a flagged entry by a mark (Section 7).
+
+Heroes are told apart by slot and outline, never by an assigned colour.
+
+*Design test*: When an interface colour could harmonise with the scene or
+separate from it, this says choose separation.
+*Serves*: Pillar 4, Free Feet, Four Committed Hands.
+
+### Colourblind safety
+
+| Pair that can fail | Where it occurs | Backup cue |
+|---|---|---|
+| Green / yellow-brown: Moss against Ochre | Growth against trodden earth: the world's core reading | Value (kept stone is clearly lighter); mottle against tool marks; the outline changes of Section 3 |
+| Red / green: Madder or Rust against Moss | Harm cues over foliage; autumn leaf against evergreen | Ink keyline and a plate behind interface reds; the notched "harmed" shape; a sound cue, which is the audio director's to define; leaf litter and bare-branch shapes |
+| Red / brown: Madder against Oak or Ochre | A vital bar in a wooden frame | Bars sit in a trough (its tone is fixed in Section 7); length and tick marks; a fixed icon |
+| Orange / green: Ember against Moss | Fire through foliage | Brightest value in its scene; flicker; a smoke column |
+| Yellow / cream: Brass against Parchment or Ember | Ready state | Solid against hollow shape; Brass only on dark |
+| Red / grey: Madder against Ash | Vital against spent | Spent segments are hollow or hatched |
+| Grey-green / pale grey: Lichen grey against Mortar | Left stone against kept stone | A value step; spotting against tool marks |
+| Red / blue at equal lightness: Madder against Woad (added from measurement, below) | The vital and magic bars side by side | Fixed position, a fixed icon each, and a different end shape per bar |
+
+### Measured
+
+These figures were computed from the hex values above (WCAG relative luminance),
+not simulated for colour-vision deficiency. A simulated check is still owed once
+assets exist.
+
+- Mortar against Moss is 3.0:1 and Mortar against Lichen grey 1.6:1: kept stone
+  is the lightest thing in a scene, as the palette intends.
+- Interface: Ink on Parchment 13.5:1; Brass on Ink 8.0:1; Brass on Oak 3.8:1;
+  Brass on Parchment 1.7:1 (hence "never on Parchment"); Madder on Parchment
+  4.9:1; Woad on Parchment 4.4:1; Madder on Ink 2.8:1; Woad on Ink 3.0:1; Madder
+  on Oak 1.3:1; Ash on Parchment 3.0:1; Ash on Ink 4.5:1; Parchment on Oak
+  6.3:1; Ash on Oak 2.1:1 (so nothing spent is lettered on Oak).
+- Madder against Woad is 1.1:1: the two resource colours are the same lightness
+  and differ by hue alone. The last row of the table above exists because of
+  this.
+
+### Under the 1999 machine
+
+- A 64 px tile carries at most 16 tones, in two or three ramps of four or five
+  steps. A 128 px tile gets the same count: size buys shape, not tones.
+- Neighbouring steps in a ramp sit about a tenth of the value range apart, so
+  hard texels read as decisions, not noise.
+- Textures carry material; the region carries light. A tile has no painted-in
+  sun, cast shadow or coloured light, only crevice darks.
+- Dither is for edges meant to advance or recede: growth creeping over stone,
+  the joins between haze bands, the defeat close. It never appears inside an
+  interface fill.
+- The world's soft shade lies over hard texels as a smooth tone, as the owner's
+  tenth reference (`references/pasted-10.jpg`) shows it. Texels stay hard under
+  it. How it is stored, and whether it steps through the machine's dither, are
+  Section 8's.
+- Each tile averages to its palette role, because distance and haze reduce it to
+  that average.
+
+*Design test*: When a surface could gain tones or gain a clearer ramp, this says
+choose the ramp.
+*Serves*: Pillar 5, A 1999 Showpiece.
+
+**Constraints between sections.** Section 2 forbids regrading a place, so no
+state has a palette of its own; states differ only in which palette members are
+present. Section 3's hero shapes receive the extremes (Iron darkest, Ember
+brightest); supporting shapes stay mid-value.
+
+### Recorded for this section
+
+- **Owner's decision (2026-12-08): no colour is reserved for the sealed heart.**
+  The art director had proposed blue-violet `#5830D8` and a barred hue band;
+  both are withdrawn. The palette is six colours.
+- **Owner's decision (2026-12-08): the world's baked light is soft, as in the
+  reference images.** The shadow-tone hexes in the region table were chosen for
+  flat cast shadow. They now mark the deep end of a gradient and need a look
+  against the first lit scene.
+- Nine of the owner's ten world references are overcast, fogged or indoors, and
+  the snow reference has a sky darker than its ground. The three regions marked
+  "clear", the winter pass among them, are the art director's proposals and are
+  not ruled. Until they are, they keep a warm key over cool shade and are shaded
+  softly like the rest.
+- The later references add a fogbound marsh, deep snow and a monumental round
+  interior to the moods on record. Only deep snow matches a region the concept
+  names. The other two are references, not regions.
+- The owner's lettering references use blue for a person's name, red for a
+  flagged entry, yellow for headings and numerals, and textured stone and wood
+  grounds. None of these is taken here. That is the art director's reading of
+  "fonts", not a ruling by the owner. Taking any of them needs a lighter blue or
+  red added and measured, or a change to rule 2 of the interface palette.
+- The sanctuary's season (late summer) is a proposal; the concept names only a
+  spring wood, an autumn wood and a winter pass.
+- Spell effect colours are given as rules, not assignments: the spell schools do
+  not exist yet.
+
+## 5. Character Design Direction
+
+### The party: four kept travellers
+
+The game is first person, so the player never sees the party from outside. The
+four heroes exist on screen as portraits and as the hands or weapons that act.
+Their visual archetype is **kept**: mended, oiled, maintained kit in leather,
+wool, timber and worked metal, all inside the Ochre range of Section 4. Metal on
+a figure stays at least one ramp step lighter than Iron, which belongs to
+shortcut hardware alone. Nothing grows on them, ever. Damage and long travel show as wear and
+repair (a patch, a binding, a replaced strap), because in this kingdom upkeep is
+visible labour and the party is the one thing the party itself keeps.
+
+Each hero is one head-and-shoulders outline (Section 3) that must survive as a
+filled black shape at portrait size. Heroes are told apart by slot and outline,
+never by an assigned colour (Section 4).
+
+*Design test*: When a hero could be distinguished by a costume colour or by an
+outline feature (a hood, a hat brim, a hair mass, a shoulder line), this says
+choose the outline feature.
+*Serves*: Pillar 4, Free Feet, Four Committed Hands.
+
+### Who is who at a glance
+
+Every figure belongs to the built family or the grown family of Section 3, and
+that is the first thing its surface says.
+
+| Group | Family | Surface | At rest | First read |
+|---|---|---|---|---|
+| Townsfolk and allies | Built, tended | Cloth and leather in the Ochre range, plus one cloth colour borrowed from their region's leading growth; hands hold tools, not weapons | A task loop: hands occupied, body turned to the work | Wide-based outline, rounded in the body and broken by the straight line of a tool, a yoke or a brim; it keeps working as the party approaches |
+| Wild creatures (they live in a place) | Grown | Mottled Moss, Lichen grey and bark tones; asymmetric; growth on the body | Low; roaming or resting, never posted | Compact outline with one exaggerated attacking part |
+| Holders (they hold a place) | Built | Worked gear in scraped Mortar-pale and Ochre, with metal a step lighter than Iron; straight edges; no growth | Posted on cleared ground, facing the approach | Upright, squared outline; straightness |
+| Road-barring creatures | Either, at the top of the one mass ladder of Section 3 | As its family, in the largest and plainest colour fields | Stationed in a clearing or gap beside a scale-giver (Section 6) | Above eye-line and wider than the road |
+| Villains | Built, the most deliberate | The most complete kit of any figure, one crowning element, the widest value range on any figure | Composed for a threshold (the entrance) | An outline nobody else has |
+
+Two rules bind every row:
+
+- Hostility is never shown in the world by a coloured outline, a glow or a
+  floating marker (Principle 1). What the interface may show is Section 7's.
+- A figure's family must be readable from its outline alone; surface only
+  confirms it. Townsfolk are the hard case: Section 3 gives them a rounded
+  body, so the straight made thing they carry or wear is what places them in
+  the built family, and no townsperson is drawn without one.
+
+*Design test*: When a creature's allegiance could be shown by a colour or by
+which family its shapes and surface come from, this says choose the family.
+*Serves*: Pillar 2, Danger Is the Only Gate.
+
+### Pose and expression: stage blocking
+
+Poses are exaggerated and held. The model is stage blocking, not film acting.
+
+- A pose is designed as a silhouette first. Every action has the rest, wind-up
+  and release shapes of Section 3, and the wind-up is the pose the animation
+  holds on.
+- Faces are painted at texel scale. Expression is carried by head angle,
+  shoulder line and the whole-body line, not by facial animation. A face has at
+  most a brow line, eyes and a mouth, each at least two texels wide.
+- Portraits change by swapping painted states, a period technique, not by
+  animating features. The minimum set is rest, acting, hurt and down. Further
+  states are game design's to request.
+- Movement favours a few strong key poses over many soft in-betweens. Nothing
+  may blur, smear or ease away the start of a wind-up.
+- A villain's entrance is one held tableau composed for its threshold frame
+  (Section 2, Entrance).
+
+*Design test*: When an animation could be smoother or its key poses clearer,
+this says choose clearer key poses.
+*Serves*: Pillar 4, Free Feet, Four Committed Hands; secondarily Pillar 5, A
+1999 Showpiece.
+
+### Surface rules for figures
+
+Figures must read against the environment that Section 6 defines, which is
+mottled at texel scale and quiet at shape scale. Figures are therefore the
+reverse: quiet inside, loud at the edge.
+
+- **Flat fields.** A figure is three or four large colour fields plus one
+  accent, painted from the two or three ramps its sheet is allowed (Section 4).
+  Fields share ramps, each field uses two to four neighbouring steps, and the
+  whole sheet stays within 16 tones, so each field reads as one colour from the
+  middle distance.
+- **Value separation.** A figure's largest field sits at least two ramp steps
+  (about a fifth of the value range) from the ground it is staged on. Staging
+  ground is chosen to keep this true; a figure is never recoloured per place.
+- **The accent.** The attacking part carries the figure's strongest value
+  contrast, its lightest or darkest field. It never exceeds the palette
+  ceilings of Section 4.
+- **Light on a figure.** *Proposal, not ruled on by the owner.* A figure is
+  shaded softly by the same light as the world around it, and it casts no shadow
+  on itself. A flat two-tone figure on a softly shaded world would read as cut
+  out of another machine; a figure's readability is carried by its plain colour
+  fields and its outline, not by flat lighting. The alternative is two flat
+  tones for the loudest read, accepting the mismatch. What shadow a figure casts
+  on the ground is the proposal in Section 2.
+- **No painted light.** No highlight, cast shadow or coloured light is painted
+  into a figure's texture (Section 4).
+
+*Design test*: When a figure could gain surface detail or a larger, plainer
+colour field, this says choose the plainer field.
+*Serves*: Pillar 2, Danger Is the Only Gate; secondarily Pillar 5, A 1999
+Showpiece.
+
+### Distance: what survives
+
+The camera is the party's eyes, so a figure is seen from arm's length to the far
+haze. It must work at three reads.
+
+| Read | What must read | What may vanish |
+|---|---|---|
+| Near: the figure fills a third of the frame or more | Texel painting, face, kit | Nothing |
+| Middle: about 32 pixels tall in the internal picture | The outline trait, the colour fields, the wind-up shape, the cast shadow | Face, small kit |
+| Far: inside a haze band | A flat outline in the band's tone; its mass against a scale-giver | Everything inside the outline |
+
+No meaning may live only at the near read. The art preference is one model per
+figure with no swapped lower-detail versions: distance is handled by haze and by
+the low internal picture, not by changing meshes. Section 8 records whether the
+engine side agrees.
+
+*Design test*: When a detail reads only up close, this says it is decoration:
+spend it on kit, never on the trait that identifies the figure.
+*Serves*: Pillar 2, Danger Is the Only Gate.
+
+### Recorded for this section
+
+- No roster exists yet: hero classes, the bestiary, danger tiers and the cast of
+  villains are not designed. This section constrains how they may look, not what
+  they are.
+- How the heroes' hands or weapons are shown in view is not decided.
+- Whether the party casts a shadow or carries a light is an open question in the
+  concept.
+- How a figure is lit, and the edge of the shadow it casts, are proposals. The
+  owner's ruling on soft light covered the world's baked light only.
+- Whether anything in the game belongs to the sealed heart is a narrative
+  question and is not decided here. No colour is reserved for it (the owner's
+  decision, Section 4), so none is barred from figures on its account.
+- The concept's starting figures give no triangle budget for road-barring
+  creatures. Section 8 proposes one.
+
+## 6. Environment Design Language
+
+### One masonry, many seasons
+
+The kingdom is built in one construction grammar everywhere: coursed rubble
+walls with larger dressed stones at corners and openings, the round arch for
+every opening wider than a door, stone slab or thatch for roofs, and timber for
+everything added later. Regions differ by season, by growth, and by what has
+been repaired and with what. They never differ by building style.
+
+There are two reasons. A player who sees a far tower must recognise it as the
+same kingdom's work, or the fold stops reading as one place. And one masonry kit
+in three growth states is already the recorded labour cost of this direction; a
+second style would double it. How the sealed heart is built is not decided: the
+owner has ruled that it does not have to look distinct (Section 4), so nothing
+here depends on it being a different construction.
+
+Who built the kingdom, when, and why it is failing are **not determined**: the
+concept does not say, and that is the narrative side's to decide. This section
+constrains how the answer may look, not what it is. Any history must be
+expressible as stages of the same masonry plus later timber repairs.
+
+*Design test*: When a region could get its own architecture or its own growth
+and season on the shared masonry, this says choose growth and season.
+*Serves*: Pillar 1, One Place, Folded.
+
+**Scale-givers.** A small set of built objects keeps one fixed size kingdom-wide:
+the door, the stair, the fence, the cart and the well. They are how a player
+judges a creature's mass and a landmark's distance, so they are never scaled to
+suit a scene. Their dimensions are fixed with level design in the first grey-box
+scene and are not set here.
+
+*Design test*: When a doorway or fence could be resized to compose a view
+better, this says move the camera or the object, never resize it.
+*Serves*: Pillar 2, Danger Is the Only Gate.
+
+### Texture philosophy: painted at the texel
+
+Surfaces are hand-painted colour maps, authored texel by texel. They are not
+physically based materials and not photographs. Three things decide this:
+Principle 3 needs every surface to look drawn by the same machine; the concept
+forbids normal maps and high-resolution textures outright; and the 16-tone limit
+of Section 4 needs authored ramps, where a photograph brings unlimited tones and
+its own baked light.
+
+- One colour map per surface. No normal, roughness, metal or height map.
+- 64 px tiles; 128 px for hero surfaces. One texel density for every repeating
+  world surface, so no wall or ground looks sharper than its neighbour. A hero
+  surface may carry up to twice that (the figures are in Section 8).
+- A tile is mottled at texel scale and quiet at shape scale. The mottle uses two
+  or three neighbouring steps of one ramp, so each texel still reads as a
+  decision (Section 4), and walls and ground stay the mid-value supporting
+  shapes of Section 3 that figures read against.
+- Visible tiling is period-correct and allowed. A tile must not contain a
+  cluster of texels distinctive enough to be counted as it repeats.
+- Light is never painted into a tile (Section 4). The world's baked light is
+  soft, as in the owner's reference images: it deepens toward the region's
+  shadow tone in recesses and where things meet the ground, and it holds no
+  shadow designed as a hard-edged shape.
+- Growth creeping over stone is a dithered edge, authored as an overlay.
+- Foliage is cut-out cards with hard edges: a texel is either leaf or nothing.
+  No soft transparency.
+- Water is a flat band in a lighter step of the region's haze hue. It is never
+  mirror-like.
+
+*Design test*: When a surface looks too plain, this says add a growth overlay or
+break it with a tone change before adding a new texture.
+*Serves*: Pillar 5, A 1999 Showpiece.
+
+### Density by place
+
+Density comes from many instances of a few period-budget objects, never from
+detail on one object (Principle 3). The place states are those of Section 2.
+
+| Place | Made things in view | Growth | Ground | The tell |
+|---|---|---|---|---|
+| Sanctuary | The most of any place, in rows and pairs | Tended: beds, rows, trained climbers | Swept and trodden Ochre | Order |
+| Abandoned road | One or two, half swallowed | Dense and wild, from the lower third of every wall upward | Paving lifted by roots; Moss | The one made thing is the view's hero shape |
+| Held place | Several, all in use: stacks, palisade, racks, fire | Cut back to stumps | Bare and scraped; the quietest ground in the region | Nothing decorative; every prop is labour |
+| Wood interior | At most one, small | The densest anywhere: trunks bar the view | Leaf litter and roots | The made thing sits in the brightest pool of light |
+| Overlook | A frame only: a wall stub, a rail, one scale-giver | Thins to a dark edge | A rock or turf ledge | Nothing stands between the viewer and a landmark top |
+| Enclosed ground | Few, found by the light the place already has: an opening above, a pale stone. A made light burns only where someone is there now (Section 4, Ember) | Only what fell or grew in from above | Stone or packed earth | Darkness does the work of density |
+| Sealed heart | Not decided | Not decided | Not decided | Not decided: its look is open (Section 4) |
+
+**Fighting ground.** Wherever a fight is staged (a clearing, a road, a
+courtyard), the ground uses the quietest tiles in its region and is kept free of
+tall growth cards, so that mover outlines and their shadows read (Sections 2
+and 5).
+
+*Design test*: When a clearing could be dressed more richly or left plain, this
+says leave it plain.
+*Serves*: Pillar 4, Free Feet, Four Committed Hands.
+
+### Telling the story without text
+
+Roads are walked in any order and nobody explains the kingdom, so scenery is the
+only narrator a player is certain to meet. This is what it may say, and how.
+
+| What it says | How it is shown |
+|---|---|
+| Who holds this place | Growth against upkeep (Principle 1) |
+| How long ago it was left | The three growth states (Section 3) |
+| What walks here | Wear: a trodden line of Ochre through Moss means regular traffic, and its width is the size of what makes it |
+| Where a find lies | A made shape, straight and right-angled, in Ochre inside the deepest Moss |
+| Where a way home is | The lattice and ring, visible from the wrong side |
+| What happened here | The manner in which built things failed: fallen, burned, or left in the middle of a task. The events themselves are the narrative side's to decide |
+
+- A place is never explained by a sign, an arrow or a glow (Principle 1).
+- A telling detail sits where the road already makes the player look: at a
+  threshold or in the brightest pool. It never requires a detour to notice.
+- No detail depends on story progress, because mood and meaning attach to place
+  (Section 2).
+- No written text is required to read a place. Whether the kingdom has a written
+  script at all is not decided here.
+
+*Design test*: When a place needs explaining, this says change what grows or
+what is worn before adding an object, and add an object before adding words.
+*Serves*: Pillar 3, Earned by Finding; secondarily Pillar 2, Danger Is the Only
+Gate.
+
+### Recorded for this section
+
+- The kingdom's history and cultures are not determined; see above.
+- The size of each region's plant set is a production decision and is not fixed
+  here. The concept records only that each region needs its own.
+- Scale-giver dimensions wait for the first grey-box scene.
+- Whether the world contains written signs is not decided.
+- Water is written above as a flat band in the haze hue. The owner's tenth
+  reference (`references/pasted-10.jpg`) shows a patterned teal water surface.
+  The owner's ruling covered light, not water, so the rule stands for now and
+  the difference is recorded for the owner's eye.
+
+## 7. UI/HUD Visual Direction
+
+This section holds two views written separately, then the points where they
+disagree. Sizes are given in display pixels on a 1080-line screen and scale in
+proportion on other screens.
+
+### Art view
+
+**Screen-space, not diegetic.** The interface is the party's kept kit laid over
+the picture: flat, frontal and square-on (Section 3). Nothing of it lives in the
+world. There are no bars above heads, no outlines on figures and no markers on
+the ground (Principle 1, and the concept's rule against quest markers).
+
+**The picture is the subject.** The layout is the owner's, decided on
+2026-12-08 in these words: "The fixed view port is not modern. We will do the 4
+hero portraits with health bars on the bottom. Map most likely in the top right.
+Some nice trims and buttons. No full opaque bands". It replaces the art
+director's first layout, a single opaque band along the bottom edge.
+
+- The 3D picture fills the whole screen. Nothing frames it and no band crosses
+  it.
+- The interface is separate small pieces laid over the picture, with the picture
+  showing between and around them. No piece spans the screen's width or height.
+- *Bottom*: the four hero plates in a row, grouped at the centre.
+- *Top right*: a map, most likely. Its place is provisional and what it shows is
+  game design's to decide. It is kept to the corner, and the rest of the top
+  third, where landmarks stand, stays clear.
+- *Trims and buttons*: each piece carries worked trim, and the screen may carry
+  a few buttons. Which buttons exist is not decided here.
+- The centre is clear.
+
+Because the pieces float over a moving picture, each has its own opaque ground
+and the Ink keyline of Section 4. "No full opaque bands" rules out a strip
+across the screen; it does not make a plate see-through, because lettering and
+bars need a ground they can be measured against.
+
+**Trim.** Trim is ornament from the built-and-kept family of Section 3: a cut
+moulding, a metal corner piece, a row of studs, a stitched edge. It is never
+foliage, and never the stone columns and marble of the owner's interface
+references (Section 9). Trim stays on the piece it belongs to; pieces are never
+joined by trim into a frame round the picture.
+
+**The hero plate.** Four plates in a fixed slot order. The owner named two
+parts: the hero's portrait and a health bar. This section adds what Pillar 4
+needs: an action-state shape (ready is solid, winding up fills along one axis,
+spent is hollow, harmed is notched), a magic bar, and the input glyph that acts
+for that hero. The two bars have different end shapes and a fixed icon each.
+
+**Typography.** The lettering follows the owner's references: 21 interface
+screenshots of a 1998 party role-playing game, supplied on 2026-12-08 as "Menu,
+systems and font references" after the owner said the references would show
+"how I want the fonts to look exactly". What is matched is the lettering's
+character. No glyph is traced from a screenshot and no font file from any game
+is used (Section 9). The art director's first proposal, a ledger-like book face
+with inscriptional capitals, is withdrawn.
+
+Three voices, as the references have them:
+
+- *Hand face*: a wide, lively calligraphic italic with open spacing and round
+  bowls. For choices, labels, stat names and the status line.
+- *Title face*: a flared roman with an uncial flavour, in capitals with
+  lower-case. For place names, shop and screen titles, a person's name, the
+  names of spells and the larger buttons.
+- *Reading face*: a plain, upright, open, widely spaced face with even strokes
+  and no calligraphy. For anything longer than a line: descriptions, notes and
+  inspection panels.
+
+A fourth voice, blackletter, appears in the references on a pause menu's buttons
+and one book heading. It is not taken. In the art director's judgement gold
+blackletter on stone is among the most recognisable marks of the game in the
+screenshots; the title face does that work here. This is the art director's
+reading, not a ruling by the owner.
+
+- *Drawn on a pixel grid.* Every glyph is bitmap lettering with hard edges and
+  no smoothing.
+- *Sizes in the references.* On their picture of 640 by 480 pixels, the hand
+  face has capitals about 12 pixels tall on lines about 17 pixels apart; the
+  reading face has capitals about 7 pixels tall on lines about 11 apart. These
+  were measured from compressed screenshots and are approximate.
+- *On its ground.* Pale lettering carries a hard one-pixel dark shadow, below
+  and to the right, on a dark ground. Dark lettering carries no shadow on a
+  parchment ground. No soft shadow, glow or outline. Lettering sits on a plate,
+  never directly on the world.
+- *State.* The references show the selected choice in yellow, a person's name
+  in blue, a flagged entry in red, and headings and numerals in yellow as well.
+  Here one tone is taken: the selected choice turns Brass on a dark plate, and
+  also takes the focus brackets of the UX view, because a colour never carries
+  a state alone (Section 4). A person's name is marked by the title face and its
+  place, not by blue. A flagged entry is marked by a mark in the Parchment tone,
+  not by red. Headings and numerals stay Parchment, so that Brass keeps one
+  meaning. The reasons, and what taking the other tones would need, are in
+  Section 4.
+- *Ground.* The references set lettering on veined stone and wood grain. Plates
+  here are flat (Section 4, rule 2). This too is the art director's reading and
+  not a ruling by the owner.
+- *Emphasis* is by a change of voice or by tone with a mark. No voice has a
+  bold cut in the references, and none is required here.
+- *Hierarchy* has three steps: title, hand, reading. Their sizes follow from
+  decision 1 below.
+- The three faces are either drawn for this game or licensed with the right to
+  ship them inside it. Which, and by whom, is chosen at implementation.
+
+**Iconography.** Two kinds, never mixed in one image.
+
+- *Marks* (states, resources, categories, input glyphs): a flat single-colour
+  stencil shape, like a maker's stamp. No outline-and-fill, no gradient. Drawn
+  on a 16-unit grid with square or chamfered ends, and legible as a filled shape
+  at 24 px. A mark needs no outline of its own because it always sits on a
+  plate. Any mark ever laid directly over the world carries the Ink keyline of
+  Section 4.
+- *Pictures* (portraits, item pictures): painted on the machine's pixel grid at
+  texel scale with at most 16 tones, by the same hand as the world's objects. A
+  portrait must read as a black outline first (Sections 3 and 5).
+
+**Motion.** The interface snaps and steps; it does not ease.
+
+- A state change is instant or takes at most four discrete steps.
+- A panel arrives by a hard wipe or a stepped slide in 150 ms or less.
+- No fade, blur, bounce or overshoot. The dithered close is reserved for party
+  defeat (Section 2).
+- The one continuous motion is the wind-up fill, which must track the real
+  timing of the act exactly.
+- Focus moves instantly.
+
+**The art ideal for the pixel grid.** Principle 3 asks that every frame look as
+if one imagined machine drew it. Taken fully, that puts the whole interface,
+lettering included, on the machine's pixel grid in a bitmap face.
+
+*Design test*: When an interface element could be richer or plainer, this says
+choose plainer, and spend the richness on a portrait or an item picture.
+*Serves*: Pillar 4, Free Feet, Four Committed Hands; secondarily Pillar 5, A
+1999 Showpiece.
+
+### UX view
+
+**Interaction fit.**
+
+- *Combat is the state at risk.* The player moves freely, times four separate
+  acts and watches enemy wind-ups at the centre of the screen, while the four
+  action states sit at the bottom edge. This works only if the four plates sit
+  together at bottom centre and not spread to the corners; if ready and spent
+  differ in brightness and not only in shape, because the edge of vision catches
+  brightness and movement but not fine shape; and if every state change also has
+  a sound.
+- *The map.* A map in the top right is the furthest point on the screen from
+  the plates, so a player reading it has left both the fight and the party. It
+  must carry nothing that is needed during a wind-up, and one press must hide
+  and show it. What it draws is checked against the concept's rule that nothing
+  marks where to go.
+- *Buttons.* Any button on screen is a second way to do something that a key
+  and a gamepad button already do. No act is available by pointer alone.
+- *Menus under pressure.* Whether menus pause the game is not decided. If they
+  do not, a full-screen "pack on a dry table" hides the world while danger
+  continues, and an over-the-world form with few steps and large targets is
+  needed as well.
+- *Long reading.* Item text and the words of teachers need a comfortable body
+  size and lines of roughly 45 to 75 characters. The hand face and the title
+  face are too slow for this; anything longer than a line is set in the reading
+  face, as the references themselves do.
+
+**Readability**, from the figures measured in Section 4.
+
+- Bars: Madder on Ink is 2.8:1 and Woad on Ink 3.0:1, at or below the 3:1 floor
+  for interface graphics (WCAG 2.1, criterion 1.4.11). On Parchment they are
+  4.9:1 and 4.4:1. Bar troughs must be Parchment-toned with an Ink keyline.
+- Spent state: Ash on Parchment is 3.0:1, enough for a shape but not for text
+  (4.5:1, WCAG 2.1, criterion 1.4.3). Spent text is set in Ink beside a hollow
+  mark, or in Ash on Ink (4.5:1).
+- Woad on Parchment is 4.4:1, so Woad is never a text colour.
+- Brass on Parchment is 1.7:1, so focus cannot be a Brass outline on a Parchment
+  panel. The focused item inverts to an Ink ground with Parchment text (13.5:1)
+  and gains Brass corner brackets: a change of value and of shape.
+- On a dark plate, which is where the owner's references set most lettering,
+  the selected choice may turn Brass as theirs turns yellow (Brass on Ink is
+  8.0:1). It still takes the brackets, because a change of hue alone is not a
+  state.
+- Plates are flat, so lettering is measured against one tone. If textured
+  plates are ever adopted, pale lettering is measured against the plate's
+  lightest tone and dark lettering against its darkest, never against the
+  average. The one-pixel shadow helps the edge; it does not excuse the figure.
+
+**Accessibility floor.** These are floors proposed for this project. They are
+confirmed or changed when `design/accessibility-requirements.md` is written.
+
+- Body text no smaller than 1/45 of screen height (24 px at 1080 lines); the
+  smallest text no smaller than 1/60 (18 px). An interface scale setting with at
+  least three steps.
+- Nothing by colour alone. This holds as drawn: state is carried by shape, the
+  two bars by position, icon and end shape, the heroes by slot, outline and
+  input glyph.
+- No full-screen flash. No more than three flashes in any second (WCAG 2.1,
+  criterion 2.3.1). A setting that reduces flashes.
+- Scaling: content on the pixel grid scales by whole numbers only (2x at 720
+  lines, 3x at 1080, 4x at 1440, 6x at 2160). At other heights (800, 900, 1200,
+  1600) it cannot fill the screen exactly.
+- Every screen is fully usable with keyboard alone and with gamepad alone, with
+  a visible focus. Nothing is available on mouse hover only. No target smaller
+  than 1/22 of screen height (48 px at 1080 lines).
+- Information carried by sound (a signature sound, a state-change cue) needs a
+  visible equivalent.
+
+**Feedback.**
+
+- With no combat grade, no red wash and no markers in the world, "what happened
+  and why" rests on the plates. A hit on a hero shows on that hero's plate in
+  the same moment: a notch and a stepped shake.
+- The art view forbids bars or markers on figures, yet the player must be able
+  to tell that a hit landed and roughly how hurt a creature is. The art side's
+  answer is a hurt pose on the figure and a hit effect. Whether enemy health is
+  also shown as a bar or number on screen is game design's to decide.
+- The defeat screen states in plain words what ended the party. Without that,
+  the lethal roads of Pillar 2 read as arbitrary.
+
+### Where the two views disagree
+
+**1. Lettering on the pixel grid, or at the screen's own resolution.**
+
+- *Art position*: everything on the machine's pixel grid, lettering included.
+  It is the strongest period look and keeps Principle 3 whole.
+- *UX position*: at a 360-line picture, 24 px body text is 8 machine pixels
+  tall and the 18 px floor is 6. A bitmap face that small loses the shapes of
+  its lower-case letters, long reading tires, and at screen heights that are not
+  a whole multiple the lettering cannot scale cleanly.
+- *The trade-off*: full period look against comfortable reading. A middle path
+  exists: pictures and frames on the pixel grid, lettering and state shapes at
+  the screen's resolution in a hard-edged face. The concept's technical
+  requirements already assume an interface at the screen's own resolution.
+- *The owner's answer (2026-12-08)*: the owner chose neither position, said "I
+  will provide you reference images how I want the fonts to look exactly", and
+  supplied them the same day. They show bitmap lettering on the game's own
+  pixel grid, unsmoothed, with a one-pixel shadow. **That decides the look:
+  lettering is drawn on a pixel grid.**
+- *What it leaves open*: which grid. The references' picture is 640 by 480. This
+  game's machine picture is about 360 lines, which on a wide screen is 640 by
+  360: the same width in pixels and three quarters of the height.
+- *Proposed, not yet seen as a picture*: the whole interface is drawn on the
+  machine's 640 by 360 grid, with glyphs at the references' own pixel sizes. On
+  a 1080-line screen each machine pixel is three screen pixels square, so
+  hand-face capitals come out about 36 screen pixels tall and reading-face lines
+  about 33 apart. Both clear the UX floors, which on this grid are 8 machine
+  pixels for body text and 6 for the smallest.
+- *What that costs*: a screen holds three quarters of the lines the references'
+  screens hold, so a sheet carries less per page and long text must scroll or
+  turn a page. Screens whose height is not a whole multiple of 360 inherit
+  decision 2 of Section 8. A bitmap face cannot be enlarged smoothly, so the
+  text-size setting in the UX view's floors needs each face drawn at more than
+  one size; how many is not decided.
+- *The UX view's remaining objection*: a calligraphic italic is slower to read
+  than an upright face, and some players cannot read it comfortably at any size.
+  UX asks for a plain-lettering option that swaps the hand face for the reading
+  face everywhere. The art view accepts it as an option that is off by default.
+- *Decision*: the look is the owner's. The 640 by 360 grid and the
+  plain-lettering option are proposals, to be confirmed on the first interface
+  mock-up set beside the references.
+
+**2. A clear centre, or the four action states near the centre.**
+
+- *Art position*: the centre and the skyline stay clear; the four plates hold
+  every state.
+- *UX position*: if play shows players missing a ready state, the fix is a small
+  echo of the four states near the centre.
+- *Decision*: not made here. It needs evidence, and the grey-box combat room
+  (the concept's MVP step 1) is where it is gathered. Until then the plates
+  carry every state, with the three conditions under "Combat is the state at
+  risk".
+
+**3. A map over the skyline.**
+
+- *Art position*: the top of the screen is where landmarks stand, and Principle
+  2 is spent on getting them there. A map in the top right covers skyline. If it
+  must be there it is small, no taller than a fifth of the screen (a proposal),
+  and never widened into a panel.
+- *UX position*: a small map is hard to read on the machine's pixel grid, and a
+  map large enough to read covers more sky. A map that opens on a press and is
+  otherwise a small corner mark would serve both.
+- *Decision*: the owner has placed a map in the top right, "most likely". Its
+  size, and whether it is always open, are not decided. They need the first
+  interface mock-up over a real overlook view.
+
+**Amended after measurement.** The art director's first note put bars in an Ink
+trough. The contrast figures above rule that out, and the trough is
+Parchment-toned. Both views accept this; it changes no colour in the palette.
+
+### Recorded for this section
+
+- No world-anchored interface is offered. The owner has asked for a map; what
+  it shows is not designed. If game design later asks for a compass or an
+  enemy-health display, each needs its own art direction and a check against the
+  concept's rule on quest markers.
+- Which buttons the screen carries is not decided.
+- Portrait and item-picture sizes are not fixed here; they follow from decision
+  1 and the pixel-grid figure in Section 8.
+- The owner's 21 interface screenshots are a reference for lettering and for
+  how menus are organised. They are not a design for this game's screen: the
+  frame round the picture, the side panel, the oval photographic portraits and
+  the gold buttons are not reproduced (Section 9). The owner's own layout, four
+  portraits at the bottom and a map in the top right, shares its broad
+  arrangement with those screenshots, so the pieces themselves must be plainly
+  this game's: see "Not the references' screen" in Section 9.
+- The same screenshots show game systems (a hero's sheet, skills with ranks, a
+  spell book, an inventory grid, shops, resting, a quest log). Those are inputs
+  for systems design and are not decided in this bible.
+- No typeface has been chosen or drawn. The sizes above come from compressed
+  screenshots and need checking on the first mock-up. The faces must cover
+  accented letters.
+- Not taken from the owner's lettering references, by the art director's
+  judgement and open to the owner's ruling: blue for a person's name, red for a
+  flagged entry, yellow for headings and numerals, textured stone and wood
+  grounds, and blackletter.
+- Which direction a hit came from is not shown by anything in this section.
+
+## 8. Asset Standards
+
+This section holds two views written separately, then the points where they
+disagree. Every figure marked *starting figure* is a first value to be checked
+in the concept's MVP steps 1 and 2 (three creatures taken through the art
+pipeline; the grey-box mountain), not a measured one.
+
+### Art view
+
+**Formats.** Textures are PNG: lossless, never JPEG. Models are glTF binary
+(`.glb`). Which tools author them is not decided and is not set here; the source
+of 3D art is still an open question in the concept.
+
+**Naming.** `[category]_[name]_[variant]_[size].[ext]`, in snake_case, which is
+the project's file convention. The size part is the texture's longest side and
+is left off models.
+
+| Category | Covers | Example |
+|---|---|---|
+| `env` | Masonry kit pieces and terrain | `env_wall_run_kept_64.png`, `env_arch_round_swallowed.glb` |
+| `plant` | Trees, ground cover, growth overlays; the region is part of the name | `plant_birch_spring_a_64.png` |
+| `prop` | Made things, scale-givers included | `prop_cart_a.glb` |
+| `hw` | Shortcut hardware | `hw_gate_grille_a.glb` |
+| `char` | Heroes and townsfolk | `char_[name]_portrait_rest.png` |
+| `crea` | Creatures | `crea_[name]_a_128.png` |
+| `vil` | Villains | `vil_[name]_a_128.png` |
+| `fx` | Effects | `fx_[name]_a_32.png` |
+| `ui` | Interface marks and pictures | `ui_mark_ready.png` |
+
+A growth state is always the variant: `kept`, `yielding` or `swallowed`.
+
+**Texture tiers.** Sides are powers of two and never above 128.
+
+| Tier | Size | Used for |
+|---|---|---|
+| Small | 32 px (32 x 64 allowed) | Small props, plant cards, effects (*starting figure*) |
+| Tile | 64 px | Every repeating world surface |
+| Hero | 128 px | A figure's whole sheet, a landmark's feature, shortcut hardware |
+
+A figure has one hero sheet; a villain may have two (*starting figure*). Every
+texture carries at most 16 tones (Section 4). World surfaces share one texel
+density of 32 texels per metre, so a 64 px tile covers two metres; hero surfaces
+may rise to 64 (*starting figures*).
+
+**Triangle budgets.**
+
+| Asset | Triangles | Source |
+|---|---|---|
+| Ordinary creature | 300 to 600 | Concept |
+| Villain | 800 to 1,500 | Concept |
+| Landmark building | 300 to 800 | Concept |
+| Road-barring creature | 600 to 1,000 | *Starting figure*; the concept gives none |
+| Townsfolk | 300 to 500 | *Starting figure* |
+| A hero's hands or held item in view | 300 to 600 | *Starting figure*; how hands are shown is undecided |
+| Masonry kit piece | 20 to 150 | *Starting figure* |
+| Tree, canopy cards included | 60 to 200 | *Starting figure* |
+| Ground plant | 2 to 12 | *Starting figure* |
+| Prop or scale-giver | 20 to 200 | *Starting figure* |
+| Shortcut hardware piece | 100 to 400 | *Starting figure*; the lattice is a cut-out texture on flat faces, not modelled bars |
+
+**Level of detail.** One model per object and no swapped lower-detail versions.
+Distance is handled by haze and by the low internal picture (Section 5).
+
+**Light in the asset.** Vertex colours are expected on world geometry, for tone
+breaks and baked light. No light is painted into a texture (Section 4).
+
+**Export.**
+
+- glTF's own conventions: metres, Y up. One unit is one metre.
+- Origin at the centre of the base for anything that stands; at the hinge or
+  attachment for hardware.
+- Transforms applied. Triangulated before export.
+- One material per object. Two only where a solid part and a cut-out part
+  cannot share a sheet.
+- No cameras or lights inside an asset file.
+
+*Design test*: When an asset is over budget, this says cut triangles before
+tones and tones before silhouette.
+*Serves*: Pillar 5, A 1999 Showpiece.
+
+### Technical view
+
+**How to read the sources.** *Engine* means a setting name, default or
+enumeration value read from the installed Godot 4.7.2's own class reference.
+That dump carries names and defaults but no descriptions, so what a setting does
+is unverified unless marked as run. Nothing in this view has been run in the
+project yet. The pinned reference in `docs/engine-reference/godot/` does not
+cover textures, importing, level of detail or baked light.
+
+**Budgets the project states.** Platform PC. 60 frames per second, 16.6 ms per
+frame. **No draw-call budget is set. No memory ceiling is set.** Both read
+`[TO BE CONFIGURED]` in `.claude/docs/technical-preferences.md`, and
+`project.yaml` has no `performance` block.
+
+**Triangles.** No engine limit is in play at these counts. What a scene costs
+will be set by how many separate objects it draws, not by the triangles in each.
+That is unmeasured; the grey-box mountain is where it is measured.
+
+**Texture memory.** By arithmetic, at four bytes per texel: a 64 px texture is
+16 KiB (21 KiB with a mipmap chain) and a 128 px texture is 64 KiB (85 KiB).
+Two thousand 128 px textures with mipmaps come to about 167 MiB. Keeping every
+texture lossless and uncompressed is affordable on PC.
+
+**Texture import** (*engine*). Defaults are `compress/mode = 0`,
+`mipmaps/generate = false`, `detect_3d/compress_to = 1` and
+`process/fix_alpha_border = true`. Hard texels must not be block-compressed. The
+default for `detect_3d/compress_to` suggests the editor changes a texture's
+compression once it is used in 3D; that reading is unverified. Each texture's
+import settings must be fixed deliberately and checked on the first asset.
+
+**Filtering** (*engine*). A standard material's `texture_filter` defaults to 3,
+`TEXTURE_FILTER_LINEAR_WITH_MIPMAPS`: the engine smooths by default. Every
+material must choose `TEXTURE_FILTER_NEAREST` (0) or
+`TEXTURE_FILTER_NEAREST_WITH_MIPMAPS` (2). The technical preference is nearest
+with mipmaps, which keeps texels hard up close and should keep distant surfaces
+from sparkling as the camera moves; it needs `mipmaps/generate` switched on.
+The art side disagrees, and the two positions are decision 3 below.
+`rendering/textures/default_filters/use_nearest_mipmap_filter` exists and
+defaults to false; by its name it chooses whether two mipmap levels are blended,
+which is unverified. For interface pictures on the pixel
+grid, `rendering/textures/canvas_textures/default_texture_filter` defaults to 1;
+which filter that value names is not confirmed from this dump, so it is set
+explicitly.
+
+**Model import** (*engine*). Defaults are `meshes/generate_lods = true`,
+`meshes/ensure_tangents = true`, `meshes/create_shadow_meshes = true`,
+`meshes/light_baking = 1`, `meshes/lightmap_texel_size = 0.2` and
+`animation/fps = 30`. Generated lower-detail meshes must be switched off for
+every period mesh: simplifying a 300-triangle model would change the outline the
+whole bible depends on. Tangents are not needed without normal maps.
+
+**Material slots** (*engine*). `RenderingServer.MAX_MESH_SURFACES` is 256, far
+above anything here. The project standard is the art view's one or two.
+
+**The internal picture** (*engine*). `Viewport` has `SCALING_3D_MODE_NEAREST`
+(value 5), alongside `rendering/scaling_3d/mode` and
+`rendering/scaling_3d/scale`. A nearest-neighbour upscale of the 3D picture
+therefore exists in this engine version. A 360-line picture divides 720, 1080,
+1440 and 2160 lines exactly. It does not divide 800, 900, 1200 or 1600, where
+machine pixels would come out uneven.
+
+**Anti-aliasing** (*engine*). `msaa_3d`, `screen_space_aa` and `use_taa` default
+to off and stay off; each would soften texel edges.
+
+**Shadows from movers** (*engine*).
+`rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality`
+defaults to 2; value 0 is `SHADOW_QUALITY_HARD`. `Light3D.shadow_caster_mask`
+and `GeometryInstance3D.cast_shadow` exist, so "only movers cast" can be
+expressed by layers. Section 2 proposes a soft edge for a mover's shadow and
+records a hard edge as the alternative; the owner has not ruled. Both values
+exist. Whether either edge holds still as the camera moves is unverified.
+
+**Haze and dither** (*engine*). `Environment` fog offers two modes,
+`FOG_MODE_EXPONENTIAL` and `FOG_MODE_DEPTH`, with begin, end and curve values.
+No member bands the fog, and no setting for ordered dither was found. Banded
+haze, dither, and world surfaces that carry soft baked shade and still receive
+mover shadows are custom shader work, as the concept's technical review already
+listed for the first two.
+`BaseMaterial3D.disable_fog` exists, for any surface that must keep its colour
+through haze; not run, and nothing in this bible now requires it.
+
+**Effects.** No particle budget is set. `BaseMaterial3D` offers
+`TRANSPARENCY_ALPHA_SCISSOR` (2) and `TRANSPARENCY_ALPHA_HASH` (3), which fit
+the hard-edged and dithered looks the art side asks for.
+
+**Scene scale.** `MultiMeshInstance3D`, `OccluderInstance3D` and the
+`visibility_range_*` members exist for drawing many instances and for hiding
+distant ones. One choice here trades against the art rules: hiding small objects
+by distance saves drawing, but a landmark may never be hidden by distance
+(Pillar 1), and nothing may appear or vanish nearer than the first haze band.
+
+### Where the two views disagree
+
+**1. The world's baked light.**
+
+- *The art director's first standard*: every baked world shadow is a designed
+  flat shape with a hard edge, in one tone per region.
+- *The first technical position*:
+  `rendering/lightmapping/lightmap_gi/use_bicubic_filter` defaults to true and
+  the baker has a denoiser on by default (*engine*). By those names the built-in
+  bake smooths its result. That is an inference from setting names, not an
+  observed result.
+- *The owner's decision (2026-12-08)*: asked to choose between the two, the
+  owner answered "Like in the reference images". Those images show diffuse
+  light: forms shaded in soft gradients, darkness gathered in recesses, under
+  canopy and where things meet the ground, and cast shadows as soft patches
+  with no drawn edge. The tenth (`references/pasted-10.jpg`) shows it most
+  plainly: blocky unsmoothed stone texels with a smooth soft shadow lying over
+  them. **The standard is therefore soft baked light over hard texels**, gentle
+  on open surfaces and deep in recesses (Section 2). The hard-edged flat shape
+  is withdrawn for the world's own shadows.
+- *Routes to it*, none yet run:
+  - Light stored at the vertices, in vertex colour. It is soft by nature,
+    because it blends across each triangle. It needs no second UV set and no
+    lightmap memory. Its detail is only as fine as the mesh is cut, and the
+    triangle budgets keep meshes coarse.
+  - A baked lightmap texture. It can hold detail the mesh cannot, such as the
+    soft patch under a tree. It costs a second UV set on every mesh, bake time
+    and lightmap memory, none of them measured.
+- *What still needs care*: soft light over hard texels reads as one machine
+  only while the light shows no pixel grid of its own. A coarse lightmap sampled
+  without smoothing would show shadow blocks of a different size from the
+  texels. Smooth light also puts more than 16 tones on screen. Principle 3
+  names dither, which would step that shade back into the machine's range; the
+  owner's tenth reference shows shade with no stepping in it. Whether the
+  finished picture is dithered over its shade is therefore open, and it is
+  compared in the same grey-box pictures.
+- *Decision*: the look is the owner's. The route is not chosen: vertex light,
+  a lightmap, or each for a different class of asset are compared in the
+  grey-box mountain (MVP step 2), with pictures set beside the references.
+
+**2. A picture upscaled without smoothing, on any screen.**
+
+- *Art standard*: machine pixels are all the same size.
+- *Technical position*: that holds only where the screen height is a whole
+  multiple of the internal picture. Other screens need bars around the picture,
+  an internal height that adapts to the screen, or slight smoothing.
+- *Decision*: not made here. It is a resolution policy for the technical
+  director and needs an architecture decision record.
+
+**3. Mipmaps on hard texels.**
+
+- *Art position*: textures are unfiltered (Principle 3). A mipmap is a smaller
+  copy made by averaging, so a distant surface shows blended tones from outside
+  its 16-tone ramp. That is filtering by another name. Plain nearest sampling
+  everywhere.
+- *Technical position*: without mipmaps a distant textured surface sparkles as
+  the camera moves, because each screen pixel picks one texel out of many. That
+  is the unstable half of the period look, which the concept's hybrid machine
+  set out to leave behind. Nearest with mipmaps keeps texels hard up close.
+- *What narrows the gap*: haze covers the distance where the two differ most,
+  and Section 4 already asks each tile to average to its palette role.
+- *Decision*: not made here. Both are rendered on the first textured ground in
+  the grey-box and judged in motion, not from stills. No asset depends on the
+  outcome: mipmap generation is an import setting and changes without touching
+  the art.
+
+**Where they agree.** One model per object with no generated lower-detail
+meshes; no anti-aliasing; lossless textures; one or two materials per object.
+
+### Recorded for this section
+
+- Every *starting figure* above is unvalidated.
+- Skinning rules, animation sampling and frame counts are not set here. They are
+  decided with the first creature in MVP step 1.
+- Portrait and item-picture sizes wait on decision 1 of Section 7.
+- A second UV set is needed only if a lightmap route is chosen under decision 1
+  above.
+- "Vertex colours are expected on world geometry" in the art view assumes the
+  vertex-light route is at least part of the answer; it is revisited with
+  decision 1.
+
+## 9. Reference Direction
+
+Five references follow, then the owner's ten world images. Each reference gives
+this game one thing and is refused everything else. The first is the exception:
+the owner has widened it to lettering and menus, and its refusals are the
+longest. None is a look to reproduce.
+
+### How a reference may be used
+
+- A reference supplies one technique, colour choice or compositional rule, named
+  below. It never supplies a name, character, creature, place, interface layout
+  or asset. How menus are organised, where that is common to the genre, is not a
+  layout.
+- No reference picture is traced, sampled, painted over or used as source
+  material for any asset.
+- Where a reference and a rule of this bible disagree, the rule wins, unless the
+  owner has ruled that a reference is the standard. The owner has done so twice:
+  the world images for the world's baked light, and the interface screenshots
+  for the character of the lettering.
+- Facts about each reference are marked. *Checked* means the art director
+  confirmed it by web search on 2026-12-08 against secondary sources (reviews,
+  press and hobbyist write-ups), not primary ones. *Seen* means visible in the
+  owner's screenshots. *From memory, unverified* means exactly that.
+
+*Design test*: When a piece of work could move closer to a reference or closer
+to a rule of this bible, this says choose the rule. If a viewer can name the
+reference from the work, the work is wrong.
+*Serves*: the concept's anti-pillar on originality, which binds every
+department.
+
+### 1. Might and Magic VI (1998): the lettering, the bones of the menus, the party as faces
+
+This is the owner's stated inspiration for structure and feel. On 2026-12-08 the
+owner also made it a direct reference for lettering and menus, by supplying 21
+screenshots of it as "Menu, systems and font references"
+(`references/interface/`). The take is wider than any other reference's. The
+rule is not: this is an original game, and no screen of it may read as a
+recreation of that game's.
+
+**Take, and no more.**
+
+- *The party as faces.* The party is present on screen as faces, and a hero's
+  condition is read from the face before any number. Held as "Portraits change
+  by swapping painted states" (Section 5) and the portrait on each hero plate
+  (Section 7).
+- *The character of the lettering*, in three voices (Section 7):
+  - a wide, lively calligraphic italic with open spacing, for choices, labels,
+    stat names and the one-line status text;
+  - a flared roman with an uncial flavour, in capitals with lower-case, for
+    place and shop titles, a person's name, spell names and the larger buttons;
+  - a plain, upright, widely spaced face for inspection text. The quest book's
+    body is set in a second, closer-set plain face; here one reading face does
+    both jobs.
+- *How lettering sits.* Pale with a hard one-pixel dark shadow on a dark ground;
+  dark and unshadowed on parchment in the book screens; never directly on the
+  view.
+- *One tone as a second voice.* The selected choice turns yellow. Here that is
+  Brass, with the focus brackets (Sections 4 and 7).
+- *The bones of the menus*, where they are common to the genre and not that
+  game's invention: a short vertical list of choices beside the view; a
+  full-screen sheet for one hero; a book for spells and for quests; an
+  inspection panel with a title and a body. What goes into them is systems
+  design's.
+
+**Avoid, by name.**
+
+- The stone-and-marble frame round the view, and its columns.
+- The oval portraits in gold rims, their photographic faces, the small round gem
+  beside each, and the pair of thin upright bars beside each.
+- The right-hand column: the arched minimap and compass, the stained-glass
+  panels, the book-spine buttons, the apple and coin counters, the gold oval
+  buttons.
+- The shop column as stacked there: title, framed portrait, blue name, list,
+  gold exit button.
+- The paper-doll figures.
+- The scooped-corner stone panel with its pale rim.
+- The wood-grain and veined-stone grounds.
+- The blackletter of the pause menu and the gold title lettering.
+- Its tones as codes: blue for a name, red for a flagged entry, yellow for
+  headings and numerals, green and yellow gems.
+- Every icon and picture. Every name and term.
+- The view inside the frame: its sprites, its saturated green, red-brown and
+  blue, its flat light. The screenshots are a reference for lettering and menus,
+  not for the world.
+- The game's font files, and any glyph traced off a screenshot. The lettering is
+  matched in kind by a typeface drawn for this game or licensed for shipping in
+  it.
+
+Five items in that list are the art director's judgement and not the owner's
+ruling: the blue, red and yellow tones, the textured grounds, and blackletter.
+They are listed in Section 7 for the owner's eye.
+
+**Seen in the owner's screenshots.**
+
+- The portraits are a row of four under the view. Each is an oval in a gold rim
+  with two thin upright bars and a small round gem.
+- The view takes the upper left, roughly seven tenths of the width and of the
+  height by eye. A column on the right holds the map, compass, panels, book
+  spines, counters and buttons. A one-line status strip sits between the view
+  and the portraits.
+- The gem is green in most screenshots and yellow in some. What the colours mean
+  is not shown.
+- The faces look photographic, which agrees with the art director's search.
+  Facial animation cannot be seen in stills.
+- Figures in the outdoor views are flat sprites and the palette is bright and
+  saturated.
+
+**Not the references' screen.** The owner's layout (Section 7) puts four
+portraits with health bars along the bottom and a map in the top right. That is
+the same broad arrangement as the screenshots with their frame taken away, so
+each piece must be plainly this game's. These hold together; no one of them is
+enough. Items marked *proposal* are the art director's and have not been seen by
+the owner as a picture.
+
+1. No frame, no column, no strip. The picture runs to every edge of the screen
+   and shows between the pieces (the owner's decision).
+2. No oval and no gold rim. A plate is a jointed rectangle with chamfered
+   corners in Oak. The portrait is a painted, 16-tone, outline-first picture,
+   not a photograph.
+3. The action-state shape leads. After the portrait it is the largest thing on
+   the plate, and it changes its outline. In the screenshots the nearest thing
+   is a small round gem that changes colour, and what it signals is not shown.
+   The difference is one of form: ours is a row of four hands, not four faces
+   with meters.
+4. Bars lie flat: horizontal, with a different end shape and a fixed icon each,
+   in a Parchment-toned trough, in Madder and Woad. Never a pair of thin
+   uprights, and never green (*proposal*).
+5. No gem, light or dot. State is a shape.
+6. An input glyph on every plate.
+7. Flat grounds. No marble, veining or bevel.
+8. The four plates stand together at bottom centre. That game's row is spread
+   across the width under its view.
+9. The map is not an arch and has no stained glass beside it. It is a small
+   chamfered plate from the same Oak and Ink kit as the hero plates
+   (*proposal*).
+10. Buttons are not gold ovals and not book spines. They are square, chamfered
+    keys in Oak, each with one Parchment mark (*proposal*).
+11. Trim is worked wood and metal from this game's own kit, never stone
+    columns, capitals or marble.
+
+*Design test*: When a glyph, plate or panel could be drawn closer to a
+screenshot or closer to this bible's own rule, this says choose the rule: the
+same kind of thing, never the same outline. Cover the picture and show only the
+interface; if a viewer names that game, it has failed.
+*Serves*: Section 7, Typography and the hero plate; Section 5, Pose and
+expression; Pillar 4, Free Feet, Four Committed Hands; Pillar 5, A 1999
+Showpiece.
+
+### 2. Dark Souls (2011): the view that is kept as a promise
+
+**Take.** One compositional rule: a place is shown from below or across a gap
+long before it can be reached, and once reached it looks back at where the
+player first stood. One published account describes looking up at a wall that
+cannot be reached, then standing on it hours later (checked). A lift in a later
+area returns the player to the hub (checked). The bible holds these as Principle
+2 and as the "Shortcut opened" state of Section 2: known ground seen again from
+a new side.
+
+**Avoid.**
+
+- *Its doors of fog.* Walls of white fog entirely hide what is behind them
+  (checked). Ours are grilles, and the far side always shows (Section 3).
+- *A lift that hides where it goes.* One account found by search says that lift
+  gives no sign of its destination (not pinned to a named source). Ours are open
+  cages staged against a lighter far side, so the destination is the promise.
+- *Its tone.* Ashen, dusk-lit and decayed (from memory, unverified). Ours is
+  daylight, green and seasonal.
+- *Its camera.* The hero seen from behind. Ours is first person; the party is
+  never seen from outside (Section 5).
+- *Its architecture, armour, creatures and the emblem of its hub.* None.
+- *Its far views as a model.* Whether they are true geometry in their true place
+  was not confirmed. Ours must be, by Pillar 1, whatever that game does.
+
+*Design test*: When a shortcut could surprise the player with where it leads or
+show them before it opens, this says show them.
+*Serves*: Principle 2, The fold breaks the canopy; Section 2, Shortcut opened;
+Section 3, Shortcut hardware; Pillar 1, One Place, Folded.
+
+### 3. The two home consoles of the late 1990s, as machines
+
+The reference is the hardware, not any game that ran on it. Every fact here is
+checked against secondary sources only.
+
+**Take.** Two techniques from each, as the concept's hybrid machine states.
+
+- *From the PlayStation*: texels drawn with no smoothing, and a fixed ordered
+  dither over a 15-bit picture.
+- *From the Nintendo 64*: a per-pixel depth buffer and distance fog. Geometry
+  that does not wobble and textures drawn in correct perspective are attributed
+  to it as well (weakly confirmed).
+
+**Avoid.**
+
+- *From the PlayStation*: textures mapped without perspective, which makes them
+  swim, and vertices landing on whole pixels, which makes edges wobble.
+- *From the Nintendo 64*: its three-point texture smoothing, and the blur that
+  came with very small texture memory.
+- *Any game on either machine as a target.* A period screenshot is evidence of a
+  technique, never a look to match.
+- *Display nostalgia.* Scanlines, tube curvature, tape noise and low frame rates
+  belong to the television, not the machine. The concept asks for a picture
+  upscaled without smoothing.
+
+*Design test*: When a period flaw could be reproduced for authenticity or left
+out, this says leave it out unless this bible names it.
+*Serves*: Principle 3, One fictional 1999 machine, fenced; Section 4, Under the
+1999 machine; Section 6, Texture philosophy; Pillar 5, A 1999 Showpiece.
+
+### 4. Ta Prohm, Angkor: growth as a change of outline
+
+A real place, read from documentary photographs. It was founded in 1186 and
+abandoned for centuries (checked).
+
+**Take.** One shape idea: the tree is part of the building's silhouette. Large
+trees stand on its roofs and walls, and their roots took hold in the mortarless
+stone (checked; sources disagree on the species). That is the Swallowed state of
+Section 3 made visible: a tree through a roof, plant outweighing masonry in the
+outline, roots lifting paving.
+
+**Avoid.**
+
+- *Its climate and species.* Tropical. Ours are temperate, with a plant set per
+  region and season.
+- *Its architecture and carving.* Ours is one coursed-rubble masonry with the
+  round arch (Section 6). Carved relief costs triangles and texels the budget
+  does not have.
+- *The adventure-ruin reading.* The site has served as a location for an
+  adventure film (checked). No fallen idols, carved faces, traps or
+  treasure-chamber staging. A find here is an Ochre made thing in deep Moss
+  (Section 6).
+- *It shows one state only.* Kept and Yielding need other evidence; images 3 and
+  6 below come nearest.
+- *Any claim about its upkeep.* Whether the trees were left on purpose is
+  disputed in the sources found, so nothing here rests on it.
+
+*Design test*: When one reference picture shows growth as colour on stone and
+another shows it as a new outline, this says collect the second.
+*Serves*: Principle 1, Growth tells history; upkeep tells danger; Section 3, the
+three growth states; Pillar 3, Earned by Finding.
+
+### 5. Lotte Reiniger's silhouette films: the outline carries the character
+
+**Take.** A figure that is nothing but a filled black outline, and is still
+recognisable and still acts. In *The Adventures of Prince Achmed* (1926) the
+figures are cut silhouettes with separately cut limbs joined by wire hinges,
+posed frame by frame over backlit glass (checked). The thing to take is the
+discipline: identity sits in the largest feature of the outline, and an action
+is a change of the whole outline. That is the 32-pixel black-shape test of
+Section 3 and "a pose is designed as a silhouette first" in Section 5.
+
+**Avoid.**
+
+- *Lace-fine cutting.* Her edges carry ornament. Ours cannot at 300 to 600
+  triangles, and must not: danger is added as bigger shapes, never as more
+  spikes (Section 3).
+- *Side-on staging.* Her figures are seen in profile on one plane (from memory,
+  unverified). Ours are met from the party's eyes, front-on and in depth, so the
+  trait must survive from the front.
+- *Black as the finish.* Black is our test, not our look. In play a figure is a
+  few plain colour fields (Section 5).
+- *Its story-book subject and ornament.* None.
+
+*Design test*: When a figure passes in colour but fails as a filled black shape,
+this says it fails.
+*Serves*: Section 3, Characters and creatures; Section 5, Pose and expression;
+Pillar 2, Danger Is the Only Gate; Pillar 4, Free Feet, Four Committed Hands.
+
+### No two point the same way
+
+| Reference | Speaks only to | Says nothing about |
+|---|---|---|
+| 1. Might and Magic VI | How the party appears on screen; the character of the lettering; how menus are organised | The world, creatures, palette, screen layout, any picture or icon |
+| 2. Dark Souls | What a view promises and where a shortcut lands | Tone, surfaces, figures |
+| 3. The period machines | How a surface and a frame are drawn | What is drawn |
+| 4. Ta Prohm | How growth changes a building's outline | Species, building style, the other two growth states |
+| 5. Reiniger | How a figure reads and acts as a shape | Colour, depth, what the creatures are |
+
+### The owner's ten world images
+
+Ten world images came from the owner and are in `references/`: six with the
+concept, and four more sent on 2026-12-08 as "More graphic and game world
+references". Nothing in them is reproduced, and nothing in them anchors
+characters, creatures, villains or night. Interiors now have two references (9
+and 10); the interface has its own (reference 1). By the owner's decision the
+images do two jobs: they guide mood and composition, and they are the standard
+for the world's own baked light.
+
+**What they fix about light.** Nine of the ten are overcast, fogged or indoors.
+Forms shade in soft gradients. Darkness gathers in recesses (the arch mouths in
+3 and 6, the bridge arch in 2) and where things meet the ground. A cast shadow
+exists and may have a shape, but its edge is always soft: patches under a tree
+on open snow (8), a band across a wall and water (10). A made light is single,
+warm and soft in its fall-off (10), which is Ember as Section 4 writes it.
+Image 10 is the standard in one picture: hard texels with smooth shade lying
+over them.
+
+| Image | Take | Avoid | Against the 1999 rules |
+|---|---|---|---|
+| `pasted-1.jpg`: a cave mouth onto a bright glade | A dark frame with the lit place seen through it: the threshold shape of Section 3, and light pooling at an opening as enclosed ground asks. Shade deepening softly into the recesses. One green hue through the whole scene | The rainbow and see-through water. Smoothed textures and smooth rounded rock. Light shafts drawn as smooth transparency (as an effect they are not ruled on) | Exceeds, mostly through effects and smoothing |
+| `pasted-2.jpg`: a road, a bridge, a cart, a tower in haze | The road composing to a threshold (the bridge arch) and on to a landmark top above the treeline. Fence and cart as scale-givers. A trodden line through green. Contact shade: the soft patch under the cart. Its purple-grey air as a candidate haze hue (see below) | Haze as a smooth ramp. Blended high-resolution ground. The detailed cart | Exceeds |
+| `pasted-3.jpg`: an autumn road to an arch between walls | The autumn wood nearly as Section 4 writes it: amber air, overcast. Soft shade gathered at the wall foot and in the arch, with a lighter far side. Moss capping wall tops and kerbs from the ground up (Yielding) | Photographic stone far above 128 px. Trees modelled branch by branch. Light painted into the paving tile itself: the scene carries light, not the tile (Section 4). Walls standing plumb and regular | Exceeds, the furthest of the first six |
+| `pasted-4.jpg`: a birch wood with a shrine | The wood interior almost whole: trunks barring the view, haze closing within a stone's throw, one small made thing in the lightest patch, a fence as scale-giver. Even, soft ground light under a dark canopy. Visible grain and hard texels. Violet flowers as a small accent | Flower colours stronger than the palette ceilings | Within budget; closest to the mood and near the rendering rules |
+| `pasted-5.jpg`: two rock masses over a valley | Landmark masses standing clear above a low treeline, each with its own top profile. Grass as a few crossed cards | Smoothed, stretched ground texels. No haze: its distance is crisp where ours is banded. The bright, dry, airy mood. Nothing built, so nothing to read as held or abandoned | Within budget; filtered |
+| `pasted-6.jpg`: a gatehouse, a bridge, poplars | Hard unsmoothed texels under flat, soft light, with darkness only in the arch mouth. Mottle held in a narrow value span. The round arch with larger dressed stones at the opening (Section 6). A bridge leading to a threshold | The closed plank door: a slab that hides the far side. Walls plumb, level and untouched by growth or repair. Ground texels several times coarser than wall texels. A generic battlement skyline | Within budget; hard texels under flat light |
+| `pasted-7.jpg`: dead trees and crows before a ruined tower and gate in fog | One grey-green hue through the whole frame, with the ruin as a flat shape inside it: a landmark in a haze band at its plainest. A broken skyline (the fallen gate wall, the split tower) as the Swallowed outline. Crows as the only moving things | Smooth fog where Section 4 asks for bands. Smoothed textures. Colour drained so far that Moss, Mortar and Ochre could not be told apart. Dead growth as the rule of a place: in this kingdom what grows is winning | Within budget by eye; filtered |
+| `pasted-8.jpg`: a snowbound canyon and a half-frozen pond under a dark sky | Ground lighter than sky. Soft shadow patches lying on open snow under the tree and the shrubs: the light standard outdoors. One small accent hue, the purple shrubs, in a near-neutral scene | Smoothed textures. A place with nothing built in it, so nothing to read as held or abandoned | Near budget by eye; filtered |
+| `pasted-9.jpg`: a vast round hall with tiers of arched openings | Scale made by repeating one small arched bay around each tier: many instances of one period-budget piece (Principle 3). Light entering by one opening above and fading down the wall. The bite out of the lower tiers: a broken outline indoors | Texture and carving far beyond any tile here. Light shafts and glow as smooth transparency. Tiers that run exact, level and unbroken. Monumental scale as the normal case: the anchor's wonder is small | Exceeds, the furthest of all ten |
+| `pasted-10.jpg`: a wall torch, a water channel with lily pads, stone walls | The light standard in one picture: hard, unsmoothed texels with a smooth, soft-edged shadow lying across them, and one warm made light. Walls and floor at one texel density. Lily pads as hard-edged cut-outs: growth getting into a built place | Its water, a patterned teal surface, is not what Section 6 writes (a flat band in the haze hue); the owner has not ruled on water | Within budget; the closest of all ten to both the rendering rules and the light standard |
+
+**The earlier reading, confirmed.** Of the first six, images 1, 2 and 3 exceed
+the 1999 per-object budget; 4 and 6 sit closest to the rendering rules; 5 fits
+the budget but is filtered.
+
+- The judgement is by eye from stills. No triangle or texel was counted, and the
+  concept says three exceed without naming them.
+- Image 1 exceeds mainly through effects and smoothing, not through anything
+  provable about its triangle count.
+- Image 6 still carries two texel densities and a slab door. Image 4's violet
+  flowers are no longer a fault.
+- Of the four later images, 9 exceeds the budget by the widest margin of all
+  ten, 7 and 8 fit or nearly fit but are filtered, and 10 fits.
+
+**Soft light is taken; smooth texels are not.** The owner's ruling covers light.
+Unfiltered texels and the per-object budget still stand, so an image's soft
+light is read apart from its smoothed surfaces. Image 10 shows the pairing
+wanted, hard texels under soft shade; images 4 and 6 show it more plainly lit.
+The smoothed textures in 1, 2, 3, 5, 7, 8 and 9 remain a thing to avoid.
+
+**Image 2's purple-grey air.** No hue is reserved, so it is no longer barred. It
+is a candidate haze hue, not an adopted one. It enters through Section 4's
+region rule, which needs a season, weather and hour no existing region uses and
+a shadow tone of its own. Its haze is a smooth ramp, where Section 4 still asks
+for flat bands.
+
+**Moods the later images add.** A fogbound marsh (7), deep snow under a dark sky
+(8) and a monumental round interior (9). Deep snow serves the concept's winter
+pass, and the two interiors serve enclosed ground. The marsh and the monumental
+hall are references only: the concept names no such region.
+
+*Design test*: When an image and a rule of this bible disagree, this says the
+rule wins, except for the world's baked light, where the owner has made the
+images the rule.
+*Serves*: Principle 3, One fictional 1999 machine, fenced.
+
+### Recorded for this section
+
+- **Checked how.** Every *checked* mark rests on one web search pass by the art
+  director on 2026-12-08 against secondary sources. Nothing was checked against
+  a primary source, a manual or the works themselves. The links below are the
+  art director's list and were not re-opened when this section was written.
+- **Still unverified.**
+  - *Might and Magic VI*: what its gem colours mean; whether its portraits are
+    photographs (they look it); facial animation, which stills cannot show.
+  - *Dark Souls*: its tone as described, whether its far views are true
+    geometry, and the source of the remark about its lift.
+  - *The consoles*: the Nintendo 64's perspective-correct texturing and stable
+    vertices are only weakly confirmed.
+  - *Ta Prohm*: whether the trees were left on purpose, and their species.
+  - *Reiniger*: profile staging.
+  - *Dates*: the release years of the two games are from memory.
+- **The screen.** The eleven differences under reference 1 are checked on the
+  first interface mock-up, set beside the screenshots.
+- **The interface screenshots.** The 21 files in `references/interface/` are
+  frames of a published game, and one carries a third party's source caption.
+  They are in the repository, which is public, by the owner's decision. They are
+  reference only: not shipped with the game, not traced, not a source for any
+  asset. Letterforms and sizes were read from compressed screenshots.
+- **Concept references not used.** The concept names five inspirations and this
+  section uses two. The Legend of Zelda: Ocarina of Time, Stronghold Crusader
+  and the villain's musical number in Baldur's Gate 3 remain the concept's
+  references for structure, staging and tone.
+  - Ocarina's "landmark you see long before you reach it" is already carried by
+    reference 2 and image 2, and a second game pointing the same way would break
+    the additive rule.
+  - No visual technique was identified to take from the other two.
+  - The owner may swap one in; the brief caps the list at five.
+- **Image provenance.** Where the ten world images come from is not recorded.
+  Image 7 carries a small mark in its lower right corner. If any is a frame from
+  a published game, the rule against reproducing layouts and assets applies with
+  full force.
+- **Still without a reference.** The tended state (the sanctuary), night, and
+  what creatures and villains actually are. Reference 5 anchors how a figure
+  reads, not what it is.
+- **Sources the art director checked.**
+  - Might and Magic VI: [RPGFan review](https://www.rpgfan.com/review/might-and-magic-vi-the-mandate-of-heaven), [Hardcore Gaming 101](https://www.hardcoregaming101.net/might-and-magic-vi/), [Giant Bomb](https://www.giantbomb.com/games/3030-17886/)
+  - Dark Souls: [TheGamer on its level design](https://www.thegamer.com/dark-souls-1-fromsoftwares-magnum-opus-of-interconnected-level-design/), [Game Rant on fog walls](https://gamerant.com/fromsoftware-games-fog-walls-dark-souls-elden-ring-bloodborne/), [fog gate wiki page](https://darksouls.wikidot.com/fog-gate), [Gamepressure walkthrough](https://www.gamepressure.com/darksouls/undead-parish-p-2/z73587)
+  - The consoles: [Hackaday](https://hackaday.com/2026/02/06/why-playstation-graphics-wobble-flicker-and-twitch), [Pikuma](https://pikuma.com/blog/how-to-make-ps1-graphics), [Sega Retro hardware comparison](https://www.segaretro.org/Sega_Saturn/Hardware_comparison), [fast64 documentation](https://fast64.readthedocs.io/en/latest/common/Upper%20%26%20Lower%20Modes%20Overview.html), [Polycount retro 3D FAQ](https://polycount.com/discussion/226167/retro-3d-art-faq-everything-you-need-to-know-to-create-ps1-n64-dreamcast-etc-3d-art)
+  - Ta Prohm: [Atlas Obscura](https://www.atlasobscura.com/places/ta-prohm), [EPA HERO record of a 2008 conservation paper](https://hero.epa.gov/hero/index.cfm/reference/details/reference_id/7565032)
+  - Reiniger: [Wikipedia](https://en.wikipedia.org/wiki/The_Adventures_of_Prince_Achmed), [BFI](https://www2.bfi.org.uk/node/63114), [Animation World Network](https://www.awn.com/print/animationworld/lotte-reiniger)
