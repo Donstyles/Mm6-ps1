@@ -257,7 +257,7 @@ commas.
 | 33 | Map | UI | Alpha | Not Started | — | 3 World structure and area loading; 26 World state and object identity; 29 Interface foundation; 30 HUD |
 | 34 | Conversation and service screens (inferred) | UI | Alpha | Not Started | — | 15 Rest shrines, defeat and return; 18 Skills and masters; 25 Trade and services; 29 Interface foundation; 38 People and conversation |
 | 35 | Title and system menus (inferred) | UI | Alpha | Not Started | — | 6 Game flow; 27 Save and load; 28 Settings; 29 Interface foundation |
-| 36 | Sound playback and mix (inferred) | Audio | MVP | Not Started | — | — |
+| 36 | Sound playback and mix (inferred) | Audio | MVP | Designed | [sound-playback-and-mix.md](sound-playback-and-mix.md) | — |
 | 37 | Music and signature sounds | Audio | Vertical Slice | Not Started | — | 3 World structure and area loading; 36 Sound playback and mix |
 | 38 | People and conversation (inferred) | Narrative | Vertical Slice | Not Started | — | 5 Interaction; 6 Game flow; 26 World state and object identity |
 | 39 | Staged entrances | Narrative | Vertical Slice | Not Started | — | 3 World structure and area loading; 6 Game flow; 26 World state and object identity; 37 Music and signature sounds |
@@ -644,10 +644,10 @@ with Creature population (47) after 3 exists.
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 47 |
-| Design docs started | 3 |
+| Design docs started | 4 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 3/13 |
+| MVP systems designed | 4/13 |
 | Vertical Slice systems designed | 0/16 |
 
 ---

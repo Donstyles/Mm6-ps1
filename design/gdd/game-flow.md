@@ -966,7 +966,7 @@ answer.
 | What happens in Defeat, which base mode follows it, and should the pause menu open over it? | 15 Rest shrines, defeat and return | When it is designed | Open |
 | Is a crossing seamless? If so there is no Crossing mode. | 3 World structure and area loading | When it is designed | Open |
 | When may the game be saved, what is written when the window closes, and is play time shown? | 27 Save and load | When it is designed | Open |
-| What do world sounds and music do when the world stops, and does world sound follow a slowed clock? | 36 Sound playback and mix and 37 Music and signature sounds | When each is designed | Open |
+| What do world sounds and music do when the world stops, and does world sound follow a slowed clock? | 36 Sound playback and mix and 37 Music and signature sounds | When each is designed | Answered for sound by `design/gdd/sound-playback-and-mix.md`, 2026-12-08: world sounds are held and go on from the same place (its rule 6), music goes on and is lowered (rule 9), and sound does not follow a slowed clock (rule 8). What music plays is still open for 37. |
 | Should a system be limited in how often it may slow the world? A system asking every frame could hold it slow. | 31 Combat presentation and feedback | When it is designed | Open |
 | Do Hero menus, Map and service screens ask Game flow directly or through Interface foundation? Can the player go from Hero menus to the Map without returning to Exploring? | 29, 32 and 33 | When each is designed | Open |
 | Can a conversation begin while a creature is attacking the party? | 38 People and conversation | When it is designed | Open |

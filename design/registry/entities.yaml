@@ -234,6 +234,7 @@ formulas:
     source: design/gdd/game-flow.md
     referenced_by:
       - design/gdd/game-flow.md
+      - design/gdd/sound-playback-and-mix.md
     variables:
       - level
       - stack
@@ -347,6 +348,40 @@ formulas:
       Untested: it waits on spell costs."
     added: 2026-12-08
     revised: ""
+  - name: slider_gain
+    status: active
+    source: design/gdd/sound-playback-and-mix.md
+    referenced_by:
+      - design/gdd/sound-playback-and-mix.md
+    variables:
+      - step
+      - volume_steps
+      - slider_range_db
+    output_range: [0, 1]
+    expression: "0 when step is 0; otherwise 10 ^ (slider_range_db * (step / volume_steps - 1) / 20)"
+    notes: "Formula 1. The multiplier one volume option applies. The player has
+      five such options (Master, Music, Effects, Voices, Interface), each in
+      steps 0 to volume_steps; step 0 is silence. Settings stores the steps
+      and the options screen shows them."
+    added: 2026-12-08
+    revised: ""
+  - name: slot_pan
+    status: active
+    source: design/gdd/sound-playback-and-mix.md
+    referenced_by:
+      - design/gdd/sound-playback-and-mix.md
+    variables:
+      - slot
+      - party_size
+      - party_pan_width
+    output_range: [-0.75, 0.75]
+    expression: "((2 * slot - 1) / party_size - 1) * party_pan_width"
+    notes: "Formula 2. How far to the left (negative) or right a hero's own
+      sounds lean, by slot. It follows the order of the hero plates, slot 1 on
+      the left, so the HUD's plate order and this must agree. -0.45, -0.15,
+      0.15 and 0.45 at the starting width of 0.6."
+    added: 2026-12-08
+    revised: ""
 # Example:
 #
 # formulas:
@@ -397,6 +432,7 @@ constants:
     referenced_by:
       - design/gdd/heroes-and-party.md
       - design/gdd/input-and-bindings.md
+      - design/gdd/sound-playback-and-mix.md
     value: 4
     unit: heroes
     notes: "Rule 1. The party is always exactly four heroes, in slots 1 to 4. Input and bindings has four hero picks to match."
@@ -450,6 +486,31 @@ constants:
     value: 999
     unit: points
     notes: "The highest value max_health or max_mana may take."
+    added: 2026-12-08
+    revised: ""
+  - name: volume_steps
+    status: active
+    source: design/gdd/sound-playback-and-mix.md
+    referenced_by:
+      - design/gdd/sound-playback-and-mix.md
+    value: 10
+    unit: steps
+    notes: "The number of steps above silence in each of the five volume
+      options. Not a tuning knob: Settings and the options screen depend on
+      it."
+    added: 2026-12-08
+    revised: ""
+  - name: max_voices
+    status: active
+    source: design/gdd/sound-playback-and-mix.md
+    referenced_by:
+      - design/gdd/sound-playback-and-mix.md
+    value: 32
+    unit: sounds
+    notes: "Rule 18. The most sounds of the Ambience, Effects and Voices groups
+      heard at once; critical_reserve (4) of them are kept for Critical
+      sounds. A tuning knob with a safe range of 16 to 64. Systems that make
+      many sounds at once plan against it."
     added: 2026-12-08
     revised: ""
 
