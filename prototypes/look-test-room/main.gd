@@ -1,5 +1,7 @@
 # PROTOTYPE - NOT FOR PRODUCTION
-# Look test: builds the place, bakes its light, shows it at 640x360 scaled up with hard pixels.
+# Look test: builds the place, bakes its light, and shows it as a soft picture: 540 lines,
+# smoothed, scaled up with linear filtering (second pass, after the owner's word of
+# 2026-12-08: "a bit more fidelity ... mushy rather than pixelated").
 # Run with `-- --shots <folder>` to save the fixed views as PNG files and quit.
 # Otherwise walk: W A S D, mouse to look, 1 to 5 jump to the fixed views, Esc frees the mouse.
 extends Control
@@ -7,18 +9,25 @@ extends Control
 const Soup := preload("res://soup.gd")
 const Room := preload("res://room.gd")
 
-const INTERNAL := Vector2i(640, 360)   # art bible, Section 8: 360 lines, 16:9
-const UPSCALE := 3
+const INTERNAL := Vector2i(960, 540)   # the picture the game would draw: 540 lines, 16:9
+const UPSCALE := 2                      # how much it is stretched to fill a 1920x1080 window
+const SHOT_SUPER := 2                   # saved views are drawn this much larger, then averaged down
 const EYE := 1.6
 const WALK_SPEED := 3.5
 const LOOK_RATE := 0.0025
 
-# Metres one repeat of each tile covers: its pixel size at 32 texels per metre.
-const TILES := {
-	"rubble": 3.0, "rubble_low": 3.0, "rubble_kept": 2.0, "dressed": 2.0, "paving": 2.0, "rock": 3.0,
-	"mossground": 2.0, "earth": 3.0, "canopy": 2.0, "mosscap": 2.0, "bark": 1.0, "timber": 2.0, "water": 2.0,
+# Plain surfaces: metres one repeat of the tile covers.
+const TILES := {"rubble_kept": 6.0, "dressed": 2.0, "canopy": 9.0, "bark": 1.5, "timber": 2.0, "cloth": 1.0}
+# Blended surfaces: base tile, first overlay, second overlay, and the metres each covers.
+const BLENDS := {
+	"ground": [["paving", "grassground", "earth"], Vector3(2.6, 3.2, 3.0), 0.9],
+	"wall": [["rubble", "moss", "moss"], Vector3(3.0, 2.0, 2.0), 1.1],
+	"rock": [["rock", "moss", "moss"], Vector3(4.0, 2.0, 2.0), 0.7],
 }
-const CARDS := ["leafcard", "leafcard2", "ivy", "ivy2", "mosshang", "grass", "fern", "lily", "mossblob", "earthblob", "flame"]
+const CARDS := ["ivy", "ivy2", "mosshang", "grass", "fern", "lily"]
+# Leaf sprays that face the eye: material name, texture, and whether it is read with mipmaps.
+const SPRAYS := {"spray": ["leafcard", false], "spray2": ["leafcard2", false], "mass": ["leafmass", true]}
+const GLOWS := ["flame", "glow"]
 
 # Spring wood (art bible, Section 4): haze near and far, as display values.
 const HAZE_NEAR := Vector3(0.722, 0.816, 0.784)   # #B8D0C8
@@ -39,17 +48,17 @@ func _ready() -> void:
 			shot_dir = args[i + 1]
 
 	var holder := SubViewportContainer.new()
-	holder.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	holder.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(holder)
 	viewport = SubViewport.new()
-	viewport.msaa_3d = Viewport.MSAA_DISABLED
+	viewport.msaa_3d = Viewport.MSAA_4X
 	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	holder.add_child(viewport)
 	if shot_dir != "":
-		viewport.size = INTERNAL
+		viewport.size = INTERNAL * SHOT_SUPER
 	else:
 		holder.stretch = true
 		holder.stretch_shrink = UPSCALE
@@ -100,8 +109,8 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
-func _texture(name: String, mipmaps: bool) -> ImageTexture:
-	var image := Image.load_from_file(ProjectSettings.globalize_path("res://textures/%s.png" % name))
+func _texture(name: String, mipmaps: bool, ext: String = "png") -> ImageTexture:
+	var image := Image.load_from_file(ProjectSettings.globalize_path("res://textures/%s.%s" % [name, ext]))
 	if mipmaps:
 		image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
@@ -114,8 +123,44 @@ func _haze(mat: ShaderMaterial) -> void:
 
 func _materials() -> Dictionary:
 	var baked: Shader = load("res://shaders/spatial_env_baked.gdshader")
+	var blend: Shader = load("res://shaders/spatial_env_blend.gdshader")
 	var cutout: Shader = load("res://shaders/spatial_env_cutout.gdshader")
+	var glow: Shader = load("res://shaders/spatial_fx_glow.gdshader")
 	var out := {}
+	var loaded := {}
+	for name: String in BLENDS:
+		var spec: Array = BLENDS[name]
+		var mat := ShaderMaterial.new()
+		mat.shader = blend
+		var slots := ["base_tex", "over_tex", "second_tex"]
+		for i in 3:
+			var tile: String = spec[0][i]
+			if not loaded.has(tile):
+				loaded[tile] = _texture(tile, true)
+			mat.set_shader_parameter(slots[i], loaded[tile])
+		mat.set_shader_parameter("tile_metres", spec[1])
+		mat.set_shader_parameter("joint_pull", spec[2])
+		_haze(mat)
+		out[name] = mat
+	var spray: Shader = load("res://shaders/spatial_env_sprite.gdshader")
+	for name: String in SPRAYS:
+		var mat := ShaderMaterial.new()
+		mat.shader = spray
+		mat.set_shader_parameter("card_tex", _texture(SPRAYS[name][0], SPRAYS[name][1]))
+		mat.set_shader_parameter("cut_threshold", 0.42 if SPRAYS[name][1] else 0.5)
+		_haze(mat)
+		out[name] = mat
+	for name: String in GLOWS:
+		var mat := ShaderMaterial.new()
+		mat.shader = glow
+		mat.set_shader_parameter("glow_tex", _texture(name, false))
+		_haze(mat)
+		out[name] = mat
+	var water := ShaderMaterial.new()
+	water.shader = load("res://shaders/spatial_env_water.gdshader")
+	water.set_shader_parameter("water_tex", _texture("water", true))
+	_haze(water)
+	out["water"] = water
 	for name: String in TILES:
 		var mat := ShaderMaterial.new()
 		mat.shader = baked
@@ -141,7 +186,8 @@ func _sky() -> MeshInstance3D:
 	dome.flip_faces = true
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/spatial_env_sky.gdshader")
-	mat.set_shader_parameter("sky_low_rgb", HAZE_FAR)
+	mat.set_shader_parameter("sky_tex", _texture("sky", false, "jpg"))
+	_haze(mat)
 	var mi := MeshInstance3D.new()
 	mi.mesh = dome
 	mi.material_override = mat
@@ -165,8 +211,10 @@ func _take_shots(dir: String) -> void:
 		for k in 3:
 			await RenderingServer.frame_post_draw
 		var image := viewport.get_texture().get_image()
-		image.save_png(dir.path_join("%s_360.png" % room.shots[i].name))
-		image.resize(INTERNAL.x * UPSCALE, INTERNAL.y * UPSCALE, Image.INTERPOLATE_NEAREST)
+		image.convert(Image.FORMAT_RGB8)
+		image.resize(INTERNAL.x, INTERNAL.y, Image.INTERPOLATE_LANCZOS)
+		image.save_png(dir.path_join("%s_540.png" % room.shots[i].name))
+		image.resize(INTERNAL.x * UPSCALE, INTERNAL.y * UPSCALE, Image.INTERPOLATE_CUBIC)
 		image.save_png(dir.path_join("%s.png" % room.shots[i].name))
 		print("saved ", room.shots[i].name)
 
@@ -200,3 +248,4 @@ func _process(delta: float) -> void:
 	if move != Vector3.ZERO:
 		var step := Basis(Vector3.UP, yaw) * move.normalized() * WALK_SPEED * delta
 		camera.position += step
+		camera.position.y = room.ground_h(camera.position.x, camera.position.z) + EYE

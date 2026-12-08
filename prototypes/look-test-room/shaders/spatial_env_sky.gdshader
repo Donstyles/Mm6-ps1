@@ -1,27 +1,28 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // spatial_env_sky: the sky dome of the look test.
 // Written for the look test by the project's agent.
-// Purpose: a sky in flat bands with dithered joins that starts at the far haze tone, so the
-// last haze band and the horizon are one colour.
-// Target renderer: Compatibility (OpenGL ES 3.0).
+// Purpose: the upper half of a photographed sky wrapped round the dome, sinking into the far
+// haze tone at the horizon so the last ridge and the sky share one air.
+// Target renderer: Compatibility (OpenGL ES 3.0). Budget: one texture read.
 shader_type spatial;
 render_mode unshaded, cull_back;
 
 #include "res://shaders/env_haze.gdshaderinc"
 
-// Display values, lowest band to highest.
-uniform vec3 sky_low_rgb = vec3(0.847, 0.910, 0.878);
-uniform vec3 sky_high_rgb = vec3(0.700, 0.820, 0.860);
-// Height above the horizon (sine of the elevation) at which each higher band begins.
-uniform vec3 sky_band_start = vec3(0.10, 0.24, 0.42);
-uniform float sky_dither_spread : hint_range(0.0, 0.2) = 0.05;
+// The sky: left to right is once round the compass, top row the zenith, bottom row the
+// horizon. Display values, so no source_color hint. No mipmaps: the wrap seam would show.
+uniform sampler2D sky_tex : filter_linear, repeat_enable;
+// Height above the horizon (sine of the elevation) by which the haze tone has let go of the sky.
+uniform float horizon_soft : hint_range(0.01, 0.6) = 0.2;
 
-const float LAST_SKY_STEP = 3.0;
+const float HALF_TURN = 0.5;
+const float QUARTER_TURN = 1.5707963;
 
 void fragment() {
 	vec3 dir = normalize((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz);
-	float height = dir.y + (bayer4(FRAGCOORD.xy) - BAYER_CENTRE) * sky_dither_spread;
-	vec3 passed = step(sky_band_start, vec3(height));
-	float band = passed.x + passed.y + passed.z;
-	ALBEDO = mix(sky_low_rgb, sky_high_rgb, band / LAST_SKY_STEP);
+	float up = clamp(dir.y, 0.0, 1.0);
+	// Compass bearing to u, elevation to v: v runs 0 at the zenith to 1 at the horizon.
+	vec2 uv = vec2(atan(dir.x, -dir.z) / TAU + HALF_TURN, 1.0 - asin(up) / QUARTER_TURN);
+	vec3 rgb = texture(sky_tex, uv).rgb;
+	ALBEDO = mix(haze_far_rgb, rgb, smoothstep(0.0, horizon_soft, dir.y));
 }
