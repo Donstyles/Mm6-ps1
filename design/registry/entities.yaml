@@ -65,7 +65,97 @@ last_updated: "2026-12-08"
 # Attribute fields: any key stats that could appear in another GDD
 #   (health, damage, drops, faction, etc.)
 
-entities: []
+entities:
+  - name: calling_warden
+    status: active
+    source: design/gdd/heroes-and-party.md
+    referenced_by:
+      - design/gdd/heroes-and-party.md
+    type: calling
+    base_health: 44
+    health_per_grit: 4
+    casting_attribute: none
+    base_mana: 0
+    mana_per_point: 0
+    notes: "Rule 3. A working name. Shield and steady arms; the most health. Which skills it may learn belongs
+      to Skills and masters."
+    added: 2026-12-08
+    revised: ""
+  - name: calling_hewer
+    status: active
+    source: design/gdd/heroes-and-party.md
+    referenced_by:
+      - design/gdd/heroes-and-party.md
+    type: calling
+    base_health: 36
+    health_per_grit: 4
+    casting_attribute: none
+    base_mana: 0
+    mana_per_point: 0
+    notes: "Rule 3. A working name. The heaviest single blows. Which skills it may learn belongs
+      to Skills and masters."
+    added: 2026-12-08
+    revised: ""
+  - name: calling_outrider
+    status: active
+    source: design/gdd/heroes-and-party.md
+    referenced_by:
+      - design/gdd/heroes-and-party.md
+    type: calling
+    base_health: 30
+    health_per_grit: 3
+    casting_attribute: none
+    base_mana: 0
+    mana_per_point: 0
+    notes: "Rule 3. A working name. Light, quick arms. Which skills it may learn belongs
+      to Skills and masters."
+    added: 2026-12-08
+    revised: ""
+  - name: calling_wayfarer
+    status: active
+    source: design/gdd/heroes-and-party.md
+    referenced_by:
+      - design/gdd/heroes-and-party.md
+    type: calling
+    base_health: 28
+    health_per_grit: 3
+    casting_attribute: wits
+    base_mana: 6
+    mana_per_point: 1
+    notes: "Rule 3. A working name. A little of everything. Which skills it may learn belongs
+      to Skills and masters."
+    added: 2026-12-08
+    revised: ""
+  - name: calling_tender
+    status: active
+    source: design/gdd/heroes-and-party.md
+    referenced_by:
+      - design/gdd/heroes-and-party.md
+    type: calling
+    base_health: 24
+    health_per_grit: 3
+    casting_attribute: spirit
+    base_mana: 10
+    mana_per_point: 2
+    notes: "Rule 3. A working name. Keeps the party on its feet. Which skills it may learn belongs
+      to Skills and masters."
+    added: 2026-12-08
+    revised: ""
+  - name: calling_scrivener
+    status: active
+    source: design/gdd/heroes-and-party.md
+    referenced_by:
+      - design/gdd/heroes-and-party.md
+    type: calling
+    base_health: 18
+    health_per_grit: 2
+    casting_attribute: wits
+    base_mana: 12
+    mana_per_point: 3
+    notes: "Rule 3. A working name. Studied magic; the least health. Which skills it may learn belongs
+      to Skills and masters."
+    added: 2026-12-08
+    revised: ""
 
 # Example (remove when first real entry is added):
 #
@@ -190,7 +280,73 @@ formulas:
       because an entry needs a bounded output range."
     added: 2026-12-08
     revised: ""
-
+  - name: stat_final
+    status: active
+    source: design/gdd/heroes-and-party.md
+    referenced_by:
+      - design/gdd/heroes-and-party.md
+    variables:
+      - base
+      - flat_total
+      - pct_total
+      - stat_min
+      - stat_max
+      - step
+    output_range: [0, 999]
+    expression: "clamp(round_step((base + flat_total) * max(0, 1 + pct_total / 100)), stat_min, stat_max)"
+    notes: "Formula 1. The one rule by which every bonus and penalty on any
+      stat of a hero, the party or a creature is combined. Flats first, then
+      the sum of the percents, rounded once, then held in the stat's own
+      range. The range given here is the widest among this document's own
+      stats (an attribute is 1 to 99, a pool limit up to 999); a stat added by
+      another system sets its own lowest and highest value."
+    added: 2026-12-08
+    revised: ""
+  - name: attribute_edge
+    status: active
+    source: design/gdd/heroes-and-party.md
+    referenced_by:
+      - design/gdd/heroes-and-party.md
+    variables:
+      - attribute_final
+      - attr_baseline
+      - attr_step
+    output_range: [-3, 22]
+    expression: "floor((attribute_final - attr_baseline) / attr_step)"
+    notes: "Formula 2. Every system that turns an attribute into a bonus or a
+      penalty uses this and not the raw value. It is -1 to 2 for new heroes."
+    added: 2026-12-08
+    revised: ""
+  - name: max_health_base
+    status: active
+    source: design/gdd/heroes-and-party.md
+    referenced_by:
+      - design/gdd/heroes-and-party.md
+    variables:
+      - base_health
+      - grit_final
+      - health_per_grit
+    output_range: [20, 440]
+    expression: "base_health + grit_final * health_per_grit"
+    notes: "Formula 3. The base of the stat max_health, before modifiers. 36
+      to 108 for new heroes. Untested: it waits on creature damage."
+    added: 2026-12-08
+    revised: ""
+  - name: max_mana_base
+    status: active
+    source: design/gdd/heroes-and-party.md
+    referenced_by:
+      - design/gdd/heroes-and-party.md
+    variables:
+      - base_mana
+      - casting_final
+      - mana_per_point
+    output_range: [0, 309]
+    expression: "base_mana + casting_final * mana_per_point; 0 for a calling that does not cast"
+    notes: "Formula 4. The base of the stat max_mana, before modifiers.
+      Untested: it waits on spell costs."
+    added: 2026-12-08
+    revised: ""
 # Example:
 #
 # formulas:
@@ -233,6 +389,67 @@ constants:
     notes: "The most the world clock may move forward in one frame. A tuning
       knob with a safe range of 0.05 to 0.25. Anything that moves in the world
       must not be able to cross a thin obstacle in one step of this length."
+    added: 2026-12-08
+    revised: ""
+  - name: party_size
+    status: active
+    source: design/gdd/heroes-and-party.md
+    referenced_by:
+      - design/gdd/heroes-and-party.md
+      - design/gdd/input-and-bindings.md
+    value: 4
+    unit: heroes
+    notes: "Rule 1. The party is always exactly four heroes, in slots 1 to 4. Input and bindings has four hero picks to match."
+    added: 2026-12-08
+    revised: ""
+  - name: attr_baseline
+    status: active
+    source: design/gdd/heroes-and-party.md
+    referenced_by:
+      - design/gdd/heroes-and-party.md
+    value: 10
+    unit: points
+    notes: "The attribute value of an ordinary person; edge 0 starts here. A knob, safe 8 to 12."
+    added: 2026-12-08
+    revised: ""
+  - name: attr_step
+    status: active
+    source: design/gdd/heroes-and-party.md
+    referenced_by:
+      - design/gdd/heroes-and-party.md
+    value: 4
+    unit: points
+    notes: "Points of attribute per point of edge. A knob, safe 2 to 6."
+    added: 2026-12-08
+    revised: ""
+  - name: attr_natural_max
+    status: active
+    source: design/gdd/heroes-and-party.md
+    referenced_by:
+      - design/gdd/heroes-and-party.md
+    value: 50
+    unit: points
+    notes: "The highest natural value of an attribute."
+    added: 2026-12-08
+    revised: ""
+  - name: attr_final_max
+    status: active
+    source: design/gdd/heroes-and-party.md
+    referenced_by:
+      - design/gdd/heroes-and-party.md
+    value: 99
+    unit: points
+    notes: "The highest final value of an attribute; the lowest is 1."
+    added: 2026-12-08
+    revised: ""
+  - name: pool_limit_cap
+    status: active
+    source: design/gdd/heroes-and-party.md
+    referenced_by:
+      - design/gdd/heroes-and-party.md
+    value: 999
+    unit: points
+    notes: "The highest value max_health or max_mana may take."
     added: 2026-12-08
     revised: ""
 

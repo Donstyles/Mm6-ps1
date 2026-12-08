@@ -228,7 +228,7 @@ commas.
 | 4 | Period rendering | Core | Vertical Slice | Not Started | — | — |
 | 5 | Interaction (inferred) | Core | Vertical Slice | Not Started | — | 1 Input and bindings; 2 Party movement and camera; 6 Game flow |
 | 6 | Game flow (inferred) | Core | MVP | Designed | [game-flow.md](game-flow.md) | 1 Input and bindings |
-| 7 | Heroes and party | Gameplay | MVP | Not Started | — | — |
+| 7 | Heroes and party | Gameplay | MVP | Designed | [heroes-and-party.md](heroes-and-party.md) | — |
 | 8 | Hero actions | Gameplay | MVP | Not Started | — | 1 Input and bindings; 2 Party movement and camera; 7 Heroes and party; 9 Hits, damage and defence; 10 Conditions |
 | 9 | Hits, damage and defence (inferred) | Gameplay | MVP | Not Started | — | 7 Heroes and party |
 | 10 | Conditions (inferred) | Gameplay | MVP | Not Started | — | 7 Heroes and party; 9 Hits, damage and defence |
@@ -644,10 +644,10 @@ with Creature population (47) after 3 exists.
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 47 |
-| Design docs started | 2 |
+| Design docs started | 3 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 2/13 |
+| MVP systems designed | 3/13 |
 | Vertical Slice systems designed | 0/16 |
 
 ---
@@ -655,11 +655,15 @@ with Creature population (47) after 3 exists.
 ## Next Steps
 
 - [ ] Design MVP-tier systems first, in the order above (`/design-system [system-name]` or `/map-systems next`)
-- [ ] After systems 1, 6 and 7 are designed, record the pace and re-estimate
-- [ ] Run `/design-review` on each completed GDD. Waiting: `design/gdd/input-and-bindings.md` (system 1) and `design/gdd/game-flow.md` (system 6), each in a fresh session
+- [x] After systems 1, 6 and 7 are designed, record the pace and re-estimate. Recorded 2026-12-08: all three were designed within one working day of agent time; the owner's hours were not measured. Writing the documents is not the slow step. The slow steps are the reviews, each of which the owner must start in a fresh session, and the owner's time for questions: the owner asked on 2026-12-08 for far fewer design questions and asked when a level can be seen. No calendar estimate is given from one day of data
+- [ ] Run `/design-review` on each completed GDD. Waiting: `design/gdd/input-and-bindings.md` (system 1), `design/gdd/game-flow.md` (system 6) and `design/gdd/heroes-and-party.md` (system 7), each in a fresh session
 - [ ] When 31 Combat presentation and feedback is designed, decide whether it depends on 1 Input and bindings (vibration) and on 6 Game flow (slowing the world). Neither is listed here
 - [ ] At the next mapping pass, add the relations system 6's document found: 3, 15, 30, 32, 33, 34 and 36 use Game flow's modes or announcements; and decide whether Game flow stays in the Foundation layer now that it depends on 1
 - [ ] Every system in the game world must say in its document that it measures time by Game flow's world clock (`design/gdd/game-flow.md`, rule 5)
+- [ ] At the next mapping pass, add the relations system 7's document found: 2 (walking speed as a stat), 23 (finds that raise an attribute), 27 (saving hero records) and 31 (hearing falls and rises) read Heroes and party
+- [ ] Every document that turns an attribute into a bonus uses edge (`design/gdd/heroes-and-party.md`, formula 2), and every document that adds a modifier gives it a label, says whether it has a stack key and says what ends it (rules 13 to 15)
+- [ ] When 9 Hits, damage and defence is designed, decide whether blows roll to hit; Aim and Fortune in system 7 depend on the answer
+- [ ] System 7 has interface requirements (hero plates, the hero sheet and its breakdown of every number): run `/ux-design` for those screens before writing epics. It also asks for portraits, voice sets and calling marks: run `/asset-spec system:heroes-and-party` once the art bible is approved
 - [ ] System 1 has interface requirements (the bindings screen, input options, prompts that follow the device): run `/ux-design` for those screens before writing epics
 - [ ] Run `/gate-check technical-setup` when the 13 MVP systems are designed and reviewed
 - [ ] Prove the highest-risk systems early: the combat room first, then the grey-box mountain and the save that survives a world edit
