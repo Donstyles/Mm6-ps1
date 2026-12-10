@@ -4,8 +4,8 @@
 A throwaway engine prototype. It is one small place to look at, with no gameplay:
 a walled wayside court that the wood is taking back, with a view out to a valley
 and a leaning ruined tower. The place follows the art bible's Spring wood region
-(`design/art/art-bible.md`, "Moss and Mortar"). The way it is drawn no longer
-follows the art bible: see finding 2.
+(`design/art/art-bible.md`, "Moss and Mortar"). The way it is drawn broke four
+of the art bible's first rules, and the art bible now follows it: see finding 2.
 
 ## Hypothesis
 
@@ -94,11 +94,13 @@ with walls, so the party can walk over the well's mouth without falling.
    with code. The owner rejected those tiles outright (2026-12-08). All tiles now
    come from CC0 photo textures (Poly Haven, ambientCG).
 2. **The owner's references overrule four rules in the art bible.** The art bible
-   asks for hard unfiltered texels at 32 texels per metre, a 640x360 picture, haze
+   asked for hard unfiltered texels at 32 texels per metre, a 640x360 picture, haze
    in dithered bands, and hand-painted colour maps. The owner rejected the picture
    built to those rules and pointed at the references instead, which show filtered
    photo textures, a smoother picture and smooth haze. This prototype now follows
-   the references. The art bible has not been changed; the owner has to rule on it.
+   the references. The art bible and the concept were amended to match on
+   2026-12-10 (the amendment at the head of `design/art/art-bible.md`), with the
+   owner's words as the ruling. No art-director pass has been run on the amendment.
 3. **"Crude, not geometric" comes from three cheap things.** Slow noise that moves
    every solid vertex up to about a third of a metre, normals smoothed across every
    edge under 52 degrees, and a few times more polygons. Flat facets and dead

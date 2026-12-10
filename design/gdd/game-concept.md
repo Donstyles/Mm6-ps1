@@ -263,7 +263,7 @@ a place by what grows on it.
    *Design test*: If we're debating a sign or marker or a change in what grows, pick the growth.
 2. **The fold breaks the canopy.** Landmarks rise above the treeline as real, reachable geometry. Every wood breaks onto an overlook where the mountain reads in haze bands. A monster that bars a road stands in a clearing or a gap, so it reads before the fight.
    *Design test*: If we're debating a denser wood or a sightline to a landmark, pick the sightline.
-3. **One fictional 1999 machine, fenced.** Hard unfiltered texels and dither; stable geometry, correct texture perspective and graded haze. Each object keeps a period budget; scenes may hold modern numbers of objects, effects and moving things.
+3. **One fictional 1999 machine, fenced.** Small textures that the machine smooths; stable geometry, correct texture perspective and smooth haze; shapes that are crude, not geometric. Each object keeps a period budget; scenes may hold modern numbers of objects, effects and moving things. (Rewritten 2026-12-10: it first read "hard unfiltered texels and dither". See the rendering rules below.)
    *Design test*: If we're debating more detail on one object or more objects and better staging, pick the objects and the staging.
 
 **Colour philosophy**: Naturalistic greens, ochres and lichen greys, with season
@@ -276,17 +276,20 @@ Section 1). No meaning is carried by hue alone.
 scale, such as a shrine in a birch wood.
 
 **Rendering rules chosen by the owner**
-- Hybrid machine: PlayStation-side hard texels and dither, N64-side stable geometry, correct perspective and graded haze. No vertex wobble or texture warp by default.
+- The machine smooths (owner's decisions, 2026-12-08 and 2026-12-10). The owner first chose a hybrid machine with PlayStation-side hard texels and dither. The look-test room was built that way and the owner rejected it: "You overdid it with the low poly and pixelatedness. The references are not geometric, just crudely modelled. And textures are mushy rather than pixelated". World textures are now small photo-sourced tiles read with filtering, the picture is smoothed, haze is smooth, shapes are crude but not faceted, and nothing built is a single sheet ("No infinitely thin roof planes please. Also well doenst have a shaft."). Still standing from the first choice: stable geometry, correct texture perspective, no vertex wobble or texture warp. The full record is the amendment at the head of the art bible.
 - Fidelity: 1999 detail and textures per object; modern limits on drawn objects, effects and dynamics.
 - Dynamic shadows: cast by moving things only (characters, creatures, moving machinery). The world's own shadows are baked.
 - The world's baked light is soft, as in the owner's reference images (owner's decision, 2026-12-08): gentle shading that is darkest in recesses and where things meet the ground, with no shadow designed as a hard-edged shape. This replaces the art director's earlier rule of a hard edge and one flat tone per region.
 - Still standing from the art director: characters do not shadow themselves; fog covers shadows at distance. How a mover's own cast shadow looks is a proposal in the art bible (Section 2) that the owner has not ruled on.
 - Screen layout (owner's decision, 2026-12-08): the 3D picture fills the screen with no fixed viewport; four hero portraits with health bars sit at the bottom, a map most likely in the top right, with trims and buttons, and no full opaque bands (art bible, Section 7).
 
-**Starting figures** (the art director's first feel, to be fixed in the art bible
-once an engine exists): an internal picture of about 360 lines upscaled without
-smoothing; 64 px texture tiles, 128 px for hero surfaces; roughly 300-600
-triangles for creatures, 800-1,500 for villains, 300-800 for a landmark building.
+**Starting figures** (from the look-test room for the world; the art director's
+first feel for figures): an internal picture of 960 by 540, multisampled and
+upscaled with smoothing; world tiles of 128 or 256 px across two to four metres;
+roughly 300-600 triangles for creatures and 800-1,500 for villains, which no
+figure has yet tested. Environment triangle budgets are suspended until measured
+again (art bible, amendment of 2026-12-10). The earlier figures were about 360
+lines unsmoothed and 64 px tiles; the owner rejected the room built to them.
 
 **World rules that follow from the pillars**
 - Landmarks are real geometry in their true place, never painted into the sky.
@@ -362,7 +365,7 @@ entrance, the held beat, a motif per character).
 
 **What the engine must be able to do** (technical director; test candidates
 against these at `/setup-engine`):
-1. Custom rendering: unlit vertex-colour shading that can still read dynamic shadows, a low-resolution picture with unsmoothed upscale, interface at native resolution, custom banded haze.
+1. Custom rendering: unlit vertex-colour shading that can still read dynamic shadows, a low-resolution picture scaled up with smoothing, interface at native resolution, smooth haze. (Amended 2026-12-10 with the art bible: it first asked for an unsmoothed upscale and custom banded haze. The look-test room does all of this in Godot 4.7.2's Compatibility renderer.)
 2. Large-world support: precision at mountain scale; manual far versions of landmarks; long draw distance.
 3. A first-person controller that is reliable on lifts and moving platforms; pathfinding with links and dynamic blockers.
 4. Rebindable input treating keyboard and mouse and controller equally, with several buttons held at once.

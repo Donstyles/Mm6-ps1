@@ -1044,9 +1044,9 @@ picture and a short list of sounds.
 - *Only movers move the shadows.* Above.
 
 Note. The owner's look-test verdicts of 2026-12-08 overrule parts of
-Principle 3 (hard texels, the picture's size). That is a matter for the art
-bible and Period rendering. Nothing in this section depends on how it is
-settled except the line about `bob_height`.
+Principle 3 (hard texels, the picture's size). The art bible records this in
+its amendment of 2026-12-10: the world picture is 960 by 540 and smoothed.
+Nothing in this section depends on it except the line about `bob_height`.
 
 `art-director` and `audio-director` lenses applied by the authoring agent,
 from the art bible's sections 1 and 2 and the sound document. Section 3 and 4

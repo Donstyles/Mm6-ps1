@@ -65,9 +65,10 @@ game's own.
 - **3 World structure and area loading.** Regions are separate areas joined by
   passages and shortcuts, loaded as the party nears them, with far landmarks in
   view (Pillar 1). Whether a crossing is seamless or a short load is not decided.
-- **4 Period rendering.** The techniques behind the 1999-machine picture: low
-  resolution, banded haze, dither, moving shadows. The art bible sets the look;
-  this system sets how it is produced.
+- **4 Period rendering.** The techniques behind the 1999-machine picture: a
+  small smoothed picture, small filtered textures, smooth haze, light baked at
+  the vertices, moving shadows. The art bible sets the look (as amended on
+  2026-12-10 after the look test); this system sets how it is produced.
 - **5 Interaction (inferred).** Pointing at a thing and using it, and the name
   shown on pointing. Shortcuts, shrines, chests and people must all be used the
   same way.

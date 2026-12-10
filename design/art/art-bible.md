@@ -2,12 +2,69 @@
 
 > **Status**: Draft
 > **Owned By**: art-director
-> **Last Updated**: 2026-12-08
-> **Art Director Sign-Off (AD-ART-BIBLE)**: CONCERNS (accepted) 2026-12-08
+> **Last Updated**: 2026-12-10
+> **Art Director Sign-Off (AD-ART-BIBLE)**: CONCERNS (accepted) 2026-12-08, for the text of that date. The amendment of 2026-12-10 is NOT ASSESSED: no art-director pass has been run on it.
 
 `/art-bible` writes these nine sections in this order and replaces each
 section's `[To be designed]` line as that section is approved. A section still
 holding its placeholder is incomplete; a later run fills only those.
+
+## Amendment of 2026-12-10: the owner's rulings from the look test
+
+The look-test room (`prototypes/look-test-room/`) was built twice. The first
+build followed this bible to the letter. The owner rejected it and steered the
+second by the reference images. Their words, in order:
+
+- 2026-12-08: "Can't you pull textures from online libraries? You generated
+  these yourself, right? The ground and wall textures look like shit. Like
+  someone drew them in ms paint."
+- 2026-12-08: "A bit more fidelity. Compare to the reference screenshots. You
+  overdid it with the low poly and pixelatedness. The references are not
+  geometric, just crudely modelled. And textures are mushy rather than
+  pixelated"
+- 2026-12-10: "No infinitely thin roof planes please. Also well doenst have a
+  shaft."
+
+These overrule the rules in the table **for the world picture**. Where a later
+passage of this bible still says otherwise, this amendment governs.
+
+| Was | Now | Rests on |
+|---|---|---|
+| Hard unfiltered texels on every world surface | World textures are read with linear filtering and mipmaps. Up close a surface goes soft; it never shows square texels | "mushy rather than pixelated" |
+| Hand-painted colour maps, authored texel by texel, 16 tones a tile; photographs forbidden | World tiles are made from photographs under a free licence, reduced to a small size and corrected to the region's palette. Tiles drawn by code are not used. The 16-tone limit no longer binds a world tile | "pull textures from online libraries" |
+| 64 px tiles at 32 texels per metre | Tiles of 128 or 256 px across two to four metres (*starting figures from the look test*) | Look test, finding 4 |
+| A world picture of about 360 lines, scaled up without smoothing, with no anti-aliasing | A world picture of 960 by 540, multisampled four times and scaled up with linear filtering (*starting figures from the look test*) | "A bit more fidelity", "pixelatedness" |
+| Haze in bands, dithered at the joins | Smooth haze that thickens evenly with distance | Inferred from the same verdict and from the references. The owner has not named haze |
+| Flat-shaded, low-polygon shapes on a period triangle budget | Crude, not geometric: shapes pushed out of true, round where the thing is round, shaded smoothly across soft edges. The environment triangle budgets of Section 8 are suspended until measured again | "not geometric, just crudely modelled" |
+| Foliage as hard-edged cut-out cards, a texel either leaf or nothing | Leaf masses of many small leaves with soft-edged cut-outs, turned to face the eye | Look test, finding 5; follows from the filtering rule |
+| (no rule) | Nothing built is a single sheet. Every board, slab, roof and wall has its thickness and its edges. A thing that goes below the ground (a well, a pit, a stair down) has its inside modelled | The ruling of 2026-12-10 |
+
+**What is rewritten to match**: Principle 3 and its line in "What this rules
+out" (Section 1), the environment geometry rules (Section 3) and the texture
+philosophy (Section 6).
+
+**What is marked at its heading and not yet rewritten**: "Under the 1999
+machine" (Section 4), Asset Standards (Section 8), the third reference and the
+reading of the owner's ten world images (Section 9).
+
+**Haze bands.** Sections 1, 2 and 5 speak of haze bands. Read a band as a layer
+of distance: ridge behind ridge, each paler than the one before. Smooth haze
+still gives those layers; it no longer draws a stepped or dithered join
+between them.
+
+**What stands**: Principles 1 and 2; soft baked light (the owner's decision of
+2026-12-08); one colour map per surface with no normal, roughness, metal or
+height map; no light painted into a tile; the palette and its regions; the
+whole interface of Section 7, its lettering grid included.
+
+**Not tested, so not ruled**: figures. The look test holds no hero, creature or
+townsperson. Section 5 and the figure budgets of Section 8 stand as written
+until a figure is built and shown to the owner.
+
+**Open**: how the interface's 640 by 360 lettering grid sits over a 960 by 540
+world picture, which is one and a half times its size and not a whole multiple.
+Either the two layers are scaled to the screen separately, or one of them
+changes. Nobody has decided.
 
 ## 1. Visual Identity Statement
 
@@ -59,17 +116,21 @@ sightline to a landmark is ambiguous, this principle says choose the sightline.
 
 ### Principle 3: One fictional 1999 machine, fenced
 
-Every frame must look as if one imagined machine drew it: hard unfiltered texels
-and dither, stable geometry, correct texture perspective and graded haze, under
-soft baked light. The world's own light is soft and diffuse, as in the owner's
-reference images: forms shade in gradients, darkness gathers in recesses and
-where things meet the ground, and a cast shadow is a soft patch with no drawn
-edge. A machine convinces only while its limits hold everywhere, so one filtered
-texture spends the credibility of the whole picture, and the soft shade lies
-over hard texels as a smooth tone, never as a blur of the texels themselves. The
-fence is the object: each keeps a period budget, while the number of objects,
-effects and moving things is modern. Spectacle therefore comes from arrangement,
-silhouette and number, not surface detail.
+*Rewritten 2026-12-10 after the owner's rulings; see the amendment at the head
+of this bible.*
+
+Every frame must look as if one imagined machine drew it: small textures that
+the machine smooths, stable geometry, correct texture perspective and smooth
+haze, under soft baked light. The world's own light is soft and diffuse, as in
+the owner's reference images: forms shade in gradients, darkness gathers in
+recesses and where things meet the ground, and a cast shadow is a soft patch
+with no drawn edge. A machine convinces only while its limits hold everywhere,
+so one sharp, high-resolution or square-texelled surface spends the credibility
+of the whole picture. Its shapes are crude, not geometric: made by hand and by
+eye, out of true, never faceted for effect, and never a single sheet where a
+real thing has thickness. The fence is the object: each keeps a period budget,
+while the number of objects, effects and moving things is modern. Spectacle
+therefore comes from arrangement, silhouette and number, not surface detail.
 
 *Design test*: When the choice between more detail on one object and more
 objects with better staging is ambiguous, this principle says choose the objects
@@ -86,8 +147,11 @@ and the staging.
   a place. (This binds world dressing only; the interface is Section 7's.)
 - A pristine built structure. (Whether this binds the sealed heart is open,
   with its look.)
-- Normal maps, high-resolution or filtered textures, self-shadowed characters,
-  default vertex wobble or texture warp, or any object over its period budget.
+- Normal maps, high-resolution textures, square unfiltered texels or dither on
+  a world surface, self-shadowed characters, default vertex wobble or texture
+  warp, or any object over its period budget.
+- A roof, board, slab or wall drawn as one sheet with no thickness, or a well,
+  pit or stair down whose inside is the ground it stands on.
 - A hard-edged shadow shape designed into the world's baked light. The world is
   shaded softly, as in the owner's reference images.
 - Any layout or asset from the reference images, or any recognisable look from
@@ -112,6 +176,12 @@ and the staging.
   reference images.** It replaces the art director's standard of hard, flat
   world shadow. Art director's note: soft light beside hard texels can read as
   two machines in one frame; that risk is recorded, not reopened.
+- **Owner's decisions (2026-12-08 and 2026-12-10): the machine smooths, and
+  nothing is a single sheet.** Principle 3 first asked for hard unfiltered
+  texels and dither. The look test built that and the owner rejected it; their
+  words and what replaces each rule are in the amendment at the head of this
+  bible. The risk recorded above, soft light beside hard texels reading as two
+  machines, falls away with the hard texels.
 - How a mover's own shadow looks and how figures are lit were not ruled on.
   Sections 2 and 5 carry proposals.
 - The concept's Visual Identity Anchor still carries the two rules these
@@ -274,8 +344,30 @@ says choose outline.
 Finding.
 
 Each landmark owns one top profile no other shares: angular and asymmetric
-against the treeline's soft bumps, legible as a flat shape in a haze band.
+against the treeline's soft bumps, legible as a flat shape in haze.
 Landmarks lean or are broken.
+
+**Crude, not geometric** (added 2026-12-10; see the amendment at the head of
+this bible). Built and grown things look made by hand and worn by weather:
+
+- Ground rolls. It is never a plane.
+- Walls lean, bulge and break along their tops. No long edge is dead straight
+  and no wall top is dead level.
+- What is round in life is round here: a trunk, a boulder, a well. Soft edges
+  are shaded smoothly; only a real corner (a quoin, a step, a cut beam) shows
+  as an edge.
+- Everything built has thickness and edges: a roof is boards on rafters, not a
+  sheet; a door is a slab in a frame.
+- What goes below the ground is cut into it: a well has a shaft with water at
+  the bottom, a pit has sides, a stair down has a place to arrive.
+
+The look test got there with three cheap things: slow noise that moves every
+solid vertex by up to about a third of a metre, normals smoothed across every
+edge under 52 degrees, and a few times more triangles than the first build.
+
+*Design test*: When a shape could be cleaner or more worn, this says choose
+worn, so long as its outline still reads.
+*Serves*: Pillar 5, A 1999 Showpiece.
 
 *Design test*: When a landmark could gain detail or a more distinct outline,
 this says choose outline.
@@ -527,6 +619,12 @@ assets exist.
 
 ### Under the 1999 machine
 
+> **Amended 2026-12-10.** For world surfaces the 16-tone limit, the hard texels
+> and the dither in this list are overruled; see the amendment at the head of
+> this bible. Two bullets stand for world surfaces: a tile carries no painted-in
+> light, and a tile averages to its palette role. What the list says of
+> interface fills stands.
+
 - A 64 px tile carries at most 16 tones, in two or three ramps of four or five
   steps. A 128 px tile gets the same count: size buys shape, not tones.
 - Neighbouring steps in a ramp sit about a tenth of the value range apart, so
@@ -754,34 +852,46 @@ scene and are not set here.
 better, this says move the camera or the object, never resize it.
 *Serves*: Pillar 2, Danger Is the Only Gate.
 
-### Texture philosophy: painted at the texel
+### Texture philosophy: small, soft and from photographs
 
-Surfaces are hand-painted colour maps, authored texel by texel. They are not
-physically based materials and not photographs. Three things decide this:
-Principle 3 needs every surface to look drawn by the same machine; the concept
-forbids normal maps and high-resolution textures outright; and the 16-tone limit
-of Section 4 needs authored ramps, where a photograph brings unlimited tones and
-its own baked light.
+*Rewritten 2026-12-10 after the owner's rulings; see the amendment at the head
+of this bible. The earlier rule, hand-painted maps authored texel by texel and
+read unfiltered, was built once in the look test and rejected.*
+
+World surfaces are small colour maps made from photographs under a free
+licence, reduced, corrected to the region's palette and read smoothed. They are
+not physically based materials. Two things still hold from the earlier rule:
+Principle 3 needs every surface to look drawn by the same machine, and the
+concept forbids normal maps and high-resolution textures outright.
 
 - One colour map per surface. No normal, roughness, metal or height map.
-- 64 px tiles; 128 px for hero surfaces. One texel density for every repeating
-  world surface, so no wall or ground looks sharper than its neighbour. A hero
-  surface may carry up to twice that (the figures are in Section 8).
-- A tile is mottled at texel scale and quiet at shape scale. The mottle uses two
-  or three neighbouring steps of one ramp, so each texel still reads as a
-  decision (Section 4), and walls and ground stay the mid-value supporting
-  shapes of Section 3 that figures read against.
-- Visible tiling is period-correct and allowed. A tile must not contain a
-  cluster of texels distinctive enough to be counted as it repeats.
-- Light is never painted into a tile (Section 4). The world's baked light is
-  soft, as in the owner's reference images: it deepens toward the region's
-  shadow tone in recesses and where things meet the ground, and it holds no
-  shadow designed as a hard-edged shape.
-- Growth creeping over stone is a dithered edge, authored as an overlay.
-- Foliage is cut-out cards with hard edges: a texel is either leaf or nothing.
-  No soft transparency.
+- A surface may blend two colour maps by weights stored at its vertices: grass
+  into paving, moss onto stone. The darker joints of the base take the overlay
+  first. No tile stands alone with a hard border.
+- Tiles of 128 or 256 px across two to four metres (*starting figures from the
+  look test*). Neighbouring world surfaces share a texel density, so no wall or
+  ground looks sharper than the one beside it.
+- Every world texture is read with linear filtering and mipmaps. Up close a
+  surface goes soft; it never shows square texels.
+- A tile is quiet at shape scale, so walls and ground stay the mid-value
+  supporting shapes of Section 3 that figures read against.
+- A tile's source photograph is evenly lit. Light is never carried in a tile
+  (Section 4): no sun, no cast shadow, no coloured light.
+- Tiling may show at a distance. Slow patches of lighter and darker tone,
+  carried at the vertices, break it. A tile must not contain a feature
+  distinctive enough to be counted as it repeats.
+- The world's baked light is soft, as in the owner's reference images: it
+  deepens toward the region's shadow tone in recesses and where things meet the
+  ground, and it holds no shadow designed as a hard-edged shape.
+- Growth creeping over stone is a blended edge, carried by the vertex weights.
+- Foliage is leaf masses of many small leaves with soft-edged cut-outs, turned
+  to face the eye so a crown never shows a card edge-on. A leaf is never lit
+  darker than open shade, or the inside of a crown goes black.
 - Water is a flat band in a lighter step of the region's haze hue. It is never
-  mirror-like.
+  mirror-like. (Not ruled on. The look test's pool and well water were shown to
+  the owner and drew no comment.)
+- Every tile's source and licence are written down beside it, as the look test
+  does in `prototypes/look-test-room/textures/SOURCES.md`.
 
 *Design test*: When a surface looks too plain, this says add a growth overlay or
 break it with a tone change before adding a new texture.
@@ -1167,6 +1277,32 @@ This section holds two views written separately, then the points where they
 disagree. Every figure marked *starting figure* is a first value to be checked
 in the concept's MVP steps 1 and 2 (three creatures taken through the art
 pipeline; the grey-box mountain), not a measured one.
+
+> **Amended 2026-12-10.** The owner's rulings (see the amendment at the head of
+> this bible) overrule these standards for the world picture. The text below is
+> not yet rewritten; read it with this list.
+>
+> - *Texture tiers and density*: world tiles are 128 or 256 px across two to
+>   four metres, not 64 px at 32 texels per metre, and the 16-tone limit no
+>   longer binds them.
+> - *Filtering*: world materials use linear filtering with mipmaps, which is the
+>   engine's default, not nearest sampling. Disagreement 3 (mipmaps on hard
+>   texels) falls away.
+> - *The internal picture*: 960 by 540 with four-times multisampling, scaled up
+>   with linear filtering, not about 360 lines scaled up unsmoothed. "No
+>   anti-aliasing" no longer holds. Disagreement 2 loses its art standard (all
+>   machine pixels the same size); the resolution policy for other screen sizes
+>   is still the technical director's to decide.
+> - *Haze and dither*: haze is smooth and the world picture is not dithered, so
+>   no shader is needed to band or dither it. In disagreement 1 the standard
+>   becomes soft baked light over smoothed textures. The look test stores that
+>   light at the vertices; a lightmap has not been tried.
+> - *Triangle budgets*: the environment rows (masonry kit piece, tree, ground
+>   plant, prop, landmark building) are suspended until measured again. For
+>   scale: the look-test room, a walled court with its trees, growth and far
+>   valley, is about 76,000 triangles. The figure rows are untested and stand.
+> - *Formats*: the look test's sky is a JPEG panorama, against "never JPEG".
+>   Not ruled on.
 
 ### Art view
 
@@ -1593,6 +1729,10 @@ Section 3, Shortcut hardware; Pillar 1, One Place, Folded.
 
 ### 3. The two home consoles of the late 1990s, as machines
 
+> **Amended 2026-12-10.** Whatever this reference lends in hard texels, dither
+> or an unsmoothed picture is overruled for the world picture; see the
+> amendment at the head of this bible.
+
 The reference is the hardware, not any game that ran on it. Every fact here is
 checked against secondary sources only.
 
@@ -1740,6 +1880,14 @@ Unfiltered texels and the per-object budget still stand, so an image's soft
 light is read apart from its smoothed surfaces. Image 10 shows the pairing
 wanted, hard texels under soft shade; images 4 and 6 show it more plainly lit.
 The smoothed textures in 1, 2, 3, 5, 7, 8 and 9 remain a thing to avoid.
+
+> **Overruled 2026-12-10.** The paragraph above read the owner's images against
+> their grain. Shown a room built that way, the owner said: "You overdid it
+> with the low poly and pixelatedness. The references are not geometric, just
+> crudely modelled. And textures are mushy rather than pixelated". Smooth
+> textures are taken too, and the environment budgets are suspended; see the
+> amendment at the head of this bible. Where the table above marks an image as
+> "filtered" or over budget, that is no longer a fault in it.
 
 **Image 2's purple-grey air.** No hue is reserved, so it is no longer barred. It
 is a candidate haze hue, not an adopted one. It enters through Section 4's
