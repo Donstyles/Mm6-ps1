@@ -227,7 +227,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed:
 		if event.keycode == KEY_ESCAPE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		elif event.keycode >= KEY_1 and event.keycode <= KEY_5 and room != null:
+		elif room != null and event.keycode >= KEY_1 and event.keycode - KEY_1 < room.shots.size():
 			_go_to(event.keycode - KEY_1)
 	elif event is InputEventMouseButton and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

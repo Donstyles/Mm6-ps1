@@ -15,6 +15,9 @@ const WALL_T := 0.7
 const WALL_H := 4.5
 const WELL := Vector3(-2.75, 0, -1.5)
 const FIRE := Vector3(-3.2, 0, 4.3)
+# The block of ground cells left out round the well; _well() closes the ring between this
+# block and the well's wall, so the shaft is open all the way down.
+const WELL_CUT := Rect2(-4.0, -3.0, 2.5, 3.0)
 const POOL := Vector3(4.5, 0, -4.75)
 const POOL_HALF := Vector2(1.5, 1.75)
 
@@ -65,6 +68,7 @@ func build() -> void:
 		{"name": "3_camp", "pos": _eye(0.6, 0.4), "look": Vector3(-4.2, 1.5, 4.8), "fov": 62.0},
 		{"name": "4_overlook", "pos": _eye(0.4, -6.6, 1.65), "look": Vector3(6.0, 5.0, -150.0), "fov": 60.0},
 		{"name": "5_stair_top", "pos": Vector3(-5.9, 4.4, -3.0), "look": Vector3(3.5, 0.6, -2.5), "fov": 66.0},
+		{"name": "6_well", "pos": Vector3(-2.3, 1.95, -0.95), "look": Vector3(-2.8, -4.0, -1.55), "fov": 72.0},
 	]
 
 
@@ -166,6 +170,12 @@ func ground_w(x: float, z: float) -> Vector2:
 
 # One sheet of ground on a square grid. Cells under `hole` are left to a finer sheet; the
 # coarse sheet tucks one cell in under it, sunk, so no gap shows where the two meet.
+# Slow patches of lighter and darker ground break the tile's repeat.
+static func _ground_tint(x: float, z: float) -> Color:
+	var v := 0.9 + 0.2 * vnoise(x * 0.21 + 50.0, z * 0.21 + 9.0) + 0.08 * (vnoise(x * 0.9, z * 0.9 + 70.0) - 0.5)
+	return Color(v, v, v * 0.98)
+
+
 func _sheet(x0: float, x1: float, z0: float, z1: float, cell: float, hole: Rect2, solid: bool) -> Array:
 	var nx := int(round((x1 - x0) / cell))
 	var nz := int(round((z1 - z0) / cell))
@@ -182,9 +192,7 @@ func _sheet(x0: float, x1: float, z0: float, z1: float, cell: float, hole: Rect2
 				y -= 0.8
 			pts.append(Vector3(x, y, z))
 			wts.append(ground_w(x, z))
-			# Slow patches of lighter and darker ground break the tile's repeat.
-			var v := 0.9 + 0.2 * vnoise(x * 0.21 + 50.0, z * 0.21 + 9.0) + 0.08 * (vnoise(x * 0.9, z * 0.9 + 70.0) - 0.5)
-			tints.append(Color(v, v, v * 0.98))
+			tints.append(_ground_tint(x, z))
 	var grassy: Array = []
 	var inner := hole.grow(-cell) if has_hole else hole
 	for k in nz:
@@ -192,6 +200,8 @@ func _sheet(x0: float, x1: float, z0: float, z1: float, cell: float, hole: Rect2
 			var cx := x0 + (i + 0.5) * cell
 			var cz := z0 + (k + 0.5) * cell
 			if has_hole and inner.has_point(Vector2(cx, cz)):
+				continue
+			if cell < 1.0 and WELL_CUT.has_point(Vector2(cx, cz)):
 				continue
 			var a := k * (nx + 1) + i
 			var b := a + 1
@@ -352,8 +362,53 @@ func _well() -> void:
 	var ro := 0.98
 	var ri := 0.62
 	var h := 0.82
-	var dark := Color(0.07, 0.09, 0.09, Soup.UNBAKED)
 	var sides := 12
+	var water_y := -4.6
+	# The ground stops under the wall: a ring of paving from the cut block of cells in to the
+	# wall's foot, so nothing lies across the shaft.
+	var edge: Array[Vector2] = []
+	var x0 := WELL_CUT.position.x
+	var z0 := WELL_CUT.position.y
+	var x1 := WELL_CUT.end.x
+	var z1 := WELL_CUT.end.y
+	# The block is wider than the wall all round, or the ring would fold back on itself.
+	var across := int(round(WELL_CUT.size.x / 0.5))
+	var along := int(round(WELL_CUT.size.y / 0.5))
+	for i in across:
+		edge.append(Vector2(x0 + 0.5 * i, z0))
+	for i in along:
+		edge.append(Vector2(x1, z0 + 0.5 * i))
+	for i in across:
+		edge.append(Vector2(x1 - 0.5 * i, z1))
+	for i in along:
+		edge.append(Vector2(x0, z1 - 0.5 * i))
+	for i in edge.size():
+		var pa := edge[i]
+		var pb := edge[(i + 1) % edge.size()]
+		# Two bands. The outer one ends a finger's width short of the wall and takes its light
+		# from open ground; the inner one runs on under the masonry, so the joint is closed and
+		# the dark it picks up in there reads as the wall's shadow on the paving.
+		var centre := Vector2(c.x, c.z)
+		var da := (pa - centre).normalized()
+		var db := (pb - centre).normalized()
+		var rows := [[pa, pb], [centre + da * (ro + 0.03), centre + db * (ro + 0.03)], [centre + da * (ro - 0.1), centre + db * (ro - 0.1)]]
+		for band in 2:
+			var corners: Array[Vector3] = []
+			var ws: Array = []
+			var tints: Array = []
+			for pick: Array in [[band, 0], [band, 1], [band + 1, 1], [band + 1, 0]]:
+				var q: Vector2 = rows[pick[0]][pick[1]]
+				var at := Vector3(q.x, ground_h(q.x, q.y), q.y)
+				# The wall is pushed out of true with everything built; the cut block is not.
+				corners.append(s.warp(at, 1.0) if pick[0] > 0 else at)
+				ws.append(ground_w(q.x, q.y))
+				tints.append(_ground_tint(q.x, q.y))
+			s.quad("ground", corners[0], corners[1], corners[2], corners[3], UP, {"warp": 0.0, "ws": ws, "tints": tints})
+	# The shaft's rings, from the lip down to the water: damper and greener as it goes, and
+	# darker than the bake alone would leave it.
+	var levels := [h, 0.0, -1.2, -2.7, water_y - 0.1]
+	var dim := [1.0, 0.86, 0.66, 0.46, 0.3]
+	var damp := [0.0, 0.25, 0.5, 0.7, 0.85]
 	for i in sides:
 		var a0 := TAU * i / sides
 		var a1 := TAU * (i + 1) / sides
@@ -366,36 +421,83 @@ func _well() -> void:
 		var lip := Vector2(_moss(a0 * 2.0, 1.4, 77.0) * 0.6, 0.0)
 		for band: Array in [[-0.4, 0.4, foot, lip], [0.4, 1.0, lip, lip]]:
 			var ya: float = band[0] if band[0] < 0.0 else h0 * band[0] / 0.82
-			var yb: float = h0 * band[1] if band[1] < 1.0 else h0
+			var yb: float = h0 * band[1] / 0.82 if band[1] < 1.0 else h0
 			var ya1: float = band[0] if band[0] < 0.0 else h1 * band[0] / 0.82
-			var yb1: float = h1 * band[1] if band[1] < 1.0 else h1
+			var yb1: float = h1 * band[1] / 0.82 if band[1] < 1.0 else h1
 			s.quad("wall", c + d0 * ro + UP * ya, c + d1 * ro + UP * ya1, c + d1 * ro + UP * yb1, c + d0 * ro + UP * yb, d0 + d1, {"ws": [band[2], band[2], band[3], band[3]]})
 		s.quad("dressed", c + d0 * ri + UP * h0, c + d1 * ri + UP * h1, c + d1 * ro + UP * h1, c + d0 * ro + UP * h0, UP)
-		var rim := s.hand_lit(-(d0 + d1).normalized(), 0.7)
-		s.quad("wall", c + d0 * ri + UP * h0, c + d1 * ri + UP * h1, c + d1 * ri - UP * 0.5, c + d0 * ri - UP * 0.5, -(d0 + d1), {"tints": [rim, rim, dark, dark], "occ": false})
-		s.tri("wall", c - UP * 0.5, c + d0 * ri - UP * 0.5, c + d1 * ri - UP * 0.5, UP, {"tint": dark, "occ": false})
-	# Two posts, a beam and a small plank roof: later repairs in timber, none of it quite true.
+		# Dark earth just under the joint between paving and wall, so the joint reads as a
+		# shadow line and never as a crack with daylight in it.
+		var earth := Color(0.05, 0.055, 0.05, Soup.UNBAKED)
+		var under_y := ground_h(c.x, c.z) - 0.05
+		s.quad("ground", c + d0 * (ro - 0.25) + UP * under_y, c + d1 * (ro - 0.25) + UP * under_y, c + d1 * (ro + 0.4) + UP * under_y, c + d0 * (ro + 0.4) + UP * under_y, UP,
+				{"occ": false, "tint": earth})
+		for k in levels.size() - 1:
+			var top0: float = h0 if k == 0 else levels[k]
+			var top1: float = h1 if k == 0 else levels[k]
+			var low: float = levels[k + 1]
+			# The shaft is not quite round and not quite plumb.
+			var ra: float = ri + (0.0 if k == 0 else (_hash(i, 20 + k) - 0.5) * 0.07)
+			var rb: float = ri + (0.0 if k == 0 else (_hash((i + 1) % sides, 20 + k) - 0.5) * 0.07)
+			var rc: float = ri + (_hash((i + 1) % sides, 21 + k) - 0.5) * 0.07
+			var rd: float = ri + (_hash(i, 21 + k) - 0.5) * 0.07
+			var ta := Color(dim[k], dim[k], dim[k])
+			var tb := Color(dim[k + 1], dim[k + 1], dim[k + 1])
+			s.quad("wall", c + d0 * ra + UP * top0, c + d1 * rb + UP * top1, c + d1 * rc + UP * low, c + d0 * rd + UP * low, -(d0 + d1),
+					{"tints": [ta, ta, tb, tb], "ws": [Vector2(damp[k], 0.0), Vector2(damp[k], 0.0), Vector2(damp[k + 1], 0.0), Vector2(damp[k + 1], 0.0)]})
+		# Black water at the bottom, with a little of the sky in its middle.
+		var deep := Color(0.02, 0.03, 0.03, Soup.UNBAKED)
+		var glint := Color(0.3, 0.38, 0.38, Soup.UNBAKED)
+		var rim_dark := Color(0.06, 0.08, 0.08, Soup.UNBAKED)
+		s.tri("wall", c + UP * (water_y - 0.1), c + d0 * (ri + 0.1) + UP * (water_y - 0.1), c + d1 * (ri + 0.1) + UP * (water_y - 0.1), UP, {"tint": deep})
+		s.tri("water", c + UP * water_y, c + d0 * (ri + 0.05) + UP * water_y, c + d1 * (ri + 0.05) + UP * water_y, UP,
+				{"occ": false, "n": UP, "tints": [glint, rim_dark, rim_dark], "alpha": 0.9})
+	# Two posts carry a ridge pole; the windlass beam hangs between them, and the rope goes
+	# down into the dark. Later repairs in timber, none of it quite true.
+	var ridge := 2.86
 	var tops: Array[Vector3] = []
 	for sx: float in [-1.0, 1.0]:
 		var foot := c + Vector3(sx * 0.8, h - 0.1, 0.02 * sx)
-		var top := c + Vector3(sx * 0.86 + 0.05, 2.4, -0.06 * sx)
-		s.tube_path("timber", [foot, foot.lerp(top, 0.5) + Vector3(0.02, 0, 0.03 * sx), top], [0.085, 0.08, 0.075], 6, {"rough": 0.1, "cap": true})
+		var top := c + Vector3(sx * 0.86 + 0.05, ridge - 0.1, -0.04 * sx)
+		s.tube_path("timber", [foot, foot.lerp(top, 0.5) + Vector3(0.02, 0, 0.03 * sx), top], [0.085, 0.08, 0.075], 6, {"rough": 0.1, "cap": true, "warp": 1.0})
 		tops.append(top)
-	s.tube_path("timber", [tops[0] + Vector3(-0.22, -0.3, 0), (tops[0] + tops[1]) * 0.5 + Vector3(0, -0.33, 0), tops[1] + Vector3(0.22, -0.28, 0)], [0.06, 0.065, 0.06], 6, {"rough": 0.1, "cap": true})
-	s.tube_path("cloth", [(tops[0] + tops[1]) * 0.5 + Vector3(0.1, -0.33, 0), c + Vector3(0.12, 0.7, 0.03), c + Vector3(0.1, -0.3, 0.0)], [0.016, 0.016, 0.016], 4, {"occ": false, "rough": 0.0})
-	var ridge := 2.86
+	var beam_y := -0.72
+	s.tube_path("timber", [tops[0] + Vector3(-0.22, beam_y, 0), (tops[0] + tops[1]) * 0.5 + Vector3(0, beam_y - 0.03, 0), tops[1] + Vector3(0.22, beam_y + 0.02, 0)], [0.06, 0.065, 0.06], 6, {"rough": 0.1, "cap": true, "warp": 1.0})
+	s.tube_path("cloth", [(tops[0] + tops[1]) * 0.5 + Vector3(0.1, beam_y - 0.03, 0), c + Vector3(0.12, 0.7, 0.03), c + Vector3(0.1, -1.6, 0.0), c + Vector3(0.11, water_y + 0.3, 0.02)], [0.016, 0.016, 0.016, 0.016], 4, {"occ": false, "rough": 0.0, "warp": 1.0})
+	# The roof: two slopes of boards with real thickness, on the ridge pole and two rafters a side.
+	var thick := 0.07
+	var cuts := 4
+	var roof_x := func(i: int) -> float: return -1.2 + 2.4 * i / cuts
+	var sag := func(i: int) -> float: return 0.07 * sin(PI * i / cuts)
+	var pole: Array = []
+	for i in cuts + 1:
+		pole.append(c + Vector3(roof_x.call(i) * 1.04, ridge - 0.07 - sag.call(i), 0.0))
+	s.tube_path("timber", pole, [0.06, 0.06, 0.06, 0.06, 0.06], 6, {"rough": 0.08, "cap": true, "warp": 1.0})
 	for sz: float in [-1.0, 1.0]:
-		for i in 4:
-			var xa := -1.15 + 2.3 * i / 4.0
-			var xb := -1.15 + 2.3 * (i + 1) / 4.0
-			var sag_a := 0.07 * sin(PI * i / 4.0)
-			var sag_b := 0.07 * sin(PI * (i + 1) / 4.0)
+		var out_n := Vector3(0, 0.81, 0.587 * sz)
+		var under := -out_n * thick
+		for i in cuts:
+			var xa: float = roof_x.call(i)
+			var xb: float = roof_x.call(i + 1)
+			var sag_a: float = sag.call(i)
+			var sag_b: float = sag.call(i + 1)
 			var r0 := c + Vector3(xa, ridge - sag_a, 0.0)
 			var r1 := c + Vector3(xb, ridge - sag_b, 0.0)
-			var e0 := c + Vector3(xa, 2.28 - sag_a * 0.5 + (_hash(i, 9) - 0.5) * 0.06, 0.8 * sz)
-			var e1 := c + Vector3(xb, 2.28 - sag_b * 0.5 + (_hash(i + 1, 9) - 0.5) * 0.06, 0.8 * sz)
-			s.quad("timber", e0, e1, r1, r0, Vector3(0, 0.83, 0.55 * sz))
-			s.quad("timber", e0, e1, r1, r0, Vector3(0, -0.83, -0.55 * sz), {"occ": false})
+			var e0 := c + Vector3(xa, 2.26 - sag_a * 0.5 + (_hash(i, 9) - 0.5) * 0.06, 0.84 * sz)
+			var e1 := c + Vector3(xb, 2.26 - sag_b * 0.5 + (_hash(i + 1, 9) - 0.5) * 0.06, 0.84 * sz)
+			s.quad("timber", e0, e1, r1, r0, out_n)
+			s.quad("timber", e0 + under, e1 + under, r1 + under, r0 + under, -out_n, {"occ": false})
+			s.quad("timber", e0 + under, e1 + under, e1, e0, Vector3(0, -0.4, sz), {"occ": false})
+			if i == 0:
+				s.quad("timber", e0 + under, e0, r0, r0 + under, Vector3.LEFT, {"occ": false})
+			if i == cuts - 1:
+				s.quad("timber", e1 + under, e1, r1, r1 + under, Vector3.RIGHT, {"occ": false})
+		# A rafter under each end of the slope, from the ridge pole out past the eave.
+		for end: int in [0, cuts]:
+			var x: float = roof_x.call(end) * 0.9
+			var up := c + Vector3(x, ridge - 0.1 - sag.call(end), 0.03 * sz)
+			var down := c + Vector3(x, 2.17, 0.9 * sz)
+			s.tube_path("timber", [up, up.lerp(down, 0.5) - UP * 0.01, down], [0.045, 0.045, 0.04], 5, {"occ": false, "rough": 0.08, "cap": true, "warp": 1.0})
 
 
 func _pool() -> void:

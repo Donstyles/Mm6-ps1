@@ -32,13 +32,13 @@ And textures are mushy rather than pixelated". That version is commit `4abb393`.
 
 Godot 4.7.2, from the repository root.
 
-Walk around (WASD, mouse look, keys 1 to 5 jump to the fixed views, Esc frees the mouse):
+Walk around (WASD, mouse look, keys 1 to 6 jump to the fixed views, Esc frees the mouse):
 
 ```sh
 godot --path prototypes/look-test-room
 ```
 
-Render the five fixed views to PNG files (needs a display; on a machine without one,
+Render the six fixed views to PNG files (needs a display; on a machine without one,
 `xvfb-run` and software OpenGL work):
 
 ```sh
@@ -73,10 +73,20 @@ The size of the picture is one constant, `INTERNAL` in `main.gd`.
 
 ## Status
 
-In progress. The second pass has been sent to the owner (2026-12-08) and has not
-been judged yet. The scene is about 76,000 triangles and about 50,600 light
-samples; it builds and bakes in about eight seconds under software OpenGL. Walk
-mode follows the ground and has no collision with walls.
+In progress. The second pass went to the owner on 2026-12-08. Their answer on
+2026-12-10 (verbatim): "No infinitely thin roof planes please. Also well doenst
+have a shaft." Both are fixed in this version:
+
+- The well roof is two slopes of boards 7 cm thick, with eave and gable edges, a
+  ridge pole, two rafters a side, and posts that reach the ridge.
+- The well has a shaft: the ground stops at the wall's foot, the shaft goes down
+  5.4 m in rings that get darker and damper, and there is dark water at the
+  bottom with the rope going into it. View 6 looks down it.
+
+The look as a whole has not been judged again. The scene is about 76,300
+triangles and about 50,900 light samples; it builds and bakes in about eleven
+seconds under software OpenGL. Walk mode follows the ground and has no collision
+with walls, so the party can walk over the well's mouth without falling.
 
 ## Findings so far
 
@@ -113,6 +123,12 @@ mode follows the ground and has no collision with walls.
 8. **Baking light into vertex colours with physics ray casts is fast and enough.**
    Ten sun rays and twenty sky rays per vertex give soft shadow patches under the
    trees and dark corners.
+9. **Nothing may be a single sheet, and the ground must be cut for anything that
+   goes below it.** The owner noticed both at once: a roof drawn as one plane and
+   a well whose inside was the courtyard floor. Every board, slab and roof needs
+   its thickness and its edges, and a hole needs the ground sheet cut wider than
+   what stands in it, with the gap filled up to the wall. A cut narrower than the
+   well left the fill folded over itself and daylight showing at the wall's foot.
 
 ## Known rough spots
 
@@ -120,4 +136,4 @@ mode follows the ground and has no collision with walls.
 - The paving tile repeats visibly from above.
 - Grass tufts are thin and few; the references have thicker clumps.
 - The far tower reads as a pale slab through the gate arch.
-- The well roof and the log by the fire are plain shapes.
+- The log by the fire is a plain shape.
