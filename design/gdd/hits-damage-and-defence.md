@@ -1,0 +1,1869 @@
+# Hits, Damage and Defence
+
+> **Status**: Designed
+> **Author**: project owner + agents
+> **Last Updated**: 2026-12-10
+> **Last Verified**: 2026-12-10
+> **Implements Pillar**: Pillar 4: Free Feet, Four Committed Hands; Pillar 2: Danger Is the Only Gate
+> **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-12-10 — returned CONCERNS. Two findings were revised in their own sections by the authoring agent: (a) Player Fantasy promised a telling blow "because the brute was open", and rules 15 and 16 as first written delivered one three times in ten; rule 16 now makes a blow on an open receiver telling every time. (b) Player Fantasy called the first blow "the warning" where Pillar 2 asks that a monster read as too strong "before it is fought"; the paragraph now gives that reading to system 13. Three concerns stand, neither accepted by the owner nor revised, and are in Open Questions: (1) Detailed Design, rule 14: which of two heroes in a row takes a blow is a coin toss, while Player Fantasy says "Every blow has a reason". (2) Detailed Design, rule 12, with Edge Cases, "Walking backwards out of every blow": with no roll to hit and free feet, whether a monster is too strong for now rests wholly on the reach and closing speed that systems 12 and 13 set, so Pillar 2's gate could become a test of patience alone. (3) Formulas, "Yardsticks": Pillar 2 is served here by a table that binds no other document. The check was run by the authoring agent against the pillars, as the design skill requires; no separate reviewer has read this document, and the owner was not asked to choose (see Overview).
+
+## Summary
+
+Hits, damage and defence decides whether a blow lands, on whom, and how much
+it hurts, by one set of rules for heroes and creatures. A blow lands when its
+shape touches a body at the moment it is struck: no dice decide a miss. Dice
+decide only how cleanly it lands. The four heroes stand in two rows inside the
+party's one body, and the way the party faces decides which row takes a blow.
+It exists because Pillar 4 says a hero's act has "a price if mistimed" and
+Pillar 2 says a monster "must read as too strong before it is fought".
+
+> **Quick reference** — Layer: `Core` · Priority: `MVP` · Key deps: `Heroes and party, Party movement and camera, Game flow`
+
+## Overview
+
+Hits, damage and defence is the arithmetic of harm. Another system says "this
+hero swings now", "this creature bites now", "this poison burns now" or "the
+party has fallen nine metres". This system answers: who was touched, how
+cleanly, how much health each one loses, and what else the blow did to them.
+The same rules run whichever side strikes.
+
+The system owns seven things:
+
+- **The damage receiver**: the one description that a hero, a creature and
+  anything else that can be harmed all fit.
+- **Strikes**: the one form in which any system asks for harm to be done, and
+  its four shapes (a reach, a shot, a burst, and a direct strike).
+- **Whether a strike touches**: distance, angle, height and a clear line.
+- **Who in the party takes a blow**: the two rows and the rule of facing.
+- **How cleanly a blow lands**: glancing, solid or telling.
+- **How much it hurts**: the weapon's harm, the striker's might, armour and
+  wards.
+- **What else a blow does**: knocking a receiver out of its act, pushing it,
+  and what a fall costs.
+
+It does not own when a blow is struck or how long its wind-up is (8 Hero
+actions, 12 Creature behaviour), which blows exist and their numbers (8, 11
+Spells and schools, 13 Creature roster and threat reading, 22 Items, equipment
+and inventory), lasting states such as poison (10 Conditions), a hero's health
+and what Down means (7 Heroes and party), what defeat costs (15 Rest shrines,
+defeat and return), or how a blow looks and sounds (31 Combat presentation
+and feedback).
+
+How the decisions in this document were made. The owner's instruction of
+2026-12-08, verbatim: "Stop asking so many questions man. You have free reign.
+You know what I want." No choice in this document was put to the owner as a
+question. Each one is the authoring agent's, reasoned from the concept, the
+pillars and the written design documents, and each stands until the owner
+overrules it. Three of them shape the whole game and are listed first in Open
+Questions: there is no roll to hit, the party stands in two rows and its
+facing decides who is hit, and a fall costs a share of each hero's health.
+
+The game needs this system before any fight can be built. The combat room,
+the concept's go or no-go test, is Party movement and camera, Hero actions,
+one creature, and this.
+
+Alternative considered: roll to hit against an armour number, as the party
+games of the period did. Rejected. The concept's half minute of play is
+"timing each hero's committed swing or spell against the enemy's tells", and
+"damage has to be earned". A swing that was timed well and then missed on a
+die has not been earned or lost by anything the player did, and a creature's
+blow that the player failed to step away from would teach nothing if it
+sometimes missed by itself. Heroes and party left this question open for this
+document and named its cost: Aim and Fortune need other jobs. They get them
+in rule 15.
+
+Alternative considered: any standing hero takes a blow at random, as in those
+same games. Rejected. The party "can always reposition" (Pillar 4), and
+repositioning should defend as well as attack. With two rows, turning to face
+a threat is itself an act of defence, and being surrounded is dangerous for a
+reason the player can see.
+
+## Player Fantasy
+
+**Every blow has a reason, and I can say what it was.**
+
+The moment: a brute raises its club. The player has learned that wind-up. They
+step back out of its reach, the club comes down on bare paving, and while the
+brute is still bent over it they step in and let the Hewer's maul go. It lands
+as a telling blow, because the brute was open. Nothing in that exchange was
+decided by a die the player could not see. They were out of reach when it
+mattered and in reach when it mattered.
+
+The other half is the blow that does land on the party. The player was slow,
+or greedy, or let the pack get round behind. The blow falls on the back row,
+where the Scrivener stands with a third of the Warden's health, and the player
+knows at once what they did wrong: they did not keep them in front.
+
+Pillar 4: "The party moves as one body and can always reposition; each hero's
+attack or spell is a separate, committed, timeable act with a price if
+mistimed." This system is the price, and it is also the reward.
+
+Pillar 2: "that monster must read as too strong before it is fought". Showing
+that before the fight is the work of Creature roster and threat reading (13).
+This system makes the reading true: a party that ignores it loses most of a
+front hero's health to one blow, and the open road behind the party is the
+answer to it.
+
+This is a system the player feels through its results and reasons about
+between fights. In a fight they should never need to think about its
+arithmetic. Afterwards they should always be able to find out why a blow hurt
+as it did (rule 25).
+
+What this asks of the rest of the design:
+
+- Creatures must show their wind-ups plainly and strike at one moment the
+  player can learn (12).
+- The picture must show which row a blow fell on and how cleanly, without
+  numbers (30, 31).
+- Arithmetic must stay small enough to do in the head: whole numbers, one
+  subtraction for armour, one percentage for a ward.
+
+Framings considered and not chosen as the heart: "the numbers of an old party
+game, live" (it describes the means, not the feeling) and "the wall of
+shields" (it promises a formation game, and the rows are one simple rule, not
+a formation to manage).
+
+`creative-director` lens applied by the authoring agent from the concept's
+pillars. The owner did not pick between the framings.
+
+## Detailed Design
+
+### Core Rules
+
+`game-designer`, `systems-designer`, `ai-programmer`, `art-director` and
+`gameplay-programmer` lenses were applied by the authoring agent before this
+section was written. What each added is recorded after the rules, under
+"Lenses".
+
+**1. One rule for everyone.** Every loss of health in the game is worked out
+here, by the same steps, whoever strikes and whoever is struck. A system that
+wants to harm something describes a **strike** (rule 5) and gives it to this
+system. No other system takes health away by its own arithmetic.
+
+**2. Receivers.** Anything that can be harmed is a **receiver**. A hero is
+one. A creature is one. A receiver has:
+
+| What | Meaning | Who holds it |
+|------|---------|--------------|
+| A side | Rule 3 | Its owner's data |
+| A body | An upright cylinder: where its feet are, its radius, its height | Party movement and camera for the party; 12 for a creature |
+| Six stats | Rule 24 | Heroes and party's catalogue |
+| "Can be harmed" | Yes or no, asked at the moment of the blow | Its owner: 7 says a hero must be Standing; 13 says a creature must be alive |
+| "Untouchable" | A receiver so marked is never touched by any strike | Its owner. Meant for the people of the sanctuary and for performers in a staged moment |
+| "Open" | Rule 16 | The system that owns its acts: 8 for a hero, 12 for a creature |
+| A list of kinds it is immune to | Rule 18 | 13's data. Heroes have none |
+| A Fortune edge | A whole number. A hero's is Heroes and party's formula 2 on final Fortune; a creature's is in 13's data, 0 unless stated | 7 and 13 |
+| "Take harm" | A call with a whole amount and a reason. It answers with the amount really taken and whether the receiver went down | For a hero this is Heroes and party's "change health". For a creature it is 13's |
+
+Conditions (10) aim at a receiver, never at hero data, so that a condition
+works alike on a hero and a creature.
+
+**3. Sides.** Every receiver and every strike has a side: `party`, `hostile`,
+`folk` or `world`.
+
+- A strike names the sides it can harm. A strike from the party harms
+  `hostile` unless its data says otherwise. A strike from a hostile creature
+  harms `party`. A strike from the world (a trap, a fall, a rockfall) harms
+  `party` and `hostile`.
+- A strike never touches a receiver whose side it does not harm. So heroes do
+  not hurt each other and a pack does not cut itself down, unless a strike's
+  own data lists its striker's side. Even then no strike harms its own
+  striker.
+- `folk` are the people of the sanctuary and the roads. No strike in this
+  document's defaults harms them.
+
+**4. The party is one body holding four receivers.** The four heroes have no
+bodies of their own. The party's body (Party movement and camera, rule 1:
+0.4 m in radius, 1.8 m high) stands for all of them. When a strike touches
+that body, rule 14 decides which hero or heroes take it. A strike made by a
+hero starts from that same body.
+
+**5. Strikes.** A strike is one request to do harm at one moment. It carries:
+
+| Field | Meaning | Limits |
+|-------|---------|--------|
+| Striker | The receiver that strikes, or none for the world | |
+| Side, and the sides it harms | Rule 3 | |
+| Shape | Reach, shot, burst or direct, with that shape's numbers (rules 7 to 10) | |
+| Harm, low and high | Whole numbers. The harm before anything is added or taken | 0 to `harm_cap` (999), low no more than high |
+| Kind | Which kind of harm (rule 18) | A kind in the data |
+| Uses might | Whether the striker's `might` is added | Yes or no |
+| Rolls quality | Whether rule 15's roll is made. If not, the blow is solid | Yes or no. Direct strikes say no unless their data says yes |
+| Lean | The strike's own push on rule 15's roll: a clumsy blow or a precise one | -40 to 40 |
+| Most receivers | How many receivers it may harm. The party counts as one | 1 to `max_targets_limit` (8) |
+| Falls on | When it touches the party: `one` hero, a `row`, or `all` (rule 14) | |
+| Jolt | How hard it knocks a receiver out of its act (rule 21) | 0 to 100 |
+| Push | A speed at which it shoves what it lands on (rule 22) | 0 to 8 m/s |
+| Ignores armour, ignores wards | For harm that no armour or ward could meet, such as a fall | Yes or no, each |
+| Reason | The short word passed to "take harm": "blow", "shot", "blast", "fall", "poison" | |
+| Label | The words the account shows (rule 25): "Corm's maul" | Never empty |
+
+A strike with a field outside its limits, an unknown kind, or no label is
+refused and reported. It harms nobody. All of these fields come from data
+files owned by the system that issues the strike.
+
+**6. Four shapes.**
+
+| Shape | What it is | Resolves |
+|-------|-----------|----------|
+| Reach | A swing, bite or thrust: a slice of ground in front of the striker | At once |
+| Shot | A thing that flies: an arrow, a thrown stone, a bolt of fire | When it touches something |
+| Burst | Everything within a distance of one point | At once |
+| Direct | Named receivers, with no shape at all | At once |
+
+A reach, a burst and a direct strike are each one moment. There is no strike
+that stays dangerous over a stretch of time. The player can therefore learn
+one thing about any blow: where not to be at the moment its wind-up ends.
+
+**7. Reach.** A reach strike has a striker, the way the striker faces, a
+**range**, a **half-angle** and a height band (from `reach_low` to
+`reach_high` above the striker's feet; 0 to 2.2 m unless the data says
+otherwise). It touches a receiver when all four of these hold (formula 1):
+
+- **Distance**: the gap between the two bodies, edge to edge and measured
+  flat, is no more than the range.
+- **Angle**: some part of the receiver's body lies within the half-angle of
+  the striker's facing. A striker standing inside the receiver's body always
+  passes this test.
+- **Height**: the receiver's body, from its feet to its top, overlaps the
+  height band.
+- **Sight**: rule 11.
+
+For a hero's strike the striker's place and facing are the party body's. The
+tilt of the view does not matter to a reach: a blade reaches what stands in
+front of the party at the party's own height.
+
+**8. Shots.** A shot has a starting point, a direction, a speed, a radius, a
+range and a drop (how fast it falls; 0 flies straight). It moves on the world
+clock.
+
+- Each step, its whole path from where it was to where it is going is tested,
+  so it cannot pass through anything however long the step.
+- It stops at the first of these on its path: the world's solid ground and
+  walls; a receiver that its sides let it harm and that can be harmed; the
+  end of its range. Against the first and the last it is **spent** and harms
+  nobody. Against a receiver it resolves on that receiver alone.
+- It passes through receivers it cannot harm. A creature's arrow is not
+  stopped by the creature in front of it.
+- It never touches its own striker.
+- The striker's `might`, `keenness` and Fortune edge are read when the shot
+  leaves. The receiver's stats are read when it arrives.
+- A shot goes on flying if its striker goes down.
+- No more than `max_shots` (64) fly at once. A shot asked for beyond that is
+  refused and reported.
+
+Where a shot is aimed is the choice of the system that looses it: Hero
+actions aims along the view line (Party movement and camera, rule 21), and
+Creature behaviour aims its creatures' shots. This system only flies it.
+
+**9. Bursts.** A burst has a centre and a radius. It touches every receiver
+whose body comes within the radius of the centre, measured to the nearest
+point of the body, and to which rule 11 gives a clear line. Every receiver it
+touches takes the full harm (formula 9). There is no lesser harm toward the
+edge: a burst is drawn on the ground as a ring, and the ring is the whole
+truth.
+
+**10. Direct strikes.** A direct strike names its receivers. Distance, angle
+and sight are not tested. It is how harm with no blow behind it is done: a
+condition burning each second (10), a fall (rule 23), a trap that has already
+judged for itself that the party stepped on it. A named receiver that cannot
+be harmed takes nothing.
+
+**11. Sight.** A reach or a burst touches a receiver only if a straight line
+from the strike's middle to the receiver's middle is not cut by the world's
+solid ground and walls. For a reach the line starts at the striker's body, at
+the middle of the height band. For a burst it starts at the centre. It ends
+at the middle of the receiver's body. A burst whose centre is inside a
+receiver's body touches that receiver without this test.
+
+- Only the world blocks sight. Another receiver never does: a blade swung
+  wide enough reaches the creature behind the first.
+- So a pillar is shelter from a burst and a doorway is shelter from a reach
+  that comes from one side of it.
+
+**12. There is no roll to hit.** A strike that touches a receiver lands on
+it. Nothing in this system makes a blow miss by chance. A blow misses because
+the receiver was out of range, outside the angle, above or below the band,
+behind a wall, or out of a shot's path.
+
+**13. Which receivers a strike takes.** When a reach or a burst touches more
+receivers than its "most receivers", it takes the nearest first. For a reach,
+"nearest" is the smallest angle from the middle of the striker's facing, and
+among equal angles the smallest gap. For a burst it is the smallest distance
+from the centre. So a hero's single blow in a crowd falls on the creature the
+party is facing most squarely. That is how the player chooses a target: by
+turning.
+
+**14. Who in the party takes a blow.** The heroes in slots 1 and 2 are the
+**front row**. The heroes in slots 3 and 4 are the **back row**. The slots
+are Heroes and party's (rule 1).
+
+A blow that touches the party's body comes **from the front** or **from
+behind**. Take the flat angle between the way the body faces and the
+direction from the body to the blow's source. At `front_half_angle` (100°) or
+less the blow comes from the front; otherwise from behind (formula 2). The
+source is:
+
+- for a reach, the striker's body;
+- for a shot, the direction it flew in from;
+- for a burst, its centre. A burst whose centre is within
+  `bearing_dead_zone` (0.2 m) of the middle of the body comes from the front.
+
+The **facing row** is the front row for a blow from the front and the back
+row for a blow from behind. If no hero in the facing row is Standing, the
+other row is the facing row. Then, by the strike's "falls on":
+
+- `one`: one Standing hero of the facing row takes it. If two are Standing,
+  each is as likely as the other (rule 25).
+- `row`: every Standing hero of the facing row takes it.
+- `all`: every Standing hero takes it.
+
+Each hero who takes it takes the whole blow, with their own roll for quality
+and their own armour. The harm is not shared out.
+
+A hero who is Down is never chosen (Heroes and party, rule 9). If no hero is
+Standing the party is not touched at all.
+
+- **Cover.** Hero actions may mark one hero as **covering**. While a
+  covering hero stands in the facing row, a blow that falls on `one` falls on
+  that hero and not on the other. If both heroes of the row are covering,
+  each is as likely as the other. This system makes no hero cover; it only
+  honours the mark. It is the hook for a Warden's shield.
+- The player may not change the slots during play under Heroes and party's
+  rule 1. Whether they should be able to is in Open Questions.
+
+**15. Quality: glancing, solid or telling.** A blow that lands and "rolls
+quality" lands in one of three ways:
+
+| Quality | Harm and jolt are multiplied by | Push | What the player should read |
+|---------|--------------------------------|------|-----------------------------|
+| Glancing | `glance_mult` (0.5) | None | It skidded off; the receiver half slipped it |
+| Solid | 1 | As the strike says | An ordinary hit |
+| Telling | `telling_mult` (1.5) | As the strike says | It found the gap |
+
+One whole number from 1 to 100 is rolled and the **lean** is added to it
+(formulas 3 and 4). A total of `glance_line` (20) or less is glancing. A
+total above `telling_line` (95) is telling. Anything between is solid.
+
+The lean is the sum of four parts, held between -`lean_limit` and
++`lean_limit` (40):
+
+| Part | Value |
+|------|-------|
+| The striker's `keenness` | A stat (rule 24). For a hero its base is 4 for each point of Aim edge |
+| The receiver's `slip`, taken away | A stat. For a hero its base is 4 for each point of Quickness edge |
+| Fortune | `fortune_lean` (2) for each point by which the striker's Fortune edge is above the receiver's; below, it counts against |
+| The strike's own lean | From its data |
+
+With no lean, 20 blows in 100 glance, 75 are solid and 5 are telling. At a
+lean of +20 or more no blow glances. At a lean of -5 or less no blow is
+telling.
+
+None of this is used against an **open** receiver (rule 16): that blow is
+telling, and no roll is made.
+
+This is the job of three attributes. **Aim** makes a hero's blows land
+cleanly more often. **Quickness** lets a hero half slip blows that reach
+them. **Fortune** tips both a little. None of them can make a blow miss, and
+none can save a hero who stood in reach. Heroes and party's rule 4 said
+Fortune "may only touch a roll that the player can see explained"; rule 25
+is that explanation.
+
+**16. Open.** The system that owns a receiver's acts may mark it **open**
+for a time: Creature behaviour for a creature that has just struck and not
+yet recovered, Hero actions for a hero in whatever state it judges to be
+exposed. A blow that rolls quality and lands on an open receiver is
+**telling**, every time, and no roll is made for it. Keenness, slip, Fortune
+and the strike's own lean play no part. That is the whole of it here. When a
+receiver is open, and for how long, belongs to those systems. A creature
+whose data in 13 says so is never open.
+
+This is the reward in "timeable": the one sure way to a telling blow is to
+strike while the other is still paying for its own. It cuts both ways: a
+hero caught open takes a telling blow too. A strike that does not roll
+quality, such as a poison's burn or a fall, is solid even on an open
+receiver.
+
+**17. How much it hurts.** For each receiver a strike lands on, in this
+order (formula 5):
+
+1. **Roll the harm.** One whole number, each as likely as the next, from the
+   strike's low to its high.
+2. **Add might.** If the strike "uses might", add the striker's `might`
+   (rule 24). The result is never below 1.
+3. **Multiply by quality.** Rule 15.
+4. **Take off armour.** If the kind is one that armour meets (rule 18) and
+   the strike does not ignore armour, take the receiver's `armour` away. But
+   at least `armour_leak` (a quarter) of the blow always gets through,
+   however thick the armour.
+5. **Apply the ward.** Unless the strike ignores wards, reduce what is left
+   by the receiver's ward against that kind, a percentage. A ward below zero
+   is a weakness and makes the blow worse.
+6. **Round once**, to the nearest whole number, halves upward. Hold the
+   result between 1 and `harm_cap` (999).
+
+A strike whose high harm is 0 does no harm at all and skips these steps: it
+is a shove or a jolt and nothing more. A receiver immune to the kind takes 0
+(rule 18).
+
+Armour is a subtraction and not a percentage on purpose. A light blow loses
+most of itself against armour and a heavy blow loses little, so the Hewer's
+slow maul and the Outrider's quick blades are good against different
+creatures, and the player can see why from two numbers.
+
+**18. Kinds, armour and wards.** Every strike's harm is of one **kind**. The
+kinds are a list in data. Each has a name, a label, and whether armour meets
+it.
+
+- This document defines one kind: `bodily`. It is the harm of weapons,
+  claws, teeth, stones and falls. Armour meets it.
+- Another system adds a kind at start-up by naming it. Spells and schools is
+  expected to add its own. Each added kind brings one ward stat with it,
+  named `ward_` and the kind's name, for heroes and for creatures (rule 24).
+- A **ward** is a whole percentage from `ward_min` (-100) to `ward_max`
+  (90). No ward stops a kind of harm entirely.
+- **Immunity** is separate and is plain data on a receiver: a list of kinds
+  that do it no harm. A blow of such a kind still lands, and is reported as
+  landing, but takes 0, does not jolt and does not push. Immunity is for the
+  thing a blade passes through. It must be shown as such (Visual/Audio
+  Requirements), or the player cannot tell it from a miss.
+
+**19. A blow that lands always hurts.** Outside immunity, the least harm a
+landed blow can do is 1. No stack of armour and wards makes a receiver safe
+to stand in front of.
+
+**20. Applying harm.** This system works out every hit of a strike first.
+Then, in the order the receivers were taken, it calls each receiver's "take
+harm" with the amount and the strike's reason. The receiver answers with
+what it really took, which is less when it had less health than that, and
+whether it went down. Health itself is never written here. What going down
+means for a hero is Heroes and party's rule 9; for a creature it is 13's.
+
+**21. Jolt and footing.** A strike has a **jolt** and a receiver has a
+stat, `footing`. After harm is applied, the jolt is multiplied by the
+quality's multiplier and rounded (formula 6). If the result is at least the
+receiver's footing, the receiver is **staggered**.
+
+- This system announces the stagger to the system that owns the receiver's
+  acts (8 or 12). What it costs is theirs to say. It is meant to break off
+  an act that is still in its wind-up.
+- A receiver that went down from the blow is not staggered. Nor is one that
+  was immune, or that took a strike with no jolt.
+- A receiver that has been staggered cannot be staggered again for
+  `stagger_rest` (1.5 s on the world clock). Nothing can be held helpless
+  by a rain of light blows: not a creature by the party, and not a hero by a
+  pack.
+- A footing above 150 can never be met, since the largest jolt is 100 and
+  the largest multiplier 1.5. That is how a creature is made unshakable.
+
+This is the price in "a price if mistimed". A hero caught in a long wind-up
+by a heavy blow loses the act. The same rule lets the party break a
+creature's wind-up with a heavy enough blow of its own.
+
+**22. Pushes.** A strike with a push shoves what it lands on, away from the
+blow's source and flat along the ground, unless the blow was glancing or the
+receiver immune.
+
+- If it landed on any hero, the party's body is pushed once, by Party
+  movement and camera's rule 15, however many heroes the strike fell on.
+  That rule holds the speed to its own limit (8 m/s) and lets the player
+  keep walking throughout.
+- If it landed on a creature, Creature behaviour is told the direction and
+  the speed, and decides what a creature of that weight does about it.
+- A burst centred within `bearing_dead_zone` of the receiver has no
+  direction to push in, and does not push.
+
+A push can send the party off an edge. That is intended (Party movement and
+camera, rule 11: "there is no unseen rail").
+
+**23. Falls, and returns to safe ground.** Party movement and camera
+announces a landing with the height fallen, and a return to safe ground with
+its cause. This system sets what they cost.
+
+- **A fall** of `safe_fall` (3.0 m) or less costs nothing. Beyond that, each
+  Standing hero loses `fall_pct_per_m` (6%) of their health limit for every
+  metre past the third, up to `fall_pct_max` (90%) (formula 7). The loss is a
+  direct strike of the `bodily` kind that ignores armour and wards and rolls
+  nothing. A fall can put a hurt hero Down. From full health no fall can.
+- **A return to safe ground** because the party fell out of the bottom of an
+  area, or came to rest where it cannot stand, costs each Standing hero
+  `return_pct` (15%) of their health limit, in the same way, but never takes
+  a hero below 1 health (formula 8). A return because the body was stuck
+  inside something solid costs nothing: that is the world's mistake, not the
+  player's.
+- Both costs are a share of each hero's own limit, so a fall is as bad for
+  the Warden as for the Scrivener.
+- If a landing and a return come within `fall_merge_time` (1.0 s) of each
+  other, only the larger cost is charged to each hero.
+
+What falling does to a creature is Creature behaviour's to decide. It may
+use the same formula through a direct strike.
+
+**24. This system's stats.** Six stats are added to Heroes and party's
+catalogue at start-up (its rule 12), each once for heroes and once for
+creatures. All are tier 2 and whole numbers. Any system may put modifiers on
+them by Heroes and party's rules 13 to 16: armour from what is worn (22), a
+blessing, a condition that blinds or slows (10).
+
+| Stat | What it does | A hero's base | Lowest to highest |
+|------|-------------|---------------|-------------------|
+| `might` | Added to the harm of a strike that "uses might" | `might_per_edge` (2) for each point of Brawn edge | -20 to 200 |
+| `keenness` | The striker's part of the lean | `lean_per_edge` (4) for each point of Aim edge | -100 to 100 |
+| `slip` | The receiver's part of the lean | `lean_per_edge` (4) for each point of Quickness edge | -100 to 100 |
+| `armour` | Taken off bodily harm | 0 | 0 to 200 |
+| `footing` | What a jolt must reach to stagger | `hero_footing` (20) | 0 to 200 |
+| `ward_bodily` | Per cent taken off bodily harm after armour | 0 | -100 to 90 |
+
+The three bases that come from attributes are formula 10. A creature's bases
+are plain numbers in 13's data. A creature has no attributes.
+
+**The starting kit.** Until Items, equipment and inventory exists, heroes
+would have no armour at all. As a stand-in this system puts these flat
+modifiers on each hero when the party is built, with the label "Starting
+kit". Where the table says 0, no modifier is added.
+
+| Calling | `armour` | `footing` |
+|---------|----------|-----------|
+| Warden | +4 | +25 |
+| Hewer | +3 | +10 |
+| Outrider | +2 | 0 |
+| Wayfarer | +2 | +5 |
+| Tender | +1 | 0 |
+| Scrivener | 0 | -5 |
+
+When 22 exists it takes these away and what the hero wears replaces them.
+
+**25. Chance, and the account of a blow.** This system uses chance in three
+places and no others: which of two heroes in a row takes a blow, the roll
+for quality, and the roll for harm. All three draw from one source of
+numbers that belongs to this system, and a test can supply the numbers
+itself.
+
+For every hit, this system keeps an **account**: the strike's label, who
+struck and who was struck; for a hero, which row was facing and the odds of
+it being this hero; whether the receiver was open, or else the roll for
+quality and each part of the lean by name;
+the harm rolled and the range it came from; the might added; the quality's
+multiplier; how much armour took off, and whether the leak applied; the ward
+and its percentage; the harm worked out and the harm really taken; the jolt
+against the footing; the push. The last `account_keep` (32) accounts can be
+read by any system. Where the player reads them is for Combat presentation
+and feedback and Hero menus to say. Nothing about a blow is hidden.
+
+**26. What it tells the others.**
+
+| Told to | What | When |
+|---------|------|------|
+| The system that issued the strike | The list of hits: receiver, quality, harm worked out, harm taken, went down, staggered, pushed, immune. Or that it touched nothing | As the answer to the strike. For a shot, when it resolves or is spent |
+| Everyone who listens | **Strike resolved**: the same list, with the shape, the kind and where the blow came from | After every hit of the strike has been applied |
+| Everyone who listens | **Whiff**: a reach or a burst that touched nothing; a shot that was spent, and where | At that moment |
+| The owner of a receiver's acts | **Staggered** (rule 21) | After the harm |
+| Party movement and camera, or 12 | A push (rule 22) | After the harm |
+
+Each hit also says whether armour **turned** the blow: whether armour took
+off `turned_share` (half) or more of it. It changes nothing in the
+arithmetic. It is there so that a blow on thick armour can look and sound
+like one.
+
+The system that issued the strike uses the list to do what this system does
+not: lay a condition on a receiver that was hit (10), spend a charge, start
+a recovery. Heroes and party announces the changes of health, a hero going
+Down and the party going down; this system does not repeat them.
+
+**27. Time and order.** This system keeps time on Game flow's world clock
+only (`design/gdd/game-flow.md`, rule 5).
+
+- A strike issued while the world is not Running is refused and reported. A
+  shot in flight holds still while the world is stopped and goes on when it
+  runs.
+- All strikes issued in one frame are tested against where every body is in
+  that frame, and resolve in the order they were issued.
+- A strike issued in a frame still resolves if its striker goes down earlier
+  in that same frame. Two fighters who strike each other in the same frame
+  both land. A striker that is already down or dead when it issues a strike
+  is refused.
+- All of this happens before Heroes and party's end-of-frame count of who is
+  still Standing (its rule 10).
+
+**28. What is saved.** Nothing. Stats are rebuilt by Heroes and party. A
+shot in flight is not saved: a loaded world has none. The source of chance
+is not saved, so a blow loaded and struck again may land differently.
+
+**29. Leaving an area.** When the party leaves an area (3 World structure
+and area loading), every shot in flight there is spent.
+
+**Lenses.** What each role added before the rules were written:
+
+- `game-designer`: the player's two decisions in a fight are where to stand
+  and when to commit. Rules 12, 14, 16 and 21 give each of those a cost
+  and a reward. The player cannot block, parry or dodge by a button here; if Hero
+  actions adds a guard, it does so through rule 14's cover and through
+  modifiers on these stats.
+- `systems-designer`: one pipeline with a fixed order (rule 17) and one
+  rounding; two stats for the two sides of the roll, so that gear and
+  conditions have something to change; a floor of 1 and a cap; no percentage
+  multiplied by another percentage.
+- `ai-programmer`: a creature's blow is one moment at the end of a wind-up,
+  which is what makes a tell readable. Rule 21's rest and Open Questions'
+  note on how many of a pack may strike at once are there so that a pack
+  cannot remove the player's time to react.
+- `art-director`: three qualities need three plainly different marks, and
+  immunity a fourth (rules 15 and 18). The ring of a burst is its true edge
+  (rule 9). A shot is a made thing with thickness, never a flat card
+  (art bible, amendment of 2026-12-10).
+- `gameplay-programmer`: bodies are upright cylinders, so whether a strike
+  touches is arithmetic on positions and needs no physics query. Only sight
+  and a shot's path against the world need the engine, and both can be done
+  with a ray (see Open Questions for what the engine reference does not
+  cover). Everything is on the world clock, and a shot's path is swept, so
+  results do not change with the frame rate.
+
+### States and Transitions
+
+A strike of the three instant shapes has no states: it is issued, resolved
+and answered within one frame. A shot has three.
+
+| State | Entered when | Left when | To |
+|-------|-------------|-----------|----|
+| Flying | It is issued and accepted | Its path meets a receiver it can harm | Resolved |
+| Flying | | Its path meets the world, its range ends, the party leaves the area, or a save is loaded | Spent |
+| Resolved | | At once: the hit is worked out, applied and answered | Gone |
+| Spent | | At once: a whiff is announced and answered. No whiff is announced when the party left the area or a save was loaded | Gone |
+
+What this system reads of a receiver at the moment of a blow:
+
+| The receiver is | A strike that touches it |
+|-----------------|--------------------------|
+| Able to be harmed | Lands (rules 15 to 22) |
+| Open as well | Lands as a telling blow with no roll, if the strike rolls quality |
+| Within `stagger_rest` of its last stagger | Lands; cannot be staggered |
+| Immune to the strike's kind | Lands for 0; no jolt, no push |
+| Not able to be harmed (a hero who is Down, a dead creature) | Is not touched. A shot flies on through |
+| Untouchable | Is not touched. A shot flies on through |
+
+The steps of one strike, in order:
+
+| Step | What happens | Rule |
+|------|-------------|------|
+| 1 | The strike's fields are checked. A bad strike is refused | 5 |
+| 2 | The receivers it touches are found | 7 to 11 |
+| 3 | The nearest are taken, up to "most receivers" | 13 |
+| 4 | If the party is among them, heroes are chosen | 14 |
+| 5 | For each hit: quality, then harm | 15 to 19 |
+| 6 | For each hit, in order: "take harm" is called | 20 |
+| 7 | For each hit: stagger, then push | 21, 22 |
+| 8 | The accounts are kept; the answer and the announcements go out | 25, 26 |
+
+### Interactions with Other Systems
+
+| System | Flows in | Flows out | Rules |
+|--------|----------|-----------|-------|
+| 7 Heroes and party | Final attributes as edge; who is Standing; the health limit; the catalogue and its modifier rules | Six stats for heroes; the starting kit's modifiers; "change health" with the harm already worked out and whole | 2, 14, 20, 23, 24 |
+| 2 Party movement and camera | Where the body is and how it faces; the landing and the return to safe ground | A push | 4, 14, 22, 23 |
+| 6 Game flow | The world clock; whether the world is Running | Nothing | 27 |
+| 8 Hero actions | Strikes made by heroes; which hero is open; which hero is covering | The answer to each strike; "staggered" for a hero | 5, 14, 16, 21, 26 |
+| 12 Creature behaviour | Strikes made by creatures; each creature's body; which creature is open | The answer; "staggered" and "pushed" for a creature | 2, 5, 16, 21, 22 |
+| 13 Creature roster and threat reading | A creature's side, stat bases, Fortune edge, immunities, health and "take harm" | Six stats for creatures | 2, 18, 24 |
+| 10 Conditions | Direct strikes for harm over time; modifiers on this system's stats | The answer | 10, 24 |
+| 11 Spells and schools | Strikes made by spells; new kinds of harm | The answer; a ward stat for each new kind | 5, 18 |
+| 22 Items, equipment and inventory | Modifiers on this system's stats; a weapon's strike data (through 8) | Nothing. It takes over from the starting kit | 24 |
+| 3 World structure and area loading | "The party has left the area" | Nothing | 29 |
+| 30 HUD | Nothing | Which two heroes are the front row; "strike resolved" | 14, 26 |
+| 31 Combat presentation and feedback | Nothing | "Strike resolved", "whiff", the accounts | 25, 26 |
+| 15 Rest shrines, defeat and return | Nothing directly. It hears "party down" from 7 | Nothing | 20 |
+
+Checked against the written documents: Heroes and party's rule 8 asks for
+amounts "already worked out and already whole", which rule 17's single
+rounding gives; its rule 9 says a Down hero "is not chosen to take a blow"
+and leaves that to this system (rule 14 here); its rule 12 names "defence
+(9)" as a stat another system adds (rule 24 here). Party movement and
+camera's rule 15 takes a push of "a speed and a direction, no more than
+`push_speed_max`" (rule 22 here) and its rules 11 and 17 hand the cost of a
+fall and of a return to this system (rule 23 here). Game flow's rule 5 puts
+"anything in flight" on the world clock (rules 8 and 27 here), and its rule
+13 says a fight is no mode of its own: nothing in this document asks for
+one.
+
+## Formulas
+
+`systems-designer` lens applied by the authoring agent: every formula below
+was worked at its lowest input, its highest and at zero, and what that found
+is noted under each. Every number is a starting value. None has been tried in
+a running game.
+
+Angles are in degrees. "Flat" means measured along the ground, ignoring
+height. `round_half_up` rounds to the nearest whole number, halves upward.
+
+### 1. Whether a reach touches
+
+The reach_touches formula is defined as:
+
+`gap = flat_distance − striker_radius − receiver_radius`
+
+`off_angle = 0 if flat_distance ≤ receiver_radius, else max(0, bearing − asin(min(1, receiver_radius / flat_distance)))`
+
+`reach_touches = gap ≤ range AND off_angle ≤ half_angle AND bands_overlap AND sight_clear`
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| flat_distance | float | 0–200 m | calculated | Between the middles of the two bodies, flat |
+| striker_radius | float | 0.1–3 m | data file | The striker's body. The party's is `body_radius`, 0.4 (Party movement and camera) |
+| receiver_radius | float | 0.1–3 m | data file | The receiver's body |
+| range | float | 0.3–8 m | data file | The strike's range, edge to edge. Owned by the system that issues the strike |
+| bearing | float | 0–180° | calculated | The flat angle between the striker's facing and the direction to the receiver's middle |
+| half_angle | float | 5–180° | data file | The strike's half-angle. 180 reaches all round |
+| bands_overlap | yes/no | | calculated | The receiver's body, feet to top, overlaps `reach_low` to `reach_high` above the striker's feet |
+| sight_clear | yes/no | | calculated | Rule 11 |
+
+**Output Range:** yes or no. A striker standing inside the receiver's body
+(flat_distance no more than receiver_radius) passes the distance and angle
+tests whatever its facing. `min(1, …)` keeps the angle defined when the
+bodies overlap.
+**Example:** The party (radius 0.4) faces north. A wolf (radius 0.35) stands
+1.9 m away, 30° to the right. A blade has range 1.4 m and half-angle 35°.
+gap = 1.9 − 0.4 − 0.35 = **1.15 m**, within 1.4. The wolf's body is
+asin(0.35 / 1.9) = 10.6° wide to each side, so off_angle = 30 − 10.6 =
+**19.4°**, within 35. On level ground with nothing between, the blade
+touches. With the wolf at 50° to the right, off_angle = 39.4° and it does
+not: the player has to turn.
+
+### 2. From the front or from behind
+
+The from_front formula is defined as:
+
+`from_front = source_bearing ≤ front_half_angle`
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| source_bearing | float | 0–180° | calculated | The flat angle between the way the party's body faces and the direction from its middle to the blow's source (rule 14) |
+| front_half_angle | float | 60–120° | data file | Starting value 100 |
+
+**Output Range:** yes or no. Exactly `front_half_angle` counts as the front.
+**Example:** A brute stands 70° to the party's left: 70 ≤ 100, so its club
+falls on the front row. A wolf has got round to 130°: its bite falls on the
+back row. At 100, a creature level with the party's shoulder still meets
+the front row; only one clearly behind reaches the back.
+
+### 3. The lean
+
+The lean formula is defined as:
+
+`lean = clamp(keenness − slip + fortune_lean × (striker_fortune_edge − receiver_fortune_edge) + strike_lean, −lean_limit, lean_limit)`
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| keenness | int | -100–100 | calculated | The striker's final `keenness`. 0 for a strike with no striker |
+| slip | int | -100–100 | calculated | The receiver's final `slip` |
+| fortune_lean | int | 0–4 | data file | Lean for each point of difference in Fortune edge. Starting value 2 |
+| striker_fortune_edge, receiver_fortune_edge | int | -3–22 | calculated | Heroes and party's formula 2 on final Fortune; a creature's from 13's data. 0 for no striker |
+| strike_lean | int | -40–40 | data file | The strike's own |
+| lean_limit | int | 20–60 | data file | Starting value 40 |
+
+**Output Range:** -40 to 40. At the starting values the parts can add up to
+anything from -290 to 290, which is why the result is held. The lean is not
+used at all against an open receiver (formula 4).
+**Example:** Wenna the Outrider (Aim 16, so edge 1 and `keenness` 4; Fortune
+10, edge 0) strikes a wolf whose `slip` is 8 and whose Fortune edge is 0.
+The blade's own lean is 0. lean = 4 − 8 + 2 × 0 + 0 = **-4**. An Outrider
+with Aim 22 (edge 3, `keenness` 12) would have a lean of **+4** against the
+same wolf.
+
+### 4. Quality
+
+The quality formula is defined as:
+
+`total = roll + lean`
+
+`quality = telling if is_open; otherwise glancing if total ≤ glance_line; telling if total > telling_line; otherwise solid`
+
+From which, for a receiver that is not open, the chances follow:
+
+`glancing_pct = clamp(glance_line − lean, 0, 100)`
+
+`telling_pct = clamp(100 − telling_line + lean, 0, 100)`
+
+`solid_pct = 100 − glancing_pct − telling_pct`
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| roll | int | 1–100 | calculated | One whole number, each as likely as the next (rule 25) |
+| lean | int | -40–40 | calculated | Formula 3 |
+| glance_line | int | 0–40 | data file | Starting value 20 |
+| telling_line | int | 80–100 | data file | Starting value 95 |
+| is_open | yes/no | | calculated | Rule 16. When yes, no roll is drawn and the lean is not used |
+
+**Output Range:** one of three. With the starting values:
+
+| Lean | Glancing | Solid | Telling | Harm on average, as a multiple |
+|------|----------|-------|---------|-------------------------------|
+| -40 | 60% | 40% | 0% | 0.70 |
+| -20 | 40% | 60% | 0% | 0.80 |
+| 0 | 20% | 75% | 5% | 0.925 |
+| +10 | 10% | 75% | 15% | 1.025 |
+| +20 | 0% | 75% | 25% | 1.125 |
+| +40 | 0% | 55% | 45% | 1.225 |
+| Open, whatever the lean | 0% | 0% | 100% | 1.5 |
+
+The last column is glancing × 0.5 + solid × 1 + telling × 1.5. From the
+worst lean to the best, a striker's harm changes by a factor of 1.75.
+Striking a receiver while it is open is worth 1.5 against 0.925 at lean 0,
+about three fifths more, and more than the best lean gives (1.225). Standing
+out of reach is worth more again: the blow does not land. Where you stand
+first, when you strike second, what the hero is third: that ordering is the
+point.
+
+`glance_line` must stay below `telling_line`, and the two percentages can
+never add up to more than 100 while it does, because the lean moves both
+the same way.
+**Example:** Wenna's lean of -4 against the wolf. A roll of 24 gives 20:
+**glancing**. A roll of 25 gives 21: **solid**. Rolls 1 to 24 glance: 24
+blows in 100. Only a roll of 100 gives a total above 95, namely 96:
+**telling**, 1 blow in 100, as telling_pct = 100 − 95 − 4 = 1 says.
+
+### 5. Harm
+
+The harm formula is defined as:
+
+`raw = max(1, rolled + might × uses_might)`
+
+`struck = raw × quality_mult`
+
+`through = struck if armour does not apply, else max(struck × armour_leak, struck − armour)`
+
+`harm = clamp(round_half_up(through × (1 − ward / 100)), 1, harm_cap)`
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| rolled | int | 0–999 | calculated | One whole number from the strike's low harm to its high, each as likely as the next |
+| might | int | -20–200 | calculated | The striker's final `might`; read at launch for a shot; 0 for no striker |
+| uses_might | int | 0 or 1 | data file | The strike's |
+| quality_mult | float | 0.5, 1 or 1.5 | data file | `glance_mult`, 1, or `telling_mult` by formula 4. 1 if the strike does not roll quality |
+| armour | int | 0–200 | calculated | The receiver's final `armour`. Applies if the kind is one armour meets and the strike does not ignore armour |
+| armour_leak | float | 0.1–0.5 | data file | The share of a blow that always gets through armour. Starting value 0.25 |
+| ward | int | -100–90 | calculated | The receiver's final ward against the strike's kind; 0 if the strike ignores wards |
+| harm_cap | int | 999 | constant | The same as Heroes and party's `pool_limit_cap`: no blow needs to be larger than the largest pool |
+
+**Output Range:** 1 to 999 for any strike whose high harm is above 0. A
+strike whose high harm is 0 gives 0 without using this formula, and so does
+a blow on an immune receiver (rules 17 and 18).
+
+Worked at the edges. Lowest: a roll of 0 with a might of -20 gives raw 1,
+by the `max`; glancing makes it 0.5; armour of 200 leaves the leak, 0.125; a
+ward of 90 leaves 0.0125; rounded 0; held to **1**. Highest: 999 + 200 =
+1,199; telling makes 1,798.5; no armour; a ward of -100 doubles it to 3,597;
+held to **999**. Armour is at its most useful when it is more than three
+quarters of the blow: beyond that the leak takes over and more armour does
+nothing against that blow.
+
+The harm figures of weapons and creatures in the examples are illustrations.
+They belong to 8, 13 and 22.
+
+**Example A:** Corm the Hewer (Brawn 18, edge 2, `might` 4) swings a maul of
+14 to 22 at a wolf with `armour` 2 and no ward. He rolls 17. raw = 21.
+Solid: struck = 21. through = max(5.25, 19) = 19. harm = **19**.
+
+**Example B:** Wenna (`might` 0) cuts with a blade of 4 to 7 at a shelled
+creature with `armour` 6. She rolls 5 and the blow is glancing: struck =
+2.5. through = max(0.625, -3.5) = 0.625. Rounded, **1**. Her blades are the
+wrong tool, and the two numbers 5 and 6 say why.
+
+**Example C:** A brute's club of 18 to 26 comes down on Tobin the Scrivener
+(`armour` 0). It rolls 22 and is telling: struck = 33. harm = **33** of his
+36 health.
+
+**Example D:** A bolt of fire of 8 to 12 (a kind that 11 would add; armour
+does not meet it) rolls 10, solid, on a creature whose ward against fire is
+-50. harm = round_half_up(10 × 1.5) = **15**.
+
+### 6. Whether a blow staggers
+
+The staggered formula is defined as:
+
+`jolt_now = round_half_up(jolt × quality_mult)`
+
+`staggered = jolt > 0 AND jolt_now ≥ footing AND NOT resting AND NOT went_down AND NOT immune`
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| jolt | int | 0–100 | data file | The strike's |
+| quality_mult | float | 0.5, 1 or 1.5 | data file | As in formula 5 |
+| footing | int | 0–200 | calculated | The receiver's final `footing` |
+| resting | yes/no | | calculated | The receiver was staggered less than `stagger_rest` (1.5 s) ago on the world clock |
+| went_down, immune | yes/no | | calculated | From this same hit |
+
+**Output Range:** yes or no. `jolt_now` is 0 to 150, so a footing above 150
+is never met. A jolt of 0 never staggers, even at footing 0.
+**Example:** A brute's club has a jolt of 50. Aldith the Warden's footing is
+20 + 25 from her kit = 45. A solid blow: 50 ≥ 45, **staggered**. A glancing
+one: 25, **not**. A wolf's bite has a jolt of 10. On Tobin (footing 20 − 5 =
+15) a solid bite does nothing to his casting; a telling one, 15 ≥ 15,
+**breaks it**.
+
+### 7. What a fall costs
+
+The fall_harm formula is defined as:
+
+`fall_pct = clamp(fall_pct_per_m × (height − safe_fall), 0, fall_pct_max)`
+
+`fall_harm = min(ceil(max_health × fall_pct / 100), max_health − 1)`
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| height | float | 0–200 m | calculated | The height fallen, from Party movement and camera's landing announcement |
+| safe_fall | float | 1–6 m | data file | Starting value 3.0 |
+| fall_pct_per_m | float | 2–12 | data file | Per cent of the health limit for each metre past `safe_fall`. Starting value 6 |
+| fall_pct_max | float | 50–100 | data file | Starting value 90 |
+| max_health | int | 1–999 | calculated | The hero's final health limit (Heroes and party, formula 3 and its modifiers) |
+
+**Output Range:** 0 to `max_health − 1` for each Standing hero. The `min`
+is there for very small limits: without it a hero with a limit of 9 would
+lose ceil(8.1) = 9, all of it, and the rule that no fall kills from full
+health would fail. With the starting values the cost stops growing at 18 m.
+**Example:** The party walks off a 9 m drop. fall_pct = 6 × (9 − 3) = 36%.
+Aldith (limit 108) loses ceil(38.88) = **39**. Tobin (limit 36) loses
+ceil(12.96) = **13**. A 3.5 m drop costs 3%: 4 and 2. A 3 m drop costs
+nothing.
+
+### 8. What a return to safe ground costs
+
+The return_harm formula is defined as:
+
+`return_harm = min(ceil(max_health × return_pct / 100), health − 1)`
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| max_health | int | 1–999 | calculated | The hero's final health limit |
+| return_pct | float | 0–40 | data file | Starting value 15. At 0 a return is free |
+| health | int | 1–999 | calculated | The hero's health now. Only Standing heroes are charged |
+
+**Output Range:** 0 to `health − 1`. A hero at 1 health loses nothing. A
+return never puts a hero Down.
+**Example:** Aldith (limit 108) has 60 health when the party walks into a
+chasm: ceil(16.2) = 17, leaving **43**. Tobin (limit 36) has 4: ceil(5.4) =
+6, held to 3, leaving **1**.
+
+When a landing and a return come within `fall_merge_time` of each other,
+each hero is charged the first cost when it happens and, at the second,
+only `max(0, second − first)`.
+
+### 9. Whether a burst touches
+
+The burst_touches formula is defined as:
+
+`flat_part = max(0, flat_distance − receiver_radius)`
+
+`up_part = 0 if feet ≤ centre_height ≤ top, else min(|centre_height − feet|, |centre_height − top|)`
+
+`burst_touches = sqrt(flat_part² + up_part²) ≤ radius AND sight_clear`
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| flat_distance | float | 0–200 m | calculated | From the burst's centre to the middle of the receiver's body, flat |
+| receiver_radius | float | 0.1–3 m | data file | The receiver's body |
+| centre_height, feet, top | float | any | calculated | The height of the burst's centre, and of the bottom and top of the receiver's body |
+| radius | float | 0.5–12 m | data file | The burst's |
+| sight_clear | yes/no | | calculated | Rule 11. Always yes when the centre is inside the body |
+
+**Output Range:** yes or no.
+**Example:** A blast of radius 3 m goes off on the ground 3.2 m from the
+middle of the party, on the level. flat_part = 3.2 − 0.4 = 2.8; up_part =
+0. 2.8 ≤ 3: **touched**. One step back, at 3.5 m, flat_part = 3.1: **not**.
+
+### 10. The bases of three stats
+
+The stat base formulas are defined as:
+
+`might_base = might_per_edge × brawn_edge`
+
+`keenness_base = lean_per_edge × aim_edge`
+
+`slip_base = lean_per_edge × quickness_edge`
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| brawn_edge, aim_edge, quickness_edge | int | -3–22 | calculated | Heroes and party's formula 2 on the hero's final attribute |
+| might_per_edge | int | 1–4 | data file | Starting value 2 |
+| lean_per_edge | int | 2–6 | data file | Starting value 4. One value for both sides of the roll, so that a point of Aim edge and a point of Quickness edge cancel exactly |
+
+**Output Range:** `might_base` -6 to 44; the other two -12 to 88. All inside
+the stats' own ranges (rule 24). These are bases: modifiers are then
+combined by Heroes and party's formula 1.
+**Example:** the first party (Heroes and party, rule 22), with the starting
+kit:
+
+| Hero | `might` | `keenness` | `slip` | `armour` | `footing` | Fortune edge |
+|------|---------|-----------|--------|----------|-----------|--------------|
+| Aldith, Warden | 2 | 0 | -4 | 4 | 45 | 0 |
+| Corm, Hewer | 4 | 0 | 0 | 3 | 30 | 0 |
+| Wenna, Outrider | 0 | 4 | 4 | 2 | 20 | 0 |
+| Tobin, Scrivener | -2 | 0 | 0 | 0 | 15 | 1 |
+
+New heroes differ little here, as Heroes and party intends ("-1 to 2 for
+new heroes"). The differences grow with what the party finds (Pillar 3).
+
+### Yardsticks for the systems that set harm
+
+Not a formula, and nothing here binds 8 or 13. It shows what a creature's
+blow means against the first party under formula 5, solid, so that those
+documents start from the same picture.
+
+| A creature's blow | On Aldith (108 health, armour 4) | On Tobin (36 health, armour 0) | Reads as |
+|-------------------|----------------------------------|--------------------------------|----------|
+| Light, 5 to 8 | 1 to 4 | 5 to 8 | A nuisance in front, a danger behind |
+| Heavy, 18 to 26 | 14 to 22 | 18 to 26: half to nearly three quarters of him | Step out of it |
+| Too strong for now, 45 to 60 | 41 to 56; a telling 60 is 86 | Down in one | Pillar 2's warning |
+
+### Loops
+
+- **Fewer standing, more harm each.** When a front hero goes Down, every
+  blow from the front falls on the one left, and then on the back row. This
+  runs away on purpose: it is the moment to leave, and Pillar 4 keeps the
+  feet free to do it. Blows that fall on `one` damp it; blows that fall on
+  `all` do not.
+- **A stagger costs an act, which lengthens the fight, which brings more
+  blows.** Damped by `stagger_rest`.
+- Nothing in this system makes a stat grow from giving or taking harm.
+
+## Edge Cases
+
+`systems-designer` lens applied by the authoring agent to the rules and
+formulas above as written in this file.
+
+**Strikes**
+
+- **If a strike has a field outside its limits, an unknown kind, low harm
+  above high harm, or no label**: it is refused and reported with the name
+  of the system that issued it. Nobody is harmed and nothing is announced.
+- **If a strike is issued while the world is not Running**: it is refused
+  and reported as a fault of the issuing system. It is not kept for later
+  (Game flow, rule 14).
+- **If a strike is issued by a hero who is already Down or a creature that
+  is already dead**: it is refused. If the striker goes down earlier in the
+  same frame in which it issued the strike, the strike still resolves
+  (rule 27).
+- **If two receivers strike each other in the same frame and each blow
+  would put the other down**: both land and both go down.
+- **If a strike touches nothing**: the issuing system is answered "touched
+  nothing" and a whiff is announced. What a whiff costs the striker is 8's
+  or 12's.
+- **If a strike lists its own striker's side among those it harms**: it can
+  harm that side, but a reach or a burst still never harms its own striker,
+  and a shot never touches its own striker.
+- **If the same strike would reach one receiver twice** (the party touched,
+  and `all` chosen): each receiver is hit once at most by one strike.
+
+**Touching**
+
+- **If the gap is exactly the range, or the angle exactly the half-angle**:
+  it touches. Every "no more than" in rules 7, 9 and 14 includes the limit.
+- **If a striker stands inside the receiver's body** (the party pressing
+  through a creature, Party movement and camera's rule 14): a reach from
+  either touches the other whatever the facing, if the heights overlap.
+- **If a receiver stands on a ledge whose foot is above `reach_high`, or in
+  a pit whose top is below `reach_low`**: a reach does not touch it. A shot
+  or a burst can.
+- **If a wall stands between the middles of two bodies but part of the
+  receiver's body shows past it**: sight is cut and the reach or burst does
+  not touch. Sight is one line, middle to middle, so that the answer is the
+  same every time for the same positions.
+- **If a burst's centre is inside solid ground or a wall**: sight is cut to
+  every receiver whose body does not contain the centre, and it touches
+  none of them. The issuing system is expected to place a burst in the
+  open.
+- **If a reach or burst touches more receivers than "most receivers"**: the
+  nearest by rule 13 are taken. If two are equally near by both measures,
+  the one whose identity sorts first is taken, so the result does not
+  depend on the order the engine lists them in.
+- **If a receiver becomes unable to be harmed, or leaves the world, between
+  the test and the harm within one frame** (it was put down by an earlier
+  strike of that frame): it is dropped from the strike. If that leaves room
+  under "most receivers", the next nearest is not added.
+
+**Shots**
+
+- **If a shot's direction has no length, or its speed or range is 0 or
+  less**: the strike is refused.
+- **If a frame is slow**: the world clock moves by no more than Game flow's
+  step limit, and the shot's whole path over that step is tested. It skips
+  nothing.
+- **If a shot's path meets a receiver and a wall in the same step**: the
+  nearer along the path wins.
+- **If a shot is in flight when the world stops**: it holds still, and
+  flies on when the world runs.
+- **If a shot is in flight when its striker goes down**: it flies on, with
+  the might, keenness and Fortune edge it left with.
+- **If a shot meets the party's body while no hero is Standing**: it flies
+  on through.
+- **If `max_shots` are already flying**: the new one is refused and
+  reported. None in flight is removed to make room.
+- **If the party leaves the area, or a save is loaded**: every shot in
+  flight is spent without a whiff being announced.
+
+**Who in the party**
+
+- **If the blow's source is exactly at `front_half_angle`**: it comes from
+  the front.
+- **If the facing row has no Standing hero**: the other row becomes the
+  facing row for that blow.
+- **If no hero is Standing**: the party is not touched. The strike goes on
+  to its other receivers as if the party were not there.
+- **If a strike falls on `row` and one hero of the row is Down**: the other
+  takes it alone. Nobody from the other row is added.
+- **If a covering hero is in the row that is not facing**: the cover does
+  nothing for that blow.
+- **If a covering hero goes Down**: the mark has no effect until that hero
+  stands again; whether it is still set then is 8's.
+- **If a direct strike names a hero who is Down**: that hero takes nothing
+  and the others named are unaffected.
+- **If the party turns in the frame a blow lands**: the facing used is the
+  body's facing in that frame, as Party movement and camera reports it.
+  Turning the back row toward a blow on purpose is allowed. It spreads harm
+  across more heroes and costs the party its own reach, which only faces
+  forward.
+
+**Quality and harm**
+
+- **If a strike does not roll quality**: the blow is solid, no roll is
+  drawn, and neither keenness, slip, Fortune nor open matters.
+- **If a receiver is open and everything else leans against the striker**
+  (a lean of -40): the blow is still telling. Nothing weighs against an
+  opening.
+- **If a receiver is open and immune to the kind**: immunity wins. The blow
+  lands for 0.
+- **If the parts of the lean add up beyond the limit**: the lean is held at
+  the limit. The account shows the parts and the held total.
+- **If `might` would take the harm to 0 or below**: raw harm is 1.
+- **If armour is larger than the blow**: the leak gets through.
+- **If the receiver is immune to the kind**: the blow lands for 0. "Take
+  harm" is not called. There is no stagger and no push. The hit is reported
+  with "immune".
+- **If the harm worked out is more than the receiver's health**: the
+  receiver takes what it has and goes down. The account and the answer show
+  both numbers.
+- **If a strike's high harm is 0**: no harm is worked out and "take harm" is
+  not called, but the blow can still stagger and push, and quality is still
+  rolled if the strike says so.
+- **If a hero is healed and struck in the same frame**: each call to
+  "change health" is applied in the order made. Whether the party is down
+  is counted only at the end of the frame (Heroes and party, rule 10), so
+  the order cannot change that result.
+- **If a hero's `armour` or `footing` modifiers would take the stat below
+  0**: Heroes and party's formula 1 holds it at the stat's lowest value, 0.
+
+**Stagger and push**
+
+- **If a blow puts a receiver down**: it is not also staggered. It is still
+  pushed, if 12 wants to use the push for a creature's fall.
+- **If a receiver is staggered and another heavy blow lands within
+  `stagger_rest`**: the second does its harm and does not stagger.
+- **If one strike lands on several heroes and staggers some**: each is
+  announced. The party's body is pushed once.
+- **If two strikes push the party in one frame**: each asks Party movement
+  and camera for a push, in order. That system's rule 15 keeps only the
+  last.
+- **If a push would send the party off an edge**: it does. What the fall
+  costs is rule 23.
+
+**Falls and returns**
+
+- **If a hero is Down when the party lands or is returned**: that hero is
+  charged nothing.
+- **If a fall puts the last Standing hero Down**: the party is down by
+  Heroes and party's rule 10, like any other harm.
+- **If the height fallen is exactly `safe_fall`**: it costs nothing.
+- **If a hero's health limit is 1**: a fall costs that hero 0.
+- **If the party is returned to safe ground because it was stuck in
+  something solid**: nobody is charged.
+- **If the party lands and is then returned within `fall_merge_time`**
+  (it fell into deep water): each hero is charged the fall at the landing
+  and, at the return, only what the return cost exceeds it by, and never
+  below 1 health.
+- **If the party lands on a mover or is carried while falling**: the height
+  is whatever Party movement and camera announces. This system does not
+  measure heights itself.
+
+**Start-up and data**
+
+- **If another system adds a kind whose name is already taken**: the second
+  is refused at start-up and reported.
+- **If the starting kit's table names a calling the data does not have, or
+  the data has a calling the table does not name**: the calling without a
+  row gets no kit modifiers, and the mismatch is reported.
+- **If Items, equipment and inventory is present**: the starting kit adds
+  nothing.
+
+**A way of playing that these rules allow and that needs watching**
+
+- **Walking backwards out of every blow and stepping in between them**
+  is the game as designed. Whether it is too safe depends on how far a
+  creature's reach is and how fast it closes, which are 12's and 13's. It
+  is listed in Open Questions for the combat room.
+- **Standing in a doorway so that only one creature can reach** is
+  intended: "pick your ground".
+- **Holding a creature helpless with jolts** is stopped by `stagger_rest`:
+  at most one stagger in 1.5 s, whatever the party lands.
+
+## Dependencies
+
+"Hard" means the system cannot work without the other. "Soft" means it works
+without, but is better with.
+
+The systems index gives this system one dependency:
+
+| System | Direction | Nature of Dependency |
+|--------|-----------|---------------------|
+| 7 Heroes and party | This depends on it | Hard. Reads attributes as edge, who is Standing and the health limit; adds six stats and the starting kit's modifiers; changes health only through "change health". Heroes and party's document lists this system: "Hard. Changes health; reads attributes as edge; reads who is Standing." |
+
+Two more came out of this design and are not in the index. It is amended
+with this document:
+
+| System | Direction | Nature of Dependency |
+|--------|-----------|---------------------|
+| 2 Party movement and camera | This depends on it | Hard. The party's body is what a strike touches; its facing decides the row; a push goes through its rule 15; its landing and return announcements set off rule 23. Its document lists this system as "Soft. Hears the landing and the return to safe ground and decides what they cost. Sends pushes." Seen from here it is hard: without a body and a facing no blow can find the party. That line is amended with this document. |
+| 6 Game flow | This depends on it | Hard. Shots fly on the world clock, `stagger_rest` is measured on it, and no strike resolves unless the world is Running. Game flow's document did not list world systems singly; it says each one's document "must say that it measures time by the world clock". Rule 27 says so, and a line for this system was added to Game flow's document with this one. |
+
+Systems the index lists as depending on this one. None is written yet, so
+none can be checked in return; each must name this system when it is
+written.
+
+| System | Direction | Nature of Dependency |
+|--------|-----------|---------------------|
+| 8 Hero actions | It depends on this | Hard. Issues every hero's strike; reads the answer; marks heroes open and covering; decides what a stagger costs a hero. |
+| 10 Conditions | It depends on this | Hard. Harm over time is a direct strike; conditions aim at receivers; modifiers go on this system's stats. |
+| 11 Spells and schools | It depends on this | Hard. Spells are strikes; adds kinds of harm. |
+| 12 Creature behaviour | It depends on this | Hard. Issues every creature's strike; holds each creature's body; marks creatures open; decides what a stagger and a push do to a creature. |
+| 13 Creature roster and threat reading | It depends on this | Hard. Gives each creature its side, stat bases, immunities, health and "take harm". |
+| 22 Items, equipment and inventory | It depends on this | Hard. Armour and weapons are modifiers on this system's stats and strike data; replaces the starting kit. |
+| 31 Combat presentation and feedback | It depends on this | Hard. Shows and sounds every "strike resolved" and "whiff"; shows the account. |
+
+Relations that came out of this design and are not in the index:
+
+| System | Direction | Nature of Dependency |
+|--------|-----------|---------------------|
+| 30 HUD | It would depend on this | Soft. Must show which two heroes are the front row, and on which row a blow fell. |
+| 3 World structure and area loading | This would use it | Soft. Tells this system when the party leaves an area, so that shots are spent. Until it exists there is one area and no leaving. |
+| 15 Rest shrines, defeat and return | No direct link | It hears "party down" from Heroes and party. Listed so that nobody looks for a link here. |
+| 32 Hero menus | It would depend on this | Soft. The likely place to read the account of a blow and the six stats. |
+
+## Tuning Knobs
+
+All of these live in data. Only the team changes them; none is a player
+option. None has been tried in a running game. Derived from the Variables
+tables above: every value marked "data file" there is here, except the
+fields of single strikes, which belong to the systems that issue them.
+
+**Quality**
+
+| Parameter | Current Value | Safe Range | Effect of Increase | Effect of Decrease |
+|-----------|---------------|------------|--------------------|--------------------|
+| `glance_line` | 20 | 0–40 | More blows glance; fights lengthen for both sides; Quickness matters more | Fewer glance; at 0 none do unless the lean is below zero |
+| `telling_line` | 95 | 80–100 | Fewer telling blows; at 100 only a positive lean gives any | More telling blows; harm swings more from blow to blow |
+| `glance_mult` | 0.5 | 0.25–0.75 | Glancing matters less | A glancing blow is nearly a miss, which brings back what rule 12 removed |
+| `telling_mult` | 1.5 | 1.25–2.0 | Striking an open creature pays more; a creature's telling blow can put a hero Down from higher health | Timing a blow to an opening pays less |
+| `lean_per_edge` | 4 | 2–6 | Aim and Quickness matter more; the limit is reached sooner, after which more does nothing | They matter less |
+| `fortune_lean` | 2 | 0–4 | Fortune matters more | At 0 Fortune does nothing here, and Heroes and party's question about dropping it returns |
+| `lean_limit` | 40 | 20–60 | Stats can swing harm further (factor 1.75 at 40) | Everything flattens toward lean 0 |
+
+`glance_line` must stay below `telling_line`. `lean_per_edge` and
+`lean_limit` work against each other: raising the first makes the second
+bite sooner. `telling_mult` is the whole reward for striking an opening
+(rule 16) and the whole price of being caught in one.
+
+**Harm**
+
+| Parameter | Current Value | Safe Range | Effect of Increase | Effect of Decrease |
+|-----------|---------------|------------|--------------------|--------------------|
+| `might_per_edge` | 2 | 1–4 | Brawn matters more; light weapons gain most, in proportion | Brawn matters less |
+| `armour_leak` | 0.25 | 0.1–0.5 | Armour protects less against light blows; quick weapons do better against shells | Thick armour makes light blows nearly useless |
+| `ward_min`, `ward_max` | -100, 90 | -100 to -50; 75–95 | A higher top makes near-immunity possible by wards alone | A lower top keeps every kind of harm useful against everything |
+| `turned_share` | 0.5 | 0.3–0.7 | The "turned" mark shows less often | It shows more often. Changes no arithmetic |
+
+**Who is hit, stagger and push**
+
+| Parameter | Current Value | Safe Range | Effect of Increase | Effect of Decrease |
+|-----------|---------------|------------|--------------------|--------------------|
+| `front_half_angle` | 100° | 60–120 | The back row is harder to reach; being flanked matters less | Creatures at the party's side already reach the back row; a pack is far more dangerous |
+| `bearing_dead_zone` | 0.2 m | 0.05–0.4 | More blasts at the party's feet count as frontal and do not push | Tiny shifts decide the row for a blast underfoot |
+| `hero_footing` | 20 | 10–40 | Heroes keep their acts under light blows | Any bite breaks a wind-up; long acts become unusable |
+| `stagger_rest` | 1.5 s | 0.5–3.0 | Heavy weapons control creatures less; packs disrupt the party less | Receivers can be kept staggered |
+| `max_targets_limit` | 8 | 4–16 | Wider sweeps and blasts are possible | A blast in a crowd leaves some untouched |
+| The starting kit table | See rule 24 | `armour` 0–8, `footing` -10 to +40 | Heroes last longer in the combat room | The front row is no safer than the back |
+
+**Falls**
+
+| Parameter | Current Value | Safe Range | Effect of Increase | Effect of Decrease |
+|-----------|---------------|------------|--------------------|--------------------|
+| `safe_fall` | 3.0 m | 1–6 | More drops are free short cuts downward | Ordinary ledges start to hurt |
+| `fall_pct_per_m` | 6 | 2–12 | High places are deadlier; pushes near edges matter more | Edges stop mattering, which was the creative director's concern in Party movement and camera |
+| `fall_pct_max` | 90 | 50–100 | At 100 a fall from full health can put the whole party Down | Very long falls are cheap |
+| `return_pct` | 15 | 0–40 | Walking into a chasm costs more | At 0 a chasm is free |
+| `fall_merge_time` | 1.0 s | 0.5–2.0 | A landing and a later, separate return may wrongly share one charge | A fall into deep water is charged twice |
+
+**Limits**
+
+| Parameter | Current Value | Safe Range | Effect of Increase | Effect of Decrease |
+|-----------|---------------|------------|--------------------|--------------------|
+| `max_shots` | 64 | 16–256 | More things in flight at once; cost not measured | Volleys are refused |
+| `account_keep` | 32 | 8–128 | A longer record of blows to read back | Blows are forgotten before the player can ask why |
+
+Owned elsewhere and only used here: `attr_baseline` and `attr_step` (Heroes
+and party; they set every edge), `body_radius` and `push_speed_max` (Party
+movement and camera), `max_world_step` (Game flow). `harm_cap` is a constant
+equal to Heroes and party's `pool_limit_cap` and is not a knob.
+
+## Visual/Audio Requirements
+
+This system draws nothing and plays nothing. Combat presentation and feedback
+(31) does both, from "strike resolved" and "whiff". What follows is what the
+rules above need the player to be able to tell apart. If two of these look
+and sound alike, a rule here stops being readable.
+
+`art-director` lens applied by the authoring agent from the art bible's
+Sections 1 to 4 as amended on 2026-12-10, and the `audio-director` lens from
+Sound playback and mix.
+
+**What each event must look and sound like**
+
+| Event | Seen | Heard |
+|---|---|---|
+| A solid blow on a creature | The creature flinches: a change of pose, not a flash. A short burst of the creature's own stuff (chips of shell, tufts, dust) where it was struck | The weapon meeting that material. Effects group, importance Action |
+| A glancing blow | A smaller mark thrown sideways; a slighter flinch or none | Shorter, thinner and higher than solid: a scrape |
+| A telling blow | The larger of the creature's two flinches; a bigger burst | Deeper than solid, with a short tail. Whether the world slows for a moment is 31's to ask of Game flow (its rule 7) |
+| A blow turned by armour | Sparks or grit off the hard surface in place of the creature's stuff | A hard knock in place of the usual sound |
+| A blow on an immune creature | No mark, no flinch; the weapon passes through or stops dead | One plainly wrong, hollow note used for nothing else. The player must never mistake this for a miss or for thick armour |
+| A whiff | The swing itself (8's or 12's animation) and nothing after | The weapon in air, and no impact |
+| A blow lands on a hero | That hero's portrait flinches (Heroes and party; 30). A mark at the edge of the picture on the side the blow came from. Its size follows glancing, solid, telling | The blow itself, placed at its source, importance Action; the hero's own cry, Voices group |
+| A blow lands from behind | The mark sits with the back row's portraits and is shaped differently from a frontal one | Its own cue, importance Tell, since the striker is out of view. Its visible equivalent (Sound playback and mix, rule 21) is that mark |
+| A hero is staggered | The portrait reels, plainly unlike the flinch, and the hero's act is shown broken (8; 30) | A cue of importance Tell: a hero's state has changed |
+| A creature is staggered | Its stagger pose; its wind-up visibly breaks off | Its own cry or clatter. Effects, Action |
+| The party is pushed | The view is carried (Party movement and camera, rule 15). No shake unless 31 adds one under its own option | The blow's sound carries it |
+| A shot in flight | A made thing with thickness, large and slow enough to be seen coming and stepped away from. It casts a moving shadow | A flight sound placed at the shot, so that it is heard passing |
+| A shot is spent | It sticks, breaks or drops where it stopped | A small knock, placed there. Detail |
+| A burst | A ring on the ground at its true radius at the moment it goes off. The warning before it is the issuing system's tell | Its own blast, placed at its centre |
+| A fall that costs health | The landing dip (Party movement and camera); every Standing hero's portrait flinches | A heavy landing in place of the ordinary one |
+| A return to safe ground that costs health | The portraits flinch once, after Party movement and camera's fade | No sound of its own |
+
+**Style constraints**
+
+- **Nothing by colour alone.** The art bible says "Colour is a consequence,
+  never a code" and "No colour is reserved". Quality is told by size, shape
+  and sound. Immunity is told by the absence of a mark and by its note.
+  There is no red for harm.
+- **No wash over the picture.** A blow on a hero marks the edge of the
+  picture and the portrait. It does not tint the world. The art bible's row
+  for party defeat already says "no red wash".
+- **The edge mark is interface** and follows the art bible's Section 7,
+  which allows "No fade, blur, bounce or overshoot": it appears, holds and
+  is gone.
+- **A flinch is a pose.** The art bible's Section 5 calls its figures' acting
+  "stage blocking". A struck creature changes pose; it does not flash white.
+- **Nothing is a single sheet** (amendment of 2026-12-10, and Principle 3 as
+  rewritten). A shot, a shard and a stuck arrow have thickness.
+- **Only movers move the shadows** (Section 2). A shot is a mover.
+- What flies off a struck creature is its own material. The art bible has no
+  rule on blood. See Open Questions.
+
+**Sound**
+
+- Which sound wins when many are asked for is Sound playback and mix's
+  rule 18; a blow on a hero from behind and a stagger are raised to Tell so
+  that they are not the ones dropped.
+- No cue here repeats on a timer (its rule 20).
+- Every Tell above has a mark on screen (its rule 21).
+
+📌 **Asset Spec**: Visual/Audio requirements are defined. After the art bible
+is approved, run `/asset-spec system:hits-damage-and-defence` to produce
+per-asset visual descriptions, dimensions and generation prompts from this
+section.
+
+## Game Feel
+
+### Feel Reference
+
+A heavy weapon landing in Dark Souls: there is one moment you can point to,
+the thing struck visibly reacts, and you know whether you were in reach.
+With it, the arithmetic of Might and Magic VI: small whole numbers the
+player can add up afterwards. Not the trade of an action game with health
+bars only, where numbers tick down, nothing reacts and nobody can say why
+one blow did more than the last.
+
+### Input Responsiveness
+
+This system reads no input. Its part in the chain from the hand to the
+result is the time between a strike being issued and its results being
+known.
+
+| Action | Max Input-to-Response Latency (ms) | Frame Budget (at 60fps) | Notes |
+|--------|-----------------------------------|------------------------|-------|
+| A reach, burst or direct strike: issued to harm applied and announced | 0 added | The same frame | Rule 27. 31 can therefore show the result on the next drawn picture |
+| A shot: contact to harm applied and announced | 0 added | The step in which its path meets the receiver | Rule 8 |
+
+### Animation Feel Targets
+
+This system owns no animation. It asks three things of the systems that do:
+
+| Asked of | What | Why |
+|----------|------|-----|
+| 8 and 12 | A strike is issued on one stated moment of the animation, the end of the wind-up, and on no other | Rule 6: the player learns one moment for each blow |
+| 12 and 13 | Every creature has a flinch, a larger flinch and a stagger that can be told apart at fighting distance | Rules 15 and 21 |
+| 8, 11 and 12 | The ground a burst will cover is shown before it goes off, and a shot is aimed in the open | Rules 8 and 9 give no second chance once the moment comes |
+
+### Impact Moments
+
+Proposals for 31, which owns them. Times are on the interface clock.
+
+| Impact Type | Duration (ms) | Effect Description | Configurable? |
+|-------------|--------------|-------------------|---------------|
+| A glancing blow on a creature | 80 | Small mark, slight flinch | 31's |
+| A solid blow on a creature | 120 | Mark and flinch | 31's |
+| A telling blow on a creature | 200 | Large mark, large flinch; at most a brief slowing of the world | 31's, with an option to turn the slowing off |
+| A blow on a hero | 150 | Portrait flinch, edge mark | 31's and 30's |
+| A stagger | 300 | The reel, and the act shown broken | 31's, 30's and 8's |
+
+### Weight and Responsiveness Profile
+
+- **Weight**: heavy. A blow is one event with one result, and the result is
+  whole numbers large enough to feel: a front hero loses a sixth of their
+  health to a heavy blow, not a hundredth.
+- **Player control**: none inside a blow; all of it before. Once the moment
+  comes, where the bodies stand has decided it.
+- **Snap quality**: crisp. The result exists in the frame of the blow.
+- **Acceleration model**: none. There is no wind-up here and no fade-out;
+  those are 8's and 12's.
+- **Failure texture**: when the player gets it wrong they were in reach, or
+  they let something get behind them, or they started a long act in front of
+  a heavy blow. Each of those can be seen at the moment it happens and read
+  back afterwards in the account.
+
+### Feel Acceptance Criteria
+
+These are questions for a playtest in the combat room, not automated tests.
+
+- [ ] After fifteen minutes, testers asked "why did that blow miss?" answer
+      with where something was standing, never with luck.
+- [ ] Testers can say which row a blow fell on without looking at the
+      health bars.
+- [ ] Testers who are hit from behind turn or move within the next two
+      seconds, without being told what the back row is.
+- [ ] Testers tell a glancing blow from a telling one by eye and ear, with
+      harm numbers switched off.
+- [ ] Testers who meet an immune creature say something like "that does
+      nothing to it", and do not say "I keep missing".
+- [ ] No tester calls the fights "random" or "a slot machine".
+- [ ] Testers start waiting for a creature's recovery before committing the
+      Hewer, without being told that open creatures take more.
+- [ ] No tester loses a hero from full health to something they say they
+      could not see coming.
+
+`game-designer` and `gameplay-programmer` lenses applied by the authoring
+agent.
+
+## UI Requirements
+
+This system puts nothing on the screen itself. It needs these things from
+screens that other systems own.
+
+| Information | Where | When it changes | Condition |
+|---|---|---|---|
+| Which two heroes are the front row and which two the back | 30 HUD, in how the four portraits are arranged or marked | Never during play, while slots are fixed | Always visible. Not by colour alone |
+| Which hero a blow fell on, from the front or from behind, and how cleanly | 30 and 31: the portrait and the edge of the picture | At each blow | Readable without numbers |
+| That a hero was staggered and lost an act | 30, with 8 | At each stagger | Told apart from an ordinary hit |
+| Harm as a number at the point of a blow | 31 | At each blow | An option, off or on. The game must be readable with it off |
+| The account of a recent blow: every part of rule 25 | 31 or 32 Hero menus | Kept for the last 32 hits | Reachable while the world is stopped, within two steps from the pause screen or a hero's sheet. Wording for a player, not field names |
+| A hero's six stats from this system, with every modifier | 32 Hero menus | When a modifier changes | Heroes and party's rule 17 already requires the list; the starting kit appears in it by its label |
+| A creature's armour, wards and immunities, as far as the party has learned them | 13 Creature roster and threat reading | 13's to say | Pillar 2 asks that a monster "read as too strong before it is fought"; how much is told in numbers is 13's |
+
+Every word shown is text for the writer and must be translatable: the three
+qualities, "turned", "immune", the names of the six stats and of the kinds
+of harm.
+
+> **📌 UX Flag — Hits, Damage and Defence**: This system has UI requirements.
+> In Pre-Production, run `/ux-design` to create a UX spec for the HUD and for
+> the screen that shows the account of a blow **before** writing epics.
+> Stories that reference UI should cite `design/ux/[screen].md`, not this
+> document directly.
+
+## Cross-References
+
+| This Document References | Target GDD | Specific Element Referenced | Nature |
+|--------------------------|-----------|----------------------------|--------|
+| "Change health" with a whole amount and a reason; the answer with what was really applied | `design/gdd/heroes-and-party.md` | Rule 8 and formula 6 | Data dependency |
+| Standing and Down; a Down hero is not chosen | `design/gdd/heroes-and-party.md` | Rule 9 | Rule dependency |
+| The party is down, counted at the end of the frame | `design/gdd/heroes-and-party.md` | Rule 10 | Rule dependency |
+| Slots 1 to 4 and that they are fixed | `design/gdd/heroes-and-party.md` | Rule 1 | Rule dependency |
+| Edge of Brawn, Aim, Quickness and Fortune | `design/gdd/heroes-and-party.md` | Rules 4 and 6; formula 2, `attribute_edge` | Data dependency |
+| Six stats added to the catalogue at tier 2; modifiers; how they combine | `design/gdd/heroes-and-party.md` | Rules 12 to 16; formula 1, `stat_final` | Rule dependency |
+| Nothing hidden; Fortune only on rolls that are explained | `design/gdd/heroes-and-party.md` | Rules 4 and 17 | Rule dependency |
+| The health limit a fall takes a share of | `design/gdd/heroes-and-party.md` | Formula 3, `max_health_base`, and its modifiers | Data dependency |
+| The first party and its callings | `design/gdd/heroes-and-party.md` | Rules 3 and 22 | Data dependency |
+| `harm_cap` equals `pool_limit_cap` | `design/gdd/heroes-and-party.md` | Constant `pool_limit_cap`, 999 | Data dependency |
+| The party's body: radius, height, place and facing | `design/gdd/party-movement-and-camera.md` | Rules 1 and 22; `body_radius`, `body_height` | Data dependency |
+| A push, its limit and its fading | `design/gdd/party-movement-and-camera.md` | Rule 15; `push_speed_max` | Rule dependency |
+| The landing announcement with the height fallen | `design/gdd/party-movement-and-camera.md` | Rules 11 and 22 | State trigger |
+| The return to safe ground and its causes | `design/gdd/party-movement-and-camera.md` | Rule 17 | State trigger |
+| Pressing through a creature puts bodies inside each other | `design/gdd/party-movement-and-camera.md` | Rule 14 | Rule dependency |
+| The view line, for where a hero's shot is aimed | `design/gdd/party-movement-and-camera.md` | Rule 21 | Data dependency |
+| The world clock, and that it holds still unless Running | `design/gdd/game-flow.md` | Rules 4 and 5 | Rule dependency |
+| The step limit a shot's path is tested over | `design/gdd/game-flow.md` | Rule 6; `max_world_step` | Rule dependency |
+| Nothing is kept to happen when the world runs again | `design/gdd/game-flow.md` | Rule 14 | Rule dependency |
+| A fight is not a mode | `design/gdd/game-flow.md` | Rule 13 | Rule dependency |
+| Slowing the world to mark a blow | `design/gdd/game-flow.md` | Rule 7 | Rule dependency |
+| Groups and importance of the sounds asked for; a visible equivalent for every Tell | `design/gdd/sound-playback-and-mix.md` | Rules 3, 5, 18, 20 and 21 | Rule dependency |
+| When a blow is struck; open and covering heroes; what a stagger costs | 8 Hero actions (not yet written) | Its acts | Ownership handoff |
+| Creature strikes, bodies and openings | 12 Creature behaviour (not yet written) | Its acts | Ownership handoff |
+| Creature stats, health, immunities | 13 Creature roster and threat reading (not yet written) | Its data | Ownership handoff |
+| Laying a condition on a receiver that was hit; harm over time | 10 Conditions (not yet written) | Its rules | Ownership handoff |
+| Kinds of harm beyond bodily | 11 Spells and schools (not yet written) | Its schools | Ownership handoff |
+| What replaces the starting kit | 22 Items, equipment and inventory (not yet written) | Its equipment | Ownership handoff |
+
+## Acceptance Criteria
+
+Each criterion names the kind of proof it needs. **Logic** is an automated
+test of the arithmetic with made-up inputs and no world. **Integration** is
+an automated test in the engine, in a **test place**: a flat floor, a wall, a
+ledge and a pit of stated sizes. **Visual** needs a picture kept in
+`production/qa/evidence/`.
+
+Unless a criterion says otherwise: every knob is at its starting value; the
+test supplies every roll; the party is the first party of Heroes and party's
+rule 22 with the starting kit, at full health, standing on the flat floor and
+facing north; a **stand-in creature** has radius 0.35 m, height 1.6 m, 100
+health, all six stats 0, Fortune edge 0, no immunity and side `hostile`; a
+strike is a reach of range 1.4 m and half-angle 35°, of kind `bodily`, that
+does not use might, rolls quality, has lean 0, most receivers 1, falls on
+`one`, jolt 0 and push 0. Distances are checked to within 0.02 m, angles to
+within 0.1° and times to within one step of the world clock.
+
+`qa-lead` lens applied by the authoring agent against the rules, formulas and
+edge cases as written in this file. What it found is listed after the
+criteria.
+
+**Receivers, sides and strikes**
+
+- [ ] **AC-01** (rules 1 and 20, Integration, with Heroes and party)
+  **GIVEN** a stand-in creature 1 m in front of the party, **WHEN** it
+  issues a strike of harm 10 to 10 that does not roll quality and it falls
+  on Aldith, **THEN** "change health" is called exactly once, for Aldith,
+  with -6 and the reason "blow", and no other system's health call is made
+  by this system in that frame.
+- [ ] **AC-02** (rule 2, Integration) **GIVEN** a stand-in creature marked
+  untouchable standing 1 m in front of the party, **WHEN** a hero strikes,
+  **THEN** the answer is "touched nothing" and a whiff is announced.
+- [ ] **AC-03** (rule 3, Integration) **GIVEN** two stand-in creatures 1 m
+  and 2 m from the party, **WHEN** a hero issues a burst of radius 5 m
+  centred on the party's own body with most receivers 8, **THEN** both
+  creatures are hit and no hero is. **GIVEN** a creature whose reach touches
+  both the party and another creature, **THEN** only the party is hit.
+- [ ] **AC-04** (rule 5, Logic) **GIVEN** a strike with low harm 12 and high
+  harm 8, or an unknown kind, or an empty label, or a lean of 41, or a push
+  of 9 m/s, **WHEN** it is issued, **THEN** in each case it is refused and
+  reported with the issuing system's name, nobody is harmed and nothing is
+  announced.
+
+**Touching**
+
+- [ ] **AC-05** (rule 7 and formula 1, Logic) **GIVEN** a stand-in creature
+  1.9 m from the party's middle, **WHEN** a hero strikes with the creature
+  30° to the right, **THEN** it is touched; at 50° it is not; at 45.4° it
+  is; at 45.8° it is not (the edge is at 45.61°). **GIVEN** the creature
+  dead ahead, **THEN** at 2.12 m it is touched and at 2.18 m it is not (the
+  edge is at 2.15 m). **GIVEN** formula 1 handed a gap exactly equal to the
+  range and an off-angle exactly equal to the half-angle, **THEN** it
+  touches.
+- [ ] **AC-06** (rule 7, Integration) **GIVEN** a stand-in creature on a
+  ledge with its feet 2.3 m above the party's feet and 1 m away on the
+  flat, **WHEN** a hero strikes, **THEN** it is not touched. With its feet
+  2.1 m above, it is.
+- [ ] **AC-07** (rule 11, Integration) **GIVEN** a wall between the party
+  and a stand-in creature 1 m away, **WHEN** a hero strikes, **THEN** the
+  creature is not touched. **GIVEN** no wall and a second stand-in creature
+  standing between them, **WHEN** a hero strikes with most receivers 2,
+  **THEN** both are hit.
+- [ ] **AC-08** (rule 7 and Party movement and camera's rule 14,
+  Integration) **GIVEN** the party pressing through a stand-in creature so
+  that their middles are 0.3 m apart, and the party facing directly away
+  from it, **WHEN** a hero strikes, **THEN** the creature is hit.
+- [ ] **AC-09** (rule 12, Logic) **GIVEN** a stand-in creature in reach,
+  **WHEN** 1,000 strikes are resolved with rolls drawn at random, **THEN**
+  1,000 land. **GIVEN** the creature 0.05 m beyond reach, **THEN** none of
+  1,000 lands.
+- [ ] **AC-10** (rule 13, Logic) **GIVEN** three stand-in creatures in
+  reach at 5° right, 20° right and 12° left, **WHEN** a hero strikes with
+  most receivers 1, **THEN** the one at 5° is hit; with most receivers 2,
+  the ones at 5° and 12°. **GIVEN** two at the same angle, **THEN** the one
+  with the smaller gap is hit.
+
+**Shots, bursts and direct strikes**
+
+- [ ] **AC-11** (rule 8, Integration) **GIVEN** a stand-in creature 10 m
+  ahead, **WHEN** a hero looses a shot of speed 20 m/s, radius 0.1 m and
+  range 30 m at it, **THEN** it resolves on the creature 0.5 s later on the
+  world clock. The same holds when every step of the world clock is at Game
+  flow's step limit.
+- [ ] **AC-12** (rule 8, Integration) **GIVEN** creature A 10 m from the
+  party with creature B standing between them and a dead creature lying
+  beyond B, **WHEN** A looses a shot at the party, **THEN** it resolves on
+  the party. **GIVEN** a wall 5 m along a shot's path, **THEN** it is spent
+  there and a whiff is announced with that place. **GIVEN** nothing in its
+  path, **THEN** it is spent at 30 m.
+- [ ] **AC-13** (rule 8, Logic) **GIVEN** a shot loosed by a striker whose
+  `might` is 4, on a strike that uses might, **WHEN** the striker's `might`
+  becomes 10 while the shot flies, **THEN** the harm is worked out with 4.
+  **WHEN** the striker goes down while it flies, **THEN** it still resolves.
+- [ ] **AC-14** (rules 8 and 27, Integration, with Game flow) **GIVEN** a
+  shot in flight, **WHEN** the level in force is Stopped for 2 s and then
+  Running, **THEN** the shot has not moved during the 2 s and goes on
+  afterwards. **WHEN** a strike is issued while Stopped, **THEN** it is
+  refused and reported.
+- [ ] **AC-15** (rule 8, Logic) **GIVEN** 64 shots in flight, **WHEN** a
+  65th is issued, **THEN** it is refused and reported, and the 64 fly on.
+- [ ] **AC-16** (rule 9 and formula 9, Integration) **GIVEN** a burst of
+  radius 3 m on the floor, **WHEN** its centre is 3.2 m from the party's
+  middle, **THEN** the party is hit; at 3.5 m it is not; at 3.2 m with a
+  pillar between, it is not. **GIVEN** nine stand-in creatures inside a
+  burst with most receivers 8, **THEN** the eight nearest its centre are
+  hit.
+- [ ] **AC-17** (rule 10, Integration) **GIVEN** Aldith Down and a wall
+  between the party and everything else, **WHEN** a direct strike of harm 5
+  to 5 that ignores armour names Aldith and Tobin, **THEN** Tobin loses 5
+  and Aldith is not called.
+
+**Who in the party**
+
+- [ ] **AC-18** (rule 14 and formula 2, Integration) **GIVEN** a stand-in
+  creature 1 m from the party, **WHEN** it strikes from 70° to the party's
+  left, **THEN** a front-row hero is hit; from 99.5°, a front-row hero;
+  from 100.5°, a back-row hero. **WHEN** a shot arrives from 130°, **THEN**
+  a back-row hero is hit. **WHEN** a burst goes off 0.1 m from the middle of
+  the party's body, **THEN** a front-row hero is hit. **GIVEN** formula 2
+  handed a source bearing of exactly 100 (a Logic test), **THEN** the blow
+  comes from the front.
+- [ ] **AC-19** (rule 14, Logic) **GIVEN** a blow from the front that does
+  not roll quality, of harm 10 to 10, **WHEN** it falls on `one` and the
+  test supplies the choice, **THEN** the hero supplied is hit, and over
+  10,000 choices drawn at random each front hero is chosen between 48% and
+  52% of the time. **WHEN** it falls on `row`, **THEN** Aldith loses 6 and
+  Corm 7. **WHEN** it falls on `all`, **THEN** Aldith loses 6, Corm 7, Wenna
+  8 and Tobin 10.
+- [ ] **AC-20** (rule 14, Integration) **GIVEN** Aldith Down, **WHEN** 100
+  blows from the front fall on `one`, **THEN** all fall on Corm. **GIVEN**
+  Aldith and Corm Down, **THEN** blows from the front fall on Wenna or
+  Tobin, and a blow on `row` falls on both. **GIVEN** all four Down,
+  **THEN** the party is not touched.
+- [ ] **AC-21** (rule 14, Logic) **GIVEN** Aldith marked as covering,
+  **WHEN** 100 blows from the front fall on `one`, **THEN** all fall on
+  Aldith. **WHEN** the blows come from behind, **THEN** none falls on her.
+  **WHEN** she is Down, **THEN** frontal blows fall on Corm.
+
+**Quality**
+
+- [ ] **AC-22** (rule 15, formulas 3 and 4, Logic) **GIVEN** a striker with
+  `keenness` 4 and a receiver with `slip` 8, **WHEN** the roll is 24,
+  **THEN** the blow is glancing; 25, solid; 99, solid; 100, telling.
+  **GIVEN** the receiver also open, **THEN** the blow is telling and no
+  number is drawn for quality; the same holds with `keenness` -100 and a
+  strike lean of -40. **GIVEN** an open receiver and a strike that does not
+  roll quality, **THEN** the blow is solid.
+- [ ] **AC-23** (formula 3, Logic) **GIVEN** `keenness` 100 and `slip`
+  -100, **THEN** the lean is 40, a roll of 55 is solid and 56 is telling.
+  **GIVEN** `keenness` -100 and `slip` 100, **THEN** the lean is -40, a roll
+  of 60 is glancing and 61 is solid. **GIVEN** a striker whose Fortune edge
+  is 3 against a receiver's 0 and nothing else, **THEN** the lean is 6.
+- [ ] **AC-24** (rule 5, Logic) **GIVEN** a strike that does not roll
+  quality, **WHEN** it lands, **THEN** the blow is solid and no number is
+  drawn for quality.
+
+**Harm**
+
+- [ ] **AC-25** (rule 17 and formula 5, Logic) **GIVEN** a striker with
+  `might` 4, a strike of 14 to 22 that uses might, and a receiver with
+  `armour` 2, **WHEN** the harm roll is 17 and the blow solid, **THEN** the
+  harm is 19. **GIVEN** `might` 0, a strike of 4 to 7, `armour` 6, a roll
+  of 5 and a glancing blow, **THEN** the harm is 1. **GIVEN** a strike of
+  18 to 26, `armour` 0, a roll of 22 and a telling blow, **THEN** the harm
+  is 33. **GIVEN** an added kind that armour does not meet, a roll of 10,
+  solid, and a ward of -50 against it, **THEN** the harm is 15.
+- [ ] **AC-26** (formula 5 at its edges, Logic) **GIVEN** a roll of 0,
+  `might` -20, glancing, `armour` 200 and a ward of 90, **THEN** the harm is
+  1. **GIVEN** a roll of 999, `might` 200, telling, no armour and a ward of
+  -100, **THEN** the harm is 999. **GIVEN** a blow of 8 after quality,
+  **THEN** against `armour` 5 the harm is 3, against 6 it is 2, and against
+  10 it is 2.
+- [ ] **AC-27** (rules 17 and 21, Integration) **GIVEN** a strike whose
+  high harm is 0, with jolt 50 and push 4 m/s, **WHEN** it lands solid on
+  Corm, **THEN** "change health" is not called, Corm is staggered and the
+  party is pushed.
+- [ ] **AC-28** (rule 18, Integration) **GIVEN** a stand-in creature immune
+  to `bodily`, **WHEN** a hero's blow with jolt 100 and push 8 m/s lands on
+  it, **THEN** the hit is reported as landed and immune with harm 0, "take
+  harm" is not called, the creature is neither staggered nor pushed, and no
+  whiff is announced.
+- [ ] **AC-29** (rule 18, Logic) **GIVEN** a system that adds the kind
+  `fire` at start-up, **THEN** heroes and creatures each have a stat
+  `ward_fire` whose final value is 0. **GIVEN** a second system adding
+  `fire`, **THEN** it is refused and reported.
+- [ ] **AC-30** (rule 20, Logic) **GIVEN** a stand-in creature with 5
+  health, **WHEN** a blow worked out at 19 lands, **THEN** the answer shows
+  harm worked out 19, harm taken 5, and that it went down.
+
+**Stagger and push**
+
+- [ ] **AC-31** (rule 21 and formula 6, Logic) **GIVEN** a strike with jolt
+  50, **WHEN** it lands solid on Aldith (footing 45), **THEN** she is
+  staggered; glancing, she is not. **GIVEN** jolt 10 on Tobin (footing 15),
+  **THEN** solid does not stagger him and telling does. **GIVEN** jolt 0 on
+  a receiver with footing 0, **THEN** it is not staggered. **GIVEN** jolt
+  100, telling, on a receiver with footing 151, **THEN** it is not
+  staggered.
+- [ ] **AC-32** (rule 21, Integration, with Game flow) **GIVEN** a receiver
+  staggered at time 0, **WHEN** a second blow that would stagger lands at
+  1.4 s, **THEN** it does its harm and does not stagger; at 1.6 s it does.
+  **WHEN** the world is Stopped for 5 s in between, **THEN** those 5 s do
+  not count.
+- [ ] **AC-33** (rule 22, Integration, with Party movement and camera)
+  **GIVEN** a stand-in creature due north of the party, **WHEN** its strike
+  with push 6 m/s lands solid on a hero, **THEN** Party movement and camera
+  receives one push, due south to within 1°, at 6 m/s. **WHEN** it lands
+  glancing, **THEN** none. **WHEN** it falls on `all` and lands on four
+  heroes, **THEN** one.
+
+**Falls**
+
+- [ ] **AC-34** (rule 23 and formula 7, Integration, with Party movement
+  and camera) **GIVEN** a landing announced with 9 m fallen, **THEN** Aldith
+  loses 39, Corm 34, Wenna 23 and Tobin 13, each with the reason "fall".
+  **GIVEN** 3.0 m, **THEN** nobody is called. **GIVEN** 3.5 m, **THEN** they
+  lose 4, 3, 2 and 2. **GIVEN** 40 m, **THEN** Aldith loses 98 and Tobin 33
+  and all four are still Standing. **GIVEN** Aldith with `ward_bodily` 50
+  and `armour` 20 and a fall of 9 m, **THEN** she still loses 39.
+- [ ] **AC-35** (rule 23 and formula 8, Integration) **GIVEN** Aldith at 60
+  health, Tobin at 4, Corm at 1 and Wenna Down, **WHEN** the party is
+  returned to safe ground because it fell out of the area, **THEN** Aldith
+  is left with 43, Tobin with 1, and Corm and Wenna are not called.
+  **WHEN** the cause is being stuck in something solid, **THEN** nobody is
+  called.
+- [ ] **AC-36** (rule 23, Integration) **GIVEN** a landing of 9 m and a
+  return 0.5 s later, **THEN** Aldith loses 39 and then nothing more.
+  **GIVEN** a landing of 3.5 m and a return 0.5 s later, **THEN** she loses
+  4 and then 13. **GIVEN** the same two 1.5 s apart, **THEN** she loses 4
+  and then 17.
+
+**Stats**
+
+- [ ] **AC-37** (rule 24 and formula 10, Integration, with Heroes and
+  party) **GIVEN** the first party when "party ready" is announced,
+  **THEN** the final values are: Aldith `might` 2, `keenness` 0, `slip` -4,
+  `armour` 4, `footing` 45; Corm 4, 0, 0, 3, 30; Wenna 0, 4, 4, 2, 20; Tobin
+  -2, 0, 0, 0, 15; and every `ward_bodily` is 0. **WHEN** Corm's natural
+  Brawn is raised to 22, **THEN** his `might` is 6. **WHEN** a test source
+  adds a flat +3 to Corm's `armour`, **THEN** a blow of 10 that does not
+  roll quality costs him 4.
+- [ ] **AC-38** (rule 24, Integration) **GIVEN** the first party, **WHEN**
+  Heroes and party lists Aldith's `armour`, **THEN** one modifier of +4
+  labelled "Starting kit" is listed. **THEN** Wenna has no modifier on
+  `footing`. **GIVEN** a system standing in for Items, equipment and
+  inventory is present at start-up, **THEN** no hero has a "Starting kit"
+  modifier.
+
+**Chance, the account, and what is told**
+
+- [ ] **AC-39** (rule 25, Logic) **GIVEN** the blow of AC-25's first case,
+  **THEN** its account holds the label, the striker, the receiver, the
+  quality roll, each part of the lean by name, 17 of 14 to 22, might 4, the
+  multiplier 1, armour 2 with the leak not applied, ward 0, harm 19, taken
+  19, the jolt against the footing, and the push. **WHEN** 33 hits have
+  been resolved, **THEN** 32 accounts are kept and the first is gone.
+- [ ] **AC-40** (rule 25, Logic) **GIVEN** the same starting number for the
+  source of chance and the same strikes in the same order, **WHEN** the
+  sequence is run twice, **THEN** every hit is identical.
+- [ ] **AC-41** (rule 26, Integration, with Heroes and party) **GIVEN** a
+  strike that falls on `row` and lands on Aldith and Corm, **THEN** these
+  come in this order: "health changed" for Aldith, "health changed" for
+  Corm, then one "strike resolved" listing both hits; and the issuing
+  system's answer lists both. **GIVEN** a blow of 10 after quality against
+  `armour` 5, **THEN** the hit says turned; against `armour` 4 it does not.
+- [ ] **AC-42** (rule 27, Integration) **GIVEN** a hero and a stand-in
+  creature that each issue, in the same frame, a strike that will put the
+  other down, **THEN** both go down. **GIVEN** a creature that died in the
+  frame before, **WHEN** it issues a strike, **THEN** it is refused.
+- [ ] **AC-43** (rule 27, Integration) **GIVEN** one scripted fight with
+  supplied rolls and scripted movement, **WHEN** it is run with the world
+  clock stepping 30, 60 and 144 times a second, **THEN** the three lists of
+  hits and harm are identical.
+- [ ] **AC-44** (rules 28 and 29, Integration) **GIVEN** a shot in flight,
+  **WHEN** the game is saved and that save loaded, **THEN** no shot exists.
+  **WHEN** the party leaves the area, **THEN** the shot is spent and no
+  whiff is announced.
+- [ ] **AC-45** (rule 27, with Game flow's own criterion, Data) **GIVEN**
+  this system's code, **WHEN** it is searched for any reading of time other
+  than the world clock, **THEN** none is found.
+
+**Readability and cost**
+
+- [ ] **AC-46** (Visual/Audio Requirements, Visual) **GIVEN** the combat
+  room's stand-in feedback and ten pictures in grey tones, two each of a
+  glancing blow, a solid blow, a telling blow, a turned blow and a blow on
+  an immune creature, **WHEN** a tester who has played for fifteen minutes
+  sorts them, **THEN** all ten are sorted correctly. The pictures are kept.
+- [ ] **AC-47** (cost, Integration) **GIVEN** 16 receivers, 32 instant
+  strikes issued in one frame and 64 shots in flight, **WHEN** the frame is
+  timed on the reference machine, **THEN** this system uses no more than
+  0.5 ms. No reference machine has been named, so this criterion is NOT
+  ASSESSED until the technical director names one.
+
+**What the QA lens found**
+
+- Every rule from 1 to 29 and every formula from 1 to 10 has a criterion,
+  except these, which are covered only as stated: rule 4 (through AC-18 to
+  AC-21), rule 6 (through the shape criteria), rule 16 (through AC-22; when
+  a receiver is open is 8's and 12's to test), rule 19 (through AC-26).
+- AC-46 depends on feedback that 31 owns and that does not exist yet. It is
+  written here because the rules fail without it; 31 should carry its own
+  copy.
+- AC-47 cannot be run today.
+- The Feel Acceptance Criteria are playtest questions and are not counted
+  here.
+
+## Open Questions
+
+The project has no dates, so each deadline is the piece of work that needs
+the answer. The first three are the owner's: they shape the whole game and
+were decided here without asking (see Overview).
+
+| Question | Owner | Deadline | Resolution |
+|----------|-------|----------|-----------|
+| **No roll to hit.** A blow lands if it touches; dice decide only glancing, solid or telling (rules 12 and 15). The party games this one looks back to rolled to hit. Is this the game the owner wants? | Owner | Before 8 Hero actions is designed | Decided here: no roll. Stands until overruled |
+| **Two rows, and facing decides who is hit** (rule 14). Slots 1 and 2 take blows from the front; 3 and 4 take blows from behind. The older games let any hero be hit. | Owner | Before 8 and 30 are designed | Decided here: two rows. Stands until overruled |
+| **A fall costs each hero a share of their health; walking into a chasm costs 15% and never kills** (rule 23). | Owner | Before the first place with a real drop is built | Decided here. Stands until overruled |
+| Should the player be able to change which hero stands in which slot? Under rule 14 it now matters a great deal. Heroes and party fixed the slots and asked this question; the authoring agent's view is yes, from a hero menu with the world stopped, at no cost. | 8 Hero actions and 32 Hero menus; then the owner | When 32 is designed | Open |
+| Creative director's concern (1): Player Fantasy says "Every blow has a reason", and which of two heroes takes a blow is a coin toss. Is one of two heroes at random right for a blow on `one`, or should the nearer shoulder take it (slot 1 for a blow from the left, slot 2 from the right)? Random is simpler to play; the shoulder rule gives the player more to do and more to watch. | Game designer | In the combat room | Open |
+| How many creatures of a pack may strike within a short time? Nothing here limits it. Five bites in one second on the back row would leave no time to react. | 12 Creature behaviour | When it is designed | Open |
+| Creative director's concern (2): is walking backwards out of every blow too safe? It depends on creatures' reach and how fast they close. If it is, a monster too strong for now can be worn down by patience alone, and Pillar 2's gate is gone. | 12 and 13 | In the combat room | Open |
+| Does any blow need to stay dangerous for a stretch of time? Rule 6 says none does. If stepping out at the last instant proves too easy, a held reach is the fix. | Game designer | In the combat room | Open |
+| Do heroes get a guard? This document gives 8 two hooks, cover (rule 14) and modifiers on `armour`, `slip` and `footing`, and designs no guard itself. | 8 Hero actions | When it is designed | Open |
+| What does a stagger cost a hero, and a creature? This document only announces it. | 8 and 12 | When each is designed | Open |
+| When is a hero open? Rule 16 leaves it to 8, and under rule 16 a blow on an open hero is telling every time. If heroes are open through every wind-up and recovery, a pack makes every act costly. If they are never open, the only price of a mistimed act is the stagger. | 8 Hero actions | When it is designed | Open |
+| Is a sure telling blow on an open receiver too much, for either side? The first draft gave an opening +25 on the roll, which made 30 blows in 100 telling. The creative-director check found that Player Fantasy's moment was then delivered three times in ten, and rule 16 was changed. `telling_mult` is the knob. | Game designer | In the combat room | Open |
+| Pillar 2 is carried here by a yardstick that binds nobody (Formulas, "Yardsticks"). Nothing in these rules makes a creature too strong for now, or makes it read so. 13 must set the harm, the health and the reading. Creative director's concern (3). | 13 Creature roster and threat reading | When it is designed | Open |
+| Does a creature standing in the way stop another creature's shot? Under rule 8 it does not. | 12 and 13 | In the combat room | Open |
+| Can the party's own bursts harm the party? Under rule 3 they cannot unless a spell's data says so. | 11 Spells and schools | When it is designed | Open |
+| Which kinds of harm exist beyond `bodily`? | 11 Spells and schools | When it is designed | Open |
+| What flies off a struck creature? The art bible has no rule on blood. The authoring agent's proposal is none: chips, tufts and dust. | Art director; then the owner | Before 31 is designed | Open |
+| Does a telling blow slow the world for a moment? | 31 Combat presentation and feedback | When it is designed | Open |
+| Where does the player read the account of a blow? | 31 and 32 | When each is designed | Open |
+| A blow loaded from a save and struck again may land differently, because the source of chance is not saved (rule 28). Is that acceptable? | Owner | Before 27 Save and load is designed | Open. The authoring agent's view: yes |
+| Heroes and party's catalogue gives each stat one kind of bearer. This document enters each of its six stats once for heroes and once for creatures under the same name. Can the catalogue hold that? | 7 Heroes and party; technical director | Before the first story for this system | Open |
+| Can the pinned engine test a shot's swept path against the world, and cast the rays that sight needs, within the cost AC-47 allows? NOT SOURCEABLE in part: `docs/engine-reference/godot/modules/physics.md` covers a single ray cast (`intersect_ray`) and says Jolt is the default engine; it has nothing on swept shapes or on the cost of many rays in a frame. This design needs no other physics query: whether a strike touches a body is arithmetic on positions. A shot's path can be tested as a ray with the shot's radius added in arithmetic, if a swept shape proves unsuitable. | Technical director, in an architecture decision record | Before the first story for this system | Open |
+| Every number here is untested. The harm of weapons and creatures, which this document only illustrates, decides whether these values are right. | Systems designer, with 8 and 13 | In the combat room | Open |
+| Grit is not read by this system. Heroes and party gives it the health pool and "shrugging off harm to the body", and names 7 and 10 as its readers. If the combat room shows the front row needs more than armour, Grit could feed `footing`. | Systems designer | In the combat room | Open |
+| No reference machine is named, so AC-47 cannot be assessed. | Technical director | Before the first story for this system | Open |

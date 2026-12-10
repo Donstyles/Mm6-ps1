@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Created**: 2026-12-08
-> **Last Updated**: 2026-12-08
+> **Last Updated**: 2026-12-10
 > **Source Concept**: design/gdd/game-concept.md
 > **Technical Director Review (TD-SYSTEM-BOUNDARY)**: CONCERNS 2026-12-08. Map changes applied; the changed map was not re-reviewed. Remaining items are under "Contracts each design document must state".
 > **Producer Review (PR-SCOPE)**: OPTIMISTIC 2026-12-08. The owner applied the combat-first tiering; the other suggestions are under "Priority Tiers".
@@ -231,7 +231,7 @@ commas.
 | 6 | Game flow (inferred) | Core | MVP | Designed | [game-flow.md](game-flow.md) | 1 Input and bindings |
 | 7 | Heroes and party | Gameplay | MVP | Designed | [heroes-and-party.md](heroes-and-party.md) | — |
 | 8 | Hero actions | Gameplay | MVP | Not Started | — | 1 Input and bindings; 2 Party movement and camera; 7 Heroes and party; 9 Hits, damage and defence; 10 Conditions |
-| 9 | Hits, damage and defence (inferred) | Gameplay | MVP | Not Started | — | 7 Heroes and party |
+| 9 | Hits, damage and defence (inferred) | Gameplay | MVP | Designed | [hits-damage-and-defence.md](hits-damage-and-defence.md) | 7 Heroes and party; 2 Party movement and camera; 6 Game flow |
 | 10 | Conditions (inferred) | Gameplay | MVP | Not Started | — | 7 Heroes and party; 9 Hits, damage and defence |
 | 11 | Spells and schools | Gameplay | Vertical Slice | Not Started | — | 7 Heroes and party; 8 Hero actions; 9 Hits, damage and defence; 10 Conditions |
 | 12 | Creature behaviour (inferred) | Gameplay | MVP | Not Started | — | 2 Party movement and camera; 9 Hits, damage and defence; 10 Conditions; 3 World structure and area loading (second pass only) |
@@ -406,7 +406,7 @@ Presentation is interface and feedback that wrap them; Polish is meta.
 
 1. **2 Party movement and camera**: depends on 1, 6, and on 7 for its walking-speed stat (found when it was designed).
 2. **3 World structure and area loading**: depends on 4, 26.
-3. **9 Hits, damage and defence**: depends on 7.
+3. **9 Hits, damage and defence**: depends on 7, and on 2 for the party's body and facing and on 6 for the world clock (both found when it was designed).
 4. **27 Save and load**: depends on 6, 26.
 5. **28 Settings**: depends on 1, 4, 36.
 6. **29 Interface foundation**: depends on 1, 6. The shared rule with Period
@@ -467,8 +467,9 @@ Presentation is interface and feedback that wrap them; Polish is meta.
 | 7 Heroes and party | 13 |
 | 3 World structure and area loading | 10 |
 | 29 Interface foundation | 10 |
-| 1 Input and bindings, 6 Game flow, 8 Hero actions, 9 Hits, damage and defence, 10 Conditions | 7 each |
-| 2 Party movement and camera, 13 Creature roster and threat reading, 22 Items, equipment and inventory, 38 People and conversation | 6 each |
+| 6 Game flow | 8 |
+| 1 Input and bindings, 2 Party movement and camera, 8 Hero actions, 9 Hits, damage and defence, 10 Conditions | 7 each |
+| 13 Creature roster and threat reading, 22 Items, equipment and inventory, 38 People and conversation | 6 each |
 
 Systems nothing depends on: 16, 19, 20, 21, 24, 32, 33, 34, 35, 41, 42, 43, 44,
 45, 46.
@@ -645,10 +646,10 @@ with Creature population (47) after 3 exists.
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 47 |
-| Design docs started | 5 |
+| Design docs started | 6 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 5/13 |
+| MVP systems designed | 6/13 |
 | Vertical Slice systems designed | 0/16 |
 
 ---
@@ -657,13 +658,16 @@ with Creature population (47) after 3 exists.
 
 - [ ] Design MVP-tier systems first, in the order above (`/design-system [system-name]` or `/map-systems next`)
 - [x] After systems 1, 6 and 7 are designed, record the pace and re-estimate. Recorded 2026-12-08: all three were designed within one working day of agent time; the owner's hours were not measured. Writing the documents is not the slow step. The slow steps are the reviews, each of which the owner must start in a fresh session, and the owner's time for questions: the owner asked on 2026-12-08 for far fewer design questions and asked when a level can be seen. No calendar estimate is given from one day of data
-- [ ] Run `/design-review` on each completed GDD. Waiting: `design/gdd/input-and-bindings.md` (system 1), `design/gdd/game-flow.md` (system 6) and `design/gdd/heroes-and-party.md` (system 7), each in a fresh session
+- [ ] Run `/design-review` on each completed GDD. Waiting, each in a fresh session: `design/gdd/input-and-bindings.md` (system 1), `design/gdd/game-flow.md` (system 6), `design/gdd/heroes-and-party.md` (system 7), `design/gdd/sound-playback-and-mix.md` (system 36), `design/gdd/party-movement-and-camera.md` (system 2) and `design/gdd/hits-damage-and-defence.md` (system 9)
 - [ ] When 31 Combat presentation and feedback is designed, decide whether it depends on 1 Input and bindings (vibration) and on 6 Game flow (slowing the world). Neither is listed here
 - [ ] At the next mapping pass, add the relations system 6's document found: 3, 15, 30, 32, 33, 34 and 36 use Game flow's modes or announcements; and decide whether Game flow stays in the Foundation layer now that it depends on 1
 - [ ] Every system in the game world must say in its document that it measures time by Game flow's world clock (`design/gdd/game-flow.md`, rule 5)
 - [ ] At the next mapping pass, add the relations system 7's document found: 2 (walking speed as a stat), 23 (finds that raise an attribute), 27 (saving hero records) and 31 (hearing falls and rises) read Heroes and party
 - [ ] Every document that turns an attribute into a bonus uses edge (`design/gdd/heroes-and-party.md`, formula 2), and every document that adds a modifier gives it a label, says whether it has a stack key and says what ends it (rules 13 to 15)
-- [ ] When 9 Hits, damage and defence is designed, decide whether blows roll to hit; Aim and Fortune in system 7 depend on the answer
+- [x] When 9 Hits, damage and defence is designed, decide whether blows roll to hit; Aim and Fortune in system 7 depend on the answer. Decided 2026-12-10 by the authoring agent, without asking the owner: no roll to hit. A blow lands if it touches; one roll decides glancing, solid or telling. Aim, Quickness and Fortune move that roll and Brawn adds harm (`design/gdd/hits-damage-and-defence.md`, rules 12, 15 and 24). The owner may overrule it
+- [ ] The owner has not ruled on three decisions in `design/gdd/hits-damage-and-defence.md` that shape every fight: no roll to hit; the party stands in two rows and its facing decides which row is hit; a fall costs a share of each hero's health. They are the first three rows of its Open Questions
+- [ ] At the next mapping pass, add the relations system 9's document found: 30 HUD must show the two rows and where a blow fell; 3 World structure and area loading tells it when the party leaves an area; 32 Hero menus is the likely place to read the account of a blow
+- [ ] System 9 has interface requirements (the two rows on the HUD, the account of a blow): run `/ux-design` for those before writing epics. It also asks for hit marks, flinches and sounds: run `/asset-spec system:hits-damage-and-defence` once the art bible is approved
 - [ ] System 7 has interface requirements (hero plates, the hero sheet and its breakdown of every number): run `/ux-design` for those screens before writing epics. It also asks for portraits, voice sets and calling marks: run `/asset-spec system:heroes-and-party` once the art bible is approved
 - [ ] System 1 has interface requirements (the bindings screen, input options, prompts that follow the device): run `/ux-design` for those screens before writing epics
 - [ ] Run `/gate-check technical-setup` when the 13 MVP systems are designed and reviewed

@@ -54,7 +54,7 @@
 #   in any other shape is reported as unsupported layout, with its number.
 
 version: 1
-last_updated: "2026-12-08"
+last_updated: "2026-12-10"
 
 # ─── ENTITIES ────────────────────────────────────────────────────────────────
 # Named game-world objects: enemies, NPCs, characters, factions, bosses.
@@ -289,6 +289,7 @@ formulas:
     referenced_by:
       - design/gdd/heroes-and-party.md
       - design/gdd/party-movement-and-camera.md
+      - design/gdd/hits-damage-and-defence.md
     variables:
       - base
       - flat_total
@@ -311,6 +312,7 @@ formulas:
     source: design/gdd/heroes-and-party.md
     referenced_by:
       - design/gdd/heroes-and-party.md
+      - design/gdd/hits-damage-and-defence.md
     variables:
       - attribute_final
       - attr_baseline
@@ -326,6 +328,7 @@ formulas:
     source: design/gdd/heroes-and-party.md
     referenced_by:
       - design/gdd/heroes-and-party.md
+      - design/gdd/hits-damage-and-defence.md
     variables:
       - base_health
       - grit_final
@@ -427,6 +430,138 @@ formulas:
       modifier on it. Creature behaviour sets creature speeds against this."
     added: 2026-12-08
     revised: ""
+  - name: reach_touches
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    variables:
+      - flat_distance
+      - striker_radius
+      - receiver_radius
+      - range
+      - bearing
+      - half_angle
+      - bands_overlap
+      - sight_clear
+    output_range: [0, 1]
+    expression: "gap = flat_distance - striker_radius - receiver_radius; off_angle = 0 when flat_distance <= receiver_radius, otherwise max(0, bearing - asin(min(1, receiver_radius / flat_distance))); touches when gap <= range and off_angle <= half_angle and bands_overlap and sight_clear"
+    notes: "Formula 1. Whether a swing, bite or thrust touches a body. Yes or no. Bodies are upright cylinders, so this is arithmetic on positions; only sight needs the engine. There is no roll to hit: a strike that touches lands. Hero actions and Creature behaviour set range and half_angle for each strike."
+    added: 2026-12-10
+    revised: ""
+  - name: from_front
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    variables:
+      - source_bearing
+      - front_half_angle
+    output_range: [0, 1]
+    expression: "source_bearing <= front_half_angle"
+    notes: "Formula 2. Whether a blow on the party falls on the front row (slots 1 and 2) or the back row (slots 3 and 4). Yes means the front. Exactly front_half_angle counts as the front. The HUD must show which heroes are in which row."
+    added: 2026-12-10
+    revised: ""
+  - name: lean
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    variables:
+      - keenness
+      - slip
+      - fortune_lean
+      - striker_fortune_edge
+      - receiver_fortune_edge
+      - strike_lean
+      - lean_limit
+    output_range: [-40, 40]
+    expression: "clamp(keenness - slip + fortune_lean * (striker_fortune_edge - receiver_fortune_edge) + strike_lean, -lean_limit, lean_limit)"
+    notes: "Formula 3. What is added to the roll for quality. keenness and slip are stats this document adds to Heroes and party's catalogue; a hero's bases are lean_per_edge for each point of Aim edge and of Quickness edge. Not used against an open receiver."
+    added: 2026-12-10
+    revised: ""
+  - name: quality
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    variables:
+      - roll
+      - lean
+      - glance_line
+      - telling_line
+      - is_open
+    output_range: [0.5, 1.5]
+    expression: "telling when is_open; otherwise with total = roll + lean: glancing when total <= glance_line, telling when total > telling_line, otherwise solid"
+    notes: "Formula 4. How cleanly a landed blow lands; roll is a whole number from 1 to 100. The output is the multiplier on harm and jolt: glance_mult, 1 or telling_mult. At lean 0: 20 in 100 glancing, 75 solid, 5 telling. A blow that rolls quality on an open receiver is telling every time, with no roll."
+    added: 2026-12-10
+    revised: ""
+  - name: harm
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    variables:
+      - rolled
+      - might
+      - uses_might
+      - quality_mult
+      - armour
+      - armour_leak
+      - ward
+      - harm_cap
+    output_range: [1, 999]
+    expression: "raw = max(1, rolled + might * uses_might); struck = raw * quality_mult; through = struck when armour does not apply, otherwise max(struck * armour_leak, struck - armour); harm = clamp(round_half_up(through * (1 - ward / 100)), 1, harm_cap)"
+    notes: "Formula 5. The one arithmetic of harm for heroes and creatures alike. One rounding, at the end. A landed blow never does less than 1. A strike whose high harm is 0, and a blow on a receiver immune to its kind, give 0 without this formula. Weapon, spell and creature harm figures belong to systems 8, 11, 13 and 22."
+    added: 2026-12-10
+    revised: ""
+  - name: staggered
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    variables:
+      - jolt
+      - quality_mult
+      - footing
+      - resting
+      - went_down
+      - immune
+    output_range: [0, 1]
+    expression: "jolt > 0 and round_half_up(jolt * quality_mult) >= footing and not resting and not went_down and not immune"
+    notes: "Formula 6. Whether a blow knocks a receiver out of its act. Yes or no. resting is true for stagger_rest seconds of the world clock after a stagger. What a stagger costs is for Hero actions and Creature behaviour to say. A footing above 150 can never be met."
+    added: 2026-12-10
+    revised: ""
+  - name: fall_harm
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    variables:
+      - height
+      - safe_fall
+      - fall_pct_per_m
+      - fall_pct_max
+      - max_health
+    output_range: [0, 998]
+    expression: "min(ceil(max_health * clamp(fall_pct_per_m * (height - safe_fall), 0, fall_pct_max) / 100), max_health - 1)"
+    notes: "Formula 7. What a fall costs each Standing hero, from the height Party movement and camera announces at a landing. Ignores armour and wards. From full health no fall puts a hero Down. A 9 m fall costs the first party 39, 34, 23 and 13."
+    added: 2026-12-10
+    revised: ""
+  - name: return_harm
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    variables:
+      - max_health
+      - return_pct
+      - health
+    output_range: [0, 998]
+    expression: "min(ceil(max_health * return_pct / 100), health - 1)"
+    notes: "Formula 8. What a return to safe ground costs each Standing hero when the party fell out of an area or came to rest where it cannot stand. Never takes a hero below 1 health. A return because the body was stuck in something solid costs nothing."
+    added: 2026-12-10
+    revised: ""
 
 
 # ─── CONSTANTS ───────────────────────────────────────────────────────────────
@@ -444,6 +579,7 @@ constants:
     referenced_by:
       - design/gdd/game-flow.md
       - design/gdd/party-movement-and-camera.md
+      - design/gdd/hits-damage-and-defence.md
     value: 0.10
     unit: seconds
     notes: "The most the world clock may move forward in one frame. A tuning
@@ -468,6 +604,7 @@ constants:
     source: design/gdd/heroes-and-party.md
     referenced_by:
       - design/gdd/heroes-and-party.md
+      - design/gdd/hits-damage-and-defence.md
     value: 10
     unit: points
     notes: "The attribute value of an ordinary person; edge 0 starts here. A knob, safe 8 to 12."
@@ -478,6 +615,7 @@ constants:
     source: design/gdd/heroes-and-party.md
     referenced_by:
       - design/gdd/heroes-and-party.md
+      - design/gdd/hits-damage-and-defence.md
     value: 4
     unit: points
     notes: "Points of attribute per point of edge. A knob, safe 2 to 6."
@@ -508,6 +646,7 @@ constants:
     source: design/gdd/heroes-and-party.md
     referenced_by:
       - design/gdd/heroes-and-party.md
+      - design/gdd/hits-damage-and-defence.md
     value: 999
     unit: points
     notes: "The highest value max_health or max_mana may take."
@@ -583,6 +722,7 @@ constants:
     source: design/gdd/party-movement-and-camera.md
     referenced_by:
       - design/gdd/party-movement-and-camera.md
+      - design/gdd/hits-damage-and-defence.md
     value: 0.4
     unit: metres
     notes: "Rule 1. Half the width of the one body that stands for the party. Every passage the party is meant to use is at least 1.0 m wide (rule 25)."
@@ -593,6 +733,7 @@ constants:
     source: design/gdd/party-movement-and-camera.md
     referenced_by:
       - design/gdd/party-movement-and-camera.md
+      - design/gdd/hits-damage-and-defence.md
     value: 1.8
     unit: metres
     notes: "Rule 1. The height of the party's body. Every passage the party is meant to use is at least 2.0 m high (rule 25)."
@@ -643,6 +784,7 @@ constants:
     source: design/gdd/party-movement-and-camera.md
     referenced_by:
       - design/gdd/party-movement-and-camera.md
+      - design/gdd/hits-damage-and-defence.md
     value: 8
     unit: metres a second
     notes: "Rule 15. The fastest another system may push the party. A push fades to nothing over 0.3 s and carries the party at most 1.2 m."
@@ -657,6 +799,206 @@ constants:
     unit: metres a second
     notes: "Rule 16. The fastest a lift or other mover that carries the party is expected to move. A faster one is reported as a fault in its data."
     added: 2026-12-08
+    revised: ""
+  - name: glance_line
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 20
+    unit: points of a roll from 1 to 100
+    notes: "Rule 15. A quality total at or below this is a glancing blow. Safe range 0 to 40. Must stay below telling_line."
+    added: 2026-12-10
+    revised: ""
+  - name: telling_line
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 95
+    unit: points of a roll from 1 to 100
+    notes: "Rule 15. A quality total above this is a telling blow. Safe range 80 to 100."
+    added: 2026-12-10
+    revised: ""
+  - name: glance_mult
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 0.5
+    unit: multiplier
+    notes: "Rule 15. What a glancing blow does to harm and jolt. A glancing blow does not push. Safe range 0.25 to 0.75."
+    added: 2026-12-10
+    revised: ""
+  - name: telling_mult
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 1.5
+    unit: multiplier
+    notes: "Rules 15 and 16. What a telling blow does to harm and jolt. It is the whole reward for striking an open receiver and the whole price of being caught open. Safe range 1.25 to 2.0."
+    added: 2026-12-10
+    revised: ""
+  - name: lean_limit
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 40
+    unit: points
+    notes: "Rule 15. The furthest the lean may move the quality roll either way. Safe range 20 to 60."
+    added: 2026-12-10
+    revised: ""
+  - name: lean_per_edge
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 4
+    unit: points for each point of edge
+    notes: "Rule 24. A hero's base keenness for each point of Aim edge, and base slip for each point of Quickness edge. One value for both so that they cancel exactly. Safe range 2 to 6."
+    added: 2026-12-10
+    revised: ""
+  - name: fortune_lean
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 2
+    unit: points for each point of edge
+    notes: "Rule 15. Lean for each point by which the striker's Fortune edge is above the receiver's. This is Fortune's job in a fight. Safe range 0 to 4."
+    added: 2026-12-10
+    revised: ""
+  - name: might_per_edge
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 2
+    unit: harm for each point of edge
+    notes: "Rule 24. A hero's base might for each point of Brawn edge. Safe range 1 to 4."
+    added: 2026-12-10
+    revised: ""
+  - name: armour_leak
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 0.25
+    unit: share of a blow
+    notes: "Rule 17. The share of a blow that always gets through armour, however thick. Safe range 0.1 to 0.5."
+    added: 2026-12-10
+    revised: ""
+  - name: ward_max
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 90
+    unit: per cent
+    notes: "Rule 18. The highest any ward against a kind of harm may be; the lowest is -100, a weakness that doubles the harm. No ward stops a kind of harm entirely: immunity is separate data on a receiver."
+    added: 2026-12-10
+    revised: ""
+  - name: harm_cap
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 999
+    unit: health
+    notes: "Rule 5. The most one blow may do. Equal to Heroes and party's pool_limit_cap and not a tuning knob."
+    added: 2026-12-10
+    revised: ""
+  - name: front_half_angle
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 100
+    unit: degrees
+    notes: "Rule 14. A blow whose source is within this angle of the way the party faces falls on the front row; otherwise on the back row. Safe range 60 to 120."
+    added: 2026-12-10
+    revised: ""
+  - name: hero_footing
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 20
+    unit: points of jolt
+    notes: "Rule 24. A hero's base footing: the jolt a blow needs to stagger them, before the starting kit or equipment. Safe range 10 to 40."
+    added: 2026-12-10
+    revised: ""
+  - name: stagger_rest
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 1.5
+    unit: seconds of the world clock
+    notes: "Rule 21. After a stagger, a receiver cannot be staggered again for this long. Safe range 0.5 to 3.0."
+    added: 2026-12-10
+    revised: ""
+  - name: safe_fall
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 3.0
+    unit: metres
+    notes: "Rule 23. A fall of this height or less costs nothing. Level designers may treat any drop up to it as a free way down. Safe range 1 to 6."
+    added: 2026-12-10
+    revised: ""
+  - name: fall_pct_per_m
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 6
+    unit: per cent of the health limit for each metre
+    notes: "Rule 23. The cost of each metre fallen past safe_fall. Safe range 2 to 12."
+    added: 2026-12-10
+    revised: ""
+  - name: fall_pct_max
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 90
+    unit: per cent of the health limit
+    notes: "Rule 23. The most a fall may cost; reached at 18 m with the starting values. Safe range 50 to 100."
+    added: 2026-12-10
+    revised: ""
+  - name: return_pct
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 15
+    unit: per cent of the health limit
+    notes: "Rule 23. The cost of a return to safe ground. Never takes a hero below 1 health. Safe range 0 to 40."
+    added: 2026-12-10
+    revised: ""
+  - name: max_shots
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 64
+    unit: shots
+    notes: "Rule 8. The most shots in flight at once. One asked for beyond that is refused and reported. Safe range 16 to 256; cost not measured."
+    added: 2026-12-10
+    revised: ""
+  - name: max_targets_limit
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 8
+    unit: receivers
+    notes: "Rule 5. The most receivers one strike may harm; the party counts as one. Safe range 4 to 16."
+    added: 2026-12-10
     revised: ""
 
 # Example:

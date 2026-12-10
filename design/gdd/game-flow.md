@@ -636,6 +636,7 @@ relations came out of this design and are not in the index:
 | 32 Hero menus, 33 Map, 34 Conversation and service screens | They would depend on this | Hard. Each adds a mode. They may reach Game flow only through Interface foundation; to be settled in their documents. |
 | 30 HUD, 36 Sound playback and mix | They would depend on this | Soft. Each hears the announcements. |
 | 28 Settings | This would use it | Soft. Stores `pause_on_focus_loss`. Under the index's rule that systems join Settings' registry, this adds nothing to Settings' own list. |
+| 9 Hits, damage and defence | It depends on this | Hard, by its own document (added 2026-12-10; `design/gdd/hits-damage-and-defence.md`, rule 27). Shots fly on the world clock, the rest after a stagger is measured on it, and a strike issued while the world is not Running is refused. The index now lists it. |
 
 The world clock is used by every system in the game world. Following the
 index's own wording for shared rules, that is "an obligation on the named
