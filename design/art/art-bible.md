@@ -2,8 +2,8 @@
 
 > **Status**: Draft
 > **Owned By**: art-director
-> **Last Updated**: 2026-12-10
-> **Art Director Sign-Off (AD-ART-BIBLE)**: CONCERNS (accepted) 2026-12-08, for the text of that date. The amendment of 2026-12-10 is NOT ASSESSED: no art-director pass has been run on it.
+> **Last Updated**: 2026-12-12
+> **Art Director Sign-Off (AD-ART-BIBLE)**: CONCERNS (accepted) 2026-12-08, for the text of that date. The amendment of 2026-12-10 and the reading of six more reference images added to Section 9 on 2026-12-12 are NOT ASSESSED: no art-director pass has been run on either.
 
 `/art-bible` writes these nine sections in this order and replaces each
 section's `[To be designed]` line as that section is approved. A section still
@@ -1905,8 +1905,59 @@ rule wins, except for the world's baked light, where the owner has made the
 images the rule.
 *Serves*: Principle 3, One fictional 1999 machine, fenced.
 
+### Six more world images (2026-12-12)
+
+The owner sent nine images on 2026-12-12 with the words "More references".
+Three of them are the same files as images 6, 7 and 8 above and were not filed
+twice. The six new ones are `references/pasted-11.jpg` to `pasted-16.jpg`.
+Nothing in them is reproduced: no layout, no model, no texture.
+
+They are read under the amendment of 2026-12-10. Smooth textures, soft haze
+and crude modelling are taken from them, not held against them.
+
+| Image | Take | Avoid |
+|---|---|---|
+| `pasted-11.jpg`: a dirt road under an autumn canopy, a stone gate far down it | The canopy as a ceiling: leaf masses overlapping overhead, sky only in the gaps. Warm patches of light lying on a dark road. Thick trunks close to the eye as a frame. The gate small and lit at the end of the road; a rail fence as scale-giver. Air that grows luminous toward the gate | The map disc in its corner (interface, and not ours). Glow strong enough to wash forms out |
+| `pasted-12.jpg`: a waterfall under an arched bridge between cliffs | Built work wedged between rock walls with the brightest air behind it: a threshold seen across a drop. Water as a moving white sheet over a lip. Shrubs rooted in the ledges of the cliff (Yielding). Rock with strong bedding lines | A far distance whited out entirely, where this kingdom stands a landmark |
+| `pasted-13.jpg`: a colonnade above a wall of arches, under a cliff | Scale by repetition, as in image 9: one column, one arch and one carved panel, many times. Carving as relief in the texture, not as modelled detail. A walkway on top of an arcade: two levels that read as two roads (Pillar 1). One warm grey through the whole frame | Long runs that are regular and unbroken: this kingdom's walls are bitten into. A place with nothing growing on it |
+| `pasted-14.jpg`: a rope and plank bridge in a pine wood at dusk | The first reference for dusk: a deep blue sky still lighter than the trees, ground nearly black, the last light on the path. A thick carved post in the foreground: a prop with real weight. A bridge as a threshold over a drop, and the path going on up the far side | How little can be read in the darkest third of the frame |
+| `pasted-15.jpg`: a stone passage hung with cobwebs | An interior told by what hangs in it: pale sheets across the corners and the way ahead. Light failing to near black within a few metres. Thick piers, and a slab floor with a different slab set into it | Webs as single flat sheets: here whatever hangs has more than one layer and an edge |
+| `pasted-16.jpg`: a cobbled road through dark trunks to a carved doorway | The road leading the eye to a door that is the lightest thing in the frame. Trunks as black verticals on either side. Cobbles laid in fans. Ivy climbing the wall beside the door; ferns and bushes at the feet of the trunks. Deep green light under the trees | A closed slab door as the end of a road, as in image 6: Pillar 2 wants a way through |
+
+**What the six add.**
+
+- **A wood has a ceiling.** In 11, 14 and 16 the leaves close overhead and the
+  sky shows only in gaps. A wood here is built the same way: trunks, then a
+  roof of leaf masses, not trees standing apart under open sky.
+- **Light falls through it in patches.** Warm, soft-edged patches on a darker
+  ground (11, 16). They are the world's own baked light, which the owner has
+  made these images the rule for. They do not move (Section 2, "Only movers
+  move the shadows").
+- **A road composes to a lit threshold.** Images 11 and 16 do it, as 2, 3 and
+  6 did: the gate or door is the lightest thing and the trunks frame it.
+- **Dusk has a reference now** (14). The first ten anchored no night.
+- **Monumental repetition has been sent twice** (9, and now 13). The reading
+  of image 9 warns against "monumental scale as the normal case". That warning
+  stands until the owner says otherwise, but it should be asked.
+- **Water moves** (12). Section 6 writes water as a flat band; the owner has
+  still not ruled on water.
+
+**Sent twice.** Images 6, 7 and 8 came again in this batch: the gatehouse with
+its bridge and poplars, the fogged marsh, the snowbound canyon. That may mean
+only that they were to hand. If it means they matter most, then the marsh and
+the deep snow, which this section calls "references only", are wanted as
+places in the kingdom. The owner has not said, and nothing was changed on the
+strength of it.
+
+*Design test*: When a wood is built, this says the canopy closes overhead,
+the light falls in patches, and the road ends at something lit.
+*Serves*: Principle 2, The fold breaks the canopy.
+
 ### Recorded for this section
 
+- **The six images of 2026-12-12.** Their reading above is the authoring
+  agent's, by eye from stills. No art-director pass was run on it, and the
+  owner has not seen it.
 - **Checked how.** Every *checked* mark rests on one web search pass by the art
   director on 2026-12-08 against secondary sources. Nothing was checked against
   a primary source, a manual or the works themselves. The links below are the
