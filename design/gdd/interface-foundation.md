@@ -155,7 +155,8 @@ What this asks of the design:
 - The player always knows which piece they are on, on either device, without
   relying on colour.
 - Every press on a screen gets an answer in the same frame: the act, or a
-  refusal with its reason. A press never does nothing in silence.
+  refusal with its reason. A press never does nothing in silence, except in
+  the two silent cases of rule 44.
 - A screen is usable from the frame it appears, and is gone on the frame after
   it is closed.
 - A prompt shows the buttons of the device in the player's hands, and catches
@@ -369,12 +370,19 @@ piece that can be clicked shows its Focused look while the pointer is on it.
 **12. Moving focus with `navigate`.** Each fire of `navigate` moves focus one
 piece in that direction.
 
-- A screen may name the neighbour of a piece for a direction. Otherwise the
-  kit finds the nearest piece that way by position (formula 4).
-- If no piece lies that way, focus stays where it is.
-- In a list or a grid, a fire that Input and bindings marks as a repeat (its
-  `repeat` flag is true: the direction is being held) stops at the last row or
-  cell. A fire not so marked, the first of a push, wraps to the other end.
+- A screen may name the neighbour of a piece for a direction, and a named
+  neighbour wins. Failing that, the kit finds the nearest piece that way by
+  position (formula 4), whether it lies inside the list or grid or beyond it.
+- Only when neither gives a piece does a list or a grid wrap: a list to its
+  other end, a grid to the far end of the same column (for up and down) or
+  the same row (for left and right). A fire that Input and bindings marks as a
+  repeat (its `repeat` flag is true: the direction is being held) never
+  wraps; where nothing lies beyond, it stops at the last row or cell. So a fresh press down on a list's
+  last row goes to a piece below the list if there is one, and wraps to the
+  first row only if there is none (decided 2026-12-12 after the second review,
+  ruling R63).
+- Outside a list or a grid, if no piece lies that way, focus stays where it
+  is.
 - `navigate` has four directions. Input and bindings turns a diagonal push
   into one of them before it fires.
 - Left and right on a stepper or a slider change its value and do not move
@@ -389,6 +397,9 @@ where it was.
   moved by anything but the pointer, whichever is later. A list that scrolls under a resting pointer, or a
   screen that opens under one, leaves focus where the rules put it.
 - When keys or a controller move focus, the pointer does not move.
+- A click on a piece that takes focus gives it focus at once, whatever the
+  pointer's rest; `pointer_wake` governs movement only. This is the "click
+  gives focus first" of States and Transitions 1.
 
 **14. Where focus starts.** When a screen opens, focus goes to the piece the
 screen names as its first. When the screen above it closes, focus returns to
@@ -407,8 +418,9 @@ focus. An open screen always has at least one piece that takes focus.
   piece under the pointer, on the release, and only if the release is over the
   piece that was pressed. A press dragged off a piece and released does
   nothing.
-- `back` closes the innermost open thing: the letter board, then a notice, then
-  the screen. Every screen states what `back` does at its last level. `back`
+- `back` closes the topmost open thing: a notice if one is showing, since
+  nothing beneath it takes input (rule 24); otherwise the letter board;
+  otherwise the screen. Every screen states what `back` does at its last level. `back`
   never discards something the player made without a notice first (rule 24).
   A draft is the one exception: `back` drops it with no notice, because the
   field's kept words are unchanged (rule 39).
@@ -425,7 +437,9 @@ focus. An open screen always has at least one piece that takes focus.
 - At most one act happens on a screen in a frame. If two acts arrive in one
   frame, the one with the earlier time acts and the other is dropped:
   `confirm` by its press time, a click by its release time, since that is
-  when each acts. On equal times `confirm` acts.
+  when each acts. On equal times `confirm` acts. The later of the two is
+  dropped silently: no cue and no outcome (rule 44; decided 2026-12-12 after
+  the second review, ruling R62).
 
 **17. Nothing by pointer alone.** Every act on every screen can be done with a
 controller alone and with keys alone. Nothing is shown on hover that is not
@@ -565,7 +579,9 @@ maker's signs.
 
 **28. Not bound.** If the action has no input on the active device, the prompt
 shows the "not bound" mark, a blank key tile with a stroke cut across it, and
-keeps its words.
+keeps its words, except where a piece's owner states otherwise: the HUD draws
+no pick key on a hero's plate when that pick is not bound (its rule 26), and
+both documents say so.
 
 **29. Following the device.** When the active device changes, every button
 picture on the display changes within `device_swap_time`, 0.10 s. A prompt
@@ -759,9 +775,12 @@ typed; a screen arrived; a notice raised; a message shown.
   sound of a purchase. No screen may remove the refusal cue.
 - The focus cue plays at most once in the gap in force, however focus moved.
   The gap in force is the smaller of `focus_cue_gap` and Input and bindings'
-  `nav_repeat_interval`, so a held direction never loses ticks.
+  `nav_repeat_interval`, so a held direction ticks at each step; a step that
+  falls one frame early, inside the gap, may lose its tick to that frame's
+  jitter.
 - **One press, one cue.** Each `confirm`, click, `back`, `secondary` or tab
-  press asks for one cue, on the frame it is read: the refusal cue if it is
+  press asks for one cue, on the frame it is read, except a press dropped by
+  rule 16, which asks for none (rule 44): the refusal cue if it is
   refused; otherwise the page cue for a tab press, the key cue for a key of
   the letter board, and the confirm or back cue (or the screen's own, above)
   for the rest. What the press then causes plays no cue of its own: no focus
@@ -799,8 +818,10 @@ and a slowed world never slows a prompt.
 
 **44. Every press answers.** Every `confirm`, `back`, `secondary` and tab press
 on an open screen gives the player something to see and to hear on the frame
-it is read: the act, or the refusal with its reason. The one press that may do
-nothing is `navigate` toward an edge with no piece beyond it.
+it is read: the act, or the refusal with its reason. The silent cases, the
+only presses that may do nothing, are these: `navigate` toward an edge with no
+piece beyond it and no wrap (rule 12), and the later of two acts in one frame,
+which is dropped with no cue and no outcome (rule 16; ruling R62).
 
 #### The pointer
 
@@ -839,7 +860,7 @@ focus first, rule 13); Pressed from either Unavailable state.
 | State | Entry Condition | Exit Condition | Behavior |
 |---|---|---|---|
 | Closed | The start; or it was closed | Its owner asks for it, or Game flow enters its mode | Not drawn. Its remembered focus and page are kept if it asked for that. |
-| Asked | Its owner asked this system, which asked Game flow | Game flow answers in the same frame: yes (to Arriving on the next frame) or no (to Closed) | Nothing is drawn yet. |
+| Asked | Its owner asked this system, which asked Game flow | Game flow answers in the same frame: yes (to Arriving on the next frame) or no (to Closed); or the yes is displaced later in the same frame by a request of higher priority (to Closed; Game flow, rule 8) | Nothing is drawn yet. On a displaced yes its owner is told "displaced" and treats it as a no. |
 | Arriving | Its mode came into effect | `arrive_time` has passed; or it is closed | Drawn whole, settling into place (formula 9). Focus is set and input is live from the first frame. |
 | Open | The arrival is done | Another screen or a notice goes on top (to Covered); or it is closed | On top. Takes input. |
 | Covered | A screen or notice is above it | Everything above it has closed (to Open); or it is closed from outside | Takes no input. A sheet above hides it; a panel or notice above leaves it in view with its focus drawn at Rest. |
@@ -991,7 +1012,9 @@ The frame formulas are defined as:
 | canvas_w, canvas_h | float | 640 and up; 360 and up | formula 2 | The canvas. |
 | frame_w, frame_h | int | 640; 360 | fixed by this design | The sheet frame. |
 
-**Output Range:** edge_w from 640 to canvas_w. The edge frame is edge_w by
+**Output Range:** edge_w is always 640: formula 2 makes one side of the
+canvas exactly its frame figure, so either canvas_w is 640 or canvas_h is
+360 and canvas_h × 16 / 9 is 640. The edge frame is edge_w by
 canvas_h units with its left edge at edge_x. The sheet frame is 640 by 360
 with its top left at (sheet_x, sheet_y). All four results are 0 or more.
 **Example:** 3440 by 1440 (canvas 860 by 360): edge_w = min(860, 640) = 640,
@@ -1224,10 +1247,15 @@ never overshoots. The art bible's limit is 0.15 s, the top of the range.
   wins. It is the deliberate one.
 - **If `confirm` and a click arrive in the same frame**: the one with the
   earlier time acts, `confirm` by its press and the click by its release, and
-  the other is dropped (rule 16).
+  the other is dropped silently, with no cue and no outcome (rule 16; ruling
+  R62).
 - **If `navigate` is pressed toward an edge with nothing beyond**: focus stays
-  and no cue plays. In a list or grid a fire with `repeat` false wraps; one
-  with `repeat` true does not (rule 12).
+  and no cue plays. In a list or grid a fire with `repeat` false wraps, when
+  neither a named neighbour nor formula 4 gives a piece beyond; one with
+  `repeat` true never wraps (rule 12; ruling R63).
+- **If `navigate` is pressed down on a list's last row with a button below the
+  list**: focus goes to the button, by a named neighbour or by formula 4, and
+  the list does not wrap (rule 12; ruling R63).
 - **If the piece with focus is removed** (an item is sold): focus moves to the
   row after it, or else the row before, or else the screen's first piece
   (rule 15).
@@ -1257,8 +1285,10 @@ never overshoots. The art bible's limit is 0.15 s, the top of the range.
 - **If a press arrives during the arrival**: it acts. Input is live from the
   first frame.
 - **If the active controller is lost while exploring**: Game flow enters
-  Pause and no notice is raised. The any-input notice is for the cases where
-  Pause cannot open (Game flow, rule 17).
+  Pause with the reason "controller lost" and asks for an any-input notice
+  over the pause screen as soon as Pause has taken effect (Game flow, rule 17;
+  ruling R42). The first input from any device answers it, and the pause
+  screen stays.
 - **If a notice is asked for while exploring, in answer to a press the player
   just made**: it is shown and the world stops, because Notice is a Stopped
   mode.
@@ -1372,7 +1402,7 @@ without, but is better with.
 | 43 Localisation readiness | It depends on this | Hard. Delivers other languages into the keyed table this document defines. |
 | 44 Store platform integration | It depends on this | Soft. May supply the store's button pictures and on-screen keyboard. |
 
-These twelve match the systems index. More relations came out of this
+These thirteen match the systems index. More relations came out of this
 design and of the documents written since. The index lists those with 36
 (row 29), 7, 8 and 10 (rows 7, 8 and 10). Those with 28 and 5, not yet
 written, are not in it, and 4 and 13 are shared rules, not dependencies:
@@ -1409,7 +1439,7 @@ option the player can change; "Design" means only the team changes it.
 | Interface motion (Player) | On | Off or on | Not a range. Off makes screens arrive in place and pieces not move. | Not a range. |
 | `min_window` (Design) | 1280 by 720 screen pixels | 1280 by 720 to 1920 by 1080 | Small displays are shut out. | Below 1280 by 720 the unit falls under 2 screen pixels and Standard lettering falls toward `body_px_min`. |
 | `edge_margin` (Design) | 8 | 4–16 | HUD pieces sit further in from the edges and cover more of the view. | Pieces crowd the edge of the screen. |
-| `min_target` (Design) | 16 | 14–24 | Easier to hit with the pointer; fewer rows to a sheet. | Below 16 it breaks the art bible's floor of 48 screen pixels at 1080 lines. |
+| `min_target` (Design) | 16 | 16–24 | Easier to hit with the pointer; fewer rows to a sheet. | Not possible below 16: the lower bound is the art bible's floor of 48 screen pixels at 1080 lines (rule 9). |
 | `nav_side_weight` (Design) | 2.0 | 1.0–4.0 | Focus holds harder to its row or column and may refuse a near diagonal. | Focus jumps diagonally to a nearer piece. |
 | `pointer_wake` (Design) | 2 | 1–8 | A nudge of the mouse no longer steals focus; the pointer feels slow to take hold. | A knock on the desk moves focus. |
 | `scroll_lead` (Design) | 1 row | 0–3 | More of the list shows beyond the focus; the list starts scrolling sooner. | At 0 the focus sits on the last visible row and what follows cannot be seen. |
@@ -1768,7 +1798,14 @@ checked to within one frame.
 - [ ] **AC-16** (rule 12, Logic) **GIVEN** a list of five rows with focus on the
   last, **WHEN** `navigate` down fires with `repeat` true, **THEN** focus stays
   on the last row. **WHEN** it fires with `repeat` false, **THEN** focus is on
-  the first row.
+  the first row. **GIVEN** the same list with a button below it and focus on
+  the last row, **WHEN** `navigate` down fires with `repeat` false, **THEN**
+  focus is on the button; **WHEN** it fires with `repeat` true, **THEN** focus
+  is on the button too, since a repeat stops only where nothing lies beyond.
+  **GIVEN** a grid of three columns and three rows with nothing around it and
+  focus in the bottom cell of the middle column, **WHEN** `navigate` down
+  fires with `repeat` false, **THEN** focus is on the top cell of the middle
+  column (ruling R63).
 - [ ] **AC-17** (rule 12, Logic) **GIVEN** focus on a stepper showing the last of
   three values, **WHEN** `navigate` right fires, **THEN** it shows the first
   value and focus has not moved. **GIVEN** a slider at its highest step,
@@ -1800,7 +1837,8 @@ checked to within one frame.
   read in one frame, **THEN** only the act of `confirm` happens. **GIVEN** a
   click released at 9.998 s and a `confirm` pressed at 10.000 s, read in one
   frame, **THEN** only the click acts. **GIVEN** both at 10.000 s, **THEN**
-  only `confirm` acts.
+  only `confirm` acts. In each case only the press that acts asks for a cue;
+  the dropped one asks for none and changes nothing (ruling R62).
 - [ ] **AC-24** (formula 7, Logic) **GIVEN** 30 rows, 10 visible, `scroll_lead` 1
   and first row 0, **WHEN** focus moves to row 9, **THEN** the first row shown
   is 1. **WHEN** focus moves to row 29, **THEN** it is 20. **WHEN** focus
@@ -2035,7 +2073,7 @@ answer.
 | The owner saw the first mock-up and rejected its look on 2026-12-12: "i dont like the UI. its not beaitiful and diagetic. doesnt fit the game world. font too pixelated. not the style i was going for." The second mock-up (made things, smooth lettering, `prototypes/interface-mockup/shots/`) was sent the same day. Is it the style the owner was going for? | Owner | Before the HUD is designed | Open. No answer yet. |
 | "Diegetic" is read here as "made of the things of the game's world", drawn over the picture, and not as an interface placed in the 3D scene. Is that the owner's meaning? | Owner | Before the HUD is designed | Open |
 | Three outline faces are needed: a hand, a title face, and a reading face with its italic and its small capitals. Are they drawn for this game or licensed, and by whom? The mock-up's stand-ins are free families whose licence files have not been read. | Owner and art director | Before the first story for this system | Open |
-| Behind a panel, is the held world shown as it was (chosen here) or dimmed? | Owner | On the mock-up | Open. Was Game flow's question; answered here as a proposal, and drawn in `shots/2_panel_camp.jpg`. |
+| Behind a panel, is the held world shown as it was (chosen here) or dimmed? | Owner | On the mock-up | Open. Was Game flow's question; answered here as a proposal, and drawn in `shots/2_panel_camp.jpg`. The art bible's mood table, row "Menus and inventory" (`design/art/art-bible.md`), says instead that "any world behind dims to its shadow tone and never blurs"; that line changes if the owner keeps this choice. |
 | Of five things in the owner's lettering references that the art director's first reading did not take, two are taken since the owner's verdict: textured grounds, and red, as madder ink for the line with focus and for first letters. Three are still not taken: blue for a name, yellow for headings and numerals, and blackletter. Does the owner want any of them? | Owner | On the mock-up | Open. Recorded in the art bible, Section 7 and its amendment of 2026-12-12. |
 | The text size option changes the reading face only. The art bible's floor asked for "an interface scale setting with at least three steps". Is that enough? | Whoever writes `design/accessibility-requirements.md`, and 42 Accessibility options | When each is written | Open |
 | On a screen that is not a whole multiple of 360 lines, a sheet's content could fill as little as two thirds of the height. Is that acceptable? | This document | Now | Resolved 2026-12-12: the unit is no longer a whole number (formula 1), so a sheet fills the screen in one direction on every display. |
@@ -2073,3 +2111,6 @@ answer.
 | When does a piece span the edge frame (rule 10)? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: when it reaches from one `edge_margin` to the other. Whether a narrower board keeps the owner's meaning stays the owner's. |
 | Are the latency figures criteria (Input Responsiveness)? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: the frame counts are; the milliseconds are advisory until the reference machine is named. |
 | How does the letter board erase, and which context is live when a board is opened from a conversation? | Coordinating agent | At the cross-document review | Decided 2026-12-12 at the cross-document review (ruling R30): `secondary` erases and the tab actions turn the page; the live context is Menu while a board is open, whatever mode opened it; `delete` belongs to Text entry on keys (rule 40, AC-67). Stands until the owner overrules it. |
+| Who raises the "controller lost" notice, and is it shown over Pause? | Coordinating agent | After the second review | Decided 2026-12-12 after the second review, following ruling R42: Game flow enters Pause with the reason and asks for an any-input notice over the pause screen; the first input answers it and Pause stays (Edge Cases, Screens and notices). Stands until the owner overrules it. |
+| What happens to the later of two acts in one frame? | Coordinating agent | After the second review | Decided 2026-12-12 after the second review (ruling R62): it is dropped silently, with no cue and no outcome, and is one of the silent cases of rule 44 (rules 16, 41 and 44; AC-23). Stands until the owner overrules it. |
+| Where does a fresh `navigate` go at the end of a list or grid? | Coordinating agent | After the second review | Decided 2026-12-12 after the second review (ruling R63): a named neighbour wins, then the nearest piece by formula 4; only when neither gives a piece does a list wrap to its other end and a grid to the far end of the same column or row; a repeat never wraps (rule 12; AC-16). Stands until the owner overrules it. |

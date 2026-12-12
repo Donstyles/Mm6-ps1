@@ -5,7 +5,7 @@
 > **Last Updated**: 2026-12-12
 > **Last Verified**: 2026-12-08
 > **Implements Pillar**: Pillar 4: Free Feet, Four Committed Hands; Pillar 2: Danger Is the Only Gate; Pillar 5: A 1999 Showpiece
-> **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-12-08. Concern (3) was corrected in Player Fantasy; concern (1) was answered 2026-12-12 by 31's rule 31 and formula 5 (at most two cries for one strike, and a hero who falls always speaks; see Open Questions); concern (2) stays in Open Questions. The owner was not asked to choose (see Overview, "How the decisions in this document were made"). The check was run by the authoring agent against the pillars, as the design skill requires; no separate reviewer has read this document. Concerns: (1) Edge Cases, "the four heroes are hurt in the same frame": rules 16 and 17 let a hero's cry be dropped, with the numbers left to system 31. If they are set tightly, the ear stops saying who was hit in the moment the party is in most danger, which weakens Player Fantasy's "you know whose hand it was" and Pillar 4. (2) Detailed Design, rule 25: the period limits for a single sound apply Pillar 5 to sound without an audio direction document and without the owner having heard them. (3) Player Fantasy: the moment had a sound placed "behind and to the left"; formula 4 shows two speakers cannot tell front from back.
+> **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-12-08. Concern (3) was corrected in Player Fantasy; concern (1) was answered 2026-12-12 by 31's rule 31 and formula 5 (at most two cries for one strike, and a hero who falls always speaks; see Open Questions); concern (2) stays in Open Questions. The owner was not asked to choose (see Overview, "How the decisions in this document were made"). The check was run by the authoring agent against the pillars, as the design skill requires. Two independent design reviews have since read the whole document (both 2026-12-12; see its review log). Concerns: (1) Edge Cases, "the four heroes are hurt in the same frame": rules 16 and 17 let a hero's cry be dropped, with the numbers left to system 31. If they are set tightly, the ear stops saying who was hit in the moment the party is in most danger, which weakens Player Fantasy's "you know whose hand it was" and Pillar 4. (2) Detailed Design, rule 25: the period limits for a single sound apply Pillar 5 to sound without an audio direction document and without the owner having heard them. (3) Player Fantasy: the moment had a sound placed "behind and to the left"; formula 4 shows two speakers cannot tell front from back.
 
 ## Summary
 
@@ -142,9 +142,13 @@ that name, and does no other harm.
 
 **1a. What a request may carry.** Besides the name, a request carries what
 its placement needs (rule 10): a source or a position for a Placed sound, a
-slot for a Slot sound. It may also carry two optional values. Only the
-system that owns the definition may set them. If another system sets
-either, the sound plays as if it had not, and the request is reported.
+slot for a Slot sound. It may also carry two optional values. Whether a
+request may use each is set by the definition, not by who asks: a
+definition says whether it takes `pitch` and whether it takes `from`, and
+the default is no (rule 2). A request that sets one on a definition that
+does not take it is played without it, as if it had not been set, and this
+is reported once for that name. A request does not say who is asking, and
+no check is made of which system asks.
 
 - **`pitch`**: a multiplier of playback speed, from 0.5 to 2.0; 1, the
   default, is as recorded. 0.5 is an octave down, 2.0 an octave up
@@ -182,12 +186,19 @@ data:
 - its **distance profile**, when it is placed (rule 11);
 - whether it **carries through walls** (rule 12);
 - its **limits**: `max_instances` and `min_gap` (rule 16);
+- whether it **takes `pitch`** and whether it **takes `from`** from a
+  request (rule 1a), each no unless the definition states yes;
 - its **visible equivalent**, required for importance Tell and above
   (rule 21);
 - optionally a **caption key**, a text key that names the sound in words.
 
-A definition with a missing field, no takes, or a value outside its range is
-not added. Start-up reports its name and the fault, and a request for it is
+Some fields may be left out, and then have a default: a missing clock is
+the group's, a missing `follows_world_speed` or "takes `pitch`" or "takes
+`from`" is no, a missing caption key is none, a missing pitch spread or
+level spread is none (0), a missing `max_instances` is
+`default_max_instances`, 4, and a missing `min_gap` is `default_min_gap`,
+0.05 s (rule 16, Tuning Knobs). A definition with any other missing field,
+no takes, or a value outside its range is not added. Start-up reports its name and the fault, and a request for it is
 treated as rule 1 treats an unknown name.
 
 **3. Groups.** Every sound belongs to one of five groups.
@@ -331,7 +342,8 @@ a definition that names it is not added (rule 2).
 its source to the listener without meeting solid, fixed parts of the world. A
 closed door is solid; creatures are not. A blocked sound is lowered by
 `blocked_cut`, and it lowers nothing else (rule 19). The line is tried when
-the sound starts and every `recheck_time` after; a change takes
+the sound starts and every `recheck_time` after, counted on the interface
+clock; a change takes
 `blocked_fade`. A definition that carries through walls skips this rule.
 
 **13. Direction.** A placed sound leans left or right by the angle between the
@@ -368,7 +380,9 @@ A room sound is a record of three values, held as data:
 
 These are first settings; none has been heard. On a change of room all
 three values move in a straight line to the new ones over
-`room_change_time`; from or to Open air, `wet_db` moves from or to −60 dB.
+`room_change_time`; from or to Open air, `wet_db` moves from or to −60 dB,
+and `decay_s` and `damping` take the other room's values at once, since the
+echo is not heard at −60 dB.
 While the level in force is Stopped, the echo falls silent within
 `hold_fade` and what is still ringing in it is dropped, not kept; it comes
 back as the sounds that feed it do.
@@ -380,9 +394,10 @@ any `pitch` its request carries (rule 1a), and in level within its level
 spread. This randomness never touches the game's rules, and
 a test can fix it.
 
-**16. Limits per sound.** A definition states `max_instances`, the most sounds
-of that name heard at once, and `min_gap`, the shortest time on its clock
-between two starts.
+**16. Limits per sound.** A definition may state `max_instances`, the most
+sounds of that name heard at once, and `min_gap`, the shortest time on its
+clock between two starts. A definition that leaves either out has the
+default: `default_max_instances`, 4, and `default_min_gap`, 0.05 s.
 
 - A request inside `min_gap` is dropped. This is normal and is not reported.
 - A request that would exceed `max_instances` replaces the oldest sound of
@@ -405,7 +420,8 @@ change which sound is kept.
 - If the new sound is more important, or equally important and louder, the
   weakest is displaced and the new one starts.
 - Otherwise the new sound is not started. A loop that is not started sleeps
-  and is tried again every `recheck_time`.
+  and is tried again every `recheck_time`. Every `recheck_time` in this
+  document is counted on the interface clock.
 - A Critical sound is never refused for lack of a voice. If none is free it
   displaces the weakest sound by the order above; among Critical sounds the
   oldest is the weakest, whatever their loudness.
@@ -414,7 +430,11 @@ change which sound is kept.
   `recheck_time`.
 
 Interface sounds have `interface_voices` of their own, by the same rule,
-Critical sounds included.
+Critical sounds included. No reserve is kept among them: `critical_reserve`
+is taken only from `max_voices`. In the first room the only Critical sound,
+Combat presentation's `hero.fall`, is an Interface sound, so the reserve is
+not used there and ordinary sounds in the three counted groups have 28
+voices.
 
 **19. Turning down for what matters.** Lowering follows a sound's
 importance, not its group. Two lists say who lowers and who is lowered
@@ -911,7 +931,7 @@ the index first gave as depending on this one:
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
 | 28 Settings | It depends on this | Hard. Stores this system's seven options. Under the index's rule that systems join Settings' registry, this adds nothing to Settings' own list. |
-| 31 Combat presentation and feedback | It depends on this | Hard. Every hero's act and every creature's tell is heard through this system, by the definitions system 31 writes. It sets `pitch` and `from` on its requests (rule 1a). Written: `design/gdd/combat-presentation-and-feedback.md`. |
+| 31 Combat presentation and feedback | It depends on this | Hard. Every hero's act and every creature's tell is heard through this system, by the definitions system 31 writes. It sets `pitch` and `from` on its requests, on the definitions it marks as taking them (rule 1a). Written: `design/gdd/combat-presentation-and-feedback.md`. |
 | 37 Music and signature sounds | It depends on this | Hard. Plays through the Music group; its signature sounds use importance Signature. |
 | 45 Region atmosphere and weather | It depends on this | Hard. Plays its background sounds and weather through the Ambience group. |
 
@@ -927,6 +947,7 @@ documents and of 3; the others are noted for the next mapping pass:
 | 39 Staged entrances | It would depend on this | Soft. A performer's sounds follow the stage clock. |
 | 30 HUD | It depends on this | Soft. Asks for Interface sounds through the kit of 29, and is the visible equivalent named for many Tells (rule 21). Written: `design/gdd/hud.md`, which lists this system as Soft. |
 | 42 Accessibility options | It would depend on this | Soft. It may listen to the announcement of rule 21. Not yet written. |
+| 1 Input and bindings | Neither depends on the other | It plays nothing itself; its document says the sound of its events is this system's. Its cues are Interface sounds asked for by the screens, through the kit of 29. Written: `design/gdd/input-and-bindings.md`. Added 2026-12-12 after the second review. |
 | 8 Hero actions, 9 Hits, damage and defence, 10 Conditions, 12 Creature behaviour | Neither depends on the other | Each plays nothing itself. Their cues become definitions in the lists of 30 and 31, as each of those written documents says. |
 | 13 Creature roster and threat reading | It depends on this | Soft. Every creature sound is in the Effects group (rule 3), and a creature's failing breath sits beside this system's rule 20, no warning loops. Written: `design/gdd/creature-roster-and-threat-reading.md`, which lists this system. Added 2026-12-12. |
 | 35 Title and system menus | It would depend on this | Soft. Its options screen shows this system's seven options. |
@@ -980,6 +1001,8 @@ heard in a running game.
 | `room_change_time` (Design) | 1.0 s | 0.2–3.0 s | A doorway blurs two rooms | The room sound snaps |
 | Room sounds' `wet_db`, `decay_s`, `damping` (Design) | Rule 14's table | −30 to −6 dB or off; 0.2–4.0 s; 0–1 | Louder, longer, brighter: rooms are plain to hear, but blows and tells smear and lose their edge | Rooms sound alike and the place is not heard |
 | `output_ceiling` (Design) | −1 dB | −3 to −0.1 dB | Towards 0: less room before distortion on some devices | The whole game is quieter |
+| `default_max_instances` (Design) | 4 | 1–8 | A definition that names no limit can pile up more copies of itself at once | A sound that names no limit cuts off its own earlier copies; at 1 only one is ever heard |
+| `default_min_gap` (Design) | 0.05 s | 0–0.5 s | Quick repeats of a sound that names no limit are lost | At 0 every request in one frame is heard, so twenty hits in one frame stack into one loud hit |
 | `period_rate` (Design) | 22,050 a second | 11,025–44,100 | Clearer, brighter sounds; less of the period | Duller and grainier; below 11,025 speech is hard to follow |
 
 Also data, though not single numbers: the sound definitions, each owned by the
@@ -988,7 +1011,9 @@ modes with no world. A definition's own values have these ranges: level −24 to
 +6 dB; pitch spread 0 to 2 semitones either way; level spread 0 to 3 dB either
 way; `max_instances` 1 to 8; `min_gap` 0 to 2 s. A request's `pitch` is 0.5
 to 2.0 and its `from` 0 to the take's length (rule 1a); neither is a knob,
-since the owning system sets each on each request.
+since the asker sets each on each request, and only where the definition
+takes it. A definition that leaves out its limits or spreads has the
+defaults of rule 2 and the two `default_` rows above.
 
 Knobs that act on each other:
 
@@ -1309,7 +1334,8 @@ says otherwise. "Silent" means a level below −60 dB.
   0.3, the Effects sound feeds the echo and the Interface sound and the music
   feed nothing. **WHEN** the listener crosses into Open air, **THEN** `wet_db`
   falls in a straight line and reaches −60 dB within `room_change_time`, and
-  is off after it. **WHEN** the pause menu opens in Stone hall, **THEN** the
+  after that the echo reads off: no sound feeds it and its output is
+  silent. **WHEN** the pause menu opens in Stone hall, **THEN** the
   echo's output is silent within `hold_fade`. Evidence: the logged values.
   Whether Stone hall sounds like a stone hall is the owner's to judge by ear
   (Open Questions), not a pass condition here.
@@ -1318,23 +1344,33 @@ says otherwise. "Silent" means a level below −60 dB.
   **THEN** no take plays twice running, every pitch and level is within the
   definition's spreads, and a second run with the same seed gives the same
   sequence.
-- [ ] **AC-18a** (rule 1a, Logic) **GIVEN** a test sound 1.0 s long with
-  pitch spread 0, **WHEN** it is asked for with `pitch` 0.6, **THEN** it plays
+- [ ] **AC-18a** (rules 1a and 2, Logic) **GIVEN** a test sound 1.0 s long
+  whose definition takes `pitch` and takes `from`, with pitch spread 0,
+  **WHEN** it is asked for with `pitch` 0.6, **THEN** it plays
   at 0.6 of its speed and lasts 1.67 s. **GIVEN** pitch spread 2 semitones and
   the random choice fixed, **WHEN** it is asked for at `pitch` 0.6, **THEN**
   its speed is 0.6 × 2^(s / 12) for the fixed spread `s`. **WHEN** `pitch` 0.4
   or 2.5 is asked for, **THEN** it plays at 0.5 or 2.0 and one report is
   made. **WHEN** it is asked for with `from` 0.4 s, **THEN** it starts 0.4 s
-  into its take; with `from` 1.0 s it is Refused and reported. **WHEN** a
-  system that does not own the definition sets `pitch`, **THEN** the request
-  is played at `pitch` 1 and reported.
+  into its take; with `from` 1.0 s it is Refused and reported. **GIVEN** a
+  second test sound 1.0 s long whose definition does not say it takes
+  `pitch` or `from`, **WHEN** it is asked for with `pitch` 0.6 and `from`
+  0.4 s, **THEN** it plays at speed 1 from the start of its take and one
+  report is made for that name; **WHEN** it is asked for the same way
+  again, **THEN** it plays the same way and no second report is made.
 - [ ] **AC-19** (rule 16, Logic) **GIVEN** a test sound 1 s long with
   `min_gap` 0.1 s and `max_instances` 2, **WHEN** it is asked for twenty times
   in one frame, **THEN** one is Playing and nothing is reported. **WHEN** it
   is asked for at 0, 0.15 and 0.30 s, **THEN** at 0.30 s the first is Fading
   out and two are Playing. **GIVEN** a world test sound asked for, the world
   then stopped for 5 s, **WHEN** it is asked for again 0.05 s of world time
-  after the first, **THEN** it is dropped.
+  after the first, **THEN** it is dropped. **GIVEN** a test sound 2 s long
+  whose definition names no limits, **WHEN** it is asked for twenty times in
+  one frame, **THEN** one is Playing; **WHEN** it is then asked for at 0.03,
+  0.06, 0.12, 0.18 and 0.24 s after the first, **THEN** the request at 0.03
+  s is dropped (inside `default_min_gap`, 0.05 s), the next three start, and
+  at 0.24 s the first is Fading out and four are Playing
+  (`default_max_instances`, 4).
 - [ ] **AC-20** (rule 17, Logic) **GIVEN** a speaker with an Action line
   Playing, **WHEN** a Detail line is asked for from the same speaker, **THEN**
   it is dropped. **WHEN** an Action line is asked for, **THEN** the first is
@@ -1442,6 +1478,12 @@ Formulas 2, 3, 4 and 5 are covered by AC-13, AC-15, AC-14 and AC-21.
   a frame averages no more than 0.5 ms over 600 frames on the reference
   machine. No budget for sound is set in the project; 0.5 ms is this
   document's proposal (Open Questions).
+- [ ] **AC-36** (UI Requirements, Integration) **GIVEN** the options screen
+  open with the world held, an Effects sample whose definition has `min_gap`
+  0.1 s and the interface clock, **WHEN** the Effects volume is moved one
+  step at a time ten times within 0.5 s, **THEN** the Effects group's level
+  changes in the frame of each step and the sample starts no more than five
+  times, never twice within 0.1 s.
 
 `qa-lead` lens applied by the authoring agent. Every rule from 1 to 27 and
 every formula has a criterion. Two are advisory until the reference machine
@@ -1483,7 +1525,7 @@ Decisions made at revision (each: decided 2026-12-12 at revision after independe
 - A Critical sound is never refused for lack of a voice; among Critical sounds the oldest is weakest (rule 18).
 - A displaced loop fades out, then sleeps; a displaced single sound Ends (rule 18, States and Transitions).
 - Rule 18 compares loudness without the player's volume options.
-- A request may carry `pitch` (0.5 to 2.0, playback speed, spread on top) and `from` (a start point), set only by the definition's owner; a sound built of parts is asked for part by part (rule 1a).
+- A request may carry `pitch` (0.5 to 2.0, playback speed, spread on top) and `from` (a start point), set only by the definition's owner; a sound built of parts is asked for part by part (rule 1a). The limit by owner is replaced by ruling R59 below.
 - A room sound is one shared echo of three values, `wet_db`, `decay_s` and `damping`, fed at each sound's heard level, with first settings for the five rooms; its tail is dropped on a hold (rule 14).
 - Master at step 0 acts as every group at step 0: single sounds refused, loops sleep.
 - Waits and gaps count at real speed while their clock runs; a slowed world does not stretch them (rule 6). Withdrawn by ruling R28 below.
@@ -1499,3 +1541,8 @@ Decisions made at the cross-document review (each: decided 2026-12-12 at the cro
 - A sound's waits, gaps and repeats are counted on its own clock and in no other way, so on the world clock they stretch with a slowed world; "at real speed" is withdrawn (rule 6, AC-11; ruling R28).
 - The heroes' voice lines (`voice.<set>.*`) state the interface clock in their definitions; every other Voices sound stays on the world clock. A hero's line asked for while the world is stopped is not refused under rule 7 (rules 3 and 7, AC-10; ruling R29).
 - Rule 8's reason for not bending most sounds is rewritten against the slowed moments that exist: 0.10, 0.30 and 0.40 s (Combat presentation and feedback, rule 48), under `slow_max_duration` 1.0 s. No rule changes (ruling R41).
+
+Decisions made after the second review (each: decided 2026-12-12 after the second review, ruling named; each stands until the owner overrules it):
+
+- A definition may leave out its limits and its spreads. A missing `max_instances` is `default_max_instances`, 4 (safe range 1 to 8); a missing `min_gap` is `default_min_gap`, 0.05 s (safe range 0 to 0.5 s); a missing spread is none. Combat presentation and feedback's "Sound's defaults hold" now names these (rules 2 and 16, Tuning Knobs, AC-19; ruling R58).
+- Whether a request may set `pitch` and `from` is set by the definition, not by who asks: a definition says whether it takes each, and the default is no. A request that sets one on a definition that does not take it is played without it and reported once for that name. There is no owner field and no asker (rules 1a and 2, AC-18a; ruling R59).

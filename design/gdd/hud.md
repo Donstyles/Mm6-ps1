@@ -275,8 +275,8 @@ action-state shape leads").
 **9a. The plate's layout.** Every part has this place on the 74 by 76
 board. x runs from the board's left edge and y down from its upper edge, in
 units; "2–44" means from 2 up to 44. A part set on or in another (the key
-and the lettering on the strip, the picture in its frame, the lozenge, studs
-and collar in the seat, the staple and the cleat on the upper edge) lies
+and the lettering on the strip, the picture in its frame, the lozenge, studs,
+collar and strap in the seat, the staple and the cleat on the upper edge) lies
 wholly within it. No other two parts overlap; parts that touch share an
 edge.
 
@@ -292,6 +292,7 @@ edge.
 | The seat | 46–72 | 12–46 | 26 by 34 |
 | The lozenge, centred in the seat | 48–70 | 14–44 | 22 by 30 |
 | The studs and the collar's pieces | The seat's four corners, outside the lozenge's outline | | 3 each |
+| The strap, while barred (rule 22); the one part drawn over others in its seat | 46–72 | 26–32 | 26 by 6, across the seat's middle |
 | The first mark | 46–58 | 48–60 | 12 by 12 |
 | The second mark | 58–70 | 48–60 | 12 by 12 |
 | The tally | 70–72 | 48–60 | 2 by 12, a brass bar |
@@ -427,9 +428,22 @@ once. That keeps a pack on one hero under Interface foundation's
 The plate says which hero and how hard. Which side the blow came from is
 said at the edge of the picture, and that mark is 31's.
 
-A loss of health with no blow behind it (a condition's tick, a fall) drops
-the tube, stands the tide mark and shows the hurt picture. It does not
-knock the plate.
+**What is a blow.** The HUD learns of harm from Hits, damage and defence's
+"strike resolved". For each hit it reads the receiver, the quality, the harm
+taken, the strike's shape (reach, shot, burst or direct) and the strike's
+reason word (Hits, rules 5 and 26). A **blow** is a hit of a reach, shot or
+burst strike whose harm taken is above 0. Only a blow knocks a plate.
+
+A hit of a direct strike is a loss of health with no blow behind it: a
+condition's burn (reason `poison` and the like), a fall (`fall`), a return
+to safe ground (`return`) or a trap. It drops the tube, stands the tide
+mark and shows the hurt picture. It does not knock the plate, and it does
+not count as the plate's last movement for `knock_gap`.
+
+A hit whose harm taken is 0, of any shape (an immune receiver, Hits
+rule 18), moves nothing on the plate: no tube change, no tide mark, no hurt
+picture and no knock. Combat presentation and feedback tells it, by its
+edge mark at the edge of the picture and its sounds (ruling R49).
 
 **17. A stagger.** When Hits, damage and defence announces that a hero is
 staggered, the plate **reels** in place of the knock: it is driven down
@@ -535,9 +549,10 @@ hero sheet.
 - An action with no input on the active device shows the kit's "not bound"
   tile.
 - When a press is refused, the plate of the hero concerned takes a **jolt**:
-  `jolt_dist`, 2, to one side and back, once, within `knock_time`. A plate
-  begins a jolt only if its last movement, a knock or a jolt, began at
-  least `knock_gap` before (rule 16). A refusal that concerns nobody
+  `jolt_dist`, 2, toward the centre of the row and back (plates 1 and 2 to
+  the right, plates 3 and 4 to the left), once, within `knock_time`. A
+  plate begins a jolt only if its last movement, a knock or a jolt, began
+  at least `knock_gap` before (rule 16). A refusal that concerns nobody
   moves no plate.
 
 The glyphs are on the plate of the hero who is up and on no other. The art
@@ -628,6 +643,9 @@ Any other system asks for a line through Interface foundation's rule 25.
 The last row was asked for by system 31 (its rule 43): a hero's plate
 carries no mark for either, so the line is the visible equal of 31's two
 cues. A condition that slipped off with a glancing blow raises no line.
+Nor does one that was not laid because a modifier was refused (Conditions'
+`modifier refused`, ruling R47): that is a full bearer or a fault in data,
+and system 31's rule 43 shows nothing for it either.
 
 Never a line: a blow given or taken, an amount of harm, a condition
 renewed, ticked or ended, a hero going Down or being raised, a change of
@@ -757,7 +775,7 @@ marks that stand for sounds. None is given here.
   HUD reads from others runs on their clocks: a wind-up, a hold, a recovery
   and a condition stand still when the world is stopped.
 - Every change of state is instant. The only movements are the knock, the
-  reel, the jolt and the shield's step, each a short way and back in at
+  reel, the jolt and the shield sign's knock with its plate (rule 25), each a short way and back in at
   most three positions, and the wind-up fill.
 - Nothing on the HUD fades, eases, bounces, glows, pulses or blinks.
 - With the player's interface motion option off, no plate moves. Every
@@ -876,7 +894,7 @@ The strap of rule 22 lies over any of these but Down, from "mark gained" to
 | Still | The start; a movement ends; the HUD leaves Whole | A blow lands on the hero and `knock_gap` has passed since the last knock or jolt began (to Knocking); a stagger (to Reeling); a refused press that concerns this hero, if `knock_gap` has passed since the last knock or jolt began (to Jolting) | The plate is in its place |
 | Knocking | See Still | `knock_time` has passed; a stagger (to Reeling) | Down by `knock_dist` for the blow's quality and back, in at most three positions. A further blow changes nothing here. A refusal is not shown by movement |
 | Reeling | A stagger, from any state | `plate_reel_time` has passed | Down by `plate_reel_dist` and back, in three positions. Blows and refusals during it start no movement |
-| Jolting | See Still | `knock_time` has passed; a stagger (to Reeling) | To one side by `jolt_dist` and back, once. A blow during it starts no knock, since the jolt began less than `knock_gap` before |
+| Jolting | See Still | `knock_time` has passed; a stagger (to Reeling) | Toward the centre of the row by `jolt_dist` and back, once. A blow during it starts no knock, since the jolt began less than `knock_gap` before |
 
 With interface motion off, every plate is always Still.
 
@@ -917,7 +935,7 @@ index lists them now (see Dependencies).
 | 6 Game flow * | The level (Running, Staged, Stopped); the base mode; the interface clock | Nothing | 7, 37 |
 | 7 Heroes and party | Each hero's slot and name; health and mana against their limits; the band; Standing or Down; "health changed", "mana changed", "stat changed", "band changed", "hero down", "hero raised", "attribute raised" | Nothing | 8 to 18, 29 |
 | 8 Hero actions | Each hand's state, how far into it and how long it lasts; who is up; what is in each slot and whether its strike is aimed; whether a press of either button would be refused now and why; which hero is covering; "act began", "act released", "act broken", "hand changed", "up changed", "press refused" | A pick by slot, when a plate is clicked | 19 to 26, 28, 29, 32 |
-| 9 Hits, damage and defence * | "Strike resolved", with each hit's receiver and quality; "staggered" for a hero | Nothing | 16, 17 |
+| 9 Hits, damage and defence * | "Strike resolved", with each hit's receiver, quality and harm taken, and the strike's shape and reason word (only a hit of a reach, shot or burst whose harm taken is above 0 is a blow and knocks a plate); "staggered" for a hero | Nothing | 16, 17 |
 | 10 Conditions | Each hero's list of conditions, heaviest first, with rank and clock steps; which face; "condition laid", "condition replaced", "condition ended", "mark gained", "mark lost", "face changed"; a cure's answer | Nothing | 11, 22, 27, 29 |
 | 13 Creature roster and threat reading * | "Read began", "read changed", "read ended", each with the name key, the standing and the hurt state | Nothing | 30 |
 | 28 Settings * | The value of `aim_mark` | One option to keep | 39 |
@@ -1357,12 +1375,12 @@ is written into code. All are *starting figures*.
 
 | Knob | Starting value | Safe range | Too high | Too low |
 |------|----------------|------------|----------|---------|
-| `plate_w` | 74 | 60–90 | The row passes half the width; refused above what formula 1 allows | The seat and two marks no longer fit beside the portrait |
+| `plate_w` | 74 | 74–90 with the parts of rule 9a at their starting sizes; below 74 only if those parts are made smaller (the across sum) | The row passes half the width; refused above what formula 1 allows | The seat and two marks no longer fit beside the portrait |
 | `plate_h` | 76 | 60–90 | The party covers more of the foot of the picture and lifts the say line | The portrait must drop to the 32 size |
 | `plate_gap` | 6 | 4–16 | The four stop reading as one glance | The boards read as one rail |
 | `row_share_max` | 0.5 | 0.4–0.6 | Above 0.5 the row begins to be the band the owner refused | Smaller plates than the parts allow |
-| `mark_size` | 12 | 12–16 | Fewer marks fit | Below 12 the pips and clock cannot be read at 720 lines |
-| `marks_shown` | 2 | 1–3 | 3 needs a wider plate | 1 hides a second condition behind the tally too often |
+| `mark_size` | 12 | 12 with the seat at its starting 26 wide; larger only with a wider seat (the marks-row and right-column sums) | Fewer marks fit | Below 12 the pips and clock cannot be read at 720 lines |
+| `marks_shown` | 2 | 1–2 with the seat at its starting 26 wide; 3 needs a seat of at least 38 (the marks-row sum) | 3 needs a wider plate | 1 hides a second condition behind the tally too often |
 | `hand_steps` | 4 | 2–4 | Above 4 breaks the art bible's "at most four discrete steps" | "Soon" and "not soon" cannot be told apart |
 | `glyph_size` | 12 | 10–16 | The yoke, 3 × `glyph_size` wide and flush right, reaches over the bites or leaves the plate (rule 9a) | A key's letter falls below the kit's `small_caps_min` |
 | `yoke_h` | 12 | 8–16 | Lifts the say line toward the middle | The glyphs do not fit |
@@ -1370,7 +1388,7 @@ is written into code. All are *starting figures*.
 | `tide_time` | 0.8 s | 0.4–2.0 s | The rider is still there for the next exchange and muddles it | The size of a blow cannot be read |
 | `knock_time` | 0.12 s | 0.06–0.15 s | 0.15 s is the art bible's limit for a settle | Below two frames at 30 a second the knock is one position |
 | `knock_dist` | 1, 2, 4 for glancing, solid, telling | Each 1–6, and each larger than the one before | The party jumps about the foot of the picture | The three cannot be told apart |
-| `knock_gap` | 0.34 s | 0.34–1.0 s | A second blow or refusal soon after the first shows no movement | Below 0.34 s a plate can begin more than `flash_max` knocks and jolts a second; not allowed. One gap is shared by both (rule 16) |
+| `knock_gap` | 0.34 s | The larger of 0.34 s and 1 / `flash_max`, to 1.0 s | A second blow or refusal soon after the first shows no movement | Below 0.34 s a plate can begin more than `flash_max` knocks and jolts a second; not allowed. One gap is shared by both (rule 16) |
 | `plate_reel_dist` | 6 | Above the largest `knock_dist`, to 10 | Reads as the plate falling off | Cannot be told from a telling knock |
 | `plate_reel_time` | 0.3 s | 0.2–0.5 s | The plate is still moving when the next blow lands | Cannot be told from a knock |
 | `jolt_dist` | 2 | 1–4 | A refusal looks like a blow | Not seen |
@@ -1465,7 +1483,8 @@ drawing of each piece is the UX spec's and then the art's.
 | Event | Seen | Heard | Priority |
 |-------|------|-------|----------|
 | A hero loses health to a blow | That plate: the tube drops, the tide mark stands, the hurt picture, a knock sized to the blow's quality (rule 16) | 31's: the blow and the hero's cry | Highest |
-| A hero loses health with no blow | The tube drops, the tide mark stands, the hurt picture. No knock | 31's | High |
+| A hero loses health with no blow (a direct strike: a condition's burn, a fall, a return, a trap) | The tube drops, the tide mark stands, the hurt picture. No knock | 31's | High |
+| A hit on a hero whose harm taken is 0 | Nothing on the plate (rule 16) | 31's: its edge mark and sounds | Medium |
 | A hero gains health or mana, or spends mana | The tube changes in that frame. No rider, no movement | 31's, or the owner of what healed | Medium |
 | A hero's band changes | The board's upper edge takes or loses a bite (rule 15) | 31's cue on entering Hurt and Grave | High |
 | A hero is staggered | The plate reels; the hurt picture holds; the shape goes Broken if an act was lost (rule 17) | 31's Tell | Highest |
@@ -1717,7 +1736,8 @@ a criterion says otherwise.
 - [ ] **AC-05** (formula 1, Logic) **GIVEN** the starting values **WHEN**
   the row is worked out **THEN** `row_w` is 314 and `row_share` is 0.49 on
   the frame, 640 wide; and with `plate_w` 60 and the starting gap, `row_w`
-  is 258 and `row_share` 0.40.
+  is 258 and `row_share` 0.40 (a case of the formula only: with the parts
+  of rule 9a at their starting sizes, load refuses a `plate_w` of 60).
 - [ ] **AC-06** (formula 1, rule 5, Logic) **GIVEN** data with `plate_w` 80
   and `plate_gap` 8 **WHEN** it is loaded **THEN** it is refused, because
   344 / 640 is 0.54, the starting values are used, and the fault is
@@ -1755,9 +1775,10 @@ a criterion says otherwise.
   and when Corm goes Down his plate holds the same rectangle as before.
 - [ ] **AC-14** (rules 9 and 9a, UI) **GIVEN** any plate, with a hero up,
   covering, staggered with motion off, Grave and carrying three conditions
-  in turn **WHEN** its parts are measured **THEN** each is at the x, y and
-  size of rule 9a's table, all on the board lie inside it, none overlaps
-  another, and the action shape's seat is the largest part after the
+  in turn, and barred **WHEN** its parts are measured **THEN** each is at
+  the x, y and size of rule 9a's table, all on the board lie inside it,
+  none overlaps another except a part set in another as rule 9a lists (the
+  strap over the seat's lozenge, studs and collar among them), and the action shape's seat is the largest part after the
   portrait.
 - [ ] **AC-15** (rule 10, UI) **GIVEN** a recorded fight of one minute
   **WHEN** every frame is searched **THEN** no number of health, mana, harm
@@ -1801,13 +1822,22 @@ a criterion says otherwise.
 - [ ] **AC-25** (rule 16, Integration) **GIVEN** a solid blow that falls on
   Corm alone **WHEN** it resolves **THEN** plate 2 is driven down 2 units
   and is back within 0.12 s in at most three positions, and no other plate
-  moves; a glancing blow drives it 1 and a telling blow 4.
+  moves; a glancing blow drives it 1 and a telling blow 4. And **GIVEN** a
+  solid reach strike on Corm whose harm taken is 0 (Corm immune to its kind)
+  **WHEN** it resolves **THEN** plate 2's tube, tide mark and portrait do not
+  change and the plate does not move.
 - [ ] **AC-26** (rule 16, Logic) **GIVEN** blows on Corm at 0, 0.1, 0.2 and
   0.34 s **WHEN** they resolve **THEN** the tube drops four times, each in
   its own frame, and a knock begins at 0 and at 0.34 s only.
 - [ ] **AC-27** (rule 16, Logic) **GIVEN** Wenna Poisoned **WHEN** the
   condition ticks **THEN** her tube drops, the rider stands and the hurt
-  picture shows, and her plate does not move.
+  picture shows, and her plate does not move. And **GIVEN** the party
+  lands after a fall of 6 m (a direct strike with the reason `fall`)
+  **WHEN** it resolves **THEN** each Standing hero's tube drops, the rider
+  stands and the hurt picture shows, and no plate moves. And **GIVEN** a
+  return to safe ground that costs health (a direct strike with the reason
+  `return`) **WHEN** it resolves **THEN** the same holds: tubes drop, riders
+  stand, hurt pictures show, and no plate moves.
 - [ ] **AC-28** (rule 17, Integration) **GIVEN** Corm 0.55 s into `hew`
   **WHEN** a blow staggers him **THEN** plate 2 is driven down 6 units and
   is back within 0.3 s in three positions, it does not also knock, the
@@ -1862,8 +1892,8 @@ a criterion says otherwise.
   active device changes **THEN** both pictures change within 0.10 s and
   the yoke keeps its width.
 - [ ] **AC-40** (rule 24, Integration) **GIVEN** Tobin up with 5 mana
-  **WHEN** `quick_spell` is pressed **THEN** plate 4 moves 2 units to one
-  side and back once within 0.12 s, the say line shows the `no_mana`
+  **WHEN** `quick_spell` is pressed **THEN** plate 4 moves 2 units to the
+  left, toward the centre of the row, and back once within 0.12 s, the say line shows the `no_mana`
   sentence, and the refusal cue is asked for; **WHEN** it is pressed ten
   times in one second **THEN** no more than three jolts begin; **WHEN** a
   blow lands on Tobin at 0, a press is refused at 0.13 and a blow lands at
@@ -2023,6 +2053,10 @@ a criterion says otherwise.
   frame of the change. **GIVEN** `up_cue_auto` Off **WHEN** the same
   happens **THEN** no tick is asked for; **WHEN** the player then steps to
   the next hero **THEN** the tick is asked for at that hero's slot.
+- [ ] **AC-73** (rule 28, Integration; blocked until 5 Interaction is
+  written) **GIVEN** every interaction prompt that 5 Interaction supplies,
+  in English **WHEN** each is measured **THEN** none is longer than
+  `reason_chars`, 35 characters.
 
 **What the `qa-lead` lens found**
 
@@ -2089,4 +2123,5 @@ without asking, on the standing instruction to decide and write it down.
 | A prompt is held to `reason_chars` as a reason is, and `reason_chars` is lowered from 36 to 35 so that 35 × 1.4 = 49 fits the 50 a line holds at Large (rule 28, formula 7) | 5 Interaction, with the writer | When 5 is designed | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
 | A single message taller than the stack is shown whole and may reach into the clear middle at Largest; rule 6 now names it as its second accepted case | `ux-designer` | Before `/ux-design` for the HUD | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
 | The "Always" aim option is an accepted exception to rule 35's "no mark in the middle" | The owner | The combat room's first playtest | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| What the HUD counts as a blow (rule 16) | Coordinating agent | — | Decided 2026-12-12 after the second review (rulings R49 and R48): a blow is a hit of a reach, shot or burst strike whose harm taken is above 0, and only a blow knocks a plate; a hit of a direct strike (a condition's burn, a fall with the reason `fall`, a return with the reason `return`, a trap) moves the tube, the tide mark and the hurt picture and does not knock; a hit whose harm taken is 0 moves nothing on the plate. It stands until the owner overrules it |
 | AC-65 split per the coordinating agent's ruling: AC-65 counts redraws and asks per frame on any machine; AC-70 holds the 0.5 ms budget, advisory until the reference machine is named | The technical director | The Milestone 1 architecture record (performance budget) | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |

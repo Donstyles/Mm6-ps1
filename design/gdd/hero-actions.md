@@ -5,7 +5,7 @@
 > **Last Updated**: 2026-12-12
 > **Last Verified**: 2026-12-12
 > **Implements Pillar**: Pillar 4, Free Feet, Four Committed Hands; secondarily Pillar 2, Danger Is the Only Gate
-> **Creative Director Review (CD-GDD-ALIGN)**: CONCERNS (accepted) 2026-12-12. The check was run by the authoring agent against the pillars, as the design skill requires, and the concerns were accepted by the same agent on the owner's standing instruction to decide without asking; no separate reviewer has read this document and the owner has not seen it. Nothing was found that contradicts a pillar. Four concerns stand, and each is in Open Questions: (1) Detailed Design, rule 31, with Edge Cases, "Walking backwards while shooting": Pillar 4's design test picks "a slower one that can be punished" over "a quick safe attack", and the Outrider's `loose` is quick, reaches 40 m, has no whiff cost and leaves the feet at full speed. It was left so because the concept's core loop is to "strafe around a pack" while acting, and slowing the draw would tax exactly that; the combat room must say which reading is right. (2) Player Fantasy, "Mashing", and Detailed Design, rules 12, 17 and 20: Pillar 4 asks for acts that are "timeable" with "a price if mistimed". This document makes a hero's act timeable (a fixed wind-up) and gives three prices (a whiff, a broken act, a spent hand), but whether waiting for the moment beats pressing as soon as a hand is ready depends on creatures' tells, openings and blows, which systems 12 and 13 own. "The game does not punish that with a rule. The fight does" is a promise this document cannot keep alone. (3) Detailed Design, rule 24: the anti-pillar says "Fights are always real time", and a player may still stop the world and use three things for each hero. The rule bounds that and prices it; it does not remove it, because Game flow allows it and has no notion of being in a fight. (4) Detailed Design, rules 23 and 31: cover held for 70% of the time may blunt Pillar 2's danger against anything that strikes one hero at a time. Pillar 3 is served here only by hooks (acts come from what is found and taught); nothing in this document is itself a reward.
+> **Creative Director Review (CD-GDD-ALIGN)**: CONCERNS (accepted) 2026-12-12. The check was run by the authoring agent against the pillars, as the design skill requires, and the concerns were accepted by the same agent on the owner's standing instruction to decide without asking; no separate reviewer has read this document and the owner has not seen it. Nothing was found that contradicts a pillar. Four concerns stand, and each is in Open Questions: (1) Detailed Design, rule 31, with Edge Cases, "Walking backwards while shooting": Pillar 4's design test picks "a slower one that can be punished" over "a quick safe attack", and the Outrider's `loose` is quick, reaches 40 m, has no whiff cost and leaves the feet at full speed. It was left so because the concept's core loop is to "strafe around a pack" while acting, and slowing the draw would tax exactly that; the combat room must say which reading is right. (2) Player Fantasy, "Mashing", and Detailed Design, rules 12, 17 and 20: Pillar 4 asks for acts that are "timeable" with "a price if mistimed". This document makes a hero's act timeable (a fixed wind-up) and gives three prices (a whiff, a broken act, a spent hand), but whether waiting for the moment beats pressing as soon as a hand is ready depends on creatures' tells, openings and blows, which systems 12 and 13 own. "The game does not punish that with a rule. The fight does" is a promise this document cannot keep alone. (3) Detailed Design, rule 24: the anti-pillar says "Fights are always real time", and a player may still stop the world and use three things for each hero. The rule bounds that and prices it; it does not remove it, because Game flow allows it and has no notion of being in a fight. (4) Detailed Design, rules 23 and 31: cover held for 54% of the time (70% with the first draft's 3.0 s hold) may blunt Pillar 2's danger against anything that strikes one hero at a time. Pillar 3 is served here only by hooks (acts come from what is found and taught); nothing in this document is itself a reward.
 
 ## Summary
 
@@ -123,8 +123,8 @@ Three moments this system must make happen:
 What the player should come to feel after a quarter of an hour is rhythm:
 each hero has a tempo, quick Wenna, slow Corm, and a fight is those four
 tempos laid against the enemy's. The concept's go or no-go test asks for
-exactly this: testers who "time actions against tells without watching the
-interface".
+exactly this: testers who "time actions against tells, reading the creature
+and the sound without watching the hero plates".
 
 What it must never feel like:
 
@@ -579,8 +579,9 @@ review (ruling R37).
 - The use is refused, nothing is charged, no draught is taken and the
   reason is shown on the pause screen, in this order of checks: nobody is
   up (`nobody_up`); no draught is left (`no_draughts`); the named hero is
-  at their health limit (`at_limit`); rule 24 refuses the charge to the
-  hero who is up (`charge_refused`).
+  at their health limit (`at_limit`). Rule 24 never refuses the charge
+  here: the hero who is up is always ready (rule 4), so is Standing, not
+  barred and not Recovering, and none of rule 24's refusals applies.
 - Because the charge sends the hand of the hero who is up to Recovering,
   the next ready hero is up at once (rule 5), and a second draught in the
   same pause is charged to that hero. When no other hero is ready, nobody
@@ -1410,7 +1411,7 @@ that decision.)
 | Act broken | The fill stops where it was and the shape goes notched for the whole recovery | A break cue that cannot be mistaken for a release | Highest. It is the price being paid |
 | The hand is Recovering | Hollow. Whether it shows how long is left, in at most four steps, is the HUD's to decide | Nothing | Low |
 | Hero ready | The shape is solid in one frame | A ready cue, at the hero's slot, different for each of the four so that the player knows whose it is without looking | High |
-| Up changed | The sign for "up" is on the new hero's plate in one frame, with the two buttons' glyphs beside it. With nobody up, no plate carries it | A soft tick when the player stepped or picked. Nothing when it changed because a hero acted: the act's own sound is enough | High to see, low to hear |
+| Up changed | The sign for "up" is on the new hero's plate in one frame, with the two buttons' glyphs beside it. With nobody up, no plate carries it | A soft tick at the new hero's slot on every change of who is up: a step, a pick, or the automatic change after an act (the HUD's rule 38; ruling R61, following R38). With the HUD's `up_cue_auto` Off, nothing for the automatic change. The cue is the HUD's; this document only states that it is wanted | High to see, medium to hear |
 | Press refused | The plate concerned jolts once and the reason line says why | Interface foundation's refusal cue. For `nobody_ready`, a softer one | Medium |
 | A hero is barred, Down or raised | Conditions' and Heroes and party's own requirements. A raised hero's shape is hollow for `rise_time` | Theirs | |
 
@@ -1509,7 +1510,8 @@ recalled.
 These are playtest questions for the combat room, not automated tests. The
 first three are the concept's go or no-go test for Pillar 4.
 
-- After 15 minutes, a tester lands Corm's `hew` on the slow enemy during
+- After 15 minutes, a tester lands Corm's `hew` on the slow enemy (the
+  `plodder` of Creature roster and threat reading, working name Mossback) during
   its opening in at least half of their tries, with their eyes on the enemy
   and not on the plates. Where they looked is judged by an observer or from
   a recording.
@@ -1554,7 +1556,7 @@ foundation's rule 32:
   sentence with `{hero}` in it, never glued together from parts.
 - `act.broken.<cause>` and `act.fizzled`, the same way.
 - `act.draught.row`, with `{hero}` in it, and `act.draught.refused.<reason>`
-  for the four reasons of rule 24a (combat room only).
+  for the three reasons of rule 24a (combat room only).
 
 **Controls.** Every command is one press. Nothing is held and nothing is
 a chord (rule 10). The controller's defaults have no pick buttons (Input
@@ -1766,8 +1768,8 @@ criteria.
   ground 10 m away, **THEN** the burst's centre is that point. **WHEN** it
   meets nothing, or a wall 30 m away, **THEN** the centre is the point 16 m
   along the line. In each case the place this system reports during the
-  wind-up, in the frame before the release, is the centre the strike uses,
-  to within the turning of one frame.
+  wind-up, in the frame before the release, is the centre the strike uses
+  when the view line does not turn in the frame of the release.
 - [ ] **AC-25** (rules 15 and 23, Integration, with Hits, damage and
   defence) **GIVEN** Aldith up, **WHEN** `quick_spell` is pressed, **THEN**
   she is covering from 0.25 s to 1.75 s and not before or after. **WHEN**,
@@ -1800,8 +1802,17 @@ criteria.
   once to lay Hobbled at rank 1 on that creature, with the hit's entry and
   the shape "shot", and answers `laid`. **WHEN** it lands glancing,
   **THEN** Conditions is asked and answers `slipped`. **WHEN** it is spent
-  on a wall, **THEN** Conditions is not asked. **WHEN** Wenna has begun
-  `loose` before the arrow arrives, **THEN** Conditions is still asked.
+  on a wall, **THEN** Conditions is not asked. **WHEN** a test call takes
+  Wenna to 0 health one frame after the `hamstring` is released and the
+  arrow lands solid 0.5 s after the release, **THEN** Conditions is still
+  asked, once, when it lands. **GIVEN** instead the stand-in creature's near
+  side 38 m away on the view line, so the arrow is 0.95 s in flight (38 m at
+  40 m/s), and a test modifier of +50 on Wenna's `haste`, so her final
+  `haste` is held at `haste_max`, 50, and her `hamstring` recovery is 1.6 ×
+  0.5 × 1.0 = 0.8 s (formula 2), **WHEN** she is picked as soon as she is
+  ready and `attack` is pressed in the next frame, so that she begins
+  `loose` about 0.82 s after the release, while the arrow is still in the
+  air, **THEN** Conditions is still asked, once, when the arrow lands.
 - [ ] **AC-30** (rule 19 and formula 4, Integration, with Heroes and party
   and Party movement and camera) **GIVEN** a test act with `feet` 0.75 and
   a wind-up of 1.0 s, **WHEN** Corm uses it, **THEN** `party_walk_speed` is
@@ -1972,7 +1983,11 @@ criteria.
   staggered with his hand Recovering for the ordinary 1.8 s. **GIVEN**
   Aldith whose `stand_over` hold falls due in the frame a blow that falls
   on `one` touches the party, with the roll supplied to choose Tobin,
-  **THEN** the blow lands on Tobin.
+  **THEN** the blow lands on Tobin. **GIVEN** Tobin with 66 mana Winding up
+  `kindle`, and a stand-in creature's blow that takes him to 0 health in
+  the very frame his wind-up ends, **WHEN** that frame runs, **THEN** the
+  burst is issued, 8 mana is spent (66 to 58), no "act broken" is
+  announced, and his hand is then Down.
 - [ ] **AC-57** (rule 24a and formula 7, Integration, with Game flow and
   Heroes and party) **GIVEN** the combat room just loaded, the pause screen
   open, Aldith up and Corm ready, Tobin Down, and `room_draughts` 2,
@@ -2067,6 +2082,7 @@ until the owner overrules it.
 | Cross-document review 2: two predictions the combat room must test. | Coordinating agent | At the cross-document review | Decided 2026-12-12 at the cross-document review (ruling R39): recorded in the rows on walking backwards while shooting and on waiting against pressing at once, each with the first knob to turn; no figure changed. Stands until the owner overrules it |
 | Cross-document review 3: where shots and falls sit in the frame. | Coordinating agent | At the cross-document review | Decided 2026-12-12 at the cross-document review (ruling R40): in the movement step, bodies move, then shots step and resolve, then landings are charged; Heroes and party's count comes after all of it (rule 29). Stands until the owner overrules it |
 | Cross-document review 4: how another document's formula is cited. | Coordinating agent | At the cross-document review | Decided 2026-12-12 at the cross-document review (ruling R44): by that document's own name, "formula 2, `edge`" (Cross-References). Stands until the owner overrules it |
+| Second review: is the automatic change of who is up heard? | Coordinating agent | After the second review | Decided 2026-12-12 after the second review (ruling R61, following R38): the HUD's tick plays on every change of who is up, the one after an act included, unless the HUD's `up_cue_auto` is Off (Visual/Audio Requirements, "Up changed"). Stands until the owner overrules it |
 
 Of the relations found while writing, the systems index now lists the
 dependencies on 6 Game flow and, softly, on 29 Interface foundation (row

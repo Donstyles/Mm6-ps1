@@ -5,7 +5,7 @@
 > **Last Updated**: 2026-12-12
 > **Last Verified**: 2026-12-08
 > **Implements Pillar**: Pillar 4: Free Feet, Four Committed Hands; Pillar 3: Earned by Finding; the anti-pillar "NOT one avatar with followers: the party the player built is the protagonist"
-> **Creative Director Review (CD-GDD-ALIGN)**: CONCERNS (accepted) 2026-12-08. Accepted by the authoring agent on the owner's standing instruction of 2026-12-08, "most of these questions you could answer yourself"; the owner has not ruled on the concerns and may ask for a revision. The check was run by the authoring agent against the pillars, as the design skill requires; no separate reviewer has read this document. Concerns: (1) Detailed Design, rule 9, and Edge Cases, "Raising a hero again and again": nothing in this document prices a fall. The cheapest heal raises a hero. Unless 8, 10 or 15 add a cost, this weakens Pillar 2, "Danger Is the Only Gate". (2) Player Fantasy, "Different hands": the difference between callings in a fight is promised by the intent lines of rule 3, which bind nothing. In this document callings differ only in health and mana; Pillar 4 is served here by text and not by a rule until 8, 9 and 18 are written. (3) Detailed Design, rule 4: Aim and Fortune presuppose rolls of chance. If a well-timed blow can miss on a roll, Pillar 4's "timeable act with a price if mistimed" is diluted. The seven attributes also match the genre's best-known set one for one in what they do; the names, scale and numbers are this game's own, and 8, 9, 10 and 11 must give each attribute a job this game's timed combat needs, or the sheet will read as a renamed copy. All three are in Open Questions.
+> **Creative Director Review (CD-GDD-ALIGN)**: CONCERNS (accepted) 2026-12-08. Accepted by the authoring agent on the owner's standing instruction of 2026-12-08, "most of these questions you could answer yourself"; the owner has not ruled on the concerns and may ask for a revision. The check was run by the authoring agent against the pillars, as the design skill requires; no separate reviewer has read this document. Concerns: (1) Detailed Design, rule 9, and Edge Cases, "Raising a hero again and again": nothing in this document prices a fall. The cheapest heal raises a hero. Unless 8, 10 or 15 add a cost, this weakens Pillar 2, "Danger Is the Only Gate". (2) Player Fantasy, "Different hands": the difference between callings in a fight is promised by the intent lines of rule 3, which bind nothing. In this document callings differ only in health and mana; Pillar 4 is served here by text and not by a rule until 8, 9 and 18 are written. (3) Detailed Design, rule 4: Aim and Fortune presuppose rolls of chance. If a well-timed blow can miss on a roll, Pillar 4's "timeable act with a price if mistimed" is diluted. The seven attributes also match the genre's best-known set one for one in what they do; the names, scale and numbers are this game's own, and 8, 9, 10 and 11 must give each attribute a job this game's timed combat needs, or the sheet will read as a renamed copy. All three are in Open Questions. Where they stand on 2026-12-12: concern 1 is answered in part (a raised hero recovers for Hero actions' `rise_time` before acting); concern 3's rolls are answered (Hits, damage and defence has no roll to hit, and rule 4 makes Aim "how cleanly"); concern 2 is answered in part, as callings now also differ in their starting spreads and Hits reads those attributes. The concern about the seven attributes' jobs stays open.
 
 ## Summary
 
@@ -16,7 +16,7 @@ beaten only when all four are down. It also owns the one rule by which every
 bonus and penalty in the game is combined, so that every system that reads
 a hero reads the same heroes and the same numbers.
 
-> **Quick reference** — Layer: `Foundation` · Priority: `MVP` · Key deps: `None`
+> **Quick reference** — Layer: `Foundation` · Priority: `MVP` · Key deps: `29 Interface foundation (soft)`
 
 ## Overview
 
@@ -284,7 +284,10 @@ hero went Down, this system counts the heroes still Standing. If there are
 none, the party is down, and that is announced once. The check is made at
 the end of the frame, not at the moment of the last fall, so that a heal
 and a killing blow landing in the same frame give the same result whichever
-is worked out first. The party stays down until a hero stands again. This
+is worked out first. A frame here is a drawn frame of the game, not a step
+of the world clock, so the check is also made while the world is stopped
+(rule 18), at the end of the frame, after every call made in that frame has
+finished. The party stays down until a hero stands again. This
 system does nothing else about it: what defeat is, costs and looks like
 belongs to 15. Until 15 is written, Game flow's stand-in Defeat hears
 "party down" in the combat room (`design/gdd/game-flow.md`, rule 11b).
@@ -317,12 +320,39 @@ or hundredths), a tier, and the system that owns it.
   stat, tier 3 the party's stats. A stat's base may read only final values
   from lower tiers. A stat that breaks this is refused at start-up, with a
   report that names it.
-- While a party exists its bearers are the four heroes and the party
-  itself. A source that sits on one hero but should slow the whole party
-  puts its modifier on the party's stat.
-- The combining rule (rules 13 to 16) is not tied to heroes. 13 uses the
-  same rule for creatures, so that a condition from 10 works the same way
-  on a hero and on a creature. Creature data stays in 13.
+- While a party exists its bearers are the four heroes, the party itself,
+  and every creature bearer made by "add creature bearer" and not yet
+  removed (rule 12a). A source that sits on one hero but should slow the
+  whole party puts its modifier on the party's stat.
+- The catalogue and the combining rule (rules 13 to 17) serve all three
+  kinds of bearer, so that a condition from 10 works the same way on a hero
+  and on a creature. This system holds each creature bearer and works out
+  its final values. The base of each creature stat comes from the kind's
+  row in 13's roster (13, rule 3). A creature's health, its hurt state and
+  its death stay 13's (13, rules 2 to 7).
+
+**12a. Creature bearers.** Two calls make and drop a creature bearer.
+Creature behaviour (12) makes both: the first when a creature is made, the
+second when its body is removed.
+
+- **Add creature bearer** (stat bases). The caller gives the base of each
+  creature stat in the catalogue, as the creature's kind's row in 13's
+  roster gives them (13, rule 3). The call gives back a new bearer, which
+  stands for that one creature until it is removed. Its final values are
+  worked out at once. Nothing is announced.
+- **Remove bearer** (bearer). The creature bearer is dropped with every
+  modifier on it, whichever source added them. Nothing is announced. After
+  that, any call that names the removed bearer is refused. Given a hero or
+  the party, the call is refused with the reason "not a creature bearer".
+- For a creature bearer only "stat changed" is announced (rule 19), and it
+  carries that bearer.
+- Every call about health, mana, Down, standing or restoring is for heroes:
+  "change health", "change mana", "spend mana", "restore hero" and the
+  question whether a hero is Standing or Down. Given a creature bearer,
+  such a call is refused with the reason "creature bearer", and nothing
+  changes.
+- `max_modifiers_per_bearer` (rule 13) holds for each creature bearer on
+  its own. Like every call, both are refused while there is no party.
 
 **13. Modifiers.** A modifier is one bonus or penalty on one stat of one
 bearer. Any system may add one. It carries:
@@ -403,6 +433,7 @@ stopped, for example by an item used from a menu; what such an act costs is
 
 - Nothing is announced when nothing changed (an applied amount of 0, or a
   final value that came out the same).
+- For a creature bearer only "stat changed" is announced (rule 12a).
 - One change announces in a fixed order: attribute raised, then stat
   changed (lowest tier first), then health or mana changed, then band
   changed, then hero down or hero raised. Party down comes at the end of
@@ -454,7 +485,7 @@ placeholders for the writer.
 | State | Meaning | Entered from | Left for |
 |-------|---------|--------------|----------|
 | No party | No game is in progress (start-up, the title screen). There are no bearers. Every call except "begin building" is refused | Start-up; Live, when the game returns to the title | Building |
-| Building | Records are being filled and sources are adding modifiers (rule 20). Nothing is announced; no pool is cut | No party | Live, when building ends; No party, when the build is refused |
+| Building | Records are being filled and sources are adding modifiers (rule 20). Nothing is announced; no pool is cut. "Raise natural" is accepted (19 uses it while making a party) and announces nothing. The three pool calls, "restore hero" and "restore party" are refused, because a pool in this step comes only from the record (rules 8 and 20) | No party | Live, when building ends; No party, when the build is refused |
 | Live | Normal play. Every rule applies | Building | No party |
 
 Loading a save during play goes Live, No party, Building, Live. There is no
@@ -498,8 +529,8 @@ mapping pass (see Dependencies).
 | 9 Hits, damage and defence | Change health, with the harm already worked out; adds its own stats | Brawn, Aim, Quickness, Fortune as edge; who is Standing | 6, 8, 9 |
 | 10 Conditions | Adds and removes modifiers; adds two stats, `hold_body` and `hold_mind`; takes mana in ticks (harm over time goes through 9) | Grit and Spirit as edge; "hero down", "hero raised"; the building step | 8, 12 to 16, 18, 20 |
 | 11 Spells and schools | Modifiers from lasting spells; healing through change health | Wits, Spirit as edge; a calling's casting attribute | 3, 8, 13 |
-| 12 Creature behaviour | Adds one creature stat, `move_speed`, at start-up | The combining rule, used for that stat; "stat changed" | 12 to 16 |
-| 13 Creature roster and threat reading | Adds the creature stat `max_health` at start-up | The combining rule, used for creatures; heroes' limits, to judge threat | 12 to 16 |
+| 12 Creature behaviour | Adds one creature stat, `move_speed`, at start-up; "add creature bearer" when a creature is made, with the kind's stat bases; "remove bearer" when its body is removed | The creature bearer; the combining rule, used for that stat; "stat changed" | 12, 12a, 13 to 16 |
+| 13 Creature roster and threat reading | Adds the creature stat `max_health` at start-up; each kind's stat bases, in its roster row (its rule 3), which 12 passes to "add creature bearer" | The combining rule, used for creatures; heroes' limits, to judge threat | 12, 12a, 13 to 16 |
 | 15 Rest shrines, defeat and return | Restore hero, restore party | "Party down" | 10, 21 |
 | 18 Skills and masters | Raise natural; modifiers from skills | A hero's calling; natural values | 3, 5, 13 |
 | 19 Party creation | Begins and ends building for a new party | Calling data, starting spreads, limits | 2, 3, 20 |
@@ -799,7 +830,12 @@ to applies 0, and nothing is announced. A Down hero who is harmed applies
   old. There is never a second copy.
 - **If a source goes away without removing its modifiers** (a fault): they
   stay and keep counting. The breakdown of rule 17 names the source, so the
-  fault can be found. Removing a bearer drops everything on it.
+  fault can be found. "Remove bearer" (rule 12a) drops everything on a
+  creature bearer.
+- **If a call about health, mana, Down, standing or restoring is given a
+  creature bearer**: refused with the reason "creature bearer"; nothing
+  changes (rule 12a).
+- **If a call names a creature bearer that was removed**: refused.
 - **If a modifier names a stat the bearer does not have, has a value of 0
   or is outside the limits**: refused, with the reason.
 - **If one bearer already holds `max_modifiers_per_bearer` modifiers**: the
@@ -889,7 +925,7 @@ This system depends on one system, softly: 29 Interface foundation, for the word
 | 9 Hits, damage and defence | It depends on this | Hard. Changes health; reads attributes as edge; reads who is Standing. Its document (2026-12-10) also reads the health limit for falls, adds six stats to the catalogue, and puts "Starting kit" modifiers on `armour` and `footing` until 22 exists. |
 | 10 Conditions | It depends on this | Hard. Adds and removes modifiers; takes mana in ticks. Its document (2026-12-12) also adds two stats to the catalogue, `hold_body` and `hold_mind`, whose bases for a hero come from Grit and Spirit as edge; ends a hero's passing conditions when the hero goes Down; and puts saved conditions back in the building step (`design/gdd/conditions.md`, rules 11, 12, 18, 23 and 25). It rolls nothing, so Fortune reaches it only through 9's roll for a blow's quality. |
 | 11 Spells and schools | It depends on this | Hard. Reads the casting attribute and mana; adds modifiers; heals. |
-| 13 Creature roster and threat reading | It depends on this | Hard. Uses the combining rule for creatures; adds the creature `max_health` beside the hero one (rule 12); reads heroes' limits (`design/gdd/creature-roster-and-threat-reading.md`, rule 3). |
+| 13 Creature roster and threat reading | It depends on this | Hard. Uses the combining rule for creatures; adds the creature `max_health` beside the hero one (rule 12); its roster rows give the stat bases of each creature bearer (rule 12a); reads heroes' limits (`design/gdd/creature-roster-and-threat-reading.md`, rule 3). |
 | 15 Rest shrines, defeat and return | It depends on this | Hard. Hears "party down"; restores the party. |
 | 18 Skills and masters | It depends on this | Hard. Reads callings; raises natural values; adds modifiers. |
 | 19 Party creation | It depends on this | Hard. Builds the party from calling data. |
@@ -907,7 +943,7 @@ design or its neighbours'. The index lists 1, 2, 6, 12, 29, 31 and 36
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
 | 2 Party movement and camera | It depends on this | Hard for system 2. It adds `party_walk_speed` to the catalogue at start-up (bearer the party, tier 3, base 5.0, lowest 1.5, highest 9.0, step 0.01) and reads its final value; see `design/gdd/party-movement-and-camera.md`, rule 5. The index now lists the dependency. |
-| 12 Creature behaviour | It depends on this | Hard, and narrow. Its document (2026-12-12) adds one stat for creatures to the catalogue, `move_speed`, which Conditions' Hobbled changes (`design/gdd/creature-behaviour.md`, rule 21). |
+| 12 Creature behaviour | It depends on this | Hard. Its document (2026-12-12) adds one stat for creatures to the catalogue, `move_speed`, which Conditions' Hobbled changes (`design/gdd/creature-behaviour.md`, rule 21). Under ruling R46 it also makes and drops each creature bearer with "add creature bearer" and "remove bearer" (rule 12a). |
 | 23 Placed rewards and loot | It would depend on this | Soft. Raises natural values when a find grants one. |
 | 27 Save and load | It would depend on this | Hard. Saves each hero's record and starts a build from it. |
 | 31 Combat presentation and feedback | It depends on this | Hard, as its document found on 2026-12-12: the cues for the bands, a fall and a rise, the cries and the slots all come from this system's announcements (its rules 12, 31 and 35 to 37). |
@@ -945,7 +981,7 @@ option.
 |-----------|--------------|------------|-------------------|-------------------|
 | `attr_baseline` | 10 | 8–12 | Every hero's edge drops; starting heroes carry more penalties. | Every hero's edge rises; penalties become rare. |
 | `attr_step` | 4 | 2–6 | A point of attribute matters less; finds that raise an attribute feel weaker. | Edge grows quickly; high attributes run away from low ones. Below 1 is refused. |
-| `attr_natural_max` | 50 | 30–70 | Finds keep paying for longer; late heroes pull further ahead of early ones. | Heroes reach the cap early and later finds are wasted. Must not exceed `attr_final_max`. |
+| `attr_natural_max` | 50 | 30–70 | Finds keep paying for longer; late heroes pull further ahead of early ones. | Heroes reach the cap early and later finds are wasted. Must not exceed `attr_final_max`; data that sets it higher is refused when it is loaded. |
 | `attr_final_max` | 99 | 60–99 | Above 99 the sheet needs a third figure. | Gear and blessings stop mattering for heroes with high natural values. |
 | `start_attr_total` | 84 | 70–98 | New heroes start stronger everywhere. | New heroes start with more penalties. Every calling's spread must add up to it. |
 | Calling: `base_health` | 18–44 (rule 3) | 10–80 | That calling survives more blows from the start. | That calling can fall to a single blow. |
@@ -968,7 +1004,8 @@ Knobs that act on each other:
 
 - `attr_baseline` and `attr_step` change every system that reads edge. They
   should not move once 8, 9 and 10 have numbers built on them.
-- `attr_natural_max` must not exceed `attr_final_max`.
+- `attr_natural_max` must not exceed `attr_final_max`, or the data is
+  refused when it is loaded.
 - `hurt_pct` must stay above `grave_pct`.
 - The calling numbers mean nothing alone. Health is worth what creatures
   deal (9, 13) and mana what spells cost (11). Tune them together.
@@ -1226,8 +1263,9 @@ new report names the reason and the value in question.
   health limits are Warden 108, Hewer 92, Outrider 63, Wayfarer 64, Tender
   60 and Scrivener 36, and each hero's health equals its limit. **GIVEN** a
   Warden, **WHEN** final Grit is 1, **THEN** the limit is 48; **WHEN** it is
-  99, **THEN** 440. **WHEN** a flat -500 is put on `max_health`, **THEN** the
-  limit is 1; **WHEN** a flat +900, **THEN** 999.
+  99, **THEN** 440. **GIVEN** a Warden at final Grit 99, **WHEN** a flat
+  -500 is put on `max_health`, **THEN** the limit is 1; **WHEN** the -500 is
+  removed and a flat +900 is put on, **THEN** the limit is 999.
 - [ ] **AC-08** (rule 7 and formula 4, Logic) **GIVEN** the same six heroes,
   **WHEN** building ends, **THEN** the mana limits are 0, 0, 0, 19, 44 and
   66. **GIVEN** a Scrivener, **WHEN** final Wits is 1, **THEN** the limit is
@@ -1261,7 +1299,9 @@ new report names the reason and the value in question.
   down" is announced exactly once, at the end of that frame, and not again
   in later frames. **GIVEN** the same start, **WHEN** in one frame the
   fourth takes -5 and a Down hero is healed by 3, in either order, **THEN**
-  "party down" is not announced.
+  "party down" is not announced. **GIVEN** the first start with the world
+  clock stopped (a stopping screen open), **WHEN** the fourth takes -5,
+  **THEN** "party down" is announced once, at the end of that drawn frame.
 - [ ] **AC-13** (rule 11 and formula 5, Logic) **GIVEN** a health limit of
   108, **WHEN** health is 55, 54, 28, 27 and 0, **THEN** the band is Whole,
   Hurt, Hurt, Grave and Down, and "band changed" is announced only when the
@@ -1324,9 +1364,10 @@ new report names the reason and the value in question.
   down" by healing that hero by 3, **WHEN** the hero is taken to 0,
   **THEN** the announcements are "health changed", "band changed", "hero
   down", "health changed", "band changed", "hero raised" in that order.
-  **GIVEN** a listener that answers every "health changed" with a further
-  change, **WHEN** one change is made, **THEN** after 64 calls the rest are
-  dropped, the fault is reported and later calls work normally.
+  **GIVEN** a hero with 50 health of 108 and a listener that answers every
+  "health changed" on that hero by changing its health by +1 and -1 in
+  turn, **WHEN** its health is changed by -1, **THEN** after 64 calls the
+  rest are dropped, the fault is reported and later calls work normally.
 - [ ] **AC-22** (rule 20, Logic) **GIVEN** saved records in which a Warden
   with Grit 16 has health 200 and a test source adds +2 Grit during
   building, **WHEN** building ends, **THEN** the limit is 116, health is
@@ -1342,12 +1383,14 @@ new report names the reason and the value in question.
   loaded, **THEN** every record field and every final value is the same as
   before, and the save holds no final value and no modifier.
 - [ ] **AC-24** (rule 21, Logic) **GIVEN** the first party with slot 1
-  Down, slot 2 at half health, slot 3 at full health, slot 4 at full health
-  with 10 of 66 mana, and three modifiers on each, **WHEN** "restore party"
-  is called, **THEN** every pool is at its limit, "hero raised" is
-  announced for slot 1, "band changed" (Hurt to Whole) for slot 2,
-  "mana changed" (10 to 66) for slot 4, nothing for slot 3, and every
-  modifier remains.
+  Down, slot 2 at 46 of 92 health (Hurt), slot 3 at full health, slot 4 at
+  full health with 10 of 66 mana, and three modifiers on each, **WHEN**
+  "restore party" is called, **THEN** every pool is at its limit and these
+  are all the announcements: for slot 1 "health changed" (0 to 108), "band
+  changed" (Down to Whole) and "hero raised", in that order; for slot 2
+  "health changed" (46 to 92) and then "band changed" (Hurt to Whole); for
+  slot 4 "mana changed" (10 to 66); nothing for slot 3. Every modifier
+  remains.
 - [ ] **AC-25** (rule 22, Config/Data) **GIVEN** the first-party data,
   **WHEN** a new game is started, **THEN** slots 1 to 4 hold a Warden, a
   Hewer, an Outrider and a Scrivener with health 108, 92, 63 and 36 and
@@ -1364,7 +1407,8 @@ new report names the reason and the value in question.
   the Down and raised plate (rule 18) and the portrait picture (rule 11).
   The other three boards are unchanged in all four.
 - [ ] **AC-27** (rules 12 and 16, Integration) **GIVEN** four heroes with 40
-  modifiers each and 32 test creature bearers with 8 each, every changed
+  modifiers each and 32 test creature bearers, made by "add creature
+  bearer" (rule 12a), with 8 each, every changed
   modifier sitting on a stat that no other stat reads, **WHEN** one
   modifier on every bearer changes in one frame, **THEN** exactly 36 final
   values are worked out in that frame, no other stat is worked out, and
@@ -1377,7 +1421,9 @@ new report names the reason and the value in question.
   "change health", "spend mana", a modifier or "raise natural" is called,
   **THEN** each is refused. **GIVEN** a Live party, **WHEN** the game
   returns to the title and a save is then loaded, **THEN** the states are Live, No party, Building,
-  Live in that order, and while Building "change health" is refused.
+  Live in that order, and while Building "change health", "restore hero"
+  and "restore party" are refused, and "raise natural" with 2 on a natural
+  value of 12 makes it 14 and announces nothing.
 - [ ] **AC-29** (rule 10, Logic) **GIVEN** the party is down after AC-12,
   **WHEN** one hero is healed by 3, **THEN** the mark is Up and nothing but
   that hero's own announcements is made. **WHEN** that hero then takes -3
@@ -1386,6 +1432,23 @@ new report names the reason and the value in question.
 - [ ] **AC-30** (rules 8 and 9, Logic) **GIVEN** a Down Scrivener with 20 of
   66 mana, **WHEN** mana is changed by 10, **THEN** mana is 30, "mana
   changed" is announced, and the hero is still Down.
+- [ ] **AC-31** (rules 12a and 19, Logic) **GIVEN** a Live party and a test
+  creature stat `t` of tier 2, whole, lowest 1 and highest 1,000, **WHEN**
+  "add creature bearer" is called with a base of 40 for `t`, **THEN** a
+  bearer is given back, its final `t` is 40 and nothing is announced.
+  **WHEN** a test source puts a flat +10 on its `t`, **THEN** final `t` is
+  50 and "stat changed" is announced once, carrying that bearer, 40 and 50,
+  and nothing else is announced. **WHEN** "change health", "change mana",
+  "spend mana" or "restore hero" is called with that bearer, **THEN** each
+  is refused with the reason "creature bearer" and nothing is announced.
+  **WHEN** "remove bearer" is called with it, **THEN** nothing is
+  announced, and a later modifier that names it is refused. **WHEN**
+  "remove bearer" is called with slot 1's hero, **THEN** it is refused.
+  **GIVEN** No party, **WHEN** "add creature bearer" is called, **THEN** it
+  is refused.
+- [ ] **AC-32** (Tuning Knobs, Config/Data) **GIVEN** data with
+  `attr_natural_max` 70 and `attr_final_max` 60, **WHEN** it is loaded,
+  **THEN** it is refused and the report names both knobs.
 
 `qa-lead` lens applied by the authoring agent. Found and left as they are:
 the four playtest questions under Game Feel cannot be automated and are not
@@ -1401,7 +1464,7 @@ the answer.
 | Question | Owner | Deadline | Resolution |
 |----------|-------|----------|-----------|
 | Can the pinned engine keep these records, announce changes in the same frame, hold back a listener's calls until the change in hand is done, and run a check at the end of a frame? NOT SOURCEABLE: `docs/engine-reference/godot/modules/` has no page for this domain (scripting and data), so feasibility was not checked against the pinned engine. Rules 10, 16, 19 and 20 assume yes. | Technical director, in an architecture decision record | Before the first story for this system | Open |
-| Is getting up free? Under this document the cheapest heal raises a hero, and nothing here stops a raised hero from acting at once. If 8 adds no delay and 10 or 15 add no lasting cost, being knocked down has no price and Pillar 2 is weakened. | 8 Hero actions, with 10 and 15 | When each is designed | Open in part. Hero actions (2026-12-12, rule 22): a raised hero's hand recovers for 3.0 s before it can act. Whether 10 or 15 add a lasting cost is still theirs |
+| Is getting up free? Under this document the cheapest heal raises a hero. If 8 adds no delay and 10 or 15 add no lasting cost, being knocked down has no price and Pillar 2 is weakened. | 8 Hero actions, with 10 and 15 | When each is designed | Open in part. Hero actions (2026-12-12, rule 22): a raised hero's hand recovers for 3.0 s before it can act. Whether 10 or 15 add a lasting cost is still theirs |
 | Are these the right seven attributes and the right names? The owner asked for "a different set" without naming one; the set here is the agent's reading. Renaming is free at any time. Adding or dropping one changes 8, 9, 10 and 11. | Owner | Before 9 is designed | Open |
 | Do blows roll to hit at all? Aim ("how reliably a blow lands") and Fortune both presuppose rolls of chance. Pillar 4 wants a blow to land because it was timed well. If 9 uses no roll to hit, Aim needs another job (for example how much of a blow's force lands) and Fortune should be dropped and its points given back to the spreads. | 9 Hits, damage and defence; 10 Conditions | When 9 is designed | Answered 2026-12-10 by `design/gdd/hits-damage-and-defence.md`, rules 12, 15 and 24, by the authoring agent; the owner has not ruled on it. No roll to hit. Aim sets `keenness`, which makes a hero's blows land cleanly more often; Quickness sets `slip`, which lets a hero half slip a blow; Fortune tips the same roll by its edge and is kept; Brawn sets `might`. Grit is not read there. Rule 4's wording for Aim, "how reliably a blow lands", should be read as how cleanly. Rule 4 now says so: decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule. |
 | Does each of the seven attributes have a job that this game's timed combat needs, and not merely the job it has in the genre's older games? | 8, 9, 10 and 11, checked by the creative director | When 9 is designed | Open |
@@ -1412,8 +1475,9 @@ the answer.
 | Should the player be able to change the slot order in play? It is fixed here. It matters more if 9 lets the slot decide who takes a blow. | 8 Hero actions and 32 Hero menus; then the owner | After the combat room has been played | Open. System 9's first draft made the slot decide who takes a blow. The owner overruled that on 2026-12-12 ("Dumb System."): under `design/gdd/hits-damage-and-defence.md`, rule 14, any Standing hero may take a blow, so a slot is again only a place in the order. |
 | Is the "hurt" portrait a flinch at each loss, a picture held while the hero is Hurt, or both? | 30 HUD and the art director | When 30 is designed | Answered 2026-12-12 by the HUD's rules 11 and 15: a flinch of 0.4 s at each loss. The band is shown by the outline of the hero's board, not by a picture |
 | How many portrait sets and voice sets will there be, and who makes them? | Art director and audio director | Before 19 is designed | Open |
-| Does 13 keep creature stats itself and borrow the combining rule, or does this system hold creature bearers too? Rule 12 says the first. | Technical director, in an architecture decision record | Before the first story for 13 | Open |
+| Does 13 keep creature stats itself and borrow the combining rule, or does this system hold creature bearers too? | Technical director, in an architecture decision record | Before the first story for 13 | Decided 2026-12-12 after the second review (ruling R46); it stands until the owner overrules it. This system holds creature bearers: "add creature bearer" takes the bases of the kind's roster row and "remove bearer" drops it with its modifiers, both called by Creature behaviour (rules 12 and 12a). How the records are kept in the engine is still for the architecture record. |
 | Is a name of 14 characters right? The art bible has not fixed plate sizes. | 30 HUD and the art director | When 30 is designed | Open still. The HUD's rule 10 (2026-12-12) gives the name a strip that holds about twelve small capitals beside a pick key; a name that does not fit ends in the ellipsis mark. The UX spec must measure the lettering before `hero_name_max` is changed |
 | The relations with 12, 23, 27, 31 and 36 are not in the systems index (2 now is). | Whoever next runs the mapping pass | At the next mapping pass | Open in part. The index now lists 2, 12, 31 and 36, the soft ties of 1 and 6 to this one, and this one's soft tie to 29 (rows 1, 2, 6, 7, 12, 31 and 36). 23 and 27 still wait |
 | Decisions made at revision after independent review | The agent team | Made | Each decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule. (a) The catalogue is keyed by name and kind of bearer (rule 12). (b) "Change health" also answers whether the hero went Down (rule 8, formula 6). (c) A cost below 0 or not whole is refused by "spend mana" (rule 8). (d) All three pool calls are refused while Building or with no party (rule 8). (e) "Change mana" works on a Down hero (rule 9). (f) "Reported" means the log plus a list of reports a test can read (Core Rules, words used). (g) Announcements open with "attribute raised", then "stat changed" lowest tier first (rule 19). (h) Stats with step 0.01 are held as whole hundredths (formula 1). (i) A heal of 1 still raises a hero, accepted: 8's `rise_time` is the price (Edge Cases). (j) Feel criteria are asked of three testers and need all three. |
 | Decisions made at the cross-document review | Coordinating agent | Made | Each decided 2026-12-12 at the cross-document review; each stands until the owner overrules it. (a) Ruling R36: in the combat room Game flow's stand-in Defeat hears "party down" and is a second caller of "restore party" (rules 10 and 21; Game flow's rule 11b), so Game flow depends on this system softly. (b) Ruling R37: in the first room the raise of the Player Fantasy is Hero actions' rule 24a, a draught that changes health. (c) Input and bindings depends on this system softly, for one `hero_pick` per slot; this system depends softly on 29 Interface foundation and on nothing else (Dependencies). |
+| Decisions made after the second review | Coordinating agent | Made | Decided 2026-12-12 after the second review (ruling R46); it stands until the owner overrules it. The catalogue serves creature bearers too. Two calls, "add creature bearer" (with the kind's stat bases from 13's roster) and "remove bearer" (drops it with every modifier on it), are made by Creature behaviour when a creature is made and when its body is removed. For a creature bearer only "stat changed" is announced; every call about health, mana, Down, standing or restoring refuses a creature bearer by name (rules 12, 12a and 19; AC-31). Ruling R8 stands. |

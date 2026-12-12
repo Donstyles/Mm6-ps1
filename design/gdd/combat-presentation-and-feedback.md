@@ -253,18 +253,18 @@ noise of the fight but never a creature's wind-up.
 #### Looks
 
 **9. The heroes' looks.** A `look` is one word on an act's definition (Hero
-actions, rule 6). It chooses the act's wind-up sound, its release sound and
-what it leaves in the world. There are seven.
+actions, rule 11). It chooses the act's wind-up sound, its release sound,
+its whiff sound and what it leaves in the world. There are seven.
 
-| `look` | Wind-up sound | Release sound | Left in the world |
-|---|---|---|---|
-| `swing_light` | A short draw of breath and a creak of leather, rising | A quick cut of air | A slanting arc of 3 cards |
-| `swing_heavy` | A long strain, low, tightening | A heavy rush | An arc of 4 cards from overhead down |
-| `swing_wide` | A turning scrape that gathers | A long sweep of air | A flat arc of 5 cards across the whole stroke |
-| `staff` | A dry rattle of wood, quickening | A knock of wood on air | A straight thrust of 2 cards |
-| `bow` | The string drawn: a rising hum | The string let go | The arrow (rule 15) |
-| `cast` | A gathering hiss, as of kindling catching | A dull cough of fire | The ring, then the burst (rule 16) |
-| `ward` | Wood and iron lifted | The shield set: one firm knock | Nothing; the shield sign is the HUD's |
+| `look` | Wind-up sound | Release sound | Whiff (rule 17) | Left in the world |
+|---|---|---|---|---|
+| `swing_light` | A short draw of breath and a creak of leather, rising | A quick cut of air | `act.whiff.light` | A slanting arc of 3 cards |
+| `swing_heavy` | A long strain, low, tightening | A heavy rush | `act.whiff.heavy` | An arc of 4 cards from overhead down |
+| `swing_wide` | A turning scrape that gathers | A long sweep of air | `act.whiff.heavy` | A flat arc of 5 cards across the whole stroke |
+| `staff` | A dry rattle of wood, quickening | A knock of wood on air | `act.whiff.light` | A straight thrust of 2 cards |
+| `bow` | The string drawn: a rising hum | The string let go | None: a spent shot plays only its `shot.spent.*` sound (rule 15) | The arrow (rule 15) |
+| `cast` | A gathering hiss, as of kindling catching | A dull cough of fire | None: the burst's `burst.fire` plays at its release whether or not it meets anything (rule 16) | The ring, then the burst (rule 16) |
+| `ward` | Wood and iron lifted | The shield set: one firm knock | None: a cover act strikes nothing, so it never whiffs | Nothing; the shield sign is the HUD's |
 
 The eight first acts: `cut` is `swing_light`; `hew` is `swing_heavy`;
 `sweep` is `swing_wide`; `rap` is `staff`; `loose` and `hamstring` are
@@ -400,11 +400,17 @@ if released now. Hero actions gives that place each frame.
 - At the release, if the spell goes off, each ring piece flares and a burst
   of at most `burst_cards`, 8, cards of fire fills the true radius for
   `burst_time`, 0.35 s. This is a bright effect (rule 49).
+- In that frame `burst.fire` is asked for, placed at the burst's centre,
+  whether or not the burst meets anything. A burst that meets nothing adds
+  no second sound: no whiff cue (rule 17). A burst that fizzles does not go
+  off and asks for no `burst.fire` (rule 18).
 - The ring is removed in the frame the act is released, broken or fizzles.
 
-**17. A whiff.** When Hits announces that a reach or a burst met nothing,
-the whiff sound plays in place of any hit sound: `act.whiff.light` or
-`act.whiff.heavy`, "plainly cuts air". The arc is drawn as always. Nothing
+**17. A whiff.** When Hits announces that a reach met nothing, the whiff
+sound that rule 9's table gives the act's look plays in place of any hit
+sound: `act.whiff.light` or `act.whiff.heavy`, "plainly cuts air". The arc
+is drawn as always. A burst that met nothing plays no whiff cue: its
+`burst.fire` has already sounded at the release (rule 16). Nothing
 else happens, and that absence is the sign. A spent shot, which Hits also
 announces as a whiff, is not a whiff to the ear: it plays only its
 `shot.spent.*` sound (rule 15), and no whiff cue.
@@ -422,8 +428,11 @@ ring, if there was one, is removed. No arc is drawn.
 **20. The shield.** `ward` has four sounds: its wind-up, the firm knock when
 it is set, a ringing knock for each blow taken on it (`ward.blow`), and a
 soft set-down when the hold ends (`ward.lower`). While the shield is held
-nothing loops. A blow taken on the shield shows its edge mark hollow (rule
-29). If the hold is broken, the break cue plays in place of the set-down.
+nothing loops. A blow is **taken on the shield** when the struck hero's
+hand is Holding an act whose effect is cover (`stand_over` in the first
+room) in the frame "strike resolved" is announced; this system asks Hero
+actions for the hand state, as its rule 28 lets any system do. A blow taken
+on the shield shows its edge mark hollow (rule 29). If the hold is broken, the break cue plays in place of the set-down.
 
 **21. Ready.** When a hero's hand becomes Ready, that slot's ready cue plays
 (rule 12). Two heroes ready in one frame both sound; the four pitches are
@@ -685,9 +694,13 @@ return, which replaces the stand-in when it is written.
   here, though it is no part of a fight, so that every sound of a hero's
   state is in one list. The HUD's message is its visible equal.
 
-**38. A hard landing.** A fall that costs health (Hits' fall harm) plays
+**38. A hard landing.** A strike with the reason `fall` (Hits, rule 23),
+known by the reason word that "strike resolved" carries (ruling R24), plays
 `party.land_hard`, tips the view forward, shakes the controller and draws
 cries by rule 31, as a solid strike on each hero it hurt (formula 5). It has no side, so it puts no mark on the edge.
+A return to safe ground that costs health is a strike with the reason
+`return` (Hits, rule 23): it plays no landing and has no sound of its own
+(ruling R48).
 
 #### Creatures' tells and voices
 
@@ -788,6 +801,7 @@ the roster.
 | `slipped` | Nothing. The glancing blow has already said it | Nothing |
 | `immune` | The flat pale puff of rule 23 at the creature, and `cond.refuse`, dull and short | `cond.refuse.hero`, and a message from the HUD |
 | `steadied` | The same puff, and `cond.steadied`, short and firm. The read tag carries a "steadied" pin while the creature is looked at and is still steadied | `cond.steadied.hero`, and a message from the HUD |
+| `modifier refused` | Nothing | Nothing. It means Heroes and party would not take one of the condition's modifiers (Conditions, rule 5 and rule 11; ruling R47): a full bearer or a fault in data, not something the player did. It is noted for the team and not shown |
 
 The two messages are asked of the HUD and added to its rule 29. Conditions
 asked for a steadied mark "on the plate or above the creature for
@@ -816,7 +830,9 @@ Conditions decided that, and it is kept.
 is that list. A sound of a hero's act is in Effects; the cues that speak
 for a hero's plate are in Interface, so that a player may set them apart
 from the noise of the world. Limits are `max_instances` and `min_gap`;
-where none is given, Sound's defaults hold.
+where none is given, Sound's defaults hold: `default_max_instances`, 4, and
+`default_min_gap`, 0.05 s, with no pitch or level spread (Sound's rules 2
+and 16; ruling R58).
 
 | Name | Group | Importance | Placed | Limits | Visible equal | Rule |
 |---|---|---|---|---|---|---|
@@ -896,6 +912,14 @@ where none is given, Sound's defaults hold.
   allows. So the last hero's fall line is heard through the start of Defeat
   (rule 36), and a rise line asked for while a menu is open is lawful (rule
   37). Every other sound in the Voices group stays on the world clock.
+- **Which definitions take `pitch` and `from`.** Sound's rule 1a lets a
+  request set them only on a definition that says it takes them; the
+  default is no (ruling R59). These say yes to `pitch`: `hero.ready.1` to
+  `.4` (rule 12), `tell.lock`, `tell.crest` and the hit sounds `hit.*`
+  (rank, formula 7). These say yes to `from`: the wind-up names
+  `act.<look>.windup` and `<kind>.<act>.windup`, and the two crests,
+  `act.crest` and `tell.crest` (rule 11). Every other name here takes
+  neither.
 - Nothing in the game waits for any of these to end.
 
 #### Limits, options and time
@@ -1092,8 +1116,8 @@ document needs from them.
 
 | System | Sends in | Takes out | Rule |
 |---|---|---|---|
-| 8 Hero actions | Its rule 28: act began (hero, slot, act, wind-up length), released (fizzled, whiff), broken, hero ready. Each act's `look`. A strike's reach and angle. Where an aimed burst would fall, each frame | The list of hero looks (rule 9) | 9, 11 to 22 |
-| 9 Hits, damage and defence | "Strike resolved" (for each receiver: quality, harm, went down, staggered, pushed, immune, turned; the place and the source), "whiff", "staggered". Where each shot is, each frame; when it is spent and on what. A burst going off. Harm from a fall. The last `account_keep` blows | The wording of the account. Nothing that changes an outcome | 23 to 34, 38, 52 |
+| 8 Hero actions | Its rule 28: act began (hero, slot, act, wind-up length), released (fizzled, whiff), broken, hero ready. Each hero's hand state, asked when a blow lands, to know a blow taken on the shield (rule 20). Each act's `look`. A strike's reach and angle. Where an aimed burst would fall, each frame | The list of hero looks (rule 9) | 9, 11 to 22 |
+| 9 Hits, damage and defence | "Strike resolved" (for each receiver: quality, harm, went down, staggered, pushed, immune, turned; the place and the source; the strike's reason word, such as `fall` or `return`), "whiff", "staggered". Where each shot is, each frame; when it is spent and on what. A burst going off. Harm from a fall, known by the reason `fall`. The last `account_keep` blows | The wording of the account. Nothing that changes an outcome | 23 to 34, 38, 52 |
 | 10 Conditions | Laid, not laid (and why), tick, ended; the family and kind | How a creature wears each kind. The sounds | 42 to 45 |
 | 12 Creature behaviour | Its rule 39: mind changed, cried, act began (`look`, tell length), aim locked, released (whiff), broken, open began and ended, gave up. A release's reach and angle | The list of creature looks (rule 10). The developer's overlay | 10, 11, 39, 40, 53 |
 | 13 Creature roster and threat reading | Hurt state changed; creature died; rank; standing to the party; the kind's `stuff` | Two asks: a `stuff` word on each kind, and a limp offset for each kind that walks | 24, 27, 41, 42, 48 |
@@ -1218,14 +1242,14 @@ The edge mark formula is defined as:
 |---|---|---|---|---|
 | bearing | float | −180 to 180° | Party movement, Hits | The direction of the one who struck, from the view: 0 is straight ahead, positive is to the right |
 | frame_h | float | 360–480 units | Interface foundation | The height of the edge frame. 360 on a 16:9 screen |
-| edge_run_top | float | 130–180 units | this document | The head of the run, below the frame's head. Starting value 140 |
+| edge_run_top | float | 132–180 units | this document | The head of the run, below the frame's head. Starting value 140 |
 | edge_run_foot | float | 40–80 units | this document | The foot of the run, above the frame's foot. Starting value 44 |
 | behind_angle | float | 100–150° | this document | Past this the mark is barbed. Starting value 120 |
 | ahead_dead | float | 2–15° | this document | Within this of straight ahead or behind, both ends counted, the side is the struck hero's. Starting value 5 |
 | slot_offset | float | −0.75 to 0.75 m | formula 2 | A struck hero's side: left below 0, right above 0, both at 0. A blow on several heroes takes each one's side, one mark to a side |
-| edge_y | float | 130–440 units | calculated | The height of the mark's middle, down from the frame's head |
+| edge_y | float | 132–440 units | calculated | The height of the mark's middle, down from the frame's head |
 
-**Output Range:** from `edge_run_top` to `frame_h − edge_run_foot`: 130 to
+**Output Range:** from `edge_run_top` to `frame_h − edge_run_foot`: 132 to
 440 over the knobs' ranges. On a 16:9 screen at the starting values, 140 to
 316.
 
@@ -1345,8 +1369,8 @@ Boundaries worked: rank 1: 1.00. Rank 2: 0.94. Rank 5, the Fordbeast: 0.76,
 nearly five semitones down. Rank 8 and above: 0.60.
 
 `rank_pitch` is asked for as the request's `pitch` (Sound's rule 1a): a
-multiplier of playback speed, 0.5 to 2.0, set only by the system that owns
-the definition, this one, with Sound's random pitch spread applied on top.
+multiplier of playback speed, 0.5 to 2.0, on the definitions that take it
+(rule 46), with Sound's random pitch spread applied on top.
 The two crests are defined with a pitch spread of 0 (formula 1).
 
 ### 8. What slowing costs
@@ -1679,7 +1703,7 @@ in data, none in code.
 | `edge_punch` | 3 units | 0–6 | The mark seems to stab | No harm; 0 is the still form |
 | `edge_merge` | 12 units | 8–24 | Blows from different directions collapse into one mark | One attacker makes a stack of marks |
 | `edge_max` | 4 | 2–6 | A fence of iron down the edges | A second attacker is not shown |
-| `edge_run_top`, `edge_run_foot` | 140, 44 units | 130–180, 40–80 | The run is too short to tell front from behind | Marks stand over the messages, the map or the keys |
+| `edge_run_top`, `edge_run_foot` | 140, 44 units | 132–180, 40–80 | The run is too short to tell front from behind | Marks stand over the messages, the map or the keys |
 | `ahead_dead` | 5° | 2–15° | A blow plainly from one side is marked by who was struck | A creature dead ahead flickers the mark from side to side |
 | `behind_angle` | 120° | 100–150° | Only a blow from straight behind is barbed | A blow from the flank is called "behind" |
 | `cries_per_blow` | 2 | 1–4 | A chorus at every stamp | A blow on all four sounds like a blow on one |
@@ -1772,7 +1796,7 @@ one place, in the order of weight (rule 8).
 | A blow lands on a creature | Flinch (12); pieces of its stuff by quality | The hit sound and the stuff's sound | Medium |
 | A blow is turned by armour | Sparks and grit; no flinch | A hard knock | Medium |
 | A blow has no effect | A flat pale puff that drops | One hollow note | Medium |
-| A whiff | The arc, and nothing after; a spent shot sticks or breaks where it struck | The sound of cut air for a reach or a burst; a spent shot plays only its `shot.spent.*` sound | Medium |
+| A whiff | The arc, and nothing after; a spent shot sticks or breaks where it struck | The sound of cut air for a reach, by its look (rule 9); a burst that meets nothing plays only its `burst.fire`; a spent shot plays only its `shot.spent.*` sound | Medium |
 | A creature releases | Its release pose (12); the fan of dust, the stone, or the ring of dust | Its release sound, or its whiff | Medium |
 | A creature reels, is hurt, is failing, dies | Its poses and its fall (12, 13) | Its own sounds; the heavy fall from rank 3 | Medium |
 | A kill that mattered | The roster's fall; the world slows | The death sound | Medium |
@@ -1907,7 +1931,8 @@ These are judged in the combat room, by people, and are not automated.
   ear alone, that it has begun an act, when its aim locked and when it
   became open.
 - [ ] With the plates covered, at least 4 of 5 testers can say which hero's
-  act is winding up, from the side its sound comes from.
+  act is winding up, from its sound (its look and its side together, rule
+  12).
 - [ ] With the sound off, at least 4 of 5 testers can say which way a blow
   came from, and who was struck, after a single blow.
 - [ ] Shown single blows at 4 m with the sound off, testers tell glancing,
@@ -2092,11 +2117,23 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   burst going off **WHEN** pictures are taken **THEN** the ring reads as
   scattered embers and not as a drawn circle, and the burst as a few cards
   of fire that fill the ring.
-- [ ] **AC-26** (rule 17, Integration) **GIVEN** `hew` released at nothing
-  **WHEN** Hits announces the whiff **THEN** `act.whiff.heavy` is asked
-  for, no hit sound is, and the arc was drawn. **GIVEN** `loose` released
-  and its arrow spent against a wall **WHEN** Hits announces the whiff
-  **THEN** `shot.spent.arrow` is asked for and no `act.whiff.*` sound is.
+- [ ] **AC-26** (rules 9, 16 and 17, Integration) One act of each look.
+  **GIVEN** `hew` (`swing_heavy`) released at nothing **WHEN** Hits
+  announces the whiff **THEN** `act.whiff.heavy` is asked for, no hit sound
+  is, and the arc was drawn. **GIVEN** `cut` (`swing_light`), `sweep`
+  (`swing_wide`) and `rap` (`staff`) each released at nothing **WHEN** Hits
+  announces each whiff **THEN** `act.whiff.light`, `act.whiff.heavy` and
+  `act.whiff.light` are asked for, one each, and no hit sound. **GIVEN**
+  `loose` (`bow`) released and its arrow spent against a wall **WHEN** Hits
+  announces the whiff **THEN** `shot.spent.arrow` is asked for and no
+  `act.whiff.*` sound is. **GIVEN** `kindle` (`cast`) released so that it
+  goes off on empty ground **WHEN** it goes off **THEN** `burst.fire` is
+  asked for once in the frame of the release, and when Hits announces that
+  it met nothing no `act.whiff.*` sound and no second sound is asked for;
+  **GIVEN** `kindle` released so that its burst meets a creature **THEN**
+  `burst.fire` is asked for in the same way. **GIVEN** `stand_over`
+  (`ward`) set and held with no blow on the party **WHEN** the hold ends
+  **THEN** no `act.whiff.*` sound has been asked for.
 - [ ] **AC-27** (rule 18, Integration) **GIVEN** `kindle` fizzles **WHEN**
   it is released **THEN** `act.fizzle` is asked for at slot 4, the ring
   pieces lie grey for `piece_life`, no burst is drawn and the bright count
@@ -2226,7 +2263,10 @@ caught and read. **Visual** and **UI** need a retained screenshot in
 - [ ] **AC-55** (rule 38, Integration) **GIVEN** a fall that costs the
   party health **WHEN** it lands **THEN** `party.land_hard` is asked for,
   the view tips forward 1.5°, and no edge mark is made; and when it costs
-  the four 5, 9, 9 and 3, Corm and Wenna cry, slots 2 and 3.
+  the four 5, 9, 9 and 3, Corm and Wenna cry, slots 2 and 3. **GIVEN** a
+  return to safe ground that costs the party health (a strike with the
+  reason `return`) **WHEN** "strike resolved" is announced **THEN** no
+  `party.land_hard` is asked for and the view does not tip.
 - [ ] **AC-56** (rule 39, Integration) **GIVEN** a Mossback played through
   unaware, wary, hunting, a whole `plod_smash` that misses, open, hurt,
   failing, giving up **WHEN** the sounds are listed **THEN** each row of
@@ -2291,7 +2331,9 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   for 0.50 for 0.10 s.
 - [ ] **AC-69** (rule 49, formula 9, Logic) **GIVEN** bright effects
   beginning at 0, 0.2, 0.5, 0.8 and 1.05 s; a burst of 2.5 m at 16, 7, 6
-  and 5 m, at `view_fov` 60° on a 16:9 picture, cover worked by formula 9;
+  and 5 m, each begun more than 1.0 s after any other bright effect so that
+  it is judged with `bright_frames` 0, at `view_fov` 60° on a 16:9
+  picture, cover worked by formula 9;
   and the option Dimmed **WHEN** each is judged **THEN** the first three
   are full, the fourth dim, the fifth full; the bursts' cover is 0.032,
   0.169, 0.230 and 0.331, so they are full, full, full and dim; and with
@@ -2361,8 +2403,24 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   interface clock. **GIVEN** a menu open over a stopped world **WHEN** a
   hero is raised from it **THEN** `hero.rise` and the rise line are both
   asked for and neither is refused.
+- [ ] **AC-82** (rule 47 and Input Responsiveness, Logic, counted on any
+  machine) **GIVEN** a recorded fight of 600 frames in which a sweep lands
+  on four creatures in each of ten frames, with bursts and shots between
+  **WHEN** the record is read frame by frame **THEN** thrown pieces alive
+  never pass `fx_piece_max`, 96, hit effects never pass `hit_fx_max`, 12;
+  the release sound and the first card of its arc are asked for in the
+  frame Hero actions announces the release; the hit effect and the hit
+  sound are asked for in the frame of "strike resolved"; and the edge mark
+  is whole in the frame of the blow on a hero.
+- [ ] **AC-83** (rule 47 and Input Responsiveness, Integration,
+  performance, ADVISORY until the reference machine is named in the
+  Milestone 1 architecture record (performance budget), ruling R14)
+  **GIVEN** the scene of AC-82 **THEN** this system's drawing averages no
+  more than `fx_frame_ms`, 1.0 ms, a frame, and the time from a press of
+  `attack` to the onset of the wind-up sound leaving the game is no more
+  than 50 ms, on the reference machine.
 
-**What the `qa-lead` lens found.** Seventy of the criteria can be
+**What the `qa-lead` lens found.** Seventy-one of the criteria can be
 automated, because this system only answers announcements: a test plays
 one in and reads what was asked for. That needs four things to be caught
 in tests: requests to Sound, to Game flow and to Input, and the list of
@@ -2421,6 +2479,9 @@ without asking, as the owner's standing instruction allows.
 | What does a hollow edge mark mean (rule 29)? | Cross-document review | — | Decided 2026-12-12 at the cross-document review (ruling R27); it stands until the owner overrules it: taken on the shield, or turned by armour; "and cost no health" is dropped, since outside immunity a landed blow always costs at least 1 (Hits, rule 19) |
 | On which clock are the heroes' voice lines (rules 31, 36, 37, 46)? | Cross-document review | — | Decided 2026-12-12 at the cross-document review (ruling R29); it stands until the owner overrules it: the `voice.<set>.*` definitions state the interface clock, so the last hero's fall line is heard in full as Defeat begins and a rise line asked for under a menu is lawful |
 | How does the drawn arrow meet the true path (rule 15, formula 2)? | Cross-document review | — | Decided 2026-12-12 at the cross-document review (ruling R33); it stands until the owner overrules it: it leaves from the hero's side and is blended in a straight line onto the true path over the first `shot_join`, 3.0 m, of flight; a shot that ends sooner is drawn at its true end in its last frame |
-| Does a spent shot play the whiff cue (rule 17)? | Cross-document review | — | Decided 2026-12-12 at the cross-document review (ruling R34); it stands until the owner overrules it: no; the whiff cue is for a reach or a burst that met nothing, and a spent shot plays only `shot.spent.*` |
+| Does a spent shot play the whiff cue (rule 17)? | Cross-document review | — | Decided 2026-12-12 at the cross-document review (ruling R34); it stands until the owner overrules it: no; the whiff cue is for a reach or a burst that met nothing, and a spent shot plays only `shot.spent.*`. Narrowed by ruling R65 (below): a burst that meets nothing plays no whiff cue |
 | What follows the last hero's fall in the combat room (rule 36)? | Cross-document review | — | Decided 2026-12-12 at the cross-document review (ruling R36); it stands until the owner overrules it: Game flow's stand-in Defeat (its rule 11b), until 15 Rest shrines, defeat and return adds its own |
 | Smaller points (rules 29, 30, 32, 46, 48; formula 8) | Agent team | — | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: `edge_max` counts both sides; a shielded blow from behind still adds `party.blow.behind`; the kick yaws for a flank blow and pitches near ahead or behind; per-hero limits are kept by this system before it asks; a villain's death is not a slowed case; falls are outside the slowed-share bound |
+| Which whiff sound does each look make, and when is `burst.fire` asked for (rules 9, 16, 17)? | Coordinating agent | — | Decided 2026-12-12 after the second review (ruling R65); it stands until the owner overrules it: rule 9's table names each look's whiff: `act.whiff.light` for `swing_light` and `staff`, `act.whiff.heavy` for `swing_heavy` and `swing_wide`, none for `bow`, `cast` and `ward`. A burst asks for `burst.fire` at its release whether or not it meets anything, and a burst that meets nothing adds no second sound. Ruling R34 stands for the rest: a spent shot plays only `shot.spent.*` (AC-26) |
+| Which harm plays the hard landing (rule 38)? | Coordinating agent | — | Decided 2026-12-12 after the second review (ruling R48); it stands until the owner overrules it: a strike with the reason `fall` only; a return to safe ground is a strike with the reason `return`, plays no landing and keeps no sound of its own (AC-55) |
+| Sound's defaults for a definition's limits (rule 46) | Coordinating agent | — | Decided 2026-12-12 after the second review (ruling R58); it stands until the owner overrules it: a row of rule 46 that leaves its limits blank has Sound's `default_max_instances`, 4, and `default_min_gap`, 0.05 s, and no spread. A definition takes `pitch` or `from` only where it says so (ruling R59); rule 46 marks those that do |

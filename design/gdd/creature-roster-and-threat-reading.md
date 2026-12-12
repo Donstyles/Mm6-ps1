@@ -91,7 +91,8 @@ Open Questions.
 - No single blow can put a whole fresh party down.
 - Killing earns nothing by itself.
 - A fourth creature, too strong for the first party, is added to the combat
-  room. The concept asked for three.
+  room. The concept now asks for three enemy types plus one too strong to
+  face, the `loomer` (its MVP step 1).
 
 ## Player Fantasy
 
@@ -216,6 +217,13 @@ party's catalogue, each worked by that document's combining rule (its rules
 | `ward_venom`, `hold_body`, `hold_mind` | Conditions | The kind's row |
 | `move_speed` | Creature behaviour | The profile |
 | `max_health` | This system, at start-up, for creatures: tier 2, whole, lowest 1, highest `creature_health_max` | The kind's `health` |
+
+Heroes and party holds each creature as a creature bearer (its rules 12 and
+12a; ruling R46). Creature behaviour makes the two calls: "add creature
+bearer", with the stat bases this table gives for the creature's kind, when
+a creature is made, and "remove bearer", which drops it with every modifier
+on it, when its body is removed. Heroes and party announces only "stat
+changed" for a creature bearer; a creature's health stays here (rule 2).
 
 A creature has no attributes. Any system changes a creature's stat by a
 modifier and in no other way. If `max_health` falls below a creature's
@@ -453,13 +461,23 @@ is the creature, and these bind whoever draws a kind:
 - Its size on screen is its rank (rule 10). The art bible's shapes for
   ordinary and road-barring creatures apply by rank: rank 5 is "above
   eye-line and wider than the road".
-- **The road has a width.** `bar_road_width` (2.8 m) is the widest clear
-  way a creature whose kind `bars` may stand across. Whoever places one (47
-  Creature population, and whoever lays out the place) may stand it only
-  where the way it bars is `bar_road_width` or narrower at its body. A kind
-  that `bars` must be wider than that, twice its radius; rule 15 checks it.
-  So a barring creature is wider than the road it bars by a check on data
-  and a check on placement. The `loomer`, 3.0 m across, is.
+- **The road and the clear way.** Two widths are told apart. The **road**
+  is the trodden strip, `bar_road_width` (2.8 m) wide. A kind that `bars`
+  must be wider than the road, twice its radius; rule 15 checks it on data.
+  The **clear way** is the open width between the walls, banks or drops at
+  the creature's body. A creature is solid to the world (Creature
+  behaviour, rule 1), so it cannot stand in a way narrower than its body.
+  Whoever places one (47 Creature population, and whoever lays out the
+  place) may stand it only where the clear way is at least as wide as its
+  body and less than its body plus `bar_way_slack` (0.6 m). This knob is
+  not Creature behaviour's `bar_gap` (0.1 m, its rule 25, the distance a
+  barring creature keeps from the party's body). `bar_way_slack` stays under
+  the party's own width, twice `body_radius` (0.8 m; Party movement and
+  camera, rule 1), so the creature fits and the party cannot pass on either
+  side wherever it stands in the way. So a barring creature is wider than
+  the road by a check on data, and fills the clear way by a check on
+  placement. The `loomer`, 3.0 m across, bars a clear way of 3.0 m to
+  under 3.6 m. Decided 2026-12-12 after the second review (ruling R45).
 - **The part it strikes with shows what the blow carries.** A kind whose
   blow lays a condition shows that on the attacking part, in shape and not
   in colour alone, so that it is seen before the first bite.
@@ -686,7 +704,7 @@ dependency), 32 and 40 (see Dependencies).
 | 31 Combat presentation and feedback | Two asks, taken up 2026-12-12: a `stuff` word on each kind (rule 1) and a limp, one more held offset, for each kind that walks (Visual/Audio Requirements) | "Creature harmed", "hurt state changed", "creature died"; rank and standing; what a kind's body must say | 1, 6, 7, 20, 23 |
 | 32 Hero menus, 40 Journal * | Nothing | What can be asked about a kind, if a book of creatures is wanted | 19, 23 |
 | 41 Onboarding | Nothing | The read, as the thing to teach on the first road | 18 |
-| 47 Creature population | Each creature's kind, placement number and pack | The kinds; the checks of rules 14, 20 (`bar_road_width`) and 21 on a placement; "creature died" | 2, 14, 20, 21 |
+| 47 Creature population | Each creature's kind, placement number and pack | The kinds; the checks of rules 14, 20 (the clear way against the body and `bar_way_slack`) and 21 on a placement; "creature died" | 2, 14, 20, 21 |
 | The writer | Names and words for every key | Working names and what each word must mean | 1, 17, 25 |
 | Whoever models and animates a kind | Nothing | Rule 20, and the hurt states of rule 6 | 6, 20 |
 
@@ -1084,9 +1102,14 @@ start within 0.4 s from the nearest gap.
   ground holds the only way out.
 - **If a kind of rank 4 or 5 is placed where it cannot be seen from
   `read_range` (rule 21)**: the placement is reported. It is still placed.
-- **If a creature whose kind `bars` is placed across a way wider than
-  `bar_road_width` (rule 20)**: the placement is reported. It is still
-  placed, and may no longer look wider than the road.
+- **If a creature whose kind `bars` is placed where the clear way is as
+  wide as its body plus `bar_way_slack` or wider (rule 20)**: the placement
+  is reported. It is still placed, and the party may be able to pass beside
+  it.
+- **If a creature whose kind `bars` is placed where the clear way is
+  narrower than its body (rule 20)**: the placement is reported and the
+  creature is not placed, because a body solid to the world cannot stand
+  there (Creature behaviour, rule 1).
 
 ## Dependencies
 
@@ -1162,7 +1185,8 @@ the combat room, set against the first party (Heroes and party, rule 22).
 | `read_time` | 0.3 s | 0.1–0.8 | Reading feels like waiting | Sweeping the view across a pack flickers through names |
 | `read_linger` | 1.5 s | 0.5–4 | A name stays while the player looks elsewhere | The word is gone before it is read |
 | `seen_first_margin` | 10 m | 5–20 | Rank 4 and 5 creatures are short-sighted | The party has two seconds at a walk between reading and being seen |
-| `bar_road_width` | 2.8 m | 1.5–2.9 | Barring kinds must be built wider than a ford can hold; at 3.0 or more the `loomer` is reported | Only lanes can be barred, and a barring creature is seldom placed |
+| `bar_road_width` | 2.8 m | 1.5–2.9 | The width of the road, for the check on data only (rules 15 and 20): barring kinds must be built wider; at 3.0 or more the `loomer` is reported | Thinner kinds may be marked `bars` without a report, and look less like they fill the road |
+| `bar_way_slack` | 0.6 m | 0.0–0.7 | Places with more room beside a barring creature may hold it; it must stay under the party's width, twice `body_radius` (0.8 m), or the party could pass beside it. Not Creature behaviour's `bar_gap` | At 0.0 the clear way must match the body exactly, and few places can hold a barring creature |
 
 **What must hold between them**
 
@@ -1178,6 +1202,8 @@ document that it names goes back to its first value, and it is reported
 - `tell_heavy`, `tell_grim` and `tell_barring` rise, and none is below
   Creature behaviour's `tell_min` (0.4) or above its limit of 5 s.
 - `bar_act_rest` is at least Conditions' `bar_rest` (6.0).
+- `bar_way_slack` is below twice Party movement and camera's `body_radius`
+  (0.8 m), so the party can never pass beside a barring creature (rule 20).
 - `read_range` is more than `seen_first_margin`, and no more than the
   distance at which a figure can still be made out in the haze of the place
   it stands in (4 Period rendering and 45 Region atmosphere and weather,
@@ -1210,7 +1236,7 @@ sound is in the Effects group (Sound playback and mix, rule 3).
 
 | Event | Seen | Heard | Priority |
 |-------|------|-------|----------|
-| A creature of any rank, at rest | Its size on screen is its rank. Ranks 1 to 3 are "compact, at or below eye-line". Rank 5 is "above eye-line and wider than the road": wider than the way it bars, which is `bar_road_width` (2.8 m) or narrower (rule 20), beside a built thing that gives its scale. Rank 4 stands between: at or just above eye-line, and as wide as two people | Its idle sound is lower and slower the higher its rank | Highest: it is the first telling |
+| A creature of any rank, at rest | Its size on screen is its rank. Ranks 1 to 3 are "compact, at or below eye-line". Rank 5 is "above eye-line and wider than the road": wider than the road, `bar_road_width` (2.8 m), and standing in a clear way less than `bar_way_slack` (0.6 m) wider than its body, so that it fills the way (rule 20), beside a built thing that gives its scale. Rank 4 stands between: at or just above eye-line, and as wide as two people | Its idle sound is lower and slower the higher its rank | Highest: it is the first telling |
 | A kind whose blow carries a condition | The part it strikes with shows it in shape: swollen, barbed, dripping, bound. Seen at the middle distance, before the first blow | Nothing | High |
 | A kind immune to a kind of harm | A body that plainly would be: nothing in it for a blade to cut, or a shell it would skid from | 31's sound for a blow that takes nothing | Medium |
 | It becomes Hurt | A held offset of the whole body laid over whatever it is doing: a list to one side, one limb carried. Reached in 1 to 2 frames at the blow that caused it | One cry of pain, importance Action | High |
@@ -1659,14 +1685,15 @@ criteria.
   no condition **WHEN** a picture is taken of each **THEN** the read shows
   a name, one standing word and at most one hurt word, and nothing else;
   and nothing is drawn on or beside the creature itself. The condition
-  marks and "steadied" pin of HUD rule 30 are tested by Combat
-  presentation's AC-60 and AC-61.
+  marks and "steadied" pin of HUD rule 30 are tested by the HUD's AC-71
+  (`design/gdd/hud.md`).
 - [ ] **AC-51** (rule 20, Visual) **GIVEN** one creature of each kind
   standing 15 m from the view beside a doorway 2 m high **WHEN** a picture
   is taken **THEN** their heights on screen rise in the order `darter`,
   `slinger`, `plodder`, `loomer`; the `loomer` stands above the eye-line
-  and, standing in a way `bar_road_width` (2.8 m) wide between two walls,
-  is wider than the way (rule 20); and the `darter`'s jaw, the `slinger`'s stone and
+  and, standing across a road `bar_road_width` (2.8 m) wide in a clear way
+  3.2 m wide between two walls, is wider than the road and leaves 0.2 m in
+  all beside it, less than the party's width (rule 20); and the `darter`'s jaw, the `slinger`'s stone and
   the `plodder`'s charging part each show by shape that the blow carries
   something. Art director's sign-off.
 - [ ] **AC-52** (rule 21, Logic) **GIVEN** made-up rank 4 kinds with a
@@ -1741,7 +1768,11 @@ criteria.
   Slight and issues no strike.
 - [ ] **AC-65** (edge case, Logic) **GIVEN** `creature_failing_pct` set to
   60, and `dangerous_blows` set to 1 **WHEN** the game starts **THEN** each
-  is reported and the first values, 25 and 4, are in use.
+  of the two failed relations is reported once, and every knob they name
+  is at its first value: `creature_failing_pct` 25, `creature_hurt_pct` 60,
+  `not_today_blows` 2, `dangerous_blows` 4 and `fair_blows` 10. **GIVEN**
+  `bar_way_slack` set to 0.9 m **WHEN** the game starts **THEN** that
+  relation is reported once and `bar_way_slack` is 0.6 m.
 - [ ] **AC-66** (edge case, Integration with Interface foundation)
   **GIVEN** a made-up kind `nameless` with no words for its name key
   **WHEN** one is looked at for 0.3 s **THEN** "read began" is announced
@@ -1751,10 +1782,12 @@ criteria.
   `loomer` **WHEN** they are read **THEN** the first is reported for its
   width against `bar_road_width` and the other two are not. The test counts
   width reports only.
-- [ ] **AC-68** (rule 20, Integration with Creature population) **GIVEN** a
-  `loomer` placed across a way 2.8 m wide, and another across a way 3.5 m
-  wide **WHEN** the placements are checked **THEN** the second is reported
-  and the first is not.
+- [ ] **AC-68** (rule 20, Integration with Creature population) **GIVEN**
+  `loomer`s (3.0 m across) to be placed across clear ways of 3.0 m, 3.5 m,
+  3.7 m and 2.8 m, with `bar_way_slack` 0.6 m **WHEN** the placements are
+  checked **THEN** the first two are placed and not reported; the third
+  (not less than 3.0 + 0.6 = 3.6 m) is reported and placed; the fourth
+  (narrower than its body) is reported and not placed.
 
 **What the `qa-lead` lens found**
 
@@ -1794,7 +1827,7 @@ until the owner overrules it.
 | **The heavier the blow, the longer its tell** (rule 12): at least 1.0 s for a blow of 18, 1.2 s for 34, 1.5 s for 48. | Owner | The combat room | Decided here |
 | **No one blow ends a fresh party** (rule 13). A blow that falls on all four may be at most half the kind's heaviest. | Owner | The combat room | Decided here |
 | **Killing earns nothing by itself** (rule 7): no experience and no coin for a death. | Owner | Before 18 Skills and masters and 23 Placed rewards and loot are designed | Decided here, on Pillar 3's own words. What a creature carried is 23's |
-| **A fourth creature in the combat room**, the `loomer`, which the first party cannot beat (rule 25). The concept asks that room for three. | Owner | Before the combat room is built | Decided here: added, because the reading of "too strong" cannot be tested with three creatures the party can beat |
+| **A fourth creature in the combat room**, the `loomer`, which the first party cannot beat (rule 25). The concept first asked that room for three; it now asks for three enemy types plus one too strong to face, the `loomer` (its MVP step 1). | Owner | Before the combat room is built | Decided here: added, because the reading of "too strong" cannot be tested with three creatures the party can beat |
 | **What bars the road cannot be put out of the way** (rule 8): rank 5 is immune to sleep, daze, fear, hush and blinding. | Owner | Before 11 Spells and schools is designed | Decided here |
 | **Dire conditions come only from rank 5, and one creature in a pack may bar acts** (rule 14). | Owner | Before 20 and 47 are designed | Decided here. It answers Conditions' two questions |
 | Is a gate that is always slow, long in its tells and seen first too tame? Rules 11, 12 and 21 make what is too strong fair to meet. They also mean nothing of rank 4 or 5 ever falls on a party that was not looking, and the concept says "Pillar 2 lets the player wander into death". | Game designer | In the combat room, then when 20 is designed | Open. Sudden danger is left to rank 3 and below and to packs |
@@ -1811,10 +1844,10 @@ until the owner overrules it.
 | **Backing away and shooting costs nothing against every kind slower than the party** (prediction (b) beside yardstick 2): Tobin's whole pool, 8 `kindle`s for 176 harm, is more than a Mossback's 160 health. | Game designer, with Hero actions | In the combat room | Open. Recorded at the cross-document review (ruling R39), with no figure changed on paper; decided 2026-12-12 at the cross-document review, and it stands until the owner overrules it. If the room confirms it, the first knob is `feet` on shots (Hero actions, rule 19); the second is what 24 Attrition and supplies charges for arrows |
 | Do creatures ever fight each other? Every creature is `hostile` in this pass. | Whoever designs 47 and 17 | When each is designed | Open. Creature behaviour asked the same |
 | Creatures that fly, swim or climb: none of the first four does. | Whoever writes the next kinds | With the second pass of 12 | Open |
-| Does 13 keep creature stats itself and borrow the combining rule? Heroes and party's rule 12 says so and this document follows it. | Technical director, in an architecture decision record | Before the first story for 13 | Open |
+| Does 13 keep creature stats itself and borrow the combining rule, or does Heroes and party hold creature bearers? | Technical director, in an architecture decision record | Before the first story for 13 | Decided 2026-12-12 after the second review (ruling R46); it stands until the owner overrules it. Heroes and party holds creature bearers (its rules 12 and 12a). Creature behaviour makes the two calls: "add creature bearer", with the kind's stat bases from its row here (rule 3), when a creature is made, and "remove bearer", which drops it with every modifier on it, when its body is removed. This system keeps a creature's health (rule 2). How the records are kept in the engine is still for the architecture record |
 | The systems index did not list 2, 6, 30, 32 or 40 against this system, nor 8 or 36, found at revision. | Whoever next runs the mapping pass | The next mapping pass | Closed in part on 2026-12-12: the index now lists 2, 6, 8 (soft) and 36 (soft) against this system, and lists this system against 30. Systems 32 and 40 are not written and stay in the index's checklist |
 | Every name here is a working name: Needlejaw, Hedge-slinger, Mossback, Fordbeast. | The writer; narrative director | Before any kind is drawn | Open |
-| **The road a barring creature stands across has a width** (rule 20): `bar_road_width`, 2.8 m, a little under the `loomer`'s 3.0 m; a kind that `bars` must be wider, and may be placed only across a way that narrow or narrower. | Agent team | Revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| **The road a barring creature stands across has a width** (rule 20): `bar_road_width`, 2.8 m, a little under the `loomer`'s 3.0 m; a kind that `bars` must be wider, and may be placed only across a way that narrow or narrower. | Agent team | Revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule. Changed 2026-12-12 after the second review (ruling R45), and the change stands until the owner overrules it: a solid body cannot stand in a way narrower than itself, so `bar_road_width` is now for the check on data only, and a barring creature is placed where the clear way is at least its body and less than its body plus `bar_way_slack` (0.6 m, safe 0.0 to 0.7 m, under the party's width of 0.8 m). The `loomer` bars a clear way of 3.0 m to under 3.6 m. `bar_way_slack` is not Creature behaviour's `bar_gap` |
 | **A villain is marked by its own field, `villain`** (rules 1 and 16), and not by `alone`. | Agent team | Revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
 | **The read tag carries words, then condition marks and the "steadied" pin**, as HUD rule 30 says (rules 18 and 19); the marks come from Conditions, not from this system. | Agent team | Revision | Decided 2026-12-12 at revision after independent review, by the agent team, on the coordinating agent's ruling; the owner may overrule |
 | **A broken relation between knobs** resets every knob of this document that it names to its first value, and is reported (Tuning Knobs; Edge Cases). | Agent team | Revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |

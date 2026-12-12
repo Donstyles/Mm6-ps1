@@ -317,10 +317,12 @@ widths are told apart. The *road* is the trodden strip, and `bar_road_width` (2.
 it was for the check on data: a kind that `bars` must be wider than the road, twice its radius.
 The *clear way* is the open width between the walls, banks or drops at the creature's body. A
 barring creature may be placed only where the clear way is at least as wide as its body and
-less than its body plus `bar_gap`, 0.6 m (safe range 0.0 to 0.7 m; it must stay under the
+less than its body plus `bar_way_slack`, 0.6 m (safe range 0.0 to 0.7 m; it must stay under the
 party's body, twice `body_radius`, 0.8 m). So the creature fits, and the party cannot pass on
 either side wherever the creature stands in the way. The `loomer`, 3.0 m across, bars a clear
-way of 3.0 m to under 3.6 m. `bar_gap` is Creature roster's knob.
+way of 3.0 m to under 3.6 m. `bar_way_slack` is Creature roster's knob. (This ruling first called it `bar_gap`; that name
+is Creature behaviour's knob for the distance a barring creature keeps from the party, 0.1 m,
+so the new one was renamed the same day.)
 
 ## R46. Creature bearers in the stat catalogue (heroes-and-party, creature-roster-and-threat-reading, creature-behaviour)
 Heroes and party gains two calls. "Add creature bearer" takes a kind's stat bases, as that
@@ -348,7 +350,9 @@ only, so a return keeps "no sound of its own".
 A blow is a hit of a reach, shot or burst strike whose harm taken is above 0. Only a blow knocks
 a plate. A hit of a direct strike (a poison burn, a fall, a return, a trap) moves the tube, the
 tide mark and the hurt picture and does not knock. A hit whose harm taken is 0 moves nothing on
-the plate; Combat presentation's hollow edge mark tells it (ruling R27).
+the plate; Combat presentation tells it, by its edge mark or its cue for an immune hit. (The
+hollow mark keeps the meaning ruling R27 gave it, a blow taken on the shield or turned by
+armour, whatever it cost; this ruling does not make it the sign of harm 0.)
 
 ## R50. Walking down a drop does not depend on the frame (party-movement-and-camera)
 The walk of one step is cut into pieces no longer than `ground_probe_step`, 0.1 m (safe range

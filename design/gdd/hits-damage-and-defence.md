@@ -211,7 +211,7 @@ hero starts from that same body.
 | Jolt | How hard it knocks a receiver out of its act (rule 21) | 0 to 100 |
 | Push | A speed at which it shoves what it lands on (rule 22) | 0 to 8 m/s |
 | Ignores armour, ignores wards | For harm that no armour or ward could meet, such as a fall | Yes or no, each |
-| Reason | The short word passed to "take harm": "blow", "shot", "blast", "fall", "poison" | |
+| Reason | The short word passed to "take harm": "blow", "shot", "blast", "fall", "return", "poison". A fall's is `fall` and a return to safe ground's is `return` (rule 23) | |
 | Label | The words the account shows (rule 25): "Corm's maul" | Never empty |
 
 A strike with a field outside its limits, an unknown kind, or no label is
@@ -520,7 +520,9 @@ its cause. This system sets what they cost.
   announces with it, from its closed list (its rule 17). `fell_out` (below
   the area's lowest point) and `cannot_stand` (in deep water, or a place
   marked as one the party cannot stand) cost each Standing hero
-  `return_pct` (15%) of their health limit, in the same way, but never take
+  `return_pct` (15%) of their health limit, in the same way as a fall (a
+  direct strike of the `bodily` kind that ignores armour and wards and rolls
+  nothing), but with the reason `return`, not `fall`, and never take
   a hero below 1 health (formula 8). `stuck`, for a body held inside
   something solid, costs nothing: that is the world's mistake, not the
   player's. A cause added to that list later costs nothing until this rule
@@ -619,11 +621,16 @@ The **place** of a hit is the point where the blow met the receiver's
 body: for a shot, where its path met the body; for a reach, the point of
 the body nearest the striker, at the height of the body's middle; for a
 burst, the point of the body nearest the burst's centre; for a direct
-strike, the receiver's middle. The reason word lets a listener tell a fall
-from a trap's direct strike, which are otherwise alike. Both were added
-2026-12-12 at the cross-document review (ruling R24), because Combat
-presentation and feedback draws and sounds a blow at its place and plays
-the hard landing on `fall`.
+strike, the receiver's middle. A hero has no body of its own (rule 4), so
+for a hit on a hero the body is the party's body: a direct strike on a hero
+has its place at the party body's middle, and a reach's at the point of the
+party body nearest the striker. The reason word lets a listener tell a fall
+from a return to safe ground and from a trap's direct strike, which are
+otherwise alike. Both were added 2026-12-12 at the cross-document review
+(ruling R24), because Combat presentation and feedback draws and sounds a
+blow at its place and plays the hard landing for the reason `fall` only. A
+return carries the reason `return` (rule 23; ruling R48), so it plays no
+hard landing.
 
 Each hit also says whether armour **turned** the blow: whether armour took
 off `turned_share` (half) or more of it. It changes nothing in the
@@ -1050,8 +1057,9 @@ The return_harm formula is defined as:
 
 **Output Range:** 0 to `health − 1`. A hero at 1 health loses nothing. A
 return never puts a hero Down. The formula is charged for the causes
-`fell_out` and `cannot_stand` of Party movement and camera's rule 17; the
-cause `stuck` costs nothing (rule 23).
+`fell_out` and `cannot_stand` of Party movement and camera's rule 17, as a
+direct strike with the reason `return`; the cause `stuck` costs nothing
+(rule 23).
 **Example:** Aldith (limit 108) has 60 health when the party walks into a
 chasm: ceil(16.2) = 17, leaving **43**. Tobin (limit 36) has 4: ceil(5.4) =
 6, held to 3, leaving **1**.
@@ -1282,8 +1290,11 @@ formulas above as written in this file.
 - **If one strike lands on several heroes and staggers some**: each is
   announced. The party's body is pushed once.
 - **If two strikes push the party in one frame**: each asks Party movement
-  and camera for a push, in order. That system's rule 15 keeps only the
-  last.
+  and camera for a push, in order, and that system's rule 15 decides which
+  one stands: a later push replaces what is left of an earlier one only if
+  it is at least as fast, so an equal push does replace it, and a slower one
+  is ignored (ruling R52). A push of 6 m/s and then one of 3 m/s leaves the
+  6 m/s push.
 - **If a push would send the party off an edge**: it does. What the fall
   costs is rule 23.
 
@@ -1348,14 +1359,15 @@ formulas above as written in this file.
 "Hard" means the system cannot work without the other. "Soft" means it works
 without, but is better with.
 
-The systems index lists five dependencies for this system (row 9): 7, 2, 6
-and 30, and 3 softly. The first is in this table:
+The systems index (row 9) lists 7, 2, 6 and 30 as hard dependencies of this
+system and 3 as soft. 7 is in this table:
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
 | 7 Heroes and party | This depends on it | Hard. Reads attributes as edge, who is Standing and the health limit; adds six stats and the starting kit's modifiers; changes health only through "change health". Heroes and party's document lists this system: "Hard. Changes health; reads attributes as edge; reads who is Standing." |
 
-Three more came out of this design, and the index now lists them (row 9):
+2, 6 and 30 came out of this design and are in this table; 3 is in the last
+table below:
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
@@ -1485,8 +1497,8 @@ Sound playback and mix.
 | A shot in flight | A made thing with thickness, large and slow enough to be seen coming and stepped away from. It casts a moving shadow | A flight sound placed at the shot, so that it is heard passing |
 | A shot is spent | It sticks, breaks or drops where it stopped | A small knock, placed there. Detail |
 | A burst | A ring on the ground at its true radius at the moment it goes off. The warning before it is the issuing system's tell | Its own blast, placed at its centre |
-| A fall that costs health | The landing dip (Party movement and camera); every Standing hero's portrait flinches, more the more it cost | A heavy landing in place of the ordinary one, heavier the more it cost. A fall that puts the party down needs no more than Heroes and party's "party down" |
-| A return to safe ground that costs health | The portraits flinch once, after Party movement and camera's fade | No sound of its own |
+| A fall that costs health | The landing dip (Party movement and camera); every Standing hero's portrait flinches, more the more it cost | A heavy landing in place of the ordinary one, heavier the more it cost. Combat presentation and feedback plays the hard landing for a strike with the reason `fall` only (ruling R48). A fall that puts the party down needs no more than Heroes and party's "party down" |
+| A return to safe ground that costs health | The portraits flinch once, at the new place, while Party movement and camera's picture clears from dark (its rule 17) | No sound of its own. Its strike carries the reason `return`, so no hard landing plays (rule 23; ruling R48) |
 
 **Style constraints**
 
@@ -1761,8 +1773,8 @@ criteria.
   party with creature B standing between them and a dead creature lying
   beyond B, **WHEN** A looses a shot at the party, **THEN** it resolves on
   the party. **GIVEN** a wall 5 m along a shot's path, **THEN** it is spent
-  there and a whiff is announced with that place. **GIVEN** nothing in its
-  path, **THEN** it is spent at 30 m.
+  there and a whiff is announced with that place. **GIVEN** a shot of range
+  30 m with nothing in its path, **THEN** it is spent at 30 m.
 - [ ] **AC-13** (rule 8, Logic) **GIVEN** a shot loosed by a striker whose
   `might` is 4, on a strike that uses might, **WHEN** the striker's `might`
   becomes 10 while the shot flies, **THEN** the harm is worked out with 4.
@@ -1884,7 +1896,11 @@ criteria.
   with push 6 m/s lands solid on a hero, **THEN** Party movement and camera
   receives one push, due south to within 1°, at 6 m/s. **WHEN** it lands
   glancing, **THEN** none. **WHEN** it falls on `all` and lands on four
-  heroes, **THEN** one.
+  heroes, **THEN** one. **WHEN** two strikes land solid in one frame, the
+  first with push 6 m/s and the second with push 3 m/s, **THEN** Party
+  movement and camera receives both pushes in that order and the party is
+  carried at 6 m/s, not 3 m/s (its rule 15; ruling R52). **WHEN** the second
+  has push 6 m/s as well, **THEN** the second replaces the first.
 
 **Falls**
 
@@ -1902,7 +1918,8 @@ criteria.
 - [ ] **AC-35** (rule 23 and formula 8, Integration) **GIVEN** Aldith at 60
   health, Tobin at 4, Corm at 1 and Wenna Down, **WHEN** the party is
   returned to safe ground with the cause `fell_out`, **THEN** Aldith is left
-  with 43, Tobin with 1, and Corm and Wenna are not called. **WHEN** the
+  with 43, Tobin with 1, each with the reason `return`, and Corm and Wenna
+  are not called. **WHEN** the
   cause is `cannot_stand`, **THEN** the same. **WHEN** the cause is
   `stuck`, **THEN** nobody is called.
 - [ ] **AC-36** (rule 23, Integration) **GIVEN** a landing of 8 m and a
@@ -2016,7 +2033,10 @@ criteria.
   stand-in creature's body at a known point, **THEN** that hit in "strike
   resolved" carries that point as its place, and the announcement carries
   the reason `shot`. **GIVEN** an 8 m landing, **THEN** "strike resolved"
-  carries the reason `fall`, and each hero's place is that hero's middle.
+  carries the reason `fall`, and each hero's place is the party body's
+  middle. **GIVEN** a return to safe ground with the cause `fell_out`,
+  **THEN** "strike resolved" carries the reason `return`, not `fall`, and
+  each hero's place is the party body's middle (rule 23; ruling R48).
 - [ ] **AC-54** (rule 27, the movement step, Integration, with Conditions;
   ruling R40) **GIVEN** a hero with 3 health who is Poisoned with a tick of
   2 due in frame F, and a shot that meets the party in frame F for 2 with
@@ -2072,7 +2092,7 @@ rulings of 2026-12-12 (see Overview).
 | Creative director's concern (1): Player Fantasy says "Every blow has a reason", and which hero takes a blow is chance alone, one in four. The owner ruled out rows by facing. Should anything the player does steer it: a covering hero (rule 14's hook), the hero who is up, a stat that draws blows? | 8 Hero actions; game designer | In the combat room | Open. Hero actions (2026-12-12, rules 4 and 23): cover steers a blow and nothing else does; the hero who is up draws none |
 | With no rows, the Scrivener takes as many blows as the Warden and has a third of the health. Is cover (rule 14) enough for the Warden to protect the others, or do the weaker callings need more of their own? | 8 Hero actions; systems designer | In the combat room | Open. Hero actions gives the Warden a cover of one and a half seconds from one press (its rules 23 and 31) and carries the same question |
 | How many creatures of a pack may strike within a short time? Nothing here limits it. Five bites in one second, all of which chance may put on the Scrivener, would leave no time to react. | 12 Creature behaviour | When it is designed | Answered 2026-12-12 by Creature behaviour, rule 29 and formula 8: at most two tells run against the party at once, and no two blows are released within half a second of each other |
-| Creative director's concern (2): is walking backwards out of every blow too safe? It depends on creatures' reach and how fast they close. If it is, a monster too strong for now can be worn down by patience alone, and Pillar 2's gate is gone. | 12 and 13 | In the combat room | Open. Trigger (decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule): if a tester defeats the combat room's fourth creature, the one too strong for the first party (13), without the party being hit once, the held reach of the next row is designed and put to the owner |
+| Creative director's concern (2): is walking backwards out of every blow too safe? It depends on creatures' reach and how fast they close. If it is, a monster too strong for now can be worn down by patience alone, and Pillar 2's gate is gone. | 12 and 13 | In the combat room | Open. Trigger (decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule): if a tester defeats the combat room's fourth creature, the one too strong for the first party (13), without the party being hit once, the held reach of the next question is designed and put to the owner |
 | Does any blow need to stay dangerous for a stretch of time? Rule 6 says none does. If stepping out at the last instant proves too easy, a held reach is the fix. | Game designer | In the combat room | Open |
 | Do heroes get a guard? This document gives 8 two hooks, cover (rule 14) and modifiers on `armour`, `slip` and `footing`, and designs no guard itself. | 8 Hero actions | When it is designed | Closed 2026-12-12 by Hero actions, rule 23: cover is the only guard. The owner may overrule |
 | What does a stagger cost a hero, and a creature? This document only announces it. | 8 and 12 | When each is designed | Closed for heroes 2026-12-12 by Hero actions, rule 20: the act in hand and its recovery, and nothing when no act is in hand. Open for creatures (12) |
@@ -2103,3 +2123,5 @@ rulings of 2026-12-12 (see Overview).
 | In the movement step, bodies move, then shots step and resolve, then landings are charged; Heroes and party's count comes after all of it. "Every strike of a frame is tested before movement" now means the strikes heroes, creatures and conditions issue (rules 23 and 27) | Coordinating agent | | Decided 2026-12-12 at the cross-document review (ruling R40). Stands until the owner overrules it |
 | `stagger_rest` runs from every stagger this system announces, whatever the receiver's own system made of it (rule 21) | Coordinating agent | | Decided 2026-12-12 at the cross-document review (ruling R43). Stands until the owner overrules it |
 | Another document's formula is cited by that document's own name: "formula 2, `edge`" (Cross-References) | Coordinating agent | | Decided 2026-12-12 at the cross-document review (ruling R44). Stands until the owner overrules it |
+| A return to safe ground is a direct strike with its own reason word, `return`; a fall's is `fall`. Combat presentation and feedback plays its hard landing for the reason `fall` only, so a return keeps no sound of its own (rules 5, 23 and 26, Visual/Audio, AC-35, AC-53) | Coordinating agent | | Decided 2026-12-12 after the second review (ruling R48). Stands until the owner overrules it |
+| Two pushes in one frame: Party movement and camera's rule 15 stands, so a later push replaces what is left of an earlier one only if it is at least as fast, an equal push does replace it, and a slower one is ignored (Edge Cases, "Stagger and push", AC-33) | Coordinating agent | | Decided 2026-12-12 after the second review (ruling R52). Stands until the owner overrules it |

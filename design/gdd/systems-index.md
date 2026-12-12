@@ -27,13 +27,19 @@ so the riskiest test comes first (the owner's decision, 2026-12-08).
 
 | Tier here | Systems | What it covers | Concept term |
 |---|---|---|---|
-| MVP | 13 | The grey-box combat room: the go/no-go for the whole concept | MVP step 1 |
-| Vertical Slice | 16 | The grey-box mountain, a save that survives a world edit, the two-region loop with attrition pressing the party home, the menu proof, the sound proof | MVP steps 2 to 6 |
+| MVP | 13 | The combat room, built as a real room in the game proper (`production/roadmap.md`, How it is built 1): the go/no-go for the whole concept | MVP step 1 |
+| Vertical Slice | 16 | The mountain at final scale (a grey-box inside the real game, roadmap Milestone 2), a save that survives a world edit, the two-region loop with attrition pressing the party home, the menu proof, the sound proof | MVP steps 2 to 6 |
 | Alpha | 16 | Every remaining system a finished game needs | Needed for Tier 1, the smallest shippable game |
 | Full Vision | 2 | Store features; set-piece stealth | Later |
 
 No tier before Alpha is shippable. The first releasable game is Alpha plus the
 concept's Tier 1 content.
+
+These tiers set the order of design, not of building. The roadmap
+(`production/roadmap.md`, Milestones) builds the concept's step 2, the walk
+(Milestone 2), before its step 1, the fight (Milestone 3), because the party
+must walk before it can fight; the combat go/no-go still comes before any
+region is built on it.
 
 ### Owner decisions that shape this index (2026-12-08, verbatim)
 
@@ -265,7 +271,7 @@ with, as its own document says; an unmarked entry is hard.
 | 36 | Sound playback and mix (inferred) | Audio | MVP | In Review | [sound-playback-and-mix.md](sound-playback-and-mix.md) | 6 Game flow; 2 Party movement and camera; 7 Heroes and party (soft); 3 World structure and area loading (soft, when it is written) |
 | 37 | Music and signature sounds | Audio | Vertical Slice | Not Started | — | 3 World structure and area loading; 36 Sound playback and mix |
 | 38 | People and conversation (inferred) | Narrative | Vertical Slice | Not Started | — | 5 Interaction; 6 Game flow; 26 World state and object identity |
-| 39 | Staged entrances | Narrative | Vertical Slice | Not Started | — | 3 World structure and area loading; 6 Game flow; 26 World state and object identity; 37 Music and signature sounds |
+| 39 | Staged entrances | Narrative | Vertical Slice | Not Started | — | 2 Party movement and camera; 3 World structure and area loading; 6 Game flow; 26 World state and object identity; 37 Music and signature sounds |
 | 40 | Journal (inferred) | Narrative | Alpha | Not Started | — | 3 World structure and area loading; 26 World state and object identity; 29 Interface foundation; 38 People and conversation |
 | 41 | Onboarding | Meta | Alpha | Not Started | — | 2 Party movement and camera; 8 Hero actions; 13 Creature roster and threat reading; 14 Shortcuts and mechanisms; 15 Rest shrines, defeat and return; 30 HUD |
 | 42 | Accessibility options (inferred) | Meta | Alpha | Not Started | — | 1 Input and bindings; 28 Settings; 29 Interface foundation; 31 Combat presentation and feedback; 30 HUD (soft) |
@@ -297,10 +303,10 @@ with, as its own document says; an unmarked entry is hard.
 
 | Tier | Definition | Target Milestone | Design Urgency |
 |------|------------|------------------|----------------|
-| **MVP** | The 13 systems of the grey-box combat room. Without these the 30-second loop cannot be tested. | The combat go/no-go (concept MVP step 1) | Design FIRST |
+| **MVP** | The 13 systems of the combat room, built as a real room in the game proper. Without these the 30-second loop cannot be tested. | The combat go/no-go (concept MVP step 1) | Design FIRST |
 | **Vertical Slice** | The 16 systems of the concept's other proof steps: the mountain, the save, the two-region loop, the menu proof, the sound proof. | Concept MVP steps 2 to 6 | Design SECOND |
 | **Alpha** | The 16 remaining systems a finished game needs. All features present in rough form. | Concept Tier 1, the smallest shippable game | Design THIRD |
-| **Full Vision** | Store features, and set-piece stealth if the owner keeps it. | Release | Design as needed |
+| **Full Vision** | Store features, and set-piece stealth if the owner keeps it. | After Tier 1. The roadmap's Milestone 6 (Release) ships Tier 1 and keeps store features in the full vision unless the owner promotes them | Design as needed |
 
 > **Creative Director Note** (MVP): CD-SYSTEMS returned CONCERNS on 2026-12-08.
 > - **Accepted condition**: the 13 MVP systems deliver only Pillar 4 and the
@@ -450,7 +456,7 @@ Presentation is interface and feedback that wrap them; Polish is meta.
 11. **47 Creature population**: depends on 3, 12, 13, 15, 26.
 12. **18 Skills and masters**: depends on 7, 8, 11, 22, 26, 38.
 13. **37 Music and signature sounds**: depends on 3, 36.
-14. **39 Staged entrances**: depends on 3, 6, 26, 37.
+14. **39 Staged entrances**: depends on 2, 3, 6, 26, 37.
 15. **45 Region atmosphere and weather**: depends on 3, 4, 36.
 16. **23 Placed rewards and loot**: depends on 5, 13, 22, 26.
 17. **24 Attrition and supplies**: depends on 7, 11, 15, 22.
@@ -488,7 +494,7 @@ Presentation is interface and feedback that wrap them; Polish is meta.
 | 6 Game flow | 16 |
 | 26 World state and object identity, 29 Interface foundation | 15 each |
 | 3 World structure and area loading | 13 |
-| 2 Party movement and camera | 11 |
+| 2 Party movement and camera | 12 |
 | 1 Input and bindings, 8 Hero actions | 9 each |
 | 9 Hits, damage and defence, 10 Conditions, 36 Sound playback and mix | 8 each |
 | 13 Creature roster and threat reading | 7 |
@@ -498,7 +504,10 @@ Counted on 2026-12-12 from the "Depends On" column above, hard and soft together
 after the thirteen written documents' own Dependencies sections were taken in.
 Recounted the same day after the cross-document review added 29 Interface
 foundation (soft) to row 7 and 7 Heroes and party (soft) to row 6: 7 went from
-18 to 19 dependents and 29 from 14 to 15; no other figure changed.
+18 to 19 dependents and 29 from 14 to 15; no other figure changed. Recounted
+again the same day after Party movement and camera's second review: row 39
+now lists 2 Party movement and camera, as that document's Dependencies
+(Hard, "Borrows the view") says, so 2 went from 11 to 12 dependents.
 
 Systems nothing depends on: 16, 19, 20, 21, 24, 32, 33, 34, 35, 41, 42, 43, 44,
 45, 46.
@@ -763,6 +772,6 @@ with Creature population (47) after 3 exists.
 - [ ] Make a picture of system 31's edge mark with the HUD's new picture, and build one struck creature's hit effect in a look test before the combat room, and show both to the owner
 - [ ] At the next mapping pass, add the relations system 31's document found: 31 depends on 7 Heroes and party (bands, falls, slots and voice sets), 10 Conditions (laid, not laid, tick, ended), 12 Creature behaviour (what a creature announces), 29 Interface foundation (the edge frame, the kit, interface motion and the flash limit), and softly on 1 Input and bindings (vibration), 2 Party movement and camera (the view, for the kick), 6 Game flow (the two clocks and the slowed moment) and 28 Settings (four options: `harm_numbers`, `view_kick`, `slowed_moments`, `bright_effects`); it will depend on 4 Period rendering, which draws its pieces and cards; 11 Spells and schools depends softly on 31 (each spell names a `look` and the stuff of its ring and burst) and so does 32 Hero menus (a hero's page shows that hero's lines of the account of blows). 31 asks 13 Creature roster and threat reading for a `stuff` word on each kind and a limp offset for each kind that walks, and asks 30 HUD for four additions (a row for the edge marks, the cleat, condition marks on the read, two messages), all of which are written into those documents
 - [ ] System 31 puts one piece on the picture, the edge mark, and four options on the options screen: run `/ux-design` for the HUD with it, and for the options when 28 Settings is designed. It asks the art for four sets of soft cards, four flying things, about twenty thrown pieces and two interface pieces: run `/asset-spec system:combat-presentation-and-feedback` once the art bible is approved. Its rule 46 is the list of every fighting sound, 142 definitions (34 of them Tell or above) over about 150 recordings: give it to `/team-audio` with Sound playback and mix
-- [ ] At the next mapping pass, add to the rows of systems not yet written the dependencies that the written documents declare for them and that those rows do not show yet (found by the cross-document review, 2026-12-12; each checked against the document's own line that day). These rows are not edited until then. Many of the documents mark them "would" or "proposed"; that is noted where it applies. Hard: 3 World structure and area loading on 6 Game flow (`game-flow.md` line 727, "would"); 4 Period rendering on 2 Party movement and camera (`party-movement-and-camera.md` line 951); 5 Interaction on 29 Interface foundation (`interface-foundation.md` line 1373, "would"); 15 Rest shrines, defeat and return on 2 (`party-movement-and-camera.md` line 952) and on 6 (`game-flow.md` line 729, "would"); 27 Save and load on 2 (`party-movement-and-camera.md` line 953) and on 7 Heroes and party (`heroes-and-party.md` line 895, "would"); 28 Settings on 29 (`interface-foundation.md` line 1372); 39 Staged entrances on 2 (`party-movement-and-camera.md` line 957). Soft: 11 Spells and schools on 31 Combat presentation and feedback (`combat-presentation-and-feedback.md` line 1572); 15 on 10 Conditions (`conditions.md` line 1101, proposed); 23 Placed rewards and loot on 7 (`heroes-and-party.md` line 894, "would"); 24 Attrition and supplies on 10 (`conditions.md` line 1102, proposed); 28 on 2 (`party-movement-and-camera.md` line 955); 32 Hero menus on 8 Hero actions (`hero-actions.md` line 1192, proposed), on 9 Hits, damage and defence (`hits-damage-and-defence.md` line 1359, "would"), on 13 Creature roster and threat reading (`creature-roster-and-threat-reading.md` line 1086, "would", if a book of creatures is wanted) and on 31 (`combat-presentation-and-feedback.md` line 1573); 35 Title and system menus on 36 Sound playback and mix (`sound-playback-and-mix.md` line 916, "would"); 39 on 36 (`sound-playback-and-mix.md` line 911, "would"); 40 Journal on 13 (`creature-roster-and-threat-reading.md` line 1086, "would", if a book of creatures is wanted); 42 Accessibility options on 2 (`party-movement-and-camera.md` line 958) and on 36 (`sound-playback-and-mix.md` line 913, "would"); 47 Creature population on 10 (`conditions.md` line 1105, proposed). Line numbers are as of 2026-12-12 and may move
+- [ ] At the next mapping pass, add to the rows of systems not yet written the dependencies that the written documents declare for them and that those rows do not show yet (found by the cross-document review, 2026-12-12; each checked against the document's own line that day). These rows are not edited until then. Many of the documents mark them "would" or "proposed"; that is noted where it applies. Hard: 3 World structure and area loading on 6 Game flow (`game-flow.md` line 727, "would"); 4 Period rendering on 2 Party movement and camera (`party-movement-and-camera.md` line 951); 5 Interaction on 29 Interface foundation (`interface-foundation.md` line 1373, "would"); 15 Rest shrines, defeat and return on 2 (`party-movement-and-camera.md` line 952) and on 6 (`game-flow.md` line 729, "would"); 27 Save and load on 2 (`party-movement-and-camera.md` line 953) and on 7 Heroes and party (`heroes-and-party.md` line 895, "would"); 28 Settings on 29 (`interface-foundation.md` line 1372); 39 Staged entrances on 2 (`party-movement-and-camera.md` line 957; added to row 39 on 2026-12-12 after that document's second review). Soft: 11 Spells and schools on 31 Combat presentation and feedback (`combat-presentation-and-feedback.md` line 1572); 15 on 10 Conditions (`conditions.md` line 1101, proposed); 23 Placed rewards and loot on 7 (`heroes-and-party.md` line 894, "would"); 24 Attrition and supplies on 10 (`conditions.md` line 1102, proposed); 28 on 2 (`party-movement-and-camera.md` line 955); 32 Hero menus on 8 Hero actions (`hero-actions.md` line 1192, proposed), on 9 Hits, damage and defence (`hits-damage-and-defence.md` line 1359, "would"), on 13 Creature roster and threat reading (`creature-roster-and-threat-reading.md` line 1086, "would", if a book of creatures is wanted) and on 31 (`combat-presentation-and-feedback.md` line 1573); 35 Title and system menus on 36 Sound playback and mix (`sound-playback-and-mix.md` line 916, "would"); 39 on 36 (`sound-playback-and-mix.md` line 911, "would"); 40 Journal on 13 (`creature-roster-and-threat-reading.md` line 1086, "would", if a book of creatures is wanted); 42 Accessibility options on 2 (`party-movement-and-camera.md` line 958) and on 36 (`sound-playback-and-mix.md` line 913, "would"); 47 Creature population on 10 (`conditions.md` line 1105, proposed). Line numbers are as of 2026-12-12 and may move
 - [ ] Run `/gate-check technical-setup` when the 13 MVP systems are designed and reviewed
 - [ ] Prove the highest-risk systems early: the combat room first, then the grey-box mountain and the save that survives a world edit

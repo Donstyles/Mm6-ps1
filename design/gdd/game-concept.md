@@ -189,7 +189,7 @@ Enclosed regions such as catacombs or a deep wood cannot be looked into from
 outside. What is hidden is not promised; what is shown is.
 
 ### Pillar 2: Danger Is the Only Gate
-Every road is open from the first minute. No door ever keeps you from new ground;
+Every road is open from the first minute. No door but the sealed heart ever keeps you from new ground;
 one-way gates only shorten roads you could already walk. Only the party's
 strength and the player's nerve decide where they go.
 
@@ -373,7 +373,7 @@ entrance, the held beat, a motif per character).
 **What the engine must be able to do** (technical director; written for the engine
 choice at `/setup-engine`; the Milestone 1 architecture checks Godot 4.7.2
 against each):
-1. Custom rendering: unlit vertex-colour shading that can still read dynamic shadows, a low-resolution picture scaled up with smoothing, interface at native resolution, smooth haze. (Amended 2026-12-10 with the art bible: it first asked for an unsmoothed upscale and custom banded haze. The look-test room does all of this in Godot 4.7.2's Compatibility renderer, while `project.yaml` names Forward+. Which renderer the game uses is open: it is a decision of the Milestone 1 architecture record on the picture, and this concept does not pick one.)
+1. Custom rendering: unlit vertex-colour shading that can still read dynamic shadows, a low-resolution picture scaled up with smoothing, interface at native resolution, smooth haze. (Amended 2026-12-10 with the art bible: it first asked for an unsmoothed upscale and custom banded haze. The look-test room does all of this in Godot 4.7.2's Compatibility renderer, while `project.yaml` names Forward+. Which renderer the game uses is open: it is a decision of the Milestone 1 architecture record on the picture, and this concept does not pick one. That record, `docs/architecture/adr-0002-rendering-path.md`, is Proposed and proposes Compatibility; it is not yet accepted, and `project.yaml` still names Forward+ until it is.)
 2. Large-world support: precision at mountain scale; manual far versions of landmarks; long draw distance.
 3. A first-person controller that is reliable on lifts and moving platforms; pathfinding with links and dynamic blockers.
 4. Rebindable input treating keyboard and mouse and controller equally, with several buttons held at once.
@@ -461,7 +461,7 @@ order follows the roadmap: walk, then fight, because the party must walk before 
 can fight (Milestone 2 The walk, then Milestone 3 The fight); the combat go/no-go
 still comes before any region is built on it. Milestone 4 answers steps 3 to 6.
 0. An engine run-and-screenshot test in the agents' cloud container. Done: Godot 4.7.2 (`docs/engine-reference/godot/VERSION.md`, `prototypes/look-test-room/`).
-1. A combat room (roadmap Milestone 3): three enemy types (one slow and readable, one fast, one ranged) plus one too strong to face (the `loomer`, `design/gdd/creature-roster-and-threat-reading.md`), and four heroes with one or two committed actions each. The owner playtests both control schemes. This is an explicit go/no-go; pass means testers time actions against tells, reading the creature and the sound without watching the hero plates, after about 15 minutes, and the controller scores about as well as mouse and keyboard. In parallel: three creatures timed through the full art pipeline.
+1. A combat room (roadmap Milestone 3): three enemy types (one slow and readable, one fast, one ranged) plus one too strong to face (the `loomer`, `design/gdd/creature-roster-and-threat-reading.md`), and four heroes with one or two committed actions each. The owner playtests both control schemes. This is an explicit go/no-go; pass means testers time actions against tells, reading the creature and the sound without watching the hero plates, after about 15 minutes, and the controller scores about as well as mouse and keyboard. The owner decides; the measures are those in the Feel Acceptance Criteria of `design/gdd/hero-actions.md` (the controller within 15 percentage points of mouse and keyboard) and of `design/gdd/creature-roster-and-threat-reading.md` (at least six new players, passing at five in six). In parallel: three creatures timed through the full art pipeline.
 2. The visible mountain at final scale: the sealed heart visible from the sanctuary, one distant landmark actually reachable, frame time and memory measured. Carried by roadmap Milestone 2 (The walk), which names these measurements.
 3. A save that survives a world edit, as an automated test.
 4. A two-region loop with one lift and one far-side gate, one rest shrine, one hidden master, one clearly too-strong enemy (the combat room's too-strong creature), and a stub villain entrance tested from both directions.
@@ -488,8 +488,8 @@ Alpha on top of those.
 | ---- | ---- | ---- | ---- |
 | **MVP** (first real pieces, not shippable) | Combat room, the mountain at scale, two-region loop | Core loop only | 10-20 weeks |
 | **Tier 1: the inner fold** (smallest shippable game) | Sanctuary plus 3 regions in complete loops, 2 dungeons, 2 villains, 5 creature skeletons, the sealed heart reachable; about 5-8 hours | Every system except store features (44) and set-piece stealth (46), which the index tiers Full Vision, unless the owner promotes them | 10-24 months in total |
-| **Tier 2** | Adds 2 regions, 3 dungeons, 2 villains, 3 skeletons; about 15-20 hours | Same systems | 18-42 months in total |
-| **Tier 3: full vision** | Sanctuary plus 8-10 regions, 10-12 dungeons, 6-8 villains, 12-15 skeletons; about 30-50 hours | Same systems | 30-60+ months in total |
+| **Tier 2** | Adds 2 regions, 3 dungeons, 2 villains, 3 skeletons; about 15-20 hours | Tier 1's systems | 18-42 months in total |
+| **Tier 3: full vision** | Sanctuary plus 8-10 regions, 10-12 dungeons, 6-8 villains, 12-15 skeletons; about 30-50 hours | Tier 1's systems, plus store features (44) and set-piece stealth (46) if the owner keeps them. The roadmap's Milestone 6 (Release) ships Tier 1 and leaves store features in the full vision unless the owner promotes them | 30-60+ months in total |
 
 **Tier rules**
 - Each tier is a finished game with every loop complete. Never ship part of a tier.

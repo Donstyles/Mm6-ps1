@@ -85,8 +85,9 @@ roster in this document holds ten, and says which tier each one waits for.
 ## Player Fantasy
 
 **Trouble you can read like a clock.** When something is wrong with one of
-your four, you know what it is, who did it, what it is costing and when it
-will be over, without opening a menu.
+your four, you know at a glance what it is and about how long it has left,
+without opening a menu; who did it and the exact time are on the hero
+sheet.
 
 The moment this is built for. The party is two rooms past the last shrine.
 A marsh adder gets a clean bite on Tobin. His portrait changes to the sick
@@ -104,9 +105,10 @@ again.
 
 What the fantasy asks of the rules:
 
-- **Every condition shows itself at once**, as a face, a mark and a sound,
-  on a hero and on a creature alike (rules 20 to 22, Visual/Audio
-  Requirements).
+- **Every condition shows itself at once**: on a hero as a face, a mark on
+  the plate and a sound; on a creature on its body and on its read tag
+  while it is looked at (rules 20 to 22, Visual/Audio Requirements;
+  Combat presentation and feedback, rule 42).
 - **No hidden roll.** A condition takes hold or it visibly does not, and the
   reason is one of a few the player can learn: the blow glanced, the bearer
   is immune, the bearer is still steadied from the last one (rules 5 to 7
@@ -160,7 +162,8 @@ are tuning values; their figures are in Tuning Knobs.
 **1. One rule for everyone.** A condition sits on a **bearer**. A bearer is a
 receiver as Hits, damage and defence defines one
 (`design/gdd/hits-damage-and-defence.md`, rule 2): a hero or a creature. Every
-rule below is the same for both unless it says otherwise. The party is not a
+rule below is the same for both unless it says otherwise; which kinds each
+can carry is the Bearers column of rule 26. The party is not a
 bearer. A condition that should slow the whole party sits on one hero and
 puts its modifier on the party's stat (rule 13).
 
@@ -173,7 +176,7 @@ report that names it, and that kind does not exist in that run.
 | Id | One lower-case word. The text keys are built from it: `cond.<id>.name`, `cond.<id>.what`, `cond.<id>.ends` (Interface foundation, rule 32) | Unique |
 | Family | `body`, `mind` or `boon` (rule 4) | |
 | Holds | **Passing**, with a time in seconds for each rank; or **lasting**, with no time | 1.0 to 600.0 s |
-| Bearers | Heroes, creatures or both | |
+| Bearers | Heroes, creatures or both (rule 26 gives it for every kind) | A kind is "both" only where the documents already say what it does to a creature: Creature behaviour's rule 38 for a mark, or a modifier row of the kind for creatures. A modifier row that names a hero's attribute is for heroes only |
 | Modifiers | Rows of: which bearers it is for; whether it goes on the bearer or on the bearer's party; the stat; flat or percent; a value for each rank; an optional stack key (rule 11) | At most `max_condition_modifiers` (6) rows; values within Heroes and party's limits |
 | Harm in ticks | A kind of harm, a whole amount for each rank, and the short reason word passed on with it (rule 12) | 0 to 99 a tick. Passing kinds only |
 | Mana in ticks | A whole amount for each rank, taken from a hero's mana at each tick | 0 to 99 a tick. Passing kinds only |
@@ -226,7 +229,7 @@ answer:
 
 | # | Check | Answer | Told to the player |
 |---|-------|--------|--------------------|
-| 1 | The kind is unknown, the rank is not 1 to 3, the label is empty, the bearer carries `max_conditions_per_bearer` (12) conditions and does not already carry this kind, or the kind carries `no_acts`, the bearer is a hero and no reach, shot or burst is behind the call (rule 15) | `refused` | No. It is reported as an error |
+| 1 | The kind is unknown, the rank is not 1 to 3, the label is empty, the bearer carries `max_conditions_per_bearer` (12) conditions and does not already carry this kind, or the kind carries `no_acts` and the bearer is a hero and no reach, shot or burst is behind the call (rule 15) | `refused` | No. It is reported as an error |
 | 2 | The bearer cannot be harmed now (a Down hero, a dead creature), is untouchable, or is not one of the kind's bearers | `cannot bear` | No |
 | 3 | A blow was given and rule 6 says it carries nothing | `slipped` | Yes |
 | 4 | The bearer is immune to this kind or its family (rule 7) | `immune` | Yes |
@@ -235,6 +238,13 @@ answer:
 | 7 | The bearer carries this kind already at the same rank | `renewed` | Yes |
 | 8 | The bearer carries this kind already at a lower rank | `replaced` | Yes |
 | 9 | Otherwise the condition is laid | `laid` | Yes |
+
+When check 8 or check 9 would put the kind's modifiers on, and Heroes and
+party refuses any one of them for any reason (rule 11), the condition is
+not laid: none of its modifiers stays on, the answer is `modifier refused`
+with Heroes and party's reason, and "condition not laid" is announced with
+that answer and that reason. Where check 8 applied, the weaker condition
+goes on as it was.
 
 The answer `steadied` covers both cases of check 5: a bearer resting after
 a bar, and a bearer that is barred already. A message built on it must read
@@ -320,8 +330,10 @@ change its rank. To end one early, a system uses rule 17.
 #### While it holds
 
 **11. Modifiers.** A condition changes a stat by adding modifiers under
-Heroes and party's rules 13 to 16, with itself as the source and its name as
-the label. The values come from its rank.
+Heroes and party's rules 13 to 16. The source is this condition on this
+bearer (the kind and the bearer), so that two hobbled heroes hold two
+modifiers on the party's stat. The label is its name. The values come from
+its rank.
 
 - All of a condition's modifiers go on as one change and come off as one
   change, so no reader ever sees half a condition.
@@ -330,8 +342,10 @@ the label. The values come from its rank.
   instead.
 - A row may carry a stack key. Heroes and party then counts only the largest
   bonus and the largest penalty among modifiers that share it (its rule 15).
-- If Heroes and party refuses a modifier because the bearer is full, the
-  condition is still laid without it, and the refusal is reported.
+- If Heroes and party refuses a modifier for any reason (the bearer is
+  full, the bearer does not have the stat, or any other), the condition is
+  not laid, and the refusal is announced with its reason (rule 5, answer
+  `modifier refused`). Decided by ruling R47.
 
 **12. Ticks.** A passing condition may do harm, or drain mana, in ticks.
 
@@ -422,7 +436,7 @@ the reason.
 | A cure (rule 17) | Those the cure reaches | `cured` |
 | The bearer takes harm | Every one on it that is "ended by harm" | `woken` |
 | The bearer goes down (rule 18) | Passing ones on a hero; all on a creature | `down` |
-| The party rests (rule 19) | Passing ones, and lasting ones "ended by rest" | `rest` |
+| The party rests (rule 19) | Passing ones on every hero, and lasting ones "ended by rest" on every hero. Creatures are not rested | `rest` |
 | The bearer is granted immunity (rule 7) | Those the immunity covers | `immune` |
 | A system lifts it by name, for a staged moment or a test | The ones named | `lifted` |
 | The bearer is gone: a creature unloaded, a party unbuilt | All of them, with no announcement | `gone` |
@@ -499,7 +513,7 @@ would end it (its cure word's name, rest, harm).
 | Condition laid | Bearer, kind, rank, time, source, label |
 | Condition renewed | Bearer, kind, rank, old and new time left |
 | Condition replaced | Bearer, kind, old and new rank, time, source, label |
-| Condition not laid | Bearer, kind, rank, and which of `slipped`, `immune` or `steadied` |
+| Condition not laid | Bearer, kind, rank, and which of `slipped`, `immune`, `steadied` or `modifier refused`; for `modifier refused`, Heroes and party's reason |
 | Condition ended | Bearer, kind, rank, reason |
 | Condition ticked | Bearer, kind, harm taken, mana taken |
 | Mark gained, mark lost | Bearer, mark |
@@ -532,8 +546,8 @@ adds to Heroes and party's catalogue, once for heroes and once for creatures:
 
 | Stat | What it does | A hero's base | Lowest to highest |
 |------|-------------|---------------|-------------------|
-| `hold_body` | Per cent taken off the time of a `body` condition | `hold_per_edge` (6) for each point of Grit edge | -50 to 75 |
-| `hold_mind` | Per cent taken off the time of a `mind` condition | `hold_per_edge` (6) for each point of Spirit edge | -50 to 75 |
+| `hold_body` | Per cent taken off the time of a `body` condition | `hold_per_edge` (6) for each point of Grit edge | `hold_min` to `hold_max` (-50 to 75) |
+| `hold_mind` | Per cent taken off the time of a `mind` condition | `hold_per_edge` (6) for each point of Spirit edge | `hold_min` to `hold_max` (-50 to 75) |
 
 Both are tier 2 and whole numbers. A creature's bases are plain numbers in
 Creature roster and threat reading's data, 0 unless stated.
@@ -585,21 +599,29 @@ built.
 **26. The roster.** These ten kinds are the starting data. The names are
 working names for the writer. Figures are for mild, strong and dire.
 
-| Kind | Family | Holds | What it does | Marks | Also ended by | Cure word | Weight | Tier |
-|------|--------|-------|--------------|-------|---------------|-----------|--------|------|
-| Poisoned | body | 24 / 36 / 48 s | 1 / 2 / 4 `venom` harm every 3 s | | Rest | `venom` | 60 | MVP |
-| Hobbled | body | 6 / 9 / 12 s | Hero: the party's walking speed -20 / -30 / -40 %, stack key `hobbled`. Creature: `move_speed` -20 / -30 / -40 % | | Rest | `binding` | 50 | MVP |
-| Dazed | mind | 3 / 4 / 5 s | Nothing beyond its mark | `no_acts` | Rest | `daze` | 80 | MVP |
-| Asleep | mind | 8 / 12 / 16 s | Nothing beyond its marks | `no_acts`, `asleep` | Harm, rest | `sleep` | 85 | Vertical Slice |
-| Afraid | mind | 6 / 9 / 12 s | `keenness` -8 / -12 / -16, flat | `afraid` | Rest | `fright` | 55 | Vertical Slice |
-| Weakened | body | 20 / 30 / 40 s | Hero: Brawn -15 / -25 / -35 %. Creature: `might` -15 / -25 / -35 % | | Rest | `wasting` | 40 | Vertical Slice |
-| Blinded | body | 5 / 8 / 12 s | `keenness` -20 / -30 / -40, flat | `blind` | Rest | `blindness` | 65 | Vertical Slice |
-| Hushed | mind | 6 / 10 / 14 s | Nothing beyond its mark | `no_spells` | Rest | `hush` | 70 | Alpha |
-| Fevered | body | Lasting | `max_health` -10 / -20 / -30 % | | Nothing: a cure only | `fever` | 45 | Vertical Slice |
-| Cursed | mind | Lasting | Fortune -4 / -8 / -12, flat | | Nothing: a cure only | `curse` | 35 | Alpha |
+| Kind | Family | Bearers | Holds | What it does | Marks | Also ended by | Cure word | Weight | Tier |
+|------|--------|---------|-------|--------------|-------|---------------|-----------|--------|------|
+| Poisoned | body | Both | 24 / 36 / 48 s | 1 / 2 / 4 `venom` harm every 3 s, on either bearer (rule 12) | | Rest | `venom` | 60 | MVP |
+| Hobbled | body | Both | 6 / 9 / 12 s | Hero: the party's walking speed -20 / -30 / -40 %, stack key `hobbled`. Creature: `move_speed` -20 / -30 / -40 % | | Rest | `binding` | 50 | MVP |
+| Dazed | mind | Both | 3 / 4 / 5 s | Nothing beyond its mark | `no_acts` | Rest | `daze` | 80 | MVP |
+| Asleep | mind | Both | 8 / 12 / 16 s | Nothing beyond its marks | `no_acts`, `asleep` | Harm, rest | `sleep` | 85 | Vertical Slice |
+| Afraid | mind | Both | 6 / 9 / 12 s | `keenness` -8 / -12 / -16, flat, on either bearer | `afraid` | Rest | `fright` | 55 | Vertical Slice |
+| Weakened | body | Both | 20 / 30 / 40 s | Hero: Brawn -15 / -25 / -35 %. Creature: `might` -15 / -25 / -35 % | | Rest | `wasting` | 40 | Vertical Slice |
+| Blinded | body | Both | 5 / 8 / 12 s | `keenness` -20 / -30 / -40, flat, on either bearer | `blind` | Rest | `blindness` | 65 | Vertical Slice |
+| Hushed | mind | Both | 6 / 10 / 14 s | Nothing beyond its mark | `no_spells` | Rest | `hush` | 70 | Alpha |
+| Fevered | body | Both | Lasting | `max_health` -10 / -20 / -30 %, on either bearer | | Nothing: a cure only | `fever` | 45 | Vertical Slice |
+| Cursed | mind | Heroes | Lasting | Fortune -4 / -8 / -12, flat. Fortune is a hero's attribute, so Cursed lies on heroes only; a curse on a creature waits for 11 Spells and schools (ruling R47) | | Nothing: a cure only | `curse` | 35 | Alpha |
 
 Every passing kind is also ended by its time, by a cure and by the bearer
 going down. On a hero, Asleep is cut to 8 s by rule 15.
+
+The Bearers column follows rule 2. Nine kinds are "both": what Dazed,
+Asleep, Afraid, Blinded and Hushed do to a creature is Creature behaviour's
+rule 38, and Poisoned's ticks and the modifiers of Hobbled, Afraid,
+Weakened, Blinded and Fevered name stats a creature has (Creature roster and
+threat reading, rule 3). Laying a kind on a bearer it is not for answers
+`cannot bear` (rule 5, check 2). Decided 2026-12-12 after the second review
+(ruling R47).
 
 The combat room needs the first three. They are three different prices: one
 on health over time, one on the feet, one on a hand. Which creature lays
@@ -801,8 +823,8 @@ If the two ever differ, that document is right.
 
 **Output Range:** `ticks` 0 to 1050 (900 at the starting knob values).
 `ticks` is counted with rule 24's allowance of 1 ms, so a time that is a
-whole number of ticks gives that whole number. `tick_harm` 1 to 198 (99 at a ward of
--100). `total_harm` is the most a full dose can take; a cure, rest or going
+whole number of ticks gives that whole number. `tick_harm` 1 to 198 (198 at
+a harm of 99 and a ward of -100; 99 at a ward of 0). `total_harm` is the most a full dose can take; a cure, rest or going
 down makes it less.
 **Example:** Poisoned on two of the first party, wards 0, tick 3 s:
 
@@ -903,6 +925,13 @@ start from the same picture.
 | A hero put to sleep again each time, and never woken (8 s cap) | 8.0 | 6.0 | 57% |
 | A creature dazed by the party at every chance (dire, 5 s) | 5.0 | 6.0 | 45% |
 
+The table is worked at the starting values. Over the knobs' safe ranges the
+worst case is `hero_bar_time_max` 12.0 s with `bar_rest` 3.0 s: 12.0 / 15.0,
+80% of the time barred. A hero at `hold_mind` -50 (`hold_min`) dazed at dire
+holds it for 5.0 × 1.5 = 7.5 s (formula 2), so 7.5 / 13.5, 56%. On the
+creature side, Creature roster and threat reading's rule 14 allows one
+creature in a pack with a blow that bars acts, with a rest of at least 8 s.
+
 A hero is one of four, so the worst case for the party's hands as a whole is
 far lower unless four creatures are doing it at once. That worst case is for
 Creature roster and threat reading to rule out by how many of a pack may
@@ -931,7 +960,14 @@ Each case names its condition and its exact outcome.
   bear` and nothing is laid or told. The same for a dead creature and for an
   untouchable receiver.
 - **If a kind that is for creatures only is laid on a hero**, or the other
-  way round: `cannot bear`.
+  way round: `cannot bear`. In the roster, Cursed is for heroes only (rule
+  26), so Cursed laid on a creature answers `cannot bear`.
+- **If Heroes and party refuses one of a kind's modifiers** (the bearer's
+  list is full, or it does not have the stat): the condition is not laid
+  and none of its modifiers stays on; the answer is `modifier refused`, and
+  "condition not laid" is announced with Heroes and party's reason (rules 5
+  and 11). If the dose would have replaced a weaker one, the weaker one goes
+  on as it was.
 - **If one blow should lay two kinds**: the acting system makes two calls.
   Each is judged by itself, in the order called.
 - **If a blow falls on all four heroes and glances off one**: that hero's
@@ -1536,10 +1572,16 @@ criteria.
   and whose label is the condition's name. **WHEN** it ends, **THEN** the
   modifier is gone. **WHEN** Afraid is laid at rank 1 on a stand-in
   creature, **THEN** its `keenness` is -8.
-- [ ] **AC-24** (rule 11, Integration, with Heroes and party) **GIVEN** a
-  bearer whose modifier list is full, **WHEN** Hobbled is laid, **THEN** the
-  answer is `laid`, the condition is in the list without its modifier, and
-  the refusal is reported.
+- [ ] **AC-24** (rules 5 and 11, Integration, with Heroes and party)
+  **GIVEN** a stand-in creature whose modifier list is full, **WHEN**
+  Hobbled is laid, **THEN** the answer is `modifier refused` with Heroes and
+  party's reason, the condition is not in its list, no modifier of it is
+  on, and "condition not laid" is announced once with `modifier refused`
+  and that reason. **GIVEN** a stand-in creature carrying Hobbled at rank 1,
+  and a test double of Heroes and party that refuses the next modifier
+  added, **WHEN** Hobbled is laid at rank 3, **THEN** the answer is
+  `modifier refused` and its Hobbled is still rank 1, with its old time
+  left and its old modifier of -20.
 - [ ] **AC-25** (rule 12 and formula 3, Integration, with Hits, damage and
   defence) **GIVEN** Aldith laid Poisoned at rank 2 at time 0, **WHEN** the
   world runs for 34 s, **THEN** no strike is issued in the frame of laying;
@@ -1770,6 +1812,28 @@ criteria.
   Dazed is laid on her at rank 3, **THEN** the answer is `steadied`, her
   Dazed keeps its rank and time left, and "condition not laid" is announced
   with `steadied`.
+- [ ] **AC-60** (rules 2 and 26, Config/Data) **GIVEN** the starting data,
+  **WHEN** each kind's row is compared field by field with the table of
+  rule 26, **THEN** every family, bearer, time, harm, modifier stat and
+  value, mark, way of ending, cure word, weight and tier matches; Cursed's
+  bearers are heroes only and the other nine kinds' are both.
+- [ ] **AC-61** (rules 5, 11 and 26, Integration, with Heroes and party)
+  **GIVEN** nine fresh stand-in creatures, **WHEN** each of the nine kinds
+  whose bearers are both is laid at rank 1 on its own stand-in creature,
+  **THEN** each answer is `laid`, and Hobbled puts a
+  percent -20 on its `move_speed`, Afraid a flat -8 and Blinded a flat -20
+  on its `keenness`, Weakened a percent -15 on its `might`, and Fevered a
+  percent -10 on its `max_health`. **WHEN** Cursed is laid on a tenth fresh
+  stand-in creature, **THEN**
+  the answer is `cannot bear` and nothing is announced. Each kind's
+  modifier names its source as that kind on that bearer. **GIVEN** Tobin
+  carrying nothing, **WHEN** Cursed is laid on him at rank 1, **THEN** the
+  answer is `laid` and his Fortune shows a flat -4 from it.
+- [ ] **AC-62** (rule 11, Integration, with Heroes and party and Party
+  movement and camera) **GIVEN** Aldith and Corm each carrying nothing,
+  **WHEN** Hobbled is laid at rank 1 on Aldith and at rank 1 on Corm,
+  **THEN** the party's walking-speed stat holds two Hobbled modifiers, one
+  for each hero, of which one counts under the stack key.
 
 **What the QA lens found**
 
@@ -1833,3 +1897,4 @@ made without asking, and each stands until the owner overrules it.
 | Cross-document review: where shots and falls sit in a frame (rule 24). | Coordinating agent | — | Decided 2026-12-12 at the cross-document review (ruling R40): in the movement step, after this system's ticks. Stands until the owner overrules it |
 | Cross-document review: how a hero is raised in the first room (rule 18's "Why"). | Coordinating agent | — | Decided 2026-12-12 at the cross-document review (ruling R37): by a draught, Hero actions' rule 24a. Rule 18 is unchanged. Stands until the owner overrules it |
 | Cross-document review: how another document's formula is cited. | Coordinating agent | — | Decided 2026-12-12 at the cross-document review (ruling R44): "formula 2, `edge`", Heroes and party's own name (Cross-References). Stands until the owner overrules it |
+| Second review: which bearers each kind can lie on, and what happens when Heroes and party refuses a modifier. | Coordinating agent | — | Decided 2026-12-12 after the second review (ruling R47): rule 26 has a Bearers column; a kind is "both" only where Creature behaviour's rule 38 or this document's own modifiers say what it does to a creature; a modifier naming a hero's attribute bears on heroes only, so Cursed lies on heroes only and a curse on a creature waits for 11 Spells and schools. When Heroes and party refuses a modifier for any reason, the condition is not laid and "condition not laid" is announced with the answer `modifier refused` and the reason (rules 2, 5, 11 and 26; AC-24, AC-60, AC-61). Stands until the owner overrules it |

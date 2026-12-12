@@ -217,8 +217,9 @@ entered by Game flow itself and left by Game flow when the pause screen asks.
 that can be dropped. If Defeat is refused because a request of higher
 priority won that frame, or because the mode on top is not Exploring (a
 Notice, priority 95, over Exploring), Game flow holds it and tells its asker
-"held", not no. It is entered in the change that would next leave Exploring
-on top: that leave and Defeat's entry take effect at the start of the same
+"held", not no. It is entered in the change that makes Exploring the mode on
+top again, which is the leave of the Notice (if more notices wait in the same
+Notice mode, Defeat waits until that mode is left): that leave and Defeat's entry take effect at the start of the same
 frame as one change, as a swap does, so the world never runs for a frame in
 between. Only a change of base mode drops a held Defeat, because the world it
 belongs to is gone.
@@ -232,10 +233,14 @@ entered it. The exception is a change of base mode: every overlay is closed,
 from the top down, and each one's owner is told it was "closed from outside"
 so it can tidy up.
 
-**11. The modes.** Game flow owns the first five. The others are expected from
+**11. The modes.** Game flow owns Boot, Loading, Exploring and Pause, and in
+the combat room the stand-in Defeat (rule 11b). The others are expected from
 the systems named and are provisional until those are designed. In the combat
-room only Boot, Loading, Exploring, Pause and Defeat exist, and Defeat there
-is Game flow's stand-in (rule 11b).
+room six modes exist: Boot, Loading, Exploring, Pause, Defeat and Notice.
+Defeat there is Game flow's stand-in (rule 11b), and Notice is added by
+Interface foundation at start-up (its rule 24). The "controller lost" notice
+of rule 17, the stall notice and the offer after a failed load of rule 18 are
+each a Notice (decided 2026-12-12 after the second review, ruling R60).
 
 | Mode | Kind | Pause level | Input context | May be entered from | Pause menu over it | Priority | Added by |
 |---|---|---|---|---|---|---|---|
@@ -270,7 +275,9 @@ Notes on the table:
   "back".
 - For the combat room a bare pause screen is enough: resume, quit, and the
   draught rows of Hero actions' rule 24a, one row "Draught for <name>" for
-  each hero (`design/gdd/hero-actions.md`; ruling R37, 2026-12-12). System 35
+  each hero (`design/gdd/hero-actions.md`; ruling R37, 2026-12-12). It is a
+  panel over the world picture, not a sheet, so the HUD's four hero plates
+  stay in view beneath it (`design/gdd/interface-foundation.md`, rule 10). System 35
   replaces the screen, and 22 Items, equipment and inventory replaces the
   draught rows.
 - Defeat in the combat room is Game flow's stand-in, with the same row
@@ -288,7 +295,7 @@ Game flow gives.
 | Where | Reasons |
 |---|---|
 | Why the mode on top is there (rule 20) | "asked by the player" (Pause on `open_system_menu`); "asked by its owner" (any other mode entered on request, a held Defeat included); "controller lost" and "window in the background" (rule 17; both may be given at once); "returned to" (the mode above it was left or closed); "by itself" (Boot at launch, and the base mode Loading ends into) |
-| Why a request is refused (rule 8) | "not from this mode", "already on the stack", "stack full", "lower priority", "not on top", "not its owner", "unknown mode" |
+| Why a request is refused (rule 8) | "not from this mode", "already on the stack", "stack full", "lower priority", "same priority, asked later" (rule 9), "not on top", "not its owner", "unknown mode" |
 | Events told to an asker or owner | "displaced" (rule 8); "held" (rule 8a); "closed from outside" (rule 10) |
 
 **11b. The party falls in the combat room (a stand-in).** Until 15 Rest
@@ -324,16 +331,18 @@ cross-document review (ruling R36).
   the offer to try again or quit.
 - "Quit" closes the game (rule 19).
 
-So the combat room has five modes: Boot, Loading, Exploring, Pause and this
-Defeat. What defeat costs, where the party wakes and what it looks like are
+So the combat room has six modes: Boot, Loading, Exploring, Pause, this
+Defeat, and Notice, which Interface foundation adds at start-up (its rule 24;
+ruling R60). What defeat costs, where the party wakes and what it looks like are
 still 15's; the stand-in decides none of them for the finished game.
 
 **12. Adding a mode.** A system adds a mode at start-up by stating the seven
 things of rule 2. A mode with a missing field, an unknown input context or a
 "may be entered from" entry that names no known mode is refused and reported.
-The exception is Game flow's own five modes: their entries name modes other
-systems add (Title, Defeat, Crossing), and an entry for one that was not added,
-as in the combat room, is ignored.
+The exception is Game flow's own modes (Boot, Loading, Exploring, Pause, and
+the stand-in Defeat): their entries name modes other systems add (Title,
+Defeat, Crossing), and an entry for one that was not added, as in the combat
+room, is ignored.
 Game flow never needs to know what a mode is for.
 
 **13. No fight mode.** A fight is Exploring. No system may add a mode that the
@@ -388,10 +397,13 @@ by itself.
 
 - If a task reports failure, Loading returns to Title with a message. With no
   Title mode, as in the combat room, the game shows the message and offers to
-  try again or quit.
-- If no task reports progress for `loading_stall_time`, a notice offers to keep
-  waiting or to give up. Giving up is treated as a failure: to Title, or, with
-  no Title, the offer to try again or quit. The player is never left on a
+  try again or quit, as a Notice over Loading with those two choices (ruling
+  R60). "Try again" leaves the Notice and starts the same tasks again, from
+  the first, inside the same Loading, with no other change to the stack;
+  "quit" closes the game (rule 19).
+- If no task reports progress for `loading_stall_time`, a Notice over Loading
+  offers to keep waiting or to give up. Giving up is treated as a failure: to
+  Title, or, with no Title, the offer to try again or quit. The player is never left on a
   loading screen with no way out.
 
 **19. Closing the game.** A request to close the window is never refused and
@@ -399,8 +411,9 @@ never waits on a mode. What is written to disk on the way out is Save and
 load's rule.
 
 **20. Announcing changes.** Each time the stack changes, Game flow announces,
-in this order: what changed (a mode entered on top, a mode left, or the whole
-stack replaced), the level now in force if it changed, and the mode now on top
+in this order: what changed (a mode entered on top, a mode left, a mode
+replaced on top by a swap or by a held Defeat, with the mode left and the
+mode entered, or the whole stack replaced), the level now in force if it changed, and the mode now on top
 with its phase if it has phases, its input context and the reason it is
 there (rule 11a). A change of phase (rule 2a) is announced the same way, as
 "phase changed", with no stack change and no level change. Other systems listen
@@ -464,7 +477,7 @@ effect at the start of a frame together with the mode change that caused it.
 | Asked | A system asks to enter or leave a mode | Game flow answers in the same frame | Checked against rules 8 to 10. |
 | Accepted | It passed every check and no higher request was accepted this frame. The asker is told yes in this frame. | The start of the next frame; or Displaced | Nothing has changed yet. |
 | Displaced | A request of higher priority is accepted later in the same frame (rule 8) | Not applicable | The asker is told "displaced" in the same frame, as an event, not as a second answer. Nothing is kept. |
-| Held | A Defeat request is refused for priority or because Notice is on top (rule 8a) | It is entered in the change that next leaves Exploring on top; or a change of base mode drops it | The asker is told "held". The fallen party never sits in a running world. |
+| Held | A Defeat request is refused for priority or because Notice is on top (rule 8a) | It is entered in the change that makes Exploring the mode on top again, the leave of the Notice; or a change of base mode drops it | The asker is told "held". The fallen party never sits in a running world. |
 | In effect | The start of the next frame | Not applicable | The stack changes and rule 20's announcements go out. |
 | Refused | A check failed, or a higher request was already accepted this frame | Not applicable | The asker is told no and the reason, in the same frame. Nothing is kept, except a Defeat, which is Held instead. |
 
@@ -1069,9 +1082,11 @@ criterion says otherwise.
   test Service mode stacked in that order, **WHEN** Conversation's owner asks
   to leave Conversation, **THEN** it is refused. **WHEN** any system other
   than Service's owner asks to leave Service, **THEN** it is refused.
-- [ ] **AC-12** (rule 11, Logic) **GIVEN** the mode data, **WHEN** it is
-  listed, **THEN** Boot, Loading, Exploring and Pause carry exactly the values
-  in rule 11's table.
+- [ ] **AC-12** (rule 11, Logic) **GIVEN** the combat room's mode data,
+  **WHEN** it is listed, **THEN** it holds exactly six modes, Boot, Loading,
+  Exploring, Pause, Defeat and Notice (ruling R60), and each carries exactly
+  the values in rule 11's table, Defeat its two phases and priority 90 and
+  Notice priority 95.
 - [ ] **AC-13** (rule 13, Integration) **GIVEN** the combat room, **WHEN** a
   creature notices the party, attacks and is defeated, **THEN** Exploring is
   on top throughout and no announcement is made.
@@ -1148,7 +1163,8 @@ criterion says otherwise.
   **THEN** `attack` does not fire until the trigger is let go and pulled
   again.
 - [ ] **AC-29** (with Input and bindings, Integration) **GIVEN** a Staged test
-  mode in the Watching context on top, **WHEN** the inputs bound to `attack`,
+  mode in the Watching context on top, whose row allows the pause menu over
+  it, **WHEN** the inputs bound to `attack`,
   `move` and `use` are pressed, **THEN** none fires. **WHEN**
   `open_system_menu` is pressed, **THEN** Pause is entered.
 
@@ -1167,7 +1183,9 @@ criterion says otherwise.
   test overlay A on top, and a second Stopped test overlay B that may be
   entered from Exploring, **WHEN** the system that entered A asks to swap it
   for B, **THEN** on the next frame the stack is Exploring then B, the level in
-  force was Stopped on every frame, and the world clock moved 0 s. **GIVEN** B
+  force was Stopped on every frame, and the world clock moved 0 s. A listener
+  receives one announcement of a mode replaced on top, naming A as left and B
+  as entered, and no announcement of the level in force (rule 20). **GIVEN** B
   may be entered only from Title, **THEN** the swap is refused and A is still
   on top.
 - [ ] **AC-33** (rule 11, Notice, Logic) **GIVEN** Loading on the stack,
@@ -1187,8 +1205,10 @@ criterion says otherwise.
 - [ ] **AC-36** (rule 18, giving up and trying again, Logic) **GIVEN** a
   stalled Loading and a Title mode, **WHEN** the player gives up, **THEN**
   Title is on top on the next frame. **GIVEN** no Title mode, **WHEN** the
-  player gives up, **THEN** the offer to try again or quit is shown; "try
-  again" starts Loading again with the same tasks and "quit" closes the game.
+  player gives up, **THEN** the offer to try again or quit is shown as a
+  Notice over Loading; "try again" leaves the Notice, Loading is still the
+  base mode with no other change to the stack, and its tasks start again from
+  the first; "quit" closes the game.
 - [ ] **AC-37** (rule 17, Logic) **GIVEN** Exploring, **WHEN** the controller
   is lost and the window loses focus in the same frame, **THEN** Pause is
   entered once and the announcement gives both reasons. **GIVEN** a test Menu
@@ -1275,3 +1295,4 @@ answer.
 | What does Game flow do when `think_interval` is set below `max_world_step`? | Coordinating agent | At the cross-document review | Decided 2026-12-12 at the cross-document review (ruling R35): nothing; Creature behaviour's rule 3 holds it to `max_world_step` at run time. Lowering `max_world_step` is tuning advice only (Tuning Knobs). Stands until the owner overrules it |
 | Why is `slow_max_duration` 1.0 s? | Coordinating agent | At the cross-document review | Decided 2026-12-12 at the cross-document review (ruling R41): the reason now cites Combat presentation and feedback's three slowed moments, 0.40, 0.30 and 0.10 s (formula 3). No rule changed. Stands until the owner overrules it |
 | Who raises the "controller lost" notice? | Coordinating agent | At the cross-document review | Decided 2026-12-12 at the cross-document review (ruling R42): Game flow, when it enters Pause for that reason (rule 17, AC-41). Stands until the owner overrules it |
+| Which modes does the combat room have? | Coordinating agent | After the second review | Decided 2026-12-12 after the second review (ruling R60): six, Boot, Loading, Exploring, Pause, Defeat (the stand-in) and Notice, which Interface foundation adds at start-up (its rule 24). The "controller lost" notice, the stall notice and the offer after a failed load are Notices (rules 11, 11b and 18; AC-12, AC-36). Stands until the owner overrules it |
