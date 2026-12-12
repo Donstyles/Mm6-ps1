@@ -461,7 +461,7 @@ index today (see Dependencies).
 | System | Sends in | Takes out | Rule |
 |--------|----------|-----------|------|
 | 2 Party movement and camera * | Adds the party's walking-speed stat at start-up | Its final value; "stat changed" | 12, 16 |
-| 8 Hero actions | Spend mana; adds its own hero stats (such as time to be ready) | Standing or Down; Quickness; "hero down", "hero raised" | 8, 9, 12 |
+| 8 Hero actions | Spend mana; adds one hero stat, `haste` | Standing or Down; Quickness; "hero down", "hero raised" | 8, 9, 12 |
 | 9 Hits, damage and defence | Change health, with the harm already worked out; adds its own stats | Brawn, Aim, Quickness, Fortune as edge; who is Standing | 6, 8, 9 |
 | 10 Conditions | Adds and removes modifiers; adds two stats, `hold_body` and `hold_mind`; takes mana in ticks (harm over time goes through 9) | Grit and Spirit as edge; "hero down", "hero raised"; the building step | 8, 12 to 16, 18, 20 |
 | 11 Spells and schools | Modifiers from lasting spells; healing through change health | Wits, Spirit as edge; a calling's casting attribute | 3, 8, 13 |
@@ -836,7 +836,7 @@ This system depends on no other system, as the systems index says.
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
-| 8 Hero actions | It depends on this | Hard. Reads Standing or Down and Quickness; spends mana; adds its own hero stats. |
+| 8 Hero actions | It depends on this | Hard. Reads Standing or Down and Quickness; spends mana; adds its own hero stats. Its document (2026-12-12) adds one stat, `haste`, whose base is Quickness as edge; it shortens a recovery and never a wind-up; a raised hero recovers for `rise_time` (3.0 s) before acting (`design/gdd/hero-actions.md`, rules 12, 16, 22 and 27). |
 | 9 Hits, damage and defence | It depends on this | Hard. Changes health; reads attributes as edge; reads who is Standing. Its document (2026-12-10) also reads the health limit for falls, adds six stats to the catalogue, and puts "Starting kit" modifiers on `armour` and `footing` until 22 exists. |
 | 10 Conditions | It depends on this | Hard. Adds and removes modifiers; takes mana in ticks. Its document (2026-12-12) also adds two stats to the catalogue, `hold_body` and `hold_mind`, whose bases for a hero come from Grit and Spirit as edge; ends a hero's passing conditions when the hero goes Down; and puts saved conditions back in the building step (`design/gdd/conditions.md`, rules 11, 12, 18, 23 and 25). It rolls nothing, so Fortune reaches it only through 9's roll for a blow's quality. |
 | 11 Spells and schools | It depends on this | Hard. Reads the casting attribute and mana; adds modifiers; heals. |
@@ -1105,7 +1105,7 @@ glyph is under question in Input and bindings.
 | This system combines modifiers; sources register them | `design/gdd/systems-index.md` | "Contracts each design document must state", the Combined stats line | Rule dependency |
 | Heroes and creatures are both damage receivers | `design/gdd/systems-index.md` | The same list, the Who can be hit line | Ownership handoff |
 | Plates, portraits, bars and state by shape | `design/art/art-bible.md` | Sections 3, 4, 5 and 7 | Rule dependency |
-| What a Down hero cannot do; how soon a raised hero acts; Quickness | 8 Hero actions (not yet written) | Its rules for readiness | Ownership handoff |
+| What a Down hero cannot do; how soon a raised hero acts; Quickness | `design/gdd/hero-actions.md` | Rules 3, 12, 16, 22 and 27 | Ownership handoff |
 | The arithmetic of harm; who takes a blow | `design/gdd/hits-damage-and-defence.md` | Rules 14, 17 and 20; the six stats and the starting kit of rule 24 | Ownership handoff |
 | Modifiers from conditions and what ends them; the two hold stats | `design/gdd/conditions.md` | Rules 11, 16 to 19 and 23; formula 1, `hold_base` | Data dependency |
 | What a spell costs; the schools behind Wits and Spirit | 11 Spells and schools (not yet written) | Its costs and schools | Data dependency |
@@ -1303,7 +1303,7 @@ the answer.
 | Question | Owner | Deadline | Resolution |
 |----------|-------|----------|-----------|
 | Can the pinned engine keep these records, announce changes in the same frame, hold back a listener's calls until the change in hand is done, and run a check at the end of a frame? NOT SOURCEABLE: `docs/engine-reference/godot/modules/` has no page for this domain (scripting and data), so feasibility was not checked against the pinned engine. Rules 10, 16, 19 and 20 assume yes. | Technical director, in an architecture decision record | Before the first story for this system | Open |
-| Is getting up free? Under this document the cheapest heal raises a hero, and nothing here stops a raised hero from acting at once. If 8 adds no delay and 10 or 15 add no lasting cost, being knocked down has no price and Pillar 2 is weakened. | 8 Hero actions, with 10 and 15 | When each is designed | Open |
+| Is getting up free? Under this document the cheapest heal raises a hero, and nothing here stops a raised hero from acting at once. If 8 adds no delay and 10 or 15 add no lasting cost, being knocked down has no price and Pillar 2 is weakened. | 8 Hero actions, with 10 and 15 | When each is designed | Open in part. Hero actions (2026-12-12, rule 22): a raised hero's hand recovers for 3.0 s before it can act. Whether 10 or 15 add a lasting cost is still theirs |
 | Are these the right seven attributes and the right names? The owner asked for "a different set" without naming one; the set here is the agent's reading. Renaming is free at any time. Adding or dropping one changes 8, 9, 10 and 11. | Owner | Before 9 is designed | Open |
 | Do blows roll to hit at all? Aim ("how reliably a blow lands") and Fortune both presuppose rolls of chance. Pillar 4 wants a blow to land because it was timed well. If 9 uses no roll to hit, Aim needs another job (for example how much of a blow's force lands) and Fortune should be dropped and its points given back to the spreads. | 9 Hits, damage and defence; 10 Conditions | When 9 is designed | Answered 2026-12-10 by `design/gdd/hits-damage-and-defence.md`, rules 12, 15 and 24, by the authoring agent; the owner has not ruled on it. No roll to hit. Aim sets `keenness`, which makes a hero's blows land cleanly more often; Quickness sets `slip`, which lets a hero half slip a blow; Fortune tips the same roll by its edge and is kept; Brawn sets `might`. Grit is not read there. Rule 4's wording for Aim, "how reliably a blow lands", should be read as how cleanly. |
 | Does each of the seven attributes have a job that this game's timed combat needs, and not merely the job it has in the genre's older games? | 8, 9, 10 and 11, checked by the creative director | When 9 is designed | Open |

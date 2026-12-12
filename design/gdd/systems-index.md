@@ -230,7 +230,7 @@ commas.
 | 5 | Interaction (inferred) | Core | Vertical Slice | Not Started | — | 1 Input and bindings; 2 Party movement and camera; 6 Game flow |
 | 6 | Game flow (inferred) | Core | MVP | Designed | [game-flow.md](game-flow.md) | 1 Input and bindings |
 | 7 | Heroes and party | Gameplay | MVP | Designed | [heroes-and-party.md](heroes-and-party.md) | — |
-| 8 | Hero actions | Gameplay | MVP | Not Started | — | 1 Input and bindings; 2 Party movement and camera; 7 Heroes and party; 9 Hits, damage and defence; 10 Conditions |
+| 8 | Hero actions | Gameplay | MVP | Designed | [hero-actions.md](hero-actions.md) | 1 Input and bindings; 2 Party movement and camera; 7 Heroes and party; 9 Hits, damage and defence; 10 Conditions |
 | 9 | Hits, damage and defence (inferred) | Gameplay | MVP | Designed | [hits-damage-and-defence.md](hits-damage-and-defence.md) | 7 Heroes and party; 2 Party movement and camera; 6 Game flow |
 | 10 | Conditions (inferred) | Gameplay | MVP | Designed | [conditions.md](conditions.md) | 7 Heroes and party; 9 Hits, damage and defence |
 | 11 | Spells and schools | Gameplay | Vertical Slice | Not Started | — | 7 Heroes and party; 8 Hero actions; 9 Hits, damage and defence; 10 Conditions |
@@ -648,10 +648,10 @@ with Creature population (47) after 3 exists.
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 47 |
-| Design docs started | 8 |
+| Design docs started | 9 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 8/13 |
+| MVP systems designed | 9/13 |
 | Vertical Slice systems designed | 0/16 |
 
 ---
@@ -660,7 +660,7 @@ with Creature population (47) after 3 exists.
 
 - [ ] Design MVP-tier systems first, in the order above (`/design-system [system-name]` or `/map-systems next`)
 - [x] After systems 1, 6 and 7 are designed, record the pace and re-estimate. Recorded 2026-12-08: all three were designed within one working day of agent time; the owner's hours were not measured. Writing the documents is not the slow step. The slow steps are the reviews, each of which the owner must start in a fresh session, and the owner's time for questions: the owner asked on 2026-12-08 for far fewer design questions and asked when a level can be seen. No calendar estimate is given from one day of data
-- [ ] Run `/design-review` on each completed GDD. Waiting, each in a fresh session: `design/gdd/input-and-bindings.md` (system 1), `design/gdd/game-flow.md` (system 6), `design/gdd/heroes-and-party.md` (system 7), `design/gdd/sound-playback-and-mix.md` (system 36), `design/gdd/party-movement-and-camera.md` (system 2), `design/gdd/hits-damage-and-defence.md` (system 9), `design/gdd/interface-foundation.md` (system 29) and `design/gdd/conditions.md` (system 10)
+- [ ] Run `/design-review` on each completed GDD. Waiting, each in a fresh session: `design/gdd/input-and-bindings.md` (system 1), `design/gdd/game-flow.md` (system 6), `design/gdd/heroes-and-party.md` (system 7), `design/gdd/sound-playback-and-mix.md` (system 36), `design/gdd/party-movement-and-camera.md` (system 2), `design/gdd/hits-damage-and-defence.md` (system 9), `design/gdd/interface-foundation.md` (system 29), `design/gdd/conditions.md` (system 10) and `design/gdd/hero-actions.md` (system 8)
 - [ ] When 31 Combat presentation and feedback is designed, decide whether it depends on 1 Input and bindings (vibration) and on 6 Game flow (slowing the world). Neither is listed here
 - [ ] At the next mapping pass, add the relations system 6's document found: 3, 15, 30, 32, 33, 34 and 36 use Game flow's modes or announcements; and decide whether Game flow stays in the Foundation layer now that it depends on 1
 - [ ] Every system in the game world must say in its document that it measures time by Game flow's world clock (`design/gdd/game-flow.md`, rule 5)
@@ -679,5 +679,9 @@ with Creature population (47) after 3 exists.
 - [ ] System 10 was designed on 2026-12-12 with no question to the owner. Its decisions the owner has not seen: no dice at all (a clean blow lays a condition, a glancing blow does not, Grit or Spirit shortens it); one dose of each kind, and the stronger wins; harm over time can take a hero Down; a condition may take one hero's hand away for at most 8 s, only on a blow the feet could have answered and never twice running; no condition stops the feet; nothing is done to the picture; ten kinds, of which the combat room needs Poisoned, Hobbled and Dazed; Fevered and Cursed are ended by a cure only (`design/gdd/conditions.md`, Open Questions)
 - [ ] At the next mapping pass, add the relations system 10's document found: 10 depends on 6 Game flow (the world clock) and softly on 29 Interface foundation (the `cond.` text keys and the marks); 15 Rest shrines, defeat and return, 24 Attrition and supplies, 31 Combat presentation and feedback and 47 Creature population depend on 10. System 10 also adds two stats (`hold_body`, `hold_mind`) and one kind of harm (`venom`) that systems 13 and 22 must give figures for
 - [ ] System 10 has interface requirements (marks, pips and a stepped clock on each hero plate; the whole list on the hero sheet): run `/ux-design` for the HUD and the hero sheet before writing epics. It also asks for ten marks, two more portrait states for every hero (ailing, addled) and a set of cues: run `/asset-spec system:conditions` once the art bible is approved
+- [ ] System 8 was designed on 2026-12-12 with no question to the owner. Its decisions the owner has not seen: a heavy blow breaks a hero's wind-up, which costs the act in hand and no extra harm (the owner ruled out "a hero caught exposed" the same day, and may not want the lost act either); a press that cannot act does nothing and says why, with no fallback to an ordinary attack; every hero has a second act, the Warden's is a shield, and the player's words proposed for the two buttons are "Strike" and "Art"; mana is spent when a spell goes off, not when it is begun; a swing at empty air costs a quarter more recovery; a press with nobody ready is remembered for 0.15 s and costs nothing; cover is the heroes' only guard; getting up costs 3 s, and a use from a menu in a stopped world costs 2 s, three uses at most; nothing about a hand is saved (`design/gdd/hero-actions.md`, Open Questions)
+- [ ] System 8's own sign-off stands at CONCERNS, with four left open: whether walking backwards while shooting is too strong; whether waiting for the moment beats pressing as soon as a hand is ready, which rests on systems 12 and 13 and is the concept's go or no-go; whether stopping the world to use things should be refused in a fight; whether the Warden's cover is too safe. Systems 12 and 13 must give creatures tells and openings that the first wind-ups (0.25 s to 1.1 s) can be timed against
+- [ ] At the next mapping pass, add the relations system 8's document found: 8 depends on 6 Game flow (the world clock and the modes) and softly on 29 Interface foundation (the `act.` text keys); 12 Creature behaviour and 32 Hero menus depend softly on 8. System 8 also adds one hero stat (`haste`), and its eight first acts are stand-ins until 11 Spells and schools and 22 Items, equipment and inventory give the real ones
+- [ ] System 8 has interface requirements (each hero's hand on its plate with a wind-up fill that tracks the real time, who is up, the reason a press is refused): run `/ux-design` for the HUD before writing epics. It also asks for six looks of the action-state shape, the sign for who is up, a shield sign, traces in the world for each kind of blow, and wind-up, release, whiff, ready, break and fizzle sounds: run `/asset-spec system:hero-actions` once the art bible is approved
 - [ ] Run `/gate-check technical-setup` when the 13 MVP systems are designed and reviewed
 - [ ] Prove the highest-risk systems early: the combat room first, then the grey-box mountain and the save that survives a world edit

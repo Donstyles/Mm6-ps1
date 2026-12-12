@@ -527,6 +527,7 @@ is the group, and each group has one owning system:
 | `action.` | Input and bindings (names of actions) |
 | `hero.`, `stat.` | Heroes and party |
 | `cond.` | Conditions |
+| `act.` | Hero actions |
 | `creature.` | Creature roster and threat reading |
 | `item.`, `spell.`, `skill.` | The systems that own each |
 | `place.`, `person.`, `line.`, `journal.` | World structure; People and conversation; Journal |

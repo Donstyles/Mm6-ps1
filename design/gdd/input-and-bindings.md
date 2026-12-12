@@ -846,7 +846,7 @@ works without, but is better with.
 |--------|-----------|---------------------|
 | 2 Party movement and camera | It depends on this | Hard. Reads `move` and `look`. |
 | 5 Interaction | It depends on this | Hard. Reads `use`. |
-| 8 Hero actions | It depends on this | Hard. Reads `attack`, `quick_spell`, the two step actions and the four pick actions. |
+| 8 Hero actions | It depends on this | Hard. Reads `attack`, `quick_spell`, the two step actions and the four pick actions. Its document (2026-12-12) makes every command a single press and holds no button (`design/gdd/hero-actions.md`, rules 7 to 10). |
 | 28 Settings | It depends on this | Hard for Settings' input options: it stores the bindings and options this system defines. This system works on its defaults without Settings. |
 | 29 Interface foundation | It depends on this | Hard. Reads the Menu, Conversation and Text entry actions, the active device, each action's bound inputs and the pointer's state. Asks for Text entry and Capture. |
 | 42 Accessibility options | It depends on this | Soft. Builds on rebinding, hold or toggle, and the analog options. |
@@ -1035,8 +1035,8 @@ given for them. Each row is a claim the other document must confirm or change.
 | The world is stopped in every Menu and Conversation mode, so those contexts need no `move` or `look` | `design/gdd/game-flow.md` | Rule 11, the pause level of each mode | Rule dependency |
 | `move` and `look` become walking and turning | `design/gdd/party-movement-and-camera.md` | Walk speed (its formula 3), turn speed (formula 1), degrees for each unit of mouse travel (formula 2), the tilt and its limit (rule 3) | Ownership handoff |
 | `walk_slowly`, added under rule 19 | `design/gdd/party-movement-and-camera.md` | Its rule 7. Context Exploring; a held button; defaults in rule 5; player-facing name "Walk slowly", text key `action.walk_slowly.name`, in the form `design/gdd/interface-foundation.md` gives a key (its rule 32) | Ownership handoff |
-| A pick of a hero who is not ready is refused | 8 Hero actions (not yet written) | The rule for who is up and what "ready" means | Rule dependency |
-| A press with nobody ready may or may not be remembered | 8 Hero actions (not yet written) | Its rule for early presses | Rule dependency |
+| A pick of a hero who is not ready is refused | `design/gdd/hero-actions.md` | Rules 3, 4, 5 and 9: what "ready" means, who is up, stepping and picking | Rule dependency |
+| A press with nobody ready is remembered for `press_memory` (0.15 s) and costs nothing | `design/gdd/hero-actions.md` | Rule 8 | Rule dependency |
 | `use` acts on something in reach | 5 Interaction (not yet written) | What can be used | Ownership handoff |
 | Bindings and input options are stored | 28 Settings (not yet written) | The registry that systems join | Ownership handoff |
 | Button pictures are drawn for the active device | `design/gdd/interface-foundation.md` | Rules 26 to 30: prompts, picture families, the "not bound" mark | Ownership handoff |
@@ -1236,7 +1236,7 @@ Numbers are checked to within 0.001 unless a criterion says otherwise.
 - [ ] **AC-39** (with Hero actions, Integration) **GIVEN** Hero actions reports
   that hero 3 is not ready, **WHEN** `hero_pick_3` is pressed, **THEN** this
   system delivers the press, the hero who is up does not change, and the
-  player is shown why. This criterion waits on Hero actions.
+  player is shown why. Hero actions' AC-15 is the same test from its side.
 - [ ] **AC-40** (with Interface foundation, UI) **GIVEN** a prompt for `use` is
   on screen with keyboard and mouse active, **WHEN** a controller button is
   pressed, **THEN** the prompt shows the bottom face button within 100 ms.
@@ -1284,15 +1284,15 @@ answer.
 | Do the starting values in Formulas suit the owner's own controller, mouse and keyboard? None has been measured. | Owner | In the combat room | Open |
 | Does the controller need a direct way to pick a hero? It has none by default; the d-pad is free. | Owner | In the combat room | Open |
 | The art bible (section 7, and section 9 item 6) says every hero plate carries an input glyph. With two act buttons for the hero who is up, a plate needs a mark for who is up instead. Should the art bible change? | Owner and art director | Before the HUD is designed | Open |
-| What does the player see as the name for "quick spell"? It must be this game's own term. | Owner and writer | Before Hero actions is approved | Open |
-| Is a press made with nobody ready remembered, and for how long? Does a press at the wrong moment cost anything? | 8 Hero actions | When Hero actions is designed | Open |
-| Is 50 ms from press to first response the right target for an act? | 8 Hero actions and 31 Combat presentation and feedback | When each is designed | Open |
+| What does the player see as the name for "quick spell"? It must be this game's own term. | Owner and writer | Before Hero actions is approved | Open. Hero actions (2026-12-12) gives every hero a second act, not only the casters, and proposes "Strike" and "Art" as the player's words for the two; the owner has not seen it |
+| Is a press made with nobody ready remembered, and for how long? Does a press at the wrong moment cost anything? | 8 Hero actions | When Hero actions is designed | Closed 2026-12-12 by Hero actions, rules 7 and 8: one press is remembered for 0.15 s. A press that begins an act costs the whole act; a press that begins nothing costs nothing. The owner may overrule |
+| Is 50 ms from press to first response the right target for an act? | 8 Hero actions and 31 Combat presentation and feedback | When each is designed | Open. Hero actions adds no delay: the act begins in the frame of the press (its rule 7). The rest is 30's and 31's |
 | The Menu and Conversation contexts carry no `move` or `look` (rule 3). If the world keeps running while a menu or a conversation is open, the party cannot step away, which works against Pillar 4's "can always reposition". Does the world stop in those modes, or should `move` and `look` stay live in them? | 6 Game flow, with the owner | When Game flow is designed | Resolved 2026-12-08. The owner chose "Yes, the world freezes (Recommended)" for menus, the map and conversations (`design/gdd/game-flow.md`). The contexts stay as they are. |
 | Should Game flow list this system as a dependency? Do the three `open_` actions go to each menu or to Game flow? | 6 Game flow | When Game flow is designed | Resolved 2026-12-08. Game flow depends on this system and reads `open_system_menu`; each other `open_` action is read by the system that owns that screen. |
 | Does a staged entrance need a context of its own, for example to skip it? | 39 Staged entrances | When it is designed | Partly resolved 2026-12-08. The Watching context was added; skipping is offered from the pause menu, so it needs no action. What skipping does stays with system 39. |
 | Are there actions for jumping or other vertical movement, the journal, quick use of an item, or resting? | 2, 40, 22 and 15 | When each is designed | Open |
 | How does a player on a controller type into a text field? | 29 Interface foundation | When it is designed | Resolved 2026-12-12: a letter board built from the kit, in the Menu context (`design/gdd/interface-foundation.md`, rule 40). |
-| With the pointer free, does clicking a hero's plate pick that hero? | 30 HUD and 8 Hero actions | When each is designed | Open |
+| With the pointer free, does clicking a hero's plate pick that hero? | 30 HUD and 8 Hero actions | When each is designed | Open for 30. Hero actions' rule 9 lets another system ask for a pick by slot, refused for an unready hero like any pick |
 | Should there be a walk toggle, ready-made one-handed layouts, or a way to lock button pictures to one device? | 42 Accessibility options | When it is designed | Open |
 | What does the game's own pointer look like? | Art director | Before the first interface mock-up | Partly resolved 2026-12-12: `design/gdd/interface-foundation.md`, rule 45, proposes a plain worked wedge in Parchment with an Ink keyline. Nothing is drawn. |
 | If the store's software remaps the controller, prompts can be wrong. Is anything to be done? | 44 Store platform integration | When it is designed | Open |

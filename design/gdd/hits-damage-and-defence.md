@@ -330,7 +330,8 @@ stands still decides whether it is struck at all (rule 12).
   hero is Standing, a blow that falls on `one` falls on that hero. If more
   than one is covering, each of them is as likely as the next. This system
   makes no hero cover; it only honours the mark. It is the hook for a
-  Warden's shield, and nothing uses it until Hero actions says so.
+  Warden's shield. Hero actions' rule 23 is what uses it: the Warden's second
+  act.
 
 **15. Quality: glancing, solid or telling.** A blow that lands and "rolls
 quality" lands in one of three ways:
@@ -1296,7 +1297,7 @@ written.
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
-| 8 Hero actions | It depends on this | Hard. Issues every hero's strike; reads the answer; marks heroes covering; decides what a stagger costs a hero. |
+| 8 Hero actions | It depends on this | Hard. Issues every hero's strike; reads the answer; marks heroes covering; decides what a stagger costs a hero. Its document (2026-12-12): a strike is issued only at the release; a reach or burst that touches nothing lengthens the recovery; a stagger breaks an act in its wind-up or hold and costs nothing else; cover is one act, the Warden's (`design/gdd/hero-actions.md`, rules 13, 17, 20 and 23). |
 | 10 Conditions | It depends on this | Hard. Harm over time is a direct strike; conditions aim at receivers; modifiers go on this system's stats. Its document (2026-12-12) adds the kind `venom` under rule 18, lays nothing on a glancing blow, and bars a hero's acts only on a reach, a shot or a burst (`design/gdd/conditions.md`, rules 6, 12, 15 and 23). |
 | 11 Spells and schools | It depends on this | Hard. Spells are strikes; adds kinds of harm. |
 | 12 Creature behaviour | It depends on this | Hard. Issues every creature's strike; holds each creature's body; marks creatures open; decides what a stagger and a push do to a creature. |
@@ -1581,7 +1582,7 @@ of harm.
 | A fight is not a mode | `design/gdd/game-flow.md` | Rule 13 | Rule dependency |
 | Slowing the world to mark a blow | `design/gdd/game-flow.md` | Rule 7 | Rule dependency |
 | Groups and importance of the sounds asked for; a visible equivalent for every Tell | `design/gdd/sound-playback-and-mix.md` | Rules 3, 5, 18, 20 and 21 | Rule dependency |
-| When a blow is struck; covering heroes; what a stagger costs | 8 Hero actions (not yet written) | Its acts | Ownership handoff |
+| When a blow is struck; covering heroes; what a stagger costs | `design/gdd/hero-actions.md` | Rules 13, 14, 17, 20 and 23 | Ownership handoff |
 | Creature strikes, bodies and openings | 12 Creature behaviour (not yet written) | Its acts | Ownership handoff |
 | Creature stats, health, immunities | 13 Creature roster and threat reading (not yet written) | Its data | Ownership handoff |
 | Laying a condition on a receiver that was hit; harm over time | `design/gdd/conditions.md` | Rules 5, 6 and 12 | Ownership handoff |
@@ -1920,14 +1921,14 @@ rulings of 2026-12-12 (see Overview).
 | **A blow on an open creature is always telling** (rule 16). | Owner | Before 8 and 12 are designed | Stands for creatures: summed up for the owner on 2026-12-12, who said nothing against it. Closed for heroes. Owner, 2026-12-12: "The same applies to a hero caught exposed. I dont like it." Heroes are never open |
 | **Can a fall kill?** Under the exponential rule a fall of 13.8 m or more puts the whole party Down from full health. The first draft never killed from full health. The owner asked for the curve and did not say whether it may kill. The authoring agent chose yes: a curve that stops short of the whole pool is not what "exponential" promises. Setting `fall_pct_max` below 100 undoes it. | Owner | Before the first place with a real drop is built | Decided here: yes. Stands until overruled |
 | **A return to safe ground costs 15% and never kills** (rule 23), while a long fall onto ground does. The owner did not object to the return. Is a bottomless drop that costs less than a 12 m ledge right? The authoring agent's reason is in rule 23: a fall takes the party somewhere, a return takes it nowhere. | Owner; level designer | Before the first chasm is built | Open |
-| Should the player be able to change which hero stands in which slot? With the rows gone a slot no longer decides who is hit, and the question is Heroes and party's as it stood. | 8 Hero actions and 32 Hero menus; then the owner | When 32 is designed | Open |
-| Creative director's concern (1): Player Fantasy says "Every blow has a reason", and which hero takes a blow is chance alone, one in four. The owner ruled out rows by facing. Should anything the player does steer it: a covering hero (rule 14's hook), the hero who is up, a stat that draws blows? | 8 Hero actions; game designer | In the combat room | Open |
-| With no rows, the Scrivener takes as many blows as the Warden and has a third of the health. Is cover (rule 14) enough for the Warden to protect the others, or do the weaker callings need more of their own? | 8 Hero actions; systems designer | In the combat room | Open |
+| Should the player be able to change which hero stands in which slot? With the rows gone a slot no longer decides who is hit, and the question is Heroes and party's as it stood. | 8 Hero actions and 32 Hero menus; then the owner | When 32 is designed | Open. Hero actions copes either way (its rule 5) |
+| Creative director's concern (1): Player Fantasy says "Every blow has a reason", and which hero takes a blow is chance alone, one in four. The owner ruled out rows by facing. Should anything the player does steer it: a covering hero (rule 14's hook), the hero who is up, a stat that draws blows? | 8 Hero actions; game designer | In the combat room | Open. Hero actions (2026-12-12, rules 4 and 23): cover steers a blow and nothing else does; the hero who is up draws none |
+| With no rows, the Scrivener takes as many blows as the Warden and has a third of the health. Is cover (rule 14) enough for the Warden to protect the others, or do the weaker callings need more of their own? | 8 Hero actions; systems designer | In the combat room | Open. Hero actions gives the Warden a three-second cover from one press (its rule 23) and carries the same question |
 | How many creatures of a pack may strike within a short time? Nothing here limits it. Five bites in one second, all of which chance may put on the Scrivener, would leave no time to react. | 12 Creature behaviour | When it is designed | Open |
 | Creative director's concern (2): is walking backwards out of every blow too safe? It depends on creatures' reach and how fast they close. If it is, a monster too strong for now can be worn down by patience alone, and Pillar 2's gate is gone. | 12 and 13 | In the combat room | Open |
 | Does any blow need to stay dangerous for a stretch of time? Rule 6 says none does. If stepping out at the last instant proves too easy, a held reach is the fix. | Game designer | In the combat room | Open |
-| Do heroes get a guard? This document gives 8 two hooks, cover (rule 14) and modifiers on `armour`, `slip` and `footing`, and designs no guard itself. | 8 Hero actions | When it is designed | Open |
-| What does a stagger cost a hero, and a creature? This document only announces it. | 8 and 12 | When each is designed | Open |
+| Do heroes get a guard? This document gives 8 two hooks, cover (rule 14) and modifiers on `armour`, `slip` and `footing`, and designs no guard itself. | 8 Hero actions | When it is designed | Closed 2026-12-12 by Hero actions, rule 23: cover is the only guard. The owner may overrule |
+| What does a stagger cost a hero, and a creature? This document only announces it. | 8 and 12 | When each is designed | Closed for heroes 2026-12-12 by Hero actions, rule 20: the act in hand and its recovery, and nothing when no act is in hand. Open for creatures (12) |
 | When is a hero open? | 8 Hero actions | When it is designed | Closed. Never: the owner's ruling of 2026-12-12 (rule 16). The price of a mistimed act is the stagger (rule 21) and whatever 8 adds |
 | Is a sure telling blow on an open receiver too much? The first draft gave an opening +25 on the roll, which made 30 blows in 100 telling. The creative-director check found that Player Fantasy's moment was then delivered three times in ten, and rule 16 was changed. `telling_mult` is the knob. | Game designer | In the combat room | Open |
 | Pillar 2 is carried here by a yardstick that binds nobody (Formulas, "Yardsticks"). Nothing in these rules makes a creature too strong for now, or makes it read so. 13 must set the harm, the health and the reading. Creative director's concern (3). | 13 Creature roster and threat reading | When it is designed | Open |

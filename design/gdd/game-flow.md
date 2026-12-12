@@ -794,7 +794,7 @@ Rules for those screens:
 | Fights are real time; nothing is queued | `design/gdd/game-concept.md` | Pillar 4, and the line "NOT turn-based or pause-and-queue party combat" | Rule dependency |
 | A stopped world is for the player's convenience | `design/gdd/game-concept.md` | Pillar 5, "usability always respects the player's time" | Rule dependency |
 | Game flow defines modes that systems extend, with a pause rule for each | `design/gdd/systems-index.md` | "Contracts each design document must state", the Modes line | Rule dependency |
-| An act made from a menu during a fight has a cost | 8 Hero actions (not yet written) | Its rule for acts made outside Exploring | Ownership handoff |
+| A use from a menu costs that hero 2.0 s of hand, three uses at most; a remembered press is emptied when the world stops | `design/gdd/hero-actions.md` | Rules 24 and 26 | Ownership handoff |
 | What a held world looks like behind a screen | `design/art/art-bible.md` | Section 7; the owner's "No full opaque bands" | Rule dependency |
 | Performers of an entrance; what skipping does | 39 Staged entrances (not yet written) | Its staging rules | Ownership handoff |
 | What defeat and rest do | 15 Rest shrines, defeat and return (not yet written) | Its Defeat and Rest modes | Ownership handoff |
@@ -989,7 +989,7 @@ answer.
 | Question | Owner | Deadline | Resolution |
 |----------|-------|----------|-----------|
 | Can the pinned engine hold the world still while the interface runs, keep three clocks, hold and release sounds, and load in the background while reporting progress? NOT SOURCEABLE: `docs/engine-reference/godot/modules/` has no page for this domain, so feasibility was not checked. Rules 5, 6 and 18 assume yes. | Technical director, in an architecture decision record | Before the first story for this system | Open |
-| Does using an item or changing equipment from a menu during a fight cost that hero their next act? The owner was told it would when choosing that the world freezes. | 8 Hero actions and 22 Items, equipment and inventory | When each is designed | Open |
+| Does using an item or changing equipment from a menu during a fight cost that hero their next act? The owner was told it would when choosing that the world freezes. | 8 Hero actions and 22 Items, equipment and inventory | When each is designed | Closed in part 2026-12-12 by Hero actions, rule 24: each use adds 2.0 s to that hero's recovery when the world runs again, and a use is refused once more than 4.0 s is owed. Which uses are charged is 22's |
 | What does a held world look like behind a screen: dimmed, tinted or unchanged? | Owner and art director | On the first interface mock-up | Answered as a proposal 2026-12-12: unchanged behind a panel, and hidden by a sheet (`design/gdd/interface-foundation.md`, rule 10). The owner has not seen it. |
 | Is `resume_delay` of 0 right, or should a fight take a moment to start again? | Owner | In the combat room | Open |
 | What are an entrance's performers, what does skipping do, and can an entrance begin while creatures are attacking? | 39 Staged entrances | When it is designed | Open |

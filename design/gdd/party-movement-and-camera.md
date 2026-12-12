@@ -857,7 +857,7 @@ The index lists six systems that depend on this one:
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
 | 5 Interaction | It depends on this | Hard. Uses the view line to find what the party points at. |
-| 8 Hero actions | It depends on this | Hard. Aims along the view line. May slow the party only by a modifier on `party_walk_speed`. |
+| 8 Hero actions | It depends on this | Hard. Aims along the view line. May slow the party only by a modifier on `party_walk_speed`. Its document (2026-12-12): aim is read at the release, a shot starts at the view's own point, and no act of the first party slows the feet; an act whose `feet` is below 1.0 would, by one modifier with the stack key `act_feet` (`design/gdd/hero-actions.md`, rules 14 and 19). |
 | 12 Creature behaviour | It depends on this | Hard. Reads where the party is, how it moves and how it faces. Designs creature speeds against rule 4. Must stop a barring creature that is blocked by the party. |
 | 14 Shortcuts and mechanisms | It depends on this | Hard. Its lifts and gates are movers. Must stop or turn back a mover that is blocked by the party. |
 | 41 Onboarding | It depends on this | Soft. Teaches walking, looking and `walk_slowly`. |

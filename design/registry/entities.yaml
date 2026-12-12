@@ -194,6 +194,7 @@ entities:
     source: design/gdd/conditions.md
     referenced_by:
       - design/gdd/conditions.md
+      - design/gdd/hero-actions.md
     type: condition
     family: body
     holds: passing
@@ -322,6 +323,150 @@ entities:
     weight: 35
     tier: "Alpha"
     notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. Fortune -4 / -8 / -12. Ended by a cure only."
+    added: 2026-12-12
+    revised: ""
+  - name: act_cut
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    type: act
+    first_user: "Aldith, Warden"
+    slot: main
+    wind_up_s: 0.45
+    hold_s: 0
+    recovery_s: 1.3
+    mana_cost: 0
+    effect: strike
+    feet: 1.0
+    tier: "MVP"
+    notes: "Rule 31. Stand-in content for the combat room; a working name; every figure is a first value. Reach, range 1.8 m, half-angle 40 degrees. Harm 8 to 12 bodily, uses might, jolt 30, whiff_scale 1.25."
+    added: 2026-12-12
+    revised: ""
+  - name: act_stand_over
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    type: act
+    first_user: "Aldith, Warden"
+    slot: second
+    wind_up_s: 0.25
+    hold_s: 3.0
+    recovery_s: 1.0
+    mana_cost: 0
+    effect: cover
+    feet: 1.0
+    tier: "MVP"
+    notes: "Rule 31. Stand-in content for the combat room; a working name; every figure is a first value. The shield. While it is held, a blow that falls on one hero falls on this hero (Hits, damage and defence, rule 14). No strike."
+    added: 2026-12-12
+    revised: ""
+  - name: act_hew
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    type: act
+    first_user: "Corm, Hewer"
+    slot: main
+    wind_up_s: 1.1
+    hold_s: 0
+    recovery_s: 1.8
+    mana_cost: 0
+    effect: strike
+    feet: 1.0
+    tier: "MVP"
+    notes: "Rule 31. Stand-in content for the combat room; a working name; every figure is a first value. Reach, range 2.0 m, half-angle 35 degrees. Harm 24 to 34 bodily, uses might, jolt 70, push 3, whiff_scale 1.25."
+    added: 2026-12-12
+    revised: ""
+  - name: act_sweep
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    type: act
+    first_user: "Corm, Hewer"
+    slot: second
+    wind_up_s: 0.8
+    hold_s: 0
+    recovery_s: 1.6
+    mana_cost: 0
+    effect: strike
+    feet: 1.0
+    tier: "MVP"
+    notes: "Rule 31. Stand-in content for the combat room; a working name; every figure is a first value. Reach, range 2.2 m, half-angle 80 degrees. Harm 10 to 16 bodily, uses might, lean -10, up to 4 receivers, jolt 45, push 1, whiff_scale 1.25."
+    added: 2026-12-12
+    revised: ""
+  - name: act_loose
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    type: act
+    first_user: "Wenna, Outrider"
+    slot: main
+    wind_up_s: 0.5
+    hold_s: 0
+    recovery_s: 0.9
+    mana_cost: 0
+    effect: strike
+    feet: 1.0
+    tier: "MVP"
+    notes: "Rule 31. Stand-in content for the combat room; a working name; every figure is a first value. Shot, speed 40 m/s, radius 0.1 m, range 40 m, no drop. Harm 7 to 11 bodily, no might, lean 10, jolt 10."
+    added: 2026-12-12
+    revised: ""
+  - name: act_hamstring
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    type: act
+    first_user: "Wenna, Outrider"
+    slot: second
+    wind_up_s: 0.7
+    hold_s: 0
+    recovery_s: 1.6
+    mana_cost: 0
+    effect: strike
+    feet: 1.0
+    tier: "MVP"
+    notes: "Rule 31. Stand-in content for the combat room; a working name; every figure is a first value. Shot as loose. Harm 4 to 6 bodily, no might, jolt 0. Carries Hobbled at rank 1."
+    added: 2026-12-12
+    revised: ""
+  - name: act_rap
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    type: act
+    first_user: "Tobin, Scrivener"
+    slot: main
+    wind_up_s: 0.5
+    hold_s: 0
+    recovery_s: 1.2
+    mana_cost: 0
+    effect: strike
+    feet: 1.0
+    tier: "MVP"
+    notes: "Rule 31. Stand-in content for the combat room; a working name; every figure is a first value. Reach, range 1.6 m, half-angle 40 degrees. Harm 4 to 6 bodily, uses might, jolt 20, whiff_scale 1.25."
+    added: 2026-12-12
+    revised: ""
+  - name: act_kindle
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    type: act
+    first_user: "Tobin, Scrivener"
+    slot: second
+    wind_up_s: 1.0
+    hold_s: 0
+    recovery_s: 1.6
+    mana_cost: 8
+    effect: strike
+    feet: 1.0
+    tier: "MVP"
+    notes: "Rule 31. Stand-in content for the combat room; a working name; every figure is a first value. A spell. Aimed burst, radius 2.5 m, range 16 m. Harm 18 to 26 bodily that ignores armour, no might, no roll for quality, up to 6 receivers, jolt 40. Bodily only until Spells and schools adds its own kinds of harm."
     added: 2026-12-12
     revised: ""
 
@@ -466,6 +611,7 @@ formulas:
       - design/gdd/heroes-and-party.md
       - design/gdd/hits-damage-and-defence.md
       - design/gdd/conditions.md
+      - design/gdd/hero-actions.md
     variables:
       - attribute_final
       - attr_baseline
@@ -656,6 +802,7 @@ formulas:
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
       - design/gdd/conditions.md
+      - design/gdd/hero-actions.md
     variables:
       - rolled
       - might
@@ -875,6 +1022,89 @@ formulas:
     notes: "Formula 6. For display: the HUD, Hero menus and Combat presentation all show the same steps. A lasting condition has no clock."
     added: 2026-12-12
     revised: ""
+  - name: haste_base
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    variables:
+      - haste_per_edge
+      - quickness_edge
+    output_range: [-12, 88]
+    expression: "haste_per_edge * quickness_edge"
+    notes: "Formula 1. The base of a hero's haste, from the edge of final Quickness. The stat is held between haste_min and haste_max after modifiers."
+    added: 2026-12-12
+    revised: ""
+  - name: recovery_time
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    variables:
+      - recovery
+      - haste
+      - whiff
+      - recovery_floor
+      - recovery_cap
+    output_range: [0.3, 8.0]
+    expression: "clamp(recovery * (1 - haste / 100) * whiff, recovery_floor, recovery_cap)"
+    notes: "Formula 2. The recovery after an act. haste is read once, when the recovery begins. whiff is the act's whiff_scale for a reach or a burst that touched nothing, else 1.0. A wind-up is never changed by anything."
+    added: 2026-12-12
+    revised: ""
+  - name: slot_after
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    variables:
+      - s
+      - k
+      - party_size
+    output_range: [1, 4]
+    expression: "((s - 1 + k) mod party_size) + 1"
+    notes: "Formula 3. The next hero in slot order, going round. k runs 1 to 3 and the first ready hero is taken; stepping back uses party_size - k."
+    added: 2026-12-12
+    revised: ""
+  - name: feet_percent
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    variables:
+      - feet
+    output_range: [-70, 0]
+    expression: "round((feet - 1) * 100)"
+    notes: "Formula 4. The percentage modifier a slowing act puts on party_walk_speed during its wind-up, with the stack key act_feet. No act in the first room has one."
+    added: 2026-12-12
+    revised: ""
+  - name: act_cycle
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    variables:
+      - wind_up
+      - hold
+      - recovery_time
+    output_range: [0.45, 21.0]
+    expression: "wind_up + hold + recovery_time"
+    notes: "Formula 5. The time a hand is away. Read by no rule; the measure every act is judged by."
+    added: 2026-12-12
+    revised: ""
+  - name: recovery_after_use
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    variables:
+      - recovery_left
+      - menu_use_time
+      - menu_use_limit
+    output_range: [2.0, 6.0]
+    expression: "recovery_left + menu_use_time, allowed only while recovery_left <= menu_use_limit"
+    notes: "Formula 6. What a use from a menu costs a hero's hand (Game flow, rule 14). The output range is for the first values."
+    added: 2026-12-12
+    revised: ""
 
 
 # ─── CONSTANTS ───────────────────────────────────────────────────────────────
@@ -893,6 +1123,7 @@ constants:
       - design/gdd/game-flow.md
       - design/gdd/party-movement-and-camera.md
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/hero-actions.md
     value: 0.10
     unit: seconds
     notes: "The most the world clock may move forward in one frame. A tuning
@@ -907,6 +1138,7 @@ constants:
       - design/gdd/heroes-and-party.md
       - design/gdd/input-and-bindings.md
       - design/gdd/sound-playback-and-mix.md
+      - design/gdd/hero-actions.md
     value: 4
     unit: heroes
     notes: "Rule 1. The party is always exactly four heroes, in slots 1 to 4. Input and bindings has four hero picks to match."
@@ -919,6 +1151,7 @@ constants:
       - design/gdd/heroes-and-party.md
       - design/gdd/hits-damage-and-defence.md
       - design/gdd/conditions.md
+      - design/gdd/hero-actions.md
     value: 10
     unit: points
     notes: "The attribute value of an ordinary person; edge 0 starts here. A knob, safe 8 to 12."
@@ -931,6 +1164,7 @@ constants:
       - design/gdd/heroes-and-party.md
       - design/gdd/hits-damage-and-defence.md
       - design/gdd/conditions.md
+      - design/gdd/hero-actions.md
     value: 4
     unit: points
     notes: "Points of attribute per point of edge. A knob, safe 2 to 6."
@@ -998,6 +1232,7 @@ constants:
     referenced_by:
       - design/gdd/party-movement-and-camera.md
       - design/gdd/conditions.md
+      - design/gdd/hero-actions.md
     value: 5.0
     unit: metres a second
     notes: "Rule 5. The base of the stat party_walk_speed. A tuning knob with a safe range of 3.5 to 6.5. Not yet tried in a running game."
@@ -1009,6 +1244,7 @@ constants:
     referenced_by:
       - design/gdd/party-movement-and-camera.md
       - design/gdd/conditions.md
+      - design/gdd/hero-actions.md
     value: 1.5
     unit: metres a second
     notes: "Rule 5. The lowest value of party_walk_speed. Above nothing on purpose: no condition, load or act can bring the party to a stop (Pillar 4). Safe range 0.8 to 2.5, never 0."
@@ -1194,6 +1430,7 @@ constants:
     source: design/gdd/hits-damage-and-defence.md
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/hero-actions.md
     value: 2
     unit: harm for each point of edge
     notes: "Rule 24. A hero's base might for each point of Brawn edge. Safe range 1 to 4."
@@ -1245,6 +1482,7 @@ constants:
     source: design/gdd/hits-damage-and-defence.md
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/hero-actions.md
     value: 20
     unit: points of jolt
     notes: "Rule 24. A hero's base footing: the jolt a blow needs to stagger them, before the starting kit or equipment. Safe range 10 to 40."
@@ -1256,6 +1494,7 @@ constants:
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
       - design/gdd/conditions.md
+      - design/gdd/hero-actions.md
     value: 1.5
     unit: seconds of the world clock
     notes: "Rule 21. After a stagger, a receiver cannot be staggered again for this long. Safe range 0.5 to 3.0."
@@ -1306,6 +1545,7 @@ constants:
     source: design/gdd/hits-damage-and-defence.md
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/hero-actions.md
     value: 64
     unit: shots
     notes: "Rule 8. The most shots in flight at once. One asked for beyond that is refused and reported. Safe range 16 to 256; cost not measured."
@@ -1565,6 +1805,7 @@ constants:
     source: design/gdd/conditions.md
     referenced_by:
       - design/gdd/conditions.md
+      - design/gdd/hero-actions.md
     value: 8.0
     unit: seconds of the world clock
     notes: "Rule 15, formula 2. The longest a no_acts condition holds on a hero. Safe range 4.0 to 12.0."
@@ -1575,6 +1816,7 @@ constants:
     source: design/gdd/conditions.md
     referenced_by:
       - design/gdd/conditions.md
+      - design/gdd/hero-actions.md
     value: 6.0
     unit: seconds of the world clock
     notes: "Rule 15. After a no_acts condition ends, the bearer cannot be laid another for this long. Counted apart from stagger_rest. Safe range 3.0 to 12.0."
@@ -1618,6 +1860,156 @@ constants:
     value: 6
     unit: modifier rows
     notes: "Rule 2. The most modifier rows one kind may have. Safe range 4 to 8."
+    added: 2026-12-12
+    revised: ""
+  - name: press_memory
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    value: 0.15
+    unit: seconds of the world clock
+    notes: "Rule 8. How long a press of attack or quick_spell made with nobody up is kept. Safe range 0 to 0.30."
+    added: 2026-12-12
+    revised: ""
+  - name: haste_per_edge
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    value: 4
+    unit: percent for each point of edge
+    notes: "Rule 27, formula 1. A hero's base haste for each point of Quickness edge. Safe range 2 to 6."
+    added: 2026-12-12
+    revised: ""
+  - name: haste_max
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    value: 50
+    unit: percent
+    notes: "Rule 27. The highest haste. Safe range 30 to 60."
+    added: 2026-12-12
+    revised: ""
+  - name: haste_min
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    value: -50
+    unit: percent
+    notes: "Rule 27. The lowest haste. Safe range -75 to -25."
+    added: 2026-12-12
+    revised: ""
+  - name: recovery_floor
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    value: 0.3
+    unit: seconds of the world clock
+    notes: "Rule 16, formula 2. The shortest recovery, and the least a definition may state. Safe range 0.2 to 0.5."
+    added: 2026-12-12
+    revised: ""
+  - name: recovery_cap
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    value: 8.0
+    unit: seconds of the world clock
+    notes: "Rule 16, formula 2. The longest recovery one act can cost. Kept equal to hero_bar_time_max on purpose. Safe range 6.0 to 12.0."
+    added: 2026-12-12
+    revised: ""
+  - name: rise_time
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    value: 3.0
+    unit: seconds of the world clock
+    notes: "Rule 22. How long a raised hero's hand recovers. Not changed by haste. Safe range 1.0 to 6.0."
+    added: 2026-12-12
+    revised: ""
+  - name: menu_use_time
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    value: 2.0
+    unit: seconds of the world clock
+    notes: "Rule 24, formula 6. What one use from a menu adds to a hero's recovery. Safe range 0 to 5.0."
+    added: 2026-12-12
+    revised: ""
+  - name: menu_use_limit
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    value: 4.0
+    unit: seconds of the world clock
+    notes: "Rule 24, formula 6. With more recovery than this still to run, a use from a menu is refused. Safe range 0 to 10.0."
+    added: 2026-12-12
+    revised: ""
+  - name: wind_up_min
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    value: 0.15
+    unit: seconds
+    notes: "Rule 11. The shortest wind-up a definition may state. Safe range 0.10 to 0.25."
+    added: 2026-12-12
+    revised: ""
+  - name: wind_up_max
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    value: 3.0
+    unit: seconds
+    notes: "Rule 11. The longest wind-up a definition may state. Safe range 2.0 to 5.0."
+    added: 2026-12-12
+    revised: ""
+  - name: act_hold_max
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    value: 10.0
+    unit: seconds
+    notes: "Rule 11. The longest hold a definition may state. Not Conditions' hold_max, which is a percentage. Safe range 5.0 to 20.0."
+    added: 2026-12-12
+    revised: ""
+  - name: recovery_max
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    value: 6.0
+    unit: seconds
+    notes: "Rule 11. The longest recovery a definition may state, before haste and a whiff. Safe range 4.0 to 8.0."
+    added: 2026-12-12
+    revised: ""
+  - name: feet_scale_min
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    value: 0.3
+    unit: a share of the walking speed
+    notes: "Rule 11 and rule 19. The lowest feet a definition may state. Safe range 0.3 to 0.6."
+    added: 2026-12-12
+    revised: ""
+  - name: max_act_definitions
+    status: active
+    source: design/gdd/hero-actions.md
+    referenced_by:
+      - design/gdd/hero-actions.md
+    value: 512
+    unit: rows
+    notes: "Rule 11. A guard against a mistake that makes rows without end. Safe range 128 to 2048."
     added: 2026-12-12
     revised: ""
 
