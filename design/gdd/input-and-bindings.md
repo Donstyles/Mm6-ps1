@@ -2,7 +2,7 @@
 
 > **Status**: Designed
 > **Author**: project owner + agents
-> **Last Updated**: 2026-12-08
+> **Last Updated**: 2026-12-12
 > **Last Verified**: 2026-12-08
 > **Implements Pillar**: Pillar 4: Free Feet, Four Committed Hands
 > **Creative Director Review (CD-GDD-ALIGN)**: CONCERNS (accepted) 2026-12-08. The owner chose to leave both concerns as open questions. The check was run by the authoring agent against the pillars, as the design skill requires; no separate reviewer has read this document. Concerns: (1) Detailed Design, rule 3: Menu and Conversation carry no `move` or `look`, which works against Pillar 4 if the world keeps running in those modes; (2) Detailed Design, rule 5: the controller has no direct way to pick a hero while the keyboard has four, which bears on the concept's controller test. Both are in Open Questions. Concern (1) was settled later the same day: the owner chose that the world freezes in menus and conversations (`design/gdd/game-flow.md`).
@@ -320,7 +320,7 @@ base context and return to it. There is at most one overlay at a time.
 | Conversation | Game flow enters a conversation | The conversation ends, or it opens a screen | Conversation actions fire. The pointer is free. |
 | Watching | Game flow enters a mode the player only watches, such as a staged entrance | Game flow enters another mode | Only `open_system_menu` fires. The pointer is hidden. Every other press is discarded, never saved up. |
 | Blocked | The game launches; or Game flow enters a mode that takes no input, such as loading or a fade | Game flow enters another mode | No action fires. The pointer is hidden. Presses made here are discarded, never saved up. |
-| Text entry (overlay) | Interface foundation gives a text field focus, from Menu or Conversation | `confirm`, `back`, or the field loses focus | Keys type. Only `confirm`, `back` and `delete` fire. Returns to the context beneath. |
+| Text entry (overlay) | Interface foundation asks for it when typing starts in a text field with keyboard and mouse active, from Menu or Conversation (`design/gdd/interface-foundation.md`, rule 39) | Interface foundation ends it: the draft was kept or dropped, or the controller became the active device and its letter board took over (its rule 40) | Keys type. Only `confirm`, `back` and `delete` fire. Returns to the context beneath. |
 | Capture (overlay) | The player picks a slot on the bindings screen, from Menu | An input is captured, the player cancels, or `capture_timeout` passes | The next input becomes the binding (rule 8). No action fires. Returns to Menu. |
 
 Transitions:
@@ -330,7 +330,8 @@ Transitions:
   from Menu.
 - If Game flow changes the base context while an overlay is live, the overlay
   ends first as if cancelled, then the base changes. Capture binds nothing.
-  What happens to half-typed text is Interface foundation's rule.
+  What happens to half-typed text is Interface foundation's rule: the draft
+  is dropped (`design/gdd/interface-foundation.md`, rule 39).
 - Not valid: an overlay from Exploring, Watching or Blocked; an overlay on top
   of an overlay. Such a request is refused, nothing changes, and the refusal
   is logged for the developers.
@@ -858,9 +859,9 @@ and are not in the index yet:
 | 6 Game flow | It depends on this | Hard. Each mode names a context from this document; Game flow reads `open_system_menu` and receives the device and focus events. Settled in `design/gdd/game-flow.md`, which names this document in return. |
 | 31 Combat presentation and feedback | It would depend on this | Soft. Asks for controller vibration. |
 
-No other design document exists yet, so the rule that each side of a dependency
-names the other cannot be checked today. Each of the eight documents above must
-name this one when it is written.
+Each of the eight documents above must name this one when it is written.
+Game flow, Party movement and camera and Interface foundation are written and
+do (`design/gdd/interface-foundation.md` since 2026-12-12).
 
 ## Tuning Knobs
 
@@ -949,8 +950,8 @@ confirm them.
 | `attack`, `quick_spell`: press to first visible or audible response | 50 | 3 frames | Shared with Hero actions and Combat presentation and feedback. Provisional. |
 | `look` with the mouse: hand movement to view movement | 33 | 2 frames | Shared with Party movement and camera. No smoothing anywhere in the chain. Provisional. |
 | `move`: press to first movement | 50 | 3 frames | Shared with Party movement and camera, which owns any easing. Provisional. |
-| `navigate`: press to focus moving | 50 | 3 frames | Shared with Interface foundation. Provisional. |
-| Device change: input to new button pictures | 100 | 6 frames | Shared with Interface foundation. Provisional. |
+| `navigate`: press to focus moving | 50 | 3 frames | Shared with Interface foundation, which confirms it (`design/gdd/interface-foundation.md`, Game Feel). |
+| Device change: input to new button pictures | 100 | 6 frames | Shared with Interface foundation, which confirms it as `device_swap_time` (its rule 29). |
 
 These figures do not include the delay of the player's screen or device, which
 the game cannot measure.
@@ -1033,13 +1034,13 @@ given for them. Each row is a claim the other document must confirm or change.
 | Device and focus events lead to a pause | `design/gdd/game-flow.md` | Rule 17 | Ownership handoff |
 | The world is stopped in every Menu and Conversation mode, so those contexts need no `move` or `look` | `design/gdd/game-flow.md` | Rule 11, the pause level of each mode | Rule dependency |
 | `move` and `look` become walking and turning | `design/gdd/party-movement-and-camera.md` | Walk speed (its formula 3), turn speed (formula 1), degrees for each unit of mouse travel (formula 2), the tilt and its limit (rule 3) | Ownership handoff |
-| `walk_slowly`, added under rule 19 | `design/gdd/party-movement-and-camera.md` | Its rule 7. Context Exploring; a held button; defaults in rule 5; player-facing name "Walk slowly", text key `action_walk_slowly` until the text system names its keys | Ownership handoff |
+| `walk_slowly`, added under rule 19 | `design/gdd/party-movement-and-camera.md` | Its rule 7. Context Exploring; a held button; defaults in rule 5; player-facing name "Walk slowly", text key `action.walk_slowly.name`, in the form `design/gdd/interface-foundation.md` gives a key (its rule 32) | Ownership handoff |
 | A pick of a hero who is not ready is refused | 8 Hero actions (not yet written) | The rule for who is up and what "ready" means | Rule dependency |
 | A press with nobody ready may or may not be remembered | 8 Hero actions (not yet written) | Its rule for early presses | Rule dependency |
 | `use` acts on something in reach | 5 Interaction (not yet written) | What can be used | Ownership handoff |
 | Bindings and input options are stored | 28 Settings (not yet written) | The registry that systems join | Ownership handoff |
-| Button pictures are drawn for the active device | 29 Interface foundation (not yet written) | Its prompt pieces | Ownership handoff |
-| Text entry and Capture start on request | 29 Interface foundation (not yet written) | Text field focus; the bindings screen | State trigger |
+| Button pictures are drawn for the active device | `design/gdd/interface-foundation.md` | Rules 26 to 30: prompts, picture families, the "not bound" mark | Ownership handoff |
+| Text entry and Capture start on request | `design/gdd/interface-foundation.md` | Rules 39 and 40: fields, drafts and the letter board. The bindings screen is system 35's | State trigger |
 | Vibration is asked for | 31 Combat presentation and feedback (not yet written) | Its vibration requests | Data dependency |
 | Hero plates and button pictures | `design/art/art-bible.md` | Section 7, and section 9 item 6, which say every hero plate carries an input glyph | Rule dependency. In conflict: see Open Questions. |
 
@@ -1290,9 +1291,9 @@ answer.
 | Should Game flow list this system as a dependency? Do the three `open_` actions go to each menu or to Game flow? | 6 Game flow | When Game flow is designed | Resolved 2026-12-08. Game flow depends on this system and reads `open_system_menu`; each other `open_` action is read by the system that owns that screen. |
 | Does a staged entrance need a context of its own, for example to skip it? | 39 Staged entrances | When it is designed | Partly resolved 2026-12-08. The Watching context was added; skipping is offered from the pause menu, so it needs no action. What skipping does stays with system 39. |
 | Are there actions for jumping or other vertical movement, the journal, quick use of an item, or resting? | 2, 40, 22 and 15 | When each is designed | Open |
-| How does a player on a controller type into a text field? | 29 Interface foundation | When it is designed | Open |
+| How does a player on a controller type into a text field? | 29 Interface foundation | When it is designed | Resolved 2026-12-12: a letter board built from the kit, in the Menu context (`design/gdd/interface-foundation.md`, rule 40). |
 | With the pointer free, does clicking a hero's plate pick that hero? | 30 HUD and 8 Hero actions | When each is designed | Open |
 | Should there be a walk toggle, ready-made one-handed layouts, or a way to lock button pictures to one device? | 42 Accessibility options | When it is designed | Open |
-| What does the game's own pointer look like? | Art director | Before Interface foundation is designed | Open |
+| What does the game's own pointer look like? | Art director | Before the first interface mock-up | Partly resolved 2026-12-12: `design/gdd/interface-foundation.md`, rule 45, proposes a plain worked wedge in Parchment with an Ink keyline. Nothing is drawn. |
 | If the store's software remaps the controller, prompts can be wrong. Is anything to be done? | 44 Store platform integration | When it is designed | Open |
 | Some keyboards cannot report certain three-key holds. Do the defaults work on the owner's keyboard? | Owner | In the combat room | Open |

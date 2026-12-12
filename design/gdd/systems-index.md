@@ -251,7 +251,7 @@ commas.
 | 26 | World state and object identity | Persistence | Vertical Slice | Not Started | — | — |
 | 27 | Save and load | Persistence | Vertical Slice | Not Started | — | 6 Game flow; 26 World state and object identity |
 | 28 | Settings (inferred) | Persistence | Alpha | Not Started | — | 1 Input and bindings; 4 Period rendering; 36 Sound playback and mix |
-| 29 | Interface foundation (inferred) | UI | MVP | Not Started | — | 1 Input and bindings; 6 Game flow |
+| 29 | Interface foundation (inferred) | UI | MVP | Designed | [interface-foundation.md](interface-foundation.md) | 1 Input and bindings; 6 Game flow |
 | 30 | HUD | UI | MVP | Not Started | — | 7 Heroes and party; 8 Hero actions; 10 Conditions; 29 Interface foundation |
 | 31 | Combat presentation and feedback | UI | MVP | Not Started | — | 8 Hero actions; 9 Hits, damage and defence; 13 Creature roster and threat reading; 30 HUD; 36 Sound playback and mix |
 | 32 | Hero menus | UI | Vertical Slice | Not Started | — | 7 Heroes and party; 10 Conditions; 11 Spells and schools; 18 Skills and masters; 22 Items, equipment and inventory; 29 Interface foundation |
@@ -410,9 +410,9 @@ Presentation is interface and feedback that wrap them; Polish is meta.
 4. **27 Save and load**: depends on 6, 26.
 5. **28 Settings**: depends on 1, 4, 36.
 6. **29 Interface foundation**: depends on 1, 6. The shared rule with Period
-   rendering (how the interface sits over the low-resolution picture) is
-   already written in the art bible, Sections 7 and 8, so it is not drawn as a
-   dependency.
+   rendering (how the interface sits over the world picture) is now its rule 1:
+   two layers, each fitted to the screen in its own way. It is a shared rule,
+   not a dependency.
 
 ### Feature Layer (depends on core)
 
@@ -509,13 +509,15 @@ not extra dependencies.
   list does not grow with every system.
 - **Text** (29): the rule that every name and line comes from a keyed table
   lives in Interface foundation, from the first piece of content. Localisation
-  readiness (43) is delivery only.
+  readiness (43) is delivery only. Written: `interface-foundation.md`, rules
+  31 to 38.
 - **Held buttons** (1, 8): alternatives to holding several buttons at once are
   written into Input and Hero actions, not left to Accessibility options.
 - **Tells and threat** (12, 13, 31): 12 owns behaviour and perception; 13 owns
   creature data and the too-strong rule; 31 owns how both are shown.
 - **Device pictures** (1, 29, 44): 1 identifies the active device; 29 draws the
-  button pictures; 44 only supplies the store's own.
+  button pictures; 44 only supplies the store's own. Written:
+  `interface-foundation.md`, rules 26 to 30.
 - **Money** (22): Items, equipment and inventory owns it.
 
 Unverified until the documents settle them: whether Hero menus (32) assign
@@ -646,10 +648,10 @@ with Creature population (47) after 3 exists.
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 47 |
-| Design docs started | 6 |
+| Design docs started | 7 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 6/13 |
+| MVP systems designed | 7/13 |
 | Vertical Slice systems designed | 0/16 |
 
 ---
@@ -658,7 +660,7 @@ with Creature population (47) after 3 exists.
 
 - [ ] Design MVP-tier systems first, in the order above (`/design-system [system-name]` or `/map-systems next`)
 - [x] After systems 1, 6 and 7 are designed, record the pace and re-estimate. Recorded 2026-12-08: all three were designed within one working day of agent time; the owner's hours were not measured. Writing the documents is not the slow step. The slow steps are the reviews, each of which the owner must start in a fresh session, and the owner's time for questions: the owner asked on 2026-12-08 for far fewer design questions and asked when a level can be seen. No calendar estimate is given from one day of data
-- [ ] Run `/design-review` on each completed GDD. Waiting, each in a fresh session: `design/gdd/input-and-bindings.md` (system 1), `design/gdd/game-flow.md` (system 6), `design/gdd/heroes-and-party.md` (system 7), `design/gdd/sound-playback-and-mix.md` (system 36), `design/gdd/party-movement-and-camera.md` (system 2) and `design/gdd/hits-damage-and-defence.md` (system 9)
+- [ ] Run `/design-review` on each completed GDD. Waiting, each in a fresh session: `design/gdd/input-and-bindings.md` (system 1), `design/gdd/game-flow.md` (system 6), `design/gdd/heroes-and-party.md` (system 7), `design/gdd/sound-playback-and-mix.md` (system 36), `design/gdd/party-movement-and-camera.md` (system 2), `design/gdd/hits-damage-and-defence.md` (system 9) and `design/gdd/interface-foundation.md` (system 29)
 - [ ] When 31 Combat presentation and feedback is designed, decide whether it depends on 1 Input and bindings (vibration) and on 6 Game flow (slowing the world). Neither is listed here
 - [ ] At the next mapping pass, add the relations system 6's document found: 3, 15, 30, 32, 33, 34 and 36 use Game flow's modes or announcements; and decide whether Game flow stays in the Foundation layer now that it depends on 1
 - [ ] Every system in the game world must say in its document that it measures time by Game flow's world clock (`design/gdd/game-flow.md`, rule 5)
@@ -671,5 +673,8 @@ with Creature population (47) after 3 exists.
 - [ ] System 9 has interface requirements (which hero a blow fell on, the account of a blow): run `/ux-design` for those before writing epics. It also asks for hit marks, flinches and sounds: run `/asset-spec system:hits-damage-and-defence` once the art bible is approved
 - [ ] System 7 has interface requirements (hero plates, the hero sheet and its breakdown of every number): run `/ux-design` for those screens before writing epics. It also asks for portraits, voice sets and calling marks: run `/asset-spec system:heroes-and-party` once the art bible is approved
 - [ ] System 1 has interface requirements (the bindings screen, input options, prompts that follow the device): run `/ux-design` for those screens before writing epics
+- [ ] System 29 was designed on 2026-12-12 with no question to the owner. Its decisions the owner has not seen: the interface is a separate hard-edged layer on a 640 by 360 grid over the smoothed world picture; three text sizes for reading text only; a held world shown undimmed behind a panel; a notice may stop a running world only in answer to the player's own press; typing on a controller uses a letter board. The first interface mock-up over a look-test view is where the owner judges them
+- [ ] At the next mapping pass, add the relations system 29's document found: 29 depends softly on 36 (the kit's cues); 28 stores three options of 29; 5 Interaction depends on 29 (its prompt and its messages); 29 adds the Notice mode to Game flow; every system that shows words keeps them under text keys in its own group (`design/gdd/interface-foundation.md`, rule 32)
+- [ ] System 29 is the base of the interaction pattern library: run `/ux-design` for `design/ux/interaction-patterns.md` and for `design/accessibility-requirements.md` before writing epics. It also asks for four bitmap faces, the plate kit, button pictures and ten cues: run `/asset-spec system:interface-foundation` once the art bible is approved
 - [ ] Run `/gate-check technical-setup` when the 13 MVP systems are designed and reviewed
 - [ ] Prove the highest-risk systems early: the combat room first, then the grey-box mountain and the save that survives a world edit

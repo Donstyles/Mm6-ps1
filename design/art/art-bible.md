@@ -61,10 +61,14 @@ whole interface of Section 7, its lettering grid included.
 townsperson. Section 5 and the figure budgets of Section 8 stand as written
 until a figure is built and shown to the owner.
 
-**Open**: how the interface's 640 by 360 lettering grid sits over a 960 by 540
-world picture, which is one and a half times its size and not a whole multiple.
-Either the two layers are scaled to the screen separately, or one of them
-changes. Nobody has decided.
+**Settled 2026-12-12** (it stood here as open): how the interface's 640 by 360
+lettering grid sits over a 960 by 540 world picture, which is one and a half
+times its size and not a whole multiple. The two are separate layers, each
+fitted to the screen in its own way: the world picture is smoothed up to the
+screen, and the interface is laid over it in whole-number units with hard
+edges (`design/gdd/interface-foundation.md`, rules 1 to 4). Decided by the
+authoring agent; the owner has not seen it as a picture, and Section 7's
+"to be confirmed on the first interface mock-up" still holds.
 
 ## 1. Visual Identity Statement
 
@@ -1251,7 +1255,16 @@ Parchment-toned. Both views accept this; it changes no colour in the palette.
   concept's rule on quest markers.
 - Which buttons the screen carries is not decided.
 - Portrait and item-picture sizes are not fixed here; they follow from decision
-  1 and the pixel-grid figure in Section 8.
+  1 and the pixel-grid figure in Section 8. `design/gdd/interface-foundation.md`
+  (rule 6) now offers six box sizes, from 16 to 96 interface units square, as
+  starting figures; which a portrait or an item takes is the HUD's and Hero
+  menus' to choose.
+- Recorded 2026-12-12: `design/gdd/interface-foundation.md` turns this section
+  into rules for every screen. It fixes the three voices' sizes in interface
+  units, gives the reading face three sizes (the hand and title faces keep
+  one), so four bitmap faces are to be drawn, and proposes that the held world
+  behind a panel is neither dimmed nor tinted. None of it has been seen by the
+  owner as a picture.
 - The owner's 21 interface screenshots are a reference for lettering and for
   how menus are organised. They are not a design for this game's screen: the
   frame round the picture, the side panel, the oval photographic portraits and

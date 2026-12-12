@@ -2,7 +2,7 @@
 
 > **Status**: Designed
 > **Author**: project owner + agents
-> **Last Updated**: 2026-12-08
+> **Last Updated**: 2026-12-12
 > **Last Verified**: 2026-12-08
 > **Implements Pillar**: Pillar 4: Free Feet, Four Committed Hands; Pillar 2: Danger Is the Only Gate; Pillar 5: A 1999 Showpiece
 > **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-12-08. Concern (3) was corrected in Player Fantasy; concerns (1) and (2) stay in Open Questions. The owner was not asked to choose (see Overview, "How the decisions in this document were made"). The check was run by the authoring agent against the pillars, as the design skill requires; no separate reviewer has read this document. Concerns: (1) Edge Cases, "the four heroes are hurt in the same frame": rules 16 and 17 let a hero's cry be dropped, with the numbers left to system 31. If they are set tightly, the ear stops saying who was hit in the moment the party is in most danger, which weakens Player Fantasy's "you know whose hand it was" and Pillar 4. (2) Detailed Design, rule 25: the period limits for a single sound apply Pillar 5 to sound without an audio direction document and without the owner having heard them. (3) Player Fantasy: the moment had a sound placed "behind and to the left"; formula 4 shows two speakers cannot tell front from back.
@@ -793,6 +793,7 @@ More relations came out of this design and are not in the index:
 | 39 Staged entrances | It would depend on this | Soft. A performer's sounds follow the stage clock. |
 | 30 HUD, 42 Accessibility options | They would depend on this | Soft. Each may listen to the announcement of rule 21. |
 | 35 Title and system menus | It would depend on this | Soft. Its options screen shows this system's seven options. |
+| 29 Interface foundation | It depends on this | Soft. Its kit asks for one Interface sound at each of ten moments (focus moved, confirm, back, refusal and so on; `design/gdd/interface-foundation.md`, rule 41). The kit works in silence without this system. On a volume slider the sample sound of UI Requirements takes the place of the kit's step cue. Added 2026-12-12. |
 | Every system that makes sound | It would depend on this | An obligation on each document, not a dependency in the index: it owns its list of definitions and asks by name. |
 
 Checked in both directions against the written documents. Game flow names

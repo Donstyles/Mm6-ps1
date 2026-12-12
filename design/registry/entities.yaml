@@ -235,6 +235,7 @@ formulas:
     referenced_by:
       - design/gdd/game-flow.md
       - design/gdd/sound-playback-and-mix.md
+      - design/gdd/interface-foundation.md
     variables:
       - level
       - stack
@@ -562,6 +563,78 @@ formulas:
     expression: "min(ceil(max_health * return_pct / 100), health - 1)"
     notes: "Formula 8. What a return to safe ground costs each Standing hero when the party fell out of an area or came to rest where it cannot stand. Never takes a hero below 1 health. A return because the body was stuck in something solid costs nothing."
     added: 2026-12-10
+    revised: ""
+  - name: ui_scale
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+    variables:
+      - screen_w
+      - screen_h
+      - frame_w
+      - frame_h
+    output_range: [1, 12]
+    expression: "max(1, floor(min(screen_w / frame_w, screen_h / frame_h)))"
+    notes: "Formula 1. Screen pixels to one interface unit, always a whole number. 2 at 720 lines, 3 at 1080, 4 at 1440, 6 at 2160. Every interface piece in the game is placed and sized in these units."
+    added: 2026-12-12
+    revised: ""
+  - name: edge_frame_w
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+    variables:
+      - canvas_w
+      - canvas_h
+    output_range: [640, 7680]
+    expression: "min(canvas_w, floor(canvas_h * 16 / 9))"
+    notes: "Formula 3. The width in units of the edge frame, to which pieces laid over the world (the HUD) are anchored. It is as tall as the canvas and centred, so on a very wide screen the HUD stays in the middle sixteen ninths."
+    added: 2026-12-12
+    revised: ""
+  - name: text_floor_met
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+    variables:
+      - body
+      - ui_scale
+      - screen_h
+      - body_floor_div
+    output_range: [0, 1]
+    expression: "body * ui_scale >= screen_h / body_floor_div"
+    notes: "Formula 5. 1 when a face at that size meets the art bible's floor for body text. The default text size is the smallest of Standard, Large and Largest that meets it. Reading-face bodies are 10, 15 and 20 units; the hand face is 16 and the title face 21."
+    added: 2026-12-12
+    revised: ""
+  - name: message_time
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+    variables:
+      - chars
+      - message_base
+      - message_per_char
+      - message_min
+      - message_max
+    output_range: [1.0, 15.0]
+    expression: "clamp(message_base + chars * message_per_char, message_min, message_max)"
+    notes: "Formula 6. Seconds a message shows on the message line, on the interface clock. 2.0 to 8.0 with the starting values (base 1.5, 0.06 a character). Any system that tells the player something without stopping the world uses the message line."
+    added: 2026-12-12
+    revised: ""
+  - name: line_chars
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+    variables:
+      - block_w
+      - avg_advance
+    output_range: [24, 75]
+    expression: "floor(block_w / avg_advance)"
+    notes: "Formula 8. Characters to a line of a text block. avg_advance is 6, 9 and 12 units for the reading face at Standard, Large and Largest (starting figures until the faces are drawn)."
+    added: 2026-12-12
     revised: ""
 
 
@@ -1019,6 +1092,185 @@ constants:
     value: 2.5
     unit: metres
     notes: "Rule 23. The further height over which the cost of a fall doubles. With the starting values a fall takes the whole health limit at 13.8 m. Level designers: a drop the party is meant to survive at full health is under 13 m; one meant as a short cut down is under 8 m. Safe range 1.5 to 5."
+    added: 2026-12-12
+    revised: ""
+  - name: sheet_frame_w
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+      - design/art/art-bible.md
+    value: 640
+    unit: interface units
+    notes: "Rule 4. The width of the sheet frame, inside which every screen is designed once. Not a tuning knob: every screen is drawn against it. The art bible proposed the 640 by 360 grid."
+    added: 2026-12-12
+    revised: ""
+  - name: sheet_frame_h
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+      - design/art/art-bible.md
+    value: 360
+    unit: interface units
+    notes: "Rule 4. The height of the sheet frame. Not a tuning knob."
+    added: 2026-12-12
+    revised: ""
+  - name: min_window_w
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+    value: 1280
+    unit: screen pixels
+    notes: "Rule 5. The narrowest game window. Below it a unit falls to 1 screen pixel and lettering falls under the text floor."
+    added: 2026-12-12
+    revised: ""
+  - name: min_window_h
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+    value: 720
+    unit: screen pixels
+    notes: "Rule 5. The lowest game window."
+    added: 2026-12-12
+    revised: ""
+  - name: edge_margin
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+    value: 8
+    unit: interface units
+    notes: "Rule 4. How far in from the edge frame's edges a piece laid over the world sits. Safe range 4 to 16."
+    added: 2026-12-12
+    revised: ""
+  - name: min_target
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+      - design/art/art-bible.md
+    value: 16
+    unit: interface units
+    notes: "Rule 9. No piece that takes focus or a click is smaller than this in either direction: 48 screen pixels at 1080 lines, the art bible's floor. Safe range 14 to 24."
+    added: 2026-12-12
+    revised: ""
+  - name: hand_line_pitch
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+      - design/art/art-bible.md
+    value: 17
+    unit: interface units
+    notes: "Rule 35. The distance between lines of the hand face (capitals 12, body 16). A list row of one hand line is 17 units high. Measured by the art bible from the owner's references."
+    added: 2026-12-12
+    revised: ""
+  - name: reading_line_pitch
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+      - design/art/art-bible.md
+    value: 11
+    unit: interface units
+    notes: "Rules 35 and 36. The distance between lines of the reading face at Standard (capitals 7, body 10). 16 at Large and 22 at Largest."
+    added: 2026-12-12
+    revised: ""
+  - name: body_floor_div
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+      - design/art/art-bible.md
+    value: 45
+    unit: share of screen height
+    notes: "Formula 5. Body text is no smaller than one forty-fifth of the screen's height: the art bible's proposed floor, to be confirmed by the accessibility requirements. Safe range 30 to 60."
+    added: 2026-12-12
+    revised: ""
+  - name: text_growth
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+    value: 0.4
+    unit: share
+    notes: "Rule 37. A one-line piece is given room for this share more characters than its English words, because other languages run longer. Safe range 0.30 to 0.60."
+    added: 2026-12-12
+    revised: ""
+  - name: block_w_min
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+    value: 288
+    unit: interface units
+    notes: "Rule 37. The narrowest text block, so that a line holds 24 characters at the Largest text size. Set from formula 8."
+    added: 2026-12-12
+    revised: ""
+  - name: block_w_max
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+    value: 450
+    unit: interface units
+    notes: "Rule 37. The widest text block, so that a line holds no more than 75 characters at Standard. Set from formula 8."
+    added: 2026-12-12
+    revised: ""
+  - name: device_swap_time
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+      - design/gdd/input-and-bindings.md
+    value: 0.1
+    unit: seconds
+    notes: "Rule 29. Every button picture on the display changes within this time of the active device changing. Shared with Input and bindings, which states it as 100 ms. Safe range 0.05 to 0.25."
+    added: 2026-12-12
+    revised: ""
+  - name: arrive_time
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+      - design/gdd/game-flow.md
+    value: 0.1
+    unit: seconds
+    notes: "Rule 20 and formula 9. How long a screen's stepped arrival lasts, in arrive_steps (3) steps. The first step is drawn on the frame the screen's mode takes effect, which meets Game flow's 100 ms from press to the screen being visible. Safe range 0 to 0.15."
+    added: 2026-12-12
+    revised: ""
+  - name: notice_priority
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+      - design/gdd/game-flow.md
+    value: 95
+    unit: priority
+    notes: "Rule 24. The priority of the Notice mode, which Interface foundation adds to Game flow: above Defeat (90), below the base modes (100)."
+    added: 2026-12-12
+    revised: ""
+  - name: notice_queue_max
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+    value: 4
+    unit: notices
+    notes: "Rule 24. How many notices may wait behind the one showing. Safe range 2 to 8."
+    added: 2026-12-12
+    revised: ""
+  - name: message_lines_max
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+    value: 3
+    unit: lines
+    notes: "Rule 25. How many messages show at once on the message line. Safe range 1 to 5."
     added: 2026-12-12
     revised: ""
 

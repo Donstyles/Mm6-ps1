@@ -2,7 +2,7 @@
 
 > **Status**: Designed
 > **Author**: project owner + agents
-> **Last Updated**: 2026-12-08
+> **Last Updated**: 2026-12-12
 > **Last Verified**: 2026-12-08
 > **Implements Pillar**: Pillar 4: Free Feet, Four Committed Hands; Pillar 5: A 1999 Showpiece (its line on usability)
 > **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-12-08. The owner chose "Fix the sentence, keep the rest open": concern (3) was corrected in Player Fantasy; concerns (1) and (2) stay in Open Questions. The check was run by the authoring agent against the pillars, as the design skill requires; no separate reviewer has read this document. Concerns: (1) Detailed Design, rule 14: what an act made from a menu costs is handed to Hero actions; until that rule exists a frozen world lets a player heal or change equipment mid-fight for nothing, which weakens Pillar 4's "price if mistimed". (2) Detailed Design, rule 11: during an entrance the party cannot move, against Pillar 4's "can always reposition"; acceptable only if entrances are short, harmless and can be skipped, which is system 39's to ensure. (3) Player Fantasy: "only when you ask it to" overstates; defeat, an entrance, a crossing and a lost controller also stop the world.
@@ -182,6 +182,18 @@ A request to enter is refused, and the asker told why, if:
 A refused request is not kept for later. The asker must be ready for "no": a
 menu that is refused simply does not open.
 
+**Swap** (added 2026-12-12 with `design/gdd/interface-foundation.md`, its
+rule 22). The system that entered the mode on top may ask to leave it and
+enter another in one change. Game flow checks the new mode as if the old one
+were already gone: against the mode beneath, the stack and the priorities of
+rule 9. A yes replaces the top mode at the start of the next frame, as that
+frame's one change, so the level in force never drops for a frame between the
+two. A no leaves the old mode in place.
+
+For a screen's mode, Interface foundation is the system that asks to enter,
+leave and swap, on behalf of the screen's owner (its rule 19). Pause is
+entered by Game flow itself and left by Game flow when the pause screen asks.
+
 **9. Two requests in one frame.** The one with the higher priority wins and
 the other is refused. With equal priority, the one asked first wins.
 
@@ -209,6 +221,7 @@ room only Boot, Loading, Exploring and Pause exist.
 | Service screen | Overlay | Stopped | Menu | Conversation | No | 40 | 34 Conversation and service screens |
 | Hero menus | Overlay | Stopped | Menu | Exploring | No | 30 | 32 Hero menus |
 | Map | Overlay | Stopped | Menu | Exploring | No | 30 | 33 Map |
+| Notice | Overlay | Stopped | Menu | Every mode except Boot | No | 95 | 29 Interface foundation |
 
 Notes on the table:
 
@@ -221,6 +234,11 @@ Notes on the table:
   "back".
 - For the combat room a bare pause screen (resume, quit) is enough. System 35
   replaces it.
+- Notice was added on 2026-12-12 with `design/gdd/interface-foundation.md`
+  (its rule 24). It gives the notices of rules 17 and 18 an input context of
+  their own, so one can be answered over Loading, whose own context takes no
+  input. Over a running world a notice is shown only in answer to a press the
+  player just made, so it is not a mode the game enters by itself (rule 13).
 
 **12. Adding a mode.** A system adds a mode at start-up by stating the seven
 things of rule 2. A mode with a missing field, an unknown input context or a
@@ -359,10 +377,10 @@ hands over; "In" is what it is given.
 | 15 Rest shrines, defeat and return | Places on the stack for Rest and Defeat. | Requests for those modes. The base mode that follows defeat. | System 15 owns what defeat and rest do. |
 | 27 Save and load | The mode on top, so it can decide when saving is allowed. Play time. | Tasks for Loading. | Save and load owns when a save may be made and what closing the game writes. |
 | 28 Settings | The option `pause_on_focus_loss` and its default. | The stored value. | Settings owns storage. |
-| 29 Interface foundation | Every announcement. The interface clock. | Nothing | Interface foundation owns how screens appear and stack on the display. One open screen is one mode on Game flow's stack. |
+| 29 Interface foundation | Every announcement. The interface clock. A yes or no to each request. | Requests to enter, leave and swap the modes of screens. The Notice mode, at start-up. | Interface foundation owns how screens appear and stack on the display, and makes the display follow the stack. One open screen is one mode on Game flow's stack (`design/gdd/interface-foundation.md`, rules 19 to 24). |
 | 30 HUD | Every announcement. | Nothing | The HUD owns in which modes it shows. |
 | 31 Combat presentation and feedback | The world clock, slowed as asked. | Requests to slow the world (rule 7). | System 31 owns when and how much. |
-| 32, 33, 34, 35, 38, 39 (Hero menus, Map, Conversation and service screens, Title and system menus, People and conversation, Staged entrances) | A yes or no to each request; a "closed from outside" notice. | Their modes at start-up; requests to enter and leave. | Each owns its screen or scene and reads its own `open_` action (rule 16). System 39 names an entrance's performers and decides what skipping does. |
+| 32, 33, 34, 35, 38, 39 (Hero menus, Map, Conversation and service screens, Title and system menus, People and conversation, Staged entrances) | A yes or no to each request; a "closed from outside" notice. | Their modes at start-up; requests to enter and leave. | Each owns its screen or scene and reads its own `open_` action (rule 16). A request for a screen's mode reaches Game flow through Interface foundation (its rule 19). System 39 names an entrance's performers and decides what skipping does. |
 | 36 Sound playback and mix | Every announcement, with the level in force. | Nothing | Sound playback owns what world sounds do when the world stops and starts, and whether music changes in a menu. |
 
 ## Formulas
@@ -620,7 +638,7 @@ without, but is better with.
 | 2 Party movement and camera | It depends on this | Hard. Moves on the world clock. |
 | 5 Interaction | It depends on this | Hard. Uses things only in Exploring. |
 | 27 Save and load | It depends on this | Hard. Hands tasks to Loading; reads the mode to decide when saving is allowed. |
-| 29 Interface foundation | It depends on this | Hard. Hears every announcement; uses the interface clock. |
+| 29 Interface foundation | It depends on this | Hard. Hears every announcement; uses the interface clock; asks for the modes of screens; adds the Notice mode. Written: `design/gdd/interface-foundation.md` names this document in return. |
 | 35 Title and system menus | It depends on this | Hard. Adds Title; draws the pause screen. |
 | 38 People and conversation | It depends on this | Hard. Adds Conversation. |
 | 39 Staged entrances | It depends on this | Hard. Adds Entrance and names its performers. |
@@ -633,7 +651,7 @@ relations came out of this design and are not in the index:
 | 3 World structure and area loading | It would depend on this | Hard. Hands tasks to Loading; adds Crossing if a crossing needs a load. |
 | 15 Rest shrines, defeat and return | It would depend on this | Hard. Adds Rest and Defeat. |
 | 31 Combat presentation and feedback | It would depend on this | Soft. Asks for the world to slow. |
-| 32 Hero menus, 33 Map, 34 Conversation and service screens | They would depend on this | Hard. Each adds a mode. They may reach Game flow only through Interface foundation; to be settled in their documents. |
+| 32 Hero menus, 33 Map, 34 Conversation and service screens | They would depend on this | Hard. Each adds a mode. They reach Game flow only through Interface foundation (settled 2026-12-12 in `design/gdd/interface-foundation.md`, rule 19). |
 | 30 HUD, 36 Sound playback and mix | They would depend on this | Soft. Each hears the announcements. |
 | 28 Settings | This would use it | Soft. Stores `pause_on_focus_loss`. Under the index's rule that systems join Settings' registry, this adds nothing to Settings' own list. |
 | 9 Hits, damage and defence | It depends on this | Hard, by its own document (added 2026-12-10; `design/gdd/hits-damage-and-defence.md`, rule 27). Shots fly on the world clock, the rest after a stagger is measured on it, and a strike issued while the world is not Running is refused. The index now lists it. |
@@ -656,7 +674,7 @@ player can change; "Design" means only the team changes it.
 | `max_world_step` (Design) | 0.10 s | 0.05–0.25 s | After a hitch the world moves further in one frame; fast things may pass through thin ones and a short tell may be missed. | The world slows down sooner when the frame rate drops. Below one ordinary frame it would slow the world all the time. |
 | `slow_max_duration` (Design) | 1.0 s | 0.1–3.0 s | A faulty request can hold the world slow for longer. | Long intended slow moments are cut short. |
 | `resume_delay` (Design) | 0 s | 0–1.0 s | The player has time to get their hands back on the controls; closing a menu feels sluggish. | At 0 the world starts on the frame after the screen closes. |
-| `max_stack_depth` (Design) | 6 | 4–10 | A runaway chain of screens is caught later. | A real chain of screens is refused. The deepest known today is 3: Exploring, Conversation, Service screen. |
+| `max_stack_depth` (Design) | 6 | 4–10 | A runaway chain of screens is caught later. | A real chain of screens is refused. The deepest known today is 4: Exploring, Conversation, Service screen, and a Notice over it. |
 | `loading_stall_time` (Design) | 30 s | 10–120 s | The player waits longer before being offered a way out. | The notice appears during loads that are merely slow. |
 | `pause_on_focus_loss` (Player) | On | Off or on | Not a range. | Not a range. |
 
@@ -708,7 +726,7 @@ it starts again.
 | Action | Max Input-to-Response Latency (ms) | Frame Budget (at 60fps) | Notes |
 |--------|-----------------------------------|------------------------|-------|
 | Any request that stops the world: press to the world holding still | 33 | 2 frames | The press is read in one frame and the change takes effect at the start of the next (rule 8). This is Game flow's own promise. |
-| Press to the screen being visible | 100 | 6 frames | Shared with Interface foundation, which owns how a screen appears. Provisional. The world is already stopped while the screen arrives. |
+| Press to the screen being visible | 100 | 6 frames | Shared with Interface foundation, which owns how a screen appears and confirms the figure: the first step of a screen is drawn on the frame its mode takes effect (`design/gdd/interface-foundation.md`, rule 20). The world is already stopped while the screen arrives. |
 | Closing a screen to the world moving | 33 | 2 frames | With `resume_delay` at 0. |
 | A lost controller or window to the world holding still | 33 | 2 frames | From the frame Input and bindings reports it. |
 
@@ -941,6 +959,17 @@ criterion says otherwise.
 - [ ] **AC-31** (Logic) **GIVEN** `max_world_step` is changed to 0.05 s in the
   data with no change to code, **WHEN** a frame takes 0.75 s, **THEN**
   world_step is 0.05 s.
+- [ ] **AC-32** (rule 8, the swap, Logic) **GIVEN** Exploring with a Stopped
+  test overlay A on top, and a second Stopped test overlay B that may be
+  entered from Exploring, **WHEN** the system that entered A asks to swap it
+  for B, **THEN** on the next frame the stack is Exploring then B, the level in
+  force was Stopped on every frame, and the world clock moved 0 s. **GIVEN** B
+  may be entered only from Title, **THEN** the swap is refused and A is still
+  on top.
+- [ ] **AC-33** (rule 11, Notice, Logic) **GIVEN** Loading on the stack,
+  **WHEN** Notice is entered, **THEN** the input context announced is Menu and
+  the level in force is Stopped. **WHEN** Notice is left, **THEN** the context
+  announced is Blocked again.
 
 **Not covered by a criterion, and why**
 
@@ -961,7 +990,7 @@ answer.
 |----------|-------|----------|-----------|
 | Can the pinned engine hold the world still while the interface runs, keep three clocks, hold and release sounds, and load in the background while reporting progress? NOT SOURCEABLE: `docs/engine-reference/godot/modules/` has no page for this domain, so feasibility was not checked. Rules 5, 6 and 18 assume yes. | Technical director, in an architecture decision record | Before the first story for this system | Open |
 | Does using an item or changing equipment from a menu during a fight cost that hero their next act? The owner was told it would when choosing that the world freezes. | 8 Hero actions and 22 Items, equipment and inventory | When each is designed | Open |
-| What does a held world look like behind a screen: dimmed, tinted or unchanged? | Owner and art director | Before Interface foundation is designed | Open |
+| What does a held world look like behind a screen: dimmed, tinted or unchanged? | Owner and art director | On the first interface mock-up | Answered as a proposal 2026-12-12: unchanged behind a panel, and hidden by a sheet (`design/gdd/interface-foundation.md`, rule 10). The owner has not seen it. |
 | Is `resume_delay` of 0 right, or should a fight take a moment to start again? | Owner | In the combat room | Open |
 | What are an entrance's performers, what does skipping do, and can an entrance begin while creatures are attacking? | 39 Staged entrances | When it is designed | Open |
 | What happens in Defeat, which base mode follows it, and should the pause menu open over it? | 15 Rest shrines, defeat and return | When it is designed | Open |
@@ -969,7 +998,7 @@ answer.
 | When may the game be saved, what is written when the window closes, and is play time shown? | 27 Save and load | When it is designed | Open |
 | What do world sounds and music do when the world stops, and does world sound follow a slowed clock? | 36 Sound playback and mix and 37 Music and signature sounds | When each is designed | Answered for sound by `design/gdd/sound-playback-and-mix.md`, 2026-12-08: world sounds are held and go on from the same place (its rule 6), music goes on and is lowered (rule 9), and sound does not follow a slowed clock (rule 8). What music plays is still open for 37. |
 | Should a system be limited in how often it may slow the world? A system asking every frame could hold it slow. | 31 Combat presentation and feedback | When it is designed | Open |
-| Do Hero menus, Map and service screens ask Game flow directly or through Interface foundation? Can the player go from Hero menus to the Map without returning to Exploring? | 29, 32 and 33 | When each is designed | Open |
+| Do Hero menus, Map and service screens ask Game flow directly or through Interface foundation? Can the player go from Hero menus to the Map without returning to Exploring? | 29, 32 and 33 | When each is designed | First part resolved 2026-12-12: through Interface foundation (its rule 19). Second part open: the swap of rule 8 makes it possible; whether the two screens offer it is for 32 and 33. |
 | Can a conversation begin while a creature is attacking the party? | 38 People and conversation | When it is designed | Open |
 | The systems index puts Game flow in the Foundation layer, "no dependencies". It now depends on Input and bindings. Should its layer change? The design order is not affected. | Technical director, at the next `/map-systems` pass | Before `/gate-check` for systems design | Open |
 | `loading_stall_time` has no measured basis. | Whoever builds loading | When areas and saved games exist | Open |
