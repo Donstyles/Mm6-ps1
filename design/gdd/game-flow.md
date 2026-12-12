@@ -124,13 +124,16 @@ the player can do.
 **2a. Phases.** A mode may declare named phases, in order. A mode, or a
 phase of a mode, has exactly one input context at a time. A mode with phases
 is entered in its first phase. The system that entered it asks Game flow to
-move it to its next phase; Game flow answers in that frame, and a yes takes
-effect at the start of the next frame as that frame's one change (rule 8),
-with no change to the stack or the level in force. If a stack change takes
-effect at the start of that frame, the phase change waits for the next frame
-in which no stack change is made and its mode is on top. A phase request is refused only when its
-mode is not on top ("not on top", rule 11a) or the asker is not the mode's
-owner ("not its owner"). The phase is part of what rule 20 announces, and the
+move it to its next phase; Game flow answers in that frame. The request is
+judged as it is asked: it is refused only when its mode is not on top at
+that moment ("not on top", rule 11a) or the asker is not the mode's owner
+("not its owner"). A yes takes effect at the start of the next frame as
+that frame's one change (rule 8), with no change to the stack or the level
+in force. If a stack change takes effect at the start of that frame
+instead, the phase change, already granted, waits for the next frame in
+which no stack change is made and its mode is on top; it is not refused
+for having to wait. If its mode is closed while it waits, the change is
+dropped with the mode. The phase is part of what rule 20 announces, and the
 announcement is made on the frame the phase change takes effect, with the
 mode on top. Today only Defeat has phases: Watching, then Menu. Defeat
 moves to Menu when system 15 asks; no press can end its Watching phase, so

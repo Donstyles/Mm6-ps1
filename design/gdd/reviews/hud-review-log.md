@@ -261,3 +261,20 @@ Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 5
 Reviewed-Content-Hash: design/gdd/game-flow.md be08134437e9b06e7596ba3640bc523bdfabf06e
 Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md a9b19fb52ae64ba32b15c086c88fa573313ddbda
 Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 7733e1e446ae8652d6ea6a433b9f544f93c23c0e
+
+
+## Review — 2026-12-12 (confirming check after the gate's fixes) — Verdict: NEEDS REVISION
+Review mode: lean · Workflow: full
+Scope signal: XL (unchanged)
+Specialists: none (lean); confirming check by the second reviewer
+Blocking items: 1 | Recommended: 1
+Summary: This entry is a confirming check: the diff from 2a287e9 to 7981e1a was read in full and every section it touches was re-read whole; untouched sections stand on the earlier reviews. The closing check's four recommended revisions are applied, and R82, R83, R84 and R88 (a) are carried as ruled, with formula 10 and its example re-computed and correct. One acceptance criterion now contradicts the rule it tests: R82 (f) added `battered` as row 5 of rule 11, and AC-17 still expects `rest` for a Grave hero.
+Prior verdict resolved: Yes (4 of 4 recommended revisions of the closing check applied: reel and cleat in the one gap, R83; the pin's size, place and width sum, R84; AC-25 on the R72 case; the registry `knock_gap` note now matches). `gdd-structure-check.sh`: all 8 sections PRESENT.
+Findings:
+- [BLOCKING] AC-17 (lines 1953-1957) against rule 11 row 5 and States 2: "Grave and nothing else, rest" now fails, since a hero in the Grave band shows `battered`. Fix: change the case to "Grave and nothing else, `battered` (rest if the owner strikes row 5)", and add "Whole and nothing else, rest (or an idle variant, by rule 11a)".
+- [RECOMMENDED] Registry: formula 10 (`idle_gap`) has no entry among the HUD's formulas (the six idle knobs are there); add one, as every other HUD formula has.
+- Checked and consistent: formula 10 ranges against the knob ranges and registry notes, its draw order and worked example (11 s glance; blink shown 11.9 to 12.02 s); the one `knock_gap` across rules 16, 17, 24, State 4, Edge Cases, AC-26 and AC-78 (0.1 s stagger inside the gap begins no reel; 0, 0.44, 0.78 knocks); AC-71's pin sum (38 units, 162 for words); `frame_h` 360-480 (R88 a); AC-76 and AC-78 testable as written.
+Reviewed-Content-Hash: design/gdd/hud.md 6f029dd62ff5d954e59ad03a94db05bc52ffc3fc
+Reviewed-Content-Hash: design/registry/entities.yaml e17aa24741b230089eab0dbea412006a917eb78f
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 36535de04029261af50cb922de6cf1d45a9393e1

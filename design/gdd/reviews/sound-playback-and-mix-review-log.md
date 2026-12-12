@@ -267,3 +267,18 @@ Reviewed-Content-Hash: design/registry/entities.yaml 94493c543f60f0b316ef620ddb1
 Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
 Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 5d0b69bdbfef4a5110ac1a2cc49fc7e287313a83
 Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md a9b19fb52ae64ba32b15c086c88fa573313ddbda
+
+
+## Review — 2026-12-12 (confirming check after the gate's fixes) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: XL
+Specialists: none (lean); confirming check by the second reviewer
+Blocking items: 0 | Recommended: 1
+Summary: This entry is a confirming check: the diff from 2a287e9 to 7981e1a was read in full and every section it touches (Quick reference, Core Rules 14 and 19, Formula 5, Edge Cases, Tuning Knobs, Acceptance Criteria, Open Questions) was re-read whole; untouched sections stand on the earlier reviews. Ruling R85 is carried as ruled: `duck_gain_floor` 0.05 (0.02 to 0.2) in rule 19, formula 5, Edge Cases, Tuning Knobs and AC-21a, and in the registry. The worked figures recompute (0.0625 at 23 m, 0.032 at 25 m, 0.0013 at 29 m) and AC-21a is testable as written.
+Prior verdict resolved: Yes (2 of the closing check's 3 recommended revisions applied: formula 5's floor and the echo in a Stopped level, the latter with a case in AC-17; the third, the decision-note wording, also applied)
+Findings:
+- [RECOMMENDED] Formula 5: `ear_gain` can fall under the floor for a loud-category sound whose level is very low (level -24 dB with take -3 dB is 0.045, under 0.05), so a Tell or Critical at the bottom of the level range never lowers the mix; say so, or note it in the definition checks
+Reviewed-Content-Hash: design/gdd/sound-playback-and-mix.md 02dcf79dcd2e9ff5c2196de46ef3532fac692a6a
+Reviewed-Content-Hash: design/registry/entities.yaml e17aa24741b230089eab0dbea412006a917eb78f
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 36535de04029261af50cb922de6cf1d45a9393e1

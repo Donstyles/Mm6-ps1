@@ -232,3 +232,18 @@ Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 5
 Reviewed-Content-Hash: design/gdd/creature-roster-and-threat-reading.md 736488658b6b566c3c99805b67be2d9a9ca9f385
 Reviewed-Content-Hash: design/gdd/hud.md c67e65d2dc991bd9547909d3c91b2e913773bd55
 Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md a9b19fb52ae64ba32b15c086c88fa573313ddbda
+
+
+## Review — 2026-12-12 (confirming check after the gate's fixes) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean); confirming check by the second reviewer
+Blocking items: 0 | Recommended: 0
+Summary: This entry is a confirming check: the diff from 2a287e9 to 7981e1a was read in full and every section it touches (Visual/Audio Requirements events table, UI Requirements list, Acceptance Criteria) was re-read; untouched sections stand on the earlier reviews. The diff adds one row and one bullet saying `modifier refused` is shown nowhere, and splits the six bundled criteria into single-outcome ones (AC-04a to e, 33a to d, 37a to f, 39a to d, 45a to d, 50a to g); every split keeps its original set-up and outcome and each can be passed or failed on its own. No ruling from R79 to R89 names this document.
+Prior verdict resolved: Yes (2 of 2 recommended revisions of the closing check applied: the six bundles split, and the `modifier refused` rows added to Visual/Audio and UI Requirements; both agree with HUD line 658 and Combat presentation line 905)
+Findings:
+- No blocking or recommended item. No other line of the document refers to the old numbers AC-04, AC-33, AC-37, AC-39, AC-45 or AC-50; no knob, formula or registry value was touched; the structure check shows 8 of 8 sections.
+Reviewed-Content-Hash: design/gdd/conditions.md d9c79401d783b1d366fedc209cb7e74b0b17c510
+Reviewed-Content-Hash: design/registry/entities.yaml e17aa24741b230089eab0dbea412006a917eb78f
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 36535de04029261af50cb922de6cf1d45a9393e1

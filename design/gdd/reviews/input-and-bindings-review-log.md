@@ -238,3 +238,20 @@ Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c7571
 Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 5d0b69bdbfef4a5110ac1a2cc49fc7e287313a83
 Reviewed-Content-Hash: design/gdd/game-flow.md be08134437e9b06e7596ba3640bc523bdfabf06e
 Reviewed-Content-Hash: design/gdd/interface-foundation.md d749090bd4698eb482a20a8d8552f0e85ebcfa81
+
+## Review — 2026-12-12 (confirming check after the gate's fixes) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean); confirming check by the second reviewer
+Blocking items: 0 | Recommended: 0
+Summary: This entry is a confirming check: the diff from 2a287e9 to 7981e1a was read in full and every section it touches (rule 7, rule 8, Acceptance Criteria) was re-read; untouched sections stand on the earlier reviews. The diff applies the three recommended revisions of the closing check and adds AC-61; it breaks nothing in the formulas, knobs or registry values. No ruling from R79 to R89 names this document. gdd-structure-check: all 8 sections present.
+Prior verdict resolved: Yes (3 of 3 recommended revisions applied)
+Findings:
+- Applied: `navigate` joins the two-axis rule (stick or four buttons, no mouse, no wheel) in rule 7 and rule 8's refusal list
+- Applied: a typing key cannot be given to `delete` (rule 7, rule 8), so `delete` always holds a key that can fire
+- Applied: mouse travel for `look` Capture is counted only from the first still frame after Capture starts (rule 8)
+- AC-61 covers all three and can be tested as written
+Reviewed-Content-Hash: design/gdd/input-and-bindings.md b695345f908fbea95662fa35eaab2a8a82a920ea
+Reviewed-Content-Hash: design/registry/entities.yaml e17aa24741b230089eab0dbea412006a917eb78f
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 36535de04029261af50cb922de6cf1d45a9393e1

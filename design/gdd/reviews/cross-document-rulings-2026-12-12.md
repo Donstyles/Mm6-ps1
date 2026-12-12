@@ -790,3 +790,28 @@ sun, and the light the party carries is always one of them (ruling R77).
 `fx_lights_max` keeps its starting value, 6, and its safe range becomes 0 to 7 (it was 0 to 8),
 so that `fx_lights_max` + 1 is never more than eight. The rendering decision record states the
 same sum.
+
+## R90. Six small points from the confirming checks (hud, hits-damage-and-defence, game-flow, sound-playback-and-mix, party-movement-and-camera, combat-presentation-and-feedback)
+Why: after rulings R79 to R89 were applied, each document's second reviewer read the changes.
+Thirteen confirmed them; the HUD's found one test case left behind by R82 (f). Five others gave
+one recommended point each. All six are settled here.
+
+1. HUD, AC-17: a hero in the Grave band with nothing else to show shows `battered` (rest only
+   if the owner strikes R82 (f)); a hero in the Whole band with nothing else shows rest or one
+   of its idle variants. The registry gains the idle gap's formula, `idle_gap`.
+2. Hits, rule 14 and two edge cases: a shot that meets the party in the very frame in which its
+   last Standing hero went Down stops there, and the hero who went Down last in that frame is
+   touched and takes nothing (R72). From the next frame on a shot flies on through.
+3. Game flow, rule 2a: a phase request is judged as it is asked, and refused only if its mode
+   is not on top at that moment or the asker is not its owner. Once granted, it may have to
+   wait for a frame with no stack change and its mode on top; it is not refused for waiting,
+   and it is dropped only if its mode is closed meanwhile.
+4. Sound, formula 5: a sound of importance 3 or more that is defined under `duck_gain_floor`
+   even at the listener's feet can never lower the rest. It is loaded and plays, and the load
+   reports it to the team.
+5. Movement, the states table: On ground becomes In the air only when no ground at all lies
+   within `step_height`; ground found there that is too steep makes the body Sliding (rule 9).
+   The registry's `target_speed` now carries `speed_floor` (R87).
+6. Combat presentation, formula 9a and rule 49: a bright card drawn dim over a creature in its
+   tell has its light at `light_dim_share` of its strength for those frames, and at full again
+   after, moving at `light_fade` and `light_rise`. The return to full is not a beginning.

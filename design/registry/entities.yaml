@@ -1155,15 +1155,18 @@ formulas:
       - back_factor
       - careful
       - ground_factor
+      - speed_floor
     output_range: [0, 9.0]
-    expression: "party_walk_speed * move_length * (1 - (1 - back_factor) * max(0, -forward_part)) * careful * ground_factor"
+    expression: "max(party_walk_speed * (1 - (1 - back_factor) * max(0, -forward_part)) * careful * ground_factor, speed_floor) * move_length"
     notes: "Formula 3. How fast the party means to walk, in metres a second.
       5.0 forwards and sideways and 3.75 straight back with no modifiers.
       party_walk_speed is a stat of the party in Heroes and party's catalogue
       (base 5.0, lowest 1.5, highest 9.0); nothing slows the party except a
-      modifier on it. Creature behaviour sets creature speeds against this."
+      modifier on it. Creature behaviour sets creature speeds against this.
+      2026-12-12 (ruling R87): the product of the factors is never under
+      speed_floor, 0.3 m/s, before the stick's length scales it."
     added: 2026-12-08
-    revised: ""
+    revised: 2026-12-12
   - name: reach_touches
     status: active
     source: design/gdd/hits-damage-and-defence.md
@@ -1915,6 +1918,20 @@ formulas:
     notes: "Formula 2. The level of a health or mana tube in whole screen pixels. Never empty above 0 and never full below the limit. len_px is tube length 70 times ui_scale: 210 at 1080 lines. The tide mark stands at the level drawn before a loss. Named `level_px` in its document."
     added: 2026-12-12
     revised: 2026-12-12
+  - name: idle_gap
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    variables:
+      - gap_min
+      - gap_max
+      - u
+    output_range: [2, 40]
+    expression: "gap_min + u * (gap_max - gap_min)"
+    notes: "Formula 10 (ruling R82). Seconds of the interface clock until a plate's next blink or glance. gap_min and gap_max are idle_blink_gap_min and idle_blink_gap_max for a blink, idle_glance_gap_min and idle_glance_gap_max for a glance; u is the next number, 0 to under 1, of the plate's own generator, seeded with the slot. 3 to under 7 s for a blink and 8 to under 20 s for a glance at the starting values."
+    added: 2026-12-12
+    revised: ""
   - name: windup_fill_px
     status: active
     source: design/gdd/hud.md

@@ -249,3 +249,17 @@ Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 5
 Reviewed-Content-Hash: design/gdd/systems-index.md 6b0b514db2f2a6ba172ea1238932c320bc56077d
 Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md a9b19fb52ae64ba32b15c086c88fa573313ddbda
 Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 7733e1e446ae8652d6ea6a433b9f544f93c23c0e
+
+## Review — 2026-12-12 (confirming check after the gate's fixes) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean); confirming check by the second reviewer
+Blocking items: 0 | Recommended: 0
+Summary: This entry is a confirming check: the diff from 2a287e9 to 7981e1a was read in full and every section it touches was re-read whole; untouched sections stand on the earlier reviews. The diff is one line, in AC-60, which now says "a stand-in creature with 5 health", so `cut` can kill it as the criterion needs. No ruling from R79 to R89 names this document, and the structure check prints all 8 sections.
+Prior verdict resolved: Yes (1 of 1 recommended revision of the closing check applied)
+Findings:
+- None.
+Reviewed-Content-Hash: design/gdd/hero-actions.md 91d112cf5d4f8ed7d0f0d25ce696883074090e89
+Reviewed-Content-Hash: design/registry/entities.yaml e17aa24741b230089eab0dbea412006a917eb78f
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 36535de04029261af50cb922de6cf1d45a9393e1

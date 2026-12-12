@@ -1130,7 +1130,9 @@ later spell adds. The streak of a swing and a puff of dust are not bright.
 - A bright effect whose card lies over any part of a creature whose tell
   has begun and not yet ended, as seen from the eye, is drawn in its dim
   form for as long as it does. A bright card never hides a tell. This is
-  judged in each frame, on top of formula 9 (ruling R79).
+  judged in each frame, on top of formula 9 (ruling R79). Its light goes
+  dim and full with it, at the pace of `light_fade` and `light_rise`
+  (formula 9a). The return to full is not a beginning.
 
 **50. The options.** Four belong to this system. Settings stores them.
 
@@ -1606,7 +1608,7 @@ begun and not yet ended, as seen from the eye (ruling R79).
 
 The light formula is defined as:
 
-`light_peak = light_strength` when the carrier is drawn at full (formula 9), else `light_dim_share × light_strength`; it is worked once, as the carrier begins
+`light_peak = light_strength` when the carrier is drawn at full (formula 9), else `light_dim_share × light_strength`; it is worked as the carrier begins, and again in each frame in which rule 49's case of a tell changes the carrier's form
 `light_want = light_peak` while the carrier lasts and the light is among the `fx_lights_max` nearest the eye of the lights whose carriers last and whose `light_peak` is above 0 (rule 10a), else `0`
 `light_now` moves toward `light_want` each frame: up by at most `light_peak × min(dt / light_rise, 0.5)`, down by at most `light_peak × min(dt / light_fade, 0.5)`
 A light whose `light_now` is 0 rises only in a frame that began with fewer than `fx_lights_max` lights above 0, and only as many rise in that frame as places are free, nearest the eye first
@@ -2723,8 +2725,11 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   full by formula 9 whose card lies between the eye and part of that
   creature from 0.4 s to 1.4 s **WHEN** each frame is drawn **THEN** the
   burst is at full from its start to 0.4 s, in its dim form in every frame
-  from 0.4 s while the tell lasts, and at full again from 1.0 s; a bright
-  effect that does not lie over the creature stays full throughout.
+  from 0.4 s while the tell lasts, and at full again from 1.0 s; its
+  light's `light_want` is `light_dim_share` × `light_strength` in the dim
+  frames and `light_strength` before and after, and the return to full
+  adds nothing to rule 49's count of beginnings; a bright effect that does
+  not lie over the creature stays full throughout.
 
 **What the `qa-lead` lens found.** Seventy-eight of the criteria can be
 automated, because this system only answers announcements: a test plays

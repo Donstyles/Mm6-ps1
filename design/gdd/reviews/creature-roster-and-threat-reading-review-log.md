@@ -245,3 +245,18 @@ Reviewed-Content-Hash: design/gdd/heroes-and-party.md 273a9e07d0072cfc8a2e124b32
 Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md 5d0cb645a76dc7019a4f9ab92ef9827a60be674b
 Reviewed-Content-Hash: design/gdd/creature-behaviour.md 9473ef22f4011e5fbfce0fdc3d77b2c68948e567
 Reviewed-Content-Hash: design/gdd/game-concept.md cedea406123bd90c4ba4a3584f18b25663c2306a
+
+## Review — 2026-12-12 (confirming check after the gate's fixes) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean); confirming check by the second reviewer
+Blocking items: 0 | Recommended: 0
+Summary: This entry is a confirming check: the diff from 2a287e9 to 7981e1a was read in full and every section it touches (Core Rules rule 25's note on the weight of each act, and the Open Questions road-width row) was re-read whole; untouched sections stand on the earlier reviews. The stone note carries R80 and agrees with Creature behaviour's `sling_shot` row (drawn 0.2 m, hit radius 0.15 m); the road-width question now reads as rule 20 and R45 do. Structure check shows all 8 sections.
+Prior verdict resolved: Yes (1 of 1 recommended revisions of the closing check applied)
+Findings:
+- none
+Reviewed-Content-Hash: design/gdd/creature-roster-and-threat-reading.md 56595b9a0071e6d2964ec515593b2260cea274a6
+Reviewed-Content-Hash: design/registry/entities.yaml e17aa24741b230089eab0dbea412006a917eb78f
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 36535de04029261af50cb922de6cf1d45a9393e1
+Reviewed-Content-Hash: design/gdd/creature-behaviour.md 711f892836138a259ca95d5fe88db33a10890f83

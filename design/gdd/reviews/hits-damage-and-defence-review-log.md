@@ -257,3 +257,17 @@ Reviewed-Content-Hash: design/registry/entities.yaml 94493c543f60f0b316ef620ddb1
 Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
 Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 5d0b69bdbfef4a5110ac1a2cc49fc7e287313a83
 Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md 5d0cb645a76dc7019a4f9ab92ef9827a60be674b
+
+## Review — 2026-12-12 (confirming check after the gate's fixes) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean); confirming check by the second reviewer
+Blocking items: 0 | Recommended: 1
+Summary: This entry is a confirming check: the diff from 2a287e9 to 7981e1a was read in full and every section it touches (rules 8, 14, 23 and formula 2's variables) was re-read whole; untouched sections stand on the earlier reviews. The diff applies both of the closing check's recommended revisions and no ruling from R79 to R89 changes this document. The structure check lists all 8 sections, and no knob or registry value was touched.
+Prior verdict resolved: Yes (2 of 2 recommended revisions applied: rule 14 and formula 2 now choose among heroes Standing at that moment, with rule 8 and rule 14 saying where "touched, takes nothing" applies; rule 23's `stuck` bullet names the slide off a creature's top)
+Findings:
+- [RECOMMENDED] Rule 14 (new last paragraph) with Edge Cases "If a shot meets the party's body while no hero is Standing: it flies on through": a shot that meets the party when its last Standing hero went Down earlier in the same frame is "touched" by rule 14's wording and "flies on" by the Edge Case; say which.
+Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 1fbe51de09100264026e0041afed06bfc8c4aae6
+Reviewed-Content-Hash: design/registry/entities.yaml e17aa24741b230089eab0dbea412006a917eb78f
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 36535de04029261af50cb922de6cf1d45a9393e1

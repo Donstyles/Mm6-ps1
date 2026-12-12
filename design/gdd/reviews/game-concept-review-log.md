@@ -233,3 +233,19 @@ Reviewed-Content-Hash: design/gdd/game-concept.md cedea406123bd90c4ba4a3584f18b2
 Reviewed-Content-Hash: design/registry/entities.yaml 94493c543f60f0b316ef620ddb12a187946ade63
 Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
 Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 5d0b69bdbfef4a5110ac1a2cc49fc7e287313a83
+
+## Review — 2026-12-12 (confirming check after the gate's fixes) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: S
+Specialists: none (lean); confirming check by the second reviewer
+Blocking items: 0 | Recommended: 0
+Summary: This entry is a confirming check. The diff from 2a287e9 to 7981e1a was read in full and every section it touches (header note, Pillar 5, Intended tensions, Anti-Pillars, Visual Identity Anchor rendering rules, Next Steps) was re-read whole; untouched sections stand on the earlier reviews. R81 is carried in all six parts (tension reworded, effect cards held to object limits, pointer to the art bible's "## 8. Asset Standards" which exists, anti-pillar exceptions, review note and Next Steps, soft wide mover's shadow with the ADR-0002 pointer and R80's 0.15 m note). No contradiction found.
+Prior verdict resolved: Yes (the closing check had no recommended revisions, so 0 of 0)
+Findings:
+- none
+Reviewed-Content-Hash: design/gdd/game-concept.md 164408c7cc58b549c1b9fe9afeea046e9206048c
+Reviewed-Content-Hash: design/registry/entities.yaml e17aa24741b230089eab0dbea412006a917eb78f
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 36535de04029261af50cb922de6cf1d45a9393e1
+Reviewed-Content-Hash: design/art/art-bible.md 41a84dc894e82ac21bc50d8d9c4c5aa4b630237c
+Reviewed-Content-Hash: docs/architecture/adr-0002-rendering-path.md d913ea89744bf3a8f1ab9e593da5bca1d8b0d333

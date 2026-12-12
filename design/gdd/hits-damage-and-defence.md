@@ -328,7 +328,10 @@ A blow on `one` chooses among the heroes who are Standing at that moment, and
 in the same frame, is never chosen (Heroes and party, rule 9). If no hero is
 Standing the party is not touched at all. "Touched, takes nothing" (rule 27)
 applies only to a direct strike that names the hero, and to a shot that
-meets a hero put Down earlier in the same frame (rule 8).
+meets the party's body in the very frame in which its last Standing hero
+went Down (rule 8): that shot stops there, and the hero who went Down last
+in that frame (the highest slot, if one strike put several Down) is touched
+and takes nothing. From the next frame on a shot flies on through.
 
 Which slot a hero stands in, and which way the party faces, make no
 difference to who is hit. The first draft put the heroes in two rows and let
@@ -1265,7 +1268,9 @@ formulas above as written in this file.
 - **If a shot is in flight when its striker goes down**: it flies on, with
   the might, keenness and Fortune edge it left with.
 - **If a shot meets the party's body while no hero is Standing**: it flies
-  on through.
+  on through. The one exception is the frame in which the last Standing
+  hero went Down: a shot that arrives later in that same frame stops at the
+  party, and that hero is touched and takes nothing (rules 8, 14 and 27).
 - **If `max_shots` are already flying**: the new one is refused and
   reported. None in flight is removed to make room.
 - **If the party leaves the area, or a save is loaded**: every shot in
@@ -1274,7 +1279,9 @@ formulas above as written in this file.
 **Who in the party**
 
 - **If no hero is Standing**: the party is not touched. The strike goes on
-  to its other receivers as if the party were not there.
+  to its other receivers as if the party were not there. Within the frame
+  in which the last hero went Down, rule 27 still holds for a strike that
+  names that hero and for a shot (rule 14).
 - **If only one hero is Standing**: every blow on the party falls on that
   hero.
 - **If a strike falls on `all` and some heroes are Down**: those Standing

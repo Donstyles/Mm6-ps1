@@ -467,7 +467,7 @@ that break a first-person body in practice, and a net under them.
 
 | From | To | When |
 |---|---|---|
-| On ground | In the air | After a piece of the step's walk (no longer than `ground_probe_step`, rule 9), no walkable ground lies within `step_height` below the body's feet. The test does not depend on the speed or the length of the step |
+| On ground | In the air | After a piece of the step's walk (no longer than `ground_probe_step`, rule 9), no ground at all lies within `step_height` below the body's feet. Ground found there that is steeper than `max_slope` makes the body Sliding instead (rule 9). The test does not depend on the speed or the length of the step |
 | On ground | On a mover | The ground underfoot is a mover |
 | On ground | Sliding | The ground underfoot is steeper than `max_slope` |
 | On a mover | On ground | The body steps onto still ground |

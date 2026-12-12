@@ -1954,7 +1954,9 @@ a criterion says otherwise.
   picture is chosen **THEN** it is as stated: Down and poisoned, down; Ready
   and poisoned, ailing; Winding up and poisoned, acting; Winding up and
   struck 0.2 s ago, hurt; the same struck 0.5 s ago, acting; Grave and
-  nothing else, rest.
+  nothing else, battered (rule 11, row 5; rest only if the owner strikes
+  that row, ruling R82 (f)); Whole and nothing else, rest or one of its
+  idle variants (rule 11a).
 - [ ] **AC-18** (formula 2, Logic) **GIVEN** a tube of 210 pixels **WHEN**
   the level is worked out **THEN** 54 of 108 is 105; 107 of 108 is 208; 1
   of 108 is 2; 998 of 999 is 209; 1 of 999 is 1; 0 is 0; 108 of 108 is 210.

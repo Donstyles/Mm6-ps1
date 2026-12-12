@@ -271,3 +271,18 @@ Reviewed-Content-Hash: design/gdd/hero-actions.md 177c03e3580ce23d0c6e83fcf53325
 Reviewed-Content-Hash: design/gdd/hud.md c67e65d2dc991bd9547909d3c91b2e913773bd55
 Reviewed-Content-Hash: design/gdd/interface-foundation.md d749090bd4698eb482a20a8d8552f0e85ebcfa81
 Reviewed-Content-Hash: design/gdd/systems-index.md 6b0b514db2f2a6ba172ea1238932c320bc56077d
+
+## Review — 2026-12-12 (confirming check after the gate's fixes) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean); confirming check by the second reviewer
+Blocking items: 0 | Recommended: 1
+Summary: This entry is a confirming check: the diff from 2a287e9 to 7981e1a (header, Player Fantasy demand, rule 2a, rule 11a, States 1, Game Feel acceptance, AC-10, AC-43) was read in full and every section it touches was re-read whole; untouched sections stand on the earlier reviews. Rulings R79 to R89 do not name this document (R85 only mentions its interface clock). The structure check shows all 8 sections.
+Prior verdict resolved: Yes; 4 of the closing check's 4 recommended revisions applied (the phase change in rule 2a and its reasons in rule 11a; the "way out" promise and Feel criteria; the header date and the AC for a held Defeat dropped by a base-mode change; AC-43 now samples the last frame whatever `party_down_hold` is, and states the Menu phase shows no plates).
+Findings:
+- [RECOMMENDED] Rule 2a: a phase change "waits ... in which its mode is on top" yet a phase request is "refused ... when its mode is not on top"; say that the request is refused only if its mode is not on top when asked, and waits only when a stack change takes effect in the frame (for example a Notice over Defeat the same frame).
+Reviewed-Content-Hash: design/gdd/game-flow.md 6020b3520493ba59ab1c49f61a7db77889a34029
+Reviewed-Content-Hash: design/registry/entities.yaml e17aa24741b230089eab0dbea412006a917eb78f
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 36535de04029261af50cb922de6cf1d45a9393e1
+Reviewed-Content-Hash: design/gdd/hud.md 6f029dd62ff5d954e59ad03a94db05bc52ffc3fc

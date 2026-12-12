@@ -281,3 +281,20 @@ Reviewed-Content-Hash: design/gdd/creature-behaviour.md 9473ef22f4011e5fbfce0fdc
 Reviewed-Content-Hash: design/gdd/creature-roster-and-threat-reading.md 736488658b6b566c3c99805b67be2d9a9ca9f385
 
 Closing-check notes: R46 carried (rule 12a, rule 12, Interactions rows 12 and 13, Open Questions, AC-31). R68 carried (12a, States table, Edge Cases, AC-28, AC-31). R69 carried (rule 20, rule 21, States, Interactions row 6, Dependencies, Cross-References, AC-33; no remaining claim that Game flow calls "restore party"; Game flow has 0 uses of it as a call by this document's name beyond "never called"). R78 carried (second-caller note withdrawn in Open Questions). Registry: `attr_natural_max` 50 and `attr_final_max` 99 unchanged; AC-32 matches the knob rule. AC-07, AC-12, AC-21, AC-24 and AC-28 now state their set-up and can be passed or failed (AC-07 gives 1 and 999; AC-24 gives 46 of 92). Creature-behaviour and Creature roster name the two calls.
+
+## Review — 2026-12-12 (confirming check after the gate's fixes) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: XL
+Specialists: none (lean); confirming check by the second reviewer
+Blocking items: 0 | Recommended: 0
+Summary: This entry is a confirming check: the diff from 2a287e9 to 7981e1a was read in full and every section it touches (rules 12a, 13, 16, 20; the States Building row; formula 1; Visual/Audio style constraints and asset table; AC-16, AC-18, AC-31; Open Questions) was re-read as it now stands; untouched sections stand on the earlier reviews. Both recommended revisions of the closing check are applied, and R82 (part f) and R86 are carried. The structure check shows all 8 sections.
+Prior verdict resolved: Yes (2 of 2 recommended revisions applied)
+Findings:
+- none
+Reviewed-Content-Hash: design/gdd/heroes-and-party.md 9b2c6dd1d629973bd322b89fa1c5b33785f2660a
+Reviewed-Content-Hash: design/registry/entities.yaml e17aa24741b230089eab0dbea412006a917eb78f
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 36535de04029261af50cb922de6cf1d45a9393e1
+Reviewed-Content-Hash: design/gdd/hud.md 6f029dd62ff5d954e59ad03a94db05bc52ffc3fc
+
+Confirming-check notes: the creature bearer's "stat changed" is now announced in every state (rule 12a, rule 20, States Building row, AC-31). Modifier values: flats in the stat's step, percents whole (rule 13); formula 1 works the product in whole numbers, with examples that check (1,890/100 = 18.9 gives 19; 500 x 130/100 = 650; 35 x 130/100 = 45.5 gives 46) and AC-16 tests them. R86: a list taken whole or refused whole, values worked out once and announced once; AC-18 tests the swap and the refused list (the refusal names the second change). R82(f): eleven pictures, 4 sets of 44, Grave by the battered picture marked as proposed and not yet seen by the owner; HUD rule 11a exists. No leftover "four pictures" or "fifth picture" wording. Rule 16's "stat that changed and changed back is not announced" agrees with rule 19's "nothing is announced when nothing changed".

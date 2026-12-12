@@ -310,3 +310,25 @@ Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c7571
 Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 5d0b69bdbfef4a5110ac1a2cc49fc7e287313a83
 Reviewed-Content-Hash: design/gdd/game-flow.md be08134437e9b06e7596ba3640bc523bdfabf06e
 Reviewed-Content-Hash: design/gdd/systems-index.md 6b0b514db2f2a6ba172ea1238932c320bc56077d
+
+## Review — 2026-12-12 (confirming check after the gate's fixes) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: XL
+Specialists: none (lean); confirming check by the second reviewer
+Blocking items: 0 | Recommended: 0
+Summary: This entry is a confirming check: the diff from 2a287e9 to 7981e1a was read in full and every section it touches (rules 3, 5, 24, 25, 42; States tables 2 and 5; Formulas 2 and 3; Edge Cases; Tuning Knobs; Visual/Audio; Game Feel; AC-55, AC-58, AC-61, AC-68 to AC-70; Open Questions) was re-read whole; untouched sections stand on the earlier reviews. Ruling R88 is carried as ruled, and the new figures and criteria recompute.
+Prior verdict resolved: Yes (7 of 7 recommended revisions of the closing check applied)
+Findings:
+- [APPLIED] Knobs that act on each other: "ticks at each step" with the one-frame-early loss stated, now matching rule 41 (R88 c).
+- [APPLIED] Rule 24 and AC-61: "just made" is the frame of the ask or the frame before, with the two-frames-before case; meaningful input is Input and bindings' rule 9 (names agree with its formula 7).
+- [APPLIED] Rules 3 and 5, Formulas 2 and 3, Edge Cases, AC-69: supported shapes 4:3 to 32:9 (canvas 640 by 480 to 1280 by 360, edge frame 360 to 480 high); AC-69 figures recompute (ui_scale 3.0 and 4.0, sheet_y 60, edge_x 320, anchors 632, 472, 952, 640).
+- [APPLIED] Visual/Audio: art painted at 12 pixels a unit, so never scaled up (R88 c).
+- [APPLIED] Rule 42 and AC-58: a flash is defined; the working mark is not one.
+- [APPLIED] States tables 2 and 5, rule 25, AC-70: Arriving to Covered, and a waiting message dropped on a base mode change (R88 b).
+- [APPLIED] Game Feel, AC-68 and AC-55: the frame counts are criteria and each moment's cause is stated.
+- Structure check: 8/8 sections present. No registry knob was touched by the diff.
+Reviewed-Content-Hash: design/gdd/interface-foundation.md 3eb7b09b646a60193a4b41936266c24ec842c4f6
+Reviewed-Content-Hash: design/registry/entities.yaml e17aa24741b230089eab0dbea412006a917eb78f
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 36535de04029261af50cb922de6cf1d45a9393e1
+Reviewed-Content-Hash: design/gdd/input-and-bindings.md b695345f908fbea95662fa35eaab2a8a82a920ea

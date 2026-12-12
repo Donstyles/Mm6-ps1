@@ -763,6 +763,11 @@ Medium profile (`near` 2, `far` 30), has `ear_gain` 0.0625 at 23 m
 the rest by 4 dB; at 25 m it has 0.032 (`t = 23 / 28`, `0.179² = 0.032`),
 under the floor, so it lowers nothing. A sound exactly at 0.05 lowers. The
 far Tell of the closing check, at 29 m, has 0.0013 and lowers nothing.
+A sound defined so quiet that it is under the floor even at the listener's
+feet can never lower the rest: level −24 dB with a take of −3 dB gives
+0.045. That may be meant. So when definitions are loaded, a sound of
+importance 3 or more whose `10 ^ ((level_db + its lowest take_db) / 20)` is
+under `duck_gain_floor` is reported to the team, and is still loaded.
 Since the cut arrives within `duck_attack` and lifts over `duck_release`, a
 Tell that wavers across the floor does not make the mix flutter.
 
@@ -866,6 +871,9 @@ refuses it. There is no loop in which a result feeds its own input.
   finishes at the source's last position.
 - **If a tell comes from a creature behind a wall**: it is lowered by
   `blocked_cut` and lowers nothing else. It is still announced (rule 21).
+- **If a sound of importance 3 or more is defined under the floor**
+  (formula 5): it is loaded and plays, it lowers nothing at any distance,
+  and the load reports it to the team once.
 - **If a tell is far off and heard only faintly**: it plays and is
   announced (rule 21), but while its loudness at the ear is under
   `duck_gain_floor` it lowers nothing (rule 19, formula 5; ruling R85). As

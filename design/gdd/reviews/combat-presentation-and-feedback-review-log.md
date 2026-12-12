@@ -282,3 +282,18 @@ Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c7571
 Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 5d0b69bdbfef4a5110ac1a2cc49fc7e287313a83
 Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 7733e1e446ae8652d6ea6a433b9f544f93c23c0e
 Reviewed-Content-Hash: design/gdd/hero-actions.md 177c03e3580ce23d0c6e83fcf53325be057664cc
+
+## Review — 2026-12-12 (confirming check after the gate's fixes) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: XL
+Specialists: none (lean); confirming check by the second reviewer
+Blocking items: 0 | Recommended: 1
+Summary: This entry is a confirming check: the diff from 2a287e9 to 7981e1a was read in full and every section it touches (rules 7, 10a, 14, 15, 34, 40, 46, 49, 51, formula 9 and 9a, Tuning Knobs, Visual/Audio, Game Feel, AC-08, AC-09, AC-09a, AC-51, AC-58, AC-70, AC-85 to AC-91, Open Questions) was re-read whole; untouched sections stand on the earlier reviews. Rulings R79, R80, R83 and R89 are carried as ruled, the structure check shows 8 of 8 sections, and the registry's `fx_fade_out`, `shadow_min` and `fx_lights_max` agree with the knob rows.
+Prior verdict resolved: Yes (4 of 4 recommended revisions of the closing check applied: AC-70, the party-light clauses of AC-87 and AC-89, `dt` to 0.2 s, and `min_gap` 0 on the five further per-hero names with AC-85)
+Findings:
+- [RECOMMENDED] Rule 49 and formula 9a: the tell case of R79 drops a card to its dim form frame by frame, but formula 9a says a light's peak is worked once as its carrier begins; say whether a card dimmed over a tell also lowers its light to `light_dim_share` (AC-91 tests the card only).
+Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md eb0f86a381f1c372ebdf5e808a3840ae64dd5dc1
+Reviewed-Content-Hash: design/registry/entities.yaml e17aa24741b230089eab0dbea412006a917eb78f
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 36535de04029261af50cb922de6cf1d45a9393e1
+Reviewed-Content-Hash: design/gdd/hud.md 6f029dd62ff5d954e59ad03a94db05bc52ffc3fc

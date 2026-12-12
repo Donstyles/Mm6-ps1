@@ -329,3 +329,18 @@ Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 7733e1e446ae8652d6e
 Reviewed-Content-Hash: design/gdd/creature-behaviour.md 9473ef22f4011e5fbfce0fdc3d77b2c68948e567
 Reviewed-Content-Hash: design/gdd/creature-roster-and-threat-reading.md 736488658b6b566c3c99805b67be2d9a9ca9f385
 Reviewed-Content-Hash: design/gdd/systems-index.md 6b0b514db2f2a6ba172ea1238932c320bc56077d
+
+## Review — 2026-12-12 (confirming check after the gate's fixes) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean); confirming check by the second reviewer
+Blocking items: 0 | Recommended: 2
+Summary: This entry is a confirming check: the diff from 2a287e9 to 7981e1a was read in full and every section it touches (rules 9, 10, 17, formula 3, Tuning Knobs, Animation Feel Targets, AC-06, 12, 43, 44, Open Questions, decisions) was re-read whole; untouched sections stand on the earlier reviews. Every recommended revision of the closing check and of the second review that the closing check carried over is applied, and ruling R87 is carried as ruled. The arithmetic was rechecked (AC-43: 0.1 + 0.2 = 0.3; 0.15 + 0.3 capped at 0.4; 0.15 − 0.3 = −0.15; AC-44: 1.5 × 0.5 × 0.2 × 0.2 = 0.03, lifted to 0.3 and 0.15), and the structure check finds all 8 sections.
+Prior verdict resolved: Yes (2 of 2 recommended revisions of the closing check applied: rule 9 Sliding on steeper ground; the carried-over items of the second review also applied: step smoothing with a second rise, slide ramp, crossing between areas, formula 3 floor, knobs registered)
+Findings:
+- [RECOMMENDED] States table, row On ground → In the air: it still reads "no walkable ground lies within `step_height` below"; rule 9 now says steeper ground found there makes the body Sliding. Add "and no ground at all" to the row.
+- [RECOMMENDED] Registry `target_speed` (expression, line 1159) still shows the old formula 3 without `speed_floor`. The document and R87 agree with each other, so the registry is the stale side; change its expression to `max(party_walk_speed * (1 - (1 - back_factor) * max(0, -forward_part)) * careful * ground_factor, speed_floor) * move_length` and add `speed_floor` to its variables (an ask for the coordinating agent, ruling R10).
+Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md e7efdb862a9de76c3ce451e96a100023e7f35fa2
+Reviewed-Content-Hash: design/registry/entities.yaml e17aa24741b230089eab0dbea412006a917eb78f
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 36535de04029261af50cb922de6cf1d45a9393e1
