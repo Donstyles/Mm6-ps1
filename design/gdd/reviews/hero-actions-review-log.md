@@ -1,0 +1,121 @@
+# Review Log: Hero Actions
+
+## Review — 2026-12-12 — Verdict: NEEDS REVISION
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean, one independent reviewer)
+Blocking items: 2 | Recommended: 9
+Summary: A thorough, well-sourced document. All 8 required sections are present, every number I recomputed (formulas 1 to 6, the yardstick, AC-26, AC-41, AC-44, AC-48) is right, and no value conflicts with the registry or with the heroes, hits, conditions, input, game-flow or movement documents. Two things stop it being handed over as written: the order between a hero's release and a blow or a fall landing in the same frame is left undecided (and has no criterion), and AC-54 cannot be passed or failed. Several test criteria and cross-references also need tightening.
+Prior verdict resolved: First review
+Findings:
+- [BLOCKING] Detailed Design, rule 29 (line 618) and Edge Cases (line 1058): the outcome when a hero's release and a stagger or "hero down" fall in the same frame depends on an order between systems 8 and 12/9 that is "not decided" (Open Questions line 1866; QA note line 1826); no criterion covers it.
+- [BLOCKING] Acceptance Criteria, AC-54 (line 1803): "no more than 0.1 ms ... NOT ASSESSED: the project has no reference machine yet" cannot be passed or failed.
+- [RECOMMENDED] Detailed Design, rule 31 (line 635) and rule 11 (line 321): the eight rows give no `look`, so "each passes rule 11" (AC-48) cannot be checked from this document; the defaults of fields the table leaves out (wards, reach height band) are not stated.
+- [RECOMMENDED] Cross-References (lines 1471, 1472) and Open Questions (lines 1855, 1857): 12, 13 and 30 are called "not yet written" and "when each is designed", but all three exist; Dependencies has no row for 13, which reads the eight acts' figures.
+- [RECOMMENDED] AC-33 (line 1677): lays Dazed on a hero with no blow behind it, which Conditions rule 15 refuses; AC-07 (line 1527) rides on a "harm 0" blow whose quality roll Hits rule 17 does not clearly make.
+- [RECOMMENDED] AC-25 (line 1622): the four test blows have no jolt, so a default blow breaks the hold on the first one and the criterion cannot be passed deterministically.
+- [RECOMMENDED] AC-51 (line 1788), AC-52 (line 1793) and Feel Acceptance Criteria (line 1376): "or" makes the first pass on any one of three responses; "can still be told apart" and "about as well" have no measure.
+- [RECOMMENDED] Formulas, formula 1 (line 800): Output Range "-12 to 88" holds only at `haste_per_edge` 4; across the stated knob range 2 to 6 it is -18 to 132 (the registry's `haste_base` output_range repeats the narrow figure).
+- [RECOMMENDED] Tuning Knobs (lines 1180, 1187): `recovery_max` (up to 8.0) can exceed `recovery_cap` (down to 6.0), so a legal row can be silently cut by the cap.
+- [RECOMMENDED] Player Fantasy, "The answer in time" (line 108), with rule 31 `stand_over` (line 638): a 3.0 s hold at 70% uptime means the shield is up whenever it was begun early, so the moment the fantasy promises is not delivered by these numbers alone.
+Reviewed-Content-Hash: design/gdd/hero-actions.md 2c0bc206ae3e9548ba2b934391e7fc683f3988e4
+Reviewed-Content-Hash: design/registry/entities.yaml 3d87ac9dda88b79d84a643708573e602982a5cb0
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/game-concept.md 55711697802c20118f929c8785c7e859610c87c4
+Reviewed-Content-Hash: design/gdd/systems-index.md 1996076bd8eb3cc6596d020dafec043f7771f106
+Reviewed-Content-Hash: design/gdd/heroes-and-party.md 53643fa7b230810f8cb4b1a777fca1418412af43
+Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 4374a2cec94eda9fcb3b325e88ceba2f0dd08175
+Reviewed-Content-Hash: design/gdd/conditions.md 56e116782a612e2308b8d0b31a28b8959a96f423
+Reviewed-Content-Hash: design/gdd/input-and-bindings.md 523ca167086efb8abf5e03de9dd7818499680b97
+Reviewed-Content-Hash: design/gdd/game-flow.md 99fa5e448fef8f61ed237eead40cc030ae587fe3
+Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md bbd94acc0640cd6dce0d77e79a10e7be7576aef4
+Reviewed-Content-Hash: design/gdd/interface-foundation.md 3cd312dcd4b34d2bc1e423ca28c5995482deafed
+Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md 6bf4ab3b87c1666540970042d7ffd7b1af361bd5
+Reviewed-Content-Hash: design/gdd/hud.md 1e96be213b9aa1865b9b8ec58ea685275650bdd8
+Reviewed-Content-Hash: design/gdd/creature-behaviour.md c8c4f9982667edb49dc7a30166b42f982f3caadc
+Reviewed-Content-Hash: design/gdd/creature-roster-and-threat-reading.md 7e6e3b2c50867a75c227a8aba62ac4ed766373ca
+Reviewed-Content-Hash: design/gdd/sound-playback-and-mix.md f9792de3a96b4c3c4c3bbe05fa8a73eb90306cca
+
+### Full report
+
+## Design Review: Hero Actions
+Specialists consulted: none (lean mode, one independent reviewer). The three standing checks were applied by the reviewer: game design (does it deliver the Player Fantasy), systems (boundary values in every formula), QA (is each criterion independently testable).
+Re-review: No — first review (no earlier log existed)
+
+All 1,874 lines were read, in ranges by heading: Summary, Overview, Player Fantasy, all 31 rules, States and Transitions, Interactions, all six formulas with the yardstick and loops, Edge Cases, Dependencies, Tuning Knobs, Visual/Audio, Game Feel, UI, Cross-References, all 54 acceptance criteria and Open Questions. Nothing was left unread.
+
+Lines marked as the owner's decision (rule 5 first row and rule 9 "unready Heroes can't be picked", 2026-12-08; the 2026-12-12 ruling that heroes are never open) were not reviewed. Everything else was decided by the authoring agent, and the header says no one else has read it.
+
+### Completeness: 8/8 sections present (all required at `full`)
+`gdd-structure-check.sh` printed PRESENT for Overview, Player Fantasy, Detailed Rules, Formulas, Edge Cases, Dependencies, Tuning Knobs and Acceptance Criteria; nothing ABSENT or PLACEHOLDER. Each section was read and none is an empty heading. Game Feel, UI Requirements, Visual/Audio and Cross-References are present as well.
+
+### Dependency Graph
+- ok 1 Input and bindings: `input-and-bindings.md` exists
+- ok 2 Party movement and camera: `party-movement-and-camera.md` exists
+- ok 6 Game flow: `game-flow.md` exists
+- ok 7 Heroes and party: `heroes-and-party.md` exists
+- ok 9 Hits, damage and defence: `hits-damage-and-defence.md` exists
+- ok 10 Conditions: `conditions.md` exists
+- ok 29 Interface foundation, 36 Sound playback and mix: both exist
+- ok 12 Creature behaviour, 13 Creature roster and threat reading, 30 HUD, 31 Combat presentation and feedback: all four exist. The document calls 12, 13 and 30 "not yet written" in Cross-References (lines 1471, 1472): stale, see Recommended 2.
+- NOT FOUND (not yet written, and the document says so): 11 Spells and schools, 17 Villain encounters, 18 Skills and masters, 22 Items, equipment and inventory, 26 World state and object identity, 27 Save and load, 32 Hero menus, 41 Onboarding. None is a hard dependency of this system; 11, 18 and 22 depend on it.
+- Bidirectional: the heroes, hits, conditions, input, game-flow, movement, HUD, combat-presentation and creature-behaviour documents each name system 8 back, and the interface-foundation `act.` group row names Hero actions (line 585). The systems index row 8 lists 1, 2, 7, 9, 10, matching the document; the extra dependencies (6, 29, and 12/32 depending on it) are declared as proposed in the document's closing paragraph.
+
+### Registry Values
+Searched the whole document once for all 332 registry entry names, each `_` written as `[_ ]`, case-insensitive: 140 lines printed. The matches are the document's own entries (the eight `act_*` rows, `haste_*`, `press_memory`, `recovery_*`, `rise_time`, `menu_use_*`, `wind_up_*`, `act_hold_max`, `feet_scale_min`, `max_act_definitions`, the six formulas) and the borrowed ones (`party_size` 4, `walk_speed_base` 5.0, `walk_speed_min` 1.5, `hero_bar_time_max` 8.0, `stagger_rest` 1.5, `max_shots`, `attr_baseline`, `attr_step`, `might_per_edge`, `hero_footing`, `bar_rest`, `max_world_step`, `sound_start_ms` 50). The words "harm", "standing", "heard" and "lean" also matched common prose and were checked in place.
+- Conflicts: none. Each `act_*` figure (wind-up, hold, recovery, mana, feet, shape numbers, harm range, jolt, push, lean, receivers) agrees with the registry notes. Borrowed values agree with their owners. Hero values used in the examples agree with Heroes and party: Quickness 9, 10, 17, 12 for Aldith, Corm, Wenna and Tobin; Tobin's 66 mana; Aldith's 108 health; and the starting-kit footing of 45 and 30 (Hits rule 24).
+- One registry figure is too narrow, and it is the document's own: `haste_base` output_range [-12, 88] (Recommended 6).
+
+### Required Before Implementation
+1. **Rule 29 and Edge Cases leave the same-frame order of a release against a stagger, a Down or a blow undecided.**
+   Where: Detailed Design, rule 29, line 618 ("has released if the release came first in that frame's order, and is broken if the blow did"); Edge Cases, "Breaking, barring, Down", line 1058; the QA note at line 1826 ("no criterion: the order ... is not decided"); Open Questions line 1866.
+   What is wrong: the rule's outcome is "whichever came first", and nothing says which comes first. Hits rule 27 resolves "all strikes issued in one frame ... in the order they were issued", so it is the order in which systems 8 and 12 issue their strikes that decides it. Two programmers will pick different orders, and the choice is the heart of Pillar 4: whether a wind-up that ends on the very frame a heavy blow lands is lost. The Open Question files it under "NOT SOURCEABLE" (the engine's input and physics order), but that covers only how the order is built. Which side wins a tie is a design choice that needs no engine fact. Hits rule 27 also lets a strike issued in a frame "still resolve if its striker goes down earlier in that same frame", which the document's "Down before the release means no release" (rules 20 and 22) does not obviously match for a hero.
+   Fix: decide the tie in rule 29 in one line, and carry it into Hits rule 27 and Creature behaviour. A suggested rule: in each frame all hero clocks advance and all hero releases are issued first, then creature acts and strikes; a stagger or Down that arrives later in the frame therefore finds the hero already released. Then add an Integration AC (with Hits, damage and defence): a hero's wind-up ends in the same frame as a creature's blow that would stagger them; the strike is issued, no "act broken" is announced, and the hero is then staggered. Keep the engine-ordering question open only for how that order is built.
+   Other documents: `design/gdd/hits-damage-and-defence.md` rule 27 and `design/gdd/creature-behaviour.md` (its time and order rule) must state the same order.
+2. **AC-54 cannot be passed or failed.**
+   Where: Acceptance Criteria, AC-54, line 1803 ("no more than 0.1 ms ... NOT ASSESSED: the project has no reference machine yet"), repeated at Open Questions line 1867.
+   What is wrong: a criterion with no machine to measure on has no outcome; it is listed under Acceptance Criteria as if it were one. The document flags it honestly, but the standard is that each criterion can be passed or failed by a QA tester.
+   Fix: either move it out of Acceptance Criteria into Open Questions (where line 1867 already holds it), or restate it so it can be run today: "GIVEN four heroes in acts and eight presses in one frame, THEN this system makes no allocation in the frame and visits each hero once (a counter in the test), and the time is recorded in `production/qa/evidence/` for the technical director to set a budget from". Whichever is chosen, drop "NOT ASSESSED" from the criterion line.
+
+### Recommended Revisions
+1. **Rule 31 gives no `look`, and leaves some field defaults unsaid.** Rule 11 (line 321) makes `look` a field "from 31's list", and AC-48 (line 1771) says "each passes rule 11", but the eight rows in rule 31 (lines 635 to 657) do not carry it; the mapping lives only in `combat-presentation-and-feedback.md` rule 9 (line 246: `cut` is `swing_light`, `hew` is `swing_heavy`, `sweep` is `swing_wide`, `rap` is `staff`, `loose` and `hamstring` are `bow`, `kindle` is `cast`, `stand_over` is `ward`). Add a `look` column to the first table and `name_key` as `act.<id>.name`. State that a strike field the table omits takes Hits rule 5 and 7 defaults (ignores wards: no; reach height band 0 to 2.2 m; push 0), so the "Else" column lists only exceptions.
+2. **Stale cross-references.** Lines 1471 and 1472 call 12, 13 and 30 "not yet written", and Open Questions lines 1855 and 1857 defer to "when each is designed"; all three exist, and Dependencies (line 1154) already cites Creature behaviour's document. `creature-behaviour.md` lines 1136 to 1152 already tabulate the eight wind-ups against creature openings, which answers part of line 1857. Update these rows. Add a Dependencies row for 13 Creature roster and threat reading: it reads every act's harm range, jolt and wind-up (`creature-roster-and-threat-reading.md` lines 901 to 906) and is a `referenced_by` of the `act_*` registry entries.
+3. **AC-33 and AC-07 as written conflict with, or lean on, another document.** AC-33 (line 1677) says "Dazed is laid on him at rank 1 for 3.0 s" with no blow behind it; Conditions rule 15 refuses a `no_acts` condition on a hero unless it rides on a reach, shot or burst. Say "laid by a solid reach blow", as AC-07 does. AC-07 (line 1527) uses "a solid reach blow of harm 0"; Hits rule 17 says a blow whose high harm is 0 "skips these steps", which includes the quality step, so whether it is solid is unclear. Use a harm of 1 to 2.
+4. **AC-25 has no jolt on its test blows (line 1622).** Aldith's footing is 45; a default blow of jolt 70 staggers her on the first of the four, breaks the hold, and the other three then fall where chance puts them. Add "each of jolt 0".
+5. **Three criteria need a measure.** AC-51 (line 1788) passes if "the plate's shape, the portrait or the wind-up sound has changed within 3 frames": change "or" to "and" (Visual/Audio line 1260 requires all three). AC-52 (line 1793) "can still be told apart": define it, for example "no two shapes share an outline and every pair differs in more than 20% of their pixels once greyed". Feel criterion "do about as well as each other" (line 1376) needs a bound, for example "within 15 percentage points on the first measure".
+6. **Formula 1's Output Range is correct only at the first value.** Line 800 gives "-12 to 88 before the stat's limits"; with `haste_per_edge` at the 6 allowed by its range and edge -3 to 22 (line 798) it is -18 to 132. State the range at both ends, or say "at the first value of 4". The registry entry `haste_base` (output_range [-12, 88]) needs the same edit.
+7. **Two knob ranges can contradict.** `recovery_max` goes up to 8.0 (line 1187) and `recovery_cap` down to 6.0 (line 1180), so a legal row (recovery 8.0) is cut by the cap at haste 0 although rule 11 calls it valid. Add "`recovery_max` is never above `recovery_cap`" to both rows, and have the start-up check refuse the pair.
+8. **The Player Fantasy's first moment is not delivered by `stand_over`'s numbers.** Line 108 promises "Aldith steps across with her shield as the club comes down", and the design test asks for acts that are "timeable". With a 0.25 s wind-up, a 3.0 s hold and a 1.04 s recovery (lines 638, 946) the shield is up 70% of the time, so pressing it early and often works as well as reading the tell; the document admits this (line 1853) but ships it as the first value. Start inside the safe range with less room, for example a hold of 1.5 s, which gives about 54% uptime and makes a late or early press cost a blow, and keep 3.0 s as the figure to test upward from. This is a tuning change; the combat room still decides.
+9. **Rule 31's `kindle` row reads as fully specified but its fizzle path is unreachable today.** No condition in Conditions' roster drains mana, and a hero in a wind-up cannot be charged a menu use, so the fizzle in rule 13, AC-22 and the Visual/Audio row (line 1264) cannot occur in the first room. It is a sound rule and the test supplies the drain; say so in rule 13 ("not reachable in the first party's data; kept for spells that cost more later") so no one builds a message line that never shows.
+
+### Specialist Disagreements
+None. No specialist ran, and the document's own lens notes (line 698) record no disagreement. One point where this review departs from the document: it files the same-frame ordering under "NOT SOURCEABLE" (engine facts); this review holds that the tie-break is a design decision and so blocking (Required 1).
+
+### Nice-to-Have
+- Formula 4 rounds `(feet - 1) x 100`, so a `feet` of 0.996 gives 0 and "no modifier is added" (line 876) although rule 19 says `feet` below 1.0 adds one. Give `feet` a step of 0.01 in rule 11's limits, or say a rounded 0 adds nothing.
+- The header (line 8) records a Creative Director review run by the authoring agent itself. After this review, replace it with a pointer to the log, or mark the field "self-run, superseded".
+- Rule 25 lets "set an act" take effect at once from a menu "at no cost" while rule 24 charges only uses; the document leaves weapon-swapping cost to 22. A line in rule 25 saying "22 must charge a weapon swap through rule 24, or a hero may change main act for free between presses" would make the intent plain.
+- Rule 17's `kindle` is a burst with `whiff_scale` 1.0, so "whiff" is announced and costs nothing; Visual/Audio line 1263 gives a whiff its own sound and the price is invisible for it. Consider saying whether a burst whiff still plays the cutting-air sound.
+
+### Systems check (boundary values)
+- Formula 1: edge -3 gives -12 (at 4 per edge), 0 gives 0, 22 gives 88 and is held to 50. No degenerate output; the range statement is the only fault (Recommended 6).
+- Formula 2: recovery 6.0 x haste -50 (x1.5) x whiff 2.0 = 18, cut to 8.0; recovery 0.4 at haste 50 gives 0.2, held at 0.3; haste 0 and whiff 1.0 are identity. At the knob extremes (haste_max 60, haste_min -75) nothing divides, goes negative or reaches 0; the floor and cap hold. The only inversion is `recovery_max` against `recovery_cap` (Recommended 7).
+- Formula 3: k runs 1 to 3 and `party_size` is 4, so the hero's own slot is never returned; stepping back uses 4 - k and gives 3, 2, 1 as the document shows. All-unready gives nobody.
+- Formula 4: feet 1.0 gives 0 (no modifier), 0.3 gives -70 (5.0 x 0.3 = 1.5 m/s, exactly `walk_speed_min`); with Hobbled at -40 the percentages add to -110, the multiplier below zero counts as zero, and the stat floor holds 1.5 (Heroes and party rule 14). Only the rounding corner above.
+- Formula 5: 0.45 to 21 s, checked at wind-up 3.0, hold 10.0, recovery 8.0.
+- Formula 6: 0 to 6.0 s with the first values, 15 s at both knobs at their highest; `menu_use_time` 0 removes the price, as the document says.
+- The yardstick and the example times were all recomputed and match: for example cut 1.802 s, hew 2.9 s, stand_over 4.29 s, hamstring 2.236 s, 70% cover.
+
+### Game-design check (Player Fantasy)
+The design delivers "two fingers command four people, and each of them means it": one hero up, two buttons, fixed wind-ups that nothing alters, a price for a whiff, a broken act and a spent hand, and no cancel. The rhythm moment ("each hero has a tempo") and the spent hand ("a second and a half") hold on the numbers: after four acts in a row the first hand is back about 1.36 s later (Wenna). The Corm moment ("the same button, the same numbers; the difference was when") works because a `hew` that whiffs costs 3.35 s and one that lands costs 2.9 s. The shield moment is the weak one (Recommended 8), and the document already carries its own concerns for `loose` having no whiff price and for whether waiting beats pressing at once; those depend on systems 12 and 13 and are rightly open.
+
+### QA check (acceptance criteria)
+Of the 54 criteria, nearly all name a given state, an action and a measurable result, most with exact times from the formulas. Problems: AC-54 (Required 2); AC-33, AC-07 and AC-25 need their test blows specified (Recommended 3 and 4); AC-51 and AC-52 and one Feel criterion lack a measure (Recommended 5). AC-13, AC-37, AC-38 and AC-40 need Game flow in the engine, and AC-51 to AC-53 wait on the HUD and 31, as the document says. Rule 29's order has no criterion until Required 1 is settled.
+
+### Senior Verdict [reviewer, lean mode: no creative-director agent was run]
+NEEDS REVISION. The design is complete, internally consistent where checked, and consistent with the registry and the documents it depends on. It is not ready for programmers while a release and a blow in the same frame have no stated winner, and while one acceptance criterion cannot be run. Both fixes are small and neither changes a figure. The remaining items tighten tests, correct stale references and one range, and offer one tuning change for the fantasy's first moment.
+
+### Scope Signal
+Rough scope signal: L (producer should verify before sprint planning). Six formulas, nine declared dependencies (1, 2, 6, 7, 9, 10, 29 and the soft ones), a data-driven act definition list, a frame-order rule that needs an architecture decision (the same-frame order of Required 1), and 54 criteria.
+
+### Verdict: NEEDS REVISION
