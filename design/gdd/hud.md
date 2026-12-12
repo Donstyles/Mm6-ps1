@@ -336,9 +336,10 @@ some players will want them. That choice is in Open Questions.
 **11. The portrait.** A portrait is a painting in a jointed frame with
 chamfered corners, never an oval and never in a gold rim (the art bible's
 fence). It changes only by swapping one whole painted picture for another.
-Each hero has six pictures: the four of Heroes and party (rest, acting,
-hurt, down) and the two of Conditions (ailing, addled). The first whose
-condition holds is shown:
+Each hero has eleven pictures: the four of Heroes and party (rest, acting,
+hurt, down), the two of Conditions (ailing, addled), the four idle variants
+of the rest picture (rule 11a) and `battered` (row 5, proposed). The first
+whose condition holds is shown:
 
 | Order | Picture | When |
 |---|---|---|
@@ -346,11 +347,54 @@ condition holds is shown:
 | 2 | Hurt | For `hurt_face_time`, 0.4 s, after the hero loses health, and for `plate_reel_time` after a stagger |
 | 3 | Acting | The hero's hand is Winding up or Holding |
 | 4 | Ailing or addled | Conditions says so (its rule 22) |
-| 5 | Rest | Otherwise |
+| 5 | Battered | The hero is in the Grave band (Heroes and party, rule 11). *Proposed by the coordinating agent in ruling R82 (f); the owner has not yet seen it and may strike it* |
+| 6 | Rest | Otherwise |
+| 7 | An idle variant | In place of rest, now and then, by rule 11a. It is always the lowest |
 
 This is the weighing Conditions left to the HUD. A band does not choose a
-picture. Heroes and party: "Grave is shown by the plate, not by a fifth
-picture."
+picture, except in the proposed row 5. Heroes and party says "Grave is
+shown by the plate, not by a fifth picture"; if the owner keeps row 5, that
+line of Heroes and party changes with it, and if the owner strikes row 5,
+each hero has ten pictures.
+
+`battered` is the same sitter as the rest picture, awake, with a black eye,
+a cut brow and a split lip. It has no idle variants.
+
+**11a. Idle faces.** The owner, 2026-12-12: "The base faces need very
+slight variation for "idling". MM6 has this as well" (ruling R82).
+
+- The rest picture has four **idle variants**. Each differs from it very
+  slightly and lines up with it exactly: `rest_left` and `rest_right` (the
+  eyes glance to one side), `rest_blink` (the eyelids closed) and
+  `rest_shift` (a very slight change of the face).
+- While a plate shows the rest picture and nothing else asks for a picture,
+  it shows an idle variant now and then (formula 10):
+  - a **blink**: `rest_blink`, held for `idle_blink_time`, 0.12 s, after a
+    gap of between `idle_blink_gap_min`, 3 s, and `idle_blink_gap_max`,
+    7 s;
+  - a **glance**: one of `rest_left`, `rest_right` and `rest_shift`, each as
+    likely, held for `idle_glance_time`, 0.9 s, after a gap of between
+    `idle_glance_gap_min`, 8 s, and `idle_glance_gap_max`, 20 s.
+- A blink never falls inside a glance. A blink that comes due while a
+  glance shows waits, and shows from the frame the glance ends. A glance
+  that comes due while a blink shows waits in the same way. Each next gap is
+  counted from the end of its own variant.
+- Each plate keeps its own seeded generator for the gaps. It is seeded with
+  the hero's slot, 1 to 4, when the HUD is made, and is never seeded again.
+  So the four plates do not keep time together, and a test with a given
+  seed sees the same sequence every run.
+- The time is counted on Game flow's interface clock, as the HUD's other
+  timers are (rule 37). Like them it is dropped when the HUD is put away or
+  shows the plates only (States 1); there a plate shows the rest picture
+  itself.
+- Any other picture (acting, hurt, a condition's face, down, battered)
+  takes the plate at once, in the frame it is asked for, whatever idle
+  variant is showing. Idle timing starts afresh, with new gaps drawn, when
+  the rest picture returns.
+- With the interface motion option off, no idle variant is shown. The rest
+  picture stands.
+- Idle variants carry no information and no sound. Nothing may be read from
+  them, and no other system asks for one.
 
 **12. The health tube.** Health is a level of madder in a glass tube lying
 flat, with round caps and a drop for its sign. The level is the hero's
@@ -424,11 +468,12 @@ shows it in the same frame, and no other plate does:
   distance follows how cleanly the blow landed: 1 for glancing, 2 for solid,
   4 for telling.
 
-A plate begins a knock only if its last movement, a knock or a jolt
-(rule 24), began at least `knock_gap`, 0.34 s, before. The two share the
-one gap. Blows that fall between still move the tube and the rider at
-once. That keeps a pack on one hero under Interface foundation's
-`flash_max`.
+A plate begins a knock only if its last movement, a knock, a jolt
+(rule 24) or a reel (rule 17), began at least `knock_gap`, 0.34 s, before.
+The three share the one gap, and with interface motion off the cleat
+shares it too (rule 17; ruling R83). Blows that fall between still move
+the tube and the rider at once. That keeps a pack on one hero under
+Interface foundation's `flash_max`.
 
 The plate says which hero and how hard. Which side the blow came from is
 said at the edge of the picture, and that mark is 31's.
@@ -462,6 +507,13 @@ staggered, the plate **reels** in place of the knock: it is driven down
 positions. The hurt picture holds for `plate_reel_time`. If the stagger broke
 an act, the action shape shows it broken (rule 21).
 
+A plate begins a reel only if its last movement, a knock, a jolt or a
+reel, began at least `knock_gap` before (rule 16; ruling R83). A stagger
+that comes inside the gap, after an earlier blow or a refusal on the same
+hero, begins no reel. It is still told by things that do not move: the
+hurt picture holds for `plate_reel_time` from the stagger, the action
+shape shows the act broken if one was, and 31's cue sounds.
+
 The reel is half as far again as the hardest knock and more than twice as
 long. With motion off, a stagger that broke an act is told from a hit by
 the broken shape and the message; one that broke nothing costs the hero
@@ -472,6 +524,10 @@ cleat** across its upper edge for `plate_reel_time`, in place of the reel.
 It appears whole and is gone; it does not move. System 31 asked for it
 (its rule 34, tested by its AC-51): it is the still, visible equal of the
 stagger cue when the plate cannot reel. With motion on there is no cleat.
+The cleat keeps the plate's one gap (rule 16; ruling R83): with motion off
+nothing else on the plate begins, so a cleat begins only if `knock_gap` has
+passed since the last cleat began. A stagger inside the gap shows no cleat
+and is told as above.
 
 **18. Down and raised.** On "hero down", in that frame: the portrait is the
 down picture, the action shape is the empty seat of rule 19, the health
@@ -562,9 +618,9 @@ hero sheet.
 - When a press is refused, the plate of the hero concerned takes a **jolt**:
   `jolt_dist`, 2, toward the centre of the row and back (plates 1 and 2 to
   the right, plates 3 and 4 to the left), once, within `knock_time`. A
-  plate begins a jolt only if its last movement, a knock or a jolt, began
-  at least `knock_gap` before (rule 16). A refusal that concerns nobody
-  moves no plate.
+  plate begins a jolt only if its last movement, a knock, a jolt or a
+  reel, began at least `knock_gap` before (rule 16; ruling R83). A
+  refusal that concerns nobody moves no plate.
 
 The glyphs are on the plate of the hero who is up and on no other. The art
 bible's Section 9 asks for "an input glyph on every plate"; rule 26 gives
@@ -677,12 +733,21 @@ the tag is gone in that frame.
 - **A creature's conditions.** After the words the tag carries the marks
   of the conditions the creature bears: Conditions' own marks, at
   `mark_size`, heaviest first, at most `marks_shown`, 2, and the tally for
-  more, exactly as on a hero's plate (rule 27). While the creature is
-  steadied it also carries a small "steadied" pin. A creature that bears
-  nothing shows no mark. System 31 asked for this (its rule 42; tested here
-  by AC-71), because nothing is drawn on or over a creature and
-  Conditions had asked for marks above it. The marks stand inside
-  `read_w_max`; a name too long to leave them room is fitted by rule 31.
+  more, exactly as on a hero's plate (rule 27). The marks begin 4 units
+  after the words and sit edge to edge; the tally, 2 wide, follows the last
+  mark with no gap. While the creature is steadied the tag also carries
+  the **"steadied" pin**: one small brass piece, 6 units wide and 12 high
+  (the height of a mark), in one colour, with no lettering. It stands last:
+  2 units after the tally, or 2 after the last mark when there is no tally,
+  or 4 after the words when the creature bears no condition. A creature
+  that bears nothing shows no mark. System 31 asked for this (its rule 42;
+  tested here by AC-71), because nothing is drawn on or over a creature
+  and Conditions had asked for marks above it. Everything stands inside
+  `read_w_max`: the words' width + 4 + `marks_shown` × `mark_size` + 2 + 2
+  + 6 ≤ `read_w_max` (ruling R84). At the starting values the marks, the
+  tally and the pin take 38 units and the words have 162; at the narrowest
+  `read_w_max`, 160, they have 122. Words too long for their share are
+  fitted by rule 31.
   The read is therefore words first, then condition marks; Creature roster
   and threat reading's rule 18 and UI row are amended to say the same.
 - If a read carries no standing, the tag shows the name, and the hurt word
@@ -782,14 +847,20 @@ marks that stand for sounds. None is given here.
 **37. Motion and time.**
 
 - The HUD's own timers (the hurt picture, the tide mark, the knock, the
-  reel, the jolt, the reason) run on Game flow's interface clock. What the
+  reel, the jolt, the reason, the idle gaps of rule 11a) run on Game flow's
+  interface clock. What the
   HUD reads from others runs on their clocks: a wind-up, a hold, a recovery
   and a condition stand still when the world is stopped.
 - Every change of state is instant. The only movements are the knock, the
   reel, the jolt and the shield sign's knock with its plate (rule 25), each a short way and back in at
-  most three positions, and the wind-up fill.
-- Nothing on the HUD fades, eases, bounces, glows, pulses or blinks.
-- With the player's interface motion option off, no plate moves. Every
+  most three positions, and the wind-up fill. An idle variant (rule 11a)
+  is a swap of one whole painted picture, as every change of picture is,
+  and not a movement.
+- Nothing on the HUD fades, eases, bounces, glows, pulses or blinks. The
+  closed eyes of `rest_blink` are a painted picture shown for a moment
+  (rule 11a), not a piece that blinks.
+- With the player's interface motion option off, no plate moves and no idle
+  variant is shown (rule 11a). Every
   knock, reel and jolt is then told by something else that is seen: the
   tide mark and the hurt picture, the broken shape, the reason.
 - When the HUD is put away, its timers are dropped. A plate that comes back
@@ -881,7 +952,7 @@ system owns and are listed so that every look has a row.
 
 Each change takes one frame and has no arriving or leaving motion.
 
-**2. A portrait's picture.** One of six; rule 11's order decides.
+**2. A portrait's picture.** One of eleven; rule 11's order decides.
 
 | State | Entry Condition | Exit Condition | Behavior |
 |-------|-----------------|----------------|----------|
@@ -889,7 +960,9 @@ Each change takes one frame and has no arriving or leaving motion.
 | Hurt | The hero loses health, or is staggered, while Standing | `hurt_face_time` has passed since the last loss, and `plate_reel_time` since the last stagger | The hurt picture. A further loss starts the time again |
 | Acting | The hand enters Winding up, and no Hurt time is running | The hand leaves Winding up and Holding; or a loss of health (to Hurt, and back here after it if the hand is still Winding up or Holding) | The acting picture |
 | Ailing or addled | Conditions announces "face changed" to it, and none of the above holds | "Face changed" to neither; or any of the above begins | Conditions' picture |
-| Rest | None of the above holds | Any of the above begins | The rest picture |
+| Battered (proposed, ruling R82 (f)) | The hero is in the Grave band, and none of the above holds | The hero leaves Grave; or any of the above begins | The battered picture. No idle variants |
+| Rest | None of the above holds | Any of the above begins; an idle variant's gap ends (to Idle) | The rest picture. Idle gaps are counted, unless interface motion is off or the HUD shows the plates only |
+| Idle | A blink or glance comes due in Rest (rule 11a, formula 10) | Its time has passed (to Rest, and the next gap of that kind is drawn); or any of the above begins, in that frame (to it, and the idle gaps are dropped) | `rest_blink`, `rest_left`, `rest_right` or `rest_shift`. No sound |
 
 **3. The action shape's look.** It mirrors the hand (Hero actions, States 1
 and 2) and has no state of its own but one: whether the present recovery
@@ -911,12 +984,13 @@ The strap of rule 22 lies over any of these but Down, from "mark gained" to
 
 | State | Entry Condition | Exit Condition | Behavior |
 |-------|-----------------|----------------|----------|
-| Still | The start; a movement ends; the HUD leaves Whole | A blow lands on the hero and `knock_gap` has passed since the last knock or jolt began (to Knocking); a stagger (to Reeling); a refused press that concerns this hero, if `knock_gap` has passed since the last knock or jolt began (to Jolting) | The plate is in its place |
-| Knocking | See Still | `knock_time` has passed; a stagger (to Reeling) | Down by `knock_dist` for the blow's quality and back, in at most three positions. A further blow changes nothing here. A refusal is not shown by movement |
-| Reeling | A stagger, from any state | `plate_reel_time` has passed | Down by `plate_reel_dist` and back, in three positions. Blows and refusals during it start no movement |
-| Jolting | See Still | `knock_time` has passed; a stagger (to Reeling) | Toward the centre of the row by `jolt_dist` and back, once. A blow during it starts no knock, since the jolt began less than `knock_gap` before |
+| Still | The start; a movement ends; the HUD leaves Whole | Each only if `knock_gap` has passed since the last knock, jolt or reel began: a stagger (to Reeling; a stagger in the frame of its blow reels in place of the knock); a blow lands on the hero (to Knocking); a refused press that concerns this hero (to Jolting) | The plate is in its place |
+| Knocking | See Still | `knock_time` has passed | Down by `knock_dist` for the blow's quality and back, in at most three positions. A further blow changes nothing here. A refusal is not shown by movement. A stagger begins no reel, since the knock began less than `knock_gap` before (ruling R83) |
+| Reeling | A stagger in Still (see Still) | `plate_reel_time` has passed | Down by `plate_reel_dist` and back, in three positions. Blows, refusals and staggers during it start no movement |
+| Jolting | See Still | `knock_time` has passed | Toward the centre of the row by `jolt_dist` and back, once. A blow or a stagger during it starts no movement, since the jolt began less than `knock_gap` before |
 
-With interface motion off, every plate is always Still.
+With interface motion off, every plate is always Still. The cleat of rule
+17 keeps the same gap, counted from the last cleat (ruling R83).
 
 **5. The tide mark on a health tube.**
 
@@ -1126,7 +1200,7 @@ The intrusion formula is defined as:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| frame_h | float | 360–600 | Interface foundation, formula 3 | Height of the edge frame |
+| frame_h | float | 360–480 | Interface foundation, formula 3 and rule 5 (ruling R88) | Height of the edge frame, on the screens from 4:3 to 32:9 |
 | edge_margin | int | 4–16 | Interface foundation | Starting value 8 |
 | plate_h | int | 60–90 | data file | Starting value 76 |
 | yoke_h | int | 8–16 | data file | Starting value 12 |
@@ -1197,6 +1271,33 @@ With every passing piece showing at once at Standard (a reason, the read
 and three messages), the whole HUD covers about 22% for a few seconds. No
 limit is set on that; each passing piece has its own.
 
+### 10. An idle gap
+
+The idle_gap formula is defined as:
+
+`idle_gap = gap_min + u × (gap_max − gap_min)`
+
+| Variable | Type | Range | Source | Description |
+|---|---|---|---|---|
+| gap_min | float | 2–12 s | Tuning Knobs | `idle_blink_gap_min` for a blink, `idle_glance_gap_min` for a glance |
+| gap_max | float | 5–40 s | Tuning Knobs | `idle_blink_gap_max` for a blink, `idle_glance_gap_max` for a glance |
+| u | float | 0 to under 1 | the plate's generator | The generator's next number, each value as likely. The generator is seeded with the slot, 1 to 4 (rule 11a) |
+| idle_gap | float | gap_min to under gap_max | calculated | Seconds of the interface clock until the next blink or glance |
+
+The draws are made in a fixed order, so that a seed gives one sequence:
+when the rest picture begins, the blink gap and then the glance gap; when a
+blink ends, the next blink gap; when a glance comes due, which of the three
+it is, by `floor(3 × u)` (0 left, 1 right, 2 shift); when it ends, the next
+glance gap.
+
+**Output Range:** 3 to under 7 s for a blink and 8 to under 20 s for a
+glance, at the starting values.
+
+**Example:** with u = 0.5 the blink gap is 3 + 0.5 × 4 = 5 s. With u = 0.25
+the glance gap is 8 + 0.25 × 12 = 11 s, and a next u of 0.7 makes that
+glance `rest_shift` (floor(2.1) = 2). A blink due at 11.05 s, while that
+glance shows from 11 s to 11.9 s, shows from 11.9 s to 12.02 s.
+
 ### Yardstick: the smallest things at the smallest window
 
 The game's smallest window is 1280 by 720, where a unit is 2 screen pixels.
@@ -1248,8 +1349,8 @@ eye at 720 lines.
 - **If a stagger arrives in the same frame as the blow that caused it**: the
   plate reels and does not also knock.
 - **If a stagger arrives while the hand is Ready or Recovering**: the plate
-  reels, the hurt picture shows, and the action shape does not change. Hero
-  actions' rule 20: it costs nothing.
+  reels if `knock_gap` allows (rule 17), the hurt picture shows, and the
+  action shape does not change. Hero actions' rule 20: it costs nothing.
 - **If an act is broken by a mark and not by a stagger** (the hero is dazed
   in mid-swing): the shape shows Broken with the strap over it, the message
   names the cause, and the plate does not reel, because nothing staggered
@@ -1284,9 +1385,15 @@ eye at 720 lines.
   is not shown. The reason and the cue still are.
 - **If knocks and jolts come mixed** (a blow at 0, a refusal at 0.13, a
   blow at 0.34): the plate knocks at 0 and at 0.34 and does not jolt at
-  0.13, because knock and jolt share `knock_gap` (rule 16). A plate never
-  begins more than `flash_max` knocks and jolts together in a second;
-  reels are held apart by Hits, damage and defence's `stagger_rest`.
+  0.13, because knock, jolt and reel share `knock_gap` (rule 16). A plate
+  never begins more than `flash_max` knocks, jolts and reels together in a
+  second (ruling R83).
+- **If a stagger comes inside the gap** (a blow at 0, a stagger at 0.1,
+  blows at 0.44 and 0.78): the plate knocks at 0, begins no reel at 0.1,
+  and knocks at 0.44 and at 0.78. The stagger is told by the hurt picture,
+  held for `plate_reel_time` from 0.1, by the broken shape if an act was
+  lost, and by 31's cue. With motion off it shows no cleat if a cleat began
+  less than `knock_gap` before (rule 17; ruling R83).
 - **If the player clicks a plate while the pointer is free and that hero is
   Down or barred**: Hero actions refuses the pick with `not_ready`. The
   plate shows Pressed, then jolts, and the say line says why.
@@ -1358,6 +1465,21 @@ eye at 720 lines.
 - **If a later system asks for a lasting piece that would take the lasting
   cover past `lasting_cover_max`**: its document may not add the row until
   this one is changed. That is rule 36's purpose.
+- **If an idle variant is showing when a blow lands**: the hurt picture
+  takes the plate in that frame, and the idle variant and its gaps are
+  dropped. When the rest picture returns, new gaps are drawn (rule 11a).
+  The same holds for any other picture that begins.
+- **If the game is paused** (a panel or notice on top, or the level
+  Stopped): the HUD shows the plates only, its timers are dropped, and a
+  resting plate shows the rest picture itself. An idle variant that was
+  showing is gone in that frame. When the HUD is whole again, new gaps are
+  drawn.
+- **If interface motion is turned off while an idle variant shows**: the
+  rest picture shows in the next frame and no idle variant is shown after.
+  When it is turned on again, idle timing starts afresh with new gaps.
+- **If a hero is in the Grave band** (proposed, ruling R82 (f)): the plate
+  shows `battered` in place of rest, with no idle variants. When the hero
+  leaves Grave upward, rest returns and idle timing starts afresh.
 
 ## Dependencies
 
@@ -1415,7 +1537,7 @@ is written into code. All are *starting figures*.
 | `tide_time` | 0.8 s | 0.4–2.0 s | The rider is still there for the next exchange and muddles it | The size of a blow cannot be read |
 | `knock_time` | 0.12 s | 0.06–0.15 s | 0.15 s is the art bible's limit for a settle | Below two frames at 30 a second the knock is one position |
 | `knock_dist` | 1, 2, 4 for glancing, solid, telling | Each 1–6, and each larger than the one before | The party jumps about the foot of the picture | The three cannot be told apart |
-| `knock_gap` | 0.34 s | The larger of 0.34 s and 1 / `flash_max`, to 1.0 s | A second blow or refusal soon after the first shows no movement | Below 0.34 s a plate can begin more than `flash_max` knocks and jolts a second; not allowed. One gap is shared by both (rule 16) |
+| `knock_gap` | 0.34 s | The larger of 0.34 s and 1 / `flash_max`, to 1.0 s | A second blow, refusal or stagger soon after the first shows no movement | Below 0.34 s a plate can begin more than `flash_max` knocks, jolts and reels a second; not allowed. One gap is shared by all three, and by the cleat with motion off (rules 16 and 17; ruling R83) |
 | `plate_reel_dist` | 6 | Above the largest `knock_dist`, to 10 | Reads as the plate falling off | Cannot be told from a telling knock |
 | `plate_reel_time` | 0.3 s | 0.2–0.5 s | The plate is still moving when the next blow lands | Cannot be told from a knock |
 | `jolt_dist` | 2 | 1–4 | A refusal looks like a blow | Not seen |
@@ -1432,6 +1554,10 @@ is written into code. All are *starting figures*.
 | `clear_w`, `clear_h` | 240, 96 | 200–320, 60–140 | Larger than the pieces can keep out of | The promise is worth little |
 | `lasting_cover_max` | 0.15 | 0.13–0.20 | The picture is no longer the subject | Today's pieces would not pass |
 | `hud_frame_ms` | 0.5 ms | 0.25–1.0 ms | The HUD eats the frame | Cannot be met |
+| `idle_blink_time` | 0.12 s | 0.08–0.2 s | A slow, sleepy blink that draws the eye | The blink is a flicker, or is missed at a low frame rate |
+| `idle_blink_gap_min`, `idle_blink_gap_max` | 3 s, 7 s | 2–5 s, 5–12 s; the least below the most | The faces look dead | Four faces blinking keep catching the eye at the foot of the picture |
+| `idle_glance_time` | 0.9 s | 0.5–1.5 s | A held look seems to mean something | A twitch |
+| `idle_glance_gap_min`, `idle_glance_gap_max` | 8 s, 20 s | 5–12 s, 12–40 s; the least below the most | The faces seldom stir | The row of faces is always moving and looks nervous |
 | `up_cue_auto` | On | On or Off | On: the tick sounds after nearly every act, and the ear may tire of it in a long fight | Off: the automatic change of who is up is silent, and a player who does not watch the plates cannot tell whose press is next (rule 38) |
 
 **What must hold between them.** Checked when the data is loaded; data that
@@ -1459,9 +1585,16 @@ reported.
   `plate_reel_time` > `knock_time`.
 - `knock_gap` ≥ 1 / `flash_max`.
 - `hurt_face_time` ≥ `knock_time`.
+- `idle_blink_gap_min` < `idle_blink_gap_max`, `idle_glance_gap_min` <
+  `idle_glance_gap_max`, `idle_blink_time` < `idle_blink_gap_min` and
+  `idle_glance_time` < `idle_glance_gap_min`.
 - 8 + `msg_w_max` + 12 ≤ 320 − `read_w_max` / 2, so that the messages and
   the read never touch; and 320 + `read_w_max` / 2 + 12 ≤ 640 − 8 −
   `map_slot`.
+- The read (rule 30; ruling R84): 4 + `marks_shown` × `mark_size` + 2 + 2
+  + 6 < `read_w_max`, and the words have what is left (today 200 − 38 =
+  162; at the narrowest `read_w_max`, 160, they have 122). Words longer
+  than their share are fitted by rule 31.
 - Formula 7's intrusion is 0 for every slip of one line.
 - Formula 9's cover is at most `lasting_cover_max`.
 
@@ -1542,11 +1675,12 @@ is not also seen.
 |-------|-------|-------|
 | The hero board | 1, with three upper edges: whole, one bite, two bites and a staple | Oak with brass and iron. Not stone, and not one rail |
 | The portrait frame | 1 | Jointed, chamfered corners. Never an oval, never a gold rim |
-| Portraits | 6 pictures for each hero: rest, acting, hurt, down, ailing, addled | Painted smooth, by one hand. Today's are stand-ins from public-domain museum paintings |
+| Portraits | 11 pictures for each hero: rest, acting, hurt, down, ailing, addled; the four idle variants `rest_left`, `rest_right`, `rest_blink` and `rest_shift`, each lining up with rest exactly (rule 11a); and `battered` (proposed, ruling R82 (f)) | Painted smooth, by one hand. Today's are stand-ins from public-domain museum paintings |
 | The name strip | 1 | Bright brass; old brass cannot be lettered |
 | The action shape | 7 looks of one piece: ready, winding up, held, spent, broken, down, and the strap | The seat, the lozenge, a notch, four collar pieces, four studs, a leather strap |
 | The health tube and the mana tube | 1 each | Glass. Round caps and a drop; pointed caps and a star. The tide mark's rider on the health tube's rail |
 | Condition marks | One for each kind, with a frame for harm and one for boon, pips, a clock of `clock_steps` steps; the tally | Counted in Conditions; drawn at 12 units here |
+| The "steadied" pin | 1 | Brass, 6 by 12 units, in one colour, with no lettering. Last on the read tag (rule 30; ruling R84) |
 | The yoke | 1 | A brass bracket, the brass hand, two places for button pictures |
 | The shield sign | 1 | A brass boss |
 | Slips and the tag | 1 vellum slip that stretches to its words; 1 tag for the read | Torn or cut edges, never a rounded rectangle |
@@ -1852,11 +1986,11 @@ a criterion says otherwise.
   Corm alone **WHEN** it resolves **THEN** plate 2 is driven down 2 units
   and is back within 0.12 s in at most three positions, and no other plate
   moves; a glancing blow drives it 1 and a telling blow 4. And **GIVEN** a
-  solid reach strike on Corm from a test act whose highest harm is 0 and
-  whose jolt is 0, so that its harm taken is 0 (Hits, rule 17; heroes have
-  no immunities) **WHEN** it resolves **THEN** it is not a blow, and plate
-  2's tube, tide mark and portrait do not change and the plate does not
-  move.
+  reach strike that takes Corm Down, and in the same frame a later reach
+  strike that touches Corm and takes nothing, since Corm went Down earlier
+  in that frame (Hits, rule 27; ruling R72) **WHEN** the second resolves
+  **THEN** it is not a blow, and it changes nothing on plate 2: no tube
+  change, no tide mark, no hurt picture and no knock.
 - [ ] **AC-26** (rule 16, Logic) **GIVEN** blows on Corm at 0, 0.1, 0.2 and
   0.34 s **WHEN** they resolve **THEN** the tube drops four times, each in
   its own frame, and a knock begins at 0 and at 0.34 s only.
@@ -2072,10 +2206,15 @@ a criterion says otherwise.
   `hud_frame_ms`, 0.5 ms.
 - [ ] **AC-71** (rule 30, Integration) **GIVEN** a read of a creature that
   bears three conditions and is steadied **WHEN** the tag shows **THEN**
-  after the words it carries the two heaviest conditions' marks at
-  `mark_size`, the tally for the third and the "steadied" pin, all inside
-  `read_w_max`; **GIVEN** a read of a creature that bears none **THEN** the
-  tag carries no mark. **GIVEN** a read that carries no standing, of a
+  4 units after the words it carries the two heaviest conditions' marks at
+  `mark_size`, edge to edge, the tally for the third, 2 wide, with no gap
+  after them, and the "steadied" pin, 6 by 12, 2 units after the tally;
+  and the words' width + 38 is no more than `read_w_max`. **GIVEN** a
+  steadied creature that bears one condition **THEN** the pin stands 2
+  units after its mark; **GIVEN** a steadied creature that bears none
+  **THEN** the pin stands 4 units after the words. **GIVEN** a read of a
+  creature that bears none and is not steadied **THEN** the tag carries no
+  mark. **GIVEN** a read that carries no standing, of a
   creature that is Hurt **WHEN** the tag shows **THEN** it shows the name
   and the hurt word; of one that is not hurt, the name alone.
 - [ ] **AC-72** (rule 38, Integration) **GIVEN** `up_cue_auto` On **WHEN**
@@ -2106,10 +2245,41 @@ a criterion says otherwise.
   **THEN** nothing of the HUD is drawn; **WHEN** "Try again" has loaded
   the room **THEN** the plates show the party built anew, every hero
   Standing with full health and mana, and no plate shows a raise.
+- [ ] **AC-76** (rule 11a, formula 10, Logic; ruling R82) **GIVEN** plate 2
+  resting, with interface motion on and its generator seeded 2 **WHEN** the
+  HUD runs for 120 s of the interface clock, twice **THEN** the two lists of
+  idle variants and the frames they begin in are the same; every blink
+  lasts `idle_blink_time` and every glance `idle_glance_time`; every blink
+  gap is 3 to 7 s and every glance gap 8 to 20 s; no blink shows while a
+  glance shows; and no sound is asked for. **GIVEN** plates 1 and 2, seeded
+  by their slots **THEN** their lists differ. **GIVEN** `rest_left` showing
+  and a blow on that hero **THEN** the hurt picture shows in the frame of
+  the blow; **GIVEN** `rest_blink` showing and the hero's hand entering
+  Winding up **THEN** the acting picture shows in that frame. **GIVEN**
+  interface motion off **THEN** over 120 s only the rest picture shows.
+- [ ] **AC-77** (rule 11a, UI; ruling R82) **GIVEN** each hero's plate at
+  the smallest window **WHEN** each of the rest picture, `rest_left`,
+  `rest_right`, `rest_blink`, `rest_shift` and, while it is proposed,
+  `battered` is shown on it **THEN** a retained screenshot of each is in
+  `production/qa/evidence/`; laid over the rest picture, each idle variant
+  lines up with it exactly and differs only in the eyes, the lids or a very
+  slight change of the face; and a lead signs that the change is very
+  slight.
+- [ ] **AC-78** (rules 16, 17 and 24, States 4, Logic; ruling R83)
+  **GIVEN** a fixed script, kept as a test fixture, of 200 blows, refusals
+  and staggers on Corm's plate at uneven times over 60 s, with interface
+  motion on **WHEN** the movements begun are listed **THEN** no two begin
+  less than `knock_gap` apart and no span of 1.0 s holds more than
+  `flash_max`, 3. **GIVEN** a blow at 0, a stagger at 0.1 s and blows at
+  0.44 and 0.78 s **THEN** the plate knocks at 0, 0.44 and 0.78 and begins
+  no reel, and the hurt picture shows from 0.1 s for at least
+  `plate_reel_time`. **GIVEN** the same with motion off and staggers at 0
+  and 0.2 s **THEN** the cleat shows from 0 for `plate_reel_time` and no
+  second cleat begins at 0.2 s.
 
 **What the `qa-lead` lens found**
 
-- Fifty of the criteria can be automated, because the HUD reads everything
+- Fifty-two of the criteria can be automated, because the HUD reads everything
   from other systems and those can be stood in for. The tests need a way
   to ask the HUD what it drew: each piece's rectangle, look and level in a
   frame. That is rule 40's naming and must be built with the HUD, not
@@ -2135,6 +2305,7 @@ without asking, on the standing instruction to decide and write it down.
 
 | Question | Owner | Deadline | Resolution |
 |----------|-------|----------|------------|
+| Does a hero in the Grave band show `battered` in place of rest (rule 11, row 5)? | The owner | Before the portraits are painted | Open. Proposed by the coordinating agent in ruling R82 (f), not yet seen by the owner. If it stands, Heroes and party's "Grave is shown by the plate, not by a fifth picture" changes with it |
 | Four separate boards, or one rail? This document chooses four, standing together and under half the width (rule 5). Both pictures were sent and neither was answered | The owner | Before `/ux-design` for the HUD | Open. Decided here as four boards |
 | Is this HUD "beautiful" and of the game's world? The owner refused the first interface. No picture exists of this layout: the mock-up's boards stand further apart and it has no yoke, studs, bites or tide mark | The owner, with the art director | Before `/ux-design`: a new picture of the HUD by these rules | Partly answered 2026-12-12. Of the second mock-up the owner said "map and compass looks bad. rest is really cool": the boards, the painted likenesses, the brass shape, the tubes and the slips are the style meant. Still open: this layout has no picture of its own, and the redrawn map is unseen |
 | No numbers on the plates (rule 10). The party games this one looks back to show them. Keep them off, or add an option that letters health and mana on the tubes? | The owner | The combat room's first playtest | Open. Decided here as none |
@@ -2152,7 +2323,7 @@ without asking, on the standing instruction to decide and write it down.
 | Where do captions and the marks that stand for sounds go (rule 36)? | 42 Accessibility options | When 42 is designed | Open |
 | The cues for a hero ready, a broken act and the two bands, and the mark at the edge of the picture for a blow's side | 31 Combat presentation and feedback | When 31 is designed | Answered 2026-12-12 by `design/gdd/combat-presentation-and-feedback.md`: the ready cue at four pitches (its rules 12 and 21), the break cue (19), the two band cues, each once on entering its band (35), and the edge mark, an iron wedge on the left or right edge (29), which has a row in rule 4 here |
 | Heroes and party allows a name of 14 characters. The strip holds about twelve small capitals beside a pick key. Shorten `hero_name_max`, or accept the ellipsis mark on a few names? | Heroes and party, with 19 Party creation | When the UX spec has measured the lettering | Open. Names that do not fit end in the ellipsis mark |
-| Six painted pictures for each hero. How many heroes can a player choose from, and who paints them? Today's are stand-ins from museum paintings in the public domain | The art director, with 19 | Before the vertical slice | Open |
+| Eleven painted pictures for each hero (six before ruling R82's four idle variants and its proposed `battered`). How many heroes can a player choose from, and who paints them? Today's are stand-ins from museum paintings in the public domain | The art director, with 19 | Before the vertical slice | Open |
 | Not drawing a pick key that is not bound (rule 26) departs from Interface foundation's rule 28, which draws the "not bound" tile | 29 Interface foundation's next review | `/design-review` of both documents | Open. Deliberate; both documents say so |
 | A message may now wrap (rule 31). Interface foundation's rule 25 was amended with this document | 29 Interface foundation's next review | `/design-review` of both documents | Open |
 | While a reason shows, an interaction prompt is hidden for two to four seconds (rule 28). Is that ever in the player's way at a door in a fight? | 5 Interaction | When 5 is designed | Open |
@@ -2167,7 +2338,9 @@ without asking, on the standing instruction to decide and write it down.
 | The plate's layout (rule 9a): every part placed on the 74 by 76 board; to fit, the portrait's picture is 38 by 47 (was 48 high), the two marks sit edge to edge, and the tally is a brass bar 2 by 12 at the row's end | The owner, with `ux-designer` | Before `/ux-design` for the HUD | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
 | The yoke stands flush with the plate's right edge, and the bites are 6 wide and 3 deep at x 4–10 and 16–22, so no bite is ever under the yoke (rules 4, 9a, 15) | `ux-designer` | Before `/ux-design` for the HUD | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
 | A raised hero's seat starts at four studs and follows formula 4 over `rise_time`; a raised hero shows no strap (States 3, Edge Cases) | Hero actions, with `ux-designer` | Before `/ux-design` for the HUD | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
-| Knock and jolt share one `knock_gap` per plate (rules 16 and 24), so a plate begins at most `flash_max` of them in a second | `ux-designer` | The combat room's first playtest | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| Knock, jolt and reel share one `knock_gap` per plate (rules 16, 17 and 24), so a plate begins at most `flash_max` of them in a second | `ux-designer` | The combat room's first playtest | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule. Widened 2026-12-12 at the closing check (ruling R83); it stands until the owner overrules it: the reel and, with motion off, the cleat share the gap too; a stagger inside the gap begins no reel and no cleat and is told by the hurt picture, the broken shape and 31's cue (AC-78) |
+| What size and place has the "steadied" pin on the read, and does the tag fit `read_w_max` (rule 30)? | Coordinating agent | — | Decided 2026-12-12 at the closing check (ruling R84); it stands until the owner overrules it: brass, 6 by 12 units, no lettering, last on the tag; the words' width + 4 + `marks_shown` × `mark_size` + 2 + 2 + 6 ≤ `read_w_max` (AC-71) |
+| How tall can the edge frame be (formula 7)? | Coordinating agent | — | Decided 2026-12-12 at the closing check (ruling R88): `frame_h` is 360 to 480 units, the screens from 4:3 to 32:9 (Interface foundation, rule 5) |
 | Rule 7 is read in order, first row that holds, so every level, screen and base mode has one answer; under a panel or notice, or with the world Stopped and no screen, the plates are drawn from what the systems say now | The owner | When the first panel is built | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
 | A prompt is held to `reason_chars` as a reason is, and `reason_chars` is lowered from 36 to 35 so that 35 × 1.4 = 49 fits the 50 a line holds at Large (rule 28, formula 7) | 5 Interaction, with the writer | When 5 is designed | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
 | A single message taller than the stack is shown whole and may reach into the clear middle at Largest; rule 6 now names it as its second accepted case | `ux-designer` | Before `/ux-design` for the HUD | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |

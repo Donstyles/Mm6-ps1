@@ -2035,7 +2035,7 @@ criteria.
   hand is Recovering for `rise_time` (rule 30; ruling R69).
 - [ ] **AC-60** (rule 17, a receiver fallen in the same frame, Integration,
   with Hits, damage and defence) **GIVEN** Aldith's `cut` and Corm's `hew`
-  released in one frame on one stand-in creature, with `cut` issued first
+  released in one frame on a stand-in creature with 5 health, with `cut` issued first
   and killing it, **WHEN** that frame runs, **THEN** the `hew` touches the
   creature and takes nothing from it, "act released" for Corm says it was
   not a whiff, and his recovery is the ordinary 1.8 s, not 2.25 s

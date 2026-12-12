@@ -17,7 +17,7 @@ moment it is held and goes on exactly where it was. It exists so that one
 system, not every system separately, decides what is heard when many things
 happen at once, and so that nothing important is ever carried by sound alone.
 
-> **Quick reference** — Layer: `Foundation` · Priority: `MVP` · Key deps: `Game flow`
+> **Quick reference** — Layer: `Core` · Priority: `MVP` · Key deps: `Game flow`
 
 ## Overview
 
@@ -385,7 +385,10 @@ and `decay_s` and `damping` take the other room's values at once, since the
 echo is not heard at −60 dB.
 While the level in force is Stopped, the echo falls silent within
 `hold_fade` and what is still ringing in it is dropped, not kept; it comes
-back as the sounds that feed it do.
+back as the sounds that feed it do. A Voices sound on the interface clock,
+such as a hero's line, still plays while the level is Stopped, but it does
+not feed the echo then: the echo stays silent until the level is no longer
+Stopped.
 
 **15. Takes and spread.** When a definition has more than one take, one is
 chosen at random each time, never the same one twice running. Each sound is
@@ -446,8 +449,13 @@ importance, not its group. Two lists say who lowers and who is lowered
 (formula 5):
 
 - **Who lowers**: every sound of importance Tell or above that is Playing,
-  in any group, Interface and Music included. A held, sleeping, fading or
-  blocked sound lowers nothing.
+  in any group, Interface and Music included, while its own loudness at the
+  ear is at or above `duck_gain_floor` (0.05). That loudness is worked out
+  before any lowering and before the player's sliders (formula 5). A held,
+  sleeping, fading or blocked sound lowers nothing, and nor does one heard
+  more faintly than the floor. The test is made every frame, so a sound
+  that comes nearer starts to lower the rest when it crosses the floor
+  (ruling R85).
 - **Who is lowered**: every sound of importance Action or Detail in the
   Ambience, Effects and Voices groups, and every music cue of importance
   Action or Detail, cue by cue. A music cue is Detail unless system 37 gives
@@ -720,8 +728,9 @@ record settles that.
 The duck_db formula is defined as:
 
 `duck_db = the lowest duck_depth[importance(s)]` among the sounds `s` that are
-Playing, not blocked, and of importance 3 or more, in any group; `0` when
-there is none.
+Playing, not blocked, of importance 3 or more, in any group, and with
+`ear_gain(s) ≥ duck_gain_floor`; `0` when there is none, where
+`ear_gain(s) = 10 ^ ((level_db + take_db + blocked_db) / 20) × distance_gain`.
 
 It applies, cue by cue, to a sound of importance 1 or 2 in the Ambience,
 Effects, Voices or Music group. For every other sound, and for every
@@ -734,6 +743,8 @@ Interface sound, `duck_db = 0` (rule 19).
 | duck_depth[3] | float | −9 to 0 dB | data file | The lowering a Tell asks for. Starting value −4. |
 | duck_depth[4] | float | −15 to 0 dB | data file | The lowering a Signature sound asks for. Starting value −8. |
 | duck_depth[5] | float | −18 to 0 dB | data file | The lowering a Critical sound asks for. Starting value −10. |
+| ear_gain(s) | float | 0–2.82 | calculated | How loud `s` is at the ear before any lowering and before the player's sliders: formula 6 without `duck_db`, `held_music_db` and the two `slider_gain` terms. `distance_gain` (formula 3) is 1 for a sound with no place in the world. |
+| duck_gain_floor | float | 0.02–0.2 | data file | The faintest a sound may be at the ear and still lower the rest. Starting value 0.05 (about −26 dB). Ruling R85. |
 
 **Output Range:** −10 to 0 dB at the starting values; −18 to 0 dB at most.
 **Example:** wind (Detail) is playing while a creature's wind-up (Tell) and a
@@ -746,7 +757,14 @@ interface clock.
 
 Boundaries worked: with no such sound the result is 0. With every depth at 0
 rule 19 does nothing. Depths are not added, so ten tells at once lower the
-rest by 4 dB, not 40.
+rest by 4 dB, not 40. At the floor: a Tell of level 0 dB, take 0, on the
+Medium profile (`near` 2, `far` 30), has `ear_gain` 0.0625 at 23 m
+(`t = 21 / 28 = 0.75`, `0.25² = 0.0625`), at or above 0.05, so it lowers
+the rest by 4 dB; at 25 m it has 0.032 (`t = 23 / 28`, `0.179² = 0.032`),
+under the floor, so it lowers nothing. A sound exactly at 0.05 lowers. The
+far Tell of the closing check, at 29 m, has 0.0013 and lowers nothing.
+Since the cut arrives within `duck_attack` and lifts over `duck_release`, a
+Tell that wavers across the floor does not make the mix flutter.
 
 Why these depths: 4 dB is enough to lift a tell clear without the player
 noticing the rest dip, since tells are frequent. A fall or a villain's
@@ -848,6 +866,11 @@ refuses it. There is no loop in which a result feeds its own input.
   finishes at the source's last position.
 - **If a tell comes from a creature behind a wall**: it is lowered by
   `blocked_cut` and lowers nothing else. It is still announced (rule 21).
+- **If a tell is far off and heard only faintly**: it plays and is
+  announced (rule 21), but while its loudness at the ear is under
+  `duck_gain_floor` it lowers nothing (rule 19, formula 5; ruling R85). As
+  it comes nearer and crosses the floor, the rest is lowered within
+  `duck_attack`.
 - **If a tell comes from beyond its `far` distance**: it is not started, is
   not announced and lowers nothing. Its owner should give it a longer
   profile if it matters at that distance.
@@ -994,6 +1017,7 @@ heard in a running game.
 | `focus_fade` (Design) | 0.2 s | 0.05–1.0 s | Sound trails on after the window is left | An abrupt stop |
 | `held_music_cut` (Design) | −6 dB | −18 to 0 dB | Towards 0: a held world sounds like play with the effects missing | Deeper: menus are nearly silent |
 | `duck_depth` for Tell, Signature, Critical (Design) | −4, −8, −10 dB | −9 to 0, −15 to 0, −18 to 0 dB | Towards 0: warnings are buried in a busy scene | Deeper: the mix visibly pumps at every tell |
+| `duck_gain_floor` (Design) | 0.05 | 0.02–0.2 | Only a nearer, louder warning lowers the rest; a far one no longer does | A sound heard faintly lowers the mix as much as one at the listener's feet, and the ear hears a dip for nothing |
 | `duck_attack` (Design) | 0.05 s | 0.01–0.20 s | The start of a warning is still covered | Below 0.01 s the dip can click |
 | `duck_release` (Design) | 0.4 s | 0.1–2.0 s | The scene stays thin after a warning | The level jumps back |
 | `party_pan_width` (Design) | 0.6 | 0–1 | The four heroes are easier to tell apart; outer heroes sound far from their plates | At 0 all four sound from the middle |
@@ -1028,6 +1052,9 @@ Knobs that act on each other:
 - The three `duck_depth` values should deepen with importance. If Tell were
   deeper than Critical, a hero's fall would be covered less well than a
   creature's wind-up.
+- `duck_gain_floor` decides which sounds use their `duck_depth` at all. With
+  `falloff_power` raised, a placed warning falls under the floor nearer to
+  the listener (formula 3), so it stops lowering the rest sooner.
 - `held_music_cut` and `duck_depth` are added for the Music group. Their
   ranges allow −36 dB together, which is silence in practice.
 - `party_pan_width` and `pan_width` do nothing while `output_mode` is Mono.
@@ -1341,7 +1368,9 @@ says otherwise. "Silent" means a level below −60 dB.
   falls in a straight line and reaches −60 dB within `room_change_time`, and
   after that the echo reads off: no sound feeds it and its output is
   silent. **WHEN** the pause menu opens in Stone hall, **THEN** the
-  echo's output is silent within `hold_fade`. Evidence: the logged values.
+  echo's output is silent within `hold_fade`, and a hero's voice line on the
+  interface clock asked for while it is open plays but feeds nothing.
+  Evidence: the logged values.
   Whether Stone hall sounds like a stone hall is the owner's to judge by ear
   (Open Questions), not a pass condition here.
 - [ ] **AC-18** (rule 15, Logic) **GIVEN** a definition with three takes and
@@ -1393,6 +1422,16 @@ says otherwise. "Silent" means a level below −60 dB.
   Playing, **THEN** the Effects sound is 10 dB lower within `duck_attack`.
   **GIVEN** an Interface Tell test sound, **THEN** the Detail Effects sound is
   4 dB lower and a Detail Interface sound is not lowered.
+- [ ] **AC-21a** (rule 19 and formula 5, the floor, Logic; ruling R85)
+  **GIVEN** `duck_gain_floor` 0.05, depth −4 dB for a Tell, a Detail Effects
+  sound Playing, and a placed Tell test sound of level 0 dB with no level
+  spread on the Medium profile (`near` 2, `far` 30, `falloff_power` 2),
+  **WHEN** the Tell plays 25 m from the listener (`ear_gain` 0.032, just
+  under the floor), **THEN** the Detail sound is not lowered. **WHEN** the
+  Tell plays 23 m from the listener (`ear_gain` 0.0625, just over the
+  floor), **THEN** the Detail sound is 4 dB lower within `duck_attack`.
+  **GIVEN** the Effects option at step 1, **THEN** both answers are the
+  same: the sliders do not enter the test.
 - [ ] **AC-22** (rule 20, Data and Integration) **THEN** no definition of
   importance Tell or above is a loop. **GIVEN** the combat room with a hero in
   the Grave band, no creature awake, and no press of the player's for 60 s,
@@ -1491,7 +1530,8 @@ Formulas 2, 3, 4 and 5 are covered by AC-13, AC-15, AC-14 and AC-21.
   times, never twice within 0.1 s.
 
 `qa-lead` lens applied by the authoring agent. Every rule from 1 to 27 and
-every formula has a criterion. Two are advisory until the reference machine
+every formula has a criterion; the floor of rule 19 and formula 5 has its
+own, AC-21a (added 2026-12-12 with ruling R85). Two are advisory until the reference machine
 is named (AC-29a, AC-35a), each beside a criterion that can be passed today
 (AC-29, AC-35), and AC-34 is deferred until Settings is written. Whether warnings
 are in fact heard over a busy scene is a matter for the ear and is asked in
@@ -1516,7 +1556,7 @@ answer.
 | Should the game use more than two speakers where the machine has them? This document designs for two. | Technical director and owner | Before Alpha | Open |
 | Will people in the world speak aloud? It decides how much the Voices group has to carry. | 38 People and conversation | When it is designed | Open |
 | Who makes the sounds, and from what? The concept says of sound: "No source identified yet." | Owner, with 37 Music and signature sounds | At the concept's sound proof | Open |
-| The systems index first put this system in the Foundation layer, "depends on no game rule". Its row 36 and its Dependency Map now record that it depends on Game flow and Party movement and camera (hard), and softly on Heroes and party and on 3 World structure and area loading, and leave its layer to the next mapping pass. Should its layer change? The design order is not affected: both are written. | Technical director, at the next `/map-systems` pass | Before `/gate-check` for systems design | Open |
+| The systems index first put this system in the Foundation layer, "depends on no game rule". Its row 36 and its Dependency Map now record that it depends on Game flow and Party movement and camera (hard), and softly on Heroes and party and on 3 World structure and area loading, and leave its layer to the next mapping pass. Should its layer change? The design order is not affected: both are written. | Technical director, at the next `/map-systems` pass | Before `/gate-check` for systems design | Answered 2026-12-12 by the mapping pass of that day: yes. The system sits in the Core layer, because it has hard dependencies on 6 Game flow and 2 Party movement and camera |
 | No frame-time or memory budget is set for sound. Is 0.5 ms a frame right, and how many recordings may be held in memory at once? | Technical director | Before the first story for this system | Open |
 | How is the time from a request to the sound leaving the game measured (AC-29a)? | Technical director | Before the first story for this system | Open. AC-29 tests the same-frame start without it |
 | Does any slow moment want its sounds bent with it (the alternative under rule 8)? | 31 Combat presentation and feedback | When it is designed | Answered 2026-12-12 by 31's rule 48: none does. Revised 2026-12-12 by the coordinating agent's ruling on wind-ups: wind-up sounds on the world clock, a creature's or a hero's, follow world speed so a crest lands on its release (rule 8's exception); every other sound keeps real speed |
@@ -1530,7 +1570,7 @@ Decisions made at revision (each: decided 2026-12-12 at revision after independe
 - A Critical sound is never refused for lack of a voice; among Critical sounds the oldest is weakest (rule 18).
 - A displaced loop fades out, then sleeps; a displaced single sound Ends (rule 18, States and Transitions).
 - Rule 18 compares loudness without the player's volume options.
-- A request may carry `pitch` (0.5 to 2.0, playback speed, spread on top) and `from` (a start point), set only by the definition's owner; a sound built of parts is asked for part by part (rule 1a). The limit by owner is replaced by ruling R59 below.
+- A request may carry `pitch` (0.5 to 2.0, playback speed, spread on top) and `from` (a start point), each taken only where the definition says it takes it, whoever asks (ruling R59); a sound built of parts is asked for part by part (rule 1a).
 - A room sound is one shared echo of three values, `wet_db`, `decay_s` and `damping`, fed at each sound's heard level, with first settings for the five rooms; its tail is dropped on a hold (rule 14).
 - Master at step 0 acts as every group at step 0: single sounds refused, loops sleep.
 - Waits and gaps count at real speed while their clock runs; a slowed world does not stretch them (rule 6). Withdrawn by ruling R28 below.
@@ -1555,3 +1595,7 @@ Decisions made after the second review (each: decided 2026-12-12 after the secon
 Decisions made after the second cross-document run (each: decided 2026-12-12 after the second cross-document run, ruling named; each stands until the owner overrules it):
 
 - A gap counts by name, not by who asks, so a cue that each of several askers is promised states `min_gap` 0 and its asker limits it: Combat presentation and feedback for the cues it limits per hero (its rule 46), the HUD for its tick (its rule 38). No value of this document changes (rule 16; ruling R70).
+
+Decisions made after the closing check (each: decided 2026-12-12 after the closing check, ruling named; each stands until the owner overrules it):
+
+- A sound lowers the rest only while its loudness at the ear, before any lowering and before the player's sliders, is at or above `duck_gain_floor`, 0.05 (safe range 0.02 to 0.2). This answers the closing check's Recommended item on formula 5, a far, faint Tell lowering the mix (rule 19, formula 5, Edge Cases, Tuning Knobs, AC-21a; ruling R85).

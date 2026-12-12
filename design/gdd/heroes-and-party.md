@@ -345,7 +345,8 @@ second when its body is removed.
   that, any call that names the removed bearer is refused. Given a hero or
   the party, the call is refused with the reason "not a creature bearer".
 - For a creature bearer only "stat changed" is announced (rule 19), and it
-  carries that bearer.
+  carries that bearer. It is announced in every state of the party, No
+  party and Building included.
 - Every call about health, mana, Down, standing or restoring is for heroes:
   "change health", "change mana", "spend mana", "restore hero" and the
   question whether a hero is Standing or Down. Given a creature bearer,
@@ -367,7 +368,7 @@ bearer. Any system may add one. It carries:
 | Bearer | Which hero, the party, or which creature |
 | Stat | A stat from the catalogue that this kind of bearer has |
 | Kind | **Flat** (points added or taken) or **percent** (per cent added or taken) |
-| Value | Flat: `flat_limit_low` to `flat_limit_high` (-999 to 999). Percent: `pct_limit_low` to `pct_limit_high` (-100 to 500). Never 0 |
+| Value | Flat: `flat_limit_low` to `flat_limit_high` (-999 to 999), given in the stat's step (whole numbers, or hundredths for a stat of step 0.01). Percent: `pct_limit_low` to `pct_limit_high` (-100 to 500), whole numbers only. Never 0 |
 | Source | The system that added it and which of that system's things it comes from (this ring, that condition) |
 | Stack key | Optional. A word shared by modifiers that must not pile up (rule 15) |
 | Label | The words the hero sheet shows for it |
@@ -376,8 +377,12 @@ bearer. Any system may add one. It carries:
 - One source may hold only one modifier of each kind on each stat of each
   bearer. Adding it again replaces the value instead of adding a second.
 - A source can take away one modifier, or all of its modifiers at once.
+- A source can give several changes in one call, as a list, taken whole or
+  refused whole (rule 16).
 - Refused: a stat that is not in the catalogue or that the bearer does not
-  have; a value of 0, outside the limits, or not a number; and any modifier
+  have; a value of 0, outside the limits, not a number, or not in its
+  domain (a flat value not in the stat's step, a percent that is not
+  whole); and any modifier
   beyond `max_modifiers_per_bearer` (128) on one bearer.
 - There are two kinds and no others. No modifier sets a stat to a fixed
   value, and none multiplies another modifier. A new kind is a change to
@@ -402,8 +407,16 @@ cast twice does not because both casts share one.
 natural value, a base or a modifier changes, lower tiers first. Readers
 never see a stale number.
 
-- A source may make several changes as one. Nothing is announced, and no
-  pool is cut, until all of them are in.
+- A source may make several changes as one by giving them in one call, as
+  a list: modifiers to add, replace or take away, in any mix. There is no
+  group to open or close, so nothing nests and nothing can be left open.
+- The list is taken whole or refused whole. If any change in it would be
+  refused (rule 13), none is made, and the refusal names the first change
+  in the list that failed.
+- When the whole list is in, final values are worked out once, lower tiers
+  first, pools are cut once, and each announcement is made once for each
+  stat that ended different from how it began. A stat that changed and
+  changed back is not announced. (Ruling R86.)
 - When a limit falls below the pool's current value, the pool is cut to the
   limit. Because `max_health` is never below 1, this can never put a
   Standing hero Down.
@@ -452,7 +465,8 @@ both when the player makes a new one and when a save is loaded.
 
 - While building, records are filled in and sources add their modifiers
   (gear from what is worn, conditions from what was saved). Nothing is
-  announced and no pool is cut.
+  announced about the heroes or the party, and no pool is cut. A change to
+  a creature bearer is still announced with "stat changed" (rule 12a).
 - When building ends, every final value is worked out, each pool is held
   to its limit once, a pool that was never set is filled, and "party
   ready" is announced.
@@ -497,7 +511,7 @@ placeholders for the writer.
 | State | Meaning | Entered from | Left for |
 |-------|---------|--------------|----------|
 | No party | No game is in progress (start-up, the title screen). There are no heroes; creature bearers may exist (rule 12a). Every call about heroes or the party except "begin building" is refused. "Add creature bearer", "remove bearer" and every call that names a creature bearer are accepted (ruling R68) | Start-up; Live, when the game returns to the title, or when the combat room's "Try again" builds the party anew (rule 20) | Building |
-| Building | Records are being filled and sources are adding modifiers (rule 20). Nothing is announced; no pool is cut. "Raise natural" is accepted (19 uses it while making a party) and announces nothing. The three pool calls, "restore hero" and "restore party" are refused, because a pool in this step comes only from the record (rules 8 and 20) | No party | Live, when building ends; No party, when the build is refused |
+| Building | Records are being filled and sources are adding modifiers (rule 20). Nothing is announced about the heroes or the party; no pool is cut. A change to a creature bearer is announced with "stat changed", as in every state (rule 12a). "Raise natural" is accepted (19 uses it while making a party) and announces nothing. The three pool calls, "restore hero" and "restore party" are refused, because a pool in this step comes only from the record (rules 8 and 20) | No party | Live, when building ends; No party, when the build is refused |
 | Live | Normal play. Every rule applies | Building | No party |
 
 Loading a save during play goes Live, No party, Building, Live, and so does
@@ -590,6 +604,16 @@ where `round_step(x) = floor(x / step + 0.5) * step`.
 A stat with step 0.01 is held and worked out as a whole number of
 hundredths (5.00 is held as 500), so a true half-step is always rounded up
 and never lost to the inexactness of fractions.
+
+The product is worked out in whole numbers too. Flat values are in the
+stat's step and percent values are whole (rule 13), so `(base + flat_total)`,
+counted in steps, is multiplied by `max(0, 100 + pct_total)`, and the result
+is divided by 100 with a half rounded up. This is the same as `round_step`
+above, with no fraction on the way. Example: (18 + 3) × 90 = 1,890, and
+1,890 / 100 = 18.9, which rounds to 19. For a speed of 5.00 (500
+hundredths) with +30%: 500 × 130 = 65,000, and 65,000 / 100 = 650, so 6.50.
+For a whole stat of 35 with +30%: 35 × 130 = 4,550, and 4,550 / 100 = 45.5,
+a true half step, which rounds up to 46.
 
 **Variables:**
 
@@ -1062,9 +1086,13 @@ Nothing in this table may be shown by colour alone.
   portrait, never by a colour. So no calling has a colour either. If a
   calling is marked on a plate or a sheet, the mark is a shape.
 - Portraits change by swapping whole painted pictures. Nothing in a face is
-  animated. The states are the art bible's minimum set: rest, acting, hurt
-  and down. This document asks for no further state: Grave is shown by the
-  plate, not by a fifth picture.
+  animated. A portrait set has eleven pictures: rest and its four idle
+  variants (`rest_left`, `rest_right`, `rest_blink`, `rest_shift`), acting,
+  hurt, ailing, addled, battered and down (ruling R82). Which picture shows
+  when is the HUD's (`design/gdd/hud.md`, rules 11 and 11a). Grave is shown
+  by the plate and, as proposed by the coordinating agent and not yet seen
+  by the owner, by the battered picture in place of the resting one (R82,
+  part f).
 - The two bars keep fixed places, a fixed icon each and different end
   shapes, so they can be told apart without colour.
 - Nothing grows on a hero or on the party's kit, at any health, in any
@@ -1089,7 +1117,7 @@ Nothing in this table may be shown by colour alone.
 
 | Asset | Count for the first party | Later |
 |-------|---------------------------|-------|
-| Portrait sets, each of four pictures (rest, acting, hurt, down) | 4 sets, 16 pictures | Enough sets for a real choice in 19. The number is the art director's to budget |
+| Portrait sets, each of eleven pictures (rest, `rest_left`, `rest_right`, `rest_blink`, `rest_shift`, acting, hurt, ailing, addled, battered, down; ruling R82) | 4 sets, 44 pictures | Enough sets for a real choice in 19. The number is the art director's to budget |
 | Voice sets, each of at least three sounds (hurt, fall, rise) | 2 sets, shared between the four heroes | One per portrait set, if the audio budget allows |
 | Calling marks, told apart by shape | 4 (Warden, Hewer, Outrider, Scrivener) | 6 |
 | Cues: Hurt, Grave, fall, rise, heal, attribute raised | 6 | The same |
@@ -1346,7 +1374,11 @@ new report names the reason and the value in question.
   added in (all 24 orders). **GIVEN** percents that add up to -100,
   **THEN** final Brawn is 1. **GIVEN** natural Brawn 5, a flat -9 and
   percents adding up to -250, **THEN** final Brawn is 1. **GIVEN** natural
-  Brawn 37 and a percent of -50, **THEN** final Brawn is 19.
+  Brawn 37 and a percent of -50, **THEN** final Brawn is 19. **GIVEN** a
+  whole test stat with base 35 and a percent of +30, **THEN** its final value
+  is 46 (4,550 over 100 is 45.5, a half step, rounded up in whole numbers).
+  **WHEN** a percent of +12.5 or a flat of +0.5 is added to a whole stat,
+  **THEN** it is refused.
 - [ ] **AC-17** (rule 15, Logic) **GIVEN** percents of +10 and +15 on one
   stat with one stack key, **THEN** the total counted is 15. **WHEN** the
   +15 is removed, **THEN** the total is 10 at once. **GIVEN** flats of +5
@@ -1361,9 +1393,14 @@ new report names the reason and the value in question.
   **THEN** the limit is 108, health is 108 and "health changed" is
   announced with the reason "limit". **WHEN** the ring is added again,
   **THEN** health is still 108. **GIVEN** the ring worn, **WHEN** it is
-  swapped for a ring of +3 Grit as one change, **THEN** "stat changed" is
-  announced once for Grit (18 to 19) and once for `max_health`, and no pool
-  is cut.
+  swapped for a ring of +3 Grit in one call, as a list (take away the +2,
+  add the +3), **THEN** both changes are made, final values are worked out
+  once, "stat changed" is announced once for Grit (18 to 19) and once for
+  `max_health`, nothing is announced for the +2 coming off alone, and no
+  pool is cut. **GIVEN** the +3 ring worn, **WHEN** a list is given that
+  takes it away and adds a flat of 0 on Grit, **THEN** the list is refused
+  whole, the refusal names the second change, the +3 ring is still on,
+  and nothing is announced (ruling R86).
 - [ ] **AC-19** (rule 17, Logic) **GIVEN** the hero of AC-16, **WHEN** the
   breakdown of Brawn is asked for, **THEN** it lists the base 18, four
   modifiers each with label, value and source, three marked as counting
@@ -1463,8 +1500,10 @@ new report names the reason and the value in question.
   **GIVEN** No party, **WHEN** "add creature bearer" is called with a base
   of 40 for `t`, **THEN** a bearer is given back and its final `t` is 40;
   **WHEN** a test source then puts a flat +10 on its `t` and "remove bearer"
-  is called with it, **THEN** both are accepted (ruling R68). **WHEN** the
-  same is done while the party is Building, **THEN** both are accepted too.
+  is called with it, **THEN** both are accepted and "stat changed" is
+  announced once, carrying that bearer, 40 and 50 (ruling R68). **WHEN** the
+  same is done while the party is Building, **THEN** both are accepted too,
+  and "stat changed" is announced once in the same way.
 - [ ] **AC-32** (Tuning Knobs, Config/Data) **GIVEN** data with
   `attr_natural_max` 70 and `attr_final_max` 60, **WHEN** it is loaded,
   **THEN** it is refused and the report names both knobs.
@@ -1509,3 +1548,4 @@ the answer.
 | Decisions made at the cross-document review | Coordinating agent | Made | Each decided 2026-12-12 at the cross-document review; each stands until the owner overrules it. (a) Ruling R36: in the combat room Game flow's stand-in Defeat hears "party down" and is a second caller of "restore party" (rules 10 and 21; Game flow's rule 11b), so Game flow depends on this system softly. (The second caller was withdrawn by ruling R69, in the row for the second cross-document run below; the soft dependency stands.) (b) Ruling R37: in the first room the raise of the Player Fantasy is Hero actions' rule 24a, a draught that changes health. (c) Input and bindings depends on this system softly, for one `hero_pick` per slot; this system depends softly on 29 Interface foundation and on nothing else (Dependencies). |
 | Decisions made after the second review | Coordinating agent | Made | Decided 2026-12-12 after the second review (ruling R46); it stands until the owner overrules it. The catalogue serves creature bearers too. Two calls, "add creature bearer" (with the kind's stat bases from 13's roster) and "remove bearer" (drops it with every modifier on it), are made by Creature behaviour when a creature is made and when its body is removed. For a creature bearer only "stat changed" is announced; every call about health, mana, Down, standing or restoring refuses a creature bearer by name (rules 12, 12a and 19; AC-31). Ruling R8 stands. |
 | Decisions made after the second cross-document run | Coordinating agent | Made | Each decided 2026-12-12 after the second cross-document run; each stands until the owner overrules it. (a) Ruling R68: "add creature bearer", "remove bearer" and every call that names a creature bearer are accepted in every state of the party, No party, Building and Live; only the calls about heroes are refused while there is no party (rule 12a, States and Transitions; AC-28, AC-31). (b) Ruling R69: Game flow's stand-in Defeat no longer calls "restore party"; its "Try again" builds the first party anew in the building step, as the room's launch does (rules 20 to 22; Game flow's rule 11b; AC-33). This replaces the second caller named in (a) of the cross-document review's row; "restore party" is 15's alone. (c) The Player Fantasy's raise is a draught given from the stopped pause screen (Hero actions' rule 24a), and the three seconds are the raised hero's `rise_time` afterwards (wording only, from the second cross-document run). |
+| Decisions made after the closing check | Coordinating agent | Made | Each decided 2026-12-12 after the closing check; each stands until the owner overrules it. (a) Ruling R86: several changes made as one are given in one call, as a list, taken whole or refused whole; final values are worked out once and each stat that ended different is announced once (rules 13 and 16; AC-18). (b) Flat values are in the stat's step and percents are whole, and formula 1's product is worked out in whole numbers (rule 13, formula 1; AC-16); this answers the closing check's Recommended item on rule 13 and formula 1. (c) Ruling R82: a portrait set has eleven pictures, and Grave may also be shown by `battered` (Visual/Audio Requirements). |

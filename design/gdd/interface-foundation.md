@@ -202,8 +202,10 @@ nearer one, so that edges stay sharp.
 
 **3. The canvas.** The canvas is the screen measured in units (formula 2). It
 is at least 640 by 360 units, and exactly that in one direction: 640 by 360 on
-a 16:9 screen, wider on a wider screen, taller on a taller one. The world
-picture always fills the whole screen. There are never bars.
+a 16:9 screen, wider on a wider screen, taller on a taller one. On the
+supported shapes (rule 5) it runs from 640 by 480 units (4:3) to 1280 by 360
+(32:9). The world picture always fills the whole screen. There are never
+bars.
 
 **4. Two frames.** A piece is placed against one of two frames, never against
 screen pixels.
@@ -224,6 +226,13 @@ are never a turn of the head apart.
 screen pixels, and cannot be made smaller. On a display smaller than that the
 game still runs, with a unit of less than 2 screen pixels, and the options
 screen says that the lettering is below a comfortable size.
+
+The game is laid out and tested for screen shapes from 4:3 to 32:9, so for a
+canvas from 640 by 480 to 1280 by 360 units. The edge frame is therefore 360
+to 480 units high. On a shape outside these (taller than 4:3 or wider than
+32:9) the game still runs, the world picture still fills the screen with no
+bars, and every piece keeps its anchor by formula 3. Nothing more is promised
+there, and nothing is tested (ruling R88).
 
 #### The pieces
 
@@ -515,6 +524,7 @@ choices. It must be answered before anything else on the display takes input.
   loading screen, whose own input context takes no input.
 - While the world is running, a notice is shown only in answer to a press the
   player has just made, such as `use` on a shrine; the asker names the press.
+  "Just made" means read on the frame of the ask or on the frame before.
   Nothing the game does by itself may stop a running world with a notice. It
   uses the message line, or waits for the next screen. Why: Pillar 4, and Game
   flow's rule 13, "No system may add a mode that the game enters by itself
@@ -528,7 +538,11 @@ choices. It must be answered before anything else on the display takes input.
 - If the screen that raised a notice is closed from outside, the notice is
   dropped unanswered. Nothing changes, and its owner is told it was dropped.
 - A notice may ask to be answered by **any input**: the first meaningful input
-  from any device answers it and does nothing else. This is for "controller
+  from any device answers it and does nothing else. Meaningful input is what
+  Input and bindings' rule 9 counts: a key or button press, a wheel notch, a
+  stick pushed past `switch_stick_min`, or the mouse moved past
+  `switch_mouse_min` within `switch_window`. Smaller stick or mouse movement
+  does not answer it. This is for "controller
   lost" (Game flow, rule 17), where the player may have no working controller
   to choose with. An any-input notice has exactly one choice, and that choice
   is its safe choice.
@@ -554,7 +568,8 @@ never takes focus and never stops the world.
   further line of that slip. It is never cut (the HUD's rule 31, added
   2026-12-12).
 - A message waiting when a sheet opens is shown after the sheet closes. A
-  message showing when a base mode changes is dropped.
+  message showing or waiting when a base mode changes is dropped (ruling
+  R88).
 
 #### Prompts and button pictures
 
@@ -810,7 +825,10 @@ way, quickly, and then they are still.
 - A pressed piece shows its Pressed look for `press_time` and returns.
 - Nothing fades in or out, blurs, bounces, overshoots, spins or glows.
 - Nothing flashes more than `flash_max`, three, times in a second, and no flash
-  is larger than the piece it belongs to.
+  is larger than the piece it belongs to. A flash is a piece, or a part of it,
+  going brighter and back, or showing and hiding, as the text bar in a field
+  blinks. A mark that turns or moves and keeps its brightness, such as the
+  working mark, is not a flash.
 - With the player's **interface motion** option off, screens arrive in place
   and no piece moves or shakes.
 
@@ -867,7 +885,7 @@ focus first, rule 13); Pressed from either Unavailable state.
 |---|---|---|---|
 | Closed | The start; or it was closed | Its owner asks for it, or Game flow enters its mode | Not drawn. Its remembered focus and page are kept if it asked for that. |
 | Asked | Its owner asked this system, which asked Game flow | Game flow answers in the same frame: yes (to Arriving on the next frame) or no (to Closed); or the yes is displaced later in the same frame by a request of higher priority (to Closed; Game flow, rule 8) | Nothing is drawn yet. On a displaced yes its owner is told "displaced" and treats it as a no. |
-| Arriving | Its mode came into effect | `arrive_time` has passed; or it is closed | Drawn whole, settling into place (formula 9). Focus is set and input is live from the first frame. |
+| Arriving | Its mode came into effect | `arrive_time` has passed (to Open); or a notice or another screen goes on top (to Covered; it goes on settling beneath for what is left of `arrive_time`); or it is closed | Drawn whole, settling into place (formula 9). Focus is set and input is live from the first frame. |
 | Open | The arrival is done | Another screen or a notice goes on top (to Covered); or it is closed | On top. Takes input. |
 | Covered | A screen or notice is above it | Everything above it has closed (to Open); or it is closed from outside | Takes no input. A sheet above hides it; a panel or notice above leaves it in view with its focus drawn at Rest. |
 
@@ -898,9 +916,9 @@ unchanged between the two typing states.
 
 | State | Entry Condition | Exit Condition | Behavior |
 |---|---|---|---|
-| Waiting | It was asked for while `message_lines_max` were showing, or while a sheet was open | A line is free and no sheet is open | Not drawn. Keeps its order. |
+| Waiting | It was asked for while `message_lines_max` were showing, or while a sheet was open | A line is free and no sheet is open (to Showing); or the base mode changes (to Gone; ruling R88) | Not drawn. Keeps its order. |
 | Showing | A line is free | Its time has passed (formula 6); or the base mode changes | Drawn on its plate. Its time runs on the interface clock, so it also runs behind a panel. |
-| Gone | Its time passed, or it was dropped | Not applicable | Removed in one frame. |
+| Gone | Its time passed, or it was dropped (while Showing or Waiting, when the base mode changed) | Not applicable | Removed in one frame, or, if it was Waiting, never drawn. |
 
 A message asked for again while it is Showing restarts its time and does not
 show twice.
@@ -991,14 +1009,19 @@ The canvas formulas are defined as:
 | ui_scale | float | 1.0–12.0 | formula 1 | Screen pixels to a unit. |
 
 **Output Range:** canvas_w is 640 or more and canvas_h is 360 or more, and one
-of the two is exactly its frame's figure. Neither is rounded.
+of the two is exactly its frame's figure. Neither is rounded. On the
+supported shapes, 4:3 to 32:9 (rule 5), canvas_h is 360 to 480 and canvas_w
+is 640 to 1280. Outside them the formulas still hold and give a taller or
+wider canvas; nothing is tested there.
 **Example:** 2560 by 1080 with ui_scale 3.0: canvas 853.3 by 360. 1680 by 1050
 with ui_scale 2.625: canvas 640 by 400. 1366 by 768 with ui_scale 2.133: canvas
 640.3 by 360.
 
 Boundaries worked: because ui_scale is the smaller of the two ratios, the
 direction that set it comes out at exactly 640 or 360 and the other is never
-less. No screen pixel is left over, so the canvas has no offset.
+less. No screen pixel is left over, so the canvas has no offset. At the ends
+of the supported shapes: 1920 by 1440 (4:3) with ui_scale 3.0 gives 640 by
+480; 5120 by 1440 (32:9) with ui_scale 4.0 gives 1280 by 360.
 
 ### 3. The two frames
 
@@ -1015,20 +1038,25 @@ The frame formulas are defined as:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| canvas_w, canvas_h | float | 640 and up; 360 and up | formula 2 | The canvas. |
+| canvas_w, canvas_h | float | 640 and up; 360 and up (640 to 1280; 360 to 480 on the supported shapes, rule 5) | formula 2 | The canvas. |
 | frame_w, frame_h | int | 640; 360 | fixed by this design | The sheet frame. |
 
 **Output Range:** edge_w is always 640: formula 2 makes one side of the
 canvas exactly its frame figure, so either canvas_w is 640 or canvas_h is
 360 and canvas_h × 16 / 9 is 640. The edge frame is edge_w by
-canvas_h units with its left edge at edge_x. The sheet frame is 640 by 360
+canvas_h units with its left edge at edge_x; on the supported shapes it is
+360 to 480 units high, and edge_x runs from 0 (4:3) to 320 (32:9). Outside
+them the formulas still hold. The sheet frame is 640 by 360
 with its top left at (sheet_x, sheet_y). All four results are 0 or more.
 **Example:** 3440 by 1440 (canvas 860 by 360): edge_w = min(860, 640) = 640,
 edge_x = 110; sheet_x = 110, sheet_y = 0. 1280 by 800 (canvas 640 by 400):
 edge_w = min(640, 711.1) = 640, edge_x = 0; sheet_x = 0, sheet_y = 20. 1680 by
 1050 has the same canvas as 1280 by 800 and gives the same four figures.
 
-Boundaries worked: on every 16:9 screen both frames are the whole canvas. The
+Boundaries worked: at 4:3 (canvas 640 by 480) edge_w = min(640, 853.3) =
+640, edge_x 0, sheet_x 0, sheet_y 60. At 32:9 (canvas 1280 by 360) edge_w =
+min(1280, 640) = 640, edge_x 320, sheet_x 320, sheet_y 0. On every 16:9
+screen both frames are the whole canvas. The
 edge frame is never narrower than the sheet frame, because canvas_h is at
 least 360 and 360 x 16 / 9 is 640.
 
@@ -1238,6 +1266,12 @@ never overshoots. The art bible's limit is 0.15 s, the top of the range.
 - **If the screen is very wide** (3440 by 1440): the canvas is 860 by 360 and
   the edge frame is the middle 640 units, so the HUD stays in the middle
   sixteen ninths. The world picture still fills the whole screen.
+- **If the screen is taller than 4:3 or wider than 32:9** (2048 by 2048, or
+  7680 by 1080): the game runs. The world picture fills the screen with no
+  bars, the canvas is taller than 480 or wider than 1280 units by formula 2,
+  the sheet frame is centred and every piece keeps its anchor on the edge
+  frame by formula 3. Nothing more is promised, and nothing is tested there
+  (rule 5; ruling R88).
 - **If the display is smaller than 1280 by 720**: the unit is less than 2
   screen pixels, the default text size is the smallest that meets the floor
   (formula 5), and the options screen carries a line saying the lettering is
@@ -1487,8 +1521,9 @@ Knobs that act on each other:
   it lands. With the starting values it comes 6 units in 0.12 s, seven frames
   at 60 frames a second.
 - `focus_cue_gap` and Input and bindings' `nav_repeat_interval` (0.10 s): the
-  gap in force is the smaller of the two (rule 41), so a held direction never
-  loses ticks, whatever either is set to inside its range.
+  gap in force is the smaller of the two (rule 41), so a held direction ticks
+  at each step, whatever either is set to inside its range. A step that falls
+  one frame early may lose its tick to that frame's jitter (rule 41).
 - `block_w_min`, `block_w_max` and the reading face: all three are set together
   by formula 8.
 - `body_floor_div` and `body_px_min`: the larger of the two floors governs
@@ -1534,8 +1569,9 @@ Nothing in this table is told by colour alone or by sound alone.
 
 **What must be drawn or made.** Every piece is painted as a made thing under
 one light from the upper left, by the art bible's rules. Each is painted once
-at 6 screen pixels to a unit, the size for 2160 lines, and scaled down
-smoothly for smaller screens (*starting figure*). This is more art than the
+at 12 screen pixels to a unit, the size for 4320 lines and the largest
+`ui_scale` of formula 1, and scaled down smoothly for smaller screens, so it
+is never scaled up (rule 1) (*starting figure*). This is more art than the
 first design's flat plates needed: every piece, and every state of it, is a
 small painting.
 
@@ -1590,7 +1626,7 @@ this document confirms their figures. The rest are this system's own.
 | A change of text size or language: to the words set again | 100 | 6 frames | |
 
 These figures do not include the delay of the player's screen or device. The
-frame counts are the criterion: a count of frames from the frame an input is
+frame counts are the criterion (AC-68): a count of frames from the frame an input is
 read, which holds on any machine. The times in milliseconds are ADVISORY until
 the reference machine is named in the Milestone 1 architecture record
 (performance budget).
@@ -1901,7 +1937,10 @@ checked to within one frame.
   this frame or the last, **WHEN** a system asks for a notice, **THEN** nothing
   is drawn, the world clock goes on and the asker is told it was dropped.
   **GIVEN** the same request naming a `use` press read on this frame, **THEN**
-  the notice shows on the next frame and the world clock stops.
+  the notice shows on the next frame and the world clock stops. **GIVEN** the
+  same request naming a `use` press read on the frame before, **THEN** the
+  same. **GIVEN** a `use` press read two frames before, **THEN** nothing is
+  drawn and the asker is told it was dropped.
 - [ ] **AC-36** (formula 6, Logic) **GIVEN** the starting values, **THEN** a
   message of 39 characters shows for 3.84 s, one of 5 characters for 2.0 s and
   one of 120 characters for 8.0 s.
@@ -2001,8 +2040,14 @@ checked to within one frame.
 **Cues, motion and time**
 
 - [ ] **AC-55** (rule 41, Integration) **GIVEN** each of the ten moments of rule
-  41 in turn, **THEN** Sound playback and mix is asked for exactly one
-  Interface sound. **GIVEN** focus moved three times within 0.04 s, **THEN**
+  41 in turn, each caused as follows: focus moved by `navigate` down a test
+  list; an act confirmed by `confirm` on a usable button; `back` by `back` on
+  a test sheet; a refusal by `confirm` on an Unavailable button; a page
+  changed by a tab press; a value stepped by right on a stepper; a character
+  typed by a key of the letter board; a screen arrived by an `open_` action
+  while exploring; a notice raised by a `use` press while exploring; a
+  message shown by a test system's ask, **THEN** Sound playback and mix is
+  asked for exactly one Interface sound. **GIVEN** focus moved three times within 0.04 s, **THEN**
   one focus cue is asked for. **GIVEN** a screen definition that removes the
   refusal cue, **THEN** it is refused.
 - [ ] **AC-56** (rule 43, Integration) **GIVEN** a panel open and the world
@@ -2016,7 +2061,9 @@ checked to within one frame.
   shows the whole sheet, none shows its content below its place, and no world
   pixel is visible inside the canvas on any arrival frame.
 - [ ] **AC-58** (rule 42, Logic) **GIVEN** every piece in the kit, **THEN** none
-  is defined to blink or flash more than three times in a second.
+  is defined to blink or flash more than three times in a second, counting
+  as a flash what rule 42 counts. The working mark, which turns 8 times a
+  second and keeps its brightness, passes.
 - [ ] **AC-59** (rule 44, Integration) **GIVEN** each piece on the kit sheet, in
   its usable and its Unavailable state, **WHEN** `confirm`, `back`,
   `secondary` and a tab action are pressed in turn, **THEN** each press
@@ -2067,6 +2114,30 @@ checked to within one frame.
   is pressed, **THEN** the draft is "A"; **WHEN** the right bumper is
   pressed, **THEN** the board shows its next page. **WHEN** `back` is
   pressed, **THEN** the board closes and the live context is Conversation.
+- [ ] **AC-68** (Game Feel, Input Responsiveness, Integration) **GIVEN** a
+  test sheet open, counting frames from the frame an input is read, **THEN**
+  the brass hand is on the new piece within 3 frames of a `navigate` press;
+  the Pressed look and its cue show within 3 frames of a `confirm` press; a
+  click acts within 3 frames of its release; the sheet is gone within 3
+  frames of `back` at its last level; and the words are set again within 6
+  frames of a change of text size or language. **GIVEN** exploring, **THEN**
+  a screen opened by an `open_` press is drawn within 6 frames of it.
+- [ ] **AC-69** (rules 3 and 5, formulas 2 and 3, the supported shapes,
+  Logic; ruling R88) **GIVEN** 1920 by 1440 (4:3), **THEN** ui_scale is 3.0,
+  the canvas 640 by 480, edge_w 640, edge_x 0, sheet_x 0 and sheet_y 60, so
+  the sheet frame is centred; and the test piece of AC-05 anchored to the
+  edge frame's top right corner has its right edge at 632 units and its top
+  at 8, and anchored bottom centre has its bottom at 472 and its centre at
+  320. **GIVEN** 5120 by 1440 (32:9), **THEN** ui_scale is 4.0, the canvas
+  1280 by 360, edge_w 640, edge_x 320, sheet_x 320 and sheet_y 0; the same
+  piece anchored top right has its right edge at 952 units and its top at
+  8, and anchored bottom centre has its centre at 640.
+- [ ] **AC-70** (rule 25, a waiting message and the base mode, Integration;
+  ruling R88) **GIVEN** `message_lines_max` 3, three messages showing and a
+  fourth waiting, **WHEN** the base mode changes, **THEN** all four are
+  dropped, and the fourth is never drawn, then or later. **GIVEN** the same
+  four, **WHEN** a test sheet opens and closes instead, **THEN** the fourth
+  still shows after it closes (AC-64).
 
 ## Open Questions
 
@@ -2121,3 +2192,4 @@ answer.
 | What happens to the later of two acts in one frame? | Coordinating agent | After the second review | Decided 2026-12-12 after the second review (ruling R62): it is dropped silently, with no cue and no outcome, and is one of the silent cases of rule 44 (rules 16, 41 and 44; AC-23). Stands until the owner overrules it. |
 | Where does a fresh `navigate` go at the end of a list or grid? | Coordinating agent | After the second review | Decided 2026-12-12 after the second review (ruling R63): a named neighbour wins, then the nearest piece by formula 4; only when neither gives a piece does a list wrap to its other end and a grid to the far end of the same column or row; a repeat never wraps (rule 12; AC-16). Stands until the owner overrules it. |
 | Does Game flow depend on this system, and which screens of the combat room are this kit's? | Coordinating agent | After the second cross-document run | Decided 2026-12-12 after the second cross-document run (ruling R76): each depends on the other. Game flow depends on this system softly: the notices of its rules 17 and 18 and the combat room's bare screens are drawn with this kit (Dependencies). The bare pause screen with its draught rows and the stand-in Defeat's bare screen are panels of this kit, owned by Game flow (its rules 11 and 11b; rulings R36 and R37; rule 10 here). Stands until the owner overrules it |
+| What is the tallest and the widest screen the interface is laid out for, and what happens to a message that is waiting when the base mode changes? | Coordinating agent | After the closing check | Decided 2026-12-12 after the closing check (ruling R88): shapes from 4:3 to 32:9, so a canvas from 640 by 480 to 1280 by 360 units and an edge frame 360 to 480 units high; outside them the game runs and pieces keep their anchors, with nothing more promised or tested (rules 3 and 5, formulas 2 and 3, Edge Cases, AC-69). A waiting message is dropped when the base mode changes, as a showing one is (rule 25, States table 5, AC-70). Two choices made at the closing check stand by R88: a held direction ticks at each step and a step one frame early may lose its tick (rule 41), and interface art is painted at 12 screen pixels to a unit so that it is only ever scaled down (Visual/Audio Requirements). Stands until the owner overrules it. |

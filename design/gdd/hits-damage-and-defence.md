@@ -256,8 +256,9 @@ clock.
 - Each step, its whole path from where it was to where it is going is tested,
   so it cannot pass through anything however long the step.
 - It stops at the first of these on its path: the world's solid ground and
-  walls; a receiver that its sides let it harm and that can be harmed; the
-  end of its range. Against the first and the last it is **spent** and harms
+  walls; a receiver that its sides let it harm and that can be harmed, or
+  that died or went Down earlier in the same frame (it is touched and takes
+  nothing, rule 27); the end of its range. Against the first and the last it is **spent** and harms
   nobody. Against a receiver it resolves on that receiver alone.
 - It passes through receivers it cannot harm. A creature's arrow is not
   stopped by the creature in front of it.
@@ -322,8 +323,12 @@ falls on heroes who are Standing, by the strike's "falls on":
 Each hero who takes it takes the whole blow, with their own roll for quality
 and their own armour. The harm is not shared out.
 
-A hero who is Down is never chosen (Heroes and party, rule 9). If no hero is
-Standing the party is not touched at all.
+A blow on `one` chooses among the heroes who are Standing at that moment, and
+`all` falls on those heroes, so a hero who is Down, or who went Down earlier
+in the same frame, is never chosen (Heroes and party, rule 9). If no hero is
+Standing the party is not touched at all. "Touched, takes nothing" (rule 27)
+applies only to a direct strike that names the hero, and to a shot that
+meets a hero put Down earlier in the same frame (rule 8).
 
 Which slot a hero stands in, and which way the party faces, make no
 difference to who is hit. The first draft put the heroes in two rows and let
@@ -524,7 +529,9 @@ its cause. This system sets what they cost.
   direct strike of the `bodily` kind that ignores armour and wards and rolls
   nothing), but with the reason `return`, not `fall`, and never take
   a hero below 1 health (formula 8). `stuck`, for a body held inside
-  something solid, costs nothing: that is the world's mistake, not the
+  something solid, or for a body sliding off a creature's top with no room
+  on the side it came from (Party movement and camera, rule 17 and rule 14;
+  ruling R71), costs nothing: that is the world's mistake, not the
   player's. A cause added to that list later costs nothing until this rule
   names it.
 - The two are priced differently on purpose. A fall takes the party
@@ -841,7 +848,7 @@ The hero_chance formula is defined as:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| standing | int | 0–4 | calculated | How many heroes are Standing (Heroes and party, rule 9) |
+| standing | int | 0–4 | calculated | How many heroes are Standing at the moment of the blow, a hero put Down earlier in the same frame not counted (Heroes and party, rule 9; rule 14) |
 | covering | int | 0–4 | calculated | How many Standing heroes Hero actions has marked as covering (rule 14) |
 
 **Output Range:** 0 to 1 for each hero. The chances of the Standing heroes

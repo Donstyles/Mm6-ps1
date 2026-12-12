@@ -1236,6 +1236,7 @@ heard, not how the HUD lays it out.
 | A condition is not laid: slipped | Nothing more than the glancing blow's own mark (Hits, damage and defence) | Nothing more | Low |
 | A condition is not laid: immune | A "shrugged off" mark at the bearer, the same shape as Hits, damage and defence's immunity mark | A dull, short refusal cue | High. The player must learn it |
 | A condition is not laid: steadied | On a creature, a flat pale puff at it; on a hero, a message from the HUD. It must be shown on a creature as on a hero (rule 15). *Changed 2026-12-12 by 31's rule 43* | A short firm cue | Medium |
+| A condition is not laid: `modifier refused` | Nothing. It is noted for the team, not shown: it means a full bearer or a fault in data, not something the player did (HUD, the message line; Combat presentation and feedback, rule 43; ruling R47) | Nothing | None |
 | A tick | The mark does not change: a mark changes only when this system announces a change to it (HUD, rule 27). On a hero the health tube falls, which is the HUD's. On a creature a tick adds nothing to be seen; its drip keeps its own timer (Combat presentation and feedback, rule 44). *Changed 2026-12-12 by ruling R31* | `cond.tick`, or `cond.tick.hero` on a hero (31's rule 44): a soft cue of harm taken, quieter than a blow and never louder at dire. It is not a warning and is never the laying cue again: Sound playback and mix's rule 20 allows no warning that repeats on a timer. Combat presentation and feedback may leave it out | Medium |
 | The clock loses a step | The mark's fill drops one step of `clock_steps` | Nothing | Low |
 | A condition is renewed or replaced | The clock goes back to full; on replacement the pips change (HUD, rule 27) | Nothing. The laying cue plays on "condition laid" only (31's rules 42 and 45). *Changed 2026-12-12 by ruling R31* | Medium |
@@ -1354,6 +1355,9 @@ Requirements on those screens:
 - With the reading face at Largest, the hero sheet's list still shows every
   field; it scrolls and nothing is cut.
 - Nothing about a condition is shown by colour alone.
+- A condition not laid with `modifier refused` is shown on no screen and
+  raises no line. It is noted for the team only (Visual/Audio Requirements;
+  ruling R47).
 
 > **UX Flag — Conditions.** This system has UI requirements. In the
 > Pre-Production phase, run `/ux-design` for the HUD and for the hero sheet
@@ -1445,13 +1449,20 @@ criteria.
   Poisoned is laid at rank 2, **THEN** the answer is `laid`, "condition
   laid" is announced once with rank 2 and a time of 33.8 s, and her list
   holds one condition.
-- [ ] **AC-04** (rule 5, Logic) **GIVEN** Aldith carrying nothing, **WHEN**
-  a kind that does not exist is laid, or Poisoned at rank 0 or rank 4, or
-  Poisoned with an empty label, **THEN** each answer is `refused`, each is
-  reported as an error and nothing is announced. **GIVEN**
-  `max_conditions_per_bearer` set to 2 and Aldith carrying Poisoned and
-  Hobbled, **WHEN** Afraid is laid, **THEN** the answer is `refused`;
-  **WHEN** Poisoned is laid at the rank she carries, **THEN** the answer is
+- [ ] **AC-04a** (rule 5, Logic) **GIVEN** Aldith carrying nothing, **WHEN**
+  a kind that does not exist is laid, **THEN** the answer is `refused`, it is
+  reported as an error and nothing is announced.
+- [ ] **AC-04b** (rule 5, Logic) **GIVEN** Aldith carrying nothing, **WHEN**
+  Poisoned is laid at rank 0, and again at rank 4, **THEN** each answer is
+  `refused`, each is reported as an error and nothing is announced.
+- [ ] **AC-04c** (rule 5, Logic) **GIVEN** Aldith carrying nothing, **WHEN**
+  Poisoned is laid with an empty label, **THEN** the answer is `refused`, it
+  is reported as an error and nothing is announced.
+- [ ] **AC-04d** (rule 5, Logic) **GIVEN** `max_conditions_per_bearer` set to
+  2 and Aldith carrying Poisoned and Hobbled, **WHEN** Afraid is laid,
+  **THEN** the answer is `refused`.
+- [ ] **AC-04e** (rule 5, Logic) **GIVEN** the setup of AC-04d, **WHEN**
+  Poisoned is laid at the rank she carries, **THEN** the answer is
   `renewed`.
 - [ ] **AC-05** (rules 5 and 18, Integration, with Heroes and party)
   **GIVEN** a hero who is Down, a stand-in creature that is dead, a stand-in
@@ -1635,12 +1646,15 @@ criteria.
   **WHEN** the second ends, **THEN** "mark lost" is announced once.
   **GIVEN** a hero carrying Dazed, **WHEN** the bearer is asked about
   `no_acts` and `no_spells`, **THEN** the answers are yes and no.
-- [ ] **AC-33** (rule 15 and formula 2, Logic) **WHEN** Asleep is laid at
+- [ ] **AC-33a** (rule 15 and formula 2, Logic) **WHEN** Asleep is laid at
   rank 2 on Aldith and on a stand-in creature, **THEN** the times are 8.0 s
-  and 12.0 s. **WHEN** Dazed is laid on Aldith with no blow behind it, and
-  again on a direct strike, **THEN** both answers are `refused` and both are
-  reported. **WHEN** Dazed is laid on a stand-in creature with no blow
-  behind it, **THEN** the answer is `laid`.
+  and 12.0 s.
+- [ ] **AC-33b** (rule 15, Logic) **WHEN** Dazed is laid on Aldith with no
+  blow behind it, **THEN** the answer is `refused` and it is reported.
+- [ ] **AC-33c** (rule 15, Logic) **WHEN** Dazed is laid on Aldith on a
+  direct strike, **THEN** the answer is `refused` and it is reported.
+- [ ] **AC-33d** (rule 15, Logic) **WHEN** Dazed is laid on a stand-in
+  creature with no blow behind it, **THEN** the answer is `laid`.
 - [ ] **AC-34** (rule 15, Logic) **GIVEN** Aldith laid Dazed at rank 1 at
   time 0, **WHEN** it ends at 3.0 s, **THEN** her list says she is steadied
   for 6.0 s. **WHEN** Dazed is laid at rank 3 at 4.0 s, **THEN** the answer
@@ -1657,32 +1671,43 @@ criteria.
 
 **Ending and curing**
 
-- [ ] **AC-37** (rule 16, Integration, with Hits, damage and defence)
+- [ ] **AC-37a** (rule 16, Integration, with Hits, damage and defence)
   **GIVEN** a stand-in creature, **WHEN** a solid blow of harm 5 lays Asleep
-  on it, **THEN** it is asleep after that strike has resolved. **WHEN** a
-  second strike takes 1 from it, **THEN** Asleep ends with the reason
-  `woken`. **GIVEN** it asleep
-  again after its rest, **WHEN** a strike of harm 0 with a push lands,
-  **THEN** it sleeps on. **WHEN** a blow it is immune to lands, **THEN** it
-  sleeps on. **GIVEN** it carrying Asleep and Poisoned, **WHEN** the
-  poison's tick falls, **THEN** Asleep ends with `woken` and Poisoned goes
-  on. **GIVEN** a test kind that is "ended by harm" and has harm ticks,
-  **WHEN** its own tick falls, **THEN** it goes on.
+  on it, **THEN** it is asleep after that strike has resolved.
+- [ ] **AC-37b** (rule 16, Integration, with Hits, damage and defence)
+  **GIVEN** the creature of AC-37a asleep, **WHEN** a second strike takes 1
+  from it, **THEN** Asleep ends with the reason `woken`.
+- [ ] **AC-37c** (rule 16, Integration, with Hits, damage and defence)
+  **GIVEN** it asleep again after its rest, **WHEN** a strike of harm 0 with
+  a push lands, **THEN** it sleeps on.
+- [ ] **AC-37d** (rule 16, Integration, with Hits, damage and defence)
+  **GIVEN** it asleep, **WHEN** a blow it is immune to lands, **THEN** it
+  sleeps on.
+- [ ] **AC-37e** (rule 16, Integration, with Hits, damage and defence)
+  **GIVEN** it carrying Asleep and Poisoned, **WHEN** the poison's tick
+  falls, **THEN** Asleep ends with `woken` and Poisoned goes on.
+- [ ] **AC-37f** (rule 16, Logic) **GIVEN** a test kind that is "ended by
+  harm" and has harm ticks, **WHEN** its own tick falls, **THEN** it goes
+  on.
 - [ ] **AC-38** (rule 16, Logic) **GIVEN** a stand-in creature carrying
   Poisoned and Hobbled, **WHEN** Poisoned is lifted by name, **THEN** it
   ends with the reason `lifted` and Hobbled stays. **WHEN** the creature
   dies, **THEN** Hobbled ends with the reason `down` and is announced.
   **GIVEN** another creature carrying Poisoned, **WHEN** it is unloaded,
   **THEN** nothing is announced and its record is gone.
-- [ ] **AC-39** (rule 17 and formula 5, Logic) **GIVEN** Aldith carrying
+- [ ] **AC-39a** (rule 17 and formula 5, Logic) **GIVEN** Aldith carrying
   Poisoned at rank 2, **WHEN** she is cured with the word `venom` and a
   reach of 2, **THEN** the answer lists Poisoned as ended and it ends with
-  the reason `cured`. **GIVEN** Tobin carrying Poisoned at rank 3, **WHEN**
-  he is cured with the same, **THEN** nothing ends and the answer lists
-  Poisoned as too strong. **WHEN** he is cured with `venom` and no reach,
-  **THEN** it ends. **GIVEN** a bearer carrying only Poisoned, **WHEN** it
-  is cured with the word `daze`, **THEN** the answer is an empty list and
-  nothing is announced.
+  the reason `cured`.
+- [ ] **AC-39b** (rule 17 and formula 5, Logic) **GIVEN** Tobin carrying
+  Poisoned at rank 3, **WHEN** he is cured with `venom` and a reach of 2,
+  **THEN** nothing ends and the answer lists Poisoned as too strong.
+- [ ] **AC-39c** (rule 17 and formula 5, Logic) **GIVEN** Tobin carrying
+  Poisoned at rank 3, **WHEN** he is cured with `venom` and no reach,
+  **THEN** it ends.
+- [ ] **AC-39d** (rule 17, Logic) **GIVEN** a bearer carrying only Poisoned,
+  **WHEN** it is cured with the word `daze`, **THEN** the answer is an empty
+  list and nothing is announced.
 - [ ] **AC-40** (rule 17, Logic) **GIVEN** a bearer carrying Poisoned at
   rank 1, Fevered at rank 2, Afraid at rank 1 and a test boon, **WHEN** the
   family `body` is cured with a reach of 1, **THEN** only Poisoned ends.
@@ -1716,14 +1741,18 @@ criteria.
   the list gives her two holds, whether she is steadied and what she is
   immune to. **GIVEN** two test kinds of one weight, **THEN** they are
   listed in the order laid.
-- [ ] **AC-45** (rule 21, Logic) **GIVEN** a listener to every announcement,
-  **WHEN** Poisoned is laid on Aldith at rank 1, laid again at rank 1, laid
-  at rank 2, ticks once and is cured, **THEN** the listener is given, in
-  order, one "laid", one "renewed", one "replaced", one "ticked" and one
-  "ended", each with the fields of rule 21; "face changed" twice, once
-  to ailing and once back; and nothing else from this system. **GIVEN** a listener that lays Hobbled when it hears "condition
-  ended", **THEN** Hobbled is laid after the ending is complete and its
-  "laid" follows the "ended".
+- [ ] **AC-45a** (rule 21, Logic) **GIVEN** a listener to every
+  announcement, **WHEN** Poisoned is laid on Aldith at rank 1, laid again at
+  rank 1, laid at rank 2, ticks once and is cured, **THEN** the listener is
+  given, in order, one "laid", one "renewed", one "replaced", one "ticked"
+  and one "ended", each with the fields of rule 21.
+- [ ] **AC-45b** (rule 21, Logic) **GIVEN** the run of AC-45a, **THEN**
+  "face changed" is given twice, once to ailing and once back.
+- [ ] **AC-45c** (rule 21, Logic) **GIVEN** the run of AC-45a, **THEN**
+  nothing else is given from this system.
+- [ ] **AC-45d** (rule 21, Logic) **GIVEN** a listener that lays Hobbled when
+  it hears "condition ended", **THEN** Hobbled is laid after the ending is
+  complete and its "laid" follows the "ended".
 - [ ] **AC-46** (rule 22, Logic) **WHEN** a hero carries Poisoned, **THEN**
   the face asked for is ailing. Dazed: addled. Poisoned and Dazed: addled.
   Poisoned and Afraid: ailing. A boon alone: neither. **WHEN** a second
@@ -1751,17 +1780,25 @@ criteria.
   strikes are issued for Aldith, then Wenna, then the creature. **GIVEN**
   all four heroes at 1 health, each carrying Poisoned with a tick due in the
   same frame, **WHEN** it is stepped, **THEN** "the party is down" is announced in that frame.
-- [ ] **AC-50** (rule 25, Integration, with Heroes and party's building
+- [ ] **AC-50a** (rule 25, Integration, with Heroes and party's building
   step) **GIVEN** Aldith carrying Poisoned at rank 2 with 20.0 s left and
   1.2 s since its last tick, Fevered at rank 1, and 2.5 s of being steadied
   still to run, **WHEN** the record is saved and a party is built from it,
-  **THEN** her list is the same in every figure, `max_health` carries the
-  modifier, nothing is announced by this system, the next tick falls 1.8 s
-  after the world runs, and Dazed laid 1.0 s after the world runs answers
-  `steadied`. **GIVEN** a record naming a kind the data does not have,
-  **THEN** that condition is dropped and reported and the others are put
-  back. **GIVEN** an immunity that was granted before saving, **THEN** the
-  record does not hold it.
+  **THEN** her list is the same in every figure.
+- [ ] **AC-50b** (rule 25, Integration) **GIVEN** the build of AC-50a,
+  **THEN** `max_health` carries Fevered's modifier.
+- [ ] **AC-50c** (rule 25, Integration) **GIVEN** the build of AC-50a,
+  **THEN** nothing is announced by this system.
+- [ ] **AC-50d** (rule 25, Integration) **GIVEN** the build of AC-50a,
+  **THEN** the next tick of Poisoned falls 1.8 s after the world runs.
+- [ ] **AC-50e** (rule 25, Integration) **GIVEN** the build of AC-50a,
+  **WHEN** Dazed is laid 1.0 s after the world runs, **THEN** the answer is
+  `steadied`.
+- [ ] **AC-50f** (rule 25, Integration) **GIVEN** a record naming a kind the
+  data does not have, **THEN** that condition is dropped and reported and
+  the others are put back.
+- [ ] **AC-50g** (rule 25, Logic) **GIVEN** an immunity that was granted
+  before saving, **THEN** the record does not hold it.
 - [ ] **AC-51** (rule 27, Integration, with a stand-in for an area crossing)
   **GIVEN** Aldith carrying Poisoned with 20.0 s left, **WHEN** the party
   crosses to another area with the world stopped for the crossing, **THEN**

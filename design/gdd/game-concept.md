@@ -3,7 +3,7 @@
 *Created: 2026-12-07*
 *Status: Draft*
 
-> **Creative Director Review (CD-PILLARS)**: REVISED 2026-12-07 — returned CONCERNS; all four requested changes applied. Pillar 5 was reworded again afterwards at the owner's direction (1999 limits per object, modern scene scale) and that wording has NOT been re-reviewed.
+> **Creative Director Review (CD-PILLARS)**: REVISED 2026-12-07 — returned CONCERNS; all four requested changes applied. Pillar 5 was reworded again afterwards at the owner's direction (1999 limits per object, modern scene scale). The creative director looked at that wording on 2026-12-12: verdict CONCERNS, with four fixes, all applied (ruling R81 in `design/gdd/reviews/cross-document-rulings-2026-12-12.md`).
 > **Art Director Review (AD-CONCEPT-VISUAL)**: STRONG 2026-12-07 — the art director recommended a different direction (Cut-Paper Mountain); the owner chose Moss and Mortar. Mitigations for its rated weaknesses are recorded under Visual Identity Anchor.
 > **Technical Director Review (TD-FEASIBILITY)**: CONCERNS (accepted) 2026-12-07 — engine-specific feasibility NOT ASSESSED at the time, because no engine was chosen. Since then Godot 4.7.2 is chosen (`project.yaml`); feasibility is assessed for rendering only (look-test room); combat feel, saves and loading are not yet assessed.
 > **Producer Review (PR-SCOPE)**: OPTIMISTIC 2026-12-07 — adjustments applied (owner playtest time, tier structure, MVP order). Estimates are uncalibrated.
@@ -230,7 +230,11 @@ line, which picked a separate button for each hero
 ### Pillar 5: A 1999 Showpiece
 Every place and villain gets an entrance, a signature sound and a moment. Each
 object is built to 1999 limits (polygons, texture size); the number of objects,
-effects and moving things on screen is not limited.
+effects and moving things on screen is not limited. An effect's card or piece is
+held to the same limits as any object. How many there are, how they blend and
+the light they carry belong to the scene, and may be modern. The limits are
+given as numbers in the art bible's "## 8. Asset Standards"
+(`design/art/art-bible.md`).
 
 *Design test*: If we're debating more detail or better staging, this pillar
 picks staging. For a single object, a period technique beats a modern one. For
@@ -239,7 +243,7 @@ respects the player's time.
 
 ### Intended tensions
 - Pillar 2 lets the player wander into death; Pillar 3 rewards wandering.
-- Pillar 5 wants spectacle; its own per-object limits ration it.
+- Pillar 5 builds each object to 1999 limits, while the number of objects, the effects and the light are not limited. So a scene can outgrow the look its objects promise, and staging has to hold them together as one picture.
 - Pillar 1 wants long sightlines; the chosen art direction and period haze hide them.
 - Pillar 2's any-order roads work against staged story beats, which must land whichever way the player arrives.
 
@@ -252,7 +256,7 @@ respects the player's time.
 - **NOT respawn farming as the best way to grow**: it would compromise Earned by Finding.
 - **NOT turn-based or pause-and-queue party combat**: it would compromise Free Feet, Four Committed Hands. Fights are always real time.
 - **NOT one avatar with followers**: the party the player built is the protagonist.
-- **NOT normal maps or high-resolution textures**: it would compromise A 1999 Showpiece. Dynamic shadows and modern scene scale are the allowed exceptions.
+- **NOT normal maps or high-resolution textures**: it would compromise A 1999 Showpiece. Dynamic shadows, lights that move (the owner's ruling of 2026-12-12: "Spells and projectiles need to be able to cast dynamic light.") and modern scene scale are the allowed exceptions.
 - **NOT any name, place, character or map from an existing game**: this is an original work, and that binds every department.
 
 ---
@@ -287,7 +291,7 @@ scale, such as a shrine in a birch wood.
 - Fidelity: 1999 detail and textures per object; modern limits on drawn objects, effects and dynamics.
 - Dynamic shadows: cast by moving things only (characters, creatures, moving machinery). The world's own shadows are baked.
 - The world's baked light is soft, as in the owner's reference images (owner's decision, 2026-12-08): gentle shading that is darkest in recesses and where things meet the ground, with no shadow designed as a hard-edged shape. This replaces the art director's earlier rule of a hard edge and one flat tone per region.
-- Still standing from the art director: characters do not shadow themselves; fog covers shadows at distance. How a mover's own cast shadow looks is a proposal in the art bible (Section 2) that the owner has not ruled on.
+- Still standing from the art director: characters do not shadow themselves; fog covers shadows at distance. A mover's own cast shadow is soft, with a wide edge (the owner's ruling of 2026-12-12: "Mushy wide shadows sounds better."). No light other than the sun casts a shadow. The figures are in `docs/architecture/adr-0002-rendering-path.md`. A thing thinner than 0.15 m, such as an arrow in flight, throws no shadow (ruling R80).
 - Screen layout (owner's decision, 2026-12-08): the 3D picture fills the screen with no fixed viewport; four hero portraits with health bars sit at the bottom, a map most likely in the top right, with trims and buttons, and no full opaque bands (art bible, Section 7).
 
 **Starting figures** (from the look-test room for the world; the art director's
@@ -507,7 +511,7 @@ steps under Next Steps in `design/gdd/systems-index.md`. What became of each ite
 - [x] `/setup-engine`: done, Godot 4.7.2 (`project.yaml`).
 - [x] `/art-bible`: done (`design/art/art-bible.md`).
 - [x] `/design-review design/gdd/game-concept.md`: done 2026-12-12 (`design/gdd/reviews/game-concept-review-log.md`).
-- [ ] The creative director's look at Pillar 5 as reworded: still owed; no record of it was found.
+- [x] The creative director's look at Pillar 5 as reworded: given on 2026-12-12, verdict CONCERNS with four fixes, all applied (ruling R81).
 - [x] The `creative-director` agent refining the pillars: Pillar 2 now states the one lock from the systems index's Creative Director Note.
 - [x] `/map-systems`: done (`design/gdd/systems-index.md`, 47 systems).
 - [ ] `/design-system`: 13 documents written; the rest are written as their roadmap milestone reaches them.

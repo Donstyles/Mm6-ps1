@@ -250,10 +250,16 @@ binding for the essential rule.
   `look`, `attack`, `quick_spell`, `use`, `navigate`, `confirm`, `back`, and
   `delete` on keyboard and mouse only (it has no controller default, ruling
   R30). A change that would do so is refused with a message.
+- **No typing key on `delete`.** A key that types a character cannot be
+  given to `delete`: in Text entry it would type and never erase (ruling
+  R55). Such a change is refused with a message, so `delete` always holds a
+  key that can fire.
 - **What an axis action can be bound to** (ruling R56):
-  - An action with two axes, `move` or `look`, takes either one stick or four
-    buttons, one for each direction. Only `look` may take the mouse's
-    movement; `move` cannot be bound to the mouse.
+  - An action with two axes, `move`, `look` or `navigate`, takes either one
+    stick or four buttons, one for each direction. Only `look` may take the
+    mouse's movement; `move` and `navigate` cannot be bound to the mouse.
+    `navigate` reads a stick four-way (rule 12), and four buttons on it fire
+    one direction each.
   - Four buttons on `look` give, on each axis, -1, 0 or 1, scaled to length 1
     as the keys are for `move` (formula 6's `key_dir`). That direction is
     handled as a stick pushed fully: formula 3 with `stick_shaped` 1, so it is
@@ -285,7 +291,9 @@ device) does not restart that count.
 For an axis action (rule 7) Capture takes what that action may hold. A stick
 push past `capture_stick_min` captures the whole stick. For `look`, mouse
 travel past `switch_mouse_min` within `switch_window` (formula 7) captures the
-mouse's movement. A key or button starts a capture of four buttons (two for
+mouse's movement. That travel is counted only from the first frame
+after Capture starts in which the mouse does not move, so the hand that
+clicked the slot does not capture the mouse by accident. A key or button starts a capture of four buttons (two for
 `scroll`): the screen asks for each direction in turn, up, down, left, right,
 and `capture_timeout` counts again from each direction captured. An input
 already given to an earlier direction of the same capture is refused with a
@@ -294,8 +302,9 @@ essential checks of rule 7 are made on all the captured inputs together when
 the last direction is captured, and the change applies whole or not at all. A
 capture given up part way, by Esc, the Menu button or the timeout, leaves the
 old binding whole (ruling R56). An input the action may not hold (the mouse's
-movement for `move`, the wheel for `move` or `look`) is refused with a message
-and capture goes on.
+movement for `move` or `navigate`, the wheel for `move`, `look` or
+`navigate`, a typing key for `delete`) is refused with a message and capture
+goes on.
 
 **9. The active device.** The active device is the one that last produced
 meaningful input: a key or button press, a wheel notch, a stick pushed past
@@ -1519,6 +1528,19 @@ Numbers are checked to within 0.001 unless a criterion says otherwise.
   K, J and L instead, with `look_sens_stick` 1.0 and nothing inverted,
   **WHEN** L is held, **THEN** `look` is a rate of (1, 0); **WHEN** L and I
   are held, **THEN** it is a rate of (0.707, -0.707).
+- [ ] **AC-61** (rules 7 and 8, `navigate`, `delete` and the mouse on
+  `look`, Logic; rulings R55 and R56) **GIVEN** Capture on a keyboard slot
+  of `navigate`, **WHEN** I, K, J and L are pressed in turn, **THEN** that
+  slot has I for up, K for down, J for left and L for right; **GIVEN**
+  Capture on it again, **WHEN** the mouse travels 200 units in 0.1 s,
+  **THEN** nothing is captured, a message says `navigate` cannot take the
+  mouse, and Capture goes on. **GIVEN** Capture on a keyboard slot of
+  `delete`, **WHEN** the X key is pressed, **THEN** it is refused with a
+  message and Capture goes on. **GIVEN** Capture on the first slot of
+  `look`, **WHEN** the mouse travels 200 units in 0.1 s from the frame
+  Capture starts, with no frame between in which it is still, **THEN**
+  nothing is captured; **WHEN** it is then still for one frame and travels
+  200 units in 0.1 s, **THEN** the mouse's movement is captured.
 
 **Not covered by a criterion, and why**
 

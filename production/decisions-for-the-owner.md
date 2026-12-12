@@ -1,0 +1,117 @@
+# Decisions made for you: strike what you dislike
+
+The agents made these choices without asking you, as you told them to. Building starts on them soon.
+Tell me the line you dislike in your own words. Silence means it stands. The brackets only say where each decision is written.
+
+Already yours: no hero is ever caught exposed; no front and back rows; fall damage grows exponentially; full-screen picture with four portraits at the bottom and a map top right; oak, brass and vellum, smooth, not pixelated; the party carries a light and spells and shots give light; soft wide shadows; old-master portraits; a resting portrait blinks and glances now and then.
+
+If you read only three lines, read these: no numbers for health, mana or damage on the screen; a heavy blow makes a hero lose the act they were winding up; no hands and no weapon are drawn at the bottom of the screen.
+
+## Waiting for your answer
+
+- Shadow softness: three choices sent; the middle one is in use, an edge about a hand wide (24 cm).
+- Pictures of a torch and a flying spell lighting a corridor, with no shadows from those lights.
+- Look tests 5 and 6: the gorge with the stone bridge, the castle and the two waterfalls.
+- The redrawn map: an inked sheet on an oak board, north as a drawn compass rose.
+- A hero is never dead: they are knocked down and get up, or are brought back at a shrine. So your gravestone picture has no use yet. If you want death in the game, say so and we add a use for it.
+
+## The fight
+
+- No roll to hit: a blow lands if it touches; one roll only decides glancing, solid or telling. (Hits, rules 12, 15, 24)
+- A heavy blow on a hero who is winding up breaks it: the hero loses that act, but takes no extra harm. (Hero actions)
+- A press that cannot act does nothing and shows why; it never turns into a plain attack. (Hero actions)
+- Each hero has a second act; the Warden's is a shield. The two buttons are called "Strike" and "Art". (Hero actions)
+- A spell's mana is paid when it goes off, not when you start it. (Hero actions)
+- Swinging at empty air makes the hero wait a quarter longer before the next act. (Hero actions)
+- The Warden's shield is the heroes' only guard. Unsure: may be too safe. (Hero actions)
+- Getting up after being knocked down takes 3 s. (Hero actions)
+- Using an item from a menu with the world stopped costs that hero 2 s; three uses at most. Unsure: maybe it should be refused in a fight. (Hero actions)
+- In the test room you start with 2 healing draughts, used from the pause screen, one row per hero. (R37)
+- "Try again" after the whole party falls starts the room fresh: full health, full mana, draughts back. (R69)
+- Unsure: walking backwards while shooting may be too strong. (Hero actions)
+
+## Creatures
+
+- Nothing is left to chance: a creature picks its blow by where the party stands. (Creature behaviour)
+- Once a creature's warning move has begun it cannot stop or re-aim; creatures never dodge, block or read you. (Creature behaviour)
+- If you step out of a blow, the creature stays open longer. A sleeping or ambushed creature is open. (Creature behaviour)
+- A heavy blow breaks a creature's warning move, but never twice in a row. (Creature behaviour)
+- A creature that gives up keeps its wounds, and you may shoot it from beyond the ground it guards. (Creature behaviour)
+- The fastest creatures cannot be outrun; you escape by going past how far they follow. (Creature behaviour)
+- Some creatures block a road: they do not chase, stand so you cannot squeeze past, and never block the only way out. (Creature behaviour; R45)
+- Dropping onto a creature does not soften a fall, and you cannot get past a blocker by jumping on it. (R71)
+- A creature's health is never a bar or a number: its body shows three states, plus one word. (Creature roster)
+- Look at a creature for a third of a second: you get its name and one word, slight, a fair fight, dangerous or not today. (Creature roster)
+- That word counts only its heaviest blow against your party now; it says nothing about packs or long fights. (Creature roster)
+- Creatures never grow stronger to match your party, and killing gives no reward by itself. (Creature roster)
+- No small deadly creatures: size follows strength. A creature too strong for you is never fast and never ambushes. (Creature roster)
+- The heavier the blow, the longer its warning move. No single blow knocks down a fresh party. (Creature roster)
+- A creature that blocks a road cannot be put to sleep, dazed, frightened, silenced or blinded. (Creature roster)
+- Unsure: a too-strong creature can be worn down from safety, about 300 arrows from out of its reach. (Creature roster; Creature behaviour)
+- Unsure: the fast creature leaves only a tenth of a second to step aside; the slow one is easy to back away from. (Creature behaviour)
+
+## Getting hurt
+
+- Falls: nothing up to 3 m, 5% of health just past it, 20% at 8 m, 80% at 13 m, all of it from 13.8 m. (Hits, fall figures)
+- So a fall of about 14 m knocks the whole party down from full health. The agents chose to allow that. (Hits, Open Questions)
+- Conditions (poison and the like) use no dice: a clean blow lays one, a glancing blow does not; toughness or spirit makes it shorter. (Conditions)
+- Only one of each kind at a time; the stronger one wins. (Conditions)
+- Poison and other harm over time can knock a hero down. (Conditions)
+- A condition can stop one hero from acting for 8 s at most, only after a blow you could have stepped away from, never twice running. (Conditions)
+- No condition stops you walking, and none changes the picture. (Conditions)
+- Ten kinds; Fevered and Cursed end only with a cure. Cursed hits heroes only, for now. (Conditions; R47)
+- When the whole party is down you watch for 1.5 s, then choose "Try again" or "Quit". (R36)
+- If the party gets stuck or falls out of the world, it is put back on safe ground: the screen is black for one frame and clears in 0.15 s, and you can move at once. (R53)
+- However many things slow the party at once (water, a crowd, walking carefully), the stick held fully over still moves it at a slow creep, never slower. (R87)
+
+## What you see in a fight
+
+- Nothing of the party is drawn: no hands, no weapon at the bottom of the screen, no body, no shadow. (Combat presentation)
+- No blood: a struck creature throws off bits of what it is made of: scales, rags, moss, mud. (Combat presentation)
+- Nothing is drawn on or over a creature; its conditions show on its body (a drip, a limp, a sway). (Combat presentation)
+- The side a blow came from: an iron wedge on the left or right edge, high from ahead, low and barbed from behind; no red, no flash. (Combat presentation)
+- The view kicks a little when the party is hit. Option, starts On. (Combat presentation)
+- The world slows for a moment only when a hero falls, a "dangerous" or "not today" creature dies, or a telling blow lands on an open creature; at most once in 3 s. Option, starts On. Unsure: slowing on a big hit is close to the freeze-on-hit the design avoids. (Combat presentation)
+- Damage numbers are an option that starts Off. (Combat presentation)
+- Your arrow leaves from the hero's side and joins its true path within the first 3 m. (R33)
+- Fire and magic light up the place around them; arrows and stones do not. At most 6 at once; your own light is always on. They never pop on: they rise over a tenth of a second. (R77, R78)
+- Fight effects (dust, fire, sparks, the streak of a swing) are soft and blend in; they appear at once and may fade in about a tenth of a second; nothing hard-edged or dithered. (R79)
+- Thin flying things like arrows cast no shadow (the soft shadow makes it too faint to see), and nothing is drawn under them instead. (R80)
+- The 1999 rule now reads: effects, how many, and their light may be modern; each object keeps its 1999 limits; moving lights are allowed. (R81)
+
+## What you hear
+
+- Every warning-move sound, yours or a creature's, is exactly as long as the move, so you can time the strike by ear. (Combat presentation)
+- In a slowed moment those warning sounds slow with the world so they still line up; other sounds stay normal. (R20)
+- Heroes cry out when hurt, at most two voices per blow. (Combat presentation)
+- The sound for a hero near death plays once when it starts, not at every blow. (Combat presentation)
+- Each change of whose turn it is plays a short tick, the same note as that hero's "ready". It can be turned off for automatic changes. (R38)
+- A warning sound heard only faintly from far away does not push the other sounds down. (R85)
+
+## The screen
+
+- The party is four separate oak boards at the bottom, together less than half the screen width. (HUD)
+- No numbers for health, mana or damage on the screen. Unsure: the old party games did show numbers. (HUD)
+- Health shows as bites broken out of the board's top edge. A hero with no mana has no mana tube. (HUD)
+- Each hero's action state is a small brass diamond with seven looks. Unsure: may be hard to tell apart at a glance. (HUD)
+- Whose turn it is: a brass yoke carrying the two act buttons. (HUD)
+- Words in three fixed places: why a press failed (above the party), game messages (top left), the creature you look at (top). (HUD)
+- A permanent rise in a hero's stats shows only as one passing line of text. (HUD)
+- No picture of this screen layout exists yet; one will be made and shown to you. (HUD)
+- A hero at very low health shows the bruised but awake portrait you made, in place of the resting one. (R82)
+- The interface looks made of the world's things but is not placed in the 3D scene; text size choice (three) is for reading text only. (Interface foundation)
+- A hero's board dips when hit, jolts on a refused press and reels when staggered, never more than three movements in a second. (R83)
+- The game is laid out for screens from 4:3 to 32:9. A taller or wider one still runs, with no black bars, but is not laid out for. (R88)
+
+## Menus and pausing
+
+- Behind a panel the stopped world stays bright, not darkened; the hero boards stay in view. (Interface foundation; HUD)
+- A notice may stop the running game only when you pressed something. (Interface foundation)
+- With a controller you type on a letter board: a second button erases, the shoulder buttons turn the page. (Interface foundation; R30)
+- On a keyboard, a typing key always types in a text box, even if it is bound to something; Space is a typing key. (R55)
+
+## Not judged yet, only playing will tell
+
+- How a fight feels: whether waiting for the right moment beats pressing as soon as a hero is ready. This decides if the game works.
+- Whether timing by ear works, with sounds nobody has made yet, alone or four at once.
+- Whether seven looks of one small brass shape can be told apart from the corner of the eye.

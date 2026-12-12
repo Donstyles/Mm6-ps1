@@ -3,7 +3,7 @@
 > **Status**: Designed
 > **Author**: project owner + agents
 > **Last Updated**: 2026-12-12
-> **Last Verified**: 2026-12-08
+> **Last Verified**: 2026-12-12
 > **Implements Pillar**: Pillar 4: Free Feet, Four Committed Hands; Pillar 5: A 1999 Showpiece (its line on usability)
 > **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-12-08. The owner chose "Fix the sentence, keep the rest open": concern (3) was corrected in Player Fantasy; concerns (1) and (2) stay in Open Questions. The check was run by the authoring agent against the pillars, as the design skill requires; no separate reviewer has read this document. Concerns: (1) Detailed Design, rule 14: what an act made from a menu costs is handed to Hero actions, whose rule 24 now prices it (2.0 s of recovery per use, a fourth use refused). (2) Detailed Design, rule 11: during an entrance the party cannot move, against Pillar 4's "can always reposition"; acceptable only if entrances are short, harmless and can be skipped, which is system 39's to ensure. (3) Player Fantasy: "only when you ask it to" overstates; defeat, an entrance, a crossing and a lost controller also stop the world.
 
@@ -88,7 +88,8 @@ What this asks of the design:
   make.
 - The player always knows which mode the game is in.
 - Nothing the player does while the world is stopped can be queued for later.
-- The game never leaves the player stuck: every mode has a way out.
+- The game never leaves the player stuck: every mode has a way out, or an
+  owner that must end it.
 
 Alternatives considered: leading with "real time means real time", which is
 the fence here and belongs more to Hero actions; and "never lost", the promise
@@ -125,8 +126,13 @@ phase of a mode, has exactly one input context at a time. A mode with phases
 is entered in its first phase. The system that entered it asks Game flow to
 move it to its next phase; Game flow answers in that frame, and a yes takes
 effect at the start of the next frame as that frame's one change (rule 8),
-with no change to the stack or the level in force. The phase is part of what
-rule 20 announces. Today only Defeat has phases: Watching, then Menu. Defeat
+with no change to the stack or the level in force. If a stack change takes
+effect at the start of that frame, the phase change waits for the next frame
+in which no stack change is made and its mode is on top. A phase request is refused only when its
+mode is not on top ("not on top", rule 11a) or the asker is not the mode's
+owner ("not its owner"). The phase is part of what rule 20 announces, and the
+announcement is made on the frame the phase change takes effect, with the
+mode on top. Today only Defeat has phases: Watching, then Menu. Defeat
 moves to Menu when system 15 asks; no press can end its Watching phase, so
 system 15 must end it by itself. In the combat room, where Game flow adds
 Defeat as a stand-in, Game flow ends it after `party_down_hold` (rule 11b).
@@ -295,7 +301,7 @@ Game flow gives.
 | Where | Reasons |
 |---|---|
 | Why the mode on top is there (rule 20) | "asked by the player" (Pause on `open_system_menu`); "asked by its owner" (any other mode entered on request, a held Defeat included); "controller lost" and "window in the background" (rule 17; both may be given at once); "returned to" (the mode above it was left or closed); "by itself" (Boot at launch, and the base mode Loading ends into) |
-| Why a request is refused (rule 8) | "not from this mode", "already on the stack", "stack full", "lower priority", "same priority, asked later" (rule 9), "not on top", "not its owner", "unknown mode" |
+| Why a request is refused (rule 8; a phase request, rule 2a, only "not on top" and "not its owner") | "not from this mode", "already on the stack", "stack full", "lower priority", "same priority, asked later" (rule 9), "not on top", "not its owner", "unknown mode" |
 | Events told to an asker or owner | "displaced" (rule 8); "held" (rule 8a); "closed from outside" (rule 10) |
 
 **11b. The party falls in the combat room (a stand-in).** Until 15 Rest
@@ -453,9 +459,12 @@ entry and exit conditions belong to the systems that add them.
 | Pause | `open_system_menu` fires in a mode that allows it; or rule 17 | The player resumes: back to the mode beneath. The player loads or quits: a change of base mode | Stopped. Shows the reason it opened. |
 | Title | Boot finishes; or the player quits to it; or Loading fails | The player starts or loads a game: to Loading | No world exists. Provisional until system 35 is designed. |
 
-Every mode has a way out. Boot and Loading end by themselves; Loading has
-rule 18 for the case where it does not. Every overlay can be left by its owner
-and is closed by any change of base mode.
+Every mode has a way out, or an owner that must end it. Boot and Loading end
+by themselves; Loading has rule 18 for the case where it does not. Every
+overlay can be left by its owner and is closed by any change of base mode. A
+mode or phase that takes no input and has no pause menu over it (Crossing,
+Defeat's Watching phase) is ended only by its owner, and its owner must end it (rule 2a); a
+fault in that owner can leave the player waiting with the world held.
 
 **2. Base modes follow each other only in these ways.**
 
@@ -978,8 +987,10 @@ These are questions for a playtest, not automated tests.
       the map or a conversation was open.
 - [ ] No tester reports a lurch, a stutter or a lost press when a screen
       closes during a fight.
-- [ ] No tester is ever unsure whether the game is paused.
-- [ ] No tester is left on a screen with no way out.
+- [ ] Asked after each playtest session, no tester says they were unsure
+      whether the game was paused.
+- [ ] In no playtest session is a tester left on a screen with no way out
+      and no owner ending it.
 
 ## UI Requirements
 
@@ -1103,7 +1114,11 @@ criterion says otherwise.
   frame N, **THEN** Notice is on top in N+1 and Defeat's asker was told
   "held"; **WHEN** Notice is left in frame M, **THEN** Defeat is on top in
   frame M+1, the level in force was never Running from N+1 to M+1, and the
-  world clock did not move.
+  world clock did not move. **GIVEN** the same held Defeat and a test base
+  mode that may be entered from Notice, **WHEN** that base mode is entered
+  in frame M, **THEN** Exploring and Notice are closed from outside, and
+  Defeat is not on top in M+1 or in any later frame (rule 8a: a change of
+  base mode drops a held Defeat).
 - [ ] **AC-11** (rule 10, Logic) **GIVEN** Exploring, a test Conversation and a
   test Service mode stacked in that order, **WHEN** Conversation's owner asks
   to leave Conversation, **THEN** it is refused. **WHEN** any system other
@@ -1290,8 +1305,13 @@ criterion says otherwise.
 - [ ] **AC-43** (rule 11b, the plates in Watching, UI, with the HUD)
   **GIVEN** the combat room, **WHEN** the fourth hero goes Down and the
   stand-in Defeat is in its Watching phase, **THEN** a retained screenshot
-  taken 0.1 s and one taken 1.4 s into Watching each show the HUD's four
-  plates in their Down shape over the still world (ruling R74).
+  taken 0.1 s into Watching and one taken on its last frame (one frame
+  before `party_down_hold` has passed, whatever the knob is set to) each
+  show the HUD's four plates in their Down shape over the still world
+  (ruling R74). **WHEN** the Menu phase begins, **THEN** a retained
+  screenshot of its first frame shows the bare Defeat screen with "Try
+  again" and "Quit" over the still world, and no plates, since the stand-in
+  asks for them only in Watching (the HUD's rule 7, row 2).
 
 **Not covered by a criterion, and why**
 

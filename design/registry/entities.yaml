@@ -2511,6 +2511,16 @@ constants:
     notes: "Rule 13 and formula 4. The furthest a placed sound may lean left or right; at 1 a sound to the side is in one ear only. Safe range 0.3 to 1. Inert while output_mode is Mono. Not party_pan_width (0.6)."
     added: 2026-12-12
     revised: ""
+  - name: duck_gain_floor
+    status: active
+    source: design/gdd/sound-playback-and-mix.md
+    referenced_by:
+      - design/gdd/sound-playback-and-mix.md
+    value: 0.05
+    unit: share of full loudness at the ear
+    notes: "Rule 19 and formula 5. A sound asks for lowering only while its own loudness at the ear, worked out before any lowering and before the player's sliders, is at or above this. Judged every frame. Safe range 0.02 to 0.2. Added 2026-12-12 by ruling R85."
+    added: 2026-12-12
+    revised: ""
   - name: walk_speed_base
     status: active
     source: design/gdd/party-movement-and-camera.md
@@ -2814,6 +2824,16 @@ constants:
     value: 0.6
     unit: share of walking speed
     notes: "Rule 13 and formula 3. The party's speed in water no deeper than wade_depth. Safe range 0.3 to 1."
+    added: 2026-12-12
+    revised: ""
+  - name: speed_floor
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+    value: 0.3
+    unit: metres a second
+    notes: "Formula 3. The slowest a stick held fully over ever moves the party, whatever the factors; a stick held part way still scales it. Safe range 0.1 to 0.6. Added 2026-12-12 by ruling R87."
     added: 2026-12-12
     revised: ""
   - name: glance_line
@@ -4261,6 +4281,66 @@ constants:
     notes: "Rule 11. How long a portrait shows the hurt picture after a loss of health. Safe range 0.2 to 0.8."
     added: 2026-12-12
     revised: ""
+  - name: idle_blink_time
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 0.12
+    unit: seconds of the interface clock
+    notes: "Rule 11a; ruling R82. How long an idle blink (rest_blink) shows on a resting plate. Safe range 0.08 to 0.2."
+    added: 2026-12-12
+    revised: ""
+  - name: idle_blink_gap_min
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 3
+    unit: seconds of the interface clock
+    notes: "Rule 11a, formula 10; ruling R82. The least gap before an idle blink, drawn from the plate's generator seeded by its slot. Below idle_blink_gap_max. Safe range 2 to 5."
+    added: 2026-12-12
+    revised: ""
+  - name: idle_blink_gap_max
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 7
+    unit: seconds of the interface clock
+    notes: "Rule 11a, formula 10; ruling R82. The most gap before an idle blink. Above idle_blink_gap_min. Safe range 5 to 12."
+    added: 2026-12-12
+    revised: ""
+  - name: idle_glance_time
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 0.9
+    unit: seconds of the interface clock
+    notes: "Rule 11a; ruling R82. How long an idle glance or shift (rest_left, rest_right, rest_shift) shows on a resting plate. Safe range 0.5 to 1.5."
+    added: 2026-12-12
+    revised: ""
+  - name: idle_glance_gap_min
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 8
+    unit: seconds of the interface clock
+    notes: "Rule 11a, formula 10; ruling R82. The least gap before an idle glance or shift. Below idle_glance_gap_max. Safe range 5 to 12."
+    added: 2026-12-12
+    revised: ""
+  - name: idle_glance_gap_max
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 20
+    unit: seconds of the interface clock
+    notes: "Rule 11a, formula 10; ruling R82. The most gap before an idle glance or shift. Above idle_glance_gap_min. Safe range 12 to 40."
+    added: 2026-12-12
+    revised: ""
   - name: tide_time
     status: active
     source: design/gdd/hud.md
@@ -4298,7 +4378,7 @@ constants:
       - design/gdd/hud.md
     value: 0.34
     unit: seconds of the interface clock
-    notes: "Rule 16. The least time between the starts of two movements (a knock or a jolt, shared) of one plate. Keeps a plate under Interface foundation's flash_max of 3 a second. Safe range 0.34 to 1.0."
+    notes: "Rule 16. The least time between the starts of two movements (a knock or a jolt, shared) of one plate. Keeps a plate under Interface foundation's flash_max of 3 a second. Safe range: the larger of 0.34 and 1 / flash_max, to 1.0. 2026-12-12, ruling R83: the reel and, with interface motion off, the cleat share the gap too; a stagger inside it begins no reel and no cleat."
     added: 2026-12-12
     revised: 2026-12-12
   - name: plate_reel_dist
@@ -4697,7 +4777,17 @@ constants:
       - design/gdd/combat-presentation-and-feedback.md
     value: 0.15
     unit: metres
-    notes: "Rule 7. A piece smaller than this throws no shadow. Safe range 0.1 to 0.3."
+    notes: "Rule 7; ruling R80. A thing whose smallest width (not its length) is under this throws no shadow: an arrow in flight has none, a stone 0.2 m across and every creature has one. No blob is drawn under a shot. Raised if a shadow of a thing this wide cannot be seen at 5 m (AC-09a). Safe range 0.1 to 0.3."
+    added: 2026-12-12
+    revised: 2026-12-12
+  - name: fx_fade_out
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 0.12
+    unit: seconds of the world clock
+    notes: "Rule 7; ruling R79. A card or piece is at full strength in the frame it begins and may fade out over this, inside its own time; nothing fades in. At 0 it vanishes in one frame. Safe range 0 to 0.3."
     added: 2026-12-12
     revised: ""
   - name: num_time
@@ -5041,9 +5131,9 @@ constants:
       - design/gdd/systems-index.md
     value: 6
     unit: lights drawn at once
-    notes: "Rule 10a. The most moving lights carried by looks (a shot's, a burst's, an effect's) drawn at once; the nearest the eye are drawn, and one that loses its place goes out over its light_fade and keeps its place until it is out, so none pops and never more than this many are drawn (ruling R78). A light casts no shadow and is never the only sign of anything, so at 0 the game must read the same. The light the party carries (a torch spell, 11 Spells and schools) is outside it and always drawn. A first value: 4 Period rendering settles what the picture can afford, within what the rendering decision record measures. Safe range 0 to 8. Added 2026-12-12 by ruling R77, carrying the owner's ruling of that day."
+    notes: "Rule 10a. The most moving lights carried by looks (a shot's, a burst's, an effect's) drawn at once; the nearest the eye are drawn, and one that loses its place goes out over its light_fade and keeps its place until it is out, so none pops and never more than this many are drawn (ruling R78). A light casts no shadow and is never the only sign of anything, so at 0 the game must read the same. The light the party carries (a torch spell, 11 Spells and schools) is outside it and always drawn. A first value: 4 Period rendering settles what the picture can afford, within what the rendering decision record measures. Safe range 0 to 7. Added 2026-12-12 by ruling R77, carrying the owner's ruling of that day. 2026-12-12, ruling R89: the safe range was 0 to 8 and is now 0 to 7, so that fx_lights_max + 1 (the light the party carries) is never more than the eight lights the rendering path gives one piece of the world besides the sun."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: light_rise
     status: active
     source: design/gdd/combat-presentation-and-feedback.md

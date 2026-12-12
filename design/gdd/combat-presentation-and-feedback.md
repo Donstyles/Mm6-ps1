@@ -206,16 +206,35 @@ chip, a scrap, a clod, a drop, a spark, a puff of dust, a tongue of fire.
 - Solid pieces have thickness, as the art bible's amendment of 2026-12-10
   asks: nothing solid is a single sheet. This covers an arrow, a stone, a
   chip, a clod and a broken shaft.
-- Soft things (dust, spray, fire, the streak of a swing) are flat cards that
-  face the view, with a hard or dithered edge. They do not blend smoothly
-  into the picture.
-- There is no glow, no trail that smears, no coloured outline, no wash over
-  the picture and no flash of the whole picture. A look of fire or of magic
-  may carry a light that falls on the world round it (rule 10a); that is
-  light falling on things, not a glow drawn on one.
-- A shot throws a moving shadow. A piece smaller than `shadow_min`, 0.15 m,
-  throws none.
-- Nothing fades. A piece is there, and then it is not.
+- Soft things (dust, spray, smoke, fire, sparks, the streak of a swing) are
+  flat cards that face the view, with soft edges that blend into the
+  picture. Dust, spray and smoke blend smoothly and are see-through. Fire,
+  sparks and magic add light to the picture. No card has a dithered edge.
+- A card's picture is period-sized and is read with filtering, so it looks
+  soft and never pixelated or sharp. Pillar 5's limit for each object holds
+  for a card as for a piece.
+- No glow is drawn on things: nothing is drawn as a halo on or round a
+  creature or an interface piece. There is no bloom over the whole picture,
+  no trail that smears, no coloured outline, no wash over the picture and no
+  flash of the whole picture. A card of fire or of magic may itself be
+  bright (rule 49), and its look may carry a light that falls on the world
+  round it (rule 10a); that is light falling on things, not a glow drawn on
+  one.
+- Whether a thing throws a moving shadow is judged by its smallest width,
+  not its length. A thing whose smallest width is under `shadow_min`,
+  0.15 m, throws none. So an arrow in flight throws no shadow, and a thrown
+  stone 0.2 m across and every creature throw one. No dark blob is drawn
+  under a shot. If players in the combat room lose track of shots, the shot
+  is made easier to see or its sound clearer; nothing is put under it.
+- Nothing fades in. A card or a piece is at full strength in the frame it
+  begins (rule 3). It may fade out over `fx_fade_out`, 0.12 s; at 0 it
+  vanishes in one frame. The fade-out lies inside the thing's own time: it
+  begins `fx_fade_out` before that time ends, or as the thing begins if its
+  time is shorter. So every time this document gives still says when a
+  thing is gone, and a trace is still gone at the end of `trace_time`
+  (Creature behaviour's cap of 150 ms).
+- These points are ruling R79 (cards, fades, glow) and ruling R80
+  (shadows).
 
 **8. The order of weight.** There are two orders: one for the drawing budget
 and one for the ear.
@@ -344,7 +363,10 @@ What it does:
   (`docs/architecture/adr-0002-rendering-path.md`) measures. That record
   today lights a place with no engine light but the sun's shadow, so
   `fx_lights_max` is a first value until Period rendering admits these
-  lights and measures their cost.
+  lights and measures their cost. One sum is fixed: the rendering path
+  lights one piece of the world with at most eight lights besides the sun,
+  and the light the party carries is always one of them, so
+  `fx_lights_max` + 1 ≤ 8 (ruling R89).
 - **Which looks carry one.** Looks of fire and of magic carry a light from
   the start; arrows and stones carry none (rule 9's and rule 10's tables).
 - **The light the party carries** (a torch spell) is not a look of this
@@ -438,13 +460,15 @@ sound plays and the arc is drawn in the air in front of the party.
   reach.
 - It is made of the cards rule 9 gives the look. They appear in order along
   the stroke over the first half of `trace_time`, 0.15 s, and are all gone
-  at its end.
-- A card is a pale, hard-edged streak. It is not lit, it is not bright
-  (rule 49) and it throws no shadow.
+  at its end. Each fades out over `fx_fade_out` as rule 7 says, so the arc
+  is gone within `fx_fade_out` of the swing's end and never smears.
+- A card is a pale streak with soft edges (rule 7). It is not lit, it is
+  not bright (rule 49) and it throws no shadow.
 - The arc is drawn whether or not the blow lands.
 
 **15. A shot released: the arrow.** The arrow is a made thing with
-thickness and a moving shadow. It leaves from the hero's side (rule 12),
+thickness. It throws no shadow, since it is thinner than `shadow_min`
+(rule 7). It leaves from the hero's side (rule 12),
 `shot_drop`, 0.25 m, below the height of the view, and is brought onto the
 shot's true path, in a straight blend, over the first `shot_join`, 3.0 m, of
 its flight (formula 2). From there it is drawn exactly where Hits, damage
@@ -729,7 +753,8 @@ The plate reels; that is the HUD's rule 17, and it is this cue's visible
 equal. With interface motion off the plate cannot reel, so the HUD draws a
 still sign in its place: an iron cleat across the plate's upper edge for
 `plate_reel_time`. That sign is asked for here and is added to the HUD's
-rule 17.
+rule 17. A stagger inside the plate's `knock_gap` begins no reel and no
+cleat; the cue and the hurt picture still tell it (HUD rule 17; ruling R83).
 
 **35. The bands.** When a hero's health band becomes Hurt, one short cue
 plays at the slot (`hero.band_hurt`). When it becomes Grave, a different
@@ -850,8 +875,9 @@ creature can be fought when it is not in view.
   7): `plod_smash`, half-angle 50°, is 100° across. The cards are spaced
   evenly along the outer edge, the first and last at its two ends. It is drawn whether or not the blow lands. This is how a
   reach is learned by being missed.
-- **A shot.** A made thing with thickness and a moving shadow (a stone, for
-  the `sling`), with the flight sound of rule 15. Spent, it drops and lies
+- **A shot.** A made thing with thickness (a stone, for the `sling`), which
+  throws a moving shadow only if its smallest width is `shadow_min` or more
+  (rule 7), with the flight sound of rule 15. Spent, it drops and lies
   for `stuck_time`, under the same limit as arrows.
 - **A burst round the creature** (the `stamp`). A ring of `ring_pieces`,
   12, dust cards spaced evenly at the burst's true radius, in the frame it
@@ -939,9 +965,9 @@ and 16; ruling R58).
 |---|---|---|---|---|---|---|
 | `act.<look>.windup`, 7 | Effects | Action | Slot | 1 to a hero; `min_gap` 0 | | 13 |
 | `act.crest` | Effects | Action | Slot | 1 to a hero; `min_gap` 0 | | 11 |
-| `act.<look>.release`, 7 | Effects | Action | Slot | | | 14 to 16, 20 |
-| `act.whiff.light`, `act.whiff.heavy` | Effects | Action | Slot | | | 17 |
-| `act.fizzle` | Effects | Action | Slot | | | 18 |
+| `act.<look>.release`, 7 | Effects | Action | Slot | `min_gap` 0 | | 14 to 16, 20 |
+| `act.whiff.light`, `act.whiff.heavy` | Effects | Action | Slot | `min_gap` 0 | | 17 |
+| `act.fizzle` | Effects | Action | Slot | `min_gap` 0 | | 18 |
 | `act.break` | Interface | Tell | Slot | `min_gap` 0 | The plate's broken shape | 19 |
 | `hero.ready.1` to `hero.ready.4` | Interface | Tell | Slot | 1 each | The plate's ready shape | 21 |
 | `ward.blow` | Effects | Action | Slot | 0.06 s | | 20 |
@@ -965,7 +991,7 @@ and 16; ruling R58).
 | `hero.fall` | Interface | Critical | Flat | 0.5 s to a hero; `min_gap` 0 | The plate's Down shape | 36 |
 | `hero.rise` | Interface | Tell | Slot | `min_gap` 0 | The plate, standing again | 37 |
 | `hero.heal` | Interface | Detail | Slot | 0.5 s to a hero; `min_gap` 0 | | 37 |
-| `hero.attr_raised` | Interface | Action | Slot | | | 37 |
+| `hero.attr_raised` | Interface | Action | Slot | `min_gap` 0 | | 37 |
 | `<kind>.idle`, `.wary`, `.hunt`, `.open`, `.reel`, `.hurt`, `.failing`, `.giveup`, `.death` | Effects | Rule 39 | Placed | `.failing`: 2 in all | Rule 39 | 39 |
 | `<kind>.<act>.windup`, `.release`, `.whiff` | Effects | Tell, Action, Action | Placed | Wind-ups: `tell_sounds_max` in all | The wind-up pose | 39 |
 | `tell.lock` | Effects | Tell | Placed | 2; 0.05 s | The locked pose | 39 |
@@ -1002,10 +1028,15 @@ and 16; ruling R58).
   that sounds for one hero at that hero's slot and is limited for each hero
   states `min_gap` 0: `act.<look>.windup`, `act.crest`, `act.break`,
   `hero.stagger`, `hero.band_hurt`, `hero.band_grave`, `hero.rise`,
-  `hero.heal` and `hero.fall`. Each keeps Sound's `default_max_instances`,
-  4, one for each hero. Two heroes' crests asked for in one frame both
-  sound, and so do the last two heroes' falls within 0.5 s. The 0.5 s on
-  `hero.fall` is a limit for one hero, kept here.
+  `hero.heal` and `hero.fall`. So do four names that sound for one hero at
+  that hero's slot with no limit of their own, since two heroes may sound
+  the same one in one frame: `act.<look>.release`, `act.whiff.light`,
+  `act.whiff.heavy`, `act.fizzle` and `hero.attr_raised` (the closing check
+  of 2026-12-12, carrying ruling R70 to them). Each keeps Sound's
+  `default_max_instances`, 4, one for each hero. Two heroes' crests asked
+  for in one frame both sound, two heroes of one look releasing in one
+  frame are both heard, and so are the last two heroes' falls within
+  0.5 s. The 0.5 s on `hero.fall` is a limit for one hero, kept here.
 - Lowering follows a sound's importance, not its group (Sound's rule 19).
   So an Interface cue of Tell or above lowers the world's Action and Detail
   sounds by its importance (`hero.fall`, Critical, by 10 dB at the starting
@@ -1096,6 +1127,10 @@ later spell adds. The streak of a swing and a puff of dust are not bright.
   does to the place is held by its rise, its strength, the count of
   beginnings and the option. The light the party carries is steady and is
   not judged here. (Ruling R78.)
+- A bright effect whose card lies over any part of a creature whose tell
+  has begun and not yet ended, as seen from the eye, is drawn in its dim
+  form for as long as it does. A bright card never hides a tell. This is
+  judged in each frame, on top of formula 9 (ruling R79).
 
 **50. The options.** Four belong to this system. Settings stores them.
 
@@ -1113,8 +1148,9 @@ of the sound groups.
 **51. Clocks, stopping and modes.**
 
 - On the world clock: pieces, arcs, fans, rings, bursts, the drip of a
-  condition, where a shot is drawn, and the lights of rule 10a with their
-  fades. They slow when the world slows.
+  condition, where a shot is drawn, the fade-out of a card or piece
+  (`fx_fade_out`, rule 7), and the lights of rule 10a with their fades.
+  They slow when the world slows.
 - On the interface clock: the edge mark, the chips of rule 28, the view
   kick and vibration. They do not slow.
 - While the world is stopped under a panel, what is on the world clock
@@ -1158,9 +1194,11 @@ every Tell has a still, visible equal (rule 4); the options that guard
 comfort are four and plain (rule 50). `art-director`: effects are pieces of
 the struck thing, never light or colour laid over it (a look of fire or
 magic may light the place round it, rule 10a, and is never the only sign); no blood, no wash, no
-marks over creatures; cards are hard-edged, in keeping with the art
-bible's Effects line. `technical-artist`: fixed piece counts and one budget
-(rule 47), cards with alpha scissor or hash and no blended trails, a
+marks over creatures; cards have soft edges that blend into the picture,
+and nothing fades in (rule 7; ruling R79). `technical-artist`: fixed piece
+counts and one budget (rule 47), cards blended smoothly (see-through for
+dust, spray and smoke, added light for fire, sparks and magic) and no trail
+that smears, a
 wind-up sound assembled from three parts so that no recording is stretched
 (rule 11). `sound-designer`: one list (rule 46) with every Tell's visible
 equal named; one lock knock and two crests, so that three gestures carry
@@ -1251,7 +1289,7 @@ document needs from them.
 | 5 Interaction * | Nothing | Nothing. It aims from the view without the kick | 32 |
 | 28 Settings * | The four stored options | The options and their defaults | 50 |
 | 29 Interface foundation | The edge frame; the kit's vellum, ink and text sizes; interface motion; `flash_max` | Nothing | 28, 29, 49 |
-| 4 Period rendering * | How many moving lights the picture can afford, and how they are drawn, within what the rendering decision record measures (ruling R77) | The pieces, cards and traces to draw; cards use a hard or dithered edge; the lights of rule 10a, at most `fx_lights_max`, casting no shadow | 7, 10a |
+| 4 Period rendering * | How many moving lights the picture can afford, and how they are drawn, within what the rendering decision record measures (ruling R77) | The pieces, cards and traces to draw; cards have soft edges that blend into the picture, are read with filtering and fade out over `fx_fade_out` (rule 7; ruling R79); a shadow only for a thing at least `shadow_min` wide (ruling R80); the lights of rule 10a, at most `fx_lights_max`, casting no shadow | 7, 10a |
 | 11 Spells and schools * | Each spell's `look`, and the stuff of its ring and burst. The light the party carries (a torch spell), always drawn and outside `fx_lights_max` (ruling R77), lit and put out over no less than `light_rise` (ruling R78) | The looks it may name, and the fields of a look's light | 9, 10a, 16 |
 | 32 Hero menus * | Nothing | The account's lines, for a hero's page | 52 |
 | 42 Accessibility options * | Nothing | A caption key for every Tell and Critical sound; the four options; the rule that every Tell has a visible equal | 4, 46, 50 |
@@ -1559,6 +1597,11 @@ nearer the cover is 1. With the option Dimmed, nothing is full.
 
 A look and the light it carries are one beginning.
 
+Formula 9 judges an effect once, as it begins. Rule 49's case of a tell is
+judged in each frame on top of it: an effect judged full is drawn in its dim
+form in every frame in which its card lies over a creature whose tell has
+begun and not yet ended, as seen from the eye (ruling R79).
+
 ### 9a. A light's strength
 
 The light formula is defined as:
@@ -1574,7 +1617,7 @@ A light whose `light_now` is 0 rises only in a frame that began with fewer than 
 | light_dim_share | float | 0–0.5 | this document | The share of its strength a dim carrier's light reaches. 0.3 |
 | light_rise | float | 0.05–0.2 s | this document | The time a light takes to come on from 0. 0.1 |
 | light_fade | float | 0.2–0.4 s | the look's data | The time it takes to go out from its peak |
-| dt | float | 0–0.1 s | the clock the carrier runs on | The frame's length on that clock; 0 while that clock is held, so a held light stays as it is |
+| dt | float | 0–0.2 s | the clock the carrier runs on | The frame's length on that clock; 0 while that clock is held, so a held light stays as it is |
 | light_peak | float | 0–1.5 | calculated | The most the light reaches. Worked once, as the carrier begins, as formula 9 judges the carrier; a change of the option is followed by the carriers that begin after it |
 | light_want | float | 0–1.5 | calculated | Where the strength is heading |
 | light_now | float | 0–1.5 | calculated | The strength the light is drawn at this frame. It starts at 0 |
@@ -1847,6 +1890,7 @@ in data, none in code.
 | `ring_pieces` | 12 | 8–20 | Reads as a drawn circle | The radius cannot be judged |
 | `ring_drop` | 3 m | 1–6 m | The ring drops far below a ledge and misleads | Over broken ground the ring keeps jumping into the air |
 | `burst_cards`, `burst_time` | 8, 0.35 s | 4–12, 0.2–0.6 s | A wall of fire that hides the result | The spell seems to do nothing |
+| `fx_fade_out` | 0.12 s | 0–0.3 s (at 0 a card or piece vanishes in one frame) | Cards linger, short things spend their whole time fading, and a swing's streak starts to smear | No harm; things blink out as before |
 
 **A blow on a creature**
 
@@ -1856,7 +1900,7 @@ in data, none in code.
 | `burst_cone` | 50° | 30–80° | Pieces fly everywhere and say nothing of direction | A thin jet, like a leak |
 | `piece_life` | 0.6 s | 0.3–1.5 s | Litter; the budget fills | Pieces vanish in the air |
 | `piece_size_min` | 0.05 m | 0.03–0.1 m | Chips the size of fists | Invisible at 8 m (yardstick) |
-| `shadow_min` | 0.15 m | 0.1–0.3 m | Even arrows lose their shadows | Every chip throws one; cost |
+| `shadow_min` | 0.15 m | 0.1–0.3 m (raise it if a shadow of a thing this wide cannot be seen at 5 m, AC-09a) | Small stones and thin creature parts lose their shadows | Thin things throw shadows too faint to see under the wide soft edge, which read as smudges; cost |
 | `num_time`, `num_rise`, `num_max` | 0.7 s, 10 units, 6 | 0.4–1.2 s, 4–20, 3–10 | Chips pile up over the creature | Cannot be read |
 
 **A blow on the party**
@@ -1900,7 +1944,7 @@ in data, none in code.
 | `open_slow` | Speed 0.50 for 0.10 s | 0.3–0.8; 0.05–0.15 s | The other three hands' timing is upset | Cannot be felt; remove it instead |
 | `slow_gap` | 3.0 s | 1–10 s | Slowing is so rare it reads as a fault | Slowing becomes the rhythm of the fight |
 | `bright_cover_max` | 0.25 | 0.1–0.4 | A near burst floods the picture | Every burst is dim |
-| `fx_lights_max` | 6 | 0–8 (a first value: 4 Period rendering settles what the picture affords, rule 10a) | Cost; a crowd of fire lights the whole place and the lights stop meaning anything | Fewer fires light their place; at 0 none does, and the game must read the same, since a light is never the only sign |
+| `fx_lights_max` | 6 | 0–7 (a first value: 4 Period rendering settles what the picture affords, rule 10a. At most 7, so that with the light the party carries the sum is never above the eight lights the rendering path gives one piece of the world; ruling R89) | Cost; a crowd of fire lights the whole place and the lights stop meaning anything | Fewer fires light their place; at 0 none does, and the game must read the same, since a light is never the only sign |
 | `light_rise` | 0.1 s | 0.05–0.2 s | A light swells late and trails its burst | A light snaps on, and a near burst reads as a flash |
 | `light_dim_share` | 0.3 | 0–0.5 (set it by eye in the darkest place the combat room has) | The option Dimmed changes little, and a near burst still floods its place with light | A dim burst lights nothing; at 0 its light is not drawn |
 | The fire burst's light: `light_reach`, `light_strength`, `light_fade` | 6 m, 1.0, 0.3 s | 4–8 m, 0.5–1.5, 0.2–0.4 s | The burst lights far past its radius, outshines the sun and lingers after it, and reads as a glow | The burst's light is not seen, or blinks out |
@@ -1972,17 +2016,20 @@ one place, in the order of weight (rule 8).
 | A condition is laid | On a creature: its drip, limp or sway. On a hero: the plate's mark (30) | The laying cue and the condition's own sound | Medium |
 | A condition is not laid | Immune or steadied: the pale puff, or a message (30) | A dull cue, or a firm one | Low |
 | A condition ticks or ends | The tube falls (30); at the end, the sign is removed | A soft tick; a short release | Low |
-| A shot in flight, a shot spent | The made thing and its shadow; it sticks, drops or breaks | A quiet flight sound; a small knock | Low |
+| A shot in flight, a shot spent | The made thing, with a shadow only if it is at least `shadow_min` wide (rule 7); it sticks, drops or breaks | A quiet flight sound; a small knock | Low |
 | A hero rises, mends, gains an attribute | The plate (30) | Its cue | Low |
 | A look of fire or magic is in the world | Its light on the place round it, following it and going out over `light_fade` (rule 10a); never the only sign | Nothing of its own | Low |
 
 **Style, in one place.** Nothing by colour alone; no red for harm. No wash,
 flash or tint over the picture. Nothing drawn on or over a creature.
-Effects are pieces of the struck thing's own stuff, a few of them, with
-hard edges; solid pieces have thickness. No blood. A look of fire or magic
-may light the place round it, with no shadow, at most `fx_lights_max` at
-once (rule 10a). Nothing fades, eases
-in or smears. A bright effect is rare, bounded and has a dim form. The
+Effects are pieces of the struck thing's own stuff, a few of them. Cards
+have soft edges that blend into the picture; solid pieces have thickness.
+No blood. No halo on or round a creature and no bloom over the picture. A
+look of fire or magic may light the place round it, with no shadow, at most
+`fx_lights_max` at once (rule 10a). Nothing fades in, eases in or smears;
+a card or piece may fade out over `fx_fade_out` (rule 7). Only things at
+least `shadow_min` wide throw a shadow. A bright effect is rare, bounded,
+has a dim form and never hides a tell (rule 49). The
 edge mark is iron and is interface: it appears, stands and is gone.
 
 **What must be made** for the first room (four heroes, four kinds).
@@ -1997,9 +2044,9 @@ edge mark is iron and is interface: it appears, stands and is gone.
 | Recordings for creatures | 9 for each kind (36); an onset, a body, a release and a whiff for each of 7 acts (28); 1 lock knock, 1 crest, 1 heavy fall | The roster already counts the cry of pain, the failing breath and the death sound |
 | Recordings for conditions | 9 | Two laying cues, three kinds, tick, end, refuse, steadied |
 | Streak cards for arcs | 4 sets | Light, heavy, wide, staff |
-| Made things that fly | An arrow and its two broken halves; a sling stone | With thickness; each throws a shadow |
+| Made things that fly | An arrow and its two broken halves; a sling stone | With thickness. The arrow and its halves throw no shadow; the stone throws one only if it is at least `shadow_min` across (rule 7) |
 | The ring and the burst | An ember in three forms (lying, flared, dead); fire cards for the burst; a dim form of the burst | |
-| Pieces | 2 shapes for each of 5 stuffs (10 small solids); 3 soft cards (dust, damp dust, spray); the pale puff; a dim form of the sparks | The pale puff must not look like dust |
+| Pieces | 2 shapes for each of 5 stuffs (10 small solids); 3 soft cards (dust, damp dust, spray), with soft edges, read with filtering (rule 7); the pale puff; a dim form of the sparks | The pale puff must not look like dust |
 | For conditions on a creature | A drop and the dark spot it leaves | The limp is the roster's: one more held offset for each kind that walks |
 | The edge mark | 4 forms (plain, barbed, hollow, barbed and hollow) at 3 sizes | A piece for Interface foundation's kit |
 | The chip for a figure | 1 | Vellum, from the kit |
@@ -2048,7 +2095,7 @@ Frames are at 60 to the second.
 
 | Animation | Startup Frames | Active Frames | Recovery Frames | Feel Goal | Notes |
 |---|---|---|---|---|---|
-| The arc of a swing | 0 | 9 | 0 | A stroke already made | Cards arrive in order over the first 4 or 5 frames; all go at once |
+| The arc of a swing | 0 | 9 | 0 | A stroke already made | Cards arrive in order over the first 4 or 5 frames, each whole; they fade out over `fx_fade_out` and all are gone at frame 9 |
 | A creature's fan of dust | 0 | 9 | 0 | The edge of where it reached | Whole in its first frame |
 | Thrown pieces | 0 | About 20 in the air | To frame 36, lying | They are heavy: they fall fast and stop | No bounce worth the name |
 | The burst of fire | 0 | 21 | 0 | A cough of flame, not a glow | Ring pieces flare for 2 frames |
@@ -2080,7 +2127,8 @@ Frames are at 60 to the second.
 - **Player control**: never taken. The kick moves the picture and not the
   aim; a slowed moment lasts at most 0.4 s and slows both sides alike.
 - **Snap quality**: everything is whole in its first frame. There is no
-  easing in and no fading out anywhere in this system.
+  easing in anywhere in this system. A card or piece may fade out over
+  `fx_fade_out`, inside its own time (rule 7).
 - **Acceleration model**: none. The only thing that moves on a curve is
   what the world's gravity moves.
 - **Failure texture**: every way an act can come to nothing has its own
@@ -2218,13 +2266,22 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   and looked at **WHEN** what this system draws is listed **THEN** no
   interface piece, bar, ring, number, mark or outline is placed from that
   creature's position.
-- [ ] **AC-08** (rule 7, Visual) **GIVEN** each effect of rules 14 to 16,
-  23 and 40 **WHEN** a picture of it is taken **THEN** its cards have hard
-  or dithered edges, nothing glows or smears, and a solid piece seen
-  edge-on has thickness.
-- [ ] **AC-09** (rule 7, Logic) **GIVEN** an arrow 0.7 m long and a chip
-  0.05 m across **WHEN** each is made **THEN** the arrow throws a shadow
-  and the chip, under `shadow_min`, does not.
+- [ ] **AC-08** (rule 7, Visual; ruling R79) **GIVEN** each effect of
+  rules 14 to 16, 23 and 40 **WHEN** pictures of it are taken frame by
+  frame **THEN** its cards have soft edges that blend into the picture, and
+  no edge is dithered; each card and piece is at full strength in the frame
+  it begins; each is gone within `fx_fade_out` of the end of its time; a
+  solid piece seen edge-on has thickness; and no halo is drawn on or round
+  a creature and no bloom over the picture.
+- [ ] **AC-09** (rule 7, Logic; ruling R80) **GIVEN** an arrow 0.7 m long
+  and 0.02 m thick, a stone 0.2 m across and a chip 0.05 m across **WHEN**
+  each is made **THEN** the stone throws a shadow, and the arrow and the
+  chip, whose smallest widths are under `shadow_min`, do not.
+- [ ] **AC-09a** (rule 7, Visual; ruling R80) **GIVEN** the shadow's
+  softness as chosen in the rendering decision record and a thing exactly
+  `shadow_min` wide, on sunlit ground **WHEN** a picture is taken from 5 m
+  and retained **THEN** its shadow can be seen in it. If it cannot,
+  `shadow_min` is raised until it can.
 - [ ] **AC-10** (rule 8, Integration) **GIVEN** the piece budget full with
   pieces lying on the ground, drops of a poison drip in the air and pieces
   of a blow on a creature in the air **WHEN** a new hit effect needs room
@@ -2416,7 +2473,8 @@ caught and read. **Visual** and **UI** need a retained screenshot in
 - [ ] **AC-51** (rule 34, Integration) **GIVEN** a hero staggered with no
   act in hand **WHEN** it is announced **THEN** `hero.stagger` is asked for
   at the slot and the view kicks 2.0°; the cleat with motion off is the
-  HUD's criterion.
+  HUD's criterion. A stagger inside the plate's `knock_gap` asks for the
+  cue all the same (ruling R83; the HUD's AC-78).
 - [ ] **AC-52** (rule 35, Integration) **GIVEN** a hero who goes Whole to
   Hurt, is struck twice more in Hurt, goes to Grave, is struck in Grave,
   is mended to Hurt and falls back to Grave 2 s later; and another who
@@ -2455,8 +2513,8 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   nothing, `sling_shot` released, and `loom_stamp` going off **WHEN** each
   is drawn **THEN** a fan of 5 dust cards lies along an arc 2.2 m out,
   half-angle 50° (100° across, 3.4 m from end to end), the cards 25° apart
-  with one at each end, for no more than 0.15 s; a stone with a shadow is drawn where
-  Hits puts it; and a ring of 12 dust cards lies at the burst's radius.
+  with one at each end, for no more than 0.15 s; a stone is drawn where
+  Hits puts it, with a shadow only if it is at least `shadow_min` across; and a ring of 12 dust cards lies at the burst's radius.
 - [ ] **AC-59** (rule 41, formula 7, Logic) **GIVEN** ranks 1, 2, 3, 5 and
   8 **WHEN** the shared sounds' pitch is worked out **THEN** it is 1.00,
   0.94, 0.88, 0.76 and 0.60.
@@ -2517,7 +2575,8 @@ caught and read. **Visual** and **UI** need a retained screenshot in
 - [ ] **AC-70** (rule 49, Visual) **GIVEN** a burst of fire at full and in
   its dim form, and sparks the same **WHEN** pictures are taken **THEN**
   the dim form has the same shape and size and is no brighter than the
-  scene round it; and no frame of a recorded fight is a flash of the whole
+  scene round it, taken as that scene is without the effect's own light;
+  and no frame of a recorded fight is a flash of the whole
   picture.
 - [ ] **AC-71** (rule 50, UI) **GIVEN** a new game **WHEN** the options
   screen is opened **THEN** the four options are there under their own
@@ -2610,8 +2669,9 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   falling 0.3 s apart **THEN** `hero.fall` is asked for and plays for each.
   **GIVEN** the sound data **THEN** `act.<look>.windup`, `act.crest`,
   `act.break`, `hero.stagger`, `hero.band_hurt`, `hero.band_grave`,
-  `hero.rise`, `hero.heal` and `hero.fall` each state `min_gap` 0 and have
-  a `max_instances` of at least 4.
+  `hero.rise`, `hero.heal`, `hero.fall`, `act.<look>.release`,
+  `act.whiff.light`, `act.whiff.heavy`, `act.fizzle` and `hero.attr_raised`
+  each state `min_gap` 0 and have a `max_instances` of at least 4.
 - [ ] **AC-86** (rule 10a, Integration) **GIVEN** `kindle` released so that
   its burst goes off **WHEN** the lights drawn are listed each frame
   **THEN** one light is drawn at the burst's centre, with the look's
@@ -2627,7 +2687,9 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   never removed at full strength in one frame; the newcomer's strength is
   0 until the frame after the farthest is out, and then rises over
   `light_rise`; and the light the party carries, if there is one, is
-  drawn and not counted.
+  drawn and not counted. (That last clause cannot be tested until a
+  stand-in for the party's light exists: 11 Spells and schools owns it and
+  has not written it.)
 - [ ] **AC-88** (rule 10a, Visual, ADVISORY, by eye) **GIVEN** the combat
   room with `fx_lights_max` set to 0 **WHEN** a fight is played through
   and every tell, hit and condition of rules 11 to 45 is met at least once
@@ -2643,8 +2705,10 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   0.15 s and gone at 0.3 s. **GIVEN** the same burst drawn dim (the fourth
   beginning in a second; or at 5 m; or under the option Dimmed) **THEN**
   its light reaches 0.3 and no more, and with `light_dim_share` 0 no light
-  is drawn for it. **GIVEN** the light the party carries and the option
-  Dimmed **THEN** that light is drawn as under Full. **GIVEN** the first
+  is drawn for it. **GIVEN** the light the party carries, if there is one,
+  and the option Dimmed **THEN** that light is drawn as under Full. (This
+  clause cannot be tested until a stand-in for the party's light exists,
+  as in AC-87.) **GIVEN** the first
   burst at 10 frames a second **THEN** its light is 0, 0.5 and 1.0 in its
   first three frames. **GIVEN** the option switched from Full to Dimmed
   while that burst lasts **THEN** its light keeps its peak of 1.0, and a
@@ -2654,12 +2718,19 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   announces the second with that creature in its list at harm taken 0 and
   no quality **THEN** nothing is made for that receiver: no flinch, no
   piece, no puff and no sound, and `hit.immune` is not asked for.
+- [ ] **AC-91** (rule 49, formula 9, Logic; ruling R79) **GIVEN** a creature
+  whose tell begins at 0 s and ends at 1.0 s, and a burst of fire judged
+  full by formula 9 whose card lies between the eye and part of that
+  creature from 0.4 s to 1.4 s **WHEN** each frame is drawn **THEN** the
+  burst is at full from its start to 0.4 s, in its dim form in every frame
+  from 0.4 s while the tell lasts, and at full again from 1.0 s; a bright
+  effect that does not lie over the creature stays full throughout.
 
-**What the `qa-lead` lens found.** Seventy-seven of the criteria can be
+**What the `qa-lead` lens found.** Seventy-eight of the criteria can be
 automated, because this system only answers announcements: a test plays
 one in and reads what was asked for. That needs four things to be caught
 in tests: requests to Sound, to Game flow and to Input, and the list of
-what is to be drawn. The twelve Visual and UI criteria need retained
+what is to be drawn. The thirteen Visual and UI criteria need retained
 pictures. What no criterion here can show is whether a release can be
 timed by ear; that is the Feel Acceptance Criteria, with people, in the
 combat room.
@@ -2682,7 +2753,7 @@ without asking, as the owner's standing instruction allows.
 | The Grave cue sounds once on entering Grave and never again for a blow (rule 35) | The owner, with the audio director | The combat room | Open. Decided here |
 | Heroes cry out when hurt, at most two to a blow (rule 31). Do the heroes have voices at all, and how much do they say? | The owner | Before voice sets are cast | Open |
 | With the sound off, or for a player who cannot hear, a hero's wind-up is read on the plate alone (rules 4 and 5). Player Fantasy says the fight must not live in the plates. Is the plate enough, or does a hero's wind-up need a sign out in the world? | `ux-designer`, with 42 Accessibility options | The combat room, played once with the sound off | Open |
-| No arc, piece, card, ring or edge mark of this document has been drawn or built. Do thrown pieces and hard-edged cards look like a 1999 showpiece, or like too little? | `art-director` | The combat room's first creature; sooner in a look-test pass if one is made | Open |
+| No arc, piece, card, ring or edge mark of this document has been drawn or built. Do thrown pieces and soft-edged cards (ruling R79) look like a 1999 showpiece, or like too little? | `art-director` | The combat room's first creature; sooner in a look-test pass if one is made | Open |
 | About 150 recordings for four heroes and four kinds (Visual/Audio Requirements). Is that the right size for the first build, and which can be shared or left for later? | `audio-director`, `producer` | Before `/team-audio` plans the first recordings | Open |
 | Can a wind-up's body be made to be cut at any length and still sound like one rising gesture (rule 11)? | `sound-designer` | Before any wind-up is recorded | Open. If not, each act gets its own recording at its own length |
 | The plate's cues are put in the Interface group, which has 4 voices; one frame can want 6 (Interactions). Raise `interface_voices`, or move the cues to Effects? | `audio-director` | Before the sound data is written | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: the cues stay in Interface (they lower others by importance, Sound's rule 19) and Sound is asked to raise `interface_voices` to 6. Answered 2026-12-12: Sound raised `interface_voices` from 4 to 6 at this document's request (its Tuning Knobs and Open Questions) |
@@ -2695,7 +2766,8 @@ without asking, as the owner's standing instruction allows.
 | The art bible has no line on blood, on the two edges a card may have, or on the edge mark as a kit piece | `art-director` | The next amendment of the art bible | Open |
 | Can a limp be a held offset on a low-poly figure in few key poses (rule 42)? The roster asks the same of its hurt states | `technical-artist` | Before the first kind is rigged | Open |
 | Are 96 pieces, and 1.0 ms in a frame, right for the machine the game is tuned for (rule 47)? | `technical-artist`, `technical-director` | The architecture pass | Open. Both are proposals |
-| Hard edge or dithered edge for cards, and does either cost more in Period rendering's picture? | `technical-artist` | When 4 Period rendering is designed | Open |
+| Hard edge or dithered edge for cards, and does either cost more in Period rendering's picture? | Coordinating agent | — | Decided 2026-12-12 at the phase gate (ruling R79); it stands until the owner overrules it: neither. Cards have soft edges that blend into the picture (see-through for dust, spray and smoke, added light for fire, sparks and magic), period-sized pictures read with filtering, full strength in their first frame and a fade-out over `fx_fade_out`, 0.12 s. A bright card over a creature in its tell is drawn dim (rule 49). What the blending costs is 4 Period rendering's to measure (rule 7; AC-08, AC-91) |
+| Which things throw a shadow (rule 7)? | Coordinating agent | — | Decided 2026-12-12 at the phase gate (ruling R80); it stands until the owner overrules it: a thing whose smallest width is under `shadow_min`, 0.15 m, throws none, so an arrow in flight has none; no blob is drawn under a shot (AC-09, AC-09a) |
 | Where exactly is the account read, and what else is on that page (rule 52)? | 32 Hero menus | When it is designed | Open. Until then, a plain panel off the system menu |
 | Captions and marks for sounds: this system gives a caption key for 34 sounds and a visible equal for each. What is shown, and where? | 42 Accessibility options | When it is designed | Open |
 | What does each spell's ring and burst look like, beyond fire (rule 16)? | 11 Spells and schools | When it is designed | Open |
@@ -2727,4 +2799,5 @@ without asking, as the owner's standing instruction allows.
 | Does "Try again" play rise cues (rules 36, 37)? | Coordinating agent | — | Decided 2026-12-12 after the second cross-document run (ruling R69); it stands until the owner overrules it: no; "Try again" builds the party anew and announces no "hero raised", so rule 37 needs no guard for it. A hero raised from Down plays the rise cue and line and no `hero.heal` for the health of that raise (AC-54) |
 | Lights that move (rule 10a) | The owner | — | Ruled by the owner on 2026-12-12: "Torch spell / player light is needed. Spells and projectiles need to be able to cast dynamic light." And: "Perhaps spell light and torch light doesnt need to cast shadows if that's too computer heavy, but just cast light. You decide what's feasible and if it will look fitting". Carried here by ruling R77: a look may carry a light that follows its carrier, casts no shadow and is never the only sign of anything; at most `fx_lights_max`, 6, are drawn, the nearest first, and one that loses its place fades over its `light_fade`; looks of fire and magic carry one, arrows and stones none; the party's own light is 11 Spells and schools' and outside `fx_lights_max`; what the picture affords is 4 Period rendering's to settle (AC-86 to AC-88) |
 | Lights and the rule on bright effects (rules 10a and 49) | Coordinating agent | — | Decided 2026-12-12 at the confirmation check of the second cross-document run (ruling R78); it stands until the owner overrules it. A look that carries a light is a bright effect, and carrier and light count as one beginning; beside a dim carrier (the fourth beginning in a second, over `bright_cover_max`, or the option Dimmed) the light reaches `light_dim_share`, 0.3, of its strength; a light rises over `light_rise`, 0.1 s, and never comes on in one frame; `light_strength` is a share of full sunlight on the same surface, 1.0 for `kindle`'s burst to start; the party's own light is steady and is not judged (formula 9a; AC-69, AC-86, AC-89). And rule 23: a creature that died earlier in the frame and is touched again gets nothing, which is not the immune row (ruling R72; AC-90) |
+| How many effect lights may be drawn (rule 10a)? | Coordinating agent | — | Decided 2026-12-12 at the closing check (ruling R89); it stands until the owner overrules it: `fx_lights_max` keeps 6, and its safe range is 0 to 7, so that `fx_lights_max` + 1 (the light the party carries) is never more than eight. And ruling R83: a stagger inside the HUD's `knock_gap` begins no reel and no cleat; the cue still sounds (rule 34; AC-51) |
 | Does the ring of an aimed burst carry a light while it is wound up (rule 10a)? | `art-director`, with 4 Period rendering | When 4 Period rendering is designed | Open. Until then it carries none |

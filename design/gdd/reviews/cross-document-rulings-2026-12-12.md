@@ -593,3 +593,200 @@ Added at the second confirmation check (after `964f3e5`), to R78's lights:
 - A light holds its place among the `fx_lights_max` until it is out. A nearer light that
   takes the place waits at 0 until then. So in no frame are more than `fx_lights_max` drawn
   (formula 9a; AC-87, AC-89).
+
+# Rulings at the phase gate (2026-12-12)
+
+The coordinating agent decided these three at the phase gate, after the creative director's
+look. They stand until the owner overrules them.
+
+## R79. Soft effect cards (combat-presentation-and-feedback, game-concept)
+Why: the art director found at the gate that hard or dithered card edges with no fades are the
+hard-edged look the owner has rejected three times ("You overdid it with the low poly and
+pixelatedness. The references are not geometric, just crudely modelled. And textures are mushy
+rather than pixelated"; "font too pixelated. not the style i was going for."; "Mushy wide
+shadows sounds better."). The creative director agreed, with four amendments, which are (c) to
+(f) below.
+
+- (a) Soft things (dust, spray, smoke, fire, sparks, the streak of a swing) are flat cards that
+  face the view, with soft edges that blend into the picture: smooth see-through blending for
+  dust, spray and smoke; added light for fire, sparks and magic. Dithered edges are dropped.
+- (b) Card pictures stay period-sized and are read with filtering, so they look soft and never
+  pixelated or sharp. Pillar 5's limit for each object holds for a card.
+- (c) A card or a piece is at full strength in the frame it begins. Nothing fades in. It may
+  fade out over `fx_fade_out`, 0.12 s (safe range 0 to 0.3 s; at 0 it vanishes in one frame as
+  before). This keeps the moment of a blow sharp for Pillar 4's timing.
+- (d) The streak of a swing may be soft, and is gone within `fx_fade_out` of the swing's end.
+  "No trail that smears" stays.
+- (e) "No glow" is kept in this sense: nothing is drawn as a halo on or round a creature or an
+  interface piece, there is no bloom over the whole picture, no wash and no flash of the whole
+  picture. A card of fire or magic may itself be bright, and carries rule 10a's light.
+- (f) Rule 49 (bright effects) still rules how much brightness there may be, and gains one case:
+  a bright effect whose card lies over any part of a creature whose tell has begun and not yet
+  ended, as seen from the eye, is drawn in its dim form for as long as it does. A bright card
+  never hides a tell.
+
+## R80. A shadow by smallest width (combat-presentation-and-feedback)
+Why: the owner's wide soft shadow (an edge of about 24 cm at the chosen setting) leaves a 3 cm
+spear's shadow too faint to see in the engine test. The creative director agreed: a shot is read
+from the shot itself, its release and its sound, so the cost is small.
+
+Whether a thing throws a shadow is judged by its smallest width, not its length. A thing whose
+smallest width is under `shadow_min`, 0.15 m, throws none. So an arrow or a bolt in flight has
+no shadow; a thrown stone 0.2 m across and every creature has one. No dark blob is drawn under a
+shot. If players in the combat room lose track of shots, the shot is made easier to see or its
+sound clearer; nothing is put under it.
+
+## R81. Pillar 5's wording after the creative director's look (game-concept)
+Why: the creative director's look owed since 2026-12-07 was given on 2026-12-12, with the
+verdict CONCERNS and four fixes. This ruling applies all four, and brings two older lines of the
+concept up to date.
+
+1. The intended tension of Pillar 5 is this: each object is built to 1999 limits, while the
+   number of objects, the effects and the light are not limited. So a scene can outgrow the look
+   its objects promise, and staging has to hold them together as one picture.
+2. An effect's card or piece is held to the same limits as any object (texture size, polygons).
+   How many there are, how they blend and the light they carry belong to the scene, and may be
+   modern.
+3. The pillar says where its limits are given as numbers: the art bible's "## 8. Asset
+   Standards".
+4. The anti-pillar's allowed exceptions are dynamic shadows, lights that move (the owner,
+   2026-12-12: "Spells and projectiles need to be able to cast dynamic light.") and modern scene
+   scale.
+5. The concept's review note and its Next Steps say the look was given and its fixes applied.
+6. The concept's line on a mover's shadow follows the owner's ruling of 2026-12-12 ("Mushy wide
+   shadows sounds better."): a mover's shadow is soft with a wide edge, no light other than the
+   sun casts a shadow, and the figures are in `docs/architecture/adr-0002-rendering-path.md`.
+
+## R82. Idle faces (hud)
+Why: the owner, 2026-12-12: "The base faces need very slight variation for "idling". MM6 has
+this as well". The coordinating agent wrote the ruling below to carry that out. Part (f) is the
+coordinating agent's own proposal, which the owner has not seen and may strike.
+
+- (a) The rest picture of a hero has four idle variants, each differing from it very slightly
+  and lining up with it exactly: `rest_left` and `rest_right` (the eyes glance to one side),
+  `rest_blink` (the eyelids closed) and `rest_shift` (a very slight change of the face).
+- (b) While a plate shows the rest picture and nothing else asks for a picture, it shows an idle
+  variant now and then: a blink held for `idle_blink_time`, 0.12 s (safe range 0.08 to 0.2 s),
+  after a gap of between `idle_blink_gap_min`, 3 s, and `idle_blink_gap_max`, 7 s; a glance or
+  a shift held for `idle_glance_time`, 0.9 s (0.5 to 1.5 s), after a gap of between
+  `idle_glance_gap_min`, 8 s, and `idle_glance_gap_max`, 20 s. A blink never falls inside a
+  glance.
+- (c) The gaps are drawn from a seeded generator kept for each plate, seeded from the hero's
+  slot, so that the four plates do not move together and a test with a given seed sees the same
+  sequence every run. The time is counted on Game flow's interface clock, as the HUD's other
+  timers are.
+- (d) Any other picture (acting, hurt, a condition's face, down) takes the plate at once, in the
+  frame it is asked for. Idle timing starts afresh when the rest picture returns. Idle variants
+  carry no information and no sound.
+- (e) With the interface motion option off, no idle variant is shown.
+- (f) Proposed, not yet seen by the owner: a hero in the Grave band who would show the rest
+  picture shows `battered` instead (the same sitter, awake, with a black eye, a cut brow and a
+  split lip). It has no idle variants. If it stands, Heroes and party's "Grave is shown by the
+  plate, not by a fifth picture" changes with it.
+
+So each hero has eleven painted pictures: rest, acting, hurt, down, ailing, addled, the four
+idle variants and `battered` (ten if (f) is struck). The registry gains the six idle knobs.
+
+## R83. A reel shares the plate's gap (hud)
+Why: the closing check found that one plate can begin four movements in a second (a knock, a
+reel, and two more knocks) against `flash_max`, three, because a reel could begin from any state
+and was outside `knock_gap`.
+
+- (a) One gap for each plate covers the knock, the jolt, the reel and, with interface motion
+  off, the cleat: none of them begins until `knock_gap` has passed since the last of them began
+  on that plate.
+- (b) A blow that staggers still reels in place of its knock, as before. A stagger that comes
+  inside the gap (after an earlier blow or a refusal on the same hero) begins no reel and no
+  cleat. It is still told by things that do not move: the hurt picture holds for
+  `plate_reel_time` from the stagger, the action shape shows the act broken if one was, and
+  Combat presentation's cue sounds.
+- (c) In the plate's movement table, Reeling is entered from Still only, and the knock's and
+  the jolt's entry count the last reel as well. Knocking and Jolting no longer leave for
+  Reeling, since inside them the gap has not passed.
+- (d) A criterion tests it: for blows, refusals and staggers at any timing on one plate, no
+  second holds more than `flash_max` movements begun; and a stagger 0.1 s after a knock began
+  begins no reel while the hurt picture holds for `plate_reel_time`.
+
+## R84. The "steadied" pin on the read (hud)
+Why: the closing check found the pin had no size or place, so nothing showed that the tag with
+two marks, the tally and the pin fits inside `read_w_max`.
+
+- (a) The pin is one small brass piece, 6 units wide and 12 high (the height of a mark), in one
+  colour, with no lettering. It stands last on the tag: 2 units after the tally, or 2 units after
+  the last mark when there is no tally, or 4 units after the words when the creature bears no
+  condition.
+- (b) The marks begin 4 units after the words and sit edge to edge; the tally, 2 wide, follows
+  the last mark with no gap, as on a hero's plate.
+- (c) The sum: `words_w + 4 + marks_shown × mark_size + 2 + 2 + 6 ≤ read_w_max`. With the
+  starting values the marks, tally and pin take 38 units and the words have 162. At the
+  narrowest `read_w_max`, 160, the words have 122. Words too long for their share are fitted by
+  the HUD's rule 31. The sum joins the HUD's knob interactions.
+- (d) The pin is one more picture in the HUD's asset list. AC-71 checks the places and the sum.
+
+## R85. A faint sound does not lower the mix (sound-playback-and-mix)
+Why: the closing check found that a Tell heard faintly from far away lowered everything else by
+as much as one at the listener's feet.
+
+- (a) A sound asks for lowering (formula 5) only while its own loudness at the ear, worked out
+  before any lowering and before the player's sliders, is at or above `duck_gain_floor`, 0.05
+  (safe range 0.02 to 0.2). That loudness is
+  `10 ^ ((level_db + take_db + blocked_db) / 20) × distance_gain`. A sound with no place in the
+  world has a `distance_gain` of 1.
+- (b) It is judged every frame. A sound that comes nearer starts to lower the others when it
+  crosses the floor, and the cut still arrives within `duck_attack` and lifts over
+  `duck_release`, which keeps the mix from fluttering at the floor.
+- (c) The registry gains `duck_gain_floor`. A criterion tests a Tell just under and just over
+  the floor.
+
+## R86. Several changes as one (heroes-and-party)
+Why: the closing check asked what the call is named, whether groups nest, and what happens to a
+group left open when building ends.
+
+- (a) There is no group to open or close. A source that wants several changes made as one gives
+  them in one call, as a list. So nothing nests and nothing can be left open.
+- (b) The list is taken whole or refused whole. If any change in it would be refused, none is
+  made, and the refusal names the first that failed.
+- (c) When the whole list is in, final values are worked out once, lower tiers first, pools are
+  cut once, and each announcement is made once for each stat that ended different from how it
+  began.
+
+## R87. A second step, and a floor under walking speed (party-movement-and-camera)
+Why: three items were left from the second review.
+
+- (a) Step smoothing. When a second rise or drop comes before the first has been smoothed away,
+  what is left of the gap between the view and `eye_height` is added to the new one, and the
+  sum shrinks to nothing as a straight line over a fresh `step_smooth_time`. The gap is never
+  more than `step_height` up or down; anything over is taken at once.
+- (b) The walking speed. Formula 3 becomes
+  `target_speed = max(party_walk_speed × direction_factor × careful × ground_factor, speed_floor) × move_length`,
+  with `speed_floor` 0.3 m/s (safe range 0.1 to 0.6). A stick held fully over never moves the
+  party slower than the floor, whatever the factors; a stick held part way still scales it. The
+  worked boundary uses the lowest ends of the ranges (1.5 × 0.5 × 0.2 × 0.2 = 0.03 m/s), which
+  the floor lifts to 0.3.
+- (c) The registry gains `speed_floor`. The ten movement knobs the second review listed as
+  missing from it (`safe_ground_time`, `accel_time`, `stop_time`, `air_control`, `slide_speed`,
+  `push_decay_time`, `place_search`, `fall_accel`, `fall_speed_max` and `wade_factor`) were
+  checked on 2026-12-12 and are all there, with the document's values; nothing is added.
+
+## R88. The tallest screen; a message that is waiting (interface-foundation)
+Why: two items were left from the closing check.
+
+- (a) The game is laid out and tested for screen shapes from 4:3 to 32:9, so for a canvas from
+  640 by 480 to 1280 by 360 units. The edge frame is therefore 360 to 480 units high; the HUD
+  and Combat presentation give `frame_h` that one range. On a shape outside these the game
+  still runs and the world picture still fills the screen with no bars; every piece keeps its
+  anchor by formula 3. Nothing more is promised there, and nothing is tested.
+- (b) A message that is waiting when the base mode changes is dropped, as one that is showing
+  is. A message waiting when a sheet opens still shows after the sheet closes.
+- (c) Two choices the fixing agent made at the closing check stand: a held direction ticks at
+  each step, and a step that comes one frame early may lose its tick (rule 41); and interface
+  art is painted at 12 screen pixels to a unit, the size of a 4320-line screen, so that it is
+  only ever scaled down.
+
+## R89. How many effect lights (combat-presentation-and-feedback)
+Why: the rendering path lights one piece of the world with at most eight lights other than the
+sun, and the light the party carries is always one of them (ruling R77).
+
+`fx_lights_max` keeps its starting value, 6, and its safe range becomes 0 to 7 (it was 0 to 8),
+so that `fx_lights_max` + 1 is never more than eight. The rendering decision record states the
+same sum.

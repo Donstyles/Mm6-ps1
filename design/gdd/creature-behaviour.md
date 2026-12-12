@@ -846,7 +846,7 @@ every act needs a clear line.
 | `plodder` | `plod_smash` | 0 to 1.8 m | 1.2 s, planted, 30°/s, 0.4 s | None | Reach: 2.2 m, 50° | 1.8 s, 1.0 s, 1.5 | 0 |
 | `darter` | `dart_bite` | 2.0 to 3.0 m | 0.5 s, closing, 90°/s, 0.2 s | 2.5 m in 0.2 s | Reach: 1.0 m, 30° | 1.2 s, 0.5 s, 1.5 | 0 |
 | `slinger` | `sling_club` | 0 to 1.2 m | 0.7 s, planted, 60°/s, 0.3 s | None | Reach: 1.4 m, 45° | 1.4 s, 0.8 s, 1.5 | 0 |
-| `slinger` | `sling_shot` | 7 to 18 m | 1.1 s, planted, 120°/s, 0.3 s | None | Shot: 22 m/s, radius 0.15 m, range 30 m, no drop; `lead` 1.0 | 1.6 s, 0.8 s, 1.0 | 0 |
+| `slinger` | `sling_shot` | 7 to 18 m | 1.1 s, planted, 120°/s, 0.3 s | None | Shot: 22 m/s, radius 0.15 m, range 30 m, no drop; `lead` 1.0. The stone is drawn 0.2 m across, so it throws a shadow (ruling R80); its hit radius stays 0.15 m | 1.6 s, 0.8 s, 1.0 | 0 |
 
 - Each asks a different answer of the feet. The smash is stepped back from,
   or walked round from early in its tell. The charge is stepped aside from
@@ -899,7 +899,7 @@ creature and the sound without watching the hero plates (rule 42).
 | State | Entry Condition | Exit Condition | Behavior |
 |-------|-----------------|----------------|----------|
 | Unaware | The place is loaded; or a Wary creature at home has had an empty meter for `stay_wary`; or the creature gains `asleep`, from any living mind, `afraid` or not | The meter rises above 0, or harm that is not the party's (to Wary); the party's harm or a cry (to Hunting); `afraid` while not `asleep` (to Fleeing); `asleep` ends while it carries `afraid` (to Fleeing); `asleep` ends with nothing else to rouse it while away from home (to Wary, with an empty meter; at home it stays Unaware; rule 13); death (to Dead) | Stands at home, facing as placed. Open. Begins no act. Asleep, it stands where it fell asleep |
-| Wary | The meter is above 0 and below 1; or a Hunting creature has not sensed the party for `lose_time`; or a Returning creature has reached home; or an Unaware creature is harmed by something that is not the party; or `asleep` ends, with nothing else to rouse it, while the creature is away from home (rule 13) | The meter reaches 1, the party's harm, or a cry (to Hunting); the meter empty for `stay_wary` (to Returning if away from home, to Unaware if at home); `afraid` (to Fleeing); `asleep` gained (to Unaware); death (to Dead) | Turns to the last place it sensed something and stands. Not open |
+| Wary | The meter is above 0 and below 1; or a Hunting creature has not sensed the party for `lose_time`; or a Returning creature has reached home; or an Unaware creature is harmed by something that is not the party; or `asleep` ends, with nothing else to rouse it, while the creature is away from home (rule 13) | The meter reaches 1, the party's harm, or a cry (to Hunting); the meter empty for `stay_wary` (to Returning if away from home, to Unaware if at home); `afraid` (to Fleeing); `asleep` gained (to Unaware); death (to Dead) | Turns to the last place it sensed something and stands, or stands as it was if there is none. Not open |
 | Hunting | The meter reaches 1; the party's harm; nearness while Returning; a cry; or `afraid` ends while the party is sensed | Not sensed for `lose_time` (to Wary); the no-way timer reaches `no_way_time` (to Returning); `afraid` (to Fleeing); `asleep` gained (to Unaware); death (to Dead) | Moves by rule 22, faces the party, begins acts by rule 28. Open only by rule 33 |
 | Returning | The no-way timer ran out; or a Wary creature away from home has had an empty meter for `stay_wary` | Home is reached (to Wary); the party's harm or nearness (to Hunting); `afraid` (to Fleeing); `asleep` gained (to Unaware); death (to Dead) | Walks home by path. Does not see or hear. Not open. Does not mend |
 | Fleeing | The creature gains `afraid` while not `asleep`; or `asleep` ends while it carries `afraid` | `afraid` ends (to Hunting if the party is sensed, else Wary); `asleep` gained (to Unaware); death (to Dead) | Walks away from the party inside its ground. Begins no act unless cornered |
@@ -2490,8 +2490,8 @@ criteria.
   is touched.
 - [ ] **AC-86** (rule 37, a push tested for ground in pieces, Integration
   with Party movement and camera and Hits, damage and defence; ruling R67)
-  **GIVEN** a `darter` on flat ground with its middle 0.1 m from the near
-  edge of a gap 1.0 m wide and 2.0 m deep **WHEN** a push of 8 m/s toward
+  **GIVEN** `fall_accel` at its starting value, 22, and a `darter` on flat
+  ground with its middle 0.1 m from the near edge of a gap 1.0 m wide and 2.0 m deep **WHEN** a push of 8 m/s toward
   the gap is reported, at 30, 60 and 144 drawn frames a second and again
   with every step at 0.20 s **THEN** every time it leaves the ground over
   the gap and falls into it, and it never ends on the far side.

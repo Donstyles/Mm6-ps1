@@ -209,8 +209,10 @@ Whether the body stays on the ground does not depend on the speed or the
 frame rate. The walk of one step is cut into pieces no longer than
 `ground_probe_step` (0.1 m). After each piece the body is set down on
 walkable ground (no steeper than `max_slope`) found within `step_height`
-below its feet. If there is none, the body is In the air from that piece
-on, and leaving the ground is announced. So a sheer drop higher than
+below its feet. If the only ground found there is steeper than
+`max_slope`, the body is set down on it and is Sliding from that piece on,
+with no landing announced. If there is no ground at all, the body is In the
+air from that piece on, and leaving the ground is announced. So a sheer drop higher than
 `step_height` is a fall at any speed and any frame rate, and a walkable
 slope is walked down at any speed. A piece times the tangent of `max_slope`
 must stay under `step_height`: at the starting values 0.1 m × tan 40°
@@ -221,12 +223,18 @@ falls away by more than `step_height` within one piece. (Ruling R50.)
 The view's height follows a step
 over `step_smooth_time` (0.08 s), so stairs do not jolt the picture. The
 smoothing is a straight line: the gap between the view and `eye_height`
-shrinks by the same amount in each equal share of `step_smooth_time`.
+shrinks by the same amount in each equal share of `step_smooth_time`. When
+a second rise or drop comes before the first has been smoothed away, what
+is left of the gap is added to the new one, and the sum shrinks to nothing
+as a straight line over a fresh `step_smooth_time`. The gap is never more
+than `step_height` up or down; anything over that is taken at once.
+(Ruling R87.)
 
 **10. Slopes.** Ground no steeper than `max_slope` (40°) is walked on like
 flat ground. Steeper ground cannot be walked up, and a body that finds itself
-on it slides down at up to `slide_speed` (4 m/s) until it reaches ground it
-can stand on. While sliding the player can still steer across the slope:
+on it slides down at `slide_speed` (4 m/s) until it reaches ground it
+can stand on. It takes that speed at once, on the first step of the slide,
+whatever speed it came with; there is no ramp. While sliding the player can still steer across the slope:
 the part of `move` across the slope is used at `air_control` of formula 3's
 speed, and the parts up and down the slope are dropped, so a slide is never
 climbed. `slide_speed` is measured along the slope.
@@ -329,6 +337,10 @@ It is kept like this, on each step of the world clock:
 - Otherwise safe ground does not change. Being placed (rule 18) sets the
   count to 0, and sets safe ground to the placed point, except a placing
   from a load, which restores the saved safe ground (ruling R51).
+- A crossing between areas, whether it places the party or lets it walk
+  through (Open Questions), sets the count to 0 and sets safe ground to the
+  point where the party arrives in the new area, with its facing there. This
+  stands until 3 World structure and area loading says otherwise.
 
 So safe ground trails one second's walk behind a party on still ground, and
 stays where it was while the party is anywhere else.
@@ -574,7 +586,7 @@ and the turn wraps round at 360°.
 
 The target_speed formula is defined as:
 
-`target_speed = party_walk_speed × move_length × direction_factor × careful × ground_factor`,
+`target_speed = max(party_walk_speed × direction_factor × careful × ground_factor, speed_floor) × move_length`,
 where `direction_factor = 1 − (1 − back_factor) × max(0, −forward_part)`
 
 **Variables:**
@@ -585,9 +597,12 @@ where `direction_factor = 1 − (1 − back_factor) × max(0, −forward_part)`
 | forward_part | float | −1 to 1 | calculated | How much of `move`'s direction points forwards: 1 straight ahead, 0 sideways, −1 straight back. |
 | back_factor | float | 0.5–1 | data file | The share of full speed when walking straight back. Starting value 0.75. |
 | careful | float | `careful_factor` or 1 | calculated | `careful_factor` (0.2–0.8, data file, starting value 0.4) while `walk_slowly` is held; otherwise 1. |
+| speed_floor | float | 0.1–0.6 m/s | data file | The slowest a stick held fully over ever moves the party, whatever the factors. Starting value 0.3. Ruling R87. |
 | ground_factor | float | 0.2–1 | calculated | 1 on plain ground. `wade_factor` (0.6) in shallow water. `shove_factor` (0.35) while pressing through a creature. The lowest that applies. |
 
-**Output Range:** 0 to 9.0 m/s; 0 to 5.0 with no modifiers.
+**Output Range:** 0 to 9.0 m/s; 0 to 5.0 with no modifiers. With `move`
+held fully over it is never below `speed_floor`; a stick held part way
+still scales the floor down.
 **Example:** stick fully back, no modifiers: `5.0 × 1 × 0.75 = 3.75 m/s`.
 Back and to the side in equal parts (`forward_part` −0.707):
 `direction_factor = 1 − 0.25 × 0.707 = 0.823`, so 4.12 m/s. Forwards while
@@ -595,8 +610,14 @@ wading with `walk_slowly` held: `5.0 × 0.4 × 0.6 = 1.2 m/s`.
 
 Boundaries worked: `move_length` 0 gives 0. With the stat at its lowest (1.5)
 straight back in water while pressing through a creature and walking slowly,
-the lowest factors give `1.5 × 0.75 × 0.4 × 0.35 = 0.16 m/s`: very slow, and
-still not nothing. With `back_factor` 1 direction no longer matters.
+the starting factors give `1.5 × 0.75 × 0.4 × 0.35 = 0.16 m/s`, which the
+floor lifts to 0.3 m/s. At the lowest ends of the ranges (stat 1.5,
+`back_factor` 0.5, `careful_factor` 0.2, `ground_factor` 0.2) the product is
+`1.5 × 0.5 × 0.2 × 0.2 = 0.03 m/s`, a stop in all but name; the floor lifts
+it to 0.3 m/s with the stick fully over, and to 0.15 m/s with the stick half
+over (`move_length` 0.5). So rule 5's "nothing stops the feet" holds for
+the product too, not only for the stat. With `back_factor` 1 direction no
+longer matters.
 
 Why 5.0: a court 14 m across is crossed in under three seconds, which is
 quick for a body with no jump and no sprint. The look-test room's walk mode
@@ -1085,6 +1106,7 @@ the speeds above and are not repeated here.
 | `walk_speed_min` (Design) | 1.5 m/s | 0.8–2.5 | Slowing conditions lose their bite | Close to being held, which Pillar 4 forbids. Never 0. |
 | `walk_speed_max` (Design) | 9.0 m/s | 6–10 | Wider gaps are crossed; rule 25's 3.5 m must be worked again | Speeding effects are capped early |
 | `back_factor` (Design) | 0.75 | 0.5–1 | At 1 backing away is free and the fence in Player Fantasy is gone | Retreat is hopeless; players stop backing and always turn |
+| `speed_floor` (Design) | 0.3 m/s | 0.1–0.6 | The slowest walk is less slow; near the top it overrides `walk_slowly` and pressing through a creature together | The slowest walk comes near a stop again, against rule 5 |
 | `careful_factor` (Design) | 0.4 | 0.2–0.8 | Slow walking is not slow enough for an edge | Tedious |
 | `accel_time` (Design) | 0.12 s | 0.02–0.5 | The body feels heavy, then sluggish | Instant, a little hard on the eye |
 | `stop_time` (Design) | 0.08 s | 0.02–0.5 | The body slides, and slides off edges | Instant |
@@ -1142,6 +1164,10 @@ Knobs that work on each other:
   the body; above about 0.3 s the first movement is too small to see in time.
 - `stop_time` and edges. A longer stop carries the body further after the
   stick is let go: at 0.08 s and 5.0 m/s it is 0.2 m.
+- `speed_floor` and the factors of formula 3: the floor matters only where
+  the stat times the factors falls under it. Its top, 0.6 m/s, stays under
+  `walk_speed_min`'s lowest, 0.8 m/s, so a plain walk forwards is never
+  lifted by it.
 - `ground_probe_step`, `step_height` and `max_slope`: a piece times the
   tangent of `max_slope` must stay under `step_height`, or a walkable slope
   could fall away by more than `step_height` within one piece and be taken
@@ -1252,7 +1278,7 @@ take its place.
 | Movement | Size | Time | Notes |
 |---|---|---|---|
 | Step bob | `bob_height`, 0.03 m each way | One cycle for each `step_length` | Lowest at the footfall. Scales with speed; level when standing. |
-| Step smoothing | Up to `step_height` | `step_smooth_time`, 0.08 s | A straight line (rule 9); stairs read as a ramp with a pulse |
+| Step smoothing | Up to `step_height`, a second step added to what is left | `step_smooth_time`, 0.08 s, fresh from each step | A straight line (rule 9); stairs read as a ramp with a pulse |
 | Landing dip | Up to `land_dip_max`, 0.12 m | Down in a quarter of `land_dip_time`, back in the rest | Fast down, slower up; straight lines (rule 19) |
 | Return of a borrowed view | Any | `view_return_time`, 0.3 s | Eased at both ends: `3s² − 2s³` (rule 20) |
 
@@ -1394,8 +1420,8 @@ angles to within 0.1° and times to within one step of the world clock.
   the target speed is 5.0 forwards, 5.0 sideways, 3.75 straight back and 4.12
   back and to the side in equal parts. **GIVEN** `move` with no length,
   **THEN** it is 0. **GIVEN** the stat at 1.5, straight back, `walk_slowly`
-  held, pressing through a creature in shallow water, **THEN** it is 0.16 and
-  not 0.
+  held, pressing through a creature in shallow water, **THEN** it is 0.3
+  (`speed_floor`), not 0.16 and not 0.
 - [ ] **AC-07** (rule 5, Integration, with Heroes and party) **GIVEN** a
   modifier that would take `party_walk_speed` to 0, **THEN** its final value
   is 1.5 and the party, with `move` fully forwards, moves at 1.5 m/s.
@@ -1429,8 +1455,8 @@ angles to within 0.1° and times to within one step of the world clock.
   **WHEN** the party walks up each, **THEN** it climbs the first at 5.0 m/s
   along the slope and gains no height on the second, also with `move` held
   straight up it. **GIVEN** the party walking off a ledge onto the 45°
-  slope, 3 m high, **THEN** it slides down at no more than 4.0 m/s along the
-  slope and stands when it reaches the floor. **WHEN** `move` is held
+  slope, 3 m high, **THEN** from the first step of the slide it slides down
+  at 4.0 m/s along the slope (rule 10: no ramp) and stands when it reaches the floor. **WHEN** `move` is held
   sideways during the slide, **THEN** it moves across the slope at no more
   than 1.5 m/s (`air_control` of 5.0) and ends at least 0.5 m to that side of
   where it ends with no input.
@@ -1666,9 +1692,28 @@ angles to within 0.1° and times to within one step of the world clock.
   it slides off and reaches the floor, **THEN** one landing is announced,
   with a height of 10.5 m (within 0.05), not 7.3 m, and Hits, damage and
   defence charges it as 10.5 m (40% of each health limit).
+- [ ] **AC-43** (rule 9, a second step, Logic; ruling R87) **GIVEN**
+  `step_smooth_time` 0.08 s and `step_height` 0.4 m, **WHEN** the body rises
+  0.2 m and, 0.04 s later, rises 0.2 m again, **THEN** at the second rise
+  the gap between the view and `eye_height` is 0.3 m (0.1 left plus 0.2),
+  and it falls in a straight line to 0 at 0.08 s after the second rise.
+  **WHEN** the body rises 0.3 m and, 0.04 s later, 0.3 m again, **THEN** the
+  gap is 0.4 m, not 0.45: the 0.05 m over `step_height` is taken at once,
+  and the gap reaches 0 at 0.08 s after the second rise. **WHEN** a rise of
+  0.3 m is followed 0.04 s later by a drop of 0.3 m, **THEN** the gap is
+  0.15 m the other way and reaches 0 at 0.08 s after the drop.
+- [ ] **AC-44** (formula 3, the floor, Logic; ruling R87) **GIVEN**
+  `speed_floor` 0.3 m/s, the stat at 1.5, `back_factor` 0.5,
+  `careful_factor` 0.2, `walk_slowly` held, pressing through a creature with
+  `shove_factor` 0.2, and `move` straight back, **WHEN** the stick is held
+  fully over, **THEN** the target speed is 0.3 m/s, not 0.03. **WHEN** it
+  is held half over (`move_length` 0.5), **THEN** it is 0.15 m/s. **GIVEN**
+  the starting factors and `move` fully forwards, **THEN** the floor changes
+  nothing: the target is 5.0 m/s.
 
 `qa-lead` lens applied by the authoring agent. Every rule from 1 to 25 and
-every formula has a criterion: formula 3 in AC-06, 4 in AC-08, 5 in AC-13, 6
+every formula has a criterion: formula 3 in AC-06 and its floor in AC-44,
+rule 9's second step in AC-43, 4 in AC-08, 5 in AC-13, 6
 in AC-17, 7 and 8 in AC-21. Rule 14's slide off a creature's top
 (ruling R71) is AC-16's last part, AC-41 and AC-42. Gaps it found:
 
@@ -1699,7 +1744,7 @@ decided here without asking (see Overview).
 | May a creature that bars the way stand in the only way out of a dead end? If so the party can be cornered with no way to move past, which strains Pillar 4. | 12 Creature behaviour and 13 Creature roster and threat reading | When they are designed | Answered 2026-12-12 by Creature behaviour, rule 25: no. A barring creature never comes within `bar_gap` of the party, does not chase, and may not be placed across the only way out of anywhere the party can reach; placement is to be checked by Creature population (47), to which Creature behaviour moved its AC-41 at revision. `design/gdd/creature-behaviour.md` |
 | Are slow steps quieter to creatures? | 12 Creature behaviour, 46 Set-piece stealth | When they are designed | Answered 2026-12-12 by Creature behaviour, rule 7 and formula 1: yes. Noise rises with the party's speed to its loudest at 4 m/s, so `walk_slowly` is half as loud as a walk and standing still is silent. 46 may add to it |
 | Is the party given a shadow or any visible body? | 31 Combat presentation and feedback | When it is designed | Answered 2026-12-12 by 31's rule 5: neither. Nothing of the party is drawn in the world. The owner has not seen that decision |
-| Does crossing between areas place the party (rule 18) or let it walk through? | 3 World structure and area loading | When it is designed | Open |
+| Does crossing between areas place the party (rule 18) or let it walk through? | 3 World structure and area loading | When it is designed | Open. Either way, until 3 says otherwise, a crossing sets safe ground to the point of arrival (rule 17), so a return never crosses back between areas. |
 | May the game be saved while the party is in the air or on a mover? | 27 Save and load | When it is designed | Open. This document is safe either way (Edge Cases, "Falling"). |
 | Which further comfort options are needed: a mark at the middle of the picture, a slower turn, a steadier view on movers that turn? | 42 Accessibility options | When it is designed | Open |
 | The 3.5 m in rule 25 is worked from five knobs and the body's width. Should the world be built to it, or should a gap the party must not cross always have a higher far side? | Level designer and owner | Before the first area is built | Open |
@@ -1742,3 +1787,14 @@ until the owner overrules it.
 
 - The top of a creature is not ground, and touching it is not a landing. A body that comes down on a creature slides off toward the place where it last stood on ground (the last point at which rule 9 found ground under it, the slide horizontal) and falls on; one landing is announced where it reaches ground, with the whole height from where the fall began. So a creature never softens a fall, and a barring creature cannot be passed by dropping onto it. With no room on that side, the body is returned to safe ground with the cause `stuck` (rules 11, 14 and 17, formula 5, States, Edge Cases "Falling", AC-16, AC-41, AC-42; ruling R71).
 - A creature's moves are tested for ground the same way as rule 9, in pieces no longer than `ground_probe_step`, by Creature behaviour's rule 37 (Interactions and Dependencies, the rows for 12 Creature behaviour; ruling R67).
+
+Decisions made after the closing check. Each was decided 2026-12-12 after
+the closing check (ruling named) and stands until the owner overrules it.
+They close the items the closing check carried over from the second
+review's recommended list.
+
+- A steeper slope found within `step_height` below makes the body Sliding, with no landing announced (rule 9). From the closing check's own finding; no ruling was needed.
+- A slide takes `slide_speed` at once, with no ramp (rule 10, AC-12), and a crossing between areas sets safe ground to the point of arrival until 3 World structure and area loading says otherwise (rule 17, Open Questions).
+- A second rise or drop before the first is smoothed away adds what is left of the gap to the new one, and the sum shrinks over a fresh `step_smooth_time`; the gap is never more than `step_height` (rule 9, Animation Feel Targets, AC-43; ruling R87).
+- Formula 3 has a floor: a stick held fully over never moves the party slower than `speed_floor`, 0.3 m/s (safe range 0.1 to 0.6), and a stick held part way scales it (formula 3, Tuning Knobs, AC-06, AC-44; ruling R87).
+- The registry gains `speed_floor` and the ten knobs it lacked (`safe_ground_time`, `accel_time`, `stop_time`, `air_control`, `slide_speed`, `push_decay_time`, `place_search`, `fall_accel`, `fall_speed_max`, `wade_factor`), from the rows of Tuning Knobs (ruling R87).
