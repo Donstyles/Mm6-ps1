@@ -244,19 +244,19 @@ with, as its own document says; an unmarked entry is hard.
 
 | # | System Name | Category | Priority | Status | Design Doc | Depends On |
 |---|-------------|----------|----------|--------|------------|------------|
-| 1 | Input and bindings | Core | MVP | In Review | [input-and-bindings.md](input-and-bindings.md) | 6 Game flow (soft); 7 Heroes and party (soft); 29 Interface foundation (soft) |
-| 2 | Party movement and camera | Core | MVP | In Review | [party-movement-and-camera.md](party-movement-and-camera.md) | 1 Input and bindings; 6 Game flow; 7 Heroes and party; 3 World structure and area loading; 26 World state and object identity (soft); 36 Sound playback and mix (soft) |
+| 1 | Input and bindings | Core | MVP | Approved | [input-and-bindings.md](input-and-bindings.md) | 6 Game flow (soft); 7 Heroes and party (soft); 29 Interface foundation (soft) |
+| 2 | Party movement and camera | Core | MVP | Approved | [party-movement-and-camera.md](party-movement-and-camera.md) | 1 Input and bindings; 6 Game flow; 7 Heroes and party; 3 World structure and area loading; 26 World state and object identity (soft); 36 Sound playback and mix (soft) |
 | 3 | World structure and area loading | Core | Vertical Slice | Not Started | — | 4 Period rendering; 26 World state and object identity |
 | 4 | Period rendering | Core | Vertical Slice | Not Started | — | — |
 | 5 | Interaction (inferred) | Core | Vertical Slice | Not Started | — | 1 Input and bindings; 2 Party movement and camera; 6 Game flow |
-| 6 | Game flow (inferred) | Core | MVP | In Review | [game-flow.md](game-flow.md) | 1 Input and bindings; 29 Interface foundation (soft); 7 Heroes and party (soft, in the combat room only); 8 Hero actions (soft, in the combat room only) |
-| 7 | Heroes and party | Gameplay | MVP | In Review | [heroes-and-party.md](heroes-and-party.md) | 29 Interface foundation (soft) |
-| 8 | Hero actions | Gameplay | MVP | In Review | [hero-actions.md](hero-actions.md) | 1 Input and bindings; 2 Party movement and camera; 6 Game flow; 7 Heroes and party; 9 Hits, damage and defence; 10 Conditions; 29 Interface foundation (soft) |
-| 9 | Hits, damage and defence (inferred) | Gameplay | MVP | In Review | [hits-damage-and-defence.md](hits-damage-and-defence.md) | 7 Heroes and party; 2 Party movement and camera; 6 Game flow; 30 HUD; 3 World structure and area loading (soft) |
-| 10 | Conditions (inferred) | Gameplay | MVP | In Review | [conditions.md](conditions.md) | 7 Heroes and party; 9 Hits, damage and defence; 6 Game flow; 2 Party movement and camera (soft); 29 Interface foundation (soft) |
+| 6 | Game flow (inferred) | Core | MVP | Approved | [game-flow.md](game-flow.md) | 1 Input and bindings; 29 Interface foundation (soft); 7 Heroes and party (soft, in the combat room only); 8 Hero actions (soft, in the combat room only) |
+| 7 | Heroes and party | Gameplay | MVP | Approved | [heroes-and-party.md](heroes-and-party.md) | 29 Interface foundation (soft) |
+| 8 | Hero actions | Gameplay | MVP | Approved | [hero-actions.md](hero-actions.md) | 1 Input and bindings; 2 Party movement and camera; 6 Game flow; 7 Heroes and party; 9 Hits, damage and defence; 10 Conditions; 29 Interface foundation (soft) |
+| 9 | Hits, damage and defence (inferred) | Gameplay | MVP | Approved | [hits-damage-and-defence.md](hits-damage-and-defence.md) | 7 Heroes and party; 2 Party movement and camera; 6 Game flow; 30 HUD; 3 World structure and area loading (soft) |
+| 10 | Conditions (inferred) | Gameplay | MVP | Approved | [conditions.md](conditions.md) | 7 Heroes and party; 9 Hits, damage and defence; 6 Game flow; 2 Party movement and camera (soft); 29 Interface foundation (soft) |
 | 11 | Spells and schools | Gameplay | Vertical Slice | Not Started | — | 7 Heroes and party; 8 Hero actions; 9 Hits, damage and defence; 10 Conditions |
-| 12 | Creature behaviour (inferred) | Gameplay | MVP | In Review | [creature-behaviour.md](creature-behaviour.md) | 2 Party movement and camera; 6 Game flow; 7 Heroes and party; 9 Hits, damage and defence; 10 Conditions; 8 Hero actions (soft); 3 World structure and area loading (second pass only) |
-| 13 | Creature roster and threat reading | Gameplay | MVP | In Review | [creature-roster-and-threat-reading.md](creature-roster-and-threat-reading.md) | 7 Heroes and party; 9 Hits, damage and defence; 10 Conditions; 12 Creature behaviour; 2 Party movement and camera; 6 Game flow; 8 Hero actions (soft); 36 Sound playback and mix (soft) |
+| 12 | Creature behaviour (inferred) | Gameplay | MVP | Approved | [creature-behaviour.md](creature-behaviour.md) | 2 Party movement and camera; 6 Game flow; 7 Heroes and party; 9 Hits, damage and defence; 10 Conditions; 8 Hero actions (soft); 3 World structure and area loading (second pass only) |
+| 13 | Creature roster and threat reading | Gameplay | MVP | Approved | [creature-roster-and-threat-reading.md](creature-roster-and-threat-reading.md) | 7 Heroes and party; 9 Hits, damage and defence; 10 Conditions; 12 Creature behaviour; 2 Party movement and camera; 6 Game flow; 8 Hero actions (soft); 36 Sound playback and mix (soft) |
 | 14 | Shortcuts and mechanisms | Gameplay | Vertical Slice | Not Started | — | 2 Party movement and camera; 3 World structure and area loading; 5 Interaction; 26 World state and object identity |
 | 15 | Rest shrines, defeat and return | Gameplay | Vertical Slice | Not Started | — | 5 Interaction; 7 Heroes and party; 26 World state and object identity |
 | 16 | The sanctuary | Gameplay | Alpha | Not Started | — | 15 Rest shrines, defeat and return; 18 Skills and masters; 25 Trade and services; 26 World state and object identity; 38 People and conversation |
@@ -272,14 +272,14 @@ with, as its own document says; an unmarked entry is hard.
 | 26 | World state and object identity | Persistence | Vertical Slice | Not Started | — | — |
 | 27 | Save and load | Persistence | Vertical Slice | Not Started | — | 6 Game flow; 26 World state and object identity |
 | 28 | Settings (inferred) | Persistence | Alpha | Not Started | — | 1 Input and bindings; 4 Period rendering; 36 Sound playback and mix |
-| 29 | Interface foundation (inferred) | UI | MVP | In Review | [interface-foundation.md](interface-foundation.md) | 1 Input and bindings; 6 Game flow; 36 Sound playback and mix (soft) |
-| 30 | HUD | UI | MVP | In Review | [hud.md](hud.md) | 7 Heroes and party; 8 Hero actions; 10 Conditions; 29 Interface foundation; 6 Game flow; 9 Hits, damage and defence; 13 Creature roster and threat reading; 1 Input and bindings (soft); 5 Interaction (soft); 12 Creature behaviour (soft); 28 Settings (soft); 31 Combat presentation and feedback (soft); 36 Sound playback and mix (soft) |
-| 31 | Combat presentation and feedback | UI | MVP | In Review | [combat-presentation-and-feedback.md](combat-presentation-and-feedback.md) | 8 Hero actions; 9 Hits, damage and defence; 13 Creature roster and threat reading; 30 HUD; 36 Sound playback and mix; 7 Heroes and party; 10 Conditions; 12 Creature behaviour; 29 Interface foundation; 1 Input and bindings (soft); 2 Party movement and camera (soft); 6 Game flow (soft); 28 Settings (soft); 4 Period rendering (when it is designed) |
+| 29 | Interface foundation (inferred) | UI | MVP | Approved | [interface-foundation.md](interface-foundation.md) | 1 Input and bindings; 6 Game flow; 36 Sound playback and mix (soft) |
+| 30 | HUD | UI | MVP | Approved | [hud.md](hud.md) | 7 Heroes and party; 8 Hero actions; 10 Conditions; 29 Interface foundation; 6 Game flow; 9 Hits, damage and defence; 13 Creature roster and threat reading; 1 Input and bindings (soft); 5 Interaction (soft); 12 Creature behaviour (soft); 28 Settings (soft); 31 Combat presentation and feedback (soft); 36 Sound playback and mix (soft) |
+| 31 | Combat presentation and feedback | UI | MVP | Approved | [combat-presentation-and-feedback.md](combat-presentation-and-feedback.md) | 8 Hero actions; 9 Hits, damage and defence; 13 Creature roster and threat reading; 30 HUD; 36 Sound playback and mix; 7 Heroes and party; 10 Conditions; 12 Creature behaviour; 29 Interface foundation; 1 Input and bindings (soft); 2 Party movement and camera (soft); 6 Game flow (soft); 28 Settings (soft); 4 Period rendering (when it is designed) |
 | 32 | Hero menus | UI | Vertical Slice | Not Started | — | 7 Heroes and party; 10 Conditions; 11 Spells and schools; 18 Skills and masters; 22 Items, equipment and inventory; 29 Interface foundation; 30 HUD (soft) |
 | 33 | Map | UI | Alpha | Not Started | — | 3 World structure and area loading; 26 World state and object identity; 29 Interface foundation; 30 HUD |
 | 34 | Conversation and service screens (inferred) | UI | Alpha | Not Started | — | 15 Rest shrines, defeat and return; 18 Skills and masters; 25 Trade and services; 29 Interface foundation; 38 People and conversation |
 | 35 | Title and system menus (inferred) | UI | Alpha | Not Started | — | 6 Game flow; 27 Save and load; 28 Settings; 29 Interface foundation |
-| 36 | Sound playback and mix (inferred) | Audio | MVP | In Review | [sound-playback-and-mix.md](sound-playback-and-mix.md) | 6 Game flow; 2 Party movement and camera; 7 Heroes and party (soft); 3 World structure and area loading (soft, when it is written) |
+| 36 | Sound playback and mix (inferred) | Audio | MVP | Approved | [sound-playback-and-mix.md](sound-playback-and-mix.md) | 6 Game flow; 2 Party movement and camera; 7 Heroes and party (soft); 3 World structure and area loading (soft, when it is written) |
 | 37 | Music and signature sounds | Audio | Vertical Slice | Not Started | — | 3 World structure and area loading; 36 Sound playback and mix |
 | 38 | People and conversation (inferred) | Narrative | Vertical Slice | Not Started | — | 5 Interaction; 6 Game flow; 26 World state and object identity |
 | 39 | Staged entrances | Narrative | Vertical Slice | Not Started | — | 2 Party movement and camera; 3 World structure and area loading; 6 Game flow; 26 World state and object identity; 37 Music and signature sounds |
@@ -759,9 +759,9 @@ with Creature population (47) after 3 exists.
 |--------|-------|
 | Total systems identified | 47 |
 | Design docs started | 13 |
-| Design docs reviewed | 13 (each reviewed once on 2026-12-12, verdict needs revision, revised the same day) |
-| Design docs in review (waiting for a second review) | 13 |
-| Design docs approved | 0 |
+| Design docs reviewed | 13 (each reviewed three times on 2026-12-12 by fresh reviewers: a first review, a second on the revised text, and a closing check on the final text; and twice across documents, `gdd-cross-review-2026-12-12.md`) |
+| Design docs in review | 0 |
+| Design docs approved | 13 (closing checks of 2026-12-12, each log's last entry in `design/gdd/reviews/`; the recommended revisions listed there are not yet applied) |
 | MVP systems designed | 13/13 |
 | Vertical Slice systems designed | 0/16 |
 
@@ -771,7 +771,7 @@ with Creature population (47) after 3 exists.
 
 - [ ] Design MVP-tier systems first, in the order above (`/design-system [system-name]` or `/map-systems next`)
 - [x] After systems 1, 6 and 7 are designed, record the pace and re-estimate. Recorded 2026-12-08: all three were designed within one working day of agent time; the owner's hours were not measured. Writing the documents is not the slow step. The slow steps are the reviews, each of which the owner must start in a fresh session, and the owner's time for questions: the owner asked on 2026-12-08 for far fewer design questions and asked when a level can be seen. No calendar estimate is given from one day of data
-- [ ] Run `/design-review` on each completed GDD. Waiting, each in a fresh session: `design/gdd/input-and-bindings.md` (system 1), `design/gdd/game-flow.md` (system 6), `design/gdd/heroes-and-party.md` (system 7), `design/gdd/sound-playback-and-mix.md` (system 36), `design/gdd/party-movement-and-camera.md` (system 2), `design/gdd/hits-damage-and-defence.md` (system 9), `design/gdd/interface-foundation.md` (system 29), `design/gdd/conditions.md` (system 10), `design/gdd/hero-actions.md` (system 8), `design/gdd/creature-behaviour.md` (system 12), `design/gdd/creature-roster-and-threat-reading.md` (system 13), `design/gdd/hud.md` (system 30) and `design/gdd/combat-presentation-and-feedback.md` (system 31)
+- [x] Run `/design-review` on each completed GDD. Done 2026-12-12 for all thirteen and for the concept: two full reviews each by reviewers who had not written the document, then a closing check on the final text by the second reviewer; every last verdict is APPROVED (`design/gdd/reviews/<document>-review-log.md`). The recommended revisions in the closing entries are still to apply
 - [x] When 31 Combat presentation and feedback is designed, decide whether it depends on 1 Input and bindings (vibration) and on 6 Game flow (slowing the world). Neither is listed here. Decided 2026-12-12 by system 31's document: yes to both, softly (its rules 33 and 48). The dependency column gains them at the next mapping pass, with the others that document found
 - [ ] At the next mapping pass, add the relations system 6's document found: 3, 15, 30, 32, 33, 34 and 36 use Game flow's modes or announcements; and decide whether Game flow stays in the Foundation layer now that it depends on 1
 - [ ] Every system in the game world must say in its document that it measures time by Game flow's world clock (`design/gdd/game-flow.md`, rule 5)
