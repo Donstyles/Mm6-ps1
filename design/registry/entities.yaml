@@ -2599,7 +2599,7 @@ constants:
       - design/gdd/creature-roster-and-threat-reading.md
     value: 0.4
     unit: metres
-    notes: "Rule 1. Half the width of the one body that stands for the party. Every passage the party is meant to use is at least 1.0 m wide (rule 25)."
+    notes: "Rule 1. The radius of the one body that stands for the party, an upright cylinder flat at both ends (ruling R96); half its width. Every passage the party is meant to use is at least 1.0 m wide (rule 25)."
     added: 2026-12-08
     revised: ""
   - name: body_height
@@ -2610,7 +2610,7 @@ constants:
       - design/gdd/hits-damage-and-defence.md
     value: 1.8
     unit: metres
-    notes: "Rule 1. The height of the party's body. Every passage the party is meant to use is at least 2.0 m high (rule 25)."
+    notes: "Rule 1. The height of the party's body, an upright cylinder flat at both ends (ruling R96). Every passage the party is meant to use is at least 2.0 m high (rule 25)."
     added: 2026-12-08
     revised: ""
   - name: eye_height

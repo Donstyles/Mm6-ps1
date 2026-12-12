@@ -801,7 +801,7 @@ with Creature population (47) after 3 exists.
 | Design docs started | 13 |
 | Design docs reviewed | 13 (each read by reviewers who did not write it, on 2026-12-12: a first review, a second on the revised text, a closing check, a confirming check after the gate's fixes, and then a stamp after each later round of rulings, the confirming check and the stamps on what had changed; and four times across documents, `gdd-cross-review-2026-12-12.md`) |
 | Design docs in review | 0 |
-| Design docs approved | 13 (each log's last entry in `design/gdd/reviews/`, 2026-12-12: APPROVED, nothing blocking; the closing checks' recommended revisions and rulings R79 to R95 are applied) |
+| Design docs approved | 13 (each log's last entry in `design/gdd/reviews/`, 2026-12-12: APPROVED, nothing blocking; the closing checks' recommended revisions and rulings R79 to R96 are applied) |
 | MVP systems designed | 13/13 |
 | Vertical Slice systems designed | 0/16 |
 

@@ -1014,3 +1014,35 @@ case came from the same review.
    is 8 + 18 + 4 = 30. It binds nothing today: the value is 44 and its range begins at 40.
 
 No value in the registry changes. The note on `edge_run_foot` carries the new check.
+
+## R96. The party's body is a plain cylinder (party-movement-and-camera, hits-damage-and-defence)
+
+Found on 2026-12-12 by the engine test of world queries (`prototypes/world-query-spike/`), not
+by any of the four cross-document checks: two approved documents gave the party's body two
+shapes. Party movement and camera's rule 1 said the body has rounded ends. Hits, damage and
+defence's rule 2 says every body, the party's among them, is an upright cylinder, and gives
+Party movement and camera as the holder of the party's. Creature behaviour's rule 1 and the
+creature roster say the same of a creature.
+
+**The cylinder stands.** Party movement and camera's rule 1 now says a cylinder of radius
+`body_radius` and height `body_height`, flat at both ends. Reasons:
+
+1. Nothing in Party movement and camera uses the rounded ends. Steps are walked by rule 9's
+   own test of the ground within `step_height`, not by a round foot riding over a lip. The
+   distance kept from a roof (0.17 m, `body_height` less `eye_height` less the bob) and rule
+   25's widths and heights for built places are worked from the flat-ended shape already.
+   Edges and narrow gaps are decided by rule 9's test too, and not by the shape's foot: a
+   flat foot left to itself would rest on an edge until the whole of it was past, and would
+   bridge any gap under 0.8 m. So rule 9 now says where its test is made: on the body's
+   middle line, with a gap under the middle narrower than `body_radius` counted as ground,
+   which is what the Edge Cases already said happens (added after the confirming look).
+2. Hits, damage and defence's formula 1 (whether a strike touches a body) is arithmetic on
+   upright cylinders. One shape for moving and another for being struck would let a blow touch
+   air the party cannot stand in, or miss a foot that blocks a doorway.
+3. The engine test measured both shapes sweeping over a floor made of separate pieces: the
+   cylinder had no false stops in 3,000 steps; the shape with rounded ends was stopped at the
+   joins between pieces when it rested exactly on the floor. Measured in the agents' cloud
+   container on test geometry, not on a built place; the collision record (ADR-0010) decides
+   how the engine sweeps the body.
+
+No value in the registry changes. The notes on `body_radius` and `body_height` name the shape.

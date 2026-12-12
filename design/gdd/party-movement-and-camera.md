@@ -124,8 +124,11 @@ body's eyes and the way it faces. **Facing** has two parts: the **turn**
 **Ground** is anything the body can stand on. A **mover** is ground or a wall
 that moves: a lift, a gate, a bridge that swings.
 
-**1. One body.** The party is one upright body, `body_radius` wide
-(0.4 m) and `body_height` tall (1.8 m), with rounded ends. The view sits at
+**1. One body.** The party is one upright body: a cylinder of radius
+`body_radius` (0.4 m) and height `body_height` (1.8 m), flat at both ends,
+the same kind of body a creature has (Creature behaviour's rule 1; Hits,
+damage and defence's rule 2). Until 2026-12-12 this rule gave it rounded
+ends; ruling R96 made it a plain cylinder. The view sits at
 `eye_height` (1.6 m) above its feet. The four heroes have no places of their
 own in the world. The body does not lean, crouch or lie down.
 
@@ -209,7 +212,11 @@ Whether the body stays on the ground does not depend on the speed or the
 frame rate. The walk of one step is cut into pieces no longer than
 `ground_probe_step` (0.1 m). After each piece the body is set down on
 walkable ground (no steeper than `max_slope`) found within `step_height`
-below its feet. If the only ground found there is steeper than
+below its feet. The test is made on the body's middle line, not under the
+whole of its flat foot: the body stands while its middle is over ground,
+and a gap under the middle that is narrower than `body_radius` counts as
+ground (Edge Cases, "Steps, slopes and edges" and "Gaps"; ruling R96).
+If the only ground found there is steeper than
 `max_slope`, the body is set down on it and is Sliding from that piece on,
 with no landing announced. If there is no ground at all, the body is In the
 air from that piece on, and leaving the ground is announced. So a sheer drop higher than

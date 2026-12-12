@@ -3,7 +3,7 @@ Date: 2026-12-12
 GDDs Reviewed: 13 of 13 present
 Not read: none
 Focus: full
-Standing verdict: PASS, by the fourth run of the same day (the part "Fourth run" at the end), which read everything changed since the third run's PASS. The third run (the part "Third run") read everything changed since the second run's PASS. The first run's verdict, FAIL, is kept further down as the record of that run.
+Standing verdict: PASS, by the fourth run of the same day (the part "Fourth run" near the end), which read everything changed since the third run's PASS; one ruling came after it (R96, the part "After the fourth run" at the end), read across the documents by one reviewer: PASS. The third run (the part "Third run") read everything changed since the second run's PASS. The first run's verdict, FAIL, is kept further down as the record of that run.
 Systems Covered: 1 Input and bindings; 2 Party movement and camera; 6 Game flow; 7 Heroes and party; 8 Hero actions; 9 Hits, damage and defence; 10 Conditions; 12 Creature behaviour; 13 Creature roster and threat reading; 29 Interface foundation; 30 HUD; 31 Combat presentation and feedback; 36 Sound playback and mix
 
 **How this review was run.** The thirteen documents were written and revised in one long
@@ -535,3 +535,20 @@ check whether it still costs nothing), and the attention count.
 
 Not checked by this run, as the reviewers listed: the three interface documents beyond the
 lines the rulings touch (they have their own review); the art bible; the review logs.
+
+## After the fourth run: ruling R96 (2026-12-12)
+
+One more disagreement between two approved documents was found the same night, and not by
+any of the four runs: an engine test of world queries (`prototypes/world-query-spike/`)
+compared two body shapes, and its reader noticed that Party movement and camera's rule 1 gave
+the party's body rounded ends while Hits, damage and defence's rule 2 and Creature
+behaviour's rule 1 say every body is an upright cylinder. Ruling R96 makes the party's body a
+plain cylinder. The reviewer of rules, formulas and criteria read R96 across the documents on
+the working files: PASS, nothing blocking, one warning (rule 9 did not say where under the
+body its ground test is made, which a flat foot makes matter at edges and narrow gaps),
+answered the same night by a sentence in rule 9 and a clause in R96. No figure changed.
+
+What this shows about the runs: each run after the first read what had changed, so a
+disagreement that stood in unchanged text from the start could pass all four. The first
+run read every document whole and missed this one. A fifth run was not made for a change of
+one phrase; the confirming look above is what it has.
