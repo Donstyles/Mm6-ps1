@@ -379,8 +379,14 @@ whichever device is in use. Focus is always drawn, on both devices, by the
 brass hand of rule 7. There is one focus, not one for the pointer and another
 for the keys: whichever device moved last decides where it is.
 
-While exploring there is no focus. If the player holds `free_pointer`, a HUD
-piece that can be clicked shows its Focused look while the pointer is on it.
+While exploring there is no focus, and the brass hand is never drawn for the
+pointer. If the player holds `free_pointer`, a HUD piece that can be clicked
+answers the pointer as the HUD's rule 26 says: a corner key's metal is drawn
+brighter while the pointer is on it, and a plate shows nothing until it is
+clicked. On the HUD the hand means one thing only, the hero who is up (the
+HUD's rule 23). Decided 2026-12-12 (ruling R95): this paragraph asked for the
+whole Focused look, hand and all, and the HUD's rule 26 refused the hand; the
+HUD's rule stands.
 
 **12. Moving focus with `navigate`.** Each fire of `navigate` moves focus one
 piece in that direction.

@@ -651,7 +651,9 @@ answers one question: which way do I turn?
   one from the side, at the foot for one from straight behind (formula 3).
   The run is from `edge_run_top`, 140, below the frame's head to
   `edge_run_foot`, 44, above its foot, which is clear of the messages, the
-  map corner and the corner keys.
+  map corner and the corner keys. The one exception is the HUD's rule 6: at
+  the largest text size a single tall message may reach under the head of
+  the left run, and a mark there is drawn over it (ruling R95).
 - **How large.** `edge_len` units long by quality: 10 for glancing, 16 for
   solid, 24 for telling; 8 wide.
 - **Its three forms.** Plain: a blow from the front half. **Barbed**, with
@@ -1973,7 +1975,8 @@ in data, none in code.
   1 then cuts its onset short, and its crest still lands.
 - `edge_run_top` ≥ `edge_margin` + `msg_stack_max` + 4 (132) and ≥
   `edge_margin` + `map_slot` + 4 (84). `edge_run_foot` ≥ `edge_margin` +
-  `min_target` + 4 (28). Today 140 and 44.
+  the height of a corner key's tag, 18 (the HUD's rule 34), + 4 (30). Today
+  140 and 44.
 - `kick_out` + `kick_back` < `edge_hold`: the view is still again before
   the mark goes. Today 0.18 against 0.6.
 - Every slowed length ≤ Game flow's `slow_max_duration` (1.0 s).

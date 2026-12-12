@@ -984,3 +984,31 @@ seven smaller ones were found, all left by R92 or R93 themselves:
 8. Interface foundation's rule 35 fixes which piece speaks in which face. Its table now names
    the harm chip: the reading face for a glancing or a solid blow or a tick, the title face for
    a telling blow. The registry's `harm_chip` lists Interface foundation as a reader.
+
+## R95. The pointer on a HUD piece, and three small leftovers (interface-foundation, hud, combat-presentation-and-feedback)
+
+The first independent review of the three interface documents (2026-12-12) found that two
+approved documents disagree, and the confirming looks at R94 left two small warnings. One more
+case came from the same review.
+
+1. **The pointer on a HUD piece.** Interface foundation's rule 11 said a HUD piece that can be
+   clicked "shows its Focused look while the pointer is on it", and the Focused look of a tile
+   is the brass hand above it. The HUD's rules 23 and 26 say the brass hand on the HUD means
+   one thing only, the hero who is up, and is never drawn for the pointer: a corner key under
+   the pointer has brighter metal and no hand, and a plate shows no hand. **The HUD's rule
+   stands.** A hand that followed the pointer along the row of plates would say "this hero is
+   up" four times a second about heroes who are not. Interface foundation's rule 11 now says
+   what the HUD's rule 26 says, and names it.
+2. **A tall message and the edge marks.** At the largest text size a single message may be
+   taller than the message stack and end as low as 156 (the HUD's rule 6 and formula 8). The
+   left edge's run of marks begins at 140. Where the two meet, the mark is drawn over the
+   slip for its 0.6 s: a blow's side passes and the words stay. The HUD's rule 6 says so, and
+   Combat presentation's rule 29 names the exception.
+3. **The corner key's tag.** R94 gave the tag's parts as 1 + 16 + 1 + 8, which is 26 of its 28
+   units. The other two are a unit between the tile's vellum and the button picture, and a
+   unit of vellum at the tag's right end. The HUD's rule 34 gives all six parts.
+4. **The foot of the edge marks' run.** Combat presentation's check on `edge_run_foot` cleared
+   the corner key by its tile (8 + 16 + 4 = 28). The key stands on a tag 18 high, so the check
+   is 8 + 18 + 4 = 30. It binds nothing today: the value is 44 and its range begins at 40.
+
+No value in the registry changes. The note on `edge_run_foot` carries the new check.

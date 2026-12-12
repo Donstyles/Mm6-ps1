@@ -225,7 +225,10 @@ Largest, a reason or a prompt that needs two lines lifts the say line into
 the box by 6 or 18 units for as long as it shows (formula 7); and at
 Largest, a single message taller than `msg_stack_max` is shown whole
 (formula 8) and may reach into the box's upper left. The player who chose
-the larger lettering chose words over picture.
+the larger lettering chose words over picture. Such a message, ending as
+low as 156, also reaches under the head of the left edge's run of marks,
+which begins at 140: a mark that falls there is drawn over the slip for
+its 0.6 s (ruling R95).
 
 **7. What shows in which mode.** The HUD follows Game flow's level and the
 form of the screen on top. It never asks which mode by name.
@@ -647,7 +650,8 @@ covering hero's plate, because that says who will take the blow.
   that slot. The plate shows the kit's Pressed look for `press_time`. A pick
   of a hero who is not ready is refused like any other (rule 24).
 - A plate under the pointer shows no hand. A corner key under the pointer
-  has its metal drawn brighter, and no hand.
+  has its metal drawn brighter, and no hand. Interface foundation's rule 11
+  says the same since ruling R95.
 - Nothing on the HUD can be reached with `navigate`. While exploring there
   is no focus (Interface foundation).
 
@@ -808,8 +812,9 @@ place under rule 36.
 Key, a square brass tile carrying the mark of what it opens, on a small
 vellum tag that also carries the button picture of its action. The tag is
 28 by 18 units: the tile, 16 units square, at its left with 1 unit of
-vellum round it, and the 8-unit button picture to the tile's right
-(ruling R93; the layout is the interface spec's, `design/ux/hud.md`).
+vellum round it, then 1 unit, the 8-unit button picture, and 1 unit of
+vellum at the tag's right end: 1 + 16 + 1 + 1 + 8 + 1 = 28 (rulings R93
+and R95; the layout is the interface spec's, `design/ux/hud.md`).
 
 | Corner | Key | Shown |
 |---|---|---|

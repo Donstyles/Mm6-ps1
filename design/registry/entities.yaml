@@ -5055,7 +5055,7 @@ constants:
       - design/gdd/combat-presentation-and-feedback.md
     value: 44
     unit: interface units above the edge frame's foot
-    notes: "Rule 29, formula 3. Where the edge marks' run ends: the place of a blow from straight behind. At least edge_margin + min_target + 4 (28). Safe range 40 to 80."
+    notes: "Rule 29, formula 3. Where the edge marks' run ends: the place of a blow from straight behind. At least edge_margin + the height of a corner key's tag, 18 (HUD rule 34), + 4 (30; ruling R95). Safe range 40 to 80."
     added: 2026-12-12
     revised: ""
   - name: ahead_dead
