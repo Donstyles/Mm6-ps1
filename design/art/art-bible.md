@@ -601,7 +601,7 @@ largest feature of the outline and never by texture.
 | Heroes (portraits and hands) | Four different head-and-shoulder outlines; each hand repeats its portrait's shape class | Which of my four this is, without reading |
 | Townsfolk | Wider at the base than the shoulders, rounded, hands occupied | No threat; approach |
 | Ordinary creatures | Compact, at or below eye-line, one exaggerated attacking part | How it will hit me |
-| Road-barring creatures | Top-heavy, above eye-line, wider than the road it bars, small head, staged beside a familiar built object for scale | Not today |
+| Road-barring creatures | Top-heavy, above eye-line, wider than the road it bars (the road is at most `bar_road_width`, 2.8 m: Creature roster and threat reading, rule 20), small head, staged beside a familiar built object for scale | Not today |
 | Villains | The most complete, deliberate outline of any figure, with one crowning element nobody else has | One of a kind |
 
 Mass rises with danger: no weaker creature out-masses a stronger one, and danger
@@ -947,7 +947,7 @@ that is the first thing its surface says.
 | Townsfolk and allies | Built, tended | Cloth and leather in the Ochre range, plus one cloth colour borrowed from their region's leading growth; hands hold tools, not weapons | A task loop: hands occupied, body turned to the work | Wide-based outline, rounded in the body and broken by the straight line of a tool, a yoke or a brim; it keeps working as the party approaches |
 | Wild creatures (they live in a place) | Grown | Mottled Moss, Lichen grey and bark tones; asymmetric; growth on the body | Low; roaming or resting, never posted | Compact outline with one exaggerated attacking part |
 | Holders (they hold a place) | Built | Worked gear in scraped Mortar-pale and Ochre, with metal a step lighter than Iron; straight edges; no growth | Posted on cleared ground, facing the approach | Upright, squared outline; straightness |
-| Road-barring creatures | Either, at the top of the one mass ladder of Section 3 | As its family, in the largest and plainest colour fields | Stationed in a clearing or gap beside a scale-giver (Section 6) | Above eye-line and wider than the road |
+| Road-barring creatures | Either, at the top of the one mass ladder of Section 3 | As its family, in the largest and plainest colour fields | Stationed in a clearing or gap beside a scale-giver (Section 6) | Above eye-line and wider than the road (the road is at most `bar_road_width`, 2.8 m: Creature roster and threat reading, rule 20) |
 | Villains | Built, the most deliberate | The most complete kit of any figure, one crowning element, the widest value range on any figure | Composed for a threshold (the entrance) | An outline nobody else has |
 
 Two rules bind every row:
