@@ -74,7 +74,14 @@ game's own.
 - **4 Period rendering.** The techniques behind the 1999-machine picture: a
   small smoothed picture, small filtered textures, smooth haze, light baked at
   the vertices, moving shadows. The art bible sets the look (as amended on
-  2026-12-10 after the look test); this system sets how it is produced.
+  2026-12-10 after the look test); this system sets how it is produced. It
+  also owns how many moving lights the picture can afford and how they look
+  (the lights that 31's looks of fire and magic carry, and 11's torch spell),
+  within what the rendering decision record measures; such lights cast no
+  shadow. The owner ruled it on 2026-12-12: "Perhaps spell light and torch
+  light doesnt need to cast shadows if that's too computer heavy, but just
+  cast light. You decide what's feasible and if it will look fitting".
+  Carried here by ruling R77.
 - **5 Interaction (inferred).** Pointing at a thing and using it, and the name
   shown on pointing. Shortcuts, shrines, chests and people must all be used the
   same way.
@@ -96,7 +103,11 @@ game's own.
 - **10 Conditions (inferred).** Passing and lasting states such as poisoned,
   asleep or fevered, on heroes and creatures alike.
 - **11 Spells and schools.** Magic grouped into schools, cast as a committed act
-  and paid for from a hero's magic.
+  and paid for from a hero's magic. It also holds the light the party carries,
+  a torch spell, which the owner asked for on 2026-12-12 ("Torch spell / player
+  light is needed. Spells and projectiles need to be able to cast dynamic
+  light."; the owner ruled it on 2026-12-12). That light is always drawn, casts no shadow, and is outside 31's
+  limit on moving lights, `fx_lights_max` (ruling R77).
 - **12 Creature behaviour (inferred).** How creatures notice, chase, show a tell
   and attack. Learning tells needs creatures that act in readable patterns. It
   also owns perception, which stealth would use.
@@ -238,7 +249,7 @@ with, as its own document says; an unmarked entry is hard.
 | 3 | World structure and area loading | Core | Vertical Slice | Not Started | — | 4 Period rendering; 26 World state and object identity |
 | 4 | Period rendering | Core | Vertical Slice | Not Started | — | — |
 | 5 | Interaction (inferred) | Core | Vertical Slice | Not Started | — | 1 Input and bindings; 2 Party movement and camera; 6 Game flow |
-| 6 | Game flow (inferred) | Core | MVP | In Review | [game-flow.md](game-flow.md) | 1 Input and bindings; 7 Heroes and party (soft) |
+| 6 | Game flow (inferred) | Core | MVP | In Review | [game-flow.md](game-flow.md) | 1 Input and bindings; 29 Interface foundation (soft); 7 Heroes and party (soft, in the combat room only); 8 Hero actions (soft, in the combat room only) |
 | 7 | Heroes and party | Gameplay | MVP | In Review | [heroes-and-party.md](heroes-and-party.md) | 29 Interface foundation (soft) |
 | 8 | Hero actions | Gameplay | MVP | In Review | [hero-actions.md](hero-actions.md) | 1 Input and bindings; 2 Party movement and camera; 6 Game flow; 7 Heroes and party; 9 Hits, damage and defence; 10 Conditions; 29 Interface foundation (soft) |
 | 9 | Hits, damage and defence (inferred) | Gameplay | MVP | In Review | [hits-damage-and-defence.md](hits-damage-and-defence.md) | 7 Heroes and party; 2 Party movement and camera; 6 Game flow; 30 HUD; 3 World structure and area loading (soft) |
@@ -249,7 +260,7 @@ with, as its own document says; an unmarked entry is hard.
 | 14 | Shortcuts and mechanisms | Gameplay | Vertical Slice | Not Started | — | 2 Party movement and camera; 3 World structure and area loading; 5 Interaction; 26 World state and object identity |
 | 15 | Rest shrines, defeat and return | Gameplay | Vertical Slice | Not Started | — | 5 Interaction; 7 Heroes and party; 26 World state and object identity |
 | 16 | The sanctuary | Gameplay | Alpha | Not Started | — | 15 Rest shrines, defeat and return; 18 Skills and masters; 25 Trade and services; 26 World state and object identity; 38 People and conversation |
-| 17 | Villain encounters | Gameplay | Alpha | Not Started | — | 8 Hero actions; 12 Creature behaviour; 13 Creature roster and threat reading; 26 World state and object identity; 39 Staged entrances; 47 Creature population |
+| 17 | Villain encounters | Gameplay | Alpha | Not Started | — | 8 Hero actions (soft); 12 Creature behaviour; 13 Creature roster and threat reading; 26 World state and object identity; 39 Staged entrances; 47 Creature population |
 | 18 | Skills and masters | Progression | Vertical Slice | Not Started | — | 7 Heroes and party; 8 Hero actions; 11 Spells and schools; 22 Items, equipment and inventory; 26 World state and object identity; 38 People and conversation |
 | 19 | Party creation (inferred) | Progression | Alpha | Not Started | — | 7 Heroes and party; 11 Spells and schools; 18 Skills and masters; 22 Items, equipment and inventory; 29 Interface foundation |
 | 20 | Danger gradient and encounter placement | Progression | Alpha | Not Started | — | 3 World structure and area loading; 13 Creature roster and threat reading; 18 Skills and masters; 23 Placed rewards and loot; 47 Creature population |
@@ -257,7 +268,7 @@ with, as its own document says; an unmarked entry is hard.
 | 22 | Items, equipment and inventory | Economy | Vertical Slice | Not Started | — | 7 Heroes and party; 8 Hero actions; 9 Hits, damage and defence; 10 Conditions |
 | 23 | Placed rewards and loot | Economy | Alpha | Not Started | — | 5 Interaction; 13 Creature roster and threat reading; 22 Items, equipment and inventory; 26 World state and object identity |
 | 24 | Attrition and supplies | Economy | Vertical Slice | Not Started | — | 7 Heroes and party; 11 Spells and schools; 15 Rest shrines, defeat and return; 22 Items, equipment and inventory |
-| 25 | Trade and services | Economy | Alpha | Not Started | — | 7 Heroes and party; 22 Items, equipment and inventory; 38 People and conversation |
+| 25 | Trade and services | Economy | Alpha | Not Started | — | 7 Heroes and party (soft); 22 Items, equipment and inventory; 38 People and conversation |
 | 26 | World state and object identity | Persistence | Vertical Slice | Not Started | — | — |
 | 27 | Save and load | Persistence | Vertical Slice | Not Started | — | 6 Game flow; 26 World state and object identity |
 | 28 | Settings (inferred) | Persistence | Alpha | Not Started | — | 1 Input and bindings; 4 Period rendering; 36 Sound playback and mix |
@@ -273,12 +284,12 @@ with, as its own document says; an unmarked entry is hard.
 | 38 | People and conversation (inferred) | Narrative | Vertical Slice | Not Started | — | 5 Interaction; 6 Game flow; 26 World state and object identity |
 | 39 | Staged entrances | Narrative | Vertical Slice | Not Started | — | 2 Party movement and camera; 3 World structure and area loading; 6 Game flow; 26 World state and object identity; 37 Music and signature sounds |
 | 40 | Journal (inferred) | Narrative | Alpha | Not Started | — | 3 World structure and area loading; 26 World state and object identity; 29 Interface foundation; 38 People and conversation |
-| 41 | Onboarding | Meta | Alpha | Not Started | — | 2 Party movement and camera; 8 Hero actions; 13 Creature roster and threat reading; 14 Shortcuts and mechanisms; 15 Rest shrines, defeat and return; 30 HUD |
-| 42 | Accessibility options (inferred) | Meta | Alpha | Not Started | — | 1 Input and bindings; 28 Settings; 29 Interface foundation; 31 Combat presentation and feedback; 30 HUD (soft) |
+| 41 | Onboarding | Meta | Alpha | Not Started | — | 2 Party movement and camera (soft); 8 Hero actions (soft); 13 Creature roster and threat reading; 14 Shortcuts and mechanisms; 15 Rest shrines, defeat and return; 30 HUD (soft) |
+| 42 | Accessibility options (inferred) | Meta | Alpha | Not Started | — | 1 Input and bindings (soft); 28 Settings; 29 Interface foundation; 31 Combat presentation and feedback; 30 HUD (soft) |
 | 43 | Localisation readiness (inferred) | Meta | Alpha | Not Started | — | 29 Interface foundation; 38 People and conversation; 40 Journal |
-| 44 | Store platform integration | Meta | Full Vision | Not Started | — | 27 Save and load; 28 Settings; 29 Interface foundation |
+| 44 | Store platform integration | Meta | Full Vision | Not Started | — | 27 Save and load; 28 Settings; 29 Interface foundation (soft) |
 | 45 | Region atmosphere and weather | Core | Alpha | Not Started | — | 3 World structure and area loading; 4 Period rendering; 36 Sound playback and mix |
-| 46 | Set-piece stealth (tentative) | Gameplay | Full Vision | Not Started | — | 2 Party movement and camera; 12 Creature behaviour |
+| 46 | Set-piece stealth (tentative) | Gameplay | Full Vision | Not Started | — | 2 Party movement and camera (soft); 12 Creature behaviour |
 | 47 | Creature population (inferred) | Gameplay | Vertical Slice | Not Started | — | 3 World structure and area loading; 12 Creature behaviour; 13 Creature roster and threat reading; 15 Rest shrines, defeat and return; 26 World state and object identity |
 
 ---
@@ -411,10 +422,19 @@ Presentation is interface and feedback that wrap them; Polish is meta.
    pass; the design order is not affected, because 1 is designed first. Since
    the cross-document review (2026-12-12, ruling R36) it also depends softly on
    7 Heroes and party, which is in this layer too: its stand-in Defeat for the
-   combat room hears "party down" and calls "restore party". Heroes and party
-   does not depend on Game flow, so the relation runs one way. This was decided
-   2026-12-12 at the cross-document review (ruling R36), and it stands until
-   the owner overrules it.
+   combat room hears "party down", and its "Try again" builds the party anew
+   with Heroes and party's building step (ruling R69; it no longer calls
+   "restore party"). Heroes and party does not depend on Game flow, so the
+   relation runs one way. This was decided 2026-12-12 at the cross-document
+   review (ruling R36), and it stands until the owner overrules it. Since the
+   second cross-document run (2026-12-12, ruling R76) it also depends softly
+   on 29 Interface foundation (its notices and the combat room's bare screens
+   are drawn with the kit) and, in the combat room only, on 8 Hero actions
+   (the draught rows of its pause screen). Both of those depend on Game flow
+   in turn (Circular Dependencies). This was decided 2026-12-12 after the
+   second cross-document run (ruling R76), and it stands until the owner
+   overrules it. It stays in this layer until the next mapping pass; the
+   design order is not affected.
 4. **7 Heroes and party**: plain party data, and the rule for combining
    modifiers. 19 systems read it, the most of any. It has one dependency, and
    that one is soft and on a later layer: 29 Interface foundation, which gives
@@ -667,8 +687,9 @@ lower system announces what happened and never calls the upper one, and the
 architecture record says how for each.
 
 - **Input and bindings (1) <-> Game flow (6)**: Game flow names the input
-  context for each mode and phase (hard); Input reports a lost controller and
-  lost focus, which Game flow answers (soft). Game flow owns the mapping from
+  context for each mode and phase, and answers a lost controller and lost
+  focus that Input reports (hard); Input takes its base context and the
+  interface clock from Game flow (soft). Game flow owns the mapping from
   mode to context; Input knows contexts and nothing of modes.
 - **Input and bindings (1) <-> Interface foundation (29)**: the interface is
   worked through Input's actions (hard); the binding screen is drawn with the
@@ -682,6 +703,20 @@ architecture record says how for each.
   blow has a reason the player can name, is not kept unless the plate shows
   which hero the blow fell on. Hits owns every outcome and announces it; the
   HUD owns how it is shown.
+
+Two more were recorded on 2026-12-12 after the second cross-document run
+(ruling R76; it stands until the owner overrules it). Both documents of
+each pair exist and each names the other.
+
+- **Game flow (6) <-> Interface foundation (29)**: the interface adds the
+  Notice mode and follows Game flow's modes and clocks (hard); Game flow's
+  notices (its rules 17 and 18) and the combat room's bare screens are drawn
+  with the interface's kit (soft). Game flow owns the modes; the interface
+  owns how a screen is drawn.
+- **Hero actions (8) <-> Game flow (6)**: Hero actions runs on Game flow's
+  clocks and modes (hard); in the combat room only, Game flow's bare pause
+  screen shows the draught rows of Hero actions' rule 24a (soft). Game flow
+  owns the screen; Hero actions owns the draughts.
 
 These relations also point up the layers of the Dependency Map (1, 6, 7 and
 36 sit in Foundation and name other systems; 2 names 3; 9 names 30). The layers
@@ -772,6 +807,6 @@ with Creature population (47) after 3 exists.
 - [ ] Make a picture of system 31's edge mark with the HUD's new picture, and build one struck creature's hit effect in a look test before the combat room, and show both to the owner
 - [ ] At the next mapping pass, add the relations system 31's document found: 31 depends on 7 Heroes and party (bands, falls, slots and voice sets), 10 Conditions (laid, not laid, tick, ended), 12 Creature behaviour (what a creature announces), 29 Interface foundation (the edge frame, the kit, interface motion and the flash limit), and softly on 1 Input and bindings (vibration), 2 Party movement and camera (the view, for the kick), 6 Game flow (the two clocks and the slowed moment) and 28 Settings (four options: `harm_numbers`, `view_kick`, `slowed_moments`, `bright_effects`); it will depend on 4 Period rendering, which draws its pieces and cards; 11 Spells and schools depends softly on 31 (each spell names a `look` and the stuff of its ring and burst) and so does 32 Hero menus (a hero's page shows that hero's lines of the account of blows). 31 asks 13 Creature roster and threat reading for a `stuff` word on each kind and a limp offset for each kind that walks, and asks 30 HUD for four additions (a row for the edge marks, the cleat, condition marks on the read, two messages), all of which are written into those documents
 - [ ] System 31 puts one piece on the picture, the edge mark, and four options on the options screen: run `/ux-design` for the HUD with it, and for the options when 28 Settings is designed. It asks the art for four sets of soft cards, four flying things, about twenty thrown pieces and two interface pieces: run `/asset-spec system:combat-presentation-and-feedback` once the art bible is approved. Its rule 46 is the list of every fighting sound, 142 definitions (34 of them Tell or above) over about 150 recordings: give it to `/team-audio` with Sound playback and mix
-- [ ] At the next mapping pass, add to the rows of systems not yet written the dependencies that the written documents declare for them and that those rows do not show yet (found by the cross-document review, 2026-12-12; each checked against the document's own line that day). These rows are not edited until then. Many of the documents mark them "would" or "proposed"; that is noted where it applies. Hard: 3 World structure and area loading on 6 Game flow (`game-flow.md` line 727, "would"); 4 Period rendering on 2 Party movement and camera (`party-movement-and-camera.md` line 951); 5 Interaction on 29 Interface foundation (`interface-foundation.md` line 1373, "would"); 15 Rest shrines, defeat and return on 2 (`party-movement-and-camera.md` line 952) and on 6 (`game-flow.md` line 729, "would"); 27 Save and load on 2 (`party-movement-and-camera.md` line 953) and on 7 Heroes and party (`heroes-and-party.md` line 895, "would"); 28 Settings on 29 (`interface-foundation.md` line 1372); 39 Staged entrances on 2 (`party-movement-and-camera.md` line 957; added to row 39 on 2026-12-12 after that document's second review). Soft: 11 Spells and schools on 31 Combat presentation and feedback (`combat-presentation-and-feedback.md` line 1572); 15 on 10 Conditions (`conditions.md` line 1101, proposed); 23 Placed rewards and loot on 7 (`heroes-and-party.md` line 894, "would"); 24 Attrition and supplies on 10 (`conditions.md` line 1102, proposed); 28 on 2 (`party-movement-and-camera.md` line 955); 32 Hero menus on 8 Hero actions (`hero-actions.md` line 1192, proposed), on 9 Hits, damage and defence (`hits-damage-and-defence.md` line 1359, "would"), on 13 Creature roster and threat reading (`creature-roster-and-threat-reading.md` line 1086, "would", if a book of creatures is wanted) and on 31 (`combat-presentation-and-feedback.md` line 1573); 35 Title and system menus on 36 Sound playback and mix (`sound-playback-and-mix.md` line 916, "would"); 39 on 36 (`sound-playback-and-mix.md` line 911, "would"); 40 Journal on 13 (`creature-roster-and-threat-reading.md` line 1086, "would", if a book of creatures is wanted); 42 Accessibility options on 2 (`party-movement-and-camera.md` line 958) and on 36 (`sound-playback-and-mix.md` line 913, "would"); 47 Creature population on 10 (`conditions.md` line 1105, proposed). Line numbers are as of 2026-12-12 and may move
+- [ ] At the next mapping pass, add to the rows of systems not yet written the dependencies that the written documents declare for them and that those rows do not show yet (found by the cross-document review, 2026-12-12; each checked against the document's own line that day). These rows are not edited until then. Many of the documents mark them "would" or "proposed"; that is noted where it applies. Hard: 3 World structure and area loading on 6 Game flow (`game-flow.md` line 727, "would"); 4 Period rendering on 2 Party movement and camera (`party-movement-and-camera.md` line 951); 5 Interaction on 29 Interface foundation (`interface-foundation.md` line 1373, "would"); 15 Rest shrines, defeat and return on 2 (`party-movement-and-camera.md` line 952) and on 6 (`game-flow.md` line 729, "would"); 27 Save and load on 2 (`party-movement-and-camera.md` line 953) and on 7 Heroes and party (`heroes-and-party.md` line 895, "would"); 28 Settings on 29 (`interface-foundation.md` line 1372); 39 Staged entrances on 2 (`party-movement-and-camera.md` line 957; added to row 39 on 2026-12-12 after that document's second review). Soft: 11 Spells and schools on 31 Combat presentation and feedback (`combat-presentation-and-feedback.md` line 1572); 15 on 10 Conditions (`conditions.md` line 1101, proposed); 23 Placed rewards and loot on 7 (`heroes-and-party.md` line 894, "would"); 24 Attrition and supplies on 10 (`conditions.md` line 1102, proposed); 28 on 2 (`party-movement-and-camera.md` line 955); 32 Hero menus on 8 Hero actions (`hero-actions.md` line 1192, proposed), on 9 Hits, damage and defence (`hits-damage-and-defence.md` line 1359, "would"), on 13 Creature roster and threat reading (`creature-roster-and-threat-reading.md` line 1086, "would", if a book of creatures is wanted) and on 31 (`combat-presentation-and-feedback.md` line 1573); 35 Title and system menus on 36 Sound playback and mix (`sound-playback-and-mix.md` line 916, "would"); 39 on 36 (`sound-playback-and-mix.md` line 911, "would"); 40 Journal on 13 (`creature-roster-and-threat-reading.md` line 1086, "would", if a book of creatures is wanted); 42 Accessibility options on 2 (`party-movement-and-camera.md` line 958) and on 36 (`sound-playback-and-mix.md` line 913, "would"); 47 Creature population on 10 (`conditions.md` line 1105, proposed). Line numbers are as of 2026-12-12 and may move. Two more, found by the second cross-document run (2026-12-12), so that the pass sees the whole set: Game flow on 28 Settings, soft (`game-flow.md` line 855, "would use it": it stores `pause_on_focus_loss`, and the document says this adds nothing to Settings' own list); and 26 World state and object identity on 10 Conditions, soft, with 27 Save and load (`conditions.md` line 1145: the record of its rule 25, covered by the index's rule that every document says what it saves)
 - [ ] Run `/gate-check technical-setup` when the 13 MVP systems are designed and reviewed
 - [ ] Prove the highest-risk systems early: the combat room first, then the grey-box mountain and the save that survives a world edit

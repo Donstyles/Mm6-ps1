@@ -65,8 +65,8 @@ The moment: a pack closes in on a forest road. The player does not read a
 panel. They glance down at four outlines they have looked at for hours: the
 Warden's plate is whole, the Hewer is hurt, the Outrider is fine, the
 Scrivener's portrait shows her fallen. From that glance alone they know what
-the party can still do, and they step back to buy the three seconds it takes
-to get her up.
+the party can still do. They give her a draught, and then the other three
+hold the line for the three seconds before she can act again.
 
 The player engages with this system directly: they chose these four, they
 read their state all through play, and they open the sheet to see why a
@@ -352,7 +352,12 @@ second when its body is removed.
   such a call is refused with the reason "creature bearer", and nothing
   changes.
 - `max_modifiers_per_bearer` (rule 13) holds for each creature bearer on
-  its own. Like every call, both are refused while there is no party.
+  its own.
+- Both calls, and every call that names a creature bearer, are accepted in
+  every state of the party: No party, Building and Live. Only the calls
+  about heroes are refused while there is no party. So a place may make its
+  creatures before, during or after the party is built (decided 2026-12-12
+  after the second cross-document run, ruling R68).
 
 **13. Modifiers.** A modifier is one bonus or penalty on one stat of one
 bearer. Any system may add one. It carries:
@@ -455,14 +460,21 @@ both when the player makes a new one and when a save is loaded.
   this system. Final values and modifiers are not saved; they are rebuilt.
 - A save that names a calling the data no longer has cannot be built. The
   build is refused with that reason, and 27 decides what the player sees.
+- In the combat room, the room's launch and Game flow's "Try again" (its
+  rule 11b) each make the first party of rule 22 in this step. On "Try
+  again" the party goes Live, No party, Building, Live, as a save loaded
+  during play does, so every hero starts the attempt Standing with full
+  health and mana and no modifier but those the building step adds
+  (ruling R69).
 
 **21. Restoring.** "Restore hero" fills one hero's health and mana to their
 limits, which also raises a Down hero. "Restore party" does it for all
-four. They exist for 15 (rest and return). A second caller of "restore
-party" is Game flow's stand-in Defeat in the combat room: its "Try again"
-restores the party as the room is loaded again (`design/gdd/game-flow.md`,
-rule 11b), until 15 adds its own Defeat. They take away no modifier: what
-rest does to conditions is 10's and 15's.
+four. They exist for 15 (rest and return). Game flow's stand-in Defeat in
+the combat room does not call "restore party": its "Try again" builds the
+party anew, with the building step of rule 20 and the first party of rule
+22, as the room is loaded again (`design/gdd/game-flow.md`, rule 11b;
+decided 2026-12-12 after the second cross-document run, ruling R69). They
+take away no modifier: what rest does to conditions is 10's and 15's.
 
 **22. The first party.** Until 19 exists (it is an Alpha system), the game
 starts with this party, each hero at the calling's starting spread:
@@ -484,11 +496,12 @@ placeholders for the writer.
 
 | State | Meaning | Entered from | Left for |
 |-------|---------|--------------|----------|
-| No party | No game is in progress (start-up, the title screen). There are no bearers. Every call except "begin building" is refused | Start-up; Live, when the game returns to the title | Building |
+| No party | No game is in progress (start-up, the title screen). There are no heroes; creature bearers may exist (rule 12a). Every call about heroes or the party except "begin building" is refused. "Add creature bearer", "remove bearer" and every call that names a creature bearer are accepted (ruling R68) | Start-up; Live, when the game returns to the title, or when the combat room's "Try again" builds the party anew (rule 20) | Building |
 | Building | Records are being filled and sources are adding modifiers (rule 20). Nothing is announced; no pool is cut. "Raise natural" is accepted (19 uses it while making a party) and announces nothing. The three pool calls, "restore hero" and "restore party" are refused, because a pool in this step comes only from the record (rules 8 and 20) | No party | Live, when building ends; No party, when the build is refused |
 | Live | Normal play. Every rule applies | Building | No party |
 
-Loading a save during play goes Live, No party, Building, Live. There is no
+Loading a save during play goes Live, No party, Building, Live, and so does
+the combat room's "Try again" (rule 20). There is no
 step from Live straight to Building, so two parties never exist at once.
 
 **One hero**
@@ -524,7 +537,7 @@ mapping pass (see Dependencies).
 |--------|----------|-----------|------|
 | 1 Input and bindings | Nothing | The four slots: one `hero_pick` action for each | 1 |
 | 2 Party movement and camera | Adds the party's walking-speed stat at start-up | Its final value; "stat changed" | 12, 16 |
-| 6 Game flow | "Restore party", in the combat room only, from its stand-in Defeat (its rule 11b) | "Party down" | 10, 21 |
+| 6 Game flow | In the combat room only, from its stand-in Defeat (its rule 11b): the building step of the first party, as a task of the Loading that "Try again" asks for (ruling R69) | "Party down" | 10, 20, 22 |
 | 8 Hero actions | Spend mana; adds one hero stat, `haste`; in the combat room, change health for a draught (its rule 24a) | Standing or Down; Quickness; "hero down", "hero raised"; health limits | 8, 9, 12 |
 | 9 Hits, damage and defence | Change health, with the harm already worked out; adds its own stats | Brawn, Aim, Quickness, Fortune as edge; who is Standing | 6, 8, 9 |
 | 10 Conditions | Adds and removes modifiers; adds two stats, `hold_body` and `hold_mind`; takes mana in ticks (harm over time goes through 9) | Grit and Spirit as edge; "hero down", "hero raised"; the building step | 8, 12 to 16, 18, 20 |
@@ -842,7 +855,9 @@ to applies 0, and nothing is announced. A Down hero who is harmed applies
   next is refused and reported. In play this means a leak, not a design.
 - **If a modifier is added while the party is Building**: it is accepted and
   takes effect when building ends.
-- **If a modifier is added while there is no party**: refused.
+- **If a modifier is added while there is no party**: refused for a hero.
+  One added to a creature bearer is accepted, as every call about creature
+  bearers is in every state (rule 12a; ruling R68).
 - **If a percent modifier sits on a stat whose base and flats come to 0**:
   it does nothing.
 - **If an attribute's final value changes**: the limits it feeds are worked
@@ -949,7 +964,7 @@ design or its neighbours'. The index lists 1, 2, 6, 12, 29, 31 and 36
 | 31 Combat presentation and feedback | It depends on this | Hard, as its document found on 2026-12-12: the cues for the bands, a fall and a rise, the cries and the slots all come from this system's announcements (its rules 12, 31 and 35 to 37). |
 | 36 Sound playback and mix | It depends on this | Soft, as its document found: slot placement reads a hero's slot and `party_size`, and without it heroes' sounds come from the middle; its rule 20 answers whether the Grave cue repeats (`design/gdd/sound-playback-and-mix.md`). |
 | 1 Input and bindings | It depends on this | Soft. There is one `hero_pick` action for each slot of `party_size` (4) (`design/gdd/input-and-bindings.md`, rule 4 and its Dependencies). |
-| 6 Game flow | It depends on this | Soft, for its stand-in Defeat in the combat room only, until 15 is written: it hears "party down" and calls "restore party" when the player chooses "Try again" (`design/gdd/game-flow.md`, rule 11b; rules 10 and 21 here). Decided 2026-12-12 at the cross-document review (ruling R36). |
+| 6 Game flow | It depends on this | Soft, for its stand-in Defeat in the combat room only, until 15 is written: it hears "party down", and when the player chooses "Try again" it asks for the building step of the first party, as the room's launch does (`design/gdd/game-flow.md`, rule 11b; rules 10, 20 and 22 here). Decided 2026-12-12 at the cross-document review (ruling R36); since the second cross-document run "Try again" builds the party anew and calls no "restore party" (ruling R69). |
 | 29 Interface foundation | This depends on it | Soft. This system's names are text keys in the `hero.` and `stat.` groups, which this system owns and Interface foundation's table gives words for (`design/gdd/interface-foundation.md`, rules 31 and 32). |
 
 Obligations on other documents that are not dependencies:
@@ -1195,7 +1210,7 @@ glyph is under question in Input and bindings.
 | Timed things are timed by their source on the world clock | `design/gdd/game-flow.md` | Rule 5 | Rule dependency |
 | Pools may change while the world is stopped | `design/gdd/game-flow.md` | Rule 14, "nothing is queued while stopped", and its open question on what a menu act costs | Rule dependency |
 | "Party down" leads to defeat | `design/gdd/game-flow.md` | Rule 11, the Defeat mode, owned by 15 | State trigger |
-| In the combat room, "party down" starts Game flow's stand-in Defeat, whose "Try again" calls "restore party" | `design/gdd/game-flow.md` | Rule 11b | State trigger |
+| In the combat room, "party down" starts Game flow's stand-in Defeat, whose "Try again" builds the first party anew (rules 20 and 22; ruling R69) | `design/gdd/game-flow.md` | Rule 11b | State trigger |
 | In the first room a fallen hero is raised by a draught from the pause screen | `design/gdd/hero-actions.md` | Rule 24a; formula 7 | Ownership handoff |
 | The party of four is the protagonist; nobody joins or leaves | `design/gdd/game-concept.md` | The anti-pillar "NOT one avatar with followers" and the Fantasy line "A party of four you chose and built" | Rule dependency |
 | Heroes must differ for four acts to be worth timing | `design/gdd/game-concept.md` | Pillar 4 | Rule dependency |
@@ -1418,8 +1433,9 @@ new report names the reason and the value in question.
   most 0.5 ms (3% of a 16.6 ms frame), measured by the engine's profiler
   over the calls into this system, and the figure is recorded.
 - [ ] **AC-28** (States and Transitions, Logic) **GIVEN** No party, **WHEN**
-  "change health", "spend mana", a modifier or "raise natural" is called,
-  **THEN** each is refused. **GIVEN** a Live party, **WHEN** the game
+  "change health", "spend mana", a modifier on a hero or "raise natural" is
+  called, **THEN** each is refused (a creature bearer's calls are accepted
+  in this state; AC-31). **GIVEN** a Live party, **WHEN** the game
   returns to the title and a save is then loaded, **THEN** the states are Live, No party, Building,
   Live in that order, and while Building "change health", "restore hero"
   and "restore party" are refused, and "raise natural" with 2 on a natural
@@ -1444,11 +1460,22 @@ new report names the reason and the value in question.
   **WHEN** "remove bearer" is called with it, **THEN** nothing is
   announced, and a later modifier that names it is refused. **WHEN**
   "remove bearer" is called with slot 1's hero, **THEN** it is refused.
-  **GIVEN** No party, **WHEN** "add creature bearer" is called, **THEN** it
-  is refused.
+  **GIVEN** No party, **WHEN** "add creature bearer" is called with a base
+  of 40 for `t`, **THEN** a bearer is given back and its final `t` is 40;
+  **WHEN** a test source then puts a flat +10 on its `t` and "remove bearer"
+  is called with it, **THEN** both are accepted (ruling R68). **WHEN** the
+  same is done while the party is Building, **THEN** both are accepted too.
 - [ ] **AC-32** (Tuning Knobs, Config/Data) **GIVEN** data with
   `attr_natural_max` 70 and `attr_final_max` 60, **WHEN** it is loaded,
   **THEN** it is refused and the report names both knobs.
+- [ ] **AC-33** (rules 20 to 22, Integration) **GIVEN** the combat room with
+  Game flow's stand-in Defeat, the party down, slot 4 at 10 of 66 mana and a
+  test modifier on each hero, **WHEN** the player chooses "Try again" and
+  Loading ends, **THEN** the party's states were Live, No party, Building,
+  Live in that order, slots 1 to 4 hold health 108, 92, 63 and 36 and mana
+  0, 0, 0 and 66, no test modifier remains, "party ready" is announced
+  once, no "hero raised" is announced, and "restore party" was never
+  called (ruling R69).
 
 `qa-lead` lens applied by the authoring agent. Found and left as they are:
 the four playtest questions under Game Feel cannot be automated and are not
@@ -1481,3 +1508,4 @@ the answer.
 | Decisions made at revision after independent review | The agent team | Made | Each decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule. (a) The catalogue is keyed by name and kind of bearer (rule 12). (b) "Change health" also answers whether the hero went Down (rule 8, formula 6). (c) A cost below 0 or not whole is refused by "spend mana" (rule 8). (d) All three pool calls are refused while Building or with no party (rule 8). (e) "Change mana" works on a Down hero (rule 9). (f) "Reported" means the log plus a list of reports a test can read (Core Rules, words used). (g) Announcements open with "attribute raised", then "stat changed" lowest tier first (rule 19). (h) Stats with step 0.01 are held as whole hundredths (formula 1). (i) A heal of 1 still raises a hero, accepted: 8's `rise_time` is the price (Edge Cases). (j) Feel criteria are asked of three testers and need all three. |
 | Decisions made at the cross-document review | Coordinating agent | Made | Each decided 2026-12-12 at the cross-document review; each stands until the owner overrules it. (a) Ruling R36: in the combat room Game flow's stand-in Defeat hears "party down" and is a second caller of "restore party" (rules 10 and 21; Game flow's rule 11b), so Game flow depends on this system softly. (b) Ruling R37: in the first room the raise of the Player Fantasy is Hero actions' rule 24a, a draught that changes health. (c) Input and bindings depends on this system softly, for one `hero_pick` per slot; this system depends softly on 29 Interface foundation and on nothing else (Dependencies). |
 | Decisions made after the second review | Coordinating agent | Made | Decided 2026-12-12 after the second review (ruling R46); it stands until the owner overrules it. The catalogue serves creature bearers too. Two calls, "add creature bearer" (with the kind's stat bases from 13's roster) and "remove bearer" (drops it with every modifier on it), are made by Creature behaviour when a creature is made and when its body is removed. For a creature bearer only "stat changed" is announced; every call about health, mana, Down, standing or restoring refuses a creature bearer by name (rules 12, 12a and 19; AC-31). Ruling R8 stands. |
+| Decisions made after the second cross-document run | Coordinating agent | Made | Each decided 2026-12-12 after the second cross-document run; each stands until the owner overrules it. (a) Ruling R68: "add creature bearer", "remove bearer" and every call that names a creature bearer are accepted in every state of the party, No party, Building and Live; only the calls about heroes are refused while there is no party (rule 12a, States and Transitions; AC-28, AC-31). (b) Ruling R69: Game flow's stand-in Defeat no longer calls "restore party"; its "Try again" builds the first party anew in the building step, as the room's launch does (rules 20 to 22; Game flow's rule 11b; AC-33). This replaces the second caller named in (a) of the cross-document review's row; "restore party" is 15's alone. (c) The Player Fantasy's raise is a draught given from the stopped pause screen (Hero actions' rule 24a), and the three seconds are the raised hero's `rise_time` afterwards (wording only, from the second cross-document run). |

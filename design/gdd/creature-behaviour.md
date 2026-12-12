@@ -196,7 +196,10 @@ does not tilt. The radius and height are in the creature's data (13). Its
   the world, this system calls Heroes and party's "remove bearer" with it,
   which drops the bearer and every modifier on it (Heroes and party, rule
   12a; ruling R46). A dead creature keeps its bearer until its body is
-  removed.
+  removed. Heroes and party accepts "add creature bearer" and "remove
+  bearer" in every state of the party (No party, Building and Live; its
+  rule 12a, ruling R68), so a place may make its creatures before, during
+  or after the party is built.
 
 **2. The clock.** Everything here is timed on Game flow's world clock
 (`design/gdd/game-flow.md`, rule 5). While the world is stopped no creature
@@ -513,6 +516,11 @@ That last line answers the question Party movement and camera asked of
 systems 12 and 13, whether a barring creature may close a dead end: no, and
 it is kept by placement, not by a rule a creature works out.
 
+A party that drops onto a barring creature from above does not pass it: the
+body slides back toward where it last stood on ground (Party movement and
+camera, rule 14; ruling R71). The creature does not move to make room and
+takes nothing from it.
+
 #### The hand
 
 **26. One hand.** A creature has one hand, however many acts its profile
@@ -715,8 +723,21 @@ by Party movement and camera's rule 11 and its formula 5 (`fall_accel`, up
 to `fall_speed_max`), with no steering in the air. The height fallen is
 measured from where its feet left the ground to where they land. When it
 lands, this system issues a direct strike on it for what Hits, damage
-and defence's formula 7 gives for that height: a share of its health limit,
-`bodily`, past armour and wards. That document offered the formula for this.
+and defence's formula 7 gives for that height, on the creature's own health
+limit (up to Creature roster and threat reading's `creature_health_max`),
+held to `harm_cap` (999): `bodily`, past armour and wards, with the reason
+`fall`. That document offered the formula for this, and its formula 7 now
+names a creature's limit (ruling R67).
+
+Whether a creature has ground under it is tested as Party movement and
+camera's rule 9 tests the party's (ruling R50). Every move of a creature's
+body, its walk, a push (rule 36) and a lunge (rule 30) included, is cut into
+pieces no longer than `ground_probe_step` (0.1 m); after each piece the body
+is set down on walkable ground within `creature_step` below its feet. If
+there is none, a walk or a lunge stops before that piece (rules 23 and 30),
+and a push carries the body on into the air: it falls from that piece on.
+So a fast push cannot carry a creature across a gap, whatever its speed or
+the frame rate (ruling R67).
 
 - Falling breaks a tell (rule 34).
 - Where it lands, it goes on by rules 15 to 18 from there.
@@ -793,6 +814,14 @@ enemy types (one slow and readable, one fast, one ranged)". Until 13 writes
 the roster these three profiles stand in. Every figure is a first value to
 be tuned in that room, and the names are placeholders. Each strike's weight
 is 13's.
+
+"The combat room's three" in this document means these three kinds that
+fight. The room also holds a fourth kind, the `loomer`, which bars the way
+(Creature roster and threat reading, rule 25 and its `bars` field): the
+concept's "one too strong to face". So the room holds the three kinds that
+fight, and the `loomer`. Rule 25 applies to it, and its placement is
+checked by whoever lays out the room (Creature roster and threat reading,
+rule 20).
 
 | | `plodder` | `darter` | `slinger` |
 |---|---|---|---|
@@ -929,7 +958,7 @@ Dependencies).
 | 6 Game flow | The world clock; whether the world is Running | Nothing | 2, 3 |
 | 7 Heroes and party | The stat catalogue and its combining rule, for the creature stat `move_speed`; a creature bearer from "add creature bearer" | That stat's definition; "add creature bearer" with the kind's stat bases when a creature is made, and "remove bearer" when its body is removed (ruling R46) | 1, 21 |
 | 8 Hero actions | "Act released", as a noise | Nothing. No creature reads what a hero is doing | 7 |
-| 9 Hits, damage and defence | The answer to each strike; "staggered"; a push, with direction and speed; its formula 7 | Every creature's strike; each creature's body; which creature is open; a direct strike for a fall | 1, 31, 33, 34 to 37 |
+| 9 Hits, damage and defence | The answer to each strike; "staggered"; a push, with direction and speed; its formula 7 | Every creature's strike; each creature's body; which creature is open; a direct strike for a fall, with the reason `fall`, held to `harm_cap` (ruling R67) | 1, 31, 33, 34 to 37 |
 | 10 Conditions | Which of the five marks a creature carries; "mark gained" and "mark lost" | A call to lay the condition a blow carries, with the hit; the modifier Hobbled puts on `move_speed` goes through 7 | 21, 31, 38 |
 | 13 Creature roster and threat reading | For each kind of creature: its body's size, its stats, the weight of each strike, whether it is never open, whether it bars the way, whether it stands alone; "creature died" | The shape of a behaviour profile and of an act row, which 13 fills; every announcement of rule 39 | 20, 25, 27, 33, 41 |
 | 17 Villain encounters | Which creature stands alone | These rules, to use or to replace | 29 |
@@ -1159,7 +1188,10 @@ check.
 
 The slide_dist formula is defined as:
 
-`slide_speed = push_speed × push_share × max(0, 1 − t / creature_push_time)`
+`push_slide = push_speed × push_share × max(0, 1 − t / creature_push_time)`
+
+(`push_slide` is the speed of the pushed creature's slide at time `t`. It is
+not Party movement and camera's knob `slide_speed`; ruling R75.)
 
 `slide_dist = push_speed × push_share × creature_push_time / 2`
 
@@ -1386,9 +1418,13 @@ bites do to a party that keeps running.
 - **If no hero is Standing**: Hits, damage and defence touches nobody, so
   every blow is a whiff. What follows is defeat. In the combat room it is
   Game flow's stand-in Defeat (its rule 11b): the world stops, and a bare
-  screen offers "Try again" and "Quit". After the combat room it belongs to
+  screen offers "Try again" and "Quit". "Try again" does not restore
+  anything: its Loading tasks are the combat room's launch tasks, in the
+  same order, so the party is built anew, as at launch, and then the room
+  is loaded and its creatures are made again, at home, as rule 40 says
+  (each with a new bearer, rule 1). After the combat room it belongs to
   15 Rest shrines, defeat and return, whose Defeat replaces the stand-in
-  when it is written.
+  when it is written. (Ruling R69.)
 - **If the world stops in the middle of a tell**: the tell holds where it
   was and goes on from there when the world runs.
 - **If the party leaves the area in the middle of a tell**: nothing is
@@ -1472,6 +1508,11 @@ bites do to a party that keeps running.
   other harm. Who is given credit for the kill is 13's and 18's to say.
 - **If a creature lands on the party**: Party movement and camera's own edge
   case applies, and the party may walk out at once.
+- **If the party comes down on a creature**: the party's body slides back
+  toward where it last stood on ground and falls on to the ground, and its
+  landing is charged for the whole height (Party movement and camera, rule
+  14; ruling R71). The creature does not move to make room, and takes
+  nothing from it. A barring creature keeps to rule 25 throughout.
 
 **Degenerate play looked for**
 
@@ -1504,7 +1545,7 @@ system. Row 36 does not, and neither of the two depends on the other.
 | 9 Hits, damage and defence | This depends on it | Hard. Gives it every creature's strike and body, marks creatures open, and decides what a stagger, a push and a fall do to a creature. |
 | 10 Conditions | This depends on it | Hard. Lays the conditions creatures' blows carry; obeys all five marks for creatures; adds the speed stat that Hobbled changes. |
 | 6 Game flow | This depends on it | Hard. Everything here is timed on its world clock. |
-| 7 Heroes and party | This depends on it | Hard, and narrow: the stat catalogue holds `move_speed`; this system calls "add creature bearer" with the kind's stat bases when a creature is made and "remove bearer" when its body is removed (Heroes and party, rule 12a; ruling R46). |
+| 7 Heroes and party | This depends on it | Hard, and narrow: the stat catalogue holds `move_speed`; this system calls "add creature bearer" with the kind's stat bases when a creature is made and "remove bearer" when its body is removed (Heroes and party, rule 12a; ruling R46). Both calls are accepted in every state of the party, so creatures may be made before the party is built (ruling R68). |
 | 8 Hero actions | This depends on it | Soft. Hears "act released" as a noise. Without it creatures are only deafer. |
 | 3 World structure and area loading | This depends on it | Second pass only: following the party between areas. |
 | 13 Creature roster and threat reading | It depends on this | Hard. Fills the profile and act rows this system defines; reports a creature's death; marks creatures never open, barring or standing alone. |
@@ -1595,7 +1636,8 @@ the limits given there. The ones that matter most to feel:
 | `body_radius` (0.4 m), `eye_height` (1.6 m) | Party movement and camera | Reach, slots and the line of sight |
 | `shove_delay`, `shove_factor` | Party movement and camera | What a ring of creatures costs the party |
 | `stagger_rest` (1.5 s), `hero_footing` | Hits, damage and defence | How often a tell can be broken, and whether a creature's blow breaks a hero's |
-| `safe_fall`, `fall_pct_start`, `fall_double_m`, `fall_pct_max` | Hits, damage and defence | What a fall costs a creature (rule 37) |
+| `safe_fall`, `fall_pct_start`, `fall_double_m`, `fall_pct_max`; `harm_cap` (999) | Hits, damage and defence | What a fall costs a creature (rule 37); `harm_cap` is the most it can cost |
+| `ground_probe_step` (0.1 m) | Party movement and camera | The longest piece of a creature's move between two tests for ground (rule 37; ruling R67) |
 | `bar_rest` (6 s) | Conditions | How often a creature can be put to sleep or dazed |
 | `max_world_step` (0.10 s, safe range 0.05–0.20) | Game flow | Must stay at or under `think_interval`, or thinks are dropped in slow frames. The bound is rule 3's; a `think_interval` below it is held to it |
 | Each hero act's `wind_up` | Hero actions | The other side of the first yardstick |
@@ -1822,6 +1864,8 @@ together.
 |--------------------------|------------|-----------------------------|--------|
 | The world clock; nothing kept to happen when the world runs again; world speed | `design/gdd/game-flow.md` | Rules 5, 7 and 14; `max_world_step` | Rule dependency |
 | The party's body, speed, facing and view point; landings; how a body falls | `design/gdd/party-movement-and-camera.md` | Rules 1, 11 and 22; formula 5 | Data dependency |
+| How a body is tested for ground, in pieces no longer than `ground_probe_step` | `design/gdd/party-movement-and-camera.md` | Rule 9; `ground_probe_step` | Rule dependency |
+| A body that comes down on a creature slides off toward where it last stood on ground | `design/gdd/party-movement-and-camera.md` | Rule 14 (ruling R71) | Rule dependency |
 | The party's walking and backing speeds, as the yardstick for creature speeds | `design/gdd/party-movement-and-camera.md` | Rule 4; `walk_speed_base`, `back_factor`, `careful_factor` | Rule dependency |
 | Creatures are solid, are pressed through, or bar the way | `design/gdd/party-movement-and-camera.md` | Rule 14; its edge cases on barring creatures | Rule dependency |
 | "Are slow steps quieter to creatures?" and "May a creature that bars the way stand in the only way out of a dead end?" | `design/gdd/party-movement-and-camera.md` | Open Questions | Answered here: rules 7 and 25 |
@@ -2269,8 +2313,10 @@ criteria.
 - [ ] **AC-62** (rule 37, Integration with Hits, damage and defence)
   **GIVEN** a `plodder` with a health limit of 100 **WHEN** it is pushed
   off a drop of 8.0 m **THEN** at the landing one direct strike of 20
-  `bodily` is issued on it, past armour and wards; from 5.5 m, 10; from 3.0
-  m, none. **AND GIVEN** it was in a tell **THEN** the tell is broken and
+  `bodily` is issued on it, past armour and wards, with the reason `fall`;
+  from 5.5 m, 10; from 3.0 m, none. **AND GIVEN** a stand-in creature with a
+  health limit of 20,000 **WHEN** it falls 200 m **THEN** the strike is 999,
+  held to `harm_cap` (ruling R67). **AND GIVEN** it was in a tell **THEN** the tell is broken and
   the hand is Free. **AND WHEN** it falls out of the bottom of the area
   **THEN** it dies. **AND GIVEN** a Hunting creature at the top of a drop of
   0.5 m with the party below **THEN** it does not step off.
@@ -2433,20 +2479,47 @@ criteria.
   announcements come in rule 3's order: the hero's release, then "Act
   released", then any condition tick, then movement.
 - [ ] **AC-85** (rule 1, its stats' bearer, Integration with Heroes and
-  party; ruling R46) **GIVEN** the combat room loaded with its three
-  stand-ins **THEN** Heroes and party's "add creature bearer" has been called
+  party; ruling R46) **GIVEN** the combat room loaded with its creatures,
+  the three kinds that fight and the `loomer` (rule 42) **THEN** Heroes and
+  party's "add creature bearer" has been called
   once for each creature, with that kind's stat bases from its roster row,
   and each creature's `move_speed` is read from the bearer it got back.
   **WHEN** a creature dies **THEN** "remove bearer" is not yet called;
   **WHEN** its body is removed from the world **THEN** "remove bearer" is
   called once with that creature's bearer, and no other creature's bearer
   is touched.
+- [ ] **AC-86** (rule 37, a push tested for ground in pieces, Integration
+  with Party movement and camera and Hits, damage and defence; ruling R67)
+  **GIVEN** a `darter` on flat ground with its middle 0.1 m from the near
+  edge of a gap 1.0 m wide and 2.0 m deep **WHEN** a push of 8 m/s toward
+  the gap is reported, at 30, 60 and 144 drawn frames a second and again
+  with every step at 0.20 s **THEN** every time it leaves the ground over
+  the gap and falls into it, and it never ends on the far side.
+- [ ] **AC-87** (rules 30 and 37, a lunge tested for ground in pieces,
+  Integration with Party movement and camera; ruling R67) **GIVEN** a
+  `darter` whose `dart_bite` lunge (2.5 m in 0.2 s) runs straight at a gap
+  1.0 m wide and 2.0 m deep, the near edge 1.0 m ahead of its middle, with
+  the party beyond the gap **WHEN** the lunge runs, at 30, 60 and 144 drawn
+  frames a second and again with every step at 0.20 s **THEN** every time it
+  stops on the near side, no more than `ground_probe_step` (0.1 m) short of
+  the edge, does not fall, and the release still comes.
+- [ ] **AC-88** (Edge Cases, the party comes down on a creature, Integration
+  with Party movement and camera; ruling R71) **GIVEN** a `plodder` standing
+  on flat ground **WHEN** the party is dropped onto its top from 5 m above
+  the ground **THEN** the `plodder` does not move to make room and takes no
+  strike from it; the party slides off and lands on the ground.
+- [ ] **AC-89** (rule 1, creatures made before the party, Integration with
+  Heroes and party; ruling R68) **GIVEN** there is no party yet **WHEN** the
+  combat room's creatures are made **THEN** each call to "add creature
+  bearer" is accepted and returns a bearer, and each creature's `move_speed`
+  is read from it.
 
 **What the `qa-lead` lens found**
 
 - **Every rule and every formula has a criterion.** Rules 1 to 42 are
   named above at least once, and formulas 1 to 8 in AC-12, 16, 53, 38, 28,
-  54, 61 and 47.
+  54, 61 and 47. The second cross-document run's changes are AC-62 (as
+  amended), AC-86 to AC-89.
 - **The feel of it is not here.** Whether tells can be read, and whether a
   retreat feels like the creature giving up, are the Feel Acceptance
   Criteria under Game Feel, and they need people.
@@ -2458,8 +2531,10 @@ criteria.
   is the one place this system's "nothing is left to chance" can be seen to
   hold.
 - **AC-41 was a check of placement, not of a creature**, and is withdrawn
-  to 47 (revision, 2026-12-12). The combat room has no barring creature and
-  does not need it.
+  to 47 (revision, 2026-12-12). The combat room holds a barring creature,
+  the `loomer` (Creature roster and threat reading, rule 25 and its `bars`
+  field), so the check of its placement is needed there; it is made by
+  whoever lays out the room (Creature roster and threat reading, rule 20).
 - **AC-75 is worked for a straight run on open ground.** The figures come
   from stepping the rules in a small script at 20 different think moments:
   the most it found was one bite and two stones, and the criterion allows
@@ -2515,3 +2590,8 @@ until the owner overrules it.
 | **A sleep that ends by time** (rules 13 and 38; States and Transitions 1; AC-63). | Coordinating agent | — | Decided 2026-12-12 after the second review (ruling R64); it stands until the owner overrules it: when `asleep` ends with nothing else rousing the creature, it becomes Wary if it is away from home and stays Unaware if it is at home |
 | **The way a barring creature stands across** (rule 25). | Coordinating agent | — | Decided 2026-12-12 after the second review (ruling R45); it stands until the owner overrules it: a barring creature may be placed only where the clear way at its body is at least its body's width and less than its body's width plus Creature roster and threat reading's `bar_way_slack` (0.6 m); `bar_road_width` is only the width of the trodden road |
 | **Creature bearers in the stat catalogue** (rule 1; Interactions and Dependencies, row 7; AC-85). | Coordinating agent | — | Decided 2026-12-12 after the second review (ruling R46); it stands until the owner overrules it: this system calls Heroes and party's "add creature bearer" with the kind's stat bases when a creature is made, and "remove bearer" when its body is removed |
+| **A creature's fall** (rule 37; Interactions, row 9; Knobs owned elsewhere; AC-62, AC-86, AC-87). | Coordinating agent | — | Decided 2026-12-12 after the second cross-document run (ruling R67); it stands until the owner overrules it: a creature's fall is charged by Hits' formula 7 on the creature's own health limit, held to `harm_cap`, as a direct strike with the reason `fall`; every move of a creature's body, pushes and lunges included, is tested for ground in pieces no longer than `ground_probe_step`, as Party movement and camera's rule 9 tests the party's |
+| **Creature bearers do not depend on the party** (rule 1; Dependencies, row 7; AC-89). | Coordinating agent | — | Decided 2026-12-12 after the second cross-document run (ruling R68); it stands until the owner overrules it: Heroes and party accepts "add creature bearer" and "remove bearer" in every state of the party, so creatures may be made before the party is built |
+| **"Try again" builds the party anew** (Edge Cases, "If no hero is Standing"). | Coordinating agent | — | Decided 2026-12-12 after the second cross-document run (ruling R69); it stands until the owner overrules it: "Try again" restores nothing; the party is built anew as at launch, then the room is loaded and its creatures are made again, at home |
+| **Landing on a creature** (rule 25; Edge Cases, "If the party comes down on a creature"; AC-88). | Coordinating agent | — | Decided 2026-12-12 after the second cross-document run (ruling R71); it stands until the owner overrules it: a body that comes down on a creature slides back toward where it last stood on ground (Party movement and camera, rule 14); the creature does not move to make room and takes nothing from it |
+| **Two names used twice** (formula 7). | Coordinating agent | — | Decided 2026-12-12 after the second cross-document run (ruling R75); it stands until the owner overrules it: in formula 7 the speed of a pushed creature's slide is `push_slide`; `slide_speed` stays Party movement and camera's knob |

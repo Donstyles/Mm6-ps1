@@ -432,3 +432,109 @@ home and Unaware if it is at home.
 Each look's row names its whiff sound, `act.whiff.light` or `act.whiff.heavy`. A burst asks for
 `burst.fire` at its release whether or not it meets anything, and a burst that meets nothing
 adds no second sound. Ruling R34 stands for the rest: a spent shot plays only `shot.spent.*`.
+
+# Rulings after the second cross-document run (2026-12-12)
+
+The second run found every blocking issue of the first run settled, 3 new blocking issues (all
+from walking scenarios) and 17 warnings. Its three findings files are kept with the session's
+working notes; the report `design/gdd/gdd-cross-review-2026-12-12.md` carries the summary. The
+rulings below answer what needed a decision. R77 is not a finding: it carries the owner's
+ruling of the same day into the design documents.
+
+## R66. What a blow is, in Combat presentation (combat-presentation-and-feedback)
+Combat presentation takes ruling R49's definition into its rule 29: a blow is a hit of a reach,
+shot or burst strike (reason words `blow`, `shot`, `blast`) with harm above 0. Its rules 29 to
+33 (the hit sound, the cry, the view kick, vibration, the edge mark) apply to blows only. A
+direct strike gets none of them: `fall` has rule 38, `return` has nothing of its own (R48),
+`poison` has the condition's tick. The edge case that calls a fall and a condition a blow says
+"a strike with no source" instead. What a trap's strike shows is decided in the traps'
+document.
+
+## R67. A creature's fall (creature-behaviour, hits-damage-and-defence, combat-presentation-and-feedback)
+A creature's fall is charged by Hits' formula 7 on the creature's own health limit, and the
+result is held to `harm_cap`. The direct strike carries the reason `fall`. Formula 7's
+`max_health` says so: a hero's 1 to 999, a creature's up to `creature_health_max`, the result
+never above `harm_cap`. Combat presentation's rule 38 plays the party's hard landing only when
+the one struck is a hero. Every move of a creature's body, pushes and lunges included, is
+tested for ground in pieces no longer than `ground_probe_step`, as Party movement's rule 9
+tests the party's (R50).
+
+## R68. Creature bearers do not depend on the party (heroes-and-party)
+"Add creature bearer" and "remove bearer" are accepted in every state of the party: No party,
+Building and Live. Only the calls about heroes are refused while there is no party. So a place
+may make its creatures before, during or after the party is built.
+
+## R69. "Try again" builds the party anew (game-flow, heroes-and-party, hero-actions)
+The stand-in Defeat's "Try again" does not call "restore party". Its Loading tasks are the
+combat room's launch tasks, in this order: build the party as at launch (Heroes and party's
+building step, with the first party of its rule 22), then load the room and make its
+creatures. So every attempt starts as the first did: every hand Ready, full health and mana,
+no modifier, no stagger rest, no steadied time, draughts back to `room_draughts`. No "hero
+raised" is announced, so no rise cue or line plays behind the loading screen. The launch of
+the room uses the same tasks in the same order. Heroes and party's rule 21 no longer names
+Game flow as a caller of "restore party".
+
+## R70. Cues limited per hero have no gap in Sound (combat-presentation-and-feedback, hud)
+A gap in a Sound definition counts by name, not by hero, so it must not be what limits a cue
+that every hero is promised. Combat presentation's rule 46 states `min_gap` 0 for every name
+it limits per hero: `act.crest`, the wind-up names, `act.break`, `hero.stagger`, the
+`hero.band_*` names, `hero.rise`, `hero.heal` and `hero.fall`; the limit per hero stays
+Combat presentation's own, as its rule 46 already says. "A fall is never held back by a gap"
+stands, and the 0.5 s on `hero.fall` becomes a limit per hero. The HUD's tick states its own
+limits: `min_gap` 0 and at most one tick a frame, for the last change of who is up in that
+frame.
+
+## R71. Landing on a creature (party-movement-and-camera, creature-roster-and-threat-reading)
+The top of a creature is not ground, and touching it is not a landing. A body that comes down
+on a creature slides off toward the place where it last stood on ground, and the fall goes on
+until it reaches ground: one landing is announced, there, with the whole height from where the
+fall began. So a creature never softens a fall, and a creature that bars a way cannot be
+passed by dropping onto it. If there is no room for the body on that side, it is a return to
+safe ground with the cause `stuck`. Creature roster's rule 20 adds advice for whoever lays out
+a place: no ledge the party can reach should hang over a barring creature.
+
+## R72. A receiver that died earlier in the same frame (hits-damage-and-defence)
+A receiver that died or went Down earlier in a frame is still touched by that frame's later
+strikes and takes nothing from them. Such a strike is not a whiff, as a strike on an immune
+receiver is not.
+
+## R73. The tick for who is up takes its slot's note (hud)
+The HUD's tick is asked with the pitch of the new hero's slot, the same `ready_steps` note
+Combat presentation's ready cue uses, so the ear hears the same four notes for "ready" and for
+"up". Its definition takes `pitch` (R59).
+
+## R74. The plates stay in view while the party's fall is watched (game-flow, hud)
+The stand-in Defeat asks the HUD for its plates in its Watching phase, as the HUD's rule 7
+allows a mode's owner to ask. The four Down plates are the visible equal of the fall cue for
+the whole 1.5 s.
+
+## R75. Two names used twice (creature-roster-and-threat-reading, creature-behaviour)
+In Creature roster's formula 2 the variable `might_base` becomes `kind_might`: `might_base`
+stays the name of Hits' formula for a hero. In Creature behaviour's formula for a pushed
+creature the variable `slide_speed` becomes `push_slide`: `slide_speed` stays Party movement's
+knob.
+
+## R76. Game flow's two soft dependencies (game-flow, interface-foundation, hero-actions, systems-index)
+Game flow depends softly on 29 Interface foundation (the notices of its rules 17 and 18 and
+the combat room's bare screens are drawn with its kit) and softly on 8 Hero actions, in the
+combat room only (the draught rows of its rule 24a). Both sides and the index's row 6 say so.
+
+## R77. Lights that move (combat-presentation-and-feedback, systems-index)
+The owner, 2026-12-12: "Torch spell / player light is needed. Spells and projectiles need to
+be able to cast dynamic light." And: "Perhaps spell light and torch light doesnt need to cast
+shadows if that's too computer heavy, but just cast light. You decide what's feasible and if
+it will look fitting".
+
+- A look in Combat presentation (a shot's, a burst's, an effect's) may carry a light. Its
+  fields are data: `light_colour`, `light_reach` in metres, `light_strength`, and `light_fade`
+  in seconds, the time it takes to go out when its carrier ends. The light follows its
+  carrier. It casts no shadow.
+- A light is never the only sign of anything. Every tell, hit and condition reads without it.
+- At most `fx_lights_max` such lights are drawn at once: 6 to start, safe range 0 to 8. When
+  more are asked for, the ones nearest the eye are drawn, and a light that loses its place
+  goes out over its `light_fade`; none pops. How many lights the picture can afford is 4
+  Period rendering's to settle, within what the rendering decision record measures.
+- Looks of fire and of magic carry a light from the start; arrows and stones carry none.
+- The light the party carries (a torch spell) belongs to 11 Spells and schools, and the
+  systems index says so against that system. It is one more light, always drawn, outside
+  `fx_lights_max`.

@@ -90,7 +90,9 @@ Open Questions.
   other.** Every plate carries its own pick key where one is bound.
 - **The map's corner is kept and is empty** until 33 Map exists.
 - **The HUD is put away whenever the world is being staged**, and under a
-  sheet. Under a panel only the plates stay.
+  sheet. Under a panel only the plates stay, and in a staged mode whose
+  owner asks for them: today the combat room's stand-in Defeat, while the
+  party's fall is watched (rule 7).
 - **Nothing reddens, darkens or frames the picture** when the party is hurt.
 
 ## Player Fantasy
@@ -234,7 +236,7 @@ pairing of level, screen on top and base mode has one answer.
 | Order | The game is | Shown |
 |---|---|---|
 | 1 | In a base mode other than Exploring, whatever the level or the screen | Nothing |
-| 2 | Staged, whatever is on top | Nothing. A staged picture is shown whole |
+| 2 | Staged, whatever is on top | Nothing. A staged picture is shown whole. The one exception is a mode whose owner asks for the plates (below): then the four plates only, as in row 4 |
 | 3 | Under a sheet | Nothing (Interface foundation, rule 23) |
 | 4 | Under a panel or a notice (a notice is a small panel, Interface foundation rule 24) | The four plates only, drawn from what the systems say now, with the HUD's own timers dropped. A panel stands clear of them (Interface foundation, rule 10) |
 | 5 | Stopped, with no screen on top | The four plates only, as in row 4 |
@@ -247,8 +249,11 @@ pairing of level, screen on top and base mode has one answer.
 - The say line's reason and the read are dropped when the HUD stops being
   whole. Messages are Interface foundation's: they are hidden under a
   screen and shown after it closes (its rule 25).
-- A mode's owner may ask for the plates to be shown in a staged mode.
-  Nothing asks today.
+- A mode's owner may ask for the plates to be shown in a staged mode. One
+  asks today: Game flow's stand-in Defeat asks for them in its Watching
+  phase (Game flow, rule 11b; ruling R74). So the four Down plates stay in
+  view for the whole of `party_down_hold`, 1.5 s, as the visible equal of
+  the fall cue. Nothing else asks.
 
 #### The hero plate
 
@@ -442,8 +447,12 @@ not count as the plate's last movement for `knock_gap`.
 
 A hit whose harm taken is 0, of any shape (an immune receiver, Hits
 rule 18), moves nothing on the plate: no tube change, no tide mark, no hurt
-picture and no knock. Combat presentation and feedback tells it, by its
-edge mark at the edge of the picture and its sounds (ruling R49).
+picture and no knock. Combat presentation and feedback tells it where it
+has a sign for it: on a creature, its pale puff and its cue for an immune
+hit (its rule 23). On a hero it makes nothing, since its rules 29 to 33
+are for blows only and a blow's harm is above 0 (its rule 29; rulings R49
+and R66). A hero takes such a hit only from a strike whose highest harm is
+0: heroes have no immunities (Hits, rules 2 and 18).
 
 **17. A stagger.** When Hits, damage and defence announces that a hero is
 staggered, the plate **reels** in place of the knock: it is driven down
@@ -792,8 +801,17 @@ make no sound.
 - **The tick.** It plays on every change of who is up: a step, a pick, and
   the automatic change after an act (Hero actions, rule 5). It plays at the
   new hero's slot, so the ear knows whose press is next without looking at
-  the plates, and under the limits the tick already has (its definition's
-  `max_instances` and `min_gap`, Sound playback and mix's rule 16).
+  the plates.
+- **Its note.** The tick is asked for with the pitch of the new hero's
+  slot: the same `ready_steps` note that Combat presentation and feedback's
+  ready cue uses (its rule 12), slot 1 lowest and slots 2, 3 and 4 at 3, 7
+  and 10 semitones above it. So the ear hears the same four notes for
+  "ready" and for "up". Its definition takes `pitch` (Sound playback and
+  mix's rule 1a; rulings R59 and R73).
+- **Its limits.** A gap in Sound counts by name, not by slot (ruling R70),
+  so the tick's definition states `min_gap` 0, and the HUD keeps its own
+  limit: at most one tick a frame, for the last change of who is up in that
+  frame, at that hero's slot. Its `max_instances` is Sound's default, 4.
 - **`up_cue_auto`**, On at the start, Off allowed, is a value of the HUD's
   data, not a player's option. Off, the automatic change after an act makes
   no tick, and a step or a pick still does. It lets the combat room compare
@@ -856,8 +874,8 @@ system owns and are listed so that every look has a row.
 | State | Entry Condition | Exit Condition | Behavior |
 |-------|-----------------|----------------|----------|
 | Whole | Rule 7's row 6: Exploring, Running, no screen open | A screen opens; the level leaves Running; the base mode changes | Every piece shows by its own rule. Clicks are taken while the pointer is free |
-| Plates only | Rule 7's rows 4 and 5: Exploring, not Staged, no sheet on top, and either a panel or notice on top or the level Stopped | The panel or notice closes and the level is Running (to Whole); a sheet opens, the level becomes Staged or the base mode changes (to Away) | The four plates are drawn from what the systems say now. No other piece is drawn. No clicks are taken. The HUD's timers are dropped |
-| Away | Rule 7's rows 1 to 3: the base mode is not Exploring; or the level is Staged; or a sheet is on top | The cause ends (to whichever row of rule 7 then holds) | Nothing is drawn |
+| Plates only | Rule 7's rows 4 and 5: Exploring, not Staged, no sheet on top, and either a panel or notice on top or the level Stopped. Or rule 7's row 2 with its exception: Staged by a mode whose owner asks for the plates (today the stand-in Defeat's Watching phase) | The panel or notice closes and the level is Running (to Whole); a sheet opens, the level becomes Staged by a mode that has not asked, the owner stops asking, or the base mode changes (to Away) | The four plates are drawn from what the systems say now. No other piece is drawn. No clicks are taken. The HUD's timers are dropped |
+| Away | Rule 7's rows 1 to 3: the base mode is not Exploring; or the level is Staged by a mode that has not asked for the plates; or a sheet is on top | The cause ends (to whichever row of rule 7 then holds) | Nothing is drawn |
 
 Each change takes one frame and has no arriving or leaving motion.
 
@@ -932,7 +950,7 @@ index lists them now (see Dependencies).
 | 1 Input and bindings * | Whether the pointer is free; clicks; the active device; which input is bound to `attack`, `quick_spell`, the four `hero_pick` actions and the three `open_` actions | Nothing. The HUD reads no action of its own | 24, 26, 34 |
 | 2 Party movement and camera * | Nothing. The aim mark stands at the middle of the picture, which is where that system's view line passes | Nothing | 32 |
 | 5 Interaction * | The prompt for the thing in front of the party, and when it is withdrawn | A place for it: the say line | 28 |
-| 6 Game flow * | The level (Running, Staged, Stopped); the base mode; the interface clock | Nothing | 7, 37 |
+| 6 Game flow * | The level (Running, Staged, Stopped); the base mode; the interface clock. As a mode's owner, a request for the plates in a staged mode: the stand-in Defeat asks in its Watching phase (its rule 11b; ruling R74) | Nothing | 7, 37 |
 | 7 Heroes and party | Each hero's slot and name; health and mana against their limits; the band; Standing or Down; "health changed", "mana changed", "stat changed", "band changed", "hero down", "hero raised", "attribute raised" | Nothing | 8 to 18, 29 |
 | 8 Hero actions | Each hand's state, how far into it and how long it lasts; who is up; what is in each slot and whether its strike is aimed; whether a press of either button would be refused now and why; which hero is covering; "act began", "act released", "act broken", "hand changed", "up changed", "press refused" | A pick by slot, when a plate is clicked | 19 to 26, 28, 29, 32 |
 | 9 Hits, damage and defence * | "Strike resolved", with each hit's receiver, quality and harm taken, and the strike's shape and reason word (only a hit of a reach, shot or burst whose harm taken is above 0 is a blow and knocks a plate); "staggered" for a hero | Nothing | 16, 17 |
@@ -943,7 +961,7 @@ index lists them now (see Dependencies).
 | 31 Combat presentation and feedback | Four asks, each taken up on 2026-12-12: a row for its edge marks (rule 4), the cleat (rule 17), two messages (rule 29) and condition marks on the read (rule 30) | The HUD's part of a blow on a hero is fixed here (the plate), so that 31's part (the edge of the picture, the sounds) does not repeat it. Whether the HUD is whole; `marks_shown` and `plate_reel_time` | 4, 16, 17, 29, 30, 38 |
 | 32 Hero menus * | Nothing | Nothing directly. Every number the HUD leaves out is that system's to show | 10, 27 |
 | 33 Map | One piece for the map corner | The corner, and its size | 33 |
-| 36 Sound playback and mix * | Nothing | Requests for Interface sounds, through the kit | 38 |
+| 36 Sound playback and mix * | Nothing | Requests for Interface sounds, through the kit; the tick's definition, which states `min_gap` 0 and takes `pitch` (ruling R70, R73) | 38 |
 | 41 Onboarding | Nothing | The names of the pieces, to point at | 40 |
 | 42 Accessibility options * | In time, a request for a place for captions and sound marks | Rule 36's terms | 36 |
 
@@ -1301,14 +1319,21 @@ eye at 720 lines.
   are dropped. When the HUD is whole again the read returns only if Creature
   roster and threat reading still has one up.
 - **If the party is down**: four plates show Down. What happens next is the
-  Defeat mode, which is Staged, so the HUD is then put away (rule 7). In the
-  combat room it is Game flow's stand-in Defeat (its rule 11b), which
-  offers "Try again" and "Quit"; after it, the Defeat of 15 Rest shrines,
-  defeat and return, which replaces the stand-in when it is written.
+  Defeat mode, which is Staged. In the combat room it is Game flow's
+  stand-in Defeat (its rule 11b): in its Watching phase it asks for the
+  plates (rule 7; ruling R74), so the four Down plates stay drawn for the
+  whole of `party_down_hold`; in its Menu phase it asks for none and the
+  HUD is put away, and a bare screen offers "Try again" and "Quit". "Try
+  again" builds the party anew, as at launch (ruling R69): the plates
+  after it show that party, every hero Standing and full, and no raise is
+  shown. After the combat room, the Defeat of 15 Rest shrines, defeat and
+  return replaces the stand-in when it is written, and asks for the
+  plates or not as it decides.
 - **If who is up changes twice in one frame** (an act passes it on by
   itself and the player steps or picks in the same frame): the tick is
   asked for once, at the slot of the hero who is up at the end of the
-  frame (rule 38).
+  frame and at that slot's note (rule 38). Two changes in two frames give
+  two ticks: the tick's `min_gap` is 0, so Sound drops neither.
 - **If the screen is taller than 16:9**: every piece keeps its distance from
   its own edge or corner, so the open view grows and the clear middle is
   further from every piece.
@@ -1495,7 +1520,7 @@ drawing of each piece is the UX spec's and then the art's.
 | An act is broken | The notched lozenge, its brass where it stopped, and studs; a message names hero, act and cause | 31's break cue; the kit's message cue | Highest |
 | A hero is ready | The lozenge is whole and solid in that frame | 31's ready cue for that slot | High |
 | A hero is barred or freed | The strap lies across the seat, or is gone | Conditions' and 31's | High |
-| Who is up changes | The yoke is on the new plate and that plate's brass is brighter | A soft tick at the new hero's slot on every change: a step, a pick, or the automatic change after an act. With `up_cue_auto` Off, nothing for the automatic change | High to see, medium to hear |
+| Who is up changes | The yoke is on the new plate and that plate's brass is brighter | A soft tick at the new hero's slot, at that slot's `ready_steps` note, on every change: a step, a pick, or the automatic change after an act. With `up_cue_auto` Off, nothing for the automatic change. Limits: `min_gap` 0 in Sound, and at most one tick a frame, for the last change of who is up in that frame (rule 38) | High to see, medium to hear |
 | A hero begins or ends cover | The shield sign stands in the yoke's place, or is gone | 31's | High |
 | A press is refused | The reason on the say line; the plate concerned jolts once | The kit's refusal cue; the softer one for `nobody_ready` | Medium |
 | A condition is laid on a hero | Its mark in the marks row, with pips and a full clock; a message. The face changes if Conditions says so | Conditions' and 31's; the kit's message cue | High |
@@ -1704,6 +1729,7 @@ still sign beside it (rule 37).
 | Levels, modes and clocks | `design/gdd/game-flow.md` | The mode table; Running, Staged and Stopped; the interface clock | State trigger |
 | Actions, devices and the free pointer | `design/gdd/input-and-bindings.md` | `attack`, `quick_spell`, `hero_pick_1` to `hero_pick_4`, `open_hero_menus`, `open_map`, `open_system_menu`, `free_pointer`; the controller's defaults | Data dependency |
 | Nothing by sound alone | `design/gdd/sound-playback-and-mix.md` | Rule 21; the Interface group | Rule dependency |
+| The tick's note | `design/gdd/combat-presentation-and-feedback.md` | Rule 12's `ready_steps`, the four notes of the ready cue (ruling R73) | Data dependency |
 | The first pictures of this HUD | `prototypes/interface-mockup/README.md` | `shots/1_hud_exploring.jpg`, `shots/1b_hud_plaques.jpg`; finding 3 | Evidence, not a rule |
 
 ## Acceptance Criteria
@@ -1758,7 +1784,8 @@ a criterion says otherwise.
   the read and the yoke showing **WHEN** a panel opens **THEN** in that
   frame only the four plates are drawn, a click on a plate does nothing,
   and no plate is moving; **WHEN** a sheet opens **THEN** nothing of the
-  HUD is drawn; **WHEN** the level is Staged **THEN** nothing is drawn.
+  HUD is drawn; **WHEN** the level is Staged by a mode that has not asked
+  for the plates **THEN** nothing is drawn.
 - [ ] **AC-11** (rule 7, Integration) **GIVEN** Corm's `hew` 0.55 s into its
   wind-up, the brass at 45 pixels **WHEN** a panel is opened for five
   seconds and closed **THEN** the brass stands at 45 throughout and rises
@@ -1823,9 +1850,11 @@ a criterion says otherwise.
   Corm alone **WHEN** it resolves **THEN** plate 2 is driven down 2 units
   and is back within 0.12 s in at most three positions, and no other plate
   moves; a glancing blow drives it 1 and a telling blow 4. And **GIVEN** a
-  solid reach strike on Corm whose harm taken is 0 (Corm immune to its kind)
-  **WHEN** it resolves **THEN** plate 2's tube, tide mark and portrait do not
-  change and the plate does not move.
+  solid reach strike on Corm from a test act whose highest harm is 0 and
+  whose jolt is 0, so that its harm taken is 0 (Hits, rule 17; heroes have
+  no immunities) **WHEN** it resolves **THEN** it is not a blow, and plate
+  2's tube, tide mark and portrait do not change and the plate does not
+  move.
 - [ ] **AC-26** (rule 16, Logic) **GIVEN** blows on Corm at 0, 0.1, 0.2 and
   0.34 s **WHEN** they resolve **THEN** the tube drops four times, each in
   its own frame, and a knock begins at 0 and at 0.34 s only.
@@ -2057,10 +2086,28 @@ a criterion says otherwise.
   written) **GIVEN** every interaction prompt that 5 Interaction supplies,
   in English **WHEN** each is measured **THEN** none is longer than
   `reason_chars`, 35 characters.
+- [ ] **AC-74** (rule 38, Integration) **GIVEN** Aldith up, and who is up
+  changed to Wenna in slot 3 and, two frames later, to Tobin in slot 4
+  **WHEN** the requests reach Sound **THEN** the tick is asked for twice,
+  once in each frame, the first at slot 3 with the pitch of slot 3's
+  `ready_steps` note (7 semitones above slot 1: 1.50) and the second at
+  slot 4 with slot 4's (10 semitones: 1.78), and both play: neither is
+  dropped by a gap. **GIVEN** two changes of who is up in one frame
+  **THEN** one tick is asked for, at the slot and note of the hero up at
+  the end of the frame. **GIVEN** the tick's definition **THEN** it states
+  `min_gap` 0 and takes `pitch`.
+- [ ] **AC-75** (rule 7, Integration) **GIVEN** the combat room and the
+  last Standing hero put Down **WHEN** Game flow's stand-in Defeat is in
+  its Watching phase **THEN** the four plates, each in its Down shape, are
+  drawn in every frame of the whole `party_down_hold`, 1.5 s, and no other
+  piece of the HUD is drawn; **WHEN** Defeat moves to its Menu phase
+  **THEN** nothing of the HUD is drawn; **WHEN** "Try again" has loaded
+  the room **THEN** the plates show the party built anew, every hero
+  Standing with full health and mana, and no plate shows a raise.
 
 **What the `qa-lead` lens found**
 
-- Forty-eight of the criteria can be automated, because the HUD reads everything
+- Fifty of the criteria can be automated, because the HUD reads everything
   from other systems and those can be stood in for. The tests need a way
   to ask the HUD what it drew: each piece's rectangle, look and level in a
   frame. That is rule 40's naming and must be built with the HUD, not
@@ -2109,7 +2156,7 @@ without asking, on the standing instruction to decide and write it down.
 | While a reason shows, an interaction prompt is hidden for two to four seconds (rule 28). Is that ever in the player's way at a door in a fight? | 5 Interaction | When 5 is designed | Open |
 | `hud_frame_ms`, 0.5 ms, and the machine it is measured on | The technical director | The Milestone 1 architecture record (performance budget) | Open. A proposal; AC-70 is advisory until the machine is named, and AC-65 counts work on any machine |
 | How the interface layer is drawn at screen resolution over the world picture, and how a test asks the HUD what it drew | The technical director | An architecture decision record before the HUD's first story | Open |
-| Should the plates show in Defeat, so the four Down faces are the last thing seen? | 15 Rest shrines, defeat and return | When 15 is designed | Open. Rule 7 lets a mode ask |
+| Should the plates show in Defeat, so the four Down faces are the last thing seen? | 15 Rest shrines, defeat and return | When 15 is designed | Open for 15's Defeat. Rule 7 lets a mode ask. In the combat room the stand-in Defeat asks, in its Watching phase (ruling R74; see the row below) |
 | The refusal sentences and the interaction prompts must fit `reason_chars`, 35 characters, in English (formula 7) | The writer | When the `act.` table is written | Open |
 | A permanent rise of an attribute is the reward Pillar 3 is built on, and here it is one passing line among lines about poison (rule 29). Should the hero's plate carry a sign until the hero sheet is next opened? | 23 Placed rewards and loot, with the owner | When 23 is designed | Open |
 | A read with no standing (rule 30) | Cross-document review | — | Decided 2026-12-12 at the cross-document review (ruling R32); it stands until the owner overrules it: the tag shows the name, and the hurt word if there is one, as Creature roster and threat reading's rule 18 says |
@@ -2125,3 +2172,8 @@ without asking, on the standing instruction to decide and write it down.
 | The "Always" aim option is an accepted exception to rule 35's "no mark in the middle" | The owner | The combat room's first playtest | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
 | What the HUD counts as a blow (rule 16) | Coordinating agent | — | Decided 2026-12-12 after the second review (rulings R49 and R48): a blow is a hit of a reach, shot or burst strike whose harm taken is above 0, and only a blow knocks a plate; a hit of a direct strike (a condition's burn, a fall with the reason `fall`, a return with the reason `return`, a trap) moves the tube, the tide mark and the hurt picture and does not knock; a hit whose harm taken is 0 moves nothing on the plate. It stands until the owner overrules it |
 | AC-65 split per the coordinating agent's ruling: AC-65 counts redraws and asks per frame on any machine; AC-70 holds the 0.5 ms budget, advisory until the reference machine is named | The technical director | The Milestone 1 architecture record (performance budget) | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| What limits the tick for who is up (rule 38)? | Coordinating agent | — | Decided 2026-12-12 after the second cross-document run (ruling R70); it stands until the owner overrules it: a gap in Sound counts by name, so the tick's definition states `min_gap` 0 and the HUD keeps its own limit, at most one tick a frame, for the last change of who is up in that frame (AC-74) |
+| At what pitch is the tick for who is up (rule 38)? | Coordinating agent | — | Decided 2026-12-12 after the second cross-document run (ruling R73); it stands until the owner overrules it: at the new hero's slot's `ready_steps` note, the note Combat presentation and feedback's ready cue uses (its rule 12), so the ear hears the same four notes for "ready" and "up"; the definition takes `pitch` (AC-74) |
+| Are the plates shown while the party's fall is watched (rule 7)? | Coordinating agent | — | Decided 2026-12-12 after the second cross-document run (ruling R74); it stands until the owner overrules it: yes; the stand-in Defeat asks for the plates in its Watching phase, so the four Down plates are the visible equal of the fall cue for the whole `party_down_hold` (AC-75) |
+| What do the plates show after "Try again" (Edge Cases)? | Coordinating agent | — | Decided 2026-12-12 after the second cross-document run (ruling R69); it stands until the owner overrules it: "Try again" builds the party anew, as at launch, so the plates show every hero Standing and full and no raise is shown (AC-75) |
+| What does Combat presentation and feedback show for a hit of harm 0 on a hero (rule 16)? | Coordinating agent | — | Decided 2026-12-12 after the second cross-document run (ruling R66, read with R49); it stands until the owner overrules it: nothing, since its rules 29 to 33 are for blows and a blow's harm is above 0; on a creature its immune cue and puff (its rule 23) still tell it. AC-25's harm-0 case is a test act whose highest harm is 0, since heroes have no immunities |

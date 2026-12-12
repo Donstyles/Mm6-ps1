@@ -336,6 +336,12 @@ lines, the art bible's floor.
 - A **panel** is a plate smaller than the sheet frame, laid over the held
   world, which stays in view around it. A panel stands clear of the HUD pieces
   that stay in view under it.
+- In the combat room two screens are panels of this kit owned by Game flow:
+  the bare pause screen, with resume, quit and the draught rows of Hero
+  actions' rule 24a, and the stand-in Defeat's bare screen, with "Try
+  again" and "Quit" (`design/gdd/game-flow.md`, rules 11 and 11b; rulings
+  R36 and R37). Game flow owns what they offer; this system owns how they
+  are drawn.
 
 Over a world that is running, no piece spans the width or the height of the
 edge frame. A piece spans it when it reaches from one `edge_margin` to the
@@ -910,7 +916,7 @@ of the agreement and is provisional. "Out" is what this system hands over; "In" 
 | System | Out | In | Who owns what |
 |---|---|---|---|
 | 1 Input and bindings | Requests to start and end Text entry. The bindings screen's request to start Capture, passed on. Word that a letter board has opened or closed (rule 40). | `navigate` (four directions, each fire with its `repeat` flag), `confirm`, `back`, the tab actions, `secondary`, `scroll`, typed characters and `delete`, each press with its time. The active device. The inputs bound to any action on the active device. The pointer's state and place. | Input and bindings owns which device and which input. This system owns drawing the picture, moving focus, hover and click on pieces, and the letter board. |
-| 6 Game flow | Requests to enter, leave and swap the modes of screens. The Notice mode, added at start-up. | Every announcement. The interface clock. A yes or no to each request. | Game flow owns the stack and what each mode stops. This system owns what is drawn for a mode and makes the display follow the stack. |
+| 6 Game flow | Requests to enter, leave and swap the modes of screens. The Notice mode, added at start-up. The kit, with which Game flow's notices (its rules 17 and 18) and the combat room's bare pause and Defeat screens are drawn (rule 10; ruling R76). | Every announcement. The interface clock. A yes or no to each request. Game flow's requests for its notices (rule 24). | Game flow owns the stack and what each mode stops. This system owns what is drawn for a mode and makes the display follow the stack. |
 | 28 Settings | Three player options with their defaults: text size, plain lettering, interface motion. | The stored values at launch; each change. | Settings owns storage. This system owns the options and what they do. |
 | 36 Sound playback and mix | Requests for Interface sounds, one for each cue of rule 41. | Nothing | Sound playback owns how a cue is played and its volume option. What each cue sounds like is the audio director's. |
 | 4 Period rendering | The rule that the interface is a separate layer over the finished world picture (rule 1). | The world picture, filling the screen beneath the interface. | Period rendering owns the world picture and how it is fitted to the screen. Nothing of the interface is drawn into it. |
@@ -1389,7 +1395,7 @@ without, but is better with.
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
 | 1 Input and bindings | Each depends on the other | This depends on it, hard: reads the Menu, Conversation and Text entry actions, the active device, each action's bound inputs and the pointer's state. It depends on this, soft: this system's requests start and end Text entry and Capture, and say when a letter board opens and closes (`design/gdd/input-and-bindings.md`, Dependencies). The index lists both halves (rows 1 and 29). |
-| 6 Game flow | This depends on it | Hard. Hears every announcement; uses the interface clock; asks for the modes of screens; adds the Notice mode. |
+| 6 Game flow | Each depends on the other | This depends on it, hard: hears every announcement; uses the interface clock; asks for the modes of screens; adds the Notice mode. It depends on this, soft: the notices of its rules 17 and 18 and the combat room's bare screens (the bare pause screen with its draught rows, and the stand-in Defeat's screen, its rules 11 and 11b) are drawn with this kit (rule 10); without it Game flow still works, but they have no look (`design/gdd/game-flow.md`, Dependencies). Decided 2026-12-12 after the second cross-document run (ruling R76); the index's rows 6 and 29 name both halves under that ruling. |
 | 19 Party creation | It depends on this | Hard. A screen, with text fields for names. |
 | 30 HUD | It depends on this | Hard. Built from the kit on the over-world layer and the edge frame. |
 | 31 Combat presentation and feedback | It depends on this | Hard for its two interface pieces, the edge mark and the chip for a figure, and for `flash_max`, which it keeps for bright effects in the world as well (its rule 49). Found by its document on 2026-12-12. The index lists it (row 31). |
@@ -2114,3 +2120,4 @@ answer.
 | Who raises the "controller lost" notice, and is it shown over Pause? | Coordinating agent | After the second review | Decided 2026-12-12 after the second review, following ruling R42: Game flow enters Pause with the reason and asks for an any-input notice over the pause screen; the first input answers it and Pause stays (Edge Cases, Screens and notices). Stands until the owner overrules it. |
 | What happens to the later of two acts in one frame? | Coordinating agent | After the second review | Decided 2026-12-12 after the second review (ruling R62): it is dropped silently, with no cue and no outcome, and is one of the silent cases of rule 44 (rules 16, 41 and 44; AC-23). Stands until the owner overrules it. |
 | Where does a fresh `navigate` go at the end of a list or grid? | Coordinating agent | After the second review | Decided 2026-12-12 after the second review (ruling R63): a named neighbour wins, then the nearest piece by formula 4; only when neither gives a piece does a list wrap to its other end and a grid to the far end of the same column or row; a repeat never wraps (rule 12; AC-16). Stands until the owner overrules it. |
+| Does Game flow depend on this system, and which screens of the combat room are this kit's? | Coordinating agent | After the second cross-document run | Decided 2026-12-12 after the second cross-document run (ruling R76): each depends on the other. Game flow depends on this system softly: the notices of its rules 17 and 18 and the combat room's bare screens are drawn with this kit (Dependencies). The bare pause screen with its draught rows and the stand-in Defeat's bare screen are panels of this kit, owned by Game flow (its rules 11 and 11b; rulings R36 and R37; rule 10 here). Stands until the owner overrules it |

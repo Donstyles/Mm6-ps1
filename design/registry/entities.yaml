@@ -1287,7 +1287,7 @@ formulas:
       - max_health
     output_range: [0, 999]
     expression: "fall_pct = 0 when height <= safe_fall, otherwise min(fall_pct_max, fall_pct_start * 2 ^ ((height - safe_fall) / fall_double_m)); fall_harm = min(max_health, ceil(round(max_health * fall_pct / 100, 3)))"
-    notes: "Formula 7. What a fall costs each Standing hero, from the height Party movement and camera announces at a landing. Exponential by the owner's ruling of 2026-12-12: 5 per cent just past 3 m, doubling every 2.5 m, so 20 per cent at 8 m, 80 per cent at 13 m and everything from 13.8 m. Ignores armour and wards. A long fall puts the whole party Down. An 8 m fall costs the first party 22, 19, 13 and 8. Until 2026-12-12 the cost was linear, 6 per cent a metre, and never killed from full health."
+    notes: "Formula 7. What a fall costs each Standing hero, from the height Party movement and camera announces at a landing, and a creature that falls (Creature behaviour, rule 37). max_health is a hero's 1 to 999, a creature's up to creature_health_max (20,000); the result is never above harm_cap (ruling R67, 2026-12-12). Exponential by the owner's ruling of 2026-12-12: 5 per cent just past 3 m, doubling every 2.5 m, so 20 per cent at 8 m, 80 per cent at 13 m and everything from 13.8 m. Ignores armour and wards. A long fall puts the whole party Down. An 8 m fall costs the first party 22, 19, 13 and 8. Until 2026-12-12 the cost was linear, 6 per cent a metre, and never killed from full health."
     added: 2026-12-10
     revised: 2026-12-12
   - name: return_harm
@@ -1787,13 +1787,13 @@ formulas:
       - design/gdd/creature-roster-and-threat-reading.md
     variables:
       - harm_high
-      - might_base
+      - kind_might
       - uses_might
     output_range: [1, 1199]
-    expression: "act_high = max(1, harm_high + might_base * uses_might); heavy_raw = the largest act_high among the kind's acts"
-    notes: "Formula 2. A kind's heaviest blow at the top of its roll. Rule 11 holds a kind on the ladder between 4 and 80. 9, 13, 32 and 64 for the first four kinds."
+    expression: "act_high = max(1, harm_high + kind_might * uses_might); heavy_raw = the largest act_high among the kind's acts"
+    notes: "Formula 2. A kind's heaviest blow at the top of its roll. Rule 11 holds a kind on the ladder between 4 and 80. 9, 13, 32 and 64 for the first four kinds. The variable for the base of a kind's might is kind_might (renamed 2026-12-12 from might_base after the second cross-document run, ruling R75); might_base stays the name of Hits, damage and defence's formula for a hero."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: standing
     status: active
     source: design/gdd/creature-roster-and-threat-reading.md
@@ -2466,9 +2466,9 @@ constants:
       - design/gdd/combat-presentation-and-feedback.md
     value: 0.05
     unit: seconds
-    notes: "Rules 2 and 16. The min_gap of a definition that names none. Safe range 0 to 0.5. Combat presentation and feedback's rule 46 rows with blank limits take it. Added 2026-12-12 after the second review (ruling R58)."
+    notes: "Rules 2 and 16. The min_gap of a definition that names none. Safe range 0 to 0.5. Combat presentation and feedback's rule 46 rows with blank limits take it. Added 2026-12-12 after the second review (ruling R58). A gap counts by name, so the names Combat presentation and feedback limits per hero, and the HUD's tick for who is up, state min_gap 0 instead (ruling R70)."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: held_music_cut
     status: active
     source: design/gdd/sound-playback-and-mix.md
@@ -2694,11 +2694,12 @@ constants:
     source: design/gdd/party-movement-and-camera.md
     referenced_by:
       - design/gdd/party-movement-and-camera.md
+      - design/gdd/creature-behaviour.md
     value: 0.1
     unit: metres
     notes: "Rule 9. The walk of one step is cut into pieces no longer than this; after each piece the body is set down on walkable ground within step_height below. A piece times the tangent of max_slope must stay under step_height (0.084 m at 0.1 m and 40 degrees). Safe range 0.05 to 0.2. Added 2026-12-12 after the second review (ruling R50)."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: return_fade
     status: active
     source: design/gdd/party-movement-and-camera.md
@@ -2756,9 +2757,9 @@ constants:
       - design/gdd/party-movement-and-camera.md
     value: 4
     unit: metres a second
-    notes: "Rule 10. The fastest the body slides down ground steeper than max_slope, measured along the slope. Safe range 2 to 8. Not Creature behaviour's formula variable of the same name (a creature's push slide)."
+    notes: "Rule 10. The fastest the body slides down ground steeper than max_slope, measured along the slope. Rule 14 also uses it for a body sliding off a creature's top toward where it last stood on ground (ruling R71, 2026-12-12). Safe range 2 to 8. Not Creature behaviour's variable for a pushed creature's slide, which is named push_slide (ruling R75)."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: push_decay_time
     status: active
     source: design/gdd/party-movement-and-camera.md
@@ -4159,9 +4160,9 @@ constants:
       - design/gdd/hud.md
     value: 74
     unit: interface units
-    notes: "Rules 4 and 9. Width of one hero plate. Safe range 60 to 90, within what hud_row_share allows."
+    notes: "Rules 4, 9 and 9a. Width of one hero plate. Safe range 74 to 90 with the parts of rule 9a at their starting sizes; below 74 only if those parts are made smaller (the across sum). The HUD refuses a plate_w of 60. Range corrected 2026-12-12 from the HUD's Tuning Knobs (it was 60 to 90)."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: plate_h
     status: active
     source: design/gdd/hud.md
@@ -4199,9 +4200,9 @@ constants:
       - design/gdd/hud.md
     value: 12
     unit: interface units
-    notes: "Rules 9 and 27. Size of a condition's mark on a plate. Not below 12: 24 pixels at 720 lines. Safe range 12 to 16."
+    notes: "Rules 9, 9a and 27. Size of a condition's mark on a plate. Not below 12: 24 pixels at 720 lines. Safe range: 12 with the seat at its starting 26 wide; larger only with a wider seat (the marks-row and right-column sums). Range corrected 2026-12-12 from the HUD's Tuning Knobs (it was 12 to 16)."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: marks_shown
     status: active
     source: design/gdd/hud.md
@@ -4210,9 +4211,9 @@ constants:
       - design/gdd/combat-presentation-and-feedback.md
     value: 2
     unit: marks
-    notes: "Rule 27. How many of a hero's conditions show on the plate, heaviest first. Safe range 1 to 3."
+    notes: "Rules 9a and 27. How many of a hero's conditions show on the plate, heaviest first. Safe range 1 to 2 with the seat at its starting 26 wide; 3 needs a seat of at least 38 (the marks-row sum). Range corrected 2026-12-12 from the HUD's Tuning Knobs (it was 1 to 3)."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: hand_steps
     status: active
     source: design/gdd/hud.md
@@ -5022,6 +5023,17 @@ constants:
     value: 0.25
     unit: share of the picture
     notes: "Rule 49. A bright effect that would cover more of the picture than this is drawn in its dim form. Safe range 0.1 to 0.4."
+    added: 2026-12-12
+    revised: ""
+  - name: fx_lights_max
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+      - design/gdd/systems-index.md
+    value: 6
+    unit: lights drawn at once
+    notes: "Rule 10a. The most moving lights carried by looks (a shot's, a burst's, an effect's) drawn at once; the nearest the eye are drawn, and one that loses its place goes out over its light_fade, none pops. A light casts no shadow and is never the only sign of anything, so at 0 the game must read the same. The light the party carries (a torch spell, 11 Spells and schools) is outside it and always drawn. A first value: 4 Period rendering settles what the picture can afford, within what the rendering decision record measures. Safe range 0 to 8. Added 2026-12-12 by ruling R77, carrying the owner's ruling of that day."
     added: 2026-12-12
     revised: ""
 

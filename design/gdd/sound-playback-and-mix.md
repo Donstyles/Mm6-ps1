@@ -400,6 +400,11 @@ clock between two starts. A definition that leaves either out has the
 default: `default_max_instances`, 4, and `default_min_gap`, 0.05 s.
 
 - A request inside `min_gap` is dropped. This is normal and is not reported.
+- A gap counts by name, not by who asks or where the sound is placed. So a
+  cue that each of several askers is promised (one for each hero, say)
+  states `min_gap` 0, and its asker limits it. Combat presentation and
+  feedback does so for the cues it limits per hero (its rule 46), and the
+  HUD for its tick for who is up (its rule 38); ruling R70.
 - A request that would exceed `max_instances` replaces the oldest sound of
   that name, which fades out over `steal_fade`.
 
@@ -1546,3 +1551,7 @@ Decisions made after the second review (each: decided 2026-12-12 after the secon
 
 - A definition may leave out its limits and its spreads. A missing `max_instances` is `default_max_instances`, 4 (safe range 1 to 8); a missing `min_gap` is `default_min_gap`, 0.05 s (safe range 0 to 0.5 s); a missing spread is none. Combat presentation and feedback's "Sound's defaults hold" now names these (rules 2 and 16, Tuning Knobs, AC-19; ruling R58).
 - Whether a request may set `pitch` and `from` is set by the definition, not by who asks: a definition says whether it takes each, and the default is no. A request that sets one on a definition that does not take it is played without it and reported once for that name. There is no owner field and no asker (rules 1a and 2, AC-18a; ruling R59).
+
+Decisions made after the second cross-document run (each: decided 2026-12-12 after the second cross-document run, ruling named; each stands until the owner overrules it):
+
+- A gap counts by name, not by who asks, so a cue that each of several askers is promised states `min_gap` 0 and its asker limits it: Combat presentation and feedback for the cues it limits per hero (its rule 46), the HUD for its tick (its rule 38). No value of this document changes (rule 16; ruling R70).

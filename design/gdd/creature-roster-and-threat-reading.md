@@ -478,6 +478,13 @@ is the creature, and these bind whoever draws a kind:
   the road by a check on data, and fills the clear way by a check on
   placement. The `loomer`, 3.0 m across, bars a clear way of 3.0 m to
   under 3.6 m. Decided 2026-12-12 after the second review (ruling R45).
+- **No ledge over a barring creature.** Advice for whoever lays out a
+  place: no ledge or bank the party can reach should hang over a barring
+  creature. If one does, Party movement and camera's rule 14 sends a body
+  that drops onto the creature sliding off toward where it last stood on
+  ground, and its fall goes on to the ground there, so the way stays
+  barred and the creature softens no fall (decided 2026-12-12 after the
+  second cross-document run, ruling R71).
 - **The part it strikes with shows what the blow carries.** A kind whose
   blow lays a condition shows that on the attacking part, in shape and not
   in colour alone, so that it is seen before the first bite.
@@ -743,7 +750,7 @@ a weight. It is used for one thing: putting kinds in order of size.
 
 The heavy_raw formula is defined as:
 
-`act_high = max(1, harm_high + might_base × uses_might)`
+`act_high = max(1, harm_high + kind_might × uses_might)`
 
 `heavy_raw = the largest act_high among the kind's acts`
 
@@ -751,7 +758,7 @@ The heavy_raw formula is defined as:
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | harm_high | int | 0–999 | data file | The top of the act's harm before anything is added |
-| might_base | int | -20–200 | data file | The base of the kind's `might`. Modifiers are not counted |
+| kind_might | int | -20–200 | data file | The base of the kind's `might`. Modifiers are not counted. Not Hits, damage and defence's `might_base`, which is a different thing: a hero's might from Brawn (renamed 2026-12-12 after the second cross-document run, ruling R75) |
 | uses_might | int | 0 or 1 | data file | Whether the act adds `might` |
 
 **Output Range:** 1 to 1,199 as arithmetic. Rule 11 holds a kind on the
@@ -1788,6 +1795,16 @@ criteria.
   checked **THEN** the first two are placed and not reported; the third
   (not less than 3.0 + 0.6 = 3.6 m) is reported and placed; the fourth
   (narrower than its body) is reported and not placed.
+- [ ] **AC-69** (rule 20, no ledge over a barring creature, Integration
+  with Party movement and camera) **GIVEN** the combat room's layout with
+  the `loomer` placed **WHEN** whoever lays out the room checks it **THEN**
+  no ground the party can reach lies above the `loomer`'s body. **GIVEN** a
+  test place with a bank 6 m high above a `loomer` that bars a way, the
+  party starting on the bank **WHEN** the party walks off the bank onto the
+  `loomer`'s top **THEN** the party ends on the ground on the bank's side
+  of the creature, one landing is announced, with the whole height from
+  the bank to that ground, and the party never stands past the creature
+  (ruling R71).
 
 **What the `qa-lead` lens found**
 
@@ -1854,3 +1871,5 @@ until the owner overrules it.
 | **Other systems may ask for the living creatures, in order of placement number** (rule 23). | Agent team | Revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
 | **The feel criteria are run with at least six new players, passing at five in six**, the spoken answers coded by two readers (Game Feel). | Agent team | Revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
 | Standing is worked from the act with the largest raw harm and from the mean of four blow counts, so a lesser act that slips armour or wards, or a party with one very tough hero, can read lighter than it is. Should the heavy act be the one with the most harm against these heroes, or the mean be capped? | Systems designer | Before a kind with such an act is written | Open. Raised by the independent review; none of the first four kinds shows it |
+| **Formula 2's variable for the base of a kind's `might` is `kind_might`** (formula 2). | Coordinating agent | After the second cross-document run | Decided 2026-12-12 after the second cross-document run (ruling R75): `might_base` stays the name of Hits, damage and defence's formula for a hero's might from Brawn, so this document's variable is `kind_might`. No figure changed. Stands until the owner overrules it |
+| **No ledge the party can reach should hang over a barring creature** (rule 20). | Coordinating agent | After the second cross-document run | Decided 2026-12-12 after the second cross-document run (ruling R71): advice for whoever lays out a place. If one does, Party movement and camera's rule 14 sends a body that drops onto the creature back toward where it last stood on ground, so the way stays barred (AC-69). Stands until the owner overrules it |

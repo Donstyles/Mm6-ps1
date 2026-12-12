@@ -237,7 +237,7 @@ climbed. `slide_speed` is measured along the slope.
 of the usual rate. Any edge can be walked off; there is no unseen rail.
 
 When the body lands, this system announces the landing with the height
-fallen and the speed. What a fall does to the heroes is Hits, damage and
+fallen and the speed. Touching a creature's top is not a landing (rule 14). What a fall does to the heroes is Hits, damage and
 defence's rule (its rule 23, written 2026-12-10 and made exponential on
 2026-12-12 by the owner's ruling): a fall past `safe_fall` (3.0 m) costs
 each Standing hero a share of their health limit.
@@ -269,8 +269,25 @@ and which is under the party's own width of 0.8 m (twice `body_radius`)
 cannot pass beside it on either side. (`bar_way_slack` is not Creature
 behaviour's `bar_gap`, 0.1 m, the distance a barring creature keeps from
 the party, which Edge Cases, "Creatures", cites.) Which creatures are marked is Creature
-roster and threat reading's choice. The top of any creature is not ground: a
-body that lands on one slides off, away from the creature's centre.
+roster and threat reading's choice.
+
+The top of any creature is not ground, and touching it is not a landing. A
+body that comes down on a creature slides off toward the place where it
+last stood on ground, at `slide_speed`, and the fall goes on until it
+reaches ground. That place is the last point at which rule 9 found ground
+under the body (or the mover it last stood on, rule 16); the slide is
+horizontal, from the body's middle toward that point. If the body's middle
+is straight above that point, it slides away from the creature's centre.
+While it slides off, the body stays In the air: its fall is not ended and
+its height is still measured from where the fall began (formula 5). One
+landing is announced, where it reaches ground, with the whole height from
+where the fall began. So a creature never softens a fall, and a barring
+creature cannot be passed by dropping onto it: the body comes down on the
+side it came from. If there is no room for the body on that side (its swept
+move, rule 12, is stopped while some of the creature is still under it), it
+is returned to safe ground at once with the cause `stuck` (rule 17). The
+creature does not move to make room and takes nothing from it. (Ruling
+R71.)
 
 **15. Pushes.** Another system may push the party: a speed and a direction,
 no more than `push_speed_max` (8 m/s). The push is added to the party's own
@@ -322,7 +339,7 @@ name:
 |---|---|
 | `fell_out` | On the first step the body's feet are below the lowest point the area allows. |
 | `cannot_stand` | On the first step the body's feet are below the surface of deep water with its middle over it, or the body stands in a place the area marks as one it cannot stand. |
-| `stuck` | The body has been inside something solid for `stuck_return_time` (2.0 s) on the world clock. |
+| `stuck` | The body has been inside something solid for `stuck_return_time` (2.0 s) on the world clock; or, at once, a body sliding off a creature's top has no room on the side toward where it last stood on ground (rule 14; ruling R71). |
 
 A fall that ends in a return, out of the area or into deep water, announces
 no landing; the return is the event. What a
@@ -442,7 +459,7 @@ that break a first-person body in practice, and a net under them.
 | On a mover | On ground | The body steps onto still ground |
 | On a mover | In the air | The body leaves the mover with nothing underfoot. It keeps the mover's speed until it next touches ground (rule 16). |
 | In the air | On ground, On a mover | It lands. The landing is announced. |
-| In the air | Sliding | It lands on ground steeper than `max_slope`, or on a creature |
+| In the air | Sliding | It lands on ground steeper than `max_slope`. Touching a creature's top is not a landing: the body stays In the air and slides off it (rule 14) |
 | Sliding | On ground | It reaches ground it can stand on |
 | Sliding | In the air | The slope ends |
 | Any | Held | The level in force is no longer Running |
@@ -469,7 +486,7 @@ They are On ground, with a factor on the speed.
 | 7 Heroes and party | The final value of `party_walk_speed`, and "stat changed" | The stat itself, added to the catalogue at start-up | Heroes and party owns how modifiers combine. This system owns the stat's base, lowest and highest values. |
 | 9 Hits, damage and defence | A push, when a blow should move the party | The landing announcement: height and speed. The return to safe ground, with its cause (rule 17). | System 9 owns whether a fall or a blow harms. This system only moves the body. |
 | 10 Conditions | Nothing directly | Nothing | A condition slows the party by a modifier on `party_walk_speed`, through Heroes and party. Its document (2026-12-12) gives every such modifier a stack key, so two hobbled heroes slow the party no more than one, and bars no walking, turning or looking (`design/gdd/conditions.md`, rule 13). |
-| 12 Creature behaviour | Where each creature's body is. Notice when a barring creature is blocked by the party. | Where the party is, how fast and which way it moves, and its facing | System 12 owns how creatures move and what they notice. The numbers of rule 4 are its yardstick. |
+| 12 Creature behaviour | Where each creature's body is. Notice when a barring creature is blocked by the party. | Where the party is, how fast and which way it moves, and its facing | System 12 owns how creatures move and what they notice. The numbers of rule 4 are its yardstick. A creature's moves are tested for ground the same way as rule 9, in pieces no longer than `ground_probe_step` (its rule 37; ruling R67). |
 | 13 Creature roster and threat reading | Which creatures are marked as barring the way | Nothing | System 13 owns the mark. |
 | 14 Shortcuts and mechanisms | Each mover's movement | "Blocked by the party" (rule 16) | System 14 owns the mover as a machine and must stop or turn back a blocked one. This system owns riding. |
 | 5 Interaction, 8 Hero actions | Nothing | The view line (rule 21) | Each owns how far it reaches and what it does with what it finds. |
@@ -640,7 +657,10 @@ and the height fallen, given with the landing, is
 Boundaries worked: on the ground `fall_speed` is 0 and stays 0. A fall of any
 height never passes `fall_speed_max`. A body carried upwards by a mover and
 then released keeps the mover's upward speed, so the highest point, not the
-point of release, is what `fall_height` is measured from.
+point of release, is what `fall_height` is measured from. A creature's top
+is not a landing point (rule 14): a body that comes down on one and slides
+off is measured to the ground it reaches. 10.5 m above the floor onto a
+creature 3.2 m tall gives `fall_height` = 10.5 − 0 = 10.5 m, not 7.3 m.
 
 Why 22: real falling (9.8) feels slow and floating from eye height in a game.
 At 22 a step off a 1 m ledge takes 0.3 s.
@@ -813,10 +833,18 @@ Each case names its condition and its exact outcome.
 
 - **If the body walks off an edge**: it keeps the speed it had along the
   ground and steers at `air_control`.
-- **If the body lands on ground too steep to stand on, or on a creature**: the
+- **If the body lands on ground too steep to stand on**: the
   landing is announced once, at first touch, with the height fallen to that
   point. It then slides. Reaching flat ground at the end of the slide is not a
   second landing.
+- **If the body comes down on a creature**: that is not a landing, and
+  nothing is announced there. The body slides off toward the place where it
+  last stood on ground and falls on (rule 14). One landing is announced,
+  where it reaches ground, with the whole height from where the fall began:
+  a drop of 10.5 m onto a creature 3.2 m tall is announced as 10.5 m, not
+  7.3 m. If there is no room on that side, it is returned to safe ground
+  with the cause `stuck`, and no landing is announced; the return is the
+  event. (Ruling R71.)
 - **If the body lands on a mover**: the landing speed is measured against the
   mover, not against the world.
 - **If the body falls below the area's lowest point**: it is returned to safe
@@ -973,15 +1001,15 @@ The index lists six systems that depend on this one:
 |--------|-----------|---------------------|
 | 5 Interaction | It depends on this | Hard. Uses the view line to find what the party points at. |
 | 8 Hero actions | It depends on this | Hard. Aims along the view line. May slow the party only by a modifier on `party_walk_speed`. Its document (2026-12-12): aim is read at the release, a shot starts at the view's own point, and no act of the first party slows the feet; an act whose `feet` is below 1.0 would, by one modifier with the stack key `act_feet` (`design/gdd/hero-actions.md`, rules 14 and 19). |
-| 12 Creature behaviour | It depends on this | Hard. Reads where the party is, how it moves and how it faces. Designs creature speeds against rule 4. Must stop a barring creature that is blocked by the party. |
+| 12 Creature behaviour | It depends on this | Hard. Reads where the party is, how it moves and how it faces. Designs creature speeds against rule 4. Must stop a barring creature that is blocked by the party. Tests every move of a creature's body for ground the same way as rule 9, in pieces no longer than `ground_probe_step` (its rule 37; ruling R67). |
 | 14 Shortcuts and mechanisms | It depends on this | Hard. Its lifts and gates are movers. Must stop or turn back a mover that is blocked by the party. |
 | 41 Onboarding | It depends on this | Soft. Teaches walking, looking and `walk_slowly`. |
 | 46 Set-piece stealth | It depends on this | Soft. Reads the party's speed. |
 
 More relations came out of this design. The index lists these: row 2 lists
-7, 36, 3 and 26, and rows 9, 10, 13 and 31 list this system. The relations
-of 4, 15, 27, 28, 39 and 42, which are not yet written, are not in their
-rows; they are left to the next mapping pass:
+7, 36, 3 and 26, and rows 9, 10, 13, 31 and 39 list this system. The
+relations of 4, 15, 27, 28 and 42, which are not yet written, are not in
+their rows; they are left to the next mapping pass:
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
@@ -1029,7 +1057,7 @@ tried in a running game.
 | `eye_height` (Design) | 1.6 m | 1.4–1.65 | Creatures look smaller; must stay at least 0.15 under `body_height` | The world looms; a low wall hides more |
 | `step_height` (Design) | 0.4 m | 0.25–0.5 | Rubble and kerbs stop being obstacles; more gaps are crossed (Edge Cases, "Gaps") | Ordinary stairs become walls. Changing it re-opens rule 25 for every built place. |
 | `max_slope` (Design) | 40° | 30–50 | Hillsides become roads; the world's fences leak | Ramps that look walkable are not |
-| `slide_speed` (Design) | 4 m/s | 2–8 | A slide is a fall | The body creeps down slopes |
+| `slide_speed` (Design) | 4 m/s | 2–8 | A slide is a fall | The body creeps down slopes, and off a creature's top (rule 14) |
 | `ground_probe_step` (Design) | 0.1 m | 0.05–0.2 | Fewer ground tests in a step; at the top a piece times the tangent of `max_slope` comes nearer `step_height` (0.168 m at 0.2 m and 40°). It must stay under `step_height` (rule 9) | More ground tests in a fast step, at a small cost in work; the result does not change |
 
 **Looking**
@@ -1430,8 +1458,8 @@ angles to within 0.1° and times to within one step of the world clock.
   **THEN** the party is outside the ring within 3 s of walking at it.
   **GIVEN** a creature marked as barring the way, **WHEN** the party walks at
   it for 10 s, **THEN** it has not passed. **GIVEN** the party walking off a
-  1 m ledge onto a creature, **THEN** it slides off away from the creature's
-  centre and is on the floor within 2 s.
+  1 m ledge onto a creature, **THEN** it slides off toward the ledge it
+  came from and is on the floor within 2 s.
 - [ ] **AC-17** (rule 15 and formula 6, Integration) **GIVEN** the party
   standing, **WHEN** it is pushed at 6 m/s, **THEN** it has moved 0.9 m
   (within 0.05) and stands 0.3 s later. **WHEN** it is pushed at 20 m/s,
@@ -1619,10 +1647,28 @@ angles to within 0.1° and times to within one step of the world clock.
   with every step at 0.20 s (the top of `max_world_step`'s range), **THEN**
   the 0.5 m ledge gives "left the ground" and "landed" every time, and the
   0.4 m ledge and the slope give neither, every time.
+- [ ] **AC-41** (rule 14, landing on a barring creature, Integration;
+  ruling R71) **GIVEN** a stand-in creature marked as barring the way,
+  3.2 m tall, standing across a road below a bank 5 m above the road,
+  **WHEN** the party walks off the bank and comes down on the far half of
+  the creature's top (past its centre, seen from the bank), **THEN** it
+  slides off toward the bank, ends on the road on the bank's side of the
+  creature, never on the far side, and exactly one landing is announced,
+  on the road, with a height of 5 m. Nothing is announced at the creature's
+  top. **GIVEN** the bank's foot against the creature, so that there is no
+  room for the body on that side, **THEN** the party is returned to safe
+  ground on the bank with the cause `stuck`, and no landing is announced.
+- [ ] **AC-42** (rule 14 and formula 5, no cushion, Integration, with
+  Hits, damage and defence; ruling R71) **GIVEN** the party dropped from
+  10.5 m above flat floor onto the top of a creature 3.2 m tall, **WHEN**
+  it slides off and reaches the floor, **THEN** one landing is announced,
+  with a height of 10.5 m (within 0.05), not 7.3 m, and Hits, damage and
+  defence charges it as 10.5 m (40% of each health limit).
 
 `qa-lead` lens applied by the authoring agent. Every rule from 1 to 25 and
 every formula has a criterion: formula 3 in AC-06, 4 in AC-08, 5 in AC-13, 6
-in AC-17, 7 and 8 in AC-21. Gaps it found:
+in AC-17, 7 and 8 in AC-21. Rule 14's slide off a creature's top
+(ruling R71) is AC-16's last part, AC-41 and AC-42. Gaps it found:
 
 - Rule 5's "this system never reads what a hero is doing" is a property of
   the code. AC-07 shows its effect; only a code review shows the cause.
@@ -1687,3 +1733,10 @@ the second review (ruling named) and stands until the owner overrules it.
 - A new push replaces what is left of the old one only if it is at least as fast; an equal push does replace it, and a slower one is ignored. Two pushes in one step are taken in order by that rule (rule 15, Edge Cases "Pushes", AC-33; ruling R52).
 - A return happens on the step its cause is met: the body is placed on safe ground and the return is announced on that step. The picture is dark on that frame and clears over `return_fade` (0.15 s) at the new place, and the party can move while it clears. There is no fade before the move (rule 17, Visual/Audio, Impact Moments, AC-19; ruling R53).
 - A barring creature is placed only where the clear way at its body is at least its body's width and less than its body's width plus Creature roster and threat reading's `bar_way_slack` (0.6 m), so the party cannot pass beside it (rule 14; ruling R45).
+
+Decisions made after the second cross-document run. Each was decided
+2026-12-12 after the second cross-document run (ruling named) and stands
+until the owner overrules it.
+
+- The top of a creature is not ground, and touching it is not a landing. A body that comes down on a creature slides off toward the place where it last stood on ground (the last point at which rule 9 found ground under it, the slide horizontal) and falls on; one landing is announced where it reaches ground, with the whole height from where the fall began. So a creature never softens a fall, and a barring creature cannot be passed by dropping onto it. With no room on that side, the body is returned to safe ground with the cause `stuck` (rules 11, 14 and 17, formula 5, States, Edge Cases "Falling", AC-16, AC-41, AC-42; ruling R71).
+- A creature's moves are tested for ground the same way as rule 9, in pieces no longer than `ground_probe_step`, by Creature behaviour's rule 37 (Interactions and Dependencies, the rows for 12 Creature behaviour; ruling R67).

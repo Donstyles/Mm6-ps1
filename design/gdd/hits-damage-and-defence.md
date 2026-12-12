@@ -164,7 +164,7 @@ one. A creature is one. A receiver has:
 | A side | Rule 3 | Its owner's data |
 | A body | An upright cylinder: where its feet are, its radius, its height | Party movement and camera for the party; 12 for a creature |
 | Six stats | Rule 24 | Heroes and party's catalogue |
-| "Can be harmed" | Yes or no, asked at the moment of the blow | Its owner: 7 says a hero must be Standing; 13 says a creature must be alive |
+| "Can be harmed" | Yes or no, asked at the moment of the blow. One that died or went Down earlier in the same frame is still touched by that frame's later strikes and takes nothing (rule 27) | Its owner: 7 says a hero must be Standing; 13 says a creature must be alive |
 | "Untouchable" | A receiver so marked is never touched by any strike | Its owner. Meant for the people of the sanctuary and for performers in a staged moment |
 | "Open" | Rule 16. Creatures only | 12 Creature behaviour |
 | A list of kinds it is immune to | Rule 18 | 13's data. Heroes have none |
@@ -551,8 +551,16 @@ What a fall costs at the starting values:
 | 13 m | 80% |
 | 13.8 m and more | All of it |
 
-What falling does to a creature is Creature behaviour's to decide. It may
-use the same formula through a direct strike.
+The height a fall is charged for is the whole height from where the fall
+began to the ground it reached. Touching a creature's top is not a landing:
+a body that comes down on a creature slides off and falls on, and its one
+landing is announced where it reaches ground (Party movement and camera,
+rule 14; ruling R71). So a creature never softens a fall.
+
+A creature's fall is charged the same way, by Creature behaviour's rule 37:
+a direct strike of the `bodily` kind with the reason `fall`, for what
+formula 7 gives on the creature's own health limit, held to `harm_cap`
+(ruling R67).
 
 **24. This system's stats.** Six stats are added to Heroes and party's
 catalogue at start-up (its rule 12), each once for heroes and once for
@@ -650,6 +658,14 @@ only (`design/gdd/game-flow.md`, rule 5).
   runs.
 - All strikes issued in one frame are tested against where every body is in
   that frame, and resolve in the order they were issued.
+- A receiver that died or went Down earlier in a frame is still touched by
+  that frame's later strikes, and takes nothing from them. Such a hit rolls
+  no quality, works out no harm, does not call "take harm", and neither
+  staggers nor pushes; it is in the list of hits with harm taken 0. The
+  strike touched something, so it is not a whiff, as a strike on an immune
+  receiver is not. A receiver that died or went Down in an earlier frame is
+  not touched (rule 2). Decided 2026-12-12 after the second
+  cross-document run (ruling R72).
 - Inside one world frame the order is: heroes' releases first (Hero
   actions' clocks, releases, holds, recoveries and presses), then
   creatures' strikes, then conditions' ticks, then movement. A creature's
@@ -660,7 +676,8 @@ only (`design/gdd/game-flow.md`, rule 5).
   landed.
 - The movement step has an order of its own: bodies move; then shots in
   flight step, and each resolves where its path meets a receiver; then
-  landings are charged (a fall's harm, rule 23). A shot that meets a
+  landings are charged (a fall's harm, rule 23), and with them the harm of
+  a return to safe ground (the reason `return`, rule 23). A shot that meets a
   receiver in a frame therefore resolves after that frame's condition
   ticks. Decided 2026-12-12 at the cross-document review (ruling R40).
 - A striker that went down or died in an earlier frame is refused. One that
@@ -724,7 +741,8 @@ What this system reads of a receiver at the moment of a blow:
 | Open as well (creatures only) | Lands as a telling blow with no roll, if the strike rolls quality |
 | Within `stagger_rest` of its last stagger | Lands; cannot be staggered |
 | Immune to the strike's kind | Lands for 0; no jolt, no push |
-| Not able to be harmed (a hero who is Down, a dead creature) | Is not touched. A shot flies on through |
+| Not able to be harmed since an earlier frame (a hero who is Down, a dead creature) | Is not touched. A shot flies on through |
+| Put Down or killed earlier in this same frame | Is touched and takes nothing: no quality, no harm, no stagger, no push. Listed with harm taken 0. Not a whiff (rule 27) |
 | Untouchable | Is not touched. A shot flies on through |
 
 The steps of one strike, in order:
@@ -999,7 +1017,7 @@ The fall_harm formula is defined as:
 
 `fall_pct = 0 if height ≤ safe_fall, else min(fall_pct_max, fall_pct_start × 2 ^ ((height − safe_fall) / fall_double_m))`
 
-`fall_harm = min(max_health, ceil(round(max_health × fall_pct / 100, 3)))`
+`fall_harm = min(max_health, harm_cap, ceil(round(max_health × fall_pct / 100, 3)))`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -1009,9 +1027,13 @@ The fall_harm formula is defined as:
 | fall_pct_start | float | 2–10 | data file | Per cent of the health limit that a fall just past `safe_fall` costs. Starting value 5 |
 | fall_double_m | float | 1.5–5 m | data file | The further height over which the cost doubles. Starting value 2.5 |
 | fall_pct_max | float | 50–100 | data file | The most a fall may cost. Starting value 100: a long fall takes everything |
-| max_health | int | 1–999 | calculated | The hero's final health limit (Heroes and party, formula 3 and its modifiers) |
+| max_health | int | 1–999 for a hero; 1–`creature_health_max` (20,000) for a creature | calculated | The final health limit of the one who fell: a hero's is Heroes and party's formula 3 and its modifiers; a creature's is Creature roster and threat reading's `max_health` (its `creature_health_max`). The result is never above `harm_cap` |
+| harm_cap | int | 999 | constant | Formula 5's cap. It only bites for a creature whose limit is above 999 |
 
-**Output Range:** 0 to `max_health` for each Standing hero. The curve is
+**Output Range:** 0 to `max_health`, and never above `harm_cap` (999), for
+each Standing hero or for the creature that fell. A creature's fall is
+charged by this formula on its own limit (Creature behaviour, rule 37;
+ruling R67). The curve is
 exponential: each further 2.5 m doubles the cost, so the last metres of a
 fall matter far more than the first. With the starting values the cost
 reaches the whole limit at 3 + 2.5 × log2(100 / 5) = 13.8 m.
@@ -1039,6 +1061,11 @@ designer can build to and a player can learn.
 (limit 36) loses ceil(7.2) = **8**. From 13 m the same sum gives 80%: 87 and
 29, which a party at full health survives and a hurt one does not. From
 15.5 m it gives 160%, held to 100%: everyone is Down.
+
+**Example (a creature):** a creature with a health limit of 20,000 falls
+200 m, the longest height this formula takes. fall_pct = 5 × 2 ^ ((200 −
+3) / 2.5), far above 100, held to 100%. 20,000 × 100 / 100 = 20,000, which
+is held to `harm_cap`: it loses **999**.
 
 ### 8. What a return to safe ground costs
 
@@ -1208,10 +1235,14 @@ formulas above as written in this file.
   nearest by rule 13 are taken. If two are equally near by both measures,
   the one whose identity sorts first is taken, so the result does not
   depend on the order the engine lists them in.
-- **If a receiver becomes unable to be harmed, or leaves the world, between
-  the test and the harm within one frame** (it was put down by an earlier
-  strike of that frame): it is dropped from the strike. If that leaves room
-  under "most receivers", the next nearest is not added.
+- **If a receiver becomes unable to be harmed between the test and the harm
+  within one frame** (it was put down by an earlier strike of that frame):
+  it is still touched, takes nothing, and is listed with harm taken 0. The
+  strike is not a whiff on its account (rule 27, ruling R72). It keeps its
+  place under "most receivers"; the next nearest is not added.
+- **If a receiver leaves the world between the test and the harm within one
+  frame**: it is dropped from the strike. If that leaves room under "most
+  receivers", the next nearest is not added.
 
 **Shots**
 
@@ -1371,7 +1402,7 @@ table below:
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
-| 2 Party movement and camera | This depends on it | Hard. The party's body is what a strike touches; its facing aims the party's own blows; a push goes through its rule 15; its landing and return announcements set off rule 23. Its document lists this system as "Soft. Hears the landing and the return to safe ground and decides what they cost. Sends pushes." Seen from here it is hard: without a body and a facing no blow can find the party. That line is amended with this document. |
+| 2 Party movement and camera | This depends on it | Hard. The party's body is what a strike touches; its facing aims the party's own blows; a push goes through its rule 15; its landing and return announcements set off rule 23. Without a body and a facing no blow can find the party. Its document lists this system as hard (amended 2026-12-10). |
 | 6 Game flow | This depends on it | Hard. Shots fly on the world clock, `stagger_rest` is measured on it, and no strike resolves unless the world is Running. Game flow's document lists this system singly, as depending on it, hard, by this document (its Dependencies), and rule 27 here says that this system keeps time on the world clock only. |
 | 30 HUD (`design/gdd/hud.md`) | Each depends on the other | This depends on it, hard: rule 14's choice of hero is chance, and it is readable only because the HUD shows which hero a blow fell on, how cleanly, and a stagger (its rules 16 and 17). Without that the player cannot tell who was hit. It depends on this, hard: for its rules 16 and 17 it reads "strike resolved" and "staggered" for which hero a blow fell on, how cleanly, and a stagger (rules 14, 21 and 26 here). Its document gives the same two halves. The index lists both (rows 9 and 30). |
 
@@ -1385,7 +1416,7 @@ written and must name it when they are.
 | 8 Hero actions | It depends on this | Hard. Issues every hero's strike; reads the answer; marks heroes covering; decides what a stagger costs a hero. Its document (2026-12-12): a strike is issued only at the release; a reach or burst that touches nothing lengthens the recovery; a stagger breaks an act in its wind-up or hold and costs nothing else; cover is one act, the Warden's (`design/gdd/hero-actions.md`, rules 13, 17, 20 and 23). |
 | 10 Conditions | It depends on this | Hard. Harm over time is a direct strike; conditions aim at receivers; modifiers go on this system's stats. Its document (2026-12-12) adds the kind `venom` under rule 18, lays nothing on a glancing blow, and bars a hero's acts only on a reach, a shot or a burst (`design/gdd/conditions.md`, rules 6, 12, 15 and 23). |
 | 11 Spells and schools | It depends on this | Hard. Spells are strikes; adds kinds of harm. |
-| 12 Creature behaviour | It depends on this | Hard. Issues every creature's strike; holds each creature's body; marks creatures open; decides what a stagger and a push do to a creature (`design/gdd/creature-behaviour.md`, rules 31 to 37). |
+| 12 Creature behaviour | It depends on this | Hard. Issues every creature's strike; holds each creature's body; marks creatures open; decides what a stagger and a push do to a creature; issues a creature's fall as a direct strike with the reason `fall`, priced by formula 7 on the creature's own limit and held to `harm_cap` (`design/gdd/creature-behaviour.md`, rules 31 to 37). |
 | 13 Creature roster and threat reading | It depends on this | Hard. Gives each creature its side, stat bases, immunities, health and "take harm" (`design/gdd/creature-roster-and-threat-reading.md`, rules 3 to 8). |
 | 22 Items, equipment and inventory | It depends on this | Hard. Armour and weapons are modifiers on this system's stats and strike data; replaces the starting kit. |
 | 31 Combat presentation and feedback | It depends on this | Hard. Shows and sounds every "strike resolved" and "whiff"; shows the account (`design/gdd/combat-presentation-and-feedback.md`, rules 23, 24, 29, 48 and 52). |
@@ -1659,6 +1690,7 @@ of harm.
 | Six stats added to the catalogue at tier 2, once for each kind of bearer; modifiers; how they combine | `design/gdd/heroes-and-party.md` | Rules 12 to 16; formula 1, `stat_final` | Rule dependency |
 | Nothing hidden; Fortune only on rolls that are explained | `design/gdd/heroes-and-party.md` | Rules 4 and 17 | Rule dependency |
 | The health limit a fall takes a share of | `design/gdd/heroes-and-party.md` | Formula 3, `max_health_base`, and its modifiers | Data dependency |
+| A creature's health limit, for a creature's fall | `design/gdd/creature-roster-and-threat-reading.md` | Its `max_health` for creatures, at most `creature_health_max` (20,000) | Data dependency |
 | The first party and its callings | `design/gdd/heroes-and-party.md` | Rules 3 and 22 | Data dependency |
 | `harm_cap` equals `pool_limit_cap` | `design/gdd/heroes-and-party.md` | Constant `pool_limit_cap`, 999 | Data dependency |
 | The party's body: radius, height, place and facing | `design/gdd/party-movement-and-camera.md` | Rules 1 and 22; `body_radius`, `body_height` | Data dependency |
@@ -2049,12 +2081,40 @@ criteria.
   ends in frame F and a hero's blow that staggers it in F, **THEN**
   "staggered" is announced, and a second blow 1.0 s later whose jolt meets
   its footing does not stagger it.
+- [ ] **AC-56** (rules 2 and 27, a receiver that died earlier in the frame,
+  Integration, with Creature behaviour; ruling R72) **GIVEN** a stand-in
+  creature with 10 health and two reach strikes that do not roll quality,
+  each of harm 20 to 20, both touching it and both issued in frame F,
+  **WHEN** they resolve in order, **THEN** the first kills it, and the
+  second touches it and takes nothing: its answer lists that creature as a
+  hit with harm taken 0, "take harm" is not called for it, it is neither
+  staggered nor pushed, the answer is not "touched nothing", and no whiff
+  is announced. **GIVEN** the same reach issued in frame F + 1, **THEN** it
+  touches nothing and a whiff is announced.
+- [ ] **AC-57** (formula 7, a creature's fall, Integration, with Creature
+  behaviour; ruling R67) **GIVEN** a stand-in creature with a health limit
+  of 20,000, **WHEN** it falls 200 m, **THEN** it is charged 999
+  (`harm_cap`), by a direct strike with the reason `fall`. **GIVEN** one
+  with a limit of 100 and a fall of 8 m, **THEN** it is charged 20 (20%).
+- [ ] **AC-58** (rule 27, where a return is charged, Integration, with
+  Party movement and camera) **GIVEN** a shot that meets the party in frame
+  F and a return to safe ground with the cause `fell_out` in the same
+  frame, **THEN** the shot resolves first and the return's harm, with the
+  reason `return`, is charged with the frame's landings, before Heroes and
+  party's count at the end of F.
+- [ ] **AC-59** (rule 23, the height charged, Integration, with Party
+  movement and camera; ruling R71) **GIVEN** the party dropped from 10.5 m
+  above flat ground onto the top of a creature 3.2 m tall, **WHEN** it
+  slides off and reaches the ground, **THEN** one landing is charged, for
+  10.5 m: Aldith loses 44, Corm 37, Wenna 26 and Tobin 15 (40%). Nothing is
+  charged at the creature's top.
 
 **What the QA lens found**
 
 - Every rule from 1 to 29 and every formula from 1 to 10 has a criterion
   (the cross-document review's additions to rules 21, 26 and 27 by AC-42
-  and AC-53 to AC-55),
+  and AC-53 to AC-55; the second cross-document run's additions to rules
+  2, 23 and 27 and formula 7 by AC-56 to AC-59),
   except these, which are covered only as stated: rule 4 (through AC-18 to
   AC-21), rule 6 (through the shape criteria), rule 16 (through AC-22 and
   AC-52; when a receiver is open is 8's and 12's to test), rule 19 (through
@@ -2125,3 +2185,6 @@ rulings of 2026-12-12 (see Overview).
 | Another document's formula is cited by that document's own name: "formula 2, `edge`" (Cross-References) | Coordinating agent | | Decided 2026-12-12 at the cross-document review (ruling R44). Stands until the owner overrules it |
 | A return to safe ground is a direct strike with its own reason word, `return`; a fall's is `fall`. Combat presentation and feedback plays its hard landing for the reason `fall` only, so a return keeps no sound of its own (rules 5, 23 and 26, Visual/Audio, AC-35, AC-53) | Coordinating agent | | Decided 2026-12-12 after the second review (ruling R48). Stands until the owner overrules it |
 | Two pushes in one frame: Party movement and camera's rule 15 stands, so a later push replaces what is left of an earlier one only if it is at least as fast, an equal push does replace it, and a slower one is ignored (Edge Cases, "Stagger and push", AC-33) | Coordinating agent | | Decided 2026-12-12 after the second review (ruling R52). Stands until the owner overrules it |
+| A creature's fall is charged by formula 7 on the creature's own health limit (up to `creature_health_max`), held to `harm_cap`, as a direct strike with the reason `fall` (rule 23, formula 7, AC-57). Combat presentation and feedback plays the party's hard landing only when the one struck is a hero | Coordinating agent | | Decided 2026-12-12 after the second cross-document run (ruling R67). Stands until the owner overrules it |
+| Touching a creature's top is not a landing; a fall is charged for the whole height from where it began to the ground it reached, so a creature never softens a fall (rule 23, AC-59) | Coordinating agent | | Decided 2026-12-12 after the second cross-document run (ruling R71). Stands until the owner overrules it |
+| A receiver that died or went Down earlier in a frame is still touched by that frame's later strikes and takes nothing; such a strike is not a whiff (rules 2 and 27, States, Edge Cases, AC-56) | Coordinating agent | | Decided 2026-12-12 after the second cross-document run (ruling R72). Stands until the owner overrules it |

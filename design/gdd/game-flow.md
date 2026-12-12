@@ -314,6 +314,11 @@ cross-document review (ruling R36).
 - Defeat is entered in its Watching phase. No press acts there (rule 11's
   notes). The level in force is Staged and the stand-in names no
   performers, so the whole world holds still.
+- In its Watching phase the stand-in, as the mode's owner, asks the HUD to
+  show its plates, as the HUD's rule 7 allows a mode's owner to ask
+  (`design/gdd/hud.md`). The four Down plates are the visible equal of the
+  fall cue for the whole of `party_down_hold`. Decided 2026-12-12 after
+  the second cross-document run (ruling R74).
 - Watching lasts `party_down_hold` (1.5 s), counted on the stage clock, the
   clock that runs in a Staged mode (rule 5). When that time has passed,
   Game flow moves Defeat to its Menu phase (rule 2a), at the start of the
@@ -324,11 +329,21 @@ cross-document review (ruling R36).
   `back` chooses it, so `back` leads out of the screen as on every Menu
   screen.
 - "Try again" asks for Loading from Defeat (rule 11's table allows it) with
-  the combat room's own tasks, the ones that load the room at launch, and
-  one task that calls Heroes and party's "restore party" (its rule 21).
-  Loading is a base mode, so Exploring and Defeat are closed (rule 10).
-  Loading ends in Exploring. If a task fails or stalls, rule 18 applies:
-  the offer to try again or quit.
+  the combat room's launch tasks, in this order: first build the party as
+  at launch (Heroes and party's building step, its rule 20, with the first
+  party of its rule 22); then load the room and make its creatures. No task
+  calls "restore party". Loading is a base mode, so Exploring and Defeat
+  are closed (rule 10). Loading ends in Exploring. If a task fails or
+  stalls, rule 18 applies: the offer to try again or quit. Decided
+  2026-12-12 after the second cross-document run (ruling R69).
+- So every attempt starts as the first did: every hand Ready (Hero
+  actions' rule 30), full health and mana, no modifier but those the
+  building step adds, no stagger rest, no steadied time, and the draughts
+  back to `room_draughts` (Hero actions' rule 24a). No "hero raised" is
+  announced, so no rise cue or line plays behind the loading screen.
+- **The room's launch.** When Boot ends in the combat room, it asks for
+  Loading with the same launch tasks in the same order: build the party,
+  then load the room and make its creatures. Loading ends in Exploring.
 - "Quit" closes the game (rule 19).
 
 So the combat room has six modes: Boot, Loading, Exploring, Pause, this
@@ -447,7 +462,7 @@ and is closed by any change of base mode.
 | From | To | When |
 |---|---|---|
 | Boot | Title | Start-up is done and a Title mode exists |
-| Boot | Loading | Start-up is done and no Title mode exists (the combat room) |
+| Boot | Loading | Start-up is done and no Title mode exists (the combat room), with the room's launch tasks: build the party, then load the room and make its creatures (rule 11b) |
 | Title | Loading | The player starts or loads a game |
 | Loading | Exploring | Every task is done |
 | Loading | Title | A task failed, or the player gave up on a stalled load |
@@ -494,13 +509,13 @@ hands over; "In" is what it is given.
 | 1 Input and bindings | The input context of the mode on top, with every announcement. | `open_system_menu`. The events of its rule 18: active controller lost, controller back, window focus lost and regained. | Input and bindings owns the list of contexts and what fires in each. Game flow owns which context is live. |
 | Every system in the game world (2, 8, 9, 10, 12, 14, 45, 47 and others) | The world clock. | Nothing | Game flow owns the clock. Each world system owns the duty to use it and nothing else. Each names Game flow as a dependency, and the index lists it (Dependencies). |
 | 3 World structure and area loading | The Crossing mode's place on the stack; Loading's task list. | A request for Crossing, if a crossing needs a load. Tasks for Loading, with progress and a result. | System 3 owns whether a crossing is seamless. If it is, there is no Crossing mode. |
-| 7 Heroes and party | In the combat room only: the call "restore party", as a task of the Loading that "Try again" asks for (rule 11b). | "Party down", which starts the stand-in Defeat. | Heroes and party owns when the party is down and what restoring does. Game flow owns the stand-in until 15 is written. |
-| 8 Hero actions | The world clock, on which readiness is measured. A place on the combat room's bare pause screen for the draught rows (its rule 24a). | Nothing | Hero actions owns what an act made from a menu costs (rule 14), and the draughts. |
+| 7 Heroes and party | In the combat room only: a request for the building step of the first party (its rules 20 and 22), as the first task of the room's launch and of the Loading that "Try again" asks for (rule 11b; ruling R69). No call of "restore party". | "Party down", which starts the stand-in Defeat. | Heroes and party owns when the party is down and how a party is built. Game flow owns the stand-in until 15 is written. |
+| 8 Hero actions | The world clock, on which readiness is measured. A place on the combat room's bare pause screen for the draught rows (its rule 24a). | In the combat room, the draught rows of its rule 24a, which the bare pause screen shows. | Hero actions owns what an act made from a menu costs (rule 14), and the draughts. |
 | 15 Rest shrines, defeat and return | Places on the stack for Rest and Defeat; a yes, "held" or no to a Defeat request (rule 8a). | Requests for those modes. The request to move Defeat from Watching to Menu (rule 2a). The base mode that follows defeat. | System 15 owns what defeat and rest do, and when Defeat's Watching phase ends. |
 | 27 Save and load | The mode on top, so it can decide when saving is allowed. Play time. | Tasks for Loading. | Save and load owns when a save may be made and what closing the game writes. |
 | 28 Settings | The option `pause_on_focus_loss` and its default. | The stored value. | Settings owns storage. |
-| 29 Interface foundation | Every announcement. The interface clock. A yes or no to each request. A request for the any-input "controller lost" notice when Pause is entered for that reason (rule 17). | Requests to enter, leave and swap the modes of screens. The Notice mode, at start-up. | Interface foundation owns how screens appear and stack on the display, and makes the display follow the stack. One open screen is one mode on Game flow's stack (`design/gdd/interface-foundation.md`, rules 19 to 24). |
-| 30 HUD | Every announcement. | Nothing | The HUD owns in which modes it shows. |
+| 29 Interface foundation | Every announcement. The interface clock. A yes or no to each request. A request for the any-input "controller lost" notice when Pause is entered for that reason (rule 17). | Requests to enter, leave and swap the modes of screens. The Notice mode, at start-up. Its kit, with which the notices of rules 17 and 18 and the combat room's bare screens (the pause screen and the stand-in Defeat's screen) are drawn (ruling R76). | Interface foundation owns how screens appear and stack on the display, and makes the display follow the stack. One open screen is one mode on Game flow's stack (`design/gdd/interface-foundation.md`, rules 19 to 24). |
+| 30 HUD | Every announcement. In the combat room, the stand-in Defeat's request to show the plates in its Watching phase (rule 11b; the HUD's rule 7; ruling R74). | Nothing | The HUD owns in which modes it shows. |
 | 31 Combat presentation and feedback | The world clock, slowed as asked. | Requests to slow the world (rule 7). | System 31 owns when and how much. |
 | 32, 33, 34, 35, 38, 39 (Hero menus, Map, Conversation and service screens, Title and system menus, People and conversation, Staged entrances) | A yes or no to each request; a "closed from outside" notice. | Their modes at start-up; requests to enter and leave. | Each owns its screen or scene and reads its own `open_` action (rule 16). A request for a screen's mode reaches Game flow through Interface foundation (its rule 19). System 39 names an entrance's performers and decides what skipping does. |
 | 36 Sound playback and mix | Every announcement, with the level in force. | Nothing | Sound playback owns what world sounds do when the world stops and starts, and whether music changes in a menu. |
@@ -773,12 +788,17 @@ once areas and saved games exist to be loaded.
 - **If a Stopped mode is entered over Defeat during Watching**: the stage
   clock holds, so the count of `party_down_hold` waits and goes on when
   that mode is left.
-- **If "Try again" is chosen**: Loading replaces the stack, the room's own
-  tasks and "restore party" run, and Loading ends in Exploring. Each Down
-  hero is raised by the restore, so Hero actions puts each raised hand in
-  Recovering for its `rise_time` (its rule 22); that time is counted on the
-  world clock once Exploring begins. The draught count starts again (Hero
-  actions, rule 24a).
+- **If "Try again" is chosen**: Loading replaces the stack and runs the
+  room's launch tasks: the party is built anew as at launch, then the room
+  is loaded and its creatures made; Loading ends in Exploring. No hero is
+  raised and no "hero raised" is announced, so no hand starts in
+  Recovering: Hero actions makes every hand Ready when the party is built
+  (its rule 30). Every hero has full health and mana, and the draught count
+  is back to `room_draughts` (Hero actions, rule 24a). No rise cue or line
+  plays behind the loading screen (ruling R69).
+- **If the stand-in Defeat is in its Watching phase**: the HUD shows the
+  four Down plates, because the stand-in asks for them (rule 11b; ruling
+  R74), though nothing else of the HUD shows in a Staged mode.
 - **If the load that "Try again" asks for fails or stalls**: rule 18
   applies. With no Title mode the message offers to try again or quit.
 - **If the controller is lost during the stand-in Defeat**: Defeat does not
@@ -810,12 +830,16 @@ without, but is better with.
 | 2 Party movement and camera | It depends on this | Hard. Moves on the world clock; a stick's turn uses `max_world_step`. Written: `design/gdd/party-movement-and-camera.md` names this document in return. |
 | 5 Interaction | It depends on this | Hard. Uses things only in Exploring. |
 | 27 Save and load | It depends on this | Hard. Hands tasks to Loading; reads the mode to decide when saving is allowed. |
-| 29 Interface foundation | It depends on this | Hard. Hears every announcement; uses the interface clock; asks for the modes of screens; adds the Notice mode. Written: `design/gdd/interface-foundation.md` names this document in return. |
+| 29 Interface foundation | Each depends on the other | It depends on this, hard: it hears every announcement, uses the interface clock, asks for the modes of screens and adds the Notice mode. This depends on it, soft: the notices of rules 17 and 18 and the combat room's bare screens (the pause screen and the stand-in Defeat's screen, rules 11 and 11b) are drawn with its kit; without it Game flow still works, but they have no look. Written: `design/gdd/interface-foundation.md` names both halves in return. Decided 2026-12-12 after the second cross-document run (ruling R76). |
 | 35 Title and system menus | It depends on this | Hard. Adds Title; draws the pause screen. |
 | 38 People and conversation | It depends on this | Hard. Adds Conversation. |
 | 39 Staged entrances | It depends on this | Hard. Adds Entrance and names its performers. |
 
-The seven systems that depend on this one match the systems index. More
+The seven systems that depend on this one match the systems index. This
+system itself depends on four written systems: on 1 Input and bindings,
+hard; on 29 Interface foundation, softly; and, in the combat room only,
+softly on 8 Hero actions and on 7 Heroes and party. Under ruling R76 the
+index's row 6 names all four. More
 relations came out of this design. The index lists those with 7, 8, 9, 10,
 12, 13, 30, 31 and 36 (rows 6, 8, 9, 10, 12, 13, 30, 31 and 36). Those with
 3, 15, 28 and 32 to 34, none of them written yet, are not in it:
@@ -830,11 +854,11 @@ relations came out of this design. The index lists those with 7, 8, 9, 10,
 | 36 Sound playback and mix | It depends on this | Hard, by its own document. Its rules 6 to 9 need the announcements, the level in force and the three clocks. Written: `design/gdd/sound-playback-and-mix.md`. |
 | 28 Settings | This would use it | Soft. Stores `pause_on_focus_loss`. Under the index's rule that systems join Settings' registry, this adds nothing to Settings' own list. |
 | 13 Creature roster and threat reading | It depends on this | Hard, and narrow. The times of its read, how long a creature is looked at and how long the words stay, are counted on the world clock. Written 2026-12-12: `design/gdd/creature-roster-and-threat-reading.md`, rule 18. |
-| 30 HUD | It depends on this | Hard. What the HUD shows follows the level in force and the form of the screen on top: whole while Running, the four plates only under a panel, nothing under a sheet or while Staged. Its own short timers run on the interface clock. Written 2026-12-12: `design/gdd/hud.md`, rules 7 and 37. |
+| 30 HUD | It depends on this | Hard. What the HUD shows follows the level in force and the form of the screen on top: whole while Running, the four plates only under a panel, nothing under a sheet or while Staged, except the plates a staged mode's owner asks for, as the stand-in Defeat does in its Watching phase (rule 11b; ruling R74). Its own short timers run on the interface clock. Written 2026-12-12: `design/gdd/hud.md`, rules 7 and 37. |
 | 9 Hits, damage and defence | It depends on this | Hard, by its own document (added 2026-12-10; `design/gdd/hits-damage-and-defence.md`, rule 27). Shots fly on the world clock, the rest after a stagger is measured on it, and a strike issued while the world is not Running is refused. The index now lists it. |
-| 8 Hero actions | It depends on this | Hard, by its own document. The index lists it. Readiness and recovery run on the world clock; a use from a menu is priced under rule 14 (its rule 24); a remembered press is emptied when the world stops (its rule 26). Written: `design/gdd/hero-actions.md`. |
+| 8 Hero actions | Each depends on the other | It depends on this, hard, by its own document. The index lists it. Readiness and recovery run on the world clock; a use from a menu is priced under rule 14 (its rule 24); a remembered press is emptied when the world stops (its rule 26). This depends on it, soft, in the combat room only: the bare pause screen shows the draught rows of its rule 24a; without them the screen has resume and quit alone. Written: `design/gdd/hero-actions.md`, which names both halves. Decided 2026-12-12 after the second cross-document run (ruling R76). |
 | 10 Conditions | It depends on this | Hard, by its own document. The index lists it. Every condition counts down on the world clock and holds while the world is stopped. Written: `design/gdd/conditions.md`. |
-| 7 Heroes and party | This depends on it | Soft, for the stand-in Defeat in the combat room only, until 15 is written: Game flow hears "party down" and calls "restore party" (rule 11b; `design/gdd/heroes-and-party.md`, rules 10 and 21, which names this document in return). Without it Game flow works, but the combat room has no Defeat. Decided 2026-12-12 at the cross-document review (ruling R36). |
+| 7 Heroes and party | This depends on it | Soft, for the stand-in Defeat in the combat room only, until 15 is written: Game flow hears "party down", and its "Try again", like the room's launch, asks for the building step of the first party (rule 11b; `design/gdd/heroes-and-party.md`, rules 10, 20 and 22, which names this document in return). No "restore party" is called. Without it Game flow works, but the combat room has no Defeat. Decided 2026-12-12 at the cross-document review (ruling R36); "Try again" builds the party anew since the second cross-document run (ruling R69). |
 
 The world clock is used by every system in the game world. Each world
 system's document says that it measures time by the world clock and names
@@ -999,11 +1023,13 @@ Rules for those screens:
 | Whether a crossing needs a load | 3 World structure and area loading (not yet written) | Its open decision | Rule dependency |
 | World sounds when the world stops | `design/gdd/sound-playback-and-mix.md` | Rules 6 to 9 | Ownership handoff |
 | A mode or a phase maps to one context; Defeat is Watching, then Menu | `design/gdd/input-and-bindings.md` | States and Transitions: a mode, or a phase of a mode, maps to one context, and Defeat's two phases are named (rule 2a) | Rule dependency |
-| "Party down" starts the stand-in Defeat; "Try again" calls "restore party" | `design/gdd/heroes-and-party.md` | Rules 10 and 21 | State trigger |
+| "Party down" starts the stand-in Defeat; "Try again", like the room's launch, builds the first party anew (ruling R69) | `design/gdd/heroes-and-party.md` | Rules 10, 20 and 22 | State trigger |
 | The draught rows on the combat room's bare pause screen | `design/gdd/hero-actions.md` | Rule 24a | Ownership handoff |
 | The any-input notice Game flow raises for "controller lost" | `design/gdd/interface-foundation.md` | Rule 24 | Rule dependency |
 | `max_world_step` stays at or under `think_interval`; a lower `think_interval` is held to `max_world_step` | `design/gdd/creature-behaviour.md` | Rule 3; Tuning Knobs, `think_interval` and the `max_world_step` row | Data dependency |
 | Requests to slow the world | `design/gdd/combat-presentation-and-feedback.md` | Its rule 48: a hero's fall (0.25 for 0.40 s), the death of a creature that mattered (0.35 for 0.30 s) and a telling blow on an open creature (0.50 for 0.10 s); formula 8 | Data dependency |
+| The stand-in Defeat asks for the four plates in its Watching phase | `design/gdd/hud.md` | Rule 7: a mode's owner may ask for the plates in a staged mode (ruling R74) | State trigger |
+| The notices of rules 17 and 18 and the combat room's bare screens are drawn with the interface kit | `design/gdd/interface-foundation.md` | Rules 10 and 24 (ruling R76) | Rule dependency |
 
 ## Acceptance Criteria
 
@@ -1236,9 +1262,11 @@ criterion says otherwise.
   still Watching; **WHEN** 1.5 s have passed, **THEN** "phase changed" is
   announced once with phase Menu and context Menu, and the screen shows
   "Try again" with focus and "Quit". **WHEN** "Try again" is chosen,
-  **THEN** on the next frame the stack holds Loading alone, and when its
-  tasks are done Exploring is on top and every hero's health and mana equal
-  their limits. **GIVEN** the Menu phase, **WHEN** "Quit" is chosen,
+  **THEN** on the next frame the stack holds Loading alone, its first task
+  builds the party (Heroes and party's rule 20) and the room's tasks follow
+  it, and when its tasks are done Exploring is on top, every hero's health
+  and mana equal their limits, "restore party" was never called and no
+  "hero raised" was announced (ruling R69). **GIVEN** the Menu phase, **WHEN** "Quit" is chosen,
   **THEN** the game begins closing in that frame. **GIVEN** a Stopped test
   overlay entered over Defeat 0.5 s into Watching and left 2 s later,
   **THEN** the Menu phase begins 1.0 s of stage clock after it was left.
@@ -1249,6 +1277,21 @@ criterion says otherwise.
   on top of Pause within three frames of the loss. **WHEN** a key on the
   keyboard is pressed, **THEN** the notice is left, Pause is on top, and
   nothing else happens.
+- [ ] **AC-42** (rule 11b, an attempt starts as the first did, Integration,
+  with Heroes and party and Hero actions) **GIVEN** the combat room after
+  its launch, **WHEN** the order of Loading's tasks is logged, **THEN** the
+  party is built before the room is loaded and its creatures made. **GIVEN**
+  a party that fell with two draughts used and one hero staggered, **WHEN**
+  "Try again" is chosen and Loading ends, **THEN** the same tasks ran in the
+  same order, in the first frame of Exploring every hand is Ready, every
+  hero has full health and mana, no hero has a modifier but those the
+  building step adds, the draughts left are `room_draughts` (2), and no
+  rise cue or rise line was asked for during Loading (ruling R69).
+- [ ] **AC-43** (rule 11b, the plates in Watching, UI, with the HUD)
+  **GIVEN** the combat room, **WHEN** the fourth hero goes Down and the
+  stand-in Defeat is in its Watching phase, **THEN** a retained screenshot
+  taken 0.1 s and one taken 1.4 s into Watching each show the HUD's four
+  plates in their Down shape over the still world (ruling R74).
 
 **Not covered by a criterion, and why**
 
@@ -1296,3 +1339,6 @@ answer.
 | Why is `slow_max_duration` 1.0 s? | Coordinating agent | At the cross-document review | Decided 2026-12-12 at the cross-document review (ruling R41): the reason now cites Combat presentation and feedback's three slowed moments, 0.40, 0.30 and 0.10 s (formula 3). No rule changed. Stands until the owner overrules it |
 | Who raises the "controller lost" notice? | Coordinating agent | At the cross-document review | Decided 2026-12-12 at the cross-document review (ruling R42): Game flow, when it enters Pause for that reason (rule 17, AC-41). Stands until the owner overrules it |
 | Which modes does the combat room have? | Coordinating agent | After the second review | Decided 2026-12-12 after the second review (ruling R60): six, Boot, Loading, Exploring, Pause, Defeat (the stand-in) and Notice, which Interface foundation adds at start-up (its rule 24). The "controller lost" notice, the stall notice and the offer after a failed load are Notices (rules 11, 11b and 18; AC-12, AC-36). Stands until the owner overrules it |
+| What do the tasks of "Try again" do to the party? | Coordinating agent | After the second cross-document run | Decided 2026-12-12 after the second cross-document run (ruling R69): "Try again" calls no "restore party". Its Loading tasks are the combat room's launch tasks in the same order: build the party as at launch (Heroes and party's building step, with the first party of its rule 22), then load the room and make its creatures. Every attempt starts as the first did: every hand Ready, full health and mana, no modifier, no stagger rest, no steadied time, draughts back to `room_draughts`, and no "hero raised" (rule 11b; AC-40, AC-42). This replaces the "restore party" of the R36 row above. Stands until the owner overrules it |
+| What shows while the stand-in Defeat is in its Watching phase? | Coordinating agent | After the second cross-document run | Decided 2026-12-12 after the second cross-document run (ruling R74): the stand-in asks the HUD for its plates, as the HUD's rule 7 allows a mode's owner to ask, so the four Down plates show for the whole of `party_down_hold` (rule 11b; AC-43). Stands until the owner overrules it |
+| Which written systems does Game flow itself depend on? | Coordinating agent | After the second cross-document run | Decided 2026-12-12 after the second cross-document run (ruling R76): besides 1 Input and bindings (hard) and 7 Heroes and party (soft, combat room), softly on 29 Interface foundation, whose kit draws the notices of rules 17 and 18 and the combat room's bare screens, and softly on 8 Hero actions in the combat room only, for the draught rows of its rule 24a (Dependencies). Stands until the owner overrules it |

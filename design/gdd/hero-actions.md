@@ -327,7 +327,7 @@ knows nothing else about where a row came from.
 | `wind_up` | Seconds from the press to the release | `wind_up_min` (0.15) to `wind_up_max` (3.0) |
 | `hold` | Seconds the act lasts after the release | 0 to `act_hold_max` (10.0) |
 | `recovery` | Seconds from the end of the act to ready, before haste | `recovery_floor` (0.3) to `recovery_max` (6.0) |
-| `whiff_scale` | What a whiff multiplies the recovery by (rule 17) | 1.0 to 2.0 |
+| `whiff_scale` | What a whiff multiplies the recovery by (rule 17) | 1.0 to 1.5 (Tuning Knobs) |
 | `feet` | What the party's walking speed is multiplied by during the wind-up (rule 19) | `feet_scale_min` (0.3) to 1.0 |
 | `effect` | What the release does: `strike` or `cover` | One of the two |
 | The strike | For a strike: every field of Hits, damage and defence's rule 5 except the striker, the side, the reason and the label, with the numbers of its shape (its rules 7 to 9) | That document's limits. The shape is reach, shot or burst |
@@ -426,6 +426,10 @@ whiff, and the recovery that follows is multiplied by the act's
   of what it hit, or says that it touched nothing (its rule 26). That answer
   decides.
 - A blow that lands on a receiver immune to it is not a whiff. It landed.
+- Nor is a strike on a receiver that died or went Down earlier in the same
+  frame: that receiver is still touched by the frame's later strikes and
+  takes nothing from them (Hits, damage and defence, rule 27; decided
+  2026-12-12 after the second cross-document run, ruling R72).
 - A shot is never a whiff here. Whether it hits is not known when the
   recovery begins. The arrow that misses has cost its wind-up, its recovery
   and its opening.
@@ -563,6 +567,10 @@ review (ruling R37).
   belong to the party and not to one hero. An attempt starts when the room
   is loaded, at launch or by Game flow's "Try again" (its rule 11b), and
   the count is set back to `room_draughts` then. Draughts are not saved.
+  "Try again" builds the party anew, as the launch does, and calls no
+  "restore party": rule 30 makes every hand Ready, and no "hero raised" is
+  announced, so no hand starts the attempt Recovering for `rise_time`
+  (decided 2026-12-12 after the second cross-document run, ruling R69).
 - The combat room's pause screen (Game flow's bare pause screen, its rule
   11's notes) has one row for each hero, in slot order: "Draught for
   <name>". The pause screen is the only way to use a draught, so the world
@@ -576,6 +584,10 @@ review (ruling R37).
   limit, rounded down and at least 1 (formula 7). A Down hero is raised by it (Heroes and party, rule
   9), and rule 22 then puts the raised hero's hand in Recovering for
   `rise_time`. A Standing hero gains the health, up to the limit.
+- For a Down hero the event announced is the raise: Heroes and party
+  announces "hero raised", with the health change. What is heard is Combat
+  presentation's: a raise plays the rise cue and not the heal cue (its
+  rule 37).
 - The use is refused, nothing is charged, no draught is taken and the
   reason is shown on the pause screen, in this order of checks: nobody is
   up (`nobody_up`); no draught is left (`no_draughts`); the named hero is
@@ -688,9 +700,10 @@ happens.
   wind-up that had not yet ended.
 
 **30. What is saved.** Nothing. A hand is not kept across a save. When a
-party is built, from a new game or from a save, every Standing hero's hand
-is Ready, every Down hero's hand is Down, and the first ready hero in slot
-order is up. What fills the slots is rebuilt by the systems
+party is built, from a new game, from a save, or in the combat room at
+launch or on Game flow's "Try again" (its rule 11b; ruling R69), every
+Standing hero's hand is Ready, every Down hero's hand is Down, and the
+first ready hero in slot order is up. What fills the slots is rebuilt by the systems
 that own the sources.
 
 **31. The first party's acts.** Until weapons, skills and spells exist, the
@@ -826,7 +839,7 @@ Dependencies).
 |--------|----------|-----------|------|
 | 1 Input and bindings | `attack`, `quick_spell`, `hero_previous`, `hero_next`, `hero_pick_1` to `hero_pick_4`: pressed, with times on the interface clock (not used here: rule 8), in the order they happened | Nothing | 7, 8, 9, 10, 29 |
 | 2 Party movement and camera | The party body's place and facing; the view line and the view's own point | A modifier on `party_walk_speed`, through Heroes and party, only for an act whose `feet` is below 1.0 | 14, 19 |
-| 6 Game flow | The world clock; whether the world is Running | Nothing | 2, 12, 24, 26 |
+| 6 Game flow | The world clock; whether the world is Running; in the combat room, the choice of a draught row on its bare pause screen | In the combat room, the draught rows for its bare pause screen, with the draughts left and the reason a row is refused (ruling R76) | 2, 12, 24, 24a, 26 |
 | 7 Heroes and party | Standing or Down; "hero down", "hero raised"; each hero's slot and name; final Quickness, as edge; "party ready" | "Spend mana"; one stat, `haste`, added to its catalogue; the modifier of rule 19 | 3, 13, 16, 19, 22, 27, 30 |
 | 9 Hits, damage and defence | The answer to each strike: the list of hits, or that it touched nothing; "staggered" for a hero | One strike at each release; which hero is covering, as it begins and ends | 13, 14, 17, 18, 20, 23 |
 | 10 Conditions | Whether a hero carries `no_acts` or `no_spells`; "mark gained", "mark lost" | A request to lay the condition a hit carries, with the hit's entry and the strike's shape | 3, 7, 18, 20, 21 |
@@ -905,12 +918,12 @@ The recovery_time formula is defined as:
 |----------|------|-------|--------|-------------|
 | recovery | float | 0.3–6.0 s | data file | The act definition's `recovery` |
 | haste | int | -50–50 | calculated | The hero's final `haste`, read when the recovery begins (rule 16) |
-| whiff | float | 1.0–2.0 | data file / calculated | The definition's `whiff_scale` if the act was a whiff (rule 17); otherwise 1.0. Always 1.0 for a broken or a fizzled act |
+| whiff | float | 1.0–1.5 | data file / calculated | The definition's `whiff_scale` if the act was a whiff (rule 17); otherwise 1.0. Always 1.0 for a broken or a fizzled act |
 | recovery_floor | float | 0.2–0.5 s | data file | The shortest recovery. First value 0.3 |
 | recovery_cap | float | 6.0–12.0 s | data file | The longest recovery one act can cost. First value 8.0 |
 
 **Output Range:** 0.3 to 8.0 s. Without the cap the extreme inputs
-(recovery 6.0, haste -50, whiff 2.0) would give 18 s; the cap is the same
+(recovery 6.0, haste -50, whiff 1.5) would give 6.0 × 1.5 × 1.5 = 13.5 s; the cap is the same
 eight seconds that Conditions allows a condition to bar a hero
 (`hero_bar_time_max`), so no single thing takes a hand for longer than
 that.
@@ -1130,7 +1143,9 @@ formulas above as written in this file.
 - **If two heroes' wind-ups end in the same frame**: the releases happen in
   slot order, and Hits, damage and defence resolves the two strikes in that
   order (its rule 27). If the first takes down the only creature in reach,
-  the second touches nothing and is a whiff.
+  the second still touches it and takes nothing from it, and is not a
+  whiff (rule 17; ruling R72, which replaces the earlier reading that it
+  was one).
 - **If a wind-up would end while the world is stopped**: it does not. The
   clock holds, and the release comes in the first Running frame in which
   the wind-up's time has been reached. No strike is ever issued to a
@@ -1139,6 +1154,9 @@ formulas above as written in this file.
   time**: every hand loses the same time. A wind-up is never skipped over.
 - **If a reach lands only on a receiver that is immune to it**: it is not a
   whiff (rule 17). The recovery is the ordinary one.
+- **If a reach lands only on a receiver that died or went Down earlier in
+  the same frame**: it is not a whiff either; the receiver is touched and
+  takes nothing (rule 17; ruling R72). The recovery is the ordinary one.
 - **If Hits, damage and defence refuses a strike** (a fault in the data, or
   a shot beyond its `max_shots`): the refusal is reported. The act counts
   as released: its mana stays spent and its recovery runs in full, with no
@@ -1271,7 +1289,9 @@ formulas above as written in this file.
 
 The systems index lists the seven systems this one depends on (row 8: 1,
 2, 6, 7, 9, 10, and 29 softly) and nine that depend on it (rows 11, 12, 13,
-17, 18, 22, 30, 31 and 41; 12 and 13 softly). Rows marked *proposed* are
+17, 18, 22, 30, 31 and 41; 12, 13, 17 and 41 softly; the index is being
+corrected to match this table). Game flow also depends on this one softly,
+in the combat room only (ruling R76). Rows marked *proposed* are
 not in the index and are for the next mapping pass to take or refuse.
 
 | System | Direction | Nature |
@@ -1281,7 +1301,7 @@ not in the index and are for the next mapping pass to take or refuse.
 | 7 Heroes and party | This depends on it | Hard. Standing and Down, slots, "spend mana", Quickness as edge, the stat catalogue and the building step (`design/gdd/heroes-and-party.md`, rules 4, 6, 8, 9, 12 to 16, 19, 20 and 22). In the combat room, "change health" for a draught, which raises a Down hero (rule 24a). |
 | 9 Hits, damage and defence | This depends on it | Hard. Takes every strike, answers with the list of hits, announces a stagger, honours cover (`design/gdd/hits-damage-and-defence.md`, rules 5 to 9, 14, 21, 26 and 27). |
 | 10 Conditions | This depends on it | Hard. The marks `no_acts` and `no_spells`; the call to lay what a hit carries (`design/gdd/conditions.md`, rules 5, 6, 14, 15 and 18). |
-| 6 Game flow | This depends on it | Hard. Every clock here is the world clock, and a use from a menu is its rule 14 (`design/gdd/game-flow.md`, rules 4, 5, 7 and 14). In the combat room the draught rows of rule 24a sit on its bare pause screen, and its "Try again" starts a new attempt (its rules 11 and 11b). The index lists it. |
+| 6 Game flow | Each depends on the other | This depends on it, hard: every clock here is the world clock, and a use from a menu is its rule 14 (`design/gdd/game-flow.md`, rules 4, 5, 7 and 14). In the combat room its "Try again" starts a new attempt, with the party built anew (its rules 11 and 11b; ruling R69). The index lists it. It depends on this, soft, in the combat room only: its bare pause screen shows the draught rows of rule 24a (its rule 11's notes and Dependencies). Decided 2026-12-12 after the second cross-document run (ruling R76); the index's row 6 names it under that ruling. |
 | 29 Interface foundation | This depends on it | Soft. Names and reasons come from text keys in a new group, `act.` (`design/gdd/interface-foundation.md`, rule 32). The index lists it. |
 | 36 Sound playback and mix | Neither depends on the other | This system plays nothing. Its cues are requirements that 30 and 31 turn into definitions and ask for (`design/gdd/sound-playback-and-mix.md`, rules 5, 10, 20 and 21). |
 | 11 Spells and schools | It depends on this | Hard. A spell is cast as an act: it supplies the definition and this system runs it. |
@@ -1585,7 +1605,7 @@ the plates, and a player who cannot spare a glance can hear the party.
 | The world may be slowed, and the hands slow with it | `design/gdd/game-flow.md` | Rule 7 | Rule dependency |
 | Nothing is queued while the world is stopped; a use from a menu has a price set here | `design/gdd/game-flow.md` | Rule 14 | Ownership handoff |
 | A fight is not a mode | `design/gdd/game-flow.md` | Rule 13 | Rule dependency |
-| The combat room's bare pause screen carries the draught rows; "Try again" starts a new attempt at the room | `design/gdd/game-flow.md` | Rule 11's notes; rule 11b | Ownership handoff |
+| The combat room's bare pause screen carries the draught rows; "Try again" starts a new attempt at the room, with the party built anew (ruling R69) | `design/gdd/game-flow.md` | Rule 11's notes; rule 11b | Ownership handoff |
 | A draught changes health, raising a Down hero; the amount applied is held to the limit | `design/gdd/heroes-and-party.md` | Rules 8 and 9; formula 6 | Rule dependency |
 | The walking speed is a stat with a floor; an act slows the feet only by a modifier | `design/gdd/party-movement-and-camera.md` | Rule 5; `walk_speed_base`, `walk_speed_min` | Data dependency |
 | The view line, and what any system may read each frame | `design/gdd/party-movement-and-camera.md` | Rules 21 and 22 | Data dependency |
@@ -1783,8 +1803,9 @@ criteria.
   1.352 s after the release. **WHEN** Wenna looses, **THEN** she is ready
   0.864 s after it. **GIVEN** a test act with a recovery of 0.4 and a hero
   with `haste` 50, **THEN** the recovery is 0.3 s. **GIVEN** a test act
-  with a recovery of 6.0 and a `whiff_scale` of 2.0, a hero with `haste`
-  -50 and nothing in reach, **THEN** the recovery is 8.0 s.
+  with a recovery of 6.0 and a `whiff_scale` of 1.5, a hero with `haste`
+  -50 and nothing in reach, **THEN** the recovery is 8.0 s (13.5 s held to
+  the cap).
 - [ ] **AC-27** (rule 16, Logic) **GIVEN** Corm 0.5 s into the recovery
   after `hew`, **WHEN** a modifier of +50 is put on his `haste`, **THEN**
   he is still ready 1.8 s after that release. **WHEN** he then lands `hew`
@@ -2009,12 +2030,27 @@ criteria.
 - [ ] **AC-59** (rule 24a, a new attempt, Integration, with Game flow)
   **GIVEN** both draughts used and the party then Down, **WHEN** Game
   flow's "Try again" has loaded the room again, **THEN** 2 draughts are
-  left.
+  left, in the first frame of Exploring every hero's hand is Ready and
+  Aldith is up, and no "hero raised" was announced during the load, so no
+  hand is Recovering for `rise_time` (rule 30; ruling R69).
+- [ ] **AC-60** (rule 17, a receiver fallen in the same frame, Integration,
+  with Hits, damage and defence) **GIVEN** Aldith's `cut` and Corm's `hew`
+  released in one frame on one stand-in creature, with `cut` issued first
+  and killing it, **WHEN** that frame runs, **THEN** the `hew` touches the
+  creature and takes nothing from it, "act released" for Corm says it was
+  not a whiff, and his recovery is the ordinary 1.8 s, not 2.25 s
+  (ruling R72).
+- [ ] **AC-61** (rule 24a, a raise, Integration, with Heroes and party)
+  **GIVEN** the setup of AC-57, **WHEN** "Draught for Tobin" is chosen,
+  **THEN** Heroes and party announces "health changed" (0 to 14) and
+  "hero raised" for Tobin, once each, and nothing in this system asks for a
+  heal cue.
 
 **What the QA lens found**
 
 - Every rule from 1 to 31, rule 24a, and every formula from 1 to 7 has a
-  criterion (rule 24a and formula 7 by AC-57 to AC-59).
+  criterion (rule 24a and formula 7 by AC-57 to AC-59 and AC-61; rule 17's
+  receiver fallen in the same frame by AC-60).
   Rule 4's "being up changes nothing else" is covered only through AC-25
   and AC-36, which show that cover and chance alone decide who takes a
   blow. Rule 10's "no command needs two buttons" is a reading of Input and
@@ -2083,6 +2119,10 @@ until the owner overrules it.
 | Cross-document review 3: where shots and falls sit in the frame. | Coordinating agent | At the cross-document review | Decided 2026-12-12 at the cross-document review (ruling R40): in the movement step, bodies move, then shots step and resolve, then landings are charged; Heroes and party's count comes after all of it (rule 29). Stands until the owner overrules it |
 | Cross-document review 4: how another document's formula is cited. | Coordinating agent | At the cross-document review | Decided 2026-12-12 at the cross-document review (ruling R44): by that document's own name, "formula 2, `edge`" (Cross-References). Stands until the owner overrules it |
 | Second review: is the automatic change of who is up heard? | Coordinating agent | After the second review | Decided 2026-12-12 after the second review (ruling R61, following R38): the HUD's tick plays on every change of who is up, the one after an act included, unless the HUD's `up_cue_auto` is Off (Visual/Audio Requirements, "Up changed"). Stands until the owner overrules it |
+| Second cross-document run 1: what does "Try again" do to the hands? | Coordinating agent | After the second cross-document run | Decided 2026-12-12 after the second cross-document run (ruling R69): "Try again" builds the party anew, as the room's launch does, and calls no "restore party", so rule 30 makes every hand Ready, no "hero raised" is announced, and the draughts are back to `room_draughts` (rules 24a and 30; AC-59). Stands until the owner overrules it |
+| Second cross-document run 2: is a strike on a receiver that fell earlier in the same frame a whiff? | Coordinating agent | After the second cross-document run | Decided 2026-12-12 after the second cross-document run (ruling R72): no. The receiver is still touched and takes nothing, as an immune receiver is not a whiff (rule 17, Edge Cases; AC-60). Stands until the owner overrules it |
+| Second cross-document run 3: does Game flow depend on this system? | Coordinating agent | After the second cross-document run | Decided 2026-12-12 after the second cross-document run (ruling R76): yes, softly and in the combat room only, for the draught rows of rule 24a on its bare pause screen (Dependencies). Stands until the owner overrules it |
+| Second cross-document run 4: what does a draught that raises a hero announce, and which range does `whiff_scale` have? | Coordinating agent's fix list | After the second cross-document run | Decided 2026-12-12 after the second cross-document run, by the agent team; the owner may overrule. (a) The raise is the event announced, "hero raised", with the health change; what is heard is Combat presentation's, whose rule 37 plays the rise cue and not the heal cue (rule 24a; AC-61). (b) `whiff_scale` is 1.0 to 1.5 wherever it is given, as Tuning Knobs gives it; no rule needs more than the first value 1.25 (rule 11's table, formula 2, AC-26) |
 
 Of the relations found while writing, the systems index now lists the
 dependencies on 6 Game flow and, softly, on 29 Interface foundation (row

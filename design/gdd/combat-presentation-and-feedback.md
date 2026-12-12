@@ -144,6 +144,7 @@ creatures (12 and 13 list them), and the mix (36). It owns:
   9 and 10);
 - the definition of every fighting sound (rule 46);
 - what an act leaves in the world: the arc, the arrow, the ring, the burst;
+- the moving lights its looks carry (rule 10a);
 - what a blow does to what it strikes: pieces, dust, sparks;
 - the mark at the edge of the picture for a blow on the party;
 - the view kick, the slowed moment and every vibration asked for;
@@ -209,7 +210,9 @@ chip, a scrap, a clod, a drop, a spark, a puff of dust, a tongue of fire.
   face the view, with a hard or dithered edge. They do not blend smoothly
   into the picture.
 - There is no glow, no trail that smears, no coloured outline, no wash over
-  the picture and no flash of the whole picture.
+  the picture and no flash of the whole picture. A look of fire or of magic
+  may carry a light that falls on the world round it (rule 10a); that is
+  light falling on things, not a glow drawn on one.
 - A shot throws a moving shadow. A piece smaller than `shadow_min`, 0.15 m,
   throws none.
 - Nothing fades. A piece is there, and then it is not.
@@ -256,15 +259,15 @@ noise of the fight but never a creature's wind-up.
 actions, rule 11). It chooses the act's wind-up sound, its release sound,
 its whiff sound and what it leaves in the world. There are seven.
 
-| `look` | Wind-up sound | Release sound | Whiff (rule 17) | Left in the world |
-|---|---|---|---|---|
-| `swing_light` | A short draw of breath and a creak of leather, rising | A quick cut of air | `act.whiff.light` | A slanting arc of 3 cards |
-| `swing_heavy` | A long strain, low, tightening | A heavy rush | `act.whiff.heavy` | An arc of 4 cards from overhead down |
-| `swing_wide` | A turning scrape that gathers | A long sweep of air | `act.whiff.heavy` | A flat arc of 5 cards across the whole stroke |
-| `staff` | A dry rattle of wood, quickening | A knock of wood on air | `act.whiff.light` | A straight thrust of 2 cards |
-| `bow` | The string drawn: a rising hum | The string let go | None: a spent shot plays only its `shot.spent.*` sound (rule 15) | The arrow (rule 15) |
-| `cast` | A gathering hiss, as of kindling catching | A dull cough of fire | None: the burst's `burst.fire` plays at its release whether or not it meets anything (rule 16) | The ring, then the burst (rule 16) |
-| `ward` | Wood and iron lifted | The shield set: one firm knock | None: a cover act strikes nothing, so it never whiffs | Nothing; the shield sign is the HUD's |
+| `look` | Wind-up sound | Release sound | Whiff (rule 17) | Left in the world | Light (rule 10a) |
+|---|---|---|---|---|---|
+| `swing_light` | A short draw of breath and a creak of leather, rising | A quick cut of air | `act.whiff.light` | A slanting arc of 3 cards | None |
+| `swing_heavy` | A long strain, low, tightening | A heavy rush | `act.whiff.heavy` | An arc of 4 cards from overhead down | None |
+| `swing_wide` | A turning scrape that gathers | A long sweep of air | `act.whiff.heavy` | A flat arc of 5 cards across the whole stroke | None |
+| `staff` | A dry rattle of wood, quickening | A knock of wood on air | `act.whiff.light` | A straight thrust of 2 cards | None |
+| `bow` | The string drawn: a rising hum | The string let go | None: a spent shot plays only its `shot.spent.*` sound (rule 15) | The arrow (rule 15) | None: an arrow carries no light |
+| `cast` | A gathering hiss, as of kindling catching | A dull cough of fire | None: the burst's `burst.fire` plays at its release whether or not it meets anything (rule 16) | The ring, then the burst (rule 16) | Yes, on the burst of fire: see rule 10a's table |
+| `ward` | Wood and iron lifted | The shield set: one firm knock | None: a cover act strikes nothing, so it never whiffs | Nothing; the shield sign is the HUD's | None |
 
 The eight first acts: `cut` is `swing_light`; `hew` is `swing_heavy`;
 `sweep` is `swing_wide`; `rap` is `staff`; `loose` and `hamstring` are
@@ -292,6 +295,55 @@ the wind-up pose, the wind-up and release sounds and the trace of rule 40.
 - A new kind may reuse a look. A new act that fits none adds a row here.
 - The pose itself is the roster's asset. This table says what family it is
   in, so that the pose and the sound are made as one thing.
+- None of these seven looks carries a light (rule 10a): they are blows of
+  bodies, and the sling's stone is a stone. A later creature's look of fire
+  or of magic carries one, by rule 10a.
+
+**10a. Lights that move.** A look (a shot's, a burst's or an effect's) may
+carry a light. The owner asked for it on 2026-12-12 (Open Questions). A
+light is data on the look, in four fields:
+
+- `light_colour`: its colour;
+- `light_reach`: how far it lights, in metres;
+- `light_strength`: how bright it is at its carrier;
+- `light_fade`: in seconds, the time it takes to go out when its carrier
+  ends.
+
+What it does:
+
+- **It follows its carrier**, the shot, the burst or the effect, for as long
+  as the carrier lasts, and then goes out over its `light_fade`.
+- **It casts no shadow.** It lights the world and creatures as any light
+  does; it is not a glow drawn on, over or under a creature, so rule 6 is
+  kept.
+- **It is never the only sign of anything.** Every tell, hit and condition
+  reads without it, by the pictures and sounds of the other rules here.
+- **At most `fx_lights_max`, 6, are drawn at once.** When more are asked
+  for, the ones nearest the eye are drawn. A light that loses its place goes
+  out over its own `light_fade`; none goes out at once. At 0 none is drawn,
+  and the game must read the same.
+- **What the picture can afford is not settled here.** How many moving
+  lights the picture can afford, and how they are drawn, is 4 Period
+  rendering's to settle, within what the rendering decision record
+  (`docs/architecture/adr-0002-rendering-path.md`) measures. That record
+  today lights a place with no engine light but the sun's shadow, so
+  `fx_lights_max` is a first value until Period rendering admits these
+  lights and measures their cost.
+- **Which looks carry one.** Looks of fire and of magic carry a light from
+  the start; arrows and stones carry none (rule 9's and rule 10's tables).
+- **The light the party carries** (a torch spell) is not a look of this
+  system. It belongs to 11 Spells and schools. It is one more light, always
+  drawn, and is not counted in `fx_lights_max`.
+
+The first values, for the combat room to correct:
+
+| Look that carries a light | `light_colour` | `light_reach` | `light_strength` | `light_fade` |
+|---|---|---|---|---|
+| The burst of fire of `cast` (rule 16; `kindle`) | A warm orange, as of embers | 6 m (4 to 8 m) | Set by eye in the combat room; no figure yet | 0.3 s (0.2 to 0.4 s) |
+| Any later look of fire or of magic (11 Spells and schools) | Its own, in words on the look: warm for fire | 4 to 8 m | Set by eye | 0.2 to 0.4 s |
+
+Whether the ring of rule 16 carries a light while a burst is wound up is
+not decided (Open Questions); until it is, it carries none.
 
 **11. A wind-up sound is built to its length.** "The player should be able
 to time the release by ear" (Hero actions). So every wind-up sound, a
@@ -521,6 +573,18 @@ the start. The game is made to be read without it.
 left or the right edge of the picture, on the side the blow came from. It
 answers one question: which way do I turn?
 
+- **What a blow is.** A blow is a hit of a reach, shot or burst strike (the
+  reason words `blow`, `shot` and `blast` on "strike resolved") whose harm
+  is above 0. This is the HUD's definition (ruling R49). Rules 29 to 33,
+  the edge mark, the sound of the blow, the cry, the view kick and the
+  vibration for a blow, are for blows only. A direct strike gets none of
+  them: a strike with the reason `fall` has rule 38; one with the reason
+  `return` has nothing of its own (ruling R48); one with the reason
+  `poison` has the condition's tick (rule 44). The causes of rules 32 and
+  33 that are not blows (a stagger, a fall, a hard landing) come from their
+  own rules (34, 36 and 38). What a trap's strike shows is decided in the
+  traps' document.
+
 - **What it is.** A wedge of dark iron standing in from the edge, point
   inward. It is an interface piece and stands on Interface foundation's
   edge frame. It is not red, and nothing washes over the picture.
@@ -679,7 +743,9 @@ Two heroes who fall in one frame make one `hero.fall`, two voices, one kick
 and one slowed moment. What follows when the last hero falls is Game
 flow's. In the combat room it is Game flow's stand-in Defeat (its rule
 11b): the world stops, and a bare screen offers "Try again" and "Quit".
-After the combat room it is the Defeat of 15 Rest shrines, defeat and
+"Try again" builds the party anew, as at launch, and announces no "hero
+raised", so no rise cue or line plays behind the loading screen (ruling
+R69). After the combat room it is the Defeat of 15 Rest shrines, defeat and
 return, which replaces the stand-in when it is written.
 
 **37. Rising, mending, and a raised attribute.**
@@ -688,16 +754,27 @@ return, which replaces the stand-in when it is written.
   line. It climbs in pitch where the fall drops, and is short. It must
   never be taken for a fall. Both are heard when the hero is raised from
   a menu while the world is stopped: `hero.rise` is an Interface sound, and
-  the rise line is on the interface clock (rule 46).
+  the rise line is on the interface clock (rule 46). The health that the
+  raise itself gives plays no `hero.heal`: the rise cue and line are its
+  sound.
 - Health gained: `hero.heal`, soft, at most once in 0.5 s for a hero.
 - An attribute raised: `hero.attr_raised`, a small bright cue. It is listed
   here, though it is no part of a fight, so that every sound of a hero's
   state is in one list. The HUD's message is its visible equal.
 
 **38. A hard landing.** A strike with the reason `fall` (Hits, rule 23),
-known by the reason word that "strike resolved" carries (ruling R24), plays
+known by the reason word that "strike resolved" carries (ruling R24), on a
+hero, plays
 `party.land_hard`, tips the view forward, shakes the controller and draws
 cries by rule 31, as a solid strike on each hero it hurt (formula 5). It has no side, so it puts no mark on the edge.
+This is for heroes only (ruling R67). A creature that falls is struck with
+the reason `fall` too (Creature behaviour, rule 37), and it is harm with
+no blow: it makes no landing sound, no kick, no shake and no cry, and,
+since it is not a blow (rule 29), no hit effect or hit sound of rule 23
+and no chip of rule 28. What is heard of it is what rule 39 gives the
+creature by its own rules: its hurt sound if the harm takes it into Hurt,
+its death sound if it dies. What is seen is its own body landing, and the
+roster's poses.
 A return to safe ground that costs health is a strike with the reason
 `return` (Hits, rule 23): it plays no landing and has no sound of its own
 (ruling R48).
@@ -836,12 +913,12 @@ and 16; ruling R58).
 
 | Name | Group | Importance | Placed | Limits | Visible equal | Rule |
 |---|---|---|---|---|---|---|
-| `act.<look>.windup`, 7 | Effects | Action | Slot | 1 to a hero | | 13 |
-| `act.crest` | Effects | Action | Slot | 1 to a hero | | 11 |
+| `act.<look>.windup`, 7 | Effects | Action | Slot | 1 to a hero; `min_gap` 0 | | 13 |
+| `act.crest` | Effects | Action | Slot | 1 to a hero; `min_gap` 0 | | 11 |
 | `act.<look>.release`, 7 | Effects | Action | Slot | | | 14 to 16, 20 |
 | `act.whiff.light`, `act.whiff.heavy` | Effects | Action | Slot | | | 17 |
 | `act.fizzle` | Effects | Action | Slot | | | 18 |
-| `act.break` | Interface | Tell | Slot | | The plate's broken shape | 19 |
+| `act.break` | Interface | Tell | Slot | `min_gap` 0 | The plate's broken shape | 19 |
 | `hero.ready.1` to `hero.ready.4` | Interface | Tell | Slot | 1 each | The plate's ready shape | 21 |
 | `ward.blow` | Effects | Action | Slot | 0.06 s | | 20 |
 | `ward.lower` | Effects | Detail | Slot | | | 20 |
@@ -858,12 +935,12 @@ and 16; ruling R58).
 | `voice.<set>.hurt` | Voices | Action | Slot | Rule 31 | | 31 |
 | `voice.<set>.fall` | Voices | Tell | Slot | | The plate's Down shape | 36 |
 | `voice.<set>.rise` | Voices | Action | Slot | | | 37 |
-| `hero.stagger` | Interface | Tell | Slot | | The plate's reel, or the cleat | 34 |
-| `hero.band_hurt` | Interface | Action | Slot | `band_cue_gap` | | 35 |
-| `hero.band_grave` | Interface | Tell | Slot | `band_cue_gap` | The plate's bitten edge | 35 |
-| `hero.fall` | Interface | Critical | Flat | 1; 0.5 s | The plate's Down shape | 36 |
-| `hero.rise` | Interface | Tell | Slot | | The plate, standing again | 37 |
-| `hero.heal` | Interface | Detail | Slot | 0.5 s to a hero | | 37 |
+| `hero.stagger` | Interface | Tell | Slot | `min_gap` 0 | The plate's reel, or the cleat | 34 |
+| `hero.band_hurt` | Interface | Action | Slot | `band_cue_gap` to a hero; `min_gap` 0 | | 35 |
+| `hero.band_grave` | Interface | Tell | Slot | `band_cue_gap` to a hero; `min_gap` 0 | The plate's bitten edge | 35 |
+| `hero.fall` | Interface | Critical | Flat | 0.5 s to a hero; `min_gap` 0 | The plate's Down shape | 36 |
+| `hero.rise` | Interface | Tell | Slot | `min_gap` 0 | The plate, standing again | 37 |
+| `hero.heal` | Interface | Detail | Slot | 0.5 s to a hero; `min_gap` 0 | | 37 |
 | `hero.attr_raised` | Interface | Action | Slot | | | 37 |
 | `<kind>.idle`, `.wary`, `.hunt`, `.open`, `.reel`, `.hurt`, `.failing`, `.giveup`, `.death` | Effects | Rule 39 | Placed | `.failing`: 2 in all | Rule 39 | 39 |
 | `<kind>.<act>.windup`, `.release`, `.whiff` | Effects | Tell, Action, Action | Placed | Wind-ups: `tell_sounds_max` in all | The wind-up pose | 39 |
@@ -895,7 +972,16 @@ and 16; ruling R58).
 - **Limits per hero, per bearer or across names** ("1 to a hero", "0.5 s
   to a hero", "0.2 s to a bearer", "in all") are not fields of a Sound definition. This system
   keeps them before it asks: a request that would break one is not made.
-  The definition carries Sound's defaults for those fields.
+  The definition carries Sound's defaults for those fields, with one
+  exception. A gap in Sound counts by name, not by hero, so it must not be
+  what limits a cue that every hero is promised (ruling R70). So every name
+  that sounds for one hero at that hero's slot and is limited for each hero
+  states `min_gap` 0: `act.<look>.windup`, `act.crest`, `act.break`,
+  `hero.stagger`, `hero.band_hurt`, `hero.band_grave`, `hero.rise`,
+  `hero.heal` and `hero.fall`. Each keeps Sound's `default_max_instances`,
+  4, one for each hero. Two heroes' crests asked for in one frame both
+  sound, and so do the last two heroes' falls within 0.5 s. The 0.5 s on
+  `hero.fall` is a limit for one hero, kept here.
 - Lowering follows a sound's importance, not its group (Sound's rule 19).
   So an Interface cue of Tell or above lowers the world's Action and Detail
   sounds by its importance (`hero.fall`, Critical, by 10 dB at the starting
@@ -994,7 +1080,8 @@ of the sound groups.
 **51. Clocks, stopping and modes.**
 
 - On the world clock: pieces, arcs, fans, rings, bursts, the drip of a
-  condition, and where a shot is drawn. They slow when the world slows.
+  condition, where a shot is drawn, and the lights of rule 10a with their
+  fades. They slow when the world slows.
 - On the interface clock: the edge mark, the chips of rule 28, the view
   kick and vibration. They do not slow.
 - While the world is stopped under a panel, what is on the world clock
@@ -1036,7 +1123,8 @@ it never becomes the rhythm (rule 48). `ux-designer`: one question per
 sign, with the edge mark answering "which way do I turn" and nothing else;
 every Tell has a still, visible equal (rule 4); the options that guard
 comfort are four and plain (rule 50). `art-director`: effects are pieces of
-the struck thing, never light or colour laid over it; no blood, no wash, no
+the struck thing, never light or colour laid over it (a look of fire or
+magic may light the place round it, rule 10a, and is never the only sign); no blood, no wash, no
 marks over creatures; cards are hard-edged, in keeping with the art
 bible's Effects line. `technical-artist`: fixed piece counts and one budget
 (rule 47), cards with alpha scissor or hash and no blended trails, a
@@ -1130,8 +1218,8 @@ document needs from them.
 | 5 Interaction * | Nothing | Nothing. It aims from the view without the kick | 32 |
 | 28 Settings * | The four stored options | The options and their defaults | 50 |
 | 29 Interface foundation | The edge frame; the kit's vellum, ink and text sizes; interface motion; `flash_max` | Nothing | 28, 29, 49 |
-| 4 Period rendering * | Nothing | The pieces, cards and traces to draw; cards use a hard or dithered edge | 7 |
-| 11 Spells and schools * | Each spell's `look`, and the stuff of its ring and burst | The looks it may name | 9, 16 |
+| 4 Period rendering * | How many moving lights the picture can afford, and how they are drawn, within what the rendering decision record measures (ruling R77) | The pieces, cards and traces to draw; cards use a hard or dithered edge; the lights of rule 10a, at most `fx_lights_max`, casting no shadow | 7, 10a |
+| 11 Spells and schools * | Each spell's `look`, and the stuff of its ring and burst. The light the party carries (a torch spell), always drawn and outside `fx_lights_max` (ruling R77) | The looks it may name, and the fields of a look's light | 9, 10a, 16 |
 | 32 Hero menus * | Nothing | The account's lines, for a hero's page | 52 |
 | 42 Accessibility options * | Nothing | A caption key for every Tell and Critical sound; the four options; the rule that every Tell has a visible equal | 4, 46, 50 |
 
@@ -1536,8 +1624,11 @@ least 4 pixels at the far end of fighting distance.
 - **If the one who struck is gone by the time the blow lands** (a stone in
   flight after its slinger died): the bearing is taken from where the blow
   came from, which Hits gives.
-- **If a blow has no source at all** (a fall, a condition, a trap with no
-  place): no edge mark. If a hero falls from it, the view tips forward.
+- **If a strike has no source at all** (a fall, a condition's tick, a
+  return to safe ground): it is a direct strike and not a blow (rule 29),
+  so it makes no edge mark and none of the other signs of a blow. If a
+  hero falls from it, the view tips forward (rule 32). What a trap's strike
+  shows is decided in the traps' document.
 - **If the party turns while a mark stands**: the mark stays where it was
   put. It says where the blow came from when it landed; it does not follow
   the source round the edge.
@@ -1565,8 +1656,13 @@ least 4 pixels at the far end of fighting distance.
 - **If the last hero falls**: the fall plays as any other. What Game flow
   does next may take the world away in the following frame; the sound
   already asked for plays on, as Sound's rules allow.
-- **If a hero is raised and falls again at once**: each plays in full. A
-  fall is never held back by a gap.
+- **If a hero is raised and falls again at once**: each fall plays in
+  full. A fall is never held back by a gap: `hero.fall` has a `min_gap` of
+  0 in Sound (rule 46; ruling R70), so no other fall holds it back. Its one
+  limit, 0.5 s for the same hero, is kept by this system; only if that hero
+  fell again within 0.5 s of its last fall would the second make no
+  `hero.fall` of its own, the fall line and the rest of rule 36 still
+  following.
 - **If a hero's band rises** (Grave to Hurt by healing): no band cue.
   `hero.heal` plays.
 - **If a hero's band changes with no blow** (the health limit changed): the
@@ -1595,7 +1691,8 @@ least 4 pixels at the far end of fighting distance.
 - **If a condition is laid on a hero and on a creature in one frame**: two
   laying cues, one in each group, at the slot and at the creature.
 - **If the same condition is laid again on a hero and replaces the old
-  dose**: the laying cue plays; the HUD's message says "replaced".
+  dose**: no laying cue plays, since the laying cue is for "laid" only
+  (rules 42 and 45; ruling R31); the HUD's message says "replaced".
 
 **Limits and time**
 
@@ -1634,8 +1731,8 @@ least 4 pixels at the far end of fighting distance.
 | 2 Party movement and camera | This depends on it | Soft. The view, the bearing of a source, and a place to lay the kick |
 | 1 Input and bindings | This depends on it | Soft. Vibration only |
 | 28 Settings | This depends on it | Soft. Stores four options; this system works on their defaults without it |
-| 4 Period rendering | This depends on it | Hard, when it is designed: it draws the pieces and cards |
-| 11 Spells and schools | It depends on this | Soft. Each spell names a look and the stuff of its ring and burst |
+| 4 Period rendering | This depends on it | Hard, when it is designed: it draws the pieces and cards. Provisional, not yet written: it also settles how many moving lights the picture can afford (`fx_lights_max`, rule 10a; ruling R77) |
+| 11 Spells and schools | It depends on this | Soft. Each spell names a look and the stuff of its ring and burst, and a look of fire or magic carries a light (rule 10a). Provisional, not yet written: the light the party carries (a torch spell) is its own, one more light outside `fx_lights_max` (ruling R77) |
 | 32 Hero menus | It depends on this | Soft. A hero's page shows that hero's lines of the account |
 | 42 Accessibility options | It depends on this | Hard. It builds on the four options, the caption keys and the rule that every Tell has a visible equal |
 
@@ -1735,6 +1832,8 @@ in data, none in code.
 | `open_slow` | Speed 0.50 for 0.10 s | 0.3–0.8; 0.05–0.15 s | The other three hands' timing is upset | Cannot be felt; remove it instead |
 | `slow_gap` | 3.0 s | 1–10 s | Slowing is so rare it reads as a fault | Slowing becomes the rhythm of the fight |
 | `bright_cover_max` | 0.25 | 0.1–0.4 | A near burst floods the picture | Every burst is dim |
+| `fx_lights_max` | 6 | 0–8 (a first value: 4 Period rendering settles what the picture affords, rule 10a) | Cost; a crowd of fire lights the whole place and the lights stop meaning anything | Fewer fires light their place; at 0 none does, and the game must read the same, since a light is never the only sign |
+| The fire burst's light: `light_reach`, `light_fade` | 6 m, 0.3 s | 4–8 m, 0.2–0.4 s | The burst lights far past its radius and lingers after it, and reads as a glow | The burst's light is not seen, or blinks out |
 
 **What must hold between them**
 
@@ -1805,11 +1904,14 @@ one place, in the order of weight (rule 8).
 | A condition ticks or ends | The tube falls (30); at the end, the sign is removed | A soft tick; a short release | Low |
 | A shot in flight, a shot spent | The made thing and its shadow; it sticks, drops or breaks | A quiet flight sound; a small knock | Low |
 | A hero rises, mends, gains an attribute | The plate (30) | Its cue | Low |
+| A look of fire or magic is in the world | Its light on the place round it, following it and going out over `light_fade` (rule 10a); never the only sign | Nothing of its own | Low |
 
 **Style, in one place.** Nothing by colour alone; no red for harm. No wash,
 flash or tint over the picture. Nothing drawn on or over a creature.
 Effects are pieces of the struck thing's own stuff, a few of them, with
-hard edges; solid pieces have thickness. No blood. Nothing fades, eases
+hard edges; solid pieces have thickness. No blood. A look of fire or magic
+may light the place round it, with no shadow, at most `fx_lights_max` at
+once (rule 10a). Nothing fades, eases
 in or smears. A bright effect is rare, bounded and has a dim form. The
 edge mark is iron and is interface: it appears, stands and is gone.
 
@@ -2010,6 +2112,7 @@ screen and one list on a page. It takes no input of its own.
 | The edge frame, the kit, motion and flashes | `design/gdd/interface-foundation.md` | The edge frame; the kit's vellum and text sizes; interface motion; `flash_max` | Rule dependency |
 | Poses, feedback and effects | `design/art/art-bible.md` | Section 5's poses; "no combat grade, no red wash and no markers in the world"; the Effects line; the amendment of 2026-12-10 | Rule dependency |
 | The pillars and the combat room's test | `design/gdd/game-concept.md` | Pillars 2, 4 and 5; the go/no-go on timing against tells | Rule dependency |
+| What the picture can afford of moving lights | `docs/architecture/adr-0002-rendering-path.md` | What it measures; today no engine light but the sun's shadow (its decision 4). 4 Period rendering settles `fx_lights_max` within it (rule 10a; ruling R77) | Rule dependency |
 
 ## Acceptance Criteria
 
@@ -2256,10 +2359,12 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   and Critical; each fallen hero's fall line is asked for; the view kicks
   3.0°; Game flow is asked for 0.25 for 0.40 s; Input for 1.0 for 0.5 s;
   and the blow's edge mark is 24 long.
-- [ ] **AC-54** (rule 37, Integration) **GIVEN** a hero is raised, then
-  mended three times in 0.4 s, then gains an attribute **WHEN** the cues
-  are listed **THEN** they are `hero.rise` and the rise line, `hero.heal`
-  once, and `hero.attr_raised`.
+- [ ] **AC-54** (rule 37, Integration) **GIVEN** a hero is raised from
+  Down (the raise giving health), then, more than 0.5 s later, mended
+  three times in 0.4 s, then gains an attribute **WHEN** the cues are
+  listed **THEN** they are `hero.rise` and the rise line, with no
+  `hero.heal` for the health the raise gave; `hero.heal` once for the three
+  mendings; and `hero.attr_raised`.
 - [ ] **AC-55** (rule 38, Integration) **GIVEN** a fall that costs the
   party health **WHEN** it lands **THEN** `party.land_hard` is asked for,
   the view tips forward 1.5°, and no edge mark is made; and when it costs
@@ -2419,12 +2524,47 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   more than `fx_frame_ms`, 1.0 ms, a frame, and the time from a press of
   `attack` to the onset of the wind-up sound leaving the game is no more
   than 50 ms, on the reference machine.
+- [ ] **AC-84** (rule 38, Integration) **GIVEN** a Mossback pushed off a
+  ledge, which lands and is struck with the reason `fall` for harm that
+  takes it into Hurt, and `harm_numbers` On **WHEN** "strike resolved" is
+  announced **THEN** no `party.land_hard`, no view kick, no vibration, no
+  cry, no edge mark, no hit effect or hit sound and no chip is asked for,
+  and `plodder.hurt` is asked for once, at the creature. **GIVEN** the same
+  fall on Corm **THEN** `party.land_hard` is asked for and the view tips
+  forward 1.5°.
+- [ ] **AC-85** (rule 46, Integration) **GIVEN** Aldith's and Corm's
+  wind-ups whose crests are asked for in one frame **WHEN** the requests
+  reach Sound **THEN** both `act.crest` requests play, one at each slot,
+  and neither is dropped by a gap. **GIVEN** the last two Standing heroes
+  falling 0.3 s apart **THEN** `hero.fall` is asked for and plays for each.
+  **GIVEN** the sound data **THEN** `act.<look>.windup`, `act.crest`,
+  `act.break`, `hero.stagger`, `hero.band_hurt`, `hero.band_grave`,
+  `hero.rise`, `hero.heal` and `hero.fall` each state `min_gap` 0 and have
+  a `max_instances` of at least 4.
+- [ ] **AC-86** (rule 10a, Integration) **GIVEN** `kindle` released so that
+  its burst goes off **WHEN** the lights drawn are listed each frame
+  **THEN** one light is drawn at the burst's centre, with the look's
+  colour, reach and strength, for as long as the burst lasts, and casts no
+  shadow; when the burst ends the light's strength falls to 0 over
+  `light_fade`, 0.3 s, and is then gone; an arrow in flight has no light.
+- [ ] **AC-87** (rule 10a, Integration) **GIVEN** `fx_lights_max` + 1
+  lights asked for at once, at different distances from the eye **WHEN**
+  the next frame is drawn **THEN** the `fx_lights_max` nearest are drawn;
+  the farthest goes out over its `light_fade` and is never removed at full
+  strength in one frame; and the light the party carries, if there is one,
+  is drawn and not counted.
+- [ ] **AC-88** (rule 10a, Visual, ADVISORY, by eye) **GIVEN** the combat
+  room with `fx_lights_max` set to 0 **WHEN** a fight is played through
+  and every tell, hit and condition of rules 11 to 45 is met at least once
+  **THEN** each is still told, by its picture and its sound, as with the
+  lights on. Evidence: a retained picture of a burst with and without its
+  light.
 
-**What the `qa-lead` lens found.** Seventy-one of the criteria can be
+**What the `qa-lead` lens found.** Seventy-five of the criteria can be
 automated, because this system only answers announcements: a test plays
 one in and reads what was asked for. That needs four things to be caught
 in tests: requests to Sound, to Game flow and to Input, and the list of
-what is to be drawn. The eleven Visual and UI criteria need retained
+what is to be drawn. The twelve Visual and UI criteria need retained
 pictures. What no criterion here can show is whether a release can be
 timed by ear; that is the Feel Acceptance Criteria, with people, in the
 combat room.
@@ -2485,3 +2625,10 @@ without asking, as the owner's standing instruction allows.
 | Which whiff sound does each look make, and when is `burst.fire` asked for (rules 9, 16, 17)? | Coordinating agent | — | Decided 2026-12-12 after the second review (ruling R65); it stands until the owner overrules it: rule 9's table names each look's whiff: `act.whiff.light` for `swing_light` and `staff`, `act.whiff.heavy` for `swing_heavy` and `swing_wide`, none for `bow`, `cast` and `ward`. A burst asks for `burst.fire` at its release whether or not it meets anything, and a burst that meets nothing adds no second sound. Ruling R34 stands for the rest: a spent shot plays only `shot.spent.*` (AC-26) |
 | Which harm plays the hard landing (rule 38)? | Coordinating agent | — | Decided 2026-12-12 after the second review (ruling R48); it stands until the owner overrules it: a strike with the reason `fall` only; a return to safe ground is a strike with the reason `return`, plays no landing and keeps no sound of its own (AC-55) |
 | Sound's defaults for a definition's limits (rule 46) | Coordinating agent | — | Decided 2026-12-12 after the second review (ruling R58); it stands until the owner overrules it: a row of rule 46 that leaves its limits blank has Sound's `default_max_instances`, 4, and `default_min_gap`, 0.05 s, and no spread. A definition takes `pitch` or `from` only where it says so (ruling R59); rule 46 marks those that do |
+| What is a blow (rules 29 to 33)? | Coordinating agent | — | Decided 2026-12-12 after the second cross-document run (ruling R66); it stands until the owner overrules it: a blow is a hit of a reach, shot or burst strike (reason words `blow`, `shot`, `blast`) with harm above 0, as ruling R49 gives it. Rules 29 to 33 are for blows only; a direct strike gets none of them (`fall` has rule 38, `return` nothing of its own, `poison` the condition's tick). The edge case for a strike with no source no longer calls a fall or a condition a blow. What a trap's strike shows is decided in the traps' document |
+| Does a replaced condition on a hero play the laying cue (Edge Cases)? | Coordinating agent | — | Decided 2026-12-12 after the second cross-document run (ruling R31 applied to the edge case); it stands until the owner overrules it: no; the laying cue plays on "laid" only (rules 42 and 45), and the HUD's message says "replaced" |
+| What does a creature's fall show (rule 38)? | Coordinating agent | — | Decided 2026-12-12 after the second cross-document run (ruling R67); it stands until the owner overrules it: the hard landing, the forward tip and the cries of rule 38 are for a hero struck with the reason `fall` only. A creature's fall is harm with no blow: no landing, kick, shake, cry, hit effect, hit sound or chip; its hurt and death sounds by rule 39 (AC-84) |
+| What limits a cue every hero is promised (rule 46)? | Coordinating agent | — | Decided 2026-12-12 after the second cross-document run (ruling R70); it stands until the owner overrules it: a gap in Sound counts by name, so every name this system limits per hero states `min_gap` 0 and keeps Sound's `max_instances` of 4; the limit per hero is this system's own. The 0.5 s on `hero.fall` is a limit for one hero, and a fall is never held back by a gap (AC-85) |
+| Does "Try again" play rise cues (rules 36, 37)? | Coordinating agent | — | Decided 2026-12-12 after the second cross-document run (ruling R69); it stands until the owner overrules it: no; "Try again" builds the party anew and announces no "hero raised", so rule 37 needs no guard for it. A hero raised from Down plays the rise cue and line and no `hero.heal` for the health of that raise (AC-54) |
+| Lights that move (rule 10a) | The owner | — | Ruled by the owner on 2026-12-12: "Torch spell / player light is needed. Spells and projectiles need to be able to cast dynamic light." And: "Perhaps spell light and torch light doesnt need to cast shadows if that's too computer heavy, but just cast light. You decide what's feasible and if it will look fitting". Carried here by ruling R77: a look may carry a light that follows its carrier, casts no shadow and is never the only sign of anything; at most `fx_lights_max`, 6, are drawn, the nearest first, and one that loses its place fades over its `light_fade`; looks of fire and magic carry one, arrows and stones none; the party's own light is 11 Spells and schools' and outside `fx_lights_max`; what the picture affords is 4 Period rendering's to settle (AC-86 to AC-88) |
+| Does the ring of an aimed burst carry a light while it is wound up (rule 10a)? | `art-director`, with 4 Period rendering | When 4 Period rendering is designed | Open. Until then it carries none |
