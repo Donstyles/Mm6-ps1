@@ -1,0 +1,10 @@
+; PROTOTYPE - NOT FOR PRODUCTION
+; ADR-0001 probes. The physics engine is set explicitly to Jolt.
+
+config_version=5
+
+[application]
+config/name="adr-0001-probes"
+
+[physics]
+3d/physics_engine="Jolt Physics"

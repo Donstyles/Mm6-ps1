@@ -1,0 +1,11 @@
+; PROTOTYPE - NOT FOR PRODUCTION
+; The same as the parent folder, with Jolt ray-cast face index on (for p4 only).
+
+config_version=5
+
+[application]
+config/name="adr-0001-probes-face-index"
+
+[physics]
+3d/physics_engine="Jolt Physics"
+jolt_physics_3d/queries/enable_ray_cast_face_index=true

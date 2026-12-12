@@ -2,7 +2,8 @@
 
 ## Status
 
-Proposed, fourth form (revised 2026-12-12; see Revision History at the end)
+Proposed, fourth form, after the technical director's review (2026-12-12; see Revision History
+and Review record at the end)
 
 > Moved to `Accepted` only by the owner, or by `technical-director` on the owner's explicit
 > confirmation (the template's rule). Until then stories that rest on it are `Blocked`.
@@ -13,26 +14,23 @@ Proposed, fourth form (revised 2026-12-12; see Revision History at the end)
 
 ## Last Verified
 
-2026-12-12, against Godot 4.7.2 in the agents' cloud container (no graphics card), and only in
-part. Measured:
+2026-12-12, against Godot 4.7.2 in the agents' cloud container (headless, no graphics card),
+and only in part. Measured:
 
-- saving and loading a built place, and a hand-edited layout (`prototypes/look-test-room/README.md`,
-  findings 28 and 29);
-- mesh saving and the two packing flags with no display (the Godot specialist's review, on
-  made-up meshes);
-- when a ray sees a static body, under Jolt with physics on the main thread (the world-query
-  spike, `prototypes/world-query-spike/`, its report's Q1, Q2, Q6 and Q8);
-- for this form (probe-0001, run in the scratch folder, not kept in the repository; Jolt set
-  explicitly, `--headless --fixed-fps 60 -s`): a `ConcavePolygonShape3D` saved with
-  `ResourceSaver.FLAG_COMPRESS` and loaded back keeps its faces and its metadata; given to a
-  server static body it is hit by a ray in the same call, the ray's result carries a `rid` equal
-  to that body, and a move by `body_set_state` is seen in the same call; `CUSTOM0` costs 4 bytes
-  a vertex as R float, 8 as RGBA half and 16 as RGBA float (counted from the surface arrays the
-  engine packs); a navigation mesh baked for one cell alone stops `agent_radius` short of the
-  cell's edge, and baked with the neighbour's ground inside a border it reaches the edge (radii
-  0.3, 0.4, 0.6 and 1.5 m, flat floor); with `backface_collision` off a ray and a cylinder cast
-  from below a floor pass through it, and with it on both are stopped, the normal toward the
-  caster.
+- a built place saved and loaded, a hand-edited layout (look test, findings 28 and 29); the
+  packing flags (on made-up meshes); when a ray sees a static body under Jolt
+  (`prototypes/world-query-spike/`, Q1, Q2, Q6 to Q8);
+- `prototypes/adr-0001-probes/` (Jolt set explicitly; every result reproduced by the technical
+  director): a `ConcavePolygonShape3D` saved with `FLAG_COMPRESS` and loaded keeps its faces, its
+  metadata and `backface_collision`; as a server static body it is hit by a ray in the same call,
+  with the transform set before or after the body enters the space, and the ray's `rid` is that
+  body; a `body_set_state` move is seen in the same call; `CUSTOM0` costs 4 bytes a vertex as R
+  float, 8 as RGBA half, 16 as RGBA float; a navigation mesh baked for a cell alone stops
+  `agent_radius` short of the edge, and with the neighbour's ground inside a border of radius
+  plus one `cell_size` (0.125) it reaches the edge (radii 0.25 to 1.5 m, flat floor); with
+  `backface_collision` on, a ray and a cylinder cast from behind a face are stopped, the normal
+  toward the caster; a ray's `face_index` is -1 under Jolt by default and right on 128 of 128
+  rays with `physics/jolt_physics_3d/queries/enable_ray_cast_face_index` on.
 
 Not measured: everything else under Verification Required below.
 
@@ -44,32 +42,31 @@ The agent team (producer's roadmap, 2026-12-12), answering two things the owner 
 - "Building levels as scipts mean I will have a hard time giving you input and won't be able to
   hand place or designate spots. Are you sure this is a good base?"
 
-Reviewed by `technical-director` on 2026-12-12: sound with changes, seven blocking findings.
-The second form answers each. The third form takes in what ADR-0002 (the rendering path) first
-asked of the bake. The fourth form takes in ADR-0002's later asks, ADR-0003's ten asks and the
-master architecture's three (Revision History). The owner may overrule any of it.
+Reviewed twice by `technical-director` on 2026-12-12 (the first form and the fourth). The owner
+may overrule any of it.
 
 ## Summary
 
 Every place in the game (a region, a dungeon, a room) is made from two committed sources. A
-**layout** says where things are: it is an ordinary scene of marks that the owner can move, add
-and annotate by hand. A **script** says what the ground and the masonry are made of, which room
-each piece belongs to, and builds them on the layout's marks. A tool bakes the two into files
-the game loads: meshes with their light and haze colour in the vertices, collision shapes,
-navigation meshes for each body size, and a manifest. The owner's hands are on the layout; the
-baked files are build output.
+**layout** says where things are: an ordinary Godot scene of marks that the owner moves, adds
+and annotates by hand in the editor. A **script** says what the ground and the masonry are made
+of, which room each piece belongs to, and builds them on the layout's marks. A tool bakes the
+two into files the game loads: meshes with their light and haze colour in the vertices,
+collision shapes, navigation meshes for each body size, and a manifest. The owner's hands are on
+the layout, and nothing the owner places is ever moved without being reported; the baked files
+are build output.
 
 ## Engine Compatibility
 
 | Field | Value |
 |-------|-------|
 | **Engine** | Godot 4.7.2 |
-| **Domain** | Rendering, Physics and Navigation (all three at bake time; physics and navigation also at load) |
+| **Domain** | Rendering, Physics and Navigation (all three at bake time; physics and navigation also at load); Editor (the layout's `@tool` root) |
 | **Layer** | Foundation |
 | **Knowledge Risk** | HIGH (4.7 is past the model's knowledge; see `VERSION.md`) |
-| **References Consulted** | `docs/engine-reference/godot/VERSION.md`, `modules/rendering.md`, `modules/physics.md`, `modules/navigation.md`, `breaking-changes.md`, `deprecated-apis.md`; the 4.7.2 class reference written by `godot --doctool` (names only: it carries no descriptions); the world-query spike's report |
-| **Post-Cutoff APIs Used** | None known. The APIs used are pre-4.4, but the pinned reference does not cover them: NOT SOURCEABLE from `docs/engine-reference/**` (its navigation page covers agents and path queries, not baking). Names checked against the 4.7.2 class reference: `ResourceSaver.FLAG_COMPRESS`, `Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES`, `Mesh.ARRAY_CUSTOM_RGBA_FLOAT` (7) and `Mesh.ARRAY_CUSTOM_RGBA_HALF` (3) shifted by `Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT` (13); `ConcavePolygonShape3D.set_faces` and `backface_collision` (default false); `PhysicsServer3D.body_create`, `body_set_mode` with `BODY_MODE_STATIC`, `body_add_shape`, `body_set_space`, `body_set_state` with `BODY_STATE_TRANSFORM`; `PhysicsRayQueryParameters3D.exclude`; `NavigationMesh.agent_radius`, `agent_height`, `agent_max_climb`, `agent_max_slope`, `cell_size`, `cell_height`, `border_size`, `filter_baking_aabb`; `NavigationMeshSourceGeometryData3D.add_faces`; `NavigationServer3D.bake_from_source_geometry_data`. Behaviour is taken from the measurements in Last Verified, not from these names. `TriangleMesh` (for the light rays) and `Resource.set_scene_unique_id` were reported usable by the technical director's review and are not confirmed by a second run |
-| **Verification Required** | (1) the whole bake runs under `--headless` with no display: in part (meshes save and load; rays answer static bodies as Decision 14 states; the whole bake has not been run); (2) a saved cell loads on a thread without a hitch, with its collision, on a real graphics card; (3) size of a place and of a cell after packing, with textures held once outside the cells; (4) the same sources baked twice, and on two machines, give the same pictures; (5) navigation at a cell border for each body-size class: the reach to the border is measured on a flat floor only; slopes, steps and two meshes joined on one navigation map are not; (6) no step in light at a cell border (the gorge baked as one piece and as two cells); (7) whether vertex packing rounds a shared edge vertex the same way in two cells, and whether the packing flags keep `CUSTOM0` and the normals (ADR-0002, Validation Criterion 20); (8) the owner opens a layout in the Godot editor, moves a mark, and sees it in the next build; (9) frame time of a loaded region on the reference machine, which is not named yet; (10) the haze colour baked by Decision 13 against `haze_colour_at()` (ADR-0002, Validation Criterion 21); (11) the cost of the extra triangles near openings and of splitting meshes by room |
+| **References Consulted** | `docs/engine-reference/godot/VERSION.md`, `modules/rendering.md`, `modules/physics.md`, `modules/navigation.md`, `breaking-changes.md`, `deprecated-apis.md`; the 4.7.2 class reference from `godot --doctool` (names only, no descriptions); the world-query spike's report |
+| **Post-Cutoff APIs Used** | `@export_tool_button` and typed `Array[...]` exports are 4.4 or older but thinly covered (4.4 came out near the cutoff); the name `@export_tool_button` is in the 4.7.2 reference, its behaviour is not measured. The rest is pre-4.4 and NOT SOURCEABLE from `docs/engine-reference/**`. Every engine name in this record was checked in the 4.7.2 reference; behaviour is taken only from the measurements in Last Verified. `TriangleMesh` exists in 4.7.2; its speed is reported, not confirmed |
+| **Verification Required** | (1) the whole bake headless; (2) a cell loaded on a thread, with collision, on a real card; (3) sizes after packing; (4) the same pictures from two bakes and two machines; (5) navigation across a border on one map, slopes and steps; (6) no light step at a border; (7) packing keeps border vertices, `CUSTOM0` and normals (ADR-0002 Criterion 20); (8) frame time on the reference machine; (9) baked haze against `haze_colour_at()` (Criterion 21); (10) the cost of the cuts and of meshes split by room; (11) the cost of Jolt's face index; (12) the `@tool` root, preview and buttons in the editor. The owner's loop is a Validation Criterion |
 
 > **Note**: Knowledge Risk is HIGH. This record must be validated again if the project moves to
 > another engine version.
@@ -80,8 +77,8 @@ baked files are build output.
 |-------|-------|
 | **Depends On** | ADR-0002 (the rendering path), Proposed. It fixes the picture the bake serves and states what the bake must write for it. ADR-0002 must be Accepted before this record is |
 | **Enables** | ADR-0003 (what a save can identify), which builds on the ids, the parts, `ids.txt` and the bake check; ADR-0008 (scene management and area loading); ADR-0010 (collision, bodies and navigation); ADR-0014 (figures: baked light and animation) |
-| **Blocks** | Milestone 2 (the walk): epics for the place tool, the layout and the owner's marking mode, the first real place and the mountain grey-box |
-| **Ordering Note** | What this record needs from records written after it is stated as an ask of them, not as a dependency ("Asks of later records", under Decision). Not decided here: what a figure is lit by (ADR-0014); which cells are in memory and when, far versions of cells (ADR-0008); the sweep, the navigation queries and how many body-size classes there are (ADR-0010); the kinds of saved state (ADR-0003 and system 26) |
+| **Blocks** | Milestone 2 (the walk): epics for the place tool, the layout and the owner's editor and marking mode, the first real place and the mountain grey-box |
+| **Ordering Note** | What this record needs from records written after it is an ask of them ("Asks of other records"), not a dependency. Not decided here: what a figure is lit by (ADR-0014); which cells are in memory and when, far versions of cells (ADR-0008); the sweep, the navigation queries and the body-size classes (ADR-0010); the kinds of saved state (ADR-0003 and system 26) |
 
 ## Context
 
@@ -95,68 +92,49 @@ go without writing code. How a place is made decides every level-facing system.
 ### Current State
 
 `prototypes/look-test-room/` builds a place at start-up: a script describes the geometry into a
-builder (`soup.gd`), a bake casts rays through the physics engine for sun and sky light into the
-vertices, and nodes are created. The gorge takes 11 to 12 s to build (98,382 triangles) in the
-agents' container. Prototype code is never migrated; it is rewritten to production standards
-(`.claude/rules/prototype-code.md`).
+builder (`soup.gd`, a triangle soup), a bake casts rays through the physics engine for sun and
+sky light into the vertices, and nodes are created. The gorge takes 11 to 12 s to build (98,382
+triangles). Prototype code is rewritten, never migrated (`.claude/rules/prototype-code.md`).
+Measured, software GL:
 
-Measured on 2026-12-12, software GL, agents' container:
-
-- **Saving and loading (finding 28).** The gorge saved as one binary scene is 21.4 MB: 21 meshes,
-  and 24 textures (12.4 MiB before packing) held inside the file. It loads in 34 to 37 ms over
-  three runs. The nine views from it match the built place to a mean of 0.9 to 1.2 in 255 with no
-  pixel off by more than 12. An earlier figure of 23.9 MB and 192 ms is withdrawn: that file
-  still held the bake's physics bodies.
-- **A hand-edited layout (finding 29).** With positions read from a scene of named marks: the
-  same layout built twice gives identical pictures; one tree mark moved 5 m changes 0.2 to 0.7%
-  of the pixels in the views that see it and nothing elsewhere; the keep's mark moved 28 m moves
-  the keep, the rise under it and its road. This held only once each part drew its random
-  numbers from a seed of its own name.
-- **Packing (the Godot specialist's measurement, on a made-up mesh of 33,282 triangles, not on
-  the gorge).** Unpacked, a triangle costs 96 bytes. `FLAG_COMPRESS` on the file made it 2.3
-  times smaller, `ARRAY_FLAG_COMPRESS_ATTRIBUTES` on the mesh 37% smaller, both together 2.85
-  times. The made-up mesh had random colours, so real places will differ. A mesh packed with
-  the second flag and no normals cannot be read back as vertices.
-- **Size of the place (the technical director's measurement, not repeated).** With its far
-  ground the gorge spans 1200 by 768 by 185 m. Cut into 64 m squares that is 156 cells with
-  something in them; the middle one holds 68 triangles and the busiest 24,613.
-- **When a ray sees a body (the world-query spike, Jolt, physics on the main thread).** A static
-  body added while the scene tree runs, by node or through the server, is hit by a ray in the
-  same call; a server static body moved with `body_set_state` is seen in the same call; a
-  kinematic body is seen only after a physics step. In a script run with `-s`, bodies added in
-  `_init` or `_initialize` are not yet in the tree during `_initialize` and are first hit in the
-  first tick's `_physics_process`, before any step (its Q6). This is what the Godot
-  specialist's earlier "one physics frame after the body is added" saw; the spike measured both
-  cases and Decision 14 uses them.
+- **Saving and loading (finding 28).** The gorge as one binary scene is 21.4 MB (21 meshes, 24
+  textures held inside) and loads in 34 to 37 ms; its views match the built place to a mean of
+  0.9 to 1.2 in 255.
+- **A hand-edited layout (finding 29).** The same layout built twice gives identical pictures; a
+  tree mark moved 5 m changes 0.2 to 0.7% of the pixels in the views that see it and nothing
+  else; the keep's mark moved 28 m moves the keep, the rise under it and its road. This held only
+  once each part drew its random numbers from a seed of its own name.
+- **Packing (a made-up mesh).** Unpacked, 96 bytes a triangle; both flags together 2.85 times
+  smaller. A mesh packed with `ARRAY_FLAG_COMPRESS_ATTRIBUTES` and no normals cannot be read back.
+- **Size.** The gorge with its far ground: 156 squares of 64 m, from 68 to 24,613 triangles.
+- **Rays.** In a script run with `-s`, bodies added in `_init` or `_initialize` are first hit in
+  the first tick's `_physics_process`; bodies added while the tree runs, in the same call (spike
+  Q6). The first is what an earlier review's "one physics frame after" saw.
 
 ### Constraints
 
 - The agents have no hand-editing editor session; what they make is made by script or tool.
-- The owner can run the Godot editor and the game on their own machine. Which machine is not
-  known, and nothing has been tried there.
+- The owner can run the Godot editor and the game on their own machine. Which machine and
+  operating system is not known, and nothing has been tried there. Nothing the owner runs may
+  need bash.
 - The look is baked light on the project's own shaders (art bible; ADR-0002). Grounded surfaces
   are shaded: they take the place's sun, which carries the bake, the haze, a mover's shadow and
   the shade patch, and the dynamic lights of ADR-0002 Decision 4. Plain surfaces are unshaded.
-  A place without the bake looks wrong.
-- Saves must recognise an object after a place is re-baked (`design/gdd/systems-index.md`,
-  system 26; ADR-0003).
-- Ground the party walks is bound by Party movement and camera's rule 25 (widths, heights,
-  steps, slopes); creatures path over ground walkable for a body of their size (Creature
-  behaviour, rule 23).
+- Saves must recognise an object after a place is re-baked (systems index, system 26; ADR-0003).
+- Walked ground is bound by Party movement and camera's rule 25; creatures path over ground
+  walkable for a body of their size (Creature behaviour, rule 23).
 - A hobby project: build time and disk are cheap, the owner's attention is not.
-- The pinned engine reference has no page on resource saving, streaming or navigation baking.
 
 ### Requirements
 
-- The owner can move, add, remove and annotate things in a place by hand, without code.
-- A hand edit changes what it touches and nothing else.
-- A place can be changed by changing its script or its layout and baking again.
+- The owner can move, add, remove and annotate things in a place by hand, without code, and
+  rebake without help.
+- A hand edit changes what it touches and nothing else; a spot the owner sets is kept, or the
+  bake says why it moved it.
 - A baked place loads in well under a second and does not hitch the frame.
 - Collision and navigation come from the same geometry as the picture.
 - Creatures, shrines, doors and pickups are not part of the baked picture and have stable ids.
-- The bake is repeatable: same sources, same result.
-- The bake writes everything the picture of ADR-0002 reads: `s`, the haze colour, rooms and
-  their layers, normals.
+- The bake is repeatable, and writes everything ADR-0002's picture reads.
 
 ## Decision
 
@@ -164,194 +142,184 @@ Measured on 2026-12-12, software GL, agents' container:
    text, with the place's id list (Decision 9). Nothing else is a source.
 
 2. **The layout is a scene the owner edits by hand.** `assets/places/<place_name>/layout.tscn`
-   is an ordinary Godot scene. It holds:
-   - **anchors**: a named mark for every landmark (a bridge foot, a gate, a tower, a stair, a
-     room's corner, a doorway);
-   - **lines**: a drawn path for anything long (a road, a wall, a stream);
-   - **placements**: a mark for each creature, shrine, door, pickup and trigger, with its kind,
-     its id and its settings;
-   - **notes**: a mark with words on it, for "something should happen here". The bake builds
-     nothing from a note and lists every note in its report, so nothing asked for is lost;
-   - **knobs**: the numbers of the place that a person may want to change (how high, how wide,
-     how ruined), shown as fields on the layout's root.
-   In the editor the baked place is shown under the marks, and that preview is never saved into
-   the layout. A note that must survive is a note mark or a node's `editor_description`, never a
-   `;` comment line: the engine drops a layout's comment lines when it saves it (ADR-0003's
-   spike, finding 3).
+   is an ordinary Godot scene whose root runs `PlaceLayoutRoot` (a `@tool` script) and whose
+   marks are nodes of three classes (Key Interfaces):
+   - **anchors** (`PlaceMark`, role `ANCHOR`): a named mark for every landmark (a bridge foot, a
+     gate, a tower, a stair, a room's corner, a doorway);
+   - **lines** (`PlaceLine`, a `Path3D`): a drawn path for anything long (a road, a wall, a
+     stream);
+   - **placements** (`PlaceMark`, role `PLACEMENT`): each creature, shrine, door, pickup and
+     trigger, with its id, kind and settings;
+   - **notes** (`PlaceMark`, role `NOTE`): words for "something should happen here". The bake
+     builds nothing from a note and lists every note in its report;
+   - **knobs**: the place's numbers a person may want to change (how high, how wide, how
+     ruined), as a list of `PlaceKnob` on the root, shown in the inspector.
 
-3. **The script builds on the layout.** Each place is `tools/places/<place_name>/place.gd`. It
-   fills a production builder (rewritten from the prototype's `soup.gd`) with terrain, walls,
-   arches, trees and water, each under a room (Decision 12). It asks the layout for every
-   position a person may want to move, room boxes and opening rectangles included, and holds no
-   such number itself. A mark the script needs and cannot find fails the bake by name. Marks are
-   set on the ground by the bake; a mark over nothing fails the bake by name.
+   **The preview.** `PlaceLayoutRoot`, in the editor only, instances the baked cells of its place
+   under itself without setting their `owner`, so they are drawn under the marks and never saved
+   into the layout. Its first story is part of Milestone 2's layout epic. A note that must
+   survive is a note mark or a node's `editor_description`, never a `;` comment line: the engine
+   drops comment lines when it saves (ADR-0003's spike, finding 3).
 
-4. **The owner has three ways in, and all three end in the layout.**
-   - **In the editor.** Open the layout, drag a mark, save.
+3. **The script builds on the layout, and the bake sets marks on the ground by a stated rule.**
+   Each place is `tools/places/<place_name>/place.gd`. It fills a production builder (rewritten
+   from `soup.gd`) with terrain, walls, arches, trees and water, each under a room (Decision 12).
+   It asks the layout for every position a person may want to move, room boxes and opening
+   rectangles included, and holds no such number itself. A mark the script needs and cannot find
+   fails the bake by name.
+
+   **Snapping.** A `PlaceMark` with `snap` on is set on the ground: the bake casts one ray from
+   the mark's own position straight down, `snap_reach` long (3 m), against the place's collision
+   (every cell, and every part at its rest transform), and puts the mark at the first surface it
+   hits, keeping its rotation. Nothing within `snap_reach` fails the bake, naming the mark.
+   `snap` is on by default for placements and off for anchors and notes; the owner turns it off
+   for anything hung on a wall, set on a ledge, lit under a bridge or meant to float. The bake
+   reports every mark it moved by more than `snap_report` (0.25 m). The snapped position goes
+   into the manifest only: **the bake never writes a layout.** The place script reads anchors as
+   the owner left them.
+
+4. **The owner has three ways in, all ending in the layout, and bakes without help.**
+   - **In the editor.** Open the layout, drag, add or delete a mark, save, then press **Bake this
+     place** on the layout root (an `@export_tool_button`), which runs the bake as a separate
+     headless process and reloads the preview. The same bake from a terminal on any operating
+     system, from the project folder:
+     `godot --headless --path . -s res://tools/bake_place.gd -- --place <place_name>`.
+     `godot --headless --path . -s res://tools/bake_all.gd` bakes every place, one process each,
+     started with `OS.create_process` and stopped with `OS.kill` past its time limit. No step
+     needs bash.
    - **In the game.** Every build that is not a release has a marking mode: free flight, a line
      that says where the eye is (place, map square, nearest anchor), a key that marks the spot
      looked at with a typed note and a picture, and a key that puts a thing of a chosen kind
-     there. Marks go to a file and to the clipboard. `tools/apply_marks.gd` writes them into the
-     layout as notes and placements. Each new placement it writes, and each the marking mode's
-     key makes, gets the id `<place_name>/<kind>/<name>`, and `apply_marks` adds that id to the
-     place's `ids.txt` as `live` with its kind, so the next bake accepts it.
+     there. Marks go to a file and to the clipboard. **Apply marks**, a second button on the
+     layout root, writes them into the open layout through the editor, so no second writer can
+     lose an edit; `tools/apply_marks.gd` does the same from a terminal and is only run with the
+     layout closed in the editor. A new placement's id is `<place_name>/<kind>/<name>`, where
+     `<name>` is the typed note's first words, lower case, with spaces as `_` and anything
+     outside `a-z`, `0-9` and `_` dropped (`thing` when nothing is left); if that id is already in
+     `ids.txt`, live or retired, `_2`, `_3` and so on are added until it is free. The new id is
+     added to `ids.txt` as `live` with its kind, and printed.
    - **On the map.** Every bake writes a picture of the place from straight above with a
      lettered grid and the marks drawn on it. The owner names a square, or draws on the picture,
      and the team moves the mark.
 
 5. **Chance is keyed by name.** Every part of a place, and every thing placed by hand, draws
-   its random numbers from a seed made of the place's seed and its own name. No stream of
-   random numbers runs through a whole script.
+   its random numbers from a seed made of the place's seed and its own name.
 
 6. **Light is baked over the whole place, then the place is cut into cells.** Sun and sky light
    and the smoothing of normals see every occluder within the longest ray (90 m in the
-   prototype), whatever cell or room it is in. The cell is the unit of output, loading,
-   collision and navigation. It is not the unit of light. The size of a cell (64 m to start) and
-   whether far ground is kept as cells at all are settled in Milestone 2 from measurement.
+   prototype), whatever cell or room it is in. A **cell** is a square of the place's grid, `cell_size`
+   on a side (64 m to start, settled in Milestone 2; an exact binary fraction of a metre), counted
+   from the place's origin, holding every height. "The cell's box" means that square. The cell is
+   the unit of output, loading, collision and navigation, not of light.
 
    The bake runs in this order:
-   1. The script builds the builder's triangles, each under a room and with the shader that
-      draws it. These are the **builder triangles**. Collision and navigation are made from them
-      and from nothing later in this list.
-   2. Triangles near openings are cut for the haze colour (Decision 13).
-   3. Light and `s` are baked at every vertex, over the whole place.
-   4. Edges across which `s` changes are split (below), and light and `s` baked at the new
-      vertices.
-   5. The haze colour is written at every vertex (Decision 13).
-   6. Each builder triangle goes to the cell its middle lies in, and every piece cut or split
-      from it goes with it, so the picture of a cell and its collision hold the same ground.
-      Within a cell, triangles are gathered into one mesh per room and shader. All cells pack
-      their vertices from one origin.
+   1. The script builds the builder's triangles, each with its room, shader and ground kind.
+   2. **Weld.** Every vertex is put into one vertex table by exact position, so a corner shared
+      by two separately built pieces is one vertex. A vertex lying on another triangle's edge
+      (closer than 1e-5 m, not one of its ends) splits that edge there; the report counts them.
+   3. **Cut at cell borders.** Every triangle that crosses a square's border is cut along it.
+      These are the **builder triangles**. Collision and navigation are made from them and from
+      nothing later in this list, so each cell's picture, collision and navigation hold exactly
+      what lies in its square.
+   4. Triangles near openings are cut for the haze colour (Decision 13).
+   5. Light and `s` are baked at every vertex, over the whole place.
+   6. Edges across which `s` changes are split, and light and `s` baked at the new vertices.
+   7. The haze colour is written at every vertex (Decision 13).
+   8. Each triangle goes to the square it lies in. Within a cell, triangles are gathered into one
+      mesh per room and shader. All cells pack their vertices from one origin.
 
-   Every split in steps 2 and 4 splits an edge, once, for every triangle that shares it, and
-   computes the new vertex from the edge's two ends taken in a fixed order (the lesser vertex
-   index first), so two triangles on one edge get the same vertex and no crack opens.
+   Every cut and split, in steps 2 to 6, splits an edge, once, for every triangle on it, and
+   computes the new vertex from the edge's two ends taken in the order of their ids in the vertex
+   table. A border edge is therefore cut at the same point for the cells on both sides, and no
+   cut leaves a vertex on another triangle's edge.
 
-   For the picture ADR-0002 fixes, the bake also does this:
-   - Every surface is marked with the shader that draws it, one of the rows of ADR-0002's
-     table of grounded and plain shaders. The builder's calls say which; the bake fails on a
-     surface with none.
-   - On every vertex of a grounded surface it writes `s`, the baked share of sun: the share of
-     its bundle of sun rays that reached the vertex, from 0 to 1, and 0 where the surface faces
-     away from the sun. Where no sun reaches (indoors, under ground) `s` is 0 on every vertex.
-   - `CUSTOM0` is RGBA float on every world mesh, plain and grounded, and on every part:
-     `r` is `s` (0 on plain surfaces), `g`, `b` and `a` the haze colour (Decision 13). Vertex
+   For the picture ADR-0002 fixes:
+   - Every surface names the shader that draws it, one of ADR-0002's table of grounded and plain
+     shaders. The bake fails on a surface with none. **Lit** means grounded in this record.
+   - On every vertex of a grounded surface the bake writes `s`, the baked share of sun (0 to 1; 0
+     where the surface faces away and wherever no sun reaches). `CUSTOM0` is RGBA float on every
+     world mesh and part: `r` is `s` (0 on plain surfaces), `g`, `b`, `a` the haze colour. Vertex
      colour keeps the baked light and, in its alpha, the weight of the sun flecks; `UV2` keeps
-     what the blend and sprite shaders use it for.
-   - Grounded meshes carry normals (dynamic lights read the normal, the shade patch its height).
-   - Where `s` differs between the two ends of an edge of a grounded triangle, the bake splits
-     that edge until it is no longer than `sun_share_edge` (0.5 m to start, settled in
-     Milestone 2). A split does not move the surface.
-   - The `sprite` call is grounded (`spatial_env_sprite`): the bake writes `s` on a sprite's
-     vertices like any grounded surface, and the builder winds each sprite quad with its front
-     face toward the eye (the face whose view-space normal is (0, 0, 1)). Wound the other way it
-     draws the same but takes no light (ADR-0002, light spike L3).
-   - Every mesh it makes has shadow casting off.
-   - A place's fires, braziers and lit windows are baked into its light, with plain glow cards
-     where they show. The bake never puts an engine light into a cell.
-   - Packing flags are chosen by ADR-0002's picture test with `CUSTOM0` and the normals in
-     place: a flag that changes the picture, or leaves a mesh that cannot be read back, is not
-     used on grounded meshes. RGBA half for `CUSTOM0` is the first saving to try, by the same
-     test.
-   - The bake writes no `MultiMesh`. If one is added later for lit world things, it is kept per
-     cell and room, and a thing standing where Decision 13's fade gives a colour other than its
-     room's is baked as ordinary triangles instead, since one mesh shared by every instance
-     cannot carry two colours in its vertices.
+     what the blend and sprite shaders use it for. Grounded meshes carry normals.
+   - Where `s` differs between the ends of an edge of a grounded triangle, the edge is split until
+     it is no longer than `sun_share_edge` (0.5 m to start).
+   - The `sprite` call is grounded (`spatial_env_sprite`): `s` on its vertices, each quad wound
+     with its front face toward the eye (view-space normal (0, 0, 1)).
+   - **Shadow casting.** Every cell mesh and every baked-style part is written with
+     `cast_shadow = SHADOW_CASTING_SETTING_OFF`; every mover-style part is written with
+     `SHADOW_CASTING_SETTING_ON`. The bake sets both; the loader changes neither.
+   - Fires, braziers and lit windows are baked into the light, with plain glow cards where they
+     show. The bake never puts an engine light into a cell.
+   - Packing flags are chosen by ADR-0002's picture test with `CUSTOM0` and the normals in place;
+     a flag that changes the picture, or leaves a mesh that cannot be read back, is not used on
+     grounded meshes. RGBA half for `CUSTOM0` is the first saving tried by the same test.
+   - The bake writes no `MultiMesh`. If one is added for lit world things, it is kept per cell and
+     room, and a thing where the haze fade gives a colour other than its room's is baked as
+     triangles, since a shared mesh cannot carry two colours in its vertices.
 
-7. **A tool bakes it.** `tools/bake_place.gd`, run headless by `tools/bake_all.sh`, one process
-   per place, writes to `assets/baked/<place_name>/`:
-   - for each cell: `cell.scn` (its meshes), `collision.res` (a `ConcavePolygonShape3D` of the
-     cell's builder triangles that collide), and one navigation mesh per body-size class,
-     `nav_<class>.res` (Decision 15);
-   - for each part: `parts/<file>.scn` and `parts/<file>.shape.res` (Decision 8);
-   - `manifest.res`, the place's manifest (below);
-   - the map picture, and a report.
+7. **A tool bakes it.** `tools/bake_place.gd` writes to `assets/baked/<place_name>/`: for each
+   cell `cell.scn` (its meshes), `collision.res` and one `nav_<class>.res` per body-size class;
+   for each part `parts/<file>.scn` and `parts/<file>.shape.res`; `manifest.res`; the map
+   picture; and a report. A cell scene holds no script, no physics body, no texture and no engine
+   light: materials and textures are shared files held once.
 
-   A cell scene holds no script, no physics body, no texture and no engine light: materials and
-   textures are shared files held once.
+   **The manifest** is a `PlaceManifest` resource saved with `ResourceSaver`; Key Interfaces gives
+   every field. The sun's direction is written for every place, indoors and under ground too, and
+   there is no switch for the sun or its shadow. Loading a `.res` with a script class runs code
+   from the file, acceptable for build output that is never shared.
 
-   **The manifest** is a `Resource` of the class `PlaceManifest`, saved with `ResourceSaver`,
-   so that vectors, boxes and colours reach the loader as they are. It holds:
-
-   | Field | What | For |
-   |---|---|---|
-   | `engine_version`, `tool_version`, `source_hashes` | the engine and tool that baked it; a hash of the layout, the script and `ids.txt` | repeatability; a stale bake is seen |
-   | `sun_direction` | the sun's direction as the bake used it, written for every place, indoors and under ground too. There is no switch for the sun or its shadow: both are always on | ADR-0002 Decision 4 |
-   | `shadow_keep`, the haze distance figures, `haze_colour` | one set of haze distances and one haze colour for the place | ADR-0002 Decisions 7 and 9 |
-   | `rooms` | each room: name, light layer, boxes, its own haze colour or none (Decision 12) | `room_at()`, `haze_colour_at()`, light masks |
-   | `openings` | each opening: its two rooms, its rectangle, its door's placement id or "" | `haze_colour_at()`, light masks |
-   | `cells` | each cell: id, bounds, files, room extents (Decision 12), probe (Decision 14), and whether it has collision | loading; `room_at()`; the readiness check |
-   | `nav_classes` | the body-size classes it baked, with the figures it was told (Decision 15) | the loader checks they match the game's |
-   | `parts` | each part: id, kind, style, `travels`, rest transform, starting room, files (Decision 8) | the parts' owner; `MoverRegistry` |
-   | `id_list` | every line of `ids.txt`: id, `live` or `retired`, kind | ADR-0003 Decisions 4 and 6 |
-   | `ids_present` | every id in the place, marks and parts, with its kind | ADR-0003 Decisions 4 and 6 |
-   | `placements` | the layout's placements: id, kind, transform, settings | the game, which never reads a layout |
-
-   The report lists: triangles before and after the cuts; light samples; vertices added by
-   splitting for `s` and for the haze; the longest edge left across which `s` changes; the
-   longest edge left beside or above an opening; rooms and the layers used; every overlap of
-   two rooms' boxes larger than `room_overlap_warn`; size and time per cell; navigation
-   triangles per class per cell; places narrower or lower than Party movement and camera's
-   rule 25 (Decision 15); every note.
+   **The report** lists: triangles before and after each cut; welded vertices and T-junctions
+   split; light samples; the longest edge across which `s` changes; the longest edge beside or
+   above an opening; rooms, layers used and the too-near pairs that decided them; room overlaps
+   above `room_overlap_warn`; grounded triangles in no room; marks moved by snapping; size and time
+   per cell; navigation triangles per class; floors missed by the rule-25 check (Decision 15);
+   every note.
 
 8. **What moves or changes is a part.** The builder has
    `part(id, kind, shades := false, travels := false)` and `end_part()`. Geometry made between
    them (a lift, a gate, a wall that opens) is baked where it stands, saved as its own scene with
    its own collision shape, and left out of the cell's mesh, collision and navigation.
-   - **Its id** is a placement id (Decision 9), written in the script as a string literal, or as
-     a mark's id plus a literal suffix; never built from a counter, a format string or a list.
-     A CI text check over `tools/places/` fails when the first argument of `part(` is anything
-     else. `kind` is the lasting-thing kind listed for the id in `ids.txt`; the bake checks it.
+   - **Its id** is a placement id (Decision 9), written in the script in one of the forms the CI
+     check accepts (Key Interfaces), never built from a counter, a format string or a list.
+     `kind` is the lasting-thing kind listed for the id in `ids.txt`; the bake checks it.
    - **Its style** is one of two, never both (ADR-0002, Decision 6). `shades = false` makes a
-     *mover* part: it takes its own baked light where it stands, is left out of the rays that
-     light everything else, and casts the engine's shadow, so its shadow moves with it.
-     `shades = true` makes a *baked* part: it shades the bake like any wall, casts no engine
-     shadow, and leaves its baked shade behind when it moves. Baked is for a part the sun never
-     reaches or whose shade nobody will see move (a door deep in a doorway); mover is the
-     default.
-   - **Its rooms.** A part that stays in its room has `travels = false`: it is baked with its
-     room's haze colour, and its meshes take its room's light layer like any baked mesh, whichever
-     its style. A part that moves between rooms (a lift, a gate swinging from a dark room into a
-     lit one) has `travels = true`: the bake writes no haze colour into it (`CUSTOM0.gba` is 0),
-     marks its surfaces with the shader variant that reads the haze colour from the instance
-     uniform (ADR-0002 names the `#define`), and records its starting room. At run time its
-     owner sets its `haze_colour` from `haze_colour_at()` and its light layer from the room it
-     stands in, as for any mover. Its instances count against `instance_uniform_max`.
-   - **Its collision** is written to `parts/<file>.shape.res` as a `ConcavePolygonShape3D` of
-     the part's own builder triangles, at the full baked shape, in the part's own space, with
-     the part's id in the resource's metadata (`part_id`). The manifest gives the same id with
-     the file. A simpler shape (convex pieces) is written instead only if the bake checks it
-     against the full one: rays on a 0.1 m grid from each of the six sides of the part's box,
-     cast at both shapes, must hit both or neither, and where they hit, within
-     `part_shape_tolerance` (0.02 m to start); otherwise the bake fails, naming the part. The
-     loader makes each part its own static body in the place's physics space (Decision 14).
-   - `<file>` is the id after its place's name, with each `/` written as `__`; the bake fails if
-     two ids give one file name.
+     *mover* part: its own baked light where it stands, left out of the rays that light everything
+     else, casting the engine's shadow. `shades = true` makes a *baked* part: it shades the bake
+     like a wall, casts no engine shadow, and leaves its baked shade behind when it moves (a door
+     deep in a doorway). Mover is the default.
+   - **Its rooms.** A part with `travels = false` is baked with its room's haze colour and takes
+     its room's light layer. A part with `travels = true` moves between rooms: the bake writes 0
+     into its `CUSTOM0.gba`, marks its surfaces with the shader variant that reads the haze colour
+     from the instance uniform (ADR-0002 names the `#define`), and records its starting room. At
+     run time its owner sets its `haze_colour` from `haze_colour_at()` and its light layer from
+     the room it stands in, whichever its style; it counts against `instance_uniform_max`.
+   - **Its collision** is a `ConcavePolygonShape3D` of its own builder triangles at the full baked
+     shape, in the part's own space, with `backface_collision` on and the id in its metadata
+     (`part_id`). A simpler shape (convex pieces) is written instead only if it passes the bake's
+     check against the full one: rays on a 0.1 m grid from the six sides of the part's box hit both
+     or neither, within `part_shape_tolerance` (0.02 m); and a 0.4 by 1.8 m cylinder cast at the
+     part from the six sides on a 0.5 m grid gives safe fractions that agree within the same
+     distance. Faces at a slant and gaps narrower than the grid can still pass unseen: the check is
+     a first rule, and any part where it matters keeps its full shape.
+   - `<file>` is the id after its place's name, each `/` written as `__`; the bake fails if two ids
+     give one name.
 
-9. **Ids are written in the layout and kept by a list.** A placement's id is a string a person
-   or the team writes once (`"gorge/shrine/head_of_the_fall"`), never an index and never the
-   mark's position. A place name is one path segment, without `/` or `#`, and no place is named
-   `game` (`game/` is the root of game-wide ids, ADR-0003 Decision 1). Every id starts with its
-   place's name and `/`, and contains no `#` (`#` marks things made while playing).
+9. **Ids are written in the layout and kept by a list.** A placement's id is a string written
+   once (`"gorge/shrine/head_of_the_fall"`), never an index or a position. A place name is one
+   path segment, without `/` or `#`, and is never `game` (ADR-0003, Decision 1). Every id starts
+   with its place's name and `/` and contains no `#`.
 
-   `assets/places/<place_name>/ids.txt` is committed. Each line gives an id, its status (`live`
-   or `retired`) and its kind: every id ever used in the place, marks and parts alike. The bake
-   counts the id of every `part()` call as present, with its kind, as it does every mark's. The
-   bake fails, naming the id, when:
-   - a mark has no id;
-   - two marks or parts share an id;
-   - an id is not in the list;
-   - an id in the list is retired;
-   - a kind differs from the list's;
-   - a live id has neither a mark nor a part (removed without being retired);
-   - an id does not start with `<place_name>/`;
-   - an id contains `#`.
+   `assets/places/<place_name>/ids.txt` is committed. Each line is `<id> <live|retired> <kind>`,
+   for every id ever used in the place, marks and parts alike. The bake counts every mark's id and
+   every `part()` id as present, with its kind, and fails, naming the id, when: a mark has no id;
+   two marks or parts share an id; an id is not in the list; an id is retired; a kind differs from
+   the list's; a live id has neither a mark nor a part; an id does not start with `<place_name>/`;
+   an id contains `#`.
 
-   An id is never changed in place. A mistyped id is changed by retiring the old one and listing
-   the new, together with a save format step that rewrites it (ADR-0003, Decision 10); retiring
-   alone drops the old id's state. A place is renamed, split or merged only together with such a
-   step. Things made while playing (drops, summoned creatures) take ids derived from what made
-   them (ADR-0003, Decision 5).
+   An id is never changed in place. A mistyped id is changed by retiring it and listing the new,
+   together with a save format step that rewrites it (ADR-0003, Decision 10); a place is renamed,
+   split or merged only with such a step. Things made while playing take ids from what made them
+   (ADR-0003, Decision 5).
 
 10. **Baked output is build output, not source.** `assets/baked/` is git-ignored. The bake runs
     in the export, in CI and once on a fresh checkout. Nobody edits a baked file by hand.
@@ -359,39 +327,50 @@ Measured on 2026-12-12, software GL, agents' container:
 11. **The runtime never runs a place script and never reads a layout.** The game loads cells,
     parts and the manifest's placements. ADR-0008 decides which are in memory and when.
 
-12. **Rooms and openings are declared by the script.** Rooms are not guessed from the geometry.
-    - `room(name, boxes, haze_colour)` declares a room the first time a name is used, with one or
-      more axis-aligned boxes and, if it has one, its own haze colour; called again with the same
-      name and no boxes it makes that room current again. Every triangle belongs to the room
-      that is current when it is built. A wall between two rooms is built once from each side,
-      so each room has its own face of it.
-    - The open air of a place is a room like any other, named `outdoors`, declared with boxes
-      over its open ground. It cannot have its own haze colour: it takes the place's. The bake
-      fails on a lit triangle built with no room current.
-    - Where boxes of two rooms overlap, the room declared first owns the overlap, and the bake
-      reports every overlap larger than `room_overlap_warn` (render data, 0.5 cubic metres).
-    - `opening(room_a, room_b, rect, door)` declares an opening between two rooms, or between a
-      room and `outdoors`. `rect` is its rectangle: centre c, unit normal n pointing into
-      `room_a`, unit axes u and v in its plane, half-sizes a (along u) and b (along v). The bake
-      fails when n, u and v are not unit and at right angles within 1e-4. `door` is the
-      placement id of the part that closes it, or "".
+12. **Rooms and openings are declared by the script.** Rooms are not guessed from geometry.
+    - `room(name, boxes, haze_colour, open_air, sound)` declares a room the first time a name is
+      used, with one or more axis-aligned boxes, its own haze colour or none, whether it is the
+      open air, and an optional room-sound id for system 3; called again with the name alone it
+      makes that room current. Every triangle belongs to the room current when it is built. A wall
+      between two rooms is built once from each side, so each room has its own face of it. A
+      room's boxes end at the inner faces of its walls.
+    - **The open air** is a room declared with `open_air = true`, at most one per place, with the
+      place's haze colour. Its boxes may cover buildings without carving round them:
+      `room_at()` always resolves it last where boxes overlap, whatever the declared order, and
+      `room_overlap_warn` does not count overlaps with it. Between other rooms the room declared
+      first owns an overlap, and the bake reports overlaps larger than `room_overlap_warn` (render
+      data, 0.5 cubic metres).
+    - **Every lit triangle is built under a room**, or the bake fails, naming the builder call (the
+      method and its count in the script, `wall #12`) and its middle. A plain triangle built with
+      no room takes the place's haze colour and the open air's layer, or, in a place with no open
+      air, the first declared room's layer; the world camera draws every room layer.
+    - **A triangle's room against `room_at()`.** The bake runs the game's own `room_at` code at
+      every lit triangle's middle moved 0.05 m along its normal, so a wall built once from each
+      side is tested inside the room it faces. Another room fails the bake, naming the builder
+      call and both rooms; no room is reported. So a mover and the floor under it never take
+      different rooms.
+    - `opening(room_a, room_b, rect, door)` declares an opening between two rooms or between a
+      room and the open air. `rect`: centre c, unit normal n into `room_a`, unit axes u and v in its
+      plane, half-sizes a and b; the bake fails when n, u and v are not unit and at right angles
+      within 1e-4. `door` is the placement id of the part that closes it, or "".
     - **Light layers.** The bake gives each room one of the 18 room layers (2 to 19; layers 1 and
-      20 are held back) by ADR-0002 Decision 12's rule: rooms X and Z share a layer only if every
-      room in X's group (X and every room joined to it by an opening) is at least R from every
-      room in Z's group, through walls, where R is `room_light_reach_max` from the render data,
-      the distance taken between the rooms' boxes and every door counted open. It colours the
-      rooms in the order they are declared, each with the lowest layer the rule allows, so the
-      same sources give the same layers. It sets each lit mesh's layers to its room's. It fails
-      a place that needs more than 18 and reports how many it used.
-    - **Room extents per cell.** A cell wholly inside one room holds that room's number. A cell
-      shared by rooms holds a list of axis-aligned boxes, each with its room (the room boxes
-      clipped to the cell), and an index of 8 m columns listing the boxes that touch each column.
-      The game's `room_at(point) -> int` reads them (ADR-0002, Key Interfaces).
+      20 are held back) by ADR-0002 Decision 12's sharing rule, which owns it. As ADR-0002 is
+      being revised to state it: a light carries room X's layer from X, and from a joined room P
+      only while it stands within R (`room_light_reach_max`) of the opening between P and X. So X
+      and Z may share a layer only if (i) d(X, Z) ≥ R; (ii) for every opening o of X into a room P,
+      d(P, Z) ≥ R or d(o, Z) ≥ 2R; (iii) the same with X and Z swapped. Distances are least
+      straight-line distances between boxes and opening rectangles, through walls, every door
+      counted open. Pairs that fail are **too near**. The bake colours rooms in declared order,
+      each with the lowest layer no too-near room holds, so the same sources give the same layers;
+      it fails a place that needs more than 18, and reports the count and the too-near pairs.
+    - **Room extents per cell.** A cell inside one room holds that room's number. A cell shared by
+      rooms holds the room boxes clipped to its square, each with its room, and an index of 8 m
+      columns listing the boxes that touch each column. The game's `room_at(point) -> int` reads
+      them (ADR-0002, Key Interfaces).
 
-13. **The haze colour is baked per vertex, fading behind each opening.** Each room has its own
-    haze colour or takes the place's. On every vertex of every lit world mesh, plain surface and
-    part that does not travel, the bake writes into `CUSTOM0.gba` the colour given by ADR-0002
-    Decision 7's formula, for the room the triangle belongs to:
+13. **The haze colour is baked per vertex, fading behind each opening.** On every vertex of every
+    world mesh and of every part that does not travel, the bake writes into `CUSTOM0.gba` the
+    colour of ADR-0002 Decision 7's formula for the triangle's room:
 
     ```
     for each opening o of X leading to a room Y whose colour is lighter (by luminance):
@@ -402,577 +381,492 @@ Measured on 2026-12-12, software GL, agents' container:
     colour(p) = X's colour + sum_o w_o x (Y_o's colour - X's colour) / max(1, sum_o w_o)
     ```
 
-    with hb = `haze_blend` (4 m) and hs = `haze_blend_side` (4 m to start), both read from the
-    render data. Equal colours give no fade; a point in the lighter room takes its room's colour.
-    - **The cuts.** Before light is baked (Decision 6, step 2), the bake cuts every triangle of X
-      that lies within reach of an opening (0 ≤ d < hb, x < hs, y < hs) along the planes d = hb,
-      |u| = a, |u| = a + hs, |v| = b and |v| = b + hs, and along d = 0 where a mesh crosses the
-      opening's plane. Beside or above the opening (where x > 0 or y > 0, within reach) it then
-      splits edges until none is longer than `haze_fade_edge` (0.7 m, render data). Straight
-      behind the opening (x = y = 0) the fade is linear, so the planes alone make it exact.
-    - **One piece of code.** The formula is one function, `HazeFade.colour_at()` in the game's
-      code root, called by the bake and by the game's `haze_colour_at()`. The bake keeps no copy.
-    - Collision and navigation keep the builder triangles: a cut does not move the surface.
+    with hb = `haze_blend` (4 m) and hs = `haze_blend_side` (4 m to start) from the render data.
+    - **The cuts** (Decision 6, step 4): every triangle of X within reach of an opening (0 ≤ d < hb,
+      x < hs, y < hs) is cut along d = hb, |u| = a, |u| = a + hs, |v| = b, |v| = b + hs, and along
+      d = 0 where a mesh crosses the opening's plane. Beside or above the opening (x > 0 or y > 0)
+      edges are then split until none is longer than `haze_fade_edge` (0.7 m). Straight behind the
+      opening the fade is linear, so the planes alone make it exact.
+    - **One piece of code.** The formula is `HazeFade.colour_at()` in the game's code root. The
+      bake passes the triangle's room; the game's `haze_colour_at()` passes `room_at()` of the
+      point it is asked about (a mover's feet), since ADR-0002 gives the colour of the floor
+      under the point.
 
-14. **Collision answers queries from the engine's physics space, and each cell proves it.** The
-    master architecture (§ 6.6, as corrected) holds the engine's space to static bodies under
-    Jolt with physics on the main thread. What the bake gives it:
-    - **A cell's collision** is one `ConcavePolygonShape3D` of the builder triangles of the cell
-      that collide (ground, walls, every solid surface; not water, falls, glows or sky). The
-      loader makes it one server static body, the cell's own.
-    - **Every baked shape collides on both faces.** The bake sets `backface_collision = true` on
-      every cell's and every part's `ConcavePolygonShape3D` (the engine's default is false), and
-      does not build closed meshes. Why: the engine's trimesh is single-sided, so a ray or a
-      sweep from behind a face passes through it (world-query spike, Q7; probe-0001: from below
-      a floor, a ray and a cylinder cast pass through with the default and are stopped with it
-      on). The cases that need it are ordinary in these places: a parapet or a thin ruin wall
-      built as one face, reached from its back; the underside of a bridge deck the party walks
-      under, struck by a stone thrown up or crossed by a creature's line of sight; a floor seen
-      from a pit below. Closed meshes would answer only by adding triangles that are not in the
-      picture, which breaks "the same triangles as the picture" (Implementation Guidelines), and
-      cannot be had at all at a cell's edge, since cells are cut through open ground by the
-      middle of each triangle. A wall between two rooms keeps its two faces, one from each side
-      (Decision 12); both collide both ways, which changes nothing a body can reach. Measured
-      with it on: a ray from behind hits with the normal turned toward the caster, (0, -1, 0)
-      from below a floor, and `get_rest_info` gives the same normal; a cylinder of 0.4 by 1.8 m
-      cast up under the floor stops where it touches (0.3662 safe, 0.3667 unsafe, against 0.3667
-      worked). Not measured: Jolt's query edge removal with back faces on, and a sweep that
-      starts between the two faces of a thin wall (a start inside is not reported either way;
-      ADR-0010's `intersect_shape` check covers it).
-    - **A part's collision** is its own shape resource (Decision 8). The loader makes each part
-      its own server static body at the part's rest transform (or the transform its saved state
-      gives), shape added before the body enters the space, and records the body's RID against
-      the part's id in the `MoverRegistry`. A ray's result carries `rid` (measured), so the id of
-      what was hit is found from that table. The part is moved only with `body_set_state` in its
-      owner's step: never a kinematic body, never a node moved by its transform. Measured: such a
-      move is seen by a ray in the same call; a kinematic body is seen only after a physics step.
-    - **A probe point per cell.** For every cell with collision the bake writes a probe: a start
-      point, a unit direction, a length and the point the ray must hit. It is chosen thus: take
-      the cell's collision triangles in their output order; for each, start 1 m out from its
-      middle along its normal and cast back along the normal for 2 m against the whole place's
-      collision (every cell, and every part at its rest transform); the first triangle whose ray
-      hits that same triangle first, at least 0.05 m inside its edges, and whose backward ray from
-      the middle to the start hits nothing, gives the probe. The bake fails a cell with collision
-      that has no such triangle. The loader casts the probe with every part's body in the query's
-      `exclude`, and the check passes only if the ray hits and the hit body is the cell's own,
-      within 0.01 m of the recorded point. A cell without collision says so in the manifest and
-      has no probe; how the loader treats it is ADR-0008's.
-    - **The bake's own rays.** The bake runs as a script with `-s`, Jolt set explicitly, physics
-      on the main thread and `--fixed-fps 60`. Measured there (world-query spike, Q6): bodies
-      added in `_init` or `_initialize` are first hit in the first tick's `_physics_process`, so
-      the bake adds its bodies from its first `_process` call or later, while the tree runs,
-      where a ray hits them in the same call (measured for a trimesh added while running). After
-      adding them it casts one probe ray at a known triangle and fails if it misses. The report
-      names the physics engine that answered. If the bake casts its light rays against a
-      `TriangleMesh` instead, none of this applies to them.
+14. **Collision answers queries from the engine's space, and each cell proves it.** The master
+    architecture (§ 6.6) holds the engine's space to static bodies under Jolt, physics on the main
+    thread.
+    - **A cell's collision** is one `ConcavePolygonShape3D` of its builder triangles that collide
+      (ground, walls, every solid surface; not water, falls, glows or sky), ordered by ground kind
+      (below). The loader makes it one server static body, the cell's own.
+    - **A part's collision** (Decision 8) becomes its own server static body at its rest transform,
+      or the transform its saved state gives, recorded against its id in the `MoverRegistry`. A
+      ray's result carries `rid` (measured), so the id of what was hit is found from that table.
+      It is moved only with `body_set_state` in its owner's step: never a kinematic body, never a
+      node moved by its transform.
+    - **Both faces collide.** Every cell and part shape is written with `backface_collision` on.
+      The engine's trimesh is otherwise single-sided: a ray or a sweep from behind a face passes
+      through (spike Q7; probes). A floor seen from a pit below, the underside of a bridge the
+      party walks under, a parapet built as one face: each would let a stone or a line of sight
+      through. Closed meshes would need collision triangles that are not in the picture, and
+      cannot be had at a cell's border. Measured with it on: a ray from below a floor hits with
+      normal (0, -1, 0), and a 0.4 by 1.8 m cylinder cast up stops where it touches (0.3662 safe,
+      0.3667 unsafe). Not measured: edge removal with back faces on (ADR-0010).
+    - **Ground kinds.** The builder has `ground(kind)`, the kind under every collision triangle
+      built after it (stone, earth, wood, water and so on: rule 25's last row; the list is
+      ADR-0010's). The bake orders each cell's and part's collision triangles by kind and writes a
+      table of face ranges (`ground_kinds`, `ground_face_ends`). A ray's `face_index` then gives the
+      kind. Measured: `face_index` is -1 under Jolt unless the project setting
+      `physics/jolt_physics_3d/queries/enable_ray_cast_face_index` is on; with it on, 128 of 128
+      rays gave the right index, from both sides, after a save and load. Its cost is not measured.
+    - **A probe per cell.** For every cell with collision the bake writes a probe: start, unit
+      direction, length and expected hit. Chosen thus: take the cell's collision triangles in
+      output order; start 1 m out from a triangle's middle along its normal and cast back 2 m
+      against the whole place (every cell, every part at rest); the first triangle whose ray hits
+      that same triangle first, at least 0.05 m inside its edges, and whose backward ray from the
+      middle to the start hits nothing, gives the probe. A cell with collision and no such triangle
+      fails the bake. The loader casts the probe with every part's body in `exclude`; it passes
+      only if the hit body is the cell's own, within 0.01 m of the expected point. A cell without
+      collision has no probe; what it is to the loader is ADR-0008's.
+    - **The bake's own rays.** The bake runs with `-s`, Jolt set explicitly, physics on the main
+      thread and `--fixed-fps 60`, and adds its bodies from its first `_process` call or later,
+      where a ray hits them in the same call (spike Q6). It casts one ray at a known triangle
+      before baking and fails if it misses, and names the physics engine in its report. Rays cast
+      against a `TriangleMesh` instead need none of this.
 
 15. **Navigation is baked per body-size class.** For each cell and each class the game names,
-    the bake writes one navigation mesh from the cell's builder triangles that are ground.
-    - **What the bake is told.** A list of classes from the game's data (owned by ADR-0010), each
-      with a name, `agent_radius`, `agent_height`, `agent_max_climb` and `agent_max_slope`, and
-      one navigation `cell_size` and `cell_height` for all. The engine rounds `agent_max_climb`
-      down to whole `cell_height` steps and `border_size` up to whole `cell_size` steps, with a
-      warning (measured), so the bake fails on any figure that is not a whole number of steps.
-      The bake knows no class of its own: the number of classes and their sizes are not fixed
-      here (see below).
-    - **What the design documents say.** Creature behaviour rule 1 makes every creature an upright
-      cylinder with radius and height in its data; rule 23 has it path over "ground the place
-      marks as walkable for a body of its size", never climbing a drop higher than
-      `creature_step` (0.4 m). The roster's Body row allows radius 0.1 to 3 m and height 0.3 to
-      8 m; its first kinds are 0.3 by 0.9, 0.35 by 1.6, 0.6 by 2.0 and 1.5 by 3.2 m. The party is a
-      cylinder of 0.4 by 1.8 m (ruling R96) and does not use navigation. Neither document fixes
-      classes, a slope limit for creatures, or which class a creature of a given radius uses.
+    the bake writes one navigation mesh from the cell's ground builder triangles.
+    - **What the bake is told.** A list of `NavClass` (name, `agent_radius`, `agent_height`,
+      `agent_max_climb`, `agent_max_slope`) and one navigation `cell_size` and `cell_height`, all
+      from ADR-0010's data. The engine rounds `agent_max_climb` down and `border_size` up to whole
+      steps, with a warning (measured, at `cell_size` 0.1, a figure not exact in binary). So
+      `cell_size` and `cell_height` must be exact binary fractions (0.125 or 0.25), and the bake
+      fails on a figure that is not a whole number of steps within 1e-6 of a step. With 0.125 no
+      warning was given (measured).
+    - **Classes.** Creature behaviour rules 1 and 23 and the roster's Body row (radius 0.1 to 3 m,
+      height 0.3 to 8 m) say a creature paths over ground walkable for a body of its size; none
+      fixes classes, a creature's slope limit or which class a creature uses. Those are ADR-0010's.
     - **At a cell border.** Each cell's mesh for a class is baked from its own ground and its
       neighbours' ground within a border of the class's `agent_radius` plus one `cell_size`, at
-      least; `filter_baking_aabb` is the cell's box grown by that border and `border_size` is
-      that border. Measured on a flat floor: baked alone, the mesh stops `agent_radius` short of
-      the cell's edge (0.3, 0.4, 0.6 and 1.5 m for those radii); baked so, it reaches the edge
-      where ground goes on, and still stops `agent_radius` short of a real edge. So the risk at a
-      border grows with the class: a class of radius r loses a band r wide on each side of every
-      border if this rule is broken, and needs a border of at least r. Not measured: two cells'
-      meshes joined on one navigation map, slopes and steps across a border.
-    - Parts are left out of every navigation mesh; a closed door is a blocked step for creatures
-      (architecture § 6.7). Navigation links are system 3's (systems index) and are not baked here.
-    - **The party's widths (rule 25).** The bake also bakes, for its report only, one mesh with
-      `agent_radius` 0.5 m (half of rule 25's 1.0 m passage), `agent_height` 2.0 m,
-      `agent_max_climb` 0.4 m (`step_height`) and `agent_max_slope` 40° (`max_slope`), and
-      reports every walkable floor of the builder that it leaves out. It is a warning to whoever
-      lays out the place, never a failure, and it is not written to the cells.
+      least: `filter_baking_aabb` is the square grown by that border, and `border_size` is the
+      border. Measured on a flat floor at that smallest border: the mesh reaches the square's edge
+      where ground goes on, and stops `agent_radius` short of a real edge. Baked alone it stops
+      `agent_radius` short of every border, so a class of radius r loses a band r wide each side
+      of every border if this rule is broken. Not measured: two cells joined on one map, slopes and
+      steps across a border.
+    - Parts are left out of navigation; a closed door is a blocked step (architecture § 6.7).
+      Navigation links are system 3's and are not baked here.
+    - **Rule 25, reported.** The bake also bakes, for its report only, one mesh with `agent_radius`
+      0.5 m (half rule 25's 1.0 m passage), `agent_height` 2.0 m, `agent_max_climb` 0.375 m
+      (`step_height` 0.4 m rounded down to the 0.125 step, so it errs strict) and `agent_max_slope`
+      40° (`max_slope`), and reports every walkable floor it leaves out. A warning to whoever lays
+      out the place, never a failure, never written to the cells.
 
-### Asks of later records
+### Asks of other records
 
 | Record | Ask |
 |---|---|
-| ADR-0010 (collision, bodies and navigation) | Name the body-size classes (how many, and each one's radius, height, climb and slope), the navigation cell size and height, and which class a creature of a given radius and height paths with. Decide the collision layers of cells and parts. Confirm that the sweep's normals and edge removal hold with back faces on (Decision 14). Confirm, on a real place, the border rule of Decision 15 with two cells joined on one map |
-| ADR-0008 (scene management and area loading) | Use each cell's probe as the readiness check; say what a cell without collision is; decide far versions of cells and streaming |
-| ADR-0014 (figures) | Decide what a figure, and a see-through fight card, is lit by: a grid of light samples or the light of the nearest ground, and whether a figure takes other movers' shadows. If it needs the bake to write something, it asks this record |
+| ADR-0002 | Decision 12: own the opening-distance sharing rule, the open air resolved last by `room_at()`; Decision 6: "every mesh the bake makes casts no shadow" means cells and baked parts; ask row 10: name ADR-0014 |
+| ADR-0010 | Name the body-size classes, the navigation cell size and height, and which class a creature of a given size paths with; the list of ground kinds; collision layers of cells and parts; confirm the sweep's normals and edge removal with back faces on; confirm the border rule with two cells joined on one map |
+| ADR-0008 | Use each cell's probe as the readiness check; say what a cell without collision is; far versions of cells and streaming |
+| ADR-0014 | What a figure and a see-through card are lit by; if it needs the bake to write something, it asks this record |
+| Architecture § 6.6 | Run Boot's behaviour check with `backface_collision` on, the configuration the game uses; add `enable_ray_cast_face_index` to the physics settings Boot checks. § 10.3's ground kinds and room sounds are now in the manifest (Decisions 12 and 14) |
+
+### What the owner can do in the editor, and what survives a rebake
+
+You open `assets/places/<place>/layout.tscn` in Godot. The baked place is drawn under your marks
+as a preview; it is never saved into your file.
+
+- **Move** any mark by dragging it. A placement (a creature, a shrine, a chest) is set down on
+  the first ground below it within 3 m. If it should hang on a wall, sit on a ledge or float,
+  untick **snap** on the mark and it stays exactly where you put it.
+- **Add** a mark by copying one (keep its kind, give it a new id) or by the marking mode in the
+  game and **Apply marks**. **Delete** one by deleting it, then mark its id `retired` in
+  `ids.txt` (the bake tells you if you forget).
+- **Write** a note on a note mark, or in a mark's description. Not as a `;` line in the file.
+- **Change** a knob (how high, how wide) in the inspector on the layout's root.
+- **Bake** with the button **Bake this place** on the root, or the one command in Decision 4.
+  The bake writes a report; read its list of moved marks and notes.
+
+What survives a rebake: every mark where you left it (a snapped one is set down, never moved
+sideways, and the report names any moved more than 0.25 m); every id; every note. What does not:
+nothing you did by hand is lost, but the shape of ground and walls comes from the script, so a
+mark over ground that the script has moved is set on the new ground, or the bake stops and names
+it. You cannot sculpt; you place, point and ask.
 
 ### Architecture Diagram
 
 ```
  the owner                                the team
-    |  editor / marking mode / map           |  writes
-    v                                        v
+    |  editor (preview, Bake, Apply marks)   |  writes
+    v  marking mode / map                    v
 assets/places/<name>/layout.tscn      tools/places/<name>/place.gd
- (anchors, lines, placements,          (rooms, openings, terrain, walls,
-  notes, knobs)     assets/places/<name>/ids.txt   parts; no positions of its own)
-                        \                  |               /
-                         v                 v              v
-                     tools/bake_place.gd (headless, -s, Jolt, --fixed-fps 60)
-                      id check; rooms and layers; cuts near openings;
-                      light over the whole place; splits for s; haze colour;
-                      then cut into cells
+ (PlaceLayoutRoot, PlaceMark,          (rooms, openings, ground kinds,
+  PlaceLine, knobs)  ids.txt            terrain, walls, parts)
+                        \        |         /
+                         v       v        v
+           tools/bake_place.gd (godot --headless -s, Jolt, --fixed-fps 60)
+             id check; weld; cut at cells; rooms, layers, room check;
+             cuts near openings; light over the whole place; splits for s;
+             haze colour; snap marks; collision, probes, navigation per class
                                   |
                                   v
-                     assets/baked/<name>/        (build output, not committed)
-                       <cell>/cell.scn  collision.res  nav_<class>.res
-                       parts/<file>.scn  parts/<file>.shape.res
-                       manifest.res   map.jpg   report
+           assets/baked/<name>/   (build output, not committed)
+             <cell>/cell.scn collision.res nav_<class>.res
+             parts/<file>.scn parts/<file>.shape.res  manifest.res  map  report
                                   |
                                   v
-                               the game  (loads cells, parts and placements;
-                                          one static body per cell and per part;
-                                          probe ray per cell)
+           the game: cells, parts, placements; one static body per cell and per part;
+                     a probe ray per cell
 ```
 
 ### Key Interfaces
 
-The names and types are the shape of the work, written for the place tool and its loader.
+The names and types are the shape of the work. Enums live inside classes.
 
 ```gdscript
 ## The one method a place script implements.
 func build(builder: PlaceBuilder, layout: PlaceLayout) -> void
 
-class_name PlaceLayout extends RefCounted
+class_name PlaceLayout extends RefCounted       # reads a layout; the bake's only way in
 func anchor(name: StringName) -> Transform3D
 func line(name: StringName) -> PackedVector3Array
 func knob(name: StringName) -> float
+func mark_id(name: StringName) -> String        # a mark's id, for a part id built on it
 func placements() -> Array[Placement]
 func notes() -> Array[Note]
 
+# --- the layout's own nodes (editor and bake) ---
+@tool class_name PlaceLayoutRoot extends Node3D
+@export var place_name: StringName
+@export var place_seed: int
+@export var knobs: Array[PlaceKnob]
+@export var show_preview: bool = true
+@export_tool_button("Bake this place") var bake_action: Callable = bake_place
+@export_tool_button("Apply marks") var apply_action: Callable = apply_marks
+
+class_name PlaceKnob extends Resource
+@export var name: StringName
+@export var value: float
+@export var min_value: float
+@export var max_value: float
+
+@tool class_name PlaceMark extends Marker3D     # its node name is the name anchor() takes
+enum Role { ANCHOR, PLACEMENT, NOTE }
+@export var role: Role = Role.PLACEMENT
+@export var id: String                          # "" for anchors; required for placements
+@export var kind: StringName
+@export var settings: Dictionary                # the kind's own settings, plain values only
+@export_multiline var note: String
+@export var snap: bool = true                   # set false on creation for ANCHOR and NOTE
+
+@tool class_name PlaceLine extends Path3D       # its node name is the name line() takes
+
+# --- the builder (bake only) ---
 class_name PlaceBuilder extends RefCounted
 # The prototype Soup's calls (quad, wall, lump, tube_path, card, sprite and the rest),
-# rewritten typed and documented, each naming the shader that draws what it makes.
+# typed and documented, each naming the shader that draws what it makes.
 func seed_for(name: StringName) -> int
-## Declares a room (first call: boxes required) or makes it current again (later calls: no boxes).
-## haze_colour with alpha 0 means "the place's colour"; alpha 1 gives the room its own.
-func room(name: StringName, boxes: Array[AABB] = [], haze_colour: Color = Color(0, 0, 0, 0)) -> void
+func room(name: StringName, boxes: Array[AABB] = [], haze_colour: Color = Color(0, 0, 0, 0),
+		open_air: bool = false, sound: StringName = &"") -> void   # alpha 0: the place's colour
 func opening(room_a: StringName, room_b: StringName, rect: OpeningRect, door: String = "") -> void
-## Geometry until end_part() belongs to the part. shades: baked style; travels: moves between rooms.
+func ground(kind: StringName) -> void
 func part(id: String, kind: StringName, shades: bool = false, travels: bool = false) -> void
 func end_part() -> void
 
-class_name OpeningRect extends RefCounted
-var centre: Vector3
-var normal: Vector3      # unit, pointing into room_a
-var axis_u: Vector3      # unit, in the opening's plane
-var axis_v: Vector3      # unit, in the plane, at right angles to axis_u
-var half_u: float        # a
-var half_v: float        # b
+class_name OpeningRect extends RefCounted   # unit normal into room_a; unit axes in the plane
+var centre: Vector3; var normal: Vector3; var axis_u: Vector3; var axis_v: Vector3
+var half_u: float; var half_v: float
 
 class_name HazeFade extends RefCounted
-## ADR-0002 Decision 7's formula. Called by the bake and by the game's haze_colour_at().
 static func colour_at(point: Vector3, room: int, rooms: Array[RoomInfo],
 		openings: Array[OpeningInfo], haze_blend: float, haze_blend_side: float,
 		place_colour: Color) -> Color
-
-class_name RoomInfo extends Resource
-@export var name: StringName
-@export var layer: int                 # 2 to 19
-@export var boxes: Array[AABB]
-@export var own_haze: bool
-@export var haze_colour: Color         # meaningful only when own_haze
-
-class_name OpeningInfo extends Resource
-@export var room_a: int
-@export var room_b: int
-@export var centre: Vector3
-@export var normal: Vector3
-@export var axis_u: Vector3
-@export var axis_v: Vector3
-@export var half_u: float
-@export var half_v: float
-@export var door: String               # a part's placement id, or ""
-
-class_name CellRooms extends Resource
-@export var single_room: int           # the room number, or -1 when shared
-@export var boxes: Array[AABB]
-@export var box_rooms: PackedInt32Array
-@export var column_origin: Vector2     # x and z of the first 8 m column
-@export var column_count: Vector2i
-@export var column_starts: PackedInt32Array   # per column, an index into column_boxes
-@export var column_boxes: PackedInt32Array
-
-class_name CellProbe extends Resource
-@export var from: Vector3
-@export var direction: Vector3         # unit
-@export var length: float
-@export var expected_hit: Vector3
-
-class_name NavClass extends Resource   # given to the bake; owned by ADR-0010's data
-@export var name: StringName
-@export var agent_radius: float
-@export var agent_height: float
-@export var agent_max_climb: float
-@export var agent_max_slope: float     # degrees
-
-class_name PlaceCell extends Resource
-@export var cell_id: String
-@export var bounds: AABB
-@export var scene_path: String
-@export var collision_path: String     # "" when the cell has no collision
-@export var nav_paths: Dictionary[StringName, String]   # class name -> nav_<class>.res
-@export var rooms: CellRooms
-@export var probe: CellProbe           # null when the cell has no collision
-
-enum PartStyle { MOVER, BAKED }
-
-class_name PlacePart extends Resource
-@export var id: String
-@export var kind: StringName
-@export var style: PartStyle
-@export var travels: bool
-@export var rest_transform: Transform3D
-@export var start_room: int
-@export var scene_path: String
-@export var shape_path: String         # a ConcavePolygonShape3D, or the checked simpler shape
-
-class_name Placement extends Resource
-@export var id: String
-@export var kind: StringName
-@export var transform: Transform3D
-@export var data: Dictionary
-
-class_name PlaceManifest extends Resource   # the fields of Decision 7's table
 ```
 
-The loader's body for a part (or a cell), as measured in probe-0001:
+What the bake writes and the game reads. Each line is a `Resource` class; every field is an
+`@export var` of the type given.
+
+| Class | Fields |
+|---|---|
+| `PlaceManifest` | `engine_version: String`, `tool_version: String`, `source_hashes: PackedStringArray` (SHA-256 hex of layout, script, `ids.txt`, in that order), `sun_direction: Vector3` (unit, toward the sun), `shadow_keep: Color`, `haze: HazeFigures`, `haze_colour: Color` (the place's), `rooms: Array[RoomInfo]` (index = room number), `openings: Array[OpeningInfo]`, `cells: Array[PlaceCell]`, `nav_classes: Array[NavClass]`, `parts: Array[PlacePart]`, `id_list: Array[IdEntry]` (every line of `ids.txt`), `ids_present: Array[IdEntry]` (every mark and part id, duplicates kept), `placements: Array[Placement]` (snapped) |
+| `IdEntry` | `id: String`, `status: StringName` (`&"live"`, `&"retired"`; `&""` in `ids_present`), `kind: StringName` |
+| `HazeFigures` | `reach: float`, `curve: float`, `most: float`, `tone_span: Vector2`, `near_colour: Color`, `far_colour: Color`: the global shader values of ADR-0002 Decision 9, named after the look test's `env_haze`, renamed only with ADR-0002 |
+| `RoomInfo` | `name: StringName`, `layer: int` (2 to 19), `boxes: Array[AABB]`, `open_air: bool`, `own_haze: bool`, `haze_colour: Color`, `sound: StringName` (`&""` when none) |
+| `OpeningInfo` | `room_a: int`, `room_b: int`, `centre`, `normal`, `axis_u`, `axis_v: Vector3`, `half_u`, `half_v: float`, `door: String` |
+| `CellRooms` | `single_room: int` (-1 when shared), `boxes: Array[AABB]`, `box_rooms`, `column_starts`, `column_boxes: PackedInt32Array`, `column_origin: Vector2`, `column_count: Vector2i` |
+| `CellProbe` | `from: Vector3`, `direction: Vector3`, `length: float`, `expected_hit: Vector3` |
+| `NavClass` | `name: StringName`, `agent_radius`, `agent_height`, `agent_max_climb`, `agent_max_slope: float` (degrees) |
+| `PlaceCell` | `cell_id: String` (`"<x>_<z>"`), `square: Rect2` (x and z), `bounds: AABB` (the square, with the heights it holds), `scene_path`, `collision_path: String` (`""` when none), `nav_paths: PackedStringArray` (one per `nav_classes`, same order), `rooms: CellRooms`, `probe: CellProbe` (null when no collision), `ground_kinds: Array[StringName]`, `ground_face_ends: PackedInt32Array` (one past each kind's last face) |
+| `PlacePart` | `enum Style { MOVER, BAKED }`; `id: String`, `kind: StringName`, `style: Style`, `travels: bool`, `rest_transform: Transform3D`, `start_room: int`, `scene_path`, `shape_path: String`, `ground_kinds: Array[StringName]`, `ground_face_ends: PackedInt32Array` |
+| `Placement` | `id: String`, `kind: StringName`, `transform: Transform3D`, `data: Dictionary` |
+
+**Part ids the CI check accepts.** The first argument of `part(` must be one of:
+- a string literal: `part("gorge/lift/east", ...)`;
+- a mark's id plus a literal: `part(layout.mark_id(&"east_lift") + "/cage", ...)`, where the
+  argument of `mark_id` is a `&"..."` or `"..."` literal and the suffix is a `"..."` literal
+  starting with `/`.
+
+The check reads the text of `tools/places/**/*.gd` and fails on anything else in that position,
+a variable, `%` or `str()` included.
+
+The loader's body for a cell or a part (measured with the transform set before and after the
+body enters the space):
 
 ```gdscript
 var body := PhysicsServer3D.body_create()
 PhysicsServer3D.body_set_mode(body, PhysicsServer3D.BODY_MODE_STATIC)
-PhysicsServer3D.body_add_shape(body, shape.get_rid())       # shape before the body enters the space
+PhysicsServer3D.body_add_shape(body, shape.get_rid())      # the shape before the space
 PhysicsServer3D.body_set_state(body, PhysicsServer3D.BODY_STATE_TRANSFORM, transform)
 PhysicsServer3D.body_set_space(body, space)
 ```
 
 ### Implementation Guidelines
 
-- A place script **must not** hold a position for anything listed in its layout, room boxes and
-  opening rectangles included, and **must** take every random number from `seed_for`.
-- The bake **must** be deterministic: no `randf()` without a keyed seed, no dependence on frame
-  time or on the order files are found in; rooms are coloured in declared order.
-- A cell scene **must** carry no script, no physics body, no texture, no engine light and no node
-  that the runtime has to build.
-- Ground the party can stand on **must** appear in the collision shape with the same triangles
-  as the builder made, so a fall's height is measured against what the player sees.
-- Collision and navigation **must** be made from the builder triangles, never read back from a
-  saved mesh (a packed mesh without normals gives no vertices back), and never from triangles
-  cut or split for the haze or for `s`.
-- A cut or split **must** be made per edge, shared by every triangle on that edge, with the new
-  vertex computed from the edge's ends in a fixed order. No cut may leave a vertex on another
-  triangle's edge.
-- A placement id **must never** be reused for a different object, and **must never** change when
-  a place is re-baked or a mark is moved. A part's id **must** be a literal, or a mark's id plus
-  a literal suffix.
-- The bake **must not** write to a layout. Only a person, or `apply_marks` at a person's word,
-  changes one. Notes that must survive **must** be marks or `editor_description`, never `;`
-  comment lines.
-- Baking **must** print its report, so growth is seen and no note is dropped.
-- The bake tool **must** end with a failing exit code on any error, and `bake_all.sh` **must**
-  run each bake under a time limit: a script error in a headless Godot script leaves the
-  process running.
-- If the bake casts rays through the physics server, it **must** run with Jolt set explicitly,
-  physics on the main thread and `--fixed-fps 60`, **must** add its bodies while the tree runs
-  (not in `_init` or `_initialize`), **must** check one known ray hits before baking, and **must**
-  name the physics engine in its report.
-- A cell's shaders **must** be warmed before the cell is shown (ADR-0002 says how).
-- Every baked mesh **must** have shadow casting off, and every baked surface **must** name its
-  shader from ADR-0002's table. A grounded mesh **must** carry normals.
-- Every world mesh and part **must** carry `CUSTOM0` as RGBA float (`s` in `r`, the haze colour in
-  `gba`, 0 there on a travelling part); a grounded surface **must** hold `sun_share_edge` wherever
-  `s` changes, and every surface within an opening's reach **must** hold `haze_fade_edge` beside
-  and above it.
-- The bake and `haze_colour_at()` **must** call the same `HazeFade.colour_at()`.
-- The sun's direction, `shadow_keep`, the haze figures, the rooms and the openings **must** be
-  written to the manifest by the bake and read from it by the loader. They **must never** be
-  typed into a scene.
-- A place's fires, braziers and lit windows **must** be baked into its light, with plain glow
-  cards where they show. The bake **must never** put an engine light into a cell.
-- A part **must** have one style, mover or baked, never both: a mover is left out of the bake's
-  rays, and a baked part casts no engine shadow. A part that moves between rooms **must** be
-  declared with `travels = true`.
-- Every baked `ConcavePolygonShape3D`, cell's and part's, **must** have `backface_collision` on.
-  The bake **must not** add collision triangles that are not in the picture to close a mesh.
-- A part's collision **must** be its full baked shape unless the bake has checked a simpler one
-  against it. A part's body **must** be a server static body moved only with `body_set_state`.
+- A place script **must not** hold a position for anything in its layout, and **must** take every
+  random number from `seed_for`. The bake **must** be deterministic (keyed seeds, no frame time, no
+  file order, rooms coloured in declared order).
+- The bake **must never** write a layout. Notes that must survive **must** be marks or
+  `editor_description`.
+- A cell scene **must** carry no script, physics body, texture, engine light or node to build.
+- Collision and navigation **must** come from the builder triangles (welded, cut at cell borders),
+  never from a saved mesh or from triangles cut for the haze or for `s`. Every cut **must** be per
+  edge, its new vertex from the edge's ends in vertex-table order, after welding.
+- A placement id **must never** be reused or changed; a part's id **must** be in a form the CI check
+  accepts.
+- The bake **must** print its report and end with a failing exit code on any error; `bake_all.gd`
+  **must** stop a bake past its time limit (a failed headless script keeps running).
+- Rays through the physics server **must** run under Jolt, main thread, `--fixed-fps 60`, bodies
+  added while the tree runs, one known ray checked first, the engine named in the report.
+- A cell's shaders **must** be warmed before it is shown (ADR-0002).
+- Cell meshes and baked parts **must** be written with shadow casting off, mover parts with it on.
+  Every surface **must** name its shader; grounded meshes **must** carry normals and `CUSTOM0` as
+  RGBA float, and **must** hold `sun_share_edge` and `haze_fade_edge` where Decisions 6 and 13 say.
+- The bake and `haze_colour_at()` **must** call one `HazeFade.colour_at()`; the room check **must**
+  call the game's own `room_at` code.
+- What the loader sets (sun, `shadow_keep`, haze, rooms, openings) **must** come from the manifest.
+- The bake **must never** put an engine light into a cell.
+- A part **must** have one style, and **must** be `travels = true` if it moves between rooms. Its
+  body **must** be a server static body moved only with `body_set_state`.
+- Every baked `ConcavePolygonShape3D` **must** have `backface_collision` on; the bake **must not**
+  add collision triangles that are not in the picture.
 
 ## Alternatives Considered
 
 ### Alternative 1: Places written only as scripts (this record's first form)
-- **Description**: Positions are numbers in the place script; placements are a data file with
-  ids written by the script.
-- **Pros**: One source; least to build.
-- **Cons**: The owner has no way to move or place anything, and can only describe a spot in
-  words. One stream of random numbers means any change reshuffles the place.
-- **Rejection Reason**: The owner's objection of 2026-12-12, which is right.
+Positions as numbers in the script. One source, least to build; but the owner cannot move or
+place anything, and one random stream reshuffles the place on any change. **Rejected**: the
+owner's objection of 2026-12-12, which is right.
 
 ### Alternative 2: Hand-made scenes in the Godot editor
-- **Description**: Model each place by hand in the editor, from a kit or from scratch.
-- **Pros**: Direct; the engine's own tools; the owner sees exactly what they make.
-- **Cons**: The agents cannot work the editor, so the owner would model thirty places alone;
-  the baked vertex light would still need a tool; the look tests' quality comes from the
-  script's control of every vertex.
-- **Estimated Effort**: Lower to start, far higher per place, and all of it the owner's.
-- **Rejection Reason**: Rejected for the shapes. Adopted for the layout: where things stand is
-  edited by hand in the editor.
+Direct, the engine's own tools; but the agents cannot work the editor, so the owner would model
+thirty places alone, the vertex light would still need a tool, and the look comes from the
+script's control of every vertex. **Rejected** for the shapes; **adopted** for the layout.
 
 ### Alternative 3: Build every place at run time, as the look test does
-- **Description**: Run the place script when the player arrives.
-- **Pros**: No tool, no saved files.
-- **Cons**: 12 s per place measured, much more for a region; a stall at every crossing.
-- **Rejection Reason**: Fails the load-time requirement by two orders of magnitude.
+No tool and no saved files; but 12 s per place measured. **Rejected**: fails the load time by
+two orders of magnitude.
 
-### Alternative 4: A modular kit of hand-modelled pieces placed by script or by hand
-- **Description**: Model walls, arches and towers once as scenes; a place only places them.
-- **Pros**: Cheap per place; consistent; a person can place a piece like any other mark.
-- **Cons**: Kit pieces need an art source that does not exist yet (models are an open question
-  in the concept); repeated pieces read as repeated (the ivy decal verdict, the cliff tile
-  repeat); the look tests' walls grow out of the rock at every point, which a kit cannot do.
-- **Rejection Reason**: Cannot make the look for ground and masonry. Kept open for props
-  (doors, chests, banners, statues): a modelled piece is placed through a placement.
+### Alternative 4: A modular kit of hand-modelled pieces
+Cheap and consistent; but it needs an art source that does not exist, repeats read as repeats,
+and a kit cannot grow walls out of the rock. **Rejected** for ground and masonry; kept for props
+(doors, chests, banners, statues) placed through placements.
 
-### Alternative 5: Godot's own lightmap baking over hand-built geometry
-- **Description**: Use `LightmapGI` for the light.
-- **Pros**: Built in; supports bounce light.
-- **Cons**: Needs lightmap atlases and an editor bake; the look is vertex light drawn through
-  the project's grounded and plain shaders, which the prototype and ADR-0002 proved; not
-  covered by the pinned reference.
-- **Rejection Reason**: Not needed for the chosen look. Revisit if a place needs bounce the
-  vertex bake cannot give.
+### Alternative 5: Godot's own lightmap baking
+Built in, with bounce light; but it needs atlases and an editor bake, and the look is vertex
+light drawn through the project's grounded and plain shaders (ADR-0002). **Rejected**; revisit if
+a place needs bounce the vertex bake cannot give.
 
 ### Alternative 6: Rooms guessed from the geometry
-- **Description**: The bake finds rooms as enclosed spaces and openings as holes between them.
-- **Pros**: Nothing for the script to declare.
-- **Cons**: Outdoor places with walls, arches and overhangs have no clear inside; a guess that
-  changes when a wall moves changes the light layers and the haze across the place.
-- **Rejection Reason**: ADR-0002 asks that rooms be declared, and the declared form is
-  repeatable.
+Nothing to declare; but open places have no clear inside, and a guess that changes when a wall
+moves changes layers and haze across the place. **Rejected**: ADR-0002 asks for declared rooms.
 
-### Alternative 7: Parts' collision held only in the game's own registry
-- **Description**: Parts are tested by our own code over their triangles, outside the engine's
-  space (the master architecture's earlier text).
-- **Pros**: No query depends on when the engine sees a moved body.
-- **Cons**: Two kinds of query for one world; our own triangle tests in GDScript. The spike then
-  measured that a server static body moved with `body_set_state` is seen in the same call.
-- **Rejection Reason**: The architecture's corrected decision keeps every part in the engine's
-  space as its own static body. Our own queries over the baked triangles stay the fallback if an
-  engine upgrade breaks the measured behaviour (architecture § 6.6).
+### Alternative 7: Parts' collision only in the game's own registry
+Two kinds of query for one world, where a server static body is measured to be seen in the same
+call. **Rejected** by architecture § 6.6, which keeps our own queries as its fallback.
+
+### Alternative 8: Closed collision meshes instead of `backface_collision`
+Needs triangles not in the picture; impossible at a cell's border. **Rejected** (Decision 14).
+
+### Alternative 9: Cells owned by a triangle's middle (the fourth form before review)
+A large triangle reaches into the next square; a loaded cell beside an unloaded one has holes
+the game believes are ground. **Rejected** (Decision 6, step 3).
 
 ## Consequences
 
 ### Positive
-- The owner can move, add, remove and annotate by hand, in the editor or from inside the game,
-  and a hand edit stays where it was made.
+- The owner moves, adds, removes and annotates by hand, in the editor or from inside the game,
+  and bakes with one button; a spot they set is kept, or the report says why it moved.
 - A place is still text: both sources and the id list are reviewable and diffable.
-- The picture, the collision and the navigation cannot disagree, since the builder triangles
-  make all three.
-- Placements and parts with stable ids and kinds give saving something to hold on to, and the
+- The picture, the collision and the navigation cannot disagree, cell by cell.
+- Placements and parts with stable ids and kinds give saving something to hold on to; the
   manifest lets a save be reconciled with places not loaded.
-- A request about a place can be pinned to a spot, with a picture, where before it was a sentence.
-- Every cell proves it answers queries before anything walks on it.
+- Every cell proves it answers queries before anything walks on it; a mover and its floor always
+  agree on their room.
 
 ### Negative
-- The owner still cannot sculpt. The shape of a cliff or a wall is changed by asking, or by a
-  knob where it is a number. What the owner does by hand is place and point.
-- More to build: a builder, a bake tool, the layout's mark types, the marking mode, the map,
-  `apply_marks`, rooms and their colouring, the haze cuts, the probe and navigation per class.
-  Milestone 2 carries them.
-- Every place script must declare rooms and openings, even an outdoor place (one `outdoors`
-  room at least).
-- Using the editor or the marking mode needs the project and Godot, or a build, on the owner's
-  machine, and a way for the changed file to come back. Neither has been tried.
+- The owner still cannot sculpt. What the owner does by hand is place and point.
+- More to build: a builder, the bake, the layout's node classes and `@tool` root with its preview
+  and buttons, the marking mode, the map, Apply marks, rooms and their colouring, the haze cuts,
+  the probe, navigation per class. Milestone 2 carries them.
+- Every place script declares rooms and openings, an outdoor place its open air at least.
+- **Layers for a region.** With the sharing rule of Decision 12, a region of N one-room buildings
+  whose doors open on the open air needs 1 layer for the open air plus the colours of the
+  too-near graph among the buildings, plus what inner rooms add. Two buildings are too near when
+  either one's door is closer than 2R to the other's boxes, or their boxes closer than R.
+  Buildings spread so that no door is within 2R of another building share one layer: 2 layers in
+  all. Buildings on a close grid, each too near only its eight neighbours, need 4 colours: 5
+  layers (worked, and the fixture of Validation Criteria). Houses of k rooms each on such a grid
+  need at most about 1 + 4k (a worked bound). Under ADR-0002's earlier rule every building with a
+  door outside needed its own layer: N + 1, so 17 buildings at most.
+- Using the editor needs the project and Godot on the owner's machine, and a way for the changed
+  file to come back. Neither has been tried.
 - A fresh checkout must bake before it can run.
-- Two sources can fall out of step: a script that asks for a mark the layout has lost. The
-  bake fails by name when it happens.
 
 ### Neutral
 - Baked scenes are ordinary Godot scenes and open in the editor for inspection.
-- Things that the place cannot do by design: felled trees, ground that collapses, light that
-  changes with the hour. The art bible's fixed light agrees with this.
+- Things a place cannot do by design: felled trees, ground that collapses, light that changes
+  with the hour. The art bible's fixed light agrees.
 
 ## Risks
-- **The owner does not take to the editor.** Mitigation: the marking mode and the map need no
-  editor, and are built first.
-- **The round trip is clumsy** (the owner's file must reach the repository). Mitigation: marks
-  are plain text that can be pasted into a conversation; decided with "how the owner runs a
-  build" in the roadmap.
-- **Size.** 21.4 MB for the gorge with its textures inside. `CUSTOM0` as RGBA float adds 12 bytes
-  a vertex. Mitigation: textures held once outside; packing measured in Milestone 2; RGBA half
-  tried by the picture test; size reported by every bake.
-- **The whole bake may not run headless.** Rays through the physics server are measured to work
-  in a `-s` script (Decision 14). Mitigation: verification item 1, first task of Milestone 2;
-  casting the light rays against a `TriangleMesh` needs no physics server (reported at 1.9
-  million 90 m rays in 4.4 s headless; to be confirmed).
-- **Two machines may bake different light.** Mitigation: keyed seeds; compare mesh data, not
-  files (saved scenes carry random ids inside them); a picture comparison in CI.
-- **Light steps at cell borders.** Mitigation: decision 6 and verification item 6.
-- **Streaming hitches.** Loading on a thread has not been tried at all, and figures from
-  software GL in the Compatibility renderer say nothing about a real card. Mitigation: ADR-0008;
-  measured first, on a real graphics card.
-- **Packing costs precision.** Packed texture coordinates lose precision as their values grow,
-  and packed positions may round a shared edge differently in two cells. Mitigation:
-  verification item 7; keep texture coordinates small per surface.
-- **The baked folder may be left out of an export**, since it is git-ignored. Not checked.
-  Mitigation: checked when the first build is exported in Milestone 1.
-- **Script growth.** Place scripts of 1000 lines (the gorge is about 1100) are hard to review.
-  Mitigation: the builder gains named parts (a bridge, a tower) used across places.
-- **Navigation at borders, per class.** A mesh baked from one cell alone stops `agent_radius`
-  short of every border (measured), so a large class loses a band up to 3 m wide. Mitigation:
-  Decision 15's border rule, measured on a flat floor only; verification item 5 on a real place
-  with two cells on one map. Ground kinds, water, links and blockers stay ADR-0010's and
-  system 3's.
-- **More than 18 rooms that cannot share a layer.** The bake fails the place. Mitigation: ADR-0002
-  owns the rule; the place is split, or rooms are merged.
-- **Draw calls grow with rooms.** A cell's meshes are split per room and shader. Mitigation:
-  counted per cell by the report (Performance).
-- **A probe ray blocked at load.** A part that has moved could stand in a probe's path; the
-  loader excludes every part's body from the probe ray. A neighbouring cell not yet loaded
-  cannot block it. A cell loaded with geometry that a later re-bake moved under the probe fails
-  loudly, which is the purpose.
-- **A travelling part of the baked style.** ADR-0002 asks (row 5) that a baked part take its
-  room's layer like any baked mesh, and (row 9) that a part may travel between rooms. For a part
-  that is both, this record decides that it takes the layer of the room it stands in, set at run
-  time like a mover's, and keeps its baked shade where it was baked (Decision 8). If
-  `art-director` finds a lit part that leaves its shade in one room and carries none into the
-  next reads wrong, such a part is made a mover.
-- **A name in ADR-0002.** ADR-0002 writes the format as `ARRAY_FORMAT_CUSTOM_RGBA_FLOAT`; the
-  4.7.2 constant is `Mesh.ARRAY_CUSTOM_RGBA_FLOAT`, shifted by `ARRAY_FORMAT_CUSTOM0_SHIFT`. The
-  format is the same; this record uses the engine's name.
-- **Where the style is marked.** ADR-0002 Decision 6 says "ADR-0001 says how a layout marks"
-  mover or baked; this record marks it in the place script (`part(..., shades)`), as ADR-0002's
-  row 9 does for `travels`. No layout field is added.
-- **The dependency check reports a cycle that is not one.** `adr-dep-graph.sh` reads every ADR
-  named on a Depends On row as an edge. ADR-0002's row reads "None. ... ADR-0001 depends on this
-  record", so the script reports ADR-0002 depending on this record. This record's row names only
-  ADR-0002. The wording of ADR-0002's row is ADR-0002's to change.
+- **The owner does not take to the editor, or the round trip is clumsy.** Mitigation: the marking
+  mode and the map need no editor; marks are plain text that can be pasted into a conversation.
+- **A snapped mark lands on the wrong surface.** Mitigation: first surface within 3 m only,
+  `snap` off for such marks, moves over 0.25 m reported.
+- **Size** (21.4 MB for the gorge with textures inside; 12 more bytes a vertex). Mitigation:
+  textures held once; packing and RGBA half by the picture test.
+- **The whole bake may not run headless.** Mitigation: verification item 1 first; light rays
+  against a `TriangleMesh` need no physics server.
+- **Two machines bake different light; light steps or vertices round apart at borders.**
+  Mitigation: keyed seeds; mesh data compared, not files; one vertex table; items 4, 6 and 7.
+- **Streaming hitches.** Mitigation: ADR-0008, measured on a real card first.
+- **The baked folder left out of an export.** Checked with the first export in Milestone 1.
+- **Navigation at borders.** Broken, the rule loses a band as wide as the class's radius, up to
+  3 m. Mitigation: the measured border rule; item 5.
+- **More than 18 layers** in a dense town of many-roomed houses (Consequences). The bake fails
+  it. Mitigation: spread doors, merge rooms, or split the place.
+- **Draw calls grow with rooms and border cuts.** Counted per cell by the report.
+- **A travelling baked part** keeps its shade where it was baked while its layer follows it
+  (ADR-0002 rows 5 and 9). If that reads wrong, it is made a mover.
+- **Jolt's face index setting** costs memory not measured. Mitigation: ground kinds by our own
+  per-cell table instead (ADR-0010).
 
 ## GDD Requirements Addressed
 
 | GDD System | Requirement | How This ADR Addresses It |
 |------------|-------------|--------------------------|
-| design/art/art-bible.md | The place owns the light; baked light, grounded and plain surfaces | Light is baked into the vertices over the whole place; every surface names its shader (Decision 6) |
-| game-flow.md | A Loading mode that blocks the world until a place is ready | Cells are the unit of loading; each cell's probe shows it answers queries (Decision 14). Whether a crossing is seamless is system 3's and ADR-0008's |
-| party-movement-and-camera.md, rule 1 (by ruling R96) | The party's body is a cylinder, 0.4 m by 1.8 m | Collision is the builder's own triangles in the engine's space (Decisions 7 and 14); the sweep is ADR-0010's |
-| party-movement-and-camera.md, rule 25 | Passages at least 1.0 m wide and 2.0 m high; risers at or under `step_height` 0.4 m; slopes at or under `max_slope` 40° | The bake reports every walkable floor a body of those figures cannot reach (Decision 15). A report, not a failure: the place's designer answers it |
-| party-movement-and-camera.md | Ground the party stands on, falls measured by height; rides lifts | Collision comes from the visible triangles; a lift is a part with its own static body and id (Decisions 8 and 14). Ground kind for footfalls is ADR-0010's |
-| hits-damage-and-defence.md | Fall damage from height | The same collision gives the height under the party |
-| creature-behaviour.md, rules 1 and 23 | Creatures are cylinders and path over ground walkable for a body of their size, stepping down no more than `creature_step` | One navigation mesh per body-size class per cell, from the same geometry, with the border rule (Decision 15). The classes are ADR-0010's |
-| creature-roster-and-threat-reading.md, Body row | Radius 0.1 to 3 m, height 0.3 to 8 m | The bake takes any class in that range; a border at least the class's radius (Decision 15) |
-| systems-index.md, systems 26 and 27 | Objects keep identity through an edit of the world; saves survive it | Ids with kinds, listed, never reused, checked by the bake, and carried in the manifest (Decision 9; ADR-0003) |
-| game-concept.md, Milestone 4 content | A lift, a far-side gate, shortcuts that open | Parts: geometry baked where it stands, kept out of the cell, with its own collision body (Decisions 8 and 14) |
+| design/art/art-bible.md | The place owns the light | Light baked over the whole place; every surface names its shader (Decision 6) |
+| game-flow.md | Loading blocks the world until a place is ready | Cells are the unit of loading; each proves it answers (Decision 14) |
+| party-movement-and-camera.md, rule 1 (R96) | The party's body: a cylinder, `body_radius` 0.4 m, `body_height` 1.8 m | Collision of the visible triangles, both faces, in the engine's space (Decision 14) |
+| party-movement-and-camera.md, rule 25 | Passages at least 1.0 m wide, 2.0 m high; risers at most `step_height` 0.4 m; slopes at most `max_slope` 40°; the ground underfoot named | Floors such a body cannot reach are reported (Decision 15); ground kinds per triangle (Decision 14) |
+| party-movement-and-camera.md; hits-damage-and-defence.md | Ground, falls by height, lifts ridden | Collision from the visible triangles; a lift is a part with its own body and id (Decisions 8, 14) |
+| creature-behaviour.md, rules 1 and 23 | Cylinders, pathing over ground walkable for their size; no climbing, no drop off higher than `creature_step` 0.4 m | One navigation mesh per class per cell, with the border rule (Decision 15) |
+| creature-roster-and-threat-reading.md, Body row | Radius 0.1 to 3 m, height 0.3 to 8 m | Any class in that range (Decision 15) |
+| systems-index.md, systems 26 and 27 | Identity survives an edit of the world | Ids with kinds, listed, checked, in the manifest (Decision 9) |
+| game-concept.md, Milestone 4 | A lift, a far-side gate, shortcuts | Parts, each its own collision body (Decisions 8, 14) |
 
 ## Performance Implications
-- **CPU**: building happens in the tool, not in the game. At load: one static body per cell and
-  per part, and one probe ray per cell (about 1.5 µs a ray on the container, world-query spike
-  Q8; measured).
-- **Memory and size**: no figure is promised here. Milestone 2 sets a budget per place and per
-  cell from the first real bake, with textures counted once.
-  - `CUSTOM0` as RGBA float is 16 bytes a vertex against 4 for `s` alone: 12 more bytes a vertex
-    (measured in probe-0001; ADR-0002 states the same). Worked: about 1.2 MB more per 100,000
-    vertices before packing. RGBA half would make it 4 more bytes (8 against 4; measured).
-  - Navigation: one mesh per class per cell. Size grows with the number of classes (worked);
-    not measured on a real place.
-- **The cuts near openings** (guessed, not measured): for a door 1 m by 2 m in a wall, with both
-  reaches 4 m, the zone beside and above the opening on the darker side holds about 100 to
-  150 square metres of wall, floor and ceiling; at edges of 0.7 m that is about 4 triangles a
-  square metre, so 400 to 600 more triangles an opening. A dungeon of 50 openings adds 20,000 to
-  30,000, against 98,382 for the whole gorge. The report counts them.
-- **Load Time**: 34 to 37 ms for the whole gorge as one file on software GL, with no collision.
-  The cost of collision and navigation per cell is not measured.
-- **Draw calls**: one mesh per room and shader in a cell. The gorge has 21 material surfaces;
-  with rooms a cell may hold up to 21 times the rooms in it. Worked as a bound, counted in
-  Milestone 2.
-- **Bake Time**: 11 to 12 s for the gorge today. The haze cuts, the fade, the probe search and
-  one navigation bake per class add to it; not measured. Each bake reports its time per place.
+- **CPU**: building happens in the tool. At load, one static body per cell and per part, one
+  probe ray per cell (about 1.5 µs, spike Q8; measured).
+- **Size**: no budget here; Milestone 2 sets one. `CUSTOM0` as RGBA float is 16 bytes a vertex
+  against 4 for `s` alone: 12 more (measured; ADR-0002 states the same), about 1.2 MB more per
+  100,000 vertices before packing (worked); RGBA half would be 4 more (measured). Navigation
+  grows with the class count (worked).
+- **Cuts near openings** (guessed): a 1 by 2 m door with 4 m reaches puts about 100 to 150 square
+  metres in its zone on the darker side; at 0.7 m edges, about 4 triangles a square metre, so 400
+  to 600 more triangles an opening, 20,000 to 30,000 for fifty, against 98,382 for the gorge.
+- **Cuts at cell borders** (worked): one row of cut triangles a border; small. Counted.
+- **Load Time**: 34 to 37 ms for the gorge as one file, no collision (software GL).
+- **Draw calls**: one mesh per room and shader in a cell, up to 21 times its rooms (a bound).
+- **Bake Time**: 11 to 12 s for the gorge before the new steps; reported per place.
 - **Network**: not applicable.
 
 ## Migration Plan
 
-The prototype is not migrated: `soup.gd` and `gorge.gd` are rewritten to production standards
-under `tools/` when Milestone 2 begins. Order of proof in Milestone 2:
+`soup.gd` and `gorge.gd` are rewritten to production standards under `tools/` in Milestone 2.
+Order of proof:
 
-1. the headless bake with light over the whole place, the cut into cells and the two-cell seam test;
-2. the layout, the map and the marking mode, with the gorge's landmarks on anchors;
-3. shared materials and the manifest; the id check;
-4. rooms, openings, layers and the haze colour, on the first place with a covered part;
+1. the headless bake: weld, cut at cells, light over the whole place, the two-cell seam test;
+2. the layout's node classes and `@tool` root with its preview and Bake button, the map and the
+   marking mode, with the gorge's landmarks on anchors; the owner's loop on the owner's machine;
+3. shared materials, the manifest and the id check;
+4. rooms, openings, layers, the room check and the haze colour, on the first place with a covered
+   part;
 5. one part (a lift), with its static body and id;
-6. a cell loaded on a thread with its collision and its probe, on a real graphics card;
+6. a cell loaded on a thread with its collision and probe, on a real graphics card;
 7. navigation per class across a cell border;
 8. size and packing.
 
-The gorge is the first place made through the real tool, compared against the kept pictures.
-
 **Rollback plan**: if baking on every checkout proves unreliable, bake once per release and keep
-the baked cells with the release's files. There is no store for them in the repository (Git LFS
-is not available here), so this would need one.
+the baked cells with the release's files; that needs a store outside the repository (no Git LFS).
 
 ## Validation Criteria
-- The owner moves a landmark and places a thing by each of the three ways, and sees both in the
-  next build; a placement made by `apply_marks` has an id `<place_name>/<kind>/<name>` and is
-  listed in `ids.txt`.
+- **The owner's loop, on the owner's own machine.** The owner opens a layout in the editor, sees
+  the preview, moves a landmark, adds a placement by the marking mode and Apply marks, presses
+  Bake this place, and sees both in the next run; the saved layout holds no preview node. Then the
+  same with the terminal command. Not run yet.
+- A placement with `snap` on and 1.5 m above a floor is set on it; with `snap` off it stays where
+  it was; the report names the first; a placement with nothing within 3 m below fails the bake by
+  name; the layout file is byte-identical before and after a bake.
+- A placement made by Apply marks gets `<place_name>/<kind>/<name>`, takes `_2` when the name is
+  already retired, and is listed `live` in `ids.txt`.
 - A mark moved changes only the views that see it; the same sources baked twice match exactly
-  (mesh data, layers and manifest).
-- The gorge, made through the real tool, matches the kept views (mean difference under 2 in 255).
-- The gorge baked as one piece and as two cells shows no step in light at the border.
-- A cell loads without dropping a frame when loaded on a thread.
+  (mesh data, layers, manifest).
+- The gorge, made through the real tool, matches the kept views (mean difference under 2 in 255);
+  baked as one piece and as two cells it shows no step in light at the border.
+- **Cells.** On a fixture of one 100 m triangle across four squares, each cell's collision lies
+  inside its square; with only one cell loaded, `ground_at` over its whole square finds ground; no
+  border edge has a vertex on one side that the other lacks.
+- A cell loads without dropping a frame when loaded on a thread (on the reference machine, once
+  named, against its frame budget).
 - A fall from the bridge deck costs what the visible height says.
-- A placement id survives a moved mark, a changed script and a re-bake. The bake fails, naming
-  the id, on each of Decision 9's eight faults, one test fixture each. The CI check fails a
-  `part(` whose first argument is a counter or a format string.
-- In a baked place no mesh casts a shadow, every surface names a shader of ADR-0002's table, every
-  grounded mesh has normals, and the report's longest edge across which `s` changes is no more
-  than `sun_share_edge`.
-- A test mover on the gorge's bridge deck changes no pixel on the ground under the deck where
-  `s` is 0, and darkens the sunlit deck (ADR-0002, Validation Criteria 4).
-- A mover part's shadow moves with it and leaves no shade behind; a baked part casts nothing.
-- Rooms: the bake fails a lit triangle built with no room, and a place that needs more than 18
-  layers; on a fixture of rooms, no two rooms sharing a layer break ADR-0002 Decision 12's rule.
-- Haze, a headless unit test in `tests/unit/places/`: every vertex's `CUSTOM0.gba` equals
-  `HazeFade.colour_at()` at that vertex; no edge beside or above an opening within its reach is
-  longer than `haze_fade_edge`; the cuts add no edge used by only one triangle that was not such
-  an edge before; and ADR-0002's Validation Criterion 21 (d) passes on the bake's triangles.
+- A placement id survives a moved mark, a changed script and a re-bake. The bake fails, naming the
+  id, on each of Decision 9's eight faults, one fixture each. The CI check passes both accepted
+  `part(` forms and fails a variable, a `%` format and a `str()` call.
+- **Shadows.** In a baked place no cell mesh and no baked-style part casts; a test mover on the
+  bridge deck changes no pixel where `s` is 0 under it and darkens the sunlit deck (ADR-0002,
+  Criterion 4); a mover-style part's shadow moves with it and leaves no shade behind.
+- Every surface names a shader of ADR-0002's table; grounded meshes have normals; the longest edge
+  across which `s` changes is no more than `sun_share_edge`.
+- **Rooms.** The bake fails a lit triangle built with no room. On a fixture with a floor built
+  under room A inside room B's box, the bake fails naming the call and both rooms; a wall built
+  once from each side passes.
+- **Layers, region fixture.** Twenty houses, each one room with boxes 10 by 10 by 4 m, centres on
+  a 20 m grid of 5 columns by 4 rows, declared row by row; each with one door 1 m by 2 m in the
+  middle of its south wall, opening on one open-air room whose single box covers the region;
+  `room_light_reach_max` R = 10 m. Each house is too near its eight neighbours and no other; the
+  bake reports 5 layers. The same fixture with R = 50 m makes every pair too near and must fail
+  with 21 layers needed.
+- **Haze**, a headless unit test in `tests/unit/places/`: every vertex's `CUSTOM0.gba` equals
+  `HazeFade.colour_at()` there; no edge beside or above an opening within reach is longer than
+  `haze_fade_edge`; ADR-0002's Criterion 21 (d) passes on the bake's triangles.
 - A travelling part's vertices carry 0 in `CUSTOM0.gba`, its surfaces use the instance-uniform
   variant, and the manifest names its starting room.
-- Parts' collision, a headless test: a part's shape loaded and made a server static body is hit
-  by rays from six sides in the same call, and each hit's `rid` gives the part's id through the
-  table; after `body_set_state`, a ray hits it at its new place in the same call. A simpler shape
-  made 0.05 m too small fails the bake.
-- Both faces, a headless test: every shape the bake writes, loaded back, has
-  `backface_collision` on; on a fixture of a floor, a wall built as one face and a bridge deck
-  with no underside, a ray and a 0.4 by 1.8 m cylinder cast from behind each face are stopped at
-  the face, and the ray's normal points toward the caster. With the flag off the same test
-  fails.
-- Probes, a headless test: every cell's probe hits that cell's own body within 0.01 m; with the
-  cell's body left out the check fails, and with a part's body moved across the probe's path the
-  check still passes.
-- Navigation: for each class, at a border where ground goes on, each cell's mesh reaches within
-  one `cell_size` of the border; a path is found across the border on one map (not measured yet).
-  A class figure that is not a whole number of navigation steps fails the bake.
-- The `CUSTOM0` format and the packing flags pass ADR-0002's Validation Criterion 20.
+- **Parts**, headless: a part's shape made a server static body is hit by rays from six sides in
+  the same call, each `rid` gives the part's id through the table, and after `body_set_state` a
+  ray hits it at its new place in the same call. A simpler shape 0.05 m too small fails the bake.
+- **Both faces**, headless: every shape the bake writes, loaded back, has `backface_collision` on;
+  on a fixture of a floor, a wall built as one face and a bridge deck with no underside, a ray and
+  a 0.4 by 1.8 m cylinder cast from behind each face are stopped, the normal toward the caster.
+  With the flag off the same test fails.
+- **Ground kinds**, headless, with the face index setting on: a ray at each kind's floor in a cell
+  gives that kind through the face table.
+- **Probes**, headless: every probe hits its cell's own body within 0.01 m; with the cell's body
+  left out the check fails; with a part moved across the probe's path it still passes.
+- **Navigation**: per class, where ground goes on, each cell's mesh reaches its square's edge
+  within one `cell_size`; a path is found across the border on one map (not measured yet); a class
+  figure that is not a whole number of steps fails the bake.
+- The `CUSTOM0` format and the packing flags pass ADR-0002's Criterion 20.
 
 ## Related
-- `prototypes/look-test-room/README.md`, findings 28 and 29; `main.gd` (`--export`, `--load`,
-  `--layout`); `layouts/gorge.tscn`; `shots/20_layout_before_after.jpg`, `shots/21_map_gorge_grid.jpg`
-- `prototypes/world-query-spike/` and its report (Q1, Q2, Q6, Q8)
+- `prototypes/look-test-room/README.md` (findings 28 and 29); `prototypes/world-query-spike/` and
+  its report; `prototypes/adr-0001-probes/README.md`
 - `design/art/art-bible.md`; `design/gdd/systems-index.md` (systems 3, 26, 27, 47)
 - `design/gdd/party-movement-and-camera.md` (rules 1 and 25); `design/gdd/creature-behaviour.md`
-  (rules 1 and 23); `design/gdd/creature-roster-and-threat-reading.md` (the Body row);
-  `design/gdd/reviews/cross-document-rulings-2026-12-12.md` (R96)
-- `production/roadmap.md`, Milestones 1 and 2
-- `docs/architecture/adr-0002-rendering-path.md`: this record depends on it
-- `docs/architecture/adr-0003-what-a-save-can-identify.md`: depends on this record
-- `docs/architecture/architecture.md`: § 6.6, § 6.7, § 10, § 14.1, § 15
+  (rules 1 and 23); `design/gdd/creature-roster-and-threat-reading.md` (Body row);
+  `design/gdd/reviews/cross-document-rulings-2026-12-12.md` (R96); `design/registry/entities.yaml`
+- `docs/architecture/adr-0002-rendering-path.md` (this record depends on it);
+  `docs/architecture/adr-0003-what-a-save-can-identify.md` (depends on this record);
+  `docs/architecture/architecture.md` § 6.6, § 6.7, § 10, § 14.1, § 15
 
 ## What this record answers
 
@@ -980,121 +874,94 @@ is not available here), so this would need one.
 
 | # | The ask | Where | Answer |
 |---|---|---|---|
-| 1 | Grounded surfaces shaded, plain unshaded, in Constraints, GDD Requirements and Alternative 5 | Constraints; GDD Requirements; Alternative 5 | Met |
-| 2 | The sun's direction in every place's manifest; no switch for sun or shadow | Decision 7 (manifest); Decision 6 (`s` 0 where no sun reaches) | Met |
-| 3 | `room()` and `opening()`, rooms declared, one room a mesh, 18 layers by the rule, rooms in the manifest | Decisions 3, 6, 7 and 12 | Met. The open air is a declared room, `outdoors` (decided here) |
-| 4 | Room boxes with `room()`; overlap warning; room extents per cell with the 8 m column index | Decisions 7 and 12; Key Interfaces (`CellRooms`) | Met |
-| 5 | A mover part takes the layer of the room it stands in; a baked part its room's | Decision 8 | Met. For a baked part that travels, this record decides it takes the layer of the room it stands in (Risks) |
-| 6 | No change for the shade patch | Decision 6 | Met: nothing asked |
-| 7 | `spatial_env_sprite` grounded, with `s`; quads wound toward the eye | Decision 6 | Met |
-| 8 | Grounded meshes carry normals; packing flags checked by the picture test | Decision 6; Validation Criteria | Met in part: the rule is written; the picture test itself is ADR-0002's Criterion 20 and is not run (verification item 7) |
-| 9 | Haze colour per room, per vertex in `CUSTOM0.gba`, RGBA float; opening rectangles; the fade, cuts and `haze_fade_edge`; one shared function; travelling parts | Decisions 6, 8, 12 and 13; Key Interfaces (`HazeFade`, `OpeningRect`) | Met in part: all written; the bake's values against `haze_colour_at()` (ADR-0002 Criterion 21) are not run, and the fallback if the look fails stays ADR-0002's |
-| 10 | How a figure and a see-through card get their baked light | Asks of later records | Not met: the master architecture gives it to ADR-0014. This record bakes nothing for it until ADR-0014 asks |
-| 11 | Fires and lit windows baked; no engine light in a cell | Decision 6; Implementation Guidelines | Met |
+| 1 | Grounded shaded, plain unshaded | Constraints; Alternative 5 | Met |
+| 2 | The sun's direction always in the manifest | Decisions 6, 7 | Met |
+| 3 | `room()`, `opening()`, one room a mesh, 18 layers | Decisions 6, 7, 12 | Met, with the open air resolved last and the rule ADR-0002 is restating |
+| 4 | Room boxes, overlap warning, room extents per cell | Decision 12 | Met |
+| 5 | Parts take their room's layer | Decision 8 | Met |
+| 6 | No change for the shade patch | Decision 6 | Met |
+| 7 | Sprites grounded and wound toward the eye | Decision 6 | Met |
+| 8 | Normals; packing by the picture test | Decision 6 | Met; verification pending (its Criterion 20) |
+| 9 | Haze colour per vertex, openings, cuts, one function, travelling parts | Decisions 6, 8, 12, 13 | Met; verification pending (its Criterion 21) |
+| 10 | What a figure is lit by | Asks of other records | Not met: ADR-0014's (architecture § 15) |
+| 11 | Fires baked; no engine light in a cell | Decision 6 | Met |
 
 ### ADR-0003, "What this record asks of ADR-0001"
 
 | # | The ask | Where | Answer |
 |---|---|---|---|
 | 1 | `ids.txt` gives status and kind for every id ever used | Decision 9 | Met |
-| 2 | Four more bake failures | Decision 9 (its list of eight) | Met |
-| 3 | A place name is one segment, no `/` or `#`, never `game`; renamed, split or merged only with a format step | Decision 9 | Met |
-| 4 | `part(id, kind, shades := false)`; mover and baked are "styles" | Decision 8; Key Interfaces; Implementation Guidelines; Validation Criteria | Met. `travels` is added after `shades` for ADR-0002 row 9 |
-| 5 | A part's id is a literal or a mark's id plus a literal suffix; a CI text check | Decision 8; Validation Criteria | Met |
+| 2 | Four more bake failures | Decision 9 | Met |
+| 3 | Place names: one segment, no `/` or `#`, never `game`; renamed only with a format step | Decision 9 | Met |
+| 4 | `part(id, kind, shades := false)`; mover and baked are "styles" | Decision 8; Key Interfaces | Met; `travels` added for ADR-0002 row 9 |
+| 5 | A part id is a literal or a mark's id plus a literal suffix; a CI check | Decision 8; Key Interfaces (`mark_id`, the accepted forms) | Met |
 | 6 | Each `part()` id counted as present, with its kind | Decision 9 | Met |
-| 7 | The manifest holds the id list and the ids present, with kinds | Decision 7 (manifest) | Met |
-| 8 | `apply_marks` and the marking mode write `<place_name>/<kind>/<name>` and list it as `live` | Decision 4 | Met |
-| 9 | Notes that must survive are marks or `editor_description`, never `;` comments | Decision 2; Implementation Guidelines | Met |
-| 10 | An id is changed only by retiring it and listing the new, with a format step | Decision 9 | Met |
+| 7 | The manifest holds the id list and the ids present, with kinds | Decision 7; `PlaceManifest`, `IdEntry` (duplicates kept) | Met |
+| 8 | Apply marks and the marking mode write `<place_name>/<kind>/<name>` and list it `live` | Decision 4 | Met, with the name's source and a free suffix stated |
+| 9 | Notes that must survive are marks or `editor_description` | Decision 2 | Met |
+| 10 | An id is changed only by retiring it with a format step | Decision 9 | Met |
 
-### The master architecture (`architecture.md`, § 6.6, § 6.7, § 14.1)
+### The master architecture (§ 14.1's row for ADR-0001)
 
 | # | The ask | Where | Answer |
 |---|---|---|---|
-| 1 | Navigation per body-size class, with the cell-border risk per class | Decision 15; Risks | Met in part: the bake takes any classes and states the risk per class (measured on a flat floor); the number and sizes of the classes are not in any design document and are asked of ADR-0010 |
-| 2 | Each part's collision as a shape resource the loader makes its own static body, at the full shape (simpler only if checked), the id recoverable from the body | Decisions 8 and 14; Key Interfaces | Met. The id is recovered through the `MoverRegistry`'s table from the ray result's `rid` (measured), and the shape also carries it as metadata |
-| 3 | A probe point per cell in the manifest; passes only if the hit body is the cell's own | Decisions 7 and 14 | Met. What a cell without collision is stays ADR-0008's |
-| 4 | Trimeshes are single-sided: `backface_collision` on, or closed meshes | Decision 14; Implementation Guidelines; Validation Criteria | Met: `backface_collision` on for every cell and part shape, measured from below a floor. Edge removal with back faces on is left for ADR-0010 to confirm |
-
-The architecture's fifth note on its row (carry ADR-0002's and ADR-0003's asks) is the two tables
-above.
+| 1 | Navigation per body-size class, border risk per class | Decision 15 | Met in part: the classes are ADR-0010's; no design document fixes them |
+| 2 | Parts as static bodies of their own, full shape, id recoverable | Decisions 8, 14 | Met (id from the ray's `rid` through the `MoverRegistry`) |
+| 3 | A probe point per cell | Decisions 7, 14 | Met |
+| 4 | Single-sided trimeshes | Decision 14 | Met: `backface_collision` on, measured |
+| 5 | Carry ADR-0002's and ADR-0003's asks | The tables above | Met |
 
 ## What this record assumes of systems 3, 26 and 27
 
 None of the three has a design document yet. This record builds on the following, and says what
-in it changes if that document decides otherwise.
+changes here if that document decides otherwise.
 
 | System | Assumed | Rests on it | If its document decides otherwise |
 |---|---|---|---|
-| 3 World structure and area loading | The world is a fixed set of named places, each baked offline from its two sources; places are separate areas joined by passages (systems index, owner's words of 2026-12-08) | Decisions 1, 7, 9, 10 and 11 | If places are made at run time, the bake and the manifest do not cover them and Decisions 7 and 11 are revised |
-| 3 | A place is cut into cells, the unit of loading; which cells are loaded, and when, is 3's and ADR-0008's | Decisions 6, 7 and 14 | If the unit of loading is the whole place, cells stay the unit of output and the probe runs once per cell at the place's load; nothing else changes |
-| 3 | One sun, one set of haze figures and one set of rooms per place; no room and no opening spans two places | Decisions 7, 12 and 13 | If two places are drawn together (a far landmark from another region seen in full), the light and haze of the far one are 45's and ADR-0008's, and an opening between places needs a manifest field naming the other place |
-| 3 | Arrival points are layout placements of a kind 3 names, carried in the manifest's placements | Decision 7 | If arrivals come from elsewhere, the manifest gains a field; nothing else changes |
-| 3 | Navigation links are 3's (systems index) and are not baked here; ground kinds and room sounds are not written by this bake | Decision 15 | If 3 wants links, ground kinds or room sounds from the bake, the builder gains a call and the manifest a field for each |
-| 26 World state and object identity | ADR-0003's id forms and store: placed ids `<place>/<rest>` with a kind from `ids.txt`; a part is a lasting thing with a kind; the bake bakes no state | Decisions 8 and 9 | A fourth id form, or parts that are not lasting things, revise Decisions 8 and 9 with ADR-0003 |
-| 26, 27 and 3 | Where a part stands (a lift stopped half way, a gate open) is lasting state kept by the part's owner in the store, keyed by its id, and reaches the store before its place unloads (the architecture runs the collect step before a place unloads; when, is 27's and ADR-0008's); the bake gives only the rest transform, used when the store has none | Decisions 8 and 14 | If a part's position is not collected before its place unloads, the part comes back at its rest transform; nothing in the bake changes. If a place itself must change for good (a wall broken down), a part is the only way; ground that changes is not possible by design (Consequences) |
-| 27 Save and load | A save holds no baked data; a save made before a re-bake loads into the new bake through the ids and the manifests (ADR-0003) | Decisions 7, 9 and 10 | If 27 wants to tell the player the world changed, the manifest's source hashes serve; nothing changes here |
-| 27 | Every place's manifest ships with the build and can be read whether the place is loaded or not | Decision 7 | If places arrive later (downloads, add-ons), the load check covers only the places present (ADR-0003's assumption, the same) |
+| 3 World structure | A fixed set of named places, baked offline, joined by passages (the owner, 2026-12-08) | 1, 7, 9 to 11 | Places made at run time: Decisions 7 and 11 revised |
+| 3 | Square cells are the unit of loading; which and when is 3's and ADR-0008's | 6, 7, 14 | Whole places as the unit: cells stay the unit of output; probes run at the place's load |
+| 3 | One sun, haze and set of rooms per place; no room or opening spans two places | 7, 12, 13 | Two places drawn together: the far one's light is 45's and ADR-0008's; a cross-place opening needs a manifest field |
+| 3 | Arrivals are placements; room sounds on rooms; ground kinds per triangle; navigation links not baked | 7, 12, 14, 15 | Each other source adds a builder call and a manifest field |
+| 26 World state | ADR-0003's ids; a part is a lasting thing; the bake bakes no state | 8, 9 | A new id form revises 8 and 9 with ADR-0003 |
+| 26, 27, 3 | Where a part stands is kept by its owner in the store and collected before its place unloads (the architecture's collect step; when is 27's and ADR-0008's); the bake gives the rest transform | 8, 14 | Not collected: the part comes back at rest; the bake does not change |
+| 27 Save and load | A save holds no baked data; it meets a re-bake through ids and manifests | 7, 9, 10 | Telling the player the world changed: the source hashes serve |
+| 27 | Every manifest ships with the build and is readable whether loaded or not | 7 | Places arriving later: the check covers those present |
 
 ## Revision History
 
-**2026-12-12, second form.** Two inputs on the day the record was written.
+**Second form.** The owner's objection (the layout, Decisions 1 to 4) and the first review.
+**Third form.** ADR-0002's first asks. **Fourth form.** ADR-0002's later asks, ADR-0003's ten and
+the architecture's four; Decisions 12 to 15; the two-frame wait replaced by spike Q6. All
+2026-12-12; detail in git.
 
-The owner objected that places written only as scripts leave them unable to give input, place by
-hand or designate spots. Decisions 1 to 4 are the answer: a hand-edited layout, and three ways
-into it. Tried in the prototype first (finding 29).
+**2026-12-12, fourth form, after the technical director's review.** Every finding closed (Review
+record). Also: ground kinds by face index and room sounds reserved in the manifest (probe p4);
+the smallest navigation border measured at exact binary cell sizes (probe p5); the probes moved
+into `prototypes/adr-0001-probes/`; the text cut from 83 KB.
 
-The technical director's review found seven blocking faults. Where each is answered:
+## Review record
 
-| Finding | Answer |
-|---|---|
-| Light was baked per cell, so shadows and edge colours would break at borders | Decision 6; verification item 6 |
-| "Cells share edge vertices" did not follow from the builder | Decision 6: triangles go to a cell whole; one origin for packing; verification item 7 |
-| Sizes and times mixed up a place and a cell | Current State and Performance: figures restated per place, the per-cell target withdrawn |
-| The saved scene held its textures and the bake's physics bodies | Finding 28 corrected and re-measured; decision 7 |
-| Ids had no owner and no check; one random stream reshuffled a place on any change | Decisions 5 and 9 |
-| Nothing for geometry that moves or changes | Decision 8 |
-| The owner's objection | Decisions 1 to 4 |
+Technical director, fourth form, 2026-12-12: CONCERNS, 6 blocking, 14 advisory.
 
-Its advisory findings are taken into Risks, Verification Required, Performance and the ordering
-note. The Godot specialist's review (same day) tested physics rays and mesh packing with no
-display. Taken in: the real names of the packing flags and what they saved on a made-up mesh;
-that a packed mesh cannot be read back, so collision is made from the builder's triangles; a wait
-after adding physics bodies (replaced in the fourth form); that a failed headless script does not
-quit; and that Last Verified claimed more than was measured.
-
-**2026-12-12, third form.** ADR-0002 (the rendering path) was written and reviewed the same
-day. Taken in: grounded and plain surfaces in Constraints; the manifest's sun direction,
-`shadow_keep` and haze figures (Decision 7); `s` and `sun_share_edge` (Decision 6); a shader named
-on every surface and no baked mesh casting (Decision 6); mover and baked parts (Decision 8); one
-direction between the two records (ADR Dependencies).
-
-**2026-12-12, fourth form.** Three documents asked more of the record: ADR-0002's later rows
-(rooms, the haze colour by room, sprites, normals, baked fires), ADR-0003's ten asks (ids, kinds,
-the bake check, the manifest's id list) and the master architecture's three (navigation per
-body-size class, parts as static bodies, a probe per cell, collision on both faces). Each is answered in the Decision text;
-"What this record answers" gives one row per ask. What changed:
-
-| Change | Where | Why |
-|---|---|---|
-| The bake's order, with cuts and splits per edge, pieces following their builder triangle to a cell | Decision 6 | Haze cuts (ADR-0002 row 9); cell picture and collision must hold the same ground |
-| `CUSTOM0` RGBA float; normals on grounded meshes; sprites grounded and wound; fires baked; no `MultiMesh` | Decision 6 | ADR-0002 rows 7, 8, 9 and 11 |
-| The manifest as a typed resource, with rooms, openings, cells' room extents and probes, navigation classes, parts, the id list and ids present, placements | Decision 7 | ADR-0002 rows 2 to 4 and 9; ADR-0003 ask 7; the architecture's ask 3 |
-| `part(id, kind, shades, travels)`; styles; part ids as literals; collision as a shape resource | Decision 8 | ADR-0003 asks 4 and 5; ADR-0002 rows 5 and 9; the architecture's ask 2 |
-| Ids with status and kind, eight bake failures, place names, changing an id | Decision 9 | ADR-0003 asks 1 to 3, 6 and 10 |
-| `apply_marks` writes ids and lists them; notes never as comment lines | Decisions 2 and 4 | ADR-0003 asks 8 and 9 |
-| Rooms, openings, layers, room extents (new) | Decision 12 | ADR-0002 rows 3 and 4 |
-| Haze colour per vertex and its cuts (new) | Decision 13 | ADR-0002 row 9 |
-| Collision in the engine's space; parts as static bodies; probe per cell; every shape collides on both faces; the bake's own rays (new) | Decision 14 | The architecture's asks 2 to 4; the world-query spike |
-| Navigation per body-size class with a border rule; rule 25 reported (new) | Decision 15 | The architecture's ask 1; Party movement rule 25 |
-| "Wait two physics frames" replaced | Decision 14; Implementation Guidelines | The world-query spike's Q1 and Q6: bodies added while the tree runs are hit in the same call; bodies added in `_init` or `_initialize` are hit from the first tick, which is what the earlier review saw |
-| ADR Dependencies: Enables names ADR-0003, ADR-0008, ADR-0010 and ADR-0014; needs from them are asks, not dependencies | ADR Dependencies; Asks of later records | No cycle |
-| What a figure is lit by moved from this record's open questions to ADR-0014 | Ordering Note; Asks of later records | Architecture § 15 |
-
-Decided here without a document telling it: the open air as a declared room named `outdoors`;
-rooms coloured in declared order; the probe's choice rule and its 0.05 m and 0.01 m figures;
-`part_shape_tolerance` 0.02 m and the 0.1 m ray grid; the navigation border of the class's radius
-plus one cell; `backface_collision` on rather than closed meshes; the rule-25 report mesh; the manifest as a `Resource`; no `MultiMesh`; a
-travelling baked part's layer; `__` in part file names. Measured for this form: probe-0001 (Last
-Verified). Nothing in this form has been run through a real bake: the bake tool does not exist
-yet.
+- B1 the open air and 18 layers: Decision 12 (open air by flag, resolved last, not in overlaps;
+  the opening-distance rule); Consequences; region fixtures.
+- B2 a triangle's room against `room_at()`: Decision 12's room check; wrong-room fixture.
+- B3 cells by a triangle's middle: Decision 6, weld and cut at square borders; Alternative 9.
+- B4 Key Interfaces: manifest typed; `IdEntry`; layout node classes; `mark_id()`; CI forms.
+- B5 the owner's path: snapping rule, preview, Bake button and command, the owner's criterion,
+  "What the owner can do in the editor".
+- B6 shadow casting: Decision 6; guideline; criteria; ask of ADR-0002.
+- A7 weld first: Decision 6, step 2.
+- A8 binary cell sizes; the minimum border measured (p5): Decision 15.
+- A9 the stale cycle risk: deleted.
+- A10 the probes: `prototypes/adr-0001-probes/`.
+- A11 loader order measured both ways (p4); saved back faces: Key Interfaces; Last Verified.
+- A12 typing: no typed Dictionary; `PlacePart.Style`; `HazeFade`'s room argument.
+- A13 ground kinds and room sounds: Decisions 12 and 14; manifest fields.
+- A14 "lit" and plain triangles: Decision 12.
+- A15 Apply marks: Decision 4.
+- A16 Boot's check with back faces: Asks of other records.
+- A17 the simpler-shape check: Decision 8.
+- A18 answer wording: "What this record answers".
+- A19 the author's decisions: kept, with B1 changed.
+- A20 length: cut from 83 KB.
