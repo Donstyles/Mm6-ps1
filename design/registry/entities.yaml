@@ -374,19 +374,20 @@ entities:
       - design/gdd/hero-actions.md
       - design/gdd/hud.md
       - design/gdd/combat-presentation-and-feedback.md
+      - design/gdd/creature-roster-and-threat-reading.md
     type: act
     first_user: "Aldith, Warden"
     slot: second
     wind_up_s: 0.25
-    hold_s: 3.0
+    hold_s: 1.5   # was 3.0 until 2026-12-12; changed by hero-actions.md
     recovery_s: 1.0
     mana_cost: 0
     effect: cover
     feet: 1.0
     tier: "MVP"
-    notes: "Rule 31. Stand-in content for the combat room; a working name; every figure is a first value. The shield. While it is held, a blow that falls on one hero falls on this hero (Hits, damage and defence, rule 14). No strike."
+    notes: "Rule 31. Stand-in content for the combat room; a working name; every figure is a first value. The shield. While it is held, a blow that falls on one hero falls on this hero (Hits, damage and defence, rule 14). No strike. 3.0 s is the figure to test upward from."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: act_hew
     status: active
     source: design/gdd/hero-actions.md
@@ -458,6 +459,7 @@ entities:
       - design/gdd/hero-actions.md
       - design/gdd/creature-behaviour.md
       - design/gdd/combat-presentation-and-feedback.md
+      - design/gdd/creature-roster-and-threat-reading.md
     type: act
     first_user: "Wenna, Outrider"
     slot: second
@@ -470,7 +472,7 @@ entities:
     tier: "MVP"
     notes: "Rule 31. Stand-in content for the combat room; a working name; every figure is a first value. Shot as loose. Harm 4 to 6 bodily, no might, jolt 0. Carries Hobbled at rank 1."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: act_rap
     status: active
     source: design/gdd/hero-actions.md
@@ -607,9 +609,9 @@ entities:
     whiff_scale: 1.5
     rest_s: 10
     tier: "MVP"
-    notes: "Rule 42. A stand-in for the combat room until 13 Creature roster and threat reading writes the roster; a working name; every figure is a first value. Tried first. Answered by a step aside at the lock or by backing away from the start; catches a party that stands. The far edge of the band is 1.0 m inside lunge plus reach."
+    notes: "Rule 42. A stand-in for the combat room until 13 Creature roster and threat reading writes the roster; a working name; every figure is a first value. Tried first. Answered by a step aside at the lock or by backing away from the start; catches a party that stands. The far edge of the band is 0.5 m inside its lunge and reach together (7.0 m against 6 + 1.5 m)."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: act_plod_smash
     status: active
     source: design/gdd/creature-behaviour.md
@@ -729,12 +731,13 @@ entities:
     hold_body: 0
     immune_to: "nothing"
     bars: false
+    villain: false
     standing_to_first_party: "Slight"
     blows: "dart_bite: rolled 2 to 5 plus might, harm 6 to 9, jolt 10, push 0, carries Poisoned at rank 1"
     tier: "MVP"
     notes: "Rule 25. A working name; every figure is a first value for the combat room. Heaviest blow 9; party_blows 51 against the first party. A solid cut staggers it."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: kind_slinger
     status: active
     source: design/gdd/creature-roster-and-threat-reading.md
@@ -759,12 +762,13 @@ entities:
     hold_body: 0
     immune_to: "nothing"
     bars: false
+    villain: false
     standing_to_first_party: "A fair fight"
     blows: "sling_club: rolled 4 to 7 plus might, harm 7 to 10, jolt 20, push 2. sling_shot: rolled 6 to 10 plus might, harm 9 to 13, jolt 15, push 0, carries Hobbled at rank 1"
     tier: "MVP"
     notes: "Rule 25. A working name; every figure is a first value for the combat room. Heaviest blow 13; party_blows 31. Sweep, hew and kindle stagger it; a cut only when telling."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: kind_plodder
     status: active
     source: design/gdd/creature-roster-and-threat-reading.md
@@ -789,12 +793,13 @@ entities:
     hold_body: 30
     immune_to: "nothing"
     bars: false
+    villain: false
     standing_to_first_party: "Dangerous"
     blows: "plod_charge: rolled 12 to 20 plus might, harm 24 to 32, jolt 80, push 6, carries Dazed at rank 1. plod_smash: rolled 8 to 16 plus might, harm 20 to 28, jolt 40, push 3"
     tier: "MVP"
     notes: "Rule 25. A working name; every figure is a first value for the combat room. Heaviest blow 32; party_blows 13. Hew staggers it. Its smash does not stagger the Warden unless it is telling."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: kind_loomer
     status: active
     source: design/gdd/creature-roster-and-threat-reading.md
@@ -819,12 +824,13 @@ entities:
     hold_body: 0
     immune_to: "the mind family and Blinded"
     bars: true
+    villain: false
     standing_to_first_party: "Not today"
     blows: "loom_sweep: rolled 18 to 34 plus might, harm 48 to 64, jolt 100, push 6. loom_stamp: rolled 20 to 28 without might, falls on all, jolt 60, push 8"
     tier: "MVP"
-    notes: "Rule 25. A working name; every figure is a first value for the combat room. The fourth creature of the combat room, added so that the reading of too strong can be tested; the concept asks that room for three. Heaviest blow 64; party_blows 7. Nothing the first party has staggers it; arrows take 2 or 3."
+    notes: "Rule 25. A working name; every figure is a first value for the combat room. The fourth creature of the combat room, added so that the reading of too strong can be tested; the concept asks that room for three. Heaviest blow 64; party_blows 7. Nothing the first party has staggers it; arrows take 2 or 3. Wider than bar_road_width (3.0 m against 2.8 m), as rule 20 requires of a kind that bars."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: creature_loomer
     status: active
     source: design/gdd/creature-roster-and-threat-reading.md
@@ -977,14 +983,14 @@ formulas:
       - max_world_step
       - world_speed
       - world_running
-    output_range: [0, 0.25]
+    output_range: [0, 0.20]   # was [0, 0.25] until 2026-12-12; changed by game-flow.md under ruling R4
     expression: "min(frame_time, max_world_step) * world_speed * world_running"
     notes: "Formula 2. Seconds added to the world clock in one frame. Every
       system in the game world measures time by this clock and no other. The
       upper end is the top of max_world_step's safe range; it is 0.10 at the
       starting value."
     added: 2026-12-08
-    revised: ""
+    revised: 2026-12-12
   - name: look_rate
     status: active
     source: design/gdd/input-and-bindings.md
@@ -1294,9 +1300,80 @@ formulas:
       - return_pct
       - health
     output_range: [0, 998]
-    expression: "min(ceil(max_health * return_pct / 100), health - 1)"
-    notes: "Formula 8. What a return to safe ground costs each Standing hero when the party fell out of an area or came to rest where it cannot stand. Never takes a hero below 1 health. A return because the body was stuck in something solid costs nothing."
+    expression: "min(ceil(round(max_health * return_pct / 100, 3)), health - 1)"
+    notes: "Formula 8. What a return to safe ground costs each Standing hero, by Party movement and camera's cause: fell_out and cannot_stand cost return_pct; stuck costs nothing. Never takes a hero below 1 health. Within fall_merge_time of a landing, in either order, the second charge is the difference of the costs."
     added: 2026-12-10
+    revised: 2026-12-12
+  - name: hero_chance
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    variables:
+      - standing
+      - covering
+    output_range: [0, 1]
+    expression: "0 if not Standing; 1/covering if this hero covers; 0 if another covers; else 1/standing"
+    notes: "Formula 2. Which hero takes a blow that falls on one."
+    added: 2026-12-12
+    revised: ""
+  - name: burst_touches
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    variables:
+      - flat_distance
+      - receiver_radius
+      - centre_height
+      - feet
+      - top
+      - radius
+      - sight_clear
+      - up_part
+    output_range: [0, 1]
+    expression: "sqrt(max(0, flat_distance - receiver_radius)^2 + up_part^2) <= radius AND sight_clear"
+    notes: "Formula 9."
+    added: 2026-12-12
+    revised: ""
+  - name: might_base
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    variables:
+      - might_per_edge
+      - brawn_edge
+    output_range: [-6, 44]
+    expression: "might_per_edge * brawn_edge"
+    notes: "Formula 10."
+    added: 2026-12-12
+    revised: ""
+  - name: keenness_base
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    variables:
+      - lean_per_edge
+      - aim_edge
+    output_range: [-12, 88]
+    expression: "lean_per_edge * aim_edge"
+    notes: "Formula 10."
+    added: 2026-12-12
+    revised: ""
+  - name: slip_base
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    variables:
+      - lean_per_edge
+      - quickness_edge
+    output_range: [-12, 88]
+    expression: "lean_per_edge * quickness_edge"
+    notes: "Formula 10."
+    added: 2026-12-12
     revised: ""
   - name: ui_scale
     status: active
@@ -1309,11 +1386,11 @@ formulas:
       - screen_h
       - frame_w
       - frame_h
-    output_range: [1, 12]
-    expression: "max(1, floor(min(screen_w / frame_w, screen_h / frame_h)))"
-    notes: "Formula 1. Screen pixels to one interface unit, always a whole number. 2 at 720 lines, 3 at 1080, 4 at 1440, 6 at 2160. Every interface piece in the game is placed and sized in these units."
+    output_range: [1.0, 12.0]   # was [1, 12] until 2026-12-12; changed by interface-foundation.md
+    expression: "min(screen_w / frame_w, screen_h / frame_h)"
+    notes: "Formula 1. Screen pixels to one interface unit; not rounded. 2.0 at 1280 by 720, 3.0 at 1920 by 1080, 4.0 at 2560 by 1440, 6.0 at 3840 by 2160, 2.625 at 1680 by 1050; 2.0 or more on a supported screen. Every interface piece is placed and sized in these units."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: edge_frame_w
     status: active
     source: design/gdd/interface-foundation.md
@@ -1324,10 +1401,10 @@ formulas:
       - canvas_w
       - canvas_h
     output_range: [640, 7680]
-    expression: "min(canvas_w, floor(canvas_h * 16 / 9))"
+    expression: "min(canvas_w, canvas_h * 16 / 9)"
     notes: "Formula 3. The width in units of the edge frame, to which pieces laid over the world (the HUD) are anchored. It is as tall as the canvas and centred, so on a very wide screen the HUD stays in the middle sixteen ninths."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: text_floor_met
     status: active
     source: design/gdd/interface-foundation.md
@@ -1338,11 +1415,12 @@ formulas:
       - ui_scale
       - screen_h
       - body_floor_div
+      - body_px_min
     output_range: [0, 1]
-    expression: "body * ui_scale >= screen_h / body_floor_div"
-    notes: "Formula 5. 1 when a face at that size meets the art bible's floor for body text. The default text size is the smallest of Standard, Large and Largest that meets it. Reading-face bodies are 10, 15 and 20 units; the hand face is 16 and the title face 21."
+    expression: "body * ui_scale >= max(screen_h / body_floor_div, body_px_min)"
+    notes: "Formula 5. 1 when a face at that size meets the art bible's floor for body text. The default text size is the smallest of Standard, Large and Largest that meets it. Reading-face bodies are 10, 15 and 20 units; the hand face is 17 and the title face 25; body_px_min is 18 screen pixels."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: message_time
     status: active
     source: design/gdd/interface-foundation.md
@@ -1368,11 +1446,11 @@ formulas:
     variables:
       - block_w
       - avg_advance
-    output_range: [24, 75]
+    output_range: [24, 74]   # was [24, 75] until 2026-12-12; changed by interface-foundation.md
     expression: "floor(block_w / avg_advance)"
-    notes: "Formula 8. Characters to a line of a text block. avg_advance is 6, 9 and 12 units for the reading face at Standard, Large and Largest (starting figures until the faces are drawn)."
+    notes: "Formula 8. Characters to a line of a text block. avg_advance is 3.85, 5.78 and 7.71 units for the reading face at Standard, Large and Largest (starting figures, measured on the mock-up's stand-in face)."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: hold_base
     status: active
     source: design/gdd/conditions.md
@@ -1381,11 +1459,11 @@ formulas:
     variables:
       - hold_per_edge
       - edge
-    output_range: [-18, 132]
+    output_range: [-24, 176]   # was [-18, 132] until 2026-12-12; changed by conditions.md
     expression: "hold_per_edge * edge"
-    notes: "Formula 1. The base of a hero's hold_body (edge of final Grit) and hold_mind (edge of final Spirit). The stats themselves are held between hold_min and hold_max after modifiers. A creature's bases are plain data in system 13."
+    notes: "Formula 1. The base of a hero's hold_body (edge of final Grit) and hold_mind (edge of final Spirit). The stats themselves are held between hold_min and hold_max after modifiers. A creature's bases are plain data in system 13. -18 to 132 at the starting hold_per_edge of 6."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: condition_time
     status: active
     source: design/gdd/conditions.md
@@ -1396,11 +1474,11 @@ formulas:
       - hold
       - min_condition_time
       - hero_bar_time_max
-    output_range: [1.0, 900.0]
+    output_range: [0.5, 1050.0]   # was [1.0, 900.0] until 2026-12-12; changed by conditions.md
     expression: "max(min_condition_time, round_tenth(base_time * (1 - hold / 100))); then, for a hero and a kind with no_acts, min(that, hero_bar_time_max)"
-    notes: "Formula 2. How long a passing condition holds. Worked out once, when it is laid. hold is 0 for a boon. Not used for a lasting kind."
+    notes: "Formula 2. How long a passing condition holds. Worked out once, when it is laid. hold is 0 for a boon. Not used for a lasting kind. 1.0 to 900.0 at the starting knob values."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: condition_total_harm
     status: active
     source: design/gdd/conditions.md
@@ -1411,11 +1489,11 @@ formulas:
       - tick
       - harm
       - ward
-    output_range: [0, 178200]
+    output_range: [0, 207900]   # was [0, 178200] until 2026-12-12; changed by conditions.md (1050 ticks at 198)
     expression: "ticks = floor(condition_time / tick); tick_harm = max(1, round(harm * (1 - ward / 100))); total_harm = ticks * tick_harm"
     notes: "Formula 3. The most a full dose can take. tick_harm restates the harm formula of Hits, damage and defence for a direct strike with a fixed amount, no might, no roll for quality and armour ignored; if the two differ, that document is right."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: renewed_time
     status: active
     source: design/gdd/conditions.md
@@ -1424,11 +1502,11 @@ formulas:
     variables:
       - time_left
       - dose_time
-    output_range: [1.0, 900.0]
+    output_range: [0.5, 1050.0]   # was [1.0, 900.0] until 2026-12-12; changed by conditions.md
     expression: "max(time_left, dose_time)"
-    notes: "Formula 4. A dose of the same rank. Never more than one full dose. The tick timer is not touched."
+    notes: "Formula 4. A dose of the same rank. Never more than the longest single dose this condition has had. The condition's full_time becomes renewed_time. The tick timer is not touched."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: cure_reaches
     status: active
     source: design/gdd/conditions.md
@@ -1456,9 +1534,9 @@ formulas:
       - full_time
     output_range: [1, 8]
     expression: "ceil(clock_steps * time_left / full_time)"
-    notes: "Formula 6. For display: the HUD, Hero menus and Combat presentation all show the same steps. A lasting condition has no clock."
+    notes: "Formula 6. For display: the HUD, Hero menus and Combat presentation all show the same steps. A lasting condition has no clock. time_left never exceeds full_time; a renewal sets full_time to renewed_time, so the result never exceeds clock_steps."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: haste_base
     status: active
     source: design/gdd/hero-actions.md
@@ -1467,11 +1545,11 @@ formulas:
     variables:
       - haste_per_edge
       - quickness_edge
-    output_range: [-12, 88]
+    output_range: [-18, 132]   # was [-12, 88] until 2026-12-12; changed by hero-actions.md
     expression: "haste_per_edge * quickness_edge"
-    notes: "Formula 1. The base of a hero's haste, from the edge of final Quickness. The stat is held between haste_min and haste_max after modifiers."
+    notes: "Formula 1. The base of a hero's haste, from the edge of final Quickness. The stat is held between haste_min and haste_max after modifiers. -12 to 88 at the first value of haste_per_edge, 4."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: recovery_time
     status: active
     source: design/gdd/hero-actions.md
@@ -1575,9 +1653,9 @@ formulas:
       - think_interval
     output_range: [0.3, 1.5]
     expression: "notice_near if near else clamp(notice_far * flat_distance / sense_range, notice_near, notice_far); thinks_to_notice = ceil(notice_time / think_interval)"
-    notes: "Formula 2. Seconds of unbroken sensing before an Unaware creature hunts. The range is for the first values. 46 Set-piece stealth builds on it."
+    notes: "Formula 2. Seconds of unbroken sensing before an Unaware creature hunts. The range is for the first values. sense_range is the larger of sight_range (if seen) and hear_reach (if heard), so the shorter time is used. 46 Set-piece stealth builds on it."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: aim_point
     status: active
     source: design/gdd/creature-behaviour.md
@@ -1803,11 +1881,11 @@ formulas:
       - plate_gap
       - frame_w
       - row_share_max
-    output_range: [0.33, 0.49]
+    output_range: [0.39, 0.64]   # was [0.33, 0.49] until 2026-12-12; changed by hud.md
     expression: "row_w = party_size * plate_w + (party_size - 1) * plate_gap; row_share = row_w / frame_w"
-    notes: "Formula 1. The share of the edge frame's width the four hero plates take. Must not pass row_share_max: the owner's 'No full opaque bands'. 314 units and 0.49 on a 16:9 screen."
+    notes: "Formula 1. The share of the edge frame's width the four hero plates take. Must not pass row_share_max: the owner's 'No full opaque bands'. 314 units and 0.49 on a 16:9 screen. frame_w is always 640; a value above row_share_max (0.5) is refused at load."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: tube_level_px
     status: active
     source: design/gdd/hud.md
@@ -1817,11 +1895,11 @@ formulas:
       - value
       - limit
       - len_px
-    output_range: [0, 420]
+    output_range: [0, 840]   # was [0, 420] until 2026-12-12; changed by hud.md
     expression: "0 if value = 0; len_px if value = limit; otherwise clamp(round_half_up(len_px * value / limit), 1, len_px - 1)"
     notes: "Formula 2. The level of a health or mana tube in whole screen pixels. Never empty above 0 and never full below the limit. len_px is tube length 70 times ui_scale: 210 at 1080 lines. The tide mark stands at the level drawn before a loss."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: windup_fill_px
     status: active
     source: design/gdd/hud.md
@@ -1831,11 +1909,11 @@ formulas:
       - elapsed
       - wind_up
       - shape_px
-    output_range: [0, 179]
+    output_range: [0, 359]   # was [0, 179] until 2026-12-12; changed by hud.md
     expression: "fill = clamp(elapsed / wind_up, 0, 1); fill_px = floor(shape_px * fill)"
     notes: "Formula 3. How high the brass stands in the action shape while a hand is Winding up, by height from the foot. The one continuous motion on the HUD. Never drawn full: the look changes in the frame of the release."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: hand_steps_left
     status: active
     source: design/gdd/hud.md
@@ -1932,11 +2010,13 @@ formulas:
       - windup
       - onset_len
       - crest_lead
+      - pitch
     output_range: [0, 10]
-    expression: "crest_at = max(0, windup - crest_lead); onset_used = min(onset_len, crest_at); body_len = crest_at - onset_used; crest_from = max(0, crest_lead - windup)"
-    notes: "Formula 1. The three parts of a wind-up sound, a hero's or a creature's, put together when the act begins so that it is exactly as long as the act. The parts add up to windup and the crest's peak is at the release. hew, 1.1 s: onset 0.08, body 0.90, crest from 0.98."
+    # expression before 2026-12-12: crest_at = max(0, windup - crest_lead); crest_from = max(0, crest_lead - windup). Changed by combat-presentation-and-feedback.md, formula 1: a crest lowered in pitch lasts longer.
+    expression: "crest_span = crest_lead / pitch; crest_at = max(0, windup - crest_span); onset_used = min(onset_len, crest_at); body_len = crest_at - onset_used; crest_from = max(0, crest_lead - windup * pitch)"
+    notes: "Formula 1. The three parts of a wind-up sound, a hero's or a creature's, put together when the act begins so that it is exactly as long as the act. The parts add up to windup and the crest's peak is at the release. hew, 1.1 s: onset 0.08, body 0.90, crest from 0.98. During a slowed moment a running wind-up sound plays at the world's speed, so its crest still lands on the release (rule 11, R20)."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: slot_offset
     status: active
     source: design/gdd/combat-presentation-and-feedback.md
@@ -1962,11 +2042,13 @@ formulas:
       - edge_run_top
       - edge_run_foot
       - behind_angle
+      - ahead_dead
+      - slot_offset
     output_range: [130, 440]
-    expression: "edge_y = edge_run_top + (frame_h - edge_run_foot - edge_run_top) * abs(bearing) / 180; side = right if bearing > 0, left if bearing < 0; barbed = abs(bearing) > behind_angle"
-    notes: "Formula 3. Height of an edge mark's middle in interface units down from the edge frame's head, its side, and whether it is barbed. 140 to 316 on a 16:9 screen; a blow from 90 degrees stands at 228. Within ahead_dead of straight ahead or behind, the side is the struck hero's."
+    expression: "edge_y = edge_run_top + (frame_h - edge_run_foot - edge_run_top) * abs(bearing) / 180; side = the struck heroes' sides (left if slot_offset < 0, right if > 0, both if 0) when abs(bearing) <= ahead_dead or abs(bearing) >= 180 - ahead_dead, otherwise right if bearing > 0, left if bearing < 0; barbed = abs(bearing) > behind_angle"
+    notes: "Formula 3. Height of an edge mark's middle in interface units down from the edge frame's head, its side, and whether it is barbed. 140 to 316 on a 16:9 screen; a blow from 90 degrees stands at 228. Within ahead_dead of straight ahead or behind, both ends included, the side is the struck hero's: a 2-degree blow on slot 1 is on the left at 142."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: harm_chip
     status: active
     source: design/gdd/combat-presentation-and-feedback.md
@@ -1990,10 +2072,10 @@ formulas:
       - fallers
       - cry_gap
     output_range: [0, 4]
-    expression: "hurt_cries = max(0, cries_per_blow - fallers); the criers are the first hurt_cries heroes who lost health to a solid or telling blow, did not fall and have not cried within cry_gap, most health lost first, lowest slot first on a tie"
+    expression: "hurt_cries = max(0, cries_per_blow - fallers); the criers are the first hurt_cries heroes who lost health to a solid or telling blow, did not fall and have not cried within cry_gap, most health lost first, lowest slot first on a tie; a hard landing counts as a solid strike on each hero who lost health to it"
     notes: "Formula 5. How many heroes speak a hurt line for one strike. Fall lines are not limited and count against cries_per_blow. Answers Sound's question of how many cry when several are hurt in one frame."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: view_kick_angle
     status: active
     source: design/gdd/combat-presentation-and-feedback.md
@@ -2015,15 +2097,16 @@ formulas:
     source: design/gdd/combat-presentation-and-feedback.md
     referenced_by:
       - design/gdd/combat-presentation-and-feedback.md
+      - design/gdd/sound-playback-and-mix.md
     variables:
       - rank
       - rank_pitch_step
       - rank_pitch_min
     output_range: [0.5, 1.0]
     expression: "max(rank_pitch_min, 1 - rank_pitch_step * (rank - 1))"
-    notes: "Formula 7. The pitch at which a sound every kind shares (the lock knock, the creatures' crest, the hit sounds) is asked for; 1 is as recorded. Rank 1: 1.00. Rank 3: 0.88. Rank 5: 0.76. Rank 8 and above: 0.60."
+    notes: "Formula 7. The pitch at which a sound every kind shares (the lock knock, the creatures' crest, the hit sounds) is asked for; 1 is as recorded. Rank 1: 1.00. Rank 3: 0.88. Rank 5: 0.76. Rank 8 and above: 0.60. Asked for as Sound's request pitch (rule 1a, 0.5 to 2.0)."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: slow_cost
     status: active
     source: design/gdd/combat-presentation-and-feedback.md
@@ -2035,9 +2118,9 @@ formulas:
       - slow_gap
     output_range: [0, 0.9]
     expression: "time_lost = slow_length * (1 - slow_speed); slowed_share_max = slow_length_max / (slow_length_max + slow_gap)"
-    notes: "Formula 8. How far the world falls behind the wall clock in one slowed moment, and the largest share of play that can be slowed, falls apart. Fall 0.30 s, kill 0.195 s, open 0.05 s; share 0.09, which must not pass 0.10."
+    notes: "Formula 8. How far the world falls behind the wall clock in one slowed moment, and the largest share of play that kills and telling blows can slow; falls are outside this bound. Fall 0.30 s, kill 0.195 s, open 0.05 s; share 0.09, which must not pass 0.10."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: bright_full
     status: active
     source: design/gdd/combat-presentation-and-feedback.md
@@ -2049,11 +2132,15 @@ formulas:
       - flash_max
       - cover
       - bright_cover_max
+      - r
+      - d
+      - view_fov
+      - aspect
     output_range: [0, 1]
-    expression: "full = bright_effects is Full and bright_frames < flash_max and cover <= bright_cover_max"
-    notes: "Formula 9. Whether a bright effect is drawn at full (1) or in its dim form (0). bright_frames counts frames in the last second of the interface clock in which a bright effect began at full; flash_max is Interface foundation's 3. A kindle burst nearer than about 6 m is dim."
+    expression: "full = bright_effects is Full and bright_frames < flash_max and cover <= bright_cover_max; cover = min(1, pi * r^2 / (pic_h * pic_w)), pic_h = 2 * d * tan(view_fov / 2), pic_w = pic_h * aspect; cover = 1 when d <= r"
+    notes: "Formula 9. Whether a bright effect is drawn at full (1) or in its dim form (0). bright_frames counts frames in the last second of the interface clock in which a bright effect began at full; flash_max is Interface foundation's 3. A kindle burst (r 2.5 m) at view_fov 60 and 16:9 covers 3.2% at 16 m, 16.9% at 7 m, 23.0% at 6 m (full) and 33.1% at 5 m (dim); nearer than about 5.75 m it is dim."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: piece_share
     status: active
     source: design/gdd/combat-presentation-and-feedback.md
@@ -2091,9 +2178,60 @@ constants:
     value: 0.10
     unit: seconds
     notes: "The most the world clock may move forward in one frame. A tuning
-      knob with a safe range of 0.05 to 0.25. Anything that moves in the world
+      knob with a safe range of 0.05 to 0.20; must stay at or under think_interval. Anything that moves in the world
       must not be able to cross a thin obstacle in one step of this length."
     added: 2026-12-08
+    revised: 2026-12-12
+  - name: resume_delay
+    status: active
+    source: design/gdd/game-flow.md
+    referenced_by:
+      - design/gdd/game-flow.md
+      - design/gdd/hero-actions.md
+    value: 0
+    unit: seconds of the interface clock
+    notes: "Rule 15. How long after the level in force returns to Running the world starts to move again, counted from the start of the first frame at Running. Safe range 0 to 1.0."
+    added: 2026-12-12
+    revised: ""
+  - name: slow_max_duration
+    status: active
+    source: design/gdd/game-flow.md
+    referenced_by:
+      - design/gdd/game-flow.md
+    value: 1.0
+    unit: seconds of the interface clock
+    notes: "Rule 7 and formula 3. The longest any one request to slow the world can last; a longer request is cut to it. Safe range 0.1 to 3.0."
+    added: 2026-12-12
+    revised: ""
+  - name: max_stack_depth
+    status: active
+    source: design/gdd/game-flow.md
+    referenced_by:
+      - design/gdd/game-flow.md
+    value: 6
+    unit: modes
+    notes: "Rule 3. The most modes the stack may hold. Safe range 4 to 10. The deepest known today is 4."
+    added: 2026-12-12
+    revised: ""
+  - name: loading_stall_time
+    status: active
+    source: design/gdd/game-flow.md
+    referenced_by:
+      - design/gdd/game-flow.md
+    value: 30
+    unit: seconds
+    notes: "Rule 18 and formula 5. How long Loading may go without progress before the player is offered a way out. Safe range 10 to 120."
+    added: 2026-12-12
+    revised: ""
+  - name: max_play_step
+    status: active
+    source: design/gdd/game-flow.md
+    referenced_by:
+      - design/gdd/game-flow.md
+    value: 1.0
+    unit: seconds
+    notes: "Rule 21 and formula 4. The most play time may move forward in one frame. A guard for the machine going to sleep and waking; not a tuning knob, fixed."
+    added: 2026-12-12
     revised: ""
   - name: party_size
     status: active
@@ -2165,9 +2303,9 @@ constants:
       - design/gdd/hits-damage-and-defence.md
     value: 999
     unit: points
-    notes: "The highest value max_health or max_mana may take."
+    notes: "The highest value a hero's max_health or max_mana may take. A creature's max_health runs to creature_health_max (20,000) under its own catalogue entry."
     added: 2026-12-08
-    revised: ""
+    revised: 2026-12-12
   - name: volume_steps
     status: active
     source: design/gdd/sound-playback-and-mix.md
@@ -2190,8 +2328,43 @@ constants:
     notes: "Rule 18. The most sounds of the Ambience, Effects and Voices groups
       heard at once; critical_reserve (4) of them are kept for Critical
       sounds. A tuning knob with a safe range of 16 to 64. Systems that make
-      many sounds at once plan against it."
+      many sounds at once plan against it. Among Critical sounds the oldest is
+      replaced; a Critical sound is never refused for lack of a voice. A
+      displaced loop sleeps and returns."
     added: 2026-12-08
+    revised: 2026-12-12
+  - name: critical_reserve
+    status: active
+    source: design/gdd/sound-playback-and-mix.md
+    referenced_by:
+      - design/gdd/sound-playback-and-mix.md
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 4
+    unit: sounds
+    notes: "Rule 18. Of max_voices, the voices kept for Critical sounds. Safe range 2 to 8."
+    added: 2026-12-12
+    revised: ""
+  - name: interface_voices
+    status: active
+    source: design/gdd/sound-playback-and-mix.md
+    referenced_by:
+      - design/gdd/sound-playback-and-mix.md
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 6
+    unit: sounds
+    notes: "Rule 18. The most sounds of the Interface group heard at once, kept apart from max_voices. Raised from 4 to 6 at Combat presentation and feedback's request, so that its plate cues stay in Interface. Safe range 2 to 8."
+    added: 2026-12-12
+    revised: ""
+  - name: request_pitch
+    status: active
+    source: design/gdd/sound-playback-and-mix.md
+    referenced_by:
+      - design/gdd/sound-playback-and-mix.md
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 1
+    unit: playback-speed multiplier
+    notes: "Rule 1a. The pitch a request may ask for, 0.5 to 2.0; 1 is as recorded. Set only by the definition's owner; the random pitch spread is applied on top; a value out of range is clamped and reported."
+    added: 2026-12-12
     revised: ""
   - name: walk_speed_base
     status: active
@@ -2328,6 +2501,50 @@ constants:
     unit: metres a second
     notes: "Rule 16. The fastest a lift or other mover that carries the party is expected to move. A faster one is reported as a fault in its data."
     added: 2026-12-08
+    revised: ""
+  - name: stuck_return_time
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+      - design/gdd/hits-damage-and-defence.md
+    value: 2.0
+    unit: seconds
+    notes: "Rule 17. Time the party's body may stay inside something solid, on the world clock, before it is returned to safe ground with the cause stuck. Safe range 0.5 to 5."
+    added: 2026-12-12
+    revised: ""
+  - name: careful_factor
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+      - design/gdd/creature-behaviour.md
+    value: 0.4
+    unit: share of walking speed
+    notes: "Rule 7 and formula 1. The walking speed is multiplied by it while walk_slowly is held. Safe range 0.2 to 0.8."
+    added: 2026-12-12
+    revised: ""
+  - name: shove_delay
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+      - design/gdd/creature-behaviour.md
+    value: 0.25
+    unit: seconds
+    notes: "Rule 14. How long the player must keep walking into a creature before the body presses through it. Safe range 0.1 to 0.6."
+    added: 2026-12-12
+    revised: ""
+  - name: shove_factor
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+      - design/gdd/creature-behaviour.md
+    value: 0.35
+    unit: share of walking speed
+    notes: "Rule 14. The share of its speed at which the body presses through a creature. Safe range 0.2 to 0.6."
+    added: 2026-12-12
     revised: ""
   - name: glance_line
     status: active
@@ -2568,6 +2785,56 @@ constants:
     notes: "Rule 23. The further height over which the cost of a fall doubles. With the starting values a fall takes the whole health limit at 13.8 m. Level designers: a drop the party is meant to survive at full health is under 13 m; one meant as a short cut down is under 8 m. Safe range 1.5 to 5."
     added: 2026-12-12
     revised: ""
+  - name: ward_min
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: -100
+    unit: per cent
+    notes: "Rule 18. The lowest a ward may be. Safe range -100 to -50."
+    added: 2026-12-12
+    revised: ""
+  - name: fall_merge_time
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 1.0
+    unit: seconds
+    notes: "Rule 23 and formula 8. When a landing and a return to safe ground come within this time of each other, in either order, the second is charged only the difference of the costs. Safe range 0.5 to 2.0."
+    added: 2026-12-12
+    revised: ""
+  - name: bearing_dead_zone
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 0.2
+    unit: metres
+    notes: "Rule 22. A burst centred this near the middle of the receiver has no direction to push in, and does not push. Safe range 0.05 to 0.4."
+    added: 2026-12-12
+    revised: ""
+  - name: turned_share
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 0.5
+    unit: share of the blow
+    notes: "Rule 26. A blow is turned when armour took off this share of it or more. Changes no arithmetic. Safe range 0.3 to 0.7."
+    added: 2026-12-12
+    revised: ""
+  - name: account_keep
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 32
+    unit: accounts
+    notes: "Rule 25. How many accounts of blows are kept for any system to read. Safe range 8 to 128."
+    added: 2026-12-12
+    revised: ""
   - name: sheet_frame_w
     status: active
     source: design/gdd/interface-foundation.md
@@ -2597,9 +2864,9 @@ constants:
       - design/gdd/interface-foundation.md
     value: 1280
     unit: screen pixels
-    notes: "Rule 5. The narrowest game window. Below it a unit falls to 1 screen pixel and lettering falls under the text floor."
+    notes: "Rule 5. The narrowest game window. Below it a unit falls under 2 screen pixels, continuously (1.997 at 1279 by 719), and lettering falls under the text floor."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: min_window_h
     status: active
     source: design/gdd/interface-foundation.md
@@ -2641,22 +2908,22 @@ constants:
     referenced_by:
       - design/gdd/interface-foundation.md
       - design/art/art-bible.md
-    value: 17
+    value: 20   # was 17 until 2026-12-12; changed by interface-foundation.md
     unit: interface units
-    notes: "Rule 35. The distance between lines of the hand face (capitals 12, body 16). A list row of one hand line is 17 units high. Measured by the art bible from the owner's references."
+    notes: "Rule 35. Lines apart of the hand face (capitals 9, body 17). A list row of one hand line is 20 units high. Starting figure, measured on the mock-up's stand-in faces at 1080 lines."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: reading_line_pitch
     status: active
     source: design/gdd/interface-foundation.md
     referenced_by:
       - design/gdd/interface-foundation.md
       - design/art/art-bible.md
-    value: 11
+    value: 12   # was 11 until 2026-12-12; changed by interface-foundation.md
     unit: interface units
-    notes: "Rules 35 and 36. The distance between lines of the reading face at Standard (capitals 7, body 10). 16 at Large and 22 at Largest."
+    notes: "Rules 35 and 36. Lines apart of the reading face at Standard (capitals 7, body 10). 18 at Large and 24 at Largest."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: body_floor_div
     status: active
     source: design/gdd/interface-foundation.md
@@ -2684,21 +2951,21 @@ constants:
     source: design/gdd/interface-foundation.md
     referenced_by:
       - design/gdd/interface-foundation.md
-    value: 288
+    value: 190   # was 288 until 2026-12-12; changed by interface-foundation.md
     unit: interface units
-    notes: "Rule 37. The narrowest text block, so that a line holds 24 characters at the Largest text size. Set from formula 8."
+    notes: "Rule 37. The narrowest text block, so that a line holds at least 24 characters at Largest (190 / 7.71). Set from formula 8."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: block_w_max
     status: active
     source: design/gdd/interface-foundation.md
     referenced_by:
       - design/gdd/interface-foundation.md
-    value: 450
+    value: 288   # was 450 until 2026-12-12; changed by interface-foundation.md
     unit: interface units
-    notes: "Rule 37. The widest text block, so that a line holds no more than 75 characters at Standard. Set from formula 8."
+    notes: "Rule 37. The widest text block, so that a line holds no more than 74 characters at Standard (288 / 3.85). Set from formula 8."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: device_swap_time
     status: active
     source: design/gdd/interface-foundation.md
@@ -2718,11 +2985,11 @@ constants:
       - design/gdd/interface-foundation.md
       - design/gdd/game-flow.md
       - design/gdd/hud.md
-    value: 0.1
+    value: 0.12   # was 0.1 until 2026-12-12; changed by interface-foundation.md
     unit: seconds
-    notes: "Rule 20 and formula 9. How long a screen's stepped arrival lasts, in arrive_steps (3) steps. The first step is drawn on the frame the screen's mode takes effect, which meets Game flow's 100 ms from press to the screen being visible. Safe range 0 to 0.15."
+    notes: "Rule 20 and formula 9. How long a screen's arrival lasts: drawn whole from the frame its mode takes effect, settle_dist (6) units above its place, settling smoothly with no steps; only a sheet's content settles, its ground does not move. Safe range 0 to 0.15."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: notice_priority
     status: active
     source: design/gdd/interface-foundation.md
@@ -2751,10 +3018,10 @@ constants:
       - design/gdd/interface-foundation.md
       - design/gdd/hud.md
     value: 3
-    unit: lines
-    notes: "Rule 25. How many messages show at once on the message line. Safe range 1 to 5."
+    unit: messages   # was lines (unit) until 2026-12-12; changed by interface-foundation.md
+    notes: "Rule 25. How many messages (slips) show at once, counted in messages, not in lines of lettering; the HUD may show fewer at its height bound (its formula 8). Safe range 1 to 5."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: hold_per_edge
     status: active
     source: design/gdd/conditions.md
@@ -2868,11 +3135,12 @@ constants:
     source: design/gdd/hero-actions.md
     referenced_by:
       - design/gdd/hero-actions.md
+      - design/gdd/input-and-bindings.md
     value: 0.15
     unit: seconds of the world clock
     notes: "Rule 8. How long a press of attack or quick_spell made with nobody up is kept. Safe range 0 to 0.30."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: haste_per_edge
     status: active
     source: design/gdd/hero-actions.md
@@ -2920,9 +3188,9 @@ constants:
       - design/gdd/hero-actions.md
     value: 8.0
     unit: seconds of the world clock
-    notes: "Rule 16, formula 2. The longest recovery one act can cost. Kept equal to hero_bar_time_max on purpose. Safe range 6.0 to 12.0."
+    notes: "Rule 16, formula 2. The longest recovery one act can cost. Kept equal to hero_bar_time_max on purpose. Safe range 6.0 to 12.0. recovery_max is never above recovery_cap; the start-up check refuses the pair."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: rise_time
     status: active
     source: design/gdd/hero-actions.md
@@ -2991,9 +3259,9 @@ constants:
       - design/gdd/hero-actions.md
     value: 6.0
     unit: seconds
-    notes: "Rule 11. The longest recovery a definition may state, before haste and a whiff. Safe range 4.0 to 8.0."
+    notes: "Rule 11. The longest recovery a definition may state, before haste and a whiff. Safe range 4.0 to 8.0. recovery_max is never above recovery_cap; the start-up check refuses the pair."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: feet_scale_min
     status: active
     source: design/gdd/hero-actions.md
@@ -3021,9 +3289,9 @@ constants:
       - design/gdd/creature-behaviour.md
     value: 0.2
     unit: seconds of the world clock
-    notes: "Rule 3. How often a creature reads its senses and chooses. Act timings do not depend on it. Safe range 0.1 to 0.5. Game flow's max_world_step must stay at or under it."
+    notes: "Rule 3. How often a creature reads its senses and chooses. Act timings do not depend on it. Safe range 0.1 to 0.5, never below max_world_step; a value below it is reported and held to it. The bound is stated in Creature behaviour rule 3."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: loud_speed
     status: active
     source: design/gdd/creature-behaviour.md
@@ -3071,9 +3339,9 @@ constants:
       - design/gdd/creature-behaviour.md
     value: 0.3
     unit: seconds
-    notes: "Rule 9. Time to notice a party beside the creature. Safe range 0.2 to 1.0."
+    notes: "Rule 9. Time to notice a party beside the creature. Safe range 0.2 to notice_far, at most 1.0; a value above notice_far is reported and held to it."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: notice_far
     status: active
     source: design/gdd/creature-behaviour.md
@@ -3564,6 +3832,16 @@ constants:
     notes: "Rule 21. A rank 4 or 5 kind's sight_range and hear_range may each be no more than read_range less this, so that it can be read from farther than it can notice the party. Safe range 5 to 20."
     added: 2026-12-12
     revised: ""
+  - name: bar_road_width
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: 2.8
+    unit: metres
+    notes: "Rule 20. The widest clear way a creature whose kind bars may stand across; a kind that bars must be wider (twice its radius), checked by rule 15; placement across a wider way is reported. Safe range 1.5 to 2.9."
+    added: 2026-12-12
+    revised: ""
   - name: plate_w
     status: active
     source: design/gdd/hud.md
@@ -3642,9 +3920,9 @@ constants:
       - design/gdd/hud.md
     value: 12
     unit: interface units
-    notes: "Rule 24. Size of each button picture on the yoke. Safe range 10 to 16."
+    notes: "Rule 24. Size of each button picture on the yoke. Safe range 10 to 16. The yoke is 3 x glyph_size, flush with the plate's right edge; it must clear the bites (rule 9a)."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: yoke_h
     status: active
     source: design/gdd/hud.md
@@ -3702,9 +3980,9 @@ constants:
       - design/gdd/hud.md
     value: 0.34
     unit: seconds of the interface clock
-    notes: "Rule 16. The least time between the starts of two knocks, or two jolts, of one plate. Keeps a plate under Interface foundation's flash_max of 3 a second. Safe range 0.34 to 1.0."
+    notes: "Rule 16. The least time between the starts of two movements (a knock or a jolt, shared) of one plate. Keeps a plate under Interface foundation's flash_max of 3 a second. Safe range 0.34 to 1.0."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: plate_reel_dist
     status: active
     source: design/gdd/hud.md
@@ -3812,11 +4090,11 @@ constants:
     source: design/gdd/hud.md
     referenced_by:
       - design/gdd/hud.md
-    value: 36
+    value: 35   # was 36 until 2026-12-12; changed by hud.md
     unit: characters of English
-    notes: "Formula 7. The longest a refusal sentence may be, so that it keeps to one line at Large in any language and at Largest in English. Safe range 27 to 50."
+    notes: "Formula 7. The longest a refusal sentence and an interaction prompt may be, so that it keeps to one line at Large in any language and at Largest in English. Safe range 27 to 35."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: map_slot
     status: active
     source: design/gdd/hud.md
@@ -3875,9 +4153,9 @@ constants:
       - design/gdd/hud.md
     value: 0.15
     unit: share of the smallest edge frame
-    notes: "Rule 36. The most the lasting HUD pieces may cover together. Safe range 0.11 to 0.20."
+    notes: "Rule 36. The most the lasting HUD pieces may cover together. Safe range 0.13 to 0.20."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: hud_frame_ms
     status: active
     source: design/gdd/hud.md
@@ -3885,9 +4163,9 @@ constants:
       - design/gdd/hud.md
     value: 0.5
     unit: milliseconds in a frame
-    notes: "Rule 41. The most the HUD's work may take in a frame. A proposal for the technical director; the machine is not chosen. Safe range 0.25 to 1.0."
+    notes: "Rule 41. The most the HUD's work may take in a frame. A proposal for the technical director; the machine is not chosen. Safe range 0.25 to 1.0. Tested by AC-70, advisory until the reference machine is named in the Milestone 1 architecture record; AC-65 counts work per frame on any machine."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: onset_len
     status: active
     source: design/gdd/combat-presentation-and-feedback.md
@@ -3895,9 +4173,9 @@ constants:
       - design/gdd/combat-presentation-and-feedback.md
     value: 0.08
     unit: seconds
-    notes: "Rule 11. Length of a look's onset, the part of a wind-up sound that names the look. Safe range 0.04 to 0.15. onset_len + crest_lead must not pass the shortest hero wind-up (0.25) or tell_min (0.4)."
+    notes: "Rule 11. Length of a look's onset, the part of a wind-up sound that names the look. Safe range 0.04 to 0.15. onset_len + crest_lead must not pass the shortest wind-up of the eight first acts (stand_over, 0.25) or tell_min (0.4). A later act may be as short as Hero actions' wind_up_min (0.15); formula 1 then cuts its onset short and its crest still lands."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: crest_lead
     status: active
     source: design/gdd/combat-presentation-and-feedback.md
@@ -3955,9 +4233,9 @@ constants:
       - design/gdd/combat-presentation-and-feedback.md
     value: 5
     unit: cards
-    notes: "Rule 40. Cards of dust in the fan a creature's reach throws up along the outer edge of its stroke. Safe range 3 to 7."
+    notes: "Rule 40. Cards of dust in the fan a creature's reach throws up along the outer edge of its stroke. Safe range 3 to 7. Spaced evenly along the outer edge, one at each end; the stroke is twice the act's half-angle across."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: shot_drop
     status: active
     source: design/gdd/combat-presentation-and-feedback.md
@@ -3995,9 +4273,9 @@ constants:
       - design/gdd/combat-presentation-and-feedback.md
     value: 12
     unit: pieces
-    notes: "Rule 16. Pieces in the ring that shows where an aimed burst would fall. Safe range 8 to 20."
+    notes: "Rules 16 and 40. Pieces in the ring that shows where an aimed burst would fall, and dust cards in the ring a creature's stamp throws up. Safe range 8 to 20."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: ring_drop
     status: active
     source: design/gdd/combat-presentation-and-feedback.md
@@ -4155,9 +4433,9 @@ constants:
       - design/gdd/combat-presentation-and-feedback.md
     value: 4
     unit: marks
-    notes: "Rule 29. The most edge marks standing at once; the oldest goes first. Safe range 2 to 6."
+    notes: "Rule 29. The most edge marks standing at once, over both sides together; the oldest goes first. Safe range 2 to 6."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: edge_run_top
     status: active
     source: design/gdd/combat-presentation-and-feedback.md
@@ -4325,9 +4603,9 @@ constants:
       - design/gdd/combat-presentation-and-feedback.md
     value: 1.5
     unit: seconds of the world clock
-    notes: "Rule 42. Time between a Poisoned creature's drips. Must not pass the shortest tick of a condition that drips (3 s). Safe range 1 to 3."
+    notes: "Rule 42. Time between a Poisoned creature's drips. Must not pass the shortest tick of a condition that drips (3 s). Safe range 1 to 3. Only this timer drips; a condition's tick adds no drop."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: fx_piece_max
     status: active
     source: design/gdd/combat-presentation-and-feedback.md
@@ -4335,9 +4613,9 @@ constants:
       - design/gdd/combat-presentation-and-feedback.md
     value: 96
     unit: pieces
-    notes: "Rule 47. The most thrown pieces alive at once. At least 4 times (telling burst_pieces + 1). A proposal for the technical artist. Safe range 48 to 192."
+    notes: "Rule 47. The most thrown pieces alive at once. At least 4 times (the top of telling burst_pieces' range + 1), 60. A proposal for the technical artist. Safe range 48 to 192."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: hit_fx_max
     status: active
     source: design/gdd/combat-presentation-and-feedback.md
