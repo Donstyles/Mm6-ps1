@@ -2,7 +2,7 @@
 
 > **Status**: Designed
 > **Author**: project owner + agents
-> **Last Updated**: 2026-12-08
+> **Last Updated**: 2026-12-12
 > **Last Verified**: 2026-12-08
 > **Implements Pillar**: Pillar 4: Free Feet, Four Committed Hands; Pillar 3: Earned by Finding; the anti-pillar "NOT one avatar with followers: the party the player built is the protagonist"
 > **Creative Director Review (CD-GDD-ALIGN)**: CONCERNS (accepted) 2026-12-08. Accepted by the authoring agent on the owner's standing instruction of 2026-12-08, "most of these questions you could answer yourself"; the owner has not ruled on the concerns and may ask for a revision. The check was run by the authoring agent against the pillars, as the design skill requires; no separate reviewer has read this document. Concerns: (1) Detailed Design, rule 9, and Edge Cases, "Raising a hero again and again": nothing in this document prices a fall. The cheapest heal raises a hero. Unless 8, 10 or 15 add a cost, this weakens Pillar 2, "Danger Is the Only Gate". (2) Player Fantasy, "Different hands": the difference between callings in a fight is promised by the intent lines of rule 3, which bind nothing. In this document callings differ only in health and mana; Pillar 4 is served here by text and not by a rule until 8, 9 and 18 are written. (3) Detailed Design, rule 4: Aim and Fortune presuppose rolls of chance. If a well-timed blow can miss on a roll, Pillar 4's "timeable act with a price if mistimed" is diluted. The seven attributes also match the genre's best-known set one for one in what they do; the names, scale and numbers are this game's own, and 8, 9, 10 and 11 must give each attribute a job this game's timed combat needs, or the sheet will read as a renamed copy. All three are in Open Questions.
@@ -192,7 +192,7 @@ Starting spread of natural attributes. Every row adds up to
 | Grit | The size of the health pool; shrugging off harm to the body | 7 (formula 3), 10 |
 | Wits | Mana for callings that study their magic; the strength of studied spells | 7 (formula 4), 11 |
 | Spirit | Mana for callings whose magic is given, not studied; holding out against harm to the mind | 7 (formula 4), 10, 11 |
-| Fortune | A small edge on any roll of chance that concerns the hero | 9, 10 |
+| Fortune | A small edge on any roll of chance that concerns the hero | 9; 10 only through 9's roll |
 
 - Attributes are whole numbers. An ordinary person has `attr_baseline` (10)
   in each.
@@ -463,7 +463,7 @@ index today (see Dependencies).
 | 2 Party movement and camera * | Adds the party's walking-speed stat at start-up | Its final value; "stat changed" | 12, 16 |
 | 8 Hero actions | Spend mana; adds its own hero stats (such as time to be ready) | Standing or Down; Quickness; "hero down", "hero raised" | 8, 9, 12 |
 | 9 Hits, damage and defence | Change health, with the harm already worked out; adds its own stats | Brawn, Aim, Quickness, Fortune as edge; who is Standing | 6, 8, 9 |
-| 10 Conditions | Adds and removes modifiers; changes health or mana over time | Grit, Spirit, Fortune as edge; "hero down", "hero raised" | 13 to 16, 18 |
+| 10 Conditions | Adds and removes modifiers; adds two stats, `hold_body` and `hold_mind`; takes mana in ticks (harm over time goes through 9) | Grit and Spirit as edge; "hero down", "hero raised"; the building step | 8, 12 to 16, 18, 20 |
 | 11 Spells and schools | Modifiers from lasting spells; healing through change health | Wits, Spirit as edge; a calling's casting attribute | 3, 8, 13 |
 | 13 Creature roster and threat reading | Nothing | The combining rule, used for creatures; heroes' limits, to judge threat | 12 to 16 |
 | 15 Rest shrines, defeat and return | Restore hero, restore party | "Party down" | 10, 21 |
@@ -838,7 +838,7 @@ This system depends on no other system, as the systems index says.
 |--------|-----------|---------------------|
 | 8 Hero actions | It depends on this | Hard. Reads Standing or Down and Quickness; spends mana; adds its own hero stats. |
 | 9 Hits, damage and defence | It depends on this | Hard. Changes health; reads attributes as edge; reads who is Standing. Its document (2026-12-10) also reads the health limit for falls, adds six stats to the catalogue, and puts "Starting kit" modifiers on `armour` and `footing` until 22 exists. |
-| 10 Conditions | It depends on this | Hard. Adds and removes modifiers; changes pools over time. |
+| 10 Conditions | It depends on this | Hard. Adds and removes modifiers; takes mana in ticks. Its document (2026-12-12) also adds two stats to the catalogue, `hold_body` and `hold_mind`, whose bases for a hero come from Grit and Spirit as edge; ends a hero's passing conditions when the hero goes Down; and puts saved conditions back in the building step (`design/gdd/conditions.md`, rules 11, 12, 18, 23 and 25). It rolls nothing, so Fortune reaches it only through 9's roll for a blow's quality. |
 | 11 Spells and schools | It depends on this | Hard. Reads the casting attribute and mana; adds modifiers; heals. |
 | 13 Creature roster and threat reading | It depends on this | Hard. Uses the combining rule for creatures; reads heroes' limits. |
 | 15 Rest shrines, defeat and return | It depends on this | Hard. Hears "party down"; restores the party. |
@@ -1107,7 +1107,7 @@ glyph is under question in Input and bindings.
 | Plates, portraits, bars and state by shape | `design/art/art-bible.md` | Sections 3, 4, 5 and 7 | Rule dependency |
 | What a Down hero cannot do; how soon a raised hero acts; Quickness | 8 Hero actions (not yet written) | Its rules for readiness | Ownership handoff |
 | The arithmetic of harm; who takes a blow | `design/gdd/hits-damage-and-defence.md` | Rules 14, 17 and 20; the six stats and the starting kit of rule 24 | Ownership handoff |
-| Modifiers from conditions and what ends them | 10 Conditions (not yet written) | Its condition rules | Data dependency |
+| Modifiers from conditions and what ends them; the two hold stats | `design/gdd/conditions.md` | Rules 11, 16 to 19 and 23; formula 1, `hold_base` | Data dependency |
 | What a spell costs; the schools behind Wits and Spirit | 11 Spells and schools (not yet written) | Its costs and schools | Data dependency |
 | Creature stats combined by the same rule | 13 Creature roster and threat reading (not yet written) | Its creature data | Rule dependency |
 | What defeat is and costs | 15 Rest shrines, defeat and return (not yet written) | Its Defeat and Rest rules | Ownership handoff |

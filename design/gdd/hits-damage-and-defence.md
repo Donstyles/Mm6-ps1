@@ -694,7 +694,7 @@ The steps of one strike, in order:
 | 8 Hero actions | Strikes made by heroes; which hero is covering | The answer to each strike; "staggered" for a hero | 5, 14, 21, 26 |
 | 12 Creature behaviour | Strikes made by creatures; each creature's body; which creature is open | The answer; "staggered" and "pushed" for a creature | 2, 5, 16, 21, 22 |
 | 13 Creature roster and threat reading | A creature's side, stat bases, Fortune edge, immunities, health and "take harm" | Six stats for creatures | 2, 18, 24 |
-| 10 Conditions | Direct strikes for harm over time; modifiers on this system's stats | The answer | 10, 24 |
+| 10 Conditions | Direct strikes for harm over time; modifiers on this system's stats; one kind of harm, `venom`, which armour does not meet | The answer; a ward stat, `ward_venom`; "strike resolved", to end what harm ends; a hit's entry and its strike's shape, passed on by the system that struck | 5, 10, 18, 24, 26 |
 | 11 Spells and schools | Strikes made by spells; new kinds of harm | The answer; a ward stat for each new kind | 5, 18 |
 | 22 Items, equipment and inventory | Modifiers on this system's stats; a weapon's strike data (through 8) | Nothing. It takes over from the starting kit | 24 |
 | 3 World structure and area loading | "The party has left the area" | Nothing | 29 |
@@ -1297,7 +1297,7 @@ written.
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
 | 8 Hero actions | It depends on this | Hard. Issues every hero's strike; reads the answer; marks heroes covering; decides what a stagger costs a hero. |
-| 10 Conditions | It depends on this | Hard. Harm over time is a direct strike; conditions aim at receivers; modifiers go on this system's stats. |
+| 10 Conditions | It depends on this | Hard. Harm over time is a direct strike; conditions aim at receivers; modifiers go on this system's stats. Its document (2026-12-12) adds the kind `venom` under rule 18, lays nothing on a glancing blow, and bars a hero's acts only on a reach, a shot or a burst (`design/gdd/conditions.md`, rules 6, 12, 15 and 23). |
 | 11 Spells and schools | It depends on this | Hard. Spells are strikes; adds kinds of harm. |
 | 12 Creature behaviour | It depends on this | Hard. Issues every creature's strike; holds each creature's body; marks creatures open; decides what a stagger and a push do to a creature. |
 | 13 Creature roster and threat reading | It depends on this | Hard. Gives each creature its side, stat bases, immunities, health and "take harm". |
@@ -1584,7 +1584,7 @@ of harm.
 | When a blow is struck; covering heroes; what a stagger costs | 8 Hero actions (not yet written) | Its acts | Ownership handoff |
 | Creature strikes, bodies and openings | 12 Creature behaviour (not yet written) | Its acts | Ownership handoff |
 | Creature stats, health, immunities | 13 Creature roster and threat reading (not yet written) | Its data | Ownership handoff |
-| Laying a condition on a receiver that was hit; harm over time | 10 Conditions (not yet written) | Its rules | Ownership handoff |
+| Laying a condition on a receiver that was hit; harm over time | `design/gdd/conditions.md` | Rules 5, 6 and 12 | Ownership handoff |
 | Kinds of harm beyond bodily | 11 Spells and schools (not yet written) | Its schools | Ownership handoff |
 | What replaces the starting kit | 22 Items, equipment and inventory (not yet written) | Its equipment | Ownership handoff |
 

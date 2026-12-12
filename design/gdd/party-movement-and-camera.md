@@ -2,7 +2,7 @@
 
 > **Status**: Designed
 > **Author**: project owner + agents
-> **Last Updated**: 2026-12-08
+> **Last Updated**: 2026-12-12
 > **Last Verified**: 2026-12-08
 > **Implements Pillar**: Pillar 4: Free Feet, Four Committed Hands; Pillar 1: One Place, Folded
 > **Creative Director Review (CD-GDD-ALIGN)**: CONCERNS 2026-12-08. Neither accepted nor revised: the owner was not asked to choose (see Overview, "How the decisions in this document were made"), and both concerns stand in Open Questions. The check was run by the authoring agent against the pillars, as the design skill requires; no separate reviewer has read this document. Concerns: (1) Detailed Design, rule 14, and Edge Cases, "Creatures": a creature that bars the way cannot be pressed through, so one standing in the only way out of a dead end leaves the party unable to move past it. That strains Pillar 4's "can always reposition", and the answer is left to systems 12 and 13. (2) Detailed Design, rules 11 and 17: until system 9 sets a cost, a fall harms nobody and a return to safe ground is free. Player Fantasy promises that "free feet are not safe feet" and that "an edge has no rail"; with no cost, an edge is no danger, which also weakens Pillar 2. Pillar 1 is served here only by what the body is forbidden to break (rules 8, 10, 13 and 25); whether what is seen can be stood on is kept by the world's roads, as Player Fantasy says. Concern (2) was answered on 2026-12-10 by `design/gdd/hits-damage-and-defence.md`, rule 23, which gives a fall and a return to safe ground a cost; that answer has not been reviewed.
@@ -394,7 +394,7 @@ They are On ground, with a factor on the speed.
 | 6 Game flow | The world clock; the interface clock for stick look; the level in force | Nothing | Game flow owns the clocks. The body moves on the world clock only (rule 2). |
 | 7 Heroes and party | The final value of `party_walk_speed`, and "stat changed" | The stat itself, added to the catalogue at start-up | Heroes and party owns how modifiers combine. This system owns the stat's base, lowest and highest values. |
 | 9 Hits, damage and defence | A push, when a blow should move the party | The landing announcement: height and speed | System 9 owns whether a fall or a blow harms. This system only moves the body. |
-| 10 Conditions | Nothing directly | Nothing | A condition slows the party by a modifier on `party_walk_speed`, through Heroes and party. |
+| 10 Conditions | Nothing directly | Nothing | A condition slows the party by a modifier on `party_walk_speed`, through Heroes and party. Its document (2026-12-12) gives every such modifier a stack key, so two hobbled heroes slow the party no more than one, and bars no walking, turning or looking (`design/gdd/conditions.md`, rule 13). |
 | 12 Creature behaviour | Where each creature's body is. Notice when a barring creature is blocked by the party. | Where the party is, how fast and which way it moves, and its facing | System 12 owns how creatures move and what they notice. The numbers of rule 4 are its yardstick. |
 | 13 Creature roster and threat reading | Which creatures are marked as barring the way | Nothing | System 13 owns the mark. |
 | 14 Shortcuts and mechanisms | Each mover's movement | "Blocked by the party" (rule 16) | System 14 owns the mover as a machine and must stop or turn back a blocked one. This system owns riding. |
@@ -871,7 +871,7 @@ More relations came out of this design and are not in the index:
 | 36 Sound playback and mix | It depends on this; this depends on it | Hard for sound: its listener is this system's view. Soft for this system: footfalls and landings are silent without it. The sound document names the first half and marks it provisional. |
 | 3 World structure and area loading | This depends on it | Hard. Supplies arrival points, each area's lowest point, deep water and the kind of ground. Must keep rule 25. |
 | 9 Hits, damage and defence | It depends on this | Hard, by its own document (amended 2026-12-10; this line said "Soft"). A strike touches this system's body, the way the body faces aims the party's own blows, and its pushes go through rule 15. It hears the landing and the return to safe ground and sets what they cost (its rule 23). This system still works without it: nothing then harms the party. |
-| 10 Conditions | It depends on this | Soft. Slows or speeds the party by a modifier, through Heroes and party. |
+| 10 Conditions | It depends on this | Soft. Slows or speeds the party by a modifier, through Heroes and party; leans on `walk_speed_min` as the floor under every slowing condition (`design/gdd/conditions.md`, rule 13). |
 | 13 Creature roster and threat reading | It depends on this | Soft. Marks which creatures bar the way. |
 | 4 Period rendering | It depends on this | Hard. Draws the picture from the view and `view_fov`. Must draw from 0.1 m. |
 | 15 Rest shrines, defeat and return | It depends on this | Hard. Places the party. |

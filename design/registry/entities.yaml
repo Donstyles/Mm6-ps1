@@ -174,6 +174,156 @@ entities:
 #         drop_rate: 0.8          # 0.0–1.0
 #     added: 2026-03-26
 #     revised: ""
+  - name: condition_poisoned
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    type: condition
+    family: body
+    holds: passing
+    times_by_rank_s: [24, 36, 48]
+    cure_word: venom
+    weight: 60
+    tier: "MVP"
+    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. 1 / 2 / 4 venom harm every 3 s. No marks. Ended also by rest."
+    added: 2026-12-12
+    revised: ""
+  - name: condition_hobbled
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    type: condition
+    family: body
+    holds: passing
+    times_by_rank_s: [6, 9, 12]
+    cure_word: binding
+    weight: 50
+    tier: "MVP"
+    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. On a hero, party_walk_speed -20 / -30 / -40 percent with stack key hobbled; on a creature, its own speed. No marks. Ended also by rest."
+    added: 2026-12-12
+    revised: ""
+  - name: condition_dazed
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    type: condition
+    family: mind
+    holds: passing
+    times_by_rank_s: [3, 4, 5]
+    cure_word: daze
+    weight: 80
+    tier: "MVP"
+    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. Mark no_acts. Ended also by rest. On a hero laid only on a reach, a shot or a burst (rule 15)."
+    added: 2026-12-12
+    revised: ""
+  - name: condition_asleep
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    type: condition
+    family: mind
+    holds: passing
+    times_by_rank_s: [8, 12, 16]
+    cure_word: sleep
+    weight: 85
+    tier: "Vertical Slice"
+    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. Marks no_acts and asleep. Ended also by harm and by rest. Cut to hero_bar_time_max on a hero."
+    added: 2026-12-12
+    revised: ""
+  - name: condition_afraid
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    type: condition
+    family: mind
+    holds: passing
+    times_by_rank_s: [6, 9, 12]
+    cure_word: fright
+    weight: 55
+    tier: "Vertical Slice"
+    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. keenness -8 / -12 / -16. Mark afraid. Ended also by rest."
+    added: 2026-12-12
+    revised: ""
+  - name: condition_weakened
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    type: condition
+    family: body
+    holds: passing
+    times_by_rank_s: [20, 30, 40]
+    cure_word: wasting
+    weight: 40
+    tier: "Vertical Slice"
+    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. Hero Brawn, creature might, -15 / -25 / -35 percent. No marks. Ended also by rest."
+    added: 2026-12-12
+    revised: ""
+  - name: condition_blinded
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    type: condition
+    family: body
+    holds: passing
+    times_by_rank_s: [5, 8, 12]
+    cure_word: blindness
+    weight: 65
+    tier: "Vertical Slice"
+    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. keenness -20 / -30 / -40. Mark blind. Ended also by rest."
+    added: 2026-12-12
+    revised: ""
+  - name: condition_hushed
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    type: condition
+    family: mind
+    holds: passing
+    times_by_rank_s: [6, 10, 14]
+    cure_word: hush
+    weight: 70
+    tier: "Alpha"
+    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. Mark no_spells. Ended also by rest."
+    added: 2026-12-12
+    revised: ""
+  - name: condition_fevered
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    type: condition
+    family: body
+    holds: lasting
+    times_by_rank_s: none
+    cure_word: fever
+    weight: 45
+    tier: "Vertical Slice"
+    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. max_health -10 / -20 / -30 percent. Ended by a cure only."
+    added: 2026-12-12
+    revised: ""
+  - name: condition_cursed
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    type: condition
+    family: mind
+    holds: lasting
+    times_by_rank_s: none
+    cure_word: curse
+    weight: 35
+    tier: "Alpha"
+    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. Fortune -4 / -8 / -12. Ended by a cure only."
+    added: 2026-12-12
+    revised: ""
 
 
 # ─── ITEMS ───────────────────────────────────────────────────────────────────
@@ -291,6 +441,7 @@ formulas:
       - design/gdd/heroes-and-party.md
       - design/gdd/party-movement-and-camera.md
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/conditions.md
     variables:
       - base
       - flat_total
@@ -314,6 +465,7 @@ formulas:
     referenced_by:
       - design/gdd/heroes-and-party.md
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/conditions.md
     variables:
       - attribute_final
       - attr_baseline
@@ -330,6 +482,7 @@ formulas:
     referenced_by:
       - design/gdd/heroes-and-party.md
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/conditions.md
     variables:
       - base_health
       - grit_final
@@ -502,6 +655,7 @@ formulas:
     source: design/gdd/hits-damage-and-defence.md
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/conditions.md
     variables:
       - rolled
       - might
@@ -636,6 +790,91 @@ formulas:
     notes: "Formula 8. Characters to a line of a text block. avg_advance is 6, 9 and 12 units for the reading face at Standard, Large and Largest (starting figures until the faces are drawn)."
     added: 2026-12-12
     revised: ""
+  - name: hold_base
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    variables:
+      - hold_per_edge
+      - edge
+    output_range: [-18, 132]
+    expression: "hold_per_edge * edge"
+    notes: "Formula 1. The base of a hero's hold_body (edge of final Grit) and hold_mind (edge of final Spirit). The stats themselves are held between hold_min and hold_max after modifiers. A creature's bases are plain data in system 13."
+    added: 2026-12-12
+    revised: ""
+  - name: condition_time
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    variables:
+      - base_time
+      - hold
+      - min_condition_time
+      - hero_bar_time_max
+    output_range: [1.0, 900.0]
+    expression: "max(min_condition_time, round_tenth(base_time * (1 - hold / 100))); then, for a hero and a kind with no_acts, min(that, hero_bar_time_max)"
+    notes: "Formula 2. How long a passing condition holds. Worked out once, when it is laid. hold is 0 for a boon. Not used for a lasting kind."
+    added: 2026-12-12
+    revised: ""
+  - name: condition_total_harm
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    variables:
+      - condition_time
+      - tick
+      - harm
+      - ward
+    output_range: [0, 178200]
+    expression: "ticks = floor(condition_time / tick); tick_harm = max(1, round(harm * (1 - ward / 100))); total_harm = ticks * tick_harm"
+    notes: "Formula 3. The most a full dose can take. tick_harm restates the harm formula of Hits, damage and defence for a direct strike with a fixed amount, no might, no roll for quality and armour ignored; if the two differ, that document is right."
+    added: 2026-12-12
+    revised: ""
+  - name: renewed_time
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    variables:
+      - time_left
+      - dose_time
+    output_range: [1.0, 900.0]
+    expression: "max(time_left, dose_time)"
+    notes: "Formula 4. A dose of the same rank. Never more than one full dose. The tick timer is not touched."
+    added: 2026-12-12
+    revised: ""
+  - name: cure_reaches
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    variables:
+      - cure_word
+      - kind_cure_word
+      - rank
+      - reach
+    output_range: [0, 1]
+    expression: "(cure_word == kind_cure_word) and (rank <= reach)"
+    notes: "Formula 5. Yes or no. reach is 3 when not given. For a cure by family the first test is the kind's family. Remedies, spells and shrines state a cure word and a reach."
+    added: 2026-12-12
+    revised: ""
+  - name: clock_steps_left
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    variables:
+      - clock_steps
+      - time_left
+      - full_time
+    output_range: [1, 8]
+    expression: "ceil(clock_steps * time_left / full_time)"
+    notes: "Formula 6. For display: the HUD, Hero menus and Combat presentation all show the same steps. A lasting condition has no clock."
+    added: 2026-12-12
+    revised: ""
 
 
 # ─── CONSTANTS ───────────────────────────────────────────────────────────────
@@ -679,6 +918,7 @@ constants:
     referenced_by:
       - design/gdd/heroes-and-party.md
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/conditions.md
     value: 10
     unit: points
     notes: "The attribute value of an ordinary person; edge 0 starts here. A knob, safe 8 to 12."
@@ -690,6 +930,7 @@ constants:
     referenced_by:
       - design/gdd/heroes-and-party.md
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/conditions.md
     value: 4
     unit: points
     notes: "Points of attribute per point of edge. A knob, safe 2 to 6."
@@ -756,6 +997,7 @@ constants:
     source: design/gdd/party-movement-and-camera.md
     referenced_by:
       - design/gdd/party-movement-and-camera.md
+      - design/gdd/conditions.md
     value: 5.0
     unit: metres a second
     notes: "Rule 5. The base of the stat party_walk_speed. A tuning knob with a safe range of 3.5 to 6.5. Not yet tried in a running game."
@@ -766,6 +1008,7 @@ constants:
     source: design/gdd/party-movement-and-camera.md
     referenced_by:
       - design/gdd/party-movement-and-camera.md
+      - design/gdd/conditions.md
     value: 1.5
     unit: metres a second
     notes: "Rule 5. The lowest value of party_walk_speed. Above nothing on purpose: no condition, load or act can bring the party to a stop (Pillar 4). Safe range 0.8 to 2.5, never 0."
@@ -879,6 +1122,7 @@ constants:
     source: design/gdd/hits-damage-and-defence.md
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/conditions.md
     value: 20
     unit: points of a roll from 1 to 100
     notes: "Rule 15. A quality total at or below this is a glancing blow. Safe range 0 to 40. Must stay below telling_line."
@@ -929,6 +1173,7 @@ constants:
     source: design/gdd/hits-damage-and-defence.md
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/conditions.md
     value: 4
     unit: points for each point of edge
     notes: "Rule 24. A hero's base keenness for each point of Aim edge, and base slip for each point of Quickness edge. One value for both so that they cancel exactly. Safe range 2 to 6."
@@ -969,6 +1214,7 @@ constants:
     source: design/gdd/hits-damage-and-defence.md
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/conditions.md
     value: 90
     unit: per cent
     notes: "Rule 18. The highest any ward against a kind of harm may be; the lowest is -100, a weakness that doubles the harm. No ward stops a kind of harm entirely: immunity is separate data on a receiver."
@@ -1009,6 +1255,7 @@ constants:
     source: design/gdd/hits-damage-and-defence.md
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/conditions.md
     value: 1.5
     unit: seconds of the world clock
     notes: "Rule 21. After a stagger, a receiver cannot be staggered again for this long. Safe range 0.5 to 3.0."
@@ -1271,6 +1518,106 @@ constants:
     value: 3
     unit: lines
     notes: "Rule 25. How many messages show at once on the message line. Safe range 1 to 5."
+    added: 2026-12-12
+    revised: ""
+  - name: hold_per_edge
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    value: 6
+    unit: percent for each point of edge
+    notes: "Rule 23, formula 1. A hero's base hold for each point of Grit or Spirit edge. Safe range 3 to 8."
+    added: 2026-12-12
+    revised: ""
+  - name: hold_max
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    value: 75
+    unit: percent
+    notes: "Rule 23. The highest hold_body or hold_mind. A quarter of every passing condition always remains. Safe range 60 to 90."
+    added: 2026-12-12
+    revised: ""
+  - name: hold_min
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    value: -50
+    unit: percent
+    notes: "Rule 23. The lowest hold. Safe range -75 to -25."
+    added: 2026-12-12
+    revised: ""
+  - name: min_condition_time
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    value: 1.0
+    unit: seconds of the world clock
+    notes: "Rule 8, formula 2. The shortest a laid condition holds. Safe range 0.5 to 2.0."
+    added: 2026-12-12
+    revised: ""
+  - name: hero_bar_time_max
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    value: 8.0
+    unit: seconds of the world clock
+    notes: "Rule 15, formula 2. The longest a no_acts condition holds on a hero. Safe range 4.0 to 12.0."
+    added: 2026-12-12
+    revised: ""
+  - name: bar_rest
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    value: 6.0
+    unit: seconds of the world clock
+    notes: "Rule 15. After a no_acts condition ends, the bearer cannot be laid another for this long. Counted apart from stagger_rest. Safe range 3.0 to 12.0."
+    added: 2026-12-12
+    revised: ""
+  - name: tick_default
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    value: 3.0
+    unit: seconds of the world clock
+    notes: "Rule 2. The time between a condition's ticks when its row gives none. Safe range 1.0 to 6.0."
+    added: 2026-12-12
+    revised: ""
+  - name: clock_steps
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    value: 4
+    unit: steps
+    notes: "Formula 6. The steps of a condition's clock. The art bible allows at most four discrete steps for a state change. Safe range 2 to 8; above 4 needs the art bible changed first."
+    added: 2026-12-12
+    revised: ""
+  - name: max_conditions_per_bearer
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    value: 12
+    unit: conditions
+    notes: "Rule 5. A guard against a mistake that lays kinds without end. Safe range 8 to 24."
+    added: 2026-12-12
+    revised: ""
+  - name: max_condition_modifiers
+    status: active
+    source: design/gdd/conditions.md
+    referenced_by:
+      - design/gdd/conditions.md
+    value: 6
+    unit: modifier rows
+    notes: "Rule 2. The most modifier rows one kind may have. Safe range 4 to 8."
     added: 2026-12-12
     revised: ""
 
