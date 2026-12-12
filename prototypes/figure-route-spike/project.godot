@@ -1,0 +1,21 @@
+; PROTOTYPE - NOT FOR PRODUCTION
+; Figure route spike: one creature from a written description to a moving figure, headless.
+; Engine configuration file. The renderer is chosen on the command line.
+
+config_version=5
+
+[application]
+
+config/name="Figure route spike"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7")
+
+[display]
+
+window/size/viewport_width=960
+window/size/viewport_height=540
+
+[rendering]
+
+anti_aliasing/quality/msaa_3d=2
+environment/defaults/default_clear_color=Color(0.62, 0.66, 0.70, 1)
