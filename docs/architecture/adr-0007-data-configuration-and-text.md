@@ -24,6 +24,9 @@ that checks data against a schema. Second form (after the review): `oneof_probe.
 the probe exported for Linux three ways (debug, default "all resources" filter; release, same;
 release with include filter `*.json, *.txt`), each binary run headless.
 
+Third form (after the confirming look, text only, no new probe): Decision 8 checked against
+ADR-0004 as of `5d39a7e` and ADR-0006 Decision 5.
+
 Not measured: Windows or macOS; an export of this project (no `export_presets.cfg` yet); CSV or PO
 import; Boot time with the real data.
 
@@ -203,7 +206,7 @@ A field with no `on_bad` takes `REFUSE_FILE` in a knobs file and `REFUSE_ROW` in
 | c. **No limit** | One spelling: `Schema.WHOLE_LIMIT` as `hi`, its negative as `lo`, for `whole` and `number`. No `INF` |
 | d. A **literal and a knob limit** | The tighter holds |
 | e. **Knob order** | A knob another field's limit reads is checked and clamped first, across all knobs files, then file order. Every knobs file before any table. A cycle is a schema fault, caught by the schemas test, never at Boot |
-| f. **`nullable()`** | The record keeps the field typed and adds a flag: `room_light_reach_max: float`, `room_light_reach_max_set: bool`. Unset, the float is `NAN` and its getter writes an error when read, which fails a test run (`run.sh` exit 3) |
+| f. **`nullable()`** | The record keeps the field typed and adds a flag: `room_light_reach_max: float`, `room_light_reach_max_set: bool`; the flag is sealed like any field, set by `from_row`. Unset, the float is `NAN` and its getter writes an error when read, which fails a test run (`run.sh` exit 3). Only `nullable()` fields have that getter (reads about 1.8 times a plain `var`); a generic dump of a record's properties raises the error on an unset one, which is accepted |
 
 **Defaults** are a rule the GDD states ("0 unless stated") or another knob (Conditions rule 2's
 `tick_default`), never a literal tuning value in code.
@@ -269,11 +272,19 @@ one (ADR-0004's stall Notice sits there).
 
 The call: at Boot stage 11 App connects `src/app/data_report_notice.gd` (not in a release build) to
 `ModeRequests.top_changed(top: TopState)`. The first time the top is a base mode other than Boot
-(ADR-0004 Decision 5 "Frame 1": Boot on frame 1, Loading entered on frame 2), it disconnects and
-defers through the `Deferrer` one call to the kit's `Notices.post`, which asks
-`ModeRequests.request(&"notice", asker)` (ADR-0004 Key Interfaces; `post`'s signature is
-ADR-0011's). This is a new Notice the design does not list (ruling R60 lists the player's); an ask
-of Game flow's owner adds it.
+(ADR-0004 Decision 5 "Frame 1": Boot on frame 1, Loading entered on frame 2), the handler does
+only what ADR-0006 Decision 5 allows: it sets its private `_posted` flag (doing nothing when it is
+already set) and defers one named method, `_post_report`; no `CONNECT_ONE_SHOT` (ADR-0006
+Avoided). The helper holds its `_deferrer` as ADR-0006 Decision 8's holders do (an ask adds it to
+that list). `_post_report`, run from the drain, disconnects and calls the kit's `Notices.post`,
+which asks `ModeRequests.request(&"notice", asker)` with the kit's `ModeAsker` (ADR-0004 Key
+Interfaces and Decision 9; `post`'s signature is ADR-0011's). A refused request, or Loading ending
+into Exploring before the Notice opens, only writes to the log; the Notice is never asked for again
+over Exploring (rule 24). The Notice is Interface foundation's own mode, so Continue is the kit's to
+handle: it leaves the Notice itself, and Game flow's `ModeChoices` is not told (that base is for
+modes Game flow owns). The failure screen is outside the modes and uses neither. This is a new
+Notice the design does not list (ruling R60 lists the player's); an ask of Game flow's owner adds
+it.
 
 ### 9. Text tables, keys and Interface rules 31 to 34
 
@@ -657,8 +668,8 @@ Loader (unit, `tests/unit/data/`, `MemoryDataSource`):
     and reading the float writes an error (expected-failure).
 11. AC-43 and AC-44 through the real schemas; a refused act drops only itself; a refused condition
     refuses an act that `carries` it; an extra file counts toward `max_act_definitions`; `records()`
-    is typed and read-only; each record's fields match its schema
-    (`get_script_property_list()`, skipping `_` names and the script entry).
+    is typed and read-only; each record's fields match its schema, plus a `<key>_set` for each
+    `nullable()` field (`get_script_property_list()`, skipping `_` names and the script entry).
 
 Text (unit, `tests/unit/text/`):
 
@@ -716,6 +727,7 @@ actions, Conditions, Creature behaviour, Creature roster, Interface foundation, 
   and `map_size` as a whole-number `one_of`.
 - **ADR-0004**: `ModeRow` and `FlowTuning` sealed (Decision 7), names and types unchanged.
 - **ADR-0005**: A1 to A5.
+- **ADR-0006**: add `src/app/data_report_notice.gd` to Decision 8's holders of `_deferrer`.
 - **ADR-0011**: `Notices.post` callable from a deferred call with a message, counts and one choice.
 - **ADR-0015**: options-file versions and migration (ADR-0003's as model), bad option values, how
   option rows reach Settings.
@@ -743,4 +755,5 @@ advisory, "the core choices stand". This second form answers each:
 | 13 | Schema tests pass referenced schemas with `DataFixtures` |
 | 14 | Text losses in Negative; extension points in Decision 10 |
 | 15 | Options registration to ADR-0015; registry check to a tooling story; narratives cut |
+| Confirming look | All fifteen closed. N1 (blocking): the listener records `_posted` and defers `_post_report`, which disconnects and posts (ADR-0006 Decision 5); a refusal or Exploring only logs; ADR-0006 holder ask. N2: `_set` flags sealed; Validation 11 expects them. N3: the faulting getter only on `nullable()` fields. Checked against ADR-0004 `5d39a7e`: `GameFlow.start` never called on a stop; Continue is the kit's, not `ModeChoices` |
 | Own checks | H&P rules 3, 12, 22 and Tuning Knobs re-read: TR-party-002 corrected to a refusal; TR-party-008 confirmed. Creature behaviour rule 3 re-read: TR-flow-017 confirmed. `names_final.gd`: no clash |
