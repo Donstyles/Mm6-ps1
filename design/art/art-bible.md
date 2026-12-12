@@ -377,8 +377,8 @@ Section 4 and fix only contrast, where the shade gathers, sky and haze distance.
 | **Combat** | Focus and nerve: quick feet, heavy hands | The place's light unchanged; no combat grade | sharp, percussive, committed, crowded, legible | High, in bursts | Mover shadows crossing still ground; effects as the most saturated, shortest-lived things on screen |
 | **Entrance** (place or villain) | Theatre: the curtain going up | The region's own light at its widest value range: a dark threshold frame, the subject on the plainest, lightest ground behind it | framed, deliberate, sudden, grand, poised | A spike, then stillness | The threshold as proscenium; the subject as one clean silhouette |
 | **Shortcut opened** | Relief turning into ownership: the kingdom just folded | Two places' air meeting at one threshold: the known side's haze hue seen through the grille | familiar, connected, earned, homeward, sudden | Release | Known ground framed in the hardware's lattice |
-| **Party defeat** | Rueful resolve: "too much for today", never humiliation | The place's own light sinking to its shadow tone; no red wash | quiet, dimmed, level, brief, fair | Falls to still | A dithered close from the frame edges; the place stays recognisable to the last |
-| **Menus and inventory** | Calm competence: the pack opened on a dry table | No scene light: flat, warm and dry; quiet frames, strong text contrast | dry, kept, orderly, warm, legible | Still | Worn, kept materials; any world behind dims to its shadow tone and never blurs |
+| **Party defeat** | Rueful resolve: "too much for today", never humiliation | The place's own light sinking to its shadow tone; no red wash | quiet, dimmed, level, brief, fair | Falls to still | A soft close from the frame edges, smooth and never dithered (amended 2026-12-12; see "Recorded for this section"); the place stays recognisable to the last |
+| **Menus and inventory** | Calm competence: the pack opened on a dry table | No scene light: flat, warm and dry; quiet frames, strong text contrast | dry, kept, orderly, warm, legible | Still | Worn, kept materials; any world behind a panel is shown as it was, neither dimmed nor blurred (amended 2026-12-12: `design/gdd/interface-foundation.md`, rule 10) |
 
 **Telling them apart at a glance.** No two places share the same pairing of sky
 (wide, strip, pinhole, none) and growth (tended, wild, cleared). The sealed
@@ -393,6 +393,22 @@ place; they never regrade it. Roads are walked in any order, so a place that
 looked different by story progress would lie to a player arriving the other way.
 An entrance built from permanent light and architecture also still stands on the
 return visit, while holding nobody.
+
+*Proposed in `docs/architecture/adr-0002-rendering-path.md` (Decision 7);
+measured in a test scene on 2026-12-12, not yet seen at a real cave mouth
+with art*: haze belongs to the room a surface stands in, not to where the eye
+is. An enclosed place (a cave, a dungeon, a covered part) fades into its own
+dark haze, and daylight seen through its mouth keeps the day's haze. In art
+terms that dark haze is the place's shadow tone, never black (the Enclosed
+ground row). Nothing switches as the party walks in, so the place still owns
+its light, and two places' air can meet at one threshold (the Shortcut opened
+row). The two hazes do not meet on a line: over the first 4 m inside the
+mouth the ground, the walls and anything standing there pass from the day's
+haze to the dark one. The measurement showed why: with a hard change the
+floor carried a visible line at the mouth when seen from 10 m or more, and
+with the 4 m passage it carried none. A step of colour that still shows
+where the two hazes meet is a fault, to be judged at a real cave mouth in
+the owner's look test.
 
 *Design test*: When a moment could be sold by changing the light or by movers
 and staging, this says choose movers and staging.
@@ -433,14 +449,26 @@ Where the sun does not reach, a mover has no sun shadow. It has a soft dark
 patch at its feet instead, in the shadow tone, about the size of where it
 stands, gone within half a metre, so it does not float.
 
+*Added 2026-12-12 (ruling R80,
+`design/gdd/reviews/cross-document-rulings-2026-12-12.md`)*: whether a thing
+throws a shadow is judged by its smallest width, not its length. A thing whose
+smallest width is under 0.15 m (`shadow_min`) throws none. So an arrow or a
+bolt in flight has no shadow, and a thrown stone 0.2 m across and every
+creature has one. Nothing is drawn under a shot instead: no dark blob, and no
+patch in shade. If players lose track of shots, the shot is made easier to see
+or its sound clearer. The rule is for whole things that fly or fall, not for
+parts of a creature: a creature's spear casts with the creature, as the faint
+trace named above (ADR-0002, Decision 6).
+
 *Ruled by the owner, 2026-12-12*: "Perhaps spell light and torch light doesnt
 need to cast shadows if that's too computer heavy, but just cast light. You
 decide what's feasible and if it will look fitting". A torch the party
 carries, and the lights of spells and shots, light the world and the figures
 in their own colour and cast no shadow. So they move no shadow, and this rule
 holds. They add to a place's light while they last and leave it as it was when
-they go out; they never regrade it. A light stays in its room: it shows past
-an open doorway, never through a wall.
+they go out; they never regrade it. A light never reaches into a room it has
+no opening to within its reach; into a joined room it can show anywhere within
+its reach behind the shared wall.
 
 The world's own shadows stay baked and soft.
 
@@ -522,6 +550,21 @@ silhouettes readable.
   The sanctuary row depends on it.
 - Whether menus pause the game or show the world behind them, and how long the
   defeat treatment lasts, are not decided here.
+- The close at party defeat (amended 2026-12-12; the art director's call, which
+  the owner may overrule). It was "a dithered close from the frame edges".
+  Dither is no longer part of this game's look: the owner's verdicts ("textures
+  are mushy rather than pixelated", "font too pixelated") and ruling R79 for
+  fight effects. Now the place's own light sinks smoothly to its shadow tone,
+  from the frame's edges inward, so the middle of the picture goes last. No
+  pattern, no hard edge, no blur, no red, never black and never a flash. It is
+  a change in the world picture, as a light going out is. It is not an
+  interface piece: no plate, panel or sheet fades
+  (`design/gdd/interface-foundation.md`, rule 42), the hero plates stay at
+  full strength over it, and what a panel does to the held world behind it
+  stays that document's rule 10. How long the close takes and when it begins
+  are system 15's to design (Rest shrines, defeat and return). Game flow's
+  stand-in Defeat in the combat room holds the world still and draws no close
+  (`design/gdd/game-flow.md`, rule 11b).
 - The sealed heart's row is undecided (owner's decision, recorded in Section 1).
 - With soft world light, places no longer differ by hard cast-shadow pattern.
   They are told apart by sky, growth, how evenly they are lit and where soft
@@ -1035,7 +1078,8 @@ reverse: quiet inside, loud at the edge.
   out of another machine; a figure's readability is carried by its plain colour
   fields and its outline, not by flat lighting. The alternative is two flat
   tones for the loudest read, accepting the mismatch. What shadow a figure casts
-  on the ground is the proposal in Section 2.
+  on the ground is no longer a proposal: the owner ruled it on 2026-12-12
+  (Section 2, "Only movers move the shadows").
 - **No painted light.** No highlight, cast shadow or coloured light is painted
   into a figure's texture (Section 4).
 
@@ -1070,10 +1114,30 @@ spend it on kit, never on the trait that identifies the figure.
   villains are not designed. This section constrains how they may look, not what
   they are.
 - How the heroes' hands or weapons are shown in view is not decided.
-- Whether the party casts a shadow or carries a light is an open question in the
-  concept.
-- How a figure is lit, and the edge of the shadow it casts, are proposals. The
-  owner's ruling on soft light covered the world's baked light only.
+- The party's shadow and its light are decided (brought up to date 2026-12-12).
+  Nothing of the party is drawn in the world, so it casts no shadow
+  (`design/gdd/combat-presentation-and-feedback.md`, rule 5). The owner ruled
+  on 2026-12-12 that the party carries a light and that spells and shots give
+  light. These lights cast no shadow (Section 2, "Only movers move the
+  shadows"; ruling R77).
+- A creature's shadow is decided: soft, with a wide edge (the owner,
+  2026-12-12: "Mushy wide shadows sounds better."). How a figure is lit and how
+  its shadow is made are in `docs/architecture/adr-0002-rendering-path.md`
+  (Decisions 4 to 7 and 11), which is Proposed and not yet accepted. "Light on
+  a figure" above is still a proposal.
+- Two things still wait for the owner. The first is their own word on one real
+  creature seen in the engine with its warning move, its shadow, a spell's
+  light and a hit effect (`production/roadmap.md`, Milestone 1). The second is
+  the shadow's softness: three choices were sent, and the middle one, an edge
+  of about 24 cm, is in use until they answer
+  (`production/decisions-for-the-owner.md`).
+- A first figure was built on 2026-12-12 (`prototypes/figure-route-spike/`).
+  It is rough and the owner has not seen it. Two of its findings bear on this
+  section and are not settled. A figure texture read with filtering holds 66
+  tones, against "the whole sheet stays within 16 tones" above. And a trait
+  that is a line (the Needlejaw's jaw) vanishes when it points at the eye,
+  which is the view the party fights from. Both are for the creature's look
+  test in Milestone 1.
 - Whether anything in the game belongs to the sealed heart is a narrative
   question and is not decided here. No colour is reserved for it (the owner's
   decision, Section 4), so none is barred from figures on its account.
@@ -1363,10 +1427,20 @@ reading, not a ruling by the owner.
 
 **Motion.** The interface snaps and steps; it does not ease.
 
+> **Amended 2026-12-12.** The line above and the first two points below are
+> overruled by the amendment of that date at the head of this bible and by
+> `design/gdd/interface-foundation.md`, rules 20 and 42. A change of state is
+> instant, with no steps. A screen is drawn whole and settles into place over
+> `arrive_time` (0.12 s to start, never more than 0.15 s): no wipe and no
+> stepped slide. With the interface motion option off it arrives in place.
+> "No fade, blur, bounce or overshoot" stands: nothing in the interface fades
+> in or out.
+
 - A state change is instant or takes at most four discrete steps.
 - A panel arrives by a hard wipe or a stepped slide in 150 ms or less.
-- No fade, blur, bounce or overshoot. The dithered close is reserved for party
-  defeat (Section 2).
+- No fade, blur, bounce or overshoot. The close at party defeat is soft, not
+  dithered, and belongs to the world picture, not to the interface (Section 2,
+  "Recorded for this section"; amended 2026-12-12).
 - The one continuous motion is the wind-up fill, which must track the real
   timing of the act exactly.
 - Focus moves instantly.
@@ -1432,8 +1506,13 @@ choose plainer, and spend the richness on a portrait or an item picture.
 confirmed or changed when `design/accessibility-requirements.md` is written.
 
 - Body text no smaller than 1/45 of screen height (24 px at 1080 lines); the
-  smallest text no smaller than 1/60 (18 px). An interface scale setting with at
-  least three steps.
+  smallest text no smaller than 1/60 (18 px). Both floors stand. "An interface
+  scale setting with at least three steps" is replaced (2026-12-12) by what
+  the documents decided: the player chooses one of three sizes for the reading
+  face, Standard, Large and Largest (`design/gdd/interface-foundation.md`,
+  rule 36). There is no separate interface scale, and the HUD is not scaled,
+  faded or hidden by an option (`design/gdd/hud.md`, rule 39;
+  `design/accessibility-requirements.md`, decision A3).
 - Nothing by colour alone. This holds as drawn: state is carried by shape, the
   two bars by position, icon and end shape, the heroes by slot, outline and
   input glyph.
@@ -1461,7 +1540,12 @@ confirmed or changed when `design/accessibility-requirements.md` is written.
   and no number. A creature has three states of its body, hale, hurt and
   failing, and looking at it gives its name and one or two words.
 - The defeat screen states in plain words what ended the party. Without that,
-  the lethal roads of Pillar 2 read as arbitrary.
+  the lethal roads of Pillar 2 read as arbitrary. This stands as a requirement
+  and is not yet designed (noted 2026-12-12): the cause line belongs to system
+  15, Rest shrines, defeat and return. Until 15 is written, Game flow's
+  stand-in Defeat in the combat room shows a bare panel that says the party
+  has fallen, with "Try again" and "Quit", and no cause line
+  (`design/gdd/game-flow.md`, rule 11b).
 
 ### Where the two views disagree
 

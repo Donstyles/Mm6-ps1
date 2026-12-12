@@ -67,7 +67,7 @@ If you read only three lines, read these: no numbers for health, mana or damage 
 ## What you see in a fight
 
 - Nothing of the party is drawn: no hands, no weapon at the bottom of the screen, no body, no shadow. (Combat presentation)
-- No blood: a struck creature throws off bits of what it is made of: scales, rags, moss, mud. (Combat presentation)
+- No blood in the world: a struck creature throws off bits of what it is made of: scales, rags, moss, mud. The battered and knocked-down portraits you asked for keep their cuts and bruises. (Combat presentation)
 - Nothing is drawn on or over a creature; its conditions show on its body (a drip, a limp, a sway). (Combat presentation)
 - The side a blow came from: an iron wedge on the left or right edge, high from ahead, low and barbed from behind; no red, no flash. (Combat presentation)
 - The view kicks a little when the party is hit. Option, starts On. (Combat presentation)
@@ -75,6 +75,8 @@ If you read only three lines, read these: no numbers for health, mana or damage 
 - Damage numbers are an option that starts Off. Switched on, a glancing blow's number stands in brackets and a telling blow's is in the larger title lettering. (Combat presentation, R93)
 - Your arrow leaves from the hero's side and joins its true path within the first 3 m. (R33)
 - Fire and magic light up the place around them; arrows and stones do not. At most 6 at once; your own light is always on. They never pop on: they rise over a tenth of a second. (R77, R78)
+- A spell's or a torch's light stops at walls, with one exception: when a doorway to the next room is within its reach, it also shows on that room's floor and walls behind the shared wall. Unsure: it may look wrong beside a thin wall; the art director judges it in the first real rooms. (Rendering record)
+- Walking into a cave, the air does not change on a line at the mouth: over the first 4 metres inside, the ground, the walls and anything standing there pass from the day's pale haze to the cave's own dark haze. Measured in a test scene; not yet seen at a real cave mouth, which is part of the look test you judge. (Rendering record)
 - Fight effects (dust, fire, sparks, the streak of a swing) are soft and blend in; they appear at once and may fade in about a tenth of a second; nothing hard-edged or dithered. (R79)
 - Thin flying things like arrows cast no shadow (the soft shadow makes it too faint to see), and nothing is drawn under them instead. (R80)
 - The 1999 rule now reads: effects, how many, and their light may be modern; each object keeps its 1999 limits; moving lights are allowed. (R81)
@@ -101,6 +103,7 @@ If you read only three lines, read these: no numbers for health, mana or damage 
 - A hero at very low health shows the bruised but awake portrait you made, in place of the resting one. (R82)
 - The interface looks made of the world's things but is not placed in the 3D scene; text size choice (three) is for reading text only. (Interface foundation)
 - A hero's board dips when hit, jolts on a refused press and reels when staggered, never more than three movements in a second. (R83)
+- With the mouse pointer free, a hero's board shows nothing until you click it, and a corner button brightens under the pointer. The brass hand only ever marks whose turn it is. (R95)
 - The game is laid out for screens from 4:3 to 32:9. A taller or wider one still runs, with no black bars, but is not laid out for. (R88)
 
 ## Menus and pausing
