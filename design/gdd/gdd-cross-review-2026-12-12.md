@@ -3,7 +3,7 @@ Date: 2026-12-12
 GDDs Reviewed: 13 of 13 present
 Not read: none
 Focus: full
-Standing verdict: PASS, by the third run of the same day (the part "Third run" at the end), which read everything changed since the second run's PASS. The first run's verdict, FAIL, is kept further down as the record of that run.
+Standing verdict: PASS, by the fourth run of the same day (the part "Fourth run" at the end), which read everything changed since the third run's PASS. The third run (the part "Third run") read everything changed since the second run's PASS. The first run's verdict, FAIL, is kept further down as the record of that run.
 Systems Covered: 1 Input and bindings; 2 Party movement and camera; 6 Game flow; 7 Heroes and party; 8 Hero actions; 9 Hits, damage and defence; 10 Conditions; 12 Creature behaviour; 13 Creature roster and threat reading; 29 Interface foundation; 30 HUD; 31 Combat presentation and feedback; 36 Sound playback and mix
 
 **How this review was run.** The thirteen documents were written and revised in one long
@@ -459,3 +459,79 @@ Not checked by this run, as the reviewers listed: the art bible beyond its lines
 shadows; whether ADR-0002's "8 lights on a mesh" counts the sun (the record says it does not);
 whether a `hero.fall` sound defined in data sits above the ducking floor (no level is set
 yet); the idle pictures themselves; the review logs.
+
+## Fourth run (2026-12-12)
+
+After the third run's PASS (commit `7f95b04`) two rulings changed the documents: R92, a price
+on the bow's draw, decided after the creative director's look at the phase gate; and R93, five
+small disagreements found by the first reader of the new interface documents. Both are in
+commit `07f1fd9`. The third run had said that any later change is followed by a check across
+the documents before it is built on, so the check was run a fourth time, on what had changed:
+`git diff 3a1929e 07f1fd9` for the thirteen documents, the index and the registry (the design
+documents are the same at `7f95b04` and `3a1929e`). Unchanged text stands on the earlier runs.
+The three reviewers were those of the third run.
+
+### As found
+
+| Area | Blocking | Warnings |
+|---|---|---|
+| Rules, formulas, criteria | 1 | 1 |
+| References, dependencies, ownership | 0 | 4 |
+| Design and scenarios | 1 (the same one) | 4 |
+| **Together, counting each once** | **1** | **7** |
+
+The blocking issue: R93 changed the harm figure's lettering in Combat presentation's rule 28
+and left its formula 4, its AC-39 and the registry's `harm_chip` on the three sizes rule 28
+no longer has. Two reviewers found it independently. Every figure R92 gives (2.81, 3.41, 0.41,
+37%, 0.94, 1.25, 0.59) was worked again from the documents' own rules and holds, and the nine
+new registry entries agree with their owners.
+
+The warnings: two speed tables with no word on a bow being drawn; "three quarters of its
+speed" where percentages on the stat add; the corner key's two sizes in the HUD; two reader
+lists in the registry; Interface foundation's table of faces without the harm figure; the
+interface documents not yet carrying R93.
+
+### What was done
+
+Ruling R94 (commit `f3f0a21`) answers all eight.
+
+### Confirmation
+
+The same three reviewers read the fixed text (`git diff 07f1fd9 f3f0a21`).
+
+| Area | After `f3f0a21` |
+|---|---|
+| Rules, formulas, criteria | PASS: the blocking issue and the warning settled; nothing broken |
+| References, dependencies, ownership | CONCERNS, nothing blocking: all four warnings settled; one new warning (the tag's parts add to 26 of its 28 units) |
+| Design and scenarios | CONCERNS, nothing blocking: all five findings settled; one new warning (the check on `edge_run_foot` still cleared the key's tile, not its tag) |
+
+Ruling R95 answers both new warnings. It also settles a disagreement the independent review
+of the interface documents found the same night, which none of the four runs had caught:
+Interface foundation's rule 11 asked a HUD piece under the free pointer to show the brass
+hand, and the HUD's rules 23 and 26 refuse it. The reviewer of rules, formulas and criteria
+read R95 across the documents (`git diff f3f0a21 6cdc97d`): PASS, with one warning (Combat
+presentation's AC-43 named no text size), corrected with this part.
+
+### Verdict of the fourth run: PASS
+
+No blocking issue is open. In the reviewers' words: rules, formulas and criteria PASS after
+R94 and again after R95; references CONCERNS and scenarios CONCERNS after R94, each with one
+warning and nothing blocking, and both warnings are answered by R95.
+
+What this run does and does not show:
+
+- It read what changed, not the whole of every document.
+- R95 was read across the documents by one reviewer, not three. The corrected AC-43 was read
+  by nobody but its writer before each document's own stamp.
+- The disagreement between rule 11 and rule 26 stood through four runs and was found by a
+  reader of other documents. A run that reads changes cannot find what was already wrong
+  before them; the first run read everything, and missed it.
+- Each of R92, R93 and R94 left something behind that the next look found. Any later change
+  to these documents is followed by a check across them, as before.
+
+Left open on purpose for the combat room to test, as before: pressing at once against the
+Mossback, backing away and shooting (now at a price; the creative director asks that the room
+check whether it still costs nothing), and the attention count.
+
+Not checked by this run, as the reviewers listed: the three interface documents beyond the
+lines the rulings touch (they have their own review); the art bible; the review logs.

@@ -1002,8 +1002,10 @@ case came from the same review.
 2. **A tall message and the edge marks.** At the largest text size a single message may be
    taller than the message stack and end as low as 156 (the HUD's rule 6 and formula 8). The
    left edge's run of marks begins at 140. Where the two meet, the mark is drawn over the
-   slip for its 0.6 s: a blow's side passes and the words stay. The HUD's rule 6 says so, and
-   Combat presentation's rule 29 names the exception.
+   slip for its 0.6 s: a blow's side passes and the words stay. The HUD's rule 6 says so,
+   Combat presentation's rule 29 names the exception, and its AC-43 tests it (the last added
+   after the confirming look, which found the criterion still said no mark touches a message
+   at any text size).
 3. **The corner key's tag.** R94 gave the tag's parts as 1 + 16 + 1 + 8, which is 26 of its 28
    units. The other two are a unit between the tile's vellum and the button picture, and a
    unit of vellum at the tag's right end. The HUD's rule 34 gives all six parts.

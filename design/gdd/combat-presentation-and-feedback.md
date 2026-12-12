@@ -2454,10 +2454,14 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   left at 142; on the right at 314, barbed; one on each side at 140; and
   nowhere.
 - [ ] **AC-43** (rule 29, UI) **GIVEN** plain, barbed, hollow and barbed
-  hollow marks at the three sizes, with the messages full, the map drawn
-  and both corners' keys shown **WHEN** a picture is taken **THEN** every
-  mark is dark iron and not red, none touches a message, the map or a key,
-  and none is within the clear middle.
+  hollow marks at the three sizes, with the message stack full at each of
+  the three text sizes, the map drawn and both corners' keys shown
+  **WHEN** a picture is taken **THEN** every mark is dark iron and not
+  red, none touches a message, the map or a key, and none is within the
+  clear middle; **GIVEN** the largest text size and a single message of
+  six lines, which ends at 156 (the HUD's rule 6) **WHEN** a blow from
+  straight ahead lands on the slot 1 hero **THEN** the mark at 140 on the
+  left edge is drawn over the slip and is whole (ruling R95).
 - [ ] **AC-44** (rule 29, Integration) **GIVEN** blows on the party
   **WHEN** the world is slowed, two land 8 units apart on one side, five
   land far apart, interface motion is off, and a panel opens **THEN** a
