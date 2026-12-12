@@ -190,9 +190,9 @@ entities:
     cure_word: venom
     weight: 60
     tier: "MVP"
-    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. 1 / 2 / 4 venom harm every 3 s. No marks. Ended also by rest."
+    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. 1 / 2 / 4 venom harm every 3 s. No marks. Ended also by rest. Bearers: heroes and creatures."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: condition_hobbled
     status: active
     source: design/gdd/conditions.md
@@ -210,9 +210,9 @@ entities:
     cure_word: binding
     weight: 50
     tier: "MVP"
-    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. On a hero, party_walk_speed -20 / -30 / -40 percent with stack key hobbled; on a creature, its own speed. No marks. Ended also by rest."
+    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. On a hero, party_walk_speed -20 / -30 / -40 percent with stack key hobbled; on a creature, its own speed. No marks. Ended also by rest. Bearers: heroes and creatures."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: condition_dazed
     status: active
     source: design/gdd/conditions.md
@@ -229,9 +229,9 @@ entities:
     cure_word: daze
     weight: 80
     tier: "MVP"
-    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. Mark no_acts. Ended also by rest. On a hero laid only on a reach, a shot or a burst (rule 15)."
+    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. Mark no_acts. Ended also by rest. On a hero laid only on a reach, a shot or a burst (rule 15). Bearers: heroes and creatures."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: condition_asleep
     status: active
     source: design/gdd/conditions.md
@@ -246,9 +246,9 @@ entities:
     cure_word: sleep
     weight: 85
     tier: "Vertical Slice"
-    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. Marks no_acts and asleep. Ended also by harm and by rest. Cut to hero_bar_time_max on a hero."
+    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. Marks no_acts and asleep. Ended also by harm and by rest. Cut to hero_bar_time_max on a hero. Bearers: heroes and creatures."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: condition_afraid
     status: active
     source: design/gdd/conditions.md
@@ -263,9 +263,9 @@ entities:
     cure_word: fright
     weight: 55
     tier: "Vertical Slice"
-    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. keenness -8 / -12 / -16. Mark afraid. Ended also by rest."
+    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. keenness -8 / -12 / -16. Mark afraid. Ended also by rest. Bearers: heroes and creatures."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: condition_weakened
     status: active
     source: design/gdd/conditions.md
@@ -279,9 +279,9 @@ entities:
     cure_word: wasting
     weight: 40
     tier: "Vertical Slice"
-    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. Hero Brawn, creature might, -15 / -25 / -35 percent. No marks. Ended also by rest."
+    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. Hero Brawn, creature might, -15 / -25 / -35 percent. No marks. Ended also by rest. Bearers: heroes and creatures."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: condition_blinded
     status: active
     source: design/gdd/conditions.md
@@ -296,9 +296,9 @@ entities:
     cure_word: blindness
     weight: 65
     tier: "Vertical Slice"
-    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. keenness -20 / -30 / -40. Mark blind. Ended also by rest."
+    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. keenness -20 / -30 / -40. Mark blind. Ended also by rest. Bearers: heroes and creatures."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: condition_hushed
     status: active
     source: design/gdd/conditions.md
@@ -313,9 +313,9 @@ entities:
     cure_word: hush
     weight: 70
     tier: "Alpha"
-    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. Mark no_spells. Ended also by rest."
+    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. Mark no_spells. Ended also by rest. Bearers: heroes and creatures."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: condition_fevered
     status: active
     source: design/gdd/conditions.md
@@ -328,9 +328,9 @@ entities:
     cure_word: fever
     weight: 45
     tier: "Vertical Slice"
-    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. max_health -10 / -20 / -30 percent. Ended by a cure only."
+    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. max_health -10 / -20 / -30 percent. Ended by a cure only. Bearers: heroes and creatures."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: condition_cursed
     status: active
     source: design/gdd/conditions.md
@@ -343,9 +343,9 @@ entities:
     cure_word: curse
     weight: 35
     tier: "Alpha"
-    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. Fortune -4 / -8 / -12. Ended by a cure only."
+    notes: "Rule 26. A working name. Figures are for ranks mild, strong and dire. Fortune -4 / -8 / -12. Ended by a cure only. Bearers: heroes only (Fortune is a hero attribute; a curse on a creature waits for 11 Spells and schools, ruling R47)."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: act_cut
     status: active
     source: design/gdd/hero-actions.md
@@ -1400,9 +1400,9 @@ formulas:
     variables:
       - canvas_w
       - canvas_h
-    output_range: [640, 7680]
+    output_range: [640, 640]
     expression: "min(canvas_w, canvas_h * 16 / 9)"
-    notes: "Formula 3. The width in units of the edge frame, to which pieces laid over the world (the HUD) are anchored. It is as tall as the canvas and centred, so on a very wide screen the HUD stays in the middle sixteen ninths. Named `edge_w` in its document."
+    notes: "Formula 3. The width in units of the edge frame, to which pieces laid over the world (the HUD) are anchored. It is as tall as the canvas and centred, so on a very wide screen the HUD stays in the middle sixteen ninths. Always 640: formula 2 makes canvas_w 640 or canvas_h 360. Named `edge_w` in its document."
     added: 2026-12-12
     revised: 2026-12-12
   - name: text_floor_met
@@ -2058,7 +2058,7 @@ formulas:
       - behind_angle
       - ahead_dead
       - slot_offset
-    output_range: [130, 440]
+    output_range: [132, 440]
     expression: "edge_y = edge_run_top + (frame_h - edge_run_foot - edge_run_top) * abs(bearing) / 180; side = the struck heroes' sides (left if slot_offset < 0, right if > 0, both if 0) when abs(bearing) <= ahead_dead or abs(bearing) >= 180 - ahead_dead, otherwise right if bearing > 0, left if bearing < 0; barbed = abs(bearing) > behind_angle"
     notes: "Formula 3. Height of an edge mark's middle in interface units down from the edge frame's head, its side, and whether it is barbed. 140 to 316 on a 16:9 screen; a blow from 90 degrees stands at 228. Within ahead_dead of straight ahead or behind, both ends included, the side is the struck hero's: a 2-degree blow on slot 1 is on the left at 142. Named the edge mark formula in its document."
     added: 2026-12-12
@@ -2259,6 +2259,17 @@ constants:
     notes: "Rule 11b. How long the stand-in Defeat in the combat room stays in its Watching phase before the bare screen with Try again and Quit shows. Counted on the stage clock, so it holds while a Stopped mode is over Defeat. Removed with the stand-in when 15 Rest shrines, defeat and return adds its own Defeat. Safe range 0.5 to 4.0."
     added: 2026-12-12
     revised: ""
+  - name: mode_priority
+    status: active
+    source: design/gdd/game-flow.md
+    referenced_by:
+      - design/gdd/game-flow.md
+      - design/gdd/interface-foundation.md
+    value: "Boot 100, Loading 100, Exploring 100, Title 100, Notice 95, Defeat 90, Crossing 80, Entrance 70, Pause 60, Conversation 50, Rest 50, Service screen 40, Hero menus 30, Map 30"
+    unit: priority, by mode
+    notes: "Rule 11's table, used by rule 9: of two requests in one frame the higher priority wins; with equal priority the one asked first. Notice's 95 is also in Interface foundation's rule 24; Defeat's 90 also in rule 11b. Modes other than Game flow's own are provisional until their systems are designed."
+    added: 2026-12-12
+    revised: ""
   - name: party_size
     status: active
     source: design/gdd/heroes-and-party.md
@@ -2332,6 +2343,49 @@ constants:
     notes: "The highest value a hero's max_health or max_mana may take. A creature's max_health runs to creature_health_max (20,000) under its own catalogue entry."
     added: 2026-12-08
     revised: 2026-12-12
+  - name: start_attr_total
+    status: active
+    source: design/gdd/heroes-and-party.md
+    referenced_by:
+      - design/gdd/heroes-and-party.md
+    value: 84
+    unit: points
+    notes: "Rule 3. Every calling's spread of the seven attributes adds up to this, so no calling starts with more than another; data that disagrees is refused when it is loaded. Safe range 70 to 98."
+    added: 2026-12-12
+    revised: ""
+  - name: hurt_pct
+    status: active
+    source: design/gdd/heroes-and-party.md
+    referenced_by:
+      - design/gdd/heroes-and-party.md
+      - design/gdd/hud.md
+    value: 50
+    unit: per cent of the health limit
+    notes: "Rule 11 and formula 5. At this share or less a hero is Hurt. Must stay above grave_pct. Safe range 40 to 75. Not Creature roster's creature_hurt_pct."
+    added: 2026-12-12
+    revised: ""
+  - name: grave_pct
+    status: active
+    source: design/gdd/heroes-and-party.md
+    referenced_by:
+      - design/gdd/heroes-and-party.md
+      - design/gdd/hud.md
+    value: 25
+    unit: per cent of the health limit
+    notes: "Rule 11 and formula 5. At this share or less a hero is Grave. Must stay below hurt_pct. Safe range 10 to 40."
+    added: 2026-12-12
+    revised: ""
+  - name: hero_name_max
+    status: active
+    source: design/gdd/heroes-and-party.md
+    referenced_by:
+      - design/gdd/heroes-and-party.md
+      - design/gdd/hud.md
+    value: 14
+    unit: characters
+    notes: "Rule 2. The longest a hero's name may be. Safe range 8 to 16. The HUD's name strip holds about twelve small capitals; open question in both documents."
+    added: 2026-12-12
+    revised: ""
   - name: volume_steps
     status: active
     source: design/gdd/sound-playback-and-mix.md
@@ -2390,7 +2444,69 @@ constants:
       - design/gdd/combat-presentation-and-feedback.md
     value: 1
     unit: playback-speed multiplier
-    notes: "Rule 1a. The pitch a request may ask for, 0.5 to 2.0; 1 is as recorded. Set only by the definition's owner; the random pitch spread is applied on top; a value out of range is clamped and reported."
+    notes: "Rule 1a. The pitch a request may ask for, 0.5 to 2.0; 1 is as recorded. Set on a request only where the definition takes pitch (rule 1a; default no), otherwise played without it and reported once; the random pitch spread is applied on top; a value out of range is clamped and reported."
+    added: 2026-12-12
+    revised: 2026-12-12
+  - name: default_max_instances
+    status: active
+    source: design/gdd/sound-playback-and-mix.md
+    referenced_by:
+      - design/gdd/sound-playback-and-mix.md
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 4
+    unit: sounds
+    notes: "Rules 2 and 16. The max_instances of a definition that names none. Safe range 1 to 8. Combat presentation and feedback's rule 46 rows with blank limits take it. Added 2026-12-12 after the second review (ruling R58)."
+    added: 2026-12-12
+    revised: ""
+  - name: default_min_gap
+    status: active
+    source: design/gdd/sound-playback-and-mix.md
+    referenced_by:
+      - design/gdd/sound-playback-and-mix.md
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 0.05
+    unit: seconds
+    notes: "Rules 2 and 16. The min_gap of a definition that names none. Safe range 0 to 0.5. Combat presentation and feedback's rule 46 rows with blank limits take it. Added 2026-12-12 after the second review (ruling R58)."
+    added: 2026-12-12
+    revised: ""
+  - name: held_music_cut
+    status: active
+    source: design/gdd/sound-playback-and-mix.md
+    referenced_by:
+      - design/gdd/sound-playback-and-mix.md
+    value: -6
+    unit: dB
+    notes: "Rule 9 and formula 6. How far the Music group is lowered while the level in force is Stopped. Safe range -18 to 0. With duck_depth it can reach -36 dB, silence in practice."
+    added: 2026-12-12
+    revised: ""
+  - name: duck_depth
+    status: active
+    source: design/gdd/sound-playback-and-mix.md
+    referenced_by:
+      - design/gdd/sound-playback-and-mix.md
+    value: [-4, -8, -10]
+    unit: dB, by importance (Tell, Signature, Critical)
+    notes: "Rule 19 and formula 5. How far ordinary sounds are lowered while a sound of each importance plays: Tell -4 (safe -9 to 0), Signature -8 (safe -15 to 0), Critical -10 (safe -18 to 0). Named duck_depth[3], [4] and [5] in formula 5. The three should deepen with importance."
+    added: 2026-12-12
+    revised: ""
+  - name: output_ceiling
+    status: active
+    source: design/gdd/sound-playback-and-mix.md
+    referenced_by:
+      - design/gdd/sound-playback-and-mix.md
+    value: -1
+    unit: dB
+    notes: "Rule 24. The whole mix stays at or below this; a limiter on the whole mix sees to it. Safe range -3 to -0.1."
+    added: 2026-12-12
+    revised: ""
+  - name: pan_width
+    status: active
+    source: design/gdd/sound-playback-and-mix.md
+    referenced_by:
+      - design/gdd/sound-playback-and-mix.md
+    value: 0.8
+    unit: share of full lean
+    notes: "Rule 13 and formula 4. The furthest a placed sound may lean left or right; at 1 a sound to the side is in one ear only. Safe range 0.3 to 1. Inert while output_mode is Mono. Not party_pan_width (0.6)."
     added: 2026-12-12
     revised: ""
   - name: walk_speed_base
@@ -2573,6 +2689,129 @@ constants:
     notes: "Rule 14. The share of its speed at which the body presses through a creature. Safe range 0.2 to 0.6."
     added: 2026-12-12
     revised: ""
+  - name: ground_probe_step
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+    value: 0.1
+    unit: metres
+    notes: "Rule 9. The walk of one step is cut into pieces no longer than this; after each piece the body is set down on walkable ground within step_height below. A piece times the tangent of max_slope must stay under step_height (0.084 m at 0.1 m and 40 degrees). Safe range 0.05 to 0.2. Added 2026-12-12 after the second review (ruling R50)."
+    added: 2026-12-12
+    revised: ""
+  - name: return_fade
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+    value: 0.15
+    unit: seconds
+    notes: "Rule 17. After a return to safe ground the picture is the region's far-haze colour on that frame and clears over this time at the new place; the party can move meanwhile. At 0 the picture is dark for one frame only. Safe range 0.0 to 0.5. Added 2026-12-12 after the second review (ruling R53)."
+    added: 2026-12-12
+    revised: ""
+  - name: safe_ground_time
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+    value: 1.0
+    unit: seconds
+    notes: "Rule 17. While the body has been On ground without a break for at least this long, safe ground trails this far behind the body's feet; otherwise it stays put. Safe range 0.3 to 3."
+    added: 2026-12-12
+    revised: ""
+  - name: accel_time
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+    value: 0.12
+    unit: seconds
+    notes: "Rule 6 and formula 4. Time from standing to full speed. Safe range 0.02 to 0.5; above about 0.3 s the first movement is too small to see within Input and bindings' budget of 50 ms."
+    added: 2026-12-12
+    revised: ""
+  - name: stop_time
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+    value: 0.08
+    unit: seconds
+    notes: "Rule 6 and formula 4. Time from full speed to standing; at 0.08 s and 5.0 m/s the body travels 0.2 m after the stick is let go. Safe range 0.02 to 0.5."
+    added: 2026-12-12
+    revised: ""
+  - name: air_control
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+    value: 0.3
+    unit: share of the rate
+    notes: "Rules 10 and 11, formula 4. The share of the rate of change left in the air, and the share of formula 3's speed at which a slide is steered across the slope. Safe range 0 to 1."
+    added: 2026-12-12
+    revised: ""
+  - name: slide_speed
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+    value: 4
+    unit: metres a second
+    notes: "Rule 10. The fastest the body slides down ground steeper than max_slope, measured along the slope. Safe range 2 to 8. Not Creature behaviour's formula variable of the same name (a creature's push slide)."
+    added: 2026-12-12
+    revised: ""
+  - name: push_decay_time
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+      - design/gdd/creature-behaviour.md
+    value: 0.3
+    unit: seconds
+    notes: "Rule 15 and formula 6. Time for any push to fade to nothing at a steady rate. Creature behaviour's creature_push_time starts at the same value. Safe range 0.1 to 1.0."
+    added: 2026-12-12
+    revised: ""
+  - name: place_search
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+    value: 2
+    unit: metres
+    notes: "Rule 18. When the point the party is placed at is not free, the nearest free ground within this distance is used; with none, the placing is refused. Safe range 1 to 5."
+    added: 2026-12-12
+    revised: ""
+  - name: fall_accel
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+      - design/gdd/creature-behaviour.md
+    value: 22
+    unit: metres a second, each second
+    notes: "Rule 11 and formula 5. How fast a falling body gains speed, up to fall_speed_max. Creature behaviour's falling creatures use it too. Safe range 10 to 40."
+    added: 2026-12-12
+    revised: ""
+  - name: fall_speed_max
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+      - design/gdd/creature-behaviour.md
+    value: 30
+    unit: metres a second
+    notes: "Rule 11 and formula 5. The fastest a body falls. Must stay above dip_start_speed (formula 8). Safe range 15 to 60."
+    added: 2026-12-12
+    revised: ""
+  - name: wade_factor
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+    value: 0.6
+    unit: share of walking speed
+    notes: "Rule 13 and formula 3. The party's speed in water no deeper than wade_depth. Safe range 0.3 to 1."
+    added: 2026-12-12
+    revised: ""
   - name: glance_line
     status: active
     source: design/gdd/hits-damage-and-defence.md
@@ -2734,6 +2973,7 @@ constants:
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
       - design/gdd/creature-behaviour.md
+      - design/gdd/party-movement-and-camera.md
     value: 3.0
     unit: metres
     notes: "Rule 23. A fall of this height or less costs nothing; just past it the cost is fall_pct_start. Level designers may treat any drop up to it as a free way down. Safe range 1 to 6."
@@ -2929,9 +3169,9 @@ constants:
       - design/gdd/combat-presentation-and-feedback.md
     value: 16
     unit: interface units
-    notes: "Rule 9. No piece that takes focus or a click is smaller than this in either direction: 48 screen pixels at 1080 lines, the art bible's floor. Safe range 14 to 24."
+    notes: "Rule 9. No piece that takes focus or a click is smaller than this in either direction: 48 screen pixels at 1080 lines, the art bible's floor. Safe range 16 to 24; 16 is the art bible's floor and cannot be lowered."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: hand_line_pitch
     status: active
     source: design/gdd/interface-foundation.md
@@ -3543,6 +3783,7 @@ constants:
     referenced_by:
       - design/gdd/creature-behaviour.md
       - design/gdd/party-movement-and-camera.md
+      - design/gdd/creature-roster-and-threat-reading.md
     value: 0.1
     unit: metres
     notes: "Rule 25. A barring creature never brings its body nearer the party's than this. Safe range 0.05 to 0.5."
@@ -3896,7 +4137,19 @@ constants:
       - design/gdd/creature-behaviour.md
     value: 2.8
     unit: metres
-    notes: "Rule 20. The widest clear way a creature whose kind bars may stand across; a kind that bars must be wider (twice its radius), checked by rule 15; placement across a wider way is reported. Safe range 1.5 to 2.9."
+    notes: "Rules 15 and 20. The width of the road, for the check on data only: a kind that bars must be wider than the road, twice its radius (rule 15 checks it on data). Where a barring creature may be placed is decided by the clear way, not by this: at least its body and less than its body plus bar_way_slack (rule 20). Safe range 1.5 to 2.9."
+    added: 2026-12-12
+    revised: 2026-12-12
+  - name: bar_way_slack
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/party-movement-and-camera.md
+      - design/gdd/creature-behaviour.md
+    value: 0.6
+    unit: metres
+    notes: "Rule 20. The margin of clear way beside a barring creature's body: it is placed only where the clear way is at least its body and less than its body plus this. Must stay under twice body_radius (0.8 m), or the party could pass beside it. Safe range 0.0 to 0.7. Not Creature behaviour's bar_gap. Added 2026-12-12 after the second review (ruling R45)."
     added: 2026-12-12
     revised: ""
   - name: plate_w
@@ -4228,6 +4481,7 @@ constants:
     source: design/gdd/hud.md
     referenced_by:
       - design/gdd/hud.md
+      - design/gdd/hero-actions.md
     value: "On"
     unit: On or Off
     notes: "Rule 38. Whether the HUD's tick plays for the automatic change of who is up after an act. A value of the HUD's data, not a player's option. Off, that change makes no tick, and a step or a pick still does."
@@ -4524,9 +4778,9 @@ constants:
       - design/gdd/combat-presentation-and-feedback.md
     value: 140
     unit: interface units below the edge frame's head
-    notes: "Rule 29, formula 3. Where the edge marks' run begins: the place of a blow from straight ahead. At least edge_margin + msg_stack_max + 4 (132). Safe range 130 to 180."
+    notes: "Rule 29, formula 3. Where the edge marks' run begins: the place of a blow from straight ahead. At least edge_margin + msg_stack_max + 4 (132). Safe range 132 to 180."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: edge_run_foot
     status: active
     source: design/gdd/combat-presentation-and-feedback.md
