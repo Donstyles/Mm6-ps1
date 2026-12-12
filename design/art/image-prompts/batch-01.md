@@ -232,6 +232,26 @@ To mend it (new chat, attach the picture, paste):
 The attached picture shows a blank sheet of old cream vellum nailed with four iron nails to a dark oak board with cut corners. Paint the same object again, seen exactly from the front with no tilt and no perspective, the board's edges parallel to the picture's edges. Keep the vellum empty except one hand-ruled border line in brown ink and a small compass rose in the lower left corner with its north point in dull red. Soft light from the upper left. The background is perfectly flat, single-colour, pure fuchsia (magenta, hex #FF00FF), with no shadow, no gradient and no texture, and there is no fuchsia or pink in the object. No lettering, no numbers, no watermark.
 ```
 
+## 11. The gravestone (one picture for all four heroes)
+
+Asked for by the owner on 2026-12-12 ("Tombstone (dead) state portrait? Only needs one prompt").
+It takes a portrait's place on a hero's plate. The design has no dead state today: a hero
+falls Down and is raised (`design/gdd/heroes-and-party.md`). The picture is kept for a death
+state if one is added, and until then it may stand on the plates when the whole party has
+fallen. File name: `dead`.
+
+Shape: tall (1024 by 1536), as the portraits.
+
+```
+An oil painting on an oak panel in the manner of a sixteenth-century Northern European panel painting, tall format. In place of a sitter stands a single small weathered headstone of grey stone with a rounded top, leaning a little to one side, set in rough grass and seen from the front. It fills the picture the way a head-and-shoulders portrait would, the rounded top of the stone where a head would be. The face of the stone is blank and worn: no inscription, with patches of lichen and moss and one crack. A few dry wild flowers lie at its foot. Plain dark green-brown background, as behind a portrait. Soft light from the upper left. Muted colours: grey stone, dull green, ochre, brown. Visible brushwork and fine cracks in the old varnish. No lettering, no numbers, no symbols, no cross, no skull, no signature, no frame, no border.
+```
+
+To mend it (new chat, attach the picture, paste):
+
+```
+The same painting, same headstone, same grass, same crop, light and background. Only one thing changes: the face of the stone is blank, with no letters, numbers or symbols of any kind, only worn stone, lichen and one crack.
+```
+
 ## Left for a second batch
 
 An enclosed place lit by a light the party carries (the owner ruled on 2026-12-12 that a torch
