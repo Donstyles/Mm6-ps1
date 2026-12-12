@@ -252,12 +252,20 @@ every screen shows them the same way.
 | Rest | Parchment lettering with a one-unit Ink shadow | Ink lettering, no shadow |
 | Focused | Brass lettering between two Brass corner brackets | The piece inverts to an Ink ground with Parchment lettering, between Brass brackets |
 | Pressed | The Focused look, stepped one unit right and down for `press_time` | The same |
-| Unavailable | Ash lettering beside a hollow mark | Ink lettering beside a hollow mark |
-| Unavailable with focus | The Unavailable look between Brass brackets | Ash lettering on an inverted Ink ground, beside a hollow mark, between brackets |
+| Unavailable | Ash lettering beside the barred mark | Ink lettering beside the barred mark |
+| Unavailable with focus | The Unavailable look between Brass brackets | Ash lettering on an inverted Ink ground, beside the barred mark, between brackets |
 
 A piece that can be on or off (a toggle, the current tab, a chosen row) also
 carries a **chosen** mark: solid when chosen, hollow when not. That follows the
 art bible's grammar, "ready is solid ... spent is hollow".
+
+The **barred mark** is a hollow ring with a stroke through it, the same sign as
+the "not bound" key of rule 28. It is a different shape from the hollow chosen
+mark on purpose. On a book ground an unavailable row and a row that is merely
+not chosen are both lettered in Ink, so the mark's shape is the only thing
+that tells them apart. This was found on the first mock-up
+(`prototypes/interface-mockup/`), where the two were drawn alike and could not
+be told apart.
 
 Lettering appears only in the pairs the art bible has measured: Parchment on
 Ink, Parchment on Oak, Brass on Ink, Ink on Parchment, and Ash on Ink. The kit
