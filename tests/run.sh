@@ -3,8 +3,13 @@
 # load, no test found, a script error or parse error anywhere in the output, or a hang.
 # A script error inside a test does not stop the engine, and a parse error makes it sit
 # without quitting, which is why the output is read and the run has a time limit.
+# `--fixed-fps 60` gives every process frame a delta of 1/60 s and exactly one physics tick
+# (measured in 4.7.2 headless; without it the ticks per frame vary), so frame-stepped tests
+# see the same thing on every run.
 #
-# Usage: bash tests/run.sh [filter]     (filter: part of a suite path, or suite::test_name)
+# Usage: bash tests/run.sh [filter] [--suite=res://path.gd]
+#   filter: part of a suite path, or suite::test_name
+#   --suite: run that one file in place of the search (tests/support/selfcheck.sh uses it)
 # Environment: GODOT (the engine binary, default `godot`), TEST_TIME_LIMIT (seconds, default 300)
 set -u
 cd "$(dirname "$0")/.."
@@ -13,7 +18,7 @@ limit="${TEST_TIME_LIMIT:-300}"
 log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
 
-timeout "$limit" "$godot_bin" --headless --path . -s tests/run_tests.gd -- "$@" >"$log" 2>&1
+timeout "$limit" "$godot_bin" --headless --fixed-fps 60 --path . -s tests/run_tests.gd -- "$@" >"$log" 2>&1
 status=$?
 cat "$log"
 

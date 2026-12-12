@@ -30,3 +30,6 @@ jobs:
 
       - name: Run the suite
         run: bash tests/run.sh
+
+      - name: Check the runner's own failure paths
+        run: bash tests/support/selfcheck.sh

@@ -15,6 +15,7 @@ calls.
 bash tests/run.sh                     # everything
 bash tests/run.sh unit/party          # suites whose path contains "unit/party"
 bash tests/run.sh runner_assertions_test.gd::test_assert_eq   # one suite, tests whose name contains it
+bash tests/support/selfcheck.sh       # the runner's own failure paths (CI runs it after the suite)
 ```
 
 Exit codes: 0 all passed. 1 a test failed or a suite would not load. 2 no test was found.
@@ -23,13 +24,20 @@ and the runner alone would print PASS for it). 124 the run did not end within `T
 seconds (default 300): a parse error in the runner itself makes the engine sit without
 quitting.
 
+`run.sh` starts the engine with `--fixed-fps 60`. Measured in 4.7.2 headless: with it, every
+process frame has a delta of 1/60 s and runs exactly one physics tick; without it, frames ran
+0 or 1 physics ticks in an uneven pattern. So a test that steps frames sees the same thing on
+every run, and the run does not wait for the wall clock (600 frames took about 2 ms).
+
 ## Directory layout
 
 ```
 tests/
   run.sh             # the command to use; it reads the engine's output as well as its exit code
   run_tests.gd       # finds *_test.gd under tests/, runs test_* methods
-  support/           # test_case.gd, the base class and the assertions
+  support/           # test_case.gd (base class, assertions, frame helpers), frame_clock.gd
+    selfcheck.sh     # runs the runner on fixtures/ and checks its exit codes and output
+    fixtures/        # deliberately failing files for selfcheck.sh; not *_test.gd, so never run
   unit/[system]/     # isolated tests: formulas, state machines, rules
   integration/[system]/   # tests across systems, save and load
   smoke/             # critical-path list read by /smoke-check
@@ -41,15 +49,61 @@ production/qa/evidence/   # retained screenshots and sign-offs for visual and UI
 A suite is `tests/unit/[system]/[system]_[feature]_test.gd` and starts with
 `extends "res://tests/support/test_case.gd"`. A test is a method named
 `test_[scenario]_[expected]`, written arrange, act, assert. Assertions record a failure and
-carry on, so one run shows every failed check. `before_each()` and `after_each()` are optional.
-Put test data in the test or in a fixture file, never in shared mutable state, and free every
-node a test creates (`node.free()`), as an orphan node is a leak.
+carry on, so one run shows every failed check. `before_each()` and `after_each()` are optional
+and run around every test; `after_each()` also runs after a test that failed or ran out of
+frames. The runner makes a new instance of the suite for each test, so members start fresh.
+Put test data in the test or in a fixture file, never in shared mutable state.
+
+A synchronous test:
+
+```gdscript
+func test_take_damage_reduces_health() -> void:
+	var health: Health = Health.new(100)
+	health.take_damage(25)
+	assert_eq(health.current, 75)
+```
+
+A test that needs the tree adds its nodes under `scene_root` and `await`s frames:
+
+```gdscript
+func test_mover_moves_one_step_per_frame() -> void:
+	var mover: Mover = Mover.new()
+	scene_root.add_child(mover)
+	await frames(3)                 # three process frames; physics_frames(n) waits physics ticks
+	assert_eq(mover.steps, 3)
+```
+
+`scene_root` is a node inside the tree for one test, made on first use. The runner frees it,
+with everything under it, when the test ends, also when it failed. A node a test makes and
+does not put under `scene_root` it must free itself (`node.free()`), as an orphan node is a
+leak. `await frames(n)` returns after every node's `_process` has run n times, and
+`await physics_frames(n)` after n physics ticks; with n = 0 both return at once. Either hook
+may also `await`. A test that does not `await` costs no frame.
+
+**Frame limit.** Each of `before_each()`, the test and `after_each()` may take up to
+`frame_limit` process frames (default 600). Past that it fails with "did not finish within N
+frames (abandoned)" and the run goes on to the next test. Set `frame_limit` in `_init()` for a
+whole suite, or at the top of one test for that test.
+
+**An abandoned test.** GDScript cannot cancel a suspended coroutine, so a test past its limit
+is left where it is. The runner then frees its `scene_root` and its frame clock and lets go of
+its suite instance, and a coroutine dies with its instance: in practice it never runs again.
+If something else keeps the instance alive (a static variable, a node outside `scene_root`, a
+connected signal) and the test was waiting on a signal of its own, it can wake later. It then
+writes only to its own instance, which nobody reads, finds `scene_root` null, and is parked for
+good at its next `frames()` or `physics_frames()`. A script error it causes on waking is still
+caught by `run.sh` (exit 3). `selfcheck.sh` checks both cases.
 
 ## What the runner was seen to catch
 
 Watched on 2026-12-12 by breaking each case on purpose and restoring it: a failing assertion
 (exit 1), a suite that does not parse (exit 3), a script error inside a test that still printed
-PASS (exit 3), and a filter that matches nothing (exit 2).
+PASS (exit 3), and a filter that matches nothing (exit 2). `tests/support/selfcheck.sh` now
+checks these on every CI run: a test past its frame limit (exit 1), a script error after an
+`await` (exit 3), a file that does not extend the base class (exit 1), a filter that matches
+nothing (exit 2), and both filter forms (exit 0). Its abandoned-test checks, and the
+`frames`, `physics_frames`, `scene_root` and `after_each` tests in `unit/runner/`, were each
+seen to fail against a `test_case.gd` or `run_tests.gd` broken on purpose on 2026-12-12.
 
 ## Story type to test evidence
 
