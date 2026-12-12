@@ -265,3 +265,30 @@ Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c7571
 Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 8a71de8aa0a39d5773d599bb0d61249cbc23a912
 Reviewed-Content-Hash: design/art/art-bible.md 41a84dc894e82ac21bc50d8d9c4c5aa4b630237c
 Reviewed-Content-Hash: docs/architecture/adr-0002-rendering-path.md d913ea89744bf3a8f1ab9e593da5bca1d8b0d333
+
+## Review — 2026-12-12 (stamp after ruling R91) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: S
+Specialists: none (lean); stamp by the second reviewer
+Blocking items: 0 | Recommended: 0
+Summary: This document did not change from 2754054 to 7f95b04; the registry's diff over that range was checked and no changed or new entry names the concept, and R91 does not name it. Everything else stands on the earlier reviews; the related documents stamped here are covered by today's cross-document check, not re-read whole.
+Prior verdict resolved: Yes
+Findings:
+- none
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: .claude/skills/gate-check/references/gate-systems-design.md 573ef7932b7116fafd7905dff85a793357ec0a8d
+Reviewed-Content-Hash: design/art/art-bible.md 41a84dc894e82ac21bc50d8d9c4c5aa4b630237c
+Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md 965a8a850516ca33bb93dd29ffbeafc6141070bf
+Reviewed-Content-Hash: design/gdd/creature-behaviour.md 4c2fc918e6f29bb959f5ce83b72c520d3e3fc6dc
+Reviewed-Content-Hash: design/gdd/creature-roster-and-threat-reading.md 41edf54fe9b571e70838ed5726ed8c00004f1db7
+Reviewed-Content-Hash: design/gdd/game-concept.md 164408c7cc58b549c1b9fe9afeea046e9206048c
+Reviewed-Content-Hash: design/gdd/gdd-cross-review-2026-12-12.md d881c8f8c3a98a213d0a477e68fc31acfb5c8fae
+Reviewed-Content-Hash: design/gdd/hero-actions.md 11b43aca56dd495fcbd38d0b5e711e31962700c8
+Reviewed-Content-Hash: design/gdd/hud.md f494b756a7925bb2d07b600471c0c6cc6f3807d2
+Reviewed-Content-Hash: design/gdd/input-and-bindings.md f1aabec2cff04eb25915880dee88641d9c3da228
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md c745021e4e1ece0d1a59651771c0e15b51d40faf
+Reviewed-Content-Hash: design/gdd/systems-index.md 81c301a5d693e9a35271c715b5a3b5c1e478aaf9
+Reviewed-Content-Hash: design/registry/entities.yaml 31bbb48d4d3f65ad3c1cf73b86ee5a26a48f22e1
+Reviewed-Content-Hash: docs/architecture/adr-0002-rendering-path.md a2466064b28759d419614e703994f4b880d68343
+Reviewed-Content-Hash: production/roadmap.md 574ade160a0d61bca6a1bbe06920bcc3b87d8cb3
+Reviewed-Content-Hash: project.yaml 4224ab592d765851aa9c4293d82349d53d5b6afb
