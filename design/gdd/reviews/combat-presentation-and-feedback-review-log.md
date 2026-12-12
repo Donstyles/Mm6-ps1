@@ -263,3 +263,22 @@ One blocking item, a local edit (a table column and two sentences). Nothing need
 - `design/art/art-bible.md` was not read; its claims (the Effects line, section 5, the amendment of 2026-12-10) were taken as stated.
 - `design/gdd/creature-behaviour.md`, `heroes-and-party.md` and `input-and-bindings.md` were not read for this review (they are not stamped above); the claims this document makes about them (rule 39's announcements, slots and voice sets, rule 20 vibration) were taken as stated and, for Creature behaviour and Heroes and party, as the first review found them.
 - Whether Godot 4.7.2 can draw the pieces and cards within 1.0 ms: no figure for a reference machine exists (Recommended 7).
+
+## Review — 2026-12-12 (closing check) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: XL
+Specialists: none (lean); closing check by the second reviewer
+Blocking items: 0 | Recommended: 4
+Summary: This entry is a closing check. The diff since ace58a1 was read in full and every section it touches (rules 9, 10a, 16, 17, 20, 23, 29, 36 to 38, 43, 46, 49, 51, formulas 3, 7, 9, 9a, Edge Cases, Dependencies, Tuning Knobs, Visual/Audio, Feel criteria, Acceptance Criteria AC-26 to AC-90, Open Questions) was re-read whole; untouched sections stand on the second review. The one blocking item (the whiff mapping) is answered by rule 9's table, rules 16 and 17 and AC-26. Rulings R48, R58, R65, R66, R67, R70, R77 and R78 are carried as ruled; rule 10a, rule 49, formulas 9 and 9a, the registry's light entries and AC-86 to AC-89 agree with each other (I recomputed the rise and fade steps at 60 and 10 frames a second, and the dim share 0.3).
+Prior verdict resolved: Yes (1 of 1 blocking item answered)
+Findings:
+- [RECOMMENDED] AC-70 (rule 49): still says the dim form is "no brighter than the scene round it"; rule 49 now says "taken as that scene is without the effect's own light", and a dim burst keeps a light of 0.3. Add the same words to the criterion.
+- [RECOMMENDED] AC-87 and AC-89: each has a clause about the light the party carries, which 11 Spells and schools owns and has not written. AC-89's clause lacks AC-87's "if there is one"; mark both as untestable until a stand-in exists.
+- [RECOMMENDED] Formula 9a: `dt` range 0 to 0.1 s, but Game flow's `max_world_step` allows up to 0.20 s. The `min(..., 0.5)` keeps the result right; widen the stated range.
+- [RECOMMENDED] Rule 46 (R58, R70): names that sound for one hero and take Sound's default `min_gap` 0.05 s (`act.<look>.release` for two heroes of one look, `act.whiff.*`, `act.fizzle`, `hero.attr_raised`) lose the second of two in one frame; say so or state `min_gap` 0 for them.
+Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md a9b19fb52ae64ba32b15c086c88fa573313ddbda
+Reviewed-Content-Hash: design/registry/entities.yaml 94493c543f60f0b316ef620ddb12a187946ade63
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 5d0b69bdbfef4a5110ac1a2cc49fc7e287313a83
+Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 7733e1e446ae8652d6ea6a433b9f544f93c23c0e
+Reviewed-Content-Hash: design/gdd/hero-actions.md 177c03e3580ce23d0c6e83fcf53325be057664cc

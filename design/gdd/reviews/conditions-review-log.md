@@ -212,3 +212,23 @@ Rough scope signal: L (producer should verify before sprint planning). Six formu
 One blocking item, a missing column of data, not a design change. With the Bearers column added and rule 11's refusal wording widened, the document has no blocking item left. Every section was read, so NOT ASSESSED does not apply.
 
 Other documents asked to change: none required. Optional: `design/registry/entities.yaml` (a `bearers` field on the ten `condition_*` entries, if the coordinating agent adds one); `design/gdd/systems-index.md` (entry 10 wording, nice-to-have).
+
+
+## Review — 2026-12-12 (closing check) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean); closing check by the second reviewer
+Blocking items: 0 | Recommended: 2
+Summary: This entry is a closing check. The diff since ace58a1 was read in full and every section it touches (Player Fantasy, rules 1, 2, 5, 11, 16, 21, 23 and 26, Formula 3, the yardstick, Edge Cases, AC-24 and AC-60 to 62, Open Questions) was re-read as it now stands; untouched sections stand on the second review. The one blocking item is answered: rule 26 has a Bearers column (nine kinds both, Cursed heroes only), rule 11 and rule 5 say what happens when Heroes and party refuses a modifier (`modifier refused`, ruling R47), and AC-24, AC-60 and AC-61 test it. The structure check shows 8 of 8 sections.
+Prior verdict resolved: Yes (1 of 1 blocking item answered)
+Findings:
+- [RECOMMENDED] Acceptance Criteria: AC-04, AC-33, AC-37, AC-39, AC-45 and AC-50 still bundle five or more outcomes under one checkbox (carried from the first and second reviews); split one per outcome.
+- [RECOMMENDED] Visual/Audio Requirements and UI Requirements: no row says what is shown for "condition not laid" with `modifier refused`; HUD (line 658) and Combat presentation (line 905) already say "nothing, noted for the team", so one line here would close the loop.
+- Checked and clean: R47 carried as ruled; the other recommended items of the second review (rule 11 source, Formula 3 parenthetical, rule 5 check 1, Player Fantasy, yardstick over the knob ranges, rule 23 limits, rule 16 rest row) are all in the text; 12/15 = 80% and 7.5/13.5 = 56% recompute; AC-61's nine kinds are the nine "both" rows; no knob or registry value was changed (`hold_min` -50, `hold_max` 75, `hero_bar_time_max` 8.0, `bar_rest` 6.0 agree).
+Reviewed-Content-Hash: design/gdd/conditions.md 9885096ff032991592f127b4536dd053db991c2b
+Reviewed-Content-Hash: design/registry/entities.yaml 94493c543f60f0b316ef620ddb12a187946ade63
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 5d0b69bdbfef4a5110ac1a2cc49fc7e287313a83
+Reviewed-Content-Hash: design/gdd/creature-roster-and-threat-reading.md 736488658b6b566c3c99805b67be2d9a9ca9f385
+Reviewed-Content-Hash: design/gdd/hud.md c67e65d2dc991bd9547909d3c91b2e913773bd55
+Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md a9b19fb52ae64ba32b15c086c88fa573313ddbda

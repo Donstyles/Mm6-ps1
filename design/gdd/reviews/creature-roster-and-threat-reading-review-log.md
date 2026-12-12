@@ -227,3 +227,21 @@ Result: 5 of 5 answered; 1 new blocking item.
 - AC-13, AC-17, AC-51 and the Feel criteria need pictures or people; judged for testability, not run.
 - Hero actions, Sound playback and mix, Game flow, Interface foundation and the art bible were not read this time; the hero acts' figures were taken from the target's yardstick 2 and registry entries as in the first review, and spot checks of that table were not repeated beyond the stagger lines of yardstick 1.
 - Conditions was searched for `no_acts` and `steadied` only; its rules 14 and 15 on how a mark is laid were not re-read.
+
+## Review — 2026-12-12 (closing check) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean); closing check by the second reviewer
+Blocking items: 0 | Recommended: 1
+Summary: This entry is a closing check: the diff since ace58a1 was read in full and every section it touches (Overview, Core Rules 3 and 20, Interactions, Formula 2, Edge Cases, Tuning Knobs, Visual/Audio, Acceptance Criteria AC-50, 51, 65, 68, 69, Open Questions) was re-read whole; untouched sections stand on the second review. The one blocking item, a 3.0 m solid body in a way of 2.8 m or less, is answered by ruling R45: the road (`bar_road_width`, for the check on data) is told apart from the clear way (body to under body plus `bar_way_slack`, 0.6 m), and rule 20, the edge cases, AC-51, AC-68 and AC-69 agree with it and with the registry. R45, R46, R71 and R75 are carried as ruled, and the changes broke nothing inside the document.
+Prior verdict resolved: Yes
+Findings:
+- [RECOMMENDED] Open Questions, the row "The road a barring creature stands across has a width" (line 1867): its question column still says the creature "may be placed only across a way that narrow or narrower"; the Resolution column corrects it (R45), but the question text now reads against rule 20. Reword the question column.
+Reviewed-Content-Hash: design/gdd/creature-roster-and-threat-reading.md 736488658b6b566c3c99805b67be2d9a9ca9f385
+Reviewed-Content-Hash: design/registry/entities.yaml 94493c543f60f0b316ef620ddb12a187946ade63
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 5d0b69bdbfef4a5110ac1a2cc49fc7e287313a83
+Reviewed-Content-Hash: design/gdd/heroes-and-party.md 273a9e07d0072cfc8a2e124b32ff05ea5c563095
+Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md 5d0cb645a76dc7019a4f9ab92ef9827a60be674b
+Reviewed-Content-Hash: design/gdd/creature-behaviour.md 9473ef22f4011e5fbfce0fdc3d77b2c68948e567
+Reviewed-Content-Hash: design/gdd/game-concept.md cedea406123bd90c4ba4a3584f18b25663c2306a

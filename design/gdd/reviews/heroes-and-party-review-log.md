@@ -261,3 +261,23 @@ Rough scope signal: XL (producer should verify before sprint planning). Fourteen
 - Rulings R1 to R7, R9 to R14, R17 to R35, R38 and R39, R41 to R43 do not touch this document and were not applied to it.
 
 ### Verdict: NEEDS REVISION
+
+## Review — 2026-12-12 (closing check) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: XL
+Specialists: none (lean); closing check by the second reviewer
+Blocking items: 0 | Recommended: 2
+Summary: This entry is a closing check: the diff since ace58a1 (three commits, 141 lines added, 49 removed) was read in full and every section it touches (header, Player Fantasy, rules 10, 12, 12a, 19, 20, 21, States, Interactions, Edge Cases, Dependencies, Tuning Knobs, Cross-References, Acceptance Criteria AC-07, AC-12, AC-21, AC-24, AC-27, AC-28, AC-31 to AC-33, Open Questions) was re-read as it now stands; untouched sections stand on the second review. The one blocking item (creature bearers undefined) is answered by rule 12a and AC-31 under R46 and R68, and R69 and R78 are carried. The structure check shows all 8 sections.
+Prior verdict resolved: Yes (1 of 1 blocking; of the 9 recommended items 1, 2, 3, 6, 7, 8 and 9 are fixed, 4 and 5 are not)
+Findings:
+- [RECOMMENDED] Rule 12a and States, Building row: for a creature bearer "stat changed" is announced (12a), while the Building row says "Nothing is announced"; with R68 a creature may be changed while Building or with No party. Say whether the announcement is made in those states, and add it to AC-31's Building case.
+- [RECOMMENDED] Rule 13 and formula 1 (second review's items 4 and 5, unchanged): the value domain of modifiers and the integer rounding of a percent product, and the call for "several changes as one" in rule 16, are still unnamed.
+Reviewed-Content-Hash: design/gdd/heroes-and-party.md 273a9e07d0072cfc8a2e124b32ff05ea5c563095
+Reviewed-Content-Hash: design/registry/entities.yaml 94493c543f60f0b316ef620ddb12a187946ade63
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 5d0b69bdbfef4a5110ac1a2cc49fc7e287313a83
+Reviewed-Content-Hash: design/gdd/game-flow.md be08134437e9b06e7596ba3640bc523bdfabf06e
+Reviewed-Content-Hash: design/gdd/creature-behaviour.md 9473ef22f4011e5fbfce0fdc3d77b2c68948e567
+Reviewed-Content-Hash: design/gdd/creature-roster-and-threat-reading.md 736488658b6b566c3c99805b67be2d9a9ca9f385
+
+Closing-check notes: R46 carried (rule 12a, rule 12, Interactions rows 12 and 13, Open Questions, AC-31). R68 carried (12a, States table, Edge Cases, AC-28, AC-31). R69 carried (rule 20, rule 21, States, Interactions row 6, Dependencies, Cross-References, AC-33; no remaining claim that Game flow calls "restore party"; Game flow has 0 uses of it as a call by this document's name beyond "never called"). R78 carried (second-caller note withdrawn in Open Questions). Registry: `attr_natural_max` 50 and `attr_final_max` 99 unchanged; AC-32 matches the knob rule. AC-07, AC-12, AC-21, AC-24 and AC-28 now state their set-up and can be passed or failed (AC-07 gives 1 and 999; AC-24 gives 46 of 92). Creature-behaviour and Creature roster name the two calls.

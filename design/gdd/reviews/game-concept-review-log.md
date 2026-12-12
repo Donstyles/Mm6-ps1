@@ -219,3 +219,17 @@ First review's recommended items: 1 (tier terms), 2 (open questions), 3 (enemy c
 `references/` and `references/interface/` (existence only by the concept's own claim); the hud.md and conditions.md citations of the concept were read only through grep lines; no run of the game.
 
 ### Verdict: APPROVED
+
+## Review — 2026-12-12 (closing check) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: S
+Specialists: none (lean); closing check by the second reviewer
+Blocking items: 0 | Recommended: 0
+Summary: This entry is a closing check. The diff since ace58a1 was read in full and every section it touches (Pillar 2, Technical Considerations, Open Questions, MVP Definition, Scope Tiers) was re-read whole; untouched sections stand on the second review. All four recommended revisions of the second review are applied (Pillar 2 line 192 now says "No door but the sealed heart"; Tier 2 and 3 say "Tier 1's systems", with store features (44) and stealth (46) placed in Tier 3; step 1 points to the measures in Hero actions and Creature roster; line 376 names ADR-0002, Proposed, against `project.yaml` Forward+). R77 and R78 are carried: the carried light is answered, not open (Open Questions, torch spell, owner's ruling).
+Prior verdict resolved: Yes
+Findings:
+- none
+Reviewed-Content-Hash: design/gdd/game-concept.md cedea406123bd90c4ba4a3584f18b25663c2306a
+Reviewed-Content-Hash: design/registry/entities.yaml 94493c543f60f0b316ef620ddb12a187946ade63
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 5d0b69bdbfef4a5110ac1a2cc49fc7e287313a83

@@ -309,3 +309,23 @@ Rough scope signal: L (producer should verify before sprint planning). 8 formula
 
 ### Verdict: NEEDS REVISION
 Four blocking items, 8 recommended. The whole document was read. All five blocking items of the first review are answered. Re-review once the four are fixed.
+
+## Review — 2026-12-12 (closing check) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean); closing check by the second reviewer
+Blocking items: 0 | Recommended: 2
+Summary: This entry is a closing check. The diff since ace58a1 was read in full and every section it touches (header, rules 9, 11, 14, 17, 18, States, Interactions, formula 5 boundary, Edge Cases, Dependencies, Tuning Knobs, Visual/Audio, Game Feel, AC-16, 19, 21, 25, 26, 33, 39, 40 to 42, Open Questions decisions) was re-read whole; untouched sections stand on the second review. All four blocking items of the second review are answered in the text, and rulings R45, R50, R51, R52, R53, R71 and R78 are carried as ruled. The new registry entries (`ground_probe_step` 0.1, `return_fade` 0.15, `bar_way_slack` 0.6, `slide_speed` note) match the document, and the new criteria (AC-40, 41, 42, and the changed AC-19, 25, 26, 33) can be tested as written. The arithmetic was rechecked: 0.1 m × tan 40° = 0.084 m, 0.2 m × tan 50° = 0.238 m under 0.25 m, 10.5 m is 3 doublings and 40%, AC-26's 0.17 m is 5.0 / 30.
+Prior verdict resolved: Yes
+Findings:
+- [RECOMMENDED] Rule 9 (203-220) against the States table (On ground → Sliding): the ground test looks for "walkable ground (no steeper than `max_slope`)" within `step_height` below. Stepping from flat ground onto a steeper slope finds none, so by the letter the body is In the air and "lands" on the slope, where the table says On ground → Sliding. Say that steeper ground found within `step_height` below makes the body Sliding, with no landing announced.
+- [RECOMMENDED] Items of the second review's recommended list that the diff did not touch still stand: step smoothing with a second rise, a ramp for `slide_speed` on a slope, safe ground across an area crossing, the 0.0045 m/s product in formula 3, and registering the remaining knobs. None blocks.
+- Blocking items of the second review: 1 (drop test) answered by rule 9, the States table and AC-40; 2 (load and safe ground) by rules 17 and 18 and AC-25; 3 (equal pushes) by rule 15, Edge Cases "Pushes", AC-33, with Hits' edge case now saying the same; 4 (return timing) by rule 17, Visual/Audio, Impact Moments and AC-19.
+Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md 5d0cb645a76dc7019a4f9ab92ef9827a60be674b
+Reviewed-Content-Hash: design/registry/entities.yaml 94493c543f60f0b316ef620ddb12a187946ade63
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 5d0b69bdbfef4a5110ac1a2cc49fc7e287313a83
+Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 7733e1e446ae8652d6ea6a433b9f544f93c23c0e
+Reviewed-Content-Hash: design/gdd/creature-behaviour.md 9473ef22f4011e5fbfce0fdc3d77b2c68948e567
+Reviewed-Content-Hash: design/gdd/creature-roster-and-threat-reading.md 736488658b6b566c3c99805b67be2d9a9ca9f385
+Reviewed-Content-Hash: design/gdd/systems-index.md 6b0b514db2f2a6ba172ea1238932c320bc56077d

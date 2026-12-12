@@ -239,3 +239,25 @@ Not run in lean mode; the single reviewer's synthesis: this is a much firmer doc
 Rough scope signal: XL (producer should verify before sprint planning). 17 dependencies (7 hard), 9 formulas, 72 acceptance criteria, two additions to the kit, and two open architecture decisions (how the interface layer draws at screen resolution; the test hook that asks the HUD what it drew).
 
 ### Verdict: NEEDS REVISION
+
+
+## Review — 2026-12-12 (closing check) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: XL (unchanged)
+Specialists: none (lean); closing check by the second reviewer
+Blocking items: 0 | Recommended: 4
+Summary: This entry is a closing check: the diff since ace58a1 was read in full and every section it touches was re-read whole (rules 7, 9a, 16, 24, 29, 37, 38, States 1 and 4, Interactions, Edge Cases, Dependencies, Tuning Knobs, Visual/Audio, Cross-References, AC-05 to AC-75, Open Questions); untouched sections stand on the second review. The one blocking item of the second review is answered in rule 16 ("What is a blow") and AC-25 and AC-27, and rulings R49, R70, R73, R74 and R78 are carried as ruled. `gdd-structure-check.sh` prints PRESENT for all 8 sections.
+Prior verdict resolved: Yes (1 of 1 blocking item answered; of the 8 recommended items, 6 answered: ranges, strap, shield sign's knock, jolt side, prompt-length AC-73, pause screen as a panel in Game flow line 279)
+Findings:
+- [RECOMMENDED] Rules 16, 17 and State 4 (not changed): a reel still sits outside the shared `knock_gap`, so four movements in a second remain possible against `flash_max` 3 (second review, Recommended 1).
+- [RECOMMENDED] Rule 30 and AC-71 (not changed): the "steadied" pin has no size or place and no width sum inside `read_w_max` (second review, Recommended 5).
+- [RECOMMENDED] AC-25 (line ~1854) against Hits rule 19 ("outside immunity, the least harm a landed blow can do is 1") and rule 17 step 2: a hero-hit of harm 0 comes only from the Down-earlier-in-the-frame case (R72); the "test act whose highest harm is 0" fixture may not be buildable. Prefer the R72 case as the test.
+- [RECOMMENDED] Registry `knock_gap` note still says "Safe range 0.34 to 1.0"; the HUD now says the larger of 0.34 and 1 / `flash_max`, to 1.0 (registry ask for the coordinating agent).
+- Checked and consistent: rule 9a strap row (26 by 6 at y 26-32, centred on the seat's 12-46); rule 7 row 2 exception, State 1, Edge Cases and AC-75 agree on Defeat's Watching phase (Game flow rule 11b); tick pitch notes 0, 3, 7, 10 semitones match `ready_steps` (1.50 and 1.78 in AC-74 are right); `plate_w`, `mark_size` and `marks_shown` ranges match the registry notes.
+Reviewed-Content-Hash: design/gdd/hud.md c67e65d2dc991bd9547909d3c91b2e913773bd55
+Reviewed-Content-Hash: design/registry/entities.yaml 94493c543f60f0b316ef620ddb12a187946ade63
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 5d0b69bdbfef4a5110ac1a2cc49fc7e287313a83
+Reviewed-Content-Hash: design/gdd/game-flow.md be08134437e9b06e7596ba3640bc523bdfabf06e
+Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md a9b19fb52ae64ba32b15c086c88fa573313ddbda
+Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 7733e1e446ae8652d6ea6a433b9f544f93c23c0e

@@ -232,3 +232,20 @@ NEEDS REVISION. Both blocking items of the first review are answered, and the do
 Rough scope signal: L (producer should verify before sprint planning). Seven formulas, nine dependencies (1, 2, 6, 7, 9, 10, 29 and the soft ones), a data-driven act definition list, a frame-order rule that needs an architecture decision (how the order in rule 29 is built in the engine), a combat-room stand-in (rule 24a), and 59 criteria.
 
 ### Verdict: NEEDS REVISION
+
+## Review — 2026-12-12 (closing check) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean); closing check by the second reviewer
+Blocking items: 0 | Recommended: 1
+Summary: This entry is a closing check: the diff since ace58a1 was read in full and every section it touches was re-read whole; untouched sections stand on the second review. Both blocking items of the second review are answered (the "Up changed" row now follows R38 and R61; AC-29 now has two setups that can be run, each worked through: Wenna taken to 0 health with the arrow landing at 0.5 s, and a creature 38 m away with her haste held at 50, recovery 0.8 s, `loose` begun about 0.82 s after the release against a 0.95 s flight). Rulings R61, R69, R72, R76 and R78's note are carried; the `whiff_scale` change to 1.0 to 1.5 agrees across rule 11, formula 2 (13.5 s before the cap), AC-26 and Tuning Knobs; the structure check prints all 8 sections.
+Prior verdict resolved: Yes (2 of 2 blocking items answered; of the 6 recommended items, 1, 2, 3, 4 and 6 are carried into the text, and 5 (the shield's window beside its uptime) is not and stays a recommendation)
+Findings:
+- [RECOMMENDED] AC-60 (rule 17): "`cut` issued first and killing it" cannot happen against the default stand-in creature (100 health, `cut` harm 8 to 12); say "a stand-in creature with 5 health".
+Reviewed-Content-Hash: design/gdd/hero-actions.md 177c03e3580ce23d0c6e83fcf53325be057664cc
+Reviewed-Content-Hash: design/registry/entities.yaml 94493c543f60f0b316ef620ddb12a187946ade63
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 5d0b69bdbfef4a5110ac1a2cc49fc7e287313a83
+Reviewed-Content-Hash: design/gdd/systems-index.md 6b0b514db2f2a6ba172ea1238932c320bc56077d
+Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md a9b19fb52ae64ba32b15c086c88fa573313ddbda
+Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 7733e1e446ae8652d6ea6a433b9f544f93c23c0e

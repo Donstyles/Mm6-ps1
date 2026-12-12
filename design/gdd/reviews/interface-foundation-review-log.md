@@ -284,3 +284,29 @@ No creative-director agent was run in lean mode. Reviewer's synthesis: the revis
 Rough scope signal: XL (producer should verify before sprint planning). Nine formulas, 45 rules, 13 index dependencies plus 8 other relations, a new Game flow mode, a keyed text table shared by every system, and several likely ADRs (separate smooth interface layer, outline faces at a fractional unit, one focus over the engine's two, the pointer, the keyed table).
 
 ### Verdict: NEEDS REVISION
+
+## Review — 2026-12-12 (closing check) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: XL
+Specialists: none (lean); closing check by the second reviewer
+Blocking items: 0 | Recommended: 7
+Summary: This entry is a closing check: the diff since ace58a1 was read in full and every section it touches (rules 10, 12, 13, 16, 28, 41, 44; States table 2; Interactions; Formula 3; Edge Cases; Dependencies; the min_target knob; AC-16 and AC-23; Open Questions) was re-read whole; untouched sections stand on the second review. All four blocking items are answered and rulings R42, R62, R63 and R76 are carried as ruled. The recommended items that were not taken up are wording or cross-note matters and do not hold the verdict.
+Prior verdict resolved: Yes (4 of 4)
+Findings:
+- [RESOLVED] Edge Cases, controller lost (was 1259): now Pause with the reason, then an any-input notice over it, as Game flow rule 17 and R42 say.
+- [RESOLVED] Rules 16, 41, 44, Player Fantasy, AC-23 (R62): the later of two acts is dropped silently and listed as one of two silent cases; criteria and rule agree.
+- [RESOLVED] Rule 12, Edge Cases, AC-16 (R63): named neighbour, then formula 4, then wrap; a repeat never wraps; the list-with-button and grid cases are in AC-16 and recompute.
+- [RESOLVED] Tuning Knobs min_target: range 16-24, and the registry note and range agree. Registry edge_frame_w [640, 640] agrees with the new Formula 3 output range.
+- [RECOMMENDED] Tuning Knobs, knobs that act on each other (line 1490): "a held direction never loses ticks" contradicts rule 41's new "may lose its tick to that frame's jitter".
+- [RECOMMENDED] Rule 24 and AC-61: "just made" press has no window; "meaningful input" undefined (unchanged from second review).
+- [RECOMMENDED] Rule 5 and Formula 2: no upper bound on canvas height against HUD 360-600 and Combat 360-480 (unchanged).
+- [RECOMMENDED] Visual/Audio: art painted at 6 pixels a unit is scaled up where ui_scale runs to 12, against rule 1 (unchanged).
+- [RECOMMENDED] Rule 42, working_step, AC-58: "flash" undefined; the working mark steps 8 times a second (unchanged).
+- [RECOMMENDED] States tables 2 and 5: no row for a notice raised during Arriving, or a waiting message when the base mode changes (the displaced yes is now covered).
+- [RECOMMENDED] Game Feel and Acceptance Criteria: the frame counts are "the criterion" but no AC states them; AC-55 does not say how each moment is caused (unchanged).
+Reviewed-Content-Hash: design/gdd/interface-foundation.md d749090bd4698eb482a20a8d8552f0e85ebcfa81
+Reviewed-Content-Hash: design/registry/entities.yaml 94493c543f60f0b316ef620ddb12a187946ade63
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 5d0b69bdbfef4a5110ac1a2cc49fc7e287313a83
+Reviewed-Content-Hash: design/gdd/game-flow.md be08134437e9b06e7596ba3640bc523bdfabf06e
+Reviewed-Content-Hash: design/gdd/systems-index.md 6b0b514db2f2a6ba172ea1238932c320bc56077d

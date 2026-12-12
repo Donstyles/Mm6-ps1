@@ -266,3 +266,23 @@ Rough scope signal: XL (producer should verify before sprint planning). Eight fo
 Related documents read for facts, by section: hits-damage-and-defence.md (rules 16 and 27, formula 7 and its registry curve, the pack question), conditions.md (rules 5, 6, 14, 15, 26 and the Asleep row, AC-33), party-movement-and-camera.md (rules 1, 4, 7, 11, 14, 21, 22), game-flow.md (rules 5, 7, 11b, 14, `max_world_step` and its knob rows), heroes-and-party.md (rules 12 to 16 and Dependencies), hero-actions.md (rules 12, 17, 28, 31 and Dependencies), creature-roster-and-threat-reading.md (Dependencies, the profile fields, `never_open`, `bars`, `alone`), combat-presentation-and-feedback.md (rules 10 and 11, Dependencies), sound-playback-and-mix.md (rule 8 and `follows_world_speed`, by grep), systems-index.md (row 12, rows 13, 30, 31, the checklist), hud.md (Dependencies), game-concept.md (Pillars 2 and 4), the rulings file (R1 to R44), and the registry entries listed above. Not read: art-bible.md and navigation.md (cited by the document, existence only; their rule numbers are unverified).
 
 Asks of other documents: none.
+
+## Review — 2026-12-12 (closing check) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: XL
+Specialists: none (lean); closing check by the second reviewer
+Blocking items: 0 | Recommended: 2
+Summary: This entry is a closing check: the diff since ace58a1 was read in full and every section it touches (Player Fantasy, rules 1, 4 to 7, 13, 25, 37, 38 and 42, States and Transitions 1, Interactions, formula 7, Edge Cases, Dependencies, Tuning Knobs, Visual/Audio, Game Feel, Cross-References, AC-62, AC-63, AC-85 to AC-89, Open Questions) was re-read whole; untouched sections stand on the second review. The one blocking item (a sleep that ends by time) is answered by rule 13, rule 38, States 1 and AC-63 as ruled in R64, and rulings R45, R46, R64, R67, R68, R69, R71 and R75 are carried as ruled with no new contradiction. All 8 sections are present; the registry values for the touched knobs agree.
+Prior verdict resolved: Yes
+Findings:
+- [RECOMMENDED] States and Transitions 1, Wary row: a creature that wakes into Wary has sensed nothing, but the row says "Turns to the last place it sensed something"; add "or stands as it was if there is none" (rule 14 already says so for harm that was not the party's)
+- [RECOMMENDED] AC-86: "never ends on the far side" holds because a body 0.2 s into a fall is about 0.5 m below the far edge at `fall_accel` 22, which is over `step_height` 0.4; say "with `fall_accel` at its starting value" so a changed knob does not silently change the answer
+Reviewed-Content-Hash: design/gdd/creature-behaviour.md 9473ef22f4011e5fbfce0fdc3d77b2c68948e567
+Reviewed-Content-Hash: design/registry/entities.yaml 94493c543f60f0b316ef620ddb12a187946ade63
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 5d0b69bdbfef4a5110ac1a2cc49fc7e287313a83
+Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md 5d0cb645a76dc7019a4f9ab92ef9827a60be674b
+Reviewed-Content-Hash: design/gdd/heroes-and-party.md 273a9e07d0072cfc8a2e124b32ff05ea5c563095
+Reviewed-Content-Hash: design/gdd/creature-roster-and-threat-reading.md 736488658b6b566c3c99805b67be2d9a9ca9f385
+Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 7733e1e446ae8652d6ea6a433b9f544f93c23c0e
+Reviewed-Content-Hash: design/gdd/game-concept.md cedea406123bd90c4ba4a3584f18b25663c2306a

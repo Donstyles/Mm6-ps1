@@ -249,3 +249,25 @@ One blocking item (Required 1). Prior verdict resolved: Yes, 5 of 5 blocking ite
 Other documents: `design/registry/entities.yaml` should register the mode priorities (Recommended 9) and, if Nice-to-Have 1 is taken, the new safe range of `max_stack_depth`. No change is needed in `interface-foundation.md`, `input-and-bindings.md`, `creature-behaviour.md` or the systems index.
 
 Could not check: whether the pinned Godot version can hold the world still while the interface runs, keep three clocks, hold sounds and load in the background (the document marks this NOT SOURCEABLE, line 1250; the engine reference pages were not searched).
+
+## Review — 2026-12-12 (closing check) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean); closing check by the second reviewer
+Blocking items: 0 | Recommended: 4
+Summary: This entry is a closing check: the diff since ace58a1 (345 lines) was read in full and every section it touches (rules 8a, 11, 11a, 11b, 12, 18, 20; States tables 2 and 4; Interactions; Dependencies; Cross-References; Edge Cases; AC-12, 29, 32, 36, 40, 42, 43; Open Questions) was re-read whole; untouched sections stand on the second review. The one blocking item, Notice missing from the combat room's modes, is answered (rule 11, rule 11b, AC-12, ruling R60), and rulings R60, R69, R74 and R76 are carried as ruled, with citations that check against Heroes and party rules 20 and 22, Hero actions rule 30, HUD rule 7 and the registry's `mode_priority`. `gdd-structure-check.sh` shows all 8 sections.
+Prior verdict resolved: Yes (1 of 1)
+Findings:
+- [RECOMMENDED] Rule 2a: a phase change still has no stated outcome against a request in the same frame, or when another mode sits above Defeat (second review, Recommended 2); no refusal reason for a phase request in rule 11a.
+- [RECOMMENDED] Game Feel acceptance and "every mode has a way out": the absolutes and the owner-dependence of Watching and Blocked modes stand unchanged (second review, Recommended 8).
+- [RECOMMENDED] Header line 6: Last Verified is still 2026-12-08; no criterion for a held Defeat dropped by a base-mode change.
+- [RECOMMENDED] Rule 11b / AC-43: the plates are asked for "the whole of `party_down_hold`" but AC-43 samples at 1.4 s, which fails if the knob is tuned below 1.5 s; say what the Menu phase shows.
+Reviewed-Content-Hash: design/gdd/game-flow.md be08134437e9b06e7596ba3640bc523bdfabf06e
+Reviewed-Content-Hash: design/registry/entities.yaml 94493c543f60f0b316ef620ddb12a187946ade63
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 5d0b69bdbfef4a5110ac1a2cc49fc7e287313a83
+Reviewed-Content-Hash: design/gdd/heroes-and-party.md 273a9e07d0072cfc8a2e124b32ff05ea5c563095
+Reviewed-Content-Hash: design/gdd/hero-actions.md 177c03e3580ce23d0c6e83fcf53325be057664cc
+Reviewed-Content-Hash: design/gdd/hud.md c67e65d2dc991bd9547909d3c91b2e913773bd55
+Reviewed-Content-Hash: design/gdd/interface-foundation.md d749090bd4698eb482a20a8d8552f0e85ebcfa81
+Reviewed-Content-Hash: design/gdd/systems-index.md 6b0b514db2f2a6ba172ea1238932c320bc56077d

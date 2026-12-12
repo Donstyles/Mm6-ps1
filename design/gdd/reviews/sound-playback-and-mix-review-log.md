@@ -248,3 +248,22 @@ Verdict reasoning: no section is missing, none of the first review's six blockin
 Rough scope signal: XL (producer should verify before sprint planning). Six formulas, 27 rules plus 1a, 8 hard or soft dependents among written documents, and at least one architecture record (engine feasibility, three clocks, echo, limiter, test-readable levels: Open Questions line 1460).
 
 ### Verdict: NEEDS REVISION
+
+
+## Review — 2026-12-12 (closing check) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: XL
+Specialists: none (lean); closing check by the second reviewer
+Blocking items: 0 | Recommended: 3
+Summary: This entry is a closing check. The diff since ace58a1 was read in full and every section it touches (Core Rules 1a, 2, 12, 14, 16, 18; Dependencies; Tuning Knobs; Acceptance Criteria; Open Questions; the header) was re-read as it now stands; untouched sections stand on the second review. Both blocking items are answered: limits now have defaults (ruling R58) and the pitch and from limit is by definition, not by asker (ruling R59). The new defaults match the registry and Combat presentation's rule 46.
+Prior verdict resolved: Yes (2 of 2)
+Findings:
+- [RECOMMENDED] Formula 5: a far, faint Tell still lowers the mix at full depth (unchanged from the second review's Recommended 1)
+- [RECOMMENDED] Core Rules 14: whether interface-clock Voices lines feed the echo in a Stopped level is still unstated (Recommended 4)
+- [RECOMMENDED] Open Questions / decision note: the line under "Decisions made at revision" still reads "set only by the definition's owner"; it carries a pointer to R59, so only a wording matter
+Checked: blocking 1 answered by rule 2 (defaults list), rule 16, `default_max_instances` 4 (1-8) and `default_min_gap` 0.05 s (0-0.5) in Tuning Knobs and the registry, AC-19's new case (recomputed: 0.03 dropped; 0.06, 0.12, 0.18 start; at 0.24 the first fades and four play). Blocking 2 answered by rules 1a and 2 (takes `pitch`, takes `from`, default no, report once per name, no asker) and AC-18a's two-definition case. R58, R59 and R70 (rule 16's gap by name) carried as ruled. New AC-36 is testable as written. Recommended 1 of the second review's list: Recommended 3 (Open air), 5 (Input row), 6 (`recheck_time` clock), 7 (no reserve in Interface), 8 (AC-17 "off", sample `min_gap` AC-36) and 9 (header) are answered. Structure check: 8 of 8 sections PRESENT.
+Reviewed-Content-Hash: design/gdd/sound-playback-and-mix.md 1e285149a1af52e171d97dd04cafbf1fa9903dad
+Reviewed-Content-Hash: design/registry/entities.yaml 94493c543f60f0b316ef620ddb12a187946ade63
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 5d0b69bdbfef4a5110ac1a2cc49fc7e287313a83
+Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md a9b19fb52ae64ba32b15c086c88fa573313ddbda

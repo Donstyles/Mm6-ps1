@@ -220,3 +220,21 @@ Lean mode: no separate senior review. The first review's five blockers are close
 Rough scope signal: L (producer should verify before sprint planning). Eight formulas, ten dependencies, three unwritten, and one likely new ADR (engine input abilities).
 
 ### Verdict: NEEDS REVISION
+
+## Review — 2026-12-12 (closing check) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean); closing check by the second reviewer
+Blocking items: 0 | Recommended: 3
+Summary: This entry is a closing check: the diff since ace58a1 was read in full and every section it touches was re-read whole; untouched sections stand on the second review. All four blocking items of the second review are answered (B1 rule 7 and AC-59, ruling R54; B2 States and Transitions 1, Edge Cases and AC-26, R55; B3 rules 7 and 8, Edge Cases and AC-60, R56; B4 AC-40, R57). Rulings R54 to R57 are carried as ruled; no new contradiction was found against the formulas, the registry or Game flow and Interface foundation. gdd-structure-check: all 8 sections present.
+Prior verdict resolved: Yes (4 of 4 blocking items answered)
+Findings:
+- [RECOMMENDED] Rules 7 and 8: `navigate` (essential, four directions, defaults arrows, W A S D, D-pad, left stick) is not named in the axis rule; say it follows the two-axis rule (one stick or four buttons, no mouse) and is captured up, down, left, right
+- [RECOMMENDED] Rule 8 and Text entry: a letter given to `delete` (or both slots) satisfies the essential check yet can fire nowhere in Text entry (R55); refuse a typing key on `delete`, or say it does not count as a binding for the essential rule
+- [RECOMMENDED] Rule 8: while capturing for `look`, mouse travel past `switch_mouse_min` within `switch_window` captures the mouse; the hand that clicked the slot may do this by accident; say the count starts after the first still frame, or ask for the mouse capture by a button
+Reviewed-Content-Hash: design/gdd/input-and-bindings.md f82fa6392111da48f7be5bfc7c70f595eed2db82
+Reviewed-Content-Hash: design/registry/entities.yaml 94493c543f60f0b316ef620ddb12a187946ade63
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 5d0b69bdbfef4a5110ac1a2cc49fc7e287313a83
+Reviewed-Content-Hash: design/gdd/game-flow.md be08134437e9b06e7596ba3640bc523bdfabf06e
+Reviewed-Content-Hash: design/gdd/interface-foundation.md d749090bd4698eb482a20a8d8552f0e85ebcfa81

@@ -241,3 +241,19 @@ The first review's two blockers are properly answered, and the revision also cle
 Rough scope signal: L (producer should verify before sprint planning). 10 formulas, 29 rules, 9 hard dependencies, a start-up catalogue entry for two kinds of bearer, a swept-path physics test that may need an architecture decision record (Open Questions l.2090).
 
 ### Verdict: NEEDS REVISION
+
+## Review — 2026-12-12 (closing check) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean); closing check by the second reviewer
+Blocking items: 0 | Recommended: 2
+Summary: This entry is a closing check. The diff since ace58a1 was read in full and every section it touches (Core Rules 2, 5, 23, 26, 27; States; formulas 7 and 8; Edge Cases; Dependencies; Visual/Audio; Cross-References; Acceptance Criteria; Open Questions) was re-read whole; untouched sections stand on the second review. Both blocking items are answered: the second push now follows Party movement and camera's rule 15 with the 6-then-3 case in AC-33 (R52), and a return carries the reason `return` in rules 5, 23, 26, Visual/Audio, AC-35 and AC-53 (R48). R67, R71, R72 and R78 are carried as ruled; the new numbers re-derive (AC-57: 999 and 20; AC-59: 44, 37, 26, 15), `creature_health_max` 20,000 matches the registry, and the structure check lists all 8 sections.
+Prior verdict resolved: Yes (2 of 2 blocking items; recommended 1 to 4 also done)
+Findings:
+- [RECOMMENDED] Rule 14 and formula 2 with rule 2 and rule 27 (R72): rule 14 says a Down hero "is never chosen", while rule 27 says a hero put Down earlier in the frame is "still touched" and takes nothing. Say that a blow on `one` chooses among heroes Standing at that moment, and that "touched, takes nothing" applies to a direct strike that names the hero and to a shot meeting a receiver put down in the same frame (rule 8 stops a shot only at "a receiver that can be harmed").
+- [RECOMMENDED] Rule 23, `stuck` bullet: add that the same cause is announced for a body sliding off a creature's top with no room (Party movement and camera, rule 17 as changed by R71), as the Edge Case now does.
+Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 7733e1e446ae8652d6ea6a433b9f544f93c23c0e
+Reviewed-Content-Hash: design/registry/entities.yaml 94493c543f60f0b316ef620ddb12a187946ade63
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 5d0b69bdbfef4a5110ac1a2cc49fc7e287313a83
+Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md 5d0cb645a76dc7019a4f9ab92ef9827a60be674b
