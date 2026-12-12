@@ -1067,7 +1067,7 @@ systems will own.
 |-------------|-----------------|-----------------|-----------|
 | Which hero is in which slot | Hero plates (30), left to right, slots 1 to 4 | Never changes | Always in Exploring |
 | Health against its limit | Hero plate: the bar. Hero sheet (32): both numbers | On "health changed" and on "stat changed" for `max_health` | Always |
-| Mana against its limit | Hero plate: the second bar. Hero sheet: both numbers | On "mana changed" and on "stat changed" for `max_mana` | Always. For a hero whose limit is 0 the bar is drawn empty and marked as unavailable, so the four plates keep one layout |
+| Mana against its limit | Hero plate: the second bar. Hero sheet: both numbers | On "mana changed" and on "stat changed" for `max_mana` | Always. For a hero whose limit is 0 the bar is drawn empty and marked as unavailable, so the four plates keep one layout. *Changed 2026-12-12 by the HUD's rule 14: such a hero has no second bar and the board is plain there. The mock-up showed that an empty one reads as broken, and the plates keep one layout without it* |
 | Health band | Hero plate: portrait picture and plate shape | On "band changed" | Always |
 | Standing or Down | Hero plate | On "hero down" and "hero raised" | Always |
 | Name and calling | Hero sheet; the plate if there is room | When the sheet opens | Always |
@@ -1313,8 +1313,8 @@ the answer.
 | This document assumes two sources of mana: Wits for magic that is studied and Spirit for magic that is given. 11 has not named the schools yet and may change this. | 11 Spells and schools | When it is designed | Open |
 | The health and mana numbers are untested. They mean nothing until creature damage and spell costs exist. | Systems designer, with 9, 13 and 11 | In the combat room | Open |
 | Should the player be able to change the slot order in play? It is fixed here. It matters more if 9 lets the slot decide who takes a blow. | 8 Hero actions and 32 Hero menus; then the owner | After the combat room has been played | Open. System 9's first draft made the slot decide who takes a blow. The owner overruled that on 2026-12-12 ("Dumb System."): under `design/gdd/hits-damage-and-defence.md`, rule 14, any Standing hero may take a blow, so a slot is again only a place in the order. |
-| Is the "hurt" portrait a flinch at each loss, a picture held while the hero is Hurt, or both? | 30 HUD and the art director | When 30 is designed | Open |
+| Is the "hurt" portrait a flinch at each loss, a picture held while the hero is Hurt, or both? | 30 HUD and the art director | When 30 is designed | Answered 2026-12-12 by the HUD's rules 11 and 15: a flinch of 0.4 s at each loss. The band is shown by the outline of the hero's board, not by a picture |
 | How many portrait sets and voice sets will there be, and who makes them? | Art director and audio director | Before 19 is designed | Open |
 | Does 13 keep creature stats itself and borrow the combining rule, or does this system hold creature bearers too? Rule 12 says the first. | Technical director, in an architecture decision record | Before the first story for 13 | Open |
-| Is a name of 14 characters right? The art bible has not fixed plate sizes. | 30 HUD and the art director | When 30 is designed | Open |
+| Is a name of 14 characters right? The art bible has not fixed plate sizes. | 30 HUD and the art director | When 30 is designed | Open still. The HUD's rule 10 (2026-12-12) gives the name a strip that holds about twelve small capitals beside a pick key; a name that does not fit ends in the ellipsis mark. The UX spec must measure the lettering before `hero_name_max` is changed |
 | The relations with 2, 23, 27 and 31 are not in the systems index. | Whoever next runs the mapping pass | At the next mapping pass | Open |

@@ -1230,9 +1230,15 @@ director's first layout, a single opaque band along the bottom edge.
 - *Bottom*: the four hero plates in a row, grouped at the centre.
 - *Top right*: a map, most likely. Its place is provisional and what it shows is
   game design's to decide. It is kept to the corner, and the rest of the top
-  third, where landmarks stand, stays clear.
+  third, where landmarks stand, stays clear. *Recorded 2026-12-12*: the HUD
+  (its rules 29 and 30) lets two passing things into the top third: slips of
+  words in the upper left corner, and a tag at the head of the picture that
+  names the creature looked at. Each shows for a few seconds and goes. No
+  lasting piece but the map stands there.
 - *Trims and buttons*: each piece carries worked trim, and the screen may carry
-  a few buttons. Which buttons exist is not decided here.
+  a few buttons. Which buttons exist is not decided here. *Recorded
+  2026-12-12*: the HUD's rule 34 proposes three, as square brass keys in the
+  two lower corners: the party's book, the map and the system menu.
 - The centre is clear.
 
 Because the pieces float over a moving picture, each has its own opaque ground
@@ -1936,10 +1942,14 @@ the owner as a picture.
    in a Parchment-toned trough, in Madder and Woad. Never a pair of thin
    uprights, and never green (*proposal*).
 5. No gem, light or dot. State is a shape.
-6. An input glyph on every plate.
+6. An input glyph on every plate. *Read 2026-12-12 by the HUD's rules 24 and
+   26*: every plate carries its own pick key where one is bound, and the two
+   act buttons ride a brass yoke on the plate of the hero who is up, because
+   those two buttons serve whoever is up.
 7. Flat grounds. No marble, veining or bevel.
 8. The four plates stand together at bottom centre. That game's row is spread
-   across the width under its view.
+   across the width under its view. *Met 2026-12-12 by the HUD's rule 5*: four
+   separate boards 6 units apart, under half the screen's width.
 9. The map is not an arch and has no stained glass beside it. It is a small
    chamfered plate from the same Oak and Ink kit as the hero plates
    (*proposal*).

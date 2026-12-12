@@ -241,7 +241,8 @@ Nothing is drawn as a one-off.
 | List | A column of rows that scrolls | Its rows |
 | Grid | Rows and columns of cells, such as pack slots | Its cells |
 | Tabs | A row of page names on one sheet | No; changed with the tab actions or a click |
-| Bar | A value shown as a level: a glass tube that fills, or a length along a notched rod | No |
+| Bar | A value shown as a level: a glass tube that fills, or a length along a notched rod. It may carry a **tide mark**, a brass rider that stands for a moment at the level shown before a loss (added by the HUD, its rule 13) | No |
+| Action shape | A brass lozenge in a seat that shows the state of a hero's hand by its outline: ready, winding up, held, spent, broken, down, and barred by a strap (added by the HUD, its rule 19) | No |
 | Picture | A portrait or an item picture | No |
 | Mark | A small sign for a state, a resource or a category, made as a thing: a shape of brass in a seat, a drop of wax, a sign cut in metal or drawn in ink | No |
 | Prompt | A button picture with a few words saying what it does | No; the pointer can click it |
@@ -338,7 +339,8 @@ it, because the world is stopped behind a sheet and the sheet is the subject.
 The mock-up's party rail is one board two thirds of the screen's width. That
 keeps the letter of this rule; whether it keeps the owner's meaning is the
 owner's to say, and `shots/1b_hud_plaques.jpg` shows the same row as four
-separate boards. The choice belongs to the HUD.
+separate boards. The choice belongs to the HUD, which chose four boards
+standing together (its rule 5, 2026-12-12); the owner has not ruled.
 
 Behind a panel the held world is shown as it was, neither dimmed nor tinted
 (`held_world_dim` is 0). Why: plates are opaque and throw a shadow, so they
@@ -506,7 +508,11 @@ never takes focus and never stops the world.
   order asked. A message identical to one now showing restarts that one's time
   instead of showing twice.
 - Where the line sits is the HUD's to decide. Its lettering sits on a plate
-  like all lettering.
+  like all lettering. The HUD puts messages in the upper left corner (its
+  rule 29).
+- A message whose words outrun the slip the HUD gives it goes on to a
+  further line of that slip. It is never cut (the HUD's rule 31, added
+  2026-12-12).
 - A message waiting when a sheet opens is shown after the sheet closes. A
   message showing when a base mode changes is dropped.
 
@@ -1916,11 +1922,11 @@ answer.
 | Is the screen read aloud for players who cannot see it? The engine reference says Control nodes work with a screen reader since 4.5. | 42 Accessibility options | When it is designed | Open |
 | Are languages that need other letters (Cyrillic, Greek, Chinese, Japanese, Korean) wanted? Each needs new faces. | Owner and 43 Localisation readiness | When 43 is designed | Open |
 | No frame budget is set for the interface, because the project has no minimum machine. | Technical director | Before the first story for this system | Open |
-| Where do the reason line and the message line sit? | 30 HUD, and the interaction pattern library | When each is written | Open |
+| Where do the reason line and the message line sit? | 30 HUD, and the interaction pattern library | When each is written | Answered for the HUD 2026-12-12 (`design/gdd/hud.md`, rules 28 and 29): a refusal's reason on the say line directly above the party; messages in the upper left corner. Open for the screens' own reason lines |
 | Can the player go from Hero menus to the Map without returning to exploring? The swap of rule 22 makes it possible. | 32 Hero menus and 33 Map | When each is designed | Open |
-| The HUD needs a piece the kit does not hold yet: the action-state shape. The mock-up draws a proposal: a brass lozenge in a seat, solid when ready, filling from its foot while winding up, an empty seat when spent, and with a piece broken out when harmed. | 30 HUD, which adds it to the kit by rule 6 | When the HUD is designed | Open |
-| The party's pieces: one oak rail, or four separate boards? Both are drawn (`shots/1_hud_exploring.jpg` and `shots/1b_hud_plaques.jpg`). The rail is two thirds of the screen wide and may break the owner's "No full opaque bands". | Owner, and 30 HUD | When the HUD is designed | Open |
-| The art bible (Section 9) asks for "an input glyph on every plate"; Input and bindings found that two act buttons serve whoever is up. | Owner and art director | Before the HUD is designed | Open. Carried from `design/gdd/input-and-bindings.md`. |
+| The HUD needs a piece the kit does not hold yet: the action-state shape. The mock-up draws a proposal: a brass lozenge in a seat, solid when ready, filling from its foot while winding up, an empty seat when spent, and with a piece broken out when harmed. | 30 HUD, which adds it to the kit by rule 6 | When the HUD is designed | Answered 2026-12-12 by the HUD's rules 19 to 22: seven looks of one lozenge, added to rule 6's table. The art director has not drawn them |
+| The party's pieces: one oak rail, or four separate boards? Both are drawn (`shots/1_hud_exploring.jpg` and `shots/1b_hud_plaques.jpg`). The rail is two thirds of the screen wide and may break the owner's "No full opaque bands". | Owner, and 30 HUD | When the HUD is designed | Decided 2026-12-12 by the HUD's rule 5: four separate boards, standing together and under half the width. The owner has not ruled |
+| The art bible (Section 9) asks for "an input glyph on every plate"; Input and bindings found that two act buttons serve whoever is up. | Owner and art director | Before the HUD is designed | Decided 2026-12-12 by the HUD's rules 24 and 26: every plate carries its own pick key where one is bound, and the two act buttons ride a yoke on the plate of the hero who is up. Carried from `design/gdd/input-and-bindings.md`. The owner has not ruled |
 | Is the game's English written with British or American spelling, and what are this game's own words for its terms? | Owner and writer | Before the first content is written | Open |
 | How does a player on a controller type into a text field? | This document | Now | Resolved 2026-12-12: the letter board of rule 40. |
 | What does the game's own pointer look like? | Art director | Before the first story for this system | Partly resolved 2026-12-12: rule 45 proposes a quill; nothing is drawn. |

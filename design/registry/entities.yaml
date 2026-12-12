@@ -181,6 +181,7 @@ entities:
       - design/gdd/conditions.md
       - design/gdd/creature-behaviour.md
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/hud.md
     type: condition
     family: body
     holds: passing
@@ -199,6 +200,7 @@ entities:
       - design/gdd/hero-actions.md
       - design/gdd/creature-behaviour.md
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/hud.md
     type: condition
     family: body
     holds: passing
@@ -216,6 +218,7 @@ entities:
       - design/gdd/conditions.md
       - design/gdd/creature-behaviour.md
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/hud.md
     type: condition
     family: mind
     holds: passing
@@ -365,6 +368,7 @@ entities:
     source: design/gdd/hero-actions.md
     referenced_by:
       - design/gdd/hero-actions.md
+      - design/gdd/hud.md
     type: act
     first_user: "Aldith, Warden"
     slot: second
@@ -385,6 +389,7 @@ entities:
       - design/gdd/hero-actions.md
       - design/gdd/creature-behaviour.md
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/hud.md
     type: act
     first_user: "Corm, Hewer"
     slot: main
@@ -484,6 +489,7 @@ entities:
       - design/gdd/hero-actions.md
       - design/gdd/creature-behaviour.md
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/hud.md
     type: act
     first_user: "Tobin, Scrivener"
     slot: second
@@ -716,6 +722,7 @@ entities:
     source: design/gdd/creature-roster-and-threat-reading.md
     referenced_by:
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/hud.md
     type: creature_kind
     profile: creature_slinger
     working_name: "Hedge-slinger"
@@ -743,6 +750,7 @@ entities:
     source: design/gdd/creature-roster-and-threat-reading.md
     referenced_by:
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/hud.md
     type: creature_kind
     profile: creature_plodder
     working_name: "Mossback"
@@ -770,6 +778,7 @@ entities:
     source: design/gdd/creature-roster-and-threat-reading.md
     referenced_by:
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/hud.md
     type: creature_kind
     profile: creature_loomer
     working_name: "Fordbeast"
@@ -842,6 +851,7 @@ entities:
     source: design/gdd/creature-roster-and-threat-reading.md
     referenced_by:
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/hud.md
     type: creature_act
     profile: creature_loomer
     band_m: [4.0, 7.0]
@@ -1265,6 +1275,7 @@ formulas:
     source: design/gdd/interface-foundation.md
     referenced_by:
       - design/gdd/interface-foundation.md
+      - design/gdd/hud.md
     variables:
       - screen_w
       - screen_h
@@ -1280,6 +1291,7 @@ formulas:
     source: design/gdd/interface-foundation.md
     referenced_by:
       - design/gdd/interface-foundation.md
+      - design/gdd/hud.md
     variables:
       - canvas_w
       - canvas_h
@@ -1308,6 +1320,7 @@ formulas:
     source: design/gdd/interface-foundation.md
     referenced_by:
       - design/gdd/interface-foundation.md
+      - design/gdd/hud.md
     variables:
       - chars
       - message_base
@@ -1408,6 +1421,7 @@ formulas:
     source: design/gdd/conditions.md
     referenced_by:
       - design/gdd/conditions.md
+      - design/gdd/hud.md
     variables:
       - clock_steps
       - time_left
@@ -1665,6 +1679,7 @@ formulas:
     source: design/gdd/creature-roster-and-threat-reading.md
     referenced_by:
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/hud.md
     variables:
       - heavy_raw
       - armour
@@ -1685,6 +1700,7 @@ formulas:
     source: design/gdd/creature-roster-and-threat-reading.md
     referenced_by:
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/hud.md
     variables:
       - health
       - max_health
@@ -1746,6 +1762,137 @@ formulas:
     notes: "Formula 7. Whether the player is looking at a creature. Output is yes or no (1 or 0). Looked at for read_time, the creature's name, standing word and hurt word are announced for 30 HUD to draw."
     added: 2026-12-12
     revised: ""
+  - name: hud_row_share
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    variables:
+      - party_size
+      - plate_w
+      - plate_gap
+      - frame_w
+      - row_share_max
+    output_range: [0.33, 0.49]
+    expression: "row_w = party_size * plate_w + (party_size - 1) * plate_gap; row_share = row_w / frame_w"
+    notes: "Formula 1. The share of the edge frame's width the four hero plates take. Must not pass row_share_max: the owner's 'No full opaque bands'. 314 units and 0.49 on a 16:9 screen."
+    added: 2026-12-12
+    revised: ""
+  - name: tube_level_px
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    variables:
+      - value
+      - limit
+      - len_px
+    output_range: [0, 420]
+    expression: "0 if value = 0; len_px if value = limit; otherwise clamp(round_half_up(len_px * value / limit), 1, len_px - 1)"
+    notes: "Formula 2. The level of a health or mana tube in whole screen pixels. Never empty above 0 and never full below the limit. len_px is tube length 70 times ui_scale: 210 at 1080 lines. The tide mark stands at the level drawn before a loss."
+    added: 2026-12-12
+    revised: ""
+  - name: windup_fill_px
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    variables:
+      - elapsed
+      - wind_up
+      - shape_px
+    output_range: [0, 179]
+    expression: "fill = clamp(elapsed / wind_up, 0, 1); fill_px = floor(shape_px * fill)"
+    notes: "Formula 3. How high the brass stands in the action shape while a hand is Winding up, by height from the foot. The one continuous motion on the HUD. Never drawn full: the look changes in the frame of the release."
+    added: 2026-12-12
+    revised: ""
+  - name: hand_steps_left
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    variables:
+      - time_left
+      - full_time
+      - hand_steps
+    output_range: [1, 4]
+    expression: "clamp(ceil(hand_steps * time_left / full_time), 1, hand_steps)"
+    notes: "Formula 4. Collar pieces left in a hold, or studs left in a recovery. Conditions' clock_steps_left with the hand's times, so a hand and a condition empty the same way. Never 0, which is how a Spent seat is told from a Down one."
+    added: 2026-12-12
+    revised: ""
+  - name: marks_on_plate
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    variables:
+      - count
+      - marks_shown
+    output_range: [0, 3]
+    expression: "shown = min(count, marks_shown); more = count > marks_shown"
+    notes: "Formula 5. How many of a hero's conditions show on the plate, heaviest first, and whether the tally stands."
+    added: 2026-12-12
+    revised: ""
+  - name: slip_h
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    variables:
+      - lines
+      - line_gap
+      - slip_pad
+      - slip_h_min
+    output_range: [16, 148]
+    expression: "max(slip_h_min, lines * line_gap + 2 * slip_pad)"
+    notes: "Formula 6. Height in units of a slip of words: the say line (least 24), the read and each message. line_gap is 12, 18 or 24 by text size."
+    added: 2026-12-12
+    revised: ""
+  - name: say_intrusion
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    variables:
+      - frame_h
+      - edge_margin
+      - plate_h
+      - yoke_h
+      - say_gap
+      - slip_h
+      - clear_h
+    output_range: [0, 114]
+    expression: "say_top = frame_h - edge_margin - plate_h - yoke_h - say_gap - slip_h; intrusion = max(0, frame_h / 2 + clear_h / 2 - say_top)"
+    notes: "Formula 7. How far the say line enters the clear middle. Must be 0 for every slip of one line. 6 at Large and 18 at Largest for a reason of two lines on a 16:9 screen, which is accepted."
+    added: 2026-12-12
+    revised: ""
+  - name: messages_shown
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    variables:
+      - slip_heights
+      - message_lines_max
+      - msg_gap
+      - msg_stack_max
+    output_range: [0, 5]
+    expression: "the largest k <= message_lines_max for which h1 + ... + hk + (k - 1) * msg_gap <= msg_stack_max, and never less than 1 when a message is waiting"
+    notes: "Formula 8. How many message slips show at once in the upper left corner. The rest wait their turn in Interface foundation's queue."
+    added: 2026-12-12
+    revised: ""
+  - name: lasting_cover
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    variables:
+      - areas
+    output_range: [0, 1]
+    expression: "(sum of the areas of every lasting piece) / (640 * 360)"
+    notes: "Formula 9. The share of the smallest edge frame the lasting pieces cover. Must not pass lasting_cover_max. 0.106 today, 0.129 with the map corner. A later system that adds a lasting piece is checked against it."
+    added: 2026-12-12
+    revised: ""
 
 
 # ─── CONSTANTS ───────────────────────────────────────────────────────────────
@@ -1782,6 +1929,7 @@ constants:
       - design/gdd/sound-playback-and-mix.md
       - design/gdd/hero-actions.md
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/hud.md
     value: 4
     unit: heroes
     notes: "Rule 1. The party is always exactly four heroes, in slots 1 to 4. Input and bindings has four hero picks to match."
@@ -2291,6 +2439,7 @@ constants:
     source: design/gdd/interface-foundation.md
     referenced_by:
       - design/gdd/interface-foundation.md
+      - design/gdd/hud.md
     value: 8
     unit: interface units
     notes: "Rule 4. How far in from the edge frame's edges a piece laid over the world sits. Safe range 4 to 16."
@@ -2302,6 +2451,7 @@ constants:
     referenced_by:
       - design/gdd/interface-foundation.md
       - design/art/art-bible.md
+      - design/gdd/hud.md
     value: 16
     unit: interface units
     notes: "Rule 9. No piece that takes focus or a click is smaller than this in either direction: 48 screen pixels at 1080 lines, the art bible's floor. Safe range 14 to 24."
@@ -2345,6 +2495,7 @@ constants:
     source: design/gdd/interface-foundation.md
     referenced_by:
       - design/gdd/interface-foundation.md
+      - design/gdd/hud.md
     value: 0.4
     unit: share
     notes: "Rule 37. A one-line piece is given room for this share more characters than its English words, because other languages run longer. Safe range 0.30 to 0.60."
@@ -2376,6 +2527,7 @@ constants:
     referenced_by:
       - design/gdd/interface-foundation.md
       - design/gdd/input-and-bindings.md
+      - design/gdd/hud.md
     value: 0.1
     unit: seconds
     notes: "Rule 29. Every button picture on the display changes within this time of the active device changing. Shared with Input and bindings, which states it as 100 ms. Safe range 0.05 to 0.25."
@@ -2387,6 +2539,7 @@ constants:
     referenced_by:
       - design/gdd/interface-foundation.md
       - design/gdd/game-flow.md
+      - design/gdd/hud.md
     value: 0.1
     unit: seconds
     notes: "Rule 20 and formula 9. How long a screen's stepped arrival lasts, in arrive_steps (3) steps. The first step is drawn on the frame the screen's mode takes effect, which meets Game flow's 100 ms from press to the screen being visible. Safe range 0 to 0.15."
@@ -2418,6 +2571,7 @@ constants:
     source: design/gdd/interface-foundation.md
     referenced_by:
       - design/gdd/interface-foundation.md
+      - design/gdd/hud.md
     value: 3
     unit: lines
     notes: "Rule 25. How many messages show at once on the message line. Safe range 1 to 5."
@@ -2503,6 +2657,7 @@ constants:
     source: design/gdd/conditions.md
     referenced_by:
       - design/gdd/conditions.md
+      - design/gdd/hud.md
     value: 4
     unit: steps
     notes: "Formula 6. The steps of a condition's clock. The art bible allows at most four discrete steps for a state change. Safe range 2 to 8; above 4 needs the art bible changed first."
@@ -2513,6 +2668,7 @@ constants:
     source: design/gdd/conditions.md
     referenced_by:
       - design/gdd/conditions.md
+      - design/gdd/hud.md
     value: 12
     unit: conditions
     notes: "Rule 5. A guard against a mistake that lays kinds without end. Safe range 8 to 24."
@@ -2593,6 +2749,7 @@ constants:
     source: design/gdd/hero-actions.md
     referenced_by:
       - design/gdd/hero-actions.md
+      - design/gdd/hud.md
     value: 3.0
     unit: seconds of the world clock
     notes: "Rule 22. How long a raised hero's hand recovers. Not changed by haste. Safe range 1.0 to 6.0."
@@ -3177,6 +3334,7 @@ constants:
     source: design/gdd/creature-roster-and-threat-reading.md
     referenced_by:
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/hud.md
     value: 40
     unit: metres
     notes: "Rule 18. How far off a creature can be read by looking at it. Must stay seen_first_margin above every rank 4 or 5 kind's sight and hearing, and within what a place's haze shows. Safe range 20 to 60."
@@ -3197,6 +3355,7 @@ constants:
     source: design/gdd/creature-roster-and-threat-reading.md
     referenced_by:
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/hud.md
     value: 0.3
     unit: seconds of the world clock
     notes: "Rule 18. How long a creature must be looked at before its read begins. Safe range 0.1 to 0.8."
@@ -3207,6 +3366,7 @@ constants:
     source: design/gdd/creature-roster-and-threat-reading.md
     referenced_by:
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/hud.md
     value: 1.5
     unit: seconds of the world clock
     notes: "Rule 18. How long a read stays after the creature is last looked at. Safe range 0.5 to 4."
@@ -3220,6 +3380,326 @@ constants:
     value: 10
     unit: metres
     notes: "Rule 21. A rank 4 or 5 kind's sight_range and hear_range may each be no more than read_range less this, so that it can be read from farther than it can notice the party. Safe range 5 to 20."
+    added: 2026-12-12
+    revised: ""
+  - name: plate_w
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 74
+    unit: interface units
+    notes: "Rules 4 and 9. Width of one hero plate. Safe range 60 to 90, within what hud_row_share allows."
+    added: 2026-12-12
+    revised: ""
+  - name: plate_h
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 76
+    unit: interface units
+    notes: "Rules 4 and 9. Height of one hero plate. Safe range 60 to 90."
+    added: 2026-12-12
+    revised: ""
+  - name: plate_gap
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 6
+    unit: interface units
+    notes: "Rule 4. Room between two hero plates; world is seen through it. Safe range 4 to 16."
+    added: 2026-12-12
+    revised: ""
+  - name: row_share_max
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 0.5
+    unit: share of the edge frame's width
+    notes: "Rule 5. The most the row of four plates may take. The owner's 'No full opaque bands'. Safe range 0.4 to 0.6."
+    added: 2026-12-12
+    revised: ""
+  - name: mark_size
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 12
+    unit: interface units
+    notes: "Rules 9 and 27. Size of a condition's mark on a plate. Not below 12: 24 pixels at 720 lines. Safe range 12 to 16."
+    added: 2026-12-12
+    revised: ""
+  - name: marks_shown
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 2
+    unit: marks
+    notes: "Rule 27. How many of a hero's conditions show on the plate, heaviest first. Safe range 1 to 3."
+    added: 2026-12-12
+    revised: ""
+  - name: hand_steps
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 4
+    unit: steps
+    notes: "Rule 21. Steps in which a hold's collar and a recovery's studs empty. The art bible's most for a stepped change. Safe range 2 to 4."
+    added: 2026-12-12
+    revised: ""
+  - name: glyph_size
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 12
+    unit: interface units
+    notes: "Rule 24. Size of each button picture on the yoke. Safe range 10 to 16."
+    added: 2026-12-12
+    revised: ""
+  - name: yoke_h
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 12
+    unit: interface units
+    notes: "Rules 4 and 23. Height of the yoke on the plate of the hero who is up. Safe range 8 to 16."
+    added: 2026-12-12
+    revised: ""
+  - name: hurt_face_time
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 0.4
+    unit: seconds of the interface clock
+    notes: "Rule 11. How long a portrait shows the hurt picture after a loss of health. Safe range 0.2 to 0.8."
+    added: 2026-12-12
+    revised: ""
+  - name: tide_time
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 0.8
+    unit: seconds of the interface clock
+    notes: "Rule 13. How long the tide mark stands at the level before a loss. Safe range 0.4 to 2.0."
+    added: 2026-12-12
+    revised: ""
+  - name: knock_time
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 0.12
+    unit: seconds of the interface clock
+    notes: "Rule 16. How long a plate's knock, or a refusal's jolt, lasts. At most 0.15, the art bible's limit. Safe range 0.06 to 0.15."
+    added: 2026-12-12
+    revised: ""
+  - name: knock_dist
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: [1, 2, 4]
+    unit: interface units, for glancing, solid and telling
+    notes: "Rule 16. How far a plate is driven down by a blow of each quality. Each must be larger than the one before."
+    added: 2026-12-12
+    revised: ""
+  - name: knock_gap
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 0.34
+    unit: seconds of the interface clock
+    notes: "Rule 16. The least time between the starts of two knocks, or two jolts, of one plate. Keeps a plate under Interface foundation's flash_max of 3 a second. Safe range 0.34 to 1.0."
+    added: 2026-12-12
+    revised: ""
+  - name: plate_reel_dist
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 6
+    unit: interface units
+    notes: "Rule 17. How far a plate is driven down by a stagger. Must be above the largest knock_dist. Safe range to 10."
+    added: 2026-12-12
+    revised: ""
+  - name: plate_reel_time
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 0.3
+    unit: seconds of the interface clock
+    notes: "Rule 17. How long a plate's reel lasts, and how long the hurt picture holds after a stagger. Safe range 0.2 to 0.5."
+    added: 2026-12-12
+    revised: ""
+  - name: jolt_dist
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 2
+    unit: interface units
+    notes: "Rule 24. How far a plate moves to one side when a press that concerns its hero is refused. Safe range 1 to 4."
+    added: 2026-12-12
+    revised: ""
+  - name: say_w_max
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 300
+    unit: interface units
+    notes: "Rules 4 and 28. The most the say line's slip may be wide. Safe range 200 to 314."
+    added: 2026-12-12
+    revised: ""
+  - name: say_gap
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 2
+    unit: interface units
+    notes: "Rule 4. Room between the yoke's height and the say line. Safe range 0 to 6."
+    added: 2026-12-12
+    revised: ""
+  - name: read_w_max
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 200
+    unit: interface units
+    notes: "Rules 4 and 30. The most the read's tag may be wide. Must leave 12 units to the messages and to the map corner. Safe range 160 to 240."
+    added: 2026-12-12
+    revised: ""
+  - name: msg_w_max
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 200
+    unit: interface units
+    notes: "Rules 4 and 29. The most a message's slip may be wide. Safe range 160 to 200."
+    added: 2026-12-12
+    revised: ""
+  - name: msg_stack_max
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 120
+    unit: interface units
+    notes: "Rules 4 and 31. The most the stack of messages may be tall: a third of the smallest frame. Safe range 60 to 160."
+    added: 2026-12-12
+    revised: ""
+  - name: msg_gap
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 2
+    unit: interface units
+    notes: "Formula 8. Room between two message slips. Safe range 0 to 4."
+    added: 2026-12-12
+    revised: ""
+  - name: slip_pad
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 2
+    unit: interface units
+    notes: "Formula 6. Vellum above and below the words on a slip. Safe range 1 to 4."
+    added: 2026-12-12
+    revised: ""
+  - name: reason_chars
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 36
+    unit: characters of English
+    notes: "Formula 7. The longest a refusal sentence may be, so that it keeps to one line at Large in any language and at Largest in English. Safe range 27 to 50."
+    added: 2026-12-12
+    revised: ""
+  - name: map_slot
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 72
+    unit: interface units, square
+    notes: "Rule 33. The upper right corner kept for 33 Map. The owner: 'Map most likely in the top right'. Safe range 48 to 96."
+    added: 2026-12-12
+    revised: ""
+  - name: corner_keys_max
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 2
+    unit: keys to a corner
+    notes: "Rule 34. The most key tiles in one lower corner. Safe range 1 to 3."
+    added: 2026-12-12
+    revised: ""
+  - name: aim_size
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 6
+    unit: interface units
+    notes: "Rule 32. Size of the aim mark at the middle of the picture. Safe range 4 to 8."
+    added: 2026-12-12
+    revised: ""
+  - name: clear_w
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 240
+    unit: interface units
+    notes: "Rule 6. Width of the clear middle, which holds nothing but the aim mark. Safe range 200 to 320."
+    added: 2026-12-12
+    revised: ""
+  - name: clear_h
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 96
+    unit: interface units
+    notes: "Rule 6. Height of the clear middle. Safe range 60 to 140."
+    added: 2026-12-12
+    revised: ""
+  - name: lasting_cover_max
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 0.15
+    unit: share of the smallest edge frame
+    notes: "Rule 36. The most the lasting HUD pieces may cover together. Safe range 0.11 to 0.20."
+    added: 2026-12-12
+    revised: ""
+  - name: hud_frame_ms
+    status: active
+    source: design/gdd/hud.md
+    referenced_by:
+      - design/gdd/hud.md
+    value: 0.5
+    unit: milliseconds in a frame
+    notes: "Rule 41. The most the HUD's work may take in a frame. A proposal for the technical director; the machine is not chosen. Safe range 0.25 to 1.0."
     added: 2026-12-12
     revised: ""
 

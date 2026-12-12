@@ -496,7 +496,9 @@ A hero with both shows the face of the heavier condition. A boon changes no
 face.
 
 This system says which of the two a hero should show, or neither. How that
-is weighed against the hurt and down faces is the HUD's to decide. Two
+is weighed against the hurt and down faces is the HUD's to decide. It has
+(its rule 11, 2026-12-12): down first, then the flinch of a blow, then
+acting, then ailing or addled, then rest. Two
 states, not one for each kind, because a portrait is the costliest picture
 in the interface and the mark beside it already says which condition it is.
 
@@ -1250,7 +1252,7 @@ This system draws nothing. It supplies what these screens show.
 
 | Information | Display Location | Update Frequency | Condition |
 |-------------|------------------|------------------|-----------|
-| Each hero's conditions as marks with pips and a stepped clock, heaviest first | The hero's plate (30 HUD decides how many fit) | When a condition is laid, renewed, replaced or ended, and at each clock step | While the hero carries any |
+| Each hero's conditions as marks with pips and a stepped clock, heaviest first | The hero's plate (30 HUD decides how many fit: two, and a tally for more; its rule 27, 2026-12-12) | When a condition is laid, renewed, replaced or ended, and at each clock step | While the hero carries any |
 | Which face a hero shows | The portrait on the plate | On "face changed" | Always |
 | That a hero is barred | The action-state shape on the plate | On "mark gained" and "mark lost" for `no_acts` | While carried |
 | A line naming a condition laid on a hero, and what laid it | The message line (Interface foundation, rule 25) | On "condition laid" and "condition replaced" for a hero | Not for renewals, so a pack does not flood the line |

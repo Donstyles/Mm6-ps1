@@ -1272,7 +1272,7 @@ This system draws nothing. It asks 30 HUD for one piece and forbids several.
 
 | What | Where | When | Notes |
 |------|-------|------|-------|
-| The read: one line of words. The creature's name; then its kind's standing word; then, if it is not hale, its hurt word | 30 HUD's to place, on the over-world layer. It must not sit on or beside the creature in the world | From "read began" to "read ended" (rule 18) | Words only, in the interface's own lettering (Interface foundation, rule 35). Every word comes from a key in the group `creature.` |
+| The read: one line of words. The creature's name; then its kind's standing word; then, if it is not hale, its hurt word | 30 HUD's to place, on the over-world layer. It must not sit on or beside the creature in the world. Placed 2026-12-12 by the HUD's rule 30: a vellum tag at the head of the picture, centred, always in the same place | From "read began" to "read ended" (rule 18) | Words only, in the interface's own lettering (Interface foundation, rule 35). Every word comes from a key in the group `creature.` |
 | The four standing words | In the read | | The four must be told apart by the words themselves. If 30 gives them different weights or inks, "not today" is the plainest and not the loudest: no red, no skull, no blink |
 | The two hurt words | In the read | | |
 | A creature's armour, wards and immunities, as far as the party has learned them | Nowhere in this pass | | Hits, damage and defence left this to this document. The answer is that the party learns them by fighting: a blow that takes nothing and a condition shrugged off are each told when they happen. A book that keeps them is 32's and 40's, if wanted |
