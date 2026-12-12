@@ -1,0 +1,6 @@
+; PROTOTYPE - NOT FOR PRODUCTION
+; Scene for mprobe.gd (which synthetic mouse paths reach the GUI).
+[gd_scene format=3]
+[ext_resource type="Script" path="res://mprobe.gd" id="1"]
+[node name="M" type="Node"]
+script = ExtResource("1")
