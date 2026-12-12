@@ -15,6 +15,17 @@ If you read only three lines, read these: no numbers for health, mana or damage 
 - The redrawn map: an inked sheet on an oak board, north as a drawn compass rose.
 - A hero is never dead: they are knocked down and get up, or are brought back at a shrine. So your gravestone picture has no use yet. If you want death in the game, say so and we add a use for it.
 
+## Accepted for you at the design gate
+
+The design was judged at two gates on 2026-12-12. The first passed. The second ended with concerns and nothing blocking, and the project moved on to technical setup. Normally you would be asked to accept each open point yourself. You told the agents not to ask, so they accepted these for you. Say so if you want any of them handled first, or the move undone. (`production/gate-checks/gate-technical-setup-2026-12-12.md`)
+
+- No creature is approved yet, and the first one made loses its long jaw when seen from the front. It is reworked and shown to you before anything is built on it.
+- Your five answers above are still open. The choice in use stands until you answer.
+- The art bible is still a draft with amendments; it is brought into one text during technical setup. One portrait (Tobin, ailing) reads too close to his resting face and is looked at again in the HUD's frame.
+- The estimate for technical setup (four to six working sessions) may be too low. It is checked again halfway.
+- Nobody has played the fight. The real test is the combat room; if it is not fun there, the fight is reworked before anything else is built.
+- One contradiction between two design documents got past four cross-checks and was found by an engine test (the party's body had two shapes; it is now a plain cylinder). More like it may exist; the next full reading is the architecture review.
+
 ## The fight
 
 - No roll to hit: a blow lands if it touches; one roll only decides glancing, solid or telling. (Hits, rules 12, 15, 24)
