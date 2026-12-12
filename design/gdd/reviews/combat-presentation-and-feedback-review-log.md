@@ -312,3 +312,18 @@ Reviewed-Content-Hash: design/registry/entities.yaml 2b02978dc226dc1a5e3417b4085
 Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
 Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 8a71de8aa0a39d5773d599bb0d61249cbc23a912
 Reviewed-Content-Hash: design/gdd/hud.md 7563d4d9f605065d5eaf76dd3e3c7bad944b99d3
+
+## Review — 2026-12-12 (last stamp, after the light_peak row) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: XL
+Specialists: none (lean); last stamp by the second reviewer
+Blocking items: 0 | Recommended: 0
+Summary: Only the `light_peak` row of formula 9a's variable table changed since my last entry (diff 2754054 to 1598697, one row). It now agrees with the formula line, rule 49 and AC-91; everything else stands on the earlier reviews.
+Prior verdict resolved: Yes (1 of 1)
+Findings:
+- none
+Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md 058c2f9c612d201e6729b5622ca0056981820399
+Reviewed-Content-Hash: design/registry/entities.yaml 2b02978dc226dc1a5e3417b4085de8da3d36a882
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 8a71de8aa0a39d5773d599bb0d61249cbc23a912
+Reviewed-Content-Hash: design/gdd/hud.md 7563d4d9f605065d5eaf76dd3e3c7bad944b99d3
