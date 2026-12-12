@@ -7,6 +7,8 @@
 # Fifth pass (the owner's words of 2026-12-12: "a vague comic like feel"; "the flat bottom
 # ivy decal doesnt work when its not touching the ground"): a warm grey air in place of the
 # mint one, and ivy clumps that are ragged on every side for the patches up a wall.
+# Sixth pass (the owner's environment references of 2026-12-12): a second place, a gorge
+# with a high bridge (gorge.gd). `--place gorge` builds it in place of the court.
 # Run with `-- --shots <folder>` to save the fixed views as PNG files and quit. Add `--bare`
 # to leave the leaf sprays out and save two views from straight above as well: that shows
 # the baked light on the ground, which the crowns otherwise hide.
@@ -16,6 +18,7 @@ extends Control
 
 const Soup := preload("res://soup.gd")
 const Room := preload("res://room.gd")
+const Gorge := preload("res://gorge.gd")
 
 const INTERNAL := Vector2i(960, 540)   # the picture the game would draw: 540 lines, 16:9
 const UPSCALE := 2                      # how much it is stretched to fill a 1920x1080 window
@@ -26,11 +29,16 @@ const LOOK_RATE := 0.0025
 
 # Plain surfaces: metres one repeat of the tile covers.
 const TILES := {"rubble_kept": 6.0, "dressed": 2.0, "canopy": 9.0, "bark": 1.5, "timber": 1.6, "cloth": 1.0}
-# Blended surfaces: base tile, first overlay, second overlay, and the metres each covers.
+# Blended surfaces: base tile, first overlay, second overlay, the metres each covers, how much
+# the base tile's joints pull the first overlay in, and (if given) how soft its edge is.
 const BLENDS := {
 	"ground": [["paving", "grassground", "earth"], Vector3(2.6, 3.2, 3.0), 0.9],
 	"wall": [["rubble", "moss", "moss"], Vector3(3.0, 2.0, 2.0), 1.1],
 	"rock": [["rock", "moss", "moss"], Vector3(4.0, 2.0, 2.0), 0.7],
+	# The gorge: a bedded cliff and the stream's bed. Both end in the same grass, so the two
+	# meet each other and the ground above without an edge.
+	"cliff": [["cliff", "moss", "grassground"], Vector3(7.0, 2.2, 3.2), 1.5, 0.3],
+	"bed": [["rock", "moss", "grassground"], Vector3(4.0, 2.0, 3.2), 0.7],
 }
 const CARDS := ["ivy", "ivy2", "ivyfree", "ivyfree2", "ivyfree3", "mosshang", "grass", "fern", "lily"]
 # Leaf sprays that face the eye: material name, texture, and whether it is read with mipmaps.
@@ -44,7 +52,7 @@ const HAZE_FAR := Vector3(0.830, 0.845, 0.790)    # #D4D7C9
 
 var viewport: SubViewport
 var camera: Camera3D
-var room: Room
+var room: RefCounted                   # the place: a Room or a Gorge
 var _dapple: ImageTexture
 var yaw := 0.0
 var pitch := 0.0
@@ -53,10 +61,13 @@ var pitch := 0.0
 func _ready() -> void:
 	var shot_dir := ""
 	var bare := false
+	var place := "court"
 	var args := OS.get_cmdline_user_args()
 	for i in args.size():
 		if args[i] == "--shots" and i + 1 < args.size():
 			shot_dir = args[i + 1]
+		elif args[i] == "--place" and i + 1 < args.size():
+			place = args[i + 1]
 		elif args[i] == "--bare":
 			bare = true
 
@@ -88,7 +99,7 @@ func _ready() -> void:
 	var soup := Soup.new()
 	for name: String in TILES.keys() + BLENDS.keys() + CARDS:
 		soup.flecked[name] = true
-	room = Room.new(soup)
+	room = Gorge.new(soup) if place == "gorge" else Room.new(soup)
 	room.build()
 	if bare:
 		room.shots.append_array(room.bare_shots)
@@ -143,8 +154,16 @@ func _texture(name: String, mipmaps: bool, ext: String = "png") -> ImageTexture:
 
 
 func _haze(mat: ShaderMaterial) -> void:
-	mat.set_shader_parameter("haze_near_rgb", HAZE_NEAR)
-	mat.set_shader_parameter("haze_far_rgb", HAZE_FAR)
+	# A place may bring its own air: {near, far} haze tones, and low mist {top, depth, reach, most}.
+	var own = room.get("haze")
+	mat.set_shader_parameter("haze_near_rgb", own.near if own != null else HAZE_NEAR)
+	mat.set_shader_parameter("haze_far_rgb", own.far if own != null else HAZE_FAR)
+	var mist = room.get("mist")
+	if mist != null:
+		mat.set_shader_parameter("mist_top", mist.top)
+		mat.set_shader_parameter("mist_depth", mist.depth)
+		mat.set_shader_parameter("mist_reach", mist.reach)
+		mat.set_shader_parameter("mist_most", mist.most)
 	var air: Dictionary = room.lit_air
 	var at: Vector3 = air.at
 	mat.set_shader_parameter("air_at", Vector4(at.x, at.y, at.z, air.radius))
@@ -225,6 +244,8 @@ func _materials() -> Dictionary:
 			mat.set_shader_parameter(slots[i], loaded[tile])
 		mat.set_shader_parameter("tile_metres", spec[1])
 		mat.set_shader_parameter("joint_pull", spec[2])
+		if spec.size() > 3:
+			mat.set_shader_parameter("blend_soft", spec[3])
 		_haze(mat)
 		_flecks(mat)
 		out[name] = mat
@@ -247,6 +268,11 @@ func _materials() -> Dictionary:
 	water.set_shader_parameter("water_tex", _texture("water", true))
 	_haze(water)
 	out["water"] = water
+	var falling := ShaderMaterial.new()
+	falling.shader = load("res://shaders/spatial_env_fall.gdshader")
+	falling.set_shader_parameter("fall_tex", _texture("fall", true))
+	_haze(falling)
+	out["fall"] = falling
 	for name: String in TILES:
 		var mat := ShaderMaterial.new()
 		mat.shader = baked

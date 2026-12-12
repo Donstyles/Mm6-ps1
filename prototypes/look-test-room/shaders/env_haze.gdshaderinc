@@ -11,7 +11,7 @@
 // gate): one soft ball of sunlit air can stand in the world. What lies beyond it is veiled
 // in its light, what stands in front of it stays dark, so trunks before a lit gate keep
 // their shape. It is summed along the line of sight in closed form: no steps, no texture.
-// Target renderer: Compatibility (OpenGL ES 3.0). Budget: no texture reads, about 30 ALU.
+// Target renderer: Compatibility (OpenGL ES 3.0). Budget: no texture reads, about 40 ALU.
 
 group_uniforms haze;
 // Colours here are display values on purpose: no source_color hint, no conversion.
@@ -36,6 +36,21 @@ uniform vec3 air_rgb = vec3(1.0, 0.95, 0.80);
 uniform float air_gain : hint_range(0.0, 0.3) = 0.04;
 // The most it may take, so a gate seen through it keeps its shape.
 uniform float air_most : hint_range(0.0, 1.0) = 0.45;
+group_uniforms;
+
+group_uniforms low_mist;
+// Sixth pass (the owner's environment references of 2026-12-12: a gorge whose depths go
+// pale): mist that lies in low ground. A surface below mist_top sinks into the far haze
+// tone, more the lower it lies and the farther off it is. mist_most 0 means there is none,
+// and the picture is then exactly what it was before this was added.
+// World height below which the mist lies, in metres.
+uniform float mist_top = 0.0;
+// Metres below mist_top by which the mist is at its thickest.
+uniform float mist_depth : hint_range(1.0, 60.0) = 12.0;
+// Distance in metres at which the mist has taken about two thirds of what it may take.
+uniform float mist_reach : hint_range(10.0, 400.0) = 70.0;
+// The most the mist may take.
+uniform float mist_most : hint_range(0.0, 1.0) = 0.0;
 group_uniforms;
 
 const float HALF_ROOT_PI = 0.8862269;
@@ -63,9 +78,16 @@ vec3 apply_lit_air(vec3 rgb, vec3 eye, vec3 dir, float dist) {
 	return mix(rgb, air_rgb, amount);
 }
 
-// Both airs at once. view_pos is the surface in view space, inv_view the camera's transform.
+// The mist over a surface at world height world_y, dist metres from the eye.
+vec3 apply_mist(vec3 rgb, float world_y, float dist) {
+	float low = smoothstep(0.0, mist_depth, mist_top - world_y);
+	return mix(rgb, haze_far_rgb, mist_most * low * (1.0 - exp(-dist / mist_reach)));
+}
+
+// All the airs at once. view_pos is the surface in view space, inv_view the camera's transform.
 vec3 apply_air(vec3 rgb, vec3 view_pos, mat4 inv_view) {
 	float dist = length(view_pos);
 	vec3 dir = mat3(inv_view) * (view_pos / max(dist, 0.0001));
-	return apply_lit_air(apply_haze(rgb, dist), inv_view[3].xyz, dir, dist);
+	float world_y = (inv_view * vec4(view_pos, 1.0)).y;
+	return apply_lit_air(apply_haze(apply_mist(rgb, world_y, dist), dist), inv_view[3].xyz, dir, dist);
 }

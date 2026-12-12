@@ -9,9 +9,32 @@ wood region (`design/art/art-bible.md`, "Moss and Mortar"). The way it is drawn
 broke four of the art bible's first rules, and the art bible now follows it: see
 finding 2.
 
+Since the sixth pass there is a second place, built beside the first and not in
+place of it: a gorge with a high stone bridge, a ruined castle on the far cliff
+and two waterfalls (`gorge.gd`).
+
 ## Hypothesis
 
-**Fifth pass (current).** The owner's verdict on the fourth pass, 2026-12-12: "the
+**Sixth pass (current).** The owner sent fifteen environment references on
+2026-12-12 (`references/pasted-12.jpg` to `pasted-26.jpg`). One motif comes round
+in them again and again: a high stone bridge over a gorge, water falling below it,
+a castle or gatehouse on the far cliff, and everything beyond standing in pale air
+(`pasted-12.jpg`, `pasted-22.jpg`, `pasted-25.jpg`). The look that the first five
+passes found for a small court and a road holds at that size, with the same
+tiles, the same baked light and the same haze, when four things are added:
+
+- cliffs that are modelled as rock in beds, with ledges things grow on, and not
+  as a height map with a rock picture stretched down it
+- masonry that grows out of the rock: the castle wall stands on the very brow of
+  the cliff, so wall and cliff rise as one face
+- air that has height as well as distance: mist lies in the bottom of the gorge
+  and takes what is low and far, so the gorge has a depth the eye can read
+- nothing behind the last thing made: the gorge lets out into the mist and the
+  haze, as the references' castles stand in a pale void
+
+Nothing of the court was changed to do it, and its ten views come out as before.
+
+**Fifth pass (still in force).** The owner's verdict on the fourth pass, 2026-12-12: "the
 screenshots right now have a vague comic like feel to them which i dont like." and
 "the flat bottom ivy decal doesnt work when its not touching the ground. very
 noticable when you tile multiple of these on a wall". The same place stops reading
@@ -73,6 +96,10 @@ Walk around (WASD, mouse look, keys 1 to 9 jump to the fixed views, Esc frees th
 godot --path prototypes/look-test-room
 ```
 
+The gorge is the same command with `-- --place gorge` after it, here and below.
+Walking there has no collision: the eye is set on the ground under it, so stepping
+off the rim puts you on the gorge floor.
+
 Render the ten fixed views to PNG files (needs a display; on a machine without one,
 `xvfb-run` and software OpenGL work):
 
@@ -85,6 +112,10 @@ Each view is saved twice: `<name>_540.png` is the 960x540 picture and `<name>.pn
 is the same picture scaled up twice. `shots/` keeps the latest scaled-up set as
 JPEG files, to keep the repository small. Views 1 to 6 are the court; 7 to 10 are
 the approach (`7_road`, `8_under_canopy`, `9_gate_from_wood`, `10_gate_ivy`).
+With `--place gorge` the nine views of the gorge are saved instead:
+`11_gorge_from_the_wood`, `12_under_the_bridge`, `13_on_the_bridge`,
+`14_from_the_far_side`, `15_head_fall`, `16_light_through_the_arches`,
+`17_down_the_gorge`, `18_through_the_gate`, `19_from_the_head_of_the_fall`.
 
 Add `--bare` after `--shots <output directory>` to leave the leaf sprays out and
 save two more views from straight above. That shows the baked light on the ground,
@@ -103,17 +134,50 @@ The size of the picture is one constant, `INTERNAL` in `main.gd`.
 
 | File | What it does |
 |---|---|
-| `main.gd` | Sets up the 960x540 picture and the materials, makes the sun-fleck pattern, builds the place, bakes the light, renders the views or lets you walk |
+| `main.gd` | Sets up the 960x540 picture and the materials, makes the sun-fleck pattern, builds the place (the court, or the gorge with `--place gorge`), bakes the light, renders the views or lets you walk |
 | `room.gd` | The place itself: ground, walls, arches, stair, well, pool, camp, trees, growth, loose stone, the far valley and tower; and the approach: road, gate front, great trees, stump, fence, way post, undergrowth |
+| `gorge.gd` | The second place (sixth pass): the two blankets of ground with their cliffs, the bridge, the gatehouse, curtain walls, round towers and keep, the stream and its two falls, boulders, the wood, growth on the ledges, and the far ground |
 | `soup.gd` | Geometry helpers (warped quads, knocked blocks, rounded lumps, bent tubes, walls with ragged tops, eye-facing leaf sprays) and the light bake, which also records where leaves shade a surface |
-| `shaders/` | Seven unshaded shaders (baked surfaces, blended surfaces, cut-out cards, leaf sprays, water, sky, fire glow) and two shared pieces: haze with lit air (`env_haze.gdshaderinc`) and sun flecks (`env_dapple.gdshaderinc`) |
+| `shaders/` | Eight unshaded shaders (baked surfaces, blended surfaces, cut-out cards, leaf sprays, water, falling water, sky, fire glow) and two shared pieces: haze with lit air and low mist (`env_haze.gdshaderinc`) and sun flecks (`env_dapple.gdshaderinc`) |
 | `tools/textures.py` | Turns photo colour maps into the tiles, cut-outs and sky: scales and grades the tiles, and composes leaf sprays, ivy, bracken and grass from single photographed leaves |
-| `textures/` | The 28 textures the scene loads |
+| `textures/` | The 30 textures the two places load |
 | `shots/` | The latest rendered views |
 
 ## Status
 
-In progress. The fifth pass (2026-12-12) answers the owner's two verdicts quoted
+In progress. The sixth pass (2026-12-12) built the gorge. The owner has not seen
+it yet. It is 98,382 triangles and 62,699 light samples, and builds and bakes in
+about ten seconds on the machine it was made on. What is in it:
+
+- **The ground.** Two blankets of ground, one each side of the stream, 170 m
+  long. Each column of a blanket runs from the middle of the bed, across the
+  floor, up 34 rows of cliff, over the rim and 78 m back across the high ground.
+  The cliffs are 24 m high at the bridge. The rock lies in beds 3.3 m thick, each
+  cut back at its foot and standing proud at its top, with ribs down the face.
+  Grass lies wherever a spot faces up; moss gathers low down and on the cliff
+  that faces north.
+- **The bridge.** 38 m long, 3.6 m thick and 25.6 m from its footing to its deck,
+  on three round arches of 4.7 m radius, with a paved deck, two parapets (a
+  length of each fallen), a course of dressed stone under the parapet and
+  another where the arches spring, hanging moss and ivy.
+- **The castle.** A gatehouse 13 m wide and 4.6 m thick with the way through it,
+  curtain walls with worn battlements on the brow of the north cliff, two round
+  towers with walls a metre thick, and a keep 27 m high up the rise behind.
+- **Water.** The stream, a head-fall of 13 m out of a hanging cleft west of the
+  bridge, and a second fall over a lip east of it. None of it moves.
+- **Air.** Mist below the gorge's rim (`env_haze.gdshaderinc`), a paler and
+  slightly warmer haze than the wood's, and a ball of lit spray at the foot of
+  the head-fall. With the mist's strength at 0, which is what the court uses, the
+  shaders give exactly the picture they gave before.
+- **The sun** stands in the south-west for this place, so the north cliff and the
+  bridge's west face are lit and light falls through the arches onto the cliff
+  behind.
+
+The court's ten views were rendered again after the change and compared with the
+kept pictures: the mean difference is about 1 part in 255 in every view, which is
+what saving the kept ones as JPEG accounts for.
+
+The fifth pass (2026-12-12) answers the owner's two verdicts quoted
 under Hypothesis. Nothing was built or moved: the place is the same 126,480
 triangles and 87,354 light samples. What changed is how it is surfaced and lit:
 
@@ -323,7 +387,57 @@ slopes of boards 7 cm thick on a ridge pole and rafters, and the well has a shaf
     its foot is, in turn and not by a roll, so the rest of the place does not
     move (finding 15).
 
+22. **A cliff is a blanket, not a height map.** A height map cannot lean out over
+    its own foot, and a rock picture stretched down a steep one smears. The gorge's
+    ground is a grid of columns across the gorge, each with the same count of
+    points from the bed to the far edge of the high ground, and every point is
+    free to move toward the stream or away from it. Rock in beds (each cut back at
+    its foot, proud at its top) gives ledges without placing one by hand, and the
+    ledges are where bushes, fern and hanging moss go. Because neighbouring faces
+    share their corners, nothing is a sheet with an edge in the air.
+23. **Two materials meet without an edge where both are the same grass.** The
+    bed, the cliff and the high ground are three blended materials. Each ends in
+    the same grass tile, and the rows where they meet (the foot of the cliff and
+    its rim) are given grass in full on both sides. No seam shows.
+24. **Walls on the very brow.** The first try put the gatehouse on open ground
+    with a bare ridge and a lone tower behind it. It read as a hut on a golf
+    course. Standing the curtain wall 1.7 m back from the rim, with its footing
+    sunk, makes wall and cliff one face 30 m high, and that is what makes it a
+    castle. One wall routine (`soup.gd`, `wall`) made the bridge, the gatehouse
+    and the curtain; only the round towers needed new code.
+25. **Mist by height is cheap and carries the depth.** A surface below a set
+    height sinks toward the far haze tone, more the lower and farther it is. It
+    is not summed along the line of sight, and it does not need to be: the gorge
+    floor 60 m off reads as deep, and the gorge's mouth is not modelled at all
+    past 92 m. The made ground simply stops in the mist, and the picture has the
+    pale void of the references.
+26. **A tree seen whole needs a full crown.** The wood's cheap trees (12 leaf
+    sprays) are fine in a wood, where crowns overlap. Standing alone against the
+    sky they are three blobs on sticks. Trees in the open take 38 sprays.
+27. **The shade side of a gorge goes black with the court's light.** Half the
+    gorge never sees the sun and sees little sky. The darkest multiplier was
+    raised from 0.14 to about 0.2 and the light taken back off lit surfaces from
+    0.10 to 0.20, for this place only.
+
 ## Known rough spots
+
+Of the gorge (sixth pass):
+
+- Shadows on the cliffs are blocky. Light is baked at the corners of the cliff's
+  grid, about 1.2 m by 0.7 m, so the shadow under a ledge is a row of rectangles
+  (views 11 and 16).
+- The cliff tile has one block that is easy to find again, and its repeat shows
+  on the large lit faces (view 16).
+- The battlements have slanted sides: a wall's top is drawn through columns half
+  a metre apart, so a merlon cannot have an upright edge.
+- The water is still, and the stream is the pond tile drawn out along its run.
+- The yard behind the gate is bare grass, the keep has no door and the way up to
+  it is only a track in the turf. The poplars by the gate are crude.
+- The mist is laid on by a surface's height alone. An eye that stands in the
+  mist and looks along the gorge floor sees less of it than it should.
+- The second fall has no view of its own: from below it the lip hides the bridge.
+- Like the court, the place is built by a script. That is a way to make pictures
+  quickly, not a way to make a game's levels.
 
 Of the fifth pass:
 

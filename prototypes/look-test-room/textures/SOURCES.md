@@ -18,6 +18,10 @@ kept in the repository.
 
 Downloaded 2026-12-08 and 2026-12-10. Nothing new was downloaded for the fifth pass
 (2026-12-12): `leafy_grass` and `old_planks_02` were already among the sources.
+The sixth pass (2026-12-12) uses `cliff_side`, which was also already among them.
+Five more Poly Haven rock faces were downloaded that day to choose from
+(`rock_06`, `rock_face_03`, `dark_rock_02`, `marble_cliff_03`, `marble_cliff_04`);
+none of them is used.
 
 ## Processing
 
@@ -41,6 +45,7 @@ toned down and faded into the haze colour at the horizon.
 | `dressed.png` | Poly Haven | `medieval_blocks_03` |
 | `paving.png` | Poly Haven | `grassy_cobblestone` |
 | `rock.png` | Poly Haven | `mossy_rock` |
+| `cliff.png` | Poly Haven | `cliff_side` (most of its orange taken out) |
 | `grassground.png` | Poly Haven | `leafy_grass` |
 | `earth.png`, `cloth.png` | Poly Haven | `forest_ground_04` |
 | `bark.png` | Poly Haven | `bark_brown_02` |
@@ -55,4 +60,4 @@ toned down and faded into the haze colour at the horizon.
 | `grass.png` | ambientCG | `Foliage001` |
 | `fern.png` | ambientCG | `LeafSet014` |
 | `lily.png` | ambientCG | `LeafSet009` |
-| `flame.png`, `glow.png` | none | drawn by the script |
+| `flame.png`, `glow.png`, `fall.png` | none | drawn by the script |

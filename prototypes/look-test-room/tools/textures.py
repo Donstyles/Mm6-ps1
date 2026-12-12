@@ -504,6 +504,33 @@ def glow(name, px=64):
     save(name, np.ones((px, px, 3)), np.clip(1.0 - r, 0, 1) ** 2.2)
 
 
+def fall(name, w=128, h=256):
+    """Falling water for a blended sheet: white threads of several widths that run down the
+    tile, thick in places and broken in others. It repeats both ways; coverage is in the alpha.
+    (Sixth pass.)"""
+    rng = np.random.default_rng(29)
+    cover = np.zeros((h, w))
+    for cells, tall, gain in [(16, 4, 0.55), (32, 8, 0.4), (64, 16, 0.25)]:
+        g = rng.random((tall, cells))
+        ux = np.arange(w) * cells / w
+        uy = np.arange(h) * tall / h
+        x0 = np.floor(ux).astype(int) % cells
+        x1 = (x0 + 1) % cells
+        y0 = np.floor(uy).astype(int) % tall
+        y1 = (y0 + 1) % tall
+        fx = (ux - np.floor(ux))[None, :]
+        fy = (uy - np.floor(uy))[:, None]
+        fx = fx * fx * (3 - 2 * fx)
+        fy = fy * fy * (3 - 2 * fy)
+        cover += gain * ((g[np.ix_(y0, x0)] * (1 - fx) + g[np.ix_(y0, x1)] * fx) * (1 - fy)
+                         + (g[np.ix_(y1, x0)] * (1 - fx) + g[np.ix_(y1, x1)] * fx) * fy)
+    cover = np.clip((cover - 0.42) * 2.6, 0.0, 1.0)
+    white = np.array([0.90, 0.92, 0.89])
+    grey = np.array([0.66, 0.71, 0.69])
+    rgb = grey[None, None, :] + (white - grey)[None, None, :] * cover[..., None]
+    save(name, rgb, cover)
+
+
 def water(name, src, px=128):
     """Still green water: the slow mottling of a photographed rock face, laid over one teal."""
     lum = shrink(src, px) @ LUMA
@@ -552,6 +579,9 @@ def main():
     surface("dressed", load_ph("medieval_blocks_03"), 256, 0.47, 0.09, 0.4, (0.008, 0.004, -0.02))
     surface("paving", load_ph("grassy_cobblestone"), 512, 0.40, 0.092, 0.4, (0.0, 0.004, -0.015), lift=0.55)
     surface("rock", load_ph("mossy_rock"), 512, 0.38, 0.105, 0.45, (0.004, 0.006, -0.02))
+    # Sixth pass: a bedded cliff face for the gorge. The photograph is of orange sediment;
+    # most of its colour is taken out, so it sits with the lichen-grey stone of the walls.
+    surface("cliff", load_ph("cliff_side"), 512, 0.455, 0.115, 0.3, (0.012, 0.006, -0.02), flatten=0.75)
     # Ground and growth.
     litter = load_ph("leafy_grass")
     surface("moss", load_acg("Moss002"), 256, 0.215, 0.08, 0.3, (0.018, 0.008, -0.035), flatten=0.4, grit=1.1, grain=litter, grain_gain=0.6)
@@ -563,6 +593,7 @@ def main():
     surface("timber", load_ph("old_planks_02"), 256, 0.31, 0.09, 0.55, (0.02, 0.0, -0.03))
     surface("cloth", load_ph("forest_ground_04"), 64, 0.36, 0.045, 0.45, (0.06, -0.01, -0.06))
     water("water", load_ph("rock_face"))
+    fall("fall")
     flame("flame")
     glow("glow")
     sky("sky", "farm_field_puresky")
