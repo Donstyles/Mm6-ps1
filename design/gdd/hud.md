@@ -187,7 +187,7 @@ another HUD piece. None is placed against screen pixels.
 | The read | Passing | The head of the frame, centred | Up to `read_w_max`, 200, wide | Rule 30 |
 | The messages | Passing | The upper left corner, stacked downward | Up to `msg_w_max`, 200, wide and `msg_stack_max`, 120, tall | Rule 29 |
 | The map corner | Lasting, when 33 Map exists | The upper right corner | `map_slot`, 72, square | Rule 33 |
-| The corner keys | Lasting | The two lower corners | `min_target`, 16, square each | Rule 34 |
+| The corner keys | Lasting | The two lower corners | Each key tile `min_target`, 16, square, on a tag of 28 by 18 | Rule 34 |
 | The aim mark | Passing | The exact middle of the picture | `aim_size`, 6 | Rule 32 |
 | The edge marks | Passing | The left and right edges of the frame, in a run from 140 below its head to 44 above its foot | Up to 24 by 8 each; at most 4 at once | For 0.6 s after a blow lands on a hero, while the HUD is whole. They are 31 Combat presentation and feedback's (its rule 29), given a place here under rule 36 |
 
@@ -806,9 +806,10 @@ place under rule 36.
 
 **34. The corner keys.** These are the owner's "buttons". Each is the kit's
 Key, a square brass tile carrying the mark of what it opens, on a small
-vellum tag that also carries the button picture of its action. A key on
-its tag is 28 by 18 units: the 16-unit tile at its left and the 8-unit
-button picture at its right (ruling R93).
+vellum tag that also carries the button picture of its action. The tag is
+28 by 18 units: the tile, 16 units square, at its left with 1 unit of
+vellum round it, and the 8-unit button picture to the tile's right
+(ruling R93; the layout is the interface spec's, `design/ux/hud.md`).
 
 | Corner | Key | Shown |
 |---|---|---|

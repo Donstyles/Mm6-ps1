@@ -1434,21 +1434,23 @@ and 90° stands at 248.
 The chip formula is defined as:
 
 `chip_value = the sum of harm over every hit on one creature in one frame`
-`chip_size = the size that goes with the cleanest of those hits`
+`chip_look = the look that goes with the cleanest of those hits`
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
 | harm | int | 0–9,999 | Hits | The health one hit took |
 | chip_value | int | 1–9,999 | calculated | The figure shown. No chip is shown for 0 |
-| chip_size | one of three | small, standard, large | calculated | Glancing, solid, telling |
+| chip_look | one of three | bracketed, plain, title | calculated | Rule 28. Glancing: the reading face, the figure in round brackets. Solid: the reading face. Telling: the title face. A condition's tick is bracketed |
 
 **Output Range:** 1 to 9,999; a chip holds four figures.
 
 **Example:** Corm's `hew` (telling, 31) and Aldith's `cut` (solid, 9) land on
-one Mossback in one frame: one chip, "40", large.
+one Mossback in one frame: one chip, "40", in the title face.
 
 Boundaries worked: a blow turned by armour for 0: no chip. A tick of
-poison for 2: "2", small.
+poison for 2: "(2)", in the reading face. A glancing 3 alone: "(3)". A
+glancing 3 and a solid 9 in one frame: "12", plain, the look of the cleaner
+hit.
 
 ### 5. Who cries out
 
@@ -2429,8 +2431,11 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   `death.heavy`; the Needlejaw's asks for `darter.death` alone.
 - [ ] **AC-39** (rule 28, formula 4, Logic) **GIVEN** `harm_numbers` On and
   a telling 31 and a solid 9 on one creature in one frame; a turned blow
-  for 0; a tick for 2 **WHEN** chips are made **THEN** they are "40" large;
-  none; and "2" small.
+  for 0; a tick for 2 **WHEN** chips are made **THEN** they are "40" in the
+  title face; none; and "(2)" in the reading face. **GIVEN** a glancing 3
+  alone **THEN** "(3)" in the reading face; a solid 9 alone **THEN** "9" in
+  the reading face; a glancing 3 and a solid 9 on one creature in one frame
+  **THEN** "12" in the reading face with no brackets (rulings R93 and R94).
 - [ ] **AC-40** (rule 28, UI) **GIVEN** `harm_numbers` On, then Off **WHEN**
   a creature is struck seven times in half a second, and a hero once
   **THEN** with it On six chips show, in ink on vellum, and none for the

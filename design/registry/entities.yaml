@@ -2088,14 +2088,15 @@ formulas:
     source: design/gdd/combat-presentation-and-feedback.md
     referenced_by:
       - design/gdd/combat-presentation-and-feedback.md
+      - design/gdd/interface-foundation.md
     variables:
       - harm
       - quality
     output_range: [1, 9999]
-    expression: "chip_value = the sum of harm over every hit on one creature in one frame; chip_size = the size that goes with the cleanest of those hits"
-    notes: "Formula 4. The figure on a harm chip, shown only when the harm_numbers option is On. No chip for 0. Small, standard or large lettering for glancing, solid or telling. Named `chip` in its document."
+    expression: "chip_value = the sum of harm over every hit on one creature in one frame; chip_look = the look that goes with the cleanest of those hits"
+    notes: "Formula 4. The figure on a harm chip, shown only when the harm_numbers option is On. No chip for 0. The look is bracketed (the reading face, in round brackets) for glancing and for a condition's tick, plain (the reading face) for solid, title (the title face) for telling (rule 28; rulings R93 and R94). Named `chip` in its document."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: hurt_cries
     status: active
     source: design/gdd/combat-presentation-and-feedback.md
@@ -2872,6 +2873,7 @@ constants:
       - design/gdd/interface-foundation.md
       - design/gdd/hud.md
       - design/gdd/combat-presentation-and-feedback.md
+      - design/gdd/systems-index.md
     value: 3
     unit: flashes a second
     notes: "Rule 42. Nothing flashes more often than this. Safe range 1 to 3; never above 3. The HUD's knock_gap and Combat presentation's bright effects keep it. Registered 2026-12-12 by ruling R93."
@@ -2960,6 +2962,7 @@ constants:
     referenced_by:
       - design/gdd/combat-presentation-and-feedback.md
       - design/gdd/party-movement-and-camera.md
+      - design/gdd/systems-index.md
     value: "On"
     unit: option (On, Off)
     notes: "Rules 32 and 50. The player's option for the small kick of the view when the party is struck; On at the start. Party movement and camera lays the kick on top of the view under it. view_kick_angle is its size. Registered 2026-12-12 by ruling R93."

@@ -671,8 +671,8 @@ outline faces, drawn smooth at the size they are shown (rule 1).
 | Voice | Used by | Capitals | Lines apart | Body |
 |---|---|---|---|---|
 | Hand face | Labels, choices, toggles, steppers, text fields and the words of a prompt | 9 | 20 | 17 |
-| Title face | A screen's title; the name at the head of an inspection panel or a notice | 14 | 28 | 25 |
-| Reading face | Text blocks: anything longer than one line | 7 | 12 | 10 |
+| Title face | A screen's title; the name at the head of an inspection panel or a notice; the figure on a harm chip for a telling blow (Combat presentation, rule 28) | 14 | 28 | 25 |
+| Reading face | Text blocks: anything longer than one line; the figure on a harm chip for a glancing or a solid blow or a condition's tick (Combat presentation, rule 28) | 7 | 12 | 10 |
 
 "Body" is the height from the top of the tallest letter to the bottom of a
 letter that hangs below the line, the measure the text floors use (formula 5).

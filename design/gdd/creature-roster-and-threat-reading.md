@@ -321,7 +321,10 @@ check on data.
   rule 22), whose health runs from 36 to 108. They are where Hits, damage
   and defence's yardstick put "light", "heavy" and "too strong for now".
 - **What is too strong is never fast.** The party walks at 5.0 m/s and
-  backs away at 3.75 (Party movement and camera, rules 4 and 5). A rank 4
+  backs away at 3.75 (Party movement and camera, rules 4 and 5), with no
+  bow being drawn: a draw takes a quarter off both until its release (Hero
+  actions, rule 19; ruling R92), and this rule is set against a party that
+  is not drawing. A rank 4
   kind is slower than a party that turns and runs, and a rank 5 kind is
   slower than one that only backs away. Creature behaviour asked this of
   this document: getting away from something both fast and too strong would
@@ -1018,6 +1021,12 @@ starts between 5.9 and 8.9 m away.
 Each time allows 0.06 s for the body to reach its speed (Party movement and
 camera, rule 6). A party hobbled at rank 1 backs away at 3.0 m/s and must
 start within 0.4 s from the nearest gap.
+
+The table is for a party with no bow being drawn. A draw of `loose` or
+`hamstring` that is in hand during the tell takes a quarter off the party's
+speed until its release (Hero actions, rule 19; ruling R92), so the party
+must start sooner by the ground that costs. The table was not worked again
+for that.
 
 ## Edge Cases
 

@@ -952,3 +952,35 @@ least three steps" becomes the three text sizes, as the accessibility document d
 (decision A3) and HUD rule 39 already says; and Section 7's line that the defeat screen
 states what ended the party is marked as 15 Rest and defeat's, since the combat room's
 stand-in (Game flow, rule 11b) has two choices and no such line.
+
+## R94. What the fourth check across documents found (combat-presentation-and-feedback, creature-roster-and-threat-reading, creature-behaviour, hero-actions, hud, interface-foundation, the registry)
+
+Rulings R92 and R93 were checked across the documents the same night (the fourth run, on
+commit `07f1fd9`). Every figure R92 gives was worked again and holds. One blocking point and
+seven smaller ones were found, all left by R92 or R93 themselves:
+
+1. **Blocking.** R93 changed the harm figure's lettering in Combat presentation's rule 28 and
+   left formula 4, AC-39 and the registry's `harm_chip` on "small, standard, large". Formula 4
+   now gives a `chip_look`: bracketed (the reading face, in round brackets) for a glancing blow
+   and for a condition's tick, plain for a solid blow, title for a telling one, and the look of
+   the cleanest hit when several land on one creature in one frame. AC-39 tests each.
+2. The roster's rule 11 and its yardstick 4, "Leaving the stamp", give the party's speeds with
+   no word on a bow being drawn. Both now say they are for a party that is not drawing, as
+   Creature behaviour's yardsticks do. Yardstick 4's table was not worked again for a draw.
+3. The HUD gave a corner key two sizes, 16 square in rule 4's table and 28 by 18 in rule 34.
+   The tile is 16 square and its tag is 28 by 18; both places say so, and rule 34 gives the
+   layout (1 unit of vellum round the tile, the 8-unit button picture to its right).
+4. The registry's `flash_max` and `view_kick` list the systems index, which names both.
+5. The two interface documents carry R93's answers (`design/ux/interaction-patterns.md`, the
+   open question on the chip; `design/ux/hud.md`, 10.2% in the combat room).
+6. Creature behaviour's rule 21 gives the party's speeds "with no bow being drawn", as its
+   yardsticks and the roster now do.
+7. **"A quarter" is a modifier of -25, and percentages add.** Hero actions' rule 19 said the
+   party "walks at three quarters of its speed" during a draw. That is so only with nothing
+   else on the stat. Heroes and party's rule 14 adds percentages: with a hero hobbled at
+   rank 1, -20, the party walks at 5.0 x 0.55 = 2.75 m/s during a draw, not 3.0. Rule 19 now
+   says so. Where other documents say a draw "takes a quarter off" or slows the party "by a
+   quarter", they mean this modifier.
+8. Interface foundation's rule 35 fixes which piece speaks in which face. Its table now names
+   the harm chip: the reading face for a glancing or a solid blow or a tick, the title face for
+   a telling blow. The registry's `harm_chip` lists Interface foundation as a reader.

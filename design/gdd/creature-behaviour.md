@@ -442,7 +442,9 @@ so.
 - Out of a tell it turns at its profile's `turn_speed`.
 
 Party movement and camera's rule 4 is the yardstick. The party walks at 5.0
-m/s and backs away at 3.75. So there are three kinds of creature:
+m/s and backs away at 3.75, with no bow being drawn (a draw takes a quarter
+off both until its release: Hero actions, rule 19; ruling R92). So there
+are three kinds of creature:
 
 | Its speed | Against a party that backs away | Against a party that turns and runs |
 |-----------|--------------------------------|-------------------------------------|

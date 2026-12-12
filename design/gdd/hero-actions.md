@@ -462,10 +462,13 @@ is broken): a percentage worked out by formula 4, with the stack key
 - Party movement and camera's `walk_speed_min` is the floor. No act stops
   the feet.
 - **A bow's draw slows the feet.** `loose` and `hamstring` have a `feet` of
-  0.75 (rule 31), so from the press of either to its release the party
-  walks at three quarters of its speed: 3.75 m/s forwards or sideways and
-  2.81 backwards, where it walks at 5.0 and 3.75 otherwise. No other act of
-  the first party slows it. Decided 2026-12-12 (ruling R92). Walking
+  0.75 (rule 31), so from the press of either to its release a modifier of
+  -25 is on the party's walking speed (formula 4). With nothing else on the
+  stat that is three quarters of its speed: 3.75 m/s forwards or sideways
+  and 2.81 backwards, where it walks at 5.0 and 3.75 otherwise. Percentages
+  on the stat add (Heroes and party, rule 14 and formula 1), so a party
+  with a hero hobbled at rank 1, -20, walks at 2.75 m/s during a draw and
+  not at 3.0. No other act of the first party slows it. Decided 2026-12-12 (ruling R92). Walking
   backwards while shooting is this kind of game's oldest dominant trick,
   and Pillar 4's design test picks the act "that can be punished" over "a
   quick safe attack". The price is this: a draw begun while a blow is
