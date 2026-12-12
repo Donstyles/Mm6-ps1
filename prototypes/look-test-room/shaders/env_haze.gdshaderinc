@@ -15,8 +15,8 @@
 
 group_uniforms haze;
 // Colours here are display values on purpose: no source_color hint, no conversion.
-uniform vec3 haze_near_rgb = vec3(0.722, 0.816, 0.784);
-uniform vec3 haze_far_rgb = vec3(0.847, 0.910, 0.878);
+uniform vec3 haze_near_rgb = vec3(0.690, 0.715, 0.655);
+uniform vec3 haze_far_rgb = vec3(0.830, 0.845, 0.790);
 // Distance in metres at which the haze has taken about two thirds of a surface.
 uniform float haze_reach : hint_range(20.0, 600.0) = 125.0;
 // How quickly the haze sets in: above 1 keeps the near ground clear.

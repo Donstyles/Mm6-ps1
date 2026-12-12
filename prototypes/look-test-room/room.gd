@@ -109,6 +109,7 @@ var bare_shots: Array = []
 var _trunks: Array[Vector2] = []     # the first trees: the old far wood keeps clear of these
 var _roots: Array[Vector2] = []      # every trunk the ground heaves round
 var _kept: Soup                      # the real soup, while something is built aside and thrown away
+var _free_ivy_n := 0                 # which ragged ivy clump comes next
 # The ball of sunlit air before the gate; main.gd hands it to the shaders.
 var lit_air := {"at": Vector3(-0.3, 2.6, 16.2), "radius": 4.6, "gain": 0.05, "most": 0.4, "rgb": Vector3(1.0, 0.95, 0.80)}
 
@@ -163,6 +164,8 @@ func build() -> void:
 		{"name": "7_road", "pos": _eye(-0.2, 42.3), "look": Vector3(-0.3, 2.9, GATE_Z), "fov": 54.0},
 		{"name": "8_under_canopy", "pos": _eye(1.5, 30.0), "look": Vector3(0.7, 8.4, 15.0), "fov": 70.0},
 		{"name": "9_gate_from_wood", "pos": _eye(1.8, 27.6), "look": Vector3(0.0, 2.6, GATE_Z), "fov": 60.0},
+		# Fifth pass: the ivy up the gate front from close by, where a clump's edge would show.
+		{"name": "10_gate_ivy", "pos": _eye(-1.2, 17.4), "look": Vector3(-2.3, 2.7, GATE_Z), "fov": 62.0},
 	]
 	# For looking at the baked light alone: the approach from straight above (main.gd, --bare).
 	bare_shots = [
@@ -901,8 +904,17 @@ func _ivy_run(a: Vector3, b: Vector3, face: Vector3, p_keep: float, corner_boost
 			var mat := "ivy" if rng.randf() < 0.6 else "ivy2"
 			_ivy_quad(mat, a + dir * at, a + dir * (at + size), face, foot, foot + size, 0.1 + 0.012 * layer, flip)
 			if corner_boost and near_end:
-				_ivy_quad("ivy2", a + dir * at, a + dir * (at + size), face, foot + size * 0.7, foot + size * 1.7, 0.12 + 0.012 * layer, not flip)
+				_ivy_quad(_free_ivy(), a + dir * at, a + dir * (at + size), face, foot + size * 0.7, foot + size * 1.7, 0.12 + 0.012 * layer, not flip)
 		at += size * rng.randf_range(0.5, 0.8)
+
+
+# A patch that does not stand on the ground takes a clump that is ragged on every side: the
+# rooted clumps end in a straight foot, which shows as soon as it hangs in the air (the
+# owner's word of 2026-12-12). Taken in turn, not rolled for, so the rest of the place stays
+# as it was laid out.
+func _free_ivy() -> String:
+	_free_ivy_n += 1
+	return ["ivyfree", "ivyfree2", "ivyfree3"][_free_ivy_n % 3]
 
 
 func _ivy_quad(mat: String, p0: Vector3, p1: Vector3, face: Vector3, y0: float, y1: float, off: float, flip: bool) -> void:
@@ -1435,7 +1447,8 @@ func _approach_growth() -> void:
 			[-3.3, -2.1, 0.0, 1.3, "ivy2"], [-2.4, -1.45, 0.7, 1.9, "ivy"], [-3.25, -2.3, 2.0, 3.3, "ivy"], [-2.2, -1.0, 2.9, 4.2, "ivy"],
 			[-1.6, 0.1, 3.7, 5.0, "ivy"], [1.7, 3.1, 0.0, 1.5, "ivy"], [2.1, 3.25, 0.9, 2.4, "ivy2"], [1.5, 2.6, 0.5, 1.8, "ivy2"], [2.3, 3.3, 1.9, 3.1, "ivy"]]:
 		layer = (layer + 1) % 4
-		_ivy_quad(spec[4], Vector3(spec[0], 0, GATE_Z), Vector3(spec[1], 0, GATE_Z), Vector3.BACK, foot_y + spec[2], foot_y + spec[3], 0.1 + 0.014 * layer, rng.randf() < 0.5)
+		var clump: String = spec[4] if spec[2] < 0.05 else _free_ivy()
+		_ivy_quad(clump, Vector3(spec[0], 0, GATE_Z), Vector3(spec[1], 0, GATE_Z), Vector3.BACK, foot_y + spec[2], foot_y + spec[3], 0.1 + 0.014 * layer, rng.randf() < 0.5)
 	for spec: Array in [[0.9, 2.7], [-0.4, 1.2], [1.6, 3.1]]:
 		layer = (layer + 1) % 4
 		var top := minf(top_front(spec[0] + 3.4), top_front(spec[1] + 3.0))

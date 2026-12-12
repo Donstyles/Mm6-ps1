@@ -4,6 +4,9 @@
 # 2026-12-08: "a bit more fidelity ... mushy rather than pixelated").
 # Fourth pass (the owner's "More references", 2026-12-12): sun flecks under the leaves and a
 # ball of lit air before the gate; both are set up here and drawn by the shaders.
+# Fifth pass (the owner's words of 2026-12-12: "a vague comic like feel"; "the flat bottom
+# ivy decal doesnt work when its not touching the ground"): a warm grey air in place of the
+# mint one, and ivy clumps that are ragged on every side for the patches up a wall.
 # Run with `-- --shots <folder>` to save the fixed views as PNG files and quit. Add `--bare`
 # to leave the leaf sprays out and save two views from straight above as well: that shows
 # the baked light on the ground, which the crowns otherwise hide.
@@ -22,21 +25,22 @@ const WALK_SPEED := 3.5
 const LOOK_RATE := 0.0025
 
 # Plain surfaces: metres one repeat of the tile covers.
-const TILES := {"rubble_kept": 6.0, "dressed": 2.0, "canopy": 9.0, "bark": 1.5, "timber": 2.0, "cloth": 1.0}
+const TILES := {"rubble_kept": 6.0, "dressed": 2.0, "canopy": 9.0, "bark": 1.5, "timber": 1.6, "cloth": 1.0}
 # Blended surfaces: base tile, first overlay, second overlay, and the metres each covers.
 const BLENDS := {
 	"ground": [["paving", "grassground", "earth"], Vector3(2.6, 3.2, 3.0), 0.9],
 	"wall": [["rubble", "moss", "moss"], Vector3(3.0, 2.0, 2.0), 1.1],
 	"rock": [["rock", "moss", "moss"], Vector3(4.0, 2.0, 2.0), 0.7],
 }
-const CARDS := ["ivy", "ivy2", "mosshang", "grass", "fern", "lily"]
+const CARDS := ["ivy", "ivy2", "ivyfree", "ivyfree2", "ivyfree3", "mosshang", "grass", "fern", "lily"]
 # Leaf sprays that face the eye: material name, texture, and whether it is read with mipmaps.
 const SPRAYS := {"spray": ["leafcard", false], "spray2": ["leafcard2", false], "mass": ["leafmass", true]}
 const GLOWS := ["flame", "glow"]
 
-# Spring wood (art bible, Section 4): haze near and far, as display values.
-const HAZE_NEAR := Vector3(0.722, 0.816, 0.784)   # #B8D0C8
-const HAZE_FAR := Vector3(0.847, 0.910, 0.878)    # #D8E8E0
+# Spring wood: haze near and far, as display values. Fifth pass: a warm grey. (The art
+# bible's mint pair, #B8D0C8 and #D8E8E0, laid a clean green-blue wash over everything.)
+const HAZE_NEAR := Vector3(0.690, 0.715, 0.655)   # #B0B6A7
+const HAZE_FAR := Vector3(0.830, 0.845, 0.790)    # #D4D7C9
 
 var viewport: SubViewport
 var camera: Camera3D

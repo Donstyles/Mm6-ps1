@@ -11,7 +11,26 @@ finding 2.
 
 ## Hypothesis
 
-**Fourth pass (current).** A road through a wood reads like the owner's six
+**Fifth pass (current).** The owner's verdict on the fourth pass, 2026-12-12: "the
+screenshots right now have a vague comic like feel to them which i dont like." and
+"the flat bottom ivy decal doesnt work when its not touching the ground. very
+noticable when you tile multiple of these on a wall". The same place stops reading
+as a drawing and reads like `references/pasted-3.jpg` and `pasted-11.jpg` when:
+
+- every surface keeps the grit of its photograph: fine light and dark inside each
+  stone, board and patch of earth, and no surface is one clean tone
+- colour is held back: olive, brown and grey, with no clean green and no clean
+  blue anywhere, in the textures, the shade, the haze or the sky
+- a leaf can be seen as a leaf: large enough to have a shape, with a light half
+  and a dark half, set on twigs, in more than one colour
+- undergrowth is made of fronds and blades, not of whole flat leaves
+- ivy grows along stems, and a clump that does not stand on the ground is ragged
+  on every side
+
+Nothing in the fourth and second passes below is withdrawn except where finding
+18 says so.
+
+**Fourth pass (still in force).** A road through a wood reads like the owner's six
 further reference pictures (`references/pasted-11.jpg` to `pasted-16.jpg`, read in
 `design/art/art-bible.md`, Section 9) when five things hold together:
 
@@ -54,7 +73,7 @@ Walk around (WASD, mouse look, keys 1 to 9 jump to the fixed views, Esc frees th
 godot --path prototypes/look-test-room
 ```
 
-Render the nine fixed views to PNG files (needs a display; on a machine without one,
+Render the ten fixed views to PNG files (needs a display; on a machine without one,
 `xvfb-run` and software OpenGL work):
 
 ```sh
@@ -64,8 +83,8 @@ xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl
 
 Each view is saved twice: `<name>_540.png` is the 960x540 picture and `<name>.png`
 is the same picture scaled up twice. `shots/` keeps the latest scaled-up set as
-JPEG files, to keep the repository small. Views 1 to 6 are the court; 7 to 9 are
-the approach (`7_road`, `8_under_canopy`, `9_gate_from_wood`).
+JPEG files, to keep the repository small. Views 1 to 6 are the court; 7 to 10 are
+the approach (`7_road`, `8_under_canopy`, `9_gate_from_wood`, `10_gate_ivy`).
 
 Add `--bare` after `--shots <output directory>` to leave the leaf sprays out and
 save two more views from straight above. That shows the baked light on the ground,
@@ -88,14 +107,48 @@ The size of the picture is one constant, `INTERNAL` in `main.gd`.
 | `room.gd` | The place itself: ground, walls, arches, stair, well, pool, camp, trees, growth, loose stone, the far valley and tower; and the approach: road, gate front, great trees, stump, fence, way post, undergrowth |
 | `soup.gd` | Geometry helpers (warped quads, knocked blocks, rounded lumps, bent tubes, walls with ragged tops, eye-facing leaf sprays) and the light bake, which also records where leaves shade a surface |
 | `shaders/` | Seven unshaded shaders (baked surfaces, blended surfaces, cut-out cards, leaf sprays, water, sky, fire glow) and two shared pieces: haze with lit air (`env_haze.gdshaderinc`) and sun flecks (`env_dapple.gdshaderinc`) |
-| `tools/textures.py` | Turns photo colour maps into the tiles, cut-outs and sky |
-| `textures/` | The 25 textures the scene loads |
+| `tools/textures.py` | Turns photo colour maps into the tiles, cut-outs and sky: scales and grades the tiles, and composes leaf sprays, ivy, bracken and grass from single photographed leaves |
+| `textures/` | The 28 textures the scene loads |
 | `shots/` | The latest rendered views |
 
 ## Status
 
-In progress. On 2026-12-12 the owner sent six more reference pictures with the
-words "More references". This version (the fourth pass) answers them with a wooded
+In progress. The fifth pass (2026-12-12) answers the owner's two verdicts quoted
+under Hypothesis. Nothing was built or moved: the place is the same 126,480
+triangles and 87,354 light samples. What changed is how it is surfaced and lit:
+
+- **Tiles.** All twelve photo tiles were remade: scaled down with a filter that
+  keeps edges, their fine contrast put back, and graded last, darker and with
+  about half the colour they had. The five large ones (wall, paving, rock, grass
+  ground, earth) are 512 texels a side where they were 256; bark, timber, moss
+  and the two smaller stone tiles are 256 where they were 128. Grass ground and
+  timber have new sources (`textures/SOURCES.md`). The paving's darkest joints
+  are lifted so the stones are not drawn in outline.
+- **Leaf sprays.** Rebuilt as boughs that fork into twigs set with leaves, over a
+  dark inside. 382, 498 and 699 leaves in the three sprays where there were
+  1,700 to 2,300; a leaf is some 10 to 24 texels long, has a light and a dark
+  half, and takes one of six colours from tired green to dead brown.
+- **Ivy.** Grown along wandering, forking stems. Two clumps stand on the ground;
+  three new ones (`ivyfree`, `ivyfree2`, `ivyfree3`) are ragged on every side and
+  are used for every patch whose foot is off the ground: ten of the thirteen
+  patches on the gate front and the upper clumps at the court's corners. The growth
+  hanging from wall tops is ragged along its top edge too.
+- **Fern.** The cards are now fronds with leaflets (bracken); they were whole
+  broad leaves fanned out.
+- **Light and air.** The shade is a dim grey that leans cool, the light leans
+  warm; the haze is a warm grey (`#B0B6A7` near, `#D4D7C9` far) in place of the
+  art bible's mint pair; the sky keeps under a third of its blue; the pool is a
+  darker, greyer green.
+- **A tenth view,** `10_gate_ivy`: the gate front from six metres, to judge the
+  ivy by.
+
+Three render passes were made and looked at against the two reference pictures.
+All ten views are in `shots/`. They were sent to the owner on 2026-12-12; there
+is no answer yet, so whether this answers the verdict is not known. Only the
+fixed views were rendered in this pass; walk mode was not tried.
+
+The pass before it: on 2026-12-12 the owner sent six more reference pictures with the
+words "More references". The fourth pass answered them with a wooded
 approach to the court. The layout is our own: no layout, model or texture is taken
 from any reference picture. No new texture was needed.
 
@@ -163,11 +216,13 @@ slopes of boards 7 cm thick on a ridge pole and rafters, and the well has a shaf
    straight lines were what made the first pass look geometric.
 4. **Soft textures need filtering and blending, not resolution.** Tiles of 128 or
    256 texels across two to four metres, read with linear filtering and mipmaps,
-   give the soft look of the references. Grass, earth and paving, or stone and
+   give the soft look of the references. (Fifth pass: soft, but also clean. The
+   tiles are now 256 or 512 texels; see finding 19.) Grass, earth and paving, or stone and
    moss, are mixed in one material by per-vertex weights, with the darker joints
    of the base texture taking the overlay first. No tile stands alone with a hard
    border.
-5. **Foliage has to be many small leaves.** Leaf sprays with a few hundred large
+5. **Foliage has to be many small leaves.** (Withdrawn in the fifth pass; see
+   finding 20. What follows is what the second pass found.) Leaf sprays with a few hundred large
    leaves looked like painted blobs. Sprays with about 2,000 small leaves, with
    light clumps and dark hollows, read as a leaf mass. The sprays turn to face the
    eye, so a crown never shows a card edge-on. Leaves are never lit darker than
@@ -232,7 +287,55 @@ slopes of boards 7 cm thick on a ridge pole and rafters, and the well has a shaf
     left of it are dark shapes. No gap in the roof changes that. It gives the road
     view one dark frame and one lit one, which suits it.
 
+18. **Five things made the picture read as a drawing.** Found by laying views 2
+    and 9 beside `references/pasted-3.jpg` and `pasted-11.jpg` after the owner's
+    verdict ("a vague comic like feel"). (a) Each tile was one clean tone: it had
+    been graded and then area-averaged down, which removes the fine contrast of
+    the photograph. (b) Colour was high and the same clean green lay on grass,
+    moss, leaves and haze. (c) Each leaf was one flat colour and a few texels
+    across, so a spray was a stippled disc and a crown a row of scallops. (d)
+    The fern cards were whole broad leaves: flat green blades. (e) The shade was
+    blue-green against an orange light, under a mint haze: the colour scheme of
+    an illustration. The references are gritty, low in colour and brown, olive
+    and grey throughout. All five were changed (Status). Withdrawn by this:
+    finding 5, and the art bible's mint haze for the Spring wood.
+19. **Grade a tile last, and scale it down with a filter that keeps edges.** The
+    brightness and contrast a tile is given must be measured on the finished
+    tile. Scaled with a Lanczos filter, with the difference from a one-texel blur
+    added back at 0.8, and graded after that, a tile keeps its grit at any size.
+    Doubling the texels a side helps only within about three metres of the eye;
+    beyond that the 540-line picture cannot show it.
+20. **A leaf needs a shape, two tones and a twig.** A flat-coloured leaf reads as
+    a paper disc however it is photographed. Three things together made sprays
+    read as foliage: leaves about 10 to 24 texels long (oak and a pointed,
+    toothed leaf; round ones read as coins), each with one half lighter than the
+    other across the midrib and a darker base, and leaves set alternately along
+    forking twigs with their tips pointing out, so the outline is leaf tips and
+    gaps. A spray drawn this way needs a fifth to a third of the leaves.
+21. **Ivy is stems first.** Scattering leaves inside a soft outline gives a hedge
+    clipped along one side, and the straight side shows wherever the clump is not
+    on the ground (the owner's second verdict). Growing stems that wander, fork
+    and turn back upward, and letting leaves crowd the old wood and thin to
+    single leaves at the tips, gives a clump with no outline at all. Only a clump
+    that stands on the ground may end at the texture's edge; every other one
+    keeps a margin a leaf wide on all four sides, so it can lie anywhere on a
+    wall and over its neighbours. Which clump a patch takes is decided by where
+    its foot is, in turn and not by a roll, so the rest of the place does not
+    move (finding 15).
+
 ## Known rough spots
+
+Of the fifth pass:
+
+- The paving still shows its repeat in the lit part of the court (view 2): the
+  same large stone comes round every 2.6 m.
+- The ivy on the sunlit gate front is thin from far off (view 9): single leaves
+  and strands read as speckle at that distance.
+- The moss on the small stone in the court's middle (view 2) reads as a noisy
+  patch from close by.
+- The road under the closed wood is low in key throughout (view 7).
+- The art bible's Spring wood haze colours and its sentence on leaf masses no
+  longer match this place until the art bible is amended.
 
 Of the approach (fourth pass):
 
@@ -245,8 +348,9 @@ Of the approach (fourth pass):
 - The foreground of view 7 is low in key: the road's sun pools are soft, and the
   left trunk is a dark mass down the frame's left side.
 - Roots are six-sided tubes. Up close they look like legs more than like roots.
-- Ivy on the pale gate front shows the shapes of its cards, and ivy and hanging
-  moss are cut-out layers a hand's width off the wall, as in the court.
+- Ivy and hanging moss are cut-out layers a hand's width off the wall, as in the
+  court. (The card shapes the fourth pass showed on the gate front are gone:
+  finding 21.)
 - The sun flecks on the well's shaft wall (view 6) are stretched into streaks,
   because the pattern is read in the sun's plane and that wall is nearly edge-on
   to the sun.

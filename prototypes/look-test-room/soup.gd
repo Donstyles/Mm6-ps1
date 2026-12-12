@@ -38,10 +38,12 @@ var flecked: Dictionary = {}        # materials whose vertex alpha carries the s
 var sun := Vector3(-0.42, 0.74, 0.52).normalized()
 
 # Light ramp: multipliers on the tile's own colour.
-var deep_mul := Color(0.13, 0.16, 0.16)
-var shade_mul := Color(0.40, 0.51, 0.54)
-var light_mul := Color(1.04, 0.99, 0.88)
-var leaf_floor := Color(0.36, 0.46, 0.44)
+# Fifth pass: the shade was a clean blue-green against an orange light, the pairing of a
+# drawing. It is now a dim grey that leans a little cool, under a light that leans a little warm.
+var deep_mul := Color(0.14, 0.15, 0.15)
+var shade_mul := Color(0.43, 0.47, 0.475)
+var light_mul := Color(1.05, 0.98, 0.85)
+var leaf_floor := Color(0.36, 0.42, 0.37)
 var shade_at := 0.4
 var sky_gain := 0.5
 var sun_gain := 0.85
@@ -49,7 +51,7 @@ var bounce := 0.10
 # Sky that leaves stand in front of is not all lost: some comes through them, and comes
 # through green. Without this the floor of a closed wood bakes to black.
 var leaf_sky := 0.34
-var leaf_tint := Color(0.02, 0.055, 0.0)
+var leaf_tint := Color(0.03, 0.045, 0.0)
 
 # The hand that made the place was not steady: three sizes of wobble, in metres.
 var warp_default := 1.0
