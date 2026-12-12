@@ -1267,7 +1267,7 @@ choice; nothing here may depend on it.
 | The hand is Recovering | Hollow. Whether it shows how long is left, in at most four steps, is the HUD's to decide | Nothing | Low |
 | Hero ready | The shape is solid in one frame | A ready cue, at the hero's slot, different for each of the four so that the player knows whose it is without looking | High |
 | Up changed | The sign for "up" is on the new hero's plate in one frame, with the two buttons' glyphs beside it. With nobody up, no plate carries it | A soft tick when the player stepped or picked. Nothing when it changed because a hero acted: the act's own sound is enough | High to see, low to hear |
-| Press refused | The plate concerned steps once and the reason line says why | Interface foundation's refusal cue. For `nobody_ready`, a softer one | Medium |
+| Press refused | The plate concerned jolts once and the reason line says why | Interface foundation's refusal cue. For `nobody_ready`, a softer one | Medium |
 | A hero is barred, Down or raised | Conditions' and Heroes and party's own requirements. A raised hero's shape is hollow for `rise_time` | Theirs | |
 
 **What must be made**

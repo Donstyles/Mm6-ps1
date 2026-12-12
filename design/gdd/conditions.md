@@ -1158,7 +1158,7 @@ heard, not how the HUD lays it out.
 | A condition is renewed or replaced | The clock goes back to full; on replacement the pips change | The laying cue again | Medium |
 | A condition ends by time, rest or harm | The mark is gone in one frame; the portrait swaps back | A short release cue | Medium |
 | A condition is cured | The same, with a curing effect that belongs to the remedy or spell | The remedy's or the spell's own cue | Medium |
-| A cure was too strong for | The mark steps once and stays; the message line says the remedy was not strong enough | The refusal cue | High |
+| A cure was too strong for | The mark jolts once and stays; the message line says the remedy was not strong enough | The refusal cue | High |
 | A bearer gains `no_acts` | On a hero, the plate's action-state shape goes hollow with the barred mark over it, for as long as the mark is carried. On a creature, a held pose that belongs to Creature behaviour | Part of the laying cue | High |
 | A bearer is steadied | A small mark on the plate or above the creature for the whole of `bar_rest` | Nothing | Low |
 
@@ -1304,7 +1304,7 @@ Requirements on those screens:
 | Nothing is kept to happen when the world runs again | `design/gdd/game-flow.md` | Rule 14 | Rule dependency |
 | `party_walk_speed` and its floor | `design/gdd/party-movement-and-camera.md` | Rule 5; `walk_speed_base`, `walk_speed_min` | Data dependency |
 | The `cond.` group of text keys; a missing key shows itself | `design/gdd/interface-foundation.md` | Rules 32 and 34 | Data dependency |
-| Marks are pieces of the kit; target size; the barred mark; the message line; the interface steps | `design/gdd/interface-foundation.md` | Rules 6, 7, 9, 25 and 42 | Rule dependency |
+| Marks are pieces of the kit; target size; the barred mark; the message line; how the interface moves | `design/gdd/interface-foundation.md` | Rules 6, 7, 9, 25 and 42 | Rule dependency |
 | Groups and importance of the cues asked for; no warning loops; nothing by sound alone | `design/gdd/sound-playback-and-mix.md` | Rules 3, 5, 20 and 21 | Rule dependency |
 | Marks, portraits, motion and colourblind safety | `design/art/art-bible.md` | Sections 2, 4, 5, 7 and 9 | Rule dependency |
 | When a blow lays a condition; what `no_acts` and `no_spells` do to a hero; what a remedy costs to use | `design/gdd/hero-actions.md` | Rules 18, 20, 21 and 24 | Ownership handoff |

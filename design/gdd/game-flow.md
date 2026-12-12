@@ -726,7 +726,7 @@ it starts again.
 | Action | Max Input-to-Response Latency (ms) | Frame Budget (at 60fps) | Notes |
 |--------|-----------------------------------|------------------------|-------|
 | Any request that stops the world: press to the world holding still | 33 | 2 frames | The press is read in one frame and the change takes effect at the start of the next (rule 8). This is Game flow's own promise. |
-| Press to the screen being visible | 100 | 6 frames | Shared with Interface foundation, which owns how a screen appears and confirms the figure: the first step of a screen is drawn on the frame its mode takes effect (`design/gdd/interface-foundation.md`, rule 20). The world is already stopped while the screen arrives. |
+| Press to the screen being visible | 100 | 6 frames | Shared with Interface foundation, which owns how a screen appears and confirms the figure: the screen is drawn whole on the frame its mode takes effect (`design/gdd/interface-foundation.md`, rule 20). The world is already stopped while the screen arrives. |
 | Closing a screen to the world moving | 33 | 2 frames | With `resume_delay` at 0. |
 | A lost controller or window to the world holding still | 33 | 2 frames | From the frame Input and bindings reports it. |
 

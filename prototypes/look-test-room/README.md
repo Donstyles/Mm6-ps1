@@ -334,8 +334,8 @@ Of the fifth pass:
 - The moss on the small stone in the court's middle (view 2) reads as a noisy
   patch from close by.
 - The road under the closed wood is low in key throughout (view 7).
-- The art bible's Spring wood haze colours and its sentence on leaf masses no
-  longer match this place until the art bible is amended.
+- The art bible's Spring wood shadow tone (`#486058`) no longer matches this
+  place. Its haze and its foliage line were amended on 2026-12-12 to match.
 
 Of the approach (fourth pass):
 

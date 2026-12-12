@@ -162,10 +162,14 @@ These are my own readings of the pictures. The owner's eye decides.
 7. **A book page holds nine errands in the hand at 35 pixels,** and an entry of
    fifty-five words with two steps in the reading face at 28, with room left
    for about as much again.
-8. **The sizes are the document's.** At 1080 lines the reading face is drawn
-   with bodies of 30, 45 and 60 pixels (Standard, Large, Largest), notes and
-   reasons at Standard in the italic, and lettering cut in brass with capitals
-   18 pixels tall. Scaled down to 1280 by 720, all of it can still be read; the
+8. **The reading sizes are the document's; the hand's are not yet.** At 1080
+   lines the reading face is drawn with bodies of 30, 45 and 59 pixels
+   (Standard, Large, Largest; measured from the top of the tallest letter to
+   the bottom of the lowest), notes and reasons at Standard in the italic, and
+   lettering cut in brass with capitals 18 pixels tall. The document gives the
+   hand one size (capitals 9 units, 27 pixels); here its capitals are 28
+   pixels in a panel's choices and 22 to 26 in prompts, settings rows and the
+   book. Scaled down to 1280 by 720, all of it can still be read; the
    words cut on the rail's end straps are the smallest thing there (capitals 12
    pixels). I looked at a scaled-down copy and did not draw the pieces at that
    size. The captions on the kit sheet are the sheet's own and are smaller.

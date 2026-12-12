@@ -3,7 +3,7 @@
 > **Status**: Draft
 > **Owned By**: art-director
 > **Last Updated**: 2026-12-12
-> **Art Director Sign-Off (AD-ART-BIBLE)**: CONCERNS (accepted) 2026-12-08, for the text of that date. The amendment of 2026-12-10, the reading of six more reference images added to Section 9 on 2026-12-12 and "How a wood is lit" added to Section 2 on the same day are NOT ASSESSED: no art-director pass has been run on any of them.
+> **Art Director Sign-Off (AD-ART-BIBLE)**: CONCERNS (accepted) 2026-12-08, for the text of that date. The amendment of 2026-12-10, the reading of six more reference images added to Section 9 on 2026-12-12 and "How a wood is lit" added to Section 2 on the same day and the amendment of 2026-12-12 are NOT ASSESSED: no art-director pass has been run on any of them.
 
 `/art-bible` writes these nine sections in this order and replaces each
 section's `[To be designed]` line as that section is approved. A section still
@@ -54,21 +54,22 @@ between them.
 
 **What stands**: Principles 1 and 2; soft baked light (the owner's decision of
 2026-12-08); one colour map per surface with no normal, roughness, metal or
-height map; no light painted into a tile; the palette and its regions; the
-whole interface of Section 7, its lettering grid included.
+height map; no light painted into a tile; the palette and its regions. The
+interface of Section 7 stood here too, "its lettering grid included", until
+the amendment of 2026-12-12 below.
 
 **Not tested, so not ruled**: figures. The look test holds no hero, creature or
 townsperson. Section 5 and the figure budgets of Section 8 stand as written
 until a figure is built and shown to the owner.
 
-**Settled 2026-12-12** (it stood here as open): how the interface's 640 by 360
-lettering grid sits over a 960 by 540 world picture, which is one and a half
-times its size and not a whole multiple. The two are separate layers, each
-fitted to the screen in its own way: the world picture is smoothed up to the
-screen, and the interface is laid over it in whole-number units with hard
-edges (`design/gdd/interface-foundation.md`, rules 1 to 4). Decided by the
-authoring agent; the owner has not seen it as a picture, and Section 7's
-"to be confirmed on the first interface mock-up" still holds.
+**Settled 2026-12-12, and changed the same day** (it stood here as open): how
+the interface sits over a 960 by 540 world picture. The two are separate
+layers, each fitted to the screen in its own way: the world picture is
+smoothed up to the screen, and the interface is drawn over it smooth, at the
+screen's own resolution (`design/gdd/interface-foundation.md`, rules 1 to 4).
+The first answer gave the interface a 640 by 360 lettering grid in
+whole-number units with hard edges. The owner saw it on the first interface
+mock-up and rejected it; see the amendment of 2026-12-12 below.
 
 **Added 2026-12-12: the wooded approach.** The look test's fourth pass built
 a road through a closed wood to a lit gate, in answer to the six images the
@@ -76,6 +77,135 @@ owner sent that day (Section 9). What it found about a wood's light is in
 Section 2, "How a wood is lit", and what it found about roots is in Section
 3. These are the authoring agent's readings of its own pictures. The owner
 has been sent three of the pictures and has not answered.
+
+## Amendment of 2026-12-12: three more verdicts
+
+On 2026-12-12 the owner gave three verdicts: one on the first interface
+mock-up (`prototypes/interface-mockup/`, first version) and two on the look
+test's fourth pass. Their words:
+
+- "i dont like the UI. its not beaitiful and diagetic. doesnt fit the game
+  world. font too pixelated. not the style i was going for."
+- "the screenshots right now have a vague comic like feel to them which i dont
+  like."
+- "the flat bottom ivy decal doesnt work when its not touching the ground.
+  very noticable when you tile multiple of these on a wall"
+
+The first overrules rules **for the interface**, which the amendment of
+2026-12-10 had left standing. The second and third overrule rules for the
+world picture. Where a later passage of this bible still says otherwise, this
+amendment governs.
+
+**How the first verdict is read.** The first mock-up followed Section 7 to the
+letter: bitmap lettering on a 640 by 360 grid, and flat plates in Ink and
+Parchment with an Ink keyline. The verdict names the lettering ("too
+pixelated") and the whole look ("doesnt fit the game world"). "Diegetic" is
+read as *made of the things of the game's world*: an interface that looks as
+if the party's own joiner, brazier and scribe had made it. It is not read as
+an interface placed inside the 3D scene. The layout the owner decided on
+2026-12-08 (portraits at the bottom, a map at the top right, "some nice trims
+and buttons") describes pieces laid over the picture, and it stands. Both
+readings are the authoring agent's. The second mock-up was built on them and
+sent to the owner the same day. There is no answer yet.
+
+### The interface
+
+| Was | Now | Rests on |
+|---|---|---|
+| "Screen-space, not diegetic": flat, frontal plates | Still laid over the picture, and still nothing of it lives in the world: no bars above heads, no markers on the ground. But every piece is a made thing in the world's own materials: an oak board, old brass, iron nails, glass, leather, vellum. Each is painted under one light from the upper left and throws a soft shadow on what is under it | "not ... diagetic", "doesnt fit the game world" |
+| Bitmap lettering with hard edges on a pixel grid | Outline faces drawn smooth at the size they are shown: a pen hand, a title face, and a book face for reading, with its italic and its small capitals. No letter shows a pixel | "font too pixelated" |
+| Flat grounds in Ink or Parchment, with pale lettering on a dark plate as the main pair | Grounds are materials. The main pair is dark ink on vellum, as in a book. Lettering is also cut dark into brass that is kept bright. Pale lettering on a dark plate is no longer the main pair | "not beaitiful"; the mock-up, findings 1 and 9 |
+| An Ink keyline on every piece laid over the world | A piece is told from the world by its shadow and by its own edge of wood or metal. No keyline is drawn | Follows from made things. *The authoring agent's reading* |
+| Brass as a flat state colour | Brass is a metal that pieces are made of. Focus is a small brass hand beside the words, with the words in madder ink over one pen stroke. The same brass piece marks which hero is up | The mock-up, finding 2 |
+| "Woad and Madder are never lettering" | Madder is an ink: the line with focus, the first letter of a title, a small heading. On the mock-up's vellum it measures 5.4 to 1. Woad is still never lettering | The mock-up, finding 9 |
+| Marks as flat single-colour stencils | Marks are small made things: a shape of brass in a seat, a drop of red wax, a sign cut in metal, a pen stroke. What cannot be used is faded ink struck through with one stroke | The mock-up |
+| Portraits and item pictures painted at texel scale in at most 16 tones | Painted smooth, like a small panel painting, and framed. Outline-first stands: a hero is told by their outline before their face | "too pixelated", read across from lettering to pictures. *The authoring agent's reading; the owner has not named portraits* |
+| "The interface snaps and steps; it does not ease" | A change of state is still instant. A screen is drawn whole and settles into place in 150 ms or less, as a sheet is set down on a table. Still no fade, blur, bounce or overshoot | Follows from made things. *The authoring agent's reading; the owner has not named motion* |
+| Content on the pixel grid scales by whole numbers only | Pieces scale smoothly with the screen, so a sheet fills it in one direction on every display | `design/gdd/interface-foundation.md`, formula 1 |
+
+**What stands for the interface**: the owner's layout of 2026-12-08 and "No
+full opaque bands"; trim from the built-and-kept family and nothing from the
+grown family (Section 3); state carried by shape and never by colour alone;
+three voices for the lettering; no hero told by an assigned colour; every
+floor in Section 7's UX view for size, contrast and colourblind safety; and
+the whole of "Avoid, by name" and "Not the references' screen" in Section 9,
+read as below.
+
+**The interface palette** (Section 4) is now read as the middle tones of
+materials and inks, not as flat fills. Ink is the ink on vellum. Parchment is
+the vellum. Oak is the boards and frames. Brass is the metal. Madder is an
+ink, the wax and the blood. Woad is the mana. Ash is faded ink. The mock-up's
+tones are *starting figures*: vellum `#DBC9A1`, ink `#2B1D13`, note ink
+`#4C3928`, madder `#8F211A` and faded ink `#6B5740`. On that vellum they
+measure 10.0, 6.7, 5.4 and 4.2 to 1, and less toward a sheet's browned edge.
+Dark lettering cut in bright brass has not been measured, because the brass
+is a picture and not one tone.
+
+**"Not the references' screen" (Section 9), as it reads now.** Made things on
+textured grounds stand nearer to the reference game's screen than flat plates
+did, so that fence matters more now. The second mock-up's first pictures
+broke it, with oval portraits in brass rims, a small round gem beside each
+and a pair of upright vials, and they were sent to the owner before the fault
+was caught. They were redrawn and sent again.
+
+- Items 1, 3, 5, 6 and 11 stand as written.
+- Item 2: a jointed rectangle with chamfered corners stands, and so does "not
+  a photograph": the game's portraits are painted for it. "16-tone" is
+  withdrawn. The mock-up's portraits are stand-ins, public-domain paintings
+  from a museum's open collection.
+- Item 4: bars lie flat, with a different end shape and a fixed sign each. On
+  the mock-up they are glass tubes: round caps and a drop for blood, pointed
+  caps and a star for mana. "In a Parchment-toned trough" is withdrawn.
+- Item 7: "Flat grounds" is withdrawn. "No marble, veining or bevel" becomes:
+  no stone of any kind. Grounds are wood, vellum, leather and metal only.
+- Item 8 stands, and the mock-up does not yet meet it: its row of four is two
+  thirds of the screen wide. The HUD's design must draw the four together.
+- Item 9: the map is not an arch and has no stained glass. On the mock-up it
+  is a round sheet of vellum in a brass ring (*proposal*).
+- Item 10: buttons are not gold ovals and not book spines. On the mock-up they
+  are square brass key tiles with a letter or a word cut in (*proposal*).
+- "Blackletter and gold title lettering" stays on the avoid list. The
+  mock-up's stand-in title face is a broken pen hand that leans toward
+  blackletter. The game's own title face must be chosen clear of it.
+- The test at the foot of that list, the interface shown with the picture
+  covered, has not been run on the second mock-up.
+
+Of the five things in the owner's lettering references that Section 7 did not
+take, two are taken now: textured grounds, and red, as madder ink. Three are
+still not taken: blue for a name, yellow for headings and numerals, and
+blackletter.
+
+**What this costs.** A flat plate was a rectangle and a colour. Every piece is
+now a small painting, in every state it has, and each ground must be made to
+fit any size without its grain being stretched. Section 8 has no budget for
+this yet.
+
+### The world picture
+
+The look test's fifth pass laid its own views beside `references/pasted-3.jpg`
+and `references/pasted-11.jpg` to find what read as a drawing (look test,
+findings 18 to 21). These are the authoring agent's readings. The owner has
+been sent the fifth pass's pictures and has not answered, so whether they
+answer the verdict is not known.
+
+| Was | Now | Rests on |
+|---|---|---|
+| Spring wood haze `#B8D0C8` to `#D8E8E0`, a mint pair, over a blue-green shade and an orange light | A warm grey haze, `#B0B6A7` near to `#D4D7C9` far. The shade is a dim grey that leans cool, and the light leans warm. No region sets a blue-green shade against an orange light: that is an illustration's colour scheme (*starting figures from the look test*) | "a vague comic like feel"; finding 18 |
+| (no rule) | Colour is low. A wood is brown, olive and grey before it is green, and grass, moss, leaves and haze never share one green | Finding 18 |
+| World tiles "corrected to the region's palette" (2026-12-10), with no word on how | A tile keeps the grit of its photograph. It is scaled down with a filter that keeps edges and graded last, with its brightness and contrast measured on the finished tile. A tile that is one clean tone is a fault | Finding 19 |
+| "Leaf masses of many small leaves with soft-edged cut-outs" (2026-12-10) | Fewer and larger leaves on boughs. A leaf has a shape, a lighter and a darker half, and a twig to sit on, and a spray's outline is leaf tips and gaps. Round leaves and flat-coloured leaves are not used. A ground fern is a frond with leaflets, never a broad blade | Finding 20 |
+| (no rule) | Climbing growth is drawn stems first and has no outline. Only a clump that stands on the ground may end at the edge of its texture. Every other clump is ragged on all sides, so it can lie anywhere on a wall and over its neighbours. One clump is never repeated across a wall: at least three different ones take turns | "the flat bottom ivy decal doesnt work when its not touching the ground"; finding 21 |
+
+**What is rewritten to match**: the Spring wood's haze in Section 4's table of
+regions, and the foliage line in Section 6.
+
+**What is marked at its heading and not yet rewritten**: Interface shape
+grammar (Section 3), Interface palette and Measured (Section 4), the whole of
+Section 7, and "Not the references' screen" (Section 9).
+
+**Not ruled**: the Spring wood's shadow tone in Section 4 is still the
+blue-green `#486058`. The look test no longer uses it, and no figure has been
+taken to replace it.
 
 ## 1. Visual Identity Statement
 
@@ -507,6 +637,13 @@ says choose the signature.
 
 ### Interface shape grammar
 
+> **Amended 2026-12-12.** "Flat, frontal and square-on" is overruled: the
+> pieces are made things with thickness, painted under one light; see the
+> amendment of that date at the head of this bible. The built-and-kept family,
+> no grown ornament, and state carried by shape all stand. On a made thing,
+> solid is a piece in its seat or a tube that is full, and hollow is an empty
+> seat or an empty tube.
+
 The interface echoes the world, in one register only: built and kept. Panels are
 jointed rectangles with chamfered corners: worked, worn and maintained, because
 the party's kit is the one thing in the kingdom the party itself keeps. It takes
@@ -609,7 +746,7 @@ A region is one season under one weather at one fixed hour.
 | Region | Season, weather, hour | Haze, near to far band | Shadow tone: the deepest shade (as seen on Lichen grey) | Leading growth |
 |---|---|---|---|---|
 | Sanctuary (season proposed) | Late summer, clear, early evening | `#E8D8A8` to `#F0E8D0`, thin | `#505860` | Deep tended green with Ochre |
-| Spring wood | Spring, clear, mid-morning | `#B8D0C8` to `#D8E8E0` | `#486058` | Yellow-green `#88A838` |
+| Spring wood | Spring, clear, mid-morning | `#B0B6A7` to `#D4D7C9` (amended 2026-12-12; was `#B8D0C8` to `#D8E8E0`) | `#486058` (not ruled; see the amendment of 2026-12-12) | Yellow-green `#88A838` |
 | Autumn wood | Autumn, overcast, afternoon | `#D8B880` to `#E0D0B0` | `#605040` | Rust `#B06828` |
 | Winter pass | Winter, clear, low noon | `#B8C8D8` to `#E0E8F0` | `#485870` | Grey-green; snow stays off pure white |
 | Enclosed ground | The season above; no sky | None: distance falls to the shadow tone | `#283028` | Whatever falls in |
@@ -629,6 +766,14 @@ from its air and shadow, this says choose air and shadow.
 *Serves*: Pillar 1, One Place, Folded.
 
 ### Interface palette
+
+> **Amended 2026-12-12.** The seven colours stand as the middle tones of
+> materials and inks. Overruled: flat fills (way 2), the Ink keyline (way 3),
+> pale lettering on dark plates as the main pair, Brass as a state colour
+> only, and "Woad and Madder are never lettering" for Madder. See the
+> amendment of that date at the head of this bible. The interface figures
+> under "Measured" below are for the flat palette and no longer describe the
+> pieces.
 
 | Colour | Hex | Role |
 |---|---|---|
@@ -963,9 +1108,16 @@ concept forbids normal maps and high-resolution textures outright.
   deepens toward the region's shadow tone in recesses and where things meet the
   ground, and it holds no shadow designed as a hard-edged shape.
 - Growth creeping over stone is a blended edge, carried by the vertex weights.
-- Foliage is leaf masses of many small leaves with soft-edged cut-outs, turned
-  to face the eye so a crown never shows a card edge-on. A leaf is never lit
-  darker than open shade, or the inside of a crown goes black.
+- Foliage is boughs that fork into twigs set with leaves, on soft-edged
+  cut-outs turned to face the eye so a crown never shows a card edge-on. A
+  leaf has a shape and a lighter and a darker half; a spray's outline is leaf
+  tips and gaps. A leaf is never lit darker than open shade, or the inside of
+  a crown goes black. (Amended 2026-12-12; it read "leaf masses of many small
+  leaves".)
+- Climbing growth is drawn stems first and has no outline. Only a clump that
+  stands on the ground may end at the edge of its texture; every other clump
+  is ragged on all sides. One clump is never repeated across a wall. (Added
+  2026-12-12.)
 - Water is a flat band in a lighter step of the region's haze hue. It is never
   mirror-like. (Not ruled on. The look test's pool and well water were shown to
   the owner and drew no comment.)
@@ -1040,6 +1192,16 @@ Gate.
   the difference is recorded for the owner's eye.
 
 ## 7. UI/HUD Visual Direction
+
+> **Amended 2026-12-12.** The owner rejected the first interface mock-up, which
+> followed this section. Overruled, in both views and in "Where the two views
+> disagree": lettering on a pixel grid and the four bitmap faces; flat plates
+> and flat grounds; marks as flat stencils; pictures at texel scale in 16
+> tones; "snaps and steps"; scaling by whole numbers only; and the decision
+> under disagreement 1, "lettering is drawn on a pixel grid". What takes their
+> place is in the amendment of that date at the head of this bible and in
+> `design/gdd/interface-foundation.md`. The layout, the three voices, state by
+> shape and every floor in the UX view stand.
 
 This section holds two views written separately, then the points where they
 disagree. Sizes are given in display pixels on a 1080-line screen and scale in
@@ -1750,6 +1912,9 @@ the same broad arrangement as the screenshots with their frame taken away, so
 each piece must be plainly this game's. These hold together; no one of them is
 enough. Items marked *proposal* are the art director's and have not been seen by
 the owner as a picture.
+
+> **Amended 2026-12-12.** Items 2, 4, 7, 9 and 10 are read as the amendment of
+> that date at the head of this bible sets out. The rest stand as written.
 
 1. No frame, no column, no strip. The picture runs to every edge of the screen
    and shows between the pieces (the owner's decision).
