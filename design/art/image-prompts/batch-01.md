@@ -56,7 +56,13 @@ The attached picture is an oil portrait on an oak panel in the manner of a sixte
 ```
 
 ```
-The attached picture is an oil portrait on an oak panel in the manner of a sixteenth-century Northern European panel painting. Paint this same picture again, keeping the same sitter, the same clothes and headwear, the same crop, the same dark background, the same soft light from the upper left, the same muted colours, brushwork and cracked varnish. Change only the face and the set of the head: unconscious, eyes closed, head fallen forward and to one side, face slack. No lettering, no signature, no frame, no border.
+The attached picture is an oil portrait on an oak panel in the manner of a sixteenth-century Northern European panel painting. Paint this same picture again, keeping the same sitter, the same clothes and headwear, the same crop, the same dark background, the same soft light from the upper left, the same muted colours, brushwork and cracked varnish. Change only the face and the set of the head: knocked unconscious, eyes closed, head fallen forward and to one side, face slack, and a black eye on the eye nearer to us: the lid swollen shut, a dark purple-brown bruise round the whole eye socket and onto the cheekbone, yellowing at its edge, broad and dark enough to be seen plainly when the picture is shown very small. The bruise is painted soberly in the same old manner as the rest of the face. No blood, no cuts, no wounds. No lettering, no signature, no frame, no border.
+```
+
+The fallen face carries a black eye (the owner, 2026-12-12: "Needs a black eye"). If a fallen face was already made without one, this mends it, in a new chat with that picture attached:
+
+```
+The attached picture is an oil portrait on an oak panel in the manner of a sixteenth-century Northern European panel painting, showing an unconscious sitter with closed eyes and the head fallen to one side. Paint this same picture again, keeping everything as it is: the same sitter, the same pose and fallen head, the same clothes and headwear, the same crop, the same dark background, the same soft light from the upper left, the same muted colours, brushwork and cracked varnish. Change one thing only: give the sitter a black eye on the eye nearer to us: the lid swollen shut, a dark purple-brown bruise round the whole eye socket and onto the cheekbone, yellowing at its edge, broad and dark enough to be seen plainly when the picture is shown very small. The bruise is painted soberly in the same old manner as the rest of the face. No blood, no cuts, no wounds. No lettering, no signature, no frame, no border.
 ```
 
 We name the six files `rest`, `acting`, `hurt`, `ailing`, `addled` and `down`.
