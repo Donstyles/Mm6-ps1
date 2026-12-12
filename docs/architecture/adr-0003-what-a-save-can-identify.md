@@ -177,7 +177,7 @@ edited the world in fifteen ways and loaded the save into each. Measured:
    place that is not loaded is still held. The store is not always current: one-off facts (a door
    opened, a chest emptied, a creature killed for good) are written to it when they happen, but
    continuous values (where a creature stands, a hero's health) live in their owning systems and
-   reach the store only at the collect step just before a save (Decision 12). A record is `{kind, place, kept, rest, unload}`: the kind
+   reach the store only at a collect step, run just before a save and before a place unloads (Decision 12). A record is `{kind, place, kept, rest, unload}`: the kind
    the thing has, the place it is in now (for a placed thing, its id's place; for others, set by
    the owning system, for example where a dropped item lies or a follower stands), and one table
    of fields per class.
@@ -496,7 +496,11 @@ edited the world in fifteen ways and loaded the save into each. Measured:
       registration), so it is in the snapshot (Decision 10).
     - **The collect step.** Before `SaveFile.write`, the continuous values are collected from
       their owning systems into the store at one step between frames, in a fixed order, while the
-      world is stopped; one-off facts are already in the store. **`write` assumes the store is
+      world is stopped; one-off facts are already in the store. The same collect also runs
+      before a place unloads, in play or at the start of a load, so that kept values of things
+      in that place are in the store before the things are freed (the architecture document,
+      § 5.3 and § 6.8; asked by its second review, 2026-12-12). That is the first of the two
+      things named above, and the architecture document has chosen it. **`write` assumes the store is
       whole when it is called**, and that nothing changes it during the write. The collect step,
       its order and which systems write through are the save system's (27), not this record's.
       This record's checks (`set_field` refusing a bad value, the save refusing a bad value that
@@ -976,3 +980,7 @@ notes, both written into Decision 10 the same day: a step states its conversion 
 field, and clamping is never the default (it would make two identifiers equal); a step makes a
 seed from the table it is given or from a checksum passed to it by name, because a step does
 not see the header.
+
+Ask 4 of the architecture document (2026-12-12, after its second review): Decision 1 and
+Decision 12 now say the collect step also runs before a place unloads. No decision changed;
+the spike was not run again for a change of words.
