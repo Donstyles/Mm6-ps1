@@ -420,8 +420,9 @@ What was not known until measured on 2026-12-12:
    plain copy for far ground is added only if Verification Required 1 shows the shaded ones
    cost too much.
 
-6. **Only movers cast, and only the sun's shadow exists.** Every mesh the place bake makes has
-   shadow casting off. A creature and a townsperson have it on. A shot, a thrown or a dropped
+6. **Only movers cast, and only the sun's shadow exists.** A cell's mesh and a baked-style
+   part's mesh, which the place bake makes, have shadow casting off; a mover-style part's mesh
+   casts (below). A creature and a townsperson have it on. A shot, a thrown or a dropped
    thing casts only if its smallest width is at least `shadow_min` (ruling R80; Combat
    presentation owns the knob, 0.15 m to start). Its smallest width is the least extent of its
    mesh's box in the mesh's own axes. So an arrow or a bolt casts nothing, and a stone 0.2 m
@@ -433,7 +434,8 @@ What was not known until measured on 2026-12-12:
    place that moves (ADR-0001's lift, gate or wall that opens) is one of two things and never
    both: *baked*, when it shades the bake, casts no engine shadow and leaves its baked shade
    behind when it moves; or a *mover*, when it is left out of the bake's rays and casts the
-   engine shadow. ADR-0001's place script marks which (`part(..., shades)`). This record's advice is mover for
+   engine shadow, so its mesh has casting on (ADR-0001 says whether its bake writes the flag or
+   its loader sets it). ADR-0001's place script marks which (`part(..., shades)`). This record's advice is mover for
    anything the sun reaches. No dynamic light casts a shadow.
 
 7. **The shadow falls only where the bake found sun, fades with the haze, and a patch stands in
@@ -805,11 +807,23 @@ What was not known until measured on 2026-12-12:
       things that are not rooms (a map view, a first-person hand, a debug view). Rooms use
       layers 2 to 19: 18 layers. The world camera's cull mask holds every room layer and any
       held-back layer it draws. The sun's cull mask holds every layer.
+    - **Lit means grounded.** Here and in ADR-0001, a *lit* mesh is a grounded one (Decision 5),
+      the only kind a dynamic light can change. A plain surface takes no light, so its layer
+      decides only which cameras draw it. A plain surface built under no room takes the place's
+      haze colour (Decision 7), and ADR-0001 names the layer it sits on, one the world camera
+      draws.
     - **Finding the room a point is in.** The place script declares each room's boxes (one or
       more axis-aligned boxes a room). A triangle belongs to the room it is built under, and a
       wall between two rooms is built once from each side. Where boxes of two rooms overlap,
-      `room_at` returns the room declared first, and the bake warns of every overlap larger than
-      `room_overlap_warn` (render data, 0.5 cubic metres). ADR-0001's bake writes room extents for each cell (its
+      `room_at` returns the room declared first, with one exception: an open-air room (ADR-0001's
+      `outdoors`) always resolves last, whatever order it was declared in, so its boxes may lie
+      over every building without being carved around it. The bake warns of every overlap
+      larger than `room_overlap_warn` (render data, 0.5 cubic metres) between two rooms that are
+      not open air; overlaps with the open air are not counted. ADR-0001 will enforce a bake
+      test: every grounded triangle's room is checked against `room_at()` with the code the game
+      uses (at the triangle's middle, nudged inward), and the bake fails where they differ and
+      reports a triangle in no room, so a mover and the floor under it always take the same
+      room (Validation Criterion 21 (e)). ADR-0001's bake writes room extents for each cell (its
       64 m cell, the unit of loading): a cell wholly inside one room holds that room's number; a
       cell shared by rooms holds a list of boxes (axis-aligned; a room may have several), each
       with its room, and an index of 8 m columns listing the boxes that touch each column. The
@@ -849,16 +863,53 @@ What was not known until measured on 2026-12-12:
       fixed 8 m: the party's light belongs to 11 Spells and schools, and the light spike's torch
       had range 10). The bake colours rooms with it, and the light code asserts that every
       `omni_range` it sets is at most that figure, so a later spell with a longer reach fails
-      loudly instead of quietly breaking the colouring. Let N(X) be room X together
-      with every room joined to X by an opening, every door counted open. Let d(P, Q) be the
-      least straight-line distance between two rooms' boxes, through walls. Rooms X and Z may
-      share a layer only if d(P, Q) ≥ R for every P in N(X) and every Q in N(Z). Reason: a light
-      standing in any room of N(X) can carry X's layer, and lights everything on that layer
-      within R of it, through walls. The colouring always counts every door as open, so a door
-      shutting never changes the layers.
+      loudly instead of quietly breaking the colouring. By the mask rule, a light carries room
+      X's layer when it stands in X, or when it stands in a room P joined to X by an opening o
+      and is within its reach, so within R, of o. Let d(A, B) be the least straight-line
+      distance between two things (a room's boxes, an opening's rectangle), through walls.
+      Rooms X and Z may share a layer only if all three hold:
+      (i) d(X, Z) ≥ R;
+      (ii) for every opening o of X into a room P: d(P, Z) ≥ R, or d(o, Z) ≥ 2R;
+      (iii) the same with X and Z swapped.
+      Reason: a light carrying X's layer lights everything on that layer within R of it, through
+      walls, and the rest of that layer is Z's surfaces and the movers standing in Z. A light in
+      X is at least R from Z by (i). A light in P is at least R from Z when d(P, Z) ≥ R;
+      otherwise it is within R of o, so at least d(o, Z) − R ≥ R from Z. (iii) does the same
+      for lights carrying Z's layer. No room is special by name: the open air is a room like
+      any other. The colouring always counts every door as open, so a door shutting never
+      changes the layers. The rule is safe, not tight: the exact test is the distance from Z to
+      the part of P within R of o, and (ii) stands in for it because boxes and rectangles give
+      it cheaply.
+    - **Why the second form's test is dropped.** It asked d(P, Q) ≥ R for every P in X's group
+      (X and the rooms joined to it) and every Q in Z's. A light in Q carries X's layer only if
+      Q is joined to X, and then (ii) tests it; otherwise none of the layers it carries is X's,
+      and the pair tests of those rooms already cover it. So P against Q
+      protected nothing. It also counted a light anywhere in P, where only one within R of the
+      opening carries X's layer. With the open air as a room it was ruinous: every house with a
+      door outside has the open air in its group, 0 from the open air in the other's group, so
+      no two such houses could share (ADR-0001's review, finding 1).
+    - **Worked example: a street.** R = 10 m. Twenty one-room houses stand in a row, each 8 m
+      along the street, 8 m deep and 3 m high, 4 m apart, so one every 12 m. Each has one door,
+      1 m wide and 2 m high, in the middle of its street face, opening to the open air, whose
+      boxes cover the street and touch every house. Houses i and j are 12|i − j| − 8 m apart:
+      4 m next door, 16 m two along, so (i) holds from two along. For (ii), the open air is 0
+      from every house, so a house's door must be at least 20 m from the other house: 7.5 m
+      next door, 19.5 m two along, 31.5 m three along. So two houses share only when three or
+      more apart: three layers for the houses (house i takes i mod 3) and one for the open air,
+      4 in all. The second form's test gave 21, every house a layer of its own and the open air
+      one more, and failed the bake. Worked out with a short script, not run in the engine.
+    - **M4 still holds.** The rule decides only which rooms share a layer; the mask rule and a
+      mover's layer are unchanged. M4's three rooms each had a layer of their own, so its
+      figures stand: no pop at the doorway, the leak through the shared wall, 0 in the room
+      with no opening. M4 did not test two rooms sharing a layer; Validation Criterion 24 does.
     - **More rooms than layers.** Layers are reused under that rule. That 18 is enough for the
       largest place is not shown by any spike: the bake reports how many it used and fails a
-      place that needs more than 18 (Validation Criteria).
+      place that needs more than 18 (Validation Criteria 14 and 24). A dense town can still run
+      out: houses whose doors are within 2R of each other, or a block of many small rooms. The
+      remedies, in order: a lower `room_light_reach_max` for that place (a figure of its own in
+      the render data, at most the global one, which shortens every light's reach there, the
+      party's included); then fewer enterable rooms near each other (a room seen only through
+      a window becomes part of the open air or of the room it opens on).
     - Nothing else in the engine does this job: `OmniLight3D` has no occluder or portal,
       `distance_fade` fades by distance to the eye, and `light()` cannot tell which light it is
       lighting from, so a shader-side room test is not possible (light spike, L5).
@@ -871,20 +922,21 @@ haze, `s` in `CUSTOM0.r` with `sun_share_edge`, the shader named on every surfac
 casting, baked and mover parts, one direction between the two records). The third form asks
 these changes to ADR-0001 as it is written now. The second form's row on 8 m pieces is dropped
 (Decision 4: they guard nothing), and the rows after it are numbered again. Row 10 is pending:
-it names a decision still to be made, due before Milestone 3.
+it names a decision still to be made, due before Milestone 3, and ADR-0014 (architecture § 15)
+makes it.
 
 | # | Where in ADR-0001 | Change | Why |
 |---|---|---|---|
 | 1 | Constraints, third item ("Surfaces a mover's shadow can fall on are shaded and take nothing from the engine's light but that shadow; the rest are unshaded"), and the same words in GDD Requirements Addressed ("baked light on unshaded materials") and Alternative 5 ("vertex light on unshaded") | "Grounded surfaces are shaded: they take the place's sun, which carries the bake, the haze, a mover's shadow and the shade patch, and the dynamic lights of ADR-0002 Decision 4. Plain surfaces are unshaded" | Decisions 4, 5 and 7 |
 | 2 | Decision 7, the manifest; Implementation Guidelines, "The sun's direction ... must be written to the manifest" | The manifest gives the sun's direction for every place, indoors and under ground too, as the bake used it; where no sun reaches, `s` is 0 on every vertex and the direction is still written. The manifest carries no switch for the sun or its shadow: both are always on | Decision 4: the bake is drawn only through the sun's call of the light function (light spike, Against ADR-0002 item 7) |
-| 3 | Decision 2 (what the layout holds) or Key Interfaces, `PlaceBuilder`; Decision 6's list; Decision 7, the manifest | Add rooms: the builder gains `room(name)`, under which geometry belongs to that room, and `opening(room_a, room_b, door := "")`, where `door` is the placement id of a part that closes it. The place script must call `room()`: rooms are not guessed from the geometry. A triangle belongs to the room it is built under; a wall between two rooms is built once from each side, so each room has its own face of it. A lit world mesh never holds two rooms. The bake gives each room one of the 18 room layers (2 to 19; layers 1 and 20 are held back) by ADR-0002 Decision 12's rule: rooms X and Z share a layer only if every room in X's group (X and the rooms joined to it by an opening) is at least R from every room in Z's group, through walls, where R is `room_light_reach_max` from the render data, and every door counts as open. It sets each lit mesh's layers to its room's; it fails a place that needs more than 18 and reports how many it used. The manifest lists each room with its layer and its openings | Decision 12. Light spike, L5; joined spike, M4 |
-| 4 | Key Interfaces, `PlaceBuilder`, `room()`; Decision 6's list; Decision 7, the manifest | The place script declares each room's boxes: one or more axis-aligned boxes for a room, given with `room()`. Where boxes of two rooms overlap, `room_at` returns the room declared first, and the bake reports every overlap larger than `room_overlap_warn` (render data, 0.5 cubic metres) as a warning. Add room extents for each cell from those boxes: a cell wholly inside one room holds that room's number; a cell shared by rooms holds a list of axis-aligned boxes, each with its room (a room may have several), and an index of 8 m columns listing the boxes that touch each column. The game's `room_at(point) -> int` reads them | Decision 12. Joined spike, M4 (b): 0.14 to 0.74 us a lookup in GDScript |
-| 5 | Decision 8, parts | A mover part takes the layer of the room it stands in, like any mover. A baked part that stays in its room takes its room's layer like any baked mesh. A part that travels between rooms (row 9), baked or mover, takes the layer of the room it stands in, set at run time like a mover's from `room_at()` at the part's origin: the layer changes in the frame `room_at()` there returns another room. A part whose origin stands in the opening between two rooms takes the room `room_at()` returns there (the room whose box holds the point, the first declared where two overlap, Decision 12); a light in either room already holds the other in its mask within reach, so the part is lit from both sides as it crosses (ADR-0001's ruling, taken here) | Decision 12 |
+| 3 | Decision 2 (what the layout holds) or Key Interfaces, `PlaceBuilder`; Decision 6's list; Decision 7, the manifest | Add rooms: the builder gains `room(name)`, under which geometry belongs to that room, and `opening(room_a, room_b, door := "")`, where `door` is the placement id of a part that closes it. The place script must call `room()`: rooms are not guessed from the geometry. A triangle belongs to the room it is built under; a wall between two rooms is built once from each side, so each room has its own face of it. A lit world mesh never holds two rooms. The bake gives each room one of the 18 room layers (2 to 19; layers 1 and 20 are held back) by ADR-0002 Decision 12's rule: rooms X and Z share a layer only if they are at least R apart, and each opening of either, into a room P, either has P at least R from the other room or lies at least 2R from it, through walls, where R is `room_light_reach_max` from the render data, and every door counts as open. No room is special by name. It sets each lit mesh's layers to its room's; it fails a place that needs more than 18 and reports how many it used. The manifest lists each room with its layer and its openings | Decision 12. Light spike, L5; joined spike, M4 |
+| 4 | Key Interfaces, `PlaceBuilder`, `room()`; Decision 6's list; Decision 7, the manifest | The place script declares each room's boxes: one or more axis-aligned boxes for a room, given with `room()`. Where boxes of two rooms overlap, `room_at` returns the room declared first, except that an open-air room always resolves last, whatever its order; the bake reports every overlap larger than `room_overlap_warn` (render data, 0.5 cubic metres) between two rooms that are not open air as a warning. The bake checks every grounded triangle's room against `room_at()` and fails where they differ (Decision 12). Add room extents for each cell from those boxes: a cell wholly inside one room holds that room's number; a cell shared by rooms holds a list of axis-aligned boxes, each with its room (a room may have several), and an index of 8 m columns listing the boxes that touch each column. The game's `room_at(point) -> int` reads them | Decision 12. Joined spike, M4 (b): 0.14 to 0.74 us a lookup in GDScript |
+| 5 | Decision 8, parts | A mover part takes the layer of the room it stands in, like any mover. A baked part that stays in its room takes its room's layer like any baked mesh. A part that travels between rooms (row 9), baked or mover, takes the layer of the room it stands in, set at run time like a mover's from `room_at()` at the part's origin: the layer changes in the frame `room_at()` there returns another room. A part whose origin stands in the opening between two rooms takes the room `room_at()` returns there (the room whose box holds the point, the first declared where two overlap and the open air last, Decision 12); a light in either room already holds the other in its mask within reach, so the part is lit from both sides as it crosses (ADR-0001's ruling, taken here) | Decision 12 |
 | 6 | Decision 6's list, the bullet on `s` | No change for the shade patch: it reads `s` and the face's normal, which the bake already writes; the movers' feet come from the game at run time | Decision 7 |
 | 7 | Key Interfaces, `PlaceBuilder`, the `sprite` call; Decision 6's list | `spatial_env_sprite` is now grounded: the bake writes `s` in `CUSTOM0.r` on a sprite's vertices like any grounded surface, and the builder winds each sprite quad with its front face toward the eye (the face its view-space normal (0, 0, 1) names). Wound the other way it draws the same but takes no light (light spike, L3: +0.0) | Decision 5 |
 | 8 | Decision 6's list; the findings on packing (`ARRAY_FLAG_COMPRESS_ATTRIBUTES`); Validation Criteria | Add: grounded meshes carry normals. The packing flags are checked against the picture test with `CUSTOM0` and the normals in place; a flag that changes the picture, or leaves a mesh that cannot be read back, is not used on grounded meshes | Dynamic lights use the normal (`facing`) and the shade patch uses its height (Decision 7). ADR-0001 records that a packed mesh with no normals cannot be read back. Not measured |
 | 9 | Decision 7, the manifest; the place's haze figures; Key Interfaces, `PlaceBuilder`, `room()` | Add: the place script gives a room its own haze colour, or the room takes the place's. The manifest keeps one set of haze distance figures and one haze colour for the place. The bake writes the haze colour per vertex into `CUSTOM0.gba` (`CUSTOM0.r` keeps `s`) on every lit world mesh, plain surface and part, and on the vertices of a MultiMesh of lit world things, from its room; one in no room, and every outdoor one, takes the place's colour. `CUSTOM0` becomes RGBA float (`Mesh.ARRAY_CUSTOM_RGBA_FLOAT`, shifted into the format flags by `Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT`): r is `s`, gba the haze colour, 16 bytes a vertex against 4 for `s` alone, 12 more (measured by ADR-0001, probe-0001); RGBA half is the first saving to try, 8 bytes a vertex (measured there), and whether it keeps the look is not measured, and Validation Criterion 20's packing test covers the format. The place script declares each opening's rectangle (centre, normal, two axes in its plane and two half-sizes), between two rooms or between a room and the outdoors; row 3's `opening()` gains it. Across an opening between two rooms whose colours differ, the colour fades over `haze_blend` (4 m, render data) on the darker room's side, by ADR-0002 Decision 7's formula (depth over `haze_blend`, sideways and upward fall-off over `haze_blend_side`, which starts at 4 m; a point behind the opening's plane takes none; several openings summed and divided by max(1, the sum of weights)). The bake cuts every triangle within reach of an opening along the planes Decision 7 names, leaves no edge longer than `haze_fade_edge` (0.7 m) beside or above an opening, and writes the colour at every vertex from the formula, using the same code as ADR-0002's `haze_colour_at()`. No world mesh carries an instance uniform. A part that travels between rooms (a lift, a gate swinging from a dark room into a lit one) is declared so by the place script, is not baked with a haze colour, and takes the instance uniform from `haze_colour_at()` like a mover, and its light layer from the room it stands in (row 5); a part that stays in its room keeps its baked colour and its room's layer. A dungeon's or a covered part's haze colour is dark. Fallback if the look fails: one colour for a place, and a covered part that needs its own becomes a place of its own | Decision 7. Joined spike, M1: under the day's bright haze a dark covered part's shade patch keeps 0.84 at the feet instead of about 0.41; M5: with a dark room colour it keeps 0.38, and the per-vertex fade turns the seam into a gradient |
-| 10 | Pending: ADR-0001's revision, or a record of its own, before Milestone 3 | Decide how a figure, and a see-through fight card, gets its baked light: a grid of light samples, or the light of the nearest ground. Decide with it whether a figure takes other movers' shadows | Decision 5 (the mover shader and the see-through card take baked light handed in); Consequences. Blocks the mover shader and the fight cards |
+| 10 | Pending: ADR-0014 answers it (architecture § 15), before Milestone 3 | Decide how a figure, and a see-through fight card, gets its baked light: a grid of light samples, or the light of the nearest ground. Decide with it whether a figure takes other movers' shadows | Decision 5 (the mover shader and the see-through card take baked light handed in); Consequences. Blocks the mover shader and the fight cards |
 | 11 | Implementation Guidelines | Add: "A place's fires, braziers and lit windows **must** be baked into its light, with plain glow cards where they show. The bake **must never** put an engine light into a cell" | Decision 4 |
 
 ### Architecture Diagram
@@ -1066,7 +1118,8 @@ Colour and the renderer
 
 Light and shadow
 
-- A baked world mesh must never cast a shadow. A grounded shader must switch ambient light and
+- A cell's mesh and a baked-style part's mesh must never cast a shadow; a mover-style part's
+  mesh must cast it (Decision 6). A grounded shader must switch ambient light and
   highlights off (`ambient_light_disabled`, `specular_disabled`) and must take its light only
   through the shared `light()` function.
 - The bake and the haze must be added in the sun's call of `light()`, never through `EMISSION`.
@@ -1394,8 +1447,8 @@ Housekeeping
   says so.
 - **Rooms become part of every place.** The bake must know rooms, openings and room extents,
   colour the rooms into 18 layers, and the game must set each light's and each mover's layers
-  as they move. A place that needs more than 18 layers fails its bake until it is split or its
-  rooms are merged.
+  as they move. A place that needs more than 18 layers fails its bake until a lower reach is
+  set for it, its rooms are merged, or it is split (Decision 12).
 - **The light count has no safety net.** If the game ever lets a ninth light live with the limit
   at 8, one light is silently left out, and pops in when another ends (Decision 4). The count
   in the game code, and Validation Criterion 13, are the only guard.
@@ -1687,7 +1740,9 @@ What has and has not been measured is listed once, in Last Verified.
     `haze_colour_at()` within 2 in 255 on a floor beside a door at x = 0.5, 1.5 and 3 m, and at
     one wall corner (x = y = 1 m); and, at one point where two openings' reaches overlap, beyond
     the bend where the sum of w passes 1, within 4 in 255. Measured on llvmpipe: (b) only, in
-    one scene; (a), (c) and (d) not run.
+    one scene; (a), (c) and (d) not run. (e) ADR-0001's bake test of every grounded
+    triangle's room against `room_at()` passes on every place, and a fixture with a floor built
+    under the wrong room fails the bake. Not run.
 
 22. **No engine time.** A grep of the project's `*.gdshader` and `*.gdshaderinc` files for the
     word `TIME` finds nothing (the architecture's CI grep, a word match). With the world held
@@ -1696,6 +1751,12 @@ What has and has not been measured is listed once, in Last Verified.
 23. **The render data.** `assets/data/render/render_knobs.json` loads through the data loader
     at Boot and passes its schema (ADR-0007); a value out of range is handled as ADR-0007 says,
     and the `ValidationReport` lists it. Not run.
+24. **Rooms sharing layers.** (a) Decision 12's street, 20 one-room houses each with a door to
+    the open air, R = 10 m: the bake reports the count, 4, and with a light in the open air 1 m
+    from house 0's door, the floor of house 3, which shares house 0's layer, changes by 0
+    pixels. (b) A fixture that must fail: 19 rooms 2 m across in a block of 5 by 4 (one place
+    empty), with R = 10 m, so every pair is within R: the bake reports 19 and fails the place.
+    Worked out, not run.
 
 ## Review record
 
@@ -1836,6 +1897,16 @@ bound λ x L² / 6, `haze_fade_edge` 0.7 m (0.85 in 255 beside, 1.7 at a corner)
 255). L3: `haze_blend_side` in the formula and the cut planes (4 m to start), the remedy for
 the pale ring as a data change; a point behind the opening's plane takes no fade. L4: the N2
 row was already marked superseded in this copy.
+
+From the technical director's review of ADR-0001's fourth form (findings 1, 2, 6, 14, 18),
+2026-12-12: Decision 12's sharing rule is now (i) to (iii), what the mask rule implies, with no
+room special by name; the second form's P-against-Q test is dropped; a worked street of 20
+houses needs 4 layers against 21; a dense town's remedies are stated; M4 stands; Criterion 24
+added. An open-air room resolves last in `room_at` and is left out of `room_overlap_warn`;
+ADR-0001's bake checks every grounded triangle's room (Criterion 21 (e)). Decision 6 and its
+guideline: cell meshes and baked-style parts cast nothing, mover-style parts cast (no
+criterion said otherwise). Row 10 names ADR-0014. "Lit" means grounded, and a plain surface
+under no room takes the place's haze colour. Not yet reviewed.
 
 ## Related
 
