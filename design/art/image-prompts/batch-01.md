@@ -74,16 +74,16 @@ face already made without a black eye is this one; shown under the Asleep condit
 The same painting, same sitter, same clothes, same crop, light and background. Only the face and the set of the head change: asleep, eyes closed, head fallen forward and to one side, face slack and unhurt.
 ```
 
-`down` (the owner, 2026-12-12: "Needs a black eye"):
+`down` (the owner, 2026-12-12: "Needs a black eye", then "The beaten unconscious edit needs more bruise, perhaps a bit of cut and a drop of blood on the mouth"):
 
 ```
-The same painting, same sitter, same clothes, same crop, light and background. Only the face and the set of the head change: knocked unconscious, eyes closed, head fallen forward and to one side, face slack, with a black eye on the eye nearer to us: the lid swollen shut and a dark purple-brown bruise round the whole eye socket and onto the cheekbone, plain to see even when the picture is shown very small. No blood, no cuts.
+The same painting, same sitter, same clothes, same crop, light and background. Only the face and the set of the head change: beaten unconscious, eyes closed, head fallen forward and to one side, face slack. A heavy black eye on the eye nearer to us, the lid swollen shut, with dark purple-brown bruising round the whole eye socket and down over the cheekbone. A second bruise along the jaw. A small split cut on the brow above the bruised eye. A split lower lip with one drop of blood at the corner of the mouth. The injuries are plain to see even when the picture is shown very small.
 ```
 
-To turn a slack face already made into `down`, attach that slack picture instead:
+To make `down` from a fallen face already made (the slack one, or one with too light a bruise), attach that picture instead:
 
 ```
-The same painting, same sitter, same pose and fallen head, same clothes, same crop, light and background. Only one thing changes: the sitter now has a black eye on the eye nearer to us: the lid swollen shut and a dark purple-brown bruise round the whole eye socket and onto the cheekbone, plain to see even when the picture is shown very small. No blood, no cuts.
+The same painting, same sitter, same pose and fallen head, same clothes, same crop, light and background. Only one thing changes: the sitter has been beaten. A heavy black eye on the eye nearer to us, the lid swollen shut, with dark purple-brown bruising round the whole eye socket and down over the cheekbone. A second bruise along the jaw. A small split cut on the brow above the bruised eye. A split lower lip with one drop of blood at the corner of the mouth. The injuries are plain to see even when the picture is shown very small.
 ```
 
 We name the seven files `rest`, `acting`, `hurt`, `ailing`, `addled`, `asleep` and `down`.
