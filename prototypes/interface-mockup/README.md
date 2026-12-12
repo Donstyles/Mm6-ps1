@@ -2,7 +2,7 @@
 
 # Interface mock-up
 
-Four still pictures of the game's interface, drawn by a script. It is a paper
+Five still pictures of the game's interface, drawn by a script. It is a paper
 prototype: nothing here runs in the engine and none of it is the game's
 interface code.
 
@@ -40,6 +40,7 @@ picture, glyph or name from them.
 | File | Shows |
 |---|---|
 | `shots/1_hud_exploring.jpg` | The HUD over the court. The party rail along the foot of the view, the map medallion hanging at the top right, a message on a ribbon of vellum and a prompt on a vellum tag. The four action stones show ready, winding up, spent and harmed so that all four can be seen at once; a real exploring party would all be ready. |
+| `shots/1b_hud_plaques.jpg` | The same HUD with no rail: each hero on a board of their own with the world showing between them, and the two keys on vellum tags in the corners. It is there because the owner asked on 2026-12-08 for "No full opaque bands", and the rail may read as one. |
 | `shots/2_panel_camp.jpg` | A panel: an oak board with a sheet held under brass corners. The world is not dimmed. One choice has focus and one is unavailable, with its reason under it. |
 | `shots/3_book_journal.jpg` | A sheet, where nothing of the world shows: the journal as a bound book lying open on a table. The left page lists errands, the right page holds the errand the hand is on. Leaves with the names of the book's parts stand up behind the pages. |
 | `shots/4_kit_sheet.jpg` | The kit on one sheet: the voices and the three reading sizes, a choice in each of its six states, a hero's pieces, key pictures for keyboard, mouse and controller, and the four settings pieces. |
@@ -100,7 +101,7 @@ python3 -I prototypes/interface-mockup/mockup.py \
   --out prototypes/interface-mockup/shots
 ```
 
-It needs Python 3 with Pillow and NumPy, and takes about six seconds.
+It needs Python 3 with Pillow and NumPy, and takes about seven seconds.
 
 - The fonts folder holds one static TTF per face as `<name>/font.ttf`, with the
   names `eaglelake`, `quintessential`, `imfell`, `imfell_it`, `imfell_sc` and
@@ -111,12 +112,12 @@ It needs Python 3 with Pillow and NumPy, and takes about six seconds.
   wide, which is the width the museum's image service gives out.
 - The backdrops are read from the look-test prototype's `shots/` folder and are
   not changed.
-- `--only hud`, `panel`, `book` or `kit` draws one picture.
+- `--only hud`, `plaques`, `panel`, `book` or `kit` draws one picture.
 
 ## Status
 
-In progress. The four pictures were sent to the owner on 2026-12-12. The owner
-has not answered yet.
+In progress. The pictures were sent to the owner on 2026-12-12. The owner has
+not answered yet.
 
 ## Findings
 
@@ -132,21 +133,29 @@ These are my own readings of the pictures. The owner's eye decides.
    does not arise.
 3. **A hero with no mana has no second vial.** An empty pair of brass rings in
    its place read as something broken.
-4. **The rail is large.** It is 1288 of 1920 pixels wide and 146 high, and the
-   frames stand another 79 pixels above it. The corners of the view stay open.
-   The station width (276 pixels) and the portrait size (112 by 140) are the
-   levers if it should be smaller.
+4. **The rail is large, and it may read as a band.** It is 1312 of 1920 pixels
+   wide and 146 high, and the frames stand another 79 pixels above it. The
+   corners of the view stay open. The owner asked for "No full opaque bands",
+   so `1b_hud_plaques.jpg` shows the same pieces on four separate boards, 270
+   pixels wide with 74 pixels of the world between them. Which of the two it
+   is to be is the owner's call.
 5. **A panel must end above the rail's frames.** Here the panel is 640 by 770
-   and stops 29 pixels above them. `interface-foundation.md` does not yet say
-   where a panel sits.
+   and stops 29 pixels above them. `interface-foundation.md` did not say where
+   a panel sits.
 6. **A book page holds nine errands in the hand at 35 pixels,** and an entry of
-   fifty-five words with two steps in the reading face at 31.
-7. **On a 1280 by 720 window the small lettering is at its limit.** Scaled to
-   two thirds, the reading face at its middle size (21 pixels) reads well. The
-   notes (15 pixels) and the words cut on the rail's end straps (13 pixels) are
-   hard to read. I looked at a scaled-down copy and did not draw the pieces at
-   that size.
-8. **Still true from the first version:** an unavailable row needs its own mark
+   fifty-five words with two steps in the reading face at 28, with room left
+   for about as much again.
+7. **The sizes are the document's.** At 1080 lines the reading face is drawn
+   with bodies of 30, 45 and 60 pixels (Standard, Large, Largest), notes and
+   reasons at Standard in the italic, and lettering cut in brass with capitals
+   18 pixels tall. Scaled down to 1280 by 720, all of it can still be read; the
+   words cut on the rail's end straps are the smallest thing there (capitals 12
+   pixels). I looked at a scaled-down copy and did not draw the pieces at that
+   size. The captions on the kit sheet are the sheet's own and are smaller.
+8. **Ink on vellum has contrast to spare; faded ink does not.** Worked out from
+   the script's own tones: ink 10.0 to 1, note ink 6.7, madder 5.4, the faded
+   ink of an unavailable line 4.2. The first three clear 4.5 to 1.
+9. **Still true from the first version:** an unavailable row needs its own mark
    (here the strike-through), and a panel has to be placed clear of the map and
    the keys.
 

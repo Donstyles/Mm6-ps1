@@ -29,7 +29,8 @@ RNG = np.random.default_rng(29)
 
 # Inks and tones, as display values (the art bible's interface names, aged).
 INK = (0.17, 0.115, 0.075)
-FADED = (0.42, 0.34, 0.25)
+FADED = (0.42, 0.34, 0.25)                # what cannot be used
+NOTE = (0.30, 0.225, 0.155)               # notes and reasons: thinner ink, but ink to be read
 MADDER = (0.56, 0.13, 0.10)
 WOAD = (0.13, 0.33, 0.56)
 AMBER = (0.95, 0.62, 0.16)
@@ -162,11 +163,11 @@ def hand_face(size=38):
     return font("quintessential", size)
 
 
-def read_face(size=30):
+def read_face(size=28):
     return font("imfell", size)
 
 
-def note_face(size=26):
+def note_face(size=27):
     return font("imfell_it", size)
 
 
@@ -568,7 +569,7 @@ def choice(pic, x, y, txt, state="rest", f=None, note=None):
     else:
         pic.write(x, y, txt, f)
     if note:
-        pic.write(x + tw + 20, y, note, note_face(int(f.size * 0.66)), FADED)
+        pic.write(x + tw + 20, y, note, note_face(27), NOTE)
     return tw
 
 
@@ -653,21 +654,40 @@ PORTRAITS = {
 PARTY = [("Aldith", 1.0, None, "ready"), ("Corm", 0.65, None, "winding"), ("Wenna", 1.0, None, "spent"), ("Tobin", 0.61, 0.6, "harmed")]
 
 
-def rail(pic, up=0, keys=True):
-    """The party rail: an oak board along the foot of the view, moulded along its top and bound
-    in brass at both ends, carrying the four heroes. Each hero has a framed likeness, a vial of
-    blood, a vial of mana where the hero has any, a name plate and the action-state stone."""
-    station, strap = 276, 92
-    w, h = 4 * station + 2 * strap, 146
-    x0, y0 = (W - w) // 2, H - h
-    hh = h + 14
+def station(pic, sx, y0, i, up):
+    """One hero's place: a framed likeness, a vial of blood, a vial of mana where the hero has
+    any, a name plate and the action stone."""
+    who, health, mana, state = PARTY[i]
+    cx, cy = sx + 88, y0 + 2
+    # The vials stand beside the likeness, rising above the board.
+    vx, vy = sx + 172, y0 - 42
+    vial(pic, vx, vy, health, MADDER)
+    if mana is not None:
+        vial(pic, vx + 32, vy, mana, WOAD)
+    portrait(pic, cx, cy, who, up=(i == up))
+    if i == up:
+        pointer(pic, cx, cy - 70 - 11 - 26)
+    nameplate(pic, cx, y0 + 100, who, up=(i == up))
+    gem(pic, sx + 244, y0 + 112, state)
+
+
+def board(pic, x0, y0, w, hh, ox):
+    """An oak board along the foot of the view, with a bead and a groove along its top edge."""
     m = shape(w, hh, lambda d, s: d.rounded_rectangle([0, 0, w * s - 1, (hh + 30) * s], 10 * s, fill=255))
     pic.shadow(m, x0, y0, 0, -4, 14, 0.6)
     yy = np.arange(hh)[:, None]
-    # The moulding: a bead along the top edge with a groove under it.
     height = bevel(m, 8, 6.0) + np.exp(-((yy - 15) / 4.5) ** 2) * 3.5 - np.exp(-((yy - 26) / 2.0) ** 2) * 3.0
-    wood = oak(w, hh, 40, 300) * (1.0 - 0.3 * np.clip((yy - 36) / hh, 0, 1))[..., None]
+    wood = oak(w, hh, ox, 300) * (1.0 - 0.3 * np.clip((yy - 36) / hh, 0, 1))[..., None]
     pic.put(lit(wood, height, 0.9), m, x0, y0)
+
+
+def rail(pic, up=0, keys=True):
+    """The party rail: one oak board bound in brass at both ends, carrying the four heroes."""
+    station_w, strap = 276, 104
+    w, h = 4 * station_w + 2 * strap, 146
+    x0, y0 = (W - w) // 2, H - h
+    hh = h + 14
+    board(pic, x0, y0, w, hh, 40)
     for side in (0, 1):
         sx = x0 if side == 0 else x0 + w - strap
         sm = rrect(strap, hh, 5)
@@ -679,22 +699,25 @@ def rail(pic, up=0, keys=True):
     if keys:
         for side, glyph, word in ((0, "J", "Journal"), (1, "C", "Camp")):
             sx = x0 if side == 0 else x0 + w - strap
-            keycap(pic, sx + (strap - 44) // 2, y0 + 32, glyph, 44)
-            plate(pic, sx + 5, y0 + 90, strap - 10, 28, r=4, depth=2.5, edge=3, dark=1.3, worn=0.25)
-            pic.engrave(sx + strap / 2, y0 + 110, word, caps_face(20))
-    for i, (who, health, mana, state) in enumerate(PARTY):
-        sx = x0 + strap + i * station
-        cx, cy = sx + 88, y0 + 2
-        # The vials stand beside the likeness, rising above the board.
-        vx, vy = sx + 172, y0 - 42
-        vial(pic, vx, vy, health, MADDER)
-        if mana is not None:
-            vial(pic, vx + 32, vy, mana, WOAD)
-        portrait(pic, cx, cy, who, up=(i == up))
-        if i == up:
-            pointer(pic, cx, cy - 70 - 11 - 26)
-        nameplate(pic, cx, y0 + 100, who, up=(i == up))
-        gem(pic, sx + 244, y0 + 112, state)
+            keycap(pic, sx + (strap - 44) // 2, y0 + 30, glyph, 44)
+            plate(pic, sx + 5, y0 + 88, strap - 10, 32, r=4, depth=2.5, edge=3, dark=1.3, worn=0.25)
+            pic.engrave(sx + strap / 2, y0 + 111, word, caps_face(24))
+    for i in range(4):
+        station(pic, x0 + strap + i * station_w, y0, i, up)
+
+
+def plaques(pic, up=0):
+    """The same four places with no rail: each hero on a board of their own, the world showing
+    between them, and the two keys on vellum tags in the corners."""
+    pitch, w, h = 344, 270, 146
+    x0, y0 = (W - (3 * pitch + w)) // 2, H - h
+    for i in range(4):
+        board(pic, x0 + i * pitch, y0, w, h + 14, 40 + i * 300)
+        for nx in (x0 + i * pitch + 12, x0 + i * pitch + w - 12):
+            nail(pic, nx, y0 + 40, 5)
+        station(pic, x0 + i * pitch + 1, y0, i, up)
+    tag(pic, 122, H - 74, [("J", "Journal")], seed=11)
+    tag(pic, W - 110, H - 74, [("C", "Camp")], seed=12)
 
 
 def nameplate(pic, cx, y, who, up=False, w=136, h=32):
@@ -775,6 +798,15 @@ def hud():
     pic.save(os.path.join(ARGS.out, "1_hud_exploring.jpg"))
 
 
+def hud_plaques():
+    pic = backdrop("2_court.jpg")
+    plaques(pic, up=0)
+    compass(pic, W - 150, 168)
+    ribbon(pic, W // 2, 34, "The rope is frayed, but it holds.")
+    tag(pic, W // 2, 770, [("E", "Draw water")])
+    pic.save(os.path.join(ARGS.out, "1b_hud_plaques.jpg"))
+
+
 CAMP = [("Rest until dawn", "focus", None), ("Rest one hour", "rest", None),
         ("Keep watch in turns", "rest", None), ("Mend gear", "unavail", "Nothing in the packs needs mending."),
         ("Break camp", "rest", None)]
@@ -794,13 +826,13 @@ def panel():
     lx = sx + 56
     title(pic, lx, sy + 112, "Make camp", 58)
     rule(pic, sx + 44, sy + 144, sw - 88)
-    pic.block(lx, sy + 196, "Dusk. The fire is lit, and there is food for three nights.", note_face(27), sw - 112, FADED)
+    pic.block(lx, sy + 196, "Dusk. The fire is lit, and there is food for three nights.", note_face(27), sw - 112, NOTE)
     yy = sy + 300
     for txt, state, why in CAMP:
         choice(pic, lx + 34, yy, txt, state)
         if why:
-            pic.write(lx + 34, yy + 33, why, note_face(23), FADED)
-            yy += 28
+            pic.write(lx + 34, yy + 35, why, note_face(27), NOTE)
+            yy += 30
         yy += 60
     rule(pic, sx + 44, sy + sh - 104, sw - 88)
     items = [("Enter", "Choose"), ("Esc", "Back")]
@@ -888,8 +920,8 @@ def book():
     for txt, state, why in ERRANDS:
         choice(pic, lx + 40, y, txt, state, f)
         if why:
-            pic.write(lx + 40, y + 31, why, note_face(23), FADED)
-            y += 28
+            pic.write(lx + 40, y + 33, why, note_face(27), NOTE)
+            y += 30
         y += 64
     pic.write(px + pw / 2, py + ph - 30, "xiv", note_face(22), FADED, align="c")
 
@@ -897,10 +929,10 @@ def book():
     rx, rw = px + pw + 76, pw - 76 - 78
     title(pic, rx, py + 116, "The Ferryman's Oar", 46)
     rule(pic, rx, py + 148, rw)
-    f = read_face(31)
+    f = read_face(28)
     step = int(f.size * 1.3)
     y = py + 214
-    drop = title_face(88)
+    drop = title_face(80)
     pic.write(rx - 2, y + step + 2, ENTRY[0][0], drop, MADDER)
     y = pic.block(rx, y, ENTRY[0][1:], f, rw, indent=int(text_width(ENTRY[0][0], drop)) + 8, indent_lines=2) + 12
     for para in ENTRY[1:]:
@@ -914,7 +946,7 @@ def book():
     y += 54
     _mark(pic, rx + 4, y, False)
     pic.write(rx + 44, y, "Search the reed beds", hand_face(33))
-    pic.write(rx, py + ph - 86, "Told at the marsh crossing on the third day out.", note_face(25), FADED)
+    pic.write(rx, py + ph - 86, "Told at the marsh crossing on the third day out.", note_face(27), NOTE)
     pic.write(px + pw + pw / 2, py + ph - 30, "xv", note_face(22), FADED, align="c")
     tag(pic, 520, 1012, [("F", "Follow this errand"), ("Tab", "Next part"), ("Esc", "Close the book")], seed=6)
     pic.save(os.path.join(ARGS.out, "3_book_journal.jpg"))
@@ -940,13 +972,13 @@ def kit():
     pic.write(96, 258, "Rest until dawn", hand_face(38))
     label(880, 258, "the hand: choices and prompts", "r")
     sample = "The reeds below the crossing are trampled flat."
-    for y, size, name in ((312, 26, "reading, small"), (358, 31, "reading"), (412, 37, "reading, large")):
-        pic.write(96, y, sample if size < 37 else "The reeds are trampled flat.", read_face(size))
+    for y, size, words, name in ((306, 28, sample, "reading, Standard"), (358, 42, "The reeds are trampled flat.", "reading, Large"), (424, 56, "The reeds are flat.", "reading, Largest")):
+        pic.write(96, y, words, read_face(size))
         label(880, y, name, "r")
-    pic.write(96, 462, "Told at the marsh crossing on the third day out.", note_face(27), FADED)
-    label(880, 462, "a note", "r")
-    nameplate(pic, 164, 486, "Aldith")
-    label(880, 510, "cut in brass", "r")
+    pic.write(96, 474, "Told at the marsh crossing on the third day out.", note_face(27), NOTE)
+    label(880, 474, "a note", "r")
+    nameplate(pic, 164, 496, "Aldith")
+    label(880, 520, "cut in brass", "r")
 
     # A choice in each state.
     heading(1010, 112, "A choice, in each of its states")
@@ -1014,7 +1046,7 @@ def main():
     ap.add_argument("--only", default="")
     ARGS = ap.parse_args()
     os.makedirs(ARGS.out, exist_ok=True)
-    todo = {"hud": hud, "panel": panel, "book": book, "kit": kit}
+    todo = {"hud": hud, "plaques": hud_plaques, "panel": panel, "book": book, "kit": kit}
     for name, fn in todo.items():
         if not ARGS.only or ARGS.only == name:
             fn()
