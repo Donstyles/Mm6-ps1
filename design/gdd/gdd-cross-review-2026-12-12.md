@@ -3,7 +3,7 @@ Date: 2026-12-12
 GDDs Reviewed: 13 of 13 present
 Not read: none
 Focus: full
-Standing verdict: PASS, by the second run of the same day (the part "Second run" below). The first run's verdict, FAIL, is kept further down as the record of that run.
+Standing verdict: PASS, by the third run of the same day (the part "Third run" at the end), which read everything changed since the second run's PASS. The first run's verdict, FAIL, is kept further down as the record of that run.
 Systems Covered: 1 Input and bindings; 2 Party movement and camera; 6 Game flow; 7 Heroes and party; 8 Hero actions; 9 Hits, damage and defence; 10 Conditions; 12 Creature behaviour; 13 Creature roster and threat reading; 29 Interface foundation; 30 HUD; 31 Combat presentation and feedback; 36 Sound playback and mix
 
 **How this review was run.** The thirteen documents were written and revised in one long
@@ -374,3 +374,88 @@ the documents hope (a pan step of 0.3, a dip of 4 dB) and how a fight feels, whi
 combat room's to show; the HUD's and Input's formulas in depth; citations written in words
 with no number. The verdict is the reviewers', given area by area; no single reviewer read
 all three areas.
+
+---
+
+## Third run (2026-12-12)
+
+After the second run's PASS (commit `366f603`) the documents changed again: each document's
+closing check gave recommended revisions, which were applied; the phase gate's directors raised
+points, answered by rulings R79 to R90; the systems index had a mapping pass. Each document was
+then confirmed alone by its own second reviewer. Nobody had read those changes across
+documents, so the check was run a third time, on what had changed and not on everything:
+`git diff 366f603 1598697` for the thirteen documents, the index and the registry, with
+rulings R79 to R90. Unchanged text stands on the second run.
+
+The reviewers of rules and of scenarios were those of the second run; the reviewer of
+references was new.
+
+### As found
+
+| Area | Blocking | Warnings |
+|---|---|---|
+| Rules, formulas, criteria | 2 | 3 |
+| References, dependencies, ownership | 3 | 7 |
+| Design and scenarios (nine moments walked) | 0 | 4 |
+| **Together, counting each once** | **5** | **12** |
+
+Two matters were found twice: the two meanings of `frame_h` (blocking for rules, a warning for
+references) and the HUD's quotation of a changed line (all three areas). A third, the slow fall
+of a dimmed light, was a warning in two areas.
+
+The five blocking issues:
+
+1. **HUD AC-25 could not be set up.** It tested a second reach strike touching a hero who went
+   Down earlier in the frame; since R90 a reach strike never chooses such a hero (Hits, rule 14).
+2. **`frame_h` meant two things.** Interface foundation's `frame_h` is the sheet frame, always
+   360 units; the HUD and Combat presentation used the name for the edge frame, 360 to 480.
+   A reader taking it from its source would place the say line and the edge marks wrongly on
+   exactly the screens R88 added.
+3. **ADR-0002 gave `fx_lights_max` the range 0 to 8**, against R89's 0 to 7, and did not state
+   the sum R89 said it stated.
+4. **Game flow's own header still said Foundation layer**; the index's mapping pass had moved
+   it to Core.
+5. **The index still asked the art for six pictures for each hero**; R82 made it eleven.
+
+A verdict on the text as found would have been FAIL, by the five blocking issues. All five came
+from the same evening's late changes.
+
+### What was done
+
+Ruling R91 settles all seventeen findings (commit `7f95b04`). Beyond the five above: a light
+dimmed by a creature's warning move now falls within its `light_fade` (formula 9a counted the
+fall from the new, smaller peak, so it took three times as long and never ended at a share of
+0); a list of stat changes is judged in order (Heroes and party, rule 16); the table of sounds
+names the hurt picture as what is seen of a stagger inside `knock_gap`; the HUD no longer
+quotes a line that R82 changed; the slinger's stone throws a shadow "at the starting
+`shadow_min`"; four knobs that were in no registry entry are registered and two reader lists
+completed (402 entries); the index's layer lines say "softly" where its table does; and the
+thirteen documents' headers say Approved, as the index does.
+
+### Confirmation
+
+The same three reviewers read the fixed text (`git diff 1598697 7f95b04`) and worked the new
+figures.
+
+| Area | After `7f95b04` |
+|---|---|
+| Rules, formulas, criteria | PASS: both blocking issues and all three warnings settled; "the fixes broke nothing in my area" |
+| References, dependencies, ownership | PASS: all three blocking issues and all seven warnings settled; the registry validates clean at 402 entries; nothing broken by the fixes |
+| Design and scenarios | PASS: all four warnings settled; the dimmed light walked again (down to three tenths within 0.21 s, out 0.3 s after its burst ends, the seventh light waits and no frame draws more than six) |
+
+### Verdict of the third run: PASS
+
+In the reviewers' words at their confirmation: rules, formulas and criteria PASS; references,
+dependencies and ownership PASS; design and scenarios PASS. No blocking issue is open.
+
+This run read what changed, not the whole of every document. It shows that a document
+confirmed alone can still disagree with its neighbours: any later change to these documents is
+followed by a check across them before it is built on.
+
+Left open on purpose, as before, for the combat room to test: pressing at once against the
+Mossback, backing away and shooting, and the attention count.
+
+Not checked by this run, as the reviewers listed: the art bible beyond its lines on effects and
+shadows; whether ADR-0002's "8 lights on a mesh" counts the sun (the record says it does not);
+whether a `hero.fall` sound defined in data sits above the ducking floor (no level is set
+yet); the idle pictures themselves; the review logs.
