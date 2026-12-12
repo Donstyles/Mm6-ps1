@@ -104,10 +104,10 @@ in front of me does what it did last time, and this time I am ready for
 it**.
 
 The moment: the party has met the big slow one twice already and been
-flattened once. Its arm goes up. The player knows the count now. They press
-for Corm's great blow as the arm rises, step back out of the swing, watch the
-club come down on bare ground, step in, and Corm's blow lands while the thing
-is still bent over its own. The blow is telling. Nobody told the player the
+flattened once. Its arm goes up. The player knows the count now. They step
+back out of the swing, and as the club comes down on bare ground they press
+for Corm's great blow and step in. Corm's blow lands while the thing is still
+bent over its own. The blow is telling. Nobody told the player the
 count. They learned it, and the creature kept its side of the bargain.
 
 The second moment is the other pillar's. A road the party has not walked. On
@@ -138,8 +138,9 @@ What this asks of the design:
 - Every blow names its own answer: step back, step aside, or break it.
 - The reward for the right answer is time, an opening longer than a hero's
   wind-up.
-- No crowd removes the player's time to react. Blows from a pack come one
-  after another, never all at once.
+- No crowd removes the player's time to react. Blows from a pack are
+  released one after another, never all at once; a stone in flight is seen
+  coming (rule 29).
 - Getting away works, from every creature, by rules the player can learn:
   how far it follows, how fast, and what makes it lose the party.
 - A creature's cleverness is never hidden. It does not dodge on a dice roll,
@@ -203,6 +204,18 @@ The times of an act are not tied to thinks. A tell, a lunge, a release and a
 recovery each last exactly their length on the world clock, and a release
 happens in the frame its tell ends.
 
+- **The step bound.** Game flow's `max_world_step` (0.10 s) must be at or
+  under `think_interval`, so that no frame owes a creature two thinks. This
+  document is where the bound is stated. A `think_interval` set below
+  `max_world_step` is reported when the data is read and held to
+  `max_world_step`.
+- **Order inside one world frame.** Hero releases happen first, then
+  creature strikes, then condition ticks, then movement (pushes, lunges,
+  walking and falls). Hero actions and Hits, damage and defence's rule 27
+  keep the same order. A tell whose time runs out in a frame releases in that
+  frame even if something earlier in the same frame would have broken it: a
+  stagger, a mark, a fall or the creature's death (Edge Cases, "The hand").
+
 **4. Nothing is left to chance.** No rule in this document draws a number.
 The same creature, in the same place, with the party doing the same thing,
 does the same thing. Where two creatures want the same thing in the same
@@ -225,7 +238,7 @@ the party. It has three senses, and two more ways of finding out.
 | Sight | 6 | A wall; its own facing; distance; `blind`; `asleep` |
 | Hearing | 7 | Distance; the party's stillness; a wall, in part; `asleep` |
 | Nearness | 8 | `asleep` |
-| Being harmed by the party | 10 | Nothing |
+| Being harmed by the party | 10 | None of the senses' limits; only the minds rule 10 names |
 | A fellow's cry | 11 | Distance; `asleep` |
 
 **6. Sight.** A creature **sees** the party in a think when all four hold:
@@ -235,9 +248,10 @@ the party. It has three senses, and two more ways of finding out.
 - The party's middle lies within its `sight_half_angle` of its facing. A
   Hunting creature skips this test: once it is after the party it cannot be
   lost by walking round behind it.
-- A straight line from its eye point to the party's view point (Party
-  movement and camera, rule 21) is not cut by the world's solid ground and
-  walls. Other creatures do not cut it.
+- A straight line from its eye point to the party's **view point** is not
+  cut by the world's solid ground and walls. Other creatures do not cut it.
+  The view point is `eye_height` (1.6 m) above the party's feet, on its
+  middle line (Party movement and camera, rule 1).
 
 The line runs between the two pairs of eyes on purpose. If the player cannot
 see a creature's head past a wall, that creature cannot see the party. Light
@@ -269,7 +283,9 @@ so a careful party can still strike first.
 - In a think in which it senses the party by sight, hearing or nearness, the
   meter rises by `think_interval / notice_time`. `notice_time` runs from
   `notice_near` (0.3 s) beside the creature to `notice_far` (1.5 s) at the
-  edge of what it can sense (formula 2).
+  edge of what it can sense (formula 2). When both sight and hearing hold
+  the party, the one that reaches farther sets that edge, so the shorter
+  time is used.
 - In a think in which it senses nothing, the meter falls, and is empty
   `notice_far / notice_drain` (3 s) after it was full.
 - Above 0 the creature is Wary. At 1 it is Hunting.
@@ -347,7 +363,9 @@ its `leash_range` of home, measured flat.
   hand is Free, none of its acts could begin for want of distance or a clear
   line, and it cannot get nearer to a place from which one could, either
   because it stands at the edge of its ground or because it has no path. A
-  think in which it gets nearer, or begins an act, empties the timer.
+  think in which it gets nearer, or begins an act, empties the timer. A
+  think in which its hand is not Free neither counts nor empties it: the
+  timer holds.
 - At `no_way_time` (4 s) it becomes Returning.
 
 What this gives the player is one distance. Beyond `safe_dist` from a
@@ -365,8 +383,13 @@ its home facing, and is then Wary for `stay_wary` before it is Unaware again.
   follows it back does not get a telling blow for it.
 
 **19. Fleeing.** A creature that carries `afraid` is Fleeing whatever it was
-before. It walks straight away from the party at its speed, inside its
-ground, and begins no act.
+before, unless it also carries `asleep`. It walks straight away from the
+party at its speed, inside its ground, and begins no act.
+
+- **Sleep wins over fear.** A creature that carries both is asleep: its mind
+  is Unaware, it does not walk and it is open (rule 38). When the sleep ends
+  and it still carries `afraid`, it is Fleeing in that frame, whatever rule
+  10 would otherwise make it.
 
 - If it cannot get farther away, because of a wall or the edge of its ground,
   it is **cornered**: it turns to face the party and stands. A cornered
@@ -375,8 +398,9 @@ ground, and begins no act.
   not.
 
 **20. Dead.** Creature roster and threat reading says when a creature dies.
-In that frame its mind is Dead. A tell in progress ends with no release. A
-shot already loosed flies on (Hits, damage and defence, rule 8). Its body is
+In that frame its mind is Dead. A tell in progress ends with no release,
+except in the frame the tell ends, when the strike is still issued (rule 3;
+Edge Cases, "The hand"). A shot already loosed flies on (Hits, damage and defence, rule 8). Its body is
 no longer solid and no longer a receiver, it leaves the turn book (rule 29)
 and gives up its slot (rule 24). What is left lying there belongs to 13, 31
 and 47.
@@ -403,6 +427,9 @@ m/s and backs away at 3.75. So there are three kinds of creature:
 | Under 3.75 m/s | Left behind | Left behind |
 | 3.75 to 5.0 m/s | Catches it | Left behind |
 | Over 5.0 m/s | Catches it | Catches it. Only the edge of its ground, or losing it, ends the chase |
+
+At exactly 3.75 or 5.0 m/s the creature holds the gap: it neither gains nor
+falls behind.
 
 **22. Where a hunting creature stands.** A profile has a **keep band**,
 `keep_min` to `keep_max`, an edge gap. With its hand Free, a Hunting creature:
@@ -451,7 +478,9 @@ some creatures as barring (Party movement and camera, rule 14). For those:
 - Unless its placement says otherwise its `leash_range` is 0: it turns and
   strikes from where it stands, and does not chase.
 - Whoever places one must see that its ground does not hold the only way out
-  of anywhere the party can get to while it lives.
+  of anywhere the party can get to while it lives, and may stand it only
+  across a way no wider than Creature roster and threat reading's
+  `bar_road_width` (2.8 m, its rule 20).
 
 That last line answers the question Party movement and camera asked of
 systems 12 and 13, whether a barring creature may close a dead end: no, and
@@ -525,7 +554,8 @@ may begin only if both hold:
 - Fewer than `tells_at_once` (2) tells are in the book.
 - Its own release, which is now plus its `tell`, is at least `release_gap`
   (0.5 s) from every release in the book and from the last release that
-  happened (formula 8).
+  happened (formula 8). A release by a creature that stands alone (below)
+  is not counted as that last release.
 
 A tell leaves the book when it releases or is broken. A creature that is
 refused keeps moving by rule 22 and asks again at its next think. Shots
@@ -534,8 +564,13 @@ standing alone is outside the book: it neither counts nor waits.
 
 This answers the question Hits, damage and defence left for this document:
 "How many creatures of a pack may strike within a short time?" At most one
-blow in any half second, from at most two creatures the player has to watch
-at once, however many are in the room.
+blow **released** in any half second, from at most two creatures the player
+has to watch at once, however many are in the room. The book counts a shot's
+release, not its arrival: a stone is judged when it lands (rule 31), up to
+1.4 s later for `sling_shot`, so it may arrive close to another creature's
+blow. That is accepted. The stone is a thing in flight that the player can
+see coming, and the book would need to know where the party will be to count
+arrivals.
 
 **30. The tell.** A tell lasts exactly its `tell`. No stat, condition,
 difficulty setting or chance changes that length. It has up to three parts:
@@ -597,7 +632,9 @@ A creature that was Unaware when a frame began is open to every strike
 resolved in that frame, so two blows that land together on an ambushed
 creature are both telling. A creature that 13 marks never open is never
 marked by this system. A creature is not open merely for being Wary,
-Returning, Fleeing or barred from acting.
+Returning, Fleeing or barred from acting. A sleeping creature carries
+`no_acts` as well as `asleep` (Conditions, rule 14), and it is open: the
+`no_acts` mark takes no reason away, it only adds none.
 
 A sleeping creature is open. Conditions asked that this be decided "with
 this loop in mind": sleep, a telling blow that wakes it, sleep again. It is
@@ -612,8 +649,12 @@ turn book.
 | Cause | What becomes of the hand |
 |-------|--------------------------|
 | A stagger (Hits, damage and defence, rule 21) | Reeling for the profile's `reel_time`: planted, not turning, open. The act's `rest` begins |
-| The creature gains `no_acts` or `asleep`, or falls (rule 37) | Free |
-| The creature gains `no_spells` during the tell of a spell | Recovering, as after a release that touched something |
+| The creature gains `no_acts` or `asleep`, or falls (rule 37) | Free. The act's `rest` begins |
+| The creature gains `no_spells` during the tell of a spell | Recovering, as after a release that touched something. The act's `rest` begins when that recovery ends (rule 32) |
+
+So every broken act rests for its `rest` (States and Transitions 4): a
+`plod_charge` broken by sleep cannot begin again the moment the creature
+wakes.
 
 **Never twice running.** The first act a creature begins after Reeling is
 **braced**: a stagger during its tell does nothing to its hand. The brace is
@@ -642,8 +683,11 @@ the speed times the profile's `push_share` and slows steadily to nothing over
 - A push changes neither mind nor hand. A tell goes on, with the facing it
   had.
 
-**37. Falls.** A creature with no ground under it falls as the party does.
-When it lands, this system issues a direct strike on it for what Hits, damage
+**37. Falls.** A creature with no ground under it falls as the party does:
+by Party movement and camera's rule 11 and its formula 5 (`fall_accel`, up
+to `fall_speed_max`), with no steering in the air. The height fallen is
+measured from where its feet left the ground to where they land. When it
+lands, this system issues a direct strike on it for what Hits, damage
 and defence's formula 7 gives for that height: a share of its health limit,
 `bodily`, past armour and wards. That document offered the formula for this.
 
@@ -659,10 +703,10 @@ think, and hears "mark gained" and "mark lost" in the frame they happen.
 
 | Mark | What the creature does |
 |------|------------------------|
-| `no_acts` | Begins no act; a tell in progress is broken (rule 34). It stands where it is and turns toward the party at half its `turn_speed`. It is not open |
+| `no_acts` | Begins no act; a tell in progress is broken (rule 34). It stands where it is and turns toward the party at half its `turn_speed`. It is not open on account of the mark; rule 33's other reasons still apply. While it also carries `asleep`, the `asleep` row says what it does |
 | `no_spells` | Begins no act marked `spell`. Its other acts are as before |
-| `asleep` | Senses nothing: no sight, hearing, nearness or cry. Its mind is Unaware and its meter empty. It is open. Harm ends the sleep (Conditions), and rule 10 then applies |
-| `afraid` | It is Fleeing (rule 19) |
+| `asleep` | Senses nothing: no sight, hearing, nearness or cry. Its mind is Unaware and its meter empty. It does not walk or turn, whatever else it carries; it wins over `no_acts` and `afraid`. It is open. Harm ends the sleep (Conditions), and rule 10 then applies |
+| `afraid` | It is Fleeing (rule 19), unless it also carries `asleep`, which wins |
 | `blind` | It does not see. It still hears and still notices what is near. Rule 28's tests of gap, angle and line are made against the last place it sensed the party, and a tell tracks that place and locks on it. A party that has moved on unheard is struck at where it was |
 
 #### The rest
@@ -704,7 +748,7 @@ creature of a kind.
 | `sight_range`, `sight_half_angle` | Rule 6 | 0 to 60 m; 10 to 180° |
 | `hear_range` | Rule 7 | 0 to 40 m |
 | `cry_range` | Rule 11 | 0 to 40 m |
-| `move_speed` | The base of the stat of rule 21 | 0.5 to 12 m/s |
+| `move_speed` | The base of the stat of rule 21 | `creature_speed_min` to `creature_speed_max` (0.5 to 12 m/s at their starting values) |
 | `turn_speed` | Rule 21 | 30 to 720° a second |
 | `keep_min`, `keep_max` | Rule 22 | 0 to 60 m, min no more than max |
 | `leash_range` | Rule 17. A placement may give its own | 0 to 200 m |
@@ -754,8 +798,9 @@ every act needs a clear line.
   stands to shoot, or that steps back late. The bite catches standing and
   backing away alike, and is answered by a step aside at the lock or by
   running. The shot is dodged by changing course after the lock.
-- The far edge of the charge's band is 1.0 m short of its lunge and reach
-  together, so a party standing anywhere in the band is caught.
+- The far edge of the charge's band is 0.5 m inside its lunge and reach
+  together (7.0 m against 6 + 1.5 m), so a party standing anywhere in the
+  band is caught.
 - The plodder can be backed away from, the slinger cannot but can be outrun,
   and the darter can be neither (rule 21).
 - The yardstick under Formulas sets each opening against the first party's
@@ -797,11 +842,15 @@ interface (rule 42).
 
 | State | Entry Condition | Exit Condition | Behavior |
 |-------|-----------------|----------------|----------|
-| Unaware | The place is loaded; or a Wary creature at home has had an empty meter for `stay_wary`; or the creature gains `asleep` | The meter rises above 0, or harm that is not the party's (to Wary); the party's harm or a cry (to Hunting); `afraid` (to Fleeing); death (to Dead) | Stands at home, facing as placed. Open. Begins no act |
+| Unaware | The place is loaded; or a Wary creature at home has had an empty meter for `stay_wary`; or the creature gains `asleep`, from any living mind, `afraid` or not | The meter rises above 0, or harm that is not the party's (to Wary); the party's harm or a cry (to Hunting); `afraid` while not `asleep` (to Fleeing); `asleep` ends while it carries `afraid` (to Fleeing); death (to Dead) | Stands at home, facing as placed. Open. Begins no act. Asleep, it stands where it fell asleep |
 | Wary | The meter is above 0 and below 1; or a Hunting creature has not sensed the party for `lose_time`; or a Returning creature has reached home; or an Unaware creature is harmed by something that is not the party | The meter reaches 1, the party's harm, or a cry (to Hunting); the meter empty for `stay_wary` (to Returning if away from home, to Unaware if at home); `afraid` (to Fleeing); death (to Dead) | Turns to the last place it sensed something and stands. Not open |
 | Hunting | The meter reaches 1; the party's harm; nearness while Returning; a cry; or `afraid` ends while the party is sensed | Not sensed for `lose_time` (to Wary); the no-way timer reaches `no_way_time` (to Returning); `afraid` (to Fleeing); death (to Dead) | Moves by rule 22, faces the party, begins acts by rule 28. Open only by rule 33 |
 | Returning | The no-way timer ran out; or a Wary creature away from home has had an empty meter for `stay_wary` | Home is reached (to Wary); the party's harm or nearness (to Hunting); `afraid` (to Fleeing); death (to Dead) | Walks home by path. Does not see or hear. Not open. Does not mend |
-| Fleeing | The creature gains `afraid` | `afraid` ends (to Hunting if the party is sensed, else Wary); death (to Dead) | Walks away from the party inside its ground. Begins no act unless cornered |
+| Fleeing | The creature gains `afraid` while not `asleep`; or `asleep` ends while it carries `afraid` | `afraid` ends (to Hunting if the party is sensed, else Wary); `asleep` gained (to Unaware); death (to Dead) | Walks away from the party inside its ground. Begins no act unless cornered |
+
+**Asleep and afraid together: `asleep` wins.** The creature is Unaware, does
+not walk and is open (rules 19 and 38). When the sleep ends, a creature that
+still carries `afraid` is Fleeing in that frame.
 | Dead | 13 reports the creature's death | None | No body, no senses, no acts |
 
 Every living state has a way out that needs nothing from the player: time
@@ -811,8 +860,8 @@ alone takes a creature from Hunting to Wary to Returning to Wary to Unaware.
 
 | State | Entry Condition | Exit Condition | Behavior |
 |-------|-----------------|----------------|----------|
-| Free | A recovery or a Reeling ends; a tell is broken by `no_acts`, `asleep` or a fall; the place is loaded | Rule 28 begins an act (to Telling) | Nothing is counted. The feet follow the mind |
-| Telling | Rule 28 begins an act | The tell's time has passed: the release, then Recovering. Or a stagger while not braced (to Reeling). Or `no_acts`, `asleep` or a fall (to Free). Or `no_spells` in a spell's tell (to Recovering). Or death | Counts the tell. Tracks, locks and lunges as rule 30 says. In the turn book |
+| Free | A recovery or a Reeling ends; a tell is broken by `no_acts`, `asleep` or a fall (the act rests, rule 34); the place is loaded | Rule 28 begins an act (to Telling) | Nothing is counted. The feet follow the mind |
+| Telling | Rule 28 begins an act | The tell's time has passed: the release, then Recovering. Or, in any frame before the one in which the tell ends (rule 3): a stagger while not braced (to Reeling); `no_acts`, `asleep` or a fall (to Free); `no_spells` in a spell's tell (to Recovering); or death | Counts the tell. Tracks, locks and lunges as rule 30 says. In the turn book |
 | Recovering | A release; or a spell's tell broken by `no_spells` | The recovery's time has passed (to Free) | The open part first: planted, facing fixed, open. Then guarded: turns and steps, begins nothing |
 | Reeling | A stagger during a tell that was not braced | `reel_time` has passed (to Free, and the next act is braced) | Planted, facing fixed, open |
 
@@ -833,8 +882,8 @@ over the guarded part of a recovery.
 | State | Entry Condition | Exit Condition | Behavior |
 |-------|-----------------|----------------|----------|
 | Ready | The place is loaded; the `rest` has passed | The act begins | May be chosen by rule 28 |
-| In hand | The act begins | Its recovery ends, or its tell is broken | It is the act the hand is counting |
-| Resting | Its recovery ends; or its tell was broken by a stagger | `rest` has passed (to Ready) | May not be chosen. An act with a `rest` of 0 is Ready at once |
+| In hand | The act begins | Its recovery ends (to Resting); or its tell is broken by a stagger, `no_acts`, `asleep` or a fall (to Resting). A spell's tell broken by `no_spells` stays In hand through the recovery that follows | It is the act the hand is counting |
+| Resting | Its recovery ends; or its tell was broken by a stagger, `no_acts`, `asleep` or a fall | `rest` has passed (to Ready) | May not be chosen. An act with a `rest` of 0 is Ready at once |
 
 ### Interactions with Other Systems
 
@@ -928,12 +977,14 @@ The notice_time formula is defined as:
 |----------|------|-------|--------|-------------|
 | near | yes/no | | calculated | Rule 8: the edge gap is `near_range` or less |
 | flat_distance | float | 0–60 m | calculated | Between the middles of the two bodies |
-| sense_range | float | above 0, to 60 m | calculated | `sight_range` if the party is seen; otherwise formula 1's hear_reach. The formula is used only when the party is sensed, so this is never 0 |
-| notice_near | float | 0.2–1.0 s | data file | Starting value 0.3 |
+| sense_range | float | above 0, to 60 m | calculated | The larger of `sight_range` (if the party is seen) and formula 1's hear_reach (if it is heard), which gives the shorter time. The formula is used only when the party is sensed, so this is never 0 |
+| notice_near | float | 0.2 s to `notice_far`, at most 1.0 s | data file | Starting value 0.3. A `notice_near` above `notice_far` is reported when the data is read and held to `notice_far` |
 | notice_far | float | 0.5–4.0 s | data file | Starting value 1.5 |
-| think_interval | float | 0.1–0.5 s | data file | Starting value 0.2 |
+| think_interval | float | 0.1–0.5 s, and not below `max_world_step` (rule 3) | data file | Starting value 0.2 |
 
-**Output Range:** notice_time from `notice_near` to `notice_far`;
+**Output Range:** notice_time from `notice_near` to `notice_far` (the data
+check keeps `notice_near` no more than `notice_far`; where they are equal the
+time is that one figure at every distance);
 thinks_to_notice from 2 to 8 at the starting values. The meter rises by
 `think_interval / notice_time` at each think, so a party sensed without a
 break is hunted after thinks_to_notice thinks.
@@ -945,7 +996,11 @@ s, 2 thinks, **0.4 s**.
 Boundaries worked: the first think can come up to one `think_interval` after
 the party first could be sensed, so the player has up to 0.2 s more than
 these figures and never less. If the distance changes, each think uses the
-distance at that think. A meter that is draining loses
+distance at that think. Where hearing reaches farther than sight (a
+creature with poor eyes, or a `loud_event`), a party both seen and heard is
+timed against the hearing: a test creature with `sight_range` 4 m and
+`hear_range` 12 m, seeing and hearing a walking party at 3 m, takes 1.5 × 3 /
+12 = 0.375 s, 2 thinks, not 1.125 s and 6. A meter that is draining loses
 `think_interval × notice_drain / notice_far` a think: 0.067 at the starting
 values, so a full meter is empty after 3 s.
 
@@ -996,7 +1051,7 @@ The slot_angle formula is defined as:
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | party_radius | float | 0.3–0.5 m | data file | `body_radius`, 0.4 (Party movement and camera) |
-| keep_max | float | 0–4 m | data file | The profile's. Only creatures at or under `ring_limit` take slots |
+| keep_max | float | 0 to `ring_limit` (4 m at its starting value, at most 6 m) | data file | The profile's. Only creatures at or under `ring_limit` take slots |
 | creature_radius, radius_a, radius_b | float | 0.1–3 m | data file | The bodies' radii, from 13 |
 | pack_gap | float | 0–1 m | data file | The room left between two bodies. Starting value 0.3 |
 
@@ -1111,7 +1166,7 @@ that happened.
 |----------|------|-------|--------|-------------|
 | now | float | world clock | calculated | The moment of the think |
 | tell | float | 0.4–5 s | data file | The act's |
-| tells_in_book | int | 0–2 | calculated | Tells now running against the party |
+| tells_in_book | int | 0 to `tells_at_once` | calculated | Tells now running against the party |
 | tells_at_once | int | 1–4 | data file | Starting value 2 |
 | release_gap | float | 0–2 s | data file | Starting value 0.5 |
 
@@ -1251,7 +1306,8 @@ bites do to a party that keeps running.
   its sight**: it makes no noise and is not noticed, for as long as it
   stands.
 - **If two senses sense the party in one think**: the shorter `notice_time`
-  is used.
+  is used, which is the one worked with the farther-reaching sense (formula
+  2's sense_range).
 - **If the party is sensed in some thinks and not in others**: the meter
   rises in the first and falls in the second (rule 9). At the starting
   values one sensed think at 8 m (+0.27) outweighs three unsensed ones
@@ -1337,9 +1393,11 @@ bites do to a party that keeps running.
   the release still comes.
 - **If a creature is pushed during a tell**: it slides, keeps its facing and
   releases from where it ends up.
-- **If a stagger lands on a creature in the same frame its tell ends**: the
-  release happens. The stagger finds the hand in the open part of the
-  recovery and adds nothing. This matches Hits, damage and defence's rule
+- **If a stagger, a mark that breaks a tell, or a fall reaches a creature in
+  the same frame its tell ends**: the release happens (rule 3's order). A
+  stagger then finds the hand in the open part of the recovery and adds
+  nothing; a mark or a fall acts on the recovery as it would on any other.
+  This matches Hits, damage and defence's rule
   27: two fighters who strike in the same frame both land.
 - **If a creature dies in the frame its tell ends**: the strike is issued
   and resolves, by the same rule.
@@ -1401,8 +1459,8 @@ bites do to a party that keeps running.
 
 The systems index lists this system against 2, 9 and 10, and against 3 for
 its second pass. Writing it found three more that it rests on, and they are
-marked *. The index is corrected at the next mapping pass (see Open
-Questions).
+marked *, as is the written reader 30, which the index row does not name.
+The index is corrected at the next mapping pass (see Open Questions).
 
 | System | Direction | Nature |
 |--------|-----------|--------|
@@ -1417,14 +1475,18 @@ Questions).
 | 17 Villain encounters | It depends on this | Hard. Uses these rules or replaces them for a villain. |
 | 30 HUD * | It depends on this | Soft. May read what rule 39 offers. |
 | 31 Combat presentation and feedback | It depends on this | Hard. Turns every announcement of rule 39 into what is seen and heard (its rules 10, 11 and 39 to 41). |
+| 36 Sound playback and mix | Neither depends on the other | None directly. It plays the creature sounds 31 asks for; this system asks it for nothing (its own Dependencies says the same). |
 | 46 Set-piece stealth | It depends on this | Hard. Builds on the senses and the notice meter. |
 | 47 Creature population | It depends on this | Hard. Places creatures, names their packs, and owns what the second pass leaves it. |
 
 Both directions are stated in the documents that exist: Party movement and
 camera's Dependencies lists 12 as depending on it; so do Hits, damage and
-defence's and Conditions'; Hero actions lists 12 as a soft reader. Game flow
-and Heroes and party do not yet name this system and must when they are next
-revised. 13, 17, 30, 31, 46 and 47 are not yet written.
+defence's, Conditions', Game flow's, Heroes and party's and Creature roster
+and threat reading's; Hero actions lists 12 as a soft reader. HUD (30) does
+not yet name this system (asked of it). Combat presentation and feedback
+(31) names it among its key dependencies, and Sound playback and mix (36)
+lists it as neither depending on the other. 17, 46 and 47 are not yet
+written.
 
 No loop is made. 13 depends on this system for the shape of its rows and
 this system reads 13's rows as data, which is the same relation Hero actions
@@ -1440,12 +1502,12 @@ Every starting value is a first value for the combat room.
 
 | Knob | Starting value | Safe range | Too high | Too low |
 |------|----------------|------------|----------|---------|
-| `think_interval` | 0.2 s | 0.1–0.5 | Creatures are slow to notice and to choose; a fast creature dithers | More thinking for no gain the player can see |
+| `think_interval` | 0.2 s | 0.1–0.5, and never below `max_world_step` (rule 3) | Creatures are slow to notice and to choose; a fast creature dithers | More thinking for no gain the player can see |
 | `loud_speed` | 4.0 m/s | 2–8 | Ordinary walking is quiet; hearing stops mattering | Slow steps are as loud as a walk |
 | `loud_landing` | 1.0 m | 0.4–3 | Dropping in behind a creature is free | Every kerb is a noise |
 | `hear_blocked` | 0.5 | 0–1 | Walls do nothing to sound | A creature round a corner is deaf |
 | `near_range` | 1.2 m | 0.5–1.5 | Above the shortest hero reach (1.6 m) no ambush is possible | The party can stand against a creature's back unnoticed |
-| `notice_near` | 0.3 s | 0.2–1.0 | Creatures at arm's length are slow to wake | Being close is the same as being seen at once |
+| `notice_near` | 0.3 s | 0.2 to `notice_far`, at most 1.0 | Creatures at arm's length are slow to wake | Being close is the same as being seen at once |
 | `notice_far` | 1.5 s | 0.5–4.0 | The party can cross open ground in front of anything | A glimpse at the edge of sight is a chase |
 | `notice_drain` | 0.5 | 0.1–2 | A half-noticed party is forgotten at once | Wary creatures stay on edge for ever |
 | `stay_wary` | 20 s | 5–60 | A creature stays alert long after a chase; ambushes after a retreat are rare | Give up, turn round, and it can be ambushed at once |
@@ -1486,7 +1548,7 @@ the limits given there. The ones that matter most to feel:
 | `reel_time` | 1.0 to 1.5 s | 0.5–3 | Breaking a tell wins the fight | Breaking a tell is not worth the heavy blow |
 | `leash_range` | 20 to 30 m | 0–200 | Getting away takes so long that it fails Pillar 2 | Creatures give up as soon as the party steps back |
 | `sight_range` | 16 to 24 m | 0–60 | Nothing can be approached | Creatures notice only what treads on them |
-| `move_speed` | 3.0 to 6.0 m/s | 0.5–12 | See rule 21's table | See rule 21's table |
+| `move_speed` | 3.0 to 6.0 m/s | `creature_speed_min` to `creature_speed_max` | See rule 21's table | See rule 21's table |
 
 **Knobs owned elsewhere that act here**
 
@@ -1499,7 +1561,7 @@ the limits given there. The ones that matter most to feel:
 | `stagger_rest` (1.5 s), `hero_footing` | Hits, damage and defence | How often a tell can be broken, and whether a creature's blow breaks a hero's |
 | `safe_fall`, `fall_pct_start`, `fall_double_m`, `fall_pct_max` | Hits, damage and defence | What a fall costs a creature (rule 37) |
 | `bar_rest` (6 s) | Conditions | How often a creature can be put to sleep or dazed |
-| `max_world_step` (0.10 s) | Game flow | Must stay at or under `think_interval`, or thinks are dropped in slow frames |
+| `max_world_step` (0.10 s, safe range 0.05–0.20) | Game flow | Must stay at or under `think_interval`, or thinks are dropped in slow frames. The bound is rule 3's; a `think_interval` below it is held to it |
 | Each hero act's `wind_up` | Hero actions | The other side of the first yardstick |
 
 **Knobs that act on each other**
@@ -1573,7 +1635,9 @@ Rules for whoever draws and animates a creature:
 - **No warning repeats or loops** (Sound playback and mix, rule 20). A
   wind-up sound plays once, for the length of the tell.
 - **A wind-up sound's length is the tell's length.** A sound that ends early
-  or late teaches the wrong count.
+  or late teaches the wrong count. When the world is slowed, the wind-up
+  sound follows the world clock with the tell, so it still ends on the
+  release (Sound playback and mix's exception for Tell sounds).
 - **Two acts of one creature must not share a wind-up pose.** The `plodder`'s
   smash and its charge have to be told apart in the first frame.
 - **No bars, rings or marks over a creature.** The art bible forbids "bars
@@ -1670,11 +1734,11 @@ No shake, flash or slowed world is asked for by this system. Those belong to
 
 ### Feel Acceptance Criteria
 
-- [ ] After 15 minutes in the combat room, a tester names each creature's
-      acts and what the feet do about each, without being asked to look at
-      anything but the creatures.
-- [ ] A tester can tell the open part of a recovery from the guarded part
-      for each of the three creatures at 6 m.
+- [ ] After 15 minutes in the combat room, at least four of five testers
+      name each creature's acts and what the feet do about each, without
+      being asked to look at anything but the creatures.
+- [ ] At least four of five testers can tell the open part of a recovery
+      from the guarded part for each of the three creatures at 6 m.
 - [ ] A tester steps out of the `plodder`'s smash, begins a blow and lands
       it in the opening, at least four times in five tries, on a controller
       and on mouse and keyboard.
@@ -1683,8 +1747,8 @@ No shake, flash or slowed world is asked for by this system. Those belong to
 - [ ] A tester who decides to leave a fight with any of the three creatures
       gets away with at least one hero Standing, at least four times in
       five, from full health.
-- [ ] Testers describe a retreat as the creature giving up, not as the
-      creature vanishing or resetting.
+- [ ] At least four of five testers describe a retreat as the creature
+      giving up, not as the creature vanishing or resetting.
 
 ## UI Requirements
 
@@ -1718,7 +1782,7 @@ together.
 | This Document References | Target GDD | Specific Element Referenced | Nature |
 |--------------------------|------------|-----------------------------|--------|
 | The world clock; nothing kept to happen when the world runs again; world speed | `design/gdd/game-flow.md` | Rules 5, 7 and 14; `max_world_step` | Rule dependency |
-| The party's body, speed, facing and view point; landings | `design/gdd/party-movement-and-camera.md` | Rules 1, 21 and 22 | Data dependency |
+| The party's body, speed, facing and view point; landings; how a body falls | `design/gdd/party-movement-and-camera.md` | Rules 1, 11 and 22; formula 5 | Data dependency |
 | The party's walking and backing speeds, as the yardstick for creature speeds | `design/gdd/party-movement-and-camera.md` | Rule 4; `walk_speed_base`, `back_factor`, `careful_factor` | Rule dependency |
 | Creatures are solid, are pressed through, or bar the way | `design/gdd/party-movement-and-camera.md` | Rule 14; its edge cases on barring creatures | Rule dependency |
 | "Are slow steps quieter to creatures?" and "May a creature that bars the way stand in the only way out of a dead end?" | `design/gdd/party-movement-and-camera.md` | Open Questions | Answered here: rules 7 and 25 |
@@ -1740,8 +1804,9 @@ together.
 | Creature shapes, the three shapes of an attack, held poses, what survives at a distance | `design/art/art-bible.md` | Sections 3 and 5 | Rule dependency |
 | The combat room and its three enemy types; the go or no-go | `design/gdd/game-concept.md` | MVP step 1 | Rule dependency |
 | "Retreat must work"; the first and second pass | `design/gdd/systems-index.md` | The creative director's note on the MVP; the exception to the tier order | Rule dependency |
-| Which creatures exist, their stats and the weight of their blows | 13 Creature roster and threat reading (not yet written) | Its roster | Ownership handoff |
-| Placement, packs, what is saved, following between areas | 47 Creature population; 26 World state and object identity; 3 World structure and area loading (not yet written) | Their rules | Ownership handoff |
+| Which creatures exist, their stats and the weight of their blows | `design/gdd/creature-roster-and-threat-reading.md` | Rules 1 and 25; its roster | Ownership handoff |
+| Placement, packs, what is saved, following between areas; the placement check for barring creatures (rule 25) | 47 Creature population; 26 World state and object identity; 3 World structure and area loading (not yet written) | Their rules | Ownership handoff |
+| A hero's release and a creature's strike in one frame | `design/gdd/hero-actions.md` | Its same-frame order (hero releases, creature strikes, condition ticks, movement) | Rule dependency |
 | How a tell looks and sounds | `design/gdd/combat-presentation-and-feedback.md` | Its rule 10 (the looks); rule 11 (a wind-up sound exactly as long as the tell, with a knock at the lock); rules 39 to 41 (what is heard of a creature, the open part among it; the trace of a release; rank in the ear) | Ownership handoff |
 
 ## Acceptance Criteria
@@ -1795,8 +1860,9 @@ criteria.
 - [ ] **AC-06** (rule 3, Logic) **GIVEN** 12 living creatures, and then 24
   **WHEN** the world runs for one second **THEN** every creature thinks five
   times, and each step holds exactly one think, and then exactly two.
-  **AND GIVEN** `think_interval` 0.1 s and one world step of 0.25 s **THEN**
-  each creature thinks once in that step.
+  **AND GIVEN** `think_interval` 0.1 s and one world step of 0.25 s, which
+  the test makes itself, past what Game flow allows, to check the guard
+  **THEN** each creature thinks once in that step.
 - [ ] **AC-07** (rule 4, Logic) **GIVEN** the combat room loaded twice, and
   one recording of the party's movements and of every roll Hits, damage and
   defence makes played into both **WHEN** 60 s have run **THEN** the two
@@ -1960,7 +2026,9 @@ criteria.
 
 - [ ] **AC-34** (rule 21, Integration with Heroes and party and Conditions)
   **GIVEN** the stat catalogue after start-up **THEN** it holds
-  `move_speed` for creatures: tier 2, step 0.01, lowest 0.5, highest 12.0.
+  `move_speed` for creatures: tier 2, step 0.01, lowest `creature_speed_min`
+  (0.5), highest `creature_speed_max` (12.0); **AND GIVEN** those knobs at
+  0.2 and 15 **THEN** the lowest and highest are 0.2 and 15.
   **GIVEN** a `plodder` (base 3.0) **WHEN** Hobbled takes 40% of its speed
   **THEN** it walks at 1.8 m/s and backs away at 1.08. **WHEN** a test
   modifier takes 90% **THEN** it walks at 0.5 m/s. **GIVEN** a `darter`
@@ -2003,11 +2071,10 @@ criteria.
   **WHEN** it is pushed at 8 m/s **THEN** it does not move. **AND GIVEN** no
   `leash_range` in its placement **WHEN** the party backs away to 10 m
   **THEN** it has not left home.
-- [ ] **AC-41** (rule 25, Integration with 47 Creature population) **GIVEN**
-  any area with a barring creature **WHEN** the area's placement is checked
-  **THEN** from every place the party can reach there is a way to a way out
-  of the area that does not cross that creature's ground, or the check
-  reports it.
+- **AC-41** withdrawn at revision, 2026-12-12. It tested a placement check
+  that 47 Creature population will build, so it could not be passed by
+  building this system. Rule 25's last bullet stays as the requirement on
+  47, and the check goes to 47's criteria when 47 is written.
 
 **The hand**
 
@@ -2112,7 +2179,8 @@ criteria.
   **GIVEN** a stand-in **WHEN** "is it open" is asked **THEN** the answer is
   yes while it is Unaware, while it carries `asleep`, in the open part of a
   recovery and while Reeling, and no while it is Wary, Returning, Fleeing,
-  carrying `no_acts`, in a tell, or in the guarded part. **AND GIVEN** two
+  Hunting and carrying `no_acts` alone, in a tell, or in the guarded part.
+  **AND GIVEN** it carries `asleep`, and so `no_acts` too **THEN** yes. **AND GIVEN** two
   strikes of the party that land in one frame on an Unaware creature
   **THEN** both are resolved on an open creature. **AND GIVEN** a creature
   13 marks never open **THEN** the answer is always no.
@@ -2130,9 +2198,11 @@ criteria.
   begun its `stagger_rest`. **AND WHEN** it is staggered during the tell of
   the act after that **THEN** it is Reeling.
 - [ ] **AC-59** (rules 34 and 38, Integration with Conditions) **GIVEN** a
-  `plodder` 0.5 s into a tell **WHEN** it gains `no_acts`, or gains
-  `asleep`, or the ground goes from under it **THEN** no strike is issued,
-  the tell is out of the turn book, and the hand is Free. **AND GIVEN** a
+  `plodder` 0.5 s into the tell of `plod_charge` **WHEN** it gains
+  `no_acts`, or gains `asleep`, or the ground goes from under it **THEN** no
+  strike is issued, the tell is out of the turn book, the hand is Free, and
+  `plod_charge` is Resting and cannot begin again for 10 s from the break,
+  even if the mark is lost sooner. **AND GIVEN** a
   test act marked `spell` 0.5 s into its tell **WHEN** the creature gains
   `no_spells` **THEN** no strike is issued and the hand is Recovering for
   the act's `recovery`, open for its `open`. **AND GIVEN** an act not marked
@@ -2171,7 +2241,11 @@ criteria.
   creature that carries `asleep` **WHEN** the party walks at 5.0 m/s to a
   gap of 0.5 m, and a fellow of its pack cries 3 m away **THEN** its mind is
   Unaware, its meter is 0 and it is open. **WHEN** the party harms it
-  **THEN** Conditions ends the sleep and it is Hunting in that frame.
+  **THEN** Conditions ends the sleep and it is Hunting in that frame. **AND
+  GIVEN** a Hunting `darter` that carries both `asleep` and `afraid` **THEN**
+  its mind is Unaware, it does not move and it is open; **WHEN** the party
+  harms it while `afraid` still holds **THEN** the sleep ends and it is
+  Fleeing in that frame, not Hunting.
 - [ ] **AC-64** (rule 38, Integration with Conditions) **GIVEN** a Hunting
   `plodder` that carries `blind`, whose last known place is 1.5 m of gap
   straight in front of it, and a party that in fact stands still 3 m to one
@@ -2291,6 +2365,25 @@ criteria.
   left in it, its meter, the senses that hold the party, its ground and its
   slot, and the turn book; **AND GIVEN** a build made to ship **THEN** the
   overlay cannot be switched on.
+- [ ] **AC-82** (rule 9 and formula 2, Logic) **GIVEN** an Unaware test
+  creature (radius 0.4 m, `sight_range` 4 m, `sight_half_angle` 60°,
+  `hear_range` 12 m) and a party held 3 m in front of it, nothing between,
+  its speed given as 5.0 m/s, so both seen and heard **WHEN** the thinks are
+  counted from the first that senses it **THEN** the creature is Wary at the
+  1st and Hunting at the 2nd (sense_range 12 m), not at the 6th.
+- [ ] **AC-83** (rule 3 and formula 2, Logic) **GIVEN** knob data with
+  `notice_near` 1.0 s and `notice_far` 0.5 s **WHEN** it is read **THEN** it
+  is reported, `notice_near` is held to 0.5 s, and a `plodder` that sees the
+  party at 4 m, and at 16 m, is Hunting at the 3rd think in both. **AND
+  GIVEN** `think_interval` 0.1 s with `max_world_step` 0.2 s **THEN** it is
+  reported and `think_interval` is held to 0.2 s.
+- [ ] **AC-84** (rule 3, Integration with Hero actions and Hits, damage and
+  defence) **GIVEN** a `plodder` whose `plod_smash` tell ends in a given
+  frame, with a hero in its reach **WHEN** in that same frame a hero's
+  release kills it, or lays a condition that carries `no_acts` on it
+  **THEN** the smash is still issued and resolves; and the frame's
+  announcements come in rule 3's order: the hero's release, then "Act
+  released", then any condition tick, then movement.
 
 **What the `qa-lead` lens found**
 
@@ -2307,9 +2400,9 @@ criteria.
 - **AC-07 needs a fixed step and recorded rolls**, or it proves nothing. It
   is the one place this system's "nothing is left to chance" can be seen to
   hold.
-- **AC-41 is a check of placement, not of a creature.** It cannot pass
-  until 47 exists and has a tool that can walk an area. Until then the
-  combat room, which has no barring creature, does not need it.
+- **AC-41 was a check of placement, not of a creature**, and is withdrawn
+  to 47 (revision, 2026-12-12). The combat room has no barring creature and
+  does not need it.
 - **AC-75 is worked for a straight run on open ground.** The figures come
   from stepping the rules in a small script at 20 different think moments:
   the most it found was one bite and two stones, and the criterion allows
@@ -2334,7 +2427,7 @@ until the owner overrules it.
 | **A heavy blow breaks a tell, and never twice running** (rule 34). | Owner | The combat room | Decided here. The same shape as a hero's broken wind-up in Hero actions |
 | **Nothing mends.** A creature that gives up keeps its wounds, and a party may wear one down from beyond its ground or from a ledge, at the price of time and arrows (Formulas, Loops). The usual cure is that a creature which gives up is healed, which punishes a retreat. | Owner | Before 47 is designed | Decided here: nothing mends, and the loop is allowed in this pass. If it proves the best way to fight, 13 can give creatures that are shot from safety a reason to leave, not their health back |
 | **Slow steps are quieter and standing still is silent** (rule 7). Light and dark make no difference to sight. Party movement and camera asked the first. | Owner | Before 46 is designed | Decided here for this pass. 46 Set-piece stealth may add light |
-| **Creatures that bar the way do not chase, cannot be pushed and never press the party**, and none may be placed across the only way out of anywhere (rule 25). Party movement and camera asked the last. | Owner | Before 13 and 47 are designed | Decided here: kept by placement, with a check (AC-41) |
+| **Creatures that bar the way do not chase, cannot be pushed and never press the party**, and none may be placed across the only way out of anywhere (rule 25). Party movement and camera asked the last. | Owner | Before 13 and 47 are designed | Decided here: kept by placement, with a check that 47 carries (formerly AC-41) |
 | **At most two tells at once and one blow in any half second**, however many creatures are in the fight (rule 29). Hits, damage and defence asked this. | Owner | The combat room | Decided here. The figures are knobs; that there is a limit is the design |
 | **The fastest creatures cannot be outrun.** A `darter` at 6.0 m/s gains on a running party; only the edge of its ground ends the chase (rule 21). The systems index asks that retreat must work. | Owner | The combat room | Decided here: retreat works by the creature's ground, not by its speed. AC-75 is the test |
 | Are the first figures right? Several answers of the feet are close: the step aside from a bite must fall in a tenth of a second; a chasing `darter` misses a running party by 0.1 to 0.2 m; walking round a smash must start 0.6 s before it falls (second yardstick). | Game designer | The combat room | Open. They are first values and are expected to move |
@@ -2351,3 +2444,11 @@ until the owner overrules it.
 | `blind` on a creature (rule 38) is written before Conditions' Blinded exists; that condition is planned for the vertical slice. | Whoever builds Blinded | When it is built | Open. To be checked against the rule then |
 | The systems index lists this system against 2, 9 and 10 only. It also rests on 6 and 7 and listens to 8, and 30 and 31 depend on it. | Whoever runs the next mapping pass | The next mapping pass | Open. Recorded in the index's checklist on 2026-12-12 |
 | Game flow and Heroes and party did not name this system in their Dependencies. | Authoring agent | This pass | Resolved 2026-12-12: a line was added to each |
+| **Notice time with two senses** (formula 2, rule 9). | Agent team | This revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: sense_range is the larger of sight and hearing, so the shorter time is used, and `notice_near` is held to no more than `notice_far` |
+| **A sleeping creature is open although it carries `no_acts`** (rules 33 and 38). | Agent team | This revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: `no_acts` adds no reason to be open and takes none away |
+| **Asleep and afraid together** (rule 19; States and Transitions 1). | Agent team | This revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: `asleep` wins; when the sleep ends a creature still `afraid` is Fleeing |
+| **What a broken act does next** (rule 34; States and Transitions 4). | Agent team | This revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: every broken act rests for its `rest`, so a charge broken by sleep is not begun again on waking |
+| **The half-second limit counts releases, not arrivals** (rule 29). A stone may land close to another creature's blow. | Agent team | This revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: releases only; a stone in flight is seen coming |
+| **Order inside one frame and the step bound** (rule 3). | Coordinating agent (rulings R4 and R18) | This revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: hero releases, then creature strikes, then condition ticks, then movement; a tell ending in a frame releases in it; `max_world_step` at or under `think_interval`, which is held to it |
+| **Placement check for barring creatures** (formerly AC-41). | Whoever designs 47 | When 47 is designed | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: moved to 47's criteria; rule 25's last bullet is the requirement on 47 |
+| **AC-75's bound** (at most two bites and two stones) comes from a stepping script that is not kept in the repository. | QA lead | Before AC-75 is automated | Open. The script should be kept under `tests/` beside the criterion |

@@ -179,8 +179,8 @@ another HUD piece. None is placed against screen pixels.
 | Piece | Kind | Where | Size | Shows |
 |---|---|---|---|---|
 | The four hero plates | Lasting | The foot of the frame, centred, in one row | Each `plate_w` by `plate_h`, 74 by 76, `plate_gap`, 6, apart | Always (rule 8) |
-| The yoke | Lasting | Standing on the upper edge of the plate of the hero who is up, over the action shape | 36 by `yoke_h`, 12 | While a hero is up (rule 23) |
-| The shield sign | Passing | In the yoke's place on a covering hero's plate | 12 by 12 | While that hero covers (rule 25) |
+| The yoke | Lasting | Standing on the upper edge of the plate of the hero who is up, flush with the plate's right edge, over the action shape (rule 9a) | 3 × `glyph_size`, 36, by `yoke_h`, 12: two glyphs with the brass hand between | While a hero is up (rule 23) |
+| The shield sign | Passing | In the yoke's place on a covering hero's plate, centred over the seat (rule 9a) | 12 by 12 | While that hero covers (rule 25) |
 | The say line | Passing | Centred over the row. Its lower edge is `yoke_h` + `say_gap`, 14, above the row's upper edge, whether or not a yoke shows | Up to `say_w_max`, 300, wide | Rule 28 |
 | The read | Passing | The head of the frame, centred | Up to `read_w_max`, 200, wide | Rule 30 |
 | The messages | Passing | The upper left corner, stacked downward | Up to `msg_w_max`, 200, wide and `msg_stack_max`, 120, tall | Rule 29 |
@@ -218,21 +218,27 @@ owner and is in Open Questions.
 the picture, holds nothing but the aim mark. No plate, word, key or mark
 stands in it, lasting or passing.
 
-One case breaks it and is accepted: with the reading face at Large or
-Largest, a reason that needs two lines lifts the say line into the box by 6
-or 18 units for as long as it shows (formula 7). The player who chose the
-larger lettering chose words over picture.
+Two cases break it and are accepted: with the reading face at Large or
+Largest, a reason or a prompt that needs two lines lifts the say line into
+the box by 6 or 18 units for as long as it shows (formula 7); and at
+Largest, a single message taller than `msg_stack_max` is shown whole
+(formula 8) and may reach into the box's upper left. The player who chose
+the larger lettering chose words over picture.
 
 **7. What shows in which mode.** The HUD follows Game flow's level and the
 form of the screen on top. It never asks which mode by name.
 
-| The game is | Shown |
-|---|---|
-| Running, with no screen open | The whole HUD, each piece by its own rule |
-| Stopped, with a panel on top | The four plates only, as they stood when the world stopped. A panel stands clear of them (Interface foundation, rule 10) |
-| Under a sheet | Nothing (Interface foundation, rule 23) |
-| Staged, whatever is on top | Nothing. A staged picture is shown whole |
-| In a base mode other than Exploring | Nothing |
+The rows are read in order and the first that holds decides, so every
+pairing of level, screen on top and base mode has one answer.
+
+| Order | The game is | Shown |
+|---|---|---|
+| 1 | In a base mode other than Exploring, whatever the level or the screen | Nothing |
+| 2 | Staged, whatever is on top | Nothing. A staged picture is shown whole |
+| 3 | Under a sheet | Nothing (Interface foundation, rule 23) |
+| 4 | Under a panel or a notice (a notice is a small panel, Interface foundation rule 24) | The four plates only, drawn from what the systems say now, with the HUD's own timers dropped. A panel stands clear of them (Interface foundation, rule 10) |
+| 5 | Stopped, with no screen on top | The four plates only, as in row 4 |
+| 6 | Running, with no screen open | The whole HUD, each piece by its own rule |
 
 - Pieces are put away and brought back in one frame, with no arriving
   motion. They are the same things in the same places.
@@ -256,15 +262,55 @@ A hero who is Down keeps a plate in the same place (rule 18).
 | Part | Place on the board | Size | Rule |
 |---|---|---|---|
 | The name strip, with the pick key at its left end | Across the head | 8 high | 10, 26 |
-| The portrait, in its frame | Left, under the name strip | The picture 48 high, 4 wide to 5 high | 11 |
+| The portrait, in its frame | Left, under the name strip | A picture of about 4 by 5, 38 by 47, in a frame 2 thick | 11 |
 | The action shape, in its seat | Right, beside the portrait | The seat 26 by 34 | 19 to 22 |
-| The marks row | Right, under the seat | Two marks of `mark_size`, 12 | 27 |
+| The marks row | Right, under the seat | Two marks of `mark_size`, 12, and the tally | 27 |
 | The health tube | Across the foot | 70 long, 5 thick | 12, 13 |
 | The mana tube | Under the health tube | 70 long, 5 thick | 14 |
 
 The four plates have one layout. The action shape is the largest thing on a
 plate after the portrait, as the art bible asks (Section 9, "the
 action-state shape leads").
+
+**9a. The plate's layout.** Every part has this place on the 74 by 76
+board. x runs from the board's left edge and y down from its upper edge, in
+units; "2–44" means from 2 up to 44. A part set on or in another (the key
+and the lettering on the strip, the picture in its frame, the lozenge, studs
+and collar in the seat, the staple and the cleat on the upper edge) lies
+wholly within it. No other two parts overlap; parts that touch share an
+edge.
+
+| Part | x | y | Size |
+|---|---|---|---|
+| The upper edge, where the bites are broken out (rule 15) | 0–74 | 0–3 | Each bite 6 wide and 3 deep, at x 4–10 and 16–22; the staple spans 10–16 |
+| The cleat, with motion off (rule 17) | 24–38 | 0–3 | 14 by 3 |
+| The name strip | 2–72 | 3–11 | 70 by 8 |
+| The pick key, on the strip's left end | 2–10 | 3–11 | 8 by 8 |
+| The name's lettering | 11–71 | 3–11 | 60 wide |
+| The portrait's frame | 2–44 | 12–63 | 42 by 51 |
+| The portrait's picture | 4–42 | 14–61 | 38 by 47 |
+| The seat | 46–72 | 12–46 | 26 by 34 |
+| The lozenge, centred in the seat | 48–70 | 14–44 | 22 by 30 |
+| The studs and the collar's pieces | The seat's four corners, outside the lozenge's outline | | 3 each |
+| The first mark | 46–58 | 48–60 | 12 by 12 |
+| The second mark | 58–70 | 48–60 | 12 by 12 |
+| The tally | 70–72 | 48–60 | 2 by 12, a brass bar |
+| The health tube | 2–72 | 64–69 | 70 by 5 |
+| The mana tube, or plain oak | 2–72 | 70–75 | 70 by 5 |
+| Off the board: the yoke | 38–74 | −12–0 | 36 by 12, standing on the upper edge |
+| Off the board: the shield sign | 53–65 | −12–0 | 12 by 12 |
+
+The sums. Across: margin 2, frame 42, gap 2, seat 26, margin 2 = 74.
+Down: edge 3, strip 8, gap 1, frame 51, gap 1, tube 5, gap 1, tube 5,
+margin 1 = 76. The marks row: 12 + 12 + 2 = 26, the seat's width; it ends
+at y 60, above the portrait frame's foot at 63. The yoke's left edge, 38,
+is right of the last bite's, 22, so no bite is ever under the yoke, and
+the yoke never leaves the plate. Tuning Knobs checks these sums when the
+data is loaded.
+
+To make the parts fit, the picture was cut from 48 high to 47, the marks
+sit edge to edge with no gap, and the tally is a narrow bar (Open
+Questions).
 
 **10. Names, and no numbers.** The name strip is bright brass with the
 hero's name cut in the reading face's small capitals. Heroes and party
@@ -351,7 +397,8 @@ against the world:
 | Grave | Two bites are broken out, and an iron staple holds the split between them |
 | Down | Rule 18 |
 
-- The bites are over the portrait, never under the yoke.
+- The bites are over the portrait, never under the yoke (their places are
+  in rule 9a).
 - The board changes in the frame "band changed" is announced, and changes
   back when the band does.
 - The cue on entering Hurt or Grave is 31's to define.
@@ -371,9 +418,10 @@ shows it in the same frame, and no other plate does:
   distance follows how cleanly the blow landed: 1 for glancing, 2 for solid,
   4 for telling.
 
-A plate begins a knock only if its last one began at least `knock_gap`,
-0.34 s, before. Blows that fall between still move the tube and the rider
-at once. That keeps a pack on one hero under Interface foundation's
+A plate begins a knock only if its last movement, a knock or a jolt
+(rule 24), began at least `knock_gap`, 0.34 s, before. The two share the
+one gap. Blows that fall between still move the tube and the rider at
+once. That keeps a pack on one hero under Interface foundation's
 `flash_max`.
 
 The plate says which hero and how hard. Which side the blow came from is
@@ -488,7 +536,8 @@ hero sheet.
   tile.
 - When a press is refused, the plate of the hero concerned takes a **jolt**:
   `jolt_dist`, 2, to one side and back, once, within `knock_time`. A plate
-  begins a jolt at most once in `knock_gap`. A refusal that concerns nobody
+  begins a jolt only if its last movement, a knock or a jolt, began at
+  least `knock_gap` before (rule 16). A refusal that concerns nobody
   moves no plate.
 
 The glyphs are on the plate of the hero who is up and on no other. The art
@@ -529,7 +578,8 @@ conditions, in the order Conditions lists them.
   6). A lasting condition shows no clock. Harm and boon are told apart by
   the frame the mark sits in.
 - If the hero carries more than `marks_shown`, a small brass tally stands
-  at the end of the row. It says "there are more" and not how many.
+  at the end of the row: a bar 2 by 12 (rule 9a). It says "there are more"
+  and not how many.
 - A mark appears, changes and goes in the frame Conditions announces it.
 - A mark on a plate cannot be pointed at. The whole list, with every figure,
   is on the hero sheet.
@@ -555,6 +605,9 @@ what answers the player's own hands. It shows one thing at a time:
   it. One reason shows at a time and none waits.
 - While a reason shows, a prompt waits under it and returns when the
   reason's time ends.
+- A prompt's words are held to `reason_chars` characters of English, as a
+  reason's are, so that a prompt too keeps to one line at Large (formula 7).
+  5 Interaction must write its prompts to that length.
 - With nothing to say, the slip is not drawn.
 
 **29. Messages.** What the game says without being asked is shown in
@@ -601,6 +654,8 @@ the tag is gone in that frame.
   its AC-60 and AC-61), because nothing is drawn on or over a creature and
   Conditions had asked for marks above it. The marks stand inside
   `read_w_max`; a name too long to leave them room is fitted by rule 31.
+  The read is therefore words first, then condition marks; Creature roster
+  and threat reading's rule 18 and UI row are amended to say the same.
 - If a read carries no standing, the tag shows the name alone.
 - The HUD adds no time of its own. How long a look takes to bring the tag,
   and how long it lingers, are that system's `read_time` and `read_linger`.
@@ -679,7 +734,8 @@ vellum tag that also carries the button picture of its action.
   creatures are near.
 - A tint, a darkened edge, a pulse or a red wash on the picture, at any
   health. The art bible forbids regrading a place.
-- A mark in the middle of the picture when no press would aim.
+- A mark in the middle of the picture when no press would aim, except as
+  the player chose with `aim_mark` (rule 32).
 - A second copy of the four hands near the middle. Hero actions left that
   to the combat room.
 - A clock, a count of days, food, light or coin. Each may ask (rule 36).
@@ -732,9 +788,12 @@ and `hud.aim`. The HUD's own words are in Interface foundation's `ui.`
 group, under `ui.hud.`.
 
 **41. What it costs.** Nothing on the HUD is worked out twice in a frame,
-and a plate that has not changed is not drawn again. The whole HUD's work
-is at most `hud_frame_ms`, 0.5 ms, in a frame on the machine the game is
-tuned for. That figure is a *proposal* for the technical director.
+and a plate that has not changed is not drawn again. These are limits on
+work and hold on any machine (AC-65). The whole HUD's work is at most
+`hud_frame_ms`, 0.5 ms, in a frame on the machine the game is tuned for.
+That figure is a *proposal* for the technical director, and its test
+(AC-70) is advisory until the reference machine is named in the Milestone
+1 architecture record (performance budget).
 
 **42. What is saved.** Nothing. A HUD that is built again shows what the
 other systems say in its first frame.
@@ -765,9 +824,9 @@ system owns and are listed so that every look has a row.
 
 | State | Entry Condition | Exit Condition | Behavior |
 |-------|-----------------|----------------|----------|
-| Whole | The game is Running in Exploring with no screen open | A screen opens; the level leaves Running; the base mode changes | Every piece shows by its own rule. Clicks are taken while the pointer is free |
-| Plates only | The level is Stopped and the screen on top is a panel | The panel closes (to Whole, if Running); a sheet opens or the level becomes Staged (to Away) | The four plates are drawn as they stood. No other piece is drawn. No clicks are taken. The HUD's timers are dropped |
-| Away | A sheet is on top; or the level is Staged; or the base mode is not Exploring | The cause ends | Nothing is drawn |
+| Whole | Rule 7's row 6: Exploring, Running, no screen open | A screen opens; the level leaves Running; the base mode changes | Every piece shows by its own rule. Clicks are taken while the pointer is free |
+| Plates only | Rule 7's rows 4 and 5: Exploring, not Staged, no sheet on top, and either a panel or notice on top or the level Stopped | The panel or notice closes and the level is Running (to Whole); a sheet opens, the level becomes Staged or the base mode changes (to Away) | The four plates are drawn from what the systems say now. No other piece is drawn. No clicks are taken. The HUD's timers are dropped |
+| Away | Rule 7's rows 1 to 3: the base mode is not Exploring; or the level is Staged; or a sheet is on top | The cause ends (to whichever row of rule 7 then holds) | Nothing is drawn |
 
 Each change takes one frame and has no arriving or leaving motion.
 
@@ -792,7 +851,7 @@ followed a broken act.
 | Held | "Act released" with a hold | The hold ends; "act broken"; "hero down" | Solid lozenge and the collar, by formula 4 |
 | Spent | "Hand changed" to Recovering with no "act broken" in the same change | "Hand changed" to Ready; "hero down" | Empty seat and studs, by formula 4 |
 | Broken | "Act broken" | "Hand changed" to Ready; "hero down" | Notched lozenge, its brass where the wind-up stopped (full, if a hold was broken), and studs by formula 4 |
-| Down | "Hero down" | "Hero raised" (to Spent, for `rise_time`) | Empty seat, no studs |
+| Down | "Hero down" | "Hero raised" (to Spent: the raise is a recovery of `rise_time`, so the seat starts at four studs and follows formula 4) | Empty seat, no studs |
 
 The strap of rule 22 lies over any of these but Down, from "mark gained" to
 "mark lost" for `no_acts`.
@@ -801,10 +860,10 @@ The strap of rule 22 lies over any of these but Down, from "mark gained" to
 
 | State | Entry Condition | Exit Condition | Behavior |
 |-------|-----------------|----------------|----------|
-| Still | The start; a movement ends; the HUD leaves Whole | A blow lands on the hero and `knock_gap` has passed since the last knock began (to Knocking); a stagger (to Reeling); a refused press that concerns this hero, if `knock_gap` has passed since the last jolt began (to Jolting) | The plate is in its place |
+| Still | The start; a movement ends; the HUD leaves Whole | A blow lands on the hero and `knock_gap` has passed since the last knock or jolt began (to Knocking); a stagger (to Reeling); a refused press that concerns this hero, if `knock_gap` has passed since the last knock or jolt began (to Jolting) | The plate is in its place |
 | Knocking | See Still | `knock_time` has passed; a stagger (to Reeling) | Down by `knock_dist` for the blow's quality and back, in at most three positions. A further blow changes nothing here. A refusal is not shown by movement |
 | Reeling | A stagger, from any state | `plate_reel_time` has passed | Down by `plate_reel_dist` and back, in three positions. Blows and refusals during it start no movement |
-| Jolting | See Still | `knock_time` has passed; a blow (to Knocking, if `knock_gap` allows); a stagger (to Reeling) | To one side by `jolt_dist` and back, once |
+| Jolting | See Still | `knock_time` has passed; a stagger (to Reeling) | To one side by `jolt_dist` and back, once. A blow during it starts no knock, since the jolt began less than `knock_gap` before |
 
 With interface motion off, every plate is always Still.
 
@@ -890,11 +949,12 @@ The row_share formula is defined as:
 | party_size | int | 4 | Heroes and party | Heroes in the party |
 | plate_w | int | 60–90 | data file | Width of one plate. Starting value 74 |
 | plate_gap | int | 4–16 | data file | Room between two plates. Starting value 6 |
-| frame_w | float | 640–959 | Interface foundation, formula 3 | Width of the edge frame |
+| frame_w | float | 640 | Interface foundation, formula 3 | Width of the edge frame. Always 640: the edge frame is 16:9 and one of its sides is always its frame figure, so a taller screen adds height and a wider one is fitted to 640 |
 
-**Output Range:** `row_w` 314 with the starting values. `row_share` 0.33 to
-0.49. It must not pass `row_share_max`, 0.5; data that would is refused when
-it is loaded.
+**Output Range:** `row_w` 314 with the starting values, and 252 to 408
+across the safe ranges of `plate_w` and `plate_gap`. `row_share` 0.39 to
+0.64 across those ranges. It must not pass `row_share_max`, 0.5; data that
+would is refused when it is loaded.
 **Example:** 4 × 74 + 3 × 6 = **314**. On a 16:9 screen, 314 / 640 =
 **0.49**. The row runs from 163 to 477 and the world is seen on both sides
 of it and between the boards.
@@ -910,7 +970,7 @@ The level_px formula is defined as:
 |----------|------|-------|--------|-------------|
 | value | int | 0–999 | Heroes and party | The hero's health or mana now |
 | limit | int | 1–999 | Heroes and party | `max_health` or `max_mana`. A mana limit of 0 draws no tube (rule 14) |
-| len_px | int | 120–420 | calculated | `tube_len` × Interface foundation's `ui_scale`. 210 at 1080 lines, 140 at 720 |
+| len_px | int | 140–840 | calculated | `tube_len`, 70, × Interface foundation's `ui_scale`, 2.0 to 12.0 on a supported screen. 210 at 1080 lines, 140 at 720, 840 at 4320 |
 
 `round` is to the nearest whole pixel, halves upward.
 
@@ -938,7 +998,7 @@ The fill_px formula is defined as:
 |----------|------|-------|--------|-------------|
 | elapsed | float | 0–10.0 | Hero actions | How far into the wind-up the hand is, in world seconds |
 | wind_up | float | 0.1–10.0 | Hero actions | The length of this wind-up |
-| shape_px | int | 40–180 | calculated | The lozenge's height, 30, × `ui_scale`. 90 at 1080 lines |
+| shape_px | int | 60–360 | calculated | The lozenge's height, 30, × `ui_scale`, 2.0 to 12.0 on a supported screen. 90 at 1080 lines |
 
 **Output Range:** 0 to `shape_px` − 1 while the hand is Winding up. The
 brass is measured by height from the lozenge's foot, not by area.
@@ -963,8 +1023,8 @@ The steps_left formula is defined as:
 **Output Range:** 1 to `hand_steps` while the state lasts.
 **Example:** Corm's recovery after `hew`, 1.8 s. With 1.36 s left: ceil(3.02)
 = **4** studs. With 1.35 s left: **3**. With 0.45 s left: **1**, which
-stays until the hand is Ready. Aldith's hold of 3.0 s loses a collar piece
-every 0.75 s.
+stays until the hand is Ready. Aldith's hold of 1.5 s loses a collar piece
+every 0.375 s.
 
 This is Conditions' formula 6 with the hand's times, so a hand and a
 condition empty the same way.
@@ -1037,10 +1097,11 @@ middle ends at 228.
 On a 16:10 screen the frame is 400 tall and every case is 0.
 
 How often two lines are needed: the say line holds about 76 characters to
-a line at Standard, 50 at Large and 38 at Largest. A reason written in at
-most `reason_chars`, 36, characters of English therefore keeps to one line
-at Large in any language Interface foundation allows for (36 × 1.4 = 50),
-and at Largest in English. The writer is held to that length.
+a line at Standard, 50 at Large and 38 at Largest. A reason or a prompt
+written in at most `reason_chars`, 35, characters of English therefore
+keeps to one line at Large in any language Interface foundation allows for
+(35 × 1.4 = 49), and at Largest in English. The writer is held to that
+length.
 
 ### 8. How many messages show
 
@@ -1060,7 +1121,9 @@ The messages_shown formula is defined as:
 **Example:** three one-line messages at Standard: 16 + 16 + 16 + 4 = 52, so
 **3** show. Three two-line messages at Largest: 52 + 52 + 2 = 106 fits and a
 third would make 160, so **2** show and the third waits its turn. A single
-message taller than the stack still shows, whole.
+message taller than the stack still shows, whole: at Largest a message of
+six lines is 148 tall, ends at 156 and reaches into the clear middle, the
+second case rule 6 accepts.
 
 ### 9. How much of the picture the lasting pieces cover
 
@@ -1142,9 +1205,12 @@ eye at 720 lines.
 - **If a hero goes Down in a wind-up**: the look is Down, not Broken. Hero
   actions announces "act broken" and then the hand's change; the HUD draws
   the last of them. The message for the broken act is still raised.
-- **If a hero is raised**: the look is Spent with four studs for
-  `rise_time`. A hero raised while carrying `no_acts` shows the strap over
-  it.
+- **If a hero is raised**: the look is Spent. The raise is a recovery of
+  `rise_time` (Hero actions), so the seat starts at four studs and follows
+  formula 4: with `rise_time` 3.0 s, three studs from 0.75 s, two from
+  1.5 s, one from 2.25 s. A raised hero shows no strap: Conditions ends
+  every passing condition at Down, and every kind that carries `no_acts` is
+  passing, so only the marks of lasting conditions remain.
 - **If nobody is up**: no plate carries the yoke, and the aim mark's first
   condition cannot hold. A press then is remembered or refused by Hero
   actions; if refused with `nobody_ready`, the say line says so and no plate
@@ -1164,6 +1230,11 @@ eye at 720 lines.
   refusal cue is Interface foundation's to limit.
 - **If a refusal names a hero whose plate is knocking or reeling**: the jolt
   is not shown. The reason and the cue still are.
+- **If knocks and jolts come mixed** (a blow at 0, a refusal at 0.13, a
+  blow at 0.34): the plate knocks at 0 and at 0.34 and does not jolt at
+  0.13, because knock and jolt share `knock_gap` (rule 16). A plate never
+  begins more than `flash_max` knocks and jolts together in a second;
+  reels are held apart by Hits, damage and defence's `stagger_rest`.
 - **If the player clicks a plate while the pointer is free and that hero is
   Down or barred**: Hero actions refuses the pick with `not_ready`. The
   plate shows Pressed, then jolts, and the say line says why.
@@ -1207,11 +1278,13 @@ eye at 720 lines.
   the row is no further from the map than on a 16:9 screen.
 - **If the reading face is at Largest and three long messages arrive**:
   formula 8 shows as many as fit in `msg_stack_max` and the rest wait.
-  Nothing is cut and the stack never reaches the clear middle.
+  Nothing is cut. The stack reaches the clear middle only when a single
+  message is taller than `msg_stack_max` (formula 8; rule 6's second case).
 - **If a text key is missing**: Interface foundation's rule 34 shows the key
   itself in the slip. The slip is sized to it.
 - **If `marks_shown`, `plate_w` or any size here is set so that the parts of
-  a plate no longer fit the board**: the data is refused when it is loaded,
+  a plate no longer fit the board** (the sums of rule 9a and Tuning Knobs):
+  the data is refused when it is loaded,
   and the starting values are used and reported. A plate is never drawn
   with parts overlapping.
 - **If 33 Map does not exist in the build**: the corner is empty world and
@@ -1228,8 +1301,9 @@ eye at 720 lines.
 | 8 Hero actions | This depends on it | Hard. Every hand's state and progress, who is up, refusals, cover. It takes a pick by slot back |
 | 10 Conditions | This depends on it | Hard. The marks, the faces and the barred mark |
 | 29 Interface foundation | This depends on it | Hard. The kit, the frames, units, text, button pictures, message lines, the pointer, cues, motion. This document adds two things to its kit |
-| 9 Hits, damage and defence * | This depends on it | Hard for rules 16 and 17: which hero a blow fell on, how cleanly, and a stagger. Not in the index's list for 30 today |
+| 9 Hits, damage and defence * | Both | This depends on it, hard, for rules 16 and 17: which hero a blow fell on, how cleanly, and a stagger. It depends on this, hard, on rules 16 and 17 for the account of which hero a blow fell on: the plate is where that is shown. Not in the index's list for 30 today |
 | 13 Creature roster and threat reading * | This depends on it | Hard for rule 30: the read. That document already names 30 as the system that shows it |
+| 12 Creature behaviour * | This depends on it | Soft. May read what that document's rule 39 offers about a creature |
 | 6 Game flow * | This depends on it | Hard. The level and base mode decide what shows; the interface clock times it |
 | 1 Input and bindings * | This depends on it | Soft. Whether the pointer is free, clicks, the active device and what is bound. Reached through the kit except for the pointer on a plate |
 | 5 Interaction * | This depends on it | Soft. Supplies the prompt the say line holds. The HUD works with no prompt |
@@ -1244,7 +1318,7 @@ eye at 720 lines.
 
 Both directions are stated. The systems index lists 30 as depending on 7,
 8, 10 and 29, and lists 31, 33 and 41 as depending on 30. This document
-finds seven more on the way in (1, 5, 6, 9, 13, 28, 36) and two more on
+finds eight more on the way in (1, 5, 6, 9, 12, 13, 28, 36) and two more on
 the way out (32, 42). They are recorded in the index's checklist for the
 next mapping pass and its dependency columns are not edited here.
 
@@ -1269,13 +1343,13 @@ is written into code. All are *starting figures*.
 | `mark_size` | 12 | 12–16 | Fewer marks fit | Below 12 the pips and clock cannot be read at 720 lines |
 | `marks_shown` | 2 | 1–3 | 3 needs a wider plate | 1 hides a second condition behind the tally too often |
 | `hand_steps` | 4 | 2–4 | Above 4 breaks the art bible's "at most four discrete steps" | "Soon" and "not soon" cannot be told apart |
-| `glyph_size` | 12 | 10–16 | The yoke is wider than the seat it stands over | A key's letter falls below the kit's `small_caps_min` |
+| `glyph_size` | 12 | 10–16 | The yoke, 3 × `glyph_size` wide and flush right, reaches over the bites or leaves the plate (rule 9a) | A key's letter falls below the kit's `small_caps_min` |
 | `yoke_h` | 12 | 8–16 | Lifts the say line toward the middle | The glyphs do not fit |
 | `hurt_face_time` | 0.4 s | 0.2–0.8 s | A hero looks hurt long after the blow; the acting picture is hidden | The hurt picture is missed |
 | `tide_time` | 0.8 s | 0.4–2.0 s | The rider is still there for the next exchange and muddles it | The size of a blow cannot be read |
 | `knock_time` | 0.12 s | 0.06–0.15 s | 0.15 s is the art bible's limit for a settle | Below two frames at 30 a second the knock is one position |
 | `knock_dist` | 1, 2, 4 for glancing, solid, telling | Each 1–6, and each larger than the one before | The party jumps about the foot of the picture | The three cannot be told apart |
-| `knock_gap` | 0.34 s | 0.34–1.0 s | A second blow soon after the first shows no movement | Below 0.34 s a plate can move more than `flash_max` times a second; not allowed |
+| `knock_gap` | 0.34 s | 0.34–1.0 s | A second blow or refusal soon after the first shows no movement | Below 0.34 s a plate can begin more than `flash_max` knocks and jolts a second; not allowed. One gap is shared by both (rule 16) |
 | `plate_reel_dist` | 6 | Above the largest `knock_dist`, to 10 | Reads as the plate falling off | Cannot be told from a telling knock |
 | `plate_reel_time` | 0.3 s | 0.2–0.5 s | The plate is still moving when the next blow lands | Cannot be told from a knock |
 | `jolt_dist` | 2 | 1–4 | A refusal looks like a blow | Not seen |
@@ -1285,12 +1359,12 @@ is written into code. All are *starting figures*.
 | `msg_w_max` | 200 | 160–200 | Reaches the read | Messages wrap and the stack grows |
 | `msg_stack_max` | 120 | 60–160 | The stack nears the clear middle | Fewer messages at once at the larger sizes |
 | `msg_gap`, `slip_pad` | 2, 2 | 0–4, 1–4 | Slips take more room | Lettering touches the vellum's edge |
-| `reason_chars` | 36 | 27–50 | Reasons wrap at Large in longer languages | The writer has too little room to say why |
+| `reason_chars` | 35 | 27–35 | Reasons and prompts wrap at Large in longer languages: above 35, × 1.4 passes the 50 a line holds | The writer has too little room to say why |
 | `map_slot` | 72 | 48–96 | The corner covers the sky | The map cannot be read |
 | `corner_keys_max` | 2 | 1–3 | A column of buttons at the foot of the picture | Not enough for the screens that exist |
 | `aim_size` | 6 | 4–8 | A mark in the middle of every view Wenna is up in | Lost against a bright sky |
 | `clear_w`, `clear_h` | 240, 96 | 200–320, 60–140 | Larger than the pieces can keep out of | The promise is worth little |
-| `lasting_cover_max` | 0.15 | 0.11–0.20 | The picture is no longer the subject | Today's pieces would not pass |
+| `lasting_cover_max` | 0.15 | 0.13–0.20 | The picture is no longer the subject | Today's pieces would not pass |
 | `hud_frame_ms` | 0.5 ms | 0.25–1.0 ms | The HUD eats the frame | Cannot be met |
 
 **What must hold between them.** Checked when the data is loaded; data that
@@ -1298,10 +1372,20 @@ breaks one is refused, the starting values are used, and the fault is
 reported.
 
 - `row_w` / 640 ≤ `row_share_max` (formula 1).
-- The parts of a plate fit the board: across, the portrait's frame, the
-  seat and their margins within `plate_w`; down, the name strip, the
-  portrait's frame, the two tubes and their margins within `plate_h`; and
-  `marks_shown` marks of `mark_size` within the seat's width.
+- The parts of a plate fit the board, by the sums of rule 9a. The parts'
+  sizes in rule 9a's table are lines of the data file like the knobs, and
+  are held by these sums:
+  - across: 2 + the portrait frame's width (picture + 2 × 2) + 2 + the
+    seat's width + 2 ≤ `plate_w` (today 2 + 42 + 2 + 26 + 2 = 74);
+  - down: 3 + 8 + 1 + the portrait frame's height (picture + 2 × 2) + 1 +
+    5 + 1 + 5 + 1 ≤ `plate_h` (today 3 + 8 + 1 + 51 + 1 + 5 + 1 + 5 + 1 =
+    76);
+  - the marks row: `marks_shown` × `mark_size` + the tally's width, 2 ≤ the
+    seat's width (today 2 × 12 + 2 = 26);
+  - the right column: 12 + the seat's height + 2 + `mark_size` ≤ the
+    portrait frame's foot (today 12 + 34 + 2 + 12 = 60 ≤ 63);
+  - the yoke: `plate_w` − 3 × `glyph_size` ≥ 22, the last bite's right
+    edge (today 74 − 36 = 38).
 - `knock_dist` rises from glancing to telling, and `plate_reel_dist` is
   above the largest of them.
 - `knock_time` ≤ Interface foundation's `arrive_time` limit of 0.15 s, and
@@ -1363,8 +1447,8 @@ drawing of each piece is the UX spec's and then the art's.
 | A hero gains health or mana, or spends mana | The tube changes in that frame. No rider, no movement | 31's, or the owner of what healed | Medium |
 | A hero's band changes | The board's upper edge takes or loses a bite (rule 15) | 31's cue on entering Hurt and Grave | High |
 | A hero is staggered | The plate reels; the hurt picture holds; the shape goes Broken if an act was lost (rule 17) | 31's Tell | Highest |
-| A hero goes Down | The down picture, the empty seat with no studs, the empty tube. The plate stays where it is | 31's | Highest |
-| A hero is raised | The plate as its figures say, the seat Spent with four studs | 31's | High |
+| A hero goes Down | The down picture, the empty seat with no studs, the empty tube. The plate stays where it is after the knock of the blow that downed the hero | 31's | Highest |
+| A hero is raised | The plate as its figures say; the seat Spent, starting at four studs and following formula 4 over `rise_time` | 31's | High |
 | An act begins | The brass starts to rise in the lozenge; the acting picture; the yoke leaves that plate | 31's wind-up sound | Highest. In the frame of the press |
 | An act is released | The seat is empty with four studs, or the collar stands for a hold | 31's | High |
 | An act is broken | The notched lozenge, its brass where it stopped, and studs; a message names hero, act and cause | 31's break cue; the kit's message cue | Highest |
@@ -1528,7 +1612,11 @@ This document is the HUD's rules. Its drawing is the UX spec's.
 - `ui.hud.attr_raised`: a whole sentence with `{hero}`, `{attribute}` and
   `{amount}`.
 - `ui.hud.cond_immune` and `ui.hud.cond_steadied`: whole sentences with
-  `{hero}` and `{condition}`.
+  `{hero}` and `{condition}`. Conditions gives one answer, `steadied`, both
+  for a hero resting after a bar and for a hero that is barred already, so
+  `ui.hud.cond_steadied` must read true in both cases and must not say the
+  hero is resting or free; for example "{hero} cannot be {condition} again
+  yet".
 - `ui.hud.key.heroes`, `ui.hud.key.map`, `ui.hud.key.system`: the names of
   the three corner keys, for a reader that speaks them.
 
@@ -1606,7 +1694,8 @@ a criterion says otherwise.
   edge 8 down; the map corner is from 560 to 632 across and 8 to 80 down.
 - [ ] **AC-05** (formula 1, Logic) **GIVEN** the starting values **WHEN**
   the row is worked out **THEN** `row_w` is 314 and `row_share` is 0.49 on
-  a frame 640 wide and 0.39 on one 800 wide.
+  the frame, 640 wide; and with `plate_w` 60 and the starting gap, `row_w`
+  is 258 and `row_share` 0.40.
 - [ ] **AC-06** (formula 1, rule 5, Logic) **GIVEN** data with `plate_w` 80
   and `plate_gap` 8 **WHEN** it is loaded **THEN** it is refused, because
   344 / 640 is 0.54, the starting values are used, and the fault is
@@ -1642,9 +1731,12 @@ a criterion says otherwise.
 - [ ] **AC-13** (rule 8, UI) **GIVEN** the first party **WHEN** the plates
   are read left to right **THEN** they are Aldith, Corm, Wenna and Tobin;
   and when Corm goes Down his plate holds the same rectangle as before.
-- [ ] **AC-14** (rule 9, UI) **GIVEN** any plate **WHEN** its parts are
-  measured **THEN** all lie inside the board, none overlaps another, and
-  the action shape's seat is the largest part after the portrait.
+- [ ] **AC-14** (rules 9 and 9a, UI) **GIVEN** any plate, with a hero up,
+  covering, staggered with motion off, Grave and carrying three conditions
+  in turn **WHEN** its parts are measured **THEN** each is at the x, y and
+  size of rule 9a's table, all on the board lie inside it, none overlaps
+  another, and the action shape's seat is the largest part after the
+  portrait.
 - [ ] **AC-15** (rule 10, UI) **GIVEN** a recorded fight of one minute
   **WHEN** every frame is searched **THEN** no number of health, mana, harm
   or time appears on the HUD. The only digits are those on button pictures.
@@ -1705,8 +1797,9 @@ a criterion says otherwise.
 - [ ] **AC-30** (rule 18, UI) **GIVEN** Wenna **WHEN** she goes Down
   **THEN** in that frame her plate shows the down picture, an empty seat
   with no studs, an empty tube and two bites, in the same rectangle;
-  **WHEN** she is raised **THEN** in that frame the tube shows her health
-  and the seat is Spent with four studs.
+  **WHEN** she is raised, with `rise_time` 3.0 s **THEN** in that frame the
+  tube shows her health and the seat is Spent with four studs; 1.0 s later
+  it has three and 2.0 s later two; and no strap shows.
 
 **The action shape**
 
@@ -1750,10 +1843,13 @@ a criterion says otherwise.
   **WHEN** `quick_spell` is pressed **THEN** plate 4 moves 2 units to one
   side and back once within 0.12 s, the say line shows the `no_mana`
   sentence, and the refusal cue is asked for; **WHEN** it is pressed ten
-  times in one second **THEN** no more than three jolts begin.
+  times in one second **THEN** no more than three jolts begin; **WHEN** a
+  blow lands on Tobin at 0, a press is refused at 0.13 and a blow lands at
+  0.34 **THEN** knocks begin at 0 and 0.34 and no jolt begins, and in any
+  second no more than three knocks and jolts together begin.
 - [ ] **AC-41** (rule 25, Integration) **GIVEN** Aldith's `stand_over`
   **WHEN** it is released **THEN** the shield sign is on plate 1 and the
-  collar has four pieces; a piece goes every 0.75 s; a blow that falls on
+  collar has four pieces; a piece goes every 0.375 s; a blow that falls on
   Aldith knocks the plate and the sign together; and the sign is gone in
   the frame the hold ends.
 - [ ] **AC-42** (rule 26, UI) **GIVEN** keyboard and mouse active **WHEN**
@@ -1786,7 +1882,8 @@ a criterion says otherwise.
   drawn.
 - [ ] **AC-47** (rule 29, Integration) **GIVEN** each of "condition laid"
   on a hero, "condition replaced" on a hero, a cure answered "too strong",
-  a fizzled release, "act broken" and "attribute raised" **WHEN** it is
+  a fizzled release, "act broken", "attribute raised", and "condition not
+  laid" on a hero because immune and because steadied **WHEN** it is
   announced **THEN** one message is asked for, with the key and the values
   of rule 29's table; and "condition renewed", "condition ticked",
   "condition ended", a blow, "hero down" and "up changed" ask for none.
@@ -1865,10 +1962,12 @@ a criterion says otherwise.
   each is asked for **THEN** each answers with one piece and its place on
   screen; and every `ui.hud.` key of UI Requirements has words in the
   English table.
-- [ ] **AC-65** (rule 41, Integration) **GIVEN** the combat room on the
-  machine the game is tuned for **WHEN** the HUD's work is measured over a
-  fight **THEN** no frame's is above 0.5 ms; and in a frame in which
-  nothing a plate shows has changed, that plate is not drawn again.
+- [ ] **AC-65** (rule 41, Integration) **GIVEN** the combat room, on any
+  machine, with the test hook counting the HUD's work **WHEN** a fight of
+  one minute is run **THEN** in every frame each plate is drawn again only
+  if something it shows changed in that frame, so a frame in which nothing
+  changed draws no plate again; and each value the HUD shows is asked of
+  its owner at most once in a frame.
 - [ ] **AC-66** (rule 42, Integration) **GIVEN** a save made in a fight
   **WHEN** it is examined **THEN** it holds nothing of the HUD's; and when
   it is loaded the first frame's HUD matches what the systems say.
@@ -1883,6 +1982,11 @@ a criterion says otherwise.
   which falls on all **WHEN** it lands on four Standing heroes **THEN**
   four plates begin a knock in the same frame, each by its own blow's
   quality.
+- [ ] **AC-70** (rule 41, Integration, ADVISORY until the reference machine
+  is named in the Milestone 1 architecture record (performance budget))
+  **GIVEN** the combat room on the reference machine **WHEN** the HUD's work
+  is measured over a fight of one minute **THEN** no frame's is above
+  `hud_frame_ms`, 0.5 ms.
 
 **What the `qa-lead` lens found**
 
@@ -1894,8 +1998,10 @@ a criterion says otherwise.
 - AC-24, AC-31, AC-50 and AC-67 depend on drawings that do not exist. They
   are written so that the art can fail them: black shapes on white, at the
   smallest size.
-- AC-65 names a machine nobody has chosen. Until the technical director
-  does, it cannot pass or fail.
+- AC-65 counts work and passes or fails on any machine. AC-70 holds the
+  time budget and is advisory until the reference machine is named in the
+  Milestone 1 architecture record (performance budget); it is not counted
+  among the passable criteria until then.
 - AC-15 and AC-58 are checks of absence over a recording. A tester's
   checklist is enough; an automated search for digits would also catch
   the pick keys.
@@ -1931,8 +2037,17 @@ without asking, on the standing instruction to decide and write it down.
 | Not drawing a pick key that is not bound (rule 26) departs from Interface foundation's rule 28, which draws the "not bound" tile | 29 Interface foundation's next review | `/design-review` of both documents | Open. Deliberate; both documents say so |
 | A message may now wrap (rule 31). Interface foundation's rule 25 was amended with this document | 29 Interface foundation's next review | `/design-review` of both documents | Open |
 | While a reason shows, an interaction prompt is hidden for two to four seconds (rule 28). Is that ever in the player's way at a door in a fight? | 5 Interaction | When 5 is designed | Open |
-| `hud_frame_ms`, 0.5 ms, and the machine it is measured on | The technical director | The architecture review | Open. A proposal |
+| `hud_frame_ms`, 0.5 ms, and the machine it is measured on | The technical director | The Milestone 1 architecture record (performance budget) | Open. A proposal; AC-70 is advisory until the machine is named, and AC-65 counts work on any machine |
 | How the interface layer is drawn at screen resolution over the world picture, and how a test asks the HUD what it drew | The technical director | An architecture decision record before the HUD's first story | Open |
 | Should the plates show in Defeat, so the four Down faces are the last thing seen? | 15 Rest shrines, defeat and return | When 15 is designed | Open. Rule 7 lets a mode ask |
-| The refusal sentences must fit `reason_chars`, 36 characters, in English (formula 7) | The writer | When the `act.` table is written | Open |
+| The refusal sentences and the interaction prompts must fit `reason_chars`, 35 characters, in English (formula 7) | The writer | When the `act.` table is written | Open |
 | A permanent rise of an attribute is the reward Pillar 3 is built on, and here it is one passing line among lines about poison (rule 29). Should the hero's plate carry a sign until the hero sheet is next opened? | 23 Placed rewards and loot, with the owner | When 23 is designed | Open |
+| The plate's layout (rule 9a): every part placed on the 74 by 76 board; to fit, the portrait's picture is 38 by 47 (was 48 high), the two marks sit edge to edge, and the tally is a brass bar 2 by 12 at the row's end | The owner, with `ux-designer` | Before `/ux-design` for the HUD | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| The yoke stands flush with the plate's right edge, and the bites are 6 wide and 3 deep at x 4–10 and 16–22, so no bite is ever under the yoke (rules 4, 9a, 15) | `ux-designer` | Before `/ux-design` for the HUD | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| A raised hero's seat starts at four studs and follows formula 4 over `rise_time`; a raised hero shows no strap (States 3, Edge Cases) | Hero actions, with `ux-designer` | Before `/ux-design` for the HUD | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| Knock and jolt share one `knock_gap` per plate (rules 16 and 24), so a plate begins at most `flash_max` of them in a second | `ux-designer` | The combat room's first playtest | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| Rule 7 is read in order, first row that holds, so every level, screen and base mode has one answer; under a panel or notice, or with the world Stopped and no screen, the plates are drawn from what the systems say now | The owner | When the first panel is built | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| A prompt is held to `reason_chars` as a reason is, and `reason_chars` is lowered from 36 to 35 so that 35 × 1.4 = 49 fits the 50 a line holds at Large (rule 28, formula 7) | 5 Interaction, with the writer | When 5 is designed | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| A single message taller than the stack is shown whole and may reach into the clear middle at Largest; rule 6 now names it as its second accepted case | `ux-designer` | Before `/ux-design` for the HUD | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| The "Always" aim option is an accepted exception to rule 35's "no mark in the middle" | The owner | The combat room's first playtest | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| AC-65 split per the coordinating agent's ruling: AC-65 counts redraws and asks per frame on any machine; AC-70 holds the 0.5 ms budget, advisory until the reference machine is named | The technical director | The Milestone 1 architecture record (performance budget) | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |

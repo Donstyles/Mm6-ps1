@@ -178,6 +178,7 @@ of creature is in its row. Nothing about a kind is written in code.
 | `never_open` | Creature behaviour, rule 33 | No unless stated |
 | `bars` | It bars the way (Party movement and camera, rule 14; Creature behaviour, rule 25) | No unless stated |
 | `alone` | It stands outside the turn book (Creature behaviour, rule 29). For 17 Villain encounters to set | No unless stated |
+| `villain` | It is a villain: off the ladder (rule 16). For 17 Villain encounters to set. This field, and not `alone`, is the mark | No unless stated |
 | `stuff` | What a blow knocks off it: one word from 31 Combat presentation and feedback's list (its rule 24). Added 2026-12-12 at 31's asking; no blood is drawn | From 31's list. A kind without one is refused when the data is read |
 | Profile | Its behaviour profile, in Creature behaviour's shape (its rule 41) | One |
 | The weight of each act | For every act of the profile: harm low and high, kind of harm, whether it uses `might`, lean, most receivers, falls on `one` or `all`, jolt, push, the reason, and the condition it carries with its rank (Hits, damage and defence, rule 5). The act's label is the text key `creature.act.<act id>` | That document's |
@@ -187,8 +188,8 @@ What happens to a bad row, when the data is read:
 - A number outside its limits is held to the nearest limit and reported, as
   Creature behaviour does for a profile (its rule 41).
 - A kind with no `id`, an `id` already used, a `rank` that is not 1 to 5, an
-  unknown `family` or no profile is refused and reported, and no creature of
-  it can be placed.
+  unknown `family`, no profile or no `stuff` is refused and reported, and no
+  creature of it can be placed.
 - An act with no weight, or with a weight outside Hits, damage and defence's
   limits, is refused as Creature behaviour's rule 27 says: the kind does
   without that act.
@@ -305,7 +306,8 @@ check on data.
 
 - The bands are data: `mass_bands`, `blow_bands` and `health_bands`. The
   bands of mass and of the heaviest blow meet edge to edge, and a figure
-  exactly on an edge belongs to the higher rank. The bands of health overlap
+  exactly on an edge belongs to the higher rank; the top edge, 80, belongs to
+  rank 5, which has no higher rank. The bands of health overlap
   on purpose, and both ends of each belong to it.
 - The harm figures are measured against the first party (Heroes and party,
   rule 22), whose health runs from 36 to 108. They are where Hits, damage
@@ -362,15 +364,16 @@ something that already reads as too strong.
 **15. Checked when the data is read.** For every kind: its mass, its
 heaviest blow, its health and its speed against its rank's band (rules 10
 and 11); every act's tell against its harm (rule 12); every act against
-rules 13 and 14; and a rank 4 or 5 kind's senses against rule 21. A kind
-that fails a check is **reported** by name with the figure and the limit,
-and still loads as written, so that a kind can be tuned. A build made to
-ship has no report.
+rules 13 and 14; a rank 4 or 5 kind's senses against rule 21; and the width
+of a kind that `bars` against `bar_road_width` (rule 20). A kind that fails
+a check is **reported** by name with the figure and the limit, and still
+loads as written, so that a kind can be tuned. A build made to ship has no
+report.
 
-**16. Villains are off the ladder.** A kind that 17 Villain encounters marks
-as a villain is not checked by rules 10 to 14 and has no standing (rule 17).
-The art bible gives a villain "an outline nobody else has"; what it tells the
-player, and how, is 17's and 39's.
+**16. Villains are off the ladder.** A kind whose `villain` field is yes
+(rule 1; 17 Villain encounters sets it) is not checked by rules 10 to 14
+and has no standing (rule 17). The art bible gives a villain "an outline
+nobody else has"; what it tells the player, and how, is 17's and 39's.
 
 #### Reading a creature
 
@@ -409,7 +412,8 @@ full health? The answers are added and divided by the number of heroes
   passes through its body or within `read_cone` (3°) of that point. Other
   creatures do not block the line.
 - If that is true of several, the one whose body the view line passes
-  through first is taken; failing that, the nearest in angle.
+  through first is taken; failing that, the nearest in angle, then the
+  nearest in distance, then the lowest placement number (formula 7).
 - When one creature has been looked at for `read_time` (0.3 s) without a
   break, "Read began" is announced with three things: its **name**, its
   kind's **standing** (the keys `creature.standing.slight`, `.fair`,
@@ -427,15 +431,21 @@ full health? The answers are added and divided by the number of heroes
   still nothing is counted and the read stays as it was. Whether it is
   still drawn then is 30 HUD's to say.
 
-Where and how the read is drawn is 30 HUD's. It is words only, in the
-interface's own lettering.
+Where and how the read is drawn is 30 HUD's. Its words come first, in the
+interface's own lettering. After them the tag carries the creature's
+condition marks, and a "steadied" pin while it is steadied, as HUD rule 30
+says (asked for by Combat presentation, its rule 42). Those come from
+Conditions, which says what a bearer carries and whether it is steadied;
+this system sends nothing for them, and its announcements carry the words
+alone.
 
 **19. What the read never says.** No number. Nothing about health beyond
 the hurt state. Nothing about armour, wards, immunities, speed, senses or
 what the creature is about to do. Nothing that the party would have to have
-fought the creature to know. Keeping what the party has learned of a kind,
-in a book the player can open, is for 32 Hero menus and 40 Journal if the
-owner wants one.
+fought the creature to know. The condition marks after the words (rule 18)
+say only what the creature bears now, as a hero's plate does. Keeping what
+the party has learned of a kind, in a book the player can open, is for 32
+Hero menus and 40 Journal if the owner wants one.
 
 **20. The body says it first.** The read is the second telling. The first
 is the creature, and these bind whoever draws a kind:
@@ -443,6 +453,13 @@ is the creature, and these bind whoever draws a kind:
 - Its size on screen is its rank (rule 10). The art bible's shapes for
   ordinary and road-barring creatures apply by rank: rank 5 is "above
   eye-line and wider than the road".
+- **The road has a width.** `bar_road_width` (2.8 m) is the widest clear
+  way a creature whose kind `bars` may stand across. Whoever places one (47
+  Creature population, and whoever lays out the place) may stand it only
+  where the way it bars is `bar_road_width` or narrower at its body. A kind
+  that `bars` must be wider than that, twice its radius; rule 15 checks it.
+  So a barring creature is wider than the road it bars by a check on data
+  and a check on placement. The `loomer`, 3.0 m across, is.
 - **The part it strikes with shows what the blow carries.** A kind whose
   blow lays a condition shows that on the attacking part, in shape and not
   in colour alone, so that it is seen before the first bite.
@@ -489,8 +506,9 @@ change of hurt state.
 
 Any system may ask, for any kind: its row, its mass, its heaviest blow, and
 its standing against the present party. And for any creature: its kind, its
-health and limit, its hurt state, and whether it is alive. The health and
-the limit are for the game's own use (rule 5).
+health and limit, its hurt state, and whether it is alive. And the living
+creatures of the place, in order of placement number (rule 2). The health
+and the limit are for the game's own use (rule 5).
 
 **24. What is saved.** In this pass nothing. A place that is loaded has
 every creature alive and at its health limit (Creature behaviour, rule 40).
@@ -520,8 +538,8 @@ first value and every name a working name.
 | `stuff` (31's rule 24) | `scale` | `rag` | `moss` | `mud` |
 | Standing to the first party | Slight | A fair fight | Dangerous | Not today |
 
-Every other stat base is 0, no kind is `never_open` or `alone`, and no kind
-is immune to a kind of harm.
+Every other stat base is 0, no kind is `never_open`, `alone` or a
+`villain`, and no kind is immune to a kind of harm.
 
 The weight of each act. Every blow is `bodily`, rolls quality, has a lean of
 0, takes one receiver (the party counts as one) and falls on `one` hero
@@ -655,18 +673,18 @@ listed against this one in the systems index today (see Dependencies).
 | 6 Game flow * | The world clock | Nothing | 18 |
 | 7 Heroes and party | The stat catalogue and its combining rule; each hero's final `max_health`, armour and wards; "a stat changed" | The creature stat `max_health`; every creature's stat bases | 3, 17, 22 |
 | 9 Hits, damage and defence | "Take harm" calls, with an amount and a reason; its harm arithmetic (formula 5), which standing uses; its list of kinds of harm | The answer to "take harm"; "can be harmed"; each kind's immunities to harm and its Fortune edge | 2, 4, 8, 17 |
-| 10 Conditions | Its roster: each condition's family, marks and what it changes | Each kind's immunities to conditions; the order in which creatures are stepped; `hold_body` and `hold_mind` bases | 2, 3, 8, 14 |
+| 10 Conditions | Its roster: each condition's family, marks and what it changes. It, not this system, tells 30 what a creature carries and whether it is steadied, for the marks on the read tag | Each kind's immunities to conditions; the order in which creatures are stepped; `hold_body` and `hold_mind` bases | 2, 3, 8, 14, 18 |
 | 12 Creature behaviour | The shape of a behaviour profile and of an act row; its `safe_dist` | Every kind's profile and act rows, filled; the weight of each strike; body size; `never_open`, `bars`; "creature died" | 1, 7, 12, 25 |
-| 17 Villain encounters | Which kinds are villains; which stand `alone` | The ladder, to stand outside | 16 |
+| 17 Villain encounters | Which kinds are villains (the `villain` field) and which stand `alone` (the `alone` field): two fields of rule 1 | The ladder, to stand outside | 1, 16 |
 | 20 Danger gradient and encounter placement | Nothing | Rank and standing, as the measures it places by; the check of rule 21 | 9, 17, 21 |
 | 23 Placed rewards and loot | Nothing | "Creature died", with the kind and the creature | 7 |
 | 26 World state and object identity, 27 Save and load | Nothing in this pass | Nothing in this pass | 24 |
 | 29 Interface foundation * | The rule for text keys, and the group `creature.` | The keys for names, standing words, hurt words and act labels | 1, 18 |
-| 30 HUD * | Nothing | "Read began", "read changed", "read ended", to draw | 18, 19 |
+| 30 HUD * | Nothing | "Read began", "read changed", "read ended", to draw. The condition marks and the "steadied" pin on the tag it takes from 10 (its rule 30) | 18, 19 |
 | 31 Combat presentation and feedback | Two asks, taken up 2026-12-12: a `stuff` word on each kind (rule 1) and a limp, one more held offset, for each kind that walks (Visual/Audio Requirements) | "Creature harmed", "hurt state changed", "creature died"; rank and standing; what a kind's body must say | 1, 6, 7, 20, 23 |
 | 32 Hero menus, 40 Journal * | Nothing | What can be asked about a kind, if a book of creatures is wanted | 19, 23 |
 | 41 Onboarding | Nothing | The read, as the thing to teach on the first road | 18 |
-| 47 Creature population | Each creature's kind, placement number and pack | The kinds; the checks of rules 14 and 21 on a placement; "creature died" | 2, 14, 21 |
+| 47 Creature population | Each creature's kind, placement number and pack | The kinds; the checks of rules 14, 20 (`bar_road_width`) and 21 on a placement; "creature died" | 2, 14, 20, 21 |
 | The writer | Names and words for every key | Working names and what each word must mean | 1, 17, 25 |
 | Whoever models and animates a kind | Nothing | Rule 20, and the hurt states of rule 6 | 6, 20 |
 
@@ -954,9 +972,12 @@ start within 0.4 s from the nearest gap.
   written. Its standing is still worked from its real blows, so the word
   stays honest even where the body misleads. That is why the body is what
   gets reported.
-- **If `creature_failing_pct` is not below `creature_hurt_pct`, or the three
-  standing lines are not rising**: the values are refused at start-up, the
-  first values in Tuning Knobs are used, and it is reported.
+- **If any relation under "What must hold between them" (Tuning Knobs)
+  fails**, for example `creature_failing_pct` not below `creature_hurt_pct`
+  or the three standing lines not rising: at start-up every knob of this
+  document that the relation names goes back to its first value, and it is
+  reported. The haze limit on `read_range` cannot be checked at start-up and
+  is not.
 - **If a kind's name key has no words in the player's language**: the key
   shows itself, as Interface foundation's rule 34 says. The read is not
   held back.
@@ -1036,6 +1057,9 @@ start within 0.4 s from the nearest gap.
   ground holds the only way out.
 - **If a kind of rank 4 or 5 is placed where it cannot be seen from
   `read_range` (rule 21)**: the placement is reported. It is still placed.
+- **If a creature whose kind `bars` is placed across a way wider than
+  `bar_road_width` (rule 20)**: the placement is reported. It is still
+  placed, and may no longer look wider than the road.
 
 ## Dependencies
 
@@ -1050,23 +1074,27 @@ The index is corrected at the next mapping pass (see Open Questions).
 | 10 Conditions | This depends on it | Hard. Defines the conditions a blow may carry, their ranks, families and marks, the two holds, and the order creatures are stepped in. |
 | 12 Creature behaviour | This depends on it | Hard. Defines the profile and the act row this system fills, the creature's body, and what `never_open`, `bars` and `alone` do. |
 | 2 Party movement and camera * | This depends on it | Hard for the read, which uses its view line. Its walking and backing speeds are the figures the speed limits of rule 11 are set against. |
-| 6 Game flow * | This depends on it | The read's times are counted on its world clock. By Game flow's own wording this is an obligation on this document and not an extra dependency. |
+| 6 Game flow * | This depends on it | Hard. The read's times are counted on its world clock. The index lists it. |
 | 29 Interface foundation | Neither depends on the other | A shared rule: every word comes from a keyed table, and the group `creature.` is this system's. |
 | 17 Villain encounters | It depends on this | Hard. Marks kinds as villains and as standing alone; uses the kind's row for a villain's data. |
 | 20 Danger gradient and encounter placement | It depends on this | Hard. Places by rank and standing, and keeps rule 21. |
 | 23 Placed rewards and loot | It depends on this | Hard. Hears "creature died". This system gives nothing for a death. |
-| 30 HUD * | It depends on this | Hard. Draws the read. |
+| 30 HUD * | It depends on this | Hard. Draws the read, and adds to its tag the condition marks it takes from 10 (its rule 30). |
 | 31 Combat presentation and feedback | It depends on this | Hard. Turns harm, hurt states and deaths into what is seen and heard, under rule 20. |
 | 41 Onboarding | It depends on this | Hard. Teaches looking at a creature before fighting it. |
 | 47 Creature population | It depends on this | Hard. Places creatures of these kinds, gives their placement numbers and packs, and runs the placement checks of rules 14 and 21. |
 | 32 Hero menus, 40 Journal * | They would depend on this | Soft. A book of creatures, if one is wanted, reads what rule 23 offers. |
+| 8 Hero actions * | This depends on it | Soft. The first party's acts (its rule 31) are what the second yardstick measures each kind against; the kinds' figures do not read them. |
+| 36 Sound playback and mix * | This depends on it | Soft. Every creature sound is in its Effects group, and its rule on warnings that loop is what the failing breath is set beside (Visual/Audio Requirements). |
 
 Both directions are stated in the documents that exist. Heroes and party,
 Hits, damage and defence, Conditions, Creature behaviour and Party movement
 and camera each list 13 in their Dependencies. Game flow did not, and a row
 was added to it on 2026-12-12. Interface foundation already names
-`creature.` as this system's group (its rule 32). 17, 20, 23, 30, 31, 32,
-40, 41 and 47 are not yet written.
+`creature.` as this system's group (its rule 32). 30 HUD and 31 Combat
+presentation and feedback are written and each lists 13. Hero actions
+names 13 as not yet written, and Sound playback and mix does not name it;
+both are asked to. 17, 20, 23, 32, 40, 41 and 47 are not yet written.
 
 No loop is made. Creature behaviour reads this system's rows as data and
 hears "creature died"; this system takes the shape of those rows from
@@ -1105,8 +1133,13 @@ the combat room, set against the first party (Heroes and party, rule 22).
 | `read_time` | 0.3 s | 0.1–0.8 | Reading feels like waiting | Sweeping the view across a pack flickers through names |
 | `read_linger` | 1.5 s | 0.5–4 | A name stays while the player looks elsewhere | The word is gone before it is read |
 | `seen_first_margin` | 10 m | 5–20 | Rank 4 and 5 creatures are short-sighted | The party has two seconds at a walk between reading and being seen |
+| `bar_road_width` | 2.8 m | 1.5–2.9 | Barring kinds must be built wider than a ford can hold; at 3.0 or more the `loomer` is reported | Only lanes can be barred, and a barring creature is seldom placed |
 
 **What must hold between them**
+
+Any relation here that fails is refused at start-up: every knob of this
+document that it names goes back to its first value, and it is reported
+(Edge Cases). Knobs owned elsewhere are left as their owners set them.
 
 - `creature_failing_pct` is below `creature_hurt_pct`.
 - `not_today_blows` is below `dangerous_blows`, which is below `fair_blows`.
@@ -1148,13 +1181,13 @@ sound is in the Effects group (Sound playback and mix, rule 3).
 
 | Event | Seen | Heard | Priority |
 |-------|------|-------|----------|
-| A creature of any rank, at rest | Its size on screen is its rank. Ranks 1 to 3 are "compact, at or below eye-line". Rank 5 is "above eye-line and wider than the road", beside a built thing that gives its scale. Rank 4 stands between: at or just above eye-line, and as wide as two people | Its idle sound is lower and slower the higher its rank | Highest: it is the first telling |
+| A creature of any rank, at rest | Its size on screen is its rank. Ranks 1 to 3 are "compact, at or below eye-line". Rank 5 is "above eye-line and wider than the road": wider than the way it bars, which is `bar_road_width` (2.8 m) or narrower (rule 20), beside a built thing that gives its scale. Rank 4 stands between: at or just above eye-line, and as wide as two people | Its idle sound is lower and slower the higher its rank | Highest: it is the first telling |
 | A kind whose blow carries a condition | The part it strikes with shows it in shape: swollen, barbed, dripping, bound. Seen at the middle distance, before the first blow | Nothing | High |
 | A kind immune to a kind of harm | A body that plainly would be: nothing in it for a blade to cut, or a shell it would skid from | 31's sound for a blow that takes nothing | Medium |
 | It becomes Hurt | A held offset of the whole body laid over whatever it is doing: a list to one side, one limb carried. Reached in 1 to 2 frames at the blow that caused it | One cry of pain, importance Action | High |
 | It becomes Failing | A second, deeper offset: bent, one part dragging. Its walk loses its rhythm | The same cry, then a laboured breath placed at the creature for as long as it lives, importance Detail | High: it is what tells the player to finish it |
 | It dies | It falls where it stands, away from the last blow, in a few key poses, and lies. No fade, no dissolve, no flash | Its death sound, and the weight of its fall scaled to its rank | High |
-| The read comes up | 30 HUD's line of words | Nothing | High |
+| The read comes up | 30 HUD's line of words, then the creature's condition marks (HUD rule 30) | Nothing | High |
 | The read changes or ends | The line changes or leaves | Nothing | Low |
 
 Rules for whoever draws and animates a kind:
@@ -1261,6 +1294,12 @@ No shake, flash or slowed world is asked for by this system. Those are 31's.
 
 ### Feel Acceptance Criteria
 
+These are run in the concept's go/no-go playtest of the combat room, with
+at least six players new to the game. Each passes when five in six of the
+testers, or more, pass it. What a player says is gathered by one open question after the
+session ("How did you tell what a creature was like?"), and two readers
+code each answer apart; where they differ, the tester does not pass.
+
 - [ ] Shown a still picture of each of the first four kinds at 15 m, with
   no interface, a new player puts them in order of danger correctly.
 - [ ] Without being told, a new player in the combat room does not attack
@@ -1280,7 +1319,7 @@ This system draws nothing. It asks 30 HUD for one piece and forbids several.
 
 | What | Where | When | Notes |
 |------|-------|------|-------|
-| The read: one line of words. The creature's name; then its kind's standing word; then, if it is not hale, its hurt word | 30 HUD's to place, on the over-world layer. It must not sit on or beside the creature in the world. Placed 2026-12-12 by the HUD's rule 30: a vellum tag at the head of the picture, centred, always in the same place | From "read began" to "read ended" (rule 18) | Words only, in the interface's own lettering (Interface foundation, rule 35). Every word comes from a key in the group `creature.` |
+| The read: one line. The creature's name; then its kind's standing word; then, if it is not hale, its hurt word; then the marks of the conditions it bears, and a "steadied" pin while it is steadied (HUD rule 30) | 30 HUD's to place, on the over-world layer. It must not sit on or beside the creature in the world. Placed 2026-12-12 by the HUD's rule 30: a vellum tag at the head of the picture, centred, always in the same place | From "read began" to "read ended" (rule 18) | Words, then condition marks. The words are in the interface's own lettering (Interface foundation, rule 35) and each comes from a key in the group `creature.`. The marks are Conditions' own and come from it, not from this system (rule 18) |
 | The four standing words | In the read | | The four must be told apart by the words themselves. If 30 gives them different weights or inks, "not today" is the plainest and not the loudest: no red, no skull, no blink |
 | The two hurt words | In the read | | |
 | A creature's armour, wards and immunities, as far as the party has learned them | Nowhere in this pass | | Hits, damage and defence left this to this document. The answer is that the party learns them by fighting: a blow that takes nothing and a condition shrugged off are each told when they happen. A book that keeps them is 32's and 40's, if wanted |
@@ -1329,7 +1368,7 @@ pieces.
 | "A small, deadly creature would need another cue" and "whether enemy health is also shown as a bar or number on screen" | `design/art/art-bible.md` | Section 3, "Recorded for this section"; Section 7, "UX view" | Answered here: rules 10, 5 and 6 |
 | Pillars 2, 3 and 4; the combat room and its three enemy types | `design/gdd/game-concept.md` | The pillars; MVP step 1 | Rule dependency |
 | "The threat-reading half of Pillar 2"; who owns tells and threat | `design/gdd/systems-index.md` | The creative director's notes | Rule dependency |
-| Where the read is drawn | 30 HUD (not yet written) | Its pieces | Ownership handoff |
+| Where the read is drawn, and the condition marks after its words | `design/gdd/hud.md` | Rule 30 (and rule 31, fitting the words) | Ownership handoff |
 | How a kind looks, moves and sounds | `design/gdd/combat-presentation-and-feedback.md` | Its rules 23 to 27 (what a blow knocks off a kind, by its `stuff`; no blood); rules 39 to 41 (what is heard of a creature; rank in the ear); rule 42 (conditions on its body and on the read) | Ownership handoff |
 | Placement, packs, placement numbers, whether a creature comes back | 47 Creature population; 26 World state and object identity (not yet written) | Their rules | Ownership handoff |
 | Where each rank belongs in the kingdom | 20 Danger gradient and encounter placement (not yet written) | Its rules | Ownership handoff |
@@ -1364,10 +1403,12 @@ criteria.
   each with its profile and a weight for every act, and nothing is reported.
 - [ ] **AC-02** (rule 1, Logic) **GIVEN** one made-up kind with a `health`
   of 0 and one with 30,000 **WHEN** they are read **THEN** they load with a
-  health of 1 and of 20,000, and each is reported once.
-- [ ] **AC-03** (rule 1, Logic) **GIVEN** five made-up kinds: a `rank` of 6;
+  health of 1 and of 20,000, and each is reported once for its limit. The
+  test counts limit reports only: each is also outside every rank's health
+  band, and those reports of rule 15 are AC-25's to test.
+- [ ] **AC-03** (rule 1, Logic) **GIVEN** six made-up kinds: a `rank` of 6;
   an `id` already used; an unknown `family`; no profile; the `id`
-  `standing` **WHEN** they are read **THEN** each is refused and reported,
+  `standing`; no `stuff` **WHEN** they are read **THEN** each is refused and reported,
   and a call to place a creature of any of them places nothing.
 - [ ] **AC-04** (rule 1, Logic) **GIVEN** a made-up kind with two acts, the
   second with no weight **WHEN** it is read **THEN** the kind loads with its
@@ -1509,8 +1550,8 @@ criteria.
   every figure as written. **WHEN** it is read with reporting off, as
   in a build made to ship, **THEN** it loads the same and nothing is
   reported.
-- [ ] **AC-35** (rule 16, Logic) **GIVEN** a made-up kind marked as a
-  villain, with a mass of 1 m³, a heaviest blow of 90 and a tell of 0.4 s
+- [ ] **AC-35** (rule 16, Logic) **GIVEN** a made-up kind whose `villain`
+  field is yes, with a mass of 1 m³, a heaviest blow of 90 and a tell of 0.4 s
   **WHEN** it is read and one of it is looked at **THEN** nothing is
   reported, it has no standing, and "read began" carries its name and no
   standing word.
@@ -1573,8 +1614,8 @@ criteria.
   the view crosses them so that each is looked at for 0.2 s **THEN** nothing
   is announced.
 - [ ] **AC-47** (rule 18, Integration with Creature behaviour) **GIVEN** an
-  Unaware `slinger` 30 m away, facing away from a party that stands still
-  **WHEN** it is looked at for 5 s **THEN** its read begins at 0.3 s, and at
+  Unaware `slinger` 8 m away, inside its `hear_range` of 10 m, facing away
+  from a party that stands still **WHEN** it is looked at for 5 s **THEN** its read begins at 0.3 s, and at
   5 s its notice meter is 0 and its mind is Unaware.
 - [ ] **AC-48** (rule 18, Integration with Game flow) **GIVEN** a read that
   has lingered for 1.0 s **WHEN** the world is stopped for 10 s and then
@@ -1585,15 +1626,18 @@ criteria.
   announced twice, with `creature.hurt.hurt` and then
   `creature.hurt.failing`.
 - [ ] **AC-50** (rule 19, UI) **GIVEN** each of the four kinds read in turn,
-  and a `plodder` read when hale, hurt and failing **WHEN** a picture is
-  taken of each **THEN** the read shows a name, one standing word and at
-  most one hurt word, and nothing else; and nothing is drawn on or beside
-  the creature itself.
+  and a `plodder` read when hale, hurt and failing, every creature bearing
+  no condition **WHEN** a picture is taken of each **THEN** the read shows
+  a name, one standing word and at most one hurt word, and nothing else;
+  and nothing is drawn on or beside the creature itself. The condition
+  marks and "steadied" pin of HUD rule 30 are tested by Combat
+  presentation's AC-60 and AC-61.
 - [ ] **AC-51** (rule 20, Visual) **GIVEN** one creature of each kind
   standing 15 m from the view beside a doorway 2 m high **WHEN** a picture
   is taken **THEN** their heights on screen rise in the order `darter`,
-  `slinger`, `plodder`, `loomer`; the `loomer` stands above the eye-line and
-  wider than a 4 m road; and the `darter`'s jaw, the `slinger`'s stone and
+  `slinger`, `plodder`, `loomer`; the `loomer` stands above the eye-line
+  and, standing in a way `bar_road_width` (2.8 m) wide between two walls,
+  is wider than the way (rule 20); and the `darter`'s jaw, the `slinger`'s stone and
   the `plodder`'s charging part each show by shape that the blow carries
   something. Art director's sign-off.
 - [ ] **AC-52** (rule 21, Logic) **GIVEN** made-up rank 4 kinds with a
@@ -1608,7 +1652,7 @@ criteria.
 
 - [ ] **AC-54** (rule 23, Logic) **GIVEN** a `plodder` at 100 **WHEN** one
   call takes 65 **THEN** in that frame "creature harmed" (65, the reason,
-  100, 35, 160) is announced and then "hurt state changed" (Hurt, Failing).
+  100, 35, 160) is announced and then "hurt state changed" (Hale, Failing).
   **WHEN** a further call takes 35 **THEN** "creature harmed" is announced
   and then "creature died", and no "hurt state changed".
 - [ ] **AC-55** (rule 24, Integration with Creature behaviour) **GIVEN** a
@@ -1673,6 +1717,15 @@ criteria.
   **GIVEN** a made-up kind `nameless` with no words for its name key
   **WHEN** one is looked at for 0.3 s **THEN** "read began" is announced
   with `creature.nameless.name`, and the interface shows the key itself.
+- [ ] **AC-67** (rules 15 and 20, Logic) **GIVEN** two made-up kinds marked
+  `bars`, one of radius 1.4 m (2.8 m across) and one of 1.45 m, and the
+  `loomer` **WHEN** they are read **THEN** the first is reported for its
+  width against `bar_road_width` and the other two are not. The test counts
+  width reports only.
+- [ ] **AC-68** (rule 20, Integration with Creature population) **GIVEN** a
+  `loomer` placed across a way 2.8 m wide, and another across a way 3.5 m
+  wide **WHEN** the placements are checked **THEN** the second is reported
+  and the first is not.
 
 **What the `qa-lead` lens found**
 
@@ -1682,8 +1735,8 @@ criteria.
 - **Whether the reading works is not here.** That a new player takes a
   `loomer` for too strong, or sees that a bite carries something, is in the
   Feel Acceptance Criteria under Game Feel, and it needs people.
-- **Six criteria cannot run yet.** AC-33 and AC-53 are checks on a
-  placement and wait for 47 Creature population. AC-13, AC-17, AC-50 and
+- **Seven criteria cannot run yet.** AC-33, AC-53 and AC-68 are checks on
+  a placement and wait for 47 Creature population. AC-13, AC-17, AC-50 and
   AC-51 need the kinds drawn and 30 HUD built.
 - **AC-29 and AC-56 to AC-59 need the rolls supplied.** Hits, damage and
   defence's rule 25 lets a test do that. Without it they prove nothing.
@@ -1728,5 +1781,12 @@ until the owner overrules it.
 | Do creatures ever fight each other? Every creature is `hostile` in this pass. | Whoever designs 47 and 17 | When each is designed | Open. Creature behaviour asked the same |
 | Creatures that fly, swim or climb: none of the first four does. | Whoever writes the next kinds | With the second pass of 12 | Open |
 | Does 13 keep creature stats itself and borrow the combining rule? Heroes and party's rule 12 says so and this document follows it. | Technical director, in an architecture decision record | Before the first story for 13 | Open |
-| The systems index does not list 2, 6, 30, 32 or 40 against this system. | Whoever next runs the mapping pass | The next mapping pass | Open. Recorded in the index's checklist on 2026-12-12 |
+| The systems index does not list 2, 6, 30, 32 or 40 against this system, nor 8 or 36, found at revision. | Whoever next runs the mapping pass | The next mapping pass | Closed in part on 2026-12-12: the index now lists 2, 6, 8 (soft) and 36 (soft) against this system, and lists this system against 30. Systems 32 and 40 are not written and stay in the index's checklist |
 | Every name here is a working name: Needlejaw, Hedge-slinger, Mossback, Fordbeast. | The writer; narrative director | Before any kind is drawn | Open |
+| **The road a barring creature stands across has a width** (rule 20): `bar_road_width`, 2.8 m, a little under the `loomer`'s 3.0 m; a kind that `bars` must be wider, and may be placed only across a way that narrow or narrower. | Agent team | Revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| **A villain is marked by its own field, `villain`** (rules 1 and 16), and not by `alone`. | Agent team | Revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| **The read tag carries words, then condition marks and the "steadied" pin**, as HUD rule 30 says (rules 18 and 19); the marks come from Conditions, not from this system. | Agent team | Revision | Decided 2026-12-12 at revision after independent review, by the agent team, on the coordinating agent's ruling; the owner may overrule |
+| **A broken relation between knobs** resets every knob of this document that it names to its first value, and is reported (Tuning Knobs; Edge Cases). | Agent team | Revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| **Other systems may ask for the living creatures, in order of placement number** (rule 23). | Agent team | Revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| **The feel criteria are run with at least six new players, passing at five in six**, the spoken answers coded by two readers (Game Feel). | Agent team | Revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| Standing is worked from the act with the largest raw harm and from the mean of four blow counts, so a lesser act that slips armour or wards, or a party with one very tough hero, can read lighter than it is. Should the heavy act be the one with the most harm against these heroes, or the mean be capped? | Systems designer | Before a kind with such an act is written | Open. Raised by the independent review; none of the first four kinds shows it |

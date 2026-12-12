@@ -13,7 +13,8 @@ Hits, damage and defence decides whether a blow lands, on whom, and how much
 it hurts, by one set of rules for heroes and creatures. A blow lands when its
 shape touches a body at the moment it is struck: no dice decide a miss. Dice
 decide only how cleanly it lands. A blow that reaches the party falls on one
-of the heroes still standing, each as likely as the next.
+of the heroes still standing, each as likely as the next, unless a hero is
+covering.
 It exists because Pillar 4 says a hero's act has "a price if mistimed" and
 Pillar 2 says a monster "must read as too strong before it is fought".
 
@@ -34,7 +35,8 @@ The system owns seven things:
 - **Strikes**: the one form in which any system asks for harm to be done, and
   its four shapes (a reach, a shot, a burst, and a direct strike).
 - **Whether a strike touches**: distance, angle, height and a clear line.
-- **Who in the party takes a blow**: any hero still Standing, by chance.
+- **Who in the party takes a blow**: any hero still Standing, by chance,
+  unless a hero is covering.
 - **How cleanly a blow lands**: glancing, solid or telling.
 - **How much it hurts**: the weapon's harm, the striker's might, armour and
   wards.
@@ -92,7 +94,8 @@ hero still Standing may take a blow.
 
 ## Player Fantasy
 
-**Every blow has a reason, and I can say what it was.**
+**Every blow that lands on us has a reason I can name: where we stood, and
+when.**
 
 The moment: a brute raises its club. The player has learned that wind-up. They
 step back out of its reach, the club comes down on bare paving, and while the
@@ -105,6 +108,8 @@ The other half is the blow that does land on the party. The player was slow,
 or greedy, or stood their ground a moment too long. The blow falls on one of
 the four, and it may be the Scrivener, who has a third of the Warden's
 health. The player knows at once what they did wrong: they were in reach.
+Which of the four it fell on is chance, and the player can steer it only
+one way: by having the Warden cover the others (rule 14).
 
 Pillar 4: "The party moves as one body and can always reposition; each hero's
 attack or spell is a separate, committed, timeable act with a price if
@@ -164,7 +169,7 @@ one. A creature is one. A receiver has:
 | "Open" | Rule 16. Creatures only | 12 Creature behaviour |
 | A list of kinds it is immune to | Rule 18 | 13's data. Heroes have none |
 | A Fortune edge | A whole number. A hero's is Heroes and party's formula 2 on final Fortune; a creature's is in 13's data, 0 unless stated | 7 and 13 |
-| "Take harm" | A call with a whole amount and a reason. It answers with the amount really taken and whether the receiver went down | For a hero this is Heroes and party's "change health". For a creature it is 13's |
+| "Take harm" | A call with a whole amount and a reason. It answers with the amount really taken and whether the receiver went down | For a hero this is Heroes and party's "change health", whose answer gives both (its rule 8). For a creature it is 13's (its rule 4) |
 
 Conditions (10) aim at a receiver, never at hero data, so that a condition
 works alike on a hero and a creature.
@@ -278,7 +283,9 @@ truth.
 and sight are not tested. It is how harm with no blow behind it is done: a
 condition burning each second (10), a fall (rule 23), a trap that has already
 judged for itself that the party stepped on it. A named receiver that cannot
-be harmed takes nothing.
+be harmed takes nothing. A direct strike that names the party falls as
+rule 14 says, by its "falls on". A direct strike that names a hero harms
+that hero alone.
 
 **11. Sight.** A reach or a burst touches a receiver only if a straight line
 from the strike's middle to the receiver's middle is not cut by the world's
@@ -443,7 +450,7 @@ to stand in front of.
 Then, in the order the receivers were taken, it calls each receiver's "take
 harm" with the amount and the strike's reason. The receiver answers with
 what it really took, which is less when it had less health than that, and
-whether it went down. Health itself is never written here. What going down
+whether it went down (for a hero, Heroes and party's rule 8). Health itself is never written here. What going down
 means for a hero is Heroes and party's rule 9; for a creature it is 13's.
 
 **21. Jolt and footing.** A strike has a **jolt** and a receiver has a
@@ -501,12 +508,15 @@ its cause. This system sets what they cost.
   wards and rolls nothing. A fall of 13.8 m or more takes the whole limit:
   it puts every Standing hero Down whatever their health, and so the party
   (Heroes and party, rule 10).
-- **A return to safe ground** because the party fell out of the bottom of an
-  area, or came to rest where it cannot stand, costs each Standing hero
-  `return_pct` (15%) of their health limit, in the same way, but never takes
-  a hero below 1 health (formula 8). A return because the body was stuck
-  inside something solid costs nothing: that is the world's mistake, not the
-  player's.
+- **A return to safe ground** costs by the cause Party movement and camera
+  announces with it, from its closed list (its rule 17). `fell_out` (below
+  the area's lowest point) and `cannot_stand` (in deep water, or a place
+  marked as one the party cannot stand) cost each Standing hero
+  `return_pct` (15%) of their health limit, in the same way, but never take
+  a hero below 1 health (formula 8). `stuck`, for a body held inside
+  something solid, costs nothing: that is the world's mistake, not the
+  player's. A cause added to that list later costs nothing until this rule
+  names it.
 - The two are priced differently on purpose. A fall takes the party
   somewhere, often a short way down, and its cost is the price of that
   short cut. A return takes the party nowhere: it is put back where it
@@ -514,7 +524,11 @@ its cause. This system sets what they cost.
 - Both costs are a share of each hero's own limit, so a fall is as bad for
   the Warden as for the Scrivener.
 - If a landing and a return come within `fall_merge_time` (1.0 s) of each
-  other, only the larger cost is charged to each hero.
+  other, in either order, each hero pays in total only the larger of the two
+  costs. The first is charged when it happens. At the second, only what its
+  cost exceeds the first cost by is charged (formula 8), and the second
+  keeps its own hold: a return never takes a hero below 1 health; a fall
+  may put a hero Down, and a fall of 13.8 m or more still does.
 
 What a fall costs at the starting values:
 
@@ -532,7 +546,9 @@ use the same formula through a direct strike.
 
 **24. This system's stats.** Six stats are added to Heroes and party's
 catalogue at start-up (its rule 12), each once for heroes and once for
-creatures. All are tier 2 and whole numbers. Any system may put modifiers on
+creatures. The catalogue is keyed by a stat's name and its kind of bearer
+together, so one name may be entered once for each kind (its rule 12). All
+are tier 2 and whole numbers. Any system may put modifiers on
 them by Heroes and party's rules 13 to 16: armour from what is worn (22), a
 blessing, a condition that blinds or slows (10).
 
@@ -609,6 +625,13 @@ only (`design/gdd/game-flow.md`, rule 5).
   runs.
 - All strikes issued in one frame are tested against where every body is in
   that frame, and resolve in the order they were issued.
+- Inside one world frame the order is: heroes' releases first (Hero
+  actions' clocks, releases, holds, recoveries and presses), then
+  creatures' strikes, then conditions' ticks, then movement. A creature's
+  tell that ends in a frame releases in that frame. So every strike of a
+  frame is tested before that frame's movement, and a hero's release in the
+  frame a blow staggers that hero or puts them Down still stands: the
+  release began before the blow landed.
 - A strike issued in a frame still resolves if its striker goes down earlier
   in that same frame. Two fighters who strike each other in the same frame
   both land. A striker that is already down or dead when it issues a strike
@@ -889,9 +912,9 @@ Worked at the edges. Lowest: a roll of 0 with a might of -20 gives raw 1,
 by the `max`; glancing makes it 0.5; armour of 200 leaves the leak, 0.125; a
 ward of 90 leaves 0.0125; rounded 0; held to **1**. Highest: 999 + 200 =
 1,199; telling makes 1,798.5; no armour; a ward of -100 doubles it to 3,597;
-held to **999**. Armour is at its most useful when it is more than three
-quarters of the blow: beyond that the leak takes over and more armour does
-nothing against that blow.
+held to **999**. Armour helps against a blow until it reaches three
+quarters of the blow: beyond that the leak sets the floor and more armour
+does nothing against that blow.
 
 The harm figures of weapons and creatures in the examples are illustrations.
 They belong to 8, 13 and 22.
@@ -989,7 +1012,9 @@ designer can build to and a player can learn.
 
 The return_harm formula is defined as:
 
-`return_harm = min(ceil(max_health × return_pct / 100), health − 1)`
+`return_cost = ceil(round(max_health × return_pct / 100, 3))`
+
+`return_harm = min(return_cost, health − 1)`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -999,14 +1024,25 @@ The return_harm formula is defined as:
 | health | int | 1–999 | calculated | The hero's health now. Only Standing heroes are charged |
 
 **Output Range:** 0 to `health − 1`. A hero at 1 health loses nothing. A
-return never puts a hero Down.
+return never puts a hero Down. The formula is charged for the causes
+`fell_out` and `cannot_stand` of Party movement and camera's rule 17; the
+cause `stuck` costs nothing (rule 23).
 **Example:** Aldith (limit 108) has 60 health when the party walks into a
 chasm: ceil(16.2) = 17, leaving **43**. Tobin (limit 36) has 4: ceil(5.4) =
 6, held to 3, leaving **1**.
 
+`round(…, 3)` guards the ceiling against noise, as in formula 7.
+
 When a landing and a return come within `fall_merge_time` of each other,
-each hero is charged the first cost when it happens and, at the second,
-only `max(0, second − first)`.
+in either order, each hero is charged the first when it happens and, at the
+second, `max(0, second_cost − first_cost)`, held as the second is held:
+`min(…, health − 1)` if the second is a return; nothing more if it is a
+fall. A landing's cost is `fall_harm` (formula 7). A return's cost is
+`return_cost`, before the hold at `health − 1`, or 0 for the cause `stuck`.
+Because the costs are compared and not the amounts taken, a fall that takes
+the whole limit still puts a hero Down after a return. **Example:** Aldith
+(108, full) is returned with the cause `cannot_stand` (17, leaving 91) and lands from 8 m
+0.5 s later: she is charged 22 − 17 = 5, leaving 86.
 
 ### 9. Whether a burst touches
 
@@ -1118,7 +1154,7 @@ formulas above as written in this file.
 **Touching**
 
 - **If the gap is exactly the range, or the angle exactly the half-angle**:
-  it touches. Every "no more than" in rules 7, 9 and 14 includes the limit.
+  it touches. Every "no more than" in rules 7, 9 and 13 includes the limit.
 - **If a striker stands inside the receiver's body** (the party pressing
   through a creature, Party movement and camera's rule 14): a reach from
   either touches the other whatever the facing, if the heights overlap.
@@ -1238,12 +1274,20 @@ formulas above as written in this file.
   the share is held at `fall_pct_max` before anything is multiplied.
 - **If `fall_pct_max` is set below 100**: no fall takes more than that share
   of the limit, so a hero at full health survives any fall.
-- **If the party is returned to safe ground because it was stuck in
-  something solid**: nobody is charged.
+- **If the party is returned to safe ground with the cause `stuck`** (held
+  in something solid): nobody is charged.
+- **If the party falls straight into deep water or out of the area**: Party
+  movement and camera announces no landing, only the return (its rule 17).
+  Only the return is charged, however far the party fell.
 - **If the party lands and is then returned within `fall_merge_time`**
-  (it fell into deep water): each hero is charged the fall at the landing
+  (for example, it landed in a hollow marked as one the party cannot stand,
+  and was returned with the cause `cannot_stand`): each hero is charged the fall at the landing
   and, at the return, only what the return cost exceeds it by, and never
   below 1 health.
+- **If the party is returned and then lands within `fall_merge_time`**:
+  each hero is charged the return at once and, at the landing, only what the
+  fall's cost exceeds the return's cost by. That charge is a fall's and may
+  put a hero Down (rule 23, formula 8).
 - **If the party lands on a mover or is carried while falling**: the height
   is whatever Party movement and camera announces. This system does not
   measure heights itself.
@@ -1283,33 +1327,33 @@ The systems index gives this system one dependency:
 |--------|-----------|---------------------|
 | 7 Heroes and party | This depends on it | Hard. Reads attributes as edge, who is Standing and the health limit; adds six stats and the starting kit's modifiers; changes health only through "change health". Heroes and party's document lists this system: "Hard. Changes health; reads attributes as edge; reads who is Standing." |
 
-Two more came out of this design and are not in the index. It is amended
+Three more came out of this design and are not in the index. It is amended
 with this document:
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
 | 2 Party movement and camera | This depends on it | Hard. The party's body is what a strike touches; its facing aims the party's own blows; a push goes through its rule 15; its landing and return announcements set off rule 23. Its document lists this system as "Soft. Hears the landing and the return to safe ground and decides what they cost. Sends pushes." Seen from here it is hard: without a body and a facing no blow can find the party. That line is amended with this document. |
 | 6 Game flow | This depends on it | Hard. Shots fly on the world clock, `stagger_rest` is measured on it, and no strike resolves unless the world is Running. Game flow's document did not list world systems singly; it says each one's document "must say that it measures time by the world clock". Rule 27 says so, and a line for this system was added to Game flow's document with this one. |
+| 30 HUD (`design/gdd/hud.md`) | This depends on it | Hard. Rule 14's choice of hero is chance, and it is readable only because the HUD shows which hero a blow fell on, how cleanly, and a stagger (its rules 16 and 17). Without that the player cannot tell who was hit. Its document lists this system as hard for those rules, from its side. |
 
-Systems the index lists as depending on this one. None is written yet, so
-none can be checked in return; each must name this system when it is
-written.
+Systems the index lists as depending on this one. 8, 10, 12, 13 and 31 are
+written, and each names this system in return. 11 and 22 are not yet
+written and must name it when they are.
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
 | 8 Hero actions | It depends on this | Hard. Issues every hero's strike; reads the answer; marks heroes covering; decides what a stagger costs a hero. Its document (2026-12-12): a strike is issued only at the release; a reach or burst that touches nothing lengthens the recovery; a stagger breaks an act in its wind-up or hold and costs nothing else; cover is one act, the Warden's (`design/gdd/hero-actions.md`, rules 13, 17, 20 and 23). |
 | 10 Conditions | It depends on this | Hard. Harm over time is a direct strike; conditions aim at receivers; modifiers go on this system's stats. Its document (2026-12-12) adds the kind `venom` under rule 18, lays nothing on a glancing blow, and bars a hero's acts only on a reach, a shot or a burst (`design/gdd/conditions.md`, rules 6, 12, 15 and 23). |
 | 11 Spells and schools | It depends on this | Hard. Spells are strikes; adds kinds of harm. |
-| 12 Creature behaviour | It depends on this | Hard. Issues every creature's strike; holds each creature's body; marks creatures open; decides what a stagger and a push do to a creature. |
-| 13 Creature roster and threat reading | It depends on this | Hard. Gives each creature its side, stat bases, immunities, health and "take harm". |
+| 12 Creature behaviour | It depends on this | Hard. Issues every creature's strike; holds each creature's body; marks creatures open; decides what a stagger and a push do to a creature (`design/gdd/creature-behaviour.md`, rules 31 to 37). |
+| 13 Creature roster and threat reading | It depends on this | Hard. Gives each creature its side, stat bases, immunities, health and "take harm" (`design/gdd/creature-roster-and-threat-reading.md`, rules 3 to 8). |
 | 22 Items, equipment and inventory | It depends on this | Hard. Armour and weapons are modifiers on this system's stats and strike data; replaces the starting kit. |
-| 31 Combat presentation and feedback | It depends on this | Hard. Shows and sounds every "strike resolved" and "whiff"; shows the account. |
+| 31 Combat presentation and feedback | It depends on this | Hard. Shows and sounds every "strike resolved" and "whiff"; shows the account (`design/gdd/combat-presentation-and-feedback.md`, rules 23, 24, 29, 48 and 52). |
 
 Relations that came out of this design and are not in the index:
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
-| 30 HUD | It would depend on this | Soft. Must show which hero a blow fell on and from which side it came. |
 | 3 World structure and area loading | This would use it | Soft. Tells this system when the party leaves an area, so that shots are spent. Until it exists there is one area and no leaving. |
 | 15 Rest shrines, defeat and return | No direct link | It hears "party down" from Heroes and party. Listed so that nobody looks for a link here. |
 | 32 Hero menus | It would depend on this | Soft. The likely place to read the account of a blow and the six stats. |
@@ -1369,7 +1413,7 @@ how fast it grows. The height that takes everything is `safe_fall` +
 | `fall_double_m` | 2.5 m | 1.5–5 | The cost grows more slowly: at 5 m the whole limit is reached only at 24.6 m | The cost grows faster: at 1.5 m a fall of 9.5 m takes everything |
 | `fall_pct_max` | 100 | 50–100 | At 100 a long fall puts the whole party Down | Below 100 no fall can put a hero Down from full health |
 | `return_pct` | 15 | 0–40 | Walking into a chasm costs more | At 0 a chasm is free |
-| `fall_merge_time` | 1.0 s | 0.5–2.0 | A landing and a later, separate return may wrongly share one charge | A fall into deep water is charged twice |
+| `fall_merge_time` | 1.0 s | 0.5–2.0 | A landing and a later, separate return may wrongly share one charge | A landing and a return that follow at once are charged twice |
 
 **Limits**
 
@@ -1566,12 +1610,12 @@ of harm.
 
 | This Document References | Target GDD | Specific Element Referenced | Nature |
 |--------------------------|-----------|----------------------------|--------|
-| "Change health" with a whole amount and a reason; the answer with what was really applied | `design/gdd/heroes-and-party.md` | Rule 8 and formula 6 | Data dependency |
+| "Change health" with a whole amount and a reason; the answer with what was really applied and whether the hero went Down | `design/gdd/heroes-and-party.md` | Rule 8 and formula 6 | Data dependency |
 | Standing and Down; a Down hero is not chosen | `design/gdd/heroes-and-party.md` | Rule 9 | Rule dependency |
 | The party is down, counted at the end of the frame | `design/gdd/heroes-and-party.md` | Rule 10 | Rule dependency |
 | Slots 1 to 4, only as the order in which a blow on `all` reaches the heroes | `design/gdd/heroes-and-party.md` | Rule 1 | Rule dependency |
 | Edge of Brawn, Aim, Quickness and Fortune | `design/gdd/heroes-and-party.md` | Rules 4 and 6; formula 2, `attribute_edge` | Data dependency |
-| Six stats added to the catalogue at tier 2; modifiers; how they combine | `design/gdd/heroes-and-party.md` | Rules 12 to 16; formula 1, `stat_final` | Rule dependency |
+| Six stats added to the catalogue at tier 2, once for each kind of bearer; modifiers; how they combine | `design/gdd/heroes-and-party.md` | Rules 12 to 16; formula 1, `stat_final` | Rule dependency |
 | Nothing hidden; Fortune only on rolls that are explained | `design/gdd/heroes-and-party.md` | Rules 4 and 17 | Rule dependency |
 | The health limit a fall takes a share of | `design/gdd/heroes-and-party.md` | Formula 3, `max_health_base`, and its modifiers | Data dependency |
 | The first party and its callings | `design/gdd/heroes-and-party.md` | Rules 3 and 22 | Data dependency |
@@ -1579,7 +1623,7 @@ of harm.
 | The party's body: radius, height, place and facing | `design/gdd/party-movement-and-camera.md` | Rules 1 and 22; `body_radius`, `body_height` | Data dependency |
 | A push, its limit and its fading | `design/gdd/party-movement-and-camera.md` | Rule 15; `push_speed_max` | Rule dependency |
 | The landing announcement with the height fallen | `design/gdd/party-movement-and-camera.md` | Rules 11 and 22 | State trigger |
-| The return to safe ground and its causes | `design/gdd/party-movement-and-camera.md` | Rule 17 | State trigger |
+| The return to safe ground and its closed list of causes: `fell_out`, `cannot_stand`, `stuck` | `design/gdd/party-movement-and-camera.md` | Rule 17 | State trigger |
 | Pressing through a creature puts bodies inside each other | `design/gdd/party-movement-and-camera.md` | Rule 14 | Rule dependency |
 | The view line, for where a hero's shot is aimed | `design/gdd/party-movement-and-camera.md` | Rule 21 | Data dependency |
 | The world clock, and that it holds still unless Running | `design/gdd/game-flow.md` | Rules 4 and 5 | Rule dependency |
@@ -1589,8 +1633,10 @@ of harm.
 | Slowing the world to mark a blow | `design/gdd/game-flow.md` | Rule 7 | Rule dependency |
 | Groups and importance of the sounds asked for; a visible equivalent for every Tell | `design/gdd/sound-playback-and-mix.md` | Rules 3, 5, 18, 20 and 21 | Rule dependency |
 | When a blow is struck; covering heroes; what a stagger costs | `design/gdd/hero-actions.md` | Rules 13, 14, 17, 20 and 23 | Ownership handoff |
-| Creature strikes, bodies and openings | 12 Creature behaviour (not yet written) | Its acts | Ownership handoff |
-| Creature stats, health, immunities | 13 Creature roster and threat reading (not yet written) | Its data | Ownership handoff |
+| Creature strikes, bodies and openings | `design/gdd/creature-behaviour.md` | Rules 31 to 37 | Ownership handoff |
+| Creature stats, health, immunities | `design/gdd/creature-roster-and-threat-reading.md` | Rules 3 to 8 | Ownership handoff |
+| Which hero a blow fell on, how cleanly, and a stagger, shown on the plates | `design/gdd/hud.md` | Rules 16 and 17 | Rule dependency |
+| The hit effect, stuff, the edge mark, slowed moments, the account's words | `design/gdd/combat-presentation-and-feedback.md` | Rules 23, 24, 29, 48 and 52 | Ownership handoff |
 | Laying a condition on a receiver that was hit; harm over time | `design/gdd/conditions.md` | Rules 5, 6 and 12 | Ownership handoff |
 | Kinds of harm beyond bodily | 11 Spells and schools (not yet written) | Its schools | Ownership handoff |
 | What replaces the starting kit | 22 Items, equipment and inventory (not yet written) | Its equipment | Ownership handoff |
@@ -1676,9 +1722,11 @@ criteria.
 **Shots, bursts and direct strikes**
 
 - [ ] **AC-11** (rule 8, Integration) **GIVEN** a stand-in creature 10 m
-  ahead, **WHEN** a hero looses a shot of speed 20 m/s, radius 0.1 m and
-  range 30 m at it, **THEN** it resolves on the creature 0.5 s later on the
-  world clock. The same holds when every step of the world clock is at Game
+  ahead, middle to middle, **WHEN** a hero looses a shot of speed 20 m/s,
+  radius 0.1 m, drop 0 and range 30 m from the party's middle, 0.9 m above
+  its feet, straight at the creature's middle, **THEN** it resolves on the
+  creature 0.4775 s later on the world clock (contact at 10 − 0.35 − 0.1 =
+  9.55 m along its path). The same holds when every step of the world clock is at Game
   flow's step limit.
 - [ ] **AC-12** (rule 8, Integration) **GIVEN** creature A 10 m from the
   party with creature B standing between them and a dead creature lying
@@ -1706,14 +1754,16 @@ criteria.
 - [ ] **AC-17** (rule 10, Integration) **GIVEN** Aldith Down and a wall
   between the party and everything else, **WHEN** a direct strike of harm 5
   to 5 that ignores armour names Aldith and Tobin, **THEN** Tobin loses 5
-  and Aldith is not called.
+  and Aldith is not called. **WHEN** the same strike names the party and
+  falls on `one`, with the test supplying Corm, **THEN** Corm alone loses 5.
 
 **Who in the party**
 
 - [ ] **AC-18** (rule 14, Integration) **GIVEN** a stand-in creature 1 m
   from the party and the source of chance started at a fixed number,
-  **WHEN** it lands 4,000 blows that fall on `one` from in front of the
-  party and 4,000 from directly behind, **THEN** in each set every hero
+  **WHEN** it lands 4,000 blows of harm 0 to 0 (so nobody is ever put Down)
+  that fall on `one` from in front of the party and 4,000 from directly
+  behind, **THEN** in each set every hero
   takes between 22% and 28% of the blows.
 - [ ] **AC-19** (rule 14 and formula 2, Logic) **GIVEN** a blow that does
   not roll quality, of harm 10 to 10, **WHEN** it falls on `one` and the
@@ -1722,7 +1772,7 @@ criteria.
   Tobin 10, called in that order.
 - [ ] **AC-20** (rule 14 and formula 2, Integration) **GIVEN** Aldith Down
   and the source of chance started at a fixed number, **WHEN** 3,000 blows
-  fall on `one`, **THEN** none falls on Aldith and each of the other three
+  of harm 0 to 0 (so nobody else is put Down) fall on `one`, **THEN** none falls on Aldith and each of the other three
   takes between 29% and 38%. **GIVEN** three heroes Down, **THEN** every
   blow falls on the fourth. **GIVEN** all four Down, **THEN** the party is
   not touched and the strike goes on to its other receivers.
@@ -1822,10 +1872,10 @@ criteria.
   200 m, **THEN** Aldith loses 98 and is still Standing.
 - [ ] **AC-35** (rule 23 and formula 8, Integration) **GIVEN** Aldith at 60
   health, Tobin at 4, Corm at 1 and Wenna Down, **WHEN** the party is
-  returned to safe ground because it fell out of the area, **THEN** Aldith
-  is left with 43, Tobin with 1, and Corm and Wenna are not called.
-  **WHEN** the cause is being stuck in something solid, **THEN** nobody is
-  called.
+  returned to safe ground with the cause `fell_out`, **THEN** Aldith is left
+  with 43, Tobin with 1, and Corm and Wenna are not called. **WHEN** the
+  cause is `cannot_stand`, **THEN** the same. **WHEN** the cause is
+  `stuck`, **THEN** nobody is called.
 - [ ] **AC-36** (rule 23, Integration) **GIVEN** a landing of 8 m and a
   return 0.5 s later, **THEN** Aldith loses 22 and then nothing more.
   **GIVEN** a landing of 5.5 m and a return 0.5 s later, **THEN** she loses
@@ -1872,14 +1922,15 @@ criteria.
   other down, **THEN** both go down. **GIVEN** a creature that died in the
   frame before, **WHEN** it issues a strike, **THEN** it is refused.
 - [ ] **AC-43** (rule 27, Integration) **GIVEN** one scripted fight with
-  supplied rolls and scripted movement, **WHEN** it is run with the world
+  supplied rolls and scripted movement (positions given by time on the
+  world clock, not by step), **WHEN** it is run with the world
   clock stepping 30, 60 and 144 times a second, **THEN** the three lists of
   hits and harm are identical.
 - [ ] **AC-44** (rules 28 and 29, Integration) **GIVEN** a shot in flight,
   **WHEN** the game is saved and that save loaded, **THEN** no shot exists.
   **WHEN** the party leaves the area, **THEN** the shot is spent and no
   whiff is announced.
-- [ ] **AC-45** (rule 27, with Game flow's own criterion, Data) **GIVEN**
+- [ ] **AC-45** (rule 27, with Game flow's own criterion, Logic) **GIVEN**
   this system's code, **WHEN** it is searched for any reading of time other
   than the world clock, **THEN** none is found.
 
@@ -1890,22 +1941,60 @@ criteria.
   glancing blow, a solid blow, a telling blow, a turned blow and a blow on
   an immune creature, **WHEN** a tester who has played for fifteen minutes
   sorts them, **THEN** all ten are sorted correctly. The pictures are kept.
-- [ ] **AC-47** (cost, Integration) **GIVEN** 16 receivers, 32 instant
-  strikes issued in one frame and 64 shots in flight, **WHEN** the frame is
-  timed on the reference machine, **THEN** this system uses no more than
-  0.5 ms. No reference machine has been named, so this criterion is NOT
-  ASSESSED until the technical director names one.
+- [ ] **AC-47** (cost, Integration) **GIVEN** 16 receivers (the party
+  counted as one), 32 instant strikes issued in one frame and 64 shots in
+  flight, with the engine's ray and path queries counted by the test,
+  **WHEN** that frame runs, **THEN** this system asks for no more than 512
+  sight rays (one for each strike and receiver that passed the distance,
+  angle and height tests) and no more than 64 shot path tests (one for each
+  shot in that step), and adds no node to the scene tree in that frame.
+- [ ] **AC-47a** (cost, Integration, ADVISORY until the reference machine
+  is named in the Milestone 1 architecture record (performance budget))
+  **GIVEN** the frame of AC-47, **WHEN** it is timed on the reference
+  machine, **THEN** this system uses no more than 0.5 ms.
+- [ ] **AC-48** (rule 23 and formula 8, Integration) **GIVEN** Aldith at
+  full health (108), **WHEN** the party is returned with the cause
+  `cannot_stand` and lands from 8 m 0.5 s later, **THEN** she loses 17 and then 5,
+  leaving 86. **WHEN** instead it lands from 15.5 m 0.5 s after the return,
+  **THEN** she loses 17 and then 91, and is Down. **GIVEN** the same return
+  and an 8 m landing 1.5 s apart, **THEN** she loses 17 and then 22.
+- [ ] **AC-49** (rule 3, Integration) **GIVEN** a strike from the world
+  (no striker): a burst of radius 3 m with the party, a stand-in creature
+  and a stand-in of side `folk` all inside it, **THEN** the party and the
+  creature are hit and the `folk` stand-in is not. **GIVEN** a stand-in
+  creature that issues a burst of radius 3 m centred on itself whose data
+  lists `hostile` among the sides it harms, with a second stand-in creature
+  1 m away, **THEN** the second is hit and the striker is not.
+- [ ] **AC-50** (rule 21 and formula 6, Logic) **GIVEN** a stand-in
+  creature with 5 health and `footing` 0, **WHEN** a solid blow of harm 10
+  to 10 with jolt 100 lands on it, **THEN** the hit says it went down and
+  not staggered, and no "staggered" is announced.
+- [ ] **AC-51** (rule 22, Integration, with Creature behaviour) **GIVEN** a
+  burst with push 4 m/s centred 0.1 m from a stand-in creature's middle,
+  **WHEN** it lands solid, **THEN** no push is reported. **GIVEN** it
+  centred 0.3 m from the middle, **THEN** one push of 4 m/s is reported,
+  pointing from the centre to the creature's middle.
+- [ ] **AC-52** (rules 16 and 18, Logic) **GIVEN** a stand-in creature that
+  is open and immune to `bodily`, **WHEN** a blow that rolls quality, with
+  jolt 100 and push 8 m/s, lands on it, **THEN** the hit is reported as
+  landed and immune with harm 0, "take harm" is not called, and it is
+  neither staggered nor pushed.
 
 **What the QA lens found**
 
 - Every rule from 1 to 29 and every formula from 1 to 10 has a criterion,
   except these, which are covered only as stated: rule 4 (through AC-18 to
-  AC-21), rule 6 (through the shape criteria), rule 16 (through AC-22; when
-  a receiver is open is 8's and 12's to test), rule 19 (through AC-26).
-- AC-46 depends on feedback that 31 owns and that does not exist yet. It is
+  AC-21), rule 6 (through the shape criteria), rule 16 (through AC-22 and
+  AC-52; when a receiver is open is 8's and 12's to test), rule 19 (through
+  AC-26). At revision on 2026-12-12 this note was found untrue for rules 3,
+  16, 21, 22 and 23; AC-48 to AC-52 were added for them. Rule 18's "still
+  lands and is reported" is AC-28. Rule 10's direct strike on the party is
+  in AC-17.
+- AC-46 depends on feedback that 31 owns and that is not built yet. It is
   written here because the rules fail without it; 31 should carry its own
   copy.
-- AC-47 cannot be run today.
+- AC-47 counts work and can be run today. AC-47a, the time budget, is
+  ADVISORY until a reference machine is named.
 - The Feel Acceptance Criteria are playtest questions and are not counted
   here.
 - The criteria for rules 14, 16 and 23 and for formulas 2 and 7 (AC-18 to
@@ -1929,9 +2018,9 @@ rulings of 2026-12-12 (see Overview).
 | **A return to safe ground costs 15% and never kills** (rule 23), while a long fall onto ground does. The owner did not object to the return. Is a bottomless drop that costs less than a 12 m ledge right? The authoring agent's reason is in rule 23: a fall takes the party somewhere, a return takes it nowhere. | Owner; level designer | Before the first chasm is built | Open |
 | Should the player be able to change which hero stands in which slot? With the rows gone a slot no longer decides who is hit, and the question is Heroes and party's as it stood. | 8 Hero actions and 32 Hero menus; then the owner | When 32 is designed | Open. Hero actions copes either way (its rule 5) |
 | Creative director's concern (1): Player Fantasy says "Every blow has a reason", and which hero takes a blow is chance alone, one in four. The owner ruled out rows by facing. Should anything the player does steer it: a covering hero (rule 14's hook), the hero who is up, a stat that draws blows? | 8 Hero actions; game designer | In the combat room | Open. Hero actions (2026-12-12, rules 4 and 23): cover steers a blow and nothing else does; the hero who is up draws none |
-| With no rows, the Scrivener takes as many blows as the Warden and has a third of the health. Is cover (rule 14) enough for the Warden to protect the others, or do the weaker callings need more of their own? | 8 Hero actions; systems designer | In the combat room | Open. Hero actions gives the Warden a three-second cover from one press (its rule 23) and carries the same question |
+| With no rows, the Scrivener takes as many blows as the Warden and has a third of the health. Is cover (rule 14) enough for the Warden to protect the others, or do the weaker callings need more of their own? | 8 Hero actions; systems designer | In the combat room | Open. Hero actions gives the Warden a cover of one and a half seconds from one press (its rules 23 and 31) and carries the same question |
 | How many creatures of a pack may strike within a short time? Nothing here limits it. Five bites in one second, all of which chance may put on the Scrivener, would leave no time to react. | 12 Creature behaviour | When it is designed | Answered 2026-12-12 by Creature behaviour, rule 29 and formula 8: at most two tells run against the party at once, and no two blows are released within half a second of each other |
-| Creative director's concern (2): is walking backwards out of every blow too safe? It depends on creatures' reach and how fast they close. If it is, a monster too strong for now can be worn down by patience alone, and Pillar 2's gate is gone. | 12 and 13 | In the combat room | Open |
+| Creative director's concern (2): is walking backwards out of every blow too safe? It depends on creatures' reach and how fast they close. If it is, a monster too strong for now can be worn down by patience alone, and Pillar 2's gate is gone. | 12 and 13 | In the combat room | Open. Trigger (decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule): if a tester defeats the combat room's fourth creature, the one too strong for the first party (13), without the party being hit once, the held reach of the next row is designed and put to the owner |
 | Does any blow need to stay dangerous for a stretch of time? Rule 6 says none does. If stepping out at the last instant proves too easy, a held reach is the fix. | Game designer | In the combat room | Open |
 | Do heroes get a guard? This document gives 8 two hooks, cover (rule 14) and modifiers on `armour`, `slip` and `footing`, and designs no guard itself. | 8 Hero actions | When it is designed | Closed 2026-12-12 by Hero actions, rule 23: cover is the only guard. The owner may overrule |
 | What does a stagger cost a hero, and a creature? This document only announces it. | 8 and 12 | When each is designed | Closed for heroes 2026-12-12 by Hero actions, rule 20: the act in hand and its recovery, and nothing when no act is in hand. Open for creatures (12) |
@@ -1945,8 +2034,15 @@ rulings of 2026-12-12 (see Overview).
 | Does a telling blow slow the world for a moment? | 31 Combat presentation and feedback | When it is designed | Answered 2026-12-12 by 31's rule 48: only when it lands on a creature in its open part, to half speed for 0.10 s, under an option and no more often than once in 3 s. Sounds are not bent |
 | Where does the player read the account of a blow? | 31 and 32 | When each is designed | Partly answered 2026-12-12 by 31's rule 52: 31 owns the words, one line to a blow with no figure unless harm numbers are On. It is read while the world is stopped, from the system menu and from a hero's page; until 32 Hero menus is designed, on a plain panel off the system menu. The pages are 32's |
 | A blow loaded from a save and struck again may land differently, because the source of chance is not saved (rule 28). Is that acceptable? | Owner | Before 27 Save and load is designed | Open. The authoring agent's view: yes |
-| Heroes and party's catalogue gives each stat one kind of bearer. This document enters each of its six stats once for heroes and once for creatures under the same name. Can the catalogue hold that? | 7 Heroes and party; technical director | Before the first story for this system | Open |
-| Can the pinned engine test a shot's swept path against the world, and cast the rays that sight needs, within the cost AC-47 allows? NOT SOURCEABLE in part: `docs/engine-reference/godot/modules/physics.md` covers a single ray cast (`intersect_ray`) and says Jolt is the default engine; it has nothing on swept shapes or on the cost of many rays in a frame. This design needs no other physics query: whether a strike touches a body is arithmetic on positions. A shot's path can be tested as a ray with the shot's radius added in arithmetic, if a swept shape proves unsuitable. | Technical director, in an architecture decision record | Before the first story for this system | Open |
+| Heroes and party's catalogue gives each stat one kind of bearer. This document enters each of its six stats once for heroes and once for creatures under the same name. Can the catalogue hold that? | 7 Heroes and party; technical director | Before the first story for this system | Closed 2026-12-12 by the coordinating agent's cross-document ruling: the catalogue is keyed by name and kind of bearer together (Heroes and party, rule 12, as amended). Rule 24 stands |
+| Can the pinned engine test a shot's swept path against the world, and cast the rays that sight needs, within the work AC-47 allows and the time AC-47a asks? NOT SOURCEABLE in part: `docs/engine-reference/godot/modules/physics.md` covers a single ray cast (`intersect_ray`) and says Jolt is the default engine; it has nothing on swept shapes or on the cost of many rays in a frame. This design needs no other physics query: whether a strike touches a body is arithmetic on positions. A shot's path can be tested as a ray with the shot's radius added in arithmetic, if a swept shape proves unsuitable. | Technical director, in an architecture decision record | Before the first story for this system | Open |
 | Every number here is untested. The harm of weapons and creatures, which this document only illustrates, decides whether these values are right. | Systems designer, with 8 and 13 | In the combat room | Open |
 | Grit is not read by this system. Heroes and party gives it the health pool and "shrugging off harm to the body", and names 7 and 10 as its readers. If the combat room shows the sturdier heroes need more than armour, Grit could feed `footing`. | Systems designer | In the combat room | Open |
-| No reference machine is named, so AC-47 cannot be assessed. | Technical director | Before the first story for this system | Open |
+| No reference machine is named, so AC-47 cannot be assessed. | Technical director | Before the first story for this system | Closed 2026-12-12 at revision: AC-47 now counts work and can be run; the time budget is AC-47a, ADVISORY until the Milestone 1 architecture record names the reference machine |
+| A direct strike that names the party falls by its "falls on"; one that names a hero harms that hero alone (rule 10) | Agent team | | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| A return costs by its announced cause, from Party movement and camera's closed list: `fell_out` and `cannot_stand` cost `return_pct`; `stuck`, and any cause added later until rule 23 names it, cost nothing (rule 23) | Agent team | | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| A landing and a return within `fall_merge_time`, in either order, charge in total the larger cost; the second charge is the difference of the costs and keeps its own hold, so a whole-limit fall still puts a hero Down (rule 23, formula 8) | Agent team | | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| Formula 8 takes `round(…, 3)` before its ceiling, as formula 7 does | Agent team | | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| Player Fantasy's headline narrowed to "Every blow that lands on us has a reason I can name: where we stood, and when"; which hero is chance, steered only by cover. This answers creative director's concern (1) in wording; the concern about steering stays open above | Agent team | | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| This system depends hard on 30 HUD (its rules 16 and 17) to show which hero a blow fell on (cross-document ruling) | Agent team | | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| AC-47 split: a count of work (AC-47) and an ADVISORY time budget (AC-47a), by the cross-document ruling on performance criteria | Agent team | | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |

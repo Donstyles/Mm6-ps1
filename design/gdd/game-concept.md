@@ -5,7 +5,7 @@
 
 > **Creative Director Review (CD-PILLARS)**: REVISED 2026-12-07 — returned CONCERNS; all four requested changes applied. Pillar 5 was reworded again afterwards at the owner's direction (1999 limits per object, modern scene scale) and that wording has NOT been re-reviewed.
 > **Art Director Review (AD-CONCEPT-VISUAL)**: STRONG 2026-12-07 — the art director recommended a different direction (Cut-Paper Mountain); the owner chose Moss and Mortar. Mitigations for its rated weaknesses are recorded under Visual Identity Anchor.
-> **Technical Director Review (TD-FEASIBILITY)**: CONCERNS (accepted) 2026-12-07 — engine-specific feasibility NOT ASSESSED, because no engine is chosen.
+> **Technical Director Review (TD-FEASIBILITY)**: CONCERNS (accepted) 2026-12-07 — engine-specific feasibility NOT ASSESSED at the time, because no engine was chosen. Since then Godot 4.7.2 is chosen (`project.yaml`); feasibility is assessed for rendering only (look-test room); combat feel, saves and loading are not yet assessed.
 > **Producer Review (PR-SCOPE)**: OPTIMISTIC 2026-12-07 — adjustments applied (owner playtest time, tier structure, MVP order). Estimates are uncalibrated.
 
 ---
@@ -30,9 +30,9 @@ graphics."
 | **Platform** | PC (Steam / Epic), mouse and keyboard plus controller |
 | **Target Audience** | Explorers who want a dense handcrafted world to learn by heart; see Target Player Profile |
 | **Player Count** | Single-player |
-| **Session Length** | 1 to 2 hours |
+| **Session Length** | 30 minutes to 2 hours (the session-level loop below) |
 | **Monetization** | None yet (project goal: hobby) |
-| **Estimated Scope** | Large (30-60+ months to the full vision, AI agent team directed by one owner; smallest shippable tier 10-24 months). Producer's estimate, low confidence, not calibrated to measured pace; re-estimate after MVP steps 1 and 2. |
+| **Estimated Scope** | Large (30-60+ months to the full vision, AI agent team directed by one owner; smallest shippable tier 10-24 months). Producer's first estimate; superseded by `production/roadmap.md` for planning, which re-estimates when its Milestone 3 ends. |
 | **Comparable Titles** | Might and Magic VI, Dark Souls, The Legend of Zelda: Ocarina of Time. Sales and audience: not researched. |
 
 ---
@@ -126,7 +126,7 @@ Challenge second.
 - **Onboarding curve**: The game opens in the sanctuary with the sealed heart in view. The gentlest road shows a gate barred from the far side within minutes, and the first shortcut opens within the first session. A clearly too-strong monster is visible early on another road, to teach that danger is the gate.
 - **Difficulty scaling**: None by level. The player sets difficulty by choosing a road; danger grows with distance and depth from the sanctuary.
 - **Feedback clarity**: Shortcuts opened, masters found, and old dangers that have become easy.
-- **Recovery from failure**: The party returns to the last rest shrine. What dying costs is not decided yet (see Open Questions); it must be settled in the first system design, because it is what prices the player's nerve.
+- **Recovery from failure**: The party returns to the last rest shrine. What dying costs is not decided yet (see Open Questions); it is settled in system 15 Rest shrines, defeat and return, with the amounts owned by system 24, because it is what prices the player's nerve.
 
 ---
 
@@ -193,6 +193,12 @@ Every road is open from the first minute. No door ever keeps you from new ground
 one-way gates only shorten roads you could already walk. Only the party's
 strength and the player's nerve decide where they go.
 
+*The one lock*: the sealed heart is the single sanctioned lock. It opens with
+things found out in the world, never with a key from a story flag, and no other
+door or key keeps the party from ground. A villain's arena never traps the party
+as a way to keep it from ground (systems index, Creative Director Note, Alpha;
+system 21 The sealed heart says how and why).
+
 *Design test*: If we're debating a locked door or a monster too strong for now,
 this pillar picks the monster, and that monster must read as too strong before
 it is fought.
@@ -240,6 +246,7 @@ respects the player's time.
 ### Anti-Pillars (What This Game Is NOT)
 
 - **NOT enemy scaling**: it would compromise Danger Is the Only Gate.
+- **NOT locked doors or key gates**: it would compromise Danger Is the Only Gate. The sealed heart is the one sanctioned lock (Pillar 2).
 - **NOT quest markers or free fast travel**: it would compromise One Place, Folded. Getting around quickly comes from shortcuts the player has physically opened.
 - **NOT procedural or filler regions**: it would compromise One Place, Folded.
 - **NOT respawn farming as the best way to grow**: it would compromise Earned by Finding.
@@ -342,7 +349,7 @@ entrance, the held beat, a motif per character).
 | ---- | ---- |
 | **Age range** | Not researched; assumed adults who played or admire late-90s and early-2000s RPGs |
 | **Gaming experience** | Mid-core to hardcore |
-| **Time availability** | Sessions of 1 to 2 hours |
+| **Time availability** | Sessions of 30 minutes to 2 hours |
 | **Platform preference** | PC |
 | **Current games they play** | Interlocked-world action RPGs, classic party RPGs, 3D action-adventures |
 | **What they're looking for** | A dense handcrafted world to learn by heart, a party to build, and no hand-holding |
@@ -354,7 +361,7 @@ entrance, the held beat, a motif per character).
 
 | Consideration | Assessment |
 | ---- | ---- |
-| **Recommended Engine** | None recommended here. The owner has no preference; `/setup-engine` chooses against the requirements below. |
+| **Engine** | Godot 4.7.2, chosen with `/setup-engine` (`project.yaml`) and run and screenshotted in the agents' cloud container (`docs/engine-reference/godot/VERSION.md`; `prototypes/look-test-room/shots/`). The owner had no preference. |
 | **Key Technical Challenges** | Real-time four-hero combat feel (go/no-go); creature and animation volume; saves that survive years of world edits; an interconnected world of regions loaded as needed, with long sightlines; period rendering with dynamic shadows; RPG menus for four heroes with full controller support |
 | **Art Style** | 3D stylized: period low-poly on a fictional 1999 console |
 | **Art Pipeline Complexity** | High (custom 3D). Source undecided: owner-supplied, hand-made, generated then cleaned up, or a mix. Licence terms of any generation service and store AI-content disclosure rules: not researched. |
@@ -363,9 +370,10 @@ entrance, the held beat, a motif per character).
 | **Content Volume** | Full vision: a sanctuary plus 8-10 regions, 10-12 dungeons, 6-8 staged villains, creature families on 12-15 shared skeletons, about 30-50 hours |
 | **Procedural Systems** | None (anti-pillar) |
 
-**What the engine must be able to do** (technical director; test candidates
-against these at `/setup-engine`):
-1. Custom rendering: unlit vertex-colour shading that can still read dynamic shadows, a low-resolution picture scaled up with smoothing, interface at native resolution, smooth haze. (Amended 2026-12-10 with the art bible: it first asked for an unsmoothed upscale and custom banded haze. The look-test room does all of this in Godot 4.7.2's Compatibility renderer.)
+**What the engine must be able to do** (technical director; written for the engine
+choice at `/setup-engine`; the Milestone 1 architecture checks Godot 4.7.2
+against each):
+1. Custom rendering: unlit vertex-colour shading that can still read dynamic shadows, a low-resolution picture scaled up with smoothing, interface at native resolution, smooth haze. (Amended 2026-12-10 with the art bible: it first asked for an unsmoothed upscale and custom banded haze. The look-test room does all of this in Godot 4.7.2's Compatibility renderer, while `project.yaml` names Forward+. Which renderer the game uses is open: it is a decision of the Milestone 1 architecture record on the picture, and this concept does not pick one.)
 2. Large-world support: precision at mountain scale; manual far versions of landmarks; long draw distance.
 3. A first-person controller that is reliable on lifts and moving platforms; pathfinding with links and dynamic blockers.
 4. Rebindable input treating keyboard and mouse and controller equally, with several buttons held at once.
@@ -401,7 +409,7 @@ Ranked by the technical director (verdict: CONCERNS):
 6. Solo tooling (blockout, sightline checks, loop graph): MEDIUM.
 7. Any-order arrival: LOW technically, MEDIUM for design and testing.
 Also: RPG menu volume, lifts and moving platforms in first person, testing a 30-50 hour game, engine version churn over years.
-Engine-specific feasibility: NOT ASSESSED until an engine is chosen.
+Engine-specific feasibility (Godot 4.7.2): assessed for rendering only (look-test room); combat feel, saves and loading not yet assessed.
 
 ### Market Risks
 - Nothing about the market has been researched: audience size, comparable sales, store policy, or whether a 5-8 hour first tier is commercially viable. The project goal is hobby, so this affects a later release decision, not the concept.
@@ -413,25 +421,30 @@ Ranked by the producer (verdict: OPTIMISTIC):
 3. Creature animation volume through an unproven pipeline.
 4. Tier boundaries in a one-knot world.
 5. Moss and Mortar art labour across every region.
-6. Whether an engine can be run and screenshotted in the cloud containers the agents work in is unverified; if not, every visual check falls to the owner.
+6. Resolved: Godot 4.7.2 runs and is screenshotted in the agents' cloud container (`docs/engine-reference/godot/VERSION.md`, `prototypes/look-test-room/shots/`), so visual checks need not all fall to the owner.
 7. No named source for music and signature sounds.
 8. Menu volume; balance and testing; no deadline and a hobby goal mean additions face no natural brake.
 
 ### Open Questions
-- What does dying cost? Decide in the first system design.
-- Do kills grant any experience at all? Decide with the progression design.
-- Is there any travel between rest shrines, or only physical shortcuts?
-- What opens the sealed heart, and how many of those things are there?
+- What does dying cost? Decide in the first system design. Still open; assigned to system 15 Rest shrines, defeat and return, with the amounts owned by system 24 (systems index, High-Risk Systems). No earlier document may assume an answer.
+- Do kills grant any experience at all? Decide with the progression design. Answered by `design/gdd/creature-roster-and-threat-reading.md`, rule 7: killing earns nothing by itself, no experience and no coin. The owner has not yet seen this.
+- Is there any travel between rest shrines, or only physical shortcuts? Still open; assigned to system 15 (systems index, Left out on purpose).
+- What opens the sealed heart, and how many of those things are there? Still open; system 21 The sealed heart. That it is the one sanctioned lock is settled (Pillar 2).
 - Decided 2026-12-08 by the owner: time of day is fixed per region; there is no clock or calendar. Each region also has its own weather ("Weather effect definitely needed").
-- Is a crossing between regions seamless or a short load? Decide with the World structure and area loading design.
-- Is there set-piece stealth? The owner said "Rudimentary Stealth in set pieces perhaps"; it is system 46 in the systems index, tentative.
-- How is one hero's committed act shown with no visible hands: portraits, overlays, sound?
-- Does the party cast a shadow on the ground? Does it carry a light?
+- Is a crossing between regions seamless or a short load? Decide with the World structure and area loading design. Still open; assigned to system 3.
+- Is there set-piece stealth? The owner said "Rudimentary Stealth in set pieces perhaps"; it is system 46 in the systems index, tentative, tiered Full Vision.
+- How is one hero's committed act shown with no visible hands: portraits, overlays, sound? Answered by systems 8, 30 and 31: a brass lozenge with seven looks on each hero's board and a brass yoke for who is up (`design/gdd/hud.md`), and wind-up sounds built to the act's exact length (`design/gdd/combat-presentation-and-feedback.md`). The owner has not seen a picture of it.
+- Does the party cast a shadow on the ground? Does it carry a light? The shadow is answered by `design/gdd/combat-presentation-and-feedback.md`, rule 5: nothing of the party is drawn in the world, so no body and no shadow. Whether it carries a light is still open.
 - Are entrances a short camera move or seen in first person?
 - Which regions are the hidden ones (catacombs, deep wood), and how do later tiers join the inner fold without a locked door? For creative-director and level-designer.
 - May the first tier ship with fewer stonework growth states? For art-director.
 - What is the edge of the world in the fiction?
-- Which engine, which 3D art source, which music source?
+- Which engine, which 3D art source, which music source? Which engine is answered by `project.yaml`: Godot 4.7.2. The 3D art source and the music source are still open; the roadmap's Milestone 1 decides the art route (`production/roadmap.md`, Open).
+- Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: the MVP steps are built as real pieces in the roadmap's order, walk before fight (MVP Definition).
+- Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: the combat room holds three enemy types plus one too strong to face, and that too-strong creature is the one used in the two-region loop (MVP steps 1 and 4).
+- Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: the combat go/no-go counts timing by the creature's tell and by sound, without watching the hero plates; a run with the sound off is recorded but does not decide it (MVP step 1).
+- Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: Tier 1 carries every system except the two the systems index tiers Full Vision, store features (44) and set-piece stealth (46); Tier 1 can still be released on a store without store features.
+- Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: a session is 30 minutes to 2 hours, the session-level loop's own range.
 
 ---
 
@@ -441,12 +454,17 @@ Ranked by the producer (verdict: OPTIMISTIC):
 four-hero real-time party, and opening a shortcut home, is satisfying on both
 mouse and keyboard and controller.
 
-**Required for MVP** (in this order):
-0. An engine run-and-screenshot test in the agents' cloud container, done with `/setup-engine`.
-1. A grey-box combat room: three enemy types (one slow and readable, one fast, one ranged) and four heroes with one or two committed actions each. The owner playtests both control schemes. This is an explicit go/no-go; pass means testers time actions against tells without watching the interface after about 15 minutes, and the controller scores about as well as mouse and keyboard. In parallel: three creatures timed through the full art pipeline.
-2. A grey-box of the visible mountain at final scale: the sealed heart visible from the sanctuary, one distant landmark actually reachable, frame time and memory measured.
+**Required for MVP**. The steps were first planned as throwaway grey-boxes. They
+are now built as real pieces under tests in the game proper, and nothing after the
+look tests is thrown away (`production/roadmap.md`, How it is built 1). Build
+order follows the roadmap: walk, then fight, because the party must walk before it
+can fight (Milestone 2 The walk, then Milestone 3 The fight); the combat go/no-go
+still comes before any region is built on it. Milestone 4 answers steps 3 to 6.
+0. An engine run-and-screenshot test in the agents' cloud container. Done: Godot 4.7.2 (`docs/engine-reference/godot/VERSION.md`, `prototypes/look-test-room/`).
+1. A combat room (roadmap Milestone 3): three enemy types (one slow and readable, one fast, one ranged) plus one too strong to face (the `loomer`, `design/gdd/creature-roster-and-threat-reading.md`), and four heroes with one or two committed actions each. The owner playtests both control schemes. This is an explicit go/no-go; pass means testers time actions against tells, reading the creature and the sound without watching the hero plates, after about 15 minutes, and the controller scores about as well as mouse and keyboard. In parallel: three creatures timed through the full art pipeline.
+2. The visible mountain at final scale: the sealed heart visible from the sanctuary, one distant landmark actually reachable, frame time and memory measured. Carried by roadmap Milestone 2 (The walk), which names these measurements.
 3. A save that survives a world edit, as an automated test.
-4. A two-region loop with one lift and one far-side gate, one rest shrine, one hidden master, one clearly too-strong enemy, and a stub villain entrance tested from both directions.
+4. A two-region loop with one lift and one far-side gate, one rest shrine, one hidden master, one clearly too-strong enemy (the combat room's too-strong creature), and a stub villain entrance tested from both directions.
 5. A menu proof: one hero's equipment and spell screen driven entirely by controller.
 6. One signature sound and one music cue made through whichever route is chosen.
 
@@ -458,12 +476,18 @@ mouse and keyboard and controller.
 ### Scope Tiers (if budget/time shrinks)
 
 Estimates are the producer's, in calendar time, low to very low confidence, and
-assume the owner's 10-20 hours a week and daily batched approvals.
+assume the owner's 10-20 hours a week and daily batched approvals. They are the
+producer's first estimate; superseded by `production/roadmap.md` for planning,
+which estimates in working sessions and re-estimates when its Milestone 3 ends.
+
+How the tiers map to the systems index: this concept's MVP (steps 0 to 6) is the
+index's MVP (step 1) plus its Vertical Slice (steps 2 to 6); Tier 1 is the index's
+Alpha on top of those.
 
 | Tier | Content | Features | Timeline |
 | ---- | ---- | ---- | ---- |
-| **MVP** (proof, not shippable) | Combat room, grey-box mountain, two-region loop | Core loop only | 10-20 weeks |
-| **Tier 1: the inner fold** (smallest shippable game) | Sanctuary plus 3 regions in complete loops, 2 dungeons, 2 villains, 5 creature skeletons, the sealed heart reachable; about 5-8 hours | Every system | 10-24 months in total |
+| **MVP** (first real pieces, not shippable) | Combat room, the mountain at scale, two-region loop | Core loop only | 10-20 weeks |
+| **Tier 1: the inner fold** (smallest shippable game) | Sanctuary plus 3 regions in complete loops, 2 dungeons, 2 villains, 5 creature skeletons, the sealed heart reachable; about 5-8 hours | Every system except store features (44) and set-piece stealth (46), which the index tiers Full Vision, unless the owner promotes them | 10-24 months in total |
 | **Tier 2** | Adds 2 regions, 3 dungeons, 2 villains, 3 skeletons; about 15-20 hours | Same systems | 18-42 months in total |
 | **Tier 3: full vision** | Sanctuary plus 8-10 regions, 10-12 dungeons, 6-8 villains, 12-15 skeletons; about 30-50 hours | Same systems | 30-60+ months in total |
 
@@ -476,13 +500,15 @@ assume the owner's 10-20 hours a week and daily batched approvals.
 
 ## Next Steps
 
-- [ ] `/prototype` — a playable browser sketch of the core loop, combat room first, before any engine
-- [ ] `/setup-engine` — choose the engine against the requirements above; include the run-and-screenshot test
-- [ ] `/art-bible` — the visual identity, from the Visual Identity Anchor
-- [ ] `/design-review design/gdd/game-concept.md` — check the concept is complete; includes the creative director's look at Pillar 5 as reworded
-- [ ] The `creative-director` agent — refine the pillars
-- [ ] `/map-systems` — systems, dependencies and design order
-- [ ] `/design-system [system-name]` — one design document per system, with `/design-review` after each
-- [ ] `/create-architecture`, then `/architecture-decision` per decision, then `/architecture-review`
-- [ ] `/vertical-slice` and `/playtest-report` in Pre-Production
-- [ ] `/gate-check` — the stage gate before each new stage
+This list is overtaken. The plan is now `production/roadmap.md`, with the per-system
+steps under Next Steps in `design/gdd/systems-index.md`. What became of each item:
+
+- [x] `/prototype` (a browser sketch before any engine): withdrawn; the engine is chosen and the roadmap builds real pieces instead.
+- [x] `/setup-engine`: done, Godot 4.7.2 (`project.yaml`).
+- [x] `/art-bible`: done (`design/art/art-bible.md`).
+- [x] `/design-review design/gdd/game-concept.md`: done 2026-12-12 (`design/gdd/reviews/game-concept-review-log.md`).
+- [ ] The creative director's look at Pillar 5 as reworded: still owed; no record of it was found.
+- [x] The `creative-director` agent refining the pillars: Pillar 2 now states the one lock from the systems index's Creative Director Note.
+- [x] `/map-systems`: done (`design/gdd/systems-index.md`, 47 systems).
+- [ ] `/design-system`: 13 documents written; the rest are written as their roadmap milestone reaches them.
+- [ ] Architecture, the vertical slice, playtests and the gates: roadmap Milestones 1 to 6.

@@ -5,7 +5,7 @@
 > **Last Updated**: 2026-12-12
 > **Last Verified**: 2026-12-08
 > **Implements Pillar**: Pillar 4: Free Feet, Four Committed Hands; Pillar 1: One Place, Folded
-> **Creative Director Review (CD-GDD-ALIGN)**: CONCERNS 2026-12-08. Neither accepted nor revised: the owner was not asked to choose (see Overview, "How the decisions in this document were made"), and both concerns stand in Open Questions. The check was run by the authoring agent against the pillars, as the design skill requires; no separate reviewer has read this document. Concerns: (1) Detailed Design, rule 14, and Edge Cases, "Creatures": a creature that bars the way cannot be pressed through, so one standing in the only way out of a dead end leaves the party unable to move past it. That strains Pillar 4's "can always reposition", and the answer is left to systems 12 and 13. (2) Detailed Design, rules 11 and 17: until system 9 sets a cost, a fall harms nobody and a return to safe ground is free. Player Fantasy promises that "free feet are not safe feet" and that "an edge has no rail"; with no cost, an edge is no danger, which also weakens Pillar 2. Pillar 1 is served here only by what the body is forbidden to break (rules 8, 10, 13 and 25); whether what is seen can be stood on is kept by the world's roads, as Player Fantasy says. Concern (2) was answered on 2026-12-10 by `design/gdd/hits-damage-and-defence.md`, rule 23, which gives a fall and a return to safe ground a cost; that answer has not been reviewed.
+> **Creative Director Review (CD-GDD-ALIGN)**: CONCERNS 2026-12-08. Neither accepted nor revised: the owner was not asked to choose (see Overview, "How the decisions in this document were made"), and both concerns were put in Open Questions. The check was run by the authoring agent against the pillars, as the design skill requires; no separate reviewer has read this document. Concerns: (1) Detailed Design, rule 14, and Edge Cases, "Creatures": a creature that bars the way cannot be pressed through, so one standing in the only way out of a dead end leaves the party unable to move past it. That strains Pillar 4's "can always reposition", and the answer is left to systems 12 and 13. (2) Detailed Design, rules 11 and 17: until system 9 sets a cost, a fall harms nobody and a return to safe ground is free. Player Fantasy promises that "free feet are not safe feet" and that "an edge has no rail"; with no cost, an edge is no danger, which also weakens Pillar 2. Pillar 1 is served here only by what the body is forbidden to break (rules 8, 10, 13 and 25); whether what is seen can be stood on is kept by the world's roads, as Player Fantasy says. Concern (1) was answered on 2026-12-12 by `design/gdd/creature-behaviour.md`, rule 25: a barring creature never comes within `bar_gap` of the party, does not chase, and may not be placed across the only way out of anywhere the party can reach. Concern (2) was answered on 2026-12-10 by `design/gdd/hits-damage-and-defence.md`, rule 23, which gives a fall and a return to safe ground a cost; that answer has not been reviewed.
 
 ## Summary
 
@@ -204,12 +204,17 @@ is the first open question for the owner.
 losing speed, if there is room for the body on top. A higher one is a wall.
 A drop of `step_height` or less is walked down the same way: the body stays
 on the ground and no landing is announced. The view's height follows a step
-over `step_smooth_time` (0.08 s), so stairs do not jolt the picture.
+over `step_smooth_time` (0.08 s), so stairs do not jolt the picture. The
+smoothing is a straight line: the gap between the view and `eye_height`
+shrinks by the same amount in each equal share of `step_smooth_time`.
 
 **10. Slopes.** Ground no steeper than `max_slope` (40°) is walked on like
 flat ground. Steeper ground cannot be walked up, and a body that finds itself
 on it slides down at up to `slide_speed` (4 m/s) until it reaches ground it
-can stand on. While sliding the player can still steer across the slope.
+can stand on. While sliding the player can still steer across the slope:
+the part of `move` across the slope is used at `air_control` of formula 3's
+speed, and the parts up and down the slope are dropped, so a slide is never
+climbed. `slide_speed` is measured along the slope.
 
 **11. Falling.** A body with no ground under it falls, faster each moment by
 `fall_accel` (22 m/s each second) up to `fall_speed_max` (30 m/s)
@@ -219,7 +224,8 @@ of the usual rate. Any edge can be walked off; there is no unseen rail.
 When the body lands, this system announces the landing with the height
 fallen and the speed. What a fall does to the heroes is Hits, damage and
 defence's rule (its rule 23, written 2026-12-10 and made exponential on
-2026-12-12 by the owner's ruling). Without that system a fall harms nobody.
+2026-12-12 by the owner's ruling). With only a stand-in for that system, a
+fall harms nobody.
 
 **12. Walls.** A body that walks into a wall at an angle slides along it. It
 never sticks to a wall, a corner or a doorframe. The body's movement in one
@@ -238,23 +244,27 @@ costs it blows, and never traps it.
 
 A creature whose data marks it as **barring the way** is a wall and cannot be
 pressed through. The art bible already describes such creatures: "Above
-eye-line and wider than the road". Which creatures are marked is Creature
+eye-line and wider than the road" (the road's width is Creature roster and
+threat reading's `bar_road_width`, its rule 20). Which creatures are marked is Creature
 roster and threat reading's choice. The top of any creature is not ground: a
-body that lands on one slides off.
+body that lands on one slides off, away from the creature's centre.
 
 **15. Pushes.** Another system may push the party: a speed and a direction,
 no more than `push_speed_max` (8 m/s). The push is added to the party's own
 walking and fades to nothing at a steady rate over `push_decay_time` (0.3 s)
 (formula 6). The player keeps control throughout. A new push replaces what is
-left of the last one. A push is the only way a blow, a blast or a wind moves
-the party.
+left of the last one only if it is at least as fast as what is left;
+otherwise it is ignored. So a steady wind never cancels a blast. A push is
+the only way a blow, a blast or a wind moves the party.
 
 **16. Riding.** A body standing on a mover is carried by it exactly: across,
 up, down, and round with it if it turns, the view turning by the same angle.
 The party can walk about on a mover as on still ground.
 
-- A body that walks or is carried off a mover keeps the mover's speed until
-  it lands or stops.
+- A body that walks or is carried off a mover into the air keeps the
+  mover's speed while it is In the air. The carried speed ends at the first
+  touch of ground, still or moving. A body that steps from a mover straight
+  onto still ground keeps only its own walking speed.
 - A mover never crushes the body. A mover that would press the body into
   something solid pushes it aside where there is room. Where there is none,
   this system tells the mover's owner that it is **blocked by the party**,
@@ -264,17 +274,38 @@ The party can walk about on a mover as on still ground.
   The body stays on a faster one, and it is reported as a fault in the
   mover's data.
 
-**17. Safe ground.** While the body has stood on still ground it can walk on
-for `safe_ground_time` (1.0 s), that spot is remembered as **safe ground**.
-The party is returned there, facing as it faced, if:
+**17. Safe ground.** **Safe ground** is one remembered point with a facing.
+It is kept like this, on each step of the world clock:
 
-- it falls below the lowest point the area allows;
-- it comes to rest in deep water or anywhere else it cannot stand;
-- it is held inside something solid for `stuck_time` (2.0 s).
+- The body counts how long it has been On ground (the state, not On a
+  mover, In the air or Sliding) without a break. Any other state, and a
+  place the area marks as one the party cannot stand, set the count to 0.
+- While the count is at least `safe_ground_time` (1.0 s), safe ground
+  becomes the point where the body's feet were `safe_ground_time` earlier,
+  with the facing it had then. That point lies on the same unbroken stretch
+  of ground, so it is always still ground the body stood on.
+- Otherwise safe ground does not change. Being placed (rule 18) sets it to
+  the placed point and the count to 0.
 
-The return is announced with its cause. What it costs, if anything, belongs
-to the system that owns that harm. This rule is a net under the world's
-mistakes, not a way to travel.
+So safe ground trails one second's walk behind a party on still ground, and
+stays where it was while the party is anywhere else.
+
+The party is returned to safe ground, facing as it faced there, for one of
+three causes. The list is closed; each return is announced with its cause's
+name:
+
+| Cause | When |
+|---|---|
+| `fell_out` | On the first step the body's feet are below the lowest point the area allows. |
+| `cannot_stand` | On the first step the body's feet are below the surface of deep water with its middle over it, or the body stands in a place the area marks as one it cannot stand. |
+| `stuck` | The body has been inside something solid for `stuck_return_time` (2.0 s) on the world clock. |
+
+A fall that ends in a return, out of the area or into deep water, announces
+no landing; the return is the event. What a
+return costs, if anything, belongs to the system that owns that harm (Hits,
+damage and defence, rule 23, charges by cause and charges nothing for
+`stuck`). This rule is a net under the world's mistakes, not a way to
+travel.
 
 **18. Placing the party.** Another system may place the party at a point
 with a facing: on arriving in an area, on loading, after defeat. The body
@@ -289,7 +320,8 @@ move the view apart from the player's hand, and all three are small:
   (formula 7).
 - **Landing dip**: on landing from a real fall the view dips by up to
   `land_dip_max` (0.12 m) and returns over `land_dip_time` (0.2 s)
-  (formula 8).
+  (formula 8). It goes down in a straight line over the first quarter of
+  `land_dip_time` and back up in a straight line over the rest.
 - **Step smoothing** (rule 9).
 
 Two options belong to the player: `view_fov` between 50° and 75°, and
@@ -302,9 +334,13 @@ nor the aim.)
 **20. Borrowing the view.** During a staged mode another system may take the
 view: move it and turn it away from the body's eyes. It must give it back.
 When the staged mode ends the view returns to the eyes, facing as it faced
-before, over `view_return_time` (0.3 s). If the borrower forgets, the return
-happens anyway. The party does not walk while the view is away. One system
-borrows the view at a time.
+before, over `view_return_time` (0.3 s), eased at both ends: the share of
+the way covered at time `t` is `3s² − 2s³`, where `s = t / view_return_time`.
+If the borrower forgets, the return happens anyway. The party does not walk,
+fall or ride while the view is away: every mode that borrows the view is
+Staged (Game flow, rules 4 and 11), the party is never one of its
+performers, and so the body is Held (rule 2). One system borrows the view at
+a time.
 
 **21. The view line.** This system offers every other system one line: from
 the view, straight ahead through the middle of the picture. Interaction uses
@@ -323,10 +359,13 @@ its safe ground. In World state and object identity's terms these are
 permanent. Speed, pushes and the step bob are not saved: a loaded party
 stands still.
 
-**24. The same at any frame rate.** The same input held for the same time on
-the world clock covers the same ground and turns the same angle at 30, 60
-and 144 drawn frames a second. The picture moves smoothly between steps of
-the world clock at any of them.
+**24. The same at any frame rate.** This system takes one step in each drawn
+frame, of the length Game flow's formula 2 gives (`world_step`); there is no
+separate fixed step and nothing is drawn between steps. The same `move` held
+for the same time on the world clock covers the same ground, and the same
+stick `look` held for the same time on the interface clock turns the same
+angle (rule 3), at 30, 60 and 144 drawn frames a second, within AC-26's
+limits.
 
 **25. What the body asks of the world.** These follow from rule 1 and bind
 everyone who builds a place:
@@ -336,8 +375,8 @@ everyone who builds a place:
 | Make every passage the party is meant to use at least this wide and high | 1.0 m and 2.0 m |
 | Keep every stair riser and kerb the party is meant to climb at or under | `step_height`, 0.4 m |
 | Keep every walked slope at or under | `max_slope`, 40° |
-| Make every platform the party rides at least this wide | 1.6 m |
-| Make every gap the party must not cross at least this wide, or its far side more than `step_height` higher than the near side | 3.5 m (Edge Cases, "Gaps") |
+| Make every platform the party rides at least this wide (two body widths) | 1.6 m |
+| Make every gap the party must not cross at least this wide, or its far side more than `step_height` higher than the near side | 3.5 m; 4.5 m where a mover's edge is the near side (Edge Cases, "Gaps") |
 | Put every arrival point on still ground with room for the body | Rule 18 |
 | Mark deep water and the lowest point of each area | In the area's data |
 | Name the kind of ground underfoot (stone, earth, wood, water and so on) | In the area's data, for footfalls |
@@ -364,11 +403,11 @@ that break a first-person body in practice, and a net under them.
 
 | From | To | When |
 |---|---|---|
-| On ground | In the air | The ground ends, or drops away faster than the body follows |
+| On ground | In the air | The ground ends, or the ground under the body's middle after a step is lower than its feet by more than `step_height` plus the drop of a `max_slope` slope over the distance walked in that step |
 | On ground | On a mover | The ground underfoot is a mover |
 | On ground | Sliding | The ground underfoot is steeper than `max_slope` |
 | On a mover | On ground | The body steps onto still ground |
-| On a mover | In the air | The body leaves the mover with nothing underfoot. It keeps the mover's speed. |
+| On a mover | In the air | The body leaves the mover with nothing underfoot. It keeps the mover's speed until it next touches ground (rule 16). |
 | In the air | On ground, On a mover | It lands. The landing is announced. |
 | In the air | Sliding | It lands on ground steeper than `max_slope`, or on a creature |
 | Sliding | On ground | It reaches ground it can stand on |
@@ -395,7 +434,7 @@ They are On ground, with a factor on the speed.
 | 1 Input and bindings | `move`: a direction with a length from 0 to 1. `look`: a rate or a distance, already shaped, scaled and inverted. `walk_slowly`: held or not. | A request, with this document, to add `walk_slowly` to its table | Input owns shaping, sensitivity and inversion. This system owns the speeds, the easing and what the view does with `look`. |
 | 6 Game flow | The world clock; the interface clock for stick look; the level in force | Nothing | Game flow owns the clocks. The body moves on the world clock only (rule 2). |
 | 7 Heroes and party | The final value of `party_walk_speed`, and "stat changed" | The stat itself, added to the catalogue at start-up | Heroes and party owns how modifiers combine. This system owns the stat's base, lowest and highest values. |
-| 9 Hits, damage and defence | A push, when a blow should move the party | The landing announcement: height and speed | System 9 owns whether a fall or a blow harms. This system only moves the body. |
+| 9 Hits, damage and defence | A push, when a blow should move the party | The landing announcement: height and speed. The return to safe ground, with its cause (rule 17). | System 9 owns whether a fall or a blow harms. This system only moves the body. |
 | 10 Conditions | Nothing directly | Nothing | A condition slows the party by a modifier on `party_walk_speed`, through Heroes and party. Its document (2026-12-12) gives every such modifier a stack key, so two hobbled heroes slow the party no more than one, and bars no walking, turning or looking (`design/gdd/conditions.md`, rule 13). |
 | 12 Creature behaviour | Where each creature's body is. Notice when a barring creature is blocked by the party. | Where the party is, how fast and which way it moves, and its facing | System 12 owns how creatures move and what they notice. The numbers of rule 4 are its yardstick. |
 | 13 Creature roster and threat reading | Which creatures are marked as barring the way | Nothing | System 13 owns the mark. |
@@ -413,7 +452,10 @@ They are On ground, with a factor on the speed.
 ## Formulas
 
 The starting values are first settings. None has been tried in a running
-game. Speeds are in metres a second, angles in degrees.
+game. Speeds are in metres a second, angles in degrees. Walking speeds
+(formulas 3, 4 and 7) are measured along the ground underfoot, so a slope
+neither speeds nor slows the party; `slide_speed` is along the slope; a fall
+speed is straight down.
 
 ### 1. Turning with a stick
 
@@ -432,10 +474,14 @@ with `turn_speed_pitch`.
 | turn_speed_yaw | float | 90–360 °/s | data file | The turn at a full push. Starting value 180. |
 | turn_speed_pitch | float | 60–240 °/s | data file | The tilt at a full push. Starting value 110. |
 | frame_time | float | 0 s and up | calculated | The time since the last drawn frame, on the interface clock. |
-| max_world_step | float | 0.05–0.25 s | data file | Game flow's knob. Starting value 0.10. |
+| max_world_step | float | 0.05–0.20 s | data file | Game flow's knob. Starting value 0.10. |
 
-**Output Range:** −54° to 54° in one frame at the extremes; −3° to 3° for the
-turn at 60 frames a second and starting values.
+**Output Range:** −216° to 216° in one frame at the ends of every range
+(3.0 × 360 × 0.20); −54° to 54° in one frame at the highest sensitivity with
+the other starting values; −3° to 3° for the turn at 60 frames a second and
+starting values. Raising `turn_speed_yaw` and `max_world_step` together
+weakens the guard against a stalled frame (Tuning Knobs, "Knobs that work
+on each other").
 **Example:** a full push to the right at 60 frames a second:
 `1 × 180 × 0.0167 = 3.0°` a frame, half a turn in a second.
 
@@ -524,7 +570,7 @@ multiplied by `air_control`.
 | accel_time | float | 0.02–0.5 s | data file | Time from standing to full speed. Starting value 0.12. |
 | stop_time | float | 0.02–0.5 s | data file | Time from full speed to standing. Starting value 0.08. |
 | air_control | float | 0–1 | data file | The share of the rate left in the air. Starting value 0.3. |
-| world_step | float | 0–0.25 s | calculated | Game flow's formula 2. |
+| world_step | float | 0–0.20 s | calculated | Game flow's formula 2. |
 
 **Output Range:** a vector no longer than 9.0 m/s.
 **Example:** from standing, stick fully forwards, at 60 steps a second:
@@ -552,7 +598,7 @@ and the height fallen, given with the landing, is
 | fall_speed | float | 0–30 m/s | calculated | Downward speed. 0 on the ground. |
 | fall_accel | float | 10–40 m/s each second | data file | Starting value 22. |
 | fall_speed_max | float | 15–60 m/s | data file | Starting value 30. |
-| world_step | float | 0–0.25 s | calculated | Game flow's formula 2. |
+| world_step | float | 0–0.20 s | calculated | Game flow's formula 2. |
 
 **Output Range:** 0 to `fall_speed_max`.
 **Example:** a drop of 3 m takes `√(2 × 3 / 22) = 0.52 s` and ends at
@@ -578,7 +624,7 @@ The push_fade formula is defined as:
 | push | float | 0–8 m/s | calculated | What is left of the push, along its direction. |
 | push_start | float | 0–8 m/s | calculated | The push as it was given, after being held to `push_speed_max` (data file, 2–15 m/s, starting value 8). |
 | push_decay_time | float | 0.1–1.0 s | data file | Time for any push to fade to nothing. Starting value 0.3. |
-| world_step | float | 0–0.25 s | calculated | Game flow's formula 2. |
+| world_step | float | 0–0.20 s | calculated | Game flow's formula 2. |
 
 **Output Range:** 0 to `push_speed_max`.
 **Example:** a push of 6 m/s fades in 0.3 s and carries a standing party
@@ -596,7 +642,9 @@ The step_bob formula is defined as:
 `bob = −bob_height × cos(360° × step_phase) × bob_scale`,
 where `bob_scale = min(1, ground_speed / walk_speed_base)`
 
-A footfall is announced each time `step_phase` wraps past 1.
+A footfall is announced each time `step_phase` wraps past 1. `step_phase` is
+set to 0.5 when the body starts walking from standing and when it lands, so
+the first footfall comes after half a `step_length`.
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -605,7 +653,7 @@ A footfall is announced each time `step_phase` wraps past 1.
 | step_length | float | 0.8–2.5 m | data file | Ground covered between two footfalls. Starting value 1.5. |
 | bob_height | float | 0–0.08 m | data file | How far the view moves up and down from its middle. Starting value 0.03. |
 | walk_speed_base | float | 5.0 m/s | data file | The stat's base (rule 5). |
-| world_step | float | 0–0.25 s | calculated | Game flow's formula 2. |
+| world_step | float | 0–0.20 s | calculated | Game flow's formula 2. |
 
 **Output Range:** −0.03 to 0.03 m at the starting value.
 **Example:** at 5.0 m/s a footfall comes every `1.5 / 5.0 = 0.3 s`, 3.3 a
@@ -678,9 +726,12 @@ Each case names its condition and its exact outcome.
   creature): the lower one applies. They are not multiplied.
 - **If `walk_slowly` is held with a half-pushed stick**: both apply.
   `5.0 × 0.5 × 0.4 = 1.0 m/s`.
-- **If the Exploring context ends while `move` is held and the world still
-  runs** (a staged mode): `move` reads as nothing and the body stands within
-  `stop_time`. It still falls and is still carried by a mover.
+- **If the level in force leaves Running while `move` is held** (Staged or
+  Stopped; Exploring is the only Running mode, so the Exploring context ends
+  at the same moment): the body is Held exactly as it was, speed and all
+  (rule 2). It does not walk, fall or ride. When the world runs again it goes
+  on from that speed towards whatever `move` then reads, at formula 4's rate:
+  if `move` was let go during the hold, it stands within `stop_time`.
 - **If the context returns with `move` still held**: the body walks as soon as
   Input and bindings delivers `move` again. This system adds no delay.
 
@@ -715,6 +766,11 @@ Each case names its condition and its exact outcome.
   and its leading side is `body_radius` ahead of its middle, so it crosses a
   level gap of up to about 1.35 m. At the stat's highest value with a full
   push behind it, about 3.2 m. This is why rule 25 asks for 3.5 m.
+- **If the near side of the gap is a mover's edge**: the body keeps the
+  mover's speed in the air (rule 16), up to `platform_speed_max`, 6 m/s.
+  At 9.0 m/s on a 6 m/s platform going the same way, with a full push,
+  `15 × 0.19 + 1.04 + 0.4 = 4.3 m`. This is why rule 25 asks for 4.5 m
+  beside a mover.
 
 **Falling**
 
@@ -727,10 +783,10 @@ Each case names its condition and its exact outcome.
 - **If the body lands on a mover**: the landing speed is measured against the
   mover, not against the world.
 - **If the body falls below the area's lowest point**: it is returned to safe
-  ground with the cause "fell out of the area". No landing is announced; the
-  return is the event.
-- **If the world is held during a fall**: the fall is held with it and goes on
-  from the same place at the same speed.
+  ground with the cause `fell_out`. No landing is announced; the return is
+  the event.
+- **If the world is held during a fall** (Staged or Stopped): the fall is
+  held with it and goes on from the same place at the same speed.
 - **If the game is saved while the body is not on still ground** (in the air,
   sliding, on a mover): what is saved for its place is its safe ground. A
   loaded party never resumes a fall with its height forgotten. Whether a save
@@ -745,16 +801,19 @@ Each case names its condition and its exact outcome.
 - **If the party has stood only on movers since it was placed**: safe ground
   is still the point where it was placed. A mover is never safe ground.
 - **If the body is inside something solid while the world is held**: the
-  `stuck_time` count runs on the world clock and waits with it.
+  `stuck_return_time` count runs on the world clock and waits with it.
 - **If the party returns to safe ground during a fight**: creatures are not
-  moved or reset by this system. The party reappears at most a second's walk
-  from where it left the ground.
+  moved or reset by this system. The party reappears one second's walk
+  behind where it left still ground, or nearer; further only if it had not
+  stood a whole `safe_ground_time` on that ground (rule 17).
 
 **Water**
 
 - **If water is exactly `wade_depth` deep**: it is waded.
-- **If the body falls or is carried into deep water**: it is returned to safe
-  ground with the cause "deep water".
+- **If the body falls or is carried into deep water**: on the first step its
+  feet are below the surface with its middle over deep water, it is returned
+  to safe ground with the cause `cannot_stand`. A fall into deep water
+  announces no landing.
 - **If water rises past `wade_depth` around a standing party**: the same. If
   safe ground is now under deep water too, the rule above for safe ground
   that is not free applies.
@@ -777,13 +836,19 @@ Each case names its condition and its exact outcome.
   something solid**: the creature is blocked by the party, as a mover is
   (rule 16), and Creature behaviour must stop it or turn it.
 - **If a barring creature stands in the only way out of a dead end**: this
-  system does nothing. The party is cornered, not stuck. Whether a barring
-  creature may do that is an open question for systems 12 and 13.
+  system does nothing. The party is cornered, not stuck. Creature behaviour
+  rule 25 keeps this from happening: a barring creature never comes within
+  `bar_gap` of the party and may not be placed across the only way out of
+  anywhere the party can reach. The check of placement will be carried by
+  Creature population (47): Creature behaviour withdrew its AC-41 at
+  revision and moved the check there.
 
 **Pushes**
 
 - **If two pushes arrive in the same step of the world clock**: the faster one
   is kept. If they are equal, the first.
+- **If a push arrives slower than what is left of the current one**: it is
+  ignored (rule 15). A steady wind does not cancel a blast.
 - **If a push has an upward or downward part**: only its level part is used.
   A push never lifts the party; that would be a jump by another name.
 - **If a push has no speed, or less than none**: it is ignored.
@@ -823,8 +888,12 @@ Each case names its condition and its exact outcome.
   once. The view's place finishes its way back; the rest of the turn back to
   the old facing is dropped.
 - **If the view is borrowed while the body is falling or on a mover**: the
-  body goes on falling or riding. The view returns to wherever the eyes then
-  are.
+  mode that borrows it is Staged, so the body is Held where it is, speed and
+  all (rule 2), and does not fall or ride while the view is away. The view
+  returns to the eyes where they were held; when the world runs again the
+  body goes on falling or riding from there. If a mover the party stands on
+  is one of the staged mode's performers, it is not allowed to carry the
+  Held body: a mover that would move it is blocked by the party (rule 16).
 
 Degenerate play looked for. **Leaping into a pit to travel**: the return goes
 back to where the party just stood, so it gains nothing. **Saving in the air
@@ -839,15 +908,18 @@ costs is theirs to make real.
 `systems-designer` lens applied by the authoring agent to rules 1 to 25 and
 formulas 1 to 8. Cases checked against the dependencies' limits: the stat's
 lowest and highest values (Heroes and party), `max_world_step` (Game flow),
-and the length of `move` (Input and bindings). One case could not be closed
-here and is in Open Questions: a barring creature in the only way out.
+and the length of `move` (Input and bindings). The one case that could not be
+closed here, a barring creature in the only way out, was closed by Creature
+behaviour, rule 25.
 
 ## Dependencies
 
 "Hard" means the system cannot work without the other. "Soft" means it works
 without, but is better with.
 
-The systems index gives this system two dependencies:
+The systems index gives this system three dependencies: 1, 6 and 7 (7 Heroes
+and party's row is in the third table below, where this design first added
+it):
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
@@ -865,7 +937,8 @@ The index lists six systems that depend on this one:
 | 41 Onboarding | It depends on this | Soft. Teaches walking, looking and `walk_slowly`. |
 | 46 Set-piece stealth | It depends on this | Soft. Reads the party's speed. |
 
-More relations came out of this design and are not in the index:
+More relations came out of this design (7 is now in the index; the others
+are not):
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
@@ -874,7 +947,7 @@ More relations came out of this design and are not in the index:
 | 3 World structure and area loading | This depends on it | Hard. Supplies arrival points, each area's lowest point, deep water and the kind of ground. Must keep rule 25. |
 | 9 Hits, damage and defence | It depends on this | Hard, by its own document (amended 2026-12-10; this line said "Soft"). A strike touches this system's body, the way the body faces aims the party's own blows, and its pushes go through rule 15. It hears the landing and the return to safe ground and sets what they cost (its rule 23). This system still works without it: nothing then harms the party. |
 | 10 Conditions | It depends on this | Soft. Slows or speeds the party by a modifier, through Heroes and party; leans on `walk_speed_min` as the floor under every slowing condition (`design/gdd/conditions.md`, rule 13). |
-| 13 Creature roster and threat reading | It depends on this | Soft. Marks which creatures bar the way. |
+| 13 Creature roster and threat reading | It depends on this | Hard for its read: it reads the view line (rule 21). It also marks which creatures bar the way, and sets the road's width a barring creature may stand across (`bar_road_width`, its rule 20). Written: `design/gdd/creature-roster-and-threat-reading.md`. |
 | 4 Period rendering | It depends on this | Hard. Draws the picture from the view and `view_fov`. Must draw from 0.1 m. |
 | 15 Rest shrines, defeat and return | It depends on this | Hard. Places the party. |
 | 27 Save and load | It depends on this | Hard. Saves rule 23's values and places the party on loading. |
@@ -883,6 +956,7 @@ More relations came out of this design and are not in the index:
 | 31 Combat presentation and feedback | It depends on this | Soft. Reads the body's state and announcements. Owns any shake of the view. |
 | 39 Staged entrances | It depends on this | Hard. Borrows the view. |
 | 42 Accessibility options | It depends on this | Soft. May add comfort options on top of `view_bob` and `view_fov`. |
+| 30 HUD | Neither | Nothing is exchanged. The HUD's aim mark stands at the middle of the picture, where rule 21's view line passes (`design/gdd/hud.md`, its interactions table). |
 
 What must be written into other documents for these to hold both ways:
 
@@ -893,8 +967,8 @@ What must be written into other documents for these to hold both ways:
 - `design/gdd/sound-playback-and-mix.md`: its three lines for this system say
   "not yet written". Changed with this document.
 - `design/gdd/systems-index.md`: row 2 gains 7 Heroes and party as a
-  dependency. The other new relations are listed here for the systems that
-  are not designed yet; each must name this system when it is written.
+  dependency. Done. The other new relations are listed here for the systems
+  that are not designed yet; each must name this system when it is written.
 
 ## Tuning Knobs
 
@@ -907,8 +981,8 @@ tried in a running game.
 | Parameter | Current Value | Safe Range | Effect of Increase | Effect of Decrease |
 |-----------|--------------|------------|-------------------|-------------------|
 | `body_radius` (Design) | 0.4 m | 0.3–0.5 | The party fits through less; rule 25's widths must grow with it | Squeezes through gaps the world did not mean; the view comes closer to walls |
-| `body_height` (Design) | 1.8 m | 1.7–2.0 | Low roofs close | The view comes closer to roofs |
-| `eye_height` (Design) | 1.6 m | 1.4–1.7 | Creatures look smaller; must stay under `body_height` less 0.15 | The world looms; a low wall hides more |
+| `body_height` (Design) | 1.8 m | 1.8–2.0 | Low roofs close | The view comes closer to roofs |
+| `eye_height` (Design) | 1.6 m | 1.4–1.65 | Creatures look smaller; must stay at least 0.15 under `body_height` | The world looms; a low wall hides more |
 | `step_height` (Design) | 0.4 m | 0.25–0.5 | Rubble and kerbs stop being obstacles; more gaps are crossed (Edge Cases, "Gaps") | Ordinary stairs become walls. Changing it re-opens rule 25 for every built place. |
 | `max_slope` (Design) | 40° | 30–50 | Hillsides become roads; the world's fences leak | Ramps that look walkable are not |
 | `slide_speed` (Design) | 4 m/s | 2–8 | A slide is a fall | The body creeps down slopes |
@@ -955,7 +1029,7 @@ the speeds above and are not repeated here.
 | `push_decay_time` (Design) | 0.3 s | 0.1–1.0 | A push carries further and takes control for longer | A jolt with no travel |
 | `platform_speed_max` (Design) | 6 m/s | 3–10 | Faster lifts are allowed | Lifts are slow |
 | `safe_ground_time` (Design) | 1.0 s | 0.3–3 | Safe ground lags behind the party; a return costs more ground | A ledge the party barely touched becomes the place it returns to |
-| `stuck_time` (Design) | 2.0 s | 0.5–5 | A stuck player waits longer | A hard squeeze by a mover is taken for being stuck |
+| `stuck_return_time` (Design) | 2.0 s | 0.5–5 | A stuck player waits longer | A hard squeeze by a mover is taken for being stuck |
 | `place_search` (Design) | 2 m | 1–5 | The party may appear far from where it was sent | More refused placings |
 
 **The view's own movement**
@@ -975,9 +1049,18 @@ Knobs that work on each other:
 - `back_factor` and creature speeds (system 12). A creature faster than
   `back_factor × party_walk_speed` catches a party that backs away. Changing
   either moves that line.
-- `walk_speed_max`, `push_speed_max`, `fall_accel`, `step_height` and
-  `air_control` together set the widest gap the party can cross. Changing any
-  of them means working the 3.5 m in rule 25 again.
+- `walk_speed_max`, `push_speed_max`, `fall_accel`, `step_height`,
+  `air_control` and `platform_speed_max` together set the widest gap the
+  party can cross. Changing any of them means working the 3.5 m and 4.5 m in
+  rule 25 again.
+- `body_height`, `eye_height` and `bob_height`: `eye_height` must stay at
+  least 0.15 m under `body_height` (the ranges keep this), and `body_height`
+  less `eye_height` less `bob_height` must stay at least 0.1 m, the nearest
+  distance Period rendering draws, or a low roof is cut open. At the
+  starting values it is 0.17 m.
+- `turn_speed_yaw` and `max_world_step`: at the top of both ranges a stalled
+  frame can still turn the view 216° at the highest sensitivity (formula 1).
+  Raise one only with the other low.
 - `accel_time` and Input and bindings' budget of 50 ms from a press to the
   first movement. At 0.12 s the first step of the world clock already moves
   the body; above about 0.3 s the first movement is too small to see in time.
@@ -988,8 +1071,8 @@ Knobs that work on each other:
   every place.
 - `dip_start_speed` must stay below `fall_speed_max`, or formula 8 divides by
   nothing. The ranges keep them apart.
-- `max_world_step` is Game flow's knob. Raising it lets a stalled frame turn a
-  stick's view further.
+- `max_world_step` is Game flow's knob (0.05–0.20 s). Raising it lets a
+  stalled frame turn a stick's view further.
 
 `systems-designer` lens applied by the authoring agent: every value the
 formulas read from a data file is a row here, and so is every number in rules
@@ -1028,8 +1111,9 @@ picture and a short list of sounds.
   every frame this system draws.
 - The view's movement must not make the picture crawl. Period rendering draws
   a low picture scaled up; a bob smaller than one of its lines would shimmer.
-  `bob_height` of 0.03 m is about three lines of a 540-line picture for a wall
-  2 m away, which is enough to read as a step. If the picture's size changes,
+  `bob_height` of 0.03 m is about seven lines of a 540-line picture for a
+  wall 2 m away (about 4.3 mm a line at 60°), fourteen from the top of the
+  bob to its bottom, which is enough to read as a step. If the picture's size changes,
   check this again.
 - A step's sound is one recording within the sound document's rule 25
   (22,050 samples a second, one channel).
@@ -1087,9 +1171,9 @@ take its place.
 | Movement | Size | Time | Notes |
 |---|---|---|---|
 | Step bob | `bob_height`, 0.03 m each way | One cycle for each `step_length` | Lowest at the footfall. Scales with speed; level when standing. |
-| Step smoothing | Up to `step_height` | `step_smooth_time`, 0.08 s | Eased; stairs read as a ramp with a pulse |
-| Landing dip | Up to `land_dip_max`, 0.12 m | Down in a quarter of `land_dip_time`, back in the rest | Fast down, slower up |
-| Return of a borrowed view | Any | `view_return_time`, 0.3 s | Eased at both ends |
+| Step smoothing | Up to `step_height` | `step_smooth_time`, 0.08 s | A straight line (rule 9); stairs read as a ramp with a pulse |
+| Landing dip | Up to `land_dip_max`, 0.12 m | Down in a quarter of `land_dip_time`, back in the rest | Fast down, slower up; straight lines (rule 19) |
+| Return of a borrowed view | Any | `view_return_time`, 0.3 s | Eased at both ends: `3s² − 2s³` (rule 20) |
 
 ### Impact Moments
 
@@ -1098,7 +1182,7 @@ take its place.
 | A landing | 200 | The view dips and comes back; a landing sound. No shake. | Yes: `view_bob`, `land_dip_max`, `land_dip_time` |
 | A push | 300 | The party is carried up to 1.2 m and keeps its feet under it. The player steers throughout. | Yes: `push_speed_max`, `push_decay_time` |
 | Pressing through a creature | While they overlap | The party slows to 0.35 of its speed after a quarter second of resistance | Yes: `shove_delay`, `shove_factor` |
-| A return to safe ground | 400 | The picture fades to haze and back; the party stands where it stood | The fade times are fixed |
+| A return to safe ground | 400 | The picture fades to haze and back; the party stands on safe ground | The fade times are fixed |
 
 ### Weight and Responsiveness Profile
 
@@ -1117,7 +1201,9 @@ take its place.
 
 ### Feel Acceptance Criteria
 
-These are questions for a playtest, not automated tests.
+These are questions for a playtest, not automated tests. Each is asked of
+at least five testers, and the notes are kept in `production/qa/`. "No
+tester" means none of them.
 
 - [ ] Asked to circle a post while looking at it, testers do it within their
       first minute, with mouse and keys and with a controller.
@@ -1178,7 +1264,8 @@ narrow place.
 | Footfalls and landings are sounds of importance Detail and Action | `design/gdd/sound-playback-and-mix.md` | Rule 5 (importance), rule 15 (takes), rule 25 (period limits) | Rule dependency |
 | The view is the listener | `design/gdd/sound-playback-and-mix.md` | Rule 10 (placement) and its interactions table, the row for system 2 | Data dependency |
 | A fall's cost, a push from a blow | `design/gdd/hits-damage-and-defence.md` | Rules 22 and 23; formulas 7 and 8 | Ownership handoff |
-| Creature speeds against `back_factor`; barring creatures | 12 Creature behaviour, 13 Creature roster and threat reading (not yet written) | Creature speeds; the barring mark | Ownership handoff |
+| Creature speeds against `back_factor`; barring creatures | `design/gdd/creature-behaviour.md`, `design/gdd/creature-roster-and-threat-reading.md` | Creature speeds; the barring mark; Creature behaviour rule 25 (a barring creature never corners the party) | Ownership handoff |
+| A return's cost by cause (`fell_out`, `cannot_stand`, `stuck`) | `design/gdd/hits-damage-and-defence.md` | Rule 23, formula 8 | State trigger |
 | Movers, and stopping a blocked one | 14 Shortcuts and mechanisms (not yet written) | Lifts and gates | Ownership handoff |
 | Arrival points, lowest points, deep water, kinds of ground | 3 World structure and area loading (not yet written) | Area data | Data dependency |
 | What is saved | 26 World state and object identity, 27 Save and load (not yet written) | Permanent state | Data dependency |
@@ -1193,8 +1280,9 @@ flat floor, steps and slopes of stated sizes, walls, a pool, a lift, and
 stand-in creatures that stand still unless the criterion says otherwise.
 **Data** is a check run over a built place. **Visual** needs a picture kept
 in `production/qa/evidence/`. Unless a criterion says otherwise the stat is
-at its base (5.0 m/s), `view_bob` is on, the world clock steps 60 times a
-second, distances are checked to within 0.02 m, speeds to within 0.05 m/s,
+at its base (5.0 m/s), `view_bob` is on, frames are drawn 60 times a second
+so each step of the world clock is 1/60 s (rule 24), `max_world_step` is at
+its default 0.10 s, distances are checked to within 0.02 m, speeds to within 0.05 m/s,
 angles to within 0.1° and times to within one step of the world clock.
 
 **Rules**
@@ -1258,10 +1346,12 @@ angles to within 0.1° and times to within one step of the world clock.
   a second.
 - [ ] **AC-12** (rule 10, Integration) **GIVEN** slopes of 40° and 45°,
   **WHEN** the party walks up each, **THEN** it climbs the first at 5.0 m/s
-  along the slope and gains no height on the second. **GIVEN** the party
-  placed in the air above the 45° slope, **THEN** it slides down at no more
-  than 4.0 m/s and stands when it reaches the floor. **WHEN** `move` is held
-  sideways during the slide, **THEN** it ends at least 0.5 m to that side of
+  along the slope and gains no height on the second, also with `move` held
+  straight up it. **GIVEN** the party walking off a ledge onto the 45°
+  slope, 3 m high, **THEN** it slides down at no more than 4.0 m/s along the
+  slope and stands when it reaches the floor. **WHEN** `move` is held
+  sideways during the slide, **THEN** it moves across the slope at no more
+  than 1.5 m/s (`air_control` of 5.0) and ends at least 0.5 m to that side of
   where it ends with no input.
 - [ ] **AC-13** (rule 11 and formula 5, Integration) **GIVEN** a ledge 3.0 m
   above the floor with no rail, **WHEN** the party walks off it, **THEN**
@@ -1274,9 +1364,9 @@ angles to within 0.1° and times to within one step of the world clock.
   party walks into it at 45°, **THEN** it moves along it at 3.5 m/s (within
   0.2). **GIVEN** an inside corner, **WHEN** the party is walked into it for
   2 s and `move` then points straight away, **THEN** it is moving away on the
-  next step. **GIVEN** a wall 0.05 m thick, the stat at 9.0 and one step of
-  0.25 s, **WHEN** the party walks at the wall from 0.5 m away, **THEN** it
-  is on the near side after the step.
+  next step. **GIVEN** a wall 0.05 m thick, the stat at 9.0, `max_world_step`
+  set to 0.20 and one step of 0.20 s, **WHEN** the party walks at the wall
+  from 0.5 m away, **THEN** it is on the near side after the step.
 - [ ] **AC-15** (rule 13, Integration) **GIVEN** a pool 0.5 m deep, **THEN**
   the party walks through it at 3.0 m/s. **GIVEN** a pool 0.6 m deep,
   **THEN** the party is stopped at its edge and slides along it.
@@ -1285,15 +1375,19 @@ angles to within 0.1° and times to within one step of the world clock.
   stopped for 0.25 s, then passes through at 1.75 m/s, "pressing through" is
   announced once with that creature, and the party is at full speed again
   within `accel_time` of leaving it. **GIVEN** six such creatures in a closed
-  ring round the party, **THEN** the party is outside the ring within 3 s of
-  walking at it. **GIVEN** a creature marked as barring the way, **WHEN**
-  the party walks at it for 10 s, **THEN** it has not passed. **GIVEN** the
-  party dropped onto a creature, **THEN** it is on the floor within 2 s.
+  ring round the party, their middles 1.0 m from the party's middle,
+  **THEN** the party is outside the ring within 3 s of walking at it.
+  **GIVEN** a creature marked as barring the way, **WHEN** the party walks at
+  it for 10 s, **THEN** it has not passed. **GIVEN** the party walking off a
+  1 m ledge onto a creature, **THEN** it slides off away from the creature's
+  centre and is on the floor within 2 s.
 - [ ] **AC-17** (rule 15 and formula 6, Integration) **GIVEN** the party
   standing, **WHEN** it is pushed at 6 m/s, **THEN** it has moved 0.9 m
   (within 0.05) and stands 0.3 s later. **WHEN** it is pushed at 20 m/s,
-  **THEN** it moves 1.2 m. **WHEN** a second push arrives 0.1 s after a
-  first, **THEN** the movement from then on is the second's alone. **GIVEN**
+  **THEN** it moves 1.2 m. **WHEN** a second push of 6 m/s in another
+  direction arrives 0.1 s after a first of 6 m/s, **THEN** the movement from
+  then on is the second's alone. **WHEN** instead the second is 2 m/s,
+  **THEN** it is ignored and the first fades as it would alone. **GIVEN**
   a push with an upward part, **THEN** the feet do not leave the floor.
   **WHEN** `move` is held across the push, **THEN** the party ends to that
   side of where it ends with no input.
@@ -1312,13 +1406,22 @@ angles to within 0.1° and times to within one step of the world clock.
 - [ ] **AC-19** (rule 17, Integration) **GIVEN** the party has stood at point
   A for 1.5 s, walked 2 m and off a ledge over a pit marked as below the
   area's lowest point, **THEN** it is returned to A with the facing it had
-  at A, the return is announced with the cause "fell out of the area", and
-  no landing is announced. **GIVEN** the party carried into water 1.0 m deep
-  by a lift, **THEN** it is returned with the cause "deep water". **GIVEN**
-  the party held inside a solid block, **THEN** it is returned 2.0 s later on
-  the world clock, and not while the world is held. **GIVEN** the party
-  crossing a ledge in 0.5 s on its way to a fall, **THEN** it is not returned
-  to that ledge.
+  at A, the return is announced with the cause `fell_out`, and no landing is
+  announced. **GIVEN** the party carried into water 1.0 m deep by a lift,
+  **THEN** it is returned on the first step its feet are below the surface,
+  with the cause `cannot_stand`, and no landing is announced. **GIVEN** the
+  party standing in a place the area marks as one it cannot stand, **THEN**
+  it is returned with the cause `cannot_stand`. **GIVEN** the party held
+  inside a solid block, **THEN** it is returned 2.0 s later on the world
+  clock with the cause `stuck`, and not while the world is held. **GIVEN**
+  the party crossing a ledge in 0.5 s on its way to a fall, **THEN** it is
+  not returned to that ledge. **GIVEN** the party walking from standing
+  straight across the flat floor for 8 s, then off a ledge into the pit,
+  **THEN** it is returned to the point it passed 1.0 s before it left the
+  floor, 5.0 m back from where its middle crossed the edge (within 0.1 m),
+  with the facing it had
+  there. **GIVEN** any return, **THEN** its cause is one of `fell_out`,
+  `cannot_stand` and `stuck`.
 - [ ] **AC-20** (rule 18, Integration) **GIVEN** the party walking with a push
   on it, **WHEN** it is placed at a free point with a facing, **THEN** it is
   there, faces that way, stands still, and a fall out of the area a moment
@@ -1344,11 +1447,14 @@ angles to within 0.1° and times to within one step of the world clock.
   the owner giving the view back, **THEN** the view is at the eyes with its
   old facing 0.3 s later. **WHEN** a second system asks for the view while
   it is borrowed, **THEN** it is refused. **WHEN** `move` is held throughout,
-  **THEN** the body's own walking speed is 0 while the view is away.
+  **THEN** the body does not move while the view is away. **GIVEN** the
+  return, **THEN** the share of the way covered at 0.15 s is one half, and
+  0.0 and 1.0 at its start and end.
 - [ ] **AC-23** (rule 21, Logic) **GIVEN** any facing, **THEN** the view line
   starts at the view and points where the middle of the picture points: for
   turn 0 and tilt 0, straight ahead and level; for tilt 30° up, 30° up.
-- [ ] **AC-24** (rule 22, Integration) **GIVEN** the party walking 3.0 m over
+- [ ] **AC-24** (rule 22, Integration) **GIVEN** the party starting from
+  standing and walking 3.0 m over
   stone, off a 1 m ledge onto earth, into a creature and through it,
   **THEN** these are announced, in this order: two footfalls on stone, left
   the ground, landed (1.0 m), footfalls on earth, pressing through (that
@@ -1369,7 +1475,7 @@ angles to within 0.1° and times to within one step of the world clock.
   runs, **THEN** it lists every passage marked for the party that is under
   1.0 m wide or 2.0 m high, every stair riser over 0.40 m, every walked slope
   over 40°, every ridden platform under 1.6 m wide, every unmarked gap under
-  3.5 m, every arrival point that is not on still ground, and every walkable
+  3.5 m (4.5 m where a mover's edge is the near side), every arrival point that is not on still ground, and every walkable
   face with no kind of ground; and the list is empty. First run: the combat
   room.
 
@@ -1399,7 +1505,7 @@ angles to within 0.1° and times to within one step of the world clock.
   overlaps the creature and it has not left the ground.
 - [ ] **AC-33** (two pushes, Logic) **GIVEN** pushes of 3 m/s and 6 m/s in
   the same step, in either order, **THEN** the party moves 0.9 m, along the
-  second's direction.
+  6 m/s push's direction.
 - [ ] **AC-34** (returning view, Integration) **GIVEN** the view returning
   after a staged mode, **WHEN** `look` arrives, **THEN** the facing changes
   by that amount in the same frame.
@@ -1412,21 +1518,30 @@ angles to within 0.1° and times to within one step of the world clock.
 
 **With other systems**
 
-- [ ] **AC-37** (with Input and bindings, Integration) **GIVEN** the party
-  walking, **WHEN** the context changes from Exploring to Watching while the
-  world runs, **THEN** it stands within `stop_time`; **WHEN** Exploring
+- [ ] **AC-37** (with Input and bindings and Game flow, Integration)
+  **GIVEN** the party walking at full speed, **WHEN** the level in force goes
+  to Staged and back to Running, **THEN** its place and speed are unchanged
+  across the hold; **WHEN** `move` was let go during the hold, **THEN** it
+  stands within `stop_time` of the world running again; **WHEN** Exploring
   returns with `move` still held, **THEN** it walks again without the stick
-  being let go, if Input and bindings' rule 17 delivers `move`.
+  being let go, if Input and bindings' rule 17 delivers `move`. **GIVEN**
+  the party in the air, **WHEN** the level goes to Staged for 2 s, **THEN**
+  it neither falls nor moves during the 2 s.
 - [ ] **AC-38** (with Sound playback and mix, Integration) **GIVEN** the
   party walking over stone and then earth, **THEN** each footfall asks for
   the step of that kind of ground, placed at the party. **GIVEN** landings
   at 5 m/s and 15 m/s, **THEN** the second is asked for louder. **GIVEN**
   the party turning on the spot, **THEN** the listener's facing is the
   view's in every frame.
-- [ ] **AC-39** (budget, Integration) **GIVEN** the test place with thirty
-  stand-in creatures within 10 m, **THEN** one step of this system takes no
-  more than 0.5 ms on the machine the project names as its lowest. The
-  number is a first setting; the architecture may replace it.
+- [ ] **AC-39** (budget of work, Integration) **GIVEN** the test place with
+  thirty stand-in creatures within 10 m, and again with none, **THEN** one
+  step of this system makes no more than 8 shape sweeps and ground probes,
+  the same number with thirty creatures as with none, and creates no new
+  objects. The count is a first setting; the architecture may replace it.
+- [ ] **AC-39a** (budget of time, Integration, ADVISORY until the reference
+  machine is named in the Milestone 1 architecture record (performance
+  budget)) **GIVEN** the set-up of AC-39, **THEN** one step of this system
+  takes no more than 0.5 ms on that machine.
 
 `qa-lead` lens applied by the authoring agent. Every rule from 1 to 25 and
 every formula has a criterion: formula 3 in AC-06, 4 in AC-08, 5 in AC-13, 6
@@ -1456,7 +1571,7 @@ decided here without asking (see Overview).
 | Can the pinned engine's own walking body do rules 9, 10, 12 and 16 (steps without losing speed, slopes, sliding along walls, riding movers that turn) at any length of step, or must the body be built by hand? `docs/engine-reference/godot/` must be read for it first. | Technical director | The architecture decision for this system | Open |
 | Are 5.0 m/s, the 0.12 s start and the 0.08 s stop right in the hand? | Owner | In the combat room | Open |
 | What does a fall cost, and from what height? What does a return to safe ground cost? | 9 Hits, damage and defence | When it is designed | Answered 2026-12-10 by `design/gdd/hits-damage-and-defence.md`, rule 23, as rewritten on 2026-12-12 after the owner's ruling, "Fall damage needs to be exponential"; the owner has not seen the figures. A fall of 3 m or less costs nothing. Just past that each Standing hero loses 5% of their health limit, and the cost doubles with every further 2.5 m: 20% at 8 m, 80% at 13 m, and everything from 13.8 m, which puts the whole party Down. Rule 25's widths and heights are unaffected, but a drop the party is meant to survive must now be under 13 m. A return to safe ground costs 15% and never takes a hero below 1 health; a return because the body was stuck costs nothing. |
-| May a creature that bars the way stand in the only way out of a dead end? If so the party can be cornered with no way to move past, which strains Pillar 4. | 12 Creature behaviour and 13 Creature roster and threat reading | When they are designed | Answered 2026-12-12 by Creature behaviour, rule 25: no. A barring creature never comes within `bar_gap` of the party, does not chase, and may not be placed across the only way out of anywhere the party can reach; placement is checked (its AC-41). `design/gdd/creature-behaviour.md` |
+| May a creature that bars the way stand in the only way out of a dead end? If so the party can be cornered with no way to move past, which strains Pillar 4. | 12 Creature behaviour and 13 Creature roster and threat reading | When they are designed | Answered 2026-12-12 by Creature behaviour, rule 25: no. A barring creature never comes within `bar_gap` of the party, does not chase, and may not be placed across the only way out of anywhere the party can reach; placement is to be checked by Creature population (47), to which Creature behaviour moved its AC-41 at revision. `design/gdd/creature-behaviour.md` |
 | Are slow steps quieter to creatures? | 12 Creature behaviour, 46 Set-piece stealth | When they are designed | Answered 2026-12-12 by Creature behaviour, rule 7 and formula 1: yes. Noise rises with the party's speed to its loudest at 4 m/s, so `walk_slowly` is half as loud as a walk and standing still is silent. 46 may add to it |
 | Is the party given a shadow or any visible body? | 31 Combat presentation and feedback | When it is designed | Answered 2026-12-12 by 31's rule 5: neither. Nothing of the party is drawn in the world. The owner has not seen that decision |
 | Does crossing between areas place the party (rule 18) or let it walk through? | 3 World structure and area loading | When it is designed | Open |
@@ -1464,3 +1579,25 @@ decided here without asking (see Overview).
 | Which further comfort options are needed: a mark at the middle of the picture, a slower turn, a steadier view on movers that turn? | 42 Accessibility options | When it is designed | Open |
 | The 3.5 m in rule 25 is worked from five knobs and the body's width. Should the world be built to it, or should a gap the party must not cross always have a higher far side? | Level designer and owner | Before the first area is built | Open |
 | Is `bob_height` of 0.03 m visible and steady at the picture size Period rendering settles on? | 4 Period rendering | When it is designed | Open |
+
+Decisions made at the revision after the independent review. Each was
+decided 2026-12-12 at revision after independent review, by the agent team;
+the owner may overrule.
+
+- The knob for a stuck return is `stuck_return_time` (2.0 s); `stuck_time` stays Combat presentation and feedback's.
+- In Staged and Stopped the body is Held, speed and all; it never walks, falls or rides while a staged mode holds the world (Game flow rules 4, 5 and 11). The party cannot walk during an entrance.
+- A mover that is a performer of a staged mode may not carry the Held party; it is blocked by the party (rule 16).
+- Safe ground trails `safe_ground_time` behind the body while it is On ground without a break, and stays put otherwise (rule 17).
+- The causes of a return are closed: `fell_out`, `cannot_stand` and `stuck` (rule 17).
+- A deep-water return fires on the first step the feet are below the surface; a fall into deep water announces no landing.
+- Walking speeds are measured along the ground underfoot; a slide is steered across the slope at `air_control` of formula 3's speed, and the uphill and downhill parts of `move` are dropped (rule 10).
+- A mover's carried speed lasts only while In the air (rule 16).
+- A new push replaces the old only if it is at least as fast as what is left (rule 15).
+- Step smoothing and the landing dip are straight lines; the view's return is eased by `3s² − 2s³` (rules 9, 19 and 20).
+- The body leaves the ground when the drop under it in one step exceeds `step_height` plus a `max_slope` slope's drop over that step (States table).
+- `body_height`'s safe range is 1.8–2.0 and `eye_height`'s 1.4–1.65, so the eye stays 0.15 m under the top.
+- A gap whose near side is a mover's edge must be 4.5 m (rule 25).
+- This system takes one step per drawn frame, of Game flow's `world_step`; there is no fixed step and no drawing between steps (rule 24).
+- `step_phase` starts at 0.5 from standing and on landing (formula 7).
+- AC-39 counts work; its time budget is AC-39a, advisory until the reference machine is named.
+- Feel criteria are asked of at least five testers, notes in `production/qa/`.

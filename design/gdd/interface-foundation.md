@@ -337,7 +337,9 @@ lines, the art bible's floor.
   that stay in view under it.
 
 Over a world that is running, no piece spans the width or the height of the
-edge frame. That is the owner's "No full opaque bands". A sheet does not break
+edge frame. A piece spans it when it reaches from one `edge_margin` to the
+other: at least `edge_w - 2 × edge_margin` wide, or `canvas_h - 2 ×
+edge_margin` high. That is the owner's "No full opaque bands". A sheet does not break
 it, because the world is stopped behind a sheet and the sheet is the subject.
 The mock-up's party rail is one board two thirds of the screen's width. That
 keeps the letter of this rule; whether it keeps the owner's meaning is the
@@ -370,8 +372,11 @@ piece in that direction.
 - A screen may name the neighbour of a piece for a direction. Otherwise the
   kit finds the nearest piece that way by position (formula 4).
 - If no piece lies that way, focus stays where it is.
-- In a list or a grid, a direction that is being held stops at the last row or
-  cell. A fresh press at the end wraps to the other end.
+- In a list or a grid, a fire that Input and bindings marks as a repeat (its
+  `repeat` flag is true: the direction is being held) stops at the last row or
+  cell. A fire not so marked, the first of a push, wraps to the other end.
+- `navigate` has four directions. Input and bindings turns a diagonal push
+  into one of them before it fires.
 - Left and right on a stepper or a slider change its value and do not move
   focus. A stepper wraps round its values; a slider stops at its ends.
 
@@ -380,7 +385,8 @@ takes focus, that piece takes focus. When it moves onto nothing, focus stays
 where it was.
 
 - A pointer at rest never takes focus. Only movement of at least
-  `pointer_wake` units does. A list that scrolls under a resting pointer, or a
+  `pointer_wake` units does, summed since the screen opened or focus was last
+  moved by anything but the pointer, whichever is later. A list that scrolls under a resting pointer, or a
   screen that opens under one, leaves focus where the rules put it.
 - When keys or a controller move focus, the pointer does not move.
 
@@ -404,6 +410,8 @@ focus. An open screen always has at least one piece that takes focus.
 - `back` closes the innermost open thing: the letter board, then a notice, then
   the screen. Every screen states what `back` does at its last level. `back`
   never discards something the player made without a notice first (rule 24).
+  A draft is the one exception: `back` drops it with no notice, because the
+  field's kept words are unchanged (rule 39).
 - `secondary` is the one extra act a screen may give the piece with focus, such
   as "drop" in a pack. Each screen states what it does.
 - `tab_previous` and `tab_next` change the page of a tabbed sheet and wrap
@@ -414,8 +422,10 @@ focus. An open screen always has at least one piece that takes focus.
   pointer, `wheel_rows` rows a notch; a stick at a full push moves it
   `scroll_rate` rows a second. A list also scrolls by itself to keep the row
   with focus in view, with `scroll_lead` rows showing beyond it (formula 7).
-- At most one act happens on a screen in a frame. If two presses arrive in one
-  frame, the one pressed first acts and the other is dropped.
+- At most one act happens on a screen in a frame. If two acts arrive in one
+  frame, the one with the earlier time acts and the other is dropped:
+  `confirm` by its press time, a click by its release time, since that is
+  when each acts. On equal times `confirm` acts.
 
 **17. Nothing by pointer alone.** Every act on every screen can be done with a
 controller alone and with keys alone. Nothing is shown on hover that is not
@@ -445,14 +455,17 @@ its own `open_` action (Game flow, rules 12 and 16).
 
 A screen's definition states: its name, its mode, its form (sheet or panel),
 its first piece, what `back` does at its last level, what `secondary` does if
-anything, and whether its focus is remembered.
+anything, which of the prompt row's actions it uses (rule 30), and whether its
+focus is remembered.
 
 **20. Opening.** When Game flow says yes, the mode takes effect at the start of
 the next frame, and on that frame the screen is drawn, focus is set and input
 is live. The screen is drawn whole on that frame, a little short of its place,
 and settles into place over `arrive_time` (formula 9). It never fades in. The
 player can act during the arrival. If Game flow says no, nothing is drawn and the asking
-system is told why.
+system is told why. A screen whose yes is displaced in the same frame, before
+its mode takes effect (Game flow, rule 8), is treated as refused: nothing is
+drawn and its owner is told "displaced".
 
 **21. Closing.** A screen closes when its owner asks, when the player backs out
 of its last level, or when Game flow closes it from outside. It is removed in
@@ -497,18 +510,21 @@ choices. It must be answered before anything else on the display takes input.
 - A notice may ask to be answered by **any input**: the first meaningful input
   from any device answers it and does nothing else. This is for "controller
   lost" (Game flow, rule 17), where the player may have no working controller
-  to choose with.
+  to choose with. An any-input notice has exactly one choice, and that choice
+  is its safe choice.
 
 Words that must not stop the world do not go in a notice. They go in the
 message line.
 
-**25. The message line.** A message is one line of words that shows for a time
+**25. The message line.** A message is one slip of words that shows for a time
 and needs no answer, such as "The door is barred from the other side". It
 never takes focus and never stops the world.
 
 - A message shows for a time worked out from its length (formula 6), measured
   on the interface clock.
-- At most `message_lines_max` show at once. Later ones wait their turn in the
+- At most `message_lines_max` messages show at once, counted in messages (one
+  slip each), not in lines of lettering. The HUD may show fewer when its
+  height bound is reached (its formula 8). Later ones wait their turn in the
   order asked. A message identical to one now showing restarts that one's time
   instead of showing twice.
 - Where the line sits is the HUD's to decide. Its lettering sits on a plate
@@ -558,8 +574,8 @@ nothing else on the screen moves when the pictures change.
 
 **30. The prompt row.** Every screen shows, in one fixed place at the foot of
 the sheet frame or panel, a prompt for each of `confirm`, `back`, `secondary`
-and the tab actions that does something now, with words for what it does on
-the piece with focus. A prompt with nothing to do now is drawn Unavailable. It
+and the tab actions that its definition says it uses (rule 19), and for no
+other, with words for what it does on the piece with focus. A prompt with nothing to do now is drawn Unavailable. It
 is not removed, so the row does not jump. A prompt can be clicked and then does
 what its action does.
 
@@ -624,7 +640,8 @@ outline faces, drawn smooth at the size they are shown (rule 1).
 "Body" is the height from the top of the tallest letter to the bottom of a
 letter that hangs below the line, the measure the text floors use (formula 5).
 All nine figures are *starting figures*, measured on the mock-up's stand-in
-faces at 1080 lines and rounded to the unit.
+faces at 1080 lines and rounded to the unit. A list row of one hand line is
+`hand_line_pitch` high: the hand face's lines apart, 20 units.
 
 The reading face has two more settings. They are not voices of their own.
 
@@ -656,8 +673,8 @@ Each is the same outline face set larger, by half and by two. The hand face, the
 the small capitals do not change size. So three faces are needed in all: the
 hand, the title, and the reading face with its italic and its small capitals.
 
-Standard is the default wherever it meets the text floor (formula 5). It does
-on every supported screen that is at least 1.42 times as wide as it is tall,
+Standard is the default wherever it meets the text floor (formula 5, which is
+the rule). At the starting values it does on every supported screen that is at least 1.42 times as wide as it is tall,
 which covers 16:9, 16:10 and 3:2. On a squarer screen the default is Large.
 
 Nothing the player reads as running text is set smaller than the reading face
@@ -704,7 +721,8 @@ player uses `confirm` on it or clicks it. Focus alone does not start typing.
   plays and the reason line says why.
 
 With keyboard and mouse active, typing uses Input and bindings' Text entry
-context.
+context. There `delete` removes the character before the text bar; its keys
+are Input and bindings' defaults (Backspace and Delete).
 
 **40. The letter board.** When typing starts while a controller is the active
 device, a letter board opens under the field: a grid of keys from the kit for
@@ -712,7 +730,9 @@ letters, digits, space, delete and "done", with pages for capitals and for
 accented letters.
 
 - The board is an ordinary grid in the Menu context. `navigate` moves over it,
-  `confirm` types the key with focus, `secondary` deletes the last character,
+  `confirm` types the key with focus, `secondary` deletes the last character
+  (the board's "erase", which Input and bindings records as `delete`'s
+  controller default),
   the tab actions change page, and `back` closes the board and drops the
   draft. "Done" keeps the draft.
 - If the player starts using the keyboard while the board is open, the board
@@ -732,7 +752,19 @@ typed; a screen arrived; a notice raised; a message shown.
 
 - A screen may replace the cue of one of its acts with its own, such as the
   sound of a purchase. No screen may remove the refusal cue.
-- The focus cue plays at most once in `focus_cue_gap`, however focus moved.
+- The focus cue plays at most once in the gap in force, however focus moved.
+  The gap in force is the smaller of `focus_cue_gap` and Input and bindings'
+  `nav_repeat_interval`, so a held direction never loses ticks.
+- **One press, one cue.** Each `confirm`, click, `back`, `secondary` or tab
+  press asks for one cue, on the frame it is read: the refusal cue if it is
+  refused; otherwise the page cue for a tab press, the key cue for a key of
+  the letter board, and the confirm or back cue (or the screen's own, above)
+  for the rest. What the press then causes plays no cue of its own: no focus
+  cue for focus set by a page change, by a screen opening or closing, or by a
+  notice going; no arrival cue for a screen it opened; no notice cue for a
+  notice it raised. The arrival and notice cues play only when no press on a
+  screen caused them, such as a screen opened by an `open_` action while
+  exploring.
 - No cue is the only sign of anything. Each one goes with something the player
   can see.
 
@@ -742,7 +774,9 @@ way, quickly, and then they are still.
 - A change of state is instant: focus, a page, a value.
 - A screen is drawn whole from its first frame, `settle_dist` units above its
   place, and settles down into place over `arrive_time` (formula 9), as a
-  sheet is set down on a table. It leaves in one frame.
+  sheet is set down on a table. It leaves in one frame. Only a sheet's
+  content settles; its ground stays in place to the canvas edges from the
+  first frame, so no world shows (rule 10).
 - A pressed piece shows its Pressed look for `press_time` and returns.
 - Nothing fades in or out, blurs, bounces, overshoots, spins or glows.
 - Nothing flashes more than `flash_max`, three, times in a second, and no flash
@@ -788,7 +822,7 @@ except where a row says otherwise.
 |---|---|---|---|
 | Rest | The start; or focus moved away | Focus arrives; or the piece becomes unavailable | Drawn at Rest. Takes no press. |
 | Focused | Focus arrives (rules 12 to 15) | Focus moves away; `confirm` or a click goes down on it; it becomes unavailable | Drawn with the brass hand. The reason line and the prompt row describe it. |
-| Pressed | `confirm` goes down, or a click goes down on it | `press_time` has passed; or, for a click, the button is released or dragged off | Drawn Pressed. A `confirm` acts on entry; a click acts on release over the piece. Returns to Focused. |
+| Pressed | `confirm` goes down, or a click goes down on it | For `confirm`, `press_time` has passed. For a click, the button is released or dragged off, but not before `press_time` has passed | Drawn Pressed. A `confirm` acts on entry; a click acts on release over the piece. Returns to Focused. |
 | Unavailable | The screen that owns it says it cannot be used now | The screen says it can; or focus arrives | Drawn Unavailable. Stays in its place. |
 | Unavailable with focus | Focus arrives on an Unavailable piece; or a Focused piece becomes unavailable | Focus moves away; or it becomes usable (to Focused) | The reason line says why. `confirm` plays the refusal cue. |
 
@@ -841,13 +875,15 @@ show twice.
 
 ### Interactions with Other Systems
 
-Only Input and bindings, Game flow and Sound playback and mix have design
-documents. Every other row is this document's side of the agreement and is
-provisional. "Out" is what this system hands over; "In" is what it is given.
+Input and bindings, Game flow, Sound playback and mix, the HUD and Combat
+presentation and feedback have design documents, as do Heroes and party, Hero
+actions, Conditions and Creature roster, which use the keyed table (see
+Dependencies). Every row for a system not yet written is this document's side
+of the agreement and is provisional. "Out" is what this system hands over; "In" is what it is given.
 
 | System | Out | In | Who owns what |
 |---|---|---|---|
-| 1 Input and bindings | Requests to start and end Text entry. The bindings screen's request to start Capture, passed on. | `navigate`, `confirm`, `back`, the tab actions, `secondary`, `scroll`, typed characters and `delete`, each press with its time. The active device. The inputs bound to any action on the active device. The pointer's state and place. | Input and bindings owns which device and which input. This system owns drawing the picture, moving focus, hover and click on pieces, and the letter board. |
+| 1 Input and bindings | Requests to start and end Text entry. The bindings screen's request to start Capture, passed on. | `navigate` (four directions, each fire with its `repeat` flag), `confirm`, `back`, the tab actions, `secondary`, `scroll`, typed characters and `delete`, each press with its time. The active device. The inputs bound to any action on the active device. The pointer's state and place. | Input and bindings owns which device and which input. This system owns drawing the picture, moving focus, hover and click on pieces, and the letter board. |
 | 6 Game flow | Requests to enter, leave and swap the modes of screens. The Notice mode, added at start-up. | Every announcement. The interface clock. A yes or no to each request. | Game flow owns the stack and what each mode stops. This system owns what is drawn for a mode and makes the display follow the stack. |
 | 28 Settings | Three player options with their defaults: text size, plain lettering, interface motion. | The stored values at launch; each change. | Settings owns storage. This system owns the options and what they do. |
 | 36 Sound playback and mix | Requests for Interface sounds, one for each cue of rule 41. | Nothing | Sound playback owns how a cue is played and its volume option. What each cue sounds like is the audio director's. |
@@ -1181,10 +1217,12 @@ never overshoots. The art bible's limit is 0.15 s, the top of the range.
 - **If a list scrolls under a resting pointer**: focus does not change.
 - **If `navigate` and pointer movement arrive in the same frame**: `navigate`
   wins. It is the deliberate one.
-- **If `confirm` and a click arrive in the same frame**: the one pressed first
-  acts and the other is dropped (rule 16).
+- **If `confirm` and a click arrive in the same frame**: the one with the
+  earlier time acts, `confirm` by its press and the click by its release, and
+  the other is dropped (rule 16).
 - **If `navigate` is pressed toward an edge with nothing beyond**: focus stays
-  and no cue plays. In a list or grid a fresh press wraps; a held one does not.
+  and no cue plays. In a list or grid a fire with `repeat` false wraps; one
+  with `repeat` true does not (rule 12).
 - **If the piece with focus is removed** (an item is sold): focus moves to the
   row after it, or else the row before, or else the screen's first piece
   (rule 15).
@@ -1203,7 +1241,10 @@ never overshoots. The art bible's limit is 0.15 s, the top of the range.
 **Screens and notices**
 
 - **If Game flow refuses a screen**: nothing is drawn, no cue plays, and the
-  owner is told the reason Game flow gave.
+  owner is told the reason Game flow gave. A screen whose yes is displaced
+  in the same frame by a higher request (Game flow, rule 8) is treated the
+  same way: nothing is drawn, no cue plays, and the owner is told
+  "displaced".
 - **If a screen is asked for while it is already open or arriving**: the
   request is refused by Game flow's rule that no mode is on the stack twice.
 - **If a screen is closed from outside while arriving**: it is removed on that
@@ -1322,8 +1363,8 @@ without, but is better with.
 | 43 Localisation readiness | It depends on this | Hard. Delivers other languages into the keyed table this document defines. |
 | 44 Store platform integration | It depends on this | Soft. May supply the store's button pictures and on-screen keyboard. |
 
-These twelve match the systems index. Four more relations came out of this
-design and are not in the index yet:
+These twelve match the systems index. More relations came out of this
+design and of the documents written since, and are not in the index yet:
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
@@ -1331,13 +1372,19 @@ design and are not in the index yet:
 | 28 Settings | It depends on this | Hard for three options (text size, plain lettering, interface motion), which it stores. This system works on its defaults without Settings. |
 | 5 Interaction | It would depend on this | Hard. Its prompt and its messages are kit pieces. |
 | 4 Period rendering | Neither depends on the other | A shared rule: the interface is a separate layer over the finished world picture (rule 1). |
+| 7 Heroes and party | It depends on this | Soft. Owns the `hero.` and `stat.` key groups (rule 32). `design/gdd/heroes-and-party.md` names this system in return. |
+| 8 Hero actions | It depends on this | Soft. Owns the `act.` key group; its refusals use the Unavailable look, the barred mark and the reason line (rules 7, 8 and 32). `design/gdd/hero-actions.md` names this system in return. |
+| 10 Conditions | It depends on this | Soft. Owns the `cond.` key group; its marks are kit pieces and it writes to the message line (rules 6, 25 and 32). `design/gdd/conditions.md` names this system in return. |
+| 13 Creature roster and threat reading | Neither depends on the other | A shared rule: every word comes from the keyed table, and the `creature.` group is its own (rule 32). `design/gdd/creature-roster-and-threat-reading.md` names this system in return. |
 
 Every system that shows words follows the text rule (rule 31). That is a rule
 on each document, not a dependency in the index.
 
-Input and bindings and Game flow each name this document in return. The
-documents of the other systems do not exist yet; each must name this one when
-it is written.
+Input and bindings, Game flow, Sound playback and mix, the HUD, Combat
+presentation and feedback, Hero actions, Conditions and Creature roster each
+name this document in return; Heroes and party does not yet. The documents of
+the other systems are not yet written; each must name this one when it is
+written.
 
 ## Tuning Knobs
 
@@ -1367,7 +1414,7 @@ option the player can change; "Design" means only the team changes it.
 | `message_per_char` (Design) | 0.06 s | 0.03–0.10 s | Long messages stay longer. | Long messages go before they are read. |
 | `message_min` (Design) | 2.0 s | 1.0–4.0 s | As `message_base`, for the shortest. | A one-word message flickers past. |
 | `message_max` (Design) | 8.0 s | 4.0–15.0 s | A long message can hold a line for longer. | A long message is cut short. |
-| `focus_cue_gap` (Design) | 0.05 s | 0.03–0.15 s | Fewer ticks when focus moves fast; above `nav_repeat_interval` some steps are silent. | Sweeping the pointer down a list rattles. |
+| `focus_cue_gap` (Design) | 0.05 s | 0.03–0.15 s | Fewer ticks when focus moves fast. Above `nav_repeat_interval` it has no further effect on a held direction: the gap in force is the smaller of the two (rule 41). | Sweeping the pointer down a list rattles. |
 | `device_swap_time` (Design) | 0.10 s | 0.05–0.25 s | Pictures change later after the player changes device. | Not a cost; it is a limit, shared with Input and bindings. |
 | `flash_max` (Design) | 3 a second | 1–3 | Not allowed above 3. | Blinking marks are calmer. |
 | `text_growth` (Design) | 0.40 | 0.30–0.60 | One-line pieces are wider; fewer fit side by side. | Longer languages are cut to an ellipsis more often. |
@@ -1393,7 +1440,8 @@ Knobs that act on each other:
   it lands. With the starting values it comes 6 units in 0.12 s, seven frames
   at 60 frames a second.
 - `focus_cue_gap` and Input and bindings' `nav_repeat_interval` (0.10 s): the
-  gap must stay below the interval, or a held direction loses ticks.
+  gap in force is the smaller of the two (rule 41), so a held direction never
+  loses ticks, whatever either is set to inside its range.
 - `block_w_min`, `block_w_max` and the reading face: all three are set together
   by formula 8.
 - `body_floor_div` and `body_px_min`: the larger of the two floors governs
@@ -1404,9 +1452,10 @@ Knobs that act on each other:
 - `message_lines_max` and the four message times: together they set how long a
   message can wait behind others. At the starting values the worst wait for
   the fourth message is 8 s.
-- `min_target` and the hand face's 17 units between lines: a row of one hand
-  line is 17 units and clears the target; if `min_target` were raised above
-  17, every list row would grow.
+- `min_target` and the hand face's 20 units between lines (17 of body): a
+  list row of one hand line is `hand_line_pitch`, 20 units, high and clears
+  the target; if `min_target` were raised above 20, every list row would
+  grow.
 
 ## Visual/Audio Requirements
 
@@ -1425,8 +1474,8 @@ feedback, so that every screen gives the same.
 | A page changes | The chosen mark moves to the new tab and the page is replaced at once | A page cue | Medium |
 | A value steps | The stepper or slider shows the new value | A step cue. On a volume slider, the sample sound that Sound playback and mix asks for takes its place | Medium |
 | A character is typed | It appears in the draft | A key cue | Low |
-| A screen arrives | It is drawn whole and settles into place over `arrive_time` | An arrival cue | Medium |
-| A notice is raised | The notice appears whole in one frame, with focus on its safe choice | A notice cue | High |
+| A screen arrives | It is drawn whole and settles into place over `arrive_time` | An arrival cue, unless a press on a screen opened it (rule 41) | Medium |
+| A notice is raised | The notice appears whole in one frame, with focus on its safe choice | A notice cue, unless a press on a screen raised it (rule 41) | High |
 | A message shows | The line appears in one frame on its plate | A soft cue | Medium |
 | The active device changes | Every button picture changes | None | High |
 | An action on a prompt has no binding | The "not bound" mark | None | Medium |
@@ -1490,10 +1539,14 @@ this document confirms their figures. The rest are this system's own.
 | A click: release to the act | 50 | 3 frames | |
 | `back` at a screen's last level: press to the screen gone | 50 | 3 frames | One frame to ask, one for the mode to be left. |
 | Device change: input to new button pictures | 100 | 6 frames | Shared with Input and bindings. Confirmed here as `device_swap_time`. |
-| The pointer: hand movement to pointer movement | 17 | 1 frame | It must not trail the hand at any frame rate. How is for the architecture decision record. |
+| The pointer: hand movement to pointer movement | 17 | 1 frame | One frame at the display's rate: the pointer is drawn from the latest sample of the mouse. How is for the architecture decision record. |
 | A change of text size or language: to the words set again | 100 | 6 frames | |
 
-These figures do not include the delay of the player's screen or device.
+These figures do not include the delay of the player's screen or device. The
+frame counts are the criterion: a count of frames from the frame an input is
+read, which holds on any machine. The times in milliseconds are ADVISORY until
+the reference machine is named in the Milestone 1 architecture record
+(performance budget).
 
 ### Animation Feel Targets
 
@@ -1614,7 +1667,8 @@ Rules for every screen built from the kit:
 | The text floors | `design/art/art-bible.md` | Section 7, UX view, Accessibility floor | Rule dependency |
 | Controller and mouse and keyboard are equals | `design/gdd/game-concept.md` | The go/no-go line "the controller scores about as well as mouse and keyboard" | Rule dependency |
 | The menu proof | `design/gdd/game-concept.md` | MVP step 5 | Rule dependency |
-| The HUD's layout, the message line's place, the plates | 30 HUD (not yet written) | Its layout | Ownership handoff |
+| The HUD's layout, the message line's place, the plates | `design/gdd/hud.md` | Rules 5, 28, 29 and 31; formula 8 (the message stack's height) | Ownership handoff |
+| `navigate`'s four directions and `repeat` flag; `delete`'s defaults | `design/gdd/input-and-bindings.md` | Rule 12; the Text entry context | Data dependency |
 | Each screen's definition | 19, 32, 33, 34, 35, 40 (not yet written) | Their screens | Ownership handoff |
 | Three options are stored | 28 Settings (not yet written) | The registry that systems join | Ownership handoff |
 | Other languages are delivered into the keyed table | 43 Localisation readiness (not yet written) | Its delivery rules | Ownership handoff |
@@ -1664,7 +1718,11 @@ checked to within one frame.
 
 - [ ] **AC-08** (rule 7, UI) **GIVEN** the kit sheet, **THEN** every piece that
   takes focus is shown in each of the five states, and in a greyscale copy of
-  the screenshot each state can still be told from the other four.
+  the screenshot each state shows its shape signs and no other's: Rest, no
+  brass hand and no stroke; Focused, the brass hand and (for words) the stroke
+  under them; Pressed, the hand driven against the words and a heavy stroke,
+  or the piece set down in its seat; Unavailable, the stroke through or
+  across with no hand; Unavailable with focus, that stroke and the hand.
 - [ ] **AC-09** (rule 7, Logic) **GIVEN** a piece defined with lettering in a
   pair that rule 7's table does not hold (faded ink for a line that can be
   used, or lettering cut in old brass), **WHEN** definitions are checked at
@@ -1679,8 +1737,9 @@ checked to within one frame.
   15 units wide, or with no piece that takes focus, or naming a mode Game flow
   does not know, **WHEN** definitions are checked at start-up, **THEN** each is
   refused and reported, and the screen cannot be opened.
-- [ ] **AC-12** (rule 10, Logic) **GIVEN** an over-world piece defined as wide as
-  the edge frame, **WHEN** definitions are checked, **THEN** it is reported.
+- [ ] **AC-12** (rule 10, Logic) **GIVEN** a 16:9 canvas and `edge_margin` 8,
+  **WHEN** over-world pieces 624 and 640 units wide, and one 344 units high,
+  are checked, **THEN** each is reported; one 623 units wide is not.
 - [ ] **AC-13** (rule 10, Visual) **GIVEN** a held world and `held_world_dim` 0,
   **WHEN** a panel opens, **THEN** every screen pixel outside the panel is the
   same as on the frame before. **GIVEN** `held_world_dim` 0.25, **THEN** those
@@ -1695,8 +1754,8 @@ checked to within one frame.
   and the same `side`, one above the other, **THEN** the upper takes focus.
   **GIVEN** two such candidates side by side, **THEN** the left one does.
 - [ ] **AC-16** (rule 12, Logic) **GIVEN** a list of five rows with focus on the
-  last, **WHEN** `navigate` down goes on repeating, **THEN** focus stays on the
-  last row. **WHEN** it is released and pressed again, **THEN** focus is on
+  last, **WHEN** `navigate` down fires with `repeat` true, **THEN** focus stays
+  on the last row. **WHEN** it fires with `repeat` false, **THEN** focus is on
   the first row.
 - [ ] **AC-17** (rule 12, Logic) **GIVEN** focus on a stepper showing the last of
   three values, **WHEN** `navigate` right fires, **THEN** it shows the first
@@ -1705,7 +1764,7 @@ checked to within one frame.
 - [ ] **AC-18** (rule 13, Integration) **GIVEN** the pointer resting where a
   list's fourth row will be, **WHEN** the screen opens, **THEN** focus is on
   the screen's first piece. **WHEN** the pointer moves 1 unit, **THEN** focus
-  has not moved. **WHEN** it has moved 3 units and is still over the fourth
+  has not moved. **WHEN** it has moved 3 units in all and is still over the fourth
   row, **THEN** focus is on the fourth row.
 - [ ] **AC-19** (rule 13, Integration) **GIVEN** a resting pointer over a list,
   **WHEN** `navigate` scrolls the list under it, **THEN** focus is where
@@ -1725,8 +1784,11 @@ checked to within one frame.
   **WHEN** it goes down and is released on A, **THEN** A acts once, on the
   release.
 - [ ] **AC-23** (rule 16, Logic) **GIVEN** a `confirm` pressed at 10.000 s and a
-  click released at 10.004 s on another piece, both read in one frame, **THEN**
-  only the act of `confirm` happens.
+  click pressed at 9.990 s and released at 10.004 s on another piece, both
+  read in one frame, **THEN** only the act of `confirm` happens. **GIVEN** a
+  click released at 9.998 s and a `confirm` pressed at 10.000 s, read in one
+  frame, **THEN** only the click acts. **GIVEN** both at 10.000 s, **THEN**
+  only `confirm` acts.
 - [ ] **AC-24** (formula 7, Logic) **GIVEN** 30 rows, 10 visible, `scroll_lead` 1
   and first row 0, **WHEN** focus moves to row 9, **THEN** the first row shown
   is 1. **WHEN** focus moves to row 29, **THEN** it is 20. **WHEN** focus
@@ -1829,7 +1891,8 @@ checked to within one frame.
   its own key in square brackets, **WHEN** the HUD and every screen are shown,
   **THEN** no word appears outside square brackets except words the player
   typed.
-- [ ] **AC-46** (formula 5, Logic) **GIVEN** a first launch at 1920 by 1080,
+- [ ] **AC-46** (formula 5, Logic) **GIVEN** the starting values and a first
+  launch at 1920 by 1080,
   **THEN** the text size is Standard. **GIVEN** 1680 by 1050, **THEN**
   Standard. **GIVEN** 1280 by 720, **THEN** Standard. **GIVEN** 1280 by 1024,
   **THEN** Large. **GIVEN** 1600 by 1200, **THEN** Large. **GIVEN** a display
@@ -1893,21 +1956,53 @@ checked to within one frame.
 - [ ] **AC-57** (rule 42, UI) **GIVEN** interface motion off, **THEN** a screen is
   in its place on its first frame, the brass hand beside a pressed piece is
   drawn where it was, and the cues of rule 41 are still asked for. **GIVEN**
-  interface motion on, **THEN** in a capture of a screen arriving every frame
-  shows the whole screen, none shows it below its place, and none shows it
-  part clear.
+  interface motion on, **THEN** in a capture of a sheet arriving every frame
+  shows the whole sheet, none shows its content below its place, and no world
+  pixel is visible inside the canvas on any arrival frame.
 - [ ] **AC-58** (rule 42, Logic) **GIVEN** every piece in the kit, **THEN** none
   is defined to blink or flash more than three times in a second.
 - [ ] **AC-59** (rule 44, Integration) **GIVEN** each piece on the kit sheet, in
   its usable and its Unavailable state, **WHEN** `confirm`, `back`,
   `secondary` and a tab action are pressed in turn, **THEN** each press
-  produces a visible change on the frame it is read and exactly one cue.
+  produces a visible change on the frame it is read and exactly one cue, the
+  one rule 41 names: the page cue alone for a tab press, the refusal cue alone
+  for a refused press. **GIVEN** a `confirm` that raises a notice, and a
+  `confirm` that opens a test sheet, **THEN** over that frame and the next
+  only the confirm cue is asked for.
 - [ ] **AC-60** (rule 45, Integration) **GIVEN** the Menu context with keyboard
   and mouse active, **THEN** the game's pointer is drawn and the desktop's is
   not. **WHEN** the mouse moves by one screen pixel, **THEN** the pointer
   moves by one screen pixel. **WHEN** it is over a text field, **THEN** it is
   the text bar. **WHEN** a controller becomes active, **THEN** it is not
   drawn.
+
+**Added at revision, 2026-12-12**
+
+- [ ] **AC-62** (rule 16, Integration) **GIVEN** a sheet with three tabs on its
+  third page, **WHEN** `tab_next` is pressed, **THEN** the first page shows
+  with focus on its remembered piece, or its first. **GIVEN** a list of 30
+  rows, 10 visible, `wheel_rows` 3 and the first row shown 0, **WHEN** the
+  wheel turns one notch down over it, **THEN** the first row shown is 3.
+  **GIVEN** `scroll_rate` 12, **WHEN** `scroll` is held at a full push for
+  1.0 s, **THEN** the list has moved 12 rows, to within one row.
+- [ ] **AC-63** (rule 17, Integration) **GIVEN** two pack cells A and B, an item
+  in A and focus on A, **WHEN** `confirm` is pressed, `navigate` moves focus
+  to B and `confirm` is pressed, **THEN** the item is in B and no pointer
+  input was used. **GIVEN** `drag_start` 3, **WHEN** the mouse button goes
+  down on A and the pointer moves 2 units before release over A, **THEN** A
+  acts as a click and no drag began; **WHEN** it moves 3 units, **THEN** a
+  drag begins.
+- [ ] **AC-64** (rule 25, Integration) **GIVEN** `message_lines_max` 3, three
+  messages showing and a fourth waiting, **WHEN** a test sheet opens, stays
+  open for 10 s and closes, **THEN** no message is drawn while it is open and
+  the fourth shows on the frame after it closes.
+- [ ] **AC-65** (rule 35, UI) **GIVEN** plain lettering on, at 1920 by 1080,
+  **THEN** the kit sheet's labels, choices and prompt words are in the upright
+  reading face with a body of 45 screen pixels, to within 2; notes and the
+  reason line are upright, not italic; and the title face is unchanged.
+- [ ] **AC-66** (rule 5, UI) **GIVEN** a display of 1024 by 600, **THEN** the
+  options screen shows the line saying the lettering is below a comfortable
+  size. **GIVEN** 1280 by 720, **THEN** it does not.
 
 ## Open Questions
 
@@ -1944,3 +2039,16 @@ answer.
 | How is each ground made to fit any size a screen needs without its grain or its edge being stretched? | Art director and technical artist | Before the first story for this system | Open |
 | Every piece, in every state, is now a small painting. Who paints them, and how many are there once the HUD and the screens have added theirs? | Owner and art director | Before production of the kit | Open |
 | The art bible's test, the interface shown with the world covered to a viewer who must not name the reference game, has not been run on the second mock-up. | Owner | On the second mock-up | Open |
+| How is a held direction told from a fresh press (rule 12)? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: by the `repeat` flag Input and bindings puts on each `navigate` fire. |
+| When `confirm` and a click arrive in one frame, which acts (rule 16)? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: the earlier time, `confirm` by its press and a click by its release; `confirm` on a tie. |
+| How many cues does one press ask for (rule 41)? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: one, on the frame it is read; what the press causes plays none. |
+| How does `focus_cue_gap` sit with `nav_repeat_interval` (rule 41)? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: the gap in force is the smaller of the two. |
+| Does a sheet's ground settle with its content (rule 42)? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: no; only the content settles. |
+| How is `pointer_wake` measured (rule 13)? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: movement summed since the screen opened or focus last moved by other means. |
+| What does `message_lines_max` count (rule 25)? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: messages (slips), not lines of lettering. |
+| Which prompts does a screen's prompt row hold (rule 30)? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: those its definition says it uses (rule 19), and no other. |
+| What is the safe choice of an any-input notice (rule 24)? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: it has one choice, and that is its safe choice. |
+| Does `back` on a draft need a notice (rule 16)? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: no; a draft is the one exception, since the kept words are unchanged. |
+| How long does a click's Pressed look last (States, table 1)? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: until release or drag-off, and never less than `press_time`. |
+| When does a piece span the edge frame (rule 10)? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: when it reaches from one `edge_margin` to the other. Whether a narrower board keeps the owner's meaning stays the owner's. |
+| Are the latency figures criteria (Input Responsiveness)? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: the frame counts are; the milliseconds are advisory until the reference machine is named. |

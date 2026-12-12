@@ -67,7 +67,9 @@ presentation and feedback show what this system tells them.
 **It uses no chance.** Nothing here rolls a die. A condition that is laid
 takes hold, unless the bearer is immune or the blow that carried it only
 glanced. How long it then holds depends on the bearer's Grit or Spirit, by
-arithmetic the player can read on the sheet.
+arithmetic the player can read on the sheet. The only chance is the blow's
+own quality roll in Hits, damage and defence, and the player already reads
+that from the blow's mark.
 
 Why the game needs it. Pillar 2 says "Only the party's strength and the
 player's nerve decide where they go". Conditions are how a dangerous place
@@ -90,7 +92,7 @@ The moment this is built for. The party is two rooms past the last shrine.
 A marsh adder gets a clean bite on Tobin. His portrait changes to the sick
 face, a mark appears on his plate, and every three seconds his health drops
 by two. The mark empties a quarter at a time. You have one antidote. Tobin
-has 30 health and the venom will take 24 of it before it is spent. So you
+has 36 health and the venom will take 24 of it before it is spent. So you
 can keep the antidote and nurse him home, or use it and fight on. Nothing
 about that choice was hidden and no die decided it.
 
@@ -108,7 +110,8 @@ What the fantasy asks of the rules:
 - **No hidden roll.** A condition takes hold or it visibly does not, and the
   reason is one of a few the player can learn: the blow glanced, the bearer
   is immune, the bearer is still steadied from the last one (rules 5 to 7
-  and 15).
+  and 15). The only chance is the blow's own quality roll in Hits, damage
+  and defence, and the player already reads it from the blow's mark.
 - **A clock, not a mood.** A passing condition has a time that only runs
   down. It can be set back by a fresh dose but never stretched past a full
   one, and a weaker dose does nothing to a stronger (rules 9 and 10).
@@ -181,9 +184,12 @@ report that names it, and that kind does not exist in that run.
 | Weight | How bad it is, for the order it is shown in (rule 20) | 1 to 100 |
 | Tier | The milestone whose data it belongs to | |
 
-Two more checks are made at start-up, and a row that fails either is refused:
-a kind with the mark `no_acts` must be passing, and a kind whose modifier
-goes on the party's walking speed must give that modifier a stack key.
+Five more checks are made at start-up, and a row that fails any is refused:
+a kind with the mark `no_acts` must be passing; a kind with the mark
+`asleep` must also carry `no_acts`; a lasting kind may have no harm or mana
+ticks; a kind whose ticks name a kind of harm must name one the game has;
+and a kind whose modifier goes on the party's walking speed must give that
+modifier a stack key.
 
 **3. Three ranks.** A condition on a bearer has a **rank**: 1 **mild**, 2
 **strong** or 3 **dire**. The rank picks the value of every figure in the
@@ -220,7 +226,7 @@ answer:
 
 | # | Check | Answer | Told to the player |
 |---|-------|--------|--------------------|
-| 1 | The kind is unknown, the rank is not 1 to 3, the label is empty, the bearer already carries `max_conditions_per_bearer` (12), or the kind carries `no_acts`, the bearer is a hero and no reach, shot or burst is behind the call (rule 15) | `refused` | No. It is reported as an error |
+| 1 | The kind is unknown, the rank is not 1 to 3, the label is empty, the bearer carries `max_conditions_per_bearer` (12) conditions and does not already carry this kind, or the kind carries `no_acts`, the bearer is a hero and no reach, shot or burst is behind the call (rule 15) | `refused` | No. It is reported as an error |
 | 2 | The bearer cannot be harmed now (a Down hero, a dead creature), is untouchable, or is not one of the kind's bearers | `cannot bear` | No |
 | 3 | A blow was given and rule 6 says it carries nothing | `slipped` | Yes |
 | 4 | The bearer is immune to this kind or its family (rule 7) | `immune` | Yes |
@@ -230,12 +236,18 @@ answer:
 | 8 | The bearer carries this kind already at a lower rank | `replaced` | Yes |
 | 9 | Otherwise the condition is laid | `laid` | Yes |
 
+The answer `steadied` covers both cases of check 5: a bearer resting after
+a bar, and a bearer that is barred already. A message built on it must read
+true for both, so it must not say the bearer is resting or free.
+
 A condition may be laid, and ended, while the world is stopped: a draught
 drunk from a menu, for one. Its clock does not move until the world runs
 (rule 24). What such an act costs is Hero actions' to say.
 
 **6. A glancing blow carries nothing.** When a condition rides in on a blow,
-it is laid only if that blow did real harm:
+it is laid unless the blow glanced (and the kind does not stick on a graze),
+the bearer was immune to it, or it took the bearer down. The harm the blow did does not matter: a solid blow of harm
+0, or a hit whose entry shows 0 harm taken, lays it.
 
 - A **glancing** blow lays nothing, unless the kind "sticks on a graze".
 - A blow the bearer was **immune** to lays nothing.
@@ -288,7 +300,7 @@ condition of each kind. When the same kind is laid again:
 | The new dose is | What happens |
 |-----------------|--------------|
 | Weaker (a lower rank) | Nothing. The stronger one goes on as it was |
-| The same rank | The time left becomes the larger of the time left and the new dose's time. Nothing else changes |
+| The same rank | The time left becomes the larger of the time left and the new dose's time (formula 4), and the full time becomes that same figure. Nothing else changes |
 | Stronger (a higher rank) | The new one replaces the old: its rank, its source and label, and its time. The modifiers are swapped as one change |
 
 - In no case does the tick timer start again (rule 12). A fresh dose can
@@ -296,6 +308,8 @@ condition of each kind. When the same kind is laid again:
 - Doses never add up. Ten adders poison no harder than the worst of them. A
   pack can keep a condition going; it cannot make it worse.
 - For a lasting condition the same table holds, without the times.
+- A `no_acts` kind never reaches this table: rule 15 answers `steadied`
+  first, so it is never renewed or replaced.
 
 **10. The clock only runs down.** A passing condition's time left counts
 down on Game flow's world clock (`design/gdd/game-flow.md`, rule 5) and on
@@ -324,14 +338,16 @@ the label. The values come from its rank.
 - The first tick comes one whole tick after the condition is laid, never in
   the frame of the blow. Further ticks follow at the same spacing for as
   long as the condition holds. A tick that falls due at the very moment the
-  time runs out still happens (formula 3).
+  time runs out still happens (formula 3; rule 24 gives the allowance that
+  keeps rounding from losing it).
 - **Harm.** For each tick this system gives Hits, damage and defence one
   direct strike (its rule 10) on the bearer: harm low and high both the
   kind's amount for the rank, of the kind's kind of harm; no might; no roll
   for quality; no jolt and no push; ignoring armour but not wards; side
   `world`; no striker; the kind's reason word; the condition's label. So the
   harm is the amount in the data, changed only by the bearer's ward against
-  that kind of harm, and never less than 1.
+  that kind of harm, and never less than 1. A kind whose harm for the rank
+  is 0 issues no strike at all.
 - A tick never staggers. A wind-up is broken by a blow the player could have
   stepped out of, not by a poison already in the blood.
 - **Mana.** For each tick, on a hero, this system calls Heroes and party's
@@ -347,8 +363,8 @@ Party movement and camera (`design/gdd/party-movement-and-camera.md`, rule
 5). Every such modifier carries a stack key (rule 2), so two hobbled heroes
 slow the party no more than one.
 
-A creature is slowed the same way, through a stat that Creature behaviour
-adds. Whether a creature can be brought to a stand is that document's to
+A creature is slowed the same way, through `move_speed`, the stat that
+Creature behaviour adds (`design/gdd/creature-behaviour.md`, rule 21). Whether a creature can be brought to a stand is that document's to
 say.
 
 **14. Marks.** A condition can carry any of five **marks**. A mark is a plain
@@ -383,6 +399,8 @@ and not a lock:
   bearer is **steadied** for `bar_rest` (6.0 s on the world clock). A
   `no_acts` condition laid on a steadied bearer is not laid (rule 5). This
   holds for creatures as well, so the party cannot keep one helpless either.
+  The answer `steadied` is told to the player on a creature as on a hero
+  (rule 5): it is how the party learns why its daze did not take.
 - Nor is one laid on a bearer that already carries a `no_acts` condition. It
   can be neither renewed, nor replaced by a stronger, nor joined by another
   kind. So the longest a bearer can be kept from acting is one dose, and
@@ -439,7 +457,9 @@ the one door they all use.
 passing condition on that hero ends, harm and boon alike. Lasting conditions
 stay, and keep their modifiers, as Heroes and party keeps every modifier on
 a Down hero. Nothing can be laid on a Down hero. A hero who is raised stands
-up with the lasting conditions only, and is not steadied.
+up with the lasting conditions only, and is not steadied. Since every
+`no_acts` kind is passing (rule 2), a hero is never Down, or raised, while
+carrying `no_acts`: "mark lost" is announced as the hero goes Down.
 
 Why: a hero raised in the middle of a fight should not be put straight back
 down by the venom that was already there. The lasting ones stay because they
@@ -458,7 +478,8 @@ end is that document's to say, by calling rule 17.
 **20. Nothing is hidden.** For any bearer this system can list every
 condition on it, with: its name and rank; the label of what laid it; what it
 is doing in figures (each modifier's stat and value, the harm of its last
-tick, its marks); the time left and the full time it was laid with; and what
+tick, its marks); the time left and the full time (as last set by laying,
+replacing or renewing, rule 9); and what
 would end it (its cure word's name, rest, harm).
 
 - The list is in order of weight, heaviest first. Two of the same weight are
@@ -492,8 +513,8 @@ before any number" and that portraits "change by swapping painted states"
 (`design/art/art-bible.md`, Sections 5 and 9). This system asks for two
 painted states beyond the four it already lists: **ailing**, for a hero with
 any `body` condition, and **addled**, for a hero with any `mind` condition.
-A hero with both shows the face of the heavier condition. A boon changes no
-face.
+A hero with both shows the face of the heavier condition; on equal weight,
+the face of the one laid first. A boon changes no face.
 
 This system says which of the two a hero should show, or neither. How that
 is weighed against the hurt and down faces is the HUD's to decide. It has
@@ -529,9 +550,17 @@ use any kind of harm in the game; `venom` is the one this document needs.
 - Stepping one condition means: count its time down; issue every tick that
   has fallen due, in order; then, if its time is out, end it.
 - If a long frame holds two ticks of one condition, both are issued.
+- Times are compared with an allowance of 1 ms, so that rounding in the
+  world clock never loses a tick: a tick is due when the time since the
+  last tick is at least the tick less 0.001 s, and the time is out when the
+  time left is 0.001 s or less. After a tick the count goes on from what is
+  over, or from 0 if it fell a hair short.
 - A condition laid during a frame does not count down in that frame.
 - All of it happens before Heroes and party's end-of-frame count of who is
   still Standing (its rule 10).
+- In the world frame, conditions are stepped after hero releases and
+  creature strikes and before movement, the order Hero actions states for
+  every system.
 
 **25. What is saved.** For each hero: every condition's kind, rank, time
 left, full time, time since its last tick, source and label, and the order
@@ -553,15 +582,15 @@ working names for the writer. Figures are for mild, strong and dire.
 | Kind | Family | Holds | What it does | Marks | Also ended by | Cure word | Weight | Tier |
 |------|--------|-------|--------------|-------|---------------|-----------|--------|------|
 | Poisoned | body | 24 / 36 / 48 s | 1 / 2 / 4 `venom` harm every 3 s | | Rest | `venom` | 60 | MVP |
-| Hobbled | body | 6 / 9 / 12 s | Hero: the party's walking speed -20 / -30 / -40 %, stack key `hobbled`. Creature: the same on its own speed | | Rest | `binding` | 50 | MVP |
+| Hobbled | body | 6 / 9 / 12 s | Hero: the party's walking speed -20 / -30 / -40 %, stack key `hobbled`. Creature: `move_speed` -20 / -30 / -40 % | | Rest | `binding` | 50 | MVP |
 | Dazed | mind | 3 / 4 / 5 s | Nothing beyond its mark | `no_acts` | Rest | `daze` | 80 | MVP |
 | Asleep | mind | 8 / 12 / 16 s | Nothing beyond its marks | `no_acts`, `asleep` | Harm, rest | `sleep` | 85 | Vertical Slice |
-| Afraid | mind | 6 / 9 / 12 s | `keenness` -8 / -12 / -16 | `afraid` | Rest | `fright` | 55 | Vertical Slice |
+| Afraid | mind | 6 / 9 / 12 s | `keenness` -8 / -12 / -16, flat | `afraid` | Rest | `fright` | 55 | Vertical Slice |
 | Weakened | body | 20 / 30 / 40 s | Hero: Brawn -15 / -25 / -35 %. Creature: `might` -15 / -25 / -35 % | | Rest | `wasting` | 40 | Vertical Slice |
-| Blinded | body | 5 / 8 / 12 s | `keenness` -20 / -30 / -40 | `blind` | Rest | `blindness` | 65 | Vertical Slice |
+| Blinded | body | 5 / 8 / 12 s | `keenness` -20 / -30 / -40, flat | `blind` | Rest | `blindness` | 65 | Vertical Slice |
 | Hushed | mind | 6 / 10 / 14 s | Nothing beyond its mark | `no_spells` | Rest | `hush` | 70 | Alpha |
 | Fevered | body | Lasting | `max_health` -10 / -20 / -30 % | | Nothing: a cure only | `fever` | 45 | Vertical Slice |
-| Cursed | mind | Lasting | Fortune -4 / -8 / -12 | | Nothing: a cure only | `curse` | 35 | Alpha |
+| Cursed | mind | Lasting | Fortune -4 / -8 / -12, flat | | Nothing: a cure only | `curse` | 35 | Alpha |
 
 Every passing kind is also ended by its time, by a cure and by the bearer
 going down. On a hero, Asleep is cut to 8 s by rule 15.
@@ -688,7 +717,8 @@ The hold_base formula is defined as:
 | edge | int | -3–22 | calculated | Heroes and party's formula 2 on the hero's final Grit (for `hold_body`) or final Spirit (for `hold_mind`) |
 | hold_per_edge | int | 3–8 | data file | Starting value 6. Per cent of hold for each point of edge |
 
-**Output Range:** -18 to 132 as a base. The stat itself is then held between
+**Output Range:** -24 to 176 as a base over the knob's safe range (-18 to
+132 at the starting `hold_per_edge` of 6). The stat itself is then held between
 -50 and 75 (rule 23), after any modifiers, by Heroes and party's formula 1.
 A natural attribute of 50 gives 60. The cap of 75 is reached only with help
 from modifiers.
@@ -729,8 +759,10 @@ and then, only for a hero and a kind that carries `no_acts`:
 
 `round_tenth` rounds to the nearest tenth of a second, halves upward.
 
-**Output Range:** 1.0 to 900.0 s (600 at a hold of -50). For a hero under
-`no_acts`, 1.0 to 8.0 s.
+**Output Range:** at the starting knob values, 1.0 to 900.0 s (600 at a
+hold of -50). Over the knobs' safe ranges, 0.5 to 1050.0 s (600 at a
+`hold_min` of -75). For a hero under `no_acts`, `min_condition_time` to
+`hero_bar_time_max`: 1.0 to 8.0 s at the starting values.
 **Example:** Poisoned, strong (36 s). On Aldith, hold 6: 36 × 0.94 = 33.84,
 so **33.8 s**. On Tobin, hold -6: 36 × 1.06 = 38.16, so **38.2 s**.
 **At the boundaries:** Dazed, mild (3 s) at a hold of 75 is 0.75, which
@@ -751,7 +783,7 @@ The total_harm formula is defined as:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| condition_time | float | 1.0–900.0 | calculated | Formula 2 |
+| condition_time | float | 0.5–1050.0 | calculated | Formula 2 |
 | tick | float | 1.0–30.0 | data file | The kind's seconds between ticks. Starting value 3.0 |
 | harm | int | 1–99 | data file | The kind's harm a tick for the rank. A kind with 0 has no harm ticks and issues no strike |
 | ward | int | -100–90 | calculated | The bearer's ward against the kind of harm (Hits, damage and defence, rule 18) |
@@ -761,7 +793,9 @@ formula 5 for a direct strike with a fixed amount, no might, no roll for
 quality and armour ignored, written out so that the total can be seen here.
 If the two ever differ, that document is right.
 
-**Output Range:** `ticks` 0 to 900. `tick_harm` 1 to 198 (99 at a ward of
+**Output Range:** `ticks` 0 to 1050 (900 at the starting knob values).
+`ticks` is counted with rule 24's allowance of 1 ms, so a time that is a
+whole number of ticks gives that whole number. `tick_harm` 1 to 198 (99 at a ward of
 -100). `total_harm` is the most a full dose can take; a cure, rest or going
 down makes it less.
 **Example:** Poisoned on two of the first party, wards 0, tick 3 s:
@@ -789,11 +823,13 @@ The renewed_time formula is defined as:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| time_left | float | 0.1–900.0 | calculated | What the condition had left when the new dose came |
-| dose_time | float | 1.0–900.0 | calculated | Formula 2 for the new dose, with the bearer's hold as it is now |
+| time_left | float | 0.001–1050.0 | calculated | What the condition had left when the new dose came |
+| dose_time | float | 0.5–1050.0 | calculated | Formula 2 for the new dose, with the bearer's hold as it is now |
 
-**Output Range:** 1.0 to 900.0 s. Never more than one full dose, and never
-less than what was left.
+**Output Range:** 0.5 to 1050.0 s (1.0 to 900.0 at the starting knob
+values). Never more than the longest single dose this condition has had,
+and never less than what was left. The condition's `full_time` becomes
+`renewed_time` (rule 9), so the time left is then the full time.
 **Example:** Aldith is Poisoned, strong, with 5.0 s left, and is bitten
 again at strong. The new dose is 33.8 s. The time left becomes **33.8 s**.
 Bitten once more a second later, it becomes max(32.8, 33.8) = 33.8 s again.
@@ -831,15 +867,18 @@ The clock_steps_left formula is defined as:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| time_left | float | 0.1–900.0 | calculated | The condition's time left |
-| full_time | float | 1.0–900.0 | calculated | The time of the dose that last set the clock (formula 2 or 4) |
+| time_left | float | 0.001–1050.0 | calculated | The condition's time left. Never more than `full_time` |
+| full_time | float | 0.5–1050.0 | calculated | The time the clock was last set to: formula 2 at laying or replacing, `renewed_time` (formula 4) at renewal |
 | clock_steps | int | 2–8 | data file | Starting value 4. The art bible allows "at most four discrete steps" for a state change |
 
 **Output Range:** 1 to `clock_steps` while the condition holds. It is never
-0, because at 0 the condition has ended.
+0, because at 0 the condition has ended, and never above `clock_steps`,
+because `time_left` never exceeds `full_time`.
 **Example:** 33.8 s full, 20.0 s left: ceil(4 × 0.592) = **3** of 4. A
-renewal sets `full_time` to the new dose's time, so the mark goes back to 4
-of 4. A lasting condition has no clock and shows none.
+renewal sets `full_time` to `renewed_time`, the time actually kept, so the
+mark goes back to 4 of 4. When the time left was the larger (hold rose since
+the first dose: 37.2 s left against a new dose of 33.8 s), the full time
+becomes 37.2 s and the mark is 4 of 4, not 5. A lasting condition has no clock and shows none.
 
 This is the one figure here that exists for display. It is in this document
 so that the HUD, Hero menus and Combat presentation all show the same steps.
@@ -1013,8 +1052,8 @@ Each case names its condition and its exact outcome.
 - **If a save holds a kind the data no longer has**: that condition is
   dropped and reported.
 - **If the data for a kind has changed since the save**: the new figures
-  apply from the next tick. A saved time left longer than 900 s is cut to
-  900.
+  apply from the next tick. A saved time left longer than its saved full
+  time is cut to the full time (formula 6).
 - **If a kind has no words for its name**: the key is shown in brackets, as
   Interface foundation's rule 34 says, and the gap is reported.
 - **If two rows share an id**: the second is refused at start-up and
@@ -1048,21 +1087,21 @@ the next mapping pass to take or refuse.
 |--------|-----------|--------|
 | 7 Heroes and party | This depends on it | Hard. Modifiers and how they combine, the mana pool, Standing and Down, edge, the building step (`design/gdd/heroes-and-party.md`, rules 6, 8, 9, 13 to 16, 20). |
 | 9 Hits, damage and defence | This depends on it | Hard. Receivers, direct strikes, the list of hits, kinds of harm and wards (`design/gdd/hits-damage-and-defence.md`, rules 2, 10, 15, 18, 26). |
-| 6 Game flow | This depends on it | Hard. Every clock here is the world clock (`design/gdd/game-flow.md`, rule 5). Game flow's document calls this "a rule on each document, not a new dependency in the index", so the index does not list it. |
+| 6 Game flow | This depends on it | Hard. Every clock here is the world clock (`design/gdd/game-flow.md`, rule 5). The index lists it. |
 | 2 Party movement and camera | This depends on it | Soft. Hobbled changes `party_walk_speed`, whose floor is that document's (`design/gdd/party-movement-and-camera.md`, rule 5). That document already lists this relation. |
 | 29 Interface foundation | This depends on it | Soft. Names and descriptions come from its `cond.` keys; marks are pieces of its kit (`design/gdd/interface-foundation.md`, rules 6 and 32). *Proposed.* |
 | 36 Sound playback and mix | Neither depends on the other | This system plays nothing. Its cues are requirements that 30 and 31 turn into definitions and ask for, as that document says of every system that makes sound (`design/gdd/sound-playback-and-mix.md`, rules 5, 20 and 21). |
 | 8 Hero actions | It depends on this | Hard. Lays the conditions heroes' blows carry; obeys `no_acts` and `no_spells`; owns what a remedy used in a fight costs. Its document (2026-12-12): gaining `no_acts` breaks an act in its wind-up or hold; with all four barred nobody is up; a use from a menu costs 2.0 s of hand (`design/gdd/hero-actions.md`, rules 18, 20, 21 and 24). |
 | 11 Spells and schools | It depends on this | Hard. Lays and cures by spell. Expected to lay its lasting spells as boons (see Open Questions). |
-| 12 Creature behaviour | It depends on this | Hard. Lays the conditions creatures' blows carry; obeys all five marks for creatures; adds the speed stat that Hobbled changes. |
-| 13 Creature roster and threat reading | It depends on this | Hard. Holds each creature's immunities and hold; says which creature lays what. |
+| 12 Creature behaviour | It depends on this | Hard. Lays the conditions creatures' blows carry; obeys all five marks for creatures; adds the speed stat that Hobbled changes (`design/gdd/creature-behaviour.md`, rules 21, 33 and 38). |
+| 13 Creature roster and threat reading | It depends on this | Hard. Holds each creature's immunities and hold; says which creature lays what (`design/gdd/creature-roster-and-threat-reading.md`, rules 14, 20 and 25). |
 | 22 Items, equipment and inventory | It depends on this | Hard. Remedies cure through rule 17; worn things grant immunities and add to hold. |
-| 30 HUD | It depends on this | Hard. Shows the marks and the face on each hero plate. |
+| 30 HUD | It depends on this | Hard. Shows the marks and the face on each hero plate, and a creature's marks on its read (`design/gdd/hud.md`, rules 11, 22, 27 and 30). |
 | 32 Hero menus | It depends on this | Hard. Shows the whole list with its figures. |
 | 15 Rest shrines, defeat and return | It depends on this | Soft. Rest ends conditions by rule 19; a cleansing uses rule 17. *Proposed.* |
 | 24 Attrition and supplies | It depends on this | Soft. Counts what conditions cost an expedition. *Proposed.* |
 | 26 Save and persistence, 27 Save and load | They depend on this | Soft. The record of rule 25. Covered by the index's rule that every system's document says what it saves. |
-| 31 Combat presentation and feedback | It depends on this | Hard. Shows conditions landing, ticking, ending and being shrugged off. Written 2026-12-12: its rules 42 to 45. |
+| 31 Combat presentation and feedback | It depends on this | Hard. Shows conditions landing, ticking, ending and being shrugged off (`design/gdd/combat-presentation-and-feedback.md`, rules 42 to 46). |
 | 47 Creature population | It depends on this | Soft. May save a creature's conditions; drops them on unloading. *Proposed.* |
 
 Matching lines were added on 2026-12-12 to the three written documents this
@@ -1134,8 +1173,8 @@ heard, not how the HUD lays it out.
   one to three pips, never by tone. Harm and boon are told apart by the
   frame the mark sits in, not by red and green.
 - *Marks are flat stencils* (Section 7, Iconography): one colour, drawn on
-  the 16-unit grid, legible as a filled shape at 24 px. A mark shown over
-  the world, above a creature, sits on a small plate with the Ink keyline.
+  the 16-unit grid, legible as a filled shape at 24 px. No mark is drawn
+  over the world (31's rule 42).
 - *Portraits swap painted states* (Section 5): the two new faces are whole
   painted states. Nothing on a face animates.
 - *The interface steps* (Section 7, Motion): a mark appears in one frame and
@@ -1151,10 +1190,10 @@ heard, not how the HUD lays it out.
 | Event | Seen | Heard | Priority |
 |-------|------|-------|----------|
 | A condition is laid on a hero | The mark appears on the hero's plate with its pips, in the same frame; the portrait swaps to ailing or addled if rule 22 says so; the message line names it and what laid it ("Tobin is poisoned: marsh adder's bite") | A cue for the kind. The three MVP kinds each have their own; the rest share one for `body` and one for `mind` | High. It is a warning |
-| A condition is laid on a creature | The mark appears above the creature on a keylined plate; a small repeating effect of a few sprites at the creature, one look for `body` and one for `mind`. **Changed 2026-12-12 by 31's rule 42:** no mark and no plate above a creature. Each kind shows on the creature's body (Poisoned drips, Hobbled limps, Dazed sways), and the mark stands on the HUD's read tag while the creature is looked at | The same cue, placed at the creature | High |
+| A condition is laid on a creature | No mark and no plate above a creature. Each kind shows on the creature's body (Poisoned drips, Hobbled limps, Dazed sways), and the mark stands on the HUD's read tag while the creature is looked at. *Changed 2026-12-12 by 31's rule 42* | The same cue, placed at the creature | High |
 | A condition is not laid: slipped | Nothing more than the glancing blow's own mark (Hits, damage and defence) | Nothing more | Low |
 | A condition is not laid: immune | A "shrugged off" mark at the bearer, the same shape as Hits, damage and defence's immunity mark | A dull, short refusal cue | High. The player must learn it |
-| A condition is not laid: steadied | A small "steadied" mark at the bearer for one second. As 31 took it up (its rule 43): on a creature, a flat pale puff at it; on a hero, a message from the HUD | A short firm cue | Medium |
+| A condition is not laid: steadied | On a creature, a flat pale puff at it; on a hero, a message from the HUD. It must be shown on a creature as on a hero (rule 15). *Changed 2026-12-12 by 31's rule 43* | A short firm cue | Medium |
 | A tick | The mark steps once (a one-frame change of shape, not a flash); the health bar steps down by Heroes and party's own announcement; over a creature, the number as Combat presentation shows any harm | A soft cue of harm taken, quieter than a blow and never louder at dire. It is not a warning and is never the laying cue again: Sound playback and mix's rule 20 allows no warning that repeats on a timer. Combat presentation and feedback may leave it out | Medium |
 | The clock loses a step | The mark's fill drops one step of `clock_steps` | Nothing | Low |
 | A condition is renewed or replaced | The clock goes back to full; on replacement the pips change | The laying cue again | Medium |
@@ -1162,7 +1201,7 @@ heard, not how the HUD lays it out.
 | A condition is cured | The same, with a curing effect that belongs to the remedy or spell | The remedy's or the spell's own cue | Medium |
 | A cure was too strong for | The mark jolts once and stays; the message line says the remedy was not strong enough | The refusal cue | High |
 | A bearer gains `no_acts` | On a hero, the plate's action-state shape goes hollow with the barred mark over it, for as long as the mark is carried. On a creature, a held pose that belongs to Creature behaviour | Part of the laying cue | High |
-| A bearer is steadied | A small mark on the plate or above the creature for the whole of `bar_rest`. **Changed 2026-12-12 by 31's rule 43:** no mark on a hero's plate, whose two places are kept for what the hero bears, and none above a creature; the HUD's read tag carries a "steadied" pin while a steadied creature is looked at, and the hero menus say how long a hero is still steadied | Nothing | Low |
+| A bearer is steadied | No mark on a hero's plate, whose two places are kept for what the hero bears, and none above a creature. The HUD's read tag carries a "steadied" pin while a steadied creature is looked at, and the hero menus say how long a hero is still steadied. *Changed 2026-12-12 by 31's rule 43* | Nothing | Low |
 
 **What must be made**
 
@@ -1244,7 +1283,8 @@ These are playtest questions, not automated tests.
 - No tester describes a condition as "random".
 - A tester who is hobbled says they were slowed, not that the controls
   stopped answering.
-- On a controller and on mouse and keyboard the answers are about the same.
+- On a controller and on mouse and keyboard, the share of correct answers
+  to the first question differs by no more than one in five.
 
 ## UI Requirements
 
@@ -1311,11 +1351,11 @@ Requirements on those screens:
 | Marks, portraits, motion and colourblind safety | `design/art/art-bible.md` | Sections 2, 4, 5, 7 and 9 | Rule dependency |
 | When a blow lays a condition; what `no_acts` and `no_spells` do to a hero; what a remedy costs to use | `design/gdd/hero-actions.md` | Rules 18, 20, 21 and 24 | Ownership handoff |
 | Spells that lay and cure; boons | 11 Spells and schools (not yet written) | Its spells | Ownership handoff |
-| What a creature does under each mark; the creature's speed stat | 12 Creature behaviour (not yet written) | Its behaviour | Ownership handoff |
-| Each creature's immunities and hold; which creature lays what | 13 Creature roster and threat reading (not yet written) | Its data | Ownership handoff |
+| What a creature does under each mark; the creature's speed stat `move_speed`; a sleeping creature is open | `design/gdd/creature-behaviour.md` | Rules 21, 33 and 38 | Ownership handoff |
+| Each creature's immunities and hold; which creature lays what, and how it shows beforehand | `design/gdd/creature-roster-and-threat-reading.md` | Rules 14, 20 and 25 | Ownership handoff |
 | "The party has rested"; cleansing | 15 Rest shrines, defeat and return (not yet written) | Its rest | State trigger |
 | Remedies and their reach; worn immunities | 22 Items, equipment and inventory (not yet written) | Its items | Ownership handoff |
-| Marks and faces on the hero plates | 30 HUD (not yet written) | Its plates | Ownership handoff |
+| Marks and faces on the hero plates; the barred strap; condition marks on the creature read | `design/gdd/hud.md` | Rules 11, 22, 27 and 30 | Ownership handoff |
 | Conditions shown landing, ticking and ending in the world | `design/gdd/combat-presentation-and-feedback.md` | Its rules 42 to 45; the `cond.*` sounds of its rule 46 | Ownership handoff |
 | The whole list on the hero sheet | 32 Hero menus (not yet written) | Its sheet | Ownership handoff |
 
@@ -1645,7 +1685,10 @@ criteria.
   the time left is 33.8, 20.0, 8.5, 8.0 and 0.1 s, **THEN** the steps left
   are 4, 3, 2, 1 and 1. **WHEN** the condition is renewed, **THEN** the
   steps left are 4. **GIVEN** a lasting condition, **THEN** it gives no
-  steps.
+  steps. **GIVEN** Tobin laid Poisoned at rank 2 with `hold_body` -6
+  (38.2 s), then a flat modifier of +12 on his `hold_body`, **WHEN** he is
+  laid Poisoned at rank 2 again 1.0 s later (a dose of 33.8 s), **THEN**
+  the time left and the full time are both 37.2 s and the steps left are 4.
 
 **Housekeeping**
 
@@ -1695,11 +1738,32 @@ criteria.
   appears. **WHEN** a blow that carries it lands on an immune creature,
   **THEN** the "shrugged off" mark shows at the creature. A picture of each
   is kept.
-- [ ] **AC-55** (cost, Integration) **GIVEN** 4 heroes and 16 creatures each
-  carrying 5 conditions, 3 of them with ticks, **WHEN** a frame is timed on
-  the reference machine, **THEN** this system uses no more than 0.2 ms. No
-  reference machine has been named, so this criterion is NOT ASSESSED until
-  the technical director names one.
+- [ ] **AC-55** (cost, Logic) **GIVEN** 4 heroes and 16 creatures each
+  carrying 5 conditions, 3 of them with ticks, and a test double counting
+  every call this system makes outside itself, **WHEN** one frame of 1/60 s
+  is stepped in which no tick falls and nothing ends, **THEN** no list this
+  system keeps grows beyond its starting size and it makes no call outside
+  itself. **WHEN** a frame is stepped in which one tick of each ticking
+  condition falls, **THEN** the only calls outside this system are one
+  direct strike for each harm tick, one "change mana" for each mana tick and
+  one "condition ticked" announcement for each tick.
+- [ ] **AC-56** (cost, Integration, ADVISORY until the reference machine is
+  named in the Milestone 1 architecture record (performance budget))
+  **GIVEN** the set-up of AC-55, **WHEN** a frame is timed on the reference
+  machine, **THEN** this system uses no more than 0.2 ms.
+- [ ] **AC-57** (rule 22, Logic) **GIVEN** a test `mind` kind with the
+  weight of Poisoned (60), **WHEN** Poisoned is laid on Aldith and then the
+  test kind, **THEN** the face asked for is ailing. **WHEN** they are laid
+  in the other order on Corm, **THEN** it is addled.
+- [ ] **AC-58** (rules 12 and 24, Logic) **GIVEN** a stand-in creature
+  laid Poisoned at rank 1 (24.0 s, a tick every 3.0 s), **WHEN** the world
+  is stepped in frames of 1/60 s until the condition ends, **THEN** exactly
+  eight ticks are issued, the eighth in the same frame as the end and
+  before it.
+- [ ] **AC-59** (rule 5, Logic) **GIVEN** Aldith carrying Dazed, **WHEN**
+  Dazed is laid on her at rank 3, **THEN** the answer is `steadied`, her
+  Dazed keeps its rank and time left, and "condition not laid" is announced
+  with `steadied`.
 
 **What the QA lens found**
 
@@ -1716,9 +1780,11 @@ criteria.
   and World structure and area transitions are not written. Each of those
   documents should carry its own copy when it is.
 - AC-53 and AC-54 depend on marks and feedback that the HUD and Combat
-  presentation and feedback own and that do not exist yet. They are written
-  here because the rules fail without them.
-- AC-55 cannot be run today.
+  presentation and feedback own; both documents are written, but the marks
+  are not yet drawn or built. They are written here because the rules fail
+  without them.
+- AC-55 counts work and can be run today; AC-56, its time budget, is
+  ADVISORY until a reference machine is named.
 - The Feel Acceptance Criteria are playtest questions and are not counted
   here.
 - Nobody but the authoring agent has read these criteria.
@@ -1749,4 +1815,11 @@ made without asking, and each stands until the owner overrules it.
 | Six relations found here are not in the systems index: 6 and 29 below this system; 15, 24, 31 and 47 above it (Dependencies). | The next `/map-systems` pass | Before `/review-all-gdds` | Open |
 | The feel targets and the ten marks cannot be judged until 30 and 31 have stand-ins (AC-53, AC-54). | 30 HUD; 31 Combat presentation and feedback | In the combat room | Open |
 | This is a system of rules and data with no call on the engine beyond reading data and sending announcements. `docs/engine-reference/godot/` has no page for scripting, so nothing here was checked against the pinned engine: NOT SOURCEABLE from that folder. | Technical director | At `/create-architecture` | Open |
-| No reference machine is named, so AC-55 is NOT ASSESSED. | Technical director | At `/create-architecture` | Open |
+| No reference machine is named, so AC-56 (the 0.2 ms budget) is ADVISORY; AC-55 counts work instead. | Technical director | At `/create-architecture` | Open. Split decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| The answer `steadied` also covers a bearer that is barred already (rule 5, check 5); no new answer word, and any message on it must not say the bearer is resting. | Agent team | — | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| A renewal sets the full time to the time kept (rule 9, formulas 4 and 6), so a clock never shows more than `clock_steps`. | Agent team | — | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| Times are compared with an allowance of 1 ms, so a tick due as the time runs out is never lost to rounding (rule 24). | Agent team | — | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| A blow of harm 0 that is solid or telling lays its condition (rule 6). | Agent team | — | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| On equal weight, the face is that of the condition laid first (rule 22). | Agent team | — | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| Output ranges of formulas 1 to 4 and 6 are given over the knobs' safe ranges (up to 1050 s); a saved time left is cut to its saved full time, not to 900 s. | Agent team | — | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| `keenness` and Fortune modifiers in the roster are flat; Hobbled on a creature changes `move_speed` (rule 26). | Agent team | — | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |

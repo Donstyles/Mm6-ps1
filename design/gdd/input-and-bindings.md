@@ -17,7 +17,7 @@ without a press ever being lost. It is designed first because Pillar 4 and the
 concept's test that the controller plays as well as mouse and keyboard both
 rest on it.
 
-> **Quick reference** — Layer: `Foundation` · Priority: `MVP` · Key deps: `None`
+> **Quick reference** — Layer: `Foundation` · Priority: `MVP` · Key deps: `None hard; soft on 6 Game flow and 29 Interface foundation`
 
 ## Overview
 
@@ -119,13 +119,19 @@ button or stick. An action is one of two kinds:
   press.
 - An **axis pair** reports a two-dimensional value: `move` and `look`.
 
-**3. Contexts.** Every action belongs to one context. Exactly one context is
-live at a time and only its actions fire. The contexts are Exploring (which
-includes fighting), Menu, Conversation, Text entry, Capture (rule 8),
+**3. Contexts.** Every action has a set of one or more contexts (rule 4) and
+one set of slots for each device (rule 6), shared by all its contexts. So
+`confirm` in Menu and `confirm` in Conversation are one action with one set of
+bindings, and rebinding it changes it in every context it has. Exactly one
+context is live at a time and only the actions whose set holds it fire. The
+contexts are Exploring (which includes fighting), Menu, Conversation, Text entry, Capture (rule 8),
 Watching, in which only the pause menu can be opened (a staged entrance, for
-example), and Blocked, in which no action fires (a loading screen, for
+example), and only where the mode allows it, and Blocked, in which no action fires (a loading screen, for
 example). States and Transitions says how one follows another. Watching was
-added on 2026-12-08 with `design/gdd/game-flow.md`, which needs it.
+added on 2026-12-08 with `design/gdd/game-flow.md`, which needs it. In
+Watching, `open_system_menu` fires, but it opens the pause menu only where
+the mode states that the pause menu may open (Game flow, rule 11). In
+Defeat's Watching phase the mode does not allow it, so nothing acts there.
 
 **4. The actions.** "Provisional" means the system that reads the action is not
 designed yet and may rename or remove it.
@@ -144,13 +150,16 @@ designed yet and may rename or remove it.
 | Exploring | `open_hero_menus` | Button | Hero menus | Provisional |
 | Exploring | `open_map` | Button | Map | Provisional |
 | Exploring, Watching | `open_system_menu` | Button | Game flow | Decided with Game flow |
-| Menu, Conversation | `navigate` | Axis pair, repeating (rule 12) | Interface foundation | Provisional |
+| Menu, Conversation | `navigate` | Four directions, repeating (rule 12) | Interface foundation | Provisional |
 | Menu, Conversation | `confirm`, `back` | Button | Interface foundation | Provisional |
 | Menu | `tab_previous`, `tab_next` | Button | Interface foundation | Provisional |
 | Menu | `shown_hero_previous`, `shown_hero_next` | Button | Hero menus | Provisional |
 | Menu | `secondary` | Button | Interface foundation | Provisional |
 | Menu | `scroll` | Axis pair | Interface foundation | Provisional |
 | Text entry | typed characters, `confirm`, `back`, `delete` | Text and buttons | Interface foundation | Provisional |
+
+An action named in more than one row (`confirm` and `back`) is one action; its
+contexts are every row it appears in (rule 3).
 
 "Quick spell" is the owner's working term. The name the player sees is the
 writer's to choose and must be this game's own.
@@ -176,8 +185,9 @@ for any brand. All of these are starting values to be judged in the combat room.
 | `open_map` | M | View button (left of centre) |
 | `open_system_menu` | Esc (reserved) | Menu button (right of centre, reserved) |
 | `navigate` | Arrow keys (second slot: W, A, S, D) | D-pad and left stick |
-| `confirm` | Enter (second slot: Space); left click on a piece | Bottom face button |
-| `back` | Esc; right click | Right face button |
+| `confirm` | Enter (second slot: Space) | Bottom face button |
+| `back` | Esc (reserved); right mouse button | Right face button (Menu button reserved) |
+| `delete` | Backspace (second slot: Delete) | Left face button |
 | `tab_previous` / `tab_next` | Q / E | Left bumper / right bumper |
 | `shown_hero_previous` / `shown_hero_next` | Z / C | Left trigger / right trigger |
 | `secondary` | F | Left face button |
@@ -193,6 +203,11 @@ Why this layout:
   for an act: the right hand attacks, casts and steps heroes on the mouse.
 - The d-pad, the right stick click and the left face button are left free in
   Exploring for systems not yet designed.
+- A click on an interface piece is not a binding. It is Interface foundation's
+  (`design/gdd/interface-foundation.md`, rule 16) and cannot be rebound.
+- `delete`'s controller default is the left face button because that is the
+  button that erases on the letter board (`secondary`, Interface foundation
+  rule 40), so erasing is one button whichever way the player types.
 
 Alternatives considered: one button per hero (four shoulder buttons, or Shift,
 Space and the two mouse buttons), which the owner set aside for the two-button
@@ -201,7 +216,9 @@ named and then left open; and the four face buttons, which take the right thumb
 off the look stick for every act.
 
 **6. Slots.** Each action has two binding slots for keyboard and mouse and two
-for the controller. Either slot fires the action.
+for the controller. Either slot fires the action. A reserved input (rule 7)
+sits outside the slots: it takes neither slot, is shown locked, and counts as a
+binding for the essential rule.
 
 **7. Rebinding.** The player can change any binding except the reserved ones.
 
@@ -215,22 +232,27 @@ for the controller. Either slot fires the action.
   only one action. The same input may be used in different contexts.
 - **On a clash**, the two actions swap inputs and the screen says which action
   moved. If the slot being changed was empty, the other action loses that input
-  instead, and the screen says so.
+  instead, and the screen says so. A clash is checked in every context of both
+  actions: two actions clash when they share at least one context (rule 3).
 - **Essential actions** can never be left with no binding on a device: `move`,
-  `look`, `attack`, `quick_spell`, `use`, `navigate`, `confirm`, `back`. A
-  change that would do so is refused with a message.
+  `look`, `attack`, `quick_spell`, `use`, `navigate`, `confirm`, `back`,
+  `delete`. A change that would do so is refused with a message.
 - An axis pair takes either an analog source (a stick, mouse movement) or four
   buttons. The two sticks can be swapped.
 - **No chords.** Shift, Ctrl and Alt are plain keys. Several inputs are held at
   once in normal play, so a binding made of two keys would misfire.
-- **Reset** is offered for one action, one device, or everything.
+- **Reset** is offered for one action, one device, or everything. Resetting one
+  action resets its slots, which serve all its contexts.
 - A change applies at once. Bindings are stored by Settings with the player's
   options, not inside a saved game.
 
 **8. Capture.** Choosing a slot on the bindings screen makes Capture the live
 context. The next key, button, wheel notch or stick push past
-`capture_stick_min` becomes the binding. Esc or the Menu button cancels. With no
-input for `capture_timeout` seconds, capture cancels by itself.
+`capture_stick_min` (the stick's length after formula 1) becomes the binding.
+Esc or the Menu button cancels. If nothing is captured within
+`capture_timeout` seconds of Capture starting, on the interface clock (rule
+16), capture cancels by itself. An ignored input (one from the other kind of
+device) does not restart that count.
 
 **9. The active device.** The active device is the one that last produced
 meaningful input: a key or button press, a wheel notch, a stick pushed past
@@ -248,7 +270,8 @@ device. With a controller active the pointer is hidden everywhere.
 - Exploring with `free_pointer` held: the pointer appears at the centre of the
   screen and the mouse stops looking. Mouse buttons click interface pieces
   instead of firing `attack` and `quick_spell`. Keys still work, including
-  movement.
+  movement. The wheel keeps its Exploring actions (`hero_previous` and
+  `hero_next` by default).
 - Menu, Conversation, Text entry, Capture: the pointer is free.
 
 **11. Analog shaping.** A stick passes through a dead zone and a response curve
@@ -258,6 +281,17 @@ read raw, with no smoothing and no acceleration added. See Formulas.
 
 **12. Repeating navigation.** While `navigate` is held in one direction it
 fires once, waits `nav_repeat_delay`, then fires every `nav_repeat_interval`.
+
+- `navigate` has four directions: up, down, left and right. Each fire carries
+  one of them, never two and never a diagonal.
+- A diagonal push, from a stick, the D-pad or two keys, gives the direction of
+  the larger absolute axis. On an exact tie, vertical wins. A D-pad or key
+  diagonal is always a tie, so it gives up or down.
+- Every fire carries a flag `repeat`: false for the first fire of a hold, true
+  for each repeat while it is held. Interface foundation reads it to tell a
+  held direction from a fresh press.
+- When the winning direction changes, for example a diagonal sliding round to
+  the other axis, that is a new hold (formula 8).
 
 **13. Hold or toggle.** Every held button action has a player option to work as
 a toggle instead. Today that is `free_pointer` and `walk_slowly`. Any system that adds a held
@@ -285,6 +319,14 @@ one frame are both delivered. Every press carries its time, so a system can
 measure a hold without depending on frame rate. This system adds no delay of
 its own and holds no press back.
 
+The clock: every press and release is stamped with the interface clock
+(`design/gdd/game-flow.md`, rule 5), which is real time and runs in every mode. This
+system owns no world time. Its own timers (`hold_time` and the repeat timing of
+formula 8, `switch_window` of formula 7, `capture_timeout`) all run on the
+interface clock, so they work while the world is stopped. A system that runs on
+the world clock, such as Hero actions with `press_memory`, reads the world
+clock in the frame it receives the press and measures from there.
+
 **17. Changing context.** When the live context changes, every held button of
 the old context is released and marked as cancelled. A button already held when
 the new context starts does not count as pressed until it is released and
@@ -294,6 +336,13 @@ pressed again. Axis pairs are read at once.
 the game window loses focus, every held action is released and marked as
 cancelled, and the system reports the event. What the game does next (pause, a
 notice) belongs to Game flow.
+
+When the window regains focus, or a lost controller comes back, every key and
+button that is down counts as Waiting: it must be let go and pressed again.
+This includes keys that drive `move` or `look`, because whether a key stayed
+down while the window was away cannot be trusted. A stick counts at once,
+because its position is read, not its press. So a player who Alt-Tabs back
+with W held must press W again; a stick still pushed moves the party at once.
 
 **19. Adding actions.** Another system adds an action by stating its name, its
 context, its kind, a default for both devices and the key of its player-facing
@@ -308,8 +357,13 @@ asked for by other systems; it starts none itself.
 The system holds four small sets of states. They are independent of each other
 except where a row says otherwise.
 
-**1. The live context.** Game flow names the base context: each of its modes
-maps to exactly one of Exploring, Menu, Conversation, Watching or Blocked.
+**1. The live context.** Game flow names the base context. A mode may declare
+named phases. A mode, or a phase of a mode, maps to exactly one of Exploring,
+Menu, Conversation, Watching or Blocked at a time. The phase is part of the
+mode state Game flow announces, and this system takes the base context from the
+(mode, phase) pair. Defeat is the case today: its Watching phase maps to
+Watching and its Menu phase to Menu (`design/gdd/game-flow.md`, rule 11). A
+change of phase is a change of the live context and applies rule 17.
 Text entry and Capture are overlays: short-lived contexts that sit on top of a
 base context and return to it. There is at most one overlay at a time.
 
@@ -318,7 +372,7 @@ base context and return to it. There is at most one overlay at a time.
 | Exploring | Game flow enters a mode of play in the world | Game flow enters a mode that maps to another context | Exploring actions fire. The mouse looks (rule 10). |
 | Menu | Game flow enters a mode that shows a screen: hero menus, the map, the system menu, a shop | That mode ends, or an overlay starts | Menu actions fire. The pointer is free. |
 | Conversation | Game flow enters a conversation | The conversation ends, or it opens a screen | Conversation actions fire. The pointer is free. |
-| Watching | Game flow enters a mode the player only watches, such as a staged entrance | Game flow enters another mode | Only `open_system_menu` fires. The pointer is hidden. Every other press is discarded, never saved up. |
+| Watching | Game flow enters a mode the player only watches, such as a staged entrance | Game flow enters another mode | Only `open_system_menu` fires, and it opens the pause menu only where the mode allows it; in Defeat's Watching phase nothing acts. The pointer is hidden. Every other press is discarded, never saved up. |
 | Blocked | The game launches; or Game flow enters a mode that takes no input, such as loading or a fade | Game flow enters another mode | No action fires. The pointer is hidden. Presses made here are discarded, never saved up. |
 | Text entry (overlay) | Interface foundation asks for it when typing starts in a text field with keyboard and mouse active, from Menu or Conversation (`design/gdd/interface-foundation.md`, rule 39) | Interface foundation ends it: the draft was kept or dropped, or the controller became the active device and its letter board took over (its rule 40) | Keys type. Only `confirm`, `back` and `delete` fire. Returns to the context beneath. |
 | Capture (overlay) | The player picks a slot on the bindings screen, from Menu | An input is captured, the player cancels, or `capture_timeout` passes | The next input becomes the binding (rule 8). No action fires. Returns to Menu. |
@@ -343,7 +397,7 @@ Transitions:
 |---|---|---|---|
 | Up | The start; or the action was released or cancelled | A bound input goes down while the action's context is live | Reports nothing. |
 | Down | A bound input goes down | Every bound input is up (released); or the context changes, the window loses focus or the device is lost (cancelled) | Reports "pressed", with its time, on the first frame and "held" after. On exit reports "released" or "cancelled" once. |
-| Waiting | A bound input was already down when the action's context became live | That input goes up | Reports nothing, then returns to Up. This is the second half of rule 17. |
+| Waiting | A bound input was already down when the action's context became live, or when the window regained focus or the controller came back (rule 18) | That input goes up | Reports nothing, then returns to Up. This is the second half of rule 17. |
 
 - With two slots bound, the action is Down while either input is down. Pressing
   the second while the first is held is not a second press.
@@ -377,18 +431,20 @@ Transitions:
 
 ### Interactions with Other Systems
 
-No other system's design document exists yet, so every row is this document's
-side of the agreement and is provisional until the other document is written.
-"Out" is what this system hands over; "In" is what it is given.
+Rows for 2 Party movement and camera, 6 Game flow, 8 Hero actions and 29
+Interface foundation are agreed with those written documents. Rows for 5
+Interaction, 28 Settings and 42 Accessibility options are this document's side
+only and are provisional until those documents are written. "Out" is what this
+system hands over; "In" is what it is given.
 
 | System | Out | In | Who owns what |
 |---|---|---|---|
 | 2 Party movement and camera | `move`: a direction with a length from 0 to 1. `look`: a value marked as a rate (stick) or a distance (mouse), already shaped, scaled by the player's sensitivity and inverted if chosen. | Nothing | This system owns shaping, sensitivity and inversion. System 2 owns how fast the party walks and turns, any easing of movement, whether the view can tilt up and down, and any vertical movement. |
 | 5 Interaction | `use`: pressed, with its time. | Nothing | System 5 owns what is used and whether anything is in reach. |
-| 6 Game flow | `open_system_menu`. The events of rule 18: active controller lost, controller back, window focus lost and regained. | The base context for the current mode. | Game flow owns the list of modes and what each pauses. This system owns the list of contexts. Each mode must name one of them. |
+| 6 Game flow | `open_system_menu`. The events of rule 18: active controller lost, controller back, window focus lost and regained. | The base context for the current mode and phase. | Game flow owns the list of modes, their phases and what each pauses. This system owns the list of contexts. Each mode, or each phase of a mode, names exactly one of them (States and Transitions 1). |
 | 8 Hero actions | `attack`, `quick_spell`, `hero_previous`, `hero_next`, `hero_pick_1` to `hero_pick_4`: pressed, with times, in the order they happened. | Nothing | System 8 owns who is up, what "ready" means, moving to the next ready hero after an act, refusing a pick of a hero who is not ready, and whether a press made with nobody ready is remembered. This system does not know any hero's state. |
 | 28 Settings | The list of player options this system defines, with their defaults and ranges (see Tuning Knobs), and the current bindings. | The stored values at launch; each change the player makes. | Settings owns storage, the options screen as a whole and "reset everything". This system owns the values, their ranges and the rebinding rules. |
-| 29 Interface foundation | `navigate`, `confirm`, `back`, `tab_previous`, `tab_next`, `secondary`, `scroll`, typed text. The active device. For any action, the inputs bound to it on the active device. The pointer's state. | Requests to start and end Text entry. The bindings screen's request to start Capture. | System 29 owns drawing button pictures, moving focus between pieces, what `secondary` does on each screen, and hover and click on pieces. This system says which device and which input; system 29 draws it. |
+| 29 Interface foundation | `navigate` (one of four directions, with its `repeat` flag), `confirm`, `back`, `delete`, `tab_previous`, `tab_next`, `secondary`, `scroll`, typed text. The active device. For any action, the inputs bound to it on the active device. The pointer's state. | Requests to start and end Text entry. The bindings screen's request to start Capture. | System 29 owns drawing button pictures, moving focus between pieces, what `secondary` does on each screen, and hover and click on pieces. This system says which device and which input; system 29 draws it. |
 | 42 Accessibility options | Full rebinding, no chords, hold or toggle for every held action, dead zone, sensitivity and inversion options. | Nothing yet | System 42 owns anything beyond these: for example a walk toggle, or ready-made layouts for one hand. Such additions come back here as new actions or options. |
 
 Relations the systems index does not list yet. Each is flagged for the index
@@ -543,8 +599,8 @@ to a button action, and for `navigate` driven by a stick.
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| analog_raw | float | 0–1 | calculated | How far a trigger is pulled, or how far a stick is pushed in one direction. |
-| press_at | float | 0.10–0.90 | data file | Where the button goes down. Triggers: `trig_press`, starting value 0.25. Stick directions: `stick_press`, starting value 0.50. |
+| analog_raw | float | 0–1 | calculated | How far a trigger is pulled; or, for a stick, the absolute size of the axis in that direction after formula 1 (the x or y part of direction × stick_scaled), so a stick inside its dead zone always reads 0. For `navigate`, only the larger axis is tested (rule 12). |
+| press_at | float | 0.10–0.90 | data file | Where the button goes down. Triggers: `trig_press`, 0.10–0.90, starting value 0.25. Stick directions: `stick_press`, 0.30–0.90, starting value 0.50. |
 | release_at | float | 0.05–0.85 | data file | Where the button comes back up. Triggers: `trig_release`, starting value 0.15. Stick directions: `stick_release`, starting value 0.30. Always at least 0.05 below press_at. |
 
 **Output Range:** true or false. Between the two thresholds the last answer
@@ -607,7 +663,7 @@ with no clear moment of pressing.
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| mouse_travel | float | 0 and up | calculated | The total distance the mouse moved during the last `switch_window` seconds, in the mouse's own units. |
+| mouse_travel | float | 0 and up | calculated | The total distance the mouse moved during the last `switch_window` seconds of the interface clock (rule 16), in the mouse's own units. |
 | switch_mouse_min | float | 10–400 | data file | How far the mouse must travel to count as use. Starting value 80. |
 | switch_window | float | 0.05–1.00 s | data file | The stretch of time mouse travel is added up over. Starting value 0.25 s. |
 | stick_raw | float | 0–1.42 | calculated | The raw length of either stick, as in formula 1. |
@@ -639,13 +695,16 @@ The nav_fires formula is defined as:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| hold_time | float | 0 s and up | calculated | How long `navigate` has been held in one direction. |
+| hold_time | float | 0 s and up | calculated | How long `navigate` has been held in one direction, on the interface clock (rule 16), so it runs while the world is stopped. |
 | nav_repeat_delay | float | 0.20–1.00 s | data file | The wait before repeating starts. Starting value 0.40 s. |
 | nav_repeat_interval | float | 0.03–0.50 s | data file | The gap between repeats. Starting value 0.10 s. |
 
-**Output Range:** a whole number, 1 or more: how many times `navigate` has
-fired since the hold began. At most one fire is delivered per drawn frame;
-others that fall due in the same frame are dropped, never saved up.
+**Output Range:** a whole number, 1 or more: how many fires have fallen due
+since the hold began. That is not always how many were delivered. At most one
+fire is delivered per drawn frame; others that fall due in the same frame are
+dropped, never saved up. So the delivered count is at most nav_fires, and
+equals it whenever no frame is longer than `nav_repeat_interval`. The first
+fire carries `repeat` false and every later one `repeat` true (rule 12).
 **Example:** held for 1.05 s with the starting values:
 floor((1.05 - 0.40) / 0.10) + 1 = 6 + 1 = 7, plus the first, makes 8. They fire
 at 0, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90 and 1.00 s. Held for 0.30 s: the inner
@@ -705,8 +764,10 @@ list of thirty lines is crossed in three seconds with every step still seen.
 - **If the wheel turns one notch**: the action bound to it is pressed and
   released in the same frame, and both are delivered (rule 16).
 - **If a free-spinning wheel reports several notches in one direction in one
-  frame**: a button action bound to it is pressed once. `scroll` receives the
-  full count.
+  frame**: each notch is one press and one release of the button action bound
+  to it, all delivered in that frame in order, so no notch is lost. `scroll`
+  receives the full count. What several steps in one frame do is the reader's
+  rule (Hero actions for `hero_next`).
 - **If the player tries to bind the wheel to a held action or to a direction of
   an axis pair**: refused with a message. A notch cannot be held.
 - **If the player's mouse has no wheel**: `hero_previous` and `hero_next` can be
@@ -766,7 +827,9 @@ list of thirty lines is crossed in three seconds with every step still seen.
 - **If the left mouse button is pressed with the pointer free and nothing under
   it**: nothing happens. It does not attack.
 - **If a movement key is still held when the game returns to Exploring**: the
-  party moves at once, because axis pairs are read at once (rule 17).
+  party moves at once, because axis pairs are read at once (rule 17). This is
+  for a change of context only; after the window regains focus a held key must
+  be pressed again (rule 18).
 - **If an overlay is asked for from Exploring, Watching or Blocked**: refused
   and logged; nothing changes.
 - **If a press arrives during Blocked**: it is discarded. It is not replayed
@@ -778,21 +841,20 @@ list of thirty lines is crossed in three seconds with every step still seen.
 
 - **If a key bound to an action is pressed during Text entry**: it types its
   character. Only `confirm`, `back` and `delete` act.
-- **If the player reaches a text field while using a controller**: `confirm` and
-  `back` work, but this system offers no way to type. An on-screen keyboard is
-  Interface foundation's to design. This is an open question, not a resolved
-  case.
+- **If the player reaches a text field while using a controller**: Text entry
+  does not start. Interface foundation's letter board opens in the Menu
+  context instead (`design/gdd/interface-foundation.md`, rule 40).
 
 **Rebinding**
 
-- **If the new input is already used by another action in the same context**:
-  the two actions swap inputs and the screen names the action that moved. If
+- **If the new input is already used by another action in a context the two
+  actions share**: the two actions swap inputs and the screen names the action that moved. If
   the slot being changed was empty, the other action loses that input and the
   screen says so (rule 7).
 - **If that swap or loss would leave an essential action with no binding on
   that device**: the change is refused with a message naming the action.
-- **If the new input is already used by an action in a different context**:
-  allowed, with no message. E is `use` when exploring and `tab_next` in a menu
+- **If the new input is already used by an action that shares no context with
+  this one**: allowed, with no message. E is `use` when exploring and `tab_next` in a menu
   by default.
 - **If the new input is already in the other slot of the same action**: refused
   with a message; the slot is left as it was.
@@ -837,8 +899,10 @@ context). None found that this system must prevent.
 
 ## Dependencies
 
-This system depends on no other system. It needs only what the engine provides
-for reading devices.
+This system depends hard on no other system. It needs only what the engine
+provides for reading devices. It depends softly on two: 6 Game flow names the
+base context, and 29 Interface foundation asks for Text entry and Capture.
+Without them it still works, in Exploring alone.
 
 "Hard" means the other system cannot work without this one. "Soft" means it
 works without, but is better with.
@@ -849,20 +913,24 @@ works without, but is better with.
 | 5 Interaction | It depends on this | Hard. Reads `use`. |
 | 8 Hero actions | It depends on this | Hard. Reads `attack`, `quick_spell`, the two step actions and the four pick actions. Its document (2026-12-12) makes every command a single press and holds no button (`design/gdd/hero-actions.md`, rules 7 to 10). |
 | 28 Settings | It depends on this | Hard for Settings' input options: it stores the bindings and options this system defines. This system works on its defaults without Settings. |
-| 29 Interface foundation | It depends on this | Hard. Reads the Menu, Conversation and Text entry actions, the active device, each action's bound inputs and the pointer's state. Asks for Text entry and Capture. |
+| 29 Interface foundation | Each depends on the other | It depends on this, hard: reads the Menu, Conversation and Text entry actions, the active device, each action's bound inputs and the pointer's state. This depends on it, soft: its requests start and end Text entry and Capture. |
 | 42 Accessibility options | It depends on this | Soft. Builds on rebinding, hold or toggle, and the analog options. |
 
-These six match the systems index. Two more relations came out of this design
-and are not in the index yet:
+These six match the systems index. Four more relations came out of this design
+and the documents written since; the index does not list all of them yet (row
+6 lists this system; rows 1, 30 and 31 do not yet carry the rest):
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
-| 6 Game flow | It depends on this | Hard. Each mode names a context from this document; Game flow reads `open_system_menu` and receives the device and focus events. Settled in `design/gdd/game-flow.md`, which names this document in return. |
+| 6 Game flow | Each depends on the other | It depends on this, hard: each mode, or phase of a mode, names a context from this document; Game flow reads `open_system_menu` and receives the device and focus events. This depends on it, soft: the base context and the interface clock (rule 16). Settled in `design/gdd/game-flow.md`, which names this document in return. |
 | 31 Combat presentation and feedback | It depends on this | Soft. Asks for controller vibration (its rule 33), and holds its first sound to this document's 50 ms target (its rule 13). |
+| 30 HUD | It depends on this | Soft. Reads whether the pointer is free, clicks, the active device and what is bound to the acts, picks and `open_` actions (`design/gdd/hud.md`, Dependencies). |
+| 7 Heroes and party | This depends on it | Soft. There is one `hero_pick` action for each of its `party_size` (4) slots (`design/gdd/heroes-and-party.md`). |
 
-Each of the eight documents above must name this one when it is written.
-Game flow, Party movement and camera and Interface foundation are written and
-do (`design/gdd/interface-foundation.md` since 2026-12-12).
+Each of these documents must name this one. The written ones do: 2 Party
+movement and camera, 6 Game flow, 7 Heroes and party, 8 Hero actions, 29
+Interface foundation, 30 HUD and 31 Combat presentation and feedback. 5
+Interaction, 28 Settings and 42 Accessibility options are not yet written.
 
 ## Tuning Knobs
 
@@ -881,15 +949,15 @@ reasons for each current value are in Formulas.
 | `invert`, per axis, per device (Player) | Off | Off or on | Not a range. | Not a range. |
 | `trig_press` (Design) | 0.25 | 0.10–0.90 | Acts register later in the pull; timing gets harder. | A resting finger can fire an act. |
 | `trig_release` (Design) | 0.15 | 0.05 to `trig_press` - 0.05 | Quick repeat presses are easier; closer to flicker. Capped by `trig_press`. | The finger must come almost off the trigger before it can press again. |
-| `stick_press` (Design) | 0.50 | 0.30–0.90 | A stick direction needs a firmer push to count as a button. | Light pushes and diagonals fire directions by accident. |
+| `stick_press` (Design) | 0.50 | 0.30–0.90, measured after formula 1 | A stick direction needs a firmer push to count as a button. | Light pushes and diagonals fire directions by accident. |
 | `stick_release` (Design) | 0.30 | 0.05 to `stick_press` - 0.05 | As `trig_release`. | As `trig_release`. |
 | `switch_stick_min` (Design) | 0.50 | 0.30–0.90 | Light stick use no longer changes the prompts. | Stick drift flips prompts to the controller. Has no effect below `dz_inner` + 0.10. |
 | `switch_mouse_min` (Design) | 80 | 10–400 | The mouse must move further before the pointer and prompts follow it. | A knock on the desk flips prompts to the mouse. |
 | `switch_window` (Design) | 0.25 s | 0.05–1.00 s | Slow drifting movement adds up to a switch. Works as a pair with `switch_mouse_min`. | Only fast movement counts. |
 | `nav_repeat_delay` (Design) | 0.40 s | 0.20–1.00 s | Holding a direction feels sluggish to start. | A single tap can step twice. |
 | `nav_repeat_interval` (Design) | 0.10 s | 0.03–0.50 s | Long lists take long to cross. | Steps blur past and overshoot. Below the length of one frame it has no further effect, because of the one-per-frame limit. |
-| `capture_stick_min` (Design) | 0.70 | 0.50–0.95 | Binding a stick direction needs a firm push. | A stick at rest can be captured by accident. |
-| `capture_timeout` (Design) | 5 s | 3–15 s | A capture started by mistake waits longer; cancelling still works. | Not enough time to find the key. |
+| `capture_stick_min` (Design) | 0.70 | 0.50–0.95, measured after formula 1 | Binding a stick direction needs a firm push. | A stick at rest can be captured by accident. |
+| `capture_timeout` (Design) | 5 s, interface clock | 3–15 s | A capture started by mistake waits longer; cancelling still works. | Not enough time to find the key. |
 | `vibration_enabled` (Player) | On | Off or on | Not a range. | Not a range. |
 | `vibration_strength` (Player) | 1.0 | 0–1 | Stronger. | Weaker; at 0 it is the same as off, and `vibration_enabled` then has no effect. |
 | Hold or toggle, for each held action (Player) | Hold | Hold or toggle | Not a range. | Not a range. |
@@ -1004,7 +1072,7 @@ that Settings and Interface foundation will own.
 |-------------|-----------------|-----------------|-----------|
 | The input bound to an action, as a picture for the active device | Every prompt, on every screen | When a binding or the active device changes | Always. A prompt is never written with a fixed key name. |
 | A "not bound" mark | Prompts and the bindings screen | When a binding changes | The action has no binding on the active device |
-| Every action, grouped by context, with its player-facing name and its two slots for each device | Bindings screen | When a binding changes | Always |
+| Every action, grouped by context, with its player-facing name and its two slots for each device. An action in several contexts is listed once, with all its contexts named, because it has one set of slots (rule 3) | Bindings screen | When a binding changes | Always |
 | Which inputs are reserved | Bindings screen | Never changes | Shown, and visibly locked |
 | Capture: that the slot is waiting, which device is expected, the time left | Bindings screen | Every frame during Capture | During Capture |
 | The result of a clash: which action moved or lost its input | Bindings screen | On each clash | Stays until the player's next input |
@@ -1024,26 +1092,28 @@ Rules for those screens:
 
 ## Cross-References
 
-None of the system documents named here is written yet, so no file path can be
-given for them. Each row is a claim the other document must confirm or change.
+Rows with a file path name a written document. Rows for 5 Interaction and 28
+Settings, which are not yet written, are claims those documents must confirm
+or change.
 
 | This Document References | Target GDD | Specific Element Referenced | Nature |
 |--------------------------|-----------|----------------------------|--------|
 | Attack and quick spell act through the hero who is up; one press makes one hero act | `design/gdd/game-concept.md` | Pillar 4's design test, as amended 2026-12-08 | Rule dependency |
 | Controller and mouse and keyboard are equals | `design/gdd/game-concept.md` | The go/no-go line "the controller scores about as well as mouse and keyboard" | Rule dependency |
-| Each mode names one context | `design/gdd/game-flow.md` | Rule 11, the table of modes | State trigger |
+| Each mode, or each phase of a mode, names one context; Defeat has a Watching phase then a Menu phase | `design/gdd/game-flow.md` | Rule 11, the table of modes, and its phase wording | State trigger |
+| Press times and this system's timers are on the interface clock | `design/gdd/game-flow.md` | Its clocks (rule 5 and the States table) | Rule dependency |
 | Device and focus events lead to a pause | `design/gdd/game-flow.md` | Rule 17 | Ownership handoff |
 | The world is stopped in every Menu and Conversation mode, so those contexts need no `move` or `look` | `design/gdd/game-flow.md` | Rule 11, the pause level of each mode | Rule dependency |
 | `move` and `look` become walking and turning | `design/gdd/party-movement-and-camera.md` | Walk speed (its formula 3), turn speed (formula 1), degrees for each unit of mouse travel (formula 2), the tilt and its limit (rule 3) | Ownership handoff |
 | `walk_slowly`, added under rule 19 | `design/gdd/party-movement-and-camera.md` | Its rule 7. Context Exploring; a held button; defaults in rule 5; player-facing name "Walk slowly", text key `action.walk_slowly.name`, in the form `design/gdd/interface-foundation.md` gives a key (its rule 32) | Ownership handoff |
 | A pick of a hero who is not ready is refused | `design/gdd/hero-actions.md` | Rules 3, 4, 5 and 9: what "ready" means, who is up, stepping and picking | Rule dependency |
-| A press with nobody ready is remembered for `press_memory` (0.15 s) and costs nothing | `design/gdd/hero-actions.md` | Rule 8 | Rule dependency |
+| A press with nobody ready is remembered for `press_memory` (0.15 s) and costs nothing; Hero actions reads the world clock in the frame it receives the press (rule 16) | `design/gdd/hero-actions.md` | Rule 8 | Rule dependency |
 | `use` acts on something in reach | 5 Interaction (not yet written) | What can be used | Ownership handoff |
 | Bindings and input options are stored | 28 Settings (not yet written) | The registry that systems join | Ownership handoff |
 | Button pictures are drawn for the active device | `design/gdd/interface-foundation.md` | Rules 26 to 30: prompts, picture families, the "not bound" mark | Ownership handoff |
 | Text entry and Capture start on request | `design/gdd/interface-foundation.md` | Rules 39 and 40: fields, drafts and the letter board. The bindings screen is system 35's | State trigger |
 | Vibration is asked for | `design/gdd/combat-presentation-and-feedback.md` | Its rule 33: strength and length for seven causes; a stronger one replaces a weaker | Data dependency |
-| Hero plates and button pictures | `design/art/art-bible.md` | Section 7, and section 9 item 6, which say every hero plate carries an input glyph | Rule dependency. In conflict: see Open Questions. |
+| Hero plates and button pictures | `design/art/art-bible.md` | Section 7, and section 9 item 6, which say every hero plate carries an input glyph | Rule dependency. Settled by the HUD's rules 23, 24 and 26 (Open Questions); the owner has not ruled. |
 
 ## Acceptance Criteria
 
@@ -1099,9 +1169,10 @@ Numbers are checked to within 0.001 unless a criterion says otherwise.
   keyboard and mouse binding equals its default and the three controller
   changes remain.
 - [ ] **AC-12** (rule 8, Logic) **GIVEN** Capture is waiting on a keyboard
-  slot, **WHEN** a controller button is pressed and then nothing for 5 s,
-  **THEN** the button is ignored, capture ends at 5 s, the binding is as it was
-  and the context is Menu. **AND WHEN** Esc is pressed during another capture,
+  slot, **WHEN** a controller button is pressed 2 s after Capture starts and
+  then nothing, **THEN** the button is ignored, capture ends 5 s after it
+  started (not 5 s after the button), the binding is as it was and the context
+  is Menu. **AND WHEN** Esc is pressed during another capture,
   **THEN** it ends at once with nothing bound.
 - [ ] **AC-13** (rule 9, Logic) **GIVEN** the controller is the active device,
   **WHEN** any key goes down, **THEN** the active device is keyboard and mouse
@@ -1216,7 +1287,7 @@ Numbers are checked to within 0.001 unless a criterion says otherwise.
 - [ ] **AC-34** (wheel, Logic) **GIVEN** defaults, **WHEN** the wheel turns one
   notch down, **THEN** `hero_next` is pressed and released in the same frame.
   **WHEN** five notches down arrive in one frame, **THEN** `hero_next` is
-  pressed once.
+  pressed and released five times in that frame, in order.
 - [ ] **AC-35** (same frame, Logic) **GIVEN** `attack` and `quick_spell` go
   down in one frame with equal times, **THEN** both are delivered, `attack`
   first.
@@ -1248,20 +1319,93 @@ Numbers are checked to within 0.001 unless a criterion says otherwise.
   returns to play, **THEN** every step can be done. **GIVEN** only a keyboard
   and mouse, **THEN** the same. Evidence: a screenshot of each step on each
   device.
-- [ ] **AC-42** (with Game flow, Integration) **GIVEN** Game flow moves from a
-  mode mapped to Exploring to one mapped to Menu, **THEN** the pointer becomes
-  free in that frame and Exploring actions stop firing.
+- [ ] **AC-42** (with Game flow, Integration) **GIVEN** keyboard and mouse is
+  the active device, **WHEN** Game flow moves from a mode mapped to Exploring
+  to one mapped to Menu, **THEN** the pointer becomes free in that frame and
+  Exploring actions stop firing. **GIVEN** the controller is the active device,
+  **WHEN** the same happens, **THEN** the pointer stays Hidden and Exploring
+  actions stop firing.
 
 **Cost and data**
 
-- [ ] **AC-43** (Logic) **GIVEN** the target of 60 frames a second, a 16.6 ms
-  frame, **WHEN** this system's work is measured over 1,000 frames with every
-  action bound and a controller connected, **THEN** it averages under 0.2 ms
-  a frame. The figure is a proposal; no budget has been shared out between
-  systems yet.
+- [ ] **AC-43** (Logic) **GIVEN** every action bound and a controller
+  connected, **WHEN** 1,000 frames run with input held steady after the first,
+  **THEN** after the first frame this system makes no new memory allocations,
+  reads each connected device once a frame, and sends no event when nothing
+  changed. The time budget for this work is AC-56.
 - [ ] **AC-44** (Logic) **GIVEN** `trig_press` is changed to 0.60 in the data
   and the game restarted with no change to code, **WHEN** the trigger reads
   0.55 and then 0.60, **THEN** the button is up and then down.
+
+**Added at revision, 2026-12-12**
+
+- [ ] **AC-46** (rules 3 and 7, one set of slots, Logic) **GIVEN** defaults,
+  **WHEN** the controller's first slot of `confirm` is set to the right face
+  button, **THEN** `confirm` has the right face button and `back` the bottom
+  face button in Menu, Conversation and Text entry alike, the result names
+  `back` as the action that moved, and `use` in Exploring still has the bottom
+  face button. **WHEN** the context is then Conversation and the right face
+  button is pressed, **THEN** `confirm` fires.
+- [ ] **AC-47** (rule 16, the clock, Logic) **GIVEN** Menu, with Game flow's
+  world clock stopped and the interface clock running, **WHEN** `navigate`
+  down is held for 1.05 s at 60 frames a second, **THEN** it fires 8 times as
+  in AC-15. **WHEN** Capture starts and nothing is pressed, **THEN** it ends 5 s
+  later. **AND** two presses 1 s apart carry press times 1 s apart while the
+  world clock has not moved.
+- [ ] **AC-48** (rule 12, four directions, Logic) **GIVEN** Menu and defaults,
+  **WHEN** the left stick is pushed so that after formula 1 it reads right
+  0.60 and down 0.70, **THEN** `navigate` fires down. **WHEN** it reads right
+  0.70 and down 0.60, **THEN** it fires right. **WHEN** it reads right 0.60 and
+  down 0.60, **THEN** it fires down. **WHEN** the D-pad's up and right are held
+  together, **THEN** it fires up. **GIVEN** down is held, **THEN** the first
+  fire carries `repeat` false and the fire at 0.40 s carries `repeat` true.
+  **WHEN** a held push slides from right-larger to down-larger, **THEN** down
+  fires in that frame with `repeat` false.
+- [ ] **AC-49** (States and Transitions 1, Defeat's phases, Integration)
+  **GIVEN** keyboard and mouse is active and Game flow announces Defeat in its
+  Watching phase, **WHEN** the inputs bound to `attack` and `use` are pressed,
+  **THEN** none fires; **WHEN** Esc is pressed, **THEN** `open_system_menu`
+  fires. **WHEN** Game flow announces Defeat's Menu phase while Enter is held,
+  **THEN** the live context is Menu in that frame, the pointer is free, and
+  `confirm` does not fire until Enter is let go and pressed again.
+- [ ] **AC-50** (rule 18, held inputs after a return, Logic) **GIVEN** W held in
+  Exploring, **WHEN** the window loses focus and regains it with W still held,
+  **THEN** `move` is (0, 0) until W is let go and pressed again. **GIVEN** the
+  left stick held forward, **WHEN** focus returns, **THEN** `move` points
+  forward in that frame. **GIVEN** the active controller disconnects with the
+  bottom face button held, **WHEN** it reconnects with the button still held,
+  **THEN** `use` does not fire until the button is let go and pressed again.
+- [ ] **AC-51** (rule 10, the wheel with the pointer free, Logic) **GIVEN**
+  keyboard and mouse active, Exploring and Left Alt held, **WHEN** the wheel
+  turns one notch down, **THEN** `hero_next` fires once.
+- [ ] **AC-52** (States and Transitions 1, an overlay ended from outside,
+  Logic) **GIVEN** Capture is live over Menu, **WHEN** Game flow changes the
+  base context to Exploring, **THEN** Capture ends as cancelled, nothing is
+  bound and the live context is Exploring in that frame. **GIVEN** Text entry
+  is live over Conversation, **WHEN** the base context changes, **THEN** Text
+  entry ends before the base changes.
+- [ ] **AC-53** (the pointer's Let go state, Integration) **GIVEN** keyboard and
+  mouse active in Exploring with the pointer Looking, **WHEN** the window loses
+  focus, **THEN** the pointer is no longer kept inside the window and moving
+  the mouse changes no `look`. **WHEN** focus returns by a left click, **THEN**
+  the pointer is Looking again and the click fires no `attack`.
+- [ ] **AC-54** (rule 13, `walk_slowly` as a toggle, Logic) **GIVEN**
+  `walk_slowly` set to toggle, **WHEN** Left Shift is pressed and let go once,
+  **THEN** `walk_slowly` stays Down; **WHEN** again, **THEN** it is Up. **GIVEN**
+  it is Down, **WHEN** the context changes to Menu, **THEN** it reports
+  "cancelled" and is Up on return to Exploring.
+- [ ] **AC-55** (rule 11, no smoothing, Logic) **GIVEN** mouse sensitivity 1.0
+  and nothing inverted, **WHEN** the mouse reports 10, 0, 40 and 0 units
+  sideways on four frames in turn, **THEN** look_distance is 10, 0, 40 and 0 on
+  those same frames.
+- [ ] **AC-56** (cost in time, ADVISORY) **GIVEN** the target of 60 frames a
+  second, **WHEN** this system's work is measured as in AC-43, **THEN** it
+  averages under 0.2 ms a frame. ADVISORY until the reference machine is named
+  in the Milestone 1 architecture record (performance budget).
+- [ ] **AC-57** (rules 5 and 7, `delete`, Logic) **GIVEN** defaults and Text
+  entry, **WHEN** Backspace is pressed, **THEN** `delete` fires once. **WHEN**
+  the player tries to clear both keyboard slots of `delete`, **THEN** the
+  second change is refused and the reason names `delete`.
 
 **Not covered by a criterion, and why**
 
@@ -1281,7 +1425,7 @@ answer.
 
 | Question | Owner | Deadline | Resolution |
 |----------|-------|----------|-----------|
-| Can the pinned engine rebind at run time, bind a key by its position, report the letter a keyboard prints on that position, and tell controller makes apart for button pictures? NOT SOURCEABLE: `docs/engine-reference/godot/modules/input.md` does not cover any of the four. Rules 7, 9 and 14 assume yes. | Technical director, in an architecture decision record | Before the first story for this system | Open |
+| Can the pinned engine rebind at run time, bind a key by its position, report the letter a keyboard prints on that position, and tell controller makes apart for button pictures? NOT SOURCEABLE: `docs/engine-reference/godot/modules/input.md` does not cover any of the four. Rules 7, 9 and 14 assume yes. The record is a gate: no story for rules 7, 9 or 14, and no run of AC-17, starts before it. If an answer is no: without run-time rebinding, rule 7 and the bindings screen wait for a custom layer the record must size; without binding by position, rule 14 falls back to QWERTY letters and AC-17 is withdrawn; without the printed letter, prompts show QWERTY letters (the Edge Case under Keyboards); without makes told apart, rule 9's prompts use one neutral family of pictures. | Technical director, in an architecture decision record | Before the first story for this system | Open |
 | Do the starting values in Formulas suit the owner's own controller, mouse and keyboard? None has been measured. | Owner | In the combat room | Open |
 | Does the controller need a direct way to pick a hero? It has none by default; the d-pad is free. | Owner | In the combat room | Open |
 | The art bible (section 7, and section 9 item 6) says every hero plate carries an input glyph. With two act buttons for the hero who is up, a plate needs a mark for who is up instead. Should the art bible change? | Owner and art director | Before the HUD is designed | Decided 2026-12-12 by the HUD's rules 23, 24 and 26: the yoke marks who is up and carries the two act buttons; each plate carries its own pick key where one is bound. The art bible's item is marked. The owner has not ruled |
@@ -1298,3 +1442,11 @@ answer.
 | What does the game's own pointer look like? | Art director | Before the first interface mock-up | Partly resolved 2026-12-12: `design/gdd/interface-foundation.md`, rule 45, proposes a plain worked wedge in Parchment with an Ink keyline. Nothing is drawn. |
 | If the store's software remaps the controller, prompts can be wrong. Is anything to be done? | 44 Store platform integration | When it is designed | Open |
 | Some keyboards cannot report certain three-key holds. Do the defaults work on the owner's keyboard? | Owner | In the combat room | Open |
+| An action in several contexts: one action or one per context? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: one action, one set of slots shared by all its contexts; a clash is checked wherever the two actions share a context (rules 3 and 7). |
+| What are `delete`'s defaults, and is it essential? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: Backspace and Delete; on the controller the left face button, the letter board's erase; essential (rules 5 and 7). |
+| Which clock do press times and this system's timers use? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: the interface clock; world-clock readers convert in the frame they receive a press (rule 16). |
+| Which way does a diagonal `navigate` go? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: four directions, the larger absolute axis wins, vertical on a tie, with a `repeat` flag on each fire (rule 12). |
+| How does a mode with two input contexts, such as Defeat, work? | This document with 6 Game flow | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: a mode may declare phases, each mapped to one context (States and Transitions 1). |
+| Do several wheel notches in one frame give one press or several? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: one press for each notch, none lost (Edge Cases, the mouse wheel). The wheel keeps its Exploring actions while `free_pointer` is held (rule 10). |
+| After the window regains focus or a controller returns, does a held key or stick count? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: keys and buttons wait for a fresh press, sticks count at once (rule 18). |
+| Do the reserved inputs and pointer clicks take binding slots? Is the stick threshold for a button raw or after the dead zone? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: reserved inputs sit outside the slots, a click on a piece is Interface foundation's and no binding, right mouse button is `back`'s slot; `stick_press` (0.30–0.90) and `capture_stick_min` are measured after formula 1 (rules 5, 6, 8; formula 5). |

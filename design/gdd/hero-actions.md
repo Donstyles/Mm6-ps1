@@ -255,7 +255,10 @@ in order, and the first that applies gives the result.
 
 **8. An early press is remembered, briefly.** A press of `attack` or
 `quick_spell` made while nobody is up is kept for `press_memory` (0.15 s on
-the world clock).
+the world clock). The time is counted from the world clock as it stands in
+the frame this system receives the press. Input and bindings stamps presses
+on the interface clock and owns no world time, so that stamp is not used
+here.
 
 - If a hero becomes up within that time, the press is taken in that frame,
   through the checks of rule 7, as if it had just been made.
@@ -358,7 +361,9 @@ in this order:
 1. **Mana.** If the act has a cost, "spend mana" is asked of Heroes and
    party (its rule 8). If it is refused, the act has **fizzled**: nothing
    further happens in this step or the next, and the hand goes to
-   Recovering.
+   Recovering. Not reachable in the first party's data: nothing in
+   Conditions' roster drains mana, and a hero in a wind-up cannot be
+   charged a use (rule 24). It is kept for spells that cost more later.
 2. **The effect.** A strike is built and given to Hits, damage and defence:
    its numbers from the definition, the hero as striker, the side `party`,
    the aim of rule 14, the reason by shape ("blow" for a reach, "shot" for
@@ -555,7 +560,8 @@ nothing.
 - It is refused while that hero's hand is Winding up or Holding.
 - Otherwise it takes effect at once. The next press uses the new act.
 - It costs nothing by itself. A change made from a menu in a fight is
-  charged by rule 24, by the system that makes it.
+  charged by rule 24, by the system that makes it. 22 must charge a weapon
+  swap that way, or a hero may change main act for free between presses.
 
 **26. The world stopped.** Every clock here is the world clock. When the
 level in force is Stopped or Staged, every hand holds still in the middle of
@@ -616,10 +622,24 @@ happens.
   ended, not from the end of the frame. An act therefore takes the same
   world time at any frame rate, to within one frame at the release.
 - Staggers, marks and "hero down" are acted on when they are announced.
-  A hero whose wind-up ends in the same frame as a blow that staggers them
-  has released if the release came first in that frame's order, and is
-  broken if the blow did. Hits, damage and defence's rule 27 says which
-  strikes of a frame come first.
+- **The order between systems in one world frame** (decided 2026-12-12):
+  first this system, its clocks, releases, holds, recoveries and presses
+  as above; then creatures' strikes; then Conditions' stepping, its ticks
+  and its ends (`design/gdd/conditions.md`, rule 24); then movement. Every
+  hero release of a frame is therefore issued before any creature strike
+  of that frame. Creature behaviour's time and order rule
+  (`design/gdd/creature-behaviour.md`, rule 3) states the same order.
+- So a hero whose wind-up ends in the same frame as a blow that would
+  stagger them has released: the strike is issued, no "act broken" is
+  announced, and the stagger then finds a Recovering hand and changes
+  nothing here (rule 20). A hold that falls due in a frame has ended
+  before that frame's blows, so they are not covered.
+- The same holds for Down. What puts a hero Down in a frame (a creature's
+  strike, a condition's tick) comes after that frame's releases, so a
+  hero whose wind-up ends in that frame has released, the strike stands
+  as issued (Hits, damage and defence, rule 27), and the hand then goes
+  to Down (rule 22). Rule 22's "an act in hand is broken" applies to a
+  wind-up that had not yet ended.
 
 **30. What is saved.** Nothing. A hand is not kept across a save. When a
 party is built, from a new game or from a save, every Standing hero's hand
@@ -632,16 +652,22 @@ first party (Heroes and party, rule 22) has these eight acts. They are
 stand-in content for the combat room, and every figure is a first value to
 be tuned there. The names are placeholders for the writer.
 
-| Hero | Slot | `id` | What it is | Wind-up | Hold | Recovery | Mana |
-|------|------|------|------------|---------|------|----------|------|
-| Aldith, Warden | Main | `cut` | A sword cut | 0.45 | 0 | 1.3 | 0 |
-| Aldith, Warden | Second | `stand_over` | The shield, raised over the party | 0.25 | 3.0 | 1.0 | 0 |
-| Corm, Hewer | Main | `hew` | One great blow | 1.1 | 0 | 1.8 | 0 |
-| Corm, Hewer | Second | `sweep` | A wide stroke through everything in front | 0.8 | 0 | 1.6 | 0 |
-| Wenna, Outrider | Main | `loose` | An arrow | 0.5 | 0 | 0.9 | 0 |
-| Wenna, Outrider | Second | `hamstring` | A low arrow that hobbles | 0.7 | 0 | 1.6 | 0 |
-| Tobin, Scrivener | Main | `rap` | A blow with the staff | 0.5 | 0 | 1.2 | 0 |
-| Tobin, Scrivener | Second | `kindle` | A spell: fire that bursts where it is sent | 1.0 | 0 | 1.6 | 8 |
+| Hero | Slot | `id` | What it is | `look` | Wind-up | Hold | Recovery | Mana |
+|------|------|------|------------|--------|---------|------|----------|------|
+| Aldith, Warden | Main | `cut` | A sword cut | `swing_light` | 0.45 | 0 | 1.3 | 0 |
+| Aldith, Warden | Second | `stand_over` | The shield, raised over the party | `ward` | 0.25 | 1.5 | 1.0 | 0 |
+| Corm, Hewer | Main | `hew` | One great blow | `swing_heavy` | 1.1 | 0 | 1.8 | 0 |
+| Corm, Hewer | Second | `sweep` | A wide stroke through everything in front | `swing_wide` | 0.8 | 0 | 1.6 | 0 |
+| Wenna, Outrider | Main | `loose` | An arrow | `bow` | 0.5 | 0 | 0.9 | 0 |
+| Wenna, Outrider | Second | `hamstring` | A low arrow that hobbles | `bow` | 0.7 | 0 | 1.6 | 0 |
+| Tobin, Scrivener | Main | `rap` | A blow with the staff | `staff` | 0.5 | 0 | 1.2 | 0 |
+| Tobin, Scrivener | Second | `kindle` | A spell: fire that bursts where it is sent | `cast` | 1.0 | 0 | 1.6 | 8 |
+
+Each row's `name_key` is `act.<id>.name`. The `look` words are Combat
+presentation and feedback's rule 9. `is_spell` is yes for `kindle` only.
+`stand_over`'s hold was 3.0 s in the first draft; 1.5 s is the first value
+so that a cover begun early or late costs a blow (Open Questions), and 3.0 s
+is the figure to test upward from in the combat room.
 
 Their strikes. Every strike is of the kind `bodily`, harms the side
 `hostile`, and rolls quality unless the table says otherwise.
@@ -658,6 +684,10 @@ Their strikes. Every strike is of the kind `bodily`, harms the side
 
 - `stand_over` has the effect `cover` and no strike.
 - Every act's `feet` is 1.0.
+- A strike field the table leaves out takes Hits, damage and defence's
+  default (its rules 5 and 7): ignores armour no, ignores wards no, falls
+  on `one`, and a reach's height band 0 to 2.2 m. The "Else" column lists
+  only the exceptions.
 - `kindle` is `bodily` harm that ignores armour because no other kind of
   harm exists until Spells and schools adds its own (Hits, damage and
   defence, rule 18). When it does, this row changes.
@@ -747,7 +777,7 @@ one in the systems index today (see Dependencies).
 
 | System | Sends in | Takes out | Rule |
 |--------|----------|-----------|------|
-| 1 Input and bindings | `attack`, `quick_spell`, `hero_previous`, `hero_next`, `hero_pick_1` to `hero_pick_4`: pressed, with times, in the order they happened | Nothing | 7, 8, 9, 10, 29 |
+| 1 Input and bindings | `attack`, `quick_spell`, `hero_previous`, `hero_next`, `hero_pick_1` to `hero_pick_4`: pressed, with times on the interface clock (not used here: rule 8), in the order they happened | Nothing | 7, 8, 9, 10, 29 |
 | 2 Party movement and camera | The party body's place and facing; the view line and the view's own point | A modifier on `party_walk_speed`, through Heroes and party, only for an act whose `feet` is below 1.0 | 14, 19 |
 | 6 Game flow * | The world clock; whether the world is Running | Nothing | 2, 12, 24, 26 |
 | 7 Heroes and party | Standing or Down; "hero down", "hero raised"; each hero's slot and name; final Quickness, as edge; "party ready" | "Spend mana"; one stat, `haste`, added to its catalogue; the modifier of rule 19 | 3, 13, 16, 19, 22, 27, 30 |
@@ -755,6 +785,7 @@ one in the systems index today (see Dependencies).
 | 10 Conditions | Whether a hero carries `no_acts` or `no_spells`; "mark gained", "mark lost" | A request to lay the condition a hit carries, with the hit's entry and the strike's shape | 3, 7, 18, 20, 21 |
 | 11 Spells and schools | Act definitions for spells; which spell is a hero's second act | The running of those acts; the refusal `hushed` | 6, 11, 25 |
 | 12 Creature behaviour * | Nothing | Announcements, if a creature is to answer what a hero is doing. It may reuse the shape of an act definition for its own creatures; that is its choice | 28 |
+| 13 Creature roster and threat reading * | Nothing | Every first act's harm range, jolt and wind-up, read from rule 31 to set creatures against them | 31 |
 | 17 Villain encounters | Nothing | Announcements | 28 |
 | 18 Skills and masters | Act definitions for skills; which skill is a hero's second act | The running of those acts | 6, 11, 25 |
 | 22 Items, equipment and inventory | Act definitions for weapons and things that are used; which weapon gives a hero's main act; a charge for each use from a menu | Whether the charge was accepted | 6, 11, 24, 25 |
@@ -797,7 +828,8 @@ The haste_base formula is defined as:
 | haste_per_edge | int | 2–6 | data file | Percentage points of haste for each point of edge. First value 4 |
 | quickness_edge | int | -3–22 | calculated | The edge of the hero's final Quickness: Heroes and party's formula 2, `floor((Quickness − 10) / 4)` |
 
-**Output Range:** -12 to 88 before the stat's limits; the stat `haste` is
+**Output Range:** -12 to 88 at the first value of 4; across the knob's range
+of 2 to 6, -18 to 132. Both are before the stat's limits; the stat `haste` is
 then held between `haste_min` (-50) and `haste_max` (50) by Heroes and
 party, after modifiers. A natural Quickness of 50, the most a hero can
 train to, gives 40.
@@ -875,7 +907,8 @@ The feet_percent formula is defined as:
 
 **Output Range:** -70 to 0, a whole percentage. It becomes one percentage
 modifier on `party_walk_speed` with the stack key `act_feet` (rule 19). At
-0 no modifier is added at all.
+0 no modifier is added at all, and that includes a `feet` just below 1.0
+whose result rounds to 0.
 **Example:** `feet` 0.75 gives **-25**: the party walks at 3.75 m/s through
 that wind-up, from a base of 5.0. `feet` 0.3 gives -70, which would be 1.5
 m/s, exactly Party movement and camera's `walk_speed_min`; with a Hobbled
@@ -894,7 +927,7 @@ The act_cycle formula is defined as:
 | hold | float | 0–10.0 s | data file | The definition's `hold` |
 | recovery_time | float | 0.3–8.0 s | calculated | Formula 2 |
 
-**Output Range:** 0.45 to 21 s. In the first room, 1.36 to 4.29 s.
+**Output Range:** 0.45 to 21 s. In the first room, 1.36 to 2.9 s.
 **Example:** Corm's `hew`, landed: 1.1 + 0 + 1.8 = **2.9 s** from the press
 to ready again.
 
@@ -943,7 +976,7 @@ that harm divided by formula 5's time.
 | `hamstring` | 4, none | 1.54 s | 2.24 s | 4 to 6, 5, and Hobbled | 2.2 | 2.24 s |
 | `rap` | 0, -2 | 1.20 s | 1.70 s | 2 to 4, 3 | 1.8 | 2.00 s for nothing |
 | `kindle` | 0, none | 1.60 s | 2.60 s | 18 to 26, 22, on each of up to six, past armour | 8.5 on each | 2.60 s and 8 mana |
-| `stand_over` | -4, none | 1.04 s | 4.29 s | None | None | Covers for 3.0 s of every 4.29: 70% of the time if used without pause |
+| `stand_over` | -4, none | 1.04 s | 2.79 s | None | None | Covers for 1.5 s of every 2.79: 54% of the time if used without pause |
 
 How to read it:
 
@@ -956,7 +989,9 @@ How to read it:
   creature and beats everything against three, for 8 of Tobin's 66 mana:
   eight castings between rests. `rap` is what he has when it is gone.
 - **The Warden trades harm for the others' health.** Every `stand_over` is
-  two cuts not made.
+  about one and a half cuts not made. With cover up only about half the
+  time, a cover pressed early or late misses the blow, so the press must
+  answer the tell.
 - These figures say nothing about whether a fight is too easy or too hard.
   That needs creatures' health and harm from 13, and the combat room.
 
@@ -1055,9 +1090,10 @@ formulas above as written in this file.
 
 - **If a blow staggers a hero whose hand is Ready or Recovering**: nothing
   happens in this system. The blow's harm was its whole cost.
-- **If a hero is staggered in the frame their wind-up ends**: whichever
-  came first in that frame's order stands (rule 29). If the release came
-  first, the act happened. If the blow did, it is broken.
+- **If a hero is staggered, or goes Down, in the frame their wind-up
+  ends**: the release stands (rule 29). Hero releases come before
+  creatures' strikes in every frame, so the strike is issued, nothing is
+  broken, and the stagger then finds a Recovering hand.
 - **If a hero gains `no_acts` while Recovering**: the recovery goes on. The
   hero is ready again when both the recovery and the mark are over,
   whichever lasts longer.
@@ -1083,9 +1119,9 @@ formulas above as written in this file.
 - **If a blow lands on the covering hero and staggers them**: the hero took
   that blow. The hold is then broken (rule 20) and the next blow is not
   covered.
-- **If a hold ends in the same frame as a blow**: the hero is covering for
-  that blow if the hold had not yet ended when Hits, damage and defence
-  chose who takes it (rule 29's order).
+- **If a hold ends in the same frame as a blow**: the hold ends first
+  (rule 29's order), so that blow is not covered and falls where chance
+  puts it.
 - **If a blow falls on `all`**: cover does not change it. Every Standing
   hero takes it.
 
@@ -1110,7 +1146,7 @@ formulas above as written in this file.
   at whatever is in front, and then nobody can act for a second or more.
   No rule forbids it and none rewards it. A press with nobody ready gains
   nothing (rule 8).
-- **Covering without pause**: Aldith can hold `stand_over` for 70% of the
+- **Covering without pause**: Aldith can hold `stand_over` for 54% of the
   time (the yardstick). It costs every cut she would have made, it does
   nothing against a blow that falls on `all`, and a heavy blow breaks it.
   Whether that is still too safe against a pack of light biters is a
@@ -1141,7 +1177,7 @@ index and are for the next mapping pass to take or refuse.
 | 7 Heroes and party | This depends on it | Hard. Standing and Down, slots, "spend mana", Quickness as edge, the stat catalogue and the building step (`design/gdd/heroes-and-party.md`, rules 4, 6, 8, 9, 12 to 16, 19, 20 and 22). |
 | 9 Hits, damage and defence | This depends on it | Hard. Takes every strike, answers with the list of hits, announces a stagger, honours cover (`design/gdd/hits-damage-and-defence.md`, rules 5 to 9, 14, 21, 26 and 27). |
 | 10 Conditions | This depends on it | Hard. The marks `no_acts` and `no_spells`; the call to lay what a hit carries (`design/gdd/conditions.md`, rules 5, 6, 14, 15 and 18). |
-| 6 Game flow | This depends on it | Hard. Every clock here is the world clock, and a use from a menu is its rule 14 (`design/gdd/game-flow.md`, rules 4, 5, 7 and 14). Game flow's document calls the clock "a rule on each document, not a new dependency in the index", so the index does not list it. |
+| 6 Game flow | This depends on it | Hard. Every clock here is the world clock, and a use from a menu is its rule 14 (`design/gdd/game-flow.md`, rules 4, 5, 7 and 14). The index lists it. |
 | 29 Interface foundation | This depends on it | Soft. Names and reasons come from text keys in a new group, `act.` (`design/gdd/interface-foundation.md`, rule 32). *Proposed.* |
 | 36 Sound playback and mix | Neither depends on the other | This system plays nothing. Its cues are requirements that 30 and 31 turn into definitions and ask for (`design/gdd/sound-playback-and-mix.md`, rules 5, 10, 20 and 21). |
 | 11 Spells and schools | It depends on this | Hard. A spell is cast as an act: it supplies the definition and this system runs it. |
@@ -1151,7 +1187,8 @@ index and are for the next mapping pass to take or refuse.
 | 30 HUD | It depends on this | Hard. Shows each hand's state, who is up and what a press would do. |
 | 31 Combat presentation and feedback | It depends on this | Hard. Draws what an act leaves in the world (the arc, the arrow, the ring of a burst) and asks for the sounds. It draws no hero and no weapon (its rule 5). |
 | 41 Onboarding | It depends on this | Soft. Teaches who is up and the two buttons. |
-| 12 Creature behaviour | It depends on this | Soft. Its document (2026-12-12) hears "Act released" as a noise and reads nothing else of what a hero is doing; a creature's act has its own shape there. |
+| 12 Creature behaviour | It depends on this | Soft. Its document (2026-12-12) hears "Act released" as a noise and reads nothing else of what a hero is doing; a creature's act has its own shape there. Its yardstick sets the first party's wind-ups against each creature's opening. Its time and order rule must match rule 29's order between systems in a frame. |
+| 13 Creature roster and threat reading | It depends on this | Soft. Reads every first act's harm range, jolt and wind-up to set creatures' health and footing against them (`design/gdd/creature-roster-and-threat-reading.md`, its table of what each first act does to each kind). |
 | 32 Hero menus | It depends on this | Soft. Shows what is in each hero's two slots. *Proposed.* |
 | 26 World state and object identity, 27 Save and load | Neither depends on the other | This system saves nothing (rule 30). Covered by the index's rule that every system's document says what it saves. |
 
@@ -1177,14 +1214,14 @@ the formulas, with the pairs that work together named in both rows.
 | `haste_max` (Design) | 50 | 30–60 | Recoveries can shrink to the floor on many acts | Gear and blessings that add haste stop paying early. Works together with `haste_per_edge` and `recovery_floor` |
 | `haste_min` (Design) | -50 | -75–-25 | A slowing condition barely shows | A slowed hero is nearly out of the fight |
 | `recovery_floor` (Design) | 0.3 s | 0.2–0.5 | Haste is wasted on quick acts | A hand can act several times a second, and timing gives way to pressing. Works together with `haste_max` |
-| `recovery_cap` (Design) | 8.0 s | 6.0–12.0 | One whiff with a slow weapon can take a hand out for most of a fight | Heavy acts cannot be made to cost what they should. Kept equal to Conditions' `hero_bar_time_max` on purpose |
+| `recovery_cap` (Design) | 8.0 s | 6.0–12.0 | One whiff with a slow weapon can take a hand out for most of a fight | Heavy acts cannot be made to cost what they should. Kept equal to Conditions' `hero_bar_time_max` on purpose. Never below `recovery_max`: the start-up check refuses the pair |
 | `rise_time` (Design) | 3.0 s | 1.0–6.0 | A raised hero is a spectator; raising in a fight is not worth it | Being knocked down costs nothing (Heroes and party's concern) |
 | `menu_use_time` (Design) | 2.0 s | 0–5.0 | The pack is useless in a fight | At 0 a use is free and stopping the world to drink is the best move in every fight. Works together with `menu_use_limit` |
 | `menu_use_limit` (Design) | 4.0 s | 0–10.0 | Many uses in one pause | At 0 only a Ready hero may use anything. Works together with `menu_use_time` |
 | `wind_up_min` (Limit) | 0.15 s | 0.10–0.25 | Quick acts cannot be defined | An act with no readable wind-up: nothing to time, and no pose to hold |
 | `wind_up_max` (Limit) | 3.0 s | 2.0–5.0 | A hand is committed for longer than any tell lasts | Heavy acts cannot be defined |
 | `act_hold_max` (Limit) | 10.0 s | 5.0–20.0 | A cover could last a whole fight | Long covers cannot be defined |
-| `recovery_max` (Limit) | 6.0 s | 4.0–8.0 | One act alone reaches `recovery_cap` | Heavy acts cannot be defined |
+| `recovery_max` (Limit) | 6.0 s | 4.0–8.0 | One act alone reaches `recovery_cap` | Heavy acts cannot be defined. Never above `recovery_cap`: the start-up check refuses the pair |
 | `feet_scale_min` (Limit) | 0.3 | 0.3–0.6 | Slowing acts hardly slow | Below 0.3 a single act would press on `walk_speed_min`, which is Party movement and camera's floor and not this system's to test |
 | `max_act_definitions` (Limit) | 512 | 128–2048 | A mistake that makes rows without end is caught later | Real content is refused |
 
@@ -1195,7 +1232,7 @@ ranges to stay inside when tuning one, and what each figure is for.
 |--------|------------|------------|----------------|
 | `wind_up` | 0.25 to 1.1 s | 0.2–1.5 s for heroes' ordinary acts | How far ahead the player must decide. It must be tuned against creatures' tells (12 and 13): a wind-up longer than every opening can never be landed on purpose |
 | `recovery` | 0.9 to 1.8 s | 0.6–3.0 s | The hero's tempo, and how long the party is without that hand |
-| `hold` (cover) | 3.0 s | 1.5–5.0 s | How exact the timing of a cover must be. Works together with the act's `recovery`: the two set what share of the time a cover can be up |
+| `hold` (cover) | 1.5 s (3.0 s to test upward from) | 1.5–5.0 s | How exact the timing of a cover must be. Works together with the act's `recovery`: the two set what share of the time a cover can be up |
 | `whiff_scale` | 1.25 for a reach | 1.0–1.5 | How much worse a miss is than a hit. At 1.0 a whiff costs only the act |
 | `feet` | 1.0 everywhere | 0.5–1.0 | Whether the party can walk away at full speed while an act winds up |
 | `mana_cost` | 8 for `kindle` | 3–20 against a pool of 66 | How many castings there are between rests |
@@ -1262,7 +1299,7 @@ that decision.)
 | Act released, and it lands | The shape goes hollow in one frame. The blow's trace in the world: an arc in front of the party for a reach, the thing that flies for a shot, the ring filled for a burst. The hit itself is shown by Hits, damage and defence's requirements | A release sound for the `look`, at the hero's slot | High |
 | Act released, and it whiffs | The same trace, with nothing struck. The hollow shape stays longer, because the recovery is longer | A release sound that plainly cuts air: its own sound, not the hit's sound without the hit | High. The player must learn the price |
 | Act released, and it fizzles | The shape goes hollow. The message line says why ("Tobin has not the mana") | A short dull cue | Medium |
-| A hold begins (cover) | The shape shows held: full, with a doubled edge. A shield sign stands over the row of plates for as long as the hold lasts (the HUD, rule 25, 2026-12-12: over the covering hero's plate, which says who takes the blow) | A shield raised, at the hero's slot | High |
+| A hold begins (cover) | The shape shows held: the HUD's Held look, the lozenge solid with its collar standing round it (HUD, rule 19). A shield sign stands over the row of plates for as long as the hold lasts (the HUD, rule 25, 2026-12-12: over the covering hero's plate, which says who takes the blow) | A shield raised, at the hero's slot | High |
 | A covered blow is taken | The covering hero's plate takes the hit as any plate does; the shield sign steps once | A blow on a shield, in place of a blow on a body | High. It is the proof that the cover worked |
 | A hold ends | The shield sign is gone in one frame; the shape goes hollow | A short lowering sound | Medium |
 | Act broken | The fill stops where it was and the shape goes notched for the whole recovery | A break cue that cannot be mistaken for a release | Highest. It is the price being paid |
@@ -1343,7 +1380,7 @@ recalled.
 
 | Moment | What sells it |
 |--------|---------------|
-| A heavy blow lands in an opening | The long wind-up sound resolving on the hit, the telling blow's mark from Hits, damage and defence, and, if 31 asks for it, a moment of slowed world (Game flow, rule 7). The hands slow with the world, so nothing is unfair |
+| A heavy blow lands in an opening | The long wind-up sound resolving on the hit, the telling blow's mark from Hits, damage and defence, and, if 31 asks for it, a moment of slowed world (Game flow, rule 7). The hands slow with the world, and so do the wind-up sounds, which follow the world clock in a slowed moment so that each still ends on its release (31's rules 11 and 48), so nothing is unfair |
 | The shield takes the blow | The sound of a blow on a shield where the player expected a cry. The covered hero's plate does not move at all |
 | A spell is broken | The casting sound cut off mid-rise by the break cue. No mana lost: the plate's magic bar does not move, and the player should notice that it did not |
 | The fourth hand comes ready | Four different ready cues over a few seconds are the party's breathing. A player who knows them can fight with their eyes on the room |
@@ -1374,7 +1411,8 @@ first three are the concept's go or no-go test for Pillar 4.
 - After 15 minutes, a tester asked "who is up?" with the plates covered
   answers correctly in at least 4 of 5 tries, from the cues alone.
 - Testers on a controller and on mouse and keyboard do about as well as
-  each other on both of the above.
+  each other on both of the above: within 15 percentage points of each
+  other on the first, and within one try in five on the second.
 - No tester describes waiting for a hand as "waiting for a cooldown".
 - No tester reports a press that "did nothing" without being able to say
   why.
@@ -1468,8 +1506,9 @@ the plates, and a player who cannot spare a glance can hear the party.
 | Which weapon gives which act; what a use from a menu is | 22 Items, equipment and inventory (not yet written) | Its weapons and its things that are used | Ownership handoff |
 | Spells as acts; kinds of harm beyond `bodily`; acts that mend or cure | 11 Spells and schools (not yet written) | Its spells | Ownership handoff |
 | Skills as acts | 18 Skills and masters (not yet written) | Its skills | Ownership handoff |
-| Creatures' tells, which wind-ups must be tuned against | 12 Creature behaviour and 13 Creature roster and threat reading (not yet written) | Their tells and openings | Rule dependency |
-| The plates, the reason line, the aim mark | 30 HUD (not yet written) | Its hero plate | Ownership handoff |
+| Creatures' tells, which wind-ups must be tuned against; the order between systems in a frame | `design/gdd/creature-behaviour.md` | Its yardstick of each opening against the first party's wind-ups; its time and order rule | Rule dependency |
+| What each first act does to each kind of creature | `design/gdd/creature-roster-and-threat-reading.md` | Its table of the first party's acts against each kind | Data dependency |
+| The plates, the action shape and its Held look, the shield sign, the reason line, the aim mark | `design/gdd/hud.md` | Rules 19 to 21 and 25 | Ownership handoff |
 | Traces and every sound of an act; the list of `look` words | `design/gdd/combat-presentation-and-feedback.md` | Its rule 9 (the looks); rules 11 to 22 (the wind-up sound built to the act's length, the slot, the arc, the arrow, the ring, the whiff, the fizzle, the break, the ready cue); rule 46 (the sounds) | Ownership handoff |
 
 ## Acceptance Criteria
@@ -1524,8 +1563,8 @@ criteria.
 - [ ] **AC-07** (rules 5, 21 and 22, Integration, with Heroes and party and
   Conditions) **GIVEN** Aldith up and Corm ready, **WHEN** Aldith's health
   is set to 0, **THEN** Corm is up in that frame. **GIVEN** the same,
-  **WHEN** Dazed is laid on Aldith by a solid reach blow of harm 0 from a
-  stand-in creature, **THEN** Corm is up in that frame and a pick of Aldith
+  **WHEN** Dazed is laid on Aldith by a solid reach blow of harm 1 to 2 and
+  jolt 0 from a stand-in creature, **THEN** Corm is up in that frame and a pick of Aldith
   is refused with `not_ready`.
 
 **Presses**
@@ -1621,8 +1660,9 @@ criteria.
   to within the turning of one frame.
 - [ ] **AC-25** (rules 15 and 23, Integration, with Hits, damage and
   defence) **GIVEN** Aldith up, **WHEN** `quick_spell` is pressed, **THEN**
-  she is covering from 0.25 s to 3.25 s and not before or after. **WHEN**,
-  in that time, four blows that fall on `one` touch the party with the
+  she is covering from 0.25 s to 1.75 s and not before or after. **WHEN**,
+  in that time, four blows that fall on `one`, each of jolt 0, touch the
+  party with the
   rolls for "which hero" supplied to choose each of the four heroes in
   turn, **THEN** all four land on Aldith. **THEN** she is ready 1.04 s
   after the hold ends.
@@ -1675,7 +1715,8 @@ criteria.
   staggered, **THEN** this system announces nothing, his hand's state is
   unchanged and the recovery ends when it would have.
 - [ ] **AC-33** (rules 20 and 21, Integration, with Conditions) **GIVEN**
-  Corm 0.5 s into `hew`, **WHEN** Dazed is laid on him at rank 1 for 3.0 s,
+  Corm 0.5 s into `hew`, **WHEN** Dazed is laid on him at rank 1 for 3.0 s
+  by a solid reach blow of harm 1 to 2 and jolt 0 from a stand-in creature,
   **THEN** the act is broken with the cause barred; his hand is Ready 1.8 s
   later; he is not ready then; and "hero ready" is announced 3.0 s after
   the laying and not before. **GIVEN** a test act with a recovery of 5.0 s
@@ -1770,9 +1811,9 @@ criteria.
   mana he had.
 - [ ] **AC-48** (rule 31 and formula 5, Logic) **GIVEN** the starting data, **WHEN** the
   list of act definitions is read, **THEN** it holds the eight rows of rule
-  31 with those figures, each passes rule 11, each hero's two slots hold
+  31 with those figures and `look` words, each passes rule 11, each hero's two slots hold
   the two rows named for that hero, and the whole time of each act when it
-  lands (formula 5) is 1.802, 4.29, 2.9, 2.4, 1.364, 2.236, 1.7 and 2.6 s
+  lands (formula 5) is 1.802, 2.79, 2.9, 2.4, 1.364, 2.236, 1.7 and 2.6 s
   in the table's order.
 - [ ] **AC-49** (rule 31, Integration, with Hits, damage and defence)
   **GIVEN** three stand-in creatures inside 2.2 m and 80° of the party's
@@ -1787,12 +1828,13 @@ criteria.
   frame in which Input and bindings delivers `attack`.
 - [ ] **AC-51** (with 30 HUD and 31 Combat presentation and feedback,
   Integration) **GIVEN** the game running at 60 frames a second, **WHEN**
-  `attack` is pressed, **THEN** the plate's shape, the portrait or the
-  wind-up sound has changed within 3 frames. This criterion waits on 30 and
+  `attack` is pressed, **THEN** the plate's shape, the portrait and the
+  wind-up sound have each changed within 3 frames. This criterion waits on 30 and
   31.
 - [ ] **AC-52** (Visual/Audio Requirements, Visual, with 30 HUD) **GIVEN**
-  the six looks of the action-state shape, **WHEN** a picture of each is
-  turned to grey, **THEN** all six can still be told apart, and the wind-up
+  the looks of the action shape (HUD, rule 19), **WHEN** a picture of each
+  is turned to grey, **THEN** no two share an outline and every pair
+  differs in more than 20% of their pixels, and the wind-up
   fill is full on the frame of the release in a recording stepped frame by
   frame. This criterion waits on 30.
 - [ ] **AC-53** (UI Requirements, UI, with 30 HUD) **GIVEN** Tobin up with
@@ -1800,10 +1842,27 @@ criteria.
   carries the sign for "up" and the two glyphs, the glyph for `quick_spell`
   has the Unavailable look, and pressing it shows a reason that names Tobin
   and his mana. This criterion waits on 30.
-- [ ] **AC-54** (performance, Integration) **GIVEN** four heroes in acts
-  and eight presses delivered in one frame, **WHEN** the frame is measured
-  on the reference machine, **THEN** this system's work takes no more than
-  0.1 ms. NOT ASSESSED: the project has no reference machine yet.
+- [ ] **AC-54** (performance, work, Integration) **GIVEN** four heroes in
+  acts and eight presses delivered in one frame, **WHEN** that frame is
+  run with counters in the test, **THEN** this system makes no allocation
+  in the frame, visits each hero's hand once while moving the clocks, and
+  takes each press once; and the frame's time is recorded in
+  `production/qa/evidence/` for the technical director to set a budget
+  from.
+- [ ] **AC-55** (performance, time, Integration; ADVISORY until the
+  reference machine is named in the Milestone 1 architecture record
+  (performance budget)) **GIVEN** the frame of AC-54, **WHEN** it is
+  measured on the reference machine, **THEN** this system's work takes no
+  more than 0.1 ms.
+- [ ] **AC-56** (rule 29, Integration, with Hits, damage and defence and
+  Creature behaviour) **GIVEN** Corm Winding up `hew` with a `footing` of
+  30, and a stand-in creature whose solid blow of jolt 70 lands on him in
+  the very frame his wind-up ends, **WHEN** that frame runs, **THEN**
+  Corm's strike is issued, no "act broken" is announced, and he is then
+  staggered with his hand Recovering for the ordinary 1.8 s. **GIVEN**
+  Aldith whose `stand_over` hold falls due in the frame a blow that falls
+  on `one` touches the party, with the roll supplied to choose Tobin,
+  **THEN** the blow lands on Tobin.
 
 **What the QA lens found**
 
@@ -1820,14 +1879,13 @@ criteria.
 - AC-37 and AC-38 call "charge a use" directly, because Items, equipment
   and inventory is not written. Its document should carry its own copy.
 - AC-51, AC-52 and AC-53 depend on the HUD and on Combat presentation and
-  feedback, which do not exist yet. They are written here because the
-  rules fail without them.
-- AC-54 cannot be run today.
-- Rule 29's order between this system's clocks and a blow resolved in the
-  same frame (Edge Cases, "staggered in the frame their wind-up ends") has
-  no criterion: the order in which the engine runs the two systems is not
-  decided, and the engine reference has no page to source it from. It is
-  in Open Questions.
+  feedback. Both documents are written (2026-12-12); the criteria wait on
+  them being built.
+- AC-54 counts work and can be run today. AC-55 holds the time budget and
+  is advisory until the reference machine is named.
+- Rule 29's order between systems in a frame (Edge Cases, "staggered, or
+  goes Down, in the frame their wind-up ends") is tested by AC-56. How the
+  engine is made to keep that order is still open.
 - The Feel Acceptance Criteria are playtest questions and are not counted
   here. They carry the concept's go or no-go.
 - Nobody but the authoring agent has read these criteria.
@@ -1847,14 +1905,14 @@ until the owner overrules it.
 | **Mana is spent when the spell goes off, not when it is begun** (rule 13). A broken spell costs its time and no mana. | Owner | Before the combat room is built | Decided here. Stands until overruled |
 | **A swing at empty air costs a quarter more recovery** (rule 17). | Owner | In the combat room | Decided here: `whiff_scale` 1.25 for a reach. Stands until overruled |
 | **A press with nobody ready is remembered for 0.15 s and costs nothing** (rule 8). This answers Input and bindings' two open questions on early presses. | Owner | In the combat room | Decided here. Stands until overruled |
-| **Cover is the heroes' only guard** (rule 23): one press, three seconds, the Warden takes every blow meant for one hero. No block, parry or dodge. This answers Hits, damage and defence's question "Do heroes get a guard?" | Owner | In the combat room | Decided here. Stands until overruled |
+| **Cover is the heroes' only guard** (rule 23): one press, one and a half seconds (three in the first draft; see the revision lines below), the Warden takes every blow meant for one hero. No block, parry or dodge. This answers Hits, damage and defence's question "Do heroes get a guard?" | Owner | In the combat room | Decided here. Stands until overruled |
 | **Getting up costs three seconds; a draught from the pack in a stopped world costs two, and three draughts are the most** (rules 22 and 24). | Owner | Before 22 Items, equipment and inventory is designed | Decided here. Stands until overruled |
 | **Nothing about a hand is saved** (rule 30). Loading a game makes every Standing hero ready. | Owner; 27 Save and load | When 27 is designed | Decided here. Stands until overruled |
-| Creative director's concern (4): is cover too safe? Aldith can hold it for 70% of the time. Against a pack of light biters every bite would land on 108 health behind 4 armour. Against a blow that falls on `all`, or one heavy enough to stagger her, it does little. This is also Hits, damage and defence's question whether cover is enough for the Warden to protect the others. | Game designer | In the combat room | Open. The knobs are the act's hold and recovery |
+| Creative director's concern (4): is cover too safe? Aldith can hold it for 54% of the time (70% with the first draft's 3.0 s hold). Against a pack of light biters every bite would land on 108 health behind 4 armour. Against a blow that falls on `all`, or one heavy enough to stagger her, it does little. This is also Hits, damage and defence's question whether cover is enough for the Warden to protect the others. | Game designer | In the combat room | Open. The knobs are the act's hold and recovery |
 | Creative director's concern (1): is walking backwards while shooting too strong, and is `loose` the "quick safe attack" that Pillar 4's design test argues against? It does not slow the feet, because the concept's core loop is to "strafe around a pack" while acting. Hits, damage and defence carries the same concern for every blow. | Game designer; 12 and 13 | In the combat room | Open. The first knob to try is `feet` on shots (rule 19) |
-| Creative director's concern (2): does waiting for the moment beat pressing as soon as a hand is ready? This document makes a hero's act timeable and gives three prices for a bad moment (rules 12, 17 and 20). Whether they are enough depends on creatures' tells, openings and blows. If pressing at once is as good, Pillar 4 is not delivered, whatever this document says. | 12 Creature behaviour and 13 Creature roster and threat reading; game designer | When each is designed, then in the combat room: it is the go or no-go | Open |
+| Creative director's concern (2): does waiting for the moment beat pressing as soon as a hand is ready? This document makes a hero's act timeable and gives three prices for a bad moment (rules 12, 17 and 20). Whether they are enough depends on creatures' tells, openings and blows. If pressing at once is as good, Pillar 4 is not delivered, whatever this document says. | 12 Creature behaviour and 13 Creature roster and threat reading; game designer | In the combat room: it is the go or no-go | Open. Both documents are written (2026-12-12) and give tells, openings and creatures' health against these acts; only the room can answer |
 | Creative director's concern (3): rule 24 bounds and prices stopping the world to use things in a fight, but does not remove it, while the anti-pillar says "Fights are always real time". Should a use from a menu be refused outright while enemies are near? That needs a notion of being in a fight, which Game flow's rule 13 does not give. | Owner; 22 Items, equipment and inventory | When 22 is designed | Open |
-| Are the first wind-ups right against the creatures' tells? A wind-up longer than every opening can never be landed on purpose; one much shorter makes the tell not matter. | 12 Creature behaviour and 13 Creature roster and threat reading | When each is designed, then in the combat room | Open |
+| Are the first wind-ups right against the creatures' tells? A wind-up longer than every opening can never be landed on purpose; one much shorter makes the tell not matter. | 12 Creature behaviour and 13 Creature roster and threat reading | In the combat room | Partly answered 2026-12-12: Creature behaviour's yardstick sets every first wind-up against each opening; every act fits the slow creature's charge, and only the quick ones fit the darter's bite. Still to be tried in the combat room |
 | Can a controller aim a shot or an aimed burst as well as a mouse? The concept's go or no-go asks that the controller score "about as well". No aim help is designed here. If one is needed, a wider shot radius on the controller is the first thing to try. | Game designer; ux-designer | In the combat room | Open |
 | Does the player need a small echo of the four hands near the middle of the picture, or an aim mark that is always shown? The art bible leaves the first to the combat room. | 30 HUD; art director | When 30 is designed, then in the combat room | Decided 2026-12-12 by the HUD's rules 32 and 35: no echo of the hands, and an aim mark only while a press would aim, with "Always" as an option. Still to be tried in the combat room |
 | A third kind of effect: an act that mends, cures or blesses the party, and how the player says which hero it falls on with two buttons and no pointer. The list of effects is closed at two until this is answered. | 11 Spells and schools, with this document | When 11 is designed | Open |
@@ -1863,12 +1921,18 @@ until the owner overrules it.
 | Does a creature read a hero's wind-up, to step out of a slow blow as the party steps out of a creature's? This system announces every act; whether anything listens is not decided. | 12 Creature behaviour | When it is designed | Answered 2026-12-12 by Creature behaviour: no. A creature hears "Act released" as a noise (its rule 7) and reads nothing else of what a hero is doing. 17 Villain encounters may decide otherwise for a villain |
 | Should a quick button exist for using a thing from the pack as an act, with a wind-up of its own, in place of stopping the world? Input and bindings lists "quick use of an item" as not yet an action. | 22 Items, equipment and inventory; 1 Input and bindings | When 22 is designed | Open |
 | A slower world as an option for players who need more time: Game flow's rule 7 could carry it, and the hands would slow with it. | 42 Accessibility options | When it is designed | Open |
-| NOT SOURCEABLE: `docs/engine-reference/godot/` has no page on the order in which the pinned engine delivers input, steps physics and runs each system in a frame. Rule 29 states the order this system needs; how it is built, and which of a blow and a release comes first when both fall in one frame, is not decided. | Technical director; an architecture decision | Before the combat room is built | Open |
-| AC-54's budget of 0.1 ms cannot be checked: the project has no reference machine. | Technical director | Before the combat room is measured | Open. NOT ASSESSED |
+| NOT SOURCEABLE: `docs/engine-reference/godot/` has no page on the order in which the pinned engine delivers input, steps physics and runs each system in a frame. Rule 29 states the order this system needs, including the order between systems (hero releases, then creatures' strikes, then conditions' ticks, then movement); how that order is built in the engine is not decided. | Technical director; an architecture decision | Before the combat room is built | Open for how it is built. Which comes first is decided (rule 29) |
+| AC-55's budget of 0.1 ms is advisory until the Milestone 1 architecture record names the reference machine. AC-54 counts the work meanwhile. | Technical director | Before the combat room is measured | Open |
+| Revision 1: the same-frame order of a hero's release against a creature's blow, a stagger or a Down (rule 29, AC-56). | Agent team | At revision | Decided 2026-12-12 at revision after independent review, by the agent team, following the coordinating agent's ruling: hero releases first, then creatures' strikes, then conditions' ticks, then movement; the release stands. The owner may overrule |
+| Revision 2: `stand_over`'s hold (rule 31). | Agent team | At revision | Decided 2026-12-12 at revision after independent review, by the agent team: 1.5 s in place of 3.0 s, so cover is up about 54% of the time and a mistimed press costs a blow; 3.0 s is the figure to test upward from. The owner may overrule |
+| Revision 3: strike fields the rule 31 table omits take Hits, damage and defence's defaults; the table carries each act's `look`. | Agent team | At revision | Decided 2026-12-12 at revision after independent review, by the agent team. The owner may overrule |
+| Revision 4: `recovery_max` is never above `recovery_cap`; the start-up check refuses the pair (Tuning Knobs). | Agent team | At revision | Decided 2026-12-12 at revision after independent review, by the agent team. The owner may overrule |
+| Revision 5: `press_memory` is counted on the world clock from the frame the press is received, not from Input and bindings' interface-clock stamp (rule 8). | Agent team | At revision | Decided 2026-12-12 at revision after independent review, by the agent team, following the coordinating agent's ruling on clocks. The owner may overrule |
+| Revision 6: AC-54 split into a count of work (AC-54) and an advisory time budget (AC-55). | Agent team | At revision | Decided 2026-12-12 at revision after independent review, by the agent team. The owner may overrule |
 | Is 50 ms from press to first response the right target? Input and bindings asked. This system's share is nothing (rule 7); the rest is 30's and 31's. | 30 HUD and 31 Combat presentation and feedback | When each is designed | Partly answered 2026-12-12: the HUD and system 31 both hold to 50 ms (31's rule 13, `sound_start_ms`). Whether 50 ms is the right figure is the combat room's to say |
 
-Four relations found while writing are not in the systems index: this
+Five relations found while writing are not in the systems index: this
 system depends on 6 Game flow (by the index's own rule, not listed) and
-softly on 29 Interface foundation; 12 Creature behaviour and 32 Hero menus
-depend softly on this one. The next mapping pass should take or refuse them
+softly on 29 Interface foundation; 12 Creature behaviour, 13 Creature
+roster and threat reading and 32 Hero menus depend softly on this one. The next mapping pass should take or refuse them
 (Dependencies).

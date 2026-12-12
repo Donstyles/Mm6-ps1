@@ -5,7 +5,7 @@
 > **Last Updated**: 2026-12-12
 > **Last Verified**: 2026-12-08
 > **Implements Pillar**: Pillar 4: Free Feet, Four Committed Hands; Pillar 2: Danger Is the Only Gate; Pillar 5: A 1999 Showpiece
-> **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-12-08. Concern (3) was corrected in Player Fantasy; concerns (1) and (2) stay in Open Questions. The owner was not asked to choose (see Overview, "How the decisions in this document were made"). The check was run by the authoring agent against the pillars, as the design skill requires; no separate reviewer has read this document. Concerns: (1) Edge Cases, "the four heroes are hurt in the same frame": rules 16 and 17 let a hero's cry be dropped, with the numbers left to system 31. If they are set tightly, the ear stops saying who was hit in the moment the party is in most danger, which weakens Player Fantasy's "you know whose hand it was" and Pillar 4. (2) Detailed Design, rule 25: the period limits for a single sound apply Pillar 5 to sound without an audio direction document and without the owner having heard them. (3) Player Fantasy: the moment had a sound placed "behind and to the left"; formula 4 shows two speakers cannot tell front from back.
+> **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-12-08. Concern (3) was corrected in Player Fantasy; concern (1) was answered 2026-12-12 by 31's rule 31 and formula 5 (at most two cries for one strike, and a hero who falls always speaks; see Open Questions); concern (2) stays in Open Questions. The owner was not asked to choose (see Overview, "How the decisions in this document were made"). The check was run by the authoring agent against the pillars, as the design skill requires; no separate reviewer has read this document. Concerns: (1) Edge Cases, "the four heroes are hurt in the same frame": rules 16 and 17 let a hero's cry be dropped, with the numbers left to system 31. If they are set tightly, the ear stops saying who was hit in the moment the party is in most danger, which weakens Player Fantasy's "you know whose hand it was" and Pillar 4. (2) Detailed Design, rule 25: the period limits for a single sound apply Pillar 5 to sound without an audio direction document and without the owner having heard them. (3) Player Fantasy: the moment had a sound placed "behind and to the left"; formula 4 shows two speakers cannot tell front from back.
 
 ## Summary
 
@@ -56,7 +56,7 @@ How the decisions in this document were made. The owner's instruction of
 2026-12-08, verbatim: "Stop asking so many questions man. You have free reign.
 You know what I want." No choice in this document was put to the owner as a
 question. Each one is the authoring agent's, reasoned from the concept, the
-pillars, the art bible and the three written design documents, and each
+pillars, the art bible and the design documents written by then, and each
 stands until the owner overrules it. The choices most worth the owner's ear
 are listed in Open Questions.
 
@@ -140,6 +140,31 @@ and, where it applies, its source. No system plays a recording directly. A
 request for a name that has no definition plays nothing, is reported once for
 that name, and does no other harm.
 
+**1a. What a request may carry.** Besides the name, a request carries what
+its placement needs (rule 10): a source or a position for a Placed sound, a
+slot for a Slot sound. It may also carry two optional values. Only the
+system that owns the definition may set them. If another system sets
+either, the sound plays as if it had not, and the request is reported.
+
+- **`pitch`**: a multiplier of playback speed, from 0.5 to 2.0; 1, the
+  default, is as recorded. 0.5 is an octave down, 2.0 an octave up
+  (semitones = 12 × log2(`pitch`)). The sound plays slower or faster, so it
+  lasts its length divided by `pitch`; the asker allows for that. The
+  random pitch spread of rule 15 is applied on top. A value outside the
+  range is brought to its nearest end and reported.
+- **`from`**: a single sound may start this many seconds into its take, 0 by
+  default. A `from` at or past the take's end is refused and reported. A
+  loop ignores it.
+
+`pitch` is a change of playback speed, as a sampler of 1999 did; it is not
+a model of movement and rule 25 allows it. It is separate from world speed;
+where rule 8 slows a wind-up sound, the two multiply. A system that builds one sound from parts (31's wind-up of
+onset, body and crest) asks for each part in turn as its own sound, uses
+`from` to enter a part late, and cuts a part short by stopping it (States
+and Transitions, "Its owner stops it"). One take may hold two parts: 31's
+wind-up holds onset and body in one take, stopped when the crest begins; the
+crest is its own name.
+
 **2. What a definition states.** Every definition states these things, as
 data:
 
@@ -201,7 +226,8 @@ clocks: world, stage or interface. While its clock is not running the sound
 is **held**: it falls silent within `hold_fade` and keeps its place. When the
 clock runs again the sound goes on from that place, rising over `hold_fade`.
 Nothing is restarted and nothing is skipped. A sound's waits, gaps and repeats
-are measured on its clock too.
+are measured on its clock too. While that clock runs they count at real
+speed: a world slowed for a moment (rule 8) does not stretch them.
 
 - A sound uses its group's clock unless its definition states another.
 - A sound whose source is a performer of a staged mode plays on the stage
@@ -223,6 +249,16 @@ moment (Game flow, rule 7), sounds keep their own speed and pitch, and a
 sound already playing is not held, even at speed 0. New world sounds arrive
 later only because the events that ask for them do.
 
+One exception, so that a wind-up's crest still lands on its release: a
+wind-up sound, of a creature or of a hero, on the world clock follows world
+speed. This covers every sound that belongs to a running wind-up: a
+creature's tell and its crest (importance Tell) and a hero's wind-up and
+crest (`act.<look>.windup` and `act.crest`, importance Action). The test is
+what the sound belongs to, not its importance. While the world is slowed such
+a sound plays at its speed times world speed, lower in pitch with it; at
+speed 0 it stands still where it is, with no fade, and goes on when the speed
+returns. Sounds on the interface or stage clock are not touched.
+
 Alternative considered: slow and deepen world sounds with the world. Rejected
 for now. The intended use is a hold of about a twentieth to a tenth of a
 second to mark a blow; bending every sound for that long is heard as a fault,
@@ -233,7 +269,8 @@ wanted, its owner plays a sound made for it.
 Music group is lowered by `held_music_cut`, and it returns when the level
 changes. The cut arrives within `duck_attack` and lifts over `duck_release`,
 like the lowering of rule 19. This is how a held world is heard: the world is
-silent and the music steps back. The cut does not apply in the modes listed as "no world": Boot,
+silent and the music steps back. It applies in every Stopped mode,
+Conversation, Rest, Crossing and Notice included. The cut does not apply in the modes listed as "no world": Boot,
 Loading and Title. The list is data. Everything else about music is
 system 37's.
 
@@ -267,6 +304,10 @@ data; a definition names one.
 At `far` and beyond, a single sound is not started and a loop **sleeps**: it
 uses no voice and wakes when the listener comes within `far` again.
 
+A profile whose `near` or `far` is outside its range (Tuning Knobs), or
+whose `far` is less than `near` + 1 m, is not added. Start-up reports it, and
+a definition that names it is not added (rule 2).
+
 **12. Walls.** A placed sound is **blocked** when no straight line runs from
 its source to the listener without meeting solid, fixed parts of the world. A
 closed door is solid; creatures are not. A blocked sound is lowered by
@@ -286,10 +327,38 @@ in. It colours every sound whose group takes room sound (rule 3). When the
 listener crosses into a place with another room sound, the change takes
 `room_change_time`.
 
+What a room sound is: one shared echo, as one echo unit of 1999 gave. Each
+sound whose group takes room sound feeds the echo at its own heard level
+(formula 6), so a far, quiet or blocked sound echoes less and a volume
+option lowers a sound and its echo alike. There is no amount set per sound.
+A room sound is a record of three values, held as data:
+
+| Value | Meaning | Range |
+|---|---|---|
+| `wet_db` | How loud the echo is against the sound that feeds it | −30 to −6 dB, or off |
+| `decay_s` | How long the echo takes to die away by 60 dB | 0.2 to 4.0 s |
+| `damping` | How fast the high part of the echo dies, from 0 (bright) to 1 (dull) | 0 to 1 |
+
+| Room sound | `wet_db` | `decay_s` | `damping` |
+|---|---|---|---|
+| Open air | off (no echo) | — | — |
+| Wood | −20 dB | 0.6 s | 0.7 |
+| Stone hall | −12 dB | 2.0 s | 0.3 |
+| Cave | −10 dB | 3.0 s | 0.5 |
+| Small room | −16 dB | 0.4 s | 0.5 |
+
+These are first settings; none has been heard. On a change of room all
+three values move in a straight line to the new ones over
+`room_change_time`; from or to Open air, `wet_db` moves from or to −60 dB.
+While the level in force is Stopped, the echo falls silent within
+`hold_fade` and what is still ringing in it is dropped, not kept; it comes
+back as the sounds that feed it do.
+
 **15. Takes and spread.** When a definition has more than one take, one is
 chosen at random each time, never the same one twice running. Each sound is
-also shifted in pitch by a random amount within its pitch spread and in level
-within its level spread. This randomness never touches the game's rules, and
+also shifted in pitch by a random amount within its pitch spread, on top of
+any `pitch` its request carries (rule 1a), and in level within its level
+spread. This randomness never touches the game's rules, and
 a test can fix it.
 
 **16. Limits per sound.** A definition states `max_instances`, the most sounds
@@ -310,27 +379,46 @@ playing, which fades out over `steal_fade`. A lower one is dropped.
 and Voices groups are heard at once. Of those, `critical_reserve` can be used
 only by Critical sounds. When a sound is asked for and its share is full, it
 is compared with the weakest sound playing: the one of lowest importance,
-then the quietest at that moment (formula 6), then the oldest.
+then the quietest at that moment, then the oldest. Loudness here is formula
+6 without its two `slider_gain` terms, so the player's volume options never
+change which sound is kept.
 
 - If the new sound is more important, or equally important and louder, the
-  weakest fades out over `steal_fade` and the new one starts.
+  weakest is displaced and the new one starts.
 - Otherwise the new sound is not started. A loop that is not started sleeps
   and is tried again every `recheck_time`.
+- A Critical sound is never refused for lack of a voice. If none is free it
+  displaces the weakest sound by the order above; among Critical sounds the
+  oldest is the weakest, whatever their loudness.
+- A displaced single sound fades out over `steal_fade` and Ends. A displaced
+  loop fades out over `steal_fade`, then sleeps and is tried again every
+  `recheck_time`.
 
-Interface sounds have `interface_voices` of their own, by the same rule.
+Interface sounds have `interface_voices` of their own, by the same rule,
+Critical sounds included.
 
-**19. Turning down for what matters.** While a sound of importance Tell or
-above is heard, every sound of importance Action or Detail in the Ambience,
-Effects and Voices groups is lowered, and so is the Music group (formula 5).
+**19. Turning down for what matters.** Lowering follows a sound's
+importance, not its group. Two lists say who lowers and who is lowered
+(formula 5):
+
+- **Who lowers**: every sound of importance Tell or above that is Playing,
+  in any group, Interface and Music included. A held, sleeping, fading or
+  blocked sound lowers nothing.
+- **Who is lowered**: every sound of importance Action or Detail in the
+  Ambience, Effects and Voices groups, and every music cue of importance
+  Action or Detail, cue by cue. A music cue is Detail unless system 37 gives
+  it a higher importance.
+
 The depth depends on the importance of the sound that asks for room. With
 several, the deepest applies; depths are not added. The lowering arrives
 within `duck_attack` and lifts over `duck_release`.
 
-- Sounds of importance Tell or above are never lowered by this rule.
-- A music cue is lowered like a Detail sound unless system 37 gives it a
-  higher importance.
-- Interface sounds are never lowered and lower nothing.
-- A held, sleeping or blocked sound lowers nothing.
+- Sounds of importance Tell or above are never lowered by this rule, so a
+  Signature music cue is not lowered, and it lowers the rest as any
+  Signature sound does.
+- Interface sounds are never lowered. An Interface sound of Tell or above
+  lowers others by its importance (so `hero.fall`, Critical, gives the room
+  its 10 dB); being in the Interface group gives it no power to lower.
 
 **20. No warning loops.** No warning repeats on a timer or plays as a loop. A
 state that lasts is shown on screen (the art bible's "harmed is notched"). A
@@ -348,7 +436,9 @@ screen. Without one, the definition is not added (rule 2).
 
 Each time such a sound is asked for and passes rules 1, 7, 11 and 16, this
 system announces it in the same frame: its name, its importance, its source,
-and its direction from the view (or "none" when it is not placed). The
+and where it is heard from: for a Placed sound, its angle from the view
+(formula 4); for a Slot sound, its slot, 1 to 4; for a Flat or Party sound,
+"none". The
 announcement is made whether or not the sound can be heard: with a volume at
 0, with no sound device, or with the window in the background.
 
@@ -382,7 +472,7 @@ sound is one object, so:
 - No recording in the Ambience, Effects or Voices group is stored at more
   than `period_rate` samples a second. Music's format is system 37's.
 - There is one room sound at a time, shared by every sound, as one machine of
-  the time had one echo unit.
+  the time had one echo unit. It has three values (rule 14).
 - A wall changes how loud a sound is and nothing else.
 - Nothing models the speed of sound or the shift in pitch of a moving source.
 
@@ -398,7 +488,9 @@ Nothing about sound is saved. After a load, loops start again because their
 sources exist again.
 
 **27. Timing.** A sound asked for in a frame starts with that frame. This
-system adds no wait of its own.
+system adds no wait of its own. The time from that frame to the sound
+leaving the machine has a target, 50 ms (Game Feel), that stays advisory
+until it can be measured (AC-29a).
 
 `game-designer`, `audio-director` and `sound-designer` lenses applied by the
 authoring agent; no separate specialist was consulted. What each added:
@@ -416,22 +508,23 @@ and 25, the sound's share of the 1999 machine. *sound-designer*, rules 15 to
 | Refused | Not played. The reason is recorded. | No |
 | Playing | Heard, or lowered by rules 12 and 19 | Yes |
 | Held | Its clock is stopped. Its place is kept. | Yes |
-| Sleeping | A loop that is out of range, in a group at step 0, or without a voice | No |
+| Sleeping | A loop that is out of range, in a group at step 0 (or with Master at step 0), or without a voice | No |
 | Fading out | Being stopped over a short fade | For the length of the fade. It is no longer counted in rule 18. |
 | Ended | Finished or stopped | No |
 
 | From | To | When |
 |---|---|---|
-| (asked) | Refused | The name is unknown (rule 1). Its clock is stopped (rule 7). A single sound is beyond `far` (rule 11) or in a group at step 0. It is inside `min_gap` (rule 16). A higher line is being spoken (rule 17). It lost the comparison of rule 18. |
-| (asked) | Sleeping | A loop is beyond `far`, its group is at step 0, or it lost the comparison of rule 18 |
+| (asked) | Refused | The name is unknown (rule 1). Its clock is stopped (rule 7). A single sound is beyond `far` (rule 11) or in a group at step 0, or Master is at step 0. Its `from` is at or past its end (rule 1a). It is inside `min_gap` (rule 16). A higher line is being spoken (rule 17). It lost the comparison of rule 18. |
+| (asked) | Sleeping | A loop is beyond `far`, its group or Master is at step 0, or it lost the comparison of rule 18 |
 | (asked) | Playing | Everything else |
 | Playing | Held | Its clock stops |
 | Held | Playing | Its clock runs again |
 | Held | Ended | The whole world is replaced (rule 26) |
-| Playing | Sleeping | A loop: the listener passes `far`, its group goes to step 0, or it is the weakest in rule 18 |
+| Playing | Sleeping | A loop: the listener passes `far`, or its group or Master goes to step 0 |
 | Sleeping | Playing | A loop: the cause is gone and a voice is free, tried every `recheck_time`. It wakes over `wake_fade` from a random point. |
 | Playing | Fading out | Its owner stops it. Its source is removed (a loop, rule 26). It is replaced under rules 16, 17 or 18. |
-| Fading out | Ended | The fade is over. A fade once begun always finishes, on the interface clock, even if the sound's own clock stops. |
+| Fading out | Ended | The fade is over, except for a loop displaced under rule 18. A fade once begun always finishes, on the interface clock, even if the sound's own clock stops. |
+| Fading out | Sleeping | A loop displaced under rule 18: its fade is over. It is tried again every `recheck_time`. |
 | Playing | Ended | A single sound reaches its end |
 | Sleeping | Ended | Its owner stops it, or its source is removed |
 
@@ -449,12 +542,12 @@ A single sound never sleeps: one that cannot be heard now is not owed later.
 
 | System | Comes in | Goes out | Who owns what |
 |---|---|---|---|
-| 6 Game flow | Every announcement, with the level in force. The three clocks. | Nothing | Game flow owns the level and the clocks. This system owns what sound does at each level (rules 6 to 9). World speed is read by nobody here (rule 8). |
+| 6 Game flow | Every announcement, with the level in force. The three clocks. | Nothing | Game flow owns the level and the clocks. This system owns what sound does at each level (rules 6 to 9). World speed is read only for wind-up sounds on the world clock, a creature's or a hero's (rule 8's exception). |
 | 2 Party movement and camera | The view's position and facing, every frame. Requests for its footfalls, landings, slides and wading (its Visual/Audio Requirements). | Nothing | System 2 owns the view and the list of its own sounds. This system only listens from the view and mixes what is asked for. |
 | 7 Heroes and party | A hero's slot, 1 to 4, and `party_size` | Nothing | Heroes and party owns slots. Its voice sets and cues are requests; they become definitions in system 31's list. |
 | 31 Combat presentation and feedback | Its definitions and its requests | The reason when a request is refused. The announcement of rule 21. | System 31 owns which event makes which sound, at which importance. This system owns whether it is heard and what is lowered for it. |
 | 30 HUD | Its definitions and requests for HUD cues | The announcement of rule 21, where the HUD is the named visible equivalent | The HUD owns what it shows. |
-| 37 Music and signature sounds | Its cues, in the Music group, with a cue's importance when it is above Detail. Its signature sounds, at importance Signature. | The level of the Music group: the option, the cut of rule 9 and the lowering of rule 19 | System 37 owns what plays, when, and every change from one cue to the next. This system owns how loud the group is. |
+| 37 Music and signature sounds | Its cues, in the Music group, with a cue's importance when it is above Detail. Its signature sounds, at importance Signature. | The level of the Music group: the option, the cut of rule 9 and the lowering of rule 19, cue by cue | System 37 owns what plays, when, and every change from one cue to the next. This system owns how loud the group is. |
 | 39 Staged entrances | The performers of an entrance, through its mode | Nothing | System 39 names performers. A performer's sounds use the stage clock (rule 6). |
 | 45 Region atmosphere and weather | Its background sounds and weather loops, in the Ambience group | Nothing | System 45 owns which background plays where and how one gives way to the next. This system owns the group. |
 | 3 World structure and area loading | The place the listener is in, with its room sound. Notice that an area is unloading. | Nothing | Provisional. Which document holds a place's room sound, 3 or 45, is open. |
@@ -545,7 +638,7 @@ The distance_gain formula is defined as:
 Boundaries worked: at `d = 0` and anywhere inside `near`, `t` is 0 and the
 gain is 1. At `far` and beyond it is 0 and rule 11 applies. A profile whose
 `far` is less than `near` + 1 m would divide by nothing or by almost nothing,
-so it is not added (rule 2). At `falloff_power` 1 the halfway point is 0.5
+so it is not added (rule 11). At `falloff_power` 1 the halfway point is 0.5
 (−6 dB); at 3 it is 0.125 (−18 dB).
 
 Why this shape: it reaches silence smoothly at a distance a designer can read
@@ -583,10 +676,12 @@ record settles that.
 The duck_db formula is defined as:
 
 `duck_db = the lowest duck_depth[importance(s)]` among the sounds `s` that are
-Playing, not blocked, and of importance 3 or more; `0` when there is none.
+Playing, not blocked, and of importance 3 or more, in any group; `0` when
+there is none.
 
-It applies to a sound of importance 1 or 2 in the Ambience, Effects or Voices
-group, and to the Music group. For every other sound `duck_db = 0`.
+It applies, cue by cue, to a sound of importance 1 or 2 in the Ambience,
+Effects, Voices or Music group. For every other sound, and for every
+Interface sound, `duck_db = 0` (rule 19).
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -630,8 +725,7 @@ The voice_gain formula is defined as:
 | distance_gain | float | 0–1 | calculated | Formula 3. It is 1 for a sound that is not Placed. |
 | slider_gain | float | 0–1 | calculated | Formula 1, once for the sound's group and once for Master. Ambience uses the Effects option. |
 
-**Output Range:** 0 to 2.82 for one sound before the limiter of rule 24;
-between 0.05 and 1 in ordinary play.
+**Output Range:** 0 to 2.82 for one sound before the limiter of rule 24.
 **Example:** a creature's wind-up with level −3 dB and a take of +0.5 dB,
 9 m away on the Medium profile, nothing lowering it, Effects and Master at
 step 10: `10 ^ (−2.5 / 20) = 0.750`, times 0.5625, gives 0.42, about −7.5 dB.
@@ -644,11 +738,12 @@ and many together would pass full level; the limiter is what holds the output
 (rule 24). With every cut at its deepest the gain is under 0.001, which is
 inaudible and harmless.
 
-Rule 18 compares sounds by this value at the moment of asking.
+Rule 18 compares sounds by this value at the moment of asking, with both
+`slider_gain` terms left out.
 
 `systems-designer` lens applied by the authoring agent: each formula was
 worked at its lowest and highest inputs and at 0. One input was found that
-the system cannot use, a profile with `far` at or just above `near`; rule 2
+the system cannot use, a profile with `far` at or just above `near`; rule 11
 refuses it. There is no loop in which a result feeds its own input.
 
 ## Edge Cases
@@ -689,8 +784,10 @@ refuses it. There is no loop in which a result feeds its own input.
 - **If an entrance ends while a performer's sound is still playing**: the
   sound plays on. From then it is on the world clock.
 - **If the world is slowed to speed 0 for a moment**: sounds already playing
-  go on (rule 8). Nothing new is asked for by the world, because nothing in
-  it moves.
+  go on (rule 8), except wind-up sounds on the world clock, a creature's tell
+  and crest or a hero's wind-up and crest, which stand still where they are
+  until the speed returns. Nothing new is asked for by the world, because
+  nothing in it moves.
 - **If a sound is fading out when its clock stops**: the fade finishes. No
   sound is left half faded.
 
@@ -718,8 +815,10 @@ refuses it. There is no loop in which a result feeds its own input.
 - **If the ordinary share is full of sounds as important as the new one and
   louder**: the new one is not started (rule 18).
 - **If more Critical sounds are asked for than there are voices**: the oldest
-  Critical sound is replaced. A Critical sound is never refused for lack of a
-  voice.
+  Critical sound is replaced, even if the new one is quieter. A Critical
+  sound is never refused for lack of a voice (rule 18).
+- **If a loop is displaced under rule 18**: it fades out, sleeps, and comes
+  back when a voice is free.
 - **If two Critical sounds are heard together**: both play. Neither lowers
   the other.
 - **If a Signature sound and tells are heard together**: none of them is
@@ -734,8 +833,11 @@ refuses it. There is no loop in which a result feeds its own input.
   its loops sleep. Announcements under rule 21 are still made.
 - **If the player raises an option from 0 while the world is held**: the
   group's loops wake, and are held at once if their clock is stopped.
-- **If Master is at step 0**: nothing is heard. The game plays the same
+- **If Master is at step 0**: as if every group were at step 0. Single sounds
+  are refused, loops sleep and use no voice, and announcements under rule 21 are still made. The game plays the same
   (rule 22).
+- **If a request carries a `pitch` outside 0.5 to 2.0**: it is brought to the
+  nearest end and reported (rule 1a).
 - **If `output_mode` is Mono**: every pan is 0. Which hero acted and where a
   tell came from are then carried by the screen alone.
 - **If the window loses focus with `mute_in_background` on and Game flow's
@@ -754,6 +856,9 @@ refuses it. There is no loop in which a result feeds its own input.
   does not exist**: it is not added.
 - **If a place names no room sound**: Open air is used, and the place is
   reported.
+- **If a room sound or a distance profile has a value outside its range**:
+  it is not added and is reported (rules 11 and 14); a place that names it
+  uses Open air.
 - **If `critical_reserve` is set at or above `max_voices`**: it is brought
   down to `max_voices` − 1 and reported.
 
@@ -774,12 +879,12 @@ formulas 1 to 6. No case was left without an outcome.
 without, but is better with.
 
 The systems index gives this system no dependencies and four systems that
-depend on it. Those four:
+depend on it (a change is asked of the index). Those four:
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
 | 28 Settings | It depends on this | Hard. Stores this system's seven options. Under the index's rule that systems join Settings' registry, this adds nothing to Settings' own list. |
-| 31 Combat presentation and feedback | It depends on this | Hard. Every hero's act and every creature's tell is heard through this system, by the definitions system 31 writes. |
+| 31 Combat presentation and feedback | It depends on this | Hard. Every hero's act and every creature's tell is heard through this system, by the definitions system 31 writes. It sets `pitch` and `from` on its requests (rule 1a). Written: `design/gdd/combat-presentation-and-feedback.md`. |
 | 37 Music and signature sounds | It depends on this | Hard. Plays through the Music group; its signature sounds use importance Signature. |
 | 45 Region atmosphere and weather | It depends on this | Hard. Plays its background sounds and weather through the Ambience group. |
 
@@ -787,21 +892,26 @@ More relations came out of this design and are not in the index:
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
-| 6 Game flow | This depends on it | Hard. Rules 6 to 9 need its announcements and its three clocks. Game flow's document already names this system as a listener ("Soft. Each hears the announcements"). The index says this system "depends on no game rule"; this one is new. |
+| 6 Game flow | This depends on it | Hard. Rules 6 to 9 need its announcements and its three clocks. Game flow's document names this system as a listener but calls the tie Soft; a change to Hard is asked of it. The index says this system "depends on no game rule"; this one is new. |
 | 7 Heroes and party | This depends on it | Soft. Slot placement reads a hero's slot and `party_size`. Without it, heroes' sounds come from the middle. |
 | 2 Party movement and camera | This depends on it; it depends on this | Hard for this system: the listener is its view (its rule 22). Soft for system 2: its footfalls and landings are silent without this system. |
 | 3 World structure and area loading | This would depend on it | Soft. The listener's place and its room sound; notice that an area unloads. Without it there is one room sound, Open air. |
 | 39 Staged entrances | It would depend on this | Soft. A performer's sounds follow the stage clock. |
-| 30 HUD, 42 Accessibility options | They would depend on this | Soft. Each may listen to the announcement of rule 21. |
+| 30 HUD | It depends on this | Soft. Asks for Interface sounds through the kit of 29, and is the visible equivalent named for many Tells (rule 21). Written: `design/gdd/hud.md`, which lists this system as Soft. |
+| 42 Accessibility options | It would depend on this | Soft. It may listen to the announcement of rule 21. Not yet written. |
+| 8 Hero actions, 9 Hits, damage and defence, 10 Conditions, 12 Creature behaviour | Neither depends on the other | Each plays nothing itself. Their cues become definitions in the lists of 30 and 31, as each of those written documents says. |
+| 13 Creature roster and threat reading | It depends on this | Soft. Every creature sound is in the Effects group (rule 3), and a creature's failing breath sits beside this system's rule 20, no warning loops. Written: `design/gdd/creature-roster-and-threat-reading.md`, which lists this system. Added 2026-12-12. |
 | 35 Title and system menus | It would depend on this | Soft. Its options screen shows this system's seven options. |
 | 29 Interface foundation | It depends on this | Soft. Its kit asks for one Interface sound at each of ten moments (focus moved, confirm, back, refusal and so on; `design/gdd/interface-foundation.md`, rule 41). The kit works in silence without this system. On a volume slider the sample sound of UI Requirements takes the place of the kit's step cue. Added 2026-12-12. |
 | Every system that makes sound | It would depend on this | An obligation on each document, not a dependency in the index: it owns its list of definitions and asks by name. |
 
-Checked in both directions against the written documents. Game flow names
-this system in its interactions and its dependencies. Heroes and party sends
-the sound column of its feedback table to "36 and 37". Input and bindings
-says the sound of its events "is Sound playback and mix's". None of the three
-needs a change to agree with this document. One answer is owed back: Game
+Checked in both directions against the written documents (thirteen system
+documents at revision, 2026-12-12). Game flow names this system in its
+interactions and its dependencies, as Soft; a change to Hard is asked of it.
+Heroes and party sends the sound column of its feedback table to "36 and
+37", but its Dependencies table does not list this system; a row is asked of
+it. Input and bindings says the sound of its events "is Sound playback and
+mix's". 29, 30 and 31 list this system. One answer is owed back: Game
 flow's open question on what world sounds do when the world stops and whether
 they follow a slowed clock is answered here by rules 6, 8 and 9.
 
@@ -823,7 +933,7 @@ heard in a running game.
 | `slider_range_db` (Design) | 40 dB | 20–60 dB | Each step changes more; low steps become very quiet | Steps become hard to tell apart |
 | `max_voices` (Design) | 32 | 16–64 | Crowded scenes keep more of their sound; the mix can turn to noise and costs more to make | Sounds are cut off sooner in a crowd |
 | `critical_reserve` (Design) | 4 | 2–8 | More room kept empty for rare sounds | Several Critical sounds at once start replacing each other |
-| `interface_voices` (Design) | 4 | 2–8 | Fast menu use layers more cues | Cues cut each other off |
+| `interface_voices` (Design) | 6 | 2–8 | Fast menu use layers more cues | Cues cut each other off |
 | `hold_fade` (Design) | 0.03 s | 0.01–0.10 s | A stop sounds soft; the world seems to trail on | Below 0.01 s a stop can click |
 | `steal_fade` (Design) | 0.05 s | 0.02–0.20 s | A replaced sound lingers under its replacement | A replaced sound can click |
 | `wake_fade` (Design) | 0.3 s | 0.1–1.0 s | Loops arrive more gently | Loops pop in at the edge of their range |
@@ -841,6 +951,7 @@ heard in a running game.
 | `blocked_fade` (Design) | 0.2 s | 0.05–0.5 s | A sound takes long to clear when its source steps out | The level jumps at a doorway |
 | `recheck_time` (Design) | 0.25 s | 0.1–1.0 s | Walls and sleeping loops react late | More line checks each second |
 | `room_change_time` (Design) | 1.0 s | 0.2–3.0 s | A doorway blurs two rooms | The room sound snaps |
+| Room sounds' `wet_db`, `decay_s`, `damping` (Design) | Rule 14's table | −30 to −6 dB or off; 0.2–4.0 s; 0–1 | Louder, longer, brighter: rooms are plain to hear, but blows and tells smear and lose their edge | Rooms sound alike and the place is not heard |
 | `output_ceiling` (Design) | −1 dB | −3 to −0.1 dB | Towards 0: less room before distortion on some devices | The whole game is quieter |
 | `period_rate` (Design) | 22,050 a second | 11,025–44,100 | Clearer, brighter sounds; less of the period | Duller and grainier; below 11,025 speech is hard to follow |
 
@@ -848,7 +959,9 @@ Also data, though not single numbers: the sound definitions, each owned by the
 system that makes the sound; rule 14's list of room sounds; rule 9's list of
 modes with no world. A definition's own values have these ranges: level −24 to
 +6 dB; pitch spread 0 to 2 semitones either way; level spread 0 to 3 dB either
-way; `max_instances` 1 to 8; `min_gap` 0 to 2 s.
+way; `max_instances` 1 to 8; `min_gap` 0 to 2 s. A request's `pitch` is 0.5
+to 2.0 and its `from` 0 to the take's length (rule 1a); neither is a knob,
+since the owning system sets each on each request.
 
 Knobs that act on each other:
 
@@ -909,7 +1022,7 @@ Nothing in this table is carried by sound alone.
 | Test sounds, one single sound at each level of importance | 5 | Replaced by each system's real sounds |
 | A test loop, an Interface cue and a piece of music to mix against | 3 | The same |
 | One sound with three takes | 1 | Most repeated sounds have several takes |
-| Room sounds | 2: Open air and Stone hall | 5, the list of rule 14 |
+| Room sounds: records of rule 14's three values, not recordings | 2: Open air and Stone hall | 5, the list of rule 14 |
 | A sample sound for each of the Effects, Voices and Interface options | 3 | The same |
 
 No audio direction document exists yet. It would be to sound what the art
@@ -933,7 +1046,7 @@ sound, or a mix that visibly swells and sinks at every blow.
 
 | Action | Max Input-to-Response Latency (ms) | Frame Budget (at 60fps) | Notes |
 |--------|-----------------------------------|------------------------|-------|
-| An event to its sound leaving the game | 50 | 3 frames | From the frame of the request (rule 27). The sound device's own delay is outside this. Provisional: not measured on the engine. |
+| An event to its sound leaving the game | 50 | 3 frames | From the frame of the request (rule 27). The sound device's own delay is outside this. Advisory (AC-29a): not measured on the engine. That the sound starts in the frame of its request is tested (AC-29). |
 | The world stopping to world sounds being silent | 47 | 1 frame, then `hold_fade` | 16.7 ms and 30 ms |
 | A volume change to hearing it | 100 | 6 frames | |
 | A tell's sound against its picture | Same frame | 0 frames apart | Both are asked for by the same event. A tell heard after it is seen teaches the player to distrust the ear. |
@@ -947,7 +1060,7 @@ None. This system has no animation.
 | Impact Type | Duration (ms) | Effect Description | Configurable? |
 |-------------|--------------|-------------------|---------------|
 | A Critical sound | As long as the sound, plus `duck_release` | Everything ordinary dips by 10 dB within 50 ms and returns over 400 ms. The moment has the room to itself. | Yes: `duck_depth`, `duck_attack`, `duck_release` |
-| A hold of the world to mark a blow (system 31) | Set by system 31 | Sound is not bent or held (rule 8). The blow's own sound is the emphasis. | No |
+| A hold of the world to mark a blow (system 31) | Set by system 31 | Sound is not bent or held (rule 8), except a wind-up sound on the world clock, a creature's or a hero's, which slows with the world so its crest lands on the release. The blow's own sound is the emphasis. | No |
 | The world held under a screen | While the screen is open | A sudden quiet: the world is silent and the music steps back | Yes: `hold_fade`, `held_music_cut` |
 
 ### Weight and Responsiveness Profile
@@ -1018,6 +1131,7 @@ Rules for those screens:
 | Tells are heard as well as seen | `design/gdd/systems-index.md` | The line for system 36; the contract "Tells and threat (12, 13, 31)" | Rule dependency |
 | Options are stored by a registry that systems join | `design/gdd/systems-index.md` | The contract "Settings (28)" | Ownership handoff |
 | Which event makes which sound, at which importance | `design/gdd/combat-presentation-and-feedback.md` | Its rule 46: 131 definitions, each with its group, importance, placement and limits, and a visible equal for every Tell and the one Critical | Ownership handoff |
+| A request's `pitch` and `from` | `design/gdd/combat-presentation-and-feedback.md` | Formula 7, `rank_pitch` (0.6 to 1.0); rule 12, `ready_steps` (up to 10 semitones, 1.78); rule 11, the wind-up's three parts | Data dependency |
 | What music plays and when it changes | 37 Music and signature sounds (not yet written) | Its cues | Ownership handoff |
 | The background sound of each region | 45 Region atmosphere and weather (not yet written) | Its backgrounds and weather loops | Ownership handoff |
 | The view the listener follows | `design/gdd/party-movement-and-camera.md` | Rule 22: the view's position and facing, readable each frame | Data dependency |
@@ -1052,7 +1166,9 @@ says otherwise. "Silent" means a level below −60 dB.
   at step 10, **WHEN** a Voices test sound and an Effects test sound are asked
   for, **THEN** the first is Refused and the second is Playing. **GIVEN**
   Effects at step 5 and Master at 10, **THEN** an Ambience test sound's gain
-  is multiplied by 0.1.
+  is multiplied by 0.1. **GIVEN** Master at step 0 and a test loop Playing,
+  **THEN** the loop is Sleeping and uses no voice, and an Effects single
+  sound asked for is Refused.
 - [ ] **AC-04** (rule 3, Data) **THEN** every definition owned by a creature
   is in the Effects group. The check lists none that is not.
 - [ ] **AC-05** (rules 5 and 18, Logic) **GIVEN** `max_voices` 4,
@@ -1063,19 +1179,35 @@ says otherwise. "Silent" means a level below −60 dB.
   is asked for, **THEN** the 0.4 sound is Fading out and the new one is
   Playing. **WHEN** a Critical sound is asked for, **THEN** it is Playing and
   nothing was replaced.
-- [ ] **AC-06** (rule 18, Logic) **GIVEN** `max_voices` 2 and two Critical
-  sounds Playing, **WHEN** a third Critical sound is asked for, **THEN** the
-  older of the two is Fading out and the third is Playing. **GIVEN** a loop
-  that lost the comparison, **THEN** it is Sleeping, and it is Playing within
-  `recheck_time` + `wake_fade` of a voice coming free.
+- [ ] **AC-06** (rule 18, Logic) **GIVEN** `max_voices` 2, `critical_reserve`
+  1 and two Critical sounds Playing, **WHEN** a third Critical sound is asked
+  for, **THEN** the older of the two is Fading out and the third is Playing.
+  **WHEN** a fourth Critical sound, quieter than both that play, is asked
+  for, **THEN** it is Playing and the second (now the older of the two
+  playing) is Fading out. **GIVEN**
+  a loop that lost the comparison, **THEN** it is Sleeping, and it is Playing
+  within `recheck_time` + `wake_fade` of a voice coming free. **GIVEN** a
+  Detail loop Playing in a full share, **WHEN** an Action sound displaces it,
+  **THEN** the loop is Fading out, then Sleeping after `steal_fade`, not
+  Ended. A displaced single sound Ends. **GIVEN** `interface_voices` 2 and two
+  Detail Interface sounds Playing, **WHEN** an Action Interface sound is
+  asked for, **THEN** the quieter is Fading out and the new one is Playing;
+  the Ambience, Effects and Voices share is untouched.
+- [ ] **AC-06a** (rule 18, Logic) **GIVEN** `max_voices` 4, `critical_reserve`
+  1, three Flat Detail Effects sounds Playing at level −20 dB with Effects at
+  step 10, and the Voices option at step 1, **WHEN** a Flat Detail Voices
+  sound of level −10 dB is asked for, **THEN** the comparison is −10 dB
+  against −20 dB, not −46 against −20: the new sound is Playing and the
+  oldest of the three is Fading out.
 - [ ] **AC-07** (rule 6, Logic) **GIVEN** a world test sound 1.0 s into a
   3.0 s recording, **WHEN** the level in force is Stopped for 5 s of frames
   and then Running, **THEN** the sound is Held throughout, its place is still
   1.0 s (to within `hold_fade`) when it goes on, and it was not restarted. An
   Interface sound and a Music sound asked for while Stopped play to their end.
-- [ ] **AC-08** (rule 6, Logic) **GIVEN** a Staged test mode with one
-  performer, and a sound from the performer and a sound from another source
-  both Playing, **THEN** the performer's is Playing and the other is Held.
+- [ ] **AC-08** (rule 6, Logic) **GIVEN** a world test mode that is Running,
+  with one sound from a source that will be a performer and one from another
+  source, both Playing, **WHEN** a Staged test mode naming that performer is
+  entered, **THEN** the performer's sound is Playing and the other is Held.
   **WHEN** Pause is entered over it, **THEN** both are Held. **WHEN** Pause
   and then the Staged mode are left, **THEN** both are Playing.
 - [ ] **AC-09** (rule 6, Integration) **GIVEN** the combat room with a
@@ -1090,9 +1222,23 @@ says otherwise. "Silent" means a level below −60 dB.
   **WHEN** a world test sound is asked for, **THEN** it is Refused with the
   reason "clock stopped" and reported. **WHEN** the level returns to Running,
   **THEN** it does not start.
-- [ ] **AC-11** (rule 8, Logic) **GIVEN** a world test sound Playing, **WHEN**
+- [ ] **AC-11** (rule 8, Logic) **GIVEN** a world test sound of importance
+  Action that belongs to no wind-up Playing, **WHEN**
   world speed is 0.2 for 0.3 s and then 0 for 0.5 s, **THEN** the sound stays
   Playing, its pitch is unchanged, and its place has moved on by 0.8 s.
+  **GIVEN** a world test sound with `min_gap` 0.5 s started just before world
+  speed goes to 0.2 and stays there, **WHEN** it is asked for again 0.6 s of
+  real time later,
+  **THEN** it plays: the gap counted at real speed, not at world speed.
+  **GIVEN** a creature's wind-up test sound (importance Tell) on the world
+  clock Playing, **WHEN** world speed is 0.5
+  for 0.4 s, **THEN** its place has moved on by 0.2 s and its speed was 0.5;
+  **WHEN** world speed is 0 for 0.3 s, **THEN** its place does not move and it
+  is not Held. **GIVEN** a hero's wind-up test sound (`act.<look>.windup`,
+  importance Action) on the world clock Playing, **WHEN** the same two
+  speeds are applied, **THEN** it behaves the same: 0.2 s moved on at speed
+  0.5, still at speed 0, not Held. An Interface Tell plays on at its own
+  speed throughout.
 - [ ] **AC-12** (rule 9, Logic) **GIVEN** `held_music_cut` −6 dB and music
   Playing in Exploring, **WHEN** Pause is entered, **THEN** the Music group is
   6 dB lower within `duck_attack`. **WHEN** Pause is left, **THEN** it is back
@@ -1102,7 +1248,8 @@ says otherwise. "Silent" means a level below −60 dB.
   0.6, **WHEN** a Slot sound is asked for with slots 1, 2, 3 and 4, **THEN**
   its pan is −0.45, −0.15, 0.15 and 0.45. **GIVEN** width 0, **THEN** all are
   0. **WHEN** slot 0 or 5 is given, **THEN** the request is Refused and
-  reported.
+  reported. **GIVEN** a Party test sound, **THEN** its pan is 0 and its
+  `distance_gain` is 1.
 - [ ] **AC-14** (rules 10 and 13 and formula 4, Logic) **GIVEN** `pan_width`
   0.8 and a source at angles 0°, 30°, 90°, 180° and −90°, **THEN** pan is 0,
   0.4, 0.8, 0 and −0.8. **GIVEN** a source 10 m straight ahead, **WHEN** the
@@ -1121,16 +1268,32 @@ says otherwise. "Silent" means a level below −60 dB.
   listener steps out, **THEN** the cut is gone in the same time. A loop that
   carries through walls is not lowered. **GIVEN** a blocked Tell sounding,
   **THEN** a Detail sound's `duck_db` stays 0.
-- [ ] **AC-17** (rule 14, Integration and Listening) **GIVEN** two joined
-  places, one Stone hall and one Open air, **WHEN** the listener crosses
-  between them, **THEN** the room sound in force has changed within
-  `room_change_time`, and an Interface sound and the music sound the same in
-  both. Evidence: the log of the room in force, and a recording.
+- [ ] **AC-17** (rule 14, Integration) **GIVEN** two joined places, one Stone
+  hall and one Open air, and a placed Effects test sound, an Interface test
+  sound and a music cue playing, **WHEN** the listener is in Stone hall,
+  **THEN** the echo's `wet_db`, `decay_s` and `damping` read −12 dB, 2.0 s and
+  0.3, the Effects sound feeds the echo and the Interface sound and the music
+  feed nothing. **WHEN** the listener crosses into Open air, **THEN** `wet_db`
+  falls in a straight line and reaches −60 dB within `room_change_time`, and
+  is off after it. **WHEN** the pause menu opens in Stone hall, **THEN** the
+  echo's output is silent within `hold_fade`. Evidence: the logged values.
+  Whether Stone hall sounds like a stone hall is the owner's to judge by ear
+  (Open Questions), not a pass condition here.
 - [ ] **AC-18** (rule 15, Logic) **GIVEN** a definition with three takes and
   the random choice fixed to one seed, **WHEN** it is asked for 100 times,
   **THEN** no take plays twice running, every pitch and level is within the
   definition's spreads, and a second run with the same seed gives the same
   sequence.
+- [ ] **AC-18a** (rule 1a, Logic) **GIVEN** a test sound 1.0 s long with
+  pitch spread 0, **WHEN** it is asked for with `pitch` 0.6, **THEN** it plays
+  at 0.6 of its speed and lasts 1.67 s. **GIVEN** pitch spread 2 semitones and
+  the random choice fixed, **WHEN** it is asked for at `pitch` 0.6, **THEN**
+  its speed is 0.6 × 2^(s / 12) for the fixed spread `s`. **WHEN** `pitch` 0.4
+  or 2.5 is asked for, **THEN** it plays at 0.5 or 2.0 and one report is
+  made. **WHEN** it is asked for with `from` 0.4 s, **THEN** it starts 0.4 s
+  into its take; with `from` 1.0 s it is Refused and reported. **WHEN** a
+  system that does not own the definition sets `pitch`, **THEN** the request
+  is played at `pitch` 1 and reported.
 - [ ] **AC-19** (rule 16, Logic) **GIVEN** a test sound 1 s long with
   `min_gap` 0.1 s and `max_instances` 2, **WHEN** it is asked for twenty times
   in one frame, **THEN** one is Playing and nothing is reported. **WHEN** it
@@ -1149,11 +1312,16 @@ says otherwise. "Silent" means a level below −60 dB.
   the Tell is not lowered. **WHEN** a Critical sound is also heard, **THEN**
   they are 10 dB lower, not 14. **WHEN** both end, **THEN** the lowering is
   gone within `duck_release`. An Interface sound is never lowered. A music cue
-  given importance Signature is not lowered by a Tell.
+  given importance Signature is not lowered by a Tell, and while it plays a
+  Detail music cue and a Detail Effects sound are 8 dB lower. **GIVEN** an
+  Interface test sound of importance Critical and a Detail Effects test sound
+  Playing, **THEN** the Effects sound is 10 dB lower within `duck_attack`.
+  **GIVEN** an Interface Tell test sound, **THEN** the Detail Effects sound is
+  4 dB lower and a Detail Interface sound is not lowered.
 - [ ] **AC-22** (rule 20, Data and Integration) **THEN** no definition of
-  importance Tell or Critical is a loop. **GIVEN** the combat room with a
-  hero in the Grave band and nothing happening for 60 s, **THEN** no sound of
-  importance Tell or above is asked for in that time.
+  importance Tell or above is a loop. **GIVEN** the combat room with a hero in
+  the Grave band, no creature awake, and no press of the player's for 60 s,
+  **THEN** no sound of importance Tell or above is asked for in that time.
 - [ ] **AC-23** (rule 21, Logic) **GIVEN** a Tell test sound, **WHEN** it is
   asked for with Master at step 0, with no sound device, and with the window
   in the background, **THEN** each time an announcement is made in the same
@@ -1167,10 +1335,16 @@ says otherwise. "Silent" means a level below −60 dB.
 - [ ] **AC-25** (rule 23, Logic and Integration) **GIVEN** `output_mode` Mono,
   **THEN** every sound's pan is 0. **GIVEN** `mute_in_background` on, **WHEN**
   the window loses focus, **THEN** the mix is silent within `focus_fade` and
-  each sound's place goes on moving. **GIVEN** no sound device at start-up,
-  **THEN** the game starts, every request is accepted and no fault is
-  reported.
-- [ ] **AC-26** (rule 24, Integration) **GIVEN** 32 test sounds at +6 dB,
+  each sound's place goes on moving. **WHEN** `output_mode` is changed from
+  Stereo to Mono while a placed sound plays, **THEN** its pan is 0 in the
+  next frame. **GIVEN** no sound device at start-up, **THEN** the game
+  starts, every request is accepted and no fault is reported; **WHEN** a
+  stand-in device then appears, **THEN** the output state is Normal and a
+  loop of the scene is heard without a restart. **WHEN** that device is
+  removed, **THEN** the output moves to the default device, or with none the
+  state is No device, and the game goes on.
+- [ ] **AC-26** (rule 24, Integration) **GIVEN** 32 test sounds at +6 dB, 28
+  of importance Tell and 4 Critical (so rule 19 lowers none), Flat, with every option at step 10,
   **WHEN** they play together for 5 s, **THEN** the level of the mix never
   passes `output_ceiling`.
 - [ ] **AC-27** (rule 25, Data) **THEN** every recording used by a Party, Slot
@@ -1184,10 +1358,15 @@ says otherwise. "Silent" means a level below −60 dB.
   **THEN** all three have Ended in that frame and none was heard. **GIVEN** a
   save made while sounds play, **THEN** the save holds nothing from this
   system.
-- [ ] **AC-29** (rule 27, Integration) **GIVEN** the test machine at 60 frames
-  a second, **WHEN** a test sound is asked for, **THEN** it leaves the game
-  within 50 ms. How this is measured is open (Open Questions); until it is
-  settled this criterion cannot be passed.
+- [ ] **AC-29** (rule 27, Logic) **GIVEN** the stand-in device, **WHEN** a
+  test sound is asked for in frame N, **THEN** the stand-in records its start
+  in frame N, zero frames later, and it is Playing in that frame.
+- [ ] **AC-29a** (rule 27, Integration, ADVISORY until the reference machine
+  is named in the Milestone 1 architecture record (performance budget))
+  **GIVEN** the reference machine at 60 frames a second, **WHEN** a test
+  sound is asked for, **THEN** it leaves the game within 50 ms, by the method
+  of measuring that the architecture decision record for this system names
+  (Open Questions).
 - [ ] **AC-30** (states, Logic) **GIVEN** a world test sound Fading out with
   `steal_fade` 0.05 s, **WHEN** the world stops, **THEN** the sound has Ended
   within 0.05 s on the interface clock.
@@ -1211,19 +1390,29 @@ Formulas 2, 3, 4 and 5 are covered by AC-13, AC-15, AC-14 and AC-21.
 - [ ] **AC-33** (Integration, with 7 Heroes and party) **GIVEN** the starting
   party, **WHEN** the hero in slot 3 loses health, **THEN** that hero's "hurt"
   sound is asked for as a Slot sound and its pan is 0.15.
-- [ ] **AC-34** (Integration, with 28 Settings) **GIVEN** the seven options
+- [ ] **AC-34** (Integration, with 28 Settings; DEFERRED until 28 Settings is
+  written, and not a gate for this system before then) **GIVEN** the seven options
   changed from their defaults, **WHEN** the game is closed and started again,
   **THEN** all seven have the changed values and the mix uses them from the
   first sound.
-- [ ] **AC-35** (Integration, performance) **GIVEN** `max_voices` sounds
-  Playing and 100 loops Sleeping, **THEN** this system's own work in a frame
-  averages no more than 0.5 ms over 600 frames on the test machine. No budget
-  for sound is set in the project; 0.5 ms is this document's proposal (Open
-  Questions).
+- [ ] **AC-35** (Logic, work per frame) **GIVEN** `max_voices` Placed sounds
+  Playing, 100 loops Sleeping and `recheck_time` 0.25 s, **WHEN** 600 frames
+  at 60 a second are run, **THEN** each Playing Placed sound has its wall line
+  tried at most once in any 0.25 s, no Sleeping loop has a wall line tried,
+  each Sleeping loop has its distance tried at most once in any 0.25 s, and
+  the number of sounds the stand-in device holds never passes `max_voices` +
+  `interface_voices` + the Music group's own.
+- [ ] **AC-35a** (Integration, performance, ADVISORY until the reference
+  machine is named in the Milestone 1 architecture record (performance
+  budget)) **GIVEN** the scene of AC-35, **THEN** this system's own work in
+  a frame averages no more than 0.5 ms over 600 frames on the reference
+  machine. No budget for sound is set in the project; 0.5 ms is this
+  document's proposal (Open Questions).
 
 `qa-lead` lens applied by the authoring agent. Every rule from 1 to 27 and
-every formula has a criterion. Two cannot be passed today and say so: AC-29
-has no agreed way to measure, and AC-34 waits for Settings. Whether warnings
+every formula has a criterion. Two are advisory until the reference machine
+is named (AC-29a, AC-35a), each beside a criterion that can be passed today
+(AC-29, AC-35), and AC-34 is deferred until Settings is written. Whether warnings
 are in fact heard over a busy scene is a matter for the ear and is asked in
 Game Feel, not here.
 
@@ -1234,9 +1423,10 @@ answer.
 
 | Question | Owner | Deadline | Resolution |
 |----------|-------|----------|-----------|
-| Can the pinned engine hold and release single sounds in place, keep sounds on three clocks, set each sound's level and lean, change one shared room sound, limit the whole mix, report the level of a group to a test, and run all of it with no sound device? `docs/engine-reference/godot/modules/audio.md` covers players, groups of sound ("buses"), placed players and pooling, and notes that in 4.7 a placed player ignores an area's override until its `area_mask` is set. NOT SOURCEABLE from that page: holding one sound, the limiter, room sound, reading levels in a test, and how long a sound takes to leave the game. Rules 6, 14, 24 and 27 assume yes. | Technical director, in an architecture decision record | Before the first story for this system | Open |
+| Can the pinned engine hold and release single sounds in place, keep sounds on three clocks, set each sound's level and lean, change one shared room sound, limit the whole mix, report the level of a group to a test, and run all of it with no sound device? `docs/engine-reference/godot/modules/audio.md` covers players, groups of sound ("buses"), placed players and pooling, and notes that in 4.7 a placed player ignores an area's override until its `area_mask` is set. NOT SOURCEABLE from that page: holding one sound, the limiter, room sound (one shared echo with rule 14's three values, fed at each sound's heard level, and dropping its tail on a hold), playing at a requested speed and from a point (rule 1a), reading levels in a test, and how long a sound takes to leave the game. Rules 1a, 6, 14, 24 and 27 assume yes. | Technical director, in an architecture decision record | Before the first story for this system | Open |
 | Is rule 25 right to the ear: recordings at 22,050 samples a second, one channel for anything with a place, one room sound at a time? | Owner | At the concept's sound proof (one signature sound and one music cue) | Open |
-| Are the starting volumes and the three lowering depths right? | Owner | In the combat room | Open |
+| Are the starting volumes and the three lowering depths right? In particular: every creature's wind-up (a Tell) lowers the music and a hero's own swing (Action) by 4 dB; does that pump, and should music be lowered only by Signature and Critical, or a hero's own act sounds be raised to Tell (a change in 31)? | Owner | In the combat room | Open. A playtest question; the review's Recommended 3 asks it |
+| Are rule 14's room-sound values (Wood, Stone hall, Cave, Small room) right to the ear? | Owner | In the combat room, for Stone hall | Open |
 | Can the four heroes be told apart by the side they sound from, and is a step of 0.3 between neighbours enough? | Owner | In the combat room | Open |
 | Which document holds a place's room sound: 3 World structure and area loading, or 45 Region atmosphere and weather? | Those two documents | When the first is designed | Open |
 | Does the cue for the Grave band sound again each time that hero is struck? | 31 Combat presentation and feedback | When it is designed | Answered 2026-12-12 by 31's rule 35: no. It sounds once on entering Grave, and not again within `band_cue_gap`, 4 s, of leaving and re-entering. The cry and the plate say the hero was struck |
@@ -1247,8 +1437,24 @@ answer.
 | Who makes the sounds, and from what? The concept says of sound: "No source identified yet." | Owner, with 37 Music and signature sounds | At the concept's sound proof | Open |
 | The systems index puts this system in the Foundation layer, "depends on no game rule". It now depends on Game flow, and softly on Heroes and party. Should its layer change? The design order is not affected: both are written. | Technical director, at the next `/map-systems` pass | Before `/gate-check` for systems design | Open |
 | No frame-time or memory budget is set for sound. Is 0.5 ms a frame right, and how many recordings may be held in memory at once? | Technical director | Before the first story for this system | Open |
-| How is the time from a request to the sound leaving the game measured (AC-29)? | Technical director | Before the first story for this system | Open |
-| Does any slow moment want its sounds bent with it (the alternative under rule 8)? | 31 Combat presentation and feedback | When it is designed | Answered 2026-12-12 by 31's rule 48: none does. 31 slows the world in three cases and bends no sound in any |
-| System 31 puts the cues that speak for a hero's plate (ready, broken, staggered, the bands, the fall, a condition laid) in the Interface group. One frame can want six of them, against `interface_voices`, 4. Raise it to 6, or move those cues to Effects? | Audio director, with 31 Combat presentation and feedback | Before the sound data is written | Open. Asked 2026-12-12 by 31's document (its Interactions); its proposal is 6 |
+| How is the time from a request to the sound leaving the game measured (AC-29a)? | Technical director | Before the first story for this system | Open. AC-29 tests the same-frame start without it |
+| Does any slow moment want its sounds bent with it (the alternative under rule 8)? | 31 Combat presentation and feedback | When it is designed | Answered 2026-12-12 by 31's rule 48: none does. Revised 2026-12-12 by the coordinating agent's ruling on wind-ups: wind-up sounds on the world clock, a creature's or a hero's, follow world speed so a crest lands on its release (rule 8's exception); every other sound keeps real speed |
+| System 31 puts the cues that speak for a hero's plate (ready, broken, staggered, the bands, the fall, a condition laid) in the Interface group. One frame can want six of them, against `interface_voices`, 4. Raise it to 6, or move those cues to Effects? | Audio director, with 31 Combat presentation and feedback | Before the sound data is written | Answered 2026-12-12: raised to 6; 31's plate cues stay in Interface. Asked by 31's document (its Interactions) |
 | No audio direction document exists. Should one be written before music and signature sounds are designed? | Owner | Before 37 is designed | Open |
 | Should there be an option that narrows the gap between loud and quiet for listening at low volume? | Owner and 42 Accessibility options | When 42 is designed | Open |
+
+Decisions made at revision (each: decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule):
+
+- Lowering follows importance, not group: a Tell or above in any group lowers; Interface sounds are never lowered; music is lowered cue by cue (rule 19, formula 5).
+- A Critical sound is never refused for lack of a voice; among Critical sounds the oldest is weakest (rule 18).
+- A displaced loop fades out, then sleeps; a displaced single sound Ends (rule 18, States and Transitions).
+- Rule 18 compares loudness without the player's volume options.
+- A request may carry `pitch` (0.5 to 2.0, playback speed, spread on top) and `from` (a start point), set only by the definition's owner; a sound built of parts is asked for part by part (rule 1a).
+- A room sound is one shared echo of three values, `wet_db`, `decay_s` and `damping`, fed at each sound's heard level, with first settings for the five rooms; its tail is dropped on a hold (rule 14).
+- Master at step 0 acts as every group at step 0: single sounds refused, loops sleep.
+- Waits and gaps count at real speed while their clock runs; a slowed world does not stretch them (rule 6).
+- Following the coordinating agent's ruling on wind-ups, as widened: a wind-up sound on the world clock, a creature's tell and crest or a hero's wind-up and crest, follows world speed in a slowed moment and stands still at speed 0; every other sound keeps real speed (rule 8).
+- The held-music cut applies in every Stopped mode, Conversation and Notice included (rule 9).
+- A profile out of range is refused under rule 11, not rule 2.
+- Rule 21's announcement gives the angle for a Placed sound, the slot for a Slot sound, and "none" for Flat and Party.
+- AC-29 and AC-35 are split into a counted criterion and an advisory timed one (AC-29a, AC-35a); AC-34 is deferred until 28 Settings is written.
