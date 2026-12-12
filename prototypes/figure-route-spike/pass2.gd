@@ -57,7 +57,7 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color(HAZE_DAY.x, HAZE_DAY.y, HAZE_DAY.z))
 	for n in ["paving", "dressed"]:
 		tex[n] = _tex("res://textures/%s.png" % n)
-	tex["p2"] = _tex("res://model/crea_needlejaw_a_128.png")
+	tex["p2"] = _tex("res://model/pass2/crea_needlejaw_a_128.png")
 	tex["p1"] = _tex("res://model/pass1/crea_needlejaw_a_128.png")
 	var pj: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/poses.json"))
 	poses["p2"] = pj["poses"]
@@ -220,7 +220,7 @@ func _feet() -> void:
 func _figure(at: Vector3, yaw_deg: float, which := "p2") -> Dictionary:
 	var doc := GLTFDocument.new()
 	var st := GLTFState.new()
-	var path := "res://model/crea_needlejaw_a.glb" if which == "p2" else "res://model/pass1/crea_needlejaw_a.glb"
+	var path := "res://model/pass2/crea_needlejaw_a.glb" if which == "p2" else "res://model/pass1/crea_needlejaw_a.glb"
 	doc.append_from_file(ProjectSettings.globalize_path(path), st)
 	var root: Node3D = doc.generate_scene(st)
 	add_child(root)

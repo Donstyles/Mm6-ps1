@@ -30,6 +30,7 @@ ap.add_argument("--mottle", type=float, default=0.35)
 ap.add_argument("--min_part", type=int, default=0, help="drop loose parts with fewer faces than this before cutting")
 ap.add_argument("--teeth", type=int, default=0, help="second pass: teeth on each side of each jaw, added as geometry")
 ap.add_argument("--steps", type=int, default=0, help="second pass: tones per body field; the sheet is then held to a fixed palette")
+ap.add_argument("--leg_mix", type=float, default=0.0, help="third pass: move the reddest field this far toward the body green's hue, at its own brightness")
 ap.add_argument("--jaw_from", type=float, default=0.33, help="second pass: texels beyond this z (and above jaw_y) belong to the jaw field")
 args = ap.parse_args()
 
@@ -130,6 +131,17 @@ lab = np.argmin(((col[:, None, :] - cent[None]) ** 2).sum(2), 1)
 flat = cent[lab] + args.mottle * (col - cent[lab])
 for k in range(K):
     print("field %d: rgb %s share %.2f" % (k, (cent[k] * 255).astype(int), (lab == k).mean()))
+if args.leg_mix > 0.0:
+    # third pass: the legs' red-brown field joins the body's colour family: its colour is moved
+    # toward the green field's hue at the brown field's own brightness (a darker olive-brown)
+    W = np.array([0.3, 0.59, 0.11])
+    g = max(range(K), key=lambda k: cent[k][1] - cent[k][0] - 0.3 * cent[k].sum())
+    b = max(range(K), key=lambda k: cent[k][0] - cent[k][2] - 0.5 * abs(cent[k][0] - cent[k][1]) if k != g else -9)
+    olive = cent[g] * (cent[b] @ W) / max(cent[g] @ W, 1e-3)
+    new = (1 - args.leg_mix) * cent[b] + args.leg_mix * olive
+    col[lab == b] = col[lab == b] - cent[b] + new
+    print("legs: field %d %s -> %s (toward field %d)" % (b, (cent[b] * 255).astype(int), (new * 255).astype(int), g))
+    cent[b] = new
 BONE = np.array([0.86, 0.82, 0.70])
 palette = None
 if args.steps:
