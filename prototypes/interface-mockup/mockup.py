@@ -1,665 +1,1023 @@
 # PROTOTYPE - NOT FOR PRODUCTION
-# Interface mock-up for design/gdd/interface-foundation.md (system 29).
+# Interface mock-up, second version, for design/gdd/interface-foundation.md (system 29).
 #
-# Draws the kit on a hard-edged layer of 640 by 360 interface units and lays it,
-# at three screen pixels to a unit, over look-test views of 1920 by 1080. It is a
-# picture for judging the look. It is not the game's interface code and nothing
-# here is meant to be kept.
+# The first version drew flat pixel plates with unsmoothed lettering. The owner's verdict on
+# 2026-12-12: "i dont like the UI. its not beaitiful and diagetic. doesnt fit the game world.
+# font too pixelated. not the style i was going for."
+#
+# This version builds every piece as a made thing of the game's world: an oak rail with brass
+# fittings, portraits in brass frames, glass vials, vellum sheets, a leather-bound book. The
+# materials are CC0 photographs, shaped and lit by this script; the lettering is smooth and
+# drawn at the size it is shown. It is a picture for judging the look. It is not the game's
+# interface code and nothing here is meant to be kept.
 #
 # Usage:
-#   python3 -I mockup.py --fonts <dir> --shots <look-test shots dir> --out <dir>
-#
-# <dir> for --fonts holds the three stand-in faces, one folder each:
-#   lugrasimo/font.ttf (hand face), almendra_b/font.ttf (title face),
-#   lunasima/font.ttf (reading face). See README.md.
+#   python3 -I mockup.py --fonts <dir> --materials <dir> --portraits <dir> \
+#       --shots <look-test shots dir> --out <dir>
+# What each folder must hold is listed in README.md.
 import argparse
 import os
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
 
-# The interface palette (art bible, Section 4).
-INK = (0x20, 0x18, 0x10)
-PARCH = (0xF0, 0xE0, 0xC0)
-OAK = (0x68, 0x48, 0x28)
-BRASS = (0xD8, 0xA8, 0x30)
-MADDER = (0xB0, 0x30, 0x28)
-WOAD = (0x28, 0x68, 0xA8)
-ASH = (0x88, 0x80, 0x78)
+W, H = 1920, 1080
+SS = 3                                   # shapes are drawn this much larger and scaled down
+LIGHT = (-0.55, -0.83)                   # the one light on every piece: from the upper left
+LUMA = np.array([0.299, 0.587, 0.114])
+RNG = np.random.default_rng(29)
 
-W, H, SCALE = 640, 360, 3
-EDGE = 8  # edge_margin
+# Inks and tones, as display values (the art bible's interface names, aged).
+INK = (0.17, 0.115, 0.075)
+FADED = (0.42, 0.34, 0.25)
+MADDER = (0.56, 0.13, 0.10)
+WOAD = (0.13, 0.33, 0.56)
+AMBER = (0.95, 0.62, 0.16)
+VELLUM = (0.86, 0.79, 0.63)
+
+ARGS = None
+_fonts = {}
+_mats = {}
 
 
-# ---------------------------------------------------------------- lettering
+# ---------------------------------------------------------------- arrays
 
-class Face:
-    """One bitmap voice: a stand-in font drawn with no smoothing at a fixed size."""
+def box(a, r, axis):
+    if r < 1:
+        return a
+    pad = [(0, 0)] * a.ndim
+    pad[axis] = (r + 1, r)
+    c = np.cumsum(np.pad(a, pad, mode="edge"), axis=axis)
+    n = a.shape[axis]
+    return (np.take(c, np.arange(2 * r + 1, 2 * r + 1 + n), axis=axis) - np.take(c, np.arange(n), axis=axis)) / (2 * r + 1)
 
-    def __init__(self, path, cap, pitch, double=False, track=0, whole=False):
-        self.cap, self.pitch, self.k = cap, pitch, (2 if double else 1)
-        self.track, self._advs, self.whole = track, {}, whole
-        target = cap // self.k
-        font = None
-        for size in range(5, 90):
-            font = ImageFont.truetype(path, size)
-            box = font.getbbox("H")
-            if box[3] - box[1] >= target:
-                break
-        self.font = font
-        self.top = font.getbbox("H")[1]
-        asc, desc = font.getmetrics()
-        self.box_h = asc + desc + 6
 
-    def _adv(self, ch):
-        if ch not in self._advs:
-            self._advs[ch] = int(round(self.font.getlength(ch))) + self.track
-        return self._advs[ch]
+def blur(a, r):
+    """Close to a Gaussian blur of radius r, on floats: three box blurs each way."""
+    r = int(round(r * 0.8))
+    for _ in range(3):
+        a = box(box(a, r, 0), r, 1)
+    return a
 
-    def _advances(self, text):
-        # Whole-unit advances, with the one pair a bitmap face would tuck by hand.
-        out = []
-        for i, ch in enumerate(text):
-            a = self._adv(ch)
-            if ch in "TYVWFP" and i + 1 < len(text) and text[i + 1] in "acegmnopqrsuvwxyz.,":
-                a -= 1
-            out.append(a)
-        return out
 
-    def width(self, text):
-        if self.whole:
-            return int(round(self.font.getlength(text))) * self.k
-        return sum(self._advances(text)) * self.k
+def noise(w, h, cell, rng=RNG):
+    """Smooth noise, 0 to 1."""
+    small = rng.random((max(2, h // cell + 2), max(2, w // cell + 2)))
+    im = Image.fromarray((small * 255).astype(np.uint8)).resize((w, h), Image.BICUBIC)
+    return np.asarray(im, float) / 255.0
 
-    def _mask(self, text):
-        # One glyph at a time on whole units: a bitmap face has no fractions.
-        w = self.width(text) // self.k + 16
-        m = Image.new("1", (w, self.box_h), 0)
-        d = ImageDraw.Draw(m)
-        d.fontmode = "1"
-        if self.whole:
-            d.text((6, 0), text, font=self.font, fill=1)
-        else:
-            cx = 6
-            for ch, a in zip(text, self._advances(text)):
-                d.text((cx, 0), ch, font=self.font, fill=1)
-                cx += a
-        box = m.getbbox()
-        left = box[0] if box else 6
-        if self.k > 1:
-            m = m.resize((w * self.k, self.box_h * self.k), Image.NEAREST)
-        return m, left * self.k
 
-    def draw(self, img, x, y, text, fill, shadow=None):
-        """Draws text with its ink starting at x and the top of its capitals at y."""
-        m, left = self._mask(text)
-        ox, oy = x - left, y - self.top * self.k
-        if shadow is not None:
-            img.paste(shadow, (ox + 1, oy + 1), m)
-        img.paste(fill, (ox, oy), m)
-        return self.width(text)
+def shape(w, h, draw_fn):
+    """An anti-aliased mask, 0 to 1. draw_fn(draw, scale) draws in white at scale."""
+    im = Image.new("L", (w * SS, h * SS), 0)
+    draw_fn(ImageDraw.Draw(im), SS)
+    return np.asarray(im.resize((w, h), Image.LANCZOS), float) / 255.0
 
-    def wrap(self, text, width):
-        lines = []
-        for para in text.split("\n"):
-            cur = ""
-            for word in para.split(" "):
-                trial = (cur + " " + word).strip()
-                if self.width(trial) <= width:
-                    cur = trial
-                else:
-                    lines.append(cur)
-                    cur = word
-            lines.append(cur)
-        return lines
 
-    def block(self, img, x, y, text, width, fill, shadow=None):
-        """Draws a wrapped text block, set left. Returns the y under it."""
-        for line in self.wrap(text, width):
-            if line:
-                self.draw(img, x, y, line, fill, shadow)
-            y += self.pitch
+def rrect(w, h, r):
+    return shape(w, h, lambda d, s: d.rounded_rectangle([0, 0, w * s - 1, h * s - 1], r * s, fill=255))
+
+
+def oval(w, h):
+    return shape(w, h, lambda d, s: d.ellipse([0, 0, w * s - 1, h * s - 1], fill=255))
+
+
+def bevel(m, width, depth):
+    """A height map for a raised shape: it rises from the edge over `width` pixels, rounded."""
+    b = np.clip((blur(m, width * 0.5) - 0.5) * 2.0, 0.0, 1.0)
+    return np.sin(b * np.pi / 2) * depth * m
+
+
+def lit(rgb, height, strength=1.0, spec=0.0, floor=0.25):
+    """Shade a material by its height map under the one light."""
+    gy, gx = np.gradient(height)
+    d = -(gx * LIGHT[0] + gy * LIGHT[1]) * strength
+    out = rgb * np.clip(1.0 + d, floor, 2.2)[..., None]
+    if spec > 0.0:
+        out = out + (np.clip(d, 0.0, 1.5) ** 2)[..., None] * spec
+    return np.clip(out, 0.0, 1.0)
+
+
+def grade(a, mean=None, sat=1.0, tint=(1.0, 1.0, 1.0), contrast=1.0):
+    lum = a @ LUMA
+    m = lum.mean()
+    new = (lum - m) * contrast + (m if mean is None else mean)
+    return np.clip((new[..., None] + (a - lum[..., None]) * sat) * np.array(tint), 0.0, 1.0)
+
+
+# ---------------------------------------------------------------- materials and lettering
+
+def material(name):
+    if name not in _mats:
+        path = os.path.join(ARGS.materials, name + ".jpg")
+        _mats[name] = np.asarray(Image.open(path).convert("RGB"), float) / 255.0
+    return _mats[name]
+
+
+def patch(name, w, h, ox=0, oy=0, turn=False):
+    """A w by h piece of a tiling photograph. turn: with its grain turned a quarter."""
+    a = material(name)
+    if turn:
+        a = np.rot90(a)
+    ys = (np.arange(h) + oy) % a.shape[0]
+    xs = (np.arange(w) + ox) % a.shape[1]
+    return a[np.ix_(ys, xs)]
+
+
+def oak(w, h, ox=0, oy=0, turn=False):
+    return grade(patch("wood_table_worn", w, h, ox, oy, turn), mean=0.20, sat=0.8, contrast=1.15, tint=(1.0, 0.96, 0.9))
+
+
+def brass(w, h, ox=0, oy=0, dark=1.0, worn=1.0):
+    """Old brass: a deep yellow, gone brown in patches where no hand rubs it. worn: how far
+    gone; a piece that is handled or lettered is kept brighter, so that its letters read."""
+    ox, oy = int(ox), int(oy)
+    a = grade(patch("Metal007", w, h, ox, oy), mean=0.40 * dark, sat=0.9, contrast=1.1 + 0.4 * worn, tint=(1.0, 0.84, 0.50))
+    rng = np.random.default_rng(abs(ox * 7919 + oy * 104729 + w * 31 + h))
+    tarnish = np.clip((noise(w, h, 22, rng) - 0.42) * 2.2, 0.0, 1.0) * 0.40 * worn
+    return a * (1.0 - tarnish[..., None] * np.array([0.85, 1.0, 1.3]))
+
+
+def iron(w, h, ox=0, oy=0):
+    return grade(patch("rusty_metal_02", w, h, ox, oy), mean=0.15, sat=0.35, contrast=0.6)
+
+
+def leather(w, h, ox=0, oy=0, name="Leather014", mean=0.17):
+    return grade(patch(name, w, h, ox, oy), mean=mean, sat=0.8, contrast=1.2)
+
+
+def font(name, size):
+    key = (name, size)
+    if key not in _fonts:
+        _fonts[key] = ImageFont.truetype(os.path.join(ARGS.fonts, name, "font.ttf"), size)
+    return _fonts[key]
+
+
+# The three voices. Stand-in faces; see README.md.
+def title_face(size=52):
+    return font("eaglelake", size)
+
+
+def hand_face(size=38):
+    return font("quintessential", size)
+
+
+def read_face(size=30):
+    return font("imfell", size)
+
+
+def note_face(size=26):
+    return font("imfell_it", size)
+
+
+def caps_face(size=20):
+    return font("imfell_sc", size)
+
+
+def glyph_face(size=22):
+    return font("cinzel", size)
+
+
+def text_mask(txt, f):
+    """The lettering as a mask, and where its left end and baseline sit inside it."""
+    l, t, r, b = f.getbbox(txt, anchor="ls")
+    pad = 3
+    im = Image.new("L", (r - l + 2 * pad, b - t + 2 * pad), 0)
+    ImageDraw.Draw(im).text((pad - l, pad - t), txt, font=f, fill=255, anchor="ls")
+    return np.asarray(im, float) / 255.0, pad - l, pad - t
+
+
+def text_width(txt, f):
+    return f.getlength(txt)
+
+
+# ---------------------------------------------------------------- the picture being built
+
+class Picture:
+    def __init__(self, rgb):
+        self.a = np.array(rgb, float)
+
+    def put(self, rgb, alpha, x, y):
+        """Lay a piece down. rgb is a colour or an image; alpha a mask of the same size."""
+        x, y = int(round(x)), int(round(y))
+        h, w = alpha.shape
+        x0, y0, x1, y1 = max(x, 0), max(y, 0), min(x + w, self.a.shape[1]), min(y + h, self.a.shape[0])
+        if x1 <= x0 or y1 <= y0:
+            return
+        al = alpha[y0 - y:y1 - y, x0 - x:x1 - x, None]
+        src = np.asarray(rgb, float)
+        if src.ndim == 3:
+            src = src[y0 - y:y1 - y, x0 - x:x1 - x]
+        self.a[y0:y1, x0:x1] = self.a[y0:y1, x0:x1] * (1 - al) + src * al
+
+    def shadow(self, alpha, x, y, dx=5, dy=8, soft=8, dark=0.6):
+        """The shadow a piece throws on what lies under it."""
+        pad = int(soft * 3) + max(abs(dx), abs(dy))
+        m = blur(np.pad(alpha, pad), soft) * dark
+        self.put((0.03, 0.02, 0.01), m, x - pad + dx, y - pad + dy)
+
+    def write(self, x, y, txt, f, colour=INK, alpha=0.92, align="l", uneven=0.15):
+        """Lettering in ink. (x, y) is the left end of the baseline, or its middle or right end."""
+        m, ox, oy = text_mask(txt, f)
+        if align == "c":
+            x -= text_width(txt, f) / 2
+        elif align == "r":
+            x -= text_width(txt, f)
+        if uneven > 0.0:                              # a pen does not lay ink down evenly
+            m = m * (1.0 - uneven + uneven * noise(m.shape[1], m.shape[0], 5))
+        self.put(colour, m * alpha, x - ox, y - oy)
+        return text_width(txt, f)
+
+    def engrave(self, x, y, txt, f, align="c", dark=(0.14, 0.09, 0.03), light=(1.0, 0.93, 0.68)):
+        """Lettering cut into metal: dark in the cut, a bright lip on the side away from the light."""
+        m, ox, oy = text_mask(txt, f)
+        if align == "c":
+            x -= text_width(txt, f) / 2
+        m = np.clip(blur(m, 0.7) * 1.9, 0.0, 1.0)      # a graver cuts wider than a pen writes
+        self.put(light, m * 0.38, x - ox + 1, y - oy + 1)
+        self.put(dark, m * 0.95, x - ox, y - oy)
+
+    def block(self, x, y, txt, f, width, colour=INK, lead=1.3, indent=0, indent_lines=1):
+        """A paragraph set left, its first lines indented. Returns the baseline under its last line."""
+        words = txt.split()
+        line, n = "", 0
+        step = int(f.size * lead)
+        for w_ in words:
+            ind = indent if n < indent_lines else 0
+            trial = (line + " " + w_).strip()
+            if text_width(trial, f) > width - ind and line:
+                self.write(x + ind, y, line, f, colour)
+                y += step
+                n += 1
+                line = w_
+            else:
+                line = trial
+        if line:
+            self.write(x + (indent if n < indent_lines else 0), y, line, f, colour)
+            y += step
         return y
 
-
-HAND = TITLE = READ = READ_L = READ_XL = None
-
-
-def load_faces(fonts):
-    global HAND, TITLE, READ, READ_L, READ_XL
-    HAND = Face(os.path.join(fonts, "lugrasimo", "font.ttf"), 12, 17)
-    TITLE = Face(os.path.join(fonts, "almendra_b", "font.ttf"), 16, 24, whole=True)
-    READ = Face(os.path.join(fonts, "lunasima", "font.ttf"), 7, 11)
-    READ_L = Face(os.path.join(fonts, "lunasima", "font.ttf"), 10, 16)
-    READ_XL = Face(os.path.join(fonts, "lunasima", "font.ttf"), 14, 22, double=True)
+    def save(self, path, quality=92):
+        im = Image.fromarray((np.clip(self.a, 0, 1) * 255 + 0.5).astype(np.uint8), "RGB")
+        if path.endswith(".png"):
+            im.save(path, optimize=True)
+        else:
+            im.save(path, quality=quality)
+        print("saved", path)
 
 
-# ---------------------------------------------------------------- shapes
+# ---------------------------------------------------------------- made things
 
-def cham(x, y, w, h, c):
-    x2, y2 = x + w - 1, y + h - 1
-    return [(x + c, y), (x2 - c, y), (x2, y + c), (x2, y2 - c),
-            (x2 - c, y2), (x + c, y2), (x, y2 - c), (x, y + c)]
+def vellum(w, h, seed, worn=1.0, ragged=True):
+    """A sheet of vellum: creased, mottled, browned toward its edge. Returns rgb, alpha.
+    ragged: cut by hand, as a loose sheet is; a bound page is cut straight."""
+    rng = np.random.default_rng(seed)
+    crease = patch("Paper003", w, h, int(rng.integers(900)), int(rng.integers(900))) @ LUMA
+    crease = (crease - blur(crease, 6)) * 1.6
+    fibre = patch("Paper002", w, h, int(rng.integers(900)), int(rng.integers(900))) @ LUMA
+    fibre = (fibre - blur(fibre, 2)) * 1.4
+    mott = (noise(w, h, 90, rng) - 0.5) * 0.10 + (noise(w, h, 24, rng) - 0.5) * 0.05
+    warm = (noise(w, h, 140, rng) - 0.5) * 0.05
+    rgb = np.array(VELLUM)[None, None, :] * (1.0 + (mott + crease + fibre)[..., None])
+    rgb = rgb + warm[..., None] * np.array([0.6, 0.0, -0.8])
+    yy, xx = np.mgrid[0:h, 0:w]
+    d = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)).astype(float)
+    browned = (np.exp(-d / 14.0) * 0.22 + np.exp(-d / 60.0) * 0.10) * worn
+    rgb = rgb * (1.0 - browned[..., None] * np.array([0.8, 1.0, 1.3]))
+    # A few stains.
+    for _ in range(int(3 * worn)):
+        cx, cy, r = rng.uniform(0, w), rng.uniform(0, h), rng.uniform(20, 70)
+        ring = np.exp(-((np.hypot(xx - cx, yy - cy) - r) / 5.0) ** 2) * 0.05 + (np.hypot(xx - cx, yy - cy) < r) * 0.025
+        rgb = rgb * (1.0 - ring[..., None] * np.array([0.7, 1.0, 1.4]))
+    if not ragged:
+        return np.clip(rgb, 0, 1), rrect(w, h, 3)
+    # The edge: cut by hand, never straight.
+    inset = np.clip((d - 1.5) / 3.0, 0.0, 1.0)
+    ragged = inset + (noise(w, h, 7, rng) - 0.5) * 0.9 * (d < 8)
+    alpha = np.clip(blur((ragged > 0.5).astype(float), 1.0) * 1.3 - 0.15, 0.0, 1.0)
+    return np.clip(rgb, 0, 1), alpha
 
 
-def erode(mask, n=1):
-    return mask.filter(ImageFilter.MinFilter(2 * n + 1))
+def nail(pic, cx, cy, r=6, metal="iron"):
+    m = oval(2 * r, 2 * r)
+    yy, xx = np.mgrid[0:2 * r, 0:2 * r]
+    dome = np.sqrt(np.clip(1.0 - ((xx - r + 0.5) ** 2 + (yy - r + 0.5) ** 2) / (r * r), 0, 1)) * r * 0.9
+    base = iron(2 * r, 2 * r, cx, cy) if metal == "iron" else brass(2 * r, 2 * r, cx, cy)
+    pic.shadow(m, cx - r, cy - r, 2, 3, 2, 0.6)
+    pic.put(lit(base, dome, 0.9, 0.25), m, cx - r, cy - r)
 
 
-def outline(mask, n=1):
-    # MinFilter treats the border as its own value, so pad before eroding.
-    w, h = mask.size
-    pad = Image.new("L", (w + 2 * n, h + 2 * n), 0)
-    pad.paste(mask, (n, n))
-    inner = erode(pad, n).crop((n, n, n + w, n + h))
-    return ImageChops.subtract(mask, inner)
-
-
-def poly_mask(size, polys=(), ellipses=(), rects=()):
-    m = Image.new("L", size, 0)
-    d = ImageDraw.Draw(m)
-    for p in polys:
-        d.polygon(p, fill=255)
-    for e in ellipses:
-        d.ellipse(e, fill=255)
-    for r in rects:
-        d.rectangle(r, fill=255)
+def plank(pic, x, y, w, h, r=6, depth=5.0, edge=7, ox=0, oy=0, turn=False, shadow=True, tone=1.0):
+    """An oak board with a worked edge."""
+    m = rrect(w, h, r)
+    if shadow:
+        pic.shadow(m, x, y, 6, 10, 10, 0.6)
+    pic.put(lit(oak(w, h, ox, oy, turn) * tone, bevel(m, edge, depth), 0.9), m, x, y)
     return m
 
 
-def mark(img, x, y, rows, fill):
-    for j, row in enumerate(rows):
-        for i, ch in enumerate(row):
-            if ch == "#":
-                img.putpixel((x + i, y + j), fill)
+def plate(pic, x, y, w, h, r=4, depth=3.0, edge=4, dark=1.0, shadow=True, worn=1.0):
+    """A piece of sheet brass."""
+    m = rrect(w, h, r)
+    if shadow:
+        pic.shadow(m, x, y, 2, 4, 3, 0.55)
+    pic.put(lit(brass(w, h, x, y, dark, worn), bevel(m, edge, depth), 1.0, 0.18), m, x, y)
+    return m
 
 
-DIAMOND = ["...#...", "..###..", ".#####.", "#######", ".#####.", "..###..", "...#..."]
-DIAMOND_H = ["...#...", "..#.#..", ".#...#.", "#.....#", ".#...#.", "..#.#..", "...#..."]
-BARRED = [".#####.", "#....##", "#...#.#", "#..#..#", "#.#...#", "##....#", ".#####."]
-ICON_VITAL = ["...#...", "..###..", "..###..", ".#####.", "#######", "#######", ".#####."]
-ICON_MAGIC = ["...#...", "...#...", "..###..", "#######", "..###..", "...#...", "...#..."]
-PENNANT = ["#######", "######.", "#####..", "######.", "#######", "#......", "#......"]
-DOT = [".###.", "#####", "#####", "#####", ".###."]
-DOT_H = [".###.", "#...#", "#...#", "#...#", ".###."]
-MARK_BOOK = ["####.####", "####.####", "####.####", "####.####", "####.####", "####.####",
-             "####.####", ".###.###.", "....#...."]
-MARK_FIRE = ["....#....", "...##....", "...###...", "..#####..", ".#######.", ".###.###.",
-             "..##.##..", ".........", "#########"]
+def _key_face(glyph, size):
+    return glyph_face(int(size * 0.55)) if len(glyph) == 1 else caps_face(int(size * 0.56))
 
 
-# ---------------------------------------------------------------- kit pieces
-
-def plate(d, x, y, w, h, ground=INK, c=3, rim=None, rim_w=3):
-    """An opaque ground with an Ink keyline; with rim, a cut moulding in that tone."""
-    d.polygon(cham(x, y, w, h, c), fill=INK)
-    if rim is None:
-        d.polygon(cham(x + 1, y + 1, w - 2, h - 2, c), fill=ground)
-        return
-    d.polygon(cham(x + 1, y + 1, w - 2, h - 2, c), fill=rim)
-    i = 1 + rim_w
-    d.polygon(cham(x + i, y + i, w - 2 * i, h - 2 * i, c), fill=INK)
-    d.polygon(cham(x + i + 1, y + i + 1, w - 2 * i - 2, h - 2 * i - 2, c), fill=ground)
+def keycap_width(glyph, size):
+    return max(size, int(text_width(glyph, _key_face(glyph, size))) + 18)
 
 
-def corner_pieces(d, x, y, w, h, c=3, s=3, fill=BRASS):
-    """Metal corner pieces: a band of the trim tone along each chamfer."""
-    x1, y1, x2, y2 = x + 1, y + 1, x + w - 2, y + h - 2
-    d.polygon([(x1 + c, y1), (x1 + c + s, y1), (x1, y1 + c + s), (x1, y1 + c)], fill=fill)
-    d.polygon([(x2 - c, y1), (x2 - c - s, y1), (x2, y1 + c + s), (x2, y1 + c)], fill=fill)
-    d.polygon([(x1 + c, y2), (x1 + c + s, y2), (x1, y2 - c - s), (x1, y2 - c)], fill=fill)
-    d.polygon([(x2 - c, y2), (x2 - c - s, y2), (x2, y2 - c - s), (x2, y2 - c)], fill=fill)
-
-
-def studs(d, x1, x2, y, step=8, fill=BRASS):
-    n = max(1, (x2 - x1) // step)
-    for i in range(n + 1):
-        x = x1 + i * (x2 - x1) // n
-        d.rectangle((x, y, x + 1, y + 1), fill=fill)
-
-
-def brackets(d, x, y, w, h, arm=6, fill=BRASS):
-    """The focus sign: two corner brackets, a change of shape as well as of tone."""
-    x2, y2 = x + w - 1, y + h - 1
-    d.rectangle((x, y, x + arm, y + 1), fill=fill)
-    d.rectangle((x, y, x + 1, y + arm), fill=fill)
-    d.rectangle((x2 - arm, y2 - 1, x2, y2), fill=fill)
-    d.rectangle((x2 - 1, y2 - arm, x2, y2), fill=fill)
-
-
-def choice(img, d, x, y, w, text, state="rest", ground="dark", chosen=None):
-    """A line of words that can be chosen, in one of the five states of rule 7."""
-    if state == "pressed":
-        x, y, state = x + 1, y + 1, "focus"
-    focused = state in ("focus", "unavail_focus")
-    unavail = state in ("unavail", "unavail_focus")
-    tx, ty = x + 16, y + 3
-    if ground == "dark":
-        col = ASH if unavail else (BRASS if focused else PARCH)
-        if focused:
-            brackets(d, x, y, w, 17)
-        if unavail:
-            mark(img, x + 5, y + 6, BARRED, ASH)
-        elif chosen is not None:
-            mark(img, x + 5, y + 6, DIAMOND if chosen else DIAMOND_H, col)
-        HAND.draw(img, tx, ty, text, col, INK)
-    else:
-        if focused:
-            d.rectangle((x, y, x + w - 1, y + 16), fill=INK)
-            brackets(d, x, y, w, 17)
-            col = ASH if unavail else PARCH
-        else:
-            col = INK
-        if unavail:
-            mark(img, x + 5, y + 6, BARRED, col)
-        elif chosen is not None:
-            mark(img, x + 5, y + 6, DIAMOND if chosen else DIAMOND_H, col)
-        HAND.draw(img, tx, ty, text, col)
-
-
-def keycap(img, d, x, y, label):
-    """A keyboard picture: a key cap carrying what the player's layout prints."""
-    tw = READ_L.width(label)
-    w = max(16, tw + 8)
-    d.polygon(cham(x, y, w, 16, 2), fill=INK)
-    d.polygon(cham(x + 1, y + 1, w - 2, 12, 2), fill=PARCH)
-    READ_L.draw(img, x + (w - tw) // 2, y + 2, label, INK)
+def keycap(pic, x, y, glyph, size=38):
+    """A key picture: a small cast brass tile with the key's mark cut into it. Returns its width."""
+    f = _key_face(glyph, size)
+    w = keycap_width(glyph, size)
+    plate(pic, x, y, w, size, r=6, depth=4.0, edge=5, dark=1.4, worn=0.2)
+    pic.engrave(x + w / 2, y + size * 0.5 + f.size * 0.36, glyph, f)
     return w
 
 
-def pad_picture(img, x, y, filled, fill=PARCH):
-    """Controller, by position: the four face buttons, one filled. Names no maker."""
-    for name, (dx, dy) in {"n": (5, 0), "w": (0, 5), "e": (10, 5), "s": (5, 10)}.items():
-        mark(img, x + dx, y + dy, DOT if name == filled else DOT_H, fill)
-    return 15
+def stud(pic, x, y, glyph, size=40):
+    """A controller button's picture: a round brass stud, where a key is a square tile."""
+    m = oval(size, size)
+    pic.shadow(m, x, y, 2, 4, 3, 0.55)
+    pic.put(lit(brass(size, size, x, y, 1.4, 0.2), bevel(m, 7, 5.0), 1.0, 0.25), m, x, y)
+    f = glyph_face(int(size * 0.5))
+    pic.engrave(x + size / 2, y + size * 0.5 + f.size * 0.36, glyph, f)
+    return size
 
 
-def mouse_picture(img, x, y, fill=PARCH):
-    body = poly_mask((12, 16), polys=[cham(0, 0, 12, 16, 3)])
-    m = outline(body)
-    d = ImageDraw.Draw(m)
-    d.line((1, 6, 10, 6), fill=255)
-    d.line((6, 1, 6, 6), fill=255)
-    left = poly_mask((12, 16), rects=[(0, 0, 5, 6)])
-    m = ImageChops.lighter(m, ImageChops.multiply(body, left))
-    img.paste(fill, (x, y), m)
-    return 12
+def prompts_width(items, f, cap=40):
+    return sum(keycap_width(g, cap) + 12 + text_width(words, f) + 36 for g, words in items) - 36
 
 
-def unbound_picture(img, x, y, fill=PARCH):
-    m = outline(poly_mask((16, 16), polys=[cham(0, 0, 16, 16, 2)]))
-    ImageDraw.Draw(m).line((3, 12, 12, 3), fill=255)
-    img.paste(fill, (x, y), m)
-    return 16
+def prompts(pic, x, y, items, f=None, cap=40, colour=INK):
+    """A row of prompts: each a key picture and what the key does. y is the top of the keys."""
+    f = f or hand_face(32)
+    for glyph, words in items:
+        x += keycap(pic, x, y, glyph, cap) + 12
+        x += pic.write(x, y + cap * 0.74, words, f, colour) + 36
 
 
-def prompt(img, d, x, y, picture, words, ground="dark", unavailable=False):
-    """A button picture with a few words saying what it does. Returns its width."""
-    col = (PARCH if ground == "dark" else INK)
-    if unavailable:
-        col = ASH if ground == "dark" else INK
-        pw = unbound_picture(img, x, y, col) if picture is None else 0
-        if picture is not None:
-            m = outline(poly_mask((16, 16), polys=[cham(0, 0, 16, 16, 2)]))
-            img.paste(col, (x, y), m)
-            pw = 16
-    elif picture == "mouse":
-        pw = mouse_picture(img, x + 2, y, col) + 4
-    elif picture in ("pad_s", "pad_e", "pad_w", "pad_n"):
-        pw = pad_picture(img, x, y, picture[-1], col) + 1
-    elif picture is None:
-        pw = unbound_picture(img, x, y, col)
-    else:
-        pw = keycap(img, d, x, y, picture)
-    tw = HAND.draw(img, x + pw + 4, y + 2, words, col, INK if ground == "dark" else None)
-    return pw + 4 + tw
+def tag(pic, cx, y, items, seed=5):
+    """Prompts out in the world: a strip of vellum carrying key pictures and what the keys do."""
+    f = hand_face(34)
+    w = int(prompts_width(items, f) + 44)
+    h = 58
+    rgb, al = vellum(w, h, seed, worn=0.7)
+    x = int(cx - w / 2)
+    pic.shadow(al, x, y, 4, 6, 6, 0.55)
+    pic.put(rgb, al, x, y)
+    prompts(pic, x + 20, y + 9, items, f)
+    return w
 
 
-def prompt_row(img, d, x, y, items, ground="dark", gap=14):
-    for it in items:
-        x += prompt(img, d, x, y, it[0], it[1], ground, len(it) > 2 and it[2]) + gap
-    return x
+def ribbon(pic, cx, y, words, seed=9):
+    """A message: a narrow band of vellum with swallow-tailed ends."""
+    f = note_face(30)
+    w = int(text_width(words, f) + 120)
+    h = 52
+    rgb, al = vellum(w, h, seed, worn=0.8)
+    notch = shape(w, h, lambda d, s: d.polygon([(0, 0), (w * s, 0), ((w - 20) * s, h * s / 2), (w * s, h * s), (0, h * s), (20 * s, h * s / 2)], fill=255))
+    al = al * notch
+    x = int(cx - w / 2)
+    pic.shadow(al, x, y, 4, 6, 6, 0.5)
+    pic.put(rgb, al, x, y)
+    pic.write(cx, y + 35, words, f, align="c")
 
 
-def bar(img, x, y, w, value, kind):
-    """A value as a length in a Parchment trough. Each bar has its own end shape."""
-    h = 7
-    if kind == "vital":   # pointed end
-        shape = [(0, 0), (w - 4, 0), (w - 1, 3), (w - 4, 6), (0, 6)]
-        col, icon = MADDER, ICON_VITAL
-    else:                 # swallow-tail end
-        shape = [(0, 0), (w - 1, 0), (w - 4, 3), (w - 1, 6), (0, 6)]
-        col, icon = WOAD, ICON_MAGIC
-    body = poly_mask((w, h), polys=[shape])
-    inner = ImageChops.subtract(body, outline(body))
-    img.paste(INK, (x, y), body)
-    img.paste(PARCH, (x, y), inner)
-    cut = poly_mask((w, h), rects=[(0, 0, max(0, int(round((w - 2) * value))), h)])
-    img.paste(col, (x, y), ImageChops.multiply(inner, cut))
-    for q in (0.25, 0.5, 0.75):   # tick marks, so length is read without colour
-        tx = x + 1 + int((w - 2) * q)
-        img.putpixel((tx, y + 4), INK)
-        img.putpixel((tx, y + 5), INK)
-    return icon
+def portrait(pic, cx, cy, who, w=112, h=140, t=11, up=False, fallen=False):
+    """A painted likeness behind a brass frame."""
+    box_ = PORTRAITS[who]
+    src = Image.open(os.path.join(ARGS.portraits, box_[0] + ".jpg")).convert("RGB")
+    sw, sh = src.size
+    crop = src.crop((int(box_[1] * sw), int(box_[2] * sh), int(box_[3] * sw), int(box_[4] * sh))).resize((w, h), Image.LANCZOS)
+    paint = np.asarray(crop, float) / 255.0
+    paint = grade(paint, sat=0.9, contrast=1.05, tint=(1.0, 0.95, 0.84))          # under old varnish
+    yy, xx = np.mgrid[0:h, 0:w]
+    rho = np.hypot((xx - w / 2 + 0.5) / (w / 2), (yy - h / 2 + 0.5) / (h / 2))
+    paint = paint * (1.0 - 0.45 * np.clip(rho - 0.55, 0, 1))[..., None]
+    # The frame's lip shades the painting along its upper left.
+    lip = np.clip(1.0 - (1.0 - rho) * 9.0, 0, 1) * np.clip(-(xx - w / 2) * 0.55 - (yy - h / 2) * 0.83, 0, None) / (h / 2)
+    paint = paint * (1.0 - 0.7 * np.clip(lip, 0, 1))[..., None]
+    if fallen:
+        paint = grade(paint, sat=0.1) * 0.45
+    fw, fh = w + 2 * t, h + 2 * t
+    outer, inner = oval(fw, fh), np.pad(oval(w, h), t)
+    ring = np.clip(outer - inner, 0, 1)
+    yy, xx = np.mgrid[0:fh, 0:fw]
+    rho_f = np.hypot((xx - fw / 2 + 0.5) / (fw / 2), (yy - fh / 2 + 0.5) / (fh / 2))
+    u = np.clip((1.0 - rho_f) * (fw / 2) / t, 0, 1)                                # 0 at the rim, 1 at the painting
+    height = (np.sin(u * np.pi) * 0.75 + np.sin(u * np.pi * 3) * 0.12 + u * 0.25) * t * 0.9
+    metal = brass(fw, fh, int(cx), int(cy), 1.12 if up else 0.92)
+    x, y = cx - fw // 2, cy - fh // 2
+    pic.shadow(outer, x, y, 5, 8, 7, 0.65)
+    pic.put(paint, oval(w, h), cx - w // 2, cy - h // 2)
+    pic.put(lit(metal, height, 1.0, 0.3), ring, x, y)
+    if fallen:                                         # a band of black cloth across the frame
+        bm = shape(fw, fh, lambda d, s: d.polygon([(0.0, 0.80 * fh * s), (0.12 * fw * s, 0.93 * fh * s), (fw * s, 0.20 * fh * s), (0.88 * fw * s, 0.07 * fh * s)], fill=255))
+        cloth = np.array([0.075, 0.07, 0.075])[None, None, :] * (0.75 + 0.6 * noise(fw, fh, 3))[..., None]
+        pic.shadow(bm, x, y, 2, 3, 2, 0.5)
+        pic.put(cloth, bm, x, y)
 
 
-ACTION = {
-    "blade": dict(polys=[[(13, 0), (17, 6), (15, 17), (22, 17), (22, 20), (15, 20), (15, 25),
-                          (11, 25), (11, 20), (4, 20), (4, 17), (11, 17), (9, 6)]]),
-    "hammer": dict(rects=[(3, 2, 22, 11), (10, 11, 15, 25)]),
-    "arrow": dict(polys=[[(13, 0), (23, 12), (16, 12), (16, 25), (10, 25), (10, 12), (3, 12)]]),
-    "spark": dict(polys=[[(13, 0), (16, 10), (25, 13), (16, 16), (13, 25), (10, 16), (1, 13),
-                          (10, 10)]]),
-}
-NOTCH = {"blade": [(26, 6), (11, 11), (26, 13)], "hammer": [(26, 3), (13, 7), (26, 9)],
-         "arrow": [(26, 13), (12, 17), (26, 20)], "spark": [(26, 4), (13, 12), (20, 0)]}
+def vial(pic, x, y, level, colour, w=24, h=128):
+    """A glass tube in brass caps. level is how full it is, 0 to 1."""
+    cap = 11
+    gh = h - 2 * cap + 8
+    gy = y + cap - 4
+    glass = rrect(w - 4, gh, (w - 4) // 3)
+    xx = (np.arange(w - 4) + 0.5) / (w - 4)
+    round_ = np.sin(xx * np.pi) ** 0.6                          # a tube is brightest along its middle
+    yy = np.arange(gh)[:, None]
+    full = (yy >= gh - 4 - level * (gh - 8)).astype(float) * np.ones((1, w - 4))
+    body = np.array(colour)[None, None, :] * (0.35 + 0.85 * round_)[None, :, None] * np.ones((gh, 1, 1))
+    empty = np.array([0.10, 0.11, 0.10])[None, None, :] * (0.5 + 0.9 * round_)[None, :, None] * np.ones((gh, 1, 1))
+    rgb = body * full[..., None] + empty * (1 - full[..., None])
+    top = np.clip(1.0 - np.abs(yy - (gh - 4 - level * (gh - 8))) / 2.0, 0, 1) * (level > 0.02)
+    rgb = rgb + top[..., None] * np.array(colour)[None, None, :] * 0.5        # the liquid's surface
+    streak = np.exp(-((xx - 0.3) / 0.09) ** 2)[None, :] * np.ones((gh, 1))
+    rgb = rgb + streak[..., None] * 0.26                                         # light down the glass
+    al = glass * (0.94 * full + 0.72 * (1 - full))
+    pic.shadow(glass, x + 2, gy, 3, 4, 3, 0.5)
+    pic.put(np.clip(rgb, 0, 1), al, x + 2, gy)
+    for cy_ in (y, y + h - cap):
+        plate(pic, x - 1, cy_, w + 2, cap, r=3, depth=3.0, edge=3)
 
 
-def action_shape(img, x, y, kind, state, wind=0.6, fill=PARCH):
-    """Ready is solid, winding up fills along one axis, spent is hollow, harmed is notched."""
-    m = poly_mask((26, 26), **ACTION[kind])
-    if state == "spent":
-        m = outline(m)
+def gem(pic, cx, cy, state, r=16):
+    """The action-state stone in its bezel: lit when ready, filling while winding up, dark when
+    spent, red and cracked when harmed. The shape changes with the tone."""
+    R = r + 5
+    bez = oval(2 * R, 2 * R)
+    yy, xx = np.mgrid[0:2 * R, 0:2 * R]
+    rho = np.hypot(xx - R + 0.5, yy - R + 0.5)
+    ring_h = np.sin(np.clip((R - rho) / 5.0, 0, 1) * np.pi) * 4.0
+    pic.shadow(bez, cx - R, cy - R, 2, 3, 3, 0.55)
+    pic.put(lit(brass(2 * R, 2 * R, cx, cy), ring_h, 1.0, 0.3), bez, cx - R, cy - R)
+    stone = np.clip(r - rho + 0.5, 0, 1)
+    dome = np.sqrt(np.clip(1.0 - (rho / r) ** 2, 0, 1))
+    lit_col, dark_col = np.array(AMBER), np.array([0.16, 0.09, 0.03])
+    if state == "ready":
+        glow = np.ones_like(rho)
     elif state == "winding":
-        low = m.copy()
-        ImageDraw.Draw(low).rectangle((0, 0, 25, int(26 * (1 - wind)) - 1), fill=0)
-        m = ImageChops.lighter(outline(m), low)
-    elif state == "harmed":
-        ImageDraw.Draw(m).polygon(NOTCH[kind], fill=0)
-    img.paste(fill, (x, y), m)
-
-
-PORTRAIT = {
-    "helm": dict(polys=[[(2, 31), (4, 25), (11, 22), (21, 22), (28, 25), (30, 31)],
-                        [(5, 12), (27, 12), (24, 9), (8, 9)]],
-                 rects=[(13, 17, 19, 23)], ellipses=[(10, 8, 22, 21), (10, 2, 22, 14)]),
-    "hood": dict(polys=[[(16, 1), (23, 8), (25, 18), (29, 24), (31, 31), (1, 31), (3, 24),
-                         (7, 18), (9, 8)]]),
-    "knot": dict(polys=[[(6, 31), (8, 26), (13, 23), (19, 23), (24, 26), (26, 31)]],
-                 rects=[(14, 18, 18, 24)], ellipses=[(10, 7, 22, 21), (13, 1, 19, 8)]),
-    "brim": dict(polys=[[(1, 31), (4, 26), (11, 23), (21, 23), (28, 26), (31, 31)],
-                        [(11, 11), (13, 2), (19, 2), (21, 11)],
-                        [(10, 17), (22, 17), (20, 27), (16, 30), (12, 27)]],
-                 ellipses=[(1, 9, 31, 14), (10, 9, 22, 21)]),
-}
-
-
-def portrait(img, d, x, y, kind):
-    """A stand-in for a painted portrait: the outline it must read as, and no more."""
-    d.rectangle((x, y, x + 33, y + 33), fill=INK)
-    d.rectangle((x + 1, y + 1, x + 32, y + 32), fill=PARCH)
-    m = poly_mask((32, 32), **PORTRAIT[kind])
-    if kind == "hood":
-        ImageDraw.Draw(m).ellipse((12, 9, 20, 20), fill=0)
-        ImageDraw.Draw(m).polygon([(13, 16), (19, 16), (16, 22)], fill=0)
-    img.paste(INK, (x + 1, y + 1), m)
-
-
-HEROES = [("helm", "blade"), ("hood", "arrow"), ("knot", "spark"), ("brim", "hammer")]
-PLATE_W, PLATE_H, PLATE_GAP = 92, 61, 2
-
-
-def hero_plate(img, d, x, y, slot, vital, magic, state, wind=0.6):
-    kind_p, kind_a = HEROES[slot]
-    plate(d, x, y, PLATE_W, PLATE_H, ground=OAK)
-    corner_pieces(d, x, y, PLATE_W, PLATE_H)
-    portrait(img, d, x + 4, y + 4, kind_p)
-    action_shape(img, x + 43, y + 8, kind_a, state, wind)
-    keycap(img, d, x + PLATE_W - 20, y + 4, str(slot + 1))
-    mark(img, x + 4, y + 41, bar(img, x + 14, y + 41, PLATE_W - 18, vital, "vital"), PARCH)
-    mark(img, x + 4, y + 50, bar(img, x + 14, y + 50, PLATE_W - 18, magic, "magic"), PARCH)
-
-
-def hero_row(img, d, states):
-    total = 4 * PLATE_W + 3 * PLATE_GAP
-    x = (W - total) // 2
-    y = H - EDGE - PLATE_H
-    for slot, (vital, magic, state) in enumerate(states):
-        hero_plate(img, d, x + slot * (PLATE_W + PLATE_GAP), y, slot, vital, magic, state)
-    return y
-
-
-def oak_key(img, d, x, y, rows):
-    """A key: a square, chamfered button in Oak carrying one Parchment mark."""
-    d.polygon(cham(x, y, 16, 16, 2), fill=INK)
-    d.polygon(cham(x + 1, y + 1, 14, 14, 2), fill=OAK)
-    mark(img, x + (16 - len(rows[0])) // 2, y + (16 - len(rows)) // 2, rows, PARCH)
-
-
-def map_plate(img, d):
-    w = h = 76
-    x, y = W - EDGE - w, EDGE
-    plate(d, x, y, w, h, ground=PARCH, rim=OAK, rim_w=3)
-    corner_pieces(d, x, y, w, h)
-    ix, iy = x + 8, y + 8   # 60 by 60 of map
-    walls = [[(4, 6), (26, 6), (26, 14)], [(34, 6), (56, 6), (56, 30), (48, 30)],
-             [(4, 6), (4, 40), (16, 40)], [(24, 40), (40, 40), (40, 54), (56, 54), (56, 38)]]
-    for wl in walls:
-        d.line([(ix + px, iy + py) for px, py in wl], fill=INK, width=2)
-    d.rectangle((ix + 30, iy + 20, ix + 34, iy + 24), outline=INK)          # the well
-    d.rectangle((ix + 42, iy + 14, ix + 52, iy + 20), outline=INK)          # the pool
-    for i in range(0, 20, 4):                                              # a path, dashed
-        d.point((ix + 28 + (i // 4) % 2, iy + 44 + i // 2), fill=INK)
-    d.polygon([(ix + 22, iy + 26), (ix + 26, iy + 36), (ix + 22, iy + 34), (ix + 18, iy + 36)],
-              fill=MADDER, outline=INK)                                     # the party
-    d.polygon([(ix + 30, iy - 1), (ix + 33, iy + 3), (ix + 27, iy + 3)], fill=INK)  # north
-    oak_key(img, d, x + w - 34, y + h + 2, MARK_BOOK)
-    oak_key(img, d, x + w - 16, y + h + 2, MARK_FIRE)
-
-
-def worded_plate(img, d, cx, y, draw_fn, w, h=22):
-    """A small Ink plate, centred on cx, for a prompt or a message over the world."""
-    x = cx - w // 2
-    plate(d, x, y, w, h, ground=INK, c=2)
-    d.rectangle((x + 3, y + h - 3, x + w - 4, y + h - 3), fill=OAK)
-    draw_fn(x)
-
-
-# ---------------------------------------------------------------- pictures
-
-def layer():
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    return img, ImageDraw.Draw(img)
-
-
-def over(world_path, img, out_path):
-    world = Image.open(world_path).convert("RGB").resize((W * SCALE, H * SCALE), Image.BILINEAR)
-    big = img.resize((W * SCALE, H * SCALE), Image.NEAREST)
-    world.paste(big, (0, 0), big)
-    if out_path.endswith(".jpg"):
-        world.save(out_path, quality=95, subsampling=0)
+        glow = blur((yy > R + r * 0.15).astype(float), 1.0)   # lit from the bottom up, about four tenths
+    elif state == "spent":
+        glow = np.zeros_like(rho)
     else:
-        world.save(out_path, optimize=True)
+        glow = np.ones_like(rho)
+        lit_col = np.array([0.78, 0.13, 0.09])
+    core = np.clip(1.0 - np.hypot(xx - R + 2, yy - R + 3) / (r * 1.3), 0, 1)
+    rgb = (dark_col[None, None, :] * (1 - glow[..., None]) + lit_col[None, None, :] * glow[..., None]) * (0.45 + 0.75 * core[..., None])
+    high = np.exp(-(((xx - R + r * 0.38) / (r * 0.3)) ** 2 + ((yy - R + r * 0.42) / (r * 0.22)) ** 2))
+    rgb = rgb * (0.7 + 0.3 * dome[..., None]) + high[..., None] * 0.55
+    pic.put(np.clip(rgb, 0, 1), stone, cx - R, cy - R)
+    if state == "harmed":
+        def cracks(d, s):
+            d.line([(R - 7) * s, (R - 9) * s, (R + 1) * s, (R + 1) * s, (R - 3) * s, (R + 10) * s], fill=255, width=2 * s)
+            d.line([(R + 1) * s, (R + 1) * s, (R + 9) * s, (R - 4) * s], fill=255, width=2 * s)
+        pic.put((0.08, 0.02, 0.02), shape(2 * R, 2 * R, cracks) * stone * 0.9, cx - R, cy - R)
 
 
-def flat(img, out_path):
-    img.convert("RGB").resize((W * SCALE, H * SCALE), Image.NEAREST).save(out_path, optimize=True)
+def pointer(pic, cx, y, w=26, h=20):
+    """Who is up: a brass drop hanging point down over that hero's frame."""
+    m = shape(w, h, lambda d, s: d.polygon([(0, 0), (w * s, 0), (w * s / 2, h * s)], fill=255))
+    pic.shadow(m, cx - w // 2, y, 2, 4, 3, 0.6)
+    pic.put(lit(brass(w, h, cx, y, 1.3), bevel(m, 5, 5.0), 1.0, 0.35), m, cx - w // 2, y)
 
 
-def picture_hud(shots, out):
-    img, d = layer()
-    top = hero_row(img, d, [(0.92, 0.40, "ready"), (0.70, 0.85, "winding"),
-                            (0.55, 0.20, "spent"), (0.24, 0.66, "harmed")])
-    map_plate(img, d)
-    words = "The rope is frayed, but it holds."
-    w = HAND.width(words) + 20
-    worded_plate(img, d, W // 2, top - 28, lambda x: HAND.draw(img, x + 10, top - 24, words,
-                                                                PARCH, INK), w)
-    pw = 16 + 4 + HAND.width("Draw water") + 16
-    worded_plate(img, d, W // 2, top - 58, lambda x: prompt(img, d, x + 8, top - 55, "E",
-                                                            "Draw water"), pw)
-    over(os.path.join(shots, "2_court.jpg"), img, os.path.join(out, "1_hud_exploring.jpg"))
+def hand(pic, x, cy, w=24, h=20):
+    """Where focus is: the same brass drop, laid on its side and pointing at the words."""
+    m = shape(w, h, lambda d, s: d.polygon([(0, 0), (w * s, h * s / 2), (0, h * s)], fill=255))
+    y = int(cy - h / 2)
+    pic.shadow(m, x, y, 2, 4, 3, 0.55)
+    pic.put(lit(brass(w, h, x, y, 1.3), bevel(m, 5, 5.0), 1.0, 0.35), m, x, y)
 
 
-def picture_panel(shots, out):
-    img, d = layer()
-    hero_row(img, d, [(0.92, 0.40, "ready"), (0.70, 0.85, "ready"),
-                      (0.55, 0.20, "ready"), (0.24, 0.66, "ready")])
-    map_plate(img, d)
-    x, y, w, h = 354, 84, 236, 190
-    plate(d, x, y, w, h, ground=INK, rim=OAK, rim_w=3)
-    corner_pieces(d, x, y, w, h)
-    ix, iy = x + 14, y + 13
-    TITLE.draw(img, ix, iy, "Camp", PARCH, INK)
-    studs(d, ix, x + w - 16, iy + 24)
-    yy = READ.block(img, ix, iy + 32, "Dusk. The fire is lit, and there is food for three "
-                    "nights.", w - 28, PARCH)
-    yy += 2
-    rows = [("Rest until dawn", "focus"), ("Rest one hour", "rest"),
-            ("Keep watch in turns", "rest"), ("Mend gear", "unavail"), ("Break camp", "rest")]
-    for text, state in rows:
-        choice(img, d, ix - 6, yy, w - 16, text, state)
-        yy += 17
-    d.rectangle((ix, y + h - 31, x + w - 15, y + h - 31), fill=OAK)
-    prompt_row(img, d, ix, y + h - 26, [("Enter", "Choose"), ("Esc", "Back")])
-    over(os.path.join(shots, "3_camp.jpg"), img, os.path.join(out, "2_panel_camp.jpg"))
+def wax(pic, cx, cy, r=9, seed=3):
+    """What is chosen: a drop of red wax beside the words."""
+    n = 2 * r + 6
+    rng = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:n, 0:n]
+    rho = np.hypot(xx - n / 2 + 0.5, yy - n / 2 + 0.5) + (noise(n, n, 5, rng) - 0.5) * 4.0
+    m = np.clip(r - rho + 0.5, 0, 1)
+    dome = np.sqrt(np.clip(1.0 - (rho / r) ** 2, 0, 1)) * r * 0.7
+    rgb = np.array(MADDER)[None, None, :] * np.ones((n, n, 1)) * 1.15
+    pic.shadow(m, cx - n // 2, cy - n // 2, 1, 2, 2, 0.5)
+    pic.put(lit(rgb, dome, 0.8, 0.35), m, cx - n // 2, cy - n // 2)
 
 
-JOURNAL_TEXT = (
-    "Old Tam at the marsh crossing will not put out until his steering oar is found. He "
-    "swears it lay on the bank at dusk and was gone by first light.\n\n"
-    "The reeds below the crossing are trampled flat, and something heavy was dragged "
-    "toward the sluice.\n\n"
-    "Tam offers passage for four, and his thanks.")
+def stroke(pic, x, y, w, colour=MADDER, weight=2.2):
+    """One pull of the pen: a little bowed, and running dry toward both ends."""
+    w = int(w)
+    hgt = 14
+
+    def draw(d, s):
+        pts = [(i * w * s / 24, (hgt / 2 + np.sin(i / 24 * np.pi) * 1.8) * s) for i in range(25)]
+        d.line(pts, fill=255, width=max(1, int(weight * s)), joint="curve")
+    taper = np.sin(np.linspace(0.0, np.pi, w)) ** 0.3
+    pic.put(colour, shape(w, hgt, draw) * taper[None, :] * 0.85, x, y - hgt // 2)
 
 
-def picture_sheet(out):
-    img, d = layer()
-    d.rectangle((0, 0, W, H), fill=INK)
-    plate(d, 6, 6, W - 12, H - 12, ground=PARCH, rim=OAK, rim_w=4, c=4)
-    corner_pieces(d, 6, 6, W - 12, H - 12, c=4, s=5)
-    lx, rx, mid = 28, 322, 304
-    TITLE.draw(img, lx, 22, "Journal", INK)
-    # tabs, across the head of the sheet
-    tx = lx + 110
-    tx += keycap(img, d, tx, 22, "Q") + 12
-    for name, on in (("Errands", True), ("Notes", False), ("Places", False), ("People", False)):
-        mark(img, tx, 27, DIAMOND if on else DIAMOND_H, INK)
-        tw = HAND.draw(img, tx + 11, 24, name, INK)
-        if on:
-            d.rectangle((tx + 11, 40, tx + 11 + tw, 41), fill=INK)
-        tx += tw + 26
-    keycap(img, d, tx - 6, 22, "E")
-    d.rectangle((lx, 48, W - 28, 48), fill=INK)
-    for yy in range(58, H - 50, 6):                       # the stitched gutter
-        d.rectangle((mid, yy, mid, yy + 2), fill=INK)
-    # the list
-    rows = [("The ferryman's oar", "focus", True), ("A letter for Harrow Mill", "rest", False),
-            ("Lamp oil for the chapel", "rest", False), ("The tithe barn ledger", "rest", False),
-            ("Wolves on the drove road", "rest", False), ("A debt in Cold Ashby", "unavail", None),
-            ("The bell without a tongue", "rest", False), ("Salt for the winter", "rest", False),
-            ("The surveyor's stakes", "rest", False)]
-    yy = 58
-    for text, state, chosen in rows:
-        choice(img, d, lx - 6, yy, mid - lx - 6, text, state, "book", chosen)
-        yy += 17
-    mark(img, mid - 22, 58 + 2 * 17 + 5, PENNANT, INK)
-    READ.block(img, lx, yy + 10, "A filled mark is the errand you follow. A barred one "
-               "cannot be taken up yet, and the line below says why.", mid - lx - 16, INK)
-    HAND.draw(img, lx, yy + 40, "Not before you have met the reeve.", INK)
-    # the facing page
-    TITLE.draw(img, rx, 60, "The Ferryman's Oar", INK)
-    d.rectangle((rx, 84, W - 28, 84), fill=INK)
-    yy = READ.block(img, rx, 94, JOURNAL_TEXT, W - 28 - rx, INK)
-    yy += 6
-    for text, done in (("Ask at the sluice house", True), ("Search the reed beds", False)):
-        mark(img, rx, yy + 6, DIAMOND if done else DIAMOND_H, INK)
-        HAND.draw(img, rx + 11, yy + 3, text, INK)
-        yy += 17
-    READ.block(img, rx, yy + 10, "Told at the marsh crossing on the third day out.",
-               W - 28 - rx, INK)
-    # the prompt row, at the foot of the sheet frame
-    d.rectangle((lx, H - 44, W - 28, H - 44), fill=INK)
-    prompt_row(img, d, lx, H - 38, [("Enter", "Follow this errand"), ("Esc", "Close"),
-                                    ("F", "Set a mark")], ground="book", gap=18)
-    flat(img, os.path.join(out, "3_sheet_journal.png"))
+def rule(pic, x, y, w, colour=FADED):
+    """A ruled line with a lozenge at its middle."""
+    w = int(w)
+
+    def draw(d, s):
+        d.line([0, 6 * s, w * s, 6 * s], fill=255, width=int(1.5 * s))
+        c = w * s / 2
+        d.polygon([(c - 8 * s, 6 * s), (c, 1 * s), (c + 8 * s, 6 * s), (c, 11 * s)], fill=255)
+    taper = np.clip(np.sin(np.linspace(0.0, np.pi, w)) * 5.0, 0.0, 1.0)
+    pic.put(colour, shape(w, 12, draw) * taper[None, :] * 0.8, x, y - 6)
 
 
-def caption(img, x, y, text):
-    READ.draw(img, x, y, text, ASH)
+def title(pic, x, y, txt, size=56, align="l"):
+    """The title voice: the first letter in madder, as a scribe would start a page."""
+    f = title_face(size)
+    if align == "c":
+        x -= text_width(txt, f) / 2
+    pic.write(x, y, txt[0], f, MADDER)
+    pic.write(x + text_width(txt, f) - text_width(txt[1:], f), y, txt[1:], f)
 
 
-def picture_kit(out):
-    img, d = layer()
-    d.rectangle((0, 0, W, H), fill=INK)
-    x = 16
-    caption(img, x, 10, "Title face. Capitals 16 units, lines 24 apart.")
-    TITLE.draw(img, x, 22, "Saltmarsh Gate", PARCH)
-    caption(img, x, 48, "Hand face. Capitals 12, lines 17 apart.")
-    HAND.draw(img, x, 60, "Take the low road by the weir", PARCH)
-    HAND.draw(img, x, 77, "Rest until dawn, then on", BRASS)
-    sample = ("A plain iron key, cold to the hand. It fits no door you have met, and the "
-              "smith at the ford would not say whose mark it bears.")
-    caption(img, x, 100, "Reading face, Standard. Capitals 7, lines 11 apart.")
-    y = READ.block(img, x, 111, sample, 296, PARCH)
-    caption(img, x, y + 3, "Large. Capitals 10, lines 16 apart. A second drawing.")
-    y = READ_L.block(img, x, y + 14, "A plain iron key, cold to the hand. It fits no door "
-                     "you have met.", 296, PARCH)
-    caption(img, x, y + 3, "Largest. Capitals 14, lines 22 apart. Standard, doubled.")
-    y = READ_XL.block(img, x, y + 14, "A plain iron key, cold to the hand.", 296, PARCH)
-    # bars and the action-state shape
-    y = 252
-    caption(img, x, y, "Bars and the action-state shape: ready, winding up, spent, harmed.")
-    plate(d, x, y + 10, 296, 40, ground=OAK)
-    mark(img, x + 6, y + 17, bar(img, x + 16, y + 17, 100, 0.7, "vital"), PARCH)
-    mark(img, x + 6, y + 30, bar(img, x + 16, y + 30, 100, 0.45, "magic"), PARCH)
-    for i, st in enumerate(("ready", "winding", "spent", "harmed")):
-        action_shape(img, x + 134 + i * 40, y + 17, ("blade", "arrow", "spark", "hammer")[i], st)
-    # prompts
-    y = 308
-    caption(img, x, y, "Prompts: keyboard, mouse, controller by position, not bound.")
-    plate(d, x, y + 10, 296, 26, ground=INK, rim=None)
-    d.rectangle((x, y + 10, x + 295, y + 10), fill=OAK)
-    prompt_row(img, d, x + 6, y + 15, [("E", "Use"), ("mouse", "Strike"), ("pad_s", "Choose"),
-                                       (None, "Wait")], gap=12)
-    # states
-    x = 336
-    caption(img, x, 10, "A choice in each state, on a dark plate.")
-    plate(d, x, 20, 288, 103, ground=INK, rim=OAK, rim_w=3)
-    corner_pieces(d, x, 20, 288, 103)
-    names = [("rest", "Rest"), ("focus", "Focused"), ("pressed", "Pressed"),
-             ("unavail", "Unavailable"), ("unavail_focus", "Unavailable, with focus")]
-    for i, (st, nm) in enumerate(names):
-        choice(img, d, x + 10, 29 + i * 17, 150, "Break camp", st)
-        READ.draw(img, x + 172, 35 + i * 17, nm, ASH)
-    caption(img, x, 130, "The same, on a book ground.")
-    plate(d, x, 140, 288, 103, ground=PARCH, rim=OAK, rim_w=3)
-    corner_pieces(d, x, 140, 288, 103)
-    for i, (st, nm) in enumerate(names):
-        choice(img, d, x + 10, 149 + i * 17, 150, "Break camp", st, "book")
-        READ.draw(img, x + 172, 155 + i * 17, nm, INK)
-    caption(img, x, 252, "Toggle, stepper, slider.")
-    plate(d, x, 262, 288, 72, ground=INK, rim=OAK, rim_w=3)
-    corner_pieces(d, x, 262, 288, 72)
-    choice(img, d, x + 10, 271, 268, "Plain lettering", "rest", chosen=False)
-    choice(img, d, x + 10, 288, 268, "Text size", "focus")
-    wl = HAND.width("Large")
-    sx = x + 190
-    d.polygon([(sx, 296), (sx + 5, 291), (sx + 5, 301)], fill=BRASS)
-    HAND.draw(img, sx + 12, 291, "Large", BRASS, INK)
-    d.polygon([(sx + 24 + wl, 296), (sx + 19 + wl, 291), (sx + 19 + wl, 301)], fill=BRASS)
-    choice(img, d, x + 10, 305, 268, "Sound", "rest")
-    bx = x + 150
-    d.rectangle((bx, 311, bx + 110, 315), fill=PARCH, outline=INK)
-    d.rectangle((bx + 1, 312, bx + 70, 314), fill=OAK)
-    for i in range(0, 111, 11):
-        d.point((bx + i, 317), fill=PARCH)
-    d.polygon(cham(bx + 66, 307, 9, 13, 2), fill=PARCH)
-    flat(img, os.path.join(out, "4_kit_sheet.png"))
+def choice(pic, x, y, txt, state="rest", f=None, note=None):
+    """One line that can be chosen, in the look of its state. y is the baseline.
+    rest: ink. focus: the brass hand, madder ink and a stroke under the words. pressed: the hand
+    driven up against the words and the stroke heavy. chosen: a drop of wax. unavailable: faded
+    and struck through, and it still takes the hand."""
+    f = f or hand_face(38)
+    tw = text_width(txt, f)
+    mid = y - f.size * 0.27
+    if state in ("focus", "pressed"):
+        hand(pic, x - (38 if state == "focus" else 30), mid)
+        pic.write(x, y, txt, f, MADDER)
+        stroke(pic, x, y + 10, tw, MADDER, 2.0 if state == "focus" else 4.2)
+    elif state in ("unavail", "unavail_focus"):
+        if state == "unavail_focus":
+            hand(pic, x - 38, mid)
+        pic.write(x, y, txt, f, FADED, alpha=0.8)
+        stroke(pic, x - 6, mid + 2, tw + 12, FADED, 1.8)
+    elif state == "chosen":
+        wax(pic, int(x - 24), int(mid))
+        pic.write(x, y, txt, f)
+    else:
+        pic.write(x, y, txt, f)
+    if note:
+        pic.write(x + tw + 20, y, note, note_face(int(f.size * 0.66)), FADED)
+    return tw
+
+
+def sheet(pic, x, y, w, h, seed, worn=1.0, pins=False):
+    """A loose sheet of vellum laid on what is under it."""
+    rgb, al = vellum(w, h, seed, worn)
+    pic.shadow(al, x, y, 5, 8, 8, 0.55)
+    pic.put(rgb, al, x, y)
+    if pins:
+        for px, py in ((x + 18, y + 18), (x + w - 18, y + 18), (x + 18, y + h - 18), (x + w - 18, y + h - 18)):
+            nail(pic, px, py, 5, "brass")
+
+
+def corner(pic, x, y, size, fx, fy):
+    """A brass corner piece nailed over the corner of a board, holding what lies on it."""
+    m = shape(size, size, lambda d, s: d.polygon([(0, 0), (size * s, 0), (size * s, size * s * 0.3), (size * s * 0.3, size * s), (0, size * s)], fill=255))
+    if fx:
+        m = m[:, ::-1]
+    if fy:
+        m = m[::-1, :]
+    pic.shadow(m, x, y, 2, 4, 3, 0.55)
+    pic.put(lit(brass(size, size, x, y, 0.95), bevel(m, 5, 4.0), 1.0, 0.2), m, x, y)
+    nail(pic, int(x + size * (0.68 if fx else 0.32)), int(y + size * (0.68 if fy else 0.32)), 4)
+
+
+def toggle(pic, x, y, on):
+    """A setting that is on or off: a brass bolt in a slot. Shot across and showing red when on."""
+    w, h = 88, 34
+    plate(pic, x, y, w, h, r=8)
+    slot = np.pad(rrect(w - 20, 12, 6), ((11, 11), (10, 10)))
+    pic.put((0.05, 0.035, 0.02), slot * 0.9, x, y)
+    if on:
+        red = slot.copy()
+        red[:, w - 26:] = 0.0
+        pic.put(MADDER, red * 0.95, x, y)
+    nail(pic, x + (w - 22 if on else 22), y + h // 2, 12, "brass")
+
+
+def stepper(pic, x, y, value, w=280):
+    """A setting with a few named values: a strip of vellum between two brass arrow tiles."""
+    cap = 44
+    rgb, al = vellum(w - 2 * cap + 16, cap - 6, 37, worn=0.6)
+    pic.shadow(al, x + cap - 8, y + 3, 2, 4, 4, 0.5)
+    pic.put(rgb, al, x + cap - 8, y + 3)
+    pic.write(x + w / 2, y + 31, value, hand_face(30), align="c")
+    for side in (0, 1):
+        px = x + side * (w - cap)
+        plate(pic, px, y, cap, cap, r=6, depth=4.0, edge=5, dark=1.4, worn=0.2)
+        pts = [(15, 22), (29, 12), (29, 32)] if side == 0 else [(29, 22), (15, 12), (15, 32)]
+        arrow = shape(cap, cap, lambda d, s: d.polygon([(a * s, b * s) for a, b in pts], fill=255))
+        pic.put((1.0, 0.93, 0.68), arrow * 0.38, px + 1, y + 1)
+        pic.put((0.14, 0.09, 0.03), arrow * 0.95, px, y)
+
+
+def slider(pic, x, y, share, w=320):
+    """A setting along a range: a brass knob on a notched rod."""
+    plate(pic, x, y + 12, w, 10, r=5, depth=2.5, edge=3, dark=0.8)
+    notch = shape(w, 10, lambda d, s: [d.line([(k * w / 10) * s, 2 * s, (k * w / 10) * s, 8 * s], fill=255, width=int(1.5 * s)) for k in range(1, 10)])
+    pic.put((0.10, 0.06, 0.02), notch * 0.8, x, y + 12)
+    nail(pic, x + int(share * w), y + 17, 14, "brass")
+
+
+def field(pic, x, y, txt, w=340):
+    """Where words are typed: a strip of vellum with a ruled line and the pen's place marked."""
+    rgb, al = vellum(w, 60, 33, worn=0.6)
+    pic.shadow(al, x, y, 3, 5, 5, 0.5)
+    pic.put(rgb, al, x, y)
+    f = hand_face(34)
+    tw = pic.write(x + 22, y + 40, txt, f)
+    stroke(pic, x + 16, y + 50, w - 32, FADED, 1.2)
+    pic.put(MADDER, np.ones((34, 3)) * 0.9, x + 22 + tw + 4, y + 12)
+
+
+# Stand-in portraits: file, then the head's box as shares of the picture (left, top, right, bottom).
+PORTRAITS = {
+    "Aldith": ("110869", 0.15, 0.05, 0.71, 0.56),
+    "Corm": ("59960", 0.20, 0.03, 0.84, 0.66),
+    "Wenna": ("110872", 0.12, 0.05, 0.72, 0.65),
+    "Tobin": ("59891", 0.25, 0.22, 0.69, 0.61),
+}
+# name, health share, mana share or None, action state
+PARTY = [("Aldith", 1.0, None, "ready"), ("Corm", 0.65, None, "winding"), ("Wenna", 1.0, None, "spent"), ("Tobin", 0.61, 0.6, "harmed")]
+
+
+def rail(pic, up=0, keys=True):
+    """The party rail: an oak board along the foot of the view, moulded along its top and bound
+    in brass at both ends, carrying the four heroes. Each hero has a framed likeness, a vial of
+    blood, a vial of mana where the hero has any, a name plate and the action-state stone."""
+    station, strap = 276, 92
+    w, h = 4 * station + 2 * strap, 146
+    x0, y0 = (W - w) // 2, H - h
+    hh = h + 14
+    m = shape(w, hh, lambda d, s: d.rounded_rectangle([0, 0, w * s - 1, (hh + 30) * s], 10 * s, fill=255))
+    pic.shadow(m, x0, y0, 0, -4, 14, 0.6)
+    yy = np.arange(hh)[:, None]
+    # The moulding: a bead along the top edge with a groove under it.
+    height = bevel(m, 8, 6.0) + np.exp(-((yy - 15) / 4.5) ** 2) * 3.5 - np.exp(-((yy - 26) / 2.0) ** 2) * 3.0
+    wood = oak(w, hh, 40, 300) * (1.0 - 0.3 * np.clip((yy - 36) / hh, 0, 1))[..., None]
+    pic.put(lit(wood, height, 0.9), m, x0, y0)
+    for side in (0, 1):
+        sx = x0 if side == 0 else x0 + w - strap
+        sm = rrect(strap, hh, 5)
+        pic.shadow(sm, sx, y0, 3 if side == 0 else -3, 2, 4, 0.5)
+        pic.put(lit(brass(strap, hh, sx, y0, 1.05, 0.6), bevel(sm, 6, 4.0), 1.0, 0.2), sm, sx, y0)
+        for ny in (y0 + 14, y0 + h - 14):
+            for nx in (sx + 13, sx + strap - 13):
+                nail(pic, nx, ny, 5)
+    if keys:
+        for side, glyph, word in ((0, "J", "Journal"), (1, "C", "Camp")):
+            sx = x0 if side == 0 else x0 + w - strap
+            keycap(pic, sx + (strap - 44) // 2, y0 + 32, glyph, 44)
+            plate(pic, sx + 5, y0 + 90, strap - 10, 28, r=4, depth=2.5, edge=3, dark=1.3, worn=0.25)
+            pic.engrave(sx + strap / 2, y0 + 110, word, caps_face(20))
+    for i, (who, health, mana, state) in enumerate(PARTY):
+        sx = x0 + strap + i * station
+        cx, cy = sx + 88, y0 + 2
+        # The vials stand beside the likeness, rising above the board.
+        vx, vy = sx + 172, y0 - 42
+        vial(pic, vx, vy, health, MADDER)
+        if mana is not None:
+            vial(pic, vx + 32, vy, mana, WOAD)
+        portrait(pic, cx, cy, who, up=(i == up))
+        if i == up:
+            pointer(pic, cx, cy - 70 - 11 - 26)
+        nameplate(pic, cx, y0 + 100, who, up=(i == up))
+        gem(pic, sx + 244, y0 + 112, state)
+
+
+def nameplate(pic, cx, y, who, up=False, w=136, h=32):
+    plate(pic, cx - w // 2, y, w, h, r=4, depth=3.0, edge=4, dark=1.45 if up else 1.25, worn=0.25)
+    pic.engrave(cx, y + 23, who, caps_face(24))
+
+
+def _map_ink(d, s, r):
+    def line(pts, width=2):
+        d.line([(x * s, y * s) for x, y in pts], fill=255, width=int(width * s), joint="curve")
+    # The court's walls, with the gate gap to the south and the breach to the north.
+    line([(r - 14, r + 30), (r - 40, r + 30), (r - 40, r - 34), (r - 6, r - 34)], 3)
+    line([(r + 16, r - 34), (r + 46, r - 34), (r + 46, r + 30), (r + 12, r + 30)], 3)
+    # The road, dotted.
+    for k in range(7):
+        y = r + 36 + k * 7
+        x = r + np.sin(k * 0.7) * 5
+        line([(x, y), (x + 1, y + 3)], 2)
+    # Trees: small rings.
+    for tx, ty in ((-62, 46), (-58, 10), (-66, -30), (64, 52), (68, 16), (60, -52), (-30, 62), (34, 66), (-20, -60), (24, -66), (-52, -58)):
+        d.ellipse([(r + tx - 5) * s, (r + ty - 5) * s, (r + tx + 5) * s, (r + ty + 5) * s], outline=255, width=int(1.6 * s))
+    # The well.
+    d.ellipse([(r - 16) * s, (r - 10) * s, (r - 6) * s, r * s], outline=255, width=int(2 * s))
+
+
+def compass(pic, cx, cy, r=92):
+    """The map plate: a round of vellum in a brass ring, hung on a strap from the top of the view."""
+    sw = 30
+    strap_m = rrect(sw, cy - r + 14, 2)
+    pic.shadow(strap_m, cx - sw // 2, -6, 4, 4, 5, 0.5)
+    pic.put(lit(leather(sw, cy - r + 14, 10, 10, "Leather030", 0.14), bevel(strap_m, 4, 2.5), 1.0), strap_m, cx - sw // 2, -6)
+    t = 13
+    R = r + t
+    outer = oval(2 * R, 2 * R)
+    yy, xx = np.mgrid[0:2 * R, 0:2 * R]
+    rho = np.hypot(xx - R + 0.5, yy - R + 0.5)
+    u = np.clip((R - rho) / t, 0, 1)
+    height = (np.sin(u * np.pi) * 0.8 + u * 0.2) * t * 0.8
+    pic.shadow(outer, cx - R, cy - R, 6, 9, 9, 0.6)
+    # The map: ink on vellum. Our own court and road, seen from above, north up.
+    rgb, _ = vellum(2 * r, 2 * r, 61, worn=0.0)
+    gy, gx = np.mgrid[-r:r, -r:r]
+    rgb = rgb * (1.0 - 0.25 * np.clip(np.hypot(gx, gy) / r - 0.5, 0, 1))[..., None]
+    sheet = Picture(rgb)
+    sheet.put(INK, shape(2 * r, 2 * r, lambda d, s: _map_ink(d, s, r)) * 0.8, 0, 0)
+    wash = shape(2 * r, 2 * r, lambda d, s: d.ellipse([(r + 20) * s, (r - 22) * s, (r + 40) * s, (r - 6) * s], fill=255))
+    sheet.put((0.36, 0.48, 0.50), blur(wash, 1.5) * 0.5, 0, 0)
+    arrow = shape(2 * r, 2 * r, lambda d, s: d.polygon([(r * s, (r + 2) * s), ((r + 7) * s, (r + 21) * s), (r * s, (r + 17) * s), ((r - 7) * s, (r + 21) * s)], fill=255))
+    sheet.put(MADDER, arrow, 0, 0)
+    pic.put(sheet.a, oval(2 * r, 2 * r), cx - r, cy - r)
+    ring = np.clip(outer - np.pad(oval(2 * r, 2 * r), t), 0, 1)
+    pic.put(lit(brass(2 * R, 2 * R, cx, cy), height, 1.0, 0.3), ring, cx - R, cy - R)
+    for k, mark in enumerate("NESW"):
+        a = k * np.pi / 2
+        mx, my = cx + np.sin(a) * (r + t / 2), cy - np.cos(a) * (r + t / 2)
+        if mark == "N":
+            pic.engrave(mx, my + 6, "N", glyph_face(15))
+        else:
+            nail(pic, int(mx), int(my), 3, "brass")
+    # The ring the strap passes through.
+    loop = shape(40, 22, lambda d, s: d.ellipse([3 * s, 2 * s, 37 * s, 20 * s], outline=255, width=4 * s))
+    pic.put(lit(brass(40, 22, cx, 0), blur(loop, 1.0) * 3.0, 1.0, 0.3), loop, cx - 20, cy - R - 12)
+
+
+# ---------------------------------------------------------------- the pictures
+
+def backdrop(name):
+    im = Image.open(os.path.join(ARGS.shots, name)).convert("RGB").resize((W, H), Image.LANCZOS)
+    return Picture(np.asarray(im, float) / 255.0)
+
+
+def hud():
+    pic = backdrop("2_court.jpg")
+    rail(pic, up=0)
+    compass(pic, W - 150, 168)
+    ribbon(pic, W // 2, 34, "The rope is frayed, but it holds.")
+    tag(pic, W // 2, 770, [("E", "Draw water")])
+    pic.save(os.path.join(ARGS.out, "1_hud_exploring.jpg"))
+
+
+CAMP = [("Rest until dawn", "focus", None), ("Rest one hour", "rest", None),
+        ("Keep watch in turns", "rest", None), ("Mend gear", "unavail", "Nothing in the packs needs mending."),
+        ("Break camp", "rest", None)]
+
+
+def panel():
+    """A panel: an oak board with a sheet held under brass corners, the world still showing."""
+    pic = backdrop("3_camp.jpg")
+    rail(pic, up=0, keys=False)
+    x, y, w, h = 1210, 56, 640, 770
+    plank(pic, x, y, w, h, r=10, depth=7.0, edge=10, ox=300, oy=80, turn=True)
+    sx, sy, sw, sh = x + 34, y + 34, w - 68, h - 68
+    sheet(pic, sx, sy, sw, sh, 17)
+    for fx in (0, 1):
+        for fy in (0, 1):
+            corner(pic, x + 8 + (w - 16 - 70) * fx, y + 8 + (h - 16 - 70) * fy, 70, fx, fy)
+    lx = sx + 56
+    title(pic, lx, sy + 112, "Make camp", 58)
+    rule(pic, sx + 44, sy + 144, sw - 88)
+    pic.block(lx, sy + 196, "Dusk. The fire is lit, and there is food for three nights.", note_face(27), sw - 112, FADED)
+    yy = sy + 300
+    for txt, state, why in CAMP:
+        choice(pic, lx + 34, yy, txt, state)
+        if why:
+            pic.write(lx + 34, yy + 33, why, note_face(23), FADED)
+            yy += 28
+        yy += 60
+    rule(pic, sx + 44, sy + sh - 104, sw - 88)
+    items = [("Enter", "Choose"), ("Esc", "Back")]
+    prompts(pic, sx + (sw - prompts_width(items, hand_face(32))) / 2, sy + sh - 82, items)
+    pic.save(os.path.join(ARGS.out, "2_panel_camp.jpg"))
+
+
+ERRANDS = [("The ferryman's oar", "focus", None), ("A letter for Harrow Mill", "rest", None),
+           ("Lamp oil for the chapel", "rest", None), ("The tithe barn ledger", "rest", None),
+           ("Wolves on the drove road", "rest", None),
+           ("A debt in Cold Ashby", "unavail", "Not before you have met the reeve."),
+           ("The bell without a tongue", "rest", None), ("Salt for the winter", "rest", None),
+           ("The surveyor's stakes", "rest", None)]
+ENTRY = ["Old Tam at the marsh crossing will not put out until his steering oar is found. He swears "
+         "it lay on the bank at dusk and was gone by first light.",
+         "The reeds below the crossing are trampled flat, and something heavy was dragged toward "
+         "the sluice.",
+         "Tam offers passage for four, and his thanks."]
+
+
+def table():
+    """An oak table top, seen from above, darker toward its edges."""
+    a = grade(patch("wood_table_worn", W, H, 0, 0), mean=0.115, sat=0.75, contrast=1.1, tint=(1.0, 0.95, 0.88))
+    yy, xx = np.mgrid[0:H, 0:W]
+    v = np.hypot((xx - W / 2) / (W / 2), (yy - H / 2) / (H / 2))
+    return Picture(a * (1.0 - 0.5 * np.clip(v - 0.45, 0, 1))[..., None])
+
+
+def _mark(pic, x, y, done):
+    """The mark before a step: a ring to be done, a tick through the ring when it is."""
+    def draw(d, s):
+        d.ellipse([3 * s, 3 * s, 19 * s, 19 * s], outline=255, width=int(1.8 * s))
+        if done:
+            d.line([(6 * s, 11 * s), (10 * s, 17 * s), (22 * s, 1 * s)], fill=255, width=int(2.6 * s), joint="curve")
+    pic.put(MADDER if done else INK, shape(24, 22, draw) * 0.9, x, y - 18)
+
+
+def book():
+    """A sheet: nothing of the world shows. The journal is a bound book lying open on a table."""
+    pic = table()
+    bx, by, bw, bh = 150, 26, 1620, 944
+    cover = rrect(bw, bh, 14)
+    pic.shadow(cover, bx, by, 10, 16, 18, 0.75)
+    pic.put(lit(leather(bw, bh, 0, 0, "Leather014", 0.115), bevel(cover, 8, 5.0), 1.0, 0.05), cover, bx, by)
+    inset = 26
+    px, py, pw, ph = bx + inset, by + inset - 6, (bw - 2 * inset) // 2, bh - 2 * inset
+    # Leaves stick up from behind the open pages: the book's other parts, by name.
+    tabs = ["Errands", "Folk", "Places", "Lore"]
+
+    def tab(i, front):
+        tw, th = 150, 58
+        tx, ty = px + pw + 84 + i * 166, py - 34
+        rgb, _ = vellum(tw, th, 80 + i, worn=0.5, ragged=False)
+        m = shape(tw, th, lambda d, s: d.rounded_rectangle([0, 0, tw * s - 1, (th + 20) * s], 9 * s, fill=255))
+        if not front:
+            pic.shadow(m, tx, ty, 2, 2, 3, 0.4)
+        pic.put(rgb * (1.0 if front else 0.80), m, tx, ty)
+        pic.write(tx + tw / 2, ty + 27, tabs[i], caps_face(22), MADDER if front else FADED, align="c")
+    for i in (3, 2, 1):
+        tab(i, False)
+    # The edges of the leaves under the open pages.
+    for k in range(5, 0, -1):
+        tone = np.array([0.66, 0.59, 0.45]) if k % 2 else np.array([0.46, 0.40, 0.29])
+        pic.put(tone, rrect(2 * pw + 6 * k, ph, 3), px - 3 * k, py + 2 * k)
+    xs = np.arange(pw)
+    for side in (0, 1):
+        rgb, al = vellum(pw, ph, 71 + side, worn=0.45, ragged=False)
+        d = (pw - 1 - xs) if side == 0 else xs                       # how far from the gutter
+        curve = 1.0 - 0.55 * np.exp(-d / 24.0) - 0.12 * np.exp(-d / 110.0) + 0.05 * np.exp(-((d - 180) / 90.0) ** 2)
+        pic.put(np.clip(rgb * curve[None, :, None], 0, 1), al, px + side * pw, py)
+    tab(0, True)
+    # The marker: a ribbon down the gutter, its tail out over the foot of the book.
+    gx = px + pw
+    rib = shape(60, ph + 96, lambda d, s: d.polygon([(22 * s, 0), (36 * s, 0), (36 * s, (ph - 40) * s), (50 * s, (ph + 96) * s), (42 * s, (ph + 82) * s), (34 * s, (ph + 94) * s), (22 * s, (ph - 40) * s)], fill=255))
+    silk = np.array(MADDER)[None, None, :] * (0.55 + 0.5 * np.linspace(0, 1, ph + 96) ** 3)[:, None, None] * np.ones((1, 60, 1))
+    pic.shadow(rib, gx - 29, py, 3, 3, 3, 0.5)
+    pic.put(lit(np.clip(silk, 0, 1), bevel(rib, 4, 2.0), 1.0, 0.1), rib, gx - 29, py)
+
+    # The left page: what there is to do.
+    lx, lw = px + 84, pw - 84 - 70
+    title(pic, lx, py + 116, "Errands", 54)
+    rule(pic, lx, py + 148, lw)
+    y = py + 222
+    f = hand_face(35)
+    for txt, state, why in ERRANDS:
+        choice(pic, lx + 40, y, txt, state, f)
+        if why:
+            pic.write(lx + 40, y + 31, why, note_face(23), FADED)
+            y += 28
+        y += 64
+    pic.write(px + pw / 2, py + ph - 30, "xiv", note_face(22), FADED, align="c")
+
+    # The right page: the errand the hand is on.
+    rx, rw = px + pw + 76, pw - 76 - 78
+    title(pic, rx, py + 116, "The Ferryman's Oar", 46)
+    rule(pic, rx, py + 148, rw)
+    f = read_face(31)
+    step = int(f.size * 1.3)
+    y = py + 214
+    drop = title_face(88)
+    pic.write(rx - 2, y + step + 2, ENTRY[0][0], drop, MADDER)
+    y = pic.block(rx, y, ENTRY[0][1:], f, rw, indent=int(text_width(ENTRY[0][0], drop)) + 8, indent_lines=2) + 12
+    for para in ENTRY[1:]:
+        y = pic.block(rx, y, para, f, rw, indent=36) + 12
+    y += 30
+    pic.write(rx, y, "What is to be done", caps_face(25), FADED)
+    stroke(pic, rx, y + 12, text_width("What is to be done", caps_face(25)), FADED, 1.2)
+    y += 64
+    _mark(pic, rx + 4, y, True)
+    pic.write(rx + 44, y, "Ask at the sluice house", hand_face(33), FADED)
+    y += 54
+    _mark(pic, rx + 4, y, False)
+    pic.write(rx + 44, y, "Search the reed beds", hand_face(33))
+    pic.write(rx, py + ph - 86, "Told at the marsh crossing on the third day out.", note_face(25), FADED)
+    pic.write(px + pw + pw / 2, py + ph - 30, "xv", note_face(22), FADED, align="c")
+    tag(pic, 520, 1012, [("F", "Follow this errand"), ("Tab", "Next part"), ("Esc", "Close the book")], seed=6)
+    pic.save(os.path.join(ARGS.out, "3_book_journal.jpg"))
+
+
+def kit():
+    """The kit laid out on one sheet: every piece, in each of its states."""
+    pic = table()
+    sheet(pic, 34, 28, W - 68, H - 56, 91, worn=0.8, pins=True)
+    head, lab = caps_face(27), note_face(23)
+
+    def heading(x, y, txt):
+        pic.write(x, y, txt, head, MADDER)
+        stroke(pic, x, y + 13, text_width(txt, head), MADDER, 1.3)
+
+    def label(x, y, txt, align="l"):
+        pic.write(x, y, txt, lab, FADED, align=align)
+
+    # The voices.
+    heading(96, 112, "The voices")
+    title(pic, 96, 196, "The Folded Kingdom", 54)
+    label(880, 196, "the title voice", "r")
+    pic.write(96, 258, "Rest until dawn", hand_face(38))
+    label(880, 258, "the hand: choices and prompts", "r")
+    sample = "The reeds below the crossing are trampled flat."
+    for y, size, name in ((312, 26, "reading, small"), (358, 31, "reading"), (412, 37, "reading, large")):
+        pic.write(96, y, sample if size < 37 else "The reeds are trampled flat.", read_face(size))
+        label(880, y, name, "r")
+    pic.write(96, 462, "Told at the marsh crossing on the third day out.", note_face(27), FADED)
+    label(880, 462, "a note", "r")
+    nameplate(pic, 164, 486, "Aldith")
+    label(880, 510, "cut in brass", "r")
+
+    # A choice in each state.
+    heading(1010, 112, "A choice, in each of its states")
+    rows = [("Keep watch in turns", "rest", "at rest"), ("Rest until dawn", "focus", "with focus"),
+            ("Rest until dawn", "pressed", "pressed"), ("Keep watch in turns", "chosen", "chosen"),
+            ("Mend gear", "unavail", "unavailable"), ("Mend gear", "unavail_focus", "unavailable, with focus")]
+    for i, (txt, state, name) in enumerate(rows):
+        choice(pic, 1060, 190 + i * 62, txt, state)
+        label(1824, 190 + i * 62, name, "r")
+
+    # The heroes' pieces.
+    heading(96, 600, "A hero's pieces")
+    for cx, who, name, up, fallen in ((176, "Corm", "at rest", False, False), (346, "Aldith", "up", True, False), (516, "Wenna", "fallen", False, True)):
+        portrait(pic, cx, 742, who, up=up, fallen=fallen)
+        if up:
+            pointer(pic, cx, 742 - 70 - 11 - 26)
+        label(cx, 856, name, "c")
+    for i, (level, colour) in enumerate(((1.0, MADDER), (0.6, MADDER), (0.22, MADDER), (0.0, MADDER), (0.6, WOAD))):
+        vial(pic, 640 + i * 46 + (22 if i == 4 else 0), 678, level, colour)
+    label(752, 856, "blood, full to empty; mana", "c")
+    for i, state in enumerate(("ready", "winding", "spent", "harmed")):
+        gem(pic, 960 + i * 86, 742, state, r=18)
+        label(960 + i * 86, 802, state, "c")
+    label(1089, 856, "the action stone", "c")
+
+    # Keys and buttons.
+    heading(1330, 600, "Keys and buttons")
+    x = 1336
+    for g in ("E", "Enter", "Esc", "Shift", "Tab"):
+        x += keycap(pic, x, 640, g, 44) + 12
+    label(1824, 672, "keyboard", "r")
+    x = 1336
+    for g in ("LMB", "RMB", "Wheel"):
+        x += keycap(pic, x, 706, g, 44) + 12
+    label(1824, 738, "mouse", "r")
+    x = 1336
+    for g in ("A", "B", "X", "Y"):
+        x += stud(pic, x, 772, g, 44) + 12
+    for g in ("LB", "RT"):
+        x += keycap(pic, x, 772, g, 44) + 12
+    label(1824, 804, "controller", "r")
+
+    # Settings pieces.
+    heading(96, 930, "Settings")
+    toggle(pic, 300, 906, False)
+    toggle(pic, 410, 906, True)
+    label(399, 976, "off, on", "c")
+    stepper(pic, 590, 900, "Large")
+    label(730, 976, "one of a few", "c")
+    slider(pic, 960, 906, 0.6)
+    label(1120, 976, "along a range", "c")
+    field(pic, 1380, 892, "Aldith")
+    label(1550, 976, "typed words", "c")
+    pic.save(os.path.join(ARGS.out, "4_kit_sheet.jpg"))
 
 
 def main():
+    global ARGS
     ap = argparse.ArgumentParser()
     ap.add_argument("--fonts", required=True)
+    ap.add_argument("--materials", required=True)
+    ap.add_argument("--portraits", required=True)
     ap.add_argument("--shots", required=True)
     ap.add_argument("--out", required=True)
-    a = ap.parse_args()
-    load_faces(a.fonts)
-    os.makedirs(a.out, exist_ok=True)
-    picture_hud(a.shots, a.out)
-    picture_panel(a.shots, a.out)
-    picture_sheet(a.out)
-    picture_kit(a.out)
-    print("interface mock-up: four pictures saved to", a.out)
+    ap.add_argument("--only", default="")
+    ARGS = ap.parse_args()
+    os.makedirs(ARGS.out, exist_ok=True)
+    todo = {"hud": hud, "panel": panel, "book": book, "kit": kit}
+    for name, fn in todo.items():
+        if not ARGS.only or ARGS.only == name:
+            fn()
 
 
 if __name__ == "__main__":

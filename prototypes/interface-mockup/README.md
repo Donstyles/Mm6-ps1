@@ -2,88 +2,172 @@
 
 # Interface mock-up
 
-Four still pictures of the interface kit that `design/gdd/interface-foundation.md`
-(system 29) describes, drawn by a script. It is a paper prototype: nothing here
-runs in the engine and none of it is the game's interface code.
+Four still pictures of the game's interface, drawn by a script. It is a paper
+prototype: nothing here runs in the engine and none of it is the game's
+interface code.
 
 ## What it tests
 
-Whether the decisions in the Interface foundation document look right as a
-picture, which the owner has not been able to judge from words:
+**Second version, 2026-12-12.** The first version drew the interface the way
+`design/gdd/interface-foundation.md` (system 29) then described it: flat plates
+on a 640 by 360 grid with unsmoothed lettering. The owner's verdict on it, word
+for word:
 
-1. A hard-edged interface in whole units on a 640 by 360 grid, three screen
-   pixels to a unit, lying over the smoothed 960 by 540 world picture.
-2. The three voices at the document's sizes: hand face (capitals 12 units),
-   title face (16), reading face (7, 10 and 14).
-3. Separate plates with no band or frame: four hero plates together at bottom
-   centre, a small map plate top right.
-4. A panel over the held world with the world neither dimmed nor tinted.
-5. A book screen on a Parchment ground, with a list, tabs, an inspection text
-   and a prompt row.
+> i dont like the UI. its not beaitiful and diagetic. doesnt fit the game
+> world. font too pixelated. not the style i was going for.
+
+This version tests the opposite direction:
+
+1. **Every piece is a made thing of the game's world.** An oak rail bound in
+   brass, painted likenesses in brass frames, glass vials, vellum sheets and
+   tags, a leather-bound book, brass key tiles. One light falls on all of it
+   from the upper left, and every piece throws a shadow on what is under it.
+2. **The lettering is smooth, and it is pen and book lettering.** It is drawn
+   at the size it is shown, on a 1920 by 1080 picture. Nothing is drawn small
+   and scaled up.
+3. **State is shown with things, not with flat colour.** Focus is a brass hand
+   laid beside the words, madder ink and a pen stroke under them. Chosen is a
+   drop of wax. Unavailable is faded ink struck through. A fallen hero's frame
+   has a band of black cloth across it.
+
+The owner's interface references are screens from Might and Magic VI. This
+mock-up takes one idea from them: an interface made of physical things, with
+painted portraits and calligraphic lettering. It copies no layout, ornament,
+picture, glyph or name from them.
 
 ## The pictures
 
 | File | Shows |
 |---|---|
-| `shots/1_hud_exploring.jpg` | The HUD over the court: hero plates, map plate, two keys, a prompt and a message line. The four action-state shapes show ready, winding up, spent and harmed so that all four can be seen at once; a real exploring party would all be ready. |
-| `shots/2_panel_camp.jpg` | A panel over the held world, undimmed. One choice has focus (Brass, between brackets), one is unavailable (Ash, with the barred mark). |
-| `shots/3_sheet_journal.png` | A book screen. The row with focus is inverted. The barred row cannot be taken up and the hand-face line below the list is its reason line. |
-| `shots/4_kit_sheet.png` | The three voices and the three reading sizes, each piece state on both grounds, bars, action-state shapes, prompts for each device family, a toggle, a stepper and a slider. |
+| `shots/1_hud_exploring.jpg` | The HUD over the court. The party rail along the foot of the view, the map medallion hanging at the top right, a message on a ribbon of vellum and a prompt on a vellum tag. The four action stones show ready, winding up, spent and harmed so that all four can be seen at once; a real exploring party would all be ready. |
+| `shots/2_panel_camp.jpg` | A panel: an oak board with a sheet held under brass corners. The world is not dimmed. One choice has focus and one is unavailable, with its reason under it. |
+| `shots/3_book_journal.jpg` | A sheet, where nothing of the world shows: the journal as a bound book lying open on a table. The left page lists errands, the right page holds the errand the hand is on. Leaves with the names of the book's parts stand up behind the pages. |
+| `shots/4_kit_sheet.jpg` | The kit on one sheet: the voices and the three reading sizes, a choice in each of its six states, a hero's pieces, key pictures for keyboard, mouse and controller, and the four settings pieces. |
 
 ## What is a stand-in
 
-- **The lettering.** Three free fonts from Google Fonts, drawn with no
-  smoothing: Lugrasimo for the hand face, Almendra Bold for the title face and
-  Lunasima for the reading face. They are there to show size, weight and
-  rhythm. They are not the game's faces, they are not in this repository, and
-  their licences have not been checked for shipping. The art bible asks for
-  faces drawn for this game or licensed for it.
-- **The portraits.** Black outlines only, one shape class per hero. The art
-  bible asks for painted portraits that read as an outline first; these are the
-  outline and nothing else.
-- **The words.** Every name and line is placeholder text written for this
-  picture. None of it is the game's writing.
-- **The map, the marks and the trim.** Drawn in a few lines each.
+Nothing below is in this repository. The script reads it from folders given on
+the command line.
 
-Nothing in the pictures is taken from the owner's reference screenshots: no
-layout, glyph, name, picture or ornament.
+- **The lettering.** Five free families from Google Fonts, which lists each
+  under the SIL Open Font License. I have not read the licence files myself.
+
+  | Voice | Family |
+  |---|---|
+  | Title | Eagle Lake |
+  | Hand: choices, prompts | Quintessential |
+  | Reading, and notes in its italic | IM Fell English |
+  | Lettering cut in brass | IM Fell English SC |
+  | The mark on a one-letter key | Cinzel SemiBold |
+
+  They show the kind of lettering, its size and its rhythm. They are not chosen
+  as the game's faces.
+- **The portraits.** Four paintings from the Art Institute of Chicago's open
+  access collection, each marked public domain in the museum's own record. They
+  stand in for portraits painted for this game.
+
+  | Hero | Painting | Museum number |
+  |---|---|---|
+  | Aldith | "Portrait of a Woman", Flemish, possibly Antwerp, 1544 | 110869 |
+  | Corm | "Portrait of a Man", attributed to Martin Schaffner, about 1525 | 59960 |
+  | Wenna | "Portrait of a Lady", follower of Titian, about 1550 | 110872 |
+  | Tobin | "Portrait of a Young Artist", South German, about 1500 | 59891 |
+
+- **The materials.** Photographs published under CC0, shaped, toned and lit by
+  the script.
+
+  | Used for | Library | Asset |
+  |---|---|---|
+  | Oak, table top | Poly Haven | `wood_table_worn` |
+  | Iron nails | Poly Haven | `rusty_metal_02` |
+  | Brass | ambientCG | `Metal007` |
+  | Vellum | ambientCG | `Paper002`, `Paper003` |
+  | Book cover | ambientCG | `Leather014` |
+  | Map strap | ambientCG | `Leather030` |
+
+- **The words.** Every name and line is placeholder text written for these
+  pictures. "Food for three nights" and the camp choices are not rules of the
+  game.
+- **The map.** A few ink lines of our own court and road.
 
 ## How to run
 
 ```sh
 python3 -I prototypes/interface-mockup/mockup.py \
-  --fonts <folder holding lugrasimo/font.ttf, almendra_b/font.ttf, lunasima/font.ttf> \
+  --fonts <fonts folder> --materials <materials folder> \
+  --portraits <portraits folder> \
   --shots prototypes/look-test-room/shots \
   --out prototypes/interface-mockup/shots
 ```
 
-It needs Python 3 with Pillow. The backdrops are read from the look-test
-prototype's `shots/` folder and are not changed.
+It needs Python 3 with Pillow and NumPy, and takes about six seconds.
+
+- The fonts folder holds one static TTF per face as `<name>/font.ttf`, with the
+  names `eaglelake`, `quintessential`, `imfell`, `imfell_it`, `imfell_sc` and
+  `cinzel`.
+- The materials folder holds the colour map of each asset in the table above at
+  1K, as `<asset>.jpg`.
+- The portraits folder holds each painting as `<museum number>.jpg`, 843 pixels
+  wide, which is the width the museum's image service gives out.
+- The backdrops are read from the look-test prototype's `shots/` folder and are
+  not changed.
+- `--only hud`, `panel`, `book` or `kit` draws one picture.
 
 ## Status
 
-In progress. The pictures are waiting for the owner's eye.
+In progress. The four pictures were sent to the owner on 2026-12-12. The owner
+has not answered yet.
 
-## Findings so far
+## Findings
 
-1. **An unavailable row needs its own mark.** The document gave an unavailable
-   piece "a hollow mark" and a row that is not chosen a hollow chosen mark. On
-   a book ground both rows are lettered in Ink, so they looked the same. Rule 7
-   now names a barred mark for unavailable. Fixed in the document on
-   2026-12-12.
-2. **An outline font drawn without smoothing spaces badly.** Left to the font's
-   own advances, letters open and close at random ("da wn", "T am"). The script
-   places one glyph at a time on whole units and tucks a few pairs by hand.
-   This supports the document's decision that the four faces are drawn as
-   bitmap faces, each letter with a whole-unit width.
-3. **The hand face is large on this grid.** A choice takes 17 units of 360. The
-   journal's left page holds nine rows; a prompt or a message over the world
-   takes a plate 22 units tall. This is the document's first standing concern
-   as a picture. Whether it is right is the owner's call.
-4. **The hero row is wide.** With 32-unit portraits the four plates take 374 of
-   640 units. The portrait box size is the lever if the row should be smaller.
-5. **Focus brackets on a book ground only read inside the inverted row.** Brass
-   on Parchment is too faint to stand outside it.
-6. **A panel has to be placed clear of the map plate and the keys.** The
-   document does not yet say where a panel sits. Here it stands right of
-   centre so that the fire stays in view.
+These are my own readings of the pictures. The owner's eye decides.
+
+1. **Lettering cut in brass needs bright brass.** On old, patchy brass a name
+   set at 24 pixels could not be read. The pieces that carry letters (key tiles,
+   name plates) are now kept bright, and the frames, straps and corners are
+   left old.
+2. **Focus needs no bracket and no inverted row.** The brass hand, the madder
+   ink and the stroke under the words are three cues, and one of them is a
+   shape. The first version's finding that focus was too faint on a book ground
+   does not arise.
+3. **A hero with no mana has no second vial.** An empty pair of brass rings in
+   its place read as something broken.
+4. **The rail is large.** It is 1288 of 1920 pixels wide and 146 high, and the
+   frames stand another 79 pixels above it. The corners of the view stay open.
+   The station width (276 pixels) and the portrait size (112 by 140) are the
+   levers if it should be smaller.
+5. **A panel must end above the rail's frames.** Here the panel is 640 by 770
+   and stops 29 pixels above them. `interface-foundation.md` does not yet say
+   where a panel sits.
+6. **A book page holds nine errands in the hand at 35 pixels,** and an entry of
+   fifty-five words with two steps in the reading face at 31.
+7. **On a 1280 by 720 window the small lettering is at its limit.** Scaled to
+   two thirds, the reading face at its middle size (21 pixels) reads well. The
+   notes (15 pixels) and the words cut on the rail's end straps (13 pixels) are
+   hard to read. I looked at a scaled-down copy and did not draw the pieces at
+   that size.
+8. **Still true from the first version:** an unavailable row needs its own mark
+   (here the strike-through), and a panel has to be placed clear of the map and
+   the keys.
+
+The first version's other findings were about whole-unit bitmap lettering on a
+640 by 360 grid. That direction is withdrawn, and so are they.
+
+## Known rough spots
+
+- The brass is one photograph, toned. It reads more orange-brown than yellow.
+- The four portraits are by four hands and do not match each other in light,
+  scale or finish.
+- Every picture is 16:9. Nothing shows how the rail, the panel or the book sit
+  on a wider or narrower window.
+- Nothing moves. Opening, closing, focus moving and a vial draining are not
+  shown.
+- The settings pieces and the controller buttons are first sketches.
+
+## What it costs
+
+Every piece here is a small painting. The first version's plates could be drawn
+from a few flat colours and a nine-slice border. This version needs painted art
+for each piece and each of its states, portraits painted for the game, and
+vellum pieces that can grow with the three text sizes without their ragged
+edges stretching.
