@@ -65,7 +65,13 @@ The fallen face carries a black eye (the owner, 2026-12-12: "Needs a black eye")
 The attached picture is an oil portrait on an oak panel in the manner of a sixteenth-century Northern European panel painting, showing an unconscious sitter with closed eyes and the head fallen to one side. Paint this same picture again, keeping everything as it is: the same sitter, the same pose and fallen head, the same clothes and headwear, the same crop, the same dark background, the same soft light from the upper left, the same muted colours, brushwork and cracked varnish. Change one thing only: give the sitter a black eye on the eye nearer to us: the lid swollen shut, a dark purple-brown bruise round the whole eye socket and onto the cheekbone, yellowing at its edge, broad and dark enough to be seen plainly when the picture is shown very small. The bruise is painted soberly in the same old manner as the rest of the face. No blood, no cuts, no wounds. No lettering, no signature, no frame, no border.
 ```
 
-We name the six files `rest`, `acting`, `hurt`, `ailing`, `addled` and `down`.
+A fallen face made before the black eye was asked for is not thrown away: it is the sleeping face (the owner, 2026-12-12: "You can use the regular slack as sleeping faces."). It is shown when a hero carries the Asleep condition (`design/gdd/conditions.md`, a Vertical Slice condition). For a hero who has no such picture yet, this makes one, in a new chat with the finished portrait attached:
+
+```
+The attached picture is an oil portrait on an oak panel in the manner of a sixteenth-century Northern European panel painting. Paint this same picture again, keeping the same sitter, the same clothes and headwear, the same crop, the same dark background, the same soft light from the upper left, the same muted colours, brushwork and cracked varnish. Change only the face and the set of the head: asleep, eyes closed, head fallen forward and to one side, face slack and unhurt. No bruises, no wounds. No lettering, no signature, no frame, no border.
+```
+
+We name the seven files `rest`, `acting`, `hurt`, `ailing`, `addled`, `asleep` and `down`.
 
 ## 1. Aldith, the Warden
 
