@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs the whole test suite headless and exits non-zero on a failed test, a suite that does not
-# load, no test found, a script error or parse error anywhere in the output, or a hang.
+# load, no test found, a script error or parse error anywhere in the output, a broken signal
+# call, a call-stack fault, objects leaked at exit, or a hang.
 # A script error inside a test does not stop the engine, and a parse error makes it sit
 # without quitting, which is why the output is read and the run has a time limit.
 # `--fixed-fps 60` gives every process frame a delta of 1/60 s and exactly one physics tick
@@ -28,6 +29,15 @@ if [ "$status" -eq 124 ]; then
 fi
 if grep -E -q "SCRIPT ERROR|Parse Error|Failed to load script|Compile Error" "$log"; then
   echo "TEST RUN FAILED: the engine reported a script error (see the lines above)"
+  exit 3
+fi
+# Engine errors that are not script errors and do not fail a test by themselves (measured in
+# 4.7.2): a signal emitted to a handler whose arguments do not fit is skipped with "Error calling
+# from signal" (ADR-0006, Decision 10); a call stack past its limit prints "Stack underflow" or
+# "Stack overflow" and the engine goes on; objects that hold each other are reported only at exit
+# as "ObjectDB instances were leaked" (ADR-0005, Decision 11).
+if grep -E -q "Error calling from signal|Stack underflow|Stack overflow|ObjectDB instances were leaked" "$log"; then
+  echo "TEST RUN FAILED: the engine reported a broken signal call, a call-stack fault or leaked objects (see the lines above)"
   exit 3
 fi
 exit "$status"

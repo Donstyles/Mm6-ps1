@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Checks the paths of the test runner that a passing suite cannot show: a test past its frame
-# limit, a runtime script error after an await, a file that is not a test case, a filter that
-# matches nothing, and the README's filter forms. Each case runs `tests/run.sh` and checks its
+# limit, a runtime script error after an await, a signal emitted to a handler that does not fit,
+# objects leaked at exit, a file that is not a test case, a filter that matches nothing, and the
+# README's filter forms. Each case runs `tests/run.sh` and checks its
 # exit code and the lines it printed. The fixtures live in tests/support/fixtures/ and do not
 # end in `_test.gd`, so the normal run never picks them up.
 #
@@ -55,6 +56,15 @@ expect_line "an abandoned test never runs on past its next wait" "SELFCHECK LATE
 
 run_case "a script error after an await is caught" 3 "--suite=$fixtures/script_error_fixture.gd"
 expect_line "the scan names the script error" "TEST RUN FAILED: the engine reported a script error" 1
+
+run_case "a signal emitted to a handler that does not fit is caught" 3 "--suite=$fixtures/signal_mismatch_fixture.gd"
+expect_line "the engine names the broken signal call" "Error calling from signal" 1
+expect_line "the test itself still passed" "^PASS .*test_signal_with_wrong_argument_count_is_caught" 1
+expect_line "the scan names the fault" "TEST RUN FAILED: the engine reported a broken signal call" 1
+
+run_case "objects leaked at exit are caught" 3 "--suite=$fixtures/leak_fixture.gd"
+expect_line "the engine names the leak" "ObjectDB instances were leaked" 1
+expect_line "the scan names the fault" "TEST RUN FAILED: the engine reported a broken signal call" 1
 
 run_case "a file that is not a test case is broken" 1 "--suite=$fixtures/not_a_test_case_fixture.gd"
 expect_line "the runner reports it as broken" "^BROKEN .*does not extend tests/support/test_case.gd" 1

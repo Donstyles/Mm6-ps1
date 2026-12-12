@@ -101,7 +101,12 @@ Watched on 2026-12-12 by breaking each case on purpose and restoring it: a faili
 PASS (exit 3), and a filter that matches nothing (exit 2). `tests/support/selfcheck.sh` now
 checks these on every CI run: a test past its frame limit (exit 1), a script error after an
 `await` (exit 3), a file that does not extend the base class (exit 1), a filter that matches
-nothing (exit 2), and both filter forms (exit 0). Its abandoned-test checks, and the
+nothing (exit 2), and both filter forms (exit 0). Since 2026-12-12 `run.sh` also fails a run
+(exit 3) on three engine reports that are not script errors and leave every test passing: a
+signal emitted to a handler whose arguments do not fit ("Error calling from signal", ADR-0006),
+a call stack past its limit ("Stack underflow" or "Stack overflow"), and objects that were never
+freed ("ObjectDB instances were leaked" at exit, ADR-0005). `selfcheck.sh` checks the first and
+the third with a fixture each; the call-stack case is matched but has no fixture. Its abandoned-test checks, and the
 `frames`, `physics_frames`, `scene_root` and `after_each` tests in `unit/runner/`, were each
 seen to fail against a `test_case.gd` or `run_tests.gd` broken on purpose on 2026-12-12.
 
