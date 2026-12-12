@@ -316,7 +316,9 @@ What it does:
 - **It follows its carrier**, the shot, the burst or the effect, for as long
   as the carrier lasts, and then goes out over its `light_fade`.
 - **It never comes on in one frame.** It rises from 0 to its strength over
-  `light_rise`, 0.1 s, from the moment its carrier begins (formula 9a).
+  `light_rise`, 0.1 s, from the moment its carrier begins or, if it had to
+  wait for a place, from the moment it gets one (formula 9a). When a frame
+  is longer than half of `light_rise`, it still takes two frames.
 - **It is judged with its carrier by rule 49.** A look that carries a light
   is a bright effect. The light is no beginning of its own: carrier and
   light count once toward `flash_max`. When the carrier is drawn in its dim
@@ -328,10 +330,14 @@ What it does:
   kept.
 - **It is never the only sign of anything.** Every tell, hit and condition
   reads without it, by the pictures and sounds of the other rules here.
-- **At most `fx_lights_max`, 6, are drawn at once.** When more are asked
-  for, the ones nearest the eye are drawn. A light that loses its place goes
-  out over its own `light_fade`; none goes out at once. At 0 none is drawn,
-  and the game must read the same.
+- **At most `fx_lights_max`, 6, are drawn at once.** A light holds a place
+  for as long as its strength is above 0. When more are asked for than
+  there are places, the ones nearest the eye are to be drawn: the farthest
+  light that holds a place goes out over its own `light_fade` and keeps its
+  place until it is out, and the nearer light that waits begins its rise
+  only when a place is free. So none goes out at once, and in no frame are
+  more than `fx_lights_max` drawn. Places that fall free are taken nearest
+  the eye first. At 0 none is drawn, and the game must read the same.
 - **What the picture can afford is not settled here.** How many moving
   lights the picture can afford, and how they are drawn, is 4 Period
   rendering's to settle, within what the rendering decision record
@@ -1557,9 +1563,10 @@ A look and the light it carries are one beginning.
 
 The light formula is defined as:
 
-`light_peak = light_strength` when the carrier is drawn at full (formula 9), else `light_dim_share × light_strength`
-`light_want = light_peak` while the carrier lasts and the light has a place among the `fx_lights_max` (rule 10a), else `0`
-`light_now` moves toward `light_want` each frame: up by at most `light_peak × dt / light_rise`, down by at most `light_peak × dt / light_fade`
+`light_peak = light_strength` when the carrier is drawn at full (formula 9), else `light_dim_share × light_strength`; it is worked once, as the carrier begins
+`light_want = light_peak` while the carrier lasts and the light is among the `fx_lights_max` nearest the eye of the lights whose carriers last (rule 10a), else `0`
+`light_now` moves toward `light_want` each frame: up by at most `light_peak × min(dt / light_rise, 0.5)`, down by at most `light_peak × min(dt / light_fade, 0.5)`
+A light whose `light_now` is 0 rises only in a frame that began with fewer than `fx_lights_max` lights above 0; places are taken nearest the eye first
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
@@ -1568,7 +1575,7 @@ The light formula is defined as:
 | light_rise | float | 0.05–0.2 s | this document | The time a light takes to come on from 0. 0.1 |
 | light_fade | float | 0.2–0.4 s | the look's data | The time it takes to go out from its peak |
 | dt | float | 0–0.1 s | the clock the carrier runs on | The frame's length on that clock; 0 while that clock is held, so a held light stays as it is |
-| light_peak | float | 0–1.5 | calculated | The most the light reaches. Read each frame, so a change of the option is followed at the same rates |
+| light_peak | float | 0–1.5 | calculated | The most the light reaches. Worked once, as the carrier begins, as formula 9 judges the carrier; a change of the option is followed by the carriers that begin after it |
 | light_want | float | 0–1.5 | calculated | Where the strength is heading |
 | light_now | float | 0–1.5 | calculated | The strength the light is drawn at this frame. It starts at 0 |
 
@@ -1577,10 +1584,13 @@ after its carrier has ended. With `light_peak` 0 no light is drawn.
 
 **Example:** `kindle`'s burst at full, `light_strength` 1.0: 0 as the
 burst begins, 0.5 at 0.05 s, 1.0 from 0.1 s. The burst ends: 0.5 at 0.15 s
-after, gone at 0.3 s. A light that loses its place among the
-`fx_lights_max` falls the same way, and rises again from where it is if
-it gets a place back. The same burst drawn dim (the fourth beginning in a
-second, nearer than about 5.75 m, or under the option Dimmed) reaches 0.3.
+after, gone at 0.3 s. At 10 frames a second the same light is 0, 0.5 and
+1.0 in its first three frames. A light that loses its place among the
+`fx_lights_max` falls the same way and keeps its place until it is out;
+the nearer light that waited begins its rise in the frame after. A light
+that is wanted again before it is out rises again from where it is. The
+same burst drawn dim (the fourth beginning in a second, nearer than about
+5.75 m, or under the option Dimmed) reaches 0.3.
 
 ### 10. A share of the piece budget
 
@@ -1892,7 +1902,7 @@ in data, none in code.
 | `bright_cover_max` | 0.25 | 0.1–0.4 | A near burst floods the picture | Every burst is dim |
 | `fx_lights_max` | 6 | 0–8 (a first value: 4 Period rendering settles what the picture affords, rule 10a) | Cost; a crowd of fire lights the whole place and the lights stop meaning anything | Fewer fires light their place; at 0 none does, and the game must read the same, since a light is never the only sign |
 | `light_rise` | 0.1 s | 0.05–0.2 s | A light swells late and trails its burst | A light snaps on, and a near burst reads as a flash |
-| `light_dim_share` | 0.3 | 0–0.5 | The option Dimmed changes little, and a near burst still floods its place with light | A dim burst lights nothing; at 0 its light is not drawn |
+| `light_dim_share` | 0.3 | 0–0.5 (set it by eye in the darkest place the combat room has) | The option Dimmed changes little, and a near burst still floods its place with light | A dim burst lights nothing; at 0 its light is not drawn |
 | The fire burst's light: `light_reach`, `light_strength`, `light_fade` | 6 m, 1.0, 0.3 s | 4–8 m, 0.5–1.5, 0.2–0.4 s | The burst lights far past its radius, outshines the sun and lingers after it, and reads as a glow | The burst's light is not seen, or blinks out |
 
 **What must hold between them**
@@ -2609,12 +2619,15 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   `light_rise`, 0.1 s, for as long as the burst lasts, and casts no
   shadow; when the burst ends the light's strength falls to 0 over
   `light_fade`, 0.3 s, and is then gone; an arrow in flight has no light.
-- [ ] **AC-87** (rule 10a, Integration) **GIVEN** `fx_lights_max` + 1
-  lights asked for at once, at different distances from the eye **WHEN**
-  the next frame is drawn **THEN** the `fx_lights_max` nearest are drawn;
-  the farthest goes out over its `light_fade` and is never removed at full
-  strength in one frame; and the light the party carries, if there is one,
-  is drawn and not counted.
+- [ ] **AC-87** (rule 10a, formula 9a, Integration) **GIVEN**
+  `fx_lights_max` lights drawn at their peaks and one more asked for,
+  nearer the eye than the farthest of them **WHEN** the frames that follow
+  are drawn **THEN** in no frame do more than `fx_lights_max` lights have
+  a strength above 0; the farthest goes out over its `light_fade` and is
+  never removed at full strength in one frame; the newcomer's strength is
+  0 until the frame after the farthest is out, and then rises over
+  `light_rise`; and the light the party carries, if there is one, is
+  drawn and not counted.
 - [ ] **AC-88** (rule 10a, Visual, ADVISORY, by eye) **GIVEN** the combat
   room with `fx_lights_max` set to 0 **WHEN** a fight is played through
   and every tell, hit and condition of rules 11 to 45 is met at least once
@@ -2631,7 +2644,11 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   beginning in a second; or at 5 m; or under the option Dimmed) **THEN**
   its light reaches 0.3 and no more, and with `light_dim_share` 0 no light
   is drawn for it. **GIVEN** the light the party carries and the option
-  Dimmed **THEN** that light is drawn as under Full.
+  Dimmed **THEN** that light is drawn as under Full. **GIVEN** the first
+  burst at 10 frames a second **THEN** its light is 0, 0.5 and 1.0 in its
+  first three frames. **GIVEN** the option switched from Full to Dimmed
+  while that burst lasts **THEN** its light keeps its peak of 1.0, and a
+  burst that begins after the switch reaches 0.3.
 - [ ] **AC-90** (rule 23, Logic; ruling R72) **GIVEN** two strikes in one
   frame on one creature, the first of which fells it **WHEN** Hits
   announces the second with that creature in its list at harm taken 0 and

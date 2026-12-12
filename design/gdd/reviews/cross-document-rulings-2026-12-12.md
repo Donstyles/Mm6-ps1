@@ -583,3 +583,13 @@ Smaller notes:
   (R77).
 - The registry gains `light_rise` and `light_dim_share`, and its lists of readers are brought
   into step for nine entries.
+
+Added at the second confirmation check (after `964f3e5`), to R78's lights:
+
+- A light's peak is worked once, as its carrier begins, as the carrier's own form is. A change
+  of the option is followed by the carriers that begin after it.
+- A light's step in a frame is at most half its peak, up or down, so at any frame rate it
+  takes two frames to come on or go out.
+- A light holds its place among the `fx_lights_max` until it is out. A nearer light that
+  takes the place waits at 0 until then. So in no frame are more than `fx_lights_max` drawn
+  (formula 9a; AC-87, AC-89).

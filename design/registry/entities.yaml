@@ -5041,7 +5041,7 @@ constants:
       - design/gdd/systems-index.md
     value: 6
     unit: lights drawn at once
-    notes: "Rule 10a. The most moving lights carried by looks (a shot's, a burst's, an effect's) drawn at once; the nearest the eye are drawn, and one that loses its place goes out over its light_fade, none pops. A light casts no shadow and is never the only sign of anything, so at 0 the game must read the same. The light the party carries (a torch spell, 11 Spells and schools) is outside it and always drawn. A first value: 4 Period rendering settles what the picture can afford, within what the rendering decision record measures. Safe range 0 to 8. Added 2026-12-12 by ruling R77, carrying the owner's ruling of that day."
+    notes: "Rule 10a. The most moving lights carried by looks (a shot's, a burst's, an effect's) drawn at once; the nearest the eye are drawn, and one that loses its place goes out over its light_fade and keeps its place until it is out, so none pops and never more than this many are drawn (ruling R78). A light casts no shadow and is never the only sign of anything, so at 0 the game must read the same. The light the party carries (a torch spell, 11 Spells and schools) is outside it and always drawn. A first value: 4 Period rendering settles what the picture can afford, within what the rendering decision record measures. Safe range 0 to 8. Added 2026-12-12 by ruling R77, carrying the owner's ruling of that day."
     added: 2026-12-12
     revised: ""
   - name: light_rise
