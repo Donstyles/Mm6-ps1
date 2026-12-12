@@ -1,0 +1,23 @@
+; PROTOTYPE - NOT FOR PRODUCTION
+; UI scale spike: engine configuration. Stretch is set explicitly (4.7 changed the defaults for
+; new projects); each way sets its own window scaling at run time.
+
+config_version=5
+
+[application]
+
+config/name="UI scale spike"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7")
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/stretch/mode="disabled"
+window/stretch/aspect="keep"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
