@@ -19,7 +19,7 @@ for word:
 This version tests the opposite direction:
 
 1. **Every piece is a made thing of the game's world.** An oak rail bound in
-   brass, painted likenesses in brass frames, glass vials, vellum sheets and
+   brass, painted likenesses in oak frames, glass vials, vellum sheets and
    tags, a leather-bound book, brass key tiles. One light falls on all of it
    from the upper left, and every piece throws a shadow on what is under it.
 2. **The lettering is smooth, and it is pen and book lettering.** It is drawn
@@ -35,11 +35,24 @@ mock-up takes one idea from them: an interface made of physical things, with
 painted portraits and calligraphic lettering. It copies no layout, ornament,
 picture, glyph or name from them.
 
+The art bible (Section 9, "Avoid, by name") lists what that game's party row is
+made of, so that ours is not it: oval portraits in gold rims, a small round gem
+beside each, and a pair of thin upright bars. **The first pictures of this
+version broke that list on all three counts** (brass ovals, a round amber
+stone, two upright vials), and those pictures were sent to the owner before I
+caught it. The pieces were redrawn the same day:
+
+| The reference game's | Ours |
+|---|---|
+| An oval portrait in a gold rim | A rectangular painted panel in a dark oak frame with cut corners and a slip of pale wood |
+| A small round gem that changes colour | The action shape: a brass lozenge 80 pixels across in a seat cut into the board. Its outline changes: solid when ready, filling from the foot while winding up, an empty seat when spent, a piece broken out of it when harmed |
+| Two thin upright bars | Two glass tubes lying flat under the action shape. Blood has round caps with a drop cut in the first; mana has pointed caps with a star |
+
 ## The pictures
 
 | File | Shows |
 |---|---|
-| `shots/1_hud_exploring.jpg` | The HUD over the court. The party rail along the foot of the view, the map medallion hanging at the top right, a message on a ribbon of vellum and a prompt on a vellum tag. The four action stones show ready, winding up, spent and harmed so that all four can be seen at once; a real exploring party would all be ready. |
+| `shots/1_hud_exploring.jpg` | The HUD over the court. The party rail along the foot of the view, the map medallion hanging at the top right, a message on a ribbon of vellum and a prompt on a vellum tag. The four action shapes show ready, winding up, spent and harmed so that all four can be seen at once; a real exploring party would all be ready. |
 | `shots/1b_hud_plaques.jpg` | The same HUD with no rail: each hero on a board of their own with the world showing between them, and the two keys on vellum tags in the corners. It is there because the owner asked on 2026-12-08 for "No full opaque bands", and the rail may read as one. |
 | `shots/2_panel_camp.jpg` | A panel: an oak board with a sheet held under brass corners. The world is not dimmed. One choice has focus and one is unavailable, with its reason under it. |
 | `shots/3_book_journal.jpg` | A sheet, where nothing of the world shows: the journal as a bound book lying open on a table. The left page lists errands, the right page holds the errand the hand is on. Leaves with the names of the book's parts stand up behind the pages. |
@@ -133,29 +146,33 @@ These are my own readings of the pictures. The owner's eye decides.
    does not arise.
 3. **A hero with no mana has no second vial.** An empty pair of brass rings in
    its place read as something broken.
-4. **The rail is large, and it may read as a band.** It is 1312 of 1920 pixels
-   wide and 146 high, and the frames stand another 79 pixels above it. The
+4. **Keeping clear of the reference made the row better.** The lozenge is the
+   largest thing after the face and can be read from its outline alone, which
+   the round stone could not. This is the art bible's own point: "ours is a
+   row of four hands, not four faces with meters".
+5. **The rail is large, and it may read as a band.** It is 1312 of 1920 pixels
+   wide and 146 high, and the frames stand another 77 pixels above it. The
    corners of the view stay open. The owner asked for "No full opaque bands",
    so `1b_hud_plaques.jpg` shows the same pieces on four separate boards, 270
    pixels wide with 74 pixels of the world between them. Which of the two it
    is to be is the owner's call.
-5. **A panel must end above the rail's frames.** Here the panel is 640 by 770
-   and stops 29 pixels above them. `interface-foundation.md` did not say where
+6. **A panel must end above the rail's frames.** Here the panel is 640 by 770
+   and stops 31 pixels above them. `interface-foundation.md` did not say where
    a panel sits.
-6. **A book page holds nine errands in the hand at 35 pixels,** and an entry of
+7. **A book page holds nine errands in the hand at 35 pixels,** and an entry of
    fifty-five words with two steps in the reading face at 28, with room left
    for about as much again.
-7. **The sizes are the document's.** At 1080 lines the reading face is drawn
+8. **The sizes are the document's.** At 1080 lines the reading face is drawn
    with bodies of 30, 45 and 60 pixels (Standard, Large, Largest), notes and
    reasons at Standard in the italic, and lettering cut in brass with capitals
    18 pixels tall. Scaled down to 1280 by 720, all of it can still be read; the
    words cut on the rail's end straps are the smallest thing there (capitals 12
    pixels). I looked at a scaled-down copy and did not draw the pieces at that
    size. The captions on the kit sheet are the sheet's own and are smaller.
-8. **Ink on vellum has contrast to spare; faded ink does not.** Worked out from
+9. **Ink on vellum has contrast to spare; faded ink does not.** Worked out from
    the script's own tones: ink 10.0 to 1, note ink 6.7, madder 5.4, the faded
    ink of an unavailable line 4.2. The first three clear 4.5 to 1.
-9. **Still true from the first version:** an unavailable row needs its own mark
+10. **Still true from the first version:** an unavailable row needs its own mark
    (here the strike-through), and a panel has to be placed clear of the map and
    the keys.
 
@@ -172,6 +189,11 @@ The first version's other findings were about whole-unit bitmap lettering on a
 - Nothing moves. Opening, closing, focus moving and a vial draining are not
   shown.
 - The settings pieces and the controller buttons are first sketches.
+- The art bible asks for "an input glyph on every plate". None is drawn: Input
+  and bindings found that two act buttons serve whoever is up, and the
+  question is open in `interface-foundation.md`.
+- A viewer has not been shown the interface with the world covered and asked
+  to name a game, which is the art bible's test.
 
 ## What it costs
 

@@ -1,6 +1,9 @@
 # PROTOTYPE - NOT FOR PRODUCTION
 # Interface mock-up, second version, for design/gdd/interface-foundation.md (system 29).
 #
+# The pieces a hero has are kept clear of the reference game's own (art bible, Section 9, "Avoid,
+# by name"): no oval portrait in a gold rim, no small round gem, no pair of thin upright bars.
+#
 # The first version drew flat pixel plates with unsmoothed lettering. The owner's verdict on
 # 2026-12-12: "i dont like the UI. its not beaitiful and diagetic. doesnt fit the game world.
 # font too pixelated. not the style i was going for."
@@ -392,8 +395,14 @@ def ribbon(pic, cx, y, words, seed=9):
     pic.write(cx, y + 35, words, f, align="c")
 
 
-def portrait(pic, cx, cy, who, w=112, h=140, t=11, up=False, fallen=False):
-    """A painted likeness behind a brass frame."""
+def cut_rect(w, h, c):
+    """A rectangle with its four corners cut off."""
+    return shape(w, h, lambda d, s: d.polygon([(c * s, 0), ((w - c) * s, 0), (w * s, c * s), (w * s, (h - c) * s), ((w - c) * s, h * s), (c * s, h * s), (0, (h - c) * s), (0, c * s)], fill=255))
+
+
+def portrait(pic, cx, cy, who, w=100, h=124, t=13, up=False, fallen=False):
+    """A painted likeness: a small panel in a dark oak frame with cut corners. The art bible
+    (Section 9) rules out an oval in a gold rim, which is the reference game's own."""
     box_ = PORTRAITS[who]
     src = Image.open(os.path.join(ARGS.portraits, box_[0] + ".jpg")).convert("RGB")
     sw, sh = src.size
@@ -402,87 +411,101 @@ def portrait(pic, cx, cy, who, w=112, h=140, t=11, up=False, fallen=False):
     paint = grade(paint, sat=0.9, contrast=1.05, tint=(1.0, 0.95, 0.84))          # under old varnish
     yy, xx = np.mgrid[0:h, 0:w]
     rho = np.hypot((xx - w / 2 + 0.5) / (w / 2), (yy - h / 2 + 0.5) / (h / 2))
-    paint = paint * (1.0 - 0.45 * np.clip(rho - 0.55, 0, 1))[..., None]
-    # The frame's lip shades the painting along its upper left.
-    lip = np.clip(1.0 - (1.0 - rho) * 9.0, 0, 1) * np.clip(-(xx - w / 2) * 0.55 - (yy - h / 2) * 0.83, 0, None) / (h / 2)
-    paint = paint * (1.0 - 0.7 * np.clip(lip, 0, 1))[..., None]
+    paint = paint * (1.0 - 0.35 * np.clip(rho - 0.75, 0, 1))[..., None]
+    # The frame shades the painting along its top and its left.
+    paint = paint * (1.0 - 0.55 * np.exp(-yy / 5.0) - 0.4 * np.exp(-xx / 5.0)).clip(0.2, 1.0)[..., None]
     if fallen:
         paint = grade(paint, sat=0.1) * 0.45
     fw, fh = w + 2 * t, h + 2 * t
-    outer, inner = oval(fw, fh), np.pad(oval(w, h), t)
+    outer, inner = cut_rect(fw, fh, 10), np.pad(cut_rect(w, h, 4), t)
     ring = np.clip(outer - inner, 0, 1)
-    yy, xx = np.mgrid[0:fh, 0:fw]
-    rho_f = np.hypot((xx - fw / 2 + 0.5) / (fw / 2), (yy - fh / 2 + 0.5) / (fh / 2))
-    u = np.clip((1.0 - rho_f) * (fw / 2) / t, 0, 1)                                # 0 at the rim, 1 at the painting
-    height = (np.sin(u * np.pi) * 0.75 + np.sin(u * np.pi * 3) * 0.12 + u * 0.25) * t * 0.9
-    metal = brass(fw, fh, int(cx), int(cy), 1.12 if up else 0.92)
     x, y = cx - fw // 2, cy - fh // 2
+    wood = oak(fw, fh, int(cx), int(cy)) * (0.80 if up else 0.60)
     pic.shadow(outer, x, y, 5, 8, 7, 0.65)
-    pic.put(paint, oval(w, h), cx - w // 2, cy - h // 2)
-    pic.put(lit(metal, height, 1.0, 0.3), ring, x, y)
+    pic.put(paint, cut_rect(w, h, 4), cx - w // 2, cy - h // 2)
+    pic.put(lit(wood, bevel(ring, 5, 6.0), 1.0, 0.04), ring, x, y)
+    # A slip of pale wood between the frame and the painting.
+    slip = np.clip(np.pad(cut_rect(w + 6, h + 6, 6), t - 3) - inner, 0, 1)
+    pale = np.array([0.66, 0.54, 0.36]) * (1.1 if up else 0.9)
+    pic.put(lit(pale[None, None, :] * np.ones((fh, fw, 1)), bevel(slip, 1, 1.5), 1.0), slip, x, y)
+    for nx, ny in ((x + 9, y + 9), (x + fw - 9, y + 9), (x + 9, y + fh - 9), (x + fw - 9, y + fh - 9)):
+        nail(pic, nx, ny, 3)
     if fallen:                                         # a band of black cloth across the frame
-        bm = shape(fw, fh, lambda d, s: d.polygon([(0.0, 0.80 * fh * s), (0.12 * fw * s, 0.93 * fh * s), (fw * s, 0.20 * fh * s), (0.88 * fw * s, 0.07 * fh * s)], fill=255))
+        bm = shape(fw, fh, lambda d, s: d.polygon([(0.0, 0.82 * fh * s), (0.12 * fw * s, 0.95 * fh * s), (fw * s, 0.18 * fh * s), (0.88 * fw * s, 0.05 * fh * s)], fill=255))
         cloth = np.array([0.075, 0.07, 0.075])[None, None, :] * (0.75 + 0.6 * noise(fw, fh, 3))[..., None]
         pic.shadow(bm, x, y, 2, 3, 2, 0.5)
         pic.put(cloth, bm, x, y)
 
 
-def vial(pic, x, y, level, colour, w=24, h=128):
-    """A glass tube in brass caps. level is how full it is, 0 to 1."""
-    cap = 11
-    gh = h - 2 * cap + 8
-    gy = y + cap - 4
-    glass = rrect(w - 4, gh, (w - 4) // 3)
-    xx = (np.arange(w - 4) + 0.5) / (w - 4)
-    round_ = np.sin(xx * np.pi) ** 0.6                          # a tube is brightest along its middle
-    yy = np.arange(gh)[:, None]
-    full = (yy >= gh - 4 - level * (gh - 8)).astype(float) * np.ones((1, w - 4))
-    body = np.array(colour)[None, None, :] * (0.35 + 0.85 * round_)[None, :, None] * np.ones((gh, 1, 1))
-    empty = np.array([0.10, 0.11, 0.10])[None, None, :] * (0.5 + 0.9 * round_)[None, :, None] * np.ones((gh, 1, 1))
+def vial_flat(pic, x, y, level, colour, kind="blood", w=112, h=18):
+    """A glass tube lying flat in brass caps, filling from the left. Blood has round caps and a
+    drop cut in the first one; mana has pointed caps and a star. The art bible rules out a pair
+    of thin upright bars beside a portrait."""
+    cap = 22
+    gx, gw, gh = x + cap - 4, w - 2 * cap + 8, h - 4
+    glass = rrect(gw, gh, gh // 3)
+    yy = (np.arange(gh) + 0.5) / gh
+    round_ = np.sin(yy * np.pi) ** 0.6                           # a tube is brightest along its middle
+    xx = np.arange(gw)[None, :]
+    edge = 4 + level * (gw - 8)
+    full = (xx <= edge).astype(float) * np.ones((gh, 1)) * (level > 0.01)
+    body = np.array(colour)[None, None, :] * (0.35 + 0.85 * round_)[:, None, None] * np.ones((1, gw, 1))
+    empty = np.array([0.10, 0.11, 0.10])[None, None, :] * (0.5 + 0.9 * round_)[:, None, None] * np.ones((1, gw, 1))
     rgb = body * full[..., None] + empty * (1 - full[..., None])
-    top = np.clip(1.0 - np.abs(yy - (gh - 4 - level * (gh - 8))) / 2.0, 0, 1) * (level > 0.02)
-    rgb = rgb + top[..., None] * np.array(colour)[None, None, :] * 0.5        # the liquid's surface
-    streak = np.exp(-((xx - 0.3) / 0.09) ** 2)[None, :] * np.ones((gh, 1))
-    rgb = rgb + streak[..., None] * 0.26                                         # light down the glass
+    streak = np.exp(-((yy - 0.3) / 0.09) ** 2)[:, None] * np.ones((1, gw))
+    rgb = rgb + streak[..., None] * 0.26                                         # light along the glass
     al = glass * (0.94 * full + 0.72 * (1 - full))
-    pic.shadow(glass, x + 2, gy, 3, 4, 3, 0.5)
-    pic.put(np.clip(rgb, 0, 1), al, x + 2, gy)
-    for cy_ in (y, y + h - cap):
-        plate(pic, x - 1, cy_, w + 2, cap, r=3, depth=3.0, edge=3)
-
-
-def gem(pic, cx, cy, state, r=16):
-    """The action-state stone in its bezel: lit when ready, filling while winding up, dark when
-    spent, red and cracked when harmed. The shape changes with the tone."""
-    R = r + 5
-    bez = oval(2 * R, 2 * R)
-    yy, xx = np.mgrid[0:2 * R, 0:2 * R]
-    rho = np.hypot(xx - R + 0.5, yy - R + 0.5)
-    ring_h = np.sin(np.clip((R - rho) / 5.0, 0, 1) * np.pi) * 4.0
-    pic.shadow(bez, cx - R, cy - R, 2, 3, 3, 0.55)
-    pic.put(lit(brass(2 * R, 2 * R, cx, cy), ring_h, 1.0, 0.3), bez, cx - R, cy - R)
-    stone = np.clip(r - rho + 0.5, 0, 1)
-    dome = np.sqrt(np.clip(1.0 - (rho / r) ** 2, 0, 1))
-    lit_col, dark_col = np.array(AMBER), np.array([0.16, 0.09, 0.03])
-    if state == "ready":
-        glow = np.ones_like(rho)
-    elif state == "winding":
-        glow = blur((yy > R + r * 0.15).astype(float), 1.0)   # lit from the bottom up, about four tenths
-    elif state == "spent":
-        glow = np.zeros_like(rho)
+    pic.shadow(glass, gx, y + 2, 3, 4, 3, 0.5)
+    pic.put(np.clip(rgb, 0, 1), al, gx, y + 2)
+    ch = h + 4
+    for side in (0, 1):
+        px = x if side == 0 else x + w - cap
+        if kind == "blood":
+            m = rrect(cap, ch, 7)
+        else:
+            m = shape(cap, ch, lambda d, s: d.polygon([(6 * s, 0), ((cap - 6) * s, 0), (cap * s, ch * s / 2), ((cap - 6) * s, ch * s), (6 * s, ch * s), (0, ch * s / 2)], fill=255))
+        pic.shadow(m, px, y - 2, 2, 3, 2, 0.5)
+        pic.put(lit(brass(cap, ch, px, y, 1.35, 0.25), bevel(m, 3, 3.0), 1.0, 0.2), m, px, y - 2)
+    if kind == "blood":
+        sign = shape(cap, ch, lambda d, s: (d.ellipse([7 * s, 9 * s, 15 * s, 17 * s], fill=255), d.polygon([(11 * s, 3 * s), (14.5 * s, 11 * s), (7.5 * s, 11 * s)], fill=255)))
     else:
-        glow = np.ones_like(rho)
-        lit_col = np.array([0.78, 0.13, 0.09])
-    core = np.clip(1.0 - np.hypot(xx - R + 2, yy - R + 3) / (r * 1.3), 0, 1)
-    rgb = (dark_col[None, None, :] * (1 - glow[..., None]) + lit_col[None, None, :] * glow[..., None]) * (0.45 + 0.75 * core[..., None])
-    high = np.exp(-(((xx - R + r * 0.38) / (r * 0.3)) ** 2 + ((yy - R + r * 0.42) / (r * 0.22)) ** 2))
-    rgb = rgb * (0.7 + 0.3 * dome[..., None]) + high[..., None] * 0.55
-    pic.put(np.clip(rgb, 0, 1), stone, cx - R, cy - R)
+        sign = shape(cap, ch, lambda d, s: d.polygon([(11 * s, 3 * s), (13 * s, 9 * s), (18 * s, 11 * s), (13 * s, 13 * s), (11 * s, 19 * s), (9 * s, 13 * s), (4 * s, 11 * s), (9 * s, 9 * s)], fill=255))
+    pic.put((1.0, 0.93, 0.68), sign * 0.38, x + 1, y - 1)
+    pic.put((0.14, 0.09, 0.03), sign * 0.95, x, y - 2)
+
+
+def tally(pic, cx, cy, state, r=40):
+    """The action-state shape: a brass lozenge in a seat cut into the board. After the likeness
+    it is the largest thing a hero has, and its outline changes: solid when ready, filling from
+    the foot while winding up, an empty seat when spent, a piece broken out of it when harmed.
+    The art bible rules out a small round gem that changes colour."""
+    n = 2 * r + 8
+    c = n / 2
+
+    def loz(rr):
+        return shape(n, n, lambda d, s: d.polygon([(c * s, (c - rr) * s), ((c + rr) * s, c * s), (c * s, (c + rr) * s), ((c - rr) * s, c * s)], fill=255))
+    seat, inner = loz(r), loz(r - 5)
+    x, y = cx - n // 2, cy - n // 2
+    pic.shadow(seat, x, y, 2, 4, 3, 0.5)
+    pic.put((0.30, 0.06, 0.05) if state == "harmed" else (0.055, 0.04, 0.03), inner * 0.94, x, y)
+    pic.put(lit(brass(n, n, cx, cy, 0.9), bevel(seat, 3, 3.0), 1.0, 0.2), np.clip(seat - inner, 0, 1), x, y)
+    if state == "spent":
+        return
+    piece = loz(r - 8)
+    if state == "winding":                                  # four tenths wound, from the foot up
+        yy = np.arange(n)[:, None]
+        piece = piece * np.clip(yy - (c + (r - 8) * 0.2) + 0.5, 0, 1)
     if state == "harmed":
-        def cracks(d, s):
-            d.line([(R - 7) * s, (R - 9) * s, (R + 1) * s, (R + 1) * s, (R - 3) * s, (R + 10) * s], fill=255, width=2 * s)
-            d.line([(R + 1) * s, (R + 1) * s, (R + 9) * s, (R - 4) * s], fill=255, width=2 * s)
-        pic.put((0.08, 0.02, 0.02), shape(2 * R, 2 * R, cracks) * stone * 0.9, cx - R, cy - R)
+        rr = r - 8
+        mx, my, k = c + rr / 2, c - rr / 2, 0.7071
+        bite = shape(n, n, lambda d, s: d.polygon([((mx + k * rr * 0.34 + 3) * s, (my + k * rr * 0.34 - 3) * s), ((mx - k * rr * 0.30 + 3) * s, (my - k * rr * 0.30 - 3) * s), ((mx - rr * 0.36) * s, (my + rr * 0.30) * s)], fill=255))
+        piece = piece * (1 - bite)
+    pic.shadow(piece, x, y, 1, 3, 2, 0.5)
+    pic.put(lit(brass(n, n, cx + 3, cy + 5, 1.4, 0.2), bevel(piece, 6, 6.0), 1.0, 0.3), piece, x, y)
+    if state == "harmed":
+        rr = r - 8
+        crack = shape(n, n, lambda d, s: d.line([((c + rr * 0.14) * s, (c - rr * 0.2) * s), ((c - rr * 0.08) * s, (c + rr * 0.12) * s), ((c + rr * 0.06) * s, (c + rr * 0.5) * s)], fill=255, width=int(1.6 * s), joint="curve"))
+        pic.put((0.10, 0.04, 0.02), crack * piece * 0.9, x, y)
 
 
 def pointer(pic, cx, y, w=26, h=20):
@@ -650,25 +673,23 @@ PORTRAITS = {
     "Wenna": ("110872", 0.12, 0.05, 0.72, 0.65),
     "Tobin": ("59891", 0.25, 0.22, 0.69, 0.61),
 }
-# name, health share, mana share or None, action state
+# name, blood share, mana share or None, action state
 PARTY = [("Aldith", 1.0, None, "ready"), ("Corm", 0.65, None, "winding"), ("Wenna", 1.0, None, "spent"), ("Tobin", 0.61, 0.6, "harmed")]
 
 
 def station(pic, sx, y0, i, up):
-    """One hero's place: a framed likeness, a vial of blood, a vial of mana where the hero has
-    any, a name plate and the action stone."""
+    """One hero's place: a framed likeness with the name under it, the action shape, and under
+    that the blood and, where the hero has any, the mana, lying flat."""
     who, health, mana, state = PARTY[i]
-    cx, cy = sx + 88, y0 + 2
-    # The vials stand beside the likeness, rising above the board.
-    vx, vy = sx + 172, y0 - 42
-    vial(pic, vx, vy, health, MADDER)
-    if mana is not None:
-        vial(pic, vx + 32, vy, mana, WOAD)
+    cx, cy = sx + 72, y0 - 2
     portrait(pic, cx, cy, who, up=(i == up))
     if i == up:
-        pointer(pic, cx, cy - 70 - 11 - 26)
-    nameplate(pic, cx, y0 + 100, who, up=(i == up))
-    gem(pic, sx + 244, y0 + 112, state)
+        pointer(pic, cx, cy - 75 - 26)
+    nameplate(pic, cx, y0 + 84, who, up=(i == up), w=126)
+    tally(pic, sx + 202, y0 - 4, state)
+    vial_flat(pic, sx + 146, y0 + 60, health, MADDER, "blood")
+    if mana is not None:
+        vial_flat(pic, sx + 146, y0 + 92, mana, WOAD, "mana")
 
 
 def board(pic, x0, y0, w, hh, ox):
@@ -991,18 +1012,18 @@ def kit():
 
     # The heroes' pieces.
     heading(96, 600, "A hero's pieces")
-    for cx, who, name, up, fallen in ((176, "Corm", "at rest", False, False), (346, "Aldith", "up", True, False), (516, "Wenna", "fallen", False, True)):
+    for cx, who, name, up, fallen in ((170, "Corm", "at rest", False, False), (330, "Aldith", "up", True, False), (490, "Wenna", "fallen", False, True)):
         portrait(pic, cx, 742, who, up=up, fallen=fallen)
         if up:
-            pointer(pic, cx, 742 - 70 - 11 - 26)
+            pointer(pic, cx, 742 - 75 - 26)
         label(cx, 856, name, "c")
-    for i, (level, colour) in enumerate(((1.0, MADDER), (0.6, MADDER), (0.22, MADDER), (0.0, MADDER), (0.6, WOAD))):
-        vial(pic, 640 + i * 46 + (22 if i == 4 else 0), 678, level, colour)
-    label(752, 856, "blood, full to empty; mana", "c")
+    for i, (level, colour, kind) in enumerate(((1.0, MADDER, "blood"), (0.6, MADDER, "blood"), (0.22, MADDER, "blood"), (0.0, MADDER, "blood"), (0.6, WOAD, "mana"))):
+        vial_flat(pic, 630, 668 + i * 32 + (8 if i == 4 else 0), level, colour, kind)
+    label(686, 856, "blood, full to empty; mana", "c")
     for i, state in enumerate(("ready", "winding", "spent", "harmed")):
-        gem(pic, 960 + i * 86, 742, state, r=18)
-        label(960 + i * 86, 802, state, "c")
-    label(1089, 856, "the action stone", "c")
+        tally(pic, 834 + i * 104, 736, state)
+        label(834 + i * 104, 812, state, "c")
+    label(990, 856, "the action shape", "c")
 
     # Keys and buttons.
     heading(1330, 600, "Keys and buttons")
