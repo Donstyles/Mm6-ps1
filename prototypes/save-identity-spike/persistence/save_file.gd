@@ -3,6 +3,8 @@
 # then the body. Written beside, rotated by rename, one older copy kept.
 extends RefCounted
 
+const Store := preload("res://persistence/store.gd")
+
 const MAGIC := "folded-kingdom-save"
 const CURRENT_FORMAT := 2
 const CODECS := ["json"]
@@ -27,6 +29,11 @@ static func slot_name_ok(slot: String) -> bool:
 
 
 static func wrap(body: PackedByteArray, format: int, codec: String) -> PackedByteArray:
+	return _wrapped(body, format, codec)
+
+
+# Inside this script a bare wrap() resolves to the engine's numeric wrap(), so callers here use this.
+static func _wrapped(body: PackedByteArray, format: int, codec: String) -> PackedByteArray:
 	var header := {"magic": MAGIC, "format": format, "codec": codec,
 		"length": body.size(), "sha256": sha256_hex(body)}
 	var out := (JSON.stringify(header) + "\n").to_utf8_buffer()
@@ -232,6 +239,51 @@ static func read_slot(dir: String, slot: String, ops, cap := SIZE_CAP) -> Dictio
 	return {"result": "refused" if any else "empty", "from": "", "reasons": reasons, "data": {}}
 
 
+# ---------------------------------------------------------------- the store in and out
+
+## Writes the store as it is now (ADR-0003 Decision 12: the collect step has already made it
+## whole). Reads only the store; changes nothing in it.
+static func write(dir: String, slot: String, store, ops) -> Dictionary:
+	var j: Dictionary = store.to_json_dict()
+	if not j.ok:
+		return {"ok": false, "steps": [], "error": "the store holds a bad value: " + "; ".join(j.errors)}
+	return write_slot(dir, slot, _wrapped(JSON.stringify(j.body, "", true, true).to_utf8_buffer(), CURRENT_FORMAT, "json"), ops)
+
+
+## Reads a slot into the store it is given, in place (Decision 12). Everything is done in a
+## scratch store; only when the read, the checks, migration, reconciliation and the required
+## fields have all passed are the contents moved into `store`, in one step. On any other result
+## `store` is left exactly as it was. `world` is id -> placement from the manifests, `ids` the
+## lists. Returns read_slot's result without its data, plus "report".
+## Tests only: a deliberately wrong read that fills the given store as it goes (the mutation
+## check shows the in-place tests catch it).
+static var mutant_fill_as_you_go := false
+
+
+static func read(dir: String, slot: String, ops, world: Dictionary, ids: Dictionary, store) -> Dictionary:
+	var r := read_slot(dir, slot, ops)
+	var out := {"result": r.result, "from": r.from, "reasons": r.reasons, "report": []}
+	if r.result != "loaded":
+		return out
+	# The scratch store gets the same registrations (here the constant FIELDS) and required fields.
+	var scratch = Store.new()
+	scratch.required = store.required.duplicate(true)
+	if mutant_fill_as_you_go:
+		store.take_contents(Store.new())
+		scratch = store
+	scratch.load_json_dict(r.data, world, ids)
+	for need in scratch.required:
+		var rec = scratch.records.get(need[0])
+		if rec == null or (not rec.kept.has(need[1]) and not rec.rest.has(need[1])):
+			out.result = "refused"
+			out.reasons.append("required field '%s' of '%s' missing or unreadable" % [need[1], need[0]])
+			out.report = scratch.report
+			return out
+	store.take_contents(scratch)
+	out.report = store.report
+	return out
+
+
 # ---------------------------------------------------------------- migration
 
 ## One step, format n to n + 1. Each step carries its own frozen tables and never reads the
@@ -337,34 +389,48 @@ static func step_rename_ids(d: Dictionary, exact: Dictionary, places: Dictionary
 # ---------------------------------------------------------------- the field-table snapshot
 
 ## The field table as lines "kind field class type", sorted, for the committed snapshot.
-static func table_lines(fields: Dictionary) -> Array:
+static func table_lines(fields: Dictionary, required: Array = []) -> Array:
 	var out: Array = []
 	for kind in fields:
 		for f in fields[kind]:
-			out.append("%s %s %d %d" % [kind, f, fields[kind][f][0], fields[kind][f][1]])
+			var spec: Array = fields[kind][f]
+			var line := "%s %s %d %d" % [kind, f, spec[0], spec[1]]
+			if spec.size() > 3:
+				line += " %d %d" % [spec[2], spec[3]]  # a range change is a type change
+			out.append(line)
+	for need in required:
+		out.append("required %s %s" % [need[0], need[1]])  # a field every save must hold
 	out.sort()
 	return out
 
 
 ## Compares a field table with the snapshot of the current format. Returns the changes that need
-## a format step (removed, renamed, retyped, reclassed, kind removed) and the additions (none).
-static func table_changes(snapshot: Array, fields: Dictionary) -> Dictionary:
+## a format step (removed, renamed, retyped or re-ranged, reclassed, kind removed, a field made
+## required) and the additions, which go into the snapshot in the same commit with no step.
+static func table_changes(snapshot: Array, fields: Dictionary, required: Array = []) -> Dictionary:
 	var now := {}
-	for line in table_lines(fields):
+	for line in table_lines(fields, required):
 		var p: PackedStringArray = line.split(" ")
-		now[p[0] + " " + p[1]] = p[2] + " " + p[3]
+		now[p[0] + " " + p[1] + " " + p[2] if p[0] == "required" else p[0] + " " + p[1]] = " ".join(p.slice(2))
 	var was := {}
 	for line in snapshot:
 		var p: PackedStringArray = line.split(" ")
-		was[p[0] + " " + p[1]] = p[2] + " " + p[3]
+		was[p[0] + " " + p[1] + " " + p[2] if p[0] == "required" else p[0] + " " + p[1]] = " ".join(p.slice(2))
 	var needs_step: Array = []
 	var added: Array = []
+	for k in now:
+		if k.begins_with("required ") and not was.has(k):
+			needs_step.append("made required (every older save needs a value): " + k.substr(9))
 	for k in was:
+		if k.begins_with("required "):
+			if not now.has(k):
+				added.append("no longer required: " + k.substr(9))
+			continue
 		if not now.has(k):
 			needs_step.append("removed or renamed: " + k)
 		elif now[k] != was[k]:
 			needs_step.append("class or type changed: %s (%s -> %s)" % [k, was[k], now[k]])
 	for k in now:
-		if not was.has(k):
+		if not was.has(k) and not k.begins_with("required "):
 			added.append(k)
 	return {"needs_step": needs_step, "added": added}

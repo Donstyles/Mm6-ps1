@@ -27,6 +27,9 @@ const FIELDS := {
 	&"shrine": {"visited": [KEPT, TYPE_BOOL], "witness": [KEPT, TYPE_STRING]},
 	&"party": {"facing": [KEPT, TYPE_FLOAT]},
 	&"hero": {"name": [KEPT, TYPE_STRING]},
+	# game/chance: the master seed of the named chance streams. An int field may carry a narrower
+	# range than 2^53: [class, type, lowest, highest].
+	&"chance": {"master_seed": [KEPT, TYPE_INT, 0, 9007199254740991]},
 	# One entry of an ordered list, made with make() so its id is never used again.
 	&"condition": {"name": [KEPT, TYPE_STRING], "order": [KEPT, TYPE_INT]},
 	# Made while playing.
@@ -36,7 +39,12 @@ const FIELDS := {
 		"health": [UNLOAD, TYPE_INT], "witness": [UNLOAD, TYPE_STRING]},
 }
 
+## Fields every save must hold, as [id, field]: part of the field table and of its snapshot, so
+## that making a field required is seen by the CI check as a change that needs a format step.
+const REQUIRED := [["game/chance", "master_seed"]]
+
 var records := {}    # id -> {kind, place, kept:{}, rest:{}, unload:{}}
+var required: Array = REQUIRED.duplicate(true)  # [id, field] pairs a save must hold, readable, or the read is refused
 var set_aside := {}  # id -> {kind -> the entry as read from the file (JSON values) plus "reason"}
 var made_counts := {}  # maker id -> how many things it has made; never reset, never set aside
 var report: Array = []
@@ -44,6 +52,37 @@ var collisions := 0
 var dropped := 0
 var restored_from_set_aside := 0
 var refused_values := 0
+
+
+## A new game: the same object emptied in place (records, set-aside, counts, report). The field
+## table, the required fields and the cells loaded are kept.
+func clear() -> void:
+	records = {}
+	set_aside = {}
+	made_counts = {}
+	report = []
+	collisions = 0
+	dropped = 0
+	restored_from_set_aside = 0
+	refused_values = 0
+
+
+## A field every save must hold (the master seed): a read of a save without it is refused.
+func require(id: String, field: String) -> void:
+	if not required.has([id, field]):
+		required.append([id, field])
+
+
+## Takes over another store's loaded contents: the last step of a read that has passed.
+func take_contents(other) -> void:
+	records = other.records
+	set_aside = other.set_aside
+	made_counts = other.made_counts
+	report = other.report
+	collisions = other.collisions
+	dropped = other.dropped
+	restored_from_set_aside = other.restored_from_set_aside
+	refused_values = other.refused_values
 
 
 ## The place an id belongs to: its first path segment ("" for game-wide ids).
@@ -77,6 +116,9 @@ static func check_value(kind: StringName, field: String, value) -> String:
 		TYPE_INT:
 			if value < -INT_LIMIT or value > INT_LIMIT:
 				return "field '%s': whole number %d is beyond 2^53" % [field, value]
+			var spec: Array = FIELDS[kind][field]
+			if spec.size() > 3 and (value < spec[2] or value > spec[3]):
+				return "field '%s': %d is outside [%d, %d]" % [field, value, spec[2], spec[3]]
 		TYPE_FLOAT:
 			if not is_finite(value):
 				return "field '%s': %s is not a finite number" % [field, str(value)]
@@ -286,6 +328,9 @@ func _decode_into(id: String, raw: Dictionary) -> String:
 			var d := decode_value(part[f], spec[1])
 			if not d[0]:
 				return "field '%s' holds %s, not %s" % [f, str(part[f]), type_string(spec[1])]
+			var why := check_value(kind, f, d[1])
+			if why != "":
+				return why
 			rec[k][f] = d[1]
 	records[id] = rec
 	return ""

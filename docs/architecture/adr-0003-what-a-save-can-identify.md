@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (revised three times on 2026-12-12 after the technical director's three reviews; see Review record)
+Proposed (revised five times on 2026-12-12 after the technical director's reviews, the last of which found it fit to stay Proposed; see Review record)
 
 > Moved to `Accepted` only by the owner, or by `technical-director` on the owner's explicit
 > confirmation (the template's rule). Until then stories that rest on it are `Blocked`.
@@ -26,7 +26,12 @@ review, 67 checks in `--run all` and 2 in `--run kill`, all passing.
 2026-12-12 (fourth form), the same engine and container: the spike revised to answer the third
 review, 74 checks in `--run all` and 2 in `--run kill`, all passing.
 
-Measured, and kept in the repository: `prototypes/save-identity-spike/README.md`, findings 1 to 13.
+2026-12-12 (amended for the architecture document's asks), the same engine and container:
+Decision 12 checked in the spike's `inplace` run, 79 checks in `--run all` and 2 in
+`--run kill`, all passing; after the technical director's confirming look, 81 and 2, all passing,
+with a mutation check that a read filling as it goes is caught.
+
+Measured, and kept in the repository: `prototypes/save-identity-spike/README.md`, findings 1 to 14.
 The figures quoted below are from there.
 
 Not measured: anything on Windows or macOS (in particular renaming onto an existing file, which
@@ -163,12 +168,16 @@ edited the world in fifteen ways and loaded the save into each. Measured:
      place script (ADR-0001, Decisions 8 and 9). The first path segment names the place.
    - **made while playing**: `<maker id>#<what>#<n>` (Decision 5). Only these contain `#`.
    - **game-wide**: `game/<rest>`, for lasting things no place holds: the party is `game/party`,
-     a hero `game/party/hero/<slot>`. No place may be named `game`.
+     a hero `game/party/hero/<slot>`, the master seed of the named chance streams the field
+     `master_seed` of the record `game/chance` (Decision 12). No place may be named `game`.
 
    At run time the loader gives each placed node its id; no system derives an id from a node's
-   name, path, order in the tree, position or the engine's `unique_id`. Lasting state lives in
-   one **world-state store**, a table from id to record, not on nodes, so the state of a place
-   that is not loaded is still held. A record is `{kind, place, kept, rest, unload}`: the kind
+   name, path, order in the tree, position or the engine's `unique_id`. What a save holds is
+   kept in one **world-state store**, a table from id to record, not on nodes, so the state of a
+   place that is not loaded is still held. The store is not always current: one-off facts (a door
+   opened, a chest emptied, a creature killed for good) are written to it when they happen, but
+   continuous values (where a creature stands, a hero's health) live in their owning systems and
+   reach the store only at the collect step just before a save (Decision 12). A record is `{kind, place, kept, rest, unload}`: the kind
    the thing has, the place it is in now (for a placed thing, its id's place; for others, set by
    the owning system, for example where a dropped item lies or a follower stands), and one table
    of fields per class.
@@ -181,7 +190,7 @@ edited the world in fifteen ways and loaded the save into each. Measured:
    | Type | May hold | Written in the file as |
    |---|---|---|
    | `bool` | true, false | JSON true / false |
-   | `int` | whole numbers from -2^53 to 2^53; **refused when below -2^53 or above 2^53**, because the JSON reader rounds them before anything can check (2^53 + 1 is read as 2^53). The test is the two comparisons, never an absolute value: `absi` of the most negative 64-bit int is negative in 4.7.2, and the first form let it through | a JSON number |
+   | `int` | whole numbers from -2^53 to 2^53, or a narrower range registered with the field (Decision 12); **refused when below -2^53 or above 2^53**, because the JSON reader rounds them before anything can check (2^53 + 1 is read as 2^53). The test is the two comparisons, never an absolute value: `absi` of the most negative 64-bit int is negative in 4.7.2, and the first form let it through | a JSON number |
    | `float` (64-bit) | finite numbers; NaN and both infinities refused | a string: the base64 text of its 8 bytes. Bit for bit: 0 of 5,005 differ, -0.0 and the smallest subnormal included. **The cause is Godot's decimal reader, not its writer**: written as JSON decimal text 228 of 5,000 came back one last bit off, and written with 25 decimals (`"%.25f" % x`, far more than a double needs) and read with `String.to_float`, 507 of 5,000 (the reviewer's probe, reproduced in the spike's `formats` run). No decimal text of any length is exact here without a decimal parser of our own, which is more code to trust than one `decode_double` |
    | `String` | any text | a JSON string |
    | `StringName` | any text | a JSON string |
@@ -281,7 +290,8 @@ edited the world in fifteen ways and loaded the save into each. Measured:
    - a newline, then **the body**: the store's records and set-aside, as JSON with sorted keys,
      every value written by Decision 2's table.
    A file larger than 64 MiB is refused before it is read. The body is built in one pass from
-   the store as it is at the moment of saving, and writes are made one at a time: a second
+   the store as it is at the moment of saving; `write` assumes the store is whole when it is
+   called (Decision 12) and collects nothing itself. Writes are made one at a time: a second
    request while one is in progress waits or is refused (27 says which).
 
 8. **How it is written, and what a read does.** The present main is in one of five states:
@@ -396,10 +406,11 @@ edited the world in fifteen ways and loaded the save into each. Measured:
 
     | Change | Format step? | What the step does |
     |---|---|---|
-    | A field or kind added | No | Nothing: old saves lack it and the owner's default applies |
+    | A field or kind added | No | Nothing: old saves lack it and the owner's default applies. Not for a required field (next row) |
+    | A required field added, or an existing field made required | Yes | Writes a value for it into every older save; the step states how the value is made (for a master seed: derived from the save's own content). A step is a function from the JSON table to the JSON table and does not see the header, so it cannot read the header's checksum: it hashes the table it is given, with keys in sorted order, and takes the first 53 bits, or the migration runner passes the checksum in as a named input and the step says so. Without the step every older save would be refused |
     | A field removed | Yes | Removes it from every record of the kind; one report line per field with a count |
     | A field renamed | Yes | Renames it |
-    | A field's type changed | Yes | Converts each value by the step's own rule; a value it cannot convert is removed from that record with a line; the record is kept |
+    | A field's type or range changed | Yes | Converts each value by the step's own rule; a value it cannot convert is removed from that record with a line; the record is kept. **A step never removes a required field's value**: it maps it into the new type and range by a rule it states for that field. No rule is the default. Clamping to the nearest end suits a quantity (health, a count); it must not be used for an identifier or an order field, where it would make two different values equal, nor for a seed, which is hashed into the new range instead |
     | A field moved between kept and rest | Yes | Moves it |
     | A field moved to lost-on-unload | Yes | Removes it |
     | A field moved from lost-on-unload | No | Nothing: it was never saved, so the default applies |
@@ -415,7 +426,11 @@ edited the world in fifteen ways and loaded the save into each. Measured:
     id and the maker's count with them. An id renamed by hand and the old one retired dropped its
     state; the step kept it.
 
-    Every format has a committed snapshot of its field table. **CI fails on any difference between
+    Every format has a committed snapshot of its field table. **The field table includes each
+    `int` field's range and the list of required fields**, so the snapshot and its CI check see a
+    range changed or a field made required as a change that needs a step. `master_seed` needs no
+    step today: it is required from the first format the game ships, and no build has shipped, so
+    no save exists from before it. The rule is for the next required field. **CI fails on any difference between
     the live table and the current format's snapshot. An addition is written into that snapshot in
     the same commit, with no new format; any other difference needs a new format, a step and a new
     snapshot.** So a field added and later removed is seen as a removal, and a rename as a removal
@@ -429,6 +444,66 @@ edited the world in fifteen ways and loaded the save into each. Measured:
 11. **What a save does not hold.** Final values and modifiers of heroes (rebuilt; Heroes and
     party, rule 20); anything of the class lost on unload; the layout, the bake, any scene, any
     resource or script; the engine's `unique_id`.
+
+12. **The store's life: one instance, refilled in place, whole when written.** The store is
+    made once at Boot and handed to every system that keeps a field; no holder ever receives a
+    new one (the architecture document, § 6.8).
+    - **A read fills the store it is given, in place.** `SaveFile.read(slot, manifests, store)`
+      reads, checks, migrates and reconciles into a fresh scratch store of its own, which is given
+      the same field registrations and required fields as the store it fills (in production the
+      field table is registered per instance, so the scratch store is registered the same way;
+      the spike's table is a constant and it copies the required fields), and only when
+      all of that has passed does it move the scratch store's records, set-aside entries, makers'
+      counts and report into the given store, in one step at the end. The registered field table
+      is not touched, nor is anything outside the save (which cells are loaded). On every other
+      outcome the given store is **left exactly as it was before the call, never half filled**:
+      a slot with no save (`empty`); a file that fails a check, a cut-short or truncated file, a
+      body that is not JSON or fails migration (`refused`); a save from a newer build (`newer`);
+      a main that cannot be opened and no usable older copy (`refused`); a slot name not allowed
+      (`refused`); a save without a required game-wide field (below; `refused`). Measured (spike,
+      finding 14): a reference taken before a good read sees the loaded content, which equals,
+      byte for byte in a canonical dump, what a read into a new store gives; in 13 failure cases
+      (no save, an empty file, one bit flipped, a newer build, the body cut inside its last record
+      with a checksum made for the cut body (refused at the JSON parse), no master seed, a master seed out of range, the
+      file cut at six offsets) the dump before and after the read is identical. Only the last two
+      are refused after reconciliation; the others fail before anything is filled. A mutation
+      check runs the same cases against a read that fills the given store as it goes: it fails on
+      exactly those two, so the swap is what the check tests. A well-formed body whose last
+      record has an unknown kind or a value out of range is not a failure: the record is set
+      aside and the load succeeds (Decision 6), so the two seed cases are the proof.
+    - **This record promises the store, not the game.** A failed read leaves the store as it was;
+      but continuous values reach the store only at the collect step, so a load that fails after
+      Loading has torn down the places has lost them, though the store is unchanged. One of two
+      things must hold, and which is 27's (with Game flow rule 18) to decide: either Loading
+      collects into the store before it unloads anything, or a failed read goes to Loading's
+      failure path and never back into play.
+    - **A new game clears the store in place** (`clear()`: records, set-aside, makers' counts and
+      report emptied; the field table kept), then writes the master seed. Measured: a reference
+      taken before sees only the new `game/chance` record.
+    - **The master seed** of the named chance streams is the kept `int` field `master_seed` of
+      the game-wide record `game/chance` (kind `chance`), in [0, 2^53). Decision 2's `int` rule
+      alone allows -2^53 to 2^53, so the field is **registered with its own narrower range**,
+      [0, 2^53 - 1]: an `int` field may carry a range, checked by `set_field` and again when a
+      save is decoded (a value outside sets the record aside), and written into the field-table
+      snapshot, where a change of range counts as a change of type (Decision 10). Measured: 0, 1
+      and 2^53 - 1 come back exactly through a write and a read; 2^53 and -1 are refused by
+      `set_field`. It is written at new game,
+      before any stream is drawn from, and read at load (by the loading task after `read`,
+      before `ChanceStreams.reseed`) before any stream is drawn from. It is a **required field**:
+      a save whose `game/chance` record is missing or set aside, or has no `master_seed`, is
+      refused by `read` and the store is left as it was, so no stream is ever seeded from a
+      default. A field is made required in the field table (`require(id, field)` at
+      registration), so it is in the snapshot (Decision 10).
+    - **The collect step.** Before `SaveFile.write`, the continuous values are collected from
+      their owning systems into the store at one step between frames, in a fixed order, while the
+      world is stopped; one-off facts are already in the store. **`write` assumes the store is
+      whole when it is called**, and that nothing changes it during the write. The collect step,
+      its order and which systems write through are the save system's (27), not this record's.
+      This record's checks (`set_field` refusing a bad value, the save refusing a bad value that
+      got in) apply to collected and written-through values alike. Measured: two writes of an
+      unchanged store give byte-identical files and leave the store's dump unchanged, so the
+      spike's `write` reads only the store. That the collect step makes the store whole is 27's
+      to test.
 
 ### What this record asks of ADR-0001
 
@@ -457,8 +532,8 @@ Each row is one change to ADR-0001 as it is written, at the place named.
  systems register fields              world-state store  id -> {kind, place, kept, rest, unload}
  (kind, field, class, type) ------>   set_field (checked), make, rest(kinds), unload_place(place)
                                            |                                ^
-                          save             v                                |  load
-                             one pass: field table -> JSON     reconcile by id, set-aside by (id, kind)
+           collect step (27), then save v                           |  load
+                             one pass: field table -> JSON     reconcile into a scratch store, swap in
                                            |                                ^
                                            v                                |
                              header (format, length, sha256)   migrate N -> N+1 (frozen tables)
@@ -472,13 +547,15 @@ Each row is one change to ADR-0001 as it is written, at the place named.
 ### Key Interfaces
 
 - `WorldState` is an instance that callers are given, never a global:
-  `register(kind: StringName, field: String, state_class: StateClass, type: Variant.Type)`,
+  `register(kind: StringName, field: String, state_class: StateClass, type: Variant.Type,
+  int_range := [])` (an `int` field may carry a narrower range, Decision 12),
   `set_field(id: String, kind: StringName, field: String, value: Variant) -> bool` (false and a
   report line when refused), `get_field(id, field, default)`, `clear_field(id, field)`,
   `remove(id)` (a picked-up item), `ids_by_kind(kind) -> Array[String]`,
   `ids_in_place(place) -> Array[String]`, `set_place(id, place)`,
   `make(maker_id, maker_kind, what, kind) -> String` (counts in the store's own table),
   `rest(kinds: Array[StringName])`,
+  `clear()` (new game, in place), `require(id, field)` (a required game-wide field),
   `cell_loaded(place, cell)`, `cell_unloaded(place, cell)` (the last cell of a place
   unloading unloads the place), `unload_place(place)`, and a signal `loaded(report)` after a load, so that nodes read their
   state then.
@@ -486,8 +563,9 @@ Each row is one change to ADR-0001 as it is written, at the place named.
   rename fail or stop a write after any step:
   `write(slot: String, store: WorldState) -> WriteResult` (done, or stopped with its reason and
   the step it stopped at) and
-  `read(slot: String, manifests: Array[PlaceManifest]) -> LoadResult`, where `LoadResult` holds
-  the store, the result (`loaded`, `empty`, `newer` with its format, `refused`), which copy it came from, the format it
+  `read(slot: String, manifests: Array[PlaceManifest], store: WorldState) -> LoadResult`, which
+  fills `store` in place on `loaded` and leaves it untouched otherwise (Decision 12), where
+  `LoadResult` holds the result (`loaded`, `empty`, `newer` with its format, `refused`), which copy it came from, the format it
   was migrated from, and the report: every refusal with its reason, every set-aside, restoration
   and drop.
 - `enum StateClass { KEPT, REST, UNLOAD }`
@@ -504,7 +582,13 @@ prototype code and are rewritten (`.claude/rules/prototype-code.md`).
 - A saved field **must** be registered with its class and one of Decision 2's types before it is
   set. A system **must never** write another system's fields.
 - The world-state store **must** be the only thing a save is made from and the only thing a load
-  fills, and **must** check every value when it is set.
+  fills, and **must** check every value when it is set. It **must** be one instance from Boot to
+  quit: a load fills it in place and a new game clears it in place, and a failed read **must**
+  leave it exactly as it was.
+- `SaveFile.write` **must** be called only after the collect step has made the store whole; it
+  **must never** call into the systems that own the values.
+- The master seed **must** be written at new game and read at load before any chance stream is
+  drawn from; a save without it **must** be refused.
 - Makers' counts **must** be kept in the store's own table, never reset or set aside, and `make()`
   **must never** return an id in the store or the set-aside. A list of entries **must** be records
   made with `make()`, ordered by a field.
@@ -535,8 +619,8 @@ in it changes if that document decides otherwise.
 | 3 World structure and area loading | The world is a fixed set of named places. A place name is one path segment, without `/` or `#`, and is never `game`. A place is renamed, split or merged only with a format step that rewrites its ids (Decision 10) | Decisions 1, 4, 6 and 10; asks 2 and 3 | Nothing changes for a rename, split or merge made with that step. Without the step, the place's state is set aside, not lost. If places are made at run time (no fixed set), Decisions 1 and 4 are revised |
 | 3 and the area-loading ADR | Cells load and unload within a place; lost-on-unload state is cleared when a place's last cell unloads (Decision 3), and the store is told of each cell | Decision 3; `cell_loaded`, `cell_unloaded`, `unload_place` | If a thing must forget its unload-class state when its own cell unloads while the place stays, a record carries its cell as well as its place and the store clears by cell; Decision 3 and Key Interfaces are revised |
 | 3 | Every place's manifest ships with the build and can be read at load, whether the place is loaded or not | Decisions 4 and 6 | If places arrive later (downloads, add-ons), an id of a place that is absent is set aside, never dropped, and the load check covers only the places present |
-| 26 World state and object identity | Three id forms (placed, made with `#`, `game/`), one store keyed by id, exactly three classes, fields registered by their owning system, the set-aside kept and retried without limit | Decisions 1 to 6 | A fourth class or another id form revises this record (Decision 10's last row). A limit on the set-aside is 26's or 27's to add without a revision |
-| 27 Save and load | One file per slot. The save is built on the main thread in one pass, between frames. Writes happen one at a time. The rotation, the read table and the newer-save rule are as Decision 8 states | Decisions 7 and 8 | A threaded save copies the store first ("one pass" assumes no thread). Several files per save, or a cloud copy, revise Decision 8. 27 may change what the player is told and offered, but not which files are removed |
+| 26 World state and object identity | Three id forms (placed, made with `#`, `game/`), one store keyed by id and never replaced, exactly three classes, fields registered by their owning system, the set-aside kept and retried without limit | Decisions 1 to 6 and 12 | A fourth class or another id form revises this record (Decision 10's last row). A limit on the set-aside is 26's or 27's to add without a revision |
+| 27 Save and load | One file per slot. A collect step, between frames and with the world stopped, makes the store whole just before the write; its order is 27's. The save is then built on the main thread in one pass. Writes happen one at a time. A read is made while no place is loaded (Loading), and fills the store in place. Either Loading collects before it unloads anything, or a failed read goes to Loading's failure path and never back into play (27's choice, with Game flow rule 18); this record promises only that the store is left as it was. The rotation, the read table and the newer-save rule are as Decision 8 states | Decisions 7, 8 and 12 | A threaded save copies the store first ("one pass" assumes no thread). Several files per save, or a cloud copy, revise Decision 8. 27 may change what the player is told and offered, but not which files are removed |
 
 ### Not decided here
 
@@ -703,7 +787,9 @@ in it changes if that document decides otherwise.
   the JSON body. Reading and checking a 1 KB save took under 0.05 ms. No figure for the owner's
   machine; 0.12 s is a visible hitch if an autosave runs at an area crossing (27's to place).
 - **Memory**: The store holds every lasting thing of the whole game as plain data; not measured.
-  A file over 64 MiB is refused before it is read.
+  A file over 64 MiB is refused before it is read. A read holds the old contents, the file, the
+  parsed body and the scratch store at once (Decision 12); at the measured 0.93 MB body this is
+  small. It is still to be measured on the reference machine with the save sizes.
 - **Load Time**: as CPU above, plus reconciliation, which was not timed separately.
 - **Network**: Not applicable.
 
@@ -771,6 +857,12 @@ fallback is to stop editing a place's placements once a build has been given to 
     kept, never damaged; a main that cannot be opened stops the write with nothing moved.
 13. A place renamed, and an id renamed by hand, each with its step: every record comes home field
     for field. Lost-on-unload state stays while any cell of its place is loaded.
+14. Decision 12: a good read fills the same object, and its content equals a read into a fresh
+    store; every failure path, a refusal after reconciliation included, leaves the store's
+    canonical dump unchanged, and a read that fills as it goes fails this criterion; `clear()`
+    empties the same object; the master seed's ends (0 and 2^53 - 1) round-trip and -1 and 2^53
+    are refused; two writes of an unchanged store are byte-identical. A field made required, or
+    a range narrowed, with no step fails the field-table check.
 
 Measurements, not tests: the kill run (16 kills while writing; every kill left a loadable slot in
 the spike); and Validation Criterion 6 repeated on Windows, once a Windows machine is available.
@@ -780,7 +872,7 @@ the spike); and Validation Criterion 6 repeated on Windows, once a Windows machi
   and parts, and asks ten changes of it ("What this record asks of ADR-0001")
 - `docs/architecture/adr-0002-rendering-path.md`: unrelated in substance; the model for how this
   record is written
-- `prototypes/save-identity-spike/README.md`: findings 1 to 13, and what it did not answer
+- `prototypes/save-identity-spike/README.md`: findings 1 to 14, and what it did not answer
 - `design/gdd/systems-index.md`: systems 26, 27, 15, 47; High-Risk Systems; contracts "What is
   saved" and "Creature population"
 - `design/gdd/game-flow.md`, rules 18 and 19; `design/gdd/heroes-and-party.md`, rule 20;
@@ -852,3 +944,35 @@ answered here (74 checks in `--run all`, 2 in `--run kill`, all passing).
 | A3. Putting a newer save back can fail | The stop names the `.from-format-<N>` file; a read finding no main and such a file gives "newer" before `.bak` | Decision 8 | Yes: the last rename and the put-back both failed; the read gave "newer" (finding 8) |
 | A4. A stale `.bak.old` removed unread | The read tries `.bak.old` after `.bak`; the write removes it only while main is good | Decision 8 | Yes: damaged main, no `.bak`, good `.bak.old`: loaded from it (finding 8) |
 | A5. No row for an id changed by hand | Added, with ask 10 | Decision 10; asks | Yes, as B-2 (2) |
+
+Amended 2026-12-12 for three asks of the architecture document (`docs/architecture/architecture.md`,
+§ 14.1). Not a review; recorded here so the history is in one place.
+
+| Ask | Answer | Where | Measured |
+|---|---|---|---|
+| 1. `SaveFile.read` fills the store it is given, in place | It reads into a scratch store and moves the contents in at the end; on every failure path the given store is left as it was. New game clears in place | Decision 12; Key Interfaces; Guidelines | Yes, after the amendment (finding 14): same object, content equal to the old read's new store; 13 failure cases leave the store's canonical dump identical; `clear()` empties the same object |
+| 2. The master seed `game/chance/master_seed`, int in [0, 2^53) | The kept field `master_seed` of record `game/chance`, registered with the range [0, 2^53 - 1] (Decision 2's int rule alone would take -1 and 2^53); written at new game, read at load before any stream is drawn; a save without it, or with it out of range, is refused | Decisions 1, 2 and 12; Guidelines | Yes: 0, 1 and 2^53 - 1 round-trip exactly; 2^53 and -1 refused; a save without a seed or with one out of range refused, store untouched (finding 14) |
+| 3. The collect step and write-through | `write` assumes a whole store; the collect order is 27's. Decision 1 assumed the store was always current and is corrected | Decisions 1, 7 and 12; assumptions table (27, 26) | Partly: `write` reads only the store (two writes of an unchanged store are byte-identical, store unchanged). The collect step itself is 27's and not run |
+
+The checks above were added after the amendment: 79 in `--run all`, 2 in `--run kill`, all
+passing. What Decision 12 had to change: the master seed needed its own registered range,
+since the plain `int` rule would have taken -1 and 2^53.
+
+The technical director's confirming look after Decision 12 (2026-12-12): CONCERNS, one blocking
+and four advisory findings. Each is answered here (81 checks in `--run all`, 2 in `--run kill`,
+all passing).
+
+| Finding | Answer | Where | Measured |
+|---|---|---|---|
+| C-1. A required field against "a field added needs no step" | A row for a required field added or made required (a step writes its value, and says how); the type row now covers ranges and never removes a required field's value; ranges and required fields are in the field table and its snapshot; `master_seed` needs no step since no build has shipped | Decision 10; Decision 12 | Yes: a field made required, and a range narrowed, each with no step, fail the table check. Found on the way: the spike's table check compared only class and type, so a range change passed unseen; fixed |
+| C-2. The store left as it was is not the game left as it was | This record promises only the store; Loading collects before it unloads, or a failed read goes to Loading's failure path and never back into play, and the choice is 27's with Game flow rule 18 | Decision 12; assumptions table, row 27 | Not applicable |
+| C-3. No Validation Criterion for Decision 12 | Criterion 14 with the five parts and the table check; a mutation check; the misnamed case renamed to what it tests | Validation Criteria; Decision 12 | Yes: the mutant read fails on exactly the two cases refused after reconciliation. A body whose last record has an unknown kind or an out-of-range value is not a failure (the record is set aside), so it cannot serve as a part-way case |
+| C-4. Peak memory of a read | The reviewer's sentence, with "still to be measured on the reference machine" | Performance | No |
+| C-5. The scratch store's registrations | The scratch store gets the same registrations and required fields; in production the table is per instance | Decision 12 | The spike copies the required fields; its field table is a constant |
+
+The technical director's last look after C-1 to C-5 (2026-12-12): READY, fit to stay Proposed.
+All five findings closed, checked in this record's text and the spike's code. Two advisory
+notes, both written into Decision 10 the same day: a step states its conversion rule field by
+field, and clamping is never the default (it would make two identifiers equal); a step makes a
+seed from the table it is given or from a checksum passed to it by name, because a step does
+not see the header.

@@ -1,10 +1,12 @@
 # PROTOTYPE - NOT FOR PRODUCTION
 # The field table of format 2, committed: kind field class type (class 0 kept, 1 rest, 2 unload;
 # type is Godot's Variant.Type number). The table run fails on any difference from the live
-# table: an added field is written here in the same commit; any other change needs a new format.
+# table: an added field is written here in the same commit; any other change needs a new format. A
+# "required" line names a field every save must hold; a new one needs a step.
 barrel broken 0 1
 barrel witness 0 4
 boss witness 0 4
+chance master_seed 0 2 0 9007199254740991
 chest opened 0 1
 chest witness 0 4
 condition name 0 4
@@ -24,6 +26,7 @@ drop witness 0 4
 hero name 0 4
 part open 0 1
 party facing 0 3
+required game/chance master_seed
 shrine visited 0 1
 shrine witness 0 4
 summon health 2 2

@@ -54,8 +54,9 @@ be deleted. The spike writes nothing to `user://`.
 
 ## Status
 
-Concluded 2026-12-12, revised three times the same day. All checks pass: **74 in `--run all`, 2
-in `--run kill`** (first form: 52 and 2; after the first review: 60; after the second: 67). The production rules drawn from it are in
+Concluded 2026-12-12, revised five times the same day. All checks pass: **81 in `--run all`, 2
+in `--run kill`** (first form: 52 and 2; after the first review: 60; after the second: 67; after
+the third: 74; with Decision 12: 79). The production rules drawn from it are in
 `docs/architecture/adr-0003-what-a-save-can-identify.md`.
 
 ## Findings
@@ -213,7 +214,7 @@ test above covers that moment deterministically. A killed process is not a power
 
 ### 9. The field table and old saves (review B7; run `table`)
 
-The live table matches the committed snapshot `fixtures/field_table_v2.txt` (27 fields; regenerated in review 2 after the counts left the
+The live table matches the committed snapshot `fixtures/field_table_v2.txt` (29 lines with `chance` and its required line; first regenerated in review 2 after the counts left the
 makers' records and `hero` and `condition` were added). The check fails on any difference,
 additions included: an addition is written into the snapshot in the same commit. Against
 the snapshot, a changed table with a field retyped (health int to double), a field renamed
@@ -309,6 +310,29 @@ A save from a world with the cellar chest and a door in another place, loaded in
 without the chest and with `wolf_2` retired: 8 own, 2 set aside, 1 dropped. Saved there and loaded
 into a world with the chest: the chest's state came back from the set-aside. A save that lacks an
 id the world has: that object starts fresh.
+
+### 14. The store refilled in place (ADR-0003 Decision 12; run `inplace`)
+
+| Check | Result |
+|---|---|
+| `SaveFile.read(dir, slot, ops, world, ids, store)` on a good save | `loaded`; a reference to the store taken before the read sees the loaded content (the same object); its canonical dump (sorted keys, every leaf through `var_to_str`) equals, byte for byte, that of the old read that made a new store from the same file (2,069 bytes; 12 records, 1 set aside) |
+| A failed read, the store first filled with known content and a loaded cell | The dump before and after is identical in all 13 cases: no save (`empty`), an empty file, one bit flipped, a newer build's save (`newer`), a body valid up to its last record and cut inside it with a header and checksum made for that cut body, a save with no master seed, a master seed out of range (its record set aside), and the file cut at 6 byte offsets (1, 10, the header's end, the body's start, half the body, the last byte) |
+| A new game (`clear()`, then the master seed) | The same object, seen through a reference taken before, holds only `game/chance` |
+| The master seed `game/chance` `master_seed`, registered as an int in [0, 2^53 - 1] | 0, 1 and 2^53 - 1 come back exactly after a write and a read; 2^53 and -1 refused by `set_field`. A file holding one outside the range is set aside at load (range checked on decode too) |
+| Mutation: the same failure cases against a `read` that fills the given store as it goes (`SaveFile.mutant_fill_as_you_go`) | Fails on exactly the two cases refused after reconciliation (no master seed, a seed out of range); every other case fails before anything is filled. A well-formed body whose last record has an unknown kind or an out-of-range value is not a failure: that record is set aside and the load succeeds |
+| `SaveFile.write(dir, slot, store, ops)` twice on an unchanged store | Byte-identical files (1,551 bytes); the store's dump unchanged: the write reads only the store |
+
+How `read` does it: read, check, migrate and reconcile into a scratch store, check the required
+fields, and only then move the scratch store's records, set-aside, counts and report into the
+given store in one step (`take_contents`). The field table, required fields and loaded cells are
+not touched. Found on the way: inside `save_file.gd` a bare `wrap(...)` call resolves to the
+engine's numeric `wrap()`, not the script's own static `wrap`; the script calls `_wrapped`.
+
+Required fields and int ranges are part of the field table and of the snapshot
+(`required game/chance master_seed`, and `chance master_seed 0 2 0 9007199254740991`). A field
+made required, or a range narrowed, with no step fails the table check. Found on the way: the
+table check had compared only class and type, so a range change passed unseen; it now compares
+the whole line.
 
 ## Not answered
 

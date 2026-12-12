@@ -35,7 +35,7 @@ func _ready() -> void:
 	var runs := {"edits": _run_edits, "identity": _run_identity, "made": _run_made,
 		"classes": _run_classes, "types": _run_types, "file": _run_file, "table": _run_table,
 		"formats": _run_formats, "safety": _run_safety, "lint": _run_lint, "older": _run_older,
-		"kill": _run_kill}
+		"inplace": _run_inplace, "kill": _run_kill}
 	for name in runs:
 		if run == name or (run == "all" and name != "kill"):
 			print("\n=== ", name, " ===")
@@ -826,7 +826,7 @@ func _run_table() -> void:
 	for line in FileAccess.get_file_as_string("res://fixtures/field_table_v2.txt").split("\n"):
 		if line.strip_edges() != "" and not line.begins_with("#"):
 			snap.append(line.strip_edges())
-	var live := SaveFile.table_changes(snap, Store.FIELDS)
+	var live := SaveFile.table_changes(snap, Store.FIELDS, Store.REQUIRED)
 	check(live.needs_step.is_empty() and live.added.is_empty(), "the live field table matches the committed snapshot of format 2",
 		"%d fields in the snapshot" % snap.size())
 	var changed := Store.FIELDS.duplicate(true)
@@ -836,9 +836,19 @@ func _run_table() -> void:
 	changed[&"creature"]["fear"] = [Store.KEPT, TYPE_FLOAT]
 	changed.erase(&"shrine")
 	changed[&"door"]["locked"] = [Store.KEPT, TYPE_BOOL]
-	var c := SaveFile.table_changes(snap, changed)
+	var c := SaveFile.table_changes(snap, changed, Store.REQUIRED)
 	check(c.needs_step.size() == 5 and c.added.size() == 2, "a retype, a rename, a reclass and a removed kind each need a format step; an addition does not",
 		"needs a step: %s | added: %s" % ["; ".join(c.needs_step), ", ".join(c.added)])
+	# Review of Decision 12, C-1: required-ness and ranges are in the table text, so the check sees them.
+	var more_req: Array = Store.REQUIRED.duplicate(true)
+	more_req.append([PARTY, "facing"])
+	var cr := SaveFile.table_changes(snap, Store.FIELDS, more_req)
+	var ranged := Store.FIELDS.duplicate(true)
+	ranged[&"chance"]["master_seed"] = [Store.KEPT, TYPE_INT, 1, 9007199254740991]
+	var cg := SaveFile.table_changes(snap, ranged, Store.REQUIRED)
+	check(cr.needs_step.size() == 1 and cr.needs_step[0].contains("made required") and cg.needs_step.size() == 1,
+		"a field made required, or a range narrowed, with no step: the table check fails and asks for a step",
+		"%s | %s" % ["; ".join(cr.needs_step), "; ".join(cg.needs_step)])
 	# An example step 2 -> 3 under the record's rules, applied to a save of the base world.
 	var s := Store.new()
 	seed_state(s)
@@ -1245,6 +1255,161 @@ func _run_lint() -> void:
 			pl_ok += 1
 	check(pl_ok == good_parts.size() + bad_parts.size(), "a text check tells a literal part id from a built one",
 		"%d of %d samples told right (literal, mark id plus literal; a format string, a sum, a list item)" % [pl_ok, good_parts.size() + bad_parts.size()])
+
+
+# ---------------------------------------------------------------- run: the store refilled in place (Decision 12)
+
+## The store's whole content as text with sorted keys, every leaf through var_to_str, so two
+## dumps are equal byte for byte exactly when the content is.
+func _canon(v) -> String:
+	if typeof(v) == TYPE_DICTIONARY:
+		var keys: Array = v.keys()
+		keys.sort_custom(func(x, y): return str(x) < str(y))
+		var parts: Array = []
+		for k in keys:
+			parts.append(var_to_str(k) + ":" + _canon(v[k]))
+		return "{" + ",".join(parts) + "}"
+	if typeof(v) == TYPE_ARRAY:
+		return "[" + ",".join(v.map(func(x): return _canon(x))) + "]"
+	return var_to_str(v)
+
+
+func _dump(st: Store) -> PackedByteArray:
+	return _canon({"records": st.records, "set_aside": st.set_aside, "made_counts": st.made_counts, "report": st.report,
+		"counters": [st.collisions, st.dropped, st.restored_from_set_aside, st.refused_values], "required": st.required,
+		"cells": st.loaded_cells}).to_utf8_buffer()
+
+
+## Runs each failure case against a store filled with known content; returns the cases where the
+## result was not the expected one or the store changed.
+func _failed_reads(dir: String, ops, w: Dictionary, ids: Dictionary, cases: Array) -> Array:
+	var bad_cases: Array = []
+	for c in cases:
+		_clear_dir(dir)
+		if c[1] != null:
+			_put_bytes(dir + "/slot.save", c[1])
+		var st := Store.new()
+		_new_game(st, 42)
+		seed_state(st)
+		st.set_field("spike/door/cellar", &"door", "open", false)
+		st.cell_loaded("spike", "0_0")
+		var before := _dump(st)
+		var rr := SaveFile.read(dir, "slot", ops, w, ids, st)
+		if rr.result != c[2] or _dump(st) != before:
+			bad_cases.append("%s: %s, store changed %s" % [c[0], rr.result, str(_dump(st) != before)])
+	return bad_cases
+
+
+const SEED_ID := "game/chance"
+const MAX_SEED := 9007199254740991  # 2^53 - 1
+
+
+func _new_game(st: Store, master_seed: int) -> bool:
+	st.clear()
+	st.require(SEED_ID, "master_seed")
+	return st.set_field(SEED_ID, &"chance", "master_seed", master_seed)
+
+
+func _run_inplace() -> void:
+	var dir := abs_out("inplace")
+	DirAccess.make_dir_recursive_absolute(dir)
+	_clear_dir(dir)
+	var ops := FileOps.new()
+	var pl := world("layout_base.tscn")
+	var ids := idlist("ids_base.txt")
+	var w := World.by_id(pl)
+	# The saved game: base state, a made drop, a set-aside entry, the master seed.
+	var src := Store.new()
+	_new_game(src, 123456789)
+	seed_state(src)
+	var drop := src.make(SHAMAN, &"creature", "drop", &"drop")
+	src.set_field(drop, &"drop", "item", &"bone")
+	src.set_field("other_place/door/far_gate", &"door", "open", true)
+	var good := save_bytes(src)
+	# 1. Fill in place: the caller's object, and a second reference taken before, see the load;
+	# the content equals what the old read (a new store) gives for the same file.
+	_put_bytes(dir + "/slot.save", good)
+	var held := Store.new()
+	_new_game(held, 7)
+	var alias := held
+	var r1 := SaveFile.read(dir, "slot", ops, w, ids, held)
+	var old_way: Store = load_bytes(good, pl, ids)[0]
+	old_way.required = held.required.duplicate(true)
+	var same_obj: bool = is_same(alias, held) and alias.get_field(SEED_ID, "master_seed") == 123456789
+	check(r1.result == "loaded" and same_obj and _dump(held) == _dump(old_way),
+		"a read fills the store it is given, in place; the content equals the old read's new store",
+		"result %s; a reference taken before sees master_seed %s; canonical dumps equal: %s (%d bytes); records %d, set aside %d" % [
+			r1.result, str(alias.get_field(SEED_ID, "master_seed")), str(_dump(held) == _dump(old_way)), _dump(held).size(), held.records.size(), aside_count(held)])
+	# 2. A failed read leaves the store exactly as it was.
+	var body := good.slice(good.find(10) + 1)
+	var text := body.get_string_from_utf8()
+	var last_rec := text.rfind("\"spike/")  # inside the last placed record of the sorted body
+	var broken_body := text.substr(0, last_rec + 20).to_utf8_buffer()  # valid up to it, cut inside it
+	var no_seed := Store.new()
+	seed_state(no_seed)
+	var seed_bad: Dictionary = src.to_json_dict().body
+	seed_bad.records[SEED_ID].kept.master_seed = -1  # outside its range: the record is set aside
+	var flipped := good.duplicate()
+	flipped[good.size() - 30] = flipped[good.size() - 30] ^ 1
+	var cases := [
+		["no save in the slot", null, "empty"],
+		["an empty file", PackedByteArray(), "refused"],
+		["a damaged file (one bit)", flipped, "refused"],
+		["a newer build's save", SaveFile.wrap(body, 3, "json"), "newer"],
+		["the body cut inside its last record, header and checksum made for the cut body (refused at the JSON parse)", SaveFile.wrap(broken_body, 2, "json"), "refused"],
+		["no master seed", save_bytes(no_seed), "refused"],
+		["a master seed outside its range", SaveFile.wrap(JSON.stringify(seed_bad, "", true, true).to_utf8_buffer(), 2, "json"), "refused"],
+	]
+	for cut in [1, 10, good.find(10), good.find(10) + 1, good.find(10) + body.size() / 2, good.size() - 1]:
+		cases.append(["cut short at byte %d of %d" % [cut, good.size()], good.slice(0, cut), "refused"])
+	var bad_cases := _failed_reads(dir, ops, w, ids, cases)
+	check(bad_cases.is_empty(), "a failed read leaves the store exactly as it was (canonical dump, byte for byte)",
+		"%d failure cases (no save, empty file, one bit flipped, newer build, the body cut inside its last record with a matching checksum, no master seed, a seed out of range, cut at 6 offsets); failing %s" % [cases.size(), str(bad_cases)])
+	# Mutation check: a read that fills the given store as it goes must be caught, by the two cases
+	# that fail after reconciliation (every other case fails before anything is filled).
+	SaveFile.mutant_fill_as_you_go = true
+	var mutant_bad := _failed_reads(dir, ops, w, ids, cases)
+	SaveFile.mutant_fill_as_you_go = false
+	var caught_names: Array = mutant_bad.map(func(x): return x.get_slice(":", 0))
+	check(caught_names == ["no master seed", "a master seed outside its range"],
+		"mutation: a read that fills as it goes fails the failed-read check, on the two cases refused after reconciliation",
+		"failing under the mutant: %s" % str(mutant_bad))
+	# 3. New game: clear() empties the same object.
+	var ng := Store.new()
+	seed_state(ng)
+	var ng_alias := ng
+	_new_game(ng, 99)
+	check(is_same(ng, ng_alias) and ng_alias.records.size() == 1 and ng_alias.set_aside.is_empty() and ng_alias.made_counts.is_empty() and ng_alias.get_field(SEED_ID, "master_seed") == 99,
+		"a new game clears the same store in place; a reference taken before sees it empty but for the new master seed",
+		"records after: %s" % str(ng_alias.records.keys()))
+	# 4. The master seed: written at new game, back after a save and load; range [0, 2^53 - 1].
+	var round_ok: Array = []
+	for v in [0, 1, MAX_SEED]:
+		var a := Store.new()
+		_new_game(a, v)
+		_clear_dir(dir)
+		SaveFile.write(dir, "slot", a, ops)
+		var b := Store.new()
+		b.require(SEED_ID, "master_seed")
+		var rb := SaveFile.read(dir, "slot", ops, {}, {}, b)
+		var got = b.get_field(SEED_ID, "master_seed")
+		round_ok.append(rb.result == "loaded" and typeof(got) == TYPE_INT and got == v)
+	var sr := Store.new()
+	var refused: Array = [not sr.set_field(SEED_ID, &"chance", "master_seed", MAX_SEED + 1), not sr.set_field(SEED_ID, &"chance", "master_seed", -1)]
+	check(not round_ok.has(false) and not refused.has(false), "the master seed: 0, 1 and 2^53 - 1 come back exactly through a save and load; 2^53 and -1 are refused",
+		"round trips %s; refused %s (%s)" % [str(round_ok), str(refused), sr.report[0] if sr.report.size() > 0 else ""])
+	# 5. write reads only the store and changes nothing in it.
+	var sw := Store.new()
+	_new_game(sw, 5)
+	seed_state(sw)
+	var before_w := _dump(sw)
+	_clear_dir(dir)
+	var w1 := SaveFile.write(dir, "one", sw, ops)
+	var w2 := SaveFile.write(dir, "two", sw, ops)
+	var f1 := FileAccess.get_file_as_bytes(dir + "/one.save")
+	var f2 := FileAccess.get_file_as_bytes(dir + "/two.save")
+	check(w1.ok and w2.ok and f1 == f2 and _dump(sw) == before_w, "write reads only the store: two writes of an unchanged store give byte-identical files, and the store is unchanged",
+		"%d bytes each; identical %s; store unchanged %s" % [f1.size(), str(f1 == f2), str(_dump(sw) == before_w)])
 
 
 # ---------------------------------------------------------------- run: older world
