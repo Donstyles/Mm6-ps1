@@ -23,9 +23,14 @@ to a game that is already finished (`design/gdd/game-concept.md`, Scope Tiers).
    did not write it, at the lean depth (one reviewer per document, no panel of specialists).
    The team fixes what is found and records what it accepted. Nothing waits on the owner
    starting a session.
-5. **Places are written, then baked.** The people who build the levels here work without an
-   editor, and the look tests reached the look that way. This becomes the first architecture
-   decision of Milestone 1, with its reasons and what it rules out.
+5. **Places are laid out by hand, built by script, then baked.** The owner objected on
+   2026-12-12 that places written only as scripts leave them unable to give input, place by hand
+   or designate spots. That is right, and the decision changed the same day. Where things stand
+   is a layout the owner can edit by hand: in the Godot editor, from inside the game with a
+   marking key, or by pointing at a gridded map. What the ground and the masonry are made of
+   stays a script, because the agents who build them cannot work an editor and the look tests
+   reached the look that way. The record is `docs/architecture/adr-0001-how-places-are-made.md`
+   (Proposed).
 6. **The go or no-go on combat stands** (concept, MVP step 1). It is judged on the real combat
    room at Milestone 3. If timing four heroes against tells is not good to play, Pillar 4 is
    reworked before any region is built on it.
@@ -36,11 +41,11 @@ to a game that is already finished (`design/gdd/game-concept.md`, Scope Tiers).
 |---|---|---|---|
 | 0 | Design gate | Independent review of the 13 documents, the fixes, one cross-document check | Every document has passed a review and the cross-check has no open conflict |
 | 1 | Technical setup | Architecture and its decisions (how places are made, the picture, how the world loads, what a save can identify), the test rig, the project skeleton, builds | The game starts to a title, the tests run on every push, a build comes out |
-| 2 | The walk | One real place made through the real pipeline, with walking, looking, falling, the HUD's frame and the map, and a bed of sound. The mountain grey-box at final scale: the sealed heart in view from the sanctuary, one distant landmark reachable on foot, frame time and memory measured on the reference machine (the concept's MVP step 2) | The owner walks the gorge and the mountain in a build, and the measurements are written down |
+| 2 | The walk | One real place made through the real pipeline, with its layout, the marking mode and the gridded map (the owner's three ways to place and point), and with walking, looking, falling, the HUD's frame and the map, and a bed of sound. The mountain grey-box at final scale: the sealed heart in view from the sanctuary, one distant landmark reachable on foot, frame time and memory measured on the reference machine (the concept's MVP step 2) | The owner walks the gorge and the mountain in a build, moves a landmark and places a thing by hand, and the measurements are written down |
 | 3 | The fight | The combat room: four heroes and their acts, four creatures, hits, conditions, and everything seen and heard in a fight | The owner fights in a build, on keyboard and on a controller. Go or no-go |
 | 4 | The first loop | Two regions joined by a lift and a far-side gate, a rest shrine, a hidden master, a creature too strong to face, saving, one hero's menus, one signature sound and one piece of music. The 16 vertical-slice systems, each designed as it is reached | Thirty to sixty minutes of the real game |
 | 5 | The inner fold | The rest of Tier 1: the sanctuary, the third region, two dungeons, two villains, the heart, party creation, the economy, the story. The 16 remaining systems | A finished game of five to eight hours |
-| 6 | Release | Polish, performance, options, the store | Tier 1 is out |
+| 6 | Release | Polish, performance, options, and putting the game on a store. Store features (system 44) stay in the full vision unless the owner promotes them | Tier 1 is out |
 
 Milestone 3 answers the concept's MVP step 1 and Milestone 2 its step 2. They run in that order
 because the party must walk before it can fight; the go or no-go on combat still comes before any
@@ -50,7 +55,8 @@ region is built on it. Milestone 4 answers steps 3 to 6.
 
 | Date | Milestone | State |
 |---|---|---|
-| 2026-12-12 | 0 Design gate | Started. Thirteen reviews running |
+| 2026-12-12 | 0 Design gate | Fourteen independent reviews came back, every one "needs revision". All fourteen documents are revised. The changes that cross documents are being applied; the cross-document check and a second review of each document follow |
+| 2026-12-12 | 1 Technical setup | Begun early. Done: the test rig and its CI run, export templates fetched for Windows, Linux and macOS. ADR-0001 (how places are made) is Proposed: revised after the owner's objection and two reviews, with seven blocking faults answered. No build exported yet |
 
 ## Estimates
 
@@ -68,6 +74,12 @@ These are estimates in working sessions like those of December 2026, not dates.
   generation service is connected to the agents' environment and has not been used. Milestone 1
   decides the route and Milestone 3 times three creatures through it. Owner may overrule.
 - **How the owner runs a build.** Which machine the owner plays on is not known. Milestone 1
-  produces builds for Windows, Linux and macOS if the export templates can be fetched.
+  produces builds for Windows, Linux and macOS; the export templates are fetched. Placing by
+  hand needs more than a build: the editor way needs the project and Godot on the owner's
+  machine, and both the editor way and the marking mode need the changed file to come back to
+  the repository. Neither has been tried. Until it is settled, the gridded map is the way in:
+  it needs nothing but a picture.
+- **The creative director's look at Pillar 5 as reworded** (owner's direction after CD-PILLARS,
+  2026-12-07) is still owed; no record of it was found.
 - **The owner's eye is still owed** on the gorge pictures, the redrawn map, and the decisions
   listed for each document under Next Steps in `design/gdd/systems-index.md`.

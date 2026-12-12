@@ -52,6 +52,12 @@ var lit_air := {"at": Vector3(HEAD_X + 3.0, -19.0, -1.0), "radius": 6.5, "gain":
 var haze := {"near": Vector3(0.735, 0.735, 0.660), "far": Vector3(0.880, 0.872, 0.800)}
 var mist := {"top": -19.0, "depth": 15.0, "reach": 75.0, "most": 0.86}
 
+# Marks read from a hand-edited layout scene (main.gd, `--layout`): name -> where. With none
+# given the place is built exactly as before, from the numbers in this file.
+var anchors: Dictionary = {}
+var keep := KEEP
+var north_way: Array = NORTH_WAY.duplicate()
+
 var _n := FastNoiseLite.new()
 var _xs := PackedFloat32Array()
 var _ledges: Array = []            # [where, side, share of the way up]: level spots on the cliffs
@@ -77,16 +83,27 @@ func _init(soup: Soup) -> void:
 
 
 func build() -> void:
+	_read_anchors()
 	_columns()
+	_seed("south")
 	_blanket(1.0)
+	_seed("north")
 	_blanket(-1.0)
+	_seed("bridge")
 	_bridge()
+	_seed("gate")
 	_gate()
+	_seed("water")
 	_water()
+	_seed("stones")
 	_stones()
+	_seed("wood")
 	_wood()
+	_seed("growth")
 	_growth()
+	_seed("far")
 	_far()
+	_hand_placed()
 	shots = [
 		{"name": "11_gorge_from_the_wood", "pos": _eye(-23.0, _rim_z(-23.0, 1.0) + 1.0, 1.7), "look": Vector3(0.0, -2.5, -13.0), "fov": 70.0},
 		{"name": "12_under_the_bridge", "pos": _eye(23.0, zc(23.0) - 3.4), "look": Vector3(-2.0, -8.0, 0.5), "fov": 68.0},
@@ -96,11 +113,46 @@ func build() -> void:
 		{"name": "16_light_through_the_arches", "pos": _eye(25.0, _rim_z(25.0, 1.0) + 1.4, 1.7), "look": Vector3(-3.0, -8.0, -10.0), "fov": 62.0},
 		{"name": "17_down_the_gorge", "pos": Vector3(1.25, DECK + 1.6, -7.0), "look": Vector3(50.0, -22.0, 0.0), "fov": 68.0},
 		{"name": "18_through_the_gate", "pos": _eye(0.5, -27.5, 1.65), "look": Vector3(-0.2, 1.2, 0.0), "fov": 58.0},
+		# The map: straight down, north at the top, 200 m from top to bottom, leaves hidden.
+		{"name": "map_gorge", "pos": Vector3(7.0, 90.0, 0.0), "look": Vector3(7.0, 0.0, 0.0), "fov": 60.0, "ortho": 200.0, "bare": true},
 		{"name": "19_from_the_head_of_the_fall", "pos": Vector3(HEAD_X - 2.6, bed_y(HEAD_X - 2.6) + 2.5, zc(HEAD_X - 2.6) + 0.8), "look": Vector3(0.0, -7.0, -1.0), "fov": 64.0},
 	]
 	bare_shots = [
 		{"name": "x_gorge_from_above", "pos": Vector3(0.0, 120.0, 1.0), "look": Vector3(0.0, -10.0, 0.0), "fov": 40.0},
 	]
+
+
+# The layout's marks, taken up. The keep stands where its mark is, and the last of the way to
+# its door goes with it. In the real tool the way would be a line drawn in the layout too.
+func _read_anchors() -> void:
+	if anchors.has("keep"):
+		var p: Vector3 = anchors["keep"]
+		keep = Vector2(p.x, p.z)
+		var moved := keep - KEEP
+		north_way[2] = (NORTH_WAY[2] as Vector2) + moved * 0.5
+		north_way[3] = (NORTH_WAY[3] as Vector2) + moved
+
+
+# With a layout, every part draws its chances from its own seed, so that moving one mark
+# changes what it touches and nothing else. Without one, the single stream runs on as before.
+func _seed(part: String) -> void:
+	if not anchors.is_empty():
+		rng.seed = hash("gorge/" + part)
+
+
+# What was put down by hand in the layout: each thing is built where its mark stands, from a
+# seed of its own name, so it looks the same wherever it is moved to.
+func _hand_placed() -> void:
+	var names := anchors.keys()
+	names.sort()
+	for name: String in names:
+		var p: Vector3 = anchors[name]
+		rng.seed = hash("placed/" + name)
+		if name.begins_with("poplar"):
+			_poplar(Vector3(p.x, ground_h(p.x, p.z), p.z), rng.randf_range(15.0, 18.0))
+		elif name.begins_with("tree"):
+			var lean := Vector3(rng.randf_range(-0.9, 0.9), 0, rng.randf_range(-0.9, 0.9))
+			_tree(Vector3(p.x, ground_h(p.x, p.z), p.z), rng.randf_range(8.0, 11.5), lean, rng.randf_range(3.8, 4.8), rng.randf_range(0.32, 0.42), 38, true, "spray")
 
 
 func _eye(x: float, z: float, lift: float = 1.6) -> Vector3:
@@ -165,7 +217,7 @@ func _rim_z(x: float, side: float) -> float:
 # The high ground on both sides, and far beyond what is made.
 func land_h(x: float, z: float) -> float:
 	var h := 1.5 * nz(x * 0.021, z * 0.021, 40.0) + 0.5 * nz(x * 0.07, z * 0.07, 41.0)
-	h += 8.0 * exp(-(pow((x - KEEP.x) / 30.0, 2.0) + pow((z - KEEP.y - 3.0) / 22.0, 2.0)))       # the rise the keep stands on
+	h += 8.0 * exp(-(pow((x - keep.x) / 30.0, 2.0) + pow((z - keep.y - 3.0) / 22.0, 2.0)))       # the rise the keep stands on
 	h += 6.0 * exp(-(pow((x - 55.0) / 30.0, 2.0) + pow((z - 62.0) / 30.0, 2.0)))                 # a rise in the wood
 	h -= 34.0 * smoothstep(45.0, 190.0, x)                                                      # the land falls east, to the valley
 	h += 55.0 * exp(-(pow((x - 330.0) / 120.0, 2.0) + pow((z + 210.0) / 150.0, 2.0)))            # far ridges, for the haze to take
@@ -237,9 +289,9 @@ func road_mask(x: float, z: float) -> float:
 		d = absf(x - road_x(z))
 	else:
 		var p := Vector2(x, z)
-		for k in NORTH_WAY.size() - 1:
-			var a: Vector2 = NORTH_WAY[k]
-			var b: Vector2 = NORTH_WAY[k + 1]
+		for k in north_way.size() - 1:
+			var a: Vector2 = north_way[k]
+			var b: Vector2 = north_way[k + 1]
 			var t := clampf((p - a).dot(b - a) / (b - a).length_squared(), 0.0, 1.0)
 			d = minf(d, p.distance_to(a.lerp(b, t)))
 	return 1.0 - smoothstep(1.2, 2.3, d + 0.5 * nz(x * 0.4, z * 0.4, 85.0))
@@ -552,7 +604,7 @@ func _gate() -> void:
 	var te := _behind_rim(20.5, 2.3)
 	_round_tower(Vector3(te.x, te.y, te.z), 10.5, 3.0, 2.8, 5.0, 5, 0.24, 0.4, [[0.55, 1.3], [0.55, 2.1]])
 	# The keep, up the rise behind the gate: the thing the bridge was built to reach.
-	_round_tower(Vector3(KEEP.x, land_h(KEEP.x, KEEP.y) - 0.6, KEEP.y), 27.0, 6.6, 5.5, 1.5, 9, 0.3, 4.3,
+	_round_tower(Vector3(keep.x, land_h(keep.x, keep.y) - 0.6, keep.y), 27.0, 6.6, 5.5, 1.5, 9, 0.3, 4.3,
 			[[0.34, 1.35], [0.52, 1.0], [0.58, 2.2], [0.74, 1.5], [0.2, 0.5], [0.82, 0.7]])
 
 
@@ -900,9 +952,10 @@ func _wood() -> void:
 	tries = 0
 	while placed < 34 and tries < 4000:
 		tries += 1
+		_seed("north wood/%d" % tries)
 		var x := rng.randf_range(X0 + 6.0, X1 - 10.0)
 		var z := _rim_z(x, -1.0) - rng.randf_range(8.0, 72.0)
-		if road_mask(x, z) > 0.01 or Vector2(x, z).distance_to(KEEP) < 12.0:
+		if road_mask(x, z) > 0.01 or Vector2(x, z).distance_to(keep) < 12.0:
 			continue
 		if absf(x) < 11.0 and z > -36.0:
 			continue
@@ -916,8 +969,10 @@ func _wood() -> void:
 			_tree(Vector3(x, land_h(x, z), z), rng.randf_range(8.0, 11.5), lean, rng.randf_range(3.8, 4.8), rng.randf_range(0.32, 0.42), 38, true, "spray")
 		else:
 			_tree(Vector3(x, land_h(x, z), z), rng.randf_range(8.0, 12.0), lean, rng.randf_range(3.8, 4.8), rng.randf_range(0.3, 0.42), 20, false, "mass")
-	for spot: Array in [[9.6, -29.5, 15.0], [12.6, -32.5, 18.0], [-10.4, -30.0, 16.0]]:
-		_poplar(Vector3(spot[0], land_h(spot[0], spot[1]), spot[1]), spot[2])
+	# With a layout the poplars by the gate are marks in it, and are planted by _hand_placed.
+	if anchors.is_empty():
+		for spot: Array in [[9.6, -29.5, 15.0], [12.6, -32.5, 18.0], [-10.4, -30.0, 16.0]]:
+			_poplar(Vector3(spot[0], land_h(spot[0], spot[1]), spot[1]), spot[2])
 
 
 func _growth() -> void:

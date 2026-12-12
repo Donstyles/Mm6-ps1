@@ -64,6 +64,7 @@ func _ready() -> void:
 	var place := "court"
 	var export_path := ""
 	var load_path := ""
+	var layout_path := ""
 	var args := OS.get_cmdline_user_args()
 	for i in args.size():
 		if args[i] == "--shots" and i + 1 < args.size():
@@ -76,6 +77,8 @@ func _ready() -> void:
 			export_path = args[i + 1]
 		elif args[i] == "--load" and i + 1 < args.size():
 			load_path = args[i + 1]
+		elif args[i] == "--layout" and i + 1 < args.size():
+			layout_path = args[i + 1]
 
 	var holder := SubViewportContainer.new()
 	holder.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -110,6 +113,8 @@ func _ready() -> void:
 		print("load test: loaded in %d ms, instanced in %d ms" % [t1 - t0, Time.get_ticks_msec() - t1])
 		# The views still come from the place's own list; the throwaway soup is never baked.
 		room = Gorge.new(Soup.new()) if place == "gorge" else Room.new(Soup.new())
+		if layout_path != "" and place == "gorge":
+			room.anchors = _read_layout(layout_path)
 		room.build()
 	else:
 		var started := Time.get_ticks_msec()
@@ -117,6 +122,8 @@ func _ready() -> void:
 		for name: String in TILES.keys() + BLENDS.keys() + CARDS:
 			soup.flecked[name] = true
 		room = Gorge.new(soup) if place == "gorge" else Room.new(soup)
+		if layout_path != "" and place == "gorge":
+			room.anchors = _read_layout(layout_path)
 		room.build()
 		if bare:
 			room.shots.append_array(room.bare_shots)
@@ -143,8 +150,12 @@ func _ready() -> void:
 		await get_tree().physics_frame
 		await get_tree().physics_frame
 		var report := soup.bake(world.get_world_3d().direct_space_state, crowns.get_instance_id())
-		body.queue_free()
-		crowns.queue_free()
+		# Let go of them now and not at the end of the frame: a place saved by --export in this
+		# same frame would otherwise carry both bodies and every shape in them.
+		world.remove_child(body)
+		body.free()
+		world.remove_child(crowns)
+		crowns.free()
 
 		var tris := soup.build_nodes(world, _materials())
 		world.add_child(_sky())
@@ -169,6 +180,23 @@ func _ready() -> void:
 
 
 # Saves everything in the world but the camera as one binary scene, and says how big it is.
+# A layout is an ordinary scene a person edits in the Godot editor: each Node3D under its root
+# is a mark, and its name says what stands there. Only where each mark is gets read.
+func _read_layout(path: String) -> Dictionary:
+	var marks := {}
+	var packed := load(path) as PackedScene
+	if packed == null:
+		push_error("layout: cannot load " + path)
+		return marks
+	var root := packed.instantiate()
+	for child in root.get_children():
+		if child is Node3D:
+			marks[String(child.name)] = (child as Node3D).position
+	root.free()
+	print("layout: %d marks from %s" % [marks.size(), path])
+	return marks
+
+
 func _export(world: Node3D, path: String) -> void:
 	var holder_node := Node3D.new()
 	holder_node.name = "Place"
@@ -354,8 +382,15 @@ func _sky() -> MeshInstance3D:
 func _go_to(index: int) -> void:
 	var shot: Dictionary = room.shots[index]
 	camera.position = shot.pos
-	camera.fov = shot.fov
-	camera.look_at(shot.look)
+	if shot.has("ortho"):
+		# A map view: straight down, north at the top of the picture.
+		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+		camera.size = shot.ortho
+		camera.look_at(shot.pos + Vector3.DOWN, Vector3(0, 0, -1))
+	else:
+		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+		camera.fov = shot.fov
+		camera.look_at(shot.look)
 	yaw = camera.rotation.y
 	pitch = camera.rotation.x
 
@@ -364,15 +399,32 @@ func _take_shots(dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	for i in room.shots.size():
 		_go_to(i)
+		var hide_leaves: bool = room.shots[i].get("bare", false)
+		if hide_leaves:
+			_show_leaves(false)
 		for k in 3:
 			await RenderingServer.frame_post_draw
 		var image := viewport.get_texture().get_image()
 		image.convert(Image.FORMAT_RGB8)
+		if hide_leaves:
+			_show_leaves(true)
+		if room.shots[i].has("ortho"):
+			# A map is kept at the size it was drawn, so a grid can be laid over it.
+			image.save_png(dir.path_join("%s.png" % room.shots[i].name))
+			print("saved ", room.shots[i].name)
+			continue
 		image.resize(INTERNAL.x, INTERNAL.y, Image.INTERPOLATE_LANCZOS)
 		image.save_png(dir.path_join("%s_540.png" % room.shots[i].name))
 		image.resize(INTERNAL.x * UPSCALE, INTERNAL.y * UPSCALE, Image.INTERPOLATE_CUBIC)
 		image.save_png(dir.path_join("%s.png" % room.shots[i].name))
 		print("saved ", room.shots[i].name)
+
+
+func _show_leaves(shown: bool) -> void:
+	for name: String in SPRAYS:
+		var leaves := camera.get_parent().get_node_or_null(name)
+		if leaves != null:
+			leaves.visible = shown
 
 
 func _unhandled_input(event: InputEvent) -> void:

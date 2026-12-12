@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Proposed (revised 2026-12-12; see Revision History at the end)
 
 > Moved to `Accepted` only by the owner, or by `technical-director` on the owner's explicit
 > confirmation (the template's rule). Until then stories that rest on it are `Blocked`.
@@ -13,21 +13,30 @@ Proposed
 
 ## Last Verified
 
-2026-12-12 (against Godot 4.7.2 in the agents' cloud container, by the measurement in
-`prototypes/look-test-room/README.md`, finding 28)
+2026-12-12, against Godot 4.7.2 in the agents' cloud container, and only in part. Measured:
+saving and loading a built place, and a hand-edited layout (`prototypes/look-test-room/README.md`,
+findings 28 and 29); physics rays, mesh saving and the two packing flags with no display (the
+Godot specialist's review, on made-up meshes). Not measured: everything else under Verification
+Required below.
 
 ## Decision Makers
 
-The agent team (producer's roadmap, 2026-12-12), answering the owner's question "How will
-levels be build?". The owner may overrule.
+The agent team (producer's roadmap, 2026-12-12), answering two things the owner said that day:
+
+- "How will levels be build?"
+- "Building levels as scipts mean I will have a hard time giving you input and won't be able to
+  hand place or designate spots. Are you sure this is a good base?"
+
+Reviewed by `technical-director` on 2026-12-12: sound with changes, seven blocking findings.
+This revision answers each (Revision History). The owner may overrule any of it.
 
 ## Summary
 
-Every place in the game (a region, a dungeon, a room) needs a way to be made that a team with
-no hand-editing editor can write, review and re-make, and that loads fast and looks like the
-look tests. Each place is written as a script, baked offline (light, collision, navigation) in
-cells, and saved as scene files the game loads; the script is the source and the baked files are
-build output.
+Every place in the game (a region, a dungeon, a room) is made from two committed sources. A
+**layout** says where things are: it is an ordinary scene of marks that the owner can move, add
+and annotate by hand. A **script** says what the ground and the masonry are made of, and builds
+them on the layout's marks. A tool bakes the two into files the game loads. The owner's hands
+are on the layout; the baked files are build output.
 
 ## Engine Compatibility
 
@@ -38,42 +47,61 @@ build output.
 | **Layer** | Foundation |
 | **Knowledge Risk** | HIGH (4.7 is past the model's knowledge; see `VERSION.md`) |
 | **References Consulted** | `docs/engine-reference/godot/VERSION.md`, `modules/rendering.md`, `modules/physics.md`, `breaking-changes.md`, `deprecated-apis.md` |
-| **Post-Cutoff APIs Used** | None known. `ResourceSaver`, `PackedScene`, `ArrayMesh` and `ConcavePolygonShape3D` are pre-4.4 APIs, but the pinned reference does not cover them: NOT SOURCEABLE from `docs/engine-reference/**`. Their behaviour here is taken from the measurement below, not from the reference |
-| **Verification Required** | (1) the bake runs under `--headless` with no display; (2) a saved cell can be loaded on a thread without a hitch; (3) size after compression and vertex quantisation (target: see Performance); (4) the same script baked twice, and on two machines, gives the same pictures; (5) navigation baking over a cell; (6) frame time of a loaded region on the reference machine, which is not named yet |
+| **Post-Cutoff APIs Used** | None known. `ResourceSaver`, `PackedScene`, `ArrayMesh`, `Marker3D`, `Path3D` and `ConcavePolygonShape3D` are pre-4.4 APIs, but the pinned reference does not cover them: NOT SOURCEABLE from `docs/engine-reference/**`. Their behaviour here is taken from the measurements below. The two packing flags that exist in 4.7.2 are `ResourceSaver.FLAG_COMPRESS` and `Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES` (listed from the engine by the Godot specialist's review). `TriangleMesh` (for the light rays) and `Resource.set_scene_unique_id` were reported usable in 4.7.2 by the technical director's review and have not been confirmed by a second run |
+| **Verification Required** | (1) the bake runs under `--headless` with no display: in part (physics rays answer one physics frame after the body is added, and meshes save and load, with no display; the whole bake has not been run that way); (2) a saved cell loads on a thread without a hitch, with its collision, on a real graphics card; (3) size of a place and of a cell after packing, with textures held once outside the cells; (4) the same sources baked twice, and on two machines, give the same pictures; (5) navigation baking across a cell border; (6) no step in light at a cell border (the gorge baked as one piece and as two cells); (7) whether vertex packing rounds a shared edge vertex the same way in two cells; (8) the owner opens a layout in the Godot editor, moves a mark, and sees it in the next build; (9) frame time of a loaded region on the reference machine, which is not named yet |
 
 ## ADR Dependencies
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | None |
-| **Enables** | the ADR on area loading and streaming; the ADR on object identity and saving; the ADR on the rendering path (renderer, internal resolution, the period picture); the ADR on collision and navigation |
-| **Blocks** | Milestone 2 (the walk): epics for the place tool, the first real place and the mountain grey-box |
-| **Ordering Note** | Write the rendering-path ADR next, since the baked light and the unshaded materials depend on it (the look tests ran in the Compatibility renderer, `project.yaml` says Forward+) |
+| **Depends On** | None written yet. The baked light assumes the picture the look tests used (unshaded materials in the Compatibility renderer; `project.yaml` says Forward+), so the rendering-path ADR must be Accepted before this one is |
+| **Enables** | the ADR on area loading and streaming; the ADR on object identity and saving; the ADR on the rendering path; the ADR on collision and navigation |
+| **Blocks** | Milestone 2 (the walk): epics for the place tool, the layout and the owner's marking mode, the first real place and the mountain grey-box |
+| **Ordering Note** | Write the rendering-path ADR next. The saving ADR owns the three kinds of state a placed thing can have (kept for good, reset on rest, lost on unload) and saves from an older world; this record gives it only the ids |
 
 ## Context
 
 ### Problem Statement
 
-The look tests built two places (a court, a gorge) from script and photographed them. The
-game needs thirty or more places, all of that quality, made by a team that works without a
-hand editor, and loaded fast enough to cross a region. How a place is made decides every
-level-facing system.
+The look tests built two places (a court, a gorge) from script and photographed them. The game
+needs thirty or more places of that quality, loaded fast enough to cross a region. The agents
+who build them cannot work a hand editor. The owner can, and must be able to say where things
+go without writing code. How a place is made decides every level-facing system.
 
 ### Current State
 
 `prototypes/look-test-room/` builds a place at start-up: a script describes the geometry into a
 builder (`soup.gd`), a bake casts rays through the physics engine for sun and sky light into the
-vertices, and nodes are created. The gorge takes 12.1 s to build (98,382 triangles) in the
+vertices, and nodes are created. The gorge takes 11 to 12 s to build (98,382 triangles) in the
 agents' container. Prototype code is never migrated; it is rewritten to production standards
 (`.claude/rules/prototype-code.md`).
 
-Measured on 2026-12-12 (README finding 28): the same place saved as one binary scene is 23.9 MB,
-loads in 192 ms, instances in 68 ms, and the nine views from it match the built place to a mean
-of 0.8 to 1.1 in 255 with no pixel off by more than 12.
+Measured on 2026-12-12, software GL, agents' container:
+
+- **Saving and loading (finding 28).** The gorge saved as one binary scene is 21.4 MB: 21 meshes,
+  and 24 textures (12.4 MiB before packing) held inside the file. It loads in 34 to 37 ms over
+  three runs. The nine views from it match the built place to a mean of 0.9 to 1.2 in 255 with no
+  pixel off by more than 12. An earlier figure of 23.9 MB and 192 ms is withdrawn: that file
+  still held the bake's physics bodies.
+- **A hand-edited layout (finding 29).** With positions read from a scene of named marks: the
+  same layout built twice gives identical pictures; one tree mark moved 5 m changes 0.2 to 0.7%
+  of the pixels in the views that see it and nothing elsewhere; the keep's mark moved 28 m moves
+  the keep, the rise under it and its road. This held only once each part drew its random
+  numbers from a seed of its own name.
+- **Packing (the Godot specialist's measurement, on a made-up mesh of 33,282 triangles, not on
+  the gorge).** Unpacked, a triangle costs 96 bytes. `FLAG_COMPRESS` on the file made it 2.3
+  times smaller, `ARRAY_FLAG_COMPRESS_ATTRIBUTES` on the mesh 37% smaller, both together 2.85
+  times. The made-up mesh had random colours, so real places will differ. A mesh packed with
+  the second flag and no normals cannot be read back as vertices.
+- **Size of the place (the technical director's measurement, not repeated).** With its far
+  ground the gorge spans 1200 by 768 by 185 m. Cut into 64 m squares that is 156 cells with
+  something in them; the middle one holds 68 triangles and the busiest 24,613.
 
 ### Constraints
 
-- No hand-editing editor session is available to the team; every asset is made by script or tool.
+- The agents have no hand-editing editor session; what they make is made by script or tool.
+- The owner can run the Godot editor and the game on their own machine. Which machine is not
+  known, and nothing has been tried there.
 - The look is baked light on unshaded materials (art bible); a place without the bake looks wrong.
 - Saves must recognise an object after a place is re-baked (`design/gdd/systems-index.md`, system 26).
 - A hobby project: build time and disk are cheap, the owner's attention is not.
@@ -81,171 +109,323 @@ of 0.8 to 1.1 in 255 with no pixel off by more than 12.
 
 ### Requirements
 
-- A place can be changed by changing a number in its script and baking again.
-- A baked place loads in well under a second per cell and does not hitch the frame on a thread.
+- The owner can move, add, remove and annotate things in a place by hand, without code.
+- A hand edit changes what it touches and nothing else.
+- A place can be changed by changing its script or its layout and baking again.
+- A baked place loads in well under a second and does not hitch the frame.
 - Collision and navigation come from the same geometry as the picture.
 - Creatures, shrines, doors and pickups are not part of the baked picture and have stable ids.
-- The bake is repeatable: same script and seed, same result.
+- The bake is repeatable: same sources, same result.
 
 ## Decision
 
-1. **A place is a script.** Each place is `tools/places/<place_name>/place.gd`: it fills a
-   production builder (rewritten from the prototype's `soup.gd`) with terrain, walls, arches,
-   trees and water. It has a fixed seed. The script is the source of the place.
-2. **A place is a grid of cells.** Cells are squares of about 64 m on a side. The cell is the unit of
-   baking, collision, navigation, occlusion and loading. Cells share their edge vertices so seams
-   do not open. A place with one cell is allowed.
-3. **A tool bakes it.** `tools/bake_place.gd`, run headless by `tools/bake_all.sh`, runs the
-   script, bakes sun and sky light into the vertices (the prototype's method), and saves for each
-   cell: a binary scene `.scn` (meshes and materials), a trimesh collision resource, and a
-   navigation mesh. Output goes to `assets/baked/<place_name>/<cell>/`.
-4. **Baked output is build output, not source.** `assets/baked/` is git-ignored. The bake runs in
-   the export and in CI, and once on a fresh checkout. The only things committed are the script,
-   the builder, the tool and the placements.
-5. **Placements are data, not geometry.** Creatures, shrines, doors, pickups and triggers are
-   entries in `assets/places/<place_name>/placements.tres` (one `Resource` per place), each with a
-   stable string id authored in the script (`"gorge/shrine/head_of_the_fall"`), never an index.
-   Saving (system 27) and world state (system 26) refer to ids. Re-baking never changes an id.
-6. **No hand edits to baked files.** A change is a change to the script or a placement.
-7. **The runtime never runs a place script.** The game loads cells. The area-loading ADR decides
-   which cells are in memory and when.
+1. **A place has two sources.** The layout says where; the script says what. Both are committed
+   text. Nothing else is a source.
+2. **The layout is a scene the owner edits by hand.** `assets/places/<place_name>/layout.tscn`
+   is an ordinary Godot scene. It holds:
+   - **anchors**: a named mark for every landmark (a bridge foot, a gate, a tower, a stair);
+   - **lines**: a drawn path for anything long (a road, a wall, a stream);
+   - **placements**: a mark for each creature, shrine, door, pickup and trigger, with its kind,
+     its id and its settings;
+   - **notes**: a mark with words on it, for "something should happen here". The bake builds
+     nothing from a note and lists every note in its report, so nothing asked for is lost;
+   - **knobs**: the numbers of the place that a person may want to change (how high, how wide,
+     how ruined), shown as fields on the layout's root.
+   In the editor the baked place is shown under the marks, and that preview is never saved into
+   the layout.
+3. **The script builds on the layout.** Each place is `tools/places/<place_name>/place.gd`. It
+   fills a production builder (rewritten from the prototype's `soup.gd`) with terrain, walls,
+   arches, trees and water. It asks the layout for every position a person may want to move and
+   holds no such number itself. A mark the script needs and cannot find fails the bake by name.
+   Marks are set on the ground by the bake; a mark over nothing fails the bake by name.
+4. **The owner has three ways in, and all three end in the layout.**
+   - **In the editor.** Open the layout, drag a mark, save.
+   - **In the game.** Every build that is not a release has a marking mode: free flight, a line
+     that says where the eye is (place, map square, nearest anchor), a key that marks the spot
+     looked at with a typed note and a picture, and a key that puts a thing of a chosen kind
+     there. Marks go to a file and to the clipboard. `tools/apply_marks.gd` writes them into the
+     layout as notes and placements.
+   - **On the map.** Every bake writes a picture of the place from straight above with a
+     lettered grid and the marks drawn on it. The owner names a square, or draws on the picture,
+     and the team moves the mark.
+5. **Chance is keyed by name.** Every part of a place, and every thing placed by hand, draws
+   its random numbers from a seed made of the place's seed and its own name. No stream of
+   random numbers runs through a whole script.
+6. **Light is baked over the whole place, then the place is cut into cells.** Sun and sky light
+   and the smoothing of normals see every occluder within the longest ray (90 m in the
+   prototype), whatever cell it is in. Then each triangle goes to the cell its middle lies in;
+   no triangle is cut. All cells pack their vertices from one origin. The cell is the unit of
+   output, loading, collision and navigation. It is not the unit of light. The size of a cell
+   (64 m to start) and whether far ground is kept as cells at all are settled in Milestone 2
+   from measurement.
+7. **A tool bakes it.** `tools/bake_place.gd`, run headless by `tools/bake_all.sh`, one process
+   per place, writes to `assets/baked/<place_name>/`: for each cell a binary scene of meshes, a
+   collision shape and a navigation mesh; a manifest (engine version, tool version, a hash of
+   each source); the map picture; and a report (triangles, light samples, size and time per
+   cell, every note). A cell scene holds no script, no physics body and no texture: materials
+   and textures are shared files held once.
+8. **What moves or changes is a part.** The builder has `part(id)`. Geometry made under a part
+   (a lift, a gate, a wall that opens) is baked where it stands and saved as its own scene with
+   its own collision, and is left out of the cell's mesh, collision and navigation. A part's id
+   is a placement id.
+9. **Ids are written in the layout and kept by a list.** A placement's id is a string a person
+   or the team writes once (`"gorge/shrine/head_of_the_fall"`), never an index and never the
+   mark's position. `assets/places/<place_name>/ids.txt` is committed and lists every id ever
+   used, with those retired. The bake fails on a duplicate id, a missing id, an id not in the
+   list, and a retired id used again. Things made while playing (drops, summoned creatures)
+   take ids derived from what made them.
+10. **Baked output is build output, not source.** `assets/baked/` is git-ignored. The bake runs
+    in the export, in CI and once on a fresh checkout. Nobody edits a baked file by hand.
+11. **The runtime never runs a place script.** The game loads cells, parts and the layout's
+    placements. The area-loading ADR decides which are in memory and when.
 
 ### Architecture Diagram
 
 ```
-tools/places/<name>/place.gd  --run by-->  tools/bake_place.gd (headless)
-        |  fills                                  |  rays: sun and sky light into vertices
-        v                                         v
- production builder  ------------------>  assets/baked/<name>/<cell>/
- (terrain, walls, trees, water)             cell.scn  collision.res  nav.res
-                                                  ^
-assets/places/<name>/placements.tres -------------+--- loaded with the cell
-   (creatures, shrines, doors; stable ids)
+ the owner                                the team
+    |  editor / marking mode / map           |  writes
+    v                                        v
+assets/places/<name>/layout.tscn      tools/places/<name>/place.gd
+ (anchors, lines, placements,          (terrain, walls, trees, water,
+  notes, knobs)        \                 parts; no positions of its own)
+                        \                  /
+                         v                v
+                     tools/bake_place.gd (headless)
+                      light over the whole place, then cut into cells
+                                  |
+                                  v
+                     assets/baked/<name>/        (build output, not committed)
+                       <cell>/cell.scn  collision.res  nav.res
+                       parts/<id>.scn   manifest   map.jpg   report
+                                  |
+                                  v
+                               the game  (loads cells, parts and placements)
 ```
 
 ### Key Interfaces
 
-- `PlaceScript.build(builder: PlaceBuilder) -> void`: the one method a place script implements.
+- `PlaceScript.build(builder: PlaceBuilder, layout: PlaceLayout) -> void`: the one method a
+  place script implements.
+- `PlaceLayout`: `anchor(name) -> Transform3D`, `line(name) -> PackedVector3Array`,
+  `knob(name) -> float`, `placements() -> Array[Placement]`, `notes() -> Array[Note]`.
 - `PlaceBuilder`: the calls the prototype's `Soup` already has (quad, wall, lump, tube_path,
-  card, sprite and the rest), rewritten typed and documented.
+  card, sprite and the rest), rewritten typed and documented, plus `part(id)` and
+  `seed_for(name) -> int`.
 - `PlaceCell` (the loaded cell): `cell_id: String`, `bounds: AABB`, `scene: PackedScene`,
   `collision: Shape3D`, `navigation: NavigationMesh`.
 - `Placement`: `id: String`, `kind: StringName`, `transform: Transform3D`, `data: Dictionary`.
 
 ### Implementation Guidelines
 
-- The bake **must** be deterministic: seeded noise, no `randf()` without a seed, no dependence
-  on frame time.
-- A cell scene **must** carry no script and no node that the runtime has to build.
-- Ground that the party can stand on **must** appear in the collision resource with the same
-  triangles as the picture, so a fall's height (design: party movement and camera, hits damage
-  and defence) is measured against what the player sees.
+- A place script **must not** hold a position for anything listed in its layout, and **must**
+  take every random number from `seed_for`.
+- The bake **must** be deterministic: no `randf()` without a keyed seed, no dependence on frame
+  time or on the order files are found in.
+- A cell scene **must** carry no script, no physics body, no texture, and no node that the
+  runtime has to build.
+- Ground the party can stand on **must** appear in the collision shape with the same triangles
+  as the picture, so a fall's height is measured against what the player sees.
 - A placement id **must never** be reused for a different object, and **must never** change when
-  a place is re-baked.
-- Nobody **must** edit a baked file by hand; the bake overwrites it.
-- Baking **must** print a report (triangles, light samples, size per cell) so growth is seen.
+  a place is re-baked or a mark is moved.
+- The bake **must not** write to a layout. Only a person, or `apply_marks` at a person's word,
+  changes one.
+- Baking **must** print its report, so growth is seen and no note is dropped.
+- Collision and navigation **must** be made from the builder's own triangles, never read back
+  from a saved mesh: a packed mesh without normals gives no vertices back.
+- The bake tool **must** end with a failing exit code on any error, and `bake_all.sh` **must**
+  run each bake under a time limit: a script error in a headless Godot script leaves the
+  process running.
+- If the bake casts rays through the physics server, it **must** wait two physics frames after
+  adding its bodies (a ray on the same frame hits nothing), and the record of the bake **must**
+  name the physics engine that answered.
+- A cell's shaders **must** be warmed before the cell is shown, so the first sight of it does
+  not stall.
 
 ## Alternatives Considered
 
-### Alternative 1: Hand-made scenes in the Godot editor
-- **Description**: Build each place in the editor with a kit of pieces.
-- **Pros**: Direct; the engine's own tools; no new tool to write.
-- **Cons**: The team has no editor session; hand placement is not reviewable as text; the bake
-  of light into vertices would still be needed; the look tests show the quality comes from the
-  script's control of every vertex.
-- **Estimated Effort**: Lower to start, much higher per place.
-- **Rejection Reason**: Not possible for this team, and slower per place.
+### Alternative 1: Places written only as scripts (this record's first form)
+- **Description**: Positions are numbers in the place script; placements are a data file with
+  ids written by the script.
+- **Pros**: One source; least to build.
+- **Cons**: The owner has no way to move or place anything, and can only describe a spot in
+  words. One stream of random numbers means any change reshuffles the place.
+- **Rejection Reason**: The owner's objection of 2026-12-12, which is right.
 
-### Alternative 2: Build every place at run time, as the look test does
+### Alternative 2: Hand-made scenes in the Godot editor
+- **Description**: Model each place by hand in the editor, from a kit or from scratch.
+- **Pros**: Direct; the engine's own tools; the owner sees exactly what they make.
+- **Cons**: The agents cannot work the editor, so the owner would model thirty places alone;
+  the baked vertex light would still need a tool; the look tests' quality comes from the
+  script's control of every vertex.
+- **Estimated Effort**: Lower to start, far higher per place, and all of it the owner's.
+- **Rejection Reason**: Rejected for the shapes. Adopted for the layout: where things stand is
+  edited by hand in the editor.
+
+### Alternative 3: Build every place at run time, as the look test does
 - **Description**: Run the place script when the player arrives.
 - **Pros**: No tool, no saved files.
-- **Cons**: 12 s per place measured, much more for a region; a stall at every crossing; the bake
-  uses the physics server on the main thread.
-- **Estimated Effort**: Lowest.
+- **Cons**: 12 s per place measured, much more for a region; a stall at every crossing.
 - **Rejection Reason**: Fails the load-time requirement by two orders of magnitude.
 
-### Alternative 3: A modular kit of hand-modelled pieces placed by script
-- **Description**: Model walls, arches and towers once as scenes; the place script only places them.
-- **Pros**: Cheap per place; consistent.
-- **Cons**: Kit pieces need an art source that does not exist (models are an open question in
-  the concept); repeated pieces read as repeated (the ivy decal verdict, the cliff tile repeat);
-  the look tests' walls grow out of terrain at every point, which a kit cannot do.
-- **Estimated Effort**: Higher up front (the kit), lower per place.
-- **Rejection Reason**: Cannot make the look. May be added later for props (doors, chests, banners)
-  placed through placements.
+### Alternative 4: A modular kit of hand-modelled pieces placed by script or by hand
+- **Description**: Model walls, arches and towers once as scenes; a place only places them.
+- **Pros**: Cheap per place; consistent; a person can place a piece like any other mark.
+- **Cons**: Kit pieces need an art source that does not exist yet (models are an open question
+  in the concept); repeated pieces read as repeated (the ivy decal verdict, the cliff tile
+  repeat); the look tests' walls grow out of the rock at every point, which a kit cannot do.
+- **Rejection Reason**: Cannot make the look for ground and masonry. Kept open for props
+  (doors, chests, banners, statues): a modelled piece is placed through a placement.
 
-### Alternative 4: Godot's own lightmap baking over hand-built geometry
+### Alternative 5: Godot's own lightmap baking over hand-built geometry
 - **Description**: Use `LightmapGI` for the light.
 - **Pros**: Built in; supports bounce light.
-- **Cons**: Needs UV2 lightmap atlases and an editor bake; the look is vertex light on unshaded
+- **Cons**: Needs lightmap atlases and an editor bake; the look is vertex light on unshaded
   materials, which the prototype proved; not covered by the pinned reference.
-- **Estimated Effort**: Unknown.
 - **Rejection Reason**: Not needed for the chosen look. Revisit if a place needs bounce the
   vertex bake cannot give.
 
 ## Consequences
 
 ### Positive
-- A place is text: reviewable, diffable, changed by a number and re-baked.
-- Load is fast (0.19 s plus 0.07 s measured for a 24 MB cell on software GL).
+- The owner can move, add, remove and annotate by hand, in the editor or from inside the game,
+  and a hand edit stays where it was made.
+- A place is still text: both sources are reviewable and diffable.
 - The picture, the collision and the navigation cannot disagree, since one geometry makes all three.
 - Placements with stable ids give saving something to hold on to.
+- A request about a place can be pinned to a spot, with a picture, where before it was a sentence.
 
 ### Negative
-- A tool and a builder must be written and kept (a full milestone's work in Milestone 2).
-- Nothing can be sculpted by hand; touch-ups are script changes.
-- A fresh checkout must bake before it can run (a few minutes for the whole game, a few seconds per place).
-- The baked size, 24 MB for a gorge uncompressed, is too large as it stands.
+- The owner still cannot sculpt. The shape of a cliff or a wall is changed by asking, or by a
+  knob where it is a number. What the owner does by hand is place and point.
+- More to build: a builder, a bake tool, the layout's mark types, the marking mode, the map and
+  `apply_marks`. Milestone 2 carries them.
+- Using the editor or the marking mode needs the project and Godot, or a build, on the owner's
+  machine, and a way for the changed file to come back. Neither has been tried.
+- A fresh checkout must bake before it can run.
+- Two sources can fall out of step: a script that asks for a mark the layout has lost. The
+  bake fails by name when it happens.
 
 ### Neutral
 - Baked scenes are ordinary Godot scenes and open in the editor for inspection.
+- Things that the place cannot do by design: felled trees, ground that collapses, light that
+  changes with the hour. The art bible's fixed light agrees with this.
 
 ## Risks
-- **Size.** Mitigation: compression and vertex quantisation are required before Milestone 2 ends,
-  and a size per cell is reported by every bake.
-- **The bake may not run headless**, since it uses the physics server and the builder creates
-  nodes. Mitigation: verification item 1, first task of Milestone 2; fallback: bake under the
-  virtual display the look tests already use.
-- **Two machines may bake different light.** Mitigation: seeds, a picture comparison in CI.
-- **Streaming hitches.** Mitigation: the area-loading ADR; cells load on a thread; measured first.
-- **Script growth.** Place scripts of 1000 lines (the gorge is 1029) are hard to review.
+- **The owner does not take to the editor.** Mitigation: the marking mode and the map need no
+  editor, and are built first.
+- **The round trip is clumsy** (the owner's file must reach the repository). Mitigation: marks
+  are plain text that can be pasted into a conversation; decided with "how the owner runs a
+  build" in the roadmap.
+- **Size.** 21.4 MB for the gorge with its textures inside. Mitigation: textures held once
+  outside; packing measured in Milestone 2; size reported by every bake.
+- **The bake may not run headless**, since it uses the physics server for its rays.
+  Mitigation: verification item 1, first task of Milestone 2; the review proposes casting rays
+  against a `TriangleMesh`, which needs no physics server (reported at 1.9 million 90 m rays in
+  4.4 s headless; to be confirmed).
+- **Two machines may bake different light.** Mitigation: keyed seeds; compare mesh data, not
+  files (saved scenes carry random ids inside them); a picture comparison in CI.
+- **Light steps at cell borders.** Mitigation: decision 6 and verification item 6.
+- **Streaming hitches.** Loading on a thread has not been tried at all, and figures from
+  software GL in the Compatibility renderer say nothing about a real card or Forward+.
+  Mitigation: the area-loading ADR; measured first, on a real graphics card.
+- **Packing costs precision.** Packed texture coordinates lose precision as their values grow,
+  and packed positions may round a shared edge differently in two cells. Mitigation:
+  verification item 7; keep texture coordinates small per surface.
+- **The baked folder may be left out of an export**, since it is git-ignored. Not checked.
+  Mitigation: checked when the first build is exported in Milestone 1.
+- **Script growth.** Place scripts of 1000 lines (the gorge is about 1100) are hard to review.
   Mitigation: the builder gains named parts (a bridge, a tower) used across places.
+- **Navigation at borders.** A cell's navigation mesh shrinks at its own edge unless it is baked
+  with its neighbours' ground. Mitigation: verification item 5; the collision and navigation ADR
+  also owns ground kinds for footfalls, water, links and blockers, which are not decided here.
 
 ## GDD Requirements Addressed
 
 | GDD System | Requirement | How This ADR Addresses It |
 |------------|-------------|--------------------------|
-| game-concept.md | Pillar 5, a 1999 showpiece; the look tests' picture | The baked light and the script's control of every vertex are the look |
-| game-flow.md | A Loading mode that blocks the world until a place is ready | Cells are the unit of loading; a baked cell loads in a fraction of a second |
-| party-movement-and-camera.md | Ground the party stands on, falls measured by height | Collision comes from the visible triangles |
-| hits-damage-and-defence.md | Fall damage from height | The same collision resource gives the height under the party |
+| design/art/art-bible.md | The place owns the light; baked light on unshaded materials | Light is baked into the vertices over the whole place |
+| game-flow.md | A Loading mode that blocks the world until a place is ready | Cells are the unit of loading. Whether a crossing is seamless is system 3's and the area-loading ADR's, not decided here |
+| party-movement-and-camera.md | Ground the party stands on, falls measured by height | Collision comes from the visible triangles. Ground kind for footfalls is left to the collision ADR |
+| hits-damage-and-defence.md | Fall damage from height | The same collision gives the height under the party |
 | creature-behaviour.md | Creatures walk and path on ground | A navigation mesh per cell from the same geometry (verification item 5) |
-| systems-index.md, systems 26 and 27 | Objects keep identity through an edit of the world; saves survive it | Placements carry stable authored ids; re-baking never changes them |
+| systems-index.md, systems 26 and 27 | Objects keep identity through an edit of the world; saves survive it | Ids are written once, listed, never reused, and survive a moved mark and a re-bake |
+| game-concept.md, Milestone 4 content | A lift, a far-side gate, shortcuts that open | Parts: geometry baked where it stands and kept out of the cell |
 
 ## Performance Implications
-- **CPU**: building happens in the tool, not in the game. At run time a cell instance is 68 ms measured.
-- **Memory**: 24 MB per gorge-sized cell as saved; a target of 5 MB per 64 m cell after compression
-  is set here and confirmed by the Milestone 2 measurement.
-- **Load Time**: 192 ms to load a 24 MB cell on software GL.
+- **CPU**: building happens in the tool, not in the game.
+- **Memory and size**: no figure is promised here. The earlier target of 5 MB per cell is
+  withdrawn: it read the whole gorge as one cell. Milestone 2 sets a budget per place and a
+  budget per cell from the first real bake, with textures counted once.
+- **Load Time**: 34 to 37 ms for the whole gorge as one file on software GL, with no collision.
+  The cost of collision per cell is not measured.
+- **Draw calls**: the gorge has 21 material surfaces; cut into cells that is up to 21 per cell
+  in view. Counted in Milestone 2.
+- **Bake Time**: 11 to 12 s for the gorge. No figure for the whole game is promised; each bake
+  reports its time per place.
 - **Network**: not applicable.
 
 ## Migration Plan
 
 The prototype is not migrated: `soup.gd` and `gorge.gd` are rewritten to production standards
-under `tools/` when Milestone 2 begins, and the gorge is the first place made through the real
-tool, compared against the kept pictures.
+under `tools/` when Milestone 2 begins. Order of proof in Milestone 2:
 
-**Rollback plan**: if baking proves unreliable, keep the script but bake once and commit
-compressed cells (Git LFS is not available here, so this would need another store).
+1. the headless bake with light over the whole place, the cut into cells and the two-cell seam test;
+2. the layout, the map and the marking mode, with the gorge's landmarks on anchors;
+3. shared materials and the manifest;
+4. one part (a lift);
+5. a cell loaded on a thread with its collision, on a real graphics card;
+6. navigation across a cell border;
+7. size and packing.
+
+The gorge is the first place made through the real tool, compared against the kept pictures.
+
+**Rollback plan**: if baking on every checkout proves unreliable, bake once per release and keep
+the baked cells with the release's files. There is no store for them in the repository (Git LFS
+is not available here), so this would need one.
 
 ## Validation Criteria
+- The owner moves a landmark and places a thing by each of the three ways, and sees both in the
+  next build.
+- A mark moved changes only the views that see it; the same sources baked twice match exactly.
 - The gorge, made through the real tool, matches the kept views (mean difference under 2 in 255).
-- A cell loads in under 250 ms and does not drop a frame when loaded on a thread.
+- The gorge baked as one piece and as two cells shows no step in light at the border.
+- A cell loads without dropping a frame when loaded on a thread.
 - A fall from the bridge deck costs what the visible height says.
-- A placement id survives a change to its place script and a re-bake.
-- A fresh checkout bakes the whole game in under ten minutes.
+- A placement id survives a moved mark, a changed script and a re-bake; a reused id fails the bake.
 
 ## Related
-- `prototypes/look-test-room/README.md`, finding 28; `main.gd` (`--export`, `--load`)
-- `design/art/art-bible.md`; `design/gdd/systems-index.md` (systems 3, 26, 27)
+- `prototypes/look-test-room/README.md`, findings 28 and 29; `main.gd` (`--export`, `--load`,
+  `--layout`); `layouts/gorge.tscn`; `shots/20_layout_before_after.jpg`, `shots/21_map_gorge_grid.jpg`
+- `design/art/art-bible.md`; `design/gdd/systems-index.md` (systems 3, 26, 27, 47)
 - `production/roadmap.md`, Milestones 1 and 2
+
+## Revision History
+
+**2026-12-12, second form.** Two inputs on the day the record was written.
+
+The owner objected that places written only as scripts leave them unable to give input, place by
+hand or designate spots. Decisions 1 to 4 are the answer: a hand-edited layout, and three ways
+into it. Tried in the prototype first (finding 29).
+
+The technical director's review found seven blocking faults. Where each is answered:
+
+| Finding | Answer |
+|---|---|
+| Light was baked per cell, so shadows and edge colours would break at borders | Decision 6; verification item 6 |
+| "Cells share edge vertices" did not follow from the builder | Decision 6: triangles go to a cell whole; one origin for packing; verification item 7 |
+| Sizes and times mixed up a place and a cell | Current State and Performance: figures restated per place, the per-cell target withdrawn |
+| The saved scene held its textures and the bake's physics bodies | Finding 28 corrected and re-measured; decision 7 |
+| Ids had no owner and no check; one random stream reshuffled a place on any change | Decisions 5 and 9 |
+| Nothing for geometry that moves or changes | Decision 8 |
+| The owner's objection | Decisions 1 to 4 |
+
+Its advisory findings are taken into Risks, Verification Required, Performance and the ordering
+note. Left to other records: the kinds of saved state (saving ADR), navigation links, blockers
+and ground kinds (collision and navigation ADR), far versions of cells (area-loading ADR).
+
+The Godot specialist's review (same day) tested physics rays and mesh packing with no display
+and ran out of turns before threaded loading, collision and navigation. Taken in: the real
+names of the packing flags and what they saved on a made-up mesh; that a packed mesh cannot be
+read back, so collision is made from the builder's triangles; the wait after adding physics
+bodies; that a failed headless script does not quit; and that Last Verified claimed more than
+was measured, which is now stated item by item.

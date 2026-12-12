@@ -1,0 +1,21 @@
+; PROTOTYPE - NOT FOR PRODUCTION
+[gd_scene format=3]
+
+[node name="GorgeLayout" type="Node3D"]
+editor_description = "PROTOTYPE - NOT FOR PRODUCTION. The gorge's layout: marks a person moves by hand in the Godot editor. The look test reads where each mark is (run with -- --place gorge --layout res://layouts/gorge.tscn). keep: where the keep stands. poplar_*: a poplar. tree_*: a broad tree. Add a mark by duplicating one and renaming it."
+
+[node name="keep" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, -47)
+gizmo_extents = 6.0
+
+[node name="poplar_gate_east" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.6, 0, -29.5)
+gizmo_extents = 2.0
+
+[node name="poplar_gate_east_2" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.6, 0, -32.5)
+gizmo_extents = 2.0
+
+[node name="poplar_gate_west" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.4, 0, -30)
+gizmo_extents = 2.0

@@ -121,6 +121,25 @@ Add `--bare` after `--shots <output directory>` to leave the leaf sprays out and
 save two more views from straight above. That shows the baked light on the ground,
 which the crowns otherwise hide.
 
+The gorge's views now include `map_gorge`: the place from straight above, north at
+the top, 200 m from top to bottom, leaves hidden, saved at 1920x1080. `shots/21_map_gorge_grid.jpg`
+is that view with a lettered 10 m grid and the layout's marks drawn over it.
+
+Build the gorge from the hand-edited layout (finding 29), so that moving a mark in
+`layouts/gorge.tscn` and running again moves the thing that stands on it:
+
+```sh
+godot --path prototypes/look-test-room -- --place gorge --layout res://layouts/gorge.tscn
+```
+
+The layout is an ordinary scene and opens in the Godot editor (`godot --path
+prototypes/look-test-room --editor`, then open `layouts/gorge.tscn`). It holds
+only the marks: the place is not shown around them yet.
+
+Save the built gorge as one scene file, or show a saved one without building
+(finding 28): `-- --place gorge --export <file.scn>` and `-- --place gorge --load
+<file.scn>`.
+
 Rebuild the textures from their photo sources (Python 3 with numpy and Pillow;
 the sources are listed in `textures/SOURCES.md` and are not kept in the repository):
 
@@ -141,7 +160,8 @@ The size of the picture is one constant, `INTERNAL` in `main.gd`.
 | `shaders/` | Eight unshaded shaders (baked surfaces, blended surfaces, cut-out cards, leaf sprays, water, falling water, sky, fire glow) and two shared pieces: haze with lit air and low mist (`env_haze.gdshaderinc`) and sun flecks (`env_dapple.gdshaderinc`) |
 | `tools/textures.py` | Turns photo colour maps into the tiles, cut-outs and sky: scales and grades the tiles, and composes leaf sprays, ivy, bracken and grass from single photographed leaves |
 | `textures/` | The 30 textures the two places load |
-| `shots/` | The latest rendered views |
+| `layouts/gorge.tscn` | The gorge's layout: marks a person can move by hand (the keep, single trees). Read only with `--layout` |
+| `shots/` | The latest rendered views, and two pictures for finding 29: `20_layout_before_after.jpg` and `21_map_gorge_grid.jpg` |
 
 ## Status
 
@@ -423,15 +443,52 @@ slopes of boards 7 cm thick on a ridge pole and rafters, and the well has a shaf
     `-- --place gorge --export <file.scn>` builds the gorge as before and saves
     everything but the camera as one binary scene; `-- --place gorge --load
     <file.scn>` shows that file without building or baking. Measured in the
-    agents' container (software GL): building and baking took 12.1 s; the saved
-    scene is 23.9 MB (98,382 triangles, uncompressed, textures embedded) and loads
-    in 192 ms and instances in 68 ms. The nine views taken from the loaded scene
-    differ from the kept pictures by a mean of 0.8 to 1.1 in 255, with no pixel
-    off by more than 12, which is JPEG noise: the baked light and every material
-    survive the save. Not done: collision (the bake's physics bodies are thrown
-    away, a real place needs its own), compression (`FLAG_COMPRESS` and
-    quantised vertex data should cut 24 MB by a few times), streaming, and a
-    place made of parts that can be re-baked one at a time.
+    agents' container (software GL): building and baking took 11.3 to 12.2 s.
+    The saved scene is 21.4 MB (98,382 triangles in 21 meshes, uncompressed; 24
+    textures, 12.4 MiB before packing, are held inside the file). It loads in 34
+    to 37 ms and instances in under 1 ms, over three runs. The nine views taken
+    from the loaded scene differ from the kept pictures by a mean of 0.9 to 1.2
+    in 255, with no pixel off by more than 12, which is JPEG noise: the baked
+    light and every material survive the save.
+    **Corrected the same day.** The first measurement gave 23.9 MB, 192 ms to
+    load and 68 ms to instance. The technical director's review of ADR-0001 found
+    that file still held the bake's two physics bodies and their 914 shapes,
+    because they were let go at the end of the frame and the save ran before
+    that. Counting the nodes of the file confirmed it. The bodies are now let go
+    before the save, and the first figures are withdrawn.
+    Not done: collision (a real place needs its own), textures and materials kept
+    once outside the place's file, compression, streaming, and a place made of
+    parts that can be re-baked one at a time.
+29. **A place can take its positions from a file a person moves things in by
+    hand.** Added 2026-12-12 after the owner's objection to places written only
+    as scripts: "Building levels as scipts mean I will have a hard time giving
+    you input and won't be able to hand place or designate spots."
+    `layouts/gorge.tscn` is an ordinary scene of named marks. With `--layout`
+    the keep stands where the `keep` mark is, the rise it stands on and the end
+    of the road to its door go with it, and each `poplar_*` or `tree_*` mark
+    grows that tree. Measured over the nine views and the map:
+    - with no layout the gorge is as it was (mean 0.9 to 1.2 against the kept
+      pictures, no pixel off by more than 12);
+    - the same layout built twice gives the same pictures to the pixel (0.00);
+    - one poplar mark moved 5 m changes 0.2 to 0.7% of the pixels in the three
+      views that see it and under 0.01% in the other six and the map;
+    - the keep mark moved 28 m east with two tree marks added moves the keep,
+      its rise and its road, and grows the two trees
+      (`shots/20_layout_before_after.jpg`).
+    Two things made a hand edit stay where it was made. Every part of the place
+    draws its chances from a seed of its own name, and each try at a tree in the
+    north wood from a seed of its number, where before one stream ran through the
+    whole script and moving anything reshuffled every tree after it. And what is
+    put down by hand is built last, from a seed of its mark's name, so it looks
+    the same wherever it is moved to. Because of the new seeds the gorge built
+    from the layout is not tree for tree the kept gorge (97,888 triangles
+    against 98,382).
+    Not done: the layout was written and changed as text here, and nobody has
+    opened it in the Godot editor; it shows only the marks, not the place around
+    them; a mark says where and not which way or how large; the road is not a
+    line drawn in the layout; nothing can be marked from inside the walk. The map
+    is pale from the haze at that height and its contrast is stretched in
+    `21_map_gorge_grid.jpg`.
 
 ## Known rough spots
 
