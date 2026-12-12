@@ -866,16 +866,25 @@ What was not known until measured on 2026-12-12:
       loudly instead of quietly breaking the colouring. By the mask rule, a light carries room
       X's layer when it stands in X, or when it stands in a room P joined to X by an opening o
       and is within its reach, so within R, of o. Let d(A, B) be the least straight-line
-      distance between two things (a room's boxes, an opening's rectangle), through walls.
+      distance between two things (a room's boxes, an opening's rectangle), through walls,
+      always with the plain boxes. Let S be `room_box_slack`, ADR-0001's bake figure (0.5 m to
+      start). The rule rests on one premise: every surface on Z's layer lies within S of Z's
+      boxes, which ADR-0001's bake enforces by checking every vertex of a lit triangle against
+      its room's boxes grown by S and reporting any beyond it (a mover standing in Z is taken
+      to lie within S of Z's boxes too: its feet are in them, its body is not checked).
       Rooms X and Z may share a layer only if all three hold:
-      (i) d(X, Z) ≥ R;
-      (ii) for every opening o of X into a room P: d(P, Z) ≥ R, or d(o, Z) ≥ 2R;
+      (i) d(X, Z) ≥ R + S;
+      (ii) for every opening o of X into a room P: d(P, Z) ≥ R + S, or d(o, Z) ≥ 2R + S;
       (iii) the same with X and Z swapped.
       Reason: a light carrying X's layer lights everything on that layer within R of it, through
-      walls, and the rest of that layer is Z's surfaces and the movers standing in Z. A light in
-      X is at least R from Z by (i). A light in P is at least R from Z when d(P, Z) ≥ R;
-      otherwise it is within R of o, so at least d(o, Z) − R ≥ R from Z. (iii) does the same
-      for lights carrying Z's layer. No room is special by name: the open air is a room like
+      walls, and the rest of that layer is Z's surfaces and the movers standing in Z, all within
+      S of Z's boxes. A light stands in a room by `room_at`, so inside that room's plain boxes,
+      and an opening's rectangle is exact, so only Z's side takes S, once (not 2S). A light in
+      X is at least R + S from Z's boxes by (i), so at least R from anything on Z's layer. A
+      light in P is the same when d(P, Z) ≥ R + S; otherwise it is within R of o, so at least
+      d(o, Z) − R ≥ R + S from Z's boxes. (iii) does the same for lights carrying Z's layer. A
+      light at a point in no box keeps its last room (Finding the room a point is in) and is
+      not covered by this argument. No room is special by name: the open air is a room like
       any other. The colouring always counts every door as open, so a door shutting never
       changes the layers. The rule is safe, not tight: the exact test is the distance from Z to
       the part of P within R of o, and (ii) stands in for it because boxes and rectangles give
@@ -892,11 +901,11 @@ What was not known until measured on 2026-12-12:
       along the street, 8 m deep and 3 m high, 4 m apart, so one every 12 m. Each has one door,
       1 m wide and 2 m high, in the middle of its street face, opening to the open air, whose
       boxes cover the street and touch every house. Houses i and j are 12|i − j| − 8 m apart:
-      4 m next door, 16 m two along, so (i) holds from two along. For (ii), the open air is 0
-      from every house, so a house's door must be at least 20 m from the other house: 7.5 m
-      next door, 19.5 m two along, 31.5 m three along. So two houses share only when three or
+      4 m next door, 16 m two along, so (i), 10.5 m with S = 0.5 m, holds from two along. For
+      (ii), the open air is 0 from every house, so a house's door must be at least 20.5 m from
+      the other house: 7.5 m next door, 19.5 m two along, 31.5 m three along. So two houses share only when three or
       more apart: three layers for the houses (house i takes i mod 3) and one for the open air,
-      4 in all. The second form's test gave 21, every house a layer of its own and the open air
+      4 in all, the same as without the slack. The second form's test gave 21, every house a layer of its own and the open air
       one more, and failed the bake. Worked out with a short script, not run in the engine.
     - **M4 still holds.** The rule decides only which rooms share a layer; the mask rule and a
       mover's layer are unchanged. M4's three rooms each had a layer of their own, so its
@@ -1755,7 +1764,7 @@ What has and has not been measured is listed once, in Last Verified.
     the open air, R = 10 m: the bake reports the count, 4, and with a light in the open air 1 m
     from house 0's door, the floor of house 3, which shares house 0's layer, changes by 0
     pixels. (b) A fixture that must fail: 19 rooms 2 m across in a block of 5 by 4 (one place
-    empty), with R = 10 m, so every pair is within R: the bake reports 19 and fails the place.
+    empty), with R = 10 m and S = 0.5 m, so every pair is within R + S (7.2 m at most): the bake reports 19 and fails the place.
     Worked out, not run.
 
 ## Review record
@@ -1907,6 +1916,12 @@ ADR-0001's bake checks every grounded triangle's room (Criterion 21 (e)). Decisi
 guideline: cell meshes and baked-style parts cast nothing, mover-style parts cast (no
 criterion said otherwise). Row 10 names ADR-0014. "Lit" means grounded, and a plain surface
 under no room takes the place's haze colour. Not yet reviewed.
+
+Confirming look at ADR-0001 (finding N3), 2026-12-12: the sharing rule's premise, every surface
+on Z's layer within `room_box_slack` (S, 0.5 m) of Z's boxes, is stated and rests on ADR-0001's
+vertex check; the distances become R + S in (i) and in (ii)'s room test and 2R + S in (ii)'s
+opening test, S once because lights stand inside the plain boxes and openings are exact. The
+street still needs 4 layers; Criterion 24's figures do not move. Not yet reviewed.
 
 ## Related
 

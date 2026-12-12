@@ -65,8 +65,8 @@ are build output.
 | **Layer** | Foundation |
 | **Knowledge Risk** | HIGH (4.7 is past the model's knowledge; see `VERSION.md`) |
 | **References Consulted** | `docs/engine-reference/godot/VERSION.md`, `modules/rendering.md`, `modules/physics.md`, `modules/navigation.md`, `breaking-changes.md`, `deprecated-apis.md`; the 4.7.2 class reference from `godot --doctool` (names only, no descriptions); the world-query spike's report |
-| **Post-Cutoff APIs Used** | `@export_tool_button` and typed `Array[...]` exports are 4.4 or older but thinly covered (4.4 came out near the cutoff); the name `@export_tool_button` is in the 4.7.2 reference, its behaviour is not measured. The rest is pre-4.4 and NOT SOURCEABLE from `docs/engine-reference/**`. Every engine name in this record was checked in the 4.7.2 reference; behaviour is taken only from the measurements in Last Verified. `TriangleMesh` exists in 4.7.2; its speed is reported, not confirmed |
-| **Verification Required** | (1) the whole bake headless; (2) a cell loaded on a thread, with collision, on a real card; (3) sizes after packing; (4) the same pictures from two bakes and two machines; (5) navigation across a border on one map, slopes and steps; (6) no light step at a border; (7) packing keeps border vertices, `CUSTOM0` and normals (ADR-0002 Criterion 20); (8) frame time on the reference machine; (9) baked haze against `haze_colour_at()` (Criterion 21); (10) the cost of the cuts and of meshes split by room; (11) the cost of Jolt's face index; (12) the `@tool` root, preview and buttons in the editor. The owner's loop is a Validation Criterion |
+| **Post-Cutoff APIs Used** | `@export_tool_button` (new in 4.4, near the cutoff): measured on 4.7.2 by the technical director, the callable is valid, calls through and carries the hint "Bake this place". `OS.create_process` and `OS.kill` (with `is_process_running`, `get_process_exit_code`): pre-4.4, names checked in the 4.7.2 reference, behaviour not yet measured. Typed `Array[...]` exports are 4.4 or older. The rest is pre-4.4 and NOT SOURCEABLE from `docs/engine-reference/**`. Every engine name in this record was checked in the 4.7.2 reference; behaviour is taken only from the measurements in Last Verified. `TriangleMesh` exists in 4.7.2; its speed is reported, not confirmed |
+| **Verification Required** | (1) the whole bake headless; (2) a cell loaded on a thread, with collision, on a real card; (3) sizes after packing; (4) the same pictures from two bakes and two machines; (5) navigation across a border on one map, slopes and steps; (6) no light step at a border; (7) packing keeps border vertices, `CUSTOM0` and normals (ADR-0002 Criterion 20); (8) frame time on the reference machine; (9) baked haze against `haze_colour_at()` (Criterion 21); (10) the cost of the cuts and of meshes split by room; (11) the face index setting's memory and query time on the gorge (ADR-0010's author, Migration step 1; the setting joins the physics settings Boot's check confirms); (12) the `@tool` root, preview and buttons in the editor. The owner's loop is a Validation Criterion |
 
 > **Note**: Knowledge Risk is HIGH. This record must be validated again if the project moves to
 > another engine version.
@@ -168,10 +168,15 @@ Measured, software GL:
    rectangles included, and holds no such number itself. A mark the script needs and cannot find
    fails the bake by name.
 
-   **Snapping.** A `PlaceMark` with `snap` on is set on the ground: the bake casts one ray from
-   the mark's own position straight down, `snap_reach` long (3 m), against the place's collision
-   (every cell, and every part at its rest transform), and puts the mark at the first surface it
-   hits, keeping its rotation. Nothing within `snap_reach` fails the bake, naming the mark.
+   **Snapping.** A `PlaceMark` with `snap` on is set on the ground: the bake casts a ray straight
+   down from `snap_lift` (0.25 m) above the mark's own position, `snap_reach` long (3 m) below
+   the mark, against the place's collision (every cell, and every part at its rest transform),
+   and puts the mark at the first **up-facing** surface it hits, keeping its rotation. Every
+   shape is two-sided (Decision 14), so the ray could hit a deck's underside from inside; the
+   lift sets a mark that sank a little into a deck on its top, and the bake skips any face whose
+   own winding normal points down, looked up by the hit's `face_index` in the triangles the bake
+   already holds (one lookup a hit), casting on from just below it. Nothing within reach fails
+   the bake, naming the mark.
    `snap` is on by default for placements and off for anchors and notes; the owner turns it off
    for anything hung on a wall, set on a ledge, lit under a bridge or meant to float. The bake
    reports every mark it moved by more than `snap_report` (0.25 m). The snapped position goes
@@ -214,9 +219,12 @@ Measured, software GL:
 
    The bake runs in this order:
    1. The script builds the builder's triangles, each with its room, shader and ground kind.
-   2. **Weld.** Every vertex is put into one vertex table by exact position, so a corner shared
-      by two separately built pieces is one vertex. A vertex lying on another triangle's edge
-      (closer than 1e-5 m, not one of its ends) splits that edge there; the report counts them.
+   2. **Weld.** Every vertex is put into one vertex table; corners from separate builder calls
+      closer than the **weld tolerance** are one vertex. A vertex closer than it to another
+      triangle's edge, and not one of its ends, splits that edge there; the report counts them.
+      Positions are float32 in the standard build and the gorge spans 1200 m, where one float32
+      step is about 6e-5 m (measured by the technical director), so the tolerance is relative:
+      the larger of 1e-5 m and 4 float32 steps at the largest coordinate involved.
    3. **Cut at cell borders.** Every triangle that crosses a square's border is cut along it.
       These are the **builder triangles**. Collision and navigation are made from them and from
       nothing later in this list, so each cell's picture, collision and navigation hold exactly
@@ -225,7 +233,11 @@ Measured, software GL:
    5. Light and `s` are baked at every vertex, over the whole place.
    6. Edges across which `s` changes are split, and light and `s` baked at the new vertices.
    7. The haze colour is written at every vertex (Decision 13).
-   8. Each triangle goes to the square it lies in. Within a cell, triangles are gathered into one
+   8. Each triangle goes to the square it lies in. Squares are half-open, [k x size,
+      (k+1) x size) on x and on z; a triangle lying in a border plane (a wall on x = 64 m) goes
+      by its middle, to one cell only. While only that side is loaded the wall is there; while
+      only the other side is, the `NOT_LOADED` border (architecture § 6.6) guards it. Within a
+      cell, triangles are gathered into one
       mesh per room and shader. All cells pack their vertices from one origin.
 
    Every cut and split, in steps 2 to 6, splits an edge, once, for every triangle on it, and
@@ -311,8 +323,9 @@ Measured, software GL:
 
    `assets/places/<place_name>/ids.txt` is committed. Each line is `<id> <live|retired> <kind>`,
    for every id ever used in the place, marks and parts alike. The bake counts every mark's id and
-   every `part()` id as present, with its kind, and fails, naming the id, when: a mark has no id;
-   two marks or parts share an id; an id is not in the list; an id is retired; a kind differs from
+   every `part()` id as present, with its kind, and fails, naming the mark or id, when a mark that
+   must carry an id has none (every placement, and every anchor a part id is built on through
+   `mark_id()`; a note and a plain anchor carry `""`, as ADR-0003 Decision 4 now says); two marks or parts share an id; an id is not in the list; an id is retired; a kind differs from
    the list's; a live id has neither a mark nor a part; an id does not start with `<place_name>/`;
    an id contains `#`.
 
@@ -347,8 +360,13 @@ Measured, software GL:
     - **A triangle's room against `room_at()`.** The bake runs the game's own `room_at` code at
       every lit triangle's middle moved 0.05 m along its normal, so a wall built once from each
       side is tested inside the room it faces. Another room fails the bake, naming the builder
-      call and both rooms; no room is reported. So a mover and the floor under it never take
-      different rooms.
+      call and both rooms; no room is reported. Every vertex of a lit triangle, moved 0.05 m
+      toward the middle and along the normal, must lie inside its room's boxes grown by
+      `room_box_slack` (a bake figure, 0.5 m to start, kept with the bake's other figures); a
+      vertex beyond it is reported, naming the builder call and the room. So a mover and the
+      floor under it take the same room at every triangle's middle, and no surface of a room
+      reaches more than `room_box_slack` past its boxes; ADR-0002's sharing distances subtract
+      that slack.
     - `opening(room_a, room_b, rect, door)` declares an opening between two rooms or between a
       room and the open air. `rect`: centre c, unit normal n into `room_a`, unit axes u and v in its
       plane, half-sizes a and b; the bake fails when n, u and v are not unit and at right angles
@@ -465,7 +483,7 @@ Measured, software GL:
 
 | Record | Ask |
 |---|---|
-| ADR-0002 | Decision 12: own the opening-distance sharing rule, the open air resolved last by `room_at()`; Decision 6: "every mesh the bake makes casts no shadow" means cells and baked parts; ask row 10: name ADR-0014 |
+| ADR-0002 | Decision 12: own the opening-distance sharing rule, the open air resolved last by `room_at()`, its distances less `room_box_slack`; Decision 6: "every mesh the bake makes casts no shadow" means cells and baked parts; ask row 10: name ADR-0014 |
 | ADR-0010 | Name the body-size classes, the navigation cell size and height, and which class a creature of a given size paths with; the list of ground kinds; collision layers of cells and parts; confirm the sweep's normals and edge removal with back faces on; confirm the border rule with two cells joined on one map |
 | ADR-0008 | Use each cell's probe as the readiness check; say what a cell without collision is; far versions of cells and streaming |
 | ADR-0014 | What a figure and a see-through card are lit by; if it needs the bake to write something, it asks this record |
@@ -531,7 +549,7 @@ class_name PlaceLayout extends RefCounted       # reads a layout; the bake's onl
 func anchor(name: StringName) -> Transform3D
 func line(name: StringName) -> PackedVector3Array
 func knob(name: StringName) -> float
-func mark_id(name: StringName) -> String        # a mark's id, for a part id built on it
+func mark_id(name: StringName) -> String        # a mark's id; fails by name if it has none
 func placements() -> Array[Placement]
 func notes() -> Array[Note]
 
@@ -553,7 +571,8 @@ class_name PlaceKnob extends Resource
 @tool class_name PlaceMark extends Marker3D     # its node name is the name anchor() takes
 enum Role { ANCHOR, PLACEMENT, NOTE }
 @export var role: Role = Role.PLACEMENT
-@export var id: String                          # "" for anchors; required for placements
+@export var id: String                          # required for placements and anchors used by
+                                                # mark_id(); "" for notes and plain anchors
 @export var kind: StringName
 @export var settings: Dictionary                # the kind's own settings, plain values only
 @export_multiline var note: String
@@ -603,7 +622,8 @@ What the bake writes and the game reads. Each line is a `Resource` class; every 
 **Part ids the CI check accepts.** The first argument of `part(` must be one of:
 - a string literal: `part("gorge/lift/east", ...)`;
 - a mark's id plus a literal: `part(layout.mark_id(&"east_lift") + "/cage", ...)`, where the
-  argument of `mark_id` is a `&"..."` or `"..."` literal and the suffix is a `"..."` literal
+  mark `east_lift` carries an id (`"gorge/lift/east"`, so the part is `"gorge/lift/east/cage"`),
+  the argument of `mark_id` is a `&"..."` or `"..."` literal and the suffix is a `"..."` literal
   starting with `/`.
 
 The check reads the text of `tools/places/**/*.gd` and fails on anything else in that position,
@@ -730,7 +750,7 @@ the game believes are ground. **Rejected** (Decision 6, step 3).
 ## Risks
 - **The owner does not take to the editor, or the round trip is clumsy.** Mitigation: the marking
   mode and the map need no editor; marks are plain text that can be pasted into a conversation.
-- **A snapped mark lands on the wrong surface.** Mitigation: first surface within 3 m only,
+- **A snapped mark lands on the wrong surface.** Mitigation: first up-facing surface within 3 m only, from 0.25 m above,
   `snap` off for such marks, moves over 0.25 m reported.
 - **Size** (21.4 MB for the gorge with textures inside; 12 more bytes a vertex). Mitigation:
   textures held once; packing and RGBA half by the picture test.
@@ -747,8 +767,9 @@ the game believes are ground. **Rejected** (Decision 6, step 3).
 - **Draw calls grow with rooms and border cuts.** Counted per cell by the report.
 - **A travelling baked part** keeps its shade where it was baked while its layer follows it
   (ADR-0002 rows 5 and 9). If that reads wrong, it is made a mover.
-- **Jolt's face index setting** costs memory not measured. Mitigation: ground kinds by our own
-  per-cell table instead (ADR-0010).
+- **Jolt's face index setting** costs memory and query time not yet measured (Verification
+  Required 11, Migration step 1, ADR-0010's author). Mitigation: ground kinds by our own per-cell
+  table instead (ADR-0010).
 
 ## GDD Requirements Addressed
 
@@ -785,7 +806,8 @@ the game believes are ground. **Rejected** (Decision 6, step 3).
 `soup.gd` and `gorge.gd` are rewritten to production standards under `tools/` in Milestone 2.
 Order of proof:
 
-1. the headless bake: weld, cut at cells, light over the whole place, the two-cell seam test;
+1. the headless bake: weld, cut at cells, light over the whole place, the two-cell seam test; the
+   face index setting's memory and query time on the gorge, measured by ADR-0010's author;
 2. the layout's node classes and `@tool` root with its preview and Bake button, the map and the
    marking mode, with the gorge's landmarks on anchors; the owner's loop on the owner's machine;
 3. shared materials, the manifest and the id check;
@@ -805,8 +827,9 @@ the baked cells with the release's files; that needs a store outside the reposit
   Bake this place, and sees both in the next run; the saved layout holds no preview node. Then the
   same with the terminal command. Not run yet.
 - A placement with `snap` on and 1.5 m above a floor is set on it; with `snap` off it stays where
-  it was; the report names the first; a placement with nothing within 3 m below fails the bake by
-  name; the layout file is byte-identical before and after a bake.
+  it was; the report names the first; a placement sunk 0.1 m into a bridge deck is set on the
+  deck's top, not under it; a placement with nothing within 3 m below fails the bake by name; the
+  layout file is byte-identical before and after a bake.
 - A placement made by Apply marks gets `<place_name>/<kind>/<name>`, takes `_2` when the name is
   already retired, and is listed `live` in `ids.txt`.
 - A mark moved changes only the views that see it; the same sources baked twice match exactly
@@ -827,9 +850,12 @@ the baked cells with the release's files; that needs a store outside the reposit
   Criterion 4); a mover-style part's shadow moves with it and leaves no shade behind.
 - Every surface names a shader of ADR-0002's table; grounded meshes have normals; the longest edge
   across which `s` changes is no more than `sun_share_edge`.
+- **Weld.** Two corners from separate builder calls 3e-5 m apart at x = 1000 m are one vertex;
+  a vertex that close to an edge there splits it.
 - **Rooms.** The bake fails a lit triangle built with no room. On a fixture with a floor built
   under room A inside room B's box, the bake fails naming the call and both rooms; a wall built
-  once from each side passes.
+  once from each side passes; a floor whose middle is in A but which runs 2 m past A's boxes is
+  reported, naming the call and the vertex.
 - **Layers, region fixture.** Twenty houses, each one room with boxes 10 by 10 by 4 m, centres on
   a 20 m grid of 5 columns by 4 rows, declared row by row; each with one door 1 m by 2 m in the
   middle of its south wall, opening on one open-air room whose single box covers the region;
@@ -937,7 +963,8 @@ the architecture's four; Decisions 12 to 15; the two-frame wait replaced by spik
 **2026-12-12, fourth form, after the technical director's review.** Every finding closed (Review
 record). Also: ground kinds by face index and room sounds reserved in the manifest (probe p4);
 the smallest navigation border measured at exact binary cell sizes (probe p5); the probes moved
-into `prototypes/adr-0001-probes/`; the text cut from 83 KB.
+into `prototypes/adr-0001-probes/`; the text cut from 83 KB. Then the seven findings of the
+technical director's confirming look (Review record).
 
 ## Review record
 
@@ -965,3 +992,17 @@ Technical director, fourth form, 2026-12-12: CONCERNS, 6 blocking, 14 advisory.
 - A18 answer wording: "What this record answers".
 - A19 the author's decisions: kept, with B1 changed.
 - A20 length: cut from 83 KB.
+
+Technical director, confirming look, 2026-12-12: all six blocking closed; 1 new blocking, 6
+advisory.
+
+- N1 marks without ids: Decision 9 (placements and anchors under `mark_id()` must carry one;
+  ADR-0003 Decision 4 matches); `mark_id()` fails by name; Key Interfaces example.
+- N2 weld tolerance: Decision 6, step 2, one relative tolerance for weld and T-junctions; Weld
+  criterion.
+- N3 surfaces outside their room's boxes: Decision 12, every vertex against boxes grown by
+  `room_box_slack`; Rooms criterion; ADR-0002's distances subtract it.
+- N4 Engine Compatibility: `@export_tool_button`, `OS.create_process`, `OS.kill`.
+- N5 border planes: Decision 6, step 8, half-open squares.
+- N6 face index cost: Verification Required 11; Migration step 1; Risks.
+- N7 snap under a deck: Decision 3, `snap_lift` and up-facing faces only; snap criterion.

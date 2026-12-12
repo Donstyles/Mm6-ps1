@@ -230,7 +230,9 @@ edited the world in fifteen ways and loaded the save into each. Measured:
 
 4. **The committed id list carries each id's kind, and is checked twice.** `ids.txt` gives, for
    every id ever used in a place, marks and parts alike, `live` or `retired` and its kind. The
-   bake fails, naming the id, when: a mark has no id; two marks or parts share an id; an id is
+   bake fails, naming the id, when: a mark that must carry an id has none (every placement,
+   and any anchor a part's id is built on; a note and a plain anchor carry none, as ADR-0001's
+   Decision 9 says); two marks or parts share an id; an id is
    not in the list; an id is retired; a kind differs from the list's; a live id has neither a
    mark nor a part (removed without being retired); an id does not start with `<place>/`; an id
    contains `#`. The bake writes into the place's manifest **the list (each id's status and kind)
