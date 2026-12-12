@@ -28,7 +28,8 @@ The agent team (producer's roadmap, 2026-12-12), answering two things the owner 
   hand place or designate spots. Are you sure this is a good base?"
 
 Reviewed by `technical-director` on 2026-12-12: sound with changes, seven blocking findings.
-This revision answers each (Revision History). The owner may overrule any of it.
+The second form answers each (Revision History). The third form, the same day, takes in what
+ADR-0002 (the rendering path) asks of the bake. The owner may overrule any of it.
 
 ## Summary
 
@@ -54,10 +55,10 @@ are on the layout; the baked files are build output.
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | None written yet. The baked light assumes the picture the look tests used (unshaded materials in the Compatibility renderer; `project.yaml` says Forward+), so the rendering-path ADR must be Accepted before this one is |
-| **Enables** | the ADR on area loading and streaming; the ADR on object identity and saving; the ADR on the rendering path; the ADR on collision and navigation |
+| **Depends On** | ADR-0002 (the rendering path), Proposed. It fixes the picture the bake serves (the Compatibility renderer, the project's own shaders, grounded and plain surfaces) and states what the bake must write for it. ADR-0002 must be Accepted before this record is |
+| **Enables** | the ADR on area loading and streaming; the ADR on object identity and saving; the ADR on collision and navigation; the record that will say how a figure takes a place's light |
 | **Blocks** | Milestone 2 (the walk): epics for the place tool, the layout and the owner's marking mode, the first real place and the mountain grey-box |
-| **Ordering Note** | Write the rendering-path ADR next. The saving ADR owns the three kinds of state a placed thing can have (kept for good, reset on rest, lost on unload) and saves from an older world; this record gives it only the ids |
+| **Ordering Note** | ADR-0002 is written and this record carries what it asks (Decisions 6 to 8). Not decided here or there: what the bake gives a figure (a creature, a townsperson) to be lit by, a grid of light samples or the light of the nearest ground; that is settled before Milestone 3, in a record of its own or a revision of this one. The saving ADR owns the three kinds of state a placed thing can have (kept for good, reset on rest, lost on unload) and saves from an older world; this record gives it only the ids |
 
 ## Context
 
@@ -102,7 +103,9 @@ Measured on 2026-12-12, software GL, agents' container:
 - The agents have no hand-editing editor session; what they make is made by script or tool.
 - The owner can run the Godot editor and the game on their own machine. Which machine is not
   known, and nothing has been tried there.
-- The look is baked light on unshaded materials (art bible); a place without the bake looks wrong.
+- The look is baked light on the project's own shaders (art bible; ADR-0002). Surfaces a mover's
+  shadow can fall on are shaded and take nothing from the engine's light but that shadow; the
+  rest are unshaded. A place without the bake looks wrong.
 - Saves must recognise an object after a place is re-baked (`design/gdd/systems-index.md`, system 26).
 - A hobby project: build time and disk are cheap, the owner's attention is not.
 - The pinned engine reference has no page on resource saving, streaming or navigation baking.
@@ -158,16 +161,39 @@ Measured on 2026-12-12, software GL, agents' container:
    output, loading, collision and navigation. It is not the unit of light. The size of a cell
    (64 m to start) and whether far ground is kept as cells at all are settled in Milestone 2
    from measurement.
+
+   For the picture ADR-0002 fixes, the bake also does this:
+   - Every surface is marked with the shader that draws it, one of the rows of ADR-0002's
+     table of grounded and plain shaders. The builder's calls say which; the bake fails on a
+     surface with none.
+   - On every vertex of a grounded surface it writes `s`, the baked share of sun: the share of
+     its bundle of sun rays that reached the vertex, from 0 to 1, and 0 where the surface
+     faces away from the sun. It goes in `CUSTOM0.r` as a float. Vertex colour keeps the baked
+     light and, in its alpha, the weight of the sun flecks; `UV2` keeps what the blend and
+     sprite shaders use it for.
+   - Where `s` differs between the two ends of an edge of a grounded triangle, the bake splits
+     that edge until it is no longer than `sun_share_edge` (0.5 m to start, settled in
+     Milestone 2) and bakes light and `s` at the new vertices. A split does not move the
+     surface, so collision and navigation keep the triangles as they were before it.
+   - Every mesh it makes has shadow casting off.
 7. **A tool bakes it.** `tools/bake_place.gd`, run headless by `tools/bake_all.sh`, one process
    per place, writes to `assets/baked/<place_name>/`: for each cell a binary scene of meshes, a
    collision shape and a navigation mesh; a manifest (engine version, tool version, a hash of
-   each source); the map picture; and a report (triangles, light samples, size and time per
-   cell, every note). A cell scene holds no script, no physics body and no texture: materials
+   each source, and what the place's loader needs for the picture: the sun's direction as the
+   bake used it, `shadow_keep`, and the haze figures); the map picture; and a report
+   (triangles, light samples, vertices added by splitting, the longest edge left across which
+   `s` changes, size and time per cell, every note). A cell scene holds no script, no physics body and no texture: materials
    and textures are shared files held once.
 8. **What moves or changes is a part.** The builder has `part(id)`. Geometry made under a part
    (a lift, a gate, a wall that opens) is baked where it stands and saved as its own scene with
    its own collision, and is left out of the cell's mesh, collision and navigation. A part's id
-   is a placement id.
+   is a placement id. A part is one of two kinds and never both (ADR-0002, Decision 6).
+   `part(id)` makes a *mover*: it takes its own baked light where it stands, is left out of
+   the rays that light everything else, and casts the engine's shadow, so its shadow moves
+   with it. `part(id, shades = true)` makes a *baked* part: it shades the bake like any wall,
+   casts no engine shadow, and leaves its baked shade behind when it moves. Baked is for a
+   part the sun never reaches or whose shade nobody will see move (a door deep in a doorway);
+   mover is the default.
 9. **Ids are written in the layout and kept by a list.** A placement's id is a string a person
    or the team writes once (`"gorge/shrine/head_of_the_fall"`), never an index and never the
    mark's position. `assets/places/<place_name>/ids.txt` is committed and lists every id ever
@@ -209,8 +235,8 @@ assets/places/<name>/layout.tscn      tools/places/<name>/place.gd
 - `PlaceLayout`: `anchor(name) -> Transform3D`, `line(name) -> PackedVector3Array`,
   `knob(name) -> float`, `placements() -> Array[Placement]`, `notes() -> Array[Note]`.
 - `PlaceBuilder`: the calls the prototype's `Soup` already has (quad, wall, lump, tube_path,
-  card, sprite and the rest), rewritten typed and documented, plus `part(id)` and
-  `seed_for(name) -> int`.
+  card, sprite and the rest), rewritten typed and documented, each naming the shader that
+  draws what it makes, plus `part(id, shades := false)` and `seed_for(name) -> int`.
 - `PlaceCell` (the loaded cell): `cell_id: String`, `bounds: AABB`, `scene: PackedScene`,
   `collision: Shape3D`, `navigation: NavigationMesh`.
 - `Placement`: `id: String`, `kind: StringName`, `transform: Transform3D`, `data: Dictionary`.
@@ -239,7 +265,15 @@ assets/places/<name>/layout.tscn      tools/places/<name>/place.gd
   adding its bodies (a ray on the same frame hits nothing), and the record of the bake **must**
   name the physics engine that answered.
 - A cell's shaders **must** be warmed before the cell is shown, so the first sight of it does
-  not stall.
+  not stall (ADR-0002 says how).
+- Every baked mesh **must** have shadow casting off, and every baked surface **must** name its
+  shader from ADR-0002's table.
+- A grounded surface **must** carry `s` in `CUSTOM0.r` on every vertex, and **must** hold
+  `sun_share_edge` wherever `s` changes.
+- The sun's direction, `shadow_keep` and the haze figures **must** be written to the manifest
+  by the bake and read from it by the loader. They **must never** be typed into a scene.
+- A part **must** be a mover or a baked part, never both: a mover is left out of the bake's
+  rays, and a baked part casts no engine shadow.
 
 ## Alternatives Considered
 
@@ -392,12 +426,19 @@ is not available here), so this would need one.
 - A cell loads without dropping a frame when loaded on a thread.
 - A fall from the bridge deck costs what the visible height says.
 - A placement id survives a moved mark, a changed script and a re-bake; a reused id fails the bake.
+- In a baked place no mesh casts a shadow, every surface names a shader of ADR-0002's table,
+  and the report's longest edge across which `s` changes is no more than `sun_share_edge`.
+- A test mover on the gorge's bridge deck changes no pixel on the ground under the deck where
+  `s` is 0, and darkens the sunlit deck (ADR-0002, Validation Criteria 4).
+- A mover part's shadow moves with it and leaves no shade behind; a baked part casts nothing.
 
 ## Related
 - `prototypes/look-test-room/README.md`, findings 28 and 29; `main.gd` (`--export`, `--load`,
   `--layout`); `layouts/gorge.tscn`; `shots/20_layout_before_after.jpg`, `shots/21_map_gorge_grid.jpg`
 - `design/art/art-bible.md`; `design/gdd/systems-index.md` (systems 3, 26, 27, 47)
 - `production/roadmap.md`, Milestones 1 and 2
+- `docs/architecture/adr-0002-rendering-path.md`: this record depends on it; "What this record
+  asks of ADR-0001" there is answered by Decisions 6 to 8 here
 
 ## Revision History
 
@@ -429,3 +470,22 @@ names of the packing flags and what they saved on a made-up mesh; that a packed 
 read back, so collision is made from the builder's triangles; the wait after adding physics
 bodies; that a failed headless script does not quit; and that Last Verified claimed more than
 was measured, which is now stated item by item.
+
+**2026-12-12, third form.** ADR-0002 (the rendering path) was written and reviewed the same
+day. Its review found that this record did not know what the picture needs from the bake, and
+that the two records each named the other as coming first. What changed here:
+
+| What ADR-0002 asks | Where |
+|---|---|
+| "Unshaded materials" is no longer true of every surface | Constraints |
+| The manifest gives the sun's direction, `shadow_keep` and the haze figures | Decision 7 |
+| The bake writes the baked share of sun, `s`, and holds `sun_share_edge` where it changes | Decision 6 |
+| Every surface names the shader that draws it | Decision 6 |
+| Every baked mesh has shadow casting off | Decision 6 |
+| A part is a mover or baked, never both | Decision 8 |
+| One direction between the two records | ADR Dependencies: this record depends on ADR-0002 and no longer lists it under Enables |
+
+The engine facts behind these (which vertex channels a light function can read, that a shadow
+passes through a floor without `s`, that `s` in a varying stops it) were measured for ADR-0002
+and are in its Last Verified. Nothing in this form has been run through a real bake: the bake
+tool does not exist yet. What a figure is lit by is still open (Ordering Note).

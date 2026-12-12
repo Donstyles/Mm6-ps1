@@ -55,8 +55,8 @@ region is built on it. Milestone 4 answers steps 3 to 6.
 
 | Date | Milestone | State |
 |---|---|---|
-| 2026-12-12 | 0 Design gate | Fourteen independent reviews came back, every one "needs revision". All fourteen documents are revised. The changes that cross documents are being applied; the cross-document check and a second review of each document follow |
-| 2026-12-12 | 1 Technical setup | Begun early. Done: the test rig and its CI run, export templates fetched for Windows, Linux and macOS. ADR-0001 (how places are made) is Proposed: revised after the owner's objection and two reviews, with seven blocking faults answered. No build exported yet |
+| 2026-12-12 | 0 Design gate | Fourteen independent reviews came back, every one "needs revision", and all fourteen documents were revised. The first check of all the documents against each other found 8 blocking issues (verdict FAIL as found); rulings R24 to R44 answer them and the documents are corrected (`design/gdd/gdd-cross-review-2026-12-12.md`). A second review of each document found every first-review point answered: the concept is approved, the other thirteen need one to four further fixes each (25 in all, rulings R45 to R65), which are being applied. Still to do: a second check of the documents against each other, a closing check by each reviewer, and the gate check |
+| 2026-12-12 | 1 Technical setup | Begun early. Done: the test rig and its CI run, export templates fetched for Windows, Linux and macOS. Two decision records are written and Proposed, neither accepted yet. ADR-0001 (how places are made): a hand-editable layout and a script, revised after the owner's objection and two reviews, and revised again to carry what the rendering record asks of the bake. ADR-0002 (the rendering path): the Compatibility renderer, shadows from movers only and only where the bake found sun; written from two engine tests, reviewed by the technical director (5 blocking and 12 advisory findings, all answered) and measured by the shader specialist. Nothing has been run on a real graphics card or on the owner's machine. No build exported yet |
 
 ## Estimates
 
