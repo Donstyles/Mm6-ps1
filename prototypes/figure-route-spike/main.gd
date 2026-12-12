@@ -38,8 +38,8 @@ func _ready() -> void:
 	RenderingServer.global_shader_parameter_add("haze_far", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 60.0)
 	RenderingServer.set_default_clear_color(Color(HAZE_DAY.x, HAZE_DAY.y, HAZE_DAY.z))
 	shader = load("res://shaders/figure.gdshader")
-	skin_tex = _tex("res://model/crea_needlejaw_a_128.png")
-	var pj: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/poses.json"))
+	skin_tex = _tex("res://model/pass1/crea_needlejaw_a_128.png")
+	var pj: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/poses_pass1.json"))
 	poses = pj["poses"]
 	clips = pj["clips"]
 	var sj: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/service_clips.json"))
@@ -94,7 +94,7 @@ func _ground() -> void:
 func _figure(at: Vector3, yaw_deg := 0.0) -> Dictionary:
 	var doc := GLTFDocument.new()
 	var st := GLTFState.new()
-	var err := doc.append_from_file(ProjectSettings.globalize_path("res://model/crea_needlejaw_a.glb"), st)
+	var err := doc.append_from_file(ProjectSettings.globalize_path("res://model/pass1/crea_needlejaw_a.glb"), st)
 	if err != OK:
 		push_error("glb load failed %d" % err)
 	var root: Node3D = doc.generate_scene(st)

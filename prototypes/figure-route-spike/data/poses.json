@@ -1,7 +1,33 @@
 {
- "_comment": "PROTOTYPE - NOT FOR PRODUCTION. Key poses for the Needlejaw on the service's quadruped skeleton, written by hand. Each pose gives, per bone, a turn in degrees (x, y, z) from the bone's rest, applied in that order; 'root_move' is metres added to the root bone's rest place. +X turns a forward-pointing part down; the figure faces +Z; its left is +X. Clips are lists of [time in seconds, pose]; the engine interpolates linearly between keys, so two keys a frame apart make a snap and two keys with one pose make a hold.",
+ "_comment": "PROTOTYPE - NOT FOR PRODUCTION. Key poses for the Needlejaw on the service's quadruped skeleton, written by hand. Each pose gives, per bone, a turn in degrees (x, y, z) from the bone's rest, applied in that order; 'root_move' is metres added to the root bone's rest place. +X turns a forward-pointing part down; the figure faces +Z; its left is +X. Clips are lists of [time in seconds, pose]; the engine interpolates linearly between keys, so two keys a frame apart make a snap and two keys with one pose make a hold. Second pass: rest, breathe and fight carry the head turned about 24 degrees to the figure's left and the mouth a little open, so the jaw shows when the creature faces the party; the wind-up squares the head up, so the snap to the front is part of the tell.",
  "poses": {
-  "rest": {},
+  "rest": {
+   "neck1": [
+    4,
+    10,
+    0
+   ],
+   "neck2": [
+    2,
+    8,
+    0
+   ],
+   "head": [
+    0,
+    6,
+    0
+   ],
+   "jaw_01": [
+    12,
+    0,
+    0
+   ],
+   "head_02": [
+    -4,
+    0,
+    0
+   ]
+  },
   "breathe": {
    "spine2": [
     -1.5,
@@ -14,12 +40,27 @@
     0
    ],
    "neck1": [
-    -2.0,
+    2,
+    11,
+    0
+   ],
+   "neck2": [
+    2,
+    9,
+    0
+   ],
+   "head": [
     0,
+    6,
     0
    ],
    "jaw_01": [
-    3.0,
+    16,
+    0,
+    0
+   ],
+   "head_02": [
+    -5,
     0,
     0
    ],
@@ -36,18 +77,18 @@
     0
    ],
    "neck1": [
-    6,
-    0,
+    8,
+    10,
     0
    ],
    "neck2": [
-    2,
-    0,
+    3,
+    8,
     0
    ],
    "head": [
-    -6,
-    0,
+    -4,
+    6,
     0
    ],
    "rearLwr.L": [
@@ -69,6 +110,16 @@
     0,
     0,
     -6
+   ],
+   "jaw_01": [
+    14,
+    0,
+    0
+   ],
+   "head_02": [
+    -4,
+    0,
+    0
    ]
   },
   "windup": {
