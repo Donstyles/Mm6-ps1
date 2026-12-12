@@ -142,8 +142,9 @@ sheets from the cuts in `portrait-crops.json`.
   seen: the resting face of a hero in the lowest band of health (ruling R82, part f).
 - `down` is the sleeping picture with the bruises added. It reads as knocked out, and apart
   from `asleep`, at plate size.
-- `ailing`, the plainly sick face, has not been made for any hero yet. The picture that the
-  first sick prompt gave is `weak`.
+- `ailing`, the plainly sick face, was not among these thirty-three. The picture that the first
+  sick prompt gave is `weak`. The four `ailing` faces came later the same day (see "The idle
+  pictures and the sick faces" at the end).
 - Clothes drift between a hero's pictures (the colour of Aldith's coat and the side her strap
   is on; the fastening of Corm's jerkin). All of it falls outside the plate's cut. Wenna's and
   Tobin's pictures hold their clothes best: they were made with the short edit prompts.
@@ -333,19 +334,44 @@ board, and item pictures.
 - The creature sheets sit on pale grey, not fuchsia: they are targets to model from and are
   not cut out, and a grey ground shows their colours truly.
 
-## The first idle pictures (2026-12-12)
+## The idle pictures and the sick faces (2026-12-12)
 
-The owner sent one glance for each hero, the eyes turned towards the right-hand edge of the
-picture, so they are kept as `rest_right`. Measured against each resting picture: the same
-size, no shift at all, and the only strong difference is the eyes. Outside the eyes the paint
-texture came out a little different everywhere (about 6 levels in 255 at the plate's size),
-which would make the whole portrait shimmer if the pictures were swapped whole. So
-`tools/art/idle_patch.py` keeps the resting picture and lays in only the eyes: under 1% of each
-picture is taken from the new one. The pictures as they came are in
-`design/art/reference/generated/as-received/`; the ones a plate would show are beside the other
-faces. `design/art/reference/generated/sheets/idle-preview.gif` shows the four plates glancing
-in turn (`tools/art/idle_preview.py` draws it).
+Twenty more pictures came back in three lots: one glance for each hero, then a blink, a glance
+the other way and a sick face for each, then the slight shift for each. All twenty are kept.
 
-Still wanted for each hero: `rest_left`, `rest_blink`, `rest_shift`, and `ailing`. The two
-glance prompts above now say "as we look at it", so that left and right cannot be read as the
-sitter's own.
+**A mistake of mine, put right.** The first four glances were first filed as `rest_right`. They
+look towards the LEFT-hand edge of the picture as we look at it. Large cuts of the eyes and a
+measurement of where the dark of each eye sits both say so, for all four heroes. They are now
+`rest_left`, and the second lot of glances, which look right, are `rest_right`.
+
+**How an idle picture is used.** Outside the eyes the paint texture of a repainted picture comes
+out a little different everywhere (about 6 levels in 255 at the plate's size), which would make
+the whole portrait shimmer if the pictures were swapped whole. So `tools/art/idle_patch.py`
+keeps the resting picture and lays in only the places that truly differ. The pictures as they
+came are in `design/art/reference/generated/as-received/`; the ones a plate shows are beside
+the other faces.
+
+| Picture | Lines up with `rest` | Share of the picture taken from the new one |
+|---|---|---|
+| `rest_left`, all four | Yes, no shift | 0.5% to 0.8%: the eyes |
+| `rest_right`, all four | Yes, no shift | 0.5% to 1.1%: the eyes |
+| `rest_blink`, all four | Yes (Corm's is one pixel to the side) | 0.5% to 1.1%: the eyelids |
+| `rest_shift`, Corm and Wenna | Yes | 1.3% and 1.1%: brows and mouth |
+| `rest_shift`, Aldith and Tobin | The head moved a little | 6.8% and 5.5%: most of the face |
+
+Aldith's and Tobin's shift are over the tool's own warning line (6% and close to it). On the
+sheet they read as a small nod and are kept. If either looks like a twitch in the game, that
+one picture is made again with the same prompt.
+
+**The sick faces.** `ailing` for all four: cheeks puffed, skin gone greenish, eyes watering. At
+the plate's size each is told at once from `weak` (drawn and grey) and from `hurt` (a wince).
+They are whole pictures with their own cuts in `portrait-crops.json`.
+
+**What exists now for each hero:** `rest` with its four idle pictures, `acting`, `hurt`,
+`ailing`, `addled`, `battered`, `down`, and the two faces for later conditions, `weak` and
+`asleep`. Nothing more is wanted for the portraits of the first room.
+
+`design/art/reference/generated/sheets/idle-preview.gif` shows the four plates idling for forty
+seconds at the timing of `design/gdd/hud.md` rule 11a: a blink of 120 ms every 3 to 7 seconds,
+a glance or the shift held 0.9 seconds every 8 to 20 seconds, each plate on its own count.
+`tools/art/idle_preview.py` draws it.
