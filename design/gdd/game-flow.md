@@ -649,6 +649,7 @@ relations came out of this design and are not in the index:
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
 | 3 World structure and area loading | It would depend on this | Hard. Hands tasks to Loading; adds Crossing if a crossing needs a load. |
+| 12 Creature behaviour | It depends on this | Hard. Every time of a creature's is counted on the world clock, and nothing of a creature's is kept to happen when the world runs again (rules 5 and 14). Written 2026-12-12: `design/gdd/creature-behaviour.md`. |
 | 15 Rest shrines, defeat and return | It would depend on this | Hard. Adds Rest and Defeat. |
 | 31 Combat presentation and feedback | It would depend on this | Soft. Asks for the world to slow. |
 | 32 Hero menus, 33 Map, 34 Conversation and service screens | They would depend on this | Hard. Each adds a mode. They reach Game flow only through Interface foundation (settled 2026-12-12 in `design/gdd/interface-foundation.md`, rule 19). |

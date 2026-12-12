@@ -179,6 +179,7 @@ entities:
     source: design/gdd/conditions.md
     referenced_by:
       - design/gdd/conditions.md
+      - design/gdd/creature-behaviour.md
     type: condition
     family: body
     holds: passing
@@ -195,6 +196,7 @@ entities:
     referenced_by:
       - design/gdd/conditions.md
       - design/gdd/hero-actions.md
+      - design/gdd/creature-behaviour.md
     type: condition
     family: body
     holds: passing
@@ -210,6 +212,7 @@ entities:
     source: design/gdd/conditions.md
     referenced_by:
       - design/gdd/conditions.md
+      - design/gdd/creature-behaviour.md
     type: condition
     family: mind
     holds: passing
@@ -225,6 +228,7 @@ entities:
     source: design/gdd/conditions.md
     referenced_by:
       - design/gdd/conditions.md
+      - design/gdd/creature-behaviour.md
     type: condition
     family: mind
     holds: passing
@@ -240,6 +244,7 @@ entities:
     source: design/gdd/conditions.md
     referenced_by:
       - design/gdd/conditions.md
+      - design/gdd/creature-behaviour.md
     type: condition
     family: mind
     holds: passing
@@ -270,6 +275,7 @@ entities:
     source: design/gdd/conditions.md
     referenced_by:
       - design/gdd/conditions.md
+      - design/gdd/creature-behaviour.md
     type: condition
     family: body
     holds: passing
@@ -285,6 +291,7 @@ entities:
     source: design/gdd/conditions.md
     referenced_by:
       - design/gdd/conditions.md
+      - design/gdd/creature-behaviour.md
     type: condition
     family: mind
     holds: passing
@@ -330,6 +337,7 @@ entities:
     source: design/gdd/hero-actions.md
     referenced_by:
       - design/gdd/hero-actions.md
+      - design/gdd/creature-behaviour.md
     type: act
     first_user: "Aldith, Warden"
     slot: main
@@ -366,6 +374,7 @@ entities:
     source: design/gdd/hero-actions.md
     referenced_by:
       - design/gdd/hero-actions.md
+      - design/gdd/creature-behaviour.md
     type: act
     first_user: "Corm, Hewer"
     slot: main
@@ -384,6 +393,7 @@ entities:
     source: design/gdd/hero-actions.md
     referenced_by:
       - design/gdd/hero-actions.md
+      - design/gdd/creature-behaviour.md
     type: act
     first_user: "Corm, Hewer"
     slot: second
@@ -402,6 +412,7 @@ entities:
     source: design/gdd/hero-actions.md
     referenced_by:
       - design/gdd/hero-actions.md
+      - design/gdd/creature-behaviour.md
     type: act
     first_user: "Wenna, Outrider"
     slot: main
@@ -420,6 +431,7 @@ entities:
     source: design/gdd/hero-actions.md
     referenced_by:
       - design/gdd/hero-actions.md
+      - design/gdd/creature-behaviour.md
     type: act
     first_user: "Wenna, Outrider"
     slot: second
@@ -438,6 +450,7 @@ entities:
     source: design/gdd/hero-actions.md
     referenced_by:
       - design/gdd/hero-actions.md
+      - design/gdd/creature-behaviour.md
     type: act
     first_user: "Tobin, Scrivener"
     slot: main
@@ -456,6 +469,7 @@ entities:
     source: design/gdd/hero-actions.md
     referenced_by:
       - design/gdd/hero-actions.md
+      - design/gdd/creature-behaviour.md
     type: act
     first_user: "Tobin, Scrivener"
     slot: second
@@ -467,6 +481,185 @@ entities:
     feet: 1.0
     tier: "MVP"
     notes: "Rule 31. Stand-in content for the combat room; a working name; every figure is a first value. A spell. Aimed burst, radius 2.5 m, range 16 m. Harm 18 to 26 bodily that ignores armour, no might, no roll for quality, up to 6 receivers, jolt 40. Bodily only until Spells and schools adds its own kinds of harm."
+    added: 2026-12-12
+    revised: ""
+  - name: creature_plodder
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    type: behaviour_profile
+    body_radius_m: 0.6
+    body_height_m: 2.0
+    move_speed: 3.0
+    turn_speed_deg_s: 120
+    sight_range_m: 16
+    sight_half_angle_deg: 60
+    hear_range_m: 8
+    cry_range_m: 12
+    keep_band_m: [0.6, 1.6]
+    leash_range_m: 25
+    push_share: 0.3
+    reel_time_s: 1.5
+    acts: [plod_charge, plod_smash]
+    tier: "MVP"
+    notes: "Rule 42. A stand-in for the combat room until 13 Creature roster and threat reading writes the roster; a working name; every figure is a first value. Slow, heavy, readable. Slower than a party that backs away (3.75 m/s). Health, armour, footing and the weight of its blows are 13's."
+    added: 2026-12-12
+    revised: ""
+  - name: creature_darter
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    type: behaviour_profile
+    body_radius_m: 0.3
+    body_height_m: 0.9
+    move_speed: 6.0
+    turn_speed_deg_s: 360
+    sight_range_m: 20
+    sight_half_angle_deg: 80
+    hear_range_m: 12
+    cry_range_m: 12
+    keep_band_m: [2.0, 3.0]
+    leash_range_m: 30
+    push_share: 1.0
+    reel_time_s: 1.0
+    acts: [dart_bite]
+    tier: "MVP"
+    notes: "Rule 42. A stand-in for the combat room until 13 Creature roster and threat reading writes the roster; a working name; every figure is a first value. Fast and light. Faster than a party that runs (5.0 m/s); only the edge of its ground ends a chase."
+    added: 2026-12-12
+    revised: ""
+  - name: creature_slinger
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    type: behaviour_profile
+    body_radius_m: 0.35
+    body_height_m: 1.6
+    move_speed: 4.0
+    turn_speed_deg_s: 180
+    sight_range_m: 24
+    sight_half_angle_deg: 70
+    hear_range_m: 10
+    cry_range_m: 15
+    keep_band_m: [9, 14]
+    leash_range_m: 20
+    push_share: 0.8
+    reel_time_s: 1.2
+    acts: [sling_club, sling_shot]
+    tier: "MVP"
+    notes: "Rule 42. A stand-in for the combat room until 13 Creature roster and threat reading writes the roster; a working name; every figure is a first value. Stands off and shoots. Catches a party that backs away and is left behind by one that runs."
+    added: 2026-12-12
+    revised: ""
+  - name: act_plod_charge
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    type: creature_act
+    profile: creature_plodder
+    band_m: [5.0, 7.0]
+    tell_s: 1.5
+    tell_feet: planted
+    tell_turn_deg_s: 45
+    aim_lock_s: 0.6
+    lunge: "6 m in 0.6 s"
+    shape: "reach, range 1.5 m, half-angle 40 degrees"
+    recovery_s: 2.4
+    open_s: 1.4
+    whiff_scale: 1.5
+    rest_s: 10
+    tier: "MVP"
+    notes: "Rule 42. A stand-in for the combat room until 13 Creature roster and threat reading writes the roster; a working name; every figure is a first value. Tried first. Answered by a step aside at the lock or by backing away from the start; catches a party that stands. The far edge of the band is 1.0 m inside lunge plus reach."
+    added: 2026-12-12
+    revised: ""
+  - name: act_plod_smash
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    type: creature_act
+    profile: creature_plodder
+    band_m: [0, 1.8]
+    tell_s: 1.2
+    tell_feet: planted
+    tell_turn_deg_s: 30
+    aim_lock_s: 0.4
+    lunge: "none"
+    shape: "reach, range 2.2 m, half-angle 50 degrees"
+    recovery_s: 1.8
+    open_s: 1.0
+    whiff_scale: 1.5
+    rest_s: 0
+    tier: "MVP"
+    notes: "Rule 42. A stand-in for the combat room until 13 Creature roster and threat reading writes the roster; a working name; every figure is a first value. Answered by stepping back, or by walking round from early in the tell."
+    added: 2026-12-12
+    revised: ""
+  - name: act_dart_bite
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    type: creature_act
+    profile: creature_darter
+    band_m: [2.0, 3.0]
+    tell_s: 0.5
+    tell_feet: closing
+    tell_turn_deg_s: 90
+    aim_lock_s: 0.2
+    lunge: "2.5 m in 0.2 s"
+    shape: "reach, range 1.0 m, half-angle 30 degrees"
+    recovery_s: 1.2
+    open_s: 0.5
+    whiff_scale: 1.5
+    rest_s: 0
+    tier: "MVP"
+    notes: "Rule 42. A stand-in for the combat room until 13 Creature roster and threat reading writes the roster; a working name; every figure is a first value. Catches a party that stands or backs away. Answered by a step aside at the lock or by running. The shortest tell and the shortest opening in the first set."
+    added: 2026-12-12
+    revised: ""
+  - name: act_sling_club
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    type: creature_act
+    profile: creature_slinger
+    band_m: [0, 1.2]
+    tell_s: 0.7
+    tell_feet: planted
+    tell_turn_deg_s: 60
+    aim_lock_s: 0.3
+    lunge: "none"
+    shape: "reach, range 1.4 m, half-angle 45 degrees"
+    recovery_s: 1.4
+    open_s: 0.8
+    whiff_scale: 1.5
+    rest_s: 0
+    tier: "MVP"
+    notes: "Rule 42. A stand-in for the combat room until 13 Creature roster and threat reading writes the roster; a working name; every figure is a first value. Tried first, when the party is on top of it."
+    added: 2026-12-12
+    revised: ""
+  - name: act_sling_shot
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    type: creature_act
+    profile: creature_slinger
+    band_m: [7, 18]
+    tell_s: 1.1
+    tell_feet: planted
+    tell_turn_deg_s: 120
+    aim_lock_s: 0.3
+    lunge: "none"
+    shape: "shot, 22 m/s, radius 0.15 m, range 30 m, no drop, lead 1.0"
+    recovery_s: 1.6
+    open_s: 0.8
+    whiff_scale: 1.0
+    rest_s: 0
+    tier: "MVP"
+    notes: "Rule 42. A stand-in for the combat room until 13 Creature roster and threat reading writes the roster; a working name; every figure is a first value. Aims where a party that keeps its course will be (formula 3). Dodged by changing course after the lock. A shot's recovery is never a whiff's."
     added: 2026-12-12
     revised: ""
 
@@ -735,6 +928,7 @@ formulas:
     source: design/gdd/hits-damage-and-defence.md
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/creature-behaviour.md
     variables:
       - flat_distance
       - striker_radius
@@ -839,6 +1033,7 @@ formulas:
     source: design/gdd/hits-damage-and-defence.md
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/creature-behaviour.md
     variables:
       - height
       - safe_fall
@@ -1105,6 +1300,137 @@ formulas:
     notes: "Formula 6. What a use from a menu costs a hero's hand (Game flow, rule 14). The output range is for the first values."
     added: 2026-12-12
     revised: ""
+  - name: heard
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    variables:
+      - flat_speed
+      - loud_speed
+      - loud_event
+      - hear_range
+      - hear_blocked
+      - line_clear
+      - flat_distance
+      - asleep
+    output_range: [0, 1]
+    expression: "noise = 1 if loud_event else clamp(flat_speed / loud_speed, 0, 1); hear_reach = hear_range * noise * (1 if line_clear else hear_blocked); heard = not asleep and flat_distance <= hear_reach"
+    notes: "Formula 1. Whether a creature hears the party. Output is yes or no (1 or 0). Answers Party movement and camera's question: slow steps are quieter, standing still is silent."
+    added: 2026-12-12
+    revised: ""
+  - name: notice_time
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    variables:
+      - near
+      - flat_distance
+      - sense_range
+      - notice_near
+      - notice_far
+      - think_interval
+    output_range: [0.3, 1.5]
+    expression: "notice_near if near else clamp(notice_far * flat_distance / sense_range, notice_near, notice_far); thinks_to_notice = ceil(notice_time / think_interval)"
+    notes: "Formula 2. Seconds of unbroken sensing before an Unaware creature hunts. The range is for the first values. 46 Set-piece stealth builds on it."
+    added: 2026-12-12
+    revised: ""
+  - name: aim_point
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    variables:
+      - party_place
+      - party_velocity
+      - lead
+      - aim_lock
+      - flat_distance
+      - shot_speed
+    output_range: [0, 60]
+    expression: "party_place + party_velocity * lead * (aim_lock + flat_distance / shot_speed)"
+    notes: "Formula 3. Where a shot or an aimed burst is aimed, worked once at the lock. The output is a point; the range is how far it may lie from the party, in metres, for the limits of an act row."
+    added: 2026-12-12
+    revised: ""
+  - name: slot_angle
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    variables:
+      - party_radius
+      - keep_max
+      - creature_radius
+      - radius_a
+      - radius_b
+      - pack_gap
+    output_range: [0, 180]
+    expression: "2 * asin(min(1, (radius_a + radius_b + pack_gap) / (2 * (party_radius + keep_max + creature_radius))))"
+    notes: "Formula 4. Degrees between two creatures' slots round the party. For two kinds, the smaller ring is used."
+    added: 2026-12-12
+    revised: ""
+  - name: safe_dist
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    variables:
+      - leash_range
+      - creature_radius
+      - far_band
+      - party_radius
+    output_range: [0.4, 263.5]
+    expression: "leash_range + creature_radius + far_band + party_radius"
+    notes: "Formula 5. Metres, flat, from a creature's home to the party's middle beyond which none of its acts can begin. The systems index's 'retreat must work'. 33.0, 33.7 and 38.75 m for the three stand-ins."
+    added: 2026-12-12
+    revised: ""
+  - name: recovery_now
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    variables:
+      - recovery
+      - open
+      - whiff_scale
+      - whiff
+    output_range: [0.3, 20]
+    expression: "scale = whiff_scale if whiff else 1; recovery_now = recovery * scale; open_now = open * scale; guarded_now = recovery_now - open_now"
+    notes: "Formula 6. Seconds a creature's hand is Recovering after a release, and how much of it the creature is open for. A shot is never a whiff."
+    added: 2026-12-12
+    revised: ""
+  - name: slide_dist
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    variables:
+      - push_speed
+      - push_share
+      - creature_push_time
+    output_range: [0, 1.2]
+    expression: "push_speed * push_share * creature_push_time / 2"
+    notes: "Formula 7. Metres a push slides a creature. The range is for the first values. The push itself is Hits, damage and defence's."
+    added: 2026-12-12
+    revised: ""
+  - name: may_begin
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    variables:
+      - now
+      - tell
+      - tells_in_book
+      - tells_at_once
+      - release_gap
+      - releases
+    output_range: [0, 1]
+    expression: "tells_in_book < tells_at_once and every abs(now + tell - r) >= release_gap, r being each release in the book and the last release that happened"
+    notes: "Formula 8. Whether the turn book lets an act begin. Output is yes or no (1 or 0). Answers Hits, damage and defence's question on how many of a pack may strike in a short time."
+    added: 2026-12-12
+    revised: ""
 
 
 # ─── CONSTANTS ───────────────────────────────────────────────────────────────
@@ -1124,6 +1450,7 @@ constants:
       - design/gdd/party-movement-and-camera.md
       - design/gdd/hits-damage-and-defence.md
       - design/gdd/hero-actions.md
+      - design/gdd/creature-behaviour.md
     value: 0.10
     unit: seconds
     notes: "The most the world clock may move forward in one frame. A tuning
@@ -1233,6 +1560,7 @@ constants:
       - design/gdd/party-movement-and-camera.md
       - design/gdd/conditions.md
       - design/gdd/hero-actions.md
+      - design/gdd/creature-behaviour.md
     value: 5.0
     unit: metres a second
     notes: "Rule 5. The base of the stat party_walk_speed. A tuning knob with a safe range of 3.5 to 6.5. Not yet tried in a running game."
@@ -1265,6 +1593,7 @@ constants:
     source: design/gdd/party-movement-and-camera.md
     referenced_by:
       - design/gdd/party-movement-and-camera.md
+      - design/gdd/creature-behaviour.md
     value: 0.75
     unit: share of full speed
     notes: "Rule 4. The party's speed straight backwards. A creature faster than this share of the party's speed catches a party that backs away. Safe range 0.5 to 1."
@@ -1276,6 +1605,7 @@ constants:
     referenced_by:
       - design/gdd/party-movement-and-camera.md
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/creature-behaviour.md
     value: 0.4
     unit: metres
     notes: "Rule 1. Half the width of the one body that stands for the party. Every passage the party is meant to use is at least 1.0 m wide (rule 25)."
@@ -1297,6 +1627,7 @@ constants:
     source: design/gdd/party-movement-and-camera.md
     referenced_by:
       - design/gdd/party-movement-and-camera.md
+      - design/gdd/creature-behaviour.md
     value: 1.6
     unit: metres
     notes: "Rule 1. The height of the view above the body's feet. Also where the sound listener is."
@@ -1307,6 +1638,7 @@ constants:
     source: design/gdd/party-movement-and-camera.md
     referenced_by:
       - design/gdd/party-movement-and-camera.md
+      - design/gdd/creature-behaviour.md
     value: 0.4
     unit: metres
     notes: "Rule 9. The highest rise the party walks up without losing speed, and the highest drop it walks down without leaving the ground. Every stair riser and kerb the party is meant to climb is at or under it (rule 25)."
@@ -1338,6 +1670,7 @@ constants:
     referenced_by:
       - design/gdd/party-movement-and-camera.md
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/creature-behaviour.md
     value: 8
     unit: metres a second
     notes: "Rule 15. The fastest another system may push the party. A push fades to nothing over 0.3 s and carries the party at most 1.2 m."
@@ -1483,6 +1816,7 @@ constants:
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
       - design/gdd/hero-actions.md
+      - design/gdd/creature-behaviour.md
     value: 20
     unit: points of jolt
     notes: "Rule 24. A hero's base footing: the jolt a blow needs to stagger them, before the starting kit or equipment. Safe range 10 to 40."
@@ -1495,6 +1829,7 @@ constants:
       - design/gdd/hits-damage-and-defence.md
       - design/gdd/conditions.md
       - design/gdd/hero-actions.md
+      - design/gdd/creature-behaviour.md
     value: 1.5
     unit: seconds of the world clock
     notes: "Rule 21. After a stagger, a receiver cannot be staggered again for this long. Safe range 0.5 to 3.0."
@@ -1505,6 +1840,7 @@ constants:
     source: design/gdd/hits-damage-and-defence.md
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/creature-behaviour.md
     value: 3.0
     unit: metres
     notes: "Rule 23. A fall of this height or less costs nothing; just past it the cost is fall_pct_start. Level designers may treat any drop up to it as a free way down. Safe range 1 to 6."
@@ -1525,6 +1861,7 @@ constants:
     source: design/gdd/hits-damage-and-defence.md
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/creature-behaviour.md
     value: 100   # was 90 until 2026-12-12; changed by hits-damage-and-defence.md with the exponential fall rule
     unit: per cent of the health limit
     notes: "Rule 23. The most a fall may cost. At 100 a long fall takes the whole health limit and puts the party Down; reached at 13.8 m with the starting values. Below 100 no fall puts a hero Down from full health. Safe range 50 to 100."
@@ -1566,6 +1903,7 @@ constants:
     source: design/gdd/hits-damage-and-defence.md
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/creature-behaviour.md
     value: 5
     unit: per cent of the health limit
     notes: "Rule 23. What a fall just past safe_fall costs each Standing hero. Safe range 2 to 10."
@@ -1576,6 +1914,7 @@ constants:
     source: design/gdd/hits-damage-and-defence.md
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/creature-behaviour.md
     value: 2.5
     unit: metres
     notes: "Rule 23. The further height over which the cost of a fall doubles. With the starting values a fall takes the whole health limit at 13.8 m. Level designers: a drop the party is meant to survive at full health is under 13 m; one meant as a short cut down is under 8 m. Safe range 1.5 to 5."
@@ -1817,6 +2156,7 @@ constants:
     referenced_by:
       - design/gdd/conditions.md
       - design/gdd/hero-actions.md
+      - design/gdd/creature-behaviour.md
     value: 6.0
     unit: seconds of the world clock
     notes: "Rule 15. After a no_acts condition ends, the bearer cannot be laid another for this long. Counted apart from stagger_rest. Safe range 3.0 to 12.0."
@@ -2012,6 +2352,307 @@ constants:
     notes: "Rule 11. A guard against a mistake that makes rows without end. Safe range 128 to 2048."
     added: 2026-12-12
     revised: ""
+  - name: think_interval
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 0.2
+    unit: seconds of the world clock
+    notes: "Rule 3. How often a creature reads its senses and chooses. Act timings do not depend on it. Safe range 0.1 to 0.5. Game flow's max_world_step must stay at or under it."
+    added: 2026-12-12
+    revised: ""
+  - name: loud_speed
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 4.0
+    unit: metres a second
+    notes: "Rule 7. The party speed at which it is as loud as it gets. Safe range 2 to 8."
+    added: 2026-12-12
+    revised: ""
+  - name: loud_landing
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 1.0
+    unit: metres
+    notes: "Rule 7. A landing from more than this is heard as a loud event. Safe range 0.4 to 3."
+    added: 2026-12-12
+    revised: ""
+  - name: hear_blocked
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 0.5
+    unit: share
+    notes: "Rule 7. What a wall leaves of a creature's hearing range. Safe range 0 to 1."
+    added: 2026-12-12
+    revised: ""
+  - name: near_range
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 1.2
+    unit: metres, edge to edge
+    notes: "Rule 8. A creature notices the party this close whatever it faces. Must stay under the shortest hero reach (1.6 m), or no ambush can be struck. Safe range 0.5 to 1.5."
+    added: 2026-12-12
+    revised: ""
+  - name: notice_near
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 0.3
+    unit: seconds
+    notes: "Rule 9. Time to notice a party beside the creature. Safe range 0.2 to 1.0."
+    added: 2026-12-12
+    revised: ""
+  - name: notice_far
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 1.5
+    unit: seconds
+    notes: "Rule 9. Time to notice a party at the edge of a sense. Safe range 0.5 to 4.0."
+    added: 2026-12-12
+    revised: ""
+  - name: notice_drain
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 0.5
+    unit: share
+    notes: "Rule 9. How fast the notice meter empties against how fast it fills at the edge of a sense. Safe range 0.1 to 2."
+    added: 2026-12-12
+    revised: ""
+  - name: stay_wary
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 20
+    unit: seconds
+    notes: "Rules 14 and 18. How long a creature stays Wary with an empty meter before it goes home, or is Unaware again. Safe range 5 to 60."
+    added: 2026-12-12
+    revised: ""
+  - name: lose_time
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 6
+    unit: seconds
+    notes: "Rule 16. A Hunting creature that has not sensed the party for this long becomes Wary. Safe range 2 to 15."
+    added: 2026-12-12
+    revised: ""
+  - name: no_way_time
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 4
+    unit: seconds
+    notes: "Rule 17. A Hunting creature that can neither strike nor get nearer for this long gives up. Safe range 2 to 10."
+    added: 2026-12-12
+    revised: ""
+  - name: cry_delay
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 0.6
+    unit: seconds
+    notes: "Rule 11. How long after a cry the pack is Hunting. Safe range 0.2 to 2."
+    added: 2026-12-12
+    revised: ""
+  - name: cry_rest
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 10
+    unit: seconds
+    notes: "Rule 11. A creature does not cry again within this time. Safe range 2 to 30."
+    added: 2026-12-12
+    revised: ""
+  - name: back_share
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 0.6
+    unit: share
+    notes: "Rule 21. A creature's backward speed as a share of its move_speed. Safe range 0.3 to 1."
+    added: 2026-12-12
+    revised: ""
+  - name: creature_speed_min
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 0.5
+    unit: metres a second
+    notes: "Rule 21. The lowest value of the creature stat move_speed, which this system adds to Heroes and party's catalogue (tier 2, step 0.01). No condition brings a creature to a stand. Safe range 0.2 to 1.5."
+    added: 2026-12-12
+    revised: ""
+  - name: creature_speed_max
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 12.0
+    unit: metres a second
+    notes: "Rule 21. The highest value of the creature stat move_speed. Safe range 8 to 15."
+    added: 2026-12-12
+    revised: ""
+  - name: creature_step
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 0.4
+    unit: metres
+    notes: "Rule 23. The highest drop or step a creature walks. The party's own step_height. Safe range 0.2 to 0.6."
+    added: 2026-12-12
+    revised: ""
+  - name: ring_limit
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 4.0
+    unit: metres
+    notes: "Rule 24. Creatures whose keep_max is no more than this take slots round the party. Safe range 2 to 6."
+    added: 2026-12-12
+    revised: ""
+  - name: pack_gap
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 0.3
+    unit: metres
+    notes: "Rule 24. The room left between two creatures in neighbouring slots. Safe range 0 to 1."
+    added: 2026-12-12
+    revised: ""
+  - name: wait_back
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 1.5
+    unit: metres
+    notes: "Rule 24. How much farther out a creature with no slot waits. Safe range 0.5 to 3."
+    added: 2026-12-12
+    revised: ""
+  - name: bar_gap
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 0.1
+    unit: metres
+    notes: "Rule 25. A barring creature never brings its body nearer the party's than this. Safe range 0.05 to 0.5."
+    added: 2026-12-12
+    revised: ""
+  - name: home_reach
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 0.5
+    unit: metres
+    notes: "Edge Cases. A creature is home when it is within this of where it was placed. Safe range 0.2 to 2."
+    added: 2026-12-12
+    revised: ""
+  - name: tells_at_once
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 2
+    unit: tells
+    notes: "Rule 29. The most tells that may run against the party at once. Safe range 1 to 4."
+    added: 2026-12-12
+    revised: ""
+  - name: release_gap
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 0.5
+    unit: seconds
+    notes: "Rule 29. No two blows against the party are released nearer together than this. Safe range 0 to 2."
+    added: 2026-12-12
+    revised: ""
+  - name: open_whiff_min
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 0.6
+    unit: seconds
+    notes: "Rule 27. An act's open time after a whiff must be at least this, unless 13 marks the creature never open. Above the shortest hero wind-up (0.45 s). Safe range 0.45 to 1.5."
+    added: 2026-12-12
+    revised: ""
+  - name: tell_min
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 0.4
+    unit: seconds
+    notes: "Rule 27. The shortest tell an act row may have. Safe range 0.3 to 1.0."
+    added: 2026-12-12
+    revised: ""
+  - name: flinch_time
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 0.3
+    unit: seconds
+    notes: "Rule 35. How long a stagger outside a tell holds a creature still. Safe range 0.1 to 0.6."
+    added: 2026-12-12
+    revised: ""
+  - name: creature_push_time
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 0.3
+    unit: seconds
+    notes: "Rule 36. How long a pushed creature slides. The party's own push decay time. Safe range 0.1 to 1.0."
+    added: 2026-12-12
+    revised: ""
+  - name: eye_share
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 0.85
+    unit: share of body height
+    notes: "Rule 1. How high on its body a creature's eye point sits. Safe range 0.5 to 1.0."
+    added: 2026-12-12
+    revised: ""
+  - name: acts_max
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+    value: 6
+    unit: acts
+    notes: "Rule 41. The most acts one behaviour profile may list. Safe range 1 to 12."
+    added: 2026-12-12
+    revised: ""
+
 
 # Example:
 #

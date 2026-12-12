@@ -1151,7 +1151,7 @@ index and are for the next mapping pass to take or refuse.
 | 30 HUD | It depends on this | Hard. Shows each hand's state, who is up and what a press would do. |
 | 31 Combat presentation and feedback | It depends on this | Hard. Poses the heroes, draws the ring of a burst, asks for the sounds. |
 | 41 Onboarding | It depends on this | Soft. Teaches who is up and the two buttons. |
-| 12 Creature behaviour | It depends on this | Soft. May read what a hero is doing, and may reuse the shape of an act definition for creatures. *Proposed.* |
+| 12 Creature behaviour | It depends on this | Soft. Its document (2026-12-12) hears "Act released" as a noise and reads nothing else of what a hero is doing; a creature's act has its own shape there. |
 | 32 Hero menus | It depends on this | Soft. Shows what is in each hero's two slots. *Proposed.* |
 | 26 World state and object identity, 27 Save and load | Neither depends on the other | This system saves nothing (rule 30). Covered by the index's rule that every system's document says what it saves. |
 
@@ -1858,7 +1858,7 @@ until the owner overrules it.
 | A third kind of effect: an act that mends, cures or blesses the party, and how the player says which hero it falls on with two buttons and no pointer. The list of effects is closed at two until this is answered. | 11 Spells and schools, with this document | When 11 is designed | Open |
 | Do arrows run out? Nothing here counts them. | 22 Items, equipment and inventory; 24 Attrition and supplies | When each is designed | Open |
 | May the player change which hero stands in which slot? This system copes either way (rule 5). Hits, damage and defence asked the same. | 32 Hero menus; then the owner | When 32 is designed | Open |
-| Does a creature read a hero's wind-up, to step out of a slow blow as the party steps out of a creature's? This system announces every act; whether anything listens is not decided. | 12 Creature behaviour | When it is designed | Open |
+| Does a creature read a hero's wind-up, to step out of a slow blow as the party steps out of a creature's? This system announces every act; whether anything listens is not decided. | 12 Creature behaviour | When it is designed | Answered 2026-12-12 by Creature behaviour: no. A creature hears "Act released" as a noise (its rule 7) and reads nothing else of what a hero is doing. 17 Villain encounters may decide otherwise for a villain |
 | Should a quick button exist for using a thing from the pack as an act, with a wind-up of its own, in place of stopping the world? Input and bindings lists "quick use of an item" as not yet an action. | 22 Items, equipment and inventory; 1 Input and bindings | When 22 is designed | Open |
 | A slower world as an option for players who need more time: Game flow's rule 7 could carry it, and the hands would slow with it. | 42 Accessibility options | When it is designed | Open |
 | NOT SOURCEABLE: `docs/engine-reference/godot/` has no page on the order in which the pinned engine delivers input, steps physics and runs each system in a frame. Rule 29 states the order this system needs; how it is built, and which of a blow and a release comes first when both fall in one frame, is not decided. | Technical director; an architecture decision | Before the combat room is built | Open |

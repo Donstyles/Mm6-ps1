@@ -235,7 +235,7 @@ commas.
 | 9 | Hits, damage and defence (inferred) | Gameplay | MVP | Designed | [hits-damage-and-defence.md](hits-damage-and-defence.md) | 7 Heroes and party; 2 Party movement and camera; 6 Game flow |
 | 10 | Conditions (inferred) | Gameplay | MVP | Designed | [conditions.md](conditions.md) | 7 Heroes and party; 9 Hits, damage and defence |
 | 11 | Spells and schools | Gameplay | Vertical Slice | Not Started | — | 7 Heroes and party; 8 Hero actions; 9 Hits, damage and defence; 10 Conditions |
-| 12 | Creature behaviour (inferred) | Gameplay | MVP | Not Started | — | 2 Party movement and camera; 9 Hits, damage and defence; 10 Conditions; 3 World structure and area loading (second pass only) |
+| 12 | Creature behaviour (inferred) | Gameplay | MVP | Designed | [creature-behaviour.md](creature-behaviour.md) | 2 Party movement and camera; 9 Hits, damage and defence; 10 Conditions; 3 World structure and area loading (second pass only) |
 | 13 | Creature roster and threat reading | Gameplay | MVP | Not Started | — | 7 Heroes and party; 9 Hits, damage and defence; 10 Conditions; 12 Creature behaviour |
 | 14 | Shortcuts and mechanisms | Gameplay | Vertical Slice | Not Started | — | 2 Party movement and camera; 3 World structure and area loading; 5 Interaction; 26 World state and object identity |
 | 15 | Rest shrines, defeat and return | Gameplay | Vertical Slice | Not Started | — | 5 Interaction; 7 Heroes and party; 26 World state and object identity |
@@ -649,10 +649,10 @@ with Creature population (47) after 3 exists.
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 47 |
-| Design docs started | 9 |
+| Design docs started | 10 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 9/13 |
+| MVP systems designed | 10/13 |
 | Vertical Slice systems designed | 0/16 |
 
 ---
@@ -684,5 +684,9 @@ with Creature population (47) after 3 exists.
 - [ ] System 8's own sign-off stands at CONCERNS, with four left open: whether walking backwards while shooting is too strong; whether waiting for the moment beats pressing as soon as a hand is ready, which rests on systems 12 and 13 and is the concept's go or no-go; whether stopping the world to use things should be refused in a fight; whether the Warden's cover is too safe. Systems 12 and 13 must give creatures tells and openings that the first wind-ups (0.25 s to 1.1 s) can be timed against
 - [ ] At the next mapping pass, add the relations system 8's document found: 8 depends on 6 Game flow (the world clock and the modes) and softly on 29 Interface foundation (the `act.` text keys); 12 Creature behaviour and 32 Hero menus depend softly on 8. System 8 also adds one hero stat (`haste`), and its eight first acts are stand-ins until 11 Spells and schools and 22 Items, equipment and inventory give the real ones
 - [ ] System 8 has interface requirements (each hero's hand on its plate with a wind-up fill that tracks the real time, who is up, the reason a press is refused): run `/ux-design` for the HUD before writing epics. It also asks for six looks of the action-state shape, the sign for who is up, a shield sign, traces in the world for each kind of blow, and wind-up, release, whiff, ready, break and fizzle sounds: run `/asset-spec system:hero-actions` once the art bible is approved
+- [ ] System 12 was designed on 2026-12-12 with no question to the owner (first pass: everything one room needs). Its decisions the owner has not seen: nothing is left to chance, so a creature chooses its blow by where the party stands; a creature cannot stop or aim again once its tell has begun, and does not dodge, block or read the heroes; a blow the party stepped out of leaves a longer opening; an ambushed creature and a sleeping one are open, one walking home is not; a heavy blow breaks a tell, never twice running; a creature that gives up keeps its wounds, and shooting it from beyond its ground is allowed; slow steps are quieter and standing still is silent; creatures that bar the way do not chase and are never placed across the only way out; at most two tells at once and one blow in any half second; the fastest creatures cannot be outrun, and retreat works by how far a creature follows (`design/gdd/creature-behaviour.md`, Open Questions)
+- [ ] System 12's own sign-off stands at CONCERNS, with four left open: a creature too strong to face can be worn down from safety, which strains Pillar 2; the first figures leave a tenth of a second to step aside from the fast creature and let a party that backs away ignore the slow one; whether getting away from a creature that is both fast and too strong works rests on system 13's figures; and that tells can be read with no meter rests on poses and sounds that systems 13 and 31 have yet to make
+- [ ] At the next mapping pass, add the relations system 12's document found: 12 depends on 6 Game flow (the world clock) and 7 Heroes and party (the stat catalogue), and softly on 8 Hero actions ("act released", heard as noise); 30 HUD and 31 Combat presentation and feedback depend on 12. System 12 also adds one creature stat (`move_speed`), and its three profiles and five acts are stand-ins until 13 Creature roster and threat reading gives the real ones. 13 must give for each kind of creature its body, stats and the weight of each blow, and say whether it is never open, bars the way or stands alone
+- [ ] System 12 has no interface requirements of its own. It asks for poses and sounds: for each kind of creature seven held poses beyond rest and walk, and for each act a wind-up, its locked form and a release; and a developer's overlay of every creature's mind, hand and senses: run `/asset-spec system:creature-behaviour` together with 13 and 31 once the art bible is approved
 - [ ] Run `/gate-check technical-setup` when the 13 MVP systems are designed and reviewed
 - [ ] Prove the highest-risk systems early: the combat room first, then the grey-box mountain and the save that survives a world edit
