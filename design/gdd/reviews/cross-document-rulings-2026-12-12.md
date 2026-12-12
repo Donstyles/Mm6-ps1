@@ -815,3 +815,51 @@ one recommended point each. All six are settled here.
 6. Combat presentation, formula 9a and rule 49: a bright card drawn dim over a creature in its
    tell has its light at `light_dim_share` of its strength for those frames, and at full again
    after, moving at `light_fade` and `light_rise`. The return to full is not a beginning.
+
+## R91. What the third check across documents found (hud, combat-presentation-and-feedback, heroes-and-party, game-flow, creature-behaviour, creature-roster-and-threat-reading, systems-index, the registry, ADR-0002)
+Why: rulings R79 to R90 and the closing checks' revisions were each confirmed inside their own
+document. Nobody had read them across documents. A third run of the cross-document check, on
+everything changed since the second run's PASS (`366f603` to `1598697`), found 5 blocking
+points and 12 warnings between its three areas (two of them found twice). All are settled
+here.
+
+1. HUD AC-25: the second strike in the frame is a direct strike that names the hero. Since R90
+   (2), a creature's reach strike can no longer touch a hero who went Down earlier in the
+   frame (Hits, rule 14), so the criterion could not be set up as written.
+2. The height of the edge frame is `canvas_h` (Interface foundation, formulas 2 and 3), 360 to
+   480 units on the supported screens. `frame_h` is the sheet frame's height and is always
+   360. HUD formula 7, Combat presentation formulas 3 and 6 and their three registry entries
+   wrote `frame_h` for the edge frame; they now write `canvas_h`. No value changes.
+3. Combat presentation, formula 9a: a light falls by at most `light_from` × min(dt /
+   `light_fade`, 0.5) a frame, where `light_from` is the strength it had in the frame it began
+   to fall. So a light dimmed by a tell (R79, R90 (6)) reaches its new level within
+   `light_fade`, and at `light_dim_share` 0 it goes out and gives up its place. Before, the
+   fall was counted from the new, smaller peak: it took 0.7 s in place of 0.21 s, and never
+   ended at a share of 0. AC-91 now tests the fall. The registry's `light_dim_share` names the
+   tell case.
+4. Heroes and party, rule 16 (R86): each change in a list is judged against the state the
+   changes before it leave. A list that takes one modifier away and adds another fits at the
+   limit of `max_modifiers_per_bearer`.
+5. Combat presentation, rule 46: what is seen for `hero.stagger` is the plate's reel or the
+   cleat and, inside `knock_gap`, the hurt picture (R83).
+6. The HUD no longer quotes a line of Heroes and party that R82 (f) changed. Both documents
+   carry the proposal of the `battered` picture; both go back if the owner strikes it.
+7. Game flow's own header says Core, as the index has said since the mapping pass, and its
+   open question on the layer is answered.
+8. The index asks the art for eleven pictures for each hero (ten if `battered` is struck), not
+   six, and four of its layer lines now say "softly" where its table does (17 on 8; 25 on 7;
+   41 on 2, 8 and 30; 46 on 2).
+9. ADR-0002 gives `fx_lights_max` the range 0 to 7 and states the sum `fx_lights_max` + 1 ≤ 8
+   (R89 said it did; it did not).
+10. Creature behaviour and the roster say the slinger's stone throws a shadow "at the starting
+    `shadow_min`, 0.15 m": the knob is Combat presentation's, and at 0.25 m the stone would
+    throw none.
+11. The registry: `knock_gap` is also read by Combat presentation; `shadow_min` by Creature
+    behaviour and the roster; four knobs that were in no entry are registered
+    (`step_smooth_time`, `switch_stick_min`, `switch_mouse_min`, `switch_window`).
+12. The thirteen documents' headers say "Approved", as the index does. Each was approved by
+    its closing check and confirmed twice since; the last stamp after this ruling reads this
+    change too.
+
+Not changed: HUD formula 1's `frame_w`, 640, is the same figure for the sheet frame and the
+edge frame, so it is right under either reading.

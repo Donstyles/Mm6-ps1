@@ -1,6 +1,6 @@
 # Game Flow
 
-> **Status**: Designed
+> **Status**: Approved
 > **Author**: project owner + agents
 > **Last Updated**: 2026-12-12
 > **Last Verified**: 2026-12-12
@@ -17,7 +17,7 @@ themselves are never paused or queued by the game. It exists so that one
 system, not every system separately, guarantees that a stopped world is
 completely stopped.
 
-> **Quick reference** — Layer: `Foundation` · Priority: `MVP` · Key deps: `Input and bindings`
+> **Quick reference** — Layer: `Core` · Priority: `MVP` · Key deps: `Input and bindings`
 
 ## Overview
 
@@ -1345,7 +1345,7 @@ answer.
 | Should a system be limited in how often it may slow the world? A system asking every frame could hold it slow. | 31 Combat presentation and feedback | When it is designed | Answered 2026-12-12 by 31's rule 48: 31 limits itself. No slowed moment begins within `slow_gap`, 3 s, of the end of the last, a hero's fall apart, so at most 9% of play can be slowed (its formula 8). Game flow adds no limit of its own |
 | Do Hero menus, Map and service screens ask Game flow directly or through Interface foundation? Can the player go from Hero menus to the Map without returning to Exploring? | 29, 32 and 33 | When each is designed | First part resolved 2026-12-12: through Interface foundation (its rule 19). Second part open: the swap of rule 8 makes it possible; whether the two screens offer it is for 32 and 33. |
 | Can a conversation begin while a creature is attacking the party? | 38 People and conversation | When it is designed | Open |
-| The systems index puts Game flow in the Foundation layer, "no dependencies". It now depends on Input and bindings. Should its layer change? The design order is not affected. | Technical director, at the next `/map-systems` pass | Before `/gate-check` for systems design | Open |
+| The systems index puts Game flow in the Foundation layer, "no dependencies". It now depends on Input and bindings. Should its layer change? The design order is not affected. | Technical director, at the next `/map-systems` pass | Before `/gate-check` for systems design | Answered 2026-12-12 by the mapping pass: yes, Core, for its hard dependency on 1 Input and bindings (ruling R91) |
 | `loading_stall_time` has no measured basis. | Whoever builds loading | When areas and saved games exist | Open |
 | When is a request answered if a higher one comes later in the frame? | Game flow | Revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: every answer is given in its frame; a later higher request "displaces" an accepted one, as a separate event (rules 8 and 9; States table 4) |
 | What happens to Defeat that loses to a Notice? | Game flow | Revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: it is held and entered in the change that next leaves Exploring on top (rule 8a); Notice keeps priority 95 |

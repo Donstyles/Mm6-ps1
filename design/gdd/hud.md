@@ -1,6 +1,6 @@
 # HUD
 
-> **Status**: Designed
+> **Status**: Approved
 > **Author**: the owner and the studio's agents (authoring agent, 2026-12-12)
 > **Last Updated**: 2026-12-12
 > **Last Verified**: 2026-12-12
@@ -352,10 +352,11 @@ whose condition holds is shown:
 | 7 | An idle variant | In place of rest, now and then, by rule 11a. It is always the lowest |
 
 This is the weighing Conditions left to the HUD. A band does not choose a
-picture, except in the proposed row 5. Heroes and party says "Grave is
-shown by the plate, not by a fifth picture"; if the owner keeps row 5, that
-line of Heroes and party changes with it, and if the owner strikes row 5,
-each hero has ten pictures.
+picture, except in the proposed row 5. Heroes and party already carries
+the proposal (its Visual/Audio Requirements name `battered` beside the
+plate for Grave; ruling R82, part f). If the owner strikes row 5, both
+documents go back to "Grave is shown by the plate" and each hero has ten
+pictures.
 
 `battered` is the same sitter as the rest picture, awake, with a black eye,
 a cut brow and a split lip. It has no idle variants.
@@ -1194,13 +1195,13 @@ read at Standard: **16**. A message of two lines at Largest: **52**.
 
 The intrusion formula is defined as:
 
-`say_top = frame_h − edge_margin − plate_h − yoke_h − say_gap − slip_h`
-`intrusion = max(0, frame_h / 2 + clear_h / 2 − say_top)`
+`say_top = canvas_h − edge_margin − plate_h − yoke_h − say_gap − slip_h`
+`intrusion = max(0, canvas_h / 2 + clear_h / 2 − say_top)`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| frame_h | float | 360–480 | Interface foundation, formula 3 and rule 5 (ruling R88) | Height of the edge frame, on the screens from 4:3 to 32:9 |
+| canvas_h | float | 360–480 | Interface foundation, formulas 2 and 3 and rule 5 (rulings R88 and R91) | Height of the canvas, which is the height of the edge frame, on the screens from 4:3 to 32:9. It is not Interface foundation's `frame_h`, the sheet frame's height, which is always 360 |
 | edge_margin | int | 4–16 | Interface foundation | Starting value 8 |
 | plate_h | int | 60–90 | data file | Starting value 76 |
 | yoke_h | int | 8–16 | data file | Starting value 12 |
@@ -1988,11 +1989,12 @@ a criterion says otherwise.
   Corm alone **WHEN** it resolves **THEN** plate 2 is driven down 2 units
   and is back within 0.12 s in at most three positions, and no other plate
   moves; a glancing blow drives it 1 and a telling blow 4. And **GIVEN** a
-  reach strike that takes Corm Down, and in the same frame a later reach
-  strike that touches Corm and takes nothing, since Corm went Down earlier
-  in that frame (Hits, rule 27; ruling R72) **WHEN** the second resolves
-  **THEN** it is not a blow, and it changes nothing on plate 2: no tube
-  change, no tide mark, no hurt picture and no knock.
+  reach strike that takes Corm Down, and in the same frame a later direct
+  strike that names Corm, which touches him and takes nothing, since Corm
+  went Down earlier in that frame (Hits, rules 10, 14 and 27; rulings R72
+  and R91) **WHEN** the second resolves **THEN** it is not a blow, and it
+  changes nothing on plate 2: no tube change, no tide mark, no hurt picture
+  and no knock.
 - [ ] **AC-26** (rule 16, Logic) **GIVEN** blows on Corm at 0, 0.1, 0.2 and
   0.34 s **WHEN** they resolve **THEN** the tube drops four times, each in
   its own frame, and a knock begins at 0 and at 0.34 s only.
@@ -2307,7 +2309,7 @@ without asking, on the standing instruction to decide and write it down.
 
 | Question | Owner | Deadline | Resolution |
 |----------|-------|----------|------------|
-| Does a hero in the Grave band show `battered` in place of rest (rule 11, row 5)? | The owner | Before the portraits are painted | Open. Proposed by the coordinating agent in ruling R82 (f), not yet seen by the owner. If it stands, Heroes and party's "Grave is shown by the plate, not by a fifth picture" changes with it |
+| Does a hero in the Grave band show `battered` in place of rest (rule 11, row 5)? | The owner | Before the portraits are painted | Open. Proposed by the coordinating agent in ruling R82 (f), not yet seen by the owner. Heroes and party already carries the proposal; if the owner strikes it, both documents go back to "Grave is shown by the plate" |
 | Four separate boards, or one rail? This document chooses four, standing together and under half the width (rule 5). Both pictures were sent and neither was answered | The owner | Before `/ux-design` for the HUD | Open. Decided here as four boards |
 | Is this HUD "beautiful" and of the game's world? The owner refused the first interface. No picture exists of this layout: the mock-up's boards stand further apart and it has no yoke, studs, bites or tide mark | The owner, with the art director | Before `/ux-design`: a new picture of the HUD by these rules | Partly answered 2026-12-12. Of the second mock-up the owner said "map and compass looks bad. rest is really cool": the boards, the painted likenesses, the brass shape, the tubes and the slips are the style meant. Still open: this layout has no picture of its own, and the redrawn map is unseen |
 | No numbers on the plates (rule 10). The party games this one looks back to show them. Keep them off, or add an option that letters health and mana on the tubes? | The owner | The combat room's first playtest | Open. Decided here as none |
@@ -2342,7 +2344,7 @@ without asking, on the standing instruction to decide and write it down.
 | A raised hero's seat starts at four studs and follows formula 4 over `rise_time`; a raised hero shows no strap (States 3, Edge Cases) | Hero actions, with `ux-designer` | Before `/ux-design` for the HUD | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
 | Knock, jolt and reel share one `knock_gap` per plate (rules 16, 17 and 24), so a plate begins at most `flash_max` of them in a second | `ux-designer` | The combat room's first playtest | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule. Widened 2026-12-12 at the closing check (ruling R83); it stands until the owner overrules it: the reel and, with motion off, the cleat share the gap too; a stagger inside the gap begins no reel and no cleat and is told by the hurt picture, the broken shape and 31's cue (AC-78) |
 | What size and place has the "steadied" pin on the read, and does the tag fit `read_w_max` (rule 30)? | Coordinating agent | — | Decided 2026-12-12 at the closing check (ruling R84); it stands until the owner overrules it: brass, 6 by 12 units, no lettering, last on the tag; the words' width + 4 + `marks_shown` × `mark_size` + 2 + 2 + 6 ≤ `read_w_max` (AC-71) |
-| How tall can the edge frame be (formula 7)? | Coordinating agent | — | Decided 2026-12-12 at the closing check (ruling R88): `frame_h` is 360 to 480 units, the screens from 4:3 to 32:9 (Interface foundation, rule 5) |
+| How tall can the edge frame be (formula 7)? | Coordinating agent | — | Decided 2026-12-12 at the closing check (ruling R88): the edge frame is `canvas_h` high, 360 to 480 units, the screens from 4:3 to 32:9 (Interface foundation, rule 5 and formula 3). Named `canvas_h` since ruling R91: `frame_h` is the sheet frame's height, always 360 |
 | Rule 7 is read in order, first row that holds, so every level, screen and base mode has one answer; under a panel or notice, or with the world Stopped and no screen, the plates are drawn from what the systems say now | The owner | When the first panel is built | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
 | A prompt is held to `reason_chars` as a reason is, and `reason_chars` is lowered from 36 to 35 so that 35 × 1.4 = 49 fits the 50 a line holds at Large (rule 28, formula 7) | 5 Interaction, with the writer | When 5 is designed | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
 | A single message taller than the stack is shown whole and may reach into the clear middle at Largest; rule 6 now names it as its second accepted case | `ux-designer` | Before `/ux-design` for the HUD | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |

@@ -1,6 +1,6 @@
 # Combat Presentation and Feedback
 
-> **Status**: Designed
+> **Status**: Approved
 > **Author**: the owner and the studio's agents (authoring agent, 2026-12-12)
 > **Last Updated**: 2026-12-12
 > **Last Verified**: 2026-12-12
@@ -985,7 +985,7 @@ and 16; ruling R58).
 | `voice.<set>.hurt` | Voices | Action | Slot | Rule 31 | | 31 |
 | `voice.<set>.fall` | Voices | Tell | Slot | | The plate's Down shape | 36 |
 | `voice.<set>.rise` | Voices | Action | Slot | | | 37 |
-| `hero.stagger` | Interface | Tell | Slot | `min_gap` 0 | The plate's reel, or the cleat | 34 |
+| `hero.stagger` | Interface | Tell | Slot | `min_gap` 0 | The plate's reel, or the cleat; inside `knock_gap`, the hurt picture (HUD rules 11 and 17; ruling R83) | 34 |
 | `hero.band_hurt` | Interface | Action | Slot | `band_cue_gap` to a hero; `min_gap` 0 | | 35 |
 | `hero.band_grave` | Interface | Tell | Slot | `band_cue_gap` to a hero; `min_gap` 0 | The plate's bitten edge | 35 |
 | `hero.fall` | Interface | Critical | Flat | 0.5 s to a hero; `min_gap` 0 | The plate's Down shape | 36 |
@@ -1395,14 +1395,14 @@ drawn at its true end in its last frame, whatever `join_share` is.
 
 The edge mark formula is defined as:
 
-`edge_y = edge_run_top + (frame_h − edge_run_foot − edge_run_top) × |bearing| / 180`
+`edge_y = edge_run_top + (canvas_h − edge_run_foot − edge_run_top) × |bearing| / 180`
 `side = the struck heroes' sides if |bearing| ≤ ahead_dead or |bearing| ≥ 180 − ahead_dead; otherwise right if bearing > 0, left if bearing < 0`
 `barbed = |bearing| > behind_angle`
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
 | bearing | float | −180 to 180° | Party movement, Hits | The direction of the one who struck, from the view: 0 is straight ahead, positive is to the right |
-| frame_h | float | 360–480 units | Interface foundation | The height of the edge frame. 360 on a 16:9 screen |
+| canvas_h | float | 360–480 units | Interface foundation, formulas 2 and 3 | The height of the canvas, which is the height of the edge frame. 360 on a 16:9 screen. Not Interface foundation's `frame_h`, the sheet frame's height, which is always 360 (ruling R91) |
 | edge_run_top | float | 132–180 units | this document | The head of the run, below the frame's head. Starting value 140 |
 | edge_run_foot | float | 40–80 units | this document | The foot of the run, above the frame's foot. Starting value 44 |
 | behind_angle | float | 100–150° | this document | Past this the mark is barbed. Starting value 120 |
@@ -1410,7 +1410,7 @@ The edge mark formula is defined as:
 | slot_offset | float | −0.75 to 0.75 m | formula 2 | A struck hero's side: left below 0, right above 0, both at 0. A blow on several heroes takes each one's side, one mark to a side |
 | edge_y | float | 132–440 units | calculated | The height of the mark's middle, down from the frame's head |
 
-**Output Range:** from `edge_run_top` to `frame_h − edge_run_foot`: 132 to
+**Output Range:** from `edge_run_top` to `canvas_h − edge_run_foot`: 132 to
 440 over the knobs' ranges. On a 16:9 screen at the starting values, 140 to
 316.
 
@@ -1482,7 +1482,7 @@ The kick formula is defined as:
 
 `kick = min(kick_max, the largest kick_deg among this frame's causes)`
 `a new kick replaces a running one if kick > offset_now`
-`kick_units = kick / view_fov × frame_h`
+`kick_units = kick / view_fov × canvas_h`
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
@@ -1490,7 +1490,7 @@ The kick formula is defined as:
 | kick_max | float | 1–5° | this document | No kick is larger. Starting value 3.0 |
 | offset_now | float | 0–`kick_max` | calculated | How far the view is off at this moment |
 | view_fov | float | 50–75° | Party movement | The angle the picture's height spans. 60 at the start |
-| frame_h | float | 360–480 units | Interface foundation | The height of the edge frame |
+| canvas_h | float | 360–480 units | Interface foundation, formulas 2 and 3 | The height of the canvas, which is the height of the edge frame (ruling R91) |
 | kick_units | float | 0–48 units | calculated | How far the picture moves at the kick's peak |
 
 The offset goes from `offset_now` to `kick` in a straight line over
@@ -1610,7 +1610,7 @@ The light formula is defined as:
 
 `light_peak = light_strength` when the carrier is drawn at full (formula 9), else `light_dim_share × light_strength`; it is worked as the carrier begins, and again in each frame in which rule 49's case of a tell changes the carrier's form
 `light_want = light_peak` while the carrier lasts and the light is among the `fx_lights_max` nearest the eye of the lights whose carriers last and whose `light_peak` is above 0 (rule 10a), else `0`
-`light_now` moves toward `light_want` each frame: up by at most `light_peak × min(dt / light_rise, 0.5)`, down by at most `light_peak × min(dt / light_fade, 0.5)`
+`light_now` moves toward `light_want` each frame: up by at most `light_peak × min(dt / light_rise, 0.5)`, down by at most `light_from × min(dt / light_fade, 0.5)`
 A light whose `light_now` is 0 rises only in a frame that began with fewer than `fx_lights_max` lights above 0, and only as many rise in that frame as places are free, nearest the eye first
 
 | Variable | Type | Range | Source | Description |
@@ -1622,10 +1622,14 @@ A light whose `light_now` is 0 rises only in a frame that began with fewer than 
 | dt | float | 0–0.2 s | the clock the carrier runs on | The frame's length on that clock; 0 while that clock is held, so a held light stays as it is |
 | light_peak | float | 0–1.5 | calculated | The most the light reaches. Worked as the carrier begins, as formula 9 judges the carrier, and again in each frame in which rule 49's case of a tell changes the carrier's form; a change of the option is followed only by the carriers that begin after it |
 | light_want | float | 0–1.5 | calculated | Where the strength is heading |
+| light_from | float | 0–1.5 | calculated | The strength the light had in the frame it began to fall: the frame in which `light_want` first lay below `light_now` after not lying below it. So a light reaches its new level, or goes out, within `light_fade`, whether its carrier ended, it lost its place or a tell dimmed it (ruling R91) |
 | light_now | float | 0–1.5 | calculated | The strength the light is drawn at this frame. It starts at 0 |
 
 **Output Range:** 0 to 1.5. A light is removed when `light_now` reaches 0
-after its carrier has ended. With `light_peak` 0 no light is drawn.
+after its carrier has ended. A light whose `light_peak` is 0 as its carrier
+begins is not drawn; one whose peak falls to 0 while it is lit (rule 49's
+case of a tell, with `light_dim_share` 0) goes out over `light_fade` and
+gives up its place when it is out.
 
 **Example:** `kindle`'s burst at full, `light_strength` 1.0: 0 as the
 burst begins, 0.5 at 0.05 s, 1.0 from 0.1 s. The burst ends: 0.5 at 0.15 s
@@ -2729,7 +2733,10 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   light's `light_want` is `light_dim_share` × `light_strength` in the dim
   frames and `light_strength` before and after, and the return to full
   adds nothing to rule 49's count of beginnings; a bright effect that does
-  not lie over the creature stays full throughout.
+  not lie over the creature stays full throughout. With `light_strength`
+  1.0, `light_dim_share` 0.3 and `light_fade` 0.3 s, the light's strength
+  is 1.0 at 0.4 s and 0.3 from 0.61 s (it falls 0.7 at 1.0 / 0.3 a second);
+  with `light_dim_share` 0 it is out by 0.7 s and holds no place after.
 
 **What the `qa-lead` lens found.** Seventy-eight of the criteria can be
 automated, because this system only answers announcements: a test plays

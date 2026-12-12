@@ -1,6 +1,6 @@
 # Heroes and Party
 
-> **Status**: Designed
+> **Status**: Approved
 > **Author**: project owner + agents
 > **Last Updated**: 2026-12-12
 > **Last Verified**: 2026-12-08
@@ -410,9 +410,12 @@ never see a stale number.
 - A source may make several changes as one by giving them in one call, as
   a list: modifiers to add, replace or take away, in any mix. There is no
   group to open or close, so nothing nests and nothing can be left open.
-- The list is taken whole or refused whole. If any change in it would be
-  refused (rule 13), none is made, and the refusal names the first change
-  in the list that failed.
+- The list is taken whole or refused whole. Each change is judged against
+  the state that the changes before it in the list leave, so a list that
+  takes one modifier away and adds another fits where the bearer is at
+  `max_modifiers_per_bearer`. If any change would be refused (rule 13),
+  none is made, and the refusal names the first change in the list that
+  failed. (Ruling R91.)
 - When the whole list is in, final values are worked out once, lower tiers
   first, pools are cut once, and each announcement is made once for each
   stat that ended different from how it began. A stat that changed and

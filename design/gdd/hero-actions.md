@@ -1,6 +1,6 @@
 # Hero Actions
 
-> **Status**: Designed
+> **Status**: Approved
 > **Author**: the owner and the studio's agents (authoring agent, 2026-12-12)
 > **Last Updated**: 2026-12-12
 > **Last Verified**: 2026-12-12

@@ -1,6 +1,6 @@
 # Creature Behaviour
 
-> **Status**: Designed
+> **Status**: Approved
 > **Author**: the owner and the studio's agents (authoring agent, 2026-12-12)
 > **Last Updated**: 2026-12-12
 > **Last Verified**: 2026-12-12
@@ -846,7 +846,7 @@ every act needs a clear line.
 | `plodder` | `plod_smash` | 0 to 1.8 m | 1.2 s, planted, 30°/s, 0.4 s | None | Reach: 2.2 m, 50° | 1.8 s, 1.0 s, 1.5 | 0 |
 | `darter` | `dart_bite` | 2.0 to 3.0 m | 0.5 s, closing, 90°/s, 0.2 s | 2.5 m in 0.2 s | Reach: 1.0 m, 30° | 1.2 s, 0.5 s, 1.5 | 0 |
 | `slinger` | `sling_club` | 0 to 1.2 m | 0.7 s, planted, 60°/s, 0.3 s | None | Reach: 1.4 m, 45° | 1.4 s, 0.8 s, 1.5 | 0 |
-| `slinger` | `sling_shot` | 7 to 18 m | 1.1 s, planted, 120°/s, 0.3 s | None | Shot: 22 m/s, radius 0.15 m, range 30 m, no drop; `lead` 1.0. The stone is drawn 0.2 m across, so it throws a shadow (ruling R80); its hit radius stays 0.15 m | 1.6 s, 0.8 s, 1.0 | 0 |
+| `slinger` | `sling_shot` | 7 to 18 m | 1.1 s, planted, 120°/s, 0.3 s | None | Shot: 22 m/s, radius 0.15 m, range 30 m, no drop; `lead` 1.0. The stone is drawn 0.2 m across, so at the starting `shadow_min`, 0.15 m, it throws a shadow (Combat presentation, rule 7; ruling R80); its hit radius stays 0.15 m | 1.6 s, 0.8 s, 1.0 | 0 |
 
 - Each asks a different answer of the feet. The smash is stepped back from,
   or walked round from early in its tell. The charge is stepped aside from

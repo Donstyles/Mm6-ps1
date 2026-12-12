@@ -1,6 +1,6 @@
 # Creature Roster and Threat Reading
 
-> **Status**: Designed
+> **Status**: Approved
 > **Author**: the owner and the studio's agents (authoring agent, 2026-12-12)
 > **Last Updated**: 2026-12-12
 > **Last Verified**: 2026-12-12
@@ -570,7 +570,8 @@ The weight of each act. Every blow is `bodily`, rolls quality, has a lean of
 0, takes one receiver (the party counts as one) and falls on `one` hero
 unless the table says otherwise. Its reason is "blow", or "shot" for the
 stone. "Harm" is with `might` already added. The `slinger`'s stone is drawn
-0.2 m across, so it throws a shadow (ruling R80); its hit radius stays
+0.2 m across, so at the starting `shadow_min`, 0.15 m, it throws a shadow
+(Combat presentation, rule 7; ruling R80); its hit radius stays
 0.15 m (Creature behaviour, the `sling_shot` row).
 
 | Kind | Act | Rolled | Uses `might` | Harm | Jolt | Push | Carries |

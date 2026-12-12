@@ -1,6 +1,6 @@
 # Sound Playback and Mix
 
-> **Status**: Designed
+> **Status**: Approved
 > **Author**: project owner + agents
 > **Last Updated**: 2026-12-12
 > **Last Verified**: 2026-12-08

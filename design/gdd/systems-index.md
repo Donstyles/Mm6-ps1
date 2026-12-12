@@ -483,13 +483,13 @@ The layers were redrawn on 2026-12-12 at the mapping pass.
 15. **45 Region atmosphere and weather**: depends on 3, 4, 36.
 16. **23 Placed rewards and loot**: depends on 5, 13, 22, 26, and softly on 7 (proposed).
 17. **24 Attrition and supplies**: depends on 7, 11, 15, 22, and softly on 10 (proposed).
-18. **25 Trade and services**: depends on 7, 22, 38.
-19. **17 Villain encounters**: depends on 8, 12, 13, 26, 39, 47.
+18. **25 Trade and services**: depends on 22, 38, and softly on 7.
+19. **17 Villain encounters**: depends on 12, 13, 26, 39, 47, and softly on 8.
 20. **20 Danger gradient and encounter placement**: depends on 3, 13, 18, 23, 47.
 21. **16 The sanctuary**: depends on 15, 18, 25, 26, 38.
 22. **19 Party creation**: depends on 7, 11, 18, 22, 29.
 23. **21 The sealed heart**: depends on 3, 14, 17, 23, 26.
-24. **46 Set-piece stealth**: depends on 2, 12.
+24. **46 Set-piece stealth**: depends on 12, and softly on 2.
 
 ### Presentation Layer (interface and feedback that wrap them)
 
@@ -506,7 +506,7 @@ The layers were redrawn on 2026-12-12 at the mapping pass.
 
 ### Polish Layer (meta)
 
-1. **41 Onboarding**: depends on 2, 8, 13, 14, 15, 30.
+1. **41 Onboarding**: depends on 13, 14, 15, and softly on 2, 8, 30.
 2. **42 Accessibility options**: depends on 1, 28, 29, 31, and softly on 2, 30
    and 36 (36 proposed).
 3. **43 Localisation readiness**: depends on 29, 38, 40.
@@ -799,9 +799,9 @@ with Creature population (47) after 3 exists.
 |--------|-------|
 | Total systems identified | 47 |
 | Design docs started | 13 |
-| Design docs reviewed | 13 (each reviewed three times on 2026-12-12 by fresh reviewers: a first review, a second on the revised text, and a closing check on the final text; and twice across documents, `gdd-cross-review-2026-12-12.md`) |
+| Design docs reviewed | 13 (each read five times on 2026-12-12 by reviewers who did not write it: a first review, a second on the revised text, a closing check, a confirming check after the gate's fixes and a last stamp, the last two on what had changed; and across documents, `gdd-cross-review-2026-12-12.md`) |
 | Design docs in review | 0 |
-| Design docs approved | 13 (closing checks of 2026-12-12, each log's last entry in `design/gdd/reviews/`; the recommended revisions listed there are not yet applied) |
+| Design docs approved | 13 (each log's last entry in `design/gdd/reviews/`, 2026-12-12: APPROVED, nothing blocking; the closing checks' recommended revisions and rulings R79 to R90 are applied) |
 | MVP systems designed | 13/13 |
 | Vertical Slice systems designed | 0/16 |
 
@@ -811,7 +811,7 @@ with Creature population (47) after 3 exists.
 
 - [ ] Design MVP-tier systems first, in the order above (`/design-system [system-name]` or `/map-systems next`)
 - [x] After systems 1, 6 and 7 are designed, record the pace and re-estimate. Recorded 2026-12-08: all three were designed within one working day of agent time; the owner's hours were not measured. Writing the documents is not the slow step. The slow steps are the reviews, each of which the owner must start in a fresh session, and the owner's time for questions: the owner asked on 2026-12-08 for far fewer design questions and asked when a level can be seen. No calendar estimate is given from one day of data
-- [x] Run `/design-review` on each completed GDD. Done 2026-12-12 for all thirteen and for the concept: two full reviews each by reviewers who had not written the document, then a closing check on the final text by the second reviewer; every last verdict is APPROVED (`design/gdd/reviews/<document>-review-log.md`). The recommended revisions in the closing entries are still to apply
+- [x] Run `/design-review` on each completed GDD. Done 2026-12-12 for all thirteen and for the concept: two full reviews each by reviewers who had not written the document, then a closing check on the final text by the second reviewer; every last verdict is APPROVED (`design/gdd/reviews/<document>-review-log.md`). The recommended revisions in the closing entries were applied the same day, with rulings R79 to R90 from the phase gate; each second reviewer then confirmed the changes and stamped the final text (APPROVED, nothing blocking, all fourteen)
 - [x] When 31 Combat presentation and feedback is designed, decide whether it depends on 1 Input and bindings (vibration) and on 6 Game flow (slowing the world). Neither is listed here. Decided 2026-12-12 by system 31's document: yes to both, softly (its rules 33 and 48). The dependency column gains them at the next mapping pass, with the others that document found. Done 2026-12-12 at the mapping pass.
 - [x] At the next mapping pass, add the relations system 6's document found: 3, 15, 30, 32, 33, 34 and 36 use Game flow's modes or announcements; and decide whether Game flow stays in the Foundation layer now that it depends on 1. Done 2026-12-12 at the mapping pass. Game flow moved to the Core layer.
 - [ ] Every system in the game world must say in its document that it measures time by Game flow's world clock (`design/gdd/game-flow.md`, rule 5)
@@ -846,7 +846,7 @@ with Creature population (47) after 3 exists.
 - [ ] System 30's own sign-off stands at CONCERNS, with four left open: the owner called the second mock-up "really cool", its map apart (2026-12-12), but no picture exists of this layout, whose boards stand closer together; Pillar 4's reading rests on seven looks of one small shape being told apart from the corner of the eye, which only the combat room can show; no numbers on the plates departs from the party games this one looks back to; and a permanent rise of an attribute, the reward Pillar 3 is built on, shows as one passing line
 - [ ] Make a new picture of the HUD by system 30's rules before `/ux-design` (the mock-up in `prototypes/interface-mockup/` has the boards further apart and no yoke, studs, bites or tide mark), and show it to the owner
 - [x] At the next mapping pass, add the relations system 30's document found: 30 depends on 6 Game flow (the level in force and the interface clock), 9 Hits, damage and defence (which hero a blow fell on, how cleanly, and a stagger) and 13 Creature roster and threat reading (the read), and softly on 1 Input and bindings, 5 Interaction (the prompt on the say line), 28 Settings (one option, `aim_mark`) and 36 Sound playback and mix; 32 Hero menus depends softly on 30 (it must show every number the HUD leaves out) and so does 42 Accessibility options (it must ask for a place for captions). 30 adds two things to Interface foundation's kit, the action shape and the tide mark on a bar, and the text group `ui.hud.`. Done 2026-12-12 at the mapping pass.
-- [ ] System 30 is the HUD: run `/ux-design` to write `design/ux/hud.md` from it, and `/ux-review` on that, before writing epics. It also asks the art for one hero board with three upper edges, six painted pictures for each hero, seven looks of the action shape, two glass tubes, the yoke, a shield sign, vellum slips and three key marks; run `/asset-spec system:hud` once the art bible is approved
+- [ ] System 30 is the HUD: run `/ux-design` to write `design/ux/hud.md` from it, and `/ux-review` on that, before writing epics. It also asks the art for one hero board with three upper edges, eleven painted pictures for each hero (ten if the proposed `battered` is struck, ruling R82), seven looks of the action shape, two glass tubes, the yoke, a shield sign, vellum slips and three key marks; run `/asset-spec system:hud` once the art bible is approved
 - [ ] System 31 was designed on 2026-12-12 with no question to the owner. Its decisions the owner has not seen: nothing of the party is drawn in the world, so no hands, no weapon at the foot of the picture, no body and no shadow; no blood, a struck creature throws off pieces of its own stuff (scales, rags, moss, mud); nothing is drawn on or over a creature, so a creature's conditions show on its body (a drip, a limp, a sway) and as marks on the read tag while it is looked at, which changes what Conditions asked for; the side a blow came from is an iron wedge on the left or right edge of the picture, higher for a blow from ahead, lower and barbed for one from behind, with no red and no wash; the view kicks a little when the party is struck, under an option that starts On; the world slows for a moment in three cases only (a hero falls, a creature that was Dangerous or Not today dies, a telling blow lands on an open creature), under an option that starts On and never more often than once in three seconds, except for a fall; numbers for harm are an option that starts Off; the Grave cue sounds once on entering Grave and not at each blow; heroes cry out when hurt, at most two to a blow; every wind-up sound, a hero's or a creature's, is put together to the exact length of its act so that the release can be timed by ear, and a creature's open part is heard as well as seen. All are in `design/gdd/combat-presentation-and-feedback.md`, and the owner can overrule any of them
 - [ ] System 31's own sign-off stands at CONCERNS, with five left open: timing by ear, which is Pillar 4's test, rests on sounds nobody has heard, alone or four at once; with the sound off a hero's wind-up is read on the plate alone, where the document's own Player Fantasy says the fight must not live; the world slows for a telling blow on an open creature although the Player Fantasy turns away from hit-stop on every strike; no arc, piece, card, ring or edge mark has been drawn or built, so Pillar 5 is served by description only; and the sound list asks for about 150 recordings
 - [ ] Make a picture of system 31's edge mark with the HUD's new picture, and build one struck creature's hit effect in a look test before the combat room, and show both to the owner

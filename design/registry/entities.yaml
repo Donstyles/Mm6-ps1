@@ -1994,7 +1994,7 @@ formulas:
     referenced_by:
       - design/gdd/hud.md
     variables:
-      - frame_h
+      - canvas_h
       - edge_margin
       - plate_h
       - yoke_h
@@ -2002,7 +2002,7 @@ formulas:
       - slip_h
       - clear_h
     output_range: [0, 114]
-    expression: "say_top = frame_h - edge_margin - plate_h - yoke_h - say_gap - slip_h; intrusion = max(0, frame_h / 2 + clear_h / 2 - say_top)"
+    expression: "say_top = canvas_h - edge_margin - plate_h - yoke_h - say_gap - slip_h; intrusion = max(0, canvas_h / 2 + clear_h / 2 - say_top)"
     notes: "Formula 7. How far the say line enters the clear middle. Must be 0 for every slip of one line. 6 at Large and 18 at Largest for a reason of two lines on a 16:9 screen, which is accepted. Named `intrusion` in its document."
     added: 2026-12-12
     revised: ""
@@ -2070,14 +2070,14 @@ formulas:
       - design/gdd/combat-presentation-and-feedback.md
     variables:
       - bearing
-      - frame_h
+      - canvas_h
       - edge_run_top
       - edge_run_foot
       - behind_angle
       - ahead_dead
       - slot_offset
     output_range: [132, 440]
-    expression: "edge_y = edge_run_top + (frame_h - edge_run_foot - edge_run_top) * abs(bearing) / 180; side = the struck heroes' sides (left if slot_offset < 0, right if > 0, both if 0) when abs(bearing) <= ahead_dead or abs(bearing) >= 180 - ahead_dead, otherwise right if bearing > 0, left if bearing < 0; barbed = abs(bearing) > behind_angle"
+    expression: "edge_y = edge_run_top + (canvas_h - edge_run_foot - edge_run_top) * abs(bearing) / 180; side = the struck heroes' sides (left if slot_offset < 0, right if > 0, both if 0) when abs(bearing) <= ahead_dead or abs(bearing) >= 180 - ahead_dead, otherwise right if bearing > 0, left if bearing < 0; barbed = abs(bearing) > behind_angle"
     notes: "Formula 3. Height of an edge mark's middle in interface units down from the edge frame's head, its side, and whether it is barbed. 140 to 316 on a 16:9 screen; a blow from 90 degrees stands at 228. Within ahead_dead of straight ahead or behind, both ends included, the side is the struck hero's: a 2-degree blow on slot 1 is on the left at 142. Named the edge mark formula in its document."
     added: 2026-12-12
     revised: 2026-12-12
@@ -2118,9 +2118,9 @@ formulas:
       - kick_max
       - offset_now
       - view_fov
-      - frame_h
+      - canvas_h
     output_range: [0, 5]
-    expression: "kick = min(kick_max, the largest kick_deg among this frame's causes); a new kick replaces a running one if kick > offset_now; kick_units = kick / view_fov * frame_h"
+    expression: "kick = min(kick_max, the largest kick_deg among this frame's causes); a new kick replaces a running one if kick > offset_now; kick_units = kick / view_fov * canvas_h"
     notes: "Formula 6. The view kick in degrees, and in interface units at its peak. The largest cause is used, never the sum. Solid 0.6 degrees is 3.6 units; a fall, 3.0 degrees, is 18 units at a field of view of 60. Moves the picture only: aim and body are unchanged. Named `kick` in its document."
     added: 2026-12-12
     revised: ""
@@ -2851,6 +2851,49 @@ constants:
     value: 0.3
     unit: metres a second
     notes: "Formula 3. The slowest a stick held fully over ever moves the party, whatever the factors; a stick held part way still scales it. Safe range 0.1 to 0.6. Added 2026-12-12 by ruling R87."
+    added: 2026-12-12
+    revised: ""
+  - name: step_smooth_time
+    status: active
+    source: design/gdd/party-movement-and-camera.md
+    referenced_by:
+      - design/gdd/party-movement-and-camera.md
+    value: 0.08
+    unit: seconds
+    notes: "Rule 9. The time over which the view closes the gap a step up or down leaves, in a straight line; a second step adds to what is left of the gap over a fresh time, and the gap is never more than step_height (ruling R87). Safe range 0 to 0.2. Registered 2026-12-12 by ruling R91."
+    added: 2026-12-12
+    revised: ""
+  - name: switch_stick_min
+    status: active
+    source: design/gdd/input-and-bindings.md
+    referenced_by:
+      - design/gdd/input-and-bindings.md
+      - design/gdd/interface-foundation.md
+    value: 0.50
+    unit: share of a stick's full travel
+    notes: "Formula 7. How far a stick must be pushed to count as use of the controller. It has no effect below dz_inner + 0.10. Safe range 0.30 to 0.90. Registered 2026-12-12 by ruling R91."
+    added: 2026-12-12
+    revised: ""
+  - name: switch_mouse_min
+    status: active
+    source: design/gdd/input-and-bindings.md
+    referenced_by:
+      - design/gdd/input-and-bindings.md
+      - design/gdd/interface-foundation.md
+    value: 80
+    unit: the mouse's own units
+    notes: "Formula 7. How far the mouse must travel within switch_window to count as use of the mouse. Safe range 10 to 400. Registered 2026-12-12 by ruling R91."
+    added: 2026-12-12
+    revised: ""
+  - name: switch_window
+    status: active
+    source: design/gdd/input-and-bindings.md
+    referenced_by:
+      - design/gdd/input-and-bindings.md
+      - design/gdd/interface-foundation.md
+    value: 0.25
+    unit: seconds of the interface clock
+    notes: "Formula 7. The stretch of time over which mouse travel is added up. Works as a pair with switch_mouse_min. Safe range 0.05 to 1.00. Registered 2026-12-12 by ruling R91."
     added: 2026-12-12
     revised: ""
   - name: glance_line
@@ -4393,6 +4436,7 @@ constants:
     source: design/gdd/hud.md
     referenced_by:
       - design/gdd/hud.md
+      - design/gdd/combat-presentation-and-feedback.md
     value: 0.34
     unit: seconds of the interface clock
     notes: "Rule 16. The least time between the starts of two movements (a knock or a jolt, shared) of one plate. Keeps a plate under Interface foundation's flash_max of 3 a second. Safe range: the larger of 0.34 and 1 / flash_max, to 1.0. 2026-12-12, ruling R83: the reel and, with interface motion off, the cleat share the gap too; a stagger inside it begins no reel and no cleat."
@@ -4792,6 +4836,8 @@ constants:
     source: design/gdd/combat-presentation-and-feedback.md
     referenced_by:
       - design/gdd/combat-presentation-and-feedback.md
+      - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     value: 0.15
     unit: metres
     notes: "Rule 7; ruling R80. A thing whose smallest width (not its length) is under this throws no shadow: an arrow in flight has none, a stone 0.2 m across and every creature has one. No blob is drawn under a shot. Raised if a shadow of a thing this wide cannot be seen at 5 m (AC-09a). Safe range 0.1 to 0.3."
@@ -5168,7 +5214,7 @@ constants:
       - design/gdd/combat-presentation-and-feedback.md
     value: 0.3
     unit: share of the light's strength
-    notes: "Rules 10a and 49, formula 9a. The share of its light_strength a light reaches when its carrier is drawn in its dim form (the fourth bright effect beginning in a second, one over bright_cover_max, or any under the option bright_effects Dimmed). At 0 a dim carrier has no light. The light the party carries is not judged. Safe range 0 to 0.5. Added 2026-12-12 by ruling R78."
+    notes: "Rules 10a and 49, formula 9a. The share of its light_strength a light reaches when its carrier is drawn in its dim form (the fourth bright effect beginning in a second, one over bright_cover_max, any under the option bright_effects Dimmed, or one whose card lies over a creature in its tell: ruling R79). At 0 a dim carrier has no light. The light the party carries is not judged. Safe range 0 to 0.5. Added 2026-12-12 by ruling R78."
     added: 2026-12-12
     revised: ""
 
