@@ -133,7 +133,9 @@ views 1, 2, 5 and 6 now has sun flecks in it.
 The scene is 126,480 triangles and 87,354 light samples; it builds and bakes in
 about twenty seconds under software OpenGL (it was 76,344 triangles, 50,865
 samples and about ten seconds before this pass). Eight render passes were made and
-looked at. The owner has not seen this version. Walk mode follows the ground and
+looked at. Views 7, 8 and 9 were sent to the owner on 2026-12-12; there is no
+answer yet. View 7 is framed 54 degrees high, narrower than the game's own 60
+(finding 14). Walk mode follows the ground and
 has no collision with walls or trunks, so the party can walk over the well's mouth
 without falling.
 

@@ -3,7 +3,7 @@
 > **Status**: Draft
 > **Owned By**: art-director
 > **Last Updated**: 2026-12-12
-> **Art Director Sign-Off (AD-ART-BIBLE)**: CONCERNS (accepted) 2026-12-08, for the text of that date. The amendment of 2026-12-10 and the reading of six more reference images added to Section 9 on 2026-12-12 are NOT ASSESSED: no art-director pass has been run on either.
+> **Art Director Sign-Off (AD-ART-BIBLE)**: CONCERNS (accepted) 2026-12-08, for the text of that date. The amendment of 2026-12-10, the reading of six more reference images added to Section 9 on 2026-12-12 and "How a wood is lit" added to Section 2 on the same day are NOT ASSESSED: no art-director pass has been run on any of them.
 
 `/art-bible` writes these nine sections in this order and replaces each
 section's `[To be designed]` line as that section is approved. A section still
@@ -69,6 +69,13 @@ screen, and the interface is laid over it in whole-number units with hard
 edges (`design/gdd/interface-foundation.md`, rules 1 to 4). Decided by the
 authoring agent; the owner has not seen it as a picture, and Section 7's
 "to be confirmed on the first interface mock-up" still holds.
+
+**Added 2026-12-12: the wooded approach.** The look test's fourth pass built
+a road through a closed wood to a lit gate, in answer to the six images the
+owner sent that day (Section 9). What it found about a wood's light is in
+Section 2, "How a wood is lit", and what it found about roots is in Section
+3. These are the authoring agent's readings of its own pictures. The owner
+has been sent three of the pictures and has not answered.
 
 ## 1. Visual Identity Statement
 
@@ -276,6 +283,60 @@ references.
 drifting cloud) or stay reserved for movers, this says reserve it.
 *Serves*: Pillar 4, Free Feet, Four Committed Hands.
 
+### How a wood is lit
+
+*Added 2026-12-12 from the look test's fourth pass
+(`prototypes/look-test-room/`, findings 10 to 14 and 17). Starting practice,
+not ruled on by the owner.* The state table asks a wood interior to be "dark
+under the canopy, with light gathered in soft lighter patches". This is what
+it took to get that.
+
+- **The shade is deep green, never black.** A wood whose crowns stop all sky
+  light bakes black, and then a sunlit patch has nothing to stand out from.
+  Leaves pass about a third of the sky's light and tint it green (*a starting
+  figure*). The floor reads as green shade and distance still falls to the
+  shadow tone.
+- **Sun reaches the floor in two ways.** A **pool** is plain sun through a
+  real gap in the roof: broad, soft and from the bake. **Flecks** are the
+  small spots under whole leaves: a still pattern of soft, slightly squashed
+  spots of mixed size that merge into each other, with whole stretches left
+  empty. Flecks show only where leaves are what stands between a surface and
+  the sun: never in a wall's shadow, never in open sun. They are round on the
+  ground and drawn long up a trunk. They are a little dimmer and less orange
+  than a pool, so that the pools stay the lightest ground.
+- **Flecks do not move.** They are world light, and only movers move the
+  shadows.
+- **Lit air has a place.** Haze is the same in every direction. Luminous air
+  is a soft body standing somewhere: in a clearing, before a threshold. What
+  stands in front of it stays dark and what stands behind it is veiled. It is
+  never a glow laid over the whole picture, which washes out the forms that
+  image 11's reading warns about.
+- **The threshold is the lightest thing only if the place is built for it.**
+  Four things had to be true at once: the gate faces the sun; its stone is
+  toned paler than the walls around it; no tall crown stands between it and
+  the sun; and no open sky shows in the frame on the way to it. Open sky is
+  always lighter than sunlit stone (about 200 to 218 against about 160 on a
+  scale of 255 in the look test). So the roof of leaves must close over the
+  whole approach.
+- **A trunk shows sun only from the sun's side.** With the sun over one
+  shoulder, the trunks on one side of a road carry warm patches and those on
+  the other are dark shapes. A road can be laid to use that: one dark frame
+  and one lit one.
+
+**Not yet met.** The look test's road picture holds this only at a view 54
+degrees high. At 60 degrees, which is the game's own view (`view_fov`,
+`design/gdd/party-movement-and-camera.md`, rule 19), a gap of sky at the
+frame's edge outshone the gate. From under the last trees the sky over the
+clearing is still the lightest thing. The picture flatters the place. A wood
+built for the game must pass at 60 degrees, and the player may widen the view
+to 75.
+
+*Design test*: When light in a wood could be spread evenly or gathered, this
+says gather it: pools on the road, the threshold lightest, green shade
+between.
+*Serves*: Pillar 5, A 1999 Showpiece; Principle 2, The fold breaks the
+canopy.
+
 ### If a day and night cycle is adopted
 
 Whether the game has a day and night cycle is an open design question in the
@@ -301,6 +362,12 @@ silhouettes readable.
   They are told apart by sky, growth, how evenly they are lit and where soft
   shade lies.
 - The edge of a mover's shadow is a proposal the owner has not ruled on.
+- "How a wood is lit" was written by the authoring agent on 2026-12-12 from
+  its own look test. No art-director pass was run on it. Its figures are from
+  one scene under one sun, and its last paragraph says where that scene still
+  fails.
+- Nothing in the look test's wood moves. Flecks are still on purpose; whether
+  leaves, grass or motes should move at all has not been tried or decided.
 
 ## 3. Shape Language
 
@@ -364,6 +431,11 @@ this bible). Built and grown things look made by hand and worn by weather:
   sheet; a door is a slab in a frame.
 - What goes below the ground is cut into it: a well has a shaft with water at
   the bottom, a pit has sides, a stair down has a place to arrive.
+- A root leaves its trunk as a ridge (added 2026-12-12; look test, finding
+  16). It starts inside the trunk about a metre up, swells out of the side,
+  comes down steeply and then lies half in the earth with a slight curve. It
+  follows the trunk's bent line, not its base point. A straight tube from
+  trunk to tip reads as a stake leaning on a tree.
 
 The look test got there with three cheap things: slow noise that moves every
 solid vertex by up to about a third of a metre, normals smoothed across every
@@ -472,6 +544,9 @@ quiet unless it is the view's hero.
 - The shortcut signature implies open lift cages and hardware always staged
   against a lighter far side, which touches level design.
 - Kept, Yielding and Swallowed are working names for the three growth states.
+- The root rule fixes a root's line and not its section. In the look test
+  roots are six-sided tubes, and close to the eye they read as legs. That is
+  not solved.
 - The sealed heart was this section's one exception: plumb, seamless and
   symmetric. The owner has ruled that it does not have to look distinct, so that
   rule is withdrawn and the heart's shape is undecided. Whether it follows the
@@ -1961,6 +2036,14 @@ only that they were to hand. If it means they matter most, then the marsh and
 the deep snow, which this section calls "references only", are wanted as
 places in the kingdom. The owner has not said, and nothing was changed on the
 strength of it.
+
+**Built once.** The look test's fourth pass built a wood on these readings:
+44 great trees under a roof of leaves, a road of about 35 m, a rail fence and
+a way post, and a pale gate front at the end (`prototypes/look-test-room/`,
+views 7 to 9). The roof, the patches of light and the framing trunks held.
+The lit threshold held only in the narrowest of the three views. What was
+learned is in Section 2, "How a wood is lit". The owner has been sent the
+pictures and has not answered.
 
 *Design test*: When a wood is built, this says the canopy closes overhead,
 the light falls in patches, and the road ends at something lit.
