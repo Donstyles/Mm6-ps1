@@ -327,3 +327,29 @@ Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md 6ccb10d216a5f366a
 Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md d42c64db544d187760e3c0af5ffa75b32efabc1f
 Reviewed-Content-Hash: design/gdd/systems-index.md a14cb863ec73e428f1928357c25f0baa8bbab6d1
 Reviewed-Content-Hash: design/registry/entities.yaml 27e5c7478b94b7ee2b52272ffa17e2ff7af1086b
+
+## Review — 2026-12-12 (stamp after ruling R96) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean); stamp by the second reviewer
+Blocking items: 0 | Recommended: 0
+Summary: This document did not change between f792e54 and 638b7f0; the registry's two changed notes (`body_radius` and `body_height` now name an upright cylinder flat at both ends, values unchanged) were read against it, and its only uses of `body_radius` (rule 20 and the `bar_way_slack` knob and relation: twice 0.4 m is 0.8 m) assume nothing about rounded ends. Everything else stands on the earlier reviews; related documents stamped here were covered by the cross-document confirming look, not re-read whole.
+Prior verdict resolved: Yes
+Findings:
+- none
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/art/art-bible.md 2aa16c9c98794247dd6f97709a086d670b8816ba
+Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md 458de9063d8a5064eabb85f25a2841c93c8dea94
+Reviewed-Content-Hash: design/gdd/conditions.md 4710d2a92d198ee0a9f746a1c4a6459604c86bad
+Reviewed-Content-Hash: design/gdd/creature-behaviour.md 566bbf2f16ec37d9ef4f2b13fd2c5fed83358a04
+Reviewed-Content-Hash: design/gdd/creature-roster-and-threat-reading.md 19a41dbd70b32cc4005bfc610d16723bdfffe4f2
+Reviewed-Content-Hash: design/gdd/game-concept.md 164408c7cc58b549c1b9fe9afeea046e9206048c
+Reviewed-Content-Hash: design/gdd/game-flow.md 7b9b6fa5275846098973796d6490e0b03f839754
+Reviewed-Content-Hash: design/gdd/heroes-and-party.md f156a23fa54746da7ed57409bcef9e59bf44dfe2
+Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 9e498b8e2d6c3dc3d36083cb91680143fe4b087f
+Reviewed-Content-Hash: design/gdd/hud.md 80f6131de4d0f4ce65c2f6c6df091d5a4f4264e3
+Reviewed-Content-Hash: design/gdd/interface-foundation.md dfdb7dd2b81170f03a055ea18b71d155ed0fb9cc
+Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md f94033b7c3171f33c1ecb6789b06c1499f8ff188
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 788ba6d0bce9b018aca3c65043af1c2978f8a63b
+Reviewed-Content-Hash: design/gdd/systems-index.md ee0abd31df88e270e181ef63b723f7cfd130ccf4
+Reviewed-Content-Hash: design/registry/entities.yaml dfa8de9e516323d5ec336ee30ccd11ad1b328068
