@@ -249,3 +249,19 @@ Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c7571
 Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 36535de04029261af50cb922de6cf1d45a9393e1
 Reviewed-Content-Hash: design/art/art-bible.md 41a84dc894e82ac21bc50d8d9c4c5aa4b630237c
 Reviewed-Content-Hash: docs/architecture/adr-0002-rendering-path.md d913ea89744bf3a8f1ab9e593da5bca1d8b0d333
+
+## Review — 2026-12-12 (last stamp, after ruling R90) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: S
+Specialists: none (lean); last stamp by the second reviewer
+Blocking items: 0 | Recommended: 0
+Summary: This document did not change from 7981e1a to 2754054; the registry's two changes (`target_speed` carrying `speed_floor`, new formula entry `idle_gap`) were read against it, and the concept names none of those terms. Everything else stands on the earlier reviews.
+Prior verdict resolved: Yes
+Findings:
+- none
+Reviewed-Content-Hash: design/gdd/game-concept.md 164408c7cc58b549c1b9fe9afeea046e9206048c
+Reviewed-Content-Hash: design/registry/entities.yaml 2b02978dc226dc1a5e3417b4085de8da3d36a882
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 8a71de8aa0a39d5773d599bb0d61249cbc23a912
+Reviewed-Content-Hash: design/art/art-bible.md 41a84dc894e82ac21bc50d8d9c4c5aa4b630237c
+Reviewed-Content-Hash: docs/architecture/adr-0002-rendering-path.md d913ea89744bf3a8f1ab9e593da5bca1d8b0d333

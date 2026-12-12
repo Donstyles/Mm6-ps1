@@ -298,3 +298,18 @@ Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 3
 Reviewed-Content-Hash: design/gdd/hud.md 6f029dd62ff5d954e59ad03a94db05bc52ffc3fc
 
 Confirming-check notes: the creature bearer's "stat changed" is now announced in every state (rule 12a, rule 20, States Building row, AC-31). Modifier values: flats in the stat's step, percents whole (rule 13); formula 1 works the product in whole numbers, with examples that check (1,890/100 = 18.9 gives 19; 500 x 130/100 = 650; 35 x 130/100 = 45.5 gives 46) and AC-16 tests them. R86: a list taken whole or refused whole, values worked out once and announced once; AC-18 tests the swap and the refused list (the refusal names the second change). R82(f): eleven pictures, 4 sets of 44, Grave by the battered picture marked as proposed and not yet seen by the owner; HUD rule 11a exists. No leftover "four pictures" or "fifth picture" wording. Rule 16's "stat that changed and changed back is not announced" agrees with rule 19's "nothing is announced when nothing changed".
+
+## Review — 2026-12-12 (last stamp, after ruling R90) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: XL
+Specialists: none (lean); last stamp by the second reviewer
+Blocking items: 0 | Recommended: 0
+Summary: This document did not change from 7981e1a to 2754054; the registry's two changes (`speed_floor` on `target_speed`, and the new `idle_gap` formula owned by the HUD) were read against it. The document uses none of `target_speed`, `speed_floor`, `idle_gap`, `idle_blink_gap` or `idle_glance_gap`, and `party_walk_speed` (1.5 to 9.0) is untouched, so nothing contradicts it; everything else stands on the earlier reviews.
+Prior verdict resolved: Yes
+Findings:
+- none
+Reviewed-Content-Hash: design/gdd/heroes-and-party.md 9b2c6dd1d629973bd322b89fa1c5b33785f2660a
+Reviewed-Content-Hash: design/registry/entities.yaml 2b02978dc226dc1a5e3417b4085de8da3d36a882
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 8a71de8aa0a39d5773d599bb0d61249cbc23a912
+Reviewed-Content-Hash: design/gdd/hud.md 7563d4d9f605065d5eaf76dd3e3c7bad944b99d3

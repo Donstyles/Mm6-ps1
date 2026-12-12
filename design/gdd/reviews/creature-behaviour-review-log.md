@@ -300,3 +300,22 @@ Reviewed-Content-Hash: design/gdd/creature-behaviour.md 711f892836138a259ca95d5f
 Reviewed-Content-Hash: design/registry/entities.yaml e17aa24741b230089eab0dbea412006a917eb78f
 Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
 Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 36535de04029261af50cb922de6cf1d45a9393e1
+
+## Review — 2026-12-12 (last stamp, after ruling R90) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: XL
+Specialists: none (lean); last stamp by the second reviewer
+Blocking items: 0 | Recommended: 0
+Summary: This document did not change; the registry's two changes (`target_speed` gains `speed_floor` 0.3 m/s, and a new `idle_gap` entry owned by `hud.md`) were read against it, and the document names neither them nor `idle_blink_gap` or `idle_glance_gap`; the walking figures it relies on (5.0 and 3.75 m/s) are unchanged. Everything else stands on the earlier reviews.
+Prior verdict resolved: Yes
+Findings:
+- none
+Reviewed-Content-Hash: design/gdd/creature-behaviour.md 711f892836138a259ca95d5fe88db33a10890f83
+Reviewed-Content-Hash: design/registry/entities.yaml 2b02978dc226dc1a5e3417b4085de8da3d36a882
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 8a71de8aa0a39d5773d599bb0d61249cbc23a912
+Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md 84335d85627adf74f5866c1ccd255e14acd901bf
+Reviewed-Content-Hash: design/gdd/heroes-and-party.md 9b2c6dd1d629973bd322b89fa1c5b33785f2660a
+Reviewed-Content-Hash: design/gdd/creature-roster-and-threat-reading.md 56595b9a0071e6d2964ec515593b2260cea274a6
+Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 22c4d7d88e620eed57302f70a40e8f47e687f3b9
+Reviewed-Content-Hash: design/gdd/game-concept.md 164408c7cc58b549c1b9fe9afeea046e9206048c

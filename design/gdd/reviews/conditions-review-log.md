@@ -247,3 +247,18 @@ Reviewed-Content-Hash: design/gdd/conditions.md d9c79401d783b1d366fedc209cb7e74b
 Reviewed-Content-Hash: design/registry/entities.yaml e17aa24741b230089eab0dbea412006a917eb78f
 Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
 Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 36535de04029261af50cb922de6cf1d45a9393e1
+
+
+## Review — 2026-12-12 (last stamp, after ruling R90) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean); last stamp by the second reviewer
+Blocking items: 0 | Recommended: 0
+Summary: This document did not change; the registry's two changes (`speed_floor` on the party's walking-speed formula, and the new `idle_gap` entry owned by the HUD) were read against it. Neither contradicts anything it says (it names no `target_speed`, `speed_floor` or `idle_gap`, and its Hobbled and `walk_speed_min` text concerns the stat's floor, not the formula's); everything else stands on the earlier reviews.
+Prior verdict resolved: Yes
+Findings:
+- none
+Reviewed-Content-Hash: design/gdd/conditions.md d9c79401d783b1d366fedc209cb7e74b0b17c510
+Reviewed-Content-Hash: design/registry/entities.yaml 2b02978dc226dc1a5e3417b4085de8da3d36a882
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 8a71de8aa0a39d5773d599bb0d61249cbc23a912

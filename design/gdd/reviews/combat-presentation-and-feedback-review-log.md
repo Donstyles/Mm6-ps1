@@ -297,3 +297,18 @@ Reviewed-Content-Hash: design/registry/entities.yaml e17aa24741b230089eab0dbea41
 Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
 Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 36535de04029261af50cb922de6cf1d45a9393e1
 Reviewed-Content-Hash: design/gdd/hud.md 6f029dd62ff5d954e59ad03a94db05bc52ffc3fc
+
+## Review — 2026-12-12 (last stamp, after ruling R90) — Verdict: NEEDS REVISION
+Review mode: lean · Workflow: full
+Scope signal: XL
+Specialists: none (lean); last stamp by the second reviewer
+Blocking items: 1 | Recommended: 0
+Summary: Read the diff from 7981e1a to 2754054 of this document (rule 49, formula 9a, AC-91) and the formula's variable table and example beside it; everything else stands on the earlier reviews. The point raised at the confirming check is settled in the formula line, rule 49 and AC-91, but the variable table still says the opposite.
+Prior verdict resolved: Yes
+Findings:
+- [BLOCKING] Formula 9a, variable table, `light_peak` row (line 1623): "Worked once, as the carrier begins ... a change of the option is followed by the carriers that begin after it" contradicts the formula line (1611) and rule 49, which now work the peak again in each frame in which the tell case changes the carrier's form. Fix: reword the row to "worked as the carrier begins, and again in each frame in which rule 49's case of a tell changes its form; a change of the option is followed only by carriers that begin after it".
+Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md 792b4ae887a4d965ddbf66e870389aa106148287
+Reviewed-Content-Hash: design/registry/entities.yaml 2b02978dc226dc1a5e3417b4085de8da3d36a882
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 8a71de8aa0a39d5773d599bb0d61249cbc23a912
+Reviewed-Content-Hash: design/gdd/hud.md 7563d4d9f605065d5eaf76dd3e3c7bad944b99d3

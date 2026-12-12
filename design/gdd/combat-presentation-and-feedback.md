@@ -1620,7 +1620,7 @@ A light whose `light_now` is 0 rises only in a frame that began with fewer than 
 | light_rise | float | 0.05–0.2 s | this document | The time a light takes to come on from 0. 0.1 |
 | light_fade | float | 0.2–0.4 s | the look's data | The time it takes to go out from its peak |
 | dt | float | 0–0.2 s | the clock the carrier runs on | The frame's length on that clock; 0 while that clock is held, so a held light stays as it is |
-| light_peak | float | 0–1.5 | calculated | The most the light reaches. Worked once, as the carrier begins, as formula 9 judges the carrier; a change of the option is followed by the carriers that begin after it |
+| light_peak | float | 0–1.5 | calculated | The most the light reaches. Worked as the carrier begins, as formula 9 judges the carrier, and again in each frame in which rule 49's case of a tell changes the carrier's form; a change of the option is followed only by the carriers that begin after it |
 | light_want | float | 0–1.5 | calculated | Where the strength is heading |
 | light_now | float | 0–1.5 | calculated | The strength the light is drawn at this frame. It starts at 0 |
 

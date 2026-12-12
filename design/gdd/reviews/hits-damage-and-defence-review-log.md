@@ -271,3 +271,18 @@ Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 1fbe51de09100264026
 Reviewed-Content-Hash: design/registry/entities.yaml e17aa24741b230089eab0dbea412006a917eb78f
 Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
 Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 36535de04029261af50cb922de6cf1d45a9393e1
+
+## Review — 2026-12-12 (last stamp, after ruling R90) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean); last stamp by the second reviewer
+Blocking items: 0 | Recommended: 0
+Summary: The diff from 7981e1a to 2754054 of this document (rule 14's last paragraph and two edge cases) was read in full against rules 8 and 27 and ruling R90 point 2; it settles the shot-versus-last-Down-hero point and the three texts agree. Everything else stands on the earlier reviews; the structure check lists all 8 sections and the registry's changes do not touch this document.
+Prior verdict resolved: Yes
+Findings:
+- none
+Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 22c4d7d88e620eed57302f70a40e8f47e687f3b9
+Reviewed-Content-Hash: design/registry/entities.yaml 2b02978dc226dc1a5e3417b4085de8da3d36a882
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 8a71de8aa0a39d5773d599bb0d61249cbc23a912
+Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md 84335d85627adf74f5866c1ccd255e14acd901bf
