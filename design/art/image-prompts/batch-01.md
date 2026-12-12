@@ -15,8 +15,8 @@ Even when editing when picture one should use a new chat and pasted the picture 
 contained prompt on how to edit it").
 
 1. New chat. Paste a prompt as it is. The shape to pick is written above each one.
-2. For a hero's other six faces: new chat, attach the finished portrait, paste one of the
-   six edit prompts below. One chat for each face.
+2. For a hero's other seven faces: new chat, attach the finished portrait, paste one of the
+   seven edit prompts below. One chat for each face.
 3. To mend a picture that came out wrong: new chat, attach the picture, paste the mending
    prompt under its number.
 4. Paste each picture back to us with its number (for example "2" or "2 hurt").
@@ -28,14 +28,14 @@ What each picture is for:
 
 | Number | Picture | Use |
 |---|---|---|
-| 1 to 4 | The four heroes, seven faces each | The portraits in the hero plates at the bottom of the screen. They replace the four museum paintings that stand in today |
+| 1 to 4 | The four heroes, eight faces each | The portraits in the hero plates at the bottom of the screen. They replace the four museum paintings that stand in today |
 | 5 to 8 | The first four creatures | Targets to model from. Not used in the game as they are |
 | 9 | The first place | A target for the look of the first region |
 | 10 | The map board | Cut out and used as the map's board at the top right |
 
 When they come back, the files are kept as `design/art/reference/generated/NN-short-name.png`.
 
-## The six edit prompts for every portrait
+## The seven edit prompts for every portrait
 
 Each in a new chat, with the finished portrait attached. They are short on purpose: the owner
 found on 2026-12-12 that this form edits a picture well ("These prompt styles worked good for
@@ -54,10 +54,16 @@ The same painting, same sitter, same clothes, same crop, light and background. O
 The same painting, same sitter, same clothes, same crop, light and background. Only the face and the set of the head change: just struck, wincing, head knocked to one side, eyes screwed nearly shut, teeth showing.
 ```
 
-`ailing`:
+`ailing` (the sick face; the owner, 2026-12-12: "Sick prompt looks more like 'weak' state.", so the sickness is made plainer):
 
 ```
-The same painting, same sitter, same clothes, same crop, light and background. Only the face and the set of the head change: sick, pale and sweating, eyes heavy and dull, mouth slack.
+The same painting, same sitter, same clothes, same crop, light and background. Only the face and the set of the head change: poisoned and about to be sick. The skin of the face has a sickly grey-green cast, with sweat on the brow. Cheeks puffed out, lips pressed tight together, brow knotted, eyes half shut and watering, head drawn back a little and tilted. The sickness is plain to see even when the picture is shown very small.
+```
+
+`weak` (the earlier sick prompt, which reads as weak; a face already made with it is this one. Shown under the Weakened condition of `design/gdd/conditions.md`, a Vertical Slice condition):
+
+```
+The same painting, same sitter, same clothes, same crop, light and background. Only the face and the set of the head change: weak and drained, pale and sweating, eyes heavy and dull, mouth slack, head sagging a little.
 ```
 
 `addled`:
@@ -86,7 +92,13 @@ To make `down` from a fallen face already made (the slack one, or one with too l
 The same painting, same sitter, same pose and fallen head, same clothes, same crop, light and background. Only one thing changes: the sitter has been beaten. A heavy black eye on the eye nearer to us, the lid swollen shut, with dark purple-brown bruising round the whole eye socket and down over the cheekbone. A second bruise along the jaw. A small split cut on the brow above the bruised eye. A split lower lip with one drop of blood at the corner of the mouth. The injuries are plain to see even when the picture is shown very small.
 ```
 
-We name the seven files `rest`, `acting`, `hurt`, `ailing`, `addled`, `asleep` and `down`.
+We name the eight files `rest`, `acting`, `hurt`, `ailing`, `weak`, `addled`, `asleep` and `down`.
+
+The plate today has one picture for every condition of the body (`ailing`) and one for every
+condition of the mind (`addled`): `design/gdd/hud.md`, rule 11, and `design/gdd/conditions.md`,
+rule 22. `weak` and `asleep` are two more that the owner's pictures gave us. Showing them under
+Weakened and Asleep is a small change to those two rules, to be made after the design gate,
+when those two Vertical Slice conditions come in.
 
 ## 1. Aldith, the Warden
 
