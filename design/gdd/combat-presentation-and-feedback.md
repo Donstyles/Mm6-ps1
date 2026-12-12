@@ -1564,9 +1564,9 @@ A look and the light it carries are one beginning.
 The light formula is defined as:
 
 `light_peak = light_strength` when the carrier is drawn at full (formula 9), else `light_dim_share × light_strength`; it is worked once, as the carrier begins
-`light_want = light_peak` while the carrier lasts and the light is among the `fx_lights_max` nearest the eye of the lights whose carriers last (rule 10a), else `0`
+`light_want = light_peak` while the carrier lasts and the light is among the `fx_lights_max` nearest the eye of the lights whose carriers last and whose `light_peak` is above 0 (rule 10a), else `0`
 `light_now` moves toward `light_want` each frame: up by at most `light_peak × min(dt / light_rise, 0.5)`, down by at most `light_peak × min(dt / light_fade, 0.5)`
-A light whose `light_now` is 0 rises only in a frame that began with fewer than `fx_lights_max` lights above 0; places are taken nearest the eye first
+A light whose `light_now` is 0 rises only in a frame that began with fewer than `fx_lights_max` lights above 0, and only as many rise in that frame as places are free, nearest the eye first
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|

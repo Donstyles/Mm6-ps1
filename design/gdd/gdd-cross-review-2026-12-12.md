@@ -285,5 +285,91 @@ recorded and left open on purpose, for the combat room to test, with the first k
 named: pressing at once against the Mossback, backing away and shooting (both R39), and the
 attention count. No figure was changed on paper for them.
 
-**Not yet done when this report was written:** a second run of this review on the corrected
-documents. Until it has run, the verdict above stands.
+**Not yet done when this part was written:** a second run of this review on the corrected
+documents. It has since run: see the next part.
+
+---
+
+## Second run (2026-12-12)
+
+Three fresh reviewers read the thirteen corrected documents, the index and the registry, each
+in one area: rules, formulas and criteria; references, dependencies and ownership; design and
+scenarios. Between the first run and this one the documents had also been through their second
+individual reviews (rulings R45 to R65).
+
+### The first run's blocking issues
+
+All eight are settled. Each reviewer checked the ones in its area against the text and found
+the ruling carried on both sides.
+
+### As found
+
+| Area | Blocking | Warnings | Notes |
+|---|---|---|---|
+| Rules, formulas, criteria | 0 | 7 | 0 |
+| References, dependencies, ownership | 0 | 6 | 0 |
+| Design and scenarios | 3 | 4 | 5 |
+| **Together** | **3** | **17** | **5** |
+
+The three blocking issues, all from walking scenarios across documents:
+
+1. **"Try again" in the combat room** did not say whether the party is built anew or restored,
+   and the two readings start the next attempt differently (Game flow, Heroes and party, Hero
+   actions).
+2. **Sound's default gap between two plays of one name** dropped the second of two per-hero
+   cues that fall inside 0.05 s, so cues promised for every hero were lost without a word
+   (Sound, Combat presentation, HUD).
+3. **A creature that bars the way could be passed over its top**, and a body sliding off it
+   had no lawful landing in the way it fills (Party movement, Creature roster, Hits).
+
+A verdict on the text as found would have been FAIL, by the three blocking issues.
+
+### What was done
+
+The coordinating agent ruled on every finding that needed a decision: rulings R66 to R77, in
+`design/gdd/reviews/cross-document-rulings-2026-12-12.md`. R77 carries a ruling of the owner's
+(lights that move). The others are the agent's, made under the owner's instruction to decide
+and act; the owner may overrule any of them. Three applying agents made the changes (commit
+`51627eb`).
+
+| Blocking issue | Ruling | What was decided |
+|---|---|---|
+| "Try again": build or restore | R69 | It builds the party anew, as the room's launch does: party first, then room and creatures. "Restore party" is not called |
+| Per-hero cues dropped by the gap | R70 | The cues that are limited per hero carry a gap of 0 in Sound; the asker keeps the per-hero limit. The HUD's tick has a gap of 0 and sounds at most once a frame |
+| Passing a barring creature over its top | R71 | A creature's top is not ground and touching it is not a landing. The body slides back toward where it last stood on ground and the whole height is charged. With no room there, it is returned with the cause `stuck` |
+
+The warnings were answered by R66 to R68 and R72 to R76 or by plain corrections. Two notes
+were left on purpose: the combat room has no bindings screen (it comes with system 35), and a
+draught is refused when nobody is up (it stands as priced).
+
+### Confirmation
+
+The same three reviewers read the fixed text again, three times, until nothing was left.
+
+| Check | Rules | References | Scenarios | Then |
+|---|---|---|---|---|
+| After `51627eb` | PASS, one small warning | CONCERNS (minor), two small warnings | CONCERNS, one new warning and two notes | Ruling R78 (commit `964f3e5`) |
+| After `964f3e5` | PASS, two small warnings in the new formula 9a | PASS, nothing open | CONCERNS, one new warning | Formula 9a and its criteria corrected (commit `366f603`) |
+| After `366f603` | PASS, one note, corrected with this part | not run again: nothing in its area changed | PASS, one note, corrected with this part | |
+
+The new warning of the first check was that the lights of R77 stood outside the limits on
+bright effects and the setting that reduces flashes. R78 puts them under both: a look that
+carries a light is a bright effect and counts once with its light; a dimmed look's light
+reaches three tenths of its strength; a light rises over a tenth of a second and never comes
+on in one frame; a light keeps its place among the few that are drawn until it is out.
+
+### Verdict of the second run: PASS
+
+In the reviewers' words at their last checks: rules, formulas and criteria PASS;
+references, dependencies and ownership PASS, "Nothing is left open"; design and scenarios
+PASS. No blocking issue is open. Every cross-document issue of both runs is settled by a
+ruling or a correction, or left on purpose and recorded as such.
+
+Left open on purpose, for the combat room to test, as after the first run: pressing at once
+against the Mossback, backing away and shooting (both R39), and the attention count.
+
+Not checked by this review, as the reviewers listed: whether the sound figures are heard as
+the documents hope (a pan step of 0.3, a dip of 4 dB) and how a fight feels, which are the
+combat room's to show; the HUD's and Input's formulas in depth; citations written in words
+with no number. The verdict is the reviewers', given area by area; no single reviewer read
+all three areas.
