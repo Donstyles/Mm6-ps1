@@ -112,3 +112,110 @@ Rough scope signal: M for revising the concept (about a dozen edits in 6 section
 | 368 | Compatibility renderer | `project.yaml` `rendering: "Forward+"` |
 
 ### Verdict: NEEDS REVISION
+
+## Review — 2026-12-12 — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope: concept document; the 8-section check does not apply (judged as a concept: pillars, anti-pillars, core loop, scope tiers, risks, agreement with the 13 system documents, the index, the roadmap and rulings R1 to R44)
+Scope signal: S
+Specialists: none (lean, one independent reviewer)
+Blocking items: 0 | Recommended: 4
+Summary: All three blocking items of the first review are answered in the text (engine, Pillar 2's single lock, MVP and Next Steps against the roadmap), and the document follows R11. The concept is complete (five pillars, nine anti-pillars, four-scale core loop, scope tiers, risks) and consistent inside itself. What is left is wording: Pillar 2's first sentence is still absolute, Tier 2 and 3 do not say where store features and stealth land, the go/no-go names no tester count, and the renderer line does not point to the proposed ADR-0002. Four system documents still quote the concept's old go/no-go wording.
+Prior verdict resolved: Yes (3 of 3 blocking items answered)
+Findings:
+- [RECOMMENDED] Game Pillars, Pillar 2 (line 192): "No door ever keeps you from new ground" is still absolute; the exception comes two lines later (196 to 200). Say "No door but the sealed heart".
+- [RECOMMENDED] Scope Tiers (lines 487 to 492): Tier 2 and Tier 3 say "Same systems", which leaves store features (44) and set-piece stealth (46) in no tier; the index gives Full Vision target "Release" while the roadmap leaves store features out of Milestone 6.
+- [RECOMMENDED] MVP step 1 (line 464): "testers time actions against tells ... the controller scores about as well" names no tester count or threshold, and says "The owner playtests"; hero-actions and the creature roster use six new players, 15 percentage points and 5 in 6.
+- [RECOMMENDED] Technical Considerations item 1 (line 376): says the renderer is open and not picked; `docs/architecture/adr-0002-rendering-path.md` (Proposed) now proposes Compatibility while `project.yaml` still says Forward+. Add the pointer.
+Reviewed-Content-Hash: design/gdd/game-concept.md 9a4379a8afcadaa50d3f6ca6fee608c5a784ee26
+Reviewed-Content-Hash: design/registry/entities.yaml 9a6f4b5e603f003d2fc50e8dc80f173ca6184d05
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 26988edc854d7bf1b53aeaf10fa5693dd2c190f4
+Reviewed-Content-Hash: design/gdd/systems-index.md d011c908a94048761cd154164b4d7008b8958317
+Reviewed-Content-Hash: production/roadmap.md 27890bc43457fb96c04ddfb58bf6b0bcbd8dc545
+Reviewed-Content-Hash: design/gdd/creature-behaviour.md 36e87ceb8b859c5934467609c48ef4575775a991
+Reviewed-Content-Hash: design/gdd/creature-roster-and-threat-reading.md 269e4611c4ed114d575d49c53c67a28a7cbfecc1
+Reviewed-Content-Hash: design/gdd/hero-actions.md 49b13121c9b5dbf6001f35485fa181bd19a19d3f
+Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md 9f5114cd3bc4415e8122168180ec9c483cadcec4
+Reviewed-Content-Hash: design/gdd/input-and-bindings.md b6c24fa3cc5ee35b201f97f5f3804cefffd421e1
+Reviewed-Content-Hash: design/gdd/gdd-cross-review-2026-12-12.md 50edd43ef6c0933adfb655fdd88874a8e1eaad02
+Reviewed-Content-Hash: design/art/art-bible.md 7aed66e3f3205a9b5c47e75e014d9c966706c2c4
+Reviewed-Content-Hash: docs/architecture/adr-0002-rendering-path.md d1f973190bf3e57373d68ea9af19f29bd2a28c8c
+Reviewed-Content-Hash: project.yaml 4224ab592d765851aa9c4293d82349d53d5b6afb
+
+### Full report (second review)
+
+## Design Review: The Folded Kingdom, game concept
+Specialists consulted: none (lean; the three standing checks were applied by the reviewer)
+Re-review: Yes — prior verdict was NEEDS REVISION on 2026-12-12
+
+### Completeness
+The 8-section checklist does not apply (concept document; `gdd-structure-check.sh` reports none of the 8 headings, as expected). Judged as a concept, read whole (514 lines, by ranges):
+- Pillars: PASS. Five pillars with design tests (lines 172 to 238), intended tensions (240 to 244).
+- Anti-pillars: PASS. Nine (248 to 256); the locked-door line now names the sealed heart as the one exception.
+- Core loop: PASS. Four time scales and retention hooks (133 to 166).
+- Scope tiers and MVP: PASS. MVP steps 0 to 6 (463 to 469), mapping to the index (483 to 485), four tiers (487 to 497).
+- Risks: PASS. Design, technical, market, scope risks and open questions (393 to 447), each decided item marked with its deciding document or "decided at revision, owner may overrule".
+- Visual Identity Anchor: PASS (rule at 264, three principles 269 to 274).
+- Audience: PASS (Core Identity 31; Target Player Profile 346 to 356).
+Internal consistency: engine (8, 364, 412, 424, 442, 463) says one thing; session length 30 minutes to 2 hours at 33, 148, 352, 447; enemy count "three plus one too strong" at 464 and 473; tier content at 370 and 490 to 492 agree; the sealed heart is a lock at 159, 196, 249 and 432 and nowhere denied. No contradiction found.
+
+### Dependency Graph
+A concept names no dependencies. Documents it points to, all present: `systems-index.md`, `input-and-bindings.md`, `design/art/art-bible.md`, `production/roadmap.md`, `docs/engine-reference/godot/VERSION.md`, `prototypes/look-test-room/`, the thirteen system documents it names by path (creature-roster-and-threat-reading.md, hud.md, combat-presentation-and-feedback.md). `references/` not checked.
+
+### Registry Values
+The concept states no registry entity values (361 entries, all system-level). Earlier search by entry names printed only incidental word matches; the concept's figures (960 by 540, tile sizes, triangle counts) match the art bible (lines 35, 36, 1109, 1564) and are not registry entries. Nothing to contradict.
+
+### Agreement with the system documents, the index, the roadmap and the rulings
+- R11: followed in every part (engine chosen; renderer left to the Milestone 1 record; Pillar 2 names the one lock; MVP proofs built as real pieces with the walk-then-fight order; calendar figures marked superseded at 35 and 480).
+- Index: tier map at 483 to 485 matches the index's "How the tiers map" (MVP = step 1; Vertical Slice = steps 2 to 6; Alpha = Tier 1). Pillar 2's "one lock" matches the index's Alpha note ("the sealed heart is the single sanctioned lock"). "No keys" (14, 22) and the "NOT locked doors" anti-pillar agree.
+- Roadmap: Tier 1 content (3 regions, 2 dungeons, 2 villains, 5 skeletons, 5 to 8 hours) matches roadmap lines 8 to 11; step 2 is carried by Milestone 2 (roadmap line 44 names the sealed heart in view, a reachable landmark, frame time and memory); Milestone 4 holds steps 3 to 6.
+- Creature roster: four creatures, the `loomer`, agree with 464.
+- The thirteen documents cite the concept for Pillars 2, 3, 4 and 5, the anti-pillars, the go/no-go and MVP steps 1 and 5; each citation I checked still holds except the quotation noted under Other documents.
+
+### Required Before Implementation
+None.
+
+### Recommended Revisions
+1. **Pillar 2, line 192.** "Every road is open from the first minute. No door ever keeps you from new ground" is absolute; "The one lock" paragraph (196 to 200) is the exception. A reader of the first paragraph alone (the index and several documents quote it) misses the lock. Fix: "No door but the sealed heart ever keeps you from new ground".
+2. **Scope Tiers, lines 487 to 492.** Tier 2 and Tier 3 read "Same systems", meaning Tier 1's list, which excludes store features (44) and set-piece stealth (46). Where those two land is not said; the index's Priority Tiers says Full Vision targets "Release", the roadmap's Milestone 6 says store features "stay in the full vision unless the owner promotes them". Fix: Tier 3 features "Same, plus store features (44) and set-piece stealth (46) if the owner keeps them". Index change below.
+3. **MVP step 1, line 464.** The go/no-go (the one gate the concept calls explicit) says "The owner playtests both control schemes" and "testers ... about as well" with no count or threshold. The documents that measure it say otherwise: Hero actions (Feel Acceptance Criteria: at least half of tries; within 15 percentage points) and the roster (at least six new players, five in six pass). Fix: one sentence in step 1, "the owner decides; the measures are those in Hero actions and Creature roster, Feel Acceptance Criteria".
+4. **Technical Considerations item 1, line 376.** The renderer is "open"; `docs/architecture/adr-0002-rendering-path.md` (Proposed, 2026-12-12) proposes Compatibility and `project.yaml` line 41 still says `rendering: "Forward+"`. Fix: add "proposed in ADR-0002, not yet accepted; `project.yaml` is not yet changed". Still the concept's job to name, not to pick (R11).
+
+### Specialist Disagreements
+None (lean).
+
+### Nice-to-Have
+- Line 291 (owner's wording): "four hero portraits with health bars"; `hud.md` draws no health numbers or bars. A pointer to `design/gdd/hud.md` would stop a reader drawing bars.
+- Line 42 to 43 (Core Fantasy): "ten hours later" against a first shippable tier of 5 to 8 hours (490).
+- Line 54 to 55 (Hook): "broken bridges" is the only mention; the index permits "far-side bars and one-way shortcuts" and does not name a broken bridge as a mechanism.
+
+### Standing checks
+- Game design: the document delivers its Core Fantasy through pillars 1 to 3 and the loop; the fantasy's reversal and the fold are testable only from Milestone 4 (the index says so).
+- Systems: the concept defines no formulas; its figures (tiers, hours, months) are consistent with one another. Tier 2 totals (5 regions, 5 dungeons, 4 villains, 8 skeletons) sit inside Tier 3's range.
+- QA: MVP steps 0, 3, 5 and 6 are pass or fail; step 1 gains its measures from the system documents (Recommended 3); step 2 has no numbers for "frame time and memory" until a reference machine is named (roadmap Milestone 2 says so).
+
+### Senior Verdict
+Lean mode has no creative director; the reviewer's synthesis: the revisions did what the first review asked and the concept again matches the record. What remains is wording that a careful reader will trip on once, not something that would make two people build different things.
+
+### Scope Signal
+Rough scope signal: S for the remaining wording edits (four sentences). Producer should verify.
+
+### First review's blocking items
+| Item | Status |
+|---|---|
+| 1. Engine: the concept treated the engine as open | ANSWERED. Line 8 (chosen since), 364 (Godot 4.7.2, run and screenshotted), 412, 424 (resolved), 442, 463 (step 0 done), 506 to 507. No "no engine" statement is left except line 8's history. The renderer is left open on purpose (R11), at 376. |
+| 2. Pillar 2 against the sealed heart | ANSWERED. Lines 196 to 200 state the single sanctioned lock, that it opens by things found, no other door or key, and that a villain's arena never traps the party; line 249 repeats it in the anti-pillars; 432 and 159 to 160 agree. (First sentence still absolute: Recommended 1.) |
+| 3. MVP Definition and Next Steps against the roadmap | ANSWERED. Lines 457 to 462 (real pieces, nothing thrown away, walk then fight, go/no-go before regions), 465 (step 2 carried by Milestone 2), 503 to 514 (overtaken list with each item's fate; `/prototype` withdrawn). |
+
+First review's recommended items: 1 (tier terms), 2 (open questions), 3 (enemy count and which cue), 4 (estimates), 6 (renderer, as R11 allows), 7 (session length) are applied; 5 (Pillar 5 look) is recorded as owed (lines 6 and 510, roadmap Open).
+
+### Other documents
+- `design/gdd/creature-behaviour.md` lines 128 to 129, 227, 1683 to 1684 and 2446, and `design/gdd/hero-actions.md` line 126 to 127: they quote the concept as "time actions against tells without watching the interface"; the concept now reads "reading the creature and the sound without watching the hero plates". Update the quotations.
+- `design/gdd/creature-roster-and-threat-reading.md` lines 94 and 1797: "the concept asked for three" / "The concept asks that room for three"; the concept now says three plus the `loomer`. Update.
+- `design/gdd/systems-index.md` lines 28 to 33 and 300 to 303: "grey-box" for the combat room and mountain (the concept and roadmap now say real pieces), and Full Vision "Release" against the roadmap's Milestone 6; say that Milestone 2 (step 2) is built before Milestone 3 (step 1).
+- `project.yaml` line 41 or ADR-0002: the renderer disagrees (Forward+ against a proposed Compatibility); settle when ADR-0002 is accepted.
+
+### Not checked
+`references/` and `references/interface/` (existence only by the concept's own claim); the hud.md and conditions.md citations of the concept were read only through grep lines; no run of the game.
+
+### Verdict: APPROVED

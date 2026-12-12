@@ -132,3 +132,112 @@ A careful, complete and unusually self-checked document. Its arithmetic, registr
 Rough scope signal: L (producer should verify before sprint planning). 10 formulas, 29 rules, 9 hard dependencies, one start-up catalogue change that touches Heroes and party, a swept-path physics test that may need an architecture decision record (Open Questions l.1949), and a registry addition.
 
 ### Verdict: NEEDS REVISION
+
+## Review — 2026-12-12 — Verdict: NEEDS REVISION
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean, one independent reviewer)
+Blocking items: 2 | Recommended: 4
+Summary: Second, independent review of the revised document (2,105 lines, read whole in ranges). Both blocking items of the first review are answered: the catalogue question is closed by Heroes and party's rule 12 as amended (keyed by name and bearer kind, ruling R8) with rule 24 here worded to match, and AC-47 is split into a runnable count of work and an ADVISORY time budget (ruling R14). Every formula, worked example, table value and acceptance-criterion number I re-derived is right and matches the registry. Two new blocking items remain, both small: Edge Cases says Party movement and camera's rule 15 "keeps only the last" push, which that rule contradicts; and the charge for a return to safe ground has no stated reason word, while Combat presentation plays its hard landing on "a fall that costs health" and this document says a return has no sound of its own.
+Prior verdict resolved: Yes (2 of 2 blocking items answered)
+Findings:
+- [BLOCKING] Edge Cases, "Stagger and push" (l.1284-1286): "That system's rule 15 keeps only the last" contradicts Party movement and camera's rule 15, "A new push replaces what is left of the last one only if it is at least as fast as what is left; otherwise it is ignored."
+- [BLOCKING] Detailed Design, rule 23 (l.519-527) with rule 5's reason list (l.214), rule 26 (l.622-626), Visual/Audio (l.1488-1489) and AC-35 (l.1902-1907): a return is charged "in the same way" as a fall but its reason word is never named; Combat presentation's rule 38 plays a hard landing for "a fall that costs health", and this document says a return has "No sound of its own".
+- [RECOMMENDED] Acceptance Criteria, AC-12 (l.1760-1765): "spent at 30 m" depends on a shot range of 30 m that this criterion does not state (only AC-11 does).
+- [RECOMMENDED] Rule 26 (l.618-621) with AC-53 (l.2019) and rule 4 (l.191-195): the place of a direct strike is "the receiver's middle", and AC-53 says "each hero's place is that hero's middle", but a hero has no body of its own; say it is the party body's middle.
+- [RECOMMENDED] Rules 13 and 22 (l.307-313, 482-497) with formula 1 (l.793): `bearing` and the direction of a push are undefined when two middles coincide (flat distance 0, reachable by pressing through a creature, rule 4 and AC-08); the dead zone is stated for bursts only.
+- [RECOMMENDED] Dependencies (l.1351-1358): "lists five dependencies ... The first is in this table" then "Three more came out of this design": the counts and the order do not map to the tables below them (7; then 2, 6, 30; then 3 softly); reword.
+Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 17d6434168d52c3ba0e196c30b243841207d1839
+Reviewed-Content-Hash: design/registry/entities.yaml 9a6f4b5e603f003d2fc50e8dc80f173ca6184d05
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 26988edc854d7bf1b53aeaf10fa5693dd2c190f4
+Reviewed-Content-Hash: design/gdd/heroes-and-party.md e7827fdccbf4d59ae4b0cd86c97977bb6a15e283
+Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md 3f8530d7af7f5d4a09c8df5d0d02aa59235ae910
+Reviewed-Content-Hash: design/gdd/creature-behaviour.md 36e87ceb8b859c5934467609c48ef4575775a991
+Reviewed-Content-Hash: design/gdd/creature-roster-and-threat-reading.md 269e4611c4ed114d575d49c53c67a28a7cbfecc1
+Reviewed-Content-Hash: design/gdd/hero-actions.md 49b13121c9b5dbf6001f35485fa181bd19a19d3f
+Reviewed-Content-Hash: design/gdd/conditions.md 81914657edae74751691c37d4d9009037cfb8003
+Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md 9f5114cd3bc4415e8122168180ec9c483cadcec4
+Reviewed-Content-Hash: design/gdd/hud.md 7557e38eede892e4f8d9bcf376bbadb10f1d0d31
+Reviewed-Content-Hash: design/gdd/systems-index.md d011c908a94048761cd154164b4d7008b8958317
+Reviewed-Content-Hash: design/gdd/game-concept.md 9a4379a8afcadaa50d3f6ca6fee608c5a784ee26
+
+### Full report (second review)
+
+## Design Review: Hits, Damage and Defence
+Specialists consulted: none (lean mode, one independent reviewer). The three standing checks were applied by the reviewer: game design (does the design deliver the Player Fantasy), systems (boundary values in every formula), QA (each acceptance criterion testable).
+Re-review: Yes, prior verdict was NEEDS REVISION on 2026-12-12 (first review). The freshness check printed CHANGED for the target, the registry and every stamped related document; the full review was done.
+
+Reading coverage: the whole target, lines 1 to 2105, every section and table, in ranges. Related documents were read by section or by the lines that cite this document: Heroes and party (rule 12, rule 8 and the "went down" answer, formula 2 and 3 lines, the first party's table), Party movement and camera (rules 1, 11, 15, 16, 17 and the causes table), Creature behaviour (rules 3, 29 to 37), Creature roster and threat reading (rules 3 and 4 and the lines that cite this document), Hero actions (rule 23 and the stagger lines), Conditions and HUD (the lines that cite this document), Combat presentation (rules 23, 29, 38, 48, 52 by heading and rule 38 in full), the systems index (rows 8 to 13, 22, 30), the registry (the entries this document owns, by name and value), the rulings file (R1 to R44, all) and the concept (Moment-to-Moment, Pillars 2 and 4). Not read in full: Game flow (rules 4, 5, 6, 13, 14 were checked by heading only), Hero actions, Conditions, HUD and Combat presentation beyond the lines named; `docs/engine-reference/godot/modules/physics.md` (UNCHANGED since the first review, not re-read).
+
+### Completeness: 8/8 sections present, 8 required at workflow `full`
+`gdd-structure-check.sh` prints all eight PRESENT (Overview, Player Fantasy, Detailed Rules, Formulas, Edge Cases, Dependencies, Tuning Knobs, Acceptance Criteria) and no ABSENT or PLACEHOLDER. Each was read and holds real content. Visual/Audio, Game Feel, UI Requirements, Cross-References and Open Questions are also present.
+
+### Dependency Graph
+- ✓ heroes-and-party.md (7), party-movement-and-camera.md (2), game-flow.md (6), hero-actions.md (8), conditions.md (10), creature-behaviour.md (12), creature-roster-and-threat-reading.md (13), combat-presentation-and-feedback.md (31), hud.md (30), sound-playback-and-mix.md: all exist.
+- ✗ Spells and schools (11), Items, equipment and inventory (22), World structure and area loading (3), Rest shrines, defeat and return (15), Hero menus (32): NOT FOUND, all Not Started. The target says so ("not yet written"), correctly now, and calls 3, 15 and 32 soft or absent. No broken link.
+- Bidirectional: the systems index row 9 lists 7, 2, 6, 30 and 3 (soft), matching the target. 8, 10, 12, 13, 30 and 31 name this system in return (checked at the lines cited above).
+- The first review's stale "not yet written" statements for 8, 10, 12, 13, 30, 31 are gone; each now has a row with file path and rule numbers.
+
+### Registry Values
+Searched the target for every registry entry this document owns or is cited by that carries a value or expression: `glance_line` 20, `telling_line` 95, `glance_mult` 0.5, `telling_mult` 1.5, `lean_limit` 40, `lean_per_edge` 4, `fortune_lean` 2, `might_per_edge` 2, `armour_leak` 0.25, `ward_min` -100, `ward_max` 90, `harm_cap` 999, `hero_footing` 20, `stagger_rest` 1.5, `safe_fall` 3.0, `fall_pct_start` 5, `fall_double_m` 2.5, `fall_pct_max` 100, `return_pct` 15, `fall_merge_time` 1.0, `bearing_dead_zone` 0.2, `turned_share` 0.5, `account_keep` 32, `max_shots` 64, `max_targets_limit` 8; formulas `reach_touches`, `lean`, `quality`, `harm`, `staggered`, `fall_harm`, `return_harm`, `hero_chance`, `burst_touches`, `might_base`, `keenness_base`, `slip_base`; and the values owned elsewhere (`body_radius` 0.4, `body_height` 1.8, `push_speed_max` 8, `pool_limit_cap` 999, `attr_baseline` 10, `attr_step` 4, `max_world_step` 0.10). Result: no conflict. Every value in Rules, Formulas, Tuning Knobs and Acceptance Criteria equals the registry and every registered expression equals the formula text. The first review's Recommended 11 (missing registry entries) is done: `hero_chance`, `burst_touches`, the three base formulas and the five knobs are now registered. `from_front`, `front_half_angle` and `fall_pct_per_m` are still in the registry marked deprecated and appear nowhere in the target (a grep for "front half" and "from front" finds nothing). I re-derived the first party (Aldith 108 health, Corm 92, Wenna 63, Tobin 36, from Heroes and party's table and formula 3) and the stats table l.1119-1124 against formula 10; all match.
+
+### First review's blocking items
+
+| # | Item (first review) | Status |
+|---|---------------------|--------|
+| 1 | Rule 24 and Open Questions: the six stats "once for heroes and once for creatures" cannot be entered because Heroes and party's rule 12 gave each entry one kind of bearer | ANSWERED. Heroes and party's rule 12 (l.298-307) now says "An entry is known by its name together with its kind of bearer. The same name may be entered once for heroes, once for the party and once for creatures", with its decision (a) logged at l.1418 and ruling R8. This document's rule 24 (l.555-559) says the same and cites it; its Open Questions row (l.2089) is Closed; Creature roster rule 3 (l.215) lists the six as "Hits, damage and defence" rows and its `max_health` as its own. Heroes and party's own open question (l.1415, who holds creature bearers) is that document's and does not block this one. |
+| 2 | AC-47: the 0.5 ms budget was NOT ASSESSED, so nobody could pass or fail it | ANSWERED. AC-47 (l.1976-1982) now counts machine-independent work (at most 512 sight rays, 64 shot path tests, no node added) and can be run today; AC-47a (l.1983-1986) holds the time budget and is marked ADVISORY until the reference machine is named in the Milestone 1 architecture record, as ruling R14 asks. The count 512 = 32 strikes x 16 receivers re-derives. |
+
+Count answered: 2 of 2.
+
+### Required Before Implementation
+
+1. **Edge Cases, "Stagger and push" (l.1284-1286): a statement about another document that is false.** The words: "If two strikes push the party in one frame: each asks Party movement and camera for a push, in order. That system's rule 15 keeps only the last." Party movement and camera's rule 15 (l.252-256) says "A new push replaces what is left of the last one only if it is at least as fast as what is left; otherwise it is ignored. So a steady wind never cancels a blast." A 6 m/s push followed by a 3 m/s push in one frame keeps the 6, not the last. A programmer who writes the sentence into a test, or into this system's push step ("send only the last"), builds the wrong thing. Fix: replace with "each asks Party movement and camera for a push, in order, and that system's rule 15 decides which one stands (a later push replaces an earlier one only if it is at least as fast as what is left of it)". Add the 6-then-3 case to AC-33.
+
+2. **Rule 23 (l.519-527), rule 5 (l.214), rule 26 (l.622-626), Visual/Audio (l.1488-1489), AC-35 (l.1902-1907): a return's reason word is never given.** Rule 23 says `fell_out` and `cannot_stand` cost "in the same way" as a fall, a direct strike of the `bodily` kind that ignores armour and wards "with the reason `fall`". Read plainly, a return carries the reason `fall` too. But rule 26 gives the reason word so that "a listener tell a fall from a trap's direct strike", Combat presentation's rule 38 plays `party.land_hard`, tips the view and draws cries for "a fall that costs health", and this document's Visual/Audio table says a return has "No sound of its own" and only a portrait flinch. Two programmers will name the return's reason differently (`fall`, `return`, none), and one of them will make every chasm return play a hard landing. Fix: name the reason word for a return in rule 23 and in rule 5's list (for example `return`), add it to AC-35 ("each with the reason `return`") and to AC-53's second case, and say in Visual/Audio that 31 plays the hard landing for the reason `fall` only. **Other documents:** `design/gdd/combat-presentation-and-feedback.md` rule 38, change "A fall that costs health (Hits' fall harm)" to "A strike with the reason `fall` (Hits, rule 23)", so a return with the reason `return` plays no landing.
+
+### Recommended Revisions
+
+1. **AC-12 (l.1760-1765).** "THEN it is spent at 30 m" uses a range the criterion does not give (AC-11's shot has range 30 m; AC-12's has none stated). Add "of range 30 m" to the shot of AC-12.
+2. **Rule 26 (l.618-621), AC-53 (l.2019), rule 4.** "For a direct strike, the receiver's middle", and "each hero's place is that hero's middle": heroes have no bodies (rule 4). Say the place of any hit on a hero is the party body's middle (for a reach, the point of the party body nearest the striker), so 31's edge mark and cries have one point to read.
+3. **Rule 13, rule 22, formula 1 (`bearing`).** When two middles coincide (flat distance 0, which pressing through a creature can reach, AC-08 stops at 0.3 m) `bearing` and "away from the blow's source" have no direction. The dead zone of 0.2 m is stated for bursts only. Fix: apply `bearing_dead_zone` to a reach's push as well, and say that for ordering in rule 13 a bearing of 0 is used at flat distance 0.
+4. **Dependencies (l.1351-1358).** "The systems index lists five dependencies ... The first is in this table" and "Three more came out of this design, and the index now lists them" do not map to the tables (7; then 2, 6, 30; 3 is in the last table). Reword to "The index lists 7, 2, 6 and 30 as hard and 3 as soft", then the tables.
+
+### Specialist Disagreements
+None. No specialists ran.
+
+### Nice-to-Have
+- Rule 23 (l.515) and formula 7 (l.1010): "A fall of 13.8 m or more takes the whole limit". At exactly 13.8 m the share is 99.87%, so a hero with a limit above about 770 loses `max_health - 1`; the exact threshold is 13.805 m. Immaterial for the first party (36 to 108); say "13.81 m" or "a limit under 770".
+- Edge Cases (l.1183-1184): "Every 'no more than' in rules 7, 9 and 13 includes the limit". Rule 13 holds no "no more than"; replace 13 with 5 (most receivers).
+- Rule 23 merge (l.534-539): a landing, a return and a second landing each within 1.0 s of the one before are not covered (does the pair window chain?). One sentence ("each event is compared with the one before it") closes it.
+- Open Questions (l.2075): "the held reach of the next row" reads as a table row; say "of the next question".
+- Rule 20 (l.453): the line after "(for a hero, Heroes and party's rule 8)" is over-long from an edit; cosmetic.
+
+### Systems check, boundary values
+Every formula was worked at its lowest, highest and zero inputs. Nothing goes degenerate inside the stated ranges.
+- F1: `flat_distance` 0 gives `off_angle` 0 (the `min(1, ...)` and the first branch); AC-05's edges re-derive (45.61 degrees; 2.15 m).
+- F2: `standing` 0 is excluded; `covering` cannot exceed `standing`; chances sum to 1.
+- F3: sum spans -290 to 290, held at plus or minus 40.
+- F4: `glancing_pct` and `telling_pct` re-derived for every table row (60/40/0 at -40 through 0/55/45 at +40) and the "harm on average" column (0.70, 0.80, 0.925, 1.025, 1.125, 1.225); with `glance_line` 40 and `telling_line` 80 they still sum to at most 100.
+- F5: lowest 1, highest 999 re-derived (0.0125 held to 1; 3,597 held to 999); examples A to D and AC-25, AC-26 re-derive.
+- F6: `jolt_now` 0 to 150; footing 150 met by a telling jolt 100, 151 not (AC-31).
+- F7: all 24 cells of the table re-derived with `ceil` (for example Tobin at 13 m: 28.8 to 29); 3.1 m gives 6, 5, 4, 2 (AC-34); knob rows "24.6 m at `fall_double_m` 5" and "9.5 m at 1.5" re-derive; the at-limit threshold is the Nice-to-have above.
+- F8: `health` 1 gives 0; AC-35 (43 and 1), the merge example (17 then 5, leaving 86) and AC-48 (17 then 91, Down; 17 then 22) re-derive; AC-36 (22 then nothing; 11 then 6; 11 then 17) re-derives.
+- F9: `flat_part` 0 inside the body; `up_part` 0 inside the height band; example (2.8 and 3.1 against 3) re-derives.
+- F10: -6 to 44 and -12 to 88 re-derive from edge -3 to 22; AC-37 (Corm Brawn 22 gives `might` 6; +3 armour makes a blow of 10 cost 4) re-derives.
+Loops: "Fewer standing, more harm each" runs away by design and is bounded by Creature roster rule 13.
+
+### Game design check, Player Fantasy
+The moment (step out of the club, step in while the brute is open, a telling blow) is delivered by rules 12, 16 and 21 and by Creature behaviour's rules 32 and 33 (the open part of a recovery is open every time), so "because the brute was open" holds. The headline is now narrowed to "Every blow that lands on us has a reason I can name: where we stood, and when", which the rules deliver for whether a blow lands and how hard; which hero takes it is chance, steered only by cover (Hero actions rule 23, which exists and agrees with rule 14 here), and the paragraph at l.107-112 says so. That answers the first review's Recommended 9 and the document's concern (1) in wording; the steering question stays open, honestly. Walking out of every blow (concern 2, Pillar 2's gate) now has a numeric trigger (l.2075): the fourth creature defeated with no hit taken. The owner's rulings of 2026-12-12 (no rows, heroes never open, exponential fall) are followed throughout (no row logic survives in the rules; rule 16, formula 2 and formula 7 match). Pillar 4's "price if mistimed" is delivered by rule 21's stagger and the whiff costs in 8 and 12; Pillar 2's reading before the fight is 13's, as stated. No contradiction with a pillar or an owner's line found.
+
+### QA check, acceptance criteria
+55 criteria (AC-01 to AC-55, with AC-47a). Each names a given, a trigger and a measurable result, and every number I recomputed is right (AC-01, 05, 10, 16, 19, 22, 23, 25, 26, 31, 34, 35, 36, 37, 41, 48, 54). The first review's untestable items are fixed: AC-11 now gives the geometry (9.55 m, 0.4775 s); AC-18 and AC-20 say "harm 0 to 0 (so nobody is ever put Down)"; the QA note's claim of full coverage now has AC-48 to AC-52 for rules 3, 16, 21, 22 and 23 and the return-then-landing order. Not independently testable as written: none. AC-47a is ADVISORY by ruling R14, not a failing criterion. Small gaps: AC-12 (Recommended 1), AC-53 (Recommended 2), AC-33 (add the 6-then-3 push, Required 1) and AC-35 and AC-53 (the return's reason, Required 2). AC-46 still rests on one tester sorting ten pictures; two would be sturdier.
+
+### Senior Verdict [reviewer, lean mode; no creative-director agent ran]
+The first review's two blockers are properly answered, and the revision also cleared nine of its eleven Recommended items (stale cross-references, "went down", direct strike on the party, AC-11, AC-18 and AC-20, the merge in both orders with a criterion for each, the cause names, the Player Fantasy headline, the numeric trigger, the registry). The arithmetic is exact. What remains is two small defects in how this document describes its neighbours: a push rule it mis-states, and a return whose reason word is missing where 31 keys a sound on it. Both are one-line fixes.
+
+### Scope Signal
+Rough scope signal: L (producer should verify before sprint planning). 10 formulas, 29 rules, 9 hard dependencies, a start-up catalogue entry for two kinds of bearer, a swept-path physics test that may need an architecture decision record (Open Questions l.2090).
+
+### Verdict: NEEDS REVISION

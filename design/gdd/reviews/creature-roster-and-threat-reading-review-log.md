@@ -127,3 +127,103 @@ Five blocking items, all fixable in the target document (blocker 4 also wants th
 - Conditions was read for its roster, marks, holds and `bar_rest` only; its rules 14 and 15 on how a mark is laid on a creature were not read.
 - The art bible was searched for the creature rows and the road/eye-line wording only.
 - AC-17, AC-51 and the Feel criteria need pictures or people; they were judged for testability, not run.
+
+## Review — 2026-12-12 — Verdict: NEEDS REVISION
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean, one independent reviewer)
+Blocking items: 1 | Recommended: 5
+Summary: The revision answers all five blocking items of the first review: AC-54 now reads (Hale, Failing), the `villain` field exists in rule 1 and the registry, rule 18 and the UI row carry condition marks as ruling R12 says, AC-02 counts limit reports only, and AC-05's list is now in rule 23. The arithmetic of formulas 1 to 7, the four yardsticks and AC-22 to AC-62 reproduces by hand and agrees with the registry. One new defect came in with the fix to the road width: the `loomer` is a solid cylinder 3.0 m across, rule 20 and AC-51 and AC-68 place it across a way of 2.8 m or less, and Creature behaviour's rule 1 makes a creature solid to the world, so the placement the document requires cannot stand as written. Local fix; no redesign.
+Prior verdict resolved: Yes (5 of 5)
+Findings:
+- [BLOCKING] Core Rules rule 20, Tuning Knobs `bar_road_width`, AC-51 and AC-68 (lines 456-462, 1165, 1664-1671, 1754-1757): a 3.0 m solid body must stand in a way "2.8 m or narrower at its body"; Creature behaviour rule 1 says it is "solid to the world", so the body overlaps both walls and no rule says what the world does about it.
+- [RECOMMENDED] Acceptance Criteria, AC-50 (lines 1662-1663): says the condition marks are "tested by Combat presentation's AC-60 and AC-61"; those test the body effects and refusals, and the read tag's marks are HUD's AC-71.
+- [RECOMMENDED] Core Rules rule 16 and rule 1 (lines 373-376, 172): a villain is "off the ladder" yet `rank` must be 1 to 5; nothing says whether rules 8, 20 (width) and 21 (senses) bind a villain.
+- [RECOMMENDED] Core Rules rules 10 and 20, Visual/Audio (lines 292, 1213, 1240): "size on screen is its rank" and "no kind of a lower rank may look larger" are checked on mass only (first review's Recommended 2, unchanged).
+- [RECOMMENDED] Formulas 2 and 3 (lines 724-788): heavy act by largest raw `act_high` and the mean of four blow counts (first review's Recommended 1); now disclosed in Open Questions but not bounded by a rule or a criterion.
+- [RECOMMENDED] Acceptance Criteria, AC-65 (lines 1742-1744): the relation reset names more knobs than the criterion lists (`creature_hurt_pct`, `not_today_blows`, `fair_blows` also go back to their first values), so two programmers may reset different sets.
+Reviewed-Content-Hash: design/gdd/creature-roster-and-threat-reading.md 269e4611c4ed114d575d49c53c67a28a7cbfecc1
+Reviewed-Content-Hash: design/registry/entities.yaml 9a6f4b5e603f003d2fc50e8dc80f173ca6184d05
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 26988edc854d7bf1b53aeaf10fa5693dd2c190f4
+Reviewed-Content-Hash: design/gdd/game-concept.md 9a4379a8afcadaa50d3f6ca6fee608c5a784ee26
+Reviewed-Content-Hash: design/gdd/heroes-and-party.md e7827fdccbf4d59ae4b0cd86c97977bb6a15e283
+Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 17d6434168d52c3ba0e196c30b243841207d1839
+Reviewed-Content-Hash: design/gdd/conditions.md 81914657edae74751691c37d4d9009037cfb8003
+Reviewed-Content-Hash: design/gdd/creature-behaviour.md 36e87ceb8b859c5934467609c48ef4575775a991
+Reviewed-Content-Hash: design/gdd/hud.md 7557e38eede892e4f8d9bcf376bbadb10f1d0d31
+Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md 9f5114cd3bc4415e8122168180ec9c483cadcec4
+Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md 3f8530d7af7f5d4a09c8df5d0d02aa59235ae910
+
+### Full report (second review)
+
+## Design Review: Creature Roster and Threat Reading
+Specialists consulted: none (lean mode, one independent reviewer). The three standing checks were applied by the reviewer: game design against the Player Fantasy, systems with boundary values in every formula, QA on every acceptance criterion.
+Re-review: Yes — prior verdict was NEEDS REVISION on 2026-12-12
+
+How this was read. The freshness check printed CHANGED for the target, the registry and every related document, so the full review was done. All of the target (123 KB, 1,823 lines) was read in line ranges, every section and table. Cross-document facts: the registry by grep (kind, act and knob entries, `bar_road_width`, `villain`); Creature behaviour rules 1 and 25; Party movement rule 14 text and its dependency row; HUD rule 30 and AC-71; Combat presentation rule 42 and AC-59 to AC-62; Heroes and party rule 22; Hits' footing and glancing rules; the rulings file R1 to R44; the concept's Pillars 2 to 4. Not read in full: the rest of those documents.
+
+### Completeness: 8/8 sections present (all 8 required at `workflow: full`)
+`gdd-structure-check.sh` printed PRESENT: Overview, Player Fantasy, Detailed Rules, Formulas, Edge Cases, Dependencies, Tuning Knobs, Acceptance Criteria. Nothing ABSENT or PLACEHOLDER. Extra sections in order: Visual/Audio Requirements, Game Feel, UI Requirements, Cross-References, Open Questions.
+
+### Dependency Graph
+- ✓ heroes-and-party.md (7), hits-damage-and-defence.md (9), conditions.md (10), creature-behaviour.md (12), party-movement-and-camera.md (2, lists 13 at its line 953), game-flow.md (6), hero-actions.md (8), interface-foundation.md (29), hud.md (30), combat-presentation-and-feedback.md (31), sound-playback-and-mix.md (36): all exist. The stale "not yet written" statements for 30 and 31 are gone (Dependencies lines 1123-1126).
+- ✗ 17 Villain encounters, 20, 23, 26, 27, 32, 40, 41, 47: NOT FOUND, stated as "not yet written" in the target, correctly (R15).
+- ✗ 4 Period rendering, 45 Region atmosphere and weather: NOT FOUND, named once in Tuning Knobs as "when they exist".
+
+### Registry Values
+Searched the whole target for the registry's kind, act, condition and knob names and the numeric keys they carry: 236 matching lines. Every value checked against the registry or the owning document. Conflicts: none. Checked: the four `kind_*` entries (body, mass, health, might, slip, armour, footing, holds, rank, `bars`, `villain: false`), the seven `act_*` bands, tells and rests against rule 12's floors, `bar_road_width` 2.8 and `kind_loomer` ("3.0 m against 2.8 m"), all 25 knobs of Tuning Knobs against their registry values, `walk_speed_base`, `back_factor` 0.75, `armour_leak` 0.25, `harm_cap` 999, the first party's health 108, 92, 63, 36 (Heroes and party rule 22).
+Systems check by hand: formulas 1 to 7 reproduce at the figures and at their edges (party_blows 51, 31, 13, 7 and 325, 214, 44, 16 as far as rechecked: 51, 31, 13, 7 and 16); the fourth yardstick's six start times (0.7, 1.1, 1.5, 1.0, 1.3, 1.6 s) and the hobbled 0.4 s; AC-14, 15, 23, 25 to 31, 37, 40, 54 and 61 reproduce.
+
+### Required Before Implementation
+
+1. **A solid body 3.0 m across is to stand in a way of 2.8 m or less** (Core Rules rule 20, lines 456-462; Tuning Knobs `bar_road_width`, line 1165; AC-51, lines 1664-1671; AC-68, lines 1754-1757; Edge Cases line 1087). Rule 20: a kind that bars "must be wider than that, twice its radius" and may be placed "only where the way it bars is `bar_road_width` or narrower at its body". AC-68 passes a `loomer` "placed across a way 2.8 m wide" and AC-51 puts it "in a way `bar_road_width` (2.8 m) wide between two walls". The body is the cylinder the game collides with (formula 1: "the volume of the body the game collides with"), and Creature behaviour's rule 1 says a creature "is solid to the world". A cylinder 3.0 m across between walls 2.8 m apart overlaps each wall by 0.1 m; the document does not say whether the placement is refused by collision, the body is pushed out of the way, or a barring creature's body is exempt from the world's walls at the sides. Two programmers would build a placement tool that refuses the very placement AC-68 expects to pass, or one that lets a creature sit inside a wall. This is the fix to the first review's blocker 2 landing in a new contradiction. Fix, either: (a) state in rule 20 that a barring creature's body is not tested against the world's walls at its two sides (it is placed, does not move: `leash_range` 0, Creature behaviour rule 25, and it is a wall to the party by Party movement rule 14), and that the way is measured between the walls at the height of its middle; add this to AC-68 as an expected result ("the creature is placed and its body is inside the walls by 0.1 m on each side"); or (b) define the road's width as the width of the clear ground and let the walls stand back above the road at the creature's height, and say so in rule 20 and AC-51. Creature behaviour's rule 1 may need one clause ("except a barring creature at its placement, rule 25") if (a) is taken: that is a change in `design/gdd/creature-behaviour.md`.
+
+### Recommended Revisions
+
+1. **AC-50 points at the wrong criteria** [QA] (AC-50, lines 1661-1663). "The condition marks and 'steadied' pin of HUD rule 30 are tested by Combat presentation's AC-60 and AC-61." Combat presentation's AC-60 tests a poisoned, hobbled and dazed Mossback's body effects and AC-61 tests refusals; neither looks at the read tag. HUD's own AC-71 (hud.md line 2012) is the criterion that tests the marks and the pin. Fix: cite `hud.md` AC-71. The same wrong pair may be carried into the HUD's note; check it when fixing.
+2. **A villain's rank and which checks bind it** [systems] (rule 16, lines 373-376; rule 1 `rank`, line 172; rule 8, line 274). Rule 1 refuses a kind whose `rank` is not 1 to 5; rule 16 says a villain is "off the ladder" and exempts it from rules 10 to 14 only. Nothing says whether a villain has a rank, whether rule 8's "a kind of rank 5 is immune to the `mind` family" applies to it, or whether rule 15's width check (rule 20) and sense check (rule 21) bind it. AC-35 gives the made-up villain no rank. Fix: one sentence in rule 16 ("a villain's `rank` is [any of 1 to 5 / ignored]; rules 8, 20 and 21 [do / do not] bind it"), and a rank in AC-35's made-up kind.
+3. **The size-is-rank rule is a rule on mass only** [game-designer] (rule 10 line 292, rule 20 line 462, Visual/Audio lines 1213 and 1240). First review's Recommended 2, not taken. "Its size on screen is its rank" and "no kind of a lower rank may look larger on screen than one of a higher rank at the same distance" are not checked by anything on data: a rank 1 kind 8 m tall and 0.1 m thick passes rule 10. Fix: a check on height by rank (bands), reported as rule 15 reports, or say in rule 20 that for kinds beyond the first four it is the art director's sign-off (AC-17, AC-51) that holds it.
+4. **Standing from one act and a mean of four** [systems] (formulas 2 and 3, lines 724-788; Open Questions line 1823). First review's Recommended 1. It is now disclosed and carried in Open Questions, which is an honest answer for the first four kinds, none of which has an armour-ignoring or ward-evading lesser act. It is still a gap in rule 17's own promise ("It cannot say *slight* of something that kills", line 136). Fix: before the next kind with such an act is written, either work the heavy act as the one with the most harm against these four heroes, or cap each hero's blow count at `fair_blows` in the mean, and add one criterion with a skewed party (health limits 36, 36, 36, 999 and a blow of 40: party_blows 28, "a fair fight", with one blow downing three heroes).
+5. **AC-65 lists two knobs where the rule resets more** [QA] (AC-65, lines 1742-1744; Tuning Knobs lines 1169-1171; Edge Cases lines 1002-1007). The rule: "every knob of this document that it names goes back to its first value". With `creature_failing_pct` 60 the relation names `creature_hurt_pct` too; with `dangerous_blows` 1 it names `not_today_blows`, `dangerous_blows` and, through the second relation, `fair_blows`. The criterion expects "the first values, 25 and 4". Fix: list the six knobs and their first values in the THEN, and say that each failed relation is reported once.
+
+### Specialist Disagreements
+None; there were no specialists.
+
+### Nice-to-Have
+1. Game Feel's "shown within 2 frames" (line 1285) against HUD rule 30's "in that frame": say the 2 frames are the HUD's draw time (first review's Nice-to-Have 2, unchanged).
+2. Rule 13's title, "No one blow ends a fresh party" (line 335), is true of the first party's health (36 to 108) only; a party of four heroes of 20 health is downed by a blow of 40 on `all`. Say "the first party" in the title or in the Open Questions row (line 1795).
+3. A relation reset to "first values" may itself break a relation with a knob owned elsewhere (for example `grim_speed_max` reset to 4.5 while Party movement's `walk_speed_base` is tuned to 4.0). The document says other owners' knobs are left alone; one line on what is then reported would close it.
+4. Formula 7's `acos` argument should be clamped to -1..1 in the data note, since a unit vector's rounding can leave it outside by a hair.
+5. Performance (first review's Nice-to-Have 5): say that only creatures within `read_range` are tested each frame and that standing is recomputed on a stat change, not every frame. Under R14 nothing here needs a time criterion.
+
+### Senior Verdict [creative-director]
+Not run (lean mode, no specialists). Reviewer's own reading: the design still delivers "I looked, I knew, and I chose". The first review's fixes are in and are sound, and the document is stronger for them: a field for the villain, a stated road width, a read that matches what HUD and Combat presentation drew, and criteria that can pass. The one defect left that stops a programmer is geometric and local (the body that is wider than the road must be allowed to stand in it). The honest costs the document names, the tame gate, the pack that reads lighter, cheap patience until 24 Attrition exists, and the two combat-room predictions of R39, are open questions and not defects, and none contradicts Pillar 2, 3 or 4.
+
+### Scope Signal
+Rough scope signal: L (producer should verify before sprint planning). Seven formulas and four yardsticks, a data reader with about a dozen checks, two state machines (hurt state, the read) and a standing table, more than 15 dependencies, and one architecture decision still open (where creature stats live, Open Questions). Not XL.
+
+### Verdict: NEEDS REVISION
+One blocking item (item 1 above), fixable in this document with, for option (a), one clause in Creature behaviour's rule 1. After it is fixed a re-read of rule 20, AC-51 and AC-68 is enough.
+
+### First review's blocking items
+
+| # | First review's blocking item | Status |
+|---|------------------------------|--------|
+| 1 | AC-54 asserts "(Hurt, Failing)" for a `plodder` going from 100 to 35 of 160 | ANSWERED (AC-54, line 1684: "hurt state changed" (Hale, Failing); 100 of 160 is Hale by formula 4 and 35 is Failing, 3,500 ≤ 4,000, which agrees with AC-15) |
+| 2 | The `loomer`'s 3.0 m body cannot be "wider than a 4 m road"; no road width defined | ANSWERED in what it asked (rule 20 line 456 defines `bar_road_width` 2.8 m, a kind that `bars` must be wider, rule 15 checks it, AC-67 and AC-68 test it, registry and Creature behaviour rule 25 and Party movement carry it; AC-51 now uses 2.8 m). The fix opens a new blocking item: the body is solid and wider than the way (Required item 1) |
+| 3 | The villain mark in rule 16 and AC-35 is not a field | ANSWERED (rule 1 line 181 adds `villain` and says it, not `alone`, is the mark; Interactions line 680 and Dependencies line 1108 agree; AC-35 line 1582 writes the field; the registry has `villain: false` on all four kinds). A rank for a villain is left open (Recommended 2) |
+| 4 | The read is "name, standing, hurt word and nothing else" but HUD rule 30 and Combat presentation rule 42 add condition marks and a "steadied" pin | ANSWERED (rule 18 lines 434-440 and rule 19 lines 445-446 carry the marks, say they come from Conditions and that this system's announcements carry words alone; UI row line 1351, Visual/Audio line 1219 and Interactions lines 678 and 685 agree; AC-50 line 1657 runs on creatures bearing no condition). The AC points to the wrong test of the marks (Recommended 1) |
+| 5 | AC-02 "each is reported once" cannot pass beside rule 15 | ANSWERED (AC-02, lines 1433-1437: "reported once for its limit", the test counts limit reports only, and the band reports are AC-25's) |
+
+Result: 5 of 5 answered; 1 new blocking item.
+
+### Other documents
+- `design/gdd/creature-behaviour.md`, rule 1 (line 186) and rule 25: only if Required item 1 is taken as option (a): one clause that a barring creature's body is not tested against the sides of the way it is placed across, so that a body of 3.0 m may stand in a way of 2.8 m.
+- `design/gdd/hud.md`: if Recommended 1 is taken, check that HUD rule 30's own note ("tested here by AC-71", line 654) is the only test pointer; no change is asked of it.
+- `design/registry/entities.yaml`: no change asked; `kind_loomer` notes and `bar_road_width` already agree with the target. If Required item 1 is fixed by option (b), the notes on `bar_road_width` ("the widest clear way ... stand across") would need the same wording as rule 20.
+
+### Could not check
+- AC-13, AC-17, AC-51 and the Feel criteria need pictures or people; judged for testability, not run.
+- Hero actions, Sound playback and mix, Game flow, Interface foundation and the art bible were not read this time; the hero acts' figures were taken from the target's yardstick 2 and registry entries as in the first review, and spot checks of that table were not repeated beyond the stagger lines of yardstick 1.
+- Conditions was searched for `no_acts` and `steadied` only; its rules 14 and 15 on how a mark is laid were not re-read.

@@ -143,3 +143,123 @@ Eleven blocking items, all local edits. Nothing here needs the design to change;
 - The sound of anything: whether a body "cut at any length" can sound like one gesture, whether two crests can be told apart in a crowd, and whether 0.3 of pan separates four heroes are listening tests the document itself leaves open.
 - Hits' Impact Moments and the HUD's pieces were read only at the rows quoted; the HUD's own acceptance criteria were not re-run.
 - The first-room sound count (about 150 recordings) was added up from the Visual/Audio table and agrees (144 plus takes).
+
+## Review — 2026-12-12 — Verdict: NEEDS REVISION
+Review mode: lean · Workflow: full
+Scope signal: XL
+Specialists: none (lean, one independent reviewer)
+Blocking items: 1 | Recommended: 10
+Summary: A re-review of the document as revised and then changed again by the cross-document rulings. All eleven blocking items of the first review are answered: the figures recompute (142 definitions, 34 Critical or Tell, cover 3.2/16.9/23.0/33.1%, fan 100° across, drip on one timer), the wind-up sound follows the world clock by `follows_world_speed`, and rules 2, 8, 26, 29 and 31 now say what the formulas say. One new blocking gap remains: nothing says which act makes `act.whiff.light` and which `act.whiff.heavy`, or which sound a burst makes when it meets nothing, so two programmers would wire different sounds. The ten recommended items are places where a rule or criterion is loose rather than wrong.
+Prior verdict resolved: Yes (11 of 11 blocking items answered)
+Findings:
+- [BLOCKING] Detailed Design rule 17 and rule 46 (lines 405-410, 826; AC-26 lines 2095-2099): `act.whiff.light` and `act.whiff.heavy` are never mapped to acts or looks, and a burst that meets nothing has no stated sound.
+- [RECOMMENDED] Edge Cases and rule 30 (lines 1515-1516, 553-554): a blow with no source and no place has no stated blow sound or placement.
+- [RECOMMENDED] Rule 46 and Edge Cases (lines 848, 1544-1545): `hero.fall` carries `min_gap` 0.5 s while "a fall is never held back by a gap".
+- [RECOMMENDED] Rule 11 and Edge Cases (lines 323-325, 1461-1462): a wind-up lengthened after its crest has begun has no stated outcome.
+- [RECOMMENDED] AC-69 (lines 2292-2298): the bursts' timing against the one-second flash count is not stated, so "full, full, full and dim" is not independent of it.
+- [RECOMMENDED] Rules 20 and 29, Interactions (lines 425, 533, 1095): how this system knows a blow was "taken on the shield" is not stated.
+- [RECOMMENDED] Feel criterion 3 (lines 1909-1910): tests "from the side its sound comes from" while rule 12 says the look, not the side, tells four heroes apart.
+- [RECOMMENDED] Rule 47, Feel Input Responsiveness (lines 910-911, 1839-1847): the 1.0 ms and latency figures have no criterion, split as ruling R14 asks.
+- [RECOMMENDED] Rule 38 and Interactions (lines 688-690, 1096): ruling R24's reason word `fall` is not named as how a hard landing is recognised.
+- [RECOMMENDED] Tuning Knobs (lines 1682, 1723): `edge_run_top` safe range starts at 130, below the constraint's 132.
+- [RECOMMENDED] Rules 23 and 26 (lines 447, 480-487): `hit.immune`, a Tell, can never sound in a frame that also holds a glancing or better hit.
+- none other.
+Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md 9f5114cd3bc4415e8122168180ec9c483cadcec4
+Reviewed-Content-Hash: design/registry/entities.yaml 9a6f4b5e603f003d2fc50e8dc80f173ca6184d05
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 26988edc854d7bf1b53aeaf10fa5693dd2c190f4
+Reviewed-Content-Hash: design/gdd/game-concept.md 9a4379a8afcadaa50d3f6ca6fee608c5a784ee26
+Reviewed-Content-Hash: design/gdd/hud.md 7557e38eede892e4f8d9bcf376bbadb10f1d0d31
+Reviewed-Content-Hash: design/gdd/sound-playback-and-mix.md 2ec50f9eb1d03ddb7649670a55eaa0037f4e9c25
+Reviewed-Content-Hash: design/gdd/hero-actions.md 49b13121c9b5dbf6001f35485fa181bd19a19d3f
+Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 17d6434168d52c3ba0e196c30b243841207d1839
+Reviewed-Content-Hash: design/gdd/conditions.md 81914657edae74751691c37d4d9009037cfb8003
+Reviewed-Content-Hash: design/gdd/game-flow.md c5c7db758295ca2ff67d99b7bfe5b9fcfc358094
+Reviewed-Content-Hash: design/gdd/creature-roster-and-threat-reading.md 269e4611c4ed114d575d49c53c67a28a7cbfecc1
+Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md 3f8530d7af7f5d4a09c8df5d0d02aa59235ae910
+Reviewed-Content-Hash: design/gdd/interface-foundation.md 141a153d4eaa469ee54d2fb912099dd1da7d1fda
+Reviewed-Content-Hash: design/gdd/systems-index.md d011c908a94048761cd154164b4d7008b8958317
+
+### Full report (second review)
+
+## Design Review: Combat Presentation and Feedback
+Specialists consulted: none (lean, one independent reviewer). The three standing checks were applied by the reviewer: game design against Player Fantasy, systems (boundary values in every formula), QA (each criterion independently testable).
+Re-review: Yes, prior verdict was NEEDS REVISION on 2026-12-12 (11 blocking). The freshness check printed CHANGED for the document and the registry, so the full review was run. All of the target (lines 1 to 2426) was read by ranges, every section, tables included. Nothing was left unread. The rulings file (R1 to R44) was read whole; Sound's rules 1a, 2, 5, 6, 8, 10, 16 to 19 and formula 5, Hits' rules 22 and 26, Game flow's rule 7, Hero actions' rule 28, HUD's table rows and Conditions' Visual/Audio rows were read by section for the cross-document facts.
+
+### Completeness: 8/8 sections present (all 8 REQUIRED at workflow `full`)
+`gdd-structure-check.sh` printed PRESENT: Overview, Player Fantasy, Detailed Rules (as `## Detailed Design`), Formulas, Edge Cases, Dependencies, Tuning Knobs, Acceptance Criteria. No ABSENT or PLACEHOLDER. Each section was read and holds real content (54 rules, 10 formulas, 81 criteria AC-01 to AC-81 with AC-73, AC-78 to AC-81 added).
+
+### Dependency Graph
+All written dependencies exist on disk: 8 Hero actions, 9 Hits, 10 Conditions, 12 Creature behaviour, 13 Creature roster, 7 Heroes and party, 30 HUD, 29 Interface foundation, 36 Sound, 6 Game flow, 2 Party movement, 1 Input, game-concept, art bible. Not yet written and marked `*`: 4 Period rendering, 5 Interaction, 11 Spells, 28 Settings, 32 Hero menus, 42 Accessibility options; this is correct under ruling R15 (thirteen documents exist) and the Interactions table says what is needed of each. Bidirectional check: HUD (rule 4 row, its Dependencies row 31), Interface foundation (row 31), Conditions (Visual/Audio changed by rules 42 to 45), Roster (`stuff`), Hero actions (`look`, line 1622), Sound (rules 1a, 8) each name system 31. The index row 31 lists 14 dependencies and the document's closing paragraph of Dependencies matches it.
+
+### Registry Values
+62 entries are owned by this document (formulas `windup_sound_parts` to `piece_share`; constants `onset_len` to `bright_cover_max`). The whole-document search used the act names, `rank`, `standing`, `tell_min`, `tells_at_once`, `wind_up_min`, `bar_rest`, `marks_shown`, `plate_reel_time`, `account_keep`, `edge_margin`, `msg_stack_max`, `map_slot`, `min_target`, `view_fov` and `flash_max`, and the new figures; each hit was compared. No conflicts. Specifically: `act_plod_smash` half-angle 50° (the document now says 100° across, 3.4 m); `act_cut` 0.45, `act_hew` 1.1, `act_stand_over` 0.25 with hold 1.5 (the document's AC-29 says 1.5 s; the first review's note of 3.0 was the old value); `edge_mark_place` expression now carries `ahead_dead` and `[130, 440]`; `rank_pitch` `[0.5, 1.0]`; `piece_share` `[1, 15]`; `bright_full` note "5.75 m" and the four cover figures agree with formula 9, which I recomputed (2.37 d² picture: 3.2%, 16.9%, 23.0%, 33.1%); `cond_fx_period` note "only this timer drips" agrees. `view_fov` 60 (range 50 to 75) is Party movement's rule 19; `flash_max` 3 is Interface foundation's; neither has its own registry entry, and the document cites them as owned elsewhere. Formula by formula, I recomputed every worked example (formulas 1 to 10, the Yardstick, AC-14, AC-41, AC-42, AC-46, AC-55, AC-66, AC-69, AC-79) and all agree.
+
+### Required Before Implementation
+1. **Which whiff sound an act makes. Rule 17, lines 405-410; rule 46 row at line 826; rule 16 lines 391-403; AC-26 lines 2095-2099.** Rule 17: "the whiff sound plays in place of any hit sound: `act.whiff.light` or `act.whiff.heavy`". Nothing says which acts are light and which heavy. The look table (rule 9) names seven looks; Hero actions' announcement carries only "whether it was a whiff" and the act's `id` (its rule 28), and its Visual/Audio table says only "2: light and heavy". A reach or a burst may whiff (rule 17 says "a reach or a burst that met nothing"): `cut`, `hew`, `sweep` and `rap` are reaches, `kindle` is a burst. So a programmer must guess whether `sweep` (wide) and `rap` (staff) are light or heavy, and what `kindle` that meets nothing plays (`act.whiff.*`, or only `act.cast.release`, or `burst.fire`). Rule 16 also never says when `burst.fire` (rule 46, Action, "16") is asked for: at the release, only when the burst goes off, or also when it whiffs. AC-26 tests only `hew` (heavy) and a spent arrow, so any mapping for the other four passes. Fix: add a column to rule 9's table, "Whiff", with `light` for `swing_light` and `staff` and `heavy` for `swing_heavy` and `swing_wide`, or whatever is intended, and "none, the release sound only" for `bow` and `ward`; say in rule 16 that `burst.fire` is asked for in the frame the burst goes off, and whether a burst that meets nothing plays a whiff cue in its place or beside it; extend AC-26 to one act of each look. [game-designer, sound-designer]
+
+### Recommended Revisions
+1. **A blow with no source has no sound outcome. Edge Cases lines 1515-1516; rule 30 lines 553-554.** The edge case lists "a fall, a condition, a trap with no place" as blows with no source and gives only the edge mark and the kick. Rule 30 says `party.blow.*` is "placed at the one who struck", which a place-less trap does not have, and Sound's Placement (rule 10) needs a source or a position. Say the sound is Party-placed (Sound's table: "the party as one body"), or that none plays. [sound-designer]
+2. **`hero.fall` `min_gap` against "never held back". Rule 46 line 848; Edge Cases lines 1544-1545; rule 36.** `hero.fall` carries "1; 0.5 s" (Sound's rule 16 drops a request inside `min_gap`), while the edge case says "A fall is never held back by a gap". A second hero who falls 0.2 s after the first gets her line but no `hero.fall`, and the document does not say so. This system already makes "one `hero.fall`" for a frame, so set the definition's `min_gap` to 0 and keep `max_instances` 1, or say the second is dropped. [systems]
+3. **A wind-up lengthened after its crest has begun. Rule 11 lines 323-325; Edge Cases lines 1461-1462; AC-17.** "If that time is already past, the crest is skipped" is read by AC-17 as the crest's new start. If the crest is already playing when Hero actions or a condition lengthens the wind-up, the crest cannot be moved later, and no rule says whether it is cut, finished early, or whether the release sound comes early. State it (finish the crest, release sound at the new release, or cut the crest and re-enter a second one). [systems]
+4. **AC-69 mixes two judgements. Lines 2292-2298.** The bursts at 16, 7, 6 and 5 m are judged "full, full, full and dim" by cover, but each also needs `bright_frames` below `flash_max`; the criterion does not say they begin apart or that the count is 0 when each is judged, so a tester who starts them in one second sees the fourth go dim for the wrong reason. Say each burst is judged with `bright_frames` 0. [qa]
+5. **How "taken on the shield" is known. Rules 20 and 29 lines 425 and 533; Interactions line 1095.** Hits' "strike resolved" carries `turned` but no "covered" (its rule 26); the only record of cover is Hero actions' hand state (Holding the `cover` act) which "any system may ask" (its rule 28). The Interactions row for Hero actions does not list that ask. State the test ("the struck hero's hand is Holding `stand_over`") and add the row, so the hollow mark, `ward.blow` and AC-29 and AC-45 can be built one way. [ux-designer]
+6. **Feel criterion 3 tests the thing rule 12 gave up. Lines 1909-1910 against 349-353.** "With the plates covered... say which hero's act is winding up, from the side its sound comes from." Rule 12 now says the side "only lean[s]" and the look chiefly tells the four apart. Reword to "from its sound" so a pass can come from look and side together, or the criterion fails for the reason rule 12 already gave. This answers the first review's Recommended 9 in the rule but not in the criterion. [game-designer]
+7. **Performance and latency figures have no criterion (ruling R14). Rule 47 lines 910-911; Input Responsiveness lines 1839-1847.** "At most `fx_frame_ms`, 1.0 ms ... on the machine the game is tuned for", and 16 ms and 50 ms rows. No AC states them. Add one machine-independent criterion (for example, pieces alive never above `fx_piece_max` after rule 47, hit effects never above `hit_fx_max`; AC-65 covers part) and one ADVISORY criterion for the time figures, "until the reference machine is named in the Milestone 1 architecture record (performance budget)". [qa]
+8. **Ruling R24's reason word is not used. Rule 38 lines 688-690; Interactions line 1096.** R24 says rules 25, 26, 28 and 38 and the Interactions row read the place and the reason word `fall`. Rules 25 to 28 name the place; rule 38 says "a fall that costs health (Hits' fall harm)", without saying it is recognised by the strike's reason word, and the Hits row lists "the place and the source" and not the reason. Name it in both. [systems]
+9. **`edge_run_top` range against its own constraint. Lines 1682 and 1723; registry `edge_run_top` safe range 130 to 180.** The constraint says `edge_run_top` ≥ `edge_margin` + `msg_stack_max` + 4 = 132; the knob's safe range starts at 130, so 130 and 131 are "safe" and break the constraint. The knob row, formula 3's variable table (130–180) and the registry should read 132–180 (output range 132 to 440). AC-76 (120 is refused) is unaffected. Other document: `design/registry/entities.yaml` `edge_run_top` and `edge_mark_place` output range. [ux-designer]
+10. **A Tell that cannot sound. Rules 23 and 26 lines 447 and 480-487.** Rule 26 orders the one hit sound "telling, then solid, then turned, then glancing, then without effect"; `hit.immune` is a Tell (it teaches that a blow does nothing), but in a sweep that also lands a glancing blow on another creature it is never asked for, and only the pale puff shows. That may be intended; say so, or let `hit.immune` sound beside the cleanest hit when no other hit of the frame is without effect. [game-designer]
+
+### Specialist Disagreements
+None; no specialists were run in lean mode.
+
+### Nice-to-Have
+1. The Overview's "Decisions taken here that the owner has not seen" lists eight; the header (line 8), the Open Questions and the systems index count nine. The ninth, heroes cry out (rule 31), is missing from the Overview's list.
+2. Rule 6 still says nothing is drawn "under a creature", while rules 40 and 42 put dust and a darkened patch on the ground under one; the ring's edge case settles the ring only. Say once that marks that belong to a place or an event are not "on" a creature.
+3. The poison's dark spots (2 s, line 767) and the heal gap (0.5 s, line 683) are fixed in the text and are not Tuning Knobs. Whether the spots count toward Conditions' "at most 8 pieces to a creature": at `cond_fx_pieces` 4 and `cond_fx_period` 1 s, drops plus spots can pass 8.
+4. Rule 23 layers `stuff.*` under each hit sound, but AC-31 checks the layer only for the first three rows; `hit.turned` should layer `stuff.grit` (rule 24) and `hit.immune` nothing. Say so in the criterion.
+5. Edge Cases line 1558 says an option turned Off mid-moment runs out "at most 0.4 s", but `fall_slow`'s safe length reaches 0.6 s.
+6. The Quick reference says Layer `Presentation`; the systems index Category is UI.
+7. Rule 29's "a blow that fell on all puts one on each side" is true only within `ahead_dead` of ahead or behind (formula 3 and AC-42 are right); a clause ("then") would stop a reader taking it for every blow on all four.
+8. The stamp's ring is 12 cards over a 10 m radius (about 5 m apart); the Open Question on the look test covers it, but the Visual/Audio table could say the ring is drawn clear of the party.
+9. The States table's Held row says "No new effect begins" while rule 37 lets `hero.rise` and the rise line sound under a menu; add "except the Interface cues of rule 37".
+
+### First review's blocking items
+
+| # | First review's item | Status | Where |
+|---|---|---|---|
+| 1 | Wind-up sound not re-timed in a slowed world | ANSWERED | Rule 11 (lines 326-332) and rule 48 (929-937): a running wind-up sound plays at world speed; rule 46 (888-892) sets `follows_world_speed` yes on the four wind-up names; Edge Cases 1488-1494; AC-77 (2329-2336). Ruling R20, R25 and Sound's rule 8 agree. |
+| 2 | `hero.fall` in Interface cannot lower the mix | ANSWERED | Rule 36 (654-659) and rule 46 (883-887) now say lowering follows importance (R9); Sound's rule 19 and formula 5 say the same ("`hero.fall`, Critical, gives the room its 10 dB"). `interface_voices` raised to 6 in Sound and the registry. |
+| 3 | Rule 8 order contradicts rule 46; AC-10 unpassable | ANSWERED | Rule 8 (217-251) split into the drawing-budget order and the ear's order by importance, which matches rule 46 row by row (I checked every sound); AC-10 (2030-2036) rewritten against rule 47. |
+| 4 | Counts 30 and 131 | ANSWERED | Rule 46 counting rule (866-882): 142 definitions, 34 Critical or Tell (1 + 33), the 34 listed by name; I recounted both from the table. AC-04 (2008), AC-64 (2269), Visual/Audio (1796), UI (1944) and the index agree. |
+| 5 | Creature fan 50° against half-angle 50° | ANSWERED | Rule 40 (735-738), Yardstick (1450), AC-58 (2239-2244): 100° across, 3.4 m, 5 cards 25° apart. |
+| 6 | Bright cover undefined, figures wrong | ANSWERED | Formula 9 (1385, 1395, 1408-1413) defines cover; the figures recompute; AC-69 (2292-2298) and the registry note agree. (Recommended 4 above is a smaller point about AC-69's timing.) |
+| 7 | Poison drip on two clocks | ANSWERED | Rule 42 (767) and rule 44 (798-803): only the timer drips; Edge Case 1586-1587; constraint 1734; AC-60 (2248-2254) gives 0.0, 1.5 and 3.0 s, 9 pieces. |
+| 8 | "The ear gets one" cannot come from `min_gap` | ANSWERED | Rule 26 (480-487): this system asks for one hit sound a frame; AC-37 (2140-2145) checks `hit.telling` alone and `party.blow.telling` alone. |
+| 9 | A hard landing's cries have no outcome | ANSWERED | Rule 31 (575-576), formula 5 (1269-1273), rule 38 (688-690) and AC-55 (2226-2229). |
+| 10 | Rule 2 and AC-02 against the slow | ANSWERED | Rule 2 (154-163) names the slowed moments as the one exception; AC-02 (2000-2004) runs with them Off; AC-78 (2337-2342) covers On. |
+| 11 | Formula 3's `side` ignores `ahead_dead` | ANSWERED | Formula 3 (1214, 1224, 1235-1237); registry `edge_mark_place` carries the same expression; AC-42 (2164-2168) recomputed: 142 left, 314 right barbed, 140 both. |
+
+Eleven of eleven are answered. The first review's nine Recommended items were each taken up (kick direction, villains, per-source limits, output ranges, `edge_max`, formula 8, shielded blow from behind, ring cards, telling four heroes apart) apart from the Feel criterion in Recommended 6 above.
+
+### Phase 3 checks
+- Game design: the Player Fantasy passage is delivered by the rules. The wind-up sound built to length, the lock knock, the open sound, the placed whiff and the edge mark carry "fight by ear and from the corner of my eye", and the slow is held rare by `slow_gap` against the stated dislike of hit-stop. The softer points are the document's own Open Questions (a muted game; four heroes by ear), both flagged. Pillars 2, 4 and 5 are not contradicted.
+- Systems: boundary values were put into every formula. Formula 1 at windup 0.10 to 10 and pitch 0.5 to 1 (crest_from stays within 0 to `crest_lead`); formula 2 at slot_step 0.5 (±0.75); formula 3 at frame_h 360 to 480 and the knob corners (130 to 440; run never negative); formula 6 at the corner (48 units); formula 7 at ranks 1 to 10; formula 8 at the corners (0.9 s, 50%); formula 9 at d ≤ r and r = 0 (r = 0 with d = 0 is undefined, but a zero-radius effect is not a bright one); formula 10 at room 0 (given 1). None goes degenerate inside its stated range.
+- QA: 81 criteria; each names a rule and a type. The ones that mix judgements are noted in Recommended 4; AC-05, AC-70 and AC-32 rest on a lead's reading of pictures, as the document says.
+
+### Scope Signal
+Rough scope signal: XL (producer should verify before sprint planning). Seventeen dependencies (twelve written), ten formulas, 54 rules, 142 sound definitions over about 150 recordings, four options, two interface pieces, a drawing budget needing an architecture decision, and the slowed moment's contract with Game flow and Sound.
+
+### Verdict: NEEDS REVISION
+One blocking item, a local edit (a table column and two sentences). Nothing needs the design to change. With item 1 fixed the document has no blocking item left, and the ten recommended items can be taken at the same time or left to the combat room.
+
+### Other documents
+- `design/registry/entities.yaml`: `edge_run_top` safe range 132 to 180 and `edge_mark_place` output range 132 to 440 (Recommended 9); nothing else.
+- `design/gdd/hero-actions.md`: its Visual/Audio line "Whiff sounds: 2: light and heavy" (line 1427) and "The first room has 6 looks" (line 1426; this document has 7 with `ward`) are left unchanged by this review; the whiff mapping lives in this document (Required 1).
+- `design/gdd/hits-damage-and-defence.md`: none. `design/gdd/sound-playback-and-mix.md`: none.
+
+### Could not check
+- The sound of anything: whether a body cut at any length sounds like one gesture, whether two crests can be told apart in a crowd, whether a world-speed wind-up sounds right slowed to a quarter, and whether 0.3 of pan plus the look separates four heroes. They are listening tests that the document leaves open.
+- `design/art/art-bible.md` was not read; its claims (the Effects line, section 5, the amendment of 2026-12-10) were taken as stated.
+- `design/gdd/creature-behaviour.md`, `heroes-and-party.md` and `input-and-bindings.md` were not read for this review (they are not stamped above); the claims this document makes about them (rule 39's announcements, slots and voice sets, rule 20 vibration) were taken as stated and, for Creature behaviour and Heroes and party, as the first review found them.
+- Whether Godot 4.7.2 can draw the pieces and cards within 1.0 ms: no figure for a reference machine exists (Recommended 7).

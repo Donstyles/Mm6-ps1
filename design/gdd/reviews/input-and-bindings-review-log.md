@@ -115,3 +115,108 @@ Lean mode: no separate senior review. The document is unusually complete. The fi
 Rough scope signal: L (producer should verify before sprint planning). Eight formulas, eight dependencies, three of which are unwritten systems, and one likely new ADR (engine input abilities).
 
 ### Verdict: NEEDS REVISION
+
+## Review — 2026-12-12 (second review) — Verdict: NEEDS REVISION
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean, one independent reviewer)
+Blocking items: 4 | Recommended: 8
+Summary: The revision answers all five blocking items of the first review, and the cross-document rulings R1, R5, R6, R30 are followed. Four new gaps would make two programmers build different things: a swap on a rebinding clash can create a second clash in a context the player was not editing, Space is both a default `confirm` slot and a typed character in Text entry, the rules for binding an axis pair (four directions, mouse movement, Capture) have no stated outcome, and AC-40 states a time with no reference machine against ruling R14.
+Prior verdict resolved: Yes (5 of 5 blocking items answered)
+Findings:
+- [BLOCKING] Detailed Design rule 7 (lines 234 to 237) and Edge Cases, Rebinding (lines 859 to 862): the swap hands the first action's old input to the second action, which may hold contexts the first does not have; a third action there may already own that input; no outcome stated
+- [BLOCKING] Rule 5 (line 188) against Edge Cases, Text entry (lines 850 to 851) and AC-26: Space is `confirm`'s second slot by default and a typed character; "Only `confirm`, `back` and `delete` act" and "it types its character" cannot both hold for Space
+- [BLOCKING] Rule 7 (lines 242 to 243), rule 8 (line 251), rule 5 (line 194): an axis pair "takes either an analog source (a stick, mouse movement) or four buttons"; no outcome for `move` on the mouse, `look` on four buttons, Capture of a four-button set, or `scroll`'s two-key second slot
+- [BLOCKING] AC-40 (line 1325): "within 100 ms" is a time with no reference machine; ruling R14 asks for a counted part and an ADVISORY timed part
+- [RECOMMENDED] Header line 20 vs Dependencies lines 911 to 916 and the systems index: key deps omit 7; Layer `Foundation` against the index's `Core`
+- [RECOMMENDED] Formula 6: the tie test between a diagonal key vector and a full stick is a floating-point comparison
+- [RECOMMENDED] Interactions with Other Systems (lines 442 to 473): no table rows for 7, 30, 31; the list heading "Relations the systems index does not list yet" is false
+- [RECOMMENDED] Rule 3 (line 133), States and Transitions row Watching (line 383), AC-45, AC-49: "nothing acts" beside "`open_system_menu` fires"
+- [RECOMMENDED] Rule 4 and Interactions row 29: `scroll` delivers a wheel count or a stick rate; the kind, the curve and the unit are not stated
+- [RECOMMENDED] Rule 12: `navigate` with two opposite keys, or a stick and the D-pad pushing different ways at once, has no stated result
+- [RECOMMENDED] States and Transitions 1 (lines 369 to 374): what happens when Game flow changes the mode while a letter board is open
+- [RECOMMENDED] Acceptance Criteria gaps: clash with an empty slot, reset of one action, Space in Text entry, held W after refocus is only in AC-50, AC-45 out of order
+Reviewed-Content-Hash: design/gdd/input-and-bindings.md b6c24fa3cc5ee35b201f97f5f3804cefffd421e1
+Reviewed-Content-Hash: design/registry/entities.yaml 9a6f4b5e603f003d2fc50e8dc80f173ca6184d05
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 26988edc854d7bf1b53aeaf10fa5693dd2c190f4
+Reviewed-Content-Hash: design/gdd/game-concept.md 9a4379a8afcadaa50d3f6ca6fee608c5a784ee26
+Reviewed-Content-Hash: design/gdd/game-flow.md c5c7db758295ca2ff67d99b7bfe5b9fcfc358094
+Reviewed-Content-Hash: design/gdd/hero-actions.md 49b13121c9b5dbf6001f35485fa181bd19a19d3f
+Reviewed-Content-Hash: design/gdd/interface-foundation.md 141a153d4eaa469ee54d2fb912099dd1da7d1fda
+Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md 3f8530d7af7f5d4a09c8df5d0d02aa59235ae910
+Reviewed-Content-Hash: design/gdd/hud.md 7557e38eede892e4f8d9bcf376bbadb10f1d0d31
+Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md 9f5114cd3bc4415e8122168180ec9c483cadcec4
+Reviewed-Content-Hash: design/gdd/heroes-and-party.md e7827fdccbf4d59ae4b0cd86c97977bb6a15e283
+Reviewed-Content-Hash: design/gdd/systems-index.md d011c908a94048761cd154164b4d7008b8958317
+
+### Full report (second review)
+
+## Design Review: Input and Bindings
+Specialists consulted: none (lean: one independent reviewer applied the game-design, systems and QA checks itself)
+Re-review: Yes — prior verdict was NEEDS REVISION on 2026-12-12
+
+How read: all 1473 lines of the target, in ranges, every section and table. The freshness check printed CHANGED for the target and the registry, so a full review was done. Read for facts: the rulings file (all of it, R1 to R44); the first review's log; `game-flow.md` (rules 2a and 11 text, the modes table, Defeat edge cases, dependency rows); `interface-foundation.md` (rules 12, 38 to 40, the scroll rule, the Input rows and edge cases); `hero-actions.md` (press clock lines); the grep hits of `heroes-and-party.md`, `hud.md`, `party-movement-and-camera.md` and `combat-presentation-and-feedback.md` for this document; `systems-index.md` row 1 and the dependency columns; `game-concept.md` (Pillar 4 and the controller and rebinding lines). Lines the owner decided (the quoted rule block, lines 100 to 109) were not reviewed. Nothing was unreadable.
+
+### Completeness: 8/8 sections present (all 8 required at workflow `full`)
+`gdd-structure-check.sh`: PRESENT Overview, Player Fantasy, Detailed Rules (as `## Detailed Design`), Formulas, Edge Cases, Dependencies, Tuning Knobs, Acceptance Criteria. No ABSENT or PLACEHOLDER. None is an empty heading.
+
+### Dependency Graph
+- ✓ party-movement-and-camera.md (2), game-flow.md (6), heroes-and-party.md (7), hero-actions.md (8), interface-foundation.md (29), hud.md (30), combat-presentation-and-feedback.md (31): exist
+- ✗ 5 Interaction, 28 Settings, 42 Accessibility options: not yet written (the document says so); also 32 Hero menus, 33 Map, 35 bindings screen, 44 Store platform: not written
+- Bidirectional: Game flow, Hero actions, Party movement, Interface foundation, Combat presentation, HUD and Heroes and party all name this document. Per R15, every written dependency has a row (Dependencies lines 921 to 939); 9, 10, 12, 13, 36 neither read nor are read by input and need none.
+
+### Registry Values
+Searched every one of the 361 entry names in the target, case-insensitive, `_` as `[_ ]`. Hits: `look_rate` (3 lines: 544, 546, 1270), `axis_out` (2: 635, 637), `press_memory` (2: 329, 1121), `sound_start_ms`, `party_size` (939), `device_swap_time` (1034); `quality`, `heard`, `Standing` match as English words only. Values: `press_memory` 0.15 s (registry: 0.15, world clock; the document says Hero actions measures it on the world clock: match); `party_size` 4 (match); `device_swap_time` 100 ms (registry 0.1 s: match); `sound_start_ms` 50 (match); `look_rate` range -3 to 3 and `axis_out` 0 to 1 match formulas 3 and 6. No conflicts.
+
+### First review's blocking items
+| # | Item | Status |
+|---|------|--------|
+| 1 | `delete` has no default binding (AC-04 cannot pass) | ANSWERED: rule 5 row `delete` (line 190: Backspace, second slot Delete; no controller default, ruling R30), rule 7 essential on keyboard only (lines 238 to 241), AC-57 and AC-58. AC-04 can now pass. |
+| 2 | "One context" against the action table | ANSWERED: rule 3 (lines 122 to 126: one set of slots shared by all contexts), rule 4 note (lines 161 to 162), rule 7 clash across shared contexts (lines 236 to 237), Reset (lines 246 to 247), UI row (line 1086), AC-46. A new gap in the swap is B1 below. |
+| 3 | No clock named for press times and timers | ANSWERED: rule 16 (lines 324 to 330, ruling R5), rule 8 (line 255), Formulas 7 and 8 variable rows, Tuning Knobs `capture_timeout`, AC-47. Hero actions line 257 to 260 agrees. |
+| 4 | No rule for diagonal `navigate` | ANSWERED: rule 12 (lines 287 to 296, ruling R6), formula 5 `analog_raw` (line 610), AC-48. Interface foundation rule 12 reads the `repeat` flag. |
+| 5 | Defeat needs two contexts | ANSWERED: States and Transitions 1 (lines 362 to 368, ruling R1) with Game flow rule 2a and its modes table row; AC-49 and Game flow AC-35 test it. |
+
+### Required Before Implementation
+
+B1. **A swap on a clash can create a second clash** (Detailed Design rule 7, lines 234 to 237; Edge Cases, Rebinding, lines 859 to 862). Rule 3 gives an action several contexts and rule 7 says "One input, one action, per context", with a clash checked where the two actions share a context. The swap gives action B the input action A had. B may have a context A does not have, and a third action C may already hold that input there. Example reachable by rebinding alone: `tab_next` (Menu) is given Backspace, which is allowed because `delete` is only in Text entry; the player then sets `tab_next`'s slot to Enter; Enter swaps with `confirm` (Menu, Conversation, Text entry), which receives Backspace, already `delete`'s in Text entry. The document states no outcome (refuse, cascade, or allow two actions on one input), so the invariant "one input, one action, per context" can break and two programmers will differ. Fix: in rule 7 and the Edge Case add "A swap that would give the moved action an input already held, in any context of the moved action, by a third action is refused with a message naming that action", and an AC beside AC-46 using the example above.
+
+B2. **Space is both `confirm` and a typed character** (rule 5 line 188 "Enter (second slot: Space)"; Edge Cases, Text entry, lines 850 to 851: "If a key bound to an action is pressed during Text entry: it types its character. Only `confirm`, `back` and `delete` act"; AC-26 tests W and Enter only). By default Space is bound to `confirm`, and in a name field a player types spaces. The two sentences give opposite answers for Space (and for any printable key the player binds to `confirm`, `back` or `delete`). Fix: say that in Text entry a key that produces a character types it even when it is bound to `confirm`, `back` or `delete`, so Space confirms nowhere in Text entry and Enter, Esc, Backspace and Delete act; add Space to AC-26 (types a space, `confirm` does not fire). Also say whether the same holds for a printable key the player gives to `delete`.
+
+B3. **Binding an axis pair has no stated outcome** (rule 7 lines 242 to 243: "An axis pair takes either an analog source (a stick, mouse movement) or four buttons"; rule 8 line 251; rule 5 line 194; Edge Cases line 779). Four things are missing. (a) `move` bound to mouse movement: the mouse gives a distance (formula 4), `move` must be a direction of length 0 to 1; no conversion is given. (b) `look` bound to four buttons: no value kind (rate or distance), no speed, no sensitivity or curve. (c) Capture "the next key, button, wheel notch or stick push becomes the binding": for a slot holding four directions it is not said whether Capture runs four times, in what order, or whether one capture can replace one direction, and clash and "essential" checks are per input. (d) `scroll`'s second slot, "Page Up, Page Down", is two buttons, not four, and the wheel default for an axis pair sits against the Edge Case that refuses "a direction of an axis pair" for the wheel. Fix: list, in rule 7, the sources each axis pair accepts (`move`: left or right stick, four keys; `look`: either stick, mouse movement, and say what four buttons deliver or that they are not offered; `scroll`: wheel, a stick, two keys for vertical only), state that Capture on a four-button set captures the four directions one at a time in the order up, down, left, right with Esc cancelling all, and reword the wheel Edge Case to name the actions (`move`, `look`). Add an AC for a four-key capture.
+
+B4. **AC-40 states a time with no reference machine** (line 1325: "the prompt shows the bottom face button within 100 ms"). Ruling R14: split such a criterion into a counted part and an ADVISORY timed part, "until the reference machine is named in the Milestone 1 architecture record (performance budget)". AC-43 and AC-56 were split; this one was not. Fix: "the prompt shows the bottom face button by the sixth drawn frame after the press (counted, not timed)" as the criterion, with the 100 ms figure kept as an ADVISORY line. Interface foundation's `device_swap_time` (0.1 s, 6 frames at 60) is the source.
+
+### Recommended Revisions
+
+1. **Header and layer** (line 20 and the Layer). "Key deps: None hard; soft on 6 Game flow and 29 Interface foundation" omits 7 Heroes and party, which Dependencies (lines 911 to 916) and the index row 1 list as soft. Layer `Foundation` against the index's `Core` for row 1 (Game flow's own header also says Foundation). Add 7 to the header; ask `systems-index.md` row 1 to read Foundation, or change the header to Core.
+2. **Formula 6 tie** (line 637). A diagonal key vector is (0.707, 0.707) in floating point, length near 1, against a stick at exactly 1.0 after the clamp: "on a tie" can flip. State the comparison tolerance (for example 0.001, the document's own).
+3. **Interactions with Other Systems** (lines 442 to 473). No table rows for 7 Heroes and party, 30 HUD, 31 Combat presentation (31 appears only in a list), and the list heading "Relations the systems index does not list yet" is false: the index lists 6, 7, 30 and 31. Add the rows and replace the heading with "Other relations".
+4. **Watching wording** (line 133, line 383, AC-45, AC-49). "Nothing acts there" sits beside "`open_system_menu` fires". Say: the action is delivered to Game flow in every Watching phase; Game flow refuses it where the mode does not allow the pause menu (Game flow's AC-35). Then AC-49 and AC-45 read the same.
+5. **`scroll`'s value** (rule 4 row, Interactions row 29). Wheel gives a notch count (Edge Cases line 776 "the full count"), a stick gives a rate (Interface foundation: `scroll_rate` rows a second at a full push, "in proportion to the push"). Say it is marked as one or the other like `look`, and that a stick is shaped by formula 1 and the straight line (exponent 1.0), as `move`.
+6. **`navigate` with two sources at once** (rule 12). Two opposite keys (up and down), or the stick pushed one way and the D-pad another, have no stated result. Say rule 15's "pressed last wins" applies and that D-pad and stick are one `navigate` hold, the larger.
+7. **A letter board open when the mode changes** (States and Transitions 1, lines 369 to 374). Say the board ends first, as an overlay does (lines 393 to 394), and the context follows the new mode. Interface foundation's edge case (screen closed from outside) already ends Text entry.
+8. **Acceptance criteria not covered**: a clash with an empty slot (the other action loses the input, line 234 to 236); Reset of one action whose slots serve several contexts (lines 246 to 247); AC-21's refocus step (W must be pressed again) is only in AC-50; AC-45 sits between AC-26 and AC-27, out of order.
+
+### Specialist Disagreements
+None (no specialists spawned in lean mode).
+
+### Nice-to-Have
+- Rule 3 (lines 127 to 130) is hard to parse: the Watching and Blocked definitions are interleaved with "and only where the mode allows it". Give each context its own bullet.
+- Rule 9 still has no dwell time between active-device switches (first review, Nice-to-Have); a stick held while the mouse moves flips prompts at each move.
+- The `Last Verified` date (2026-12-08) and the long CD-GDD-ALIGN line (line 8) are out of step with the 2026-12-12 revisions.
+- Open Questions row for `delete` (line 1466) keeps a superseded decision ("on the controller the left face button") beside its replacement; mark it "Superseded by the next row" in its first column.
+
+### Checks applied in place of specialists
+- **Game design** (does the design deliver "the controls disappear"): yes. Presses are never held back or saved up, contexts and focus return are explicit, the wheel keeps no lost notches, and the controller has one rule for every ambiguity (diagonals, Defeat, letter board). The two places that can break the feeling are B2 (a name field that submits on a space) and B1 (a rebinding that silently gives two actions one input).
+- **Systems** (boundary values through every formula). F1: divisor at least 0.40 (dz_outer 0.80, dz_inner 0.40); output clamped 0 to 1. F2: 0 and 1 fixed for exponent 1.0 to 3.0. F3: -3.0 to 3.0, matching the registry; AC-29 values recomputed. F4: unbounded by design, no divide. F5: press_at 0.10 forces release_at 0.05 by the load clamp; stick direction press 0.30 to 0.90 is reachable on an axis-aligned push at the end of the range; a diagonal needs a larger push by design. F6: bounded 0 to 1; zero vector defined; the tie compare is Recommended 2. F7: threshold `max(switch_stick_min, dz_inner + 0.10)` is at most 0.50 for the dead zone limit 0.40. F8: example recomputed (8 fires at 1.05 s; exactly at 0.40 s gives 2, at 0.39 s gives 1); divisor floor 0.03. No formula goes degenerate inside its stated ranges.
+- **QA** (independent testability): every AC names a state, a number and an expected result. Not passable as written: AC-40 (B4). AC-17 and AC-39 wait on stated gates (Open Questions row 1 and Hero actions) and say so. AC-43 and AC-56 follow R14. The "Feel Acceptance Criteria" are playtest questions and are labelled so.
+
+### Senior Verdict
+Lean mode: no separate senior review. The first review's five blockers are closed and the cross-document rulings are followed throughout. The four remaining items are narrow, each a sentence or two plus one criterion, and none touches the formulas. With them closed the document is ready for implementation; the engine-ability architecture record (Open Questions row 1) remains the gate it already states.
+
+### Scope Signal
+Rough scope signal: L (producer should verify before sprint planning). Eight formulas, ten dependencies, three unwritten, and one likely new ADR (engine input abilities).
+
+### Verdict: NEEDS REVISION

@@ -119,3 +119,116 @@ NEEDS REVISION. The design is complete, internally consistent where checked, and
 Rough scope signal: L (producer should verify before sprint planning). Six formulas, nine declared dependencies (1, 2, 6, 7, 9, 10, 29 and the soft ones), a data-driven act definition list, a frame-order rule that needs an architecture decision (the same-frame order of Required 1), and 54 criteria.
 
 ### Verdict: NEEDS REVISION
+
+## Review — 2026-12-12 — Verdict: NEEDS REVISION
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean, one independent reviewer)
+Blocking items: 2 | Recommended: 6
+Summary: Second, independent review of the revised document (2,076 lines, all read). The two blocking items of the first review are answered: rule 29 now decides the same-frame order (hero releases, then creature strikes, then condition ticks, then movement) and AC-56 tests it, and AC-54 is split into a countable criterion and an advisory time budget (AC-55). All 8 sections are present, every figure I recomputed (formulas 1 to 7, the yardstick, AC-26, AC-41, AC-44, AC-48, AC-57, AC-58) is right, and no value conflicts with the registry. Two new blocking items stand: the Visual/Audio row for "Up changed" says the automatic change is silent, which contradicts ruling R38 and the HUD's rule 38; and the last clause of AC-29 cannot be set up (Wenna cannot begin `loose` before a `hamstring` arrow lands, because her recovery is 1.536 s and the arrow lands in 0.5 s at 20 m).
+Prior verdict resolved: Yes (2 of 2 blocking items answered)
+Findings:
+- [BLOCKING] Visual/Audio Requirements, event "Up changed" (line 1413): "Nothing when it changed because a hero acted: the act's own sound is enough" contradicts ruling R38 and HUD rule 38 (tick on every change of who is up, the automatic change after an act included, unless `up_cue_auto` is Off); the Feel criterion "who is up with the plates covered" (line 1516) depends on that cue.
+- [BLOCKING] Acceptance Criteria, AC-29, last clause (line 1803): "WHEN Wenna has begun `loose` before the arrow arrives" cannot be set up with a creature 20 m away and no `haste` modifier (the arrow lands 0.5 s after the release; her `hamstring` recovery is 1.536 s).
+- [RECOMMENDED] AC-56 (line 1967) and rule 29 last bullet (line 682): the Down case ("the strike stands, the hand then goes to Down") has no criterion; AC-56 covers the stagger only.
+- [RECOMMENDED] Header line 8, concern (4): still says cover is held "for 70% of the time"; with the 1.5 s hold it is 54% (line 1051, 2044).
+- [RECOMMENDED] Rule 24a, check 4 `charge_refused` (line 583) with rule 24 (lines 539 to 545): the hero who is up is always Standing, unbarred and Ready, so rule 24 can never refuse the charge there; the reason cannot occur, has a text key (line 1556) and no criterion.
+- [RECOMMENDED] Feel Acceptance Criteria, first bullet (line 1512) and AC-24 (line 1768): "the slow enemy" is not a named kind; "to within the turning of one frame" has no measure.
+- [RECOMMENDED] Rule 31 and Open Questions (lines 714, 2060): `stand_over`'s 1.5 s hold is wider than the Mossback's 1.2 s `plod_smash` tell, so any press from the start of the tell to 0.25 s before the blow is covered; "a mistimed press costs a blow" holds only for a press more than 0.55 s early or in the last 0.25 s. Say so, so the combat room tunes `hold` against the tell and not against uptime alone.
+- [RECOMMENDED] Combat presentation and feedback, rule 9 (other document): cites "Hero actions, rule 6" for the `look` field; the field is in rule 11.
+Reviewed-Content-Hash: design/gdd/hero-actions.md 49b13121c9b5dbf6001f35485fa181bd19a19d3f
+Reviewed-Content-Hash: design/registry/entities.yaml 9a6f4b5e603f003d2fc50e8dc80f173ca6184d05
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 26988edc854d7bf1b53aeaf10fa5693dd2c190f4
+Reviewed-Content-Hash: design/gdd/game-concept.md 9a4379a8afcadaa50d3f6ca6fee608c5a784ee26
+Reviewed-Content-Hash: design/gdd/systems-index.md d011c908a94048761cd154164b4d7008b8958317
+Reviewed-Content-Hash: design/gdd/heroes-and-party.md e7827fdccbf4d59ae4b0cd86c97977bb6a15e283
+Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 17d6434168d52c3ba0e196c30b243841207d1839
+Reviewed-Content-Hash: design/gdd/conditions.md 81914657edae74751691c37d4d9009037cfb8003
+Reviewed-Content-Hash: design/gdd/input-and-bindings.md b6c24fa3cc5ee35b201f97f5f3804cefffd421e1
+Reviewed-Content-Hash: design/gdd/game-flow.md c5c7db758295ca2ff67d99b7bfe5b9fcfc358094
+Reviewed-Content-Hash: design/gdd/creature-behaviour.md 36e87ceb8b859c5934467609c48ef4575775a991
+Reviewed-Content-Hash: design/gdd/hud.md 7557e38eede892e4f8d9bcf376bbadb10f1d0d31
+Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md 9f5114cd3bc4415e8122168180ec9c483cadcec4
+
+### Full report (second review)
+
+## Design Review: Hero Actions
+Specialists consulted: none (lean mode, one independent reviewer). The three standing checks were applied by the reviewer: game design (does it deliver the Player Fantasy), systems (boundary values in every formula), QA (is each criterion independently testable).
+Re-review: Yes, prior verdict was NEEDS REVISION on 2026-12-12 (2 blocking, 9 recommended)
+
+All 2,076 lines were read, in ranges by heading: the header, Summary, Overview, Player Fantasy, all 31 rules and 24a, States and Transitions, Interactions, all seven formulas with the yardstick and loops, Edge Cases, Dependencies, Tuning Knobs, Visual/Audio, Game Feel, UI Requirements, Cross-References, all 59 acceptance criteria and Open Questions. Nothing was left unread. The freshness check reported the document changed; a full review was done, not a partial one.
+
+Lines marked as the owner's decision (rule 5 first row and rule 9 "unready Heroes can't be picked", 2026-12-08; the 2026-12-12 ruling that heroes are never open) were not reviewed. Decisions the authoring agent or the coordinating agent made alone (revisions 1 to 6, rulings R18, R37 to R40) were reviewed as fair game.
+
+### First review's blocking items
+| Item | Status |
+|------|--------|
+| 1. Same-frame order of a release against a stagger, a Down or a blow undecided (rule 29, Edge Cases, AC) | ANSWERED. Rule 29 (lines 666 to 687) fixes the order: hero clocks, releases, holds, recoveries and presses; then creature strikes; then condition ticks; then movement (R18, R40). The stagger case and the Down case each have a stated outcome (release stands, no "act broken"). Edge Cases line 1165 repeats it; Hits rule 27 and Creature behaviour rule 3 state the same order (checked in both files); AC-56 (line 1967) tests the stagger and the hold ending in the frame of a blow. The Down case has no criterion (Recommended 1). |
+| 2. AC-54 cannot be passed or failed ("NOT ASSESSED") | ANSWERED. AC-54 (line 1955) now counts work (no allocation, each hero visited once, each press taken once) and records the time; AC-55 (line 1962) carries the 0.1 ms budget, marked ADVISORY until the reference machine is named, as ruling R14 asks. |
+
+The first review's nine recommended items are also answered: `look` column and field defaults (rule 31, lines 700 to 734); stale references and the Dependencies row for 13 (lines 1293, 1294); AC-33 and AC-07 (harm 1 to 2, jolt 0); AC-25 (jolt 0); AC-51 "each", AC-52 and the Feel bound (15 points); formula 1's range at both ends (line 878) and the registry (`[-18, 132]`); `recovery_max` against `recovery_cap` (lines 1320, 1329); `stand_over` hold 1.5 s; the fizzle path marked unreachable (rule 13).
+
+### Completeness: 8/8 sections present (all required at `full`)
+`gdd-structure-check.sh` printed PRESENT for Overview, Player Fantasy, Detailed Rules, Formulas, Edge Cases, Dependencies, Tuning Knobs and Acceptance Criteria; nothing ABSENT or PLACEHOLDER. Each section was read and none is an empty heading.
+
+### Dependency Graph
+- ok 1 Input and bindings, 2 Party movement and camera, 6 Game flow, 7 Heroes and party, 9 Hits, damage and defence, 10 Conditions, 29 Interface foundation, 36 Sound playback and mix: files exist.
+- ok 12 Creature behaviour, 13 Creature roster and threat reading, 30 HUD, 31 Combat presentation and feedback: exist, and the document now says so (rule R15 met).
+- NOT FOUND, and the document says "not yet written": 11 Spells and schools, 18 Skills and masters, 22 Items, equipment and inventory (Cross-References lines 1616 to 1618). 17, 26, 27, 32 and 41 are also unwritten and are named as soft or "neither depends" rows. None is a hard dependency of this system.
+- Bidirectional: the systems index row 8 lists 1, 2, 6, 7, 9, 10 and 29 (soft); rows 11, 12, 13, 17, 18, 22, 30, 31 and 41 list 8 as theirs. 32 Hero menus is declared "proposed", as the document says.
+
+### Registry Values
+All 361 names in `design/registry/entities.yaml` were searched in the document in one pass, each `_` written as `[_ ]`, case-insensitive: 171 lines printed. The matches are the document's own entries (the eight `act_*` rows, `haste_*`, `press_memory`, `recovery_*`, `rise_time`, `menu_use_*`, `room_draughts`, `draught_share`, `wind_up_*`, `act_hold_max`, `feet_scale_min`, `max_act_definitions`, the seven formulas) and borrowed ones (`party_size` 4, `walk_speed_min` 1.5, `hero_bar_time_max` 8.0, `stagger_rest`, `max_shots`, `sound_start_ms` 50, `hero_footing`). The figures of every `act_*` entry (wind-up, hold, recovery, mana, feet, shape numbers, harm, jolt, push, lean, receivers) agree with rule 31. `haste_base` output_range is `[-18, 132]`, agreeing with formula 1; `recovery_cap` 8.0 and `recovery_max` 6.0 agree with the knob rows; `up_cue_auto` (owned by the HUD) is the entry the Visual/Audio row contradicts (Required 1).
+- Conflicts: none with a registry value. The one contradiction found is with a ruling (Required 1).
+
+### Required Before Implementation
+1. **Visual/Audio, "Up changed", says the automatic change of who is up is silent; ruling R38 and HUD rule 38 say it ticks.**
+   Where: Visual/Audio Requirements, event table, line 1413: "A soft tick when the player stepped or picked. Nothing when it changed because a hero acted: the act's own sound is enough."
+   What is wrong: ruling R38 (decided 2026-12-12 at the cross-document review): "The HUD's tick plays on every change of who is up, the automatic change after an act included, at the new hero's slot ... A knob, `up_cue_auto` (On; Off allowed)". HUD line 1479 and its AC-72 say the same. Two programmers would build different sound lists from the two documents, and the Feel criterion at line 1516 ("who is up? with the plates covered ... from the cues alone") can only be met with the cue the row removes.
+   Fix: replace the "Heard" cell with "A soft tick at the new hero's slot on every change of who is up: a step, a pick, or the automatic change after an act (the HUD's rule 38). With the HUD's `up_cue_auto` Off, nothing for the automatic change", and the Priority cell "High to see, medium to hear". The cue is the HUD's; this document only states that it is wanted.
+2. **AC-29's last clause cannot be set up.**
+   Where: Acceptance Criteria, AC-29, lines 1803 to 1804: "WHEN Wenna has begun `loose` before the arrow arrives, THEN Conditions is still asked."
+   What is wrong: the givens are a creature 20 m away and no modifier on `haste`. A `hamstring` arrow (40 m/s) lands 0.5 s after the release at 0.7 s; Wenna's hand then recovers for 1.6 x 0.96 = 1.536 s. She is not Ready until 1.536 s after the release, so she cannot begin `loose` before the arrow lands. Even at 40 m (flight 1.0 s) with `haste` 50 (recovery 0.8 s) it takes a change to the givens that the criterion does not state. As written no tester can pass or fail it, and it is the only test of rule 18's "asked even if the hero has since begun another act or gone Down".
+   Fix: rewrite the clause: "WHEN Wenna, with a modifier of +50 on `haste` (recovery 0.8 s), has begun `loose` 0.8 s after the release of a `hamstring` that lands on a stand-in creature 40 m away (flight 1.0 s), THEN Conditions is still asked when it lands", and add "WHEN Wenna goes Down while the arrow is in the air, THEN Conditions is still asked".
+
+### Recommended Revisions
+1. **Add the Down case to AC-56.** Rule 29's last bullet (line 682) gives an outcome for a hero put Down in the frame the wind-up ends (strike stands, hand then goes to Down) and Hits rule 27 backs it; nothing tests it. Add: "GIVEN Tobin's `kindle` wind-up ends in the frame a creature's blow takes him to 0 health, THEN the burst is issued, 8 mana is spent, no 'act broken' is announced and his hand is Down."
+2. **Header concern (4) is stale** (line 8): "cover held for 70% of the time" is the first draft's figure; the table and the yardstick give 54% (lines 1051, 2044). Change the number or say "54% (70% in the first draft)".
+3. **`charge_refused` cannot occur** (rule 24a, line 583, with rule 24's refusals, lines 539 to 545): the hero who is up is Standing, not barred and Ready, so rule 24 accepts the charge. Drop the reason and its text key (line 1556, "four reasons"), or say it is kept for a later caller. AC-58 does not test it either.
+4. **Two criteria without a measure.** Feel criterion 1 (line 1512) "the slow enemy": name the kind (the plodder of Creature roster and threat reading). AC-24 (line 1768) "to within the turning of one frame": say "the centre equals the centre computed from the view line of the previous frame, within `view_turn_rate` times one step" or simply "equals the previous frame's reported place".
+5. **The first moment of the fantasy and the numbers.** Line 108 promises the shield "as the club comes down". `stand_over` is up from 0.25 s to 1.75 s after the press; the Mossback's `plod_smash` tell is 1.2 s (registry `act_plod_smash`). Any press from the start of the tell up to 0.25 s before the blow is covered, so reading the tell matters only against a press 0.55 s early or in the last 0.25 s. The 54% figure is an uptime; the window is what a player feels. Add the window to Open Questions concern (4) and to the Tuning Knobs `hold` row ("1.5 s covers a 1.2 s tell with 0.3 s to spare"), so the combat room tunes the hold against the tells (hold below the tell length is the first thing to try).
+6. **Other document: Combat presentation and feedback rule 9** cites "Hero actions, rule 6" for the `look` field; it is in rule 11 (`look` row, line 324). Hero actions rule 6 does not mention it.
+
+### Specialist Disagreements
+None. No specialist ran.
+
+### Nice-to-Have
+- Yardstick, "The Scrivener is the store" (line 1060): "`kindle` matches `hew` against one creature" is not what the table shows (8.5 against 11.4 harm for each second of hand; 22 against 33 harm). Say "comes within three quarters of `hew`".
+- Interactions (line 819) says the system "depends on six others"; Dependencies (line 1271) says seven (29 softly). Say "six, and 29 softly".
+- Status line 3 says "Designed"; the systems index says "In Review". Align at the next index update.
+- The header's CD-GDD-ALIGN line (line 8) is a self-run check by the authoring agent; mark it "self-run, superseded by the two independent reviews" once this one is answered.
+
+### Systems check (boundary values)
+- Formula 1: Quickness 1 gives edge -3, so -12 at 4 per edge; 99 gives 22, so 88, held to 50; at 2 and 6 per edge the range is -6 to 44 and -18 to 132, as stated. A natural 50 gives 10 and 40. No degenerate output.
+- Formula 2: recovery 6.0 x haste -50 (1.5) x whiff 2.0 = 18, cut to 8.0; recovery 0.4 at haste 50 gives 0.2, held at 0.3; at the knob extremes (`haste_max` 60, `haste_min` -75) the multiplier is 0.4 and 1.75, never zero or negative. `recovery_max` (up to 8.0) can no longer exceed `recovery_cap` (down to 6.0): both rows refuse the pair.
+- Formula 3: k runs 1 to 3 against `party_size` 4; stepping back uses 4 - k and gives 3, 2, 1 as the example shows (slot 2 back: 1, 4, 3, checked). The hero's own slot is never returned.
+- Formula 4: feet 0.3 gives -70 (5.0 x 0.3 = 1.5, `walk_speed_min`); a `feet` of 0.996 rounds to 0 and adds no modifier, now said at line 957.
+- Formula 5: 0.45 to 21 s at the limits (3.0 + 10.0 + 8.0).
+- Formula 6: 2.0 to 6.0 s with the first values, 15 s with both knobs at their highest; `menu_use_time` 0 removes the price, as stated.
+- Formula 7: 0.4 of 108, 92, 63, 36 gives 43, 36, 25, 14 (checked); 0.1 of 108 gives 10; 1.0 gives 108; a limit of 1 still gives 1.
+- The yardstick and the example times were all recomputed and match: cut 1.802 s, hew 2.9, sweep 2.4, loose 1.364, hamstring 2.236, rap 1.7, kindle 2.6, stand_over 2.79 s; 6.7, 11.4, 7.1, 6.6, 2.2 and 8.5 for each second; cover 54% (1.5 of 2.79).
+
+### Game-design check (Player Fantasy)
+The design delivers "two fingers command four people, and each of them means it": one hero up, two buttons, fixed wind-ups that nothing changes, three prices (a whiff, a broken act, a spent hand), no cancel and no queue. The spent hand holds on the numbers (after four main acts pressed in a row the first hand, Wenna's, is back 1.364 s after her press). The Corm moment holds: a whiffed `hew` costs 3.35 s against 2.9 s for a landed one, and the wind-up of 1.1 s fits inside the plodder's recovery. The shield moment now holds in principle with the 1.5 s hold, but its window is wider than the tell it answers (Recommended 5), so it rewards a press during the tell more than a press on a read. The document carries its own open concerns for `loose` having no price and for waiting against pressing at once, and rightly leaves them to the combat room (R39).
+
+### QA check (acceptance criteria)
+Of the 59 criteria, nearly all name a given state, an action and a measurable result with exact times from the formulas, and the numbers checked are right. Problems: AC-29's last clause cannot be set up (Required 2); AC-24 and one Feel criterion lack a measure (Recommended 4); the Down case of rule 29 has no criterion (Recommended 1); `charge_refused` has none and cannot occur (Recommended 3). AC-13, AC-37, AC-38 and AC-40 need Game flow in the engine, and AC-51 to AC-53 wait on the HUD and 31, as the document says. AC-55 is ADVISORY and named so (R14).
+
+### Senior Verdict [reviewer, lean mode: no creative-director agent was run]
+NEEDS REVISION. Both blocking items of the first review are answered, and the document is internally consistent, matches the registry and follows the rulings except at one row: the Visual/Audio table still says the automatic change of who is up makes no sound, which ruling R38 reversed. One acceptance criterion also cannot be set up as written. Both fixes are small and change no figure. The remaining items tighten two tests, remove a reason that cannot occur, and ask that the shield's window be written down beside its uptime.
+
+### Scope Signal
+Rough scope signal: L (producer should verify before sprint planning). Seven formulas, nine dependencies (1, 2, 6, 7, 9, 10, 29 and the soft ones), a data-driven act definition list, a frame-order rule that needs an architecture decision (how the order in rule 29 is built in the engine), a combat-room stand-in (rule 24a), and 59 criteria.
+
+### Verdict: NEEDS REVISION

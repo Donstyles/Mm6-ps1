@@ -126,3 +126,126 @@ Rough scope signal: L (producer should verify before sprint planning). Five form
 Five blocking items (Required 1-5). Prior verdict resolved: first review.
 
 Could not check: whether the pinned Godot version can hold the world still while the interface runs, keep three clocks, hold sounds and load in the background (the document itself marks this NOT SOURCEABLE, line 994; `docs/engine-reference/godot/modules/` was not searched because the brief limits this review to design facts).
+
+## Review — 2026-12-12 — Verdict: NEEDS REVISION
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean, one independent reviewer)
+Blocking items: 1 | Recommended: 9
+Summary: A full re-review of the revised document (90,805 bytes, read in full by ranges). All five blocking items of the first review are answered: displaced is now an event and not a second answer, Defeat is held and never lost, Defeat has two phases, AC-03 is passable, and `max_world_step` stops at 0.20 s. One new contradiction was found: the combat room's list of modes leaves out Notice, which rules 17 and 18 and AC-33, AC-36 and AC-41 need and which Interface foundation adds at start-up. The rest is wording and gaps that do not stop a programmer.
+Prior verdict resolved: Yes (5 of 5)
+Findings:
+- [BLOCKING] Detailed Design rule 11 (line 236) and rule 11b (line 327) against rules 17 and 18, AC-33, AC-36, AC-41: "In the combat room only Boot, Loading, Exploring, Pause and Defeat exist" and "the combat room has five modes", yet the "controller lost" notice, the stall notice and the load-failure offer all need Notice.
+- [RECOMMENDED] Rule 18 / AC-36 (lines 389-391, 1187-1191) and States table 2: "try again" starts Loading again, which rule 3 and the list of base-mode changes do not allow; the offer's mode is not named.
+- [RECOMMENDED] Rule 2a (lines 123-132): a phase change is "that frame's one change" but has no priority and no stated outcome against a request in the same frame, or when another mode sits above Defeat.
+- [RECOMMENDED] Rule 20 (lines 401-405): a swap, and a held Defeat entered with the leave of a Notice, are neither "entered", "left" nor "replaced"; the announcement is not stated.
+- [RECOMMENDED] Rule 11 (line 235) and rule 12: "Game flow owns the first five" counts Title, whose row says it is added by 35; AC-12 lists four.
+- [RECOMMENDED] Rule 8a and States table 4 (lines 220, 467): "the change that would next leave Exploring on top" is ambiguous; no criterion for a held Defeat dropped by a base-mode change.
+- [RECOMMENDED] Rule 11a (line 291): equal priority is refused as "lower priority", and no reason names a refused phase request.
+- [RECOMMENDED] Acceptance Criteria AC-29 and AC-12: the Watching test mode is not said to allow the pause menu; Defeat's and Notice's rows are not checked against rule 11.
+- [RECOMMENDED] Game Feel acceptance (lines 940-945) and Player Fantasy "every mode has a way out" (line 91): absolutes no finite playtest can pass; Watching and Blocked modes depend on their owner ending them.
+- [RECOMMENDED] Header (lines 5-6) and registry: Last Verified is 2026-12-08, and the mode priorities other than Notice's are not registered.
+Reviewed-Content-Hash: design/gdd/game-flow.md c5c7db758295ca2ff67d99b7bfe5b9fcfc358094
+Reviewed-Content-Hash: design/registry/entities.yaml 9a6f4b5e603f003d2fc50e8dc80f173ca6184d05
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 26988edc854d7bf1b53aeaf10fa5693dd2c190f4
+Reviewed-Content-Hash: design/gdd/game-concept.md 9a4379a8afcadaa50d3f6ca6fee608c5a784ee26
+Reviewed-Content-Hash: design/gdd/interface-foundation.md 141a153d4eaa469ee54d2fb912099dd1da7d1fda
+Reviewed-Content-Hash: design/gdd/input-and-bindings.md b6c24fa3cc5ee35b201f97f5f3804cefffd421e1
+Reviewed-Content-Hash: design/gdd/heroes-and-party.md e7827fdccbf4d59ae4b0cd86c97977bb6a15e283
+Reviewed-Content-Hash: design/gdd/hero-actions.md 49b13121c9b5dbf6001f35485fa181bd19a19d3f
+Reviewed-Content-Hash: design/gdd/creature-behaviour.md 36e87ceb8b859c5934467609c48ef4575775a991
+Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md 3f8530d7af7f5d4a09c8df5d0d02aa59235ae910
+Reviewed-Content-Hash: design/gdd/hud.md 7557e38eede892e4f8d9bcf376bbadb10f1d0d31
+Reviewed-Content-Hash: design/gdd/systems-index.md d011c908a94048761cd154164b4d7008b8958317
+Reviewed-Content-Hash: design/art/art-bible.md 7aed66e3f3205a9b5c47e75e014d9c966706c2c4
+
+### Full report (second review)
+
+## Design Review: Game Flow
+Specialists consulted: none (lean, one independent reviewer). The three standing checks were applied by the reviewer: game design (Player Fantasy), systems (formula boundaries), QA (acceptance criteria).
+Re-review: Yes — prior verdict was NEEDS REVISION on 2026-12-12
+
+Cited as heading and line number in `design/gdd/game-flow.md` (90,805 bytes; every section and table read by ranges, lines 1-1263). The owner's decision of 2026-12-08 ("Yes, the world freezes (Recommended)", lines 47-49 and 102-105) was not reviewed. Rulings R1 to R44 were read; the document follows R1, R2, R3, R4, R14, R15, R20 (widened), R22, R35, R36, R37 (as it touches the pause screen), R41 and R42, and contradicts none.
+
+### Completeness: 8/8 sections present (all REQUIRED at `full`)
+`gdd-structure-check.sh` printed PRESENT: Overview, Player Fantasy, Detailed Rules, Formulas, Edge Cases, Dependencies, Tuning Knobs, Acceptance Criteria; no ABSENT, no PLACEHOLDER. None is an empty heading. Also present: Summary, Visual/Audio, Game Feel, UI Requirements, Cross-References, Open Questions.
+
+### First review's blocking items
+| # | First review's item | Status |
+|---|---|---|
+| 1 | Rule 8 against the request table: "answers yes or no in that frame" against "Accepted ... becomes Refused" | ANSWERED. Rule 8 (lines 182-202) keeps the same-frame answer and makes a later displacement a separate event, "displaced", not a second answer (ruling R3). States table 4 (lines 462-469) has an Accepted row, a Displaced row and a Refused row; rule 9 (226-228) and AC-10 (1056-1067) test both orders and "exactly one answer". |
+| 2 | A refused Defeat is lost, and Notice (95) outranks Defeat (90) | ANSWERED. Rule 8a (216-224) holds Defeat, tells its asker "held", and enters it in the change that closes the Notice, as a swap; only a base-mode change drops it (ruling R2). Edge Cases (649-652, 753-755), table 4 (Held row) and AC-10 (1063-1067) cover it. See Recommended 6 for wording. |
+| 3 | Defeat has two input contexts against "exactly one" | ANSWERED. Rule 2a (123-132) adds phases, with one context per mode or phase (ruling R1); the table row (247) says "By phase"; rule 20 announces the phase (405); AC-35 (1181-1186) tests it; Input and bindings (lines 363-368 there) adopts it. The pause menu is "No" over Defeat in both phases, and the Watching note (261-264) agrees. |
+| 4 | AC-03 enters Loading from a test overlay, which rule 11 forbids | ANSWERED. AC-03 (1014-1021) now asks for Loading from Pause with a test overlay T beneath it, which is in Loading's "may be entered from" list (243), and checks the top-down order of "closed from outside". |
+| 5 | `max_world_step` safe range to 0.25 s against `think_interval` 0.2 s | ANSWERED. Formula 2 (534, 550-552) and the Knobs table (848) read 0.05-0.20 s; the interaction note (864-870) cites Creature behaviour rule 3 (ruling R35); the registry has `max_world_step` note and `world_step` output_range [0, 0.20]; Creature behaviour (line 1573) and Party movement agree. |
+
+All five are answered.
+
+### Dependency Graph
+Declared in Dependencies (lines 794-824) and Interactions (479-493):
+- ✓ 1 input-and-bindings.md; 2 party-movement-and-camera.md; 7 heroes-and-party.md; 8 hero-actions.md; 9 hits-damage-and-defence.md; 10 conditions.md; 12 creature-behaviour.md; 13 creature-roster-and-threat-reading.md; 29 interface-foundation.md; 30 hud.md; 31 combat-presentation-and-feedback.md; 36 sound-playback-and-mix.md. Each is written and each names Game flow (grep counts of 6 to 45 mentions each). Each has a row, so R15 is met.
+- ✗ NOT FOUND, each marked "not yet written": 3 World structure and area loading; 5 Interaction; 15 Rest shrines, defeat and return; 27 Save and load; 28 Settings; 32 Hero menus; 33 Map; 34 Conversation and service screens; 35 Title and system menus; 38 People and conversation; 39 Staged entrances.
+- Also referenced and present: `design/art/art-bible.md` (section 7, "No full opaque bands").
+
+### Registry Values
+Searched the registry for `game-flow`, `max_world_step`, `resume_delay`, `slow_max`, `max_stack`, `loading_stall`, `max_play_step`, `party_down_hold`, `notice_priority`, `world_step`, `level_in_force`, `slow_gap`, `think_interval`, `room_draughts`. The document's own entries: `level_in_force`, `world_step`, `max_world_step`, `resume_delay`, `slow_max_duration`, `max_stack_depth`, `loading_stall_time`, `max_play_step`, `party_down_hold`. Each value in the document matches: `max_world_step` 0.10 (0.05-0.20), `resume_delay` 0 (0-1.0), `slow_max_duration` 1.0 (0.1-3.0), `max_stack_depth` 6 (4-10), `loading_stall_time` 30 (10-120), `max_play_step` 1.0, `party_down_hold` 1.5 (0.5-4.0), `notice_priority` 95, `slow_gap` 3.0, `think_interval` 0.2. The first review's registry gap is closed except for the mode priorities (Recommended 9). No conflict. Hero actions' numbers (2.0 s a use, refused above 4.0 s owed, so three uses) agree with the header, rule 14 and Cross-References.
+
+### Required Before Implementation
+
+1. **The combat room's list of modes leaves out Notice, which the document needs there.** Rule 11, line 236-238: "In the combat room only Boot, Loading, Exploring, Pause and Defeat exist". Rule 11b, line 327: "So the combat room has five modes: Boot, Loading, Exploring, Pause and this Defeat." Against this: rule 17 (lines 371-374) raises the "controller lost" notice over Pause; rule 18 (389-395) says that with no Title "the game shows the message and offers to try again or quit" and raises a stall notice over Loading; AC-33 enters Notice over Loading, AC-36 shows "the offer", AC-41 requires an any-input notice on top of Pause; and Interface foundation rule 24 says it "adds" Notice "at start-up" with no exception for the combat room. A programmer reading rule 11 leaves Notice out and cannot build rules 17 and 18; one reading rule 24 puts it in and the room has six modes. Fix: change both sentences to six modes, Boot, Loading, Exploring, Pause, Defeat and Notice (Notice added by Interface foundation), and say the stall notice and the load-failure offer are Notice with two choices (it takes one to three). If Notice is meant to be absent in the room, rules 17 and 18, AC-33, AC-36 and AC-41 each need a stated substitute. No change in another document.
+
+### Recommended Revisions
+
+1. **"Try again" after a failed load has no legal transition.** Rule 18 (389-391) and AC-36 (1189-1191): "'try again' starts Loading again with the same tasks". States table 2 (432-447) says base modes follow each other "only in these ways" and has no Loading to Loading; rule 3 refuses a mode already on the stack; rule 11's list for Loading has no Loading. Fix: say "try again" restarts the tasks inside the same Loading, with no change of stack, and that the failure message is a Notice over Loading (see Required 1); or add the row. Say whether the task list restarts from the start or only the failed task.
+
+2. **A phase change competes with a request, and its outcome is unstated.** Rule 2a (123-132): a yes "takes effect at the start of the next frame as that frame's one change (rule 8)", but a phase change has no priority (rule 9 ranks modes), and nothing says which wins against a request in the same frame, whether it can be refused (and why: 11a lists no such reason), or what it does when another mode (for example a Notice) sits above Defeat, since rule 20 announces the mode "now on top". For the stand-in the count holds under a Stopped mode, so the case cannot arise; for 15's Defeat it can. Fix: state that a phase change is held to the next frame in which no stack change is made, that it is refused only when the mode is not on top, and that the announcement is made when the mode is on top.
+
+3. **A swap has no announcement form.** Rule 20 (401-405) lists three kinds of change: "a mode entered on top, a mode left, or the whole stack replaced". A swap (rule 8, 204-210) and a held Defeat entered with the leave of a Notice (rule 8a) are one change that leaves and enters; AC-32 and AC-38 test the stack and the level, not the announcement. Sound, the HUD and Input read these. Fix: add "a mode replaced on top, with the mode left and the mode entered" to rule 20, with the level announced only if it changed (a Notice, Stopped, replaced by Defeat, Staged, changes it from 2 to 1), and put it in AC-32.
+
+4. **"The first five" modes are not the five that are Game flow's.** Rule 11 (235): "Game flow owns the first five". The first five rows are Boot, Loading, Exploring, Pause and Title; the Title row (246) says "35 Title and system menus"; the stand-in Defeat is Game flow's in the room; AC-12 (1072-1074) lists four. Rule 12 (331-336) applies a lenient check to "Game flow's own five modes". Fix: name the modes (Boot, Loading, Exploring, Pause, and the stand-in Defeat) and make rule 12 and AC-12 name the same.
+
+5. **"The change that would next leave Exploring on top" is ambiguous.** Rule 8a (220) and States table 4, Held row (467). It means the change that makes Exploring the top mode again, that is, the leave of the Notice. Fix: write that. Add a criterion for the held Defeat dropped by a base-mode change (rule 8a, "Only a change of base mode drops it"), which no criterion tests, and say what happens while further notices wait in the same Notice mode (Interface foundation, line 867): Defeat waits until the mode is left.
+
+6. **Reasons for refusals are incomplete.** Rule 11a (291): equal priority is refused as "lower priority", which AC-10's "two of priority 30" does not call a lower priority; a refused phase request has no reason. Fix: add "same priority, asked later" and the reasons rule 2a needs.
+
+7. **Two criteria cannot be set up as written.** AC-29 (1150-1153) uses "a Staged test mode in the Watching context" and expects Pause on `open_system_menu`, which needs the mode to allow the pause menu (rule 11 notes, 261-264); say so. AC-12 (1072-1074) checks four rows; Defeat's and Notice's rows (phases, priorities 90 and 95, "may be entered from") are only tested in part by AC-33 and AC-35. Fix: add them to AC-12.
+
+8. **Absolute criteria and a promise that does not hold.** Feel criteria (940-945) "No tester is ever unsure whether the game is paused" cannot be passed by a finite playtest (carried from the first review's Nice-to-Have); give a number of testers and a length of play. Player Fantasy (91) and States (428-430), "every mode has a way out": a Watching phase (Defeat of 15, Entrance) and Crossing take no input, and only their owners end them; the document says so for Defeat (742-744) but a fault leaves the player stuck with the world held. Fix: state the promise as "every mode has a way out or an owner who must end it", or give Watching and Blocked modes a maximum time in data.
+
+9. **Header and registry.** Header line 6: Last Verified 2026-12-08 against Last Updated 2026-12-12; the index calls the system In Review while line 3 says Designed. The mode priorities (Boot, Loading, Exploring, Title 100; Defeat 90; Crossing 80; Entrance 70; Pause 60; Conversation, Rest 50; Service 40; Hero menus, Map 30) are gameplay constants quoted by other documents and not registered; only `notice_priority` is.
+
+### Specialist Disagreements
+None: no specialists were consulted (lean mode).
+
+### Nice-to-Have
+- Tuning Knobs `max_stack_depth` (line 851) and registry: the safe range starts at 4, the deepest known chain; start it at 5 so the known use sits inside it.
+- Rule 17: say what happens to the "controller lost" notice if the controller is lost with Pause already open (Pause is "not applicable" to itself, so the reason is announced and no notice is raised).
+- Interactions line 473: "Rows for systems 1, 7, 8, 29, 30, 31 and 36" could say which also appear in Dependencies; the counts in lines 805-808 are right but hard to check.
+
+### Checks applied in place of specialists
+
+**Game design (Player Fantasy, lines 63-96).** The fantasy, "when you open a screen the world waits for you, and nothing moves behind your back", is delivered. All world systems share one clock (rule 5); stopping is prompt (AC-27, one frame); starting is exact (rule 15, AC-15) and nothing is queued (rule 14, AC-14, with Hero actions pricing a menu use). The Defeat phases make "the player always knows which mode the game is in" true: Watching takes no press, Menu has two choices and focus. The accepted repeated-menu use (699-704) is a stated trade against Pillar 4 with `resume_delay` as the lever; pillars 4 and 5 and the "NOT pause-and-queue" line of the concept (253) are respected.
+
+**Systems (boundary values).**
+- Formula 1: 1 to `max_stack_depth` (4-10) modes gives 0-2; empty stack gives 2. No degenerate output.
+- Formula 2: frame_time 0 gives 0; 0.75 s gives 0.10 s at the default and 0.20 s at the top of the range, never above 0.20 s, the starting `think_interval` (a `think_interval` set below `max_world_step` is held to it at run time, ruling R35); at 0.05 s the world is slower than real time below 20 frames a second, as stated; world_speed 0 gives 0; `resume_delay` up to 1.0 s holds the world, bounded. A negative frame_time is outside the range and unguarded, as before; a monotonic timer makes it unreachable.
+- Formula 3: speed clamped to 0-1, duration capped at `slow_max_duration` (0.1-3.0 s); a speed 0 request holds the world at most 3.0 s; duration 0 is never live. No division.
+- Formula 4: a 28,800 s frame adds 1.0 s; level 2 adds 0.
+- Formula 5: 10-120 s; a Loading with no tasks never stalls; a second notice is refused by rule 3.
+No output goes degenerate inside the stated ranges.
+
+**QA (acceptance criteria).** AC-01 to AC-11, AC-13 to AC-28, AC-30 to AC-32, AC-35 to AC-41 name a setup, an action and a measurable result. AC-34 is ADVISORY until the reference machine is named (R14); AC-30 is its machine-independent half. Questions: AC-12 and AC-29 (Recommended 7); AC-36 (Recommended 1). The first review's missing criteria (go-back path, top-down order, two reasons in one frame, a focus loss with a menu open, one change a frame) are now AC-36, AC-03, AC-37 and AC-38. Uncovered: a held Defeat dropped by a base-mode change (Recommended 5).
+
+### Senior Verdict
+No senior reviewer was spawned (lean mode). The reviewer's synthesis: the five defects of the first review are all properly answered, and the added rules (8a, 2a, 11b) are well specified and consistent with the rulings and with the documents they touch. One contradiction is left that a programmer would trip on, in the combat room's list of modes; it is a two-sentence fix. The recommended items are wording and gaps for 15's later Defeat.
+
+### Scope Signal
+Rough scope signal: L (producer should verify before sprint planning). Five formulas, a data-driven mode table with phases and a stack, a request arbiter with displacement and a held Defeat, three clocks and a world-speed stack, twelve written dependents, and at least one architecture decision record (the engine feasibility question at line 1250).
+
+### Verdict: NEEDS REVISION
+One blocking item (Required 1). Prior verdict resolved: Yes, 5 of 5 blocking items answered.
+
+Other documents: `design/registry/entities.yaml` should register the mode priorities (Recommended 9) and, if Nice-to-Have 1 is taken, the new safe range of `max_stack_depth`. No change is needed in `interface-foundation.md`, `input-and-bindings.md`, `creature-behaviour.md` or the systems index.
+
+Could not check: whether the pinned Godot version can hold the world still while the interface runs, keep three clocks, hold sounds and load in the background (the document marks this NOT SOURCEABLE, line 1250; the engine reference pages were not searched).

@@ -181,3 +181,131 @@ Rough scope signal: L (producer should verify before sprint planning). 8 formula
 
 ### Verdict: NEEDS REVISION
 Five blocking items, 14 recommended. The whole document was read. Re-review once the five are fixed; the recommended items can go in the same pass.
+
+## Review — 2026-12-12 — Verdict: NEEDS REVISION
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean, one independent reviewer)
+Blocking items: 4 | Recommended: 8
+Summary: A re-review of the document as it stands after revision and the cross-document pass. All five blocking items of the first review are answered, and the document now follows rulings R17, R19 and R14. Four new blocking items remain, all small. The test for leaving the ground on a drop gives a frame-rate-dependent result and contradicts rule 9 and the registry. Loading a save sets safe ground two ways. Two equal pushes are resolved two ways, and Hits still says "the last". The timing of a return against its fade is not stated. The numbers hold at the starting values.
+Prior verdict resolved: Yes (5 of 5 blocking items answered)
+Findings:
+- [BLOCKING] States table line 406, rule 9 (203-206), Tuning "Knobs that work on each other", registry `step_height`: the test for walking off a drop adds "the drop of a `max_slope` slope over the distance walked in that step", so a sheer drop of up to 1.9 m is walked down, not fallen, at 9.0 m/s and a 0.20 s step.
+- [BLOCKING] Rule 18 (310-314) against rule 23 (357-361), AC-25 (1467-1471) and Edge Cases "Falling" (790-793): a placing "on loading" makes the placed point safe ground, but safe ground is also saved and AC-25 expects it back unchanged.
+- [BLOCKING] Rule 15 (252-258) and Edge Cases "Pushes" (848-851): equal pushes resolve two ways (rule 15 replaces, the edge case keeps the first); Hits edge case (1284-1286) still says this system "keeps only the last".
+- [BLOCKING] Visual/Audio (1104) against rule 17 (293-308) and AC-19 (1414-1416): the move is "on the first step" in the rules and after a 0.15 s fade in Visual/Audio; what the body does in the fade is not stated.
+- [RECOMMENDED] AC-26 (1472-1477): a 0.05 m tolerance across 30, 60 and 144 frames a second cannot be held by the stated stepping.
+- [RECOMMENDED] AC-21 (1444-1445): "landings from 0.3 m" cannot happen; rule 9 walks down any drop of 0.4 m or less.
+- [RECOMMENDED] Rule 9 (203-209), AC-11: step smoothing has no rule for a second rise arriving before the first is done.
+- [RECOMMENDED] Rule 10 (211-217), AC-12: "slides down at up to `slide_speed`" gives no ramp, and a creature's flat top has no slope direction to follow.
+- [RECOMMENDED] Rule 17, Open Questions (1581): safe ground across a crossing between areas has no stated outcome.
+- [RECOMMENDED] Formula 3 (521-552): inside the stated ranges the target speed reaches 0.0045 m/s, which is a stop, against rule 5's "kept by arithmetic".
+- [RECOMMENDED] Header (3-8), rule 11 (227-228): stale text ("a fall harms nobody", Status, Last Verified).
+- [RECOMMENDED] Registry: about 25 knobs owned here are still unregistered, and the `step_height` note must follow item 1.
+Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md 3f8530d7af7f5d4a09c8df5d0d02aa59235ae910
+Reviewed-Content-Hash: design/registry/entities.yaml 9a6f4b5e603f003d2fc50e8dc80f173ca6184d05
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 26988edc854d7bf1b53aeaf10fa5693dd2c190f4
+Reviewed-Content-Hash: design/gdd/game-concept.md 9a4379a8afcadaa50d3f6ca6fee608c5a784ee26
+Reviewed-Content-Hash: design/gdd/game-flow.md c5c7db758295ca2ff67d99b7bfe5b9fcfc358094
+Reviewed-Content-Hash: design/gdd/input-and-bindings.md b6c24fa3cc5ee35b201f97f5f3804cefffd421e1
+Reviewed-Content-Hash: design/gdd/heroes-and-party.md e7827fdccbf4d59ae4b0cd86c97977bb6a15e283
+Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 17d6434168d52c3ba0e196c30b243841207d1839
+Reviewed-Content-Hash: design/gdd/creature-behaviour.md 36e87ceb8b859c5934467609c48ef4575775a991
+Reviewed-Content-Hash: design/gdd/creature-roster-and-threat-reading.md 269e4611c4ed114d575d49c53c67a28a7cbfecc1
+Reviewed-Content-Hash: design/gdd/conditions.md 81914657edae74751691c37d4d9009037cfb8003
+Reviewed-Content-Hash: design/gdd/hero-actions.md 49b13121c9b5dbf6001f35485fa181bd19a19d3f
+Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md 9f5114cd3bc4415e8122168180ec9c483cadcec4
+Reviewed-Content-Hash: design/gdd/sound-playback-and-mix.md 2ec50f9eb1d03ddb7649670a55eaa0037f4e9c25
+Reviewed-Content-Hash: design/gdd/hud.md 7557e38eede892e4f8d9bcf376bbadb10f1d0d31
+Reviewed-Content-Hash: design/gdd/systems-index.md d011c908a94048761cd154164b4d7008b8958317
+Reviewed-Content-Hash: design/art/art-bible.md 7aed66e3f3205a9b5c47e75e014d9c966706c2c4
+Reviewed-Content-Hash: .claude/docs/technical-preferences.md 0a8dc2452d793278bc6e45b50db36f9009b2d00d
+
+### Full report (second review)
+
+## Design Review: Party Movement and Camera
+Specialists consulted: none (lean mode, one independent reviewer). The three standing checks were applied by the reviewer: game design (Player Fantasy), systems (boundary values in every formula), QA (each acceptance criterion).
+Re-review: Yes. The prior verdict was NEEDS REVISION on 2026-12-12 (5 blocking, 14 recommended). The freshness check printed CHANGED for the target, the registry and ten stamped documents, so the full review was run.
+
+Line numbers refer to the file hashed above (1,607 lines, 105,703 bytes). It was read in full by heading ranges: header, Summary, Overview, Player Fantasy, rules 1 to 25, States and Transitions, Interactions, Formulas 1 to 8, Edge Cases, Dependencies, Tuning Knobs, Visual/Audio, Game Feel, UI Requirements, Cross-References, AC-01 to AC-39a, Open Questions. Nothing was left unread. Owner decisions are fixed and not reviewed: the verbatim instruction of 2026-12-08 and the exponential fall cost of 2026-12-12 (a ruling of another document). Rulings R4, R14, R15, R17, R19 and R22 were checked against the document and are followed.
+
+### First review's blocking items
+| # | First review's item | Status |
+|---|---|---|
+| 1 | `stuck_time` collides with the registered 20 s constant of Combat presentation | ANSWERED. Rule 17 table (line 301), Edge Cases (804), Tuning Knobs (1036) and Open Questions (1591) use `stuck_return_time`. The registry holds it (value 2.0, owner this document, referenced by Hits). `stuck_time` is left to Combat presentation. |
+| 2 | Staged and Watching described as running worlds, against Game flow | ANSWERED. Rule 2 (132-135), Edge Cases (729-734, 788-789, 890-896), AC-22 (1453-1454), AC-37 (1525-1533) and the Held state (402) now say the body is Held, speed and all, and does not walk, fall or ride in Staged or Stopped. This matches Game flow rules 4 and 11 and ruling R17. |
+| 3 | Safe ground: which spot is kept | ANSWERED. Rule 17 (277-291) is now an algorithm: a count of unbroken time On ground, and safe ground is the point where the feet were `safe_ground_time` earlier. AC-19 (1410-1428) pins it with the 8 s walk and the 0.5 s ledge. |
+| 4 | Causes of a return not a closed list | ANSWERED. Rule 17 (293-301) has a closed table: `fell_out`, `cannot_stand`, `stuck`. Hits rule 23, formula 8 and its AC use the same three names, and `stuck` costs nothing. AC-19 ends on the closed list. |
+| 5 | AC-39 names a machine that does not exist | ANSWERED. AC-39 (1540-1544) counts shape sweeps and probes and is a normal criterion. AC-39a (1545-1548) holds the 0.5 ms and is ADVISORY until the reference machine is named, as ruling R14 asks. |
+
+All 5 answered. Of the first review's recommended items, 1 to 14 were each addressed in the text (formula 1 range 216 degrees, rule 10 slide, rule 16 carried speed, rule 15 replacement, rules 9, 19 and 20 curves, stale text, AC set-ups, the drop test, `eye_height`, the 4.5 m gap, rule 24 clock model, `step_phase`, deep-water timing, tester count). One of them, the drop test (first review's Recommended 8), was answered in a way that is now Required item 1 below.
+
+### Completeness: 8/8 sections present (8 required at workflow `full`)
+`gdd-structure-check.sh` printed PRESENT: Overview, Player Fantasy, Detailed Rules, Formulas, Edge Cases, Dependencies, Tuning Knobs, Acceptance Criteria. No ABSENT or PLACEHOLDER. Every section was read and none is an empty heading. Formulas 1 to 8 carry variables, ranges, examples and boundaries. Tuning Knobs carries safe ranges and effects for every number in the rules.
+
+### Dependency Graph
+- ✓ input-and-bindings.md (1), game-flow.md (6), heroes-and-party.md (7), hero-actions.md (8), hits-damage-and-defence.md (9), conditions.md (10), creature-behaviour.md (12), creature-roster-and-threat-reading.md (13), hud.md (30), combat-presentation-and-feedback.md (31), sound-playback-and-mix.md (36), design/art/art-bible.md: all exist, and each has its row in Dependencies (ruling R15).
+- ✗ 3 World structure and area loading, 4 Period rendering, 5 Interaction, 14 Shortcuts and mechanisms, 15 Rest shrines, defeat and return, 26, 27, 28, 39, 41, 42, 46: NOT FOUND (all later in design order; the document says "not yet written" only for these).
+- Bidirectional: systems index row 2 lists 1, 6, 7, 3, 26 (soft), 36 (soft) as the document says; rows 5, 8, 9, 10, 12, 13, 14, 31, 41 and 46 list system 2. Row 39 (Staged entrances) does not list 2 although this document names 39 a Hard dependant; the document says so openly (lines 941-944). Heroes and party (line 909), Hits (1362), Sound (565, 925), Conditions (rule 13) and Hero actions (rule 19) match their rows here. HUD states "Neither" and so does this document (962). Creature behaviour rule 25 and Creature roster rule 20 match rule 14 and the `bar_gap` / `bar_road_width` figures.
+
+### Registry Values
+The 361 entry names were searched whole-document, case-insensitive, with `_` as `[_ ]`. 361 lines of matches were checked, in 33 distinct terms. Agreeing: `walk_speed_base` 5.0, `walk_speed_min` 1.5, `walk_speed_max` 9.0, `back_factor` 0.75, `body_radius` 0.4, `body_height` 1.8, `eye_height` 1.6, `step_height` 0.4, `max_slope` 40, `wade_depth` 0.5, `push_speed_max` 8 (1.2 m carried), `platform_speed_max` 6, `careful_factor` 0.4 (0.2 to 0.8), `shove_delay` 0.25 (0.1 to 0.6), `shove_factor` 0.35 (0.2 to 0.6), `stuck_return_time` 2.0 (0.5 to 5), `target_speed` expression and range [0, 9.0], `look_rate` range, `world_step` range [0, 0.20] and `max_world_step` 0.10 (0.05 to 0.20, ruling R4), `bar_gap` 0.1, `bar_road_width` 2.8, and the Hits figures in Open Questions (3.0 m, 5%, 2.5 m, 13.8 m, 15%). The only line that uses `stuck_time` (1591) says it stays with Combat presentation.
+
+One value in conflict with the registry:
+- Rule 9 (203-206) and the registry note on `step_height` say a drop of `step_height` or less is walked down and that is the highest. The States table (line 406) lets the body stay on the ground through a larger drop. See Required item 1.
+
+Registry gap, not a conflict: the knobs `safe_ground_time`, `accel_time`, `stop_time`, `air_control`, `wade_factor`, `fall_accel`, `fall_speed_max`, `push_decay_time`, `place_search`, `slide_speed`, `turn_speed_yaw`, `turn_speed_pitch`, `mouse_degrees`, `pitch_limit`, `view_fov` and the view knobs are not registered. `careful_factor`, `shove_delay` and `shove_factor` now are.
+
+### Required Before Implementation
+
+1. **[systems, registry] The test for walking off a drop is frame-rate dependent and contradicts rule 9 (States table line 406; rule 9, 203-206; Open Questions line 1601; registry `step_height`).** The table says the body goes On ground → In the air when "the ground under the body's middle after a step is lower than its feet by more than `step_height` plus the drop of a `max_slope` slope over the distance walked in that step". The tolerance grows with the step and the speed. A sheer drop is then walked down, with no fall and no landing, when it is under `step_height + tan(40°) × speed × step`:
+   - 5.0 m/s at 60 frames a second: 0.47 m. At 30 frames a second: 0.54 m. So a 0.5 m ledge is a fall at one frame rate and a walk at the other, against rule 24 and AC-26.
+   - 9.0 m/s and a 0.10 s step: 1.15 m. At `max_world_step` 0.20: 1.91 m. AC-24's 1 m ledge is then walked down and no "left the ground" or "landed" is announced, though Hits and Creature behaviour read both.
+   - Rule 9 and the registry note ("the highest drop it walks down without leaving the ground") say the limit is `step_height`.
+   Fix: make the test geometric and independent of the step. For example: "The body stays On ground while the ground under it is continuous: it follows a surface that falls away at `max_slope` or less, and a step down of `step_height` or less. A drop of more than `step_height` between the ground under the feet before the step and the ground under the middle after it, with no surface joining the two that is no steeper than `max_slope`, is a fall." Then change line 406, line 1601 and the Edge Cases line for stairs, and add an AC: a 0.5 m sheer ledge walked off at 5.0 m/s gives "left the ground" and "landed" at 30, 60 and 144 frames a second, and at 9.0 m/s with `max_world_step` 0.20.
+
+2. **[contradiction inside the document] Loading a save sets safe ground two ways (rule 18, 310-314; rule 23, 357-361; Edge Cases 790-793; AC-25, 1467-1471).** Rule 18: a placing, which it says includes "on loading", makes "the point becomes safe ground". Rule 23 saves safe ground as its own value, the saved place for a body not on still ground is its safe ground (790-793), and AC-25 expects "its place, facing, area and safe ground are the same" after a save and load of a standing party. A standing party that has walked in the last second has safe ground about one second behind its place. Restoring the saved value and applying rule 18 give different safe ground.
+   Fix: in rule 18 add "A placing from a load sets safe ground to the saved safe ground. Every other placing sets it to the placed point." Set the count to 0 in both cases. Add to AC-25 a save made 0.5 s after the party began walking, and expect the safe ground read back to be the saved one, not the place.
+
+3. **[contradiction] Two pushes of equal speed, and what Hits expects (rule 15, 252-258; Edge Cases "Pushes", 848-851; Hits, 1284-1286).** Rule 15: a new push "replaces what is left of the last one only if it is at least as fast as what is left", so an equal push replaces. The edge case for two pushes in one step: "the faster one is kept. If they are equal, the first." The same step and an equal speed give the second push (rule 15) or the first (edge case). A programmer picks one, and the direction of the push differs. Hits' edge case says "each asks Party movement and camera for a push, in order. That system's rule 15 keeps only the last", which is neither.
+   Fix here: choose one tie rule (for example "equal: the later replaces, as rule 15 says") and write it in both places. Other document: Hits and damage and defence, Edge Cases "Stagger and push" (lines 1284-1286), change "keeps only the last" to "keeps the faster; a later push replaces what is left only if it is at least as fast (its rule 15)".
+
+4. **[rule with no stated outcome] When a return moves the party, and what the body does meanwhile (Visual/Audio 1104; Game Feel 1189; rule 17, 293-308; AC-19, 1414-1416).** Rule 17 and AC-19 return the party "on the first step" the cause is met. Visual/Audio says: "The picture goes to the region's far-haze colour over 0.15 s, the party is moved, and the picture comes back over 0.25 s". That puts the move 0.15 s after the cause. Over those 0.15 s the body could go on falling, walking or being charged by Hits (which charges in the frame of the announcement, Hits rule 23). It is not said which clock the fade runs on, whether `move` still reads, or when "a return" is announced.
+   Fix: state it in rule 17. For example: "The return is announced and the party is moved on the step the cause is met. The fade is drawn over it: the picture is already haze-coloured from that step for 0.15 s, the body is Held during those 0.15 s (world clock), and the picture comes back over 0.25 s." Or the other order, with the announcement at the move and the body Held from the cause. Whichever is chosen, AC-19 must say which step it tests, and Visual/Audio must match. If the fade belongs to Period rendering, say that here and ask it there.
+
+### Recommended Revisions
+
+1. **[qa-lead] AC-26 (1472-1477) cannot hold its tolerance.** "differ by no more than 0.05 m" across 30, 60 and 144 frames a second. With semi-implicit stepping the start of a walk adds `v × h / 2` of distance (0.083 m at 30 frames a second, 0.017 m at 144, a difference of 0.066 m) and a stop takes the same away, so one start with no stop already fails. Input also arrives on frame boundaries, a 0.17 m error at 30 frames a second for one press time. Fix: say the recorded input changes only at multiples of 1/6 s (a common frame boundary of 30, 60 and 144), say the body's position is advanced by the mean of the old and new velocity, or widen the tolerance to one step at 30 frames a second (0.17 m at 5.0 m/s).
+
+2. **[qa-lead] AC-21 (1444-1445) "landings from 0.3 m".** Rule 9 and Visual/Audio (1099) say a drop of `step_height` or less is walked and never lands, so the set-up cannot occur. Fix: test formula 8 as Logic with landing speeds of 3.6, 11.5 and 30 m/s, and keep the Integration check to 3.0 m and 60 m.
+
+3. **[gameplay-programmer] Step smoothing with a second rise (rule 9, 203-209; AC-11, 1342-1350).** "The gap between the view and `eye_height` shrinks by the same amount in each equal share of `step_smooth_time`" says nothing for a flight of risers that come faster than 0.08 s apart (a 0.3 m tread at 5.0 m/s is 0.06 s). State whether a new rise restarts the line from the current gap or adds to it, and give the limit on the lag. Add a flight to AC-11 with a bound on how far the view lags `eye_height`.
+
+4. **[gameplay-programmer] Slide speed profile (rule 10, 211-217; AC-12).** "Slides down at up to `slide_speed`" gives no ramp, so a body landing at 11.5 m/s may slide at 0 or at 4. A creature's top (rule 14, 245-250) has no slope, so "down" has no direction: the document gives "away from the creature's centre" only in rule 14. Fix: "reaches `slide_speed` at `fall_accel` along the slope" or "at once", and say the creature case uses the same speed.
+
+5. **[systems-designer] Safe ground across a crossing (rule 17; Open Questions 1581).** If the party walks through a crossing and falls within `safe_ground_time`, safe ground can lie in the other area. Rule 17's "same unbroken stretch of ground" does not say what happens. Until system 3 answers, state the default: a crossing, placed or walked, sets safe ground to the point of arrival.
+
+6. **[systems-designer] Formula 3 inside its stated ranges (521-552).** At the ends of the ranges (stat 1.5, `back_factor` 0.5, `careful_factor` 0.2, `ground_factor` 0.2) the target is 0.0045 m/s, which is a stop, though rule 5 says the party is never stopped "kept by arithmetic" and the boundary example (0.16 m/s) uses only starting factors. Fix: add a floor to the target speed (for example never below `walk_speed_min × 0.1`), or say rule 5 holds for the stat and not the product, and narrow `careful_factor` and `shove_factor` to keep the product above one tenth of the minimum.
+
+7. **[stale text] Header (3-8) and rule 11.** Status "Designed" while the index says In Review; "Last Verified: 2026-12-08" against "Last Updated 2026-12-12"; the header note still says the answer to concern (2) "has not been reviewed" though Hits has been reviewed; rule 11 (227-228) "With only a stand-in for that system, a fall harms nobody" is false now that Hits rule 23 is written. Reword or delete.
+
+8. **[registry] Knobs unregistered; `step_height` note.** Register at least `safe_ground_time`, `accel_time`, `stop_time`, `air_control`, `slide_speed`, `push_decay_time`, `place_search`, `fall_accel`, `fall_speed_max` and `wade_factor`. After Required item 1, the `step_height` note ("the highest drop it walks down without leaving the ground") needs no change if the fix keeps `step_height` as that figure. Per ruling R10 this goes in the asks file, not into the registry by the reviser.
+
+### Specialist Disagreements
+None. No specialists were run in lean mode.
+
+### Nice-to-Have
+- Rule 25 does not say why platforms are 1.6 m wide (two body widths).
+- The Held state is an "other state" in rule 17's count wording. No step runs while it holds, so the count waits; one sentence would close it.
+- Systems index row 39 does not list system 2, which this document calls a Hard dependency of 39.
+- Open Questions has two answers the owner "has not seen" (fall figures and the shadow decision). They are recorded as such; no action.
+
+### Senior Verdict
+No creative-director agent was run. The reviewer's synthesis: the design delivers its Player Fantasy. The feet are never taken (rules 5, 14, 15 and the lowest value 1.5 m/s), the view answers the hand in the frame (rules 3 and 24), the start and stop are short (formula 4), and the world never traps the body (rule 14, rule 25 of Creature behaviour, the stuck return). Free feet are not safe feet: backing away costs a quarter of the speed, and a fall and a return now cost by Hits rule 23. The first review's five blocking items are answered, and the rulings R14, R17 and R19 are followed. The arithmetic holds at the starting values: formulas 1 to 8, the gap working (3.15 m and 4.29 m), AC-04, 06, 08, 13, 17, 19, 21, 22, 24 and 30 were recomputed. The four remaining blocking items are seams: a test that depends on the frame, a save that restores one value two ways, a tie in a push, and the moment of a return. Each is a few lines. The design does not need the owner's decision on any of them.
+
+### Scope Signal
+Rough scope signal: L (producer should verify before sprint planning). 8 formulas, 25 rules, 12 written related systems, about 12 unwritten ones, and an open engine question (whether the engine's own walking body can do rules 9, 10, 12 and 16, Open Questions line 1575) that probably needs an ADR.
+
+### Verdict: NEEDS REVISION
+Four blocking items, 8 recommended. The whole document was read. All five blocking items of the first review are answered. Re-review once the four are fixed.

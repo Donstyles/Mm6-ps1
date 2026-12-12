@@ -139,3 +139,112 @@ Verdict reasoning: no section is missing and the structure is sound, so this is 
 Rough scope signal: XL (producer should verify before sprint planning). Cross-cutting foundation system: 6 formulas, 27 rules, 8 ranked dependents and about 10 soft ones, and at least one ADR (engine feasibility for holding sounds, three clocks, room send, limiter and test-readable levels: Open Questions line 1237), probably a second for the request and definition format.
 
 ### Verdict: NEEDS REVISION
+
+
+## Review — 2026-12-12 — Verdict: NEEDS REVISION
+Review mode: lean · Workflow: full
+Scope signal: XL
+Specialists: none (lean, one independent reviewer)
+Blocking items: 2 | Recommended: 9
+Summary: A strong second revision. All six blocking items of the first review are answered (ducking by class, the Critical replacement rule, the displaced loop, request `pitch` and `from`, the room sound as three values, and AC-29 split in two), and no formula goes degenerate inside its stated ranges. Two gaps remain that would make two programmers build different things: a definition's limits (`max_instances`, `min_gap`) are required fields with no stated default, while Combat presentation's 142-name list leaves them blank and says "Sound's defaults hold"; and "the system that owns the definition" may set `pitch` and `from`, but a definition has no owner field and a request does not say who asks, so AC-18a's last clause cannot be built or tested.
+Prior verdict resolved: Yes (6 of 6)
+Findings:
+- [BLOCKING] Core Rules 2 and 16 / Combat presentation rule 46: a definition must state its limits, yet no default exists, and 31 relies on "Sound's defaults"
+- [BLOCKING] Core Rules 1a and 2 / AC-18a: "only the system that owns the definition may set" `pitch` and `from`, but no owner field or asker is defined
+- [RECOMMENDED] Formula 5: a Tell near its `far` edge is nearly inaudible yet lowers the whole mix by its full depth
+- [RECOMMENDED] Core Rules 18 / Combat presentation rule 46: the only Critical name (`hero.fall`) is in Interface, so `critical_reserve` is idle in the first room
+- [RECOMMENDED] Core Rules 14: Open air's `decay_s` and `damping` are "—" and nothing says what moves to or from them
+- [RECOMMENDED] Core Rules 14 / rule 3: the echo falls silent in a Stopped level, but interface-clock Voices lines (Defeat) feed it
+- [RECOMMENDED] Dependencies: no row for 1 Input and bindings, a written document (ruling R15)
+- [RECOMMENDED] Core Rules 11, 18 / States: `recheck_time` is counted on no stated clock
+- [RECOMMENDED] Core Rules 18: whether `critical_reserve` applies inside `interface_voices` is not stated
+- [RECOMMENDED] Acceptance Criteria: no criterion for the sample sound's `min_gap` (UI Requirements); AC-17 "is off after it" is vague; Game Feel "three times in four" names no tester count
+- [RECOMMENDED] Header line 8: still says "no separate reviewer has read this document"
+Reviewed-Content-Hash: design/gdd/sound-playback-and-mix.md 2ec50f9eb1d03ddb7649670a55eaa0037f4e9c25
+Reviewed-Content-Hash: design/registry/entities.yaml 9a6f4b5e603f003d2fc50e8dc80f173ca6184d05
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 26988edc854d7bf1b53aeaf10fa5693dd2c190f4
+Reviewed-Content-Hash: design/gdd/game-concept.md 9a4379a8afcadaa50d3f6ca6fee608c5a784ee26
+Reviewed-Content-Hash: design/gdd/game-flow.md c5c7db758295ca2ff67d99b7bfe5b9fcfc358094
+Reviewed-Content-Hash: design/gdd/heroes-and-party.md e7827fdccbf4d59ae4b0cd86c97977bb6a15e283
+Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md 9f5114cd3bc4415e8122168180ec9c483cadcec4
+Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md 3f8530d7af7f5d4a09c8df5d0d02aa59235ae910
+Reviewed-Content-Hash: design/gdd/systems-index.md d011c908a94048761cd154164b4d7008b8958317
+Reviewed-Content-Hash: design/gdd/hud.md 7557e38eede892e4f8d9bcf376bbadb10f1d0d31
+Reviewed-Content-Hash: design/gdd/interface-foundation.md 141a153d4eaa469ee54d2fb912099dd1da7d1fda
+Reviewed-Content-Hash: design/gdd/creature-roster-and-threat-reading.md 269e4611c4ed114d575d49c53c67a28a7cbfecc1
+
+### Full report (second review)
+
+## Design Review: Sound Playback and Mix
+Specialists consulted: none (lean mode, one independent reviewer; the game-design, systems and QA checks were applied by the reviewer)
+Re-review: Yes — prior verdict was NEEDS REVISION on 2026-12-12
+
+Line numbers are those of `design/gdd/sound-playback-and-mix.md` at hash 2ec50f9e (1501 lines). The freshness check was not needed to decide: the document, the registry and the rulings file all changed since the first entry. The whole file was read in ranges, every section and table. Game flow, Combat presentation (rules 11, 12, 46), Party movement, Heroes and party, HUD, Interface foundation, the roster and the systems index were read by grep and by the sections named. The concept's pillars were taken from the quotations in this document and were not re-read in the concept; the concept is stamped because the document cites it, not because it was read in full. The decisions marked as the owner's (the instruction quoted at lines 55-61) were not reviewed.
+
+### Completeness: 8/8 sections present (all REQUIRED at workflow `full`)
+`gdd-structure-check.sh` printed PRESENT for all eight (Detailed Rules as `## Detailed Design`); nothing ABSENT or PLACEHOLDER. None is an empty heading.
+
+### Dependency Graph
+- ✓ game-flow.md (6), heroes-and-party.md (7), party-movement-and-camera.md (2), combat-presentation-and-feedback.md (31), hud.md (30), interface-foundation.md (29), creature-roster-and-threat-reading.md (13): exist. Hero actions (8), Hits (9), Conditions (10), Creature behaviour (12), Input and bindings (1) also exist and are named.
+- ✗ 3, 26, 27, 28, 35, 37, 38, 39, 42, 45: not yet written; the document says so each time.
+- Bidirectional: Game flow now says Hard in return (its Dependencies, line 817), which answers the first review's Recommended 2. Heroes and party lists 36 (line 914), the index row for 36 lists 6, 2, 7 (soft) and 3 (soft), and 2, 13, 28, 29, 30, 31, 37, 45 list 36. Missing: this document has no Dependencies row for 1 Input and bindings, though it is written and is named in Interactions (Recommended 7); 1's own document does not list 36.
+
+### Registry Values
+Searched for `slider_gain, slot_pan, volume_steps, max_voices, critical_reserve, interface_voices, request_pitch, party_size, party_pan_width, level_in_force, cry_gap, cries_per_blow, band_cue_gap` and the knob names; 100 lines printed, all checked. No conflict: `volume_steps` 10, `max_voices` 32 (16 to 64), `critical_reserve` 4 (2 to 8), `interface_voices` 6 (2 to 8), `request_pitch` 1 (range 0.5 to 2.0), `slider_gain` expression and `slot_pan` expression and range (-0.75 to 0.75) all match lines 592, 616, 625, 824-825 and the knob table. The registry now holds the entries the first review asked for.
+
+### First review's blocking items
+| # | First review's item | Status |
+|---|---|---|
+| 1 | Which sounds lower the mix: rule 19, formula 5 and 31 disagree | ANSWERED. Rule 19 (lines 419-440) gives two lists, "who lowers" (Tell or above in any group) and "who is lowered" (Action or Detail in Ambience, Effects, Voices, and music cue by cue); formula 5 (697-703) uses the same trigger and target sets; AC-21 (1343-1354) tests an Interface Critical and an Interface Tell. Matches ruling R9 and 31's rule 46 (line 883). |
+| 2 | A Critical sound's replacement rule stated two ways | ANSWERED. Rule 18 bullet at lines 409-411 ("never refused ... among Critical sounds the oldest is the weakest"); Edge Cases 842-844 and AC-06 agree, including the quieter fourth sound. |
+| 3 | A displaced loop has two outcomes | ANSWERED. Rule 18 lines 412-414 and the state table rows 544-546: a displaced loop fades out, then Sleeps; a displaced single sound Ends. AC-06 tests both. |
+| 4 | A request cannot carry a pitch | ANSWERED. Rule 1a (143-166) adds `pitch` (0.5 to 2.0, multiplier) and `from`, with the spread on top; AC-18a tests it; registered as `request_pitch`; matches 31's rules 11 and 12 and ruling R23. (The question of who may set them is a new item, Blocking 2.) |
+| 5 | The room sound has no stated effect | ANSWERED. Rule 14 (342-374): one shared echo, three values, a table of five rooms, first settings, behaviour on change and on a hold; Tuning Knobs line 981; AC-17 tests the values, the feeding and the hold, and names the listening half as not a pass condition. |
+| 6 | AC-29 cannot be passed or failed | ANSWERED. AC-29 (1395-1397) tests the same-frame start on the stand-in device; AC-29a (1398-1403) holds the 50 ms and is marked ADVISORY under ruling R14. |
+
+Prior verdict resolved: 6 of 6.
+
+### Required Before Implementation
+
+1. **A definition's limits have no stated default, and 31 relies on one.** Core Rules 2 (line 184, "its **limits**: `max_instances` and `min_gap`"), rule 2's own fault rule (lines 189-191, "A definition with a missing field ... is not added"), rule 16 (383-391), Tuning Knobs (988-989, ranges only), and Combat presentation rule 46 (its lines 818-819, "where none is given, Sound's defaults hold", and 879-882, "The definition carries Sound's defaults for those fields"; about half of its 142 rows have an empty Limits cell).
+   - Rule 2 makes limits a required field and refuses a definition without one. This document states a range for each (1 to 8, 0 to 2 s) and no default anywhere. So either all 142 definitions of system 31 with a blank cell are refused at start-up, or each programmer picks a default. Rule 16's example "twenty hits in one frame are heard as one hit" also needs a nonzero default `min_gap` for that to be true of a definition that says nothing.
+   - Fix: in rule 2, say limits, pitch spread and level spread are optional and give their defaults in Tuning Knobs, for example `max_instances` 4, `min_gap` 0.05 s, pitch spread 0 and level spread 0, as data. State that a definition that names no limits has the defaults, and add one clause to AC-02 or AC-19 (a test sound with no limits behaves as `max_instances` 4 and `min_gap` 0.05 s). The numbers are the owner's to hear; what is blocking is that one exists. No change is needed in 31 beyond keeping its sentence.
+
+2. **"The system that owns the definition" cannot be told from any other asker.** Core Rules 1a (lines 143-147: "Only the system that owns the definition may set them. If another system sets either, the sound plays as if it had not, and the request is reported"), rule 2's field list (168-187, no owner field), rule 1 (137-142, a request carries a name and a source), AC-18a (1329-1330).
+   - Nothing says how a request names who is asking, and a definition does not record its owner. The registry's `request_pitch` note repeats "Set only by the definition's owner". The final clause of AC-18a ("WHEN a system that does not own the definition sets `pitch`, THEN the request is played at `pitch` 1 and reported") has no way to be built or tested, and two programmers will either skip the check or invent different identities.
+   - Fix: add `owner` (the number of the system whose list holds the definition) to rule 2's list, and add `asker` (the system's number) to rule 1's list of what a request carries, with the rule that a request whose `asker` differs from the definition's `owner` has its `pitch` and `from` ignored and is reported once. Or, if the owner would rather not police it, delete the restriction and the last clause of AC-18a and say that the asker is trusted. Either is a one-line decision; leaving it open is what blocks.
+
+### Recommended Revisions
+
+1. **Formula 5: a far, faint Tell lowers the whole mix at full depth.** Lines 697-699 ("the sounds `s` that are Playing, not blocked, and of importance 3 or more"). A Medium Tell at 29 m has `distance_gain` about 0.0001 and is not heard, yet it lowers every Action and Detail sound by 4 dB, and with Effects at step 1 (-36 dB) the same. The ear hears the mix dip for nothing, against the Game Feel line "No tester reports the music or background rising and sinking" (1114). Fix: a sound lowers only when its `voice_gain` without `duck_db`, as in rule 18, is at or above a floor (data, for example 0.05), and add the case to AC-21.
+2. **`critical_reserve` is idle in the first room.** Rule 18 (397-399) keeps 4 of 32 voices for Critical sounds in Ambience, Effects and Voices; the only Critical name in 31's list is `hero.fall` and it is in Interface (its line 848). So 28 voices are all the first room can use. Either say so in rule 18 and Open Questions, or let the reserve cover Interface too (see 9).
+3. **Room sound to and from Open air.** Lines 363 and 371: Open air's `decay_s` and `damping` are "—" and "`wet_db` moves from or to −60 dB", but nothing says what `decay_s` and `damping` do while it moves. Say they take the other room's values at once (the echo is inaudible at -60 dB).
+4. **The echo in a Stopped level.** Lines 372-374: the echo falls silent and "comes back as the sounds that feed it do". Heroes' voice lines stand on the interface clock (rule 3) and feed the echo during Defeat, in a Stopped or Staged level. Say whether an interface-clock Voices sound feeds the echo while the level is Stopped.
+5. **Dependencies row for 1 Input and bindings** (lines 911-934, ruling R15: "give each written dependency its row"). Add: "1 Input and bindings, neither depends on the other; its cues are Interface sounds asked for by the screens". Input and bindings' own Dependencies may then say the same.
+6. **`recheck_time` has no clock.** Rules 11, 12 and 18 and the state table (543) say "tried every `recheck_time`". Name the clock (the interface clock is simplest, so a held world still wakes loops).
+7. **Rule 18 inside Interface.** Line 416-417: "Interface sounds have `interface_voices` of their own, by the same rule, Critical included". Say that no reserve is kept there.
+8. **Acceptance Criteria gaps.** The UI rule that a sample "obeys its `min_gap`" (1136) and "a change to a volume is heard at once" have no criterion; AC-17 "and is off after it" (1311) does not say what "off" reads; Feel criteria "at least three times in four" (1108) name no tester count.
+9. **Header line 8.** "no separate reviewer has read this document" is no longer true; update after revision.
+
+### Specialist Disagreements
+None. Lean mode ran no specialists.
+
+### Nice-to-Have
+- Player Fantasy (84-90) hears a creature "where nothing is in view"; the visible equivalent named for creature Tells is "the wind-up pose" (31, line 853), which is not on screen when the creature is out of view. The announcement of rule 21 carries the angle, but nothing in 30 or 31 uses it for an out-of-view Tell. Worth a line in 31 or 42.
+- Open-question row 1462 now carries the first review's Recommended 3 as a playtest question; fine, but Formula 5's floor (Recommended 1) would also help it.
+- Register `held_music_cut`, the three `duck_depth` values, `output_ceiling` and `pan_width` in the registry, as the first review asked.
+
+### Senior Verdict [reviewer, lean mode]
+Game-design check: the design now delivers "you hear it before you see it, and you know whose hand it was". A Tell is never lowered and lowers the rest (rule 19), a hero's sound leans to that hero's plate (formula 2, -0.45 to 0.45), a hero's fall lowers the room by 10 dB even from the Interface group, a held world is silent and loses nothing (rules 6 and 26), and the music steps back only in Stopped modes (Game flow's levels are Running, Staged, Stopped; Entrance and Defeat are Staged and do not cut the music, which is consistent with rule 9). The weak edges are the ones the document names itself (Mono, front against back).
+
+Systems check, boundary values. Formula 1 holds at steps 0, 1, 5, 8, 10, 12 and -1 and at `slider_range_db` 20 and 60. Formula 2 holds at width 0 and 1 (-0.75 to 0.75). Formula 3 holds at d = 0, `near`, `far`, beyond, and at `falloff_power` 1 and 3, and refuses `far` under `near` + 1 m. Formula 4 holds at 0°, 90°, 180°, and at the listener's position (pan 0). Formula 5 holds at no sounds (0), ten Tells (-4, not -40) and depth 0; its one weak point is the inaudible Tell (Recommended 1). Formula 6 reaches 2.82 at +6 dB and +3 dB (10^(9/20) = 2.818) and is held by the limiter; with every cut at its deepest it is under 0.001. The worked examples were recomputed: 0.398, 0.0158, 0.1, 0.5625, 0.25, 0.42 and 0.17 are correct, and the AC tolerance of 0.005 covers AC-32's rounding. The rule 18 table reads correctly at the new boundary (a loop displaced, a Critical among Criticals). No formula divides by zero, goes negative or loops on itself inside its stated ranges.
+
+QA check: 40 criteria. Independently testable as written: all but the last clause of AC-18a (Blocking 2). Weak: AC-17's "off after it", AC-26 needs the stand-in to read the mix level, which Open Questions row 1 lists as not yet sourced (it is an Integration criterion and says so). Feel criteria are playtest questions and say so. AC-29a, AC-35a are ADVISORY under ruling R14 beside AC-29 and AC-35, which can be passed today; AC-34 is DEFERRED until 28 is written. Rules 1 to 27 and formulas 1 to 6 each have a criterion, except for the UI sample rule (Recommended 8).
+
+Verdict reasoning: no section is missing, none of the first review's six blocking items remains, and two small gaps remain, both short edits in this document with no change needed elsewhere. NEEDS REVISION, with a short second pass expected to reach APPROVED.
+
+### Scope Signal
+Rough scope signal: XL (producer should verify before sprint planning). Six formulas, 27 rules plus 1a, 8 hard or soft dependents among written documents, and at least one architecture record (engine feasibility, three clocks, echo, limiter, test-readable levels: Open Questions line 1460).
+
+### Verdict: NEEDS REVISION

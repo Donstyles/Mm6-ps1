@@ -124,3 +124,118 @@ Not run in lean mode; the single reviewer's synthesis: the design is coherent an
 Rough scope signal: XL (producer should verify before sprint planning). 17 dependencies (7 hard), 9 formulas, 69 acceptance criteria, two additions to the kit, and two open architecture decisions (how the interface layer draws at screen resolution; the test hook that asks the HUD what it drew).
 
 ### Verdict: NEEDS REVISION
+
+
+## Review - 2026-12-12 - Verdict: NEEDS REVISION
+Review mode: lean · Workflow: full
+Scope signal: XL
+Specialists: none (lean, one independent reviewer)
+Blocking items: 1 | Recommended: 8
+Summary: A second, independent read of all 2,092 lines. The five blocking items of the first review are all answered: the plate now has a placed layout whose sums check, the raised hero no longer carries `no_acts`, the creature roster says "words, then condition marks", the raised hero's studs are stated once and agree in four places, and AC-65 is split into a work count and an advisory time budget. One new blocking item remains: rule 16 never says which of Hits' "strike resolved" announcements are blows, and Hits sends one for a poison tick, a fall and a trap as well, so two programmers will knock the plate for different things (AC-27 would fail on one build and pass on the other).
+Prior verdict resolved: Yes (5 of 5 blocking items answered; 14 of 14 recommended items from the first review also answered)
+Findings:
+- [BLOCKING] Rule 16 / Interactions row 9 (lines 411-431, 920): "a blow" is never tied to what Hits announces. Hits (rule 10, rule 26, ruling R24) sends "strike resolved" for a direct strike too (a condition's burn, a fall, a trap), with quality solid and a reason word. The HUD reads only "receiver and quality", so a poison tick or fall knocks the plate, against the same rule's "a loss of health with no blow behind it (a condition's tick, a fall) ... does not knock the plate" and AC-27. A hit that landed with harm 0 (immunity) has no stated outcome either.
+- [RECOMMENDED] Rules 16, 17, 24 and State 4 (lines 421-425, 434-438, 537-541, 872-881, 1247-1251): a reel is outside the shared `knock_gap`, so a knock at 0, a reel at 0.1, a knock at 0.44 and one at 0.78 are four movements in a second against `flash_max` 3.
+- [RECOMMENDED] Tuning Knobs (lines 1360, 1364-1365, 1373, 1396-1410): safe ranges the load check refuses at the starting parts: `plate_w` 60-73, `mark_size` 13-16, `marks_shown` 3 (38 against a 26 seat), and `knock_gap` 0.34 when `flash_max` is set to 1 or 2.
+- [RECOMMENDED] Rule 22 and rule 9a (lines 507-512, 275-301): the strap has no place or size in the layout table, and it lies over the lozenge, so AC-14's "none overlaps another" cannot hold for it.
+- [RECOMMENDED] Rule 37 (line 761): "the shield's step" is named as a movement and defined nowhere; rule 25 says the sign takes a knock.
+- [RECOMMENDED] Rule 30 and AC-71 (lines 648-656, 2012-2019): the "steadied" pin has no size or place, and no sum shows that name, two marks, the tally and the pin fit `read_w_max`.
+- [RECOMMENDED] Rule 24 (line 537): a jolt goes "to one side" and the side is not given.
+- [RECOMMENDED] AC-54 and rule 28 (lines 608-610, 1939-1941): the prompt length limit has no criterion; AC-54 measures refusal sentences only.
+- [RECOMMENDED] Rule 7 and Game flow (lines 228-251; game-flow lines 271-278): the bare pause screen with the "Draught for <name>" rows has no stated form (panel or sheet), so whether the plates, which the draught test needs, are in view under it is open. Game flow or system 35 must say it is a panel.
+
+Reviewed-Content-Hash: design/gdd/hud.md 7557e38eede892e4f8d9bcf376bbadb10f1d0d31
+Reviewed-Content-Hash: design/registry/entities.yaml 9a6f4b5e603f003d2fc50e8dc80f173ca6184d05
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 26988edc854d7bf1b53aeaf10fa5693dd2c190f4
+Reviewed-Content-Hash: design/gdd/game-concept.md 9a4379a8afcadaa50d3f6ca6fee608c5a784ee26
+Reviewed-Content-Hash: design/gdd/interface-foundation.md 141a153d4eaa469ee54d2fb912099dd1da7d1fda
+Reviewed-Content-Hash: design/gdd/hero-actions.md 49b13121c9b5dbf6001f35485fa181bd19a19d3f
+Reviewed-Content-Hash: design/gdd/conditions.md 81914657edae74751691c37d4d9009037cfb8003
+Reviewed-Content-Hash: design/gdd/heroes-and-party.md e7827fdccbf4d59ae4b0cd86c97977bb6a15e283
+Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 17d6434168d52c3ba0e196c30b243841207d1839
+Reviewed-Content-Hash: design/gdd/creature-roster-and-threat-reading.md 269e4611c4ed114d575d49c53c67a28a7cbfecc1
+Reviewed-Content-Hash: design/gdd/game-flow.md c5c7db758295ca2ff67d99b7bfe5b9fcfc358094
+Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md 9f5114cd3bc4415e8122168180ec9c483cadcec4
+Reviewed-Content-Hash: design/gdd/systems-index.md d011c908a94048761cd154164b4d7008b8958317
+Reviewed-Content-Hash: design/gdd/input-and-bindings.md b6c24fa3cc5ee35b201f97f5f3804cefffd421e1
+Reviewed-Content-Hash: design/gdd/creature-behaviour.md 36e87ceb8b859c5934467609c48ef4575775a991
+Reviewed-Content-Hash: design/gdd/sound-playback-and-mix.md 2ec50f9eb1d03ddb7649670a55eaa0037f4e9c25
+Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md 3f8530d7af7f5d4a09c8df5d0d02aa59235ae910
+
+### Full report (second review)
+
+## Design Review: HUD (system 30, `design/gdd/hud.md`)
+Specialists consulted: none (lean: one independent reviewer applied the game-design, systems and QA checks itself)
+Re-review: Yes - prior verdict was NEEDS REVISION on 2026-12-12
+
+All 2,092 lines were read in ranges, every section and every table (the 72 acceptance criteria and the Open Questions included). The freshness check printed CHANGED for the document, the registry, the concept and eleven related documents, so this is a full review. Related documents were read only by the sections the checks needed.
+
+### First review's blocking items
+
+| # | Item | Status |
+|---|------|--------|
+| 1 | Plate layout could not be built or validated (no frame thickness, margins, tally size) | ANSWERED. Rule 9a (lines 275-313) places every part on the 74 by 76 board with x, y and size; the sums were re-run and hold (across 2+42+2+26+2 = 74; down 3+8+1+51+1+5+1+5+1 = 76; marks row 12+12+2 = 26 in a 26 seat, ending at y 60 above the frame's foot at 63; no two table parts overlap). Tuning Knobs (lines 1396-1410) restates the check as those sums, and AC-14 and AC-68 test it. See Recommended 2 for ranges that the sums refuse |
+| 2 | A raised hero cannot carry `no_acts` | ANSWERED. Edge Cases (lines 1222-1227) now says a raised hero shows no strap because Conditions ends every passing condition at Down; this agrees with conditions.md line 456-462 and AC-30 ends "no strap shows" |
+| 3 | Read marks against Creature roster's "words only" | ANSWERED. creature-roster-and-threat-reading.md rule 18 (line 436) and its UI row (line 1351) now say "Words, then condition marks" and cite HUD rule 30; ruling R12 stands |
+| 4 | Raised hero's studs stated two ways | ANSWERED. States 3 (line 867), Edge Cases (1222-1225), the Visual table (1473), AC-30 (1819-1824) and Open Questions (2086) all say: four studs at the start, formula 4 over `rise_time`. Worked: 4 x 2.0/3.0 = 2.67 gives 3 at 1.0 s; 4 x 1.0/3.0 = 1.33 gives 2 at 2.0 s; the edge case's 0.75, 1.5 and 2.25 s steps are exact boundaries |
+| 5 | AC-65 cannot pass or fail | ANSWERED. Split by ruling R14: AC-65 (line 1987) counts redraws and asks per frame on any machine; AC-70 (line 2007) holds `hud_frame_ms` and is marked ADVISORY until the reference machine is named. AC-65 does rest on a test hook that the Open Questions say is not yet decided; the document says it must be built with the HUD |
+
+All five answered. The first review's fourteen recommended items were also checked and are answered (frame_w fixed at 640; one shared `knock_gap`; prompt held to `reason_chars`, now 35, 35 x 1.4 = 49; rule 6 names the tall single message; rule 7 is a total ordered table; the "Always" exception is in rule 35; the yoke is flush right with its failure restated; Hits calls the HUD hard; Hero actions says "collar"; ranges 140-840 and 60-360; the Visual table says the plate stays after the knock; AC-47 includes immune and steadied; `lasting_cover_max` low end is 0.13).
+
+### Completeness: 8/8 sections present (workflow `full`)
+`gdd-structure-check.sh` prints PRESENT for Overview, Player Fantasy, Detailed Rules (as `## Detailed Design`), Formulas, Edge Cases, Dependencies, Tuning Knobs, Acceptance Criteria. None is empty. Also present: Visual/Audio, Game Feel, UI Requirements, Cross-References, Open Questions.
+
+### Dependency Graph
+- OK, files exist: heroes-and-party, hero-actions, conditions, interface-foundation, hits-damage-and-defence, creature-roster-and-threat-reading, creature-behaviour, game-flow, input-and-bindings, party-movement-and-camera, sound-playback-and-mix, combat-presentation-and-feedback, game-concept, systems-index.
+- Not yet written, correctly named as forward references: 5 Interaction, 28 Settings, 32 Hero menus, 33 Map, 41 Onboarding, 42 Accessibility options, 15 Rest shrines, defeat and return. `design/ux/hud.md` does not exist (the UX flag says it comes next).
+- Bidirectional: every written dependency names 30 in its own table (Hits calls it hard, as the HUD does; Creature behaviour, Input, Party movement, Sound, Game flow, Interface foundation, Creature roster, Combat presentation do too). The systems index row 30 now lists 6, 7, 8, 9, 10, 13, 29 and softly 1, 5, 12, 28, 36, as the document says (lines 1340-1344).
+- The Interactions table (lines 912-930) has no row for 12 Creature behaviour, which the Dependencies table lists (Nice-to-Have).
+
+### Registry Values
+Searched the whole document for the 42 HUD-owned registry entries (`plate_w` to `up_cue_auto`, formulas `hud_row_share` to `lasting_cover`) and for the external figures it restates (`edge_margin` 8, `min_target` 16, `message_lines_max` 3, `device_swap_time` 0.1, `arrive_time` 0.12, `rise_time` 3.0, `clock_steps` 4, `max_conditions_per_bearer` 12, `edge_run_top` 140, `edge_run_foot` 44, `edge_max` 4, `edge_hold` 0.6, `press_time` 0.06, hurt 50 and grave 25, `hero_name_max` 14, `ui_scale` 1.0-12.0). No value conflicts. Every HUD knob matches its registry value and safe range; the formula output ranges match (`hud_row_share` 0.39-0.64, `tube_level_px` 0-840, `windup_fill_px` 0-359, `hand_steps_left` 1-4, `slip_h` 16-148, `say_intrusion` 0-114). `knock_gap`'s registry note ("a knock or a jolt, shared") matches rule 16. Hero examples match their documents: Aldith 108 and Warden `stand_over` 0.25/1.5/1.0, Corm `hew` 1.1 wind-up and 1.8 recovery, Tobin 66 mana and `kindle` 8, the Fordbeast's stamp (the `loomer`'s `loom_stamp`, falling on all).
+
+### Required Before Implementation
+
+1. **Which announcements are a blow** (rule 16, lines 411-431; Interactions row 9, line 920; AC-27, line 1808; AC-69, line 2003). Rule 16 starts "When a strike lands on a hero, that hero's plate shows it ... the whole plate takes a knock" and ends "A loss of health with no blow behind it (a condition's tick, a fall) drops the tube ... It does not knock the plate". The only input named for a blow is "Strike resolved, with each hit's receiver and quality" (line 920). Hits, damage and defence rule 10 says a direct strike "is how harm with no blow behind it is done: a condition burning each second, a fall, a trap", rule 15 gives those quality solid, and rule 26 (ruling R24) announces "strike resolved" for them too, carrying the strike's shape and its reason word (`fall`, `poison`). So a poison burn each second and a fall arrive by the very announcement that rule 16 knocks on, and the HUD names no field that tells them apart; the reason word that R24 added for this is not mentioned anywhere in the HUD. One build knocks the plate each tick (AC-27 fails), another keys off "health changed" and never knocks (AC-25 fails for a hit). Related gaps: a trap's direct strike is neither said to be a blow nor not; and a hit that landed with harm 0 (immunity, Hits rule 18) has no stated outcome on a plate. Fix: in rule 16 and the Interactions row say the HUD reads each hit's strike shape and reason word as well as receiver and quality, and define a blow as a hit of a strike whose shape is a reach, a shot or a burst and whose harm taken is above 0; a hit of a direct strike (a condition's burn, a fall, a trap) is harm with no blow: tube, tide mark and hurt picture only, no knock. Add to AC-27 a fall of 6 m (no knock) and to AC-25 an immune hit (no tube change, no knock). No other document needs to change; if the owner wants a trap to knock, Hits would add a word to its reason list and the HUD's rule would name it.
+
+### Recommended Revisions
+
+1. **A reel is outside the shared gap** (rules 16, 17, 24; State 4; Edge Cases lines 1247-1251; knob `knock_gap`, line 1373). The document says a plate "never begins more than `flash_max` knocks and jolts together in a second; reels are held apart by `stagger_rest`". But a stagger starts a reel "from any state" and the gap counts only a "knock or a jolt". A knock at 0, a reel at 0.1, a knock at 0.44 and a jolt at 0.78 are four movements in a second against Interface foundation's `flash_max` 3. Fix: count a reel as a movement in the one gap (a blow or refusal within `knock_gap` of a reel's start moves nothing), and say that a reel itself is never refused; the worst case is then a knock, a reel and one more, 3 in a second. Add the case to AC-40.
+
+2. **Safe ranges that the load check refuses** (Tuning Knobs lines 1360, 1364, 1365, 1373, with the sums at 1396-1410). With the starting parts, across needs `plate_w` of at least 74, so 60 to 73 are "safe" yet refused; `mark_size` 13 to 16 and `marks_shown` 3 fail the marks-row sum (2 x 13 + 2 = 28 and 3 x 12 + 2 = 38 against a 26 seat; 12 + 34 + 2 + 16 = 64 against 63); and `knock_gap` 0.34 breaks "`knock_gap` >= 1 / `flash_max`" when `flash_max` is set to 1 or 2. AC-05 uses `plate_w` 60. Fix: give each of these a range "with the parts of rule 9a at their starting size" or state the range as the sums give it (`plate_w` 74-90, `mark_size` 12 unless the seat is widened, `knock_gap` the larger of 0.34 and 1 / `flash_max`), and keep AC-05's 60 as a formula case only, saying so.
+
+3. **The strap has no place** (rule 22 lines 507-512; rule 9a). "A leather strap across the seat" is a visible state with no size, angle or layer, and it overlaps the lozenge, studs and collar, so AC-14's "none overlaps another" cannot hold for it. Fix: add a row to 9a ("the strap: across the seat, 26 by 6, centred, over the seat's contents, the one part allowed to overlap") and let AC-14 name it.
+
+4. **"The shield's step"** (rule 37, line 761) is listed among the only movements, and defined nowhere; rule 25 says the sign "takes one knock with the plate". Fix: replace it with "the shield sign's knock, with its plate".
+
+5. **The steadied pin and the tag's width** (rule 30, lines 648-656; AC-71). The pin has no size or place, and no sum shows that a name, two 12-unit marks, the tally (2) and the pin fit `read_w_max` 200 beside the standing and hurt words at Largest, so the claim "all inside `read_w_max`" cannot be checked. Fix: give the pin a size (for example 12 by 12) and add a sum of the form name + words + 2 x `mark_size` + 2 + pin <= `read_w_max`, with rule 31's wrap as the stated outcome when it fails, as in Edge Cases line 1262.
+
+6. **Which side a jolt goes** (rule 24, line 537): "to one side and back" with no side. Two builds differ. Fix: "toward the centre of the row" (plates 1 and 2 right, 3 and 4 left) or "to the right, always".
+
+7. **Prompt length has no test** (rule 28, lines 608-610; AC-54, lines 1939-1941). Rule 28 holds prompts to `reason_chars`, 35, yet AC-54 measures only `act.refused.` sentences. Fix: add an Integration criterion in which every prompt that 5 Interaction supplies is measured, marked blocked on that system, or say in rule 28 that the limit is checked by 5 Interaction's own criteria.
+
+8. **The bare pause screen's form** (rule 7, lines 228-251; Game flow lines 271-278; ruling R37). The combat room's test of raising a hero is a "Draught for <name>" row on the pause screen, and the test is only useful with the four plates in view. The HUD shows plates under a panel and nothing under a sheet; Game flow and Interface foundation do not say which form the bare pause screen takes. Fix in Game flow (or system 35 when written): "the bare pause screen is a panel", and have the HUD's AC-10 use it as its panel case.
+
+### Specialist Disagreements
+None: no specialists were run (lean).
+
+### Nice-to-Have
+- Header line 8 (CD-GDD-ALIGN) still says "no separate reviewer has read this document"; two independent reviews now have. Update the line after this review.
+- The Interactions table (lines 912-930) lacks a row for 12 Creature behaviour, which Dependencies (line 1327) lists as soft.
+- AC-34 and AC-30 sit on exact boundaries (1.35 of 1.8 s gives exactly 3.0; 0.75 of 3.0 s gives exactly 1.0). A test that counts in whole milliseconds will not depend on rounding.
+- A Notice raised over Defeat's Watching phase makes the level Stopped (Game flow, line 313), so rule 7's row 2 ("Staged, whatever is on top") no longer applies and row 4 would show four Down plates. Probably wanted; say so in one line, or say that the level in force is that of the Defeat mode.
+- The formula 9 example counts "about 1,512" for three keys; a key on its tag has no stated size. One line in rule 34 would let AC-59 be exact.
+
+### Checks applied in place of the specialists
+- **Game design (Player Fantasy):** The design still delivers "four hands at the edge of my eye". The three moments trace to rules: Corm's brass near full (rules 19, 20), Wenna's one stud (21), Tobin's strap (22); the open valley (rules 5, 6, 35, with the clear middle and the aim mark only when aiming); the tag on the ford (rule 30). The added condition marks on the read do not break "one line and leaves". The tick for every change of who is up (R38) serves "the ear knows whose press is next". The one rule that serves building over the fantasy is the 12-unit marks cap (rule 27), already acknowledged.
+- **Systems (boundary values):** Formula 1: 252/640 to 408/640 gives 0.39 to 0.64 and the 0.5 cap refuses 0.54 (AC-06 checks 344/640). Formula 2: limit 1 gives 0 or full; 998 of 999 at 210 px gives 209; 1 of 999 gives 1; value above limit is excluded by Heroes and party; limit 3 gives 70 px a point. Formula 3: wind-up 0.1 at 30 fps shows 2 frames and never full; output 0 to `shape_px` - 1 matches the registry's 359. Formula 4: `time_left` 0.001 gives 1; `full_time` lengthened mid-recovery raises the count (AC-36 checks 2.8 s with 2.0 left gives 3); the four worked values and the raise values re-computed and agree. Formula 5: counts 0-12 give 0-3 shown and a tally. Formula 6: 12/18/24 line gaps give 16 to 148, matching the registry. Formula 7: re-computed all six table cells (say_top = 262 - slip_h; 0, 0, 0, 6, 0, 18) and the maximum 114 at slip 148; the one-line zero holds at the starting values, and is refused at load for `plate_h` 90 with `yoke_h` 16 as the document says. Formula 8: 52+52+2 = 106 fits, a third gives 160; a single slip of 148 shows whole and reaches y 156, the case rule 6 accepts. Formula 9: 24,440 / 230,400 = 0.106 and 29,624 / 230,400 = 0.129; with a 6,000 piece 0.155 is refused. No formula goes degenerate inside its stated ranges. The knock/reel count is Recommended 1.
+- **QA:** Of 72 criteria, 71 are independently testable as written; AC-70 is advisory by design. AC-27 and AC-25 depend on the answer to Required item 1. AC-14 cannot hold for the strap (Recommended 3). AC-54 leaves out prompts (Recommended 7). AC-65 counts work and needs the test hook the Open Questions leave to an architecture record. AC-31, 50, 67 and the Feel criteria are drawings or playtests, labelled as such. AC-15 and AC-58 are absence checks over a recording, which the document says.
+
+### Senior Verdict
+Not run in lean mode; the single reviewer's synthesis: this is a much firmer document than the one first reviewed. Every blocking item of the first review is answered in the text and in the neighbouring documents, and the arithmetic holds throughout. One real gap remains, and it is a short edit: rule 16 must say which of Hits' announcements are blows, now that Hits sends one for every harm. After it is fixed, and ideally the eight recommended items, the document should pass.
+
+### Scope Signal
+Rough scope signal: XL (producer should verify before sprint planning). 17 dependencies (7 hard), 9 formulas, 72 acceptance criteria, two additions to the kit, and two open architecture decisions (how the interface layer draws at screen resolution; the test hook that asks the HUD what it drew).
+
+### Verdict: NEEDS REVISION

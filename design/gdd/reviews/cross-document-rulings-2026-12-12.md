@@ -301,3 +301,130 @@ made of it.
 Where the registry gives a formula a longer name than its document does, the registry entry's
 notes say "Named `<name>` in its document". A document that cites another document's formula
 uses that document's own name: "formula 2, `edge`", not `attribute_edge`.
+
+# Rulings after the second reviews (2026-12-12)
+
+Each of the fourteen documents was reviewed a second time by a reviewer who had not written or
+revised it. The concept was approved. The other thirteen each came back NEEDS REVISION with one
+to four blocking items, 25 in all; every blocking item of the first reviews was found answered.
+Where a blocking item needed a decision, the coordinating agent ruled as below. Each stands
+until the owner overrules it. An item whose fix is a plain correction has no ruling here; the
+review logs carry it.
+
+## R45. The way a barring creature stands across (creature-roster-and-threat-reading, creature-behaviour, party-movement-and-camera)
+A creature is solid to the world, so it cannot stand in a way narrower than its body. Two
+widths are told apart. The *road* is the trodden strip, and `bar_road_width` (2.8 m) stays what
+it was for the check on data: a kind that `bars` must be wider than the road, twice its radius.
+The *clear way* is the open width between the walls, banks or drops at the creature's body. A
+barring creature may be placed only where the clear way is at least as wide as its body and
+less than its body plus `bar_gap`, 0.6 m (safe range 0.0 to 0.7 m; it must stay under the
+party's body, twice `body_radius`, 0.8 m). So the creature fits, and the party cannot pass on
+either side wherever the creature stands in the way. The `loomer`, 3.0 m across, bars a clear
+way of 3.0 m to under 3.6 m. `bar_gap` is Creature roster's knob.
+
+## R46. Creature bearers in the stat catalogue (heroes-and-party, creature-roster-and-threat-reading, creature-behaviour)
+Heroes and party gains two calls. "Add creature bearer" takes a kind's stat bases, as that
+kind's row in the roster gives them, and gives back a bearer. "Remove bearer" drops it with
+every modifier on it. Creature behaviour makes the first call when a creature is made and the
+second when its body is removed. For a creature bearer only "stat changed" is announced. Every
+call about health, mana, Down, standing or restoring is for heroes and refuses a creature
+bearer by name. Ruling R8 stands: the catalogue is keyed by stat name and bearer kind.
+
+## R47. Which bearers a condition can lie on (conditions)
+Every kind in the roster of conditions states its bearers: heroes, creatures, or both. A kind
+is "both" only where the documents already say what it does to a creature (Creature behaviour,
+rule 38, and this document's own modifiers). A modifier that names a hero's attribute bears on
+heroes only. Cursed lowers Fortune, an attribute, so in this roster it lies on heroes only; a
+curse on a creature waits for 11 Spells and schools. When Heroes and party refuses a modifier
+for any reason, not only a full bearer, the condition is not laid and the refusal is announced
+with its reason.
+
+## R48. A return has its own reason word (hits-damage-and-defence, combat-presentation-and-feedback)
+The harm of a return (Party movement and camera, rule 17) is a direct strike with the reason
+`return`. A fall's is `fall`. Combat presentation's hard landing plays for the reason `fall`
+only, so a return keeps "no sound of its own".
+
+## R49. What the HUD counts as a blow (hud)
+A blow is a hit of a reach, shot or burst strike whose harm taken is above 0. Only a blow knocks
+a plate. A hit of a direct strike (a poison burn, a fall, a return, a trap) moves the tube, the
+tide mark and the hurt picture and does not knock. A hit whose harm taken is 0 moves nothing on
+the plate; Combat presentation's hollow edge mark tells it (ruling R27).
+
+## R50. Walking down a drop does not depend on the frame (party-movement-and-camera)
+The walk of one step is cut into pieces no longer than `ground_probe_step`, 0.1 m (safe range
+0.05 to 0.2 m; a piece times the tangent of `max_slope` must stay under `step_height`). After
+each piece the body is set down on walkable ground found within `step_height` below its feet.
+If there is none, the body is in the air from that piece on. A sheer drop higher than
+`step_height` is therefore a fall at any speed and any frame rate, and a walkable slope is
+walked down at any speed.
+
+## R51. Safe ground on loading (party-movement-and-camera)
+A load restores the saved safe ground. Every other placing sets safe ground to the placed point.
+
+## R52. A second push (party-movement-and-camera, hits-damage-and-defence)
+Party movement's rule 15 stands: a new push replaces what is left of the old one only if it is
+at least as fast, and an equal push does replace. A slower one is ignored. Hits says the same.
+
+## R53. When a return happens and what the picture does (party-movement-and-camera)
+The rules stand: on the step the cause is met the body is placed on safe ground and the return
+is announced. The picture is dark on that frame and clears over `return_fade`, 0.15 s (safe
+range 0.0 to 0.5 s), at the new place. The party can move while it clears. There is no fade
+before the move, so there is no time in which the body is neither here nor there.
+
+## R54. A swap that would make a new clash (input-and-bindings)
+A swap is refused when it would give the moved action an input that another action already
+holds in any context the moved action lives in. The refusal names that other action. Nothing
+changes.
+
+## R55. Keys that type, in Text entry (input-and-bindings)
+In Text entry a key that types a character types it, whatever it is bound to. `confirm`, `back`
+and `delete` fire there only from keys that type nothing, and from the controller. Space is a
+typing key.
+
+## R56. What Capture takes, by kind of action (input-and-bindings)
+An action with two axes takes either one stick or four buttons, captured one direction at a
+time in the order up, down, left, right. Only `look` may take the mouse's movement. An action
+with one axis (`scroll`) takes the wheel or two buttons. A capture given up part-way leaves the
+old binding whole. Where the document's own tables say otherwise for one action, the document's
+table is kept and the general rule names the exception.
+
+## R57. AC-40 of Input and bindings
+The criterion is a count of frames (6). The 100 ms figure is ADVISORY until a reference machine
+is named (ruling R14).
+
+## R58. Defaults for a sound definition's limits (sound-playback-and-mix, combat-presentation-and-feedback)
+A definition may leave out its limits and its spreads. A missing `max_instances` is
+`default_max_instances`, 4 (safe range 1 to 8). A missing `min_gap` is `default_min_gap`,
+0.05 s (safe range 0 to 0.5 s). A missing spread is none. Combat presentation's "Sound's
+defaults hold" is then true.
+
+## R59. Who may set `pitch` and `from` on a request (sound-playback-and-mix)
+The limit is by definition, not by asker. A definition says whether it takes `pitch` and
+whether it takes `from`; the default is no. A request that sets one on a definition that does
+not take it is played without it and noted once. There is no owner field and no asker.
+
+## R60. The combat room has six modes (game-flow)
+Boot, Loading, Exploring, Pause, Defeat, and Notice, which Interface foundation adds at
+start-up (its rule 24). The stall notice and the offer after a failed load are Notices.
+
+## R61. Hero actions' "Up changed" row follows R38 (hero-actions)
+The tick plays on every change of who is up, the one after an act included, unless
+`up_cue_auto` is Off.
+
+## R62. The later of two acts in one frame (interface-foundation)
+It is dropped silently: no cue and no outcome. It is listed with the other silent cases of
+rule 44.
+
+## R63. Where a fresh `navigate` goes at the end of a list (interface-foundation)
+A named neighbour wins. Failing that, the nearest piece in that direction by formula 4. Only
+when neither gives a piece does a list wrap to its other end, and a grid to the far end of the
+same column or row. A repeat never wraps.
+
+## R64. A sleep that ends by time (creature-behaviour)
+When `asleep` ends with nothing else rousing the creature, it becomes Wary if it is away from
+home and Unaware if it is at home.
+
+## R65. The sound of a whiff, by look (combat-presentation-and-feedback)
+Each look's row names its whiff sound, `act.whiff.light` or `act.whiff.heavy`. A burst asks for
+`burst.fire` at its release whether or not it meets anything, and a burst that meets nothing
+adds no second sound. Ruling R34 stands for the rest: a spent shot plays only `shot.spent.*`.

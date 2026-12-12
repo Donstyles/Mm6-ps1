@@ -117,3 +117,98 @@ Rough scope signal: L (producer should verify before sprint planning). Six formu
 Five blocking items, all local and small; none asks for a design change. After items 1 to 5 are fixed and the Recommended items 1 to 3 are decided, the document is close to APPROVED. NOT ASSESSED does not apply: every section was read.
 
 Other documents asked to change: `design/registry/entities.yaml` (entries `hold_base` and `condition_time` `output_range`, if Recommended item 3 widens the ranges); `design/gdd/systems-index.md` (entry 10 wording, nice-to-have); `design/gdd/hud.md` and `design/gdd/combat-presentation-and-feedback.md` (only if Recommended item 1 gives the already-barred case a new answer word).
+
+
+## Review — 2026-12-12 (second review) — Verdict: NEEDS REVISION
+Review mode: lean · Workflow: full
+Scope signal: L
+Specialists: none (lean, one independent reviewer)
+Blocking items: 1 | Recommended: 8
+Summary: The five blocking items of the first review are all answered in the text and the arithmetic still checks out against the registry and the related documents (the revisions and the cross-document rulings R18, R31, R37 and R40 are carried in without contradiction). One new blocking item remains: the roster of rule 26 never states which bearers each kind is for, although rule 2 makes Bearers a required field and rule 5, Edge Cases and AC-05 act on it; Cursed is the case where two programmers would build different things. The fix is a column of data.
+Prior verdict resolved: Yes (5 of 5 blocking items answered)
+Findings:
+- [BLOCKING] Rule 26 roster (lines 585-599) with rule 2 (line 176) and rule 5 check 2 (line 230): "Bearers | Heroes, creatures or both" is a field of every row, but no roster row gives it, and the Modifiers field's "which bearers it is for" is given only for Hobbled and Weakened. Cursed ("Fortune -4 / -8 / -12, flat") is the case that bites: Fortune is an attribute on a hero (Heroes and party rule 4), but a creature has only a "Fortune edge" stat (Creature roster line 176), where -4 would be four edges, not one; Heroes and party rule 13 refuses a modifier on a stat the bearer does not have, and rule 11 here provides for no refusal but a full bearer.
+- [RECOMMENDED] Rule 11 (lines 322-324): "with itself as the source". Heroes and party rule 13 allows one modifier of each kind on each stat from one source, so two hobbled heroes (one on the party's `party_walk_speed` each; AC-30, Edge Cases lines 1022-1024) need distinct sources; say "this condition on this bearer".
+- [RECOMMENDED] Formula 3 output range (lines 803-804): "`tick_harm` 1 to 198 (99 at a ward of -100)" is wrong; it is 198 at a ward of -100 and 99 at a ward of 0 (AC-26 has it right).
+- [RECOMMENDED] Rule 5, check 1 (line 229): a comma list ending "or the kind carries `no_acts`, the bearer is a hero and no reach, shot or burst is behind the call"; the last three clauses are one condition and read as separate items. Write "the kind carries `no_acts` and the bearer is a hero and no reach, shot or burst is behind the call".
+- [RECOMMENDED] Player Fantasy (lines 87-89, 107-109): "you know what it is, who did it, what it is costing and when it will be over, without opening a menu" and "as a face, a mark and a sound, on a hero and on a creature alike". The plate shows two marks and a tally (HUD rule 27), who laid it is a message line at the moment of laying, the clock has four steps, and a creature has no plate (31's rule 42). Soften to what is delivered (what and about how long at a glance; who and the exact time on the hero sheet), or the criterion in Feel cannot be met by the design as written.
+- [RECOMMENDED] Yardstick (lines 898-904) and knobs `hero_bar_time_max` and `bar_rest` (lines 1130-1131): the table works only at the starting values; over the safe ranges (12 s and 3.0 s) the worst share is 80%, and a hero with `hold_mind` -50 is dazed for 7.5 s, not 5 (56%). Add a line giving the worst case over the knob ranges or couple the two ranges, since Player Fantasy says "Never helpless for long".
+- [RECOMMENDED] Rule 23 (lines 535-536) gives "-50 to 75" as fixed limits while Tuning Knobs make them `hold_min` and `hold_max` (lines 1127-1128, safe ranges -75 to -25 and 60 to 90); say "`hold_min` to `hold_max`" (AC-48 and AC-12 keep the starting values).
+- [RECOMMENDED] Acceptance Criteria: AC-02 (line 1401) checks that each kind "has figures", not the figures of rule 26; no criterion lays Hobbled on a creature (`move_speed`), Weakened on a creature (`might`), Blinded, Hushed or Cursed, so the roster's values can drift untested. Add one data-driven criterion that compares every figure of every kind with rule 26, and one that lays each kind on each bearer it is for.
+- [RECOMMENDED] Acceptance Criteria bundling, carried from the first review and not changed: AC-04 (lines 1412-1419), AC-33, AC-37 (1618-1628), AC-39, AC-45 and AC-50 each hold five or more outcomes under one checkbox. Split one per outcome.
+- [RECOMMENDED] Rule 16 table, "party rests" row (line 425) and rule 19 (line 472): the row says "Passing ones" without "on every hero"; rule 19 limits it to heroes. Creatures are not rested; say so in the table.
+- [NICE] Systems index entry 10 still reads "Lasting states" (carried from the first review; other document `design/gdd/systems-index.md`).
+- [NICE] The "Lenses" and "What the QA lens found" blocks are authoring notes inside the rules; the header's "Creative Director Review" is still a self-review.
+Reviewed-Content-Hash: design/gdd/conditions.md 81914657edae74751691c37d4d9009037cfb8003
+Reviewed-Content-Hash: design/registry/entities.yaml 9a6f4b5e603f003d2fc50e8dc80f173ca6184d05
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 26988edc854d7bf1b53aeaf10fa5693dd2c190f4
+Reviewed-Content-Hash: design/gdd/game-concept.md 9a4379a8afcadaa50d3f6ca6fee608c5a784ee26
+Reviewed-Content-Hash: design/gdd/heroes-and-party.md e7827fdccbf4d59ae4b0cd86c97977bb6a15e283
+Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 17d6434168d52c3ba0e196c30b243841207d1839
+Reviewed-Content-Hash: design/gdd/hud.md 7557e38eede892e4f8d9bcf376bbadb10f1d0d31
+Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md 9f5114cd3bc4415e8122168180ec9c483cadcec4
+Reviewed-Content-Hash: design/gdd/creature-behaviour.md 36e87ceb8b859c5934467609c48ef4575775a991
+Reviewed-Content-Hash: design/gdd/creature-roster-and-threat-reading.md 269e4611c4ed114d575d49c53c67a28a7cbfecc1
+Reviewed-Content-Hash: design/gdd/hero-actions.md 49b13121c9b5dbf6001f35485fa181bd19a19d3f
+
+### Full report (second review)
+
+## Design Review: Conditions
+Specialists consulted: none (lean, one independent reviewer). The three standing checks were applied by the reviewer: game design against the Player Fantasy, systems with boundary values in every formula, QA on every acceptance criterion.
+Re-review: Yes, prior verdict was NEEDS REVISION on 2026-12-12 (5 blocking items)
+Coverage: all 1,836 lines of `design/gdd/conditions.md` were read in ranges (Summary to Open Questions, every table). The freshness check said CHANGED for the target, the registry and every related file, so the full review was done. Related documents were read by section: Hits, damage and defence (rules 5, 6, 15 to 19, 26, 27), Heroes and party (rules 12 to 18), HUD (rules 11, 27), Combat presentation and feedback (rules 42 to 46), Creature behaviour (rules 21, 33, 38), Creature roster and threat reading (rule 14, stat rows), Hero actions (rules 18, 21, 24), the concept's Pillars 2 to 4, the registry entries for the ten kinds and the Formulas, and all rulings R1 to R44. Not read: Party movement and camera, Game flow, Interface foundation, Sound playback and mix and the art bible (checked only by the figures Conditions quotes from them, which the first review had matched); no part of the target was left unread.
+
+### First review's blocking items
+| # | Item | Status |
+|---|------|--------|
+| 1 | Player Fantasy: "Tobin has 30 health" | ANSWERED (line 94 now "Tobin has 36 health and the venom will take 24 of it"; matches Heroes and party rule 22 and Formula 3, lines 809-813) |
+| 2 | Rule 5 check 1 refused a carried kind at the limit | ANSWERED (line 229: "carries `max_conditions_per_bearer` (12) conditions and does not already carry this kind"; Edge Cases 951-953 and AC-04 agree) |
+| 3 | Rule 6 "only if that blow did real harm" | ANSWERED (lines 247-250: laid unless glanced, immune or taken down; "a solid blow of harm 0 ... lays it"; consistent with the AC preamble and Hits rule 17, where a strike of high harm 0 exists) |
+| 4 | Same-rank dose could push `clock_steps_left` to 5 | ANSWERED (rule 9 line 303 and Formula 4 lines 837-838 set `full_time` to `renewed_time`; Formula 6 lines 876-887 states "never more than `full_time`" and works the 37.2 s case; AC-47 lines 1694-1697 tests it; registry notes agree) |
+| 5 | AC-55 could not be passed or failed | ANSWERED (AC-55 lines 1747-1755 now counts calls and list growth with a test double; the time budget is AC-56, ADVISORY until the reference machine is named, as R14 asks) |
+
+### Completeness: 8/8 sections present (workflow `full`)
+`gdd-structure-check.sh`: PRESENT for Overview, Player Fantasy, Detailed Rules (as `## Detailed Design`), Formulas, Edge Cases, Dependencies, Tuning Knobs, Acceptance Criteria; no ABSENT, no PLACEHOLDER. Each holds real content. Visual/Audio, Game Feel, UI Requirements, Cross-References and Open Questions are also present.
+
+### Dependency Graph
+- ok heroes-and-party.md, hits-damage-and-defence.md, game-flow.md, party-movement-and-camera.md, interface-foundation.md, sound-playback-and-mix.md, hero-actions.md, creature-behaviour.md, creature-roster-and-threat-reading.md, hud.md, combat-presentation-and-feedback.md: all exist and cite this document (R15: the thirteen written documents each have a row or a citation).
+- not found, and marked "not yet written" in the text: 11 Spells and schools, 15 Rest shrines, defeat and return, 22 Items, equipment and inventory, 24 Attrition and supplies, 26 World state, 27 Save and load, 32 Hero menus, 47 Creature population.
+- Dependencies line 1087 counts five dependencies and eight dependents, and the table lists exactly those.
+
+### Registry Values
+Searched the whole document for the ten `condition_*` names, `hold_base`, `condition_time`, `condition_total_harm`, `renewed_time`, `cure_reaches`, `clock_steps_left`, `hold_per_edge`, `hold_max`, `hold_min`, `min_condition_time`, `hero_bar_time_max`, `bar_rest`, `tick_default`, `clock_steps`, `max_conditions_per_bearer`, `max_condition_modifiers`, `venom`, `keenness`, `walk_speed` and `stagger_rest`: 114 lines printed, all checked. No conflict. Roster times, ranks, cure words, weights and tiers match the ten registry entries; the formula ranges now match the registry's revised ranges ([-24, 176], [0.5, 1050.0], [0, 207900], [1, 8]); `bar_rest` 6.0, `hero_bar_time_max` 8.0, `min_condition_time` 1.0, `tick_default` 3.0, `max_conditions_per_bearer` 12, `clock_steps` 4 agree. Cross-document: `lean_per_edge` 4 and `fortune_lean` 2 (Cursed's "each 4 points is one point of edge, which is 2 on the lean"), `glance_line` 20 and `telling_line` 95 (Afraid's range note), `lean_limit` 40 (Blinded's) all agree with Hits. Worked examples recomputed and correct: formula 1 table, 33.8 and 38.2 s, 7/22/60 and 8/24/64, shares 6/20/56 and 22/67 per cent, 11.3 s, 30.7 s, 86 health, steps 4/3/2/1/1 and 4 for the 37.2 s case, yardstick 45% and 57%.
+
+### Required Before Implementation
+1. **Rule 26 roster, lines 585-599 (with rule 2 line 176; rule 5 check 2 line 230; Edge Cases line 933; AC-05).** Rule 2 makes "Bearers: Heroes, creatures or both" a field of every row and gives it no default. None of the ten roster rows states it, and "which bearers it is for" on each modifier is stated only for Hobbled ("Hero: ... Creature: ...") and Weakened. Check 2 answers `cannot bear` for a bearer that is not one of the kind's bearers, so the answer for every kind on every bearer depends on a value the document does not give. The case that splits implementations is Cursed, "Fortune -4 / -8 / -12, flat": a hero has the attribute Fortune (Heroes and party rule 4), a creature has only a "Fortune edge" stat (Creature roster, stat rows, line 176), so a flat -4 on it is four points of edge, not one, and Heroes and party rule 13 refuses a modifier on a stat the bearer does not have, for which rule 11 here says nothing (it covers only a full bearer). Fix: add a Bearers column to the roster (for example Poisoned, Hobbled, Dazed, Asleep, Afraid, Weakened, Blinded, Hushed, Fevered: both; Cursed: heroes only, or give the creature figure in edge points) and, for rows with different stats per bearer, the stat for each; add to rule 11 "if Heroes and party refuses a modifier for any reason, the condition is still laid without it and the refusal is reported". Add the column to the registry entries only if the coordinating agent wants it there (`design/registry/entities.yaml`, the ten `condition_*` entries, a `bearers` field).
+
+### Recommended Revisions
+1. **Rule 11, lines 322-324 and Edge Cases 1022-1024.** "with itself as the source": Heroes and party rule 13 keeps one modifier of each kind per stat per source, so a Hobbled on Aldith and one on Corm, both on the party's `party_walk_speed`, must have different sources or the second replaces the first and AC-30 fails. Fix: "the source is this condition on this bearer (kind and bearer), so that two hobbled heroes hold two modifiers".
+2. **Formula 3 Output Range, lines 803-804.** "`tick_harm` 1 to 198 (99 at a ward of -100)": it is 198 at -100 and 99 at 0. Fix the parenthetical.
+3. **Rule 5, check 1, line 229.** The last three clauses ("the kind carries `no_acts`, the bearer is a hero and no reach, shot or burst is behind the call") are one condition; join them with "and".
+4. **Player Fantasy, lines 87-89 and 107-109.** The promise to know "who did it, what it is costing and when it will be over, without opening a menu", and a mark on a creature, are not what the HUD (two marks and a tally; a four-step clock) and Combat presentation (nothing over a creature; marks on the read tag only while looked at) deliver. Fix: promise what the plate shows (what and about how long, at a glance) and put who and the exact time on the hero sheet; say "on a hero's plate and a creature's body and read tag".
+5. **Yardstick lines 898-904; knobs lines 1130-1131.** Worked only at the starting values. Over the safe ranges `hero_bar_time_max` 12 and `bar_rest` 3 give 80%; a hero with `hold_mind` -50 is dazed for 7.5 s (56%). Fix: add the worst case over the ranges to the yardstick or couple the ranges. The creature side is held by Creature roster rule 14 (one barring creature per pack, a rest of 8 s or more), which should be cited here.
+6. **Rule 23, lines 535-536.** Fixed "-50 to 75" against knobs `hold_min` and `hold_max`; write the limits as the knobs.
+7. **Acceptance Criteria.** AC-02 does not check the roster's figures; Hobbled on a creature, Weakened on a creature, Blinded, Hushed and Cursed have no criterion; AC-04, AC-33, AC-37, AC-39, AC-45 and AC-50 bundle five or more outcomes. Fix: one data-driven criterion that compares every figure with rule 26 and one that lays each kind on each bearer it is for; split the bundles.
+8. **Rule 16 table, line 425, and rule 19.** "The party rests: Passing ones" does not say heroes only; creatures are not rested. Say so in the table.
+
+### Specialist Disagreements
+None. One reviewer.
+
+### Nice-to-Have
+- Systems index entry 10 "Lasting states" (other document: `design/gdd/systems-index.md`).
+- Move the "Lenses" and "QA lens found" authoring notes out of the rules; a real creative-director pass is still unrecorded (header line 8).
+- Tuning Knobs `hold_min` "Too low" says "twice their time"; at -75 it is 1.75 times.
+
+### Specialist-check summary (lean mode)
+- **Game design, Player Fantasy delivery.** The rules deliver the two moments: Tobin's strong poison is 12 ticks of 2 = 24 of his 36; the roar that dazes Corm is a burst, which rule 15 allows, with a tell of 1.2 s or more (Creature roster rule 14). "No hidden roll" now names the quality roll as the only chance. Gap: the plate's two marks and four-step clock deliver "what and about how long", not "who did it" or "when" in seconds (Recommended 4).
+- **Systems, boundary values.** Formula 1: edge -3 to 22 times 3 to 8 gives -24 to 176, held by the stat. Formula 2: hold 75 on 1.0 s gives 0.3, raised to `min_condition_time`; hold -50 on 600 s gives 900; -75 gives 1050; hero cap applies after hold. Formula 3: time under a tick gives 0 ticks; ward 90 on harm 4 gives 1; ward -100 on 99 gives 198; tick is at least 1.0. Formula 4: `renewed_time` never below `time_left`, and `full_time` follows it. Formula 6: `time_left` never exceeds `full_time` now, so 1 to `clock_steps`; `full_time` at least 0.5. Formula 5: boolean. Yardstick: 80% at the ends of the two knobs (Recommended 5). The 1 ms allowance in rule 24 holds AC-22 and AC-58.
+- **QA, independent testability.** 59 criteria; all can be passed or failed with their stated set-up (AC-55 now counts calls; AC-56 is ADVISORY). Arithmetic in AC-03, 12, 13, 14, 17, 18, 19, 22, 25, 26, 30, 33, 34, 44, 46, 47, 50, 57 and 58 recomputed and correct. Gaps are in Recommended 7.
+
+### Scope Signal
+Rough scope signal: L (producer should verify before sprint planning). Six formulas, a closed table of ten kinds, nineteen listed relations, a save record and an announcement surface used by HUD and Combat presentation. No new ADR is required.
+
+### Verdict: NEEDS REVISION
+One blocking item, a missing column of data, not a design change. With the Bearers column added and rule 11's refusal wording widened, the document has no blocking item left. Every section was read, so NOT ASSESSED does not apply.
+
+Other documents asked to change: none required. Optional: `design/registry/entities.yaml` (a `bearers` field on the ten `condition_*` entries, if the coordinating agent adds one); `design/gdd/systems-index.md` (entry 10 wording, nice-to-have).

@@ -148,3 +148,121 @@ Rough scope signal: XL (producer should verify before sprint planning). Eight fo
 ### Verdict: NEEDS REVISION
 
 Related documents read for facts, by section: hits-damage-and-defence.md (rules 2 to 9, 14, 16, 21 to 23, 27; formulas 1 and 7; the pack question), conditions.md (rules 5, 6, 13 to 15, 21, 26; Open Questions on open), party-movement-and-camera.md (rules 1, 4, 7, 14, 15, 21, 22), game-flow.md (rules 5, 7, 14; `max_world_step`; Dependencies), heroes-and-party.md (rules 12 to 16; Dependencies), hero-actions.md (rules 17, 28, 31; Dependencies), creature-roster-and-threat-reading.md (rules 1 and 25 and the fourth kind; Dependencies), combat-presentation-and-feedback.md (rules 10 and 11), game-concept.md (Pillars 2 and 4, anti-pillars, MVP step 1), systems-index.md (row 12, the checklist, the MVP note), hud.md (Dependencies), and the registry entries listed above. Not read: art-bible.md, sound-playback-and-mix.md (cited, not checked); the cross-references to their rule numbers are unverified.
+
+## Review — 2026-12-12 — Verdict: NEEDS REVISION
+Review mode: lean · Workflow: full
+Scope signal: XL
+Specialists: none (lean, one independent reviewer)
+Blocking items: 1 | Recommended: 7
+Summary: All five blocking items of the first review are answered in the text, and the figures, the registry and the rulings R4, R18, R26, R36, R40 and R43 agree with the document. One state question is still without an outcome: a creature that carries `asleep` is moved to Unaware wherever it is, and when the sleep runs out by time (8 to 16 s) with nothing else carried, no row sends it home or anywhere else, so it stays Unaware and open where it fell asleep. The rest is stale wording about the index and a few table and wording slips.
+Prior verdict resolved: Yes (5 of 5)
+Findings:
+- [BLOCKING] States and Transitions 1, Unaware row (line 847), with rules 13 and 38: a creature put to sleep away from home has no outcome when the sleep ends by time; it stays Unaware (open, "stands at home") where it is and never goes home
+- [RECOMMENDED] Interactions (lines 893-895) and Dependencies asterisks: "Systems marked * are not listed against this one in the systems index today"; the index row 12 now lists 6, 7 and 8 and rows 13, 30 and 31 list 12
+- [RECOMMENDED] Edge Cases, "The feet" (lines 1382-1383): "it walks at 0.5 m/s" hard-codes the starting value of the knob `creature_speed_min` (0.2 to 1.5)
+- [RECOMMENDED] States and Transitions 1 (lines 853-856): the paragraph "Asleep and afraid together" sits between table rows, so the Dead row falls outside the table
+- [RECOMMENDED] Rules 5 to 7 and Edge Cases (line 1324): Returning "does not see or hear" is in rule 18 only; the table of senses and the cry edge case do not list a Returning creature
+- [RECOMMENDED] States and Transitions 1: Unaware's entry lists "gains `asleep`, from any living mind", but the Hunting, Wary and Returning exit columns do not list it, and AC-23 checks every change against that table
+- [RECOMMENDED] Visual/Audio Requirements (lines 1646-1649): "Sound playback and mix's exception for Tell sounds" is the wording R20/R25 replaced (`follows_world_speed`, wind-up sounds of creatures and heroes)
+- [RECOMMENDED] AC-75 and Open Questions (line 2466): the bounds still come from a script not kept in the repository (carried from the first review)
+Reviewed-Content-Hash: design/gdd/creature-behaviour.md 36e87ceb8b859c5934467609c48ef4575775a991
+Reviewed-Content-Hash: design/registry/entities.yaml 9a6f4b5e603f003d2fc50e8dc80f173ca6184d05
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 26988edc854d7bf1b53aeaf10fa5693dd2c190f4
+Reviewed-Content-Hash: design/gdd/game-concept.md 9a4379a8afcadaa50d3f6ca6fee608c5a784ee26
+Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 17d6434168d52c3ba0e196c30b243841207d1839
+Reviewed-Content-Hash: design/gdd/conditions.md 81914657edae74751691c37d4d9009037cfb8003
+Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md 3f8530d7af7f5d4a09c8df5d0d02aa59235ae910
+Reviewed-Content-Hash: design/gdd/game-flow.md c5c7db758295ca2ff67d99b7bfe5b9fcfc358094
+Reviewed-Content-Hash: design/gdd/heroes-and-party.md e7827fdccbf4d59ae4b0cd86c97977bb6a15e283
+Reviewed-Content-Hash: design/gdd/hero-actions.md 49b13121c9b5dbf6001f35485fa181bd19a19d3f
+Reviewed-Content-Hash: design/gdd/creature-roster-and-threat-reading.md 269e4611c4ed114d575d49c53c67a28a7cbfecc1
+Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md 9f5114cd3bc4415e8122168180ec9c483cadcec4
+Reviewed-Content-Hash: design/gdd/sound-playback-and-mix.md 2ec50f9eb1d03ddb7649670a55eaa0037f4e9c25
+Reviewed-Content-Hash: design/gdd/systems-index.md d011c908a94048761cd154164b4d7008b8958317
+Reviewed-Content-Hash: design/gdd/hud.md 7557e38eede892e4f8d9bcf376bbadb10f1d0d31
+
+### Full report (second review)
+
+## Design Review: Creature Behaviour
+Specialists consulted: none (lean, one independent reviewer). The three standing checks were applied by the reviewer: game design (does the design deliver the Player Fantasy), systems (boundary values in every formula), QA (is each criterion independently testable).
+Re-review: Yes — prior verdict was NEEDS REVISION on 2026-12-12
+
+The freshness check printed CHANGED for the target, the registry and every stamped related document, so the full review was done. All 2,469 lines of the target were read in ranges: header and Summary, Overview, Player Fantasy, rules 1 to 42, States and Transitions 1 to 4, Interactions, formulas 1 to 8 and the three yardsticks, Loops, Edge Cases, Dependencies, Tuning Knobs, Visual/Audio Requirements, Game Feel, UI Requirements, Cross-References, AC-01 to AC-84 (AC-41 withdrawn), the qa-lead note and Open Questions. Nothing was left unread in the target.
+
+### Completeness: 8/8 sections present (all REQUIRED at workflow `full`)
+`gdd-structure-check.sh` reports Overview, Player Fantasy, Detailed Rules (as `Detailed Design`), Formulas, Edge Cases, Dependencies, Tuning Knobs and Acceptance Criteria PRESENT; no ABSENT or PLACEHOLDER. No section is an empty heading. Visual/Audio Requirements, Game Feel, UI Requirements and Cross-References are also present.
+
+### Dependency Graph
+- ✓ party-movement-and-camera.md (2), hits-damage-and-defence.md (9), conditions.md (10), game-flow.md (6), heroes-and-party.md (7), hero-actions.md (8): exist, and each names 12 in its Dependencies (checked by grep)
+- ✓ creature-roster-and-threat-reading.md (13), hud.md (30), combat-presentation-and-feedback.md (31): exist; the document now says so (the first review's stale "not yet written" is fixed in Dependencies and Cross-References)
+- ✓ sound-playback-and-mix.md (36), design/art/art-bible.md, docs/engine-reference/godot/modules/navigation.md: exist
+- ✗ 17 Villain encounters, 3 World structure and area loading, 26 World state and object identity, 46 Set-piece stealth, 47 Creature population: NOT FOUND, declared as not yet written
+- The systems index row 12 lists 2, 6, 7, 9, 10, 8 (soft) and 3 (second pass); rows 13, 30 and 31 list 12. The document's Interactions legend still says the starred systems are not listed (Recommended 1).
+
+### Registry Values
+The registry has 361 entries. Search: the entry names and numeric keys the document carries (the three profiles and five acts, `stagger_rest`, `bar_rest`, `safe_fall`, `fall_pct_start`, `fall_double_m`, `fall_pct_max`, `walk_speed_base`, `back_factor`, `careful_factor`, `body_radius`, `eye_height`, `step_height`, `shove_delay`, `shove_factor`, `max_world_step`, `think_interval`, and every knob of the Tuning Knobs table): 186 lines printed. Every profile and act figure in rule 42, the formula examples and the criteria matches the registry (body, speed, turn, sight, hearing, cry, keep band, leash, push share, reel time; band, tell, lock, lunge, shape, recovery, open, whiff scale, rest). Every knob's starting value and safe range matches (checked 21 by name, the rest by the first review's list). Restated foreign values match their owners: 1.5 s `stagger_rest`, 6 s `bar_rest`, 0.4 `careful_factor`, 0.75 `back_factor`, 0.4 m body, 1.6 m eye, 0.4 m step, 0.25 s and 0.35 shove, `max_world_step` 0.10 s with safe range 0.05 to 0.20 (R4), and the fall curve (5% start, doubling each 2.5 m, past 3.0 m: AC-62's 20, 10 and none for 8.0, 5.5 and 3.0 m re-derived). The registry's `act_plod_charge` note now says 0.5 m. No conflict. Registry formula entries `heard`, `notice_time`, `aim_point`, `slot_angle`, `safe_dist`, `recovery_now`, `slide_dist` and `may_begin` agree with the document's expressions.
+
+### Required Before Implementation
+
+1. **States and Transitions 1, Unaware row (line 847), with rule 13 (lines 337-341) and rule 38, `asleep` row (line 710): nothing says what a creature does when its sleep ends by time.** The Unaware entry reads "the creature gains `asleep`, from any living mind", so a Hunting, Returning or Fleeing creature put to sleep becomes Unaware where it lies ("Asleep, it stands where it fell asleep"). Asleep lasts 8, 12 or 16 s on a creature (Conditions, roster, line 593) and ends early only by harm or rest. When it ends with no `afraid` carried, the only exits listed for Unaware are: the meter rises, harm, `afraid`, and "`asleep` ends while it carries `afraid`". So the creature is left Unaware, open (rule 33, "Its mind is Unaware") and away from home, with rule 13 saying it "stands at home, facing as placed". Wary's route home (Returning after `stay_wary`) is never reached. One programmer will walk it home; another will leave it standing. It also re-opens what rule 18 closes: a creature put to sleep while Returning, or after a chase, stays open to a telling blow for as long as nobody comes near. Fix: add to the Unaware exit column and to rule 38's `asleep` row: "`asleep` ends with nothing else to rouse it: Wary if it is away from home (empty meter, so Returning after `stay_wary`), Unaware if at home". Add one criterion to AC-63: a Hunting `plodder` 10 m from home is laid Asleep for 8 s; 8 s later it is Wary, 20 s after that Returning, and it is not open while Wary.
+
+### Recommended Revisions
+
+1. **Interactions (lines 893-895), Dependencies (lines 1468-1472) and the starred rows.** "Systems marked * are not listed against this one in the systems index today". The index row 12 now lists 6, 7 and 8, and rows 13, 30 and 31 list 12; HUD marks it with a star of its own. Drop the stars on 6, 7, 8 and 30 and reword the legend to name only what the index still lacks (36, which is "neither depends").
+2. **Edge Cases, "The feet" (lines 1382-1383).** "If Hobbled would take a creature's speed below `creature_speed_min`: it walks at 0.5 m/s." The knob runs 0.2 to 1.5 and AC-34 itself sets it to 0.2. Say "walks at `creature_speed_min`".
+3. **States and Transitions 1 (lines 853-856).** The paragraph "Asleep and afraid together" is placed between the Fleeing row and the Dead row, so the Dead row (line 856) is outside the table when rendered. Move the paragraph under the table.
+4. **Rules 5 to 7 and Edge Cases (line 1324).** Rule 18: "While Returning it does not see or hear". Rule 5's table lists `blind` and `asleep` as what stops sight and hearing, not Returning, and rules 6 and 7 say "a creature that is not asleep hears". Add Returning to the table and to rules 6 and 7, and to the cry edge case ("asleep, Fleeing, Returning or already Hunting"); rule 11 already excludes it by naming Unaware and Wary only.
+5. **States and Transitions 1.** Unaware's entry names "gains `asleep`, from any living mind", but the exit columns of Hunting, Wary and Returning omit "`asleep` gained (to Unaware)" (Fleeing has it). AC-23 tests every change against this table. List it in each.
+6. **Visual/Audio Requirements (lines 1646-1649).** "Sound playback and mix's exception for Tell sounds" is the wording R20 widened and R25 replaced: Sound's rule 8 reads the field `follows_world_speed`, which Combat presentation's rule 46 sets to yes on `<kind>.<act>.windup` and `tell.crest`. Name the field.
+7. **AC-75 and Open Questions (line 2466).** The bound "at most two bites and at most two stones" and the note that the criterion allows one more bite than the script found rest on a script not in the repository. Keep the script under `tests/` with the criterion (carried from the first review, still open).
+
+### Specialist Disagreements
+None; lean mode ran no specialists. The reviewer left the owner's ten decisions (Open Questions, first ten rows) alone, and the document's four standing concerns (patience beating nerve, the `plodder` costing shooters nothing, retreat from a fast strong creature resting on 13, the pose promise resting on 13 and 31), which are real and are rightly left to the combat room.
+
+### Standing checks
+
+**Game design (does it deliver the Player Fantasy).** Yes. The first moment now reads "as the club comes down on bare ground they press for Corm's great blow and step in", which the yardstick supports: `hew` winds up 1.1 s into a whiff opening of 1.5 s (AC-74's last clause). The second moment follows from rules 16, 17 and formula 5 and AC-75. "Blows from a pack are released one after another" is now stated as releases, with the arrival overlap accepted and recorded in Open Questions. The "never hidden cleverness" list holds: nothing is rolled, a cry carries only what the crier sensed. The one place the fantasy leaks is Required 1: a woken creature left standing open away from home.
+
+**Systems (boundary values in every formula).**
+- Formula 1: speed 0 gives noise 0; `loud_speed` at least 2 so no division by zero; `hear_blocked` 0 and 1 behave; `loud_event` forces 1. No degenerate output.
+- Formula 2: `notice_near` is now held to `notice_far` (data check, variable row, AC-83); equal values give a constant time; `sense_range` is the larger of the two senses and is never 0; at `flat_distance` = `sense_range` the time is `notice_far`. Re-derived: 1.6, 0.8, 0.4, 0.4 s (AC-16); meter 0.356 (AC-17); 3rd and 6th think (AC-18); 2nd think (AC-82). No degenerate output.
+- Formula 3: lead 0, standing party, flat distance 0 give the party's own place; flight is finite (`shot_speed` at least 5); 4.23 and 2.11 m re-derived.
+- Formula 4: `min(1, …)` holds 180°; `ring_r` at least 0.5; 33.5°, 14.0°, 26.7° and 180° re-derived.
+- Formula 5: 0.4 to 263.5 m (200 + 3 + 60 + 0.5); the three examples re-derived; the claim that no act can begin beyond the line is qualified by the push and lunge edge case.
+- Formula 6: `open` equal to `recovery` leaves no guarded part; whiff scale 1 is caught by `open_whiff_min`; every stand-in passes that check (smash 1.5, charge 2.1, bite 0.75, club 1.2, shot 0.8).
+- Formula 7: share 0 moves nothing; 1.2 m at 8 m/s and share 1; 0.135, 0.36, 0.45 m re-derived.
+- Formula 8: gap 0 leaves the count; count 1 gives one tell; the worked example and AC-47 re-derived.
+- Yardsticks: opening-against-wind-up table, feet table (charge 5.6, 1.25 and 2.0 m; bite 0.07 and 0.57 m; smash 2.2 m) and getting-away table (+0.75, +2.0, −0.25, +1.0, −2.25, −1.0; 6.6 and 6.7 s) all re-derived. No contradiction.
+- States: the hand and act tables now agree on a broken act (Free or Recovering, then Resting). The mind table lacks the sleep-ends outcome (Required 1).
+
+**QA (is each criterion independently testable).** AC-01 to AC-84 name inputs and outputs, use binary-exact boundaries, and the re-derived figures come out as written (AC-04, 16 to 18, 28, 34, 38, 47, 50, 51, 53, 54, 55, 61, 62, 65, 71 to 74, 82, 83). The three criteria the first review found untestable are fixed (AC-41 withdrawn to 47, Feel criteria carry a tester count, AC-56 and AC-59 now cover the sleeper and the broken act). Remaining: AC-75's bound (Recommended 7); Feel criteria 4 and 5 count no testers (nice-to-have); AC-78 to AC-80 wait for 13 and 31, as stated. No criterion is untestable as written.
+
+### First review's blocking items
+
+| # | First review's blocking item | Status |
+|---|------------------------------|--------|
+| 1 | Formula 2: clamp inverted when `notice_near` exceeds `notice_far` | ANSWERED. Formula 2 variable row (line 983) holds `notice_near` to `notice_far` and reports it; Output Range (987-989) says equal values give one figure; Tuning Knobs (1519) reads "0.2 to `notice_far`, at most 1.0"; AC-83 tests 1.0 against 0.5; registry `notice_near` note agrees |
+| 2 | Formula 2 against the edge case: which sense sets `notice_time` | ANSWERED. Rule 9 (289-290), formula 2 `sense_range` row (982) and boundary text (1001-1005), the edge case (1310-1312) and AC-82 (hear_reach above sight_range) all say the larger sense, so the shorter time; registry note agrees |
+| 3 | `no_acts` row against rule 33 and AC-56: a sleeper is both open and not open | ANSWERED. Rule 33 (637-639), rule 38 `no_acts` row (708) "not open on account of the mark; rule 33's other reasons still apply", AC-56 (2191-2192) "`no_acts` alone" and "`asleep`, and so `no_acts` too: yes" |
+| 4 | Rule 19 against rule 38 and States 1: asleep and afraid together | ANSWERED. Rule 19 (387-394) and rule 38 rows (710-711): `asleep` wins, Fleeing when the sleep ends; States 1 entries and exits (847, 851-855); AC-63 (2254-2257). The Dead-row layout slip in that edit is Recommended 3 |
+| 5 | Rule 34 and States 4: the act after a break by `no_acts`, `asleep` or a fall | ANSWERED. Rule 34 table and paragraph (651-659): the act rests for its `rest`; hand table (865-866) and act table (887-888) agree; AC-59 (2209-2213) checks Resting and 10 s |
+
+5 of 5 answered.
+
+### Nice-to-Have
+- Rule 19 "cornered" is a condition of Fleeing but is not in the mind table or in the announcement list (rule 39), so the developer overlay (AC-81) cannot show it. Add a clause to "Mind changed" or a "Cornered" announcement.
+- Feel criteria 4 and 5 ("No tester reports"; "A tester who decides to leave") do not say how many testers; state "five testers" once above the list.
+- A Wary creature that is in the open part of a recovery is open by rule 33, while rule 12's table says Wary is "No"; add "except by rule 33" to the Wary and Returning cells.
+
+### Senior Verdict
+No creative-director agent was run (lean mode). The reviewer's synthesis: the revision answered every blocking item of the first review, and the document is unusually well worked in figures that all re-derive. One state question of the same kind as those fixed is still open (what a creature does when its sleep runs out); it is one sentence in two places and one criterion. After that, the document is ready, and the seven recommended items are wording and layout.
+
+### Scope Signal
+Rough scope signal: XL (producer should verify before sprint planning). Eight formulas; six hard dependencies (2, 6, 7, 9, 10, 13) plus four readers; four state machines; a perception, path and turn-scheduling layer needing at least two ADRs (navigation of differently sized bodies; the think scheduler and the turn book). Unchanged from the first review.
+
+### Verdict: NEEDS REVISION
+
+Related documents read for facts, by section: hits-damage-and-defence.md (rules 16 and 27, formula 7 and its registry curve, the pack question), conditions.md (rules 5, 6, 14, 15, 26 and the Asleep row, AC-33), party-movement-and-camera.md (rules 1, 4, 7, 11, 14, 21, 22), game-flow.md (rules 5, 7, 11b, 14, `max_world_step` and its knob rows), heroes-and-party.md (rules 12 to 16 and Dependencies), hero-actions.md (rules 12, 17, 28, 31 and Dependencies), creature-roster-and-threat-reading.md (Dependencies, the profile fields, `never_open`, `bars`, `alone`), combat-presentation-and-feedback.md (rules 10 and 11, Dependencies), sound-playback-and-mix.md (rule 8 and `follows_world_speed`, by grep), systems-index.md (row 12, rows 13, 30, 31, the checklist), hud.md (Dependencies), game-concept.md (Pillars 2 and 4), the rulings file (R1 to R44), and the registry entries listed above. Not read: art-bible.md and navigation.md (cited by the document, existence only; their rule numbers are unverified).
+
+Asks of other documents: none.

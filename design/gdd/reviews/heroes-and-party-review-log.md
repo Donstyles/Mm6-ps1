@@ -145,3 +145,119 @@ Rough scope signal: XL (producer should verify before sprint planning). Fourteen
 - The Hits, Conditions, HUD, Combat presentation, Creature roster and Hero actions documents were read only at the rules this document cites and the sections found by search; they were not reviewed.
 
 ### Verdict: NEEDS REVISION
+
+## Review — 2026-12-12 — Verdict: NEEDS REVISION
+Review mode: lean · Workflow: full
+Scope signal: XL
+Specialists: none (lean, one independent reviewer)
+Blocking items: 1 | Recommended: 9
+Summary: A second independent read of the revised document (1,419 lines, read in full). All six blocking items of the first review are answered in the text and in the criteria, and the arithmetic, registry values and cross-citations still hold. One new blocking problem remains at the seam with creatures: rule 12 says the bearers are "the four heroes and the party itself" while rule 13, the catalogue key (ruling R8), AC-14 and AC-27 put creature bearers into this system, and nothing says how a creature bearer is created or dropped. The rest are wording and set-up gaps in criteria.
+Prior verdict resolved: Yes (6 of 6 blocking items answered)
+Findings:
+- [BLOCKING] Core Rules, rule 12 (lines 320-325) against rule 13 (332), AC-14 (1276-1278), AC-27 (1366-1375), Open Questions (1415): creature bearers are used and never defined (no call to make or drop one, no stat bases, no announcements), and the same document says its bearers are only heroes and the party.
+- [RECOMMENDED] AC-07 (1229-1230): the -500 and +900 steps give 1 and 999 only at Grit 99 and only if the -500 is gone; setup not stated.
+- [RECOMMENDED] AC-24 (1344-1350): "half health" is not a number; the announcements for slots 1 and 2 are listed incompletely.
+- [RECOMMENDED] Rules 5 and 21, States table (456-458): "raise natural", "restore hero" and "restore party" while Building have no stated outcome.
+- [RECOMMENDED] Rule 13 and formula 1 (335, 542-548): whether percent and flat values are whole is not said; the half-step guarantee holds for step 0.01 only, not for the percent product.
+- [RECOMMENDED] Rule 16 (370-372): "several changes as one" names no call, nesting or unclosed-group outcome; AC-18 depends on it.
+- [RECOMMENDED] Rule 10 and AC-12 (282-290, 1259-1264): "frame" is not tied to a loop; the check must also run when the world is stopped.
+- [RECOMMENDED] AC-21 (1327-1329): the looping listener must change health by a nonzero applied amount each time or the guard is never reached.
+- [RECOMMENDED] Tuning Knobs (948-949): `attr_natural_max` safe 30-70 and `attr_final_max` safe 60-99 overlap into "must not exceed"; no outcome stated.
+- [RECOMMENDED] Header (lines 8, 19) and Open Questions (1404): stale concern text (Aim "presupposes rolls"; "Key deps: None"; "nothing here stops a raised hero from acting at once").
+Reviewed-Content-Hash: design/gdd/heroes-and-party.md e7827fdccbf4d59ae4b0cd86c97977bb6a15e283
+Reviewed-Content-Hash: design/registry/entities.yaml 9a6f4b5e603f003d2fc50e8dc80f173ca6184d05
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 26988edc854d7bf1b53aeaf10fa5693dd2c190f4
+Reviewed-Content-Hash: design/gdd/game-concept.md 9a4379a8afcadaa50d3f6ca6fee608c5a784ee26
+Reviewed-Content-Hash: design/gdd/systems-index.md d011c908a94048761cd154164b4d7008b8958317
+Reviewed-Content-Hash: design/gdd/hero-actions.md 49b13121c9b5dbf6001f35485fa181bd19a19d3f
+Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md 17d6434168d52c3ba0e196c30b243841207d1839
+Reviewed-Content-Hash: design/gdd/conditions.md 81914657edae74751691c37d4d9009037cfb8003
+Reviewed-Content-Hash: design/gdd/creature-roster-and-threat-reading.md 269e4611c4ed114d575d49c53c67a28a7cbfecc1
+Reviewed-Content-Hash: design/gdd/creature-behaviour.md 36e87ceb8b859c5934467609c48ef4575775a991
+Reviewed-Content-Hash: design/gdd/hud.md 7557e38eede892e4f8d9bcf376bbadb10f1d0d31
+Reviewed-Content-Hash: design/gdd/game-flow.md c5c7db758295ca2ff67d99b7bfe5b9fcfc358094
+Reviewed-Content-Hash: design/gdd/input-and-bindings.md b6c24fa3cc5ee35b201f97f5f3804cefffd421e1
+Reviewed-Content-Hash: design/gdd/interface-foundation.md 141a153d4eaa469ee54d2fb912099dd1da7d1fda
+Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md 3f8530d7af7f5d4a09c8df5d0d02aa59235ae910
+Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md 9f5114cd3bc4415e8122168180ec9c483cadcec4
+Reviewed-Content-Hash: design/gdd/sound-playback-and-mix.md 2ec50f9eb1d03ddb7649670a55eaa0037f4e9c25
+
+### Full report (second review)
+
+## Design Review: Heroes and Party
+Specialists consulted: none (lean, one independent reviewer; the game-design, systems and QA checks were applied by the reviewer)
+Re-review: Yes — prior verdict was NEEDS REVISION on 2026-12-12 (first review, 6 blocking, 9 recommended)
+
+The target is 1,419 lines (94,814 bytes). It was read in full by line ranges 1-1419: every section and every table. Nothing was left unread. The freshness check was not needed: the target's hash differs from the first review's (53643fa7... then, e7827fdc... now). Related documents were read by section only, as cited below; the registry was grepped.
+
+Owner decisions treated as fixed and not reviewed: the calling fixed at party creation, "I told you it's like might and magic 6" (2026-12-08); "I want a different set" of attributes (the agent's reading of it was reviewed in the first review and is open in Open Questions); "Knocked down, can be brought back" (2026-12-08); "Dumb System." on slot-based blows (2026-12-12). Rulings R8, R15, R16, R36, R37, R40 and R44 bear on this document and it follows them (see below).
+
+### Completeness: 8/8 sections present (8 required at `full`)
+Overview, Player Fantasy, Detailed Design (accepted as Detailed Rules), Formulas, Edge Cases, Dependencies, Tuning Knobs, Acceptance Criteria; all carry real content. The extra sections (Visual/Audio, Game Feel, UI Requirements, Cross-References, Open Questions) are present.
+
+### Dependency Graph
+- ✓ 1 input-and-bindings.md, 2 party-movement-and-camera.md, 6 game-flow.md (rule 11b found), 8 hero-actions.md (rules 12, 16, 22, 24a, 27, formula 7 found), 9 hits-damage-and-defence.md (rules 12, 14, 24 and the "Take harm" row, line 172, found), 10 conditions.md, 12 creature-behaviour.md, 13 creature-roster-and-threat-reading.md, 29 interface-foundation.md, 30 hud.md (rules 10, 11, 12, 14, 15, 18, 19 found), 31 combat-presentation-and-feedback.md, 36 sound-playback-and-mix.md, design/art/art-bible.md — all exist. Each of the written ones names this document in its own Dependencies (grep counts 3 to 59). The systems index lists 7 among the dependencies of rows 1, 2, 6, 8, 9, 10, 12, 13, 30, 31 and 36, and row 7 lists 29, so the document's statement at 902-905 is true.
+- ✗ not yet written, correctly marked so: 11 Spells and schools, 15 Rest shrines, defeat and return, 18 Skills and masters, 19 Party creation, 22 Items, equipment and inventory, 23 Placed rewards and loot, 24 Attrition and supplies, 25 Trade and services, 27 Save and load, 32 Hero menus. Not findings.
+
+### Registry Values
+Searched `design/registry/entities.yaml` for `source: design/gdd/heroes-and-party.md`: 16 owned entries (six callings, `stat_final`, `attribute_edge`, `max_health_base`, `max_mana_base`, `party_size`, `attr_baseline`, `attr_step`, `attr_natural_max`, `attr_final_max`, `pool_limit_cap`). Whole-document search for the six calling names, the attribute and pool knobs, `party_size`, `walk_speed`, `rise_time`, `max_health` and `max_mana`: 92 lines printed, each checked. No conflicts. Callings: health 44/36/30/28/24/18, per Grit 4/4/3/3/3/2, casting none/none/none/Wits/Spirit/Wits, mana 0/0/0/6/10/12, per point 0/0/0/1/2/3 match the registry. Ranges [20, 440], [0, 309], [-3, 22] and the expression of formula 1 match. `pool_limit_cap` note now says "a hero's max_health or max_mana" (first review's registry ask applied). `party_walk_speed` 5.0, 1.5, 9.0, step 0.01 and `rise_time` 3.0 are as owned by 2 and 8. Not in the registry and cited elsewhere: `hurt_pct`, `grave_pct`, `hero_name_max`, `start_attr_total` (advisory, below).
+
+### Required Before Implementation
+
+1. **Creature bearers are used in this document and never defined; rule 12 says they are not there.** Where: Core Rules, rule 12 (lines 320-325) against rule 13 (line 332, "Bearer | Which hero, the party, or which creature"), rule 12's own key by "kind of bearer ... creatures" (303-307), AC-14 (1276-1278, a stat `t` added for creatures), AC-27 (1366-1375, "32 test creature bearers with 8 each") and Open Questions (1415). Wrong, quoting: line 320 "While a party exists its bearers are the four heroes and the party itself"; line 325 "Creature data stays in 13"; Open Questions 1415 "Does 13 keep creature stats itself and borrow the combining rule, or does this system hold creature bearers too? Rule 12 says the first." Yet ruling R8 and AC-14 make the catalogue hold creature stats, and Creature roster (line 676, 1101) says "The stat catalogue and its combining rule hold every creature stat" and cites this document as saying so. Each document cites the other for the answer. There is no call to make a creature bearer, to give it its stat bases (a creature's `max_health` has no formula here), to drop it ("Removing a bearer drops everything on it", line 802, names no call), no statement of what is announced for a creature ("Stat changed" carries "Bearer", 396, but "Hero down" and bands are hero-only), no limit on how many creature bearers exist, and a creature modifier's "Source" and `max_modifiers_per_bearer` are said to hold but the bearer's identity is not defined. Conditions (rules 1 to 3 of conditions.md) and Creature behaviour (rule 21) put modifiers on creatures. Two programmers will build different handshakes with 13. Fix: decide it in this document and state it. Suggested text for rule 12: the catalogue and rules 13 to 17 serve three kinds of bearer, hero, party and creature; add two calls, "add creature bearer" (an identity given by 13, with the base of each creature stat as a number 13 supplies, and tier 2) and "remove bearer" (drops its modifiers, announces nothing), both usable in Live only; "stat changed" is announced for a creature bearer with its identity; "band changed", "hero down" and the pool calls are for heroes only; the 128-modifier limit applies to each creature. Replace line 320 and Open Questions 1415 with that, and let AC-27 and AC-14 stand. If the owner prefers 13 to keep creature stats and only borrow the rule, then drop the creature kind from rule 12 and AC-14 and revise ruling R8. Other document: `design/gdd/creature-roster-and-threat-reading.md`, rule 3 and its Open Questions row (1814), to name the same two calls (or, in the second choice, to say it holds its own bases).
+
+### First review's blocking items
+
+| # | Item (first review) | Status |
+|---|---------------------|--------|
+| 1 | Catalogue keyed by name only refuses the creature and hero pairs (rule 12, Edge Cases, AC-14) | ANSWERED. Rule 12 (303-307) keys by name and kind of bearer; Edge Cases (859-861) say "for the same kind of bearer"; AC-14 (1271-1279) adds both a refused duplicate and an accepted hero/creature pair. Follows ruling R8. The creature side is still not fully defined: new item 1 above. |
+| 2 | "Change health" does not answer whether the hero went Down | ANSWERED. Rule 8 (249-250), formula 6 (743-744, 752), AC-09 (1241-1242) and AC-11 (1251-1255); Hits line 172 reads it. Follows R8. |
+| 3 | "Spend mana" with a negative or non-whole cost has no outcome | ANSWERED. Rule 8 (251-253), Edge Cases (776-777), AC-10 (1248-1249). |
+| 4 | Aim defined as "how reliably" against Hits rule 12 "no roll to hit" | ANSWERED. Rule 4 (201) now reads "how cleanly ... leans ... (9's `keenness`) ... there is no roll to hit"; Fortune row (206) matches Hits. Stale wording left in the header (line 8): recommended 9. |
+| 5 | Dependencies and Interactions claim no dependent is written; "thirteen"; asterisks | ANSWERED. Interactions (521-529) and Dependencies (902-905, 933-937) now state the written set, the table has rows for 12, 31 and 36, asterisks only on 23 and 27, and the counts match the index (checked above). Follows R15. |
+| 6 | "Reported" is never defined | ANSWERED. Defined in the words list (128-131) and in the Acceptance Criteria preamble (1187-1189: "exactly one new report names the reason and the value"). |
+
+All 6 of 6 are answered. Of the first review's recommended items: 1 (a heal of 1 raises) accepted on the record (869-873, 1418 i); 2 order of attribute raised (406-409, AC-05, AC-18) fixed; 3 calls while Building (256-258) fixed for pools, not for raise natural and restore (recommended 3 below); 4 AC gaps mostly closed (AC-24 fourth hero, AC-28 to AC-30), a stack-key tie is still only in AC-17 and the Live to No party path in AC-28; 5 AC-26 and AC-27 fixed (HUD rules named; split per R14); 6 Feel threshold fixed (1107-1108); 7 plate numbers fixed (665-666, 955); 8 rounding fixed for step 0.01 only (recommended 4); 9 "three seconds" fixed (68).
+
+### Recommended Revisions
+
+1. **[qa-lead] AC-07 (1229-1230) cannot be set up one way.** "WHEN a flat -500 is put on `max_health`, THEN the limit is 1; WHEN a flat +900, THEN 999." At Grit 99 (limit 440) the results are 1 and 999. At Grit 1 (limit 48) +900 gives 948. If both modifiers are held together the second gives 840. Fix: state "Warden at final Grit 99; the -500 is removed before the +900 is added" (or "from a second source").
+2. **[qa-lead] AC-24 (1344-1350).** "slot 2 at half health" is 46 of 92 (Hurt; 47 would be Whole, giving no band change). Say "46 of 92". It lists only "hero raised", "band changed" and "mana changed", but "health changed" is also announced for slots 1 and 2 under rule 19; say whether the criterion lists all announcements or only the named ones, and give the order for slot 1 (health changed, band changed, hero raised).
+3. **[systems] Calls with no stated outcome while Building.** "Raise natural" (rule 5, 221-228; 19 is a named caller during creation), "restore hero" and "restore party" (rule 21) while the party is Building. The No party row says every call but "begin building" is refused (456); the Building row (457) says nothing. Fix: one sentence in the States table; add one line to AC-28.
+4. **[systems] Value domain of a modifier and the rounding guarantee.** Rule 13 (335) gives limits but not whether flat and percent values are whole numbers or may have decimals; formula 1 (546-548) fixes half-step rounding only for stats of step 0.01, but a percent product such as 35 * 1.30 is also a float. Fix: say percent values are whole numbers, flat values are held in the stat's step, and the product is worked out in integers (for example `(base + flat) * (100 + pct)` over 100 with a half-up divide), and add a half-step case from a percent product to AC-16.
+5. **[systems] "A source may make several changes as one" (370-372) names no call.** AC-18 depends on it. Fix: name the call ("change group": begin, add changes, end), say groups do not nest or that they do, and what happens to a group left open when building ends or a source is dropped.
+6. **[systems] "Frame" in rule 10 (282-290) and the AC.** The count is "at the end of any frame"; Game flow has a world clock that stops while the screen keeps drawing, and a draught is used with the world stopped (R37). Fix: say "frame" is a rendered frame of the game, so the check runs also when the world clock is stopped, at the point after every call made in that frame has finished (R40).
+7. **[qa-lead] AC-21, second part (1327-1329).** "a listener that answers every 'health changed' with a further change" never reaches 64 if the further change applies 0 (nothing is then announced). Fix: "answers every 'health changed' by changing health by -1 and +1 in turn on a hero who has 50 health of 108".
+8. **[systems] Knob ranges that can contradict (948-949).** `attr_natural_max` safe 30-70 and `attr_final_max` safe 60-99 allow 70 against 60, which the table says must not occur, with no outcome stated. Fix: "refused at load" as for `grave_pct`, or narrow `attr_natural_max` to 30-60.
+9. **[game-designer] Stale statements at the top and in Open Questions.** Line 8 (CD review concerns 2 and 3 still say Aim and Fortune "presuppose rolls of chance" and that callings differ "only in health and mana"; both were answered by Hits and the spreads); line 19 "Key deps: None" against the soft dependency on 29 (884); Open Questions 1404 "nothing here stops a raised hero from acting at once" against `rise_time`. Add "answered 2026-12-12" to each, or reword.
+
+### Specialist Disagreements
+None: no specialists ran.
+
+Boundary checks made (systems): formula 1 at pct_total -100 and -250 and below, flat -999 and 999 times 128 modifiers (127,872), base 0, half step (18.5 gives 19), clamps — stay inside `stat_min` to `stat_max`; worked example 19 and AC-16's 19 and 19 (37 at -50%) are right. Formula 2 at 1 (-3), 99 (22), 10, 13, 14, and the table cells for 2 to 5, 6 to 9, 50 to 53, 98 to 99; step 0 refused. Formula 3 at Grit 1 (Scrivener 20, Warden 48) and 99 (440); first-party healths 108, 92, 63, 36 and AC-07's 64 and 60 are right. Formula 4 at casting 1 and 99 for the three casters (7/105, 12/208, 15/309), Tobin 66, non-caster 0 and flat +10 then +50% giving 15. Formula 5 at limits 1, 2, 3, 4 and 108 (55, 54, 28, 27, 0): right in each case. Formula 6 at full pool, zero pool, limit 0, overkill, over-heal and a Down hero harmed: right, and `went_down` is yes exactly once. All six spreads add to 84. No formula goes degenerate inside its stated ranges. The one rule near the edge (a limit that could take a Standing hero Down) is closed by `stat_min` 1.
+
+### Nice-to-Have
+- Add registry entries for `hurt_pct`, `grave_pct`, `hero_name_max`, `start_attr_total`, `max_modifiers_per_bearer`, `flat_limit_*`, `pct_limit_*` (still absent; asked in the first review).
+- The safe ranges of `hurt_pct` (40-75) and `grave_pct` (10-40) share 40; the loader refuses equal values, but the table could say "grave_pct at most hurt_pct minus 5".
+- The Status line (3) says "Designed" while the index says "In Review".
+- Rule 12 (303-307) leaves the party kind ("once for the party") without an example; one line would do.
+
+### Senior Verdict [reviewer, in place of creative-director]
+The fantasy is delivered. "These are my four, and I know each of them by heart" has a rule behind each of its three lived-in moments: a glance at four plates (bands, shape, no number), a sheet where every number lists its causes (rule 17), and a fall that is announced, shown and answered with a draught and a 3.0 s recovery and never a loss (rules 9, 21, ruling R37). Pillar 3 holds because natural values rise only by a call from something found or taught; Pillar 4 now has Aim as the "how cleanly", never a roll that dilutes a timed blow; Pillar 2's risk (a heal of 1 raises) is named, priced by `rise_time` and recorded as accepted. The six blockers of the first review are closed with real rules and criteria, and the seams with 8, 9, 6, 1 and 36 now agree. What remains is one definition: this document is the combining rule for creatures as well, by ruling and by its own criteria, but it never says how a creature joins or leaves. That is a paragraph and two calls, not a redesign. The recommended items are criteria set-up and wording.
+
+### Scope Signal
+Rough scope signal: XL (producer should verify before sprint planning). Fourteen or more systems depend on it, six formulas, a catalogue and an announcement system on which everything builds, and two decisions that need an architecture record (the announce and defer design; where creature bearers live).
+
+### Other documents
+- `design/gdd/creature-roster-and-threat-reading.md`: rule 3 and Open Questions (line 1814) to name the calls this document adds for creature bearers (item 1), or, if the owner chooses the other way, to say 13 keeps its own bases. No other document needs a change from this review.
+- `design/registry/entities.yaml`: optional entries for `hurt_pct`, `grave_pct`, `hero_name_max`, `start_attr_total` (nice-to-have).
+- `design/gdd/systems-index.md`: none.
+
+### Not checked
+- Engine feasibility of announce, defer and end-of-frame behaviour (Open Questions 1403): no engine-reference page covers it; correctly marked NOT SOURCEABLE.
+- The art bible sections cited in Visual/Audio were not read (existence only).
+- Hits, Conditions, HUD, Combat presentation, Creature roster, Creature behaviour, Hero actions, Game flow, Input and bindings, Interface foundation and Sound were read only at the rules this document cites or by search; they were not reviewed.
+- Rulings R1 to R7, R9 to R14, R17 to R35, R38 and R39, R41 to R43 do not touch this document and were not applied to it.
+
+### Verdict: NEEDS REVISION
