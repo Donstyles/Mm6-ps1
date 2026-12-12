@@ -806,7 +806,9 @@ place under rule 36.
 
 **34. The corner keys.** These are the owner's "buttons". Each is the kit's
 Key, a square brass tile carrying the mark of what it opens, on a small
-vellum tag that also carries the button picture of its action.
+vellum tag that also carries the button picture of its action. A key on
+its tag is 28 by 18 units: the 16-unit tile at its left and the 8-unit
+button picture at its right (ruling R93).
 
 | Corner | Key | Shown |
 |---|---|---|
@@ -841,7 +843,8 @@ HUD adds a row to rule 4's table in this document. The row says whether
 the piece is lasting or passing, and where it sits. A lasting piece goes
 at the foot or in a corner and nowhere else, and never in the clear middle.
 All the lasting pieces together cover at most `lasting_cover_max`, 15%, of
-the smallest edge frame (formula 9); today they cover 10.6%.
+the smallest edge frame (formula 9); in the combat room they cover 10.2%,
+and 10.6% once all three corner keys are built.
 42 Accessibility options will ask for a place for captions and for the
 marks that stand for sounds. None is given here.
 
@@ -1265,8 +1268,10 @@ The lasting_cover formula is defined as:
 
 **Output Range:** 0 to 1. It must not pass `lasting_cover_max`, 0.15.
 **Example:** four plates, 4 × 74 × 76 = 22,496; the yoke, 432; three corner
-keys on their tags, about 1,512. Together 24,440 of 230,400: **10.6%**.
-With the map corner, 5,184 more: **12.9%**.
+keys on their tags, 3 × 28 × 18 = 1,512. Together 24,440 of 230,400:
+**10.6%**. With the map corner, 5,184 more: **12.9%**. Those are the
+figures once Hero menus and the map are built. In the combat room only one
+corner key shows (rule 34), 504: 23,432 of 230,400, **10.2%**.
 
 With every passing piece showing at once at Standard (a reason, the read
 and three messages), the whole HUD covers about 22% for a few seconds. No
@@ -2160,9 +2165,11 @@ a criterion says otherwise.
   against all four kinds **WHEN** it is checked against rule 35's list
   **THEN** none of its eight things appears in any frame.
 - [ ] **AC-59** (formula 9, rule 36, Logic) **GIVEN** the starting pieces
-  **WHEN** the cover is worked out **THEN** it is 0.106 without the map
-  corner and 0.129 with it; and a further lasting piece of 6,000 square
-  units is refused, because 35,624 / 230,400 is 0.155.
+  with all three corner keys **WHEN** the cover is worked out **THEN** it
+  is 0.106 without the map corner and 0.129 with it; and a further lasting
+  piece of 6,000 square units is refused, because 35,624 / 230,400 is
+  0.155. **GIVEN** the combat room's pieces, with one corner key, **THEN**
+  it is 0.102.
 - [ ] **AC-60** (rule 37, Integration) **GIVEN** interface motion off
   **WHEN** a hero is struck, staggered in a wind-up, and refused a press
   **THEN** no plate moves by a pixel, and the tide mark, the hurt picture,

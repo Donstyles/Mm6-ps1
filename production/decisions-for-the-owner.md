@@ -28,7 +28,7 @@ If you read only three lines, read these: no numbers for health, mana or damage 
 - Using an item from a menu with the world stopped costs that hero 2 s; three uses at most. Unsure: maybe it should be refused in a fight. (Hero actions)
 - In the test room you start with 2 healing draughts, used from the pause screen, one row per hero. (R37)
 - "Try again" after the whole party falls starts the room fresh: full health, full mana, draughts back. (R69)
-- Unsure: walking backwards while shooting may be too strong. (Hero actions)
+- Drawing a bow slows the party's step by a quarter until the arrow flies, so you shoot between a creature's blows, not through them. Unsure: walking backwards while shooting may still be too strong. (Hero actions, R92)
 
 ## Creatures
 
@@ -72,7 +72,7 @@ If you read only three lines, read these: no numbers for health, mana or damage 
 - The side a blow came from: an iron wedge on the left or right edge, high from ahead, low and barbed from behind; no red, no flash. (Combat presentation)
 - The view kicks a little when the party is hit. Option, starts On. (Combat presentation)
 - The world slows for a moment only when a hero falls, a "dangerous" or "not today" creature dies, or a telling blow lands on an open creature; at most once in 3 s. Option, starts On. Unsure: slowing on a big hit is close to the freeze-on-hit the design avoids. (Combat presentation)
-- Damage numbers are an option that starts Off. (Combat presentation)
+- Damage numbers are an option that starts Off. Switched on, a glancing blow's number stands in brackets and a telling blow's is in the larger title lettering. (Combat presentation, R93)
 - Your arrow leaves from the hero's side and joins its true path within the first 3 m. (R33)
 - Fire and magic light up the place around them; arrows and stones do not. At most 6 at once; your own light is always on. They never pop on: they rise over a tenth of a second. (R77, R78)
 - Fight effects (dust, fire, sparks, the streak of a swing) are soft and blend in; they appear at once and may fade in about a tenth of a second; nothing hard-edged or dithered. (R79)

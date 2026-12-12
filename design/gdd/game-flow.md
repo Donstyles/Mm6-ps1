@@ -931,7 +931,7 @@ need feedback and which system gives it.
 
 | Event | Visual Feedback | Audio Feedback | Priority |
 |-------|----------------|---------------|----------|
-| The world stops under a screen | The world is seen held still behind the screen. The art bible rules out full opaque bands; how a held world is marked (dimmed, tinted or left as it is) is not yet specified. | World sounds are held; what music does is Sound playback and mix's and Music's choice | High |
+| The world stops under a screen | The world is seen held still behind the screen. The art bible rules out full opaque bands; behind a panel it is shown as it was, neither dimmed nor tinted, and a sheet hides it (Interface foundation, rule 10; `held_world_dim` 0). | World sounds are held; what music does is Sound playback and mix's and Music's choice | High |
 | The world starts again | The mark is removed in the same frame the world moves | World sounds go on from where they were held | High |
 | Loading | A screen that shows the game is working, with motion on the interface clock so a stall can be told from work | Not yet specified | High |
 | Loading stalls or fails | A notice with the choices of rule 18 (Interface foundation) | A cue | High |

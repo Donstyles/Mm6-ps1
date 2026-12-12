@@ -975,15 +975,20 @@ confirms it.
   blows did not have to be answered. "Dangerous" then names a six-second
   fight. The first knob: the `plodder`'s `footing` (rule 25's row, 60),
   raised to above 70, so that only a telling `hew` breaks its tell.
-- **(b) Backing away and shooting costs nothing against every kind slower
+- **(b) Backing away and shooting is cheap against every kind slower
   than the party.** Rule 11 makes every rank 4 and 5 kind slower than the
   party, and the `plodder` (3.0 m/s, Creature behaviour's rule 42) is
   slower than a party backing away
   (3.75 m/s). Tobin's whole pool is one Mossback: 8 `kindle`s (64 of his 66
   mana) at about 22 each is 176, more than its 160 health, from up to 16 m
   while backing away. With `loose` the `loomer` falls the same way, to
-  about 290 to 360 arrows. The first knob: `feet` on shots (Hero actions,
-  rule 19), below 1.0, so that loosing slows the party. The second: what
+  about 290 to 360 arrows. The first knob was turned on paper on
+  2026-12-12 (ruling R92): the two acts of the bow have a `feet` of 0.75
+  (Hero actions, rules 19 and 31), so the party backs away at 2.81 m/s
+  while Wenna draws, and a party that only backs away and looses averages
+  3.41 m/s. That is still faster than a `plodder` and a `loomer`, and
+  `kindle` does not slow the feet, so the prediction stands with a smaller
+  margin. The knobs left: `feet` itself, `kindle`'s `feet`, and what
   24 Attrition and supplies charges for arrows, when it is written.
 
 **3. Standing as the party grows.**
@@ -1861,7 +1866,7 @@ until the owner overrules it.
 | The first figures are untested: every health, harm, jolt and band here, and the three standing lines. The `darter`'s telling bite staggers Tobin by exactly his footing. | Systems designer | In the combat room | Open |
 | Is the `loomer`'s armour the right price on patience? More than three hundred arrows kill it from safety. Hits, damage and defence asked whether a monster too strong for now can be "worn down by patience alone". | Game designer | In the combat room | Open. If arrows are free and time is free, it can. What stops it is 24 Attrition and supplies, which does not exist yet. Widened by prediction (b) beside yardstick 2: the same holds for every kind slower than the party, and Tobin's whole pool kills a Mossback |
 | **Pressing at once beats waiting against the `plodder`** (prediction (a) beside yardstick 2): a fight of about 5 to 7 s costing the party 20 to 40 health, because the `hew`'s jolt 70 beats its `footing` 60. | Game designer | In the combat room | Open. Recorded at the cross-document review (ruling R39), with no figure changed on paper; decided 2026-12-12 at the cross-document review, and it stands until the owner overrules it. If the room confirms it, the first knob is the `plodder`'s `footing`, to above 70 |
-| **Backing away and shooting costs nothing against every kind slower than the party** (prediction (b) beside yardstick 2): Tobin's whole pool, 8 `kindle`s for 176 harm, is more than a Mossback's 160 health. | Game designer, with Hero actions | In the combat room | Open. Recorded at the cross-document review (ruling R39), with no figure changed on paper; decided 2026-12-12 at the cross-document review, and it stands until the owner overrules it. If the room confirms it, the first knob is `feet` on shots (Hero actions, rule 19); the second is what 24 Attrition and supplies charges for arrows |
+| **Backing away and shooting is cheap against every kind slower than the party** (prediction (b) beside yardstick 2): Tobin's whole pool, 8 `kindle`s for 176 harm, is more than a Mossback's 160 health. | Game designer, with Hero actions | In the combat room | Open. Recorded at the cross-document review (ruling R39). On 2026-12-12 ruling R92 turned the first knob on paper: `loose` and `hamstring` slow the party by a quarter while the bow is drawn (Hero actions, rules 19 and 31). The margin is smaller and the prediction stands: a party that only backs away and looses still gains 0.41 m/s on a `plodder`, and `kindle` does not slow the feet. The knobs left are `feet` itself, `kindle`'s `feet`, and what 24 Attrition and supplies charges for arrows. Stands until the owner overrules it |
 | Do creatures ever fight each other? Every creature is `hostile` in this pass. | Whoever designs 47 and 17 | When each is designed | Open. Creature behaviour asked the same |
 | Creatures that fly, swim or climb: none of the first four does. | Whoever writes the next kinds | With the second pass of 12 | Open |
 | Does 13 keep creature stats itself and borrow the combining rule, or does Heroes and party hold creature bearers? | Technical director, in an architecture decision record | Before the first story for 13 | Decided 2026-12-12 after the second review (ruling R46); it stands until the owner overrules it. Heroes and party holds creature bearers (its rules 12 and 12a). Creature behaviour makes the two calls: "add creature bearer", with the kind's stat bases from its row here (rule 3), when a creature is made, and "remove bearer", which drops it with every modifier on it, when its body is removed. This system keeps a creature's health (rule 2). How the records are kept in the engine is still for the architecture record |

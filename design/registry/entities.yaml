@@ -439,6 +439,7 @@ entities:
       - design/gdd/creature-behaviour.md
       - design/gdd/creature-roster-and-threat-reading.md
       - design/gdd/combat-presentation-and-feedback.md
+      - design/gdd/party-movement-and-camera.md
     type: act
     first_user: "Wenna, Outrider"
     slot: main
@@ -447,11 +448,11 @@ entities:
     recovery_s: 0.9
     mana_cost: 0
     effect: strike
-    feet: 1.0
+    feet: 0.75
     tier: "MVP"
-    notes: "Rule 31. Stand-in content for the combat room; a working name; every figure is a first value. Shot, speed 40 m/s, radius 0.1 m, range 40 m, no drop. Harm 7 to 11 bodily, no might, lean 10, jolt 10."
+    notes: "Rule 31. Stand-in content for the combat room; a working name; every figure is a first value. Shot, speed 40 m/s, radius 0.1 m, range 40 m, no drop. Harm 7 to 11 bodily, no might, lean 10, jolt 10. feet 0.75 since ruling R92 (2026-12-12): the draw slows the party by a quarter, 3.75 m/s forwards and 2.81 backwards."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: act_hamstring
     status: active
     source: design/gdd/hero-actions.md
@@ -460,6 +461,7 @@ entities:
       - design/gdd/creature-behaviour.md
       - design/gdd/combat-presentation-and-feedback.md
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/party-movement-and-camera.md
     type: act
     first_user: "Wenna, Outrider"
     slot: second
@@ -468,9 +470,9 @@ entities:
     recovery_s: 1.6
     mana_cost: 0
     effect: strike
-    feet: 1.0
+    feet: 0.75
     tier: "MVP"
-    notes: "Rule 31. Stand-in content for the combat room; a working name; every figure is a first value. Shot as loose. Harm 4 to 6 bodily, no might, jolt 0. Carries Hobbled at rank 1."
+    notes: "Rule 31. Stand-in content for the combat room; a working name; every figure is a first value. Shot as loose. Harm 4 to 6 bodily, no might, jolt 0. Carries Hobbled at rank 1. feet 0.75 since ruling R92 (2026-12-12): the draw slows the party by a quarter."
     added: 2026-12-12
     revised: 2026-12-12
   - name: act_rap
@@ -1594,9 +1596,9 @@ formulas:
       - feet
     output_range: [-70, 0]
     expression: "round((feet - 1) * 100)"
-    notes: "Formula 4. The percentage modifier a slowing act puts on party_walk_speed during its wind-up, with the stack key act_feet. No act in the first room has one."
+    notes: "Formula 4. The percentage modifier a slowing act puts on party_walk_speed during its wind-up, with the stack key act_feet. Of the first room's acts, loose and hamstring have one: feet 0.75 gives -25 (ruling R92)."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-12
   - name: act_cycle
     status: active
     source: design/gdd/hero-actions.md
@@ -2861,6 +2863,106 @@ constants:
     value: 0.08
     unit: seconds
     notes: "Rule 9. The time over which the view closes the gap a step up or down leaves, in a straight line; a second step adds to what is left of the gap over a fresh time, and the gap is never more than step_height (ruling R87). Safe range 0 to 0.2. Registered 2026-12-12 by ruling R91."
+    added: 2026-12-12
+    revised: ""
+  - name: flash_max
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+      - design/gdd/hud.md
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 3
+    unit: flashes a second
+    notes: "Rule 42. Nothing flashes more often than this. Safe range 1 to 3; never above 3. The HUD's knock_gap and Combat presentation's bright effects keep it. Registered 2026-12-12 by ruling R93."
+    added: 2026-12-12
+    revised: ""
+  - name: press_time
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+      - design/gdd/hud.md
+    value: 0.06
+    unit: seconds
+    notes: "Rule 7. How long the kit's Pressed look shows. Safe range 0.03 to 0.12. Registered 2026-12-12 by ruling R93."
+    added: 2026-12-12
+    revised: ""
+  - name: small_caps_min
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+      - design/gdd/hud.md
+    value: 6
+    unit: interface units
+    notes: "Rule 35. The least height of the capitals of small capitals. Safe range 5 to 8. The HUD's name strip and key letters keep it. Registered 2026-12-12 by ruling R93."
+    added: 2026-12-12
+    revised: ""
+  - name: nav_repeat_interval
+    status: active
+    source: design/gdd/input-and-bindings.md
+    referenced_by:
+      - design/gdd/input-and-bindings.md
+      - design/gdd/interface-foundation.md
+    value: 0.1
+    unit: seconds
+    notes: "Rule 12. The time between steps while a direction is held. Safe range 0.03 to 0.50. Interface foundation's focus_cue_gap is set against it. Registered 2026-12-12 by ruling R93."
+    added: 2026-12-12
+    revised: ""
+  - name: message_base
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+      - design/gdd/hud.md
+    value: 1.5
+    unit: seconds
+    notes: "Rule 25 and formula 6. The time every message is shown before its length is counted. Safe range 1.0 to 3.0. Registered 2026-12-12 by ruling R93."
+    added: 2026-12-12
+    revised: ""
+  - name: message_per_char
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+      - design/gdd/hud.md
+    value: 0.06
+    unit: seconds a character
+    notes: "Rule 25 and formula 6. The time added for each character of a message. Safe range 0.03 to 0.10. Registered 2026-12-12 by ruling R93."
+    added: 2026-12-12
+    revised: ""
+  - name: message_min
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+      - design/gdd/hud.md
+    value: 2.0
+    unit: seconds
+    notes: "Rule 25 and formula 6. The least time a message is shown. Safe range 1.0 to 4.0. Registered 2026-12-12 by ruling R93."
+    added: 2026-12-12
+    revised: ""
+  - name: message_max
+    status: active
+    source: design/gdd/interface-foundation.md
+    referenced_by:
+      - design/gdd/interface-foundation.md
+      - design/gdd/hud.md
+    value: 8.0
+    unit: seconds
+    notes: "Rule 25 and formula 6. The most time a message is shown. Safe range 4.0 to 15.0. Registered 2026-12-12 by ruling R93."
+    added: 2026-12-12
+    revised: ""
+  - name: view_kick
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+      - design/gdd/party-movement-and-camera.md
+    value: "On"
+    unit: option (On, Off)
+    notes: "Rules 32 and 50. The player's option for the small kick of the view when the party is struck; On at the start. Party movement and camera lays the kick on top of the view under it. view_kick_angle is its size. Registered 2026-12-12 by ruling R93."
     added: 2026-12-12
     revised: ""
   - name: switch_stick_min

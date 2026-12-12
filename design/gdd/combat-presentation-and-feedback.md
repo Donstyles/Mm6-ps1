@@ -608,11 +608,16 @@ the start. The game is made to be read without it.
   on a small chip of vellum at the place of the blow, in the kit's ink.
 - The chip is interface: it appears whole, rises `num_rise`, 10 units, over
   `num_time`, 0.7 s on the interface clock, and is gone.
-- Its lettering is the small size for a glancing blow, the standard size
-  for a solid one and the large size for a telling one.
+- Its lettering is the reading face at the player's text size for a
+  glancing or a solid blow, and the title face for a telling one. A
+  glancing blow's figure stands in round brackets. The kit has no size
+  below the reading face for a figure (Interface foundation, rules 35 and
+  36; ruling R93), so the three are told apart by brackets and by face,
+  at every text size.
 - Blows on one creature in one frame show as one chip with their sum
   (formula 4). At most `num_max`, 6, chips show; the oldest goes first.
-- Harm from a condition's tick shows the same way, at the small size.
+- Harm from a condition's tick shows the same way, as a glancing blow's
+  figure does: in the reading face, in round brackets.
 - No chip is shown for harm to a hero. That is the plate's.
 
 #### A blow on the party
@@ -1004,8 +1009,9 @@ and 16; ruling R58).
 | `cond.<name>.hero`: one for each of the nine `cond.*` names above, for a hero | Interface | As the creature's, except that `cond.lay.body.hero` and `cond.lay.mind.hero` are Tell | Slot | As the creature's | The laying cues: the plate's mark | 43 to 45 |
 
 - Every Tell and the one Critical names its visible equal, as Sound's rule
-  21 requires. Each also carries a caption key, `caption.<name>`, for 42
-  Accessibility options to use.
+  21 requires. Each also carries a caption key, `sound.<name>`, in the
+  `sound.` group of Interface foundation's rule 32, for 42 Accessibility
+  options to use (ruling R93).
 - **How the names are counted.** One definition per name. A name with a
   part in angle brackets stands for one name for each value in the first
   room: `<look>` 7 heroes' looks, `<set>` 4 voice sets, `<kind>` 4 kinds,
@@ -2192,7 +2198,7 @@ screen and one list on a page. It takes no input of its own.
 - `ui.account.*`: the sentence shapes of rule 52 and one short reason for
   each way a blow can come to nothing (`glancing`, `turned`, `immune`,
   `steadied`, `out_of_reach`).
-- `caption.<name>` for each of the 34 sounds that are Tell or above, for
+- `sound.<name>` for each of the 34 sounds that are Tell or above, for
   42 Accessibility options. First wording is plain and names the source:
   "The Mossback draws back", "Corm is ready", "Struck from behind".
 - A line of the account is set in the reading face at the player's text

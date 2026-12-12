@@ -5,7 +5,7 @@
 > **Last Updated**: 2026-12-12
 > **Last Verified**: 2026-12-12
 > **Implements Pillar**: Pillar 4, Free Feet, Four Committed Hands; secondarily Pillar 2, Danger Is the Only Gate
-> **Creative Director Review (CD-GDD-ALIGN)**: CONCERNS (accepted) 2026-12-12. The check was run by the authoring agent against the pillars, as the design skill requires, and the concerns were accepted by the same agent on the owner's standing instruction to decide without asking; no separate reviewer has read this document and the owner has not seen it. Nothing was found that contradicts a pillar. Four concerns stand, and each is in Open Questions: (1) Detailed Design, rule 31, with Edge Cases, "Walking backwards while shooting": Pillar 4's design test picks "a slower one that can be punished" over "a quick safe attack", and the Outrider's `loose` is quick, reaches 40 m, has no whiff cost and leaves the feet at full speed. It was left so because the concept's core loop is to "strafe around a pack" while acting, and slowing the draw would tax exactly that; the combat room must say which reading is right. (2) Player Fantasy, "Mashing", and Detailed Design, rules 12, 17 and 20: Pillar 4 asks for acts that are "timeable" with "a price if mistimed". This document makes a hero's act timeable (a fixed wind-up) and gives three prices (a whiff, a broken act, a spent hand), but whether waiting for the moment beats pressing as soon as a hand is ready depends on creatures' tells, openings and blows, which systems 12 and 13 own. "The game does not punish that with a rule. The fight does" is a promise this document cannot keep alone. (3) Detailed Design, rule 24: the anti-pillar says "Fights are always real time", and a player may still stop the world and use three things for each hero. The rule bounds that and prices it; it does not remove it, because Game flow allows it and has no notion of being in a fight. (4) Detailed Design, rules 23 and 31: cover held for 54% of the time (70% with the first draft's 3.0 s hold) may blunt Pillar 2's danger against anything that strikes one hero at a time. Pillar 3 is served here only by hooks (acts come from what is found and taught); nothing in this document is itself a reward.
+> **Creative Director Review (CD-GDD-ALIGN)**: CONCERNS (accepted) 2026-12-12. The check was run by the authoring agent against the pillars, as the design skill requires, and the concerns were accepted by the same agent on the owner's standing instruction to decide without asking; no separate reviewer has read this document and the owner has not seen it. Nothing was found that contradicts a pillar. Four concerns were recorded, and each is in Open Questions: (1) Detailed Design, rule 31, with Edge Cases, "Walking backwards while shooting": Pillar 4's design test picks "a slower one that can be punished" over "a quick safe attack", and the Outrider's `loose` was quick, reached 40 m, had no whiff cost and left the feet at full speed. Settled on paper 2026-12-12 (ruling R92): the creative director read these four concerns at the phase gate and found that this one contradicts Pillar 4's design test and could not be left to play, so a bow's draw now slows the party by a quarter (rules 19 and 31). The amount is the combat room's; that the draw has a price is not. The creative director left concerns (2) to (4) to play. (2) Player Fantasy, "Mashing", and Detailed Design, rules 12, 17 and 20: Pillar 4 asks for acts that are "timeable" with "a price if mistimed". This document makes a hero's act timeable (a fixed wind-up) and gives three prices (a whiff, a broken act, a spent hand), but whether waiting for the moment beats pressing as soon as a hand is ready depends on creatures' tells, openings and blows, which systems 12 and 13 own. "The game does not punish that with a rule. The fight does" is a promise this document cannot keep alone. (3) Detailed Design, rule 24: the anti-pillar says "Fights are always real time", and a player may still stop the world and use three things for each hero. The rule bounds that and prices it; it does not remove it, because Game flow allows it and has no notion of being in a fight. (4) Detailed Design, rules 23 and 31: cover held for 54% of the time (70% with the first draft's 3.0 s hold) may blunt Pillar 2's danger against anything that strikes one hero at a time. Pillar 3 is served here only by hooks (acts come from what is found and taught); nothing in this document is itself a reward.
 
 ## Summary
 
@@ -461,10 +461,18 @@ is broken): a percentage worked out by formula 4, with the stack key
 - The modifier is off during the hold and the recovery.
 - Party movement and camera's `walk_speed_min` is the floor. No act stops
   the feet.
-- **No act in the first room slows the feet** (rule 31). The field exists
-  because walking backwards while shooting is this kind of game's oldest
-  dominant trick, and a slowed draw is the first answer to try if the
-  combat room shows it (Open Questions).
+- **A bow's draw slows the feet.** `loose` and `hamstring` have a `feet` of
+  0.75 (rule 31), so from the press of either to its release the party
+  walks at three quarters of its speed: 3.75 m/s forwards or sideways and
+  2.81 backwards, where it walks at 5.0 and 3.75 otherwise. No other act of
+  the first party slows it. Decided 2026-12-12 (ruling R92). Walking
+  backwards while shooting is this kind of game's oldest dominant trick,
+  and Pillar 4's design test picks the act "that can be punished" over "a
+  quick safe attack". The price is this: a draw begun while a blow is
+  coming leaves the whole party a quarter slower to step out of it, so the
+  player looses between blows and not through them. The amount is the
+  combat room's to tune. That a shot which costs nothing else has a price
+  on the feet is not: such an act's `feet` stays below 1.0 (Tuning Knobs).
 
 #### What breaks an act
 
@@ -742,7 +750,8 @@ Their strikes. Every strike is of the kind `bodily`, harms the side
 | `kindle` | Burst, aimed: radius 2.5 m, range 16 m | 18 to 26 | No | 0 | 6 | 40 | 0 | 1.0 | A spell. Ignores armour. Does not roll quality |
 
 - `stand_over` has the effect `cover` and no strike.
-- Every act's `feet` is 1.0.
+- `loose` and `hamstring` have a `feet` of 0.75: the draw of a bow slows the
+  party by a quarter (rule 19; ruling R92). Every other act's `feet` is 1.0.
 - A strike field the table leaves out takes Hits, damage and defence's
   default (its rules 5 and 7): ignores armour no, ignores wards no, falls
   on `one`, and a reach's height band 0 to 2.2 m. The "Else" column lists
@@ -760,7 +769,7 @@ Their strikes. Every strike is of the kind `bodily`, harms the side
 - `game-designer`: the player's choice at every moment is one of three:
   press now, wait for the opening, or move. Rules 12, 13 and 17 make
   waiting worth it; rules 7 and 8 keep the press honest; rule 19 leaves the
-  feet alone. The second act had to be something for every calling, or
+  feet alone (but for a bow's draw, since ruling R92). The second act had to be something for every calling, or
   half the party would have one button (rule 6 and rule 31). What the
   player cannot do matters as much: cancel, charge, queue, or pick a hero
   who is not ready (rules 9 and 10).
@@ -1069,8 +1078,10 @@ How to read it:
 - **The Hewer pays for the most.** `hew` gives nearly twice the harm of
   `cut` for each second, and its wind-up is more than twice as long. Used
   on a whim it is the worst act in the party; landed, the best.
-- **The Outrider is the tempo.** `loose` is worth what `cut` is and comes
-  round a quarter sooner, from any distance.
+- **The Outrider is the tempo, and the feet pay for it.** `loose` is worth
+  what `cut` is and comes round a quarter sooner, from any distance. Each
+  draw slows the party by a quarter for its 0.5 s (rule 19): loosed without
+  pause, that is 37% of the time, 0.5 s of every 1.36.
 - **The Scrivener is the store.** `kindle` matches `hew` against one
   creature and beats everything against three, for 8 of Tobin's 66 mana:
   eight castings between rests. `rap` is what he has when it is gone.
@@ -1274,9 +1285,16 @@ formulas above as written in this file.
   Whether that is still too safe against a pack of light biters is a
   question for the combat room (Open Questions). The knobs are the act's
   hold and recovery.
-- **Walking backwards while shooting**: `loose` does not slow the feet.
-  Hits, damage and defence already carries this as a concern of its own.
-  The knob here is the act's `feet` (rule 19).
+- **Walking backwards while shooting**: a bow's draw slows the party by a
+  quarter (rule 19; ruling R92). Backing away during a draw is 2.81 m/s,
+  slower than a `plodder` walks (3.0 m/s); between draws it is 3.75. A
+  party that does nothing but back away and loose averages 3.41 m/s, so it
+  still gains 0.41 m/s on a `plodder`, where it gained 0.75. The trick is
+  dearer, not gone, and whether it is still too strong is for the combat
+  room (Open Questions). `kindle` does not slow the feet; its price is
+  mana. Hits, damage and defence carries the wider concern, walking
+  backwards out of every blow, as its own. The knob here is the act's
+  `feet`.
 - **Stopping the world to drink**: bounded by rule 24. Three uses, six
   seconds of hand.
 - **Saving and loading to get the hands back**: loading takes longer than
@@ -1360,7 +1378,7 @@ ranges to stay inside when tuning one, and what each figure is for.
 | `recovery` | 0.9 to 1.8 s | 0.6–3.0 s | The hero's tempo, and how long the party is without that hand |
 | `hold` (cover) | 1.5 s (3.0 s to test upward from) | 1.5–5.0 s | How exact the timing of a cover must be. Works together with the act's `recovery`: the two set what share of the time a cover can be up |
 | `whiff_scale` | 1.25 for a reach | 1.0–1.5 | How much worse a miss is than a hit. At 1.0 a whiff costs only the act |
-| `feet` | 1.0 everywhere | 0.5–1.0 | Whether the party can walk away at full speed while an act winds up |
+| `feet` | 0.75 for `loose` and `hamstring`; 1.0 for the other six | 0.5–1.0 | What an act's wind-up costs the party's step. A shot that costs nothing else keeps it below 1.0 (ruling R92): at 1.0, backing away and shooting is free. At 0.5, circling a pack while shooting stops working |
 | `mana_cost` | 8 for `kindle` | 3–20 against a pool of 66 | How many castings there are between rests |
 | Harm, jolt, push, reach, shot and burst numbers | Rule 31 | Hits, damage and defence's limits and its yardsticks | What the act is worth. Judge it by the yardstick in Formulas |
 
@@ -1488,7 +1506,7 @@ recalled.
 | A press that is refused, to the refusal being shown | The same frame, shown within 2 frames | A refusal that arrives late reads as lag |
 | A press a little early, to the act beginning | The frame a hero becomes ready, if within `press_memory` | Rule 8 |
 | The wind-up ending, to the strike | The same frame | Rule 13. The trace and the release sound within 2 frames |
-| Moving and looking while any act runs | Unchanged | No act in the first room touches the feet (rule 19) |
+| Moving and looking while any act runs | Unchanged, but for a bow's draw: the party's walking speed is a quarter lower from the press of `loose` or `hamstring` to its release | Rule 19. The modifier goes on in the frame of the press and comes off in the frame of the release. Party movement and camera's formulas carry the walk to the new speed, and its step bob and footfalls follow the walk (its formula 7), so the slower step is seen and heard with nothing new drawn. Looking is never touched |
 
 ### Animation Feel Targets
 
@@ -1517,7 +1535,9 @@ recalled.
 - **Weight**: heavy. Every act is a body's whole weight, even the quick
   ones. Nothing here is a tap.
 - **Player control**: complete over when an act begins and which hero
-  makes it; none once it has begun; complete over the feet throughout.
+  makes it; none once it has begun; complete over where the feet go
+  throughout. A bow's draw takes a quarter of their speed and nothing else
+  (rule 19).
 - **Snap**: every change of state is one frame. The only thing that takes
   time is time itself: the wind-up, the hold, the recovery.
 - **Failure texture**: when an act fails, the player can say which of four
@@ -1839,10 +1859,15 @@ criteria.
   a wind-up of 1.0 s, **WHEN** Corm uses it, **THEN** `party_walk_speed` is
   3.75 during the wind-up and 5.0 from the release on. **GIVEN** a second
   test act with `feet` 0.5 used by Wenna at the same time, **THEN** the
-  speed is 2.5 while both wind up: only the stronger of the two counts. **GIVEN** the eight acts of
-  rule 31, **WHEN** all four heroes act while `move` is held forward,
-  **THEN** the speed is 5.0 throughout and the party's place after 2 s is
-  the same as with no act at all.
+  speed is 2.5 while both wind up: only the stronger of the two counts.
+  **GIVEN** the first party of rule 31 and `move` held forward, **WHEN**
+  each of `cut`, `stand_over`, `hew`, `sweep`, `rap` and `kindle` is used,
+  **THEN** `party_walk_speed` is 5.0 throughout. **WHEN** Wenna uses
+  `loose`, **THEN** it is 3.75 from the press to the release 0.5 s later
+  and 5.0 from the release on. **WHEN** she uses `hamstring`, **THEN** it
+  is 3.75 for the 0.7 s of that wind-up. **WHEN** her `loose` is broken
+  0.2 s after the press (rule 20), **THEN** it is 5.0 from that frame
+  (ruling R92).
 
 **What breaks an act**
 
@@ -2093,7 +2118,7 @@ until the owner overrules it.
 | **Getting up costs three seconds; a draught from the pack in a stopped world costs two, and three draughts are the most** (rules 22 and 24). | Owner | Before 22 Items, equipment and inventory is designed | Decided here. Stands until overruled |
 | **Nothing about a hand is saved** (rule 30). Loading a game makes every Standing hero ready. | Owner; 27 Save and load | When 27 is designed | Decided here. Stands until overruled |
 | Creative director's concern (4): is cover too safe? Aldith can hold it for 54% of the time (70% with the first draft's 3.0 s hold). Against a pack of light biters every bite would land on 108 health behind 4 armour. Against a blow that falls on `all`, or one heavy enough to stagger her, it does little. This is also Hits, damage and defence's question whether cover is enough for the Warden to protect the others. | Game designer | In the combat room | Open. The knobs are the act's hold and recovery |
-| Creative director's concern (1): is walking backwards while shooting too strong, and is `loose` the "quick safe attack" that Pillar 4's design test argues against? It does not slow the feet, because the concept's core loop is to "strafe around a pack" while acting. Hits, damage and defence carries the same concern for every blow. | Game designer; 12 and 13 | In the combat room | Open. Prediction recorded 2026-12-12 at the cross-document review (ruling R39 (b)), with no figure changed on paper: backing away and shooting costs nothing against every kind slower than the party, and Tobin's whole pool, 8 kindles for 176 harm, is more than a Mossback's 160 health. The first knob to turn if the room confirms it is `feet` on shots (rule 19); the second is what 24 Attrition and supplies charges for arrows. Stands until the owner overrules it |
+| Creative director's concern (1): is walking backwards while shooting too strong, and is `loose` the "quick safe attack" that Pillar 4's design test argues against? Hits, damage and defence carries the same concern for every blow. | Game designer; 12 and 13 | In the combat room, for the amount | Decided on paper 2026-12-12 (ruling R92), after the creative director's look at the phase gate: a shot that costs nothing else has a price on the feet, and `loose` and `hamstring` have a `feet` of 0.75 (rules 19 and 31). Still for the combat room: whether a quarter is the right amount, and whether backing away is still too strong. A party that only backs away and looses still gains 0.41 m/s on a `plodder`, and `kindle` does not slow the feet: Tobin's whole pool, 8 kindles for 176 harm, is more than a Mossback's 160 health (ruling R39 (b)). The knobs left are `feet` itself, `kindle`'s `feet`, and what 24 Attrition and supplies charges for arrows. Stands until the owner overrules it |
 | Creative director's concern (2): does waiting for the moment beat pressing as soon as a hand is ready? This document makes a hero's act timeable and gives three prices for a bad moment (rules 12, 17 and 20). Whether they are enough depends on creatures' tells, openings and blows. If pressing at once is as good, Pillar 4 is not delivered, whatever this document says. | 12 Creature behaviour and 13 Creature roster and threat reading; game designer | In the combat room: it is the go or no-go | Open. Both documents are written (2026-12-12) and give tells, openings and creatures' health against these acts; only the room can answer. Creature roster and threat reading records a prediction beside its yardstick 2 (ruling R39 (a), 2026-12-12 at the cross-document review): pressing at once kills a Mossback in about 5 to 7 s for 20 to 40 harm, because `hew`'s jolt 70 beats its footing 60; the first knob it names is the plodder's footing, to above 70 |
 | Creative director's concern (3): rule 24 bounds and prices stopping the world to use things in a fight, but does not remove it, while the anti-pillar says "Fights are always real time". Should a use from a menu be refused outright while enemies are near? That needs a notion of being in a fight, which Game flow's rule 13 does not give. | Owner; 22 Items, equipment and inventory | When 22 is designed | Open. Since 2026-12-12 (ruling R37) the combat room has a way to try it: its draughts (rule 24a) are uses from a menu, so the room shows how often testers stop the world to drink |
 | Are the first wind-ups right against the creatures' tells? A wind-up longer than every opening can never be landed on purpose; one much shorter makes the tell not matter. | 12 Creature behaviour and 13 Creature roster and threat reading | In the combat room | Partly answered 2026-12-12: Creature behaviour's yardstick sets every first wind-up against each opening; every act fits the slow creature's charge, and only the quick ones fit the darter's bite. Still to be tried in the combat room |

@@ -1283,6 +1283,14 @@ hundred steps a second, with the party walking at 5.0 m/s or backing away
 at 3.75. "Off the line" is that formula's off_angle, which allows for the
 width of the party's body.
 
+The table is for a party with no bow being drawn. From the press of `loose`
+or `hamstring` to its release the party walks at 3.75 m/s and backs away at
+2.81 (Hero actions, rules 19 and 31; ruling R92). The table was not stepped
+again at those speeds. Every answer that is a walk is a quarter slower for
+that time, so the answers marked "barely" and the answers to the `darter`
+are the first to fail. That is the bow's price, and the combat room
+measures it.
+
 | Blow | The party's answer | Result |
 |------|--------------------|--------|
 | `plod_smash`, begun at a gap of 1.5 m | Stand | **Hit** |
@@ -1335,6 +1343,12 @@ a second, from rule 21. A minus sign means the creature gains.
 | `plodder` (3.0) | +0.75 | +2.0 |
 | `slinger` (4.0) | −0.25 | +1.0 |
 | `darter` (6.0) | −2.25 | −1.0 |
+
+The table is for a party with no bow being drawn. During the draw of `loose`
+or `hamstring` the party backs away at 2.81 m/s and runs at 3.75 (Hero
+actions, rule 19; ruling R92), so the first column is 0.94 worse and the
+second 1.25 worse for that time. A party that only backs away and looses
+averages 3.41 m/s: +0.41 against a `plodder`, −0.59 against a `slinger`.
 
 From a fight at a creature's home, the party is past formula 5's line after
 running 33.0 m, 6.6 s, from a `plodder`, and 33.7 m, 6.7 s, from a `darter`.

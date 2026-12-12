@@ -863,3 +863,92 @@ here.
 
 Not changed: HUD formula 1's `frame_w`, 640, is the same figure for the sheet frame and the
 edge frame, so it is right under either reading.
+
+## R92. A bow's draw has a price (hero-actions, party-movement-and-camera, creature-behaviour, creature-roster-and-threat-reading, systems-index, the registry)
+
+Asked again at the phase gate on 2026-12-12, the creative director read the concerns that five
+documents' own pillar checks had left standing (Hero actions, Creature behaviour, the roster,
+the HUD and Combat presentation) and found one that could not be left to play. The Outrider's
+`loose` was quick, reached 40 m, cost nothing on a miss and left the feet at full speed, and
+Pillar 4's design test picks the act "that can be punished" over "a quick safe attack". The
+principle had to be settled on paper; the combat room tunes the amount.
+
+Decided by the coordinating agent, on the owner's standing instruction to decide without
+asking. The owner can strike it (`production/decisions-for-the-owner.md`, "The fight").
+
+1. **A bow's draw slows the party by a quarter.** `loose` and `hamstring` have a `feet` of 0.75
+   (Hero actions, rules 19 and 31). From the press of either to its release the party walks at
+   3.75 m/s forwards and sideways and 2.81 backwards. No other act of the first party slows it.
+   The mechanism is the one rule 19 already had: one modifier with the stack key `act_feet`,
+   off at the release or when the act is broken. Nothing new is built.
+2. **Why the feet and not a longer wait after a miss.** Whether a shot hit is not known when
+   its recovery begins (rule 17), so a miss cannot lengthen it. The feet are the party's shared
+   defence, so a draw begun while a blow is coming is the mistimed act Pillar 4 names: the
+   whole party is a quarter slower to step out. The player looses between blows, not through
+   them.
+3. **What it does not settle.** A party that only backs away and looses still averages
+   3.41 m/s, 0.41 faster than a `plodder` (it was 0.75), and `kindle` does not slow the feet,
+   because its price is mana. The roster's prediction (b) stands with a smaller margin and is
+   still the combat room's to test. The knobs left: `feet` itself, `kindle`'s `feet`, and what
+   24 Attrition and supplies charges for arrows.
+4. **A rule for later acts.** A shot that costs nothing else keeps its `feet` below 1.0 (Hero
+   actions, Tuning Knobs).
+5. Creature behaviour's two yardsticks say they are for a party with no bow being drawn and
+   give the speeds during a draw. The first table was not stepped again at those speeds.
+6. The same is said in Party movement and camera's row for Hero actions; the roster's
+   prediction (b) and its open question; the registry's `act_loose`, `act_hamstring` and
+   `feet_percent`; the index's two lines on system 8; and, in Hero actions, rule 19, rule 31,
+   the yardstick, the edge case, the knob row, two feel lines, AC-30, the open question and
+   the pillar check line.
+
+The figures: backwards is `back_factor` 0.75 of the walking speed (Party movement and camera,
+rule 4), so 5.0 x 0.75 x 0.75 = 2.81 m/s during a draw. Loosing without pause is a 0.5 s draw
+and a 0.864 s recovery: (0.5 x 2.8125 + 0.864 x 3.75) / 1.364 = 3.41 m/s.
+
+The creative director's reading of the other concerns, recorded here so that it is not lost:
+none contradicts a pillar. Creature behaviour's (1), wearing a creature down by patience, and
+the roster's (3), three hundred arrows, go to 24 Attrition and supplies. The roster's (1), the
+"too strong" word, is the owner's call. The HUD's (4), a reward that shows as one passing line,
+goes to the presentation work for progression. Combat presentation's (5), about 150
+recordings, is a question of scope for the producer. The rest are for play.
+
+## R93. What the first reader of the interface documents found (combat-presentation-and-feedback, game-flow, hud, the registry)
+
+On 2026-12-12 the three interface documents were written from the design documents
+(`design/accessibility-requirements.md`, `design/ux/interaction-patterns.md`,
+`design/ux/hud.md`). Their author read the thirteen documents as a builder would and found
+seven places where two of them disagree or one is silent. Five are settled here; two are the
+art bible's and are settled there.
+
+1. **Caption keys sit in the `sound.` group.** Interface foundation's rule 32 lists the groups
+   of text keys, and `sound.` is "Sound playback and mix (caption keys)". Combat presentation's
+   rule 46 and UI Requirements said `caption.<name>`, a group that does not exist. They now say
+   `sound.<name>`. The longest name, `cond.lay.body.hero`, makes five words with the group,
+   which is rule 32's limit.
+2. **A figure for harm has no small size.** Combat presentation's rule 28 gave the chip's
+   lettering three sizes, "small", "standard" and "large". Interface foundation's rules 35 and
+   36 have no size below the reading face, and "standard" is there a choice the player makes.
+   Now: the reading face at the player's text size for a glancing or a solid blow, a glancing
+   figure in round brackets, and the title face for a telling one. A condition's tick shows as
+   a glancing figure does. The three are told apart by brackets and by face, at every text
+   size (at Largest the reading face's capitals are as tall as the title face's, 14 units).
+3. **Game flow's table of what is seen** said how a held world is marked "is not yet
+   specified". Interface foundation's rule 10 specified it, and Game flow's own Open Questions
+   records that: behind a panel the world is shown as it was, and a sheet hides it.
+4. **How much the HUD covers.** HUD formula 9's example counted three corner keys, and rule 36
+   called the result, 10.6%, what the lasting pieces cover "today". In the combat room one
+   corner key shows (rule 34), so today's figure is 23,432 of 230,400, 10.2%. Rule 34 now
+   gives the size of a key on its tag, 28 by 18 units, which is what the example's 1,512
+   already assumed. AC-59 tests both figures.
+5. **Nine knobs that one document owns and another reads had no registry entry:**
+   `flash_max`, `press_time`, `small_caps_min`, `message_base`, `message_per_char`,
+   `message_min`, `message_max` (Interface foundation), `nav_repeat_interval` (Input and
+   bindings) and the option `view_kick` (Combat presentation). They are registered with their
+   starting values and safe ranges. Four options that only 28 Settings will read wait for that
+   document (`harm_numbers`, `slowed_moments`, `bright_effects`, `aim_mark`).
+
+For the art bible, done with its next change: Section 7's "interface scale setting with at
+least three steps" becomes the three text sizes, as the accessibility document decides
+(decision A3) and HUD rule 39 already says; and Section 7's line that the defeat screen
+states what ended the party is marked as 15 Rest and defeat's, since the combat room's
+stand-in (Game flow, rule 11b) has two choices and no such line.
