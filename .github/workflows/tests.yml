@@ -1,0 +1,32 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GODOT_VERSION: "4.7.2-stable"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the engine and check it against the release's own checksum list
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
+          file="Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          curl -fsSL -o "$file" "$base/$file"
+          curl -fsSL -o SHA512-SUMS.txt "$base/SHA512-SUMS.txt"
+          grep " ${file}\$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$file"
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
+          chmod +x /usr/local/bin/godot
+          godot --version
+
+      - name: Import the project once so every resource is registered
+        run: godot --headless --path . --import --quit || true
+
+      - name: Run the suite
+        run: bash tests/run.sh
