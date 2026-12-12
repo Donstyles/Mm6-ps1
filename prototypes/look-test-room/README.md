@@ -489,6 +489,31 @@ slopes of boards 7 cm thick on a ridge pole and rafters, and the well has a shaf
     line drawn in the layout; nothing can be marked from inside the walk. The map
     is pale from the haze at that height and its contrast is stretched in
     `21_map_gorge_grid.jpg`.
+30. **The look does not belong to one renderer.** Added 2026-12-12 as evidence
+    for the rendering decision. The gorge was built and its nine views taken
+    under each of Godot's three renderers in the agents' container, where
+    Forward+ and Mobile run on a software Vulkan driver (llvmpipe, Vulkan 1.4)
+    and Compatibility on software GL. Measured against the Compatibility
+    pictures, as a mean difference in 255 and the share of pixels off by more
+    than 12:
+    - Forward+ and Mobile with the shaders as they are: mean 60 to 69, nearly
+      every pixel off. The picture is washed out pale
+      (`shots/22_renderers.jpg`, middle). This is finding 7 seen from the other
+      side: those two renderers take a shader's colour as a measure of light and
+      convert it for the screen, where Compatibility passes it through.
+    - Forward+ against Mobile, shaders as they are: mean 0.16 to 0.29, no pixel
+      off. The two agree with each other.
+    - With one line added at the end of each of the eight shaders that converts
+      the display value back to a measure of light: Forward+ mean 0.34 to 1.87,
+      Mobile mean 0.40 to 0.82, and at most 0.01% of pixels off
+      (`shots/22_renderers.jpg`, right). What is left sits where surfaces blend:
+      the fall, its mist and the water, which those renderers mix as light and
+      Compatibility mixes as display values.
+    The change was made in a copy outside the repository; the shaders here are
+    unchanged and still built for Compatibility. Not measured: speed (a software
+    driver says nothing about a graphics card), any real graphics card, and
+    anything the look test does not use (engine lights, shadows, glow, fog,
+    screen effects).
 
 ## Known rough spots
 
