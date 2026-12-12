@@ -19,12 +19,26 @@ If you read only three lines, read these: no numbers for health, mana or damage 
 
 The design was judged at two gates on 2026-12-12. The first passed. The second ended with concerns and nothing blocking, and the project moved on to technical setup. Normally you would be asked to accept each open point yourself. You told the agents not to ask, so they accepted these for you. Say so if you want any of them handled first, or the move undone. (`production/gate-checks/gate-technical-setup-2026-12-12.md`)
 
-- No creature is approved yet, and the first one made loses its long jaw when seen from the front. It is reworked and shown to you before anything is built on it.
+- No creature is approved yet. The first one made lost its long jaw when seen from the front; a second pass fixed that (the head is held turned, the teeth are kept). The art director judged the second pass: it proves the way of making creatures works, but it is not the creature's look yet, because the body is lit flat and looks cut from card, and its shadow is faint. It is reworked with soft shading and shown to you in a real place before anything is built on it.
 - Your five answers above are still open. The choice in use stands until you answer.
-- The art bible is still a draft with amendments; it is brought into one text during technical setup. One portrait (Tobin, ailing) reads too close to his resting face and is looked at again in the HUD's frame.
+- The art bible is one text now (see the next part). One portrait (Tobin, ailing) reads too close to his resting face and is looked at again in the HUD's frame.
 - The estimate for technical setup (four to six working sessions) may be too low. It is checked again halfway.
 - Nobody has played the fight. The real test is the combat room; if it is not fun there, the fight is reworked before anything else is built.
 - One contradiction between two design documents got past four cross-checks and was found by an engine test (the party's body had two shapes; it is now a plain cylinder). More like it may exist; the next full reading is the architecture review.
+
+## Decided for you in the art bible
+
+On 2026-12-12 the art bible was brought into one text. Nothing you ruled was lost. In seven places two parts of it disagreed; the art director ruled each, and the agents applied the rulings without asking you. (`design/art/art-bible.md`)
+
+- Haze: the tested warm grey haze of the spring wood stands. A season only leans the haze a little toward its colour.
+- Lettering has no drawn shadow, hard or soft: ink on vellum and letters cut in brass throw none.
+- Portraits are painted smooth, like small panel paintings. The rule about faces painted coarsely covers figures in the world only.
+- The health and mana tubes sit in no trough. The level must stand out clearly from the empty glass beside it, measured on the final art.
+- A lattice or grille is built from bars with thickness, never a flat cut-out sheet.
+- Smoothed textures are something the game takes from its references, no longer something it avoids. What it avoids is one tiny texture smeared over a large surface.
+- For players who cannot tell red from brown or yellow from cream: a tube's level, its tide mark and its cap shape carry the meaning, and "ready" is told by the action piece's shape, never by its brass colour alone.
+
+Still yours to say, from a picture: whether moving figures are softly shaded (the art bible's proposal, now being tried) or flat.
 
 ## The fight
 

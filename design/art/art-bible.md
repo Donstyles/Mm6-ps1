@@ -3,226 +3,51 @@
 > **Status**: Draft
 > **Owned By**: art-director
 > **Last Updated**: 2026-12-12
-> **Art Director Sign-Off (AD-ART-BIBLE)**: CONCERNS (accepted) 2026-12-08, for the text of that date. The amendment of 2026-12-10, the reading of six more reference images added to Section 9 on 2026-12-12 and "How a wood is lit" added to Section 2 on the same day and the amendment of 2026-12-12 are NOT ASSESSED: no art-director pass has been run on any of them.
+> **Art Director Sign-Off (AD-ART-BIBLE)**: CONCERNS 2026-12-12, on this consolidated text (the two amendments worked into the sections). The art director found nothing the owner ruled lost or softened, and ruled the seven places where two sections disagreed (spring haze, colourblind backup cues, portraits, lettering shadow, the bar trough, the lattice, texture smoothing); those rulings and the stale lines found with them were applied the same day by the coordinating agent under the owner's standing instruction, and the owner has not confirmed them one by one (`production/decisions-for-the-owner.md`). The concerns that stay are open work this text records itself: no figure is proven, the environment budgets are suspended until measured, and interface pictures have no budget yet. Earlier: CONCERNS (accepted) 2026-12-08, for the text of that date.
 
 `/art-bible` writes these nine sections in this order and replaces each
 section's `[To be designed]` line as that section is approved. A section still
 holding its placeholder is incomplete; a later run fills only those.
 
-## Amendment of 2026-12-10: the owner's rulings from the look test
+## How this text came to be
 
-The look-test room (`prototypes/look-test-room/`) was built twice. The first
-build followed this bible to the letter. The owner rejected it and steered the
-second by the reference images. Their words, in order:
+Sections 1 to 9 were signed off with concerns on 2026-12-08. The owner's later
+rulings were first set down at this head as the amendment of 2026-12-10 (from
+the look test) and the amendment of 2026-12-12 (three more verdicts), and in
+edits inside the sections. On 2026-12-12 both amendments were worked into the
+sections and this part took their place. Each section's "Recorded for this
+section" keeps its history. The owner's verdicts, and what each changed:
 
 - 2026-12-08: "Can't you pull textures from online libraries? You generated
   these yourself, right? The ground and wall textures look like shit. Like
-  someone drew them in ms paint."
+  someone drew them in ms paint." World tiles are photographs (Section 6).
 - 2026-12-08: "A bit more fidelity. Compare to the reference screenshots. You
   overdid it with the low poly and pixelatedness. The references are not
   geometric, just crudely modelled. And textures are mushy rather than
-  pixelated"
+  pixelated" Smoothed textures, a smoothed 960 by 540 picture, smooth haze and
+  crude shapes; environment triangle budgets suspended (Principle 3; Sections
+  3, 4, 6, 8 and 9).
 - 2026-12-10: "No infinitely thin roof planes please. Also well doenst have a
-  shaft."
+  shaft." Nothing built is a single sheet (Principle 3; Section 3).
+- 2026-12-12, on the first interface mock-up: "i dont like the UI. its not beaitiful and diagetic. doesnt fit the game
+  world. font too pixelated. not the style i was going for." The interface is
+  made things, its lettering smooth (Sections 3, 4, 7 and 9).
+- 2026-12-12, on the second: "map and compass looks bad. rest is really cool"
+  The map was redrawn (Section 9, "Not the references' screen", item 9).
+- 2026-12-12: "the screenshots right now have a vague comic like feel to them which i dont
+  like." Spring wood haze, low colour (Section 4, Regions).
+- 2026-12-12: "the flat bottom ivy decal doesnt work when its not touching the ground.
+  very noticable when you tile multiple of these on a wall" Climbing growth
+  (Section 6).
+- 2026-12-12: "Mushy wide shadows sounds better." and "Perhaps spell light and torch light doesnt
+  need to cast shadows if that's too computer heavy, but just cast light. You
+  decide what's feasible and if it will look fitting" Mover shadows and lights
+  (Section 2, "Only movers move the shadows").
 
-These overrule the rules in the table **for the world picture**. Where a later
-passage of this bible still says otherwise, this amendment governs.
-
-| Was | Now | Rests on |
-|---|---|---|
-| Hard unfiltered texels on every world surface | World textures are read with linear filtering and mipmaps. Up close a surface goes soft; it never shows square texels | "mushy rather than pixelated" |
-| Hand-painted colour maps, authored texel by texel, 16 tones a tile; photographs forbidden | World tiles are made from photographs under a free licence, reduced to a small size and corrected to the region's palette. Tiles drawn by code are not used. The 16-tone limit no longer binds a world tile | "pull textures from online libraries" |
-| 64 px tiles at 32 texels per metre | Tiles of 128 or 256 px across two to four metres (*starting figures from the look test*) | Look test, finding 4 |
-| A world picture of about 360 lines, scaled up without smoothing, with no anti-aliasing | A world picture of 960 by 540, multisampled four times and scaled up with linear filtering (*starting figures from the look test*) | "A bit more fidelity", "pixelatedness" |
-| Haze in bands, dithered at the joins | Smooth haze that thickens evenly with distance | Inferred from the same verdict and from the references. The owner has not named haze |
-| Flat-shaded, low-polygon shapes on a period triangle budget | Crude, not geometric: shapes pushed out of true, round where the thing is round, shaded smoothly across soft edges. The environment triangle budgets of Section 8 are suspended until measured again | "not geometric, just crudely modelled" |
-| Foliage as hard-edged cut-out cards, a texel either leaf or nothing | Leaf masses of many small leaves with soft-edged cut-outs, turned to face the eye | Look test, finding 5; follows from the filtering rule |
-| (no rule) | Nothing built is a single sheet. Every board, slab, roof and wall has its thickness and its edges. A thing that goes below the ground (a well, a pit, a stair down) has its inside modelled | The ruling of 2026-12-10 |
-
-**What is rewritten to match**: Principle 3 and its line in "What this rules
-out" (Section 1), the environment geometry rules (Section 3) and the texture
-philosophy (Section 6).
-
-**What is marked at its heading and not yet rewritten**: "Under the 1999
-machine" (Section 4), Asset Standards (Section 8), the third reference and the
-reading of the owner's ten world images (Section 9).
-
-**Haze bands.** Sections 1, 2 and 5 speak of haze bands. Read a band as a layer
-of distance: ridge behind ridge, each paler than the one before. Smooth haze
-still gives those layers; it no longer draws a stepped or dithered join
-between them.
-
-**What stands**: Principles 1 and 2; soft baked light (the owner's decision of
-2026-12-08); one colour map per surface with no normal, roughness, metal or
-height map; no light painted into a tile; the palette and its regions. The
-interface of Section 7 stood here too, "its lettering grid included", until
-the amendment of 2026-12-12 below.
-
-**Not tested, so not ruled**: figures. The look test holds no hero, creature or
-townsperson. Section 5 and the figure budgets of Section 8 stand as written
-until a figure is built and shown to the owner.
-
-**Settled 2026-12-12, and changed the same day** (it stood here as open): how
-the interface sits over a 960 by 540 world picture. The two are separate
-layers, each fitted to the screen in its own way: the world picture is
-smoothed up to the screen, and the interface is drawn over it smooth, at the
-screen's own resolution (`design/gdd/interface-foundation.md`, rules 1 to 4).
-The first answer gave the interface a 640 by 360 lettering grid in
-whole-number units with hard edges. The owner saw it on the first interface
-mock-up and rejected it; see the amendment of 2026-12-12 below.
-
-**Added 2026-12-12: the wooded approach.** The look test's fourth pass built
-a road through a closed wood to a lit gate, in answer to the six images the
-owner sent that day (Section 9). What it found about a wood's light is in
-Section 2, "How a wood is lit", and what it found about roots is in Section
-3. These are the authoring agent's readings of its own pictures. The owner
-has been sent three of the pictures and has not answered.
-
-## Amendment of 2026-12-12: three more verdicts
-
-On 2026-12-12 the owner gave three verdicts: one on the first interface
-mock-up (`prototypes/interface-mockup/`, first version) and two on the look
-test's fourth pass. Their words:
-
-- "i dont like the UI. its not beaitiful and diagetic. doesnt fit the game
-  world. font too pixelated. not the style i was going for."
-- "the screenshots right now have a vague comic like feel to them which i dont
-  like."
-- "the flat bottom ivy decal doesnt work when its not touching the ground.
-  very noticable when you tile multiple of these on a wall"
-
-The first overrules rules **for the interface**, which the amendment of
-2026-12-10 had left standing. The second and third overrule rules for the
-world picture. Where a later passage of this bible still says otherwise, this
-amendment governs.
-
-**How the first verdict is read.** The first mock-up followed Section 7 to the
-letter: bitmap lettering on a 640 by 360 grid, and flat plates in Ink and
-Parchment with an Ink keyline. The verdict names the lettering ("too
-pixelated") and the whole look ("doesnt fit the game world"). "Diegetic" is
-read as *made of the things of the game's world*: an interface that looks as
-if the party's own joiner, brazier and scribe had made it. It is not read as
-an interface placed inside the 3D scene. The layout the owner decided on
-2026-12-08 (portraits at the bottom, a map at the top right, "some nice trims
-and buttons") describes pieces laid over the picture, and it stands. Both
-readings are the authoring agent's. The second mock-up was built on them and
-sent to the owner the same day. The answer, also that day: "map and compass
-looks bad. rest is really cool". So both readings hold for everything but
-the map, which was redrawn (item 9 below).
-
-### The interface
-
-| Was | Now | Rests on |
-|---|---|---|
-| "Screen-space, not diegetic": flat, frontal plates | Still laid over the picture, and still nothing of it lives in the world: no bars above heads, no markers on the ground. But every piece is a made thing in the world's own materials: an oak board, old brass, iron nails, glass, leather, vellum. Each is painted under one light from the upper left and throws a soft shadow on what is under it | "not ... diagetic", "doesnt fit the game world" |
-| Bitmap lettering with hard edges on a pixel grid | Outline faces drawn smooth at the size they are shown: a pen hand, a title face, and a book face for reading, with its italic and its small capitals. No letter shows a pixel | "font too pixelated" |
-| Flat grounds in Ink or Parchment, with pale lettering on a dark plate as the main pair | Grounds are materials. The main pair is dark ink on vellum, as in a book. Lettering is also cut dark into brass that is kept bright. Pale lettering on a dark plate is no longer the main pair | "not beaitiful"; the mock-up, findings 1 and 9 |
-| An Ink keyline on every piece laid over the world | A piece is told from the world by its shadow and by its own edge of wood or metal. No keyline is drawn | Follows from made things. *The authoring agent's reading* |
-| Brass as a flat state colour | Brass is a metal that pieces are made of. Focus is a small brass hand beside the words, with the words in madder ink over one pen stroke. The same brass piece marks which hero is up | The mock-up, finding 2 |
-| "Woad and Madder are never lettering" | Madder is an ink: the line with focus, the first letter of a title, a small heading. On the mock-up's vellum it measures 5.4 to 1. Woad is still never lettering | The mock-up, finding 9 |
-| Marks as flat single-colour stencils | Marks are small made things: a shape of brass in a seat, a drop of red wax, a sign cut in metal, a pen stroke. What cannot be used is faded ink struck through with one stroke | The mock-up |
-| Portraits and item pictures painted at texel scale in at most 16 tones | Painted smooth, like a small panel painting, and framed. Outline-first stands: a hero is told by their outline before their face | "too pixelated", read across from lettering to pictures. *The authoring agent's reading; the owner has not named portraits* |
-| "The interface snaps and steps; it does not ease" | A change of state is still instant. A screen is drawn whole and settles into place in 150 ms or less, as a sheet is set down on a table. Still no fade, blur, bounce or overshoot | Follows from made things. *The authoring agent's reading; the owner has not named motion* |
-| Content on the pixel grid scales by whole numbers only | Pieces scale smoothly with the screen, so a sheet fills it in one direction on every display | `design/gdd/interface-foundation.md`, formula 1 |
-
-**What stands for the interface**: the owner's layout of 2026-12-08 and "No
-full opaque bands"; trim from the built-and-kept family and nothing from the
-grown family (Section 3); state carried by shape and never by colour alone;
-three voices for the lettering; no hero told by an assigned colour; every
-floor in Section 7's UX view for size, contrast and colourblind safety; and
-the whole of "Avoid, by name" and "Not the references' screen" in Section 9,
-read as below.
-
-**The interface palette** (Section 4) is now read as the middle tones of
-materials and inks, not as flat fills. Ink is the ink on vellum. Parchment is
-the vellum. Oak is the boards and frames. Brass is the metal. Madder is an
-ink, the wax and the blood. Woad is the mana. Ash is faded ink. The mock-up's
-tones are *starting figures*: vellum `#DBC9A1`, ink `#2B1D13`, note ink
-`#4C3928`, madder `#8F211A` and faded ink `#6B5740`. On that vellum they
-measure 10.0, 6.7, 5.4 and 4.2 to 1, and less toward a sheet's browned edge.
-Dark lettering cut in bright brass has not been measured, because the brass
-is a picture and not one tone.
-
-**"Not the references' screen" (Section 9), as it reads now.** Made things on
-textured grounds stand nearer to the reference game's screen than flat plates
-did, so that fence matters more now. The second mock-up's first pictures
-broke it, with oval portraits in brass rims, a small round gem beside each
-and a pair of upright vials, and they were sent to the owner before the fault
-was caught. They were redrawn and sent again.
-
-- Items 1, 3, 5, 6 and 11 stand as written.
-- Item 2: a jointed rectangle with chamfered corners stands, and so does "not
-  a photograph": the game's portraits are painted for it. "16-tone" is
-  withdrawn. The mock-up's portraits are stand-ins, public-domain paintings
-  from a museum's open collection.
-- Item 4: bars lie flat, with a different end shape and a fixed sign each. On
-  the mock-up they are glass tubes: round caps and a drop for blood, pointed
-  caps and a star for mana. "In a Parchment-toned trough" is withdrawn.
-- Item 7: "Flat grounds" is withdrawn. "No marble, veining or bevel" becomes:
-  no stone of any kind. Grounds are wood, vellum, leather and metal only.
-- Item 8 stands, and the mock-up does not yet meet it: its row of four is two
-  thirds of the screen wide. The HUD's design must draw the four together.
-- Item 9: the map is not an arch and has no stained glass. Nor is it a dial:
-  the mock-up's first map, a round of vellum in a brass ring hung on a strap
-  with north cut into the ring, is what the owner refused on 2026-12-12 ("map
-  and compass looks bad"). The map is a sheet of vellum drawn on by hand and
-  nailed to an oak board of the heroes' boards' make. It is a drawing, not a
-  diagram: walls as two lines with the stone left bare between them, woods as
-  clumps of small trees heavier on their shaded side, rising ground as rows
-  of short strokes, water as a wash between banks, names in the italic hand,
-  a ruled border. North is a rose drawn on the sheet, its north point in
-  madder. There is no ring, no strap and no separate compass (*proposal*,
-  redrawn the same day; the owner has not yet seen it).
-- Item 10: buttons are not gold ovals and not book spines. On the mock-up they
-  are square brass key tiles with a letter or a word cut in (*proposal*).
-- "Blackletter and gold title lettering" stays on the avoid list. The
-  mock-up's stand-in title face is a broken pen hand that leans toward
-  blackletter. The game's own title face must be chosen clear of it.
-- The test at the foot of that list, the interface shown with the picture
-  covered, has not been run on the second mock-up.
-
-Of the five things in the owner's lettering references that Section 7 did not
-take, two are taken now: textured grounds, and red, as madder ink. Three are
-still not taken: blue for a name, yellow for headings and numerals, and
-blackletter.
-
-**What this costs.** A flat plate was a rectangle and a colour. Every piece is
-now a small painting, in every state it has, and each ground must be made to
-fit any size without its grain being stretched. Section 8 has no budget for
-this yet.
-
-### The world picture
-
-The look test's fifth pass laid its own views beside `references/pasted-3.jpg`
-and `references/pasted-11.jpg` to find what read as a drawing (look test,
-findings 18 to 21). These are the authoring agent's readings. The owner has
-been sent the fifth pass's pictures and has not answered, so whether they
-answer the verdict is not known.
-
-| Was | Now | Rests on |
-|---|---|---|
-| Spring wood haze `#B8D0C8` to `#D8E8E0`, a mint pair, over a blue-green shade and an orange light | A warm grey haze, `#B0B6A7` near to `#D4D7C9` far. The shade is a dim grey that leans cool, and the light leans warm. No region sets a blue-green shade against an orange light: that is an illustration's colour scheme (*starting figures from the look test*) | "a vague comic like feel"; finding 18 |
-| (no rule) | Colour is low. A wood is brown, olive and grey before it is green, and grass, moss, leaves and haze never share one green | Finding 18 |
-| World tiles "corrected to the region's palette" (2026-12-10), with no word on how | A tile keeps the grit of its photograph. It is scaled down with a filter that keeps edges and graded last, with its brightness and contrast measured on the finished tile. A tile that is one clean tone is a fault | Finding 19 |
-| "Leaf masses of many small leaves with soft-edged cut-outs" (2026-12-10) | Fewer and larger leaves on boughs. A leaf has a shape, a lighter and a darker half, and a twig to sit on, and a spray's outline is leaf tips and gaps. Round leaves and flat-coloured leaves are not used. A ground fern is a frond with leaflets, never a broad blade | Finding 20 |
-| (no rule) | Climbing growth is drawn stems first and has no outline. Only a clump that stands on the ground may end at the edge of its texture. Every other clump is ragged on all sides, so it can lie anywhere on a wall and over its neighbours. One clump is never repeated across a wall: at least three different ones take turns | "the flat bottom ivy decal doesnt work when its not touching the ground"; finding 21 |
-
-**What is rewritten to match**: the Spring wood's haze in Section 4's table of
-regions, and the foliage line in Section 6.
-
-**What is marked at its heading and not yet rewritten**: Interface shape
-grammar (Section 3), Interface palette and Measured (Section 4), the whole of
-Section 7, and "Not the references' screen" (Section 9).
-
-**Not ruled**: the Spring wood's shadow tone in Section 4 is still the
-blue-green `#486058`. The look test no longer uses it, and no figure has been
-taken to replace it.
-
-**Added 2026-12-12: lights and mover shadows.** The owner ruled that a torch
-and the lights of spells and shots are needed, without shadows if those cost
-too much, and that mover shadows are wide and soft ("Mushy wide shadows sounds
-better."). Section 2, "Only movers move the shadows", is rewritten to match;
-the machinery is ADR-0002's second form.
+The owner's rulings of 2026-12-08 are recorded in Sections 1, 4, 7 and 8, and
+the cross-document rulings of 2026-12-12 (R77, R79, R80, R81) in Sections 2, 5
+and 8. **The sections below are the whole of the direction.** Nothing in this
+part is a rule that is not also in a section.
 
 ## 1. Visual Identity Statement
 
@@ -274,8 +99,9 @@ sightline to a landmark is ambiguous, this principle says choose the sightline.
 
 ### Principle 3: One fictional 1999 machine, fenced
 
-*Rewritten 2026-12-10 after the owner's rulings; see the amendment at the head
-of this bible.*
+*Rewritten 2026-12-10 after the owner's rulings of 2026-12-08 and 2026-12-10
+("How this text came to be"). It first asked for hard unfiltered texels and
+dither; see "Recorded for this section".*
 
 Every frame must look as if one imagined machine drew it: small textures that
 the machine smooths, stable geometry, correct texture perspective and smooth
@@ -337,11 +163,15 @@ and the staging.
 - **Owner's decisions (2026-12-08 and 2026-12-10): the machine smooths, and
   nothing is a single sheet.** Principle 3 first asked for hard unfiltered
   texels and dither. The look test built that and the owner rejected it; their
-  words and what replaces each rule are in the amendment at the head of this
-  bible. The risk recorded above, soft light beside hard texels reading as two
+  words are under "How this text came to be", and what replaces each rule is in
+  Principle 3 and "What this rules out" above, Section 3 (Environment
+  geometry), Section 4 (Under the 1999 machine), Section 6 (Texture
+  philosophy) and Section 8. The risk recorded above, soft light beside hard texels reading as two
   machines, falls away with the hard texels.
-- How a mover's own shadow looks and how figures are lit were not ruled on.
-  Sections 2 and 5 carry proposals.
+- A mover's own shadow is ruled wide and soft (the owner, 2026-12-12: "Mushy
+  wide shadows sounds better."; Section 2 holds the look chosen and what still
+  waits for the owner's eye). How figures are lit is not ruled on; Section 5
+  carries the proposal.
 - The concept's Visual Identity Anchor still carries the two rules these
   decisions replace (the heart as "the only plumb, clean, ungrown structure"
   with a colour of its own, and "hard edge always; one flat tone per region").
@@ -362,6 +192,8 @@ the interface.
 **Inherited light.** Abandoned road, held place, wood interior and overlook
 recur in every region. They inherit that region's hour and temperature from
 Section 4 and fix only contrast, where the shade gathers, sky and haze distance.
+A haze band, here and elsewhere in this bible, is a layer of distance, ridge
+behind ridge; the haze itself is smooth (Section 4).
 
 ### State targets
 
@@ -371,7 +203,7 @@ Section 4 and fix only contrast, where the shade gathers, sky and haze distance.
 | **Abandoned road** | Curiosity outweighing caution: "one more corner" | Inherited; diffuse, low contrast; soft, ragged dapple; haze begins close | hushed, damp, soft-edged, swallowed, patient | Low, drifting | Roots lifting paving; a road running to a half-hidden threshold |
 | **Held place** | Trespass: the prickle of standing on ground something keeps | Inherited; nothing overhead: the most evenly and brightly lit ground in its region, dark only in doorways and under eaves; fire as the hottest point | stripped, trampled, exposed, braced, watchful | Tense, held still | Scraped ground, cut stumps, pale new timber on old stone, smoke |
 | **Wood interior** | Intimacy and small wonder; a pleasant loss of bearings | Inherited; ambient takes the haze hue; dark under the canopy, with light gathered in soft lighter patches; low-to-medium contrast; haze closes within a stone's throw | close, dappled, mossy, muffled, secret | Low, slow | Leaning trunks barring the view; one small made thing in the brightest pool |
-| **Overlook** | Orientation and appetite: "I know where I am, and I want that tower" | Inherited; open sky; the brightest key in its region; three or four flat haze bands; a dark wood-edge frame | wide, layered, far, clear-headed, promised | Still: a held pause | Landmark tops stacked in haze bands above the treeline |
+| **Overlook** | Orientation and appetite: "I know where I am, and I want that tower" | Inherited; open sky; the brightest key in its region; three or four layers of distance in smooth haze (Section 4; flat bands until 2026-12-10); a dark wood-edge frame | wide, layered, far, clear-headed, promised | Still: a held pause | Landmark tops stacked in haze bands above the treeline |
 | **Enclosed ground** | Commitment: no bearings, no promise, alone until we come out | Cool and dim, the lowest key in the game; no sky, no haze bands; light pooled at openings and made sources; distance falls to the shadow tone, never to black | close, rooted, blind, heavy, airless | Low, taut | The season above leaking in: leaves, meltwater, roots through a vault |
 | **Sealed heart** | Undecided. It is the journey's end; what arriving should feel like is not fixed | Undecided | Undecided | Undecided | Its position: in view from the sanctuary (Principle 2). Its look is open |
 | **Combat** | Focus and nerve: quick feet, heavy hands | The place's light unchanged; no combat grade | sharp, percussive, committed, crowded, legible | High, in bursts | Mover shadows crossing still ground; effects as the most saturated, shortest-lived things on screen |
@@ -628,8 +460,9 @@ Each landmark owns one top profile no other shares: angular and asymmetric
 against the treeline's soft bumps, legible as a flat shape in haze.
 Landmarks lean or are broken.
 
-**Crude, not geometric** (added 2026-12-10; see the amendment at the head of
-this bible). Built and grown things look made by hand and worn by weather:
+**Crude, not geometric** (added 2026-12-10, after the owner's verdicts of
+2026-12-08 and 2026-12-10; see "How this text came to be"). Built and grown
+things look made by hand and worn by weather:
 
 - Ground rolls. It is never a plane.
 - Walls lean, bulge and break along their tops. No long edge is dead straight
@@ -661,7 +494,7 @@ this says choose outline.
 
 ### Characters and creatures
 
-Every figure must read as a filled black shape about 32 pixels tall and within
+Every figure must read as a filled black shape about one eleventh of the picture's height (about 48 pixels of the 540-line world picture; it was 32 of about 360) and within
 its triangle budget (Section 8). Each archetype has one trait, carried by the
 largest feature of the outline and never by texture.
 
@@ -717,21 +550,17 @@ says choose the signature.
 
 ### Interface shape grammar
 
-> **Amended 2026-12-12.** "Flat, frontal and square-on" is overruled: the
-> pieces are made things with thickness, painted under one light; see the
-> amendment of that date at the head of this bible. The built-and-kept family,
-> no grown ornament, and state carried by shape all stand. On a made thing,
-> solid is a piece in its seat or a tube that is full, and hollow is an empty
-> seat or an empty tube.
-
 The interface echoes the world, in one register only: built and kept. Panels are
 jointed rectangles with chamfered corners: worked, worn and maintained, because
 the party's kit is the one thing in the kingdom the party itself keeps. It takes
 nothing from the grown family, since growth on the interface would say the party
-is losing. It stands apart from the scene by being flat, frontal and square-on.
+is losing. Its pieces are made things with thickness, painted under one light
+(Section 7). Until the owner's verdict of 2026-12-12 it stood apart from the
+scene by being flat, frontal and square-on.
 
 State is carried by shape: ready is solid, winding up fills along one axis,
-spent is hollow, harmed is notched.
+spent is hollow, harmed is notched. On a made thing, solid is a piece in its
+seat or a tube that is full, and hollow is an empty seat or an empty tube.
 
 *Design test*: When an interface element could take a grown ornament or a plain
 worked edge, this says choose the worked edge.
@@ -817,8 +646,13 @@ What the sealed heart looks like, its colour included, is undecided.
 
 A region is one season under one weather at one fixed hour.
 
-- **Season gives the haze hue**: spring blue-green, summer straw, autumn amber,
-  winter blue-grey.
+- **Season leans the haze**: spring toward green, summer toward straw, autumn
+  toward amber, winter toward blue. A haze is a grey before it is a colour:
+  the lean is slight, and the table's values govern. (Reworded 2026-12-12.
+  Until then this read "Season gives the haze hue: spring blue-green, summer
+  straw, autumn amber, winter blue-grey", and the Spring wood's haze was
+  blue-green; the table keeps both values. The other regions' hazes have not
+  been tested against this.)
 - **Weather gives the opposition**: clear means a warm key over cool shadow;
   overcast means a cool key over warm shadow.
 - **The key is only ever a pale tint.** A region's colour lives in its air and
@@ -829,14 +663,28 @@ A region is one season under one weather at one fixed hour.
 | Region | Season, weather, hour | Haze, near to far band | Shadow tone: the deepest shade (as seen on Lichen grey) | Leading growth |
 |---|---|---|---|---|
 | Sanctuary (season proposed) | Late summer, clear, early evening | `#E8D8A8` to `#F0E8D0`, thin | `#505860` | Deep tended green with Ochre |
-| Spring wood | Spring, clear, mid-morning | `#B0B6A7` to `#D4D7C9` (amended 2026-12-12; was `#B8D0C8` to `#D8E8E0`) | `#486058` (not ruled; see the amendment of 2026-12-12) | Yellow-green `#88A838` |
+| Spring wood | Spring, clear, mid-morning | `#B0B6A7` to `#D4D7C9` (amended 2026-12-12; was `#B8D0C8` to `#D8E8E0`) | `#486058` (not ruled: the look test no longer uses it, and no figure has been taken to replace it) | Yellow-green `#88A838` |
 | Autumn wood | Autumn, overcast, afternoon | `#D8B880` to `#E0D0B0` | `#605040` | Rust `#B06828` |
 | Winter pass | Winter, clear, low noon | `#B8C8D8` to `#E0E8F0` | `#485870` | Grey-green; snow stays off pure white |
 | Enclosed ground | The season above; no sky | None: distance falls to the shadow tone | `#283028` | Whatever falls in |
 | Sealed heart | Undecided | Undecided | Undecided | Undecided |
 
-Haze is three or four flat bands, each lighter and greyer than the last, never a
-smooth ramp.
+Haze is smooth and thickens evenly with distance (2026-12-10; inferred from the
+owner's verdict of 2026-12-08 and from the references: the owner has not named
+haze). Where this bible speaks of haze bands, a band is a layer of distance:
+ridge behind ridge, each lighter and greyer than the one before. Smooth haze
+still gives those layers; it draws no stepped or dithered join between them.
+Until 2026-12-10 haze was three or four flat bands, never a smooth ramp.
+
+Colour is low. A wood is brown, olive and grey before it is green, and grass,
+moss, leaves and haze never share one green. No region sets a blue-green shade
+against an orange light: that is an illustration's colour scheme. In the
+Spring wood the shade is a dim grey that leans cool, and the light leans warm
+(*starting figures from the look test*). These rest on the owner's verdict of
+2026-12-12, "a vague comic like feel", and on the look test, finding 18: the
+authoring agent's reading of its fifth pass, set beside
+`references/pasted-3.jpg` and `references/pasted-11.jpg`. The owner has been
+sent the fifth pass's pictures and has not answered.
 
 A region's shadow tone is the colour its baked shading deepens toward. Shading
 is soft, as in the owner's reference images: it is deepest in recesses and where
@@ -850,43 +698,63 @@ from its air and shadow, this says choose air and shadow.
 
 ### Interface palette
 
-> **Amended 2026-12-12.** The seven colours stand as the middle tones of
-> materials and inks. Overruled: flat fills (way 2), the Ink keyline (way 3),
-> pale lettering on dark plates as the main pair, Brass as a state colour
-> only, and "Woad and Madder are never lettering" for Madder. See the
-> amendment of that date at the head of this bible. The interface figures
-> under "Measured" below are for the flat palette and no longer describe the
-> pieces.
+The seven colours are the middle tones of materials and inks, not flat fills
+(2026-12-12, after the owner's verdict on the first interface mock-up; see
+Section 7).
 
 | Colour | Hex | Role |
 |---|---|---|
-| Ink | `#201810` | Dark plates; lettering on Parchment; keylines |
-| Parchment | `#F0E0C0` | Lettering on dark plates; the ground of book screens |
-| Oak | `#684828` | Frames |
-| Brass | `#D8A830` | Ready, selected: a state colour only |
-| Madder | `#B03028` | Harm, vital resource |
-| Woad | `#2868A8` | Magic resource |
-| Ash | `#888078` | Spent, unavailable |
+| Ink | `#201810` | The ink on vellum |
+| Parchment | `#F0E0C0` | The vellum |
+| Oak | `#684828` | The boards and frames |
+| Brass | `#D8A830` | The metal that pieces are made of |
+| Madder | `#B03028` | An ink; the wax; the blood |
+| Woad | `#2868A8` | The mana |
+| Ash | `#888078` | Faded ink |
 
-It diverges from the world in exactly four ways:
+Until 2026-12-12 the roles were flat fills: Ink for dark plates, lettering on
+Parchment and keylines; Parchment for lettering on dark plates and the ground
+of book screens; Oak for frames; Brass for ready and selected, a state colour
+only; Madder for harm and the vital resource; Woad for the magic resource; Ash
+for spent and unavailable.
 
-1. Its grounds are dry warm neutrals, dark Ink or pale Parchment, never green
-   or grey-green, so no panel dissolves into foliage.
-2. Its fills are flat: no dither, no mottling, no haze tint, so it looks the
-   same in every region.
-3. Every element laid over the world carries an Ink keyline.
+The mock-up's tones are *starting figures*: vellum `#DBC9A1`, ink `#2B1D13`,
+note ink `#4C3928`, madder `#8F211A` and faded ink `#6B5740`. On that vellum
+they measure 10.0, 6.7, 5.4 and 4.2 to 1, and less toward a sheet's browned
+edge. Dark lettering cut in bright brass has not been measured, because the
+brass is a picture and not one tone.
+
+It diverges from the world in these ways:
+
+1. Its grounds are dry warm neutrals, never green or grey-green, so no panel
+   dissolves into foliage. They were dark Ink or pale Parchment until
+   2026-12-12; now they are materials (Section 7).
+2. *Withdrawn 2026-12-12.* Its fills were flat: no dither, no mottling, no haze
+   tint, so it looked the same in every region.
+3. *Withdrawn 2026-12-12.* Every element laid over the world carried an Ink
+   keyline. A piece is now told from the world by its shadow and by its own
+   edge of wood or metal (Section 7).
 4. It may use two saturated signals, Madder and Woad, that world surfaces may
    not.
 
-The owner's lettering references set most lettering pale on a dark ground, and
-dark on parchment only in book screens; the roles above follow them.
+The main pair is dark ink on vellum, as in a book. Lettering is also cut dark
+into brass that is kept bright. Pale lettering on a dark plate is no longer the
+main pair. Until 2026-12-12 the roles followed the owner's lettering
+references, which set most lettering pale on a dark ground, and dark on
+parchment only in book screens.
 
-- Brass sits on Ink or Oak, never on Parchment, and as lettering on Ink only
-  (Brass on Oak is 3.8:1). It marks ready and selected and nothing else. It is
-  not spent on headings, titles or numerals.
-- Woad and Madder are never lettering: neither reaches a text figure on a dark
-  plate (Measured, below). A person's name is marked by its voice and its place,
-  and a flagged entry by a mark (Section 7).
+- Brass is a metal that pieces are made of. Focus is a small brass hand beside
+  the words, with the words in madder ink over one pen stroke, and the same
+  brass piece marks which hero is up. Until 2026-12-12 Brass was a state colour
+  only: it sat on Ink or Oak, never on Parchment, and as lettering on Ink only
+  (Brass on Oak is 3.8:1); it marked ready and selected and nothing else, and
+  was not spent on headings, titles or numerals.
+- Madder is an ink: the line with focus, the first letter of a title, a small
+  heading. On the mock-up's vellum it measures 5.4 to 1. Woad is still never
+  lettering: it reaches no text figure on a dark plate (Measured, below). A
+  person's name is marked by its voice and its place, and a flagged entry by a
+  mark (Section 7). Until 2026-12-12 the rule read "Woad and Madder are never
+  lettering".
 
 Heroes are told apart by slot and outline, never by an assigned colour.
 
@@ -899,10 +767,10 @@ separate from it, this says choose separation.
 | Pair that can fail | Where it occurs | Backup cue |
 |---|---|---|
 | Green / yellow-brown: Moss against Ochre | Growth against trodden earth: the world's core reading | Value (kept stone is clearly lighter); mottle against tool marks; the outline changes of Section 3 |
-| Red / green: Madder or Rust against Moss | Harm cues over foliage; autumn leaf against evergreen | Ink keyline and a plate behind interface reds; the notched "harmed" shape; a sound cue, which is the audio director's to define; leaf litter and bare-branch shapes |
-| Red / brown: Madder against Oak or Ochre | A vital bar in a wooden frame | Bars sit in a trough (its tone is fixed in Section 7); length and tick marks; a fixed icon |
+| Red / green: Madder or Rust against Moss | Harm cues over foliage; autumn leaf against evergreen | A plate behind interface reds (its Ink keyline was withdrawn 2026-12-12); the notched "harmed" shape; a sound cue, which is the audio director's to define; leaf litter and bare-branch shapes |
+| Red / brown: Madder against Oak or Ochre | A vital bar in a wooden frame | The level ends against the empty glass beside it, which must differ from it by 3 to 1 or more (Section 7, "Readability"); length; the tide mark left at the old level; round caps and a drop (`design/gdd/hud.md`, rules 12 and 13) |
 | Orange / green: Ember against Moss | Fire through foliage | Brightest value in its scene; flicker; a smoke column |
-| Yellow / cream: Brass against Parchment or Ember | Ready state | Solid against hollow shape; Brass only on dark |
+| Yellow / cream: Brass against Parchment or Ember | Ready state | Ready is the lozenge whole and solid in its seat, and each of its seven looks differs in outline, so ready is never told by brass alone (`design/gdd/hud.md`, rule 19). Focus is a small brass hand beside the words: a shape that is there or not (Section 7) |
 | Red / grey: Madder against Ash | Vital against spent | Spent segments are hollow or hatched |
 | Grey-green / pale grey: Lichen grey against Mortar | Left stone against kept stone | A value step; spotting against tool marks |
 | Red / blue at equal lightness: Madder against Woad (added from measurement, below) | The vital and magic bars side by side | Fixed position, a fixed icon each, and a different end shape per bar |
@@ -915,7 +783,9 @@ assets exist.
 
 - Mortar against Moss is 3.0:1 and Mortar against Lichen grey 1.6:1: kept stone
   is the lightest thing in a scene, as the palette intends.
-- Interface: Ink on Parchment 13.5:1; Brass on Ink 8.0:1; Brass on Oak 3.8:1;
+- Interface, for the flat palette of before 2026-12-12 (these no longer
+  describe the pieces, which are painted; the mock-up's tones are measured
+  under "Interface palette" above): Ink on Parchment 13.5:1; Brass on Ink 8.0:1; Brass on Oak 3.8:1;
   Brass on Parchment 1.7:1 (hence "never on Parchment"); Madder on Parchment
   4.9:1; Woad on Parchment 4.4:1; Madder on Ink 2.8:1; Woad on Ink 3.0:1; Madder
   on Oak 1.3:1; Ash on Parchment 3.0:1; Ash on Ink 4.5:1; Parchment on Oak
@@ -926,27 +796,30 @@ assets exist.
 
 ### Under the 1999 machine
 
-> **Amended 2026-12-10.** For world surfaces the 16-tone limit, the hard texels
-> and the dither in this list are overruled; see the amendment at the head of
-> this bible. Two bullets stand for world surfaces: a tile carries no painted-in
-> light, and a tile averages to its palette role. What the list says of
-> interface fills stands.
+Two rules bind every world surface:
+
+- Textures carry material; the region carries light. A tile has no painted-in
+  sun, cast shadow or coloured light, only crevice darks.
+- Each tile averages to its palette role, because distance and haze reduce it to
+  that average.
+
+The world's soft shade lies over the smoothed textures as a smooth tone, as the
+owner's tenth reference (`references/pasted-10.jpg`) shows soft shade lying
+over stone. The look test stores it at the vertices; a lightmap has not been
+tried (Section 8). Until 2026-12-10 the texels stayed hard under it.
+
+The rest of this list no longer binds a world surface: its 16-tone limit, hard
+texels and dither were overruled on 2026-12-10, and the world picture is not
+dithered. What it says of interface fills stood after that date, and Section 5
+still sets a figure's sheet by these ramps ("Surface rules for figures").
 
 - A 64 px tile carries at most 16 tones, in two or three ramps of four or five
   steps. A 128 px tile gets the same count: size buys shape, not tones.
 - Neighbouring steps in a ramp sit about a tenth of the value range apart, so
   hard texels read as decisions, not noise.
-- Textures carry material; the region carries light. A tile has no painted-in
-  sun, cast shadow or coloured light, only crevice darks.
-- Dither is for edges meant to advance or recede: growth creeping over stone,
-  the joins between haze bands, the defeat close. It never appears inside an
-  interface fill.
-- The world's soft shade lies over hard texels as a smooth tone, as the owner's
-  tenth reference (`references/pasted-10.jpg`) shows it. Texels stay hard under
-  it. How it is stored, and whether it steps through the machine's dither, are
-  Section 8's.
-- Each tile averages to its palette role, because distance and haze reduce it to
-  that average.
+- Dither never appears inside an interface fill. It was also for edges meant
+  to advance or recede: growth creeping over stone and the joins between haze
+  bands until 2026-12-10, and the defeat close until 2026-12-12 (Section 2).
 
 *Design test*: When a surface could gain tones or gain a clearer ramp, this says
 choose the ramp.
@@ -979,12 +852,22 @@ brightest); supporting shapes stay mid-value.
   grounds. None of these is taken here. That is the art director's reading of
   "fonts", not a ruling by the owner. Taking any of them needs a lighter blue or
   red added and measured, or a change to rule 2 of the interface palette.
+  Brought up to date 2026-12-12: two are taken since the owner's verdict on the
+  first interface mock-up, textured grounds (wood, vellum, leather and metal,
+  never stone) and red, as madder ink, and rule 2 is withdrawn. Blue for a name
+  and yellow for headings and numerals are still not taken.
 - The sanctuary's season (late summer) is a proposal; the concept names only a
   spring wood, an autumn wood and a winter pass.
 - Spell effect colours are given as rules, not assignments: the spell schools do
   not exist yet.
 
 ## 5. Character Design Direction
+
+Figures were not tested in the look test of 2026-12-10, which held no hero,
+creature or townsperson, so they were not ruled. This section and the figure
+budgets of Section 8 stand as written until a figure is built and shown to the
+owner. (A first figure was built on 2026-12-12 and has not been shown; see
+"Recorded for this section".)
 
 ### The party: four kept travellers
 
@@ -1039,9 +922,13 @@ Poses are exaggerated and held. The model is stage blocking, not film acting.
 - A pose is designed as a silhouette first. Every action has the rest, wind-up
   and release shapes of Section 3, and the wind-up is the pose the animation
   holds on.
-- Faces are painted at texel scale. Expression is carried by head angle,
-  shoulder line and the whole-body line, not by facial animation. A face has at
-  most a brow line, eyes and a mouth, each at least two texels wide.
+- A figure's face in the world is painted at the scale of its sheet's texels.
+  Expression is carried by head angle, shoulder line and the whole-body line,
+  not by facial animation. A face has at most a brow line, eyes and a mouth,
+  each at least two texels wide. This rule never covered portraits: a portrait
+  is an interface picture, painted smooth like a small panel painting (Section
+  7; the owner: "I loved the old master hero portraits by the way. That was a
+  great idea").
 - Portraits change by swapping painted states, a period technique, not by
   animating features. The minimum set is rest, acting, hurt and down. Further
   states are game design's to request.
@@ -1058,7 +945,7 @@ this says choose clearer key poses.
 ### Surface rules for figures
 
 Figures must read against the environment that Section 6 defines, which is
-mottled at texel scale and quiet at shape scale. Figures are therefore the
+grainy up close and quiet at shape scale. Figures are therefore the
 reverse: quiet inside, loud at the edge.
 
 - **Flat fields.** A figure is three or four large colour fields plus one
@@ -1096,7 +983,7 @@ haze. It must work at three reads.
 | Read | What must read | What may vanish |
 |---|---|---|
 | Near: the figure fills a third of the frame or more | Texel painting, face, kit | Nothing |
-| Middle: about 32 pixels tall in the internal picture | The outline trait, the colour fields, the wind-up shape, the cast shadow | Face, small kit |
+| Middle: about one eleventh of the picture's height (about 48 pixels of the 540-line world picture; it was 32 of about 360) | The outline trait, the colour fields, the wind-up shape, the cast shadow | Face, small kit |
 | Far: inside a haze band | A flat outline in the band's tone; its mass against a scale-giver | Everything inside the outline |
 
 No meaning may live only at the near read. The art preference is one model per
@@ -1182,13 +1069,17 @@ better, this says move the camera or the object, never resize it.
 
 ### Texture philosophy: small, soft and from photographs
 
-*Rewritten 2026-12-10 after the owner's rulings; see the amendment at the head
-of this bible. The earlier rule, hand-painted maps authored texel by texel and
+*Rewritten 2026-12-10 after the owner's rulings ("Can't you pull textures from
+online libraries?" and "textures are mushy rather than pixelated"; see "How this
+text came to be"). The earlier rule, hand-painted maps authored texel by texel,
+16 tones a tile, photographs forbidden, 64 px tiles at 32 texels per metre, all
 read unfiltered, was built once in the look test and rejected.*
 
 World surfaces are small colour maps made from photographs under a free
 licence, reduced, corrected to the region's palette and read smoothed. They are
-not physically based materials. Two things still hold from the earlier rule:
+not physically based materials. Tiles drawn by code are not used, and the
+16-tone limit of Section 4 does not bind a world tile. Two things still hold
+from the earlier rule:
 Principle 3 needs every surface to look drawn by the same machine, and the
 concept forbids normal maps and high-resolution textures outright.
 
@@ -1205,6 +1096,10 @@ concept forbids normal maps and high-resolution textures outright.
   supporting shapes of Section 3 that figures read against.
 - A tile's source photograph is evenly lit. Light is never carried in a tile
   (Section 4): no sun, no cast shadow, no coloured light.
+- A tile keeps the grit of its photograph. It is scaled down with a filter that
+  keeps edges and graded last, with its brightness and contrast measured on the
+  finished tile. A tile that is one clean tone is a fault. (Added 2026-12-12;
+  look test, finding 19.)
 - Tiling may show at a distance. Slow patches of lighter and darker tone,
   carried at the vertices, break it. A tile must not contain a feature
   distinctive enough to be counted as it repeats.
@@ -1212,16 +1107,22 @@ concept forbids normal maps and high-resolution textures outright.
   deepens toward the region's shadow tone in recesses and where things meet the
   ground, and it holds no shadow designed as a hard-edged shape.
 - Growth creeping over stone is a blended edge, carried by the vertex weights.
-- Foliage is boughs that fork into twigs set with leaves, on soft-edged
-  cut-outs turned to face the eye so a crown never shows a card edge-on. A
-  leaf has a shape and a lighter and a darker half; a spray's outline is leaf
-  tips and gaps. A leaf is never lit darker than open shade, or the inside of
-  a crown goes black. (Amended 2026-12-12; it read "leaf masses of many small
-  leaves".)
+- Foliage is fewer and larger leaves on boughs that fork into twigs, on
+  soft-edged cut-outs turned to face the eye so a crown never shows a card
+  edge-on. A leaf has a shape, a lighter and a darker half, and a twig to sit
+  on; a spray's outline is leaf tips and gaps. Round leaves and flat-coloured
+  leaves are not used. A ground fern is a frond with leaflets, never a broad
+  blade. A leaf is never lit darker than open shade, or the inside of a crown
+  goes black. (Amended 2026-12-12, look test, finding 20; from 2026-12-10 it
+  read "leaf masses of many small leaves", and before that foliage was
+  hard-edged cut-out cards, a texel either leaf or nothing.)
 - Climbing growth is drawn stems first and has no outline. Only a clump that
   stands on the ground may end at the edge of its texture; every other clump
-  is ragged on all sides. One clump is never repeated across a wall. (Added
-  2026-12-12.)
+  is ragged on all sides, so it can lie anywhere on a wall and over its
+  neighbours. One clump is never repeated across a wall: at least three
+  different ones take turns. (Added 2026-12-12 after the owner's verdict on
+  the ivy patch, "the flat bottom ivy decal doesnt work when its not touching
+  the ground"; look test, finding 21.)
 - Water is a flat band in a lighter step of the region's haze hue. It is never
   mirror-like. (Not ruled on. The look test's pool and well water were shown to
   the owner and drew no comment.)
@@ -1297,15 +1198,16 @@ Gate.
 
 ## 7. UI/HUD Visual Direction
 
-> **Amended 2026-12-12.** The owner rejected the first interface mock-up, which
-> followed this section. Overruled, in both views and in "Where the two views
-> disagree": lettering on a pixel grid and the four bitmap faces; flat plates
-> and flat grounds; marks as flat stencils; pictures at texel scale in 16
-> tones; "snaps and steps"; scaling by whole numbers only; and the decision
-> under disagreement 1, "lettering is drawn on a pixel grid". What takes their
-> place is in the amendment of that date at the head of this bible and in
-> `design/gdd/interface-foundation.md`. The layout, the three voices, state by
-> shape and every floor in the UX view stand.
+*Rewritten 2026-12-12. The owner rejected the first interface mock-up, which
+followed this section to the letter: bitmap lettering on a 640 by 360 grid,
+and flat plates in Ink and Parchment with an Ink keyline. Their words are under
+"How this text came to be". Overruled then: lettering on a pixel grid and the
+four bitmap faces; flat plates and flat grounds; marks as flat stencils;
+pictures at texel scale in 16 tones; "snaps and steps"; scaling by whole
+numbers only; and the decision under disagreement 1. The layout, the three
+voices, state by shape and every floor in the UX view stood through it.
+`design/gdd/interface-foundation.md` turns this section into rules for every
+screen.*
 
 This section holds two views written separately, then the points where they
 disagree. Sizes are given in display pixels on a 1080-line screen and scale in
@@ -1313,10 +1215,25 @@ proportion on other screens.
 
 ### Art view
 
-**Screen-space, not diegetic.** The interface is the party's kept kit laid over
-the picture: flat, frontal and square-on (Section 3). Nothing of it lives in the
-world. There are no bars above heads, no outlines on figures and no markers on
-the ground (Principle 1, and the concept's rule against quest markers).
+**Laid over the picture, made of the world's things.** The interface is the
+party's kept kit laid over the picture. Nothing of it lives in the world. There
+are no bars above heads, no outlines on figures and no markers on the ground
+(Principle 1, and the concept's rule against quest markers). But every piece is
+a made thing in the world's own materials: an oak board, old brass, iron nails,
+glass, leather, vellum. Each is painted under one light from the upper left and
+throws a soft shadow on what is under it (Section 3).
+
+This is how the owner's verdict of 2026-12-12 is read. "Diegetic" means *made
+of the things of the game's world*: an interface that looks as if the party's
+own joiner, brazier and scribe had made it. It does not mean an interface
+placed inside the 3D scene. The layout the owner decided on 2026-12-08
+describes pieces laid over the picture, and it stands. Both readings are the
+authoring agent's. The second mock-up was built on them and sent to the owner
+the same day. The answer, also that day: "map and compass looks bad. rest is
+really cool". So both readings hold for everything but the map, which was
+redrawn (Section 9, "Not the references' screen", item 9). Until then this
+paragraph was headed "Screen-space, not diegetic", and the pieces were flat,
+frontal and square-on.
 
 **The picture is the subject.** The layout is the owner's, decided on
 2026-12-08 in these words: "The fixed view port is not modern. We will do the 4
@@ -1342,10 +1259,12 @@ director's first layout, a single opaque band along the bottom edge.
   two lower corners: the party's book, the map and the system menu.
 - The centre is clear.
 
-Because the pieces float over a moving picture, each has its own opaque ground
-and the Ink keyline of Section 4. "No full opaque bands" rules out a strip
-across the screen; it does not make a plate see-through, because lettering and
-bars need a ground they can be measured against.
+Because the pieces float over a moving picture, each has its own opaque ground.
+A piece is told from the world by its shadow and by its own edge of wood or
+metal. No keyline is drawn (2026-12-12, the authoring agent's reading; until
+then each piece carried the Ink keyline of Section 4). "No full opaque bands"
+rules out a strip across the screen; it does not make a plate see-through,
+because lettering and bars need a ground they can be measured against.
 
 **Trim.** Trim is ornament from the built-and-kept family of Section 3: a cut
 moulding, a metal corner piece, a row of studs, a stitched edge. It is never
@@ -1382,30 +1301,48 @@ A fourth voice, blackletter, appears in the references on a pause menu's buttons
 and one book heading. It is not taken. In the art director's judgement gold
 blackletter on stone is among the most recognisable marks of the game in the
 screenshots; the title face does that work here. This is the art director's
-reading, not a ruling by the owner.
+reading, not a ruling by the owner. The mock-up's stand-in title face is a
+broken pen hand that leans toward blackletter. The game's own title face must
+be chosen clear of it.
 
-- *Drawn on a pixel grid.* Every glyph is bitmap lettering with hard edges and
-  no smoothing.
+- *Drawn smooth.* The three voices are outline faces drawn smooth at the size
+  they are shown: a pen hand, a title face, and a book face for reading, with
+  its italic and its small capitals. No letter shows a pixel. (2026-12-12,
+  after "font too pixelated". Until then every glyph was bitmap lettering on a
+  pixel grid, with hard edges and no smoothing.)
 - *Sizes in the references.* On their picture of 640 by 480 pixels, the hand
   face has capitals about 12 pixels tall on lines about 17 pixels apart; the
   reading face has capitals about 7 pixels tall on lines about 11 apart. These
   were measured from compressed screenshots and are approximate.
-- *On its ground.* Pale lettering carries a hard one-pixel dark shadow, below
-  and to the right, on a dark ground. Dark lettering carries no shadow on a
-  parchment ground. No soft shadow, glow or outline. Lettering sits on a plate,
-  never directly on the world.
+- *On its ground.* The main pair is dark ink on vellum, as in a book, and
+  lettering is also cut dark into brass that is kept bright. Pale lettering on
+  a dark plate is no longer the main pair (2026-12-12). Lettering carries no
+  drawn shadow, glow or outline of any kind, hard or soft: ink on vellum and
+  letters cut in brass throw none, and a shadow under a letter is a screen's
+  trick, not a made thing's. Where a dark ground ever carries pale lettering,
+  the two tones alone must meet the contrast floor. (The hard one-pixel dark
+  shadow under pale lettering belonged to bitmap lettering and went with it on
+  2026-12-12, after "font too pixelated. not the style i was going for.")
+  Lettering sits on a plate, never directly on the world.
+
 - *State.* The references show the selected choice in yellow, a person's name
   in blue, a flagged entry in red, and headings and numerals in yellow as well.
-  Here one tone is taken: the selected choice turns Brass on a dark plate, and
-  also takes the focus brackets of the UX view, because a colour never carries
-  a state alone (Section 4). A person's name is marked by the title face and its
-  place, not by blue. A flagged entry is marked by a mark in the Parchment tone,
-  not by red. Headings and numerals stay Parchment, so that Brass keeps one
-  meaning. The reasons, and what taking the other tones would need, are in
+  Here focus is a small brass hand beside the words, with the words in madder
+  ink over one pen stroke; the same brass piece marks which hero is up. Red is
+  taken as madder ink: the line with focus, the first letter of a title, a
+  small heading. A colour never carries a state alone (Section 4). A person's
+  name is marked by the title face and its place, not by blue. A flagged entry
+  is marked by a mark, not by red. Yellow for headings and numerals is not
+  taken. Until 2026-12-12 the selected choice turned Brass on a dark plate and
+  took the focus brackets of the UX view, the flagged entry's mark was in the
+  Parchment tone, and headings and numerals stayed Parchment so that Brass kept
+  one meaning. The reasons, and what taking the other tones would need, are in
   Section 4.
-- *Ground.* The references set lettering on veined stone and wood grain. Plates
-  here are flat (Section 4, rule 2). This too is the art director's reading and
-  not a ruling by the owner.
+- *Ground.* The references set lettering on veined stone and wood grain.
+  Grounds here are materials: wood, vellum, leather and metal only, and no
+  stone of any kind. Each ground must be made to fit any size without its grain
+  being stretched. Until 2026-12-12 plates here were flat (Section 4, rule 2),
+  by the art director's reading and not a ruling by the owner.
 - *Emphasis* is by a change of voice or by tone with a mark. No voice has a
   bold cut in the references, and none is required here.
 - *Hierarchy* has three steps: title, hand, reading. Their sizes follow from
@@ -1415,30 +1352,36 @@ reading, not a ruling by the owner.
 
 **Iconography.** Two kinds, never mixed in one image.
 
-- *Marks* (states, resources, categories, input glyphs): a flat single-colour
-  stencil shape, like a maker's stamp. No outline-and-fill, no gradient. Drawn
-  on a 16-unit grid with square or chamfered ends, and legible as a filled shape
-  at 24 px. A mark needs no outline of its own because it always sits on a
-  plate. Any mark ever laid directly over the world carries the Ink keyline of
-  Section 4.
-- *Pictures* (portraits, item pictures): painted on the machine's pixel grid at
-  texel scale with at most 16 tones, by the same hand as the world's objects. A
-  portrait must read as a black outline first (Sections 3 and 5).
+- *Marks* (states, resources, categories, input glyphs): small made things: a
+  shape of brass in a seat, a drop of red wax, a sign cut in metal, a pen
+  stroke. What cannot be used is faded ink struck through with one stroke.
+  Drawn on a 16-unit grid with square or chamfered ends, and legible as a
+  filled shape at 24 px. A mark needs no outline of its own because it always
+  sits on a plate. Until 2026-12-12 a mark was a flat single-colour stencil
+  shape, like a maker's stamp, with no outline-and-fill and no gradient, and
+  any mark laid directly over the world carried the Ink keyline of Section 4.
+- *Pictures* (portraits, item pictures): painted smooth, like a small panel
+  painting, and framed. Outline-first stands: a hero is told by their outline
+  before their face, and a portrait must read as a black outline first
+  (Sections 3 and 5). This is the authoring agent's reading of "too
+  pixelated", carried across from lettering to pictures. The owner has since
+  named the portraits: "I loved the old master hero portraits by the way. That
+  was a great idea". Until 2026-12-12 pictures were painted on the machine's
+  pixel grid at texel scale with at most 16 tones, by the same hand as the
+  world's objects.
 
-**Motion.** The interface snaps and steps; it does not ease.
+**Motion.** A change of state is instant, with no steps. A screen is drawn
+whole and settles into place over `arrive_time` (0.12 s to start, never more
+than 0.15 s), as a sheet is set down on a table: no wipe and no stepped slide.
+With the interface motion option off it arrives in place
+(`design/gdd/interface-foundation.md`, rules 20 and 42). This follows from made
+things and is the authoring agent's reading; the owner has not named motion.
+Until 2026-12-12 the interface snapped and stepped and did not ease: "A state
+change is instant or takes at most four discrete steps", and "A panel arrives
+by a hard wipe or a stepped slide in 150 ms or less".
 
-> **Amended 2026-12-12.** The line above and the first two points below are
-> overruled by the amendment of that date at the head of this bible and by
-> `design/gdd/interface-foundation.md`, rules 20 and 42. A change of state is
-> instant, with no steps. A screen is drawn whole and settles into place over
-> `arrive_time` (0.12 s to start, never more than 0.15 s): no wipe and no
-> stepped slide. With the interface motion option off it arrives in place.
-> "No fade, blur, bounce or overshoot" stands: nothing in the interface fades
-> in or out.
-
-- A state change is instant or takes at most four discrete steps.
-- A panel arrives by a hard wipe or a stepped slide in 150 ms or less.
-- No fade, blur, bounce or overshoot. The close at party defeat is soft, not
+- No fade, blur, bounce or overshoot: nothing in the interface fades in or out.
+  The close at party defeat is soft, not
   dithered, and belongs to the world picture, not to the interface (Section 2,
   "Recorded for this section"; amended 2026-12-12).
 - The one continuous motion is the wind-up fill, which must track the real
@@ -1446,8 +1389,11 @@ reading, not a ruling by the owner.
 - Focus moves instantly.
 
 **The art ideal for the pixel grid.** Principle 3 asks that every frame look as
-if one imagined machine drew it. Taken fully, that puts the whole interface,
-lettering included, on the machine's pixel grid in a bitmap face.
+if one imagined machine drew it. Taken fully, that put the whole interface,
+lettering included, on the machine's pixel grid in a bitmap face. The owner
+turned that down on 2026-12-12 ("font too pixelated"): the interface is drawn
+smooth, at the screen's own resolution, over a world picture that is itself
+smoothed (decision 1, below).
 
 *Design test*: When an interface element could be richer or plainer, this says
 choose plainer, and spend the richness on a portrait or an item picture.
@@ -1483,27 +1429,41 @@ choose plainer, and spend the richness on a portrait or an item picture.
 
 **Readability**, from the figures measured in Section 4.
 
-- Bars: Madder on Ink is 2.8:1 and Woad on Ink 3.0:1, at or below the 3:1 floor
-  for interface graphics (WCAG 2.1, criterion 1.4.11). On Parchment they are
-  4.9:1 and 4.4:1. Bar troughs must be Parchment-toned with an Ink keyline.
+- Bars: a tube's level must differ from the empty glass beside it by 3:1 or
+  more, the floor for interface graphics (WCAG 2.1, criterion 1.4.11;
+  `design/accessibility-requirements.md`). This is not measured yet; it is
+  measured on the final art. For scale, on the flat palette Madder on Ink is
+  2.8:1 and Woad on Ink 3.0:1, at or below the floor, and on Parchment they
+  are 4.9:1 and 4.4:1, so a tube whose empty glass is as dark as Ink would
+  fail, as the mock-up's dark glass may. The Parchment-toned trough these
+  figures first led to is withdrawn with the flat bars (2026-12-12; Section 9,
+  "Not the references' screen", item 4), and so is the Ink keyline.
+
 - Spent state: Ash on Parchment is 3.0:1, enough for a shape but not for text
   (4.5:1, WCAG 2.1, criterion 1.4.3). Spent text is set in Ink beside a hollow
   mark, or in Ash on Ink (4.5:1).
 - Woad on Parchment is 4.4:1, so Woad is never a text colour.
 - Brass on Parchment is 1.7:1, so focus cannot be a Brass outline on a Parchment
-  panel. The focused item inverts to an Ink ground with Parchment text (13.5:1)
-  and gains Brass corner brackets: a change of value and of shape.
-- On a dark plate, which is where the owner's references set most lettering,
-  the selected choice may turn Brass as theirs turns yellow (Brass on Ink is
-  8.0:1). It still takes the brackets, because a change of hue alone is not a
-  state.
-- Plates are flat, so lettering is measured against one tone. If textured
-  plates are ever adopted, pale lettering is measured against the plate's
-  lightest tone and dark lettering against its darkest, never against the
-  average. The one-pixel shadow helps the edge; it does not excuse the figure.
+  panel. Focus is a small brass hand beside the words, with the words in madder
+  ink over one pen stroke: a change of shape as well as of tone. Madder on the
+  mock-up's vellum measures 5.4 to 1. Until 2026-12-12 the focused item
+  inverted to an Ink ground with Parchment text (13.5:1) and gained Brass
+  corner brackets: a change of value and of shape. On a dark plate, which is
+  where the owner's references set most lettering, the selected choice could
+  turn Brass as theirs turns yellow (Brass on Ink is 8.0:1), still with the
+  brackets, because a change of hue alone is not a state.
+- Grounds are textured since 2026-12-12, so pale lettering is measured against
+  the ground's lightest tone and dark lettering against its darkest, never
+  against the average. On the mock-up's vellum, ink, note ink, madder and
+  faded ink measure 10.0, 6.7, 5.4 and 4.2 to 1, and less toward a sheet's
+  browned edge. Dark lettering cut in bright brass has not been measured,
+  because the brass is a picture and not one tone. No shadow is drawn under
+  lettering, so the two tones alone carry the figure. Until 2026-12-12 plates
+  were flat, so lettering was measured against one tone.
 
-**Accessibility floor.** These are floors proposed for this project. They are
-confirmed or changed when `design/accessibility-requirements.md` is written.
+**Accessibility floor.** These are floors proposed for this project.
+`design/accessibility-requirements.md` is written now and governs where the
+two differ.
 
 - Body text no smaller than 1/45 of screen height (24 px at 1080 lines); the
   smallest text no smaller than 1/60 (18 px). Both floors stand. "An interface
@@ -1518,9 +1478,11 @@ confirmed or changed when `design/accessibility-requirements.md` is written.
   input glyph.
 - No full-screen flash. No more than three flashes in any second (WCAG 2.1,
   criterion 2.3.1). A setting that reduces flashes.
-- Scaling: content on the pixel grid scales by whole numbers only (2x at 720
-  lines, 3x at 1080, 4x at 1440, 6x at 2160). At other heights (800, 900, 1200,
-  1600) it cannot fill the screen exactly.
+- Scaling: pieces scale smoothly with the screen, so a sheet fills it in one
+  direction on every display (`design/gdd/interface-foundation.md`, formula 1;
+  2026-12-12). Until then content on the pixel grid scaled by whole numbers
+  only (2x at 720 lines, 3x at 1080, 4x at 1440, 6x at 2160), and at other
+  heights (800, 900, 1200, 1600) it could not fill the screen exactly.
 - Every screen is fully usable with keyboard alone and with gamepad alone, with
   a visible focus. Nothing is available on mouse hover only. No target smaller
   than 1/22 of screen height (48 px at 1080 lines).
@@ -1531,7 +1493,8 @@ confirmed or changed when `design/accessibility-requirements.md` is written.
 
 - With no combat grade, no red wash and no markers in the world, "what happened
   and why" rests on the plates. A hit on a hero shows on that hero's plate in
-  the same moment: a notch and a stepped shake.
+  the same moment: a tide mark at the old level and a knock of the plate
+  (`design/gdd/hud.md`, rules 13 and 16).
 - The art view forbids bars or markers on figures, yet the player must be able
   to tell that a hit landed and roughly how hurt a creature is. The art side's
   answer is a hurt pose on the figure and a hit effect. Whether enemy health is
@@ -1564,10 +1527,10 @@ confirmed or changed when `design/accessibility-requirements.md` is written.
 - *The owner's answer (2026-12-08)*: the owner chose neither position, said "I
   will provide you reference images how I want the fonts to look exactly", and
   supplied them the same day. They show bitmap lettering on the game's own
-  pixel grid, unsmoothed, with a one-pixel shadow. **That decides the look:
-  lettering is drawn on a pixel grid.**
-- *What it leaves open*: which grid. The references' picture is 640 by 480. This
-  game's machine picture is about 360 lines, which on a wide screen is 640 by
+  pixel grid, unsmoothed, with a one-pixel shadow. That decided the look,
+  "lettering is drawn on a pixel grid", until 2026-12-12 (below).
+- *What it left open*: which grid. The references' picture is 640 by 480. This
+  game's machine picture was then about 360 lines, which on a wide screen is 640 by
   360: the same width in pixels and three quarters of the height.
 - *Proposed, not yet seen as a picture*: the whole interface is drawn on the
   machine's 640 by 360 grid, with glyphs at the references' own pixel sizes. On
@@ -1585,8 +1548,17 @@ confirmed or changed when `design/accessibility-requirements.md` is written.
   than an upright face, and some players cannot read it comfortably at any size.
   UX asks for a plain-lettering option that swaps the hand face for the reading
   face everywhere. The art view accepts it as an option that is off by default.
-- *Decision*: the look is the owner's. The 640 by 360 grid and the
-  plain-lettering option are proposals, to be confirmed on the first interface
+- *Settled 2026-12-12, and changed the same day*: the interface and the world
+  picture are separate layers, each fitted to the screen in its own way. The
+  world picture, 960 by 540 since 2026-12-10, is smoothed up to the screen,
+  and the interface is drawn over it smooth, at the screen's own resolution
+  (`design/gdd/interface-foundation.md`, rules 1 to 4). The first answer gave
+  the interface the 640 by 360 lettering grid proposed above, in whole-number
+  units with hard edges. The owner saw it on the first interface mock-up and
+  rejected it ("font too pixelated").
+- *Decision*: the look is the owner's: lettering is drawn smooth, at the
+  screen's own resolution. The 640 by 360 grid is withdrawn. The
+  plain-lettering option is a proposal, to be confirmed on an interface
   mock-up set beside the references.
 
 **2. A clear centre, or the four action states near the centre.**
@@ -1611,11 +1583,15 @@ confirmed or changed when `design/accessibility-requirements.md` is written.
   otherwise a small corner mark would serve both.
 - *Decision*: the owner has placed a map in the top right, "most likely". Its
   size, and whether it is always open, are not decided. They need the first
-  interface mock-up over a real overlook view.
+  interface mock-up over a real overlook view. What the map looks like is in
+  Section 9, "Not the references' screen", item 9.
 
 **Amended after measurement.** The art director's first note put bars in an Ink
-trough. The contrast figures above rule that out, and the trough is
-Parchment-toned. Both views accept this; it changes no colour in the palette.
+trough. The contrast figures above ruled that out, and until 2026-12-12 the
+trough was Parchment-toned. The bars are glass tubes now and no trough is
+drawn; what the measurement leaves standing is the floor under "Readability":
+a tube's level against its empty glass, 3:1 or more. It changes no colour in
+the palette.
 
 ### Recorded for this section
 
@@ -1624,15 +1600,18 @@ Parchment-toned. Both views accept this; it changes no colour in the palette.
   enemy-health display, each needs its own art direction and a check against the
   concept's rule on quest markers.
 - Which buttons the screen carries is not decided.
-- Portrait and item-picture sizes are not fixed here; they follow from decision
-  1 and the pixel-grid figure in Section 8. `design/gdd/interface-foundation.md`
+- Portrait and item-picture sizes are not fixed here. (They no longer follow
+  from a pixel grid: the interface is drawn at the screen's own resolution
+  since 2026-12-12.) `design/gdd/interface-foundation.md`
   (rule 6) now offers six box sizes, from 16 to 96 interface units square, as
   starting figures; which a portrait or an item takes is the HUD's and Hero
   menus' to choose.
 - Recorded 2026-12-12: `design/gdd/interface-foundation.md` turns this section
   into rules for every screen. It fixes the three voices' sizes in interface
   units, gives the reading face three sizes (the hand and title faces keep
-  one), so four bitmap faces are to be drawn, and proposes that the held world
+  one), so four bitmap faces were to be drawn (since the owner's verdict of
+  the same day the faces are outline faces drawn smooth), and proposes that
+  the held world
   behind a panel is neither dimmed nor tinted. None of it has been seen by the
   owner as a picture.
 - The owner's 21 interface screenshots are a reference for lettering and for
@@ -1651,7 +1630,10 @@ Parchment-toned. Both views accept this; it changes no colour in the palette.
 - Not taken from the owner's lettering references, by the art director's
   judgement and open to the owner's ruling: blue for a person's name, red for a
   flagged entry, yellow for headings and numerals, textured stone and wood
-  grounds, and blackletter.
+  grounds, and blackletter. Brought up to date 2026-12-12: two of the five are
+  taken since the owner's verdict, textured grounds (never stone) and red, as
+  madder ink. Three are still not taken: blue for a name, yellow for headings
+  and numerals, and blackletter.
 - Which direction a hit came from is not shown by anything in this section.
 
 ## 8. Asset Standards
@@ -1661,37 +1643,15 @@ disagree. Every figure marked *starting figure* is a first value to be checked
 in the concept's MVP steps 1 and 2 (three creatures taken through the art
 pipeline; the grey-box mountain), not a measured one.
 
-> **Amended 2026-12-10.** The owner's rulings (see the amendment at the head of
-> this bible) overrule these standards for the world picture. The text below is
-> not yet rewritten; read it with this list.
->
-> - *Texture tiers and density*: world tiles are 128 or 256 px across two to
->   four metres, not 64 px at 32 texels per metre, and the 16-tone limit no
->   longer binds them.
-> - *Filtering*: world materials use linear filtering with mipmaps, which is the
->   engine's default, not nearest sampling. Disagreement 3 (mipmaps on hard
->   texels) falls away.
-> - *The internal picture*: 960 by 540 with four-times multisampling, scaled up
->   with linear filtering, not about 360 lines scaled up unsmoothed. "No
->   anti-aliasing" no longer holds. Disagreement 2 loses its art standard (all
->   machine pixels the same size); the resolution policy for other screen sizes
->   is still the technical director's to decide.
-> - *Haze and dither*: haze is smooth and the world picture is not dithered, so
->   no shader is needed to band or dither it. In disagreement 1 the standard
->   becomes soft baked light over smoothed textures. The look test stores that
->   light at the vertices; a lightmap has not been tried.
-> - *Triangle budgets*: the environment rows (masonry kit piece, tree, ground
->   plant, prop, landmark building) are suspended until measured again. For
->   scale: the look-test room, a walled court with its trees, growth and far
->   valley, is about 76,000 triangles. The figure rows are untested and stand.
-> - *Formats*: the look test's sky is a JPEG panorama, against "never JPEG".
->   Not ruled on.
+The owner's rulings of 2026-12-08 and 2026-12-10 changed these standards for
+the world picture; each change is dated where it stands below.
 
 ### Art view
 
 **Formats.** Textures are PNG: lossless, never JPEG. Models are glTF binary
 (`.glb`). Which tools author them is not decided and is not set here; the source
-of 3D art is still an open question in the concept.
+of 3D art is still an open question in the concept. The look test's sky is a
+JPEG panorama, against "never JPEG". Not ruled on.
 
 **Naming.** `[category]_[name]_[variant]_[size].[ext]`, in snake_case, which is
 the project's file convention. The size part is the texture's longest side and
@@ -1699,8 +1659,8 @@ is left off models.
 
 | Category | Covers | Example |
 |---|---|---|
-| `env` | Masonry kit pieces and terrain | `env_wall_run_kept_64.png`, `env_arch_round_swallowed.glb` |
-| `plant` | Trees, ground cover, growth overlays; the region is part of the name | `plant_birch_spring_a_64.png` |
+| `env` | Masonry kit pieces and terrain | `env_wall_run_kept_256.png`, `env_arch_round_swallowed.glb` |
+| `plant` | Trees, ground cover, growth overlays; the region is part of the name | `plant_birch_spring_a_128.png` |
 | `prop` | Made things, scale-givers included | `prop_cart_a.glb` |
 | `hw` | Shortcut hardware | `hw_gate_grille_a.glb` |
 | `char` | Heroes and townsfolk | `char_[name]_portrait_rest.png` |
@@ -1711,18 +1671,24 @@ is left off models.
 
 A growth state is always the variant: `kept`, `yielding` or `swallowed`.
 
-**Texture tiers.** Sides are powers of two and never above 128.
+**Texture tiers.** For the world's objects and figures, sides are powers of
+two and never above 128, except a world tile. Interface pictures (portraits,
+item pictures, plates) are painted smooth at the screen's own resolution and
+are bound neither by this tier nor by the 16-tone limit; they have no budget
+yet (below).
 
 | Tier | Size | Used for |
 |---|---|---|
 | Small | 32 px (32 x 64 allowed) | Small props, plant cards, effects (*starting figure*) |
-| Tile | 64 px | Every repeating world surface |
+| Tile | 128 or 256 px across two to four metres (*starting figures from the look test*) | Every repeating world surface |
 | Hero | 128 px | A figure's whole sheet, a landmark's feature, shortcut hardware |
 
 A figure has one hero sheet; a villain may have two (*starting figure*). Every
-texture carries at most 16 tones (Section 4). World surfaces share one texel
-density of 32 texels per metre, so a 64 px tile covers two metres; hero surfaces
-may rise to 64 (*starting figures*).
+texture but a world tile or an interface picture carries at most 16 tones (Section 4). Neighbouring
+world surfaces share a texel density (Section 6); hero surfaces may rise to 64
+texels per metre (*starting figure*). Until 2026-12-10 a world tile was 64 px,
+at one texel density of 32 texels per metre, so a tile covered two metres, and
+it carried at most 16 tones.
 
 **Triangle budgets.**
 
@@ -1730,23 +1696,35 @@ may rise to 64 (*starting figures*).
 |---|---|---|
 | Ordinary creature | 300 to 600 | Concept |
 | Villain | 800 to 1,500 | Concept |
-| Landmark building | 300 to 800 | Concept |
+| Landmark building | 300 to 800 | Concept; suspended until measured again (2026-12-10) |
 | Road-barring creature | 600 to 1,000 | *Starting figure*; the concept gives none |
 | Townsfolk | 300 to 500 | *Starting figure* |
 | A hero's hands or held item in view | 300 to 600 | *Starting figure*; how hands are shown is undecided |
 | An effect card | 2, one flat four-sided card | Rulings R79 and R81, 2026-12-12 |
 | An effect's solid piece (a shard, a chip of stone) | Up to 12 | *Starting figure* |
-| Masonry kit piece | 20 to 150 | *Starting figure* |
-| Tree, canopy cards included | 60 to 200 | *Starting figure* |
-| Ground plant | 2 to 12 | *Starting figure* |
-| Prop or scale-giver | 20 to 200 | *Starting figure* |
-| Shortcut hardware piece | 100 to 400 | *Starting figure*; the lattice is a cut-out texture on flat faces, not modelled bars |
+| Masonry kit piece | 20 to 150 | *Starting figure*; suspended until measured again (2026-12-10) |
+| Tree, canopy cards included | 60 to 200 | *Starting figure*; suspended until measured again (2026-12-10) |
+| Ground plant | 2 to 12 | *Starting figure*; suspended until measured again (2026-12-10) |
+| Prop or scale-giver | 20 to 200 | *Starting figure*; suspended until measured again (2026-12-10) |
+| Shortcut hardware piece | 100 to 400 | The old *starting figure*, suspended until measured on the first gate built. The lattice is modelled bars with their own thickness, never a cut-out sheet: nothing built is a single sheet (Principle 3; Section 3; the owner, 2026-12-10: "No infinitely thin roof planes please."). Until 2026-12-12 this row read "the lattice is a cut-out texture on flat faces, not modelled bars" |
+
+The environment rows (landmark building, masonry kit piece, tree, ground plant,
+prop) are suspended until measured again, since the owner turned down
+low-polygon shapes ("not geometric, just crudely modelled"; Section 3, "Crude,
+not geometric"). For scale: the look-test room, a walled court with its trees,
+growth and far valley, is about 76,000 triangles. The figure rows are untested
+and stand (Section 5).
 
 **Level of detail.** One model per object and no swapped lower-detail versions.
 Distance is handled by haze and by the low internal picture (Section 5).
 
 **Light in the asset.** Vertex colours are expected on world geometry, for tone
 breaks and baked light. No light is painted into a texture (Section 4).
+
+**Interface pieces.** A flat plate was a rectangle and a colour. Since
+2026-12-12 every piece is a small painting, in every state it has, and each
+ground must be made to fit any size without its grain being stretched
+(Section 7). This section has no budget for this yet.
 
 **Export.**
 
@@ -1787,22 +1765,23 @@ texture lossless and uncompressed is affordable on PC.
 
 **Texture import** (*engine*). Defaults are `compress/mode = 0`,
 `mipmaps/generate = false`, `detect_3d/compress_to = 1` and
-`process/fix_alpha_border = true`. Hard texels must not be block-compressed. The
+`process/fix_alpha_border = true`. Textures this small stay lossless: block compression would put its own squares into them, and smoothing does not hide that. The
 default for `detect_3d/compress_to` suggests the editor changes a texture's
 compression once it is used in 3D; that reading is unverified. Each texture's
 import settings must be fixed deliberately and checked on the first asset.
 
 **Filtering** (*engine*). A standard material's `texture_filter` defaults to 3,
-`TEXTURE_FILTER_LINEAR_WITH_MIPMAPS`: the engine smooths by default. Every
-material must choose `TEXTURE_FILTER_NEAREST` (0) or
-`TEXTURE_FILTER_NEAREST_WITH_MIPMAPS` (2). The technical preference is nearest
+`TEXTURE_FILTER_LINEAR_WITH_MIPMAPS`: the engine smooths by default. World
+materials use that default, linear filtering with mipmaps (2026-12-10). Before
+then every material was to choose `TEXTURE_FILTER_NEAREST` (0) or
+`TEXTURE_FILTER_NEAREST_WITH_MIPMAPS` (2). The technical preference was nearest
 with mipmaps, which keeps texels hard up close and should keep distant surfaces
 from sparkling as the camera moves; it needs `mipmaps/generate` switched on.
-The art side disagrees, and the two positions are decision 3 below.
+The art side disagreed, and the two positions are decision 3 below.
 `rendering/textures/default_filters/use_nearest_mipmap_filter` exists and
 defaults to false; by its name it chooses whether two mipmap levels are blended,
-which is unverified. For interface pictures on the pixel
-grid, `rendering/textures/canvas_textures/default_texture_filter` defaults to 1;
+which is unverified. For interface pictures,
+`rendering/textures/canvas_textures/default_texture_filter` defaults to 1;
 which filter that value names is not confirmed from this dump, so it is set
 explicitly.
 
@@ -1816,7 +1795,11 @@ whole bible depends on. Tangents are not needed without normal maps.
 **Material slots** (*engine*). `RenderingServer.MAX_MESH_SURFACES` is 256, far
 above anything here. The project standard is the art view's one or two.
 
-**The internal picture** (*engine*). `Viewport` has `SCALING_3D_MODE_NEAREST`
+**The internal picture** (*engine*). The world picture is 960 by 540,
+multisampled four times and scaled up with linear filtering (2026-12-10;
+*starting figures from the look test*). The rest of this paragraph was written
+for the earlier picture of about 360 lines, scaled up without smoothing.
+`Viewport` has `SCALING_3D_MODE_NEAREST`
 (value 5), alongside `rendering/scaling_3d/mode` and
 `rendering/scaling_3d/scale`. A nearest-neighbour upscale of the 3D picture
 therefore exists in this engine version. A 360-line picture divides 720, 1080,
@@ -1824,7 +1807,9 @@ therefore exists in this engine version. A 360-line picture divides 720, 1080,
 machine pixels would come out uneven.
 
 **Anti-aliasing** (*engine*). `msaa_3d`, `screen_space_aa` and `use_taa` default
-to off and stay off; each would soften texel edges.
+to off. Since 2026-12-10 the world picture is multisampled four times, so "no
+anti-aliasing" no longer holds. Until then all three stayed off, because each
+would soften texel edges.
 
 **Shadows from movers** (*engine*).
 `rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality`
@@ -1837,10 +1822,12 @@ measured in `docs/architecture/adr-0002-rendering-path.md`.
 
 **Haze and dither** (*engine*). `Environment` fog offers two modes,
 `FOG_MODE_EXPONENTIAL` and `FOG_MODE_DEPTH`, with begin, end and curve values.
-No member bands the fog, and no setting for ordered dither was found. Banded
-haze, dither, and world surfaces that carry soft baked shade and still receive
-mover shadows are custom shader work, as the concept's technical review already
-listed for the first two.
+No member bands the fog, and no setting for ordered dither was found. Haze is
+smooth and the world picture is not dithered (2026-12-10), so no shader is
+needed to band or dither it. World surfaces that carry soft baked shade and
+still receive mover shadows are custom shader work. Banded haze and dither were
+on that list too, as the concept's technical review had listed them, until
+2026-12-10.
 `BaseMaterial3D.disable_fog` exists, for any surface that must keep its colour
 through haze; not run, and nothing in this bible now requires it.
 
@@ -1874,9 +1861,13 @@ by distance saves drawing, but a landmark may never be hidden by distance
   canopy and where things meet the ground, and cast shadows as soft patches
   with no drawn edge. The tenth (`references/pasted-10.jpg`) shows it most
   plainly: blocky unsmoothed stone texels with a smooth soft shadow lying over
-  them. **The standard is therefore soft baked light over hard texels**, gentle
+  them. The standard was therefore soft baked light over hard texels, gentle
   on open surfaces and deep in recesses (Section 2). The hard-edged flat shape
   is withdrawn for the world's own shadows.
+- *Since 2026-12-10*: **the standard is soft baked light over smoothed
+  textures**, after the owner's verdict on the look test ("textures are mushy
+  rather than pixelated"). The look test stores that light at the vertices; a
+  lightmap has not been tried.
 - *Routes to it*, none yet run:
   - Light stored at the vertices, in vertex colour. It is soft by nature,
     because it blends across each triangle. It needs no second UV set and no
@@ -1889,22 +1880,26 @@ by distance saves drawing, but a landmark may never be hidden by distance
   only while the light shows no pixel grid of its own. A coarse lightmap sampled
   without smoothing would show shadow blocks of a different size from the
   texels. Smooth light also puts more than 16 tones on screen. Principle 3
-  names dither, which would step that shade back into the machine's range; the
+  named dither, which would step that shade back into the machine's range; the
   owner's tenth reference shows shade with no stepping in it. Whether the
-  finished picture is dithered over its shade is therefore open, and it is
-  compared in the same grey-box pictures.
+  finished picture was dithered over its shade was left open here, to be
+  compared in the grey-box pictures. It is closed: since 2026-12-10 the world
+  picture is not dithered.
 - *Decision*: the look is the owner's. The route is not chosen: vertex light,
   a lightmap, or each for a different class of asset are compared in the
   grey-box mountain (MVP step 2), with pictures set beside the references.
 
 **2. A picture upscaled without smoothing, on any screen.**
 
-- *Art standard*: machine pixels are all the same size.
+- *Art standard*, until 2026-12-10: machine pixels are all the same size.
 - *Technical position*: that holds only where the screen height is a whole
   multiple of the internal picture. Other screens need bars around the picture,
   an internal height that adapts to the screen, or slight smoothing.
-- *Decision*: not made here. It is a resolution policy for the technical
-  director and needs an architecture decision record.
+- *Since 2026-12-10* the picture is scaled up with linear filtering, so this
+  disagreement has lost its art standard.
+- *Decision*: not made here. The resolution policy for other screen sizes is
+  still the technical director's to decide and needs an architecture decision
+  record.
 
 **3. Mipmaps on hard texels.**
 
@@ -1918,13 +1913,17 @@ by distance saves drawing, but a landmark may never be hidden by distance
   set out to leave behind. Nearest with mipmaps keeps texels hard up close.
 - *What narrows the gap*: haze covers the distance where the two differ most,
   and Section 4 already asks each tile to average to its palette role.
-- *Decision*: not made here. Both are rendered on the first textured ground in
-  the grey-box and judged in motion, not from stills. No asset depends on the
-  outcome: mipmap generation is an import setting and changes without touching
-  the art.
+- *Decision*: this disagreement fell away on 2026-12-10, when world materials
+  took linear filtering with mipmaps (the owner: "textures are mushy rather
+  than pixelated"). Before that both were to be rendered on the first textured
+  ground in the grey-box and judged in motion, not from stills. No asset
+  depended on the outcome: mipmap generation is an import setting and changes
+  without touching the art.
 
 **Where they agree.** One model per object with no generated lower-detail
-meshes; no anti-aliasing; lossless textures; one or two materials per object.
+meshes; lossless textures; one or two materials per object. They also agreed
+on no anti-aliasing until 2026-12-10, when the world picture took four-times
+multisampling.
 
 ### Recorded for this section
 
@@ -1991,11 +1990,14 @@ recreation of that game's.
   - a plain, upright, widely spaced face for inspection text. The quest book's
     body is set in a second, closer-set plain face; here one reading face does
     both jobs.
-- *How lettering sits.* Pale with a hard one-pixel dark shadow on a dark ground;
-  dark and unshadowed on parchment in the book screens; never directly on the
-  view.
+- *How lettering sits.* In the references: pale with a hard one-pixel dark
+  shadow on a dark ground; dark and unshadowed on parchment in the book
+  screens; never directly on the view. Since 2026-12-12 the main pair here is
+  the book screens' one, dark ink on vellum, and the one-pixel shadow is not
+  taken (Section 7).
 - *One tone as a second voice.* The selected choice turns yellow. Here that is
-  Brass, with the focus brackets (Sections 4 and 7).
+  madder ink over one pen stroke, with a small brass hand beside the words
+  (Sections 4 and 7). Until 2026-12-12 it was Brass, with the focus brackets.
 - *The bones of the menus*, where they are common to the genre and not that
   game's invention: a short vertical list of choices beside the view; a
   full-screen sheet for one hero; a book for spells and for quests; an
@@ -2028,7 +2030,11 @@ recreation of that game's.
 
 Five items in that list are the art director's judgement and not the owner's
 ruling: the blue, red and yellow tones, the textured grounds, and blackletter.
-They are listed in Section 7 for the owner's eye.
+They are listed in Section 7 for the owner's eye. Since the owner's verdict of
+2026-12-12 two of the five are taken in kind: textured grounds (wood, vellum,
+leather and metal, never stone) and red, as madder ink. Three are still not
+taken: blue for a name, yellow for headings and numerals, and blackletter. The
+list above stands as written.
 
 **Seen in the owner's screenshots.**
 
@@ -2052,38 +2058,69 @@ each piece must be plainly this game's. These hold together; no one of them is
 enough. Items marked *proposal* are the art director's and have not been seen by
 the owner as a picture.
 
-> **Amended 2026-12-12.** Items 2, 4, 7, 9 and 10 are read as the amendment of
-> that date at the head of this bible sets out. The rest stand as written.
+Made things on textured grounds stand nearer to the reference game's screen
+than flat plates did, so this fence matters more since 2026-12-12. The second
+mock-up's first pictures broke it, with oval portraits in brass rims, a small
+round gem beside each and a pair of upright vials, and they were sent to the
+owner before the fault was caught. They were redrawn and sent again. Items 2,
+4, 7, 9 and 10 were rewritten after the owner's verdict of that date; items 1,
+3, 5, 6 and 11 stand as written.
 
 1. No frame, no column, no strip. The picture runs to every edge of the screen
    and shows between the pieces (the owner's decision).
 2. No oval and no gold rim. A plate is a jointed rectangle with chamfered
-   corners in Oak. The portrait is a painted, 16-tone, outline-first picture,
-   not a photograph.
+   corners in Oak. The portrait is a painted, outline-first picture, not a
+   photograph: the game's portraits are painted for it. ("16-tone" is
+   withdrawn, 2026-12-12.) The mock-up's portraits are stand-ins,
+   public-domain paintings from a museum's open collection.
 3. The action-state shape leads. After the portrait it is the largest thing on
    the plate, and it changes its outline. In the screenshots the nearest thing
    is a small round gem that changes colour, and what it signals is not shown.
    The difference is one of form: ours is a row of four hands, not four faces
    with meters.
 4. Bars lie flat: horizontal, with a different end shape and a fixed icon each,
-   in a Parchment-toned trough, in Madder and Woad. Never a pair of thin
-   uprights, and never green (*proposal*).
+   in Madder and Woad. Never a pair of thin uprights, and never green
+   (*proposal*). On the mock-up they are glass tubes: round caps and a drop for
+   blood, pointed caps and a star for mana. "In a Parchment-toned trough" is
+   withdrawn (2026-12-12); the floor that replaces it is under "Readability"
+   in Section 7.
 5. No gem, light or dot. State is a shape.
 6. An input glyph on every plate. *Read 2026-12-12 by the HUD's rules 24 and
    26*: every plate carries its own pick key where one is bound, and the two
    act buttons ride a brass yoke on the plate of the hero who is up, because
    those two buttons serve whoever is up.
-7. Flat grounds. No marble, veining or bevel.
+7. No stone of any kind. Grounds are wood, vellum, leather and metal only.
+   ("Flat grounds" is withdrawn, and "No marble, veining or bevel" became this,
+   2026-12-12.)
 8. The four plates stand together at bottom centre. That game's row is spread
-   across the width under its view. *Met 2026-12-12 by the HUD's rule 5*: four
+   across the width under its view. The mock-up's row of four was two thirds
+   of the screen wide. *Met 2026-12-12 by the HUD's rule 5*: four
    separate boards 6 units apart, under half the screen's width.
-9. The map is not an arch and has no stained glass beside it. It is a small
-   chamfered plate from the same Oak and Ink kit as the hero plates
-   (*proposal*).
-10. Buttons are not gold ovals and not book spines. They are square, chamfered
-    keys in Oak, each with one Parchment mark (*proposal*).
+9. The map is not an arch and has no stained glass beside it. Nor is it a
+   dial: the mock-up's first map, a round of vellum in a brass ring hung on a
+   strap with north cut into the ring, is what the owner refused on
+   2026-12-12 ("map and compass looks bad"). The map is a sheet of vellum
+   drawn on by hand and nailed to an oak board of the heroes' boards' make. It
+   is a drawing, not a diagram: walls as two lines with the stone left bare
+   between them, woods as clumps of small trees heavier on their shaded side,
+   rising ground as rows of short strokes, water as a wash between banks,
+   names in the italic hand, a ruled border. North is a rose drawn on the
+   sheet, its north point in madder. There is no ring, no strap and no
+   separate compass (*proposal*, redrawn the same day; the owner has not yet
+   seen it). Until 2026-12-12 it was a small chamfered plate from the same Oak
+   and Ink kit as the hero plates.
+10. Buttons are not gold ovals and not book spines. On the mock-up they are
+    square brass key tiles with a letter or a word cut in (*proposal*). Until
+    2026-12-12 they were square, chamfered keys in Oak, each with one
+    Parchment mark.
 11. Trim is worked wood and metal from this game's own kit, never stone
     columns, capitals or marble.
+
+"Blackletter and gold title lettering" stays on the avoid list. The mock-up's
+stand-in title face is a broken pen hand that leans toward blackletter; the
+game's own title face must be chosen clear of it (Section 7, Typography). The
+test in the design test below, the interface shown with the picture covered,
+has not been run on the second mock-up.
 
 *Design test*: When a glyph, plate or panel could be drawn closer to a
 screenshot or closer to this bible's own rule, this says choose the rule: the
@@ -2125,32 +2162,35 @@ Section 3, Shortcut hardware; Pillar 1, One Place, Folded.
 
 ### 3. The two home consoles of the late 1990s, as machines
 
-> **Amended 2026-12-10.** Whatever this reference lends in hard texels, dither
-> or an unsmoothed picture is overruled for the world picture; see the
-> amendment at the head of this bible.
-
 The reference is the hardware, not any game that ran on it. Every fact here is
 checked against secondary sources only.
 
-**Take.** Two techniques from each, as the concept's hybrid machine states.
+**Take.** The concept's hybrid machine names two techniques from each. Since
+2026-12-10 whatever this reference lends in hard texels, dither or an
+unsmoothed picture is overruled for the world picture.
 
-- *From the PlayStation*: texels drawn with no smoothing, and a fixed ordered
-  dither over a 15-bit picture.
+- *From the PlayStation*: nothing for the world picture now. It lent texels
+  drawn with no smoothing, and a fixed ordered dither over a 15-bit picture.
 - *From the Nintendo 64*: a per-pixel depth buffer and distance fog. Geometry
   that does not wobble and textures drawn in correct perspective are attributed
   to it as well (weakly confirmed).
+  Since 2026-12-10 its smoothed textures are taken too: world textures are
+  read smoothed (Section 6, after "textures are mushy rather than pixelated").
 
 **Avoid.**
 
 - *From the PlayStation*: textures mapped without perspective, which makes them
   swim, and vertices landing on whole pixels, which makes edges wobble.
-- *From the Nintendo 64*: its three-point texture smoothing, and the blur that
-  came with very small texture memory.
+- *From the Nintendo 64*: the featureless smear of one very small texture
+  stretched over a large surface. A tile here goes soft up close and keeps the
+  grit of its photograph (Section 6). (Until 2026-12-10 this item also refused
+  texture smoothing itself, which is now taken, above.)
 - *Any game on either machine as a target.* A period screenshot is evidence of a
   technique, never a look to match.
 - *Display nostalgia.* Scanlines, tube curvature, tape noise and low frame rates
-  belong to the television, not the machine. The concept asks for a picture
-  upscaled without smoothing.
+  belong to the television, not the machine. The concept asked for a picture
+  upscaled without smoothing; since 2026-12-10 the world picture is scaled up
+  with linear filtering (Section 8).
 
 *Design test*: When a period flaw could be reproduced for authenticity or left
 out, this says leave it out unless this bible names it.
@@ -2242,8 +2282,9 @@ Forms shade in soft gradients. Darkness gathers in recesses (the arch mouths in
 exists and may have a shape, but its edge is always soft: patches under a tree
 on open snow (8), a band across a wall and water (10). A made light is single,
 warm and soft in its fall-off (10), which is Ember as Section 4 writes it.
-Image 10 is the standard in one picture: hard texels with smooth shade lying
-over them.
+Image 10 was read as the standard in one picture, hard texels with smooth
+shade lying over them, until 2026-12-10. Its soft light is still the standard;
+its hard texels are not (below).
 
 | Image | Take | Avoid | Against the 1999 rules |
 |---|---|---|---|
@@ -2271,25 +2312,29 @@ the budget but is filtered.
 - Of the four later images, 9 exceeds the budget by the widest margin of all
   ten, 7 and 8 fit or nearly fit but are filtered, and 10 fits.
 
-**Soft light is taken; smooth texels are not.** The owner's ruling covers light.
-Unfiltered texels and the per-object budget still stand, so an image's soft
-light is read apart from its smoothed surfaces. Image 10 shows the pairing
-wanted, hard texels under soft shade; images 4 and 6 show it more plainly lit.
-The smoothed textures in 1, 2, 3, 5, 7, 8 and 9 remain a thing to avoid.
+**Soft light is taken, and smooth textures too.** The owner's ruling of
+2026-12-08 covered light. This part first read the images' soft light apart
+from their smoothed surfaces, under the words "Soft light is taken; smooth
+texels are not": unfiltered texels and the per-object budget stood, image 10
+showed the pairing wanted, and the smoothed textures in 1, 2, 3, 5, 7, 8 and 9
+were a thing to avoid. That read the owner's images against their grain. Shown
+a room built that way, the owner said:
 
-> **Overruled 2026-12-10.** The paragraph above read the owner's images against
-> their grain. Shown a room built that way, the owner said: "You overdid it
+> "You overdid it
 > with the low poly and pixelatedness. The references are not geometric, just
-> crudely modelled. And textures are mushy rather than pixelated". Smooth
-> textures are taken too, and the environment budgets are suspended; see the
-> amendment at the head of this bible. Where the table above marks an image as
-> "filtered" or over budget, that is no longer a fault in it.
+> crudely modelled. And textures are mushy rather than pixelated"
+
+Smooth
+textures are taken too, haze is smooth, and the environment budgets are
+suspended (Sections 4, 6 and 8; overruled 2026-12-10). Where the table above
+marks an image as "filtered" or over budget, or holds smoothed textures or
+smooth haze against it, that is no longer a fault in it.
 
 **Image 2's purple-grey air.** No hue is reserved, so it is no longer barred. It
 is a candidate haze hue, not an adopted one. It enters through Section 4's
 region rule, which needs a season, weather and hour no existing region uses and
-a shadow tone of its own. Its haze is a smooth ramp, where Section 4 still asks
-for flat bands.
+a shadow tone of its own. Its haze is a smooth ramp, as Section 4's haze now is
+(until 2026-12-10 Section 4 asked for flat bands).
 
 **Moods the later images add.** A fogbound marsh (7), deep snow under a dark sky
 (8) and a monumental round interior (9). Deep snow serves the concept's winter
@@ -2409,8 +2454,8 @@ were.
   how many lights a town may carry is not decided here.
 - **Growth as cover.** Ivy as a blanket (18), moss on the lee of a stair
   (22), green caps on rock (24, 25), vines from a pillar (19, 23). This
-  agrees with the owner's verdict on the ivy patch (the amendment of
-  2026-12-12, at the head of this bible).
+  agrees with the owner's verdict on the ivy patch (2026-12-12; Section 6,
+  climbing growth).
 - **A second wood.** Open pine in mist (20) beside the closed broadleaf wood
   of 11 and 16. A region may be told by which wood it has.
 
