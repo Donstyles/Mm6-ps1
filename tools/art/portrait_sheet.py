@@ -4,7 +4,8 @@ Reads the cuts from a JSON file (centre x, top, bottom for each face of each her
 and writes two sheets: one at the size a plate's picture has on a 1080p screen, and
 one three times larger for judging the cuts. It changes no source picture.
 Pictures listed under "shared" in the cuts file (one picture for every hero) get a
-row of their own.
+row of their own. Idle variants listed under "idle" follow the faces in each row and
+take the resting picture's cut, since each is the resting picture with the eyes changed.
 
 Run it from anywhere, with paths as arguments:
 
@@ -43,7 +44,8 @@ def cut(picture: Image.Image, centre_x: int, top: int, bottom: int, plate: tuple
 def sheet(folder: Path, crops: dict, zoom: int) -> Image.Image:
     """Lay every hero's faces out in rows, each cut drawn at zoom times the 1080p size."""
     plate = tuple(crops["plate"])
-    faces = crops["faces"]
+    idle = crops.get("idle", [])
+    faces = crops["faces"] + idle
     heroes = crops["heroes"]
     shared = crops.get("shared", {})
     cell_w = plate[0] * SCALE_1080P * zoom
@@ -58,12 +60,13 @@ def sheet(folder: Path, crops: dict, zoom: int) -> Image.Image:
         for column, face in enumerate(faces):
             x = GAP + column * (cell_w + GAP)
             source = folder / f"{hero}-{face}.webp"
-            if face not in cuts or not source.exists():
+            box = cuts.get("rest") if face in idle else cuts.get(face)
+            if box is None or not source.exists():
                 draw.rectangle((x, y, x + cell_w - 1, y + cell_h - 1), outline=INK)
                 draw.text((x + 4, y + 4), "missing", fill=INK)
             else:
                 picture = Image.open(source).convert("RGB")
-                piece = cut(picture, *cuts[face], plate)
+                piece = cut(picture, *box, plate)
                 out.paste(piece.resize((cell_w, cell_h), Image.LANCZOS), (x, y))
             draw.text((x, y + cell_h + 1), f"{hero[3:]} {face}", fill=INK)
     y = GAP + len(heroes) * (cell_h + LABEL + GAP)

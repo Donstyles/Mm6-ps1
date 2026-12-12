@@ -2,6 +2,8 @@
   "_note": "Where the head sits in each generated portrait: [centre x, top of the cut, bottom of the cut] in the picture's own pixels. The cut is 38 wide to 47 high, the plate's picture (design/gdd/hud.md). Set by eye on 2026-12-12; tools/art/portrait_sheet.py reads this file. The pictures are stored as WebP at quality 95; the owner keeps the first copies.",
   "plate": [38, 47],
   "faces": ["rest", "acting", "hurt", "weak", "addled", "asleep", "battered", "down"],
+  "_idle_note": "Idle variants of the resting picture (design/gdd/hud.md rule 11a, ruling R82). Each is the resting picture with only the changed places laid in by tools/art/idle_patch.py, so it takes the resting picture's cut. The repainted pictures as they came are in as-received/.",
+  "idle": ["rest_left", "rest_right", "rest_blink", "rest_shift"],
   "heroes": {
     "01-aldith": {
       "rest": [585, 60, 760],

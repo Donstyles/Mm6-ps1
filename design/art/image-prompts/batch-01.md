@@ -107,13 +107,13 @@ over the resting picture.
 `rest_left`:
 
 ```
-The same painting, same sitter, same clothes, same crop, light and background. Only the eyes change: the sitter glances towards the left edge of the picture. The head, the mouth and everything else stay exactly where they are, so that this picture lines up with the first when one is laid over the other.
+The same painting, same sitter, same clothes, same crop, light and background. Only the eyes change: the sitter glances sideways towards the left-hand edge of the picture, as we look at it. The head, the mouth and everything else stay exactly where they are, so that this picture lines up with the first when one is laid over the other.
 ```
 
 `rest_right`:
 
 ```
-The same painting, same sitter, same clothes, same crop, light and background. Only the eyes change: the sitter glances towards the right edge of the picture. The head, the mouth and everything else stay exactly where they are, so that this picture lines up with the first when one is laid over the other.
+The same painting, same sitter, same clothes, same crop, light and background. Only the eyes change: the sitter glances sideways towards the right-hand edge of the picture, as we look at it. The head, the mouth and everything else stay exactly where they are, so that this picture lines up with the first when one is laid over the other.
 ```
 
 `rest_blink`:
@@ -332,3 +332,20 @@ board, and item pictures.
   Fordbeast's shoulders and forelimbs.
 - The creature sheets sit on pale grey, not fuchsia: they are targets to model from and are
   not cut out, and a grey ground shows their colours truly.
+
+## The first idle pictures (2026-12-12)
+
+The owner sent one glance for each hero, the eyes turned towards the right-hand edge of the
+picture, so they are kept as `rest_right`. Measured against each resting picture: the same
+size, no shift at all, and the only strong difference is the eyes. Outside the eyes the paint
+texture came out a little different everywhere (about 6 levels in 255 at the plate's size),
+which would make the whole portrait shimmer if the pictures were swapped whole. So
+`tools/art/idle_patch.py` keeps the resting picture and lays in only the eyes: under 1% of each
+picture is taken from the new one. The pictures as they came are in
+`design/art/reference/generated/as-received/`; the ones a plate would show are beside the other
+faces. `design/art/reference/generated/sheets/idle-preview.gif` shows the four plates glancing
+in turn (`tools/art/idle_preview.py` draws it).
+
+Still wanted for each hero: `rest_left`, `rest_blink`, `rest_shift`, and `ailing`. The two
+glance prompts above now say "as we look at it", so that left and right cannot be read as the
+sitter's own.
