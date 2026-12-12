@@ -3,6 +3,7 @@ Date: 2026-12-12
 GDDs Reviewed: 13 of 13 present
 Not read: none
 Focus: full
+Standing verdict: PASS, by the second run of the same day (the part "Second run" below). The first run's verdict, FAIL, is kept further down as the record of that run.
 Systems Covered: 1 Input and bindings; 2 Party movement and camera; 6 Game flow; 7 Heroes and party; 8 Hero actions; 9 Hits, damage and defence; 10 Conditions; 12 Creature behaviour; 13 Creature roster and threat reading; 29 Interface foundation; 30 HUD; 31 Combat presentation and feedback; 36 Sound playback and mix
 
 **How this review was run.** The thirteen documents were written and revised in one long
