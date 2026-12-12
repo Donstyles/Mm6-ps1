@@ -2,7 +2,7 @@
 
 # Interface mock-up
 
-Five still pictures of the game's interface, drawn by a script. It is a paper
+Six still pictures of the game's interface, drawn by a script. It is a paper
 prototype: nothing here runs in the engine and none of it is the game's
 interface code.
 
@@ -52,8 +52,9 @@ caught it. The pieces were redrawn the same day:
 
 | File | Shows |
 |---|---|
-| `shots/1_hud_exploring.jpg` | The HUD over the court. The party rail along the foot of the view, the map medallion hanging at the top right, a message on a ribbon of vellum and a prompt on a vellum tag. The four action shapes show ready, winding up, spent and harmed so that all four can be seen at once; a real exploring party would all be ready. |
+| `shots/1_hud_exploring.jpg` | The HUD over the court. The party rail along the foot of the view, the map in the top right corner (an inked sheet nailed to an oak board; redrawn after the owner's second verdict, below), a message on a ribbon of vellum and a prompt on a vellum tag. The four action shapes show ready, winding up, spent and harmed so that all four can be seen at once; a real exploring party would all be ready. |
 | `shots/1b_hud_plaques.jpg` | The same HUD with no rail: each hero on a board of their own with the world showing between them, and the two keys on vellum tags in the corners. It is there because the owner asked on 2026-12-08 for "No full opaque bands", and the rail may read as one. |
+| `shots/1c_map_close.jpg` | The top right corner of `1b_hud_plaques.jpg`, enlarged three times, to judge the map. |
 | `shots/2_panel_camp.jpg` | A panel: an oak board with a sheet held under brass corners. The world is not dimmed. One choice has focus and one is unavailable, with its reason under it. |
 | `shots/3_book_journal.jpg` | A sheet, where nothing of the world shows: the journal as a bound book lying open on a table. The left page lists errands, the right page holds the errand the hand is on. Leaves with the names of the book's parts stand up behind the pages. |
 | `shots/4_kit_sheet.jpg` | The kit on one sheet: the voices and the three reading sizes, a choice in each of its six states, a hero's pieces, key pictures for keyboard, mouse and controller, and the four settings pieces. |
@@ -97,12 +98,13 @@ the command line.
   | Brass | ambientCG | `Metal007` |
   | Vellum | ambientCG | `Paper002`, `Paper003` |
   | Book cover | ambientCG | `Leather014` |
-  | Map strap | ambientCG | `Leather030` |
 
 - **The words.** Every name and line is placeholder text written for these
   pictures. "Food for three nights" and the camp choices are not rules of the
   game.
-- **The map.** A few ink lines of our own court and road.
+- **The map.** Our own court, its road, a stream and the woods round it, drawn
+  by the script as pen lines and washes on the vellum. The woods are scattered
+  by a seeded draw. It is a picture of a map; 33 Map owns what a map shows.
 
 ## How to run
 
@@ -129,8 +131,34 @@ It needs Python 3 with Pillow and NumPy, and takes about seven seconds.
 
 ## Status
 
-In progress. The pictures were sent to the owner on 2026-12-12. The owner has
-not answered yet.
+In progress. The pictures were sent to the owner on 2026-12-12. The owner's
+verdict on them, the same day, word for word:
+
+> map and compass looks bad. rest is really cool
+
+So the made-thing direction stands: the boards, the painted likenesses, the
+brass action shape, the tubes, the vellum slips, the panel, the book and the
+lettering. The map was redrawn the same day and `1_hud_exploring.jpg` and
+`1b_hud_plaques.jpg` were drawn again with it; the other three pictures are
+unchanged. The owner has not yet seen the new map.
+
+What the map was: a round of vellum in a brass ring, hung from the top of the
+view on a leather strap, with north cut into the ring and three studs for the
+other points; on it a square, eleven small rings for trees, a dotted line and
+a flat red arrow. My reading of why it failed: it was a dial, not a map (the
+ring of small circles read as holes in a clock face), the drawing was a
+diagram and not a drawing, and the strap hung it from nothing.
+
+What it is now: a square sheet of vellum, cut straight and laid a little
+askew, held by four iron nails on an oak board of the same make as the
+heroes' boards. The map is drawn as a surveyor would: walls as two lines with
+the stone left bare between them, woods as clumps of small trees each heavier
+on its shaded side, rising ground as rows of short strokes, a road as two
+ruts, a path as a broken line, water as a wash between two banks, a name in
+the italic hand, a ruled border. North is a rose drawn on the sheet with its
+north point in madder. There is no separate compass. The party is an
+arrowhead in madder edged in ink. The ink is darkest near the party and
+thinner further off.
 
 ## Findings
 
@@ -179,6 +207,12 @@ These are my own readings of the pictures. The owner's eye decides.
 10. **Still true from the first version:** an unavailable row needs its own mark
    (here the strike-through), and a panel has to be placed clear of the map and
    the keys.
+
+11. **The map is 216 pixels square and the drawing still reads.** That is
+   `map_slot`, 72 units, from `design/gdd/hud.md`. At that size a wall, a
+   wood, a road, water and a name can each be told apart; a single tree cannot
+   and need not be. A map that turns with the party would need the name and the
+   rose to stay upright; this one keeps north up and turns the arrowhead.
 
 The first version's other findings were about whole-unit bitmap lettering on a
 640 by 360 grid. That direction is withdrawn, and so are they.

@@ -5,7 +5,7 @@
 > **Last Updated**: 2026-12-12
 > **Last Verified**: 2026-12-12
 > **Implements Pillar**: Pillar 4, Free Feet, Four Committed Hands; Pillar 5, A 1999 Showpiece; secondarily Pillar 2, Danger Is the Only Gate
-> **Creative Director Review (CD-GDD-ALIGN)**: CONCERNS (accepted) 2026-12-12. The check was run by the authoring agent against the pillars, as the design skill requires, and the concerns were accepted by the same agent on the owner's standing instruction to decide without asking; no separate reviewer has read this document and the owner has not seen it. Nothing was found that contradicts a pillar. Four concerns stand, and each is in Open Questions: (1) the whole document: the owner refused the first interface, and no picture exists of this layout, so whether it is "beautiful" and of the game's world is unknown; (2) rules 19 to 21: Pillar 4's reading rests on seven looks of one small shape being told apart from the corner of the eye, which only the combat room can show; (3) rule 10: no numbers on the plates departs from the party games this one looks back to; (4) rule 29: a permanent rise of an attribute, the reward Pillar 3 is built on, shows as one passing line.
+> **Creative Director Review (CD-GDD-ALIGN)**: CONCERNS (accepted) 2026-12-12. The check was run by the authoring agent against the pillars, as the design skill requires, and the concerns were accepted by the same agent on the owner's standing instruction to decide without asking; no separate reviewer has read this document and the owner has not seen it. Nothing was found that contradicts a pillar. Four concerns stand, and each is in Open Questions: (1) the whole document: the owner refused the first interface and then said of the second mock-up, on 2026-12-12, "map and compass looks bad. rest is really cool", so the made-thing look is the style meant; but no picture exists of this layout, whose boards stand closer together than the mock-up's, and the redrawn map is unseen; (2) rules 19 to 21: Pillar 4's reading rests on seven looks of one small shape being told apart from the corner of the eye, which only the combat room can show; (3) rule 10: no numbers on the plates departs from the party games this one looks back to; (4) rule 29: a permanent rise of an attribute, the reward Pillar 3 is built on, shows as one passing line.
 
 ## Summary
 
@@ -384,9 +384,9 @@ knock the plate.
 
 **17. A stagger.** When Hits, damage and defence announces that a hero is
 staggered, the plate **reels** in place of the knock: it is driven down
-`plate_reel_dist`, 6, and is back within `plate_reel_time`, 0.3 s, in three positions.
-The hurt picture holds for `plate_reel_time`. If the stagger broke an act, the
-action shape shows it broken (rule 21).
+`plate_reel_dist`, 6, and is back within `plate_reel_time`, 0.3 s, in three
+positions. The hurt picture holds for `plate_reel_time`. If the stagger broke
+an act, the action shape shows it broken (rule 21).
 
 The reel is half as far again as the hardest knock and more than twice as
 long. With motion off, a stagger that broke an act is told from a hit by
@@ -622,6 +622,16 @@ Until 33 Map exists nothing is drawn there and no other piece may use the
 room. When it exists it fills the corner with one piece no larger than the
 slot. What that piece shows is 33's. It is not an arch and not stained
 glass (the art bible's Section 9).
+
+Nor is it a dial. The second mock-up drew the map as a round of vellum in a
+brass ring, hung on a strap, with north cut into the ring. The owner's
+verdict on 2026-12-12: "map and compass looks bad. rest is really cool". The
+mock-up now shows a square sheet of vellum, drawn on in ink and wash and
+nailed to an oak board of the plates' make, with north as a rose drawn on
+the sheet and no separate compass
+(`prototypes/interface-mockup/shots/1c_map_close.jpg`). The owner has not
+yet seen it. A compass that is a piece of its own would have to ask for a
+place under rule 36.
 
 **34. The corner keys.** These are the owner's "buttons". Each is the kit's
 Key, a square brass tile carrying the mark of what it opens, on a small
@@ -1879,7 +1889,7 @@ without asking, on the standing instruction to decide and write it down.
 | Question | Owner | Deadline | Resolution |
 |----------|-------|----------|------------|
 | Four separate boards, or one rail? This document chooses four, standing together and under half the width (rule 5). Both pictures were sent and neither was answered | The owner | Before `/ux-design` for the HUD | Open. Decided here as four boards |
-| Is this HUD "beautiful" and of the game's world? The owner refused the first interface. No picture exists of this layout: the mock-up's boards stand further apart and it has no yoke, studs, bites or tide mark | The owner, with the art director | Before `/ux-design`: a new picture of the HUD by these rules | Open. The largest risk in this document |
+| Is this HUD "beautiful" and of the game's world? The owner refused the first interface. No picture exists of this layout: the mock-up's boards stand further apart and it has no yoke, studs, bites or tide mark | The owner, with the art director | Before `/ux-design`: a new picture of the HUD by these rules | Partly answered 2026-12-12. Of the second mock-up the owner said "map and compass looks bad. rest is really cool": the boards, the painted likenesses, the brass shape, the tubes and the slips are the style meant. Still open: this layout has no picture of its own, and the redrawn map is unseen |
 | No numbers on the plates (rule 10). The party games this one looks back to show them. Keep them off, or add an option that letters health and mana on the tubes? | The owner | The combat room's first playtest | Open. Decided here as none |
 | A hero with no mana has no second tube (rule 14), against Heroes and party's first ask | The owner | Before `/ux-design` | Open. Decided here; Heroes and party's row is marked |
 | The band is shown by bites broken out of the board (rule 15). Is a broken board a thing the owner wants to look at for a whole fight? The other way is a second frame round the portrait | The owner, with the art director | The new picture | Open |

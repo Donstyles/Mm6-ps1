@@ -75,7 +75,9 @@ Owner decisions this system carries, verbatim:
   materials, painted portraits, calligraphic lettering. The pixels were their
   screen's, not their style. This document reads "diegetic" as "made of the
   things of the game's world". It does not read it as an interface placed
-  inside the 3D scene. The owner has not said which.
+  inside the 3D scene. The owner has not said which in words, but on
+  2026-12-12 called the mock-up built on this reading "really cool", its map
+  apart.
 - The world picture, 2026-12-08 and 2026-12-10: "You overdid it with the low
   poly and pixelatedness" and "textures are mushy rather than pixelated". The
   world is now a smoothed picture with no visible pixel grid (art bible,
@@ -86,8 +88,9 @@ How the interface sits over the world picture is settled by rule 1: the two
 are separate layers. The world picture is drawn small and smoothed up to the
 screen. The interface is drawn over it at the screen's own resolution, every
 piece and every letter at the size it is shown. Neither shows a pixel grid.
-`prototypes/interface-mockup/` shows this as five pictures. The owner has been
-sent them and has not answered.
+`prototypes/interface-mockup/` shows this in pictures. The owner's verdict on
+them, 2026-12-12: "map and compass looks bad. rest is really cool". The map
+was redrawn the same day as an inked sheet on an oak board; the rest stands.
 
 The game needs this system early for three reasons. The concept's go/no-go
 asks that "the controller scores about as well as mouse and keyboard", and that
@@ -347,8 +350,9 @@ Behind a panel the held world is shown as it was, neither dimmed nor tinted
 read over any view; the art bible forbids regrading a place; and a creature's
 arm stopped in mid-air is itself the sign that the world is held. This is the
 authoring agent's choice on a question Game flow left for the owner and the
-art director. `shots/2_panel_camp.jpg` shows it; the owner has not ruled on
-it.
+art director. `shots/2_panel_camp.jpg` shows it. The owner saw that picture
+on 2026-12-12 and faulted only the map ("rest is really cool"), but was not
+asked about the undimmed world and did not speak of it.
 
 #### Focus
 

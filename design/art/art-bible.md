@@ -106,7 +106,9 @@ an interface placed inside the 3D scene. The layout the owner decided on
 2026-12-08 (portraits at the bottom, a map at the top right, "some nice trims
 and buttons") describes pieces laid over the picture, and it stands. Both
 readings are the authoring agent's. The second mock-up was built on them and
-sent to the owner the same day. There is no answer yet.
+sent to the owner the same day. The answer, also that day: "map and compass
+looks bad. rest is really cool". So both readings hold for everything but
+the map, which was redrawn (item 9 below).
 
 ### The interface
 
@@ -160,8 +162,17 @@ was caught. They were redrawn and sent again.
   no stone of any kind. Grounds are wood, vellum, leather and metal only.
 - Item 8 stands, and the mock-up does not yet meet it: its row of four is two
   thirds of the screen wide. The HUD's design must draw the four together.
-- Item 9: the map is not an arch and has no stained glass. On the mock-up it
-  is a round sheet of vellum in a brass ring (*proposal*).
+- Item 9: the map is not an arch and has no stained glass. Nor is it a dial:
+  the mock-up's first map, a round of vellum in a brass ring hung on a strap
+  with north cut into the ring, is what the owner refused on 2026-12-12 ("map
+  and compass looks bad"). The map is a sheet of vellum drawn on by hand and
+  nailed to an oak board of the heroes' boards' make. It is a drawing, not a
+  diagram: walls as two lines with the stone left bare between them, woods as
+  clumps of small trees heavier on their shaded side, rising ground as rows
+  of short strokes, water as a wash between banks, names in the italic hand,
+  a ruled border. North is a rose drawn on the sheet, its north point in
+  madder. There is no ring, no strap and no separate compass (*proposal*,
+  redrawn the same day; the owner has not yet seen it).
 - Item 10: buttons are not gold ovals and not book spines. On the mock-up they
   are square brass key tiles with a letter or a word cut in (*proposal*).
 - "Blackletter and gold title lettering" stays on the avoid list. The

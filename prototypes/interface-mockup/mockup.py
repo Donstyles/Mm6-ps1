@@ -746,61 +746,220 @@ def nameplate(pic, cx, y, who, up=False, w=136, h=32):
     pic.engrave(cx, y + 23, who, caps_face(24))
 
 
-def _map_ink(d, s, r):
-    def line(pts, width=2):
-        d.line([(x * s, y * s) for x, y in pts], fill=255, width=int(width * s), joint="curve")
-    # The court's walls, with the gate gap to the south and the breach to the north.
-    line([(r - 14, r + 30), (r - 40, r + 30), (r - 40, r - 34), (r - 6, r - 34)], 3)
-    line([(r + 16, r - 34), (r + 46, r - 34), (r + 46, r + 30), (r + 12, r + 30)], 3)
-    # The road, dotted.
-    for k in range(7):
-        y = r + 36 + k * 7
-        x = r + np.sin(k * 0.7) * 5
-        line([(x, y), (x + 1, y + 3)], 2)
-    # Trees: small rings.
-    for tx, ty in ((-62, 46), (-58, 10), (-66, -30), (64, 52), (68, 16), (60, -52), (-30, 62), (34, 66), (-20, -60), (24, -66), (-52, -58)):
-        d.ellipse([(r + tx - 5) * s, (r + ty - 5) * s, (r + tx + 5) * s, (r + ty + 5) * s], outline=255, width=int(1.6 * s))
-    # The well.
-    d.ellipse([(r - 16) * s, (r - 10) * s, (r - 6) * s, r * s], outline=255, width=int(2 * s))
+def turned(rgb, alpha, deg):
+    """A piece turned a little, as a thing laid down by hand is. Returns rgb, alpha."""
+    a = np.dstack([np.clip(rgb, 0, 1), np.clip(alpha, 0, 1)[..., None]])
+    im = Image.fromarray((a * 255 + 0.5).astype(np.uint8), "RGBA").rotate(deg, Image.BICUBIC, expand=True)
+    out = np.asarray(im, float) / 255.0
+    return out[..., :3], out[..., 3]
 
 
-def compass(pic, cx, cy, r=92):
-    """The map plate: a round of vellum in a brass ring, hung on a strap from the top of the view."""
-    sw = 30
-    strap_m = rrect(sw, cy - r + 14, 2)
-    pic.shadow(strap_m, cx - sw // 2, -6, 4, 4, 5, 0.5)
-    pic.put(lit(leather(sw, cy - r + 14, 10, 10, "Leather030", 0.14), bevel(strap_m, 4, 2.5), 1.0), strap_m, cx - sw // 2, -6)
-    t = 13
-    R = r + t
-    outer = oval(2 * R, 2 * R)
-    yy, xx = np.mgrid[0:2 * R, 0:2 * R]
-    rho = np.hypot(xx - R + 0.5, yy - R + 0.5)
-    u = np.clip((R - rho) / t, 0, 1)
-    height = (np.sin(u * np.pi) * 0.8 + u * 0.2) * t * 0.8
-    pic.shadow(outer, cx - R, cy - R, 6, 9, 9, 0.6)
-    # The map: ink on vellum. Our own court and road, seen from above, north up.
-    rgb, _ = vellum(2 * r, 2 * r, 61, worn=0.0)
-    gy, gx = np.mgrid[-r:r, -r:r]
-    rgb = rgb * (1.0 - 0.25 * np.clip(np.hypot(gx, gy) / r - 0.5, 0, 1))[..., None]
+def _hand(pts, rng, amp=0.6, step=3.0):
+    """The same path as a pen draws it: never quite straight."""
+    ph = rng.uniform(0, 6.28, 2)
+    out, run = [], 0.0
+    for k in range(len(pts) - 1):
+        (x0, y0), (x1, y1) = pts[k], pts[k + 1]
+        ln = max(float(np.hypot(x1 - x0, y1 - y0)), 1e-6)
+        nx, ny = -(y1 - y0) / ln, (x1 - x0) / ln
+        n = max(int(ln / step), 1)
+        for i in range(n + (1 if k == len(pts) - 2 else 0)):
+            t = i / n
+            s = run + ln * t
+            off = amp * (np.sin(s * 0.21 + ph[0]) * 0.6 + np.sin(s * 0.57 + ph[1]) * 0.4)
+            out.append((x0 + (x1 - x0) * t + nx * off, y0 + (y1 - y0) * t + ny * off))
+        run += ln
+    return out
+
+
+def _beside(pts, dist):
+    """A path running beside another, `dist` to its left."""
+    p = np.array(pts, float)
+    t = np.gradient(p, axis=0)
+    t /= np.maximum(np.hypot(t[:, 0], t[:, 1]), 1e-6)[:, None]
+    return [(x - ty * dist, y + tx * dist) for (x, y), (tx, ty) in zip(p, t)]
+
+
+# The court and what lies round it, in units of a 192-unit sheet, north up.
+_WALLS = [[(84, 115.6), (46, 118), (50, 52), (104, 48)], [(120, 46.6), (128, 46), (132, 112), (100, 114.5)]]
+_ROAD = [(92, 117), (93, 132), (100, 148), (112, 162), (118, 190)]
+_PATH = [(112, 46), (118, 34), (132, 24), (150, 17), (176, 4)]
+_STREAM = [(190, 92), (174, 110), (169, 132), (157, 150), (151, 170), (141, 192)]
+_ROSE = (34, 157, 19)
+_PARTY = (98, 102, -33.0)                 # where the party stands and the way it faces, degrees from north
+
+
+def map_sheet(n=192, seed=61):
+    """The map: a sheet of vellum drawn on in ink, with washes. Our own court, its road and its
+    stream, seen from above with north up. North is a rose drawn on the sheet, not a dial.
+    Returns rgb, alpha."""
+    rng = np.random.default_rng(seed)
+    f = n / 192.0
+    rgb, alpha = vellum(n, n, seed, worn=0.45, ragged=False)
     sheet = Picture(rgb)
-    sheet.put(INK, shape(2 * r, 2 * r, lambda d, s: _map_ink(d, s, r)) * 0.8, 0, 0)
-    wash = shape(2 * r, 2 * r, lambda d, s: d.ellipse([(r + 20) * s, (r - 22) * s, (r + 40) * s, (r - 6) * s], fill=255))
-    sheet.put((0.36, 0.48, 0.50), blur(wash, 1.5) * 0.5, 0, 0)
-    arrow = shape(2 * r, 2 * r, lambda d, s: d.polygon([(r * s, (r + 2) * s), ((r + 7) * s, (r + 21) * s), (r * s, (r + 17) * s), ((r - 7) * s, (r + 21) * s)], fill=255))
-    sheet.put(MADDER, arrow, 0, 0)
-    pic.put(sheet.a, oval(2 * r, 2 * r), cx - r, cy - r)
-    ring = np.clip(outer - np.pad(oval(2 * r, 2 * r), t), 0, 1)
-    pic.put(lit(brass(2 * R, 2 * R, cx, cy), height, 1.0, 0.3), ring, cx - R, cy - R)
-    for k, mark in enumerate("NESW"):
-        a = k * np.pi / 2
-        mx, my = cx + np.sin(a) * (r + t / 2), cy - np.cos(a) * (r + t / 2)
-        if mark == "N":
-            pic.engrave(mx, my + 6, "N", glyph_face(15))
-        else:
-            nail(pic, int(mx), int(my), 3, "brass")
-    # The ring the strap passes through.
-    loop = shape(40, 22, lambda d, s: d.ellipse([3 * s, 2 * s, 37 * s, 20 * s], outline=255, width=4 * s))
-    pic.put(lit(brass(40, 22, cx, 0), blur(loop, 1.0) * 3.0, 1.0, 0.3), loop, cx - 20, cy - R - 12)
+    walls = [_hand(w, rng, 0.45) for w in _WALLS]
+    road = _hand(_ROAD, rng, 0.9)
+    path = _hand(_PATH, rng, 0.8, 2.0)
+    stream = _hand(_STREAM, rng, 1.6)
+    rx, ry, rr = _ROSE
+
+    def far(x, y, pts, dist):
+        p = np.array(pts, float)
+        return np.hypot(p[:, 0] - x, p[:, 1] - y).min() > dist
+
+    # Woodland: many small trees standing in clumps, with clearings, kept off everything else drawn.
+    grove = noise(192, 192, 34, rng)
+    trees = []
+    for _ in range(2600):
+        x, y = rng.uniform(13, 179), rng.uniform(13, 176)
+        if 36 < x < 142 and 36 < y < 128:                       # the court and the ground under its walls
+            continue
+        if x > 138 and y < 74 or np.hypot(x - rx, y - ry + 6) < rr + 13:   # the rising ground; the rose
+            continue
+        if grove[int(y), int(x)] < 0.47:
+            continue
+        if not (far(x, y, road, 7) and far(x, y, path, 6) and far(x, y, stream, 8)):
+            continue
+        if all(np.hypot(x - tx, y - ty) > 5.4 for tx, ty, _ in trees):
+            trees.append((x, y, rng.uniform(2.3, 3.3)))
+    trees.sort(key=lambda t: t[1])
+
+    def line(d, s, pts, width, fill=255):
+        d.line([(x * f * s, y * f * s) for x, y in pts], fill=fill, width=max(int(round(width * f * s)), 1), joint="curve")
+
+    def disc(d, s, x, y, r, fill=255, outline=None, width=1.0):
+        d.ellipse([(x - r) * f * s, (y - r) * f * s, (x + r) * f * s, (y + r) * f * s], fill=fill, outline=outline,
+                  width=max(int(round(width * f * s)), 1))
+
+    def poly(d, s, pts, fill=255, outline=None):
+        d.polygon([(x * f * s, y * f * s) for x, y in pts], fill=fill, outline=outline)
+
+    def point(ang, r):                     # a place on the rose, `ang` degrees clockwise from north
+        a = np.radians(ang)
+        return rx + np.sin(a) * r, ry - np.cos(a) * r
+
+    def ink(d, s):
+        # Rising ground to the north-east: rows of short strokes that run downhill.
+        for cx0, cy0, cx1, cy1, k in ((143, 30, 181, 70, 13), (150, 23, 185, 58, 12), (160, 18, 186, 42, 9)):
+            for i in range(k):
+                t = i / (k - 1)
+                x, y = cx0 + (cx1 - cx0) * t, cy0 + (cy1 - cy0) * t + np.sin(t * 3.1) * 4
+                ln = rng.uniform(3.2, 5.4)
+                line(d, s, [(x, y), (x - ln * 0.72, y + ln * 0.68)], 0.65)
+        # The stream's banks.
+        for side in (2.3, -2.3):
+            line(d, s, _beside(stream, side), 0.8)
+        # The road: two ruts. The path through the breach: a broken line.
+        for side in (2.2, -2.2):
+            line(d, s, _beside(road, side), 1.0)
+        for i in range(0, len(path) - 3, 5):
+            line(d, s, path[i:i + 4], 1.1)
+        # Trees, the nearer drawn over the further; each rim is heavier on the side away from the light.
+        for x, y, r in trees:
+            line(d, s, [(x, y + r * 0.7), (x, y + r * 1.75)], 0.9)
+            line(d, s, [(x + 0.3, y + r * 1.75), (x + r * 0.9, y + r * 1.6)], 0.6)
+            disc(d, s, x, y, r + 0.35)
+            disc(d, s, x - r * 0.13, y - r * 0.13, r - 0.5, fill=0)
+        # The walls: two lines with the stone between them left bare.
+        for w in walls:
+            line(d, s, w, 4.4)
+        for w in walls:
+            line(d, s, w, 1.7, fill=0)
+        for x, y in (walls[0][0], walls[1][-1], walls[0][-1], walls[1][0]):
+            poly(d, s, [(x - 2.6, y - 2.6), (x + 2.6, y - 2.6), (x + 2.6, y + 2.6), (x - 2.6, y + 2.6)])
+        for x, y, r in ((108, 49.5, 1.3), (113, 45.5, 1.0), (116, 50, 0.9)):               # the fallen stones
+            disc(d, s, x, y, r)
+        # The stair against the west wall, the well, the trough, the fire.
+        for y in (78, 81, 84, 87, 90):
+            line(d, s, [(52.5, y), (61, y - 0.4)], 0.9)
+        line(d, s, [(61, 76.5), (61, 91)], 0.9)
+        disc(d, s, 86, 87, 5.2, fill=None, outline=255, width=1.5)
+        disc(d, s, 86, 87, 1.6)
+        line(d, s, _hand([(108, 84), (122, 83.5), (122.5, 94), (108.5, 94.5), (108, 84)], rng, 0.3), 1.2)
+        for a in (0, 60, 120):
+            ca, sa = np.cos(np.radians(a)) * 2.8, np.sin(np.radians(a)) * 2.8
+            line(d, s, [(64 - ca, 101 - sa), (64 + ca, 101 + sa)], 0.9)
+        # The rose: four long points and four short over a ring, half of each point inked.
+        disc(d, s, rx, ry, rr * 0.66, fill=None, outline=255, width=0.8)
+        disc(d, s, rx, ry, rr * 0.74, fill=None, outline=255, width=0.5)
+        for k in range(4):
+            a = 45 + k * 90
+            kite = [point(a, rr * 0.62), point(a + 90, rr * 0.15), (rx, ry), point(a - 90, rr * 0.15)]
+            poly(d, s, kite, fill=0)
+            poly(d, s, kite[:3])
+            line(d, s, kite + kite[:1], 0.6)
+        for k in range(4):
+            a = k * 90
+            kite = [point(a, rr), point(a + 90, rr * 0.2), (rx, ry), point(a - 90, rr * 0.2)]
+            poly(d, s, kite, fill=0)
+            if k:
+                poly(d, s, kite[:3])
+            line(d, s, kite + kite[:1], 0.8)
+
+    def edge(d, s):
+        for inset, width in ((7.0, 1.4), (9.6, 0.7)):
+            d.rectangle([inset * f * s, inset * f * s, (192 - inset) * f * s, (192 - inset) * f * s], outline=255,
+                        width=max(int(round(width * f * s)), 1))
+
+    def within(d, s):
+        d.rectangle([10.4 * f * s, 10.4 * f * s, (192 - 10.4) * f * s, (192 - 10.4) * f * s], fill=255)
+
+    inside = shape(n, n, within)
+    yy, xx = np.mgrid[0:n, 0:n]
+    # Ink is darkest where the party has walked and thins toward what it has only seen.
+    near = np.clip(1.25 - np.hypot(xx - _PARTY[0] * f, yy - _PARTY[1] * f) / (150.0 * f), 0.5, 1.0)
+    pen = 0.78 + 0.22 * noise(n, n, 4, rng)
+
+    def wash(colour, fn, strength, soft=1.2):
+        m = shape(n, n, fn) * inside
+        rim = np.clip(m - blur(m, 2.0), 0, 1) * 0.6          # a wash dries darker at its edge
+        sheet.put(colour, np.clip(blur(m, soft) * strength + rim * strength, 0, 1), 0, 0)
+
+    court = [_WALLS[0][1], _WALLS[0][2], _WALLS[1][1], _WALLS[1][2]]
+    wash((0.50, 0.40, 0.27), lambda d, s: poly(d, s, court), 0.16, 2.0)
+    wash((0.27, 0.34, 0.18), lambda d, s: [disc(d, s, x, y, r * 1.25) for x, y, r in trees], 0.42)
+    wash((0.20, 0.37, 0.46), lambda d, s: (line(d, s, stream, 4.6), poly(d, s, [(108, 84), (122, 83.5), (122.5, 94), (108.5, 94.5)])), 0.50)
+    sheet.put(INK, shape(n, n, ink) * inside * near * pen * 0.9, 0, 0)
+    sheet.put(INK, shape(n, n, edge) * pen * 0.8, 0, 0)
+    # The north point of the rose, in madder, and its letter.
+    north = shape(n, n, lambda d, s: poly(d, s, [point(0, rr), (rx, ry), point(-90, rr * 0.2)]))
+    sheet.put(MADDER, north * 0.9, 0, 0)
+    sheet.write(rx * f, (ry - rr - 3.0) * f, "N", caps_face(max(int(16 * f), 8)), alpha=0.9, align="c")
+    sheet.write(89 * f, 68 * f, "Well Court", note_face(max(int(15 * f), 8)), alpha=0.85, align="c")
+    # The party: an arrowhead in madder, edged in ink, pointing the way it faces.
+    px, py, face = _PARTY
+    a = np.radians(face)
+    fx, fy, sx_, sy_ = np.sin(a), -np.cos(a), np.cos(a), np.sin(a)
+
+    def head(grow):
+        tip, back, wing, notch = 8.0 + grow, 5.5 + grow, 5.0 + grow, 2.2
+        return [(px + fx * tip, py + fy * tip), (px - fx * back + sx_ * wing, py - fy * back + sy_ * wing),
+                (px - fx * notch, py - fy * notch), (px - fx * back - sx_ * wing, py - fy * back - sy_ * wing)]
+
+    sheet.put(INK, shape(n, n, lambda d, s: poly(d, s, head(1.1))) * 0.9, 0, 0)
+    sheet.put(MADDER, shape(n, n, lambda d, s: poly(d, s, head(0.0))), 0, 0)
+    # Two folds, where the sheet has been carried.
+    fold = np.exp(-((xx - n * 0.5) / 1.1) ** 2) * 0.07 + np.exp(-((yy - n * 0.52) / 1.1) ** 2) * 0.06
+    sheet.a = sheet.a * (1.0 - fold[..., None]) + (np.exp(-((xx - n * 0.5 - 2) / 1.3) ** 2) * 0.03)[..., None]
+    return np.clip(sheet.a, 0, 1), alpha
+
+
+def map_board(pic, x, y, size=216, board=True):
+    """The map in its corner: the sheet nailed to an oak board of the same make as the heroes'
+    boards. board=False: the sheet alone, held by two brass tacks."""
+    n = size - 22 if board else size - 8
+    rgb, alpha = map_sheet(n)
+    rgb, alpha = turned(rgb, alpha, -1.6 if board else 1.2)
+    off = (size - alpha.shape[0]) // 2
+    if board:
+        plank(pic, x, y, size, size, r=7, depth=7.0, edge=9, ox=700, oy=260, tone=0.9)
+        pic.shadow(alpha, x + off, y + off, 2, 3, 3, 0.55)
+    else:
+        pic.shadow(alpha, x + off, y + off, 5, 8, 8, 0.6)
+    pic.put(rgb, alpha, x + off, y + off)
+    pins = ((14, 14), (n - 14, 12), (16, n - 13), (n - 13, n - 15)) if board else ((16, 13), (n - 15, 15))
+    for nx, ny in pins:
+        nail(pic, x + off + nx, y + off + ny, 4, "iron" if board else "brass")
 
 
 # ---------------------------------------------------------------- the pictures
@@ -813,7 +972,7 @@ def backdrop(name):
 def hud():
     pic = backdrop("2_court.jpg")
     rail(pic, up=0)
-    compass(pic, W - 150, 168)
+    map_board(pic, W - 24 - 216, 24)
     ribbon(pic, W // 2, 34, "The rope is frayed, but it holds.")
     tag(pic, W // 2, 770, [("E", "Draw water")])
     pic.save(os.path.join(ARGS.out, "1_hud_exploring.jpg"))
@@ -822,7 +981,7 @@ def hud():
 def hud_plaques():
     pic = backdrop("2_court.jpg")
     plaques(pic, up=0)
-    compass(pic, W - 150, 168)
+    map_board(pic, W - 24 - 216, 24)
     ribbon(pic, W // 2, 34, "The rope is frayed, but it holds.")
     tag(pic, W // 2, 770, [("E", "Draw water")])
     pic.save(os.path.join(ARGS.out, "1b_hud_plaques.jpg"))
