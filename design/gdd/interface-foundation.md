@@ -4,20 +4,20 @@
 > **Author**: project owner + agents
 > **Last Updated**: 2026-12-12
 > **Last Verified**: 2026-12-12
-> **Implements Pillar**: Pillar 5: A 1999 Showpiece (the period lettering, and its line on usability); Pillar 4: Free Feet, Four Committed Hands (controller and mouse and keyboard as equals)
-> **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-12-12. The check was run by the authoring agent against the pillars, as the design skill requires; no separate reviewer has read this document, and the owner has seen none of it as a picture. Found and fixed: (a) Player Fantasy promised a screen "gone in the same frame", a prompt that "never" shows the wrong device and words that are never "cut off", each stronger than rules 21, 29 and 37 deliver; the sentences now say what the rules do. (b) Core Rules, rule 24: any system could stop a fight with a notice, against Pillar 4 and Game flow's rule 13; a notice over a running world now needs the player's own press. Standing concerns: (1) Core Rules, rules 2 and 35: on the 640 by 360 grid a sheet holds about three quarters of the lines of the owner's references, so menus for four heroes need more pages or more scrolling, which weighs on Pillar 5's "usability always respects the player's time"; it rests on the first mock-up and the menu proof. (2) Core Rules, rule 8: letting focus rest on pieces that cannot be used costs extra presses in a long list, a small price in the player's time paid for clarity; to be judged in the menu proof.
+> **Implements Pillar**: Pillar 5: A 1999 Showpiece (an interface of made things and pen lettering, and its line on usability); Pillar 4: Free Feet, Four Committed Hands (controller and mouse and keyboard as equals)
+> **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-12-12, twice. Both checks were run by the authoring agent against the pillars, as the design skill requires; no separate reviewer has read this document. First pass, found and fixed: (a) Player Fantasy promised a screen "gone in the same frame", a prompt that "never" shows the wrong device and words that are never "cut off", each stronger than rules 21, 29 and 37 deliver; the sentences now say what the rules do. (b) Core Rules, rule 24: any system could stop a fight with a notice, against Pillar 4 and Game flow's rule 13; a notice over a running world now needs the player's own press. Second pass, after the owner saw the first mock-up and rejected its look ("i dont like the UI. its not beaitiful and diagetic. doesnt fit the game world. font too pixelated. not the style i was going for."): the hard-edged 640 by 360 lettering grid, the bitmap faces, the flat plates and the stepped motion are withdrawn. Rules 1 to 3, 5 to 7, 10, 20, 35 to 38, 42 and 45, formulas 1 to 3, 5, 8 and 9, and their criteria are rewritten for an interface of made things with smooth lettering; how focus, screens, notices, prompts, keys and typing behave is unchanged. Standing concerns: (1) the owner has been sent the second mock-up and has not answered, so the new look is the authoring agent's reading of the verdict. (2) Every piece is now a small painting, which costs more art than flat plates did (Visual/Audio Requirements). (3) Core Rules, rule 8: letting focus rest on pieces that cannot be used costs extra presses in a long list, a small price in the player's time paid for clarity; to be judged in the menu proof. (4) Core Rules, rule 10: the mock-up's party rail takes two thirds of the screen's width; whether that keeps the owner's "No full opaque bands" is the owner's to say.
 
 ## Summary
 
 Interface foundation is the shared kit that the HUD and every screen are built
-from: the grid the interface is drawn on, the pieces (plates, choices, lists,
-bars, prompts, notices), how focus moves on a controller, on keys and under the
-pointer, the button pictures that follow the device in use, and the rule that
-every word the player reads comes from a keyed table. For the player it means
-every screen works the same way on a controller as on mouse and keyboard, and
-the lettering is the same hard-edged period lettering everywhere. It exists so
-that these rules are settled once, before ten other systems each build a
-screen.
+from: the measure the interface is laid out in, the pieces (plates, choices,
+lists, bars, prompts, notices), how focus moves on a controller, on keys and
+under the pointer, the button pictures that follow the device in use, and the
+rule that every word the player reads comes from a keyed table. For the player
+it means every screen works the same way on a controller as on mouse and
+keyboard, and every screen is made of the same oak, brass and vellum, lettered
+by the same pen. It exists so that these rules are settled once, before ten
+other systems each build a screen.
 
 > **Quick reference** — Layer: `Core` · Priority: `MVP` · Key deps: `Input and bindings, Game flow`
 
@@ -32,7 +32,7 @@ integration.
 
 The system owns nine things:
 
-- **The canvas**: the grid the interface is drawn on and how that grid is fitted
+- **The canvas**: the measure the interface is laid out in and how it is fitted
   to any screen.
 - **The pieces**: plates, labels, choices, keys, lists, grids, tabs, bars,
   prompts, text fields, notices and the pointer, each with a fixed set of
@@ -65,21 +65,29 @@ Owner decisions this system carries, verbatim:
   right. Some nice trims and buttons. No full opaque bands".
 - The lettering, 2026-12-08: "I will provide you reference images how I want
   the fonts to look exactly". The 21 screenshots in `references/interface/`
-  show bitmap lettering on a pixel grid, unsmoothed, with a one-pixel shadow.
+  are of a game drawn at 640 by 480, so their lettering shows its pixels. This
+  document first read that as a call for bitmap lettering on a pixel grid.
+  That reading was wrong.
+- The look, 2026-12-12, on the first mock-up, which was built to that reading:
+  "i dont like the UI. its not beaitiful and diagetic. doesnt fit the game
+  world. font too pixelated. not the style i was going for." What the
+  references carry is the kind of thing: an interface made of physical
+  materials, painted portraits, calligraphic lettering. The pixels were their
+  screen's, not their style. This document reads "diegetic" as "made of the
+  things of the game's world". It does not read it as an interface placed
+  inside the 3D scene. The owner has not said which.
 - The world picture, 2026-12-08 and 2026-12-10: "You overdid it with the low
   poly and pixelatedness" and "textures are mushy rather than pixelated". The
   world is now a smoothed picture with no visible pixel grid (art bible,
   amendment of 2026-12-10).
 - Menus stop the world, 2026-12-08: "Yes, the world freezes (Recommended)".
 
-One point was left open by the art bible's amendment: how lettering drawn on a
-640 by 360 grid sits over a world picture of 960 by 540, which is one and a
-half times its size. This document settles it (rule 1): the two are separate
-layers, each fitted to the screen in its own way. The world picture is smoothed
-up to the screen; the interface is laid over it in whole-number units with hard
-edges. Because the world picture no longer shows a pixel grid, there is nothing
-for the lettering's grid to disagree with. The owner has not yet seen this as a
-picture.
+How the interface sits over the world picture is settled by rule 1: the two
+are separate layers. The world picture is drawn small and smoothed up to the
+screen. The interface is drawn over it at the screen's own resolution, every
+piece and every letter at the size it is shown. Neither shows a pixel grid.
+`prototypes/interface-mockup/` shows this as five pictures. The owner has been
+sent them and has not answered.
 
 The game needs this system early for three reasons. The concept's go/no-go
 asks that "the controller scores about as well as mouse and keyboard", and that
@@ -94,11 +102,15 @@ Alternatives considered:
 - *Each screen builds its own controls.* Rejected: ten systems would each
   settle focus, prompts and text fitting differently, and the controller would
   be good on some screens and poor on others.
-- *Draw the interface into the world picture, on its grid.* Rejected: the world
-  picture is smoothed when it is scaled up, so lettering inside it would be
-  smoothed too, against the owner's lettering references.
-- *Lettering at the screen's own resolution in a smooth face.* Rejected by the
-  owner's references, which show hard pixels.
+- *Draw the interface into the world picture.* Rejected: the world picture is
+  drawn at 960 by 540 and smoothed when it is scaled up, so lettering inside
+  it would be blurred.
+- *Hard-edged bitmap lettering and flat plates on a 640 by 360 grid.* This was
+  the document's first design. Rejected by the owner on the first mock-up.
+- *An interface placed inside the 3D scene* (a book held in a hand, a map on a
+  table in the world). Not taken: every screen would need a place in every
+  scene, and the hero row has to be readable in the middle of a fight. It
+  stays open as a reading of the owner's word "diegetic".
 
 This document describes behaviour only. How the engine is made to do it is for
 an architecture decision record.
@@ -106,27 +118,28 @@ an architecture decision record.
 ## Player Fantasy
 
 The player never meets this system. They feel what it guarantees: **every
-screen answers the hand the same way, at once, and reads like a page lettered
-in 1999**.
+screen answers the hand the same way, at once, and is made of the same oak,
+brass and vellum as the world behind it**.
 
 The moment: a fight is going badly. The player, on a controller, opens a
 hero's pack, and the world holds (Game flow's promise). The pack is there
 before the thumb has left the button. Each push of the d-pad lands exactly
-where the eye expected, with a tick. The line the player is on turns brass
-between two brackets, so there is never a question of where they are. A
-remedy that cannot be used is still in its place, greyed and hollow, and
-says why when the player stops on it. The foot of the sheet shows what each
+where the eye expected, with a tick. A small brass hand lies beside the line
+the player is on, and the line is written in red, so there is never a question
+of where they are. A remedy that cannot be used is still in its place, faded
+and struck through, and says why when the player stops on it. The foot of the sheet shows what each
 button does, drawn as the buttons of the controller in their hands. The
-description beside the list is plain upright lettering, comfortable to read.
+description beside the list is a plain upright book hand, comfortable to read.
 They choose, close the pack, and it is gone by the next frame.
 
 Later the same player sits at a desk with a mouse. Nothing has to be learned
-again. The pointer moves the same brackets, the wheel scrolls the same list,
+again. The pointer moves the same brass hand, the wheel scrolls the same list,
 and the foot of the sheet now shows keys and mouse buttons.
 
 This is Pillar 5's line: "For scene scale, effects, dynamics and usability,
-modern is fine; usability always respects the player's time." The lettering
-and plates are the period object; how they answer the hand is modern. Where
+modern is fine; usability always respects the player's time." The made
+things and their lettering are the period object; how they answer the hand is
+modern. Where
 the two pull apart, the pillar's own test decides: the look of a single piece
 is period, the way it is used is not.
 
@@ -150,7 +163,7 @@ What this asks of the design:
 - What works on one screen works the same on every other.
 
 Alternatives considered: leading with "a book you are glad to open", the
-pleasure of the plates and lettering as period objects (Pillar 5, "A 1999
+pleasure of the made things and their lettering (Pillar 5, "A 1999
 Showpiece"), which is kept as the standard for the look but does not lead,
 because a handsome sheet that is slow to use fails the same pillar's line on
 the player's time; and leading with "both hands are equals", which is kept as
@@ -161,30 +174,32 @@ the fence above.
 ### Core Rules
 
 Sizes in this document are in **interface units** (rule 2) unless a line says
-screen pixels. Figures marked *starting figure* are first values to be checked
-on the first interface mock-up set beside the owner's references.
+screen pixels. Figures marked *starting figure* are first values, taken from
+the interface mock-up where it shows them, to be checked in the engine.
 
 #### The canvas
 
 **1. Two layers, each fitted to the screen in its own way.** The world picture
 and the interface are separate layers. The world picture is drawn small and
 smoothed up to fill the screen (art bible, amendment of 2026-12-10). The
-interface is drawn over it at the screen's own resolution, in hard-edged
-units. Neither is drawn into the other, and no pixel of one has to line up
-with a pixel of the other. This settles the point the art bible's amendment
-left open.
+interface is drawn over it at the screen's own resolution: every piece and
+every letter is drawn at the size it is shown, with smooth edges. Nothing in
+the interface is drawn small and scaled up, and nothing in it shows a pixel
+grid. Neither layer is drawn into the other.
 
 **2. Interface units.** Everything the interface draws is placed and sized in
-interface units. One unit is a square of `ui_scale` screen pixels, and
-`ui_scale` is always a whole number (formula 1), so every pixel of lettering is
-the same size on every screen. A unit is 2 screen pixels at 720 lines, 3 at
-1080, 4 at 1440 and 6 at 2160.
+interface units. A unit is a measure, not a pixel. One unit is `ui_scale`
+screen pixels, and `ui_scale` is the number that makes the sheet frame fit the
+screen (formula 1). It need not be whole: it is 2 at 1280 by 720, 3 at 1920 by
+1080, 4 at 2560 by 1440, 6 at 3840 by 2160, and 2.625 at 1680 by 1050. A piece
+therefore takes the same share of the screen on every display. Where a
+straight edge of a piece falls between two screen pixels it is drawn on the
+nearer one, so that edges stay sharp.
 
-**3. The canvas.** The canvas is the screen measured in units (formula 2). On
-any supported screen it is at least 640 by 360 units. Where the screen is not
-a whole multiple, the canvas is simply larger than 640 by 360 and any screen
-pixels left over, always fewer than one unit, are shared between opposite
-edges. The world picture always fills the whole screen. There are never bars.
+**3. The canvas.** The canvas is the screen measured in units (formula 2). It
+is at least 640 by 360 units, and exactly that in one direction: 640 by 360 on
+a 16:9 screen, wider on a wider screen, taller on a taller one. The world
+picture always fills the whole screen. There are never bars.
 
 **4. Two frames.** A piece is placed against one of two frames, never against
 screen pixels.
@@ -203,8 +218,8 @@ are never a turn of the head apart.
 
 **5. Supported screens.** The game window is at least `min_window`, 1280 by 720
 screen pixels, and cannot be made smaller. On a display smaller than that the
-game still runs, with a unit of 1 screen pixel, and the options screen says
-that the lettering is below a comfortable size.
+game still runs, with a unit of less than 2 screen pixels, and the options
+screen says that the lettering is below a comfortable size.
 
 #### The pieces
 
@@ -215,61 +230,85 @@ Nothing is drawn as a one-off.
 
 | Piece | What it is | Takes focus |
 |---|---|---|
-| Plate | An opaque ground with a keyline and optional trim, holding other pieces | No |
+| Plate | An opaque ground that is a made thing (a sheet of vellum, an oak board, a piece of brass, a leather cover), with optional trim, holding other pieces | No |
 | Label | One line of words | No |
 | Text block | Wrapped words in the reading face; scrolls when longer than its box | Only when it scrolls |
 | Choice | A line of words that can be chosen | Yes |
-| Key | A square, chamfered button carrying one mark or a short word | Yes |
+| Key | A square brass tile carrying one mark or a short word | Yes |
 | Toggle | A choice that is on or off | Yes |
 | Stepper | One of a few named values, changed with left and right | Yes |
 | Slider | A value in whole steps, changed with left and right | Yes |
 | List | A column of rows that scrolls | Its rows |
 | Grid | Rows and columns of cells, such as pack slots | Its cells |
 | Tabs | A row of page names on one sheet | No; changed with the tab actions or a click |
-| Bar | A value shown as a length in a trough | No |
+| Bar | A value shown as a level: a glass tube that fills, or a length along a notched rod | No |
 | Picture | A portrait or an item picture | No |
-| Mark | A flat stencil sign for a state, a resource or a category | No |
+| Mark | A small sign for a state, a resource or a category, made as a thing: a shape of brass in a seat, a drop of wax, a sign cut in metal or drawn in ink | No |
 | Prompt | A button picture with a few words saying what it does | No; the pointer can click it |
 | Text field | One line of typed words | Yes |
-| Working mark | A stepped mark that shows the game is busy | No |
+| Working mark | A mark that turns, a tick at a time, while the game is busy | No |
 | Notice | A small plate with a message and one to three choices that must be answered (rule 24) | Its choices |
 | Message line | A line of words that shows and goes without being answered (rule 25) | No |
 | Pointer | The game's own pointer picture (rule 45) | Not applicable |
 
-The look of each piece is the art bible's (Sections 3, 4 and 7): jointed
-rectangles with chamfered corners, flat grounds of Ink or Parchment, an Ink
-keyline, trim from the built-and-kept family. Pictures use fixed box sizes
-(`picture_sizes`: 16, 24, 32, 48, 64 and 96 units square, *starting figures*);
-which size a portrait or an item takes is decided by the HUD and Hero menus.
+The look of each piece is the art bible's (Section 7, under its amendment of
+2026-12-12): every piece is a made thing of the game's world, in oak, brass,
+iron, glass, leather and vellum, painted under one light from the upper left
+and throwing a shadow on what is under it. Trim is from the built-and-kept
+family. `prototypes/interface-mockup/shots/4_kit_sheet.jpg` shows the kit this
+way. Pictures use fixed boxes (`picture_sizes`: heights of 16, 24, 32, 48, 64
+and 96 units, *starting figures*; a portrait's box is four wide to five high,
+an item's is square); which size a portrait or an item takes is decided by the
+HUD and Hero menus.
+
+Three pieces are fenced by the art bible (Section 9, "Avoid, by name"), so
+that the hero row is never the reference game's: a portrait is never an oval
+in a gold rim, a hero's state is never a small round gem that changes colour,
+and a hero's bars are never a pair of thin uprights. The mock-up's first
+pictures broke all three and were redrawn.
 
 **7. States of a piece.** Every piece that takes focus is in exactly one of
-these states, and each differs from the others by shape or value as well as by
-tone. The looks are the art bible's (Section 7); they are listed here so that
-every screen shows them the same way.
+these states, and each differs from the others by shape as well as by tone.
+They are listed here so that every screen shows them the same way.
 
-| State | On a dark plate | On a book (Parchment) ground |
+| State | A line of words (a choice, a toggle, a stepper, a row) | A tile, a cell or a picture |
 |---|---|---|
-| Rest | Parchment lettering with a one-unit Ink shadow | Ink lettering, no shadow |
-| Focused | Brass lettering between two Brass corner brackets | The piece inverts to an Ink ground with Parchment lettering, between Brass brackets |
-| Pressed | The Focused look, stepped one unit right and down for `press_time` | The same |
-| Unavailable | Ash lettering beside the barred mark | Ink lettering beside the barred mark |
-| Unavailable with focus | The Unavailable look between Brass brackets | Ash lettering on an inverted Ink ground, beside the barred mark, between brackets |
+| Rest | Ink | The piece as made |
+| Focused | Madder ink, one pen stroke under the words, and the brass hand lying at their left and pointing at them | The brass hand above the piece and pointing down at it, and the piece's metal brighter |
+| Pressed | The Focused look with the hand driven up against the words and the stroke heavy, for `press_time` | The piece set down into its seat, for `press_time` |
+| Unavailable | Faded ink, struck through with one stroke | The piece dulled, with one stroke cut across it |
+| Unavailable with focus | The Unavailable look with the brass hand beside it | The Unavailable look with the brass hand above it |
 
-A piece that can be on or off (a toggle, the current tab, a chosen row) also
-carries a **chosen** mark: solid when chosen, hollow when not. That follows the
-art bible's grammar, "ready is solid ... spent is hollow".
+The **brass hand** is the kit's one sign of focus: a small brass drop with a
+point. It is the same piece that marks which hero is up on the HUD, and it
+says the same thing there: this is where the player's hands are.
 
-The **barred mark** is a hollow ring with a stroke through it, the same sign as
-the "not bound" key of rule 28. It is a different shape from the hollow chosen
-mark on purpose. On a book ground an unavailable row and a row that is merely
-not chosen are both lettered in Ink, so the mark's shape is the only thing
-that tells them apart. This was found on the first mock-up
-(`prototypes/interface-mockup/`), where the two were drawn alike and could not
-be told apart.
+A piece that can be on or off shows it as a thing as well. A toggle is a brass
+bolt, shot across and showing red when on. A chosen row carries a drop of red
+wax, and a row not chosen carries none. The current tab is the leaf that
+stands in front of the others. The art bible's grammar, "ready is solid ...
+spent is hollow", holds: on a made thing, solid is a piece in its seat or a
+tube that is full, and hollow is an empty seat or an empty tube.
 
-Lettering appears only in the pairs the art bible has measured: Parchment on
-Ink, Parchment on Oak, Brass on Ink, Ink on Parchment, and Ash on Ink. The kit
-offers no other pair.
+The **barred mark** is the stroke: a pen stroke through words, a cut across a
+tile. It is the kit's one sign for "cannot be used", and the "not bound" key
+of rule 28 carries it too. A row that is unavailable and a row that is merely
+not chosen are both lettered on vellum, so the stroke is what tells them
+apart. The first mock-up drew the two alike and they could not be told apart.
+
+Lettering appears only in these pairs:
+
+| Lettering | On | For | Contrast |
+|---|---|---|---|
+| Ink | Vellum | Everything read | 10.0 to 1 |
+| Note ink | Vellum | Notes and reasons, in the reading face's italic | 6.7 to 1 |
+| Madder | Vellum | The line with focus, the first letter of a title, small headings | 5.4 to 1 |
+| Faded ink | Vellum | An unavailable line, and nothing else | 4.2 to 1 |
+| Dark, cut in | Bright brass | Names on plates, marks and words on key tiles | Not measured |
+
+The figures are worked out from the mock-up's own tones and are *starting
+figures*. The kit offers no other pair. Lettering is cut only in brass that is
+kept bright: on old, patchy brass the mock-up's names could not be read.
 
 **8. An unavailable piece keeps its place and takes focus.** A piece that
 cannot be used now is not removed and not skipped. It is drawn Unavailable,
@@ -287,27 +326,33 @@ lines, the art bible's floor.
 
 - A **sheet** fills the display. Its content is laid out in the sheet frame and
   its ground runs on to the edges of the canvas, so the world is not seen while
-  a sheet is open.
+  a sheet is open. A sheet is a thing lying on a table (a book, a map, a
+  tray), and the table top is its ground.
 - A **panel** is a plate smaller than the sheet frame, laid over the held
-  world, which stays in view around it.
+  world, which stays in view around it. A panel stands clear of the HUD pieces
+  that stay in view under it.
 
 Over a world that is running, no piece spans the width or the height of the
 edge frame. That is the owner's "No full opaque bands". A sheet does not break
 it, because the world is stopped behind a sheet and the sheet is the subject.
+The mock-up's party rail is one board two thirds of the screen's width. That
+keeps the letter of this rule; whether it keeps the owner's meaning is the
+owner's to say, and `shots/1b_hud_plaques.jpg` shows the same row as four
+separate boards. The choice belongs to the HUD.
 
 Behind a panel the held world is shown as it was, neither dimmed nor tinted
-(`held_world_dim` is 0). Why: plates are opaque and keylined, so they read
-over any view; the art bible forbids fades and forbids regrading a place; and
-a creature's arm stopped in mid-air is itself the sign that the world is
-held. This is the authoring agent's choice on a question Game flow left for
-the owner and the art director, and it is open to the owner's eye on the first
-mock-up.
+(`held_world_dim` is 0). Why: plates are opaque and throw a shadow, so they
+read over any view; the art bible forbids regrading a place; and a creature's
+arm stopped in mid-air is itself the sign that the world is held. This is the
+authoring agent's choice on a question Game flow left for the owner and the
+art director. `shots/2_panel_camp.jpg` shows it; the owner has not ruled on
+it.
 
 #### Focus
 
 **11. One focus.** While a screen is open, exactly one of its pieces has focus,
 whichever device is in use. Focus is always drawn, on both devices, by the
-brackets of rule 7. There is one focus, not one for the pointer and another
+brass hand of rule 7. There is one focus, not one for the pointer and another
 for the keys: whichever device moved last decides where it is.
 
 While exploring there is no focus. If the player holds `free_pointer`, a HUD
@@ -398,9 +443,9 @@ anything, and whether its focus is remembered.
 
 **20. Opening.** When Game flow says yes, the mode takes effect at the start of
 the next frame, and on that frame the screen is drawn, focus is set and input
-is live. The screen arrives in `arrive_steps` hard steps over `arrive_time`
-(formula 9): a wipe or a stepped slide, never a fade. The player can act
-during the arrival. If Game flow says no, nothing is drawn and the asking
+is live. The screen is drawn whole on that frame, a little short of its place,
+and settles into place over `arrive_time` (formula 9). It never fades in. The
+player can act during the arrival. If Game flow says no, nothing is drawn and the asking
 system is told why.
 
 **21. Closing.** A screen closes when its owner asks, when the player backs out
@@ -418,8 +463,8 @@ offer this is for the systems that own them.
 **23. Stacking on the display.** Screens stack as their modes stack. Only the
 top one takes input. A sheet hides everything beneath it, the HUD included. A
 panel leaves what is beneath it in view. A screen that is not on top keeps its
-focus in memory but draws it at Rest, so the display never shows two sets of
-brackets.
+focus in memory but draws it at Rest, so the display never shows two brass
+hands for focus.
 
 **24. Notices.** A notice is a small panel with a message and one to three
 choices. It must be answered before anything else on the display takes input.
@@ -476,12 +521,12 @@ Running text places a button picture by naming the action (rule 33).
 **27. Picture families.** A family is a full set of pictures for one kind of
 device.
 
-- *Keyboard*: a key cap from the kit carrying the letter or word the player's
-  own layout prints on that key, in the kit's lettering. No picture is drawn
-  per key.
+- *Keyboard*: a square brass key tile from the kit carrying the letter or word
+  the player's own layout prints on that key, cut in the kit's lettering. No
+  picture is drawn per key.
 - *Mouse*: left, right and middle button, wheel up and down, and movement.
-- *Controller, by position*: the four face buttons as a diamond with one
-  filled, the bumpers, the triggers, each stick and its click, the four d-pad
+- *Controller, by position*: round brass studs, where a key is a square tile.
+  The four face buttons as a diamond with one filled, the bumpers, the triggers, each stick and its click, the four d-pad
   directions and the two centre buttons. This family names no maker and is
   always present.
 - *Controller, by maker*: added only where the controller's make can be told
@@ -493,8 +538,8 @@ known, the family by position is shown, so the game never shows another
 maker's signs.
 
 **28. Not bound.** If the action has no input on the active device, the prompt
-shows the "not bound" mark, a hollow key with a stroke through it, and keeps
-its words.
+shows the "not bound" mark, a blank key tile with a stroke cut across it, and
+keeps its words.
 
 **29. Following the device.** When the active device changes, every button
 picture on the display changes within `device_swap_time`, 0.10 s. A prompt
@@ -557,44 +602,57 @@ developers' log for each key. The display is never left blank and the game
 never stops for it.
 
 **35. Three voices.** The art bible gives the lettering three voices. The kit
-fixes which piece speaks in which, so no screen chooses a face.
+fixes which piece speaks in which, so no screen chooses a face. All three are
+outline faces, drawn smooth at the size they are shown (rule 1).
 
 | Voice | Used by | Capitals | Lines apart | Body |
 |---|---|---|---|---|
-| Hand face | Labels, choices, keys, toggles, steppers, tab names, prompts, the message line, the reason line | 12 | 17 | 16 |
-| Title face | A screen's title; the name at the head of an inspection panel or a notice | 16 | 24 | 21 |
-| Reading face | Text blocks: anything longer than one line | 7 | 11 | 10 |
+| Hand face | Labels, choices, toggles, steppers, text fields and the words of a prompt | 9 | 20 | 17 |
+| Title face | A screen's title; the name at the head of an inspection panel or a notice | 14 | 28 | 25 |
+| Reading face | Text blocks: anything longer than one line | 7 | 12 | 10 |
 
-"Body" is the height from the top of a capital to the bottom of a letter that
-hangs below the line, the measure the text floors use (formula 5). The hand
-and reading figures are the art bible's measurements of the owner's
-references; the title figures are *starting figures*.
+"Body" is the height from the top of the tallest letter to the bottom of a
+letter that hangs below the line, the measure the text floors use (formula 5).
+All nine figures are *starting figures*, measured on the mock-up's stand-in
+faces at 1080 lines and rounded to the unit.
 
-The **plain lettering** option, off by default, replaces the hand face with the
-reading face at its Large size everywhere. It is for players who cannot read
-an italic hand comfortably.
+The reading face has two more settings. They are not voices of their own.
+
+- Its **italic**, at the reading size and in note ink, for notes, the reason
+  line and the message line.
+- Its **small capitals**, for one to three words: a name cut on a plate, a word
+  cut on a key tile, the name on a tab, a small heading. Their capitals are at
+  least `small_caps_min`, 6 units, tall.
+
+The first letter of a title is written in madder.
+
+The **plain lettering** option, off by default, replaces the hand face and the
+italic with the upright reading face, the hand at its Large size. It is for
+players who cannot read a pen hand comfortably.
 
 Numerals in the reading face are all the same width, so columns of numbers
 line up.
 
-**36. Text size.** The player chooses one of three sizes for the reading face:
+**36. Text size.** The player chooses one of three sizes for the reading face,
+its italic included:
 
-| Size | Capitals | Lines apart | Body | How it is made |
-|---|---|---|---|---|
-| Standard | 7 | 11 | 10 | The face as drawn |
-| Large | 10 | 16 | 15 | A second drawing of the face |
-| Largest | 14 | 22 | 20 | The Standard drawing with every pixel doubled |
+| Size | Capitals | Lines apart | Body |
+|---|---|---|---|
+| Standard | 7 | 12 | 10 |
+| Large | 10.5 | 18 | 15 |
+| Largest | 14 | 24 | 20 |
 
-The hand and title faces do not change size. The hand face's body is 16 units,
-48 screen pixels at 1080 lines, which is twice the text floor already. So four
-bitmap faces are drawn in all: hand, title, and the reading face twice.
+Each is the same outline face set larger, by half and by two. The hand face, the title face and
+the small capitals do not change size. So three faces are needed in all: the
+hand, the title, and the reading face with its italic and its small capitals.
 
-Standard is the default wherever it meets the text floor (formula 5), which it
-does at every whole multiple of 360 lines and at most other heights. On the
-screens where it does not (heights from 901 to 1079 and from 1351 to 1439
-screen pixels), the default is Large.
+Standard is the default wherever it meets the text floor (formula 5). It does
+on every supported screen that is at least 1.42 times as wide as it is tall,
+which covers 16:9, 16:10 and 3:2. On a squarer screen the default is Large.
 
-No lettering in the game is smaller than the reading face at Standard.
+Nothing the player reads as running text is set smaller than the reading face
+at Standard. Small capitals are the one thing smaller, and they are never more
+than three words.
 
 **37. Fitting words.** Every piece that holds words holds them at every text
 size and in every language.
@@ -602,8 +660,8 @@ size and in every language.
 - A text block wraps at word breaks and scrolls when its words outrun its box.
   Its lines are set left, never stretched to both edges, and never broken
   inside a word.
-- A text block is between `block_w_min` and `block_w_max` units wide, 288 to
-  450. At Standard that gives 48 to 75 characters to a line, inside the art
+- A text block is between `block_w_min` and `block_w_max` units wide, 190 to
+  288. At Standard that gives 49 to 74 characters to a line, inside the art
   bible's 45 to 75, and at Largest never fewer than 24 (formula 8).
 - A label or a choice is given room for `text_growth`, 40%, more characters
   than its English words, because other languages run longer.
@@ -612,7 +670,7 @@ size and in every language.
   are never clipped by the edge of a box and never run under another piece.
 - Lettering always sits on a plate, never directly on the world.
 
-**38. Languages and letters.** The base language is English. The four faces
+**38. Languages and letters.** The base language is English. The three faces
 cover the Latin letters with the accents of western and central European
 languages. Text runs left to right. A language that needs other letters needs
 new faces, and that is decided with Localisation readiness.
@@ -668,17 +726,23 @@ typed; a screen arrived; a notice raised; a message shown.
 - No cue is the only sign of anything. Each one goes with something the player
   can see.
 
-**42. Motion.** The interface steps; it does not ease (art bible, Section 7).
+**42. Motion.** The pieces are things, and they move as things do: a short
+way, quickly, and then they are still.
 
-- A change of state is instant.
-- A screen arrives in at most four steps over at most 0.15 s, and leaves in
-  one frame.
-- A pressed piece steps one unit for `press_time` and steps back.
-- Nothing fades, blurs, bounces or overshoots.
+- A change of state is instant: focus, a page, a value.
+- A screen is drawn whole from its first frame, `settle_dist` units above its
+  place, and settles down into place over `arrive_time` (formula 9), as a
+  sheet is set down on a table. It leaves in one frame.
+- A pressed piece shows its Pressed look for `press_time` and returns.
+- Nothing fades in or out, blurs, bounces, overshoots, spins or glows.
 - Nothing flashes more than `flash_max`, three, times in a second, and no flash
   is larger than the piece it belongs to.
-- With the player's **interface motion** option off, screens arrive in one step
-  and no piece shakes or steps.
+- With the player's **interface motion** option off, screens arrive in place
+  and no piece moves or shakes.
+
+The owner's verdict was on the look and said nothing of motion. This rule
+follows from the look: things that are made do not jump between positions on a
+grid. It is the authoring agent's choice and is open to the owner.
 
 **43. The interface clock.** Every time in this document is measured on Game
 flow's interface clock, which never stops. A held world never holds a menu,
@@ -695,13 +759,13 @@ nothing is `navigate` toward an edge with no piece beyond it.
 kit draws the game's own pointer in the top layer and the desktop's pointer is
 not shown inside the window.
 
-- It is a mark from the kit: a plain worked wedge in Parchment with an Ink
-  keyline, with its point as the spot that clicks, in a box of `pointer_size`
-  units. *Proposal*: the art director has not drawn it.
+- It is a piece from the kit: a quill, with the tip of its nib as the spot that
+  clicks, in a box of `pointer_size` units. *Proposal*: the art director has
+  not drawn it.
 - It is drawn in units like every other piece, but it moves by single screen
   pixels, with no easing and no trail, so it is never behind the hand.
 - It changes shape only over a text field, to a text bar. It does not change
-  colour to say that something can be clicked; the brackets say that.
+  colour to say that something can be clicked; the brass hand says that.
 
 ### States and Transitions
 
@@ -713,8 +777,8 @@ except where a row says otherwise.
 | State | Entry Condition | Exit Condition | Behavior |
 |---|---|---|---|
 | Rest | The start; or focus moved away | Focus arrives; or the piece becomes unavailable | Drawn at Rest. Takes no press. |
-| Focused | Focus arrives (rules 12 to 15) | Focus moves away; `confirm` or a click goes down on it; it becomes unavailable | Drawn between brackets. The reason line and the prompt row describe it. |
-| Pressed | `confirm` goes down, or a click goes down on it | `press_time` has passed; or, for a click, the button is released or dragged off | Stepped one unit. A `confirm` acts on entry; a click acts on release over the piece. Returns to Focused. |
+| Focused | Focus arrives (rules 12 to 15) | Focus moves away; `confirm` or a click goes down on it; it becomes unavailable | Drawn with the brass hand. The reason line and the prompt row describe it. |
+| Pressed | `confirm` goes down, or a click goes down on it | `press_time` has passed; or, for a click, the button is released or dragged off | Drawn Pressed. A `confirm` acts on entry; a click acts on release over the piece. Returns to Focused. |
 | Unavailable | The screen that owns it says it cannot be used now | The screen says it can; or focus arrives | Drawn Unavailable. Stays in its place. |
 | Unavailable with focus | Focus arrives on an Unavailable piece; or a Focused piece becomes unavailable | Focus moves away; or it becomes usable (to Focused) | The reason line says why. `confirm` plays the refusal cue. |
 
@@ -727,7 +791,7 @@ focus first, rule 13); Pressed from either Unavailable state.
 |---|---|---|---|
 | Closed | The start; or it was closed | Its owner asks for it, or Game flow enters its mode | Not drawn. Its remembered focus and page are kept if it asked for that. |
 | Asked | Its owner asked this system, which asked Game flow | Game flow answers in the same frame: yes (to Arriving on the next frame) or no (to Closed) | Nothing is drawn yet. |
-| Arriving | Its mode came into effect | `arrive_time` has passed; or it is closed | Drawn in steps (formula 9). Focus is set and input is live from the first frame. |
+| Arriving | Its mode came into effect | `arrive_time` has passed; or it is closed | Drawn whole, settling into place (formula 9). Focus is set and input is live from the first frame. |
 | Open | The arrival is done | Another screen or a notice goes on top (to Covered); or it is closed | On top. Takes input. |
 | Covered | A screen or notice is above it | Everything above it has closed (to Open); or it is closed from outside | Takes no input. A sheet above hides it; a panel or notice above leaves it in view with its focus drawn at Rest. |
 
@@ -760,7 +824,7 @@ unchanged between the two typing states.
 |---|---|---|---|
 | Waiting | It was asked for while `message_lines_max` were showing, or while a sheet was open | A line is free and no sheet is open | Not drawn. Keeps its order. |
 | Showing | A line is free | Its time has passed (formula 6); or the base mode changes | Drawn on its plate. Its time runs on the interface clock, so it also runs behind a panel. |
-| Gone | Its time passed, or it was dropped | Not applicable | Removed in one step. |
+| Gone | Its time passed, or it was dropped | Not applicable | Removed in one frame. |
 
 A message asked for again while it is Showing restarts its time and does not
 show twice.
@@ -810,7 +874,7 @@ tuning knob (see Tuning Knobs).
 
 The ui_scale formula is defined as:
 
-`ui_scale = max(1, floor(min(screen_w / frame_w, screen_h / frame_h)))`
+`ui_scale = min(screen_w / frame_w, screen_h / frame_h)`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -820,62 +884,59 @@ The ui_scale formula is defined as:
 | frame_w | int | 640 | fixed by this design | The width of the sheet frame. |
 | frame_h | int | 360 | fixed by this design | Its height. |
 
-**Output Range:** a whole number from 1 to 12. On a supported screen (rule 5) it
-is 2 or more.
-**Example:** 1920 by 1080: min(3.0, 3.0) = 3. 1680 by 1050: min(2.625, 2.917) =
-2.625, floor 2. 3440 by 1440: min(5.375, 4.0) = 4.
+**Output Range:** a number from 1.0 to 12.0, not rounded. On a supported screen
+(rule 5) it is 2.0 or more.
+**Example:** 1920 by 1080: min(3.0, 3.0) = 3.0. 1680 by 1050: min(2.625, 2.917) =
+2.625. 3440 by 1440: min(5.375, 4.0) = 4.0.
 
-Boundaries worked: 1280 by 720 gives exactly 2; 1279 by 719 gives 1. A window
-smaller than 640 by 360 would give 0; the `max` keeps it at 1, and rule 5 keeps
-the window from being that small.
+Boundaries worked: 1280 by 720 gives exactly 2.0; 1279 by 719 gives 1.997. The
+smallest screen in range, 640 by 360, gives 1.0.
 
-Why `floor` and not rounding: rounding up would make the canvas smaller than
-the sheet frame, and a screen designed for 640 by 360 would not fit.
+Why it is not a whole number: the first design rounded it down, so that every
+pixel of bitmap lettering was the same size. Smooth lettering does not need
+that, and rounding down left a sheet filling as little as two thirds of a
+screen's height.
 
 ### 2. The canvas
 
 The canvas formulas are defined as:
 
-`canvas_w = floor(screen_w / ui_scale)`
+`canvas_w = screen_w / ui_scale`
 
-`canvas_h = floor(screen_h / ui_scale)`
-
-`offset_x = floor((screen_w - canvas_w * ui_scale) / 2)`
-
-`offset_y = floor((screen_h - canvas_h * ui_scale) / 2)`
+`canvas_h = screen_h / ui_scale`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | screen_w, screen_h | int | as formula 1 | the display | The screen, in screen pixels. |
-| ui_scale | int | 1–12 | formula 1 | Screen pixels to a unit. |
+| ui_scale | float | 1.0–12.0 | formula 1 | Screen pixels to a unit. |
 
-**Output Range:** canvas_w is 640 or more and canvas_h is 360 or more whenever
-the screen is at least 640 by 360. The offsets are screen pixels from 0 to
-(ui_scale - 1) / 2: where the canvas's top left corner sits on the screen.
-**Example:** 2560 by 1080 with ui_scale 3: canvas 853 by 360; 2560 - 2559 = 1
-screen pixel is left over, offset_x is 0, and the spare pixel lies at the
-right edge. 1366 by 768 with ui_scale 2: canvas 683 by 384, nothing left over.
+**Output Range:** canvas_w is 640 or more and canvas_h is 360 or more, and one
+of the two is exactly its frame's figure. Neither is rounded.
+**Example:** 2560 by 1080 with ui_scale 3.0: canvas 853.3 by 360. 1680 by 1050
+with ui_scale 2.625: canvas 640 by 400. 1366 by 768 with ui_scale 2.133: canvas
+640.3 by 360.
 
-Boundaries worked: because ui_scale is never more than screen_w / 640, canvas_w
-is never less than 640; the same holds for the height.
+Boundaries worked: because ui_scale is the smaller of the two ratios, the
+direction that set it comes out at exactly 640 or 360 and the other is never
+less. No screen pixel is left over, so the canvas has no offset.
 
 ### 3. The two frames
 
 The frame formulas are defined as:
 
-`edge_w = min(canvas_w, floor(canvas_h * 16 / 9))`
+`edge_w = min(canvas_w, canvas_h * 16 / 9)`
 
-`edge_x = floor((canvas_w - edge_w) / 2)`
+`edge_x = (canvas_w - edge_w) / 2`
 
-`sheet_x = floor((canvas_w - frame_w) / 2)`
+`sheet_x = (canvas_w - frame_w) / 2`
 
-`sheet_y = floor((canvas_h - frame_h) / 2)`
+`sheet_y = (canvas_h - frame_h) / 2`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| canvas_w, canvas_h | int | 640 and up; 360 and up | formula 2 | The canvas. |
+| canvas_w, canvas_h | float | 640 and up; 360 and up | formula 2 | The canvas. |
 | frame_w, frame_h | int | 640; 360 | fixed by this design | The sheet frame. |
 
 **Output Range:** edge_w from 640 to canvas_w. The edge frame is edge_w by
@@ -883,13 +944,12 @@ canvas_h units with its left edge at edge_x. The sheet frame is 640 by 360
 with its top left at (sheet_x, sheet_y). All four results are 0 or more.
 **Example:** 3440 by 1440 (canvas 860 by 360): edge_w = min(860, 640) = 640,
 edge_x = 110; sheet_x = 110, sheet_y = 0. 1280 by 800 (canvas 640 by 400):
-edge_w = min(640, 711) = 640, edge_x = 0; sheet_x = 0, sheet_y = 20. 1680 by
-1050 (canvas 840 by 525): edge_w = min(840, 933) = 840; sheet_x = 100, sheet_y
-= 82.
+edge_w = min(640, 711.1) = 640, edge_x = 0; sheet_x = 0, sheet_y = 20. 1680 by
+1050 has the same canvas as 1280 by 800 and gives the same four figures.
 
-Boundaries worked: on any 16:9 screen at a whole multiple, both frames are the
-whole canvas. The edge frame is never narrower than the sheet frame, because
-canvas_h is at least 360 and 360 x 16 / 9 is 640.
+Boundaries worked: on every 16:9 screen both frames are the whole canvas. The
+edge frame is never narrower than the sheet frame, because canvas_h is at
+least 360 and 360 x 16 / 9 is 640.
 
 ### 4. The nearest piece in a direction
 
@@ -939,32 +999,39 @@ The floor_met formula is defined as:
 
 `text_px = body * ui_scale`
 
-`floor_met = text_px >= screen_h / body_floor_div`
+`floor_met = text_px >= max(screen_h / body_floor_div, body_px_min)`
 
 `default_size = the first of Standard, Large, Largest for which floor_met is true; Largest if none`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| body | int | 10, 15 or 20 for the reading face; 16 for the hand face; 21 for the title face | rules 35 and 36 | The body height of the face at that size, in units. |
-| ui_scale | int | 1–12 | formula 1 | Screen pixels to a unit. |
+| body | int | 10, 15 or 20 for the reading face; 17 for the hand face; 25 for the title face | rules 35 and 36 | The body height of the face at that size, in units. |
+| ui_scale | float | 1.0–12.0 | formula 1 | Screen pixels to a unit. |
 | screen_h | int | 360–4320 screen pixels | the display | The screen's height. |
 | body_floor_div | int | 30–60 | data file | The art bible's floor: body text no smaller than this share of the screen's height. Starting value 45. |
+| body_px_min | int | 14–24 screen pixels | data file | A second floor in screen pixels, for small displays, where a share of the height is too little. Starting value 18. |
 
-**Output Range:** text_px from 10 to 252 screen pixels; floor_met true or
+**Output Range:** text_px from 10 to 300 screen pixels; floor_met true or
 false; default_size one of the three sizes.
-**Example:** 1920 by 1080, Standard: 10 x 3 = 30 against 1080 / 45 = 24, met.
-1680 by 1050, Standard: 10 x 2 = 20 against 23.3, not met; Large: 15 x 2 = 30,
-met, so the default there is Large. 1600 by 900, Standard: 20 against 20.0,
-met, because equal counts as met.
+**Example:** 1920 by 1080, Standard: 10 x 3.0 = 30 against max(24, 18), met.
+1680 by 1050, Standard: 10 x 2.625 = 26.25 against max(23.3, 18), met. 1280 by
+1024 (ui_scale 2.0), Standard: 20 against max(22.8, 18), not met; Large: 30,
+met, so the default there is Large.
 
-Boundaries worked: Standard meets the floor exactly when screen_h is no more
-than 450 x ui_scale. With ui_scale 2 that is up to 900 lines, with 3 up to
-1350, with 4 up to 1800. The gaps are 901 to 1079 and 1351 to 1439, where
-Large (met up to 675 x ui_scale) covers both. The hand face meets the floor up
-to 720 x ui_scale, which is every supported screen. On a display smaller than
-rule 5's minimum, with ui_scale 1: at 600 lines the default is Large (15
-against 13.3), and at 700 lines Largest (20 against 15.6).
+Boundaries worked: while the screen's share governs, Standard meets the floor
+exactly when the screen is at least 640 / 450 = 1.42 times as wide as it is
+tall, and Large when it is at least 0.95 times as wide, which is every screen
+wider than it is tall. The floor in screen pixels governs only below 810 lines.
+At 1280 by 720, Standard is 20 against max(16, 18), met. On a display smaller
+than rule 5's minimum: at 1024 by 600 (ui_scale 1.6) Standard is 16, not met,
+and Large is 24, met; at 640 by 360 (ui_scale 1.0) only Largest, 20, is met.
+The hand face (body 17) meets the floor on every supported screen that is
+wider than it is tall.
+
+Why a second floor: the art bible's floor is a share of the screen, so it lets
+lettering shrink without limit as the display shrinks. `body_px_min` is the
+authoring agent's addition and a *starting figure*.
 
 ### 6. How long a message shows
 
@@ -1030,56 +1097,57 @@ The line_chars formula is defined as:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| block_w | int | 288–450 | each screen's layout | The width of a text block (`block_w_min` to `block_w_max`). |
-| avg_advance | float | 6, 9 or 12 for the reading face at Standard, Large and Largest | measured from the drawn faces | The average width a character takes, space included. *Starting figures*: no face is drawn yet. |
+| block_w | int | 190–288 | each screen's layout | The width of a text block (`block_w_min` to `block_w_max`). |
+| avg_advance | float | 3.85, 5.78 or 7.71 for the reading face at Standard, Large and Largest | measured on the mock-up's stand-in reading face | The average width a character takes, space included. *Starting figures*: the game's own face is not chosen. |
 
-**Output Range:** 24 to 75 characters.
-**Example:** a block 300 units wide holds 50 characters to a line at Standard,
-33 at Large and 25 at Largest. A block 450 wide holds 75 at Standard.
+**Output Range:** 24 to 74 characters.
+**Example:** a block 210 units wide, the width of the journal's right page on
+the mock-up, holds 54 characters to a line at Standard, 36 at Large and 27 at
+Largest. A block 288 wide holds 74 at Standard.
 
-Boundaries worked: the narrowest block at Largest holds 288 / 12 = 24. The
-widest at Standard holds 75, the top of the art bible's range. If the drawn
-faces come out wider or narrower than the starting figures, `block_w_min` and
-`block_w_max` are set again from this formula.
+Boundaries worked: the narrowest block at Largest holds 190 / 7.71 = 24.6,
+which is 24. The widest at Standard holds 288 / 3.85 = 74.8, which is 74, just
+inside the art bible's 45 to 75. When the game's own face is chosen,
+`block_w_min` and `block_w_max` are set again from this formula.
 
 ### 9. A screen's arrival
 
-The arrive_step formula is defined as:
+The settle formula is defined as:
 
-`arrive_step = min(arrive_steps, 1 + floor(t / (arrive_time / arrive_steps)))`
+`settle = settle_dist * (1 - min(1, t / arrive_time))^2`
 
-`shown = arrive_step / arrive_steps`
-
-If `arrive_time` is 0, or the interface motion option is off, arrive_step is
-arrive_steps from the first frame.
+If `arrive_time` is 0, or the interface motion option is off, settle is 0 from
+the first frame.
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | t | float | 0 s and up | calculated | Time since the screen's mode came into effect. |
-| arrive_steps | int | 1–4 | data file | How many steps the arrival is drawn in. Starting value 3. |
-| arrive_time | float | 0–0.15 s | data file | How long the arrival lasts. Starting value 0.10 s. |
+| settle_dist | float | 0–12 units | data file | How far above its place the screen is first drawn. Starting value 6. |
+| arrive_time | float | 0–0.15 s | data file | How long the arrival lasts. Starting value 0.12 s. |
 
-**Output Range:** arrive_step from 1 to arrive_steps; shown from 1 / arrive_steps
-to 1: the share of the screen that is revealed.
-**Example:** with the starting values a step lasts 0.033 s. At t = 0 a third of
-the screen shows; at 0.04 s, two thirds; at 0.08 s, all of it.
+**Output Range:** 0 to settle_dist units: how far above its place the screen is
+drawn at time t. The whole screen is drawn at every t.
+**Example:** with the starting values, at t = 0 the screen is 6.0 units above
+its place; at 0.04 s, 6 x (2/3)^2 = 2.67; at 0.08 s, 6 x (1/3)^2 = 0.67; at
+0.12 s and after, 0.
 
-Boundaries worked: at t = 0 the answer is 1, so something is drawn on the
-first frame. A step that falls between two drawn frames is skipped, never
-played late: at 10 frames a second the screen shows a third, then all of it.
-With arrive_steps 1 the screen is whole at once. The art bible's limits are
-four steps and 0.15 s, which are the tops of the two ranges.
+Boundaries worked: at t = 0 the screen is whole, so there is something to act
+on from the first frame. The figure depends only on the time, so a long frame
+shows the screen further along and nothing is played late: at 10 frames a
+second the screen is drawn at 6.0 and then at 6 x (1/6)^2 = 0.17. The screen
+moves fastest at first and comes to rest without passing its place, so it
+never overshoots. The art bible's limit is 0.15 s, the top of the range.
 
 ## Edge Cases
 
 **The canvas**
 
-- **If the screen's height is not a whole multiple of 360** (1680 by 1050, for
-  example): the unit is the whole number below (2), the canvas is larger than
-  the sheet frame (840 by 525), a sheet's ground runs to the canvas edges, and
-  HUD pieces sit at the edges of the edge frame. Nothing is stretched and
-  there are no bars.
+- **If the screen is not 16:9** (1680 by 1050, for example): the unit is set by
+  the tighter direction (2.625 screen pixels), the canvas is larger than the
+  sheet frame in the other (640 by 400), a sheet's ground runs to the canvas
+  edges, and HUD pieces sit at the edges of the edge frame. Nothing is
+  stretched and there are no bars.
 - **If the window is resized or moved to another display while a screen is
   open**: the unit and the canvas are worked out again on that frame. Focus,
   the page and the scroll position by row are kept. No arrival is replayed.
@@ -1089,9 +1157,10 @@ four steps and 0.15 s, which are the tops of the two ranges.
 - **If the screen is very wide** (3440 by 1440): the canvas is 860 by 360 and
   the edge frame is the middle 640 units, so the HUD stays in the middle
   sixteen ninths. The world picture still fills the whole screen.
-- **If the display is smaller than 1280 by 720**: the unit is 1, the default
-  text size is the smallest that meets the floor (formula 5), and the options
-  screen carries a line saying the lettering is below a comfortable size.
+- **If the display is smaller than 1280 by 720**: the unit is less than 2
+  screen pixels, the default text size is the smallest that meets the floor
+  (formula 5), and the options screen carries a line saying the lettering is
+  below a comfortable size.
 
 **Focus**
 
@@ -1213,11 +1282,13 @@ four steps and 0.15 s, which are the tops of the two ranges.
 
 - **If the world is stopped or slowed**: nothing in the interface changes
   speed (rule 43).
-- **If a frame is very long**: an arrival's missed steps are skipped, a
-  message's time still runs out when it should, and at most one step of focus
-  happens in the frame (Input and bindings, formula 8).
-- **If interface motion is off**: screens arrive whole, a pressed piece does
-  not step, and nothing shakes. Cues still play.
+- **If a frame is very long**: an arriving screen is drawn as far along as the
+  time says (formula 9), a message's time still runs out when it should, and
+  at most one step of focus happens in the frame (Input and bindings, formula
+  8).
+- **If interface motion is off**: screens arrive in place, the brass hand does
+  not move when a piece is pressed (the stroke under the words still
+  thickens), and nothing shakes. Cues still play.
 
 ## Dependencies
 
@@ -1265,8 +1336,8 @@ option the player can change; "Design" means only the team changes it.
 |-----------|--------------|------------|-------------------|-------------------|
 | Text size (Player) | Standard, or the default of formula 5 | Standard, Large, Largest | Reading text is larger; a text block holds fewer lines and scrolls sooner. | Not a range below Standard. |
 | Plain lettering (Player) | Off | Off or on | Not a range. On replaces the hand face with the reading face. | Not a range. |
-| Interface motion (Player) | On | Off or on | Not a range. Off makes screens arrive whole and pieces not step. | Not a range. |
-| `min_window` (Design) | 1280 by 720 screen pixels | 1280 by 720 to 1920 by 1080 | Small displays are shut out. | Below 1280 by 720 the unit falls to 1 and lettering falls under the floor. |
+| Interface motion (Player) | On | Off or on | Not a range. Off makes screens arrive in place and pieces not move. | Not a range. |
+| `min_window` (Design) | 1280 by 720 screen pixels | 1280 by 720 to 1920 by 1080 | Small displays are shut out. | Below 1280 by 720 the unit falls under 2 screen pixels and Standard lettering falls toward `body_px_min`. |
 | `edge_margin` (Design) | 8 | 4–16 | HUD pieces sit further in from the edges and cover more of the view. | Pieces crowd the edge of the screen. |
 | `min_target` (Design) | 16 | 14–24 | Easier to hit with the pointer; fewer rows to a sheet. | Below 16 it breaks the art bible's floor of 48 screen pixels at 1080 lines. |
 | `nav_side_weight` (Design) | 2.0 | 1.0–4.0 | Focus holds harder to its row or column and may refuse a near diagonal. | Focus jumps diagonally to a nearer piece. |
@@ -1274,10 +1345,10 @@ option the player can change; "Design" means only the team changes it.
 | `scroll_lead` (Design) | 1 row | 0–3 | More of the list shows beyond the focus; the list starts scrolling sooner. | At 0 the focus sits on the last visible row and what follows cannot be seen. |
 | `wheel_rows` (Design) | 3 rows a notch | 1–5 | Long lists are crossed faster; easier to overshoot. | Slower. |
 | `scroll_rate` (Design) | 12 rows a second at a full push | 6–24 | The stick scrolls faster. | Slower. |
-| `arrive_steps` (Design) | 3 | 1–4 | A smoother arrival, nearer to an ease. Four is the art bible's limit. | At 1 a screen is whole at once. |
-| `arrive_time` (Design) | 0.10 s | 0–0.15 s | The arrival is easier to see; 0.15 s is the art bible's limit. | At 0 there is no arrival. |
-| `press_time` (Design) | 0.06 s | 0.03–0.12 s | A press is easier to see; fast repeated presses blur. | Below one frame at 30 frames a second the step may not be seen. |
-| `held_world_dim` (Design) | 0 | 0–0.5 | The held world behind a panel is darkened by this share, in one step, never a fade. | At 0 it is shown as it was. |
+| `settle_dist` (Design) | 6 | 0–12 | A screen comes further into place; above 12 it reads as a slide. | At 0 a screen is in place at once. |
+| `arrive_time` (Design) | 0.12 s | 0–0.15 s | The settling is easier to see; 0.15 s is the art bible's limit. | At 0 there is no arrival. |
+| `press_time` (Design) | 0.06 s | 0.03–0.12 s | A press is easier to see; fast repeated presses blur. | Below one frame at 30 frames a second the Pressed look may not be seen. |
+| `held_world_dim` (Design) | 0 | 0–0.5 | The held world behind a panel is darkened by this share, in one frame, never a fade. | At 0 it is shown as it was. |
 | `notice_queue_max` (Design) | 4 | 2–8 | More notices can wait; a fault that raises many is noticed later. | A real run of notices loses one. |
 | `message_lines_max` (Design) | 3 | 1–5 | More of the view is covered by messages. | Messages wait longer for their turn. |
 | `message_base` (Design) | 1.5 s | 1.0–3.0 s | Every message stays longer. | Short messages are missed. |
@@ -1288,29 +1359,34 @@ option the player can change; "Design" means only the team changes it.
 | `device_swap_time` (Design) | 0.10 s | 0.05–0.25 s | Pictures change later after the player changes device. | Not a cost; it is a limit, shared with Input and bindings. |
 | `flash_max` (Design) | 3 a second | 1–3 | Not allowed above 3. | Blinking marks are calmer. |
 | `text_growth` (Design) | 0.40 | 0.30–0.60 | One-line pieces are wider; fewer fit side by side. | Longer languages are cut to an ellipsis more often. |
-| `block_w_min`, `block_w_max` (Design) | 288, 450 | Set from formula 8 | Wider blocks hold more characters to a line; above 75 a line is hard to follow. | Narrower blocks hold too few at Largest. |
+| `block_w_min`, `block_w_max` (Design) | 190, 288 | Set from formula 8 | Wider blocks hold more characters to a line; above 75 a line is hard to follow. | Narrower blocks hold too few at Largest. |
 | `body_floor_div` (Design) | 45 | 30–60 | A weaker floor: smaller text passes. | A stronger floor: Large becomes the default on more screens. |
+| `body_px_min` (Design) | 18 screen pixels | 14–24 | Small displays default to a larger size sooner. | Small displays show Standard lettering too small to read with ease. |
+| `small_caps_min` (Design) | 6 | 5–8 | Names and key words are larger; plates and key tiles grow with them. | Below 6 their capitals are under 12 screen pixels at 720 lines. |
 | `pointer_size` (Design) | 12 | 8–16 | A pointer that is easier to find and covers more. | Harder to find on a busy view. |
 | `drag_start` (Design) | 3 | 2–8 | A shaky hand does not start a drag by accident; drags feel slow to start. | A click with a small slip becomes a drag. |
-| `picture_sizes` (Design) | 16, 24, 32, 48, 64, 96 | A fixed list | Not a range. | Not a range. |
+| `picture_sizes` (Design) | Heights of 16, 24, 32, 48, 64, 96 | A fixed list | Not a range. | Not a range. |
 | `working_step` (Design) | 0.125 s | 0.08–0.25 s | The working mark turns more slowly. | Faster; below 0.08 s it nears the flash limit. |
 
 Also data, though not single numbers: the lettering pairs allowed (rule 7),
 which voice each piece speaks in (rule 35), the groups of keys and their
 owners (rule 32), and every screen's definition (rule 19).
 
-Not knobs: the sheet frame's 640 by 360, the whole-number unit, and the body
-heights of the four faces. They are the design, and every screen is drawn
-against them.
+Not knobs: the sheet frame's 640 by 360 and the body heights of the three
+faces. They are the design, and every screen is drawn against them.
 
 Knobs that act on each other:
 
-- `arrive_steps` and `arrive_time`: together they set the length of a step.
-  With the starting values it is 0.033 s, two frames at 60 frames a second.
+- `settle_dist` and `arrive_time`: together they set how fast a screen moves as
+  it lands. With the starting values it comes 6 units in 0.12 s, seven frames
+  at 60 frames a second.
 - `focus_cue_gap` and Input and bindings' `nav_repeat_interval` (0.10 s): the
   gap must stay below the interval, or a held direction loses ticks.
-- `block_w_min`, `block_w_max` and the drawn faces: all three are set together
+- `block_w_min`, `block_w_max` and the reading face: all three are set together
   by formula 8.
+- `body_floor_div` and `body_px_min`: the larger of the two floors governs
+  (formula 5). With the starting values the one in screen pixels governs only
+  below 810 lines.
 - `body_floor_div` and the default text size: a stronger floor moves more
   screens to Large by default (formula 5).
 - `message_lines_max` and the four message times: together they set how long a
@@ -1322,51 +1398,55 @@ Knobs that act on each other:
 
 ## Visual/Audio Requirements
 
-The look of every piece is the art bible's (Sections 3, 4 and 7). The sound of
+The look of every piece is the art bible's (Section 7, under its amendment of
+2026-12-12). The sound of
 every cue is the audio director's, and is played by Sound playback and mix in
 its Interface group. This table fixes only which event gets which kind of
 feedback, so that every screen gives the same.
 
 | Event | Visual Feedback | Audio Feedback | Priority |
 |-------|----------------|---------------|----------|
-| Focus moves | Brackets and the Focused look on the new piece, at once | A tick | High |
-| An act is confirmed | The piece steps one unit for `press_time` | A confirming cue | High |
+| Focus moves | The brass hand and the Focused look on the new piece, at once | A tick | High |
+| An act is confirmed | The piece shows its Pressed look for `press_time` | A confirming cue | High |
 | `back` | The innermost open thing is gone in one frame | A closing cue | High |
-| A refusal | The reason line says why; the piece does not step | A refusal cue, which no screen may remove | High |
+| A refusal | The reason line says why; the piece shows no Pressed look | A refusal cue, which no screen may remove | High |
 | A page changes | The chosen mark moves to the new tab and the page is replaced at once | A page cue | Medium |
 | A value steps | The stepper or slider shows the new value | A step cue. On a volume slider, the sample sound that Sound playback and mix asks for takes its place | Medium |
 | A character is typed | It appears in the draft | A key cue | Low |
-| A screen arrives | A hard wipe or stepped slide in `arrive_steps` steps | An arrival cue | Medium |
-| A notice is raised | The notice appears whole in one step, with focus on its safe choice | A notice cue | High |
-| A message shows | The line appears in one step on its plate | A soft cue | Medium |
+| A screen arrives | It is drawn whole and settles into place over `arrive_time` | An arrival cue | Medium |
+| A notice is raised | The notice appears whole in one frame, with focus on its safe choice | A notice cue | High |
+| A message shows | The line appears in one frame on its plate | A soft cue | Medium |
 | The active device changes | Every button picture changes | None | High |
 | An action on a prompt has no binding | The "not bound" mark | None | Medium |
-| The game is busy | The working mark steps every `working_step` | None | High |
+| The game is busy | The working mark turns one tick every `working_step` | None | High |
 | The active controller is lost while a screen is open | An any-input notice | The cue that is heard even when the game is paused (Input and bindings) | High |
 | A key has no words | The key in square brackets | None | Low. A fault for developers, never meant to ship. |
 
 Nothing in this table is told by colour alone or by sound alone.
 
-**What must be drawn or made.** Everything is drawn in interface units with
-hard edges, on flat grounds, by the art bible's rules.
+**What must be drawn or made.** Every piece is painted as a made thing under
+one light from the upper left, by the art bible's rules. Each is painted once
+at 6 screen pixels to a unit, the size for 2160 lines, and scaled down
+smoothly for smaller screens (*starting figure*). This is more art than the
+first design's flat plates needed: every piece, and every state of it, is a
+small painting.
 
 | Asset | Count | Notes |
 |---|---|---|
-| Bitmap faces | 4 | Hand; title; reading at Standard; reading at Large. Each covers the Latin letters with western and central European accents, numerals, punctuation and the ellipsis mark. Drawn for this game or licensed for shipping in it. Matched to the owner's references in character; no glyph traced and no font file from any game (art bible, Section 9). |
-| Plate grounds and keyline | 2 grounds | Dark (Ink) and book (Parchment), each with the Ink keyline. |
+| Faces | 3 | Hand; title; reading, with its italic and its small capitals. Outline faces, drawn smooth at any size. Each covers the Latin letters with western and central European accents, numerals, punctuation and the ellipsis mark. Drawn for this game or licensed for shipping in it. Chosen for the character of a pen hand and a book face; no glyph traced and no font file from any game (art bible, Section 9). The mock-up's five families are stand-ins. |
+| Grounds | 4 materials | Vellum (a loose sheet, a bound page, a tag, a ribbon); an oak board; brass, both old and kept bright for lettering; leather. Each must be made to fit any size a screen needs without its edge or its grain being stretched. |
 | Trim | 4 kinds | A cut moulding, a metal corner, a row of studs, a stitched edge (art bible, Section 7). |
-| Focus brackets | 1 set | Two corner brackets in Brass. |
-| Marks | About 12 | Chosen (solid and hollow), unavailable, not bound, more above, more below, the ellipsis, the text bar, and the working mark in 8 steps. On the art bible's 16-unit mark grid. |
-| Key cap | 3 widths | For the keyboard family; the letter is set in the hand face. |
+| The brass hand | 2 | Pointing right, for a line of words; pointing down, for a tile, a cell or a picture. |
+| Marks | About 12 | Chosen (the drop of wax), the stroke for unavailable, not bound, more above, more below, the ellipsis, the text bar, and the working mark in 8 positions. |
+| Key tile | 3 widths | For the keyboard family; the letter or word is cut in small capitals. |
 | Mouse pictures | 6 | Left, right and middle button, wheel up, wheel down, movement. |
-| Controller pictures, by position | About 20 | Four face buttons, two bumpers, two triggers, two sticks, two stick clicks, four d-pad directions, the whole d-pad, two centre buttons. |
-| Pointer | 2 | The wedge and the text bar. |
+| Controller pictures, by position | About 20 | Round studs. Four face buttons, two bumpers, two triggers, two sticks, two stick clicks, four d-pad directions, the whole d-pad, two centre buttons. |
+| Settings pieces | 4 | The bolt of a toggle, off and on; the arrow tiles of a stepper; the rod and knob of a slider; the strip of a text field. |
+| Pointer | 2 | The quill and the text bar. |
 | Interface cues | 10 | Tick, confirm, close, refusal, page, step, key, arrival, notice, message. |
 
-Still the art director's to settle: the trim's drawing, the pointer's drawing,
-the size of the title face, and whether the proposal that keys are "square,
-chamfered keys in Oak, each with one Parchment mark" (art bible, Section 9)
-stands.
+Still the art director's to settle: the three faces, the trim's drawing, the
+pointer's drawing, and how each ground is made to fit any size.
 
 📌 **Asset Spec**: Visual/Audio requirements are defined. After the art bible
 is approved, run `/asset-spec system:interface-foundation` to produce
@@ -1377,12 +1457,13 @@ section.
 
 ### Feel Reference
 
-No particular game is named. The target is a console menu of the late 1990s at
-its best: every press is a hard cut with a tick, and nothing glides. Under it
-lies a modern floor: no lost press, a pointer that works everywhere, a prompt
-that is always right. What it must not feel like: a web page, where things
-appear on hover and fade in; or a list that goes on easing after the thumb has
-stopped.
+No particular game is named. The target is a well-made thing in the hand: a
+book whose page is there the moment it is turned, a bolt that goes across with
+a click. Every press is answered at once with a tick, and nothing goes on
+moving after the hand has stopped. Under it lies a modern floor: no lost
+press, a pointer that works everywhere, a prompt that is always right. What it
+must not feel like: a web page, where things appear on hover and fade in; or a
+list that goes on easing after the thumb has stopped.
 
 ### Input Responsiveness
 
@@ -1391,9 +1472,9 @@ this document confirms their figures. The rest are this system's own.
 
 | Action | Max Input-to-Response Latency (ms) | Frame Budget (at 60fps) | Notes |
 |--------|-----------------------------------|------------------------|-------|
-| `navigate`: press to brackets on the new piece | 50 | 3 frames | Shared with Input and bindings. Confirmed here. |
-| An `open_` press to the first step of the screen being drawn | 100 | 6 frames | Shared with Game flow. A mode takes effect on the next frame; the first step is drawn on that frame (rule 20). |
-| `confirm`: press to the pressed step and its cue | 50 | 3 frames | The act itself happens on the frame the press is read. |
+| `navigate`: press to the brass hand on the new piece | 50 | 3 frames | Shared with Input and bindings. Confirmed here. |
+| An `open_` press to the screen being drawn | 100 | 6 frames | Shared with Game flow. A mode takes effect on the next frame; the screen is drawn whole on that frame (rule 20). |
+| `confirm`: press to the Pressed look and its cue | 50 | 3 frames | The act itself happens on the frame the press is read. |
 | A click: release to the act | 50 | 3 frames | |
 | `back` at a screen's last level: press to the screen gone | 50 | 3 frames | One frame to ask, one for the mode to be left. |
 | Device change: input to new button pictures | 100 | 6 frames | Shared with Input and bindings. Confirmed here as `device_swap_time`. |
@@ -1404,17 +1485,17 @@ These figures do not include the delay of the player's screen or device.
 
 ### Animation Feel Targets
 
-The interface has little motion, and all of it is stepped. "Startup" and
+The interface has little motion, and all of it is short. "Startup" and
 "recovery" do not apply to most rows.
 
 | Animation | Startup Frames | Active Frames | Recovery Frames | Feel Goal | Notes |
 |-----------|---------------|--------------|----------------|-----------|-------|
-| A screen arriving | 0 | 6 (three steps of two frames) | 0 | A page slapped onto a table | Input is live from the first frame. |
+| A screen arriving | 0 | 7 (0.12 s) | 0 | A sheet set down on a table | Whole from the first frame, and input is live from it. |
 | A screen leaving | 0 | 1 | 0 | Gone | No leaving motion (rule 21). |
-| A pressed piece | 0 | 4 (0.06 s) | 0 | A switch | One unit right and down, then back. |
-| The working mark | 0 | 8 steps of 0.125 s, turning once a second | 0 | Steady work | Runs on the interface clock, so it turns while the world is stopped. |
+| A pressed piece | 0 | 4 (0.06 s) | 0 | A bolt shot home | The Pressed look, then back. |
+| The working mark | 0 | 8 ticks of 0.125 s, turning once a second | 0 | Steady work | Runs on the interface clock, so it turns while the world is stopped. |
 | The text bar in a field | 0 | 30 on, 30 off | 0 | Waiting for the hand | One blink a second, under `flash_max`. |
-| A message appearing or going | 0 | 1 | 0 | A line set down | One step each way. |
+| A message appearing or going | 0 | 1 | 0 | A line set down | One frame each way. |
 
 Frame counts are at 60 frames a second. The times in Tuning Knobs govern; the
 frames follow from them.
@@ -1426,17 +1507,18 @@ frames follow from them.
 | A refusal | 0 | The refusal cue and the reason line. No shake and no flash. | No |
 | A notice | 0 | The notice appears whole, with its cue. | No |
 
-The kit has no shake of its own. The stepped shake of a hero plate when that
-hero is hit belongs to the HUD and to Combat presentation and feedback, and it
+The kit has no shake of its own. The shake of a hero plate when that hero is
+hit belongs to the HUD and to Combat presentation and feedback, and it
 obeys the interface motion option.
 
 ### Weight and Responsiveness Profile
 
-- **Weight**: none. The interface is light and exact.
+- **Weight**: little. A screen has the weight of a sheet set down; nothing
+  else has any.
 - **Player control**: complete. No motion ever locks the player out; a screen
   can be acted on while it arrives.
-- **Snap quality**: everything snaps. Focus, pages, values and screens change
-  in single steps.
+- **Snap quality**: focus, pages and values change at once. Only a screen's
+  arrival takes time, and it never passes its place.
 - **Acceleration model**: none on focus. Scrolling with a stick is in
   proportion to the push, with no build-up.
 - **Failure texture**: a press that cannot act always says why, in the reason
@@ -1458,10 +1540,10 @@ These are questions for a playtest, not automated tests.
 - [ ] After reading a description of 200 words at Standard, at 1080 lines and
       at desk distance, no tester reports strain or moves closer to the
       screen.
-- [ ] The owner, shown the kit sheet beside `references/interface/`, judges the
-      lettering to have the same character. Shown the interface with the world
-      covered, the owner does not name the reference game (the art bible's
-      test in Section 9).
+- [ ] The owner, shown the kit sheet, judges that it looks like a thing of the
+      game's world and that the lettering is the style asked for.
+- [ ] A viewer shown the interface with the world covered does not name the
+      reference game (the art bible's test in Section 9).
 
 ## UI Requirements
 
@@ -1476,7 +1558,7 @@ screens that other systems own.
 | The reason line: why the piece with focus cannot be used, or its full words if they were shortened | Every screen, in one fixed place | When focus moves | The piece is Unavailable or shortened |
 | The prompt row | Every screen, at the foot of the sheet frame or panel | When focus moves, and when the device changes | Always |
 | Marks for "more above" and "more below" | Every list, grid and text block that scrolls | When it scrolls | There is more that way |
-| The kit sheet: every piece in every state, on both grounds, at each text size, with each picture family | A developers' screen | Not applicable | Development builds only. It is where this system's screenshots are taken. |
+| The kit sheet: every piece in every state, at each text size, with each picture family | A developers' screen | Not applicable | Development builds only. It is where this system's screenshots are taken. |
 
 Rules for every screen built from the kit:
 
@@ -1536,21 +1618,24 @@ checked to within one frame.
 **The canvas**
 
 - [ ] **AC-01** (formula 1, Logic) **GIVEN** screens of 1280 by 720, 1920 by
-  1080, 2560 by 1440 and 3840 by 2160, **THEN** ui_scale is 2, 3, 4 and 6.
-  **GIVEN** 1680 by 1050, 1366 by 768, 3440 by 1440 and 2560 by 1080, **THEN**
-  it is 2, 2, 4 and 3. **GIVEN** 1279 by 719, **THEN** it is 1.
+  1080, 2560 by 1440 and 3840 by 2160, **THEN** ui_scale is 2.0, 3.0, 4.0 and
+  6.0. **GIVEN** 1680 by 1050, 1366 by 768, 3440 by 1440 and 2560 by 1080,
+  **THEN** it is 2.625, 2.133, 4.0 and 3.0. **GIVEN** 1279 by 719, **THEN** it
+  is 1.997. Figures are checked to three decimal places.
 - [ ] **AC-02** (formula 2, Logic) **GIVEN** 2560 by 1080, **THEN** the canvas is
-  853 by 360 and offset_x is 0. **GIVEN** 1366 by 768, **THEN** 683 by 384.
-  **GIVEN** 1680 by 1050, **THEN** 840 by 525.
+  853.3 by 360. **GIVEN** 1366 by 768, **THEN** 640.3 by 360. **GIVEN** 1680 by
+  1050, **THEN** 640 by 400.
 - [ ] **AC-03** (formula 3, Logic) **GIVEN** 3440 by 1440, **THEN** edge_w is 640,
   edge_x 110, sheet_x 110 and sheet_y 0. **GIVEN** 1280 by 800, **THEN** edge_w
-  640, edge_x 0 and sheet_y 20. **GIVEN** 1680 by 1050, **THEN** edge_w 840,
-  sheet_x 100 and sheet_y 82.
+  640, edge_x 0, sheet_x 0 and sheet_y 20. **GIVEN** 1680 by 1050, **THEN** the
+  same four figures.
 - [ ] **AC-04** (rules 1 to 3, UI) **GIVEN** the kit sheet over a world view at
   1920 by 1080 and at 1680 by 1050, **WHEN** a screenshot is taken, **THEN**
-  every pixel of lettering is a square of 3 by 3 and of 2 by 2 screen pixels
-  with no blended pixel at its edge, the world picture reaches all four edges
-  of the screen, and there are no bars.
+  the sheet frame is 1920 and 1680 screen pixels wide; at 1680 by 1050 it is
+  945 high with 52.5 above and below it; magnified four times, no letter shows
+  a square step larger than one screen pixel; the straight edge of a plate is
+  sharp to within one screen pixel; the world picture reaches all four edges
+  of the screen; and there are no bars.
 - [ ] **AC-05** (rule 4, Logic) **GIVEN** 3440 by 1440 and a test piece 100 units
   wide anchored to the edge frame's top right corner, **THEN** its right edge
   is at 742 units (110 + 640 - 8) and its top at 8. **GIVEN** the same piece
@@ -1559,18 +1644,18 @@ checked to within one frame.
   dragged smaller than 1280 by 720, **THEN** it stays at 1280 by 720.
 - [ ] **AC-07** (Edge Cases, Integration) **GIVEN** a sheet open at 1920 by 1080
   with focus on row 12 of a list, **WHEN** the window becomes 1600 by 900,
-  **THEN** on that frame ui_scale is 2, focus is still on row 12, row 12 is in
-  view, and no arrival plays.
+  **THEN** on that frame ui_scale is 2.5, focus is still on row 12, row 12 is
+  in view, and no arrival plays.
 
 **Pieces**
 
 - [ ] **AC-08** (rule 7, UI) **GIVEN** the kit sheet, **THEN** every piece that
-  takes focus is shown in each of the five states on both grounds, and in a
-  greyscale copy of the screenshot each state can still be told from the other
-  four.
-- [ ] **AC-09** (rule 7, Logic) **GIVEN** a piece defined with Brass lettering on
-  a Parchment ground, **WHEN** definitions are checked at start-up, **THEN** it
-  is refused and reported.
+  takes focus is shown in each of the five states, and in a greyscale copy of
+  the screenshot each state can still be told from the other four.
+- [ ] **AC-09** (rule 7, Logic) **GIVEN** a piece defined with lettering in a
+  pair that rule 7's table does not hold (faded ink for a line that can be
+  used, or lettering cut in old brass), **WHEN** definitions are checked at
+  start-up, **THEN** it is refused and reported.
 - [ ] **AC-10** (rule 8, Integration) **GIVEN** a list of three rows whose second
   row is Unavailable, with focus on the first, **WHEN** `navigate` down fires
   twice, **THEN** focus rests on the second row and then on the third.
@@ -1644,12 +1729,13 @@ checked to within one frame.
 - [ ] **AC-26** (rules 19 and 20, Integration) **GIVEN** Exploring and a test
   sheet bound to a test mode, **WHEN** its owner asks for it on frame N,
   **THEN** on frame N nothing of it is drawn. On frame N+1 its mode is on top,
-  its first arrival step is drawn, focus is on its first piece, and a
-  `confirm` pressed on that frame acts.
-- [ ] **AC-27** (formula 9, Logic) **GIVEN** `arrive_steps` 3 and `arrive_time`
-  0.10 s, **THEN** arrive_step is 1 at 0 s, 2 at 0.04 s, 3 at 0.08 s and 3 at
-  0.5 s. **GIVEN** frames drawn at 0 and 0.1 s only, **THEN** the steps shown
-  are 1 and 3. **GIVEN** interface motion off, **THEN** it is 3 at 0 s.
+  the whole sheet is drawn, focus is on its first piece, and a `confirm`
+  pressed on that frame acts.
+- [ ] **AC-27** (formula 9, Logic) **GIVEN** `settle_dist` 6 and `arrive_time`
+  0.12 s, **THEN** settle is 6.0 at 0 s, 2.67 at 0.04 s, 0.67 at 0.08 s, and 0
+  at 0.12 s and at 0.5 s. **GIVEN** frames drawn at 0 and 0.1 s only, **THEN**
+  the figures drawn are 6.0 and 0.17. **GIVEN** interface motion off, or
+  `arrive_time` 0, **THEN** it is 0 at 0 s.
 - [ ] **AC-28** (rule 21, Integration) **GIVEN** a test sheet open over
   Exploring, **WHEN** `back` is pressed at its last level on frame N, **THEN**
   on frame N+1 the sheet is not drawn and the world clock moves.
@@ -1663,7 +1749,7 @@ checked to within one frame.
   the stack is Exploring then B, the level in force was Stopped on every
   frame, and the world clock moved 0 s.
 - [ ] **AC-31** (rule 23, UI) **GIVEN** a panel open over another panel, **THEN**
-  the screenshot shows one set of brackets, on the upper panel, and the lower
+  the screenshot shows one brass hand, on the upper panel, and the lower
   panel's remembered piece is drawn at Rest.
 - [ ] **AC-32** (rule 24, Integration) **GIVEN** Loading, whose input context is
   Blocked, **WHEN** a notice is raised with the choices "keep waiting" (safe)
@@ -1731,14 +1817,15 @@ checked to within one frame.
   **THEN** no word appears outside square brackets except words the player
   typed.
 - [ ] **AC-46** (formula 5, Logic) **GIVEN** a first launch at 1920 by 1080,
-  **THEN** the text size is Standard. **GIVEN** 1680 by 1050, **THEN** Large.
-  **GIVEN** 1600 by 900, **THEN** Standard. **GIVEN** 2560 by 1400, **THEN**
-  Large. **GIVEN** a display of 1024 by 600, **THEN** Large; of 1244 by 700,
-  Largest.
-- [ ] **AC-47** (rules 35 and 36, UI) **GIVEN** the kit sheet at each text size,
-  **THEN** reading capitals measure 7, 10 and 14 units with lines 11, 16 and
-  22 apart, and hand capitals measure 12 units with lines 17 apart at all
-  three.
+  **THEN** the text size is Standard. **GIVEN** 1680 by 1050, **THEN**
+  Standard. **GIVEN** 1280 by 720, **THEN** Standard. **GIVEN** 1280 by 1024,
+  **THEN** Large. **GIVEN** 1600 by 1200, **THEN** Large. **GIVEN** a display
+  of 1024 by 600, **THEN** Large; of 800 by 450, Large; of 640 by 360, Largest.
+- [ ] **AC-47** (rules 35 and 36, UI) **GIVEN** the kit sheet at 1920 by 1080 at
+  each text size, **THEN** the reading face's body measures 30, 45 and 60
+  screen pixels with lines 36, 54 and 72 apart, each to within 2 pixels; the
+  hand face's body measures 51 with lines 60 apart and the title face's body
+  75, at all three sizes; and no small capital is under 18 pixels tall.
 - [ ] **AC-48** (rule 37, UI) **GIVEN** a test language whose entries are 40%
   longer than the English, **WHEN** the kit sheet and the menu proof are
   shown at each text size, **THEN** no word is clipped by a box or runs under
@@ -1746,9 +1833,9 @@ checked to within one frame.
   it ends in an ellipsis mark and the reason line shows it in full while the
   piece has focus.
 - [ ] **AC-49** (formula 8, Logic) **GIVEN** the starting figures, **THEN** a
-  block 300 units wide holds 50, 33 and 25 characters to a line at the three
-  sizes, one 450 wide holds 75 at Standard, and one 288 wide holds 24 at
-  Largest.
+  block 210 units wide holds 54, 36 and 27 characters to a line at the three
+  sizes, one 288 wide holds 74 at Standard, and one 190 wide holds 49 at
+  Standard and 24 at Largest.
 - [ ] **AC-50** (Edge Cases, Integration) **GIVEN** a text block scrolled so that
   its fortieth line is at the top, **WHEN** the text size changes, **THEN**
   the first word of that line is in view on the next frame.
@@ -1788,11 +1875,14 @@ checked to within one frame.
   refusal cue, **THEN** it is refused.
 - [ ] **AC-56** (rule 43, Integration) **GIVEN** a panel open and the world
   Stopped, **THEN** a message of 39 characters is gone 3.84 s after it showed
-  and the working mark steps every 0.125 s. **GIVEN** the world slowed to a
+  and the working mark turns one tick every 0.125 s. **GIVEN** the world slowed to a
   quarter speed, **THEN** the same times hold.
 - [ ] **AC-57** (rule 42, UI) **GIVEN** interface motion off, **THEN** a screen is
-  whole on its first frame, a pressed piece is drawn where it was, and the
-  cues of rule 41 are still asked for.
+  in its place on its first frame, the brass hand beside a pressed piece is
+  drawn where it was, and the cues of rule 41 are still asked for. **GIVEN**
+  interface motion on, **THEN** in a capture of a screen arriving every frame
+  shows the whole screen, none shows it below its place, and none shows it
+  part clear.
 - [ ] **AC-58** (rule 42, Logic) **GIVEN** every piece in the kit, **THEN** none
   is defined to blink or flash more than three times in a second.
 - [ ] **AC-59** (rule 44, Integration) **GIVEN** each piece on the kit sheet, in
@@ -1813,13 +1903,14 @@ answer.
 
 | Question | Owner | Deadline | Resolution |
 |----------|-------|----------|-----------|
-| Can the pinned engine draw the interface as a separate layer in whole-number units with hard edges over a 3D picture that is scaled and smoothed separately; draw bitmap faces with no smoothing; keep one focus for the pointer and the keys; and draw the game's own pointer so that it never trails the hand? `docs/engine-reference/godot/modules/ui.md` records that since 4.6 "Mouse/touch focus is now SEPARATE from keyboard/gamepad focus", which rule 11 has to be built over. NOT SOURCEABLE for the other three: that page does not cover them. Rules 1, 2, 11, 35 and 45 assume yes. | Technical director, in an architecture decision record | Before the first story for this system | Open |
-| The owner has not seen any of this as a picture: the 640 by 360 grid over the smoothed world, the sizes of the three voices, plates with no bands, the world undimmed behind a panel. | Owner, on the first interface mock-up over a look-test view, beside `references/interface/` | Before the HUD is designed | Open |
-| Four bitmap faces are needed. Are they drawn for this game or licensed, and by whom? | Owner and art director | Before the mock-up | Open |
-| Behind a panel, is the held world shown as it was (chosen here) or dimmed? | Owner | On the mock-up | Open. Was Game flow's question; answered here as a proposal. |
-| Five things in the owner's lettering references are not taken, by the art director's judgement: blue for a name, red for a flagged entry, yellow for headings and numerals, textured grounds, and blackletter. Does the owner want any of them? | Owner | On the mock-up | Open. Recorded in the art bible, Section 7. |
+| Can the pinned engine draw the interface as a separate smooth layer at the screen's own resolution over a 3D picture that is scaled and smoothed separately; draw outline faces sharp at any `ui_scale`, one that is not a whole number included; keep one focus for the pointer and the keys; and draw the game's own pointer so that it never trails the hand? `docs/engine-reference/godot/modules/ui.md` records that since 4.6 "Mouse/touch focus is now SEPARATE from keyboard/gamepad focus", which rule 11 has to be built over. NOT SOURCEABLE for the other three: that page does not cover them. Rules 1, 2, 11, 35 and 45 assume yes. | Technical director, in an architecture decision record | Before the first story for this system | Open |
+| The owner saw the first mock-up and rejected its look on 2026-12-12: "i dont like the UI. its not beaitiful and diagetic. doesnt fit the game world. font too pixelated. not the style i was going for." The second mock-up (made things, smooth lettering, `prototypes/interface-mockup/shots/`) was sent the same day. Is it the style the owner was going for? | Owner | Before the HUD is designed | Open. No answer yet. |
+| "Diegetic" is read here as "made of the things of the game's world", drawn over the picture, and not as an interface placed in the 3D scene. Is that the owner's meaning? | Owner | Before the HUD is designed | Open |
+| Three outline faces are needed: a hand, a title face, and a reading face with its italic and its small capitals. Are they drawn for this game or licensed, and by whom? The mock-up's stand-ins are free families whose licence files have not been read. | Owner and art director | Before the first story for this system | Open |
+| Behind a panel, is the held world shown as it was (chosen here) or dimmed? | Owner | On the mock-up | Open. Was Game flow's question; answered here as a proposal, and drawn in `shots/2_panel_camp.jpg`. |
+| Of five things in the owner's lettering references that the art director's first reading did not take, two are taken since the owner's verdict: textured grounds, and red, as madder ink for the line with focus and for first letters. Three are still not taken: blue for a name, yellow for headings and numerals, and blackletter. Does the owner want any of them? | Owner | On the mock-up | Open. Recorded in the art bible, Section 7 and its amendment of 2026-12-12. |
 | The text size option changes the reading face only. The art bible's floor asked for "an interface scale setting with at least three steps". Is that enough? | Whoever writes `design/accessibility-requirements.md`, and 42 Accessibility options | When each is written | Open |
-| On a screen that is not a whole multiple of 360 lines, a sheet's content can fill as little as two thirds of the height (at 1079 lines). Is that acceptable, or should sheets grow with the canvas? | Owner and UX | On the mock-up, at 1680 by 1050 | Open |
+| On a screen that is not a whole multiple of 360 lines, a sheet's content could fill as little as two thirds of the height. Is that acceptable? | This document | Now | Resolved 2026-12-12: the unit is no longer a whole number (formula 1), so a sheet fills the screen in one direction on every display. |
 | Which controller makes can be told apart, and may the game show a maker's own signs? | Technical director and 44 Store platform integration | When 44 is designed | Open. Until then only the family by position ships. |
 | Should the store's on-screen keyboard replace the letter board where one exists? | 44 Store platform integration | When it is designed | Open |
 | Is the screen read aloud for players who cannot see it? The engine reference says Control nodes work with a screen reader since 4.5. | 42 Accessibility options | When it is designed | Open |
@@ -1827,10 +1918,16 @@ answer.
 | No frame budget is set for the interface, because the project has no minimum machine. | Technical director | Before the first story for this system | Open |
 | Where do the reason line and the message line sit? | 30 HUD, and the interaction pattern library | When each is written | Open |
 | Can the player go from Hero menus to the Map without returning to exploring? The swap of rule 22 makes it possible. | 32 Hero menus and 33 Map | When each is designed | Open |
-| The HUD needs a piece the kit does not hold yet: the action-state shape (ready solid, winding up filling, spent hollow, harmed notched). | 30 HUD, which adds it to the kit by rule 6 | When the HUD is designed | Open |
+| The HUD needs a piece the kit does not hold yet: the action-state shape. The mock-up draws a proposal: a brass lozenge in a seat, solid when ready, filling from its foot while winding up, an empty seat when spent, and with a piece broken out when harmed. | 30 HUD, which adds it to the kit by rule 6 | When the HUD is designed | Open |
+| The party's pieces: one oak rail, or four separate boards? Both are drawn (`shots/1_hud_exploring.jpg` and `shots/1b_hud_plaques.jpg`). The rail is two thirds of the screen wide and may break the owner's "No full opaque bands". | Owner, and 30 HUD | When the HUD is designed | Open |
 | The art bible (Section 9) asks for "an input glyph on every plate"; Input and bindings found that two act buttons serve whoever is up. | Owner and art director | Before the HUD is designed | Open. Carried from `design/gdd/input-and-bindings.md`. |
 | Is the game's English written with British or American spelling, and what are this game's own words for its terms? | Owner and writer | Before the first content is written | Open |
 | How does a player on a controller type into a text field? | This document | Now | Resolved 2026-12-12: the letter board of rule 40. |
-| What does the game's own pointer look like? | Art director | Before the mock-up | Partly resolved 2026-12-12: rule 45 gives a proposal; nothing is drawn. |
+| What does the game's own pointer look like? | Art director | Before the first story for this system | Partly resolved 2026-12-12: rule 45 proposes a quill; nothing is drawn. |
 | Do screens ask Game flow directly or through Interface foundation? | This document | Now | Resolved 2026-12-12: through this system (rule 19). |
-| How does the 640 by 360 lettering grid sit over a 960 by 540 world picture? | This document | Now | Resolved 2026-12-12: two layers, each fitted to the screen in its own way (rule 1). Not yet seen by the owner as a picture. |
+| How does the 640 by 360 lettering grid sit over a 960 by 540 world picture? | This document | Now | Resolved 2026-12-12 as two layers, and changed the same day after the owner's verdict: there is no lettering grid, and the interface is drawn smooth at the screen's own resolution (rule 1). |
+| Small capitals 6 units tall are 12 screen pixels at 720 lines. Can a name cut in brass be read at that size? On the mock-up scaled down to 1280 by 720 the words on the rail's strap were the hardest to read; no piece was drawn at that size. | Owner and UX | On a mock-up drawn at 1280 by 720 | Open |
+| Dark lettering cut in bright brass has no measured contrast, because the brass is a picture and not one tone. What is its floor, and how is it checked? | Art director and UX | Before the first story for this system | Open |
+| How is each ground made to fit any size a screen needs without its grain or its edge being stretched? | Art director and technical artist | Before the first story for this system | Open |
+| Every piece, in every state, is now a small painting. Who paints them, and how many are there once the HUD and the screens have added theirs? | Owner and art director | Before production of the kit | Open |
+| The art bible's test, the interface shown with the world covered to a viewer who must not name the reference game, has not been run on the second mock-up. | Owner | On the second mock-up | Open |
