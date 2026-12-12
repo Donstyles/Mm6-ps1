@@ -1,0 +1,2171 @@
+# Combat Presentation and Feedback
+
+> **Status**: Designed
+> **Author**: the owner and the studio's agents (authoring agent, 2026-12-12)
+> **Last Updated**: 2026-12-12
+> **Last Verified**: 2026-12-12
+> **Implements Pillar**: Pillar 4, Free Feet, Four Committed Hands; Pillar 2, Danger Is the Only Gate; secondarily Pillar 5, A 1999 Showpiece
+> **Creative Director Review (CD-GDD-ALIGN)**: CONCERNS (accepted) 2026-12-12. The check was run by the authoring agent against the pillars, as the design skill requires, and the concerns were accepted by the same agent on the owner's standing instruction to decide without asking; no separate reviewer has read this document and the owner has not seen it. Nothing was found that contradicts a pillar. Five concerns stand, and each is in Open Questions: (1) Pillar 4's promise that a release can be timed without watching the interface rests on a wind-up sound cut to length, on two crests and on one lock knock, and nobody has heard any of them, alone or four at once (rules 11, 12 and 39); (2) with no hands in the picture (rule 5), a player with the sound off reads a hero's wind-up on the plate alone, which is where Player Fantasy says the fight must not live; (3) Player Fantasy turns away from hit-stop on every strike, and rule 48 still slows the world for a telling blow on an open creature, held rare only by `slow_gap`; (4) Pillar 5 is served here by description only: no arc, piece, card, ring or edge mark has been drawn or built; (5) the list asks for about 150 recordings for four heroes and four kinds of creature, which is large for this project. Nine decisions of tone that the owner has not seen are listed in the Overview and head the Open Questions.
+
+## Summary
+
+Combat presentation and feedback is what a fight shows and sounds like,
+apart from the hero plates: a wind-up sound built to the exact length of
+each act so that a release can be timed by ear, an arc, an arrow or a ring
+out in the world, pieces of the struck creature's own stuff, an iron mark
+at the edge of the picture for the side a blow came from, and the cues of a
+hero hurt, fallen and raised. It decides nothing and draws nothing on or
+over a creature; there are no hands on screen, no blood, no red wash and,
+unless the player asks, no numbers.
+
+> **Quick reference** — Layer: `Presentation` · Priority: `MVP` · Key deps: `Hero actions, Hits damage and defence, Creature behaviour, Sound playback and mix, HUD`
+
+## Overview
+
+Combat presentation and feedback is everything a fight shows and sounds
+like, apart from the four hero plates. It owns the sound of each act and of
+each blow, the trace a swing leaves in the air, the arrow and the stone in
+flight, the ring where a spell will fall, what flies off a struck creature,
+the mark at the edge of the picture that says which side a blow came from,
+the small kick of the view, the rare slowed moment, and the cues that go
+with a hero being hurt, falling and rising. It also keeps two lists that
+the other fighting systems left open: the `look` words that turn an act
+into poses and sounds, and the definitions of every fighting sound.
+
+It decides nothing. Hero actions says when an act begins, is released, is
+broken. Hits, damage and defence says what a blow did. Creature behaviour
+and the creature roster say what a creature is doing and how hurt it is.
+Conditions says what was laid and what ended. This system listens to those
+announcements and answers each in the same frame with a picture and a
+sound. Switched off, the fight comes out the same; it is only harder to
+read.
+
+The game has no hands on screen. There is no sword at the foot of the
+picture and no arm that swings it, which is how the 1998 party games this
+one looks back to were drawn, and it is the owner's party of four seen
+through one pair of eyes. So a hero's act is told in three places and no
+others: on that hero's plate (the HUD's), by ear from that hero's side of
+the picture, and by what the act does out in the world. This document is
+the second and the third.
+
+Why it exists as its own system: Pillar 4 asks that "each hero's attack or
+spell is a separate, committed, timeable act", and Pillar 2 that a creature
+"must read as too strong before it is fought". Both are promises about what
+the player can perceive. The rules that make an act committed are in Hero
+actions; whether the player can *feel* the commitment, and time a release
+against a creature's tell without watching the interface, is decided here.
+The concept's test for the combat room is exactly that.
+
+What it is not. It is not the plates, the say line or the messages (30 HUD).
+It is not the mix, the voice budget or the ducking (36 Sound playback and
+mix, which plays what this system names). It is not the poses themselves:
+Creature behaviour and the roster list the poses a kind must have, and this
+document adds only what is seen and heard around them. It is not music.
+
+**Decisions taken here that the owner has not seen.** Each can be overruled.
+
+- **No hands, no weapon, no body and no shadow** for the party (rule 5).
+- **No blood.** A struck creature throws off its own stuff: scales, rags,
+  moss, mud (rule 24).
+- **Nothing is drawn on or over a creature.** A creature's conditions show
+  on its body, and as marks on the read tag while it is looked at, not as
+  marks floating above it (rules 6 and 42).
+- **The mark for a blow's side sits on the left or right edge of the
+  picture**, higher for a blow from ahead and lower for one from behind,
+  where it changes shape (rule 29).
+- **The view kicks a little when the party is struck**, under an option
+  that is on at the start (rule 32).
+- **The world slows for a moment in three cases only**: a hero falls, a
+  creature that mattered dies, a telling blow lands on an open creature.
+  Under an option, on at the start, and never more often than once in
+  `slow_gap` (rule 48).
+- **Numbers for harm are an option, off at the start** (rule 28).
+- **The Grave cue sounds once**, on entering Grave, and is not repeated at
+  each blow (rule 35).
+
+## Player Fantasy
+
+**I fight by ear and from the corner of my eye, and a blow that lands feels
+like the thing it hit.**
+
+The feeling this system serves is the one the old first-person party games
+almost had and action games of the same years found: the *weight* of an
+exchange. Not numbers rising off a monster. The creak before the Mossback's
+arm comes down, the half-second in which the feet decide, the thud and the
+clods of moss when Corm's great blow lands in the opening that follows.
+
+A moment as it should play:
+
+> The Mossback's shoulders go up and back and a long wet creak starts under
+> it, rising. I know that sound: it is the smash, and it is as long as the
+> smash. I am already walking backwards. Somewhere in the creak there is a
+> knock, the arm is committed, and I stop minding it. It comes down on
+> nothing, with a different sound, the sound of a miss, and a fan of dust
+> jumps off the ground a pace short of me. Then the creature sags and
+> groans: open.
+>
+> Corm has been winding up since the knock. His sound is left of middle,
+> low and tightening, and it crests as the Mossback sags. The blow goes out:
+> one arc in the air from his side, a deep hit with a tail on it, and green
+> clods fly off the far shoulder. For a breath the world drags. To the
+> right a string hums up and lets go: Wenna, without my looking.
+>
+> Something bites from behind. I hear it behind me, the picture nods, and
+> low on the right edge a barbed iron tooth stands in from the frame. Turn
+> right, a long way. Tobin's board has knocked; it was Tobin.
+
+Nothing in that passage is read. No bar was watched and no number appeared.
+The player timed two things by ear, learned a reach from a fan of dust, got
+the reward for it as weight, and was told the side and the victim of a blow
+from out of sight in one glance.
+
+What the player should never feel: that the fight is happening in the
+plates while the picture is a backdrop; that a hit was a spreadsheet event
+("did that do anything?"); that the screen shouted (flashes, red washes,
+shaking that makes aiming a guess); or that the game played a cartoon over
+a creature's head to tell them something its body should have told them.
+
+The reference feeling is the heavy, plain, legible hit of *King's Field*
+and *Vagrant Story*: few effects, each one meaning one thing, and a sound
+you could play the fight by. It is specifically not the modern habit of
+confetti, damage numbers and hit-stop on every strike.
+
+## Detailed Design
+
+### Core Rules
+
+#### What this system is
+
+**1. What it owns.** Every picture and every sound a fight makes, with three
+exceptions: the hero plates and the words (30 HUD), the made poses of
+creatures (12 and 13 list them), and the mix (36). It owns:
+
+- the list of `look` words for heroes' acts and for creatures' acts (rules
+  9 and 10);
+- the definition of every fighting sound (rule 46);
+- what an act leaves in the world: the arc, the arrow, the ring, the burst;
+- what a blow does to what it strikes: pieces, dust, sparks;
+- the mark at the edge of the picture for a blow on the party;
+- the view kick, the slowed moment and every vibration asked for;
+- numbers for harm, where the player has turned them on;
+- the wording of the account of a blow;
+- four options (rule 50).
+
+**2. It listens, and decides nothing.** It acts only on what other systems
+announce: Hero actions' rule 28, Hits' "strike resolved", "whiff" and
+"staggered", Conditions' "laid", "not laid", "tick" and "ended", Creature
+behaviour's rule 39, the roster's "hurt state changed" and "creature died",
+Heroes and party's band, fall and rise. It changes no health, no time, no
+aim and nobody's place. A fight run with this system switched off has the
+same outcome, blow for blow.
+
+**3. In the frame of the event.** Every picture begins, whole, in the frame
+its announcement is made, and every sound is asked for in that frame.
+Nothing eases in and nothing is shown ahead of its event. This is the art
+bible's "Nothing may blur, smear or ease away the start of a wind-up",
+applied to everything here.
+
+**4. Two ways for everything that matters.** Every event whose sound is
+marked Tell or above in rule 46 has a picture and a sound, and either alone
+is enough. Nothing is told by colour alone, by sound alone, or by movement
+alone.
+
+| The player cannot | Still learns of | From |
+|---|---|---|
+| Hear | A creature's wind-up, lock and open part | Its poses (12) |
+| Hear | A hero ready, broken, hurt, fallen, raised | The plate (30) |
+| Hear | A blow from behind | The edge mark (rule 29) |
+| See the creature (it is behind) | Its wind-up, lock, release, open part | Its placed sounds (rule 39) |
+| See the plates (eyes on the creature) | Whose act is winding up and when it will go | The wind-up sound at that hero's slot (rules 11, 12) |
+| Tell colours apart | Everything | Shape, place and pose; no meaning is carried by a colour |
+
+**5. No hands, no weapon, no body, no shadow.** Nothing of the party is drawn
+in the world: no arm, no weapon at the foot of the picture, no figure, no
+shadow on the ground. A hero's act is told on the plate, by ear from that
+hero's side, and by what it does out in the world. Hero actions allowed for
+a drawn weapon ("nothing here may depend on it"); none is drawn. Party
+movement asked whether the party has a shadow or a visible body; it has
+neither.
+
+**6. Nothing on or over a creature.** This is the roster's rule and the art
+bible's "no markers in the world", kept here without exception in play: no
+bar, ring, number, mark, outline or glow is drawn on, over or under a
+creature. Two things stand outside it and are named so that they are not
+taken for breaches: numbers for harm, which the player turns on (rule 28),
+and the developer's overlays, which are not in the game (rule 53).
+Conditions asked for a creature's conditions to be shown "as marks above
+the creature"; they are shown on its body and on the read tag (rule 42).
+
+**7. Made of the world's stuff.** An effect is a few pieces of something: a
+chip, a scrap, a clod, a drop, a spark, a puff of dust, a tongue of fire.
+
+- Solid pieces have thickness, as the art bible's amendment of 2026-12-10
+  asks: nothing solid is a single sheet. This covers an arrow, a stone, a
+  chip, a clod and a broken shaft.
+- Soft things (dust, spray, fire, the streak of a swing) are flat cards that
+  face the view, with a hard or dithered edge. They do not blend smoothly
+  into the picture.
+- There is no glow, no trail that smears, no coloured outline, no wash over
+  the picture and no flash of the whole picture.
+- A shot throws a moving shadow. A piece smaller than `shadow_min`, 0.15 m,
+  throws none.
+- Nothing fades. A piece is there, and then it is not.
+
+**8. The order of weight.** When two things compete, for the ear or for the
+budget of rule 47, the one higher in this list wins and the lower gives way.
+
+1. A creature's wind-up and lock: what the player times the feet against.
+2. A hero falls.
+3. A creature's open part: the reward for reading the tell.
+4. A blow on the party, and its side.
+5. A hero ready, and a hero's act broken.
+6. A hero's own wind-up and release.
+7. A blow on a creature.
+8. Conditions.
+9. Everything else: idle sounds, spent shots, pieces lying on the ground.
+
+A pose is never dropped. Sounds give way by the importance rule 46 gives
+them, which follows this list.
+
+#### Looks
+
+**9. The heroes' looks.** A `look` is one word on an act's definition (Hero
+actions, rule 6). It chooses the act's wind-up sound, its release sound and
+what it leaves in the world. There are seven.
+
+| `look` | Wind-up sound | Release sound | Left in the world |
+|---|---|---|---|
+| `swing_light` | A short draw of breath and a creak of leather, rising | A quick cut of air | A slanting arc of 3 cards |
+| `swing_heavy` | A long strain, low, tightening | A heavy rush | An arc of 4 cards from overhead down |
+| `swing_wide` | A turning scrape that gathers | A long sweep of air | A flat arc of 5 cards across the whole stroke |
+| `staff` | A dry rattle of wood, quickening | A knock of wood on air | A straight thrust of 2 cards |
+| `bow` | The string drawn: a rising hum | The string let go | The arrow (rule 15) |
+| `cast` | A gathering hiss, as of kindling catching | A dull cough of fire | The ring, then the burst (rule 16) |
+| `ward` | Wood and iron lifted | The shield set: one firm knock | Nothing; the shield sign is the HUD's |
+
+The eight first acts: `cut` is `swing_light`; `hew` is `swing_heavy`;
+`sweep` is `swing_wide`; `rap` is `staff`; `loose` and `hamstring` are
+`bow`; `kindle` is `cast`; `stand_over` is `ward`. Two acts of one hero may
+share a look; their lengths differ, and rule 11 makes the sound as long as
+the act.
+
+**10. The creatures' looks.** A creature's act names a `look` as a hero's
+does (Creature behaviour, rule 39, announces it). It chooses the family of
+the wind-up pose, the wind-up and release sounds and the trace of rule 40.
+
+| `look` | For | Outline in the wind-up | Wind-up sound |
+|---|---|---|---|
+| `bite` | `dart_bite` | Drawn back and low, head cocked | A thin rising rattle |
+| `club` | `sling_club` | One arm up and back | A grunt and a swish gathering |
+| `sling` | `sling_shot` | Arm out, the sling turning | A whirr that quickens |
+| `charge` | `plod_charge` | Head down, weight back on the haunches | Pawing, and a long drawn breath |
+| `smash` | `plod_smash` | Shoulders up and back, arm high | A long wet creak, rising |
+| `reap` | `loom_sweep` | The whole body turned away, limb trailing | A groan of great weight turning |
+| `stamp` | `loom_stamp` | One foot raised high | A slow intake, and silence at the top |
+
+- Two acts of one kind never share a look. This is Creature behaviour's
+  "two acts of one creature never share a wind-up pose", extended to the
+  ear.
+- A new kind may reuse a look. A new act that fits none adds a row here.
+- The pose itself is the roster's asset. This table says what family it is
+  in, so that the pose and the sound are made as one thing.
+
+**11. A wind-up sound is built to its length.** "The player should be able
+to time the release by ear" (Hero actions). So every wind-up sound, a
+hero's or a creature's, is made of three parts and is put together when the
+act begins (formula 1):
+
+- **The onset**, `onset_len`, 0.08 s: it starts in the frame of the press or
+  of the tell's start, and names the look.
+- **The body**: a rising sound that is played for as long as is left over.
+  It is made to be cut at any length. It is not stretched.
+- **The crest**: the last `crest_lead`, 0.12 s, before the release: one
+  plain swell to a peak that lands on the release. There are two crests in
+  the whole game: one for every act of a hero (`act.crest`) and one, darker
+  and lowered by rank, for every act of a creature (`tell.crest`). So the
+  ear learns two gestures: "mine goes now" and "its blow falls now".
+
+A creature's wind-up carries one thing more: **the lock**, a single knock
+(`tell.lock`) at the moment Creature behaviour announces that the aim is
+locked. After the knock the blow will fall where it is aimed.
+
+- If the act is shorter than the onset and the crest together, there is no
+  body and the onset is cut short to fit. If it is shorter than the crest
+  alone, the crest is entered part-way. Its peak lands on the release in
+  every case.
+- If the length of a wind-up is changed after it begins, the crest is moved
+  to the new release time. If that time is already past, the crest is
+  skipped and the release sound plays.
+- The sound stops within Sound's `steal_fade` when the act is broken or the
+  one who makes it reels, falls or dies.
+
+**12. Whose act it is: the slot.** The four heroes act at once, so each
+sound of a hero says whose it is.
+
+- Every sound of a hero's act and voice uses Sound's Slot placement: it
+  comes from the side of that hero's plate.
+- Whatever a hero's act leaves in the world starts from that hero's side:
+  `slot_step`, 0.3 m, to the left or right of the middle for each place
+  away from it (formula 2). With four heroes that is 0.45 m and 0.15 m to
+  each side.
+- The four ready cues differ in pitch by `ready_steps`: slot 1 is the
+  lowest, and slots 2, 3 and 4 are 3, 7 and 10 semitones above it.
+
+#### A hero's act
+
+**13. Act began.** The wind-up sound for the act's look begins at the hero's
+slot, within `sound_start_ms`, 50 ms, of the press (Input's target for
+`attack` and `quick_spell`). Nothing is drawn in the world, except the ring
+of rule 16 for an aimed burst. The plate's shape is the HUD's.
+
+**14. A reach released: the arc.** In the frame of the release the release
+sound plays and the arc is drawn in the air in front of the party.
+
+- It is drawn at the strike's true reach and across its true angle, as Hero
+  actions defines them, so that a swing teaches its own reach.
+- It is made of the cards rule 9 gives the look. They appear in order along
+  the stroke over the first half of `trace_time`, 0.15 s, and are all gone
+  at its end.
+- A card is a pale, hard-edged streak. It is not lit, it is not bright
+  (rule 49) and it throws no shadow.
+- The arc is drawn whether or not the blow lands.
+
+**15. A shot released: the arrow.** The arrow is a made thing with
+thickness and a moving shadow. It leaves from the hero's side (rule 12),
+`shot_drop`, 0.25 m, below the height of the view, and is drawn where Hits,
+damage and defence says the shot is in each frame.
+
+- In flight it carries a quiet sound of its own (`shot.flight`), placed on
+  it.
+- Spent against the world, it sticks where it struck and stays for
+  `stuck_time`, 20 s. At most `stuck_max`, 12, spent shots lie in the world;
+  the oldest is removed first, out of view where that can be done.
+- Spent against a creature, it breaks: two halves fall as pieces of rule
+  23. Nothing stays stuck in a creature (rule 6).
+
+**16. An aimed burst: the ring, then the burst.** While a hero winds up an
+act that is an aimed burst, a ring lies on the ground where it would fall
+if released now. Hero actions gives that place each frame.
+
+- The ring has the burst's true radius. It is `ring_pieces`, 12, small
+  pieces of the spell's own stuff (for `kindle`, embers) with gaps between
+  them, so that it reads as scattered matter and not as a drawn circle.
+- Where there is no ground within `ring_drop`, 3 m, under the place, the
+  pieces hang at the place itself.
+- At the release, if the spell goes off, each ring piece flares and a burst
+  of at most `burst_cards`, 8, cards of fire fills the true radius for
+  `burst_time`, 0.35 s. This is a bright effect (rule 49).
+- The ring is removed in the frame the act is released, broken or fizzles.
+
+**17. A whiff.** When Hits announces that a strike met nothing, the whiff
+sound plays in place of any hit sound: `act.whiff.light` or
+`act.whiff.heavy`, "plainly cuts air". The arc or the shot is drawn as
+always. Nothing else happens, and that absence is the sign.
+
+**18. A fizzle.** When an act is released and fizzles, a short dull cue
+(`act.fizzle`) plays at the hero's slot and the ring's pieces drop dead
+where they lie: grey, small, gone in `piece_life`. No burst, nothing
+bright. The HUD's message says the rest.
+
+**19. A broken act.** The wind-up sound stops (rule 11) and the break cue
+(`act.break`) plays at the hero's slot. It is a sound of something taken
+away, a snap and a drop in pitch, and cannot be taken for a release. The
+ring, if there was one, is removed. No arc is drawn.
+
+**20. The shield.** `ward` has four sounds: its wind-up, the firm knock when
+it is set, a ringing knock for each blow taken on it (`ward.blow`), and a
+soft set-down when the hold ends (`ward.lower`). While the shield is held
+nothing loops. A blow taken on the shield shows its edge mark hollow (rule
+29). If the hold is broken, the break cue plays in place of the set-down.
+
+**21. Ready.** When a hero's hand becomes Ready, that slot's ready cue plays
+(rule 12). Two heroes ready in one frame both sound; the four pitches are
+chosen to sit together.
+
+**22. What is left to the HUD.** A change of who is up, a change of hand, a
+refused press and a step of a hold or a recovery are the HUD's, sound and
+all. This system makes nothing for them.
+
+#### A blow on a creature
+
+**23. The hit effect.** For each receiver in Hits' "strike resolved" that
+is a creature:
+
+| The blow was | The creature | Thrown off | Sound | Its moment lasts |
+|---|---|---|---|---|
+| Glancing | No flinch | 3 pieces of its stuff, sideways | `hit.glancing`: a scrape | 80 ms |
+| Solid | Flinches (12's pose) | 6 pieces, away from the blow | `hit.solid`: a thud | 120 ms |
+| Telling | The larger flinch | 10 pieces and one card of dust | `hit.telling`: deep, with a short tail | 200 ms |
+| Turned by armour | No flinch | 4 pieces of `grit`: sparks and chips of stone | `hit.turned`: a hard knock | 80 ms |
+| Without effect (immune) | No flinch | Nothing of the creature. A flat pale puff at the place, which drops | `hit.immune`: one hollow note, used for nothing else | 120 ms |
+
+- The piece counts are `burst_pieces`. Each hit sound is layered with the
+  sound of the creature's stuff (`stuff.*`), so a blow on moss and a blow
+  on scale differ.
+- A piece flies, falls and lies. It is removed `piece_life`, 0.6 s, after
+  it was thrown.
+- A blow that fells the creature uses the row of its quality. The fall is
+  the roster's.
+- "Its moment" is how long the blow holds the eye: the time in which the
+  flinch is held and the pieces are in the air. Nothing waits on it.
+
+**24. Stuff, and no blood.** Each kind of creature names its `stuff`, one
+word on its record, and that is what a blow knocks off it.
+
+| `stuff` | First kinds | Solid pieces | Soft card |
+|---|---|---|---|
+| `scale` | `darter`, the Needlejaw | Thin dark chips | None |
+| `rag` | `slinger`, the Hedge-slinger | Scraps of cloth and straw | A puff of dust |
+| `moss` | `plodder`, the Mossback | Green clods | Damp dust |
+| `mud` | `loomer`, the Fordbeast | Wet clods | A spray of water |
+| `grit` | Any kind, when armour turns the blow | Sparks and chips of stone | None |
+
+No blood is drawn, of creatures or of heroes. Hits proposed this and it is
+decided here; the art bible has no rule on it and should gain one. A kind
+added later names a stuff from this table or adds a row.
+
+**25. Where it lands and which way it flies.** The pieces start at the place
+of the blow that Hits gives. They fly away from the one who struck, inside
+a cone of `burst_cone`, 50°, and fall under the world's own gravity. A
+glancing blow's pieces go to one side, across the line of the blow. Pieces
+do not strike anything, harm nothing and are not walked on.
+
+**26. Many blows in one frame.** A sweep through four creatures makes four
+hit effects, each at its own creature. The ear gets one: this system asks
+for the heaviest quality first, and Sound's rule 16 drops the rest inside
+the sound's `min_gap`. If the budget of rule 47 is short, each effect is cut
+to its share and none is left out.
+
+**27. Reeling, and dying.** When a creature reels, its own reel sound plays
+and its wind-up sound stops (rule 11); the pose is Creature behaviour's.
+When it dies, its death sound plays, by rank (rule 41); the fall is the
+roster's. Neither adds an effect of this system's, except the slowed moment
+rule 48 allows.
+
+**28. Numbers for harm.** An option, `harm_numbers`, Off or On, and Off at
+the start. The game is made to be read without it.
+
+- With it On, each blow that takes health from a creature shows the figure
+  on a small chip of vellum at the place of the blow, in the kit's ink.
+- The chip is interface: it appears whole, rises `num_rise`, 10 units, over
+  `num_time`, 0.7 s on the interface clock, and is gone.
+- Its lettering is the small size for a glancing blow, the standard size
+  for a solid one and the large size for a telling one.
+- Blows on one creature in one frame show as one chip with their sum
+  (formula 4). At most `num_max`, 6, chips show; the oldest goes first.
+- Harm from a condition's tick shows the same way, at the small size.
+- No chip is shown for harm to a hero. That is the plate's.
+
+#### A blow on the party
+
+**29. The edge mark.** Every blow that lands on a hero puts a mark on the
+left or the right edge of the picture, on the side the blow came from. It
+answers one question: which way do I turn?
+
+- **What it is.** A wedge of dark iron standing in from the edge, point
+  inward. It is an interface piece and stands on Interface foundation's
+  edge frame. It is not red, and nothing washes over the picture.
+- **Which side.** The side of the one who struck, by its bearing from the
+  view. A source within `ahead_dead`, 5°, of straight ahead or of straight
+  behind puts the mark on the side of the hero who was struck (the left
+  half of the row, or the right; formula 2); a blow that fell on all puts
+  one on each side. A blow with no source puts no mark.
+- **How high.** The mark's place runs down the edge as the source goes
+  round: at the top of its run for a blow from straight ahead, half way for
+  one from the side, at the foot for one from straight behind (formula 3).
+  The run is from `edge_run_top`, 140, below the frame's head to
+  `edge_run_foot`, 44, above its foot, which is clear of the messages, the
+  map corner and the corner keys.
+- **How large.** `edge_len` units long by quality: 10 for glancing, 16 for
+  solid, 24 for telling; 8 wide.
+- **Its three forms.** Plain: a blow from the front half. **Barbed**, with
+  a hook cut into each flank: a blow from further round than `behind_angle`,
+  120°. **Hollow**, an outline only: a blow that was taken on the shield or
+  turned by armour and cost no health. A mark can be barbed and hollow.
+- **How long.** It appears whole in the frame of the blow, stands for
+  `edge_hold`, 0.6 s on the interface clock, and is gone. With interface
+  motion on it is driven in `edge_punch`, 3 units, further and settles back
+  within 0.1 s; with it off it does not move.
+- **Several.** A new mark within `edge_merge`, 12 units, of one standing on
+  the same side replaces it, takes the larger size of the two and starts
+  the hold again. At most `edge_max`, 4, marks stand at once; the oldest
+  goes first.
+- The mark is shown only while the HUD is whole (HUD rule 8). It is a
+  passing piece and is added to the HUD's table of pieces under its rule 36.
+
+Hits asked for a blow from behind to sit "at the bottom edge and shaped
+differently". The barbed form is the different shape. The foot of the
+picture belongs to the plates, so "the bottom" is the foot of each side
+edge.
+
+**30. The sound of the blow.** `party.blow.glancing`, `.solid` or
+`.telling`, placed at the one who struck, so the ear has the side as well.
+A blow from further round than `behind_angle` adds `party.blow.behind`, a
+Tell, whose visible equal is the barbed mark. A blow taken on the shield
+plays `ward.blow` instead (rule 20).
+
+**31. Cries.** A hero who loses health to a blow may cry out, from that
+hero's voice set, at that hero's slot.
+
+- Of the heroes hurt by one strike, at most `cries_per_blow`, 2, cry: those
+  who lost the most, and the lower slot first where two lost the same
+  (formula 5).
+- A hero cries at most once in `cry_gap`, 1.2 s.
+- A hero who falls speaks the "fall" line and not the "hurt" line, and
+  counts as one of the `cries_per_blow`. A fall line is never held back.
+- A glancing blow draws no cry. Harm from a condition draws none.
+
+This answers Sound's question of how many cry when several are hurt in one
+frame.
+
+**32. The view kick.** A blow on the party kicks the view a little and lets
+it come back. It is the only movement of the view this system makes.
+
+| Cause | Angle, `kick_deg` | Which way |
+|---|---|---|
+| A glancing blow | 0 | |
+| A solid blow | 0.6° | Turned away from the blow's side. From dead ahead: tipped back. From behind: tipped forward |
+| A telling blow | 1.2° | The same |
+| A hero is staggered | 2.0° | The same |
+| A hero falls | 3.0° | The same; tipped forward if no blow caused it |
+| A hard landing (rule 38) | 1.5° | Tipped forward |
+
+- The view goes out in `kick_out`, 0.03 s, and comes back in `kick_back`,
+  0.15 s, on the interface clock. Of several in one frame the largest is
+  used, not their sum; a kick that begins during another replaces it if it
+  is larger (formula 6). No kick exceeds `kick_max`, 3.0°.
+- **The kick moves the picture and nothing else.** The body does not turn.
+  Every act aims from the view as it would be without the kick, and so does
+  5 Interaction. For the length of a kick the picture's middle is off the
+  true line by at most the kick's angle.
+- It is under the option `view_kick`, On or Off, On at the start. Off, the
+  view never moves for a blow.
+- Hits' push moves the body. That is not a kick and is not under this
+  option.
+
+**33. Vibration.** On a controller that can, this system asks Input and
+bindings (its rule 20) for vibration. Input applies the player's on or off
+and strength. Nothing is told by vibration alone.
+
+| Cause | Strength, 0 to 1 | Length |
+|---|---|---|
+| A glancing blow on the party | 0.2 | 0.08 s |
+| A solid blow on the party | 0.4 | 0.12 s |
+| A telling blow on the party | 0.7 | 0.18 s |
+| A hero is staggered | 0.8 | 0.25 s |
+| A hero falls | 1.0 | 0.50 s |
+| A hard landing | 0.5 | 0.15 s |
+| A hero's telling blow lands on a creature | 0.3 | 0.08 s |
+
+One runs at a time: a stronger one replaces a weaker, and a weaker one
+asked for during a stronger is dropped. Lengths are on the interface clock.
+
+**34. A hero staggered.** The stagger cue (`hero.stagger`) plays at the
+hero's slot, the view kicks (rule 32) and the controller shakes (rule 33).
+The plate reels; that is the HUD's rule 17, and it is this cue's visible
+equal. With interface motion off the plate cannot reel, so the HUD draws a
+still sign in its place: an iron cleat across the plate's upper edge for
+`plate_reel_time`. That sign is asked for here and is added to the HUD's
+rule 17.
+
+**35. The bands.** When a hero's health band becomes Hurt, one short cue
+plays at the slot (`hero.band_hurt`). When it becomes Grave, a different
+and graver one plays (`hero.band_grave`, a Tell). The plate's bitten edge
+is the visible equal of both.
+
+- Each sounds on entering the band, once. Neither is repeated while the
+  hero stays in it, and neither sounds again for a blow on that hero. Sound
+  asked whether the Grave cue repeats at each blow: it does not. The cry
+  and the plate say that the hero was struck; a cue that came back at every
+  blow would be the warning loop Sound's rule 20 rules out.
+- A hero who leaves a band and enters it again within `band_cue_gap`, 4 s,
+  does not sound it again.
+- A hero who goes from Whole to Grave in one blow sounds only the Grave
+  cue.
+
+**36. A hero falls.** The heaviest moment in a fight. In one frame:
+
+- `hero.fall` plays: Critical, and not placed, so it fills the ear. Sound
+  lowers everything ordinary under it.
+- The hero speaks the "fall" line.
+- The view kicks by the fall's angle and the controller shakes at full.
+- The world slows (rule 48).
+- The blow that did it shows its edge mark at the telling size, whatever
+  its quality.
+- The plate goes to its Down shape. That is the HUD's.
+
+Two heroes who fall in one frame make one `hero.fall`, two voices, one kick
+and one slowed moment. What follows when the last hero falls is Game
+flow's.
+
+**37. Rising, mending, and a raised attribute.**
+
+- A hero raised from Down: `hero.rise` at the slot, and the hero's "rise"
+  line. It climbs in pitch where the fall drops, and is short. It must
+  never be taken for a fall.
+- Health gained: `hero.heal`, soft, at most once in 0.5 s for a hero.
+- An attribute raised: `hero.attr_raised`, a small bright cue. It is listed
+  here, though it is no part of a fight, so that every sound of a hero's
+  state is in one list. The HUD's message is its visible equal.
+
+**38. A hard landing.** A fall that costs health (Hits' fall harm) plays
+`party.land_hard`, tips the view forward, shakes the controller and draws
+cries by rule 31. It has no side, so it puts no mark on the edge.
+
+#### Creatures' tells and voices
+
+**39. What is heard of a creature.** Creature behaviour fixed the poses and
+when each is taken. This rule gives each of them its sound, so that a
+creature can be fought when it is not in view.
+
+| It | Is heard as | Importance | Visible equal |
+|---|---|---|---|
+| Stands unaware | `<kind>.idle`, now and then | Detail | The rest pose |
+| Grows wary | `<kind>.wary`, a questioning sound | Action | The held wary pose |
+| Begins to hunt | `<kind>.hunt`, its cry | Tell | The fighting pose |
+| Begins an act | `<kind>.<act>.windup`, built by rule 11, exactly as long as the tell | Tell | The wind-up pose |
+| Locks its aim | `tell.lock`, the knock inside the wind-up | Tell | The locked pose |
+| Releases | `<kind>.<act>.release` | Action | The release pose and the trace (rule 40) |
+| Releases and meets nothing | `<kind>.<act>.whiff` in place of the release sound | Action | The longer open pose |
+| Is open | `<kind>.open`: a sag, a groan, a gasp | Tell | The open pose |
+| Reels | `<kind>.reel`; the wind-up sound stops | Action | The reeling pose |
+| Is Hurt (the roster's state) | `<kind>.hurt`, once, on entering | Action | The hurt offset |
+| Is Failing | `<kind>.failing`, a laboured breath, looping quietly | Detail | The deeper offset |
+| Gives up | `<kind>.giveup` | Detail | It turns away |
+| Dies | `<kind>.death` | Action | The fall |
+
+- Every one is placed at the creature and is in the Effects group.
+- **The open part is heard.** Creature behaviour called it "the reward";
+  it is a Tell here so that a player facing another way knows when to
+  strike. The open sound must not resemble any wind-up.
+- The lock knock is one sound for every kind, lowered in pitch by rank
+  (formula 7), so that it is learned once.
+- At most `tell_sounds_max`, 4, wind-up sounds play at once; Creature
+  behaviour's `tells_at_once` keeps the number of tells below that. The
+  nearest are kept.
+- The failing breath is a loop, and Sound's rule 20 forbids warning loops.
+  It is not a warning to the party: it is the state of the creature, at
+  Detail, quiet enough to sit under a tell, and it stops when the creature
+  dies or mends.
+- A waiting creature makes no sound that could be taken for a tell.
+
+**40. What a creature's release leaves in the world.**
+
+- **A reach.** Creature behaviour: "A reach leaves a trace of its true range
+  and angle on the ground or in the air for no more than 150 ms." The trace
+  is a fan of `fan_cards`, 5, cards of dust thrown up along the outer edge
+  of the stroke, at its true reach and across its true angle, for
+  `trace_time`. It is drawn whether or not the blow lands. This is how a
+  reach is learned by being missed.
+- **A shot.** A made thing with thickness and a moving shadow (a stone, for
+  the `sling`), with the flight sound of rule 15. Spent, it drops and lies
+  for `stuck_time`, under the same limit as arrows.
+- **A burst round the creature** (the `stamp`). A ring of dust cards at the
+  burst's true radius, in the frame it goes off, for `trace_time`.
+- A lunge leaves nothing. The body moving is the sign.
+
+These three are the only things this system draws on the ground for a
+creature.
+
+**41. Rank is heard.** The roster shows rank by size. Here it is heard:
+
+- Each kind's own sounds are made to suit its size.
+- The sounds every kind shares (`tell.lock`, `tell.crest`, the hit sounds)
+  are lowered in pitch by rank (formula 7).
+- A creature of rank `heavy_rank`, 3, or above adds `death.heavy`, the
+  weight of the fall, to its death sound.
+
+#### Conditions
+
+**42. A condition on a creature.** Nothing floats over it (rule 6). A
+condition is shown in three places.
+
+- **On its body.** Each kind of condition names how a creature wears it.
+
+  | Condition | A creature shows it by |
+  |---|---|
+  | Poisoned | A drip: `cond_fx_pieces`, 3, pale drops fall from its head as it is laid and every `cond_fx_period`, 1.5 s, after, and darken the ground where they land for 2 s |
+  | Hobbled | A limp: a held offset on its walk, as the roster's hurt states are offsets. It is also plainly slower |
+  | Dazed | Creature behaviour's dazed pose, swaying. Nothing more |
+  | A later kind | A pose, an offset or a fall of small pieces; at most 8 pieces to a creature at once, as Conditions set |
+
+- **On the read.** While the player looks at the creature, the HUD's read
+  tag carries the marks of its conditions after its name and its word: at
+  most `marks_shown`, 2, and a tally, as on a hero's plate. Conditions'
+  marks are used unchanged. This is asked of the HUD and added to its rule
+  30.
+- **By ear, when it is laid.** `cond.lay.body` or `cond.lay.mind`, with the
+  condition's own short sound (`cond.poisoned`, `cond.hobbled`,
+  `cond.dazed`) over it, placed at the creature.
+
+The limp is one more held offset for each kind that walks. It is asked of
+the roster.
+
+**43. A condition not laid.** Conditions announces why.
+
+| Why | On a creature | On a hero |
+|---|---|---|
+| `slipped` | Nothing. The glancing blow has already said it | Nothing |
+| `immune` | The flat pale puff of rule 23 at the creature, and `cond.refuse`, dull and short | `cond.refuse`, and a message from the HUD |
+| `steadied` | The same puff, and `cond.steadied`, short and firm. The read tag carries a "steadied" pin while the creature is looked at and is still steadied | `cond.steadied`, and a message from the HUD |
+
+The two messages are asked of the HUD and added to its rule 29. Conditions
+asked for a steadied mark "on the plate or above the creature for
+`bar_rest`"; a hero's plate carries no such mark, because the hero menus
+show how long a hero is still steadied and the plate has two places for
+marks, kept for what the hero bears.
+
+**44. A tick, and an end.** A condition's tick plays `cond.tick`, softer than
+any blow. On a creature the drip of rule 42 falls at once. On a hero the
+tube falls, which is the HUD's. A tick draws no cry, no knock, no kick and
+no edge mark. When a condition ends, `cond.end` plays and whatever showed it
+is removed in that frame.
+
+**45. A condition on a hero.** The plate's mark and the message are the
+HUD's. This system plays the laying cue and the condition's own sound at
+the hero's slot. They are in the Interface group and the laying cue is a
+Tell, as Conditions asked. No condition puts anything over the picture:
+Conditions decided that, and it is kept.
+
+#### The sounds
+
+**46. The list of sounds.** Sound playback and mix plays sounds by name and
+"system 31 owns which event makes which sound, at which importance". This
+is that list. A sound of a hero's act is in Effects; the cues that speak
+for a hero's plate are in Interface, so that a player may set them apart
+from the noise of the world. Limits are `max_instances` and `min_gap`;
+where none is given, Sound's defaults hold.
+
+| Name | Group | Importance | Placed | Limits | Visible equal | Rule |
+|---|---|---|---|---|---|---|
+| `act.<look>.windup`, 7 | Effects | Action | Slot | 1 to a hero | | 13 |
+| `act.<look>.release`, 7 | Effects | Action | Slot | | | 14 to 16, 20 |
+| `act.whiff.light`, `act.whiff.heavy` | Effects | Action | Slot | | | 17 |
+| `act.fizzle` | Effects | Action | Slot | | | 18 |
+| `act.break` | Interface | Tell | Slot | | The plate's broken shape | 19 |
+| `hero.ready.1` to `hero.ready.4` | Interface | Tell | Slot | 1 each | The plate's ready shape | 21 |
+| `ward.blow` | Effects | Action | Slot | 0.06 s | | 20 |
+| `ward.lower` | Effects | Detail | Slot | | | 20 |
+| `shot.flight.arrow`, `shot.flight.stone` | Effects | Detail | Placed, moving, a loop | 4 | | 15, 40 |
+| `shot.spent.arrow`, `shot.spent.stone` | Effects | Detail | Placed | 4; 0.05 s | | 15, 40 |
+| `burst.fire` | Effects | Action | Placed | 2 | | 16 |
+| `hit.glancing`, `hit.solid`, `hit.telling` | Effects | Action | Placed | 2 each; 0.06 s | | 23 |
+| `hit.turned` | Effects | Action | Placed | 2; 0.06 s | | 23 |
+| `hit.immune` | Effects | Tell | Placed | 1; 0.3 s | The pale puff | 23 |
+| `stuff.scale`, `.rag`, `.moss`, `.mud`, `.grit` | Effects | Detail | Placed | 2 each | | 23, 24 |
+| `party.blow.glancing`, `.solid`, `.telling` | Effects | Action | Placed | 3; 0.06 s | | 30 |
+| `party.blow.behind` | Effects | Tell | Placed | 1; 0.3 s | The barbed edge mark | 30 |
+| `party.land_hard` | Effects | Action | Party | 1 | | 38 |
+| `voice.<set>.hurt` | Voices | Action | Slot | Rule 31 | | 31 |
+| `voice.<set>.fall` | Voices | Tell | Slot | | The plate's Down shape | 36 |
+| `voice.<set>.rise` | Voices | Action | Slot | | | 37 |
+| `hero.stagger` | Interface | Tell | Slot | | The plate's reel, or the cleat | 34 |
+| `hero.band_hurt` | Interface | Action | Slot | `band_cue_gap` | | 35 |
+| `hero.band_grave` | Interface | Tell | Slot | `band_cue_gap` | The plate's bitten edge | 35 |
+| `hero.fall` | Interface | Critical | Flat | 1; 0.5 s | The plate's Down shape | 36 |
+| `hero.rise` | Interface | Tell | Slot | | The plate, standing again | 37 |
+| `hero.heal` | Interface | Detail | Slot | 0.5 s to a hero | | 37 |
+| `hero.attr_raised` | Interface | Action | Slot | | | 37 |
+| `<kind>.idle`, `.wary`, `.hunt`, `.open`, `.reel`, `.hurt`, `.failing`, `.giveup`, `.death` | Effects | Rule 39 | Placed | `.failing`: 2 in all | Rule 39 | 39 |
+| `<kind>.<act>.windup`, `.release`, `.whiff` | Effects | Tell, Action, Action | Placed | Wind-ups: `tell_sounds_max` in all | The wind-up pose | 39 |
+| `tell.lock` | Effects | Tell | Placed | 2; 0.05 s | The locked pose | 39 |
+| `death.heavy` | Effects | Action | Placed | 1; 0.2 s | | 41 |
+| `cond.lay.body`, `cond.lay.mind` | Effects on a creature; Interface on a hero | Action; Tell | Placed; Slot | 0.1 s | On a hero: the plate's mark | 42, 45 |
+| `cond.poisoned`, `cond.hobbled`, `cond.dazed` | As the laying cue | Detail | As the laying cue | | | 42, 45 |
+| `cond.tick`, `cond.end` | As the laying cue | Detail | As the laying cue | 0.2 s to a bearer | | 44 |
+| `cond.refuse`, `cond.steadied` | As the laying cue | Action | As the laying cue | 0.3 s | | 43 |
+
+- Every Tell and the one Critical names its visible equal, as Sound's rule
+  21 requires. Each also carries a caption key, `caption.<name>`, for 42
+  Accessibility options to use.
+- A sound that serves both a creature and a hero is defined twice, once in
+  each group, over the same recordings.
+- No sound here is bent by a slowed world (Sound's rule 8; rule 48 below).
+- Nothing in the game waits for any of these to end.
+
+#### Limits, options and time
+
+**47. Budgets.** These are *proposals* for the technical artist.
+
+- At most `fx_piece_max`, 96, thrown pieces are alive, and at most
+  `hit_fx_max`, 12, hit effects.
+- When a new effect would pass a limit, the oldest pieces of the lowest
+  thing in rule 8's list are removed first. A creature's trace, the ring of
+  an aimed burst and an edge mark are never removed for room.
+- All of this system's drawing is at most `fx_frame_ms`, 1.0 ms, in a frame
+  on the machine the game is tuned for.
+
+**48. Slowed moments.** This system is the only one that asks Game flow to
+slow the world (its rule 7), and it asks in three cases only.
+
+| Case | World speed | For, on the interface clock |
+|---|---|---|
+| A hero falls | `fall_slow`: 0.25 | 0.40 s |
+| A creature dies whose standing to the party was Dangerous or Not today | `kill_slow`: 0.35 | 0.30 s |
+| A hero's telling blow lands on a creature in its open part | `open_slow`: 0.50 | 0.10 s |
+
+- No slowed moment begins within `slow_gap`, 3.0 s, of the end of the last,
+  except a hero's fall, which always may. Formula 8 gives what this costs.
+- Under the option `slowed_moments`, On or Off, On at the start. Off, the
+  world is never slowed by this system.
+- Sounds are not bent. Sound asked whether any slow moment wants its sounds
+  bent: none does.
+- A slowed world slows every creature's tell with it, and every hero's
+  wind-up, so nothing is gained or lost in time against a tell. This is
+  Game flow's rule; it is said here because it is why slowing is allowed
+  at all.
+
+Game flow asked whether a system should be limited in how often it may
+slow the world. `slow_gap` is that limit, and it is kept here.
+
+**49. Bright effects.** A bright effect is one drawn brighter than the scene
+round it: the fire of a burst, the sparks of a turned blow, and whatever a
+later spell adds. The streak of a swing and a puff of dust are not bright.
+
+- There is no flash of the whole picture, ever.
+- At most `flash_max`, three, bright effects begin in any one second
+  (Interface foundation's figure, and the art bible's). One that would be
+  the fourth is drawn in its **dim form**: the same shape and size, no
+  brighter than the scene round it (formula 9).
+- A bright effect that would cover more than `bright_cover_max`, 25%, of
+  the picture is drawn in its dim form.
+- Under the option `bright_effects`, Full or Dimmed, Full at the start.
+  Dimmed, every bright effect is drawn in its dim form. This is the art
+  bible's "setting that reduces flashes".
+
+**50. The options.** Four belong to this system. Settings stores them.
+
+| Option | Choices | At the start | Does |
+|---|---|---|---|
+| `harm_numbers` | Off, On | Off | Rule 28 |
+| `view_kick` | On, Off | On | Rule 32 |
+| `slowed_moments` | On, Off | On | Rule 48 |
+| `bright_effects` | Full, Dimmed | Full | Rule 49 |
+
+Three options of other systems act here: interface motion (the edge mark's
+punch, rule 29, and the cleat, rule 34), vibration (rule 33) and the levels
+of the sound groups.
+
+**51. Clocks, stopping and modes.**
+
+- On the world clock: pieces, arcs, fans, rings, bursts, the drip of a
+  condition, and where a shot is drawn. They slow when the world slows.
+- On the interface clock: the edge mark, the chips of rule 28, the view
+  kick and vibration. They do not slow.
+- While the world is stopped under a panel, what is on the world clock
+  stands still and stays drawn. Edge marks and chips are removed, since the
+  HUD is not whole.
+- Under a sheet or in a staged mode nothing of this system is drawn.
+- On a change of area everything of this system is removed and its sounds
+  are stopped.
+
+**52. The account of a blow.** Hits keeps the last `account_keep` blows so
+that a player can find out why something did nothing. This system owns the
+words; 32 Hero menus and the system menu own the pages they are read on.
+
+- Each blow is one line in the reading face: who struck, with what, whom,
+  how cleanly, and what came of it. "Corm's hew struck the Mossback: a
+  telling blow. It reeled." "The Needlejaw bit Tobin: a glancing blow."
+  "Tobin's fire did not touch the Fordbeast: it cannot be dazed."
+- A line carries no figure unless `harm_numbers` is On.
+- The newest is first. A line names the reason for a blow that did nothing:
+  glancing, turned by armour, immune, steadied, out of reach.
+- It is reached while the world is stopped, in at most two steps: from the
+  system menu, and from a hero's page with only that hero's blows.
+- Until those pages exist, a plain panel off the system menu holds it.
+
+**53. The developer's overlays.** In a developer's build only, this system
+can draw over creatures what Creature behaviour asked for: each creature's
+state of mind, its act and how far through it, its reach and its sight;
+and, in a list, each blow with its figures and each announcement Sound
+made. None of it is in a release build, and none of it is counted against
+rule 6.
+
+**54. What is saved.** Nothing. The four options are Settings'. An effect in
+the air when the game is saved is not there when it is loaded.
+
+**Lenses.** `game-designer`: the wind-up sound is the centre, because
+Pillar 4's test is timing without watching the interface; every other
+choice gives way to it (rules 8 and 11), and slowing is kept rare so that
+it never becomes the rhythm (rule 48). `ux-designer`: one question per
+sign, with the edge mark answering "which way do I turn" and nothing else;
+every Tell has a still, visible equal (rule 4); the options that guard
+comfort are four and plain (rule 50). `art-director`: effects are pieces of
+the struck thing, never light or colour laid over it; no blood, no wash, no
+marks over creatures; cards are hard-edged, in keeping with the art
+bible's Effects line. `technical-artist`: fixed piece counts and one budget
+(rule 47), cards with alpha scissor or hash and no blended trails, a
+wind-up sound assembled from three parts so that no recording is stretched
+(rule 11). `sound-designer`: one list (rule 46) with every Tell's visible
+equal named; one lock knock and two crests, so that three gestures carry
+the timing for every act in the game.
+
+### States and Transitions
+
+The system as a whole follows the HUD and Game flow.
+
+| State | Entry Condition | Exit Condition | Behavior |
+|-------|-----------------|----------------|----------|
+| Showing | The world is running and the HUD is whole | The world is stopped; a sheet or a staged mode begins; the area changes | Everything in the rules above |
+| Held | The world is stopped under a panel | The world runs again (to Showing); a sheet or staged mode (to Away) | What is on the world clock stands still and stays drawn. Edge marks and chips are removed. No new effect begins |
+| Away | A sheet, a staged mode, or a change of area | The world runs again and the HUD is whole | Nothing is drawn. On a change of area everything is removed and its sounds stopped |
+
+**A wind-up sound** (one for each act in its wind-up, a hero's or a
+creature's):
+
+| State | Entry Condition | Exit Condition | Behavior |
+|-------|-----------------|----------------|----------|
+| Silent | The start; the sound has ended or been cut | "Act began" | Nothing |
+| Onset | "Act began" | `onset_used` has passed (formula 1) | The look's onset plays, at the slot or at the creature |
+| Body | The onset has ended and time is left before the crest | The crest's time comes | The rising body plays. A creature's lock knock sounds over it when the lock is announced |
+| Crest | `crest_lead` before the release | The release | The swell plays; its peak lands on the release |
+| Cut | The act is broken; its maker reels, falls or dies; the area changes | At once (to Silent) | The sound stops within `steal_fade`. A hero's break cue plays |
+
+**An edge mark** (up to `edge_max`):
+
+| State | Entry Condition | Exit Condition | Behavior |
+|-------|-----------------|----------------|----------|
+| Absent | The start; the hold has run out; the HUD is no longer whole | A blow lands on a hero while the HUD is whole | Nothing |
+| Standing | A blow lands | `edge_hold` has passed on the interface clock; or it is the oldest when a fifth is needed | Drawn whole at its place, size and form. A new blow within `edge_merge` on its side replaces it with the larger size and starts the hold again |
+
+**The view kick** (one):
+
+| State | Entry Condition | Exit Condition | Behavior |
+|-------|-----------------|----------------|----------|
+| Still | The start; a kick has come back | A cause of rule 32 with an angle above 0, and `view_kick` On | The view is as Party movement gives it |
+| Out | A kick begins | `kick_out` has passed | The view's offset goes from where it is to the kick's angle |
+| Back | The view has reached the angle | `kick_back` has passed (to Still); or a larger kick begins (to Out) | The offset returns to 0 |
+
+**The slowed moment** (one):
+
+| State | Entry Condition | Exit Condition | Behavior |
+|-------|-----------------|----------------|----------|
+| Free | The start; `slow_gap` has passed since the last ended | A case of rule 48, and `slowed_moments` On | Nothing is asked of Game flow |
+| Slowed | A case of rule 48 | Its length has passed on the interface clock | Game flow has been asked for the case's speed and length |
+| Resting | A slowed moment has ended | `slow_gap` has passed (to Free); or a hero falls (to Slowed) | A dying creature or a telling blow asks for nothing |
+
+**The ring of an aimed burst** (one for each such act in its wind-up):
+
+| State | Entry Condition | Exit Condition | Behavior |
+|-------|-----------------|----------------|----------|
+| Absent | The start | An aimed burst begins its wind-up | Nothing |
+| Following | The wind-up began | The act is released, broken or fizzles | The ring lies where the burst would fall now, at its true radius |
+| Flaring | The act is released and goes off | `burst_time` has passed | Each piece flares; the burst fills the radius |
+| Dropped | The act fizzles | `piece_life` has passed | The pieces lie grey where they were |
+
+**A thrown piece**: Flying (it was thrown), then Lying (it has come to rest),
+then removed, `piece_life` after it was thrown or sooner under rule 47.
+
+**A hero's cry**: Free, or Quiet for `cry_gap` after that hero last cried.
+**A hero's band cue**: Free, or Quiet for `band_cue_gap` after that cue
+last sounded for that hero.
+
+**The bright count**: the number of frames in the last second in which a
+bright effect began at full. Below `flash_max`, the next is full; at it,
+the next is dim.
+
+### Interactions with Other Systems
+
+Systems marked * are not yet designed; what is said of them is what this
+document needs from them.
+
+| System | Sends in | Takes out | Rule |
+|---|---|---|---|
+| 8 Hero actions | Its rule 28: act began (hero, slot, act, wind-up length), released (fizzled, whiff), broken, hero ready. Each act's `look`. A strike's reach and angle. Where an aimed burst would fall, each frame | The list of hero looks (rule 9) | 9, 11 to 22 |
+| 9 Hits, damage and defence | "Strike resolved" (for each receiver: quality, harm, went down, staggered, pushed, immune, turned; the place and the source), "whiff", "staggered". Where each shot is, each frame; when it is spent and on what. A burst going off. Harm from a fall. The last `account_keep` blows | The wording of the account. Nothing that changes an outcome | 23 to 34, 38, 52 |
+| 10 Conditions | Laid, not laid (and why), tick, ended; the family and kind | How a creature wears each kind. The sounds | 42 to 45 |
+| 12 Creature behaviour | Its rule 39: mind changed, cried, act began (`look`, tell length), aim locked, released (whiff), broken, open began and ended, gave up. A release's reach and angle | The list of creature looks (rule 10). The developer's overlay | 10, 11, 39, 40, 53 |
+| 13 Creature roster and threat reading | Hurt state changed; creature died; rank; standing to the party; the kind's `stuff` | Two asks: a `stuff` word on each kind, and a limp offset for each kind that walks | 24, 27, 41, 42, 48 |
+| 7 Heroes and party | Band changed; hero fell; hero raised; health gained; attribute raised; each hero's slot and voice set; the party's size | Nothing | 12, 31, 35 to 37 |
+| 30 HUD | Whether the HUD is whole. `marks_shown` and `plate_reel_time` | Four asks: a row for the edge marks; the cleat; marks on the read; two messages (rules 29, 34, 42, 43) | 29, 34, 42, 43 |
+| 36 Sound playback and mix | Nothing | Every definition of rule 46 and each request to play. What is heard is Sound's to decide | 46 |
+| 6 Game flow | The two clocks; the mode | Requests to slow the world | 48, 51 |
+| 1 Input and bindings | Nothing | Requests for vibration | 33 |
+| 2 Party movement and camera | The view; a source's bearing from it | The kick, as an offset laid on top of the view | 32 |
+| 5 Interaction * | Nothing | Nothing. It aims from the view without the kick | 32 |
+| 28 Settings * | The four stored options | The options and their defaults | 50 |
+| 29 Interface foundation | The edge frame; the kit's vellum, ink and text sizes; interface motion; `flash_max` | Nothing | 28, 29, 49 |
+| 4 Period rendering * | Nothing | The pieces, cards and traces to draw; cards use a hard or dithered edge | 7 |
+| 11 Spells and schools * | Each spell's `look`, and the stuff of its ring and burst | The looks it may name | 9, 16 |
+| 32 Hero menus * | Nothing | The account's lines, for a hero's page | 52 |
+| 42 Accessibility options * | Nothing | A caption key for every Tell and Critical sound; the four options; the rule that every Tell has a visible equal | 4, 46, 50 |
+
+Three joins need saying plainly.
+
+- **With the HUD, on a blow.** One blow on a hero makes five things. The
+  plate's knock and the hurt picture are the HUD's. The edge mark, the
+  sound of the blow, the cry and the kick are this system's. Both read the
+  same announcement and neither waits for the other.
+- **With Hits, on time.** Hits proposed how long each blow's moment lasts
+  (80, 120 and 200 ms). Those are lengths of pictures. No rule in Hits,
+  Hero actions or Creature behaviour waits for one of them. Hits proposed
+  them on the interface clock; they are on the world clock here, because
+  the flinch and the thrown pieces are things in the world (rule 51).
+- **With Sound, on what is heard.** This system asks; Sound decides, by
+  importance, distance and its voice budget. So the order of rule 8 is
+  kept by the importance each sound is given in rule 46, and by nothing
+  else. The plate's cues are in the Interface group, which has
+  `interface_voices`, 4, of its own; four heroes ready in one frame with a
+  band cue and a condition cue would want six. That is put to the audio
+  director in Open Questions.
+
+## Formulas
+
+Ten formulas. None of them touches health, time or aim: each places, sizes
+or limits something shown or heard.
+
+### 1. The parts of a wind-up sound
+
+The wind-up sound formula is defined as:
+
+`crest_at = max(0, windup − crest_lead)`
+`onset_used = min(onset_len, crest_at)`
+`body_len = crest_at − onset_used`
+`crest_from = max(0, crest_lead − windup)`
+
+| Variable | Type | Range | Source | Description |
+|---|---|---|---|---|
+| windup | float | 0.1–10 s | Hero actions, Creature behaviour | The length of the act's wind-up, or of the creature's tell |
+| onset_len | float | 0.04–0.15 s | this document | The length of a look's onset. Starting value 0.08 |
+| crest_lead | float | 0.08–0.25 s | this document | How long before the release the crest begins. Starting value 0.12 |
+| crest_at | float | 0–10 s | calculated | When the crest begins, counted from the act's start |
+| onset_used | float | 0–`onset_len` | calculated | How much of the onset is played |
+| body_len | float | 0–10 s | calculated | How long the body plays |
+| crest_from | float | 0–`crest_lead` | calculated | How far into the crest it is entered, when the act is shorter than the crest |
+
+**Output Range:** the three parts always add up to `windup`, and the crest's
+peak is always at `windup`.
+
+**Example:** `hew`, 1.1 s: the crest begins at 0.98 s, the onset is 0.08 s
+and the body 0.90 s.
+
+Boundaries worked: `cut`, 0.45 s: 0.08, 0.25, crest at 0.33. `stand_over`,
+0.25 s: 0.08, 0.05, crest at 0.13. `plod_smash`, tell 1.2 s: 0.08, 1.00,
+crest at 1.08. `dart_bite`, 0.5 s: 0.08, 0.30, crest at 0.38. An act of
+0.15 s: onset 0.03, no body, crest at 0.03. An act of 0.10 s: no onset, no
+body, and the crest is entered 0.02 s in.
+
+### 2. A hero's side
+
+The slot offset formula is defined as:
+
+`slot_offset = (slot − (party_size + 1) / 2) × slot_step`
+
+| Variable | Type | Range | Source | Description |
+|---|---|---|---|---|
+| slot | int | 1–4 | Heroes and party | The hero's slot; 1 is the leftmost plate |
+| party_size | int | 1–4 | Heroes and party | How many heroes are in the party |
+| slot_step | float | 0.15–0.5 m | this document | The distance between neighbours' sides. Starting value 0.3 |
+| slot_offset | float | −0.75 to 0.75 m | calculated | Where the hero's arc or shot starts, to the left (below 0) or right of the view's middle |
+
+**Output Range:** −0.45 to 0.45 m at the starting value.
+
+**Example:** four heroes: −0.45, −0.15, 0.15 and 0.45 m.
+
+Boundaries worked: three heroes: −0.3, 0 and 0.3. One hero: 0. The sign of
+`slot_offset` is also "the side of the hero who was struck" in rule 29: a
+hero at 0 puts a mark on both sides.
+
+### 3. Where an edge mark stands
+
+The edge mark formula is defined as:
+
+`edge_y = edge_run_top + (frame_h − edge_run_foot − edge_run_top) × |bearing| / 180`
+`side = right if bearing > 0, left if bearing < 0`
+`barbed = |bearing| > behind_angle`
+
+| Variable | Type | Range | Source | Description |
+|---|---|---|---|---|
+| bearing | float | −180 to 180° | Party movement, Hits | The direction of the one who struck, from the view: 0 is straight ahead, positive is to the right |
+| frame_h | float | 360–480 units | Interface foundation | The height of the edge frame. 360 on a 16:9 screen |
+| edge_run_top | float | 130–180 units | this document | The head of the run, below the frame's head. Starting value 140 |
+| edge_run_foot | float | 40–80 units | this document | The foot of the run, above the frame's foot. Starting value 44 |
+| behind_angle | float | 100–150° | this document | Past this the mark is barbed. Starting value 120 |
+| edge_y | float | 140–436 units | calculated | The height of the mark's middle, down from the frame's head |
+
+**Output Range:** from `edge_run_top` to `frame_h − edge_run_foot`. On a 16:9
+screen, 140 to 316.
+
+**Example:** a blow from 90° to the right, on a 16:9 screen: `edge_y` is
+140 + 176 × 0.5 = 228, on the right edge, plain.
+
+Boundaries worked: 0°: 140 (and the side is the struck hero's, rule 29).
+30°: 169. 120°: 257, the last plain mark. 121°: barbed. 150°: 287. 180°:
+316 (side as for 0°). On a 16:10 screen, 400 high: the run is 140 to 356
+and 90° stands at 248.
+
+### 4. The figure on a chip
+
+The chip formula is defined as:
+
+`chip_value = the sum of harm over every hit on one creature in one frame`
+`chip_size = the size that goes with the cleanest of those hits`
+
+| Variable | Type | Range | Source | Description |
+|---|---|---|---|---|
+| harm | int | 0–9,999 | Hits | The health one hit took |
+| chip_value | int | 1–9,999 | calculated | The figure shown. No chip is shown for 0 |
+| chip_size | one of three | small, standard, large | calculated | Glancing, solid, telling |
+
+**Output Range:** 1 to 9,999; a chip holds four figures.
+
+**Example:** Corm's `hew` (telling, 31) and Aldith's `cut` (solid, 9) land on
+one Mossback in one frame: one chip, "40", large.
+
+Boundaries worked: a blow turned by armour for 0: no chip. A tick of
+poison for 2: "2", small.
+
+### 5. Who cries out
+
+The cries formula is defined as:
+
+`hurt_cries = max(0, cries_per_blow − fallers)`
+`criers = the first hurt_cries heroes of H`
+
+where H is every hero in the strike who lost health, was struck solidly or
+tellingly, did not fall, and has not cried within `cry_gap`, ordered by
+health lost, most first, and by slot, lowest first, where two lost the
+same.
+
+| Variable | Type | Range | Source | Description |
+|---|---|---|---|---|
+| cries_per_blow | int | 1–4 | this document | The most voices one strike draws. Starting value 2 |
+| fallers | int | 0–4 | Heroes and party | Heroes this strike took to Down. Each speaks the "fall" line |
+| cry_gap | float | 0.5–3 s | this document | The least time between one hero's cries. Starting value 1.2 |
+| hurt_cries | int | 0–4 | calculated | How many "hurt" lines are spoken |
+
+**Output Range:** 0 to `cries_per_blow` "hurt" lines; "fall" lines are not
+limited.
+
+**Example:** `loom_stamp` falls on all four for 24, 24, 26 and 22. Tobin,
+slot 4, falls. One hurt cry is left, and Wenna, slot 3, lost the most: she
+cries and Tobin speaks his fall.
+
+Boundaries worked: all four lose 24 and none falls: Aldith and Corm, slots
+1 and 2. Three fall: three fall lines and no hurt cry. A glancing blow on
+one hero: no cry. Wenna cried 0.8 s ago: she is passed over and the next
+in order cries.
+
+### 6. The view kick
+
+The kick formula is defined as:
+
+`kick = min(kick_max, the largest kick_deg among this frame's causes)`
+`a new kick replaces a running one if kick > offset_now`
+`kick_units = kick / view_fov × frame_h`
+
+| Variable | Type | Range | Source | Description |
+|---|---|---|---|---|
+| kick_deg | float | 0–3° | this document | The angle for each cause (rule 32's table) |
+| kick_max | float | 1–5° | this document | No kick is larger. Starting value 3.0 |
+| offset_now | float | 0–`kick_max` | calculated | How far the view is off at this moment |
+| view_fov | float | 50–75° | Party movement | The angle the picture's height spans. 60 at the start |
+| frame_h | float | 360–480 units | Interface foundation | The height of the edge frame |
+| kick_units | float | 0–36 units | calculated | How far the picture moves at the kick's peak |
+
+The offset goes from `offset_now` to `kick` in a straight line over
+`kick_out`, and back to 0 in a straight line over `kick_back`.
+
+**Output Range:** 0 to 3°; at the starting field of view, 0 to 18 units.
+
+**Example:** a solid blow: 0.6°, which is 3.6 units, 7 pixels on a screen
+of 720 lines, out in 0.03 s and back in 0.15 s.
+
+Boundaries worked: telling: 7.2 units. A stagger: 12. A fall: 18, which is
+36 pixels at 720 lines. With the field of view at 50°, a fall moves 21.6
+units; at 75°, 14.4. A solid blow and a stagger in one frame: 2.0°, not
+2.6°. A solid blow 0.1 s after a stagger, with the view still 0.9° off:
+0.6 is not above 0.9, so nothing changes.
+
+### 7. Rank in the ear
+
+The rank pitch formula is defined as:
+
+`rank_pitch = max(rank_pitch_min, 1 − rank_pitch_step × (rank − 1))`
+
+| Variable | Type | Range | Source | Description |
+|---|---|---|---|---|
+| rank | int | 1–10 | Creature roster | The creature's rank |
+| rank_pitch_step | float | 0.03–0.1 | this document | How much lower each rank sounds. Starting value 0.06 |
+| rank_pitch_min | float | 0.5–0.8 | this document | The lowest a shared sound is played. Starting value 0.6 |
+| rank_pitch | float | 0.6–1.0 | calculated | The pitch at which a shared sound is asked for; 1 is as recorded |
+
+**Output Range:** 0.6 to 1.0.
+
+**Example:** the Mossback, rank 3: 0.88, a little over two semitones down.
+
+Boundaries worked: rank 1: 1.00. Rank 2: 0.94. Rank 5, the Fordbeast: 0.76,
+nearly five semitones down. Rank 8 and above: 0.60.
+
+### 8. What slowing costs
+
+The slowing formula is defined as:
+
+`time_lost = slow_length × (1 − slow_speed)`
+`slowed_share_max = slow_length_max / (slow_length_max + slow_gap)`
+
+| Variable | Type | Range | Source | Description |
+|---|---|---|---|---|
+| slow_length | float | 0.05–1.0 s | this document | The length of a slowed moment, on the interface clock |
+| slow_speed | float | 0.1–0.9 | this document | The world's speed during it |
+| slow_gap | float | 1–10 s | this document | The least time from the end of one to the start of the next. Starting value 3.0 |
+| slow_length_max | float | 0.05–1.0 s | calculated | The longest moment that `slow_gap` governs: the kill's, 0.30 |
+| time_lost | float | 0–0.9 s | calculated | How far the world falls behind the wall clock in one moment |
+| slowed_share_max | float | 0–0.5 | calculated | The largest share of play that can be slowed, falls apart |
+
+**Output Range:** `time_lost` 0.05 to 0.30 s at the starting values;
+`slowed_share_max` 9%.
+
+**Example:** a kill that mattered: 0.30 s at 0.35: the world loses 0.195 s.
+
+Boundaries worked: a fall: 0.40 × 0.75 = 0.30 s. A telling blow on an open
+creature: 0.10 × 0.50 = 0.05 s. The worst case, a kill every 3.3 s for as
+long as the fight lasts: 0.30 / 3.30 = 9% of the time is slowed. Every
+length is under Game flow's `slow_max_duration`, 1.0 s. A fall during a
+kill's moment: Game flow runs the slower of the two speeds, and this
+system's gap then counts from the later end.
+
+### 9. Whether a bright effect is drawn at full
+
+The bright formula is defined as:
+
+`full = bright_effects is Full and bright_frames < flash_max and cover ≤ bright_cover_max`
+
+| Variable | Type | Range | Source | Description |
+|---|---|---|---|---|
+| bright_frames | int | 0–60 | calculated | The number of frames in the last 1.0 s of the interface clock in which a bright effect began at full |
+| flash_max | int | 1–3 | Interface foundation | The most that may begin in a second. 3 |
+| cover | float | 0–1 | calculated | The share of the picture the effect would cover at its largest |
+| bright_cover_max | float | 0.1–0.4 | this document | Above this share an effect is dim. Starting value 0.25 |
+| full | yes or no | | calculated | Otherwise the effect is drawn in its dim form |
+
+Bright effects that begin in one frame count as one beginning, and all of
+them are drawn alike.
+
+**Output Range:** yes or no.
+
+**Example:** sparks at 0, 0.2 and 0.5 s are full. A burst of fire at 0.8 s
+is the fourth in the second and is dim. One at 1.05 s finds two beginnings
+in the second before it and is full.
+
+Boundaries worked: `kindle`, radius 2.5 m, seen as a disc facing the view
+(which overstates it): at 16 m it covers 4% of the picture; at 7 m, 19%;
+at 6 m, 25.1%, and is dim. So a burst nearer than about 6 m never flares
+at full. With the option Dimmed, nothing is full.
+
+### 10. A share of the piece budget
+
+The share formula is defined as:
+
+`given = max(1, floor(asked × min(1, room / asked_total)))`
+
+| Variable | Type | Range | Source | Description |
+|---|---|---|---|---|
+| asked | int | 3–11 | rule 23 | The pieces one hit effect asks for |
+| asked_total | int | 3–200 | calculated | The pieces all of this frame's hit effects ask for |
+| room | int | 0–96 | calculated | `fx_piece_max` less the pieces alive, after rule 47 has removed what it may |
+| given | int | 1–11 | calculated | The pieces that effect throws |
+
+**Output Range:** 1 to `asked`.
+
+**Example:** a sweep lands tellingly on four creatures while 80 pieces are
+alive and none may be removed: room is 16, forty are asked for, and each
+effect throws 4.
+
+Boundaries worked: room for all: each throws what it asked. Room 2, four
+glancing hits asking 3 each: each throws 1, which is 4, and the two oldest
+pieces alive are removed to make it. No hit effect is ever left out.
+
+### Yardstick: the smallest things at the smallest window
+
+At 720 lines a unit of the edge frame is 2 pixels.
+
+| Thing | Size | On a screen of 720 lines |
+|---|---|---|
+| The edge mark for a glancing blow | 10 by 8 units | 20 by 16 pixels |
+| The edge mark for a telling blow | 24 by 8 units | 48 by 16 pixels |
+| The kick of a solid blow | 3.6 units | 7 pixels |
+| A thrown piece 0.05 m across, at 8 m | 0.36° | 4 pixels |
+| The same piece at 2 m | 1.43° | 17 pixels |
+| A creature's fan of dust at a reach of 2.2 m, across 50° | 1.9 m wide | Across about a third of the picture from 3 m |
+
+A piece is made no smaller than `piece_size_min`, 0.05 m, so that it is at
+least 4 pixels at the far end of fighting distance.
+
+## Edge Cases
+
+**Acts and their sounds**
+
+- **If an act has no wind-up at all**: no wind-up sound is made. The release
+  sound plays in the frame of the press.
+- **If a wind-up's length changes while it runs**: the crest is moved to the
+  new release time (rule 11). The body plays for as long as that leaves.
+- **If a hero falls while winding up**: Hero actions announces the act
+  broken with the cause "hero down". The wind-up sound stops and the fall
+  plays (rule 36). The break cue is not played; the fall has said it.
+- **If two heroes release in one frame**: two release sounds, each at its
+  slot, and two arcs, each from its side. Neither is dropped.
+- **If all four heroes become ready in one frame**: four ready cues sound
+  together, at four pitches.
+- **If an act names a look that is not in rule 9 or 10**: the act's
+  definition is refused when it is loaded, and the fault names the act. No
+  fallback look is used in play.
+- **If the place an aimed burst would fall is behind a wall or out of
+  view**: the ring lies there all the same and is hidden as any thing in
+  the world would be. Nothing is drawn through a wall to show it.
+- **If the ring lies under a creature**: it lies on the ground under it.
+  Rule 6 is about what is hung on a creature; the ring belongs to a place.
+- **If an arc would pass through a wall or a creature**: it is drawn at the
+  strike's true reach and is hidden by whatever stands in front of it.
+- **If a shot leaves the world or is spent where nothing is**: it is removed
+  with no sound.
+- **If the thing a spent shot stuck in moves or is removed** (a door, a
+  crate): the shot is removed with it.
+- **If a hero's act is released while the world is slowed**: its sounds
+  play at their own speed (rule 48) and its arc runs on the world clock, so
+  the arc lasts longer on the wall clock.
+
+**Blows on creatures**
+
+- **If the creature struck is out of view**: no pieces are thrown and the
+  budget is not charged. Every sound is still asked for.
+- **If three heroes strike one creature in one frame**: three hit effects
+  at their own places on it, one hit sound (the cleanest), one chip.
+- **If a blow takes no health and was neither turned nor immune**: the
+  glancing row of rule 23, and no chip.
+- **If a blow kills**: the hit effect of its quality plays in the same
+  frame as the roster's fall begins. The pieces fly as the body drops.
+- **If a creature is struck while its last hit effect's moment has not
+  ended**: a second effect begins. Moments do not queue and do not merge.
+- **If a kind names no `stuff`**: its record is refused when it is loaded.
+
+**Blows on the party**
+
+- **If the one who struck is gone by the time the blow lands** (a stone in
+  flight after its slinger died): the bearing is taken from where the blow
+  came from, which Hits gives.
+- **If a blow has no source at all** (a fall, a condition, a trap with no
+  place): no edge mark. If a hero falls from it, the view tips forward.
+- **If the party turns while a mark stands**: the mark stays where it was
+  put. It says where the blow came from when it landed; it does not follow
+  the source round the edge.
+- **If five blows land from five directions inside `edge_hold`**: four
+  marks stand; the oldest is removed for the fifth.
+- **If two blows from one side land within `edge_merge` of each other**: one
+  mark, the larger size, with its hold started again. A plain mark and a
+  hollow one merge to a plain one; barbed is kept if either was barbed.
+- **If `view_kick` is Off**: no kick for any cause. The edge mark, the
+  sounds and vibration are unchanged.
+- **If a larger kick begins while one is coming back**: the view goes out
+  from where it is (formula 6). It never jumps.
+- **If the world is stopped while a kick is under way**: the kick finishes
+  on the interface clock. The view is never left off its line.
+- **If a blow lands on a hero in the frame a panel opens**: Game flow
+  changes mode at the start of the next frame, so the blow is shown and
+  heard in full; the mark is then removed with the HUD.
+- **If the controller is unplugged while it shakes**: that is Input's. This
+  system asks again for nothing.
+
+**Bands, falls and rising**
+
+- **If a hero falls to a condition's tick**: `hero.fall`, the fall line, the
+  kick tipped forward, the slowed moment and the vibration. No edge mark.
+- **If the last hero falls**: the fall plays as any other. What Game flow
+  does next may take the world away in the following frame; the sound
+  already asked for plays on, as Sound's rules allow.
+- **If a hero is raised and falls again at once**: each plays in full. A
+  fall is never held back by a gap.
+- **If a hero's band rises** (Grave to Hurt by healing): no band cue.
+  `hero.heal` plays.
+- **If a hero's band changes with no blow** (the health limit changed): the
+  band cue plays as for any entry, under `band_cue_gap`.
+- **If two heroes enter Grave in one frame**: two cues at two slots.
+
+**Slowed moments**
+
+- **If two cases fall in one frame** (a telling blow on an open creature
+  kills it, and it was Dangerous): one moment, the slower and longer of
+  the two.
+- **If `slowed_moments` is turned Off during a slowed moment**: that moment
+  runs out, at most 0.4 s, and no other begins.
+- **If a hero falls while the system is Resting**: the world slows. A fall
+  is the one case `slow_gap` does not hold back.
+- **If another system were to ask Game flow to slow the world**: none does.
+  If one is added later, Game flow's "slowest wins" settles it and this
+  system's gap still counts only its own moments.
+
+**Conditions**
+
+- **If a creature bears three conditions**: each shows in its own way at
+  once (it drips, limps and sways). The read carries two marks and a tally.
+- **If a creature that drips is out of view**: no drops are drawn. The tick
+  is still heard.
+- **If a condition is laid on a hero and on a creature in one frame**: two
+  laying cues, one in each group, at the slot and at the creature.
+- **If the same condition is laid again on a hero and replaces the old
+  dose**: the laying cue plays; the HUD's message says "replaced".
+
+**Limits and time**
+
+- **If a long frame swallows an effect's whole life** (an arc of 0.15 s in
+  a frame of 0.2 s): it is drawn for that one frame. Whatever begins is
+  seen at least once.
+- **If the budget is full of pieces lying on the ground**: the oldest are
+  removed first, before any piece in the air.
+- **If the area changes while effects are alive**: all are removed and their
+  sounds stopped (rule 51).
+- **If the game is loaded from a save**: nothing of this system is there.
+  A creature that was dripping drips again at its next tick.
+- **If there is no sound device, or every level is at 0**: every picture is
+  as it was. Nothing waits on a sound (Sound's rule 22).
+- **If `harm_numbers` or `bright_effects` is changed in the middle of a
+  fight**: it holds from the next blow or the next bright effect.
+- **If the window is narrower or wider than 16:9**: the edge marks stand on
+  the edge frame's own left and right edges, wherever those are, and their
+  run is measured from its head and its foot (formula 3).
+
+## Dependencies
+
+| System | Direction | Nature |
+|---|---|---|
+| 8 Hero actions | This depends on it | Hard. Every sound and trace of a hero's act is driven by its rule 28. It reads this document's list of looks |
+| 9 Hits, damage and defence | This depends on it | Hard. Hit effects, edge marks, cries and kicks are driven by "strike resolved", "whiff" and "staggered"; shots are drawn where it puts them |
+| 12 Creature behaviour | This depends on it | Hard. Creature sounds and traces are driven by its rule 39. It reads this document's list of looks |
+| 13 Creature roster and threat reading | This depends on it | Hard. Rank, standing, hurt states and death. It is asked for a `stuff` word and a limp offset on each kind |
+| 7 Heroes and party | This depends on it | Hard. Bands, falls and rising; slots and voice sets |
+| 10 Conditions | This depends on it | Hard for rules 42 to 45. Without it no condition is shown or heard |
+| 36 Sound playback and mix | This depends on it | Hard. It plays every sound this document defines, and decides what is heard |
+| 30 HUD | This depends on it | Hard for the edge mark (a place on its frame, and whether it is whole). The HUD is asked for four additions |
+| 29 Interface foundation | This depends on it | Hard for the edge frame, the chip's vellum and lettering, interface motion and `flash_max` |
+| 6 Game flow | This depends on it | Soft. The two clocks and the mode; the slowed moment. Without slowing the rest stands |
+| 2 Party movement and camera | This depends on it | Soft. The view, the bearing of a source, and a place to lay the kick |
+| 1 Input and bindings | This depends on it | Soft. Vibration only |
+| 28 Settings | This depends on it | Soft. Stores four options; this system works on their defaults without it |
+| 4 Period rendering | This depends on it | Hard, when it is designed: it draws the pieces and cards |
+| 11 Spells and schools | It depends on this | Soft. Each spell names a look and the stuff of its ring and burst |
+| 32 Hero menus | It depends on this | Soft. A hero's page shows that hero's lines of the account |
+| 42 Accessibility options | It depends on this | Hard. It builds on the four options, the caption keys and the rule that every Tell has a visible equal |
+
+The systems index lists 8, 9, 13, 30 and 36 for this system, and 42 as
+depending on it. This document finds eight more: 1, 2, 6, 7, 10, 12, 28 and
+29. The index's own question, whether this system depends on Input for
+vibration and on Game flow for slowing, is answered yes to both, softly.
+
+Both directions are stated. Hero actions, Hits, Conditions, Creature
+behaviour, the roster, Heroes and party, Party movement, Game flow, Input,
+Sound, the HUD and Interface foundation each name this system in their own
+documents; where one asked a question of it, the answer is marked there
+with this document's rule. Settings, Period rendering, Spells and schools,
+Hero menus and Accessibility options are not designed yet; what this
+document needs of each is in the Interactions table and is recorded in the
+index for when each is written.
+
+## Tuning Knobs
+
+Every figure is a first value for the combat room to correct. All are held
+in data, none in code.
+
+**Timing by ear**
+
+| Knob | Starting value | Safe range | Too high | Too low |
+|---|---|---|---|---|
+| `onset_len` | 0.08 s | 0.04–0.15 s | Short acts lose their body, and looks blur together at the start | The look cannot be told from its first instant |
+| `crest_lead` | 0.12 s | 0.08–0.25 s | The swell starts so early that it stops marking "now" | Too short to hear as a gesture; releases surprise |
+| `sound_start_ms` | 50 ms | 0–50 ms | Past 50 the press and the sound come apart. It is Input's target and may not exceed it | No harm |
+| `slot_step` | 0.3 m | 0.15–0.5 m | Arcs start outside what a body could reach | Four heroes' arcs start in one place and cannot be told apart |
+| `ready_steps` | 0, 3, 7, 10 semitones | Any four that sound well together, at least 2 apart | Wide spreads turn four cues into four unrelated sounds | Under 2 apart, neighbours cannot be told |
+
+**What an act leaves**
+
+| Knob | Starting value | Safe range | Too high | Too low |
+|---|---|---|---|---|
+| `trace_time` | 0.15 s | 0.08–0.15 s | Not allowed: Creature behaviour caps a trace at 150 ms | Under 0.08 s a reach cannot be learned from it |
+| `fan_cards` | 5 | 3–7 | Dust hides the creature's open pose | The fan does not read as an edge |
+| `shot_drop` | 0.25 m | 0.1–0.5 m | Arrows seem to come from the knees | Arrows start in the middle of the picture and hide their target |
+| `stuck_time`, `stuck_max` | 20 s, 12 | 5–60 s, 4–24 | A battlefield bristling with arrows; cost | Spent shots blink out as they land |
+| `ring_pieces` | 12 | 8–20 | Reads as a drawn circle | The radius cannot be judged |
+| `ring_drop` | 3 m | 1–6 m | The ring drops far below a ledge and misleads | Over broken ground the ring keeps jumping into the air |
+| `burst_cards`, `burst_time` | 8, 0.35 s | 4–12, 0.2–0.6 s | A wall of fire that hides the result | The spell seems to do nothing |
+
+**A blow on a creature**
+
+| Knob | Starting value | Safe range | Too high | Too low |
+|---|---|---|---|---|
+| `burst_pieces` (glancing, solid, telling, turned) | 3, 6, 10, 4 | 1–5, 3–9, 6–14, 2–6 | Confetti; the three qualities stop being told apart by eye | A solid blow looks like a miss |
+| `burst_cone` | 50° | 30–80° | Pieces fly everywhere and say nothing of direction | A thin jet, like a leak |
+| `piece_life` | 0.6 s | 0.3–1.5 s | Litter; the budget fills | Pieces vanish in the air |
+| `piece_size_min` | 0.05 m | 0.03–0.1 m | Chips the size of fists | Invisible at 8 m (yardstick) |
+| `shadow_min` | 0.15 m | 0.1–0.3 m | Even arrows lose their shadows | Every chip throws one; cost |
+| `num_time`, `num_rise`, `num_max` | 0.7 s, 10 units, 6 | 0.4–1.2 s, 4–20, 3–10 | Chips pile up over the creature | Cannot be read |
+
+**A blow on the party**
+
+| Knob | Starting value | Safe range | Too high | Too low |
+|---|---|---|---|---|
+| `edge_len` (glancing, solid, telling) | 10, 16, 24 units | 6–14, 12–20, 18–32 | Marks reach toward the middle of the picture | Glancing cannot be seen; the three cannot be told apart |
+| `edge_hold` | 0.6 s | 0.4–1.2 s | Old marks stand while new blows land; the edge is always busy | Gone before the eye gets there |
+| `edge_punch` | 3 units | 0–6 | The mark seems to stab | No harm; 0 is the still form |
+| `edge_merge` | 12 units | 8–24 | Blows from different directions collapse into one mark | One attacker makes a stack of marks |
+| `edge_max` | 4 | 2–6 | A fence of iron down each side | A second attacker is not shown |
+| `edge_run_top`, `edge_run_foot` | 140, 44 units | 130–180, 40–80 | The run is too short to tell front from behind | Marks stand over the messages, the map or the keys |
+| `ahead_dead` | 5° | 2–15° | A blow plainly from one side is marked by who was struck | A creature dead ahead flickers the mark from side to side |
+| `behind_angle` | 120° | 100–150° | Only a blow from straight behind is barbed | A blow from the flank is called "behind" |
+| `cries_per_blow` | 2 | 1–4 | A chorus at every stamp | A blow on all four sounds like a blow on one |
+| `cry_gap` | 1.2 s | 0.5–3 s | A hero being beaten goes silent | The same cry over and over |
+| `band_cue_gap` | 4 s | 2–10 s | A hero who dips into Grave twice is told once | Health hovering at the line rings the cue again and again |
+| `kick_deg` (solid, telling, stagger, fall, landing) | 0.6, 1.2, 2.0, 3.0, 1.5° | 0–1, 0.5–2, 1–3, 2–4, 0.5–2.5 | Aiming becomes a guess; queasy | A blow has no weight in the picture |
+| `kick_out`, `kick_back` | 0.03 s, 0.15 s | 0.016–0.06 s, 0.08–0.3 s | Reads as a sway, not a blow | A flicker |
+| `kick_max` | 3.0° | 1–5° | As `kick_deg` | Falls and staggers look alike |
+| Vibration (rule 33's table) | 0.2 to 1.0; 0.08 to 0.5 s | Strength 0–1; length up to 0.5 s | Numb hands; nothing stands out | Cannot be felt |
+
+**Creatures and conditions**
+
+| Knob | Starting value | Safe range | Too high | Too low |
+|---|---|---|---|---|
+| `tell_sounds_max` | 4 | 2–6 | A crowd's wind-ups turn to noise | A creature's tell is silent while another's plays |
+| `heavy_rank` | 3 | 2–5 | Only giants fall heavily | Everything falls heavily and nothing does |
+| `rank_pitch_step`, `rank_pitch_min` | 0.06, 0.6 | 0.03–0.1, 0.5–0.8 | Large creatures' shared sounds turn to mud | Rank cannot be heard |
+| `cond_fx_pieces`, `cond_fx_period` | 3, 1.5 s | 1–4, 1–3 s | A poisoned creature looks like a fountain | The drip is missed |
+
+**Limits**
+
+| Knob | Starting value | Safe range | Too high | Too low |
+|---|---|---|---|---|
+| `fx_piece_max` | 96 | 48–192 | Cost | Blows on a crowd throw one piece each |
+| `hit_fx_max` | 12 | 6–24 | Cost | Effects are cut off mid-air in a crowd |
+| `fx_frame_ms` | 1.0 ms | A *proposal* for the technical director | Cost | Nothing can be drawn |
+| `fall_slow` | Speed 0.25 for 0.40 s | 0.1–0.5; 0.2–0.6 s | The fight stops for every fall | A fall passes like any blow |
+| `kill_slow` | Speed 0.35 for 0.30 s | 0.2–0.6; 0.15–0.5 s | Every hard fight ends in treacle | No weight on the kill |
+| `open_slow` | Speed 0.50 for 0.10 s | 0.3–0.8; 0.05–0.15 s | The other three hands' timing is upset | Cannot be felt; remove it instead |
+| `slow_gap` | 3.0 s | 1–10 s | Slowing is so rare it reads as a fault | Slowing becomes the rhythm of the fight |
+| `bright_cover_max` | 0.25 | 0.1–0.4 | A near burst floods the picture | Every burst is dim |
+
+**What must hold between them**
+
+- `trace_time` ≤ 0.15 s, Creature behaviour's cap.
+- `onset_len` + `crest_lead` ≤ the shortest hero wind-up (0.25 s) and ≤
+  `tell_min` (0.4 s), so that every act in the game has an onset and a
+  whole crest. Today 0.20.
+- `edge_run_top` ≥ `edge_margin` + `msg_stack_max` + 4 (132) and ≥
+  `edge_margin` + `map_slot` + 4 (84). `edge_run_foot` ≥ `edge_margin` +
+  `min_target` + 4 (28). Today 140 and 44.
+- `kick_out` + `kick_back` < `edge_hold`: the view is still again before
+  the mark goes. Today 0.18 against 0.6.
+- Every slowed length ≤ Game flow's `slow_max_duration` (1.0 s).
+- `slowed_share_max` (formula 8) ≤ 0.10. Today 0.09.
+- `fx_piece_max` ≥ 4 × (`burst_pieces` for telling + 1): a sweep that lands
+  tellingly on four throws in full when nothing else is alive. Today 96
+  against 44.
+- `cond_fx_period` ≤ the shortest tick of any condition that drips (3 s).
+- `tell_sounds_max` ≥ `tells_at_once` (2).
+- `behind_angle` > 90°.
+- The three `edge_len` values differ by at least 4 units, and the three
+  `burst_pieces` for a clean hit by at least 2.
+
+**Knobs owned elsewhere that act here**
+
+| Knob | Owner | Effect here |
+|---|---|---|
+| `tells_at_once`, 2, and `tell_min`, 0.4 s | Creature behaviour | How many wind-up sounds there are to hear, and the shortest of them |
+| `steal_fade`, `slot_pan`, `interface_voices` | Sound playback and mix | How a cut sound ends; how far apart the slots sound; how many of the plate's cues can sound at once |
+| `slow_max_duration`, 1.0 s | Game flow | The longest slowed moment |
+| `view_fov`, 60° | Party movement | How far a kick moves the picture (formula 6) |
+| `flash_max`, 3, and interface motion | Interface foundation | The bright limit; whether the edge mark punches |
+| `marks_shown`, 2; `plate_reel_time`, 0.3 s | HUD | Marks on the read; how long the cleat lies |
+| `account_keep`, 32 | Hits, damage and defence | How many blows the account holds |
+| `bar_rest`, 6.0 s | Conditions | How long the "steadied" pin shows on the read |
+
+## Visual/Audio Requirements
+
+The rules above say what each event makes. This table is the same thing in
+one place, in the order of weight (rule 8).
+
+| Event | Seen | Heard | Priority |
+|---|---|---|---|
+| A creature begins an act | Its wind-up pose (12) | Its wind-up sound, as long as the tell; the darker crest at the end | Highest |
+| A creature's aim locks | Its locked pose (12) | The lock knock | Highest |
+| A hero falls | The plate's Down shape (30); the view kicks; the world slows; the blow's edge mark at full size | `hero.fall`; the hero's fall line | Highest |
+| A creature is open | Its open pose (12) | Its open sound | Highest |
+| A blow lands on a hero | The edge mark on the blow's side; the view kicks; the plate knocks (30) | The blow, placed at its source; a cry; from behind, one more cue | High |
+| A hero is staggered | The plate reels, or the cleat (30); the larger kick | The stagger cue | High |
+| A hero's band becomes Hurt or Grave | The plate's bitten edge (30) | The band's cue, once | High |
+| A hero is ready | The plate's ready shape (30) | That slot's ready cue | High |
+| A hero's act is broken | The plate's broken shape (30); the ring removed | The wind-up stops; the break cue | High |
+| A hero's act begins | The plate fills (30); the ring, for an aimed burst | The wind-up sound at the slot | Medium |
+| A hero's act is released | The arc, the arrow, or the burst | The release sound at the slot | Medium |
+| A blow lands on a creature | Flinch (12); pieces of its stuff by quality | The hit sound and the stuff's sound | Medium |
+| A blow is turned by armour | Sparks and grit; no flinch | A hard knock | Medium |
+| A blow has no effect | A flat pale puff that drops | One hollow note | Medium |
+| A whiff | The arc or the shot, and nothing after | The sound of cut air | Medium |
+| A creature releases | Its release pose (12); the fan of dust, the stone, or the ring of dust | Its release sound, or its whiff | Medium |
+| A creature reels, is hurt, is failing, dies | Its poses and its fall (12, 13) | Its own sounds; the heavy fall from rank 3 | Medium |
+| A kill that mattered | The roster's fall; the world slows | The death sound | Medium |
+| A condition is laid | On a creature: its drip, limp or sway. On a hero: the plate's mark (30) | The laying cue and the condition's own sound | Medium |
+| A condition is not laid | Immune or steadied: the pale puff, or a message (30) | A dull cue, or a firm one | Low |
+| A condition ticks or ends | The drip falls; the tube falls (30); the sign is removed | A soft tick; a short release | Low |
+| A shot in flight, a shot spent | The made thing and its shadow; it sticks, drops or breaks | A quiet flight sound; a small knock | Low |
+| A hero rises, mends, gains an attribute | The plate (30) | Its cue | Low |
+
+**Style, in one place.** Nothing by colour alone; no red for harm. No wash,
+flash or tint over the picture. Nothing drawn on or over a creature.
+Effects are pieces of the struck thing's own stuff, a few of them, with
+hard edges; solid pieces have thickness. No blood. Nothing fades, eases
+in or smears. A bright effect is rare, bounded and has a dim form. The
+edge mark is iron and is interface: it appears, stands and is gone.
+
+**What must be made** for the first room (four heroes, four kinds).
+
+| Kind of thing | Count | Notes |
+|---|---|---|
+| Sound definitions | 131 names | Rule 46: 30 of them Tell or above, each with a visible equal and a caption key |
+| Recordings for heroes' acts | 15 for wind-ups (7 onsets, 7 bodies, 1 crest), 7 releases, 2 whiffs, 1 fizzle, 1 break, 1 ready cue played at four pitches, 2 shield sounds | Bodies are made to be cut at any length |
+| Recordings for shots and the burst | 2 flight loops, 2 spent, 1 burst of fire | |
+| Recordings for blows | 3 hit sounds, 1 turned, 1 hollow note, 5 stuff sounds; 3 blows on the party, 1 from behind, 1 hard landing | Each with takes |
+| Recordings for a hero's state | 7 cues; 3 lines in each of 4 voice sets, the "hurt" line in at least 3 takes | The fall cue is the heaviest sound in the game |
+| Recordings for creatures | 9 for each kind (36); an onset, a body, a release and a whiff for each of 7 acts (28); 1 lock knock, 1 crest, 1 heavy fall | The roster already counts the cry of pain, the failing breath and the death sound |
+| Recordings for conditions | 9 | Two laying cues, three kinds, tick, end, refuse, steadied |
+| Streak cards for arcs | 4 sets | Light, heavy, wide, staff |
+| Made things that fly | An arrow and its two broken halves; a sling stone | With thickness; each throws a shadow |
+| The ring and the burst | An ember in three forms (lying, flared, dead); fire cards for the burst; a dim form of the burst | |
+| Pieces | 2 shapes for each of 5 stuffs (10 small solids); 3 soft cards (dust, damp dust, spray); the pale puff; a dim form of the sparks | The pale puff must not look like dust |
+| For conditions on a creature | A drop and the dark spot it leaves | The limp is the roster's: one more held offset for each kind that walks |
+| The edge mark | 4 forms (plain, barbed, hollow, barbed and hollow) at 3 sizes | A piece for Interface foundation's kit |
+| The chip for a figure | 1 | Vellum, from the kit |
+
+That is about 150 recordings before takes, 4 sets of cards, 4 flying
+things, some 20 small pieces and cards, and 2 interface pieces.
+
+> **📌 Asset Spec**: Visual/Audio requirements are defined. After the art
+> bible is approved, run
+> `/asset-spec system:combat-presentation-and-feedback` to produce
+> per-asset visual descriptions, dimensions and generation prompts from
+> this section. The sound list goes to `/team-audio` as it stands.
+
+## Game Feel
+
+This system is where the fight's feel is made. The figures below are first
+values for the combat room.
+
+### Feel Reference
+
+The plain, heavy, legible hit of *King's Field* and *Vagrant Story*: a
+sound you could fight by and one or two things flying. The creak, the
+pause and the slam of a great creature's blow in *Shadow of the Colossus*:
+weight told by how long the warning is, not by how much is on screen.
+
+Not the reference: numbers fountaining off a monster, hit-stop on every
+strike, a red vignette when hurt, or the camera shake of a modern action
+game. Each of those shouts over the thing this game asks the player to
+listen for.
+
+### Input Responsiveness
+
+| Action | Max Input-to-Response Latency (ms) | Frame Budget (at 60fps) | Notes |
+|---|---|---|---|
+| A press of `attack` or `quick_spell` to the onset of the wind-up sound | 50 | 3 | Input's target; `sound_start_ms`. The plate's first fill is the HUD's, under the same figure |
+| The release to its sound and the first card of its arc | 16 | 1 | In the frame Hero actions announces it |
+| "Strike resolved" to the hit effect and the hit sound asked | 16 | 1 | The flinch is Creature behaviour's, in the same frame |
+| A blow on a hero to the edge mark standing and the kick under way | 16 | 1 | The mark is whole in its first frame |
+| A creature's tell beginning to its wind-up sound asked | 16 | 1 | The sound device's own delay is Sound's |
+| The view turning to the ring lying in its new place | 16 | 1 | The ring never trails the view |
+| A change of an option to its effect | The next event | | Nothing in the air is redrawn |
+
+### Animation Feel Targets
+
+Frames are at 60 to the second.
+
+| Animation | Startup Frames | Active Frames | Recovery Frames | Feel Goal | Notes |
+|---|---|---|---|---|---|
+| The arc of a swing | 0 | 9 | 0 | A stroke already made | Cards arrive in order over the first 4 or 5 frames; all go at once |
+| A creature's fan of dust | 0 | 9 | 0 | The edge of where it reached | Whole in its first frame |
+| Thrown pieces | 0 | About 20 in the air | To frame 36, lying | They are heavy: they fall fast and stop | No bounce worth the name |
+| The burst of fire | 0 | 21 | 0 | A cough of flame, not a glow | Ring pieces flare for 2 frames |
+| The edge mark | 0 | 36 | 0 | Iron driven into the frame | With motion on, 6 frames of punch at the start |
+| The view kick | 2 out | 0 | 9 back | A jolt, not a sway | Straight lines out and back; no overshoot |
+| The chip | 0 | 42 | 0 | A note pinned up and taken down | Rises 10 units over its life |
+| The crest of a wind-up sound | 7 before the release | | | "Now" | Its peak is the release frame |
+
+### Impact Moments
+
+| Impact Type | Duration (ms) | Effect Description | Configurable? |
+|---|---|---|---|
+| A glancing blow on a creature | 80 | 3 pieces to the side; a scrape | No |
+| A solid blow on a creature | 120 | Flinch; 6 pieces; a thud | No |
+| A telling blow on a creature | 200 | The larger flinch; 10 pieces and dust; a deep sound with a tail. On an open creature the world runs at half speed for 100 ms | `slowed_moments` |
+| A blow turned by armour | 80 | Sparks and grit; a hard knock | `bright_effects` |
+| A blow with no effect | 120 | A pale puff that drops; the hollow note | No |
+| A solid or telling blow on the party | 180, and the mark stands 600 | The edge mark; a kick of 0.6° or 1.2°; the blow's sound; a cry; a shake of the controller | `view_kick`; vibration |
+| A hero staggered | 300 | The plate reels; a kick of 2.0°; the stagger cue | `view_kick`; interface motion |
+| A hero falls | 400 | `hero.fall` over a lowered mix; the fall line; a kick of 3.0°; the world at a quarter speed | `view_kick`; `slowed_moments` |
+| A kill that mattered | 300 | The death sound with the heavy fall; the world at about a third speed | `slowed_moments` |
+| A burst of fire | 350 | The ring flares; up to 8 cards fill the radius | `bright_effects` |
+
+### Weight and Responsiveness Profile
+
+- **Weight**: carried by sound first and by the length of the warning
+  second. A heavy act has a long, low wind-up and a release with a tail; a
+  light one is short and dry. The picture adds a few pieces that fall fast.
+- **Player control**: never taken. The kick moves the picture and not the
+  aim; a slowed moment lasts at most 0.4 s and slows both sides alike.
+- **Snap quality**: everything is whole in its first frame. There is no
+  easing in and no fading out anywhere in this system.
+- **Acceleration model**: none. The only thing that moves on a curve is
+  what the world's gravity moves.
+- **Failure texture**: every way an act can come to nothing has its own
+  sign, and they are five different signs. A whiff is cut air and then
+  nothing. A glancing blow is a scrape and three chips to the side. A
+  turned blow is a knock and sparks. A blow with no effect is one hollow
+  note and a puff that drops. A broken act is a snap and a fall in pitch
+  before anything was thrown. A tester who says "it just didn't work" has
+  found a fault in this system.
+
+### Feel Acceptance Criteria
+
+These are judged in the combat room, by people, and are not automated.
+
+- [ ] After about 15 minutes, at least 4 of 5 testers release Corm's `hew`
+  inside a creature's open part in 6 tries out of 10 while looking at the
+  creature and not at the plates. Where they look is noted by an observer.
+  This is the concept's own test.
+- [ ] With the creature out of view, at least 4 of 5 testers can say, by
+  ear alone, that it has begun an act, when its aim locked and when it
+  became open.
+- [ ] With the plates covered, at least 4 of 5 testers can say which hero's
+  act is winding up, from the side its sound comes from.
+- [ ] With the sound off, at least 4 of 5 testers can say which way a blow
+  came from, and who was struck, after a single blow.
+- [ ] Shown single blows at 4 m with the sound off, testers tell glancing,
+  solid and telling apart at least 8 times in 10.
+- [ ] Each of the five failures above is named correctly by at least 4 of 5
+  testers the second time they meet it. Nobody says "it just didn't work".
+- [ ] Nobody reports the kick or a slowed moment as making them lose their
+  aim or their place. If 2 of 5 testers turn `view_kick` off unasked, its
+  starting value becomes Off.
+- [ ] A hero's fall is named by every tester as the heaviest moment of the
+  fight, and nobody mistakes a rise for a fall.
+
+## UI Requirements
+
+This system puts two pieces on the picture, four rows on the options
+screen and one list on a page. It takes no input of its own.
+
+| What | Where | Rules |
+|---|---|---|
+| The edge mark | The left and right edges of the edge frame, in the run of rule 29. A passing piece; a row in the HUD's table of pieces | 29 |
+| The chip with a figure | In the world's picture, at the place of a blow, drawn as interface. Only with `harm_numbers` On | 28 |
+| Four options | The options screen, under a heading of their own, "The fight". Each row has a name and one line that says what it does | 50 |
+| The account of a blow | A page off the system menu, and a hero's page in the hero menus | 52 |
+
+**Words.** Every word is a text key.
+
+- `ui.options.harm_numbers`, `.view_kick`, `.slowed_moments` and
+  `.bright_effects`, each with a `.desc`. First wording: "Figures for
+  harm", "The view is jolted by a blow", "The world slows at great
+  moments", "Bright effects: full or dimmed".
+- `ui.account.*`: the sentence shapes of rule 52 and one short reason for
+  each way a blow can come to nothing (`glancing`, `turned`, `immune`,
+  `steadied`, `out_of_reach`).
+- `caption.<name>` for each of the 30 sounds that are Tell or above, for
+  42 Accessibility options. First wording is plain and names the source:
+  "The Mossback draws back", "Corm is ready", "Struck from behind".
+- A line of the account is set in the reading face at the player's text
+  size and may wrap.
+
+**What it guards for the player.**
+
+- Nothing is told by colour, by sound or by movement alone (rule 4).
+- No flash of the whole picture; at most three bright effects begin in a
+  second; one option dims them all (rule 49).
+- The view's kick and the slowed moment can each be turned off (rule 50).
+- With interface motion off, nothing of this system's interface moves.
+- Vibration follows Input's on or off and strength, and carries no meaning
+  that is not also seen and heard.
+
+> **📌 UX Flag — Combat presentation and feedback**: this system has UI
+> requirements. In Phase 4 (Pre-Production), run `/ux-design` for the
+> account of a blow and for the four option rows **before** writing epics,
+> and carry the edge mark into `design/ux/hud.md` with the HUD's own
+> pieces. Stories that reference UI should cite `design/ux/[screen].md`,
+> not this document directly.
+
+## Cross-References
+
+| This Document References | Target GDD | Specific Element Referenced | Nature |
+|---|---|---|---|
+| What a hero's act announces, and each act's `look` | `design/gdd/hero-actions.md` | Rule 28; the `look` field of rule 6; the eight first acts and their lengths; its Visual/Audio table | Data dependency |
+| What a blow did | `design/gdd/hits-damage-and-defence.md` | "Strike resolved", "whiff" and "staggered"; quality; where a shot is; fall harm | Data dependency |
+| How long each blow's moment lasts | `design/gdd/hits-damage-and-defence.md` | The impact moments it proposed, taken up in rule 23 | Rule dependency |
+| The account of a blow | `design/gdd/hits-damage-and-defence.md` | Rule 25; `account_keep` | Ownership handoff |
+| What a condition did | `design/gdd/conditions.md` | Laid, not laid, tick, ended; the families; `bar_rest`; the marks | Data dependency |
+| A creature's conditions "as marks above the creature" | `design/gdd/conditions.md` | Its Visual/Audio table | Rule dependency: changed by rule 42 |
+| What a creature announces | `design/gdd/creature-behaviour.md` | Rule 39; `tells_at_once`; `tell_min`; the 150 ms cap on a trace; the poses it lists | Data dependency |
+| Nothing on or over a creature | `design/gdd/creature-roster-and-threat-reading.md` | Its Visual/Audio rule; rank; standing; the hurt states; the death fall | Rule dependency |
+| A hero's bands, fall and rise | `design/gdd/heroes-and-party.md` | The health band; slots; voice sets | Data dependency |
+| A place on the picture, and four additions | `design/gdd/hud.md` | Rule 4's table; rules 8, 17, 29, 30 and 36; `marks_shown`; `plate_reel_time` | Ownership handoff |
+| How a sound is defined and played | `design/gdd/sound-playback-and-mix.md` | Groups, importance and placement; rules 8, 16, 17, 20, 21 and 22; `steal_fade` | Rule dependency |
+| Slowing the world | `design/gdd/game-flow.md` | Rule 7; the two clocks; `slow_max_duration` | Rule dependency |
+| Vibration, and the 50 ms target | `design/gdd/input-and-bindings.md` | Rule 20; the response target for `attack` and `quick_spell` | Rule dependency |
+| The view | `design/gdd/party-movement-and-camera.md` | Rule 19; `view_fov`; "any shake of the view is system 31's" | Ownership handoff |
+| The edge frame, the kit, motion and flashes | `design/gdd/interface-foundation.md` | The edge frame; the kit's vellum and text sizes; interface motion; `flash_max` | Rule dependency |
+| Poses, feedback and effects | `design/art/art-bible.md` | Section 5's poses; "no combat grade, no red wash and no markers in the world"; the Effects line; the amendment of 2026-12-10 | Rule dependency |
+| The pillars and the combat room's test | `design/gdd/game-concept.md` | Pillars 2, 4 and 5; the go/no-go on timing against tells | Rule dependency |
+
+## Acceptance Criteria
+
+Each criterion names its rule and its type. **Logic** and **Integration**
+are automated, with the other systems' announcements played in by hand and
+what this system asks of Sound, Game flow, Input and the drawing layer
+caught and read. **Visual** and **UI** need a retained screenshot in
+`production/qa/evidence/` and a lead's sign-off.
+
+- [ ] **AC-01** (rule 1, Integration) **GIVEN** a whole fight in the combat
+  room **WHEN** every request to slow the world and every request for
+  vibration is recorded **THEN** each one was made by this system.
+- [ ] **AC-02** (rule 2, Integration) **GIVEN** one fight played from the
+  same inputs twice, the second time with this system switched off
+  **WHEN** Hits' record of every blow is compared **THEN** the two records
+  are the same, blow for blow.
+- [ ] **AC-03** (rule 3, Integration) **GIVEN** "strike resolved" for a
+  solid blow in a frame **WHEN** that frame is drawn **THEN** six pieces
+  exist at full size in it and the hit sound was asked for in it.
+- [ ] **AC-04** (rule 4, Logic) **GIVEN** the list of rule 46 **WHEN** each
+  definition of importance Tell or above is read **THEN** there are 30,
+  and each names a visible equal and a caption key.
+- [ ] **AC-05** (rule 4, Visual) **GIVEN** one picture of each sign in rule
+  4's table, turned to grey **WHEN** a lead looks at them **THEN** each
+  still says what it says in colour.
+- [ ] **AC-06** (rule 5, Visual) **GIVEN** each of the eight first acts
+  **WHEN** it is wound up and released **THEN** no hand, weapon, body or
+  shadow of the party is in any frame.
+- [ ] **AC-07** (rule 6, Integration) **GIVEN** a release build with
+  `harm_numbers` Off and a creature that is hurt, poisoned, hobbled, dazed
+  and looked at **WHEN** what this system draws is listed **THEN** no
+  interface piece, bar, ring, number, mark or outline is placed from that
+  creature's position.
+- [ ] **AC-08** (rule 7, Visual) **GIVEN** each effect of rules 14 to 16,
+  23 and 40 **WHEN** a picture of it is taken **THEN** its cards have hard
+  or dithered edges, nothing glows or smears, and a solid piece seen
+  edge-on has thickness.
+- [ ] **AC-09** (rule 7, Logic) **GIVEN** an arrow 0.7 m long and a chip
+  0.05 m across **WHEN** each is made **THEN** the arrow throws a shadow
+  and the chip, under `shadow_min`, does not.
+- [ ] **AC-10** (rule 8, Logic) **GIVEN** rule 8's list and rule 46
+  **WHEN** the importance of any two events' sounds is compared **THEN**
+  the event higher in the list never has the lower importance.
+- [ ] **AC-11** (rule 9, Logic) **GIVEN** the eight first acts **WHEN** each
+  one's `look` is read **THEN** it is the one rule 9 names for it.
+- [ ] **AC-12** (rule 10, Logic) **GIVEN** the four first kinds **WHEN**
+  their seven acts' looks are read **THEN** each is in rule 10's table and
+  no kind has two acts with one look.
+- [ ] **AC-13** (rules 9 and 10, Logic) **GIVEN** an act whose `look` is
+  "lunge", which is in neither table **WHEN** it is loaded **THEN** it is
+  refused and the fault names the act.
+- [ ] **AC-14** (rule 11, formula 1, Logic) **GIVEN** wind-ups of 1.1,
+  0.45, 0.25, 0.15 and 0.10 s **WHEN** each sound is put together **THEN**
+  onset, body and the crest's start are 0.08, 0.90, 0.98; 0.08, 0.25,
+  0.33; 0.08, 0.05, 0.13; 0.03, 0, 0.03; and 0, 0, 0 with the crest
+  entered 0.02 s in.
+- [ ] **AC-15** (rule 11, Integration) **GIVEN** `plod_smash` with a tell
+  of 1.2 s **WHEN** it plays through and its lock is announced **THEN**
+  `tell.lock` is asked for in the lock's frame, the creature's crest
+  begins at 1.08 s and the release sound is asked for at 1.2 s.
+- [ ] **AC-16** (rule 11, Integration) **GIVEN** a hero's wind-up of 1.1 s
+  broken at 0.6 s **WHEN** the break is announced **THEN** the wind-up
+  sound is stopped in that frame and no crest is ever asked for.
+- [ ] **AC-17** (rule 11, Logic) **GIVEN** a wind-up of 1.0 s that at 0.5 s
+  becomes 1.4 s, and another that at 0.5 s becomes 0.55 s **WHEN** each is
+  put together again **THEN** the first crest begins at 1.28 s and the
+  second is skipped.
+- [ ] **AC-18** (rule 12, formula 2, Logic) **GIVEN** parties of four,
+  three and one **WHEN** each hero's side is worked out **THEN** it is
+  −0.45, −0.15, 0.15, 0.45; −0.3, 0, 0.3; and 0 m.
+- [ ] **AC-19** (rule 12, Integration) **GIVEN** Wenna in slot 3 of four
+  **WHEN** she looses an arrow **THEN** her sounds are asked for with Slot
+  placement and slot 3, and the arrow starts 0.15 m right of the view's
+  middle and 0.25 m below it.
+- [ ] **AC-20** (rules 12 and 21, Integration) **GIVEN** Aldith and Tobin
+  become ready in one frame **WHEN** the cues are asked for **THEN** both
+  are, at slots 1 and 4, ten semitones apart.
+- [ ] **AC-21** (rule 13, Integration) **GIVEN** Corm is ready **WHEN**
+  `attack` is pressed **THEN** `act.swing_heavy.windup` is asked for at
+  slot 2 within 50 ms, and this system draws nothing in the world.
+- [ ] **AC-22** (rule 14, Integration) **GIVEN** `sweep` is released
+  **WHEN** its arc is drawn **THEN** it has 5 cards, every card lies at the
+  strike's reach inside the strike's angle, the last has appeared by 0.075
+  s and none is left after 0.15 s, whether or not the blow landed.
+- [ ] **AC-23** (rule 15, Integration) **GIVEN** thirteen arrows spent
+  against a wall inside 20 s, and one against a creature **WHEN** each is
+  spent **THEN** twelve are stuck and the first is gone; the one that
+  struck the creature became two pieces and nothing is fixed to the
+  creature.
+- [ ] **AC-24** (rule 16, Integration) **GIVEN** Tobin winds up `kindle`
+  while the view turns **WHEN** each frame is drawn **THEN** twelve ring
+  pieces lie on a circle of 2.5 m round the place Hero actions gives for
+  that frame, and they are removed in the frame of the release.
+- [ ] **AC-25** (rule 16, Visual) **GIVEN** the ring on the ground and the
+  burst going off **WHEN** pictures are taken **THEN** the ring reads as
+  scattered embers and not as a drawn circle, and the burst as a few cards
+  of fire that fill the ring.
+- [ ] **AC-26** (rule 17, Integration) **GIVEN** `hew` released at nothing
+  **WHEN** Hits announces the whiff **THEN** `act.whiff.heavy` is asked
+  for, no hit sound is, and the arc was drawn.
+- [ ] **AC-27** (rule 18, Integration) **GIVEN** `kindle` fizzles **WHEN**
+  it is released **THEN** `act.fizzle` is asked for at slot 4, the ring
+  pieces lie grey for `piece_life`, no burst is drawn and the bright count
+  is unchanged.
+- [ ] **AC-28** (rule 19, Integration) **GIVEN** a wind-up broken by a
+  blow, and another broken because the hero fell **WHEN** each is
+  announced **THEN** the first asks for `act.break` and the second does
+  not; neither draws an arc.
+- [ ] **AC-29** (rule 20, Integration) **GIVEN** `stand_over` held for its
+  3.0 s with one blow taken on it **WHEN** the sounds asked for are listed
+  **THEN** they are the wind-up, the set, `ward.blow` once and
+  `ward.lower`, with no loop; and the blow's edge mark is hollow.
+- [ ] **AC-30** (rule 22, Integration) **GIVEN** the hero who is up
+  changes, a press is refused and a hold steps down **WHEN** this system's
+  requests are listed **THEN** there are none.
+- [ ] **AC-31** (rule 23, Integration) **GIVEN** one blow of each kind on a
+  Mossback: glancing, solid, telling, turned, without effect **WHEN** each
+  is resolved **THEN** the pieces thrown are 3, 6, 10 and a card of dust,
+  4 of `grit`, and none with the pale puff; and the sounds are
+  `hit.glancing`, `hit.solid`, `hit.telling`, `hit.turned` and
+  `hit.immune`, the first three with `stuff.moss`.
+- [ ] **AC-32** (rule 23, Visual) **GIVEN** pictures of a glancing, a solid
+  and a telling blow on each of the four kinds at 4 m **WHEN** a lead looks
+  at them **THEN** the three can be told apart on every kind.
+- [ ] **AC-33** (rule 24, Logic) **GIVEN** the four first kinds **WHEN**
+  each one's `stuff` is read **THEN** it is `scale`, `rag`, `moss` and
+  `mud`; and a kind with none is refused when loaded.
+- [ ] **AC-34** (rule 24, Visual) **GIVEN** a telling blow on each kind
+  **WHEN** a picture is taken **THEN** what flies is that kind's stuff and
+  nothing in the picture reads as blood.
+- [ ] **AC-35** (rule 25, Integration) **GIVEN** a solid blow from due
+  south of a creature **WHEN** its pieces are thrown **THEN** each starts
+  at the blow's place and leaves within 25° of due north; a glancing
+  blow's leave within 25° of east or west.
+- [ ] **AC-36** (rule 26, formula 10, Logic) **GIVEN** room for 16 pieces
+  and four effects asking 10 each; and room for 2 and four asking 3 each
+  **WHEN** shares are given **THEN** each gets 4; and each gets 1, with
+  the two oldest pieces alive removed.
+- [ ] **AC-37** (rule 26, Integration) **GIVEN** a sweep that lands on four
+  creatures, tellingly on one **WHEN** it is resolved **THEN** four hit
+  effects begin, each at its creature, and `hit.telling` is the first hit
+  sound asked for.
+- [ ] **AC-38** (rules 27 and 41, Integration) **GIVEN** a Mossback that
+  reels in mid-tell and then dies, and a Needlejaw that dies **WHEN** each
+  is announced **THEN** the Mossback's wind-up sound stops and
+  `plodder.reel` is asked for; its death asks for `plodder.death` and
+  `death.heavy`; the Needlejaw's asks for `darter.death` alone.
+- [ ] **AC-39** (rule 28, formula 4, Logic) **GIVEN** `harm_numbers` On and
+  a telling 31 and a solid 9 on one creature in one frame; a turned blow
+  for 0; a tick for 2 **WHEN** chips are made **THEN** they are "40" large;
+  none; and "2" small.
+- [ ] **AC-40** (rule 28, UI) **GIVEN** `harm_numbers` On, then Off **WHEN**
+  a creature is struck seven times in half a second, and a hero once
+  **THEN** with it On six chips show, in ink on vellum, and none for the
+  hero; with it Off none shows at all.
+- [ ] **AC-41** (rule 29, formula 3, Logic) **GIVEN** a 16:9 frame and
+  blows from 30°, 90°, 120°, 121° and 150° to the right, and 90° to the
+  left **WHEN** each mark is placed **THEN** the heights are 169, 228, 257,
+  258 and 287 on the right edge, the last two barbed, and 228 on the left
+  edge; and on a frame 400 high, 90° stands at 248.
+- [ ] **AC-42** (rule 29, Logic) **GIVEN** a blow from 2° on Aldith in slot
+  1 of four, one from 178° on Tobin in slot 4, one from 0° on all four,
+  and harm from a fall **WHEN** marks are placed **THEN** they stand on the
+  left at 142; on the right at 314, barbed; one on each side at 140; and
+  nowhere.
+- [ ] **AC-43** (rule 29, UI) **GIVEN** plain, barbed, hollow and barbed
+  hollow marks at the three sizes, with the messages full, the map drawn
+  and both corners' keys shown **WHEN** a picture is taken **THEN** every
+  mark is dark iron and not red, none touches a message, the map or a key,
+  and none is within the clear middle.
+- [ ] **AC-44** (rule 29, Integration) **GIVEN** blows on the party
+  **WHEN** the world is slowed, two land 8 units apart on one side, five
+  land far apart, interface motion is off, and a panel opens **THEN** a
+  mark stands 0.6 s of the interface clock; the two make one mark of the
+  larger size; four stand and the first is gone; no mark moves; and all
+  are removed with the HUD.
+- [ ] **AC-45** (rule 30, Integration) **GIVEN** a solid blow from 40° and
+  one from 150°, and one taken on the shield **WHEN** each lands **THEN**
+  `party.blow.solid` is asked for at the striker's place; the second adds
+  `party.blow.behind`; the third asks for `ward.blow` and no blow sound.
+- [ ] **AC-46** (rule 31, formula 5, Logic) **GIVEN** a strike on all four
+  for 24, 24, 26 and 22 in which Tobin falls; one for 24 each with no
+  fall; one in which three fall; and a glancing blow **WHEN** the criers
+  are chosen **THEN** they are Wenna, with Tobin's fall line; Aldith and
+  Corm; nobody, with three fall lines; and nobody.
+- [ ] **AC-47** (rule 31, Logic) **GIVEN** Wenna cried 0.8 s ago **WHEN** a
+  strike hurts her most and Corm next **THEN** Corm cries and she does not.
+- [ ] **AC-48** (rule 32, formula 6, Logic) **GIVEN** a solid blow; a solid
+  blow and a stagger in one frame; a solid blow while the view is still
+  0.9° off; and a cause of 4° **WHEN** each kick is worked out **THEN** it
+  is 0.6°, or 3.6 units; 2.0°; no change; and 3.0°.
+- [ ] **AC-49** (rule 32, Integration) **GIVEN** `kindle` released at the
+  peak of a 3.0° kick, and the same release with `view_kick` Off **WHEN**
+  where it falls is read **THEN** the two places are the same, the body's
+  facing never changed, and with the option Off the view's offset was 0
+  throughout.
+- [ ] **AC-50** (rule 33, Integration) **GIVEN** a telling blow on the
+  party and, 0.05 s later, a glancing one, then a fall **WHEN** the
+  requests to Input are listed **THEN** 0.7 for 0.18 s is asked, the
+  glancing one's 0.2 is not, and 1.0 for 0.5 s replaces what is running.
+- [ ] **AC-51** (rule 34, Integration) **GIVEN** a hero staggered with no
+  act in hand **WHEN** it is announced **THEN** `hero.stagger` is asked for
+  at the slot and the view kicks 2.0°; the cleat with motion off is the
+  HUD's criterion.
+- [ ] **AC-52** (rule 35, Integration) **GIVEN** a hero who goes Whole to
+  Hurt, is struck twice more in Hurt, goes to Grave, is struck in Grave,
+  is mended to Hurt and falls back to Grave 2 s later; and another who
+  goes Whole to Grave in one blow **WHEN** the cues are listed **THEN**
+  the first makes `hero.band_hurt` once and `hero.band_grave` once; the
+  second makes `hero.band_grave` alone.
+- [ ] **AC-53** (rule 36, Integration) **GIVEN** a glancing blow fells
+  Tobin, and another strike fells two heroes in one frame **WHEN** each
+  is announced **THEN** in that frame `hero.fall` is asked for once, Flat
+  and Critical; each fallen hero's fall line is asked for; the view kicks
+  3.0°; Game flow is asked for 0.25 for 0.40 s; Input for 1.0 for 0.5 s;
+  and the blow's edge mark is 24 long.
+- [ ] **AC-54** (rule 37, Integration) **GIVEN** a hero is raised, then
+  mended three times in 0.4 s, then gains an attribute **WHEN** the cues
+  are listed **THEN** they are `hero.rise` and the rise line, `hero.heal`
+  once, and `hero.attr_raised`.
+- [ ] **AC-55** (rule 38, Integration) **GIVEN** a fall that costs the
+  party health **WHEN** it lands **THEN** `party.land_hard` is asked for,
+  the view tips forward 1.5°, and no edge mark is made.
+- [ ] **AC-56** (rule 39, Integration) **GIVEN** a Mossback played through
+  unaware, wary, hunting, a whole `plod_smash` that misses, open, hurt,
+  failing, giving up **WHEN** the sounds are listed **THEN** each row of
+  rule 39's table was asked for once, at the creature's place, at the
+  importance given; the whiff replaced the release; and the failing loop
+  stopped when the state ended.
+- [ ] **AC-57** (rule 39, Integration) **GIVEN** six creatures made to
+  begin tells in one frame **WHEN** their wind-up sounds are asked for
+  **THEN** at most four play, and they are the four nearest.
+- [ ] **AC-58** (rule 40, Integration) **GIVEN** `plod_smash` released at
+  nothing, `sling_shot` released, and `loom_stamp` going off **WHEN** each
+  is drawn **THEN** a fan of 5 dust cards lies along an arc 2.2 m out and
+  50° wide for no more than 0.15 s; a stone with a shadow is drawn where
+  Hits puts it; and a ring of dust lies at the burst's radius.
+- [ ] **AC-59** (rule 41, formula 7, Logic) **GIVEN** ranks 1, 2, 3, 5 and
+  8 **WHEN** the shared sounds' pitch is worked out **THEN** it is 1.00,
+  0.94, 0.88, 0.76 and 0.60.
+- [ ] **AC-60** (rule 42, Integration) **GIVEN** a Mossback that is
+  poisoned, hobbled and dazed **WHEN** 3 s pass **THEN** 3 drops fall from
+  its head at the laying and every 1.5 s, its limp offset and its dazed
+  pose were asked for, `cond.lay.body` and `cond.lay.mind` were asked for
+  at its place in the Effects group, and nothing is drawn above it.
+- [ ] **AC-61** (rule 43, Integration) **GIVEN** a condition that slips,
+  one refused as `immune` and one as `steadied`, each on a creature and on
+  a hero **WHEN** each is announced **THEN** the first makes nothing; the
+  second the pale puff and `cond.refuse` on the creature, and `cond.refuse`
+  with a request for the HUD's message on the hero; the third the same
+  with `cond.steadied`.
+- [ ] **AC-62** (rule 44, Integration) **GIVEN** poison ticks on a hero and
+  then ends **WHEN** each is announced **THEN** `cond.tick` is asked for
+  and no cry, kick, vibration or edge mark is made; at the end `cond.end`
+  is asked for.
+- [ ] **AC-63** (rule 45, Integration) **GIVEN** Dazed is laid on Corm
+  **WHEN** it is announced **THEN** `cond.lay.mind` and `cond.dazed` are
+  asked for in the Interface group at slot 2, the first as a Tell, and
+  nothing is drawn over the picture.
+- [ ] **AC-64** (rule 46, Logic) **GIVEN** the first room's sound data
+  **WHEN** it is checked against rule 46 **THEN** there are 131
+  definitions; each has a group, an importance and a placement as the
+  table gives them; and each one that serves both a creature and a hero
+  is defined in both groups over the same recordings.
+- [ ] **AC-65** (rule 47, Integration) **GIVEN** 96 pieces alive, some
+  lying, while a creature's fan and a hero's ring are drawn **WHEN** a new
+  hit effect begins **THEN** lying pieces are removed before flying ones,
+  the oldest first, and the fan, the ring and any edge mark are untouched.
+- [ ] **AC-66** (rule 48, formula 8, Logic) **GIVEN** the three slowed
+  moments' figures **WHEN** the cost is worked out **THEN** the world
+  loses 0.30, 0.195 and 0.05 s, and the largest slowed share is 9%.
+- [ ] **AC-67** (rule 48, Integration) **GIVEN** a Dangerous creature dies,
+  a second dies 1 s after the first moment ends, and a hero falls 1 s
+  after that **WHEN** the requests to Game flow are listed **THEN** there
+  are two: 0.35 for 0.30 s and 0.25 for 0.40 s; every sound in them was
+  asked for at its own pitch; and with `slowed_moments` Off there are none.
+- [ ] **AC-68** (rule 48, Integration) **GIVEN** a telling blow on an open
+  creature, one on a guarded creature, and a solid one on an open creature
+  **WHEN** each lands with the system Free **THEN** only the first asks
+  for 0.50 for 0.10 s.
+- [ ] **AC-69** (rule 49, formula 9, Logic) **GIVEN** bright effects
+  beginning at 0, 0.2, 0.5, 0.8 and 1.05 s; a burst of 2.5 m at 16, 7 and
+  6 m; and the option Dimmed **WHEN** each is judged **THEN** the first
+  three are full, the fourth dim, the fifth full; the bursts are full,
+  full and dim; and with Dimmed all are dim.
+- [ ] **AC-70** (rule 49, Visual) **GIVEN** a burst of fire at full and in
+  its dim form, and sparks the same **WHEN** pictures are taken **THEN**
+  the dim form has the same shape and size and is no brighter than the
+  scene round it; and no frame of a recorded fight is a flash of the whole
+  picture.
+- [ ] **AC-71** (rule 50, UI) **GIVEN** a new game **WHEN** the options
+  screen is opened **THEN** the four options are there under their own
+  heading, each with its line, set to Off, On, On and Full.
+- [ ] **AC-72** (rule 51, Integration) **GIVEN** an arc, a thrown piece and
+  an edge mark alive **WHEN** the world is slowed to half; then a panel
+  opens; then the area changes **THEN** the arc lasts 0.3 s of the wall
+  clock and the mark 0.6 s; under the panel the arc and the piece stand
+  still and are drawn, and the mark is gone; after the change nothing is
+  left and every sound of this system has been stopped.
+- [ ] **AC-73** (rule 52, UI) **GIVEN** a fight in which a telling blow
+  made a Mossback reel, a Needlejaw's bite glanced off Tobin, and a daze
+  was refused by a Fordbeast **WHEN** the account is opened from the
+  system menu **THEN** it is reached in two steps, the newest line is
+  first, each line names who, with what, whom, how cleanly and what came
+  of it, the refusal gives its reason, and no line carries a figure while
+  `harm_numbers` is Off.
+- [ ] **AC-74** (rule 53, Integration) **GIVEN** a release build **WHEN**
+  every developer's overlay is asked for **THEN** none is drawn.
+- [ ] **AC-75** (rule 54, Integration) **GIVEN** a save made while pieces
+  fly and an edge mark stands **WHEN** it is loaded **THEN** none of them
+  is there, and the four options are as the player left them.
+- [ ] **AC-76** (Tuning Knobs, Logic) **GIVEN** the data file **WHEN**
+  "What must hold between them" is checked **THEN** every line holds, and
+  a file in which `trace_time` is 0.2 s or `edge_run_top` is 120 is
+  refused.
+
+**What the `qa-lead` lens found.** Sixty-five of the criteria can be
+automated, because this system only answers announcements: a test plays
+one in and reads what was asked for. That needs four things to be caught
+in tests: requests to Sound, to Game flow and to Input, and the list of
+what is to be drawn. The eleven Visual and UI criteria need retained
+pictures. What no criterion here can show is whether a release can be
+timed by ear; that is the Feel Acceptance Criteria, with people, in the
+combat room.
+
+## Open Questions
+
+The project has no dates, so each deadline is the piece of work that needs
+the answer. The first nine are the owner's: each is a decision taken here
+without asking, as the owner's standing instruction allows.
+
+| Question | Owner | Deadline | Resolution |
+|---|---|---|---|
+| The party has no hands, weapon, body or shadow in the picture (rule 5). Is that right, or should a weapon swing at the foot of the view? | The owner | Before the combat room is built | Open. Decided here as none |
+| No blood: a struck creature throws off scales, rags, moss or mud (rule 24). Is that the game's tone? | The owner, with the art director | Before the first creature's pieces are made | Open. Decided here as none |
+| The view kicks when the party is struck, on at the start (rule 32). Wanted? | The owner | The combat room | Open. The room's testers may turn the starting value Off (Feel Acceptance Criteria) |
+| The world slows for a hero's fall, a kill that mattered and a telling blow on an open creature (rule 48). Wanted, and all three? | The owner | The combat room | Open |
+| Figures for harm are an option, off at the start (rule 28). The party games this one looks back to showed none on the creature. Keep the option at all? | The owner | Before the options screen is designed | Open |
+| The mark for a blow's side is iron, on the left or right edge, with no red and no wash (rule 29). No picture of it exists | The owner | Before `/ux-design` for the HUD: a picture with the HUD's own | Open |
+| A creature's conditions show on its body and on the read tag, not as marks above it (rules 6 and 42). This changes what Conditions asked for | The owner | Before the first condition is built | Open. Decided here; Conditions' row is marked |
+| The Grave cue sounds once on entering Grave and never again for a blow (rule 35) | The owner, with the audio director | The combat room | Open. Decided here |
+| Heroes cry out when hurt, at most two to a blow (rule 31). Do the heroes have voices at all, and how much do they say? | The owner | Before voice sets are cast | Open |
+| With the sound off, or for a player who cannot hear, a hero's wind-up is read on the plate alone (rules 4 and 5). Player Fantasy says the fight must not live in the plates. Is the plate enough, or does a hero's wind-up need a sign out in the world? | `ux-designer`, with 42 Accessibility options | The combat room, played once with the sound off | Open |
+| No arc, piece, card, ring or edge mark of this document has been drawn or built. Do thrown pieces and hard-edged cards look like a 1999 showpiece, or like too little? | `art-director` | The combat room's first creature; sooner in a look-test pass if one is made | Open |
+| About 150 recordings for four heroes and four kinds (Visual/Audio Requirements). Is that the right size for the first build, and which can be shared or left for later? | `audio-director`, `producer` | Before `/team-audio` plans the first recordings | Open |
+| Can a wind-up's body be made to be cut at any length and still sound like one rising gesture (rule 11)? | `sound-designer` | Before any wind-up is recorded | Open. If not, each act gets its own recording at its own length |
+| The plate's cues are put in the Interface group, which has 4 voices; one frame can want 6 (Interactions). Raise `interface_voices`, or move the cues to Effects? | `audio-director` | Before the sound data is written | Open. This document's proposal: 6 |
+| Is one crest for all heroes and one for all creatures enough, or do the two blur in a crowd? | `sound-designer` | The combat room | Open |
+| Does hearing the open part make every fight too easy to read (rule 39)? | `game-designer` | The combat room | Open |
+| Is `open_slow`, 0.10 s, felt at all? If not it should go | `game-designer` | The combat room | Open |
+| Should an edge mark follow its source round the edge while it stands, or stay where the blow came from (Edge Cases)? | `ux-designer` | The combat room | Open. Decided here as staying |
+| For up to 0.18 s the picture's middle is off the true aim by a kick's angle (rule 32). Is it noticed? | `ux-designer` | The combat room | Open |
+| Does the pale puff read as "nothing happened" and not as dust (rule 23)? | `art-director` | When the pieces are made | Open |
+| The art bible has no line on blood, on the two edges a card may have, or on the edge mark as a kit piece | `art-director` | The next amendment of the art bible | Open |
+| Can a limp be a held offset on a low-poly figure in few key poses (rule 42)? The roster asks the same of its hurt states | `technical-artist` | Before the first kind is rigged | Open |
+| Are 96 pieces, and 1.0 ms in a frame, right for the machine the game is tuned for (rule 47)? | `technical-artist`, `technical-director` | The architecture pass | Open. Both are proposals |
+| Hard edge or dithered edge for cards, and does either cost more in Period rendering's picture? | `technical-artist` | When 4 Period rendering is designed | Open |
+| Where exactly is the account read, and what else is on that page (rule 52)? | 32 Hero menus | When it is designed | Open. Until then, a plain panel off the system menu |
+| Captions and marks for sounds: this system gives a caption key for 30 sounds and a visible equal for each. What is shown, and where? | 42 Accessibility options | When it is designed | Open |
+| What does each spell's ring and burst look like, beyond fire (rule 16)? | 11 Spells and schools | When it is designed | Open |

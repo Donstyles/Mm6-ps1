@@ -318,7 +318,7 @@ knows nothing else about where a row came from.
 |-------|---------|--------|
 | `id` | The row's name | Lower-case letters, digits and underscores; no two alike |
 | `name_key` | The text key of the act's name | A key under Interface foundation's rule 32 |
-| `look` | One word that 31 Combat presentation and feedback turns into poses and sounds | From 31's list |
+| `look` | One word that 31 Combat presentation and feedback turns into sounds and into what the act leaves in the world | From 31's list: the seven looks of its rule 9 |
 | `is_spell` | Whether `no_spells` bars it | Yes or no |
 | `mana_cost` | Mana spent at the release | 0 to 999 |
 | `wind_up` | Seconds from the press to the release | `wind_up_min` (0.15) to `wind_up_max` (3.0) |
@@ -760,7 +760,7 @@ one in the systems index today (see Dependencies).
 | 22 Items, equipment and inventory | Act definitions for weapons and things that are used; which weapon gives a hero's main act; a charge for each use from a menu | Whether the charge was accepted | 6, 11, 24, 25 |
 | 29 Interface foundation * | Nothing | Text keys in a new group, `act.`: names of the stand-in acts, the names of the two slots and of the hand states, and the reasons for a refusal | 11, 28 |
 | 30 HUD | A pick by slot, when a plate is clicked | Every hand's state and how far along it is; who is up; what is in each slot; whether a press would be refused; announcements | 9, 28 |
-| 31 Combat presentation and feedback | Nothing | Announcements, to pose the heroes and to ask for the sounds; where an aimed burst would fall | 14, 28 |
+| 31 Combat presentation and feedback | Its list of `look` words (its rule 9) | Announcements, from which it makes the sounds and the traces of an act; where an aimed burst would fall | 6, 14, 28 |
 | 32 Hero menus | Nothing | What is in each slot, with every figure of its definition | 28 |
 | 36 Sound playback and mix | Nothing | Nothing directly. This system plays nothing. The cues in Visual/Audio Requirements become definitions in the lists of 30 and 31 | 28 |
 | 41 Onboarding | Nothing | Announcements, to teach who is up and the two buttons | 28 |
@@ -1149,7 +1149,7 @@ index and are for the next mapping pass to take or refuse.
 | 18 Skills and masters | It depends on this | Hard. A skill that is used in a fight is an act. |
 | 22 Items, equipment and inventory | It depends on this | Hard. A weapon supplies the main act; a thing used from a menu is charged by rule 24. |
 | 30 HUD | It depends on this | Hard. Shows each hand's state, who is up and what a press would do. |
-| 31 Combat presentation and feedback | It depends on this | Hard. Poses the heroes, draws the ring of a burst, asks for the sounds. |
+| 31 Combat presentation and feedback | It depends on this | Hard. Draws what an act leaves in the world (the arc, the arrow, the ring of a burst) and asks for the sounds. It draws no hero and no weapon (its rule 5). |
 | 41 Onboarding | It depends on this | Soft. Teaches who is up and the two buttons. |
 | 12 Creature behaviour | It depends on this | Soft. Its document (2026-12-12) hears "Act released" as a noise and reads nothing else of what a hero is doing; a creature's act has its own shape there. |
 | 32 Hero menus | It depends on this | Soft. Shows what is in each hero's two slots. *Proposed.* |
@@ -1226,7 +1226,9 @@ The concept asked: "How is one hero's committed act shown with no visible
 hands: portraits, overlays, sound?" This document's answer is all three at
 once, plus the blow's own trace in the world. An act must be readable with
 no arms or weapons drawn in the view. Whether 31 also draws a weapon is its
-choice; nothing here may depend on it.
+choice; nothing here may depend on it. (Decided 2026-12-12 by 31's rule 5:
+it draws none, and no hands, body or shadow either. The owner has not seen
+that decision.)
 
 **Principles that apply**
 
@@ -1468,7 +1470,7 @@ the plates, and a player who cannot spare a glance can hear the party.
 | Skills as acts | 18 Skills and masters (not yet written) | Its skills | Ownership handoff |
 | Creatures' tells, which wind-ups must be tuned against | 12 Creature behaviour and 13 Creature roster and threat reading (not yet written) | Their tells and openings | Rule dependency |
 | The plates, the reason line, the aim mark | 30 HUD (not yet written) | Its hero plate | Ownership handoff |
-| Poses, traces and every sound of an act | 31 Combat presentation and feedback (not yet written) | Its list of definitions | Ownership handoff |
+| Traces and every sound of an act; the list of `look` words | `design/gdd/combat-presentation-and-feedback.md` | Its rule 9 (the looks); rules 11 to 22 (the wind-up sound built to the act's length, the slot, the arc, the arrow, the ring, the whiff, the fizzle, the break, the ready cue); rule 46 (the sounds) | Ownership handoff |
 
 ## Acceptance Criteria
 
@@ -1863,7 +1865,7 @@ until the owner overrules it.
 | A slower world as an option for players who need more time: Game flow's rule 7 could carry it, and the hands would slow with it. | 42 Accessibility options | When it is designed | Open |
 | NOT SOURCEABLE: `docs/engine-reference/godot/` has no page on the order in which the pinned engine delivers input, steps physics and runs each system in a frame. Rule 29 states the order this system needs; how it is built, and which of a blow and a release comes first when both fall in one frame, is not decided. | Technical director; an architecture decision | Before the combat room is built | Open |
 | AC-54's budget of 0.1 ms cannot be checked: the project has no reference machine. | Technical director | Before the combat room is measured | Open. NOT ASSESSED |
-| Is 50 ms from press to first response the right target? Input and bindings asked. This system's share is nothing (rule 7); the rest is 30's and 31's. | 30 HUD and 31 Combat presentation and feedback | When each is designed | Open |
+| Is 50 ms from press to first response the right target? Input and bindings asked. This system's share is nothing (rule 7); the rest is 30's and 31's. | 30 HUD and 31 Combat presentation and feedback | When each is designed | Partly answered 2026-12-12: the HUD and system 31 both hold to 50 ms (31's rule 13, `sound_start_ms`). Whether 50 ms is the right figure is the combat room's to say |
 
 Four relations found while writing are not in the systems index: this
 system depends on 6 Game flow (by the index's own rule, not listed) and

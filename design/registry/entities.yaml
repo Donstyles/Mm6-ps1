@@ -182,6 +182,7 @@ entities:
       - design/gdd/creature-behaviour.md
       - design/gdd/creature-roster-and-threat-reading.md
       - design/gdd/hud.md
+      - design/gdd/combat-presentation-and-feedback.md
     type: condition
     family: body
     holds: passing
@@ -201,6 +202,7 @@ entities:
       - design/gdd/creature-behaviour.md
       - design/gdd/creature-roster-and-threat-reading.md
       - design/gdd/hud.md
+      - design/gdd/combat-presentation-and-feedback.md
     type: condition
     family: body
     holds: passing
@@ -219,6 +221,7 @@ entities:
       - design/gdd/creature-behaviour.md
       - design/gdd/creature-roster-and-threat-reading.md
       - design/gdd/hud.md
+      - design/gdd/combat-presentation-and-feedback.md
     type: condition
     family: mind
     holds: passing
@@ -350,6 +353,7 @@ entities:
       - design/gdd/hero-actions.md
       - design/gdd/creature-behaviour.md
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/combat-presentation-and-feedback.md
     type: act
     first_user: "Aldith, Warden"
     slot: main
@@ -369,6 +373,7 @@ entities:
     referenced_by:
       - design/gdd/hero-actions.md
       - design/gdd/hud.md
+      - design/gdd/combat-presentation-and-feedback.md
     type: act
     first_user: "Aldith, Warden"
     slot: second
@@ -390,6 +395,7 @@ entities:
       - design/gdd/creature-behaviour.md
       - design/gdd/creature-roster-and-threat-reading.md
       - design/gdd/hud.md
+      - design/gdd/combat-presentation-and-feedback.md
     type: act
     first_user: "Corm, Hewer"
     slot: main
@@ -410,6 +416,7 @@ entities:
       - design/gdd/hero-actions.md
       - design/gdd/creature-behaviour.md
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/combat-presentation-and-feedback.md
     type: act
     first_user: "Corm, Hewer"
     slot: second
@@ -430,6 +437,7 @@ entities:
       - design/gdd/hero-actions.md
       - design/gdd/creature-behaviour.md
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/combat-presentation-and-feedback.md
     type: act
     first_user: "Wenna, Outrider"
     slot: main
@@ -449,6 +457,7 @@ entities:
     referenced_by:
       - design/gdd/hero-actions.md
       - design/gdd/creature-behaviour.md
+      - design/gdd/combat-presentation-and-feedback.md
     type: act
     first_user: "Wenna, Outrider"
     slot: second
@@ -469,6 +478,7 @@ entities:
       - design/gdd/hero-actions.md
       - design/gdd/creature-behaviour.md
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/combat-presentation-and-feedback.md
     type: act
     first_user: "Tobin, Scrivener"
     slot: main
@@ -490,6 +500,7 @@ entities:
       - design/gdd/creature-behaviour.md
       - design/gdd/creature-roster-and-threat-reading.md
       - design/gdd/hud.md
+      - design/gdd/combat-presentation-and-feedback.md
     type: act
     first_user: "Tobin, Scrivener"
     slot: second
@@ -581,6 +592,7 @@ entities:
     referenced_by:
       - design/gdd/creature-behaviour.md
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/combat-presentation-and-feedback.md
     type: creature_act
     profile: creature_plodder
     band_m: [5.0, 7.0]
@@ -604,6 +616,7 @@ entities:
     referenced_by:
       - design/gdd/creature-behaviour.md
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/combat-presentation-and-feedback.md
     type: creature_act
     profile: creature_plodder
     band_m: [0, 1.8]
@@ -627,6 +640,7 @@ entities:
     referenced_by:
       - design/gdd/creature-behaviour.md
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/combat-presentation-and-feedback.md
     type: creature_act
     profile: creature_darter
     band_m: [2.0, 3.0]
@@ -650,6 +664,7 @@ entities:
     referenced_by:
       - design/gdd/creature-behaviour.md
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/combat-presentation-and-feedback.md
     type: creature_act
     profile: creature_slinger
     band_m: [0, 1.2]
@@ -673,6 +688,7 @@ entities:
     referenced_by:
       - design/gdd/creature-behaviour.md
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/combat-presentation-and-feedback.md
     type: creature_act
     profile: creature_slinger
     band_m: [7, 18]
@@ -695,10 +711,12 @@ entities:
     source: design/gdd/creature-roster-and-threat-reading.md
     referenced_by:
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/combat-presentation-and-feedback.md
     type: creature_kind
     profile: creature_darter
     working_name: "Needlejaw"
     family: wild
+    stuff: scale
     rank: 1
     body_radius_m: 0.3
     body_height_m: 0.9
@@ -723,10 +741,12 @@ entities:
     referenced_by:
       - design/gdd/creature-roster-and-threat-reading.md
       - design/gdd/hud.md
+      - design/gdd/combat-presentation-and-feedback.md
     type: creature_kind
     profile: creature_slinger
     working_name: "Hedge-slinger"
     family: holder
+    stuff: rag
     rank: 2
     body_radius_m: 0.35
     body_height_m: 1.6
@@ -751,10 +771,12 @@ entities:
     referenced_by:
       - design/gdd/creature-roster-and-threat-reading.md
       - design/gdd/hud.md
+      - design/gdd/combat-presentation-and-feedback.md
     type: creature_kind
     profile: creature_plodder
     working_name: "Mossback"
     family: wild
+    stuff: moss
     rank: 3
     body_radius_m: 0.6
     body_height_m: 2.0
@@ -779,10 +801,12 @@ entities:
     referenced_by:
       - design/gdd/creature-roster-and-threat-reading.md
       - design/gdd/hud.md
+      - design/gdd/combat-presentation-and-feedback.md
     type: creature_kind
     profile: creature_loomer
     working_name: "Fordbeast"
     family: wild
+    stuff: mud
     rank: 5
     body_radius_m: 1.5
     body_height_m: 3.2
@@ -829,6 +853,7 @@ entities:
     source: design/gdd/creature-roster-and-threat-reading.md
     referenced_by:
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/combat-presentation-and-feedback.md
     type: creature_act
     profile: creature_loomer
     band_m: [0, 4.0]
@@ -852,6 +877,7 @@ entities:
     referenced_by:
       - design/gdd/creature-roster-and-threat-reading.md
       - design/gdd/hud.md
+      - design/gdd/combat-presentation-and-feedback.md
     type: creature_act
     profile: creature_loomer
     band_m: [4.0, 7.0]
@@ -1077,6 +1103,7 @@ formulas:
     source: design/gdd/sound-playback-and-mix.md
     referenced_by:
       - design/gdd/sound-playback-and-mix.md
+      - design/gdd/combat-presentation-and-feedback.md
     variables:
       - slot
       - party_size
@@ -1187,6 +1214,7 @@ formulas:
     source: design/gdd/hits-damage-and-defence.md
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/combat-presentation-and-feedback.md
     variables:
       - roll
       - lean
@@ -1680,6 +1708,7 @@ formulas:
     referenced_by:
       - design/gdd/creature-roster-and-threat-reading.md
       - design/gdd/hud.md
+      - design/gdd/combat-presentation-and-feedback.md
     variables:
       - heavy_raw
       - armour
@@ -1701,6 +1730,7 @@ formulas:
     referenced_by:
       - design/gdd/creature-roster-and-threat-reading.md
       - design/gdd/hud.md
+      - design/gdd/combat-presentation-and-feedback.md
     variables:
       - health
       - max_health
@@ -1893,6 +1923,151 @@ formulas:
     notes: "Formula 9. The share of the smallest edge frame the lasting pieces cover. Must not pass lasting_cover_max. 0.106 today, 0.129 with the map corner. A later system that adds a lasting piece is checked against it."
     added: 2026-12-12
     revised: ""
+  - name: windup_sound_parts
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    variables:
+      - windup
+      - onset_len
+      - crest_lead
+    output_range: [0, 10]
+    expression: "crest_at = max(0, windup - crest_lead); onset_used = min(onset_len, crest_at); body_len = crest_at - onset_used; crest_from = max(0, crest_lead - windup)"
+    notes: "Formula 1. The three parts of a wind-up sound, a hero's or a creature's, put together when the act begins so that it is exactly as long as the act. The parts add up to windup and the crest's peak is at the release. hew, 1.1 s: onset 0.08, body 0.90, crest from 0.98."
+    added: 2026-12-12
+    revised: ""
+  - name: slot_offset
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    variables:
+      - slot
+      - party_size
+      - slot_step
+    output_range: [-0.75, 0.75]
+    expression: "(slot - (party_size + 1) / 2) * slot_step"
+    notes: "Formula 2. Where a hero's arc or shot starts, in metres left (below 0) or right of the view's middle. Four heroes: -0.45, -0.15, 0.15, 0.45. Its sign is also the side of the hero who was struck, for the edge mark."
+    added: 2026-12-12
+    revised: ""
+  - name: edge_mark_place
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    variables:
+      - bearing
+      - frame_h
+      - edge_run_top
+      - edge_run_foot
+      - behind_angle
+    output_range: [130, 440]
+    expression: "edge_y = edge_run_top + (frame_h - edge_run_foot - edge_run_top) * abs(bearing) / 180; side = right if bearing > 0, left if bearing < 0; barbed = abs(bearing) > behind_angle"
+    notes: "Formula 3. Height of an edge mark's middle in interface units down from the edge frame's head, its side, and whether it is barbed. 140 to 316 on a 16:9 screen; a blow from 90 degrees stands at 228. Within ahead_dead of straight ahead or behind, the side is the struck hero's."
+    added: 2026-12-12
+    revised: ""
+  - name: harm_chip
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    variables:
+      - harm
+      - quality
+    output_range: [1, 9999]
+    expression: "chip_value = the sum of harm over every hit on one creature in one frame; chip_size = the size that goes with the cleanest of those hits"
+    notes: "Formula 4. The figure on a harm chip, shown only when the harm_numbers option is On. No chip for 0. Small, standard or large lettering for glancing, solid or telling."
+    added: 2026-12-12
+    revised: ""
+  - name: hurt_cries
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    variables:
+      - cries_per_blow
+      - fallers
+      - cry_gap
+    output_range: [0, 4]
+    expression: "hurt_cries = max(0, cries_per_blow - fallers); the criers are the first hurt_cries heroes who lost health to a solid or telling blow, did not fall and have not cried within cry_gap, most health lost first, lowest slot first on a tie"
+    notes: "Formula 5. How many heroes speak a hurt line for one strike. Fall lines are not limited and count against cries_per_blow. Answers Sound's question of how many cry when several are hurt in one frame."
+    added: 2026-12-12
+    revised: ""
+  - name: view_kick_angle
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    variables:
+      - kick_deg
+      - kick_max
+      - offset_now
+      - view_fov
+      - frame_h
+    output_range: [0, 5]
+    expression: "kick = min(kick_max, the largest kick_deg among this frame's causes); a new kick replaces a running one if kick > offset_now; kick_units = kick / view_fov * frame_h"
+    notes: "Formula 6. The view kick in degrees, and in interface units at its peak. The largest cause is used, never the sum. Solid 0.6 degrees is 3.6 units; a fall, 3.0 degrees, is 18 units at a field of view of 60. Moves the picture only: aim and body are unchanged."
+    added: 2026-12-12
+    revised: ""
+  - name: rank_pitch
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    variables:
+      - rank
+      - rank_pitch_step
+      - rank_pitch_min
+    output_range: [0.5, 1.0]
+    expression: "max(rank_pitch_min, 1 - rank_pitch_step * (rank - 1))"
+    notes: "Formula 7. The pitch at which a sound every kind shares (the lock knock, the creatures' crest, the hit sounds) is asked for; 1 is as recorded. Rank 1: 1.00. Rank 3: 0.88. Rank 5: 0.76. Rank 8 and above: 0.60."
+    added: 2026-12-12
+    revised: ""
+  - name: slow_cost
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    variables:
+      - slow_length
+      - slow_speed
+      - slow_gap
+    output_range: [0, 0.9]
+    expression: "time_lost = slow_length * (1 - slow_speed); slowed_share_max = slow_length_max / (slow_length_max + slow_gap)"
+    notes: "Formula 8. How far the world falls behind the wall clock in one slowed moment, and the largest share of play that can be slowed, falls apart. Fall 0.30 s, kill 0.195 s, open 0.05 s; share 0.09, which must not pass 0.10."
+    added: 2026-12-12
+    revised: ""
+  - name: bright_full
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    variables:
+      - bright_effects
+      - bright_frames
+      - flash_max
+      - cover
+      - bright_cover_max
+    output_range: [0, 1]
+    expression: "full = bright_effects is Full and bright_frames < flash_max and cover <= bright_cover_max"
+    notes: "Formula 9. Whether a bright effect is drawn at full (1) or in its dim form (0). bright_frames counts frames in the last second of the interface clock in which a bright effect began at full; flash_max is Interface foundation's 3. A kindle burst nearer than about 6 m is dim."
+    added: 2026-12-12
+    revised: ""
+  - name: piece_share
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    variables:
+      - asked
+      - asked_total
+      - room
+    output_range: [1, 15]
+    expression: "given = max(1, floor(asked * min(1, room / asked_total)))"
+    notes: "Formula 10. The pieces one hit effect throws when the piece budget is short. room is fx_piece_max less the pieces alive. No hit effect is ever left out: each throws at least 1."
+    added: 2026-12-12
+    revised: ""
 
 
 # ─── CONSTANTS ───────────────────────────────────────────────────────────────
@@ -1930,6 +2105,7 @@ constants:
       - design/gdd/hero-actions.md
       - design/gdd/creature-roster-and-threat-reading.md
       - design/gdd/hud.md
+      - design/gdd/combat-presentation-and-feedback.md
     value: 4
     unit: heroes
     notes: "Rule 1. The party is always exactly four heroes, in slots 1 to 4. Input and bindings has four hero picks to match."
@@ -2440,6 +2616,7 @@ constants:
     referenced_by:
       - design/gdd/interface-foundation.md
       - design/gdd/hud.md
+      - design/gdd/combat-presentation-and-feedback.md
     value: 8
     unit: interface units
     notes: "Rule 4. How far in from the edge frame's edges a piece laid over the world sits. Safe range 4 to 16."
@@ -2452,6 +2629,7 @@ constants:
       - design/gdd/interface-foundation.md
       - design/art/art-bible.md
       - design/gdd/hud.md
+      - design/gdd/combat-presentation-and-feedback.md
     value: 16
     unit: interface units
     notes: "Rule 9. No piece that takes focus or a click is smaller than this in either direction: 48 screen pixels at 1080 lines, the art bible's floor. Safe range 14 to 24."
@@ -2637,6 +2815,7 @@ constants:
       - design/gdd/hero-actions.md
       - design/gdd/creature-behaviour.md
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/combat-presentation-and-feedback.md
     value: 6.0
     unit: seconds of the world clock
     notes: "Rule 15. After a no_acts condition ends, the bearer cannot be laid another for this long. Counted apart from stagger_rest. Safe range 3.0 to 12.0."
@@ -3061,6 +3240,7 @@ constants:
     source: design/gdd/creature-behaviour.md
     referenced_by:
       - design/gdd/creature-behaviour.md
+      - design/gdd/combat-presentation-and-feedback.md
     value: 2
     unit: tells
     notes: "Rule 29. The most tells that may run against the party at once. Safe range 1 to 4."
@@ -3093,6 +3273,7 @@ constants:
     referenced_by:
       - design/gdd/creature-behaviour.md
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/combat-presentation-and-feedback.md
     value: 0.4
     unit: seconds
     notes: "Rule 27. The shortest tell an act row may have. Safe range 0.3 to 1.0."
@@ -3194,6 +3375,7 @@ constants:
     source: design/gdd/creature-roster-and-threat-reading.md
     referenced_by:
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/combat-presentation-and-feedback.md
     value: "20-60, 50-120, 120-260, 250-600, 600-2000"
     unit: health
     notes: "Rule 11. Each rank's band of health. The bands overlap on purpose and both ends belong to them."
@@ -3437,6 +3619,7 @@ constants:
     source: design/gdd/hud.md
     referenced_by:
       - design/gdd/hud.md
+      - design/gdd/combat-presentation-and-feedback.md
     value: 2
     unit: marks
     notes: "Rule 27. How many of a hero's conditions show on the plate, heaviest first. Safe range 1 to 3."
@@ -3537,6 +3720,7 @@ constants:
     source: design/gdd/hud.md
     referenced_by:
       - design/gdd/hud.md
+      - design/gdd/combat-presentation-and-feedback.md
     value: 0.3
     unit: seconds of the interface clock
     notes: "Rule 17. How long a plate's reel lasts, and how long the hurt picture holds after a stagger. Safe range 0.2 to 0.5."
@@ -3597,6 +3781,7 @@ constants:
     source: design/gdd/hud.md
     referenced_by:
       - design/gdd/hud.md
+      - design/gdd/combat-presentation-and-feedback.md
     value: 120
     unit: interface units
     notes: "Rules 4 and 31. The most the stack of messages may be tall: a third of the smallest frame. Safe range 60 to 160."
@@ -3637,6 +3822,7 @@ constants:
     source: design/gdd/hud.md
     referenced_by:
       - design/gdd/hud.md
+      - design/gdd/combat-presentation-and-feedback.md
     value: 72
     unit: interface units, square
     notes: "Rule 33. The upper right corner kept for 33 Map. The owner: 'Map most likely in the top right'. Safe range 48 to 96."
@@ -3700,6 +3886,526 @@ constants:
     value: 0.5
     unit: milliseconds in a frame
     notes: "Rule 41. The most the HUD's work may take in a frame. A proposal for the technical director; the machine is not chosen. Safe range 0.25 to 1.0."
+    added: 2026-12-12
+    revised: ""
+  - name: onset_len
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 0.08
+    unit: seconds
+    notes: "Rule 11. Length of a look's onset, the part of a wind-up sound that names the look. Safe range 0.04 to 0.15. onset_len + crest_lead must not pass the shortest hero wind-up (0.25) or tell_min (0.4)."
+    added: 2026-12-12
+    revised: ""
+  - name: crest_lead
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 0.12
+    unit: seconds
+    notes: "Rule 11. How long before the release the crest of a wind-up sound begins. Safe range 0.08 to 0.25."
+    added: 2026-12-12
+    revised: ""
+  - name: sound_start_ms
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 50
+    unit: milliseconds
+    notes: "Rule 13. The most time from the press to the start of the wind-up sound. Input's response target for attack and quick_spell; may not exceed it. Safe range 0 to 50."
+    added: 2026-12-12
+    revised: ""
+  - name: slot_step
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 0.3
+    unit: metres
+    notes: "Rule 12. Distance between neighbouring heroes' sides, where their arcs and shots start. Safe range 0.15 to 0.5."
+    added: 2026-12-12
+    revised: ""
+  - name: ready_steps
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: [0, 3, 7, 10]
+    unit: semitones above slot 1's ready cue
+    notes: "Rule 12. The pitches of the four heroes' ready cues. Any four that sound well together, at least 2 apart."
+    added: 2026-12-12
+    revised: ""
+  - name: trace_time
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 0.15
+    unit: seconds of the world clock
+    notes: "Rules 14 and 40. How long a hero's arc, a creature's fan of dust and a stamp's ring are drawn. Creature behaviour caps a trace at 150 ms. Safe range 0.08 to 0.15."
+    added: 2026-12-12
+    revised: ""
+  - name: fan_cards
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 5
+    unit: cards
+    notes: "Rule 40. Cards of dust in the fan a creature's reach throws up along the outer edge of its stroke. Safe range 3 to 7."
+    added: 2026-12-12
+    revised: ""
+  - name: shot_drop
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 0.25
+    unit: metres
+    notes: "Rule 15. How far below the height of the view a hero's shot leaves. Safe range 0.1 to 0.5."
+    added: 2026-12-12
+    revised: ""
+  - name: stuck_time
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 20
+    unit: seconds of the world clock
+    notes: "Rule 15. How long a spent shot stays in the world. Safe range 5 to 60."
+    added: 2026-12-12
+    revised: ""
+  - name: stuck_max
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 12
+    unit: shots
+    notes: "Rule 15. The most spent shots lying in the world; the oldest goes first. Safe range 4 to 24."
+    added: 2026-12-12
+    revised: ""
+  - name: ring_pieces
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 12
+    unit: pieces
+    notes: "Rule 16. Pieces in the ring that shows where an aimed burst would fall. Safe range 8 to 20."
+    added: 2026-12-12
+    revised: ""
+  - name: ring_drop
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 3
+    unit: metres
+    notes: "Rule 16. How far below the aimed place ground is looked for; beyond it the ring's pieces hang at the place itself. Safe range 1 to 6."
+    added: 2026-12-12
+    revised: ""
+  - name: burst_cards
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 8
+    unit: cards
+    notes: "Rule 16. The most cards of fire in a burst. Safe range 4 to 12."
+    added: 2026-12-12
+    revised: ""
+  - name: burst_time
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 0.35
+    unit: seconds of the world clock
+    notes: "Rule 16. How long a burst fills its radius. Safe range 0.2 to 0.6."
+    added: 2026-12-12
+    revised: ""
+  - name: burst_pieces
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: [3, 6, 10, 4]
+    unit: pieces, for glancing, solid, telling and turned by armour
+    notes: "Rule 23. Pieces of its own stuff a struck creature throws off. A telling blow adds one card of dust. The three clean qualities must differ by at least 2. Safe ranges 1 to 5, 3 to 9, 6 to 14, 2 to 6."
+    added: 2026-12-12
+    revised: ""
+  - name: burst_cone
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 50
+    unit: degrees
+    notes: "Rule 25. The cone, away from the one who struck, inside which thrown pieces fly. Safe range 30 to 80."
+    added: 2026-12-12
+    revised: ""
+  - name: piece_life
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 0.6
+    unit: seconds of the world clock
+    notes: "Rule 23. How long after it was thrown a piece is removed. Nothing fades. Safe range 0.3 to 1.5."
+    added: 2026-12-12
+    revised: ""
+  - name: piece_size_min
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 0.05
+    unit: metres
+    notes: "Formulas, yardstick. No thrown piece is made smaller: 4 pixels at 8 m on a screen of 720 lines. Safe range 0.03 to 0.1."
+    added: 2026-12-12
+    revised: ""
+  - name: shadow_min
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 0.15
+    unit: metres
+    notes: "Rule 7. A piece smaller than this throws no shadow. Safe range 0.1 to 0.3."
+    added: 2026-12-12
+    revised: ""
+  - name: num_time
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 0.7
+    unit: seconds of the interface clock
+    notes: "Rule 28. How long a harm chip shows, when the harm_numbers option is On. Safe range 0.4 to 1.2."
+    added: 2026-12-12
+    revised: ""
+  - name: num_rise
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 10
+    unit: interface units
+    notes: "Rule 28. How far a harm chip rises while it shows. Safe range 4 to 20."
+    added: 2026-12-12
+    revised: ""
+  - name: num_max
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 6
+    unit: chips
+    notes: "Rule 28. The most harm chips showing at once; the oldest goes first. Safe range 3 to 10."
+    added: 2026-12-12
+    revised: ""
+  - name: edge_len
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: [10, 16, 24]
+    unit: interface units, for glancing, solid and telling
+    notes: "Rule 29. Length of the iron edge mark that shows the side a blow on a hero came from; 8 wide. Each must be at least 4 above the one before. Safe ranges 6 to 14, 12 to 20, 18 to 32."
+    added: 2026-12-12
+    revised: ""
+  - name: edge_hold
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 0.6
+    unit: seconds of the interface clock
+    notes: "Rule 29. How long an edge mark stands. Must be above kick_out + kick_back. Safe range 0.4 to 1.2."
+    added: 2026-12-12
+    revised: ""
+  - name: edge_punch
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 3
+    unit: interface units
+    notes: "Rule 29. How far an edge mark is driven in as it appears, with interface motion on. 0 is the still form. Safe range 0 to 6."
+    added: 2026-12-12
+    revised: ""
+  - name: edge_merge
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 12
+    unit: interface units
+    notes: "Rule 29. A new edge mark this near one standing on the same side replaces it. Safe range 8 to 24."
+    added: 2026-12-12
+    revised: ""
+  - name: edge_max
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 4
+    unit: marks
+    notes: "Rule 29. The most edge marks standing at once; the oldest goes first. Safe range 2 to 6."
+    added: 2026-12-12
+    revised: ""
+  - name: edge_run_top
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 140
+    unit: interface units below the edge frame's head
+    notes: "Rule 29, formula 3. Where the edge marks' run begins: the place of a blow from straight ahead. At least edge_margin + msg_stack_max + 4 (132). Safe range 130 to 180."
+    added: 2026-12-12
+    revised: ""
+  - name: edge_run_foot
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 44
+    unit: interface units above the edge frame's foot
+    notes: "Rule 29, formula 3. Where the edge marks' run ends: the place of a blow from straight behind. At least edge_margin + min_target + 4 (28). Safe range 40 to 80."
+    added: 2026-12-12
+    revised: ""
+  - name: ahead_dead
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 5
+    unit: degrees
+    notes: "Rule 29. A source this near straight ahead or straight behind puts the edge mark on the struck hero's side. Safe range 2 to 15."
+    added: 2026-12-12
+    revised: ""
+  - name: behind_angle
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 120
+    unit: degrees from straight ahead
+    notes: "Rules 29 and 30. Past this bearing a blow is from behind: the edge mark is barbed and party.blow.behind sounds. It changes no outcome; Hits has no facing rule. Must be above 90. Safe range 100 to 150."
+    added: 2026-12-12
+    revised: ""
+  - name: cries_per_blow
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 2
+    unit: voices
+    notes: "Rule 31. The most heroes who cry out for one strike; a hero who falls counts as one. Safe range 1 to 4."
+    added: 2026-12-12
+    revised: ""
+  - name: cry_gap
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 1.2
+    unit: seconds
+    notes: "Rule 31. The least time between one hero's hurt cries. A fall line is never held back. Safe range 0.5 to 3."
+    added: 2026-12-12
+    revised: ""
+  - name: band_cue_gap
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 4
+    unit: seconds
+    notes: "Rule 35. A hero who leaves a health band and enters it again within this time does not sound its cue again. Safe range 2 to 10."
+    added: 2026-12-12
+    revised: ""
+  - name: kick_deg
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: [0, 0.6, 1.2, 2.0, 3.0, 1.5]
+    unit: degrees, for a glancing, solid and telling blow, a stagger, a fall and a hard landing
+    notes: "Rule 32. The angle of the view kick for each cause. Under the view_kick option, On at the start. Safe ranges 0, 0 to 1, 0.5 to 2, 1 to 3, 2 to 4, 0.5 to 2.5."
+    added: 2026-12-12
+    revised: ""
+  - name: kick_out
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 0.03
+    unit: seconds of the interface clock
+    notes: "Rule 32. How long the view takes to reach a kick's angle. Safe range 0.016 to 0.06."
+    added: 2026-12-12
+    revised: ""
+  - name: kick_back
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 0.15
+    unit: seconds of the interface clock
+    notes: "Rule 32. How long the view takes to come back from a kick. Safe range 0.08 to 0.3."
+    added: 2026-12-12
+    revised: ""
+  - name: kick_max
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 3.0
+    unit: degrees
+    notes: "Rule 32. No view kick is larger. Safe range 1 to 5."
+    added: 2026-12-12
+    revised: ""
+  - name: tell_sounds_max
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 4
+    unit: sounds
+    notes: "Rule 39. The most creatures' wind-up sounds playing at once; the nearest are kept. Must not be below Creature behaviour's tells_at_once. Safe range 2 to 6."
+    added: 2026-12-12
+    revised: ""
+  - name: heavy_rank
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 3
+    unit: rank
+    notes: "Rule 41. A creature of this rank or above adds death.heavy to its death sound. Safe range 2 to 5."
+    added: 2026-12-12
+    revised: ""
+  - name: rank_pitch_step
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 0.06
+    unit: share of pitch for each rank
+    notes: "Formula 7. How much lower each rank makes the sounds every kind shares. Safe range 0.03 to 0.1."
+    added: 2026-12-12
+    revised: ""
+  - name: rank_pitch_min
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 0.6
+    unit: share of recorded pitch
+    notes: "Formula 7. The lowest a shared sound is played. Safe range 0.5 to 0.8."
+    added: 2026-12-12
+    revised: ""
+  - name: cond_fx_pieces
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 3
+    unit: pieces
+    notes: "Rule 42. Drops that fall from a Poisoned creature as the condition is laid and at each period after. Conditions allows at most 8 pieces to a creature at once. Safe range 1 to 4."
+    added: 2026-12-12
+    revised: ""
+  - name: cond_fx_period
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 1.5
+    unit: seconds of the world clock
+    notes: "Rule 42. Time between a Poisoned creature's drips. Must not pass the shortest tick of a condition that drips (3 s). Safe range 1 to 3."
+    added: 2026-12-12
+    revised: ""
+  - name: fx_piece_max
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 96
+    unit: pieces
+    notes: "Rule 47. The most thrown pieces alive at once. At least 4 times (telling burst_pieces + 1). A proposal for the technical artist. Safe range 48 to 192."
+    added: 2026-12-12
+    revised: ""
+  - name: hit_fx_max
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 12
+    unit: hit effects
+    notes: "Rule 47. The most hit effects alive at once. A proposal for the technical artist. Safe range 6 to 24."
+    added: 2026-12-12
+    revised: ""
+  - name: fx_frame_ms
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 1.0
+    unit: milliseconds in a frame
+    notes: "Rule 47. The most this system's drawing may take in a frame. A proposal for the technical director; the machine is not chosen."
+    added: 2026-12-12
+    revised: ""
+  - name: fall_slow
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: [0.25, 0.40]
+    unit: world speed, and seconds of the interface clock
+    notes: "Rule 48. The slowed moment when a hero falls. slow_gap never holds it back. Under the slowed_moments option, On at the start. Safe ranges 0.1 to 0.5 and 0.2 to 0.6."
+    added: 2026-12-12
+    revised: ""
+  - name: kill_slow
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: [0.35, 0.30]
+    unit: world speed, and seconds of the interface clock
+    notes: "Rule 48. The slowed moment when a creature dies whose standing to the party was Dangerous or Not today. Safe ranges 0.2 to 0.6 and 0.15 to 0.5."
+    added: 2026-12-12
+    revised: ""
+  - name: open_slow
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: [0.50, 0.10]
+    unit: world speed, and seconds of the interface clock
+    notes: "Rule 48. The slowed moment when a hero's telling blow lands on a creature in its open part. If it cannot be felt it is to be removed. Safe ranges 0.3 to 0.8 and 0.05 to 0.15."
+    added: 2026-12-12
+    revised: ""
+  - name: slow_gap
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 3.0
+    unit: seconds
+    notes: "Rule 48. The least time from the end of one slowed moment to the start of the next, a hero's fall apart. The limit Game flow asked for. Safe range 1 to 10."
+    added: 2026-12-12
+    revised: ""
+  - name: bright_cover_max
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 0.25
+    unit: share of the picture
+    notes: "Rule 49. A bright effect that would cover more of the picture than this is drawn in its dim form. Safe range 0.1 to 0.4."
     added: 2026-12-12
     revised: ""
 

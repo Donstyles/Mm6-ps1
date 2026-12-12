@@ -340,6 +340,7 @@ new happens to that hero.
 This answers the half of a question that Heroes and party left to this
 system: whether the cue for the Grave band repeats. It does not repeat on its
 own. Whether it sounds again when that hero is struck is system 31's choice.
+(It does not: 31's rule 35.)
 
 **21. Nothing by sound alone.** Every definition of importance Tell or above
 names its visible equivalent: the system that shows the same information on
@@ -1016,7 +1017,7 @@ Rules for those screens:
 | A signature sound has room in the mix | `design/gdd/game-concept.md` | Pillar 5, "an entrance, a signature sound and a moment" | Rule dependency |
 | Tells are heard as well as seen | `design/gdd/systems-index.md` | The line for system 36; the contract "Tells and threat (12, 13, 31)" | Rule dependency |
 | Options are stored by a registry that systems join | `design/gdd/systems-index.md` | The contract "Settings (28)" | Ownership handoff |
-| Which event makes which sound, at which importance | 31 Combat presentation and feedback (not yet written) | Its list of definitions | Ownership handoff |
+| Which event makes which sound, at which importance | `design/gdd/combat-presentation-and-feedback.md` | Its rule 46: 131 definitions, each with its group, importance, placement and limits, and a visible equal for every Tell and the one Critical | Ownership handoff |
 | What music plays and when it changes | 37 Music and signature sounds (not yet written) | Its cues | Ownership handoff |
 | The background sound of each region | 45 Region atmosphere and weather (not yet written) | Its backgrounds and weather loops | Ownership handoff |
 | The view the listener follows | `design/gdd/party-movement-and-camera.md` | Rule 22: the view's position and facing, readable each frame | Data dependency |
@@ -1238,8 +1239,8 @@ answer.
 | Are the starting volumes and the three lowering depths right? | Owner | In the combat room | Open |
 | Can the four heroes be told apart by the side they sound from, and is a step of 0.3 between neighbours enough? | Owner | In the combat room | Open |
 | Which document holds a place's room sound: 3 World structure and area loading, or 45 Region atmosphere and weather? | Those two documents | When the first is designed | Open |
-| Does the cue for the Grave band sound again each time that hero is struck? | 31 Combat presentation and feedback | When it is designed | Open |
-| When several heroes are hurt in one frame, how many cries are heard? If cries are dropped (rules 16 and 17), the ear no longer says who was hit in the moment it matters most. | 31 Combat presentation and feedback, which sets `min_gap` and `max_instances` for the voice sets | When it is designed | Open |
+| Does the cue for the Grave band sound again each time that hero is struck? | 31 Combat presentation and feedback | When it is designed | Answered 2026-12-12 by 31's rule 35: no. It sounds once on entering Grave, and not again within `band_cue_gap`, 4 s, of leaving and re-entering. The cry and the plate say the hero was struck |
+| When several heroes are hurt in one frame, how many cries are heard? If cries are dropped (rules 16 and 17), the ear no longer says who was hit in the moment it matters most. | 31 Combat presentation and feedback, which sets `min_gap` and `max_instances` for the voice sets | When it is designed | Answered 2026-12-12 by 31's rule 31 and formula 5: at most two for one strike, those who lost the most, and a hero who falls always speaks. A hero cries at most once in 1.2 s. The plates and the edge mark say who was hit without the ear |
 | Should sounds be shown on screen for players who cannot hear them: captions, or a mark for the direction of a tell? Rule 21's announcement and the caption key are ready for it. | 42 Accessibility options | When it is designed | Open |
 | Should the game use more than two speakers where the machine has them? This document designs for two. | Technical director and owner | Before Alpha | Open |
 | Will people in the world speak aloud? It decides how much the Voices group has to carry. | 38 People and conversation | When it is designed | Open |
@@ -1247,6 +1248,7 @@ answer.
 | The systems index puts this system in the Foundation layer, "depends on no game rule". It now depends on Game flow, and softly on Heroes and party. Should its layer change? The design order is not affected: both are written. | Technical director, at the next `/map-systems` pass | Before `/gate-check` for systems design | Open |
 | No frame-time or memory budget is set for sound. Is 0.5 ms a frame right, and how many recordings may be held in memory at once? | Technical director | Before the first story for this system | Open |
 | How is the time from a request to the sound leaving the game measured (AC-29)? | Technical director | Before the first story for this system | Open |
-| Does any slow moment want its sounds bent with it (the alternative under rule 8)? | 31 Combat presentation and feedback | When it is designed | Open |
+| Does any slow moment want its sounds bent with it (the alternative under rule 8)? | 31 Combat presentation and feedback | When it is designed | Answered 2026-12-12 by 31's rule 48: none does. 31 slows the world in three cases and bends no sound in any |
+| System 31 puts the cues that speak for a hero's plate (ready, broken, staggered, the bands, the fall, a condition laid) in the Interface group. One frame can want six of them, against `interface_voices`, 4. Raise it to 6, or move those cues to Effects? | Audio director, with 31 Combat presentation and feedback | Before the sound data is written | Open. Asked 2026-12-12 by 31's document (its Interactions); its proposal is 6 |
 | No audio direction document exists. Should one be written before music and signature sounds are designed? | Owner | Before 37 is designed | Open |
 | Should there be an option that narrows the gap between loud and quiet for listening at low volume? | Owner and 42 Accessibility options | When 42 is designed | Open |

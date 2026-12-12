@@ -178,6 +178,7 @@ of creature is in its row. Nothing about a kind is written in code.
 | `never_open` | Creature behaviour, rule 33 | No unless stated |
 | `bars` | It bars the way (Party movement and camera, rule 14; Creature behaviour, rule 25) | No unless stated |
 | `alone` | It stands outside the turn book (Creature behaviour, rule 29). For 17 Villain encounters to set | No unless stated |
+| `stuff` | What a blow knocks off it: one word from 31 Combat presentation and feedback's list (its rule 24). Added 2026-12-12 at 31's asking; no blood is drawn | From 31's list. A kind without one is refused when the data is read |
 | Profile | Its behaviour profile, in Creature behaviour's shape (its rule 41) | One |
 | The weight of each act | For every act of the profile: harm low and high, kind of harm, whether it uses `might`, lean, most receivers, falls on `one` or `all`, jolt, push, the reason, and the condition it carries with its rank (Hits, damage and defence, rule 5). The act's label is the text key `creature.act.<act id>` | That document's |
 
@@ -516,6 +517,7 @@ first value and every name a working name.
 | `hold_body`, `hold_mind` | 0, 0 | 0, 0 | 30, 0 | 0, 0 |
 | Immune to | Nothing | Nothing | Nothing | The `mind` family and Blinded (rule 8) |
 | `bars` | No | No | No | Yes |
+| `stuff` (31's rule 24) | `scale` | `rag` | `moss` | `mud` |
 | Standing to the first party | Slight | A fair fight | Dangerous | Not today |
 
 Every other stat base is 0, no kind is `never_open` or `alone`, and no kind
@@ -661,7 +663,7 @@ listed against this one in the systems index today (see Dependencies).
 | 26 World state and object identity, 27 Save and load | Nothing in this pass | Nothing in this pass | 24 |
 | 29 Interface foundation * | The rule for text keys, and the group `creature.` | The keys for names, standing words, hurt words and act labels | 1, 18 |
 | 30 HUD * | Nothing | "Read began", "read changed", "read ended", to draw | 18, 19 |
-| 31 Combat presentation and feedback | Nothing | "Creature harmed", "hurt state changed", "creature died"; what a kind's body must say | 6, 7, 20, 23 |
+| 31 Combat presentation and feedback | Two asks, taken up 2026-12-12: a `stuff` word on each kind (rule 1) and a limp, one more held offset, for each kind that walks (Visual/Audio Requirements) | "Creature harmed", "hurt state changed", "creature died"; rank and standing; what a kind's body must say | 1, 6, 7, 20, 23 |
 | 32 Hero menus, 40 Journal * | Nothing | What can be asked about a kind, if a book of creatures is wanted | 19, 23 |
 | 41 Onboarding | Nothing | The read, as the thing to teach on the first road | 18 |
 | 47 Creature population | Each creature's kind, placement number and pack | The kinds; the checks of rules 14 and 21 on a placement; "creature died" | 2, 14, 21 |
@@ -1185,6 +1187,12 @@ offsets, a death fall and a lying pose; a cry of pain, a failing breath and
 a death sound. For the first four kinds that is eight offsets, four falls
 and twelve sounds, beyond what Creature behaviour lists.
 
+System 31 asks for one thing more (its rule 42, 2026-12-12): **a limp**, a
+held offset on the walk of each kind that walks, worn while the creature
+is Hobbled. It is made as the hurt offsets are, so for the first four
+kinds that is four more offsets, twelve in all. Whether an offset can be
+laid over a figure of few key poses is the same open question for both.
+
 📌 **Asset Spec**: Visual/Audio requirements are defined. After the art bible
 is approved, run `/asset-spec system:creature-roster-and-threat-reading`
 together with 12 and 31, which hold the rest of every kind's list.
@@ -1322,7 +1330,7 @@ pieces.
 | Pillars 2, 3 and 4; the combat room and its three enemy types | `design/gdd/game-concept.md` | The pillars; MVP step 1 | Rule dependency |
 | "The threat-reading half of Pillar 2"; who owns tells and threat | `design/gdd/systems-index.md` | The creative director's notes | Rule dependency |
 | Where the read is drawn | 30 HUD (not yet written) | Its pieces | Ownership handoff |
-| How a kind looks, moves and sounds | 31 Combat presentation and feedback (not yet written) | Its definitions | Ownership handoff |
+| How a kind looks, moves and sounds | `design/gdd/combat-presentation-and-feedback.md` | Its rules 23 to 27 (what a blow knocks off a kind, by its `stuff`; no blood); rules 39 to 41 (what is heard of a creature; rank in the ear); rule 42 (conditions on its body and on the read) | Ownership handoff |
 | Placement, packs, placement numbers, whether a creature comes back | 47 Creature population; 26 World state and object identity (not yet written) | Their rules | Ownership handoff |
 | Where each rank belongs in the kingdom | 20 Danger gradient and encounter placement (not yet written) | Its rules | Ownership handoff |
 | What a creature leaves | 23 Placed rewards and loot (not yet written) | Its rules | Ownership handoff |
@@ -1711,7 +1719,7 @@ until the owner overrules it.
 | Standing counts the kind's heaviest blow and nothing else. Eight `darter`s read "slight" each and are not slight together; a kind with light blows and great health reads "slight" and is a long fight. Should the read count the pack, or the time to kill? | Game designer | In the combat room, then when 20 is designed | Open. Kept to one question on purpose, so that the word can be learned |
 | Are the four words right, and are "hurt" and "failing"? All are working words. | The writer | Before 30 HUD is built | Open |
 | A hobbled party can be caught by a rank 4 creature (Edge Cases). Should a place be forbidden to hold both a kind that hobbles and a kind of rank 4? | Whoever designs 20 and 47 | When each is designed | Open |
-| Can a hurt state be an offset laid over every pose of a low-polygon figure animated in a few key poses, or does it need its own set of poses? | Technical artist; art director | Before 31 is designed | Open. If it needs its own set, the price of a kind roughly doubles and two states become one |
+| Can a hurt state be an offset laid over every pose of a low-polygon figure animated in a few key poses, or does it need its own set of poses? | Technical artist; art director | Before 31 is designed | Open. System 31 was designed on 2026-12-12 without this answer, and asks for a third offset of the same kind, a limp (its rule 42). If offsets need their own set of poses, the price of a kind roughly doubles and two states become one |
 | Should some kinds turn and run when failing? | Whoever designs the second pass of 12 | With 47 | Open. Rule 6 leaves room for it |
 | Is a book of creatures wanted: what the party has learned of each kind's armour, wards and immunities, kept where the player can open it? | Owner; whoever designs 32 and 40 | When 32 is designed | Open. Nothing here needs it |
 | `read_range` must not be farther than a figure can be made out in a place's haze. | Whoever designs 4 and 45 | When each is designed | Open |

@@ -395,7 +395,8 @@ Relations the systems index does not list yet. Each is flagged for the index
 when the other document is written:
 
 - **31 Combat presentation and feedback** would ask this system to vibrate the
-  controller (rule 20). That makes 31 depend on this system.
+  controller (rule 20). That makes 31 depend on this system. (It does: its
+  rule 33 lists seven causes, one running at a time.)
 - **6 Game flow** names contexts from this document's list and reads
   `open_system_menu`. Game flow depends on this system; its document
   (`design/gdd/game-flow.md`) says so.
@@ -857,7 +858,7 @@ and are not in the index yet:
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
 | 6 Game flow | It depends on this | Hard. Each mode names a context from this document; Game flow reads `open_system_menu` and receives the device and focus events. Settled in `design/gdd/game-flow.md`, which names this document in return. |
-| 31 Combat presentation and feedback | It would depend on this | Soft. Asks for controller vibration. |
+| 31 Combat presentation and feedback | It depends on this | Soft. Asks for controller vibration (its rule 33), and holds its first sound to this document's 50 ms target (its rule 13). |
 
 Each of the eight documents above must name this one when it is written.
 Game flow, Party movement and camera and Interface foundation are written and
@@ -1041,7 +1042,7 @@ given for them. Each row is a claim the other document must confirm or change.
 | Bindings and input options are stored | 28 Settings (not yet written) | The registry that systems join | Ownership handoff |
 | Button pictures are drawn for the active device | `design/gdd/interface-foundation.md` | Rules 26 to 30: prompts, picture families, the "not bound" mark | Ownership handoff |
 | Text entry and Capture start on request | `design/gdd/interface-foundation.md` | Rules 39 and 40: fields, drafts and the letter board. The bindings screen is system 35's | State trigger |
-| Vibration is asked for | 31 Combat presentation and feedback (not yet written) | Its vibration requests | Data dependency |
+| Vibration is asked for | `design/gdd/combat-presentation-and-feedback.md` | Its rule 33: strength and length for seven causes; a stronger one replaces a weaker | Data dependency |
 | Hero plates and button pictures | `design/art/art-bible.md` | Section 7, and section 9 item 6, which say every hero plate carries an input glyph | Rule dependency. In conflict: see Open Questions. |
 
 ## Acceptance Criteria
@@ -1286,7 +1287,7 @@ answer.
 | The art bible (section 7, and section 9 item 6) says every hero plate carries an input glyph. With two act buttons for the hero who is up, a plate needs a mark for who is up instead. Should the art bible change? | Owner and art director | Before the HUD is designed | Decided 2026-12-12 by the HUD's rules 23, 24 and 26: the yoke marks who is up and carries the two act buttons; each plate carries its own pick key where one is bound. The art bible's item is marked. The owner has not ruled |
 | What does the player see as the name for "quick spell"? It must be this game's own term. | Owner and writer | Before Hero actions is approved | Open. Hero actions (2026-12-12) gives every hero a second act, not only the casters, and proposes "Strike" and "Art" as the player's words for the two; the owner has not seen it |
 | Is a press made with nobody ready remembered, and for how long? Does a press at the wrong moment cost anything? | 8 Hero actions | When Hero actions is designed | Closed 2026-12-12 by Hero actions, rules 7 and 8: one press is remembered for 0.15 s. A press that begins an act costs the whole act; a press that begins nothing costs nothing. The owner may overrule |
-| Is 50 ms from press to first response the right target for an act? | 8 Hero actions and 31 Combat presentation and feedback | When each is designed | Open. Hero actions adds no delay: the act begins in the frame of the press (its rule 7). The rest is 30's and 31's |
+| Is 50 ms from press to first response the right target for an act? | 8 Hero actions and 31 Combat presentation and feedback | When each is designed | Open. Hero actions adds no delay: the act begins in the frame of the press (its rule 7). The HUD and 31 both hold to 50 ms (31's rule 13, `sound_start_ms`). Whether the figure is right is the combat room's to say |
 | The Menu and Conversation contexts carry no `move` or `look` (rule 3). If the world keeps running while a menu or a conversation is open, the party cannot step away, which works against Pillar 4's "can always reposition". Does the world stop in those modes, or should `move` and `look` stay live in them? | 6 Game flow, with the owner | When Game flow is designed | Resolved 2026-12-08. The owner chose "Yes, the world freezes (Recommended)" for menus, the map and conversations (`design/gdd/game-flow.md`). The contexts stay as they are. |
 | Should Game flow list this system as a dependency? Do the three `open_` actions go to each menu or to Game flow? | 6 Game flow | When Game flow is designed | Resolved 2026-12-08. Game flow depends on this system and reads `open_system_menu`; each other `open_` action is read by the system that owns that screen. |
 | Does a staged entrance need a context of its own, for example to skip it? | 39 Staged entrances | When it is designed | Partly resolved 2026-12-08. The Watching context was added; skipping is offered from the pause menu, so it needs no action. What skipping does stays with system 39. |

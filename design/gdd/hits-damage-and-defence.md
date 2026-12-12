@@ -1400,12 +1400,12 @@ Sound playback and mix.
 |---|---|---|
 | A solid blow on a creature | The creature flinches: a change of pose, not a flash. A short burst of the creature's own stuff (chips of shell, tufts, dust) where it was struck | The weapon meeting that material. Effects group, importance Action |
 | A glancing blow | A smaller mark thrown sideways; a slighter flinch or none | Shorter, thinner and higher than solid: a scrape |
-| A telling blow | The larger of the creature's two flinches; a bigger burst | Deeper than solid, with a short tail. Whether the world slows for a moment is 31's to ask of Game flow (its rule 7) |
+| A telling blow | The larger of the creature's two flinches; a bigger burst | Deeper than solid, with a short tail. Whether the world slows for a moment is 31's to ask of Game flow (its rule 7). 31's rule 48: only when the blow lands on a creature in its open part |
 | A blow turned by armour | Sparks or grit off the hard surface in place of the creature's stuff | A hard knock in place of the usual sound |
 | A blow on an immune creature | No mark, no flinch; the weapon passes through or stops dead | One plainly wrong, hollow note used for nothing else. The player must never mistake this for a miss or for thick armour |
 | A whiff | The swing itself (8's or 12's animation) and nothing after | The weapon in air, and no impact |
 | A blow lands on a hero | That hero's portrait flinches (Heroes and party; 30). A mark at the edge of the picture on the side the blow came from. Its size follows glancing, solid, telling | The blow itself, placed at its source, importance Action; the hero's own cry, Voices group |
-| A blow lands from out of view | The edge mark sits on the side the blow came from. One from behind the party sits at the bottom edge and is shaped differently from the others | Its own cue, importance Tell, since the striker is out of view. Its visible equivalent (Sound playback and mix, rule 21) is that mark |
+| A blow lands from out of view | The edge mark sits on the side the blow came from. One from behind the party sits at the bottom edge and is shaped differently from the others. As 31 took it up (its rule 29): the mark stands on the left or right edge, lower the further round the blow came from, and is barbed past 120°; the foot of the picture is the plates' | Its own cue, importance Tell, since the striker is out of view. Its visible equivalent (Sound playback and mix, rule 21) is that mark |
 | A hero is staggered | The portrait reels, plainly unlike the flinch, and the hero's act is shown broken (8; 30) | A cue of importance Tell: a hero's state has changed |
 | A creature is staggered | Its stagger pose; its wind-up visibly breaks off | Its own cry or clatter. Effects, Action |
 | The party is pushed | The view is carried (Party movement and camera, rule 15). No shake unless 31 adds one under its own option | The blow's sound carries it |
@@ -1491,6 +1491,12 @@ Proposals for 31, which owns them. Times are on the interface clock.
 | A telling blow on a creature | 200 | Large mark, large flinch; at most a brief slowing of the world | 31's, with an option to turn the slowing off |
 | A blow on a hero | 150 | Portrait flinch, edge mark | 31's and 30's |
 | A stagger | 300 | The reel, and the act shown broken | 31's, 30's and 8's |
+
+Taken up 2026-12-12. For a blow on a creature, 80, 120 and 200 ms stand
+in 31's rule 23, as lengths of pictures on the world clock, with the
+flinch and the thrown pieces; nothing waits on them. A blow on a hero is
+the HUD's knock and 31's edge mark; a stagger is the HUD's reel, 0.3 s.
+The slowing is 31's rule 48, under its own option.
 
 ### Weight and Responsiveness Profile
 
@@ -1935,9 +1941,9 @@ rulings of 2026-12-12 (see Overview).
 | Does a creature standing in the way stop another creature's shot? Under rule 8 it does not. | 12 and 13 | In the combat room | Open |
 | Can the party's own bursts harm the party? Under rule 3 they cannot unless a spell's data says so. | 11 Spells and schools | When it is designed | Open |
 | Which kinds of harm exist beyond `bodily`? | 11 Spells and schools | When it is designed | Open |
-| What flies off a struck creature? The art bible has no rule on blood. The authoring agent's proposal is none: chips, tufts and dust. | Art director; then the owner | Before 31 is designed | Open |
-| Does a telling blow slow the world for a moment? | 31 Combat presentation and feedback | When it is designed | Open |
-| Where does the player read the account of a blow? | 31 and 32 | When each is designed | Open |
+| What flies off a struck creature? The art bible has no rule on blood. The authoring agent's proposal is none: chips, tufts and dust. | Art director; then the owner | Before 31 is designed | Decided 2026-12-12 by 31's rule 24: no blood. A struck creature throws off pieces of its own stuff (scales, rags, moss, mud), and sparks and chips where armour turned the blow. The owner has not seen the decision and the art bible has no line on it yet |
+| Does a telling blow slow the world for a moment? | 31 Combat presentation and feedback | When it is designed | Answered 2026-12-12 by 31's rule 48: only when it lands on a creature in its open part, to half speed for 0.10 s, under an option and no more often than once in 3 s. Sounds are not bent |
+| Where does the player read the account of a blow? | 31 and 32 | When each is designed | Partly answered 2026-12-12 by 31's rule 52: 31 owns the words, one line to a blow with no figure unless harm numbers are On. It is read while the world is stopped, from the system menu and from a hero's page; until 32 Hero menus is designed, on a plain panel off the system menu. The pages are 32's |
 | A blow loaded from a save and struck again may land differently, because the source of chance is not saved (rule 28). Is that acceptable? | Owner | Before 27 Save and load is designed | Open. The authoring agent's view: yes |
 | Heroes and party's catalogue gives each stat one kind of bearer. This document enters each of its six stats once for heroes and once for creatures under the same name. Can the catalogue hold that? | 7 Heroes and party; technical director | Before the first story for this system | Open |
 | Can the pinned engine test a shot's swept path against the world, and cast the rays that sight needs, within the cost AC-47 allows? NOT SOURCEABLE in part: `docs/engine-reference/godot/modules/physics.md` covers a single ray cast (`intersect_ray`) and says Jolt is the default engine; it has nothing on swept shapes or on the cost of many rays in a frame. This design needs no other physics query: whether a strike touches a body is arithmetic on positions. A shot's path can be tested as a ray with the shot's radius added in arithmetic, if a swept shape proves unsuitable. | Technical director, in an architecture decision record | Before the first story for this system | Open |

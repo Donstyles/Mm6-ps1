@@ -475,7 +475,7 @@ The rows for real creatures are 13's to write.
 | Field | Meaning | Limits |
 |-------|---------|--------|
 | `id` | The act's name in data | Unique |
-| `look` | One word that 31 Combat presentation and feedback turns into a pose and a sound | From 31's list |
+| `look` | One word that 31 Combat presentation and feedback turns into a pose and a sound | From 31's list: the seven looks of its rule 10. Two acts of one kind never share one |
 | `spell` | Whether `no_spells` bars it | Yes or no |
 | `band_min`, `band_max` | The edge gaps between which it may begin | 0 to 60 m, min no more than max |
 | `begin_angle` | The party's middle must lie within this of the creature's facing for it to begin | 5 to 180°; 20 unless stated |
@@ -854,7 +854,7 @@ one in the systems index today (see Dependencies).
 | 13 Creature roster and threat reading | For each kind of creature: its body's size, its stats, the weight of each strike, whether it is never open, whether it bars the way, whether it stands alone; "creature died" | The shape of a behaviour profile and of an act row, which 13 fills; every announcement of rule 39 | 20, 25, 27, 33, 41 |
 | 17 Villain encounters | Which creature stands alone | These rules, to use or to replace | 29 |
 | 30 HUD * | Nothing | What can be asked about a creature (rule 39). This system asks for no HUD piece | 39 |
-| 31 Combat presentation and feedback * | Its list of `look` words | Every announcement of rule 39, which it turns into poses, effects and sounds | 27, 30, 39 |
+| 31 Combat presentation and feedback | Its list of `look` words (its rule 10) | Every announcement of rule 39, which it turns into poses, effects and sounds | 27, 30, 39 |
 | 36 Sound playback and mix * | Nothing | Nothing directly: creature sounds are asked for by 31 | 39 |
 | 46 Set-piece stealth | Nothing | What a creature can sense, and the notice meter | 5 to 9 |
 | 47 Creature population | Each creature's placement: its kind, home, facing, pack, placement number and, if it has one, its own `leash_range` | "Gave up", "mind changed" | 4, 11, 17, 40 |
@@ -1416,7 +1416,7 @@ Questions).
 | 13 Creature roster and threat reading | It depends on this | Hard. Fills the profile and act rows this system defines; reports a creature's death; marks creatures never open, barring or standing alone. |
 | 17 Villain encounters | It depends on this | Hard. Uses these rules or replaces them for a villain. |
 | 30 HUD * | It depends on this | Soft. May read what rule 39 offers. |
-| 31 Combat presentation and feedback * | It depends on this | Hard. Turns every announcement of rule 39 into what is seen and heard. |
+| 31 Combat presentation and feedback | It depends on this | Hard. Turns every announcement of rule 39 into what is seen and heard (its rules 10, 11 and 39 to 41). |
 | 46 Set-piece stealth | It depends on this | Hard. Builds on the senses and the notice meter. |
 | 47 Creature population | It depends on this | Hard. Places creatures, names their packs, and owns what the second pass leaves it. |
 
@@ -1697,7 +1697,7 @@ Requirements), and the art bible rules out bars and marks over creatures.
 | What a creature is about to do, and when it is open | On the creature | 31 Combat presentation and feedback | Never as a meter |
 | How strong a creature is before it is fought | On the creature, and wherever 13 decides | 13 Creature roster and threat reading | Pillar 2's "must read as too strong before it is fought" |
 | A hero hit, a condition laid | The hero plates | 30 HUD, from Hits, damage and defence's and Conditions' announcements | Nothing is added here |
-| A view of every creature's mind, hand, timers, senses, ground and slot, and of the turn book | A developer's overlay, never shipped | The programmer who builds this system | Needed to tune the combat room. It reads only what rule 39 offers |
+| A view of every creature's mind, hand, timers, senses, ground and slot, and of the turn book | A developer's overlay, never shipped. 31 draws it (its rule 53) | The programmer who builds this system | Needed to tune the combat room. It reads only what rule 39 offers |
 
 Words the player may read because of this system: none. The names of
 creatures and of their blows are 13's, under its own group of text keys
@@ -1742,7 +1742,7 @@ together.
 | "Retreat must work"; the first and second pass | `design/gdd/systems-index.md` | The creative director's note on the MVP; the exception to the tier order | Rule dependency |
 | Which creatures exist, their stats and the weight of their blows | 13 Creature roster and threat reading (not yet written) | Its roster | Ownership handoff |
 | Placement, packs, what is saved, following between areas | 47 Creature population; 26 World state and object identity; 3 World structure and area loading (not yet written) | Their rules | Ownership handoff |
-| How a tell looks and sounds | 31 Combat presentation and feedback (not yet written) | Its definitions | Ownership handoff |
+| How a tell looks and sounds | `design/gdd/combat-presentation-and-feedback.md` | Its rule 10 (the looks); rule 11 (a wind-up sound exactly as long as the tell, with a knock at the lock); rules 39 to 41 (what is heard of a creature, the open part among it; the trace of a release; rank in the ear) | Ownership handoff |
 
 ## Acceptance Criteria
 
@@ -2341,7 +2341,7 @@ until the owner overrules it.
 | Can a half-second tell be read without the interface? The concept's go or no-go is that testers "time actions against tells without watching the interface after about 15 minutes". The `darter` is the hardest case. | Game designer; owner for the verdict | The combat room | Open |
 | Does waiting for an opening beat pressing as soon as a hand is ready? Hero actions carries this as the creative director's concern. This document's part of the answer is the first yardstick: only `cut` fits a landed bite's opening, and every act fits an opening that was stepped out of. | Game designer | The combat room | Open. Answered on paper, not yet in play |
 | What 13 Creature roster and threat reading must give for each kind of creature: the size of its body, its stats, the weight of each blow and the condition it carries, whether it is never open, whether it bars the way, whether it stands alone, and "creature died". | Whoever designs 13 | When 13 is designed | Answered 2026-12-12 by Creature roster and threat reading, rules 1 and 25 (`design/gdd/creature-roster-and-threat-reading.md`). The three stand-ins of rule 42 keep their profiles and act shapes; 13 adds their health, stats and weights, and a fourth kind |
-| The `look` words, and what the poses cost. Each kind of creature needs seven held poses beyond rest and walk, and for each act a wind-up, its locked form and a release (Visual/Audio Requirements). With the art bible's rule that a wind-up is readable from one still frame, that is the price of every new creature. | Art director; whoever designs 13 and 31 | When 13 and 31 are designed | Open |
+| The `look` words, and what the poses cost. Each kind of creature needs seven held poses beyond rest and walk, and for each act a wind-up, its locked form and a release (Visual/Audio Requirements). With the art bible's rule that a wind-up is readable from one still frame, that is the price of every new creature. | Art director; whoever designs 13 and 31 | When 13 and 31 are designed | Partly answered 2026-12-12: the `look` words are in 31's rule 10, one for each of the seven first acts. What the poses cost is still open, and 31 asks for one more held offset, a limp, for each kind that walks |
 | How are paths found for bodies of different sizes, and how many creatures may think in one place? The rules ask the engine for one path and one line of sight a creature a think. `docs/engine-reference/godot/modules/navigation.md` lists the path queries; whether one map serves every body radius has not been tried on Godot 4.7.2. | Technical director; Godot specialist | When the architecture is written | Open. No budget in milliseconds is set here |
 | The second pass: does a creature follow the party out of an area, what is saved of a creature, do the dead stay dead, and do creatures walk a beat? | Whoever designs 3, 26 and 47 | When each is designed | Open. In this pass nothing is saved and nothing leaves (rule 40) |
 | Harm that is not the party's only makes an Unaware creature Wary (rule 10). Do creatures ever fight each other, flee a hazard, or go to a fellow's aid when no cry was given? | Whoever designs 13 and 47 | When each is designed | Open. Nothing in the first build harms a creature but the party and a fall |

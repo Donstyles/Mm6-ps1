@@ -475,7 +475,7 @@ index today (see Dependencies).
 | 25 Trade and services | Restore hero, or pool changes, as paid services | Pools and limits, to price a service | 8, 21 |
 | 27 Save and load * | Begins and ends building from a save | The record of rule 2 for each hero | 20 |
 | 30 HUD | Nothing | Every announcement; pools, limits, bands, names | 11, 19 |
-| 31 Combat presentation and feedback * | Nothing | Announcements, with their reasons | 19 |
+| 31 Combat presentation and feedback | Nothing | Announcements, with their reasons; each hero's slot and voice set; the party's size | 19 |
 | 32 Hero menus | Nothing | Records; the breakdown of any stat | 17 |
 
 Who owns each join: this system owns the calls, the catalogue, the
@@ -859,7 +859,7 @@ design and are not in the index:
 | 2 Party movement and camera | It depends on this | Hard for system 2. It adds `party_walk_speed` to the catalogue at start-up (bearer the party, tier 3, base 5.0, lowest 1.5, highest 9.0, step 0.01) and reads its final value; see `design/gdd/party-movement-and-camera.md`, rule 5. The index now lists the dependency. |
 | 23 Placed rewards and loot | It would depend on this | Soft. Raises natural values when a find grants one. |
 | 27 Save and load | It would depend on this | Hard. Saves each hero's record and starts a build from it. |
-| 31 Combat presentation and feedback | It would depend on this | Soft. Hears the announcements for falls, rises and harm. |
+| 31 Combat presentation and feedback | It depends on this | Hard, as its document found on 2026-12-12: the cues for the bands, a fall and a rise, the cries and the slots all come from this system's announcements (its rules 12, 31 and 35 to 37). |
 
 Obligations on other documents that are not dependencies:
 
@@ -936,7 +936,7 @@ decide exactly how. Sizes and timings are theirs.
 |-------|----------------|---------------|----------|
 | Health lost | The health bar shortens in the same frame. The plate reacts as a whole (the portrait swaps to its "hurt" picture for a moment), so the hit is seen without looking at the bar | The hero's voice set, "hurt". The sound of the blow itself is 31's | High |
 | Band becomes Hurt | A lasting change to the plate carried by shape: the art bible's "harmed is notched" | One short cue on entering the band | High |
-| Band becomes Grave | A stronger lasting change by shape, clearly different from Hurt at a glance | One cue on entering, distinct from the Hurt cue. Whether it repeats is 36's and 31's choice | High |
+| Band becomes Grave | A stronger lasting change by shape, clearly different from Hurt at a glance | One cue on entering, distinct from the Hurt cue. Whether it repeats is 36's and 31's choice. Decided 2026-12-12: it does not repeat, on its own (Sound's rule 20) or at a blow (31's rule 35) | High |
 | Hero down | The portrait swaps to its "down" picture and stays. The plate's action shape reads as spent (hollow). The plate must not disappear or change place | The hero's voice set, "fall", and a cue no creature sound can be mistaken for | Highest |
 | Hero raised | The portrait returns to "rest"; the plate is whole again in the same frame | The hero's voice set, "rise", and a cue | High |
 | Party down | Nothing from this system. Defeat is staged by 15 | The same | Highest |
@@ -1026,8 +1026,8 @@ frames in between, as the art bible requires.
 
 | Impact Type | Duration (ms) | Effect Description | Configurable? |
 |-------------|--------------|-------------------|---------------|
-| A hero falls | Owned by 31 | The heaviest moment this system causes. It must land harder than any single blow: picture, plate shape, voice and cue together, in one frame | 31's choice |
-| A hero is raised | Owned by 31 | Relief. Clear and short; it must never be mistaken for a fall | 31's choice |
+| A hero falls | Owned by 31 (its rule 36) | The heaviest moment this system causes. It must land harder than any single blow: picture, plate shape, voice and cue together, in one frame | 31's choice |
+| A hero is raised | Owned by 31 (its rule 37) | Relief. Clear and short; it must never be mistaken for a fall | 31's choice |
 | A band is crossed | Owned by 30 | A warning the player notices without looking down: sound first, shape second | 30's choice |
 | The party is down | Owned by 15 | This system only reports it | 15's choice |
 

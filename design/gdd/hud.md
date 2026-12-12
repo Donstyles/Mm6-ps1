@@ -187,6 +187,7 @@ another HUD piece. None is placed against screen pixels.
 | The map corner | Lasting, when 33 Map exists | The upper right corner | `map_slot`, 72, square | Rule 33 |
 | The corner keys | Lasting | The two lower corners | `min_target`, 16, square each | Rule 34 |
 | The aim mark | Passing | The exact middle of the picture | `aim_size`, 6 | Rule 32 |
+| The edge marks | Passing | The left and right edges of the frame, in a run from 140 below its head to 44 above its foot | Up to 24 by 8 each; at most 4 at once | For 0.6 s after a blow lands on a hero, while the HUD is whole. They are 31 Combat presentation and feedback's (its rule 29), given a place here under rule 36 |
 
 On a 16:9 screen the edge frame is 640 by 360. The row is then 314 wide,
 from 163 to 477, and its upper edge is 276 down from the top.
@@ -391,7 +392,13 @@ an act, the action shape shows it broken (rule 21).
 The reel is half as far again as the hardest knock and more than twice as
 long. With motion off, a stagger that broke an act is told from a hit by
 the broken shape and the message; one that broke nothing costs the hero
-nothing (Hero actions, rule 20) and is then told only by 31's cue.
+nothing (Hero actions, rule 20) and would be told only by 31's cue.
+
+So with interface motion off a staggered hero's plate carries an **iron
+cleat** across its upper edge for `plate_reel_time`, in place of the reel.
+It appears whole and is gone; it does not move. System 31 asked for it
+(its rule 34, tested by its AC-51): it is the still, visible equal of the
+stagger cue when the plate cannot reel. With motion on there is no cleat.
 
 **18. Down and raised.** On "hero down", in that frame: the portrait is the
 down picture, the action shape is the empty seat of rule 19, the health
@@ -562,8 +569,12 @@ their queue. The HUD owns where they sit, and raises these itself:
 | "Act released" that fizzled | The hero and why | Hero actions' `act.fizzled` |
 | "Act broken" | The hero, the act and the cause | Hero actions' `act.broken.<cause>` |
 | "Attribute raised" | The hero, the attribute and the amount | `ui.hud.attr_raised` |
+| "Condition not laid" on a hero, because the hero is immune or steadied | The hero, the condition and which of the two | `ui.hud.cond_immune`, `ui.hud.cond_steadied` |
 
 Any other system asks for a line through Interface foundation's rule 25.
+The last row was asked for by system 31 (its rule 43): a hero's plate
+carries no mark for either, so the line is the visible equal of 31's two
+cues. A condition that slipped off with a glancing blow raises no line.
 
 Never a line: a blow given or taken, an amount of harm, a condition
 renewed, ticked or ended, a hero going Down or being raised, a change of
@@ -578,9 +589,18 @@ the tag is gone in that frame.
 
 - The tag is always in the same place. It is never on, beside or joined to
   the creature.
-- It carries no bar, number, level, picture, colour of warning or sound,
-  and it does not blink or grow. "Not today" is lettered exactly as "Slight"
-  is.
+- It carries no bar, number, level, colour of warning or sound, and no
+  picture but the condition marks of the next point. It does not blink or
+  grow. "Not today" is lettered exactly as "Slight" is.
+- **A creature's conditions.** After the words the tag carries the marks
+  of the conditions the creature bears: Conditions' own marks, at
+  `mark_size`, heaviest first, at most `marks_shown`, 2, and the tally for
+  more, exactly as on a hero's plate (rule 27). While the creature is
+  steadied it also carries a small "steadied" pin. A creature that bears
+  nothing shows no mark. System 31 asked for this (its rule 42, tested by
+  its AC-60 and AC-61), because nothing is drawn on or over a creature and
+  Conditions had asked for marks above it. The marks stand inside
+  `read_w_max`; a name too long to leave them room is fitted by rule 31.
 - If a read carries no standing, the tag shows the name alone.
 - The HUD adds no time of its own. How long a look takes to bring the tag,
   and how long it lingers, are that system's `read_time` and `read_linger`.
@@ -829,7 +849,7 @@ against this one in the systems index today (see Dependencies).
 | 13 Creature roster and threat reading * | "Read began", "read changed", "read ended", each with the name key, the standing and the hurt state | Nothing | 30 |
 | 28 Settings * | The value of `aim_mark` | One option to keep | 39 |
 | 29 Interface foundation | The kit, the edge frame, units, the three text sizes, button pictures, the message lines, the pointer, the cues, the interface motion option | Two additions to the kit: the action shape, and the tide mark on the Bar. A place for the message lines. Text keys under `ui.hud.` | 1, 4, 13, 19, 29, 31 |
-| 31 Combat presentation and feedback | Nothing | The HUD's part of a blow on a hero is fixed here (the plate), so that 31's part (the edge of the picture, the sounds) does not repeat it | 16, 17, 38 |
+| 31 Combat presentation and feedback | Four asks, each taken up on 2026-12-12: a row for its edge marks (rule 4), the cleat (rule 17), two messages (rule 29) and condition marks on the read (rule 30) | The HUD's part of a blow on a hero is fixed here (the plate), so that 31's part (the edge of the picture, the sounds) does not repeat it. Whether the HUD is whole; `marks_shown` and `plate_reel_time` | 4, 16, 17, 29, 30, 38 |
 | 32 Hero menus * | Nothing | Nothing directly. Every number the HUD leaves out is that system's to show | 10, 27 |
 | 33 Map | One piece for the map corner | The corner, and its size | 33 |
 | 36 Sound playback and mix * | Nothing | Requests for Interface sounds, through the kit | 38 |
@@ -1507,6 +1527,8 @@ This document is the HUD's rules. Its drawing is the UX spec's.
 - `ui.hud.cure_weak`: a whole sentence with `{hero}` and `{condition}`.
 - `ui.hud.attr_raised`: a whole sentence with `{hero}`, `{attribute}` and
   `{amount}`.
+- `ui.hud.cond_immune` and `ui.hud.cond_steadied`: whole sentences with
+  `{hero}` and `{condition}`.
 - `ui.hud.key.heroes`, `ui.hud.key.map`, `ui.hud.key.system`: the names of
   the three corner keys, for a reader that speaks them.
 
@@ -1901,9 +1923,9 @@ without asking, on the standing instruction to decide and write it down.
 | Are the seven looks of the action shape told apart at 44 by 60 pixels, in the corner of the eye, in a fight? The whole of Pillar 4's reading rests on it | The art director, in the combat room | The combat room's first playtest (AC-31, AC-67) | Open |
 | Are two marks enough (rule 27)? A third needs a wider plate and a row over half the width | `ux-designer` | The first fight with three conditions on one hero | Open |
 | With no words on the yoke (rule 24), does a new player learn what each button does for each hero? The other way is the act's name beside each glyph | 41 Onboarding, with `ux-designer` | When 41 is designed | Open |
-| A stagger that breaks no act has no still sign on the HUD when motion is off (rule 17). Is 31's cue and its visible equal enough? | 42 Accessibility options, with 31 | When 31 is designed | Open |
+| A stagger that breaks no act has no still sign on the HUD when motion is off (rule 17). Is 31's cue and its visible equal enough? | 42 Accessibility options, with 31 | When 31 is designed | Answered 2026-12-12 by `design/gdd/combat-presentation-and-feedback.md`, rule 34: with motion off the plate carries an iron cleat for `plate_reel_time`, written into rule 17 here. No picture of the cleat exists |
 | Where do captions and the marks that stand for sounds go (rule 36)? | 42 Accessibility options | When 42 is designed | Open |
-| The cues for a hero ready, a broken act and the two bands, and the mark at the edge of the picture for a blow's side | 31 Combat presentation and feedback | When 31 is designed | Open. The HUD's half is fixed here |
+| The cues for a hero ready, a broken act and the two bands, and the mark at the edge of the picture for a blow's side | 31 Combat presentation and feedback | When 31 is designed | Answered 2026-12-12 by `design/gdd/combat-presentation-and-feedback.md`: the ready cue at four pitches (its rules 12 and 21), the break cue (19), the two band cues, each once on entering its band (35), and the edge mark, an iron wedge on the left or right edge (29), which has a row in rule 4 here |
 | Heroes and party allows a name of 14 characters. The strip holds about twelve small capitals beside a pick key. Shorten `hero_name_max`, or accept the ellipsis mark on a few names? | Heroes and party, with 19 Party creation | When the UX spec has measured the lettering | Open. Names that do not fit end in the ellipsis mark |
 | Six painted pictures for each hero. How many heroes can a player choose from, and who paints them? Today's are stand-ins from museum paintings in the public domain | The art director, with 19 | Before the vertical slice | Open |
 | Not drawing a pick key that is not bound (rule 26) departs from Interface foundation's rule 28, which draws the "not bound" tile | 29 Interface foundation's next review | `/design-review` of both documents | Open. Deliberate; both documents say so |

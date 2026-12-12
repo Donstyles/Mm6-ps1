@@ -853,6 +853,7 @@ provisional. "Out" is what this system hands over; "In" is what it is given.
 | 36 Sound playback and mix | Requests for Interface sounds, one for each cue of rule 41. | Nothing | Sound playback owns how a cue is played and its volume option. What each cue sounds like is the audio director's. |
 | 4 Period rendering | The rule that the interface is a separate layer over the finished world picture (rule 1). | The world picture, filling the screen beneath the interface. | Period rendering owns the world picture and how it is fitted to the screen. Nothing of the interface is drawn into it. |
 | 30 HUD | The kit, the edge frame, the over-world layer, the message line, prompts. | Where its pieces sit, and in which modes they show. | The HUD owns its layout and what it shows. This system owns the pieces it is built from. |
+| 31 Combat presentation and feedback | The edge frame, the kit's vellum, ink and text sizes, interface motion, `flash_max`. | One addition to the kit: the edge mark, an iron wedge in four forms and three sizes (its rule 29). A vellum chip for a figure (its rule 28). | Added 2026-12-12. System 31 owns when its pieces show; the HUD gives the edge mark its place. This system owns what they are made of. |
 | 5 Interaction | A prompt for `use`; the message line. | The words to show, as keys. | Interaction owns when a prompt shows and what it says. |
 | 19, 32, 33, 34, 35, 40 (Party creation, Hero menus, Map, Conversation and service screens, Title and system menus, Journal) | The kit, the sheet frame, opening, closing, swapping, notices, focus and the prompt row. | Each screen's definition (rule 19) and its layout. | Each owns what its screen shows and does. Whether two screens can be swapped is theirs. |
 | 42 Accessibility options | The text floors, text size, plain lettering, interface motion, and the rule that nothing is told by colour, by sound or by hover alone. | Further options, when it is designed. | System 42 owns anything beyond these, such as reading the screen aloud. |
@@ -1311,6 +1312,7 @@ without, but is better with.
 | 6 Game flow | This depends on it | Hard. Hears every announcement; uses the interface clock; asks for the modes of screens; adds the Notice mode. |
 | 19 Party creation | It depends on this | Hard. A screen, with text fields for names. |
 | 30 HUD | It depends on this | Hard. Built from the kit on the over-world layer and the edge frame. |
+| 31 Combat presentation and feedback | It depends on this | Hard for its two interface pieces, the edge mark and the chip for a figure, and for `flash_max`, which it keeps for bright effects in the world as well (its rule 49). Found by its document on 2026-12-12; not in the systems index yet. |
 | 32 Hero menus | It depends on this | Hard. Sheets, lists, grids, tabs. |
 | 33 Map | It depends on this | Hard. A corner piece and a sheet. |
 | 34 Conversation and service screens | It depends on this | Hard. Panels and sheets. |
@@ -1519,7 +1521,8 @@ frames follow from them.
 
 The kit has no shake of its own. The shake of a hero plate when that hero is
 hit belongs to the HUD and to Combat presentation and feedback, and it
-obeys the interface motion option.
+obeys the interface motion option. So does the small punch of 31's edge
+mark (its rule 29).
 
 ### Weight and Responsiveness Profile
 

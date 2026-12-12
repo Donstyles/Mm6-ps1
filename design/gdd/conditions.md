@@ -652,7 +652,7 @@ one in the systems index today (see Dependencies).
 | 26 Save and persistence, 27 Save and load * | The building step from a save | The record of rule 25 | 25 |
 | 29 Interface foundation * | Nothing | Text keys in the `cond.` group | 2 |
 | 30 HUD | Nothing | The list for each hero; which face to show; announcements | 20, 21, 22 |
-| 31 Combat presentation and feedback * | Nothing | Announcements, to show a condition landing, ticking, ending and being shrugged off, on heroes and on creatures | 21 |
+| 31 Combat presentation and feedback | Nothing | Announcements, to show a condition landing, ticking, ending and being shrugged off, on heroes and on creatures (its rules 42 to 45) | 21 |
 | 32 Hero menus | Nothing | The whole list for a hero, with every figure | 20 |
 | 36 Sound playback and mix | Nothing | Nothing directly. This system plays nothing. The cues in Visual/Audio Requirements become definitions in the lists of 30 and 31, which ask for them when they hear this system's announcements | 21 |
 | 47 Creature population * | A creature unloaded or loaded | The record of rule 25, if it saves creatures | 25, 27 |
@@ -1062,7 +1062,7 @@ the next mapping pass to take or refuse.
 | 15 Rest shrines, defeat and return | It depends on this | Soft. Rest ends conditions by rule 19; a cleansing uses rule 17. *Proposed.* |
 | 24 Attrition and supplies | It depends on this | Soft. Counts what conditions cost an expedition. *Proposed.* |
 | 26 Save and persistence, 27 Save and load | They depend on this | Soft. The record of rule 25. Covered by the index's rule that every system's document says what it saves. |
-| 31 Combat presentation and feedback | It depends on this | Hard. Shows conditions landing, ticking, ending and being shrugged off. *Proposed.* |
+| 31 Combat presentation and feedback | It depends on this | Hard. Shows conditions landing, ticking, ending and being shrugged off. Written 2026-12-12: its rules 42 to 45. |
 | 47 Creature population | It depends on this | Soft. May save a creature's conditions; drops them on unloading. *Proposed.* |
 
 Matching lines were added on 2026-12-12 to the three written documents this
@@ -1151,10 +1151,10 @@ heard, not how the HUD lays it out.
 | Event | Seen | Heard | Priority |
 |-------|------|-------|----------|
 | A condition is laid on a hero | The mark appears on the hero's plate with its pips, in the same frame; the portrait swaps to ailing or addled if rule 22 says so; the message line names it and what laid it ("Tobin is poisoned: marsh adder's bite") | A cue for the kind. The three MVP kinds each have their own; the rest share one for `body` and one for `mind` | High. It is a warning |
-| A condition is laid on a creature | The mark appears above the creature on a keylined plate; a small repeating effect of a few sprites at the creature, one look for `body` and one for `mind` | The same cue, placed at the creature | High |
+| A condition is laid on a creature | The mark appears above the creature on a keylined plate; a small repeating effect of a few sprites at the creature, one look for `body` and one for `mind`. **Changed 2026-12-12 by 31's rule 42:** no mark and no plate above a creature. Each kind shows on the creature's body (Poisoned drips, Hobbled limps, Dazed sways), and the mark stands on the HUD's read tag while the creature is looked at | The same cue, placed at the creature | High |
 | A condition is not laid: slipped | Nothing more than the glancing blow's own mark (Hits, damage and defence) | Nothing more | Low |
 | A condition is not laid: immune | A "shrugged off" mark at the bearer, the same shape as Hits, damage and defence's immunity mark | A dull, short refusal cue | High. The player must learn it |
-| A condition is not laid: steadied | A small "steadied" mark at the bearer for one second | A short firm cue | Medium |
+| A condition is not laid: steadied | A small "steadied" mark at the bearer for one second. As 31 took it up (its rule 43): on a creature, a flat pale puff at it; on a hero, a message from the HUD | A short firm cue | Medium |
 | A tick | The mark steps once (a one-frame change of shape, not a flash); the health bar steps down by Heroes and party's own announcement; over a creature, the number as Combat presentation shows any harm | A soft cue of harm taken, quieter than a blow and never louder at dire. It is not a warning and is never the laying cue again: Sound playback and mix's rule 20 allows no warning that repeats on a timer. Combat presentation and feedback may leave it out | Medium |
 | The clock loses a step | The mark's fill drops one step of `clock_steps` | Nothing | Low |
 | A condition is renewed or replaced | The clock goes back to full; on replacement the pips change | The laying cue again | Medium |
@@ -1162,7 +1162,7 @@ heard, not how the HUD lays it out.
 | A condition is cured | The same, with a curing effect that belongs to the remedy or spell | The remedy's or the spell's own cue | Medium |
 | A cure was too strong for | The mark jolts once and stays; the message line says the remedy was not strong enough | The refusal cue | High |
 | A bearer gains `no_acts` | On a hero, the plate's action-state shape goes hollow with the barred mark over it, for as long as the mark is carried. On a creature, a held pose that belongs to Creature behaviour | Part of the laying cue | High |
-| A bearer is steadied | A small mark on the plate or above the creature for the whole of `bar_rest` | Nothing | Low |
+| A bearer is steadied | A small mark on the plate or above the creature for the whole of `bar_rest`. **Changed 2026-12-12 by 31's rule 43:** no mark on a hero's plate, whose two places are kept for what the hero bears, and none above a creature; the HUD's read tag carries a "steadied" pin while a steadied creature is looked at, and the hero menus say how long a hero is still steadied | Nothing | Low |
 
 **What must be made**
 
@@ -1174,7 +1174,7 @@ heard, not how the HUD lays it out.
 | "Shrugged off" and "steadied" marks | 2 | The first is shared with Hits, damage and defence |
 | Portrait states | 2 more for each hero portrait: ailing, addled | Added to the art bible's minimum set of rest, acting, hurt and down. For the first party that is 8 paintings |
 | Creature effects | 2: `body` and `mind` | A few sprites, period technique, no more than 8 on screen for one creature |
-| Sound cues | 3 for the MVP kinds, 2 shared laying cues, 1 tick for each kind with ticks (1 today), 1 release, 1 refusal, 1 steadied | Definitions for 30 and 31 to write: in the Interface group for a hero's cues and the Effects group for a creature's (Sound playback and mix, rule 3). A cue for a condition laid on a hero is a Tell, and its visible equivalent is the mark on the plate (its rules 5 and 21) |
+| Sound cues | 3 for the MVP kinds, 2 shared laying cues, 1 tick for each kind with ticks (1 today), 1 release, 1 refusal, 1 steadied | Written 2026-12-12 in 31's rule 46, as `cond.*`. Definitions for 30 and 31 to write: in the Interface group for a hero's cues and the Effects group for a creature's (Sound playback and mix, rule 3). A cue for a condition laid on a hero is a Tell, and its visible equivalent is the mark on the plate (its rules 5 and 21) |
 
 > **Asset Spec flag.** These rows are requirements, not specifications. Run
 > `/asset-spec system:conditions` after the art bible is approved to turn
@@ -1259,7 +1259,7 @@ This system draws nothing. It supplies what these screens show.
 | A line saying a cure was not strong enough | The message line | On a cure that answers "too strong" | |
 | The whole list for one hero: name, rank, what laid it, every figure, time left in seconds, what ends it | The hero sheet (32 Hero menus) | While the sheet is open; the world is stopped, so the figures stand still | Always |
 | A hero's `hold_body` and `hold_mind`, with what makes them up | The hero sheet, among the stats, through Heroes and party's rule 17 | When a stat changes | Always |
-| A creature's conditions as marks | Above the creature (31 Combat presentation and feedback) | As for a hero | While it carries any and is in view |
+| A creature's conditions as marks | **Changed 2026-12-12 by 31's rule 42.** Not above the creature: nothing is drawn on or over a creature (the roster's rule and the art bible's). On the HUD's read tag, after the creature's name and words (HUD rule 30) | As for a hero: at most two and a tally | While it carries any and is looked at. Its body shows each kind whenever it is in view |
 | That a creature shrugged a condition off | At the creature | On "condition not laid: immune" | |
 
 Requirements on those screens:
@@ -1316,7 +1316,7 @@ Requirements on those screens:
 | "The party has rested"; cleansing | 15 Rest shrines, defeat and return (not yet written) | Its rest | State trigger |
 | Remedies and their reach; worn immunities | 22 Items, equipment and inventory (not yet written) | Its items | Ownership handoff |
 | Marks and faces on the hero plates | 30 HUD (not yet written) | Its plates | Ownership handoff |
-| Conditions shown landing, ticking and ending in the world | 31 Combat presentation and feedback (not yet written) | Its feedback | Ownership handoff |
+| Conditions shown landing, ticking and ending in the world | `design/gdd/combat-presentation-and-feedback.md` | Its rules 42 to 45; the `cond.*` sounds of its rule 46 | Ownership handoff |
 | The whole list on the hero sheet | 32 Hero menus (not yet written) | Its sheet | Ownership handoff |
 
 ## Acceptance Criteria
@@ -1735,7 +1735,7 @@ made without asking, and each stands until the owner overrules it.
 | **May harm over time take a hero Down?** Under rule 12 it can: a dire poison takes more than all of the Scrivener's health (formula 3). The other choice is that a tick never takes the last point. | Owner | Before the combat room is built | Decided here: yes. Stands until overruled |
 | **May a condition take a hero's hand away at all?** Dazed and Asleep carry `no_acts`. Pillar 4 is "four committed hands", and a hand the player cannot use is the sharpest price here. Rule 15 lets it come only on a blow the feet could have answered, and keeps it short, capped at 8 s and never twice running. Creative director's concern (1). | Owner | In the combat room | Decided here: yes, within rule 15. Stands until overruled |
 | **Conditions that only a cure ends.** Fevered and Cursed are not ended by time, by rest or by going Down (rules 4, 18, 19). They are the expedition's cost, carried home. Neither is in the first combat room. Creative director's concern (3): Player Fantasy set aside "every hurt lasts until treated" as a chore. | Owner | Before the vertical slice's data is written | Decided here: two such kinds. Stands until overruled |
-| **Nothing is done to the picture.** A blinded hero's world looks as it did; the price is in the blows (Visual/Audio Requirements). The art bible forbids regrading a place. Some players expect a darkened screen. | Owner; art director | When 31 Combat presentation and feedback is designed | Decided here: no screen effect. Stands until overruled |
+| **Nothing is done to the picture.** A blinded hero's world looks as it did; the price is in the blows (Visual/Audio Requirements). The art bible forbids regrading a place. Some players expect a darkened screen. | Owner; art director | When 31 Combat presentation and feedback is designed | Decided here: no screen effect. Kept 2026-12-12 by 31's rule 45. Stands until overruled |
 | Should Spells and schools lay its lasting spells (a blessing, a ward) as `boon` conditions here, so that the game has one clock, one list and one way to strip them? The family exists for it (rule 4) and the roster holds none. | 11 Spells and schools | When it is designed | Open. Proposed here |
 | Two more painted states for every portrait: ailing and addled (rule 22). For the first party that is 8 paintings, and 2 for each portrait after. Is the cost accepted, or does one "afflicted" face serve both? | Art director; owner | Before `/asset-spec` is run for portraits | Open |
 | Is a sleeping or a dazed creature open, so that the blow that wakes it is telling (Hits, damage and defence, rule 16)? If so, sleep is a set-up for a sure telling blow as often as `bar_rest` allows, every six seconds. | 12 Creature behaviour | When it is designed | Answered 2026-12-12 by Creature behaviour, rules 33 and 38: a sleeping creature is open, and the loop is allowed at `bar_rest`; a dazed one (`no_acts`) is not open |

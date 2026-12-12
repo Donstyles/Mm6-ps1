@@ -295,7 +295,9 @@ move the view apart from the player's hand, and all three are small:
 Two options belong to the player: `view_fov` between 50° and 75°, and
 `view_bob` on or off, which also governs the landing dip. This system never
 shakes the view. A shake to mark a blow would be Combat presentation and
-feedback's, with its own option.
+feedback's, with its own option. (It is: 31's rule 32, a kick of at most
+3° laid on top of the view, under `view_kick`. It turns neither the body
+nor the aim.)
 
 **20. Borrowing the view.** During a staged mode another system may take the
 view: move it and turn it away from the body's eyes. It must give it back.
@@ -405,7 +407,7 @@ They are On ground, with a factor on the speed.
 | 39 Staged entrances | A borrowed view (rule 20) | Where the eyes are, to return to | System 39 owns what the view does while borrowed. |
 | 28 Settings | The stored values of `view_fov` and `view_bob` | The two options and their defaults | Settings owns storage. |
 | 4 Period rendering | Nothing | The view and its `view_fov` | Period rendering owns how the picture is drawn from it. |
-| 31 Combat presentation and feedback | Nothing from this document | The body's state and announcements | Any shake of the view is system 31's, added on top of the view. |
+| 31 Combat presentation and feedback | Nothing from this document | The body's state and announcements; the view, and a source's bearing from it | Any shake of the view is system 31's, added on top of the view: its rule 32, the view kick. The party has no body and no shadow in the picture (its rule 5). |
 | 46 Set-piece stealth | Nothing | The party's speed, which `walk_slowly` lowers | Whether slow steps are quieter is system 12's and 46's choice. |
 
 ## Formulas
@@ -1456,7 +1458,7 @@ decided here without asking (see Overview).
 | What does a fall cost, and from what height? What does a return to safe ground cost? | 9 Hits, damage and defence | When it is designed | Answered 2026-12-10 by `design/gdd/hits-damage-and-defence.md`, rule 23, as rewritten on 2026-12-12 after the owner's ruling, "Fall damage needs to be exponential"; the owner has not seen the figures. A fall of 3 m or less costs nothing. Just past that each Standing hero loses 5% of their health limit, and the cost doubles with every further 2.5 m: 20% at 8 m, 80% at 13 m, and everything from 13.8 m, which puts the whole party Down. Rule 25's widths and heights are unaffected, but a drop the party is meant to survive must now be under 13 m. A return to safe ground costs 15% and never takes a hero below 1 health; a return because the body was stuck costs nothing. |
 | May a creature that bars the way stand in the only way out of a dead end? If so the party can be cornered with no way to move past, which strains Pillar 4. | 12 Creature behaviour and 13 Creature roster and threat reading | When they are designed | Answered 2026-12-12 by Creature behaviour, rule 25: no. A barring creature never comes within `bar_gap` of the party, does not chase, and may not be placed across the only way out of anywhere the party can reach; placement is checked (its AC-41). `design/gdd/creature-behaviour.md` |
 | Are slow steps quieter to creatures? | 12 Creature behaviour, 46 Set-piece stealth | When they are designed | Answered 2026-12-12 by Creature behaviour, rule 7 and formula 1: yes. Noise rises with the party's speed to its loudest at 4 m/s, so `walk_slowly` is half as loud as a walk and standing still is silent. 46 may add to it |
-| Is the party given a shadow or any visible body? | 31 Combat presentation and feedback | When it is designed | Open. This document draws none. |
+| Is the party given a shadow or any visible body? | 31 Combat presentation and feedback | When it is designed | Answered 2026-12-12 by 31's rule 5: neither. Nothing of the party is drawn in the world. The owner has not seen that decision |
 | Does crossing between areas place the party (rule 18) or let it walk through? | 3 World structure and area loading | When it is designed | Open |
 | May the game be saved while the party is in the air or on a mover? | 27 Save and load | When it is designed | Open. This document is safe either way (Edge Cases, "Falling"). |
 | Which further comfort options are needed: a mark at the middle of the picture, a slower turn, a steadier view on movers that turn? | 42 Accessibility options | When it is designed | Open |

@@ -625,7 +625,7 @@ rule 14); stopping to dodge a blow (not possible, see above); slowing the
 world for good through repeated slow requests (each is cut to
 `slow_max_duration`, but a system that asks every frame could still hold the
 world slow; that would be a fault in the asking system and is listed in Open
-Questions for system 31).
+Questions for system 31, which answered it with `slow_gap`, its rule 48).
 
 ## Dependencies
 
@@ -651,7 +651,7 @@ relations came out of this design and are not in the index:
 | 3 World structure and area loading | It would depend on this | Hard. Hands tasks to Loading; adds Crossing if a crossing needs a load. |
 | 12 Creature behaviour | It depends on this | Hard. Every time of a creature's is counted on the world clock, and nothing of a creature's is kept to happen when the world runs again (rules 5 and 14). Written 2026-12-12: `design/gdd/creature-behaviour.md`. |
 | 15 Rest shrines, defeat and return | It would depend on this | Hard. Adds Rest and Defeat. |
-| 31 Combat presentation and feedback | It would depend on this | Soft. Asks for the world to slow. |
+| 31 Combat presentation and feedback | It depends on this | Soft. Asks for the world to slow, in three cases only (its rule 48), and counts its timers on the two clocks (its rule 51). |
 | 32 Hero menus, 33 Map, 34 Conversation and service screens | They would depend on this | Hard. Each adds a mode. They reach Game flow only through Interface foundation (settled 2026-12-12 in `design/gdd/interface-foundation.md`, rule 19). |
 | 30 HUD, 36 Sound playback and mix | They would depend on this | Soft. Each hears the announcements. |
 | 28 Settings | This would use it | Soft. Stores `pause_on_focus_loss`. Under the index's rule that systems join Settings' registry, this adds nothing to Settings' own list. |
@@ -804,7 +804,7 @@ Rules for those screens:
 | When saving is allowed; what closing writes | 27 Save and load (not yet written) | Its rules | Ownership handoff |
 | Whether a crossing needs a load | 3 World structure and area loading (not yet written) | Its open decision | Rule dependency |
 | World sounds when the world stops | 36 Sound playback and mix (not yet written) | Its rule for held sounds | Ownership handoff |
-| Requests to slow the world | 31 Combat presentation and feedback (not yet written) | Its uses of rule 7 | Data dependency |
+| Requests to slow the world | `design/gdd/combat-presentation-and-feedback.md` | Its rule 48: a hero's fall (0.25 for 0.40 s), the death of a creature that mattered (0.35 for 0.30 s) and a telling blow on an open creature (0.50 for 0.10 s); formula 8 | Data dependency |
 
 ## Acceptance Criteria
 
@@ -1000,7 +1000,7 @@ answer.
 | Is a crossing seamless? If so there is no Crossing mode. | 3 World structure and area loading | When it is designed | Open |
 | When may the game be saved, what is written when the window closes, and is play time shown? | 27 Save and load | When it is designed | Open |
 | What do world sounds and music do when the world stops, and does world sound follow a slowed clock? | 36 Sound playback and mix and 37 Music and signature sounds | When each is designed | Answered for sound by `design/gdd/sound-playback-and-mix.md`, 2026-12-08: world sounds are held and go on from the same place (its rule 6), music goes on and is lowered (rule 9), and sound does not follow a slowed clock (rule 8). What music plays is still open for 37. |
-| Should a system be limited in how often it may slow the world? A system asking every frame could hold it slow. | 31 Combat presentation and feedback | When it is designed | Open |
+| Should a system be limited in how often it may slow the world? A system asking every frame could hold it slow. | 31 Combat presentation and feedback | When it is designed | Answered 2026-12-12 by 31's rule 48: 31 limits itself. No slowed moment begins within `slow_gap`, 3 s, of the end of the last, a hero's fall apart, so at most 9% of play can be slowed (its formula 8). Game flow adds no limit of its own |
 | Do Hero menus, Map and service screens ask Game flow directly or through Interface foundation? Can the player go from Hero menus to the Map without returning to Exploring? | 29, 32 and 33 | When each is designed | First part resolved 2026-12-12: through Interface foundation (its rule 19). Second part open: the swap of rule 8 makes it possible; whether the two screens offer it is for 32 and 33. |
 | Can a conversation begin while a creature is attacking the party? | 38 People and conversation | When it is designed | Open |
 | The systems index puts Game flow in the Foundation layer, "no dependencies". It now depends on Input and bindings. Should its layer change? The design order is not affected. | Technical director, at the next `/map-systems` pass | Before `/gate-check` for systems design | Open |
