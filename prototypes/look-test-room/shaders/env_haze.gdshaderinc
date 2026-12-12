@@ -7,7 +7,11 @@
 // colour-space hint and written out unshaded, which the Compatibility renderer passes to the
 // screen unchanged (measured in the look test), so a texture's colours reach the screen as
 // made wherever nothing shades them.
-// Target renderer: Compatibility (OpenGL ES 3.0). Budget: no texture reads, a few ALU.
+// Fourth pass (the owner's "More references", 2026-12-12: air that grows luminous toward a
+// gate): one soft ball of sunlit air can stand in the world. What lies beyond it is veiled
+// in its light, what stands in front of it stays dark, so trunks before a lit gate keep
+// their shape. It is summed along the line of sight in closed form: no steps, no texture.
+// Target renderer: Compatibility (OpenGL ES 3.0). Budget: no texture reads, about 30 ALU.
 
 group_uniforms haze;
 // Colours here are display values on purpose: no source_color hint, no conversion.
@@ -23,8 +27,45 @@ uniform float haze_most : hint_range(0.0, 1.0) = 0.93;
 uniform vec2 haze_tone_span = vec2(20.0, 260.0);
 group_uniforms;
 
+group_uniforms lit_air;
+// The ball of lit air: xyz its centre in the world, in metres; w its radius. Radius 0: none.
+uniform vec4 air_at = vec4(0.0);
+// Its colour, as a display value.
+uniform vec3 air_rgb = vec3(1.0, 0.95, 0.80);
+// The share of the view one metre of its thickest air takes.
+uniform float air_gain : hint_range(0.0, 0.3) = 0.04;
+// The most it may take, so a gate seen through it keeps its shape.
+uniform float air_most : hint_range(0.0, 1.0) = 0.45;
+group_uniforms;
+
+const float HALF_ROOT_PI = 0.8862269;
+
 vec3 apply_haze(vec3 rgb, float dist) {
 	float amount = min(1.0 - exp(-pow(dist / haze_reach, haze_curve)), haze_most);
 	vec3 tone = mix(haze_near_rgb, haze_far_rgb, smoothstep(haze_tone_span.x, haze_tone_span.y, dist));
 	return mix(rgb, tone, amount);
+}
+
+// The error function, near enough (Winitzki's form), for summing a bell curve along a line.
+float erf_near(float x) {
+	float x2 = x * x;
+	return sign(x) * sqrt(1.0 - exp(-x2 * (1.2732395 + 0.147 * x2) / (1.0 + 0.147 * x2)));
+}
+
+// The lit air between the eye and a surface dist metres off along dir (world space, unit).
+vec3 apply_lit_air(vec3 rgb, vec3 eye, vec3 dir, float dist) {
+	float r = max(air_at.w, 0.001);
+	vec3 to_centre = air_at.xyz - eye;
+	float nearest = dot(to_centre, dir);
+	float off2 = max(dot(to_centre, to_centre) - nearest * nearest, 0.0);
+	float metres = HALF_ROOT_PI * r * (erf_near((dist - nearest) / r) + erf_near(nearest / r)) * exp(-off2 / (r * r));
+	float amount = min(1.0 - exp(-air_gain * metres), air_most) * step(0.01, air_at.w);
+	return mix(rgb, air_rgb, amount);
+}
+
+// Both airs at once. view_pos is the surface in view space, inv_view the camera's transform.
+vec3 apply_air(vec3 rgb, vec3 view_pos, mat4 inv_view) {
+	float dist = length(view_pos);
+	vec3 dir = mat3(inv_view) * (view_pos / max(dist, 0.0001));
+	return apply_lit_air(apply_haze(rgb, dist), inv_view[3].xyz, dir, dist);
 }

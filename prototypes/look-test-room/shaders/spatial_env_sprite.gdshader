@@ -28,7 +28,7 @@ void vertex() {
 void fragment() {
 	vec4 texel = texture(card_tex, UV);
 	vec3 rgb = texel.rgb * COLOR.rgb * BAKE_RANGE;
-	ALBEDO = apply_haze(min(rgb, vec3(1.0)), length(VERTEX));
+	ALBEDO = apply_air(min(rgb, vec3(1.0)), VERTEX, INV_VIEW_MATRIX);
 	ALPHA = texel.a;
 	ALPHA_SCISSOR_THRESHOLD = cut_threshold;
 }

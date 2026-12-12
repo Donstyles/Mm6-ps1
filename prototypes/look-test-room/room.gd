@@ -7,6 +7,10 @@
 # Second pass, after the owner's word of 2026-12-08 ("not geometric, just crudely
 # modelled"): the floor is rolling ground, not a plane; walls lean, bulge and break along
 # ragged lines; trunks bend and fork; stones are lumps, not boxes.
+# Fourth pass, after the owner's "More references" of 2026-12-12: the gate passage is open
+# to the south now, and a road comes to it through a wood whose leaves close overhead.
+# Everything of that approach lies south of APPROACH_Z and is built last, with its own
+# dice, so the court's six first views keep every stone and tuft where it was.
 extends RefCounted
 
 const Soup := preload("res://soup.gd")
@@ -33,11 +37,80 @@ const WOOD_TREES := [
 	[-12.5, -3.0, 9.0, 4.2], [-12.0, 6.0, 8.0, 3.8], [-14.0, -9.0, 9.5, 4.4],
 	[-6.0, 14.0, 8.5, 4.0], [5.5, 15.0, 9.0, 4.2], [0.5, 17.0, 9.5, 4.2],
 ]
+# Two of those stood where the road and its clearing are now. They are still rolled for, so
+# the dice fall as before, but they are not drawn: one is a stump, one is gone.
+const FELLED := [Vector2(-6.0, 14.0), Vector2(0.5, 17.0)]
+const STUMP := Vector2(-6.0, 14.0)
+
+# --- the approach ---
+const GATE_Z := 11.4
+# The old ground ends here. No height or ground weight changes north of this line.
+const APPROACH_Z := 14.0
+# The fine ground of the approach, and the block inside which the old far wood is not drawn.
+const APPROACH := Rect2(-14.0, 14.0, 28.0, 32.0)
+const APPROACH_CLEAR := Rect2(-23.5, 13.5, 47.0, 42.0)
+# The great trees: x, z, height, crown radius, trunk radius, lean x, lean z, leaf sprays,
+# and the side (x) their two lowest limbs reach toward: over the road.
+const GREAT_TREES := [
+	# West of the road, from the clearing's edge outward.
+	[-2.4, 23.0, 11.5, 5.0, 0.50, -0.8, 0.7, 80, 1.0],
+	[-1.8, 28.5, 12.5, 5.2, 0.58, 0.6, -0.2, 84, 1.0],
+	[-3.0, 34.0, 11.0, 4.8, 0.46, 0.5, 0.5, 76, 1.0],
+	[-3.2, 38.4, 13.0, 5.4, 0.54, 0.9, -0.4, 88, 1.0],
+	[-4.0, 43.5, 12.0, 5.0, 0.50, 0.6, 0.3, 80, 1.0],
+	[-2.6, 48.0, 12.0, 5.0, 0.48, 0.3, 0.0, 70, 1.0],
+	# East of it.
+	[5.2, 20.4, 11.0, 4.8, 0.48, -0.5, 0.3, 76, -1.0],
+	[5.5, 25.4, 12.5, 5.2, 0.56, -0.7, 0.0, 84, -1.0],
+	[5.6, 30.2, 11.5, 5.0, 0.50, -0.4, 0.4, 80, -1.0],
+	[4.2, 33.6, 10.5, 4.4, 0.36, -0.6, -0.3, 64, -1.0],
+	[3.3, 37.6, 13.0, 5.4, 0.56, -0.8, 0.2, 88, -1.0],
+	[4.4, 43.0, 12.0, 5.0, 0.50, -0.5, 0.0, 80, -1.0],
+	# The second rank, thinner, behind them.
+	[-7.5, 26.5, 11.0, 4.6, 0.38, 0.4, 0.3, 56, 1.0],
+	[-8.6, 32.0, 12.0, 4.8, 0.40, 0.2, -0.3, 56, 1.0],
+	[-7.0, 38.0, 11.0, 4.6, 0.36, 0.5, 0.2, 56, 1.0],
+	[-11.0, 24.5, 11.5, 4.6, 0.38, -0.4, 0.5, 50, 1.0],
+	[-10.5, 43.0, 12.0, 4.8, 0.40, 0.3, 0.0, 50, 1.0],
+	[-12.0, 34.5, 11.0, 4.6, 0.36, 0.0, 0.3, 50, 1.0],
+	[9.0, 19.5, 11.0, 4.6, 0.38, -0.3, 0.2, 56, -1.0],
+	[9.5, 25.8, 12.0, 4.8, 0.40, -0.4, -0.2, 56, -1.0],
+	[8.6, 31.5, 11.0, 4.6, 0.36, -0.2, 0.4, 56, -1.0],
+	[9.8, 37.5, 12.0, 4.8, 0.40, -0.5, 0.0, 56, -1.0],
+	[8.5, 43.5, 11.5, 4.6, 0.38, -0.3, 0.2, 50, -1.0],
+	[12.6, 30.0, 11.0, 4.6, 0.36, 0.0, 0.0, 50, -1.0],
+	# The flanks and the far end, past the fine ground: they close the wood on every side
+	# but the clearing's, so no view down the road ends in an open field.
+	[-16.5, 23.5, 11.5, 4.8, 0.36, 0.3, 0.2, 44, 1.0], [-18.0, 30.5, 12.0, 4.8, 0.38, 0.0, -0.3, 44, 1.0],
+	[-15.5, 37.0, 11.0, 4.6, 0.34, 0.4, 0.0, 44, 1.0], [-19.5, 41.5, 12.5, 5.0, 0.40, 0.2, 0.3, 44, 1.0],
+	[-16.0, 47.0, 11.5, 4.8, 0.36, 0.0, 0.0, 44, 1.0], [-21.5, 26.0, 12.0, 4.8, 0.38, 0.3, 0.3, 40, 1.0],
+	[-22.0, 35.5, 11.5, 4.8, 0.36, 0.2, -0.2, 40, 1.0], [-12.5, 49.5, 12.0, 4.8, 0.38, 0.3, 0.0, 44, 1.0],
+	[-7.0, 50.5, 12.5, 5.0, 0.42, 0.3, -0.2, 44, 1.0], [-5.5, 54.0, 12.0, 4.8, 0.38, 0.0, 0.0, 40, 1.0],
+	[15.5, 17.0, 11.0, 4.6, 0.34, -0.2, 0.2, 44, -1.0], [16.5, 23.5, 12.0, 4.8, 0.38, -0.3, 0.0, 44, -1.0],
+	[15.0, 30.0, 11.5, 4.8, 0.36, -0.2, 0.3, 44, -1.0], [17.5, 36.0, 12.5, 5.0, 0.40, -0.3, -0.2, 44, -1.0],
+	[15.5, 42.5, 11.5, 4.8, 0.36, -0.2, 0.0, 44, -1.0], [20.5, 27.0, 12.0, 4.8, 0.38, 0.0, 0.0, 40, -1.0],
+	[21.0, 39.0, 11.5, 4.8, 0.36, -0.2, 0.2, 40, -1.0], [13.5, 48.5, 12.0, 4.8, 0.38, -0.3, 0.0, 44, -1.0],
+	[7.0, 50.0, 12.5, 5.0, 0.42, -0.3, -0.2, 44, -1.0], [2.6, 53.0, 12.0, 4.8, 0.38, 0.0, 0.0, 40, -1.0],
+]
+# Gaps in the roof: x, z of a spot on the ground and the radius of the shaft of sun that
+# reaches it. No crown stands in such a shaft, so the road has pools of plain sunlight.
+const SUN_WELLS := [[1.0, 33.0, 1.4], [1.2, 28.0, 1.3], [0.3, 38.3, 1.9], [1.1, 21.0, 1.1], [-1.5, 36.8, 1.2]]
+
+# Young trees between them: x, z, height, crown radius, trunk radius.
+const POLE_TREES := [
+	[-4.9, 30.6, 7.0, 2.4, 0.15], [6.8, 27.6, 7.5, 2.6, 0.16], [-5.6, 40.6, 6.5, 2.3, 0.14],
+	[6.4, 40.2, 7.0, 2.4, 0.15], [-6.2, 21.0, 6.0, 2.2, 0.13], [7.3, 35.0, 6.5, 2.2, 0.14],
+]
 
 var s: Soup
 var rng := RandomNumberGenerator.new()
 var shots: Array = []
-var _trunks: Array[Vector2] = []
+var bare_shots: Array = []
+var _trunks: Array[Vector2] = []     # the first trees: the old far wood keeps clear of these
+var _roots: Array[Vector2] = []      # every trunk the ground heaves round
+var _kept: Soup                      # the real soup, while something is built aside and thrown away
+# The ball of sunlit air before the gate; main.gd hands it to the shaders.
+var lit_air := {"at": Vector3(-0.3, 2.6, 16.2), "radius": 4.6, "gain": 0.05, "most": 0.4, "rgb": Vector3(1.0, 0.95, 0.80)}
 
 
 func _init(soup: Soup) -> void:
@@ -47,6 +120,23 @@ func _init(soup: Soup) -> void:
 		_trunks.append(Vector2(t[0], t[1]))
 	for t: Array in WOOD_TREES:
 		_trunks.append(Vector2(t[0], t[1]))
+	for t in _trunks:
+		if t != Vector2(0.5, 17.0):
+			_roots.append(t)
+	for t: Array in GREAT_TREES:
+		_roots.append(Vector2(t[0], t[1]))
+	for t: Array in POLE_TREES:
+		_roots.append(Vector2(t[0], t[1]))
+
+
+# What is built between _aside() and _back() rolls the dice as ever and is then thrown away.
+func _aside() -> void:
+	_kept = s
+	s = Soup.new()
+
+
+func _back() -> void:
+	s = _kept
 
 
 func build() -> void:
@@ -62,6 +152,7 @@ func build() -> void:
 	_growth()
 	_rubble()
 	_far()
+	_approach()
 	shots = [
 		{"name": "1_threshold", "pos": _eye(0.3, 8.6), "look": Vector3(0.9, 2.5, -8.0), "fov": 60.0},
 		{"name": "2_court", "pos": _eye(4.9, 4.6), "look": Vector3(-3.0, 1.9, -4.5), "fov": 66.0},
@@ -69,6 +160,14 @@ func build() -> void:
 		{"name": "4_overlook", "pos": _eye(0.4, -6.6, 1.65), "look": Vector3(6.0, 5.0, -150.0), "fov": 60.0},
 		{"name": "5_stair_top", "pos": Vector3(-5.9, 4.4, -3.0), "look": Vector3(3.5, 0.6, -2.5), "fov": 66.0},
 		{"name": "6_well", "pos": Vector3(-2.3, 1.95, -0.95), "look": Vector3(-2.8, -4.0, -1.55), "fov": 72.0},
+		{"name": "7_road", "pos": _eye(-0.2, 42.3), "look": Vector3(-0.3, 2.9, GATE_Z), "fov": 54.0},
+		{"name": "8_under_canopy", "pos": _eye(1.5, 30.0), "look": Vector3(0.7, 8.4, 15.0), "fov": 70.0},
+		{"name": "9_gate_from_wood", "pos": _eye(1.8, 27.6), "look": Vector3(0.0, 2.6, GATE_Z), "fov": 60.0},
+	]
+	# For looking at the baked light alone: the approach from straight above (main.gd, --bare).
+	bare_shots = [
+		{"name": "x_approach_from_above", "pos": Vector3(0.0, 70.0, 29.0), "look": Vector3(0.0, 0.0, 28.0), "fov": 30.0},
+		{"name": "x_court_from_above", "pos": Vector3(0.0, 60.0, 1.0), "look": Vector3(0.0, 0.0, 0.0), "fov": 30.0},
 	]
 
 
@@ -123,6 +222,29 @@ func _trunk_near(x: float, z: float) -> float:
 	return best
 
 
+func _root_near(x: float, z: float) -> float:
+	var best := 99.0
+	for t in _roots:
+		best = minf(best, Vector2(x - t.x, z - t.y).length())
+	return best
+
+
+# The road through the wood: it leaves the gate straight and then swings a little, so the
+# gate stays in sight all the way down it without the road being a ruled line.
+static func road_x(z: float) -> float:
+	return 1.4 * sin(maxf(z - 12.0, 0.0) * 0.11)
+
+
+static func road_mask(x: float, z: float) -> float:
+	var wob := (vnoise(x * 0.9 + 14.0, z * 0.9 - 6.0) - 0.5) * 0.7
+	return 1.0 - smoothstep(1.3, 2.4, absf(x - road_x(z)) + wob)
+
+
+# 0 on the old ground, 1 on the approach.
+static func approach_blend(z: float) -> float:
+	return smoothstep(APPROACH_Z, APPROACH_Z + 3.0, z)
+
+
 func ground_h(x: float, z: float) -> float:
 	var c := court_mask(x, z)
 	var roll := (vnoise(x * 0.17 + 7.0, z * 0.17 + 3.0) - 0.5) * 0.4 + (vnoise(x * 0.55 - 2.0, z * 0.55 + 9.0) - 0.5) * 0.12
@@ -139,9 +261,18 @@ func ground_h(x: float, z: float) -> float:
 	var built := maxf(1.0 - smoothstep(1.3, 2.4, Vector2(x - WELL.x, z - WELL.z).length()), pool_mask(x, z))
 	h = lerpf(h, 0.0, built * c)
 	var in_gate := (1.0 - smoothstep(1.4, 2.2, absf(x))) * smoothstep(5.6, 6.6, z)
+	var ap := approach_blend(z)
+	if ap > 0.0:
+		# South of the gate the level strip follows the road.
+		in_gate = lerpf(in_gate, road_mask(x, z), ap)
 	h = lerpf(h, roll * 0.15, in_gate)
 	# Roots heave the ground round every trunk.
-	h += 0.2 * exp(-pow(_trunk_near(x, z) / 1.1, 2.0))
+	h += 0.2 * exp(-pow(_root_near(x, z) / 1.1, 2.0))
+	if ap > 0.0:
+		# The road is worn a hand deep between low banks, and climbs away from the gate.
+		var off := absf(x - road_x(z))
+		var verge := smoothstep(1.5, 2.6, off) * (1.0 - smoothstep(2.6, 4.4, off))
+		h += ap * (0.12 * verge - 0.14 * road_mask(x, z)) + 1.5 * smoothstep(19.0, 46.0, z)
 	var fall := smoothstep(20.0, 46.0, -z)
 	return h * (1.0 - fall) + valley_h(x, z)
 
@@ -161,11 +292,21 @@ func ground_w(x: float, z: float) -> Vector2:
 	var outside := 1.0 - c
 	paved = maxf(paved, outside * way * smoothstep(-16.0, -9.0, z) * smoothstep(0.42, 0.66, n2 * 0.6 + n * 0.5) * 0.8)
 	var earth := 1.0 - smoothstep(0.8, 2.2, Vector2(x - FIRE.x, z - FIRE.z).length() + (n2 - 0.5) * 0.9)
-	earth = maxf(earth, 1.0 - smoothstep(0.7, 2.0, _trunk_near(x, z) + (n2 - 0.5) * 0.9))
+	earth = maxf(earth, 1.0 - smoothstep(0.7, 2.0, _root_near(x, z) + (n2 - 0.5) * 0.9))
 	earth = maxf(earth, outside * way * 0.85)
 	earth = maxf(earth, outside * smoothstep(0.56, 0.8, vnoise(x * 0.23 + 31.0, z * 0.23 + 17.0)) * 0.8)
 	earth = maxf(earth, smoothstep(22.0, 30.0, -z) * 0.55)
-	return Vector2(1.0 - paved, earth)
+	var ap := approach_blend(z)
+	if ap <= 0.0:
+		return Vector2(1.0 - paved, earth)
+	# The approach: a dirt road with the old cobbles showing through, more of them toward the
+	# gate; either side a wood floor of moss and grass with bare earth under the trees.
+	var road := road_mask(x, z)
+	var stones := smoothstep(0.56, 0.78, vnoise(x * 0.8 + 3.0, z * 0.8 + 11.0) * 0.7 + n2 * 0.3 + 0.24 * (1.0 - smoothstep(14.0, 25.0, z)) - 0.22 * smoothstep(24.0, 34.0, z))
+	var litter := smoothstep(0.38, 0.7, vnoise(x * 0.3 + 31.0, z * 0.3 + 17.0)) * 0.8
+	litter = maxf(litter, 1.0 - smoothstep(0.8, 2.4, _root_near(x, z) + (n2 - 0.5) * 0.9))
+	var w_new := Vector2(1.0, litter).lerp(Vector2(0.0, 1.0 - stones * 0.92), road)
+	return Vector2(1.0 - paved, earth).lerp(w_new, ap)
 
 
 # One sheet of ground on a square grid. Cells under `hole` are left to a finer sheet; the
@@ -176,30 +317,34 @@ static func _ground_tint(x: float, z: float) -> Color:
 	return Color(v, v, v * 0.98)
 
 
-func _sheet(x0: float, x1: float, z0: float, z1: float, cell: float, hole: Rect2, solid: bool) -> Array:
+func _sheet(x0: float, x1: float, z0: float, z1: float, cell: float, holes: Array, solid: bool) -> Array:
 	var nx := int(round((x1 - x0) / cell))
 	var nz := int(round((z1 - z0) / cell))
 	var pts: Array[Vector3] = []
 	var wts: Array[Vector2] = []
 	var tints: Array[Color] = []
-	var has_hole := hole.size.x > 0.0
 	for k in nz + 1:
 		for i in nx + 1:
 			var x := x0 + i * cell
 			var z := z0 + k * cell
 			var y := ground_h(x, z)
-			if has_hole and x > hole.position.x + 0.01 and x < hole.end.x - 0.01 and z > hole.position.y + 0.01 and z < hole.end.y - 0.01:
-				y -= 0.8
+			for hole: Rect2 in holes:
+				if x > hole.position.x + 0.01 and x < hole.end.x - 0.01 and z > hole.position.y + 0.01 and z < hole.end.y - 0.01:
+					y -= 0.8
+					break
 			pts.append(Vector3(x, y, z))
 			wts.append(ground_w(x, z))
 			tints.append(_ground_tint(x, z))
 	var grassy: Array = []
-	var inner := hole.grow(-cell) if has_hole else hole
 	for k in nz:
 		for i in nx:
 			var cx := x0 + (i + 0.5) * cell
 			var cz := z0 + (k + 0.5) * cell
-			if has_hole and inner.has_point(Vector2(cx, cz)):
+			var left_out := false
+			for hole: Rect2 in holes:
+				if hole.grow(-cell).has_point(Vector2(cx, cz)):
+					left_out = true
+			if left_out:
 				continue
 			if cell < 1.0 and WELL_CUT.has_point(Vector2(cx, cz)):
 				continue
@@ -217,10 +362,14 @@ func _sheet(x0: float, x1: float, z0: float, z1: float, cell: float, hole: Rect2
 
 
 var _grassy: Array = []
+var _grassy_approach: Array = []
 
 func _ground() -> void:
-	_grassy = _sheet(-18.0, 18.0, -26.0, 14.0, 0.5, Rect2(), true)
-	_sheet(-130.0, 130.0, -50.0, 62.0, 4.0, Rect2(-18.0, -26.0, 36.0, 40.0), false)
+	_grassy = _sheet(-18.0, 18.0, -26.0, 14.0, 0.5, [], true)
+	_grassy_approach = _sheet(APPROACH.position.x, APPROACH.end.x, APPROACH.position.y, APPROACH.end.y, 0.5, [], true)
+	# The coarse sheet is left out under both fine ones. The second block reaches back under
+	# the first, so the coarse cells along the line where the two fine sheets meet are sunk.
+	_sheet(-130.0, 130.0, -50.0, 62.0, 4.0, [Rect2(-18.0, -26.0, 36.0, 40.0), Rect2(APPROACH.position.x, 10.0, APPROACH.size.x, APPROACH.end.y - 10.0)], false)
 
 
 # --- masonry --------------------------------------------------------------------------
@@ -283,6 +432,13 @@ func top_north(sv: float) -> float:
 	return _courses(4.3 + jag * 0.6)
 
 
+# The gate front rises to a blunt point over its arch; its west shoulder has lost a course.
+func top_front(sv: float) -> float:
+	var x := sv - 3.2
+	var gone := (1.0 - smoothstep(0.5, 1.3, sv)) * 0.55
+	return _courses(5.5 - 0.27 * absf(x) - gone + _ragged(sv, 15.0, 0.3))
+
+
 func _walls() -> void:
 	var south := {"moss_fn": func(sv: float, y: float) -> float: return _moss(sv, y, 11.0)}
 	south["arches"] = [{"c": 7.5, "r": 1.3, "spring": 2.0}]
@@ -311,7 +467,11 @@ func _passage() -> void:
 	var grown := {"cap_w": 0.0, "moss_fn": func(sv: float, y: float) -> float: return _moss(sv, y, 53.0) * 0.8}
 	s.wall(Vector3(-1.8, 0, 6.6), Vector3(-1.8, 0, 11.1), WALL_T, plain, grown)
 	s.wall(Vector3(1.8, 0, 6.6), Vector3(1.8, 0, 11.1), WALL_T, plain, grown)
-	s.wall(Vector3(-2.0, 0, 11.4), Vector3(2.0, 0, 11.4), WALL_T, plain, grown)
+	# Fourth pass: the passage's south end is no blank wall now but the gate's front, a wall
+	# of paler stone wider and higher than the passage behind it, with its own round arch.
+	var front := {"cap_w": 0.5, "tone": Color(1.34, 1.27, 1.12), "moss_fn": func(sv: float, y: float) -> float: return _moss(sv, y, 53.0) * 0.55}
+	front["arches"] = [{"c": 3.2, "r": 1.3, "spring": 2.0}]
+	s.wall(Vector3(-3.2, 0, GATE_Z), Vector3(3.2, 0, GATE_Z), WALL_T, top_front, front)
 	s.box("timber", Vector3(-1.6, 3.5, 6.6), Vector3(1.6, 3.7, 11.1))
 	for z: float in [7.5, 9.0, 10.4]:
 		s.tube_path("timber", [Vector3(-1.6, 3.38, z), Vector3(0.0, 3.34, z + 0.03), Vector3(1.6, 3.38, z)], [0.13, 0.14, 0.13], 6, {"rough": 0.1})
@@ -659,7 +819,12 @@ func _trees() -> void:
 	# The wood outside. The middle of the terrace stays open: that gap is the threshold.
 	for t: Array in WOOD_TREES:
 		var lean := Vector3(rng.randf_range(-0.9, 0.9), 0, rng.randf_range(-0.9, 0.9))
+		var felled := FELLED.has(Vector2(t[0], t[1]))
+		if felled:
+			_aside()
 		tree(Vector3(t[0], 0, t[1]), t[2], lean, t[3], 0.36, 40)
+		if felled:
+			_back()
 	# Trees on the slope below the terrace: their crowns close the gap between near and far.
 	for k in 18:
 		var x := rng.randf_range(-36.0, 36.0)
@@ -686,9 +851,15 @@ func _trees() -> void:
 			continue
 		placed += 1
 		var lean := Vector3(rng.randf_range(-0.9, 0.9), 0, rng.randf_range(-0.9, 0.9))
+		# Where the approach is now, the old far wood is rolled for and not drawn.
+		var cleared := APPROACH_CLEAR.has_point(Vector2(x, z)) and not (x < -13.6 and z < 21.0)
+		if cleared:
+			_aside()
 		tree(Vector3(x, 0, z), rng.randf_range(8.0, 12.5), lean, rng.randf_range(3.6, 4.8), rng.randf_range(0.3, 0.44), 12, false, "mass")
 		if rng.randf() < 0.5:
 			_bush(Vector3(x + rng.randf_range(-3.0, 3.0), ground_h(x, z) + 0.4, z + rng.randf_range(-3.0, 3.0)), rng.randf_range(1.0, 1.6))
+		if cleared:
+			_back()
 
 
 # --- growth ---------------------------------------------------------------------------
@@ -956,3 +1127,328 @@ func _tower(base: Vector3, height: float, r0: float, r1: float, lean: Vector3) -
 		var wide: float = 0.72 if t > 0.66 else 0.9
 		var c: Vector3 = base + UP * height * t + lean * t + dir * (lerpf(r0, r1, t) * wide * cos(PI / sides) + 0.25)
 		s.quad("rubble_kept", c - tx * 0.7, c + tx * 0.7, c + tx * 0.55 + UP * 3.4, c - tx * 0.55 + UP * 3.4, dir, {"occ": false, "warp": 0.0, "n": UP, "tint": dark})
+
+
+# --- the approach: a road through a wood to the gate (fourth pass) ----------------------
+
+# Where a trunk's bent axis stands at a given height.
+func _axis_at(pts: Array, y: float) -> Vector3:
+	for i in pts.size() - 1:
+		var a: Vector3 = pts[i]
+		var b: Vector3 = pts[i + 1]
+		if y <= b.y:
+			return a.lerp(b, clampf((y - a.y) / maxf(b.y - a.y, 0.001), 0.0, 1.0))
+	return pts[pts.size() - 1]
+
+
+# A great tree: a thick trunk that flares into its roots, heavy limbs that reach out nearly
+# level and meet their neighbours', and its leaves in a shallow roof, not in a ball. `over`
+# is the side its two lowest limbs reach to: across the road.
+func _great_tree(base: Vector3, height: float, lean: Vector3, crown_r: float, r0: float, cards: int, over: Vector3) -> void:
+	base.y = ground_h(base.x, base.z)
+	var hue := rng.randf_range(-1.0, 1.0)
+	var bend := Vector3(rng.randf_range(-1.0, 1.0), 0, rng.randf_range(-1.0, 1.0)).normalized() * height * 0.055
+	var sway := bend.cross(UP) * rng.randf_range(-0.6, 0.6)
+	var pts: Array = []
+	var radii: Array = []
+	var n := 10
+	for i in n + 1:
+		var t := float(i) / n
+		pts.append(base + UP * (height * t - 0.6 * (1.0 - t)) + lean * (t * t) + bend * sin(t * PI * 1.7) + sway * sin(t * PI * 2.9))
+		var r := r0 * lerpf(1.0, 0.5, pow(t, 0.9))
+		# The trunk spreads into its roots in the last half metre, not all the way up.
+		if i == 0:
+			r *= 1.9
+		elif i == 1:
+			r *= 1.2
+		elif i == 2:
+			r *= 1.04
+		radii.append(r)
+	s.tube_path("bark", pts, radii, 10, {"rough": 0.22, "tile": 1.5})
+	# The trunk bends from its first ring, so the roots hang on its axis where that stands at
+	# the ground and above it, not on the base point: a root hung on the base point starts
+	# in the open air beside a trunk that has bent away from it.
+	var foot := _axis_at(pts, base.y)
+	var hip := _axis_at(pts, base.y + 0.45)
+	var knee := _axis_at(pts, base.y + 1.1)
+	for k in 6:
+		var a := TAU * k / 6.0 + rng.randf_range(-0.4, 0.4)
+		var out := Vector3(cos(a), 0, sin(a))
+		var reach := r0 * rng.randf_range(3.4, 5.4)
+		# A root is a ridge on the trunk first: it starts inside it a metre up, swells out of
+		# its side, comes down steeply, then lies half in the earth and wanders off. Drawn
+		# straight from the trunk to its tip it is a stake leaning on a tree.
+		var side := out.cross(UP) * (_hash(roundi(base.x * 13.0) + k * 17, roundi(base.z * 13.0)) - 0.5) * reach
+		var p0 := knee + out * r0 * 0.3
+		var p1 := hip + out * r0 * 1.25
+		var p2 := foot + out * r0 * 2.0 + side * 0.06
+		var p3 := foot + out * reach * 0.65 + side * 0.3
+		var p4 := foot + out * reach + side * 0.62
+		p1.y = ground_h(p1.x, p1.z) + 0.45
+		p2.y = ground_h(p2.x, p2.z) + 0.1
+		p3.y = ground_h(p3.x, p3.z) + 0.0
+		p4.y = ground_h(p4.x, p4.z) - 0.25
+		s.tube_path("bark", [p0, p1, p2, p3, p4], [r0 * 0.5, r0 * 0.44, r0 * 0.3, r0 * 0.19, 0.05], 6, {"occ": false, "rough": 0.2, "tile": 1.5})
+	var top: Vector3 = pts[n]
+	var clusters: Array[Vector3] = [top + UP * crown_r * 0.2]
+	var limbs := 7
+	for k in limbs:
+		var a := TAU * k / limbs + rng.randf_range(-0.45, 0.45)
+		var out := Vector3(cos(a), 0, sin(a))
+		if k < 2:
+			out = (over + out * 0.5).normalized()
+		var at := lerpf(0.42, 0.93, float(k) / (limbs - 1)) * n
+		var i0 := mini(int(at), n - 1)
+		var from: Vector3 = (pts[i0] as Vector3).lerp(pts[i0 + 1], at - i0)
+		var reach := crown_r * rng.randf_range(0.7, 1.05)
+		var rise := reach * rng.randf_range(0.18, 0.5)
+		var side := out.cross(UP) * rng.randf_range(-0.5, 0.5)
+		var p1 := from + out * reach * 0.34 + UP * rise * 0.62 + side * 0.6
+		var p2 := from + out * reach * 0.7 + UP * rise * 0.95 + side
+		var end := from + out * reach + UP * rise
+		var thick: float = lerpf(radii[i0], radii[i0 + 1], at - i0) * 0.52
+		s.tube_path("bark", [from, p1, p2, end], [thick, thick * 0.7, thick * 0.42, 0.05], 6, {"occ": false, "rough": 0.2, "tile": 1.5})
+		clusters.append(p1.lerp(p2, 0.6))
+		clusters.append(end)
+	var centre := top + UP * crown_r * 0.1
+	# Seen from below a roof of leaves is not one tone: where a single layer has the sun on
+	# its back it glows yellow-green. A bough in three or so is given that glow, whole.
+	var glow: Array[float] = []
+	for hub in clusters:
+		var pick := _hash(roundi(hub.x * 7.0), roundi(hub.z * 7.0))
+		glow.append(1.55 if pick < 0.14 else 1.28 if pick < 0.38 else 1.0)
+	for k in cards:
+		var hub := clusters[k % clusters.size()]
+		var lift := glow[k % clusters.size()]
+		var d := _unit() * pow(rng.randf(), 0.5)
+		var c := hub + Vector3(d.x, d.y * 0.45, d.z) * crown_r * 0.4
+		var rel := (c - centre) / crown_r
+		var depth := clampf(0.72 + 0.3 * rel.y + 0.24 * rel.dot(s.sun), 0.52, 1.1) * lift
+		s.sprite("spray" if k % 2 == 0 else "spray2", c, crown_r * rng.randf_range(0.42, 0.66),
+				{"roll": rng.randf() * TAU, "flip": rng.randf() < 0.5, "tint": Color(depth * (1.0 + hue * 0.06) * lerpf(1.0, 1.06, lift - 1.0), depth, depth * (1.0 - hue * 0.08) * lerpf(1.0, 0.62, lift - 1.0))})
+	for hub in clusters:
+		s.occ_spheres.append([hub, crown_r * 0.3])
+
+
+func _approach() -> void:
+	# Its own dice: nothing built before this is rolled again.
+	rng = RandomNumberGenerator.new()
+	rng.seed = 20261212
+	for t: Array in GREAT_TREES:
+		_great_tree(Vector3(t[0], 0, t[1]), t[2], Vector3(t[5], 0, t[6]), t[3], t[4], t[7], Vector3(t[8], 0, rng.randf_range(-0.3, 0.3)))
+	for t: Array in POLE_TREES:
+		tree(Vector3(t[0], 0, t[1]), t[2], Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6)), t[3], t[4], 14)
+	_sun_wells()
+	_stump()
+	_fence()
+	_way_post(Vector3(road_x(17.7) + 2.15, 0, 17.7))
+	_approach_growth()
+
+
+# Open the roof over each sun well: every crown that stands in its shaft of sun stops
+# blocking light. The leaves stay where they are; only the bake is told of the gap.
+func _sun_wells() -> void:
+	var kept: Array = []
+	for crown: Array in s.occ_spheres:
+		var c: Vector3 = crown[0]
+		var blocks := false
+		for well: Array in SUN_WELLS:
+			var foot := Vector3(well[0], ground_h(well[0], well[1]), well[1])
+			var along := (c - foot).dot(s.sun)
+			if along > 0.0 and (c - foot - s.sun * along).length() < float(well[2]) + float(crown[1]) * 0.8:
+				blocks = true
+		if not blocks:
+			kept.append(crown)
+	s.occ_spheres = kept
+
+
+# What is left of the tree that stood where the clearing is: cut wood on top, bark round it.
+func _stump() -> void:
+	var base := Vector3(STUMP.x, ground_h(STUMP.x, STUMP.y), STUMP.y)
+	var top := base + UP * 0.72 + Vector3(0.04, 0, -0.03)
+	s.tube_path("bark", [base - UP * 0.5, base + UP * 0.25, top], [0.74, 0.5, 0.45], 10, {"rough": 0.2, "tile": 1.5})
+	# The cut face, a little dished and not level.
+	var rim: Array[Vector3] = []
+	for k in 10:
+		var a := TAU * k / 10.0
+		rim.append(top + Vector3(cos(a), 0, sin(a)) * 0.47 + UP * (0.02 + 0.03 * sin(a * 2.0 + 0.7)))
+	for k in 10:
+		s.tri("timber", top - UP * 0.02, rim[k], rim[(k + 1) % 10], UP, {"warp": 0.0, "tint": Color(1.1, 1.02, 0.86)})
+	for k in 5:
+		var a := TAU * k / 5.0 + rng.randf_range(-0.4, 0.4)
+		var out := Vector3(cos(a), 0, sin(a))
+		var p1 := base + out * 0.75
+		var p2 := base + out * rng.randf_range(1.4, 2.0)
+		p1.y = ground_h(p1.x, p1.z) + 0.1
+		p2.y = ground_h(p2.x, p2.z) - 0.2
+		s.tube_path("bark", [base + UP * 0.5 + out * 0.3, p1, p2], [0.22, 0.13, 0.05], 6, {"occ": false, "rough": 0.2, "tile": 1.5})
+
+
+# A post-and-rail fence along the east side of the road: round posts, two split rails that
+# lap past each post, one bay with its top rail down and the last post leaning.
+func _fence() -> void:
+	var grey := Color(0.86, 0.84, 0.8)
+	var feet: Array[Vector3] = []
+	var leans: Array[Vector3] = []
+	var z := 20.0
+	while z < 32.5:
+		var x := road_x(z) + 2.15 + rng.randf_range(-0.08, 0.08)
+		feet.append(Vector3(x, ground_h(x, z), z))
+		leans.append(Vector3(rng.randf_range(-0.05, 0.05), 0, rng.randf_range(-0.05, 0.05)))
+		z += rng.randf_range(2.15, 2.5)
+	leans[feet.size() - 1] = Vector3(0.22, 0, 0.12)
+	for i in feet.size():
+		var foot := feet[i]
+		var tall := rng.randf_range(1.12, 1.26)
+		s.tube_path("timber", [foot - UP * 0.4, foot + UP * 0.5 + leans[i] * 0.5, foot + UP * tall + leans[i] * tall],
+				[0.085, 0.08, 0.07], 6, {"rough": 0.14, "cap": true, "tile": 2.0, "tint": grey})
+	# Where the fence begins it is tied to the way post.
+	var first := Vector3(road_x(17.7) + 2.15, ground_h(road_x(17.7) + 2.15, 17.7), 17.7)
+	feet.push_front(first)
+	leans.push_front(Vector3.ZERO)
+	for i in feet.size() - 1:
+		var a := feet[i]
+		var b := feet[i + 1]
+		var along := (b - a).normalized()
+		var across := along.cross(UP)
+		var last := i == feet.size() - 2
+		for level: float in [0.46, 0.93]:
+			var top_rail := level > 0.6
+			if last and top_rail:
+				continue
+			# Rails lap on alternate sides of the posts.
+			var lap := across * (0.1 if (i + int(top_rail)) % 2 == 0 else -0.1)
+			var p0 := a + UP * level + leans[i] * level - along * 0.22 + lap
+			var p1 := b + UP * (level + rng.randf_range(-0.04, 0.04)) + leans[i + 1] * level + along * 0.22 + lap
+			if i == 3 and top_rail:
+				# This one has come down at its far end and lies with it in the grass.
+				p1 = b + along * 0.05 + across * 0.55
+				p1.y = ground_h(p1.x, p1.z) + 0.06
+			var mid := p0.lerp(p1, 0.5) + UP * rng.randf_range(-0.05, 0.02) + across * rng.randf_range(-0.03, 0.03)
+			var shade := rng.randf_range(0.8, 0.95)
+			s.tube_path("timber", [p0, mid, p1], [0.055, 0.06, 0.05], 5,
+					{"rough": 0.16, "cap": true, "cap0": true, "tile": 2.0, "tint": Color(grey.r * shade, grey.g * shade, grey.b * shade)})
+
+
+# The heavy post where the fence begins: squared oak as thick as a man, set in stones, with a
+# neck cut into it, a collar, a head and a steep four-sided cap. A thing of this kingdom
+# with real weight. Hewn, so no face is quite flat and no corner quite true.
+func _way_post(at: Vector3) -> void:
+	at.y = ground_h(at.x, at.z)
+	var tint := Color(0.8, 0.73, 0.64)
+	var xf := Transform3D(Basis.from_euler(Vector3(0.035, 0.55, -0.05)), at)
+	# Height and half-width, foot to tip.
+	var profile := [[-0.45, 0.22], [0.5, 0.218], [1.1, 0.212], [1.55, 0.21], [1.6, 0.15], [1.72, 0.15], [1.77, 0.255],
+			[1.87, 0.255], [1.91, 0.2], [2.2, 0.2], [2.25, 0.265], [2.31, 0.255], [2.47, 0.13], [2.6, 0.025]]
+	var rows: Array = []
+	for row: Array in profile:
+		var ring: Array[Vector3] = []
+		for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			var local := Vector3(c.x * row[1], row[0], c.y * row[1])
+			var jog := Vector3(s.grain(local * 3.1 + at), 0, s.grain(local * 3.1 + at + Vector3(5.0, 0, 0))) * 0.012
+			ring.append(xf * (local + jog))
+		rows.append(ring)
+	for j in rows.size() - 1:
+		for k in 4:
+			var k1 := (k + 1) % 4
+			var a: Vector3 = rows[j][k]
+			var b: Vector3 = rows[j][k1]
+			var c: Vector3 = rows[j + 1][k1]
+			var d: Vector3 = rows[j + 1][k]
+			var out := (a + b) * 0.5 - xf * Vector3(0, profile[j][0], 0)
+			# The grain runs up the post.
+			var y0: float = profile[j][0]
+			var y1: float = profile[j + 1][0]
+			var w0: float = profile[j][1]
+			var w1: float = profile[j + 1][1]
+			var shade := 1.0 if y0 < 1.9 or y0 > 2.2 else 1.08
+			s.quad("timber", a, b, c, d, out + UP * (0.5 if w1 < w0 else -0.5 if w1 > w0 else 0.0), {"warp": 0.0, "tint": Color(tint.r * shade, tint.g * shade, tint.b * shade),
+					"uv": [Vector2(y0, k * 0.5 - w0), Vector2(y0, k * 0.5 + w0), Vector2(y1, k * 0.5 + w1), Vector2(y1, k * 0.5 - w1)]})
+	var top: Array = rows[rows.size() - 1]
+	s.quad("timber", top[0], top[1], top[2], top[3], UP, {"warp": 0.0, "tint": tint})
+	# Three stones wedged at its foot.
+	for k in 3:
+		var a := 0.9 + TAU * k / 3.0
+		var r := Vector3(rng.randf_range(0.2, 0.28), rng.randf_range(0.13, 0.18), rng.randf_range(0.16, 0.22))
+		s.lump("rock", at + Vector3(cos(a), 0, sin(a)) * 0.38 + UP * 0.04, r, {"segs": 7, "rings": 5, "xf": Basis.from_euler(Vector3(0, a, 0)), "rough": 0.4, "w_top": 0.7})
+
+
+func _approach_growth() -> void:
+	# Grass and fern on the wood floor, off the road.
+	for cell: Array in _grassy_approach:
+		var c2: Vector2 = cell[0]
+		var green: float = cell[1]
+		if road_mask(c2.x, c2.y) > 0.2:
+			continue
+		var roll := rng.randf()
+		var x := c2.x + rng.randf_range(-0.22, 0.22)
+		var z := c2.y + rng.randf_range(-0.22, 0.22)
+		var p := Vector3(x, ground_h(x, z), z)
+		var v := rng.randf_range(0.82, 1.02)
+		var tint := Color(v * rng.randf_range(0.94, 1.06), v, v * rng.randf_range(0.85, 1.0))
+		if roll < 0.4 * green:
+			_tuft("grass", p, rng.randf_range(0.38, 0.75), tint, 2 if rng.randf() < 0.6 else 3)
+		elif roll < 0.5 * green:
+			_tuft("fern", p, rng.randf_range(0.55, 0.95), tint, 3)
+	# Ferns, grass and here and there a bush at the foot of every trunk.
+	var feet: Array = []
+	for t: Array in GREAT_TREES:
+		feet.append([Vector2(t[0], t[1]), t[4] * 1.8])
+	for t: Array in POLE_TREES:
+		feet.append([Vector2(t[0], t[1]), 0.3])
+	feet.append([STUMP, 0.75])
+	for foot: Array in feet:
+		var c2: Vector2 = foot[0]
+		var r0: float = foot[1]
+		for k in rng.randi_range(5, 8):
+			var a := rng.randf() * TAU
+			var d := r0 + rng.randf_range(0.25, 1.3)
+			var x := c2.x + cos(a) * d
+			var z := c2.y + sin(a) * d
+			if road_mask(x, z) > 0.35 or z < APPROACH_Z - 1.5:
+				continue
+			var v := rng.randf_range(0.8, 1.0)
+			var tint := Color(v * rng.randf_range(0.94, 1.04), v, v * rng.randf_range(0.82, 0.98))
+			if k % 3 == 2:
+				_tuft("grass", Vector3(x, ground_h(x, z), z), rng.randf_range(0.45, 0.8), tint, 3)
+			else:
+				_tuft("fern", Vector3(x, ground_h(x, z), z), rng.randf_range(0.65, 1.1), tint, 3)
+		if rng.randf() < 0.45:
+			var a := rng.randf() * TAU
+			var x := c2.x + cos(a) * (r0 + 1.6)
+			var z := c2.y + sin(a) * (r0 + 1.6)
+			if road_mask(x, z) < 0.05 and z > APPROACH_Z:
+				_bush(Vector3(x, ground_h(x, z) + 0.3, z), rng.randf_range(0.7, 1.1))
+	# Bushes along the clearing's edge, behind the fence and against the outer walls.
+	for spot: Array in [[6.2, 12.4, 1.0], [-4.3, 12.3, 0.9], [8.9, 12.6, 1.1], [-7.8, 19.6, 1.1], [-5.6, 25.0, 1.0], [6.6, 22.6, 1.0],
+			[7.4, 33.2, 1.2], [-6.1, 33.4, 1.1], [-5.2, 44.6, 1.0], [5.8, 45.2, 1.2], [-9.4, 9.4, 1.2], [3.6, 12.6, 0.7], [-3.9, 16.4, 0.6]]:
+		_bush(Vector3(spot[0], ground_h(spot[0], spot[1]) + 0.25, spot[1]), spot[2])
+	# Mossed stones by the road.
+	for spot: Array in [[-2.3, 19.2, 0.45], [3.9, 24.0, 0.3], [-1.6, 31.6, 0.38], [3.1, 34.6, 0.3], [-2.9, 40.2, 0.5], [2.7, 44.2, 0.35], [-3.4, 13.2, 0.4]]:
+		var x: float = spot[0]
+		var r := Vector3(spot[2] * rng.randf_range(1.0, 1.5), spot[2] * rng.randf_range(0.6, 0.85), spot[2])
+		s.lump("rock", Vector3(x, ground_h(x, spot[1]) + r.y * 0.2, spot[1]), r, {"xf": Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)), "rough": 0.42, "segs": 9, "rings": 6, "w_top": 0.85})
+	# Ivy up the gate front, highest beside the arch on the west; a little on the east.
+	var foot_y := ground_h(-2.4, GATE_Z + 0.5) - 0.12
+	var layer := 0
+	for spec: Array in [[-3.15, -1.5, 0.0, 1.75, "ivy"], [-3.2, -1.75, 1.1, 2.9, "ivy2"], [-2.95, -1.55, 2.3, 4.0, "ivy"], [-2.6, -0.8, 3.4, 4.9, "ivy2"],
+			[-3.3, -2.1, 0.0, 1.3, "ivy2"], [-2.4, -1.45, 0.7, 1.9, "ivy"], [-3.25, -2.3, 2.0, 3.3, "ivy"], [-2.2, -1.0, 2.9, 4.2, "ivy"],
+			[-1.6, 0.1, 3.7, 5.0, "ivy"], [1.7, 3.1, 0.0, 1.5, "ivy"], [2.1, 3.25, 0.9, 2.4, "ivy2"], [1.5, 2.6, 0.5, 1.8, "ivy2"], [2.3, 3.3, 1.9, 3.1, "ivy"]]:
+		layer = (layer + 1) % 4
+		_ivy_quad(spec[4], Vector3(spec[0], 0, GATE_Z), Vector3(spec[1], 0, GATE_Z), Vector3.BACK, foot_y + spec[2], foot_y + spec[3], 0.1 + 0.014 * layer, rng.randf() < 0.5)
+	for spec: Array in [[0.9, 2.7], [-0.4, 1.2], [1.6, 3.1]]:
+		layer = (layer + 1) % 4
+		var top := minf(top_front(spec[0] + 3.4), top_front(spec[1] + 3.0))
+		var drop: float = spec[1] - spec[0]
+		_ivy_quad("mosshang", Vector3(spec[0], 0, GATE_Z), Vector3(spec[1], 0, GATE_Z), Vector3.BACK, top - drop + 0.15, top + 0.15, 0.1 + 0.014 * layer, rng.randf() < 0.5)
+	# The court's outer south face and the passage's west side: the wood has them too.
+	_ivy_run(Vector3(-7.0, 0, 6.3), Vector3(-2.5, 0, 6.3), Vector3.BACK, 0.75, true)
+	_ivy_run(Vector3(2.5, 0, 6.3), Vector3(7.0, 0, 6.3), Vector3.BACK, 0.7, true)
+	_ivy_run(Vector3(-1.8, 0, 7.0), Vector3(-1.8, 0, 11.0), Vector3.LEFT, 0.8, false)
+	_hang_run(Vector3(-7.0, 0, 6.3), Vector3(-2.5, 0, 6.3), Vector3.BACK, top_south, 0.5, 0.55)
+	_hang_run(Vector3(2.5, 0, 6.3), Vector3(7.0, 0, 6.3), Vector3.BACK, top_south, 10.0, 0.55)
+	# Grass along the gate front's top.
+	for i in 12:
+		var x := -3.0 + i * 0.5 + rng.randf_range(-0.15, 0.15)
+		if rng.randf() < 0.6:
+			_tuft("grass", Vector3(x, top_front(x + 3.2) + 0.02, GATE_Z + rng.randf_range(-0.15, 0.15)), rng.randf_range(0.45, 0.75))

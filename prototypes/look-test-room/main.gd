@@ -2,8 +2,13 @@
 # Look test: builds the place, bakes its light, and shows it as a soft picture: 540 lines,
 # smoothed, scaled up with linear filtering (second pass, after the owner's word of
 # 2026-12-08: "a bit more fidelity ... mushy rather than pixelated").
-# Run with `-- --shots <folder>` to save the fixed views as PNG files and quit.
-# Otherwise walk: W A S D, mouse to look, 1 to 5 jump to the fixed views, Esc frees the mouse.
+# Fourth pass (the owner's "More references", 2026-12-12): sun flecks under the leaves and a
+# ball of lit air before the gate; both are set up here and drawn by the shaders.
+# Run with `-- --shots <folder>` to save the fixed views as PNG files and quit. Add `--bare`
+# to leave the leaf sprays out and save two views from straight above as well: that shows
+# the baked light on the ground, which the crowns otherwise hide.
+# Otherwise walk: W A S D, mouse to look, the number keys jump to the fixed views, Esc frees
+# the mouse.
 extends Control
 
 const Soup := preload("res://soup.gd")
@@ -36,16 +41,20 @@ const HAZE_FAR := Vector3(0.847, 0.910, 0.878)    # #D8E8E0
 var viewport: SubViewport
 var camera: Camera3D
 var room: Room
+var _dapple: ImageTexture
 var yaw := 0.0
 var pitch := 0.0
 
 
 func _ready() -> void:
 	var shot_dir := ""
+	var bare := false
 	var args := OS.get_cmdline_user_args()
 	for i in args.size():
 		if args[i] == "--shots" and i + 1 < args.size():
 			shot_dir = args[i + 1]
+		elif args[i] == "--bare":
+			bare = true
 
 	var holder := SubViewportContainer.new()
 	holder.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -73,8 +82,12 @@ func _ready() -> void:
 
 	var started := Time.get_ticks_msec()
 	var soup := Soup.new()
+	for name: String in TILES.keys() + BLENDS.keys() + CARDS:
+		soup.flecked[name] = true
 	room = Room.new(soup)
 	room.build()
+	if bare:
+		room.shots.append_array(room.bare_shots)
 
 	# The bake asks the physics engine what blocks the light, then lets go of it.
 	var body := StaticBody3D.new()
@@ -84,21 +97,30 @@ func _ready() -> void:
 	var holder_shape := CollisionShape3D.new()
 	holder_shape.shape = shape
 	body.add_child(holder_shape)
+	world.add_child(body)
+	# The crowns are a body of their own, so the bake can tell leaf shade from stone shade.
+	var crowns := StaticBody3D.new()
 	for crown: Array in soup.occ_spheres:
 		var ball := SphereShape3D.new()
 		ball.radius = crown[1]
 		var cs := CollisionShape3D.new()
 		cs.shape = ball
 		cs.position = crown[0]
-		body.add_child(cs)
-	world.add_child(body)
+		crowns.add_child(cs)
+	world.add_child(crowns)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	var report := soup.bake(world.get_world_3d().direct_space_state)
+	var report := soup.bake(world.get_world_3d().direct_space_state, crowns.get_instance_id())
 	body.queue_free()
+	crowns.queue_free()
 
 	var tris := soup.build_nodes(world, _materials())
 	world.add_child(_sky())
+	if bare:
+		for name: String in SPRAYS:
+			var leaves := world.get_node_or_null(name)
+			if leaves != null:
+				leaves.visible = false
 	print("look test: %d triangles, %d light samples, built in %d ms" % [tris, report.points, Time.get_ticks_msec() - started])
 
 	_go_to(0)
@@ -119,6 +141,65 @@ func _texture(name: String, mipmaps: bool, ext: String = "png") -> ImageTexture:
 func _haze(mat: ShaderMaterial) -> void:
 	mat.set_shader_parameter("haze_near_rgb", HAZE_NEAR)
 	mat.set_shader_parameter("haze_far_rgb", HAZE_FAR)
+	var air: Dictionary = room.lit_air
+	var at: Vector3 = air.at
+	mat.set_shader_parameter("air_at", Vector4(at.x, at.y, at.z, air.radius))
+	mat.set_shader_parameter("air_rgb", air.rgb)
+	mat.set_shader_parameter("air_gain", air.gain)
+	mat.set_shader_parameter("air_most", air.most)
+
+
+# Sun flecks for the surfaces the bake lights: where to find the sun, and the pattern.
+func _flecks(mat: ShaderMaterial) -> void:
+	if _dapple == null:
+		_dapple = ImageTexture.create_from_image(_dapple_image())
+	mat.set_shader_parameter("dapple_tex", _dapple)
+	mat.set_shader_parameter("sun_dir", room.s.sun)
+
+
+# The fleck pattern, made here and not kept as a file: it is light, not a surface. Red holds
+# soft spots of several sizes and shapes, gathered in clusters and run together where they
+# overlap, the way the gaps between leaves throw images of the sun that merge on the ground.
+# (Spots kept apart, each a clean disc, read as a pattern of bubbles: first try, thrown out.)
+# Green holds slow noise that says where there are no gaps at all. It repeats without a seam.
+func _dapple_image() -> Image:
+	var side := 256
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 7741
+	var spots := PackedFloat32Array()
+	spots.resize(side * side)
+	var hubs: Array[Vector2] = []
+	for i in 9:
+		hubs.append(Vector2(dice.randf(), dice.randf()) * side)
+	for i in 250:
+		var c := Vector2(dice.randf(), dice.randf()) * side
+		if i % 5 != 0:
+			var a := dice.randf() * TAU
+			c = hubs[i % hubs.size()] + Vector2(cos(a), sin(a)) * pow(dice.randf(), 0.7) * 38.0
+		var r := lerpf(5.0, 23.0, pow(dice.randf(), 1.5))
+		var gain := dice.randf_range(0.55, 1.0)
+		var squash := dice.randf_range(0.6, 1.0)
+		var turn := dice.randf() * PI
+		var reach := int(ceil(r)) + 1
+		for dy in range(-reach, reach + 1):
+			for dx in range(-reach, reach + 1):
+				var px := floori(c.x) + dx
+				var py := floori(c.y) + dy
+				var o := Vector2(px + 0.5 - c.x, py + 0.5 - c.y).rotated(turn)
+				var d := Vector2(o.x, o.y / squash).length()
+				var at := posmod(py, side) * side + posmod(px, side)
+				spots[at] += (1.0 - smoothstep(0.0, r, d)) * gain
+	var slow := FastNoiseLite.new()
+	slow.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	slow.seed = 61
+	slow.frequency = 1.0 / 70.0
+	slow.fractal_octaves = 1
+	var gaps := slow.get_seamless_image(side, side, false, false, 0.3)
+	var image := Image.create(side, side, false, Image.FORMAT_RGB8)
+	for y in side:
+		for x in side:
+			image.set_pixel(x, y, Color(smoothstep(0.27, 1.05, spots[y * side + x]), gaps.get_pixel(x, y).r, 0.0))
+	return image
 
 
 func _materials() -> Dictionary:
@@ -141,6 +222,7 @@ func _materials() -> Dictionary:
 		mat.set_shader_parameter("tile_metres", spec[1])
 		mat.set_shader_parameter("joint_pull", spec[2])
 		_haze(mat)
+		_flecks(mat)
 		out[name] = mat
 	var spray: Shader = load("res://shaders/spatial_env_sprite.gdshader")
 	for name: String in SPRAYS:
@@ -167,12 +249,14 @@ func _materials() -> Dictionary:
 		mat.set_shader_parameter("tile_tex", _texture(name, true))
 		mat.set_shader_parameter("tile_metres", TILES[name])
 		_haze(mat)
+		_flecks(mat)
 		out[name] = mat
 	for name: String in CARDS:
 		var mat := ShaderMaterial.new()
 		mat.shader = cutout
 		mat.set_shader_parameter("card_tex", _texture(name, false))
 		_haze(mat)
+		_flecks(mat)
 		out[name] = mat
 	return out
 

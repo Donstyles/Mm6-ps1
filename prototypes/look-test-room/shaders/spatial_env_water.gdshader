@@ -19,6 +19,6 @@ const float BAKE_RANGE = 2.0;
 
 void fragment() {
 	vec3 rgb = texture(water_tex, UV / tile_metres).rgb * COLOR.rgb * BAKE_RANGE;
-	ALBEDO = apply_haze(min(rgb, vec3(1.0)), length(VERTEX));
+	ALBEDO = apply_air(min(rgb, vec3(1.0)), VERTEX, INV_VIEW_MATRIX);
 	ALPHA = COLOR.a;
 }

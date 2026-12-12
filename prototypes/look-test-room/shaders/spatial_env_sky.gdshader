@@ -24,5 +24,6 @@ void fragment() {
 	// Compass bearing to u, elevation to v: v runs 0 at the zenith to 1 at the horizon.
 	vec2 uv = vec2(atan(dir.x, -dir.z) / TAU + HALF_TURN, 1.0 - asin(up) / QUARTER_TURN);
 	vec3 rgb = texture(sky_tex, uv).rgb;
-	ALBEDO = mix(haze_far_rgb, rgb, smoothstep(0.0, horizon_soft, dir.y));
+	// The sky lies beyond any lit air there is.
+	ALBEDO = apply_lit_air(mix(haze_far_rgb, rgb, smoothstep(0.0, horizon_soft, dir.y)), INV_VIEW_MATRIX[3].xyz, dir, 4000.0);
 }

@@ -3,14 +3,30 @@
 
 A throwaway engine prototype. It is one small place to look at, with no gameplay:
 a walled wayside court that the wood is taking back, with a view out to a valley
-and a leaning ruined tower. The place follows the art bible's Spring wood region
-(`design/art/art-bible.md`, "Moss and Mortar"). The way it is drawn broke four
-of the art bible's first rules, and the art bible now follows it: see finding 2.
+and a leaning ruined tower, and since the fourth pass a road through a closed
+wood that leads up to the court's gate. The place follows the art bible's Spring
+wood region (`design/art/art-bible.md`, "Moss and Mortar"). The way it is drawn
+broke four of the art bible's first rules, and the art bible now follows it: see
+finding 2.
 
 ## Hypothesis
 
-**Second pass (current).** A place reads as this game's look when it is drawn the
-way the owner's ten reference pictures (`references/pasted-1.jpg` to
+**Fourth pass (current).** A road through a wood reads like the owner's six
+further reference pictures (`references/pasted-11.jpg` to `pasted-16.jpg`, read in
+`design/art/art-bible.md`, Section 9) when five things hold together:
+
+- the leaves are a ceiling: crowns overlap overhead and the sky shows only in gaps
+- sunlight comes through in warm, soft-edged patches on a darker road and on the
+  trunks; it is baked world light and does not move
+- thick trunks stand close to the eye and frame the view
+- the road leads to a lit threshold, and that is the lightest thing in the frame
+- a rail fence and one heavy post give the scale, ferns and bushes stand at the
+  feet of the trunks, and the air grows luminous toward the threshold
+
+Everything in the second pass below still holds for how the picture is drawn.
+
+**Second pass (still in force).** A place reads as this game's look when it is drawn
+the way the owner's ten reference pictures (`references/pasted-1.jpg` to
 `pasted-10.jpg`) are drawn:
 
 - a 960x540 picture, smoothed (4x multisampling) and scaled up with linear filtering
@@ -32,13 +48,13 @@ And textures are mushy rather than pixelated". That version is commit `4abb393`.
 
 Godot 4.7.2, from the repository root.
 
-Walk around (WASD, mouse look, keys 1 to 6 jump to the fixed views, Esc frees the mouse):
+Walk around (WASD, mouse look, keys 1 to 9 jump to the fixed views, Esc frees the mouse):
 
 ```sh
 godot --path prototypes/look-test-room
 ```
 
-Render the six fixed views to PNG files (needs a display; on a machine without one,
+Render the nine fixed views to PNG files (needs a display; on a machine without one,
 `xvfb-run` and software OpenGL work):
 
 ```sh
@@ -48,7 +64,12 @@ xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl
 
 Each view is saved twice: `<name>_540.png` is the 960x540 picture and `<name>.png`
 is the same picture scaled up twice. `shots/` keeps the latest scaled-up set as
-JPEG files, to keep the repository small.
+JPEG files, to keep the repository small. Views 1 to 6 are the court; 7 to 9 are
+the approach (`7_road`, `8_under_canopy`, `9_gate_from_wood`).
+
+Add `--bare` after `--shots <output directory>` to leave the leaf sprays out and
+save two more views from straight above. That shows the baked light on the ground,
+which the crowns otherwise hide.
 
 Rebuild the textures from their photo sources (Python 3 with numpy and Pillow;
 the sources are listed in `textures/SOURCES.md` and are not kept in the repository):
@@ -63,30 +84,63 @@ The size of the picture is one constant, `INTERNAL` in `main.gd`.
 
 | File | What it does |
 |---|---|
-| `main.gd` | Sets up the 960x540 picture and the materials, builds the place, bakes the light, renders the views or lets you walk |
-| `room.gd` | The place itself: ground, walls, arches, stair, well, pool, camp, trees, growth, loose stone, the far valley and tower |
-| `soup.gd` | Geometry helpers (warped quads, knocked blocks, rounded lumps, bent tubes, walls with ragged tops, eye-facing leaf sprays) and the light bake |
-| `shaders/` | Seven unshaded shaders (baked surfaces, blended surfaces, cut-out cards, leaf sprays, water, sky, fire glow) and the shared haze code |
+| `main.gd` | Sets up the 960x540 picture and the materials, makes the sun-fleck pattern, builds the place, bakes the light, renders the views or lets you walk |
+| `room.gd` | The place itself: ground, walls, arches, stair, well, pool, camp, trees, growth, loose stone, the far valley and tower; and the approach: road, gate front, great trees, stump, fence, way post, undergrowth |
+| `soup.gd` | Geometry helpers (warped quads, knocked blocks, rounded lumps, bent tubes, walls with ragged tops, eye-facing leaf sprays) and the light bake, which also records where leaves shade a surface |
+| `shaders/` | Seven unshaded shaders (baked surfaces, blended surfaces, cut-out cards, leaf sprays, water, sky, fire glow) and two shared pieces: haze with lit air (`env_haze.gdshaderinc`) and sun flecks (`env_dapple.gdshaderinc`) |
 | `tools/textures.py` | Turns photo colour maps into the tiles, cut-outs and sky |
 | `textures/` | The 25 textures the scene loads |
 | `shots/` | The latest rendered views |
 
 ## Status
 
-In progress. The second pass went to the owner on 2026-12-08. Their answer on
-2026-12-10 (verbatim): "No infinitely thin roof planes please. Also well doenst
-have a shaft." Both are fixed in this version:
+In progress. On 2026-12-12 the owner sent six more reference pictures with the
+words "More references". This version (the fourth pass) answers them with a wooded
+approach to the court. The layout is our own: no layout, model or texture is taken
+from any reference picture. No new texture was needed.
 
-- The well roof is two slopes of boards 7 cm thick, with eave and gable edges, a
-  ridge pole, two rafters a side, and posts that reach the ridge.
-- The well has a shaft: the ground stops at the wall's foot, the shaft goes down
-  5.4 m in rings that get darker and damper, and there is dark water at the
-  bottom with the rope going into it. View 6 looks down it.
+What was built, all of it south of the court:
 
-The look as a whole has not been judged again. The scene is about 76,300
-triangles and about 50,900 light samples; it builds and bakes in about eleven
-seconds under software OpenGL. Walk mode follows the ground and has no collision
-with walls, so the party can walk over the well's mouth without falling.
+- **A gate front.** The passage used to end in a blank wall. It now ends in a wall
+  of paler stone 6.4 m wide and 0.7 m thick, with a blunt gable about 5.5 m high and
+  a round arch 2.6 m wide. It faces the sun, and the ground before it is kept clear
+  of tall crowns, so it stands lit at the end of the road.
+- **A road.** It winds about 35 m south from the gate, cobbled near the gate and
+  trodden earth further out, a little sunk between its verges. The ground climbs
+  1.5 m away from the gate, so the walker comes down to it.
+- **A closed wood.** 44 great trees (trunks 0.7 to 1.2 m thick, 10.5 to 13 m high)
+  and 6 young ones. Their limbs reach across the road and their leaves lie in a
+  shallow roof. Roots leave the trunk as ridges and lie half in the earth.
+- **Sunlight through the leaves.** Four gaps in the roof let plain sun reach the
+  road, and one more lights a trunk's foot. Everywhere else under the leaves there
+  are sun flecks (finding 10).
+- **Lit air.** A ball of sunlit air stands in the clearing before the gate. Things
+  seen through it are veiled; things in front of it stay dark (finding 13).
+- **Scale-givers.** A split-rail fence on round posts along the east verge (one top
+  rail fallen, the last post leaning), a hewn way post 2.6 m high and 0.44 m thick
+  set in three stones where the fence begins, and the stump of a felled tree.
+- **Growth.** Ferns, grass and here and there a bush at the foot of every trunk,
+  bushes along the clearing's edge, mossed stones by the road, ivy in several
+  layers on the gate front and on the court's outer walls.
+
+Three fixed views were added: `7_road` (down the road from its far end),
+`8_under_canopy` (looking up from the middle of the road) and `9_gate_from_wood`
+(from under the last trees, toward the clearing and the gate). The six court views
+still stand; their geometry has not moved (finding 15). They differ from before in
+two ways: view 3 shows the wood through the opened passage, and the tree shade in
+views 1, 2, 5 and 6 now has sun flecks in it.
+
+The scene is 126,480 triangles and 87,354 light samples; it builds and bakes in
+about twenty seconds under software OpenGL (it was 76,344 triangles, 50,865
+samples and about ten seconds before this pass). Eight render passes were made and
+looked at. The owner has not seen this version. Walk mode follows the ground and
+has no collision with walls or trunks, so the party can walk over the well's mouth
+without falling.
+
+The pass before this one answered the owner's words of 2026-12-10, "No infinitely
+thin roof planes please. Also well doenst have a shaft.": the well roof is two
+slopes of boards 7 cm thick on a ridge pole and rafters, and the well has a shaft
+5.4 m deep with dark water at the bottom (view 6).
 
 ## Findings so far
 
@@ -132,7 +186,75 @@ with walls, so the party can walk over the well's mouth without falling.
    what stands in it, with the gap filled up to the wall. A cut narrower than the
    well left the fill folded over itself and daylight showing at the wall's foot.
 
+10. **Vertex light is too coarse for sun flecks; a pattern weighted by the bake is
+    not.** The bake counts, for every vertex, how many of its ten sun rays were
+    stopped by leaves and not by anything solid, and stores that share. The shaders
+    add a warm fleck pattern multiplied by it. So flecks appear only where leaves
+    are what stands between a surface and the sun: never in a wall's shadow, never
+    in open sun. The pattern is read in the plane that faces the sun, so a fleck is
+    round on the ground and stretches up a trunk the way real ones do.
+11. **The fleck pattern must be soft spots that merge.** Thresholded noise looked
+    like camouflage. Separate clean discs looked like bubbles. Soft, slightly
+    squashed spots of mixed size, scattered in clusters, added together and then
+    pushed through a soft threshold read as light through leaves. A second, slow
+    noise leaves whole stretches without flecks. The flecks are a little dimmer and
+    less orange than baked sun, or they outshine the real pools of light.
+12. **A closed wood bakes black unless leaves let sky light through.** With crowns
+    as solid blockers the wood floor got almost no sky light. A sky ray stopped by
+    leaves now counts as about a third of open sky and adds a faint green. The
+    floor reads as deep green shade, and the sunlit patches have something to
+    stand out from.
+13. **Luminous air is one ball, worked out exactly along the line of sight.** The
+    haze is the same in every direction. The glow before the gate is a soft ball
+    of lit air at a fixed place, and each pixel adds the amount of it that lies
+    between the eye and the surface. A trunk in front of the ball stays dark; the
+    gate behind it is veiled. A screen-space glow could not do that.
+14. **The threshold is the lightest thing only if the sun can reach it.** The gate
+    front faces the sun, its stone is toned paler than the other walls, and no
+    tall crown stands between it and the sun. Two old trees were felled for that
+    (one is the stump). The trees round the clearing shade the road, not the gate.
+    Open sky is still lighter than sunlit stone, so the view down the road is
+    framed with no open sky in it: at 60 degrees a gap of sky at the frame's edge
+    outshone the gate, at 54 degrees the gate is the lightest thing.
+15. **New ground can be added without moving old ground.** Everything new is built
+    last, with its own dice. Old trees that had to go are still rolled for and
+    built into a throwaway mesh, so every later roll falls as before. Ground
+    heights and ground mix are unchanged north of the line where the approach
+    starts. The six court views kept every stone and tuft.
+16. **A root drawn straight from trunk to tip is a stake leaning on a tree.** Roots
+    read as roots once they start inside the trunk a metre up, swell out of its
+    side, come down steeply and then lie half in the earth with a slight curve.
+    They must hang on the trunk's bent axis, not on its base point.
+17. **A trunk shows sun only from the sun's side.** With the sun behind the viewer's
+    left shoulder, the trunks right of the road carry warm patches and the ones
+    left of it are dark shapes. No gap in the roof changes that. It gives the road
+    view one dark frame and one lit one, which suits it.
+
 ## Known rough spots
+
+Of the approach (fourth pass):
+
+- Open sky is lighter than the gate front. In view 7 the gate is the lightest
+  thing in the frame. In views 8 and 9 it is the lightest solid thing, but the
+  sky in the gap over the clearing is lighter (about 200 to 218 on a scale of
+  255, against about 160 for the lit stone).
+- View 9 still shows a broad piece of sky over the clearing; the leaf ceiling is
+  whole only in views 7 and 8.
+- The foreground of view 7 is low in key: the road's sun pools are soft, and the
+  left trunk is a dark mass down the frame's left side.
+- Roots are six-sided tubes. Up close they look like legs more than like roots.
+- Ivy on the pale gate front shows the shapes of its cards, and ivy and hanging
+  moss are cut-out layers a hand's width off the wall, as in the court.
+- The sun flecks on the well's shaft wall (view 6) are stretched into streaks,
+  because the pattern is read in the sun's plane and that wall is nearly edge-on
+  to the sun.
+- Fence rails show their texture repeating as rings along their length.
+- The old far-wood trees left of the clearing have thin crooked trunks next to
+  the great trees.
+- Flecks do not move. That is intended (baked world light), but nothing in the
+  wood moves at all yet.
+
+Of the court (unchanged):
 
 - Leaf sprays close to the eye go blurry, and at the stair top they fill a third of the view.
 - The paving tile repeats visibly from above.

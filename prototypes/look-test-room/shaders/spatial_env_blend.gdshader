@@ -5,11 +5,13 @@
 // moss gathers on a wall and grass and earth take a paved floor without any tile edge.
 // The first overlay creeps in by the base tile's dark joints first; the second fades in plainly.
 // Lit by vertex colour, under smooth haze. No engine lights, no normal maps.
-// Target renderer: Compatibility (OpenGL ES 3.0). Budget: three texture reads.
+// Vertex alpha is the sun-fleck weight (env_dapple): sun flecks lie where leaves shade it.
+// Target renderer: Compatibility (OpenGL ES 3.0). Budget: six texture reads.
 shader_type spatial;
 render_mode unshaded, cull_back;
 
 #include "res://shaders/env_haze.gdshaderinc"
+#include "res://shaders/env_dapple.gdshaderinc"
 
 group_uniforms tiles;
 // Read as display values, so no source_color hint.
@@ -32,6 +34,12 @@ const float BAKE_RANGE = 2.0;
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);
 const float HALF = 0.5;
 
+varying vec2 fleck_at;
+
+void vertex() {
+	fleck_at = sun_plane((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
+}
+
 void fragment() {
 	vec3 base = texture(base_tex, UV / tile_metres.x).rgb;
 	vec3 over = texture(over_tex, UV / tile_metres.y).rgb;
@@ -41,6 +49,6 @@ void fragment() {
 	float w_over = smoothstep(HALF - blend_soft, HALF + blend_soft, UV2.x + pull * (1.0 - abs(2.0 * UV2.x - 1.0)));
 	vec3 rgb = mix(base, over, w_over);
 	rgb = mix(rgb, second, smoothstep(HALF - blend_soft * 2.0, HALF + blend_soft * 2.0, UV2.y));
-	rgb *= COLOR.rgb * BAKE_RANGE;
-	ALBEDO = apply_haze(min(rgb, vec3(1.0)), length(VERTEX));
+	rgb *= COLOR.rgb * BAKE_RANGE + dapple_light(fleck_at, COLOR.a);
+	ALBEDO = apply_air(min(rgb, vec3(1.0)), VERTEX, INV_VIEW_MATRIX);
 }

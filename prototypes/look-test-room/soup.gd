@@ -9,6 +9,9 @@
 #  - normals are smoothed across shallow edges before the bake, so light rolls over a form
 #    instead of breaking at every face;
 #  - vertices carry two blend weights, so moss and earth fade into stone inside one material.
+# Fourth pass, after the owner's "More references" of 2026-12-12 (a wood with a ceiling,
+# light lying on the road in patches): the bake also notes, for every sample, how much of
+# its sun is held back by leaves and not by stone. The shaders lay sun flecks there.
 extends RefCounted
 
 const ROW := 0.5            # spacing of light samples on walls and floors, metres
@@ -31,6 +34,7 @@ var surfs: Dictionary = {}
 var occ := PackedVector3Array()     # triangles that block light
 var occ_spheres: Array = []         # [centre, radius]: tree crowns, for the bake only
 var lights: Array = []              # made lights: {pos, col, radius, power}
+var flecked: Dictionary = {}        # materials whose vertex alpha carries the sun-fleck weight
 var sun := Vector3(-0.42, 0.74, 0.52).normalized()
 
 # Light ramp: multipliers on the tile's own colour.
@@ -42,6 +46,10 @@ var shade_at := 0.4
 var sky_gain := 0.5
 var sun_gain := 0.85
 var bounce := 0.10
+# Sky that leaves stand in front of is not all lost: some comes through them, and comes
+# through green. Without this the floor of a closed wood bakes to black.
+var leaf_sky := 0.34
+var leaf_tint := Color(0.02, 0.055, 0.0)
 
 # The hand that made the place was not steady: three sizes of wobble, in metres.
 var warp_default := 1.0
@@ -342,7 +350,8 @@ func lump(mat: String, centre: Vector3, radii: Vector3, o: Dictionary = {}) -> v
 
 # A tube that follows a path: trunks, limbs, roots, posts, ropes. One ring per point, each
 # ring a little out of round (o.rough). Rings share their corners, so the tube bends without
-# a seam. o.cap closes the far end. Returns nothing; the texture runs along the path in metres.
+# a seam. o.cap closes the far end, o.cap0 the near one. The texture runs along the path in
+# metres; o.tile is the size of the material's tile, so it goes round a whole number of times.
 func tube_path(mat: String, pts: Array, radii: Array, sides: int, o: Dictionary = {}) -> void:
 	var rough: float = o.get("rough", 0.12)
 	var count := pts.size()
@@ -371,7 +380,8 @@ func tube_path(mat: String, pts: Array, radii: Array, sides: int, o: Dictionary 
 	var widest := 0.0
 	for r: float in radii:
 		widest = maxf(widest, r)
-	var around := maxf(1.0, roundf(TAU * widest))
+	var tile: float = o.get("tile", 1.0)
+	var around := maxf(tile, roundf(TAU * widest / tile) * tile)
 	var oo := o.duplicate()
 	if not oo.has("warp"):
 		oo["warp"] = 0.0
@@ -396,6 +406,14 @@ func tube_path(mat: String, pts: Array, radii: Array, sides: int, o: Dictionary 
 		cap["n"] = face
 		for k in sides:
 			tri(mat, tip, last[k][0], last[(k + 1) % sides][0], face, cap)
+	if o.get("cap0", false):
+		var ring0: Array = rings[0]
+		var back: Vector3 = (pts[0] - pts[1]).normalized()
+		var cap := o.duplicate()
+		cap["warp"] = oo["warp"]
+		cap["n"] = back
+		for k in sides:
+			tri(mat, pts[0], ring0[k][0], ring0[(k + 1) % sides][0], back, cap)
 
 
 # A cut-out card standing on base_centre. right is half the width, up the full height.
@@ -452,7 +470,8 @@ static func _minus(a0: float, a1: float, b0: float, b1: float) -> Array:
 # drawn through those heights, so a broken skyline is a ragged line and never a staircase.
 # The wall is thicker at its foot than at its head (o.batter) and starts below the ground
 # (o.base). o.arches is a list of {c, r, spring}: round arches. o.moss_fn(s, y) gives the
-# growth on the face at that spot, 0 to 1; the top is always grown over.
+# growth on the face at that spot, 0 to 1; the top is always grown over. o.tone tints the
+# whole wall: a gate front of paler stone.
 func wall(a: Vector3, b: Vector3, thick: float, top_fn: Callable, o: Dictionary = {}) -> void:
 	var mat: String = o.get("mat", "wall")
 	var quoin: String = o.get("quoin", "dressed")
@@ -462,6 +481,7 @@ func wall(a: Vector3, b: Vector3, thick: float, top_fn: Callable, o: Dictionary 
 	var base: float = o.get("base", -0.6)
 	var moss_fn: Callable = o.get("moss_fn", func(_s: float, y: float) -> float: return clampf(1.0 - y / 2.4, 0.0, 1.0))
 	var cap_w: float = o.get("cap_w", 0.8)
+	var tone: Color = o.get("tone", Color.WHITE)
 	var salt: float = a.x * 0.37 + a.z * 0.91
 	var length := a.distance_to(b)
 	var dir := (b - a) / length
@@ -543,15 +563,15 @@ func wall(a: Vector3, b: Vector3, thick: float, top_fn: Callable, o: Dictionary 
 					Vector2(moss_fn.call(s0, y0l), 0.0), Vector2(moss_fn.call(s1, y0r), 0.0),
 					Vector2(maxf(moss_fn.call(s1, y1r), cap1 * 0.8 if top_row else 0.0), 0.0),
 					Vector2(maxf(moss_fn.call(s0, y1l), cap0 * 0.8 if top_row else 0.0), 0.0)]
-				var tones := [_tone(s0, y0l, salt), _tone(s1, y0r, salt), _tone(s1, y1r, salt), _tone(s0, y1l, salt)]
+				var tones := [_tone(s0, y0l, salt) * tone, _tone(s1, y0r, salt) * tone, _tone(s1, y1r, salt) * tone, _tone(s0, y1l, salt) * tone]
 				quad(mat, at.call(s0, y0l, side), at.call(s1, y0r, side), at.call(s1, y1r, side), at.call(s0, y1l, side), nrm * side, {"ws": ws, "tints": tones})
 		quad(mat, at.call(s0, t0, 1.0), at.call(s1, t1, 1.0), at.call(s1, t1, -1.0), at.call(s0, t0, -1.0), UP,
-				{"ws": [Vector2(cap0, 0.0), Vector2(cap1, 0.0), Vector2(cap1, 0.0), Vector2(cap0, 0.0)]})
+				{"ws": [Vector2(cap0, 0.0), Vector2(cap1, 0.0), Vector2(cap1, 0.0), Vector2(cap0, 0.0)], "tint": tone})
 		if arch_of[i] >= 0:
 			var ar: Dictionary = arches[arch_of[i]]
 			var centre: Vector3 = a + dir * ar.c + UP * ar.spring
 			var mid: Vector3 = a + dir * (s0 + s1) * 0.5 + UP * (lo_l[i] + lo_r[i]) * 0.5
-			quad(quoin, at.call(s0, lo_l[i], 1.0), at.call(s1, lo_r[i], 1.0), at.call(s1, lo_r[i], -1.0), at.call(s0, lo_l[i], -1.0), centre - mid)
+			quad(quoin, at.call(s0, lo_l[i], 1.0), at.call(s1, lo_r[i], 1.0), at.call(s1, lo_r[i], -1.0), at.call(s0, lo_l[i], -1.0), centre - mid, {"tint": tone})
 	# Faces across the wall where a column stands beside none or beside an arch: ends and jambs.
 	for j in cols + 1:
 		var l0 := 0.0
@@ -568,9 +588,9 @@ func wall(a: Vector3, b: Vector3, thick: float, top_fn: Callable, o: Dictionary 
 			r1 = maxf(tb[j], r0)
 			by_arch = by_arch or arch_of[j] >= 0
 		for piece: Array in _minus(l0, l1, r0, r1):
-			_cross(quoin if (by_arch and piece[1] <= 4.0) else mat, at, bs[j], piece[0], piece[1], dir, moss_fn)
+			_cross(quoin if (by_arch and piece[1] <= 4.0) else mat, at, bs[j], piece[0], piece[1], dir, moss_fn, tone)
 		for piece: Array in _minus(r0, r1, l0, l1):
-			_cross(quoin if (by_arch and piece[1] <= 4.0) else mat, at, bs[j], piece[0], piece[1], -dir, moss_fn)
+			_cross(quoin if (by_arch and piece[1] <= 4.0) else mat, at, bs[j], piece[0], piece[1], -dir, moss_fn, tone)
 	# Dressed stones round each arch, standing a little proud of the wall.
 	for ar: Dictionary in arches:
 		var proud := 0.06
@@ -594,13 +614,13 @@ func wall(a: Vector3, b: Vector3, thick: float, top_fn: Callable, o: Dictionary 
 				var pi1: Vector3 = at.call(i1.x, i1.y, side)
 				var po0: Vector3 = at.call(o0.x, o0.y, side)
 				var po1: Vector3 = at.call(o1.x, o1.y, side)
-				quad(quoin, pi0 + push, pi1 + push, po1 + push, po0 + push, nrm * side, {"uv": uvs, "occ": false})
+				quad(quoin, pi0 + push, pi1 + push, po1 + push, po0 + push, nrm * side, {"uv": uvs, "occ": false, "tint": tone})
 				# The stones' own edges, so no slit shows between them and the wall.
 				var ar_c: float = ar.c
 				var ar_spring: float = ar.spring
 				var outward: Vector3 = dir * ((o0.x + o1.x) * 0.5 - ar_c) + UP * ((o0.y + o1.y) * 0.5 - ar_spring)
-				quad(quoin, po0, po1, po1 + push, po0 + push, outward, {"occ": false})
-				quad(quoin, pi0, pi1, pi1 + push, pi0 + push, -outward, {"occ": false})
+				quad(quoin, po0, po1, po1 + push, po0 + push, outward, {"occ": false, "tint": tone})
+				quad(quoin, pi0, pi1, pi1 + push, pi0 + push, -outward, {"occ": false, "tint": tone})
 		for side: float in [1.0, -1.0]:
 			var push := nrm * (proud * side)
 			for edge: float in [-1.0, 1.0]:
@@ -612,9 +632,9 @@ func wall(a: Vector3, b: Vector3, thick: float, top_fn: Callable, o: Dictionary 
 					var q1: Vector3 = at.call(s_out, ys[k], side)
 					var q2: Vector3 = at.call(s_out, ys[k + 1], side)
 					var q3: Vector3 = at.call(s_in, ys[k + 1], side)
-					quad(quoin, q0 + push, q1 + push, q2 + push, q3 + push, nrm * side, {"occ": false})
-					quad(quoin, q1, q1 + push, q2 + push, q2, dir * edge, {"occ": false})
-					quad(quoin, q0, q0 + push, q3 + push, q3, -dir * edge, {"occ": false})
+					quad(quoin, q0 + push, q1 + push, q2 + push, q3 + push, nrm * side, {"occ": false, "tint": tone})
+					quad(quoin, q1, q1 + push, q2 + push, q2, dir * edge, {"occ": false, "tint": tone})
+					quad(quoin, q0, q0 + push, q3 + push, q3, -dir * edge, {"occ": false, "tint": tone})
 
 
 # Stone is not one tone from end to end: slow patches, a little warmer or cooler.
@@ -624,14 +644,14 @@ func _tone(sv: float, y: float, salt: float) -> Color:
 	return Color(v + warm, v, v - warm)
 
 
-func _cross(mat: String, at: Callable, sv: float, y0: float, y1: float, facing: Vector3, moss_fn: Callable) -> void:
+func _cross(mat: String, at: Callable, sv: float, y0: float, y1: float, facing: Vector3, moss_fn: Callable, tone: Color = Color.WHITE) -> void:
 	if y1 - y0 < 0.02:
 		return
 	var ys := splits(y0, y1)
 	for k in ys.size() - 1:
 		var w0 := Vector2(moss_fn.call(sv, ys[k]), 0.0)
 		var w1 := Vector2(moss_fn.call(sv, ys[k + 1]), 0.0)
-		quad(mat, at.call(sv, ys[k], 1.0), at.call(sv, ys[k], -1.0), at.call(sv, ys[k + 1], -1.0), at.call(sv, ys[k + 1], 1.0), facing, {"ws": [w0, w0, w1, w1]})
+		quad(mat, at.call(sv, ys[k], 1.0), at.call(sv, ys[k], -1.0), at.call(sv, ys[k + 1], -1.0), at.call(sv, ys[k + 1], 1.0), facing, {"ws": [w0, w0, w1, w1], "tint": tone})
 
 
 # --- smooth normals -----------------------------------------------------------------
@@ -693,7 +713,10 @@ static func _radical(i: int) -> float:
 	return r
 
 
-func bake(space: PhysicsDirectSpaceState3D) -> Dictionary:
+# crowns is the id of the body that holds the tree crowns: sun stopped by it is sun stopped by
+# leaves, and where that happens a surface of a `flecked` material is given a fleck weight in
+# its vertex alpha (0 none, 1 wholly under leaves and facing the sun).
+func bake(space: PhysicsDirectSpaceState3D, crowns: int = 0) -> Dictionary:
 	smooth_normals()
 	var q := PhysicsRayQueryParameters3D.new()
 	q.hit_back_faces = true
@@ -717,11 +740,12 @@ func bake(space: PhysicsDirectSpaceState3D) -> Dictionary:
 	var points := 0
 	for mat: String in surfs:
 		var sf: Surf = surfs[mat]
+		var flecks: bool = flecked.has(mat)
 		sf.col.resize(sf.v.size())
 		for i in sf.v.size():
 			var t := sf.tint[i]
 			if t.a == UNBAKED:
-				sf.col[i] = Color(t.r * 0.5, t.g * 0.5, t.b * 0.5, sf.alpha[i])
+				sf.col[i] = Color(t.r * 0.5, t.g * 0.5, t.b * 0.5, 0.0 if flecks else sf.alpha[i])
 				continue
 			var p := sf.v[i]
 			var n := sf.n[i]
@@ -730,40 +754,53 @@ func bake(space: PhysicsDirectSpaceState3D) -> Dictionary:
 			if cache.has(key):
 				lit = cache[key]
 			else:
-				lit = _light_at(space, q, p, n, sun_dirs, sky_dirs)
+				lit = _light_at(space, q, p, n, sun_dirs, sky_dirs, crowns)
 				cache[key] = lit
 				points += 1
 			if sf.soft[i] == LEAF:
 				# Leaves let light through: the inside of a crown is dim and green, never black.
 				lit = Color(maxf(lit.r, leaf_floor.r), maxf(lit.g, leaf_floor.g), maxf(lit.b, leaf_floor.b))
-			sf.col[i] = Color(minf(lit.r * t.r, 2.0) * 0.5, minf(lit.g * t.g, 2.0) * 0.5, minf(lit.b * t.b, 2.0) * 0.5, sf.alpha[i])
+			sf.col[i] = Color(minf(lit.r * t.r, 2.0) * 0.5, minf(lit.g * t.g, 2.0) * 0.5, minf(lit.b * t.b, 2.0) * 0.5, lit.a if flecks else sf.alpha[i])
 	return {"points": points}
 
 
-func _light_at(space: PhysicsDirectSpaceState3D, q: PhysicsRayQueryParameters3D, p: Vector3, n: Vector3, sun_dirs: Array[Vector3], sky_dirs: Array[Vector3]) -> Color:
+# The colour is the light; its alpha is the share of the sun that leaves hold back.
+func _light_at(space: PhysicsDirectSpaceState3D, q: PhysicsRayQueryParameters3D, p: Vector3, n: Vector3, sun_dirs: Array[Vector3], sky_dirs: Array[Vector3], crowns: int) -> Color:
 	var from := p + n * 0.06
 	q.from = from
 	var s := 0.0
+	var leafy := 0
 	var ndl := n.dot(sun)
 	if ndl > 0.0:
 		var free := 0
 		for d in sun_dirs:
 			q.to = from + d * 90.0
-			if space.intersect_ray(q).is_empty():
+			var stop := space.intersect_ray(q)
+			if stop.is_empty():
 				free += 1
+			elif stop.collider_id == crowns:
+				leafy += 1
 		s = ndl * free / sun_dirs.size()
 	var frame := _frame(n)
 	var sky := 0.0
+	var under := 0.0
 	for d in sky_dirs:
 		var w := frame * d
 		q.to = from + w * 60.0
 		var hit := space.intersect_ray(q)
 		if hit.is_empty():
 			sky += 1.0
+		elif hit.collider_id == crowns:
+			sky += leaf_sky
+			under += 1.0
 		elif from.distance_squared_to(hit.position) > 6.0:
 			sky += bounce
 	sky /= sky_dirs.size()
+	under /= sky_dirs.size()
 	var c := ramp(0.02 + sky_gain * sky + sun_gain * s)
+	c.r += leaf_tint.r * under
+	c.g += leaf_tint.g * under
+	c.b += leaf_tint.b * under
 	for l: Dictionary in lights:
 		var to_l: Vector3 = l.pos - from
 		var dist := to_l.length()
@@ -778,6 +815,7 @@ func _light_at(space: PhysicsDirectSpaceState3D, q: PhysicsRayQueryParameters3D,
 		c.r += l.col.r * k
 		c.g += l.col.g * k
 		c.b += l.col.b * k
+	c.a = clampf(ndl * 1.6, 0.0, 1.0) * leafy / sun_dirs.size()
 	return c
 
 
