@@ -33,7 +33,8 @@ What each picture is for:
 | 9 | The first place | A target for the look of the first region |
 | 10 | The map board | Cut out and used as the map's board at the top right |
 
-When they come back, the files are kept as `design/art/reference/generated/NN-short-name.png`.
+When they come back, the files are kept as `design/art/reference/generated/NN-short-name.webp`
+(WebP at quality 95, about a fifth of the size of the PNG; the owner keeps the first copies).
 
 ## The seven edit prompts for every portrait
 
@@ -93,6 +94,62 @@ condition of the mind (`addled`): `design/gdd/hud.md`, rule 11, and `design/gdd/
 rule 22. `weak` and `asleep` are two more that the owner's pictures gave us. Showing them under
 Weakened and Asleep is a small change to those two rules, to be made after the design gate,
 when those two Vertical Slice conditions come in.
+
+## The four idle prompts for the resting portrait
+
+The owner, 2026-12-12: "The base faces need very slight variation for \"idling\". MM6 has this
+as well". So a plate at rest blinks and glances now and then (`design/gdd/hud.md`, ruling R82).
+Each prompt goes in a new chat with the hero's `rest` picture attached. Four prompts, used once
+for each hero. The variant must sit exactly over the resting picture, so each prompt says so.
+If one comes back a little shifted it is still usable: only the eyes are taken from it and laid
+over the resting picture.
+
+`rest_left`:
+
+```
+The same painting, same sitter, same clothes, same crop, light and background. Only the eyes change: the sitter glances towards the left edge of the picture. The head, the mouth and everything else stay exactly where they are, so that this picture lines up with the first when one is laid over the other.
+```
+
+`rest_right`:
+
+```
+The same painting, same sitter, same clothes, same crop, light and background. Only the eyes change: the sitter glances towards the right edge of the picture. The head, the mouth and everything else stay exactly where they are, so that this picture lines up with the first when one is laid over the other.
+```
+
+`rest_blink`:
+
+```
+The same painting, same sitter, same clothes, same crop, light and background. Only the eyes change: the eyelids are closed, caught in the middle of a blink. The face stays calm and awake, not asleep. The head, the mouth and everything else stay exactly where they are, so that this picture lines up with the first when one is laid over the other.
+```
+
+`rest_shift`:
+
+```
+The same painting, same sitter, same clothes, same crop, light and background. Only the face changes, and only a very little: the sitter draws a slow breath, brows lifted a touch, lips pressed a little closer together. The head and everything else stay exactly where they are, so that this picture lines up with the first when one is laid over the other.
+```
+
+## What came back (2026-12-12)
+
+Thirty-three pictures, kept in `design/art/reference/generated/`: for each of the four heroes
+`rest`, `acting`, `hurt`, `weak`, `addled`, `asleep`, `battered` and `down`, and one gravestone.
+`design/art/reference/generated/sheets/` shows them cut to the plate's picture, at the size a
+plate has on a 1080p screen and at three times that; `tools/art/portrait_sheet.py` draws the
+sheets from the cuts in `portrait-crops.json`.
+
+- Every face can be told from the others at plate size, for all four heroes.
+- `battered` is the first bruised picture: bruised, but awake and upright. It is not the
+  knocked-out face, so it was kept under its own name. Proposed use, which the owner has not
+  seen: the resting face of a hero in the lowest band of health (ruling R82, part f).
+- `down` is the sleeping picture with the bruises added. It reads as knocked out, and apart
+  from `asleep`, at plate size.
+- `ailing`, the plainly sick face, has not been made for any hero yet. The picture that the
+  first sick prompt gave is `weak`.
+- Clothes drift between a hero's pictures (the colour of Aldith's coat and the side her strap
+  is on; the fastening of Corm's jerkin). All of it falls outside the plate's cut. Wenna's and
+  Tobin's pictures hold their clothes best: they were made with the short edit prompts.
+- The gravestone is not on a fuchsia ground and needs none: a plate shows it as a whole
+  picture. The design has no dead state yet (a hero who is knocked down gets up or is brought
+  back at a shrine), so the picture has no use until the owner wants death in the game.
 
 ## 1. Aldith, the Warden
 
