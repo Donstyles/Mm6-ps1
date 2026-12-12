@@ -1,0 +1,15 @@
+; PROTOTYPE - NOT FOR PRODUCTION
+; Sound voice spike for The Folded Kingdom (working title): which mechanism gives each voice its own
+; lean, loudness and room send in Godot 4.7.2? Run headless; see README.md.
+
+config_version=5
+
+[application]
+
+config/name="Sound voice spike"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7")
+
+[audio]
+
+driver/mix_rate=44100
