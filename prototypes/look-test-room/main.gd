@@ -62,6 +62,8 @@ func _ready() -> void:
 	var shot_dir := ""
 	var bare := false
 	var place := "court"
+	var export_path := ""
+	var load_path := ""
 	var args := OS.get_cmdline_user_args()
 	for i in args.size():
 		if args[i] == "--shots" and i + 1 < args.size():
@@ -70,6 +72,10 @@ func _ready() -> void:
 			place = args[i + 1]
 		elif args[i] == "--bare":
 			bare = true
+		elif args[i] == "--export" and i + 1 < args.size():
+			export_path = args[i + 1]
+		elif args[i] == "--load" and i + 1 < args.size():
+			load_path = args[i + 1]
 
 	var holder := SubViewportContainer.new()
 	holder.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -95,48 +101,64 @@ func _ready() -> void:
 	world.add_child(camera)
 	camera.make_current()
 
-	var started := Time.get_ticks_msec()
-	var soup := Soup.new()
-	for name: String in TILES.keys() + BLENDS.keys() + CARDS:
-		soup.flecked[name] = true
-	room = Gorge.new(soup) if place == "gorge" else Room.new(soup)
-	room.build()
-	if bare:
-		room.shots.append_array(room.bare_shots)
+	if load_path != "":
+		# The place as it was saved by --export: no building, no baking.
+		var t0 := Time.get_ticks_msec()
+		var packed := load(load_path) as PackedScene
+		var t1 := Time.get_ticks_msec()
+		world.add_child(packed.instantiate())
+		print("load test: loaded in %d ms, instanced in %d ms" % [t1 - t0, Time.get_ticks_msec() - t1])
+		# The views still come from the place's own list; the throwaway soup is never baked.
+		room = Gorge.new(Soup.new()) if place == "gorge" else Room.new(Soup.new())
+		room.build()
+	else:
+		var started := Time.get_ticks_msec()
+		var soup := Soup.new()
+		for name: String in TILES.keys() + BLENDS.keys() + CARDS:
+			soup.flecked[name] = true
+		room = Gorge.new(soup) if place == "gorge" else Room.new(soup)
+		room.build()
+		if bare:
+			room.shots.append_array(room.bare_shots)
 
-	# The bake asks the physics engine what blocks the light, then lets go of it.
-	var body := StaticBody3D.new()
-	var shape := ConcavePolygonShape3D.new()
-	shape.backface_collision = true
-	shape.set_faces(soup.occ)
-	var holder_shape := CollisionShape3D.new()
-	holder_shape.shape = shape
-	body.add_child(holder_shape)
-	world.add_child(body)
-	# The crowns are a body of their own, so the bake can tell leaf shade from stone shade.
-	var crowns := StaticBody3D.new()
-	for crown: Array in soup.occ_spheres:
-		var ball := SphereShape3D.new()
-		ball.radius = crown[1]
-		var cs := CollisionShape3D.new()
-		cs.shape = ball
-		cs.position = crown[0]
-		crowns.add_child(cs)
-	world.add_child(crowns)
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	var report := soup.bake(world.get_world_3d().direct_space_state, crowns.get_instance_id())
-	body.queue_free()
-	crowns.queue_free()
+		# The bake asks the physics engine what blocks the light, then lets go of it.
+		var body := StaticBody3D.new()
+		var shape := ConcavePolygonShape3D.new()
+		shape.backface_collision = true
+		shape.set_faces(soup.occ)
+		var holder_shape := CollisionShape3D.new()
+		holder_shape.shape = shape
+		body.add_child(holder_shape)
+		world.add_child(body)
+		# The crowns are a body of their own, so the bake can tell leaf shade from stone shade.
+		var crowns := StaticBody3D.new()
+		for crown: Array in soup.occ_spheres:
+			var ball := SphereShape3D.new()
+			ball.radius = crown[1]
+			var cs := CollisionShape3D.new()
+			cs.shape = ball
+			cs.position = crown[0]
+			crowns.add_child(cs)
+		world.add_child(crowns)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		var report := soup.bake(world.get_world_3d().direct_space_state, crowns.get_instance_id())
+		body.queue_free()
+		crowns.queue_free()
 
-	var tris := soup.build_nodes(world, _materials())
-	world.add_child(_sky())
-	if bare:
-		for name: String in SPRAYS:
-			var leaves := world.get_node_or_null(name)
-			if leaves != null:
-				leaves.visible = false
-	print("look test: %d triangles, %d light samples, built in %d ms" % [tris, report.points, Time.get_ticks_msec() - started])
+		var tris := soup.build_nodes(world, _materials())
+		world.add_child(_sky())
+		if bare:
+			for name: String in SPRAYS:
+				var leaves := world.get_node_or_null(name)
+				if leaves != null:
+					leaves.visible = false
+		print("look test: %d triangles, %d light samples, built in %d ms" % [tris, report.points, Time.get_ticks_msec() - started])
+
+		if export_path != "":
+			_export(world, export_path)
+			get_tree().quit()
+			return
 
 	_go_to(0)
 	if shot_dir != "":
@@ -144,6 +166,26 @@ func _ready() -> void:
 		get_tree().quit()
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+# Saves everything in the world but the camera as one binary scene, and says how big it is.
+func _export(world: Node3D, path: String) -> void:
+	var holder_node := Node3D.new()
+	holder_node.name = "Place"
+	for child in world.get_children():
+		if child != camera:
+			child.reparent(holder_node, false)
+	_own(holder_node, holder_node)
+	var packed := PackedScene.new()
+	packed.pack(holder_node)
+	var err := ResourceSaver.save(packed, path)
+	print("export test: saved %s (error %d), %.1f MB" % [path, err, FileAccess.get_file_as_bytes(path).size() / 1048576.0])
+
+
+func _own(node: Node, owner_node: Node) -> void:
+	for child in node.get_children():
+		child.owner = owner_node
+		_own(child, owner_node)
 
 
 func _texture(name: String, mipmaps: bool, ext: String = "png") -> ImageTexture:

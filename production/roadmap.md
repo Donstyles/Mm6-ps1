@@ -36,13 +36,15 @@ to a game that is already finished (`design/gdd/game-concept.md`, Scope Tiers).
 |---|---|---|---|
 | 0 | Design gate | Independent review of the 13 documents, the fixes, one cross-document check | Every document has passed a review and the cross-check has no open conflict |
 | 1 | Technical setup | Architecture and its decisions (how places are made, the picture, how the world loads, what a save can identify), the test rig, the project skeleton, builds | The game starts to a title, the tests run on every push, a build comes out |
-| 2 | The walk | One real place made through the real pipeline, with walking, looking, falling, the HUD's frame and the map, and a bed of sound | The owner walks the gorge in a build |
+| 2 | The walk | One real place made through the real pipeline, with walking, looking, falling, the HUD's frame and the map, and a bed of sound. The mountain grey-box at final scale: the sealed heart in view from the sanctuary, one distant landmark reachable on foot, frame time and memory measured on the reference machine (the concept's MVP step 2) | The owner walks the gorge and the mountain in a build, and the measurements are written down |
 | 3 | The fight | The combat room: four heroes and their acts, four creatures, hits, conditions, and everything seen and heard in a fight | The owner fights in a build, on keyboard and on a controller. Go or no-go |
 | 4 | The first loop | Two regions joined by a lift and a far-side gate, a rest shrine, a hidden master, a creature too strong to face, saving, one hero's menus, one signature sound and one piece of music. The 16 vertical-slice systems, each designed as it is reached | Thirty to sixty minutes of the real game |
 | 5 | The inner fold | The rest of Tier 1: the sanctuary, the third region, two dungeons, two villains, the heart, party creation, the economy, the story. The 16 remaining systems | A finished game of five to eight hours |
 | 6 | Release | Polish, performance, options, the store | Tier 1 is out |
 
-Milestones 2 and 3 answer the concept's MVP steps 1 and 2. Milestone 4 answers steps 3 to 6.
+Milestone 3 answers the concept's MVP step 1 and Milestone 2 its step 2. They run in that order
+because the party must walk before it can fight; the go or no-go on combat still comes before any
+region is built on it. Milestone 4 answers steps 3 to 6.
 
 ## Where it stands
 

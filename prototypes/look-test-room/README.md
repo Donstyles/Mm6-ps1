@@ -418,6 +418,20 @@ slopes of boards 7 cm thick on a ridge pole and rafters, and the well has a shaf
     gorge never sees the sun and sees little sky. The darkest multiplier was
     raised from 0.14 to about 0.2 and the light taken back off lit surfaces from
     0.10 to 0.20, for this place only.
+28. **A built place can be saved and loaded back, and it comes back the same.**
+    Added 2026-12-12 for the first architecture decision (how places are made).
+    `-- --place gorge --export <file.scn>` builds the gorge as before and saves
+    everything but the camera as one binary scene; `-- --place gorge --load
+    <file.scn>` shows that file without building or baking. Measured in the
+    agents' container (software GL): building and baking took 12.1 s; the saved
+    scene is 23.9 MB (98,382 triangles, uncompressed, textures embedded) and loads
+    in 192 ms and instances in 68 ms. The nine views taken from the loaded scene
+    differ from the kept pictures by a mean of 0.8 to 1.1 in 255, with no pixel
+    off by more than 12, which is JPEG noise: the baked light and every material
+    survive the save. Not done: collision (the bake's physics bodies are thrown
+    away, a real place needs its own), compression (`FLAG_COMPRESS` and
+    quantised vertex data should cut 24 MB by a few times), streaming, and a
+    place made of parts that can be re-baked one at a time.
 
 ## Known rough spots
 
