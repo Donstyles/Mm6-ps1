@@ -1,0 +1,15 @@
+; PROTOTYPE - NOT FOR PRODUCTION
+; World query spike: when does the physics server's query side see a change?
+; Engine configuration file. Physics engine is set explicitly to Jolt.
+
+config_version=5
+
+[application]
+
+config/name="World query spike"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7")
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
