@@ -218,6 +218,12 @@ Section 7, and "Not the references' screen" (Section 9).
 blue-green `#486058`. The look test no longer uses it, and no figure has been
 taken to replace it.
 
+**Added 2026-12-12: lights and mover shadows.** The owner ruled that a torch
+and the lights of spells and shots are needed, without shadows if those cost
+too much, and that mover shadows are wide and soft ("Mushy wide shadows sounds
+better."). Section 2, "Only movers move the shadows", is rewritten to match;
+the machinery is ADR-0002's second form.
+
 ## 1. Visual Identity Statement
 
 Direction: **Moss and Mortar**, chosen by the project owner in
@@ -413,12 +419,30 @@ body clears the trunks, and a wind-up changes the shadow's outline as well as
 the body's. Held places are lit open partly for this: open, evenly lit ground
 shows mover shadows best.
 
-*Proposal, not ruled on by the owner*: a mover's shadow is the figure's true
-shape, never a round patch, in the region's shadow tone, with the same soft edge
-the world's own shadows have. One shadow language in the frame keeps Principle 3
-whole, and the shape still changes with a wind-up. The alternative is a hard
-edge: a crisper tell, but the one thing in the picture unlike the owner's
-references.
+*Ruled by the owner, 2026-12-12*: "Mushy wide shadows sounds better." Where
+the sun reaches, a mover's shadow is the figure's true shape, never a round
+patch, in the region's shadow tone, with a wide soft edge: about 24 cm from
+light to full shadow with the sun to the side, 20 cm with the sun behind
+(measured, `prototypes/soft-shadow-spike/`; the setting is ADR-0002's). The
+body and a raised arm still read and the shape still changes with a wind-up;
+the head merges into the shoulders and a spear is a faint trace. A wider edge
+(about 34 or 49 cm) can be had by asking, at the price of more crawl and less
+shape. One soft shadow language in the frame keeps Principle 3 whole.
+
+Where the sun does not reach, a mover has no sun shadow. It has a soft dark
+patch at its feet instead, in the shadow tone, about the size of where it
+stands, gone within half a metre, so it does not float.
+
+*Ruled by the owner, 2026-12-12*: "Perhaps spell light and torch light doesnt
+need to cast shadows if that's too computer heavy, but just cast light. You
+decide what's feasible and if it will look fitting". A torch the party
+carries, and the lights of spells and shots, light the world and the figures
+in their own colour and cast no shadow. So they move no shadow, and this rule
+holds. They add to a place's light while they last and leave it as it was when
+they go out; they never regrade it. A light stays in its room: it shows past
+an open doorway, never through a wall.
+
+The world's own shadows stay baked and soft.
 
 *Design test*: When a moving shadow could come from scenery (swaying branches,
 drifting cloud) or stay reserved for movers, this says reserve it.
@@ -502,7 +526,9 @@ silhouettes readable.
 - With soft world light, places no longer differ by hard cast-shadow pattern.
   They are told apart by sky, growth, how evenly they are lit and where soft
   shade lies.
-- The edge of a mover's shadow is a proposal the owner has not ruled on.
+- The edge of a mover's shadow was ruled by the owner on 2026-12-12: wide and
+  soft ("Mushy wide shadows sounds better."). Its figures are in
+  `docs/architecture/adr-0002-rendering-path.md`.
 - "How a wood is lit" was written by the authoring agent on 2026-12-12 from
   its own look test. No art-director pass was run on it. Its figures are from
   one scene under one sun, and its last paragraph says where that scene still
@@ -1624,6 +1650,8 @@ may rise to 64 (*starting figures*).
 | Road-barring creature | 600 to 1,000 | *Starting figure*; the concept gives none |
 | Townsfolk | 300 to 500 | *Starting figure* |
 | A hero's hands or held item in view | 300 to 600 | *Starting figure*; how hands are shown is undecided |
+| An effect card | 2, one flat four-sided card | Rulings R79 and R81, 2026-12-12 |
+| An effect's solid piece (a shard, a chip of stone) | Up to 12 | *Starting figure* |
 | Masonry kit piece | 20 to 150 | *Starting figure* |
 | Tree, canopy cards included | 60 to 200 | *Starting figure* |
 | Ground plant | 2 to 12 | *Starting figure* |
@@ -1718,9 +1746,10 @@ to off and stay off; each would soften texel edges.
 `rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality`
 defaults to 2; value 0 is `SHADOW_QUALITY_HARD`. `Light3D.shadow_caster_mask`
 and `GeometryInstance3D.cast_shadow` exist, so "only movers cast" can be
-expressed by layers. Section 2 proposes a soft edge for a mover's shadow and
-records a hard edge as the alternative; the owner has not ruled. Both values
-exist. Whether either edge holds still as the camera moves is unverified.
+expressed by layers. Section 2 proposed a soft edge for a mover's shadow and
+recorded a hard edge as the alternative; the owner ruled on 2026-12-12 for the
+wide soft edge. What that edge costs and how it holds as the camera moves is
+measured in `docs/architecture/adr-0002-rendering-path.md`.
 
 **Haze and dither** (*engine*). `Environment` fog offers two modes,
 `FOG_MODE_EXPONENTIAL` and `FOG_MODE_DEPTH`, with begin, end and curve values.
@@ -1731,9 +1760,12 @@ listed for the first two.
 `BaseMaterial3D.disable_fog` exists, for any surface that must keep its colour
 through haze; not run, and nothing in this bible now requires it.
 
-**Effects.** No particle budget is set. `BaseMaterial3D` offers
-`TRANSPARENCY_ALPHA_SCISSOR` (2) and `TRANSPARENCY_ALPHA_HASH` (3), which fit
-the hard-edged and dithered looks the art side asks for.
+**Effects.** No particle budget is set. Since ruling R79 (2026-12-12) an
+effect card has a soft blended edge and is not dithered: see-through for
+dust, spray and smoke, added light for fire, sparks and magic. `BaseMaterial3D`
+offers `TRANSPARENCY_ALPHA` with `BLEND_MODE_MIX` and `BLEND_MODE_ADD` for
+these. What a screen of such cards costs, and how haze takes them, is measured
+in `docs/architecture/adr-0002-rendering-path.md`.
 
 **Scene scale.** `MultiMeshInstance3D`, `OccluderInstance3D` and the
 `visibility_range_*` members exist for drawing many instances and for hiding

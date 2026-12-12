@@ -1,0 +1,31 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+# The field table of format 2, committed: kind field class type (class 0 kept, 1 rest, 2 unload;
+# type is Godot's Variant.Type number). The table run fails on any difference from the live
+# table: an added field is written here in the same commit; any other change needs a new format.
+barrel broken 0 1
+barrel witness 0 4
+boss witness 0 4
+chest opened 0 1
+chest witness 0 4
+condition name 0 4
+condition order 0 2
+creature defeated 1 1
+creature defeated_for_good 0 1
+creature fear 1 3
+creature health 1 2
+creature stood_at 2 9
+creature witness 0 4
+door open 0 1
+door witness 0 4
+drop at 0 9
+drop item 0 21
+drop made_by 0 4
+drop witness 0 4
+hero name 0 4
+part open 0 1
+party facing 0 3
+shrine visited 0 1
+shrine witness 0 4
+summon health 2 2
+summon made_by 2 4
+summon witness 2 4

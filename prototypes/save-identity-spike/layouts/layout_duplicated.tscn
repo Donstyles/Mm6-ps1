@@ -1,0 +1,65 @@
+; PROTOTYPE - NOT FOR PRODUCTION
+; Save identity spike: edit: wolf_1 duplicated as the editor would, its id copied with it.
+[gd_scene format=3]
+
+[node name="SpikeLayout" type="Node3D"]
+
+[node name="chest_by_the_gate" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -2)
+metadata/id = "spike/chest/by_the_gate"
+metadata/kind = &"chest"
+metadata/data = {"contents": "rope"}
+
+[node name="chest_under_the_stair" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 6)
+metadata/id = "spike/chest/under_the_stair"
+metadata/kind = &"chest"
+metadata/data = {"contents": "coins"}
+
+[node name="old_bear" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 10)
+metadata/id = "spike/creature/old_bear"
+metadata/kind = &"creature"
+metadata/data = {"comes_back": false}
+
+[node name="wolf_1" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, -5)
+metadata/id = "spike/creature/wolf_1"
+metadata/kind = &"creature"
+metadata/data = {"comes_back": true}
+
+[node name="wolf_2" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, -6)
+metadata/id = "spike/creature/wolf_2"
+metadata/kind = &"creature"
+metadata/data = {"comes_back": true}
+
+[node name="wanderer" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 15)
+metadata/id = "spike/creature/wanderer"
+metadata/kind = &"creature"
+metadata/data = {"comes_back": true, "wanders": true}
+
+[node name="cellar_door" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, -1)
+metadata/id = "spike/door/cellar"
+metadata/kind = &"door"
+metadata/data = {}
+
+[node name="shrine" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+metadata/id = "spike/shrine/head_of_the_fall"
+metadata/kind = &"shrine"
+metadata/data = {}
+
+[node name="shaman" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 8)
+metadata/id = "spike/creature/shaman"
+metadata/kind = &"creature"
+metadata/data = {"comes_back": true, "summons": true}
+
+[node name="wolf_3" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, -4)
+metadata/id = "spike/creature/wolf_1"
+metadata/kind = &"creature"
+metadata/data = {"comes_back": true}

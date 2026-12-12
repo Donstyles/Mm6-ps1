@@ -1,0 +1,12 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+# After the shaman became a boss.
+# status kind id
+live chest spike/chest/by_the_gate
+live chest spike/chest/under_the_stair
+live creature spike/creature/old_bear
+live creature spike/creature/wolf_1
+live creature spike/creature/wolf_2
+live creature spike/creature/wanderer
+live door spike/door/cellar
+live shrine spike/shrine/head_of_the_fall
+live boss spike/creature/shaman

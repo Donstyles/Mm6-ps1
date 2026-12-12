@@ -1,0 +1,21 @@
+; PROTOTYPE - NOT FOR PRODUCTION
+; Spike for The Folded Kingdom: how wide and soft can a mover's shadow be made, and what is
+; drawn under a mover where the sun does not reach? The renderer is chosen on the command line.
+
+config_version=5
+
+[application]
+
+config/name="Soft shadow spike"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7")
+
+[display]
+
+window/size/viewport_width=960
+window/size/viewport_height=540
+
+[rendering]
+
+anti_aliasing/quality/msaa_3d=0
+environment/defaults/default_clear_color=Color(0.83, 0.845, 0.79, 1)

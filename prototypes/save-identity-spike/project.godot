@@ -1,0 +1,11 @@
+; PROTOTYPE - NOT FOR PRODUCTION
+; Save identity spike for The Folded Kingdom (working title): can a save find its objects again
+; after the world has been edited? Run headless; see README.md.
+
+config_version=5
+
+[application]
+
+config/name="Save identity spike"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7")

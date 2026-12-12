@@ -1,0 +1,2 @@
+{"codec":"json","format":1,"length":300,"magic":"folded-kingdom-save","sha256":"df8ee4e5224ab6cd1046ab3084e361b1e3e615ae75ec0c2d98cebe71f7655842"}
+{"places":{"spike":{"chest/by_the_gate":{"kind":"chest","opened":true},"creature/old_bear":{"kind":"creature","defeated_for_good":true},"creature/wanderer":{"kind":"creature","stood_at":[1.5,0,14.25]},"creature/wolf_2":{"kind":"creature","health":3},"creature/ghost":{"kind":"creature","health":9}}}}
