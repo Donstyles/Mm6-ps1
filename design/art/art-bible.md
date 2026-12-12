@@ -2241,11 +2241,87 @@ pictures and has not answered.
 the light falls in patches, and the road ends at something lit.
 *Serves*: Principle 2, The fold breaks the canopy.
 
+### Ten more world images (2026-12-12, second sending)
+
+The owner sent fifteen images later on 2026-12-12, in two messages: "More
+reference images for environments" and "More reference images". Ten are
+new and are `references/pasted-17.jpg` to `pasted-26.jpg`. Five are files
+already here and were not filed again: image 11 twice, and images 6, 12 and
+13. Nothing in any of them is reproduced: no layout, no model, no texture.
+
+They are read under the amendment of 2026-12-10, as the six before them
+were.
+
+| Image | Take | Avoid |
+|---|---|---|
+| `pasted-17.jpg`: a town street at night under a sky full of stars | The first reference for a town, and for night. A street as a canyon: timbered upper floors leaning out over cobbles, and a gate arch closing the view with another street seen through it. Night is a deep blue, never black: stone reads cold and every form is still told. Each window and lantern is a small warm light that lights only its own wall. One roof colour for the whole town. Barrels, stalls and steps: a street that is used. People standing in it as scale | The sky itself: a violet as strong as this belongs to that game. Whether this kingdom's night sky is plain or strange is the owner's to say |
+| `pasted-18.jpg`: a walled garden at night, with steps, flower beds and a small fountain | The first reference for a *tended* place. Ivy as a blanket over the whole wall, hanging over its edges and leaving windows of stone, where a patch laid on a wall would show its outline. One cool blue through the whole frame, and one accent: the pink of the beds. A dark pointed arch as the way on. Steps that sweep round a corner. Water as the small still centre | Lawn edges cut as straight as a ruler |
+| `pasted-19.jpg`: a round chamber of carved pillars standing in a glowing pool | The first reference for a place of power. The light comes from the water: pale and cold, from below, with rings moving on it. Pillars carry their carving as relief in the texture. A ring of pillars in water; the room is symmetrical and the eye goes to its middle. Wet, streaked walls falling to dark above | A glow that lights everything evenly. Here what the pool does not reach stays dark |
+| `pasted-20.jpg`: an open pine wood in mist | A second kind of wood, unlike the closed wood of images 11 and 16: tall bare trunks with the crowns high up, and no ceiling. Mist stands between the rows, so each row of trunks is paler than the one before it, within fifty metres. Ground cover in clumps of different heights; a track of bare earth and rock | Its density. This is a later, heavier picture than the others; the composition is taken and the count of blades is not |
+| `pasted-21.jpg`: a great hall of arcades stacked three high, seen from below | An interior on the scale of a cliff. One arch, many times, in tiers (as images 9 and 13). The air inside is visible: a warm brown haze that takes the far side of the hall. Small leaded windows as warm points. Beams and walkways crossing the void: upper roads seen from the floor (Pillar 1) | A floor so dark that nothing on it can be read |
+| `pasted-22.jpg`: a long stair up a ridge to a tower lost in cloud | A route shown whole, from its foot to its end, before it is walked (Pillars 1 and 2). The landmark half taken by weather, with one glint of light behind it. Two rocks standing as a frame to either side. A heavy sky filling half the picture. Moss on the stair's flanks. It is a picture of very few polygons and soft textures, and it holds | Nothing |
+| `pasted-23.jpg`: a broken round platform above a sea of cloud | A place whose distance is below it: the far view is the top of the clouds. A ring of worn stone as a floor for something to happen on. Light coming down through breaks in the cloud in soft bands. Leaning pillars, hanging growth | Shafts of light with hard edges |
+| `pasted-24.jpg`: a castle built out of a cliff over the sea | Building as plain cubic masses stacked against rock, with arches cut through them. Walkways and ledges with no rails: every way on can be seen. Two small figures give the scale, and nothing else needs to. The whole picture in one pale, low key, the far wall dissolving into the haze. Grass bright on the ledges | Detail lost where the light washes out |
+| `pasted-25.jpg`: a castle joined to a rock stack by a high arched bridge | A place composed around a gap. A bridge on tall piers as the showpiece. Rock stacks with green caps. A waterfall dropping into a basin far below. The crenellated wall running on as one line across built work and rock | A haze of one yellow over everything |
+| `pasted-26.jpg`: a pond of lilies in a sunlit wood | Still, dark water as a floor, with pads lying on it as hard-edged shapes (as in image 10). Wet ground that mixes water, grass, fern and stone with no drawn shoreline. The light as a white glare behind dark masses of leaves | The softness of a later machine: a blur that this game's picture does not have |
+
+**What the ten add.**
+
+- **Night has references now, and it is blue.** In 17 and 18 the dark is a
+  deep blue in which every form can still be read; warmth is small and
+  local; one accent colour is allowed. Section 4 has no key for night, and
+  the concept has not decided whether there is a night at all (Section 2,
+  "If a day and night cycle is adopted"). Nothing is added to the palette
+  here. The images say only what a night would have to look like.
+- **A town, and a tended place.** 17 is the first settlement and 18 the
+  first tended garden. Until now "the tended state" had no reference.
+- **Height and the gap.** Five of the ten (21 to 25) are about a drop or a
+  climb: stacked arcades, a stair up a ridge, a floor above the clouds, a
+  castle on a cliff, a bridge on piers. In each the way on is in view. This
+  is the owner's "vagrant story, ico, shadow of the colossus like levels",
+  in pictures, and it is Pillar 1 seen from one spot.
+- **The air is seen.** Haze inside a hall (21), bands of light through cloud
+  (23), a pale key that takes the far wall (24, 25), mist between trunks
+  (20), glare behind leaves (26). In every one the air has a colour and the
+  far thing is paler than the near thing.
+- **A light that is not made.** The pool in 19 is cold and comes from below.
+  Section 4 writes a made light as single, warm and soft. A place of power
+  may need a second kind, cold; that is a *proposal* and Section 4 is not
+  changed.
+- **Many small lights.** The town in 17 has a dozen warm lights, each small.
+  Image 10 fixed "one warm made light" for a room. A street is not a room;
+  how many lights a town may carry is not decided here.
+- **Growth as cover.** Ivy as a blanket (18), moss on the lee of a stair
+  (22), green caps on rock (24, 25), vines from a pillar (19, 23). This
+  agrees with the owner's verdict on the ivy patch (the amendment of
+  2026-12-12, at the head of this bible).
+- **A second wood.** Open pine in mist (20) beside the closed broadleaf wood
+  of 11 and 16. A region may be told by which wood it has.
+
+**Sent again.** Image 11, the road under the autumn canopy, has now come
+three times, twice in this sending. Image 6, the gatehouse with its bridge
+and poplars, has come three times. Images 12 and 13, the waterfall under
+the bridge and the carved colonnade, have come twice. If that means weight,
+these four are the centre of what is wanted. The look test has built the
+first of them (its fourth pass). The other three have not been built.
+
+*Design test*: When a place is composed, this says the way on is in view
+from where the player first stands, the far thing is paler than the near
+thing, and a drop or a climb is part of the picture.
+*Serves*: Pillar 1, One Place, Folded; Pillar 5, A 1999 Showpiece.
+
 ### Recorded for this section
 
 - **The six images of 2026-12-12.** Their reading above is the authoring
   agent's, by eye from stills. No art-director pass was run on it, and the
   owner has not seen it.
+- **The ten images of the second sending.** The same holds. Three things in
+  them do not fit this bible as written, and each is flagged above and not
+  changed: night has no key in Section 4; a cold light that is not made has
+  no rule; a town carries many small lights where a room carries one. Where
+  the images come from is not recorded. Several look like frames from
+  published games, so the rule against reproducing layouts and assets
+  applies with full force.
 - **Checked how.** Every *checked* mark rests on one web search pass by the art
   director on 2026-12-08 against secondary sources. Nothing was checked against
   a primary source, a manual or the works themselves. The links below are the
@@ -2280,8 +2356,9 @@ the light falls in patches, and the road ends at something lit.
   Image 7 carries a small mark in its lower right corner. If any is a frame from
   a published game, the rule against reproducing layouts and assets applies with
   full force.
-- **Still without a reference.** The tended state (the sanctuary), night, and
-  what creatures and villains actually are. Reference 5 anchors how a figure
+- **Still without a reference.** What creatures and villains actually are.
+  The tended state and night gained references on 2026-12-12 (images 17 and
+  18). Reference 5 anchors how a figure
   reads, not what it is.
 - **Sources the art director checked.**
   - Might and Magic VI: [RPGFan review](https://www.rpgfan.com/review/might-and-magic-vi-the-mandate-of-heaven), [Hardcore Gaming 101](https://www.hardcoregaming101.net/might-and-magic-vi/), [Giant Bomb](https://www.giantbomb.com/games/3030-17886/)
