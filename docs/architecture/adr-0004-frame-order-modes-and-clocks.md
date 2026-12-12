@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (revised once on 2026-12-12 after the technical director's review; see Review record)
+Proposed (revised twice on 2026-12-12, after the technical director's review and confirming look; see Review record)
 
 > Moved to `Accepted` only by the owner, or by `technical-director` on the owner's explicit
 > confirmation (the template's rule). Until then stories that rest on it are `Blocked`.
@@ -13,20 +13,20 @@ Proposed (revised once on 2026-12-12 after the technical director's review; see 
 
 ## Last Verified
 
-2026-12-12 (first form and this revision), Godot 4.7.2 (4.7.2.stable.official.ed1daf0bf), agents'
+2026-12-12 (first form, the review's revision and the confirming look's), Godot 4.7.2 (4.7.2.stable.official.ed1daf0bf), agents'
 cloud container, Linux. Probes are in `/tmp/claude-0/s/486740622801/scratchpad/arch/probe-0004/`
 (a scratch folder a reboot can clear; figures copied here). All MEASURED:
 
 | Probe | What it showed |
 |---|---|
 | P1 | `_process` runs by `process_priority`, then tree order, parent first. An input event sent during frame k reached `_input` after every `_process` of frame k |
-| P2 | On their own time: default `AnimationPlayer`, unpaused `Tween`, `Timer`, `SceneTreeTimer`, `AnimatedSprite3D`. Held exactly: manual `AnimationPlayer` with `advance`, a tween paused at once with `custom_step`. `Engine.time_scale` scales every delta. `SceneTree.paused` stops `PROCESS_MODE_INHERIT` nodes, not `ALWAYS`. Physics interpolation is off by default |
-| P4 | Delta is capped at `max_physics_steps_per_frame / physics_ticks_per_second` (8/60 = 0.133 s by default; at 60/60 a 0.75 s hitch gave 0.7503, a 2 s hitch 1.0002). Frames of 0 to 0.0002 s follow a hitch. With `physics_jitter_fix` 0 deltas matched real time to 0.0001 s; with 0.5 they did not. `--fixed-fps 60` gives 1/60 always |
+| P2 | On their own time: default `AnimationPlayer`, unpaused `Tween`, `Timer`, `SceneTreeTimer`, `AnimatedSprite3D`. Held exactly: manual `AnimationPlayer`, a paused tween with `custom_step`. `time_scale` scales every delta. Pause spares `ALWAYS` nodes. Interpolation off by default |
+| P4 | Delta is capped at `max_physics_steps_per_frame / physics_ticks_per_second` (8/60 by default; at 60/60 a 0.75 s hitch gave 0.7503, a 2 s one 1.0002). Frames near 0 s follow a hitch. Jitter fix 0: deltas match real time; 0.5: not. `--fixed-fps 60` gives 1/60 |
 | P5 | `get_tree().quit()` inside `_process` lets that `_process` finish; no later frame runs |
-| P6 | Real X11 window under Xvfb, an Xlib helper moving focus and sending `WM_DELETE_WINDOW`: both arrive between `_process` calls; `auto_accept_quit` false keeps the game running, true quits; `NOTIFICATION_WM_WINDOW_FOCUS_OUT` came in the frame of the loss, `NOTIFICATION_APPLICATION_FOCUS_OUT` 16 frames later |
+| P6 | X11 window under Xvfb: close and focus loss arrive between `_process` calls; `auto_accept_quit` false keeps the game running; `WM_WINDOW_FOCUS_OUT` came in the frame of the loss, `APPLICATION_FOCUS_OUT` 16 frames later |
 | P7 | A prototype of this record's loop and clock arithmetic parses; Game flow AC-07, AC-08, AC-15, AC-23, AC-27 pass; step order and `add_step` faults as Decision 2; 25 empty steps cost 13 to 17 µs a frame |
 | P8 | `set_process(false)` before `add_child`, or before `_ready`, is undone at `_ready` for a node with `_process`; in `_ready` it holds |
-| P9 | Jolt, 300 static trimesh bodies (173,400 triangles) through `PhysicsServer3D`, 60 navigation regions, nothing simulated, cap 60/60, 25 hitches of 1 s: the next frame got delta 1.000 and ran 60 ticks; its cost (hitch frame's end to next `_process`) median 0.22 ms, worst 0.38 ms. 600 bodies, 1.15 M triangles, 120 regions: the same |
+| P9 | Jolt, 300 static trimesh bodies (173,400 triangles), 60 navigation regions, cap 60/60, 25 hitches of 1 s: next delta 1.000, 60 ticks, cost median 0.22 ms, worst 0.38 ms; twice the world, the same |
 | P10 | `call_deferred` from `_process` runs after every `_process` of the frame (so after F7). Enum-typed returns, members and signal parameters parse and run. Two `ModeAsker`s with one label are not `is_same` |
 
 Not measured: Windows, macOS, a window manager, a window drag, vsync, particles, `Skeleton3D`'s
@@ -69,7 +69,7 @@ stepped by hand. The close request and focus loss are recorded between frames an
 | Field | Value |
 |-------|-------|
 | **Depends On** | None |
-| **Enables** | ADR-0005 (step signature; `FrameLoop`, `ClockWriter`, `AppExit`, `ModeAsker`s built at Boot); ADR-0006 (drain points, `enter_phase`; it owns the Deferrer's rules and "the change in hand"); ADR-0007 (`ModeRow`, `FlowTuning`); ADR-0008 (the `LoadingTask` contract and run-once list; it writes the place tasks); ADR-0009 (input read in F2, stamped with `interface_time()`, releases on focus loss marked cancelled); ADR-0011 (interface clock; menus act in F2); ADR-0012 (the clocks, `world_running()`, Sound in F6); ADR-0013 (loop and hitch-frame cost); ADR-0014 (world and stage steps; animation and skeleton advanced by hand) |
+| **Enables** | ADR-0005 (step signature; `FrameLoop`, `ClockWriter`, `AppExit`, `ModeAsker`s built at Boot); ADR-0006 (drain points, `enter_phase`, `overflowed` heard by Game flow; it owns the Deferrer's rules and "the change in hand"); ADR-0007 (`ModeRow`, `FlowTuning`); ADR-0008 (the `LoadingTask` contract and run-once list; it writes the place tasks); ADR-0009 (input read in F2, stamped with `interface_time()`, releases on focus loss marked cancelled); ADR-0011 (interface clock; menus act in F2; `ModeChoices`); ADR-0012 (the clocks, `world_running()`, Sound in F6); ADR-0013 (loop and hitch-frame cost); ADR-0014 (world and stage steps; animation and skeleton advanced by hand) |
 | **Blocks** | Every Milestone-1 story. First: `FrameLoop`, `ClockView`/`ClockWriter`, Game flow's clock and mode stack |
 | **Ordering Note** | Rests on no other record. Takes the frame as architecture document version 3 sets it (§ 5.1, § 6.4, § 6.5, § 6.9, § 7.3, § 13.2 to § 13.5), including § 13.3's `Deferrer` (`defer`, `drain`, `enter_phase`, `pending`) and `Log`, used and not redefined, and the world-query spike (§ 6.6). ADR-0001 to ADR-0003 do not touch the frame |
 
@@ -113,7 +113,7 @@ order inside F0, the `LoadingTask` slice, frame 1, and where close and focus are
 `_physics_process`. Each frame it runs:
 
 ```
-f0_modes      steps, drain          w4_bodies     steps, drain
+f0_modes      a drain after each    w4_bodies     steps, drain
 F1            clock_source.advance  w4_shots      steps, drain
 f2_input      steps, drain          w4_landings   steps, drain
 w1_heroes     steps, drain          f4_stage      steps, drain
@@ -122,7 +122,7 @@ w3_conditions steps, drain          f6_present    steps, no drain (queue must be
                                     f7_between    steps, no drain
 ```
 
-F1 is not a phase: no steps, no drain. Before each phase FrameLoop calls
+`f0_modes` drains after each of its steps (Decision 3). F1 is not a phase: no steps, no drain. Before each phase FrameLoop calls
 `deferrer.enter_phase(phase)`. Every phase runs every frame, whatever the level; a stopped world is
 a frame whose world step is 0, never one with phases skipped. Why: Heroes and party rule 10 counts
 "even while the world is stopped", menus act in F2 with the world stopped, and one fixed list is the
@@ -153,7 +153,10 @@ after the first frame began, records one fault and adds nothing. App registers, 
 | `f6_present` | HUD, Combat presentation, Sound, RenderBridge | 30, 31, 36, 4 |
 | `f7_between` | Save and load | 27 |
 
-A step never `await`s and reads time only from its `ClockView`. Game flow has no `f2_input` step:
+In `f6_present` Combat presentation's step is added before Sound's, so a hit's sound is asked for
+and started in the frame of the hit. In `f7_between` a module only records (and writes to disk); what
+it recorded is acted on by its own step in the next frame's F0. A step never `await`s and reads
+time only from its `ClockView`. Game flow has no `f2_input` step:
 `open_system_menu` and Input rule 18's device and focus events reach it as Input's announcements in
 F2 (ADR-0009 names them); its handlers record and defer a named method, which asks for Pause in
 F2's drain (rule 16, AC-16).
@@ -169,13 +172,16 @@ F2's drain (rule 16, AC-16).
    d. If the top changed, look again at rule 17's held reasons; ask for Pause if they hold and the
       new top allows it.
    e. If Boot is on top and start-up is done, leave Boot (Decision 4, Launch).
-2. **`step_loading`**: while Loading is the base mode, the current task does one slice; once closing
-   has begun it calls `abandon()` instead and runs no slice (Decision 4).
-3. **Drain.**
+2. **Drain**: the answers queued by step 1's announcements run now, against the world as it stands.
+3. **`step_loading`**: if the Deferrer's `pending()` is not 0 it records one fault. While Loading is
+   the base mode, the current task does one slice; once closing has begun it calls `abandon()`
+   instead and runs no slice (Decision 4).
+4. **Drain.**
 
 Why: the change is applied before anything else, so a task's slice (an unload's collect among them)
-sees this frame's level, Loading in force and the world stopped (LP-V5). Requests made in F0 take
-effect at F0 of the next frame (rule 8).
+sees this frame's level, Loading in force and the world stopped (LP-V5); and the drain between them
+means no answer to an announcement runs against a world a slice has just refilled. Requests made in
+F0 take effect at F0 of the next frame (rule 8).
 
 **Change from § 13.2**, which gives F0 a second owner, "World structure's one loading step". Game
 flow runs the tasks, since it owns Loading, its stall and its failure path (rule 18, formula 5);
@@ -211,20 +217,26 @@ task's author does, for one extra argument.
   waiting" resets it. Slices go on under the notice; if the last task finishes then, Loading ends
   when the notice is left (a reading for Game flow's owner).
 - **A failure in `tasks`** follows rule 18: Title with `failure_text_key()`, or with no Title the
-  notice offering "try again" (abandon, restart at the first of `tasks`) or "quit".
+  notice offering "try again" or "quit". "Try again" abandons nothing more (the run was abandoned
+  on `FAILED`) and restarts at the first of `tasks`.
 - **A failure in `leave_tasks`** cannot be retried: the old place is in an unknown state and play
   cannot go on (rule 17). With a Title, Title with the message (rule 18; a base change discards the
-  world); with no Title, a notice offering "quit" only (a reading for Game flow's owner).
+  world); with no Title, a notice offering "quit" only (a reading for Game flow's owner). Giving up
+  on the stall notice while a leave task is current is a leave-task failure (rule 18: giving up is a
+  failure).
+- **The Deferrer overflows**: when `Deferrer.overflowed` is emitted (a drain hit `deferred_calls_max`
+  and dropped the rest; the signal is ADR-0006's), play is no longer sound. Game flow records it and
+  at its next F0 treats it exactly as a failed leave task.
 - **A displaced Loading request**: Game flow keeps nothing; the asker decides whether to ask again
   (ADR-0008 for World structure).
 - Tasks run in F0, before F1: they may read `interface_time()`, never a step value.
 
 **Launch.** "Start-up is done" means App has finished Boot stages 1 to 13 and called
-`GameFlow.start(boot_mode, launch_tasks, then_mode, refusal_text_key)` at stage 13; App says it
-because App runs the stages, and collects the launch tasks from their makers (Heroes and party's
-building step, World structure's room and creatures). At frame 1's F0, step 1e:
-- `refusal_text_key` set (a required file refused, ADR-0007): Boot stays; Game flow asks for a
-  quit-only notice (rule 17).
+`GameFlow.start(boot_mode, launch_tasks, then_mode)` at stage 13; App says it because App runs the
+stages, and collects the launch tasks from their makers (Heroes and party's building step, World
+structure's room and creatures). Start-up failure (a required file refused) is ADR-0007 Decision
+8's: App draws its own screen before frame 1, never calls `start`, and no FrameLoop runs. At frame
+1's F0, step 1e:
 - a Title row exists: Boot is left for Title, a base change (rule 11, "Boot to Title"). Title
   replaces Loading: `launch_tasks` are not run; Title's owner (35) asks for Loading later.
 - otherwise (the combat room): Loading with `launch_tasks`, no `leave_tasks`, then `then_mode`.
@@ -281,7 +293,9 @@ time in game code.
   and `physics/common/max_physics_steps_per_frame = 60`: a delta is real time up to 1.0 s
   (`max_play_step`) and cut there; `advance` cuts fake frames at the same constant. Cost: a frame
   after a hitch runs up to 60 physics ticks, 0.22 ms median and 0.38 ms worst with nothing simulated
-  (P9). Boot stage 1 checks the ratio equals `MAX_FRAME_TIME` and stops Boot by rule 17 if not.
+  (P9). A unit test reads `project.godot` and checks the ratio equals `MAX_FRAME_TIME`. No run-time
+  check: the value is a file setting, the test fails before any build ships, and at Boot stage 1
+  there is no Game flow to show rule 17's notice.
 - **Case (d), a 2 s hitch**: delta 1.0 (P4: 1.0002); world `min(1.0, 0.10) x speed` = 0.10 s; stage
   0.10 s; interface 1.0 s; play time +1.0 s; about 1.0 s of real time lost on every clock; frames
   near 0 s follow.
@@ -358,6 +372,25 @@ and return a `RequestAnswer`. This record fixes only what the GDD leaves open:
 - **Priority**: a change has the priority of the mode it enters (a swap: the new one); **a leave has
   that of the mode left** (a reading; rule 9 speaks of entering only). A Notice's leave that
   releases a held Defeat is one change at Defeat's priority, announced "replaced on top" (rule 8a).
+- **The player's choice on a mode Game flow owns**: Pause, the stand-in Defeat, and the notices
+  Game flow raises (rules 17, 18). Its token is private, so the screens send the choice through a
+  second narrow base, `ModeChoices`, which App hands only to the interface layer (a capability is an
+  object you were handed, ADR-0005 Decision 4); Game flow answers it through an adapter that holds
+  only method Callables (ADR-0005 Decision 3 rule 4). `choose(mode_id, choice)` is accepted only when
+  `mode_id` is on top, Game flow owns it, and the choice is one it offers; anything else is refused
+  with one fault. Like `request`, it is answered at once and applied at the next F0. The choices:
+
+  | Mode | Choices | Effect |
+  |---|---|---|
+  | `pause` | `resume`, `quit` | leave Pause; `quit_game()` |
+  | `defeat` (stand-in, Menu phase) | `try_again`, `quit` | Loading with the launch tasks (rule 11b); `quit_game()` |
+  | `notice`, stall | `keep_waiting`, `give_up` | leave it, stall count from 0; a failure (Decision 4) |
+  | `notice`, failure | `try_again`, `quit` | leave it, restart `tasks`; `quit_game()` |
+  | `notice`, leave failure or overflow | `quit` | `quit_game()` |
+  | `notice`, "controller lost" | `dismiss` | leave it (any input answers it; Pause stays) |
+
+  Pause's and Defeat's choices are their `ModeRow.choices`; a notice's are those Game flow gave it
+  when it asked for it. System 35's screens add their own rows later.
 - **When**: from any step of any phase but `f6_present`, and from drains. A handler never asks; it
   defers a named method that asks (§ 7.1). Save and load's leave of Saving in F7 (§ 5.3) is allowed.
 
@@ -427,7 +460,7 @@ func write(world_step: float, stage_step: float, interface_step: float, world_sp
 @abstract func advance(frame_time: float) -> void
 
 # src/core/frame/app_exit.gd
-## The window's close request and the way out; App implements it, tests fake it.
+## The window's close request and the way out; App answers it through an adapter, tests fake it.
 @abstract class_name AppExit extends RefCounted
 @abstract func close_requested() -> bool
 ## Ends the game after the current frame (App: get_tree().quit()).
@@ -497,14 +530,23 @@ signal closing_began()                           # rule 19
 @abstract func slow(speed: float, duration: float) -> void
 @abstract func top() -> TopState
 
+# src/flow/mode_choices.gd
+## The player's choice on a mode Game flow owns; handed only to the interface layer.
+@abstract class_name ModeChoices extends RefCounted
+## Accepted only when mode_id is on top, Game flow owns it and offers choice; else one fault.
+## Applied at the next F0.
+@abstract func choose(mode_id: StringName, choice: StringName) -> RequestAnswer
+
 # src/flow/game_flow.gd
 class_name GameFlow extends ModeRequests
 const MAX_FRAME_TIME := 1.0   # formula 4's max_play_step; the engine cap is pinned to it
-func setup(modes: Array[ModeRow], tuning: FlowTuning, writer: ClockWriter, clocks: ClockView,
+## Connects to deferrer.overflowed (Decision 4).
+func _init(modes: Array[ModeRow], tuning: FlowTuning, writer: ClockWriter, clocks: ClockView,
     app_exit: AppExit, deferrer: Deferrer, logger: Log) -> void
-## Boot stage 13, when stages 1 to 13 are done. refusal_text_key set: a required file was refused.
-func start(boot_mode: StringName, launch_tasks: Array[LoadingTask], then_mode: StringName,
-    refusal_text_key: StringName = &"") -> void
+## Boot stage 13, when stages 1 to 13 are done; never called on a start-up failure (ADR-0007 D8).
+func start(boot_mode: StringName, launch_tasks: Array[LoadingTask], then_mode: StringName) -> void
+## The adapter App hands to the interface layer.
+func mode_choices() -> ModeChoices
 func clock_source() -> ClockSource
 func level_in_force() -> ClockView.Level
 func play_time() -> float
@@ -527,7 +569,7 @@ No public name shadows a member of `Object`, `RefCounted`, `Node`, `Resource`, `
 3. Game code must never write `SceneTree.paused`, `Engine.time_scale`, `process_mode` (but
    `FrameLoop`'s) or a physics setting. `project.godot` must pin `physics_ticks_per_second = 60`,
    `max_physics_steps_per_frame = 60` and `physics_jitter_fix = 0.0` (under `physics/common/`), each
-   with a comment citing this record; Boot stage 1 must check the cap ratio equals `MAX_FRAME_TIME`.
+   with a comment citing this record; a unit test must check the cap ratio equals `MAX_FRAME_TIME`.
 4. CI grep in `src/`: `Time\.get_(ticks|unix|datetime|date|time)`, `get_process_delta_time`,
    `get_physics_process_delta_time`, `Engine\.(get_process_frames|get_physics_frames|get_frames_drawn)`,
    `\bpaused\s*=`, `time_scale`, `AnimatedSprite`, `AnimatedTexture`, `call_deferred`,
@@ -539,7 +581,8 @@ No public name shadows a member of `Object`, `RefCounted`, `Node`, `Resource`, `
 6. Code in F0 must not add a step value to anything.
 7. A `LoadingTask` is bounded by its own data, never waits on a thread, makes `begin()` repeatable
    and `abandon()` let go of what it holds.
-8. A module asks only with its own `ModeAsker`; a handler defers a named method that asks;
+8. A module asks only with its own `ModeAsker`; a screen on a mode Game flow owns uses only
+   `ModeChoices`; a handler defers a named method that asks;
    `f6_present` calls only `ModeRequests.slow` and `SoundRequests`; F7 announces nothing a screen shows.
 9. App sets `auto_accept_quit = false` at stage 1; its `_notification` only sets `AppExit`'s flag.
    InputReader records the window focus notifications.
@@ -680,12 +723,19 @@ Unit tests (the project's runner, no tree):
    dropped by W1.
 5. Mode stack: AC-01 to AC-05, AC-09 to AC-12, AC-20, AC-22, AC-26, AC-30, AC-32, AC-33, AC-35 to
    AC-39. A leave by another `ModeAsker` with the owner's label is refused.
+5a. WHEN Pause is left by `choose(&"pause", &"resume")`, the mode beneath is on top next frame. Each
+   row of Decision 9's choice table does what it says. `choose` on a mode not on top, not Game
+   flow's, or with a choice it does not offer: refused, one fault, nothing applied.
 6. Loading: one task at a time, one slice a frame, `begin` once each; no tasks ends next frame;
    stall at 30 s, not 29 s; done under the notice ends when the notice is left.
 7. Try again after a failure in `tasks`, with a recording leave task: the leave task began once in
    all; each begun task in `tasks` got one `abandon`, newest first, before beginning again.
-8. Failure in `leave_tasks`: with no Title, a quit-only notice; with a Title, Title next frame.
+8. Failure in `leave_tasks`, `give_up` while a leave task is current, and `Deferrer.overflowed`: each
+   gives, with no Title, a quit-only notice; with a Title, Title next frame. "Try again" after
+   `FAILED` calls no `abandon`.
 9. The first slice, in the F0 that applied Loading, finds Loading on top; that frame's world step is 0.
+   An answer deferred by `mode_changed` runs before that slice; `step_loading` with a call still
+   pending records one fault.
 
 Integration tests (`tests/run.sh`):
 
@@ -696,8 +746,7 @@ Integration tests (`tests/run.sh`):
 12. Unknown phase, `add_step` after frame 1, `defer` in `f6_present`: one fault each.
 13. Launch: `start` with Boot, two recording tasks and Exploring: frame 1 announces Boot, F1 gives
     world and stage 0 and interface `frame_time`; Loading on top in frame 2; tasks in order;
-    Exploring after the last. With a Title row: Title in frame 2, no task begun. With
-    `refusal_text_key`: Boot stays, the quit-only notice is asked.
+    Exploring after the last. With a Title row: Title in frame 2, no task begun.
 14. Close during Loading with a real list (a recording leave task, a task holding a fake threaded
     load): in the closing frame no slice runs, each begun task gets one `abandon`, last frame's
     accepted change is not applied, `closing_began` once, `exit_after_frame` once, F7 runs.
@@ -706,7 +755,7 @@ Integration tests (`tests/run.sh`):
     cancelled, no act releases, Pause is on top next frame.
 16. A manual `AnimationPlayer` and a paused tween do not move over 30 frames (P2).
 17. Game flow AC-06, repeated for each world system.
-18. Boot stage 1 stops Boot when `max_physics_steps_per_frame` is 8.
+18. A unit test reading `project.godot` fails when the cap ratio is not `MAX_FRAME_TIME` (run with 8).
 
 On real machines (owner: the QA lead; 19 and 20 before the story that closes the game, 21 and 22
 before Movement's first story closes, 23 with ADR-0013):
@@ -741,6 +790,7 @@ var phase_contexts: Array[StringName] = []
 var entered_from: Array[StringName] = []      # ids, or &"launch", &"any_with_pause_menu", &"any_but_boot"
 var pause_menu: bool
 var priority: int
+var choices: Array[StringName] = []           # for ModeChoices, modes Game flow owns only
 
 class_name ModeChange extends RefCounted
 enum Kind { ENTERED, LEFT, REPLACED, BASE_REPLACED, PHASE_CHANGED }
@@ -772,20 +822,17 @@ var party_down_hold: float
 ## Review record
 
 Written 2026-12-12. Reviewed 2026-12-12 by `technical-director` (TD-ADR: CONCERNS, 3 blocking, 11
-advisory; central decision stands). Closed in this revision:
+advisory; central decision stands). All closed in the first revision: B1 (D4; V7, V8), B2 (D4;
+V13), B3 (D3, D8; V14), A1 (D6, Alternative 5), A2 (D5), A3 (D7, P10), A4 (pins; V21), A5 (D2, D9,
+Key Interfaces), A6 (D8; V15), A7 (D1), A8 (D4), A9 (D11), A10 (Validation), A11 (61 to 51 KB).
 
-- B1: `abandon()`; repeatable `begin()`; run-once `leave_tasks` apart from retried `tasks`; leave
-  failure goes to Title or a quit-only notice (D4; V7, V8).
-- B2: start-up done is App's `start(...)` at stage 13; Title replaces Loading when it exists (D4; V13).
-- B3: closing skips 1b to 1e and slices; world phases run; F7's view; `quit_game()` from F2 (D3, D8; V14).
-- A1: cap pinned 60/60 = 1.0 s after P9; case (d) restated; Alternative 5 reworded (D6).
-- A2: `world_running()`; a press in the resume delay is dropped (D5).
-- A3: missing time sources added; `TIME` grep extended; `call_deferred` measured (P10); debugger wording (D7).
-- A4: physics pins; Validation 21's figure.
-- A5: `ModeAsker`; derived reasons; enum types; § 13.3 cited; `ManualClockSource`; the menu path (D2, D9).
-- A6: "marked cancelled"; Hero actions treats it as no release (D8; V15).
-- A7: F7 announces nothing a screen shows (D1).
-- A8: a displaced Loading request is not kept (D4).
-- A9: D11 states the end-of-phase drain is never early; ADR-0006 settles.
-- A10: Validation 3, 4, 7, 8, 9, 13, 14, 15 added; real-machine owner and figures.
-- A11: diagram cut, "How" column cut, probe detail cut, alternatives shortened, records to the Appendix.
+Confirming look 2026-12-12 by `technical-director`: B1 to B3 and ten advisories closed; N1 blocking,
+N2 advisory. Closed in a second revision, with asks of three sibling records:
+
+- N1: `ModeChoices.choose`, handed only to the interface layer, with each owned mode's choices (D9; V5a).
+- N2: "try again" after `FAILED` abandons nothing more; giving up in a leave task is a leave failure (D4; V8).
+- `refusal_text_key` removed: start-up failure is ADR-0007 D8's, before frame 1; the cap check is a unit test (D4, D6; V18).
+- `GameFlow.setup` is `_init`; App answers `AppExit` through an adapter (ADR-0005).
+- F0 drains between `apply_pending` and `step_loading`; a pending call there is a fault (D3; V9; ADR-0006).
+- `Deferrer.overflowed` is treated as a failed leave task (D4; V8; ADR-0006).
+- F6 order Combat presentation before Sound; F7 only records (D2; ADR-0006).
