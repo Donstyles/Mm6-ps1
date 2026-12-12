@@ -94,6 +94,13 @@ What this asks of the design:
   another hero's act on raising them. That is Pillar 4's "price", paid in
   tempo and supplies and never in a lost character.
 
+In the first room, the raise these lines speak of is Hero actions' rule
+24a: a draught chosen from the pause screen for the fallen hero, charged as
+a use from a menu to the hero who is up, after which the raised hero's hand
+recovers for `rise_time` (decided 2026-12-12 at the cross-document review,
+ruling R37; it stands until the owner overrules it). Elsewhere it waits for
+22 Items, equipment and inventory and 11 Spells and schools.
+
 Feeling to avoid: a spreadsheet. If the player has to open the sheet during a
 fight to learn something the four plates should have told them, this system
 or the HUD has failed.
@@ -279,7 +286,8 @@ the end of the frame, not at the moment of the last fall, so that a heal
 and a killing blow landing in the same frame give the same result whichever
 is worked out first. The party stays down until a hero stands again. This
 system does nothing else about it: what defeat is, costs and looks like
-belongs to 15.
+belongs to 15. Until 15 is written, Game flow's stand-in Defeat hears
+"party down" in the combat room (`design/gdd/game-flow.md`, rule 11b).
 
 **11. Health bands.** For faces, plates and warnings, a hero's health is
 sorted into one of four bands (formula 5): **Whole**, **Hurt** (at or below
@@ -419,7 +427,10 @@ both when the player makes a new one and when a save is loaded.
 
 **21. Restoring.** "Restore hero" fills one hero's health and mana to their
 limits, which also raises a Down hero. "Restore party" does it for all
-four. They exist for 15 (rest and return). They take away no modifier: what
+four. They exist for 15 (rest and return). A second caller of "restore
+party" is Game flow's stand-in Defeat in the combat room: its "Try again"
+restores the party as the room is loaded again (`design/gdd/game-flow.md`,
+rule 11b), until 15 adds its own Defeat. They take away no modifier: what
 rest does to conditions is 10's and 15's.
 
 **22. The first party.** Until 19 exists (it is an Alpha system), the game
@@ -472,19 +483,22 @@ once at that moment (see Edge Cases).
 
 ### Interactions with Other Systems
 
-This system depends on no other. The table lists what each system that
-reads it sends in and takes out. "Rule" is the rule above that the join
-rests on. Systems marked * are not listed against this one in the systems
-index today; they wait for its next mapping pass (see Dependencies).
+This system depends on one other, softly: 29 Interface foundation. The
+table lists what each system that reads it sends in and takes out. "Rule"
+is the rule above that the join rests on. Systems marked * are not listed
+against this one in the systems index today; they wait for its next
+mapping pass (see Dependencies).
 
 | System | Sends in | Takes out | Rule |
 |--------|----------|-----------|------|
+| 1 Input and bindings | Nothing | The four slots: one `hero_pick` action for each | 1 |
 | 2 Party movement and camera | Adds the party's walking-speed stat at start-up | Its final value; "stat changed" | 12, 16 |
-| 8 Hero actions | Spend mana; adds one hero stat, `haste` | Standing or Down; Quickness; "hero down", "hero raised" | 8, 9, 12 |
+| 6 Game flow | "Restore party", in the combat room only, from its stand-in Defeat (its rule 11b) | "Party down" | 10, 21 |
+| 8 Hero actions | Spend mana; adds one hero stat, `haste`; in the combat room, change health for a draught (its rule 24a) | Standing or Down; Quickness; "hero down", "hero raised"; health limits | 8, 9, 12 |
 | 9 Hits, damage and defence | Change health, with the harm already worked out; adds its own stats | Brawn, Aim, Quickness, Fortune as edge; who is Standing | 6, 8, 9 |
 | 10 Conditions | Adds and removes modifiers; adds two stats, `hold_body` and `hold_mind`; takes mana in ticks (harm over time goes through 9) | Grit and Spirit as edge; "hero down", "hero raised"; the building step | 8, 12 to 16, 18, 20 |
 | 11 Spells and schools | Modifiers from lasting spells; healing through change health | Wits, Spirit as edge; a calling's casting attribute | 3, 8, 13 |
-| 12 Creature behaviour * | Adds one creature stat, `move_speed`, at start-up | The combining rule, used for that stat; "stat changed" | 12 to 16 |
+| 12 Creature behaviour | Adds one creature stat, `move_speed`, at start-up | The combining rule, used for that stat; "stat changed" | 12 to 16 |
 | 13 Creature roster and threat reading | Adds the creature stat `max_health` at start-up | The combining rule, used for creatures; heroes' limits, to judge threat | 12 to 16 |
 | 15 Rest shrines, defeat and return | Restore hero, restore party | "Party down" | 10, 21 |
 | 18 Skills and masters | Raise natural; modifiers from skills | A hero's calling; natural values | 3, 5, 13 |
@@ -495,9 +509,9 @@ index today; they wait for its next mapping pass (see Dependencies).
 | 25 Trade and services | Restore hero, or pool changes, as paid services | Pools and limits, to price a service | 8, 21 |
 | 27 Save and load * | Begins and ends building from a save | The record of rule 2 for each hero | 20 |
 | 30 HUD | Nothing | Every announcement; pools, limits, bands, names | 11, 19 |
-| 31 Combat presentation and feedback * | Nothing | Announcements, with their reasons; each hero's slot and voice set; the party's size | 19 |
+| 31 Combat presentation and feedback | Nothing | Announcements, with their reasons; each hero's slot and voice set; the party's size | 19 |
 | 32 Hero menus | Nothing | Records; the breakdown of any stat | 17 |
-| 36 Sound playback and mix * | Nothing | A hero's slot; `party_size` | 1 |
+| 36 Sound playback and mix | Nothing | A hero's slot; `party_size` | 1 |
 
 Who owns each join: this system owns the calls, the catalogue, the
 combining rule and the announcements. The system that sends something in
@@ -508,9 +522,11 @@ The pairings with the written documents of 2, 8, 9, 10, 12, 13, 30, 31 and
 36 were checked on 2026-12-12 at revision after independent review. Three
 seams were found and closed here: the catalogue key (rule 12), the "went
 Down" answer of "change health" (rule 8) and the meaning of Aim (rule 4).
-Input and bindings names four hero picks, which matches four slots. Game
-flow gives world systems one clock, which rule 18 passes on to the sources
-of timed modifiers. Neither of those two depends on this one.
+Input and bindings names four hero picks, which matches four slots, and
+depends on this one softly for that. Game flow gives world systems one
+clock, which rule 18 passes on to the sources of timed modifiers, and
+depends on this one softly for its stand-in Defeat in the combat room (its
+rule 11b).
 
 ## Formulas
 
@@ -865,7 +881,7 @@ to applies 0, and nothing is announced. A Down hero who is harmed applies
 "Hard" means the system cannot work without the other. "Soft" means it works
 without, but is better with.
 
-This system depends on no other system, as the systems index says.
+This system depends on one system, softly: 29 Interface foundation, for the words of its text keys (the last row of the second table). The systems index lists it (row 7).
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
@@ -884,8 +900,9 @@ This system depends on no other system, as the systems index says.
 | 32 Hero menus | It depends on this | Hard. Shows records and the breakdown of every stat. |
 
 These thirteen match the systems index. More relations came out of this
-design or its neighbours'. The index lists the first (2); the others wait
-for its next mapping pass:
+design or its neighbours'. The index lists 1, 2, 6, 12, 29, 31 and 36
+(rows 1, 2, 6, 12, 31 and 36 name this system, and row 7 names 29); 23 and
+27 wait for its next mapping pass:
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
@@ -895,6 +912,8 @@ for its next mapping pass:
 | 27 Save and load | It would depend on this | Hard. Saves each hero's record and starts a build from it. |
 | 31 Combat presentation and feedback | It depends on this | Hard, as its document found on 2026-12-12: the cues for the bands, a fall and a rise, the cries and the slots all come from this system's announcements (its rules 12, 31 and 35 to 37). |
 | 36 Sound playback and mix | It depends on this | Soft, as its document found: slot placement reads a hero's slot and `party_size`, and without it heroes' sounds come from the middle; its rule 20 answers whether the Grave cue repeats (`design/gdd/sound-playback-and-mix.md`). |
+| 1 Input and bindings | It depends on this | Soft. There is one `hero_pick` action for each slot of `party_size` (4) (`design/gdd/input-and-bindings.md`, rule 4 and its Dependencies). |
+| 6 Game flow | It depends on this | Soft, for its stand-in Defeat in the combat room only, until 15 is written: it hears "party down" and calls "restore party" when the player chooses "Try again" (`design/gdd/game-flow.md`, rule 11b; rules 10 and 21 here). Decided 2026-12-12 at the cross-document review (ruling R36). |
 | 29 Interface foundation | This depends on it | Soft. This system's names are text keys in the `hero.` and `stat.` groups, which this system owns and Interface foundation's table gives words for (`design/gdd/interface-foundation.md`, rules 31 and 32). |
 
 Obligations on other documents that are not dependencies:
@@ -911,11 +930,11 @@ Game flow's world clock: this system keeps no time, so it has nothing to
 measure by that clock. It passes the obligation to the sources of anything
 timed (rule 18).
 
-Of the systems above, 2, 8, 9, 10, 12, 13, 29, 30, 31 and 36 are written, and
-each names this one in its own Dependencies. Their pairings were checked
-on 2026-12-12 at revision after independent review (see Interactions). The
-others are not yet written. Input and bindings and Game flow, also written,
-neither depend on this one nor are depended on by it.
+Of the systems above, 1, 2, 6, 8, 9, 10, 12, 13, 29, 30, 31 and 36 are
+written, and each names this one in its own Dependencies. Their pairings were checked
+on 2026-12-12 at revision after independent review (see Interactions); the
+soft pairings with 1 and 6 were added at the cross-document review of the
+same day. The others are not yet written.
 
 ## Tuning Knobs
 
@@ -1139,6 +1158,8 @@ glyph is under question in Input and bindings.
 | Timed things are timed by their source on the world clock | `design/gdd/game-flow.md` | Rule 5 | Rule dependency |
 | Pools may change while the world is stopped | `design/gdd/game-flow.md` | Rule 14, "nothing is queued while stopped", and its open question on what a menu act costs | Rule dependency |
 | "Party down" leads to defeat | `design/gdd/game-flow.md` | Rule 11, the Defeat mode, owned by 15 | State trigger |
+| In the combat room, "party down" starts Game flow's stand-in Defeat, whose "Try again" calls "restore party" | `design/gdd/game-flow.md` | Rule 11b | State trigger |
+| In the first room a fallen hero is raised by a draught from the pause screen | `design/gdd/hero-actions.md` | Rule 24a; formula 7 | Ownership handoff |
 | The party of four is the protagonist; nobody joins or leaves | `design/gdd/game-concept.md` | The anti-pillar "NOT one avatar with followers" and the Fantasy line "A party of four you chose and built" | Rule dependency |
 | Heroes must differ for four acts to be worth timing | `design/gdd/game-concept.md` | Pillar 4 | Rule dependency |
 | Natural values rise only through what is found or taught | `design/gdd/game-concept.md` | Pillar 3; the open question "Do kills grant any experience at all?" | Rule dependency |
@@ -1393,5 +1414,6 @@ the answer.
 | How many portrait sets and voice sets will there be, and who makes them? | Art director and audio director | Before 19 is designed | Open |
 | Does 13 keep creature stats itself and borrow the combining rule, or does this system hold creature bearers too? Rule 12 says the first. | Technical director, in an architecture decision record | Before the first story for 13 | Open |
 | Is a name of 14 characters right? The art bible has not fixed plate sizes. | 30 HUD and the art director | When 30 is designed | Open still. The HUD's rule 10 (2026-12-12) gives the name a strip that holds about twelve small capitals beside a pick key; a name that does not fit ends in the ellipsis mark. The UX spec must measure the lettering before `hero_name_max` is changed |
-| The relations with 12, 23, 27, 31 and 36 are not in the systems index (2 now is). | Whoever next runs the mapping pass | At the next mapping pass | Open |
+| The relations with 12, 23, 27, 31 and 36 are not in the systems index (2 now is). | Whoever next runs the mapping pass | At the next mapping pass | Open in part. The index now lists 2, 12, 31 and 36, the soft ties of 1 and 6 to this one, and this one's soft tie to 29 (rows 1, 2, 6, 7, 12, 31 and 36). 23 and 27 still wait |
 | Decisions made at revision after independent review | The agent team | Made | Each decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule. (a) The catalogue is keyed by name and kind of bearer (rule 12). (b) "Change health" also answers whether the hero went Down (rule 8, formula 6). (c) A cost below 0 or not whole is refused by "spend mana" (rule 8). (d) All three pool calls are refused while Building or with no party (rule 8). (e) "Change mana" works on a Down hero (rule 9). (f) "Reported" means the log plus a list of reports a test can read (Core Rules, words used). (g) Announcements open with "attribute raised", then "stat changed" lowest tier first (rule 19). (h) Stats with step 0.01 are held as whole hundredths (formula 1). (i) A heal of 1 still raises a hero, accepted: 8's `rise_time` is the price (Edge Cases). (j) Feel criteria are asked of three testers and need all three. |
+| Decisions made at the cross-document review | Coordinating agent | Made | Each decided 2026-12-12 at the cross-document review; each stands until the owner overrules it. (a) Ruling R36: in the combat room Game flow's stand-in Defeat hears "party down" and is a second caller of "restore party" (rules 10 and 21; Game flow's rule 11b), so Game flow depends on this system softly. (b) Ruling R37: in the first room the raise of the Player Fantasy is Hero actions' rule 24a, a draught that changes health. (c) Input and bindings depends on this system softly, for one `hero_pick` per slot; this system depends softly on 29 Interface foundation and on nothing else (Dependencies). |

@@ -731,10 +731,15 @@ accented letters.
 
 - The board is an ordinary grid in the Menu context. `navigate` moves over it,
   `confirm` types the key with focus, `secondary` deletes the last character
-  (the board's "erase", which Input and bindings records as `delete`'s
+  (the board's "erase"; `delete` belongs to Text entry on keys and has no
   controller default),
   the tab actions change page, and `back` closes the board and drops the
   draft. "Done" keeps the draft.
+- While the board is open the live input context is Menu, whatever mode
+  opened it, Conversation included, so erasing and turning the page work
+  wherever the field is. This system tells Input and bindings when a board
+  opens and closes (its States and Transitions 1). Decided 2026-12-12 at
+  the cross-document review (ruling R30).
 - If the player starts using the keyboard while the board is open, the board
   closes, the draft stays, and typing goes on in the Text entry context. The
   key that woke the keyboard is not typed.
@@ -848,7 +853,7 @@ Not valid: Open without Arriving first; two screens Open at once.
 |---|---|---|---|
 | Resting | The start; or typing ended | `confirm` or a click on the field | Shows its kept words. Behaves as any piece that takes focus. |
 | Typing on keys | Typing starts with keyboard and mouse active; or the keyboard wakes while the board is open | `confirm`, `back`, a click elsewhere, the screen closed from outside, or the controller becoming active (to Typing on the board) | Input and bindings' Text entry context is live. Shows the draft and a text bar that blinks no faster than `flash_max`. |
-| Typing on the board | Typing starts with a controller active; or the controller wakes while typing on keys | "Done", `back`, the screen closed from outside, or the keyboard becoming active (to Typing on keys) | The Menu context stays live. The letter board is open and holds the focus. |
+| Typing on the board | Typing starts with a controller active; or the controller wakes while typing on keys | "Done", `back`, the screen closed from outside, or the keyboard becoming active (to Typing on keys) | The Menu context is live, whatever mode opened the board (rule 40). The letter board is open and holds the focus. |
 
 On every exit the draft is kept or dropped by rule 39. The draft passes
 unchanged between the two typing states.
@@ -883,7 +888,7 @@ of the agreement and is provisional. "Out" is what this system hands over; "In" 
 
 | System | Out | In | Who owns what |
 |---|---|---|---|
-| 1 Input and bindings | Requests to start and end Text entry. The bindings screen's request to start Capture, passed on. | `navigate` (four directions, each fire with its `repeat` flag), `confirm`, `back`, the tab actions, `secondary`, `scroll`, typed characters and `delete`, each press with its time. The active device. The inputs bound to any action on the active device. The pointer's state and place. | Input and bindings owns which device and which input. This system owns drawing the picture, moving focus, hover and click on pieces, and the letter board. |
+| 1 Input and bindings | Requests to start and end Text entry. The bindings screen's request to start Capture, passed on. Word that a letter board has opened or closed (rule 40). | `navigate` (four directions, each fire with its `repeat` flag), `confirm`, `back`, the tab actions, `secondary`, `scroll`, typed characters and `delete`, each press with its time. The active device. The inputs bound to any action on the active device. The pointer's state and place. | Input and bindings owns which device and which input. This system owns drawing the picture, moving focus, hover and click on pieces, and the letter board. |
 | 6 Game flow | Requests to enter, leave and swap the modes of screens. The Notice mode, added at start-up. | Every announcement. The interface clock. A yes or no to each request. | Game flow owns the stack and what each mode stops. This system owns what is drawn for a mode and makes the display follow the stack. |
 | 28 Settings | Three player options with their defaults: text size, plain lettering, interface motion. | The stored values at launch; each change. | Settings owns storage. This system owns the options and what they do. |
 | 36 Sound playback and mix | Requests for Interface sounds, one for each cue of rule 41. | Nothing | Sound playback owns how a cue is played and its volume option. What each cue sounds like is the audio director's. |
@@ -1327,6 +1332,10 @@ never overshoots. The art bible's limit is 0.15 s, the top of the range.
   under the same rules.
 - **If the device changes during typing**: the draft passes unchanged between
   the keyboard and the letter board (rule 40).
+- **If a letter board opens over a field in a conversation**: the live context
+  is Menu while the board is open, so `secondary` erases and the tab actions
+  turn the page; when the board closes, the context is Conversation again
+  (rule 40).
 - **If the screen is closed from outside during typing**: Text entry ends, the
   board closes and the draft is dropped (rule 39).
 
@@ -1349,11 +1358,11 @@ without, but is better with.
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
-| 1 Input and bindings | This depends on it | Hard. Reads the Menu, Conversation and Text entry actions, the active device, each action's bound inputs and the pointer's state. Asks for Text entry; passes on the request for Capture. |
+| 1 Input and bindings | Each depends on the other | This depends on it, hard: reads the Menu, Conversation and Text entry actions, the active device, each action's bound inputs and the pointer's state. It depends on this, soft: this system's requests start and end Text entry and Capture, and say when a letter board opens and closes (`design/gdd/input-and-bindings.md`, Dependencies). The index lists both halves (rows 1 and 29). |
 | 6 Game flow | This depends on it | Hard. Hears every announcement; uses the interface clock; asks for the modes of screens; adds the Notice mode. |
 | 19 Party creation | It depends on this | Hard. A screen, with text fields for names. |
 | 30 HUD | It depends on this | Hard. Built from the kit on the over-world layer and the edge frame. |
-| 31 Combat presentation and feedback | It depends on this | Hard for its two interface pieces, the edge mark and the chip for a figure, and for `flash_max`, which it keeps for bright effects in the world as well (its rule 49). Found by its document on 2026-12-12; not in the systems index yet. |
+| 31 Combat presentation and feedback | It depends on this | Hard for its two interface pieces, the edge mark and the chip for a figure, and for `flash_max`, which it keeps for bright effects in the world as well (its rule 49). Found by its document on 2026-12-12. The index lists it (row 31). |
 | 32 Hero menus | It depends on this | Hard. Sheets, lists, grids, tabs. |
 | 33 Map | It depends on this | Hard. A corner piece and a sheet. |
 | 34 Conversation and service screens | It depends on this | Hard. Panels and sheets. |
@@ -1364,7 +1373,9 @@ without, but is better with.
 | 44 Store platform integration | It depends on this | Soft. May supply the store's button pictures and on-screen keyboard. |
 
 These twelve match the systems index. More relations came out of this
-design and of the documents written since, and are not in the index yet:
+design and of the documents written since. The index lists those with 36
+(row 29), 7, 8 and 10 (rows 7, 8 and 10). Those with 28 and 5, not yet
+written, are not in it, and 4 and 13 are shared rules, not dependencies:
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
@@ -1381,8 +1392,8 @@ Every system that shows words follows the text rule (rule 31). That is a rule
 on each document, not a dependency in the index.
 
 Input and bindings, Game flow, Sound playback and mix, the HUD, Combat
-presentation and feedback, Hero actions, Conditions and Creature roster each
-name this document in return; Heroes and party does not yet. The documents of
+presentation and feedback, Hero actions, Conditions, Creature roster and
+Heroes and party each name this document in return. The documents of
 the other systems are not yet written; each must name this one when it is
 written.
 
@@ -1668,7 +1679,8 @@ Rules for every screen built from the kit:
 | Controller and mouse and keyboard are equals | `design/gdd/game-concept.md` | The go/no-go line "the controller scores about as well as mouse and keyboard" | Rule dependency |
 | The menu proof | `design/gdd/game-concept.md` | MVP step 5 | Rule dependency |
 | The HUD's layout, the message line's place, the plates | `design/gdd/hud.md` | Rules 5, 28, 29 and 31; formula 8 (the message stack's height) | Ownership handoff |
-| `navigate`'s four directions and `repeat` flag; `delete`'s defaults | `design/gdd/input-and-bindings.md` | Rule 12; the Text entry context | Data dependency |
+| `navigate`'s four directions and `repeat` flag; `delete`'s defaults, on keys only | `design/gdd/input-and-bindings.md` | Rule 12; the Text entry context | Data dependency |
+| While a letter board is open the live context is Menu, whatever mode opened it | `design/gdd/input-and-bindings.md` | States and Transitions 1 | State trigger |
 | Each screen's definition | 19, 32, 33, 34, 35, 40 (not yet written) | Their screens | Ownership handoff |
 | Three options are stored | 28 Settings (not yet written) | The registry that systems join | Ownership handoff |
 | Other languages are delivered into the keyed table | 43 Localisation readiness (not yet written) | Its delivery rules | Ownership handoff |
@@ -2003,6 +2015,14 @@ checked to within one frame.
 - [ ] **AC-66** (rule 5, UI) **GIVEN** a display of 1024 by 600, **THEN** the
   options screen shows the line saying the lettering is below a comfortable
   size. **GIVEN** 1280 by 720, **THEN** it does not.
+- [ ] **AC-67** (rule 40, a board opened from a conversation, Integration,
+  with Input and bindings; ruling R30) **GIVEN** a controller active and a
+  test Conversation mode on top with a text field in it, **WHEN** `confirm`
+  is pressed on the field, **THEN** the letter board opens and the live
+  context is Menu. **WHEN** "A" and "b" are typed and the left face button
+  is pressed, **THEN** the draft is "A"; **WHEN** the right bumper is
+  pressed, **THEN** the board shows its next page. **WHEN** `back` is
+  pressed, **THEN** the board closes and the live context is Conversation.
 
 ## Open Questions
 
@@ -2052,3 +2072,4 @@ answer.
 | How long does a click's Pressed look last (States, table 1)? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: until release or drag-off, and never less than `press_time`. |
 | When does a piece span the edge frame (rule 10)? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: when it reaches from one `edge_margin` to the other. Whether a narrower board keeps the owner's meaning stays the owner's. |
 | Are the latency figures criteria (Input Responsiveness)? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: the frame counts are; the milliseconds are advisory until the reference machine is named. |
+| How does the letter board erase, and which context is live when a board is opened from a conversation? | Coordinating agent | At the cross-document review | Decided 2026-12-12 at the cross-document review (ruling R30): `secondary` erases and the tab actions turn the page; the live context is Menu while a board is open, whatever mode opened it; `delete` belongs to Text entry on keys (rule 40, AC-67). Stands until the owner overrules it. |

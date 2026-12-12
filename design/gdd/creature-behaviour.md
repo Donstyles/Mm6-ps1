@@ -211,8 +211,10 @@ happens in the frame its tell ends.
   `max_world_step`.
 - **Order inside one world frame.** Hero releases happen first, then
   creature strikes, then condition ticks, then movement (pushes, lunges,
-  walking and falls). Hero actions and Hits, damage and defence's rule 27
-  keep the same order. A tell whose time runs out in a frame releases in that
+  walking and falls), inside which shots in flight and landings are
+  handled in the order Hits, damage and defence's rule 27 gives (bodies
+  move, then shots step, then landings are charged). Hero actions and Hits,
+  damage and defence's rule 27 keep the same order. A tell whose time runs out in a frame releases in that
   frame even if something earlier in the same frame would have broken it: a
   stagger, a mark, a fall or the creature's death (Edge Cases, "The hand").
 
@@ -1353,8 +1355,11 @@ bites do to a party that keeps running.
   `no_way_time`. It does not mend and is not made safe. This is allowed in
   this pass (Formulas, Loops; Open Questions).
 - **If no hero is Standing**: Hits, damage and defence touches nobody, so
-  every blow is a whiff. What follows is defeat, which belongs to 15 Rest
-  shrines, defeat and return and Game flow.
+  every blow is a whiff. What follows is defeat. In the combat room it is
+  Game flow's stand-in Defeat (its rule 11b): the world stops, and a bare
+  screen offers "Try again" and "Quit". After the combat room it belongs to
+  15 Rest shrines, defeat and return, whose Defeat replaces the stand-in
+  when it is written.
 - **If the world stops in the middle of a tell**: the tell holds where it
   was and goes on from there when the world runs.
 - **If the party leaves the area in the middle of a tell**: nothing is
@@ -1396,7 +1401,10 @@ bites do to a party that keeps running.
 - **If a stagger, a mark that breaks a tell, or a fall reaches a creature in
   the same frame its tell ends**: the release happens (rule 3's order). A
   stagger then finds the hand in the open part of the recovery and adds
-  nothing; a mark or a fall acts on the recovery as it would on any other.
+  nothing to it; but Hits, damage and defence announced the stagger, so its
+  `stagger_rest` still starts, as it does from every stagger Hits announces
+  (its rule 21), and the creature cannot be staggered again until it ends.
+  A mark or a fall acts on the recovery as it would on any other.
   This matches Hits, damage and defence's rule
   27: two fighters who strike in the same frame both land.
 - **If a creature dies in the frame its tell ends**: the strike is issued
@@ -1457,10 +1465,11 @@ bites do to a party that keeps running.
 
 ## Dependencies
 
-The systems index lists this system against 2, 9 and 10, and against 3 for
-its second pass. Writing it found three more that it rests on, and they are
-marked *, as is the written reader 30, which the index row does not name.
-The index is corrected at the next mapping pass (see Open Questions).
+The index lists these (row 12): 2, 9 and 10, which it gave first; the three
+more that writing this document found, 6 and 7 hard and 8 soft, which are
+marked *; and 3 for the second pass only. Row 30 lists this system as a
+soft dependency of the HUD (marked * here, as it was added after this
+document was written), and rows 13 and 31 list it too.
 
 | System | Direction | Nature |
 |--------|-----------|--------|
@@ -1482,8 +1491,8 @@ The index is corrected at the next mapping pass (see Open Questions).
 Both directions are stated in the documents that exist: Party movement and
 camera's Dependencies lists 12 as depending on it; so do Hits, damage and
 defence's, Conditions', Game flow's, Heroes and party's and Creature roster
-and threat reading's; Hero actions lists 12 as a soft reader. HUD (30) does
-not yet name this system (asked of it). Combat presentation and feedback
+and threat reading's; Hero actions lists 12 as a soft reader. HUD (30) names this system in its Dependencies,
+as Soft. Combat presentation and feedback
 (31) names it among its key dependencies, and Sound playback and mix (36)
 lists it as neither depending on the other. 17, 46 and 47 are not yet
 written.
@@ -2341,7 +2350,10 @@ criteria.
 - [ ] **AC-77** (rule 34, Integration with Hits, damage and defence)
   **GIVEN** a `plodder` whose tell ends in a given frame **WHEN** a stagger
   on it is reported in that same frame **THEN** the strike is issued, and
-  the hand is in the open part of its recovery, not Reeling.
+  the hand is in the open part of its recovery, not Reeling; **AND WHEN** a
+  second blow that would stagger it lands 1.0 s later **THEN** Hits reports
+  no stagger, because the `stagger_rest` begun by the first is still
+  running (Edge Cases, "The hand").
 - [ ] **AC-78** (rule 39, Integration with 31 Combat presentation and
   feedback and Sound playback and mix, when 31 is built) **GIVEN** any act
   of rule 42 **WHEN** it begins **THEN** within two frames one wind-up sound
@@ -2442,7 +2454,7 @@ until the owner overrules it.
 | Is the Wary pose enough warning of being half noticed, with no meter shown? | Whoever designs 46 Set-piece stealth | When 46 is designed | Open. This document shows the player nothing but the creature |
 | Creatures that fly, swim, climb or ride a lift are not in this pass (rule 23). | Whoever designs 13 | When 13 is designed | Open |
 | `blind` on a creature (rule 38) is written before Conditions' Blinded exists; that condition is planned for the vertical slice. | Whoever builds Blinded | When it is built | Open. To be checked against the rule then |
-| The systems index lists this system against 2, 9 and 10 only. It also rests on 6 and 7 and listens to 8, and 30 and 31 depend on it. | Whoever runs the next mapping pass | The next mapping pass | Open. Recorded in the index's checklist on 2026-12-12 |
+| The systems index listed this system against 2, 9 and 10 only. It also rests on 6 and 7 and listens to 8, and 30 and 31 depend on it. | Whoever runs the next mapping pass | The next mapping pass | Resolved 2026-12-12: the index lists these (row 12 adds 6, 7 and 8; rows 30 and 31 list 12) |
 | Game flow and Heroes and party did not name this system in their Dependencies. | Authoring agent | This pass | Resolved 2026-12-12: a line was added to each |
 | **Notice time with two senses** (formula 2, rule 9). | Agent team | This revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: sense_range is the larger of sight and hearing, so the shorter time is used, and `notice_near` is held to no more than `notice_far` |
 | **A sleeping creature is open although it carries `no_acts`** (rules 33 and 38). | Agent team | This revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: `no_acts` adds no reason to be open and takes none away |
@@ -2452,3 +2464,6 @@ until the owner overrules it.
 | **Order inside one frame and the step bound** (rule 3). | Coordinating agent (rulings R4 and R18) | This revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: hero releases, then creature strikes, then condition ticks, then movement; a tell ending in a frame releases in it; `max_world_step` at or under `think_interval`, which is held to it |
 | **Placement check for barring creatures** (formerly AC-41). | Whoever designs 47 | When 47 is designed | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: moved to 47's criteria; rule 25's last bullet is the requirement on 47 |
 | **AC-75's bound** (at most two bites and two stones) comes from a stepping script that is not kept in the repository. | QA lead | Before AC-75 is automated | Open. The script should be kept under `tests/` beside the criterion |
+| **What follows when no hero is Standing, in the combat room** (Edge Cases, "If no hero is Standing"). | Cross-document review | — | Decided 2026-12-12 at the cross-document review (ruling R36); it stands until the owner overrules it: Game flow's stand-in Defeat (its rule 11b), until 15 Rest shrines, defeat and return adds its own |
+| **A stagger in the frame a tell ends still starts the stagger rest** (Edge Cases, "The hand"; AC-77). | Cross-document review | — | Decided 2026-12-12 at the cross-document review (ruling R43); it stands until the owner overrules it: Hits' `stagger_rest` runs from every stagger Hits announces, whatever this system made of it |
+| **Where shots and landings sit in a frame** (rule 3). | Cross-document review | — | Decided 2026-12-12 at the cross-document review (ruling R40); it stands until the owner overrules it: inside the movement step, in the order Hits' rule 27 gives: bodies move, then shots step, then landings are charged |

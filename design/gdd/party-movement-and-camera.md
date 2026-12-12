@@ -917,9 +917,10 @@ behaviour, rule 25.
 "Hard" means the system cannot work without the other. "Soft" means it works
 without, but is better with.
 
-The systems index gives this system three dependencies: 1, 6 and 7 (7 Heroes
-and party's row is in the third table below, where this design first added
-it):
+The index lists these (row 2): 1, 6 and 7, 3 World structure and area
+loading, and 26 World state and object identity and 36 Sound playback and
+mix as soft. The rows for 1 and 6 are here; 7, 3, 26 and 36 are in the third
+table below, where this design first added them:
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
@@ -937,13 +938,15 @@ The index lists six systems that depend on this one:
 | 41 Onboarding | It depends on this | Soft. Teaches walking, looking and `walk_slowly`. |
 | 46 Set-piece stealth | It depends on this | Soft. Reads the party's speed. |
 
-More relations came out of this design (7 is now in the index; the others
-are not):
+More relations came out of this design. The index lists these: row 2 lists
+7, 36, 3 and 26, and rows 9, 10, 13 and 31 list this system. The relations
+of 4, 15, 27, 28, 39 and 42, which are not yet written, are not in their
+rows; they are left to the next mapping pass:
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
 | 7 Heroes and party | This depends on it | Hard. `party_walk_speed` is a stat in its catalogue and its final value comes from that document's formula 1. Heroes and party's document already expects this: "Adds the party's walking-speed stat at start-up". |
-| 36 Sound playback and mix | It depends on this; this depends on it | Hard for sound: its listener is this system's view. Soft for this system: footfalls and landings are silent without it. The sound document names the first half and marks it provisional. |
+| 36 Sound playback and mix | It depends on this; this depends on it | Hard for sound: its listener is this system's view. Soft for this system: footfalls and landings are silent without it. The sound document names both halves. |
 | 3 World structure and area loading | This depends on it | Hard. Supplies arrival points, each area's lowest point, deep water and the kind of ground. Must keep rule 25. |
 | 9 Hits, damage and defence | It depends on this | Hard, by its own document (amended 2026-12-10; this line said "Soft"). A strike touches this system's body, the way the body faces aims the party's own blows, and its pushes go through rule 15. It hears the landing and the return to safe ground and sets what they cost (its rule 23). This system still works without it: nothing then harms the party. |
 | 10 Conditions | It depends on this | Soft. Slows or speeds the party by a modifier, through Heroes and party; leans on `walk_speed_min` as the floor under every slowing condition (`design/gdd/conditions.md`, rule 13). |
@@ -967,8 +970,9 @@ What must be written into other documents for these to hold both ways:
 - `design/gdd/sound-playback-and-mix.md`: its three lines for this system say
   "not yet written". Changed with this document.
 - `design/gdd/systems-index.md`: row 2 gains 7 Heroes and party as a
-  dependency. Done. The other new relations are listed here for the systems
-  that are not designed yet; each must name this system when it is written.
+  dependency. Done; row 2 now also lists 3, 26 and 36. The other new
+  relations are listed here for the systems that are not designed yet; each
+  must name this system when it is written.
 
 ## Tuning Knobs
 

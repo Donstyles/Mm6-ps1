@@ -170,3 +170,134 @@ the index must say the same thing.
 A crest asked at pitch p lasts `crest_lead / p`. It begins that long before the release, so its
 peak is still the release (combat presentation formula 1, with `pitch` and `crest_span`). The
 two crests are defined with a pitch spread of 0.
+
+# Rulings after the cross-document review (2026-12-12)
+
+Three independent reviewers read the thirteen revised documents against each other. Between
+them they reported 8 blocking issues and 30 warnings, 28 of them separate
+(`design/gdd/gdd-cross-review-2026-12-12.md`). The rulings below decide the ones that needed a
+decision. They are the coordinating agent's; the owner may overrule any of them.
+
+## R24. What "strike resolved" carries (hits-damage-and-defence; combat-presentation-and-feedback and hud read it)
+Each hit in "strike resolved" also carries the point where the blow met the receiver's body (for
+a direct strike, the receiver's middle), and the announcement carries the strike's reason word
+(for example `fall`). Hits' rule 26 adds both. Combat presentation's rules 25, 26, 28 and 38 and
+its Interactions row then read what is sent.
+
+## R25. Which sounds follow world speed (sound-playback-and-mix, combat-presentation-and-feedback)
+A sound definition gains one field, `follows_world_speed` (yes or no; no unless stated). Sound's
+rule 2 lists it and rule 8 reads it: this field, and nothing else, is the test of "R20,
+widened". Combat presentation's rule 46 sets it to yes on the four wind-up names:
+`act.<look>.windup`, `act.crest`, `<kind>.<act>.windup` and `tell.crest`.
+
+## R26. A striker that falls in the frame it strikes (hits-damage-and-defence)
+A striker that went down or died in an earlier frame is refused. One that went down or died
+earlier in the same frame, before it issued its strike, still strikes. Hits' rule 27 and its
+edge case say this, and AC-42 tests both halves. Creature behaviour's rule 3 already says it.
+
+## R27. The hollow edge mark (combat-presentation-and-feedback)
+Hollow means "taken on the shield, or turned by armour". The words "and cost no health" are
+dropped: outside immunity a landed blow always costs at least 1 (Hits, rule 19).
+
+## R28. Gaps are counted on the sound's own clock (sound-playback-and-mix; Game flow's rule 5 stands)
+A sound's waits, gaps and repeats are counted on its clock and in no other way, so on the world
+clock they stretch with a slowed world. "At real speed" is withdrawn from Sound's rule 6, and
+AC-11 follows: a `min_gap` of 0.5 s at world speed 0.2 has passed after 0.5 s of world time,
+which is 2.5 s of real time. There are three clocks and no fourth way of counting.
+
+## R29. The heroes' voice lines run on the interface clock (combat-presentation-and-feedback, sound-playback-and-mix)
+The heroes' voice lines (the `voice.<set>.*` definitions) state the interface clock in their
+definitions; Sound's rule 2 already lets a definition name a clock other than its group's. So
+the last hero's fall line is heard through the start of Defeat, and a rise line asked for while
+a menu is open is lawful. Every other sound of the Voices group stays on the world clock.
+
+## R30. Erasing on the letter board (input-and-bindings, interface-foundation)
+While a letter board is open the live input context is Menu, whatever mode opened it; the board
+erases with `secondary` and turns its page with the tab actions. `delete` belongs to Text entry
+on keys: it has no controller default, and it is essential on the keyboard only.
+
+## R31. Conditions' pictures and sounds are the HUD's and Combat presentation's (conditions)
+Conditions' Visual/Audio rows cite HUD rules 22, 27 and 37 and Combat presentation's rules 42 to
+45 as the answers, and ask for nothing those rules do not give: no hollow shape on `no_acts`, no
+mark that jolts or steps, the laying cue on "laid" only, and the creature effect every
+`cond_fx_period`.
+
+## R32. A read with no standing (hud)
+The tag shows the name, and the hurt word if there is one (the roster's rule 18).
+
+## R33. The drawn arrow joins the true path (combat-presentation-and-feedback)
+The drawn arrow leaves from the hero's side and is brought onto the true path, in a straight
+blend, over the first `shot_join` (3.0 m; safe range 1.0 to 6.0 m) of its flight. From there it
+is drawn exactly where Hits says the shot is. A shot that ends sooner is drawn at its true end
+in its last frame. Combat presentation owns `shot_join`.
+
+## R34. A spent shot is not a whiff to the ear (combat-presentation-and-feedback)
+The whiff cue plays for a reach or a burst that met nothing. A spent shot plays only
+`shot.spent.*`.
+
+## R35. A `think_interval` below `max_world_step` (game-flow yields to creature-behaviour)
+Creature behaviour's rule 3 is the answer at run time: the value is reported and held to
+`max_world_step`. Game flow's knob note keeps "lower `max_world_step` with it" as tuning advice
+only, and cites that rule.
+
+## R36. The party falls in the combat room (game-flow; heroes-and-party, hud, combat-presentation-and-feedback and creature-behaviour cite it)
+Until 15 Rest shrines, defeat and return is written, Game flow itself adds the Defeat mode in
+the combat room, as a stand-in, with the row the modes table already gives Defeat (overlay,
+Staged, priority 90, two phases). Its Watching phase lasts `party_down_hold` (1.5 s; safe range
+0.5 to 4.0 s), counted on the clock that runs in a Staged mode. Its Menu phase shows a bare
+screen with two choices, like the bare pause screen: "Try again" and "Quit". "Try again" asks
+for Loading from Defeat with the room's own tasks and Heroes and party's "restore party", and
+Loading ends in Exploring. "Quit" closes the game (rule 19). So the combat room has Boot,
+Loading, Exploring, Pause and this Defeat. The stand-in is removed when 15 adds its own Defeat.
+Heroes and party's rule 21 names Game flow's stand-in as a second caller of "restore party".
+
+## R37. Raising a fallen hero in the combat room (hero-actions; heroes-and-party, conditions and game-flow cite it)
+The combat room tests raising, through a stand-in for the pack until 22 Items, equipment and
+inventory is written. Hero actions gains rule 24a. Each attempt at the room starts with
+`room_draughts` (2; safe range 0 to 6) draughts. The combat room's pause screen has one row for
+each hero, "Draught for <name>". Choosing a row is a use from a menu (rule 24), charged to the
+hero who is up. It asks Heroes and party to change the named hero's health by `draught_share`
+(0.4; safe range 0.1 to 1.0) of that hero's health limit, rounded down and at least 1, which
+raises a Down hero (its rule 9); the raised hero's hand then recovers for `rise_time` (rule 22).
+The use is refused, and the reason shown, when rule 24 refuses the charge, when nobody is up,
+when no draught is left, or when the named hero is at their health limit. The list of an act's
+effects stays closed at two: an act that mends is still a question for 11 Spells and schools.
+Heroes and party's Player Fantasy stands and names this rule as the way a hero is raised in the
+first room. Conditions' rule 18 stands. Game flow's note on the bare pause screen names the rows.
+
+## R38. Who is up is heard (hud)
+The HUD's tick plays on every change of who is up, the automatic change after an act included,
+at the new hero's slot, under the limits the tick already has. A knob, `up_cue_auto` (On; Off
+allowed), lets the combat room turn the automatic one off. Combat presentation's rule 22 is
+unchanged: the cue is the HUD's.
+
+## R39. Two predictions the combat room must test (creature-roster-and-threat-reading, hero-actions)
+Recorded with the first knob to turn, and no figure changed on paper. (a) Pressing at once kills
+a Mossback in about 5 to 7 s for 20 to 40 harm, because the hew's jolt 70 beats its footing 60;
+the first knob is the plodder's footing, to above 70. (b) Backing away and shooting costs nothing
+against every kind slower than the party, and Tobin's whole pool (8 kindles, 176 harm) is more
+than a Mossback's 160 health; the first knob is `feet` on shots (Hero actions, rule 19), the
+second is what 24 Attrition and supplies charges for arrows.
+
+## R40. Where shots and falls sit in a frame (hits-damage-and-defence; R18 extended)
+The movement step of R18's order has an order of its own: bodies move, then shots in flight
+step and resolve where their paths meet a receiver, then landings are charged (a fall's harm).
+Hits' rule 27 says so, and its sentence that every strike of a frame is tested before that
+frame's movement is narrowed to the strikes heroes, creatures and conditions issue. Heroes and
+party's count at the end of the frame comes after all of it.
+
+## R41. Why most sounds are not slowed (sound-playback-and-mix, game-flow)
+The reasons are rewritten against the slowed moments that exist: 0.10, 0.30 and 0.40 s (Combat
+presentation, rule 48), under `slow_max_duration` 1.0 s. No rule changes.
+
+## R42. Who raises the "controller lost" notice (game-flow)
+Game flow does, when it enters Pause for that reason (rule 17).
+
+## R43. A stagger that came too late still starts the rest (hits-damage-and-defence, creature-behaviour)
+Hits' `stagger_rest` runs from every stagger Hits announces, whatever the receiver's own system
+made of it.
+
+## R44. Formula names in the registry (registry; hero-actions, hits-damage-and-defence, conditions)
+Where the registry gives a formula a longer name than its document does, the registry entry's
+notes say "Named `<name>` in its document". A document that cites another document's formula
+uses that document's own name: "formula 2, `edge`", not `attribute_edge`.

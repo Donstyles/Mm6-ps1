@@ -160,7 +160,7 @@ leans on:*
 
 Thirty-one rules in six groups: the four hands (1 to 5), presses (6 to 10),
 an act (11 to 19), what breaks an act (20 to 23), outside the fight (24 to
-26), and housekeeping (27 to 31). Names in `code style` are tuning values;
+26, with 24a added for the combat room), and housekeeping (27 to 31). Names in `code style` are tuning values;
 their figures are in Tuning Knobs.
 
 Three words are used throughout. An **act** is one use of an **act
@@ -553,6 +553,47 @@ Which uses and which changes of equipment are charged is for 22 to say.
 The owner was told that it would cost the hero's next act; this rule is
 that price.
 
+**24a. Draughts in the combat room.** Until 22 Items, equipment and
+inventory is written, the combat room tests raising a fallen hero through
+a stand-in for the pack, and this rule is that stand-in. It is removed when
+22 supplies things that are used. Decided 2026-12-12 at the cross-document
+review (ruling R37).
+
+- Each attempt at the room starts with `room_draughts` (2) draughts, which
+  belong to the party and not to one hero. An attempt starts when the room
+  is loaded, at launch or by Game flow's "Try again" (its rule 11b), and
+  the count is set back to `room_draughts` then. Draughts are not saved.
+- The combat room's pause screen (Game flow's bare pause screen, its rule
+  11's notes) has one row for each hero, in slot order: "Draught for
+  <name>". The pause screen is the only way to use a draught, so the world
+  is always Stopped when one is used.
+- Choosing a row is a use from a menu (rule 24). It is charged to the
+  hero who is up at that moment, who gives the draught; the hero the row
+  names drinks it. The two may be the same hero.
+- If the use is allowed, one draught is taken from the count, and this
+  system asks Heroes and party to **change health** of the named hero, with
+  the reason `draught`, by `draught_share` (0.4) of that hero's health
+  limit, rounded down and at least 1 (formula 7). A Down hero is raised by it (Heroes and party, rule
+  9), and rule 22 then puts the raised hero's hand in Recovering for
+  `rise_time`. A Standing hero gains the health, up to the limit.
+- The use is refused, nothing is charged, no draught is taken and the
+  reason is shown on the pause screen, in this order of checks: nobody is
+  up (`nobody_up`); no draught is left (`no_draughts`); the named hero is
+  at their health limit (`at_limit`); rule 24 refuses the charge to the
+  hero who is up (`charge_refused`).
+- Because the charge sends the hand of the hero who is up to Recovering,
+  the next ready hero is up at once (rule 5), and a second draught in the
+  same pause is charged to that hero. When no other hero is ready, nobody
+  is up and a second draught is refused.
+- A draught is a change of health, not an act. The list of an act's
+  effects stays closed at two (rule 11): an act that mends is still a
+  question for 11 Spells and schools.
+
+So in the first room a fallen hero is raised by stopping the world and
+spending a draught and another hero's two seconds of hand, and the hero who
+rises then waits `rise_time` before acting. That is the price Heroes and
+party's Player Fantasy names, paid in tempo and supplies.
+
 **25. Changing a hero's acts.** The system that owns a slot's source asks
 this one to **set an act**: a hero, a slot, and a definition's `id` or
 nothing.
@@ -625,7 +666,11 @@ happens.
 - **The order between systems in one world frame** (decided 2026-12-12):
   first this system, its clocks, releases, holds, recoveries and presses
   as above; then creatures' strikes; then Conditions' stepping, its ticks
-  and its ends (`design/gdd/conditions.md`, rule 24); then movement. Every
+  and its ends (`design/gdd/conditions.md`, rule 24); then movement.
+  Movement has an order of its own: bodies move, then shots in flight
+  step and resolve where their paths meet a receiver, then landings are
+  charged (a fall's harm); Heroes and party's count at the end of the
+  frame comes after all of it (Hits, damage and defence, rule 27). Every
   hero release of a frame is therefore issued before any creature strike
   of that frame. Creature behaviour's time and order rule
   (`design/gdd/creature-behaviour.md`, rule 3) states the same order.
@@ -772,24 +817,25 @@ lies over it.
 ### Interactions with Other Systems
 
 This system depends on six others and is used by many. "Rule" is the rule
-above that the join rests on. Systems marked * are not listed against this
-one in the systems index today (see Dependencies).
+above that the join rests on. Every dependency in the table is listed
+against this one in the systems index, except 32 Hero menus (see
+Dependencies).
 
 | System | Sends in | Takes out | Rule |
 |--------|----------|-----------|------|
 | 1 Input and bindings | `attack`, `quick_spell`, `hero_previous`, `hero_next`, `hero_pick_1` to `hero_pick_4`: pressed, with times on the interface clock (not used here: rule 8), in the order they happened | Nothing | 7, 8, 9, 10, 29 |
 | 2 Party movement and camera | The party body's place and facing; the view line and the view's own point | A modifier on `party_walk_speed`, through Heroes and party, only for an act whose `feet` is below 1.0 | 14, 19 |
-| 6 Game flow * | The world clock; whether the world is Running | Nothing | 2, 12, 24, 26 |
+| 6 Game flow | The world clock; whether the world is Running | Nothing | 2, 12, 24, 26 |
 | 7 Heroes and party | Standing or Down; "hero down", "hero raised"; each hero's slot and name; final Quickness, as edge; "party ready" | "Spend mana"; one stat, `haste`, added to its catalogue; the modifier of rule 19 | 3, 13, 16, 19, 22, 27, 30 |
 | 9 Hits, damage and defence | The answer to each strike: the list of hits, or that it touched nothing; "staggered" for a hero | One strike at each release; which hero is covering, as it begins and ends | 13, 14, 17, 18, 20, 23 |
 | 10 Conditions | Whether a hero carries `no_acts` or `no_spells`; "mark gained", "mark lost" | A request to lay the condition a hit carries, with the hit's entry and the strike's shape | 3, 7, 18, 20, 21 |
 | 11 Spells and schools | Act definitions for spells; which spell is a hero's second act | The running of those acts; the refusal `hushed` | 6, 11, 25 |
-| 12 Creature behaviour * | Nothing | Announcements, if a creature is to answer what a hero is doing. It may reuse the shape of an act definition for its own creatures; that is its choice | 28 |
-| 13 Creature roster and threat reading * | Nothing | Every first act's harm range, jolt and wind-up, read from rule 31 to set creatures against them | 31 |
+| 12 Creature behaviour | Nothing | Announcements, if a creature is to answer what a hero is doing. It may reuse the shape of an act definition for its own creatures; that is its choice | 28 |
+| 13 Creature roster and threat reading | Nothing | Every first act's harm range, jolt and wind-up, read from rule 31 to set creatures against them | 31 |
 | 17 Villain encounters | Nothing | Announcements | 28 |
 | 18 Skills and masters | Act definitions for skills; which skill is a hero's second act | The running of those acts | 6, 11, 25 |
 | 22 Items, equipment and inventory | Act definitions for weapons and things that are used; which weapon gives a hero's main act; a charge for each use from a menu | Whether the charge was accepted | 6, 11, 24, 25 |
-| 29 Interface foundation * | Nothing | Text keys in a new group, `act.`: names of the stand-in acts, the names of the two slots and of the hand states, and the reasons for a refusal | 11, 28 |
+| 29 Interface foundation | Nothing | Text keys in a new group, `act.`: names of the stand-in acts, the names of the two slots and of the hand states, and the reasons for a refusal | 11, 28 |
 | 30 HUD | A pick by slot, when a plate is clicked | Every hand's state and how far along it is; who is up; what is in each slot; whether a press would be refused; announcements | 9, 28 |
 | 31 Combat presentation and feedback | Its list of `look` words (its rule 9) | Announcements, from which it makes the sounds and the traces of an act; where an aimed burst would fall | 6, 14, 28 |
 | 32 Hero menus | Nothing | What is in each slot, with every figure of its definition | 28 |
@@ -814,7 +860,8 @@ Three joins need saying plainly.
 
 `systems-designer` lens applied by the authoring agent: every formula was
 worked at its lowest, its highest and at zero, and the findings are under
-each. Six formulas, one yardstick and the loops.
+each. Seven formulas (the seventh added 2026-12-12 for rule 24a), one
+yardstick and the loops.
 
 ### 1. The base of a hero's haste
 
@@ -958,6 +1005,31 @@ with 1.2 s of recovery left who drinks once has **3.2 s**.
 *Boundary found:* with `menu_use_time` 0 a use is free and can never be
 refused by the limit. That is a legal setting and it removes the price; it
 is named in Tuning Knobs.
+
+### 7. A draught in the combat room
+
+Added 2026-12-12 at the cross-document review (ruling R37), for rule 24a.
+
+The draught_heal formula is defined as:
+
+`draught_heal = max(1, floor(draught_share × health_limit))`
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| draught_share | float | 0.1–1.0 | data file | The share of the named hero's health limit one draught gives. First value 0.4 |
+| health_limit | int | 1 and up | Heroes and party | The named hero's final health limit when the draught is used |
+
+**Output Range:** 1 to `health_limit`. The amount is what is asked of
+"change health"; Heroes and party applies no more than takes the hero to
+the limit.
+**Example:** with the first party and 0.4: Aldith (108) 43, Corm (92) 36,
+Wenna (63) 25, Tobin (36) 14. A Down Tobin given a draught stands with
+**14** health.
+
+*Boundaries found:* at `draught_share` 1.0 a draught fills the hero, and a
+Down hero rises whole. At 0.1 Tobin gains 3. A limit lowered to 1 still
+gives 1, so a draught always raises a Down hero.
 
 ### Yardstick: what each first act is worth
 
@@ -1105,7 +1177,8 @@ formulas above as written in this file.
 - **If all four heroes are unready at once**: nobody is up. Presses are
   remembered and then refused. The first hero to become ready is up.
 - **If all four heroes are Down**: Heroes and party announces "party down"
-  and Game flow takes over. Nothing here needs to act.
+  and Game flow takes over (in the combat room, its rule 11b). Nothing
+  here needs to act.
 - **If a hero with a slowing act in wind-up goes Down, or the act is
   broken**: the modifier of rule 19 comes off in that frame.
 
@@ -1140,6 +1213,36 @@ formulas above as written in this file.
   gone, its mana was never spent, and every Standing hero is Ready (rule
   30). A cover that was being held is not held after loading.
 
+**Draughts in the combat room (rule 24a)**
+
+- **If the hero who is up is the hero the row names**: that hero is
+  charged and drinks. The hand goes to Recovering for `menu_use_time`, the
+  health is changed, and the next ready hero is up.
+- **If nobody is up** (every Standing hero is in an act, recovering or
+  barred): every row is refused, `nobody_up`. Nothing is charged and no
+  draught is taken. The player resumes and tries again when a hero is
+  ready.
+- **If the named hero is Standing and hurt**: the draught adds formula 7's
+  amount, no more than takes the hero to the limit. The hero is not
+  raised, so `rise_time` does not apply and the hand is not touched,
+  unless the named hero is also the hero who is up and so is charged.
+- **If the named hero is Down**: the draught raises them with formula 7's
+  amount. Their hand goes to Recovering for `rise_time` (rule 22), so a
+  raised hero is never up straight away. Conditions' rule 18 already ended
+  their passing conditions when they went Down.
+- **If the last draught is used**: the count is 0. Every row stays on the
+  pause screen and is refused, `no_draughts`, until the room is loaded
+  again.
+- **If the named hero is at their health limit**: refused, `at_limit`, and
+  no draught is taken.
+- **If one hero stands, is up, and gives a draught to a Down hero**: both
+  hands are then Recovering (2.0 s and `rise_time`), nobody is up, and a
+  second draught in the same pause is refused, `nobody_up`.
+- **If the whole party is Down**: Defeat is on top, the pause screen cannot
+  open over it (Game flow, rules 11 and 11b), and no draught can be used.
+- **If `room_draughts` is set to 0**: every row is refused, `no_draughts`.
+  The room then tests a fight with no raising at all.
+
 **Ways to play against the design**
 
 - **Pressing both buttons as fast as possible**: four heroes act at once
@@ -1165,20 +1268,20 @@ formulas above as written in this file.
 
 ## Dependencies
 
-The systems index lists five systems this one depends on (1, 2, 7, 9 and
-10) and seven that depend on it (11, 17, 18, 22, 30, 31 and 41). The rest of
-this table was found while writing. Rows marked *proposed* are not in the
-index and are for the next mapping pass to take or refuse.
+The systems index lists the seven systems this one depends on (row 8: 1,
+2, 6, 7, 9, 10, and 29 softly) and nine that depend on it (rows 11, 12, 13,
+17, 18, 22, 30, 31 and 41; 12 and 13 softly). Rows marked *proposed* are
+not in the index and are for the next mapping pass to take or refuse.
 
 | System | Direction | Nature |
 |--------|-----------|--------|
 | 1 Input and bindings | This depends on it | Hard. The eight button actions, delivered in order with their times (`design/gdd/input-and-bindings.md`, rules 4, 5, 16 and 17). Without them no act can begin. |
 | 2 Party movement and camera | This depends on it | Hard. The view line and the party body's place and facing aim every strike; `party_walk_speed` is the stat a slowing act touches (`design/gdd/party-movement-and-camera.md`, rules 5, 21 and 22). |
-| 7 Heroes and party | This depends on it | Hard. Standing and Down, slots, "spend mana", Quickness as edge, the stat catalogue and the building step (`design/gdd/heroes-and-party.md`, rules 4, 6, 8, 9, 12 to 16, 19, 20 and 22). |
+| 7 Heroes and party | This depends on it | Hard. Standing and Down, slots, "spend mana", Quickness as edge, the stat catalogue and the building step (`design/gdd/heroes-and-party.md`, rules 4, 6, 8, 9, 12 to 16, 19, 20 and 22). In the combat room, "change health" for a draught, which raises a Down hero (rule 24a). |
 | 9 Hits, damage and defence | This depends on it | Hard. Takes every strike, answers with the list of hits, announces a stagger, honours cover (`design/gdd/hits-damage-and-defence.md`, rules 5 to 9, 14, 21, 26 and 27). |
 | 10 Conditions | This depends on it | Hard. The marks `no_acts` and `no_spells`; the call to lay what a hit carries (`design/gdd/conditions.md`, rules 5, 6, 14, 15 and 18). |
-| 6 Game flow | This depends on it | Hard. Every clock here is the world clock, and a use from a menu is its rule 14 (`design/gdd/game-flow.md`, rules 4, 5, 7 and 14). The index lists it. |
-| 29 Interface foundation | This depends on it | Soft. Names and reasons come from text keys in a new group, `act.` (`design/gdd/interface-foundation.md`, rule 32). *Proposed.* |
+| 6 Game flow | This depends on it | Hard. Every clock here is the world clock, and a use from a menu is its rule 14 (`design/gdd/game-flow.md`, rules 4, 5, 7 and 14). In the combat room the draught rows of rule 24a sit on its bare pause screen, and its "Try again" starts a new attempt (its rules 11 and 11b). The index lists it. |
+| 29 Interface foundation | This depends on it | Soft. Names and reasons come from text keys in a new group, `act.` (`design/gdd/interface-foundation.md`, rule 32). The index lists it. |
 | 36 Sound playback and mix | Neither depends on the other | This system plays nothing. Its cues are requirements that 30 and 31 turn into definitions and ask for (`design/gdd/sound-playback-and-mix.md`, rules 5, 10, 20 and 21). |
 | 11 Spells and schools | It depends on this | Hard. A spell is cast as an act: it supplies the definition and this system runs it. |
 | 17 Villain encounters | It depends on this | Soft. A villain may answer what the heroes are doing. |
@@ -1218,6 +1321,8 @@ the formulas, with the pairs that work together named in both rows.
 | `rise_time` (Design) | 3.0 s | 1.0–6.0 | A raised hero is a spectator; raising in a fight is not worth it | Being knocked down costs nothing (Heroes and party's concern) |
 | `menu_use_time` (Design) | 2.0 s | 0–5.0 | The pack is useless in a fight | At 0 a use is free and stopping the world to drink is the best move in every fight. Works together with `menu_use_limit` |
 | `menu_use_limit` (Design) | 4.0 s | 0–10.0 | Many uses in one pause | At 0 only a Ready hero may use anything. Works together with `menu_use_time` |
+| `room_draughts` (Design; combat room only, rule 24a) | 2 | 0–6 | At 6 a party can raise every fallen hero more than once a fight; going Down stops costing anything but `rise_time` | At 0 nothing raises a hero in the room, and raising is not tested. Works together with `draught_share` |
+| `draught_share` (Design; combat room only, rule 24a, formula 7) | 0.4 | 0.1–1.0 | At 1.0 a draught fills the hero, and a raised hero comes back whole | At 0.1 a raised hero stands with a few points (Tobin 3) and goes Down to the next blow. Works together with `room_draughts` |
 | `wind_up_min` (Limit) | 0.15 s | 0.10–0.25 | Quick acts cannot be defined | An act with no readable wind-up: nothing to time, and no pose to hold |
 | `wind_up_max` (Limit) | 3.0 s | 2.0–5.0 | A hand is committed for longer than any tell lasts | Heavy acts cannot be defined |
 | `act_hold_max` (Limit) | 10.0 s | 5.0–20.0 | A cover could last a whole fight | Long covers cannot be defined |
@@ -1434,6 +1539,7 @@ This system draws nothing. It supplies what these screens show.
 | The pointer on a plate | 30 HUD | A pick by slot | With the pointer free, a click on a ready hero's plate picks that hero; on an unready one it is refused like any pick. This answers Input and bindings' open question |
 | The hero sheet | 32 Hero menus | Each slot's definition with every figure | Show an act in plain words and real figures: how long the wind-up and the recovery are in seconds, what it costs, the harm range with the hero's `might` already added, what it carries. Nothing about an act is hidden |
 | The bindings screen | Input and bindings, with 29 | Nothing | The names shown for `attack` and `quick_spell` are Input and bindings' `action.` keys |
+| The combat room's pause screen | 6 Game flow's bare pause screen (its rule 11's notes) | The draught rows of rule 24a, the draughts left, and whether each row would be refused now, and why | Show one row for each hero, "Draught for <name>", and the number of draughts left. Show a row that would be refused in Interface foundation's Unavailable look with its reason, like any piece that cannot be used. Removed with the stand-in when 22 is written |
 
 **Text.** This system adds one group of keys, `act.`, to Interface
 foundation's rule 32:
@@ -1447,6 +1553,8 @@ foundation's rule 32:
 - `act.refused.<reason>` for the six reasons of rule 28, each a whole
   sentence with `{hero}` in it, never glued together from parts.
 - `act.broken.<cause>` and `act.fizzled`, the same way.
+- `act.draught.row`, with `{hero}` in it, and `act.draught.refused.<reason>`
+  for the four reasons of rule 24a (combat room only).
 
 **Controls.** Every command is one press. Nothing is held and nothing is
 a chord (rule 10). The controller's defaults have no pick buttons (Input
@@ -1475,10 +1583,12 @@ the plates, and a player who cannot spare a glance can hear the party.
 | The world may be slowed, and the hands slow with it | `design/gdd/game-flow.md` | Rule 7 | Rule dependency |
 | Nothing is queued while the world is stopped; a use from a menu has a price set here | `design/gdd/game-flow.md` | Rule 14 | Ownership handoff |
 | A fight is not a mode | `design/gdd/game-flow.md` | Rule 13 | Rule dependency |
+| The combat room's bare pause screen carries the draught rows; "Try again" starts a new attempt at the room | `design/gdd/game-flow.md` | Rule 11's notes; rule 11b | Ownership handoff |
+| A draught changes health, raising a Down hero; the amount applied is held to the limit | `design/gdd/heroes-and-party.md` | Rules 8 and 9; formula 6 | Rule dependency |
 | The walking speed is a stat with a floor; an act slows the feet only by a modifier | `design/gdd/party-movement-and-camera.md` | Rule 5; `walk_speed_base`, `walk_speed_min` | Data dependency |
 | The view line, and what any system may read each frame | `design/gdd/party-movement-and-camera.md` | Rules 21 and 22 | Data dependency |
 | Quickness changes how soon a hero is ready and never the wind-up | `design/gdd/heroes-and-party.md` | Rule 4 | Rule dependency |
-| Edge | `design/gdd/heroes-and-party.md` | Rule 6; formula 2, `attribute_edge`; `attr_step`, `attr_baseline` | Data dependency |
+| Edge | `design/gdd/heroes-and-party.md` | Rule 6; formula 2, `edge`; `attr_step`, `attr_baseline` | Data dependency |
 | "Spend mana" | `design/gdd/heroes-and-party.md` | Rule 8 | Data dependency |
 | Standing and Down; "hero down", "hero raised" | `design/gdd/heroes-and-party.md` | Rules 9 and 19 | State trigger |
 | The stat catalogue, modifiers and stack keys | `design/gdd/heroes-and-party.md` | Rules 12 to 16 | Rule dependency |
@@ -1863,10 +1973,33 @@ criteria.
   Aldith whose `stand_over` hold falls due in the frame a blow that falls
   on `one` touches the party, with the roll supplied to choose Tobin,
   **THEN** the blow lands on Tobin.
+- [ ] **AC-57** (rule 24a and formula 7, Integration, with Game flow and
+  Heroes and party) **GIVEN** the combat room just loaded, the pause screen
+  open, Aldith up and Corm ready, Tobin Down, and `room_draughts` 2,
+  **THEN** four rows show, "Draught for Aldith" to "Draught for Tobin", and
+  2 draughts are left. **WHEN** "Draught for Tobin" is chosen, **THEN**
+  Aldith's hand is Recovering with 2.0 s, Tobin stands with 14 health and
+  his hand is Recovering for 3.0 s, Corm is up, and 1 draught is left, all
+  while the world is still Stopped. **GIVEN** `draught_share` 0.1, 0.4 and
+  1.0 and Aldith Down, **THEN** she stands with 10, 43 and 108.
+- [ ] **AC-58** (rule 24a, refusals, Integration, with Game flow) **GIVEN**
+  the pause screen open and nobody up, **WHEN** any row is chosen, **THEN**
+  it is refused, `nobody_up`, no hand changes and the count is unchanged.
+  **GIVEN** 0 draughts left and a hero up, **THEN** every row is refused,
+  `no_draughts`. **GIVEN** a draught left, a hero up and Wenna at her
+  health limit, **WHEN** "Draught for Wenna" is chosen, **THEN** it is
+  refused, `at_limit`, and nothing is charged. **GIVEN** Corm up and
+  hurt to 50 of 92, **WHEN** "Draught for Corm" is chosen, **THEN** Corm
+  has 86 health and 2.0 s of recovery, and the next ready hero is up.
+- [ ] **AC-59** (rule 24a, a new attempt, Integration, with Game flow)
+  **GIVEN** both draughts used and the party then Down, **WHEN** Game
+  flow's "Try again" has loaded the room again, **THEN** 2 draughts are
+  left.
 
 **What the QA lens found**
 
-- Every rule from 1 to 31 and every formula from 1 to 6 has a criterion.
+- Every rule from 1 to 31, rule 24a, and every formula from 1 to 7 has a
+  criterion (rule 24a and formula 7 by AC-57 to AC-59).
   Rule 4's "being up changes nothing else" is covered only through AC-25
   and AC-36, which show that cover and chance alone decide who takes a
   blow. Rule 10's "no command needs two buttons" is a reading of Input and
@@ -1909,13 +2042,13 @@ until the owner overrules it.
 | **Getting up costs three seconds; a draught from the pack in a stopped world costs two, and three draughts are the most** (rules 22 and 24). | Owner | Before 22 Items, equipment and inventory is designed | Decided here. Stands until overruled |
 | **Nothing about a hand is saved** (rule 30). Loading a game makes every Standing hero ready. | Owner; 27 Save and load | When 27 is designed | Decided here. Stands until overruled |
 | Creative director's concern (4): is cover too safe? Aldith can hold it for 54% of the time (70% with the first draft's 3.0 s hold). Against a pack of light biters every bite would land on 108 health behind 4 armour. Against a blow that falls on `all`, or one heavy enough to stagger her, it does little. This is also Hits, damage and defence's question whether cover is enough for the Warden to protect the others. | Game designer | In the combat room | Open. The knobs are the act's hold and recovery |
-| Creative director's concern (1): is walking backwards while shooting too strong, and is `loose` the "quick safe attack" that Pillar 4's design test argues against? It does not slow the feet, because the concept's core loop is to "strafe around a pack" while acting. Hits, damage and defence carries the same concern for every blow. | Game designer; 12 and 13 | In the combat room | Open. The first knob to try is `feet` on shots (rule 19) |
-| Creative director's concern (2): does waiting for the moment beat pressing as soon as a hand is ready? This document makes a hero's act timeable and gives three prices for a bad moment (rules 12, 17 and 20). Whether they are enough depends on creatures' tells, openings and blows. If pressing at once is as good, Pillar 4 is not delivered, whatever this document says. | 12 Creature behaviour and 13 Creature roster and threat reading; game designer | In the combat room: it is the go or no-go | Open. Both documents are written (2026-12-12) and give tells, openings and creatures' health against these acts; only the room can answer |
-| Creative director's concern (3): rule 24 bounds and prices stopping the world to use things in a fight, but does not remove it, while the anti-pillar says "Fights are always real time". Should a use from a menu be refused outright while enemies are near? That needs a notion of being in a fight, which Game flow's rule 13 does not give. | Owner; 22 Items, equipment and inventory | When 22 is designed | Open |
+| Creative director's concern (1): is walking backwards while shooting too strong, and is `loose` the "quick safe attack" that Pillar 4's design test argues against? It does not slow the feet, because the concept's core loop is to "strafe around a pack" while acting. Hits, damage and defence carries the same concern for every blow. | Game designer; 12 and 13 | In the combat room | Open. Prediction recorded 2026-12-12 at the cross-document review (ruling R39 (b)), with no figure changed on paper: backing away and shooting costs nothing against every kind slower than the party, and Tobin's whole pool, 8 kindles for 176 harm, is more than a Mossback's 160 health. The first knob to turn if the room confirms it is `feet` on shots (rule 19); the second is what 24 Attrition and supplies charges for arrows. Stands until the owner overrules it |
+| Creative director's concern (2): does waiting for the moment beat pressing as soon as a hand is ready? This document makes a hero's act timeable and gives three prices for a bad moment (rules 12, 17 and 20). Whether they are enough depends on creatures' tells, openings and blows. If pressing at once is as good, Pillar 4 is not delivered, whatever this document says. | 12 Creature behaviour and 13 Creature roster and threat reading; game designer | In the combat room: it is the go or no-go | Open. Both documents are written (2026-12-12) and give tells, openings and creatures' health against these acts; only the room can answer. Creature roster and threat reading records a prediction beside its yardstick 2 (ruling R39 (a), 2026-12-12 at the cross-document review): pressing at once kills a Mossback in about 5 to 7 s for 20 to 40 harm, because `hew`'s jolt 70 beats its footing 60; the first knob it names is the plodder's footing, to above 70 |
+| Creative director's concern (3): rule 24 bounds and prices stopping the world to use things in a fight, but does not remove it, while the anti-pillar says "Fights are always real time". Should a use from a menu be refused outright while enemies are near? That needs a notion of being in a fight, which Game flow's rule 13 does not give. | Owner; 22 Items, equipment and inventory | When 22 is designed | Open. Since 2026-12-12 (ruling R37) the combat room has a way to try it: its draughts (rule 24a) are uses from a menu, so the room shows how often testers stop the world to drink |
 | Are the first wind-ups right against the creatures' tells? A wind-up longer than every opening can never be landed on purpose; one much shorter makes the tell not matter. | 12 Creature behaviour and 13 Creature roster and threat reading | In the combat room | Partly answered 2026-12-12: Creature behaviour's yardstick sets every first wind-up against each opening; every act fits the slow creature's charge, and only the quick ones fit the darter's bite. Still to be tried in the combat room |
 | Can a controller aim a shot or an aimed burst as well as a mouse? The concept's go or no-go asks that the controller score "about as well". No aim help is designed here. If one is needed, a wider shot radius on the controller is the first thing to try. | Game designer; ux-designer | In the combat room | Open |
 | Does the player need a small echo of the four hands near the middle of the picture, or an aim mark that is always shown? The art bible leaves the first to the combat room. | 30 HUD; art director | When 30 is designed, then in the combat room | Decided 2026-12-12 by the HUD's rules 32 and 35: no echo of the hands, and an aim mark only while a press would aim, with "Always" as an option. Still to be tried in the combat room |
-| A third kind of effect: an act that mends, cures or blesses the party, and how the player says which hero it falls on with two buttons and no pointer. The list of effects is closed at two until this is answered. | 11 Spells and schools, with this document | When 11 is designed | Open |
+| A third kind of effect: an act that mends, cures or blesses the party, and how the player says which hero it falls on with two buttons and no pointer. The list of effects is closed at two until this is answered. | 11 Spells and schools, with this document | When 11 is designed | Open. The combat room's draughts (rule 24a, ruling R37) are a change of health from a menu, not an act, and do not open the list |
 | Do arrows run out? Nothing here counts them. | 22 Items, equipment and inventory; 24 Attrition and supplies | When each is designed | Open |
 | May the player change which hero stands in which slot? This system copes either way (rule 5). Hits, damage and defence asked the same. | 32 Hero menus; then the owner | When 32 is designed | Open |
 | Does a creature read a hero's wind-up, to step out of a slow blow as the party steps out of a creature's? This system announces every act; whether anything listens is not decided. | 12 Creature behaviour | When it is designed | Answered 2026-12-12 by Creature behaviour: no. A creature hears "Act released" as a noise (its rule 7) and reads nothing else of what a hero is doing. 17 Villain encounters may decide otherwise for a villain |
@@ -1930,9 +2063,14 @@ until the owner overrules it.
 | Revision 5: `press_memory` is counted on the world clock from the frame the press is received, not from Input and bindings' interface-clock stamp (rule 8). | Agent team | At revision | Decided 2026-12-12 at revision after independent review, by the agent team, following the coordinating agent's ruling on clocks. The owner may overrule |
 | Revision 6: AC-54 split into a count of work (AC-54) and an advisory time budget (AC-55). | Agent team | At revision | Decided 2026-12-12 at revision after independent review, by the agent team. The owner may overrule |
 | Is 50 ms from press to first response the right target? Input and bindings asked. This system's share is nothing (rule 7); the rest is 30's and 31's. | 30 HUD and 31 Combat presentation and feedback | When each is designed | Partly answered 2026-12-12: the HUD and system 31 both hold to 50 ms (31's rule 13, `sound_start_ms`). Whether 50 ms is the right figure is the combat room's to say |
+| Cross-document review 1: how is a fallen hero raised in the combat room? | Coordinating agent | At the cross-document review | Decided 2026-12-12 at the cross-document review (ruling R37): rule 24a, a stand-in for the pack until 22 is written. `room_draughts` (2) draughts for each attempt, one row for each hero on the bare pause screen, each a use from a menu charged to the hero who is up, giving `draught_share` (0.4) of the named hero's limit (formula 7). The list of effects stays closed at two. Stands until the owner overrules it |
+| Cross-document review 2: two predictions the combat room must test. | Coordinating agent | At the cross-document review | Decided 2026-12-12 at the cross-document review (ruling R39): recorded in the rows on walking backwards while shooting and on waiting against pressing at once, each with the first knob to turn; no figure changed. Stands until the owner overrules it |
+| Cross-document review 3: where shots and falls sit in the frame. | Coordinating agent | At the cross-document review | Decided 2026-12-12 at the cross-document review (ruling R40): in the movement step, bodies move, then shots step and resolve, then landings are charged; Heroes and party's count comes after all of it (rule 29). Stands until the owner overrules it |
+| Cross-document review 4: how another document's formula is cited. | Coordinating agent | At the cross-document review | Decided 2026-12-12 at the cross-document review (ruling R44): by that document's own name, "formula 2, `edge`" (Cross-References). Stands until the owner overrules it |
 
-Five relations found while writing are not in the systems index: this
-system depends on 6 Game flow (by the index's own rule, not listed) and
-softly on 29 Interface foundation; 12 Creature behaviour, 13 Creature
-roster and threat reading and 32 Hero menus depend softly on this one. The next mapping pass should take or refuse them
-(Dependencies).
+Of the relations found while writing, the systems index now lists the
+dependencies on 6 Game flow and, softly, on 29 Interface foundation (row
+8), and 12 Creature behaviour's and 13 Creature roster and threat
+reading's soft dependencies on this one (rows 12 and 13). One is not in
+it: 32 Hero menus depends softly on this one. The next mapping pass should
+take or refuse it (Dependencies).

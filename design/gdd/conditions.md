@@ -462,7 +462,9 @@ up with the lasting conditions only, and is not steadied. Since every
 carrying `no_acts`: "mark lost" is announced as the hero goes Down.
 
 Why: a hero raised in the middle of a fight should not be put straight back
-down by the venom that was already there. The lasting ones stay because they
+down by the venom that was already there. In the first room a hero is
+raised in the middle of a fight by a draught (Hero actions, rule 24a,
+ruling R37 of 2026-12-12). The lasting ones stay because they
 are the cost of the expedition, not of the fight.
 
 When a creature dies, all its conditions end with it.
@@ -560,7 +562,11 @@ use any kind of harm in the game; `venom` is the one this document needs.
   still Standing (its rule 10).
 - In the world frame, conditions are stepped after hero releases and
   creature strikes and before movement, the order Hero actions states for
-  every system.
+  every system. Movement has an order of its own: bodies move, then shots
+  in flight step and resolve, then landings are charged (a fall's harm);
+  Heroes and party's count comes after all of it (Hits, damage and
+  defence, rule 27). So a shot or a fall that harms a bearer in a frame
+  comes after that frame's ticks.
 
 **25. What is saved.** For each hero: every condition's kind, rank, time
 left, full time, time since its last tick, source and label, and the order
@@ -669,7 +675,7 @@ one in the systems index today (see Dependencies).
 |--------|----------|-----------|------|
 | 7 Heroes and party | "Hero down", "hero raised"; the final Grit and Spirit of each hero, as edge; the building step | Modifiers added and taken off; "change mana" for mana ticks; two stats added to its catalogue | 8, 11, 12, 18, 23, 25 |
 | 9 Hits, damage and defence | "Strike resolved", with who took harm; the entry for a blow that a condition rode in on | A direct strike for each harm tick; one kind of harm, `venom`, and its ward stat | 6, 12, 16, 23 |
-| 6 Game flow * | The world clock, and whether the world is Running | Nothing | 10, 24 |
+| 6 Game flow | The world clock, and whether the world is Running | Nothing | 10, 24 |
 | 2 Party movement and camera | Nothing | A modifier on `party_walk_speed`, through Heroes and party | 13 |
 | 8 Hero actions | Lays the condition a hero's blow carries, from the list of hits | `no_acts` and `no_spells` for a hero; "mark gained", "mark lost" | 5, 6, 14, 15 |
 | 11 Spells and schools | Lays conditions from spells; cures; is expected to lay its lasting spells as boons | `no_spells`; the list for a bearer | 4, 5, 14, 17 |
@@ -678,8 +684,8 @@ one in the systems index today (see Dependencies).
 | 15 Rest shrines, defeat and return * | "The party has rested"; a cleansing, as a cure by family | Nothing | 17, 19 |
 | 22 Items, equipment and inventory | Cures from remedies, with a reach; immunities from what is worn | Which conditions a cure ended and which were too strong | 7, 17 |
 | 24 Attrition and supplies * | Nothing | Announcements, to count what an expedition has cost | 21 |
-| 26 Save and persistence, 27 Save and load * | The building step from a save | The record of rule 25 | 25 |
-| 29 Interface foundation * | Nothing | Text keys in the `cond.` group | 2 |
+| 26 World state and object identity, 27 Save and load * | The building step from a save | The record of rule 25 | 25 |
+| 29 Interface foundation | Nothing | Text keys in the `cond.` group | 2 |
 | 30 HUD | Nothing | The list for each hero; which face to show; announcements | 20, 21, 22 |
 | 31 Combat presentation and feedback | Nothing | Announcements, to show a condition landing, ticking, ending and being shrugged off, on heroes and on creatures (its rules 42 to 45) | 21 |
 | 32 Hero menus | Nothing | The whole list for a hero, with every figure | 20 |
@@ -1078,10 +1084,10 @@ Each case names its condition and its exact outcome.
 
 ## Dependencies
 
-The systems index lists two systems this one depends on (7 and 9) and seven
-that depend on it (8, 11, 12, 13, 22, 30 and 32). The rest of this table was
-found while writing. Rows marked *proposed* are not in the index and are for
-the next mapping pass to take or refuse.
+The systems index lists five systems this one depends on (row 10: 7, 9 and
+6, and softly 2 and 29) and eight that depend on it (rows 8, 11, 12, 13, 22,
+30, 31 and 32). Rows marked *proposed* are not in the index and are for the
+next mapping pass to take or refuse.
 
 | System | Direction | Nature |
 |--------|-----------|--------|
@@ -1089,7 +1095,7 @@ the next mapping pass to take or refuse.
 | 9 Hits, damage and defence | This depends on it | Hard. Receivers, direct strikes, the list of hits, kinds of harm and wards (`design/gdd/hits-damage-and-defence.md`, rules 2, 10, 15, 18, 26). |
 | 6 Game flow | This depends on it | Hard. Every clock here is the world clock (`design/gdd/game-flow.md`, rule 5). The index lists it. |
 | 2 Party movement and camera | This depends on it | Soft. Hobbled changes `party_walk_speed`, whose floor is that document's (`design/gdd/party-movement-and-camera.md`, rule 5). That document already lists this relation. |
-| 29 Interface foundation | This depends on it | Soft. Names and descriptions come from its `cond.` keys; marks are pieces of its kit (`design/gdd/interface-foundation.md`, rules 6 and 32). *Proposed.* |
+| 29 Interface foundation | This depends on it | Soft. Names and descriptions come from its `cond.` keys; marks are pieces of its kit (`design/gdd/interface-foundation.md`, rules 6 and 32). The index lists it. |
 | 36 Sound playback and mix | Neither depends on the other | This system plays nothing. Its cues are requirements that 30 and 31 turn into definitions and ask for, as that document says of every system that makes sound (`design/gdd/sound-playback-and-mix.md`, rules 5, 20 and 21). |
 | 8 Hero actions | It depends on this | Hard. Lays the conditions heroes' blows carry; obeys `no_acts` and `no_spells`; owns what a remedy used in a fight costs. Its document (2026-12-12): gaining `no_acts` breaks an act in its wind-up or hold; with all four barred nobody is up; a use from a menu costs 2.0 s of hand (`design/gdd/hero-actions.md`, rules 18, 20, 21 and 24). |
 | 11 Spells and schools | It depends on this | Hard. Lays and cures by spell. Expected to lay its lasting spells as boons (see Open Questions). |
@@ -1100,7 +1106,7 @@ the next mapping pass to take or refuse.
 | 32 Hero menus | It depends on this | Hard. Shows the whole list with its figures. |
 | 15 Rest shrines, defeat and return | It depends on this | Soft. Rest ends conditions by rule 19; a cleansing uses rule 17. *Proposed.* |
 | 24 Attrition and supplies | It depends on this | Soft. Counts what conditions cost an expedition. *Proposed.* |
-| 26 Save and persistence, 27 Save and load | They depend on this | Soft. The record of rule 25. Covered by the index's rule that every system's document says what it saves. |
+| 26 World state and object identity, 27 Save and load | They depend on this | Soft. The record of rule 25. Covered by the index's rule that every system's document says what it saves. |
 | 31 Combat presentation and feedback | It depends on this | Hard. Shows conditions landing, ticking, ending and being shrugged off (`design/gdd/combat-presentation-and-feedback.md`, rules 42 to 46). |
 | 47 Creature population | It depends on this | Soft. May save a creature's conditions; drops them on unloading. *Proposed.* |
 
@@ -1194,13 +1200,13 @@ heard, not how the HUD lays it out.
 | A condition is not laid: slipped | Nothing more than the glancing blow's own mark (Hits, damage and defence) | Nothing more | Low |
 | A condition is not laid: immune | A "shrugged off" mark at the bearer, the same shape as Hits, damage and defence's immunity mark | A dull, short refusal cue | High. The player must learn it |
 | A condition is not laid: steadied | On a creature, a flat pale puff at it; on a hero, a message from the HUD. It must be shown on a creature as on a hero (rule 15). *Changed 2026-12-12 by 31's rule 43* | A short firm cue | Medium |
-| A tick | The mark steps once (a one-frame change of shape, not a flash); the health bar steps down by Heroes and party's own announcement; over a creature, the number as Combat presentation shows any harm | A soft cue of harm taken, quieter than a blow and never louder at dire. It is not a warning and is never the laying cue again: Sound playback and mix's rule 20 allows no warning that repeats on a timer. Combat presentation and feedback may leave it out | Medium |
+| A tick | The mark does not change: a mark changes only when this system announces a change to it (HUD, rule 27). On a hero the health tube falls, which is the HUD's. On a creature a tick adds nothing to be seen; its drip keeps its own timer (Combat presentation and feedback, rule 44). *Changed 2026-12-12 by ruling R31* | `cond.tick`, or `cond.tick.hero` on a hero (31's rule 44): a soft cue of harm taken, quieter than a blow and never louder at dire. It is not a warning and is never the laying cue again: Sound playback and mix's rule 20 allows no warning that repeats on a timer. Combat presentation and feedback may leave it out | Medium |
 | The clock loses a step | The mark's fill drops one step of `clock_steps` | Nothing | Low |
-| A condition is renewed or replaced | The clock goes back to full; on replacement the pips change | The laying cue again | Medium |
+| A condition is renewed or replaced | The clock goes back to full; on replacement the pips change (HUD, rule 27) | Nothing. The laying cue plays on "condition laid" only (31's rules 42 and 45). *Changed 2026-12-12 by ruling R31* | Medium |
 | A condition ends by time, rest or harm | The mark is gone in one frame; the portrait swaps back | A short release cue | Medium |
 | A condition is cured | The same, with a curing effect that belongs to the remedy or spell | The remedy's or the spell's own cue | Medium |
-| A cure was too strong for | The mark jolts once and stays; the message line says the remedy was not strong enough | The refusal cue | High |
-| A bearer gains `no_acts` | On a hero, the plate's action-state shape goes hollow with the barred mark over it, for as long as the mark is carried. On a creature, a held pose that belongs to Creature behaviour | Part of the laying cue | High |
+| A cure was too strong for | The mark stays as it was: no mark jolts or steps (HUD, rules 27 and 37); the message line says the remedy was not strong enough. *Changed 2026-12-12 by ruling R31* | The refusal cue | High |
+| A bearer gains `no_acts` | On a hero, the HUD's strap, the kit's barred mark, lies across the seat for as long as the mark is carried; the look under it goes on changing with the hand's clock, and nothing goes hollow (HUD, rule 22). On a creature, a held pose that belongs to Creature behaviour. *Changed 2026-12-12 by ruling R31* | Part of the laying cue | High |
 | A bearer is steadied | No mark on a hero's plate, whose two places are kept for what the hero bears, and none above a creature. The HUD's read tag carries a "steadied" pin while a steadied creature is looked at, and the hero menus say how long a hero is still steadied. *Changed 2026-12-12 by 31's rule 43* | Nothing | Low |
 
 **What must be made**
@@ -1247,15 +1253,15 @@ a minute later why a hero has stopped acting.
 |--------|--------|-----|
 | The mark appearing | 1 frame, with no grow or fade | The interface steps |
 | The portrait swap | 1 frame, the same frame as the mark | Face and mark must never disagree |
-| A tick on the mark | 1 frame of changed shape, then back | Enough to catch the eye, not enough to pull it from the fight |
+| A tick on the mark | No change to the mark; the tube falls (HUD, rules 27 and 37). *Changed 2026-12-12 by ruling R31* | The HUD's only movements are the knock, the reel, the jolt and the shield's step |
 | A clock step | 1 frame | |
-| The creature effect | A loop of at most 1 s, starting the frame the condition is laid | It must not look like a wind-up. Creature behaviour's tells come first |
+| The creature effect | As laid, and then every `cond_fx_period` (1.5 s) on the world clock, as Combat presentation and feedback's rule 42 gives it for Poisoned; Hobbled and Dazed are held offsets and poses (the same rule). *Changed 2026-12-12 by ruling R31* | It must not look like a wind-up. Creature behaviour's tells come first |
 
 ### Impact Moments
 
 | Moment | What sells it |
 |--------|---------------|
-| A hero is dazed out of a wind-up | The action-state shape goes hollow under the barred mark at the same instant the wind-up fill stops. The sound is the daze cue over the broken act's cue |
+| A hero is dazed out of a wind-up | The strap lies across the seat in the frame the wind-up fill stops, and the shape under it shows the broken act (HUD, rules 19 and 22). The sound is the daze cue over the broken act's cue. *Changed 2026-12-12 by ruling R31* |
 | A dire condition lands | Three pips where the player has only ever seen one. No bigger effect: the count is the alarm |
 | The last tick of a poison | The release cue. The player should hear that it is over without looking |
 | A cure | Mark gone, face back, in one frame. Relief is instant |
@@ -1333,7 +1339,7 @@ Requirements on those screens:
 | The list of hits, and "strike resolved" with who took harm | `design/gdd/hits-damage-and-defence.md` | Rule 26 | State trigger |
 | The yardsticks a dose is read against | `design/gdd/hits-damage-and-defence.md` | Formulas, "Yardsticks for the systems that set harm" | Data dependency |
 | What Grit and Spirit are for | `design/gdd/heroes-and-party.md` | Rule 4 | Rule dependency |
-| Edge | `design/gdd/heroes-and-party.md` | Rule 6; formula 2, `attribute_edge`; `attr_step`, `attr_baseline` | Data dependency |
+| Edge | `design/gdd/heroes-and-party.md` | Rule 6; formula 2, `edge`; `attr_step`, `attr_baseline` | Data dependency |
 | "Change mana" for mana ticks | `design/gdd/heroes-and-party.md` | Rule 8 | Data dependency |
 | Standing and Down; "hero down", "hero raised" | `design/gdd/heroes-and-party.md` | Rules 9 and 19 | State trigger |
 | The count of who is still Standing, at the end of the frame | `design/gdd/heroes-and-party.md` | Rule 10 | Rule dependency |
@@ -1812,7 +1818,7 @@ made without asking, and each stands until the owner overrules it.
 | Does a place of rest also cleanse lasting conditions, and what is its announcement called? Rule 19 listens for "the party has rested". | 15 Rest shrines, defeat and return | When it is designed | Open |
 | Does Creature population save a creature's conditions, or does a creature come back clean? | 47 Creature population | When it is designed | Open |
 | Heroes and party's rule 4 lists Fortune as read by this system. Here Fortune touches a condition only through the quality of the blow that carried it (rule 6), and Cursed lowers it. Is that enough of a part for Fortune? | Game designer | When the roster is tuned | Open. Heroes and party's table was changed on 2026-12-12 to say "through 9" |
-| Six relations found here are not in the systems index: 6 and 29 below this system; 15, 24, 31 and 47 above it (Dependencies). | The next `/map-systems` pass | Before `/review-all-gdds` | Open |
+| Six relations found here are not in the systems index: 6 and 29 below this system; 15, 24, 31 and 47 above it (Dependencies). | The next `/map-systems` pass | Before `/review-all-gdds` | Open in part. The index now lists 6 and 29 (row 10) and 31 (row 31). 15, 24 and 47 still wait |
 | The feel targets and the ten marks cannot be judged until 30 and 31 have stand-ins (AC-53, AC-54). | 30 HUD; 31 Combat presentation and feedback | In the combat room | Open |
 | This is a system of rules and data with no call on the engine beyond reading data and sending announcements. `docs/engine-reference/godot/` has no page for scripting, so nothing here was checked against the pinned engine: NOT SOURCEABLE from that folder. | Technical director | At `/create-architecture` | Open |
 | No reference machine is named, so AC-56 (the 0.2 ms budget) is ADVISORY; AC-55 counts work instead. | Technical director | At `/create-architecture` | Open. Split decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
@@ -1823,3 +1829,7 @@ made without asking, and each stands until the owner overrules it.
 | On equal weight, the face is that of the condition laid first (rule 22). | Agent team | — | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
 | Output ranges of formulas 1 to 4 and 6 are given over the knobs' safe ranges (up to 1050 s); a saved time left is cut to its saved full time, not to 900 s. | Agent team | — | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
 | `keenness` and Fortune modifiers in the roster are flat; Hobbled on a creature changes `move_speed` (rule 26). | Agent team | — | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| Cross-document review: conditions' pictures and sounds (Visual/Audio Requirements, Game Feel). | Coordinating agent | — | Decided 2026-12-12 at the cross-document review (ruling R31): the HUD's rules 22, 27 and 37 and Combat presentation and feedback's rules 42 to 45 are the answers. No hollow shape on `no_acts`, no mark that jolts or steps, the laying cue on "laid" only, and the creature effect every `cond_fx_period`. Stands until the owner overrules it |
+| Cross-document review: where shots and falls sit in a frame (rule 24). | Coordinating agent | — | Decided 2026-12-12 at the cross-document review (ruling R40): in the movement step, after this system's ticks. Stands until the owner overrules it |
+| Cross-document review: how a hero is raised in the first room (rule 18's "Why"). | Coordinating agent | — | Decided 2026-12-12 at the cross-document review (ruling R37): by a draught, Hero actions' rule 24a. Rule 18 is unchanged. Stands until the owner overrules it |
+| Cross-document review: how another document's formula is cited. | Coordinating agent | — | Decided 2026-12-12 at the cross-document review (ruling R44): "formula 2, `edge`", Heroes and party's own name (Cross-References). Stands until the owner overrules it |

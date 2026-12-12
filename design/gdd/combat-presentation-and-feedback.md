@@ -374,8 +374,11 @@ sound plays and the arc is drawn in the air in front of the party.
 
 **15. A shot released: the arrow.** The arrow is a made thing with
 thickness and a moving shadow. It leaves from the hero's side (rule 12),
-`shot_drop`, 0.25 m, below the height of the view, and is drawn where Hits,
-damage and defence says the shot is in each frame.
+`shot_drop`, 0.25 m, below the height of the view, and is brought onto the
+shot's true path, in a straight blend, over the first `shot_join`, 3.0 m, of
+its flight (formula 2). From there it is drawn exactly where Hits, damage
+and defence says the shot is in each frame. A shot that ends sooner than
+`shot_join` is drawn at its true end in its last frame.
 
 - In flight it carries a quiet sound of its own (`shot.flight`), placed on
   it.
@@ -399,10 +402,12 @@ if released now. Hero actions gives that place each frame.
   `burst_time`, 0.35 s. This is a bright effect (rule 49).
 - The ring is removed in the frame the act is released, broken or fizzles.
 
-**17. A whiff.** When Hits announces that a strike met nothing, the whiff
-sound plays in place of any hit sound: `act.whiff.light` or
-`act.whiff.heavy`, "plainly cuts air". The arc or the shot is drawn as
-always. Nothing else happens, and that absence is the sign.
+**17. A whiff.** When Hits announces that a reach or a burst met nothing,
+the whiff sound plays in place of any hit sound: `act.whiff.light` or
+`act.whiff.heavy`, "plainly cuts air". The arc is drawn as always. Nothing
+else happens, and that absence is the sign. A spent shot, which Hits also
+announces as a whiff, is not a whiff to the ear: it plays only its
+`shot.spent.*` sound (rule 15), and no whiff cue.
 
 **18. A fizzle.** When an act is released and fizzles, a short dull cue
 (`act.fizzle`) plays at the hero's slot and the ring's pieces drop dead
@@ -525,8 +530,10 @@ answers one question: which way do I turn?
   solid, 24 for telling; 8 wide.
 - **Its three forms.** Plain: a blow from the front half. **Barbed**, with
   a hook cut into each flank: a blow from further round than `behind_angle`,
-  120°. **Hollow**, an outline only: a blow that was taken on the shield or
-  turned by armour and cost no health. A mark can be barbed and hollow.
+  120°. **Hollow**, an outline only: a blow that was taken on the shield, or
+  turned by armour. Outside immunity a landed blow always costs at least 1
+  health (Hits, rule 19), so hollow does not mean that no health was lost.
+  A mark can be barbed and hollow.
 - **How long.** It appears whole in the frame of the blow, stands for
   `edge_hold`, 0.6 s on the interface clock, and is gone. With interface
   motion on it is driven in `edge_punch`, 3 units, further and settles back
@@ -535,7 +542,7 @@ answers one question: which way do I turn?
   the same side replaces it, takes the larger size of the two and starts
   the hold again. At most `edge_max`, 4, marks stand at once, counted over
   both sides together; the oldest goes first, on whichever side it is.
-- The mark is shown only while the HUD is whole (HUD rule 8). It is a
+- The mark is shown only while the HUD is whole (HUD rule 7). It is a
   passing piece and is added to the HUD's table of pieces under its rule 36.
 
 Hits asked for a blow from behind to sit "at the bottom edge and shaped
@@ -561,6 +568,9 @@ hero's voice set, at that hero's slot.
 - A hero cries at most once in `cry_gap`, 1.2 s.
 - A hero who falls speaks the "fall" line and not the "hurt" line, and
   counts as one of the `cries_per_blow`. A fall line is never held back.
+- The heroes' lines (`voice.<set>.*`, rule 46) are on the interface clock,
+  so a line that has begun is not held when the world stops: the last
+  hero's fall line is heard in full as Defeat begins.
 - A glancing blow draws no cry. Harm from a condition draws none.
 - A hard landing (rule 38) counts, for cries, as one solid strike on every
   hero who lost health to it.
@@ -647,7 +657,9 @@ is the visible equal of both.
   it lowers every Action and Detail sound of the world by Sound's Critical
   depth, and no Tell; and a Critical is never refused for lack of a voice,
   in the Interface group as elsewhere (Sound's rule 18).
-- The hero speaks the "fall" line.
+- The hero speaks the "fall" line. It is on the interface clock (rule 46),
+  so when this is the last hero it is heard in full through the start of
+  Defeat.
 - The view kicks by the fall's angle and the controller shakes at full.
 - The world slows (rule 48).
 - The blow that did it shows its edge mark at the telling size, whatever
@@ -656,13 +668,18 @@ is the visible equal of both.
 
 Two heroes who fall in one frame make one `hero.fall`, two voices, one kick
 and one slowed moment. What follows when the last hero falls is Game
-flow's.
+flow's. In the combat room it is Game flow's stand-in Defeat (its rule
+11b): the world stops, and a bare screen offers "Try again" and "Quit".
+After the combat room it is the Defeat of 15 Rest shrines, defeat and
+return, which replaces the stand-in when it is written.
 
 **37. Rising, mending, and a raised attribute.**
 
 - A hero raised from Down: `hero.rise` at the slot, and the hero's "rise"
   line. It climbs in pitch where the fall drops, and is short. It must
-  never be taken for a fall.
+  never be taken for a fall. Both are heard when the hero is raised from
+  a menu while the world is stopped: `hero.rise` is an Interface sound, and
+  the rise line is on the interface clock (rule 46).
 - Health gained: `hero.heal`, soft, at most once in 0.5 s for a hero.
 - An attribute raised: `hero.attr_raised`, a small bright cue. It is listed
   here, though it is no part of a fight, so that every sound of a hero's
@@ -868,8 +885,17 @@ where none is given, Sound's defaults hold.
   sounds by its importance (`hero.fall`, Critical, by 10 dB at the starting
   depths; each Interface Tell by the Tell depth), and no Interface sound is
   ever lowered.
-- No sound here is bent by a slowed world (Sound's rule 8), except a running
-  wind-up sound, which keeps pace with the world (rules 11 and 48).
+- **`follows_world_speed`** (Sound's rule 2) is yes on the four wind-up
+  names, `act.<look>.windup`, `act.crest`, `<kind>.<act>.windup` and
+  `tell.crest`, and no on every other name here. No sound here is bent by a
+  slowed world (Sound's rule 8), except these, which keep pace with the
+  world so a crest lands on its release (rules 11 and 48).
+- **The heroes' voice lines state the interface clock.** The definitions
+  `voice.<set>.hurt`, `voice.<set>.fall` and `voice.<set>.rise` name the
+  interface clock in place of their group's world clock, as Sound's rule 2
+  allows. So the last hero's fall line is heard through the start of Defeat
+  (rule 36), and a rise line asked for while a menu is open is lawful (rule
+  37). Every other sound in the Voices group stays on the world clock.
 - Nothing in the game waits for any of these to end.
 
 #### Limits, options and time
@@ -1102,9 +1128,9 @@ Three joins need saying plainly.
   (rule 8). A sound lowers others by its importance wherever it is played,
   the Interface group included (Sound's rule 19), so the plate's cues stay
   in Interface and still lower the fight's noise when they are Tell or
-  above. The Interface group has `interface_voices`, 4, of its own; four
-  heroes ready in one frame with a band cue and a condition cue would want
-  six. This document asks Sound for 6 (Open Questions).
+  above. The Interface group has `interface_voices`, 6, of its own (raised
+  from 4 at this document's request), enough for four heroes ready in one
+  frame with a band cue and a condition cue (Open Questions).
 
 ## Formulas
 
@@ -1167,6 +1193,18 @@ The slot offset formula is defined as:
 Boundaries worked: three heroes: −0.3, 0 and 0.3. One hero: 0. The sign of
 `slot_offset` is also "the side of the hero who was struck" in rule 29: a
 hero at 0 puts a mark on both sides.
+
+A drawn arrow (rule 15) starts `slot_offset` to the side of the true path
+and `shot_drop` below it, and is brought onto the path in a straight blend:
+
+`join_share = max(0, 1 − flown / shot_join)`
+
+where `flown` (0 m and up) is how far Hits has moved the shot from its start
+and `shot_join` is 3.0 m (1.0 to 6.0 m). The arrow is drawn at the true
+position plus `join_share` times both offsets. Example: slot 1 of four, at
+1.5 m flown, the arrow is 0.225 m left of and 0.125 m below the true path;
+at 3.0 m and beyond it is on the path. A shot that ends before 3.0 m is
+drawn at its true end in its last frame, whatever `join_share` is.
 
 ### 3. Where an edge mark stands
 
@@ -1443,6 +1481,10 @@ least 4 pixels at the far end of fighting distance.
   with no sound.
 - **If the thing a spent shot stuck in moves or is removed** (a door, a
   crate): the shot is removed with it.
+- **If a shot strikes something before it has flown `shot_join`** (a
+  creature at arm's length, a wall at the party's back): in its last frame
+  it is drawn at its true end, not at its blended place, so it sticks or
+  breaks where Hits says it struck (rule 15, formula 2).
 - **If a hero's act is released while the world is slowed**: its wind-up
   sound was slowed with the world and crests on the release (rule 11); the
   release sound plays at its own speed; the arc runs on the world clock, so
@@ -1573,9 +1615,10 @@ least 4 pixels at the far end of fighting distance.
 | 32 Hero menus | It depends on this | Soft. A hero's page shows that hero's lines of the account |
 | 42 Accessibility options | It depends on this | Hard. It builds on the four options, the caption keys and the rule that every Tell has a visible equal |
 
-The systems index lists 8, 9, 13, 30 and 36 for this system, and 42 as
-depending on it. This document finds eight more: 1, 2, 6, 7, 10, 12, 28 and
-29. The index's own question, whether this system depends on Input for
+The index lists these (row 31): 8, 9, 13, 30 and 36, which it gave first;
+the eight this document found, 7, 10, 12 and 29, and 1, 2, 6 and 28 as
+soft; and 4 Period rendering, when it is designed. Row 42 lists this
+system. The index's own question, whether this system depends on Input for
 vibration and on Game flow for slowing, is answered yes to both, softly.
 
 Both directions are stated. Hero actions, Hits, Conditions, Creature
@@ -1584,8 +1627,9 @@ Sound, the HUD and Interface foundation each name this system in their own
 documents; where one asked a question of it, the answer is marked there
 with this document's rule. Settings, Period rendering, Spells and schools,
 Hero menus and Accessibility options are not designed yet; what this
-document needs of each is in the Interactions table and is recorded in the
-index for when each is written.
+document needs of each is in the Interactions table. Of the three that
+depend on this system, row 42 of the index lists it; rows 11 and 32 do not
+yet, and are left to the next mapping pass.
 
 ## Tuning Knobs
 
@@ -1609,6 +1653,7 @@ in data, none in code.
 | `trace_time` | 0.15 s | 0.08–0.15 s | Not allowed: Creature behaviour caps a trace at 150 ms | Under 0.08 s a reach cannot be learned from it |
 | `fan_cards` | 5 | 3–7 | Dust hides the creature's open pose | The fan does not read as an edge |
 | `shot_drop` | 0.25 m | 0.1–0.5 m | Arrows seem to come from the knees | Arrows start in the middle of the picture and hide their target |
+| `shot_join` | 3.0 m | 1.0–6.0 m | The drawn arrow stays off its true path for longer, and a near miss close by can be read wrongly | The arrow swerves visibly onto the path just after it leaves the hero's side |
 | `stuck_time`, `stuck_max` | 20 s, 12 | 5–60 s, 4–24 | A battlefield bristling with arrows; cost | Spent shots blink out as they land |
 | `ring_pieces` | 12 | 8–20 | Reads as a drawn circle | The radius cannot be judged |
 | `ring_drop` | 3 m | 1–6 m | The ring drops far below a ledge and misleads | Over broken ground the ring keeps jumping into the air |
@@ -1727,7 +1772,7 @@ one place, in the order of weight (rule 8).
 | A blow lands on a creature | Flinch (12); pieces of its stuff by quality | The hit sound and the stuff's sound | Medium |
 | A blow is turned by armour | Sparks and grit; no flinch | A hard knock | Medium |
 | A blow has no effect | A flat pale puff that drops | One hollow note | Medium |
-| A whiff | The arc or the shot, and nothing after | The sound of cut air | Medium |
+| A whiff | The arc, and nothing after; a spent shot sticks or breaks where it struck | The sound of cut air for a reach or a burst; a spent shot plays only its `shot.spent.*` sound | Medium |
 | A creature releases | Its release pose (12); the fan of dust, the stone, or the ring of dust | Its release sound, or its whiff | Medium |
 | A creature reels, is hurt, is failing, dies | Its poses and its fall (12, 13) | Its own sounds; the heavy fall from rank 3 | Medium |
 | A kill that mattered | The roster's fall; the world slows | The death sound | Medium |
@@ -2049,7 +2094,9 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   of fire that fill the ring.
 - [ ] **AC-26** (rule 17, Integration) **GIVEN** `hew` released at nothing
   **WHEN** Hits announces the whiff **THEN** `act.whiff.heavy` is asked
-  for, no hit sound is, and the arc was drawn.
+  for, no hit sound is, and the arc was drawn. **GIVEN** `loose` released
+  and its arrow spent against a wall **WHEN** Hits announces the whiff
+  **THEN** `shot.spent.arrow` is asked for and no `act.whiff.*` sound is.
 - [ ] **AC-27** (rule 18, Integration) **GIVEN** `kindle` fizzles **WHEN**
   it is released **THEN** `act.fizzle` is asked for at slot 4, the ring
   pieces lie grey for `piece_life`, no burst is drawn and the bright count
@@ -2061,7 +2108,9 @@ caught and read. **Visual** and **UI** need a retained screenshot in
 - [ ] **AC-29** (rule 20, Integration) **GIVEN** `stand_over` held for its
   1.5 s with one blow taken on it **WHEN** the sounds asked for are listed
   **THEN** they are the wind-up, the set, `ward.blow` once and
-  `ward.lower`, with no loop; and the blow's edge mark is hollow.
+  `ward.lower`, with no loop; and the blow's edge mark is hollow although
+  the covering hero lost at least 1 health (rule 29: hollow means taken on
+  the shield or turned by armour, not that no health was lost).
 - [ ] **AC-30** (rule 22, Integration) **GIVEN** the hero who is up
   changes, a press is refused and a hold steps down **WHEN** this system's
   requests are listed **THEN** there are none.
@@ -2291,8 +2340,29 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   sounds switched off but its requests to slow still made **WHEN** Hits'
   record of every blow is compared **THEN** the two records are the same,
   blow for blow, at the same world times.
+- [ ] **AC-79** (rule 15, formula 2, Logic) **GIVEN** `shot_join` 3.0 m,
+  `shot_drop` 0.25 m and an arrow loosed by the hero in slot 1 of four
+  **WHEN** the shot has flown 0, 1.5, 3.0 and 10 m **THEN** the arrow is
+  drawn 0.45 m left of and 0.25 m below the true position; 0.225 m left and
+  0.125 m below; on the true position; and on the true position. **GIVEN**
+  an arrow spent against a wall 1.2 m away **WHEN** its last frame is drawn
+  **THEN** it is drawn at the true point where it struck.
+- [ ] **AC-80** (rules 31, 36 and 46, Integration) **GIVEN** the combat room
+  with one hero standing **WHEN** a blow puts that hero Down and Game
+  flow's stand-in Defeat (its rule 11b) begins in the next frame **THEN**
+  that hero's `voice.<set>.fall` line is heard in full, from start to end,
+  while the world clock is stopped, and is not held. Evidence: the logged
+  place of the line each frame.
+- [ ] **AC-81** (rule 46, Logic) **GIVEN** the sound definitions of this
+  document **WHEN** they are read **THEN** `follows_world_speed` is yes on
+  every `act.<look>.windup`, on `act.crest`, on every `<kind>.<act>.windup`
+  and on `tell.crest`, and no on every other name; and every
+  `voice.<set>.hurt`, `voice.<set>.fall` and `voice.<set>.rise` states the
+  interface clock. **GIVEN** a menu open over a stopped world **WHEN** a
+  hero is raised from it **THEN** `hero.rise` and the rise line are both
+  asked for and neither is refused.
 
-**What the `qa-lead` lens found.** Sixty-seven of the criteria can be
+**What the `qa-lead` lens found.** Seventy of the criteria can be
 automated, because this system only answers announcements: a test plays
 one in and reads what was asked for. That needs four things to be caught
 in tests: requests to Sound, to Game flow and to Input, and the list of
@@ -2322,7 +2392,7 @@ without asking, as the owner's standing instruction allows.
 | No arc, piece, card, ring or edge mark of this document has been drawn or built. Do thrown pieces and hard-edged cards look like a 1999 showpiece, or like too little? | `art-director` | The combat room's first creature; sooner in a look-test pass if one is made | Open |
 | About 150 recordings for four heroes and four kinds (Visual/Audio Requirements). Is that the right size for the first build, and which can be shared or left for later? | `audio-director`, `producer` | Before `/team-audio` plans the first recordings | Open |
 | Can a wind-up's body be made to be cut at any length and still sound like one rising gesture (rule 11)? | `sound-designer` | Before any wind-up is recorded | Open. If not, each act gets its own recording at its own length |
-| The plate's cues are put in the Interface group, which has 4 voices; one frame can want 6 (Interactions). Raise `interface_voices`, or move the cues to Effects? | `audio-director` | Before the sound data is written | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: the cues stay in Interface (they lower others by importance, Sound's rule 19) and Sound is asked to raise `interface_voices` to 6 |
+| The plate's cues are put in the Interface group, which has 4 voices; one frame can want 6 (Interactions). Raise `interface_voices`, or move the cues to Effects? | `audio-director` | Before the sound data is written | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: the cues stay in Interface (they lower others by importance, Sound's rule 19) and Sound is asked to raise `interface_voices` to 6. Answered 2026-12-12: Sound raised `interface_voices` from 4 to 6 at this document's request (its Tuning Knobs and Open Questions) |
 | Is one crest for all heroes and one for all creatures enough, or do the two blur in a crowd? | `sound-designer` | The combat room | Open |
 | Does hearing the open part make every fight too easy to read (rule 39)? | `game-designer` | The combat room | Open |
 | Is `open_slow`, 0.10 s, felt at all? If not it should go | `game-designer` | The combat room | Open |
@@ -2347,4 +2417,10 @@ without asking, as the owner's standing instruction allows.
 | Do slowed moments break rule 2? | Agent team | — | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: They are its one exception: they move events on the wall clock only; AC-02 runs with them Off and AC-78 covers them On |
 | Which side for a blow near straight ahead or behind (formula 3)? | Agent team | — | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: The struck heroes' sides when the bearing is within `ahead_dead` of straight ahead or straight behind, both ends included |
 | How does a crest lowered in pitch keep its peak on the release (rule 11, formula 1; raised by Sound's rule 1a)? | Agent team | — | Decided 2026-12-12 when the cross-document changes were applied, by the agent team; the owner may overrule: It begins `crest_lead / pitch` before the release, and the two crests carry no pitch spread |
+| Which sounds keep pace with a slowed world, and by what field (rule 46)? | Cross-document review | — | Decided 2026-12-12 at the cross-document review (ruling R25); it stands until the owner overrules it: `follows_world_speed` (Sound's rule 2) is yes on `act.<look>.windup`, `act.crest`, `<kind>.<act>.windup` and `tell.crest`, and no elsewhere |
+| What does a hollow edge mark mean (rule 29)? | Cross-document review | — | Decided 2026-12-12 at the cross-document review (ruling R27); it stands until the owner overrules it: taken on the shield, or turned by armour; "and cost no health" is dropped, since outside immunity a landed blow always costs at least 1 (Hits, rule 19) |
+| On which clock are the heroes' voice lines (rules 31, 36, 37, 46)? | Cross-document review | — | Decided 2026-12-12 at the cross-document review (ruling R29); it stands until the owner overrules it: the `voice.<set>.*` definitions state the interface clock, so the last hero's fall line is heard in full as Defeat begins and a rise line asked for under a menu is lawful |
+| How does the drawn arrow meet the true path (rule 15, formula 2)? | Cross-document review | — | Decided 2026-12-12 at the cross-document review (ruling R33); it stands until the owner overrules it: it leaves from the hero's side and is blended in a straight line onto the true path over the first `shot_join`, 3.0 m, of flight; a shot that ends sooner is drawn at its true end in its last frame |
+| Does a spent shot play the whiff cue (rule 17)? | Cross-document review | — | Decided 2026-12-12 at the cross-document review (ruling R34); it stands until the owner overrules it: no; the whiff cue is for a reach or a burst that met nothing, and a spent shot plays only `shot.spent.*` |
+| What follows the last hero's fall in the combat room (rule 36)? | Cross-document review | — | Decided 2026-12-12 at the cross-document review (ruling R36); it stands until the owner overrules it: Game flow's stand-in Defeat (its rule 11b), until 15 Rest shrines, defeat and return adds its own |
 | Smaller points (rules 29, 30, 32, 46, 48; formula 8) | Agent team | — | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: `edge_max` counts both sides; a shielded blow from behind still adds `party.blow.behind`; the kick yaws for a flank blow and pitches near ahead or behind; per-hero limits are kept by this system before it asks; a villain's death is not a slowed case; falls are outside the slowed-share bound |

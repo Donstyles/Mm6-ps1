@@ -650,13 +650,14 @@ the tag is gone in that frame.
   `mark_size`, heaviest first, at most `marks_shown`, 2, and the tally for
   more, exactly as on a hero's plate (rule 27). While the creature is
   steadied it also carries a small "steadied" pin. A creature that bears
-  nothing shows no mark. System 31 asked for this (its rule 42, tested by
-  its AC-60 and AC-61), because nothing is drawn on or over a creature and
+  nothing shows no mark. System 31 asked for this (its rule 42; tested here
+  by AC-71), because nothing is drawn on or over a creature and
   Conditions had asked for marks above it. The marks stand inside
   `read_w_max`; a name too long to leave them room is fitted by rule 31.
   The read is therefore words first, then condition marks; Creature roster
   and threat reading's rule 18 and UI row are amended to say the same.
-- If a read carries no standing, the tag shows the name alone.
+- If a read carries no standing, the tag shows the name, and the hurt word
+  if there is one (Creature roster and threat reading, rule 18).
 - The HUD adds no time of its own. How long a look takes to bring the tag,
   and how long it lingers, are that system's `read_time` and `read_linger`.
 
@@ -767,8 +768,20 @@ marks that stand for sounds. None is given here.
 
 **38. Sound.** The HUD plays only Interface sounds, through the kit: the
 refusal cue, the softer refusal, the cue for a message shown, and a soft
-tick when who is up changes by a step or a pick. The read, the say line's
-prompt and the marks make no sound.
+tick when who is up changes. The read, the say line's prompt and the marks
+make no sound.
+
+- **The tick.** It plays on every change of who is up: a step, a pick, and
+  the automatic change after an act (Hero actions, rule 5). It plays at the
+  new hero's slot, so the ear knows whose press is next without looking at
+  the plates, and under the limits the tick already has (its definition's
+  `max_instances` and `min_gap`, Sound playback and mix's rule 16).
+- **`up_cue_auto`**, On at the start, Off allowed, is a value of the HUD's
+  data, not a player's option. Off, the automatic change after an act makes
+  no tick, and a step or a pick still does. It lets the combat room compare
+  the two.
+- Combat presentation and feedback's rule 22 stands: the cue is the HUD's,
+  and that system makes nothing for a change of who is up.
 
 Every sound of a hero's state (ready, break, hurt, the bands, down, raised)
 is 31's, and each has a shape on a plate as its visible equal, as Sound
@@ -892,8 +905,9 @@ out afresh every frame from what its owner says.
 ### Interactions with Other Systems
 
 The HUD takes from many systems and gives almost nothing back. "Rule" is
-the rule above that the join rests on. Systems marked * are not listed
-against this one in the systems index today (see Dependencies).
+the rule above that the join rests on. Systems marked * were not listed
+against this one in the systems index when this document was written; the
+index lists them now (see Dependencies).
 
 | System | Sends in | Takes out | Rule |
 |--------|----------|-----------|------|
@@ -1268,8 +1282,15 @@ eye at 720 lines.
 - **If the game becomes Staged while a reason or the read is showing**: both
   are dropped. When the HUD is whole again the read returns only if Creature
   roster and threat reading still has one up.
-- **If the party is down**: four plates show Down. What happens next is 15's
-  mode, which is Staged, so the HUD is then put away.
+- **If the party is down**: four plates show Down. What happens next is the
+  Defeat mode, which is Staged, so the HUD is then put away (rule 7). In the
+  combat room it is Game flow's stand-in Defeat (its rule 11b), which
+  offers "Try again" and "Quit"; after it, the Defeat of 15 Rest shrines,
+  defeat and return, which replaces the stand-in when it is written.
+- **If who is up changes twice in one frame** (an act passes it on by
+  itself and the player steps or picks in the same frame): the tick is
+  asked for once, at the slot of the hero who is up at the end of the
+  frame (rule 38).
 - **If the screen is taller than 16:9**: every piece keeps its distance from
   its own edge or corner, so the open view grows and the clear middle is
   further from every piece.
@@ -1301,7 +1322,7 @@ eye at 720 lines.
 | 8 Hero actions | This depends on it | Hard. Every hand's state and progress, who is up, refusals, cover. It takes a pick by slot back |
 | 10 Conditions | This depends on it | Hard. The marks, the faces and the barred mark |
 | 29 Interface foundation | This depends on it | Hard. The kit, the frames, units, text, button pictures, message lines, the pointer, cues, motion. This document adds two things to its kit |
-| 9 Hits, damage and defence * | Both | This depends on it, hard, for rules 16 and 17: which hero a blow fell on, how cleanly, and a stagger. It depends on this, hard, on rules 16 and 17 for the account of which hero a blow fell on: the plate is where that is shown. Not in the index's list for 30 today |
+| 9 Hits, damage and defence * | Both | This depends on it, hard, for rules 16 and 17: which hero a blow fell on, how cleanly, and a stagger. It depends on this, hard, on rules 16 and 17 for the account of which hero a blow fell on: the plate is where that is shown. The index lists it (row 30) |
 | 13 Creature roster and threat reading * | This depends on it | Hard for rule 30: the read. That document already names 30 as the system that shows it |
 | 12 Creature behaviour * | This depends on it | Soft. May read what that document's rule 39 offers about a creature |
 | 6 Game flow * | This depends on it | Hard. The level and base mode decide what shows; the interface clock times it |
@@ -1316,11 +1337,11 @@ eye at 720 lines.
 | 42 Accessibility options * | It depends on this | Soft. It must ask for a place for captions and sound marks under rule 36 |
 | 2 Party movement and camera * | Neither | The aim mark stands where that system's view line passes. Nothing is exchanged |
 
-Both directions are stated. The systems index lists 30 as depending on 7,
-8, 10 and 29, and lists 31, 33 and 41 as depending on 30. This document
-finds eight more on the way in (1, 5, 6, 9, 12, 13, 28, 36) and two more on
-the way out (32, 42). They are recorded in the index's checklist for the
-next mapping pass and its dependency columns are not edited here.
+Both directions are stated. The index lists these (row 30): 7, 8, 10 and
+29, which it gave first, and the eight this document found on the way in
+(6, 9 and 13 hard; 1, 5, 12, 28 and 36 soft). Rows 31, 33 and 41 list 30,
+and so do rows 32 and 42, the two this document found on the way out, as
+soft.
 
 The documents on the other side say the same: Heroes and party, Hero
 actions, Hits, damage and defence, Conditions, and Creature roster and
@@ -1366,6 +1387,7 @@ is written into code. All are *starting figures*.
 | `clear_w`, `clear_h` | 240, 96 | 200–320, 60–140 | Larger than the pieces can keep out of | The promise is worth little |
 | `lasting_cover_max` | 0.15 | 0.13–0.20 | The picture is no longer the subject | Today's pieces would not pass |
 | `hud_frame_ms` | 0.5 ms | 0.25–1.0 ms | The HUD eats the frame | Cannot be met |
+| `up_cue_auto` | On | On or Off | On: the tick sounds after nearly every act, and the ear may tire of it in a long fight | Off: the automatic change of who is up is silent, and a player who does not watch the plates cannot tell whose press is next (rule 38) |
 
 **What must hold between them.** Checked when the data is loaded; data that
 breaks one is refused, the starting values are used, and the fault is
@@ -1454,7 +1476,7 @@ drawing of each piece is the UX spec's and then the art's.
 | An act is broken | The notched lozenge, its brass where it stopped, and studs; a message names hero, act and cause | 31's break cue; the kit's message cue | Highest |
 | A hero is ready | The lozenge is whole and solid in that frame | 31's ready cue for that slot | High |
 | A hero is barred or freed | The strap lies across the seat, or is gone | Conditions' and 31's | High |
-| Who is up changes | The yoke is on the new plate and that plate's brass is brighter | A soft tick if the player stepped or picked. Nothing if it changed because a hero acted | High to see, low to hear |
+| Who is up changes | The yoke is on the new plate and that plate's brass is brighter | A soft tick at the new hero's slot on every change: a step, a pick, or the automatic change after an act. With `up_cue_auto` Off, nothing for the automatic change | High to see, medium to hear |
 | A hero begins or ends cover | The shield sign stands in the yoke's place, or is gone | 31's | High |
 | A press is refused | The reason on the say line; the plate concerned jolts once | The kit's refusal cue; the softer one for `nobody_ready` | Medium |
 | A condition is laid on a hero | Its mark in the marks row, with pips and a full clock; a message. The face changes if Conditions says so | Conditions' and 31's; the kit's message cue | High |
@@ -1484,7 +1506,7 @@ is not also seen.
 | Slips and the tag | 1 vellum slip that stretches to its words; 1 tag for the read | Torn or cut edges, never a rounded rectangle |
 | The aim mark | 1 | Bright brass with its own shadow, so it reads on sky and on shade |
 | Corner keys | 3 marks on the kit's key tile: the party's book, the map, the system menu | The tile and tag are the kit's |
-| Interface sounds | 2 of the HUD's own: the step tick, the softer refusal | Interface group. The rest are the kit's or 31's |
+| Interface sounds | 2 of the HUD's own: the tick for who is up, the softer refusal | Interface group. The rest are the kit's or 31's |
 
 > **📌 Asset Spec** — Visual/Audio requirements are defined. After the art
 > bible is approved, run `/asset-spec system:hud` to produce per-asset
@@ -1952,8 +1974,8 @@ a criterion says otherwise.
   when the panel closes.
 - [ ] **AC-62** (rule 38, Integration) **GIVEN** a recorded fight **WHEN**
   every sound the HUD asked for is listed **THEN** each is in the
-  Interface group; a step or a pick asked for the tick; and a change of
-  who is up caused by an act asked for none.
+  Interface group; and a step, a pick and a change of who is up caused by
+  an act each asked for the tick, at the new hero's slot.
 - [ ] **AC-63** (rule 39, UI) **GIVEN** the options screen **WHEN** the
   interface options are read **THEN** `aim_mark` is there with two values
   and "When aiming" chosen, and there is no option to scale, fade or hide
@@ -1987,10 +2009,24 @@ a criterion says otherwise.
   **GIVEN** the combat room on the reference machine **WHEN** the HUD's work
   is measured over a fight of one minute **THEN** no frame's is above
   `hud_frame_ms`, 0.5 ms.
+- [ ] **AC-71** (rule 30, Integration) **GIVEN** a read of a creature that
+  bears three conditions and is steadied **WHEN** the tag shows **THEN**
+  after the words it carries the two heaviest conditions' marks at
+  `mark_size`, the tally for the third and the "steadied" pin, all inside
+  `read_w_max`; **GIVEN** a read of a creature that bears none **THEN** the
+  tag carries no mark. **GIVEN** a read that carries no standing, of a
+  creature that is Hurt **WHEN** the tag shows **THEN** it shows the name
+  and the hurt word; of one that is not hurt, the name alone.
+- [ ] **AC-72** (rule 38, Integration) **GIVEN** `up_cue_auto` On **WHEN**
+  Corm, who is up, releases an act and who is up passes by itself to
+  Wenna in slot 3 **THEN** the tick is asked for once, at slot 3, in the
+  frame of the change. **GIVEN** `up_cue_auto` Off **WHEN** the same
+  happens **THEN** no tick is asked for; **WHEN** the player then steps to
+  the next hero **THEN** the tick is asked for at that hero's slot.
 
 **What the `qa-lead` lens found**
 
-- Forty-six of the criteria can be automated, because the HUD reads everything
+- Forty-eight of the criteria can be automated, because the HUD reads everything
   from other systems and those can be stood in for. The tests need a way
   to ask the HUD what it drew: each piece's rectangle, look and level in a
   frame. That is rule 40's naming and must be built with the HUD, not
@@ -2042,6 +2078,9 @@ without asking, on the standing instruction to decide and write it down.
 | Should the plates show in Defeat, so the four Down faces are the last thing seen? | 15 Rest shrines, defeat and return | When 15 is designed | Open. Rule 7 lets a mode ask |
 | The refusal sentences and the interaction prompts must fit `reason_chars`, 35 characters, in English (formula 7) | The writer | When the `act.` table is written | Open |
 | A permanent rise of an attribute is the reward Pillar 3 is built on, and here it is one passing line among lines about poison (rule 29). Should the hero's plate carry a sign until the hero sheet is next opened? | 23 Placed rewards and loot, with the owner | When 23 is designed | Open |
+| A read with no standing (rule 30) | Cross-document review | — | Decided 2026-12-12 at the cross-document review (ruling R32); it stands until the owner overrules it: the tag shows the name, and the hurt word if there is one, as Creature roster and threat reading's rule 18 says |
+| Who is up is heard (rule 38) | Cross-document review | — | Decided 2026-12-12 at the cross-document review (ruling R38); it stands until the owner overrules it: the tick plays on every change of who is up, the automatic change after an act included, at the new hero's slot; `up_cue_auto` (On; Off allowed) lets the combat room turn the automatic one off. Combat presentation and feedback's rule 22 is unchanged |
+| What follows the party's fall in the combat room (Edge Cases) | Cross-document review | — | Decided 2026-12-12 at the cross-document review (ruling R36); it stands until the owner overrules it: Game flow's stand-in Defeat (its rule 11b), until 15 Rest shrines, defeat and return adds its own |
 | The plate's layout (rule 9a): every part placed on the 74 by 76 board; to fit, the portrait's picture is 38 by 47 (was 48 high), the two marks sit edge to edge, and the tally is a brass bar 2 by 12 at the row's end | The owner, with `ux-designer` | Before `/ux-design` for the HUD | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
 | The yoke stands flush with the plate's right edge, and the bites are 6 wide and 3 deep at x 4–10 and 16–22, so no bite is ever under the yoke (rules 4, 9a, 15) | `ux-designer` | Before `/ux-design` for the HUD | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
 | A raised hero's seat starts at four studs and follows formula 4 over `rise_time`; a raised hero shows no strap (States 3, Edge Cases) | Hero actions, with `ux-designer` | Before `/ux-design` for the HUD | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |

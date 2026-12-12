@@ -1,0 +1,289 @@
+## Cross-GDD Review Report
+Date: 2026-12-12
+GDDs Reviewed: 13 of 13 present
+Not read: none
+Focus: full
+Systems Covered: 1 Input and bindings; 2 Party movement and camera; 6 Game flow; 7 Heroes and party; 8 Hero actions; 9 Hits, damage and defence; 10 Conditions; 12 Creature behaviour; 13 Creature roster and threat reading; 29 Interface foundation; 30 HUD; 31 Combat presentation and feedback; 36 Sound playback and mix
+
+**How this review was run.** The thirteen documents were written and revised in one long
+session, so that session could not review them itself. Three reviewers that had seen none of
+the writing each read the documents, the registry and the rulings R1 to R23
+(`design/gdd/reviews/cross-document-rulings-2026-12-12.md`) and reported separately:
+
+| Reviewer | Checks | Found |
+|---|---|---|
+| Dependencies and references | Dependencies both ways, stale references, who owns each figure and knob, all 355 registry entries against their sources, all 654 numbered cross-references | 4 blocking, 12 warnings |
+| Rules and formulas | Rule contradictions, formulas that feed each other, acceptance criteria that test another document's rule | 2 blocking, 11 warnings |
+| Design and scenarios | Progression loops, attention, dominant strategies, economy, difficulty, pillars, fantasy; five cross-system walkthroughs | 2 blocking, 7 warnings |
+
+Every phase ran and every reviewer returned a written findings file. Two warnings were each
+found by two reviewers (a `think_interval` below `max_world_step`, and the stale reason for a
+slowed moment's length, which is listed below under two headings), so the totals are 8 blocking
+issues and 28 separate warnings.
+
+**Not assessable yet**, because the systems are not written: progression loops, the economy
+beyond a single fight, and difficulty as a curve over the game. These are named here so that
+nobody reads their absence below as a pass.
+
+---
+
+### Consistency Issues
+
+#### Blocking (must resolve before architecture begins)
+
+🔴 "Strike resolved" does not carry what Combat presentation reads from it
+Hits, damage and defence (rule 26) sends each hit's receiver, quality, harm and outcome, with
+the shape, the kind and the source. Combat presentation and feedback (rules 25, 26, 28 and 38)
+expects the place of each blow and the reason of a fall. A fall and a trap are both sourceless
+direct strikes, so a listener cannot tell them apart. Hits must add the point of impact and the
+reason word.
+
+🔴 Sound's wind-up exception has no data to act on
+Sound playback and mix (rule 8) lets a wind-up sound follow world speed, "by what the sound
+belongs to, not its importance". No field in a sound definition says what a sound belongs to,
+and Combat presentation's list of definitions sets none. Sound must add a field and Combat
+presentation must set it.
+
+🔴 Heroes and party denies a dependency that Input, the index and its own table record
+Heroes and party says Input and bindings neither depends on it nor is depended on by it. Input
+and bindings depends on it softly (one `hero_pick` action for each party slot), the index says
+so, and Heroes and party's own Cross-References lists it.
+
+🔴 Hits does not name the HUD's hard dependency on it
+The HUD depends hard on Hits for which hero a blow fell on. Hits lists the HUD only as
+something Hits depends on.
+
+🔴 Sound gives Combat presentation's count of sounds as 131; the owner of the figure says 142
+A stale figure in a document that does not own it.
+
+🔴 Combat presentation still gives `interface_voices` as 4; its owner, Sound, set it to 6
+A stale figure in a document that does not own it.
+
+#### Warnings (should resolve, but won't block)
+
+⚠️  Hits refuses a strike that Creature behaviour requires
+Hits' rule 27 refuses a striker "already down or dead when it issues a strike". Under the
+same-frame order (R18) a creature killed by a hero's release in the frame its own tell ends is
+dead when it issues, and Creature behaviour's rule 3 says it still strikes.
+
+⚠️  The hollow edge mark means "cost no health", which no blow on a hero can be
+Combat presentation's rule 29 against Hits' rule 19 (the least harm is 1) and Hero actions'
+rule 23 (cover takes nothing off the blow).
+
+⚠️  Sound counts gaps "at real speed", a fourth way of measuring time
+Game flow's rule 5 allows three clocks and no other measure.
+
+⚠️  Heroes' voice lines are on the world clock, so two lawful moments lose them
+The last hero's fall line is cut when Defeat begins, and a rise line asked for from a menu is
+refused as a fault.
+
+⚠️  Game flow still states the wording that ruling R22 withdrew
+
+⚠️  Who erases on the controller's letter board is not decided
+`delete` has a controller binding that can never fire; the board erases with `secondary`; a
+board opened from a conversation has no context that takes either.
+
+⚠️  Conditions' Visual/Audio rows contradict the HUD and Combat presentation
+A hollow shape on `no_acts`, marks that jolt or step, the laying cue on renewal, and a 1 s loop
+against a 1.5 s period.
+
+⚠️  A read with no standing: the HUD shows the name alone, the roster says name and hurt state
+
+⚠️  The arrow is drawn off its true path, and nothing says how it joins it
+
+⚠️  A spent arrow plays the whiff cue as well as its own
+
+⚠️  A `think_interval` below `max_world_step` is answered two ways
+Creature behaviour holds the value; Game flow's knob note lowers the step. (Found by two
+reviewers.)
+
+⚠️  Two-way pairs recorded one way
+Game flow and Interface foundation each record only the hard half of their pair with Input and
+bindings.
+
+⚠️  Game flow calls the Creature roster's dependency "Narrow"; the roster and the index call it hard
+
+⚠️  Heroes and party says it depends on no system, and lists one (29, softly)
+
+⚠️  Six statements that another document "does not yet" name this one are no longer true
+
+⚠️  Twelve documents describe the systems index as it was before it was updated
+
+⚠️  Index rows of systems not yet written lag what the written documents say about them
+Twenty dependencies, most marked "would" or "proposed" by their documents.
+
+⚠️  The HUD cites two Combat presentation criteria that do not test its read marks
+
+⚠️  Conditions names system 26 "Save and persistence"; the index calls it "World state and object identity"
+
+⚠️  Hits still says "Sounds are not bent", against ruling R20
+
+⚠️  The reasons given for the length of a slowed moment describe moments that no longer exist
+Game flow and Sound speak of a twentieth to a tenth of a second; Combat presentation's rule 48
+sets 0.10, 0.30 and 0.40 s.
+
+⚠️  The registry's `referenced_by` lists are incomplete, one note cites the wrong formula, and three documents cite a registry label as if it were a document's own name
+
+---
+
+### Game Design Issues
+
+#### Blocking
+
+🔴 Two documents promise a raise in the middle of a fight that the act rules forbid
+Heroes and party's Player Fantasy ("spend another hero's act on raising them") and Conditions'
+rule 18 assume a fallen hero can be raised during a fight. Hero actions closes an act's effects
+at strike and cover, and no written system can add health. In the combat room a hero who goes
+Down stays Down. Decide whether the combat room tests raising, and give it a way if it does.
+
+#### Warnings
+
+⚠️  Who acts next is not heard
+The concept's go or no-go asks testers to play "without watching the hero plates". After each
+act who is up moves on by itself with no sound, picks are not bound on the controller, and the
+four acts take 1.36 to 2.9 s, so the order keeps changing. Only a mark on a plate shows which
+act the next press starts. Give the automatic change a cue at the new hero's slot.
+
+⚠️  Pressing at once beats waiting against the Mossback, on the documents' own figures
+The hew's jolt of 70 beats its footing of 60, so it reels open and dies in about 5 to 7 s after
+one or two blows. Rank 3 says "its blows must be answered".
+
+⚠️  Backing away and shooting is free against every kind slower than the party
+Sideways and backward movement is fast, shots do not slow the feet and never whiff, and every
+rank 4 and 5 kind is slower than the party by rule. One hero's whole mana pool (176 harm) is
+more than a Mossback's health (160).
+
+**Attention at the busiest moment the rules allow:** four tracks are actively managed at once
+(movement, reading tells, sequencing the four hands, aim), which is at the limit of three to
+four, and each has several things in it. The documents' own limit of "at most two creatures to
+watch at once" holds for tells; stones in flight are outside it, which Creature behaviour
+accepts.
+
+**Difficulty, worked from the registry's first figures:**
+
+| Kind (rank) | The party kills one in | It downs the party, unanswered, in | Fits its rank? |
+|---|---|---|---|
+| Darter (1) | about 1.5 to 3 s | about 70 s | Yes |
+| Slinger (2) | about 5 s | about 90 s | Yes |
+| Mossback (3) | 5 to 7 s | about 40 s | No (second warning above) |
+| Loomer (5) | about 110 s in reach; about 7 minutes from range | about 30 s | In reach yes; from range no (third warning above) |
+
+**Pillars and fantasy:** every Player Fantasy maps to a pillar, and the thirteen describe one
+identity, a commander of four read by eye and ear. No anti-pillar is broken.
+
+---
+
+### Cross-System Scenario Issues
+
+Scenarios walked: 5
+1. A hero's release and a creature's strike in the same world frame
+2. The last hero falls while a notice or a menu is open
+3. A fall off a ledge during a creature's tell, the world then slowed
+4. The controller is lost in the middle of a wind-up
+5. A hero raised while carrying a lasting condition
+
+#### Blockers
+
+🔴 The last hero falls (scenario 2) — Game flow, Heroes and party, Creature behaviour, HUD, Combat presentation
+In the combat room only Boot, Loading, Exploring and Pause exist. Defeat belongs to 15 Rest
+shrines, defeat and return, which is not written, and four documents each pass the question to
+another. After the last hero falls the world runs on with four Down plates and no mode, notice,
+restart or restore. Game flow must give the combat room a stand-in.
+
+#### Warnings
+
+⚠️  Same-frame release (scenario 1) — Hits, Creature behaviour
+A stagger that arrives in the frame a tell ends adds nothing. Whether it still starts
+`stagger_rest` is not said.
+
+⚠️  Same-frame release and the fall (scenarios 1 and 3) — Hits, Party movement, Hero actions, Conditions
+Where a shot in flight and a fall's harm sit in the frame order is not stated.
+
+⚠️  The slowed fall (scenario 3) — Sound, Combat presentation
+Sound's reason for not slowing sounds assumes moments far shorter than the 0.40 s the fall's
+moment lasts.
+
+⚠️  The lost controller (scenario 4) — Game flow, Interface foundation, Input and bindings
+Each gives the "controller lost" notice to another; none says who raises it.
+
+#### Info
+
+ℹ️  A hero raised with a lasting condition (scenario 5) — Conditions, Heroes and party, Hero actions, HUD
+Decided by the four documents. It cannot be reached in the combat room until raising exists
+there (the blocking design issue above), and Fevered is not in the first room.
+
+---
+
+### GDDs Flagged for Revision
+
+| GDD | Reason | Type | Priority |
+|-----|--------|------|----------|
+| hits-damage-and-defence.md | "Strike resolved" lacks the point of impact and the reason; the HUD's dependency is not named | Consistency | Blocking |
+| sound-playback-and-mix.md | No field for the wind-up exception; stale count of 131 | Consistency | Blocking |
+| combat-presentation-and-feedback.md | Sets no wind-up field; stale `interface_voices` 4 | Consistency | Blocking |
+| heroes-and-party.md | Denies Input's dependency; promises a raise nothing can give | Consistency, Design Theory | Blocking |
+| hero-actions.md | No way to raise a fallen hero in the first room | Design Theory | Blocking |
+| game-flow.md | Nothing follows the party's fall in the combat room | Scenario | Blocking |
+| conditions.md | Visual/Audio rows against the HUD and Combat presentation; a wrong system name | Consistency | Warning |
+| input-and-bindings.md | `delete` on the controller | Consistency | Warning |
+| interface-foundation.md | The letter board's erase; stale sentences | Consistency | Warning |
+| hud.md | The read with no standing; a wrong citation; who is up is not heard | Consistency, Design Theory | Warning |
+| creature-behaviour.md | Stale sentences; the late stagger | Consistency, Scenario | Warning |
+| creature-roster-and-threat-reading.md | Stale sentences; two predictions to record | Consistency, Design Theory | Warning |
+| party-movement-and-camera.md | Stale sentences about the index | Consistency | Warning |
+
+---
+
+### Verdict: FAIL
+
+PASS: No blocking issues and no warnings.
+NOT ASSESSED: One or more review phases could not run — named below.
+CONCERNS: Warnings present that should be resolved, but nothing blocking.
+FAIL: One or more blocking issues must be resolved before architecture begins.
+
+This is the verdict on the documents as the three reviewers found them. What was done about it
+the same day is under "After the review" below; that section does not change this verdict. A
+second run on the corrected documents gives the next one.
+
+### If FAIL — required actions before re-running:
+
+1. hits-damage-and-defence.md, rule 26: add the point of impact for each hit and the strike's
+   reason word to "strike resolved".
+2. sound-playback-and-mix.md, rules 2 and 8: add a definition field that marks a sound as
+   following world speed. combat-presentation-and-feedback.md, rule 46: set it on the four
+   wind-up names.
+3. heroes-and-party.md, Dependencies: add the row for 1 Input and bindings and drop the denial.
+4. hits-damage-and-defence.md, Dependencies: name 30 HUD as depending on it, hard.
+5. sound-playback-and-mix.md, Cross-References: 131 becomes 142.
+6. combat-presentation-and-feedback.md, rule 46 area: `interface_voices` is 6.
+7. hero-actions.md and heroes-and-party.md: decide whether the combat room tests raising a
+   fallen hero, and give it a way or withdraw the promise.
+8. game-flow.md, rule 11: say what follows the party's fall in the combat room.
+
+---
+
+## After the review
+
+The coordinating agent ruled on every finding that needed a decision: rulings R24 to R44, in
+`design/gdd/reviews/cross-document-rulings-2026-12-12.md`. The rulings are the agent's, made
+under the owner's instruction to decide and act; the owner may overrule any of them. Applying
+agents then made the changes, each in its own files.
+
+| Blocking issue | Ruling | What was decided |
+|---|---|---|
+| "Strike resolved" lacks the place and the reason | R24 | Each hit carries its point of impact; the announcement carries the reason word |
+| The wind-up exception has no data | R25 | A definition field, `follows_world_speed`, set on the four wind-up names |
+| Heroes and party denies Input's dependency | none needed | The row is added |
+| Hits does not name the HUD | none needed | The pair is recorded both ways |
+| 131 against 142 | none needed | 142, the owner's figure |
+| `interface_voices` 4 against 6 | none needed | 6, the owner's figure |
+| A raise nothing can give | R37 | The combat room tests raising: two draughts an attempt, given from the pause screen by the hero who is up, which restore two fifths of a hero's health and raise a fallen one. The list of an act's effects stays closed at two |
+| Nothing follows the party's fall | R36 | Game flow adds a stand-in Defeat in the combat room: a short hold, then "Try again" or "Quit" |
+
+The warnings were answered by R26 to R35 and R38 to R44 or by plain corrections. Three are
+recorded and left open on purpose, for the combat room to test, with the first knob to turn
+named: pressing at once against the Mossback, backing away and shooting (both R39), and the
+attention count. No figure was changed on paper for them.
+
+**Not yet done when this report was written:** a second run of this review on the corrected
+documents. Until it has run, the verdict above stands.

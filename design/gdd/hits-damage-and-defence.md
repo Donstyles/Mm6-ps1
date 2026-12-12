@@ -467,6 +467,11 @@ receiver's footing, the receiver is **staggered**.
   `stagger_rest` (1.5 s on the world clock). Nothing can be held helpless
   by a rain of light blows: not a creature by the party, and not a hero by a
   pack.
+- The rest runs from every stagger this system announces, whatever the
+  receiver's own system made of it. A stagger that came too late to break
+  anything, such as one in the frame a creature's tell releases (Creature
+  behaviour, rule 3), still starts the rest (decided 2026-12-12 at the
+  cross-document review, ruling R43).
 - A footing above 150 can never be met, since the largest jolt is 100 and
   the largest multiplier 1.5. That is how a creature is made unshakable.
 
@@ -505,7 +510,10 @@ its cause. This system sets what they cost.
   owner's ruling of 2026-12-12: "Fall damage needs to be exponential". A
   drop a little too high stings. A long one kills.
 - The loss is a direct strike of the `bodily` kind that ignores armour and
-  wards and rolls nothing. A fall of 13.8 m or more takes the whole limit:
+  wards and rolls nothing, with the reason `fall`. It is charged in the
+  movement step of the frame in which Party movement and camera announces
+  the landing, after bodies move and shots step (rule 27). A fall of 13.8 m
+  or more takes the whole limit:
   it puts every Standing hero Down whatever their health, and so the party
   (Heroes and party, rule 10).
 - **A return to safe ground** costs by the cause Party movement and camera
@@ -601,11 +609,21 @@ and feedback and Hero menus to say. Nothing about a blow is hidden.
 
 | Told to | What | When |
 |---------|------|------|
-| The system that issued the strike | The list of hits: receiver, quality, harm worked out, harm taken, went down, staggered, pushed, immune. Or that it touched nothing | As the answer to the strike. For a shot, when it resolves or is spent |
-| Everyone who listens | **Strike resolved**: the same list, with the shape, the kind and where the blow came from | After every hit of the strike has been applied |
+| The system that issued the strike | The list of hits: receiver, quality, harm worked out, harm taken, went down, staggered, pushed, immune, and the place where the blow met the receiver's body. Or that it touched nothing | As the answer to the strike. For a shot, when it resolves or is spent |
+| Everyone who listens | **Strike resolved**: the same list, each hit with its place, and with the shape, the kind, the strike's reason word (rule 5, for example `fall`) and where the blow came from | After every hit of the strike has been applied |
 | Everyone who listens | **Whiff**: a reach or a burst that touched nothing; a shot that was spent, and where | At that moment |
 | The owner of a receiver's acts | **Staggered** (rule 21) | After the harm |
 | Party movement and camera, or 12 | A push (rule 22) | After the harm |
+
+The **place** of a hit is the point where the blow met the receiver's
+body: for a shot, where its path met the body; for a reach, the point of
+the body nearest the striker, at the height of the body's middle; for a
+burst, the point of the body nearest the burst's centre; for a direct
+strike, the receiver's middle. The reason word lets a listener tell a fall
+from a trap's direct strike, which are otherwise alike. Both were added
+2026-12-12 at the cross-document review (ruling R24), because Combat
+presentation and feedback draws and sounds a blow at its place and plays
+the hard landing on `fall`.
 
 Each hit also says whether armour **turned** the blow: whether armour took
 off `turned_share` (half) or more of it. It changes nothing in the
@@ -628,16 +646,23 @@ only (`design/gdd/game-flow.md`, rule 5).
 - Inside one world frame the order is: heroes' releases first (Hero
   actions' clocks, releases, holds, recoveries and presses), then
   creatures' strikes, then conditions' ticks, then movement. A creature's
-  tell that ends in a frame releases in that frame. So every strike of a
-  frame is tested before that frame's movement, and a hero's release in the
-  frame a blow staggers that hero or puts them Down still stands: the
-  release began before the blow landed.
-- A strike issued in a frame still resolves if its striker goes down earlier
-  in that same frame. Two fighters who strike each other in the same frame
-  both land. A striker that is already down or dead when it issues a strike
-  is refused.
-- All of this happens before Heroes and party's end-of-frame count of who is
-  still Standing (its rule 10).
+  tell that ends in a frame releases in that frame. So every strike that
+  heroes, creatures and conditions issue in a frame is tested before that
+  frame's movement, and a hero's release in the frame a blow staggers that
+  hero or puts them Down still stands: the release began before the blow
+  landed.
+- The movement step has an order of its own: bodies move; then shots in
+  flight step, and each resolves where its path meets a receiver; then
+  landings are charged (a fall's harm, rule 23). A shot that meets a
+  receiver in a frame therefore resolves after that frame's condition
+  ticks. Decided 2026-12-12 at the cross-document review (ruling R40).
+- A striker that went down or died in an earlier frame is refused. One that
+  went down or died earlier in the same frame, before it issued its strike,
+  still strikes, and the strike resolves. Two fighters who strike each other
+  in the same frame both land. Decided 2026-12-12 at the cross-document
+  review (ruling R26); Creature behaviour's rule 3 says the same.
+- All of this, the movement step included, happens before Heroes and
+  party's end-of-frame count of who is still Standing (its rule 10).
 
 **28. What is saved.** Nothing. Stats are rebuilt by Heroes and party. A
 shot in flight is not saved: a loaded world has none. The source of chance
@@ -722,8 +747,8 @@ The steps of one strike, in order:
 | 11 Spells and schools | Strikes made by spells; new kinds of harm | The answer; a ward stat for each new kind | 5, 18 |
 | 22 Items, equipment and inventory | Modifiers on this system's stats; a weapon's strike data (through 8) | Nothing. It takes over from the starting kit | 24 |
 | 3 World structure and area loading | "The party has left the area" | Nothing | 29 |
-| 30 HUD | Nothing | "Strike resolved": which hero a blow fell on and where it came from | 14, 26 |
-| 31 Combat presentation and feedback | Nothing | "Strike resolved", "whiff", the accounts | 25, 26 |
+| 30 HUD | Nothing | "Strike resolved": which hero a blow fell on, how cleanly, and where it came from; "staggered" for a hero | 14, 21, 26 |
+| 31 Combat presentation and feedback | Nothing | "Strike resolved", with each hit's place and the strike's reason word; "whiff"; the accounts | 25, 26 |
 | 15 Rest shrines, defeat and return | Nothing directly. It hears "party down" from 7 | Nothing | 20 |
 
 Checked against the written documents: Heroes and party's rule 8 asks for
@@ -1136,10 +1161,12 @@ formulas above as written in this file.
 - **If a strike is issued while the world is not Running**: it is refused
   and reported as a fault of the issuing system. It is not kept for later
   (Game flow, rule 14).
-- **If a strike is issued by a hero who is already Down or a creature that
-  is already dead**: it is refused. If the striker goes down earlier in the
-  same frame in which it issued the strike, the strike still resolves
-  (rule 27).
+- **If a strike is issued by a hero who went Down, or a creature that died,
+  in an earlier frame**: it is refused. If the striker went down or died
+  earlier in the same frame, before it issued the strike, it still strikes
+  and the strike resolves (rule 27). So a creature killed by a hero's
+  release in the frame its tell ends still lands its blow (Creature
+  behaviour, rule 3).
 - **If two receivers strike each other in the same frame and each blow
   would put the other down**: both land and both go down.
 - **If a strike touches nothing**: the issuing system is answered "touched
@@ -1321,23 +1348,24 @@ formulas above as written in this file.
 "Hard" means the system cannot work without the other. "Soft" means it works
 without, but is better with.
 
-The systems index gives this system one dependency:
+The systems index lists five dependencies for this system (row 9): 7, 2, 6
+and 30, and 3 softly. The first is in this table:
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
 | 7 Heroes and party | This depends on it | Hard. Reads attributes as edge, who is Standing and the health limit; adds six stats and the starting kit's modifiers; changes health only through "change health". Heroes and party's document lists this system: "Hard. Changes health; reads attributes as edge; reads who is Standing." |
 
-Three more came out of this design and are not in the index. It is amended
-with this document:
+Three more came out of this design, and the index now lists them (row 9):
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
 | 2 Party movement and camera | This depends on it | Hard. The party's body is what a strike touches; its facing aims the party's own blows; a push goes through its rule 15; its landing and return announcements set off rule 23. Its document lists this system as "Soft. Hears the landing and the return to safe ground and decides what they cost. Sends pushes." Seen from here it is hard: without a body and a facing no blow can find the party. That line is amended with this document. |
-| 6 Game flow | This depends on it | Hard. Shots fly on the world clock, `stagger_rest` is measured on it, and no strike resolves unless the world is Running. Game flow's document did not list world systems singly; it says each one's document "must say that it measures time by the world clock". Rule 27 says so, and a line for this system was added to Game flow's document with this one. |
-| 30 HUD (`design/gdd/hud.md`) | This depends on it | Hard. Rule 14's choice of hero is chance, and it is readable only because the HUD shows which hero a blow fell on, how cleanly, and a stagger (its rules 16 and 17). Without that the player cannot tell who was hit. Its document lists this system as hard for those rules, from its side. |
+| 6 Game flow | This depends on it | Hard. Shots fly on the world clock, `stagger_rest` is measured on it, and no strike resolves unless the world is Running. Game flow's document lists this system singly, as depending on it, hard, by this document (its Dependencies), and rule 27 here says that this system keeps time on the world clock only. |
+| 30 HUD (`design/gdd/hud.md`) | Each depends on the other | This depends on it, hard: rule 14's choice of hero is chance, and it is readable only because the HUD shows which hero a blow fell on, how cleanly, and a stagger (its rules 16 and 17). Without that the player cannot tell who was hit. It depends on this, hard: for its rules 16 and 17 it reads "strike resolved" and "staggered" for which hero a blow fell on, how cleanly, and a stagger (rules 14, 21 and 26 here). Its document gives the same two halves. The index lists both (rows 9 and 30). |
 
-Systems the index lists as depending on this one. 8, 10, 12, 13 and 31 are
-written, and each names this system in return. 11 and 22 are not yet
+Systems the index lists as depending on this one. 8, 10, 12, 13, 30 and 31
+are written, and each names this system in return; 30's row is in the table
+above, since each of the two depends on the other. 11 and 22 are not yet
 written and must name it when they are.
 
 | System | Direction | Nature of Dependency |
@@ -1350,7 +1378,8 @@ written and must name it when they are.
 | 22 Items, equipment and inventory | It depends on this | Hard. Armour and weapons are modifiers on this system's stats and strike data; replaces the starting kit. |
 | 31 Combat presentation and feedback | It depends on this | Hard. Shows and sounds every "strike resolved" and "whiff"; shows the account (`design/gdd/combat-presentation-and-feedback.md`, rules 23, 24, 29, 48 and 52). |
 
-Relations that came out of this design and are not in the index:
+Relations that came out of this design. The index lists the first (row 9,
+soft); the other two are not in it:
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
@@ -1614,7 +1643,7 @@ of harm.
 | Standing and Down; a Down hero is not chosen | `design/gdd/heroes-and-party.md` | Rule 9 | Rule dependency |
 | The party is down, counted at the end of the frame | `design/gdd/heroes-and-party.md` | Rule 10 | Rule dependency |
 | Slots 1 to 4, only as the order in which a blow on `all` reaches the heroes | `design/gdd/heroes-and-party.md` | Rule 1 | Rule dependency |
-| Edge of Brawn, Aim, Quickness and Fortune | `design/gdd/heroes-and-party.md` | Rules 4 and 6; formula 2, `attribute_edge` | Data dependency |
+| Edge of Brawn, Aim, Quickness and Fortune | `design/gdd/heroes-and-party.md` | Rules 4 and 6; formula 2, `edge` | Data dependency |
 | Six stats added to the catalogue at tier 2, once for each kind of bearer; modifiers; how they combine | `design/gdd/heroes-and-party.md` | Rules 12 to 16; formula 1, `stat_final` | Rule dependency |
 | Nothing hidden; Fortune only on rolls that are explained | `design/gdd/heroes-and-party.md` | Rules 4 and 17 | Rule dependency |
 | The health limit a fall takes a share of | `design/gdd/heroes-and-party.md` | Formula 3, `max_health_base`, and its modifiers | Data dependency |
@@ -1921,6 +1950,9 @@ criteria.
   creature that each issue, in the same frame, a strike that will put the
   other down, **THEN** both go down. **GIVEN** a creature that died in the
   frame before, **WHEN** it issues a strike, **THEN** it is refused.
+  **GIVEN** a stand-in creature killed by a hero's release earlier in a
+  frame, **WHEN** it issues a strike later in that same frame, **THEN** the
+  strike is accepted and resolves.
 - [ ] **AC-43** (rule 27, Integration) **GIVEN** one scripted fight with
   supplied rolls and scripted movement (positions given by time on the
   world clock, not by step), **WHEN** it is run with the world
@@ -1979,10 +2011,30 @@ criteria.
   jolt 100 and push 8 m/s, lands on it, **THEN** the hit is reported as
   landed and immune with harm 0, "take harm" is not called, and it is
   neither staggered nor pushed.
+- [ ] **AC-53** (rule 26, the place and the reason, Integration, with
+  Party movement and camera; ruling R24) **GIVEN** a shot whose path meets a
+  stand-in creature's body at a known point, **THEN** that hit in "strike
+  resolved" carries that point as its place, and the announcement carries
+  the reason `shot`. **GIVEN** an 8 m landing, **THEN** "strike resolved"
+  carries the reason `fall`, and each hero's place is that hero's middle.
+- [ ] **AC-54** (rule 27, the movement step, Integration, with Conditions;
+  ruling R40) **GIVEN** a hero with 3 health who is Poisoned with a tick of
+  2 due in frame F, and a shot that meets the party in frame F for 2 with
+  the roll supplied to choose that hero, **THEN** the tick is applied
+  before the shot resolves, and the hit lists the shot's harm taken as 1. **GIVEN** a landing in frame F, **THEN** its
+  harm is charged after every shot of F has resolved, and all of it before
+  Heroes and party's count at the end of F.
+- [ ] **AC-55** (rule 21, the rest after a wasted stagger, Integration, with
+  Creature behaviour; ruling R43) **GIVEN** a stand-in creature whose tell
+  ends in frame F and a hero's blow that staggers it in F, **THEN**
+  "staggered" is announced, and a second blow 1.0 s later whose jolt meets
+  its footing does not stagger it.
 
 **What the QA lens found**
 
-- Every rule from 1 to 29 and every formula from 1 to 10 has a criterion,
+- Every rule from 1 to 29 and every formula from 1 to 10 has a criterion
+  (the cross-document review's additions to rules 21, 26 and 27 by AC-42
+  and AC-53 to AC-55),
   except these, which are covered only as stated: rule 4 (through AC-18 to
   AC-21), rule 6 (through the shape criteria), rule 16 (through AC-22 and
   AC-52; when a receiver is open is 8's and 12's to test), rule 19 (through
@@ -2031,7 +2083,7 @@ rulings of 2026-12-12 (see Overview).
 | Can the party's own bursts harm the party? Under rule 3 they cannot unless a spell's data says so. | 11 Spells and schools | When it is designed | Open |
 | Which kinds of harm exist beyond `bodily`? | 11 Spells and schools | When it is designed | Open |
 | What flies off a struck creature? The art bible has no rule on blood. The authoring agent's proposal is none: chips, tufts and dust. | Art director; then the owner | Before 31 is designed | Decided 2026-12-12 by 31's rule 24: no blood. A struck creature throws off pieces of its own stuff (scales, rags, moss, mud), and sparks and chips where armour turned the blow. The owner has not seen the decision and the art bible has no line on it yet |
-| Does a telling blow slow the world for a moment? | 31 Combat presentation and feedback | When it is designed | Answered 2026-12-12 by 31's rule 48: only when it lands on a creature in its open part, to half speed for 0.10 s, under an option and no more often than once in 3 s. Sounds are not bent |
+| Does a telling blow slow the world for a moment? | 31 Combat presentation and feedback | When it is designed | Answered 2026-12-12 by 31's rule 48: only when it lands on a creature in its open part, to half speed for 0.10 s, under an option and no more often than once in 3 s. No sound is bent except running wind-up sounds, which keep pace with the world (31's rule 11, Sound's rule 8) |
 | Where does the player read the account of a blow? | 31 and 32 | When each is designed | Partly answered 2026-12-12 by 31's rule 52: 31 owns the words, one line to a blow with no figure unless harm numbers are On. It is read while the world is stopped, from the system menu and from a hero's page; until 32 Hero menus is designed, on a plain panel off the system menu. The pages are 32's |
 | A blow loaded from a save and struck again may land differently, because the source of chance is not saved (rule 28). Is that acceptable? | Owner | Before 27 Save and load is designed | Open. The authoring agent's view: yes |
 | Heroes and party's catalogue gives each stat one kind of bearer. This document enters each of its six stats once for heroes and once for creatures under the same name. Can the catalogue hold that? | 7 Heroes and party; technical director | Before the first story for this system | Closed 2026-12-12 by the coordinating agent's cross-document ruling: the catalogue is keyed by name and kind of bearer together (Heroes and party, rule 12, as amended). Rule 24 stands |
@@ -2046,3 +2098,8 @@ rulings of 2026-12-12 (see Overview).
 | Player Fantasy's headline narrowed to "Every blow that lands on us has a reason I can name: where we stood, and when"; which hero is chance, steered only by cover. This answers creative director's concern (1) in wording; the concern about steering stays open above | Agent team | | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
 | This system depends hard on 30 HUD (its rules 16 and 17) to show which hero a blow fell on (cross-document ruling) | Agent team | | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
 | AC-47 split: a count of work (AC-47) and an ADVISORY time budget (AC-47a), by the cross-document ruling on performance criteria | Agent team | | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| "Strike resolved" carries each hit's place, where the blow met the receiver's body (a direct strike's is the receiver's middle), and the strike's reason word, such as `fall` (rule 26) | Coordinating agent | | Decided 2026-12-12 at the cross-document review (ruling R24). Stands until the owner overrules it |
+| A striker that went down or died in an earlier frame is refused; one that went down or died earlier in the same frame, before it issued, still strikes (rule 27, Edge Cases, AC-42) | Coordinating agent | | Decided 2026-12-12 at the cross-document review (ruling R26). Stands until the owner overrules it |
+| In the movement step, bodies move, then shots step and resolve, then landings are charged; Heroes and party's count comes after all of it. "Every strike of a frame is tested before movement" now means the strikes heroes, creatures and conditions issue (rules 23 and 27) | Coordinating agent | | Decided 2026-12-12 at the cross-document review (ruling R40). Stands until the owner overrules it |
+| `stagger_rest` runs from every stagger this system announces, whatever the receiver's own system made of it (rule 21) | Coordinating agent | | Decided 2026-12-12 at the cross-document review (ruling R43). Stands until the owner overrules it |
+| Another document's formula is cited by that document's own name: "formula 2, `edge`" (Cross-References) | Coordinating agent | | Decided 2026-12-12 at the cross-document review (ruling R44). Stands until the owner overrules it |

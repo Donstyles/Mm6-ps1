@@ -187,7 +187,7 @@ for any brand. All of these are starting values to be judged in the combat room.
 | `navigate` | Arrow keys (second slot: W, A, S, D) | D-pad and left stick |
 | `confirm` | Enter (second slot: Space) | Bottom face button |
 | `back` | Esc (reserved); right mouse button | Right face button (Menu button reserved) |
-| `delete` | Backspace (second slot: Delete) | Left face button |
+| `delete` | Backspace (second slot: Delete) | Not bound (the letter board erases with `secondary`) |
 | `tab_previous` / `tab_next` | Q / E | Left bumper / right bumper |
 | `shown_hero_previous` / `shown_hero_next` | Z / C | Left trigger / right trigger |
 | `secondary` | F | Left face button |
@@ -205,9 +205,10 @@ Why this layout:
   Exploring for systems not yet designed.
 - A click on an interface piece is not a binding. It is Interface foundation's
   (`design/gdd/interface-foundation.md`, rule 16) and cannot be rebound.
-- `delete`'s controller default is the left face button because that is the
-  button that erases on the letter board (`secondary`, Interface foundation
-  rule 40), so erasing is one button whichever way the player types.
+- `delete` has no controller default. It belongs to Text entry, which runs
+  only on keys; on a controller the letter board is in the Menu context and
+  erases with `secondary`, the left face button (Interface foundation rule
+  40). Decided 2026-12-12 at the cross-document review (ruling R30).
 
 Alternatives considered: one button per hero (four shoulder buttons, or Shift,
 Space and the two mouse buttons), which the owner set aside for the two-button
@@ -235,8 +236,9 @@ binding for the essential rule.
   instead, and the screen says so. A clash is checked in every context of both
   actions: two actions clash when they share at least one context (rule 3).
 - **Essential actions** can never be left with no binding on a device: `move`,
-  `look`, `attack`, `quick_spell`, `use`, `navigate`, `confirm`, `back`,
-  `delete`. A change that would do so is refused with a message.
+  `look`, `attack`, `quick_spell`, `use`, `navigate`, `confirm`, `back`, and
+  `delete` on keyboard and mouse only (it has no controller default, ruling
+  R30). A change that would do so is refused with a message.
 - An axis pair takes either an analog source (a stick, mouse movement) or four
   buttons. The two sticks can be swapped.
 - **No chords.** Shift, Ctrl and Alt are plain keys. Several inputs are held at
@@ -364,13 +366,19 @@ mode state Game flow announces, and this system takes the base context from the
 (mode, phase) pair. Defeat is the case today: its Watching phase maps to
 Watching and its Menu phase to Menu (`design/gdd/game-flow.md`, rule 11). A
 change of phase is a change of the live context and applies rule 17.
+One case does not follow the mode: while Interface foundation has a letter
+board open (its rule 40), the live context is Menu, whatever mode opened it,
+so the board erases with `secondary` and turns its page with the tab actions
+even when it was opened from Conversation. When the board closes, the live
+context returns to the one the mode on top maps to. Interface foundation
+tells this system when a board opens and closes (ruling R30, 2026-12-12).
 Text entry and Capture are overlays: short-lived contexts that sit on top of a
 base context and return to it. There is at most one overlay at a time.
 
 | State | Entry Condition | Exit Condition | Behavior |
 |---|---|---|---|
 | Exploring | Game flow enters a mode of play in the world | Game flow enters a mode that maps to another context | Exploring actions fire. The mouse looks (rule 10). |
-| Menu | Game flow enters a mode that shows a screen: hero menus, the map, the system menu, a shop | That mode ends, or an overlay starts | Menu actions fire. The pointer is free. |
+| Menu | Game flow enters a mode that shows a screen: hero menus, the map, the system menu, a shop; or Interface foundation opens a letter board, from any mode | That mode ends, or an overlay starts; for a letter board, the board closes | Menu actions fire. The pointer is free. |
 | Conversation | Game flow enters a conversation | The conversation ends, or it opens a screen | Conversation actions fire. The pointer is free. |
 | Watching | Game flow enters a mode the player only watches, such as a staged entrance | Game flow enters another mode | Only `open_system_menu` fires, and it opens the pause menu only where the mode allows it; in Defeat's Watching phase nothing acts. The pointer is hidden. Every other press is discarded, never saved up. |
 | Blocked | The game launches; or Game flow enters a mode that takes no input, such as loading or a fade | Game flow enters another mode | No action fires. The pointer is hidden. Presses made here are discarded, never saved up. |
@@ -843,7 +851,8 @@ list of thirty lines is crossed in three seconds with every step still seen.
   character. Only `confirm`, `back` and `delete` act.
 - **If the player reaches a text field while using a controller**: Text entry
   does not start. Interface foundation's letter board opens in the Menu
-  context instead (`design/gdd/interface-foundation.md`, rule 40).
+  context instead, whatever mode opened it, Conversation included
+  (`design/gdd/interface-foundation.md`, rule 40; ruling R30).
 
 **Rebinding**
 
@@ -900,9 +909,11 @@ context). None found that this system must prevent.
 ## Dependencies
 
 This system depends hard on no other system. It needs only what the engine
-provides for reading devices. It depends softly on two: 6 Game flow names the
-base context, and 29 Interface foundation asks for Text entry and Capture.
-Without them it still works, in Exploring alone.
+provides for reading devices. It depends softly on three: 6 Game flow names the
+base context, 29 Interface foundation asks for Text entry and Capture, and 7
+Heroes and party gives the number of slots the pick actions serve. Without
+them it still works, in Exploring alone, with the four pick actions of its
+default table.
 
 "Hard" means the other system cannot work without this one. "Soft" means it
 works without, but is better with.
@@ -917,8 +928,8 @@ works without, but is better with.
 | 42 Accessibility options | It depends on this | Soft. Builds on rebinding, hold or toggle, and the analog options. |
 
 These six match the systems index. Four more relations came out of this design
-and the documents written since; the index does not list all of them yet (row
-6 lists this system; rows 1, 30 and 31 do not yet carry the rest):
+and the documents written since; the index lists them too (rows 1, 6, 30 and
+31):
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
@@ -1406,6 +1417,15 @@ Numbers are checked to within 0.001 unless a criterion says otherwise.
   entry, **WHEN** Backspace is pressed, **THEN** `delete` fires once. **WHEN**
   the player tries to clear both keyboard slots of `delete`, **THEN** the
   second change is refused and the reason names `delete`.
+- [ ] **AC-58** (rules 5 and 7 and States and Transitions 1, the letter
+  board, Logic; ruling R30) **GIVEN** defaults, **THEN** `delete` has no
+  controller binding; **WHEN** one is given and then cleared, **THEN**
+  the change is not refused. **GIVEN** Conversation is the live context and Interface
+  foundation reports a letter board open, **THEN** the live context is
+  Menu; **WHEN** the left face button is pressed, **THEN** `secondary`
+  fires; **WHEN** the right bumper is pressed, **THEN** `tab_next` fires.
+  **WHEN** the board is reported closed, **THEN** the live context is
+  Conversation again.
 
 **Not covered by a criterion, and why**
 
@@ -1443,7 +1463,8 @@ answer.
 | If the store's software remaps the controller, prompts can be wrong. Is anything to be done? | 44 Store platform integration | When it is designed | Open |
 | Some keyboards cannot report certain three-key holds. Do the defaults work on the owner's keyboard? | Owner | In the combat room | Open |
 | An action in several contexts: one action or one per context? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: one action, one set of slots shared by all its contexts; a clash is checked wherever the two actions share a context (rules 3 and 7). |
-| What are `delete`'s defaults, and is it essential? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: Backspace and Delete; on the controller the left face button, the letter board's erase; essential (rules 5 and 7). |
+| What are `delete`'s defaults, and is it essential? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: Backspace and Delete; on the controller the left face button, the letter board's erase; essential (rules 5 and 7). Changed the same day by the next row. |
+| On a controller's letter board, which action erases, and in which context is a board opened from Conversation? | This document with 29 Interface foundation | Now | Decided 2026-12-12 at the cross-document review (ruling R30): the board erases with `secondary` and turns its page with the tab actions; while a board is open the live context is Menu, whatever mode opened it. `delete` belongs to Text entry on keys, has no controller default and is essential on the keyboard only (rules 5 and 7; States and Transitions 1; AC-58). Stands until the owner overrules it. |
 | Which clock do press times and this system's timers use? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: the interface clock; world-clock readers convert in the frame they receive a press (rule 16). |
 | Which way does a diagonal `navigate` go? | This document | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: four directions, the larger absolute axis wins, vertical on a tie, with a `repeat` flag on each fire (rule 12). |
 | How does a mode with two input contexts, such as Defeat, work? | This document with 6 Game flow | Now | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: a mode may declare phases, each mapped to one context (States and Transitions 1). |

@@ -664,8 +664,10 @@ from any other in one step, and "standing changed" is announced once.
 ### Interactions with Other Systems
 
 This system depends on four others, reads three more, and is used by many.
-"Rule" is the rule above that the join rests on. Systems marked * are not
-listed against this one in the systems index today (see Dependencies).
+"Rule" is the rule above that the join rests on. Systems marked * were not
+listed against this one in the systems index when this document was
+written; the index lists all of them now but 29 (a shared rule, not a
+dependency), 32 and 40 (see Dependencies).
 
 | System | Sends in | Takes out | Rule |
 |--------|----------|-----------|------|
@@ -931,6 +933,31 @@ the party stepped out of, with 1.8 s to close 2.5 m and wind up for 1.1 s.
 That is the fight a party with more nerve than strength may try. Each
 mistake in it costs half a hero.
 
+**Two predictions the combat room must test.** Both come from these
+figures and from Hero actions' whole-act times, and no figure here is
+changed for them on paper. Each names the first knob to turn if the room
+confirms it.
+
+- **(a) Pressing at once beats waiting against the `plodder`.** Four presses
+  in a row (`cut`, `hew`, `loose`, `kindle`) deal about 64 in the first
+  1.1 s, and the `hew`'s jolt, 70, beats the `plodder`'s `footing`, 60, so a
+  smash in its tell is broken and the Mossback reels open for 1.5 s. Pressed
+  at once, it dies in about 5 to 7 s, in which it releases one or two blows
+  of about 20 each: the party takes 20 to 40 of its 299 health, and its
+  blows did not have to be answered. "Dangerous" then names a six-second
+  fight. The first knob: the `plodder`'s `footing` (rule 25's row, 60),
+  raised to above 70, so that only a telling `hew` breaks its tell.
+- **(b) Backing away and shooting costs nothing against every kind slower
+  than the party.** Rule 11 makes every rank 4 and 5 kind slower than the
+  party, and the `plodder` (3.0 m/s, Creature behaviour's rule 42) is
+  slower than a party backing away
+  (3.75 m/s). Tobin's whole pool is one Mossback: 8 `kindle`s (64 of his 66
+  mana) at about 22 each is 176, more than its 160 health, from up to 16 m
+  while backing away. With `loose` the `loomer` falls the same way, to
+  about 290 to 360 arrows. The first knob: `feet` on shots (Hero actions,
+  rule 19), below 1.0, so that loosing slows the party. The second: what
+  24 Attrition and supplies charges for arrows, when it is written.
+
 **3. Standing as the party grows.**
 
 | Kind | Against the first party | party_blows | Against a later party | party_blows |
@@ -1063,9 +1090,11 @@ start within 0.4 s from the nearest gap.
 
 ## Dependencies
 
-The systems index lists this system against 7, 9, 10 and 12, and lists 17,
-20, 23, 31, 41 and 47 as depending on it. Writing it found more, marked *.
-The index is corrected at the next mapping pass (see Open Questions).
+The index lists these (row 13): 7, 9, 10 and 12, which it gave first, and
+2, 6, 8 (soft) and 36 (soft), which writing this document found and which
+are marked *. Rows 17, 20, 23, 30, 31, 41 and 47 list this system. 32 and
+40, also marked *, are not in the index's rows; they stay in its checklist
+for the next mapping pass (see Open Questions).
 
 | System | Direction | Nature |
 |--------|-----------|--------|
@@ -1093,8 +1122,8 @@ and camera each list 13 in their Dependencies. Game flow did not, and a row
 was added to it on 2026-12-12. Interface foundation already names
 `creature.` as this system's group (its rule 32). 30 HUD and 31 Combat
 presentation and feedback are written and each lists 13. Hero actions
-names 13 as not yet written, and Sound playback and mix does not name it;
-both are asked to. 17, 20, 23, 32, 40, 41 and 47 are not yet written.
+and Sound playback and mix each list 13 in their Dependencies too. 17, 20,
+23, 32, 40, 41 and 47 are not yet written.
 
 No loop is made. Creature behaviour reads this system's rows as data and
 hears "creature died"; this system takes the shape of those rows from
@@ -1777,11 +1806,13 @@ until the owner overrules it.
 | Is a book of creatures wanted: what the party has learned of each kind's armour, wards and immunities, kept where the player can open it? | Owner; whoever designs 32 and 40 | When 32 is designed | Open. Nothing here needs it |
 | `read_range` must not be farther than a figure can be made out in a place's haze. | Whoever designs 4 and 45 | When each is designed | Open |
 | The first figures are untested: every health, harm, jolt and band here, and the three standing lines. The `darter`'s telling bite staggers Tobin by exactly his footing. | Systems designer | In the combat room | Open |
-| Is the `loomer`'s armour the right price on patience? More than three hundred arrows kill it from safety. Hits, damage and defence asked whether a monster too strong for now can be "worn down by patience alone". | Game designer | In the combat room | Open. If arrows are free and time is free, it can. What stops it is 24 Attrition and supplies, which does not exist yet |
+| Is the `loomer`'s armour the right price on patience? More than three hundred arrows kill it from safety. Hits, damage and defence asked whether a monster too strong for now can be "worn down by patience alone". | Game designer | In the combat room | Open. If arrows are free and time is free, it can. What stops it is 24 Attrition and supplies, which does not exist yet. Widened by prediction (b) beside yardstick 2: the same holds for every kind slower than the party, and Tobin's whole pool kills a Mossback |
+| **Pressing at once beats waiting against the `plodder`** (prediction (a) beside yardstick 2): a fight of about 5 to 7 s costing the party 20 to 40 health, because the `hew`'s jolt 70 beats its `footing` 60. | Game designer | In the combat room | Open. Recorded at the cross-document review (ruling R39), with no figure changed on paper; decided 2026-12-12 at the cross-document review, and it stands until the owner overrules it. If the room confirms it, the first knob is the `plodder`'s `footing`, to above 70 |
+| **Backing away and shooting costs nothing against every kind slower than the party** (prediction (b) beside yardstick 2): Tobin's whole pool, 8 `kindle`s for 176 harm, is more than a Mossback's 160 health. | Game designer, with Hero actions | In the combat room | Open. Recorded at the cross-document review (ruling R39), with no figure changed on paper; decided 2026-12-12 at the cross-document review, and it stands until the owner overrules it. If the room confirms it, the first knob is `feet` on shots (Hero actions, rule 19); the second is what 24 Attrition and supplies charges for arrows |
 | Do creatures ever fight each other? Every creature is `hostile` in this pass. | Whoever designs 47 and 17 | When each is designed | Open. Creature behaviour asked the same |
 | Creatures that fly, swim or climb: none of the first four does. | Whoever writes the next kinds | With the second pass of 12 | Open |
 | Does 13 keep creature stats itself and borrow the combining rule? Heroes and party's rule 12 says so and this document follows it. | Technical director, in an architecture decision record | Before the first story for 13 | Open |
-| The systems index does not list 2, 6, 30, 32 or 40 against this system, nor 8 or 36, found at revision. | Whoever next runs the mapping pass | The next mapping pass | Closed in part on 2026-12-12: the index now lists 2, 6, 8 (soft) and 36 (soft) against this system, and lists this system against 30. Systems 32 and 40 are not written and stay in the index's checklist |
+| The systems index did not list 2, 6, 30, 32 or 40 against this system, nor 8 or 36, found at revision. | Whoever next runs the mapping pass | The next mapping pass | Closed in part on 2026-12-12: the index now lists 2, 6, 8 (soft) and 36 (soft) against this system, and lists this system against 30. Systems 32 and 40 are not written and stay in the index's checklist |
 | Every name here is a working name: Needlejaw, Hedge-slinger, Mossback, Fordbeast. | The writer; narrative director | Before any kind is drawn | Open |
 | **The road a barring creature stands across has a width** (rule 20): `bar_road_width`, 2.8 m, a little under the `loomer`'s 3.0 m; a kind that `bars` must be wider, and may be placed only across a way that narrow or narrower. | Agent team | Revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
 | **A villain is marked by its own field, `villain`** (rules 1 and 16), and not by `alone`. | Agent team | Revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |

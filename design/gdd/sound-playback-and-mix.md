@@ -172,6 +172,8 @@ data:
 - its **group** (rule 3);
 - its **importance** (rule 5);
 - its **clock**, when it differs from the group's (rule 6);
+- **`follows_world_speed`**, yes or no, and no unless the definition states
+  yes: whether the sound keeps pace with a slowed world (rule 8);
 - its **placement** (rule 10);
 - whether it is a **single sound** or a **loop**;
 - its **takes**: one or more recordings of the same sound (rule 15);
@@ -195,12 +197,18 @@ treated as rule 1 treats an unknown name.
 | Music | Music cues. What they are is system 37's. | Interface | Never | No. System 37 states its own need. |
 | Ambience | The background sound of a place, and placed loops such as water, wind and fire | World | Placed loops only | Yes |
 | Effects | Everything else that happens in the world: blows, spells, steps, mechanisms, and every sound a creature makes | World | Yes | Yes |
-| Voices | The heroes' voice sets, and any line spoken by a person | World | Yes | Yes |
+| Voices | The heroes' voice sets, and any line spoken by a person | World (the heroes' lines state Interface; below) | Yes | Yes |
 | Interface | Cues of screens, the HUD and prompts | Interface | Never | No. It has `interface_voices` of its own. |
 
 Every sound a creature makes is in Effects, including its cries. A player who
 turns Voices down because the heroes' cries wear on them must not lose a
 creature's warning with it.
+
+The heroes' voice lines (the `voice.<set>.*` definitions, Combat presentation
+and feedback's rule 46) state the interface clock in their definitions, as
+rule 2 allows. Every other sound of the Voices group stays on the world clock.
+So the last hero's fall line is heard through the start of Defeat, and a rise
+line asked for while a menu is open is lawful.
 
 **4. The player's volumes.** The player has five volume options: Master,
 Music, Effects, Voices and Interface. The Effects option governs both the
@@ -226,8 +234,10 @@ clocks: world, stage or interface. While its clock is not running the sound
 is **held**: it falls silent within `hold_fade` and keeps its place. When the
 clock runs again the sound goes on from that place, rising over `hold_fade`.
 Nothing is restarted and nothing is skipped. A sound's waits, gaps and repeats
-are measured on its clock too. While that clock runs they count at real
-speed: a world slowed for a moment (rule 8) does not stretch them.
+are counted on its clock and in no other way. So on the world clock they
+stretch with a slowed world (rule 8): a `min_gap` of 0.5 s at world speed 0.2
+has passed after 0.5 s of world time, which is 2.5 s of real time. There are
+three clocks and no fourth way of counting.
 
 - A sound uses its group's clock unless its definition states another.
 - A sound whose source is a performer of a staged mode plays on the stage
@@ -242,7 +252,9 @@ heard and the rest of the world is not.
 not running is refused and reported. It is not kept for later. A request can
 only arrive this way if something in the world acted while the world was
 stopped, and Game flow already calls that a fault. A screen that needs a cue
-over a stopped world asks for an Interface sound.
+over a stopped world asks for an Interface sound. The heroes' voice lines
+are not refused this way: their definitions state the interface clock (rule
+3), so a line asked for while the world is stopped plays.
 
 **8. Sound does not follow world speed.** When a system slows the world for a
 moment (Game flow, rule 7), sounds keep their own speed and pitch, and a
@@ -250,20 +262,27 @@ sound already playing is not held, even at speed 0. New world sounds arrive
 later only because the events that ask for them do.
 
 One exception, so that a wind-up's crest still lands on its release: a
-wind-up sound, of a creature or of a hero, on the world clock follows world
-speed. This covers every sound that belongs to a running wind-up: a
-creature's tell and its crest (importance Tell) and a hero's wind-up and
-crest (`act.<look>.windup` and `act.crest`, importance Action). The test is
-what the sound belongs to, not its importance. While the world is slowed such
-a sound plays at its speed times world speed, lower in pitch with it; at
-speed 0 it stands still where it is, with no fade, and goes on when the speed
-returns. Sounds on the interface or stage clock are not touched.
+sound on the world clock whose definition states `follows_world_speed` yes
+(rule 2) follows world speed. That field, and nothing else, is the test: not
+the sound's importance and not its name. Combat presentation and feedback's
+rule 46 sets it to yes on the four wind-up names, so it covers every sound
+that belongs to a running wind-up: a creature's tell and its crest
+(`<kind>.<act>.windup` and `tell.crest`, importance Tell) and a hero's
+wind-up and crest (`act.<look>.windup` and `act.crest`, importance Action).
+While the world is slowed such a sound plays at its speed times world speed,
+lower in pitch with it; at speed 0 it stands still where it is, with no fade,
+and goes on when the speed returns. Sounds on the interface or stage clock
+are not touched, whatever the field says.
 
 Alternative considered: slow and deepen world sounds with the world. Rejected
-for now. The intended use is a hold of about a twentieth to a tenth of a
-second to mark a blow; bending every sound for that long is heard as a fault,
-and the blow's own sound is the emphasis. If a longer slow moment is ever
-wanted, its owner plays a sound made for it.
+for now. The slowed moments that exist are Combat presentation and
+feedback's three (its rule 48): 0.10 s, 0.30 s and 0.40 s, the longest a
+hero's fall, all under `slow_max_duration` (1.0 s). For a moment that short
+the blow's own sound is the emphasis, and bending every other sound with it
+is heard as a fault rather than as weight: thuds, cries and steps that drop
+in pitch for under half a second sound like a stall in playback. The wind-up
+sounds are slowed because their crest must still land on the release. If a
+longer slow moment is ever wanted, its owner plays a sound made for it.
 
 **9. Music under a held world.** While the level in force is Stopped, the
 Music group is lowered by `held_music_cut`, and it returns when the level
@@ -542,7 +561,7 @@ A single sound never sleeps: one that cannot be heard now is not owed later.
 
 | System | Comes in | Goes out | Who owns what |
 |---|---|---|---|
-| 6 Game flow | Every announcement, with the level in force. The three clocks. | Nothing | Game flow owns the level and the clocks. This system owns what sound does at each level (rules 6 to 9). World speed is read only for wind-up sounds on the world clock, a creature's or a hero's (rule 8's exception). |
+| 6 Game flow | Every announcement, with the level in force. The three clocks. | Nothing | Game flow owns the level and the clocks. This system owns what sound does at each level (rules 6 to 9). World speed is read only for sounds on the world clock whose definition states `follows_world_speed` yes, the wind-up sounds of a creature or a hero (rule 8's exception). |
 | 2 Party movement and camera | The view's position and facing, every frame. Requests for its footfalls, landings, slides and wading (its Visual/Audio Requirements). | Nothing | System 2 owns the view and the list of its own sounds. This system only listens from the view and mixes what is asked for. |
 | 7 Heroes and party | A hero's slot, 1 to 4, and `party_size` | Nothing | Heroes and party owns slots. Its voice sets and cues are requests; they become definitions in system 31's list. |
 | 31 Combat presentation and feedback | Its definitions and its requests | The reason when a request is refused. The announcement of rule 21. | System 31 owns which event makes which sound, at which importance. This system owns whether it is heard and what is lowered for it. |
@@ -784,10 +803,16 @@ refuses it. There is no loop in which a result feeds its own input.
 - **If an entrance ends while a performer's sound is still playing**: the
   sound plays on. From then it is on the world clock.
 - **If the world is slowed to speed 0 for a moment**: sounds already playing
-  go on (rule 8), except wind-up sounds on the world clock, a creature's tell
-  and crest or a hero's wind-up and crest, which stand still where they are
-  until the speed returns. Nothing new is asked for by the world, because
+  go on (rule 8), except sounds on the world clock whose definition states
+  `follows_world_speed` yes (a creature's tell and crest, a hero's wind-up and
+  crest), which stand still where they are until the speed returns. Nothing new is asked for by the world, because
   nothing in it moves.
+- **If a definition on the interface or stage clock states
+  `follows_world_speed` yes**: the field has no effect; the sound keeps its
+  own speed (rule 8). It is not a fault.
+- **If the last hero falls and Defeat begins while that hero's fall line is
+  playing**: the line is on the interface clock (rule 3) and is heard in
+  full while the world is stopped under Defeat.
 - **If a sound is fading out when its clock stops**: the fade finishes. No
   sound is left half faded.
 
@@ -878,8 +903,10 @@ formulas 1 to 6. No case was left without an outcome.
 "Hard" means the system cannot work without the other. "Soft" means it works
 without, but is better with.
 
-The systems index gives this system no dependencies and four systems that
-depend on it (a change is asked of the index). Those four:
+The index lists these (row 36: 6 Game flow and 2 Party movement and camera,
+hard; 7 Heroes and party and 3 World structure and area loading, soft; and
+rows 2, 13, 28, 29, 30, 31, 37 and 45 list this system). The four systems
+the index first gave as depending on this one:
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
@@ -888,12 +915,13 @@ depend on it (a change is asked of the index). Those four:
 | 37 Music and signature sounds | It depends on this | Hard. Plays through the Music group; its signature sounds use importance Signature. |
 | 45 Region atmosphere and weather | It depends on this | Hard. Plays its background sounds and weather through the Ambience group. |
 
-More relations came out of this design and are not in the index:
+More relations came out of this design. The index lists those of written
+documents and of 3; the others are noted for the next mapping pass:
 
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
-| 6 Game flow | This depends on it | Hard. Rules 6 to 9 need its announcements and its three clocks. Game flow's document names this system as a listener but calls the tie Soft; a change to Hard is asked of it. The index says this system "depends on no game rule"; this one is new. |
-| 7 Heroes and party | This depends on it | Soft. Slot placement reads a hero's slot and `party_size`. Without it, heroes' sounds come from the middle. |
+| 6 Game flow | This depends on it | Hard. Rules 6 to 9 need its announcements and its three clocks. Game flow's document names this system as a listener and calls the tie Hard (its Dependencies). The index lists it (row 36). |
+| 7 Heroes and party | This depends on it | Soft. Slot placement reads a hero's slot and `party_size`. Without it, heroes' sounds come from the middle. Heroes and party's Dependencies table lists this system, as Soft. |
 | 2 Party movement and camera | This depends on it; it depends on this | Hard for this system: the listener is its view (its rule 22). Soft for system 2: its footfalls and landings are silent without this system. |
 | 3 World structure and area loading | This would depend on it | Soft. The listener's place and its room sound; notice that an area unloads. Without it there is one room sound, Open air. |
 | 39 Staged entrances | It would depend on this | Soft. A performer's sounds follow the stage clock. |
@@ -907,10 +935,9 @@ More relations came out of this design and are not in the index:
 
 Checked in both directions against the written documents (thirteen system
 documents at revision, 2026-12-12). Game flow names this system in its
-interactions and its dependencies, as Soft; a change to Hard is asked of it.
-Heroes and party sends the sound column of its feedback table to "36 and
-37", but its Dependencies table does not list this system; a row is asked of
-it. Input and bindings says the sound of its events "is Sound playback and
+interactions and its dependencies, as Hard, by this document. Heroes and
+party sends the sound column of its feedback table to "36 and 37", and its
+Dependencies table lists this system, as Soft. Input and bindings says the sound of its events "is Sound playback and
 mix's". 29, 30 and 31 list this system. One answer is owed back: Game
 flow's open question on what world sounds do when the world stops and whether
 they follow a slowed clock is answered here by rules 6, 8 and 9.
@@ -1060,7 +1087,7 @@ None. This system has no animation.
 | Impact Type | Duration (ms) | Effect Description | Configurable? |
 |-------------|--------------|-------------------|---------------|
 | A Critical sound | As long as the sound, plus `duck_release` | Everything ordinary dips by 10 dB within 50 ms and returns over 400 ms. The moment has the room to itself. | Yes: `duck_depth`, `duck_attack`, `duck_release` |
-| A hold of the world to mark a blow (system 31) | Set by system 31 | Sound is not bent or held (rule 8), except a wind-up sound on the world clock, a creature's or a hero's, which slows with the world so its crest lands on the release. The blow's own sound is the emphasis. | No |
+| A hold of the world to mark a blow (system 31) | Set by system 31 | Sound is not bent or held (rule 8), except a sound on the world clock whose definition states `follows_world_speed` yes (a creature's or a hero's wind-up sound), which slows with the world so its crest lands on the release. The blow's own sound is the emphasis. | No |
 | The world held under a screen | While the screen is open | A sudden quiet: the world is silent and the music steps back | Yes: `hold_fade`, `held_music_cut` |
 
 ### Weight and Responsiveness Profile
@@ -1130,7 +1157,7 @@ Rules for those screens:
 | A signature sound has room in the mix | `design/gdd/game-concept.md` | Pillar 5, "an entrance, a signature sound and a moment" | Rule dependency |
 | Tells are heard as well as seen | `design/gdd/systems-index.md` | The line for system 36; the contract "Tells and threat (12, 13, 31)" | Rule dependency |
 | Options are stored by a registry that systems join | `design/gdd/systems-index.md` | The contract "Settings (28)" | Ownership handoff |
-| Which event makes which sound, at which importance | `design/gdd/combat-presentation-and-feedback.md` | Its rule 46: 131 definitions, each with its group, importance, placement and limits, and a visible equal for every Tell and the one Critical | Ownership handoff |
+| Which event makes which sound, at which importance | `design/gdd/combat-presentation-and-feedback.md` | Its rule 46: 142 definitions, each with its group, importance, placement and limits, and a visible equal for every Tell and the one Critical; `follows_world_speed` yes on the four wind-up names, and the interface clock on the heroes' voice lines | Ownership handoff |
 | A request's `pitch` and `from` | `design/gdd/combat-presentation-and-feedback.md` | Formula 7, `rank_pitch` (0.6 to 1.0); rule 12, `ready_steps` (up to 10 semitones, 1.78); rule 11, the wind-up's three parts | Data dependency |
 | What music plays and when it changes | 37 Music and signature sounds (not yet written) | Its cues | Ownership handoff |
 | The background sound of each region | 45 Region atmosphere and weather (not yet written) | Its backgrounds and weather loops | Ownership handoff |
@@ -1221,21 +1248,28 @@ says otherwise. "Silent" means a level below −60 dB.
 - [ ] **AC-10** (rule 7, Logic) **GIVEN** the level in force is Stopped,
   **WHEN** a world test sound is asked for, **THEN** it is Refused with the
   reason "clock stopped" and reported. **WHEN** the level returns to Running,
-  **THEN** it does not start.
-- [ ] **AC-11** (rule 8, Logic) **GIVEN** a world test sound of importance
-  Action that belongs to no wind-up Playing, **WHEN**
+  **THEN** it does not start. **GIVEN** the level in force is Stopped, **WHEN**
+  a hero's voice test line (a `voice.<set>.*` definition stating the
+  interface clock) is asked for, **THEN** it plays and nothing is reported
+  (rule 3).
+- [ ] **AC-11** (rules 6 and 8, Logic) **GIVEN** a world test sound of
+  importance Action with `follows_world_speed` no Playing, **WHEN**
   world speed is 0.2 for 0.3 s and then 0 for 0.5 s, **THEN** the sound stays
   Playing, its pitch is unchanged, and its place has moved on by 0.8 s.
   **GIVEN** a world test sound with `min_gap` 0.5 s started just before world
   speed goes to 0.2 and stays there, **WHEN** it is asked for again 0.6 s of
-  real time later,
-  **THEN** it plays: the gap counted at real speed, not at world speed.
-  **GIVEN** a creature's wind-up test sound (importance Tell) on the world
-  clock Playing, **WHEN** world speed is 0.5
+  real time later, **THEN** it is not started; **WHEN** it is asked for again
+  2.5 s of real time after its start, **THEN** it plays: the gap is counted on
+  the world clock, 0.5 s of world time.
+  **GIVEN** a world test sound of importance Tell with `follows_world_speed`
+  no Playing, **WHEN** world speed is 0.5 for 0.4 s, **THEN** its speed is
+  unchanged: importance alone does not make a sound follow the world.
+  **GIVEN** a creature's wind-up test sound (importance Tell,
+  `follows_world_speed` yes) on the world clock Playing, **WHEN** world speed is 0.5
   for 0.4 s, **THEN** its place has moved on by 0.2 s and its speed was 0.5;
   **WHEN** world speed is 0 for 0.3 s, **THEN** its place does not move and it
   is not Held. **GIVEN** a hero's wind-up test sound (`act.<look>.windup`,
-  importance Action) on the world clock Playing, **WHEN** the same two
+  importance Action, `follows_world_speed` yes) on the world clock Playing, **WHEN** the same two
   speeds are applied, **THEN** it behaves the same: 0.2 s moved on at speed
   0.5, still at speed 0, not Held. An Interface Tell plays on at its own
   speed throughout.
@@ -1435,7 +1469,7 @@ answer.
 | Should the game use more than two speakers where the machine has them? This document designs for two. | Technical director and owner | Before Alpha | Open |
 | Will people in the world speak aloud? It decides how much the Voices group has to carry. | 38 People and conversation | When it is designed | Open |
 | Who makes the sounds, and from what? The concept says of sound: "No source identified yet." | Owner, with 37 Music and signature sounds | At the concept's sound proof | Open |
-| The systems index puts this system in the Foundation layer, "depends on no game rule". It now depends on Game flow, and softly on Heroes and party. Should its layer change? The design order is not affected: both are written. | Technical director, at the next `/map-systems` pass | Before `/gate-check` for systems design | Open |
+| The systems index first put this system in the Foundation layer, "depends on no game rule". Its row 36 and its Dependency Map now record that it depends on Game flow and Party movement and camera (hard), and softly on Heroes and party and on 3 World structure and area loading, and leave its layer to the next mapping pass. Should its layer change? The design order is not affected: both are written. | Technical director, at the next `/map-systems` pass | Before `/gate-check` for systems design | Open |
 | No frame-time or memory budget is set for sound. Is 0.5 ms a frame right, and how many recordings may be held in memory at once? | Technical director | Before the first story for this system | Open |
 | How is the time from a request to the sound leaving the game measured (AC-29a)? | Technical director | Before the first story for this system | Open. AC-29 tests the same-frame start without it |
 | Does any slow moment want its sounds bent with it (the alternative under rule 8)? | 31 Combat presentation and feedback | When it is designed | Answered 2026-12-12 by 31's rule 48: none does. Revised 2026-12-12 by the coordinating agent's ruling on wind-ups: wind-up sounds on the world clock, a creature's or a hero's, follow world speed so a crest lands on its release (rule 8's exception); every other sound keeps real speed |
@@ -1452,9 +1486,16 @@ Decisions made at revision (each: decided 2026-12-12 at revision after independe
 - A request may carry `pitch` (0.5 to 2.0, playback speed, spread on top) and `from` (a start point), set only by the definition's owner; a sound built of parts is asked for part by part (rule 1a).
 - A room sound is one shared echo of three values, `wet_db`, `decay_s` and `damping`, fed at each sound's heard level, with first settings for the five rooms; its tail is dropped on a hold (rule 14).
 - Master at step 0 acts as every group at step 0: single sounds refused, loops sleep.
-- Waits and gaps count at real speed while their clock runs; a slowed world does not stretch them (rule 6).
-- Following the coordinating agent's ruling on wind-ups, as widened: a wind-up sound on the world clock, a creature's tell and crest or a hero's wind-up and crest, follows world speed in a slowed moment and stands still at speed 0; every other sound keeps real speed (rule 8).
+- Waits and gaps count at real speed while their clock runs; a slowed world does not stretch them (rule 6). Withdrawn by ruling R28 below.
+- Following the coordinating agent's ruling on wind-ups, as widened: a wind-up sound on the world clock, a creature's tell and crest or a hero's wind-up and crest, follows world speed in a slowed moment and stands still at speed 0; every other sound keeps real speed (rule 8). Its test is now the `follows_world_speed` field (ruling R25 below).
 - The held-music cut applies in every Stopped mode, Conversation and Notice included (rule 9).
 - A profile out of range is refused under rule 11, not rule 2.
 - Rule 21's announcement gives the angle for a Placed sound, the slot for a Slot sound, and "none" for Flat and Party.
 - AC-29 and AC-35 are split into a counted criterion and an advisory timed one (AC-29a, AC-35a); AC-34 is deferred until 28 Settings is written.
+
+Decisions made at the cross-document review (each: decided 2026-12-12 at the cross-document review, ruling named; each stands until the owner overrules it):
+
+- A definition states `follows_world_speed` (yes or no; no unless stated). Rule 8 reads it, and that field alone is the test of which world sounds follow world speed; Combat presentation and feedback's rule 46 sets it to yes on the four wind-up names (rules 2 and 8, AC-11; ruling R25).
+- A sound's waits, gaps and repeats are counted on its own clock and in no other way, so on the world clock they stretch with a slowed world; "at real speed" is withdrawn (rule 6, AC-11; ruling R28).
+- The heroes' voice lines (`voice.<set>.*`) state the interface clock in their definitions; every other Voices sound stays on the world clock. A hero's line asked for while the world is stopped is not refused under rule 7 (rules 3 and 7, AC-10; ruling R29).
+- Rule 8's reason for not bending most sounds is rewritten against the slowed moments that exist: 0.10, 0.30 and 0.40 s (Combat presentation and feedback, rule 48), under `slow_max_duration` 1.0 s. No rule changes (ruling R41).
