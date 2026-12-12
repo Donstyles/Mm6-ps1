@@ -236,7 +236,7 @@ commas.
 | 10 | Conditions (inferred) | Gameplay | MVP | Designed | [conditions.md](conditions.md) | 7 Heroes and party; 9 Hits, damage and defence |
 | 11 | Spells and schools | Gameplay | Vertical Slice | Not Started | — | 7 Heroes and party; 8 Hero actions; 9 Hits, damage and defence; 10 Conditions |
 | 12 | Creature behaviour (inferred) | Gameplay | MVP | Designed | [creature-behaviour.md](creature-behaviour.md) | 2 Party movement and camera; 9 Hits, damage and defence; 10 Conditions; 3 World structure and area loading (second pass only) |
-| 13 | Creature roster and threat reading | Gameplay | MVP | Not Started | — | 7 Heroes and party; 9 Hits, damage and defence; 10 Conditions; 12 Creature behaviour |
+| 13 | Creature roster and threat reading | Gameplay | MVP | Designed | [creature-roster-and-threat-reading.md](creature-roster-and-threat-reading.md) | 7 Heroes and party; 9 Hits, damage and defence; 10 Conditions; 12 Creature behaviour |
 | 14 | Shortcuts and mechanisms | Gameplay | Vertical Slice | Not Started | — | 2 Party movement and camera; 3 World structure and area loading; 5 Interaction; 26 World state and object identity |
 | 15 | Rest shrines, defeat and return | Gameplay | Vertical Slice | Not Started | — | 5 Interaction; 7 Heroes and party; 26 World state and object identity |
 | 16 | The sanctuary | Gameplay | Alpha | Not Started | — | 15 Rest shrines, defeat and return; 18 Skills and masters; 25 Trade and services; 26 World state and object identity; 38 People and conversation |
@@ -649,10 +649,10 @@ with Creature population (47) after 3 exists.
 | Metric | Count |
 |--------|-------|
 | Total systems identified | 47 |
-| Design docs started | 10 |
+| Design docs started | 11 |
 | Design docs reviewed | 0 |
 | Design docs approved | 0 |
-| MVP systems designed | 10/13 |
+| MVP systems designed | 11/13 |
 | Vertical Slice systems designed | 0/16 |
 
 ---
@@ -688,5 +688,9 @@ with Creature population (47) after 3 exists.
 - [ ] System 12's own sign-off stands at CONCERNS, with four left open: a creature too strong to face can be worn down from safety, which strains Pillar 2; the first figures leave a tenth of a second to step aside from the fast creature and let a party that backs away ignore the slow one; whether getting away from a creature that is both fast and too strong works rests on system 13's figures; and that tells can be read with no meter rests on poses and sounds that systems 13 and 31 have yet to make
 - [ ] At the next mapping pass, add the relations system 12's document found: 12 depends on 6 Game flow (the world clock) and 7 Heroes and party (the stat catalogue), and softly on 8 Hero actions ("act released", heard as noise); 30 HUD and 31 Combat presentation and feedback depend on 12. System 12 also adds one creature stat (`move_speed`), and its three profiles and five acts are stand-ins until 13 Creature roster and threat reading gives the real ones. 13 must give for each kind of creature its body, stats and the weight of each blow, and say whether it is never open, bars the way or stands alone
 - [ ] System 12 has no interface requirements of its own. It asks for poses and sounds: for each kind of creature seven held poses beyond rest and walk, and for each act a wind-up, its locked form and a release; and a developer's overlay of every creature's mind, hand and senses: run `/asset-spec system:creature-behaviour` together with 13 and 31 once the art bible is approved
+- [ ] System 13 was designed on 2026-12-12 with no question to the owner. Its decisions the owner has not seen: a creature's health is never a bar or a number, but three states of its body and one word; looking at a creature for a third of a second gives its name and one of four words, slight, a fair fight, dangerous or not today, worked from its heaviest blow against the party as it is now; nothing about a creature scales to the party; there are no small deadly creatures, since mass is held to rank; what is too strong is never fast and never the one to surprise the party; the heavier the blow, the longer its tell; no one blow ends a fresh party; killing earns nothing by itself; what bars a road cannot be put to sleep, dazed, frightened, hushed or blinded; and a fourth creature, too strong for the first party, is added to the combat room (`design/gdd/creature-roster-and-threat-reading.md`, Open Questions)
+- [ ] System 13's own sign-off stands at CONCERNS, with four left open: the reading of "too strong" is finished by a word in the interface, which the owner's verdict on the interface may overrule; the word counts one creature's heaviest blow and says nothing of packs or long fights; the first too-strong creature can be killed by more than three hundred arrows from beyond its reach, and by nerve only on paper, until 24 Attrition and supplies prices arrows and time; and a gate that is always slow, long in its tells and seen first may be tame
+- [ ] At the next mapping pass, add the relations system 13's document found: 13 depends on 2 Party movement and camera (the view line) and uses 6 Game flow's world clock; 30 HUD depends on 13 (it draws the read); 32 Hero menus and 40 Journal would depend softly on 13 if a book of creatures is wanted. System 13 also adds one creature stat (`max_health`), keeps its words under the text group `creature.`, and adds a fourth kind, the `loomer`, to the combat room's three. 47 Creature population must run two checks on a placement: one creature in a pack whose blow bars acts, and a clear sight of every rank 4 or 5 creature from 40 m
+- [ ] System 13 has interface requirements (one line of words for the creature that is looked at: its name, a standing word and a hurt word; and nothing drawn on a creature): run `/ux-design` for the HUD before writing epics. It also asks, for each kind, for two hurt offsets of the body, a death fall and a lying pose, a cry of pain, a failing breath and a death sound, and that the part a creature strikes with show what its blow carries: run `/asset-spec system:creature-roster-and-threat-reading` together with 12 and 31 once the art bible is approved
 - [ ] Run `/gate-check technical-setup` when the 13 MVP systems are designed and reviewed
 - [ ] Prove the highest-risk systems early: the combat room first, then the grey-box mountain and the save that survives a world edit

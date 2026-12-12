@@ -180,6 +180,7 @@ entities:
     referenced_by:
       - design/gdd/conditions.md
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     type: condition
     family: body
     holds: passing
@@ -197,6 +198,7 @@ entities:
       - design/gdd/conditions.md
       - design/gdd/hero-actions.md
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     type: condition
     family: body
     holds: passing
@@ -213,6 +215,7 @@ entities:
     referenced_by:
       - design/gdd/conditions.md
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     type: condition
     family: mind
     holds: passing
@@ -229,6 +232,7 @@ entities:
     referenced_by:
       - design/gdd/conditions.md
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     type: condition
     family: mind
     holds: passing
@@ -245,6 +249,7 @@ entities:
     referenced_by:
       - design/gdd/conditions.md
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     type: condition
     family: mind
     holds: passing
@@ -260,6 +265,7 @@ entities:
     source: design/gdd/conditions.md
     referenced_by:
       - design/gdd/conditions.md
+      - design/gdd/creature-roster-and-threat-reading.md
     type: condition
     family: body
     holds: passing
@@ -276,6 +282,7 @@ entities:
     referenced_by:
       - design/gdd/conditions.md
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     type: condition
     family: body
     holds: passing
@@ -292,6 +299,7 @@ entities:
     referenced_by:
       - design/gdd/conditions.md
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     type: condition
     family: mind
     holds: passing
@@ -338,6 +346,7 @@ entities:
     referenced_by:
       - design/gdd/hero-actions.md
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     type: act
     first_user: "Aldith, Warden"
     slot: main
@@ -375,6 +384,7 @@ entities:
     referenced_by:
       - design/gdd/hero-actions.md
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     type: act
     first_user: "Corm, Hewer"
     slot: main
@@ -394,6 +404,7 @@ entities:
     referenced_by:
       - design/gdd/hero-actions.md
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     type: act
     first_user: "Corm, Hewer"
     slot: second
@@ -413,6 +424,7 @@ entities:
     referenced_by:
       - design/gdd/hero-actions.md
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     type: act
     first_user: "Wenna, Outrider"
     slot: main
@@ -451,6 +463,7 @@ entities:
     referenced_by:
       - design/gdd/hero-actions.md
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     type: act
     first_user: "Tobin, Scrivener"
     slot: main
@@ -470,6 +483,7 @@ entities:
     referenced_by:
       - design/gdd/hero-actions.md
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     type: act
     first_user: "Tobin, Scrivener"
     slot: second
@@ -488,6 +502,7 @@ entities:
     source: design/gdd/creature-behaviour.md
     referenced_by:
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     type: behaviour_profile
     body_radius_m: 0.6
     body_height_m: 2.0
@@ -511,6 +526,7 @@ entities:
     source: design/gdd/creature-behaviour.md
     referenced_by:
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     type: behaviour_profile
     body_radius_m: 0.3
     body_height_m: 0.9
@@ -534,6 +550,7 @@ entities:
     source: design/gdd/creature-behaviour.md
     referenced_by:
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     type: behaviour_profile
     body_radius_m: 0.35
     body_height_m: 1.6
@@ -557,6 +574,7 @@ entities:
     source: design/gdd/creature-behaviour.md
     referenced_by:
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     type: creature_act
     profile: creature_plodder
     band_m: [5.0, 7.0]
@@ -579,6 +597,7 @@ entities:
     source: design/gdd/creature-behaviour.md
     referenced_by:
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     type: creature_act
     profile: creature_plodder
     band_m: [0, 1.8]
@@ -601,6 +620,7 @@ entities:
     source: design/gdd/creature-behaviour.md
     referenced_by:
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     type: creature_act
     profile: creature_darter
     band_m: [2.0, 3.0]
@@ -623,6 +643,7 @@ entities:
     source: design/gdd/creature-behaviour.md
     referenced_by:
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     type: creature_act
     profile: creature_slinger
     band_m: [0, 1.2]
@@ -645,6 +666,7 @@ entities:
     source: design/gdd/creature-behaviour.md
     referenced_by:
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     type: creature_act
     profile: creature_slinger
     band_m: [7, 18]
@@ -660,6 +682,181 @@ entities:
     rest_s: 0
     tier: "MVP"
     notes: "Rule 42. A stand-in for the combat room until 13 Creature roster and threat reading writes the roster; a working name; every figure is a first value. Aims where a party that keeps its course will be (formula 3). Dodged by changing course after the lock. A shot's recovery is never a whiff's."
+    added: 2026-12-12
+    revised: ""
+  - name: kind_darter
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    type: creature_kind
+    profile: creature_darter
+    working_name: "Needlejaw"
+    family: wild
+    rank: 1
+    body_radius_m: 0.3
+    body_height_m: 0.9
+    mass_m3: 0.25
+    health: 45
+    might: 4
+    slip: 8
+    armour: 0
+    footing: 25
+    hold_body: 0
+    immune_to: "nothing"
+    bars: false
+    standing_to_first_party: "Slight"
+    blows: "dart_bite: rolled 2 to 5 plus might, harm 6 to 9, jolt 10, push 0, carries Poisoned at rank 1"
+    tier: "MVP"
+    notes: "Rule 25. A working name; every figure is a first value for the combat room. Heaviest blow 9; party_blows 51 against the first party. A solid cut staggers it."
+    added: 2026-12-12
+    revised: ""
+  - name: kind_slinger
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    type: creature_kind
+    profile: creature_slinger
+    working_name: "Hedge-slinger"
+    family: holder
+    rank: 2
+    body_radius_m: 0.35
+    body_height_m: 1.6
+    mass_m3: 0.62
+    health: 70
+    might: 3
+    slip: 0
+    armour: 1
+    footing: 35
+    hold_body: 0
+    immune_to: "nothing"
+    bars: false
+    standing_to_first_party: "A fair fight"
+    blows: "sling_club: rolled 4 to 7 plus might, harm 7 to 10, jolt 20, push 2. sling_shot: rolled 6 to 10 plus might, harm 9 to 13, jolt 15, push 0, carries Hobbled at rank 1"
+    tier: "MVP"
+    notes: "Rule 25. A working name; every figure is a first value for the combat room. Heaviest blow 13; party_blows 31. Sweep, hew and kindle stagger it; a cut only when telling."
+    added: 2026-12-12
+    revised: ""
+  - name: kind_plodder
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    type: creature_kind
+    profile: creature_plodder
+    working_name: "Mossback"
+    family: wild
+    rank: 3
+    body_radius_m: 0.6
+    body_height_m: 2.0
+    mass_m3: 2.26
+    health: 160
+    might: 12
+    slip: -8
+    armour: 4
+    footing: 60
+    hold_body: 30
+    immune_to: "nothing"
+    bars: false
+    standing_to_first_party: "Dangerous"
+    blows: "plod_charge: rolled 12 to 20 plus might, harm 24 to 32, jolt 80, push 6, carries Dazed at rank 1. plod_smash: rolled 8 to 16 plus might, harm 20 to 28, jolt 40, push 3"
+    tier: "MVP"
+    notes: "Rule 25. A working name; every figure is a first value for the combat room. Heaviest blow 32; party_blows 13. Hew staggers it. Its smash does not stagger the Warden unless it is telling."
+    added: 2026-12-12
+    revised: ""
+  - name: kind_loomer
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    type: creature_kind
+    profile: creature_loomer
+    working_name: "Fordbeast"
+    family: wild
+    rank: 5
+    body_radius_m: 1.5
+    body_height_m: 3.2
+    mass_m3: 22.62
+    health: 900
+    might: 30
+    slip: 0
+    armour: 30
+    footing: 200
+    hold_body: 0
+    immune_to: "the mind family and Blinded"
+    bars: true
+    standing_to_first_party: "Not today"
+    blows: "loom_sweep: rolled 18 to 34 plus might, harm 48 to 64, jolt 100, push 6. loom_stamp: rolled 20 to 28 without might, falls on all, jolt 60, push 8"
+    tier: "MVP"
+    notes: "Rule 25. A working name; every figure is a first value for the combat room. The fourth creature of the combat room, added so that the reading of too strong can be tested; the concept asks that room for three. Heaviest blow 64; party_blows 7. Nothing the first party has staggers it; arrows take 2 or 3."
+    added: 2026-12-12
+    revised: ""
+  - name: creature_loomer
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    type: behaviour_profile
+    body_radius_m: 1.5
+    body_height_m: 3.2
+    move_speed: 2.0
+    turn_speed_deg_s: 60
+    sight_range_m: 30
+    sight_half_angle_deg: 90
+    hear_range_m: 15
+    cry_range_m: 0
+    keep_band_m: [0, 3.0]
+    leash_range_m: 0
+    push_share: 0
+    reel_time_s: 1.0
+    acts: [loom_sweep, loom_stamp]
+    tier: "MVP"
+    notes: "Rule 25. A working name; every figure is a first value for the combat room. In Creature behaviour's profile shape (its rule 41). It bars the way: it does not chase, cannot be pushed and never presses the party. None of its acts can begin with the party more than 8.9 m from its home."
+    added: 2026-12-12
+    revised: ""
+  - name: act_loom_sweep
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    type: creature_act
+    profile: creature_loomer
+    band_m: [0, 4.0]
+    tell_s: 1.6
+    tell_feet: planted
+    tell_turn_deg_s: 40
+    aim_lock_s: 0.5
+    lunge: "none"
+    shape: "reach, range 4.5 m, half-angle 70 degrees"
+    recovery_s: 2.6
+    open_s: 1.2
+    whiff_scale: 1.5
+    rest_s: 0
+    tier: "MVP"
+    notes: "Rule 25. A working name; every figure is a first value for the combat room. Tried first. Harm 48 to 64 on one hero: too strong for the first party. Its tell is above the 1.5 s floor for a blow of 48 or more."
+    added: 2026-12-12
+    revised: ""
+  - name: act_loom_stamp
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    type: creature_act
+    profile: creature_loomer
+    band_m: [4.0, 7.0]
+    tell_s: 2.0
+    tell_feet: planted
+    tell_turn_deg_s: 0
+    aim_lock_s: 0.5
+    lunge: "none"
+    shape: "burst, centred on its feet, radius 10 m"
+    recovery_s: 3.0
+    open_s: 1.5
+    whiff_scale: 1.5
+    rest_s: 6
+    tier: "MVP"
+    notes: "Rule 25. A working name; every figure is a first value for the combat room. Falls on all, harm 20 to 28 without might: under half its heaviest blow. A party that backs away within 0.7 s of the tell beginning is clear of it from anywhere in the band."
     added: 2026-12-12
     revised: ""
 
@@ -780,6 +977,7 @@ formulas:
       - design/gdd/party-movement-and-camera.md
       - design/gdd/hits-damage-and-defence.md
       - design/gdd/conditions.md
+      - design/gdd/creature-roster-and-threat-reading.md
     variables:
       - base
       - flat_total
@@ -997,6 +1195,7 @@ formulas:
       - design/gdd/hits-damage-and-defence.md
       - design/gdd/conditions.md
       - design/gdd/hero-actions.md
+      - design/gdd/creature-roster-and-threat-reading.md
     variables:
       - rolled
       - might
@@ -1016,6 +1215,7 @@ formulas:
     source: design/gdd/hits-damage-and-defence.md
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/creature-roster-and-threat-reading.md
     variables:
       - jolt
       - quality_mult
@@ -1375,6 +1575,7 @@ formulas:
     source: design/gdd/creature-behaviour.md
     referenced_by:
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     variables:
       - leash_range
       - creature_radius
@@ -1431,6 +1632,120 @@ formulas:
     notes: "Formula 8. Whether the turn book lets an act begin. Output is yes or no (1 or 0). Answers Hits, damage and defence's question on how many of a pack may strike in a short time."
     added: 2026-12-12
     revised: ""
+  - name: creature_mass
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    variables:
+      - radius
+      - height
+      - mass_bands
+    output_range: [0.0094, 226.2]
+    expression: "mass = pi * radius^2 * height; rank_by_mass = 1 if mass < 0.35, 2 if < 1.2, 3 if < 4, 4 if < 12, else 5"
+    notes: "Formula 1. Cubic metres of a kind's body. A kind's mass must lie in its rank's band, so that no weaker kind out-masses a stronger one (the art bible's rule, kept by a check on data). An edge belongs to the higher rank."
+    added: 2026-12-12
+    revised: ""
+  - name: heavy_raw
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    variables:
+      - harm_high
+      - might_base
+      - uses_might
+    output_range: [1, 1199]
+    expression: "act_high = max(1, harm_high + might_base * uses_might); heavy_raw = the largest act_high among the kind's acts"
+    notes: "Formula 2. A kind's heaviest blow at the top of its roll. Rule 11 holds a kind on the ladder between 4 and 80. 9, 13, 32 and 64 for the first four kinds."
+    added: 2026-12-12
+    revised: ""
+  - name: standing
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    variables:
+      - heavy_raw
+      - armour
+      - armour_leak
+      - ward
+      - harm_cap
+      - max_health
+      - not_today_blows
+      - dangerous_blows
+      - fair_blows
+    output_range: [1, 999]
+    expression: "through = heavy_raw if armour does not apply else max(heavy_raw * armour_leak, heavy_raw - armour); blow_on = clamp(round_half_up(through * (1 - ward / 100)), 1, harm_cap); blows_to_down = ceil(max_health / blow_on); hero_blows = sum over the four heroes / 4; Not today if hero_blows <= 2, Dangerous if <= 4, A fair fight if <= 10, else Slight"
+    notes: "Formula 3. How a kind stands to the party as it is now. The output range is hero_blows. Hits, damage and defence's harm formula for a solid blow at the top of its roll, so the word cannot drift from the blow. Not today is what 'too strong for now' means. Never scales a creature to the party."
+    added: 2026-12-12
+    revised: ""
+  - name: hurt_state
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    variables:
+      - health
+      - max_health
+      - creature_hurt_pct
+      - creature_failing_pct
+    output_range: [0, 2]
+    expression: "Failing if health * 100 <= max_health * creature_failing_pct; else Hurt if health * 100 <= max_health * creature_hurt_pct; else Hale"
+    notes: "Formula 4. One of three states (0 Hale, 1 Hurt, 2 Failing), worked in whole numbers. A plodder of 160 is Hurt at 96 and Failing at 40. A hurt state changes nothing a creature does in this pass."
+    added: 2026-12-12
+    revised: ""
+  - name: tell_floor
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    variables:
+      - act_high
+      - blow_bands
+      - tell_min
+      - tell_heavy
+      - tell_grim
+      - tell_barring
+    output_range: [0.4, 1.5]
+    expression: "tell_barring if act_high >= 48; else tell_grim if act_high >= 34; else tell_heavy if act_high >= 18; else tell_min"
+    notes: "Formula 5. The shortest tell, in seconds, an act of that harm may have. The edges are the lower edges of ranks 3, 4 and 5 in blow_bands."
+    added: 2026-12-12
+    revised: ""
+  - name: all_ok
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    variables:
+      - act_high
+      - heavy_raw
+      - all_blow_share
+    output_range: [0, 1]
+    expression: "act_high * 100 <= heavy_raw * all_blow_share"
+    notes: "Formula 6. Whether a blow that falls on all four heroes is light enough. Output is yes or no (1 or 0). With rule 11 the heaviest such blow in the game is 40, which downs at most one hero of the first party from full health."
+    added: 2026-12-12
+    revised: ""
+  - name: looked_at
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    variables:
+      - feet
+      - height
+      - view_point
+      - view_dir
+      - read_range
+      - read_cone
+      - line_clear
+      - through_body
+      - alive
+    output_range: [0, 1]
+    expression: "mid = feet + (0, height / 2, 0); dist = length(mid - view_point); angle = acos(dot(view_dir, (mid - view_point) / dist)); looked_at = alive and dist <= read_range and line_clear and (through_body or angle <= read_cone)"
+    notes: "Formula 7. Whether the player is looking at a creature. Output is yes or no (1 or 0). Looked at for read_time, the creature's name, standing word and hurt word are announced for 30 HUD to draw."
+    added: 2026-12-12
+    revised: ""
 
 
 # ─── CONSTANTS ───────────────────────────────────────────────────────────────
@@ -1466,6 +1781,7 @@ constants:
       - design/gdd/input-and-bindings.md
       - design/gdd/sound-playback-and-mix.md
       - design/gdd/hero-actions.md
+      - design/gdd/creature-roster-and-threat-reading.md
     value: 4
     unit: heroes
     notes: "Rule 1. The party is always exactly four heroes, in slots 1 to 4. Input and bindings has four hero picks to match."
@@ -1561,6 +1877,7 @@ constants:
       - design/gdd/conditions.md
       - design/gdd/hero-actions.md
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     value: 5.0
     unit: metres a second
     notes: "Rule 5. The base of the stat party_walk_speed. A tuning knob with a safe range of 3.5 to 6.5. Not yet tried in a running game."
@@ -1594,6 +1911,7 @@ constants:
     referenced_by:
       - design/gdd/party-movement-and-camera.md
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     value: 0.75
     unit: share of full speed
     notes: "Rule 4. The party's speed straight backwards. A creature faster than this share of the party's speed catches a party that backs away. Safe range 0.5 to 1."
@@ -1606,6 +1924,7 @@ constants:
       - design/gdd/party-movement-and-camera.md
       - design/gdd/hits-damage-and-defence.md
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     value: 0.4
     unit: metres
     notes: "Rule 1. Half the width of the one body that stands for the party. Every passage the party is meant to use is at least 1.0 m wide (rule 25)."
@@ -1692,6 +2011,7 @@ constants:
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
       - design/gdd/conditions.md
+      - design/gdd/creature-roster-and-threat-reading.md
     value: 20
     unit: points of a roll from 1 to 100
     notes: "Rule 15. A quality total at or below this is a glancing blow. Safe range 0 to 40. Must stay below telling_line."
@@ -1702,6 +2022,7 @@ constants:
     source: design/gdd/hits-damage-and-defence.md
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/creature-roster-and-threat-reading.md
     value: 95
     unit: points of a roll from 1 to 100
     notes: "Rule 15. A quality total above this is a telling blow. Safe range 80 to 100."
@@ -1774,6 +2095,7 @@ constants:
     source: design/gdd/hits-damage-and-defence.md
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/creature-roster-and-threat-reading.md
     value: 0.25
     unit: share of a blow
     notes: "Rule 17. The share of a blow that always gets through armour, however thick. Safe range 0.1 to 0.5."
@@ -1795,6 +2117,7 @@ constants:
     source: design/gdd/hits-damage-and-defence.md
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/creature-roster-and-threat-reading.md
     value: 999
     unit: health
     notes: "Rule 5. The most one blow may do. Equal to Heroes and party's pool_limit_cap and not a tuning knob."
@@ -1817,6 +2140,7 @@ constants:
       - design/gdd/hits-damage-and-defence.md
       - design/gdd/hero-actions.md
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     value: 20
     unit: points of jolt
     notes: "Rule 24. A hero's base footing: the jolt a blow needs to stagger them, before the starting kit or equipment. Safe range 10 to 40."
@@ -2145,6 +2469,7 @@ constants:
     referenced_by:
       - design/gdd/conditions.md
       - design/gdd/hero-actions.md
+      - design/gdd/creature-roster-and-threat-reading.md
     value: 8.0
     unit: seconds of the world clock
     notes: "Rule 15, formula 2. The longest a no_acts condition holds on a hero. Safe range 4.0 to 12.0."
@@ -2157,6 +2482,7 @@ constants:
       - design/gdd/conditions.md
       - design/gdd/hero-actions.md
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     value: 6.0
     unit: seconds of the world clock
     notes: "Rule 15. After a no_acts condition ends, the bearer cannot be laid another for this long. Counted apart from stagger_rest. Safe range 3.0 to 12.0."
@@ -2507,6 +2833,7 @@ constants:
     source: design/gdd/creature-behaviour.md
     referenced_by:
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     value: 12.0
     unit: metres a second
     notes: "Rule 21. The highest value of the creature stat move_speed. Safe range 8 to 15."
@@ -2597,6 +2924,7 @@ constants:
     source: design/gdd/creature-behaviour.md
     referenced_by:
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     value: 0.6
     unit: seconds
     notes: "Rule 27. An act's open time after a whiff must be at least this, unless 13 marks the creature never open. Above the shortest hero wind-up (0.45 s). Safe range 0.45 to 1.5."
@@ -2607,6 +2935,7 @@ constants:
     source: design/gdd/creature-behaviour.md
     referenced_by:
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     value: 0.4
     unit: seconds
     notes: "Rule 27. The shortest tell an act row may have. Safe range 0.3 to 1.0."
@@ -2647,9 +2976,250 @@ constants:
     source: design/gdd/creature-behaviour.md
     referenced_by:
       - design/gdd/creature-behaviour.md
+      - design/gdd/creature-roster-and-threat-reading.md
     value: 6
     unit: acts
     notes: "Rule 41. The most acts one behaviour profile may list. Safe range 1 to 12."
+    added: 2026-12-12
+    revised: ""
+  - name: creature_health_max
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: 20000
+    unit: health
+    notes: "Rules 1 and 3. The highest value of the creature stat max_health, which this system adds to Heroes and party's catalogue (tier 2, whole, lowest 1). Safe range 5,000 to 50,000."
+    added: 2026-12-12
+    revised: ""
+  - name: creature_hurt_pct
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: 60
+    unit: per cent of the health limit
+    notes: "Rule 6. At this share or less a creature is Hurt. Must stay above creature_failing_pct. Safe range 40 to 75."
+    added: 2026-12-12
+    revised: ""
+  - name: creature_failing_pct
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: 25
+    unit: per cent of the health limit
+    notes: "Rule 6. At this share or less a creature is Failing. Safe range 10 to 35."
+    added: 2026-12-12
+    revised: ""
+  - name: mass_bands
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: [0.35, 1.2, 4, 12]
+    unit: cubic metres
+    notes: "Rules 10 and 11. The edges between the five ranks' bands of mass. An edge belongs to the higher rank."
+    added: 2026-12-12
+    revised: ""
+  - name: blow_bands
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: [4, 10, 18, 34, 48, 80]
+    unit: harm
+    notes: "Rules 11 and 12. The lower edge of each rank's band for the heaviest blow, and the top of the last. Set against the first party's health (36 to 108). The tell floors use the same edges."
+    added: 2026-12-12
+    revised: ""
+  - name: health_bands
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: "20-60, 50-120, 120-260, 250-600, 600-2000"
+    unit: health
+    notes: "Rule 11. Each rank's band of health. The bands overlap on purpose and both ends belong to them."
+    added: 2026-12-12
+    revised: ""
+  - name: grim_speed_max
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: 4.5
+    unit: metres a second
+    notes: "Rule 11. The most a rank 4 kind's move_speed may be. Must stay below walk_speed_base (5.0), so that a party that turns and runs leaves it. Safe range 3.0 to 4.9."
+    added: 2026-12-12
+    revised: ""
+  - name: barring_speed_max
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: 3.5
+    unit: metres a second
+    notes: "Rule 11. The most a rank 5 kind's move_speed may be. Must stay below walk_speed_base times back_factor (3.75), so that a party that backs away leaves it. Safe range 1.0 to 3.7."
+    added: 2026-12-12
+    revised: ""
+  - name: tell_heavy
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: 1.0
+    unit: seconds
+    notes: "Rule 12. The shortest tell of a blow whose highest harm is 18 to under 34. Safe range 0.8 to 1.4."
+    added: 2026-12-12
+    revised: ""
+  - name: tell_grim
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: 1.2
+    unit: seconds
+    notes: "Rule 12. The shortest tell of a blow of 34 to under 48. Safe range 1.0 to 1.8."
+    added: 2026-12-12
+    revised: ""
+  - name: tell_barring
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: 1.5
+    unit: seconds
+    notes: "Rule 12. The shortest tell of a blow of 48 or more. Safe range 1.2 to 2.5."
+    added: 2026-12-12
+    revised: ""
+  - name: all_blow_share
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: 50
+    unit: per cent
+    notes: "Rule 13. A blow that falls on all four heroes may be at most this share of the kind's heaviest blow. Safe range 25 to 75."
+    added: 2026-12-12
+    revised: ""
+  - name: cond_rank_caps
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: [1, 1, 2, 2, 3]
+    unit: condition rank, by creature rank
+    notes: "Rule 14. The highest rank of condition a kind of each rank may lay. Dire conditions come only from rank 5."
+    added: 2026-12-12
+    revised: ""
+  - name: bar_tell_min
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: 1.2
+    unit: seconds
+    notes: "Rule 14. The shortest tell of an act that carries a condition with the mark no_acts. Safe range 0.8 to 2.0."
+    added: 2026-12-12
+    revised: ""
+  - name: bar_act_rest
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: 8
+    unit: seconds
+    notes: "Rule 14. The shortest rest of such an act. Must be at least Conditions' bar_rest (6.0). Safe range 6 to 20."
+    added: 2026-12-12
+    revised: ""
+  - name: bar_carriers_per_pack
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: 1
+    unit: creatures
+    notes: "Rule 14. The most creatures in one pack whose kind has an act that bars acts. A check on placement. Answers Conditions' question. Safe range 1 to 2."
+    added: 2026-12-12
+    revised: ""
+  - name: not_today_blows
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: 2
+    unit: heaviest blows to put a hero Down, on average
+    notes: "Rule 17. At this or fewer a kind's standing is Not today: too strong for now. Safe range 1.5 to 3."
+    added: 2026-12-12
+    revised: ""
+  - name: dangerous_blows
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: 4
+    unit: heaviest blows to put a hero Down, on average
+    notes: "Rule 17. At this or fewer, and more than not_today_blows, the standing is Dangerous. Safe range 3 to 6."
+    added: 2026-12-12
+    revised: ""
+  - name: fair_blows
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: 10
+    unit: heaviest blows to put a hero Down, on average
+    notes: "Rule 17. At this or fewer, and more than dangerous_blows, the standing is A fair fight; above it, Slight. Safe range 6 to 16."
+    added: 2026-12-12
+    revised: ""
+  - name: read_range
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: 40
+    unit: metres
+    notes: "Rule 18. How far off a creature can be read by looking at it. Must stay seen_first_margin above every rank 4 or 5 kind's sight and hearing, and within what a place's haze shows. Safe range 20 to 60."
+    added: 2026-12-12
+    revised: ""
+  - name: read_cone
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: 3
+    unit: degrees
+    notes: "Rule 18. How near the middle of a creature's body the view line must pass, if it does not pass through the body. Safe range 1 to 6."
+    added: 2026-12-12
+    revised: ""
+  - name: read_time
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: 0.3
+    unit: seconds of the world clock
+    notes: "Rule 18. How long a creature must be looked at before its read begins. Safe range 0.1 to 0.8."
+    added: 2026-12-12
+    revised: ""
+  - name: read_linger
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: 1.5
+    unit: seconds of the world clock
+    notes: "Rule 18. How long a read stays after the creature is last looked at. Safe range 0.5 to 4."
+    added: 2026-12-12
+    revised: ""
+  - name: seen_first_margin
+    status: active
+    source: design/gdd/creature-roster-and-threat-reading.md
+    referenced_by:
+      - design/gdd/creature-roster-and-threat-reading.md
+    value: 10
+    unit: metres
+    notes: "Rule 21. A rank 4 or 5 kind's sight_range and hear_range may each be no more than read_range less this, so that it can be read from farther than it can notice the party. Safe range 5 to 20."
     added: 2026-12-12
     revised: ""
 

@@ -674,7 +674,10 @@ quiet unless it is the view's hero.
 
 - "Mass rises with danger" supports Pillar 2 but constrains creature design: a
   small, deadly creature would need another cue before the fight. Game design
-  has not weighed this yet.
+  weighed it on 2026-12-12 (Creature roster and threat reading, rules 10 and
+  20): there are none. A kind's mass is held to its rank by a check on data,
+  and a small creature whose bite carries something shows it on the part it
+  bites with.
 - "Straightness rises with rank" constrains what villains and road-barring
   creatures can look like without deciding what they are. No cast exists yet to
   test it against.
@@ -1410,7 +1413,10 @@ confirmed or changed when `design/accessibility-requirements.md` is written.
 - The art view forbids bars or markers on figures, yet the player must be able
   to tell that a hit landed and roughly how hurt a creature is. The art side's
   answer is a hurt pose on the figure and a hit effect. Whether enemy health is
-  also shown as a bar or number on screen is game design's to decide.
+  also shown as a bar or number on screen is game design's to decide. Decided
+  2026-12-12 (Creature roster and threat reading, rules 5, 6 and 18): no bar
+  and no number. A creature has three states of its body, hale, hurt and
+  failing, and looking at it gives its name and one or two words.
 - The defeat screen states in plain words what ended the party. Without that,
   the lethal roads of Pillar 2 read as arbitrary.
 
