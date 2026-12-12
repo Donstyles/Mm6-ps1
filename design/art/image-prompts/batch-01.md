@@ -15,8 +15,8 @@ Even when editing when picture one should use a new chat and pasted the picture 
 contained prompt on how to edit it").
 
 1. New chat. Paste a prompt as it is. The shape to pick is written above each one.
-2. For a hero's other five faces: new chat, attach the finished portrait, paste one of the
-   five edit prompts below. One chat for each face.
+2. For a hero's other six faces: new chat, attach the finished portrait, paste one of the
+   six edit prompts below. One chat for each face.
 3. To mend a picture that came out wrong: new chat, attach the picture, paste the mending
    prompt under its number.
 4. Paste each picture back to us with its number (for example "2" or "2 hurt").
@@ -28,47 +28,62 @@ What each picture is for:
 
 | Number | Picture | Use |
 |---|---|---|
-| 1 to 4 | The four heroes, six faces each | The portraits in the hero plates at the bottom of the screen. They replace the four museum paintings that stand in today |
+| 1 to 4 | The four heroes, seven faces each | The portraits in the hero plates at the bottom of the screen. They replace the four museum paintings that stand in today |
 | 5 to 8 | The first four creatures | Targets to model from. Not used in the game as they are |
 | 9 | The first place | A target for the look of the first region |
 | 10 | The map board | Cut out and used as the map's board at the top right |
 
 When they come back, the files are kept as `design/art/reference/generated/NN-short-name.png`.
 
-## The five edit prompts for every portrait
+## The six edit prompts for every portrait
 
-Each in a new chat, with the finished portrait attached:
+Each in a new chat, with the finished portrait attached. They are short on purpose: the owner
+found on 2026-12-12 that this form edits a picture well ("These prompt styles worked good for
+editing pictures"). Every later edit prompt is written the same way: one sentence that says
+what stays, one that says the single thing that changes.
 
-```
-The attached picture is an oil portrait on an oak panel in the manner of a sixteenth-century Northern European panel painting. Paint this same picture again, keeping the same sitter, the same clothes and headwear, the same crop, the same dark background, the same soft light from the upper left, the same muted colours, brushwork and cracked varnish. Change only the face and the set of the head: in the middle of a hard effort, jaw set, eyes narrowed and fixed on something ahead, head lowered a little and pushed forward. No lettering, no signature, no frame, no border.
-```
-
-```
-The attached picture is an oil portrait on an oak panel in the manner of a sixteenth-century Northern European panel painting. Paint this same picture again, keeping the same sitter, the same clothes and headwear, the same crop, the same dark background, the same soft light from the upper left, the same muted colours, brushwork and cracked varnish. Change only the face and the set of the head: just struck, wincing, head knocked to one side, eyes screwed nearly shut, teeth showing. No lettering, no signature, no frame, no border.
-```
+`acting`:
 
 ```
-The attached picture is an oil portrait on an oak panel in the manner of a sixteenth-century Northern European panel painting. Paint this same picture again, keeping the same sitter, the same clothes and headwear, the same crop, the same dark background, the same soft light from the upper left, the same muted colours, brushwork and cracked varnish. Change only the face and the set of the head: sick, pale and sweating, eyes heavy and dull, mouth slack. No lettering, no signature, no frame, no border.
+The same painting, same sitter, same clothes, same crop, light and background. Only the face and the set of the head change: in the middle of a hard effort, jaw set, eyes narrowed and fixed on something ahead, head lowered a little and pushed forward.
 ```
 
-```
-The attached picture is an oil portrait on an oak panel in the manner of a sixteenth-century Northern European panel painting. Paint this same picture again, keeping the same sitter, the same clothes and headwear, the same crop, the same dark background, the same soft light from the upper left, the same muted colours, brushwork and cracked varnish. Change only the face and the set of the head: dazed, eyes wide and unfocused and looking past us, brows raised, mouth a little open. No lettering, no signature, no frame, no border.
-```
+`hurt`:
 
 ```
-The attached picture is an oil portrait on an oak panel in the manner of a sixteenth-century Northern European panel painting. Paint this same picture again, keeping the same sitter, the same clothes and headwear, the same crop, the same dark background, the same soft light from the upper left, the same muted colours, brushwork and cracked varnish. Change only the face and the set of the head: knocked unconscious, eyes closed, head fallen forward and to one side, face slack, and a black eye on the eye nearer to us: the lid swollen shut, a dark purple-brown bruise round the whole eye socket and onto the cheekbone, yellowing at its edge, broad and dark enough to be seen plainly when the picture is shown very small. The bruise is painted soberly in the same old manner as the rest of the face. No blood, no cuts, no wounds. No lettering, no signature, no frame, no border.
+The same painting, same sitter, same clothes, same crop, light and background. Only the face and the set of the head change: just struck, wincing, head knocked to one side, eyes screwed nearly shut, teeth showing.
 ```
 
-The fallen face carries a black eye (the owner, 2026-12-12: "Needs a black eye"). If a fallen face was already made without one, this mends it, in a new chat with that picture attached:
+`ailing`:
 
 ```
-The attached picture is an oil portrait on an oak panel in the manner of a sixteenth-century Northern European panel painting, showing an unconscious sitter with closed eyes and the head fallen to one side. Paint this same picture again, keeping everything as it is: the same sitter, the same pose and fallen head, the same clothes and headwear, the same crop, the same dark background, the same soft light from the upper left, the same muted colours, brushwork and cracked varnish. Change one thing only: give the sitter a black eye on the eye nearer to us: the lid swollen shut, a dark purple-brown bruise round the whole eye socket and onto the cheekbone, yellowing at its edge, broad and dark enough to be seen plainly when the picture is shown very small. The bruise is painted soberly in the same old manner as the rest of the face. No blood, no cuts, no wounds. No lettering, no signature, no frame, no border.
+The same painting, same sitter, same clothes, same crop, light and background. Only the face and the set of the head change: sick, pale and sweating, eyes heavy and dull, mouth slack.
 ```
 
-A fallen face made before the black eye was asked for is not thrown away: it is the sleeping face (the owner, 2026-12-12: "You can use the regular slack as sleeping faces."). It is shown when a hero carries the Asleep condition (`design/gdd/conditions.md`, a Vertical Slice condition). For a hero who has no such picture yet, this makes one, in a new chat with the finished portrait attached:
+`addled`:
 
 ```
-The attached picture is an oil portrait on an oak panel in the manner of a sixteenth-century Northern European panel painting. Paint this same picture again, keeping the same sitter, the same clothes and headwear, the same crop, the same dark background, the same soft light from the upper left, the same muted colours, brushwork and cracked varnish. Change only the face and the set of the head: asleep, eyes closed, head fallen forward and to one side, face slack and unhurt. No bruises, no wounds. No lettering, no signature, no frame, no border.
+The same painting, same sitter, same clothes, same crop, light and background. Only the face and the set of the head change: dazed, eyes wide and unfocused and looking past us, brows raised, mouth a little open.
+```
+
+`asleep` (the owner, 2026-12-12: "You can use the regular slack as sleeping faces." A slack
+face already made without a black eye is this one; shown under the Asleep condition of
+`design/gdd/conditions.md`, a Vertical Slice condition):
+
+```
+The same painting, same sitter, same clothes, same crop, light and background. Only the face and the set of the head change: asleep, eyes closed, head fallen forward and to one side, face slack and unhurt.
+```
+
+`down` (the owner, 2026-12-12: "Needs a black eye"):
+
+```
+The same painting, same sitter, same clothes, same crop, light and background. Only the face and the set of the head change: knocked unconscious, eyes closed, head fallen forward and to one side, face slack, with a black eye on the eye nearer to us: the lid swollen shut and a dark purple-brown bruise round the whole eye socket and onto the cheekbone, plain to see even when the picture is shown very small. No blood, no cuts.
+```
+
+To turn a slack face already made into `down`, attach that slack picture instead:
+
+```
+The same painting, same sitter, same pose and fallen head, same clothes, same crop, light and background. Only one thing changes: the sitter now has a black eye on the eye nearer to us: the lid swollen shut and a dark purple-brown bruise round the whole eye socket and onto the cheekbone, plain to see even when the picture is shown very small. No blood, no cuts.
 ```
 
 We name the seven files `rest`, `acting`, `hurt`, `ailing`, `addled`, `asleep` and `down`.
