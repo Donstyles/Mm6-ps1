@@ -54,7 +54,7 @@
 #   in any other shape is reported as unsupported layout, with its number.
 
 version: 1
-last_updated: "2026-12-10"
+last_updated: "2026-12-12"
 
 # ─── ENTITIES ────────────────────────────────────────────────────────────────
 # Named game-world objects: enemies, NPCs, characters, factions, bosses.
@@ -450,7 +450,7 @@ formulas:
     added: 2026-12-10
     revised: ""
   - name: from_front
-    status: active
+    status: deprecated
     source: design/gdd/hits-damage-and-defence.md
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
@@ -459,9 +459,9 @@ formulas:
       - front_half_angle
     output_range: [0, 1]
     expression: "source_bearing <= front_half_angle"
-    notes: "Formula 2. Whether a blow on the party falls on the front row (slots 1 and 2) or the back row (slots 3 and 4). Yes means the front. Exactly front_half_angle counts as the front. The HUD must show which heroes are in which row."
+    notes: "DEPRECATED 2026-12-12 by the owner's ruling of 2026-12-12 on the two rows: Dumb System. A blow now falls on any Standing hero (rule 14, hero_chance). What follows described the first draft. Formula 2. Whether a blow on the party falls on the front row (slots 1 and 2) or the back row (slots 3 and 4). Yes means the front. Exactly front_half_angle counts as the front. The HUD must show which heroes are in which row."
     added: 2026-12-10
-    revised: ""
+    revised: 2026-12-12
   - name: lean
     status: active
     source: design/gdd/hits-damage-and-defence.md
@@ -493,9 +493,9 @@ formulas:
       - is_open
     output_range: [0.5, 1.5]
     expression: "telling when is_open; otherwise with total = roll + lean: glancing when total <= glance_line, telling when total > telling_line, otherwise solid"
-    notes: "Formula 4. How cleanly a landed blow lands; roll is a whole number from 1 to 100. The output is the multiplier on harm and jolt: glance_mult, 1 or telling_mult. At lean 0: 20 in 100 glancing, 75 solid, 5 telling. A blow that rolls quality on an open receiver is telling every time, with no roll."
+    notes: "Formula 4. How cleanly a landed blow lands; roll is a whole number from 1 to 100. The output is the multiplier on harm and jolt: glance_mult, 1 or telling_mult. At lean 0: 20 in 100 glancing, 75 solid, 5 telling. A blow that rolls quality on an open creature is telling every time, with no roll. Only creatures can be open."
     added: 2026-12-10
-    revised: ""
+    revised: 2026-12-12
   - name: harm
     status: active
     source: design/gdd/hits-damage-and-defence.md
@@ -540,14 +540,15 @@ formulas:
     variables:
       - height
       - safe_fall
-      - fall_pct_per_m
+      - fall_pct_start
+      - fall_double_m
       - fall_pct_max
       - max_health
-    output_range: [0, 998]
-    expression: "min(ceil(max_health * clamp(fall_pct_per_m * (height - safe_fall), 0, fall_pct_max) / 100), max_health - 1)"
-    notes: "Formula 7. What a fall costs each Standing hero, from the height Party movement and camera announces at a landing. Ignores armour and wards. From full health no fall puts a hero Down. A 9 m fall costs the first party 39, 34, 23 and 13."
+    output_range: [0, 999]
+    expression: "fall_pct = 0 when height <= safe_fall, otherwise min(fall_pct_max, fall_pct_start * 2 ^ ((height - safe_fall) / fall_double_m)); fall_harm = min(max_health, ceil(round(max_health * fall_pct / 100, 3)))"
+    notes: "Formula 7. What a fall costs each Standing hero, from the height Party movement and camera announces at a landing. Exponential by the owner's ruling of 2026-12-12: 5 per cent just past 3 m, doubling every 2.5 m, so 20 per cent at 8 m, 80 per cent at 13 m and everything from 13.8 m. Ignores armour and wards. A long fall puts the whole party Down. An 8 m fall costs the first party 22, 19, 13 and 8. Until 2026-12-12 the cost was linear, 6 per cent a metre, and never killed from full health."
     added: 2026-12-10
-    revised: ""
+    revised: 2026-12-12
   - name: return_harm
     status: active
     source: design/gdd/hits-damage-and-defence.md
@@ -837,9 +838,9 @@ constants:
       - design/gdd/hits-damage-and-defence.md
     value: 1.5
     unit: multiplier
-    notes: "Rules 15 and 16. What a telling blow does to harm and jolt. It is the whole reward for striking an open receiver and the whole price of being caught open. Safe range 1.25 to 2.0."
+    notes: "Rules 15 and 16. What a telling blow does to harm and jolt. It is the whole reward for striking an open creature. Heroes are never open (the owner's ruling of 2026-12-12). Safe range 1.25 to 2.0."
     added: 2026-12-10
-    revised: ""
+    revised: 2026-12-12
   - name: lean_limit
     status: active
     source: design/gdd/hits-damage-and-defence.md
@@ -911,15 +912,15 @@ constants:
     added: 2026-12-10
     revised: ""
   - name: front_half_angle
-    status: active
+    status: deprecated
     source: design/gdd/hits-damage-and-defence.md
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
     value: 100
     unit: degrees
-    notes: "Rule 14. A blow whose source is within this angle of the way the party faces falls on the front row; otherwise on the back row. Safe range 60 to 120."
+    notes: "DEPRECATED 2026-12-12 by the owner's ruling of 2026-12-12: the two rows are removed and facing no longer decides who is hit. What follows described the first draft. Rule 14. A blow whose source is within this angle of the way the party faces falls on the front row; otherwise on the back row. Safe range 60 to 120."
     added: 2026-12-10
-    revised: ""
+    revised: 2026-12-12
   - name: hero_footing
     status: active
     source: design/gdd/hits-damage-and-defence.md
@@ -947,29 +948,29 @@ constants:
       - design/gdd/hits-damage-and-defence.md
     value: 3.0
     unit: metres
-    notes: "Rule 23. A fall of this height or less costs nothing. Level designers may treat any drop up to it as a free way down. Safe range 1 to 6."
+    notes: "Rule 23. A fall of this height or less costs nothing; just past it the cost is fall_pct_start. Level designers may treat any drop up to it as a free way down. Safe range 1 to 6."
     added: 2026-12-10
     revised: ""
   - name: fall_pct_per_m
-    status: active
+    status: deprecated
     source: design/gdd/hits-damage-and-defence.md
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
     value: 6
     unit: per cent of the health limit for each metre
-    notes: "Rule 23. The cost of each metre fallen past safe_fall. Safe range 2 to 12."
+    notes: "DEPRECATED 2026-12-12 by the owner's ruling of 2026-12-12: fall damage is exponential. Replaced by fall_pct_start and fall_double_m. What follows described the first draft. Rule 23. The cost of each metre fallen past safe_fall. Safe range 2 to 12."
     added: 2026-12-10
-    revised: ""
+    revised: 2026-12-12
   - name: fall_pct_max
     status: active
     source: design/gdd/hits-damage-and-defence.md
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
-    value: 90
+    value: 100   # was 90 until 2026-12-12; changed by hits-damage-and-defence.md with the exponential fall rule
     unit: per cent of the health limit
-    notes: "Rule 23. The most a fall may cost; reached at 18 m with the starting values. Safe range 50 to 100."
+    notes: "Rule 23. The most a fall may cost. At 100 a long fall takes the whole health limit and puts the party Down; reached at 13.8 m with the starting values. Below 100 no fall puts a hero Down from full health. Safe range 50 to 100."
     added: 2026-12-10
-    revised: ""
+    revised: 2026-12-12
   - name: return_pct
     status: active
     source: design/gdd/hits-damage-and-defence.md
@@ -999,6 +1000,26 @@ constants:
     unit: receivers
     notes: "Rule 5. The most receivers one strike may harm; the party counts as one. Safe range 4 to 16."
     added: 2026-12-10
+    revised: ""
+  - name: fall_pct_start
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 5
+    unit: per cent of the health limit
+    notes: "Rule 23. What a fall just past safe_fall costs each Standing hero. Safe range 2 to 10."
+    added: 2026-12-12
+    revised: ""
+  - name: fall_double_m
+    status: active
+    source: design/gdd/hits-damage-and-defence.md
+    referenced_by:
+      - design/gdd/hits-damage-and-defence.md
+    value: 2.5
+    unit: metres
+    notes: "Rule 23. The further height over which the cost of a fall doubles. With the starting values a fall takes the whole health limit at 13.8 m. Level designers: a drop the party is meant to survive at full health is under 13 m; one meant as a short cut down is under 8 m. Safe range 1.5 to 5."
+    added: 2026-12-12
     revised: ""
 
 # Example:

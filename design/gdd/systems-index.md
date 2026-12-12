@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Created**: 2026-12-08
-> **Last Updated**: 2026-12-10
+> **Last Updated**: 2026-12-12
 > **Source Concept**: design/gdd/game-concept.md
 > **Technical Director Review (TD-SYSTEM-BOUNDARY)**: CONCERNS 2026-12-08. Map changes applied; the changed map was not re-reviewed. Remaining items are under "Contracts each design document must state".
 > **Producer Review (PR-SCOPE)**: OPTIMISTIC 2026-12-08. The owner applied the combat-first tiering; the other suggestions are under "Priority Tiers".
@@ -665,9 +665,10 @@ with Creature population (47) after 3 exists.
 - [ ] At the next mapping pass, add the relations system 7's document found: 2 (walking speed as a stat), 23 (finds that raise an attribute), 27 (saving hero records) and 31 (hearing falls and rises) read Heroes and party
 - [ ] Every document that turns an attribute into a bonus uses edge (`design/gdd/heroes-and-party.md`, formula 2), and every document that adds a modifier gives it a label, says whether it has a stack key and says what ends it (rules 13 to 15)
 - [x] When 9 Hits, damage and defence is designed, decide whether blows roll to hit; Aim and Fortune in system 7 depend on the answer. Decided 2026-12-10 by the authoring agent, without asking the owner: no roll to hit. A blow lands if it touches; one roll decides glancing, solid or telling. Aim, Quickness and Fortune move that roll and Brawn adds harm (`design/gdd/hits-damage-and-defence.md`, rules 12, 15 and 24). The owner may overrule it
-- [ ] The owner has not ruled on three decisions in `design/gdd/hits-damage-and-defence.md` that shape every fight: no roll to hit; the party stands in two rows and its facing decides which row is hit; a fall costs a share of each hero's health. They are the first three rows of its Open Questions
-- [ ] At the next mapping pass, add the relations system 9's document found: 30 HUD must show the two rows and where a blow fell; 3 World structure and area loading tells it when the party leaves an area; 32 Hero menus is the likely place to read the account of a blow
-- [ ] System 9 has interface requirements (the two rows on the HUD, the account of a blow): run `/ux-design` for those before writing epics. It also asks for hit marks, flinches and sounds: run `/asset-spec system:hits-damage-and-defence` once the art bible is approved
+- [x] The owner ruled on system 9's decisions on 2026-12-12, verbatim: on a hero caught open taking a telling blow, "I dont like it"; on two rows chosen by the party's facing, "Dumb System."; on a fall costing 6% a metre, "Fall damage needs to be exponential". `design/gdd/hits-damage-and-defence.md` was rewritten to match: heroes are never open, a blow falls on any Standing hero, and a fall's cost doubles every 2.5 m. No roll to hit, and telling blows on open creatures, stand: the owner said nothing against them
+- [ ] The owner has not seen the new fall figures in `design/gdd/hits-damage-and-defence.md` (nothing to 3 m, 5% just past it, 20% at 8 m, 80% at 13 m, everything from 13.8 m), nor said whether a fall may kill. The authoring agent chose that it may
+- [ ] At the next mapping pass, add the relations system 9's document found: 30 HUD must show which hero a blow fell on and from which side it came; 3 World structure and area loading tells it when the party leaves an area; 32 Hero menus is the likely place to read the account of a blow
+- [ ] System 9 has interface requirements (which hero a blow fell on, the account of a blow): run `/ux-design` for those before writing epics. It also asks for hit marks, flinches and sounds: run `/asset-spec system:hits-damage-and-defence` once the art bible is approved
 - [ ] System 7 has interface requirements (hero plates, the hero sheet and its breakdown of every number): run `/ux-design` for those screens before writing epics. It also asks for portraits, voice sets and calling marks: run `/asset-spec system:heroes-and-party` once the art bible is approved
 - [ ] System 1 has interface requirements (the bindings screen, input options, prompts that follow the device): run `/ux-design` for those screens before writing epics
 - [ ] Run `/gate-check technical-setup` when the 13 MVP systems are designed and reviewed

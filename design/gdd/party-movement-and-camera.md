@@ -218,7 +218,8 @@ of the usual rate. Any edge can be walked off; there is no unseen rail.
 
 When the body lands, this system announces the landing with the height
 fallen and the speed. What a fall does to the heroes is Hits, damage and
-defence's rule. Until that rule exists a fall harms nobody.
+defence's rule (its rule 23, written 2026-12-10 and made exponential on
+2026-12-12 by the owner's ruling). Without that system a fall harms nobody.
 
 **12. Walls.** A body that walks into a wall at an angle slides along it. It
 never sticks to a wall, a corner or a doorframe. The body's movement in one
@@ -869,7 +870,7 @@ More relations came out of this design and are not in the index:
 | 7 Heroes and party | This depends on it | Hard. `party_walk_speed` is a stat in its catalogue and its final value comes from that document's formula 1. Heroes and party's document already expects this: "Adds the party's walking-speed stat at start-up". |
 | 36 Sound playback and mix | It depends on this; this depends on it | Hard for sound: its listener is this system's view. Soft for this system: footfalls and landings are silent without it. The sound document names the first half and marks it provisional. |
 | 3 World structure and area loading | This depends on it | Hard. Supplies arrival points, each area's lowest point, deep water and the kind of ground. Must keep rule 25. |
-| 9 Hits, damage and defence | It depends on this | Hard, by its own document (amended 2026-12-10; this line said "Soft"). A strike touches this system's body, the way the body faces decides which row of heroes takes a blow, and its pushes go through rule 15. It hears the landing and the return to safe ground and sets what they cost (its rule 23). This system still works without it: nothing then harms the party. |
+| 9 Hits, damage and defence | It depends on this | Hard, by its own document (amended 2026-12-10; this line said "Soft"). A strike touches this system's body, the way the body faces aims the party's own blows, and its pushes go through rule 15. It hears the landing and the return to safe ground and sets what they cost (its rule 23). This system still works without it: nothing then harms the party. |
 | 10 Conditions | It depends on this | Soft. Slows or speeds the party by a modifier, through Heroes and party. |
 | 13 Creature roster and threat reading | It depends on this | Soft. Marks which creatures bar the way. |
 | 4 Period rendering | It depends on this | Hard. Draws the picture from the view and `view_fov`. Must draw from 0.1 m. |
@@ -1452,7 +1453,7 @@ decided here without asking (see Overview).
 | Ordinary creatures cannot hold the party: it presses through them slowly (rule 14). Right, or should a crowd be a wall? | Owner | In the combat room | Open |
 | Can the pinned engine's own walking body do rules 9, 10, 12 and 16 (steps without losing speed, slopes, sliding along walls, riding movers that turn) at any length of step, or must the body be built by hand? `docs/engine-reference/godot/` must be read for it first. | Technical director | The architecture decision for this system | Open |
 | Are 5.0 m/s, the 0.12 s start and the 0.08 s stop right in the hand? | Owner | In the combat room | Open |
-| What does a fall cost, and from what height? What does a return to safe ground cost? | 9 Hits, damage and defence | When it is designed | Answered 2026-12-10 by `design/gdd/hits-damage-and-defence.md`, rule 23, by the authoring agent; the owner has not ruled on the figures. A fall of 3 m or less costs nothing. Beyond that each Standing hero loses 6% of their health limit for each metre past the third, up to 90%, and no fall puts a hero Down from full health. A return to safe ground costs 15% and never takes a hero below 1 health; a return because the body was stuck costs nothing. |
+| What does a fall cost, and from what height? What does a return to safe ground cost? | 9 Hits, damage and defence | When it is designed | Answered 2026-12-10 by `design/gdd/hits-damage-and-defence.md`, rule 23, as rewritten on 2026-12-12 after the owner's ruling, "Fall damage needs to be exponential"; the owner has not seen the figures. A fall of 3 m or less costs nothing. Just past that each Standing hero loses 5% of their health limit, and the cost doubles with every further 2.5 m: 20% at 8 m, 80% at 13 m, and everything from 13.8 m, which puts the whole party Down. Rule 25's widths and heights are unaffected, but a drop the party is meant to survive must now be under 13 m. A return to safe ground costs 15% and never takes a hero below 1 health; a return because the body was stuck costs nothing. |
 | May a creature that bars the way stand in the only way out of a dead end? If so the party can be cornered with no way to move past, which strains Pillar 4. | 12 Creature behaviour and 13 Creature roster and threat reading | When they are designed | Open |
 | Are slow steps quieter to creatures? | 12 Creature behaviour, 46 Set-piece stealth | When they are designed | Open |
 | Is the party given a shadow or any visible body? | 31 Combat presentation and feedback | When it is designed | Open. This document draws none. |
