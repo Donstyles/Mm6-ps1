@@ -538,3 +538,48 @@ it will look fitting".
 - The light the party carries (a torch spell) belongs to 11 Spells and schools, and the
   systems index says so against that system. It is one more light, always drawn, outside
   `fx_lights_max`.
+
+# Ruling after the confirmation checks of the second cross-document run (2026-12-12)
+
+The three reviewers of the second run read the fixed text (commit `51627eb`) again. The
+rules reviewer passed it; the other two left the notes this ruling answers. It stands until
+the owner overrules it.
+
+## R78. Lights and the rule on bright effects, and five smaller notes (combat-presentation-and-feedback, hud, systems-index, party-movement-and-camera, hits-damage-and-defence, heroes-and-party, hero-actions, game-concept)
+Lights (Combat presentation, rules 10a and 49, new formula 9a):
+
+- A look that carries a light is a bright effect of rule 49. The light is no beginning of its
+  own: carrier and light count once toward `flash_max`, and the light has no cover of its own.
+- A light follows its carrier's form. Beside a carrier drawn at full it reaches its
+  `light_strength`. Beside one drawn dim (the fourth beginning in a second, over
+  `bright_cover_max`, or under the option `bright_effects` Dimmed) it reaches
+  `light_dim_share`, 0.3 (safe range 0 to 0.5), of it. At 0 a dim carrier has no light.
+- A light never comes on in one frame. It rises over `light_rise`, 0.1 s (0.05 to 0.2 s), and
+  goes out over its `light_fade`, as before.
+- `light_strength` has a unit: a share of full sunlight on the same surface, so that 1.0 lights
+  a surface at the carrier as brightly as the sun does. First value for `kindle`'s burst: 1.0,
+  safe range 0.5 to 1.5, for the combat room to correct by eye. How the figure is drawn is 4
+  Period rendering's, within the rendering decision record.
+- "No flash of the whole picture, ever" stands. It is about what is drawn over the picture.
+  What a light does to the place is held by the four points above.
+- The light the party carries is steady. Rule 49 does not judge it and Dimmed does not change
+  it. 11 Spells and schools is asked to light it and put it out over no less than `light_rise`.
+
+Smaller notes:
+
+- Combat presentation's rule 23: a creature that died earlier in the frame and is touched
+  again (R72) gets nothing, no flinch, piece, puff or sound. It is not the immune row (AC-90).
+  The HUD's rule 16 says the same of a hero who went Down earlier in the frame.
+- The HUD depends softly on Combat presentation for the tick's notes (`ready_steps`, R73).
+  Both documents and the index's row 30 say so, and the index lists the pair among its
+  two-way relationships.
+- A slide off a creature's top that ends in a `stuck` return (R71) costs nothing, as every
+  `stuck` return does, and the fall it cut short is not charged. That is meant: the party is
+  put back where it came from and gains no ground. Party movement's rule 14 and Hits' edge
+  case say so.
+- Heroes and party's Open Questions marks the second caller of "restore party" as withdrawn by
+  R69. Hero actions no longer says the index "is being corrected".
+- The concept's Open Questions no longer holds the carried light as open: the owner ruled it
+  (R77).
+- The registry gains `light_rise` and `light_dim_share`, and its lists of readers are brought
+  into step for nine entries.

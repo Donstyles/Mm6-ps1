@@ -1289,8 +1289,8 @@ formulas above as written in this file.
 
 The systems index lists the seven systems this one depends on (row 8: 1,
 2, 6, 7, 9, 10, and 29 softly) and nine that depend on it (rows 11, 12, 13,
-17, 18, 22, 30, 31 and 41; 12, 13, 17 and 41 softly; the index is being
-corrected to match this table). Game flow also depends on this one softly,
+17, 18, 22, 30, 31 and 41; 12, 13, 17 and 41 softly; the index was
+corrected to match this table on 2026-12-12). Game flow also depends on this one softly,
 in the combat room only (ruling R76). Rows marked *proposed* are
 not in the index and are for the next mapping pass to take or refuse.
 

@@ -451,8 +451,10 @@ picture and no knock. Combat presentation and feedback tells it where it
 has a sign for it: on a creature, its pale puff and its cue for an immune
 hit (its rule 23). On a hero it makes nothing, since its rules 29 to 33
 are for blows only and a blow's harm is above 0 (its rule 29; rulings R49
-and R66). A hero takes such a hit only from a strike whose highest harm is
-0: heroes have no immunities (Hits, rules 2 and 18).
+and R66). A hero takes such a hit from a strike whose highest harm is 0,
+or when the hero went Down earlier in the same frame and a later strike of
+that frame touches them and takes nothing (Hits, rule 27; ruling R72).
+Heroes have no immunities (Hits, rules 2 and 18).
 
 **17. A stagger.** When Hits, damage and defence announces that a hero is
 staggered, the plate **reels** in place of the knock: it is driven down
@@ -1373,7 +1375,7 @@ eye at 720 lines.
 | 5 Interaction * | This depends on it | Soft. Supplies the prompt the say line holds. The HUD works with no prompt |
 | 28 Settings * | This depends on it | Soft. Keeps the `aim_mark` option. Without it the default holds |
 | 36 Sound playback and mix * | This depends on it | Soft, through the kit: Interface sounds only |
-| 31 Combat presentation and feedback | It depends on this | Hard. It builds the rest of a blow's telling around what the plate already shows, and owns every hero-state sound whose visible equal is here |
+| 31 Combat presentation and feedback | Each depends on the other | It depends on this, hard: it builds the rest of a blow's telling around what the plate already shows, and owns every hero-state sound whose visible equal is here. This depends on it, soft: the tick of rule 38 takes its slot's note from that document's `ready_steps` (ruling R73); without it the tick has one pitch |
 | 33 Map | It depends on this | Hard. It fills the corner this document keeps, at the size given |
 | 41 Onboarding | It depends on this | Soft. It points at pieces by the names of rule 40 |
 | 32 Hero menus * | It depends on this | Soft. It must show every number the HUD leaves out, and the whole list of a hero's conditions |

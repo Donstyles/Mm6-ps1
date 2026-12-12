@@ -1341,6 +1341,7 @@ formulas:
     source: design/gdd/hits-damage-and-defence.md
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
+      - design/gdd/creature-roster-and-threat-reading.md
     variables:
       - might_per_edge
       - brawn_edge
@@ -2254,6 +2255,7 @@ constants:
     source: design/gdd/game-flow.md
     referenced_by:
       - design/gdd/game-flow.md
+      - design/gdd/hud.md
     value: 1.5
     unit: seconds of the stage clock
     notes: "Rule 11b. How long the stand-in Defeat in the combat room stays in its Watching phase before the bare screen with Try again and Quit shows. Counted on the stage clock, so it holds while a Stopped mode is over Defeat. Removed with the stand-in when 15 Rest shrines, defeat and return adds its own Defeat. Safe range 0.5 to 4.0."
@@ -2755,6 +2757,7 @@ constants:
     source: design/gdd/party-movement-and-camera.md
     referenced_by:
       - design/gdd/party-movement-and-camera.md
+      - design/gdd/creature-behaviour.md
     value: 4
     unit: metres a second
     notes: "Rule 10. The fastest the body slides down ground steeper than max_slope, measured along the slope. Rule 14 also uses it for a body sliding off a creature's top toward where it last stood on ground (ruling R71, 2026-12-12). Safe range 2 to 8. Not Creature behaviour's variable for a pushed creature's slide, which is named push_slide (ruling R75)."
@@ -2926,6 +2929,7 @@ constants:
     referenced_by:
       - design/gdd/hits-damage-and-defence.md
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/creature-behaviour.md
     value: 999
     unit: health
     notes: "Rule 5. The most one blow may do. Equal to Heroes and party's pool_limit_cap and not a tuning knob."
@@ -3469,7 +3473,6 @@ constants:
       - design/gdd/hero-actions.md
       - design/gdd/hud.md
       - design/gdd/heroes-and-party.md
-      - design/gdd/game-flow.md
     value: 3.0
     unit: seconds of the world clock
     notes: "Rule 22. How long a raised hero's hand recovers. Not changed by haste. Safe range 1.0 to 6.0."
@@ -3561,6 +3564,7 @@ constants:
     source: design/gdd/hero-actions.md
     referenced_by:
       - design/gdd/hero-actions.md
+      - design/gdd/game-flow.md
     value: 2
     unit: draughts
     notes: "Rule 24a. The draughts the party has at the start of each attempt at the combat room; set back to this at launch and at Try again, and not saved. A stand-in for the pack until 22 Items, equipment and inventory is written. Works together with draught_share. Safe range 0 to 6."
@@ -3890,6 +3894,8 @@ constants:
     source: design/gdd/creature-roster-and-threat-reading.md
     referenced_by:
       - design/gdd/creature-roster-and-threat-reading.md
+      - design/gdd/creature-behaviour.md
+      - design/gdd/hits-damage-and-defence.md
     value: 20000
     unit: health
     notes: "Rules 1 and 3. The highest value of the creature stat max_health, which this system adds to Heroes and party's catalogue (tier 2, whole, lowest 1). Safe range 5,000 to 50,000."
@@ -4136,6 +4142,7 @@ constants:
       - design/gdd/creature-roster-and-threat-reading.md
       - design/gdd/party-movement-and-camera.md
       - design/gdd/creature-behaviour.md
+      - design/art/art-bible.md
     value: 2.8
     unit: metres
     notes: "Rules 15 and 20. The width of the road, for the check on data only: a kind that bars must be wider than the road, twice its radius (rule 15 checks it on data). Where a barring creature may be placed is decided by the clear way, not by this: at least its body and less than its body plus bar_way_slack (rule 20). Safe range 1.5 to 2.9."
@@ -4536,6 +4543,7 @@ constants:
     referenced_by:
       - design/gdd/combat-presentation-and-feedback.md
       - design/gdd/sound-playback-and-mix.md
+      - design/gdd/hud.md
     value: [0, 3, 7, 10]
     unit: semitones above slot 1's ready cue
     notes: "Rule 12. The pitches of the four heroes' ready cues. Any four that sound well together, at least 2 apart."
@@ -5034,6 +5042,26 @@ constants:
     value: 6
     unit: lights drawn at once
     notes: "Rule 10a. The most moving lights carried by looks (a shot's, a burst's, an effect's) drawn at once; the nearest the eye are drawn, and one that loses its place goes out over its light_fade, none pops. A light casts no shadow and is never the only sign of anything, so at 0 the game must read the same. The light the party carries (a torch spell, 11 Spells and schools) is outside it and always drawn. A first value: 4 Period rendering settles what the picture can afford, within what the rendering decision record measures. Safe range 0 to 8. Added 2026-12-12 by ruling R77, carrying the owner's ruling of that day."
+    added: 2026-12-12
+    revised: ""
+  - name: light_rise
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 0.1
+    unit: seconds
+    notes: "Rule 10a, formula 9a. The time a light carried by a look takes to come on from 0 to its peak; a light never comes on in one frame. The light the party carries (11 Spells and schools) is asked to be lit and put out over no less than this. Safe range 0.05 to 0.2. Added 2026-12-12 by ruling R78."
+    added: 2026-12-12
+    revised: ""
+  - name: light_dim_share
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 0.3
+    unit: share of the light's strength
+    notes: "Rules 10a and 49, formula 9a. The share of its light_strength a light reaches when its carrier is drawn in its dim form (the fourth bright effect beginning in a second, one over bright_cover_max, or any under the option bright_effects Dimmed). At 0 a dim carrier has no light. The light the party carries is not judged. Safe range 0 to 0.5. Added 2026-12-12 by ruling R78."
     added: 2026-12-12
     revised: ""
 

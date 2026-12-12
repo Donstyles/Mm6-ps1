@@ -1344,7 +1344,10 @@ formulas above as written in this file.
 - **If `fall_pct_max` is set below 100**: no fall takes more than that share
   of the limit, so a hero at full health survives any fall.
 - **If the party is returned to safe ground with the cause `stuck`** (held
-  in something solid): nobody is charged.
+  in something solid, or sliding off a creature's top with no room to come
+  down, Party movement and camera's rule 14): nobody is charged, and the
+  fall that the return cut short is not charged either. This is meant: the
+  party is put back where it came from and gains no ground (ruling R78).
 - **If the party falls straight into deep water or out of the area**: Party
   movement and camera announces no landing, only the return (its rule 17).
   Only the return is charged, however far the party fell.

@@ -273,7 +273,7 @@ with, as its own document says; an unmarked entry is hard.
 | 27 | Save and load | Persistence | Vertical Slice | Not Started | — | 6 Game flow; 26 World state and object identity |
 | 28 | Settings (inferred) | Persistence | Alpha | Not Started | — | 1 Input and bindings; 4 Period rendering; 36 Sound playback and mix |
 | 29 | Interface foundation (inferred) | UI | MVP | In Review | [interface-foundation.md](interface-foundation.md) | 1 Input and bindings; 6 Game flow; 36 Sound playback and mix (soft) |
-| 30 | HUD | UI | MVP | In Review | [hud.md](hud.md) | 7 Heroes and party; 8 Hero actions; 10 Conditions; 29 Interface foundation; 6 Game flow; 9 Hits, damage and defence; 13 Creature roster and threat reading; 1 Input and bindings (soft); 5 Interaction (soft); 12 Creature behaviour (soft); 28 Settings (soft); 36 Sound playback and mix (soft) |
+| 30 | HUD | UI | MVP | In Review | [hud.md](hud.md) | 7 Heroes and party; 8 Hero actions; 10 Conditions; 29 Interface foundation; 6 Game flow; 9 Hits, damage and defence; 13 Creature roster and threat reading; 1 Input and bindings (soft); 5 Interaction (soft); 12 Creature behaviour (soft); 28 Settings (soft); 31 Combat presentation and feedback (soft); 36 Sound playback and mix (soft) |
 | 31 | Combat presentation and feedback | UI | MVP | In Review | [combat-presentation-and-feedback.md](combat-presentation-and-feedback.md) | 8 Hero actions; 9 Hits, damage and defence; 13 Creature roster and threat reading; 30 HUD; 36 Sound playback and mix; 7 Heroes and party; 10 Conditions; 12 Creature behaviour; 29 Interface foundation; 1 Input and bindings (soft); 2 Party movement and camera (soft); 6 Game flow (soft); 28 Settings (soft); 4 Period rendering (when it is designed) |
 | 32 | Hero menus | UI | Vertical Slice | Not Started | — | 7 Heroes and party; 10 Conditions; 11 Spells and schools; 18 Skills and masters; 22 Items, equipment and inventory; 29 Interface foundation; 30 HUD (soft) |
 | 33 | Map | UI | Alpha | Not Started | — | 3 World structure and area loading; 26 World state and object identity; 29 Interface foundation; 30 HUD |
@@ -704,9 +704,9 @@ architecture record says how for each.
   which hero the blow fell on. Hits owns every outcome and announces it; the
   HUD owns how it is shown.
 
-Two more were recorded on 2026-12-12 after the second cross-document run
-(ruling R76; it stands until the owner overrules it). Both documents of
-each pair exist and each names the other.
+Three more were recorded on 2026-12-12 after the second cross-document run
+(rulings R73, R76 and R78; they stand until the owner overrules them). Both
+documents of each pair exist and each names the other.
 
 - **Game flow (6) <-> Interface foundation (29)**: the interface adds the
   Notice mode and follows Game flow's modes and clocks (hard); Game flow's
@@ -717,6 +717,11 @@ each pair exist and each names the other.
   clocks and modes (hard); in the combat room only, Game flow's bare pause
   screen shows the draught rows of Hero actions' rule 24a (soft). Game flow
   owns the screen; Hero actions owns the draughts.
+- **HUD (30) <-> Combat presentation and feedback (31)**: Combat
+  presentation builds a blow's telling round the plates and draws its edge
+  mark on the HUD's frame (hard); the HUD's tick takes its slot's note from
+  Combat presentation's `ready_steps` (soft). The HUD owns the plates and
+  the tick; Combat presentation owns the notes.
 
 These relations also point up the layers of the Dependency Map (1, 6, 7 and
 36 sit in Foundation and name other systems; 2 names 3; 9 names 30). The layers

@@ -286,8 +286,10 @@ creature cannot be passed by dropping onto it: the body comes down on the
 side it came from. If there is no room for the body on that side (its swept
 move, rule 12, is stopped while some of the creature is still under it), it
 is returned to safe ground at once with the cause `stuck` (rule 17). The
-creature does not move to make room and takes nothing from it. (Ruling
-R71.)
+creature does not move to make room and takes nothing from it. That return
+costs nothing, as every `stuck` return does (Hits, damage and defence,
+rule 23), and the fall is not charged. This is meant: the party is put
+back where it came from and gains no ground. (Rulings R71 and R78.)
 
 **15. Pushes.** Another system may push the party: a speed and a direction,
 no more than `push_speed_max` (8 m/s). The push is added to the party's own
