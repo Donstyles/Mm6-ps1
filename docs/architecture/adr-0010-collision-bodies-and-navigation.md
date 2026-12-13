@@ -34,7 +34,7 @@ world-query spike (`prototypes/world-query-spike/`) and the creature-cost spike
 | P9 water | A closed `deep_water` solid (top at the surface, skirt from the surface down to the bed) **does not stop a body wading down a shelving bed** (run kept, `water_skirt`): the lift clears the skirt, the body is set down overlapping the top, and every later cast starts inside it and passes. With an edge wall on a body-only layer from the bed to 2 m above the surface (Decision 7): stopped at the edge at wade depths 0.5 and 0.3, ends within 0.2 mm; pressed along the edge at 27 degrees, slides, never in; a fall onto the surface: no landing, returned with `cannot_stand` at every step length (the probe walks off again after each return: 2 returns in 4 s at steps to 1/30 s, 1 at 0.1 and 0.2 s, ends 4.6 m apart; the first return's time is not yet shown independent of step length). **Bridges (N1's fix)**: decks 0.5 and 1.8 m above deep water across the edge line, the wall cut 0.01 m under each: walked, no block; a part carrying the body across (`MASK_WORLD`): never blocked; wading under the 1.8 m deck: stopped at the edge |
 | P10 window | 3 x 3 cells on their own map: a path 85 to 157 µs up to 60 m, 0.46 to 0.60 ms for 120 m. **Moving that window one cell (3 regions off, 3 on) costs one physics tick of 48 to 88 ms on the main thread** (a tick with no change: under 0.1 ms); with async iterations on, no slow tick, but the iteration id had not moved after 300 ticks (not understood). The whole 156-cell map with `included_regions` = the 3 x 3 round an inner cell: 0.41 to 0.54 ms up to 60 m, 0.92 to 1.09 ms for 120 m; a goal outside those cells gives a path stopping 172 m short, no flag |
 | P11 legs | The whole map with `included_regions` = the 3 x 3 round an inner cell, goals outside it (two cells east, two diagonally, 600 m west): **the path ends within 0.25 m of the window's point nearest the goal, and every polygon on it is in the included regions**, at both radii. Cost 0.49 to 0.64 ms (1.03 to 1.24 ms for the diagonal, a 190 m path inside the window), the same as a path of that length to a goal inside (0.44 to 0.52 ms) |
-| P12 wall seams | A wall of coplanar quads with a seam every 0.5 m, slid along at 30 degrees from 10 start places at 6 step lengths: **without a retry 46 of 60 runs stopped dead at a seam** (a ghost contact: the rest info gives a tilted normal and the slid cast moves 0); with the walker's one 2 mm step back off the wall (Decision 3), 0 of 60. The P1, P9 and seam scenarios with the retry: every end within 1.1 mm of before |
+| P12 wall seams | A wall of coplanar quads with a seam every 0.5 m, slid along at 30 degrees from 10 start places at 6 step lengths: **without a retry 46 of 60 runs ended more than 0.5 m short (worst 15.2 m), stopped at a seam** (a ghost contact: the rest info gives a tilted normal and the slid cast moves 0); with the walker's one 2 mm step back off the wall (Decision 3), 0 of 60 (the retry taken 108 times; into an inner corner it raises a move's mean from 13.7 to 25.3 queries at 0.1 s, and from 21.1 to 43.0 at 0.2 s). The P1, P9 and seam scenarios with the retry: every end within 1.1 mm of before |
 
 Not measured: a place from the real bake; the reference machine; GodotPhysics3D; creatures pushed
 by parts, pushed and lunging (they run the same code, Decision 9); the creature-top slide; the
@@ -169,9 +169,13 @@ step in `w4_bodies`, for one `world_step`:
       fraction gives the **lift** (less under a roof).
    b. **Lifted sweep** along the piece with **at most 3 slides**: a contact walkable by its
       normal (`normal.y >= cos(max_slope)`) turns the rest along the slope keeping its flat
-      length; any other turns it along the wall. A piece that moved under 1 mm is tried once more from 2 mm
-      back off the last contact along its flat normal (a ghost contact at a seam, P12); still
-      under 1 mm, the walk ends.
+      length; any other turns it along the wall. A piece whose lifted sweep (slides included)
+      leaves the body less than `progress_min` (0.1 mm, data) flat from the piece's start is tried
+      once more, for a ghost contact at a seam (P12): a cast of `ray_recast_offset` (2 mm) back off
+      the last contact along its flat normal, taken only when that cast is clear its whole length,
+      then the same lifted sweep with up to 3 slides from there. If the body's end is still less
+      than `progress_min` flat from **the piece's start**, the piece is undone and the walk ends.
+      One retry a piece at most; a retry is never retried.
    c. **Ground**: `ground_at` on the middle line from the lifted bottom to the old feet less
       `step_height` less 0.01 m, `gap_radius` = the radius. Walkable: the feet are set on it. Of a
       `cannot_stand` kind: a wall, the piece is undone and the walk ends. Steep and more than
@@ -194,7 +198,7 @@ the step's start. The unlifted flat cylinder overlaps stair noses on every stair
 lift clears; a low roof shortens the lift and so does not count.
 
 **Queries.** Per move: 3 fixed (stuck overlap, push overlap, carry sweep), plus 2 per pushing part.
-Per piece: typically 3 (up cast, sweep, ground ray), worst 19 (up cast; 3 casts and 3 rest infos;
+Per piece: typically 3 (up cast, sweep, ground ray), worst 19 (up cast, a cast with no rest info: only its safe fraction is used; 3 casts and 3 rest infos;
 the seam retry's back-off cast and 3 more casts and rest infos; ground ray and 4 gap rays). Per air round: worst 18 (3 casts, 3 rest infos, ground 5, step-up try
 3 plus ground 4). **Worst per frame: 3 + 2 per pushing part + 19 x 20 + 2 x 18 = 419 + 2 per pushing part. Measured: 5 walking at 60 fps
 (7 to 21 µs); 23 to 29 at 7 to 9 m/s in 0.1 s (61 to 73 µs).**
@@ -425,7 +429,7 @@ Design knobs stay in their documents' data (`body_radius`, `body_height`, `step_
 `max_slope`, `ground_probe_step`, `slide_speed`, the fall figures, `creature_step`, `bar_gap`,
 `wade_depth`). This record's knobs are in `assets/data/world/world_collision_knobs.json` (sealed
 `CollisionKnobs`, Key Interfaces), with ADR-0013's three numbers. **Fixed in code**: 3 slides; 4
-rounds a step; the order of Decision 6; a blocked piece undone whole; the 1 mm no-progress stop;
+rounds a step; the order of Decision 6; a blocked piece undone whole; the `progress_min` no-progress stop and its one retry;
 the gap rule's two pairs; the exact fall.
 
 ### Decision 15: engine settings and Boot's behaviour check
@@ -513,6 +517,7 @@ var skin: float                  # 0.001 m
 var rest_margin: float           # 0.02 m
 var ray_start_skin: float        # 0.001 m
 var ray_recast_offset: float     # 0.002 m
+var progress_min: float          # 0.0001 m (P1 to P4, P12)
 var registry_grid: float         # 4.0 m
 var nav_window: int              # 1: the 3 x 3 cells round the creature's cell
 var path_goal_tolerance: float   # 0.5 m
@@ -690,7 +695,7 @@ count calls by kind. `MoverRegistry` and `PathQueue` are real in tests.
 2. **One sweep per whole move with a fixed lift**: rejected; snags on stairs, blocks 2.0 m ways.
 3. **Bodies as engine bodies**: rejected; they would block sight (Hits rule 11) and be a tick late.
 4. **A navigation window map round the party**: rejected by P10 (a 48 to 88 ms tick a move).
-5. **The whole class map with no limit**: rejected; 1.9 to 2.5 ms a path.
+5. **The whole class map with no limit**: rejected; 1.9 to 3.3 ms a path (P5, P10).
 6. **Deep water as a solid with a skirt to the bed**: rejected by P9; the body wades under.
 7. **Parts pass through creatures**: rejected; a door would close inside one.
 8. **A handle per part** (ADR-0005's suggestion): one `PartMover` gives the same guarantee.
@@ -767,6 +772,7 @@ count calls by kind. `MoverRegistry` and `PathQueue` are real in tests.
 | Party move | typical 2 + 3 a piece: 5 queries at 60 fps (7 to 21 µs), 29 at 9 m/s in 0.1 s (73 µs); worst 3 + 19 a piece, `pieces_max` 20: 419 + 2 a pushing part |
 | Creature rays | `probe_rays_max` 12 a creature, gap rays included: 288; plus 2 a creature for the parts sweep: 48; sight 1 a think: at most 13 |
 | Creatures pushed by parts | 0 when no part moved; 3 queries per creature touched |
+| Creature pushes and lunges (the walker) | pieces bounded by `probe_rays_max` 12 a creature, worst 19 queries a piece: about 230 a creature pushed in one frame (typically 5: one piece at 60 fps). Ruled by the coordinator: no cap, a push is play and is never delayed; ADR-0013 lists a blast that pushes many creatures as a named worst frame |
 | Paths | one path 0.41 to 0.54 ms to 60 m, 0.92 to 1.09 ms at 120 m (P10); a goal outside the window costs the same (P11: 0.49 to 0.64 ms). worst of 25 per query 0.99 to 1.56 ms (P10, P11), so 2 a frame could reach about 3.1 ms. **ADR-0013 holds the number and fixes 1 to start; this record holds the layout** |
 | Rays | 1.5 to 1.7 µs each on 98,000 triangles (P8); sweeps 0.7 µs, 6 at a wall, 11 skimming (creature-cost spike) |
 | Shots | 64 rays plus the grid: 53 to 77 µs |
@@ -791,7 +797,8 @@ Unit tests use `FakeWorldQuery`; integration tests build a scratch space or ADR-
    `NOT_LOADED` at a border (and its fault logged), ground kind from a face range, and each start
    rule case of Decision 2 (floor away, floor into, one-quad wall through, grazing, inside a part).
 2. (Integration) P1 and P12 (sliding along a many-seamed wall) at step lengths 1/240 to 0.2 s: no fall or block where none is expected; ends
-   within 1 mm (walls, stairs) or 0.1 m (ramps, slides); **run twice, identical logs**.
+   within 1 mm (walls, stairs) or 0.1 m (ramps, slides); **run twice, identical logs**; P12 prints its end
+   spread across step lengths, and the retry is not taken when a second wall lies within 2 mm behind.
 3. (Integration) P3 seams: 0 blocked pieces, 0 falls.
 4. (Integration) P4: landing height within 0.001 m and speed within 0.01 m/s of formula 5; gaps of
    0.3 (ground), 0.5 and 1.0 m (crossed at 5 m/s).
@@ -842,13 +849,13 @@ Architecture § 6.6, § 6.7, § 13.3, § 13.5, § 17, § 19. ADR-0001, 0003 to 0
 | Record | Ask | If refused |
 |---|---|---|
 | ADR-0001 | **Met** (d68382b): the `leash_range` warning; deep water's top faces and `body_only` edge walls, left out of navigation with the bed under them; unknown ground kinds refused; the classes; the outer bound | None needed |
-| ADR-0001 | Cut each edge wall to 0.01 m under any walkable face over its line (Decision 7) | The bake fails a walkable face lower than 2 m above deep water that crosses an edge line |
+| ADR-0001 | **Met** (8ef2605, its Decision 14): each edge wall cut to 0.01 m under any walkable face over its line | None needed |
 | ADR-0004 | `w4_bodies` in the order of Decision 6 (owner steps, Movement, creature push, owner settles, creature walk); `PathQueue.serve` first in `w2_creatures`. Until system 14 exists, a test-only owner steps parts and parts are frozen in play | Parts stay frozen in play; the creature push runs inside Creature behaviour's walk, and a part reported there is put back the next frame |
 | ADR-0005 | `PartMover` (taken by App at the stage the registry is built), `PartRegistrar`, `BlockReporter`, `BodyGroundView` and `StrikeIssuer` join its capabilities and bases; `CollisionKnobs`, `NavClass`, `GroundKind` data at Boot | The registry keeps the calls and checks the first caller, logging a fault on any other |
 | ADR-0006 | The reply path is `StrikeIssuer.answered`; pushes are `PushSink.push`; Movement's burst order is Decision 3 step 5 | Hits holds a Callable per issuer, same timing |
 | ADR-0008 | **Met** (d54063f): every cell `QUERYABLE` and nav-ready before Exploring; `NavMaps.region_of`; chunk bodies in a stable order on the main thread; `body_only` chunks on layer 3 | If cells ever stream: neighbours `QUERYABLE` before the party can reach the border at 17 m/s |
 | ADR-0012 | Met | None needed |
-| ADR-0013 | **Met**: Decision 13's spread and `PathQueue`, Decision 9's `probe_rays_max` 12 with gap rays, the Performance table, `paths_per_frame_max` 1 to start. Open: the party's bound is now 419 + 2 a pushing part (the seam retry, P12), not 279 | ADR-0013's total keeps 279 until revised; the typical figures are unchanged |
+| ADR-0013 | **Met**: Decision 13's spread and `PathQueue`, Decision 9's `probe_rays_max` 12 with gap rays, the Performance table, `paths_per_frame_max` 1 to start. the party's bound 419 + 2 a pushing part (177a8df) | None needed |
 | ADR-0014 | Met (`BodyGroundView`) | None needed |
 | Architecture | § 13.3 signatures as Key Interfaces; § 17's query row as the Performance table; § 19 row 15 to ADR-0013 | Key Interfaces here govern |
 
@@ -875,4 +882,8 @@ nearest point); `OUT_OF_WINDOW` dropped; a creature at rest on deep water dies (
 Confirming look, 2026-12-13: CONCERNS (N1 blocking: the edge wall across bridges). Third pass:
 N1 to N11 and four follow-ups taken; N1 proved by a probe (bridges, a ferry part); the skirt run
 kept; a new probe P12 found walls of coplanar quads stop a slide, fixed by a 2 mm back-off retry
-(the party's bound rises to 419); `paths_per_frame_max` 1 as ADR-0013 fixed it.
+(the party's bound rises to 419); `paths_per_frame_max` 1 as ADR-0013 fixed it. Closing look,
+2026-12-13: no blocking finding left; its six replacement texts C1 to C6 applied as written by the
+coordinator (the retry's threshold is `progress_min` 0.1 mm as the probes ran it, measured from the
+piece's start; the retry is taken only when its back-off is clear), which the director said makes
+it APPROVE with no further look.

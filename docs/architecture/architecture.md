@@ -1363,7 +1363,7 @@ Health and mana are whole numbers (`int`, H&P rules 7 and 8); stats are `float`.
 |---|---|---|
 | ADR-0001, 0003, 0004, 0005, 0007 | Proposed; reviews closed | Met. ADR-0001 carries ADR-0010's and ADR-0014's asks (light first, `face_light`, deep water, the creature cap) |
 | ADR-0006, 0008, 0009, 0011, 0012, 0013, 0014 | Proposed; approved by their technical-director reviews | Met; their asks of this document are made in versions 4 and 5 (§ 21) |
-| ADR-0010 | Proposed; its confirming look's blocking point taken in a third pass (93ac3da), the look not yet closed | Met (§ 6.6, § 6.7, § 13.3) |
+| ADR-0010 | Proposed; review approved at its closing look (2026-12-13), the look's six texts applied | Met (§ 6.6, § 6.7, § 13.3) |
 | ADR-0002 | Proposed; revised after the technical director's check (301c9ae). Stays Proposed until a real graphics card is measured and the owner has seen the creature look test | Met: `render_knobs.json`, no shader `TIME` |
 
 Stories resting on a Proposed record are Blocked until the owner accepts it (the template's rule).
@@ -1401,7 +1401,7 @@ record a story rests on (ADR-0002 for any rendering story).**
 | ADR-0008 | Scene management and area loading | Proposed, approved | 0004, 0007, 0001, 0003 |
 | ADR-0009 | Input | Proposed, approved | 0004, 0007 |
 | ADR-0011 | The interface layer | Proposed, approved | 0004, 0006, 0009, 0002 |
-| ADR-0010 | Collision, bodies and navigation | Proposed; confirming look's point taken (93ac3da), look not yet closed | 0004, 0001, 0008 |
+| ADR-0010 | Collision, bodies and navigation | Proposed; review approved at its closing look (2026-12-13) | 0004, 0001, 0008 |
 | ADR-0012 | Sound | Proposed, approved | 0004, 0010 |
 | ADR-0013 | Performance budgets and the reference machine | Proposed, approved. **Ordering, a departure** (its Status): written alongside ADR-0010, not after its benchmark; it is not Accepted before ADR-0010 carries its Decision 8 numbers | 0002, 0004, 0010 |
 | ADR-0014 | Figures: light, shadow and animation | Proposed, approved | 0001, 0002, 0004 to 0008 |
