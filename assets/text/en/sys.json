@@ -6,6 +6,10 @@
   "sys.flow.load_failed": {"words": "Something went wrong while loading.", "note": "Shown when a loading task failed and gave no words of its own: on the title screen, or in the notice that offers to try again."},
   "sys.flow.load_given_up": {"words": "Loading was stopped.", "note": "Shown after the player chose to give up on a loading that had stopped making progress."},
   "sys.flow.play_unsound": {"words": "The game can no longer go on safely.", "note": "Shown when the game dropped work it could not run and cannot trust what is in play: on the title screen, or in the notice that offers only to quit."},
+  "sys.loading.place_unknown": {"words": "This place could not be found.", "note": "Shown when a loading failed because the place asked for is not in the game's data."},
+  "sys.loading.file_failed": {"words": "A file of this place could not be read.", "note": "Shown when a loading failed because one of the place's files is missing or damaged."},
+  "sys.loading.wrong_type": {"words": "A file of this place holds the wrong kind of data.", "note": "Shown when a loading failed because one of the place's files is not the kind expected."},
+  "sys.loading.cell_probe_failed": {"words": "This place could not be made solid.", "note": "Shown when a loading failed because the ground of part of the place could not be checked."},
   "sys.number.thousands_mark": {"words": ",", "note": "The mark between groups of three digits in a number."},
   "sys.number.decimal_mark": {"words": ".", "note": "The mark before the decimals of a number."}
 }}

@@ -80,7 +80,7 @@ In dependency order. Manifest Version 2026-12-14.1 on every story.
 | 006 | [`CellJob` and `PartJob`: chunk bodies built in scratch, moved, probed, scene, regions; the in-memory test place](story-006-cell-and-part-jobs.md) | Integration | L | Complete (2026-12-13) | ADR-0008, ADR-0010, ADR-0001 |
 | 007 | [`PlaceRoot` and `LoadPlaceTask`: a whole place a bounded slice a frame, `cell_loaded` and `place_loaded` at `DONE`; the place harness](story-007-place-root-and-load-place-task.md) | Integration | L | Complete (2026-12-13) | ADR-0008, ADR-0004, ADR-0005, ADR-0006 |
 | 008 | [`LeavePlaceTask` and `free_held`: the played flag, `place_change_began`, `area_left`, every RID freed, `cell_unloaded`](story-008-leave-place-task-and-free-held.md) | Integration | M | Complete (2026-12-14) | ADR-0008, ADR-0004, ADR-0006 |
-| 009 | [Failures name their key, abandon keeps finished cells, "try again" rebuilds, strays are taken](story-009-failures-abandon-retry-and-strays.md) | Integration | M | Ready | ADR-0008, ADR-0004 |
+| 009 | [Failures name their key, abandon keeps finished cells, "try again" rebuilds, strays are taken](story-009-failures-abandon-retry-and-strays.md) | Integration | M | Complete (2026-12-14) | ADR-0008, ADR-0004 |
 | 010 | [`teardown()` frees everything, safe twice, no leak line at quit](story-010-teardown-frees-everything.md) | Integration | S | Ready | ADR-0008, ADR-0005 |
 | 011 | [`arrival(arrival_id, out)` for Movement's `place_at`](story-011-arrival-placements.md) | Logic | S | Ready | ADR-0008, ADR-0001 |
 | 012 | [A place written by the real bake loads from disk through `ThreadedPlaceFiles`, equal to `MemoryPlaceFiles`](story-012-real-baked-place-through-threaded-files.md) | Integration | M | Ready | ADR-0008, ADR-0001 |

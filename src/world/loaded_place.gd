@@ -159,6 +159,53 @@ func free_space(space: RID) -> void:
 	_spaces.remove_at(at)
 	PhysicsServer3D.free_rid(space)
 	_rid_count -= 1
+	_log("free_space")
+
+
+## Frees cell `cell_id` alone, as `free_all` frees a cell (every body, then its shape dropped; its
+## regions; its scene node), and forgets it; does nothing for a cell not entered. For an abandoned
+## load's half-made cells (ADR-0008 Decision 4): the caller sets the cell `NOT_LOADED` and clears
+## any class map entry. Its bodies may still be in the scratch space: freed before that space.
+func free_cell(cell_id: String) -> void:
+	var cell: _Cell = _cells.get(cell_id, null)
+	if cell == null:
+		return
+	for n: int in cell.bodies.size():
+		PhysicsServer3D.free_rid(cell.bodies[n])
+		_rid_count -= 1
+		_held.chunk_of.erase(cell.bodies[n])
+		_held.light_of.erase(cell.bodies[n])
+		_log("free_body %s %d" % [cell_id, n])
+		cell.shapes[n] = null
+		_log("drop_shape %s %d" % [cell_id, n])
+	for at: int in cell.regions.size():
+		NavigationServer3D.free_rid(cell.regions[at])
+		_rid_count -= 1
+		_log("free_region %s %d" % [cell_id, cell.region_classes[at]])
+	if is_instance_valid(cell.scene):
+		_free_node(cell.scene)
+	_cells.erase(cell_id)
+	_cell_order.remove_at(_cell_order.find(cell_id))
+
+
+## Frees the part entered as `part_id` alone, as `free_all` frees a part (`remove_part` through
+## `parts` when it is not null, the body, then its shape dropped, its picture), and forgets it; does
+## nothing for a part not entered. For an abandoned load's part body still out of the world.
+func free_part(part_id: StringName, parts: PartRegistrar) -> void:
+	var entry: _Part = _part(part_id)
+	if entry == null:
+		return
+	if parts != null:
+		parts.remove_part(entry.part.id)
+	PhysicsServer3D.free_rid(entry.body)
+	_rid_count -= 1
+	_held.part_of_body.erase(entry.body)
+	_log("free_body %s" % entry.part.id)
+	entry.shape = null
+	_log("drop_shape %s" % entry.part.id)
+	if is_instance_valid(entry.picture):
+		_free_node(entry.picture)
+	_parts.erase(entry)
 
 
 ## The held place's manifest from `hold` on, done or not; null when none is held. For World

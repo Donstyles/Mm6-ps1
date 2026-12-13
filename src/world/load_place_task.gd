@@ -1,23 +1,31 @@
 ## `LoadPlaceTask` (`&"load_place"`; ADR-0008 Decision 4, Key Interfaces): builds a whole place
 ## behind Loading, a bounded slice a frame (ADR-0004's `LoadingTask`). Re-run by "try again".
 ##
-## - `begin()`: frees a place this run built (`free_held(SILENT)`: it was never played); resolves
+## - `begin()`: polls each stray once (Decision 7); frees a place this run built
+##   (`free_held(SILENT)`: it was never played, so no `area_left` and no `cell_unloaded`); resolves
 ##   the name and finds its manifest (none: the first slice fails `sys.loading.place_unknown`);
 ##   makes the `Place` node with `Sun` (from World structure's sun maker), `Cells` and `Parts`
 ##   (not yet in the tree), one `CellJob` a
 ##   cell and one `PartJob` a part, and the scratch space (`space_create()`, never active, in the
 ##   ledger); requests every file, every cell's chunks first; sets every cell `LOADING`.
-## - Each slice: polls each open request once (`FAILED` fails `sys.loading.file_failed`; `LOADED`
+## - Each slice: polls each stray once, then each open request once (`FAILED` fails `sys.loading.file_failed`; `LOADED`
 ##   is a unit of progress, and a rise of a file's fraction is progress); runs at most
 ##   `load_steps_per_slice` steps whose files are in, cells in manifest order then parts; after
 ##   the last part puts `Place` under `PlaceRoot`; then waits until every class map with a region of
 ##   this place has moved past its largest recorded iteration id (a class with none counts as
 ##   synced at once). Then `DONE`: the scratch space freed, every cell navigation-ready for every
 ##   class, the ledger `done`, `cell_loaded` per cell and `place_loaded` announced.
-## - `PROGRESSED` when a unit was done or a fraction rose, `WORKING` when not.
+## - `PROGRESSED` when a unit was done or a fraction rose, `WORKING` when not. A failure is
+##   `FAILED` with the first failure's key: `sys.loading.place_unknown`, `sys.loading.file_failed`,
+##   `sys.loading.wrong_type` or `sys.loading.cell_probe_failed` (Text's `sys` group).
+## - `abandon()` (once a run): every request not yet taken is taken when finished, else left to
+##   World structure's stray list; bodies still in the scratch space are freed, then their shapes
+##   dropped, then the scratch space. Cells already `QUERYABLE` stay in the held place (finished
+##   work, freed by the next leave or `begin()`); every other cell is freed and set `NOT_LOADED`.
+##   After `DONE` it has nothing in hand.
 ##
 ## It never reads machine time and never waits. The store side of `DONE` (`WorldState.cell_loaded`,
-## `game/world.place`) is story 014's; abandon's strays and retry are story 009's.
+## `game/world.place`) is story 014's.
 ##
 ## Usage:
 ## [codeblock]
@@ -51,6 +59,8 @@ var _steps_done: int = 0
 var _steps_total: int = 0
 var _in_tree: bool = false
 var _done: bool = false
+var _abandoned: bool = false
+var _cell_job_maker: Callable = Callable()
 
 
 ## A task that loads `place_name` into `world`. `&""` is the place the store names (story 014).
@@ -66,6 +76,7 @@ func task_id() -> StringName:
 
 ## Starts the load from its start (see the class comment); safe to call again after a failure.
 func begin() -> void:
+	_world.poll_strays()
 	if _world.held_place_name() != &"" or _world.live_rid_count() > 0:
 		_world.free_held(WorldStructure.FreeMode.SILENT)
 	_reset()
@@ -80,7 +91,7 @@ func begin() -> void:
 	_scratch = PhysicsServer3D.space_create()
 	ledger.add_space(_scratch)
 	for cell: PlaceCell in _manifest.cells:
-		var job: CellJob = CellJob.new(cell, Transform3D.IDENTITY)
+		var job: CellJob = _make_cell_job(cell)
 		_cell_jobs.append(job)
 		_steps_total += job.step_count()
 	for part: PlacePart in _manifest.parts:
@@ -105,6 +116,7 @@ func begin() -> void:
 
 ## One bounded slice (see the class comment).
 func run_slice(_clocks: ClockView) -> LoadingTask.Status:
+	_world.poll_strays()
 	if _fail_key != &"":
 		return LoadingTask.Status.FAILED
 	if _done:
@@ -130,15 +142,30 @@ func run_slice(_clocks: ClockView) -> LoadingTask.Status:
 	return LoadingTask.Status.PROGRESSED if progressed else LoadingTask.Status.WORKING
 
 
-## Lets go of what the task holds. Story 009 adds the strays and half-made cells; today the
-## files already in are taken, and what was built stays in the ledger (freed by the next leave,
-## `begin()` or teardown).
+## Lets go of what the task holds (see the class comment); acts once a run, nothing after `DONE`.
 func abandon() -> void:
-	var files: PlaceFiles = _world.place_files()
-	for path: String in _pending.keys():
-		if files.status(path, _progress) != PlaceFiles.Status.IN_FLIGHT:
-			files.take(path)
-	_pending.clear()
+	if _abandoned or _manifest == null:
+		return
+	_abandoned = true
+	_let_go_of_requests()
+	var ledger: LoadedPlace = _world.ledger()
+	var cells: CellStates = _world.cell_states()
+	for job: CellJob in _cell_jobs:
+		if not job.is_queryable():
+			ledger.free_cell(job.cell_id())
+			cells.set_state(job.cell_id(), job.square(), WorldQuery.CellState.NOT_LOADED)
+	for part_job: PartJob in _part_jobs:
+		if part_job.body_not_in_world():
+			_part_bodies.erase(ledger.part_body(part_job.part_id()))
+			ledger.free_part(part_job.part_id(), null)
+	ledger.free_space(_scratch)
+	_scratch = RID()
+
+
+## Tests only: cells' jobs are made by `maker`, `func(cell: PlaceCell) -> CellJob`, from the next
+## `begin()` on (a job whose move leaves a body out, to see the check fail through the task).
+func use_cell_job_maker(maker: Callable) -> void:
+	_cell_job_maker = maker
 
 
 ## The first failure's key; `&""` when none.
@@ -182,6 +209,31 @@ func _reset() -> void:
 	_steps_total = 0
 	_in_tree = false
 	_done = false
+	_abandoned = false
+
+
+func _make_cell_job(cell: PlaceCell) -> CellJob:
+	if _cell_job_maker.is_valid():
+		return _cell_job_maker.call(cell) as CellJob
+	return CellJob.new(cell, Transform3D.IDENTITY)
+
+
+# Every request not yet taken by a step: taken when finished (seen LOADED, or no longer in
+# flight), else one stray each (Decision 7). Every request is taken exactly once.
+func _let_go_of_requests() -> void:
+	var files: PlaceFiles = _world.place_files()
+	var untaken: PackedStringArray = PackedStringArray()
+	for job: CellJob in _cell_jobs:
+		untaken.append_array(job.untaken_paths())
+	for part_job: PartJob in _part_jobs:
+		untaken.append_array(part_job.untaken_paths())
+	for path: String in untaken:
+		if _arrived.has(path) or files.status(path, _progress) != PlaceFiles.Status.IN_FLIGHT:
+			files.take(path)
+		else:
+			_world.add_stray(path)
+	_pending.clear()
+	_arrived.clear()
 
 
 func _make_place_node() -> Node3D:

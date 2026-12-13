@@ -1,13 +1,13 @@
 # Story 009: A load that fails names its key, an abandoned load lets go of everything in hand and keeps its finished cells, "try again" frees the unplayed place and builds it once more, and requests nobody wants are taken as strays
 
 > **Epic**: World structure and area loading
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/world/`)
 > **Type**: Integration
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-14.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -72,7 +72,32 @@ Decision 4, `LoadPlaceTask`: a polled request `FAILED` fails the task (`sys.load
 **Story Type**: Integration
 **Required evidence**: `tests/integration/world/load_failures_and_retry_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created; the integration suite passes; the text-key test waits for the lead's `sys.json` lines (2026-12-13)
+
+- `tests/integration/world/load_failures_and_retry_test.gd`: 8 tests, 8 pass, exit 0, no `WARNING` or `ERROR` line. Criterion 1: a missing chunk file (`FAILED`, `sys.loading.file_failed`), a texture for a chunk (`sys.loading.wrong_type`), a cell job whose move leaves the bodies out of the world (`sys.loading.cell_probe_failed`, through the test seam `use_cell_job_maker`) and cell `1_0`'s probe moved 50 m off every triangle (`sys.loading.cell_probe_failed`); after `abandon()` every request is taken and the failed cell is `NOT_LOADED` with no body. Criterion 2: sliced by direct calls until `1_0` has one chunk body; after `abandon()` `0_0` is `QUERYABLE` and hit by its ray, the place is held, `1_0` is `NOT_LOADED` and missed, the free log is exactly `free_body 1_0 0`, `drop_shape 1_0 0`, `free_space`, `live_rid_count()` is `0_0`'s RIDs (chunks + meshes, from the manifest), `open_count()` 0; a `leave_place_task` is `DONE` in one slice, no signal, 0 RIDs, `0_0` missed. Criterion 3: `[load_place_task(test_place), FailingOnceLoadingTask]` through Game flow to the failure notice (abandon after `DONE` undoes nothing: one place's RIDs, `1_0` `QUERYABLE`), then `try_again` to Exploring: `place_loaded` twice, `free_place` once in the free log, no `area_left`, `cell_unloaded` or `place_change_began`, one place's RIDs. Criterion 4: `MemoryPlaceFiles.set_in_flight_polls(5)`; Game flow's `quit_game()` after two slices; every request a stray, none taken, no RID live, both cells `NOT_LOADED` and missed by their rays; then each later `begin()` and slice of a load task polls every stray exactly once (trace of every path's poll count per call), the call whose poll is the sixth takes them all, `open_count()` 0, no poll after. A second test: abandon at the fifth poll, `teardown()` polls each stray once and takes them, `open_count()` 0.
+- `tests/unit/world/loading_text_keys_test.gd`: 1 test, FAILS until the lead adds the four lines below (`Text` over `ResDataSource`, `has_words` for `place_unknown`, `file_failed`, `wrong_type`, `cell_probe_failed`).
+- Seen failing: `bash tests/run.sh load_failures_and_retry` exit 3: 4 failed (`every request taken after abandon expected 0, got 2` and `got 9`; `the failed cell's bodies freed`; `1_0 NOT_LOADED expected 0, got 1`, `only 0_0's RIDs live expected 4, got 6`), and `SCRIPT ERROR: Nonexistent function 'set_in_flight_polls'`. Criterion 3's test passed before the build (story 007's retry path already frees silently); it was seen failing under break 3. `loading_text_keys` exit 1 (four `has English words`).
+- Deliberate break 1: `abandon()` keeps half-made cells (`if false and not job.is_queryable()`). `test_a_probe_off_its_triangle...` FAILED (`the failed cell's bodies freed`), then the engine aborted in `test_an_abandon_with_0_0_queryable...` (the scratch space freed with `1_0`'s body still in it, the Jolt crash `LoadedPlace.free_space` warns of). Restored.
+- Deliberate break 2: `run_slice` does not poll the strays. `test_an_abandon_at_closing...` FAILED (`every stray polled once in each later begin() and slice`: polls stuck at 4; `open_count 0 ... expected 0, got 11`). Restored.
+- Deliberate break 3: `begin()` frees the held place with `TOLD`. `test_try_again_after_a_failing_task...` FAILED (`no cell_unloaded expected 0, got 2`). Restored, 8 pass, exit 0.
+- `bash tests/run.sh /world/`: 13 suites, 88 tests, 87 pass, 1 fail (the text-key test). `spine_check.sh` and `render_check.sh`: exit 0.
+
+## Build notes (2026-12-13)
+
+- `LoadPlaceTask.abandon()` (once a run, nothing after `DONE`): every path no job has taken yet (`CellJob`/`PartJob.untaken_paths()`, new) is taken when seen `LOADED` or no longer in flight, else handed to `WorldStructure.add_stray`; each cell job not `is_queryable()` (new) has its cell freed by `LoadedPlace.free_cell` (new: bodies then shapes, regions, scene) and set `NOT_LOADED`; a part body not yet in the world (`PartJob.body_not_in_world()`) is freed by `LoadedPlace.free_part` (new); then the scratch space. A bug in story 007's minimal `abandon()` is fixed with it: files seen `LOADED` whose step had not run were never taken (open requests left behind; the missing-file test saw 2 open).
+- `begin()` and every `run_slice` call `WorldStructure.poll_strays()` first; `teardown()` calls it last. The stray list is path to count; `stray_count()` added for tests. `LeavePlaceTask` does not poll (Decision 7 names `LoadPlaceTask` only).
+- `MemoryPlaceFiles.set_in_flight_polls(n)` and `polls_of(path)` make it the slow stand-in of criterion 4 (default 0: unchanged). `LoadedPlace.free_space` now writes `free_space` to the test free log. `LoadPlaceTask.use_cell_job_maker(maker)` is a tests-only seam (like `record_free_order`).
+- `free_cell` does not clear `NavMaps` entries: a cell that is not `QUERYABLE` has no region yet (`NAV` runs after the move and the scene).
+- Lead ruling needed: `assets/text/en/sys.json` (outside this story's files) needs four entries, inserted after line 7 (`"sys.flow.play_unsound": ...`) and before `"sys.number.thousands_mark"`:
+
+```json
+  "sys.loading.place_unknown": {"words": "This place could not be found.", "note": "Shown when a loading failed because the place asked for is not in the game's data."},
+  "sys.loading.file_failed": {"words": "A file of this place could not be read.", "note": "Shown when a loading failed because one of the place's files is missing or damaged."},
+  "sys.loading.wrong_type": {"words": "A file of this place holds the wrong kind of data.", "note": "Shown when a loading failed because one of the place's files is not the kind expected."},
+  "sys.loading.cell_probe_failed": {"words": "This place could not be made solid.", "note": "Shown when a loading failed because the ground of part of the place could not be checked."},
+```
+
+  With them `tests/unit/world/loading_text_keys_test.gd` passes and the story can close.
 
 ---
 
@@ -80,3 +105,8 @@ Decision 4, `LoadPlaceTask`: a polled request `FAILED` fails the task (`sys.load
 
 - Depends on: `story-003-place-files.md`, `story-007-place-root-and-load-place-task.md`, `story-008-leave-place-task-and-free-held.md`
 - Unlocks: `story-010-teardown-frees-everything.md`, `story-014-store-collect-and-place-tasks.md`
+
+## Lead rulings (2026-12-14, after build)
+
+1. The four `sys.loading.*` keys are added to `assets/text/en/sys.json` by the lead, as the build notes give them. The text-key test passes; the story is Complete.
+2. The full `abandon()` fixing story 007's untaken files is accepted. `LeavePlaceTask` does not poll strays (ADR-0008 Decision 7 names only `LoadPlaceTask`).

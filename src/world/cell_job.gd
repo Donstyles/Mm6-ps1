@@ -61,6 +61,8 @@ var _moved: bool = false
 var _scene_done: bool = false
 var _navs_done: int = 0
 var _bodies: Array[RID] = []
+# Files taken so far: the takes follow `paths()` order, so the rest are `paths()` from here.
+var _taken: int = 0
 var _fail_key: StringName = &""
 var _progress: Array[float] = [0.0]
 var _ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
@@ -88,6 +90,23 @@ func cell_id() -> String:
 ## The cell's file paths, chunks first, then the scene, then each class's mesh (a new array).
 func paths() -> PackedStringArray:
 	return _paths.duplicate()
+
+
+## The paths of `paths()` this job has not taken yet, in order (a new array): what an abandoned
+## load must still take or leave to the stray list (ADR-0008 Decision 7).
+func untaken_paths() -> PackedStringArray:
+	return _paths.slice(_taken)
+
+
+## True once the cell is `QUERYABLE`: its bodies moved and probed, or, with no chunks, its scene in.
+## An abandoned load keeps such a cell (finished work) and frees any other (ADR-0008 Decision 4).
+func is_queryable() -> bool:
+	return _moved or (_cell.chunks.is_empty() and _scene_done)
+
+
+## The cell's square in plan, at the job's origin (what `CellStates.set_state` takes).
+func square() -> Rect2:
+	return _square
 
 
 ## How many steps the job runs in all, from start to `DONE`.
@@ -181,6 +200,7 @@ func _move_body(body: RID, space: RID) -> void:
 func _run_chunk(files: PlaceFiles, ledger: LoadedPlace, scratch: RID) -> bool:
 	var chunk: CellChunk = _cell.chunks[_chunks_done]
 	var res: Resource = files.take(chunk.path)
+	_taken += 1
 	if res == null:
 		return _fail(KEY_FILE_FAILED)
 	var shape: ConcavePolygonShape3D = res as ConcavePolygonShape3D
@@ -225,6 +245,7 @@ func _run_move_and_probe(space: RID, cells: CellStates, part_bodies: Array[RID])
 
 func _run_scene(files: PlaceFiles, ledger: LoadedPlace, cells: CellStates) -> bool:
 	var res: Resource = files.take(_cell.scene_path)
+	_taken += 1
 	if res == null:
 		return _fail(KEY_FILE_FAILED)
 	var packed: PackedScene = res as PackedScene
@@ -246,6 +267,7 @@ func _run_scene(files: PlaceFiles, ledger: LoadedPlace, cells: CellStates) -> bo
 func _run_nav(files: PlaceFiles, ledger: LoadedPlace, maps: NavMaps) -> bool:
 	var size_class: int = _nav_classes[_navs_done]
 	var res: Resource = files.take(_cell.nav_paths[size_class])
+	_taken += 1
 	if res == null:
 		return _fail(KEY_FILE_FAILED)
 	var mesh: NavigationMesh = res as NavigationMesh

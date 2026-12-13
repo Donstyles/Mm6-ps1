@@ -29,6 +29,8 @@ var _paths: PackedStringArray = PackedStringArray()
 var _step: CellJob.Step = CellJob.Step.CHUNK
 var _body: RID = RID()
 var _fail_key: StringName = &""
+# Files taken so far, in `paths()` order.
+var _taken: int = 0
 var _progress: Array[float] = [0.0]
 
 
@@ -47,6 +49,17 @@ func part_id() -> StringName:
 ## The part's file paths: the shape, then the picture (a new array).
 func paths() -> PackedStringArray:
 	return _paths.duplicate()
+
+
+## The paths of `paths()` this job has not taken yet, in order (a new array).
+func untaken_paths() -> PackedStringArray:
+	return _paths.slice(_taken)
+
+
+## True while the part's body is made and not yet moved to the world space (in the scratch space,
+## or left out by a failed move): an abandoned load frees it (ADR-0008 Decision 4).
+func body_not_in_world() -> bool:
+	return _step == CellJob.Step.MOVE_AND_PROBE
 
 
 ## How many steps the job runs in all: three.
@@ -84,6 +97,7 @@ func run_step(files: PlaceFiles, ledger: LoadedPlace, space: RID, scratch: RID,
 	match _step:
 		CellJob.Step.CHUNK:
 			var res: Resource = files.take(_part.shape_path)
+			_taken += 1
 			if res == null:
 				return _fail(CellJob.KEY_FILE_FAILED)
 			var shape: Shape3D = res as Shape3D
@@ -101,6 +115,7 @@ func run_step(files: PlaceFiles, ledger: LoadedPlace, space: RID, scratch: RID,
 			_step = CellJob.Step.SCENE
 		CellJob.Step.SCENE:
 			var res: Resource = files.take(_part.scene_path)
+			_taken += 1
 			if res == null:
 				return _fail(CellJob.KEY_FILE_FAILED)
 			var packed: PackedScene = res as PackedScene

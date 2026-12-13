@@ -58,6 +58,10 @@ var _tuning: WorldTuning
 var _logger: Log
 var _sun_maker: Callable
 var _torn_down: bool = false
+# Decision 7's stray list: path to how many requests of it an abandoned task left in flight.
+var _strays: Dictionary[String, int] = {}
+# Reused by `poll_strays`.
+var _stray_progress: Array[float] = [0.0]
 
 
 ## Before `add_child`; stores references only (ADR-0005) and adds the three standing nodes
@@ -150,8 +154,10 @@ func leave_held() -> void:
 	free_held(FreeMode.TOLD)
 
 
-## Frees everything World structure holds: the held place (silently), then the class maps. Safe
-## twice. App calls it in reverse Boot order; `_exit_tree` is the net (ADR-0005).
+## Frees everything World structure holds: the held place (silently), then the class maps, then
+## polls each stray once and takes the finished (one still in flight is left: at exit it leaves only
+## an engine warning, P6). Safe twice. App calls it in reverse Boot order; `_exit_tree` is the net
+## (ADR-0005).
 func teardown() -> void:
 	if _torn_down:
 		return
@@ -159,6 +165,15 @@ func teardown() -> void:
 	free_held(FreeMode.SILENT)
 	if _nav_maps != null:
 		_nav_maps.teardown()
+	poll_strays()
+
+
+## Requests an abandoned task left in flight and not yet taken (Decision 7; for tests and logs).
+func stray_count() -> int:
+	var count: int = 0
+	for path: String in _strays:
+		count += _strays[path]
+	return count
 
 
 ## Game flow's `level_changed` (R): records the played flag when the level in force becomes
@@ -217,6 +232,32 @@ func tuning() -> WorldTuning:
 ## The log.
 func log_to() -> Log:
 	return _logger
+
+
+## Adds one request of `path`, left in flight by an abandoned task, to the stray list (Decision 7:
+## there is no cancel). Polled by `poll_strays` until it is finished, then taken exactly once.
+##
+## Usage:
+## [codeblock]
+## if files.status(path, progress) == PlaceFiles.Status.IN_FLIGHT:
+##     world.add_stray(path)          # LoadPlaceTask.abandon()
+## [/codeblock]
+func add_stray(path: String) -> void:
+	_strays[path] = _strays.get(path, 0) + 1
+
+
+## Polls each stray path once; one no longer in flight has every stray request of it taken and
+## leaves the list. Called in every `LoadPlaceTask.begin()` and slice and at teardown. Allocates
+## nothing when the list is empty.
+func poll_strays() -> void:
+	if _strays.is_empty() or _files == null:
+		return
+	for path: String in _strays.keys():
+		if _files.status(path, _stray_progress) == PlaceFiles.Status.IN_FLIGHT:
+			continue
+		for i: int in _strays[path]:
+			_files.take(path)
+		_strays.erase(path)
 
 
 ## A new `Sun` for a `Place` from the handed `sun_maker`; null when none was handed or it made
