@@ -4,14 +4,16 @@
 ## `CylinderWalker` once a frame of `world_step` (ADR-0010 Decision 3), holds it while the level in
 ## force is not Running (ADR-0004), and announces what happened along the move in one burst after
 ## its state is final (ADR-0006; ADR-0010 Decision 3 step 5). Every figure comes from the sealed
-## knobs (`movement_tuning.json`, `movement_view.json`); the rules are `MovementFormulas`'.
+## knobs (`movement_tuning.json`, `movement_view.json`); the rules are `MovementFormulas`'. It owns
+## the party's `PartyViewKeeper` and `EyeLift` and sets the eye pose every step, held or not
+## (rules 9 and 19; story 012b).
 ## Not thread-safe: stepped on the main thread only.
 ##
 ## Example:
 ## [codeblock]
 ## var movement: Movement = Movement.new(clocks, input, stats, world, registry,
 ##         registry.block_reporter(), knobs, view_knobs, collision, kinds, max_world_step,
-##         deferrer, logger)
+##         walk_speed_base, deferrer, logger)
 ## frame_loop.add_step(FrameLoop.Phase.W4_BODIES, movement.step)
 ## [/codeblock]
 class_name Movement
@@ -44,6 +46,14 @@ var _max_world_step: float
 var _deferrer: Deferrer
 var _logger: Log
 var _walker: CylinderWalker
+var _walk_speed_base: float
+var _view_keeper: PartyViewKeeper
+var _eye_lift: EyeLift
+# `view_bob` as `set_options` last handed it; on until the first options arrive, the option row's
+# default (story 012b lead ruling 3).
+var _view_bob: bool = true
+# Formula 7's `ground_speed` over the last move, m/s (0 in the air or standing).
+var _ground_speed: float = 0.0
 var _state: MovementState = MovementState.new()
 var _push_sink: PartyPushSink
 var _party: BearerId = BearerId.party()
@@ -67,11 +77,12 @@ var _notes_before_walk: int = 0
 
 ## ADR-0005 Decision 2 injection. `stats` answers `stat_value` (see `_stats`); `collision` and
 ## `kinds` (the sealed `GroundKind` rows) build the party's `CylinderWalker` with `knobs.body`;
-## `max_world_step` is Game flow's (rule 3's cap on a stick's turn).
+## `max_world_step` is Game flow's (rule 3's cap on a stick's turn); `walk_speed_base` is
+## `party_walk_speed`'s base (formula 7's `bob_scale`; the stat row's `base_value`).
 func _init(clocks: ClockView, input: InputActions, stats: RefCounted, world: WorldQuery,
 		registry: MoverRegistry, blocks: BlockReporter, knobs: MovementKnobs,
 		view_knobs: ViewKnobs, collision: CollisionKnobs, kinds: Array, max_world_step: float,
-		deferrer: Deferrer, logger: Log) -> void:
+		walk_speed_base: float, deferrer: Deferrer, logger: Log) -> void:
 	_clocks = clocks
 	_input = input
 	_stats = stats
@@ -81,10 +92,13 @@ func _init(clocks: ClockView, input: InputActions, stats: RefCounted, world: Wor
 	_knobs = knobs
 	_view_knobs = view_knobs
 	_max_world_step = max_world_step
+	_walk_speed_base = walk_speed_base
 	_deferrer = deferrer
 	_logger = logger
 	_walker = CylinderWalker.new(world, registry, blocks, collision, knobs.body, kinds)
 	_push_sink = PartyPushSink.new(_state.push, knobs, logger)
+	_view_keeper = PartyViewKeeper.new(view_knobs, clocks, logger)
+	_eye_lift = EyeLift.new(view_knobs, knobs.body)
 	_state.body.id = _party
 
 
@@ -104,6 +118,18 @@ func start_at(feet: Vector3, yaw: float) -> void:
 	_registry.set_body(_party, feet, _knobs.body.radius, _knobs.body.height)
 
 
+## The party's view (ADR-0017): its eye pose, set every `w4_bodies` step, and its lending.
+func view_keeper() -> PartyViewKeeper:
+	return _view_keeper
+
+
+## Movement's two player options (ADR-0017 Decision 9), from App's `OptionsHandout`: the keeper
+## stores them for its next step; `view_bob` reaches the eye lift from the next step on.
+func set_options(options: ViewOptions) -> void:
+	_view_keeper.set_options(options)
+	_view_bob = options.view_bob
+
+
 ## The `PushSink` Hits is handed at Boot stage 9 (story 004).
 func push_sink() -> PushSink:
 	return _push_sink
@@ -112,11 +138,15 @@ func push_sink() -> PushSink:
 ## The `w4_bodies` step (ADR-0004 Decision 2): reads `world_step` once; while the level in force
 ## is not Running the body is held, speed and all (rule 2). Else the walk (formulas 3 and 4) plus
 ## the push (formula 6) is handed to the walker, then the look turns and tilts (ADR-0017 D8).
+## Last, held or not, the eye: the walker's step-ups and landing go to the eye lift, which advances
+## by this world step (0 while held, so the pose holds), and the keeper's `set_eyes` gets the feet,
+## facing, tilt and lift (story 012b; rules 9 and 19).
 func step(clocks: ClockView) -> void:
 	var dt: float = clocks.world_step()
 	_read_walk_slowly()
 	if clocks.level_in_force() != ClockView.Level.RUNNING:
 		_state.held = true
+		_set_eyes(0.0, false)
 		return
 	_state.held = false
 	var body: WalkerState = _state.body
@@ -143,7 +173,8 @@ func step(clocks: ClockView) -> void:
 		_state.moved = (body.feet - from) / dt
 		_keep_what_the_world_let(was, was_carried, handed)
 	_look_step(clocks)
-	# Seam: story 012 calls `keeper.set_eyes` here.
+	_feel_the_move()
+	_set_eyes(dt, _look.rate != Vector2.ZERO or _look.distance != Vector2.ZERO)
 	_announce()
 
 
@@ -268,10 +299,12 @@ func _add_note(kind: _Note, cause: StringName, creature: BearerId) -> void:
 # to its last ground (`last_ground`), its footfalls on the ground it left and heard before
 # LEFT_GROUND. A step that lands sets `step_phase` to 0.5; the ground walked after a landing in the
 # same step is not counted (under half a `step_length` at any speed and step Game flow allows). A
-# step On ground that walked under `STANDING_SPEED_MAX` is standing: `step_phase` is 0.5.
+# step On ground that walked under `STANDING_SPEED_MAX` is standing: `step_phase` is 0.5. The
+# ground walked over `dt` is formula 7's `ground_speed` (0 in the air or standing), the bob's scale.
 func _count_footfalls(from: Vector3, was: CylinderWalker.Where, dt: float) -> void:
 	var body: WalkerState = _state.body
 	_footfalls = 0
+	_ground_speed = 0.0
 	_footfall_at = _walk_events.size()
 	var left_at: int = -1
 	var landed_here: bool = false
@@ -295,11 +328,34 @@ func _count_footfalls(from: Vector3, was: CylinderWalker.Where, dt: float) -> vo
 			if dt > 0.0 and ground < STANDING_SPEED_MAX * dt:
 				_state.step_phase = 0.5
 				ground = 0.0
+		if dt > 0.0:
+			_ground_speed = ground / dt
 		var step_length: float = _view_knobs.step_length
 		_footfalls = MovementFormulas.footfalls_due(_state.step_phase, ground, step_length)
 		_state.step_phase = MovementFormulas.step_phase_next(_state.step_phase, ground, step_length)
 	if landed_here:
 		_state.step_phase = 0.5
+
+
+# The walker's events this move that the eye feels (story 012b): each STEPPED_UP's rise, each
+# STEPPED_DOWN's drop (as a negative rise; lead ruling 2) and a LANDED's speed (rules 9 and 19).
+func _feel_the_move() -> void:
+	for event: WalkEvent in _walk_events:
+		match event.kind:
+			WalkEvent.Kind.STEPPED_UP:
+				_eye_lift.note_rise(event.rise)
+			WalkEvent.Kind.STEPPED_DOWN:
+				_eye_lift.note_rise(-event.rise)
+			WalkEvent.Kind.LANDED:
+				_eye_lift.note_landing(event.speed)
+
+
+# The eye lift advanced by `world_step` (0 while held: bob, dip and gap hold), then the keeper's eye
+# pose set from the body and the look; `looked` is this frame's look turn or tilt (ADR-0017 D4).
+func _set_eyes(world_step: float, looked: bool) -> void:
+	var lift: float = _eye_lift.advance(world_step, _state.step_phase, _ground_speed,
+			_walk_speed_base, _view_bob)
+	_view_keeper.set_eyes(_state.body.feet, _state.body.facing, _state.pitch, lift, looked)
 
 
 # `walk_slowly` from this frame's press and release events, in order (ADR-0009: events, not

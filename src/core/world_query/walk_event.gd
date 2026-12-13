@@ -14,7 +14,12 @@ class_name WalkEvent
 extends RefCounted
 
 ## What happened. FOOTFALL is Movement's to emit (it counts `step_length`); the walker does not.
-enum Kind { FOOTFALL, LEFT_GROUND, LANDED, BLOCKED_PART, ON_CREATURE_TOP, STUCK, CANNOT_STAND, FELL_OUT }
+## STEPPED_UP (party movement story 012b): a step-up on the ground, its `rise` the part of the
+## climb a walkable slope does not explain; a slope's own climb gives none. STEPPED_DOWN (story
+## 012b lead ruling 2): the same for a step down, its `rise` the drop (positive). Both appended
+## after the enum's other members, so their values do not move.
+enum Kind { FOOTFALL, LEFT_GROUND, LANDED, BLOCKED_PART, ON_CREATURE_TOP, STUCK, CANNOT_STAND, FELL_OUT,
+		STEPPED_UP, STEPPED_DOWN }
 
 ## What happened.
 var kind: Kind = Kind.STUCK
@@ -24,5 +29,7 @@ var ground_kind: StringName = &""
 var height: float = 0.0
 ## LANDED: the speed at the touch, m/s (Decision 4).
 var speed: float = 0.0
+## STEPPED_UP: the step's rise; STEPPED_DOWN: its drop. m, positive.
+var rise: float = 0.0
 ## BLOCKED_PART: the part; else &"".
 var part_id: StringName = &""

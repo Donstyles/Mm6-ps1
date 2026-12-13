@@ -11,7 +11,9 @@
 ## `cannot_stand`, fall-out, lip carry, step-up try and creature tops; the stuck test; the body and
 ## its ground written back to the registry; motion cut by `pieces_max` or a creature's ray cap
 ## carried in `WalkerState.carry_over` (021); riding a part and being pushed by parts, a blocked
-## carry or push reported, a body on a part moved with `MASK_WORLD` (022). Story 023 adds
+## carry or push reported, a body on a part moved with `MASK_WORLD` (022); a STEPPED_UP event with
+## its rise for each step-up on the ground, a slope's own climb excepted (party movement story
+## 012b), and a STEPPED_DOWN for each step down. Story 023 adds
 ## creatures pushed by parts.
 ##
 ## Example:
@@ -353,7 +355,7 @@ func _walk(state: WalkerState, velocity: Vector3, dt: float, mask: int,
 				# rest is not carried again).
 				_pieces_undone += 1
 				return 0.0
-		var grounded: bool = _ground_piece(state, start, end, along)
+		var grounded: bool = _ground_piece(state, start, end, along, out_events)
 		_rays_left -= _ground_rays_spent()
 		if not grounded:
 			if state.where == Where.IN_AIR:
@@ -463,8 +465,10 @@ func _progress(from: Vector3, to: Vector3, piece: Vector3) -> float:
 # Decision 3 step 2c: ground on the middle line from the lifted bottom at the piece's end to the
 # old feet less `step_height` less 0.01 m, with the gap rule at the radius. False when the walk
 # ends here: a wall (the piece undone) or no ground (`where` is then IN_AIR, the feet at the piece's
-# end at the old height).
-func _ground_piece(state: WalkerState, start: Vector3, end: Vector3, along: Vector3) -> bool:
+# end at the old height). Walkable ground reached as a step appends STEPPED_UP or STEPPED_DOWN
+# (`_report_step`).
+func _ground_piece(state: WalkerState, start: Vector3, end: Vector3, along: Vector3,
+		out_events: Array[WalkEvent]) -> bool:
 	var found: bool = _world.ground_at(end, end.y,
 			start.y - _body.step_height - GROUND_BELOW_STEP, _body.radius, along, _ground)
 	if not found:
@@ -484,12 +488,47 @@ func _ground_piece(state: WalkerState, start: Vector3, end: Vector3, along: Vect
 		state.part_under = &""
 		state.ground.copy_from(_ground)
 		return true
+	_report_step(state, start, end, out_events)
 	state.feet = Vector3(end.x, _ground.height, end.z)
 	_stand(state)
 	state.ground.copy_from(_ground)
 	if _ground.kind != WorldQuery.HitKind.PART:
 		state.last_ground = state.feet
 	return true
+
+
+# Party movement story 012b (story 012 lead ruling 2; story 012b lead ruling 2): a piece onto
+# walkable ground in `_ground` from `start` (the ground under it still in `state.ground`) appends
+# STEPPED_UP when it rose more than a slope explains, STEPPED_DOWN when it dropped more. A slope's
+# climb (or descent) over the piece is the larger of the two grounds' planes' along its flat motion
+# (at a ramp's foot or top one ground is level, the other the ramp); the rest, over
+# `GROUND_BELOW_STEP` (the walker's own "not a rise", as for steep ground), is the step.
+func _report_step(state: WalkerState, start: Vector3, end: Vector3,
+		out_events: Array[WalkEvent]) -> void:
+	var flat: Vector3 = Vector3(end.x - start.x, 0.0, end.z - start.z)
+	var old_climb: float = _plane_climb(state.ground.normal, flat)
+	var new_climb: float = _plane_climb(_ground.normal, flat)
+	var height: float = _ground.height - start.y
+	var rise: float = height - maxf(maxf(old_climb, new_climb), 0.0)
+	var drop: float = -height - maxf(maxf(-old_climb, -new_climb), 0.0)
+	var kind: WalkEvent.Kind = WalkEvent.Kind.STEPPED_UP
+	if drop > rise:
+		kind = WalkEvent.Kind.STEPPED_DOWN
+		rise = drop
+	if rise <= GROUND_BELOW_STEP:
+		return
+	var event: WalkEvent = WalkEvent.new()
+	event.kind = kind
+	event.ground_kind = _ground.ground_kind
+	event.rise = rise
+	out_events.append(event)
+
+
+# How far a plane of `normal` climbs along the flat motion `flat`, m (0 for a level or no plane).
+func _plane_climb(normal: Vector3, flat: Vector3) -> float:
+	if normal.y <= 0.0:
+		return 0.0
+	return -(normal.x * flat.x + normal.z * flat.z) / normal.y
 
 
 # No ground under the middle (Decision 3 step 2c, "None"): LEFT_GROUND, In the air from this piece

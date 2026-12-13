@@ -51,7 +51,7 @@ func _init(place: FakeWorldQuery, feet: Vector3 = Vector3.ZERO, yaw: float = 0.0
 	stats.set_stat(BearerId.party(), MovementSchema.WALK_SPEED, walk_speed)
 	movement = Movement.new(clocks, input, stats, world, registry, registry.block_reporter(), knobs,
 			ViewKnobs.from_row(VIEW_ROW), WalkerBodies.collision(), WalkerBodies.kinds(),
-			max_world_step, Deferrer.new(1000, logger), logger)
+			max_world_step, WALK_SPEED_BASE, Deferrer.new(1000, logger), logger)
 	movement.start_at(feet, yaw)
 
 
