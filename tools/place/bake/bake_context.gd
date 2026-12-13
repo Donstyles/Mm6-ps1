@@ -21,6 +21,9 @@ var script_path: String = ""
 var ids_path: String = ""
 ## The ground kinds a builder may set (`world_ground_kinds.json`).
 var ground_kinds: Array[StringName] = []
+## The physics space the bake's own rays are cast in (story 012): the bake process's world, Jolt,
+## main thread. Invalid outside a bake.
+var space: RID = RID()
 ## The bake's figures.
 var bake_knobs: PlaceBakeKnobs = null
 ## The builder's figures.

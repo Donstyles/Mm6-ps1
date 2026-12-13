@@ -6,6 +6,10 @@
 extends "res://tests/support/test_case.gd"
 
 const CELL: float = 64.0
+## Story 006b's sprite: its shader, the floor's, and its centre in cell (1, 0).
+const SPRITE_SHADER: StringName = &"spatial_env_sprite"
+const BAKED_SHADER: StringName = &"spatial_env_baked"
+const SPRITE_CENTRE: Vector3 = Vector3(70, 1.25, 10)
 
 
 # --- the tolerance ------------------------------------------------------------------------------
@@ -72,6 +76,93 @@ func test_a_triangle_whose_corners_weld_together_is_dropped_and_counted() -> voi
 	assert_eq(mesh.collapsed, 1, "one collapsed")
 	assert_eq(mesh.triangle_count(), 1, "and left out")
 	assert_eq(mesh.sources, PackedInt32Array([0]), "the kept one names its source")
+
+
+# --- sprites keep their triangles (story 006b) ----------------------------------------------------
+
+func test_a_sprites_two_triangles_survive_the_weld_and_the_cut_and_land_in_the_cell_of_its_centre() -> void:
+	var builder: PlaceBuilder = _sprite_yard()
+	var tris: Array[BuilderTriangle] = builder.triangles()
+
+	var mesh: BakeMesh = PlaceWeld.weld(tris)
+	var after_weld: PackedInt32Array = _sprite_triangles(mesh, tris)
+	PlaceCellCut.cut(mesh, CELL)
+	var cells: Dictionary[Vector2i, PackedInt32Array] = PlaceCellCut.cells(mesh, CELL)
+
+	assert_eq(mesh.collapsed, 0, "nothing collapsed: a sprite is not a collapsed triangle")
+	assert_eq(after_weld.size(), 2, "both sprite triangles survive the weld")
+	var kept: PackedInt32Array = _sprite_triangles(mesh, tris)
+	assert_eq(kept.size(), 2, "and the cut")
+	var held: int = 0
+	for t: int in kept:
+		for k: int in 3:
+			assert_eq(mesh.corner(t, k), SPRITE_CENTRE, "every corner at the centre")
+		held += 1 if (cells.get(Vector2i(1, 0), PackedInt32Array()) as PackedInt32Array).has(t) else 0
+	assert_eq(held, 2, "both in cell (1, 0), which holds the centre")
+
+
+func test_a_sprite_on_another_triangles_edge_is_kept_while_a_collapsed_triangle_is_dropped_and_counted() -> void:
+	var on_edge: Vector3 = Vector3(0, 0, 0.5)
+	var tris: Array[BuilderTriangle] = [
+		_tri(Vector3(0, 0, 0), Vector3(0, 0, 1), Vector3(1, 0, 0)),
+		_sprite_tri(on_edge, PackedVector2Array([Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1)])),
+		_sprite_tri(on_edge, PackedVector2Array([Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1)])),
+		_tri(Vector3(5, 0, 5), Vector3(5, 0, 5 + 2e-6), Vector3(6, 0, 5)),
+	] as Array[BuilderTriangle]
+
+	var mesh: BakeMesh = PlaceWeld.weld(tris)
+
+	assert_eq(mesh.collapsed, 1, "the collapsed non-sprite is still dropped and counted")
+	assert_eq(mesh.t_splits, 1, "the sprite's centre on the floor's edge splits it once")
+	assert_eq(_sprite_triangles(mesh, tris).size(), 2, "the sprite is kept through the T-junction split")
+	assert_false(mesh.sources.has(3), "the collapsed one is left out")
+	assert_eq(mesh.triangle_count(), 4, "two floor pieces and the sprite's two")
+
+
+func test_a_cell_written_from_a_sprite_holds_it_with_its_uv2_offsets_in_corner_order() -> void:
+	var builder: PlaceBuilder = _sprite_yard()
+	var tris: Array[BuilderTriangle] = builder.triangles()
+	var mesh: BakeMesh = PlaceWeld.weld(tris)
+	PlaceCellCut.cut(mesh, CELL)
+	var count: int = mesh.corners.size()
+	mesh.corner_share.resize(count)
+	mesh.corner_sky.resize(count)
+	mesh.corner_sun.resize(count)
+	for i: int in count:
+		mesh.corner_share[i] = 1.0
+		mesh.corner_sky[i] = Color(0.3, 0.3, 0.3, 1.0)
+		mesh.corner_sun[i] = Color(0.5, 0.5, 0.5, 1.0)
+	PlaceHazeBake.new(builder.rooms(), builder.openings(), builder.parts(), PlaceBuilderFixtures.PLACE_HAZE,
+			4.0, 1.0, 0.25).colour(mesh, tris)
+	var rooms: Array[RoomInfo] = builder.rooms()
+	rooms[0].layer = 1
+	var writer: PlaceCellWriter = PlaceCellWriter.new(mesh, tris, rooms,
+			PlaceCellWriter.corner_normals(mesh, tris, null), PlaceMaterialsStore.new())
+
+	var root: Node3D = writer.cell_node(Vector2i(1, 0), PlaceCellCut.cells(mesh, CELL)[Vector2i(1, 0)])
+
+	assert_eq(writer.problems, PackedStringArray(), "no faults")
+	var sprite: MeshInstance3D = null
+	for child: Node in root.get_children():
+		if child.get_meta(&"shader") == SPRITE_SHADER:
+			sprite = child
+	if not assert_not_null(sprite, "the cell holds a sprite mesh"):
+		root.free()
+		return
+	var arrays: Array = sprite.mesh.surface_get_arrays(0)
+	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var sources: Array[BuilderTriangle] = []
+	for t: BuilderTriangle in tris:
+		if t.is_sprite():
+			sources.append(t)
+	assert_eq(index.size(), 6, "the sprite's two triangles")
+	for j: int in mini(index.size() / 3, sources.size()):
+		for k: int in 3:
+			var got: Vector2 = uv2[index[j * 3 + k]]
+			assert_true(got.distance_to(sources[j].offsets[k]) < 1e-4,
+					"triangle %d corner %d: UV2 %s is the builder's offset %s" % [j, k, got, sources[j].offsets[k]])
+	root.free()
 
 
 # --- cut at cell borders ------------------------------------------------------------------------
@@ -181,12 +272,14 @@ func test_cell_size_is_read_from_the_bake_data_as_an_exact_binary_fraction() -> 
 func test_a_cell_size_that_is_not_an_exact_binary_fraction_or_not_above_0_is_refused() -> void:
 	for bad: Variant in [0.1, 0.0, -64.0, "64"]:
 		var problems: PackedStringArray = PackedStringArray()
-		var knobs: PlaceBakeKnobs = PlaceBakeKnobs.from_dict({"cell_size": bad}, problems)
+		var knobs: PlaceBakeKnobs = PlaceBakeKnobs.from_dict({"cell_size": bad, "collision_chunk_max": 2500,
+				"place_collision_triangles_max": 1000000}, problems)
 		assert_null(knobs, "refused %s" % str(bad))
 		assert_eq(problems.size(), 1, str(problems))
 		if problems.size() == 1:
 			assert_true(problems[0].contains("'cell_size'"), problems[0])
-	assert_not_null(PlaceBakeKnobs.from_dict({"cell_size": 0.5}, PackedStringArray()), "0.5 is exact")
+	assert_not_null(PlaceBakeKnobs.from_dict({"cell_size": 0.5, "collision_chunk_max": 2500,
+			"place_collision_triangles_max": 1000000}, PackedStringArray()), "0.5 is exact")
 
 
 # --- fixtures and measures ----------------------------------------------------------------------
@@ -197,6 +290,34 @@ func _tri(a: Vector3, b: Vector3, c: Vector3) -> BuilderTriangle:
 	tri.b = b
 	tri.c = c
 	return tri
+
+
+## A sprite triangle with every corner at `centre` and the view-space `offsets` at its corners.
+func _sprite_tri(centre: Vector3, offsets: PackedVector2Array) -> BuilderTriangle:
+	var tri: BuilderTriangle = _tri(centre, centre, centre)
+	tri.offsets = offsets
+	return tri
+
+
+## A yard in the open air: a floor across the border x = 64 and one sprite at `SPRITE_CENTRE`.
+func _sprite_yard() -> PlaceBuilder:
+	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
+	builder.room(&"yard", [AABB(Vector3(30, -1, -5), Vector3(70, 20, 30))] as Array[AABB],
+			Color(0, 0, 0, 0), true)
+	builder.ground(&"stone")
+	builder.quad(BAKED_SHADER, Vector3(40, 0, 0), Vector3(90, 0, 0), Vector3(90, 0, 20), Vector3(40, 0, 20), Vector3.UP)
+	builder.sprite(SPRITE_SHADER, SPRITE_CENTRE, 2.0, 0.3)
+	assert_eq(builder.check(), PackedStringArray(), "the yard builds")
+	return builder
+
+
+## The mesh's triangles whose builder triangle is a sprite.
+func _sprite_triangles(mesh: BakeMesh, tris: Array[BuilderTriangle]) -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	for t: int in mesh.triangle_count():
+		if not tris[mesh.sources[t]].offsets.is_empty():
+			out.append(t)
+	return out
 
 
 ## A floor across four squares with a near-weld, a T-junction and a wall on a border.

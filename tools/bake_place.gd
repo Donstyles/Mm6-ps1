@@ -43,6 +43,7 @@ func _bake(first_delta: float) -> int:
 	if not known.is_empty():
 		report.fail("engine: %s" % known)
 
+	context.space = root.get_world_3d().space
 	var sources: String = options.get("--source-dir", "")
 	context.place_name = place
 	context.layout_path = sources + "/layout.tscn" if not sources.is_empty() else PlaceBake.LAYOUT_PATH % place

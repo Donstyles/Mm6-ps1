@@ -1,6 +1,8 @@
 {
 	"schema": 1,
 	"knobs": {
-		"cell_size": 64
+		"cell_size": 64,
+		"collision_chunk_max": 2500,
+		"place_collision_triangles_max": 1000000
 	}
 }

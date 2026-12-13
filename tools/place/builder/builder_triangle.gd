@@ -44,6 +44,12 @@ func facing() -> Vector3:
 	return n.normalized()
 
 
+## Returns true when the builder made it as a sprite: it carries corner offsets, every corner
+## sits at its centre, and it has no area. The weld keeps it whatever its area (story 006b).
+func is_sprite() -> bool:
+	return not offsets.is_empty()
+
+
 ## Returns the triangle's middle, the mean of its corners.
 func middle() -> Vector3:
 	return (a + b + c) / 3.0

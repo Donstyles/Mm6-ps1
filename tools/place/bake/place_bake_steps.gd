@@ -273,6 +273,53 @@ class StepSunSplitOther:
 		PlaceBakeSteps.split_by_share(context, false)
 
 
+## Collision (Decision 14; story 012), made from the builder triangles after step 5 and from
+## nothing later: each cell's chunks, their kinds and `face_light`, each cell's probe, and the
+## outer bound. The bake's own rays are cast in `BakeContext.space`, every body freed after.
+class StepCollision:
+	extends BakeStep
+
+	## Returns `collision`.
+	func step_name() -> StringName:
+		return &"collision"
+
+	## Reads the builder, the mesh and the light bake (so every corner has its light).
+	func inputs() -> Array[StringName]:
+		return [&"builder", &"mesh", &"light"] as Array[StringName]
+
+	## Writes the place's collision.
+	func outputs() -> Array[StringName]:
+		return [&"collision"] as Array[StringName]
+
+	## Builds the chunks, chooses the probes and checks the outer bound.
+	func run(context: BakeContext) -> void:
+		var builder: PlaceBuilder = context.read(&"builder")
+		var mesh: BakeMesh = context.read(&"mesh")
+		if builder == null or mesh == null or context.read(&"light") == null:
+			return
+		if not context.space.is_valid():
+			context.report.fail("collision: no physics space for the bake's own rays")
+			return
+		var knobs: PlaceBakeKnobs = context.bake_knobs
+		var collision: PlaceCollisionBake = PlaceCollisionBake.new(knobs.cell_size, knobs.collision_chunk_max,
+				knobs.place_collision_triangles_max, context.ground_kinds)
+		collision.build(mesh, builder.triangles())
+		if collision.errors.is_empty():
+			collision.add_bodies(context.space)
+			collision.choose_probes(context.space)
+			collision.check_outer_bound(context.space)
+			collision.free_bodies()
+		for line: String in collision.errors:
+			context.report.fail(line)
+		var largest: int = 0
+		for chunk: CellChunk in collision.chunks:
+			largest = maxi(largest, chunk.triangle_count)
+		context.report.note("collision: %d triangles in %d chunks over %d cells; largest chunk %d (collision_chunk_max %d); %d probes"
+				% [collision.triangle_count, collision.chunks.size(), collision.cells.size(), largest,
+				knobs.collision_chunk_max, collision.probes.size()])
+		context.write(&"collision", collision)
+
+
 ## Step 6 (Decision 6, Decision 13; story 010): triangles near openings cut for the haze fade and
 ## halved beside and above to `haze_fade_edge`, light and `s` baked at the new vertices, and the
 ## warning for an opening whose rooms' colours differ by over 166 in 255.
@@ -346,9 +393,10 @@ class StepCells:
 	func step_name() -> StringName:
 		return &"cells"
 
-	## Reads the builder, the mesh, the light bake (for normals), the rooms by cell and the haze.
+	## Reads the builder, the mesh, the light bake (for normals), the rooms by cell, the haze and
+	## the collision (each cell's chunks and probe).
 	func inputs() -> Array[StringName]:
-		return [&"builder", &"mesh", &"light", &"cell_rooms", &"haze_colours"] as Array[StringName]
+		return [&"builder", &"mesh", &"light", &"cell_rooms", &"haze_colours", &"collision"] as Array[StringName]
 
 	## Writes each cell's scene by cell, the manifest's cell records and the materials.
 	func outputs() -> Array[StringName]:
@@ -360,7 +408,8 @@ class StepCells:
 		var mesh: BakeMesh = context.read(&"mesh")
 		var light: PlaceLightBake = context.read(&"light")
 		var extents: Variant = context.read(&"cell_rooms")
-		if context.read(&"haze_colours") == null or builder == null or mesh == null or light == null or extents == null:
+		var collision: PlaceCollisionBake = context.read(&"collision")
+		if collision == null or context.read(&"haze_colours") == null or builder == null or mesh == null or light == null or extents == null:
 			return
 		var size: float = context.bake_knobs.cell_size
 		var lists: Dictionary[Vector2i, PackedInt32Array] = PlaceCellCut.cells(mesh, size)
@@ -377,6 +426,9 @@ class StepCells:
 			record.bounds = writer.bounds_of(lists[cell])
 			record.rooms = (extents as Dictionary).get(cell,
 					PlaceRooms.cell_rooms(builder.rooms(), record.square)) as CellRooms
+			for j: int in collision.chunks_of(cell):
+				record.chunks.append(collision.chunks[j])
+			record.probe = collision.probes.get(cell)
 			records.append(record)
 		for line: String in writer.problems:
 			context.report.fail("cells: %s" % line)

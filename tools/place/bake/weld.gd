@@ -12,6 +12,11 @@
 ## for every triangle on that edge, and the triangle is split from its opposite corner, at the
 ## nearest such vertex first.
 ##
+## **Sprites** (story 006b). A triangle the builder marks as a sprite (`BuilderTriangle.is_sprite`)
+## has every corner at its centre and no area; the weld keeps it whatever its area, never counts
+## it collapsed and never splits it, so it reaches the cell holding its centre. Any other triangle
+## left with two equal corners is dropped and counted in `BakeMesh.collapsed`.
+##
 ## Example: `var mesh := PlaceWeld.weld(builder.triangles())`, then `PlaceCellCut.cut(mesh, size)`.
 class_name PlaceWeld
 extends RefCounted
@@ -50,13 +55,17 @@ static func weld(triangles: Array[BuilderTriangle]) -> BakeMesh:
 		var a: int = ids[t * 3]
 		var b: int = ids[t * 3 + 1]
 		var c: int = ids[t * 3 + 2]
-		if a == b or b == c or c == a:
+		if not triangles[t].is_sprite() and (a == b or b == c or c == a):
 			mesh.collapsed += 1
 			continue
 		mesh.corners.append_array(PackedInt32Array([a, b, c]))
 		mesh.sources.append(t)
 	mesh.weld_vertex_count = mesh.positions.size()
-	_split_t_junctions(mesh)
+	var sprites: Dictionary[int, bool] = {}
+	for t: int in triangles.size():
+		if triangles[t].is_sprite():
+			sprites[t] = true
+	_split_t_junctions(mesh, sprites)
 	return mesh
 
 
@@ -103,7 +112,9 @@ static func _weld_points(points: PackedVector3Array, mesh: BakeMesh) -> PackedIn
 	return ids
 
 
-static func _split_t_junctions(mesh: BakeMesh) -> void:
+# Splits every edge at the vertices lying on it; a triangle whose source is in `sprites` passes
+# through whole.
+static func _split_t_junctions(mesh: BakeMesh, sprites: Dictionary[int, bool]) -> void:
 	var buckets: Dictionary[Vector3i, PackedInt32Array] = {}
 	for v: int in mesh.positions.size():
 		var key: Vector3i = _key(mesh.positions[v], EDGE_GRID)
@@ -122,6 +133,10 @@ static func _split_t_junctions(mesh: BakeMesh) -> void:
 	var corners: PackedInt32Array = PackedInt32Array()
 	var sources: PackedInt32Array = PackedInt32Array()
 	for t: int in mesh.triangle_count():
+		if sprites.has(mesh.sources[t]):
+			corners.append_array(mesh.corners.slice(t * 3, t * 3 + 3))
+			sources.append(mesh.sources[t])
+			continue
 		# A piece is [x, y, z] and, for each edge x-y, y-z, z-x, the vertices inside it in that
 		# direction. Split at the vertex on the first such edge nearest its start.
 		var first: PackedInt32Array = PackedInt32Array([mesh.corners[t * 3], mesh.corners[t * 3 + 1],

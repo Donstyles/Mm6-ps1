@@ -4,7 +4,8 @@
 ##
 ## **The order.** `ORDER` is Decision 6's numbered steps with the bake's checks between them:
 ## build (1), the id check (Decision 9), weld (2), cut (3), the room check (Decision 12), light
-## and `s` (4), the walkable `s` split (5), the haze cuts (6), the other `s` splits (7), the two
+## and `s` (4), the walkable `s` split (5), collision with its probes and the outer bound (made
+## from the builder triangles of step 5, Decision 14; story 012), the haze cuts (6), the other `s` splits (7), the two
 ## shadow tones, the haze colour (8) and the cells (9). `steps()` lists the steps built so far.
 ##
 ## Example: `if PlaceBake.check_order(PlaceBake.steps()).is_empty(): PlaceBake.run(context, steps)`.
@@ -15,7 +16,7 @@ extends RefCounted
 const TOOL_VERSION: String = "place-bake 1"
 ## Every step name, in the order the bake runs them.
 const ORDER: Array[StringName] = [&"build", &"ids", &"weld", &"cut", &"rooms", &"light",
-		&"sun_split_walkable", &"haze_cuts", &"sun_split_other", &"shadow_tones", &"haze_colour", &"cells"]
+		&"sun_split_walkable", &"collision", &"haze_cuts", &"sun_split_other", &"shadow_tones", &"haze_colour", &"cells"]
 ## Where a place's sources live by default; `%s` is the place's name.
 const LAYOUT_PATH: String = "res://assets/places/%s/layout.tscn"
 const IDS_PATH: String = "res://assets/places/%s/ids.txt"
@@ -32,7 +33,8 @@ const RENDER_KNOBS_PATH: String = "res://assets/data/render/render_knobs.json"
 static func steps() -> Array[BakeStep]:
 	return [PlaceBakeSteps.StepBuild.new(), PlaceBakeSteps.StepIds.new(), PlaceBakeSteps.StepWeld.new(),
 			PlaceBakeSteps.StepCut.new(), PlaceBakeSteps.StepRooms.new(), PlaceBakeSteps.StepLight.new(),
-			PlaceBakeSteps.StepSunSplitWalkable.new(), PlaceBakeSteps.StepHazeCuts.new(),
+			PlaceBakeSteps.StepSunSplitWalkable.new(), PlaceBakeSteps.StepCollision.new(),
+			PlaceBakeSteps.StepHazeCuts.new(),
 			PlaceBakeSteps.StepSunSplitOther.new(), PlaceBakeSteps.StepShadowTones.new(),
 			PlaceBakeSteps.StepHazeColour.new(), PlaceBakeSteps.StepCells.new()] as Array[BakeStep]
 
@@ -188,8 +190,9 @@ static func write_outputs(context: BakeContext, out_dir: String) -> PackedString
 
 
 ## Saves the materials first, so each cell scene names their files, then each cell's scene at
-## `<out_dir>/<x>_<z>/cell.scn`, filling the `scene_path` of `manifest`'s cell record and adding
-## the line `cell <x>_<z>: <n> bytes` to the report; returns one line a fault.
+## `<out_dir>/<x>_<z>/cell.scn` and its collision chunks at `<out_dir>/<x>_<z>/collision_<n>.res`,
+## filling the `scene_path` of `manifest`'s cell record and each chunk's `path`, and adding the
+## line `cell <x>_<z>: <n> bytes` to the report; returns one line a fault.
 static func write_cells(context: BakeContext, manifest: PlaceManifest, out_dir: String) -> PackedStringArray:
 	var store: PlaceMaterialsStore = context.value(&"materials")
 	var scenes: Variant = context.value(&"cell_scenes")
@@ -199,6 +202,11 @@ static func write_cells(context: BakeContext, manifest: PlaceManifest, out_dir: 
 	if not out.is_empty():
 		return out
 	var total: int = 0
+	var shapes: Dictionary[CellChunk, ConcavePolygonShape3D] = {}
+	var collision: PlaceCollisionBake = context.value(&"collision")
+	if collision != null:
+		for j: int in collision.chunks.size():
+			shapes[collision.chunks[j]] = collision.shapes[j]
 	for record: PlaceCell in manifest.cells:
 		var folder: String = out_dir + "/" + record.cell_id
 		var made: Error = DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
@@ -211,6 +219,13 @@ static func write_cells(context: BakeContext, manifest: PlaceManifest, out_dir: 
 		if saved != OK:
 			out.append("cannot write %s: %s" % [record.scene_path, error_string(saved)])
 			continue
+		for n: int in record.chunks.size():
+			var chunk: CellChunk = record.chunks[n]
+			var shape: Variant = shapes.get(chunk)
+			chunk.path = folder + "/collision_%d.res" % n
+			saved = ResourceSaver.save(shape as ConcavePolygonShape3D, chunk.path) if shape != null else ERR_DOES_NOT_EXIST
+			if saved != OK:
+				out.append("cannot write %s: %s" % [chunk.path, error_string(saved)])
 		var bytes: int = FileAccess.get_size(record.scene_path)
 		total += bytes
 		context.report.note("cell %s: %d bytes" % [record.cell_id, bytes])

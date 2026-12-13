@@ -18,11 +18,17 @@ const CELL_SIZE_STEP: float = 1.0 / 1024.0
 ## The side of a cell's square, in metres (ADR-0001 Decision 6): above 0 and an exact binary
 ## fraction, a whole number of `CELL_SIZE_STEP`.
 var cell_size: float = 0.0
+## The most triangles a collision chunk holds (ADR-0001 Decision 14; 2,500 to start): a whole
+## number, at least 1.
+var collision_chunk_max: int = 0
+## The most collision triangles a place holds (ADR-0020 Decision 8; 1,000,000): a whole number,
+## at least 1.
+var place_collision_triangles_max: int = 0
 
 
 ## Returns the field names, in file order.
 static func fields() -> Array[StringName]:
-	return [&"cell_size"] as Array[StringName]
+	return [&"cell_size", &"collision_chunk_max", &"place_collision_triangles_max"] as Array[StringName]
 
 
 ## Builds knobs from the file's `knobs` object, appending one line to `problems` for each missing,
@@ -38,7 +44,10 @@ static func from_dict(row: Dictionary, problems: PackedStringArray) -> PlaceBake
 		if typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT:
 			problems.append("place_bake_knobs: '%s' is not a number" % field)
 			continue
-		knobs.set(field, float(value))
+		if field != &"cell_size" and (float(value) < 1.0 or float(value) != floorf(float(value))):
+			problems.append("place_bake_knobs: '%s' is %s, not a whole number of at least 1" % [field, value])
+			continue
+		knobs.set(field, float(value) if field == &"cell_size" else int(value))
 	for key: Variant in row:
 		if not fields().has(StringName(str(key))):
 			problems.append("place_bake_knobs: '%s' is not a knob" % key)
