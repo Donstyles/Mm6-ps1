@@ -14,7 +14,8 @@ var action: StringName
 var kind: ActionEvent.Kind
 ## The frame's `interface_time()`; every event of a frame shares it.
 var stamp: float
-## Arrival order in the frame, from 0; readers use it, not `stamp`, within a frame.
+## Arrival order in the frame, from 0, counted with the frame's `PointerButton`s (input story 035);
+## readers use it, not `stamp`, within a frame.
 var order: int
 ## The device kind the event came from.
 var device: InputCode.DeviceKind

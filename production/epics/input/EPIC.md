@@ -99,7 +99,7 @@ None. The manifest marks nothing in this module Blocked.
 | 032 | [With real Game flow and Hero actions, a focus loss during a held attack completes no act and pauses next frame](story-032-cancelled-is-no-release-in-play.md) | Integration | Ready | ADR-0009, ADR-0004 |
 | 033 | [Moving, turning and attacking at once all count in the same frame](story-033-move-turn-and-attack-in-one-frame.md) | Integration | Ready | ADR-0009, ADR-0004 |
 | 034 | [Defeat's Watching phase fires only the system menu, and its Menu phase frees the pointer without a held Enter confirming](story-034-defeat-phases-switch-context.md) | Integration | Ready | ADR-0009, ADR-0004 |
-| 035 | [Each frame Input lists the pointer's button presses and releases, in order, for the kit](story-035-pointer-button-events-for-the-kit.md) | Logic | Ready | ADR-0009 |
+| 035 | [Each frame Input lists the pointer's button presses and releases, in order, for the kit](story-035-pointer-button-events-for-the-kit.md) | Logic | Complete | ADR-0009 |
 
 Build order is the numbering; boot story 010 needs 001 to 006 (with settings stories 001 to 005 first). Each story names its milestone: 013, 014, 019 and 031 are Milestone 2; 028 and 032 to 034 are Milestone 3; the rest Milestone 1. Choices made under the owner's standing leave ("You decide. Strong foundation.") by `/create-stories` on 2026-12-13:
 

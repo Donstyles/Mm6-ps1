@@ -1025,3 +1025,10 @@ On a real machine (by hand, recorded in `production/qa/`):
   Decision 2's Kp Enter is met by `confirm.reserved_keys` (Kp Enter always confirms and is shown
   locked), not by a slot. Only `engine_input_host.gd` may write the mouse mode
   (`tools/ci/input_check.sh`).
+- 2026-12-13, lead note from input story 035: `InputActions.pointer_buttons(out:
+  Array[PointerButton])` joins the Key Interfaces beside `pointer(out)`: this frame's mouse button
+  presses and releases (never the wheel) while the pointer is Free, in arrival order, each a reused
+  `PointerButton` record (`button`, `kind` PRESSED or RELEASED, `position` in window pixels,
+  `stamp`, `order`). `order` is one count per frame across `ActionEvent`s and `PointerButton`s, so
+  the kit tells a click from `confirm` within a frame (interface-kit story 018, ruling 2).
+  `ScriptedInputActions` adds `pointer_press` and `pointer_release`.

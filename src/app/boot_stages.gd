@@ -48,6 +48,14 @@ func stage_1(services: Services, tree: SceneTree, make_app_exit: Callable) -> vo
 			services.clock_view, services.clock_writer, services.chance])
 
 
+## Every schema the shipped data under `DATA_ROOT` is read with, one new each, in load order.
+## Stage 2 loads with this list, and tests that load the shipped files use it too, so a module's
+## new schema is added in this one place.
+static func shipped_schemas() -> Array[Schema]:
+	return [CoreSchema.new(), FlowSchema.new(), SettingsSchema.new(), InputSchema.new(),
+			KitLookSchema.new(), SoundSchema.new(), HitsSchema.new()]
+
+
 ## Stage 2: the data source, then the catalogue loaded with every Milestone 1 module's `Schema`
 ## (each made with no arguments). Only when the report does not stop Boot (ruling 2026-12-13) the
 ## Deferrer, its cap from the core knobs record. Returns the report; the caller gives it to
@@ -57,9 +65,7 @@ func stage_2(services: Services, ship_build: bool) -> ValidationReport:
 		services.data_source = ResDataSource.new()
 	if services.data == null:
 		services.data = DataCatalog.new(services.data_source, services.logger, ship_build)
-	var schemas: Array[Schema] = [CoreSchema.new(), FlowSchema.new(), SettingsSchema.new(),
-			InputSchema.new(), KitLookSchema.new(), SoundSchema.new(), HitsSchema.new()]
-	var report: ValidationReport = services.data.load_all(DATA_ROOT, schemas)
+	var report: ValidationReport = services.data.load_all(DATA_ROOT, shipped_schemas())
 	if report.stops_boot():
 		return report
 	if services.deferrer == null:

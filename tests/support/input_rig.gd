@@ -90,11 +90,12 @@ func mouse_move(relative: Vector2, position: Vector2 = Vector2.ZERO) -> void:
 	reader.push_event(event)
 
 
-## Pushes a mouse button press or release.
-func mouse_button(index: MouseButton, pressed: bool) -> void:
+## Pushes a mouse button press or release at `position` (window pixels).
+func mouse_button(index: MouseButton, pressed: bool, position: Vector2 = Vector2.ZERO) -> void:
 	var event: InputEventMouseButton = InputEventMouseButton.new()
 	event.button_index = index
 	event.pressed = pressed
+	event.position = position
 	reader.push_event(event)
 
 

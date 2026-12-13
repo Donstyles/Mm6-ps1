@@ -46,6 +46,9 @@ signal bindings_changed()
 @abstract func live_context() -> StringName
 ## Fills `out` with the pointer.
 @abstract func pointer(out: PointerState) -> void
+## Fills `out` with this frame's pointer button presses and releases in arrival order; `out` is
+## cleared first. Listed only while the pointer is Free; while Looking the buttons are actions.
+@abstract func pointer_buttons(out: Array[PointerButton]) -> void
 ## Slot 1, slot 2, reserved last; empty when not bound.
 @abstract func bound_inputs(action: StringName, device: InputCode.DeviceKind, out: Array[int]) -> void
 ## The key a physical key prints; `KEY_NONE` when `code` is not a key.

@@ -26,8 +26,7 @@ var _catalog: DataCatalog
 
 func before_each() -> void:
 	_catalog = DataCatalog.new(ResDataSource.new(), Log.new(RecordingLogSink.new()), false)
-	var schemas: Array[Schema] = [CoreSchema.new(), FlowSchema.new(), SettingsSchema.new(),
-			InputSchema.new(), KitLookSchema.new(), SoundSchema.new()]
+	var schemas: Array[Schema] = BootStages.shipped_schemas()
 	_report = _catalog.load_all("res://assets/data", schemas)
 
 

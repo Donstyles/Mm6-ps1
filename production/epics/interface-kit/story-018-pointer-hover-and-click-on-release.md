@@ -90,3 +90,9 @@ Not started (the builder's turns went to story 026). Found while reading, for wh
 
 1. **Split.** This story builds hover (AC-18, AC-19, the resize case) now, from `pointer().position`. The click half (AC-22, AC-23) waits on input story 035, which adds a per-frame list of pointer button events.
 2. **AC-23 is judged by event order within a frame**, not by per-event times: ADR-0009 gives every event in a frame the frame's stamp, so "one act a frame" (R62) uses the order the events arrived.
+
+### Carried in from input story 035 (2026-12-13)
+
+- `InputActions.pointer_buttons(out)` is built; one `order` counter per frame covers action events and pointer buttons.
+- Act on the left button only (a right click also fires `back`).
+- Drop a held press when `focus_lost` fires (no release will come).

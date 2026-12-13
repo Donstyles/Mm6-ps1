@@ -53,6 +53,9 @@ var _notice_owed: bool = false
 var _batch: RawBatch = RawBatch.new()
 var _events: Array[ActionEvent] = []  # reused; the first _count are this frame's
 var _count: int = 0
+var _buttons: Array[PointerButton] = []  # reused; the first _button_count are this frame's (story 035)
+var _button_count: int = 0
+var _arrivals: int = 0  # the next `order` this frame, shared by ActionEvents and PointerButtons
 var _context: StringName = &"exploring"
 var _pending_context: StringName = &"exploring"  # the top's context, applied at the next step
 var _context_changed: bool = false  # true when this step changed the live context
@@ -152,6 +155,8 @@ func _init(defs: Array[ActionDef], tuning: InputTuning, options: InputOptions,
 ## First step of `f2_input`: drains the reader and delivers this frame's events.
 func read_input(clocks: ClockView) -> void:
 	_count = 0
+	_button_count = 0
+	_arrivals = 0
 	if _pending_options != null:
 		_options = _pending_options
 		_pending_options = null
@@ -362,6 +367,12 @@ func pointer(out: PointerState) -> void:
 	out.position = _pointer_position
 
 
+func pointer_buttons(out: Array[PointerButton]) -> void:
+	out.clear()
+	for index: int in _button_count:
+		out.append(_buttons[index])
+
+
 func bound_inputs(action: StringName, device: InputCode.DeviceKind, out: Array[int]) -> void:
 	_bindings.bound(action, device, out)
 
@@ -497,9 +508,26 @@ func _handle_mouse_button(event: InputEventMouseButton, stamp: float) -> void:
 	if event.pressed and _click_guard > 0:
 		_click_guard = 0
 		_waiting[InputCode.mouse_button(event.button_index)] = true  # the click that brought focus back
+	elif _wanted_pointer() == PointerState.Mode.FREE:
+		_list_button(event, stamp)  # the kit's click (story 035); a held-back press is not listed
 	if event.pressed and _context == &"exploring" and _wanted_pointer() == PointerState.Mode.FREE:
 		return  # a click on the interface, not an `attack` or `quick_spell` (rule 10)
 	_change(InputCode.mouse_button(event.button_index), event.pressed, InputCode.DeviceKind.KEYS_MOUSE, -1, stamp)
+
+
+# Lists one button press or release of the free pointer in this frame's reused records, its
+# `order` counted with the frame's ActionEvents (input story 035).
+func _list_button(event: InputEventMouseButton, stamp: float) -> void:
+	if _button_count == _buttons.size():
+		_buttons.append(PointerButton.new())
+	var record: PointerButton = _buttons[_button_count]
+	record.button = event.button_index
+	record.kind = PointerButton.Kind.PRESSED if event.pressed else PointerButton.Kind.RELEASED
+	record.position = event.position
+	record.stamp = stamp
+	record.order = _arrivals
+	_arrivals += 1
+	_button_count += 1
 
 
 # One input goes down or up. A second input pressed while the action is held is no second press.
@@ -605,7 +633,8 @@ func _emit(action: StringName, kind: ActionEvent.Kind, device: InputCode.DeviceK
 	event.action = action
 	event.kind = kind
 	event.stamp = stamp
-	event.order = _count
+	event.order = _arrivals
+	_arrivals += 1
 	event.device = device
 	event.pad = pad
 	event.dir = ActionEvent.Dir.NONE

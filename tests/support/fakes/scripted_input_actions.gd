@@ -10,6 +10,9 @@ extends InputActions
 var _queued_events: Array[ActionEvent] = []
 var _queued_signals: Array[Callable] = []
 var _frame_events: Array[ActionEvent] = []
+var _queued_buttons: Array[PointerButton] = []
+var _frame_buttons: Array[PointerButton] = []
+var _queue_order: int = 0  # the next `order`, shared by queued ActionEvents and PointerButtons
 var _down: Dictionary = {}  # action -> stamp
 var _move: Vector2 = Vector2.ZERO
 var _look_rate: Vector2 = Vector2.ZERO
@@ -81,6 +84,18 @@ func set_context(context: StringName) -> void:
 func set_pointer(mode: PointerState.Mode, position: Vector2) -> void:
 	_pointer_mode = mode
 	_pointer_position = position
+
+
+## Queues a press of the pointer's `button` at `position` (window pixels) and `stamp` (the test's
+## value) for the next `read_input`. Its `order` is counted with the queued action events. The
+## fake lists it whatever the pointer's mode: the test decides what it scripts.
+func pointer_press(button: MouseButton, position: Vector2, stamp: float) -> void:
+	_queue_button(button, PointerButton.Kind.PRESSED, position, stamp)
+
+
+## Queues a release of the pointer's `button` at `position` and `stamp`.
+func pointer_release(button: MouseButton, position: Vector2, stamp: float) -> void:
+	_queue_button(button, PointerButton.Kind.RELEASED, position, stamp)
 
 
 ## Sets what `bound_inputs(action, device)` fills.
@@ -178,14 +193,17 @@ func queue(announcement: StringName) -> void:
 			_fail_unknown_announcement(announcement)
 
 
-## The `f2_input` step: clears the last frame, publishes the queued events as this frame's, then
-## emits what was queued, in order, then forgets both.
+## The `f2_input` step: clears the last frame, publishes the queued events and pointer buttons as
+## this frame's (their `order` 0, 1, ... in queue order across both), then emits what was queued,
+## in order, then forgets it all.
 func read_input(_clocks: ClockView) -> void:
 	_frame_events = _queued_events.duplicate()
 	_queued_events.clear()
+	_frame_buttons = _queued_buttons.duplicate()
+	_queued_buttons.clear()
+	_queue_order = 0
 	for index: int in _frame_events.size():
 		var event: ActionEvent = _frame_events[index]
-		event.order = index
 		if event.action == &"navigate":
 			continue  # a navigate fire is a pulse, not a hold
 		if event.kind == ActionEvent.Kind.PRESSED:
@@ -241,6 +259,11 @@ func pointer(out: PointerState) -> void:
 	out.position = _pointer_position
 
 
+func pointer_buttons(out: Array[PointerButton]) -> void:
+	out.clear()
+	out.append_array(_frame_buttons)
+
+
 func bound_inputs(action: StringName, device: InputCode.DeviceKind, out: Array[int]) -> void:
 	out.clear()
 	out.append_array(_bound.get("%s|%d" % [action, device], [] as Array[int]))
@@ -281,5 +304,18 @@ func _queue_event(action: StringName, kind: ActionEvent.Kind, stamp: float, devi
 	event.stamp = stamp
 	event.device = device
 	event.pad = pad
+	event.order = _queue_order
+	_queue_order += 1
 	_queued_events.append(event)
 	return event
+
+
+func _queue_button(button: MouseButton, kind: PointerButton.Kind, position: Vector2, stamp: float) -> void:
+	var record: PointerButton = PointerButton.new()
+	record.button = button
+	record.kind = kind
+	record.position = position
+	record.stamp = stamp
+	record.order = _queue_order
+	_queue_order += 1
+	_queued_buttons.append(record)

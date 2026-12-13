@@ -10,8 +10,7 @@ var _tuning: FlowTuning
 func before_each() -> void:
 	var catalog: DataCatalog = DataCatalog.new(ResDataSource.new(), Log.new(RecordingLogSink.new()), false)
 	# Every module's schema, so no shipped file is left unclaimed.
-	var schemas: Array[Schema] = [CoreSchema.new(), SettingsSchema.new(), InputSchema.new(), FlowSchema.new(),
-			KitLookSchema.new(), SoundSchema.new()]
+	var schemas: Array[Schema] = BootStages.shipped_schemas()
 	_report = catalog.load_all("res://assets/data", schemas)
 	_rows = catalog.records(&"flow_modes")
 	_tuning = catalog.knobs(&"flow_tuning") as FlowTuning

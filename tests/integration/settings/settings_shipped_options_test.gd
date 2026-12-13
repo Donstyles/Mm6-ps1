@@ -10,8 +10,7 @@ const _DATA: String = "res://assets/data"
 func _load() -> Array:
 	var logger: Log = Log.new(RecordingLogSink.new())
 	var catalog: DataCatalog = DataCatalog.new(ResDataSource.new(), logger, false)
-	var schemas: Array[Schema] = [CoreSchema.new(), FlowSchema.new(), SettingsSchema.new(),
-			InputSchema.new(), KitLookSchema.new(), SoundSchema.new()]
+	var schemas: Array[Schema] = BootStages.shipped_schemas()
 	var report: ValidationReport = catalog.load_all(_DATA, schemas)
 	return [catalog, report]
 
