@@ -132,6 +132,7 @@ Written by the producer under the owner's standing instruction ("You decide"); `
 ### Lead decisions needed (numbered as the stories cite them)
 
 1. **`LightPool`'s interface** (story 012): ADR-0002 names only the file; who hands look lights and the party light to it, and by what calls, is not in any record. Technical director, before story 012's `/story-readiness`.
+   - **Answered 2026-12-14**: see `docs/architecture/adr-0002-rendering-path.md`, "Amendment 2026-12-14: `LightPool`'s interface".
 2. **The clocks' wrap period** (story 009): no record gives it. Proposed: 3600 s for all three clocks, one named constant.
 3. **`FeetPatch` and `FeetSkirt`** (story 004): ADR-0002's `MoverFeet.write` names them; ADR-0014 lists them under `src/presentation/figures/`, which is Blocked. Proposed: make them in `src/render/` from ADR-0002's own row layout; ADR-0014 points to them.
 4. **Layer**: this epic's header says Core; ADR-0002's Engine Compatibility says Foundation and the manifest lists Rendering under Foundation Layer Rules. Stories say Foundation, as world-queries ruling 4 let the records win; the header line is left for the lead to correct.
@@ -160,6 +161,7 @@ Written by the producer under the owner's standing instruction ("You decide"); `
 On the story writer's numbered decisions (the stories cite them by these numbers):
 
 1. `LightPool`'s interface: the technical director rules before story 012 is built; 012 waits for that ruling, not for an ADR.
+   - **Answered 2026-12-14**: the technical director ruled it in `docs/architecture/adr-0002-rendering-path.md`, "Amendment 2026-12-14: `LightPool`'s interface".
 2. Shader clocks wrap every 3600 s.
 3. `FeetPatch` and `FeetSkirt` are made in `src/render/` (ADR-0002 names them; ADR-0014's figures use them later).
 4. Layer is Foundation; the header is fixed.

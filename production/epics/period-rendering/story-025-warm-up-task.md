@@ -81,3 +81,7 @@ No material may be drawn first in a play frame (ADR-0002 Guidelines). So every l
 - Depends on: `production/epics/period-rendering/story-005-render-bridge-adds-the-global-shader-values.md`, `story-006-world-display-and-world-viewport.md`
 - Other epics: `LoadingTask` (frame-loop-and-modes, built). Putting it in every loading list: `production/epics/world-structure-and-loading/EPIC.md`.
 - Unlocks: the warm-up line of every loading list (world-structure-and-loading).
+
+## Lead note (2026-12-14)
+
+ADR-0002's amendment of 2026-12-14 (`LightPool`'s interface) replaces this story's own `OmniLight3D`s: each slice calls `LightPool.lend(count, at, reach)` and the task calls `end_lend()` at DONE or abandon. `render_check.sh` keeps `OmniLight3D` to `light_pool.gd` alone (story 026 ruling 1).

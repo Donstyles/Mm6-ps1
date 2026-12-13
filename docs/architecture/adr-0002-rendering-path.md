@@ -2124,3 +2124,180 @@ the review record's R100) sits just above its own bound and would miss the fade 
 at a corner, over Validation Criterion 21's 2. Ruling: `haze_fade_edge` starts at **0.25 m** (misses
 by at most 1.92 in 255); read every "0.26 m" for `haze_fade_edge` above as 0.25 m. The measured
 shadow figures of 0.262 are a different quantity and do not change.
+
+## Amendment 2026-12-14: `LightPool`'s interface
+
+**Status of this amendment**: Accepted (technical director ruling under the owner's standing
+grant of full authority to the lead).
+
+**Context.** Key Interfaces names `src/render/light_pool.gd` and says the bridge's `present` sets
+the light strengths and masks through it, but no record says who hands look lights and the
+party's light to the pool, or by what calls (period-rendering EPIC, open question 1 and lead
+ruling 1). Two lead rulings bound the answer: a full count refuses the newest look light, never
+the party's (ruling 11), and the warm-up borrows its 0 to 8 lights from `LightPool` rather than
+making its own (ruling 13).
+
+**Decision.**
+
+1. **Kind and maker.** `LightPool` is a `RefCounted`. The render bridge makes it once in `setup`
+   (Boot stage 10 (b)), as the bridge's own comment in Key Interfaces already says. It makes
+   `LIGHTS_MADE` (8) `OmniLight3D` nodes once, in `_init`, and never makes another. It is still the
+   only file that makes an `OmniLight3D` (`tools/ci/render_check.sh` stands as written).
+2. **Where the lights live.** The 8 lights are children of one `Node3D` the pool makes, named
+   `Lights`. The bridge adds it under `WorldViewport` in `setup`, beside `PlaceRoot`. So the lights
+   live across place changes and are never freed with a place. `Lights` stays at the origin with no
+   rotation, so each light's `position` is its world position. Child `i` of `Lights` is light `i`;
+   child 0 is the party's.
+3. **Who hands what.**
+   - `RenderBridge.setup` gains one argument, `fx_lights_max: int`, after `world_picture` and
+     before `logger`. App reads it from Combat presentation's knobs record. Until that record is in
+     the catalogue, App hands 0: the party's light only.
+   - `RenderBridge.light_pool() -> LightPool` gives the one pool. App hands it at stage 10 (d) to
+     Combat presentation (look lights) and to the party light's owner (11 Spells and schools; until
+     that is built, the story that lights the walk's torch at Milestone 2). Nobody else is handed it.
+     The `WarmUpTask` gets it from the bridge that makes the task.
+   - The bridge's F6 `present` calls `light_pool.present()` after the sun and before the clocks.
+     The writers write in their own F6 steps, which run before the bridge's (ADR-0004 Decision 2),
+     so a value written this frame is drawn this frame.
+4. **The interface.**
+
+   ```gdscript
+   # src/render/light_pool.gd
+   ## The one maker and the one count of the world's dynamic lights (Decision 4). 8 shadowless
+   ## OmniLight3D made once and reused: light 0 is the party's, lights 1 to fx_lights_max carry
+   ## looks. Callers hold int handles and never touch a light node. Emits no signal and connects
+   ## nothing. Not thread-safe: main thread only.
+   class_name LightPool extends RefCounted
+
+   ## Lights made, once: the engine's max_lights_per_object, kept at its default (Key Interfaces).
+   const LIGHTS_MADE: int = 8
+   ## What ask() returns when every look light is held.
+   const NO_LIGHT: int = -1
+
+   ## knobs: reads room_light_reach_max_set, and room_light_reach_max only when it is set, once
+   ## here (the record is sealed). fx_lights_max: Combat presentation's knob, handed as a value.
+   ## Outside 0 to LIGHTS_MADE - 1 it is one fault and the nearest end is used (8 becomes 7).
+   ## logger: faults and refusals. Makes the 8 lights: shadow off, omni_attenuation 1.0,
+   ## light_energy 0, hidden.
+   func _init(knobs: RenderKnobs, fx_lights_max: int, logger: Log) -> void
+
+   ## The Lights node with its 8 children, not in the tree. The bridge adds it under
+   ## WorldViewport in setup.
+   func lights_node() -> Node3D
+
+   ## The party's light. It has its own place from _init to teardown: never refused, never
+   ## given back, never taken by a look. Strength 0 is the torch out.
+   func set_party(position: Vector3, strength: float, reach: float, colour: Color) -> void
+
+   ## One look light for one carrier. A handle, or NO_LIGHT and one log line (a warning in a
+   ## debug build, else a note) when look_max() are held. Hidden until set_look gives it a
+   ## strength. Allocates nothing when it answers a handle.
+   func ask() -> int
+   ## This frame's values for a held look light. NO_LIGHT: nothing happens. A stale handle
+   ## (given back, or never asked): one fault, nothing changes.
+   func set_look(handle: int, position: Vector3, strength: float, reach: float,
+   		colour: Color) -> void
+   ## Gives the light's place back and hides it. NO_LIGHT: nothing happens. A stale handle:
+   ## one fault, nothing changes.
+   func give_back(handle: int) -> void
+
+   ## The render bridge's F6 present only: writes each light's visible, position, light_energy,
+   ## omni_range and light_color from the values held. Writes nothing while lent.
+   func present() -> void
+
+   ## The warm-up only. Lights count lights (clamped to 0 to LIGHTS_MADE) at once: white,
+   ## strength 1, all at position, every light layer in their mask; hides every other light at
+   ## once. Answers how many are lit. Called again, it replaces the last lend.
+   func lend(count: int, position: Vector3, reach: float) -> int
+   ## Hides the lent lights at once; the next present draws the play lights again. Not lent:
+   ## nothing happens.
+   func end_lend() -> void
+
+   ## Lights shown now: by the last present, or by the lend while lent. For tests and debug.
+   func lit_count() -> int
+   ## Look lights held now, 0 to look_max().
+   func looks_held() -> int
+   ## The fx_lights_max this pool took, after the check in _init.
+   func look_max() -> int
+
+   ## Ends any lend, takes Lights from its parent and frees it and its lights. Safe to call
+   ## twice (ADR-0005 Decision 10). The bridge's teardown calls it.
+   func teardown() -> void
+   ```
+
+5. **The rules behind the calls.**
+   - **The count.** The party's light holds light 0 always. Look lights are counted by place
+     held, not by strength: at most `look_max()` held at once. So at most `look_max()` + 1 ≤ 8
+     lights can ever be shown, whatever the strengths, and the engine never has to leave one out.
+   - **A full count.** The ask that finds every look place held is the newest, and it is the one
+     refused (ruling 11). A light already held is never taken back. The party's light is not in
+     the look count, so it is never the one refused. The caller's rule: a carrier refused a light
+     keeps no light for its life and does not ask again, so no light pops in part way through
+     (Combat presentation's light story owns this; the pool cannot see carriers).
+   - **Strength 0 hides.** A light handed a strength of 0 or less, or a reach of 0 or less, is
+     hidden at the next `present` and is not in `lit_count()`. It keeps its place until it is given
+     back, so a light that starts at 0 and rises (ruling R100 point 1, Dimmed) is never refused
+     part way. Combat presentation gives a look light back when its fade ends or its carrier ends.
+     A fading light counts until it is hidden, as Decision 4 says.
+   - **The reach rule** (Guidelines). A reach above `room_light_reach_max` is one fault, and the
+     light is drawn at `room_light_reach_max`, never past it. While the knob is null (ruling 12), a
+     light handed a strength above 0 is one fault naming the knob, and it stays hidden. At most one
+     such fault a light until it is handed a good reach, so a bad value set every frame does not
+     flood the log. A light at strength 0 raises nothing.
+   - **Values are held.** A light keeps the last values it was handed until it is handed new ones
+     or given back. The design hands the strength each frame; the pool does not clear it.
+   - **The warm-up's lights** (ruling 13). The `WarmUpTask` calls `lend` in each slice, 0 and then
+     1 to 8, at the batch it draws, with a reach no greater than `room_light_reach_max`, and calls
+     `end_lend` when it is `DONE` or abandoned. `lend` writes the nodes at once, so it works
+     whether or not the bridge's `present` runs while loading. While lent, the play lights are
+     hidden but their values and places are kept; `set_party`, `ask`, `set_look` and `give_back`
+     still work. At most 8 lights are shown during a lend, the play lights included. While
+     `room_light_reach_max` is null, `lend` lights none and writes one note: no light can be lit in
+     that build, so there is no light variant to warm.
+   - **No allocation on the hot path.** `set_party`, `ask`, `set_look`, `give_back`, `present`,
+     `lend` and `end_lend` allocate nothing (a log line's text excepted). Values are held in packed
+     arrays of 8 made in `_init`.
+   - **Handles** are opaque ints: a light's index and a use count packed together, so a handle
+     kept after `give_back` is caught as stale even when its light has been handed out again.
+   - **Masks.** Until story 030 each light keeps the engine's default `light_cull_mask`. Story 030
+     sets the play lights' masks in `present` through `PlaceRenderView.room_at` (Decision 12); a
+     lent light keeps every layer.
+6. **Knobs it reads.** From `RenderKnobs`: `room_light_reach_max_set` and `room_light_reach_max`,
+   once, in `_init`. Handed, never read from a file: `fx_lights_max`. Fixed, not knobs:
+   `LIGHTS_MADE` 8, `omni_attenuation` 1.0, shadow off. The light figures (`light_reach`,
+   `light_colour`, `light_strength`, the rise and fade) stay Combat presentation's and 11 Spells
+   and schools'; they reach the pool only as the values handed to `set_look` and `set_party`.
+
+**Consequences.**
+- Positive: callers never touch an `OmniLight3D`, so the render check's one-file rule holds; the
+  count guards the engine's limit by construction, not by strength; the warm-up needs no light of
+  its own; nothing is made or freed in play.
+- Negative: `RenderBridge.setup` gains an argument, so its existing callers change with story 012
+  (App's stage 10 (b) line; `tests/integration/render/render_bridge_globals_test.gd`,
+  `tests/integration/render/render_world_viewport_size_test.gd`,
+  `tests/visual/render_world_picture_fill_capture.gd`, and the example in
+  `src/render/world_display.gd`). A look that holds its place at strength 0 for long blocks a look
+  light; Combat presentation must give lights back when their fades end.
+- Performance: `present` writes at most 5 values on 8 nodes a frame; no allocation; no new budget
+  row.
+
+**Alternatives considered.**
+- App builds the pool at stage 9 beside `InstanceSlots`: the bridge needs it anyway for `present`
+  and the warm-up, and this record already says the bridge makes it.
+- Handing out the `OmniLight3D` nodes: callers would write the engine directly, and the count and
+  the reach rule could be stepped round.
+- Counting lights by strength above 0 instead of by place held: a light refused while another is
+  at 0 could later need a place the count no longer has, or pop in when one frees.
+- The lights under `PlaceRoot` or `PartyView`: freed with each place, or moved with the party.
+- The warm-up making its own lights: refused by ruling 13 and the Guidelines.
+
+**What else this changes.** Key Interfaces' `setup` signature reads with the new argument, and its
+list of what `setup` makes includes `light_pool()`. Owed by their owners, not edited here: ADR-0005
+Decision 9's stage 10 (b) and (d) lines (the argument, and the pool handed to Combat presentation
+and the party light's owner); `docs/architecture/architecture.md` § 6.3's tree (`Lights` under
+`WorldViewport`); period-rendering story 025's note on the warm-up's own lights, which this replaces
+with `lend` and `end_lend`.
+
+**Validation.** Validation Criterion 13 (a) is unchanged and is story 012's test. We will know this
+was right if Combat presentation's light story and the walk's torch are built on these calls with
+no change to them, and if no `OmniLight3D` ever appears outside `light_pool.gd`.

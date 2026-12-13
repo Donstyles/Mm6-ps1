@@ -83,3 +83,27 @@ The game's own count is the only guard on lights (ADR-0002 Decision 4): no more 
 
 - Depends on: `production/epics/period-rendering/story-003-render-knobs-checked-at-load.md`, `story-005-render-bridge-adds-the-global-shader-values.md`
 - Unlocks: `production/epics/period-rendering/story-017-dynamic-lights-in-the-shared-light-function.md` (in game), `story-030-light-masks-by-room.md`; Combat presentation's light story (TR-feedback-006).
+
+---
+
+## TD ruling (2026-12-14)
+
+Lead decision 1 is answered by `docs/architecture/adr-0002-rendering-path.md`, "Amendment 2026-12-14: `LightPool`'s interface". Lead decision 11 is applied there. Lead decision 12 stays open; the test sets a value. Status stays **Ready**.
+
+- **Kind and maker.** `LightPool` is a `RefCounted`. The render bridge makes it once in `setup` (Boot stage 10 (b)). It makes 8 `OmniLight3D` (`LIGHTS_MADE`) once in `_init`: shadow off, `omni_attenuation` 1.0, energy 0, hidden. Light 0 is the party's; lights 1 to `fx_lights_max` carry looks.
+- **Where the lights live.** Under one `Node3D` named `Lights`, from `lights_node()`. The bridge adds it under `WorldViewport` in `setup`, beside `PlaceRoot`. It stays at the origin, so a light's `position` is its world position.
+- **Who hands what.** `RenderBridge.setup` gains `fx_lights_max: int` after `world_picture`, before `logger`; App reads it from Combat presentation's knobs, or hands 0 until that record exists. `RenderBridge.light_pool() -> LightPool`: App hands it at stage 10 (d) to Combat presentation and to the party light's owner, and to nobody else. The bridge's `present` calls `light_pool.present()` after the sun and before the clocks.
+- **The calls.**
+  - `_init(knobs: RenderKnobs, fx_lights_max: int, logger: Log) -> void`: `fx_lights_max` outside 0 to 7 is one fault and the nearest end is used.
+  - `lights_node() -> Node3D`
+  - `set_party(position: Vector3, strength: float, reach: float, colour: Color) -> void`: the party's light; never refused, never given back.
+  - `ask() -> int`: a look light's handle, or `NO_LIGHT` (-1) and one log line when `look_max()` are held. The newest ask is the one refused; a held light is never taken back.
+  - `set_look(handle: int, position: Vector3, strength: float, reach: float, colour: Color) -> void`
+  - `give_back(handle: int) -> void`
+  - `present() -> void`: the bridge's F6 present only; writes the nodes from the held values.
+  - `lend(count: int, position: Vector3, reach: float) -> int` and `end_lend() -> void`: the warm-up only (story 025).
+  - `lit_count() -> int`, `looks_held() -> int`, `look_max() -> int`, `teardown() -> void`.
+- **Rules.** Look lights are counted by place held, not by strength, so at most `look_max()` + 1 ≤ 8 can ever show. Strength 0 or less, or reach 0 or less, hides a light at the next `present` and drops it from `lit_count()`; it keeps its place until given back. `NO_LIGHT` handed to `set_look` or `give_back` does nothing; a stale handle is one fault. A reach above `room_light_reach_max` is one fault and is drawn at that maximum; while the knob is null, a strength above 0 is one fault and the light stays hidden. No allocation in any call after `_init` (log text excepted). Values are held until handed again.
+- **Knobs.** From `RenderKnobs`, once in `_init`: `room_light_reach_max_set` and `room_light_reach_max`. Handed: `fx_lights_max`.
+- **Reading the criteria.** "The refused ask is answered as lead decision 11 rules": `ask()` returns `NO_LIGHT` for the 8th and 9th asks at `fx_lights_max` 7, with one log line each, and the 7 held lights and the party's stay. "Handed strength 0 it is hidden and no longer counted": hidden at the next `present`, out of `lit_count()`. "Fails the pool's assertion": one `Log.fault`, and `omni_range` held at `room_light_reach_max`. "Refuses it at setup with one fault": `fx_lights_max` 8 gives one fault and `look_max()` 7.
+- **Files this adds to the story.** The setup callers change with the new argument: `tests/integration/render/render_bridge_globals_test.gd`, `tests/integration/render/render_world_viewport_size_test.gd`, `tests/visual/render_world_picture_fill_capture.gd`, and the example comment in `src/render/world_display.gd`.
