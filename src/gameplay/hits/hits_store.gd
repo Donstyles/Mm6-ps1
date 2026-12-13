@@ -43,6 +43,11 @@ var kept: Array[HitAccount] = []
 var kept_oldest: int = 0
 
 
+## ADR-0018 Decision 4 (rules 14 and 27): the hero slots whose `HarmTaken.went_down` Hits saw in
+## frame `heroes_down_frame`, in the order seen, each strike's in slot order.
+var heroes_down: Array[int] = []
+## The frame index `heroes_down` belongs to; -1 before any hero went Down.
+var heroes_down_frame: int = -1
 ## Empties the store.
 func clear() -> void:
 	handed.clear()
@@ -51,3 +56,5 @@ func clear() -> void:
 	flying.clear()
 	kept.clear()
 	kept_oldest = 0
+	heroes_down.clear()
+	heroes_down_frame = -1

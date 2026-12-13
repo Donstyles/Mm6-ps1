@@ -89,6 +89,22 @@ static func shot_point(start: Vector3, velocity: Vector3, drop: float, time: flo
 
 ## Formula 1's gap: the flat distance between two bodies, edge to edge, in metres.
 ## `flat_distance` is between their middles (rule 7).
+## Rule 8: the world time of a shot's contact, taken within its step by the contact `fraction`
+## along that step's segment (held to 0 to 1), so a landing's time and place do not depend on the
+## step's size. `age` is the time flown before the step, `step_time` the step's flight time.
+static func shot_contact_time(age: float, step_time: float, fraction: float) -> float:
+	return age + clampf(fraction, 0.0, 1.0) * step_time
+
+
+## Rule 14's last-Down shot (ADR-0018 Decision 4): the hero slot that went Down last this frame,
+## from Hits' list in the order seen, or -1 when none did. Hits lists each strike's slots in slot
+## order, so the last of one strike that put several Down is the highest slot. No chance.
+static func last_down(went_down_this_frame: Array[int]) -> int:
+	if went_down_this_frame.is_empty():
+		return -1
+	return went_down_this_frame[went_down_this_frame.size() - 1]
+
+
 static func reach_gap(flat_distance: float, striker_radius: float, receiver_radius: float) -> float:
 	return flat_distance - striker_radius - receiver_radius
 

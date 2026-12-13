@@ -12,9 +12,11 @@
 ## world ray and one `bodies_along`, worked out with the striker's numbers taken when loosed);
 ## sides (rule 3: every shape harms only the sides it names, and a reach, burst or shot never its
 ## own striker), rule 14's `one` and `all` on the party, quality with open (rules 15, 16), harm
-## (formula 5), stagger (formula 6, rule 21), the last `account_keep` accounts (rule 25). The
-## stagger rest and the rest of the world clock, pushes and the touched-for-0 rule arrive with
-## their own stories.
+## (formula 5), stagger (formula 6, rule 21), the last `account_keep` accounts (rule 25). Story
+## 015: a shot lands in the step of its contact and is spent where a wall meets it or at its range
+## (`whiff_place`), and rule 14's last-Down shot. Story 016: a receiver immune to the kind is hit
+## for nothing (rule 18). The stagger rest and the rest of the world clock, pushes and the rest of
+## the touched-for-0 rule arrive with their own stories.
 class_name Hits
 extends StrikeSink
 
@@ -102,6 +104,8 @@ var _met_fractions: PackedFloat32Array = PackedFloat32Array()
 ## The shot being worked out, whose striker's numbers were taken when it left (rule 8); null
 ## for a strike resolved at once, whose striker is read now.
 var _loosed: HitsStore.ShotInFlight = null
+## Rule 26: where the strike being announced as a whiff was spent.
+var _whiff_place: Vector3 = Vector3.ZERO
 
 
 ## ADR-0018's constructor (Key Interfaces): the sealed kinds and knobs from `DataCatalog`,
@@ -211,6 +215,14 @@ func accounts(out: Array[HitAccount]) -> void:
 		out.append(_store.kept[(_store.kept_oldest + at) % count])
 
 
+## Rule 26: where the whiff being announced happened, read by a `whiffed` listener during that
+## burst (ADR-0006's `whiffed(blow)` row carries the strike only). For a shot, the point where its
+## path met the world or its range ended, at the contact time within the step (rule 8); for a
+## reach, the striker's feet; for a burst, its centre. Outside a `whiffed` burst it holds the last.
+func whiff_place() -> Vector3:
+	return _whiff_place
+
+
 ## ADR-0006's `party_ready` row, Hits D: a new game, a load or "Try again" empties the kept
 ## accounts (rule 25; ADR-0018 Decision 9), at the drain.
 func _on_party_ready() -> void:
@@ -281,6 +293,11 @@ func _step_shot(shot: HitsStore.ShotInFlight, dt: float) -> bool:
 		_loosed = null
 		return false
 	if wall <= 1.0 or at_range:
+		if wall <= 1.0:
+			_whiff_place = HitsRules.shot_point(shot.start, shot.velocity, blow.drop,
+					HitsRules.shot_contact_time(shot.age, step_time, wall))
+		else:
+			_whiff_place = to
 		_touched.clear()
 		_resolve_touched(blow)
 		return false
@@ -289,7 +306,8 @@ func _step_shot(shot: HitsStore.ShotInFlight, dt: float) -> bool:
 
 
 # Rule 8: a shot stops at a receiver of a side it harms (rule 3) that can be harmed now (the party
-# while a hero Standing can be) and passes through any other. The last-Down shot is story 015's.
+# while a hero Standing can be, or in the frame its last Standing hero went Down: rule 14) and
+# passes through any other.
 func _shot_may_harm(blow: Strike, met: BearerId) -> bool:
 	if not _side_harmed(blow, met):
 		return false
@@ -298,7 +316,32 @@ func _shot_may_harm(blow: Strike, met: BearerId) -> bool:
 	for hero: BearerId in _hero_ids:
 		if _receivers.can_be_harmed(hero) and not _receivers.is_untouchable(hero):
 			return true
-	return false
+	return _last_down_now() >= 0
+
+
+# Rule 14 (ADR-0018 Decision 4): the hero slot that went Down last in this frame, or -1.
+func _last_down_now() -> int:
+	if _store.heroes_down_frame != _clocks.frame_index():
+		return -1
+	return HitsRules.last_down(_store.heroes_down)
+
+
+# Keeps the heroes this strike put Down, in slot order, in this frame's list (ADR-0018 Decision 4).
+func _note_downs(results: Array[HitResult]) -> void:
+	var frame: int = _clocks.frame_index()
+	if _store.heroes_down_frame != frame:
+		_store.heroes_down.clear()
+		_store.heroes_down_frame = frame
+	var first: int = _store.heroes_down.size()
+	for result: HitResult in results:
+		if result.went_down and result.receiver.kind == BearerId.Kind.HERO:
+			var at: int = _store.heroes_down.size()
+			_store.heroes_down.append(result.receiver.slot)
+			while at > first and _store.heroes_down[at] < _store.heroes_down[at - 1]:
+				var held: int = _store.heroes_down[at - 1]
+				_store.heroes_down[at - 1] = _store.heroes_down[at]
+				_store.heroes_down[at] = held
+				at -= 1
 
 
 # Rule 20 on the receivers in `_touched`: check the actors, work out every hit, apply in order,
@@ -317,6 +360,7 @@ func _resolve_touched(blow: Strike) -> void:
 	_touched.clear()
 	for at: int in results.size():
 		_apply(blow, results[at], hit_accounts[at])
+	_note_downs(results)
 	for account: HitAccount in hit_accounts:
 		_keep(account)
 	_announce(blow, results, hit_accounts)
@@ -471,6 +515,11 @@ func _work_out_party(blow: Strike, results: Array[HitResult], hit_accounts: Arra
 	for hero: BearerId in _hero_ids:
 		if _receivers.can_be_harmed(hero) and not _receivers.is_untouchable(hero):
 			_standing.append(hero.slot)
+	if _standing.is_empty() and _loosed != null:
+		var last: int = _last_down_now()
+		if last >= 0:
+			_work_out(blow, _hero_ids[last], ODDS_ALL, results, hit_accounts, true)
+		return
 	_covering.clear()
 	if blow.falls_on == Strike.FallsOn.ONE and not _standing.is_empty():
 		_cover.covering(_covering)
@@ -483,8 +532,11 @@ func _work_out_party(blow: Strike, results: Array[HitResult], hit_accounts: Arra
 
 
 # One hit worked out, nothing applied: open, the lean, quality (formulas 3, 4), harm (formula 5).
+# A receiver immune to the strike's kind (rule 18), or one `for_nothing` touches (rule 27: the
+# last-Down shot), lands with quality NONE and harm 0, draws nothing and asks nothing more; `_apply`
+# then neither harms nor staggers it, and nothing pushes it.
 func _work_out(blow: Strike, receiver: BearerId, odds: float, results: Array[HitResult],
-		hit_accounts: Array[HitAccount]) -> void:
+		hit_accounts: Array[HitAccount], for_nothing: bool = false) -> void:
 	var result: HitResult = HitResult.new()
 	result.receiver = receiver
 	var account: HitAccount = HitAccount.new()
@@ -493,6 +545,12 @@ func _work_out(blow: Strike, receiver: BearerId, odds: float, results: Array[Hit
 	account.striker = blow.striker
 	account.receiver = receiver
 	account.hero_odds = odds
+	if not for_nothing:
+		result.immune = _receivers.is_immune_to_harm(receiver, blow.kind_id)
+	if for_nothing or result.immune:
+		results.append(result)
+		hit_accounts.append(account)
+		return
 	var is_open: bool = blow.rolls_quality and _is_open(receiver)
 	account.was_open = is_open
 	var lean_value: int = 0
@@ -547,7 +605,8 @@ func _is_open(receiver: BearerId) -> bool:
 
 # Rule 20: one "take harm" with the amount and the strike's reason; a hit of no harm calls nothing.
 # Then rule 21: formula 6 on this hit, never for a receiver that went down or died of it (ruling
-# R97 point 9), and `staggered` in its own burst right after this hit's harm (ADR-0006 Decision
+# R97 point 9) nor for one hit for nothing, quality NONE (immune, rule 18; touched for 0, rule 27),
+# and `staggered` in its own burst right after this hit's harm (ADR-0006 Decision
 # 11). The rest runs from no earlier stagger until story 017 keeps the times on the world clock.
 func _apply(blow: Strike, result: HitResult, account: HitAccount) -> void:
 	if result.harm_worked > 0:
@@ -555,7 +614,8 @@ func _apply(blow: Strike, result: HitResult, account: HitAccount) -> void:
 		result.harm_taken = _taken.taken
 		result.went_down = _taken.went_down
 	account.harm_taken = result.harm_taken
-	result.staggered = not result.went_down and HitsRules.staggers(blow.jolt,
+	var lands_for_nothing: bool = result.quality == HitResult.Quality.NONE
+	result.staggered = not result.went_down and not lands_for_nothing and HitsRules.staggers(blow.jolt,
 			HitsRules.quality_mult(result.quality, _tuning), account.footing,
 			HitsRules.NEVER_STAGGERED, _clocks.world_time(), _tuning)
 	account.staggered = result.staggered
@@ -569,6 +629,10 @@ func _apply(blow: Strike, result: HitResult, account: HitAccount) -> void:
 # shot that touched nobody (a direct strike that touched nobody announces nothing).
 func _announce(blow: Strike, results: Array[HitResult], hit_accounts: Array[HitAccount]) -> void:
 	if results.is_empty():
+		if blow.shape == Strike.Shape.REACH:
+			_whiff_place = blow.feet
+		elif blow.shape == Strike.Shape.BURST:
+			_whiff_place = blow.centre
 		if blow.shape != Strike.Shape.DIRECT:
 			_announcing = true
 			whiffed.emit(blow)
