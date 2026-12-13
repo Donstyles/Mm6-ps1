@@ -86,10 +86,10 @@ Written 2026-12-14 by the producer (`/create-stories`, `workflow: full`, `story_
 
 | # | Story | Type | Estimate | Status | Depends on | ADR |
 |---|-------|------|----------|--------|------------|-----|
-| 001 | [Movement's knobs, view knobs, stat rows and option rows are data, checked at Boot](story-001-movement-knobs-checked-at-load.md) | Logic | M | Ready | none | ADR-0017, ADR-0010, ADR-0007, ADR-0015 |
-| 002 | [`look` turns and tilts by exactly this frame's value](story-002-look-turns-and-tilts.md) | Logic | S | Ready | 001 | ADR-0009, ADR-0004, ADR-0017, ADR-0018 |
-| 003 | [Target speed by formula 3 with its floor, eased by formula 4](story-003-target-speed-and-easing.md) | Logic | M | Ready | 001 | ADR-0018, ADR-0010 |
-| 004 | [Pushes fade; a weaker push is ignored; `push_sink()` records](story-004-pushes-fade-and-the-weaker-is-ignored.md) | Logic | S | Ready | 001 | ADR-0010, ADR-0018, ADR-0006 |
+| 001 | [Movement's knobs, view knobs, stat rows and option rows are data, checked at Boot](story-001-movement-knobs-checked-at-load.md) | Logic | M | Complete | none | ADR-0017, ADR-0010, ADR-0007, ADR-0015 |
+| 002 | [`look` turns and tilts by exactly this frame's value](story-002-look-turns-and-tilts.md) | Logic | S | Complete | 001 | ADR-0009, ADR-0004, ADR-0017, ADR-0018 |
+| 003 | [Target speed by formula 3 with its floor, eased by formula 4](story-003-target-speed-and-easing.md) | Logic | M | Complete | 001 | ADR-0018, ADR-0010 |
+| 004 | [Pushes fade; a weaker push is ignored; `push_sink()` records](story-004-pushes-fade-and-the-weaker-is-ignored.md) | Logic | S | Complete | 001 | ADR-0010, ADR-0018, ADR-0006 |
 | 005 | [The `w4_bodies` step walks the cylinder through `CylinderWalker`, held when the world is held](story-005-movement-step-walks-the-body.md) | Integration | L | Ready (starts after WQ 016, 017) | 001-004 | ADR-0010, ADR-0004, ADR-0009, ADR-0018, ADR-0005 |
 | 006 | [Steps, slopes, falls and gaps at any speed and step length](story-006-steps-slopes-falls-and-gaps.md) | Integration | L | Ready (starts after WQ 018-020) | 005 | ADR-0010, ADR-0004 |
 | 007 | [Six announcements in one burst, in the order they happened](story-007-announcements-in-the-order-they-happened.md) | Integration | M | Ready | 006 | ADR-0006, ADR-0010 |
@@ -147,3 +147,12 @@ Made by the producer without asking, under the owner's standing approval ("i aut
 5. Barring creatures (story 009): if the roster's view has no barring query, story 009 uses its own small base with a fake. Accepted.
 6. Passage and platform marks (story 016): the fallback to every opening and every carrying part stands until place-pipeline story 019's marks exist.
 7. The critical path is world-queries stories 016 to 028 (`CylinderWalker`). They are written next.
+
+## Lead rulings (2026-12-14, stories 001 to 004)
+
+1. `MovementSchema` is registered in `BootStages.shipped_schemas()`.
+2. `BodyKnobs` moved to `src/core/world_query/body_knobs.gd`, where ADR-0010 puts it. Its class name is unchanged.
+3. `MovementStatRow` stands until Heroes and party's `StatDef` exists. Then `MovementSchema` makes `StatDef` rows and `MovementStatRow` goes.
+4. Look signs: Input's `look` is screen-shaped (x right, y down), and yaw grows to the left (ADR-0017), so a turn to the right lowers the yaw. AC-03 counts the turn to the right. Story 005 and the GDD's AC-03 use these words.
+5. A push with an upward part is flattened and made unit length again, so it keeps its full speed. Accepted. The GDD's push rule is read this way.
+6. The builder's other choices (row checks for checks the ranges already enforce, the field-of-view top read from the option row, `pieces_max` held to 20, `PUSH_SPENT_SHARE`) are accepted.

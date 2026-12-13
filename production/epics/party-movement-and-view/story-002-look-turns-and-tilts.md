@@ -1,7 +1,7 @@
 # Story 002: `look` turns and tilts the facing by exactly this frame's value: a stick as a rate on the interface clock, a mouse as a distance, the tilt held at `pitch_limit`
 
 > **Epic**: Party movement and the party view
-> **Status**: Ready
+> **Status**: Complete (2026-12-13)
 > **Layer**: Core (`src/gameplay/movement/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -34,10 +34,10 @@ Rule 3 and formulas 1 and 2 as pure static functions in `movement_formulas.gd` (
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** tilt 70 deg up, **WHEN** a mouse distance worth 20 deg up arrives, **THEN** the tilt is 75 deg; **WHEN** one worth 5 deg down arrives next, **THEN** it is 70 deg; **GIVEN** turn 350 deg, **WHEN** 20 deg right arrives, **THEN** the turn is 10 deg (yaw stored in [0, 2 pi)). (AC-03)
-- [ ] **GIVEN** any list of `look` values, **THEN** the facing after each frame is the facing before plus exactly that frame's value, clamped only at the tilt limit: nothing carries into a later frame. (AC-03)
-- [ ] **GIVEN** a full push right at 60 frames a second, **THEN** the turn is 3.0 deg a frame; **GIVEN** a frame of 2 s, **THEN** it is 18 deg (capped at `max_world_step` 0.10 s); **GIVEN** sensitivity 3.0, **THEN** 540 deg over one second; **GIVEN** a centred stick, **THEN** 0; **GIVEN** a full push up, **THEN** the tilt changes at 110 deg a second. (AC-28)
-- [ ] **GIVEN** a distance of 36 units, **THEN** the turn is 2.16 deg; **GIVEN** 6,000 units in one frame, **THEN** 360 deg in that frame; **GIVEN** the same 600 units in one frame or in ten, **THEN** the same turn. (AC-29)
+- [x] **GIVEN** tilt 70 deg up, **WHEN** a mouse distance worth 20 deg up arrives, **THEN** the tilt is 75 deg; **WHEN** one worth 5 deg down arrives next, **THEN** it is 70 deg; **GIVEN** turn 350 deg, **WHEN** 20 deg right arrives, **THEN** the turn is 10 deg (yaw stored in [0, 2 pi)). (AC-03)
+- [x] **GIVEN** any list of `look` values, **THEN** the facing after each frame is the facing before plus exactly that frame's value, clamped only at the tilt limit: nothing carries into a later frame. (AC-03)
+- [x] **GIVEN** a full push right at 60 frames a second, **THEN** the turn is 3.0 deg a frame; **GIVEN** a frame of 2 s, **THEN** it is 18 deg (capped at `max_world_step` 0.10 s); **GIVEN** sensitivity 3.0, **THEN** 540 deg over one second; **GIVEN** a centred stick, **THEN** 0; **GIVEN** a full push up, **THEN** the tilt changes at 110 deg a second. (AC-28)
+- [x] **GIVEN** a distance of 36 units, **THEN** the turn is 2.16 deg; **GIVEN** 6,000 units in one frame, **THEN** 360 deg in that frame; **GIVEN** the same 600 units in one frame or in ten, **THEN** the same turn. (AC-29)
 
 ---
 
@@ -72,7 +72,17 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Angles t
 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/movement/movement_look_test.gd`, must pass under `bash tests/run.sh`.
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: `bash tests/run.sh tests/unit/movement/movement_look_test.gd`: 13 passed, 0 failed (2026-12-13).
+
+- Seen failing: parse error, `MovementFormulas` not declared, 2026-12-13.
+- Deliberate break: `clampf(interface_dt, 0.0, max_world_step)` changed to `maxf(interface_dt, 0.0)`: `test_a_two_second_frame_turns_only_eighteen_degrees` failed (expected 18.0, got 360.0); restored, 13 pass.
+
+### Build notes
+
+Files: `src/gameplay/movement/movement_formulas.gd` (`look_change_deg`, `look_step`, `wrap_yaw`); `tests/unit/movement/movement_look_test.gd`.
+
+Reading taken: Input's `look` is screen-shaped (x positive right, y positive down; Input GDD formula 4's example writes "3 up" as -3; `InputFormulas.key_axis` gives up as -1), and ADR-0017's yaw turns left when positive. So a turn to the right lowers the yaw. AC-03's "turn 350 deg, 20 deg right, 10 deg" counts the turn to the right (compass-wise); in yaw it is 10 deg turning right to 350 deg, and the test checks both directions of the wrap. `looked` (ADR-0017 D4) is the caller's comparison of `look_step`'s result with the facing passed in.
+Lead ruling needed: confirm the sign reading above (GDD "turn" counts right, ADR-0017 yaw counts left; `look` y positive is down) so story 005 and the GDD's AC-03 wording agree.
 
 ---
 

@@ -1,0 +1,6 @@
+{
+	"schema": 1,
+	"rows": [
+		{"name": "party_walk_speed", "bearer": "party", "base": "constant", "base_value": 5.0, "lowest": 1.5, "highest": 9.0, "step": "hundredths", "tier": 3, "owner": "movement"}
+	]
+}

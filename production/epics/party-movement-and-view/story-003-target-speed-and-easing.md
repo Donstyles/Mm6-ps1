@@ -1,7 +1,7 @@
 # Story 003: The walk's target speed follows formula 3 with its floor, and the body eases to it by formula 4, starting in `accel_time` and standing in `stop_time`
 
 > **Epic**: Party movement and the party view
-> **Status**: Ready
+> **Status**: Complete (2026-12-13)
 > **Layer**: Core (`src/gameplay/movement/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -33,11 +33,11 @@ Rules 4, 6 and 7 and formulas 3 and 4 as pure static functions: the direction of
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** the view tilted 60 deg up, **WHEN** `move` is fully forwards, **THEN** the steady velocity is 5.0 m/s along the turn with no upward part. (AC-05)
-- [ ] **GIVEN** no modifiers, **THEN** the target speed is 5.0 forwards, 5.0 sideways, 3.75 straight back and 4.12 back and to the side in equal parts; **GIVEN** `move` of no length, **THEN** 0; **GIVEN** the stat at 1.5, straight back, `walk_slowly` held, pressing through a creature in shallow water, **THEN** 0.3 (`speed_floor`), not 0.16 and not 0. (AC-06)
-- [ ] **GIVEN** `speed_floor` 0.3, the stat 1.5, `back_factor` 0.5, `careful_factor` 0.2, `shove_factor` 0.2, `walk_slowly` and straight back, **THEN** fully over gives 0.3 m/s, not 0.03, and half over gives 0.15; **GIVEN** the starting factors and `move` fully forwards, **THEN** 5.0; **GIVEN** pressing through a creature in shallow water at the starting factors, **THEN** 1.75 m/s, not 1.05. (AC-44, AC-31)
-- [ ] **GIVEN** the party standing, **WHEN** `move` goes fully forwards at 1/60 s steps, **THEN** the speed after one step is 0.69 m/s and first reaches 5.0 on the eighth step; **WHEN** let go, **THEN** it stands by the fifth step having travelled no more than 0.25 m; **GIVEN** full speed forwards, **WHEN** `move` goes fully back, **THEN** it reaches 3.75 backwards within 0.22 s; **GIVEN** one step of 0.10 s, **THEN** the speed lands on the target and does not pass it. (AC-08)
-- [ ] **GIVEN** `walk_slowly` held, **THEN** the steady speed forwards is 2.0 m/s, and 1.0 m/s with the stick halfway; **WHEN** released, **THEN** it is 5.0 again within `accel_time`. (AC-09)
+- [x] **GIVEN** the view tilted 60 deg up, **WHEN** `move` is fully forwards, **THEN** the steady velocity is 5.0 m/s along the turn with no upward part. (AC-05)
+- [x] **GIVEN** no modifiers, **THEN** the target speed is 5.0 forwards, 5.0 sideways, 3.75 straight back and 4.12 back and to the side in equal parts; **GIVEN** `move` of no length, **THEN** 0; **GIVEN** the stat at 1.5, straight back, `walk_slowly` held, pressing through a creature in shallow water, **THEN** 0.3 (`speed_floor`), not 0.16 and not 0. (AC-06)
+- [x] **GIVEN** `speed_floor` 0.3, the stat 1.5, `back_factor` 0.5, `careful_factor` 0.2, `shove_factor` 0.2, `walk_slowly` and straight back, **THEN** fully over gives 0.3 m/s, not 0.03, and half over gives 0.15; **GIVEN** the starting factors and `move` fully forwards, **THEN** 5.0; **GIVEN** pressing through a creature in shallow water at the starting factors, **THEN** 1.75 m/s, not 1.05. (AC-44, AC-31)
+- [x] **GIVEN** the party standing, **WHEN** `move` goes fully forwards at 1/60 s steps, **THEN** the speed after one step is 0.69 m/s and first reaches 5.0 on the eighth step; **WHEN** let go, **THEN** it stands by the fifth step having travelled no more than 0.25 m; **GIVEN** full speed forwards, **WHEN** `move` goes fully back, **THEN** it reaches 3.75 backwards within 0.22 s; **GIVEN** one step of 0.10 s, **THEN** the speed lands on the target and does not pass it. (AC-08)
+- [x] **GIVEN** `walk_slowly` held, **THEN** the steady speed forwards is 2.0 m/s, and 1.0 m/s with the stick halfway; **WHEN** released, **THEN** it is 5.0 again within `accel_time`. (AC-09)
 
 ---
 
@@ -71,7 +71,16 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Speeds t
 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/movement/movement_speed_test.gd`, must pass under `bash tests/run.sh`.
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: `bash tests/run.sh tests/unit/movement/movement_speed_test.gd`: 11 passed, 0 failed (2026-12-13).
+
+- Seen failing: parse error, `target_speed()`, `target_velocity()`, `ease_velocity()` not found in `MovementFormulas`, 2026-12-13.
+- Deliberate break: `ground_factor` changed to multiply `shove_factor` in: `test_wading_and_pressing_through_take_the_lowest_factor_not_the_product` failed (expected 1.75, got 1.05); restored, 11 pass.
+
+### Build notes
+
+Files: `src/gameplay/movement/movement_formulas.gd` (`ground_factor`, `target_speed`, `target_velocity`, `ease_velocity`); `tests/unit/movement/movement_speed_test.gd`.
+
+Formula 3's `ground_factor` is the lowest that applies (AC-31's 1.75), never the product. The ease uses the accelerating rate whenever `move` has length, so turning about from 5.0 forwards to 3.75 back takes 0.217 s (AC-08's 0.22). In the air the rate is times `body.air_control`.
 
 ---
 

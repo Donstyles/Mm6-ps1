@@ -1,0 +1,17 @@
+{
+	"schema": 1,
+	"knobs": {
+		"eye_height": 1.6,
+		"pitch_limit_deg": 75,
+		"view_return_time": 0.3,
+		"step_smooth_time": 0.08,
+		"bob_height": 0.03,
+		"step_length": 1.5,
+		"land_dip_max": 0.12,
+		"land_dip_time": 0.2,
+		"dip_start_speed": 4,
+		"view_near": 0.1,
+		"view_far": 1000,
+		"view_aspect_max": 4.0
+	}
+}

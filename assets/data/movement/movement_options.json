@@ -1,0 +1,7 @@
+{
+	"schema": 1,
+	"rows": [
+		{"id": "movement.view_fov", "kind": "whole", "lo": 50, "hi": 75, "default_number": 60},
+		{"id": "movement.view_bob", "kind": "flag", "default_flag": true}
+	]
+}

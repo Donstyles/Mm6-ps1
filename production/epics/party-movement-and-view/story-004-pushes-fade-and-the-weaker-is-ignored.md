@@ -1,7 +1,7 @@
 # Story 004: A push is added to the walk and fades over `push_decay_time`; a weaker push is ignored; `push_sink()` only records
 
 > **Epic**: Party movement and the party view
-> **Status**: Ready
+> **Status**: Complete (2026-12-13)
 > **Layer**: Core (`src/gameplay/movement/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -33,10 +33,10 @@ Rule 15 and formula 6: a push is a direction and a speed, capped at `push_speed_
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** the party standing, **WHEN** pushed at 6 m/s, **THEN** the push alone moves it 0.9 m (within 0.05) and it is gone 0.3 s later; **WHEN** pushed at 20 m/s, **THEN** it is capped at 8 and moves it 1.2 m. (AC-17)
-- [ ] **GIVEN** a push of 6 m/s, **WHEN** a second of 6 m/s in another direction arrives 0.1 s later, **THEN** the motion from then on is the second's alone; **WHEN** instead the second is 2 m/s, **THEN** it is ignored and the first fades as it would alone; **GIVEN** a push with an upward part, **THEN** the push velocity has no upward part. (AC-17)
-- [ ] **GIVEN** pushes of 3 and 6 m/s in the same step in either order, **THEN** the push moves 0.9 m along the 6 m/s one; **GIVEN** two of 6 m/s in different directions in one step, **THEN** 0.9 m along the later one. (AC-33)
-- [ ] **GIVEN** Movement's `push_sink()`, **WHEN** `push` is called for the party's bearer and for any other bearer, **THEN** the party's is recorded for the next step, the other is ignored with one `warn`, and the call queries nothing and emits nothing.
+- [x] **GIVEN** the party standing, **WHEN** pushed at 6 m/s, **THEN** the push alone moves it 0.9 m (within 0.05) and it is gone 0.3 s later; **WHEN** pushed at 20 m/s, **THEN** it is capped at 8 and moves it 1.2 m. (AC-17)
+- [x] **GIVEN** a push of 6 m/s, **WHEN** a second of 6 m/s in another direction arrives 0.1 s later, **THEN** the motion from then on is the second's alone; **WHEN** instead the second is 2 m/s, **THEN** it is ignored and the first fades as it would alone; **GIVEN** a push with an upward part, **THEN** the push velocity has no upward part. (AC-17)
+- [x] **GIVEN** pushes of 3 and 6 m/s in the same step in either order, **THEN** the push moves 0.9 m along the 6 m/s one; **GIVEN** two of 6 m/s in different directions in one step, **THEN** 0.9 m along the later one. (AC-33)
+- [x] **GIVEN** Movement's `push_sink()`, **WHEN** `push` is called for the party's bearer and for any other bearer, **THEN** the party's is recorded for the next step, the other is ignored with one `warn`, and the call queries nothing and emits nothing.
 
 ---
 
@@ -64,7 +64,17 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Edge cas
 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/movement/movement_push_test.gd`, must pass under `bash tests/run.sh`.
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: `bash tests/run.sh tests/unit/movement/movement_push_test.gd`: 12 passed, 0 failed (2026-12-13).
+
+- Seen failing: parse error, type `PartyPush` not found and `push_step()` not in `MovementFormulas`, 2026-12-13.
+- Deliberate break: in `push_step`, `if push.pending_speed >= push.left:` changed to `if true:`: `test_a_weaker_push_is_ignored_and_the_first_fades_as_alone` failed (expected 0.9, got 0.583); restored, 12 pass.
+
+### Build notes
+
+Files: `src/gameplay/movement/party_push.gd` (state, not sealed), `party_push_sink.gd`, `movement_formulas.gd` (`push_offer`, `push_step`, `PUSH_SPENT_SHARE`); `tests/unit/movement/movement_push_test.gd`.
+
+A push with an upward part is flattened and made unit again, keeping its speed (the sink's base says Hits sends flat unit directions). A remainder under a millionth of the push's start is taken as spent, so a fade summed in steps ends at exactly 0 (fixed in code). Of pushes offered before one step the faster is kept, equal takes the later; the kept one replaces the running push when at least as fast as what is left.
+Lead ruling needed: a push whose direction has an upward part keeps its full speed along the flattened direction (not the shorter flat part of the velocity). Confirm, or the GDD should say which.
 
 ---
 
