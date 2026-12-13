@@ -1,7 +1,7 @@
 # Story 008: An action with two inputs held reports one press at the first and one release at the last
 
 > **Epic**: Input and bindings
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (`src/input/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -68,7 +68,7 @@ Each action has two slots per device, and keys and a pad can both be bound. An a
 **Story Type**: Logic
 **Required evidence**: `tests/unit/input/input_two_slots_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/input/input_two_slots_test.gd`, 3 tests pass.
 
 ---
 
@@ -76,3 +76,10 @@ Each action has two slots per device, and keys and a pad can both be bound. An a
 
 - Depends on: `production/epics/input/story-005-read-input-delivers-every-event-in-order.md`
 - Unlocks: None
+
+---
+
+## Completion Notes
+
+- The counting was already in `InputSystem._change` from story 005, so the new test passed at once. Seen failing under a temporary mutation (`if held == 0:` changed to `if true:`, since restored): `line 65: expected [], got ["use:0"]` and `line 79: expected 0.25, got 0.5`.
+- Tests read event names at once: the system reuses its ActionEvent records between frames.

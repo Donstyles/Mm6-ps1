@@ -1,7 +1,7 @@
 # Story 009: The live context follows Game flow's top at the next input step, and a held action is cancelled and waits on a change
 
 > **Epic**: Input and bindings
-> **Status**: Ready
+> **Status**: In Progress (open clauses below)
 > **Layer**: Foundation (`src/input/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -71,7 +71,7 @@ The same right trigger is `attack` in Exploring and `shown_hero_next` in Menu. W
 **Story Type**: Logic
 **Required evidence**: `tests/unit/input/input_contexts_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/input/input_contexts_test.gd`, 7 tests pass.
 
 ---
 
@@ -79,3 +79,11 @@ The same right trigger is `attack` in Exploring and `shown_hero_next` in Menu. W
 
 - Depends on: `production/epics/input/story-005-read-input-delivers-every-event-in-order.md`; `TopState` and `ModeRequests.top_changed` (frame-loop-and-modes epic)
 - Unlocks: `production/epics/input/story-010-blocked-and-watching-discard-presses.md`, `production/epics/input/story-018-pointer-follows-game-flow-modes.md`
+
+---
+
+## Completion Notes
+
+- Seen failing: `SCRIPT ERROR: Invalid call. Nonexistent function '_on_top_changed' in base 'RefCounted (InputSystem)'.` and `line 87: expected ["use:2"], got []`.
+- Built: `_on_top_changed(top)` records the context; `read_input` applies it first (CANCELLED for each Down action, then every held input Waiting, release of a Waiting input is no event), emits `context_changed` before focus signals. Every down input is now noted, bound or not, so a key held into the new context stays quiet.
+- OPEN, so the story is not Complete: (1) the right-trigger clause: analog pulls come with story 012, the test uses key E (`use` in Exploring, `tab_next` in Menu) as the same-input stand-in; (2) W held into Menu fires no `navigate`, and W held back into Exploring moves at once: need `navigate` (016) and `move` (013); `move` must read held state apart from the Waiting set; (3) AC-46 needs story 023's `set_slot`. Overlay end on a base change is for stories 024 and 026.

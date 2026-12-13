@@ -1,7 +1,7 @@
 # Story 010: Blocked and Watching fire nothing, and nothing pressed there fires afterwards
 
 > **Epic**: Input and bindings
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (`src/input/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -68,7 +68,7 @@ During Loading (Blocked) and while the player only watches (Watching), presses a
 **Story Type**: Logic
 **Required evidence**: `tests/unit/input/input_blocked_and_watching_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/input/input_blocked_and_watching_test.gd`, 6 tests pass.
 
 ---
 
@@ -76,3 +76,21 @@ During Loading (Blocked) and while the player only watches (Watching), presses a
 
 - Depends on: `production/epics/input/story-009-contexts-and-rule-17-cancel.md`
 - Unlocks: None
+
+---
+
+## Completion Notes
+
+- Seen failing: `line 111: expected [], got ["use:1"]` (a held press from Blocked released into Exploring gave a release) with the `_on_top_changed` SCRIPT ERROR.
+- Uses story 009's mechanism: nothing is bound in Blocked, so presses are noted and become Waiting. Watching uses a test def of `open_system_menu` with contexts exploring and watching (the factory default has Exploring only; the shipped row has both). Esc and pad Start each fire it once.
+- Shipped-row check of Watching is data story 003's.
+
+### Lead rulings (2026-12-13)
+
+- **Factory row:** `InputDefs.defaults()` gets `open_system_menu` in Exploring and Watching, to match the shipped row. Owed as a small test-first follow-up; the Watching test's own def can then go.
+- **Wiring:** `ModeRequests.top_changed` to `InputSystem._on_top_changed`, with a `wiring_catalogue.gd` row, is owed to App with the next story that edits `src/app/wiring.gd`.
+- **CANCELLED keeps the original device and pad:** stands.
+- **`navigate` is not a hold** in `ScriptedInputActions`: stands.
+- **Reused ActionEvent records:** stands; tests read names at once (the helper in the 008 test).
+- **Lambdas capturing `self` in tests leak:** connect methods. Recorded for builder briefs.
+- Story 009 stays In Progress until stories 012, 013, 016 and 023 close its three open clauses.

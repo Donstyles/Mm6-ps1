@@ -1,7 +1,8 @@
 ## Input and bindings (system 1): drains the reader once a frame, first in `f2_input`, and gives
 ## every press, release and cancel an interface-clock stamp and an order (ADR-0009 Decision 3).
 ## Built by this story: button actions in Exploring, focus notes as signals, saved bindings.
-## Later stories: contexts (009), analog actions (011 on), device switching (015), capture (024).
+## Contexts, rule 17 and Blocked or Watching (stories 009, 010) are built here too.
+## Later stories: analog actions (011 on), device switching (015), capture (024).
 class_name InputSystem
 extends InputActions
 
@@ -18,8 +19,13 @@ var _batch: RawBatch = RawBatch.new()
 var _events: Array[ActionEvent] = []  # reused; the first _count are this frame's
 var _count: int = 0
 var _context: StringName = &"exploring"
+var _pending_context: StringName = &"exploring"  # the top's context, applied at the next step
+var _context_changed: bool = false  # true when this step changed the live context
 var _holders: Dictionary = {}  # action -> number of inputs holding it
-var _down_by: Dictionary = {}  # input code -> action it pressed
+var _down_by: Dictionary = {}  # input code -> action it pressed, or &"" when it fires nothing here
+var _waiting: Dictionary = {}  # input code -> true: held across a context change, fires nothing
+var _press_device: Dictionary = {}  # action -> InputCode.DeviceKind of its press
+var _press_pad: Dictionary = {}  # action -> pad index of its press
 var _pressed_at: Dictionary = {}  # action -> stamp
 var _focus_signals: Array[bool] = []
 
@@ -43,6 +49,9 @@ func read_input(clocks: ClockView) -> void:
 		_options = _pending_options
 		_pending_options = null
 	var stamp: float = clocks.interface_time()
+	_context_changed = false
+	if _pending_context != _context:
+		_apply_context(stamp)
 	_reader.take(_batch)
 	_focus_signals.clear()
 	for index: int in _batch.notes.size():
@@ -53,11 +62,19 @@ func read_input(clocks: ClockView) -> void:
 				_focus_signals.append(false)
 			RawBatch.Note.FOCUS_IN:
 				_focus_signals.append(true)
+	if _context_changed:
+		context_changed.emit(_context)
 	for gained: bool in _focus_signals:
 		if gained:
 			focus_regained.emit()
 		else:
 			focus_lost.emit()
+
+
+## Game flow's `top_changed` (an R listener, ADR-0009 Decision 6): records the top's context and
+## nothing else; `read_input` applies it at the next input step.
+func _on_top_changed(top: TopState) -> void:
+	_pending_context = top.context
 
 
 ## Only stores the options for the next `read_input`: no signal, no engine call.
@@ -183,29 +200,54 @@ func _handle_mouse_button(event: InputEventMouseButton, stamp: float) -> void:
 
 
 # One input goes down or up. A second input pressed while the action is held is no second press.
+# An input that fires nothing here (Blocked, Watching, bound to nothing) is still noted as down,
+# so rule 17 can make it wait when the context changes.
 func _change(code: int, down: bool, device: InputCode.DeviceKind, pad: int, stamp: float) -> void:
 	if down:
-		if _down_by.has(code):
+		if _down_by.has(code) or _waiting.has(code):
 			return
 		var action: StringName = _bindings.action_for(_context, code)
 		if action == &"" or not _is_button(action):
+			_down_by[code] = &""
 			return
 		_down_by[code] = action
 		var held: int = _holders.get(action, 0)
 		_holders[action] = held + 1
 		if held == 0:
 			_pressed_at[action] = stamp
+			_press_device[action] = device
+			_press_pad[action] = pad
 			_emit(action, ActionEvent.Kind.PRESSED, device, pad, stamp)
 	else:
+		if _waiting.erase(code):
+			return  # let go after a context change: no release of anything
 		if not _down_by.has(code):
 			return
 		var released: StringName = _down_by[code]
 		_down_by.erase(code)
+		if released == &"":
+			return
 		var left: int = int(_holders[released]) - 1
 		_holders[released] = left
 		if left == 0:
 			_pressed_at.erase(released)
 			_emit(released, ActionEvent.Kind.RELEASED, device, pad, stamp)
+
+
+# Rule 17: on a change of live context every Down action gives CANCELLED first, and every input
+# that was down waits until it is let go. Only `move`, `look` and `scroll` (later stories) read
+# held inputs at once, from their own state.
+func _apply_context(stamp: float) -> void:
+	for action: StringName in _holders:
+		if int(_holders[action]) > 0:
+			_emit(action, ActionEvent.Kind.CANCELLED, _press_device[action] as InputCode.DeviceKind, _press_pad[action], stamp)
+	for code: int in _down_by:
+		_waiting[code] = true
+	_down_by.clear()
+	_holders.clear()
+	_pressed_at.clear()
+	_context = _pending_context
+	_context_changed = true
 
 
 func _is_button(action: StringName) -> bool:

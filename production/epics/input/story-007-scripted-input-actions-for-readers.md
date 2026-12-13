@@ -1,7 +1,7 @@
 # Story 007: ScriptedInputActions publishes scripted events and signals only at the next read_input
 
 > **Epic**: Input and bindings
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (`tests/support/fakes/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -68,7 +68,7 @@ Every reader of input (Hero actions, Movement, the kit, HUD, Game flow's handler
 **Story Type**: Logic
 **Required evidence**: `tests/unit/input/input_scripted_actions_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/input/input_scripted_actions_test.gd`, 7 tests pass.
 
 ---
 
@@ -76,3 +76,11 @@ Every reader of input (Hero actions, Movement, the kit, HUD, Game flow's handler
 
 - Depends on: `production/epics/input/story-005-read-input-delivers-every-event-in-order.md`
 - Unlocks: readers' first stories in other epics (title screen, interface kit, HUD, Hero actions, Movement)
+
+---
+
+## Completion Notes
+
+- Seen failing before the fake was extended: `SCRIPT ERROR: Invalid call. Nonexistent function 'set_move' in base 'RefCounted (ScriptedInputActions)'.` (input_scripted_actions_test.gd:113).
+- `tests/support/fakes/scripted_input_actions.gd` now has press, release, cancel, fire_navigate, set_*, typed queue_* (each holds a typed emit, no emit by string), set_printed_key, set_capture_state, set_any_meaningful_input. `queue(name)` kept as a thin dispatcher to the typed methods for `FlowRig`. A `navigate` fire does not make `is_down(&"navigate")` true.
+- Callers (ui_focus_navigate_test, flow tests) pass.
