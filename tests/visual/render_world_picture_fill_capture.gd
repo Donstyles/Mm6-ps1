@@ -99,7 +99,8 @@ func _capture() -> void:
 	_fill_world(_display.world_viewport())
 	_bridge = RenderBridge.new(RecordingShaderGlobalWriter.new(), CaptureWindowSize.new(get_window()))
 	_bridge.setup(knobs, FixedPartyView.new(), ViewKnobs.from_row(RenderRig.view_knob_values()),
-			FakePlaceRenderView.new(), _display.world_viewport(), _display.world_picture(), services.logger)
+			FakePlaceRenderView.new(), _display.world_viewport(), _display.world_picture(), 0,
+			services.logger)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
 	print("CAPTURE method=%s world_lines=%d msaa=%d faults=%d" % [RenderingServer.get_current_rendering_method(),
 			knobs.world_lines, knobs.msaa, (services.log_sink as RecordingLogSink).fault_count()])

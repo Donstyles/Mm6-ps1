@@ -4,15 +4,19 @@
 ## Built so far: `setup` with ADR-0002's signature, which makes `MoverFeet` and adds every global
 ## shader value before any world shader loads, and `teardown` (period-rendering story 005); the
 ## shader clocks of `present` (story 009); the size of `WorldViewport`, set in `setup` and again in
-## the frame `present` finds the window resized (story 006, Decision 8). The camera, `ViewKick`, `PictureView`, `LightPool`,
-## the sun and the warm-up are later stories'. Not thread-safe: main thread only.
+## the frame `present` finds the window resized (story 006, Decision 8); `LightPool`, made in
+## `setup` with its `Lights` node under `WorldViewport` and written by `present` (story 012; the
+## amendment of 2026-12-14). The camera, `ViewKick`, `PictureView`, the sun and the warm-up are
+## later stories'. Not thread-safe: main thread only.
 ##
 ## Example (App at Boot stage 10 (b), then (f); a test hands a `RecordingShaderGlobalWriter`):
 ## [codeblock]
 ## var bridge: RenderBridge = RenderBridge.new(null, window_size)   # App's RootWindowSize
 ## bridge.setup(render_knobs, keeper, view_knobs, ledger.render_view(),
-##         world_display.world_viewport(), world_display.world_picture(), logger)
+##         world_display.world_viewport(), world_display.world_picture(), fx_lights_max, logger)
 ## add_child(bridge)
+## # Stage 10 (d): the pool goes to Combat presentation and the party light's owner only.
+## var pool: LightPool = bridge.light_pool()
 ## loop.add_step(&"f6_present", bridge.present)
 ## # "Try again" or closing:
 ## bridge.teardown()
@@ -75,6 +79,7 @@ var _world_viewport: SubViewport
 var _world_picture: TextureRect
 var _logger: Log
 var _mover_feet: MoverFeet
+var _light_pool: LightPool
 var _window: WindowSize
 # The window size the viewport was last sized for; ZERO before the first sizing.
 var _sized_for: Vector2i = Vector2i.ZERO
@@ -97,7 +102,11 @@ func _init(globals: ShaderGlobalWriter = null, window: WindowSize = null) -> voi
 ## patch and skirt values from `knobs` (`shade_patch` off sets `patch_on` 0, `shadow_skirt` off
 ## sets `skirt_on` 0; `mover_count` 0 until Figures' first write), `mover_feet` the `MoverFeet`
 ## texture, and the three clocks at 0. `MoverFeet` is handed the knobs, this bridge's writer and
-## `logger`, so its `write` sets `mover_count` through the same door (story 004). Stores `view`, `view_knobs`, `place`, `world_viewport` and
+## `logger`, so its `write` sets `mover_count` through the same door (story 004). Makes the
+## `LightPool` from `knobs`, `fx_lights_max` (Combat presentation's knob, handed as a value; App
+## hands 0 until that record exists; outside 0 to 7 the pool reports one fault and uses the nearest
+## end) and `logger`, and adds its `Lights` node under `world_viewport`, beside `PlaceRoot`
+## (story 012; ADR-0002 amendment 2026-12-14). Stores `view`, `view_knobs`, `place`, `world_viewport` and
 ## `world_picture` for the later stories. Sizes `world_viewport` to `knobs.world_lines` high and as
 ## wide as the window's shape asks (`world_picture_size`; Decision 8, story 006); `world_picture`
 ## already covers the window (`WorldDisplay`). A second call on a set-up bridge is one fault and
@@ -105,7 +114,7 @@ func _init(globals: ShaderGlobalWriter = null, window: WindowSize = null) -> voi
 ## leaves the viewport's size alone.
 func setup(knobs: RenderKnobs, view: PartyViewSource, view_knobs: ViewKnobs,
 		place: PlaceRenderView, world_viewport: SubViewport, world_picture: TextureRect,
-		logger: Log) -> void:
+		fx_lights_max: int, logger: Log) -> void:
 	if _set_up:
 		logger.fault(_TAG, "setup called on a bridge already set up; ignored")
 		return
@@ -118,6 +127,9 @@ func setup(knobs: RenderKnobs, view: PartyViewSource, view_knobs: ViewKnobs,
 	_world_picture = world_picture
 	_logger = logger
 	_mover_feet = MoverFeet.new(knobs, _globals, logger)
+	_light_pool = LightPool.new(knobs, fx_lights_max, logger)
+	if _world_viewport != null:
+		_world_viewport.add_child(_light_pool.lights_node())
 	_add_globals()
 	if _world_viewport != null and _window == null:
 		logger.fault(_TAG, "setup: no WindowSize handed to the bridge; WorldViewport is not sized")
@@ -130,15 +142,34 @@ func mover_feet() -> MoverFeet:
 	return _mover_feet
 
 
+## The `LightPool` made once in `setup` (story 012). App hands it at Boot stage 10 (d) to Combat
+## presentation (look lights) and to the party light's owner, and to nobody else; the
+## `WarmUpTask` gets it from the bridge that makes the task. Null before `setup` and after
+## `teardown`.
+##
+## Example:
+## [codeblock]
+## var pool: LightPool = bridge.light_pool()
+## var handle: int = pool.ask()   # LightPool.NO_LIGHT when every look light is held
+## pool.set_look(handle, where, 0.6, 6.0, Color(1.0, 0.5, 0.2))
+## [/codeblock]
+func light_pool() -> LightPool:
+	return _light_pool
+
+
 ## Removes every global `setup` added and lets go of what it made and was handed (ADR-0005
 ## D10), so a bridge set up next in the same process (Boot's "Try again") adds them again with no
-## engine error. App frees the node after. Does nothing on a bridge not set up.
+## engine error, and tears the `LightPool` down, which takes `Lights` from `WorldViewport` and
+## frees it. App frees the node after. Does nothing on a bridge not set up.
 func teardown() -> void:
 	if not _set_up:
 		return
 	for global_name: StringName in _added:
 		_globals.remove_global(global_name)
 	_added.clear()
+	if _light_pool != null:
+		_light_pool.teardown()
+	_light_pool = null
 	_mover_feet = null
 	_knobs = null
 	_view = null
@@ -155,11 +186,14 @@ func teardown() -> void:
 ## The F6 step (ADR-0004 Decision 2), added after Combat presentation and Sound. So far: first,
 ## when the window's size differs from the one `WorldViewport` was last sized for, sizes it again,
 ## so the frame that finds a resize draws at the new size (Decision 8; the kit finds a resize the
-## same way, ADR-0011 Decision 2); then the shader clocks, `world_time`, `stage_time` and
+## same way, ADR-0011 Decision 2); then, after the sun (a later story's), the light pool's
+## `present` writes the lights from the values handed this frame (story 012); then the shader clocks, `world_time`, `stage_time` and
 ## `interface_time` from `clocks`, each wrapped at `SHADER_CLOCK_PERIOD`. Reads time only from the
 ## `clocks` it is handed, never a stored one (ADR-0004 Decision 5). Allocates nothing.
 func present(clocks: ClockView) -> void:
 	_fit_world_viewport()
+	if _light_pool != null:
+		_light_pool.present()
 	_write_clocks(clocks)
 
 

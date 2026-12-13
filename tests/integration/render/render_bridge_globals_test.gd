@@ -154,7 +154,8 @@ func test_setup_twice_on_one_bridge_is_one_fault_and_adds_nothing_more() -> void
 	var rig: RenderRig = _rig({}, globals)
 	rig.set_up()
 	# Act
-	rig.bridge.setup(rig.knobs, rig.view, rig.view_knobs, rig.place, rig.viewport, rig.picture, rig.logger)
+	rig.bridge.setup(rig.knobs, rig.view, rig.view_knobs, rig.place, rig.viewport, rig.picture,
+			rig.fx_lights_max, rig.logger)
 	# Assert
 	assert_eq(globals.add_order.size(), GLOBALS.size())
 	assert_eq(rig.sink.fault_count(), 1)

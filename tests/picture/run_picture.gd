@@ -140,7 +140,8 @@ func _set_up() -> void:
 	root.add_child(_display)
 	_bridge = RenderBridge.new(RecordingShaderGlobalWriter.new(), FixedWindowSize.new(WINDOW))
 	_bridge.setup(knobs, FixedPartyView.new(), ViewKnobs.from_row(RenderRig.view_knob_values()),
-			FakePlaceRenderView.new(), _display.world_viewport(), _display.world_picture(), Log.new(RecordingLogSink.new()))
+			FakePlaceRenderView.new(), _display.world_viewport(), _display.world_picture(), 0,
+			Log.new(RecordingLogSink.new()))
 
 
 func _tear_down() -> void:

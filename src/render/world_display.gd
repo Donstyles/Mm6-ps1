@@ -15,7 +15,7 @@
 ## add_child(display)   # after InputReader, before InterfaceLayer
 ## var world: World3D = display.world_viewport().find_world_3d()   # for PhysicsWorldQuery
 ## bridge.setup(render_knobs, keeper, view_knobs, place_view, display.world_viewport(),
-##         display.world_picture(), logger)
+##         display.world_picture(), fx_lights_max, logger)
 ## [/codeblock]
 class_name WorldDisplay
 extends CanvasLayer

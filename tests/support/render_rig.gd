@@ -2,7 +2,8 @@
 ## render knobs from `RenderDataFactory` (start values with overrides), a `FixedPartyView`,
 ## `ViewKnobs` at ADR-0017's start values, a `FakePlaceRenderView` with no place held, a
 ## `SubViewport` and a `TextureRect` (neither in the tree), a `FixedWindowSize` of `WINDOW` the
-## bridge sizes the viewport from (story 006), and a recording log. The shader stories
+## bridge sizes the viewport from (story 006), `fx_lights_max` for the bridge's `LightPool` (0 unless
+## a test sets it before `set_up`; story 012), and a recording log. The shader stories
 ## use it, so their globals come from the bridge's own code, never from a test copy.
 ##
 ## Example:
@@ -25,6 +26,8 @@ var window: FixedWindowSize
 var sink: RecordingLogSink
 var logger: Log
 var bridge: RenderBridge
+## Handed to the bridge's `setup` for its `LightPool`; set it before `set_up`.
+var fx_lights_max: int = 0
 var _set_up: bool = false
 
 ## The rig's window: 16:9 at 1080 lines, so the viewport is sized 960 by 540 at the start knobs.
@@ -57,7 +60,7 @@ func _init(knob_overrides: Dictionary = {}, globals: ShaderGlobalWriter = null) 
 
 ## Calls the bridge's `setup` with the rig's parts and returns the bridge.
 func set_up() -> RenderBridge:
-	bridge.setup(knobs, view, view_knobs, place, viewport, picture, logger)
+	bridge.setup(knobs, view, view_knobs, place, viewport, picture, fx_lights_max, logger)
 	_set_up = true
 	return bridge
 

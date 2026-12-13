@@ -51,7 +51,7 @@ func _build(window_px: Vector2i, knob_overrides: Dictionary = {}) -> void:
 	_sink = RecordingLogSink.new()
 	_bridge = RenderBridge.new(RecordingShaderGlobalWriter.new(), _window)
 	_bridge.setup(knobs, FixedPartyView.new(), ViewKnobs.from_row(RenderRig.view_knob_values()),
-			FakePlaceRenderView.new(), _display.world_viewport(), _display.world_picture(),
+			FakePlaceRenderView.new(), _display.world_viewport(), _display.world_picture(), 0,
 			Log.new(_sink))
 
 
@@ -187,7 +187,8 @@ func test_setup_with_no_window_size_is_one_fault_and_sizes_nothing() -> void:
 	_bridge = RenderBridge.new(RecordingShaderGlobalWriter.new())
 	# Act
 	_bridge.setup(knobs, FixedPartyView.new(), ViewKnobs.from_row(RenderRig.view_knob_values()),
-			FakePlaceRenderView.new(), _display.world_viewport(), _display.world_picture(), Log.new(_sink))
+			FakePlaceRenderView.new(), _display.world_viewport(), _display.world_picture(), 0,
+			Log.new(_sink))
 	_bridge.present(ClockView.new())
 	# Assert
 	assert_eq(_sink.fault_count(), 1, str(_sink.entries))
