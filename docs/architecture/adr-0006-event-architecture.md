@@ -15,8 +15,8 @@ Proposed
 
 2026-12-12, against Godot 4.7.2 (4.7.2.stable.official.ed1daf0bf) in the agents' cloud container,
 Linux, headless; re-verified the same day after the technical director's review (P7 to P9 added).
-The probes ran outside the repository; figures are copied from their output. P7 and its fixtures
-are to be kept under `prototypes/adr-probes/adr-0006/` (Migration step 2). The 4.7.2 class
+The probes and their fixtures are kept in `prototypes/adr-probes/adr-0006/`, the reviewer's in its
+`review/` folder; figures are copied from their output. The 4.7.2 class
 reference was printed with `godot --doctool` and searched for every engine name used.
 
 | Probe | How | What it showed (all MEASURED) |
@@ -32,7 +32,7 @@ reference was printed with `godot --doctool` and searched for every engine name 
 | P8 `p8_misc.gd` | a bound lambda; `hero_hands_view.gd` | `lambda.bind(3).get_method()` is `<anonymous lambda>`: refused by `defer`. Decision 11's `HeroHandsView` parses; its 7 signals list in order |
 | P9 `p9_enum_reflect.gd` | an enum-typed signal argument and handlers | An enum argument reflects as `TYPE_INT` with `class_name` `"FxEnumProbe.Kind"`; a plain `int` handler as `TYPE_INT` with `class_name` `""` |
 
-Also used: the technical director's own probe (inner classes reflect as their native base).
+Also used: the reviewer's probe in `review/` (inner classes reflect as their native base).
 Not measured: cost on the reference machine; record arguments built per call; release builds.
 
 ## Decision Makers
@@ -132,7 +132,7 @@ its owner keeps them, because emission is synchronous (P1a).
 
 - On the **narrowest base its listeners are typed on** (§ 16 principle 10): `ModeRequests`,
   `PartyStats`, `HeroHandsView`, `StrikeSink`, `ConditionsView`, `RosterView`, `CreaturesView`,
-  `PartyBodyView`, `InputActions`, and `Deferrer` for `overflowed`. The owner inherits and emits them (P1f); the
+  `PartyBodyView`, `InputActions`, `SoundRequests`, `Text`, and `Deferrer` for `overflowed`. The owner inherits and emits them (P1f); the
   base's fake emits the same. A signal no narrow reader needs stays on the concrete owner.
 - **Past-tense names, unique** across bases a module may hold together (Hero actions' `act_began`,
   Creature behaviour's `tell_began`).
@@ -148,8 +148,8 @@ its owner keeps them, because emission is synchronous (P1a).
 
 - **Only App connects**: `src/app/wiring.gd`, one `wire_<module>` function per listening module,
   called from Boot stage 11 (`connect_listeners()`, ADR-0005 Decision 10) in the wiring order of
-  Decision 4. No code in `src/` outside `src/app/` calls `.connect(` on a game signal (CI grep;
-  the kit's own folder exempt, ADR-0011).
+  Decision 4. No code in `src/` outside `src/app/` calls `.connect(` on a game signal (CI grep, no
+  exemption: the kit connects nothing itself, ADR-0011).
 - **Game flow connects nothing either**: App wires `Deferrer.overflowed` to
   `GameFlow._on_overflowed()` in `wire_game_flow` (ADR-0004 Key Interfaces).
 - **No flags**: `signal.connect(handler)`. `CONNECT_` must not appear in `src/` (CI grep).
@@ -223,7 +223,8 @@ ADR-0003 stays the rule for saved identity only.
 
 **Presentation only reads** (§ 16 principle 6, Combat presentation rules 1, 2): the kit's
 presentation half, HUD, Combat presentation, Sound's listening side and the render bridge hold no
-`Deferrer` and only record. In `f6_present` they may read anything and call only `ModeRequests.slow`
+`Deferrer` and only record. The kit and the HUD announce nothing: no signal of theirs is in the
+catalogue (ADR-0011). Sound's one signal is `sound_requested` (below). In `f6_present` they may read anything and call only `ModeRequests.slow`
 (Combat presentation rule 48), `SoundRequests` and `VibrationRequests.vibrate` (ADR-0004), and draw only from presentation streams. F6's
 step order puts Combat presentation's `present` before Sound's (ADR-0004 Decision 2, as amended), so
 a sound it asks for is heard in the frame of its event (Combat presentation rule 3). This binds
@@ -425,8 +426,12 @@ order, `context_changed`, `focus_lost`, `focus_regained`, `controller_lost`, `co
 `bindings_changed`. Input itself only records (`_on_top_changed` keeps `top.context`) and holds no
 `Deferrer`.
 
-**Announcements owned by later records**: `sound_requested` on `SoundRequests`, emitted in `f6_present`, recording listeners only (ADR-0012);
-World structure's `area_left`, `area_entered` (ADR-0008); Rest shrines' "the party has rested"
+**Sound** (ADR-0012): `SoundRequests.sound_requested(announced: SoundAnnouncement)`, one burst in
+Sound's step in `f6_present`, recording listeners only. Sound records `top_changed` (it keeps
+`base_mode_id`), `focus_lost` and `focus_regained`, and reads `ClockView` in its step.
+
+**Announcements owned by later records**: World structure's `area_left` (Sound records it, ADR-0012;
+the deferring answers' emits are ADR-0008's to state), `area_entered` (ADR-0008); Rest shrines' "the party has rested"
 (Conditions rule 19; system 15, not designed: Conditions will defer its ends, Heroes and party
 likely too); Creature population's (47) and Onboarding's (41) listening.
 
@@ -691,7 +696,7 @@ Integration tests (in the tree, `tests/run.sh`):
     `roster_bearer_id_test.gd` (Decision 5's invariant).
 
 CI checks (one story adds them to the grep script, `src/` only): `.drain(`, `.enter_phase(` outside
-`src/core/frame/`; `CONNECT_`; `emit_signal(`; `.connect(` outside `src/app/` and the kit's folder;
+`src/core/frame/`; `CONNECT_`; `emit_signal(`; `.connect(` outside `src/app/`;
 `call_deferred`, `set_deferred` (ADR-0004's list); Decision 5's `_on_` text check.
 
 On a real machine: P2's costs on the reference machine, when ADR-0013 names one.
@@ -708,21 +713,22 @@ On a real machine: P2's costs on the reference machine, when ADR-0013 names one.
 Machine-readable: one row a line, columns split by ` | `, lines starting `#` are comments. Listener
 codes: `R` records, `D` defers. Listeners are in the wiring order (Decision 4). Phase is where the
 owner emits; "answer" means at a drain, from an answer. Future listeners (systems not designed) are
-in brackets and record only until their records say otherwise. Build is `all` or `debug`
+in brackets and record only until their records say otherwise. `(none)`: no listener today.
+`top_changed` fires when any field of `TopState` changes, `base_mode_id` included (ADR-0004). Build is `all` or `debug`
 (Decision 10 rule 4): a signal with listeners of both kinds has one row per build, and the test
 merges them in the wiring order.
 
 ```
 # base | signal(arguments) | phase | listeners | build
-ModeRequests | mode_changed(change: ModeChange) | f0_modes | Save and load D, kit R, Sound R | all
-ModeRequests | level_changed(level: ClockView.Level) | f0_modes | Sound R | all
-ModeRequests | top_changed(top: TopState) | f0_modes | Input R, kit R, HUD R | all
+ModeRequests | mode_changed(change: ModeChange) | f0_modes | Save and load D, kit R | all
+ModeRequests | level_changed(level: ClockView.Level) | f0_modes | (none) | all
+ModeRequests | top_changed(top: TopState) | f0_modes | Input R, kit R, HUD R, Sound R | all
 ModeRequests | top_changed(top: TopState) | f0_modes | data report notice D | debug
-ModeRequests | asker_told(asker: ModeAsker, mode_id: StringName, event: StringName) | f0_modes, any request | every asking module D (filtered by is_same) | all
+ModeRequests | asker_told(asker: ModeAsker, mode_id: StringName, event: StringName) | f0_modes, any request | every asking module but the kit D (filtered by is_same), kit R | all
 ModeRequests | closing_began() | f0_modes, f2_input | Save and load D | all
 InputActions | context_changed(context: StringName) | f2_input | kit R, HUD R | all
-InputActions | focus_lost() | f2_input | Game flow D | all
-InputActions | focus_regained() | f2_input | Game flow D | all
+InputActions | focus_lost() | f2_input | Game flow D, Sound R | all
+InputActions | focus_regained() | f2_input | Game flow D, Sound R | all
 InputActions | controller_lost() | f2_input | Game flow D | all
 InputActions | controller_returned() | f2_input | Game flow R | all
 InputActions | system_menu_pressed() | f2_input | Game flow D | all
@@ -730,6 +736,7 @@ InputActions | input_arrived_after_loss() | f2_input | Game flow D, kit R | all
 InputActions | device_changed(device: InputCode.DeviceKind) | f2_input | kit R, HUD R | all
 InputActions | capture_ended(state: CaptureState) | f2_input | kit R | all
 InputActions | bindings_changed() | f2_input | Settings R | all
+Text | language_changed() | any step | kit R, HUD R | all
 PartyStats | attribute_raised(slot: int, attribute: StringName, old: int, new: int, reason: StringName) | any step, answer | HUD R | all
 PartyStats | stat_changed(bearer: BearerId, stat_name: StringName, old: float, new: float) | any step, answer | HUD R | all
 PartyStats | health_changed(slot: int, old: int, new: int, applied: int, reason: StringName) | any step, answer | HUD R | all
@@ -781,6 +788,7 @@ PartyBodyView | landed(height: float, speed: float) | w4_bodies | Creature behav
 PartyBodyView | returned(cause: StringName) | w4_bodies | Hits R, Combat presentation R | all
 PartyBodyView | placed() | w4_bodies, f0_modes | Combat presentation R | all
 PartyBodyView | pressed_through(creature: BearerId) | w4_bodies | Creature behaviour R, Combat presentation R | all
+SoundRequests | sound_requested(announced: SoundAnnouncement) | f6_present | HUD R, [Captions 42 R] | all
 Deferrer | overflowed(last_method: StringName, dropped: int) | any drain | Game flow R (_on_overflowed) | all
 ```
 
@@ -838,3 +846,7 @@ N6 the `build` column; N7 no temporary path, P7 under `prototypes/adr-probes/adr
 ADR-0004 `301e998`: `close_if_asked`, `vibrate`. Diff check (APPROVED): `GameFlow._on_overflowed()`
 (`f3ceb2d`); rows merged across builds. ADR-0009 `aeeebfa`: `InputActions`' ten rows; Input
 records `top_changed`, holds no `Deferrer`; Settings added to the wiring order.
+Interface and sound pass: the kit records `asker_told`; `Text.language_changed` (kit, HUD); no
+`.connect(` exemption; the kit and HUD announce nothing; Sound records `top_changed`, `focus_lost`,
+`focus_regained`, leaves `mode_changed` and `level_changed`; `sound_requested` (ADR-0011 `d9a2716`,
+ADR-0012, ADR-0004 `8667468`).
