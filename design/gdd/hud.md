@@ -788,7 +788,11 @@ middle of the picture, where the view line passes, while either holds:
 - any hero's hand is Winding up such an act.
 
 At every other time the middle is empty. With the player's `aim_mark`
-option at "Always", the mark stands whenever the HUD is whole.
+option at "Always", the mark stands whenever the HUD is whole. While the
+view is lent or returning (Party movement and camera, rule 20) the middle is
+empty, whatever the option: the middle of the picture is then not on the
+view line, so a mark there would point where a shot does not fly. The mark
+stands again in the frame the view is back at the eyes (ruling R99).
 
 The ring on the ground for an aimed burst is in the world and is 31's. The
 aim mark says only "a press now flies along here".
@@ -1036,7 +1040,7 @@ index lists them now (see Dependencies).
 | System | Sends in | Takes out | Rule |
 |--------|----------|-----------|------|
 | 1 Input and bindings * | Whether the pointer is free; clicks; the active device; which input is bound to `attack`, `quick_spell`, the four `hero_pick` actions and the three `open_` actions | Nothing. The HUD reads no action of its own | 24, 26, 34 |
-| 2 Party movement and camera * | Nothing. The aim mark stands at the middle of the picture, which is where that system's view line passes | Nothing | 32 |
+| 2 Party movement and camera * | Whether the view is at the eyes (its rule 20): while it is lent or returning, the aim mark does not stand. Otherwise the aim mark stands at the middle of the picture, which is where that system's view line passes | Nothing | 32 |
 | 5 Interaction * | The prompt for the thing in front of the party, and when it is withdrawn | A place for it: the say line | 28 |
 | 6 Game flow * | The level (Running, Staged, Stopped); the base mode; the interface clock. As a mode's owner, a request for the plates in a staged mode: the stand-in Defeat asks in its Watching phase (its rule 11b; ruling R74) | Nothing | 7, 37 |
 | 7 Heroes and party | Each hero's slot and name; health and mana against their limits; the band; Standing or Down; "health changed", "mana changed", "stat changed", "band changed", "hero down", "hero raised", "attribute raised" | Nothing | 8 to 18, 29 |
@@ -1516,7 +1520,7 @@ eye at 720 lines.
 | 41 Onboarding | It depends on this | Soft. It points at pieces by the names of rule 40 |
 | 32 Hero menus * | It depends on this | Soft. It must show every number the HUD leaves out, and the whole list of a hero's conditions |
 | 42 Accessibility options * | It depends on this | Soft. It must ask for a place for captions and sound marks under rule 36 |
-| 2 Party movement and camera * | Neither | The aim mark stands where that system's view line passes. Nothing is exchanged |
+| 2 Party movement and camera * | This depends on it | Soft. Reads one fact, whether the view is at the eyes (its rule 20); while it is lent or returning the aim mark does not stand. Otherwise the aim mark stands where that system's view line passes (rule 32; ruling R99) |
 
 Both directions are stated. The index lists these (row 30): 7, 8, 10 and
 29, which it gave first, and the eight this document found on the way in
@@ -2160,7 +2164,12 @@ a criterion says otherwise.
   **THEN** it does not; **WHEN** Aldith is up and Tobin is winding up
   `kindle` **THEN** it shows; **WHEN** Tobin is up with 5 mana **THEN** it
   does not. With the option at "Always" it shows whenever the HUD is
-  whole.
+  whole and the view is at the eyes (AC-79).
+- [ ] **AC-79** (rule 32, Integration with Party movement and camera)
+  **GIVEN** the option at "Always" and a view that is returning to the eyes
+  after a staged moment (Party movement and camera, rule 20) **WHEN** the
+  HUD presents in any frame of the return **THEN** no aim mark is drawn;
+  **AND** in the frame after the return ends the aim mark is drawn.
 - [ ] **AC-56** (rule 33, UI) **GIVEN** a build with no map **WHEN** the
   HUD is examined in every state, the reading face at Largest included
   **THEN** no HUD piece is drawn from 560 to 632 across and 8 to 80 down,
@@ -2364,6 +2373,7 @@ without asking, on the standing instruction to decide and write it down.
 | A prompt is held to `reason_chars` as a reason is, and `reason_chars` is lowered from 36 to 35 so that 35 × 1.4 = 49 fits the 50 a line holds at Large (rule 28, formula 7) | 5 Interaction, with the writer | When 5 is designed | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
 | A single message taller than the stack is shown whole and may reach into the clear middle at Largest; rule 6 now names it as its second accepted case | `ux-designer` | Before `/ux-design` for the HUD | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
 | The "Always" aim option is an accepted exception to rule 35's "no mark in the middle" | The owner | The combat room's first playtest | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
+| No aim mark while the view is lent or returning (rule 32; AC-79): the middle of the picture is then off the view line (ADR-0017) | Coordinating agent | Before the HUD's first story | Decided 2026-12-13 by ruling R99, a small design change; the owner may overrule |
 | What the HUD counts as a blow (rule 16) | Coordinating agent | — | Decided 2026-12-12 after the second review (rulings R49 and R48): a blow is a hit of a reach, shot or burst strike whose harm taken is above 0, and only a blow knocks a plate; a hit of a direct strike (a condition's burn, a fall with the reason `fall`, a return with the reason `return`, a trap) moves the tube, the tide mark and the hurt picture and does not knock; a hit whose harm taken is 0 moves nothing on the plate. It stands until the owner overrules it |
 | AC-65 split per the coordinating agent's ruling: AC-65 counts redraws and asks per frame on any machine; AC-70 holds the 0.5 ms budget, advisory until the reference machine is named | The technical director | The Milestone 1 architecture record (performance budget) | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule |
 | What limits the tick for who is up (rule 38)? | Coordinating agent | — | Decided 2026-12-12 after the second cross-document run (ruling R70); it stands until the owner overrules it: a gap in Sound counts by name, so the tick's definition states `min_gap` 0 and the HUD keeps its own limit, at most one tick a frame, for the last change of who is up in that frame (AC-74) |

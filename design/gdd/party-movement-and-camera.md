@@ -1069,7 +1069,7 @@ their rows; they are left to the next mapping pass:
 | 31 Combat presentation and feedback | It depends on this | Soft. Reads the body's state and announcements. Owns any shake of the view. |
 | 39 Staged entrances | It depends on this | Hard. Borrows the view. |
 | 42 Accessibility options | It depends on this | Soft. May add comfort options on top of `view_bob` and `view_fov`. |
-| 30 HUD | Neither | Nothing is exchanged. The HUD's aim mark stands at the middle of the picture, where rule 21's view line passes (`design/gdd/hud.md`, its interactions table). |
+| 30 HUD | It depends on this | Soft. The HUD reads whether the view is at the eyes (rule 20); while it is lent or returning its aim mark does not stand (ruling R99). Otherwise the aim mark stands at the middle of the picture, where rule 21's view line passes (`design/gdd/hud.md`, rule 32 and its interactions table). |
 
 What must be written into other documents for these to hold both ways:
 

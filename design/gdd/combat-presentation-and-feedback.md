@@ -1504,7 +1504,7 @@ The kick formula is defined as:
 
 `kick = min(kick_max, the largest kick_deg among this frame's causes)`
 `a new kick replaces a running one if kick > offset_now`
-`kick_units = kick / view_fov × canvas_h`
+`kick_units = tan(kick) / tan(view_fov / 2) × canvas_h / 2`
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
@@ -1513,20 +1513,20 @@ The kick formula is defined as:
 | offset_now | float | 0–`kick_max` | calculated | How far the view is off at this moment |
 | view_fov | float | 50–75° | Party movement | The angle the picture's height spans. 60 at the start |
 | canvas_h | float | 360–480 units | Interface foundation, formulas 2 and 3 | The height of the canvas, which is the height of the edge frame (ruling R91) |
-| kick_units | float | 0–48 units | calculated | How far the picture moves at the kick's peak |
+| kick_units | float | 0–45 units | calculated | How far the picture's middle moves at the kick's peak. The view turns, so the shift follows the tangent of the angle (ruling R99) |
 
 The offset goes from `offset_now` to `kick` in a straight line over
 `kick_out`, and back to 0 in a straight line over `kick_back`.
 
-**Output Range:** 0 to `kick_max`, at most 5° and 48 units over the knobs'
-ranges; at the starting values, 0 to 3° and 0 to 18 units.
+**Output Range:** 0 to `kick_max`, at most 5° and about 45 units over the
+knobs' ranges; at the starting values, 0 to 3° and 0 to about 16 units.
 
-**Example:** a solid blow: 0.6°, which is 3.6 units, 7 pixels on a screen
-of 720 lines, out in 0.03 s and back in 0.15 s.
+**Example:** a solid blow: 0.6°, which is about 3.3 units, 6.5 pixels on a
+screen of 720 lines, out in 0.03 s and back in 0.15 s.
 
-Boundaries worked: telling: 7.2 units. A stagger: 12. A fall: 18, which is
-36 pixels at 720 lines. With the field of view at 50°, a fall moves 21.6
-units; at 75°, 14.4. A solid blow and a stagger in one frame: 2.0°, not
+Boundaries worked: telling: 6.5 units. A stagger: 10.9. A fall: 16.3, which
+is about 33 pixels at 720 lines. With the field of view at 50°, a fall moves
+20.2 units; at 75°, 12.3. A solid blow and a stagger in one frame: 2.0°, not
 2.6°. A solid blow 0.1 s after a stagger, with the view still 0.9° off:
 0.6 is not above 0.9, so nothing changes.
 
@@ -1695,7 +1695,7 @@ At 720 lines a unit of the edge frame is 2 pixels.
 |---|---|---|
 | The edge mark for a glancing blow | 10 by 8 units | 20 by 16 pixels |
 | The edge mark for a telling blow | 24 by 8 units | 48 by 16 pixels |
-| The kick of a solid blow | 3.6 units | 7 pixels |
+| The kick of a solid blow | 3.3 units | 6.5 pixels |
 | A thrown piece 0.05 m across, at 8 m | 0.36° | 4 pixels |
 | The same piece at 2 m | 1.43° | 17 pixels |
 | A creature's fan of dust at a reach of 2.2 m, half-angle 50°, 100° across | 3.4 m wide | Across about half the picture (6.2 m wide) from 3 m |
@@ -2496,7 +2496,7 @@ caught and read. **Visual** and **UI** need a retained screenshot in
 - [ ] **AC-48** (rule 32, formula 6, Logic) **GIVEN** a solid blow; a solid
   blow and a stagger in one frame; a solid blow while the view is still
   0.9° off; and a cause of 4° **WHEN** each kick is worked out **THEN** it
-  is 0.6°, or 3.6 units; 2.0°; no change; and 3.0°.
+  is 0.6°, or about 3.3 units; 2.0°; no change; and 3.0°.
 - [ ] **AC-49** (rule 32, Integration) **GIVEN** `kindle` released at the
   peak of a 3.0° kick, and the same release with `view_kick` Off **WHEN**
   where it falls is read **THEN** the two places are the same, the body's

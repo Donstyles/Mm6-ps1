@@ -1327,5 +1327,28 @@ as the records still being written (ADR-0015, ADR-0017, ADR-0018) are reviewed.
     "Placement check for barring creatures" is closed by reference: the bake fails a place that
     breaks the checks of the roster's rules 20 and 21 (ADR-0001 Decision 7, "Placement checks").
     The roster's rules did not say the check was still to be decided, so they are unchanged.
+11. **DESIGN CHANGE (small). No aim mark while the view is away.** ADR-0017 (the party view) found
+    that while the view is lent to a staged moment or gliding back to the eyes (Party movement and
+    camera, rule 20, `view_return_time`), the middle of the picture is off the view line, so a mark
+    there would point where a shot does not fly. The HUD's rule 32: while the view is lent or
+    returning the middle is empty, whatever the `aim_mark` option, and the mark stands again in the
+    frame the view is back at the eyes. The HUD's Interactions and Dependencies rows for system 2
+    and Party movement and camera's Dependencies row for the HUD now say the HUD reads one fact,
+    whether the view is at the eyes. New criterion: the HUD's AC-79. A dated row in the HUD's Open
+    Questions records it.
+12. **The kick's yardstick, corrected.** A correction, no change of behaviour: the kick is an angle,
+    and the angle is the rule. Combat presentation and feedback's formula 6 now reads
+    `kick_units = tan(kick) / tan(view_fov / 2) × canvas_h / 2`, because a camera turns; the old
+    straight-line `kick / view_fov × canvas_h` overstated the shift (ADR-0017's probe: 24.5 pixels
+    for 3° at 60° and 540 lines, where the old line gave 27). Corrected from it: the `kick_units`
+    range (0 to 48 becomes about 45), the Output Range (at the starting values 0 to about 16 units),
+    the example (a solid blow about 3.3 units, 6.5 pixels at 720 lines), its boundaries (telling 6.5
+    units, stagger 10.9, fall 16.3 or about 33 pixels; 20.2 at 50° and 12.3 at 75°) and the
+    yardstick row for a solid blow (3.3 units, 6.5 pixels). AC-48 follows: "0.6°, or about 3.3
+    units" (the coordinator's edit; the angles it tests are unchanged).
 
-Acceptance criteria whose words changed: none. No value in the registry changes.
+Acceptance criteria whose words changed: two, both by the coordinator after points 11 and 12:
+Combat presentation's AC-48 (the solid blow's figure in units, 3.6 to about 3.3; its angles are
+unchanged) and the HUD's AC-55 (with "Always" the mark shows whenever the HUD is whole "and the
+view is at the eyes (AC-79)"). One criterion was added (the HUD's AC-79). No value in the registry
+changes.
