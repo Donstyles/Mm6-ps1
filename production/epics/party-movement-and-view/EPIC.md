@@ -100,7 +100,7 @@ Written 2026-12-14 by the producer (`/create-stories`, `workflow: full`, `story_
 | 012 | [`PartyViewKeeper`'s eye pose: smoothing, bob, dip, the view line](story-012-eye-pose-bob-dip-and-smoothing.md) | Logic | M | Complete | 001, 002 | ADR-0017, ADR-0015 |
 | 013 | [Borrowing through a lease and the eased return](story-013-borrowing-and-the-eased-return.md) | Logic | M | Complete | 012 | ADR-0017, ADR-0004, ADR-0006 |
 | 012b | [Movement drives the eye: the keeper and the eye lift are fed every step, held or not](story-012b-movement-drives-the-eye.md) | Integration | S | Complete | 012, 013 | ADR-0017, ADR-0010 |
-| 013b | [The keeper answers the return fade: 1 on a return, easing to 0 over `return_fade`](story-013b-the-return-fade-amount.md) | Logic | S | Ready | 011, 013 | ADR-0017 |
+| 013b | [The keeper answers the return fade: 1 on a return, easing to 0 over `return_fade`](story-013b-the-return-fade-amount.md) | Logic | S | Complete | 011, 013 | ADR-0017 |
 | 014 | [The same at 30, 60 and 144 steps a second; bounded queries, no new objects](story-014-same-at-any-step-rate-and-bounded-work.md) | Integration | M | Complete | 006, 009-012 | ADR-0010, ADR-0004, ADR-0013 |
 | 015 | [App builds Movement, hands the keeper and push sink, wires announcements and sounds](story-015-app-builds-movement-and-hands-the-view.md) | Integration | M | Ready | 005, 007, 011, 013 | ADR-0005, ADR-0017, ADR-0006, ADR-0004, ADR-0012, ADR-0018 |
 | 016 | [The world's measure checked on a built place; the gate court lists nothing](story-016-the-worlds-measure-checked-on-a-built-place.md) | Integration | M | Ready (starts after place-pipeline 013, 015, 017) | 001 | ADR-0001, ADR-0010, ADR-0020 |

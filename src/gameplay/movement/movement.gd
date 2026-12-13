@@ -257,7 +257,7 @@ func safe_ground_facing() -> float:
 
 ## AC-19: the world frame (`ClockView.frame_index`) of the last return to safe ground, -1 before
 ## any. The picture is the far-haze colour on that frame and clears over `return_fade`; the drawing
-## is the render bridge's (EPIC lead ruling 4), which reads this.
+## is the render bridge's (EPIC lead ruling 4), which reads the keeper's `return_fade_amount()`.
 func last_return_frame() -> int:
 	return _last_return_frame
 
@@ -785,7 +785,8 @@ func _return_cause(dt: float) -> StringName:
 # when that is free; else on the nearest free ground within `place_search` (Edge Cases, "Safe
 # ground": a gate closed across it); else at the last placing. Stood as a placing stands it (still,
 # no push, no carry, the eye level), safe ground is the point it stands on, the frame is kept for
-# the fade, a view return easing back ends at once as at a placing (story 011 lead ruling 4), and
+# the fade, the keeper is told (`returned`, story 013b): a view return easing back ends at once as
+# at a placing (story 011 lead ruling 4) and the return fade starts over `return_fade`, and
 # `returned(cause)` is noted after this move's walker events. No landing is announced: the walker
 # ended the move without one.
 func _return_to_safe_ground(cause: StringName, frame: int) -> void:
@@ -797,7 +798,7 @@ func _return_to_safe_ground(cause: StringName, frame: int) -> void:
 	else:
 		facing_then = _placed_facing
 		_stand_at(_placed_feet, facing_then, _placed_ground)
-	_view_keeper.placed()
+	_view_keeper.returned(_knobs.return_fade)
 	_last_return_frame = frame
 	_note_returned(cause)
 

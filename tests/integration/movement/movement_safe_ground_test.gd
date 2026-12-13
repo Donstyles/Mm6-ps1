@@ -358,6 +358,54 @@ func test_a_return_ends_a_view_return_at_once() -> void:
 	assert_true(rig.movement.view_keeper().at_eyes(), "the return ended: at the eyes")
 
 
+# Story 013b: a frame with the keeper's step_view after Movement's step (last in f4_stage).
+func _frame_and_view(rig: MovementRig, dt: float) -> void:
+	rig.frame(dt)
+	rig.movement.view_keeper().step_view(rig.clocks)
+
+
+func test_a_return_starts_the_fade_at_1_and_it_clears_over_return_fade() -> void:
+	# Arrange: walks off the pit's edge
+	var rig: MovementRig = _start(MovementTestPlace.pit())
+	rig.frames(90, DT)
+	rig.input.set_move(FORWARD)
+	var view: PartyViewSource = rig.movement.view_keeper()
+	var before: float = view.return_fade_amount()
+	# Act
+	for index: int in WAIT_FRAMES:
+		_frame_and_view(rig, DT)
+		if not _returned.is_empty():
+			break
+	rig.input.set_move(Vector2.ZERO)
+	var in_frame: float = view.return_fade_amount()
+	var falling: int = int(RETURN_FADE / DT / 2.0)
+	for index: int in falling:
+		_frame_and_view(rig, DT)
+	var part_way: float = view.return_fade_amount()
+	for index: int in int(ceil(RETURN_FADE / DT)):
+		_frame_and_view(rig, DT)
+	# Assert
+	assert_eq(_returned, [&"fell_out"] as Array[StringName], "returned once")
+	assert_almost_eq(before, 0.0, 0.000001, "no fade before the return")
+	assert_almost_eq(in_frame, 1.0, 0.000001, "1.0 in the frame of the return")
+	assert_almost_eq(part_way, 1.0 - falling * DT / RETURN_FADE, 0.0001, "linear over return_fade")
+	assert_almost_eq(view.return_fade_amount(), 0.0, 0.000001, "cleared after return_fade")
+
+
+func test_a_placing_starts_no_fade() -> void:
+	# Arrange
+	var rig: MovementRig = _start(MovementTestPlace.flat())
+	_frame_and_view(rig, DT)
+	# Act
+	var placed: bool = rig.movement.place_at(Vector3(2.0, 0.0, 0.0), 0.0)
+	var in_frame: float = rig.movement.view_keeper().return_fade_amount()
+	_frame_and_view(rig, DT)
+	# Assert
+	assert_true(placed, "placed")
+	assert_almost_eq(in_frame, 0.0, 0.000001, "no fade on a placing")
+	assert_almost_eq(rig.movement.view_keeper().return_fade_amount(), 0.0, 0.000001, "nor after")
+
+
 func test_a_point_inside_a_pillar_with_free_floor_1_m_away_is_placed_on_that_floor() -> void:
 	# Arrange: a pillar 1.2 m across round the point
 	var world: FakeWorldQuery = MovementTestPlace.flat()

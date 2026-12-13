@@ -460,8 +460,9 @@ func set_eyes(feet: Vector3, yaw: float, pitch: float, lift: float, looked: bool
 ## Movement, when the party is placed (rule 18): a return ends at once. Starts no fade.
 func placed() -> void
 ## Movement, when the party is returned to safe ground (rule 17): a view return ends at once, as
-## placed() does, and the return fade starts at 1.0 (return_fade_amount).
-func returned() -> void
+## placed() does, and the return fade starts at 1.0 (return_fade_amount), lasting fade_time (s):
+## Movement passes its return_fade knob, which the keeper does not hold (story 013b ruling 1).
+func returned(fade_time: float) -> void
 ## Movement's second step, last in f4_stage: settles, the return on the stage clock, the shown pose.
 func step_view(clocks: ClockView) -> void
 ## Recording handler for ModeRequests.mode_changed; App connects it at stage 11.

@@ -7,6 +7,8 @@ extends PartyViewSource
 var pose: ViewPose = ViewPose.new()
 ## What `fov_deg()` answers; -1.0 stands for "before any options".
 var fov: float
+## What `return_fade_amount()` answers; 0.0 is no return.
+var fade: float = 0.0
 
 
 ## A view at `origin` looking along `yaw` and `pitch` (radians), `fov_degrees` high.
@@ -35,3 +37,8 @@ func at_eyes() -> bool:
 ## The fixed field of view.
 func fov_deg() -> float:
 	return fov
+
+
+## The fixed return fade.
+func return_fade_amount() -> float:
+	return fade

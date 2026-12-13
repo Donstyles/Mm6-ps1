@@ -2,7 +2,10 @@
 ## rules 19 to 21; party movement stories 012 and 013). Built by Movement in `_init`; pure: no node,
 ## no engine call, no signal. Holds the eye pose Movement hands it each frame in `w4_bodies`
 ## (`set_eyes`: feet + `eye_height` + lift; yaw the facing, in [0, 2 pi); pitch the tilt; no roll),
-## lends the view to one staged-mode owner at a time, and eases it back on the stage clock.
+## lends the view to one staged-mode owner at a time, and eases it back on the stage clock. Keeps
+## the return fade (story 013b, ADR-0017 Revision 2026-12-14): `returned()` starts it at 1.0, it
+## falls linearly on the stage clock in `step_view` and is cleared to 0.0 at its end; apart from the
+## view states above (a fade runs in any of them).
 ## Not thread-safe: main thread only.
 ##
 ## States and transitions (the only ones):
@@ -11,7 +14,7 @@
 ## | AT_EYES | LENT | a borrow granted (level Staged, no lease held after settling) |
 ## | RETURNING | LENT | a borrow granted; it starts from the shown pose, the return is dropped |
 ## | LENT | RETURNING | `give_back`; the lease's mode left or closed (`_on_mode_changed`, settled by `borrow` or `step_view`); `step_view` finding the level Running |
-## | RETURNING | AT_EYES | the return's share reaches 1 on the stage clock; `placed()` |
+## | RETURNING | AT_EYES | the return's share reaches 1 on the stage clock; `placed()`; `returned()` |
 ## | any | AT_EYES | `reset()` (no lease) |
 ##
 ## Example:
@@ -27,6 +30,8 @@ const _TAG: StringName = &"view"
 ## A return within this of `view_return_time` is done (a numerical floor for summed stage steps,
 ## seconds; fixed in code as Movement's `LOST_SPEED_MIN` is).
 const RETURN_DONE_SLACK: float = 0.000001
+## A return fade within this of its length is done (the same floor, seconds).
+const FADE_DONE_SLACK: float = 0.000001
 
 enum _State { AT_EYES, LENT, RETURNING }
 
@@ -51,6 +56,11 @@ var _holder: StringName = &""
 # Modes recorded as left or closed since the last settling (ruling 31).
 var _ended_modes: Array[StringName] = []
 var _lending: PartyViewLending
+# The return fade (story 013b): running, its length, its time on the stage clock, its frame.
+var _fading: bool = false
+var _fade_length: float = 0.0
+var _fade_time: float = 0.0
+var _fade_frame: int = -1
 
 
 ## `knobs` the sealed view knobs; `clocks` this frame's `ClockView`, read by `borrow` to settle
@@ -84,16 +94,31 @@ func set_eyes(feet: Vector3, yaw: float, pitch: float, lift: float, looked: bool
 		_facing_dropped = true
 
 
-## Movement, when the party is placed (rule 18): a return ends at once, At the eyes.
+## Movement, when the party is placed (rule 18): a return ends at once, At the eyes. Starts no
+## fade (ADR-0017 Revision 2026-12-14).
 func placed() -> void:
 	if _state == _State.RETURNING:
 		_state = _State.AT_EYES
 
 
-## Movement's second step, last in `f4_stage`: settles, advances the return on the stage clock
-## (none in the frame it started), and computes the shown pose. Emits and defers nothing.
+## Movement, when the party is returned to safe ground (rule 17): a view return easing back ends
+## at once, as `placed()` does, and the return fade starts at 1.0 in this frame
+## (`return_fade_amount`), to fall to 0.0 over `fade_time` s (Movement's `return_fade` knob) on the
+## stage clock. A second return while a fade runs starts it again.
+func returned(fade_time: float) -> void:
+	placed()
+	_fading = true
+	_fade_length = fade_time
+	_fade_time = 0.0
+	_fade_frame = _clocks.frame_index()
+
+
+## Movement's second step, last in `f4_stage`: settles, advances the return and the return fade on
+## the stage clock (neither in the frame it started), and computes the shown pose. Emits and defers
+## nothing.
 func step_view(clocks: ClockView) -> void:
 	_settle(clocks.level_in_force(), clocks.frame_index())
+	_step_fade(clocks)
 	if _state != _State.RETURNING:
 		return
 	if clocks.frame_index() != _return_frame:
@@ -123,6 +148,8 @@ func reset() -> void:
 	_ended_modes.clear()
 	_facing_dropped = false
 	_state = _State.AT_EYES
+	_fading = false
+	_fade_time = 0.0
 
 
 ## Writes the eye pose into `out`: never borrowed, never kicked. Allocates nothing.
@@ -159,6 +186,16 @@ func fov_deg() -> float:
 	return float(_options.view_fov)
 
 
+## AC-19: 1.0 in the frame of a return to safe ground, then `1 - t / return_fade` with `t` the
+## stage time since that frame, 0.0 from `return_fade` on, after a placing only, or with no return.
+func return_fade_amount() -> float:
+	if not _fading:
+		return 0.0
+	if _fade_time <= 0.0:
+		return 1.0
+	return clampf(1.0 - _fade_time / _fade_length, 0.0, 1.0)
+
+
 # ADR-0017 D3: settles, then judges. A lease starts at the shown pose.
 func _borrow(mode_id: StringName, borrower: StringName, out_holder: Array[StringName]) -> ViewLease:
 	out_holder.clear()
@@ -186,6 +223,17 @@ func _settle(level: ClockView.Level, frame: int) -> void:
 	if _lease != null and (_ended_modes.has(_lease.mode_id()) or level == ClockView.Level.RUNNING):
 		_end_lease(frame)
 	_ended_modes.clear()
+
+
+# The fade's time on the stage clock, none in the frame of the return; cleared at its length (at
+# a length of 0, in the first frame after the return, held or not).
+func _step_fade(clocks: ClockView) -> void:
+	if not _fading or clocks.frame_index() == _fade_frame:
+		return
+	_fade_time += clocks.stage_step()
+	if _fade_time >= _fade_length - FADE_DONE_SLACK:
+		_fading = false
+		_fade_time = 0.0
 
 
 func _end_lease(frame: int) -> void:

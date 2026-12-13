@@ -24,3 +24,11 @@ extends EyePoseSource
 ## The picture's height in degrees: the handed `view_fov`. Before any options: -1.0, with one
 ## fault, on the first call only.
 @abstract func fov_deg() -> float
+
+
+## AC-19, rule 17 (ADR-0017 Revision 2026-12-14): how far the picture is still the region's
+## far-haze colour after a return to safe ground: 1.0 on the frame of the return, falling linearly
+## to 0.0 over `return_fade` (s) on the stage clock, then cleared to 0.0; 0.0 when there was no
+## return; at `return_fade` 0, 1.0 for that one frame only. A placing gives no fade. Movement hands
+## it; the render bridge draws it.
+@abstract func return_fade_amount() -> float
