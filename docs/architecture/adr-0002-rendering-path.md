@@ -86,7 +86,8 @@ shadow still fades with haze in the second form (light spike, `l1`; shadow spike
 - A real figure, skinned and animated. Every figure measured was a capsule or a plain shape.
 - A figure's light, form term, grown shadow copy, skirt and foot patch are ADR-0014's, measured
   on llvmpipe only (`prototypes/figure-route-spike/README.md`; `prototypes/adr-probes/adr-0014/`);
-  `mover_feet` at 16 by 4 is not measured (16 by 2 was).
+  `mover_feet` at 16 by 4, updated each frame, is asserted, not measured (16 by 2 was: shadow
+  spike, S5; condition B, item 5).
 - Anything on ADR-0013's reference class: no machine of it has run anything.
 - The cut-off of a light's pool at the far door of a joined room (Decision 12): the joined spike
   had no room beyond the joined one.
@@ -109,7 +110,9 @@ shadow still fades with haze in the second form (light spike, `l1`; shadow spike
 
 Probed 2026-12-13 in 4.7.2 (`prototypes/adr-probes/adr-0002/probe-0002b/`): the defaults
 `rendering/renderer/rendering_method` `forward_plus`, `.mobile` `mobile`, `.web`
-`gl_compatibility`; `max_lights_per_object` 8; `max_renderable_lights` 32.
+`gl_compatibility`; `max_lights_per_object` 8; `max_renderable_lights` 32. It reads defaults
+only; that the two keys set to `gl_compatibility` give that method is the acceptance story's to
+check.
 
 ## Decision Makers
 
@@ -149,7 +152,7 @@ to look the same.
 | **Knowledge Risk** | HIGH (4.7 is past the model's knowledge; see `VERSION.md`) |
 | **References Consulted** | `docs/engine-reference/godot/VERSION.md`, `modules/rendering.md`, `breaking-changes.md`, `current-best-practices.md` |
 | **Post-Cutoff APIs Used** | The shader language's `CURRENT_RENDERER`, `RENDERER_COMPATIBILITY`, `RENDERER_MOBILE` and `RENDERER_FORWARD_PLUS`, as tests for the shader preprocessor (`#if`). The pinned reference does not cover them: NOT SOURCEABLE from `docs/engine-reference/**`. They were measured in 4.7.2 (shadow spike, finding 4). Also measured and not in the reference: `ATTENUATION` in a spatial shader's `light()` function carrying a directional light's shadow under all three renderers, and an omni light's fall-off (light spike, `probe`); `LIGHT_IS_DIRECTIONAL` under all three; `LIGHT_COLOR` as the light's colour through the sRGB curve times energy times PI; how each renderer takes a shader's colour, and Compatibility's own conversion of `ALBEDO` into light (a cubic, light spike, L1); `CUSTOM0` through a varying; `global uniform` with `RenderingServer.global_shader_parameter_add` and `global_shader_parameter_set`, a global `sampler2D` added that way, and that a global uniform array does not compile (shadow spike, `arrays`); `light_cull_mask` against a mesh's layers; `rendering/limits/opengl/max_lights_per_object`; `RenderingServer.directional_shadow_atlas_set_size` and `directional_soft_shadow_filter_set_quality` at run time; `render_mode vertex_lighting` skipping `light()`; `max_lights_per_object` 9 through `override.cfg`, which draws nine lights a mesh (joined spike, M2); `instance uniform` in a spatial shader under Compatibility, at most 16 a shader and 255 instances a scene on llvmpipe (joined spike, M5), and that the engine sorts blended surfaces by the distance from the eye's position to each one's centre (joined spike, M3) |
-| **Verification Required** | (1) frame time of the gorge, and later of a loaded region, on a real graphics card under Compatibility, with grounded surfaces shaded and `fx_lights_max` + 1 lights on (seven at the starting figures, eight at most); (2) the same on the owner's machine with the graphics driver Godot picks there, which on Windows may be the maker's own OpenGL driver or a translation layer over Direct3D 11 (from memory of earlier 4.x versions, not from the pinned reference); (3) Decision 7 in a real place with a floor above a floor: the width of the band that leaks at a roof's edge against `sun_share_edge`; (4) the mover shadow's edge and its crawl on a real graphics card (measured on llvmpipe only, shadow spike `s1` and `s2`); (5) the shade patch's cost on a real graphics card; (6) smooth haze over a wide sky shows no steps in an 8-bit picture on a real screen; (7) no hitch the first time each material is drawn, after the warm-up, with 0 to 8 lights; (8) the small picture's height when the window is not 16 by 9 or not a multiple of 540 lines; (9) Compatibility's colour cubic, its dark end and its adding of a shadowed light's pass as display values, on a real card's driver; (10) the texture import settings named under Implementation Guidelines, on the first imported texture; (11) that 20 light layers, less those held back (Decision 12), are enough for the largest place; (12) the cost of the sun's shadow pass indoors, on a real card, before Milestone 3 tunes any light (Decision 4) |
+| **Verification Required** | (1) frame time of the gorge, and later of a loaded region, on a real graphics card under Compatibility, with grounded surfaces shaded and `fx_lights_max` + 1 lights on (seven at the starting figures, eight at most); (2) the same on the owner's machine with the graphics driver Godot picks there, which on Windows may be the maker's own OpenGL driver or a translation layer over Direct3D 11 (from memory of earlier 4.x versions, not from the pinned reference); (3) Decision 7 in a real place with a floor above a floor: the width of the band that leaks at a roof's edge against `sun_share_edge`; (4) the mover shadow's edge and its crawl on a real graphics card (measured on llvmpipe only, shadow spike `s1` and `s2`); (5) the shade patch's cost on a real graphics card; (6) smooth haze over a wide sky shows no steps in an 8-bit picture on a real screen; (7) no hitch the first time each material is drawn, after the warm-up, with 0 to 8 lights; (8) the small picture's height when the window is not 16 by 9 or not a multiple of 540 lines; (9) Compatibility's colour cubic, its dark end and its adding of a shadowed light's pass as display values, on a real card's driver; (10) the texture import settings named under Implementation Guidelines, on the first imported texture, and what `rendering/textures/default_filters/use_nearest_mipmap_filter` (default false) does, unverified; (13) a foliage cut-out's outline on smaller mip levels; (11) that 20 light layers, less those held back (Decision 12), are enough for the largest place; (12) the cost of the sun's shadow pass indoors, on a real card, before Milestone 3 tunes any light (Decision 4) |
 
 > **Note**: Knowledge Risk is HIGH. This record must be validated again if the project moves to
 > another engine version.
@@ -424,7 +427,10 @@ What was not known until measured on 2026-12-12:
    across casts. The rule is for whole movers, not for parts of a creature: a creature's spear
    casts with the creature. Only casting figures (creatures, townspeople) are listed for the
    shade patch and the skirt (Decision 7; ADR-0014 Decision 9); a shot, a thrown thing and a
-   mover part get the engine's shadow alone, so R80 draws nothing under a shot. The party has
+   mover part get the engine's shadow alone, so R80 draws nothing under a shot. This is a change
+   from the third form, where any casting mover could be listed: the 16 slots and the
+   feet-sized ellipse are figures' (ADR-0014 Decision 9), so a casting place part or thrown
+   thing in shade has no patch. A part that must look grounded in shade is made baked-style. The party has
    no body in the picture and casts nothing unless 4 Period rendering's document decides otherwise. A part of a
    place that moves (ADR-0001's lift, gate or wall that opens) is one of two things and never
    both: *baked*, when it shades the bake, casts no engine shadow and leaves its baked shade
@@ -469,10 +475,8 @@ What was not known until measured on 2026-12-12:
    }
    ```
 
-   `to_light()` is the conversion the light spike measured (`ground_light.gdshaderinc`). The
-   `fragment()` lines are the shared function's work, written as comments; the joined spike
-   wrote them as code from these lines (its `shaders/env_ground_light.gdshaderinc`), and the
-   include hands its results back in `out` arguments.
+   `to_light()` is the conversion the light spike measured; the joined spike wrote the comment
+   lines as code (its `shaders/env_ground_light.gdshaderinc`).
 
    **What the function does.** The sun's call lays the shadow, the skirt and the patch on the lit
    share of the colour, `v_lit`, which already carries `(1 - h)`; the haze share, `v_base`, is
@@ -489,8 +493,10 @@ What was not known until measured on 2026-12-12:
    **Never darker than the shadow tone.** `cut` is at most `s` (the skirt's strength is at most
    0.7) and `v_patch` at most `1 - s`, so the product of the two factors is at least
    (1 − a s)(1 − a (1 − s)) = `shadow_keep` + a² s (1 − s), with a = 1 − `shadow_keep`: never
-   below `shadow_keep`, which it reaches only at s = 0 or 1. A mover, its skirt and its patch together never darken a
-   point past the shadow tone.
+   below `shadow_keep`, which it reaches only at s = 0 or 1. A mover, its skirt and its patch
+   together never take a point below `shadow_keep` of the light it has without them; under
+   cover (s = 0) that is `shadow_keep` of the baked shade, darker than the baked shadow on
+   purpose (ADR-0014 Decisions 7 and 9).
 
    - `shadow_keep` is the place's shadow tone: three numbers from 0 to 1 (so a shadow may be
      cooler than the ground), a share of light, read from the manifest and set as a global
@@ -537,7 +543,7 @@ What was not known until measured on 2026-12-12:
      so the engine's true-shaped shadow stays the core. `shadow_skirt` in the render data turns
      it off for every kind.
    - **The list.** Both come from `mover_feet`, a 16 by 4 float texture held as a global sampler
-     (a global uniform array does not compile under Compatibility), for the 16 casting figures
+     (a global uniform array does not compile under Compatibility: shadow spike, `arrays`), for the 16 casting figures
      nearest the eye, with hysteresis and fades so nothing switches in one frame (ADR-0014
      Decision 9). Rows 0 and 1: the patch; rows 2 and 3: the skirt (Key Interfaces). The sizes
      and strengths per kind are ADR-0014's (`figures_kinds.json`). The price is up to 64 texel
@@ -642,8 +648,9 @@ What was not known until measured on 2026-12-12:
      draw count), and a debug build warns, naming the caller. The cap may be far lower on a real
      card (OpenGL 3.3's 16 KB uniform-block floor would give about 64, from memory, not
      measured); ADR-0013's S5 measures it and `instance_uniform_max` follows. ADR-0013 Decision 5
-     shares the 200 out: creature figures 48, travelling parts 16, cards with a fade 96, 40
-     spare (Performance Implications).
+     shares the 200 out: creature figures 24 (one instance a figure; the shadow copy holds none,
+     ADR-0014 Decision 5), travelling parts 16, cards with a fade 96, 64 spare (Performance
+     Implications).
    - It passes when: a mover on an upper floor or a bridge changes 0 pixels on a surface below
      whose `s` is 0; a mover's sun shadow on ground in full baked shade changes 0 pixels; on open
      ground, with no haze, a broad caster's full shadow leaves `shadow_keep` of the light, within
@@ -1151,8 +1158,8 @@ Light and shadow
   renderers). Two or more splits must not be used.
 - Do not count on `shadow_blur` or `shadow_bias` to change the edge under Compatibility: they
   do nothing there. They do act under Mobile and Forward+.
-- `shadow_keep` must never be typed into a scene or a knob: it comes from the manifest, derived
-  by the bake (Decision 7). Nothing may darken a point past it (the patch and skirt included).
+- `shadow_keep` must never be typed into a scene or a knob, unless ADR-0001 refuses asks row
+  12: it comes from the manifest, derived by the bake (Decision 7). Nothing may darken a point past it (the patch and skirt included).
 - The world camera must be a perspective camera. An orthographic view that needs the sun's
   shadow (a map picture, a test) must be checked first: the shadow came out striped under one.
 - The shade patch's loop is the one place a shader may read a texture inside a loop. It must
@@ -1210,14 +1217,21 @@ Textures
 
 - A production texture is an imported file, not an image loaded by script as the look test did.
   Its import must be set on purpose and checked on the first one (Verification Required, 10):
-  mipmaps generated (`mipmaps/generate` on: the art bible's linear filtering with mipmaps needs
-  the chain, and without it far tiles sparkle at 540 lines); kept without loss and not block-compressed until a measurement says
+  for WORLD textures, mipmaps generated (`mipmaps/generate` on: the art bible's; minification
+  without mipmaps aliases, not measured here); interface pictures keep the art bible's rule (no
+  mipmap rule, canvas filter set explicitly); kept without loss and not block-compressed until a measurement says
   compression leaves the look alone; the editor's change of compression on first use in 3D
   (`detect_3d/compress_to`) switched off; `process/fix_alpha_border` on for cut-outs. The
   setting names are from the art bible's reading of the engine's own class list; what each does
   is not verified.
-- Filtering is chosen in the shader (`filter_linear_mipmap` for tiles; each card as its look
-  test shader has it), never left to a default.
+- Filtering is chosen in the shader, never left to a default: `filter_linear_mipmap` for world
+  tiles; each card as its look test shader has it (not an art ruling). Unsettled: the figure
+  sheets' filter (66 filtered tones against a 16-tone limit), which waits on Milestone 1's
+  creature look test; whether a thresholded cut-out (a foliage crown) thins on smaller mip
+  levels, judged on the first imported cut-out (Criterion 11). Grit is judged on the finished
+  tile, not its mip levels.
+- Mipmaps add a third to texture memory (256 px: 256 to 341 KiB); 2,000 such textures, about
+  666 MiB, fit ADR-0013's 2,048 MB ceiling.
 - A texture or a bake meant for a dark place must be judged in the engine under Compatibility,
   never in the paint program (Decision 2, the dark end).
 
@@ -1559,10 +1573,9 @@ Housekeeping
 - **Budgets** (ADR-0013 Decision 5, taken as proposals until its benchmark runs on the class):
   rendering 10.0 ms of the main thread and 14 ms of GPU a frame at 60; at most 1,000 draw calls
   and 300,000 primitives a frame in a place's worst view, the shadowed sun's pass counted
-  separately; the game under 2,048 MB. `instance_uniform_max` 200 is shared out as creature
-  figures 48, travelling parts 16, cards with a fade 96 and 40 spare: 200, under the 255
-  measured on the container's driver. A figure holds one instance (its shadow copy none), so 24
-  awake creatures use 24 of their 48. If S5 finds the class's cap below 64, instance uniforms
+  separately; the game under 2,048 MB. `instance_uniform_max` 200 is shared out as figures 24
+  (one instance a figure), travelling parts 16, cards with a fade 96: 136 used, 64 spare, under
+  the 255 measured on llvmpipe (joined spike, M5 (5); not in the engine reference). If S5 finds the class's cap below 64, instance uniforms
   are still kept while it covers the figures and parts (40); below that `instance_uniform_max`
   is 0 and every mover and card takes the duplicated material (measured exact, the same draw
   count, M3 (d)), at a material each. The benchmark flags any method but `gl_compatibility`.
@@ -1630,11 +1643,13 @@ one that says why.
   4. nine lights on one mesh with `max_lights_per_object` 8 (one is left out) and with the game's
      count held to 8 (none is) (Criterion 13);
   5. the costs, which only a real card can tell: Verification Required 1 with eight lights on;
-     Criterion 16 (a), the shade patch on and off; Verification Required 12, the sun's shadow
-     pass indoors;
+     Criterion 16 (a), the shade patch and the skirt each on and off, with `mover_feet` at 16 by
+     4 written every frame through `ImageTexture.update`; Verification Required 12, the sun's
+     shadow pass indoors;
   6. the cap on instances carrying instance uniforms under Compatibility, on the reference
      class (255 on llvmpipe, joined spike M5 (5)), by ADR-0013's S5; if it is lower than 200,
-     `instance_uniform_max` follows it.
+     `instance_uniform_max` follows it;
+  7. Criterion 25, in sun and under the torch, with the production include.
 
 What has and has not been measured is listed once, in Last Verified.
 
@@ -1677,7 +1692,8 @@ What has and has not been measured is listed once, in Last Verified.
 10. **Steps in the sky.** With the first build the owner is asked whether the sky or the haze
     shows steps on their screen. The answer is written into Last Verified.
 11. **Textures.** The first imported tile and the first imported cut-out are drawn beside the
-    look test's script-loaded ones: a mean difference under 1 in 255.
+    look test's script-loaded ones: a mean difference under 1 in 255; a far foliage crown keeps
+    its outline, judged by `art-director`.
 12. **A light's strength.** A light of energy 1 (`light_strength` 1.0), white, range 10, 1 m
     straight over a 0.5 grey floor with no bake shows that floor at 127 in 255, within 2, under
     Compatibility; with colour (1, 0.86, 0.68), 127, 108, 84 within 2. Measured on llvmpipe
@@ -1755,33 +1771,29 @@ What has and has not been measured is listed once, in Last Verified.
     pixels. (b) A fixture that must fail: 19 rooms 2 m across in a block of 5 by 4 (one place
     empty), with R = 10 m and S = 0.5 m, so every pair is within R + S (7.2 m at most): the bake reports 19 and fails the place.
     Worked out, not run.
-25. **Never past the shadow tone.** In sun at `s` 0.5 and at 1, a figure with its skirt at
-    strength 0.7 and its patch at 1.0: no ground pixel keeps less than `shadow_keep` of its
-    light, within 1 in 255 (Decision 7's bound). A headless test of the light function's two
-    factors over s from 0 to 1 in steps of 0.05, in `tests/unit/render/`. Not run.
+25. **Never past the shadow tone.** Rendered with the production include under Compatibility:
+    at s 0, 0.5 and 1, and at s 0 under the torch, a figure with its skirt at strength 0.7 and
+    its patch at 1.0. Each ground pixel's light, taken back through `to_light()` from the frame
+    with the figure and the frame without it, keeps at least `shadow_keep` of it, within 1 in
+    255. A shader whose factor is changed to `mix(1, shadow_keep, cut + v_patch)` must fail this
+    test (the fixture that proves it can fail). Not run.
 
 ## Review record
 
 The reviews themselves hold each finding; this says what each round changed.
 
 - **First form**, 2026-12-12. `technical-director`: sound with changes (five blocking, twelve
-  advisory); `godot-shader-specialist` measured it (the table under Last Verified). Answered:
-  Decision 7's formula, channel and pass test; the asks of ADR-0001; every shader plain or
-  grounded; rules for blended surfaces, cut-outs, haze, sky, distance, shadows and textures;
-  criteria that can fail. The owner's rulings then overruled its Decision 4, "No light the party
-  carries" and its thin shadow edge.
-- **Second form**, 2026-12-12, on the dynamic light and soft shadow spikes: every item their
-  reports list "Against ADR-0002" answered (Decisions 2, 3, 4, 5, 7, 12). `technical-director`:
-  concerns (six blocking, ten advisory).
+  advisory); `godot-shader-specialist` measured it (Last Verified). The owner's rulings then
+  overruled its Decision 4, "No light the party carries" and its thin shadow edge.
+- **Second form**, 2026-12-12, on the dynamic light and soft shadow spikes, answering their
+  "Against ADR-0002" items. `technical-director`: concerns (six blocking, ten advisory).
 - **Third form**, 2026-12-12, on the joined look spike (M1 to M4): the light count rule with the
   game's count its only guard, 8 m pieces dropped; the production function run and the haze
   figures corrected; `to_light()` kept for the sun's split; fight cards; rooms, masks and
   layers; two acceptance conditions. `technical-director`: concerns (N1, N2 blocking, N3 to N9),
   closed in a second pass judged READY.
-- **Haze by room**, 2026-12-12, on M5: the colour per vertex in `CUSTOM0.gba`, movers and cards
-  on an instance uniform under `instance_uniform_max`; the fade formula, cut rule and
-  `haze_fade_edge` 0.7 m by the triangle bound; RGBA float; travelling parts (M5-1 to M5-6;
-  last look READY, L1 to L4).
+- **Haze by room**, 2026-12-12, on M5: the colour per vertex, movers and cards on an instance
+  uniform; the fade formula, cuts and `haze_fade_edge` (M5-1 to M5-6; last look READY).
 - **Asks of the architecture and of ADR-0001's fourth form**, 2026-12-12: the render data as
   JSON; no shader `TIME`; Depends On "None"; the sharing rule (i) to (iii) with
   `room_box_slack`, worked on a street (4 layers against 21); the open air resolved last;
@@ -1797,6 +1809,12 @@ The reviews themselves hold each finding; this says what each round changed.
   `shadow_skirt` knob. ADR-0001: the haze globals' names, `HAZE_FROM_INSTANCE`, asks rows 12
   and 13. Also: the renderer keys in the Migration Plan, mipmaps on, the Review record and the
   asks table shortened. Not yet reviewed.
+- **Technical director's diff check**, 2026-12-13: CONCERNS, 2 blocking. Condition B item 5
+  widened to the skirt and the 16 by 4 upload, item 7 added (Criterion 25); Decision 7's bound
+  worded as a share of the point's own light and Criterion 25 rendered, with a fixture that must
+  fail; Decision 6 states the patch is figures' only; one instance a figure (24, 64 spare);
+  engine claims marked; the `shadow_keep` guideline yields if row 12 is refused; row 13 stays a
+  warning (`haze_fade_edge` is one global figure). The art director's texture notes taken.
 
 ## Related
 
