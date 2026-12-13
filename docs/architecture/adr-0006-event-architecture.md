@@ -132,7 +132,7 @@ its owner keeps them, because emission is synchronous (P1a).
 
 - On the **narrowest base its listeners are typed on** (§ 16 principle 10): `ModeRequests`,
   `PartyStats`, `HeroHandsView`, `StrikeSink`, `ConditionsView`, `RosterView`, `CreaturesView`,
-  `PartyBodyView`, and `Deferrer` for `overflowed`. The owner inherits and emits them (P1f); the
+  `PartyBodyView`, `InputActions`, and `Deferrer` for `overflowed`. The owner inherits and emits them (P1f); the
   base's fake emits the same. A signal no narrow reader needs stays on the concrete owner.
 - **Past-tense names, unique** across bases a module may hold together (Hero actions' `act_began`,
   Creature behaviour's `tell_began`).
@@ -151,7 +151,7 @@ its owner keeps them, because emission is synchronous (P1a).
   Decision 4. No code in `src/` outside `src/app/` calls `.connect(` on a game signal (CI grep;
   the kit's own folder exempt, ADR-0011).
 - **Game flow connects nothing either**: App wires `Deferrer.overflowed` to
-  `GameFlow.on_deferrer_overflowed()` in `wire_game_flow` (ADR-0004 Key Interfaces).
+  `GameFlow._on_overflowed()` in `wire_game_flow` (ADR-0004 Key Interfaces).
 - **No flags**: `signal.connect(handler)`. `CONNECT_` must not appear in `src/` (CI grep).
 - **Handlers are named methods** `_on_<signal>`; never a lambda. One connection per signal and
   handler (P1h: a second is an engine error, which fails the run).
@@ -179,9 +179,9 @@ Godot 4.7.2 calls listeners in connection order, stably (P1a). The reference doe
 `wire_<module>` calls, the frame order of each module's first step, play before presentation:
 
 1 Game flow, 2 Input, 3 Hero actions, 4 Creature behaviour, 5 Conditions, 6 Movement, 7 Hits,
-8 Heroes and party, 9 the roster, 10 World structure, 11 Save and load, 12 App's data report notice
-(debug builds only, ADR-0007); 13 the kit, 14 HUD, 15 Combat presentation, 16 Sound, 17 the render
-bridge.
+8 Heroes and party, 9 the roster, 10 World structure, 11 Save and load, 12 Settings (no frame step; placed with Save and load, the other store), 13 App's
+data report notice (debug builds only, ADR-0007); 14 the kit, 15 HUD, 16 Combat presentation,
+17 Sound, 18 the render bridge.
 
 Inside one `wire_<module>`, wires follow the order the owner's signals are declared. The
 catalogue's listener column (Appendix) is written in this order everywhere. It decides only the
@@ -319,11 +319,11 @@ into every holder. § 7.3's nine rules, decided where § 7.3 leaves room (P4 ran
 
 | # | Rule | Decided here |
 |---|---|---|
-| 1 | One `Deferrer`; each holder's `_deferrer` is `FrameLoop.deferrer()` | Holders: Game flow, Input, Heroes and party, Movement, Hero actions, Hits, Conditions, Creature behaviour, the roster, World structure, Save and load, and `src/app/data_report_notice.gd` (ADR-0007: its handler sets `_posted` and defers `_post_report`, which Decision 5 allows; the answer calls the kit's `Notices.post`, a command, as answers may). Presentation never |
+| 1 | One `Deferrer`; each holder's `_deferrer` is `FrameLoop.deferrer()` | Holders: Game flow, Heroes and party, Movement, Hero actions, Hits, Conditions, Creature behaviour, the roster, World structure, Save and load, and `src/app/data_report_notice.gd` (ADR-0007: its handler sets `_posted` and defers `_post_report`, which Decision 5 allows; the answer calls the kit's `Notices.post`, a command, as answers may). Presentation never |
 | 2 | `defer` always queues; named methods only | Refused, one fault, nothing queued: `is_null()`, empty `get_method()`, or one beginning with `<` (a lambda, bound or not: P4, P8). A named method's `bind()` is allowed. The fault names the target's script path or class and the method |
 | 3 | Only `FrameLoop` drains, at ADR-0004's points | CI grep in `src/` only: `.drain(` and `.enter_phase(` outside `src/core/frame/`. Tests may drain a `Deferrer` they built |
 | 4 | FIFO; calls queued during a drain join it | One loop by index over the growing queue, then clear. `drain()` during a drain: one fault, returns |
-| 5 | More than `deferred_calls_max` (data, 1,000) calls in one drain | **One path in every build, no build flag.** The drain stops, **drops the rest** (a departure from § 7.3, which says only "stops"), logs a fault (which fails any test, through the test logger) and emits `overflowed(last_method: StringName, dropped: int)`. `GameFlow.on_deferrer_overflowed()` only records; its next F0 treats it as a failed leave task (ADR-0004 Decision 4). The rest of that frame, to F6, runs on the state as it is; that is accepted for one frame |
+| 5 | More than `deferred_calls_max` (data, 1,000) calls in one drain | **One path in every build, no build flag.** The drain stops, **drops the rest** (a departure from § 7.3, which says only "stops"), logs a fault (which fails any test, through the test logger) and emits `overflowed(last_method: StringName, dropped: int)`. `GameFlow._on_overflowed()` only records; its next F0 treats it as a failed leave task (ADR-0004 Decision 4). The rest of that frame, to F6, runs on the state as it is; that is accepted for one frame |
 | 6 | A call whose target was freed is skipped and logged | Targets are modules App holds, so in play this is a bug: logged as a fault. A bearer gone before the drain is the bearer rule's, not this one's (Decision 5) |
 | 7 | Queue empty at the start of `f6_present`; `defer` in `f6_present` or `f7_between` is a fault | `enter_phase` takes a name in `FrameLoop.PHASES` or `&"boot"` (before frame 1); any other is one fault. A non-empty queue at `f6_present` is one fault |
 | 8 | An answer never runs inside an emission | Per owner, with `is_announcing()` |
@@ -377,7 +377,9 @@ check before any emit is in `app_wiring_test.gd`, prototyped as P7:
    untyped object.
 4. The catalogue rows (Appendix) and the wires must match one to one, in the wiring order. Each row
    carries a build marker, `all` or `debug`: in a debug build every row must be wired; in a release
-   build the `debug` rows must not be.
+   build the `debug` rows must not be. A signal with listeners of both builds has one row per
+   build; the wiring-order check merges a signal's rows across the build column before comparing
+   the order.
 
 ### Decision 11: owners' orders, interleavings and directed tells
 
@@ -417,8 +419,13 @@ path for both an immediate strike and a shot resolved in `w4_shots`, made after 
 a push to Movement or Creature behaviour, recorded for `w4_bodies` (ADR-0010); a letter board opened
 or closed, from the kit to Input in `f2_input` (ADR-0009, ADR-0011).
 
-**Announcements owned by later records**: Input's focus, controller and device signals (ADR-0009);
-`sound_requested` on `SoundRequests`, emitted in `f6_present`, recording listeners only (ADR-0012);
+**Input** (ADR-0009 Decision 3 step 6): `InputSystem.read_input` in `f2_input` emits, in this
+order, `context_changed`, `focus_lost`, `focus_regained`, `controller_lost`, `controller_returned`,
+`system_menu_pressed`, `input_arrived_after_loss`, `device_changed`, `capture_ended`,
+`bindings_changed`. Input itself only records (`_on_top_changed` keeps `top.context`) and holds no
+`Deferrer`.
+
+**Announcements owned by later records**: `sound_requested` on `SoundRequests`, emitted in `f6_present`, recording listeners only (ADR-0012);
 World structure's `area_left`, `area_entered` (ADR-0008); Rest shrines' "the party has rested"
 (Conditions rule 19; system 15, not designed: Conditions will defer its ends, Heroes and party
 likely too); Creature population's (47) and Onboarding's (41) listening.
@@ -426,7 +433,7 @@ likely too); Creature population's (47) and Onboarding's (41) listening.
 ### Architecture Diagram
 
 ```
-Boot stage 11      Wiring.wire_<module>() x 16, wiring order, no flags; app_wiring_test checks
+Boot stage 11      Wiring.wire_<module>(), one per module, wiring order, no flags; app_wiring_test checks
 In a step (phase P):
   owner A: state final -> [burst: _announcing; emit...; clear] -> calls owner B (between bursts)
      listener (wiring order): record | defer(named)     never: command, request, emit, await
@@ -446,7 +453,7 @@ f7_between         save; modules only record; last, App.close_if_asked (teardown
 ## Holds answers to announcements until FrameLoop drains them (ADR-0006 Decision 8).
 class_name Deferrer extends RefCounted
 ## Every build: a drain hit deferred_calls_max and dropped the rest. App wires it to
-## GameFlow.on_deferrer_overflowed() (wire_game_flow), which records it.
+## GameFlow._on_overflowed() (wire_game_flow), which records it.
 signal overflowed(last_method: StringName, dropped: int)
 ## deferred_calls_max comes from data (1,000); logger receives faults and skips. No build flag.
 func _init(deferred_calls_max: int, logger: Log) -> void
@@ -654,7 +661,8 @@ Integration tests (in the tree, `tests/run.sh`):
 
 9. `app_wiring_test.gd` after Boot: (a) three recording listeners run in connection order; (b) every
    signal's `get_connections()` follows the wiring order; (c) Decision 10's checks 1 to 4 against the
-   catalogue, reading each row's build marker; (d) every holder's `_deferrer` `is_same` as `frame_loop.deferrer()`, no presentation
+   catalogue, reading each row's build marker and merging a signal's rows across it before the
+   order is compared; (d) every holder's `_deferrer` `is_same` as `frame_loop.deferrer()`, no presentation
    module has one; (e) the defer graph is acyclic but for the
    one self-edge `asker_told -> asker_told`, exempt by name (Decision 8); (f) after `teardown()` of every module no
    connection remains.
@@ -678,7 +686,7 @@ Integration tests (in the tree, `tests/run.sh`):
 17. Re-ask bound: two askers at different priorities each re-ask on `displaced` from their
     `asker_told` answers in one frame; the drain ends under the cap, one `displaced` is told, and the
     lower re-ask is refused in its `RequestAnswer`.
-18. `overflowed`: a planted cycle hits the cap; one fault, `GameFlow.on_deferrer_overflowed()`
+18. `overflowed`: a planted cycle hits the cap; one fault, `GameFlow._on_overflowed()`
     records, and the next F0 takes the failed-leave-task path. Unit, in the roster's story:
     `roster_bearer_id_test.gd` (Decision 5's invariant).
 
@@ -712,6 +720,16 @@ ModeRequests | top_changed(top: TopState) | f0_modes | Input R, kit R, HUD R | a
 ModeRequests | top_changed(top: TopState) | f0_modes | data report notice D | debug
 ModeRequests | asker_told(asker: ModeAsker, mode_id: StringName, event: StringName) | f0_modes, any request | every asking module D (filtered by is_same) | all
 ModeRequests | closing_began() | f0_modes, f2_input | Save and load D | all
+InputActions | context_changed(context: StringName) | f2_input | kit R, HUD R | all
+InputActions | focus_lost() | f2_input | Game flow D | all
+InputActions | focus_regained() | f2_input | Game flow D | all
+InputActions | controller_lost() | f2_input | Game flow D | all
+InputActions | controller_returned() | f2_input | Game flow R | all
+InputActions | system_menu_pressed() | f2_input | Game flow D | all
+InputActions | input_arrived_after_loss() | f2_input | Game flow D, kit R | all
+InputActions | device_changed(device: InputCode.DeviceKind) | f2_input | kit R, HUD R | all
+InputActions | capture_ended(state: CaptureState) | f2_input | kit R | all
+InputActions | bindings_changed() | f2_input | Settings R | all
 PartyStats | attribute_raised(slot: int, attribute: StringName, old: int, new: int, reason: StringName) | any step, answer | HUD R | all
 PartyStats | stat_changed(bearer: BearerId, stat_name: StringName, old: float, new: float) | any step, answer | HUD R | all
 PartyStats | health_changed(slot: int, old: int, new: int, applied: int, reason: StringName) | any step, answer | HUD R | all
@@ -763,22 +781,27 @@ PartyBodyView | landed(height: float, speed: float) | w4_bodies | Creature behav
 PartyBodyView | returned(cause: StringName) | w4_bodies | Hits R, Combat presentation R | all
 PartyBodyView | placed() | w4_bodies, f0_modes | Combat presentation R | all
 PartyBodyView | pressed_through(creature: BearerId) | w4_bodies | Creature behaviour R, Combat presentation R | all
-Deferrer | overflowed(last_method: StringName, dropped: int) | any drain | Game flow R (on_deferrer_overflowed) | all
+Deferrer | overflowed(last_method: StringName, dropped: int) | any drain | Game flow R (_on_overflowed) | all
 ```
 
 The defer graph: for each D listener, the signals its answer may emit (all of them by bursts of its
 own owner, or of an owner it commands). Every signal on the right has only R listeners except
 `mark_lost`, whose answers emit only R-only signals, and `asker_told`, whose one self-edge is exempt
 by name and bounded by request priority (Decision 8): apart from it the graph is acyclic, at most
-three deep. Input only records (ADR-0009); its rows are added when ADR-0009's list is final.
+three deep. Game flow's answers to Input's signals request, so they emit only `asker_told`.
 
 ```
 # listener | heard | signals the answer may emit
 data report notice | top_changed | asker_told (disconnects itself; Notices.post requests a mode)
-Save and load | mode_changed | asker_told (its request may displace one)
+Save and load | mode_changed | asker_told (a request)
 Save and load | closing_began | (none: writes in f7_between)
 every asker | asker_told | asker_told (a re-ask; the one exempt self-edge, Decision 8)
 Game flow | party_down | asker_told (the Defeat request may displace one)
+Game flow | focus_lost | asker_told (a request)
+Game flow | focus_regained | asker_told (a request)
+Game flow | controller_lost | asker_told (a request)
+Game flow | system_menu_pressed | asker_told (a request)
+Game flow | input_arrived_after_loss | asker_told (a request)
 Hero actions | hero_down | act_broken, hand_changed, up_changed
 Hero actions | hero_raised | hand_changed, hero_ready, up_changed
 Hero actions | party_ready | hand_changed, hero_ready, up_changed
@@ -808,15 +831,10 @@ closed the same day:
   as data; `PHASES`, bound lambda, view parse, `teardown`.
 - From sibling records: ADR-0007's `data_report_notice.gd` as holder and listener (Decision 3).
 
-Confirming look (TD-ADR: CONCERNS, 2 blocking, 5 advisory), closed 2026-12-13:
-
-- N1 (blocking): `asker_told` added to every requesting answer's row; the self-edge exempt by
-  name, bounded by priority per ADR-0004's Displaced row (`301e998`); Validation 17.
-- N2 (blocking): App wires `overflowed` to `GameFlow.on_deferrer_overflowed()` in
-  `wire_game_flow` (Decision 3, Key Interfaces, Appendix).
-- N3, N4: one overflow path in every build, no build flag; the rest of the frame accepted.
-- N5: the `BearerId` invariant, `roster_bearer_id_test.gd`; asks of the roster's story and § 13.5.
-- N6: a `build` column, read by Decision 10 rule 4 and Validation 9.
-- N7: no temporary path cited; P7 seeds Migration step 2 from `prototypes/adr-probes/adr-0006/`.
-- ADR-0009: Input records `top_changed`, does not hear `level_changed`. ADR-0004 `301e998`:
-  `close_if_asked` the one F7 exception; `vibrate` in F6.
+Confirming look (CONCERNS, 2 blocking, 5 advisory), closed 2026-12-13: N1 `asker_told` on every
+requesting answer, its self-edge exempt and bounded by ADR-0004's Displaced row (Validation 17);
+N2 App wires `overflowed` (Decision 3); N3, N4 one overflow path; N5 the `BearerId` invariant;
+N6 the `build` column; N7 no temporary path, P7 under `prototypes/adr-probes/adr-0006/`.
+ADR-0004 `301e998`: `close_if_asked`, `vibrate`. Diff check (APPROVED): `GameFlow._on_overflowed()`
+(`f3ceb2d`); rows merged across builds. ADR-0009 `aeeebfa`: `InputActions`' ten rows; Input
+records `top_changed`, holds no `Deferrer`; Settings added to the wiring order.
