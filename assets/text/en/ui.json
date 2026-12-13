@@ -1,0 +1,43 @@
+{
+	"schema": 1,
+	"language": "en",
+	"group": "ui",
+	"entries": {
+		"ui.kit_sheet.title": {
+			"words": "Kit sheet: a choice in each of the five states",
+			"note": "Kit sheet, development text only (interface kit story 007)."
+		},
+		"ui.kit_sheet.state_rest": {
+			"words": "Rest",
+			"note": "Kit sheet, development text only (interface kit story 007)."
+		},
+		"ui.kit_sheet.state_focused": {
+			"words": "Focused",
+			"note": "Kit sheet, development text only (interface kit story 007)."
+		},
+		"ui.kit_sheet.state_pressed": {
+			"words": "Pressed",
+			"note": "Kit sheet, development text only (interface kit story 007)."
+		},
+		"ui.kit_sheet.state_unavailable": {
+			"words": "Unavailable",
+			"note": "Kit sheet, development text only (interface kit story 007)."
+		},
+		"ui.kit_sheet.state_unavailable_focused": {
+			"words": "Unavailable, focus",
+			"note": "Kit sheet, development text only (interface kit story 007)."
+		},
+		"ui.kit_sheet.choice": {
+			"words": "Take the north road",
+			"note": "Kit sheet, development text only (interface kit story 007)."
+		},
+		"ui.kit_sheet.label": {
+			"words": "A label: one line that does nothing",
+			"note": "Kit sheet, development text only (interface kit story 007)."
+		},
+		"ui.kit_sheet.reason": {
+			"words": "The north road is shut until the thaw.",
+			"note": "Kit sheet, development text only (interface kit story 007)."
+		}
+	}
+}

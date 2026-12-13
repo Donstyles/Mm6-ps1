@@ -37,6 +37,10 @@ const TEXT_LARGEST: int = 2
 const READING_BODY: float = 10.0
 ## What each text size multiplies the reading body by (ADR-0011 Decision 2 rule 4).
 const TEXT_SIZE_FACTORS: Array[float] = [1.0, 1.5, 2.0]
+## Rule 35's bodies in units (starting figures, design values like `READING_BODY`): the hand face
+## and the title face. Story 013 measures them on the kit sheet.
+const HAND_BODY: float = 17.0
+const TITLE_BODY: float = 25.0
 
 
 ## Formula 1: screen pixels to a unit, `min(w / 640, h / 360)`, not rounded.
@@ -160,3 +164,14 @@ static func window_floor(min_window: Vector2i, usable: Rect2i) -> Vector2i:
 
 static func _size_factor(text_size: int) -> float:
 	return TEXT_SIZE_FACTORS[clampi(text_size, TEXT_STANDARD, TEXT_LARGEST)]
+
+
+## Rule 35: the body in units a voice letters at. The reading face and its small capitals follow
+## the text size (rule 36); the hand and title faces keep their own.
+static func voice_body(voice: StringName, text_size: int) -> float:
+	match voice:
+		&"hand":
+			return HAND_BODY
+		&"title":
+			return TITLE_BODY
+	return reading_body(text_size)

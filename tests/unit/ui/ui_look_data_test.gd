@@ -40,7 +40,7 @@ func test_good_rows_become_sealed_entries_and_a_sealed_knobs_record() -> void:
 	var harness: DataHarness = KitLookRows.load_files(KitLookRows.files())
 
 	assert_eq(harness.report.entries().size(), 0, str(harness.report.as_lines()))
-	assert_eq(_entries(harness).size(), 7)
+	assert_eq(_entries(harness).size(), 9)
 	var focused: KitLookEntry = _entry(harness, &"choice", &"focused")
 	assert_not_null(focused)
 	if focused == null:
@@ -80,7 +80,7 @@ func test_a_usable_line_in_faded_ink_is_refused_and_reported() -> void:
 
 	assert_null(_entry(harness, &"choice", &"focused"), "the row is not added")
 	assert_true(_refused_paths(harness).contains("choice.focused.ink"), _refused_paths(harness))
-	assert_eq(_entries(harness).size(), 6, "the other rows stand")
+	assert_eq(_entries(harness).size(), 8, "the other rows stand")
 
 
 func test_lettering_cut_in_old_brass_is_refused_and_reported() -> void:

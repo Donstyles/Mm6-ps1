@@ -100,3 +100,31 @@ func test_every_material_named_is_imported_with_mipmaps() -> void:
 		var path: String = KitLookEntry.texture_path(id) + ".import"
 		assert_eq(config.load(path), OK, path)
 		assert_eq(config.get_value("params", "mipmaps/generate", false), true, path)
+
+
+# Interface kit story 007 (AC-08): rule 7's shape signs are in the shipped rows, so the five states
+# differ by shape in greyscale and not by ink alone.
+func test_the_shipped_choice_rows_carry_rule_7s_shape_signs() -> void:
+	var look: KitLook = _look(_boot_data())
+	var signs: Dictionary = {
+		KitPiece.Look.REST: [&"none", &"none"],
+		KitPiece.Look.FOCUSED: [&"under", &"left"],
+		KitPiece.Look.PRESSED: [&"under", &"left"],
+		KitPiece.Look.UNAVAILABLE: [&"through", &"none"],
+		KitPiece.Look.UNAVAILABLE_FOCUSED: [&"through", &"left"],
+	}
+	for state: int in signs:
+		var row: KitLookEntry = look.entry(&"choice", state)
+		assert_not_null(row, "a choice row for state %d" % state)
+		if row == null:
+			continue
+		var want: Array = signs[state]
+		assert_eq([row.stroke, row.hand], want, "the signs of state %d" % state)
+		assert_eq(row.stroke_u > 0.0, want[0] != &"none", "a stroke has a width at state %d" % state)
+	var focused: KitLookEntry = look.entry(&"choice", KitPiece.Look.FOCUSED)
+	var pressed: KitLookEntry = look.entry(&"choice", KitPiece.Look.PRESSED)
+	if focused != null and pressed != null:
+		assert_true(pressed.stroke_u > focused.stroke_u, "the pressed stroke is heavy")
+		assert_true(pressed.hand_gap_u < focused.hand_gap_u, "the pressed hand is driven against the words")
+	var hand: KitLookEntry = look.entry(&"brass_hand", KitPiece.Look.REST)
+	assert_true(hand != null and hand.size_u.x > 0.0 and hand.size_u.y > 0.0, "the brass hand has a size")

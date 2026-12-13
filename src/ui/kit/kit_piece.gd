@@ -107,6 +107,7 @@ func set_look(new_look: Look) -> void:
 	if new_look == _look:
 		return
 	_look = new_look
+	_reset_lettering()
 	queue_redraw()
 
 
@@ -116,7 +117,26 @@ func set_unavailable(on: bool, reason_key: StringName = &"") -> void:
 		return
 	_unavailable = on
 	_reason_key = reason_key
+	_reset_lettering()
 	queue_redraw()
+
+
+## The state it is drawn in: the look set, or while unavailable (rule 8) Unavailable, or
+## Unavailable with focus when the look set has focus (an unavailable piece is never drawn Pressed).
+func drawn_look() -> Look:
+	if not _unavailable:
+		return _look
+	if _look == Look.REST or _look == Look.UNAVAILABLE:
+		return Look.UNAVAILABLE
+	return Look.UNAVAILABLE_FOCUSED
+
+
+## Its look row in the drawn state, else its Rest row, else null (no look handed, or no row).
+func entry_now() -> KitLookEntry:
+	if _parts == null or _parts.look == null:
+		return null
+	var row: KitLookEntry = _parts.look.entry(_look_kind(), drawn_look())
+	return row if row != null else _parts.look.entry(_look_kind(), Look.REST)
 
 
 ## True while unavailable.
@@ -145,6 +165,11 @@ func access_fill(state: PieceState) -> void:
 	state.shown = visible
 	state.focusable = takes_focus()
 	state.reason = _text_of(_reason_key) if _unavailable else ""
+
+
+## The kind whose look rows it draws from; its own kind unless a subclass draws another's.
+func _look_kind() -> StringName:
+	return piece_kind()
 
 
 ## Subclasses with lettering reset their text lines here (called by `lay_out`).

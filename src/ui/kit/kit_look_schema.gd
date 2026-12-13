@@ -20,6 +20,10 @@ const VOICES: Array[StringName] = [&"title", &"hand", &"reading", &"small_caps"]
 const INKS: Array[StringName] = [&"ink", &"note_ink", &"madder", &"faded_ink", &"dark_cut"]
 ## The grounds a piece is made of (art bible Section 7).
 const GROUNDS: Array[StringName] = [&"vellum", &"oak", &"bright_brass", &"old_brass", &"iron", &"glass", &"leather"]
+## Rule 7's stroke on a line of words: none, one stroke under the words, or one stroke through them.
+const STROKES: Array[StringName] = [&"none", &"under", &"through"]
+## Where rule 7's brass hand lies beside the piece: none, at the left of its words, or above it.
+const HANDS: Array[StringName] = [&"none", &"left", &"above"]
 ## A row's art is the final art or a stand-in (lead ruling 2026-12-13).
 const NOTES: Array[StringName] = [&"final", &"stand_in"]
 ## Rule 7's lettering table: each ink and the one ground it may be lettered on.
@@ -100,8 +104,16 @@ func _init() -> void:
 	look.list_of(&"shadow_offset_u", RowSpec.new().number(&"o", -8.0, 8.0), 2, 2).optional([0.0, 0.0])
 	look.word(&"voice", VOICES).nullable().means("The face the piece letters in (rule 35).")
 	look.word(&"ink", INKS).nullable().means("The ink the piece letters in (rule 7).")
+	look.word(&"stroke", STROKES).optional(&"none").means("Rule 7's stroke: under the words (focus), through them (unavailable), or none.")
+	look.number(&"stroke_u", 0.0, 8.0).optional(0.0) \
+		.means("The stroke's width in units; on the brass hand, the width of its cut edge.")
+	look.word(&"hand", HANDS).optional(&"none").means("Where rule 7's brass hand lies in this state, or none.")
+	look.number(&"hand_gap_u", 0.0, 16.0).optional(0.0) \
+		.means("Units between the hand's point and the words; small when Pressed drives it against them.")
+	look.list_of(&"size_u", RowSpec.new().number(&"s", 0.0, 64.0), 2, 2).optional([0.0, 0.0]) \
+		.means("A mark's own size in units, width then height (the brass hand).")
 	look.word(&"note", NOTES)
-	look.check_row(_check_lettering)
+	look.check_row(_check_look_row)
 	table_file(&"ui_look", 1, true, look, KitLookEntry.from_row)
 
 	var faces: RowSpec = RowSpec.new().keyed_by([&"voice"])
@@ -140,6 +152,14 @@ func _hold_block_widths(values: Dictionary, out: CheckSink) -> void:
 	if float(values["block_w_min"]) > float(values["block_w_max"]):
 		out.hold("knobs.block_w_min", "at most block_w_max (%s)" % values["block_w_max"], values["block_w_min"], values["block_w_max"])
 		values["block_w_min"] = values["block_w_max"]
+
+
+# Rule 7: a stroke has a width; then the lettering pairs.
+func _check_look_row(row: Dictionary, out: CheckSink) -> void:
+	if StringName(row["stroke"]) != &"none" and float(row["stroke_u"]) <= 0.0:
+		out.refuse_row("%s.%s.stroke_u" % [row["kind"], row["state"]], "a width above 0 for a stroke", row["stroke_u"])
+		return
+	_check_lettering(row, out)
 
 
 # Rule 7 (AC-09): lettering names its voice and ink together, and only in the table's pairs.

@@ -1,0 +1,92 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/screens/kit_sheet/kit_sheet.gd" id="1_sheet"]
+[ext_resource type="Script" path="res://src/ui/kit/kit_plate.gd" id="2_plate"]
+[ext_resource type="Script" path="res://src/ui/kit/kit_label.gd" id="3_label"]
+[ext_resource type="Script" path="res://src/ui/kit/kit_choice.gd" id="4_choice"]
+
+[node name="KitSheet" type="Control"]
+script = ExtResource("1_sheet")
+piece_id = &"kit_sheet"
+
+[node name="Table" type="Control" parent="."]
+script = ExtResource("2_plate")
+look_kind = &"table_top"
+piece_id = &"table"
+
+[node name="Sheet" type="Control" parent="."]
+script = ExtResource("2_plate")
+piece_id = &"sheet"
+place_u = Rect2(40, 20, 560, 320)
+
+[node name="Title" type="Control" parent="Sheet"]
+script = ExtResource("3_label")
+piece_id = &"title"
+place_u = Rect2(20, 12, 500, 20)
+text_key = &"ui.kit_sheet.title"
+
+[node name="StateRest" type="Control" parent="Sheet"]
+script = ExtResource("3_label")
+piece_id = &"state_rest"
+place_u = Rect2(20, 52, 180, 20)
+text_key = &"ui.kit_sheet.state_rest"
+
+[node name="Rest" type="Control" parent="Sheet"]
+script = ExtResource("4_choice")
+piece_id = &"rest"
+place_u = Rect2(230, 52, 300, 20)
+text_key = &"ui.kit_sheet.choice"
+
+[node name="StateFocused" type="Control" parent="Sheet"]
+script = ExtResource("3_label")
+piece_id = &"state_focused"
+place_u = Rect2(20, 88, 180, 20)
+text_key = &"ui.kit_sheet.state_focused"
+
+[node name="Focused" type="Control" parent="Sheet"]
+script = ExtResource("4_choice")
+piece_id = &"focused"
+place_u = Rect2(230, 88, 300, 20)
+text_key = &"ui.kit_sheet.choice"
+
+[node name="StatePressed" type="Control" parent="Sheet"]
+script = ExtResource("3_label")
+piece_id = &"state_pressed"
+place_u = Rect2(20, 124, 180, 20)
+text_key = &"ui.kit_sheet.state_pressed"
+
+[node name="Pressed" type="Control" parent="Sheet"]
+script = ExtResource("4_choice")
+piece_id = &"pressed"
+place_u = Rect2(230, 124, 300, 20)
+text_key = &"ui.kit_sheet.choice"
+
+[node name="StateUnavailable" type="Control" parent="Sheet"]
+script = ExtResource("3_label")
+piece_id = &"state_unavailable"
+place_u = Rect2(20, 160, 180, 20)
+text_key = &"ui.kit_sheet.state_unavailable"
+
+[node name="Unavailable" type="Control" parent="Sheet"]
+script = ExtResource("4_choice")
+piece_id = &"unavailable"
+place_u = Rect2(230, 160, 300, 20)
+text_key = &"ui.kit_sheet.choice"
+
+[node name="StateUnavailableFocused" type="Control" parent="Sheet"]
+script = ExtResource("3_label")
+piece_id = &"state_unavailable_focused"
+place_u = Rect2(20, 196, 180, 20)
+text_key = &"ui.kit_sheet.state_unavailable_focused"
+
+[node name="UnavailableFocused" type="Control" parent="Sheet"]
+script = ExtResource("4_choice")
+piece_id = &"unavailable_focused"
+place_u = Rect2(230, 196, 300, 20)
+text_key = &"ui.kit_sheet.choice"
+
+[node name="Label" type="Control" parent="Sheet"]
+script = ExtResource("3_label")
+piece_id = &"label"
+place_u = Rect2(20, 248, 500, 20)
+text_key = &"ui.kit_sheet.label"

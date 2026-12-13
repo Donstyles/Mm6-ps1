@@ -72,6 +72,31 @@ var ink: StringName:
 	set(value):
 		if _write_ok(&"ink"):
 			ink = value
+## Rule 7's stroke: `none`, `under` or `through` (`KitLookSchema.STROKES`).
+var stroke: StringName:
+	set(value):
+		if _write_ok(&"stroke"):
+			stroke = value
+## The stroke's width in units; on the brass hand, its cut edge.
+var stroke_u: float:
+	set(value):
+		if _write_ok(&"stroke_u"):
+			stroke_u = value
+## Where the brass hand lies: `none`, `left` or `above` (`KitLookSchema.HANDS`).
+var hand: StringName:
+	set(value):
+		if _write_ok(&"hand"):
+			hand = value
+## Units between the hand's point and the words.
+var hand_gap_u: float:
+	set(value):
+		if _write_ok(&"hand_gap_u"):
+			hand_gap_u = value
+## A mark's own size in units (the brass hand).
+var size_u: Vector2:
+	set(value):
+		if _write_ok(&"size_u"):
+			size_u = value
 ## `final` or `stand_in`.
 var note: StringName:
 	set(value):
@@ -105,6 +130,12 @@ static func from_row(row: Dictionary) -> KitLookEntry:
 	record.shadow_offset_u = Vector2(so[0], so[1])
 	record.voice = row["voice"] if row["voice_set"] else &""
 	record.ink = row["ink"] if row["ink_set"] else &""
+	record.stroke = StringName(row["stroke"])
+	record.stroke_u = float(row["stroke_u"])
+	record.hand = StringName(row["hand"])
+	record.hand_gap_u = float(row["hand_gap_u"])
+	var su: Array = row["size_u"]
+	record.size_u = Vector2(su[0], su[1])
 	record.note = row["note"]
 	record._sealed = true
 	return record
