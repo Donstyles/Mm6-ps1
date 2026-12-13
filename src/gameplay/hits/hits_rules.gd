@@ -25,6 +25,10 @@ const FAULT_PUSH: StringName = &"push_out_of_limits"
 const FAULT_WORLD_NOT_RUNNING: StringName = &"world_not_running"
 ## `strike_fault`: the striker went down in an earlier frame (rule 27).
 const FAULT_STRIKER_DOWN: StringName = &"striker_down"
+## Formula 4: the lowest quality roll. The roll is 1 to 100 by the formula, not a Tuning Knob.
+const QUALITY_ROLL_LOW: int = 1
+## Formula 4: the highest quality roll.
+const QUALITY_ROLL_HIGH: int = 100
 
 
 ## Rule 5 and ADR-0018 Decision 5: the first reason `blow` must be refused, or `&""` when it is
@@ -91,8 +95,7 @@ static func reach_touches(gap: float, off_angle_deg: float, reach_range: float, 
 ## nearest first. Smaller `first_keys` first (a reach's angle, a burst's distance), then smaller
 ## `second_keys` (a reach's gap; empty for a burst), then the earlier position, so a caller that
 ## lists candidates in bearer order gets ADR-0018's ties by bearer order. No chance. `out` is
-## cleared first. The ordering part of ADR-0018's `order_reach` and `order_burst`, which map the
-## positions to `BearerId`s once that type is built.
+## cleared first. The ordering part of ADR-0018's `order_reach` and `order_burst`.
 static func nearest_first(first_keys: PackedFloat32Array, second_keys: PackedFloat32Array, most: int,
 		out: Array[int]) -> void:
 	out.clear()
@@ -108,6 +111,33 @@ static func nearest_first(first_keys: PackedFloat32Array, second_keys: PackedFlo
 		out.append(best)
 
 
+## Rule 13 for a reach (ADR-0018 Decision 5): writes into `out` the first `most` of `ids`, smaller
+## off-angle first (formula 1's, lead ruling 5 on story 003), then smaller gap, ties by bearer
+## order. `angles` and `gaps` are parallel to `ids`; `out` is cleared first. No chance.
+static func order_reach(ids: Array[BearerId], angles: PackedFloat32Array, gaps: PackedFloat32Array,
+		most: int, out: Array[BearerId]) -> void:
+	var positions: Array[int] = []
+	nearest_first(angles, gaps, most, positions)
+	_ids_at(ids, positions, out)
+
+
+## Rule 13 for a burst (ADR-0018 Decision 5): writes into `out` the first `most` of `ids` by
+## smaller distance, ties by bearer order. `distances` is parallel to `ids`; `out` is cleared
+## first. No chance.
+static func order_burst(ids: Array[BearerId], distances: PackedFloat32Array, most: int,
+		out: Array[BearerId]) -> void:
+	var positions: Array[int] = []
+	nearest_first(distances, PackedFloat32Array(), most, positions)
+	_ids_at(ids, positions, out)
+
+
+# Clears `out` and fills it with the ids at `positions`, in that order.
+static func _ids_at(ids: Array[BearerId], positions: Array[int], out: Array[BearerId]) -> void:
+	out.clear()
+	for at: int in positions:
+		out.append(ids[at])
+
+
 # True when candidate `a` is strictly nearer than `b` by rule 13; equal keys keep the earlier.
 static func _nearer(first_keys: PackedFloat32Array, second_keys: PackedFloat32Array, has_second: bool,
 		a: int, b: int) -> bool:
@@ -116,3 +146,35 @@ static func _nearer(first_keys: PackedFloat32Array, second_keys: PackedFloat32Ar
 	if has_second and second_keys[a] != second_keys[b]:
 		return second_keys[a] < second_keys[b]
 	return false
+
+
+## Formula 3 (rule 15): the lean of one blow, `keenness - slip + fortune_lean x (edge_striker -
+## edge_receiver) + strike_lean`, held to plus or minus `lean_limit`. A strike with no striker
+## passes 0 for `keenness` and `edge_striker`. The caller writes the parts into the account.
+static func lean(keenness: int, slip: int, edge_striker: int, edge_receiver: int, strike_lean: int,
+		tuning: HitsTuning) -> int:
+	var total: int = keenness - slip + tuning.fortune_lean * (edge_striker - edge_receiver) + strike_lean
+	return clampi(total, -tuning.lean_limit, tuning.lean_limit)
+
+
+## Formula 4 (rules 5, 15, 16): how cleanly a blow lands. A strike that does not roll quality is
+## solid; an open receiver is telling; neither draws. Otherwise one `next_int(1, 100)` from
+## `chance` (Hits' own stream, ADR-0005 Decision 7; in a hit it comes after the hero pick and
+## before harm, ADR-0018 Decision 5), and roll plus `lean_value` at or below `glance_line` is
+## glancing, above `telling_line` telling, else solid. Writes the roll into `account.quality_roll`,
+## 0 when none was drawn.
+static func quality(lean_value: int, rolls_quality: bool, is_open: bool, tuning: HitsTuning,
+		chance: ChanceSource, account: HitAccount) -> HitResult.Quality:
+	account.quality_roll = 0
+	if not rolls_quality:
+		return HitResult.Quality.SOLID
+	if is_open:
+		return HitResult.Quality.TELLING
+	var roll: int = chance.next_int(QUALITY_ROLL_LOW, QUALITY_ROLL_HIGH)
+	account.quality_roll = roll
+	var total: int = roll + lean_value
+	if total <= tuning.glance_line:
+		return HitResult.Quality.GLANCING
+	if total > tuning.telling_line:
+		return HitResult.Quality.TELLING
+	return HitResult.Quality.SOLID

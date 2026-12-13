@@ -37,7 +37,7 @@ const WIRING_ORDER: Array[String] = [
 ]
 
 ## Argument types whose global class does not exist yet. Only shrinks.
-const UNBUILT_TYPES: Array[StringName] = [&"BearerId", &"BlowAccount", &"LoadResult"]
+const UNBUILT_TYPES: Array[StringName] = [&"BlowAccount", &"LoadResult"]
 
 ## `[signal, listener]` pairs not wired yet. Only shrinks, as each module's wire is added.
 const NOT_YET_WIRED: Array = [

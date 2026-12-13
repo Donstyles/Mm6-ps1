@@ -1,13 +1,13 @@
 ## Rule 26's entry for one receiver hit by a strike (ADR-0018 Decision 5, Key Interfaces). Made new
 ## for each strike, never pooled (ADR-0018 Decision 2).
-##
-## Not yet here: `receiver: BearerId`, added when `BearerId` is built (no ADR names its path).
 class_name HitResult
 extends RefCounted
 
 ## Rule 15's three qualities; NONE when touched for 0 (rule 27) or immune.
 enum Quality { NONE = 0, GLANCING = 1, SOLID = 2, TELLING = 3 }
 
+## Who was hit: a hero (kind HERO) or a creature, never the party.
+var receiver: BearerId
 ## How cleanly the blow landed.
 var quality: HitResult.Quality = HitResult.Quality.NONE
 ## Harm worked out by formula 5.

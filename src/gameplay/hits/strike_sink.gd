@@ -1,14 +1,16 @@
 ## Hits' narrow base: the one way to strike (ADR-0018 Decision 5, Key Interfaces; architecture
 ## section 13.4). Signals are ADR-0006's catalogue rows.
 ##
-## Not yet here: `strike_resolved(account: BlowAccount)` and `staggered(receiver: BearerId)`,
-## declared when those types are built (hits story 007, and `BearerId`'s home).
+## Not yet here: `strike_resolved(account: BlowAccount)`, declared when `BlowAccount` is built
+## (hits story 007).
 @abstract
 class_name StrikeSink
 extends RefCounted
 
 ## A strike touched nobody (rule 26). Announced once per strike.
 signal whiffed(blow: Strike)
+## A blow staggered `receiver` by formula 6 (rule 21); never one that went down or died.
+signal staggered(receiver: BearerId)
 
 
 ## True only during one burst of this owner's emits. Tests and debug asserts only.

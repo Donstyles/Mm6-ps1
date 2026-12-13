@@ -1,7 +1,7 @@
 # Story 003: Formula 1 says whether a reach touches, and rule 13 takes the nearest receivers first
 
 > **Epic**: Hits, damage and defence
-> **Status**: In Progress
+> **Status**: Complete
 > **Layer**: Feature (`src/gameplay/hits/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -34,8 +34,8 @@ Rule 7 and formula 1: a reach touches a receiver whose upright cylinder is withi
 
 *From Hits AC-05 (rule 7, formula 1) and AC-10 (rule 13):*
 
-- [ ] **GIVEN** a stand-in creature 1.9 m from the party's middle, **WHEN** a hero strikes with the creature 30° to the right, **THEN** it is touched; at 50° it is not; at 45.4° it is; at 45.8° it is not (the edge is at 45.61°). **GIVEN** the creature dead ahead, **THEN** at 2.12 m it is touched and at 2.18 m it is not (the edge is at 2.15 m). **GIVEN** formula 1 handed a gap exactly equal to the range and an off-angle exactly equal to the half-angle, **THEN** it touches.
-- [ ] **GIVEN** three stand-in creatures in reach at 5° right, 20° right and 12° left, **WHEN** a hero strikes with most receivers 1, **THEN** the one at 5° is hit; with most receivers 2, the ones at 5° and 12°. **GIVEN** two at the same angle, **THEN** the one with the smaller gap is hit.
+- [x] **GIVEN** a stand-in creature 1.9 m from the party's middle, **WHEN** a hero strikes with the creature 30° to the right, **THEN** it is touched; at 50° it is not; at 45.4° it is; at 45.8° it is not (the edge is at 45.61°). **GIVEN** the creature dead ahead, **THEN** at 2.12 m it is touched and at 2.18 m it is not (the edge is at 2.15 m). **GIVEN** formula 1 handed a gap exactly equal to the range and an off-angle exactly equal to the half-angle, **THEN** it touches.
+- [x] **GIVEN** three stand-in creatures in reach at 5° right, 20° right and 12° left, **WHEN** a hero strikes with most receivers 1, **THEN** the one at 5° is hit; with most receivers 2, the ones at 5° and 12°. **GIVEN** two at the same angle, **THEN** the one with the smaller gap is hit.
 
 ---
 
@@ -97,3 +97,7 @@ Rule 7 and formula 1: a reach touches a receiver whose upright cylinder is withi
 5. Rule 13's "angle from the middle of the striker's facing" is formula 1's off-angle, the same angle reach uses. Story 007 builds it so; a GDD one-liner for the owner records it.
 6. `PUSH_MAX` 8 m/s stays a constant matching Movement's `push_speed_max` until Movement's data exists; then Hits reads that one value (carried to the movement epic).
 7. `src/app/wiring_catalogue.gd`: `Strike` removed from `UNBUILT_TYPES` by the lead.
+
+## Completion Notes (2026-12-13, Complete: `order_reach` and `order_burst` on `BearerId`)
+
+- `HitsRules.order_reach(ids, angles, gaps, most, out)` and `order_burst(ids, distances, most, out)` built with ADR-0018's signatures over `nearest_first`; AC-10 proven again on bearers in `tests/unit/hits/hits_bearer_test.gd` (5 degrees then 12 left; smaller gap at one angle; ties by bearer order; a burst by distance). Seen failing and the deliberate break are in story 002's notes (`line 75: the smaller gap`). Rule 13's angle is formula 1's off-angle (lead ruling 5); the caller hands it in.

@@ -1,7 +1,7 @@
 # Story 002: A strike is one record, and one outside rule 5's limits is refused and reported
 
 > **Epic**: Hits, damage and defence
-> **Status**: In Progress
+> **Status**: Complete
 > **Layer**: Feature (`src/gameplay/hits/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -35,7 +35,7 @@ Rules 5 and 6: a strike is one request to do harm at one moment, with fixed fiel
 
 *From Hits AC-04 (rule 5):*
 
-- [ ] **GIVEN** a strike with low harm 12 and high harm 8, or an unknown kind, or an empty label, or a lean of 41, or a push of 9 m/s, **WHEN** it is issued, **THEN** in each case it is refused and reported with the issuing system's name, nobody is harmed and nothing is announced.
+- [x] **GIVEN** a strike with low harm 12 and high harm 8, or an unknown kind, or an empty label, or a lean of 41, or a push of 9 m/s, **WHEN** it is issued, **THEN** in each case it is refused and reported with the issuing system's name, nobody is harmed and nothing is announced.
 
 ---
 
@@ -99,3 +99,12 @@ Rules 5 and 6: a strike is one request to do harm at one moment, with fixed fiel
 5. Rule 13's "angle from the middle of the striker's facing" is formula 1's off-angle, the same angle reach uses. Story 007 builds it so; a GDD one-liner for the owner records it.
 6. `PUSH_MAX` 8 m/s stays a constant matching Movement's `push_speed_max` until Movement's data exists; then Hits reads that one value (carried to the movement epic).
 7. `src/app/wiring_catalogue.gd`: `Strike` removed from `UNBUILT_TYPES` by the lead.
+
+## Completion Notes (2026-12-13, Complete: `BearerId` made and threaded)
+
+- Seen failing first: `SCRIPT ERROR: Parse Error: Could not find type "BearerId" in the current scope.` (`tests/unit/core/bearer_id_test.gd` and `tests/unit/hits/hits_bearer_test.gd`, written before any code). One test was wrong, not the code: `line 34: expected &"BearerId", got &"RefCounted"` (`Array.get_typed_class_name()` gives the native base for a script class in 4.7.2); it now checks `get_typed_script()`. Then everything passed, so the code was broken on purpose: `equals()` ignoring `slot` gave `bearer_id_test.gd line 41: two heroes`; `order_reach` dropping the gaps gave `hits_bearer_test.gd line 75: the smaller gap`; `staggered(receiver: Strike)` gave `line 61: expected &"BearerId", got &"Strike"`. Restored: 8 of 8 and 8 of 8 pass.
+- Built: `src/core/ids/bearer_id.gd`, a sealed value record (`kind`: `PARTY`, `HERO`, `CREATURE`; `slot`; `creature`) made by `BearerId.party()`, `hero(slot)` and `for_creature(number)`, compared with `equals()` (false for null), with `describe()` for log lines. Its doc comment carries ADR-0006 Decision 5's invariant; the roster's own test pins it. Owners cache their ids (no static cache: that would be global state, ADR-0005).
+- Threaded: `Strike.striker` (null is the world), `Strike.receivers: Array[BearerId]` (direct shape), `HitResult.receiver`, `HitAccount.striker` and `receiver`, `StrikeSink.staggered(receiver: BearerId)`; `HitsRules.order_reach` and `order_burst` (ADR-0018 signatures, over `nearest_first`). `strike_resolved` waits for `BlowAccount` (story 007).
+- App line for the lead (not edited, src/app is out of this builder's bounds): remove `&"BearerId"` from `UNBUILT_TYPES` in `src/app/wiring_catalogue.gd` line 40 (becomes `[&"BlowAccount", &"LoadResult"]`). Until then `tests/integration/app/app_wiring_catalogue_test.gd line 46: listed unbuilt type is still unbuilt: BearerId` fails, as expected.
+- Assumption to confirm: the `Kind` values are PARTY, HERO, CREATURE (from ADR-0018 line 746 and the world-queries epic's story 003); no document lists them whole.
+- Files new: `src/core/ids/bearer_id.gd`, `tests/unit/core/bearer_id_test.gd`, `tests/unit/hits/hits_bearer_test.gd` (with `.uid` files). Changed: `strike.gd`, `hit_result.gd`, `hit_account.gd`, `strike_sink.gd`, `hits_rules.gd`.

@@ -2,9 +2,6 @@
 ## and rule 5's harm fields, one to one (ADR-0018 Decision 5, Key Interfaces). Handed over, not
 ## lent: Hits owns a `Strike` from the `strike()` call on, and an issuer makes a new one for each
 ## strike (ADR-0018 Decision 2). Limits are checked by `HitsRules.strike_fault`.
-##
-## Not yet here: `striker: BearerId` and the direct shape's `receivers: Array[BearerId]`. No ADR
-## names `BearerId`'s path (architecture section 13.5 owns it); they are added when it is built.
 class_name Strike
 extends RefCounted
 
@@ -51,6 +48,9 @@ var shot_range: float
 ## Shot: its drop.
 var drop: float
 
+## Direct (rule 10): the receivers it names; no distance, angle or sight test.
+var receivers: Array[BearerId] = []
+
 ## Burst (rule 9): its centre.
 var centre: Vector3
 ## Burst: its radius, metres.
@@ -61,6 +61,8 @@ var issuer: StrikeIssuer
 ## The issuer's own number for this strike, carried back in the answer.
 var ticket: int
 
+## Who strikes; null for the world (ADR-0018 Key Interfaces).
+var striker: BearerId
 ## Rule 3: `party`, `hostile`, `folk` or `world`.
 var side: StringName
 ## Rule 3: the sides this strike may harm.

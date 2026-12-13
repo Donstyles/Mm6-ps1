@@ -1,8 +1,5 @@
 ## Rule 25's account of one hit, every part by name (ADR-0018 Decision 5, Key Interfaces). Filled
 ## by the rules while the hit is worked out, then kept and never written again (Decision 2).
-##
-## Not yet here: `striker` and `receiver` (`BearerId`), added when `BearerId` is built (no ADR
-## names its path).
 class_name HitAccount
 extends RefCounted
 
@@ -10,6 +7,10 @@ extends RefCounted
 var label: StringName
 ## The hero named before the label; -1 for none.
 var label_slot: int = -1
+## Who struck; null for the world.
+var striker: BearerId
+## Who was hit: a hero or a creature, never the party.
+var receiver: BearerId
 ## For a hero: the odds it was this hero (formula 2); 0 for a creature.
 var hero_odds: float
 ## The receiver was open (rule 16).
