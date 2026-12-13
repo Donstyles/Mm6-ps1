@@ -2,10 +2,27 @@
 
 ## Status
 
-Proposed (revised five times on 2026-12-12 after the technical director's reviews, the last of which found it fit to stay Proposed, and amended on 2026-12-13 for ADR-0005 and ADR-0008; see Review record)
+Accepted (2026-12-14), on the owner's standing approval. Asked on 2026-12-14 "Do you approve
+ADR-0020?", the owner answered: "i auto approve everything", and the owner's page records it as a
+standing rule: "From now on the agents stop asking you to approve things. They decide, write the
+decision on this page, and build. Strike anything you dislike." (`production/decisions-for-the-owner.md`,
+"You decided (2026-12-14)"). Earlier the same day the owner said "I approve everything that leads to
+these goals", the word ADR-0001 was accepted on. That answer was not given to this record by name:
+the technical director takes the standing approval as the owner's explicit confirmation for this
+record, after reviewing it on 2026-12-14 against every record accepted since its last revision
+(ADR-0001, ADR-0008, ADR-0010, ADR-0018, ADR-0020) and the control manifest 2026-12-14.1, and
+amending it (Review record, "2026-12-14"). The owner may strike the acceptance; the record then
+goes back to Proposed and its stories to Blocked.
+
+Earlier history: revised five times on 2026-12-12 after the technical director's reviews, the
+last of which found it fit to stay Proposed; amended on 2026-12-13 for ADR-0005 and ADR-0008.
 
 > Moved to `Accepted` only by the owner, or by `technical-director` on the owner's explicit
 > confirmation (the template's rule). Until then stories that rest on it are `Blocked`.
+
+**Ask 11 is met** ("What this record asks of ADR-0001": a puzzle's id is listed and counted
+present): ADR-0001 took it the same day as its amendment 2026-12-14 (c), so place-pipeline stories
+052 and 055 carry no limit from this record beyond its acceptance.
 
 ## Date
 
@@ -31,6 +48,11 @@ with a mutation check that a read filling as it goes is caught.
 `9007199254740991.0` (with it, `9.007199254740991e+15`); `JSON.parse_string` and `JSON.parse`
 give a float, whose `int()` is exact, and read `1`, `1.0` and `1e0` alike as floats.
 
+2026-12-14, the same engine and container: the spike, copied unchanged to a scratch folder and
+run with `--run all`, gave 81 checks, all passing, the mutation check among them. The review of
+2026-12-14 changed no decision that the spike measures; its amendments are rules of what is not
+saved and of ids, checked against the accepted records' text.
+
 Measured, and kept in the repository: `prototypes/save-identity-spike/README.md`, findings 1 to 14.
 The figures quoted below are from there.
 
@@ -49,7 +71,9 @@ Prove early with the save-survives-a-world-edit test and an ADR; the proof shoul
 the document."
 
 Reviewed four times on 2026-12-12 by `technical-director`; this form answers every finding, and
-"Review record" at the end says where. The owner has not yet seen this record and may overrule any of it.
+"Review record" at the end says where. Reviewed again by `technical-director` on 2026-12-14
+against the records accepted since, and accepted on the owner's standing approval (Status). The
+owner may overrule any of it.
 
 ## Summary
 
@@ -82,7 +106,7 @@ and the JSON reader now round decimal text correctly (in 4.7.2, `"%.25f" % x` re
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0001 (how places are made), Proposed. It gives the placement ids, the parts, the committed `ids.txt` and the bake check this record builds on. ADR-0001 must be Accepted before this record is, and this record asks ten changes of it (below, "What this record asks of ADR-0001") |
+| **Depends On** | ADR-0001 (how places are made), Accepted 2026-12-14. It gives the placement ids, the parts, the committed `ids.txt` and the bake check this record builds on (built: place-pipeline story 005, `tools/ci/part_id_check.sh` and `tests/unit/places/place_ids_test.gd`). ADR-0001 met this record's eleven asks (its "What this record answers"; ask 11, added 2026-12-14, by its amendment 2026-12-14 (c)). Also read with ADR-0008 (when a place unloads, the manifests), ADR-0018 (what play modules save) and ADR-0020 (creature tiers, which a save does not hold), all Accepted |
 | **Enables** | The design documents of 26 World state and object identity, 27 Save and load, 15 Rest shrines, defeat and return, and 47 Creature population, which decide what this machinery holds and when it acts; the ADR on area loading and streaming, which owns the unload event this record clears state on |
 | **Blocks** | Any story that saves or loads state; the Vertical Slice proof "a save that survives a world edit" in production code |
 | **Ordering Note** | ADR-0001's Ordering Note hands this record "the three kinds of state a placed thing can have (kept for good, reset on rest, lost on unload) and saves from an older world". Both are decided here as machinery. Which fields go in which class, when the game may save, what a rest resets and what defeat costs stay with the design documents named under "Not decided here" |
@@ -245,8 +269,15 @@ edited the world in fifteen ways and loaded the save into each. Measured:
    Decision 9 says); two marks or parts share an id; an id is
    not in the list; an id is retired; a kind differs from the list's; a live id has neither a
    mark nor a part (removed without being retired); an id does not start with `<place>/`; an id
-   contains `#`. The bake writes into the place's manifest **the list (each id's status and kind)
-   and the ids present (marks and parts), each with its kind**. **The load repeats the check**
+   contains `#`. **A puzzle a place script declares (ADR-0001 amendment 2026-12-14 (b)) is a
+   lasting thing like a part**: its variables are kept state, so its declaration takes a placed id
+   (`builder.puzzle("gorge/puzzle/well_gate")`, kind `puzzle`, in the same literal forms the part
+   id check accepts), listed in `ids.txt` and counted present (ask 11). A part's pose and a
+   puzzle's variables are fields of the part's and the puzzle's own records, set by their owner
+   (system 14, the stand-in runner until then); a join (stairs, lift, gate, shortcut) holds no
+   state of its own, since what opens it is a part. The bake writes into the place's manifest
+   **the list (each id's status and kind) and the ids present (marks, parts and puzzles), each
+   with its kind**. **The load repeats the check**
    against every manifest, reconciles from the manifests alone (it reads no layout), and refuses a
    build that fails it. Reconciling from manifests the spike wrote gave the same records, set-aside,
    drops, report and fields as reconciling from the layouts in 12 of 12 accepted edit cases
@@ -408,7 +439,12 @@ edited the world in fifteen ways and loaded the save into each. Measured:
    Outside save code the same holds for what a save carries: **a saved string that refers to
    content is an id looked up in a fixed table, never a path, a class name, a method name, a
    node path or rich text with expressions**, and no system passes saved data to any name on the
-   list above.
+   list above. A pose name is looked up in its part's `PlacePart.poses`, a puzzle value in its
+   `PuzzleInfo`'s finite states. **When the table no longer holds a saved name** (a pose or a
+   state value removed by a later bake, a condition kind removed from data), the field's owner
+   applies its own document's rule (the part rests at `rest`; Conditions rule 25 drops the
+   condition) and writes one line in the load's report; the store does not judge names, since it
+   gives fields no meaning.
 
 10. **Format versions, migration, and changes to the field table.** The header's `format` is the
     save's format. A build reads every format from 1 up to its own and refuses a newer one. Each
@@ -455,7 +491,17 @@ edited the world in fifteen ways and loaded the save into each. Measured:
 
 11. **What a save does not hold.** Final values and modifiers of heroes (rebuilt; Heroes and
     party, rule 20); anything of the class lost on unload; the layout, the bake, any scene, any
-    resource or script; the engine's `unique_id`.
+    resource or script; the engine's `unique_id`. **Nothing ADR-0020 works out at run time**: a
+    creature's tier (Active, Still or Dormant), its piece, the piece-to-creatures index, the wake
+    requests waiting past the ceiling, the `demote_delay` timers, `RouteGates`' change count, the
+    visibility row, the route graph's answers and `PathQueue`'s entries. Each is worked out again
+    from saved state by `CreatureActivity` after the place loads, as at any arrival: ADR-0018's
+    amendment of 2026-12-14 says a creature's record is never changed by a change of tier, and
+    ADR-0020 ranks a creature that is not quiet first, so a creature restored mid-hunt takes an
+    Active slot without a saved tier. Whether a gated way is open is the part's pose, which is
+    saved. **No run-time number**: a `BearerId`, a roster index, a placement number or an RID is
+    never a saved value or a key; a saved field that names a lasting thing holds its id
+    (Decision 1).
 
 12. **The store's life: one instance, refilled in place, whole when written.** The store is
     made once at Boot and handed to every system that keeps a field; no holder ever receives a
@@ -520,7 +566,12 @@ edited the world in fifteen ways and loaded the save into each. Measured:
       its order and which systems write through are the save system's (27), not this record's.
       This record's checks (`set_field` refusing a bad value, the save refusing a bad value that
       got in) apply to collected and written-through values alike. That the collect step makes the store whole is 27's
-      to test.
+      to test. **A creature's kept values are collected whatever its tier** (ADR-0020 Decision
+      5), from its owner's own state, never from the `MoverRegistry` or the figures: a Dormant
+      creature has no body there, and its state is what it was when it went Dormant. (A module's
+      own "record" in ADR-0018 and ADR-0020, such as Creature behaviour's place, facing, mind,
+      meter, hand and health, is the module's state; only the fields it registered here reach a
+      save, and which are kept is 47's and Creature behaviour's.)
 
 ### What this record asks of ADR-0001
 
@@ -538,6 +589,7 @@ Each row is one change to ADR-0001 as it is written, at the place named.
 | 8 | Decision 4, "In the game" | `tools/apply_marks.gd`, and the marking mode's key that puts a thing of a chosen kind, write each new placement with an id `<place_name>/<kind>/<name>` and add it to `ids.txt` as `live` with its kind | Otherwise the bake fails on every placement they make |
 | 9 | Implementation Guidelines | Notes that must survive belong in marks or in `editor_description`, never in comment lines of a layout | The engine drops a layout's `;` comment lines when it saves it (spike, finding 3) |
 | 10 | Decision 9 | An id is changed (a mistyped one) only by retiring the old id and listing the new, together with a save format step that rewrites it (ADR-0003, Decision 10) | Retiring alone drops the old id's state (spike, finding 9) |
+| 11 (2026-12-14; met by ADR-0001 amendment 2026-12-14 (c)) | Amendment 2026-12-14 (b), "Puzzles"; Decision 9; Key Interfaces | `builder.puzzle(name)` becomes `builder.puzzle(id)`, where `id` is a placed id (`<place_name>/puzzle/<name>`) in a form the part id check accepts (a literal, or a mark's id plus a literal suffix), listed in `ids.txt` with kind `puzzle`; the bake counts it present with its kind, and `tools/ci/part_id_check.sh` checks the first argument of `puzzle(` as it checks `part(`. `PuzzleInfo` carries the id | A puzzle's variables are kept state (place-pipeline story 055); keyed by an unlisted name they would be set aside at every load as "not in any list" (Decision 6) |
 
 ### Architecture Diagram
 
@@ -655,7 +707,8 @@ in it changes if that document decides otherwise.
 |---|---|---|---|
 | 3 World structure and area loading | The world is a fixed set of named places. A place name is one path segment, without `/` or `#`, and is never `game`. A place is renamed, split or merged only with a format step that rewrites its ids (Decision 10) | Decisions 1, 4, 6 and 10; asks 2 and 3 | Nothing changes for a rename, split or merge made with that step. Without the step, the place's state is set aside, not lost. If places are made at run time (no fixed set), Decisions 1 and 4 are revised |
 | 3 and the area-loading ADR | Cells load and unload within a place; lost-on-unload state is cleared when a place's last cell unloads (Decision 3), and the store is told of each cell | Decision 3; `cell_loaded`, `cell_unloaded`, `unload_place` | If a thing must forget its unload-class state when its own cell unloads while the place stays, a record carries its cell as well as its place and the store clears by cell; Decision 3 and Key Interfaces are revised |
-| 3 | Every place's manifest ships with the build and can be read at load, whether the place is loaded or not | Decisions 4 and 6 | If places arrive later (downloads, add-ons), an id of a place that is absent is set aside, never dropped, and the load check covers only the places present |
+| 3 | Every place's manifest ships with the build and can be read at load, whether the place is loaded or not | Decisions 4 and 6 | If places arrive later (downloads, add-ons), an id of a place that is absent is set aside, never dropped, and the load check covers only the places present. The same holds today for a manifest `PlaceCatalog` refuses at Boot (ADR-0008 Decision 11): it is not among the manifests handed to `read`, so its place's records are set aside, never dropped |
+| 3, ADR-0008 and ADR-0020 | A whole place loads behind Loading (ADR-0008 Decision 2; ADR-0020 Decision 9). A creature's tier changes nothing in the store | Decision 3; Decision 11 | Streaming, if ADR-0008 later adds it, brings cells in and out within a place: Decision 3 already clears nothing then, and a creature in an unloaded cell is Dormant, its state kept by its owner |
 | 26 World state and object identity | Three id forms (placed, made with `#`, `game/`), one store keyed by id and never replaced, exactly three classes, fields registered by their owning system, the set-aside kept and retried without limit | Decisions 1 to 6 and 12 | A fourth class or another id form revises this record (Decision 10's last row). A limit on the set-aside is 26's or 27's to add without a revision |
 | 27 Save and load | One file per slot. A collect step, between frames and with the world stopped, makes the store whole just before the write; its order is 27's. The save is then built on the main thread in one pass. Writes happen one at a time. A read is made while no place is loaded (Loading), and fills the store in place; on a failed read this record promises only the store (Decision 12). The rotation, the read table and the newer-save rule are as Decision 8 states | Decisions 7, 8 and 12 | A threaded save copies the store first ("one pass" assumes no thread). Several files per save, or a cloud copy, revise Decision 8. 27 may change what the player is told and offered, but not which files are removed |
 
@@ -825,6 +878,10 @@ in it changes if that document decides otherwise.
   machine; 0.12 s is a visible hitch if an autosave runs at an area crossing (27's to place).
   Budget (ADR-0013 Decision 6): a save file of at most 2 MB, written in at most 500 ms on the
   reference class, never inside a play frame (behind Loading's notice or the save screen).
+  ADR-0020 lets a place hold 256 creature placements (ten times the place the spike was sized
+  for) and far more parts and puzzles; whether that fits 2 MB depends on which creature fields
+  47 keeps for good. Criterion 15 is therefore measured on a save of the whole kingdom with every
+  place at ADR-0020's counts, not on one place.
 - **Memory**: The store holds every lasting thing of the whole game as plain data; not measured.
   A file over 64 MiB is refused before it is read. A read holds the old contents, the file, the
   parsed body and the scratch store at once (Decision 12); at the measured 0.93 MB body this is
@@ -913,14 +970,20 @@ fallback is to stop editing a place's placements once a build has been given to 
     entry's text (Decision 2).
 15. ADR-0013 Decision 6: a real region's save is at most 2 MB and is written in at most 500 ms
     on the reference class, and no write runs inside a play frame. Not yet measured; the first
-    story that saves measures it.
+    story that saves measures it, with every place at ADR-0020's counts (Performance).
+16. ADR-0020 (2026-12-14): a save made with creatures in each tier, loaded, holds no tier, piece
+    or run-time number, and every creature's tier after the first recompute equals the tier a
+    fresh arrival with the same saved state gives; a Dormant creature's kept fields are in the
+    save. A puzzle's variables and a part's pose come back after a save, a re-bake that keeps
+    their ids, and a load; a pose name the new bake lacks rests the part at `rest` with one
+    report line.
 
 Measurements, not tests: the kill run (16 kills while writing; every kill left a loadable slot in
 the spike); and Validation Criterion 6 repeated on Windows, once a Windows machine is available.
 
 ## Related
 - `docs/architecture/adr-0001-how-places-are-made.md`: this record depends on it, takes its ids
-  and parts, and asks ten changes of it ("What this record asks of ADR-0001")
+  and parts, and asks eleven changes of it, all met ("What this record asks of ADR-0001")
 - `docs/architecture/adr-0002-rendering-path.md`: unrelated in substance; the model for how this
   record is written
 - `prototypes/save-identity-spike/README.md`: findings 1 to 14, and what it did not answer
@@ -931,6 +994,8 @@ the spike); and Validation Criterion 6 repeated on Windows, once a Windows machi
   `design/gdd/creature-behaviour.md`, rule 40
 - `prototypes/look-test-room/README.md`, findings 28 and 29; `layouts/gorge.tscn`
 - ADR-0013 Decision 6: budgets set by it (the save's size and time); related, not a dependency
+- ADR-0008 (Decisions 6, 9, 11), ADR-0018 (Decisions 9, 12 and its amendment of 2026-12-14) and
+  ADR-0020 (Decisions 5 to 7, 9): read against this record on 2026-12-14 (Review record)
 
 ## Review record
 
@@ -1052,3 +1117,24 @@ five advisory findings, all taken as written.
 2026-12-13: budget taken from ADR-0013: 2 MB, written in 500 ms on the reference class, never in a play frame (Performance Implications; Validation Criterion 15; Related).
 
 2026-12-13: amended after the architecture review (stage B1 finding 3: `loaded` is a row of ADR-0006's catalogue; stage B3 finding 4: the JSON probe is kept in the repository).
+
+The technical director's review of 2026-12-14, against the records accepted since the last
+revision (ADR-0001 and ADR-0020 on 2026-12-14; ADR-0008, ADR-0010 and ADR-0018 with their
+amendments of 2026-12-14) and the control manifest 2026-12-14.1: sound, with six amendments, made
+here the same day. The spike was run again unchanged: 81 checks in `--run all`, all passing.
+
+| # | Finding | Amendment | Where |
+|---|---|---|---|
+| R1 | ADR-0001 is Accepted and met the ten asks; this record still called it Proposed and a gate on acceptance | Depends On rewritten; the built id check named (story 005, `tools/ci/part_id_check.sh`) | ADR Dependencies |
+| R2 | ADR-0001's amendment (b) adds puzzles whose variables are kept state (story 055), declared by a name that is not a listed id, so every load would set their records aside | A puzzle is a lasting thing with a placed id, kind `puzzle`, listed and counted present; ask 11 of ADR-0001, met the same day by its amendment 2026-12-14 (c) | Decision 4; asks, row 11; Status |
+| R3 | Poses and puzzle values are saved names; a later bake may remove one | Looked up in the part's poses or the puzzle's states; a missing name is the owner's rule with a report line | Decision 9; Validation 16 |
+| R4 | ADR-0020: does a save hold a creature's tier? It must not, and nothing said so | Decision 11 lists the tier, piece, index, wake requests, timers, gate count, rows, routes and path entries as never saved, worked out again after load; no run-time number (`BearerId`, RIDs) is saved or a key | Decision 11; Validation 16 |
+| R5 | ADR-0020's Dormant creatures have no body in the `MoverRegistry`; a collect that read bodies would miss them. "Record" means two things | The collect covers every creature whatever its tier, from its owner's state; a module's own record is not a store record | Decision 12 |
+| R6 | ADR-0008 Decision 11 refuses a bad manifest at Boot; ADR-0020 raises a place to 256 creatures | A refused manifest's place is set aside, never dropped; whole-place loading and streaming stated; the save budget measured with every place at ADR-0020's counts | Assumptions table; Performance; Validation 15 |
+
+Not changed, checked: `PlacementInfo` (this record never named `Placement`); the manifest's
+`id_list` and `ids_present` (built in `src/world/place_data/place_manifest.gd` as ADR-0001 says);
+ADR-0010's Movement fields through the `FieldWriter`; ADR-0018 Decision 9's building step reading
+the store; ADR-0008's `LeavePlaceTask` order (collect, `area_left`, free, `cell_unloaded`).
+
+2026-12-14: accepted on the owner's standing approval (quoted under Status).

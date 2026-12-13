@@ -2,9 +2,9 @@
 
 > **Engine**: Godot 4.7.2 (GDScript; Jolt physics). Renderer: Compatibility (`gl_compatibility`), ADR-0002 D1 (Accepted 2026-12-13). `project.godot` and `project.yaml` set it (period rendering story 001, 2026-12-13); a windowed run reports driver `opengl3`.
 > **Last Updated**: 2026-12-14
-> **Manifest Version**: 2026-12-14.1 (ADR-0020 accepted 2026-12-14: its rules added under "Layered places: pieces, visibility and activity (ADR-0020)", one Performance Budgets row renamed; ADR-0001 accepted 2026-12-14, its blocks lifted; earlier: 2026-12-13.2 (amended the same day after acceptance: the boot epic's rulings, three Required lines, one Forbidden line and two Test Rules lines, marked "boot rulings"; amended again the same day by the technical director: three Required lines from the ADR-0004 and ADR-0005 amendments of 2026-12-13, marked "amendment 2026-12-13"; and again the same day: two Required lines and one Forbidden line from ADR-0011's amendment of 2026-12-13, marked "ADR-0011 amendment 2026-12-13"; version 2026-12-13.2, the same day: ADR-0002 accepted, its rules added under "Rendering (ADR-0002)" and every "Blocked until ADR-0002" lifted; amended the same day by period rendering story 013 under EPIC lead ruling 5: `tests/picture/` in the folder table and one Test Rules line, marked "picture test"))
-> **ADRs Covered**: ADR-0002, ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0015, ADR-0017, ADR-0018 (the thirteen Accepted on 2026-12-13, and ADR-0002, Accepted later the same day); ADR-0001 (Accepted 2026-12-14) and ADR-0020 (Accepted 2026-12-14)
-> **ADRs Left Out**: ADR-0003, ADR-0014 (Proposed). No rule here comes from them. ADR-0001 was Accepted on 2026-12-14; its own rules are still to be written into this manifest, and its blocks below are lifted.
+> **Manifest Version**: 2026-12-14.2 (ADR-0003 accepted 2026-12-14: its rules added under "Save store and save file (ADR-0003)", every "Blocked until ADR-0003" lifted, one Test Rules line and one places line (ADR-0001 amendment 2026-12-14 (c), puzzle ids) added; earlier: 2026-12-14.1 (ADR-0020 accepted 2026-12-14: its rules added under "Layered places: pieces, visibility and activity (ADR-0020)", one Performance Budgets row renamed; ADR-0001 accepted 2026-12-14, its blocks lifted; earlier: 2026-12-13.2 (amended the same day after acceptance: the boot epic's rulings, three Required lines, one Forbidden line and two Test Rules lines, marked "boot rulings"; amended again the same day by the technical director: three Required lines from the ADR-0004 and ADR-0005 amendments of 2026-12-13, marked "amendment 2026-12-13"; and again the same day: two Required lines and one Forbidden line from ADR-0011's amendment of 2026-12-13, marked "ADR-0011 amendment 2026-12-13"; version 2026-12-13.2, the same day: ADR-0002 accepted, its rules added under "Rendering (ADR-0002)" and every "Blocked until ADR-0002" lifted; amended the same day by period rendering story 013 under EPIC lead ruling 5: `tests/picture/` in the folder table and one Test Rules line, marked "picture test")))
+> **ADRs Covered**: ADR-0002, ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0015, ADR-0017, ADR-0018 (the thirteen Accepted on 2026-12-13, and ADR-0002, Accepted later the same day); ADR-0001 (Accepted 2026-12-14), ADR-0020 (Accepted 2026-12-14) and ADR-0003 (Accepted 2026-12-14)
+> **ADRs Left Out**: ADR-0014 (Proposed). No rule here comes from it. ADR-0001 was Accepted on 2026-12-14; its own rules are still to be written into this manifest, and its blocks below are lifted.
 > **Status**: Active. Regenerate with `/create-control-manifest update` when an ADR changes status or is revised.
 > **Review**: TD-MANIFEST CONCERNS on 2026-12-13 (F1 to F5); regenerate after they are taken.
 
@@ -44,7 +44,7 @@ One folder per module; files and folders snake_case. Each record's Key Interface
 | `src/presentation/combat/` | Combat presentation | ADR-0017 D5 |
 | `src/presentation/figures/` | **Blocked until ADR-0014 is accepted** | ADR-0013 D4 row 15 |
 | `src/benchmark/`, `src/debug/` | benchmark and overlays; left out of the game export preset | ADR-0013 D7, D9 |
-| `src/persistence/` | **Blocked until ADR-0003 is accepted** | ADR-0005 D6 |
+| `src/persistence/` | the world-state store, `FieldWriter`, `SaveFile` and its file-operations object, `migrations/` and the field-table snapshots; save code only | ADR-0003 D9, Key Interfaces; ADR-0005 D6 |
 | `assets/data/<slug>/<slug>_<name>.json` | every tuning value and table | ADR-0007 D1 |
 | `assets/text/<lang>/<group>.json` | every shown word | ADR-0007 D9 |
 | `tests/unit/<slug>/`, `tests/integration/<slug>/`, `tests/harness/`, `tests/support/` (`fakes/`, `factories/`), `tests/fixtures/`, `tests/perf/`, `tests/picture/` (`views/`, `kept/`; picture test) | tests | ADR-0005 D3; ADR-0007 D12; ADR-0008 D12; ADR-0013 D10 |
@@ -110,8 +110,8 @@ Data never lives in `src/`. Scenes sit beside the script that owns them. `src/co
 - `teardown()` is safe to call twice and emits nothing; tests call it in `after_each`. (ADR-0005 D10)
 - `project.godot` sets `debug/gdscript/warnings/untyped_declaration=2`. (ADR-0005 G1)
 - Adding a module: a `Services` field, its stage line, append to `built`, `wire_<module>` in `src/app/wiring.gd`, and its writer and ModeAsker where it has them. (ADR-0005 G13)
-- Save store, `FieldWriter` and the collect step: **Blocked until ADR-0003 is accepted**. (ADR-0005 D6)
-- The master seed kept through a save: **Blocked until ADR-0003 is accepted**. (ADR-0005 D7, D9 stage 7)
+- One `WorldState` is built at Boot and handed to every holder; each saving module registers in `register_fields(store)`, keeps the `FieldWriter` it returns, and writes continuous values only in its `SaveWriter.write_to` at the collect step. (ADR-0005 D6; ADR-0003 D12, Key Interfaces)
+- The master seed is the kept `int` field `master_seed` of `game/chance`, in [0, 2^53 - 1], required: App registers `chance` first with `require`, and its writer goes to the new-game task only; it is written at new game and read at load before any stream is drawn. (ADR-0005 D7, D9 stage 7; ADR-0003 D12)
 - Boot stage 9 puts `WorldDisplay` and `WorldViewport` in the tree and builds `instance_slots`; stage 10 (b) is `render_bridge.setup(...)`; stage 10 (f) adds the render bridge. (ADR-0005 D9; ADR-0002 Key Interfaces)
 - Boot stage 10 (d) Figures (with `mover_feet`) and the figure part of (e): **Blocked until ADR-0014 is accepted**. (ADR-0005 D9)
 - App builds the `Deferrer` at the end of Boot stage 2, after `load_all`, from the core knobs record's `deferred_calls_max`, and only when Boot goes on. (ADR-0005 D9; ADR-0006 D8; boot rulings)
@@ -201,7 +201,7 @@ Data never lives in `src/`. Scenes sit beside the script that owns them. `src/co
 - Only `step_settings` emits `options_changed`. (ADR-0015 D8)
 - `window_mode` and vsync go through `DisplayHost`. (ADR-0015 D9)
 - Every rename's `Error` is checked. (ADR-0015 G3)
-- Write method (`.tmp`, readback, `.bak`, rename) and the ADR-0003 D9 barred list: **Blocked until ADR-0003 is accepted**. (ADR-0015 D6)
+- Settings files are written by ADR-0003's method (`.tmp`, read back, `.bak` by rename, every rename checked), and `src/settings/` names none of ADR-0003 D9's barred readers. (ADR-0015 D6; ADR-0003 D8, D9)
 
 **Forbidden Approaches**
 - Only `src/settings/` touches files, through `SettingsDisk`. (ADR-0015 G1)
@@ -212,6 +212,29 @@ Data never lives in `src/`. Scenes sit beside the script that owns them. `src/co
 
 **Performance Guardrails**
 - One settings write at most once per `write_delay` after a change, carried in the 1.0 ms reserve. (ADR-0013 D4 row 14; ADR-0015 D7)
+
+### Save store and save file (ADR-0003)
+
+**Required Patterns**
+- State is keyed by id: placed `<place>/<rest>`, made `<maker>#<what>#<n>` through `make()`, game-wide `game/<rest>`; made-ness is told by `#`, never by kind. (ADR-0003 D1, D5)
+- One `WorldState` from Boot to quit: a read fills it in place through a scratch store, `clear()` empties it in place, and a failed read leaves it as it was. (ADR-0003 D12)
+- Every saved field is registered with a class (KEPT, REST, UNLOAD) and one of six types: `bool`; `int` within plus or minus 2^53 or its registered range; `float` as base64 of its 8 bytes; `String`; `StringName`; `Vector3`. `set_field` checks and never converts. A list is records made with `make()` and an `order` field. (ADR-0003 D2, D3)
+- Each owner writes only through the `FieldWriter` that `register` returned. (ADR-0003 Key Interfaces)
+- The load re-runs the bake's id check on every manifest and reconciles from the manifests alone; a record is applied whole or set aside whole, keyed by (id, kind); every set-aside, restoration and drop has a report line. (ADR-0003 D4, D6)
+- The file is `user://saves/<slot>.save`: a header line (`magic`, `format`, `codec`, `length`, `sha256`), then a JSON body with sorted keys. A write makes `.tmp`, reads it back, then rotates by checked renames (good main to `.bak`, damaged to `.damaged`, newer to `.from-format-<N>`). A read tries main, `.bak`, `.bak.old`, never `.tmp`. (ADR-0003 D7, D8)
+- `SaveFile.write` runs only after the collect step; the collect covers every creature whatever its tier, from its owner's state. (ADR-0003 D12)
+- A field-table change updates the current snapshot in the same commit (an addition) or comes with a new format, a step with frozen tables, a committed old save and its test. (ADR-0003 D10)
+- A saved string that names content is an id or a name looked up in a fixed table; a name the data no longer has is its owner's rule, with one report line. (ADR-0003 D9)
+
+**Forbidden Approaches**
+- Never an id built from a node's name, path, tree order, position, `unique_id`, `BearerId`, RID or placement number. (ADR-0003 D1, D11)
+- Never save a creature's tier, piece, wake requests, timers, `RouteGates` count, visibility rows, route answers or `PathQueue` entries. (ADR-0003 D11; ADR-0020 D5)
+- In `src/persistence/`, only the engine members of D9's table; never `get_var`, `bytes_to_var`, `decode_var`, `base64_to_variant`, `str_to_var`, `to_native`, `dict_to_inst`, `ConfigFile`, `ResourceLoader`, `load(`, `PackedScene`, `ClassDB`, `Expression`, `set_script`, `instantiate`, `call(`, `callv`, `call_deferred`, `Callable(`, `set_meta`, `execute`, `get_node` or the rest of D9's list. (ADR-0003 D9)
+- Never remove a main, a `.bak` or a save from a newer build; never call a newer save damaged; never make `.bak` by copying. (ADR-0003 D8)
+- No system writes another system's fields. (ADR-0003 Guidelines)
+
+**Performance Guardrails**
+- A file over 64 MiB is refused before it is read; one write at a time; size and time in Performance Budgets. (ADR-0003 D7; ADR-0013 D6)
 
 ### Measuring (ADR-0013)
 
@@ -289,7 +312,8 @@ Data never lives in `src/`. Scenes sit beside the script that owns them. `src/co
 - Server calls are made on the main thread only. (ADR-0008 Guidelines)
 - Baked chunks, manifests and loading a baked place: unblocked, ADR-0001 Accepted 2026-12-14 (was: blocked until ADR-0001 is accepted). (ADR-0008 D3, D11)
 - Every loading list runs `RenderBridge.warm_up_task()` (`&"render_warm_up"`) after the creature task and `figures_task`; the render bridge hears `place_loaded` and only records it. (ADR-0008 D4; ADR-0002 Key Interfaces)
-- Store calls, `set_place` and moving a record's place through a `FieldWriter`: **Blocked until ADR-0003 is accepted**. (ADR-0008 D4, D9)
+- The store hears of a cell only at `LoadPlaceTask` `DONE` (`cell_loaded`) and at a told free (`cell_unloaded`); a record's `place` is moved only by its owner, `set_place(id, kind, place)` on its own `FieldWriter`; World structure writes `game/world.place`. (ADR-0008 D4, D9; ADR-0003 D3, Key Interfaces)
+- A puzzle declaration takes a listed placed id `<place_name>/puzzle/<name>` of kind `puzzle`, in a form the part id check accepts; the bake counts it present, and `tools/ci/part_id_check.sh` checks `puzzle(` as it checks `part(`. (ADR-0001 amendment 2026-12-14 (c); ADR-0003 D4)
 
 **Forbidden Approaches**
 - Never `change_scene_to_file` or `change_scene_to_packed`. (ADR-0008 D1)
@@ -372,7 +396,7 @@ Data never lives in `src/`. Scenes sit beside the script that owns them. `src/co
 - Knobs live in `assets/data/world/world_collision_knobs.json`. (ADR-0010 D14)
 - `project.godot` sets Jolt, `enable_ray_cast_face_index` on, nav async off, `backface_collision` on. (ADR-0010 D15)
 - Only an overlap test asks about overlap. (ADR-0010 Guidelines)
-- Movement's saved fields: **Blocked until ADR-0003 is accepted**. (ADR-0010 G5)
+- Movement registers its saved fields with `WorldState.register(...)` and writes them only through the returned `FieldWriter`. (ADR-0010 G5; ADR-0003 Key Interfaces)
 - Real-place stories and bake data: unblocked, ADR-0001 Accepted 2026-12-14 (was: blocked until ADR-0001 is accepted). (ADR-0010 Depends On, Guidelines)
 
 **Forbidden Approaches**
@@ -443,7 +467,7 @@ Data never lives in `src/`. Scenes sit beside the script that owns them. `src/co
 - The caller owns `out` records and reuses them; the callee clears before filling and never keeps one. (ADR-0018 D2, G4)
 - Every cross-edge array is built typed (`var a: Array[ModifierChange] = []`), and every caller of a base runs through that base's fake in a unit test with arrays made by the caller's own code. (ADR-0018 G3)
 - Every override of a typed method returns explicitly (4.7 change). (ADR-0018 G11)
-- Save-touching parts (`PartyBuildTask` from a save, Conditions restore, saved H&P fields, `register_fields`, `save_writer`): **Blocked until ADR-0003 is accepted**. (ADR-0018 D9)
+- Save-touching parts (`PartyBuildTask` from a save, Conditions restore, saved H&P fields, `register_fields`, `save_writer`) follow ADR-0003: a hero is `game/party/hero/<slot>`, a condition a record made with `make()` and ordered by `order`, final values never saved. (ADR-0018 D9; ADR-0003 D2, D11)
 - Creature view fields for Figures (`CreaturesView.look_of`): **Blocked until ADR-0014 is accepted**. (ADR-0018 D11)
 
 **Forbidden Approaches**
@@ -635,7 +659,7 @@ Sources: `project.yaml` naming; ADR-0006 D2, D3; ADR-0007 D1; ADR-0018 D1.
 | Draw calls / primitives in a place's worst view | 1,000 / 300,000 (blocking counts) | ADR-0013 D5 |
 | Instance uniforms | `instance_uniform_max` 200: figures 24, parts 16, cards 96 | ADR-0013 D5; ADR-0002 Key Interfaces |
 | Figures row (0.5 ms) and figure caps | **Blocked until ADR-0014 is accepted** | ADR-0013 D4 row 15, D8 |
-| Save size and time (2 MB, 500 ms) | **Blocked until ADR-0003 is accepted** | ADR-0013 D6 |
+| Save size and time | 2 MB, written in 500 ms or less on the reference class, never in a play frame; measured with every place at ADR-0020's counts | ADR-0013 D6; ADR-0003 Performance |
 | Benchmark run | waits for ADR-0002's acceptance story to set `gl_compatibility` (its precondition); flags any other method | ADR-0013 D9; ADR-0002 Performance Implications |
 
 Vsync is on in play. (ADR-0013 D2)
@@ -691,6 +715,7 @@ Removed or changed in the pinned engine (from `docs/engine-reference/godot/`), p
 - A fault logged in a test fails it. (ADR-0006 D5)
 - Blocking suites assert work done, never time taken; `tests/perf/run_perf.sh` is advisory and never part of `tests/run.sh`. (ADR-0013 D10)
 - Picture tests live in `tests/picture/` and run with `bash tests/picture/run_picture.sh` under xvfb, never in `tests/run.sh`; a view passes at a mean difference under 2 in 255 with under 0.1% of pixels off by more than 12 against `tests/picture/kept/<view>.png`, a view it could not compare (no kept picture, blank, not `gl_compatibility` on llvmpipe) is NOT RUN and never passed, and a kept picture is replaced only with `--keep <view> --reason "..."`, which logs it in `tests/picture/kept/REPLACED.md`. (ADR-0002 Validation 1; period rendering lead ruling 5; picture test)
+- Save tests drive `SaveFile` through its injected file-operations object (stopped writes, failing renames); each format step has a committed old save and a frozen fixture world; CI runs D9's barred-call text check over `src/persistence/` and the field-table snapshot check. (ADR-0003 D8, D9, D10; Validation 6, 8, 9)
 - A regression test is watched failing before the fix. (test-standards)
 - Player-visible stories keep a screenshot in `production/qa/evidence/`. (coding-standards; ADR-0013 D11)
 
@@ -700,12 +725,6 @@ Removed or changed in the pinned engine (from `docs/engine-reference/godot/`), p
 
 | Part | Rests on | Where |
 |---|---|---|
-| Save store, `FieldWriter`, collect step, master seed through a save | ADR-0003 | ADR-0005 D6, D7, D9 stage 7 |
-| Store calls, `set_place`, a record's place moved by its owner | ADR-0003 | ADR-0008 D4, D9 |
-| Movement's saved fields | ADR-0003 | ADR-0010 G5 |
-| Settings write method, barred list | ADR-0003 | ADR-0015 D6 |
-| Save size and time budget | ADR-0003 | ADR-0013 D6 |
-| `PartyBuildTask` from a save, Conditions restore, H&P saved record | ADR-0003 | ADR-0018 D9 |
 | Baked chunks, manifests, baked-place loading, real-place stories | ADR-0001 | ADR-0008 D3, D11; ADR-0010 |
 | Figures row, figure caps | ADR-0014 | ADR-0013 D4 row 15, D8 |
 | Creature view fields for Figures | ADR-0014 | ADR-0018 D11 |
@@ -714,5 +733,7 @@ Removed or changed in the pinned engine (from `docs/engine-reference/godot/`), p
 | f6_present step of Figures | ADR-0014 | ADR-0004 D2 |
 | Room sound through LoadedPlace.room_sound_view (rooms come from the baked manifest) | ADR-0001 | ADR-0012 D9, D14; ADR-0008 Key Interfaces |
 | The bake side of rendering: per-vertex `s` and haze colour, rooms and layers, `shadow_keep`, the manifest's sun and haze figures | ADR-0001 | ADR-0002 "What this record asks of ADR-0001" |
+
+Unblocked 2026-12-14 (ADR-0003 Accepted): `src/persistence/`, the store and `FieldWriter`, the collect step, the master seed through a save, store calls and `set_place`, Movement's saved fields, the Settings write method and barred list, the save budget, and ADR-0018's save-touching parts.
 
 Unblocked 2026-12-13 (ADR-0002 Accepted): `src/render/`, `WarmUpTask`, the render bridge on `place_loaded` (wiring 19) and its `f6_present` step, `WorldDisplay` and the world picture, the camera write, `ViewKick`, `PictureView`, render-data knobs, the rendering budget rows and the benchmark's renderer precondition, Boot stage 10 (b) and Combat presentation's `view_kick` and `picture_view` at (d), and the party view node at (e).

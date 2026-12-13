@@ -1007,6 +1007,7 @@ the baked cells with the release's files; that needs a store outside the reposit
 | 8 | Apply marks and the marking mode write `<place_name>/<kind>/<name>` and list it `live` | Decision 4 | Met, with the name's source and a free suffix stated |
 | 9 | Notes that must survive are marks or `editor_description` | Decision 2 | Met |
 | 10 | An id is changed only by retiring it with a format step | Decision 9 | Met |
+| 11 | A puzzle's id is a placed id of kind `puzzle`, listed and counted present; `puzzle(` checked as `part(` is (asked 2026-12-14) | Amendment 2026-12-14 (c) | Met (amendment (c)) |
 
 ### The master architecture (§ 14.1's row for ADR-0001)
 
@@ -1193,3 +1194,13 @@ amendment governs. Each addition is built as its story writes it; the story is t
   game reads at run time stays in `assets/data/` with its `Schema`. The split of ADR-0020's
   `VisibilityKnobs` is recorded in ADR-0020 Decision 11. Story 037's
   `assets/data/world/haze_presets.json` therefore moves to `tools/place/data/haze_presets.json`.
+
+## Amendment 2026-12-14 (c): a puzzle's id (ADR-0003 ask 11)
+
+In effect from 2026-12-14. `builder.puzzle(name)` becomes `builder.puzzle(id)`: `id` is a placed id
+`<place_name>/puzzle/<name>`, in a form the part id check accepts (a literal, or
+`layout.mark_id(&"...") + "/..."`), listed in `ids.txt` with kind `puzzle`. The bake counts it
+present with its kind (Decision 9's failures apply to it), `PuzzleInfo` carries `id: String`, and
+`tools/ci/part_id_check.sh` checks the first argument of `puzzle(` as it checks `part(`. Why: a
+puzzle's variables are kept state (ADR-0003 Decision 4); an unlisted key would be set aside at
+every load.

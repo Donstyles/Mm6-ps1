@@ -1,12 +1,12 @@
 # Story 055: A puzzle's state is saved and restored, and a re-baked place keeps the party's solved shortcuts
 
 > **Epic**: Place pipeline
-> **Status**: Blocked
+> **Status**: Ready
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Integration
 > **Estimate**: M
 > **Milestone**: 4
-> **Manifest Version**: 2026-12-13.2
+> **Manifest Version**: 2026-12-14.2
 > **Last Updated**: Not started (set by /dev-story)
 
 ## Context
@@ -19,8 +19,8 @@ Puzzle variables and part poses are world-state records keyed by the placement a
 
 **ADR Governing Implementation**: ADR-0003: What a save can identify; ADR-0001: How places are made
 **ADR Decision Summary**: ADR-0003: Ids written in layouts and kept by lists; what a save records and how it survives a re-bake. ADR-0001: Two committed sources (a layout scene of marks, a place script) baked into cells with light and haze in vertices, chunked collision, navigation per size class, parts, a manifest and ids kept by a list.
-**ADR Version**: ADR-0003 2026-12-12 (Proposed); ADR-0001 2026-12-12; accepted 2026-12-14
-**ADR status check**: Blocked: ADR-0003 (what a save can identify) is Proposed; this story is its first consumer of ids, parts and the world-state records.
+**ADR Version**: ADR-0003 2026-12-14 (Accepted); ADR-0001 2026-12-12; accepted 2026-12-14
+**ADR status check**: Accepted, all (ADR-0003 accepted 2026-12-14 under the owner's standing approval; ask 11, a puzzle's id, met by ADR-0001 amendment (c)). Ready after story 052.
 
 **Engine**: Godot 4.7.2 | **Risk**: HIGH
 **Engine Notes**: the bake runs under `-s` with Jolt set explicitly, physics on the main thread and `--fixed-fps 60`; `@export_tool_button` and `OS.create_process` are used as ADR-0001 lists them; check any other engine name against `docs/engine-reference/godot/` before use.
