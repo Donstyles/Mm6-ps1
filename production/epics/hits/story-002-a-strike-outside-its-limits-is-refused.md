@@ -1,13 +1,13 @@
 # Story 002: A strike is one record, and one outside rule 5's limits is refused and reported
 
 > **Epic**: Hits, damage and defence
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: Feature (`src/gameplay/hits/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 3
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -72,7 +72,7 @@ Rules 5 and 6: a strike is one request to do harm at one moment, with fixed fiel
 **Story Type**: Logic
 **Required evidence**: `tests/unit/hits/hits_strike_fault_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created, 9 tests passing (`bash tests/run.sh tests/unit/hits`, exit 0)
 
 ---
 
@@ -80,3 +80,22 @@ Rules 5 and 6: a strike is one request to do harm at one moment, with fixed fiel
 
 - Depends on: `production/epics/hits/story-001-hits-data-and-kinds-checked-at-load.md`; `BearerId` (ADR-0018 Decision 2), made by whichever play-module story lands first (heroes-and-party has no stories yet: if none exists, this story makes it at the path ADR-0018 names and says so in its completion notes)
 - Unlocks: `production/epics/hits/story-003-reach-touches-by-formula-1-nearest-first.md`, `production/epics/hits/story-007-every-hit-worked-out-then-applied.md`
+
+## Completion Notes (2026-12-13, In Progress)
+
+- Seen failing first: `SCRIPT ERROR: Parse Error: Could not find type "Strike" in the current scope.` (test, `HitsStrikes` factory and `RecordingStrikeIssuer` fake written before any code). Once built, all passed at once, so the code was broken on purpose (lean check removed; fault text naming `the world` in place of the issuer): `line 44: expected &"lean_out_of_limits", got &""`, `line 112: one fault for lean_out_of_limits expected 1, got 0`, `line 116: names the issuer: strike refused (unknown_kind) from the world: act.test_blade.name`; restored, 9 of 9 pass.
+- Built: `Strike` (ADR-0010 shape fields, rule 5 harm fields, `Shape` and `FallsOn` enums, rule 5's fixed limits `LEAN_LIMIT` 40, `JOLT_MAX` 100, `PUSH_MAX` 8.0 as constants, not knobs), `StrikeIssuer`, `StrikeAnswer`, `HitResult` (with `Quality`), `HitAccount`, `StrikeSink` (with `whiffed(blow: Strike)`), `HitsRules.strike_fault`, and a minimal `Hits` whose `strike()` refuses with one fault naming the issuer, touches nothing, announces nothing and does not answer.
+- Proven: AC-04's five strikes each get their own fault; harm 0 to 0 is acceptable (lead ruling 1); harm, lean, most receivers, jolt and push are held at both edges; a stopped world and a striker down earlier are refused; `Hits.strike` logs exactly one fault naming `RecordingStrikeIssuer` and the fault id, emits no `whiffed` and leaves the issuer unanswered.
+- Readings taken (for a lead to confirm): `strike_fault` takes two more parameters than ADR-0018's signature, `world_running: bool = true, striker_down_earlier: bool = false`, because neither is a `Strike` field; the Boot row check calls it with three arguments as the ADR says. "The issuing system's name" is the issuer adapter's global class name (`the world` when there is none): neither ADR gives a strike a system name.
+- Not done, needs a lead: (1) **`BearerId` has no home.** No ADR or the architecture document names its path (architecture section 13.5 owns it; ADR-0018 Decision 2 keeps it), and it is outside `src/gameplay/hits/`, so it was not made. Left out until it exists: `Strike.striker`, the direct shape's `Strike.receivers`, `HitResult.receiver`, `HitAccount.striker` and `receiver`, and `StrikeSink`'s `staggered(receiver: BearerId)` and `strike_resolved(account: BlowAccount)`. Each is one line to add. (2) **App change:** remove `&"Strike"` from `UNBUILT_TYPES` in `src/app/wiring_catalogue.gd` line 40 (the list becomes `[&"BearerId", &"BlowAccount", &"LoadResult"]`). Until then `tests/integration/app/app_wiring_catalogue_test.gd` line 46 fails: `listed unbuilt type is still unbuilt: Strike`.
+- Files new: `src/gameplay/hits/strike.gd`, `strike_issuer.gd`, `strike_answer.gd`, `hit_result.gd`, `hit_account.gd`, `strike_sink.gd`, `hits.gd`, `hits_rules.gd`; `tests/support/factories/hits_strikes.gd`; `tests/support/fakes/recording_strike_issuer.gd`; `tests/unit/hits/hits_strike_fault_test.gd`; with `.uid` files.
+
+### Lead rulings (2026-12-13, after the build)
+
+1. **`BearerId` lives in `src/core/ids/bearer_id.gd`** (architecture section 13.5 owns it; core types sit in `src/core/<part>/`). The next hits builder makes it, test first, and threads it through `Strike`, `HitResult`, `HitAccount` and `StrikeSink`; then this story closes.
+2. `strike_fault`'s two extra parameters (`world_running`, `striker_down_earlier`) with defaults: accepted.
+3. A fault names the issuer adapter's global class name, or "the world" when there is none: accepted (no ADR change).
+4. `nearest_first` is a public helper under ADR-0018's `order_reach` and `order_burst`: accepted.
+5. Rule 13's "angle from the middle of the striker's facing" is formula 1's off-angle, the same angle reach uses. Story 007 builds it so; a GDD one-liner for the owner records it.
+6. `PUSH_MAX` 8 m/s stays a constant matching Movement's `push_speed_max` until Movement's data exists; then Hits reads that one value (carried to the movement epic).
+7. `src/app/wiring_catalogue.gd`: `Strike` removed from `UNBUILT_TYPES` by the lead.

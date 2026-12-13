@@ -1,13 +1,13 @@
 # Story 003: Formula 1 says whether a reach touches, and rule 13 takes the nearest receivers first
 
 > **Epic**: Hits, damage and defence
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: Feature (`src/gameplay/hits/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 3
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -71,7 +71,7 @@ Rule 7 and formula 1: a reach touches a receiver whose upright cylinder is withi
 **Story Type**: Logic
 **Required evidence**: `tests/unit/hits/hits_reach_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created, 11 tests passing (`bash tests/run.sh tests/unit/hits`, exit 0)
 
 ---
 
@@ -79,3 +79,21 @@ Rule 7 and formula 1: a reach touches a receiver whose upright cylinder is withi
 
 - Depends on: `production/epics/hits/story-002-a-strike-outside-its-limits-is-refused.md`
 - Unlocks: `production/epics/hits/story-007-every-hit-worked-out-then-applied.md`, `production/epics/hits/story-013-reach-in-the-world-height-sight-untouchable.md`
+
+## Completion Notes (2026-12-13, In Progress)
+
+- Seen failing first: `SCRIPT ERROR: Parse Error: Static function "reach_gap()" not found in base "HitsRules".` Once built, all passed at once, so the code was broken on purpose (edges made exclusive; the gap tie-break removed): `line 42: expected true` and `line 82: expected Array[int]([1]), got Array[int]([0])`; restored, 11 of 11 pass.
+- Built in `hits_rules.gd`, pure, no engine call and no world: `reach_gap`, `reach_off_angle` (0 inside the receiver's body), `bands_overlap` (edges included), `reach_touches` (formula 1, both edges included; band and sight handed in as plain values) and `nearest_first` (rule 13: first key, then second key, then earlier position; no chance).
+- Proven: formula 1's worked example (gap 1.15 m, off-angle 19.4 degrees); AC-05 in full (30 yes, 50 no, 45.4 yes, 45.8 no at 1.9 m; 2.12 m yes, 2.18 m no dead ahead; gap equal to range with off-angle equal to half-angle touches); AC-10 in full on positions (most 1 takes 5 degrees; most 2 takes 5 and 12 left; same angle takes the smaller gap); full ties by order; a burst by distance alone. No `WorldQuery` or `MoverRegistry` was needed.
+- Not done, needs a lead: (1) ADR-0018's `order_reach(ids: Array[BearerId], angles, gaps, most, out: Array[BearerId])` and `order_burst` need `BearerId` (see story 002). Each is a wrapper that maps `nearest_first`'s positions to ids; the caller lists candidates in bearer order. `nearest_first` is a public rule that the ADR does not name, so its addition needs confirming. (2) Rule 13's "angle from the middle of the striker's facing": is it the bearing to the receiver's middle or formula 1's off-angle? The two differ for receivers of different radius at one bearing, and AC-10 does not tell them apart. `nearest_first` takes whichever the caller hands it; story 007 must pick one (a question for game-designer).
+- Files: `src/gameplay/hits/hits_rules.gd` (changed); `tests/unit/hits/hits_reach_test.gd` and its `.uid` (new).
+
+### Lead rulings (2026-12-13, after the build)
+
+1. **`BearerId` lives in `src/core/ids/bearer_id.gd`** (architecture section 13.5 owns it; core types sit in `src/core/<part>/`). The next hits builder makes it, test first, and threads it through `Strike`, `HitResult`, `HitAccount` and `StrikeSink`; then this story closes.
+2. `strike_fault`'s two extra parameters (`world_running`, `striker_down_earlier`) with defaults: accepted.
+3. A fault names the issuer adapter's global class name, or "the world" when there is none: accepted (no ADR change).
+4. `nearest_first` is a public helper under ADR-0018's `order_reach` and `order_burst`: accepted.
+5. Rule 13's "angle from the middle of the striker's facing" is formula 1's off-angle, the same angle reach uses. Story 007 builds it so; a GDD one-liner for the owner records it.
+6. `PUSH_MAX` 8 m/s stays a constant matching Movement's `push_speed_max` until Movement's data exists; then Hits reads that one value (carried to the movement epic).
+7. `src/app/wiring_catalogue.gd`: `Strike` removed from `UNBUILT_TYPES` by the lead.
