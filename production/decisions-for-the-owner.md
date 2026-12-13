@@ -140,6 +140,23 @@ Decided for you, from the pictures sent on 2026-12-13 (see "Waiting for your ans
 - With a controller you type on a letter board: a second button erases, the shoulder buttons turn the page. (Interface foundation; R30)
 - On a keyboard, a typing key always types in a text box, even if it is bound to something; Space is a typing key. (R55)
 
+## Decided for you while the technical foundation was written (2026-12-13)
+
+These came up while the agents wrote the technical records (the rules the code is built on). The records are in `docs/architecture/`.
+
+- The game aims for 60 pictures a second on an ordinary 2019 laptop with no games graphics card, at 1920 by 1080, and must never fall under 30. Every time and memory limit is a guess until it is measured on such a machine. (ADR-0013)
+- Later you get one small program to double-click. It plays a few scenes by itself and writes one text file, which you send back. The file holds the machine's processor, graphics chip and timings; no user name and no folder names. (ADR-0013)
+- At most 24 creatures are awake around you at once. A place that would need more is refused when it is built. This too is a guess until measured. (ADR-0013)
+- A creature takes the light of the ground it stands on. Walking into a wall's shadow it darkens in about a sixth of a second. (ADR-0014)
+- "Mushy wide" shadows: a creature's sun shadow has a wide soft rim. Only the 16 creatures nearest you get the soft rim and the dark smudge at the feet; those further off keep a plain shadow, and the change fades in. (ADR-0014)
+- A creature does not take another creature's shadow, and a creature under a moving light is lit but casts no shadow from it. (ADR-0014)
+- An attack pose snaps in at once, so a wind-up is seen from its first moment. Walking and standing blend smoothly. (ADR-0014)
+- A creature flinches only when a blow really staggers it. A solid blow that lands in the middle of its wind-up shows by flying bits, the sound and the short hold, never by a flinch that would hide the wind-up. (ADR-0014; Creature behaviour rule 35)
+- A message box cannot be answered by a key you pressed before it appeared. The first press that counts is one made after you could see it. (R97)
+- A held arrow key does not move the selection when a menu opens. You press again. (R97)
+- Attack and quick spell pressed in the same instant happen in the order you pressed them. (R97)
+- In a text box Backspace and Delete always erase, and those two keys cannot be given to another erase key. On a controller the erase button can still be changed. (R97)
+
 ## Not judged yet, only playing will tell
 
 - How a fight feels: whether waiting for the right moment beats pressing as soon as a hero is ready. This decides if the game works.
