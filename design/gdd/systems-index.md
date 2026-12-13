@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Created**: 2026-12-08
-> **Last Updated**: 2026-12-12
+> **Last Updated**: 2026-12-13
 > **Source Concept**: design/gdd/game-concept.md
 > **Technical Director Review (TD-SYSTEM-BOUNDARY)**: CONCERNS 2026-12-08. Map changes applied; the changed map was not re-reviewed. Remaining items are under "Contracts each design document must state".
 > **Producer Review (PR-SCOPE)**: OPTIMISTIC 2026-12-08. The owner applied the combat-first tiering; the other suggestions are under "Priority Tiers".
@@ -81,7 +81,16 @@ game's own.
   shadow. The owner ruled it on 2026-12-12: "Perhaps spell light and torch
   light doesnt need to cast shadows if that's too computer heavy, but just
   cast light. You decide what's feasible and if it will look fitting".
-  Carried here by ruling R77.
+  Carried here by ruling R77. Proposed, waiting for the owner's eye (ruling
+  R100): this system is to own the rule for the carried light in sun. While
+  that light is lit, its strength is multiplied by one less the party's sun
+  share: the baked sun share of the ground the party stands on, taken the
+  way a mover takes its own (ADR-0014) and eased over 0.35 s
+  (`carried_light_ease`). In full sun it adds
+  nothing, in full shade it is whole, and it never moves in a step while the
+  party walks. The game
+  never switches it, and the lights that looks carry are not changed. Until
+  this system is written the rule stands in 31's rule 10a.
 - **5 Interaction (inferred).** Pointing at a thing and using it, and the name
   shown on pointing. Shortcuts, shrines, chests and people must all be used the
   same way.
@@ -106,8 +115,14 @@ game's own.
   and paid for from a hero's magic. It also holds the light the party carries,
   a torch spell, which the owner asked for on 2026-12-12 ("Torch spell / player
   light is needed. Spells and projectiles need to be able to cast dynamic
-  light."; the owner ruled it on 2026-12-12). That light is always drawn, casts no shadow, and is outside 31's
-  limit on moving lights, `fx_lights_max` (ruling R77).
+  light."; the owner ruled it on 2026-12-12). While it is lit, that light is always drawn, casts no shadow, and is outside 31's
+  limit on moving lights, `fx_lights_max` (ruling R77). When it is lit is the
+  player's: it is cast and it ends as a spell does. Proposed, waiting for the
+  owner's eye (ruling R100): while it is lit, its strength is multiplied by
+  one less the party's sun share, so it adds nothing in full sun, is whole in
+  full shade and never moves in a step while the party walks; the game never
+  switches it (31's rule
+  10a, until 4 Period rendering is written).
 - **12 Creature behaviour (inferred).** How creatures notice, chase, show a tell
   and attack. Learning tells needs creatures that act in readable patterns. It
   also owns perception, which stealth would use.
@@ -820,6 +835,7 @@ with Creature population (47) after 3 exists.
 - [x] When 9 Hits, damage and defence is designed, decide whether blows roll to hit; Aim and Fortune in system 7 depend on the answer. Decided 2026-12-10 by the authoring agent, without asking the owner: no roll to hit. A blow lands if it touches; one roll decides glancing, solid or telling. Aim, Quickness and Fortune move that roll and Brawn adds harm (`design/gdd/hits-damage-and-defence.md`, rules 12, 15 and 24). The owner may overrule it
 - [x] The owner ruled on system 9's decisions on 2026-12-12, verbatim: on a hero caught open taking a telling blow, "I dont like it"; on two rows chosen by the party's facing, "Dumb System."; on a fall costing 6% a metre, "Fall damage needs to be exponential". `design/gdd/hits-damage-and-defence.md` was rewritten to match: heroes are never open, a blow falls on any Standing hero, and a fall's cost doubles every 2.5 m. No roll to hit, and telling blows on open creatures, stand: the owner said nothing against them
 - [ ] The owner has not seen the new fall figures in `design/gdd/hits-damage-and-defence.md` (nothing to 3 m, 5% just past it, 20% at 8 m, 80% at 13 m, everything from 13.8 m), nor said whether a fall may kill. The authoring agent chose that it may
+- [ ] The owner has not seen what the look test settled on 2026-12-13 (ruling R100 in `design/gdd/reviews/cross-document-rulings-2026-12-12.md`): the light of a burst drawn at full, whole in its first frame, where that light stands, a soft card's life of 0.3 s and the dust card `scale` gains, and the proposed rule that the light the party carries fades with the party's sun share (point 7, marked proposed in the rows for systems 4 and 11). Shown to the owner in the look test's clip (`prototypes/owners-look-spike/`)
 - [x] At the next mapping pass, add the relations system 9's document found: 30 HUD must show which hero a blow fell on and from which side it came; 3 World structure and area loading tells it when the party leaves an area; 32 Hero menus is the likely place to read the account of a blow. Done 2026-12-12 at the mapping pass.
 - [ ] System 9 has interface requirements (which hero a blow fell on, the account of a blow): run `/ux-design` for those before writing epics. It also asks for hit marks, flinches and sounds: run `/asset-spec system:hits-damage-and-defence` once the art bible is approved
 - [ ] System 7 has interface requirements (hero plates, the hero sheet and its breakdown of every number): run `/ux-design` for those screens before writing epics. It also asks for portraits, voice sets and calling marks: run `/asset-spec system:heroes-and-party` once the art bible is approved

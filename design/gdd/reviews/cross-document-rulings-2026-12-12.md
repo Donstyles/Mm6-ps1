@@ -1387,3 +1387,149 @@ view is at the eyes (AC-79)"). One by point 13 (a): Input and bindings' AC-36 (n
 can be read gives the defaults and one notice; a readable older copy gives its bindings and no
 notice). Three criteria were added: the HUD's AC-79 (point 11), Hits, damage and defence's AC-60
 (point 14 (a)) and Conditions' AC-63 (point 14 (b)). No value in the registry changes.
+
+## R100. What the owner's look test settled (combat-presentation-and-feedback, systems-index, the registry, the accessibility requirements, the art bible, ADR-0002, ADR-0001)
+
+Found on 2026-12-13 by the look test `prototypes/owners-look-spike/` (throwaway code: one real
+creature, the Needlejaw, in a corridor and a sunlit court, with the party's carried light, one
+`kindle` burst and hits on the creature), by the art director's two judgements of it, the game
+designer's advice and the technical director's rulings, not by a cross-document check. What it
+measured, as the rise of the floor's brightness in a hit's first frame, in 255: with the design's
+figures as written, 0 in every case; with the light whole in its first frame, 9.6 (corridor, full
+form), 3.3 (corridor, dim form at fight distance), 22.4 (sun, full form) and 8.5 (sun, dim form).
+Points 1 to 7 are carried into the design documents and the registry by this ruling. Point 8 is
+a proposal that waits for the owner's yes before it enters the art bible. Point 9 is for the
+record: the records' authors carried it out.
+
+1. **A burst's light comes on with the burst.** Change. This amends ruling R78, whose text stands
+   as it was written: R78 had every light rise over `light_rise` and never come on in one frame.
+   Combat presentation and feedback's rule 10a and formula 9a: a look that carries a light gains a
+   fifth field, `light_start_share`, the share of its peak the light has in the frame its carrier
+   begins: 1.0 for the burst of fire, 0 for a look that flies, safe 0 to 1. `light_rise`, 0.1 s,
+   stays for every other coming on: the light of a carrier drawn dim from its first frame (the
+   fourth beginning in a second, cover above `bright_cover_max`, a card over a tell, or the option
+   Dimmed), which starts at 0 and rises to `light_dim_share` of its strength as before this
+   ruling; a light that waited for a place; a light returning to full after a tell; a flying
+   shot's light; and the party's light. So a light starts in one frame only when its carrier is
+   drawn at full as it begins, and every light that comes on in one frame is a counted beginning.
+   The stricter form was taken after the independent check, because a dim burst is not counted and
+   may come many times a second. It costs the dim form the 3.3 and 8.5 in 255 the test measured in
+   the first frame, which the art director had already judged too little to carry a hit. Why the
+   change at all: nothing fades in (rule 7), so the fire card was whole in its first frame while
+   its light was 0, and the hit's first frame showed no light. A burst and its light are still
+   one beginning, so `flash_max` counts it as before; a rise makes a flash softer, not fewer. Rule
+   49 now says: a light comes on in one frame only with a burst drawn at full, and is one
+   beginning with it; beside a dim burst and under Dimmed it rises over `light_rise`. From a start
+   above 0 the light rises at the pace of `light_rise`, its whole peak in 0.1 s. `light_peak` and
+   the form are taken as the carrier is drawn in the frame it begins (formula 9, then rule 49's
+   case of a tell on top of it). Carried to: rule 10a's fields, bullets and table; rule 49;
+   formula 9a (its first, third and fourth lines, a new variable row, the `light_peak` and
+   `light_now` rows and the example); the Tuning Knobs (the `light_rise` row and a new row); the
+   rows for 4 Period rendering and 11 Spells and schools in the Interactions and the Dependencies
+   tables; two Edge Cases; the Animation Feel Targets row for the burst; and the Open Questions
+   row for R78, which gains a dated amendment. Registry: `light_rise` (notes only; 0.1 s is
+   unchanged) and new `light_start_share`, 1.0.
+2. **Where a look's light stands.** Change. Rule 10a: one carrier has one light, however many
+   creatures it strikes. The light stands clear of what it lights: never inside a body, a wall or
+   the floor, on the eye's side of the carrier's middle, and never more than half the way from
+   there to the eye. How far toward the eye is the rendering record's figure, not the
+   design's: `light_stand_off`, 0.45 m to start, in ADR-0002. AC-86 tests the line. The look test's first
+   figure, 0.15 m, was its own; no design document and no record held it. Nothing in the registry.
+3. **A soft card's life; the Needlejaw's card.** Change. Rule 23: a soft card is removed
+   `soft_card_life`, 0.3 s, after it was thrown (safe 0.2 to 0.6 s, never above `piece_life`), the
+   last `fx_fade_out` of that as its fade. It had no life of its own; the look test's card lived
+   0.12 s, which is `fx_fade_out`, so it spent its whole life fading. Rule 24: `scale` gains a
+   soft card: the `rag` card as it is, a puff of dry dust and no thinner (so no new picture),
+   thrown by a telling blow only; `grit` keeps none. Two relations hold the life: `soft_card_life`
+   is at most `piece_life` and at least twice `fx_fade_out`, so a soft card is whole for at least
+   half its life. Carried to: rules 23 and 24, the states of a thrown thing, the Tuning Knobs and
+   what must hold between them, the asset list and the Animation Feel Targets. Registry: new `soft_card_life`,
+   0.3 s. The creature roster names `scale` for the Needlejaw and says nothing of its card, so it
+   is unchanged.
+4. **What is never bright.** Reading, with one bound that is new. Rule 49 already said that a
+   puff of dust is not bright. It now says so for all of them: the pieces of rule 23 other than a
+   turned blow's sparks, the soft cards and the pale puff are never bright, whatever throws them,
+   a burst's blow included; they have no dim form and are drawn alike beside a full effect, beside
+   a dim one and under the option Dimmed. Formula 9 does not judge them, and they count toward
+   neither `bright_frames` nor `cover`. The bound: a soft card is see-through, and at its thickest
+   it covers no more than `soft_card_cover`, 0.5 (safe 0.3 to 0.5), of what lies behind it, so at
+   least half shows and a tell behind it still reads (a first value; the art director gives the
+   card's own figure; AC-08 tests it). The sparks of a turned blow stay a bright effect with a dim
+   form, as rule 49 has named them from the start. Registry: `bright_full` (notes only) and new
+   `soft_card_cover`, 0.5.
+5. **No full first frame in the dim form.** Reading: nothing changes. The art director asked
+   whether a dim burst may keep its first frame at full, since one frame hides no tell. Refused,
+   and recorded so that it is not asked again. A frame at full and then dim is a flash by its
+   shape. Dim effects are not counted by `bright_frames`, and four heroes can land more than three
+   hits a second, so such frames would be flashes above `flash_max`; and it would break the option
+   Dimmed outright. "One frame" is also 17 ms at 60 frames a second and 100 ms at 10. A hit at
+   fight distance is to read by its flinch, its pieces, its soft card and its sound (rule 10a: a
+   light is never the only sign of anything). If it still does not read in the clip, the lever is
+   formula 9's cover sum, which works a burst lying on the ground as a disc facing the eye and so
+   overstates it; changing that is the owner's call after the clip.
+6. **Pieces at every distance.** Reading. Rule 23 never tied pieces to distance or to a bright
+   effect's form; it now says so. Pieces and soft cards are thrown at every distance and beside
+   every form; only the budgets of rule 47, shared out by rule 26 and formula 10, may lessen them.
+   AC-31 gains the case. When the budget does cut, a telling blow's soft card is counted as one
+   piece of its blow and is the last thing cut, because it is the telling blow's sign (rules 26 and 47, an
+   Edge Case, and formula 10, which now counts the card in what a blow asks: its example asks
+   forty-four for four telling blows where it said forty). No figure changes.
+7. **The carried light in sun.** Reading: when the party's light is lit is the player's (a spell
+   is cast and ends; R77's "always drawn" means while it is lit). Proposed, waiting for the
+   owner's eye: the rest of this point. It is shown in the look test's clip. While the light is
+   lit, its strength is multiplied by one less the party's sun share, the party's sun share being
+   the baked sun share of the ground the party stands on, taken the way a mover takes its own
+   (ADR-0014) and eased over `carried_light_ease`, 0.35 s. Standing in full sun it adds nothing; in full shade it is whole; between,
+   it moves with the party's sun share and never in a step while the party walks. A mover's own
+   ease (`figure_light_ease`, 0.15 s) proved too quick for a light that fills the picture: with
+   it the look test measured a change of 6.8 in 255 in one frame at a doorway, and at 0.35 s
+   the floor and the wall beside the party changed by no more than 3.5. When the party is set down (a place entered or
+   loaded, a `stuck` return) the share is taken whole, as a mover's is, and the light with it. The
+   game never switches it. It is one figure for the whole light: from shade it still falls on
+   sunlit ground within reach, and from sun it lights nothing, a dark doorway included, until the
+   party stands in shade. How fast it may swell and sink under striped shade is not bounded and is
+   to be judged in the clip. Who works the party's sun share is for 4 Period rendering's document
+   to say; ADR-0002 Decision 4 says for now that the game code hands the light its strength. The
+   lights that looks carry are not changed by this. The rule is on the
+   light's strength and not on each surface, by the technical director's ruling: under the
+   Compatibility renderer the shader cannot tell one light from another. 4 Period rendering owns
+   the rule when it is written; until then it stands in Combat presentation and feedback's rule
+   10a and in the systems index's rows for systems 4 and 11. New criterion: Combat presentation's
+   AC-92, which cannot be tested until a stand-in for the party's light exists.
+8. **The value floor for a figure's skin.** Proposed, waiting for the owner's yes. The art
+   director drafted it for the art bible's Section 5 and holds it back until the owner agrees,
+   because the art bible is the owner's own direction; the same holds for the words it drafted
+   for Section 2 on point 7. Nothing of this ruling is in the art bible yet. A figure's largest
+   field has a mean of at least 0.32 as a display value;
+   no field larger than a tenth of the sheet is under 0.25; and the test is a picture under the
+   party's light alone at 3 m: the lit side reads at least 1.25 times the floor beside it.
+   What the look test measured at 3 m under the party's light: the first skin, its largest field
+   at 0.255, read 1.02 to 1.09 times the floor (two stagings); a skin with its green at 0.34 read
+   1.57; the skin kept, lighter again, read 1.86.
+9. **The fade round a door.** For the record; the technical director ruled it, and the records'
+   authors amend them. `haze_blend_side` starts at 1.0 m and `haze_fade_edge` at 0.26 m (ADR-0002
+   and ADR-0001).
+
+Acceptance criteria whose words changed: seven, all Combat presentation's. AC-08 (a soft card
+covers no more than `soft_card_cover` of what lies behind it), AC-31 (the soft card's life and how
+long it is whole; the same pieces in four stated cases of distance and form; the Needlejaw's
+card), AC-36 (four telling blows ask forty-four, and each keeps its card), AC-69 (pieces and a soft card beside a dim burst are not judged), AC-86 (one light for the
+burst, where it stands on the line toward the eye, at its strength from the burst's first frame),
+AC-89 (the light's strength frame by frame with `light_start_share` 1.0, 0.5 and 0, and from 0
+when the burst is drawn dim or under Dimmed) and AC-91 (a burst that begins over a creature in its
+tell; the pace of the return to full). One criterion was added: AC-92 (point 7), and the count in
+the `qa-lead` paragraph went from seventy-eight to eighty. Seventy-eight was one short before this
+ruling: the document then had 52 Integration and 27 Logic criteria, and has 53 and 27 now.
+Registry: `light_rise`, `bright_full` and `piece_life` change in their notes only (`piece_life`'s
+note said "Nothing fades", stale since R79); `light_start_share` (1.0), `soft_card_life` (0.3 s),
+`soft_card_cover` (0.5) and `carried_light_ease` (0.35 s, proposed with point 7) are new; `last_updated` is 2026-12-13. ADR-0002 restates `light_rise`
+and is its author's to amend, together with `light_stand_off`.
+
+After an independent check on 2026-12-13 (five blocking faults, fifteen recommended, all taken;
+one of them, the stricter start for a dim burst's light, changed point 1), this ruling reads as
+above. The check also brought: where the light stands as a line that a test can fail (AC-86); the
+party's sun share taken whole when the party is set down (point 7, AC-92); two relations for
+`soft_card_life`; `soft_card_cover`; three Edge Cases; one sentence in the accessibility
+requirements' flash row and one clause in its Flashes test; and formula 10 counting the soft card
+as one piece of its blow. The word "thin" was dropped from the Needlejaw's card: it is the `rag`
+card as it is.

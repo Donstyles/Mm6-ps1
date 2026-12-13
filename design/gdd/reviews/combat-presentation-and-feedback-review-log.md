@@ -439,3 +439,31 @@ Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 1
 Reviewed-Content-Hash: design/gdd/sound-playback-and-mix.md a90e58be0c0233d78cb163e8df9165a8299e8a37
 Reviewed-Content-Hash: design/gdd/systems-index.md ee0abd31df88e270e181ef63b723f7cfd130ccf4
 Reviewed-Content-Hash: design/registry/entities.yaml dfa8de9e516323d5ec336ee30ccd11ad1b328068
+
+## Review — 2026-12-13 (stamp after ruling R100) — Verdict: APPROVED
+Review mode: lean · Workflow: full
+Scope signal: as before
+Specialists: none (stamp after a cross-document ruling; the change was checked by an independent reviewer, not a new review pass of the whole document)
+Blocking items: 0 | Recommended: 0
+Summary: Ruling R100 carried into this document what the owner's look test settled. Rule 10a: a look's light starts at `light_start_share` of its peak (1.0 for the burst of fire) in its carrier's first frame when the carrier is drawn at full, and beside a dim carrier and under Dimmed it starts at 0 and takes `light_rise`; one carrier has one light, which stands toward the eye by the rendering record's `light_stand_off`; proposed and waiting for the owner's eye, the carried light's strength follows one less the party's sun share, eased over `carried_light_ease` (0.35 s). Rules 23 and 24: pieces and soft cards are thrown at every distance and beside every form, a soft card lives `soft_card_life` (0.3 s), and `scale` throws the dry dust card on a telling blow. Rule 49 and formula 9: pieces and soft cards are never bright, a turned blow's sparks excepted, and a soft card covers at most `soft_card_cover` (0.5). Formula 9a, the Tuning Knobs, the Dependencies rows and the Edge Cases follow. AC-08, AC-31, AC-36, AC-69, AC-86, AC-89 and AC-91 changed and AC-92 was added. An independent reviewer who did not write the change checked it against the ruling (NEEDS REVISION: five blocking faults and fifteen recommended, all carried in, the stricter start for a dim burst's light among them) and then confirmed the fixes (APPROVED, with seven small corrections, all applied). The registry gained `light_start_share`, `soft_card_life`, `soft_card_cover` and `carried_light_ease`, and the notes of `light_rise`, `bright_full` and `piece_life` changed; no older value changed. The verdict of the previous entry stands.
+Prior verdict resolved: Yes
+Findings:
+- none
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/combat-presentation-and-feedback.md c06072e7949284ea47b6840db599831c45adcb74
+Reviewed-Content-Hash: design/gdd/conditions.md eedaabd18a9c2331cbaa42c69332d460e718e928
+Reviewed-Content-Hash: design/gdd/creature-behaviour.md 77b2ec462c3f820c05b470309d140580163e88d5
+Reviewed-Content-Hash: design/gdd/creature-roster-and-threat-reading.md 4693519e082984a48608788470a40b1ba8e2c2c3
+Reviewed-Content-Hash: design/gdd/game-concept.md 164408c7cc58b549c1b9fe9afeea046e9206048c
+Reviewed-Content-Hash: design/gdd/game-flow.md 4829b91a3df78805dd89da151c16f20a08e99eac
+Reviewed-Content-Hash: design/gdd/hero-actions.md 2ef6148bcb9e6b8b4be910f0505ea43ef501f80a
+Reviewed-Content-Hash: design/gdd/heroes-and-party.md 4056ddc96445e1b7d74b5acfffbba7a240388df8
+Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md f0b33483bd055fcfd0a332f06b6927a03564b945
+Reviewed-Content-Hash: design/gdd/hud.md 188615d5021dc4f26be16756d30a33b9b63ba541
+Reviewed-Content-Hash: design/gdd/input-and-bindings.md 1f0d722d26fa21f5c8e9dd336b532cd3be6b57be
+Reviewed-Content-Hash: design/gdd/interface-foundation.md d386178b551ac66ec65460f14943444af836f798
+Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md fe654e7ce20ddc6716692f911fe1685dd48a819b
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 4cb061c6486ca02e097678cc79a1cb0d4e060600
+Reviewed-Content-Hash: design/gdd/sound-playback-and-mix.md a90e58be0c0233d78cb163e8df9165a8299e8a37
+Reviewed-Content-Hash: design/gdd/systems-index.md b79f46e1671df304f7ddd62d4363d77530d955c7
+Reviewed-Content-Hash: design/registry/entities.yaml c9828670fd16de4ceff4108f3c4c91ba5de3e3e4

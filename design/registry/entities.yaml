@@ -54,7 +54,7 @@
 #   in any other shape is reported as unsupported layout, with its number.
 
 version: 1
-last_updated: "2026-12-12"
+last_updated: "2026-12-13"
 
 # ─── ENTITIES ────────────────────────────────────────────────────────────────
 # Named game-world objects: enemies, NPCs, characters, factions, bosses.
@@ -2173,9 +2173,9 @@ formulas:
       - aspect
     output_range: [0, 1]
     expression: "full = bright_effects is Full and bright_frames < flash_max and cover <= bright_cover_max; cover = min(1, pi * r^2 / (pic_h * pic_w)), pic_h = 2 * d * tan(view_fov / 2), pic_w = pic_h * aspect; cover = 1 when d <= r"
-    notes: "Formula 9. Whether a bright effect is drawn at full (1) or in its dim form (0). bright_frames counts frames in the last second of the interface clock in which a bright effect began at full; flash_max is Interface foundation's 3. A kindle burst (r 2.5 m) at view_fov 60 and 16:9 covers 3.2% at 16 m, 16.9% at 7 m, 23.0% at 6 m (full) and 33.1% at 5 m (dim); nearer than about 5.75 m it is dim. Named `bright` in its document."
+    notes: "Formula 9. Whether a bright effect is drawn at full (1) or in its dim form (0). bright_frames counts frames in the last second of the interface clock in which a bright effect began at full; flash_max is Interface foundation's 3. A kindle burst (r 2.5 m) at view_fov 60 and 16:9 covers 3.2% at 16 m, 16.9% at 7 m, 23.0% at 6 m (full) and 33.1% at 5 m (dim); nearer than about 5.75 m it is dim. Named `bright` in its document. 2026-12-13, ruling R100: it judges only what is drawn brighter than the scene; the pieces of rule 23 other than a turned blow's sparks, the soft cards and the pale puff are not judged, have no dim form and count toward neither bright_frames nor cover. No value changes."
     added: 2026-12-12
-    revised: 2026-12-12
+    revised: 2026-12-13
   - name: piece_share
     status: active
     source: design/gdd/combat-presentation-and-feedback.md
@@ -4923,9 +4923,9 @@ constants:
       - design/gdd/combat-presentation-and-feedback.md
     value: 0.6
     unit: seconds of the world clock
-    notes: "Rule 23. How long after it was thrown a piece is removed. Nothing fades. Safe range 0.3 to 1.5."
+    notes: "Rule 23. How long after it was thrown a piece is removed. Nothing fades in; the last fx_fade_out of this time may be its fade-out (rule 7). Safe range 0.3 to 1.5."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-13
   - name: piece_size_min
     status: active
     source: design/gdd/combat-presentation-and-feedback.md
@@ -5309,9 +5309,9 @@ constants:
       - design/gdd/combat-presentation-and-feedback.md
     value: 0.1
     unit: seconds
-    notes: "Rule 10a, formula 9a. The time a light carried by a look takes to come on from 0 to its peak; a light never comes on in one frame. The light the party carries (11 Spells and schools) is asked to be lit and put out over no less than this. Safe range 0.05 to 0.2. Added 2026-12-12 by ruling R78."
+    notes: "Rule 10a, formula 9a. The time a light carried by a look takes to come on from 0 to its peak when it does not start with its carrier: the light of a carrier drawn dim from its first frame (the fourth bright beginning in a second, cover above bright_cover_max, a card over a creature in its tell, or the option bright_effects Dimmed), a light that waited for a place, a light returning to full after a tell, and a flying shot's light. Such a light never comes on in one frame. The light of a burst drawn at full starts at light_start_share of its peak in the frame the burst begins and rises the rest of the way at this pace. The light the party carries (11 Spells and schools) is asked to be lit and put out over no less than this. Safe range 0.05 to 0.2. Added 2026-12-12 by ruling R78. 2026-12-13, ruling R100, amending R78: until then every light rose over this from 0; the value is unchanged."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-13
   - name: light_dim_share
     status: active
     source: design/gdd/combat-presentation-and-feedback.md
@@ -5321,6 +5321,46 @@ constants:
     unit: share of the light's strength
     notes: "Rules 10a and 49, formula 9a. The share of its light_strength a light reaches when its carrier is drawn in its dim form (the fourth bright effect beginning in a second, one over bright_cover_max, any under the option bright_effects Dimmed, or one whose card lies over a creature in its tell: ruling R79). At 0 a dim carrier has no light. The light the party carries is not judged. Safe range 0 to 0.5. Added 2026-12-12 by ruling R78."
     added: 2026-12-12
+    revised: ""
+  - name: light_start_share
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 1.0
+    unit: share of the light's peak, for the burst of fire
+    notes: "Rule 10a, formula 9a. A field of a look that carries a light: the share of its peak the light has in the frame its carrier begins. 1.0 for the burst of fire of cast (kindle), so a fire and its light are seen together; 0 for a look that flies. Used only when the carrier is drawn at full in the frame it begins (formula 9, then rule 49's case of a tell): the light of a carrier drawn dim from its first frame (the fourth bright beginning in a second, cover above bright_cover_max, a card over a creature in its tell, or the option bright_effects Dimmed) and a light that had to wait for a place start at 0 and rise over light_rise. So every light that comes on in one frame is a counted beginning. Safe range 0 to 1. Added 2026-12-13 by ruling R100, after the owner's look test measured no light in a hit's first frame."
+    added: 2026-12-13
+    revised: ""
+  - name: soft_card_life
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 0.3
+    unit: seconds of the world clock
+    notes: "Rule 23. How long after it was thrown a telling blow's soft card (rule 24) is removed; the last fx_fade_out of it is its fade. Never above piece_life, and at least twice fx_fade_out, so that the card is whole for at least half its life. Safe range 0.2 to 0.6. Added 2026-12-13 by ruling R100: the owner's look test's card lived 0.12 s, spent all of it fading and did not read."
+    added: 2026-12-13
+    revised: ""
+  - name: soft_card_cover
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 0.5
+    unit: share of what lies behind the card
+    notes: "Rule 49. The most a soft card (rule 24) covers of what lies behind it at its thickest, so that at least half shows and a tell behind the card still reads. A first value; the art director gives the card's own figure. Safe range 0.3 to 0.5. Added 2026-12-13 by ruling R100, after its independent check."
+    added: 2026-12-13
+    revised: ""
+  - name: carried_light_ease
+    status: active
+    source: design/gdd/combat-presentation-and-feedback.md
+    referenced_by:
+      - design/gdd/combat-presentation-and-feedback.md
+    value: 0.35
+    unit: seconds
+    notes: "Rule 10a, the carried light in sun (proposed, waiting for the owner's eye; ruling R100, point 7). The time over which the party's sun share is eased before the strength of the light the party carries is multiplied by one less that share: shown += (sample - shown) * (1 - exp(-step / carried_light_ease)). Slower than a mover's own ease (figure_light_ease, 0.15 s, ADR-0014) because this light fills the picture: with 0.15 s the owner's look test measured a change of 6.8 in 255 in one frame at a doorway, and at 0.35 s the floor and the wall beside the party changed by no more than 3.5. Not used when the party is set down: the share is then taken whole. 4 Period rendering owns it when that document is written. Safe range 0.25 to 0.6. Added 2026-12-13 by ruling R100."
+    added: 2026-12-13
     revised: ""
 
 

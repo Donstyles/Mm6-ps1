@@ -2,7 +2,7 @@
 
 > **Status**: Approved
 > **Author**: the owner and the studio's agents (authoring agent, 2026-12-12)
-> **Last Updated**: 2026-12-12
+> **Last Updated**: 2026-12-13
 > **Last Verified**: 2026-12-12
 > **Implements Pillar**: Pillar 4, Free Feet, Four Committed Hands; Pillar 2, Danger Is the Only Gate; secondarily Pillar 5, A 1999 Showpiece
 > **Creative Director Review (CD-GDD-ALIGN)**: CONCERNS (accepted) 2026-12-12. The check was run by the authoring agent against the pillars, as the design skill requires, and the concerns were accepted by the same agent on the owner's standing instruction to decide without asking; no separate reviewer has read this document and the owner has not seen it. Nothing was found that contradicts a pillar. Five concerns stand, and each is in Open Questions: (1) Pillar 4's promise that a release can be timed without watching the interface rests on a wind-up sound cut to length, on two crests and on one lock knock, and nobody has heard any of them, alone or four at once (rules 11, 12 and 39); (2) with no hands in the picture (rule 5), a player with the sound off reads a hero's wind-up on the plate alone, which is where Player Fantasy says the fight must not live; (3) Player Fantasy turns away from hit-stop on every strike, and rule 48 still slows the world for a telling blow on an open creature, held rare only by `slow_gap`; (4) Pillar 5 is served here by description only: no arc, piece, card, ring or edge mark has been drawn or built; (5) the list asks for about 150 recordings for four heroes and four kinds of creature, which is large for this project. Nine decisions of tone that the owner has not seen are listed in the Overview and head the Open Questions.
@@ -320,7 +320,7 @@ the wind-up pose, the wind-up and release sounds and the trace of rule 40.
 
 **10a. Lights that move.** A look (a shot's, a burst's or an effect's) may
 carry a light. The owner asked for it on 2026-12-12 (Open Questions). A
-light is data on the look, in four fields:
+light is data on the look, in five fields:
 
 - `light_colour`: its colour;
 - `light_reach`: how far it lights, in metres;
@@ -328,16 +328,39 @@ light is data on the look, in four fields:
   sunlight on the same surface: at 1.0 a surface at the carrier is lit as
   brightly as the sun lights it;
 - `light_fade`: in seconds, the time it takes to go out when its carrier
-  ends.
+  ends;
+- `light_start_share`: the share of its peak it has in the frame its
+  carrier begins, when the carrier is drawn at full: 0 to 1 (ruling
+  R100).
 
 What it does:
 
 - **It follows its carrier**, the shot, the burst or the effect, for as long
-  as the carrier lasts, and then goes out over its `light_fade`.
-- **It never comes on in one frame.** It rises from 0 to its strength over
-  `light_rise`, 0.1 s, from the moment its carrier begins or, if it had to
-  wait for a place, from the moment it gets one (formula 9a). When a frame
-  is longer than half of `light_rise`, it still takes two frames.
+  as the carrier lasts, and then goes out over its `light_fade`. One
+  carrier has one light, however many creatures it strikes. The light
+  stands clear of what it lights: never inside a body, a wall or the
+  floor, on the eye's side of the carrier's middle, and never more than
+  half the way from there to the eye. How far toward the eye is the
+  rendering record's figure (`light_stand_off`, in
+  `docs/architecture/adr-0002-rendering-path.md`), not this document's.
+  (Ruling R100.)
+- **It comes on with its carrier, when the carrier is drawn at full.** In
+  the frame its carrier begins, the light of a carrier drawn at full
+  starts at `light_start_share` of its peak: 1.0 for the burst of fire,
+  so a fire and its light are seen together; 0 for a look that flies.
+  From there it rises at the pace of `light_rise`: its whole peak in
+  0.1 s, so the rest of the way in that share of 0.1 s (formula 9a).
+  Every other coming on takes `light_rise` and is never one frame: the
+  light of a carrier drawn dim from its first frame (the fourth beginning
+  in a second, cover above `bright_cover_max`, a card over a tell, or the
+  option Dimmed), which starts at 0 and rises to `light_dim_share` of its
+  strength; a light that had to wait for a place, which starts at 0 in
+  the frame it gets one; and a light that returns to full when a tell
+  ends (rule 49), in steps of at most half its peak. So every light that comes on in one frame is a counted
+  beginning. In no frame does a light rise by more than half its peak, so
+  a rise from 0 takes two frames at the least, however long the frame.
+  (Ruling R100, amending ruling R78: with the rise, the look test
+  measured no light at all in a hit's first frame.)
 - **It is judged with its carrier by rule 49.** A look that carries a light
   is a bright effect. The light is no beginning of its own: carrier and
   light count once toward `flash_max`. When the carrier is drawn in its dim
@@ -370,18 +393,47 @@ What it does:
 - **Which looks carry one.** Looks of fire and of magic carry a light from
   the start; arrows and stones carry none (rule 9's and rule 10's tables).
 - **The light the party carries** (a torch spell) is not a look of this
-  system. It belongs to 11 Spells and schools. It is one more light, always
-  drawn, and is not counted in `fx_lights_max`. It is steady, so rule 49
-  does not judge it and the option Dimmed does not change it. 11 Spells and
+  system. It belongs to 11 Spells and schools. When it is lit is the
+  player's: it is cast and it ends as a spell does. While it is lit it is
+  one more light, always has its place, and is not counted in
+  `fx_lights_max` (ruling R77's "always drawn" means while it is lit;
+  ruling R100). It does not flicker of its own accord, so rule 49 does
+  not judge it and the option Dimmed does not change it. 11 Spells and
   schools is asked to light it and put it out over no less than
   `light_rise` (provisional: that document is not written; ruling R78).
+- **The carried light in sun** (proposed, waiting for the owner's eye;
+  ruling R100). While the party's light is lit, its strength is
+  multiplied by one less the party's sun share. The party's sun share is
+  the baked sun share of the ground the party stands on, taken the way a
+  mover takes its own
+  (`docs/architecture/adr-0014-figures-light-shadow-and-animation.md`)
+  and eased more slowly, over `carried_light_ease`, 0.35 s.
+  Standing in full sun it adds nothing. In full shade it is whole.
+  Between, it moves with the party's sun share. While the party walks
+  that is never a step. A mover's own ease (`figure_light_ease`, 0.15 s,
+  in ADR-0014) is too quick for a light that fills the picture: with it
+  the look test measured a change of 6.8 in 255 in one frame at a
+  doorway, and at 0.35 s the floor and the wall beside the party changed
+  by no more than 3.5. When the party is set down
+  (a place entered or loaded, a `stuck` return) the share is taken whole,
+  as a mover's is, and the light with it. The game never switches it. It
+  is one figure for the whole light: from shade it still falls on sunlit
+  ground within reach, and from sun it lights nothing, a dark doorway
+  included, until the party stands in shade. How fast it may swell and
+  sink under striped shade is not bounded here and is to be judged in the
+  clip. Who works the party's sun share is for 4 Period rendering's
+  document to say; ADR-0002 Decision 4 says for now that the game code
+  hands the light its strength. The lights that looks carry are not
+  changed by this: a burst in sun still lights its place. 4 Period
+  rendering owns this rule when it is written; until then it stands here
+  and in the systems index.
 
 The first values, for the combat room to correct:
 
-| Look that carries a light | `light_colour` | `light_reach` | `light_strength` | `light_fade` |
-|---|---|---|---|---|
-| The burst of fire of `cast` (rule 16; `kindle`) | A warm orange, as of embers | 6 m (4 to 8 m) | 1.0 (0.5 to 1.5), a first value for the combat room to correct by eye | 0.3 s (0.2 to 0.4 s) |
-| Any later look of fire or of magic (11 Spells and schools) | Its own, in words on the look: warm for fire | 4 to 8 m | 0.5 to 1.5 | 0.2 to 0.4 s |
+| Look that carries a light | `light_colour` | `light_reach` | `light_strength` | `light_fade` | `light_start_share` |
+|---|---|---|---|---|---|
+| The burst of fire of `cast` (rule 16; `kindle`) | A warm orange, as of embers | 6 m (4 to 8 m) | 1.0 (0.5 to 1.5), a first value for the combat room to correct by eye | 0.3 s (0.2 to 0.4 s) | 1.0 (0 to 1): whole in the first frame of a burst drawn at full |
+| Any later look of fire or of magic (11 Spells and schools) | Its own, in words on the look: warm for fire | 4 to 8 m | 0.5 to 1.5 | 0.2 to 0.4 s | 0 for a look that flies; 0 to 1 for a burst |
 
 Whether the ring of rule 16 carries a light while a burst is wound up is
 not decided (Open Questions); until it is, it carries none.
@@ -553,8 +605,18 @@ is a creature:
 - The piece counts are `burst_pieces`. Each hit sound is layered with the
   sound of the creature's stuff (`stuff.*`), so a blow on moss and a blow
   on scale differ.
+- Pieces and soft cards are thrown at every distance and beside every form
+  of a bright effect. Rule 49 takes none away: it judges only how bright a
+  turned blow's sparks are drawn. Only the budgets of rule 47, shared out
+  by rule 26 and formula 10, may lessen them. (Ruling R100.)
+- A telling blow's card is the soft card of the creature's stuff (rule
+  24). Only a telling blow throws it.
 - A piece flies, falls and lies. It is removed `piece_life`, 0.6 s, after
   it was thrown.
+- A soft card does not lie. It is removed `soft_card_life`, 0.3 s, after
+  it was thrown, the last `fx_fade_out` of that as its fade. It never
+  outlasts `piece_life`. (Ruling R100: the look test's card lived 0.12 s
+  and spent all of it fading.)
 - A blow that fells the creature uses the row of its quality. The fall is
   the roster's.
 - A creature that died earlier in the same frame and is touched again by a
@@ -575,11 +637,17 @@ word on its record, and that is what a blow knocks off it.
 
 | `stuff` | First kinds | Solid pieces | Soft card |
 |---|---|---|---|
-| `scale` | `darter`, the Needlejaw | Thin dark chips | None |
+| `scale` | `darter`, the Needlejaw | Thin dark chips | A puff of dry dust: the `rag` card as it is |
 | `rag` | `slinger`, the Hedge-slinger | Scraps of cloth and straw | A puff of dust |
 | `moss` | `plodder`, the Mossback | Green clods | Damp dust |
 | `mud` | `loomer`, the Fordbeast | Wet clods | A spray of water |
 | `grit` | Any kind, when armour turns the blow | Sparks and chips of stone | None |
+
+A soft card is thrown by a telling blow only (rule 23). `scale` had none
+until 2026-12-13: the owner's look test showed that a telling blow on the
+Needlejaw needs one. It throws the `rag` card as it is, a puff of dry
+dust, no thinner, so no new picture is asked for. `grit` keeps none: its
+sparks are its bright part (rule 49). (Ruling R100.)
 
 No blood is drawn, of creatures or of heroes. Hits proposed this and it is
 decided here; the art bible has no rule on it and should gain one. A kind
@@ -598,7 +666,11 @@ system asks for one hit sound in all, of the cleanest hit of that frame
 at that hit's place, with that creature's `stuff.*` where rule 23 layers
 one; the nearest wins a tie. Sound's `min_gap` is only a backstop, since it counts
 each name apart. If the budget of rule 47 is short, each effect is cut
-to its share and none is left out.
+to its share and none is left out. A telling blow's soft card counts as
+one piece of its blow, in what the blow asks and in what it is given, and
+it is the last thing cut: an effect cut to its share gives up pieces
+first and keeps its card, because the card is the telling blow's sign
+(formula 10; ruling R100).
 
 **27. Reeling, and dying.** When a creature reels, its own reel sound plays
 and its wind-up sound stops (rule 11); the pose is Creature behaviour's.
@@ -1089,7 +1161,9 @@ and 16; ruling R58).
   `hit_fx_max`, 12, hit effects.
 - When a new effect would pass a limit, the oldest pieces of the lowest
   thing in rule 8's budget list are removed first. A creature's trace, the ring of
-  an aimed burst and an edge mark are never removed for room.
+  an aimed burst and an edge mark are never removed for room. A soft card
+  that is alive is removed only after every piece of its own blow (ruling
+  R100).
 - All of this system's drawing is at most `fx_frame_ms`, 1.0 ms, in a frame
   on the machine the game is tuned for.
 
@@ -1127,6 +1201,13 @@ slow the world. `slow_gap` is that limit, and it is kept here.
 **49. Bright effects.** A bright effect is one drawn brighter than the scene
 round it: the fire of a burst, the sparks of a turned blow, and whatever a
 later spell adds. The streak of a swing and a puff of dust are not bright.
+The pieces of rule 23 other than a turned blow's sparks, the soft cards and
+the pale puff are never bright, whatever throws them, a burst's blow
+included. They have no dim form: they are drawn alike beside a full effect
+and a dim one, and under the option Dimmed. A soft card is see-through: at
+its thickest it covers no more than `soft_card_cover`, 0.5, of what lies
+behind it, so at least half shows and a tell behind it still reads.
+(Ruling R100.)
 
 - There is no flash of the whole picture, ever.
 - At most `flash_max`, three, bright effects begin in any one second
@@ -1144,9 +1225,12 @@ later spell adds. The streak of a swing and a puff of dust are not bright.
   `light_dim_share`, 0.3, of it beside a dim one (formula 9a). The light
   is no beginning of its own and has no cover of its own. "No flash of the
   whole picture" is about what is drawn over the picture; what a light
-  does to the place is held by its rise, its strength, the count of
-  beginnings and the option. The light the party carries is steady and is
-  not judged here. (Ruling R78.)
+  does to the place is held by its strength, the count of beginnings and
+  the option. A light comes on in one frame only with a burst drawn at
+  full, and is one beginning with it; beside a dim burst and under Dimmed
+  it rises over `light_rise`. The light the party carries does not
+  flicker of its own accord and is not judged here. (Ruling R78, as
+  amended by ruling R100.)
 - A bright effect whose card lies over any part of a creature whose tell
   has begun and not yet ended, as seen from the eye, is drawn in its dim
   form for as long as it does. A bright card never hides a tell. This is
@@ -1282,6 +1366,9 @@ creature's):
 **A thrown piece**: Flying (it was thrown), then Lying (it has come to rest),
 then removed, `piece_life` after it was thrown or sooner under rule 47.
 
+**A soft card**: Drifting (it was thrown), then removed, `soft_card_life`
+after it was thrown or sooner under rule 47. It never lies (ruling R100).
+
 **A hero's cry**: Free, or Quiet for `cry_gap` after that hero last cried.
 **A hero's band cue**: Free, or Quiet for `band_cue_gap` after that cue
 last sounded for that hero.
@@ -1311,8 +1398,8 @@ document needs from them.
 | 5 Interaction * | Nothing | Nothing. It aims from the view without the kick | 32 |
 | 28 Settings * | The four stored options | The options and their defaults | 50 |
 | 29 Interface foundation | The edge frame; the kit's vellum, ink and text sizes; interface motion; `flash_max` | Nothing | 28, 29, 49 |
-| 4 Period rendering * | How many moving lights the picture can afford, and how they are drawn, within what the rendering decision record measures (ruling R77) | The pieces, cards and traces to draw; cards have soft edges that blend into the picture, are read with filtering and fade out over `fx_fade_out` (rule 7; ruling R79); a shadow only for a thing at least `shadow_min` wide (ruling R80); the lights of rule 10a, at most `fx_lights_max`, casting no shadow | 7, 10a |
-| 11 Spells and schools * | Each spell's `look`, and the stuff of its ring and burst. The light the party carries (a torch spell), always drawn and outside `fx_lights_max` (ruling R77), lit and put out over no less than `light_rise` (ruling R78) | The looks it may name, and the fields of a look's light | 9, 10a, 16 |
+| 4 Period rendering * | How many moving lights the picture can afford, and how they are drawn, within what the rendering decision record measures (ruling R77); how far toward the eye a look's light stands, which is the rendering record's figure (`light_stand_off`); and, when it is written, the rule for the carried light in sun (proposed; ruling R100) | The pieces, cards and traces to draw; cards have soft edges that blend into the picture, are read with filtering and fade out over `fx_fade_out` (rule 7; ruling R79); a soft card is see-through, so that at its thickest at least half of what lies behind it shows (rule 49; ruling R100); a shadow only for a thing at least `shadow_min` wide (ruling R80); the lights of rule 10a, at most `fx_lights_max`, one to a carrier, casting no shadow | 7, 10a, 49 |
+| 11 Spells and schools * | Each spell's `look`, and the stuff of its ring and burst. The light the party carries (a torch spell), always drawn while it is lit and outside `fx_lights_max` (ruling R77), lit and put out over no less than `light_rise` (ruling R78). When it is lit is the player's; in sun its strength follows the party's sun share (rule 10a; proposed, ruling R100) | The looks it may name, and the fields of a look's light, `light_start_share` among them (ruling R100) | 9, 10a, 16 |
 | 32 Hero menus * | Nothing | The account's lines, for a hero's page | 52 |
 | 42 Accessibility options * | Nothing | A caption key for every Tell and Critical sound; the four options; the rule that every Tell has a visible equal | 4, 46, 50 |
 
@@ -1621,6 +1708,11 @@ nearer the cover is 1. With the option Dimmed, nothing is full.
 
 A look and the light it carries are one beginning.
 
+Formula 9 judges only what is drawn brighter than the scene. The pieces of
+rule 23 other than a turned blow's sparks, the soft cards and the pale puff
+are not judged, and count toward neither `bright_frames` nor `cover`
+(ruling R100).
+
 Formula 9 judges an effect once, as it begins. Rule 49's case of a tell is
 judged in each frame on top of it: an effect judged full is drawn in its dim
 form in every frame in which its card lies over a creature whose tell has
@@ -1630,22 +1722,23 @@ begun and not yet ended, as seen from the eye (ruling R79).
 
 The light formula is defined as:
 
-`light_peak = light_strength` when the carrier is drawn at full (formula 9), else `light_dim_share × light_strength`; it is worked as the carrier begins, and again in each frame in which rule 49's case of a tell changes the carrier's form
+`light_peak = light_strength` when the carrier is drawn at full, else `light_dim_share × light_strength`; it is worked as the carrier begins, from the form the carrier is drawn in that frame (formula 9, then rule 49's case of a tell on top of it), and again in each frame in which rule 49's case of a tell changes the carrier's form
 `light_want = light_peak` while the carrier lasts and the light is among the `fx_lights_max` nearest the eye of the lights whose carriers last and whose `light_peak` is above 0 (rule 10a), else `0`
-`light_now` moves toward `light_want` each frame: up by at most `light_peak × min(dt / light_rise, 0.5)`, down by at most `light_from × min(dt / light_fade, 0.5)`
-A light whose `light_now` is 0 rises only in a frame that began with fewer than `fx_lights_max` lights above 0, and only as many rise in that frame as places are free, nearest the eye first
+`light_now` starts at `light_start_share × light_peak` in the frame its carrier begins, when the carrier is drawn at full in that frame (formula 9, then rule 49's case of a tell on top of it) and the light takes a place in that frame (the next line); otherwise it starts at 0. It then moves toward `light_want` each frame: up by at most `light_peak × min(dt / light_rise, 0.5)`, down by at most `light_from × min(dt / light_fade, 0.5)`
+A light whose `light_now` is 0 starts or rises only in a frame that began with fewer than `fx_lights_max` lights above 0, and only as many start or rise in that frame as places are free, nearest the eye first
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
 | light_strength | float | 0.5–1.5 | the look's data | Strength at the carrier, as a share of full sunlight on the same surface |
 | light_dim_share | float | 0–0.5 | this document | The share of its strength a dim carrier's light reaches. 0.3 |
 | light_rise | float | 0.05–0.2 s | this document | The time a light takes to come on from 0. 0.1 |
+| light_start_share | float | 0–1 | the look's data | The share of its peak a light has in the frame its carrier begins. 1.0 for the burst of fire; 0 for a look that flies. Used only when the carrier is drawn at full in the frame it begins and the light has a place in that frame: the light of a carrier drawn dim from its first frame, and a light that had to wait for a place, start at 0 (ruling R100) |
 | light_fade | float | 0.2–0.4 s | the look's data | The time it takes to go out from its peak |
 | dt | float | 0–0.2 s | the clock the carrier runs on | The frame's length on that clock; 0 while that clock is held, so a held light stays as it is |
-| light_peak | float | 0–1.5 | calculated | The most the light reaches. Worked as the carrier begins, as formula 9 judges the carrier, and again in each frame in which rule 49's case of a tell changes the carrier's form; a change of the option is followed only by the carriers that begin after it |
+| light_peak | float | 0–1.5 | calculated | The most the light reaches. Worked as the carrier begins, from the form the carrier is drawn in that frame (formula 9, then rule 49's case of a tell on top of it), and again in each frame in which rule 49's case of a tell changes the carrier's form; a change of the option is followed only by the carriers that begin after it |
 | light_want | float | 0–1.5 | calculated | Where the strength is heading |
 | light_from | float | 0–1.5 | calculated | The strength the light had in the frame it began to fall: the frame in which `light_want` first lay below `light_now` after not lying below it. So a light reaches its new level, or goes out, within `light_fade`, whether its carrier ended, it lost its place or a tell dimmed it (ruling R91) |
-| light_now | float | 0–1.5 | calculated | The strength the light is drawn at this frame. It starts at 0 |
+| light_now | float | 0–1.5 | calculated | The strength the light is drawn at this frame. It starts at `light_start_share × light_peak`, or at 0, as the third line above gives |
 
 **Output Range:** 0 to 1.5. A light is removed when `light_now` reaches 0
 after its carrier has ended. A light whose `light_peak` is 0 as its carrier
@@ -1653,15 +1746,21 @@ begins is not drawn; one whose peak falls to 0 while it is lit (rule 49's
 case of a tell, with `light_dim_share` 0) goes out over `light_fade` and
 gives up its place when it is out.
 
-**Example:** `kindle`'s burst at full, `light_strength` 1.0: 0 as the
-burst begins, 0.5 at 0.05 s, 1.0 from 0.1 s. The burst ends: 0.5 at 0.15 s
-after, gone at 0.3 s. At 10 frames a second the same light is 0, 0.5 and
-1.0 in its first three frames. A light that loses its place among the
-`fx_lights_max` falls the same way and keeps its place until it is out;
-the nearer light that waited begins its rise in the frame after. A light
-that is wanted again before it is out rises again from where it is. The
-same burst drawn dim (the fourth beginning in a second, nearer than about
-5.75 m, or under the option Dimmed) reaches 0.3.
+**Example:** `kindle`'s burst at full, `light_strength` 1.0,
+`light_start_share` 1.0: 1.0 in the frame the burst begins. The burst
+ends: 0.5 at 0.15 s after, gone at 0.3 s. At 10 frames a second it is 1.0
+in its first frame all the same. With `light_start_share` 0.5 it is 0.5
+as the burst begins and 1.0 from 0.05 s. With `light_start_share` 0 it is
+0 as the burst begins, 0.5 at 0.05 s and 1.0 from 0.1 s, and at 10 frames
+a second 0, 0.5 and 1.0 in its first three frames; a light that had to
+wait for a place rises so from the frame it gets one. A light that loses
+its place among the `fx_lights_max` falls the same way and keeps its place
+until it is out; the nearer light that waited begins its rise in the frame
+after. A light that is wanted again before it is out rises again from
+where it is. The same burst drawn dim from its first frame (the fourth
+beginning in a second, nearer than about 5.75 m, with its card over a
+creature in its tell, or under the option Dimmed) is 0 as the burst begins
+and 0.3 from 0.1 s, and reaches no more.
 
 ### 10. A share of the piece budget
 
@@ -1671,7 +1770,7 @@ The share formula is defined as:
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
-| asked | int | 1–15 | rule 23 | The pieces one hit effect asks for |
+| asked | int | 1–15 | rule 23 | The pieces one hit effect asks for: its `burst_pieces`, and one more for a telling blow's soft card |
 | asked_total | int | 3–200 | calculated | The pieces all of this frame's hit effects ask for |
 | room | int | 0–96 | calculated | `fx_piece_max` less the pieces alive, after rule 47 has removed what it may |
 | given | int | 1–15 | calculated | The pieces that effect throws |
@@ -1680,8 +1779,9 @@ The share formula is defined as:
 telling blow's 14 pieces and its card of dust).
 
 **Example:** a sweep lands tellingly on four creatures while 80 pieces are
-alive and none may be removed: room is 16, forty are asked for, and each
-effect throws 4.
+alive and none may be removed: room is 16, forty-four are asked for (ten
+pieces and a card each), and each effect throws 4: three pieces and its
+card, which is the last thing cut (rule 26; ruling R100).
 
 Boundaries worked: room for all: each throws what it asked. Room 2, four
 glancing hits asking 3 each: each throws 1, which is 4, and the two oldest
@@ -1852,6 +1952,17 @@ least 4 pixels at the far end of fighting distance.
 - **If the window is narrower or wider than 16:9**: the edge marks stand on
   the edge frame's own left and right edges, wherever those are, and their
   run is measured from its head and its foot (formula 3).
+- **If a burst's light must wait for a place**: the fire is drawn whole and
+  its light starts at 0 when a place falls free, rising over `light_rise`
+  (formula 9a). The fire is seen before its light; that is accepted, since
+  a light is never the only sign.
+- **If a burst begins over a creature in its tell**: it is drawn dim from
+  its first frame, and its light starts at 0 and rises over `light_rise`
+  to `light_dim_share` of its strength (rule 49, formula 9a; ruling R100).
+- **If formula 10 gives a telling blow fewer than it asked**: its soft
+  card is counted as one piece of the blow and is the last thing cut,
+  because it is the telling blow's sign. Cut to 4 it throws 3 pieces and
+  the card; cut to 1, the card alone (rule 26; ruling R100).
 
 ## Dependencies
 
@@ -1870,8 +1981,8 @@ least 4 pixels at the far end of fighting distance.
 | 2 Party movement and camera | This depends on it | Soft. The view, the bearing of a source, and a place to lay the kick |
 | 1 Input and bindings | This depends on it | Soft. Vibration only |
 | 28 Settings | This depends on it | Soft. Stores four options; this system works on their defaults without it |
-| 4 Period rendering | This depends on it | Hard, when it is designed: it draws the pieces and cards. Provisional, not yet written: it also settles how many moving lights the picture can afford (`fx_lights_max`, rule 10a; ruling R77) |
-| 11 Spells and schools | It depends on this | Soft. Each spell names a look and the stuff of its ring and burst, and a look of fire or magic carries a light (rule 10a). Provisional, not yet written: the light the party carries (a torch spell) is its own, one more light outside `fx_lights_max` (ruling R77) |
+| 4 Period rendering | This depends on it | Hard, when it is designed: it draws the pieces and cards. Provisional, not yet written: it also settles how many moving lights the picture can afford (`fx_lights_max`, rule 10a; ruling R77); where a look's light stands (`light_stand_off`, the rendering record's) and, proposed, the rule for the carried light in sun (ruling R100) |
+| 11 Spells and schools | It depends on this | Soft. Each spell names a look and the stuff of its ring and burst, and a look of fire or magic carries a light (rule 10a). Provisional, not yet written: the light the party carries (a torch spell) is its own, one more light outside `fx_lights_max` (ruling R77). When it is lit is the player's; proposed: in sun its strength follows the party's sun share (rule 10a; ruling R100) |
 | 32 Hero menus | It depends on this | Soft. A hero's page shows that hero's lines of the account |
 | 42 Accessibility options | It depends on this | Hard. It builds on the four options, the caption keys and the rule that every Tell has a visible equal |
 
@@ -1927,6 +2038,8 @@ in data, none in code.
 | `burst_pieces` (glancing, solid, telling, turned) | 3, 6, 10, 4 | 1–5, 3–9, 6–14, 2–6 | Confetti; the three qualities stop being told apart by eye | A solid blow looks like a miss |
 | `burst_cone` | 50° | 30–80° | Pieces fly everywhere and say nothing of direction | A thin jet, like a leak |
 | `piece_life` | 0.6 s | 0.3–1.5 s | Litter; the budget fills | Pieces vanish in the air |
+| `soft_card_life` | 0.3 s | 0.2–0.6 s, and never above `piece_life` | Dust hangs over the creature after the blow has passed | The card spends its whole life fading and is never seen at full: at 0.12 s, with `fx_fade_out` 0.12 s, the look test's card did not read (ruling R100) |
+| `soft_card_cover` | 0.5 | 0.3–0.5 | A tell behind the card is lost | The card does not read |
 | `piece_size_min` | 0.05 m | 0.03–0.1 m | Chips the size of fists | Invisible at 8 m (yardstick) |
 | `shadow_min` | 0.15 m | 0.1–0.3 m (raise it if a shadow of a thing this wide cannot be seen at 5 m, AC-09a) | Small stones and thin creature parts lose their shadows | Thin things throw shadows too faint to see under the wide soft edge, which read as smudges; cost |
 | `num_time`, `num_rise`, `num_max` | 0.7 s, 10 units, 6 | 0.4–1.2 s, 4–20, 3–10 | Chips pile up over the creature | Cannot be read |
@@ -1973,7 +2086,9 @@ in data, none in code.
 | `slow_gap` | 3.0 s | 1–10 s | Slowing is so rare it reads as a fault | Slowing becomes the rhythm of the fight |
 | `bright_cover_max` | 0.25 | 0.1–0.4 | A near burst floods the picture | Every burst is dim |
 | `fx_lights_max` | 6 | 0–7 (a first value: 4 Period rendering settles what the picture affords, rule 10a. At most 7, so that with the light the party carries the sum is never above the eight lights the rendering path gives one piece of the world; ruling R89) | Cost; a crowd of fire lights the whole place and the lights stop meaning anything | Fewer fires light their place; at 0 none does, and the game must read the same, since a light is never the only sign |
-| `light_rise` | 0.1 s | 0.05–0.2 s | A light swells late and trails its burst | A light snaps on, and a near burst reads as a flash |
+| `light_rise` | 0.1 s | 0.05–0.2 s | A light that goes with a carrier drawn dim or under Dimmed, waited for a place, returns after a tell or flies with a shot swells late and trails its carrier | Such a light snaps on; a dim burst, which is not counted, then reads as a flash |
+| `light_start_share` | 1.0 for the fire burst; 0 for a look that flies | 0–1 | At 1.0 the light of a burst drawn at full is whole in the burst's first frame: in sun that is a flash, and it is counted as one beginning (rule 49). It never acts on a burst drawn dim | The fire is drawn before it lights anything and reads as a card laid on the picture; at 0 the look test measured no light in a hit's first frame (ruling R100) |
+| `carried_light_ease` (proposed, with rule 10a's carried light in sun) | 0.35 s | 0.25–0.6 s | The light lags the party: it still burns a step or two out into the sun, and is slow to come back in a doorway | A step is seen on the walls at a doorway; at a mover's 0.15 s the look test measured one |
 | `light_dim_share` | 0.3 | 0–0.5 (set it by eye in the darkest place the combat room has) | The option Dimmed changes little, and a near burst still floods its place with light | A dim burst lights nothing; at 0 its light is not drawn |
 | The fire burst's light: `light_reach`, `light_strength`, `light_fade` | 6 m, 1.0, 0.3 s | 4–8 m, 0.5–1.5, 0.2–0.4 s | The burst lights far past its radius, outshines the sun and lingers after it, and reads as a glow | The burst's light is not seen, or blinks out |
 
@@ -2003,6 +2118,9 @@ in data, none in code.
 - `behind_angle` > 90°.
 - The three `edge_len` values differ by at least 4 units, and the three
   `burst_pieces` for a clean hit by at least 2.
+- `soft_card_life` ≤ `piece_life`, and `soft_card_life` ≥ 2 × `fx_fade_out`,
+  so that a soft card is whole for at least half its life. Today 0.3
+  against 0.6 and against 0.24.
 
 **Knobs owned elsewhere that act here**
 
@@ -2075,7 +2193,7 @@ edge mark is iron and is interface: it appears, stands and is gone.
 | Streak cards for arcs | 4 sets | Light, heavy, wide, staff |
 | Made things that fly | An arrow and its two broken halves; a sling stone | With thickness. The arrow and its halves throw no shadow; the stone throws one only if it is at least `shadow_min` across (rule 7) |
 | The ring and the burst | An ember in three forms (lying, flared, dead); fire cards for the burst; a dim form of the burst | |
-| Pieces | 2 shapes for each of 5 stuffs (10 small solids); 3 soft cards (dust, damp dust, spray), with soft edges, read with filtering (rule 7); the pale puff; a dim form of the sparks | The pale puff must not look like dust |
+| Pieces | 2 shapes for each of 5 stuffs (10 small solids); 3 soft cards (dust, damp dust, spray; `scale` throws the `rag` card as it is), with soft edges, see-through so that at the thickest no more than `soft_card_cover`, 0.5, of what lies behind is covered (rule 49; ruling R100), read with filtering (rule 7); the pale puff; a dim form of the sparks | The pale puff must not look like dust |
 | For conditions on a creature | A drop and the dark spot it leaves | The limp is the roster's: one more held offset for each kind that walks |
 | The edge mark | 4 forms (plain, barbed, hollow, barbed and hollow) at 3 sizes | A piece for Interface foundation's kit |
 | The chip for a figure | 1 | Vellum, from the kit |
@@ -2127,7 +2245,8 @@ Frames are at 60 to the second.
 | The arc of a swing | 0 | 9 | 0 | A stroke already made | Cards arrive in order over the first 4 or 5 frames, each whole; they fade out over `fx_fade_out` and all are gone at frame 9 |
 | A creature's fan of dust | 0 | 9 | 0 | The edge of where it reached | Whole in its first frame |
 | Thrown pieces | 0 | About 20 in the air | To frame 36, lying | They are heavy: they fall fast and stop | No bounce worth the name |
-| The burst of fire | 0 | 21 | 0 | A cough of flame, not a glow | Ring pieces flare for 2 frames |
+| A telling blow's soft card | 0 | 18 | 0 | A puff knocked loose, gone before the next blow | Whole in its first frame; it fades over its last 7 frames (`soft_card_life`, `fx_fade_out`; ruling R100) |
+| The burst of fire | 0 | 21 | 0 | A cough of flame, not a glow | Ring pieces flare for 2 frames. Drawn at full, its light is whole in its first frame; drawn dim, its light rises over 6 frames (rule 10a; ruling R100) |
 | The edge mark | 0 | 36 | 0 | Iron driven into the frame | With motion on, 6 frames of punch at the start |
 | The view kick | 2 out | 0 | 9 back | A jolt, not a sway | Straight lines out and back; no overshoot |
 | The chip | 0 | 42 | 0 | A note pinned up and taken down | Rises 10 units over its life |
@@ -2300,8 +2419,10 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   frame **THEN** its cards have soft edges that blend into the picture, and
   no edge is dithered; each card and piece is at full strength in the frame
   it begins; each is gone within `fx_fade_out` of the end of its time; a
-  solid piece seen edge-on has thickness; and no halo is drawn on or round
-  a creature and no bloom over the picture.
+  solid piece seen edge-on has thickness; a soft card of rule 24, at its
+  thickest, covers no more than `soft_card_cover`, 0.5, of what lies
+  behind it, so at least half shows (rule 49; ruling R100); and no halo is
+  drawn on or round a creature and no bloom over the picture.
 - [ ] **AC-09** (rule 7, Logic; ruling R80) **GIVEN** an arrow 0.7 m long
   and 0.02 m thick, a stone 0.2 m across and a chip 0.05 m across **WHEN**
   each is made **THEN** the stone throws a shadow, and the arrow and the
@@ -2410,12 +2531,23 @@ caught and read. **Visual** and **UI** need a retained screenshot in
 - [ ] **AC-30** (rule 22, Integration) **GIVEN** the hero who is up
   changes, a press is refused and a hold steps down **WHEN** this system's
   requests are listed **THEN** there are none.
-- [ ] **AC-31** (rule 23, Integration) **GIVEN** one blow of each kind on a
+- [ ] **AC-31** (rules 23 and 24, Integration; ruling R100) **GIVEN** one
+  blow of each kind on a
   Mossback: glancing, solid, telling, turned, without effect **WHEN** each
   is resolved **THEN** the pieces thrown are 3, 6, 10 and a card of dust,
   4 of `grit`, and none with the pale puff; and the sounds are
   `hit.glancing`, `hit.solid`, `hit.telling`, `hit.turned` and
-  `hit.immune`, the first three with `stuff.moss`.
+  `hit.immune`, the first three with `stuff.moss`. The card is removed
+  `soft_card_life`, 0.3 s, after it was thrown, and is at full strength
+  until `soft_card_life` less `fx_fade_out`, 0.18 s, and each piece is
+  removed `piece_life`, 0.6 s, after it was thrown. **GIVEN** the same
+  five blows (a) at 1 m with no bright effect near, (b) at 7 m beside a
+  burst judged full, (c) at 5 m beside a burst judged dim, (d) at 7 m
+  under the option Dimmed **THEN** in every case the number and kind
+  thrown are as above; only the turned blow's sparks may be drawn in
+  their dim form. **GIVEN** a solid and a telling blow on a Needlejaw
+  **THEN** the solid blow throws 6 pieces and no card, and the telling
+  blow 10 pieces and one card of dry dust, the `rag` card.
 - [ ] **AC-32** (rule 23, Visual) **GIVEN** pictures of a glancing, a solid
   and a telling blow on each of the four kinds at 4 m **WHEN** a lead looks
   at them **THEN** the three can be told apart on every kind.
@@ -2429,10 +2561,13 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   south of a creature **WHEN** its pieces are thrown **THEN** each starts
   at the blow's place and leaves within 25° of due north; a glancing
   blow's leave within 25° of east or west.
-- [ ] **AC-36** (rule 26, formula 10, Logic) **GIVEN** room for 16 pieces
-  and four effects asking 10 each; and room for 2 and four asking 3 each
-  **WHEN** shares are given **THEN** each gets 4; and each gets 1, with
-  the two oldest pieces alive removed.
+- [ ] **AC-36** (rule 26, formula 10, Logic; ruling R100) **GIVEN** room
+  for 16 pieces and four effects asking 10 each; and room for 2 and four
+  asking 3 each **WHEN** shares are given **THEN** each gets 4; and each
+  gets 1, with the two oldest pieces alive removed. **GIVEN** room for 16
+  and four telling blows, each asking 10 pieces and its soft card
+  **THEN** 44 are asked for and each throws 4: three pieces and its card,
+  the card being counted as one piece and cut last.
 - [ ] **AC-37** (rule 26, Integration) **GIVEN** a sweep that lands on four
   creatures, tellingly on one **WHEN** it is resolved **THEN** four hit
   effects begin, each at its creature, and in that frame exactly one hit
@@ -2607,7 +2742,10 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   are full, the fourth dim, the fifth full; the bursts' cover is 0.032,
   0.169, 0.230 and 0.331, so they are full, full, full and dim; and with
   Dimmed all are dim. A burst that begins with its light counts as one
-  beginning, not two (ruling R78).
+  beginning, not two (ruling R78). **GIVEN** a telling blow dealt by a
+  burst that is drawn dim **THEN** its pieces and its soft card are drawn
+  as beside a full burst, and neither `bright_frames` nor the burst's
+  `cover` counts them (ruling R100).
 - [ ] **AC-70** (rule 49, Visual) **GIVEN** a burst of fire at full and in
   its dim form, and sparks the same **WHEN** pictures are taken **THEN**
   the dim form has the same shape and size and is no brighter than the
@@ -2708,12 +2846,19 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   `hero.rise`, `hero.heal`, `hero.fall`, `act.<look>.release`,
   `act.whiff.light`, `act.whiff.heavy`, `act.fizzle` and `hero.attr_raised`
   each state `min_gap` 0 and have a `max_instances` of at least 4.
-- [ ] **AC-86** (rule 10a, Integration) **GIVEN** `kindle` released so that
-  its burst goes off **WHEN** the lights drawn are listed each frame
-  **THEN** one light is drawn at the burst's centre, with the look's
-  colour and reach, its strength rising from 0 to the look's over
-  `light_rise`, 0.1 s, for as long as the burst lasts, and casts no
-  shadow; when the burst ends the light's strength falls to 0 over
+- [ ] **AC-86** (rule 10a, Integration; ruling R100) **GIVEN** `kindle`
+  released so that its burst goes off at 7 m, judged full by formula 9,
+  with `bright_effects` Full and a place free **WHEN** the lights drawn
+  are listed each frame **THEN** one light is drawn for the burst,
+  however many creatures it strikes, with the look's colour and reach; it
+  stands on the line from the burst's centre toward the eye, at the
+  rendering record's `light_stand_off` from the centre (0.45 m to start;
+  `docs/architecture/adr-0002-rendering-path.md`), or at half the way to
+  the eye where that is less, or short of a body, wall or floor the line
+  meets sooner, and inside none of them; its
+  strength is the look's from the frame the burst begins
+  (`light_start_share` 1.0) for as long as the burst lasts, and it casts
+  no shadow; when the burst ends the light's strength falls to 0 over
   `light_fade`, 0.3 s, and is then gone; an arrow in flight has no light.
 - [ ] **AC-87** (rule 10a, formula 9a, Integration) **GIVEN**
   `fx_lights_max` lights drawn at their peaks and one more asked for,
@@ -2732,29 +2877,36 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   **THEN** each is still told, by its picture and its sound, as with the
   lights on. Evidence: a retained picture of a burst with and without its
   light.
-- [ ] **AC-89** (rules 10a and 49, formula 9a, Logic; ruling R78) **GIVEN**
-  a `kindle` burst drawn at full, `light_strength` 1.0, `light_rise`
-  0.1 s, `light_fade` 0.3 s, at 60 frames a second **WHEN** the light's
-  strength is listed each frame **THEN** it is 0 in the frame the burst
-  begins, 0.5 after 0.05 s and 1.0 from 0.1 s, and rises by no more than a
-  sixth of its peak in any frame; after the burst ends it is 0.5 after
-  0.15 s and gone at 0.3 s. **GIVEN** the same burst drawn dim (the fourth
-  beginning in a second; or at 5 m; or under the option Dimmed) **THEN**
-  its light reaches 0.3 and no more, and with `light_dim_share` 0 no light
-  is drawn for it. **GIVEN** the light the party carries, if there is one,
+- [ ] **AC-89** (rules 10a and 49, formula 9a, Logic; rulings R78 and
+  R100) **GIVEN** a `kindle` burst drawn at full, `light_strength` 1.0,
+  `light_start_share` 1.0, `light_rise` 0.1 s, `light_fade` 0.3 s, at 60
+  frames a second, with a place free **WHEN** the light's strength is
+  listed each frame **THEN** it is 1.0 in the frame the burst begins and
+  for as long as the burst lasts; after the burst ends it is 0.5 after
+  0.15 s and gone at 0.3 s. **GIVEN** the same burst with
+  `light_start_share` 0.5 **THEN** its light is 0.5 in the frame the burst
+  begins and 1.0 from 0.05 s; with `light_start_share` 0 it is 0 in that
+  frame, 0.5 after 0.05 s and 1.0 from 0.1 s, and rises by no more than a
+  sixth of its peak in any frame. **GIVEN** the first burst drawn dim from
+  its first frame (the fourth beginning in a second; or at 5 m; or under
+  the option Dimmed) **THEN** its light is 0 in the frame the burst
+  begins, rises by no more than a sixth of its peak in any frame, is 0.3
+  from 0.1 s and reaches no more. With `light_dim_share` 0 no light is
+  drawn for a dim burst. **GIVEN** the light the party carries, if there
+  is one,
   and the option Dimmed **THEN** that light is drawn as under Full. (This
   clause cannot be tested until a stand-in for the party's light exists,
-  as in AC-87.) **GIVEN** the first
-  burst at 10 frames a second **THEN** its light is 0, 0.5 and 1.0 in its
-  first three frames. **GIVEN** the option switched from Full to Dimmed
-  while that burst lasts **THEN** its light keeps its peak of 1.0, and a
-  burst that begins after the switch reaches 0.3.
+  as in AC-87.) **GIVEN** the first burst at 10 frames a second **THEN**
+  its light is 1.0 in its first frame; with `light_start_share` 0 it is
+  0, 0.5 and 1.0 in its first three frames. **GIVEN** the option switched
+  from Full to Dimmed while that burst lasts **THEN** its light keeps its
+  peak of 1.0, and a burst that begins after the switch reaches 0.3.
 - [ ] **AC-90** (rule 23, Logic; ruling R72) **GIVEN** two strikes in one
   frame on one creature, the first of which fells it **WHEN** Hits
   announces the second with that creature in its list at harm taken 0 and
   no quality **THEN** nothing is made for that receiver: no flinch, no
   piece, no puff and no sound, and `hit.immune` is not asked for.
-- [ ] **AC-91** (rule 49, formula 9, Logic; ruling R79) **GIVEN** a creature
+- [ ] **AC-91** (rule 49, formulas 9 and 9a, Logic; rulings R79 and R100) **GIVEN** a creature
   whose tell begins at 0 s and ends at 1.0 s, and a burst of fire judged
   full by formula 9 whose card lies between the eye and part of that
   creature from 0.4 s to 1.4 s **WHEN** each frame is drawn **THEN** the
@@ -2767,13 +2919,36 @@ caught and read. **Visual** and **UI** need a retained screenshot in
   1.0, `light_dim_share` 0.3 and `light_fade` 0.3 s, the light's strength
   is 1.0 at 0.4 s and 0.3 from 0.61 s (it falls 0.7 at 1.0 / 0.3 a second);
   with `light_dim_share` 0 it is out by 0.7 s and holds no place after.
+  **GIVEN** the same burst beginning at 0.5 s with its card over that
+  creature from its first frame **THEN** its light is 0 in the frame it
+  begins and 0.3 from 0.1 s after (formula 9a; ruling R100). **GIVEN**
+  the tell's end at 1.0 s **THEN** the light rises by no more than a
+  sixth of its peak in any frame at 60 frames a second and is 1.0 again
+  within six frames.
+- [ ] **AC-92** (rule 10a, Integration; ruling R100; proposed, waiting for
+  the owner's eye) **GIVEN** the light the party carries, lit, and the
+  party walking from ground whose baked sun share is 0 to ground whose
+  baked sun share is 1 and back, and then set down from ground of share 1
+  onto ground of share 0 (a `stuck` return) **WHEN** that light's strength is listed
+  each frame **THEN** it is its whole strength in full shade, 0 in full
+  sun and its strength times one less the party's sun share between;
+  while the party walks, at 60 frames a second it changes by no more than
+  0.05 of its whole strength between two frames (an ease of
+  `carried_light_ease`, 0.35 s, covers 0.047 of the gap in a frame); when
+  the party is set down on ground of
+  another share it takes that share whole in that frame;
+  nothing lights it or puts it out but the player; and a `kindle` burst's
+  light in the same frames is as AC-86 and AC-89 give it. (This cannot be
+  tested until a stand-in for the party's light exists, as in AC-87. 4
+  Period rendering takes the criterion over when it is written.)
 
-**What the `qa-lead` lens found.** Seventy-eight of the criteria can be
+**What the `qa-lead` lens found.** Eighty of the criteria can be
 automated, because this system only answers announcements: a test plays
 one in and reads what was asked for. That needs four things to be caught
 in tests: requests to Sound, to Game flow and to Input, and the list of
-what is to be drawn. The thirteen Visual and UI criteria need retained
-pictures. What no criterion here can show is whether a release can be
+what is to be drawn. One of the eighty, AC-92, and one clause each of
+AC-87 and AC-89 wait for a stand-in for the party's light. The thirteen
+Visual and UI criteria need retained pictures. What no criterion here can show is whether a release can be
 timed by ear; that is the Feel Acceptance Criteria, with people, in the
 combat room.
 
@@ -2840,6 +3015,7 @@ without asking, as the owner's standing instruction allows.
 | What limits a cue every hero is promised (rule 46)? | Coordinating agent | — | Decided 2026-12-12 after the second cross-document run (ruling R70); it stands until the owner overrules it: a gap in Sound counts by name, so every name this system limits per hero states `min_gap` 0 and keeps Sound's `max_instances` of 4; the limit per hero is this system's own. The 0.5 s on `hero.fall` is a limit for one hero, and a fall is never held back by a gap (AC-85) |
 | Does "Try again" play rise cues (rules 36, 37)? | Coordinating agent | — | Decided 2026-12-12 after the second cross-document run (ruling R69); it stands until the owner overrules it: no; "Try again" builds the party anew and announces no "hero raised", so rule 37 needs no guard for it. A hero raised from Down plays the rise cue and line and no `hero.heal` for the health of that raise (AC-54) |
 | Lights that move (rule 10a) | The owner | — | Ruled by the owner on 2026-12-12: "Torch spell / player light is needed. Spells and projectiles need to be able to cast dynamic light." And: "Perhaps spell light and torch light doesnt need to cast shadows if that's too computer heavy, but just cast light. You decide what's feasible and if it will look fitting". Carried here by ruling R77: a look may carry a light that follows its carrier, casts no shadow and is never the only sign of anything; at most `fx_lights_max`, 6, are drawn, the nearest first, and one that loses its place fades over its `light_fade`; looks of fire and magic carry one, arrows and stones none; the party's own light is 11 Spells and schools' and outside `fx_lights_max`; what the picture affords is 4 Period rendering's to settle (AC-86 to AC-88) |
-| Lights and the rule on bright effects (rules 10a and 49) | Coordinating agent | — | Decided 2026-12-12 at the confirmation check of the second cross-document run (ruling R78); it stands until the owner overrules it. A look that carries a light is a bright effect, and carrier and light count as one beginning; beside a dim carrier (the fourth beginning in a second, over `bright_cover_max`, or the option Dimmed) the light reaches `light_dim_share`, 0.3, of its strength; a light rises over `light_rise`, 0.1 s, and never comes on in one frame; `light_strength` is a share of full sunlight on the same surface, 1.0 for `kindle`'s burst to start; the party's own light is steady and is not judged (formula 9a; AC-69, AC-86, AC-89). And rule 23: a creature that died earlier in the frame and is touched again gets nothing, which is not the immune row (ruling R72; AC-90) |
+| Lights and the rule on bright effects (rules 10a and 49) | Coordinating agent | — | Decided 2026-12-12 at the confirmation check of the second cross-document run (ruling R78); it stands until the owner overrules it. A look that carries a light is a bright effect, and carrier and light count as one beginning; beside a dim carrier (the fourth beginning in a second, over `bright_cover_max`, or the option Dimmed) the light reaches `light_dim_share`, 0.3, of its strength; a light rises over `light_rise`, 0.1 s, and never comes on in one frame; `light_strength` is a share of full sunlight on the same surface, 1.0 for `kindle`'s burst to start; the party's own light is steady and is not judged (formula 9a; AC-69, AC-86, AC-89). And rule 23: a creature that died earlier in the frame and is touched again gets nothing, which is not the immune row (ruling R72; AC-90). Amended 2026-12-13 by ruling R100 (below): the light of a burst drawn at full starts at `light_start_share` of its peak, 1.0 for the burst of fire, in the frame the burst begins; `light_rise` stays for the light of a burst drawn dim from its first frame, for a light that waited for a place, a light returning to full after a tell, a flying shot's light, the party's light and every light under the option Dimmed |
 | How many effect lights may be drawn (rule 10a)? | Coordinating agent | — | Decided 2026-12-12 at the closing check (ruling R89); it stands until the owner overrules it: `fx_lights_max` keeps 6, and its safe range is 0 to 7, so that `fx_lights_max` + 1 (the light the party carries) is never more than eight. And ruling R83: a stagger inside the HUD's `knock_gap` begins no reel and no cleat; the cue still sounds (rule 34; AC-51) |
 | Does the ring of an aimed burst carry a light while it is wound up (rule 10a)? | `art-director`, with 4 Period rendering | When 4 Period rendering is designed | Open. Until then it carries none |
+| What the owner's look test settled (rules 10a, 23, 24 and 49; formulas 9 and 9a) | Coordinating agent; the owner for the carried light in sun | The look test's clip, for the carried light in sun | Decided 2026-12-13 after the look test `prototypes/owners-look-spike/` (ruling R100); it stands until the owner overrules it. With `light_rise` the look test measured no light in a hit's first frame, so the light of a burst drawn at full now starts at `light_start_share`, 1.0 for the burst of fire, and `light_rise` governs every other coming on, a dim burst's included (this amends ruling R78; the stricter form was taken after the independent check of 2026-12-13). One carrier has one light, standing clear of what it lights; how far toward the eye is the rendering record's figure, `light_stand_off`. A soft card lives `soft_card_life`, 0.3 s, and `scale` gains the `rag` card, a puff of dry dust, for a telling blow only. The pieces of rule 23 other than a turned blow's sparks, the soft cards and the pale puff are never bright, have no dim form and are thrown at every distance; a soft card is see-through (`soft_card_cover`, 0.5), counts as one piece of its blow and is the last thing the budget cuts. Refused: a full first frame in the dim form, since it would be a flash that `flash_max` does not count. Proposed, waiting for the owner's eye: while the party's light is lit, its strength is multiplied by one less the party's sun share, and the game never switches it (AC-08, AC-31, AC-36, AC-69, AC-86, AC-89, AC-91, AC-92) |
