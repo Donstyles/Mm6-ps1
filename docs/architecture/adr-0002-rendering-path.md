@@ -12,7 +12,11 @@ Two things must happen before it can be accepted. Neither has happened yet.
 1. **The owner has seen it.** The owner has seen one real creature drawn this way, with its
    warning move, its shadow, a spell's light and a hit effect, and has not rejected it. This is
    the roadmap's Milestone 1. Until then the look of Decisions 4, 7, 10 and 11 rests on stand-ins
-   (capsules, plates and plain cards) judged by agents.
+   (capsules, plates and plain cards) judged by agents. On 2026-12-13 the owner saw the look
+   test's Needlejaw (`prototypes/owners-look-spike/`) and turned it down, verbatim: "The creature looks like shit. Probably have to do a different pipeline for animated characters or creatures."
+   The condition is not met. What the owner rejected is the creature itself (its model and
+   skin, made by the figure route of ADR-0014); a new route for creatures is being tried, and
+   this condition is met only by a creature from it that the owner does not turn down.
 2. **It has been measured on a real graphics card.** The list "Must be measured on a real
    graphics card before acceptance" under Validation Criteria has been run on one. Everything so
    far ran on a software driver in the agents' container.
