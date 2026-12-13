@@ -1,7 +1,7 @@
 # Story 031: Each choice on a mode Game flow owns does what Decision 9's table says, and anything else is refused
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -71,7 +71,7 @@ Screens over Pause, the stand-in Defeat and Game flow's notices cannot hold Game
 **Story Type**: Logic
 **Required evidence**: `tests/unit/flow/flow_mode_choices_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/flow/flow_mode_choices_test.gd` passes under `bash tests/run.sh`.
 
 ---
 
@@ -79,3 +79,14 @@ Screens over Pause, the stand-in Defeat and Game flow's notices cannot hold Game
 
 - Depends on: `production/epics/frame-loop-and-modes/story-030-leave-failure-give-up-and-overflow-end-play.md`, `production/epics/frame-loop-and-modes/story-025-defeat-phases-and-plates.md`
 - Unlocks: `production/epics/frame-loop-and-modes/story-032-game-flow-notices-and-the-kit.md`
+
+## Completion Notes
+
+Seen-failing (before code): `FAIL ...flow_mode_choices_test.gd::test_pause_resume_puts_the_mode_beneath_on_top_next_frame  line 40: expected 0, got 1` and `line 43: expected &"exploring", got &"pause"`; also `test_pause_quit_begins_closing line 53: expected 0, got 1`, `test_defeat_quit_begins_closing line 92: expected true`, `test_a_choice_the_mode_does_not_offer_is_refused_with_one_fault line 128: expected &"not offered", got &"not its owner"`. Tests that passed at once (watching phase, kit notice, not on top, no choices): the Defeat-watching test was broken on purpose (phase gate removed): `line 103: expected 1, got 0`, restored. The kit-notice test cannot bite by itself, since a kit notice has no choices either way.
+Built in `GameFlow._choose` with `_offered_choices` and `_try_again_from_defeat`; the adapter was `_Choices` already (story 030). Choices for a lead: (1) Pause and Defeat count as Game flow's by their row having `choices`, whoever asked for them (there is no Game flow token to check on a mode a test or Combat asked for); a Notice is Game flow's only by its token. (2) Defeat offers its choices only in its last (Menu) phase; in Watching `choose` is refused with one fault. (3) Try again reuses the same `LoadingTask` objects `start` was given; tasks must be re-runnable (`begin` restarts them). Reason announced is "asked by the player". Test rig `FlowRig` gained `build(with_title, extra_modes)`, `launch_tasks`, `launch_then`, and its Loading row may be entered from pause and defeat.
+
+**Lead rulings, 2026-12-13:** the builder's choices 1 to 3 are accepted (Pause and Defeat are
+Game flow's by their row's `choices`; Defeat offers choices only in Menu; "try again" reruns the
+launch tasks, which must be re-runnable). Owed one-line GDD change (owner's yes): the edge case
+"a stall check asks for a second Notice while one is open: refused" holds only for Game flow's
+own notice (ADR-0004 Decision 9).

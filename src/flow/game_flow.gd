@@ -388,8 +388,9 @@ func mode_choices() -> ModeChoices:
 
 
 ## Accepted only when `mode_id` is on top, Game flow owns it and offers `choice`; anything else is
-## refused with one fault. Answered at once, applied at the next F0 (Decision 9). Only the
-## notices Game flow raises are built so far; Pause's and Defeat's choices are story 031's.
+## refused with one fault. Answered at once, applied at the next F0 (Decision 9's table). Pause and
+## Defeat are Game flow's by their rows (those with `choices`, whoever asked for them); a Notice is
+## Game flow's only when Game flow raised it (a kit notice is left by the kit, never through here).
 func _choose(mode_id: StringName, choice: StringName) -> RequestAnswer:
 	if _announcing:
 		_logger.fault(&"game_flow", "choose '%s' refused: Game flow is announcing" % choice)
@@ -398,15 +399,18 @@ func _choose(mode_id: StringName, choice: StringName) -> RequestAnswer:
 		_logger.fault(&"game_flow", "choose '%s' refused: '%s' is not on top" % [choice, mode_id])
 		return _no(WHY_NOT_ON_TOP)
 	var entry: _Entry = _stack[_stack.size() - 1]
-	if not is_same(entry.owner, _own_asker) or entry.notice_kind == &"":
+	var offered: Array[StringName] = _offered_choices(entry)
+	if offered.is_empty():
 		_logger.fault(&"game_flow", "choose '%s' refused: Game flow does not offer choices on '%s'" % [choice, mode_id])
 		return _no(WHY_NOT_OWNER)
-	if not entry.notice_choices.has(choice):
-		_logger.fault(&"game_flow", "choose '%s' refused: not offered by the %s notice" % [choice, entry.notice_kind])
+	if not offered.has(choice):
+		_logger.fault(&"game_flow", "choose '%s' refused: not offered by '%s'" % [choice, mode_id])
 		return _no(WHY_NOT_OFFERED)
 	if choice == CHOICE_QUIT:
 		quit_game()
 		return RequestAnswer.new()
+	if mode_id == MODE_DEFEAT:
+		return _try_again_from_defeat()
 	var refused: RequestAnswer = _settle(entry.row.priority)
 	if refused != null:
 		return refused
@@ -420,6 +424,24 @@ func _choose(mode_id: StringName, choice: StringName) -> RequestAnswer:
 		CHOICE_TRY_AGAIN:
 			_retry = true
 	return RequestAnswer.new()
+
+
+# The choices Game flow offers on `entry` now, empty when none: a Notice's are those Game flow gave
+# it (none on a kit's); Defeat's only in its last (Menu) phase; any other row's are its `choices`.
+func _offered_choices(entry: _Entry) -> Array[StringName]:
+	var none: Array[StringName] = []
+	if entry.row.mode_id == MODE_NOTICE:
+		return entry.notice_choices if is_same(entry.owner, _own_asker) else none
+	if entry.row.mode_id == MODE_DEFEAT and entry.row.phases.find(entry.phase) < entry.row.phases.size() - 1:
+		return none
+	return entry.row.choices
+
+
+# Rule 11b: "Try again" asks for Loading from Defeat with the launch tasks `start` was given, so an
+# attempt starts as the first did; Loading is a base mode and closes Exploring and Defeat.
+func _try_again_from_defeat() -> RequestAnswer:
+	var none: Array[LoadingTask] = []
+	return _request_loading(none, _launch_tasks, _then_mode, _own_asker, REASON_PLAYER)
 
 
 ## `Deferrer.overflowed`'s handler (ADR-0006 Decision 8 rule 5): only records. The rest of the
@@ -672,10 +694,19 @@ func step_loading(clocks_now: ClockView) -> void:
 func _check_stall(clocks_now: ClockView) -> void:
 	if clocks_now.interface_time() - _last_progress_time < _tuning.loading_stall_time:
 		return
-	if _on_stack(MODE_NOTICE) or _accepted != null:
+	if _owns_notice_on_top() or (_accepted != null and _accepted.row.mode_id != MODE_NOTICE):
 		return
 	var choices: Array[StringName] = [CHOICE_KEEP_WAITING, CHOICE_GIVE_UP]
 	_raise_notice(NOTICE_STALL, choices, &"")
+
+
+# True when Game flow's own Notice is on top or is the change accepted this frame; a kit's is not
+# (Decision 9: Game flow's notice displaces it).
+func _owns_notice_on_top() -> bool:
+	if _accepted != null and _accepted.row.mode_id == MODE_NOTICE and is_same(_accepted.asker, _own_asker):
+		return true
+	return not _stack.is_empty() and _stack[_stack.size() - 1].row.mode_id == MODE_NOTICE \
+			and is_same(_stack[_stack.size() - 1].owner, _own_asker)
 
 
 # Rule 18: the run stops; a failure in `tasks` goes to Title with the message, or offers the

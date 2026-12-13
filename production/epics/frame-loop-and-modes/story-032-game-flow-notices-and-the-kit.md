@@ -1,7 +1,7 @@
 # Story 032: A Game flow notice displaces a kit notice, a kit notice waits behind one, and a notice over Loading takes Menu input
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: Complete (Game flow half; kit half pending)
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -70,7 +70,7 @@ Notice has two askers at the same priority (95): Game flow and the interface kit
 **Story Type**: Logic
 **Required evidence**: `tests/unit/flow/flow_notice_askers_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/flow/flow_notice_askers_test.gd` passes under `bash tests/run.sh` (Game flow half).
 
 ---
 
@@ -78,3 +78,8 @@ Notice has two askers at the same priority (95): Game flow and the interface kit
 
 - Depends on: `production/epics/frame-loop-and-modes/story-031-mode-choices-table.md`
 - Unlocks: `production/epics/frame-loop-and-modes/story-036-controller-lost-pauses-with-reasons.md`
+
+## Completion Notes
+
+Kit half pending: the kit's queue and Notice screen (interface-kit stories 021 to 023) do not exist. What the kit half needs: (a) ask a notice with the kit's `ModeAsker` and read the `RequestAnswer`: a refusal ("already on the stack" or "same priority, asked later") while Game flow's notice is up or pending means keep it at the head of the queue and ask again when the top is free; (b) on `asker_told(kit_asker, &"notice", &"displaced")` keep the shown notice at the head and ask again later; (c) leave with `leave(&"notice", kit_asker)`, never `ModeChoices`; (d) no answer taken in the notice's first shown frame (ADR-0011 D6); (e) draw `top().notice_kind` and `top().choices` when non-empty.
+Seen-failing (before code): `FAIL ...flow_notice_askers_test.gd::test_the_stall_notice_displaces_a_kit_notice_in_one_replaced_change  line 50: expected true` (and `line 52: expected Array[StringName]([&"keep_waiting", &"give_up"]), got Array[StringName]([])`). The other three tests passed at once (story 030 built the displacement and the refusals); their behaviour is covered by the same file and the ADR rows they restate. Fix: `_check_stall` skipped the stall notice for any notice on the stack; now only for Game flow's own (`_owns_notice_on_top`), so it displaces a kit notice. Note GDD edge case "a stall check asks for a second Notice while one is open: refused" now holds only for Game flow's own notice; ADR-0004 Decision 9 is the later word (a lead may want the GDD line updated).

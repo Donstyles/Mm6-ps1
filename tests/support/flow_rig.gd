@@ -23,18 +23,24 @@ var kinds: Array[ModeChange.Kind] = []
 ## Interface time when Loading came on top first; -1 before.
 var loading_began_at: float = -1.0
 var asker: ModeAsker = ModeAsker.new(&"rig")
+## Launch tasks `start` is given, and the mode they end into; set before `build`.
+var launch_tasks: Array[LoadingTask] = []
+var launch_then: StringName = &""
 
 
-## Builds the rig; `with_title` adds the Title row. The flow starts in Exploring.
-func build(with_title: bool) -> void:
+## Builds the rig; `with_title` adds the Title row and `extra_modes` the rows of those ids (`pause`,
+## `defeat`). The flow starts in Exploring.
+func build(with_title: bool, extra_modes: Array[StringName] = []) -> void:
 	sink = RecordingLogSink.new()
 	var logger: Log = Log.new(sink)
 	view = ClockView.new()
 	deferrer = Deferrer.new(1000, logger)
 	var modes: Array[ModeRow] = [FlowFactory.row(&"exploring"), FlowFactory.row(&"notice"),
-			FlowFactory.row(&"loading", {"entered_from": [&"exploring", &"title"] as Array[StringName]})]
+			FlowFactory.row(&"loading", {"entered_from": [&"exploring", &"title", &"pause", &"defeat"] as Array[StringName]})]
 	if with_title:
 		modes.append(FlowFactory.row(&"title"))
+	for id: StringName in extra_modes:
+		modes.append(FlowFactory.row(id))
 	flow = GameFlow.new(modes, FlowFactory.tuning(), ClockWriter.new(view), view,
 			RecordingAppExit.new(), deferrer, logger)
 	flow.top_changed.connect(_on_top_changed)
@@ -44,8 +50,7 @@ func build(with_title: bool) -> void:
 	loop.add_step(&"f0_modes", flow.apply_pending)
 	loop.add_step(&"f0_modes", flow.step_loading)
 	loop.add_step(&"f7_between", _record)
-	var none: Array[LoadingTask] = []
-	flow.start(&"exploring", none, &"")
+	flow.start(&"exploring", launch_tasks, launch_then)
 	run(1)
 
 

@@ -81,3 +81,8 @@ Game flow reads `open_system_menu` itself (rule 16), as Input's `system_menu_pre
 
 - Depends on: `production/epics/frame-loop-and-modes/story-011-announcements-in-rule-20-order.md`, `production/epics/events-and-wiring/story-008-wires-match-the-catalogue-in-order.md`; across epics, `InputActions` and `ScriptedInputActions` from `production/epics/input/EPIC.md` (no stories yet)
 - Unlocks: `production/epics/frame-loop-and-modes/story-035-focus-loss-pauses.md`
+
+## Notes (not built, 2026-12-13)
+
+Skipped for the turn limit, not blocked. Findings for the builder: `Wiring.wire_game_flow` already connects `system_menu_pressed` to `GameFlow._on_system_menu_pressed`, and `WiringCatalogue.NOT_YET_WIRED` has no `system_menu_pressed` pair, so no Boot or wiring change looks needed. `ScriptedInputActions` does not exist yet (`InputActions` is abstract with 14 abstract methods): the test needs a fake in `tests/support/fakes/` that emits `system_menu_pressed`. The deferred ask is `_ask_pause_for_player` (reason "asked by the player"); the "overlay that does not allow the pause menu" case rests on `pause_menu: false` rows via `entered_from` `any_with_pause_menu`.
+

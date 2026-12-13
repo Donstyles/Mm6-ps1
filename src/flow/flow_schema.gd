@@ -5,6 +5,8 @@ extends Schema
 
 const _KINDS: Array[StringName] = [&"base", &"overlay"]
 const _LEVELS: Array[StringName] = [&"running", &"staged", &"stopped"]
+## The input context no action uses, so Input's action rows never list it; Blocked answers nothing.
+const _NO_ACTION_CONTEXT: StringName = &"blocked"
 
 
 ## Declares `assets/data/flow/flow_tuning.json` and `flow_modes.json`.
@@ -54,6 +56,7 @@ func _init() -> void:
 		.means("The choices ModeChoices accepts, for modes Game flow owns.")
 	rows.check_row(_check_row)
 	table_file(&"flow_modes", 1, true, rows, ModeRow.from_row)
+	check_across(_check_contexts)
 
 
 # One entry at most: the first fault of the row refuses it.
@@ -70,3 +73,23 @@ func _check_row(row: Dictionary, out: CheckSink) -> void:
 	var plates: int = (row["phase_plates"] as Array).size()
 	if plates != 0 and plates != phases.size():
 		out.refuse_row(id, "no plates, or one for each phase", "%d for %d phases" % [plates, phases.size()])
+
+
+# Step 5 (rule 2): every mode's input context, and each phase's, is one Input has. Input's
+# contexts are read from its action rows through the view, never from Input's code. Skipped when
+# Input has no rows (its schema is not loaded). A fault is named here with the mode's id.
+func _check_contexts(view: DataView, out: CheckSink) -> void:
+	var known: Array[StringName] = [_NO_ACTION_CONTEXT]
+	var input_rows: Array[Dictionary] = view.rows_of_table(&"input_actions")
+	if input_rows.is_empty():
+		return
+	for input_row: Dictionary in input_rows:
+		for context: Variant in input_row["contexts"]:
+			if not known.has(StringName(context)):
+				known.append(StringName(context))
+	for row: Dictionary in view.rows_of_table(&"flow_modes"):
+		var used: Array = [row["context"]]
+		used.append_array(row["phase_contexts"])
+		for context: Variant in used:
+			if StringName(context) != &"" and not known.has(StringName(context)):
+				out.refuse_row("flow_modes.%s.context" % row["mode_id"], "an input context of Input's", context)

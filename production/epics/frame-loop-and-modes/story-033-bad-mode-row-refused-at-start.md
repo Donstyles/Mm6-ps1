@@ -1,7 +1,7 @@
 # Story 033: A mode row with no pause level or an unknown input context is refused at start and named in the report
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: Complete (named in the report; row not dropped, see notes)
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -71,7 +71,7 @@ Adding a mode is data plus an owner (rule 12), so a bad row must be caught when 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/flow/flow_bad_mode_row_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/flow/flow_bad_mode_row_test.gd` passes under `bash tests/run.sh`.
 
 ---
 
@@ -79,3 +79,15 @@ Adding a mode is data plus an owner (rule 12), so a bad row must be caught when 
 
 - Depends on: `production/epics/frame-loop-and-modes/story-009-flow-schema-reads-knobs-and-modes.md`; across epics, the input contexts schema story of `production/epics/input/EPIC.md` and `check_across` in `production/epics/data-and-text/EPIC.md` (no stories yet)
 - Unlocks: None
+
+## Completion Notes
+
+Seen-failing (before code): `FAIL ...flow_bad_mode_row_test.gd::test_a_mode_with_a_context_input_does_not_have_is_named_in_the_report  line 55: expected 1, got 0` and `test_a_phase_context_input_does_not_have_is_named_too  line 63: expected 1, got 0`. The missing-level test passed at once (the schema already refuses it); broken on purpose by making `level` optional: `line 45: expected 1, got 2`, restored.
+Built: `FlowSchema._check_contexts` (a `check_across`), reading Input's contexts as the union of the `contexts` of `input_actions` rows through the `DataView`, plus `blocked`; skipped when Input has no rows.
+OPEN QUESTIONS FOR A LEAD: (1) A cross-file check cannot drop a row: `DataCatalog._run_across` only reports (and its sink is STOP-level), so an unknown-context row is named in the report but stays in `Array[ModeRow]`, so "a request to enter it is refused unknown mode" is NOT yet met for that case. Meeting it needs catalog support (an across refusal that removes the row), which is in `src/core/data/`, not this story. (2) `blocked` is a mode context but no Input action lists it; I allow it by a constant in FlowSchema. Is Blocked an Input context that the data should name?
+
+**Lead rulings, 2026-12-13:** the builder's choices are accepted. The gap stays open: a mode row
+with an unknown input context is named in the report but not dropped, because
+`DataCatalog._run_across` only reports. A data-and-text follow-up lets a `check_across` refuse
+rows; until then this story's "refused as unknown mode" holds for missing levels only. The
+`blocked` context is allowed by a constant in `FlowSchema` for now; Input's data may name it later.
