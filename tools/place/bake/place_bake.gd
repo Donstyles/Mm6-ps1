@@ -5,7 +5,8 @@
 ## **The order.** `ORDER` is Decision 6's numbered steps with the bake's checks between them:
 ## build (1), the id check (Decision 9), weld (2), cut (3), the room check (Decision 12), light
 ## and `s` (4), the walkable `s` split (5), collision with its probes and the outer bound (made
-## from the builder triangles of step 5, Decision 14; story 012), the haze cuts (6), the other `s` splits (7), the two
+## from the builder triangles of step 5, Decision 14; story 012), navigation per size class with the
+## rule-25 report and the arrival check (Decision 15; story 013b), the haze cuts (6), the other `s` splits (7), the two
 ## shadow tones, the haze colour (8) and the cells (9). `steps()` lists the steps built so far.
 ##
 ## Example: `if PlaceBake.check_order(PlaceBake.steps()).is_empty(): PlaceBake.run(context, steps)`.
@@ -16,7 +17,7 @@ extends RefCounted
 const TOOL_VERSION: String = "place-bake 1"
 ## Every step name, in the order the bake runs them.
 const ORDER: Array[StringName] = [&"build", &"ids", &"weld", &"cut", &"rooms", &"light",
-		&"sun_split_walkable", &"collision", &"haze_cuts", &"sun_split_other", &"shadow_tones", &"haze_colour", &"cells"]
+		&"sun_split_walkable", &"collision", &"nav", &"haze_cuts", &"sun_split_other", &"shadow_tones", &"haze_colour", &"cells"]
 ## Where a place's sources live by default; `%s` is the place's name.
 const LAYOUT_PATH: String = "res://assets/places/%s/layout.tscn"
 const IDS_PATH: String = "res://assets/places/%s/ids.txt"
@@ -33,7 +34,7 @@ const RENDER_KNOBS_PATH: String = "res://assets/data/render/render_knobs.json"
 static func steps() -> Array[BakeStep]:
 	return [PlaceBakeSteps.StepBuild.new(), PlaceBakeSteps.StepIds.new(), PlaceBakeSteps.StepWeld.new(),
 			PlaceBakeSteps.StepCut.new(), PlaceBakeSteps.StepRooms.new(), PlaceBakeSteps.StepLight.new(),
-			PlaceBakeSteps.StepSunSplitWalkable.new(), PlaceBakeSteps.StepCollision.new(),
+			PlaceBakeSteps.StepSunSplitWalkable.new(), PlaceBakeSteps.StepCollision.new(), PlaceBakeSteps.StepNav.new(),
 			PlaceBakeSteps.StepHazeCuts.new(),
 			PlaceBakeSteps.StepSunSplitOther.new(), PlaceBakeSteps.StepShadowTones.new(),
 			PlaceBakeSteps.StepHazeColour.new(), PlaceBakeSteps.StepCells.new()] as Array[BakeStep]
@@ -157,6 +158,9 @@ static func manifest_of(context: BakeContext) -> PlaceManifest:
 		manifest.ids_present = context.value(&"ids_present")
 	if context.has_value(&"place_cells"):
 		manifest.cells = context.value(&"place_cells")
+	var nav: PlaceNavBake = context.value(&"nav")
+	if nav != null:
+		manifest.nav_classes = nav.classes.duplicate()
 	return manifest
 
 
@@ -190,8 +194,10 @@ static func write_outputs(context: BakeContext, out_dir: String) -> PackedString
 
 
 ## Saves the materials first, so each cell scene names their files, then each cell's scene at
-## `<out_dir>/<x>_<z>/cell.scn` and its collision chunks at `<out_dir>/<x>_<z>/collision_<n>.res`,
-## filling the `scene_path` of `manifest`'s cell record and each chunk's `path`, and adding the
+## `<out_dir>/<x>_<z>/cell.scn`, its collision chunks at `<out_dir>/<x>_<z>/collision_<n>.res` and
+## one navigation mesh a class at `<out_dir>/<x>_<z>/nav_<class>.res` (empty where the cell has no
+## floor for the class; story 013b), filling the `scene_path` of `manifest`'s cell record, each
+## chunk's `path` and the record's `nav_paths` in the classes' order, and adding the
 ## line `cell <x>_<z>: <n> bytes` to the report; returns one line a fault.
 static func write_cells(context: BakeContext, manifest: PlaceManifest, out_dir: String) -> PackedStringArray:
 	var store: PlaceMaterialsStore = context.value(&"materials")
@@ -226,8 +232,29 @@ static func write_cells(context: BakeContext, manifest: PlaceManifest, out_dir: 
 			saved = ResourceSaver.save(shape as ConcavePolygonShape3D, chunk.path) if shape != null else ERR_DOES_NOT_EXIST
 			if saved != OK:
 				out.append("cannot write %s: %s" % [chunk.path, error_string(saved)])
+		out.append_array(write_nav(context.value(&"nav"), cell, record, folder))
 		var bytes: int = FileAccess.get_size(record.scene_path)
 		total += bytes
 		context.report.note("cell %s: %d bytes" % [record.cell_id, bytes])
 	context.report.note("cells: %d bytes in all; %d shared materials in %s/" % [total, store.count(), PlaceMaterialsStore.FOLDER])
+	return out
+
+
+## Saves `nav`'s mesh of each class for `cell` (an empty one where it has none) at
+## `<folder>/nav_<class>.res` and fills `record.nav_paths` in the classes' order; returns one line
+## a fault. Does nothing when `nav` is null.
+static func write_nav(nav: PlaceNavBake, cell: Vector2i, record: PlaceCell, folder: String) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	if nav == null:
+		return out
+	record.nav_paths = PackedStringArray()
+	for k: int in nav.classes.size():
+		var mesh: NavigationMesh = nav.mesh_of(cell, k)
+		if mesh == null:
+			mesh = nav.empty_mesh(nav.classes[k])
+		var path: String = folder + "/nav_%s.res" % nav.classes[k].name
+		var saved: Error = PlaceNavBake.save_mesh(mesh, path)
+		if saved != OK:
+			out.append("cannot write %s: %s" % [path, error_string(saved)])
+		record.nav_paths.append(path)
 	return out

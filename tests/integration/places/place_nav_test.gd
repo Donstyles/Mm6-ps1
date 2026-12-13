@@ -127,6 +127,38 @@ func test_a_slope_and_a_0_375_m_step_across_a_border_are_crossed_by_every_class(
 				"%s: a path up the 0.375 m step at the border: %s" % [c.name, step])
 
 
+# --- floor sealed in a solid (story 013b, story 013 ruling 9) ------------------------------------
+
+func test_a_closed_0_5_m_platform_and_a_closed_5_m_block_hold_no_class_polygon_under_them_and_the_nearest_point_is_outside() -> void:
+	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
+	_floor(builder, Vector3(0, 0, 0), Vector3(16, 0, 16))
+	builder.box(SHADER, Vector3(2, 0, 2), Vector3(6, 0.5, 6), true, 0.0)
+	builder.box(SHADER, Vector3(8, 0, 8), Vector3(15, 5, 15), true, 0.0)
+	var nav: PlaceNavBake = _baked(builder)
+	assert_eq(nav.errors, PackedStringArray(), "no faults")
+	var solids: Array[AABB] = [AABB(Vector3(2, 0, 2), Vector3(4, 0.5, 4)), AABB(Vector3(8, 0, 8), Vector3(7, 5, 7))]
+
+	for k: int in nav.classes.size():
+		var c: NavClass = nav.classes[k]
+		var mesh: NavigationMesh = nav.mesh_of(Vector2i(0, 0), k)
+		if mesh == null:
+			fail("%s: no mesh" % c.name)
+			continue
+		var vertices: PackedVector3Array = mesh.get_vertices()
+		for p: int in mesh.get_polygon_count():
+			var centre: Vector3 = Vector3.ZERO
+			for i: int in mesh.get_polygon(p):
+				centre += vertices[i]
+			centre /= float(mesh.get_polygon(p).size())
+			for solid: AABB in solids:
+				assert_false(_inside(solid, centre), "%s: polygon %d at %s is sealed in %s" % [c.name, p, centre, solid])
+		var map: RID = await _map(nav, [mesh] as Array[NavigationMesh])
+		for solid: AABB in solids:
+			var middle: Vector3 = Vector3(solid.get_center().x, 0, solid.get_center().z)
+			var nearest: Vector3 = NavigationServer3D.map_get_closest_point(map, middle)
+			assert_false(_inside(solid, nearest), "%s: the nearest point to %s is %s, inside the solid" % [c.name, middle, nearest])
+
+
 # --- walkable floor has collision ---------------------------------------------------------------
 
 func test_a_polygon_with_no_collision_within_0_5_m_below_fails_naming_cell_class_and_map_square() -> void:
@@ -199,6 +231,74 @@ func test_an_arrival_on_a_part_on_a_cannot_stand_kind_or_without_room_for_the_cy
 		assert_false(line.contains("'good'"), "the arrival on open stone passes: %s" % line)
 
 
+# --- rule 25: gaps and kinds (story 013c) ---------------------------------------------------------
+
+func test_a_2_m_gap_between_two_floors_with_nothing_below_is_one_gap_candidate_and_gaps_with_floor_below_or_over_3_5_m_are_none() -> void:
+	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
+	builder.ground(&"stone")
+	_floor(builder, Vector3(0, 0, 0), Vector3(4, 0, 4))
+	_floor(builder, Vector3(6, 0, 0), Vector3(10, 0, 4))
+	_floor(builder, Vector3(0, 0, 8), Vector3(4, 0, 12))
+	_floor(builder, Vector3(6, 0, 8), Vector3(10, 0, 12))
+	_floor(builder, Vector3(4, -1, 8), Vector3(6, -1, 12))
+	_floor(builder, Vector3(0, 0, 16), Vector3(4, 0, 20))
+	_floor(builder, Vector3(8, 0, 16), Vector3(12, 0, 20))
+	_collision = _made(builder)
+	_world = World3D.new()
+	_collision.add_bodies(_world.space)
+	var report: PlaceRule25Report = PlaceRule25Report.new(_nav())
+
+	report.run(builder.triangles(), _collision, [Vector2i(0, 0)] as Array[Vector2i], CELL_SIZE, _world.space)
+
+	var gaps: PackedStringArray = PackedStringArray()
+	for line: String in report.lines:
+		if line.contains("gap"):
+			gaps.append(line)
+	assert_eq(gaps.size(), 1, "one gap candidate: %s" % [gaps])
+	_has(gaps, ["gap candidate", "2.00 m", "quad #1", "quad #2", "(4.00, 0.00, 0.00)", "(4.00, 0.00, 4.00)", "(6.00, 0.00, 0.00)", "(6.00, 0.00, 4.00)"])
+
+
+func test_a_walkable_face_with_no_ground_kind_is_named_by_its_builder_call() -> void:
+	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
+	_floor(builder, Vector3(0, 0, 0), Vector3(4, 0, 4))
+	builder.ground(&"stone")
+	_floor(builder, Vector3(4, 0, 0), Vector3(8, 0, 4))
+	_collision = _made(builder)
+	_world = World3D.new()
+	_collision.add_bodies(_world.space)
+	var report: PlaceRule25Report = PlaceRule25Report.new(_nav())
+
+	report.run(builder.triangles(), _collision, [Vector2i(0, 0)] as Array[Vector2i], CELL_SIZE, _world.space)
+
+	_has(report.lines, ["no ground kind", "quad #1"])
+	for line: String in report.lines:
+		assert_false(line.contains("no ground kind") and line.contains("quad #3"), "the stone floor has its kind: %s" % line)
+
+
+func test_the_reports_lines_are_the_same_on_two_runs_and_grouped_in_a_fixed_order() -> void:
+	var runs: Array[PackedStringArray] = []
+	for i: int in 2:
+		var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
+		_floor(builder, Vector3(0, 0, -6), Vector3(4, 0, -2))
+		_rule25_into(builder)
+		var collision: PlaceCollisionBake = _made(builder)
+		var world: World3D = World3D.new()
+		collision.add_bodies(world.space)
+		var report: PlaceRule25Report = PlaceRule25Report.new(_nav())
+		report.run(builder.triangles(), collision, [Vector2i(0, 0), Vector2i(0, -1)] as Array[Vector2i], CELL_SIZE, world.space)
+		collision.free_bodies()
+		runs.append(report.lines)
+
+	assert_eq(runs[0], runs[1], "the same lines in the same order")
+	var groups: PackedStringArray = PackedStringArray()
+	for line: String in runs[0]:
+		for word: String in ["the mesh", "slope", "riser", "passage", "gap candidate", "no ground kind"]:
+			if line.begins_with("rule 25: " + word) and (groups.is_empty() or groups[groups.size() - 1] != word):
+				groups.append(word)
+	assert_eq(groups, PackedStringArray(["the mesh", "slope", "riser", "passage", "gap candidate", "no ground kind"]),
+			"each kind of line once, in the fixed order: %s" % [runs[0]])
+
+
 # --- helpers ------------------------------------------------------------------------------------
 
 ## The shipped navigation data, as a fresh object a test may change.
@@ -240,7 +340,11 @@ func _floor(builder: PlaceBuilder, lo: Vector3, hi: Vector3) -> void:
 ## The rule-25 fixture in cell 0_0: a 16 by 10 m floor; two 3 m walls 0.3 m thick leaving a 0.9 m
 ## gap at z 4.55 to 5.45; a 0.5 m platform at x 11 to 14; and a 45 degree ramp at z 12 to 15.
 func _rule25_place() -> PlaceBuilder:
-	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
+	return _rule25_into(PlaceBuilderFixtures.builder())
+
+
+## Adds `_rule25_place`'s floor, walls, platform and ramp to `builder` and returns it.
+func _rule25_into(builder: PlaceBuilder) -> PlaceBuilder:
 	builder.ground(&"stone")
 	_floor(builder, Vector3(0, 0, 0), Vector3(16, 0, 10))
 	builder.box(SHADER, Vector3(4, 0, 0), Vector3(4.3, 3, 4.55), true, 0.0)
@@ -302,6 +406,12 @@ func _path(map: RID, from: Vector3, to: Vector3) -> PackedVector3Array:
 	var result: NavigationPathQueryResult3D = NavigationPathQueryResult3D.new()
 	NavigationServer3D.query_path(query, result)
 	return result.path
+
+
+## True when `point` is inside `solid` seen from above and below its top.
+func _inside(solid: AABB, point: Vector3) -> bool:
+	return point.x > solid.position.x and point.x < solid.end.x and point.z > solid.position.z \
+			and point.z < solid.end.z and point.y < solid.end.y
 
 
 ## True when `path` ends within GOAL_TOLERANCE across and GOAL_RISE up or down of `goal`.

@@ -320,6 +320,65 @@ class StepCollision:
 		context.write(&"collision", collision)
 
 
+## Navigation (Decision 15; stories 013 and 013b): one mesh per cell and class from the collision
+## builder triangles by the border rule, sealed floor dropped, every polygon's floor checked
+## against the chunks; the rule-25 report; and each arrival checked, `cannot_stand` and `wade`
+## refused. The bodies are added to `BakeContext.space` and freed after.
+class StepNav:
+	extends BakeStep
+
+	## Returns `nav`.
+	func step_name() -> StringName:
+		return &"nav"
+
+	## Reads the layout (its arrivals), the builder and the collision.
+	func inputs() -> Array[StringName]:
+		return [&"layout", &"builder", &"collision"] as Array[StringName]
+
+	## Writes the navigation bake and the rule-25 report.
+	func outputs() -> Array[StringName]:
+		return [&"nav", &"rule25"] as Array[StringName]
+
+	## Bakes the meshes, reports rule 25 and checks the arrivals.
+	func run(context: BakeContext) -> void:
+		var layout: PlaceLayout = context.read(&"layout")
+		var builder: PlaceBuilder = context.read(&"builder")
+		var collision: PlaceCollisionBake = context.read(&"collision")
+		if layout == null or builder == null or collision == null:
+			return
+		if not context.space.is_valid():
+			context.report.fail("navigation: no physics space for the bake's own rays")
+			return
+		var problems: PackedStringArray = PackedStringArray()
+		var nav: PlaceNavBake = PlaceNavBake.read_file(PlaceNavBake.FILE, problems)
+		var refused: Array[StringName] = PlaceNavBake.refused_kinds(PlaceBake.GROUND_KINDS_PATH, problems)
+		for line: String in problems:
+			context.report.fail(line)
+		if nav == null or not problems.is_empty():
+			return
+		var cells: Array[Vector2i] = collision.place_cells.keys()
+		cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x < b.x or (a.x == b.x and a.y < b.y))
+		var size: float = context.bake_knobs.cell_size
+		collision.add_bodies(context.space)
+		nav.bake(builder.triangles(), collision, cells, size, context.space)
+		var rule25: PlaceRule25Report = PlaceRule25Report.new(nav)
+		var arrivals: PackedStringArray = PackedStringArray()
+		if nav.errors.is_empty():
+			rule25.run(builder.triangles(), collision, cells, size, context.space)
+			arrivals = rule25.check_arrivals(layout.placements(), collision, refused, context.space)
+		collision.free_bodies()
+		for line: String in nav.errors:
+			context.report.fail(line)
+		for line: String in arrivals:
+			context.report.fail(line)
+		for line: String in nav.lines:
+			context.report.note(line)
+		for line: String in rule25.lines:
+			context.report.note(line)
+		context.write(&"nav", nav)
+		context.write(&"rule25", rule25)
+
+
 ## Step 6 (Decision 6, Decision 13; story 010): triangles near openings cut for the haze fade and
 ## halved beside and above to `haze_fade_edge`, light and `s` baked at the new vertices, and the
 ## warning for an opening whose rooms' colours differ by over 166 in 255.

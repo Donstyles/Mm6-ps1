@@ -81,3 +81,7 @@ Decision 8 and ADR-0010 Decision 6: `part(id, kind, shades, travels)` and `end_p
 - Depends on: `production/epics/place-pipeline/story-011-cells-written-and-packed.md`
 - Depends on: `production/epics/place-pipeline/story-012-collision-chunks-kinds-probes-bound.md`
 - Unlocks: `story-015-snapping-manifest-and-report.md`, `story-017-gate-court-baked-and-walked.md`, `story-020-layers-folds-and-joins.md`, `story-046-gates-portcullis-drawbridge-geometry.md`, `story-050-lifts-doors-rotating-bridges.md`, `story-052-puzzle-declaration-in-the-place-script.md`
+
+## Lead rulings (2026-12-14)
+
+1. This story also finishes story 013c's ridden-top criterion: the rule-25 report names a carrying part whose top holds no 1.6 m disc. It also adds the gap reach of 4.5 m from a part. Story 013c then moves to Complete.

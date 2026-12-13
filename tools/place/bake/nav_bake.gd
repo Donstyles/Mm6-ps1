@@ -16,6 +16,11 @@
 ## **At a cell border.** The border is the class's `agent_radius` plus one `cell_size`:
 ## `filter_baking_aabb` is the square grown by it, `border_size` is it.
 ##
+## **Floor sealed in a solid** (story 013 ruling 9; story 013b). The engine meshes floor inside a
+## closed solid when the solid leaves the class its height. Each polygon whose centre has, as the
+## nearest collision triangle straight above it, one facing up (the inside of a solid's top) is
+## dropped, at any height (story 013b, Lead ruling needed 1).
+##
 ## **Walkable floor has collision.** A ray down from 0.25 m above the centre of each polygon, and
 ## of each of its corners moved 0.05 m toward the centre, must hit a chunk of the cell or of a
 ## neighbour within 0.5 m below, plus the class's `agent_max_climb` (the mesh drapes over a step
@@ -42,6 +47,10 @@ const STEP_TOLERANCE: float = 1e-6
 const FLOOR_ABOVE: float = 0.25
 const FLOOR_BELOW: float = 0.5
 const FLOOR_PULL: float = 0.05
+## The side of the squares faces are bucketed in for the sealed-floor test, in metres.
+const SEAL_BUCKET: float = 2.0
+## The name every saved mesh carries inside its file, so two bakes write the same bytes.
+const SAVED_ID: String = "nav"
 ## How far above and below a cell's ground the baking box reaches past the class's height.
 const HEIGHT_MARGIN: float = 1.0
 
@@ -227,7 +236,124 @@ func bake_cell(faces: PackedVector3Array, cell: Vector2i, place_cell_size: float
 	var top: float = y_hi + nav_class.agent_height + HEIGHT_MARGIN
 	mesh.filter_baking_aabb = AABB(Vector3(lo.x, bottom, lo.y), Vector3(hi.x - lo.x, top - bottom, hi.y - lo.y))
 	NavigationServer3D.bake_from_source_geometry_data(mesh, source)
+	drop_sealed(mesh, kept)
 	return mesh
+
+
+## Removes from `mesh` every polygon whose centre lies under an up-facing triangle of `faces`
+## (the nearest straight above it), keeping the other polygons' corners in order. Returns how many
+## were removed.
+static func drop_sealed(mesh: NavigationMesh, faces: PackedVector3Array) -> int:
+	var buckets: Dictionary[Vector2i, PackedInt32Array] = {}
+	for f: int in faces.size() / 3:
+		var a: Vector3 = faces[f * 3]
+		var b: Vector3 = faces[f * 3 + 1]
+		var c: Vector3 = faces[f * 3 + 2]
+		var lo: Vector2i = Vector2i(floori(minf(a.x, minf(b.x, c.x)) / SEAL_BUCKET), floori(minf(a.z, minf(b.z, c.z)) / SEAL_BUCKET))
+		var hi: Vector2i = Vector2i(floori(maxf(a.x, maxf(b.x, c.x)) / SEAL_BUCKET), floori(maxf(a.z, maxf(b.z, c.z)) / SEAL_BUCKET))
+		for x: int in range(lo.x, hi.x + 1):
+			for z: int in range(lo.y, hi.y + 1):
+				var key: Vector2i = Vector2i(x, z)
+				if not buckets.has(key):
+					buckets[key] = PackedInt32Array()
+				buckets[key].append(f)
+	var vertices: PackedVector3Array = mesh.get_vertices()
+	var kept: Array[PackedInt32Array] = []
+	var dropped: int = 0
+	for p: int in mesh.get_polygon_count():
+		var polygon: PackedInt32Array = mesh.get_polygon(p)
+		var centre: Vector3 = Vector3.ZERO
+		for i: int in polygon:
+			centre += vertices[i]
+		centre /= float(polygon.size())
+		var key: Vector2i = Vector2i(floori(centre.x / SEAL_BUCKET), floori(centre.z / SEAL_BUCKET))
+		if _sealed(faces, buckets.get(key, PackedInt32Array()), centre):
+			dropped += 1
+		else:
+			kept.append(polygon)
+	if dropped == 0:
+		return 0
+	var used: Dictionary[int, int] = {}
+	var out: PackedVector3Array = PackedVector3Array()
+	for polygon: PackedInt32Array in kept:
+		for i: int in polygon:
+			if not used.has(i):
+				used[i] = out.size()
+				out.append(vertices[i])
+	mesh.clear_polygons()
+	mesh.set_vertices(out)
+	for polygon: PackedInt32Array in kept:
+		var remapped: PackedInt32Array = PackedInt32Array()
+		for i: int in polygon:
+			remapped.append(used[i])
+		mesh.add_polygon(remapped)
+	return dropped
+
+
+## Reads the ground kinds file at `path` and returns the ids of the kinds no body may stand on
+## (`cannot_stand` or `wade` true; story 013 ruling 6), in file order. Any fault is a line in
+## `problems`.
+static func refused_kinds(path: String, problems: PackedStringArray) -> Array[StringName]:
+	var out: Array[StringName] = []
+	var json: JSON = JSON.new()
+	if not FileAccess.file_exists(path) or json.parse(FileAccess.get_file_as_string(path)) != OK:
+		problems.append("navigation: the ground kinds at %s are missing or do not parse" % path)
+		return out
+	var rows: Variant = (json.data as Dictionary).get("rows") if json.data is Dictionary else null
+	if not rows is Array:
+		problems.append("navigation: %s has no 'rows' list" % path)
+		return out
+	for row: Variant in rows:
+		if row is Dictionary and typeof((row as Dictionary).get("id")) == TYPE_STRING \
+				and ((row as Dictionary).get("cannot_stand") == true or (row as Dictionary).get("wade") == true):
+			out.append(StringName((row as Dictionary)["id"]))
+	return out
+
+
+## Saves `mesh` at `path` with a fixed inner name, so the same mesh gives the same bytes.
+static func save_mesh(mesh: NavigationMesh, path: String) -> Error:
+	mesh.resource_scene_unique_id = SAVED_ID
+	return ResourceSaver.save(mesh, path)
+
+
+## Returns an empty mesh carrying `nav_class`'s figures, written for a cell with no floor for it.
+func empty_mesh(nav_class: NavClass) -> NavigationMesh:
+	var mesh: NavigationMesh = NavigationMesh.new()
+	mesh.cell_size = cell_size
+	mesh.cell_height = cell_height
+	mesh.agent_radius = nav_class.agent_radius
+	mesh.agent_height = nav_class.agent_height
+	mesh.agent_max_climb = nav_class.agent_max_climb
+	mesh.agent_max_slope = nav_class.agent_max_slope
+	mesh.border_size = nav_class.agent_radius + cell_size
+	return mesh
+
+
+# True when the nearest of `faces` (indices `near`) straight above `point` faces up.
+static func _sealed(faces: PackedVector3Array, near: PackedInt32Array, point: Vector3) -> bool:
+	var p: Vector2 = Vector2(point.x, point.z)
+	var nearest: float = INF
+	var up: bool = false
+	for f: int in near:
+		var a: Vector3 = faces[f * 3]
+		var b: Vector3 = faces[f * 3 + 1]
+		var c: Vector3 = faces[f * 3 + 2]
+		var a2: Vector2 = Vector2(a.x, a.z)
+		var v0: Vector2 = Vector2(b.x, b.z) - a2
+		var v1: Vector2 = Vector2(c.x, c.z) - a2
+		var v2: Vector2 = p - a2
+		var d: float = v0.x * v1.y - v1.x * v0.y
+		if absf(d) < 1e-9:
+			continue
+		var v: float = (v2.x * v1.y - v1.x * v2.y) / d
+		var w: float = (v0.x * v2.y - v2.x * v0.y) / d
+		if v < -1e-6 or w < -1e-6 or v + w > 1.0 + 1e-6:
+			continue
+		var y: float = a.y + (b.y - a.y) * v + (c.y - a.y) * w
+		if y > point.y + 1e-3 and y < nearest:
+			nearest = y
+			up = (c - a).cross(b - a).y > 0.0
+	return up
 
 
 ## Returns the triangles of `mesh`'s polygons (a polygon of n corners is n - 2).

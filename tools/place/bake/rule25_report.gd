@@ -23,6 +23,15 @@
 ##   One line a builder call and drop.
 ## - **Slopes over 40 degrees.** Collision faces walkable by Decision 6 (normal y above 0.5) and
 ##   steeper than 40 degrees. One line a builder call.
+## - **Gap candidates** (story 013c). From the middle of each walkable edge (an edge of one
+##   walkable collision triangle only), outward and level: walkable ground within `step_height` of
+##   the edge's height, first found past `GAP_STEP` and within `GAP_REACH`, with the way clear at
+##   `GAP_CLEAR_HEIGHTS` and no walkable ground below the gap's middle down to 1 m under the
+##   place's lowest collision (below the fall-out height). One line a pair of builder calls,
+##   naming both edges and the width.
+## - **Walkable faces with no ground kind** (story 013c, Decision 14): one line a builder call.
+## - **Order.** The mesh line, then slopes, risers (builder order), passages (by place), gap
+##   candidates (by their text), faces with no kind (builder order).
 ## - **Arrivals** (`check_arrivals`, fails the bake): an arrival whose ground below is a part, or
 ##   no chunk at all, or a refused ground kind (those with `cannot_stand` or `wade`), or that has
 ##   no room for a 0.4 by 1.8 m cylinder standing `LIFT` above its ground.
@@ -56,6 +65,13 @@ const RISER_TOP: float = 0.05
 ## How near a point must be to a polygon's mean height to count as on it: more than the 0.25 m the
 ## mesh stands above the floor (measured, story 013), less than a riser over `step_height`.
 const ON_MESH_HEIGHT: float = 0.375
+## Gap candidates: how far across a gap is sought (ADR-0001 Decision 15), the sampling step, and
+## the heights above the edge at which the way across must be clear.
+const GAP_REACH: float = 3.5
+const GAP_STEP: float = 0.125
+const GAP_CLEAR_HEIGHTS: Array[float] = [0.45, 1.0]
+## Halvings that refine a gap's width.
+const GAP_REFINE: int = 12
 ## The arrival body (Movement rule 1) and how far above its ground it is tested.
 const ARRIVAL_RADIUS: float = 0.4
 const ARRIVAL_HEIGHT: float = 1.8
@@ -124,6 +140,8 @@ func run(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, cells
 	_slopes(triangles)
 	_risers(triangles, state, mask)
 	_passages(triangles, cells, place_cell_size, state, mask)
+	_gaps(triangles, collision, state, mask)
+	_no_kind(triangles)
 
 
 ## Returns one line for each arrival in `placements` that fails (ADR-0001 Decision 15): ground
@@ -216,6 +234,137 @@ func _risers(triangles: Array[BuilderTriangle], state: PhysicsDirectSpaceState3D
 		seen[key] = true
 		lines.append("rule 25: riser %.2f m, over %s m: %s at %s" % [drop, STEP_HEIGHT, tri.call_label(),
 				PlaceBuilder.point_text(top)])
+
+
+func _gaps(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, state: PhysicsDirectSpaceState3D,
+		mask: int) -> void:
+	var edges: Dictionary[String, Array] = {}
+	var lowest: float = INF
+	for t: int in triangles.size():
+		var tri: BuilderTriangle = triangles[t]
+		if not PlaceCollisionBake.collides(tri):
+			continue
+		lowest = minf(lowest, minf(tri.a.y, minf(tri.b.y, tri.c.y)))
+		if tri.facing().normalized().y <= WALKABLE_Y:
+			continue
+		var corners: Array[Vector3] = [tri.a, tri.b, tri.c]
+		for k: int in 3:
+			var a: Vector3 = corners[k]
+			var b: Vector3 = corners[(k + 1) % 3]
+			var key: String = _edge_key(a, b)
+			if not edges.has(key):
+				edges[key] = []
+			edges[key].append([t, a, b, corners[(k + 2) % 3]])
+	var found: Dictionary[String, String] = {}
+	for key: String in edges:
+		if edges[key].size() != 1:
+			continue
+		var row: Array = edges[key][0]
+		var a: Vector3 = row[1]
+		var b: Vector3 = row[2]
+		var mid: Vector3 = (a + b) * 0.5
+		var out: Vector3 = Vector3(b.z - a.z, 0.0, a.x - b.x).normalized()
+		if out.dot((row[3] as Vector3) - mid) > 0.0:
+			out = -out
+		var far: float = NAN
+		var d: float = GAP_STEP
+		while d <= GAP_REACH + 1e-6:
+			if not _ground_level(state, mid + out * d, mid.y, mask).is_empty():
+				far = d
+				break
+			d += GAP_STEP
+		if is_nan(far) or far <= GAP_STEP + 1e-6:
+			continue
+		var lo: float = far - GAP_STEP
+		var hi: float = far
+		for i: int in GAP_REFINE:
+			var m: float = (lo + hi) * 0.5
+			if _ground_level(state, mid + out * m, mid.y, mask).is_empty():
+				lo = m
+			else:
+				hi = m
+		var blocked: bool = false
+		for h: float in GAP_CLEAR_HEIGHTS:
+			blocked = blocked or _cast(state, mid + Vector3.UP * h, out, hi, mask) < hi - 1e-3
+		var middle: Vector3 = mid + out * (hi * 0.5)
+		var below: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(middle + Vector3.UP * 0.25,
+				Vector3(middle.x, lowest - 1.0, middle.z), mask)
+		below.hit_back_faces = true
+		var under: Dictionary = state.intersect_ray(below)
+		if blocked or (not under.is_empty() and (under["normal"] as Vector3).y > WALKABLE_Y):
+			continue
+		var hit: Dictionary = _ground_level(state, mid + out * (hi + GAP_STEP * 0.5), mid.y, mask)
+		var j: int = collision.bodies.find(hit["rid"])
+		var face: int = int(hit["face_index"])
+		if j < 0 or face < 0 or face >= collision.face_sources[j].size():
+			continue
+		var other: BuilderTriangle = triangles[collision.face_sources[j][face]]
+		var near: BuilderTriangle = triangles[row[0]]
+		var far_edge: Array[Vector3] = _nearest_edge(other, mid + out * hi)
+		var labels: Array[String] = [near.call_label(), other.call_label()]
+		labels.sort()
+		var pair: String = "%s|%s|%.2f" % [labels[0], labels[1], hi]
+		if found.has(pair):
+			continue
+		found[pair] = "rule 25: gap candidate %.2f m wide, nothing below: %s edge %s to %s edge %s" % [hi,
+				near.call_label(), _edge_text(a, b), other.call_label(), _edge_text(far_edge[0], far_edge[1])]
+	var out_lines: Array[String] = found.values()
+	out_lines.sort()
+	lines.append_array(PackedStringArray(out_lines))
+
+
+func _no_kind(triangles: Array[BuilderTriangle]) -> void:
+	var seen: Dictionary[String, bool] = {}
+	for tri: BuilderTriangle in triangles:
+		if not PlaceCollisionBake.collides(tri) or tri.ground_kind != &"" or tri.facing().normalized().y <= WALKABLE_Y:
+			continue
+		if seen.has(tri.call_label()):
+			continue
+		seen[tri.call_label()] = true
+		lines.append("rule 25: no ground kind on a walkable face: %s at %s" % [tri.call_label(),
+				PlaceBuilder.point_text((tri.a + tri.b + tri.c) / 3.0)])
+
+
+# The hit of walkable ground under `at` within `STEP_HEIGHT` of `level`, or an empty dictionary.
+func _ground_level(state: PhysicsDirectSpaceState3D, at: Vector3, level: float, mask: int) -> Dictionary:
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(Vector3(at.x, level + STEP_HEIGHT + 0.01, at.z),
+			Vector3(at.x, level - STEP_HEIGHT, at.z), mask)
+	query.hit_back_faces = true
+	var hit: Dictionary = state.intersect_ray(query)
+	if hit.is_empty() or (hit["normal"] as Vector3).y <= WALKABLE_Y:
+		return {}
+	return hit
+
+
+# The edge of `tri` nearest `point` seen from above, its ends in a fixed order.
+static func _nearest_edge(tri: BuilderTriangle, point: Vector3) -> Array[Vector3]:
+	var corners: Array[Vector3] = [tri.a, tri.b, tri.c]
+	var best: Array[Vector3] = [tri.a, tri.b]
+	var least: float = INF
+	var p: Vector2 = Vector2(point.x, point.z)
+	for k: int in 3:
+		var a: Vector3 = corners[k]
+		var b: Vector3 = corners[(k + 1) % 3]
+		var on: Vector2 = Geometry2D.get_closest_point_to_segment(p, Vector2(a.x, a.z), Vector2(b.x, b.z))
+		if on.distance_to(p) < least - 1e-9:
+			least = on.distance_to(p)
+			best = [a, b]
+	return best
+
+
+static func _edge_key(a: Vector3, b: Vector3) -> String:
+	var ka: String = "%d|%d|%d" % [roundi(a.x * 1000.0), roundi(a.y * 1000.0), roundi(a.z * 1000.0)]
+	var kb: String = "%d|%d|%d" % [roundi(b.x * 1000.0), roundi(b.y * 1000.0), roundi(b.z * 1000.0)]
+	return ka + "/" + kb if ka < kb else kb + "/" + ka
+
+
+static func _edge_text(a: Vector3, b: Vector3) -> String:
+	var first: Vector3 = a
+	var second: Vector3 = b
+	if b.x < a.x or (b.x == a.x and (b.z < a.z or (b.z == a.z and b.y < a.y))):
+		first = b
+		second = a
+	return "%s-%s" % [PlaceBuilder.point_text(first), PlaceBuilder.point_text(second)]
 
 
 # The height of walkable ground under `at` within 2.0 m below (rays from 0.25 m above), or NAN.
