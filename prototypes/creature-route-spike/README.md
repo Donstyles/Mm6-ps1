@@ -438,6 +438,8 @@ the old photo look, with the bands still there but fainter on the body. A is les
 still has a fairly hard cream belly stripe and camouflage-like blotches; it is the one that could still read as
 painted or toy-like up close.
 
+**The owner's pick (2026-12-13): B.** Shown `shots/for_owner_moody.jpg` with the question, the owner answered "b". The creature route goes on with `model/needlejaw_c2_moody_b.glb` (middle strength).
+
 **What still looks bad.** Under the torch all three are dark and warm and lose some shape on the shaded side.
 The eye's glint is barely visible (and the art bible bars painted light in a figure's texture, so it is kept
 tiny). With the mouth shut the teeth hardly show at rest. The crest is lost under the grime on B and C. The

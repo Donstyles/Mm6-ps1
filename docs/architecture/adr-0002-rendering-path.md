@@ -17,6 +17,10 @@ Two things must happen before it can be accepted. The second has happened; the f
    The condition is not met. What the owner rejected is the creature itself (its model and
    skin, made by the figure route of ADR-0014); a new route for creatures is being tried, and
    this condition is met only by a creature from it that the owner does not turn down.
+   On 2026-12-13 the owner picked skin B of the new route's moody pass
+   (`prototypes/creature-route-spike/shots/for_owner_moody.jpg`, model `needlejaw_c2_moody_b.glb`)
+   after liking its stepped animation. The condition is still open: the owner has not yet seen
+   that creature with its warning move, its shadow, a spell's light and a hit effect together.
 2. **It has been measured on a real graphics card.** The list "Must be measured on a real
    graphics card before acceptance" under Validation Criteria has been run on one. **Met
    2026-12-13**: the owner ran the measuring program (`prototypes/real-card-kit-spike/`, kit

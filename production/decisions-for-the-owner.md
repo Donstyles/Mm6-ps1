@@ -49,6 +49,10 @@ Two things here need your yes. For these two, silence does not count:
 
 What did not come out as asked, plainly: the puff of dust is fainter than the art director wanted; one wall at the doorway brightens in a visible step as the torch passes close to it; for about a second on the way out you see mostly wall; at the bite the creature's back touches the top of the picture. The full list is at the end of `prototypes/owners-look-spike/README.md`.
 
+## You decided (2026-12-13)
+
+- Creature skin: **B** (`prototypes/creature-route-spike/shots/for_owner_moody.jpg`, the middle row). Next you see that creature moving, with its warning move, its shadow, a spell's light and a hit, all in one clip.
+
 ## Waiting for your answer
 
 - Shadow softness: three choices sent; the middle one is in use, an edge about a hand wide (24 cm).
