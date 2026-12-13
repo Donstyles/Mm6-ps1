@@ -168,7 +168,8 @@ Walk-throughs that follow from the lists: at launch and from Title no place is h
 it and builds it again: deliberate, since the store is replaced and nothing in the old build is worth
 reusing. `load_place_task(&"")` reads the place from the store at `begin()` (Decision 9), after the
 read. **Movement's `place_at` task resolves its arrival at its own `begin()`**, by
-`WorldStructure.arrival(arrival_id, out)`, when B is held; an id B does not have is `FAILED` with
+`WorldStructure.arrival(arrival_id, out)`, which finds the `Placement` with `arrival = true` and that
+id in B's `manifest.placements` (ADR-0001); an id B does not have is `FAILED` with
 `sys.loading.arrival_unknown`, never the origin (an ask of Movement's stories).
 
 **The played flag.** World structure marks the held place *played* when the level in force first
@@ -239,7 +240,15 @@ and leaves it in the call that frees it. `free_held(mode)` frees a held place: e
 `NOT_LOADED`, then per body `free_rid` and then its shape dropped, per region `free_rid`, parts out
 of the registry, `Place` removed and `free()`d, the record cleared; with `told` it then tells the
 store and announces `cell_unloaded` (only for a place whose load reached `DONE`); with `silent` it
-does neither.
+does neither. ADR-0003 has no call that un-counts cells without clearing state, so a silent free of
+a `DONE` but unplayed place (a later task failed) leaves the store counting its cells and
+`game/world.place` naming it. **Invariant:** this is harmless on every path today, because what
+follows always re-tells or replaces the store: from Title only a new game (clear) or a read
+(replace); a failed read leads only to Title; a combat-room retry re-tells the same cells (a
+repeated `cell_loaded` is a no-op, ADR-0003). A new path after such a failure must keep it.
+
+`LeavePlaceTask` and `LoadPlaceTask` may hold World structure in a `var`: a task is not an
+adapter, and ADR-0004 abandons every task before App's closing step.
 
 What each rule rests on:
 - **Free server RIDs by hand.** P2: freeing nodes leaves server bodies and regions in place.
@@ -378,7 +387,7 @@ enum Status { IN_FLIGHT, LOADED, FAILED }
 ## Starts loading path. A path asked twice must be taken twice.
 @abstract func request(path: String) -> void
 ## One poll; never blocks. progress_out[0] gets the fraction, 0 to 1.
-@abstract func status(path: String, progress_out: Array) -> PlaceFiles.Status
+@abstract func status(path: String, progress_out: Array[float]) -> PlaceFiles.Status
 ## Only after status() left IN_FLIGHT; null when FAILED. Ends one request of path.
 @abstract func take(path: String) -> Resource
 ## Requests made and not yet taken.
@@ -436,7 +445,7 @@ func next_step_ready(files: PlaceFiles) -> bool
 func run_step(files: PlaceFiles, ledger: LoadedPlace, space: RID, scratch: RID,
     maps: NavMaps, cells: CellStates, part_bodies: Array[RID]) -> bool
 func fail_key() -> StringName
-class_name PartJob extends RefCounted   # the same shape for one PlacePart
+class_name PartJob extends RefCounted   # CellJob's methods, for one PlacePart
 func _init(part: PlacePart) -> void
 
 # src/world/loaded_place.gd: the ledger (Decision 6). World structure and its jobs only.
@@ -445,13 +454,21 @@ var place_name: StringName
 var place_node: Node3D
 var done: bool          # the load reached DONE (the store was told)
 var played: bool        # Decision 4, the played flag
-func add_body(cell_id: String, body: RID, shape: Shape3D) -> void
+func add_body(cell_id: String, body: RID, shape: Shape3D, chunk: CellChunk) -> void
 func add_region(cell_id: String, size_class: int, region: RID, iteration_id: int) -> void
 func add_part(part_id: StringName, body: RID, shape: Shape3D, picture: Node3D) -> void
 func cell_ids() -> PackedStringArray
 func rid_count() -> int
+## The read-only view handed to PhysicsWorldQuery; follows whichever place is held.
+func ground_view() -> GroundKinds
 ## Frees every body (then its shape), region and node it holds, in Decision 6's order.
 func free_all(cells: CellStates, registry: MoverRegistry) -> void
+
+# src/world/ground_kinds.gd
+## Read-only view of the ledger: a hit's ground kind from its body's chunk table (ADR-0001).
+class_name GroundKinds extends RefCounted
+## &"" when body is not a cell chunk of the held place.
+func ground_kind(body: RID, face_index: int) -> StringName
 
 # src/world/leave_place_task.gd and load_place_task.gd (ADR-0004's LoadingTask)
 class_name LeavePlaceTask extends LoadingTask
@@ -494,7 +511,8 @@ func world() -> WorldStructure
 func cells() -> CellStates
 func collect_calls() -> int              # from the RecordingCollectStep
 func load_task() -> LoadPlaceTask        # the concrete task, for units_done()
-## Per frame: run_frames(1, 1.0 / 60.0), then await physics_frames(1).
+## Per frame: run_frames(1, 1.0 / 60.0), then await physics_frames(1). A coroutine: callers
+## must `await harness.step(n)`.
 func step(n: int) -> void
 func teardown() -> void
 ```
@@ -623,7 +641,9 @@ Integration tests (place harness, `MemoryPlaceFiles`, `--fixed-fps 60`):
    every cell is `NOT_LOADED`; `live_rid_count()` 0; the store has cleared the place's lost-on-unload
    fields.
 8. Try again: a later task `FAILED`, then "try again": one collect in all, the place loaded twice,
-   `live_rid_count()` one place's worth, no `cell_unloaded` reached the store.
+   `live_rid_count()` one place's worth, no `cell_unloaded` reached the store. Also: the load
+   `DONE`, `place_at` `FAILED` on an unknown arrival, then "try again": the store counts the cells
+   once and `game/world.place` names the place (Decision 6's invariant).
 9. Travellers: an owner that sets `place` in answer to `place_change_began` keeps its lost-on-unload
    field across a crossing, and across a crossing whose load fails once and is retried; one that does
    not, loses it.
@@ -646,6 +666,8 @@ On a real machine (by hand):
     interval stays over about 8 ms on a second run and no hitch is seen.
 17. A cold disk: the same README's `q7` after a reboot; compare `total_wall` and
     `frames_longest_without_progress` with the spike.
+18. Real machine, real build: the first place change, with ADR-0002's warm-up in the list, shows no
+    frame over 50 ms in the first 10 s after Exploring begins (Decision 2's premise).
 
 ## Related
 
@@ -655,10 +677,10 @@ ADR-0002 (warm-up), ADR-0010 (navigation queries); architecture § 6.3 to § 6.8
 
 | Record | Ask |
 |---|---|
-| ADR-0001 | **A revision of `PlaceCell`**: remove `collision_path: String`, `ground_kinds` and `ground_face_ends`; add `chunks: Array[CellChunk]` (empty when the cell has no collision). New resource `CellChunk`: `path: String` (`<cell>/collision_<n>.res`), `triangle_count: int`, `ground_kinds: Array[StringName]`, `ground_face_ends: PackedInt32Array` (one past each kind's last face, within this chunk). Each chunk at most `collision_chunk_max` triangles (bake data, 2,500 to start), split by a deterministic rule of ADR-0001's choosing. `probe` stays per cell and may hit any chunk. Decision 7's file list and Decision 14's "one shape per cell" change with it. Also: walkable floor must have collision; arrivals are placements of a kind the manifest marks |
+| ADR-0001 | **A revision of `PlaceCell`**: remove `collision_path: String`, `ground_kinds` and `ground_face_ends`; add `chunks: Array[CellChunk]` (empty when the cell has no collision). New resource `CellChunk`: `path: String` (`<cell>/collision_<n>.res`), `triangle_count: int`, `ground_kinds: Array[StringName]`, `ground_face_ends: PackedInt32Array` (one past each kind's last face, within this chunk). Each chunk at most `collision_chunk_max` triangles (2,500 to start); `probe` per cell, hitting any chunk. Also: walkable floor has collision; arrivals are marked placements. **Met** by ADR-0001 (`5cbed6e`): `chunks: Array[CellChunk]` with these four fields, cut by median halving; a bake check that every navigation polygon has collision under it; `Placement.arrival: bool` |
 | ADR-0003 | Its open item "when a place unloads; who moves a record's `place`" is closed by Decision 9. `cell_loaded` of a cell already counted is a no-op. The record `game/world` (kind `world`, kept `place: StringName`) |
 | ADR-0005 | (`PlaceTasks` and `bind_places(places: PlaceTasks)` are now in its Key Interfaces.) Its "collect in the first slice of the place-change task" reads "in the slice that frees the place, before `area_left`". `PlaceCatalog` built after stage 2 and before `SaveAndLoad`; `place_catalog`, `nav_maps`, `cells` in `Services` |
-| ADR-0010 | `ServerNavQuery` rejects a path that ends in or crosses a cell `CellStates` does not mark ready for its class, whatever the engine returns; collision layers of chunks and parts; the sweep across chunk seams; whether it, not World structure, makes the class maps |
+| ADR-0010 | WorldQuery tells a hit's ground kind through the `GroundKinds` view (`ground_kind(body, face_index)`). `ServerNavQuery` rejects a path that ends in or crosses a cell `CellStates` does not mark ready for its class, whatever the engine returns; collision layers of chunks and parts; the sweep across chunk seams; whether it, not World structure, makes the class maps |
 | ADR-0002 | The warm-up as a `LoadingTask` after the creatures in every list |
 | Movement's stories | `place_at` resolves its arrival at its own `begin()`; an unknown id is `FAILED` (`sys.loading.arrival_unknown`) |
 | Architecture document | § 5.3, § 6.5 F0 item 2 and § 13.2: ADR-0004's two lists and these tasks; § 6.3: Decision 1; § 6.6's removal text names `free_rid` for server bodies; § 6.7: Decision 5; § 10.1: Decision 2; § 19 rows 6 and 26 closed |
