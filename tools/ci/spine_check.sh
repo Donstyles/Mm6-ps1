@@ -140,5 +140,7 @@ fi
 bash "$(dirname "${BASH_SOURCE[0]}")/sound_check.sh" "$root" || bad=1
 # Input rules (ADR-0009 Guidelines 1 to 3): the device-read bans live in input_check.sh, same root.
 bash "$(dirname "${BASH_SOURCE[0]}")/input_check.sh" "$root" || bad=1
+# World query rules (ADR-0010 Guideline 7): engine server names live in world_query_check.sh, same root.
+bash "$(dirname "${BASH_SOURCE[0]}")/world_query_check.sh" "$root" || bad=1
 
 exit "$bad"

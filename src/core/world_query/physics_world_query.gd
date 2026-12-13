@@ -4,9 +4,20 @@
 ## masks are Decision 1's; a part is told from a chunk by its body's RID through
 ## `MoverRegistry.part_of`, never by layer.
 ##
-## Built by world queries stories 009 (`ray` and the start rule), 010 (`sweep`, `overlap`) and 011
-## (`ground_at` and the gap rule). `NOT_LOADED` is story 012's and ground kinds and the fall-out
-## height story 013's; until then `cells` and `kinds` may be null and are not read.
+## Built by world queries stories 009 (`ray` and the start rule), 010 (`sweep`, `overlap`), 011
+## (`ground_at` and the gap rule) and 012 (`NOT_LOADED`). Ground kinds and the fall-out height are
+## story 013's; until then `kinds` may be null and is not read.
+##
+## Not loaded (Decision 2; ADR-0008 Decision 5): a cell that is not `QUERYABLE` is closed. Each
+## call walks the cells' grid (`cells.cell_size`, squares half-open from the origin, ADR-0001
+## Decision 6) in plan, since cells are columns: a ray along its segment, a sweep and an overlap
+## over the square that bounds the cylinder, `ground_at` at its middle line and at each gap ray.
+## The engine is asked only up to the first closed cell; if nothing nearer hit, the answer is
+## kind `NOT_LOADED` at that border: a blocking hit to a ray, a wall to a sweep, overlap to a body,
+## and never ground (never a fall). A call that stays in one queryable cell reads one cell state.
+## The first touch of each closed cell logs one fault, until `forget_faults` (EPIC lead ruling 1:
+## once per cell per place visit). With `cells` null every cell reads `QUERYABLE` and no grid is
+## walked (the scratch-space tests of stories 009 to 011).
 ##
 ## Engine queries are counted beside each engine call (`ray_queries`, `cast_queries`,
 ## `rest_queries`, `overlap_queries`), so tests assert counts, never times (ADR-0013 Decision 10).
@@ -53,6 +64,15 @@ var _cells: RefCounted
 var _kinds: RefCounted
 var _knobs: CollisionKnobs
 var _logger: Log
+## The cells' side, read once from `cells` at `setup`; 0 when there is no grid to walk.
+var _cell_size: float = 0.0
+## Closed cells already logged since the last `forget_faults` (cell index in plan).
+var _faulted: Dictionary[Vector2i, bool] = {}
+## The last walk's cut: the normal of the border met (zero when it started closed) and its cell.
+var _cut_normal: Vector3 = Vector3.ZERO
+var _cut_cell: Vector2i = Vector2i.ZERO
+## `_slab_in`'s second answer (the end of its interval), kept to avoid a returned pair.
+var _slab_out: float = 0.0
 var _ray_params: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
 ## One cylinder and its query parameters per (radius, height) (Guideline 2).
 var _cylinders: Dictionary[Vector2, _Cylinder] = {}
@@ -69,11 +89,13 @@ class _Cylinder:
 
 ## Takes the `World3D` whose space holds the chunks and parts (ADR-0010's amendment of
 ## 2026-12-13: `WorldViewport.find_world_3d()`, read once at Boot stage 9), the registry that
-## tells a part by its RID, the cell states and ground kinds (null until stories 012 and 013),
-## the collision knobs and the logger. Called once.
+## tells a part by its RID, the cell states (`state_at(point)` and a `cell_size` read; null: every
+## cell queryable), the ground kinds (null until story 013), the collision knobs and the logger.
+## Called once. A `cells` whose `cell_size` is not above 0 logs one fault and walks no grid.
 ##
-## Lead ruling needed: Key Interfaces types `cells` as `CellStates` and `kinds` as `GroundKinds`;
-## neither class exists yet (world structure's), so both are typed `RefCounted` here until they do.
+## Key Interfaces types `cells` as `CellStates` and `kinds` as `GroundKinds`; neither class exists
+## yet (world structure's), so both are typed `RefCounted` until they do (ADR-0010's third
+## amendment), and `cells` is read by name.
 func setup(world: World3D, registry: MoverRegistry, cells: RefCounted, kinds: RefCounted,
 		knobs: CollisionKnobs, logger: Log) -> void:
 	_world = world
@@ -82,6 +104,19 @@ func setup(world: World3D, registry: MoverRegistry, cells: RefCounted, kinds: Re
 	_kinds = kinds
 	_knobs = knobs
 	_logger = logger if logger != null else NullLog.new()
+	_cell_size = 0.0
+	if _cells != null:
+		var size: float = _cells.cell_size
+		if size > 0.0:
+			_cell_size = size
+		else:
+			_logger.fault(&"world_query", "setup: cell_size %f is not above 0; no grid walked" % size)
+
+
+## Forgets which closed cells have been logged, so the next touch of each logs again. Called when
+## a place visit ends (EPIC lead ruling 1: one fault per cell per place visit).
+func forget_faults() -> void:
+	_faulted.clear()
 
 
 ## Sets every engine query count to 0.
@@ -108,6 +143,10 @@ func engine_queries() -> int:
 ## answered by Jolt with a zero normal, which names no side: inside a convex solid the hit stands;
 ## on a trimesh face the one re-cast is made along the same line with back faces off, so the start
 ## face answers only when the ray goes into its front, and then stands.
+##
+## Not loaded: the line is walked cell by cell in plan and cast only up to the first closed cell;
+## with nothing nearer the answer is kind `NOT_LOADED` at that border, its normal facing back
+## across it. A ray starting in a closed cell is blocked at its start with no engine query.
 func ray(from: Vector3, to: Vector3, mask: int, out: RayHit) -> bool:
 	_clear_ray(out, from)
 	var line: Vector3 = to - from
@@ -115,6 +154,23 @@ func ray(from: Vector3, to: Vector3, mask: int, out: RayHit) -> bool:
 	if length <= 0.0:
 		return false
 	var dir: Vector3 = line / length
+	var cut: float = _cut_line(from, line)
+	if cut <= 0.0:
+		_fill_ray_not_loaded(out, from, 0.0, -dir)
+		return true
+	var end: Vector3 = to if cut >= 1.0 else from + line * cut
+	if _ray_engine(from, end, dir, length, mask, out):
+		return true
+	if cut >= 1.0:
+		return false
+	_fill_ray_not_loaded(out, end, cut, _cut_normal)
+	return true
+
+
+# The engine's half of `ray`: the start rule on the line from `from` to `to` (cut short of any
+# closed cell); fractions are of the whole line, `length` long along `dir`.
+func _ray_engine(from: Vector3, to: Vector3, dir: Vector3, length: float, mask: int,
+		out: RayHit) -> bool:
 	var state: PhysicsDirectSpaceState3D = _world.direct_space_state
 	var first: Dictionary = _cast_ray(state, from, to, mask, true)
 	if first.is_empty():
@@ -165,6 +221,12 @@ func ray(from: Vector3, to: Vector3, mask: int, out: RayHit) -> bool:
 ## Observed on Jolt 4.7.2 (story 010): the rest info answers the nearest contact within its margin,
 ## which is a floor under the feet when the cylinder stands within `rest_margin` of one, and a part
 ## the cylinder still overlaps when it started inside it. The walker sweeps lifted (Decision 3).
+##
+## Not loaded: the square that bounds the cylinder in plan is swept over the cells' grid; the cast
+## is made only up to where that square first reaches into a closed cell, and with nothing nearer
+## the answer is kind `NOT_LOADED` there: `fraction` with the square on the border, `point` on the
+## border at the feet's height, `normal` facing back across it. A square already over a closed
+## cell is a wall at fraction 0 with no engine query.
 func sweep(feet: Vector3, motion: Vector3, radius: float, height: float, mask: int,
 		exclude_part: StringName, out: SweepHit) -> bool:
 	out.hit = false
@@ -173,6 +235,10 @@ func sweep(feet: Vector3, motion: Vector3, radius: float, height: float, mask: i
 	out.point = feet + motion
 	out.normal = Vector3.ZERO
 	out.part_id = &""
+	var cut: float = _cut_box(feet, motion, radius)
+	if cut <= 0.0:
+		_fill_sweep_not_loaded(out, feet, motion, radius, 0.0)
+		return true
 	var cylinder: _Cylinder = _cylinder(radius, height)
 	var params: PhysicsShapeQueryParameters3D = cylinder.params
 	var excluded: bool = false
@@ -184,19 +250,23 @@ func sweep(feet: Vector3, motion: Vector3, radius: float, height: float, mask: i
 			excluded = true
 	var state: PhysicsDirectSpaceState3D = _world.direct_space_state
 	params.collision_mask = mask
+	var reach: Vector3 = motion * cut if cut < 1.0 else motion
 	params.transform = Transform3D(Basis.IDENTITY, feet + Vector3(0.0, height * 0.5, 0.0))
-	params.motion = motion
+	params.motion = reach
 	params.margin = 0.0
 	cast_queries += 1
 	var cast: PackedFloat32Array = state.cast_motion(params)
 	var safe: float = cast[0]
 	if safe >= 1.0:
 		_release(params, excluded)
-		return false
+		if cut >= 1.0:
+			return false
+		_fill_sweep_not_loaded(out, feet, motion, radius, cut)
+		return true
 	out.hit = true
-	out.fraction = safe
+	out.fraction = safe * cut if cut < 1.0 else safe
 	params.transform = Transform3D(Basis.IDENTITY,
-			feet + motion * safe + Vector3(0.0, height * 0.5, 0.0))
+			feet + reach * safe + Vector3(0.0, height * 0.5, 0.0))
 	params.motion = Vector3.ZERO
 	params.margin = _knobs.rest_margin
 	rest_queries += 1
@@ -215,6 +285,9 @@ func sweep(feet: Vector3, motion: Vector3, radius: float, height: float, mask: i
 ## True when anything in `mask` overlaps the upright cylinder standing at `feet`; `out_parts` is
 ## cleared, then gets each overlapping part's id once, sorted by `part_id` (String order, as
 ## `MoverRegistry` keeps parts). Costs 1 engine `intersect_shape`, which gives no order.
+##
+## Not loaded: true as well when the square bounding the cylinder in plan reaches into a closed
+## cell (a body there stands inside a wall); the engine is still asked, for the parts.
 func overlap(feet: Vector3, radius: float, height: float, mask: int,
 		out_parts: Array[StringName]) -> bool:
 	out_parts.clear()
@@ -231,6 +304,9 @@ func overlap(feet: Vector3, radius: float, height: float, mask: int,
 			var part_id: StringName = _registry.part_of(result["rid"])
 			if part_id != &"" and not out_parts.has(part_id):
 				_insert_by_id(part_id, out_parts)
+	if _cut_box(feet, Vector3.ZERO, radius) <= 0.0:
+		_touch(_cut_cell)
+		return true
 	return not results.is_empty()
 
 
@@ -251,11 +327,18 @@ func cylinder_sizes() -> int:
 ## Jolt 4.7.2 a down ray starting exactly on a floor then answers it at the start with its normal
 ## up, where hitting from inside answers a zero normal (probed, story 011). They take no start rule:
 ## Decision 2 counts `ground_at` at 1 ray plus up to 4. `along` with no flat part reads as
-## `GAP_ALONG_STILL`. `ground_kind` stays &"" until story 013; `NOT_LOADED` is story 012's.
+## `GAP_ALONG_STILL`. `ground_kind` stays &"" until story 013.
+##
+## Not loaded: a middle line in a closed cell answers not found with kind `NOT_LOADED` (a wall,
+## never a fall) and casts nothing. A gap ray whose line is in a closed cell is not cast, and its
+## pair is not ground.
 func ground_at(at: Vector3, top: float, bottom: float, gap_radius: float,
 		along: Vector3, out: GroundHit) -> bool:
 	_clear_ground(out, at)
 	if top <= bottom:
+		return false
+	if not _open_at(at.x, at.z):
+		out.kind = WorldQuery.HitKind.NOT_LOADED
 		return false
 	var state: PhysicsDirectSpaceState3D = _world.direct_space_state
 	var middle: Dictionary = _cast_down(state, at.x, at.z, top, bottom)
@@ -273,9 +356,12 @@ func ground_at(at: Vector3, top: float, bottom: float, gap_radius: float,
 	return _gap_pair(state, at, Vector3(-step.z, 0.0, step.x), top, bottom, out)
 
 
-## Every cell is QUERYABLE until `CellStates` is read (story 012).
-func cell_state(_at: Vector3) -> WorldQuery.CellState:
-	return WorldQuery.CellState.QUERYABLE
+## The state of the cell holding `at`, read from the cell states with no engine query (Decision 2;
+## `CellStates.state_at`: `NOT_LOADED` outside every cell). `QUERYABLE` when `cells` is null.
+func cell_state(at: Vector3) -> WorldQuery.CellState:
+	if _cells == null:
+		return WorldQuery.CellState.QUERYABLE
+	return _cells.state_at(at)
 
 
 ## -INF: no place's fall-out height is read yet (story 013).
@@ -311,10 +397,15 @@ func _cast_down(state: PhysicsDirectSpaceState3D, x: float, z: float, top: float
 
 # One pair of the gap rule at `at + offset` and `at - offset`: ground when both hit, the higher
 # written to `out` (the first on a tie). The second ray is not cast when the first misses.
+# A ray whose line is in a closed cell is not cast and counts as a miss.
 func _gap_pair(state: PhysicsDirectSpaceState3D, at: Vector3, offset: Vector3, top: float,
 		bottom: float, out: GroundHit) -> bool:
+	if not _open_at(at.x + offset.x, at.z + offset.z):
+		return false
 	var ahead: Dictionary = _cast_down(state, at.x + offset.x, at.z + offset.z, top, bottom)
 	if ahead.is_empty():
+		return false
+	if not _open_at(at.x - offset.x, at.z - offset.z):
 		return false
 	var behind: Dictionary = _cast_down(state, at.x - offset.x, at.z - offset.z, top, bottom)
 	if behind.is_empty():
@@ -393,6 +484,162 @@ func _fill_ray(out: RayHit, result: Dictionary, start: Vector3, dir: Vector3, le
 	else:
 		out.fraction = clampf(dir.dot(point - start) / length, 0.0, 1.0)
 		out.point = point
+
+
+# Fills `out` as a `NOT_LOADED` blocking hit at `point`, `fraction` along the line, and logs the
+# first touch of the cut cell.
+func _fill_ray_not_loaded(out: RayHit, point: Vector3, fraction: float, normal: Vector3) -> void:
+	out.hit = true
+	out.kind = WorldQuery.HitKind.NOT_LOADED
+	out.point = point
+	out.normal = normal
+	out.fraction = fraction
+	out.started_inside = fraction <= 0.0
+	_touch(_cut_cell)
+
+
+# Fills `out` as a `NOT_LOADED` wall met at `fraction` of `motion`: the point on the border at the
+# feet's height (the feet when it started closed), and logs the first touch of the cut cell.
+func _fill_sweep_not_loaded(out: SweepHit, feet: Vector3, motion: Vector3, radius: float,
+		fraction: float) -> void:
+	out.hit = true
+	out.kind = WorldQuery.HitKind.NOT_LOADED
+	out.fraction = fraction
+	out.normal = _cut_normal
+	out.point = feet + motion * fraction - _cut_normal * radius
+	if _cut_normal == Vector3.ZERO and motion != Vector3.ZERO:
+		out.normal = -motion.normalized()
+	_touch(_cut_cell)
+
+
+# True when the cell holding plan point (x, z) is queryable (always with no grid). A closed one
+# is logged on its first touch.
+func _open_at(x: float, z: float) -> bool:
+	if _cell_size <= 0.0:
+		return true
+	var cell: Vector2i = Vector2i(floori(x / _cell_size), floori(z / _cell_size))
+	if _cell_open(cell):
+		return true
+	_touch(cell)
+	return false
+
+
+# True when cell `cell` (index in plan) is `QUERYABLE`, read at its square's middle.
+func _cell_open(cell: Vector2i) -> bool:
+	var middle: Vector3 = Vector3((cell.x + 0.5) * _cell_size, 0.0, (cell.y + 0.5) * _cell_size)
+	var state: WorldQuery.CellState = _cells.state_at(middle)
+	return state == WorldQuery.CellState.QUERYABLE
+
+
+# Logs one fault for closed cell `cell`, the first time it is touched since `forget_faults`.
+func _touch(cell: Vector2i) -> void:
+	if _faulted.has(cell):
+		return
+	_faulted[cell] = true
+	_logger.fault(&"world_query", "NOT_LOADED touched: cell (%d, %d) is not queryable"
+			% [cell.x, cell.y])
+
+
+# Walks the cells the segment from `from` along `line` crosses in plan, in order (a grid walk),
+# and answers the fraction where it first enters a closed cell: 0 when it starts in one, 1 when
+# it meets none. Sets `_cut_normal` (facing back across the border; zero at 0) and `_cut_cell`.
+# A cell the line only touches at a corner or a start on its border is not entered.
+func _cut_line(from: Vector3, line: Vector3) -> float:
+	_cut_normal = Vector3.ZERO
+	if _cell_size <= 0.0:
+		return 1.0
+	var size: float = _cell_size
+	var cell: Vector2i = Vector2i(floori(from.x / size), floori(from.z / size))
+	var step_x: int = int(signf(line.x))
+	var step_z: int = int(signf(line.z))
+	var next_x: float = INF
+	var next_z: float = INF
+	var delta_x: float = INF
+	var delta_z: float = INF
+	if step_x != 0:
+		var edge_x: float = (cell.x + (1 if step_x > 0 else 0)) * size
+		next_x = (edge_x - from.x) / line.x
+		delta_x = size / absf(line.x)
+	if step_z != 0:
+		var edge_z: float = (cell.y + (1 if step_z > 0 else 0)) * size
+		next_z = (edge_z - from.z) / line.z
+		delta_z = size / absf(line.z)
+	var enter: float = 0.0
+	var normal: Vector3 = Vector3.ZERO
+	while true:
+		var leave: float = minf(minf(next_x, next_z), 1.0)
+		if (leave > enter or (leave >= 1.0 and enter <= 0.0)) and not _cell_open(cell):
+			_cut_normal = normal
+			_cut_cell = cell
+			return enter
+		if leave >= 1.0:
+			return 1.0
+		if next_x <= next_z:
+			cell.x += step_x
+			enter = next_x
+			next_x += delta_x
+			normal = Vector3(-step_x, 0.0, 0.0)
+		else:
+			cell.y += step_z
+			enter = next_z
+			next_z += delta_z
+			normal = Vector3(0.0, 0.0, -step_z)
+	return 1.0
+
+
+# The fraction of `motion` at which the square of half side `radius` round `feet` (in plan) first
+# reaches into a closed cell, by each cell its swept bounds cover: 0 when it starts over one, 1
+# when it meets none. A square touching a border without crossing it is not in that cell. Sets
+# `_cut_normal` (facing back across the border met; zero at 0) and `_cut_cell`.
+func _cut_box(feet: Vector3, motion: Vector3, radius: float) -> float:
+	_cut_normal = Vector3.ZERO
+	if _cell_size <= 0.0:
+		return 1.0
+	var size: float = _cell_size
+	var lo_x: float = minf(feet.x, feet.x + motion.x) - radius
+	var hi_x: float = maxf(feet.x, feet.x + motion.x) + radius
+	var lo_z: float = minf(feet.z, feet.z + motion.z) - radius
+	var hi_z: float = maxf(feet.z, feet.z + motion.z) + radius
+	var best: float = 1.0
+	for ix: int in range(floori(lo_x / size), floori(hi_x / size) + 1):
+		var x_in: float = _slab_in(feet.x, motion.x, radius, ix * size, (ix + 1) * size)
+		var x_out: float = _slab_out
+		if x_in >= best or x_in >= x_out:
+			continue
+		for iz: int in range(floori(lo_z / size), floori(hi_z / size) + 1):
+			var z_in: float = _slab_in(feet.z, motion.z, radius, iz * size, (iz + 1) * size)
+			var z_out: float = _slab_out
+			var enter: float = maxf(maxf(x_in, z_in), 0.0)
+			if enter >= best or enter >= minf(x_out, z_out):
+				continue
+			var cell: Vector2i = Vector2i(ix, iz)
+			if _cell_open(cell):
+				continue
+			best = enter
+			_cut_cell = cell
+			if enter <= 0.0:
+				_cut_normal = Vector3.ZERO
+			elif x_in >= z_in:
+				_cut_normal = Vector3(-signf(motion.x), 0.0, 0.0)
+			else:
+				_cut_normal = Vector3(0.0, 0.0, -signf(motion.z))
+	return best
+
+
+# The open interval of time, on one axis, in which a span of half width `half` round `start`
+# moving by `move` overlaps [lo, hi]: answers its start and leaves its end in `_slab_out`. Empty
+# (start INF) when it never overlaps; all time (-INF to INF) when it overlaps and does not move.
+func _slab_in(start: float, move: float, half: float, lo: float, hi: float) -> float:
+	if move == 0.0:
+		if start - half < hi and start + half > lo:
+			_slab_out = INF
+			return -INF
+		_slab_out = -INF
+		return INF
+	var a: float = (lo - half - start) / move
+	var b: float = (hi + half - start) / move
+	_slab_out = maxf(a, b)
+	return minf(a, b)
 
 
 # The kept cylinder of this size, made on its first use.

@@ -68,10 +68,10 @@ Stories 001 to 007 deliver the `MoverRegistry` and its views first, so Hits can 
 | 009 | [`PhysicsWorldQuery.ray` keeps to its mask, tells a part from a chunk by its RID, and follows the start rule in every case](story-009-physics-ray-masks-kinds-and-start-rule.md) | Integration | Complete | 2 | ADR-0010 |
 | 010 | [`sweep` stops an upright cylinder short of what it meets, leaving out one part if asked, and only `overlap` says what a cylinder stands inside](story-010-physics-sweep-and-overlap.md) | Integration | Complete | 2 | ADR-0010 |
 | 011 | [`ground_at` finds ground on the middle line, and a gap narrower than the body counts as ground by the gap rule](story-011-physics-ground-and-the-gap-rule.md) | Integration | Complete | 2 | ADR-0010 |
-| 012 | [A cell that is not queryable is a wall to every body and a blocking hit to every ray, and touching it logs a fault](story-012-not-loaded-is-a-wall.md) | Integration | Ready | 2 | ADR-0010, ADR-0008 |
+| 012 | [A cell that is not queryable is a wall to every body and a blocking hit to every ray, and touching it logs a fault](story-012-not-loaded-is-a-wall.md) | Integration | Complete | 2 | ADR-0010, ADR-0008 |
 | 013 | [A hit carries the ground kind of the face it struck, and the fall-out height comes from the held place](story-013-ground-kinds-and-the-fall-out-height.md) | Integration | Blocked (ADR-0001) | 2 | ADR-0010, ADR-0008, ADR-0001 |
 | 014 | [App builds `PhysicsWorldQuery` at Boot stage 9, every owner is handed the real one, and the `NoWorldQuery` stand-in is deleted](story-014-app-hands-the-physics-world-query.md) | Integration | Ready | 2 | ADR-0005, ADR-0010, ADR-0008 |
-| 015 | [No source file outside the world query, navigation and world folders names the physics or navigation servers](story-015-engine-servers-named-only-in-three-folders.md) | Integration | Ready | 2 | ADR-0010 |
+| 015 | [No source file outside the world query, navigation and world folders names the physics or navigation servers](story-015-engine-servers-named-only-in-three-folders.md) | Integration | Complete | 2 | ADR-0010 |
 
 ### Stories owed (not yet written)
 
