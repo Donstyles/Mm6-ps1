@@ -57,7 +57,7 @@ var _writer: ClockWriter
 ## Builds the module; `bind_now` also hands the actors. `sink`, when given, receives the log.
 ## `chance_source`, when given, is Hits' stream in place of `chance` (a seeded `SeededChance`).
 ## `world_query`, when given, is Hits' world in place of `world` (a test place's real query, which
-## the caller sets up over `registry` after this returns).
+## the caller sets up over `registry` after this returns). The clocks start one Running frame in.
 func _init(bind_now: bool = true, tuning: HitsTuning = HitsStrikes.tuning(),
 		sink: RecordingLogSink = null, chance_source: ChanceSource = null,
 		world_query: WorldQuery = null) -> void:
@@ -71,6 +71,9 @@ func _init(bind_now: bool = true, tuning: HitsTuning = HitsStrikes.tuning(),
 	deferrer = Deferrer.new(DEFERRED_CALLS_MAX, logger)
 	hits = Hits.new(HitsStrikes.kind_list(), tuning, stats, receivers, world_in_use, registry, source,
 			clocks, deferrer, logger)
+	# Hits story 017: a strike is refused unless the world is Running (rule 27), so the rig starts
+	# in its first Running frame, as play does when an issuer acts.
+	next_frame()
 	if bind_now:
 		bind()
 

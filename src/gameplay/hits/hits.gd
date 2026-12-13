@@ -15,8 +15,9 @@
 ## (formula 5), stagger (formula 6, rule 21), the last `account_keep` accounts (rule 25). Story
 ## 015: a shot lands in the step of its contact and is spent where a wall meets it or at its range
 ## (`whiff_place`), and rule 14's last-Down shot. Story 016: a receiver immune to the kind is hit
-## for nothing (rule 18). The stagger rest and the rest of the world clock, pushes and the rest of
-## the touched-for-0 rule arrive with their own stories.
+## for nothing (rule 18). Story 017: a strike is refused while the world is not Running (rule 27),
+## and `stagger_rest` runs on the world clock per receiver (rule 21). Pushes and the rest of the
+## touched-for-0 rule arrive with their own stories.
 class_name Hits
 extends StrikeSink
 
@@ -169,7 +170,7 @@ func strike(blow: Strike) -> void:
 	if _handed_before(blow):
 		_refuse(blow, FAULT_STRIKE_REUSED)
 		return
-	var fault: StringName = HitsRules.strike_fault(blow, _tuning, _kinds)
+	var fault: StringName = HitsRules.strike_fault(blow, _tuning, _kinds, _clocks.world_running())
 	if fault != &"":
 		_refuse(blow, fault)
 		return
@@ -607,7 +608,8 @@ func _is_open(receiver: BearerId) -> bool:
 # Then rule 21: formula 6 on this hit, never for a receiver that went down or died of it (ruling
 # R97 point 9) nor for one hit for nothing, quality NONE (immune, rule 18; touched for 0, rule 27),
 # and `staggered` in its own burst right after this hit's harm (ADR-0006 Decision
-# 11). The rest runs from no earlier stagger until story 017 keeps the times on the world clock.
+# 11). The rest is measured on the world clock from the receiver's last stagger, kept in the store
+# (story 017), so time the world was Stopped never counts toward `stagger_rest`.
 func _apply(blow: Strike, result: HitResult, account: HitAccount) -> void:
 	if result.harm_worked > 0:
 		_receivers.take_harm(result.receiver, result.harm_worked, blow.reason, _taken)
@@ -615,11 +617,14 @@ func _apply(blow: Strike, result: HitResult, account: HitAccount) -> void:
 		result.went_down = _taken.went_down
 	account.harm_taken = result.harm_taken
 	var lands_for_nothing: bool = result.quality == HitResult.Quality.NONE
+	var key: Vector3i = _stagger_key(result.receiver)
+	var now: float = _clocks.world_time()
 	result.staggered = not result.went_down and not lands_for_nothing and HitsRules.staggers(blow.jolt,
 			HitsRules.quality_mult(result.quality, _tuning), account.footing,
-			HitsRules.NEVER_STAGGERED, _clocks.world_time(), _tuning)
+			_store.last_staggered.get(key, HitsRules.NEVER_STAGGERED), now, _tuning)
 	account.staggered = result.staggered
 	if result.staggered:
+		_store.last_staggered[key] = now
 		_announcing = true
 		staggered.emit(result.receiver)
 		_announcing = false
@@ -705,6 +710,12 @@ func _stat(bearer: BearerId, stat_name: StringName) -> int:
 func _refuse(blow: Strike, fault: StringName) -> void:
 	var label: String = String(blow.label) if blow != null else ""
 	_logger.fault(LOG_TAG, "strike refused (%s) from %s: %s" % [fault, _issuer_name(blow), label])
+
+
+# The store's key for a receiver's last stagger: its kind, slot and creature number (a bearer id
+# is a value record; two instances of one bearer give the same key).
+static func _stagger_key(receiver: BearerId) -> Vector3i:
+	return Vector3i(receiver.kind, receiver.slot, receiver.creature)
 
 
 static func _has(ids: Array[BearerId], id: BearerId) -> bool:

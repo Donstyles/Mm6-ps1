@@ -48,6 +48,11 @@ var kept_oldest: int = 0
 var heroes_down: Array[int] = []
 ## The frame index `heroes_down` belongs to; -1 before any hero went Down.
 var heroes_down_frame: int = -1
+## Rule 21 (formula 6): the world-clock seconds each receiver was last staggered, keyed by its
+## kind, slot and creature number; a receiver never staggered has no entry. World seconds do not
+## pass while the world is Stopped, so that time never counts toward `stagger_rest` (story 017).
+var last_staggered: Dictionary[Vector3i, float] = {}
+
 ## Empties the store.
 func clear() -> void:
 	handed.clear()
@@ -58,3 +63,4 @@ func clear() -> void:
 	kept_oldest = 0
 	heroes_down.clear()
 	heroes_down_frame = -1
+	last_staggered.clear()
