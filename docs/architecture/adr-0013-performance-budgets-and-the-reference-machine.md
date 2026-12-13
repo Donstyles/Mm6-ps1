@@ -821,3 +821,42 @@ listed; (17) the 50 ms is the game's share (Decision 13); (18) the two `project.
 2026-12-13, the real-card kit, on the `technical-director`'s check of ADR-0002's amendment: scene S5's cap is a count of quads drawing their own colour, not the first quad in the default colour (the engine does not hand out its slots in the order the quads were made; `prototypes/real-card-kit-spike/README.md`, finding 3). One row reworded; no figure changed.
 
 2026-12-13, after the owner's look test, on the `technical-director`'s check of ADR-0002's follow-up: Decision 8's query table gains the look lights' stand-off row (1 typical, 6 worst), and its totals follow (about 126, about 1,049, bound 1,439). Changed by the coordinator in the reviewer's words.
+
+## Amendment 2026-12-14: activity tiers, culling, far forms, place size and texture memory (ADR-0020)
+
+Takes effect when ADR-0020 is Accepted; until then the lines above govern. Written by the
+technical director for the owner's direction of 2026-12-14, with the coordinator's two additions
+(texture memory at the art bible's new sizes; a far reach of 2 to 5 km).
+
+- **Decision 8, the creature cap.** `creatures_awake_max` becomes `creatures_active_max`, still
+  24, with the same row 8 basis. "No creature is put to sleep (rule 3)" is replaced: at most 24
+  creatures are Active (in the think ring), at most `creatures_still_max` 24 more are Still (a body
+  in the registry, nothing per frame of their own), the rest of up to `creatures_placed_max` 256 a
+  place are Dormant (ADR-0020 Decision 5). The bake's check is against 256. Harm or a cry may wake
+  past 24 to `creatures_active_ceiling` 32: **named worst frame (g)**, row 8 up to 4/3 of its
+  24-creature figure. Counts, blocking.
+- **Decision 8's query table.** The roster's read: worst 48 rays (was 24). The totals become about
+  126 typical, about 1,073 worst. Probes, sweeps and sight stay at 24 creatures: Still creatures
+  make none.
+- **Decision 4's rows.** Row 8 carries the activity step (0.1 ms mean, a recompute up to 0.4 ms),
+  proposed. Row 14 carries the render bridge's `PieceCuller` (0.02 ms; up to 0.3 ms on a piece
+  change), proposed.
+- **Decision 5.** The 1,000 draw calls and 300,000 primitives are counted with culling on and the
+  far picture included; the far picture alone at most 32 draw calls and 100,000 primitives;
+  `far_forms_max` 16 a place, 20,000 triangles each. Counts, blocking.
+- **Decision 6.** A held place is bounded by counts: `place_collision_triangles_max` 1,000,000
+  (400 chunks; 0.84 s of chunk builds at the container's median) and `place_pieces_max` 4,096.
+  The 5 s load then needs `load_steps_per_slice` 2 or 3, raised only from S4 as written.
+- **Decision 12, the textures row.** "of which its textures, 256 MB, 2,000 textures of 128 px" is
+  replaced by **`place_textures_max` 192 MiB a held place, as the engine holds them**, counted by
+  the bake over the place's world tiles, atlases, prop sheets, sky and the figure sheets of the
+  kinds it places. Basis: the art bible's example place at 512 px tiles, about 133 MiB lossless
+  (Section 8, 2026-12-14), with about 45 percent room. Lossless under the budget; past it, block
+  compression in ADR-0020 Decision 10's order (BPTC a quarter of the size, DXT1 an eighth,
+  measured under Compatibility on llvmpipe, V5), each step after the art director's look. The held
+  place's 512 MB share is unchanged. A count, blocking at the bake.
+- **The far reach.** The world camera's far is baked per place within ADR-0017's 300 to 4,000 m;
+  landmarks at 2 to 5 km are drawn in the far picture, out to `far_reach` 8,000 m (ADR-0020
+  Decision 4). S1 records the far picture's draw calls with the world's.
+- **Decision 9** gains scene **S2-layers**: a two-floor place, 200 placements, 24 Active hunting;
+  row 8 at or under S2's (information until the class runs it).

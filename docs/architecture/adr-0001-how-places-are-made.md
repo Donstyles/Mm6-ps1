@@ -1109,3 +1109,25 @@ layouts", "Dungeons, temples, fortresses, with puzzles and moving parts", and "U
 dark souls 1. Large scale, verticality, interconnectedness". Those games are the mood and the
 scale only; every place is original (no building, layout or landmark is copied). The record's
 decisions are unchanged by the acceptance; the kit that makes such places is built under it.
+
+## Amendment 2026-12-14: pieces, the visibility table, the route graph and far forms (ADR-0020)
+
+Takes effect when ADR-0020 is Accepted; until then the lines above govern. Written by the
+technical director for the owner's direction of 2026-12-14 ("multi layer, fold in in themselves,
+verticality, interconnectability, absolutely massive scale").
+
+- **The bake writes more** (ADR-0020 Decisions 1, 2, 4, 6): pieces (one room's share of one cell,
+  numbered in cell then room order); the visibility table, by rays from eye samples on the rule-25
+  mesh against the opaque builder triangles, every door counted open, reused when its hash of
+  occluders, room boxes, openings and the rule-25 mesh is unchanged; one route graph per size class
+  from the navigation meshes of Decision 15, with edges gated by parts' swept boxes; far forms of
+  the places the layout root lists in `far_places`, placed by the committed kingdom layout
+  `assets/places/kingdom.tscn`; and the place's `view_far`, `far_near` and `far_far`. Key
+  Interfaces' `PlaceManifest` gains the fields listed in ADR-0020's Key Interfaces.
+- **Decision 7's placement check** compares creature placements with `creatures_placed_max` (256),
+  not `creatures_awake_max` (24). New bake failures: more than `place_pieces_max` pieces, more far
+  forms or far-form triangles than ADR-0020 Decision 8 allows, more collision triangles than
+  `place_collision_triangles_max`, textures over `place_textures_max`, a `view_far` outside
+  ADR-0017's range. The report adds the table's lines and the estimated load frames.
+- **Decision 6 step 9 is unchanged** and is what makes a piece hideable: each cell's meshes are
+  already one per room and shader.

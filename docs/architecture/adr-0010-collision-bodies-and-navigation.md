@@ -998,3 +998,19 @@ reads of the fourth amendment stay, for callers that want one field. `bodies_nea
 answers and its order (bearer order, ties never reordered); only its cost changed, and
 `tests/unit/world_query/world_query_bodies_near_same_answers_test.gd` holds it to the old
 meaning over a varied set of bodies.
+
+## Amendment 2026-12-14 (sixth): who is in the ring (ADR-0020)
+
+Takes effect when ADR-0020 is Accepted; until then the lines above govern.
+
+- **Decision 13's ring holds Active creatures only** (ADR-0020 Decision 5). "One put to sleep or
+  killed leaves" now also covers a creature moved down to Still or Dormant by
+  `CreatureActivity.step_activity`, which runs first in `w2_creatures`, before the path queue
+  serves; such a creature is forgotten by `PathQueue.forget` in the same step. A woken creature
+  joins just behind the cursor, as any creature woken.
+- **The `MoverRegistry`** holds the bodies of Active and Still creatures only (at most 24 plus 24,
+  up to 32 Active when harm or a cry wakes past the cap). A Still body stands; it is not walked,
+  probed, swept or clipped. A Dormant creature has no body there.
+- **Decision 12 is unchanged**: paths stay in the 3 x 3 window. The bake's route graph (ADR-0020
+  Decision 6) is a separate, coarser answer, "is there any way from this piece to that one", used
+  only to rank creatures, never to path.

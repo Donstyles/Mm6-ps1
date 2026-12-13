@@ -2320,3 +2320,29 @@ Period-rendering story 021 adds two global shader values to Key Interfaces, both
 - `sun_toward`: the unit direction toward the sun. It reads straight up until a sun is handed. Then `present` writes it from the handed sun's basis, and once a place manifest is loaded (story 029) it comes from the manifest's `sun_direction`.
 
 The flecks are read from vertex colour alpha by every grounded shader, through `env_dapple.gdshaderinc`, inside the bake's light. A mover's shadow and the feet patch therefore darken them as they darken the bake, and a fleck never lifts a shadow past its keep.
+
+## Amendment 2026-12-14 (third): culling by the visibility table, the far picture (ADR-0020)
+
+Takes effect when ADR-0020 is Accepted; until then the lines above govern.
+
+- **What is drawn** (ADR-0020 Decision 3): the render bridge gains a `PieceCuller` step in
+  `f6_present`. From the eye's piece it hides, through `RenderingServer.instance_set_visible`, the
+  meshes and part pictures of every piece the table rules out; `LightPool` leaves unlit a play light
+  whose piece is hidden and whose reach touches no drawn piece; the far picture stops updating when
+  no far form and no open-air piece is in the row. Decision 12's masks are unchanged and still hold
+  light inside the drawn rooms.
+- **Decision 9, the sky and `view_far`** (ADR-0020 Decision 4): the sky's gradient and the far
+  forms beyond the held place's reach are drawn in a second viewport, a child of `WorldViewport`
+  with its own `World3D` and no light, its camera's near and far from the manifest; the world
+  picture's sky mesh draws that picture at `SCREEN_UV`. "The camera clears to the place's far haze
+  colour behind it" now describes the far picture. The world camera's far is the place's baked
+  `view_far` (300 to 4,000 m), which answers this Decision's check "the largest place's farthest
+  surface seen from any walkable point lies inside `view_far`" at the bake. Far forms use one plain
+  far shader with the place's haze, held at `haze_most`.
+- **Textures** (ADR-0020 Decision 10): block compression is allowed past a place's texture budget,
+  BPTC first, each step only after this record's picture test (Validation 1) shows it and the art
+  director accepts it; Implementation Guidelines' import settings gain
+  `rendering/textures/vram_compression/import_s3tc_bptc` on for any place that takes that step.
+- **Distance** (Implementation Guidelines, "Distance"): "Which meshes are far ground is ADR-0001's
+  and the loading ADR's to say" is answered: none inside the held place; other places are far
+  forms.

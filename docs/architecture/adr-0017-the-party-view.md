@@ -747,3 +747,17 @@ not a cap.
 
 2026-12-13, integration look by the technical director over the seventeen records (APPROVE, eight
 advisory faults, all taken by the coordinator in the reviewer's words): F2 Movement's `_init` is said to take the view knobs, the clocks and the logger for its keeper; F8 Guideline 6 (d) says which of Figures and Combat presentation is handed what.
+
+## Amendment 2026-12-14: the far per place, and the far camera (ADR-0020)
+
+Takes effect when ADR-0020 is Accepted; until then the lines above govern.
+
+- **`view_far`** stays the knob and its range (300 to 4,000 m), and is now the default only: the
+  render bridge sets the world camera's `far` from the held place's baked `view_far` at
+  `place_loaded`, and back to the knob when no place is held. "`near` and `far` are set once at
+  Boot" becomes: `near` once at Boot, `far` per place. The check `view_far > view_near x 1000`
+  holds for every baked figure in the range.
+- **The far camera.** The render bridge writes a second camera, in the far picture's viewport
+  (ADR-0020 Decision 4), in the same `_write_camera` call: the same shown pose and `fov`, its
+  `near` and `far` from the manifest (`far_near`, `far_far`). It is the render bridge's alone, like
+  the world camera; no play module reads it. Decision 1's "one camera" still holds for the world.

@@ -847,3 +847,19 @@ B3-7; Names 4, 5, 7, 8, 9, 10).
 2026-12-13, second pass: ruling 21 (e) Boot order and `party_view` (ADR-0017's ask); ruling 30's
 `PartyBuildTask` in Decision 4 (ADR-0018's ask); Creature behaviour's creature task and `area_left`
 rows (ADR-0018 Decision 12); ADR-0017 and ADR-0018 under Enables. Also ADR-0002's fourth view, `render_view() -> PlaceRenderView`.
+
+## Amendment 2026-12-14: pieces in the ledger, far forms, and the size of a place (ADR-0020)
+
+Takes effect when ADR-0020 is Accepted; until then the lines above govern.
+
+- **`PlaceRenderView`** gains, filled at each cell's scene step (Decision 4 step 2 (c)), the
+  instance RIDs of each piece's meshes and of each part's picture, in packed arrays made once per
+  place; and the `PieceTable` view (ADR-0020 Key Interfaces), made at Boot stage 7 with the ledger
+  and refilled per place. Both are read-only to the render bridge and to Creature behaviour.
+- **`LoadPlaceTask`** adds, after the parts, the world-layer far forms under `Place` and the far
+  picture's far forms in its own `World3D` (one step each, no collision, no navigation); the
+  ledger frees them with the place.
+- **Decision 2 stands.** A held place is bounded by ADR-0020 Decision 8's counts (collision
+  triangles, pieces, textures); a region beyond them is several places joined by crossings, each
+  showing the others as far forms. Streaming stays this record's amendment to make after
+  Validation 16; ADR-0020's pieces, far forms and tiers are built so that it can reuse them.

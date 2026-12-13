@@ -884,3 +884,16 @@ Written 2026-12-12.
 - 2026-12-13, the review's re-grade: `extent_of`'s comment names `PictureView.picture_point` as
   the projection and says the box is this frame's; TR-feedback-018 and TR-feedback-024 have rows
   in GDD Requirements Addressed (they were answered but cited only here).
+
+## Amendment 2026-12-14: figures of hidden pieces and of resting creatures (ADR-0020's ask)
+
+An ask, in force when both this record and ADR-0020 are Accepted.
+
+- A figure whose creature's piece is not drawn this frame (`PieceCuller.is_drawn`) has its picture
+  hidden; while its creature is Active or Still and within the sun shadow's reach, its shadow copy
+  (Decision 5) keeps casting, so a shadow never vanishes from a street the eye sees.
+- A Dormant creature's figure costs nothing a frame: no pose, no lookups, no patch or skirt. Whether
+  it is kept built and hidden or freed and rebuilt on waking is this record's choice; if freed, the
+  figure is rebuilt before the creature's first think after waking.
+- `figures_task` need build figures only for the creatures Active or Still when the place loads,
+  if the choice above is to rebuild; the 24 animated and 16 with patch and skirt stay the caps.

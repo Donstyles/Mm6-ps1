@@ -1385,3 +1385,18 @@ strike is direct, and Hits calls nothing on Conditions. Hits' side of the no-loo
 router, answer and listeners refuse a strike handed back during a strike) is
 `tests/unit/hits/hits_condition_layer_test.gd`. Architecture § 3.3 and system 9's row are
 corrected to match. The lines above are left as written, and this amendment governs them.
+
+## Amendment 2026-12-14 (second): creatures in tiers (ADR-0020)
+
+Takes effect when ADR-0020 is Accepted; until then the lines above govern.
+
+- **Decision 12.** Every creature placed is still made at load, in placement order (record,
+  bearer, immunities). Step 2 ("Sets its body in the `MoverRegistry`") is done for a creature when
+  it becomes Active or Still, and undone when it becomes Dormant (ADR-0020 Decision 5);
+  `CreatureActivity` decides the tier. A creature's record is never changed by a change of tier.
+- **Decision 13, the read.** Candidates are the living creatures with a body in the registry, so
+  **at most 48 rays a frame** (24 Active and 24 Still; up to 56 in ADR-0013's named worst frame
+  (g)), not 24. The rule still has no cap of its own.
+- **Harm to a Still creature** is taken as now (health is the roster's) and asks
+  `CreatureActivity.ask_wake(creature, &"harm")`; Creature behaviour's `_on_strike_resolved`
+  handler makes that call.
