@@ -179,7 +179,7 @@ Godot 4.7.2 calls listeners in connection order, stably (P1a). The reference doe
 `wire_<module>` calls, the frame order of each module's first step, play before presentation:
 
 1 Game flow, 2 Input, 3 Hero actions, 4 Creature behaviour, 5 Conditions, 6 Movement, 7 Hits,
-8 Heroes and party, 9 the roster, 10 World structure, 11 Save and load, 12 Settings (no frame step; placed with Save and load, the other store), 13 App's
+8 Heroes and party, 9 the roster, 10 World structure (the parts' owner, system 14, when it is written, is wired straight after it), 11 Save and load, 12 Settings (no frame step; placed with Save and load, the other store), 13 App's
 data report notice (debug builds only, ADR-0007); 14 the kit, 15 HUD, 16 Figures (ADR-0014; its F6 step
 runs after HUD's), 17 Combat presentation, 18 Sound, 19 the render bridge.
 
@@ -444,7 +444,7 @@ signals are announced in F0 by its loading tasks (ADR-0008 Decision 4): `place_c
 World structure hears `level_changed` and `closing_began` (R) and `top_changed` (D, a re-asked
 Crossing). `WorldState` and `WorldStructure` own their signals as concrete classes: no narrow
 reader needs a fake of either (tests use the real store and a test place; Decision 2). The type of
-`loaded`'s `report` is asked of ADR-0003, which leaves it untyped; `LoadResult` is assumed.
+`loaded`'s `report` is ADR-0003's `LoadResult` (empty after `clear()`).
 
 **Figures** (ADR-0014) records `area_left` and frees its figures in its own F6 step of the same
 frame. A place's creatures are made only by its loading task in F0, which Figures follows with its
@@ -818,7 +818,7 @@ WorldStructure | area_left(place_name: StringName) | f0_modes | Creature behavio
 WorldStructure | place_change_began(from_place: StringName, to_place: StringName) | f0_modes | (none) | all
 WorldStructure | cell_unloaded(place_name: StringName, cell_id: String) | f0_modes | (none) | all
 WorldStructure | cell_loaded(place_name: StringName, cell_id: String) | f0_modes | (none) | all
-WorldStructure | place_loaded(place_name: StringName) | f0_modes | render bridge R, [the parts' owner 14 D] | all
+WorldStructure | place_loaded(place_name: StringName) | f0_modes | [the parts' owner 14 D], render bridge R | all
 WorldState | loaded(report: LoadResult) | f0_modes | Game flow D | all
 SoundRequests | sound_requested(announced: SoundAnnouncement) | f6_present | [Captions 42 R] | all
 Deferrer | overflowed(last_method: StringName, dropped: int) | any drain | Game flow R (_on_overflowed) | all

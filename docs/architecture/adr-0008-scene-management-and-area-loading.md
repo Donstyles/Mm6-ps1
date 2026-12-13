@@ -77,7 +77,7 @@ active class map's `map_get_iteration_id` has moved). Every RID World structure 
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0001, ADR-0003, ADR-0004, ADR-0005, ADR-0007 (all Proposed) |
+| **Depends On** | ADR-0001, ADR-0002 (the `WarmUpTask` in every list; the render bridge on `place_loaded`), ADR-0003, ADR-0004, ADR-0005, ADR-0006 (the catalogue rows of its five signals; R and D listeners), ADR-0007 (all Proposed) |
 | **Enables** | System 3's design document; the place-loading stories; Movement's `place_at` task; the query and navigation stories, which read cell states; the combat room's launch |
 | **Blocks** | Every story that loads, leaves or queries a place; the place harness |
 | **Ordering Note** | What each gives: ADR-0001 the baked place (manifest, cells, parts, probes); ADR-0003 `WorldState` and its cell, place and `set_place` calls; ADR-0004 the `LoadingTask` contract, `request_loading(leave_tasks, tasks, then_mode, asker)`, F0's order and closing; ADR-0005 `CollectStep`, `setup` before `add_child`, `teardown()`, `ModeAsker` tokens handed at Boot, and the narrow base `PlaceTasks` that `SaveAndLoad.bind_places` is typed on (ADR-0005 owns the base; this record writes the class that implements it); ADR-0007 `ValidationReport` and the knobs file form. Records written later (ADR-0010 collision and navigation, ADR-0002's warm-up) get asks, never a dependency |
@@ -748,7 +748,9 @@ On a real machine (by hand):
 17. A cold disk: the same README's `q7` after a reboot; compare `total_wall` and
     `frames_longest_without_progress` with the spike.
 18. Real machine, real build: the first place change, with ADR-0002's warm-up in the list, shows no
-    frame over 50 ms in the first 10 s after Exploring begins (Decision 2's premise).
+    frame over 50 ms in the first 10 s after Exploring begins (Decision 2's premise). This 50 ms is
+    the loading gate (ADR-0013 Decision 6); ADR-0002 Validation 7's stricter 33 ms on the gorge walk
+    governs the warm-up's acceptance, and both stand.
 19. Reference machine: while the gorge loads, the physics tick after each region is added is timed
     and logged; the longest goes into ADR-0013's loading figures.
 
@@ -767,7 +769,7 @@ ADR-0002 (warm-up), ADR-0010 (navigation queries); architecture § 6.3 to § 6.8
 | ADR-0002 | **Met**: `WarmUpTask` in every list after the creatures and `figures_task` (Decision 4) |
 | ADR-0014 | **Met**: `figures_task` in every list after the creatures, before the warm-up; Figures R on `area_left` (Decision 8) |
 | ADR-0013 | **Met**: `load_steps_per_slice` starts at 1 (`WorldTuning`); a place in 5 s (Performance). **Refused**: the fault past `creatures_awake_max`. World structure makes no creature and cannot tell a creature placement or a living one; the creature task (12, 47), which makes them, logs it |
-| ADR-0001 | **Met**: `CellChunk.body_only` (layer 3) and `face_light`. Still asked: `PlaceManifest.fall_out_height` (Name 5) and `PlacePart.id` as a `StringName` (Name 8) |
+| ADR-0001 | **Met**: `CellChunk.body_only` (layer 3), `face_light`, `PlaceManifest.fall_out_height`, `PlacePart.id: StringName` |
 | Movement's stories | `place_at` resolves its arrival at its own `begin()`; an unknown id is `FAILED` (`sys.loading.arrival_unknown`) |
 | ADR-0006 | **Met here.** `area_left`'s emitter, step, listeners (R or D) and what each answer may announce (nothing) are in Decision 8's table |
 | ADR-0012 | Sound reads the room at the listener through `RoomSounds.room_sound_at(point)`, wrapped by App's `ListenerView`. Nothing new is asked of ADR-0001: room boxes, cell room extents and `RoomInfo.sound` are baked |

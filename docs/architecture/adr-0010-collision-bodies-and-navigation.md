@@ -344,8 +344,9 @@ kept (`set_last_ground`), and read through the narrow `BodyGroundView` (ADR-0014
 - **Falls**: the air step, no steering; the height to Creature behaviour (rule 37).
 - **Figures' light**: no extra ray; `BodyGroundView` gives each body's last ground hit (ADR-0014),
   including the ground kind under a creature's feet that a footfall's sound uses.
-- **Falling out**: the walker reads `GroundKinds.fall_out_height()` (ADR-0008); a body whose feet go
-  below it reports `fell_out`: the party is returned (Movement rule 17), a creature dies (rule 37).
+- **Falling out**: the walker reads `WorldQuery.fall_out_height()` (`PhysicsWorldQuery` answers from
+  its `GroundKinds`, ADR-0008; `FakeWorldQuery` is scripted); a body whose feet go
+  below it reports `FELL_OUT`: the party is returned (Movement rule 17), a creature dies (rule 37).
 
 ### Decision 10: shots, aim, sight and the read
 
@@ -484,6 +485,9 @@ const MASK_BODY := 7
 		along: Vector3, out: GroundHit) -> bool
 ## The state of the cell holding `at`.
 @abstract func cell_state(at: Vector3) -> CellState
+## The height below which a body has fallen out of the place (ADR-0001's manifest less its
+## margin); -INF when no place is loaded.
+@abstract func fall_out_height() -> float
 
 # Records: caller-owned, reused, every field typed (src/core/world_query/).
 class_name RayHit extends RefCounted
@@ -494,7 +498,7 @@ var normal: Vector3
 var fraction: float
 var part_id: StringName        # &"" unless kind == PART
 var body: RID
-var face_index: int = -1       # set when kind == STATIC
+var face_index: int = -1       # set when kind == STATIC or PART
 var ground_kind: StringName    # for STATIC and PART hits (a part's baked kinds, through GroundKinds)
 var started_inside: bool       # true when the start rule kept a hit at fraction 0
 
@@ -517,7 +521,7 @@ var normal: Vector3
 var ground_kind: StringName
 var part_id: StringName
 var body: RID
-var face_index: int = -1
+var face_index: int = -1       # set when kind == STATIC or PART
 var by_gap: bool
 
 class_name CollisionKnobs extends RefCounted   # sealed data, world_collision_knobs.json
@@ -579,7 +583,7 @@ var carry_over: Vector3        # motion cut by pieces_max (party) or the ray cap
 var ground: GroundHit          # the last ground hit (BodyGroundView)
 
 class_name WalkEvent extends RefCounted
-enum Kind { FOOTFALL, LEFT_GROUND, LANDED, BLOCKED_PART, ON_CREATURE_TOP, STUCK, CANNOT_STAND }
+enum Kind { FOOTFALL, LEFT_GROUND, LANDED, BLOCKED_PART, ON_CREATURE_TOP, STUCK, CANNOT_STAND, FELL_OUT }
 var kind: Kind
 var ground_kind: StringName
 var height: float
@@ -782,7 +786,7 @@ count calls by kind. `MoverRegistry` and `PathQueue` are real in tests.
 | Party move | typical 2 + 3 a piece: 5 queries at 60 fps (7 to 21 µs), 29 at 9 m/s in 0.1 s (73 µs); worst 3 + 19 a piece, `pieces_max` 20: 419 + 2 a pushing part |
 | Creature rays | `probe_rays_max` 12 a creature, gap rays included: 288; plus 2 a creature for the parts sweep: 48; sight 1 a think: at most 13 |
 | Creatures pushed by parts | 0 when no part moved; 3 queries per creature touched |
-| Creature pushes and lunges (the walker) | pieces bounded by `probe_rays_max` 12 a creature, worst 19 queries a piece: about 230 a creature pushed in one frame (typically 5: one piece at 60 fps). Ruled by the coordinator: no cap, a push is play and is never delayed; ADR-0013 lists a blast that pushes many creatures as a named worst frame |
+| Creature pushes and lunges (the walker) | pieces bounded by `probe_rays_max` 12 a creature, worst 19 queries a piece: about 230 a creature pushed in one frame (typically 5: one piece at 60 fps). Ruled by the coordinator: the ray cap stands and the cut-off rest is carried into the next frames' moves, so a push's distance never depends on the frame rate and only its end may come a frame or two late, in frames over about 0.096 s; ADR-0013 lists a blast that pushes many creatures as a named worst frame |
 | Paths | one path 0.41 to 0.54 ms to 60 m, 0.92 to 1.09 ms at 120 m (P10); a goal outside the window costs the same (P11: 0.49 to 0.64 ms). worst of 25 per query 0.99 to 1.56 ms (P10, P11), so 2 a frame could reach about 3.1 ms. **ADR-0013 holds the number and fixes 1 to start; this record holds the layout** |
 | Rays | 1.5 to 1.7 µs each on 98,000 triangles (P8); sweeps 0.7 µs, 6 at a wall, 11 skimming (creature-cost spike) |
 | Shots | 64 rays plus the grid: 53 to 77 µs |

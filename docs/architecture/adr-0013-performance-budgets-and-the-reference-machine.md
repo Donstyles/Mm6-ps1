@@ -225,7 +225,7 @@ after a hitch, ADR-0004 P9) and the system's. The GPU runs alongside: 14 ms, 2.7
 short of 60 Hz; ADR-0014's shadow-copy skinning and patch and skirt reads are inside it.
 
 **At the top of the multiplier's range.** The measured parts at 1/60 s (rows 5, 7, 8, 12, 13, 15)
-are 1.2 to 1.6 ms on the container: 1.8 to 2.3 ms at x 1.5, **3.7 to 4.7 ms at x 3**. Rows 8 and 15
+are 1.2 to 1.6 ms on the container: 1.8 to 2.4 ms at x 1.5, **3.6 to 4.7 ms at x 3**. Rows 8 and 15
 pass their rows first; the 1.0 ms reserve covers both to about x 2.3 (`calibration_ms` about 4,700:
 (0.91 r - 1.5) + (0.385 r - 0.5) = 1.0), not x 3: at x 3 Figures is up to 0.7 ms over and row 8 up
 to 1.2. Past x 2.3 is Risks' decision point: `anim_far_halve` first (nothing lost to play), then the creature cap, then Hits'
@@ -363,8 +363,9 @@ exports (the game preset's exclude filter).
   to 2.9 ms at x 1.5; (c) **row 8 in a 0.1 s frame**: up to 2.3 ms; (d) **opening a screen** (Decision 6); (e) **a blast
   that pushes many creatures** (ADR-0010's walker, beside Hits' (a), not in the every-frame total):
   24 pushed, about 120 queries at 60; bound 24 x 230 = 5,520, only in 0.1 s frames with every piece
-  sliding and retrying; a cut-off rest is carried to the next frame, never dropped. Never capped or
-  delayed (a push is play); times advise (Decision 3); (f) **the party's walker at its bound**
+  sliding and retrying; a cut-off rest is carried to the next frame, never dropped. Capped at
+  `probe_rays_max` a frame like any creature move, the rest carried (ADR-0010 Decision 9), so a push
+  is never shortened, only its end may come a frame or two late; times advise (Decision 3); (f) **the party's walker at its bound**
   (ADR-0010 Decision 3), 0.1 s frames only: 419 queries, up to 1.3 ms at x 1.5, inside 4 x row 7.
 
 ### Decision 9: the benchmark

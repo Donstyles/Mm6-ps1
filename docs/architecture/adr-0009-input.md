@@ -767,7 +767,7 @@ display server (`DisplayServer.get_name() == "headless"`) `printed_key` returns 
   as fresh. Accepted: during a hitch the player saw nothing either.
 - On X11 a key held through a focus return acts as a fresh press about 0.4 s later (Decision 7).
 - A key the player binds to `confirm` that types a character does not confirm in Text entry.
-- ADR-0005 does not yet list this record's fakes (Asks).
+- ADR-0005 lists this record's bases and fakes (Decision 3). Met.
 
 ### Neutral
 

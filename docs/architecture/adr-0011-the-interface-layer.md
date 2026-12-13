@@ -360,7 +360,9 @@ built by App: `instantiate()`, `setup(...)`, `add_child`.
   whole pixels through `UiUnits` (HUD formula 2). Which pieces show follows rule 7's table; the HUD
   names no mode.
 - **Records** only what a query cannot give later ("HUD R" in ADR-0006's catalogue; HUD rules 12 to
-  15, 28, 37), in its own fields; `Text.language_changed` sets a flag.
+  15, 28, 37), in its own fields; `Text.language_changed` sets a flag. The HUD records
+  `WorldStructure.area_left` in `_on_area_left(place_name)` (R, ADR-0006) and drops its pieces of
+  the place in its next `present`.
 - **Writes nothing**, calls no command, holds no `Deferrer`, is handed no `ModeRequests`. Cues go
   through `SoundRequests` in F6; clickable pieces carry `act_id`s the kit carries out.
 - **Tested headless** under `scene_root` with the owners' fakes, a `ManualClockSource` and a fake
@@ -668,6 +670,7 @@ func setup(parts: KitParts, layers: KitLayers, messages: MessageLine, stats: Par
 func present(clocks: ClockView) -> void            # step, f6_present, after Kit.present
 func set_options(aim_mark: StringName) -> void     # &"when_aiming" or &"always", from Settings
 func _on_language_changed() -> void                # records
+func _on_area_left(place_name: StringName) -> void  # records
 # and one recorder per "HUD R" row of ADR-0006's catalogue, named _on_<signal>; not top_changed,
 # which only the kit records (the HUD reads KitLayers)
 func teardown() -> void
@@ -875,7 +878,7 @@ class (ADR-0013 Decision 6), recorded by its S6. Not yet measured.
 - **ADR-0006**: met (eef1ab1: kit R on `asker_told`; kit R and HUD R on `Text.language_changed`; the
   `.connect(` exemption removed; the kit and HUD announce nothing). The HUD does not record
   `top_changed` (it reads `KitLayers`); its R on that row can go.
-- **ADR-0007**: open: `assets/data/ui/ui_look.json`, read by `DataCatalog` with the kit's schema; `Notices.post` as here (from a drain, never
+- **ADR-0007**: met: `assets/data/ui/ui_look.json` (ADR-0007); open: `Notices.post` as here (from a drain, never
   a handler).
 - **ADR-0009**: `InputRequests` with the six calls above, and its fake (Name 2). Otherwise none open. Its Decision 2's key list, switch timing and the pad's `delete` are the
   same as Decision 9 here.

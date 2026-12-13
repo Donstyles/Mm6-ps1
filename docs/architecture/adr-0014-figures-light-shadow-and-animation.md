@@ -616,7 +616,7 @@ class_name Footfall
 extends RefCounted
 var creature: BearerId
 var point: Vector3               ## The foot's ground point, world space.
-var ground_kind: StringName      ## BodyGroundView.last_ground_of(id).ground_kind, parts too (ADR-0010).
+var ground_kind: StringName      ## GroundHit.ground_kind from BodyGroundView.last_ground_of(id, out), parts too (ADR-0010).
 
 # src/presentation/figures/figure_extent.gd
 class_name FigureExtent
