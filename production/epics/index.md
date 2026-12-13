@@ -22,7 +22,7 @@ Rows are in build order: the foundation first, then the walk (Milestone 2), the 
 | [Place pipeline](place-pipeline/EPIC.md) | Foundation | none of its own (Platform); serves the owner's goals for places (adr-0001-how-places-are-made.md) | adr-0001-how-places-are-made.md | 78 stories | Ready (021 and 022 unblocked by ADR-0020; 068 to 078 added for ADR-0020; 055 Blocked: ADR-0003) | 2 (spine, kits), 4 (generators, puzzles) |
 | [Period rendering and the render bridge](period-rendering/EPIC.md) | Core | 4 Period rendering | adr-0002-rendering-path.md | 36 stories | Ready (parts Blocked: ADR-0001, ADR-0014; 032 to 036 added for ADR-0020) | 2 |
 | [Heroes and party](heroes-and-party/EPIC.md) | Core | 7 Heroes and party | heroes-and-party.md | Not yet created | Ready (parts Blocked: ADR-0003) | 2 |
-| [Party movement and the party view](party-movement-and-view/EPIC.md) | Core | 2 Party movement and camera | party-movement-and-camera.md | Not yet created | Ready (parts Blocked: ADR-0001, ADR-0003) | 2 |
+| [Party movement and the party view](party-movement-and-view/EPIC.md) | Core | 2 Party movement and camera | party-movement-and-camera.md | 17 stories | Ready | 2 |
 | [HUD](hud/EPIC.md) | Presentation | 30 HUD | hud.md | Not yet created | Ready | 2 |
 | [Measuring and the benchmark](measuring-and-budgets/EPIC.md) | Foundation | none of its own (Platform) | adr-0013-performance-budgets-and-the-reference-machine.md | Not yet created | Ready (parts Blocked: ADR-0003, ADR-0014) | 2 |
 | [Hero actions](hero-actions/EPIC.md) | Feature | 8 Hero actions | hero-actions.md | Not yet created | Ready | 3 |

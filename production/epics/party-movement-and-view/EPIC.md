@@ -4,11 +4,12 @@
 > **GDD**: design/gdd/party-movement-and-camera.md
 > **Architecture Module**: `src/gameplay/movement/` (the `w4_bodies` step, `step_view`, `push_sink()`, `place_at`, `PartyViewKeeper`, `EyePoseSource`, `ViewLending`)
 > **Milestone**: 2 (The walk): walking, looking and falling
-> **Status**: Ready (parts Blocked: ADR-0001, ADR-0003)
-> **Unblocked 2026-12-13**: ADR-0002 Accepted (its parts lifted; ADR-0001 and ADR-0003 are still Proposed)
+> **Status**: Ready (stories written 2026-12-14; saved fields Blocked: ADR-0003)
+> **Unblocked 2026-12-13**: ADR-0002 Accepted (its parts lifted)
+> **Unblocked 2026-12-14**: ADR-0001 Accepted (real-place stories and bake data lifted); ADR-0020 Accepted. ADR-0003 is still Proposed
 > **Engine Risk**: HIGH
-> **Manifest Version**: 2026-12-13
-> **Stories**: Not yet created: run `/create-stories party-movement-and-view`
+> **Manifest Version**: 2026-12-14.1
+> **Stories**: 17 stories (17 Ready, 0 Blocked; saved fields not written, Blocked on ADR-0003): see Stories below
 
 ## Overview
 
@@ -76,8 +77,57 @@ Risks: Knowledge risk HIGH. The depth precision at `view_near` 0.1 m needs a rea
 Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) marks them. No story is written for these parts until the record is accepted.
 
 - Movement's saved fields: **Blocked until ADR-0003 is accepted** (ADR-0010 G5); TR-movement-016.
-- Real-place stories and bake data: **Blocked until ADR-0001 is accepted** (ADR-0010); the parts of TR-movement-001, -008, -022 that rest on the bake, and TR-movement-017 whole.
+- Real-place stories and bake data: **Unblocked 2026-12-14: ADR-0001 Accepted** (manifest 2026-12-14.1). TR-movement-001, -008, -022's bake parts and TR-movement-017 are in stories 008, 011, 016 and 017.
 - The camera write, `ViewKick` and `PictureView` are the render bridge's (period-rendering epic): **Unblocked 2026-12-13: ADR-0002 Accepted** (ADR-0017 D5, D6; manifest 2026-12-13.2, Blocked Until Accepted). Movement's own view values were never blocked.
+
+## Stories
+
+Written 2026-12-14 by the producer (`/create-stories`, `workflow: full`, `story_granularity: fine`, `qa.level: full`). Ready means the story's records are Accepted; "starts when" names unbuilt work in other epics it waits on.
+
+| # | Story | Type | Estimate | Status | Depends on | ADR |
+|---|-------|------|----------|--------|------------|-----|
+| 001 | [Movement's knobs, view knobs, stat rows and option rows are data, checked at Boot](story-001-movement-knobs-checked-at-load.md) | Logic | M | Ready | none | ADR-0017, ADR-0010, ADR-0007, ADR-0015 |
+| 002 | [`look` turns and tilts by exactly this frame's value](story-002-look-turns-and-tilts.md) | Logic | S | Ready | 001 | ADR-0009, ADR-0004, ADR-0017, ADR-0018 |
+| 003 | [Target speed by formula 3 with its floor, eased by formula 4](story-003-target-speed-and-easing.md) | Logic | M | Ready | 001 | ADR-0018, ADR-0010 |
+| 004 | [Pushes fade; a weaker push is ignored; `push_sink()` records](story-004-pushes-fade-and-the-weaker-is-ignored.md) | Logic | S | Ready | 001 | ADR-0010, ADR-0018, ADR-0006 |
+| 005 | [The `w4_bodies` step walks the cylinder through `CylinderWalker`, held when the world is held](story-005-movement-step-walks-the-body.md) | Integration | L | Ready (starts after WQ 016, 017) | 001-004 | ADR-0010, ADR-0004, ADR-0009, ADR-0018, ADR-0005 |
+| 006 | [Steps, slopes, falls and gaps at any speed and step length](story-006-steps-slopes-falls-and-gaps.md) | Integration | L | Ready (starts after WQ 018-020) | 005 | ADR-0010, ADR-0004 |
+| 007 | [Six announcements in one burst, in the order they happened](story-007-announcements-in-the-order-they-happened.md) | Integration | M | Ready | 006 | ADR-0006, ADR-0010 |
+| 008 | [Wading, deep water's edge, and no landing on deep water](story-008-wading-and-deep-water.md) | Integration | M | Ready (starts after WQ 028) | 006 | ADR-0010, ADR-0001 |
+| 009 | [Creatures pressed through; barring creatures walls; a creature's top no landing](story-009-creatures-are-pressed-through.md) | Integration | M | Ready (starts after WQ 020) | 007 | ADR-0010, ADR-0018 |
+| 010 | [Riding movers; pushed aside or the mover reported blocked](story-010-riding-movers.md) | Integration | M | Ready (starts after WQ 022) | 006 | ADR-0010, ADR-0004 |
+| 011 | [Safe ground, the three returns, and `place_at`](story-011-safe-ground-returns-and-placing.md) | Integration | L | Ready | 007, 008 | ADR-0010, ADR-0008, ADR-0017 |
+| 012 | [`PartyViewKeeper`'s eye pose: smoothing, bob, dip, the view line](story-012-eye-pose-bob-dip-and-smoothing.md) | Logic | M | Ready | 001, 002 | ADR-0017, ADR-0015 |
+| 013 | [Borrowing through a lease and the eased return](story-013-borrowing-and-the-eased-return.md) | Logic | M | Ready | 012 | ADR-0017, ADR-0004, ADR-0006 |
+| 014 | [The same at 30, 60 and 144 steps a second; bounded queries, no new objects](story-014-same-at-any-step-rate-and-bounded-work.md) | Integration | M | Ready (starts after WQ 021, 024) | 006, 009-012 | ADR-0010, ADR-0004, ADR-0013 |
+| 015 | [App builds Movement, hands the keeper and push sink, wires announcements and sounds](story-015-app-builds-movement-and-hands-the-view.md) | Integration | M | Ready | 005, 007, 011, 013 | ADR-0005, ADR-0017, ADR-0006, ADR-0004, ADR-0012, ADR-0018 |
+| 016 | [The world's measure checked on a built place; the gate court lists nothing](story-016-the-worlds-measure-checked-on-a-built-place.md) | Integration | M | Ready (starts after place-pipeline 013, 015, 017) | 001 | ADR-0001, ADR-0010, ADR-0020 |
+| 017 | [First-person walk through the baked gate court, drawn by the render bridge](story-017-first-person-walk-through-a-baked-place.md) | Visual/Feel | M | Ready (starts after period-rendering 007) | 014, 015, 016 | ADR-0017, ADR-0010, ADR-0008, ADR-0001 |
+
+17 stories: 5 Logic, 11 Integration, 1 Visual/Feel; 0 Blocked. Critical path: 001, 002 to 004, 005, 006, then 007/009/010/011 in parallel with 012, 013, then 014, 015, 017. The longest wait is outside this epic: world-queries stories 016 to 024 and 028 (`CylinderWalker`), owed and not yet written.
+
+Not written (Blocked until ADR-0003 is accepted): Movement's saved fields (TR-movement-016; AC-25; `register_fields`, `FieldWriter`, a placing from a load restoring saved safe ground). Write it with `/create-stories party-movement-and-view` once ADR-0003 is accepted; it numbers on from 018.
+
+QL-STORY-READY: the QA lens was applied by the producer (no agent spawned, by the coordinator's instruction): 15 ADEQUATE, 2 GAPS accepted (009: rests on ADR-0010 Validation 6, NOT MEASURED; 015: rests on the open footfall-sound ruling). Each story's QA Test Cases names its edge cases; full Given/When/Then specs can still be generated with `/qa-plan party-movement-and-view`.
+
+## Producer decisions (2026-12-14)
+
+Made by the producer without asking, under the owner's standing approval ("i auto approve everything") and `automation: guided`, by the coordinator's instruction.
+
+1. **No duplication of existing code.** The 4 scripts in `src/gameplay/movement/` (`ViewPose`, `EyePoseSource`, `PartyViewSource`, `ViewKnobs`, with their `.uid` files) were made by period-rendering story 005 under its lead ruling 14 (commit 7ffe6bc). No story re-makes them: story 001 adds `ViewKnobs`' schema, file and cross checks; story 012 builds `PartyViewKeeper` on the existing bases.
+2. **`CylinderWalker` is not built here.** It does not exist yet (`src/core/world_query/` has `WorldQuery`, `PhysicsWorldQuery`, `MoverRegistry` and the records, no walker). It is world-queries-and-navigation's, planned there as owed stories 016 to 028. Movement's stories use it and say which owed story each waits on; they are Ready (their records are Accepted), not Blocked, since Blocked is kept for a record's status. Escalation: those owed stories are now this epic's critical path; the world-queries epic should write them next.
+3. **ADR-0003 in Depends On.** ADR-0010, ADR-0005 and ADR-0018 list ADR-0003 (Proposed) among their dependencies, for saving only. As the control manifest does, only the save parts are treated as blocked; every other story is Ready.
+4. **ADR-0001 accepted.** Its blocks are lifted: deep water (008) and the cannot-stand kinds (008, 011), the world's measure (016) and the first walk on a baked place (017) are Ready. TR-movement-017 has its governing record now.
+5. **Saved fields not written** (the epic's own rule, "no story is written for these parts until the record is accepted").
+6. **No jump.** The aim named "jump"; GDD rule 8 says the party cannot jump, crouch, swim or climb (AC-10). No jump story is written; the aim's "fall and jump" is met by falls off ledges and down drops (006). ADR-0020 compares `pvs_jump_rise` with "Movement's largest jump rise": that figure is 0 and lives in no file; the place pipeline's bake check should read it as 0. Rule 8 is the GDD's first open question for the owner; a jump would need a GDD change, an ADR-0010 amendment and new bake figures.
+7. **ADR-0020 adds no Movement work** beyond what the stories already give: the party's feet each frame (005, read by `CreatureActivity` to find the party's piece) and `eye_height` from data (001) for the bake's eye samples. `floor_gap` (2.5 m) governs hearing across floors, which is Creature behaviour's rule, and is checked in story 016 only as data the report may cite.
+8. **The camera is the render bridge's.** The camera write, `ViewKick` and `PictureView` are period-rendering stories 007 and 008; `src/render/render_bridge.gd` was read only (another builder is editing it). Movement hands the keeper to `RenderBridge.setup` (015); the first picture of the walk is story 017, which waits on period-rendering story 007.
+9. **The return fade picture** (AC-19's far-haze frame clearing over `return_fade`) has no owner in the records: Movement exposes the return frame and `return_fade`, and no story here draws it. Flagged for the technical director: the render bridge or the HUD.
+10. **Footfall sounds.** ADR-0012 lets only the kit step and F6 steps before Sound's ask for sound, so Movement cannot ask from `w4_bodies`. Story 015 defaults to a small Movement `f6_present` step and records the lead ruling needed.
+11. **The world's measure check** (TR-movement-017) has no owner in any other epic (searched 2026-12-14), so story 016 builds it as a bake step reading Movement's figures from data. Its first run is the gate court, not the GDD's combat room, which is not built.
+12. **Barring creatures.** If the roster's narrow view has no barring query when story 009 starts, the story uses a small base of its own with a fake and records a lead ruling needed.
+13. **Granularity.** `story_granularity` resolves to `fine` (one criterion a story); followed as the other epics do, one behaviour a story with the criteria that share its code and test (2 to 5). 17 stories, one over the aimed 16: the world's measure check (016) had no other home.
+14. **Phase 6 ask** ("May I write these stories"): taken as yes. `production/epics/index.md` was not updated: this run writes only inside this epic's folder; its row should read `17 stories`.
 
 ## Definition of Done
 
@@ -87,3 +137,13 @@ Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) 
 - Visual/Feel and UI stories have retained screenshots in `production/qa/evidence/` (a lead sign-off too for Visual/Feel)
 - Nothing marked Blocked above is built before its record is accepted
 - The same ground and the same falls at 30, 60 and 144 steps a second, proved by test
+
+## Lead rulings (2026-12-14)
+
+1. ADR-0003 was accepted on 2026-12-14 (manifest 2026-12-14.2). The saved-fields story (TR-movement-016, AC-25) is now owed as story 018, written with the next batch.
+2. No jump. The GDD's rule 8 stands: the party cannot jump, and ADR-0020's `pvs_jump_rise` reads 0. Falls are story 006.
+3. Footfall and landing sounds: a small Movement `f6_present` step asks for them, because ADR-0012 takes sound requests only from F6 steps. Accepted.
+4. The return-fade picture (AC-19) is drawn by the render bridge, which owns every write to the picture (ADR-0017 D5). Movement hands the fade amount through `PartyViewSource`. The technical director names it in ADR-0017's next revision.
+5. Barring creatures (story 009): if the roster's view has no barring query, story 009 uses its own small base with a fake. Accepted.
+6. Passage and platform marks (story 016): the fallback to every opening and every carrying part stands until place-pipeline story 019's marks exist.
+7. The critical path is world-queries stories 016 to 028 (`CylinderWalker`). They are written next.
