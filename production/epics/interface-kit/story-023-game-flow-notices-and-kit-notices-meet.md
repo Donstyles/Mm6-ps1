@@ -40,6 +40,8 @@ Two askers own Notice instances. Game flow's (`stall`, `failure`, `quit_only`, `
 
 ## Implementation Notes
 
+*Technical director's note, 2026-12-13 (ADR-0004 Amendment 2026-12-13, B):* Game flow's failure and quit_only notices draw `TopState.message_key` as their text when it is set (fallback keys `sys.flow.load_failed`, `sys.flow.load_given_up`, `sys.flow.play_unsound`).
+
 - Words per `notice_kind` are `sys.notice.<kind>.*` keys.
 
 ---

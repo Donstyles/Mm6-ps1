@@ -1009,3 +1009,25 @@ advisory faults, all taken by the coordinator in the reviewer's words): F1 stage
 (3) Validation 13 runs in a staged form until ADR-0002, ADR-0003 and ADR-0014 are accepted and every owner is built: every field is either set or on one of two named lists (Blocked, with its record; not yet built, with its epic), a field on neither fails, and the lists only shrink. With both lists empty it is Validation 13 as written.
 (4) The pre-fill list is not widened: `SettingsDisk`, `DisplayHost` and `InputHost` are devices handed to one module, like `VoiceOutput`. Tests that boot App run headless under `tests/run.sh`, which gives each run a throwaway `user://` by `XDG_DATA_HOME` (probed on 4.7.2); such a test fails if `OS.get_user_data_dir()` is outside it.
 (5) A real `quit()` (Decision 10, Validation 13's closing frame) is observed in a child engine process, `OS.get_executable_path()` on a test scene, as probes P7 and P8 ran; no quit seam is added to App.
+
+2026-12-13, after acceptance: the Amendment below (`GameQuit`; Title's owner holds `ModeRequests`), with ADR-0004's amendment of the same date; ruled by the technical director.
+
+## Amendment 2026-12-13: `GameQuit`, and what Title's owner is handed
+
+Ruled by the technical director on 2026-12-13 with ADR-0004's amendment of the same date (asked by
+title-screen story 005 and frame-loop story 029). Decisions 3, 4 and 9 stand; these rows add to
+them. Where this section and the text above differ, this section is the later word.
+
+- Decision 3's table gains a row: `GameQuit` | Game flow (adapter, `game_quit()`) |
+  `RecordingGameQuit` | ADR-0004 (amendment 2026-12-13).
+- Decision 4's table gains a row: `GameQuit` (ADR-0004) | Game flow | a system 35 screen owner
+  whose screen has a "Quit" entry: Title's owner now | 10 (f).
+- Decision 4's row "`ModeRequests` without a token" adds Title's owner (35): it reads `top()` for
+  rule 18's message when its screen opens, and asks for Loading with its `ModeAsker` later
+  (ADR-0004 Decision 4, Launch). It is wired to no signal.
+- Decision 9, stage 10 (f): with its `ModeAsker` and the title's define, Title's owner is also
+  handed `game_flow.game_quit()` and `game_flow` as `ModeRequests`. It is not handed
+  `ModeChoices`.
+- A screen owner gives what it was handed to its own screen root through the root's
+  `setup(parts, ...ports)` (ADR-0011 Decision 6 rule 1). The root is part of the owner's module,
+  so this is not "passing it on" in Decision 4's sense; the root never passes it further.

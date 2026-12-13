@@ -18,7 +18,7 @@ When a load fails, the player gets a way on: Title with a message, or, with no T
 
 **ADR Governing Implementation**: ADR-0004: Frame order, modes and clocks
 **ADR Decision Summary**: Decision 4: on `FAILED` (same `step_loading`) or "give up" (next F0), Game flow calls `abandon()` once per begun task of the run, current first, then newest first; a failure in `tasks` goes to Title with `failure_text_key()`, or with no Title to the `failure` Notice offering `try_again` and `quit`; "try again" abandons nothing more and restarts at the first of `tasks`.
-**ADR Version**: 2026-12-12
+**ADR Version**: 2026-12-12, amended 2026-12-13 (Amendment B: `TopState.message_key`)
 **ADR status check**: Accepted. Ready.
 
 **Engine**: Godot 4.7.2 | **Risk**: HIGH
@@ -26,6 +26,7 @@ When a load fails, the player gets a way on: Title with a message, or, with no T
 
 **Control Manifest Rules (Foundation)**:
 - Required: a `LoadingTask` has `begin` (repeatable), `run_slice` and `abandon`; leave tasks are never retried. (ADR-0004 D4)
+- Required: rule 18's message travels only as `TopState.message_key`: set on the change a Loading failure causes, `&""` on every other `TopState`. (ADR-0004 amendment 2026-12-13)
 
 ---
 
@@ -42,18 +43,22 @@ When a load fails, the player gets a way on: Title with a message, or, with no T
 *Derived from ADR-0004 Decision 4:*
 
 - `quit` here calls `quit_game()` (story 014); story 031 covers every choice row.
+- **Technical director note, 2026-12-13.** "With the failing task's text key" in the criterion is observed as `TopState.message_key` (ADR-0004 amendment B; no record named a carrier before): on the `TopState` of the change that puts Title on top, in its `top_changed` and in `top()`; on the `failure` Notice's `TopState` when there is no Title row; `&""` on the next change's `TopState` (after `try_again`, Loading on top carries none). A task key of `&""` gives `sys.flow.load_failed`; `give_up` gives `sys.flow.load_given_up`. This story adds the field to `src/flow/top_state.gd` and those two keys, with a writer's `note`, to `assets/text/en/sys.json`. Assert all of it in the test (amendment Validation 7a).
+- What this story does not do: show the message. Game flow's half ends at `message_key`. The title showing it is a title-screen story not yet written (ADR-0004 amendment B: Title's owner reads `top().message_key` when its screen opens); the kit drawing it in the `failure` notice belongs with the kit's notice screen.
 
 ---
 
 ## Out of Scope
 
-- Story 030: failures in `leave_tasks` and the overflow.
+- Story 030: failures in `leave_tasks` and the overflow (the overflow's key, `sys.flow.play_unsound`, is 030's).
+- Showing the message on the title or in the notice (see Implementation Notes).
 
 ---
 
 ## Files
 
-- `src/flow/game_flow.gd`
+- `src/flow/game_flow.gd`, `src/flow/top_state.gd` (`message_key`)
+- `assets/text/en/sys.json` (`sys.flow.load_failed`, `sys.flow.load_given_up`)
 - `tests/unit/flow/flow_loading_failure_test.gd`
 
 ---

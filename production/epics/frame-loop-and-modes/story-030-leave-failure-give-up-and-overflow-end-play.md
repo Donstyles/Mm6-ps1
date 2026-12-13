@@ -40,6 +40,8 @@ Some failures leave play unsound: an unload that failed half-way, or a drain tha
 
 ## Implementation Notes
 
+*Technical director's note, 2026-12-13 (ADR-0004 Amendment 2026-12-13, B):* a leave failure and the Deferrer overflow each set `TopState.message_key` on the change they cause: the failing task's key, or the fallback `sys.flow.load_given_up` for give up and `sys.flow.play_unsound` for the overflow. Story 029 adds the field and the first two keys; this story adds `sys.flow.play_unsound` to `assets/text/en/sys.json`.
+
 *Derived from ADR-0004 Decision 4:*
 
 - `_on_overflowed(_last_method: StringName, _dropped: int)` takes the signal's arguments so the wire check's arity rule passes (ADR-0006 Decision 10 rule 2); ADR-0004's Key Interfaces give this signature since the technical director's ruling of 2026-12-13.

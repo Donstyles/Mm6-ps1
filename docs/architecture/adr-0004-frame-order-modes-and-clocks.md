@@ -913,3 +913,76 @@ advisory faults, all taken by the coordinator in the reviewer's words): F3 Decis
 2026-12-13, after acceptance: the table row of engine deferrals no longer allows `CONNECT_DEFERRED` in `src/core/frame/` and `src/app/`; ADR-0006 Decision 3 bans every `CONNECT_` flag in `src/`, and its CI grep holds it. Found writing the control manifest; ruled by the technical director.
 
 2026-12-13, after acceptance: Key Interfaces' `_on_overflowed` takes `overflowed`'s two arguments, `(_last_method: StringName, _dropped: int)`, typed as ADR-0006 declares the signal, because ADR-0006 Decision 10 rule 2 needs as many handler parameters as signal arguments and the engine fails a zero-argument handler at emit. Decision 4 is unchanged: the handler only records. Asked by the events-and-wiring stories (012; frame-loop 030); ruled by the technical director.
+
+2026-12-13, after acceptance: the Amendment below (`GameQuit`; `TopState.message_key`), asked by title-screen story 005 (Blocked) and frame-loop story 029; ruled by the technical director. ADR-0005 is amended the same day for the handouts.
+
+## Amendment 2026-12-13: Quit from a screen Game flow does not own, and rule 18's message
+
+Ruled by the technical director on 2026-12-13. Decisions 4, 8 and 9 stand; this section adds two
+names they left out. Where it and the text above differ, this section is the later word.
+
+**A. `GameQuit`, the route from a system 35 screen's "Quit" to `quit_game()`.** Decision 8 lets
+`quit_game()` be called from a screen's "Quit" in F2, but Decision 9 gives screens only
+`ModeChoices`, accepted only on a mode Game flow owns and offering that choice. Title is system
+35's: its row has no `choices` and its entries are system 35's acts. So:
+
+- A narrow base, `src/flow/game_quit.gd`:
+
+```gdscript
+## Rule 19 from a system 35 screen's "Quit"; Game flow implements it through an adapter.
+@abstract
+class_name GameQuit
+extends RefCounted
+
+## As GameFlow.quit_game(): never refused; does nothing once closing began.
+@abstract func quit_game() -> void
+```
+
+- `GameFlow.game_quit() -> GameQuit` returns an adapter made once in `_init` and kept, so every
+  call returns the same object. It is an inner class holding only `Callable(self, "quit_game")`
+  (ADR-0005 Decision 3 rule 4): it checks `is_valid()` and logs one fault if Game flow is gone.
+- App hands it at Boot stage 10 (f) only to a system 35 screen owner whose screen has a "Quit"
+  entry: Title's owner now (ADR-0005, amendment of this date). The owner gives it to its own
+  screen root through the root's `setup(parts, ...ports)` (ADR-0011 Decision 6 rule 1).
+- It is called only from that screen's act, in the kit's `f2_input` step (Decision 8's F2), never
+  from a handler.
+- Game flow's own modes keep their `quit` through `ModeChoices` (Decision 9's table); the pause
+  panel, Defeat and the notice screen are not given `GameQuit`.
+- Fake: `RecordingGameQuit` in `tests/support/fakes/`, counting calls.
+
+Not chosen: a `choices` entry on the Title row (accepted only while Game flow's token happens to
+own the Title on the stack, and it makes Game flow answer a system 35 act); `quit_game()` on
+`ModeChoices` (a second meaning on a base whose rule is "a choice on a mode Game flow owns", and
+`choose` handed to an owner with no use for it); `quit_game()` on `ModeRequests` (every listener
+could then quit); a bare `Callable` (ADR-0005 Decision 3: what a test fakes is held as a narrow
+base).
+
+**B. Rule 18's message, `TopState.message_key`.** Decision 4 sends a failure to "Title with
+`failure_text_key()`", and rule 18 with no Title shows the message, but no record named where the
+key travels: `TopState` and `ModeChange` carry none. So:
+
+- `TopState` gains `var message_key: StringName`, rule 18's message as a Text key. It is set only
+  on the `TopState` made by the change a Loading failure causes: Title entered as the base mode,
+  or Game flow's `failure` or `quit_only` notice entered. Every other `TopState`, the next one
+  made included, has `&""`. It is announced in that change's `top_changed` and read from `top()`
+  until the next change.
+- The key: a task (in `tasks` or `leave_tasks`) that returned `FAILED` gives its
+  `failure_text_key()`, or `sys.flow.load_failed` when that is `&""`; `give_up` on the stall
+  notice gives `sys.flow.load_given_up`; `Deferrer.overflowed`, which has no task, gives
+  `sys.flow.play_unsound`. These are Text keys in the `sys` group (ADR-0007), not gameplay values;
+  the words are the writer's.
+- Readers: the kit draws it with the kind's words in Game flow's `failure` and `quit_only` notices
+  (ADR-0011 Decision 6). Title's owner reads `top().message_key` when its screen opens (the
+  root's `_opened()`, in the kit's step) and shows it on the sheet; App hands that owner
+  `ModeRequests` at stage 10 (f) for it, which the owner needs anyway to ask for Loading later
+  (Decision 4, Launch).
+
+Validation, added:
+
+- 7a. With a Title row, a `FAILED` task in `tasks` puts Title on top with `message_key` equal to
+  the task's key, in that change's `top_changed` and in `top()`; the next change's `TopState` has
+  `&""`. With no Title, the `failure` notice's `TopState` carries it. `give_up` gives
+  `sys.flow.load_given_up`; a task key of `&""` gives `sys.flow.load_failed`.
+- 8a. `game_quit()` returns the same object twice; its `quit_game()` emits `closing_began` once
+  and calls `exit_after_frame` once, as `quit_game()` does; with Game flow gone it logs one fault
+  and does nothing.

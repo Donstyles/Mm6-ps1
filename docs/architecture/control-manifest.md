@@ -2,7 +2,7 @@
 
 > **Engine**: Godot 4.7.2 (GDScript; Jolt physics). Renderer: project.yaml says Forward+, but ADR-0002 (Proposed) draws with Compatibility; the renderer is **Blocked until ADR-0002 is accepted**.
 > **Last Updated**: 2026-12-13
-> **Manifest Version**: 2026-12-13 (amended the same day after acceptance: the boot epic's rulings, three Required lines, one Forbidden line and two Test Rules lines, marked "boot rulings")
+> **Manifest Version**: 2026-12-13 (amended the same day after acceptance: the boot epic's rulings, three Required lines, one Forbidden line and two Test Rules lines, marked "boot rulings"; amended again the same day by the technical director: three Required lines from the ADR-0004 and ADR-0005 amendments of 2026-12-13, marked "amendment 2026-12-13")
 > **ADRs Covered**: ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0015, ADR-0017, ADR-0018 (the thirteen Accepted on 2026-12-13)
 > **ADRs Left Out**: ADR-0001, ADR-0002, ADR-0003, ADR-0014 (Proposed). No rule here comes from them.
 > **Status**: Active. Regenerate with `/create-control-manifest update` when an ADR changes status or is revised.
@@ -70,6 +70,8 @@ Data never lives in `src/`. Scenes sit beside the script that owns them. `src/co
 - FrameLoop runs with `PROCESS_MODE_ALWAYS`; an `AnimationPlayer` uses the manual callback and is advanced with `advance(step)`. (ADR-0004 D7)
 - `auto_accept_quit = false`; `_notification` only sets the AppExit flag; InputReader records `WM_WINDOW_FOCUS_OUT` and `_IN` (not the APPLICATION_FOCUS pair). (ADR-0004 D8)
 - `ModeAsker` tokens are compared with `is_same`; `ModeChoices` go only to the interface layer; a mode request may come from any phase but f6_present. (ADR-0004 D9)
+- `GameQuit` (`game_flow.game_quit()`) goes only to a system 35 screen owner whose screen has a "Quit" entry (Title's owner now), at stage 10 (f), and is called only from that screen's act in the kit's f2_input step; Game flow's own modes quit through `ModeChoices`. (ADR-0004 amendment 2026-12-13)
+- Rule 18's message travels only as `TopState.message_key`: set on the change a Loading failure causes, `&""` on every other `TopState`. (ADR-0004 amendment 2026-12-13)
 - f6_present steps call only `ModeRequests.slow`, `SoundRequests` and `VibrationRequests.vibrate` across modules; they may read `WorldQuery` and `MoverRegistry` (Figures, Combat presentation). (ADR-0004 G8)
 - A cancelled press is no release. (ADR-0004 G11; ADR-0009 D7)
 
@@ -99,6 +101,7 @@ Data never lives in `src/`. Scenes sit beside the script that owns them. `src/co
 - A base is a narrow `@abstract` class: no state, no `_init` parameters, declares its signals and all its methods. (ADR-0005 D3)
 - An adapter holds Callables, never its owner; fakes live in `tests/support/fakes/`. (ADR-0005 D3)
 - A capability is an object App hands you; never pass it on, store it elsewhere or make one. (ADR-0005 D4)
+- A screen owner may give what it was handed to its own screen root through the root's `setup(parts, ...ports)`; that is not passing it on, and the root passes it no further. (ADR-0005 amendment 2026-12-13)
 - One owner per piece of state; injected objects are refilled in place, never replaced. (ADR-0005 D5)
 - Randomness comes only from a handed `ChanceSource`; `next_float` is `float(randi()) / 4294967296.0`, not `randf`. (ADR-0005 D7)
 - Play uses the play stream; presentation uses the presentation stream. (ADR-0005 D7)
