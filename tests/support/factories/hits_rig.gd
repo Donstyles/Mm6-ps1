@@ -15,6 +15,9 @@ const CORM: int = 1
 const WENNA: int = 2
 ## Tobin's slot.
 const TOBIN: int = 3
+## The first party's health limits in slot order (Hits formula 7's table: Aldith 108, Corm 92,
+## Wenna 63, Tobin 36).
+const FIRST_PARTY_LIMITS: Array[int] = [108, 92, 63, 36]
 ## The `registry_grid` knob's default, metres (ADR-0010 Decision 14).
 const REGISTRY_GRID: float = 4.0
 ## The `deferred_calls_max` knob's default (ADR-0006 Decision 8).
@@ -67,6 +70,8 @@ func _init(bind_now: bool = true, tuning: HitsTuning = HitsStrikes.tuning(),
 	source = chance_source if chance_source != null else chance
 	world_in_use = world_query if world_query != null else world
 	_writer = ClockWriter.new(clocks)
+	# Hits story 026: a return's hold reads `health_of`, which answers the receivers' health.
+	stats.health_source = receivers
 	registry = MoverRegistry.new(clocks, REGISTRY_GRID, logger)
 	deferrer = Deferrer.new(DEFERRED_CALLS_MAX, logger)
 	hits = Hits.new(HitsStrikes.kind_list(), tuning, stats, receivers, world_in_use, registry, source,
@@ -93,6 +98,15 @@ func first_party(health: int) -> void:
 		stats.set_stat(BearerId.hero(slot), Hits.STAT_ARMOUR, armour[slot])
 
 
+## The first party at full health with its limits (formula 7's table) as the stat `max_health`,
+## and the starting-kit armour of `first_party`.
+func full_first_party() -> void:
+	first_party(0)
+	for slot: int in BearerId.HERO_SLOTS:
+		stats.set_stat(BearerId.hero(slot), Hits.STAT_MAX_HEALTH, FIRST_PARTY_LIMITS[slot])
+		receivers.set_health(BearerId.hero(slot), FIRST_PARTY_LIMITS[slot])
+
+
 ## Cuts every connection on the module's signals, so a test's listener that holds this rig
 ## leaves no reference cycle (call it after the test).
 func release() -> void:
@@ -105,6 +119,12 @@ func release() -> void:
 ## Moves the clocks on one frame, world Running.
 func next_frame() -> void:
 	_writer.write(0.0, 0.0, 0.0, 1.0, ClockView.Level.RUNNING, true)
+
+
+## Moves the clocks on one frame whose world step is `seconds`, world Running, so world time
+## passes (Hits story 026: the merge window is measured on the world clock).
+func next_frame_after(seconds: float) -> void:
+	_writer.write(seconds, seconds, seconds, 1.0, ClockView.Level.RUNNING, true)
 
 
 ## The fault entries' texts, in order.

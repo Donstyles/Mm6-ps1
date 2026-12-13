@@ -19,7 +19,9 @@
 ## and `stagger_rest` runs on the world clock per receiver (rule 21). Story 022's ruling 2: a party
 ## with no Standing hero takes no place in rule 13's count. Story 023: rule 22's pushes for a reach
 ## and a shot, the party's body once per strike; a burst's push (story 028) and the rest of the
-## touched-for-0 rule arrive with their own stories.
+## touched-for-0 rule arrive with their own stories. Stories 025 and 026: `charge_landings` charges
+## the landings and returns heard in `w4_bodies` by formulas 7 and 8 (rule 23), a landing and a
+## return within `fall_merge_time` merged per hero; what is announced for them is story 027's.
 class_name Hits
 extends StrikeSink
 
@@ -51,6 +53,20 @@ const STAT_SLIP: StringName = &"slip"
 const STAT_ARMOUR: StringName = &"armour"
 ## Formula 6: what a blow's jolt must meet to stagger (rule 21).
 const STAT_FOOTING: StringName = &"footing"
+## Formulas 7 and 8: the health limit a fall or a return takes a share of.
+const STAT_MAX_HEALTH: StringName = &"max_health"
+## Rule 23: the reason word of a fall's harm.
+const REASON_FALL: StringName = &"fall"
+## Rule 23: the reason word of a return's harm.
+const REASON_RETURN: StringName = &"return"
+## Party movement and camera rule 17's causes of a return to safe ground. `stuck` costs nothing.
+const CAUSE_FELL_OUT: StringName = &"fell_out"
+## The party came down where it cannot stand (deep water, a hollow so marked).
+const CAUSE_CANNOT_STAND: StringName = &"cannot_stand"
+## The party could not move; it costs nothing (rule 23).
+const CAUSE_STUCK: StringName = &"stuck"
+## A return announced with a cause rule 17 does not name; nothing is charged.
+const FAULT_UNKNOWN_RETURN_CAUSE: StringName = &"unknown_return_cause"
 ## Rules 3 and 4: the side of the party's body, the heroes' side (ADR-0018 Decision 4). The party
 ## is never a receiver, so its side is not asked of the router.
 const SIDE_PARTY: StringName = &"party"
@@ -226,6 +242,78 @@ func accounts(out: Array[HitAccount]) -> void:
 ## reach, the striker's feet; for a burst, its centre. Outside a `whiffed` burst it holds the last.
 func whiff_place() -> Vector3:
 	return _whiff_place
+
+
+## The step in `w4_landings` (ADR-0004 Decision 2), the frame's last play step: charges every
+## landing and return heard in `w4_bodies` this frame, in the order heard, then forgets them, so
+## each is charged once (rule 23). A landing costs each Standing hero formula 7 on their own
+## `max_health`, with the reason `fall`, met by no armour or ward and rolling nothing; a return
+## for `fell_out` or `cannot_stand` costs formula 8, never the last point, with the reason
+## `return`; `stuck` costs nothing. A landing and a return within `fall_merge_time` world seconds
+## of each other, in either order, charge the second only what its cost exceeds the first's by
+## (rule 23; story 026). Down heroes are not called. No strike may be issued meanwhile (the
+## step holds `_striking`, ADR-0006 Decision 6).
+func charge_landings(clocks: ClockView) -> void:
+	if _store.ground_is_landing.is_empty():
+		return
+	_striking = true
+	var now: float = clocks.world_time()
+	for at: int in _store.ground_is_landing.size():
+		_charge_ground(_store.ground_is_landing[at], _store.ground_heights[at],
+				_store.ground_causes[at], now)
+	_store.ground_is_landing.clear()
+	_store.ground_heights.clear()
+	_store.ground_causes.clear()
+	_striking = false
+
+
+## ADR-0006's `PartyBodyView.landed` row, Hits R (`w4_bodies`): records the landing and its whole
+## height for `charge_landings`. `speed` is Combat presentation's, not Hits'.
+func _on_landed(height: float, _speed: float) -> void:
+	_store.ground_is_landing.append(true)
+	_store.ground_heights.append(height)
+	_store.ground_causes.append(&"")
+
+
+## ADR-0006's `PartyBodyView.returned` row, Hits R (`w4_bodies`): records the return and its cause
+## for `charge_landings`.
+func _on_returned(cause: StringName) -> void:
+	_store.ground_is_landing.append(false)
+	_store.ground_heights.append(0.0)
+	_store.ground_causes.append(cause)
+
+
+# Rule 23 on one heard landing or return, at world time `now`, hero by hero in slot order.
+func _charge_ground(is_landing: bool, height: float, cause: StringName, now: float) -> void:
+	if not is_landing and cause != CAUSE_FELL_OUT and cause != CAUSE_CANNOT_STAND \
+			and cause != CAUSE_STUCK:
+		_logger.fault(LOG_TAG, "return not charged (%s): %s" % [FAULT_UNKNOWN_RETURN_CAUSE, cause])
+		return
+	var kind: int = HitsStore.GROUND_LANDING if is_landing else HitsStore.GROUND_RETURN
+	var other: int = HitsStore.GROUND_RETURN if is_landing else HitsStore.GROUND_LANDING
+	for slot: int in BearerId.HERO_SLOTS:
+		var hero: BearerId = _hero_ids[slot]
+		if not _receivers.can_be_harmed(hero):
+			continue
+		var limit: int = _stat(hero, STAT_MAX_HEALTH)
+		var cost: int = 0
+		if is_landing:
+			cost = HitsRules.fall_cost(height, limit, _tuning)
+		elif cause != CAUSE_STUCK:
+			cost = HitsRules.return_cost(limit, _tuning)
+		var charge: int = cost
+		if _store.ground_last_kind[slot] == other \
+				and now - _store.ground_last_time[slot] <= _tuning.fall_merge_time:
+			charge = HitsRules.merged_charge(cost, _store.ground_last_cost[slot])
+			_store.ground_last_kind[slot] = HitsStore.GROUND_NONE
+		else:
+			_store.ground_last_kind[slot] = kind
+			_store.ground_last_cost[slot] = cost
+			_store.ground_last_time[slot] = now
+		if not is_landing:
+			charge = HitsRules.return_harm(charge, _stats.call(&"health_of", slot))
+		if charge > 0:
+			_receivers.take_harm(hero, charge, REASON_FALL if is_landing else REASON_RETURN, _taken)
 
 
 ## ADR-0006's `party_ready` row, Hits D: a new game, a load or "Try again" empties the kept

@@ -53,6 +53,29 @@ var heroes_down_frame: int = -1
 ## pass while the world is Stopped, so that time never counts toward `stagger_rest` (story 017).
 var last_staggered: Dictionary[Vector3i, float] = {}
 
+## Rule 23: what Party movement and camera announced in `w4_bodies` and `charge_landings` has not
+## charged yet, in the order heard. A landing has its height and the cause `&""`; a return has
+## height 0 and its cause.
+var ground_is_landing: Array[bool] = []
+## The height of each heard landing, metres (0 for a return).
+var ground_heights: PackedFloat64Array = PackedFloat64Array()
+## The cause of each heard return (`&""` for a landing).
+var ground_causes: Array[StringName] = []
+## Rule 23's merge window per hero slot: what was charged last and is still open to a merge,
+## `GROUND_NONE`, `GROUND_LANDING` or `GROUND_RETURN`. A merge closes it.
+var ground_last_kind: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+## The cost of that charge (formula 7's `fall_harm`, or formula 8's `return_cost` before its hold).
+var ground_last_cost: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+## When it was charged, world seconds (the world clock, so time Stopped never counts).
+var ground_last_time: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
+
+## Nothing charged is open to a merge.
+const GROUND_NONE: int = 0
+## A landing's charge is open to a merge.
+const GROUND_LANDING: int = 1
+## A return's charge is open to a merge.
+const GROUND_RETURN: int = 2
+
 ## Empties the store.
 func clear() -> void:
 	handed.clear()
@@ -64,3 +87,9 @@ func clear() -> void:
 	heroes_down.clear()
 	heroes_down_frame = -1
 	last_staggered.clear()
+	ground_is_landing.clear()
+	ground_heights.clear()
+	ground_causes.clear()
+	ground_last_kind.fill(GROUND_NONE)
+	ground_last_cost.fill(0)
+	ground_last_time.fill(0.0)

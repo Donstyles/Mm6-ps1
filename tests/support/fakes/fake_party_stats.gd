@@ -14,6 +14,10 @@ var downs: int = 0
 ## How many times `stat_value` was called.
 var stat_reads: int = 0
 
+## Where `health_of` reads a hero's health; unset, every hero has 0. `HitsRig` points it at its
+## `RecordingReceivers`, so one health serves both doubles.
+var health_source: RecordingReceivers
+
 var _finals: Dictionary[String, float] = {}
 
 
@@ -33,6 +37,13 @@ func set_stat(bearer: BearerId, stat_name: StringName, value: float) -> void:
 func stat_value(bearer: BearerId, stat_name: StringName) -> float:
 	stat_reads += 1
 	return _finals.get(_key(bearer, stat_name), 0.0)
+
+
+## The health of the hero in `slot`, read from `health_source`; 0 when none is set.
+func health_of(slot: int) -> int:
+	if health_source == null:
+		return 0
+	return health_source.health_of(BearerId.hero(slot))
 
 
 static func _key(bearer: BearerId, stat_name: StringName) -> String:

@@ -410,3 +410,51 @@ static func _count_covering(standing: Array[int], covering: Array[int]) -> int:
 		if standing.has(slot):
 			count += 1
 	return count
+
+
+
+## Formula 7: the per cent of the health limit a fall of `height` metres costs. 0 at or below
+## `safe_fall`; past it `fall_pct_start` doubling every `fall_double_m`, held at `fall_pct_max`
+## before anything is multiplied, so no height is too great to work out (a power too large for a
+## float is infinity, which the hold takes).
+static func fall_pct(height: float, tuning: HitsTuning) -> float:
+	if not height > tuning.safe_fall:
+		return 0.0
+	var doublings: float = (height - tuning.safe_fall) / tuning.fall_double_m
+	return minf(float(tuning.fall_pct_max), tuning.fall_pct_start * pow(2.0, doublings))
+
+
+## Formula 7: what a fall of `height` metres costs one who has the health limit `max_health`:
+## `ceil(round(max_health * fall_pct / 100, 3))`, never above the limit nor `harm_cap`.
+## Armour and wards do not meet it (rule 23).
+static func fall_cost(height: float, max_health: int, tuning: HitsTuning) -> int:
+	var pct: float = fall_pct(height, tuning)
+	if pct <= 0.0:
+		return 0
+	return clampi(share_up(max_health, pct), 0, mini(maxi(max_health, 0), HitsTuning.HARM_CAP))
+
+
+## Formulas 7 and 8: `pct` per cent of `max_health`, rounded to the nearest thousandth and then
+## up, so a share that comes out whole is not pushed up by noise in the arithmetic.
+static func share_up(max_health: int, pct: float) -> int:
+	return ceili(snappedf(max_health * pct / 100.0, 0.001))
+
+
+## Formula 8: what a return to safe ground costs a hero with the limit `max_health`, before the
+## hold at `health - 1`: `ceil(round(max_health * return_pct / 100, 3))`. The cost a merge
+## compares (rule 23). The cause `stuck` costs nothing; that is the caller's.
+static func return_cost(max_health: int, tuning: HitsTuning) -> int:
+	return maxi(share_up(max_health, tuning.return_pct), 0)
+
+
+## Formula 8's hold: what a return charge of `cost` takes from a hero with `health`, never the
+## last point. 0 for a hero at 1 health or Down.
+static func return_harm(cost: int, health: int) -> int:
+	return clampi(cost, 0, maxi(health - 1, 0))
+
+
+## Rule 23's merge: the second of a landing and a return within `fall_merge_time` is charged only
+## what its cost exceeds the first's by, `max(0, second_cost - first_cost)`. The costs are
+## compared, not the amounts taken; the caller then holds it as the second is held.
+static func merged_charge(second_cost: int, first_cost: int) -> int:
+	return maxi(second_cost - first_cost, 0)
