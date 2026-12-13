@@ -21,11 +21,12 @@ render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #include "res://src/render/shaders/env_dapple.gdshaderinc"
 #include "res://src/render/shaders/env_ground_light.gdshaderinc"
 
-// The card, a display value: no colour hint (ADR-0002 Decision 3). No mipmaps, as the look test had
-// it: averaged coverage would thin a far crown (ADR-0002 Verification Required 13, story 028).
-uniform sampler2D card_tex : filter_linear, repeat_disable, hint_default_white;
-// Coverage below this is cut away.
-uniform float cut_threshold : hint_range(0.0, 1.0) = 0.5;
+// The card, a display value: no colour hint (ADR-0002 Decision 3). Read with its mip levels (art bible
+// Section 6; art director's ruling on story 028, 2026-12-14), so a far crown does not speckle; a far
+// crown keeps at least 95 percent of its full-resolution coverage at 30, 60 and 100 m (story 037).
+uniform sampler2D card_tex : filter_linear_mipmap, repeat_disable, hint_default_white;
+// Coverage below this is cut away. 0.42, not 0.5: the mip levels average alpha, which thinned a 100 m crown to 86.5 percent of its full-resolution coverage at 0.5 (story 037).
+uniform float cut_threshold : hint_range(0.0, 1.0) = 0.42;
 
 void vertex() {
 	// Where the sun flecks are read: this point of the world, across the plane facing the sun.

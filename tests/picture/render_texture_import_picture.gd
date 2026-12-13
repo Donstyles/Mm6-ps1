@@ -311,7 +311,7 @@ func _check_cutout() -> void:
 	var scripted: Image = await _draw_card(_script_loaded(CUTOUT, false))
 	_kept["cutout_imported"] = imported
 	_kept["cutout_script"] = scripted
-	_judge_pair("the cut-out, near view (spatial_env_cutout, filter_linear)", imported, scripted)
+	_judge_pair("the cut-out, near view (spatial_env_cutout, filter_linear_mipmap)", imported, scripted)
 
 
 # --- Check 4: the far crown --------------------------------------------------------------------------
@@ -319,10 +319,17 @@ func _check_cutout() -> void:
 # The cut-out's own code reading its card with `filter_linear_mipmap`: the smaller mip levels.
 func _mipmapped_cutout() -> Shader:
 	var code: String = (load(CUTOUT_SHADER) as Shader).code
-	var turned: String = code.replace("card_tex : filter_linear,", "card_tex : filter_linear_mipmap,")
-	_expect(turned != code, "spatial_env_cutout.gdshader no longer reads card_tex with filter_linear: check 4's mipmapped copy is not made")
+	var turned: String = code
+	_expect(code.contains("card_tex : filter_linear_mipmap,"), "spatial_env_cutout.gdshader no longer reads card_tex with filter_linear_mipmap (story 037)")
 	var shader: Shader = Shader.new()
 	shader.code = turned
+	return shader
+
+
+# The cut-out's code reading its card with `filter_linear` (no mip level), the look test's read.
+func _full_resolution_cutout() -> Shader:
+	var shader: Shader = Shader.new()
+	shader.code = (load(CUTOUT_SHADER) as Shader).code.replace("card_tex : filter_linear_mipmap,", "card_tex : filter_linear,")
 	return shader
 
 
@@ -351,7 +358,7 @@ func _covered(image: Image) -> int:
 
 
 func _check_crown() -> void:
-	var production: Shader = load(CUTOUT_SHADER) as Shader
+	var production: Shader = _full_resolution_cutout()
 	var mipmapped: Shader = _mipmapped_cutout()
 	for distance: float in CROWN_DISTANCES:
 		var as_is: Image = await _draw_crown(distance, production)

@@ -1,0 +1,5 @@
+Story 037, spatial_env_cutout card_tex filter_linear_mipmap
+crown at 30 m: covers 1112 pixels at full resolution (filter_linear), 1179 as the shader is (106.0%, at least 95% to pass)
+crown at 60 m: covers 287 pixels at full resolution (filter_linear), 298 as the shader is (103.8%, at least 95% to pass)
+crown at 100 m: covers 105 pixels at full resolution (filter_linear), 105 as the shader is (100.0%, at least 95% to pass)
+the cut-out, near view: imported against script-loaded: mean 0.0020 in 255 (under 1.0 to pass), worst 21
