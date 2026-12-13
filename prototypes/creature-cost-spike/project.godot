@@ -1,0 +1,22 @@
+; PROTOTYPE - NOT FOR PRODUCTION
+; Creature cost spike: engine configuration. Jolt set explicitly, physics on the main thread,
+; query edge removal on (architecture § 6.6), navigation async iterations off (threaded-load pick).
+
+config_version=5
+
+[application]
+
+config/name="Creature cost spike"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7")
+
+[navigation]
+
+world/map_use_async_iterations=false
+world/region_use_async_iterations=false
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+3d/run_on_separate_thread=false
+jolt_physics_3d/queries/use_enhanced_internal_edge_removal=true
