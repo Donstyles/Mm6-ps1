@@ -514,8 +514,8 @@ func _write_ok(field: StringName) -> bool:
 	return not _sealed
 ```
 
-**ADR-0002's render data** (`render_knobs.json`, a required knobs file with ADR-0002's twelve knobs
-and starting values). The lines of `RenderSchema` that use this record's harder rules:
+**ADR-0002's render data** (`render_knobs.json`, a required knobs file with the keys ADR-0002's Key
+Interfaces lists (its knob table and `shadow_looks`) and their starting values). The lines of `RenderSchema` that use this record's harder rules:
 
 ```gdscript
 k.whole(&"world_lines", 360, 1080, &"lines").on_bad(Bad.CLAMP)
@@ -525,13 +525,30 @@ k.number(&"haze_blend", 1.0, 8.0, &"m").on_bad(Bad.CLAMP)
 k.number(&"haze_blend_side", 0.5, 8.0, &"m").hi_from_knob(&"render_knobs", &"haze_blend").on_bad(Bad.CLAMP)
 k.whole(&"instance_uniform_max", 0, 255).on_bad(Bad.CLAMP)   # 255: container driver's cap
 k.number(&"room_light_reach_max", 0.0, Schema.WHOLE_LIMIT, &"m").nullable().on_bad(Bad.CLAMP)
-check_across(_check_haze_edge)   # haze_fade_edge held to HazeFormulas.fade_edge_bound(side)
+check_across(_check_haze_edge)   # haze_fade_edge held to HazeFormulas.fade_edge_bound(blend, side), after haze_blend and haze_blend_side are held
 ```
 
-A missing or wrong `msaa`, `shadow_look`, `shadow_looks` or `shade_patch` refuses the file, so Boot
-stops naming it. `haze_blend` is held before `haze_blend_side` reads it (cases d, e).
+A missing or wrong `msaa`, `shadow_look`, `shadow_looks`, `shade_patch` or `shadow_skirt` refuses
+the file, so Boot stops naming it. `haze_blend` is held before `haze_blend_side` reads it (cases d, e).
 `RenderKnobs` has `room_light_reach_max` and `room_light_reach_max_set` (case f). `HazeFormulas` is
 ADR-0002's.
+
+**Data named by later records** (ADR-0010, ADR-0014; neither asks this record anything):
+
+- **File names.** ADR-0010's `assets/data/world/ground_kinds.json` and `nav_classes.json` break
+  Decision 2's rule that a file id begins with the slug and `_`: they are `world_ground_kinds.json`
+  and `world_nav_classes.json` (an ask of ADR-0010). `figures_kinds.json` and `figures_knobs.json`
+  already conform.
+- **`GroundKind`** (`id`, `footfall`, `wade`, `cannot_stand`): `ident`, a `ref` to the sound
+  table's `dotted_key`, two `flag`s. **`NavClass`**: radius and height a multiple of 0.125 is a
+  row check that refuses the file (ADR-0010 Decision 12), tested as `x / 0.125 == floor(x / 0.125)`,
+  exact because 0.125 is a power of two. **`CollisionKnobs`**: a sealed knobs record.
+- **`FigureKind`**: `number(&"skirt_strength", 0.0, 0.7)` and `number(&"patch_strength", 0.0,
+  1.0)`; `feet` is a `list_of` 2 to 4 `word`s with a row check refusing 3; `clips` is an `object`
+  with one optional field per look family (no kind with free keys is granted: its keys would go
+  unchecked). ADR-0014's `setup(kinds: Dictionary[StringName, FigureKind], ...)` is allowed as an
+  index App builds from `records()`, typed and made read-only (shallow is enough, since values are
+  sealed records); A2 is kept, as the module still receives no catalog, path or raw dictionary.
 
 ### Implementation Guidelines
 
@@ -772,4 +789,5 @@ advisory, "the core choices stand". This second form answers each:
 | 15 | Options registration to ADR-0015; registry check to a tooling story; narratives cut |
 | Confirming look | All fifteen closed. N1 (blocking): the listener records `_posted` and defers `_post_report`, which disconnects and posts (ADR-0006 Decision 5); a refusal or Exploring only logs; ADR-0006 holder ask. N2: `_set` flags sealed; Validation 11 expects them. N3: the faulting getter only on `nullable()` fields. Checked against ADR-0004 `5d39a7e`: `GameFlow.start` never called on a stop; Continue is the kit's, not `ModeChoices` |
 | ADR-0012 review, ruling (d) | Added `dotted_key` (Decision 4's rule, kinds table, `ref`, Key Interfaces, `REFUSE_ROW` row, Validation 7); key patterns match with `\A...\z` (two short probes run on 2026-12-13 and not kept in the repository: the name is free of clashes, the examples behave as stated; Validation 7 restates them as a test). Probe path now `prototypes/adr-probes/adr-0007/` |
+| ADR-0002 diff check, rulings (c), (d); ADR-0010, ADR-0014 | `fade_edge_bound(blend, side)`; no knob count, `shadow_skirt` refuses the file; data of ADR-0010 and ADR-0014 named (file names to `world_` ask, 0.125 check, strength ranges, `FigureKind` index) |
 | Own checks | H&P rules 3, 12, 22 and Tuning Knobs re-read: TR-party-002 corrected to a refusal; TR-party-008 confirmed. Creature behaviour rule 3 re-read: TR-flow-017 confirmed. `names_final.gd`: no clash |

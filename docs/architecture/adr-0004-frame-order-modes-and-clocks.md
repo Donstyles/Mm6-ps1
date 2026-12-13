@@ -144,13 +144,13 @@ after the first frame began, records one fault and adds nothing. App registers, 
 | `f0_modes` | `GameFlow.apply_pending`, then `GameFlow.step_loading` | 6 |
 | `f2_input` | `InputSystem.read_input` and delivery, then `Kit.step_interface` | ADR-0009, ADR-0011 |
 | `w1_heroes` | Hero actions | 8 |
-| `w2_creatures` | Creature behaviour (timing, then thinks: Decision 11), stepping every creature in the roster at the frame's start | 12 |
+| `w2_creatures` | `PathQueue.serve` (ADR-0010), then Creature behaviour (timing, then thinks: Decision 11), stepping every creature in the roster at the frame's start | ADR-0010, 12 |
 | `w3_conditions` | Conditions | 10 |
-| `w4_bodies` | Movement, then Creature behaviour's walking | 2, 12 |
+| `w4_bodies` | The parts' owner steps parts; Movement; creatures pushed by parts; the owner settles; creatures walk (ADR-0010 Decision 6). Until system 14 exists a test-only owner steps parts and parts are frozen in play | 14, 2, 12 |
 | `w4_shots`, `w4_landings` | `Hits.step_shots`; `Hits.charge_landings` | 9 |
 | `f4_stage` | `GameFlow.count_stage`, then staged performers (39) | 6, 39 |
 | `f5_end_frame` | `HeroesAndParty.end_frame` | 7 |
-| `f6_present` | `Kit.present`, HUD, Combat presentation, Music (37, when written), Sound (last presentation step), RenderBridge | ADR-0011, 30, 31, 37, 36, 4 |
+| `f6_present` | `Kit.present`; HUD; Figures (poses, instance uniforms, then one `MoverFeet.write`, ADR-0002's); Combat presentation; Music (37, when written); Sound (last presentation step); RenderBridge (camera, light strengths and masks, global times) | ADR-0011, 30, ADR-0014, 31, 37, 36, 4 |
 | `f7_between` | Save and load, then `App.close_if_asked` (always last) | 27, App |
 
 In `f6_present` Combat presentation's step is added before Sound's, so a hit's sound is asked for
@@ -324,8 +324,7 @@ and `VideoStreamPlayer` on the interface clock):
 |---|---|
 | `AnimationPlayer`, `AnimationTree` | Manual callback mode; `advance(step)` from the owning step (P2, exact). ADR-0014 |
 | `Skeleton3D` modifiers (`SpringBoneSimulator3D`, `LookAtModifier3D` transitions) | `MODIFIER_CALLBACK_MODE_PROCESS_MANUAL`, `advance(step)` from the owning step (not measured; ADR-0014) |
-| `Tween` | Interface only, the kit's one helper, paused at once, `custom_step(interface_step)` in F6 (P2) |
-| `Timer`, `SceneTreeTimer`, `AnimatedSprite2D/3D`, `AnimatedTexture`, particles, `RichTextLabel` effects | Not used; a frame or motion is chosen by a step from a clock |
+| `Tween` (the kit makes none, ADR-0011), `Timer`, `SceneTreeTimer`, `AnimatedSprite2D/3D`, `AnimatedTexture`, particles, `RichTextLabel` effects | Not used; a frame or motion is chosen by a step from a clock |
 | GUI's own timers (caret blink, tooltip) | Allowed: interface only, never a rule's timing |
 | Doppler (`AudioStreamPlayer3D`, `Camera3D`) | Off (the default) |
 | `NavigationAgent3D` avoidance | Not used; paths come from `NavQuery` in a step (ADR-0010) |
@@ -499,8 +498,9 @@ const PHASES: Array[StringName] = [&"f0_modes", &"f2_input", &"w1_heroes",
     &"w2_creatures", &"w3_conditions", &"w4_bodies", &"w4_shots", &"w4_landings",
     &"f4_stage", &"f5_end_frame", &"f6_present", &"f7_between"]
 ## Stores its parts; process_mode ALWAYS; driven_by_engine applied in _ready (P8).
+## timer (ADR-0013): when set, called around every phase and step and after F7; null in play.
 func setup(deferrer: Deferrer, clock_source: ClockSource, clocks: ClockView, logger: Log,
-    driven_by_engine: bool = true) -> void
+    driven_by_engine: bool = true, timer: FrameTimer = null) -> void
 ## Unknown phase, or a call after frame 1 began: one fault, nothing added.
 func add_step(phase: StringName, step: Callable) -> void
 ## Read-only, for the wiring test (§ 7.3 rule 1).
@@ -601,7 +601,7 @@ No public name shadows a member of `Object`, `RefCounted`, `Node`, `Resource`, `
    with a comment citing this record; a unit test must check the cap ratio equals `MAX_FRAME_TIME`.
 4. CI grep in `src/`: `Time\.get_(ticks|unix|datetime|date|time)`, `get_process_delta_time`,
    `get_physics_process_delta_time`, `Engine\.(get_process_frames|get_physics_frames|get_frames_drawn)`,
-   `\bpaused\s*=`, `time_scale`, `AnimatedSprite`, `AnimatedTexture`, `call_deferred`,
+   `\bpaused\s*=`, `time_scale`, `create_tween`, `AnimatedSprite`, `AnimatedTexture`, `call_deferred`,
    `set_deferred`, `CONNECT_DEFERRED`, `avoidance_enabled\s*=\s*true`, `doppler_tracking`, plus
    § 6.9's list; `\bTIME\b` in `*.gdshader`, `*.gdshaderinc`, `*.tres`, `*.tscn`; `input_name = "time"`
    in `*.tres`, `*.tscn`. Exceptions only in `src/core/frame/` and `src/app/`, with a line saying why.
@@ -722,7 +722,7 @@ already names (P4, P9), so a second read of real time is not worth having.
 | TR-input-013 | input-and-bindings.md 16 | D1, D5: F2, stamped with `interface_time()` |
 | TR-movement-002 | party-movement-and-camera.md 2, 24 | D1, D6: one step per drawn frame; true delta |
 | TR-movement-006 | party-movement-and-camera.md 11, F5 | D2: `w4_landings` |
-| TR-ui-015 | interface-foundation.md 42, 43 | D7: tweens on `interface_step()` |
+| TR-ui-015 | interface-foundation.md 42, 43 | D7: interface motion set by the kit's step from `interface_step()`; no `Tween` |
 | TR-sound-004 | sound-playback-and-mix.md 6, 7 | D5, D7: clocks and `world_running()`; ADR-0012 |
 | TR-sound-018 | sound-playback-and-mix.md 27 | D2: Sound's step after every requester's in F6; no step of Sound's runs in F7, and a request made there starts at the next frame's step |
 
@@ -791,7 +791,7 @@ Integration tests (`tests/run.sh`):
     `quit_game()` from F2 likewise. AC-21 with a fake `AppExit` in Boot, Loading, Exploring, Pause.
 15. A window focus-out written to InputReader's buffer with a wind-up held: the release is marked
     cancelled, no act releases, Pause is on top next frame.
-16. A manual `AnimationPlayer` and a paused tween do not move over 30 frames (P2).
+16. A manual `AnimationPlayer` does not move over 30 frames (P2).
 17. Game flow AC-06, repeated for each world system.
 18. A unit test reading `project.godot` fails when the cap ratio is not `MAX_FRAME_TIME` (run with 8).
 
@@ -884,3 +884,6 @@ Amended 2026-12-13 from the sibling reviews: App wires `overflowed` to `_on_over
 two askers (D9; V5b to V5d; ADR-0011). ADR-0012 (B6) and ADR-0011: `TopState.base_mode_id` (D9; V5e).
 ADR-0011 and ADR-0012 (B2): the kit's two steps and Sound's place and callers in D2's table; probe
 path moved to `prototypes/adr-probes/adr-0004/`.
+Asks of later records, all taken in D2's table, D7 and Key Interfaces: ADR-0014's F6 order and
+Figures' step; ADR-0010's `w4_bodies` order and `PathQueue.serve` first in W2; ADR-0013's `timer`
+on `setup` (no `FixedStepClockSource`); ADR-0011: no kit `Tween`; ADR-0006's wiring order matches.
