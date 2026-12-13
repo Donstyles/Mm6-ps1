@@ -175,3 +175,40 @@ static func voice_body(voice: StringName, text_size: int) -> float:
 		&"title":
 			return TITLE_BODY
 	return reading_body(text_size)
+
+
+## Formula 4: the score of a candidate rect for a move from the focus rect in `dir` (absolute
+## units), `ahead + side_weight * side`. Written for right; the other three turn the axes. Lower is
+## nearer. [code]nav_score(Rect2(60, 100, 100, 17), Rect2(180, 100, 100, 17), RIGHT, 2.0)[/code] is 20.
+static func nav_score(focus_u: Rect2, cand_u: Rect2, dir: ActionEvent.Dir, side_weight: float) -> float:
+	var f: Vector4 = _nav_axes(focus_u, dir)
+	var c: Vector4 = _nav_axes(cand_u, dir)
+	var ahead: float = maxf(0.0, c.x - f.y)
+	return ahead + side_weight * nav_side(focus_u, cand_u, dir)
+
+
+## Formula 4's `side`: how far the candidate lies off the focus's row (or column), 0 when they
+## overlap across the direction.
+static func nav_side(focus_u: Rect2, cand_u: Rect2, dir: ActionEvent.Dir) -> float:
+	var f: Vector4 = _nav_axes(focus_u, dir)
+	var c: Vector4 = _nav_axes(cand_u, dir)
+	return maxf(0.0, maxf(c.z - f.w, f.z - c.w))
+
+
+## Formula 4's candidate test: the candidate's centre lies further in `dir` than the focus's.
+static func nav_beyond(focus_u: Rect2, cand_u: Rect2, dir: ActionEvent.Dir) -> bool:
+	var f: Vector4 = _nav_axes(focus_u, dir)
+	var c: Vector4 = _nav_axes(cand_u, dir)
+	return (c.x + c.y) * 0.5 > (f.x + f.y) * 0.5
+
+
+# A rect turned so that `dir` is "right": (near edge, far edge, low side, high side).
+static func _nav_axes(r: Rect2, dir: ActionEvent.Dir) -> Vector4:
+	match dir:
+		ActionEvent.Dir.LEFT:
+			return Vector4(-r.end.x, -r.position.x, r.position.y, r.end.y)
+		ActionEvent.Dir.DOWN:
+			return Vector4(r.position.y, r.end.y, r.position.x, r.end.x)
+		ActionEvent.Dir.UP:
+			return Vector4(-r.end.y, -r.position.y, r.position.x, r.end.x)
+	return Vector4(r.position.x, r.end.x, r.position.y, r.end.y)

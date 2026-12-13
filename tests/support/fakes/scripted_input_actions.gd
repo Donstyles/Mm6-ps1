@@ -1,10 +1,14 @@
 ## Test double for `InputActions` (ADR-0009: readers' tests use a scripted one). A test calls
-## `queue` with an announcement's name; `read_input`, added as an `f2_input` step, emits the
-## queued announcements in order, as the real Input does from its step.
+## `queue` with an announcement's name, or `fire_navigate` for a `navigate` fire; `read_input`,
+## added as an `f2_input` step, clears the last frame's events, publishes the queued ones in queue
+## order (order 0, 1, ...), then emits the queued announcements in order, as the real Input does
+## from its step.
 class_name ScriptedInputActions
 extends InputActions
 
 var _queued: Array[StringName] = []
+var _queued_events: Array[ActionEvent] = []
+var _frame_events: Array[ActionEvent] = []
 
 
 ## Queues the announcement named `announcement` (`system_menu_pressed`, `focus_lost`,
@@ -13,8 +17,25 @@ func queue(announcement: StringName) -> void:
 	_queued.append(announcement)
 
 
-## The `f2_input` step: emits what was queued, in order, then forgets it.
+## Queues one `navigate` fire for the next `read_input` (ADR-0009 Key Interfaces).
+func fire_navigate(dir: ActionEvent.Dir, repeat: bool, stamp: float) -> void:
+	var event: ActionEvent = ActionEvent.new()
+	event.action = &"navigate"
+	event.kind = ActionEvent.Kind.PRESSED
+	event.stamp = stamp
+	event.device = InputCode.DeviceKind.KEYS_MOUSE
+	event.dir = dir
+	event.repeat = repeat
+	_queued_events.append(event)
+
+
+## The `f2_input` step: publishes the queued events as this frame's, then emits what was queued,
+## in order, then forgets both.
 func read_input(_clocks: ClockView) -> void:
+	_frame_events = _queued_events.duplicate()
+	_queued_events.clear()
+	for index: int in _frame_events.size():
+		_frame_events[index].order = index
 	var now: Array[StringName] = _queued.duplicate()
 	_queued.clear()
 	for announcement: StringName in now:
@@ -23,6 +44,7 @@ func read_input(_clocks: ClockView) -> void:
 
 func events(out: Array[ActionEvent]) -> void:
 	out.clear()
+	out.append_array(_frame_events)
 
 
 func is_down(_action: StringName) -> bool:

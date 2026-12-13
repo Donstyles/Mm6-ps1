@@ -34,6 +34,14 @@ enum Look { REST = 0, FOCUSED = 1, PRESSED = 2, UNAVAILABLE = 3, UNAVAILABLE_FOC
 @export var text_key: StringName = &""
 ## The act a HUD piece carries out (Decision 5).
 @export var act_id: StringName = &""
+## Rule 12's named neighbour up: the `piece_id` `navigate` up goes to before formula 4; empty for none.
+@export var neighbour_up: StringName = &""
+## The named neighbour down, as `neighbour_up`.
+@export var neighbour_down: StringName = &""
+## The named neighbour to the left, as `neighbour_up`.
+@export var neighbour_left: StringName = &""
+## The named neighbour to the right, as `neighbour_up`.
+@export var neighbour_right: StringName = &""
 
 var _parts: KitParts = null
 var _look: Look = Look.REST
@@ -95,6 +103,32 @@ func takes_focus() -> bool:
 ## The kind's name, a row of rule 6's table.
 func piece_kind() -> StringName:
 	return &"piece"
+
+
+## The named neighbour's `piece_id` for `dir`, or empty (rule 12).
+func neighbour(dir: ActionEvent.Dir) -> StringName:
+	match dir:
+		ActionEvent.Dir.UP:
+			return neighbour_up
+		ActionEvent.Dir.DOWN:
+			return neighbour_down
+		ActionEvent.Dir.LEFT:
+			return neighbour_left
+		ActionEvent.Dir.RIGHT:
+			return neighbour_right
+	return &""
+
+
+## Left and right on a stepper or a slider (rule 12): `delta` is -1 or 1. True when the piece took
+## the step itself, so focus does not move. The base takes none.
+func side_step(_delta: int) -> bool:
+	return false
+
+
+## Where `navigate` goes when nothing lies beyond `from`, one of this piece's own, on a fresh press
+## (rule 12): a list or a grid wraps. Null for the base, which does not wrap.
+func wrap_from(_from: KitPiece, _dir: ActionEvent.Dir) -> KitPiece:
+	return null
 
 
 ## The look it is drawn in now.
