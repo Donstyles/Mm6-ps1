@@ -154,6 +154,36 @@
 			"note": "stand_in"
 		},
 		{
+			"kind": "empty_row",
+			"state": "unavailable",
+			"ground": "vellum",
+			"voice": "hand",
+			"ink": "faded_ink",
+			"margins_u": [
+				2.0,
+				0.0,
+				2.0,
+				0.0
+			],
+			"note": "stand_in"
+		},
+		{
+			"kind": "empty_row",
+			"state": "unavailable_focused",
+			"ground": "vellum",
+			"voice": "hand",
+			"ink": "faded_ink",
+			"hand": "left",
+			"hand_gap_u": 3.0,
+			"margins_u": [
+				2.0,
+				0.0,
+				2.0,
+				0.0
+			],
+			"note": "stand_in"
+		},
+		{
 			"kind": "key",
 			"state": "rest",
 			"ground": "bright_brass",

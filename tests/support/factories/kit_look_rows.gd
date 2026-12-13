@@ -51,6 +51,8 @@ static func look_rows() -> Array:
 		look_row("choice", "pressed", {"ink": "madder", "stroke": "under", "stroke_u": 2.0, "hand": "left", "hand_gap_u": 0.5}),
 		look_row("choice", "unavailable", {"ink": "faded_ink", "stroke": "through", "stroke_u": 1.0}),
 		look_row("choice", "unavailable_focused", {"ink": "faded_ink", "stroke": "through", "stroke_u": 1.0, "hand": "left", "hand_gap_u": 3.0}),
+		look_row("empty_row", "unavailable", {"ink": "faded_ink"}),
+		look_row("empty_row", "unavailable_focused", {"ink": "faded_ink", "hand": "left", "hand_gap_u": 3.0}),
 		look_row("label", "rest"),
 		look_row("brass_hand", "rest", {"ground": "bright_brass", "voice": "small_caps", "ink": "dark_cut", "size_u": [12.0, 9.0]}),
 		look_row("plate", "rest", {"ground": "oak", "voice": null, "ink": null, "texture": "oak_board"}),

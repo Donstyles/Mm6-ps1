@@ -7,11 +7,13 @@ class_name KitLookSchema
 extends Schema
 
 ## The kinds of rule 6's table, and the kit's own parts that have a look of their own (`title`: a
-## screen's title in the title voice, rule 35; story 013).
+## screen's title in the title voice, rule 35; story 013; `empty_row`: a list's "nothing here" row,
+## rule 15; story 020).
 const KINDS: Array[StringName] = [
 	&"plate", &"title", &"label", &"text_block", &"choice", &"key", &"toggle", &"stepper", &"slider", &"list",
 	&"grid", &"tabs", &"bar", &"action_shape", &"picture", &"mark", &"prompt", &"text_field",
 	&"working_mark", &"notice", &"message_line", &"pointer", &"table_top", &"reason_line", &"brass_hand",
+	&"empty_row",
 ]
 ## Rule 7's five states; the index of each is its `KitPiece.Look` value.
 const STATES: Array[StringName] = [&"rest", &"focused", &"pressed", &"unavailable", &"unavailable_focused"]

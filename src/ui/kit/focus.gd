@@ -26,7 +26,8 @@ const _TIE: float = 0.0001
 
 
 # One open layer: its root, its first piece and the piece that has its focus, with that piece's
-# parent and index kept for rule 15 (a freed piece has neither).
+# parent and index kept for rule 15 (a freed piece has neither), and whether the loss of every
+# piece was already logged.
 class _Layer:
 	extends RefCounted
 
@@ -35,11 +36,13 @@ class _Layer:
 	var focus: KitPiece = null
 	var holder: Node = null
 	var index: int = -1
+	var lost_told: bool = false
 
 
 var _side_weight: float = 2.0
 var _layers: Array[_Layer] = []
 var _hand: KitHand = null
+var _logger: Log = null
 var _events: Array[ActionEvent] = []
 var _last_by_pointer: bool = false
 # Rule 13: pointer movement in units summed since the top layer opened or focus last moved by
@@ -51,9 +54,10 @@ var _shown_scratch: Array[KitPiece] = []
 
 
 ## `side_weight` is formula 4's `nav_side_weight` from the kit's knobs; `parts` is handed to the
-## one hand, which `Focus` makes here and frees in `teardown`.
+## one hand, which `Focus` makes here and frees in `teardown`; its logger takes rule 15's fault.
 func _init(side_weight: float, parts: KitParts) -> void:
 	_side_weight = side_weight
+	_logger = parts.logger if parts != null else null
 	_hand = KitHand.new()
 	_hand.name = "FocusHand"
 	_hand.piece_id = HAND_ID
@@ -236,14 +240,32 @@ func read_input(input: InputActions) -> void:
 
 ## Rule 15, at the start of each kit step: when the focused piece is gone or hidden, focus moves to
 ## the next piece of its holder, else the one before, else the layer's first. Unavailable keeps
-## focus (rule 8). Story 020 adds the fault when nothing is left and the empty list's row.
+## focus (rule 8). A list left with no row shows its "nothing here" row, which takes focus; a list
+## whose row is back hides it again (`KitList.fill_empty`). With no piece left that takes focus,
+## focus stays, no hand is drawn (`place_hand`) and one fault is logged for that loss.
 func repair() -> void:
 	var layer: _Layer = _top()
-	if layer == null or _shown_in(layer, layer.focus):
+	if layer == null:
+		return
+	var shown: bool = _shown_in(layer, layer.focus)
+	var list: KitList = null
+	if _valid(layer.holder):
+		list = layer.holder as KitList
+	if list != null and (not shown or layer.focus == list.empty_row()):
+		list.fill_empty()
+		shown = _shown_in(layer, layer.focus)
+	if shown:
+		layer.lost_told = false
 		return
 	var next: KitPiece = _successor(layer)
 	if next != null:
 		_take(layer, next)
+		return
+	if not layer.lost_told:
+		layer.lost_told = true
+		if _logger != null:
+			_logger.fault(&"kit", "focus lost: no piece that takes focus is left on layer '%s'"
+					% (layer.root.piece_id if _valid(layer.root) else &"<gone>"))
 
 
 ## The kit's present step: the one hand beside the focused piece where its look row puts one, only
@@ -295,6 +317,7 @@ func _take(layer: _Layer, piece: KitPiece) -> void:
 	layer.focus = piece
 	layer.holder = piece.get_parent()
 	layer.index = piece.get_index()
+	layer.lost_told = false
 	piece.set_look(KitPiece.Look.FOCUSED)
 
 

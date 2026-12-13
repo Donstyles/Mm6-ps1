@@ -16,6 +16,8 @@ const WHY_QUEUE_FULL: StringName = &"queue_full"
 const WHY_REFUSED: StringName = &"refused"
 ## Dropped: what was beneath it changed before it was answered.
 const WHY_CLOSED_FROM_OUTSIDE: StringName = &"closed_from_outside"
+## Dropped: `Notices.post` was called from a handler, not from a step or a drain (one fault).
+const WHY_FROM_A_HANDLER: StringName = &"from_a_handler"
 
 var _answered: bool = false
 var _choice: StringName = &""

@@ -1,10 +1,11 @@
 ## The kit's notice queue (Interface foundation rule 24; ADR-0011 Decision 6). `post` is a command
 ## from a step or a drain; the kit shows the head on its `Notices` layer in its own step, one at a
-## time, in the order posted, and the player's answer settles its ticket. Title story 006 builds
-## the smallest part: the queue, its cap, a refused request, one notice shown with its focus layer
-## and answered with one press. Not built yet (kit stories 021 to 024): the fault for a `post` from
-## a handler, F6 or F7; the Notice mode (`request(&"notice", kit_asker)` and `leave`), so a kit
-## notice stops no clock; Game flow's notices; any-input notices; `answers_press`.
+## time, in the order posted, and the player's answer settles its ticket. Title story 006 built the
+## queue, its cap, a refused request, one notice shown with its focus layer and answered with one
+## press; kit story 021 the fault for a `post` from a handler (while Game flow announces). Not built
+## yet (kit stories 022 to 024): the fault for a `post` in F6 or F7 (no phase is readable here);
+## the Notice mode (`request(&"notice", kit_asker)` and `leave`), so a kit notice stops no clock;
+## Game flow's notices; any-input notices; `answers_press`.
 ##
 ## Example:
 ## [codeblock]
@@ -18,6 +19,7 @@ const CHOICES_MAX: int = 3
 
 var _queue_max: int = 0
 var _logger: Log = null
+var _modes: ModeRequests = null
 var _parts: KitParts = null
 var _requests: Array[NoticeRequest] = []
 var _tickets: Array[NoticeTicket] = []
@@ -25,18 +27,29 @@ var _showing: KitNotice = null
 var _showing_ticket: NoticeTicket = null
 
 
-## `queue_max` is `KitKnobs.notice_queue_max`: how many may wait behind the one showing.
-func _init(queue_max: int, parts: KitParts, logger: Log) -> void:
+## `queue_max` is `KitKnobs.notice_queue_max`: how many may wait behind the one showing. `modes`
+## is Game flow's requests, read only to tell a `post` from a handler (null: never told).
+func _init(queue_max: int, parts: KitParts, logger: Log, modes: ModeRequests) -> void:
 	_queue_max = queue_max
 	_parts = parts
 	_logger = logger
+	_modes = modes
 
 
-## Queues `request` and returns its ticket. Refused (ticket dropped `refused`, one fault) with no
-## words, no choice, more than `CHOICES_MAX`, or a safe choice it does not offer; dropped
-## `queue_full` when `notice_queue_max` already wait.
+## A command, from a step or a drain: queues `request` and returns its ticket. From a handler
+## (while Game flow announces) one fault, nothing queued, the ticket dropped `from_a_handler`.
+## Refused (ticket dropped `refused`, one fault) with no words, no choice, more than
+## `CHOICES_MAX`, or a safe choice it does not offer; dropped `queue_full`, with one fault, when
+## `notice_queue_max` already wait behind the one showing (ADR-0006 D5: a refused command is a
+## fault).
 func post(request: NoticeRequest) -> NoticeTicket:
 	var ticket: NoticeTicket = NoticeTicket.new()
+	if _modes != null and _modes.is_announcing():
+		if _logger != null:
+			_logger.fault(&"kit", "notice post refused: called from a handler ('%s')"
+					% (request.message_key if request != null else &""))
+		ticket.set_dropped(NoticeTicket.WHY_FROM_A_HANDLER)
+		return ticket
 	var why: String = _check(request)
 	if why != "":
 		if _logger != null:
@@ -44,6 +57,9 @@ func post(request: NoticeRequest) -> NoticeTicket:
 		ticket.set_dropped(NoticeTicket.WHY_REFUSED)
 		return ticket
 	if _requests.size() >= _queue_max:
+		if _logger != null:
+			_logger.fault(&"kit", "notice refused: %d already wait (notice_queue_max) ('%s')"
+					% [_queue_max, request.message_key])
 		ticket.set_dropped(NoticeTicket.WHY_QUEUE_FULL)
 		return ticket
 	_requests.append(request)
@@ -108,6 +124,7 @@ func teardown() -> void:
 	_showing = null
 	_showing_ticket = null
 	_parts = null
+	_modes = null
 
 
 func _remove(focus: Focus) -> void:

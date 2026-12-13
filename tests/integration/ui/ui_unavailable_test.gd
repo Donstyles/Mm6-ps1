@@ -223,3 +223,27 @@ func test_unavailable_confirm_on_a_usable_row_asks_for_the_confirm_cue_once_and_
 	if _sounds.calls.size() == 1:
 		assert_eq(_sounds.calls[0][1], Kit.CONFIRM_CUE)
 	assert_eq(_sheet.acts, [&"confirm"] as Array[StringName])
+
+
+# Kit story 020, lead ruling 2026-12-13: the list's "nothing here" row is not a choice. `confirm`
+# on it does nothing: no cue, no act, no mode change.
+func test_unavailable_confirm_on_the_nothing_here_row_does_nothing() -> void:
+	var list: KitList = Screens.find_piece(_sheet, &"list") as KitList
+	for id: StringName in ROWS:
+		Screens.find_piece(_sheet, id).free()
+	_loop.run_frames(1, FRAME_TIME)
+	assert_eq(_focused_id(), KitList.EMPTY_ROW_ID, "the empty list's row has focus")
+	_sounds.calls.clear()
+	var top_before: TopState = _flow.top()
+	_input.press(&"confirm", _view.interface_time())
+	_loop.run_frames(1, FRAME_TIME)
+	_input.release(&"confirm", _view.interface_time())
+	_loop.run_frames(2, FRAME_TIME)
+
+	assert_eq(_sounds.calls.size(), 0, "no cue: %s" % str(_sounds.calls))
+	assert_eq(_sheet.acts.size(), 0, "no act reaches the screen")
+	assert_eq(_flow.top(), top_before, "no mode change")
+	assert_eq(_focused_id(), KitList.EMPTY_ROW_ID, "focus stays on it")
+	assert_true(list.empty_row() != null and list.empty_row().visible, "it is still shown")
+	assert_eq(_sink.fault_count(), 1, "one fault only: the test list has no \"nothing here\" words")
+

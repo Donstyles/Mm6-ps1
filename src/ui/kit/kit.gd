@@ -153,7 +153,7 @@ func setup(parts: KitParts, window: WindowSize, modes: ModeRequests, input: Inpu
 	_focus = Focus.new(knobs.nav_side_weight, parts)
 	add_child(_focus.hand())
 	_screens = Screens.new(modes, mode_ids, knobs.min_target, parts.logger)
-	_notices = Notices.new(knobs.notice_queue_max, parts, parts.logger)
+	_notices = Notices.new(knobs.notice_queue_max, parts, parts.logger, modes)
 	_messages = MessageLine.new(knobs, parts.text)
 
 
@@ -488,12 +488,15 @@ func _deliver_act() -> void:
 		_drop_held = false
 
 
-# One interface action to the open top screen: `confirm` on an Unavailable piece (rule 8) asks for
-# the refusal cue and goes no further, so no screen can remove the cue (rule 41). Unused, `back` at
-# the last level closes the screen when its definition says so.
+# One interface action to the open top screen: `confirm` on a piece that takes no act (a list's
+# "nothing here" row) does nothing; on an Unavailable piece (rule 8) it asks for the refusal cue
+# and goes no further, so no screen can remove the cue (rule 41). Unused, `back` at the last level
+# closes the screen when its definition says so.
 func _act_on(top: ScreenHandle, event: ActionEvent) -> void:
 	var focused: KitPiece = _focus.focused()
 	_press_frame = _frame_now
+	if event.action == &"confirm" and focused != null and not focused.can_act():
+		return
 	if event.action == &"confirm" and focused != null and focused.is_unavailable():
 		_ask_cue(REFUSAL_CUE)
 		return
@@ -503,10 +506,12 @@ func _act_on(top: ScreenHandle, event: ActionEvent) -> void:
 		top.close()
 
 
-# Rule 16: a click acts on `piece` as `confirm` does, on its release (`button`); an Unavailable
-# piece asks for the refusal cue only.
+# Rule 16: a click acts on `piece` as `confirm` does, on its release (`button`); a piece that
+# takes no act does nothing; an Unavailable piece asks for the refusal cue only.
 func _click_on(top: ScreenHandle, piece: KitPiece, button: PointerButton) -> void:
 	_press_frame = _frame_now
+	if not piece.can_act():
+		return
 	if piece.is_unavailable():
 		_ask_cue(REFUSAL_CUE)
 		return

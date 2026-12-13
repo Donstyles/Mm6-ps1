@@ -105,6 +105,12 @@ func piece_kind() -> StringName:
 	return &"piece"
 
 
+## True when `confirm` and a click act on it (rule 16). False only for a piece that just shows words
+## and takes focus, as a list's "nothing here" row (`KitEmptyRow`): the kit then does nothing.
+func can_act() -> bool:
+	return true
+
+
 ## The named neighbour's `piece_id` for `dir`, or empty (rule 12).
 func neighbour(dir: ActionEvent.Dir) -> StringName:
 	match dir:
