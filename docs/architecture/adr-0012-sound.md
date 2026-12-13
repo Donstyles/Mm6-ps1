@@ -785,7 +785,9 @@ The spike's report gives the pros and cons of 1 and 2.
 | Loading takes at Boot (142 definitions, small WAVs) | not measured | the first story measures it |
 
 Total guessed under the 0.5 ms proposal. Memory: every take is held from Boot; the GDD's open
-question on how many recordings may be held is ADR-0013's.
+question on how many recordings may be held is ADR-0013's. Its Decision 12 answers: the held takes
+stay within 64 MB of the 2,048 MB ceiling. Its Decision 13's 50 ms is the game's share only;
+end-to-end latency stays this record's (Validation 24).
 
 ## Migration Plan
 
@@ -855,10 +857,13 @@ not targeted yet and stay unmeasured.
 24. **Latency (AC-29a), this record's method.** At 60 fps, a harness in `tools/sound/` asks for a
     click and flashes the screen white in one frame, 50 times; a camera at 240 frames a second or
     more by the speaker; count frames from flash to waveform. Cross-check with
-    `get_output_latency()` plus `get_time_to_next_mix()` logged at each request.
+    `get_output_latency()` plus `get_time_to_next_mix()` logged at each request, and with the
+    benchmark's `audio_output_latency_ms` (ADR-0013 Decision 13).
 25. **Mute in background and Mono**, by ear.
 26. **Idle pool.** CPU of 47 idle buses against none, on the real driver, with a profiler finer
     than 10 ms.
+27. **Takes' memory.** The takes held from Boot total at most 64 MB, summed by the first story
+    that loads them (ADR-0013 Decision 12). Not yet measured.
 
 ## Related
 
@@ -892,3 +897,5 @@ Written 2026-12-12; not yet reviewed.
 Technical director, 2026-12-13: CONCERNS (B1 to B6, A1 to A13). Revised the same day; all
 nineteen addressed. Confirming look, 2026-12-13: APPROVE; advisories N1 to N6 and the size cuts
 folded in the same day.
+
+2026-12-13: budget taken from ADR-0013: held takes within 64 MB (Decision 12); its 50 ms the game's share, end-to-end latency this record's (Decision 13) (Performance Implications; Validation 24, 27).

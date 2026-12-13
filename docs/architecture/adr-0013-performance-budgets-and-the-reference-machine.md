@@ -491,7 +491,7 @@ ms is the game's share**: at 60 it is 3 frames, the press waiting for the next F
 beginning and showing in that frame (1), the frame reaching the screen (1, with vsync and double
 buffering: from memory, not verified). The display's and the system's own latency, and a
 compositor's extra frame on a windowed game, are outside it; **end-to-end latency is ADR-0012
-Validation 23's camera test**. At 30 the game's share is about 100 ms, which this record accepts at
+Validation 24's camera test**. At 30 the game's share is about 100 ms, which this record accepts at
 the floor. The share holds by ADR-0009 (events read at the next F2), ADR-0004 (F2 before W1, F6 in the
 same frame), Hero actions rule 7 (an act begins in the press's frame), ADR-0011 (the HUD draws in
 that F6) and ADR-0012 (a sound asked in F6 starts that frame); an integration test checks it. The
@@ -745,7 +745,7 @@ On a real machine (one run, nothing pressed):
 | ADR-0002 | Its acceptance story sets `gl_compatibility` (the benchmark's precondition); Decision 5's shares (48 / 16 / 96, 40 spare) and shrinking order; the draw-call and primitive ceilings as blocking counts; its rollback order run with this benchmark if S1 fails |
 | ADR-0003 | A save of at most 2 MB in at most 500 ms on the class, never inside a play frame; if refused, information, measured by the save story |
 | ADR-0011 | Opening a screen: a named case, its opening frame at most 33.3 ms, recorded by S6 |
-| ADR-0012 | Takes within 64 MB; Validation 23 reads `audio_output_latency_ms` and owns end-to-end latency |
+| ADR-0012 | Takes within 64 MB; Validation 24 reads `audio_output_latency_ms` and owns end-to-end latency |
 | ADR-0014 | Answered: row 15, 0.5 ms; 24 animated, 16 with patch and skirt; 24 rays in the count; texel reads and shadow-copy skinning in the GPU's 14 ms; `figure_bones_max` 48 kept, the row assuming an average of 33, `anim_far_halve` the first lever |
 | GDD owners | Time criteria wait for the benchmark on the class. Creature behaviour: 24 a place is a content limit. Game flow: `max_world_step` above 0.10 s needs a revision here. Hits: AC-47's 512-ray frame is a named worst frame |
 | Coordinator | Add the `performance` and `platform` block; update `engine.rendering` when `gl_compatibility` is set |

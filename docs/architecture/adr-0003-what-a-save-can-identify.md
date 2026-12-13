@@ -822,6 +822,8 @@ in it changes if that document decides otherwise.
   1.3 MB body (the `var_to_bytes` one, first form) took 16 to 23 ms; it was not timed alone for
   the JSON body. Reading and checking a 1 KB save took under 0.05 ms. No figure for the owner's
   machine; 0.12 s is a visible hitch if an autosave runs at an area crossing (27's to place).
+  Budget (ADR-0013 Decision 6): a save file of at most 2 MB, written in at most 500 ms on the
+  reference class, never inside a play frame (behind Loading's notice or the save screen).
 - **Memory**: The store holds every lasting thing of the whole game as plain data; not measured.
   A file over 64 MiB is refused before it is read. A read holds the old contents, the file, the
   parsed body and the scratch store at once (Decision 12); at the measured 0.93 MB body this is
@@ -908,6 +910,9 @@ fallback is to stop editing a place's placements once a build has been given to 
     record: `remove(id, kind)` (the item stays gone after a save and a load) and
     `set_place(id, kind, place)` (the record is made in that place). Byte identity is claimed for the seed and for unchanged stores, not for a set-aside
     entry's text (Decision 2).
+15. ADR-0013 Decision 6: a real region's save is at most 2 MB and is written in at most 500 ms
+    on the reference class, and no write runs inside a play frame. Not yet measured; the first
+    story that saves measures it.
 
 Measurements, not tests: the kill run (16 kills while writing; every kill left a loadable slot in
 the spike); and Validation Criterion 6 repeated on Windows, once a Windows machine is available.
@@ -924,6 +929,7 @@ the spike); and Validation Criterion 6 repeated on Windows, once a Windows machi
   `design/gdd/party-movement-and-camera.md`, rule 23; `design/gdd/conditions.md`, rule 25;
   `design/gdd/creature-behaviour.md`, rule 40
 - `prototypes/look-test-room/README.md`, findings 28 and 29; `layouts/gorge.tscn`
+- ADR-0013 Decision 6: budgets set by it (the save's size and time); related, not a dependency
 
 ## Review record
 
@@ -1041,3 +1047,5 @@ five advisory findings, all taken as written.
 | 3d, 3e. Forged writers; `write_to` | The store refuses writers it did not make; `write_to(store)` reads only | Key Interfaces; Validation Criterion 14 |
 | 1a to 1c, 2, 4. Wording | A JSON-number type says how it takes an `int`; `set_field` never converts; set-aside text not byte-identical; no draws on `loaded`; the scratch store emits nothing; cell counts emptied; silent frees tell the store nothing | Decisions 2 and 12; Not decided here |
 | CL-1 (closing look). Refusing an id with no record forbade removing or moving a thing never written to | `remove(id, kind)` and `set_place(id, kind, place)`; on no record they make the removal mark or the record of that kind; `clear_field` then does nothing; a wrong kind is refused | Key Interfaces; Validation Criterion 14 |
+
+2026-12-13: budget taken from ADR-0013: 2 MB, written in 500 ms on the reference class, never in a play frame (Performance Implications; Validation Criterion 15; Related).

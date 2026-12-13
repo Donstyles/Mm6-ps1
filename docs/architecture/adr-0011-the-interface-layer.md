@@ -785,6 +785,7 @@ place moves in quarter units, and the scene file also carries the engine's pixel
 | Relayout of 75 nodes on a resize or text-size change | 1.1 to 1.3 ms median, 2.6 ms worst | Measured (spike, llvmpipe, shared cores) |
 | A focus move, way b | 5.1 µs median; hit-test 2.7 µs | Measured (spike, 17 pieces) |
 | HUD per frame | at most 0.5 ms (HUD rule 41) | Not measured; no reference machine |
+| A screen's opening frame | at most 33.3 ms on the reference class, a named worst case (ADR-0013 Decisions 6 and 8); the relayout above is 2.6 ms of it at worst | Not measured; the benchmark's S6 records it |
 | Draw calls | one `_draw` per changed piece a frame | Measured coalescing (P1) |
 | Memory | every screen kept built while the game runs (about a dozen) | Guessed small |
 
@@ -837,6 +838,9 @@ a choice: it stays, and the saved scene holds its new `place_u`. 15. The focus s
 with Narrator or NVDA and with Orca. 16. Dead keys, paste, and Enter or Escape during an input
 method's composition in the hero-name field, on Windows and Linux.
 
+Benchmark, as information: 17. each screen's opening frame takes at most 33.3 ms on the reference
+class (ADR-0013 Decision 6), recorded by its S6. Not yet measured.
+
 ## Related
 
 - Architecture § 4.5, § 6.3, § 6.5, § 6.9, § 13.4, § 13.5, § 19 rows 11, 12 and 19 (answered here).
@@ -845,6 +849,7 @@ method's composition in the hero-name field, on Windows and Linux.
 - GDDs: `interface-foundation.md`, `hud.md`, `combat-presentation-and-feedback.md` (28, 29),
   `heroes-and-party.md` (`hero_name_max`); `design/ux/interaction-patterns.md`, `design/ux/hud.md`,
   `design/accessibility-requirements.md`; art bible Section 7.
+- ADR-0013 Decision 6: budgets set by it (a screen's opening frame); related, not a dependency.
 
 ### Asks of other documents
 
@@ -873,3 +878,5 @@ Written 2026-12-13. Technical director's review the same day: CONCERNS, 4 blocki
 ownership, the HUD handed `ModeRequests`, typing on cover or close, the editor drag), 11 advisory;
 all fixed in d9a2716, with probes P7 and P8. Confirming look: APPROVE; its advisories N1 to N5
 folded in.
+
+2026-12-13: budget taken from ADR-0013: a screen's opening frame at most 33.3 ms on the reference class, a named worst case recorded by S6 (Performance Implications; Validation 17; Related).
