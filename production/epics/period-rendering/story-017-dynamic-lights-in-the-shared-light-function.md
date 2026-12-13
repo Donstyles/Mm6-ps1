@@ -74,7 +74,7 @@ The owner ruled that a torch and the lights of spells and shots must light the w
 **Story Type**: Visual/Feel
 **Required evidence**: retained screenshots (white light, warm light, the hazed floor near and far) in `production/qa/evidence/period-rendering-story-017-dynamic-light/` with `art-director`'s sign-off in its `evidence.md`; `tests/picture/render_dynamic_light_picture.gd` passing under `bash tests/picture/run_picture.sh`.
 
-**Status**: [x] Created and passing: `tests/picture/render_dynamic_light_picture.gd` (16 checks) and the kept view `torch_corridor`; stills in `production/qa/evidence/period-rendering-story-017-dynamic-light/`. `evidence.md` with the `art-director`'s sign-off is NOT written (no agent could reach one).
+**Status**: [x] Created and passing: `tests/picture/render_dynamic_light_picture.gd` (16 checks) and the kept view `torch_corridor`; stills in `production/qa/evidence/period-rendering-story-017-dynamic-light/`. `evidence.md` written with the `art-director`'s SIGNED OFF (2026-12-14).
 
 ---
 
