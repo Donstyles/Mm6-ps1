@@ -7,6 +7,17 @@ Already yours: no hero is ever caught exposed; no front and back rows; fall dama
 
 If you read only three lines, read these: no numbers for health, mana or damage on the screen; a heavy blow makes a hero lose the act they were winding up; no hands and no weapon are drawn at the bottom of the screen.
 
+## One thing only you can do: say yes to the technical plan
+
+The technical plan is written as seventeen records (how a frame runs, how the systems talk, input, sound, collision, saving and so on). On 2026-12-13 they were checked against all thirteen design documents: each of the 270 technical needs of the design has a written answer, nothing is missing, and the records fit together. (`docs/architecture/architecture-review-2026-12-13.md`)
+
+The project's rule is that a record only counts as accepted when you say so yourself. The technical director would not take "you have free reign" as that word, so none is accepted yet. (`docs/architecture/acceptance-decision-2026-12-13.md`)
+
+- **Fourteen are ready.** Reply "accept the fourteen" and they are marked accepted. You do not need to read them. (ADR-0004 to ADR-0015, ADR-0017, ADR-0018)
+- **Three wait for something real.** The record for how the picture is drawn waits for two things: you look at one real creature in the game's look (its warning move, its shadow, a spell's light, a hit) and do not turn it down; and one run on a real graphics card, which yours can do with a small program you start once. The records for how places are made and what a save holds follow it. (ADR-0002, then ADR-0001, then ADR-0003)
+
+Until you answer, design, tests, the creature for you and the build setup go on. What waits is the building of the game proper.
+
 ## Waiting for your answer
 
 - Shadow softness: three choices sent; the middle one is in use, an edge about a hand wide (24 cm).
