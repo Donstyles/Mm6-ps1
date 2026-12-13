@@ -95,7 +95,7 @@ Written 2026-12-14 by the producer (`/create-stories`, `workflow: full`, `story_
 | 007 | [Six announcements in one burst, in the order they happened](story-007-announcements-in-the-order-they-happened.md) | Integration | M | Complete | 006 | ADR-0006, ADR-0010 |
 | 008 | [Wading, deep water's edge, and no landing on deep water](story-008-wading-and-deep-water.md) | Integration | M | Ready (starts after WQ 028) | 006 | ADR-0010, ADR-0001 |
 | 009 | [Creatures pressed through; barring creatures walls; a creature's top no landing](story-009-creatures-are-pressed-through.md) | Integration | M | Complete | 007 | ADR-0010, ADR-0018 |
-| 010 | [Riding movers; pushed aside or the mover reported blocked](story-010-riding-movers.md) | Integration | M | Ready (starts after WQ 022) | 006 | ADR-0010, ADR-0004 |
+| 010 | [Riding movers; pushed aside or the mover reported blocked](story-010-riding-movers.md) | Integration | M | Complete | 006 | ADR-0010, ADR-0004 |
 | 011 | [Safe ground, the three returns, and `place_at`](story-011-safe-ground-returns-and-placing.md) | Integration | L | Ready | 007, 008 | ADR-0010, ADR-0008, ADR-0017 |
 | 012 | [`PartyViewKeeper`'s eye pose: smoothing, bob, dip, the view line](story-012-eye-pose-bob-dip-and-smoothing.md) | Logic | M | Complete | 001, 002 | ADR-0017, ADR-0015 |
 | 013 | [Borrowing through a lease and the eased return](story-013-borrowing-and-the-eased-return.md) | Logic | M | Complete | 012 | ADR-0017, ADR-0004, ADR-0006 |

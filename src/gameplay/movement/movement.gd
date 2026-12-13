@@ -1,6 +1,6 @@
 ## Movement, the module (ADR-0018 Decision 1: the module class as glue over one store and pure
 ## rules). Implements `design/gdd/party-movement-and-camera.md` rules 1, 2, 4, 5, 9 to 12, 14, 22
-## and 24 (party movement stories 005 to 007 and 009): its `w4_bodies` step walks the party's
+## and 24, and rule 16's riding (party movement stories 005 to 007, 009 and 010): its `w4_bodies` step walks the party's
 ## cylinder through `CylinderWalker` once a frame of `world_step` (ADR-0010 Decision 3), holds it
 ## while the level in force is not Running (ADR-0004), and announces what happened along the move in
 ## one burst after its state is final (ADR-0006; ADR-0010 Decision 3 step 5). Every figure comes
@@ -9,7 +9,10 @@
 ## every step, held or not (rules 9 and 19; story 012b). Creatures (rule 14; story 009): the flat
 ## motion is clipped against other bodies before the walker's pieces (ADR-0010 Decisions 3 and 8); a
 ## creature walked into for `shove_delay` joins `clip_move`'s `ignore` list and is pressed through
-## at `shove_factor`; a creature `BarringView` marks is never ignored.
+## at `shove_factor`; a creature `BarringView` marks is never ignored. Movers (rule 16; story 010):
+## the walker carries, pushes and reports blocks (ADR-0010 Decision 6 step 2); Movement walks on a
+## mover as on still ground, reads the carry out of the world's loss and the footfalls, and logs one
+## fault per part that carries the party faster than `platform_speed_max`.
 ## Not thread-safe: stepped on the main thread only.
 ##
 ## Example:
@@ -103,6 +106,12 @@ var _touched: Array[BearerId] = []
 var _near: Array[BearerId] = []
 var _shape: BodyShape = BodyShape.new()
 var _probe: GroundHit = GroundHit.new()
+# Rule 16 (story 010): the ridden part's motion this step, the carry it makes at the feet (m, zero
+# off a mover or when the part did not move), and the parts already faulted for going faster than
+# `platform_speed_max` (one fault each).
+var _motion: PartMotion = PartMotion.new()
+var _carry: Vector3 = Vector3.ZERO
+var _too_fast: Dictionary[StringName, bool] = {}
 # The ground kinds the party cannot stand on (the `cannot_stand` rows), and the walkable floor's
 # least normal y.
 var _cannot_stand: Dictionary[StringName, bool] = {}
@@ -200,13 +209,15 @@ func step(clocks: ClockView) -> void:
 			body.where == CylinderWalker.Where.IN_AIR, walk_speed, dt, _knobs)
 	var pushed: Vector3 = MovementFormulas.push_step(_state.push, dt, _knobs.push_decay_time)
 	var handed: Vector3 = _state.walk
-	if body.where == CylinderWalker.Where.ON_GROUND:
+	if body.where == CylinderWalker.Where.ON_GROUND or body.where == CylinderWalker.Where.ON_MOVER:
 		handed = MovementFormulas.along_ground(handed, body.ground.normal)
 	if dt > 0.0:
 		handed += pushed / dt
 	var from: Vector3 = body.feet
 	var was: CylinderWalker.Where = body.where
 	var was_carried: bool = was == CylinderWalker.Where.IN_AIR and body.fall_speed <= 0.0
+	var carried_before: Vector3 = body.carried if was == CylinderWalker.Where.IN_AIR else Vector3.ZERO
+	_read_ride(dt)
 	var through: Vector3 = handed
 	if dt > 0.0:
 		if move == Vector2.ZERO:
@@ -216,12 +227,12 @@ func step(clocks: ClockView) -> void:
 	_walk_events.clear()
 	_walker.step(body, through, dt, WorldQuery.MASK_BODY, _walk_events)
 	_notes_before_walk = _note_kinds.size()
-	_count_footfalls(from, was, dt)
+	_count_footfalls(from, was, dt, handed)
 	if _walked(WalkEvent.Kind.STUCK):
 		_return_stuck()
 	elif dt > 0.0:
 		_state.moved = (body.feet - from) / dt
-		_keep_what_the_world_let(was, was_carried, handed)
+		_keep_what_the_world_let(was, was_carried, handed, carried_before, dt)
 	_look_step(clocks)
 	_feel_the_move()
 	_set_eyes(dt, _look.rate != Vector2.ZERO or _look.distance != Vector2.ZERO)
@@ -348,13 +359,18 @@ func _add_note(kind: _Note, cause: StringName, creature: BearerId) -> void:
 
 
 # Formula 7 over this move: the ground walked is the feet's motion while On ground (a slope's along
-# its face); in the air there is none. A step that began On ground and left it walked from `from`
+# its face), or On a mover the feet's motion less the part's carry (rule 16: walking on a mover is
+# walking; being carried is not); in the air there is none. A step that began On a mover and left
+# it walked the lesser of its motion less the carry and its flat walk over `dt` (the part does not
+# hold `last_ground`); its footfalls are on the part's ground. A step with a part blocked made no
+# walk (world queries story 022 lead ruling 1). A step that began On ground and left it walked from `from`
 # to its last ground (`last_ground`), its footfalls on the ground it left and heard before
 # LEFT_GROUND. A step that lands sets `step_phase` to 0.5; the ground walked after a landing in the
 # same step is not counted (under half a `step_length` at any speed and step Game flow allows). A
 # step On ground that walked under `STANDING_SPEED_MAX` is standing: `step_phase` is 0.5. The
 # ground walked over `dt` is formula 7's `ground_speed` (0 in the air or standing), the bob's scale.
-func _count_footfalls(from: Vector3, was: CylinderWalker.Where, dt: float) -> void:
+func _count_footfalls(from: Vector3, was: CylinderWalker.Where, dt: float,
+		handed: Vector3) -> void:
 	var body: WalkerState = _state.body
 	_footfalls = 0
 	_ground_speed = 0.0
@@ -369,14 +385,21 @@ func _count_footfalls(from: Vector3, was: CylinderWalker.Where, dt: float) -> vo
 		elif kind == WalkEvent.Kind.LANDED:
 			landed_here = true
 			_footfall_at = mini(_footfall_at, index)
-	if was == CylinderWalker.Where.ON_GROUND:
+	if was == CylinderWalker.Where.ON_GROUND or was == CylinderWalker.Where.ON_MOVER:
+		var on_mover: bool = was == CylinderWalker.Where.ON_MOVER
+		var start: Vector3 = from + _carry
 		var ground: float = 0.0
-		if left_at >= 0:
-			if not landed_here:
+		if _walked(WalkEvent.Kind.BLOCKED_PART):
+			_footfall_kind = body.ground.ground_kind
+		elif left_at >= 0:
+			if not landed_here and on_mover:
+				ground = minf((body.feet - start).length(),
+						Vector2(handed.x, handed.z).length() * dt)
+			elif not landed_here:
 				ground = minf((body.last_ground - from).length(), (body.feet - from).length())
 			_footfall_kind = _walk_events[left_at].ground_kind
 		else:
-			ground = (body.feet - from).length()
+			ground = (body.feet - start).length()
 			_footfall_kind = body.ground.ground_kind
 			if dt > 0.0 and ground < STANDING_SPEED_MAX * dt:
 				_state.step_phase = 0.5
@@ -430,21 +453,52 @@ func _look_step(clocks: ClockView) -> void:
 	_state.pitch = facing_now.y
 
 
+# Rule 16 (story 010), before the walker's step: the carry the ridden part makes at the feet this
+# step (`now * before.inverse() * feet`, as the walker carries them), zero off a mover or when the
+# part did not move. A part whose carry at the feet over `dt` is faster than `platform_speed_max`
+# still carries the party; the first time, one fault names it (ADR-0010 Decision 6).
+func _read_ride(dt: float) -> void:
+	_carry = Vector3.ZERO
+	var body: WalkerState = _state.body
+	if body.where != CylinderWalker.Where.ON_MOVER or body.part_under == &"":
+		return
+	if not _registry.part_motion(body.part_under, _motion) or not _motion.moved:
+		return
+	_carry = _motion.now * (_motion.before.affine_inverse() * body.feet) - body.feet
+	if dt <= 0.0 or _carry.length() / dt <= _knobs.platform_speed_max \
+			or _too_fast.has(body.part_under):
+		return
+	_too_fast[body.part_under] = true
+	_logger.fault(_TAG, "part %s carries the party at %.2f m/s, over platform_speed_max %.2f"
+			% [body.part_under, _carry.length() / dt, _knobs.platform_speed_max])
+
+
 # Rule 6's "never sticks" (AC-14): on the ground or in the air, the part of the eased walk that
 # the world took away (a wall met) is dropped, so turning away from a wall moves at once. The
 # world's loss is the flat velocity handed less the flat velocity made; only the walk's part along
 # that loss is dropped (a push into a wall never turns the walk). Sliding replaces the motion, and
 # so does a carry in the air (a foot on a lip, a creature's top: ADR-0010 Decision 4), which keeps
 # the body In the air with no fall speed; no loss is read in a step that began or ended carried
-# (`was_carried`: In the air with no fall speed at the step's start).
+# (`was_carried`: In the air with no fall speed at the step's start). Rule 16 (story 010): the
+# made velocity holds a mover's share, which the world did not take from the walk: the ridden
+# part's carry over `dt` On a mover, the `carried` speed (`carried_before`) In the air. No loss is
+# read in a step whose mover share is split in time (one that left a mover for the air, or landed
+# with a carried speed), nor in one with a part blocked (its walk was not made).
 func _keep_what_the_world_let(was: CylinderWalker.Where, was_carried: bool,
-		handed: Vector3) -> void:
+		handed: Vector3, carried_before: Vector3, dt: float) -> void:
 	var now: CylinderWalker.Where = _state.body.where
 	if was == CylinderWalker.Where.SLIDING or now == CylinderWalker.Where.SLIDING:
 		return
 	if was_carried or (now == CylinderWalker.Where.IN_AIR and _state.body.fall_speed <= 0.0):
 		return
-	var made: Vector3 = Vector3(_state.moved.x, 0.0, _state.moved.z)
+	if _walked(WalkEvent.Kind.BLOCKED_PART):
+		return
+	if was == CylinderWalker.Where.ON_MOVER and now == CylinderWalker.Where.IN_AIR:
+		return
+	if carried_before != Vector3.ZERO and now != CylinderWalker.Where.IN_AIR:
+		return
+	var made: Vector3 = Vector3(_state.moved.x, 0.0, _state.moved.z) - _carry / dt \
+			- Vector3(carried_before.x, 0.0, carried_before.z)
 	var lost: Vector3 = Vector3(handed.x, 0.0, handed.z) - made
 	if lost.length() < LOST_SPEED_MIN:
 		return

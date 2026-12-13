@@ -2,6 +2,9 @@
 ## GDD's Tuning Knobs, built in memory), a `ClockView` written by hand a frame at a time, a
 ## `ScriptedInputActions`, a `FakePartyStats` answering `party_walk_speed`, a real `MoverRegistry`
 ## and a recording log. `frame(dt)` is one frame: the clocks, `read_input`, then Movement's step.
+## Parts (story 010): `add_part` enters a part in the registry and the fake (a box kept at the
+## part's origin; the fake's boxes do not turn), and `frame_moving` plays the parts' owner first in
+## the frame (ADR-0010 Decision 6 step 1), `settle` its step 4.
 class_name MovementRig
 extends RefCounted
 
@@ -37,7 +40,13 @@ var knobs: MovementKnobs
 ## The roster's barring mark Movement reads (story 009); marks nothing until a test marks.
 var barring: FakeBarringView = FakeBarringView.new()
 
+## The parts' owner's `PartMover` (story 010), taken on the first `add_part`.
+var mover: PartMover
+
 var _writer: ClockWriter
+# Each part's box relative to its transform's origin, and the server bodies made for the parts.
+var _part_boxes: Dictionary[StringName, AABB] = {}
+var _part_bodies: Array[RID] = []
 
 
 ## A rig over `place`, the party standing at `feet` facing `yaw`, walking at `walk_speed`;
@@ -63,6 +72,45 @@ func add_creature(number: int, feet: Vector3, radius: float, height: float) -> B
 	var creature: BearerId = BearerId.for_creature(number)
 	registry.set_body(creature, feet, radius, height)
 	return creature
+
+
+## Enters part `part_id` (story 010): a server body in the registry at `xform` and the fake's box
+## `local` placed at `xform`'s origin, standing on it reads `ground_kind`.
+func add_part(part_id: StringName, local: AABB, xform: Transform3D,
+		ground_kind: StringName = MovementTestPlace.STONE) -> void:
+	if mover == null:
+		mover = registry.take_part_mover()
+	var body: RID = PhysicsServer3D.body_create()
+	_part_bodies.append(body)
+	registry.registrar().add_part(part_id, body, xform)
+	_part_boxes[part_id] = local
+	world.add_part(part_id, AABB(local.position + xform.origin, local.size), ground_kind)
+
+
+## Moves part `part_id` to `xform` through the `PartMover`, its fake box with it.
+func place_part(part_id: StringName, xform: Transform3D) -> void:
+	mover.move_part(part_id, xform)
+	var local: AABB = _part_boxes[part_id]
+	world.move_part(part_id, AABB(local.position + xform.origin, local.size))
+
+
+## One running frame of `dt` whose parts' owner first moves each part in `moves` (part id to its
+## transform now), then Input's step and Movement's (ADR-0004's `w4_bodies` order).
+func frame_moving(dt: float, moves: Dictionary) -> void:
+	_writer.write(dt, dt, dt, 1.0, ClockView.Level.RUNNING, true)
+	for part_id: StringName in moves:
+		place_part(part_id, moves[part_id])
+	input.read_input(clocks)
+	movement.step(clocks)
+
+
+## The parts' owner settling after Movement (ADR-0010 Decision 6 step 4): a part reported blocked
+## goes back to its frame-start transform. True when it was reported.
+func settle(part_id: StringName) -> bool:
+	if not mover.take_blocked(part_id):
+		return false
+	place_part(part_id, mover.frame_start_xform(part_id))
+	return true
 
 
 ## One frame: the clocks at `dt` world seconds with `level` in force, Input's step, Movement's.
@@ -95,3 +143,6 @@ func faults() -> int:
 ## Ends the rig (ADR-0005 Decision 10).
 func teardown() -> void:
 	movement.teardown()
+	for body: RID in _part_bodies:
+		PhysicsServer3D.free_rid(body)
+	_part_bodies.clear()
