@@ -253,8 +253,9 @@ reader linked by mirror.
   `ui_*` action, `_gui_input` or Tab walk acts; the text field's keys aside (Decision 9).
 - **The mirror**: `Focus` is handed a `ReaderState` (App's reads
   `get_tree().is_accessibility_enabled()`; tests fake it). While on, `Focus` calls
-  `piece.grab_focus(true)` (hidden engine focus) after each move, and on the flag's false-to-true
-  edge, read by `sync_reader()` at the start of each kit step. While off, pieces take no engine focus
+  `piece.grab_focus(true)` (hidden engine focus) after each move, and in `sync_reader()` at the start
+  of each kit step when the flag has just turned on or the engine's focus owner is not our piece
+  (as after the field's `release_focus()`). `Focus` is the only one that mirrors. While off, pieces take no engine focus
   (`FOCUS_ACCESSIBILITY`, spike Q4). A reader moving engine focus itself is not followed; the next
   move mirrors over it. No reader action callables are registered, so a reader cannot press a piece
   (accessibility Limitation 4); adding them would be a connection outside App's wiring, for ADR-0006.
@@ -325,6 +326,9 @@ kit owns the queue and the one Notice screen, which draws both kinds.
   its queue's head. A kit notice asked while a Game flow notice is on top or pending is refused in
   its `RequestAnswer` and stays queued. The kit asks again at the first step whose top is not a
   Notice. A ticket drops only by the cap, another refusal, or a close from outside.
+- **A notice takes no answer in the frame it is first shown**: in that frame's step the kit passes
+  no act to it, whether it is the kit's or Game flow's, so an Enter pressed to keep a name cannot
+  answer a notice not yet seen; the first press that can is read in a later frame.
 - App's start-up failure screen (ADR-0007 Decision 8) is not a Notice.
 
 **The message line** (rule 25) is a model, `MessageLine`: `post(key, args)` from a step or an answer,
@@ -417,14 +421,15 @@ check. A menu reader is out of scope at the Standard tier (Limitation 4); the pi
     `delete_text(get_selection_from_column(), get_selection_to_column())` when `has_selection()`,
     else `delete_text(caret_column - 1, caret_column)` past the first column (P7).
   - **The field never acts on `confirm` or `back` itself; the kit closes it when Input delivers the
-    action**: it reads `text`, keeps or restores, calls `unedit()`, `release_focus()` (or mirrors
-    back to the field's piece) and `end_text_entry()`. A click elsewhere keeps a valid draft, then
-    acts (rule 39). Enter or Escape during a composition is a real-machine check (Validation 16).
+    action**: `KitField.end_typing(KEEP)` on `confirm`, `(DROP)` on `back`, then `end_text_entry()`.
+    `end_typing` holds the one order: `cancel_ime()`; read `text`; KEEP keeps a valid draft (else as
+    DROP), DROP restores the kept words, HOLD leaves the draft as typed; `unedit()`;
+    `release_focus()`. It never grabs focus: `Focus` re-mirrors at its next `sync_reader()` or move.
+    A click elsewhere is KEEP, then acts (rule 39). Enter or Escape during a composition is a real-machine check (Validation 16).
   - **Covered or closed while typing** (a Notice, a higher mode, Loading, a close from outside): in
-    that frame's `step_interface`, at step 2, the kit cancels the composition (`cancel_ime()`), calls
-    `unedit()`, restores the draft per rule 39 (closed: dropped; covered, which rule 39 does not name:
-    the draft stays, not yet kept), releases or re-mirrors focus, and calls `end_text_entry()`
-    exactly once. On uncover, typing waits for `confirm` or a click. P7: after this, a key reached
+    that frame's `step_interface`, at step 2, the kit calls `end_typing(DROP)` when closed (rule 39)
+    or `end_typing(HOLD)` when covered (rule 39 does not name it: the draft stays, not yet kept),
+    then `end_text_entry()` exactly once. On uncover, typing waits for `confirm` or a click. P7: after this, a key reached
     nothing.
   - The kit reads the draft each step: strips characters the faces cannot draw (refusal cue), trims
     ends on keep, checks empty and length; paste passes the same check. Nothing goes to Input.
@@ -515,7 +520,7 @@ var reason: String
 # src/ui/kit/focus.gd: the one focus
 class_name Focus extends RefCounted
 func _init(reader: ReaderState) -> void
-## Start of each kit step: mirrors on the reader flag's false-to-true edge.
+## Start of each kit step: mirrors when the reader flag turned on or the engine focus is not ours.
 func sync_reader() -> void
 func push_layer(root: KitPiece, first: KitPiece) -> void
 func pop_layer(root: KitPiece) -> void
@@ -553,8 +558,10 @@ func place(state: PointerState, over_field: bool) -> void  ## kit step: pixel, s
 @tool
 class_name KitField extends KitPiece
 func begin_typing() -> void                    ## after begin_text_entry(): edit()
-## cancel_ime, unedit, keep or restore, release or mirror; the kit then calls end_text_entry().
-func end_typing(keep: bool) -> void
+enum End { KEEP = 0, DROP = 1, HOLD = 2 }
+## The one order (Decision 9): cancel_ime, read text, keep/restore/hold, unedit, release_focus.
+## Never grab_focus; the kit then calls end_text_entry().
+func end_typing(how: KitField.End) -> void
 func draft() -> String
 func kept() -> String
 func delete_back() -> void                     ## the pad's delete, by delete_text
@@ -619,7 +626,9 @@ func showing(out: Array[StringName]) -> void  ## the HUD draws them (its rule 29
 # src/ui/kit/kit_layers.gd: read-only view for the HUD
 @abstract class_name KitLayers extends RefCounted
 @abstract func top_form() -> int              ## -1 none, else ScreenDef.Form; a notice is PANEL
-@abstract func base_mode() -> StringName       ## from the kit's recorded top_changed
+## TopState.base_mode_id of the last recorded top_changed; &"" before the first (frame 1's F0),
+## which no reader sees, as Hud.present first runs in frame 1's F6.
+@abstract func base_mode() -> StringName
 
 # src/ui/kit/kit.gd
 class_name Kit extends KitPiece
@@ -649,7 +658,8 @@ func setup(parts: KitParts, layers: KitLayers, messages: MessageLine, stats: Par
     logger: Log) -> void
 func present(clocks: ClockView) -> void            # step, f6_present, after Kit.present
 func _on_language_changed() -> void                # records
-# and one recorder per "HUD R" row of ADR-0006's catalogue, named _on_<signal>
+# and one recorder per "HUD R" row of ADR-0006's catalogue, named _on_<signal>; not top_changed,
+# which only the kit records (the HUD reads KitLayers)
 func teardown() -> void
 
 # Test doubles (ADR-0005's table of narrow bases): FixedWindowSize.new(px: Vector2i) with
@@ -744,7 +754,7 @@ place moves in quarter units, and the scene file also carries the engine's pixel
 | TR-ui-001 | interface-foundation 1 | D1: world display layer (ADR-0002 D8) under one native interface layer, neither drawn into the other |
 | TR-ui-002 | 2, 3, F1, F2 | D2: `UiFormulas.ui_scale` unrounded, canvas by formula 2 (`canvas_h` 360 to 480), edges rounded each on its own |
 | TR-ui-003 | 4, F3 | D2, D3: `UiUnits.sheet_frame` and `edge_frame`; pieces anchor to them by `KitPiece.Anchor` |
-| TR-ui-004 | 5 | D2 rule 6: `Window.min_size` 1280x720; below it formula 1 continues and `below_comfort()` |
+| TR-ui-004 | 5 | D2 rule 6: `Window.min_size` the smaller of `min_window` and the usable rect; below `min_window` formula 1 continues and `below_comfort()` |
 | TR-ui-005 | 6-10 | D3: every piece a `KitPiece` subclass with rule 7's looks; Unavailable keeps place and focus (D4); target size checked on `describe()` (Validation 9); plates as nine-slices, no band |
 | TR-ui-006 | 11-15, F4 | D4: one `Focus` over silenced engine focus; formula 4; pointer by D5; repair by rule 15 |
 | TR-ui-007 | 16, 17 | D5, D6: `confirm` on press, click on release, one act a frame; every act reachable by `navigate` and `confirm` |
@@ -799,7 +809,9 @@ Unit tests on the project's runner, headless:
    refused; the queue cap; `post` from a handler is a fault; a kit notice is left with
    `leave(&"notice", kit_asker)`; a Game flow notice (a `TopState` with `notice_kind`) is drawn and
    answered with `choose`; displaced, the kit notice stays at the head and is asked again once the
-   top is free; refused under a Game flow notice, it stays queued.
+   top is free; refused under a Game flow notice, it stays queued; a `confirm` read in the frame a
+   Game flow notice first shows does not reach `ModeChoices.choose`, and the same act a frame later
+   does.
 6. HUD: fakes' signals, `present`, `describe` equal to the expected list; ADR-0006's purity check;
    `Hud.setup` takes no command base.
 7. Mirror: with a fake `ReaderState` on, after each `move_to` the engine focus owner is that piece,
@@ -836,18 +848,15 @@ method's composition in the hero-name field, on Windows and Linux.
 
 ### Asks of other documents
 
-- **ADR-0004**: met by Decision 9's "Two askers of Notice" and `TopState.notice_kind` and `choices`
-  (5736357). Still open: add `Kit.present` first in `f6_present` (before the HUD) to Decision 2's
-  table, and name `Kit.step_interface` as the kit's step after `read_input`.
-- **ADR-0005**: met by `setup_<base>` and the narrow-bases row for `WindowSize` and `KitLayers`
-  (85c7312). Still open: `ReaderState` (`FakeReaderState`) and `HeroPicks` (`RecordingHeroPicks`) in
-  that table; `ModeAsker`s for screen owners handed to the kit with each `define`; `Kit` built at
-  stage 10 before `Hud`.
-- **ADR-0006**: the kit records `asker_told` (R, not D: it holds no `Deferrer`); rows for
-  `Text.language_changed`, kit R and HUD R; the `.connect(` exemption for the kit's folder can go; the
-  kit and HUD announce nothing.
-- **ADR-0007**: `ui_look.json` as the kit's schema; `Notices.post` as here (from a drain, never a
-  handler).
+- **ADR-0004**: met (5736357 the Notice rule; 0d426b9 `Kit.step_interface` after `read_input` and
+  `Kit.present` first in `f6_present`; 8667468 `TopState.base_mode_id`).
+- **ADR-0005**: met (85c7312 `setup_<base>`, `WindowSize`, `KitLayers`; a1bc5bc `ReaderState` and
+  `HeroPicks` with their doubles, the kit built before the HUD, each `ModeAsker` handed with `define`).
+- **ADR-0006**: met (eef1ab1: kit R on `asker_told`; kit R and HUD R on `Text.language_changed`; the
+  `.connect(` exemption removed; the kit and HUD announce nothing). The HUD does not record
+  `top_changed` (it reads `KitLayers`); its R on that row can go.
+- **ADR-0007**: open: `ui_look.json` as the kit's schema; `Notices.post` as here (from a drain, never
+  a handler).
 - **ADR-0009**: none open. Its Decision 2's key list, switch timing and the pad's `delete` are the
   same as Decision 9 here.
 - **Architecture document**: § 6.3 as Decision 1 lists; § 6.9's Controls row (`FOCUS_ACCESSIBILITY`
@@ -862,4 +871,5 @@ method's composition in the hero-name field, on Windows and Linux.
 
 Written 2026-12-13. Technical director's review the same day: CONCERNS, 4 blocking (Notice
 ownership, the HUD handed `ModeRequests`, typing on cover or close, the editor drag), 11 advisory;
-all fixed in this revision, with probes P7 and P8. Not yet confirmed.
+all fixed in d9a2716, with probes P7 and P8. Confirming look: APPROVE; its advisories N1 to N5
+folded in.
