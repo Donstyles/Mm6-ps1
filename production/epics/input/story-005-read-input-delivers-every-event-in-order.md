@@ -1,7 +1,7 @@
 # Story 005: read_input delivers a press and a release in one frame, every wheel notch, and same-frame presses in arrival order
 
 > **Epic**: Input and bindings
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (`src/input/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -35,7 +35,7 @@ Once a frame, first in `f2_input`, `read_input` drains the buffer under the live
 
 *From ADR-0009 Validation 2 and Input AC-19, AC-34, AC-35:*
 
-- [ ] **GIVEN** the real `InputSystem` with `FakeInputHost`, defaults, Exploring, and a `ClockWriter` setting the interface clock, **WHEN** one batch holds a press and release of a bound key, then a batch holds five wheel notches down, then a batch holds a key echo, then batches hold `quick_spell` then `attack` presses (and the reverse), **THEN** the first frame gives PRESSED then RELEASED with one stamp, orders 0 and 1, and `is_down` false after; the wheel gives `hero_next` pressed and released five times in order; the echo gives no press; and same-frame presses come out in arrival order.
+- [x] **GIVEN** the real `InputSystem` with `FakeInputHost`, defaults, Exploring, and a `ClockWriter` setting the interface clock, **WHEN** one batch holds a press and release of a bound key, then a batch holds five wheel notches down, then a batch holds a key echo, then batches hold `quick_spell` then `attack` presses (and the reverse), **THEN** the first frame gives PRESSED then RELEASED with one stamp, orders 0 and 1, and `is_down` false after; the wheel gives `hero_next` pressed and released five times in order; the echo gives no press; and same-frame presses come out in arrival order.
 
 ---
 
@@ -71,7 +71,7 @@ Once a frame, first in `f2_input`, `read_input` drains the buffer under the live
 **Story Type**: Logic
 **Required evidence**: `tests/unit/input/input_read_events_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -79,3 +79,9 @@ Once a frame, first in `f2_input`, `read_input` drains the buffer under the live
 
 - Depends on: `production/epics/input/story-002-input-data-is-checked-at-load.md`, `production/epics/input/story-004-input-reader-buffers-every-event.md`
 - Unlocks: `production/epics/input/story-006-saved-binding-rows-are-applied.md` and every later input story
+
+## Implementation Notes (as built, 2026-12-13)
+
+- Built: `InputActions` (`@abstract`), `ActionEvent`, `InputSystem` (button and held actions in Exploring from key, mouse, wheel and pad button events), `Bindings` (defaults, lookup, `bound`), `InputHost`, `EngineInputHost`, `FakeInputHost`, out records `LookValue`, `PointerState`, `RebindResult`, `CaptureState` (data only). Tests: `tests/unit/input/input_read_events_test.gd`, factory `tests/support/factories/input_defs.gd` (defaults of eleven actions, in memory).
+- Stubs until their stories: `move`, `look`, `scroll`, `active_device`, `pointer`, `capture_state`, `any_meaningful_input`; the live context is fixed at exploring (story 009); `order` counts every event of the frame. `pad_can_vibrate` is unverified (no engine query). Tests were written with the code and not watched failing first.
+

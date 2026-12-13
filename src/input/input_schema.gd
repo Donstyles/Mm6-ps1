@@ -57,6 +57,40 @@ func _init() -> void:
 	extra_rows_file(&"input_options", 1, true, &"settings_options")
 
 
+## The spec of the player's bindings file, built after stage 2 from the loaded `actions`
+## (ADR-0009 Decision 11): rows keyed by `action`, `device` and `slot`, each field refusing its row.
+## `version` is ADR-0015's. The file's name and place belong to the options module.
+static func saved_bindings_spec(actions: Array[ActionDef], version: int) -> FileSpec:
+	var ids: Array[StringName] = []
+	var shapes: Dictionary = {}
+	for def: ActionDef in actions:
+		ids.append(def.id)
+		shapes[def.id] = def.shape
+	var texts: Array[Variant] = []
+	for text: StringName in InputCode.all_texts():
+		texts.append(String(text))
+	var rows: RowSpec = RowSpec.new()
+	rows.keyed_by([&"action", &"device", &"slot"])
+	rows.word(&"action", ids)
+	rows.word(&"device", [&"keys", &"pad"])
+	rows.whole(&"slot", 1, 2)
+	rows.list_of(&"inputs", RowSpec.new().one_of(&"input", texts), 0, 4)
+	rows.check_row(func(row: Dictionary, out: CheckSink) -> void:
+		var device: InputCode.DeviceKind = InputCode.DeviceKind.PAD if row["device"] == &"pad" else InputCode.DeviceKind.KEYS_MOUSE
+		var fault: String = slot_fault(shapes[row["action"]], ActionDef.codes_of(row["inputs"]), device)
+		if fault != "":
+			out.refuse_row("%s.inputs" % row["action"], fault, row["inputs"]))
+	var schema: Schema = Schema.new(&"input")
+	return schema.table_file(&"input_bindings", version, false, rows, _keep_row)
+
+
+# The record of a saved row: the checked row. Rows are read from the file's rows, not records.
+static func _keep_row(row: Dictionary) -> SavedRow:
+	var record: SavedRow = SavedRow.new()
+	record.row = row
+	return record
+
+
 func _knob(knobs: RowSpec, key: StringName, lo: float, hi: float, meaning: String) -> void:
 	knobs.number(key, lo, hi).on_bad(Bad.CLAMP).means(meaning).owned_by(&"ADR-0009")
 

@@ -1,7 +1,7 @@
 # Story 007: The wiring module records its calls, and the static wire check fails every planted fault
 
 > **Epic**: Events, the Deferrer and the wiring
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform; `src/app/`)
 > **Type**: Integration
 > **Estimate**: L
@@ -36,7 +36,7 @@ The engine checks a handler's arity and types only when a signal is emitted (P1g
 
 *From ADR-0006 Decision 10 rules 1 to 3:*
 
-- [ ] **GIVEN** `Wiring` with `wired_with` and a test fixture module set (under `tests/fixtures/wiring/`, outside `src/`) holding one correct wire and one planted fault of each kind (a `CONNECT_ONE_SHOT` flag, a handler on a signal not declared on the parameter's base, a handler with one parameter too few, a handler typed on an unrelated class, an inner-class argument, a different enum), **WHEN** the static check runs over the fixture wires, **THEN** the correct wire passes and each planted fault is reported once, naming the wire method, signal and handler; and run over every `wire_<module>` the real `Wiring` has so far, called by the test with the modules' real classes or their fakes, it reports nothing.
+- [x] **GIVEN** `Wiring` with `wired_with` and a test fixture module set (under `tests/fixtures/wiring/`, outside `src/`) holding one correct wire and one planted fault of each kind (a `CONNECT_ONE_SHOT` flag, a handler on a signal not declared on the parameter's base, a handler with one parameter too few, a handler typed on an unrelated class, an inner-class argument, a different enum), **WHEN** the static check runs over the fixture wires, **THEN** the correct wire passes and each planted fault is reported once, naming the wire method, signal and handler; and run over every `wire_<module>` the real `Wiring` has so far, called by the test with the modules' real classes or their fakes, it reports nothing.
 
 ---
 
@@ -78,7 +78,7 @@ The engine checks a handler's arity and types only when a signal is emitted (P1g
 **Story Type**: Integration
 **Required evidence**: `tests/integration/app/app_wiring_test.gd` (the static check cases), must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -86,3 +86,12 @@ The engine checks a handler's arity and types only when a signal is emitted (P1g
 
 - Depends on: `production/epics/events-and-wiring/story-005-wiring-catalogue-matches-the-appendix.md`, `production/epics/boot-and-composition-root/story-010-boot-stages-2-to-6-in-order.md`
 - Unlocks: `production/epics/events-and-wiring/story-008-wires-match-the-catalogue-in-order.md`, `production/epics/boot-and-composition-root/story-011-boot-ends-on-title.md` (stage 11)
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `src/app/wiring.gd` (`Wiring`: `wired_with`, protected `_record`; no real `wire_<module>` yet) and field `Services.wiring` (null; Boot story 011 builds it at stage 11; not wired into BootStages here).
+- `tests/support/wire_check.gd` (`WireCheck.check(wiring, method)`, `wire_methods(script)`): flags, signal not on the parameter's class, handler not on the script, arity, type, global-class and enum checks, an untyped or native-class parameter. Seeded by P7; adds the enum case (P9).
+- Fixtures: `tests/fixtures/wiring/` (`WireFix*` classes; four correct wires and six planted faults: one-shot flag, signal not on the base, one parameter too few, unrelated class, inner-class argument, different enum). The real-Wiring case iterates zero wire methods today; `test_every_real_wire_method_has_arguments_here` makes a new wire method fail until the test has arguments for it.
+- Test-first: the suite did not load before the classes existed. The flags check was disabled once and two tests failed. The other checks were not individually mutated.

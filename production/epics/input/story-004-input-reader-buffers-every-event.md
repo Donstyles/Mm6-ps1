@@ -1,7 +1,7 @@
 # Story 004: InputReader buffers every event, marks it handled, and hands frame k exactly the events pushed in frame k
 
 > **Epic**: Input and bindings
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (`src/input/`)
 > **Type**: Integration
 > **Estimate**: M
@@ -36,7 +36,7 @@
 
 *From ADR-0009 Validation 14:*
 
-- [ ] **GIVEN** a stepped loop (`run_frames`) with `InputReader` and `InputSystem`, **WHEN** events and a focus note are pushed with `push_event` and `push_focus` in frame k and nothing in frame k + 1, **THEN** frame k's `read_input` receives them all in arrival order with frame k's stamp, frame k + 1 receives none, the buffer is empty after each `take`, and every event `_input` received was marked handled.
+- [x] **GIVEN** a stepped loop (`run_frames`) with `InputReader` and `InputSystem`, **WHEN** events and a focus note are pushed with `push_event` and `push_focus` in frame k and nothing in frame k + 1, **THEN** frame k's `read_input` receives them all in arrival order with frame k's stamp, frame k + 1 receives none, the buffer is empty after each `take`, and every event `_input` received was marked handled.
 
 ---
 
@@ -72,7 +72,7 @@
 **Story Type**: Integration
 **Required evidence**: `tests/integration/input/input_reader_frames_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -86,3 +86,7 @@
 ## Implementation Notes (partial, 2026-12-13)
 
 - Built and tested (`tests/unit/input/input_reader_test.gd`): `RawBatch`, `InputReader` (`setup`, `push_event`, `push_focus`, `take`, `_input` marking handled, focus notifications). Left unticked: the acceptance criterion's frame half (frame k's `read_input` with stamps through `InputSystem`) needs `InputSystem`, `ActionEvent` and `InputActions` (story 005) and the frame loop's `f2_input` hook. `set_key_passthrough` is story 026's.
+
+## Implementation Notes (as built, 2026-12-13)
+
+- Frame half done: `tests/integration/input/input_reader_frames_test.gd` runs `FrameLoop.run_frames` with `InputSystem.read_input` as the `f2_input` step; frame k gets its events in arrival order with its stamp, frame k + 1 none, the buffer is empty after `take`, `_input` marks handled. The focus note is observed as `focus_lost` and `focus_regained` signals (arrival order); held buttons are not yet cancelled on focus loss (story 020). Written with the code, so not watched failing first.

@@ -1,7 +1,7 @@
 # Story 011: A mode change is announced in rule 20's order, each announcement once
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -35,7 +35,7 @@ Input, the kit, Sound and the settings notice all learn of a mode change only fr
 
 *From GDD AC-22 and ADR-0006 Validations 2, 3 and 5 for Game flow:*
 
-- [ ] **GIVEN** a recording listener on `mode_changed`, `level_changed` and `top_changed` and Exploring on top, **WHEN** Pause is entered on `open_system_menu`'s request, **THEN** the listener receives, in order and once each, `mode_changed` (ENTERED, Pause), `level_changed(STOPPED)` and `top_changed` (Pause, context Menu, reasons ["asked by the player"], `base_mode_id` Exploring); `is_announcing()` is true inside each handler and false before and after; and a `request` made from inside a handler is refused with one fault and changes nothing.
+- [x] **GIVEN** a recording listener on `mode_changed`, `level_changed` and `top_changed` and Exploring on top, **WHEN** Pause is entered on `open_system_menu`'s request, **THEN** the listener receives, in order and once each, `mode_changed` (ENTERED, Pause), `level_changed(STOPPED)` and `top_changed` (Pause, context Menu, reasons ["asked by the player"], `base_mode_id` Exploring); `is_announcing()` is true inside each handler and false before and after; and a `request` made from inside a handler is refused with one fault and changes nothing.
 
 ---
 
@@ -73,7 +73,7 @@ Input, the kit, Sound and the settings notice all learn of a mode change only fr
 **Story Type**: Logic
 **Required evidence**: `tests/unit/flow/flow_announcement_order_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -81,3 +81,12 @@ Input, the kit, Sound and the settings notice all learn of a mode change only fr
 
 - Depends on: `production/epics/frame-loop-and-modes/story-007-game-flow-applies-requests-next-frame.md`
 - Unlocks: `production/epics/frame-loop-and-modes/story-013-launch-leaves-boot-for-title-or-loading.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `GameFlow.apply_pending` now builds a `ModeChange` and `TopState` per change (reason by key: `asked by the player`, `asked by its owner`, `by itself`; `plates_wanted` not yet set), makes the state final, then emits `mode_changed`, `level_changed` (only if changed) and `top_changed` as one burst with `_announcing` set around it. Every command (`request`, `request_loading`, `slow`, and the unbuilt stubs through their fault) is refused with one fault while announcing.
+- `_on_system_menu_pressed()` defers `_ask_pause_for_player`; story 034 wires it to Input. The test sets the Deferrer's phase to `f2_input` first (F7 refuses deferring).
+- Test-first: 3 of 4 tests failed before the code (no handler); the refusal test was seen to fail with the guard disabled. The launch test passed at once because Boot's entry was already applied (written to pin the by-itself reason, not seen failing).
+- `closed` of a base replacement is filled, but `closed_from_outside` tells are story 021's.

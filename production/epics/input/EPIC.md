@@ -68,9 +68,9 @@ None. The manifest marks nothing in this module Blocked.
 | 001 | [Every input has one code and one text form, and its device kind comes from the event's class](story-001-input-codes-and-device-from-class.md) | Logic | Ready | ADR-0009 |
 | 002 | [Input's three data files are checked at load, and bad defaults refuse the actions file](story-002-input-data-is-checked-at-load.md) | Logic | Ready | ADR-0009, ADR-0007, ADR-0015 |
 | 003 | [The shipped input files load clean and give every action exactly its default inputs](story-003-shipped-input-data-matches-the-tables.md) | Integration | Ready | ADR-0009, ADR-0007 |
-| 004 | [InputReader buffers every event, marks it handled, and hands frame k exactly the events pushed in frame k](story-004-input-reader-buffers-every-event.md) | Integration | Ready | ADR-0009, ADR-0005, ADR-0004 |
-| 005 | [read_input delivers a press and a release in one frame, every wheel notch, and same-frame presses in arrival order](story-005-read-input-delivers-every-event-in-order.md) | Logic | Ready | ADR-0009, ADR-0004 |
-| 006 | [The player's saved binding rows are checked and applied at construction; a bad row is dropped and the rest kept](story-006-saved-binding-rows-are-applied.md) | Logic | Ready | ADR-0009, ADR-0015, ADR-0007 |
+| 004 | [InputReader buffers every event, marks it handled, and hands frame k exactly the events pushed in frame k](story-004-input-reader-buffers-every-event.md) | Integration | In Review | ADR-0009, ADR-0005, ADR-0004 |
+| 005 | [read_input delivers a press and a release in one frame, every wheel notch, and same-frame presses in arrival order](story-005-read-input-delivers-every-event-in-order.md) | Logic | In Review | ADR-0009, ADR-0004 |
+| 006 | [The player's saved binding rows are checked and applied at construction; a bad row is dropped and the rest kept](story-006-saved-binding-rows-are-applied.md) | Logic | In Review | ADR-0009, ADR-0015, ADR-0007 |
 | 007 | [ScriptedInputActions publishes scripted events and signals only at the next read_input](story-007-scripted-input-actions-for-readers.md) | Logic | Ready | ADR-0009, ADR-0004 |
 | 008 | [An action with two inputs held reports one press at the first and one release at the last](story-008-two-inputs-one-press.md) | Logic | Ready | ADR-0009 |
 | 009 | [The live context follows Game flow's top at the next input step, and a held action is cancelled and waits on a change](story-009-contexts-and-rule-17-cancel.md) | Logic | Ready | ADR-0009, ADR-0004 |

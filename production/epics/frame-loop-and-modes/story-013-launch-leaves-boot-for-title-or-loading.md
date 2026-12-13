@@ -1,7 +1,7 @@
 # Story 013: The launch announces Boot on frame 1 and leaves it for Title, or for Loading with the launch tasks
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Integration
 > **Estimate**: M
@@ -35,7 +35,7 @@ This is what Boot story 011 calls as App's last statement: `GameFlow.start(&"boo
 
 *From ADR-0004 Validation 13 and Validation 5e:*
 
-- [ ] **GIVEN** Game flow in a `FrameLoop` driven by hand and a listener on `top_changed`, **WHEN** `start(&"boot", [task_a, task_b], &"exploring")` is called with no Title row and frames of 1/60 run, **THEN** frame 1 announces Boot with reasons ["by itself"] and `base_mode_id` Boot (the listener's first `top_changed`), frame 1's world and stage steps are 0 and its interface step 1/60, Loading is on top in frame 2, the two tasks run in order, and Exploring is on top with "by itself" after the last; **AND WHEN** the same start is made with a Title row in the rows, **THEN** Title is on top in frame 2 and no task's `begin` was called.
+- [x] **GIVEN** Game flow in a `FrameLoop` driven by hand and a listener on `top_changed`, **WHEN** `start(&"boot", [task_a, task_b], &"exploring")` is called with no Title row and frames of 1/60 run, **THEN** frame 1 announces Boot with reasons ["by itself"] and `base_mode_id` Boot (the listener's first `top_changed`), frame 1's world and stage steps are 0 and its interface step 1/60, Loading is on top in frame 2, the two tasks run in order, and Exploring is on top with "by itself" after the last; **AND WHEN** the same start is made with a Title row in the rows, **THEN** Title is on top in frame 2 and no task's `begin` was called.
 
 ---
 
@@ -75,7 +75,7 @@ This is what Boot story 011 calls as App's last statement: `GameFlow.start(&"boo
 **Story Type**: Integration
 **Required evidence**: `tests/integration/flow/flow_launch_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -83,3 +83,11 @@ This is what Boot story 011 calls as App's last statement: `GameFlow.start(&"boo
 
 - Depends on: `production/epics/frame-loop-and-modes/story-010-milestone-one-mode-rows.md`, `production/epics/frame-loop-and-modes/story-011-announcements-in-rule-20-order.md`, `production/epics/frame-loop-and-modes/story-012-loading-runs-one-slice-a-frame.md`
 - Unlocks: `production/epics/boot-and-composition-root/story-011-boot-ends-on-title.md`, `production/epics/frame-loop-and-modes/story-014-closing-begins-in-any-mode.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `start` sets a done flag; `apply_pending` applies the accepted change, then, if Boot is on top and nothing is pending, `_leave_boot` asks for Title (a row exists) or Loading with the launch tasks (no leave tasks), by itself; applied next frame. `start` emits nothing.
+- Test-first: the Title and Loading cases failed before the code (Boot stayed on top). The frame-1 step test and the start-emits-nothing test passed at once (the formulas and `start` already did it).
+- Boot story 011 is not wired here.

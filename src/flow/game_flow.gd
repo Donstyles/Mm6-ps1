@@ -15,6 +15,13 @@ const WHY_LOWER: StringName = &"lower priority"
 const WHY_SAME: StringName = &"same priority, asked later"
 const WHY_UNKNOWN: StringName = &"unknown mode"
 
+## Rule 11a's reasons the top is there, by key.
+const REASON_PLAYER: StringName = &"asked by the player"
+const REASON_OWNER: StringName = &"asked by its owner"
+const REASON_ITSELF: StringName = &"by itself"
+## Refused because Game flow is announcing (ADR-0006 Decision 6).
+const WHY_ANNOUNCING: StringName = &"announcing"
+
 ## A numerical guard for comparing times (ADR-0004 Decision 5), not a design value.
 const TIME_EPSILON: float = 1e-6
 
@@ -33,6 +40,10 @@ class _Change:
 	var row: ModeRow
 	var asker: ModeAsker
 	var priority: int = 0
+	var reason: StringName = &""
+	var leave_tasks: Array[LoadingTask] = []
+	var tasks: Array[LoadingTask] = []
+	var then_mode: StringName = &""
 
 
 ## One live slow request.
@@ -71,6 +82,17 @@ var _level: ClockView.Level = ClockView.Level.STOPPED
 var _top: TopState = TopState.new()
 var _launch_tasks: Array[LoadingTask] = []
 var _then_mode: StringName = &""
+var _start_done: bool = false
+var _announcing: bool = false
+# Loading's run: leave tasks then tasks as one list, where `tasks` start, the current index, and
+# whether the current task has begun and the run has asked for its mode.
+var _run: Array[LoadingTask] = []
+var _run_tasks_start: int = 0
+var _run_index: int = 0
+var _run_begun: bool = false
+var _run_asked: bool = false
+var _run_then_mode: StringName = &""
+var _last_progress_time: float = 0.0
 
 
 ## Builds Game flow over sealed rows and knobs. `writer` is the only `ClockWriter`; `clocks` is
@@ -93,10 +115,11 @@ func _init(modes: Array[ModeRow], tuning: FlowTuning, writer: ClockWriter, clock
 func start(boot_mode: StringName, launch_tasks: Array[LoadingTask], then_mode: StringName) -> void:
 	_launch_tasks = launch_tasks
 	_then_mode = then_mode
+	_start_done = true
 	if not _rows.has(boot_mode):
 		_logger.fault(&"game_flow", "start: unknown mode '%s'" % boot_mode)
 		return
-	_accept(_rows[boot_mode], _own_asker)
+	_accept(_rows[boot_mode], _own_asker, REASON_ITSELF)
 
 
 ## The adapter App hands to the frame loop.
@@ -109,14 +132,39 @@ func level_in_force() -> ClockView.Level:
 	return _level
 
 
-## False: announcing is story 011.
+## True while the three announcements of one change are being emitted.
 func is_announcing() -> bool:
-	return false
+	return _announcing
 
 
 ## Asks to enter `mode_id` (rule 8). Answered now against this frame's stack; a yes is applied
 ## by `apply_pending` in the next frame's F0.
 func request(mode_id: StringName, asker: ModeAsker) -> RequestAnswer:
+	return _request(mode_id, asker, REASON_OWNER)
+
+
+## Asks for Loading (rule 18). The run is `leave_tasks` then `tasks`, one task at a time, one
+## slice a frame; after the last Game flow asks for `then_mode`. Answered as for `request`.
+func request_loading(leave_tasks: Array[LoadingTask], tasks: Array[LoadingTask],
+		then_mode_id: StringName, asker: ModeAsker) -> RequestAnswer:
+	return _request_loading(leave_tasks, tasks, then_mode_id, asker, REASON_OWNER)
+
+
+func _request_loading(leave_tasks: Array[LoadingTask], tasks: Array[LoadingTask],
+		then_mode_id: StringName, asker: ModeAsker, reason: StringName) -> RequestAnswer:
+	var answer: RequestAnswer = _request(&"loading", asker, reason)
+	if answer.answer == RequestAnswer.Answer.YES:
+		_accepted.leave_tasks = leave_tasks
+		_accepted.tasks = tasks
+		_accepted.then_mode = then_mode_id
+	return answer
+
+
+# Rule 8 with the reason the mode will be on top for.
+func _request(mode_id: StringName, asker: ModeAsker, reason: StringName) -> RequestAnswer:
+	if _announcing:
+		_logger.fault(&"game_flow", "request '%s' refused: Game flow is announcing" % mode_id)
+		return _no(WHY_ANNOUNCING)
 	if not _rows.has(mode_id):
 		return _no(WHY_UNKNOWN)
 	var row: ModeRow = _rows[mode_id]
@@ -128,14 +176,8 @@ func request(mode_id: StringName, asker: ModeAsker) -> RequestAnswer:
 		return _no(WHY_NOT_FROM)
 	if _accepted != null:
 		return _no(WHY_LOWER if row.priority < _accepted.priority else WHY_SAME)
-	_accept(row, asker)
+	_accept(row, asker, reason)
 	return RequestAnswer.new()
-
-
-## Not built yet: story 012.
-func request_loading(_leave_tasks: Array[LoadingTask], _tasks: Array[LoadingTask],
-		_then_mode_id: StringName, _asker: ModeAsker) -> RequestAnswer:
-	return _not_built(&"request_loading")
 
 
 ## Not built yet: story 022.
@@ -157,6 +199,9 @@ func next_phase(_mode_id: StringName, _asker: ModeAsker) -> RequestAnswer:
 ## `slow_max_duration`) counted on the interface clock from now. Story 017 adds the rest of
 ## rule 7's cases.
 func slow(speed: float, duration: float) -> void:
+	if _announcing:
+		_logger.fault(&"game_flow", "slow refused: Game flow is announcing")
+		return
 	var made: _Slow = _Slow.new()
 	made.speed = clampf(speed, 0.0, 1.0)
 	made.duration = minf(duration, _tuning.slow_max_duration)
@@ -171,8 +216,24 @@ func top() -> TopState:
 
 ## First step of `f0_modes`: applies the one change accepted last frame.
 func apply_pending(_clocks_now: ClockView) -> void:
-	if _accepted == null:
+	if _accepted != null:
+		_apply_accepted()
+	if _start_done and not _stack.is_empty() and _stack[_stack.size() - 1].row.mode_id == &"boot" \
+			and _accepted == null:
+		_leave_boot()
+
+
+# Decision 4, Launch (step 1e): Boot is left for Title when a Title row exists, else for Loading
+# with the launch tasks and no leave tasks, then the launch's `then_mode`. Applied next frame.
+func _leave_boot() -> void:
+	if _rows.has(&"title"):
+		_request(&"title", _own_asker, REASON_ITSELF)
 		return
+	var none: Array[LoadingTask] = []
+	_request_loading(none, _launch_tasks, _then_mode, _own_asker, REASON_ITSELF)
+
+
+func _apply_accepted() -> void:
 	var change: _Change = _accepted
 	_accepted = null
 	var entry: _Entry = _Entry.new()
@@ -180,16 +241,79 @@ func apply_pending(_clocks_now: ClockView) -> void:
 	entry.owner = change.asker
 	if not change.row.phases.is_empty():
 		entry.phase = change.row.phases[0]
+	var announced: ModeChange = ModeChange.new()
+	announced.mode_entered = change.row.mode_id
 	if change.row.kind == ModeRow.Kind.BASE:
+		if _stack.is_empty():
+			announced.kind = ModeChange.Kind.ENTERED
+		else:
+			announced.kind = ModeChange.Kind.BASE_REPLACED
+			announced.mode_left = _stack[_stack.size() - 1].row.mode_id
+			for i: int in range(_stack.size() - 1, 0, -1):
+				announced.closed.append(_stack[i].row.mode_id)
 		_stack.clear()
+	else:
+		announced.kind = ModeChange.Kind.ENTERED
 	_stack.append(entry)
+	if change.row.mode_id == &"loading":
+		_begin_run(change)
+	var level_before: ClockView.Level = _level
 	_level = _level_of_stack()
 	_top = _make_top()
+	_top.reasons = [change.reason] as Array[StringName]
+	_announce(announced, level_before != _level)
 
 
-## Second step of `f0_modes`: Loading's slice (story 012).
-func step_loading(_clocks_now: ClockView) -> void:
-	pass
+# Rule 20: one burst, the state final before it. Handlers may not ask for anything meanwhile.
+func _announce(announced: ModeChange, level_changed_now: bool) -> void:
+	_announcing = true
+	mode_changed.emit(announced)
+	if level_changed_now:
+		level_changed.emit(_level)
+	top_changed.emit(_top)
+	_announcing = false
+
+
+## Game flow's handler for the player's `open_system_menu`: defers a named method that asks for
+## Pause, since a handler never asks itself (ADR-0006 Decision 5). Story 034 wires it to Input.
+func _on_system_menu_pressed() -> void:
+	_deferrer.defer(_ask_pause_for_player)
+
+
+# The deferred answer: Pause, for the player's sake, owned by Game flow.
+func _ask_pause_for_player() -> void:
+	_request(&"pause", _own_asker, REASON_PLAYER)
+
+
+## Second step of `f0_modes`: while Loading is the base mode, the current task does one slice
+## (rule 18). A task that becomes current is begun, then sliced in the same frame; after the last
+## `DONE`, or at once for a run with no tasks, Game flow asks for the run's `then_mode`.
+func step_loading(clocks_now: ClockView) -> void:
+	if _stack.is_empty() or _stack[0].row.mode_id != &"loading" or _run_asked:
+		return
+	if _run_index >= _run.size():
+		_end_run()
+		return
+	var task: LoadingTask = _run[_run_index]
+	if not _run_begun:
+		task.begin()
+		_run_begun = true
+	var status: LoadingTask.Status = task.run_slice(clocks_now)
+	if status == LoadingTask.Status.PROGRESSED or status == LoadingTask.Status.DONE:
+		_last_progress_time = clocks_now.interface_time()
+	if status == LoadingTask.Status.DONE:
+		_run_index += 1
+		_run_begun = false
+		if _run_index >= _run.size():
+			_end_run()
+
+
+# Every task is done: asks for the mode Loading ends into, once.
+func _end_run() -> void:
+	_run_asked = true
+	var answer: RequestAnswer = _request(_run_then_mode, _own_asker, REASON_ITSELF)
+	if answer.answer != RequestAnswer.Answer.YES:
+		_logger.fault(&"game_flow", "Loading could not end into '%s': %s" % [_run_then_mode, answer.why])
 
 
 ## Step of `f4_stage`: Defeat's Watching count (story 025).
@@ -226,10 +350,11 @@ func _live_speed(now: float) -> float:
 	return speed
 
 
-func _accept(row: ModeRow, asker: ModeAsker) -> void:
+func _accept(row: ModeRow, asker: ModeAsker, reason: StringName) -> void:
 	_accepted = _Change.new()
 	_accepted.row = row
 	_accepted.asker = asker
+	_accepted.reason = reason
 	_accepted.priority = row.priority
 
 
@@ -296,3 +421,16 @@ func _make_top() -> TopState:
 	else:
 		top_now.context = entry.row.phase_contexts[entry.row.phases.find(entry.phase)]
 	return top_now
+
+
+# Sets up Loading's run from the change that entered it: leave tasks, then tasks, as one list.
+func _begin_run(change: _Change) -> void:
+	_run.clear()
+	_run.append_array(change.leave_tasks)
+	_run_tasks_start = change.leave_tasks.size()
+	_run.append_array(change.tasks)
+	_run_then_mode = change.then_mode
+	_run_index = 0
+	_run_begun = false
+	_run_asked = false
+	_last_progress_time = _clocks.interface_time()

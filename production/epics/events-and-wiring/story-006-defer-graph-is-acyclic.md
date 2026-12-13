@@ -1,7 +1,7 @@
 # Story 006: The defer graph is acyclic but for the one exempt self-edge on asker_told
 
 > **Epic**: Events, the Deferrer and the wiring
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform; `src/app/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -34,7 +34,7 @@ What bounds a drain is not the cap but the shape of the defer graph: if no answe
 
 *From ADR-0006 Validation 9(e):*
 
-- [ ] **GIVEN** `WiringCatalogue`'s `ROWS` and `DEFER_GRAPH`, **WHEN** `app_defer_graph_test.gd` builds the signal graph and searches it for cycles, **THEN** the real catalogue has no cycle but `asker_told -> asker_told`, which is skipped by name only, the longest chain is reported (3 today); and a test copy of the tables with one planted edge `mark_lost -> hero_down` and one planted self-edge `top_changed -> top_changed` each fails, naming the signals of the cycle.
+- [x] **GIVEN** `WiringCatalogue`'s `ROWS` and `DEFER_GRAPH`, **WHEN** `app_defer_graph_test.gd` builds the signal graph and searches it for cycles, **THEN** the real catalogue has no cycle but `asker_told -> asker_told`, which is skipped by name only, the longest chain is reported (3 today); and a test copy of the tables with one planted edge `mark_lost -> hero_down` and one planted self-edge `top_changed -> top_changed` each fails, naming the signals of the cycle.
 
 ---
 
@@ -72,7 +72,7 @@ What bounds a drain is not the cap but the shape of the defer graph: if no answe
 **Story Type**: Logic
 **Required evidence**: `tests/unit/app/app_defer_graph_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -80,3 +80,10 @@ What bounds a drain is not the cap but the shape of the defer graph: if no answe
 
 - Depends on: `production/epics/events-and-wiring/story-005-wiring-catalogue-matches-the-appendix.md`
 - Unlocks: `production/epics/events-and-wiring/story-013-re-ask-chain-ends-by-priority.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `WiringCatalogue.defer_cycle(graph)` (first cycle found, first signal repeated last, else empty) and `longest_defer_chain(graph)` (signals on the longest path; 3 today), static and pure over their argument so the test passes planted copies. The exempt edge is `asker_told -> asker_told`, skipped by name only. The check takes the defer block alone (the (listener, heard) lines are the D edges); the D-listener membership is story 005's `test_table_every_defer_line_names_a_d_listener_of_the_signal_it_hears`.
+- Test-first: the suite failed to load before the functions existed; planted `mark_lost -> hero_down` and `top_changed -> top_changed` are found, the real graph is clean.

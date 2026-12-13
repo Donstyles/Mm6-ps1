@@ -1,7 +1,7 @@
 # Story 012: Loading runs its tasks one at a time, one slice a frame, and ends after the last
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -35,7 +35,7 @@ Loading never blocks a frame on a whole place: each task does a bounded slice in
 
 *From ADR-0004 Validation 6 (first part) and GDD AC-20 (no tasks):*
 
-- [ ] **GIVEN** Exploring and two `RecordingLoadingTask`s that return PROGRESSED once then DONE, **WHEN** Loading is asked for with them and then Exploring, **THEN** Loading is on top next frame, in that frame task 1 gets `begin` then one `run_slice`, each later frame exactly one `run_slice` of the current task runs, task 2's `begin` comes the frame after task 1's DONE, `begin` runs once per task, and Exploring is on top the frame after task 2's DONE; **AND GIVEN** Loading asked for with no tasks, **THEN** Loading ends on the next frame.
+- [x] **GIVEN** Exploring and two `RecordingLoadingTask`s that return PROGRESSED once then DONE, **WHEN** Loading is asked for with them and then Exploring, **THEN** Loading is on top next frame, in that frame task 1 gets `begin` then one `run_slice`, each later frame exactly one `run_slice` of the current task runs, task 2's `begin` comes the frame after task 1's DONE, `begin` runs once per task, and Exploring is on top the frame after task 2's DONE; **AND GIVEN** Loading asked for with no tasks, **THEN** Loading ends on the next frame.
 
 ---
 
@@ -73,7 +73,7 @@ Loading never blocks a frame on a whole place: each task does a bounded slice in
 **Story Type**: Logic
 **Required evidence**: `tests/unit/flow/flow_loading_slices_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -81,3 +81,11 @@ Loading never blocks a frame on a whole place: each task does a bounded slice in
 
 - Depends on: `production/epics/frame-loop-and-modes/story-007-game-flow-applies-requests-next-frame.md`
 - Unlocks: `production/epics/frame-loop-and-modes/story-013-launch-leaves-boot-for-title-or-loading.md`, `production/epics/frame-loop-and-modes/story-014-closing-begins-in-any-mode.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `request_loading` accepts as `request(&"loading")` does and carries the lists on the accepted change; `apply_pending` sets up the run (leave tasks then tasks, the index where `tasks` start); `step_loading` begins the current task once, runs one slice, sets `_last_progress_time` on PROGRESSED or DONE, and asks for `then_mode` (reason by itself) in the F0 of the last DONE, or of Loading's entry with no tasks.
+- A plain `request(&"loading")` carries no run and ends with one fault (no mode to end into); real callers use `request_loading`.
+- Test-first: all three tests failed before the code was written. Not built: stall, failure, abandon (028 to 030), the `pending()` check (027).

@@ -17,5 +17,7 @@ var clock_view: ClockView
 var clock_writer: ClockWriter
 ## Chance streams by name.
 var chance: ChanceStreams
+## Every connection in the game; built at Boot stage 11 (Boot story 011). Null until then.
+var wiring: Wiring
 ## Every module with `teardown()`, in the order built.
 var built: Array[Object] = []

@@ -33,7 +33,7 @@ func _stop_count(harness: DataHarness) -> int:
 
 func test_good_rows_become_sealed_action_defs() -> void:
 	var harness: DataHarness = _load(ActionDefs.code_rows({"move": {
-		"id": "move", "shape": "pair", "contexts": ["exploring"], "name_key": "input.move.name",
+		"id": "move", "shape": "pair", "contexts": ["exploring"], "name_key": "action.move.name",
 		"essential_keys": true, "essential_pad": true,
 		"keys_1": ["key:W", "key:S", "key:A", "key:D"], "keys_2": ["key:Up", "key:Down", "key:Left", "key:Right"],
 		"pad_1": ["pad:left_stick"], "pad_2": [],
@@ -51,7 +51,7 @@ func test_good_rows_become_sealed_action_defs() -> void:
 	assert_eq(move.keys_1[0], InputCode.key(KEY_W))
 	assert_eq(move.keys_2.size(), 4)
 	assert_eq(move.pad_1, [InputCode.pad_stick(0)] as Array[int])
-	assert_eq(move.name_key, &"input.move.name")
+	assert_eq(move.name_key, &"action.move.name")
 
 
 func test_the_knobs_become_a_sealed_input_tuning() -> void:

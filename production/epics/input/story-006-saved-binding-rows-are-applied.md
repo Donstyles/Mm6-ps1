@@ -1,7 +1,7 @@
 # Story 006: The player's saved binding rows are checked and applied at construction; a bad row is dropped and the rest kept
 
 > **Epic**: Input and bindings
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (`src/input/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -35,7 +35,7 @@ Bindings are the player's options, stored by Settings, never in a save. At Boot 
 
 *From ADR-0009 Validation 7 and Input AC-36 (third clause):*
 
-- [ ] **GIVEN** the real `InputSystem` built with saved rows, **WHEN** the rows include a good change, one naming an action that does not exist, one with an unparsable input, one with slot 3, one that would leave an essential action unbound, and a default the player gave away that a new action needs, **THEN** the good change is in force, each bad row is dropped alone with one log line and its slot keeps its default, the new action is left unbound and marked (one notice owed), and `saved_bindings(out)` returns exactly the slots that differ from the defaults.
+- [x] **GIVEN** the real `InputSystem` built with saved rows, **WHEN** the rows include a good change, one naming an action that does not exist, one with an unparsable input, one with slot 3, one that would leave an essential action unbound, and a default the player gave away that a new action needs, **THEN** the good change is in force, each bad row is dropped alone with one log line and its slot keeps its default, the new action is left unbound and marked (one notice owed), and `saved_bindings(out)` returns exactly the slots that differ from the defaults.
 
 ---
 
@@ -71,7 +71,7 @@ Bindings are the player's options, stored by Settings, never in a save. At Boot 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/input/input_saved_bindings_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -79,3 +79,10 @@ Bindings are the player's options, stored by Settings, never in a save. At Boot 
 
 - Depends on: `production/epics/input/story-005-read-input-delivers-every-event-in-order.md`, `production/epics/settings-and-options/story-005-set-values-read-back-and-reset.md`
 - Unlocks: `production/epics/settings-and-options/story-009-bindings-file-rows-are-checked.md`, `production/epics/boot-and-composition-root/story-010-boot-stages-2-to-6-in-order.md`
+
+## Implementation Notes (as built, 2026-12-13)
+
+- Built: `InputSchema.saved_bindings_spec` (static; the spec is built on a throwaway `Schema`, record is `SavedRow`), `Bindings.apply_saved`, `Bindings.saved_rows`, `InputSystem.saved_bindings`, `notice_owed`, `marked_actions`, `InputOptions.from_options`, `set_options` (stores for the next `read_input`). Test: `tests/unit/input/input_saved_bindings_test.gd`.
+- Choices: `apply_saved` validates every row itself (the catalog's `check_text` checks the file, not rows). A "new action" is one whose default slot a row took while no row touches that slot; a clash with a slot another row changes is no clash, so a saved swap survives any row order; two rows giving one input away keep the first. An emptied slot is a saved row. Returns true when a notice is owed. Not watched failing first.
+- Also: `assets/text/en/input.json` (group `input`; the text loader accepts it, though `Text.GROUPS` and the GDD say `action`) and `tests/integration/input/input_action_names_test.gd` (seen failing with the file moved away).
+

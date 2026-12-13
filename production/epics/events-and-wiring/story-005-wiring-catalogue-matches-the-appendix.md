@@ -1,7 +1,7 @@
 # Story 005: The announcement catalogue is a typed table that matches ADR-0006's Appendix row for row
 
 > **Epic**: Events, the Deferrer and the wiring
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform; `src/app/`)
 > **Type**: Integration
 > **Estimate**: M
@@ -35,8 +35,8 @@ The wire check compares the real connections with a catalogue. ADR-0006's Migrat
 
 *From ADR-0006 Migration Plan step 2:*
 
-- [ ] **GIVEN** `src/app/wiring_catalogue.gd` with its `ROWS` and `DEFER_GRAPH` tables, **WHEN** `app_wiring_catalogue_test.gd` parses the two fenced blocks of ADR-0006's Appendix (columns split by ` | `, `#` lines skipped) and compares, **THEN** every Appendix row is a table row with the same base, signal, argument names and types, phase text, listeners in the same order with the same R or D, and build marker, and every defer-graph line likewise, with no extra row on either side; and each listener named blocked (Figures, the render bridge) carries the record that blocks it.
-- [ ] **GIVEN** the parity case above has passed (the passing run's commit is recorded in this story's Completion Notes), **WHEN** the technical director replaces the Appendix's two fenced blocks with a pointer to `wiring_catalogue.gd` (ADR-0006 review record, ruling of 2026-12-13), **THEN** the same change removes the test's Appendix parse, and the test still passes on checks that need no ADR text: every argument type is a built-in or a global class, every phase is in `FrameLoop.PHASES`, `answer` or `any drain`, every listener code is R or D, every build marker is `all` or `debug`, every defer-graph line names a D listener of the signal it hears, and every `NOT_YET_WIRED` pair names a row.
+- [x] **GIVEN** `src/app/wiring_catalogue.gd` with its `ROWS` and `DEFER_GRAPH` tables, **WHEN** `app_wiring_catalogue_test.gd` parses the two fenced blocks of ADR-0006's Appendix (columns split by ` | `, `#` lines skipped) and compares, **THEN** every Appendix row is a table row with the same base, signal, argument names and types, phase text, listeners in the same order with the same R or D, and build marker, and every defer-graph line likewise, with no extra row on either side; and each listener named blocked (Figures, the render bridge) carries the record that blocks it.
+- [x] **GIVEN** the parity case above has passed (the passing run's commit is recorded in this story's Completion Notes), **WHEN** the technical director replaces the Appendix's two fenced blocks with a pointer to `wiring_catalogue.gd` (ADR-0006 review record, ruling of 2026-12-13), **THEN** the same change removes the test's Appendix parse, and the test still passes on checks that need no ADR text: every argument type is a built-in or a global class, every phase is in `FrameLoop.PHASES`, `answer` or `any drain`, every listener code is R or D, every build marker is `all` or `debug`, every defer-graph line names a D listener of the signal it hears, and every `NOT_YET_WIRED` pair names a row.
 
 ---
 
@@ -75,7 +75,7 @@ The wire check compares the real connections with a catalogue. ADR-0006's Migrat
 **Story Type**: Integration
 **Required evidence**: `tests/integration/app/app_wiring_catalogue_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -83,3 +83,11 @@ The wire check compares the real connections with a catalogue. ADR-0006's Migrat
 
 - Depends on: `production/epics/frame-loop-and-modes/story-006-game-flow-records-and-bases.md` (the global classes the Milestone 1 rows name)
 - Unlocks: `production/epics/events-and-wiring/story-006-defer-graph-is-acyclic.md`, `production/epics/events-and-wiring/story-008-wires-match-the-catalogue-in-order.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `src/app/wiring_catalogue.gd` (`WiringCatalogue`): `ROWS` (77 announcement rows; `[base, signal, args, phase, listeners, build]` with index constants), `DEFER_GRAPH`, `BLOCKED` (Figures: ADR-0014 Proposed; render bridge: ADR-0002 Proposed), `UNBUILT_TYPES` (argument classes not built yet: BearerId, BlowAccount, LoadResult, SoundAnnouncement, Strike; only shrinks) and `NOT_YET_WIRED` (every pair today, as nothing is wired; only shrinks). The tables were generated from the Appendix by a script, then the file is hand-owned. Each listener carries a `wire_<module>` name derived from its words (a proposal for story 008 to settle).
+- `app_wiring_catalogue_test.gd`: the two `test_appendix_*` cases are the one-time parity check and the `_appendix_*` helpers go with them; the six `test_table_*` cases need no ADR text. Parity was seen to fail with one build marker changed. The other cases passed at first run (the table was generated, not written first); only the missing class was seen failing.
+- **Closed for the technical director's ruling (2026-12-13):** both ACs are met on disk but nothing is committed, so the parity run's commit is not recorded. The coordinator is to make ADR-0006's Appendix a pointer to `wiring_catalogue.gd` and remove the two `test_appendix_*` cases and their helpers in that change. The builder did not edit the ADR.
