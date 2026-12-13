@@ -40,7 +40,7 @@
 #   unsupported layout, with its number.
 
 version: 1
-last_updated: ""
+last_updated: "2026-12-13"
 
 # ─── STATE OWNERSHIP ─────────────────────────────────────────────────────────
 # Who is the authoritative owner of each piece of shared game state.
@@ -53,7 +53,663 @@ last_updated: ""
 # interface: how other systems access this state (read-only property, method call,
 #   signal, shared resource, etc.) — this is the contract other ADRs depend on.
 
-state_ownership: []
+state_ownership:
+  - state: baked_place_data
+    status: active
+    owner_system: place-bake
+    adr: docs/architecture/adr-0001-how-places-are-made.md
+    interface: "Files under assets/baked/<name>/ written only by tools/bake_place.gd: PlaceManifest (sun_direction, shadow_keep, shade_light, haze, rooms, openings, cells, nav_classes, fall_out_height, parts, id_list, placements), PlaceCell, CellChunk, PlacePart; read by World structure through PlaceFiles"
+    write_access: bake-only
+    referenced_by:
+      - docs/architecture/adr-0001-how-places-are-made.md
+      - docs/architecture/adr-0002-rendering-path.md
+      - docs/architecture/adr-0003-what-a-save-can-identify.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: place_layouts_and_ids
+    status: active
+    owner_system: place-authoring
+    adr: docs/architecture/adr-0001-how-places-are-made.md
+    interface: "assets/places/<place>/layout.tscn (PlaceLayoutRoot, PlaceMark with id and kind, PlaceLine, PlaceKnob) and ids.txt (live or retired, with kind); the bake never writes a layout"
+    write_access: owner-in-editor-only
+    referenced_by:
+      - docs/architecture/adr-0001-how-places-are-made.md
+      - docs/architecture/adr-0003-what-a-save-can-identify.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: camera_sun_lights_and_global_shader_values
+    status: active
+    owner_system: render-bridge
+    adr: docs/architecture/adr-0002-rendering-path.md
+    interface: "RenderBridge is the one writer of the world's Camera3D (under the PartyView node), each place's Sun, the dynamic lights (through LightPool) and the global shader values (haze figures, world_time, stage_time, interface_time, mover_feet); written in its present step in f6_present, the camera last"
+    write_access: render-bridge-only
+    referenced_by:
+      - docs/architecture/adr-0002-rendering-path.md
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0017-the-party-view.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: instance_uniform_slots
+    status: active
+    owner_system: render-bridge
+    adr: docs/architecture/adr-0002-rendering-path.md
+    interface: "InstanceSlots (RefCounted built by App at Boot stage 9): take(taker: StringName) -> bool, give_back(taker: StringName); shares are data, figures 24, travelling parts 16, cards 96, of instance_uniform_max 200"
+    write_access: "takers through take and give_back only"
+    referenced_by:
+      - docs/architecture/adr-0002-rendering-path.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: world_state_store
+    status: active
+    owner_system: world-state
+    adr: docs/architecture/adr-0003-what-a-save-can-identify.md
+    interface: "WorldState, one instance from Boot to quit, refilled in place: register(kind, field, state_class, type, int_range) -> FieldWriter, get_field(id, field, default), ids_by_kind, ids_in_place, clear(), require(id, field), cell_loaded, cell_unloaded, unload_place; signal loaded(report: LoadResult)"
+    write_access: "each owner through its own FieldWriter only"
+    referenced_by:
+      - docs/architecture/adr-0003-what-a-save-can-identify.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: saved_field_table
+    status: active
+    owner_system: world-state
+    adr: docs/architecture/adr-0003-what-a-save-can-identify.md
+    interface: "Every saved field declared through register with a StateClass (KEPT, REST, UNLOAD) and one of Decision 2's types, keyed by ADR-0001's written ids or ids made by FieldWriter.make (<maker id>#<what>#<n>)"
+    write_access: registering-owner-only
+    referenced_by:
+      - docs/architecture/adr-0003-what-a-save-can-identify.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: frame_phase_order_and_steps
+    status: active
+    owner_system: frame-loop
+    adr: docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+    interface: "FrameLoop.PHASES (twelve phases, f0_modes to f7_between); modules register func(clocks: ClockView) -> void steps once at Boot via FrameLoop.add_step(phase, step)"
+    write_access: app-only-at-boot
+    referenced_by:
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+      - docs/architecture/adr-0017-the-party-view.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: clocks_world_stage_interface
+    status: active
+    owner_system: game-flow
+    adr: docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+    interface: "ClockView (read-only: world_step, stage_step, interface_step, world_time, world_running, level_in_force, frame_index); written only through ClockWriter.write in F1 by Game flow"
+    write_access: game-flow-only
+    referenced_by:
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0002-rendering-path.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+      - docs/architecture/adr-0017-the-party-view.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: mode_stack_phases_and_pause_levels
+    status: active
+    owner_system: game-flow
+    adr: docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+    interface: "ModeRequests (request, request_loading, leave, swap, next_phase, slow, top() -> TopState) and its signals; changes applied only in F0 of the next frame"
+    write_access: game-flow-only
+    referenced_by:
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0007-data-configuration-and-text.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0017-the-party-view.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: loading_tasks_and_run_once_list
+    status: active
+    owner_system: game-flow
+    adr: docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+    interface: "ModeRequests.request_loading(leave_tasks, tasks, then_mode, asker); each task a LoadingTask run one slice a frame in f0_modes by GameFlow.step_loading"
+    write_access: game-flow-only
+    referenced_by:
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0002-rendering-path.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: services_record
+    status: active
+    owner_system: app
+    adr: docs/architecture/adr-0005-state-and-dependency-injection.md
+    interface: "Services (typed record of every service, null until its Boot stage builds it); App.services() for the wiring test only; never looked up by game code"
+    write_access: app-only
+    referenced_by:
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+      - docs/architecture/adr-0017-the-party-view.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: boot_stages_and_built_list
+    status: active
+    owner_system: app
+    adr: docs/architecture/adr-0005-state-and-dependency-injection.md
+    interface: "App._ready runs Boot stages 1 to 13 (ADR-0005 Decision 9); Services.built: Array[Object] lists every module with teardown(), torn down in reverse by App.close_if_asked"
+    write_access: app-only
+    referenced_by:
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0002-rendering-path.md
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0007-data-configuration-and-text.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+      - docs/architecture/adr-0017-the-party-view.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: random_streams
+    status: active
+    owner_system: chance
+    adr: docs/architecture/adr-0005-state-and-dependency-injection.md
+    interface: "ChanceStreams.play_stream(stream_name) and presentation_stream(stream_name, seed_value) -> ChanceSource, made at stage 1, handed on by App; reseed(master_seed) refills every play stream in place"
+    write_access: chance-only
+    referenced_by:
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: deferred_call_queue
+    status: active
+    owner_system: frame-loop
+    adr: docs/architecture/adr-0006-event-architecture.md
+    interface: "One Deferrer made at Boot stage 1; holders keep it in _deferrer and call defer(answer); only FrameLoop calls drain() and enter_phase(phase)"
+    write_access: frame-loop-drains-only
+    referenced_by:
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: data_tables_and_knobs
+    status: active
+    owner_system: data-catalog
+    adr: docs/architecture/adr-0007-data-configuration-and-text.md
+    interface: "DataCatalog.records(table_id) -> Array (typed, read-only, sealed records) and knobs(file_id) -> RefCounted, loaded once at Boot stage 2 from res://assets/data/<slug>/; App hands each module its records"
+    write_access: data-catalog-at-boot-only
+    referenced_by:
+      - docs/architecture/adr-0007-data-configuration-and-text.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: text_tables
+    status: active
+    owner_system: text
+    adr: docs/architecture/adr-0007-data-configuration-and-text.md
+    interface: "Text.line(key, args) -> String, count_line(key, count, args), number(value, decimals); load_language(lang, report); signal language_changed()"
+    write_access: text-only
+    referenced_by:
+      - docs/architecture/adr-0007-data-configuration-and-text.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: loaded_place_ledger
+    status: active
+    owner_system: world-structure
+    adr: docs/architecture/adr-0008-scene-management-and-area-loading.md
+    interface: "LoadedPlace (made at Boot stage 7, refilled in place, never replaced): every body, region and node of the held place; read only through ground_view() -> GroundKinds, room_sound_view() -> RoomSounds, chunk_light_view() -> ChunkLightView, render_view() -> PlaceRenderView"
+    write_access: world-structure-and-its-jobs-only
+    referenced_by:
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0002-rendering-path.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0012-sound.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: cell_states
+    status: active
+    owner_system: world-structure
+    adr: docs/architecture/adr-0008-scene-management-and-area-loading.md
+    interface: "CellStates.state_at(point) -> WorldQuery.CellState, nav_ready_at(point, size_class) -> bool; set_state and set_nav_ready by World structure only"
+    write_access: world-structure-only
+    referenced_by:
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: nav_maps_and_regions
+    status: active
+    owner_system: world-structure
+    adr: docs/architecture/adr-0008-scene-management-and-area-loading.md
+    interface: "NavMaps: one active NavigationServer3D map per size class, async off, made at Boot; map_of(size_class), region_of(cell_id, size_class) -> RID; set_region by World structure only"
+    write_access: world-structure-only
+    referenced_by:
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: input_state_and_live_context
+    status: active
+    owner_system: input
+    adr: docs/architecture/adr-0009-input.md
+    interface: "InputActions (read from F2 on): events(out), is_down, pressed_at, move(), look(out), scroll(), active_device(), active_pad(), live_context(), pointer(out), capture_state(out); live context recorded from top_changed"
+    write_access: input-only
+    referenced_by:
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: bindings_in_force
+    status: active
+    owner_system: input
+    adr: docs/architecture/adr-0009-input.md
+    interface: "Bindings (defaults from ActionDef rows, then the player's saved rows handed by Settings at Boot stage 6); read through InputActions.bound_inputs and printed_key; changed only by Input's rebinding and reset calls; saved_bindings(out) for Settings"
+    write_access: input-only
+    referenced_by:
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: mover_registry_bodies
+    status: active
+    owner_system: world-query
+    adr: docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    interface: "MoverRegistry (held as its concrete class): bodies' cylinders by BearerId, written by each body's owner in w4_bodies with set_body and remove_body; read with clip_move, bodies_along, bodies_near, bodies_in_box, nearest_point"
+    write_access: "each body's owner for its own body (Movement for the party, Creature behaviour for creatures)"
+    referenced_by:
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0001-how-places-are-made.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: last_ground_hit_per_body
+    status: active
+    owner_system: world-query
+    adr: docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    interface: "MoverRegistry.set_last_ground(id, hit) by the body's owner; read through BodyGroundView.last_ground_of(id: BearerId, out: GroundHit) -> bool"
+    write_access: body-owners-only
+    referenced_by:
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: parts_transforms_and_motion
+    status: active
+    owner_system: parts-owner
+    adr: docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    interface: "Parts' ids, body RIDs and transforms in MoverRegistry; entered by World structure through PartRegistrar; moved only through the one PartMover.move_part (body_set_state); read with part_of(body), part_motion(part_id, out), moved_parts(out)"
+    write_access: "parts' owner through PartMover only; World structure through PartRegistrar for add and remove"
+    referenced_by:
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: path_queue
+    status: active
+    owner_system: nav-query
+    adr: docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    interface: "PathQueue (built at Boot stage 9, held in Services): ask(id, size_class, from, to), serve() first in w2_creatures, take(id, out) -> bool, answer_of, is_waiting, forget"
+    write_access: creature-behaviour-asks-only
+    referenced_by:
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: party_body
+    status: active
+    owner_system: movement
+    adr: docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    interface: "The party's WalkerState (feet, facing, where, fall_speed, safe ground), moved by CylinderWalker in w4_bodies; announced through PartyBodyView; saved through Movement's FieldWriter"
+    write_access: movement-only
+    referenced_by:
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0017-the-party-view.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: interface_focus
+    status: active
+    owner_system: interface-kit
+    adr: docs/architecture/adr-0011-the-interface-layer.md
+    interface: "Focus (the one focus): focused() -> KitPiece; move_to(piece, by_pointer) is the only writer; the engine focus is lent only as a mirror for the screen reader"
+    write_access: kit-focus-only
+    referenced_by:
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0009-input.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: interface_layers_and_screens
+    status: active
+    owner_system: interface-kit
+    adr: docs/architecture/adr-0011-the-interface-layer.md
+    interface: "One CanvasLayer at window resolution; screens defined with Screens.define(def, root, asker) -> ScreenHandle at Boot stage 10, each bound to one mode; read by the HUD through KitLayers (top_form, base_mode, plates_wanted)"
+    write_access: interface-kit-only
+    referenced_by:
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0006-event-architecture.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: notices_and_message_line
+    status: active
+    owner_system: interface-kit
+    adr: docs/architecture/adr-0011-the-interface-layer.md
+    interface: "Notices.post(request: NoticeRequest) -> NoticeTicket (the kit's notice queue and one Notice screen); MessageLine.post(key, args) and showing(out), drawn by the HUD"
+    write_access: interface-kit-only
+    referenced_by:
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0007-data-configuration-and-text.md
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: sound_voices_holds_and_mix
+    status: active
+    owner_system: sound
+    adr: docs/architecture/adr-0012-sound.md
+    interface: "Sound (system 36, the AudioRoot node): voices, handles, holds, room sound and the mix, decided in its present step in f6_present after Combat presentation; read by tests through levels(out: Array[VoiceLevel])"
+    write_access: sound-only
+    referenced_by:
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: music_state
+    status: active
+    owner_system: sound
+    adr: docs/architecture/adr-0012-sound.md
+    interface: "Music is a Sound group (SoundKinds.Group.MUSIC) with two music voices in the pool until system 37 states its need; asked through SoundRequests.play like any sound"
+    write_access: sound-only
+    referenced_by:
+      - docs/architecture/adr-0012-sound.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: figures_nodes_pose_and_shown_light
+    status: active
+    owner_system: figures
+    adr: docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+    interface: "Figures (Node3D under PlaceRoot): every creature's and townsperson's figure, its pose, shown light, shadow copy, foot patch and skirt, set in its present step in f6_present after HUD and before Combat presentation; read through FigureLightView"
+    write_access: figures-only
+    referenced_by:
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0001-how-places-are-made.md
+      - docs/architecture/adr-0002-rendering-path.md
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0017-the-party-view.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: options_file
+    status: active
+    owner_system: settings
+    adr: docs/architecture/adr-0015-settings-and-the-options-file.md
+    interface: "user://settings.json (whole schema version, migration chain), read at Boot stage 4 by Settings.load_files with its own OptionsReader; read through OptionsView; changed only through OptionsEditor; written by store_step in f7_between"
+    write_access: settings-only
+    referenced_by:
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+      - docs/architecture/adr-0007-data-configuration-and-text.md
+      - docs/architecture/adr-0009-input.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: bindings_file
+    status: active
+    owner_system: settings
+    adr: docs/architecture/adr-0015-settings-and-the-options-file.md
+    interface: "user://bindings.json, checked with ADR-0007's check_text and InputSchema.saved_bindings_spec; rows handed to InputSystem._init at stage 6 by saved_binding_rows(); written from BindingsSource.saved_bindings after bindings_changed"
+    write_access: settings-only
+    referenced_by:
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+      - docs/architecture/adr-0007-data-configuration-and-text.md
+      - docs/architecture/adr-0009-input.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: option_definitions
+    status: active
+    owner_system: settings
+    adr: docs/architecture/adr-0015-settings-and-the-options-file.md
+    interface: "Every option is a row (OptionDef: id <owner>.<name>, kind, lo, hi, words, max_items, default_value) of its owner's <slug>_options.json, declared as extra rows of settings_options; a default has one home, that row"
+    write_access: data-at-boot-only
+    referenced_by:
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+      - docs/architecture/adr-0007-data-configuration-and-text.md
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0017-the-party-view.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: party_eye_pose
+    status: active
+    owner_system: movement
+    adr: docs/architecture/adr-0017-the-party-view.md
+    interface: "PartyViewKeeper (made by Movement in _init) holds the eye pose (feet + eye_height + smoothing + bob + dip, facing, tilt), set by Movement.set_eyes once every frame in w4_bodies; read through EyePoseSource.eye_pose(out: ViewPose)"
+    write_access: movement-only
+    referenced_by:
+      - docs/architecture/adr-0017-the-party-view.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: party_shown_pose
+    status: active
+    owner_system: movement
+    adr: docs/architecture/adr-0017-the-party-view.md
+    interface: "PartyViewKeeper's shown pose (eyes, a borrower's pose, or the eased way back), worked out in step_view last in f4_stage; read through PartyViewSource.shown_pose(out), at_eyes(), fov_deg()"
+    write_access: movement-only
+    referenced_by:
+      - docs/architecture/adr-0017-the-party-view.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: view_lease
+    status: active
+    owner_system: movement
+    adr: docs/architecture/adr-0017-the-party-view.md
+    interface: "One ViewLease at a time, given by ViewLending.borrow(mode_id, borrower, out_holder) to a staged-mode owner while the level in force is Staged; ended by give_back, by the borrower's mode leaving the stack (keeper's _on_mode_changed) or by step_view's net"
+    write_access: "the holding staged-mode owner sets the pose; the keeper ends it"
+    referenced_by:
+      - docs/architecture/adr-0017-the-party-view.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: view_kick
+    status: active
+    owner_system: render-bridge
+    adr: docs/architecture/adr-0017-the-party-view.md
+    interface: "ViewKick (yaw_deg, pitch_deg, written_frame), owned by the render bridge, written by Combat presentation with set_kick(yaw, pitch, frame) once every frame in F6, laid only on the drawn pose"
+    write_access: combat-presentation-only
+    referenced_by:
+      - docs/architecture/adr-0017-the-party-view.md
+      - docs/architecture/adr-0002-rendering-path.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: hero_stats_modifiers_and_pools
+    status: active
+    owner_system: heroes-and-party
+    adr: docs/architecture/adr-0018-the-play-modules-contracts.md
+    interface: "HeroesAndParty's store ModifierBook (bearers' modifiers, finals, health and mana, party state); read through PartyStats, written by PartyStats.apply, PartyPools.change_health, change_mana, spend_mana"
+    write_access: heroes-and-party-only
+    referenced_by:
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0006-event-architecture.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: stat_catalogue
+    status: active
+    owner_system: heroes-and-party
+    adr: docs/architecture/adr-0018-the-play-modules-contracts.md
+    interface: "StatDef rows from each module's <slug>_stats.json, handed by App to HeroesAndParty.register_stats(rows) at stage 9, then close_catalogue(); base kinds natural, constant, per_edge, calling, creature"
+    write_access: "App at stage 9, through register_stats"
+    referenced_by:
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: hands_state
+    status: active
+    owner_system: hero-actions
+    adr: docs/architecture/adr-0018-the-play-modules-contracts.md
+    interface: "HandsState: four HandState records, who was up last, the remembered press, the draughts left; read through HeroHandsView.hand_of(slot, out: HandState)"
+    write_access: hero-actions-only
+    referenced_by:
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: conditions_and_grants
+    status: active
+    owner_system: conditions
+    adr: docs/architecture/adr-0018-the-play-modules-contracts.md
+    interface: "ConditionsTable: each bearer's conditions and immunity grants kept per source (grants not saved); read through ConditionsView.list, describe_bearer, has_mark, carries, face_of"
+    write_access: conditions-only
+    referenced_by:
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: shots_in_flight_and_accounts
+    status: active
+    owner_system: hits
+    adr: docs/architecture/adr-0018-the-play-modules-contracts.md
+    interface: "ShotsInFlight: shots in flight, the frame's handed Strike identities (Dictionary[int, bool] by get_instance_id()), the bearers that went down this frame in order, and the last account_keep HitAccount records, read through StrikeSink.accounts(out)"
+    write_access: hits-only
+    referenced_by:
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - state: creature_table
+    status: active
+    owner_system: roster
+    adr: docs/architecture/adr-0018-the-play-modules-contracts.md
+    interface: "CreatureTable: the place's creatures by BearerId (kind, health, hurt state, alive, world time of death) and the read machine; read through RosterView.creature_of(creature, out: CreatureFacts), living(out), read_state(out)"
+    write_access: roster-only
+    referenced_by:
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+    added: 2026-12-13
+    revised: ""
 
 # Example:
 #
@@ -81,7 +737,1021 @@ state_ownership: []
 #
 # pattern options: signal | direct_call | event_bus | shared_resource | rpc | none
 
-interfaces: []
+interfaces:
+  - contract: place_manifest
+    status: active
+    pattern: shared_resource
+    producer: place-bake
+    consumers:
+      - world-structure
+      - render-bridge
+      - world-query
+      - figures
+      - save-and-load
+    adr: docs/architecture/adr-0001-how-places-are-made.md
+    interface: "PlaceManifest Resource with PlaceCell, CellChunk (ground_kinds, ground_face_ends, face_light, body_only), PlacePart (id: StringName, style MOVER or BAKED, travels, ground_kinds), Placement, NavClass, RoomInfo, OpeningInfo, HazeFigures"
+    referenced_by:
+      - docs/architecture/adr-0001-how-places-are-made.md
+      - docs/architecture/adr-0002-rendering-path.md
+      - docs/architecture/adr-0003-what-a-save-can-identify.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: render_bridge_setup
+    status: active
+    pattern: direct_call
+    producer: render-bridge
+    consumers:
+      - app
+      - figures
+      - combat-presentation
+      - world-structure
+    adr: docs/architecture/adr-0002-rendering-path.md
+    interface: "RenderBridge.setup(knobs: RenderKnobs, view: PartyViewSource, view_knobs: ViewKnobs, place: PlaceRenderView, world_viewport: SubViewport, world_picture: TextureRect, logger: Log); mover_feet() -> MoverFeet, party_view_node() -> Node3D, view_kick() -> ViewKick, picture_view() -> PictureView, warm_up_task() -> LoadingTask; present(clocks) in f6_present after Combat presentation and Sound"
+    referenced_by:
+      - docs/architecture/adr-0002-rendering-path.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0017-the-party-view.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: field_writer
+    status: active
+    pattern: direct_call
+    producer: world-state
+    consumers:
+      - every-saving-module
+    adr: docs/architecture/adr-0003-what-a-save-can-identify.md
+    interface: "FieldWriter (made only by WorldState.register): set_field(id: String, kind: StringName, field: String, value: Variant) -> bool, clear_field, remove(id, kind), set_place(id, kind, place), make(maker_id, maker_kind, what, kind) -> String, rest(kinds), register(...) -> bool"
+    referenced_by:
+      - docs/architecture/adr-0003-what-a-save-can-identify.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: step_registration
+    status: active
+    pattern: direct_call
+    producer: frame-loop
+    consumers:
+      - every-play-module
+      - presentation-modules
+    adr: docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+    interface: "FrameLoop.add_step(phase: StringName, step: Callable); every step is func(clocks: ClockView) -> void; added at Boot only"
+    referenced_by:
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+      - docs/architecture/adr-0017-the-party-view.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: clock_view
+    status: active
+    pattern: shared_resource
+    producer: game-flow
+    consumers:
+      - every-module
+    adr: docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+    interface: "ClockView, read-only, refilled by ClockWriter.write once a frame in F1; ClockSource.advance(frame_time) is Game flow's adapter"
+    referenced_by:
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0002-rendering-path.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+      - docs/architecture/adr-0017-the-party-view.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: mode_requests_and_askers
+    status: active
+    pattern: direct_call
+    producer: game-flow
+    consumers:
+      - interface-kit
+      - save-and-load
+      - heroes-and-party
+      - combat-presentation
+    adr: docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+    interface: "ModeRequests.request(mode_id, asker: ModeAsker) -> RequestAnswer, request_loading, leave, swap, next_phase, slow(speed, duration), top(); each asker holds its own ModeAsker made by App, compared with is_same"
+    referenced_by:
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0007-data-configuration-and-text.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: loading_task
+    status: active
+    pattern: direct_call
+    producer: game-flow
+    consumers:
+      - world-structure
+      - render-bridge
+      - figures
+      - heroes-and-party
+      - save-and-load
+    adr: docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+    interface: "@abstract LoadingTask: begin(), run_slice(clocks: ClockView) -> LoadingTask.Status, abandon(), failure_text_key() -> StringName, task_id() -> StringName"
+    referenced_by:
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0002-rendering-path.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: constructor_injection
+    status: active
+    pattern: direct_call
+    producer: app
+    consumers:
+      - every-module
+    adr: docs/architecture/adr-0005-state-and-dependency-injection.md
+    interface: "A RefCounted takes every dependency in _init; a Node in setup(...) before add_child; partners joined once by bind_*; faked dependencies held as narrow @abstract bases with no state"
+    referenced_by:
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+      - docs/architecture/adr-0017-the-party-view.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: chance_source
+    status: active
+    pattern: direct_call
+    producer: chance
+    consumers:
+      - hits
+      - sound
+      - hud
+      - combat-presentation
+    adr: docs/architecture/adr-0005-state-and-dependency-injection.md
+    interface: "@abstract ChanceSource: next_float() -> float in [0, 1), next_int(lo: int, hi: int) -> int inclusive; streams hits (play), sound.takes, hud.idle.1 to 4, fx (presentation)"
+    referenced_by:
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: logging
+    status: active
+    pattern: direct_call
+    producer: log
+    consumers:
+      - every-module
+    adr: docs/architecture/adr-0005-state-and-dependency-injection.md
+    interface: "Log (info, warn, fault(tag: StringName, text: String)) over an injected LogSink, handed in every constructor as logger; NullLog and RecordingLogSink in tests"
+    referenced_by:
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0002-rendering-path.md
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0007-data-configuration-and-text.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+      - docs/architecture/adr-0017-the-party-view.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: save_writer
+    status: active
+    pattern: direct_call
+    producer: save-and-load
+    consumers:
+      - game-flow
+      - movement
+      - conditions
+      - heroes-and-party
+    adr: docs/architecture/adr-0005-state-and-dependency-injection.md
+    interface: "@abstract SaveWriter.write_to(store: WorldState) -> void; store read only; emits nothing, defers nothing, calls no other module, changes no state"
+    referenced_by:
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0003-what-a-save-can-identify.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: recording_and_deferring_rule
+    status: active
+    pattern: direct_call
+    producer: every-announcing-owner
+    consumers:
+      - every-listening-module
+    adr: docs/architecture/adr-0006-event-architecture.md
+    interface: "A handler _on_<signal> only records into its own module's private state or calls _deferrer.defer(named_method) (bind allowed); the answer runs at the drain after the announcing phase and re-reads every bearer first"
+    referenced_by:
+      - docs/architecture/adr-0006-event-architecture.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: deferrer
+    status: active
+    pattern: direct_call
+    producer: frame-loop
+    consumers:
+      - game-flow
+      - heroes-and-party
+      - movement
+      - hero-actions
+      - hits
+      - conditions
+      - creature-behaviour
+      - roster
+      - world-structure
+      - save-and-load
+    adr: docs/architecture/adr-0006-event-architecture.md
+    interface: "Deferrer: defer(answer: Callable), drain(), enter_phase(phase: StringName), pending() -> int; signal overflowed(last_method: StringName, dropped: int) wired to GameFlow._on_overflowed"
+    referenced_by:
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: signals_mode_requests
+    status: active
+    pattern: signal
+    producer: game-flow
+    consumers:
+      - movement
+      - save-and-load
+      - interface-kit
+      - world-structure
+      - input
+      - settings
+      - sound
+    adr: docs/architecture/adr-0006-event-architecture.md
+    signal_signature: "ModeRequests: mode_changed(change: ModeChange), level_changed(level: ClockView.Level), top_changed(top: TopState), asker_told(asker: ModeAsker, mode_id: StringName, event: StringName), closing_began(); emitted in f0_modes"
+    referenced_by:
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0007-data-configuration-and-text.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+      - docs/architecture/adr-0017-the-party-view.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: signals_input_actions
+    status: active
+    pattern: signal
+    producer: input
+    consumers:
+      - game-flow
+      - interface-kit
+      - hud
+      - sound
+      - settings
+    adr: docs/architecture/adr-0006-event-architecture.md
+    signal_signature: "InputActions: context_changed(context: StringName), focus_lost(), focus_regained(), controller_lost(), controller_returned(), system_menu_pressed(), input_arrived_after_loss(), device_changed(device: InputCode.DeviceKind), capture_ended(state: CaptureState), bindings_changed(); emitted in f2_input"
+    referenced_by:
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: signals_options_view
+    status: active
+    pattern: signal
+    producer: settings
+    consumers:
+      - options-handout
+    adr: docs/architecture/adr-0006-event-architecture.md
+    signal_signature: "OptionsView: options_changed(owner: StringName); emitted in f2_input"
+    referenced_by:
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: signals_text
+    status: active
+    pattern: signal
+    producer: text
+    consumers:
+      - interface-kit
+      - hud
+    adr: docs/architecture/adr-0006-event-architecture.md
+    signal_signature: "Text: language_changed()"
+    referenced_by:
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0007-data-configuration-and-text.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: signals_party_stats
+    status: active
+    pattern: signal
+    producer: heroes-and-party
+    consumers:
+      - hud
+      - combat-presentation
+      - hero-actions
+      - conditions
+      - hits
+      - game-flow
+    adr: docs/architecture/adr-0006-event-architecture.md
+    signal_signature: "PartyStats: attribute_raised(slot: int, attribute: StringName, old: int, new: int, reason: StringName), stat_changed(bearer: BearerId, stat_name: StringName, old: float, new: float), health_changed(slot: int, old: int, new: int, applied: int, reason: StringName), mana_changed(slot: int, old: int, new: int, applied: int, reason: StringName), band_changed(slot: int, old: int, new: int), hero_down(slot: int, reason: StringName), hero_raised(slot: int, reason: StringName), party_down(), party_ready()"
+    referenced_by:
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: signals_hero_hands_view
+    status: active
+    pattern: signal
+    producer: hero-actions
+    consumers:
+      - hud
+      - combat-presentation
+      - creature-behaviour
+    adr: docs/architecture/adr-0006-event-architecture.md
+    signal_signature: "HeroHandsView: act_began(slot: int, act_slot: int, act_id: StringName, windup: float), act_released(slot: int, act_id: StringName, fizzled: bool, whiffed: bool, next_length: float), act_broken(slot: int, act_id: StringName, during: StringName, cause: StringName), hand_changed(slot: int, old_state: int, new_state: int, length: float), hero_ready(slot: int), up_changed(slot: int, old_slot: int, cause: StringName), press_refused(button: StringName, slot: int, reason: StringName)"
+    referenced_by:
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: signals_strike_sink
+    status: active
+    pattern: signal
+    producer: hits
+    consumers:
+      - hero-actions
+      - creature-behaviour
+      - conditions
+      - hud
+      - combat-presentation
+    adr: docs/architecture/adr-0006-event-architecture.md
+    signal_signature: "StrikeSink: staggered(receiver: BearerId), strike_resolved(account: BlowAccount), whiffed(blow: Strike)"
+    referenced_by:
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: signals_conditions_view
+    status: active
+    pattern: signal
+    producer: conditions
+    consumers:
+      - hud
+      - combat-presentation
+      - hero-actions
+      - creature-behaviour
+    adr: docs/architecture/adr-0006-event-architecture.md
+    signal_signature: "ConditionsView: laid(bearer: BearerId, kind_id: StringName, rank: int, time: float, source: StringName, label: StringName), renewed(bearer, kind_id, rank, old_left: float, new_left: float), replaced(bearer, kind_id, old_rank: int, new_rank: int, time, source, label), not_laid(bearer, kind_id, rank, why: StringName, party_reason: StringName), ended(bearer, kind_id, rank, why), ticked(bearer, kind_id, harm: int, mana: int), mark_gained(bearer: BearerId, mark: StringName), mark_lost(bearer: BearerId, mark: StringName), face_changed(slot: int, old: StringName, new: StringName)"
+    referenced_by:
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: signals_roster_view
+    status: active
+    pattern: signal
+    producer: roster
+    consumers:
+      - hud
+      - combat-presentation
+      - creature-behaviour
+      - conditions
+    adr: docs/architecture/adr-0006-event-architecture.md
+    signal_signature: "RosterView: creature_harmed(creature: BearerId, amount: int, reason: StringName, old: int, new: int, limit: int), hurt_state_changed(creature: BearerId, old: int, new: int), creature_died(kind_id: StringName, creature: BearerId, reason: StringName), read_began, read_changed, read_ended (each (creature: BearerId, name_key: StringName, standing: int, hurt: int)), standing_changed(kind_id: StringName, old: int, new: int)"
+    referenced_by:
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: signals_creatures_view
+    status: active
+    pattern: signal
+    producer: creature-behaviour
+    consumers:
+      - combat-presentation
+    adr: docs/architecture/adr-0006-event-architecture.md
+    signal_signature: "CreaturesView: mind_changed(creature: BearerId, old: int, new: int, cause: StringName), cried(creature: BearerId, roused: Array[BearerId]), tell_began(creature, act_id: StringName, look: StringName, tell: float, lock_at: float, lunge_at: float), aim_locked(creature, act_id), tell_released(creature, act_id, whiffed: bool, open_length: float, guarded_length: float), tell_broken(creature, act_id, cause: StringName), creature_hand_changed(creature, old_state: int, new_state: int, length: float), open_began(creature, cause), open_ended(creature, cause), gave_up(creature, why: StringName)"
+    referenced_by:
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: signals_party_body_view
+    status: active
+    pattern: signal
+    producer: movement
+    consumers:
+      - creature-behaviour
+      - hits
+      - combat-presentation
+    adr: docs/architecture/adr-0006-event-architecture.md
+    signal_signature: "PartyBodyView: footfall(ground_kind: StringName), left_ground(), landed(height: float, speed: float), returned(cause: StringName), placed(), pressed_through(creature: BearerId); emitted in w4_bodies"
+    referenced_by:
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0017-the-party-view.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: signals_world_structure
+    status: active
+    pattern: signal
+    producer: world-structure
+    consumers:
+      - creature-behaviour
+      - conditions
+      - hits
+      - roster
+      - hud
+      - figures
+      - combat-presentation
+      - sound
+      - render-bridge
+    adr: docs/architecture/adr-0006-event-architecture.md
+    signal_signature: "WorldStructure: area_left(place_name: StringName), place_change_began(from_place: StringName, to_place: StringName), cell_unloaded(place_name: StringName, cell_id: String), cell_loaded(place_name: StringName, cell_id: String), place_loaded(place_name: StringName); emitted in f0_modes"
+    referenced_by:
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: signals_world_state
+    status: active
+    pattern: signal
+    producer: world-state
+    consumers:
+      - game-flow
+    adr: docs/architecture/adr-0006-event-architecture.md
+    signal_signature: "WorldState: loaded(report: LoadResult); emitted in f0_modes"
+    referenced_by:
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0003-what-a-save-can-identify.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: signals_sound_requests
+    status: active
+    pattern: signal
+    producer: sound
+    consumers:
+      - captions-later
+    adr: docs/architecture/adr-0006-event-architecture.md
+    signal_signature: "SoundRequests: sound_requested(announced: SoundAnnouncement); emitted in f6_present"
+    referenced_by:
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0012-sound.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: data_source
+    status: active
+    pattern: direct_call
+    producer: data-catalog
+    consumers:
+      - text
+      - app
+    adr: docs/architecture/adr-0007-data-configuration-and-text.md
+    interface: "@abstract DataSource: list_json(root: String) -> PackedStringArray, has_file(path: String) -> bool, read_text(path: String) -> String; ResDataSource in play, MemoryDataSource in tests"
+    referenced_by:
+      - docs/architecture/adr-0007-data-configuration-and-text.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: module_schemas
+    status: active
+    pattern: direct_call
+    producer: every-data-owning-module
+    consumers:
+      - data-catalog
+    adr: docs/architecture/adr-0007-data-configuration-and-text.md
+    interface: "Each owning module writes a Schema (knobs_file, table_file, extra_rows_file, check_across) with RowSpec and FieldSpec in its own code; Bad outcomes REFUSE_ROW, CLAMP, REPORT, REFUSE_FILE"
+    referenced_by:
+      - docs/architecture/adr-0007-data-configuration-and-text.md
+      - docs/architecture/adr-0002-rendering-path.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: place_loading_tasks
+    status: active
+    pattern: direct_call
+    producer: world-structure
+    consumers:
+      - game-flow
+      - save-and-load
+    adr: docs/architecture/adr-0008-scene-management-and-area-loading.md
+    interface: "WorldPlaceTasks extends PlaceTasks; LeavePlaceTask (run once: collect, area_left, free) and LoadPlaceTask (re-run by try again) extend LoadingTask"
+    referenced_by:
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0003-what-a-save-can-identify.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: ground_kinds_view
+    status: active
+    pattern: direct_call
+    producer: world-structure
+    consumers:
+      - world-query
+    adr: docs/architecture/adr-0008-scene-management-and-area-loading.md
+    interface: "GroundKinds.ground_kind(body: RID, face_index: int) -> StringName (chunks and parts), fall_out_height() -> float"
+    referenced_by:
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: input_requests
+    status: active
+    pattern: direct_call
+    producer: input
+    consumers:
+      - interface-kit
+    adr: docs/architecture/adr-0009-input.md
+    interface: "@abstract InputRequests: begin_text_entry() -> bool, end_text_entry(), letter_board_opened(), letter_board_closed(), begin_capture(action, device, slot_index) -> bool, cancel_capture(); InputSystem.requests() is the adapter; RecordingInputRequests in tests"
+    referenced_by:
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: world_query
+    status: active
+    pattern: direct_call
+    producer: world-query
+    consumers:
+      - movement
+      - creature-behaviour
+      - hits
+      - hero-actions
+      - roster
+      - sound
+      - figures
+    adr: docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    interface: "@abstract WorldQuery: ray(from, to, mask, out: RayHit) -> bool, sweep(feet, motion, radius, height, mask, exclude_part, out: SweepHit) -> bool, overlap(feet, radius, height, mask, out_parts) -> bool, ground_at(at, top, bottom, gap_radius, along, out: GroundHit) -> bool, cell_state(at) -> CellState, fall_out_height() -> float; masks MASK_PARTS 2, MASK_WORLD 3, MASK_BODY 7"
+    referenced_by:
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: nav_query
+    status: active
+    pattern: direct_call
+    producer: nav-query
+    consumers:
+      - creature-behaviour
+    adr: docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    interface: "@abstract NavQuery: path(size_class, from, to, out: PackedVector3Array) -> NavQuery.Answer (REACHED, NEAREST, NONE, NOT_READY) in the 3 x 3 cells round from; class_for(radius, height) -> int; served through PathQueue"
+    referenced_by:
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: body_ground_view
+    status: active
+    pattern: direct_call
+    producer: world-query
+    consumers:
+      - figures
+    adr: docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    interface: "@abstract BodyGroundView.last_ground_of(id: BearerId, out: GroundHit) -> bool; held by App's GroundLightSource adapter for Figures"
+    referenced_by:
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: part_mover
+    status: active
+    pattern: direct_call
+    producer: world-query
+    consumers:
+      - parts-owner
+    adr: docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    interface: "PartMover: move_part(part_id: StringName, xform: Transform3D), take_blocked(part_id) -> bool, frame_start_xform(part_id) -> Transform3D; taken once by App at stage 9 with take_part_mover()"
+    referenced_by:
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: strike_issuer_reply
+    status: active
+    pattern: direct_call
+    producer: hits
+    consumers:
+      - hero-actions
+      - creature-behaviour
+    adr: docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    interface: "@abstract StrikeIssuer.answered(answer: StrikeAnswer) -> void (records only); each Strike carries its issuer and ticket; StrikeAnswer: ticket, touched, hits: Array[HitResult]"
+    referenced_by:
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: push_sink
+    status: active
+    pattern: direct_call
+    producer: movement
+    consumers:
+      - hits
+    adr: docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    interface: "PushSink.push(bearer: BearerId, direction: Vector3, speed: float), implemented by Movement and Creature behaviour, recorded for w4_bodies"
+    referenced_by:
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0017-the-party-view.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: kit_piece
+    status: active
+    pattern: direct_call
+    producer: interface-kit
+    consumers:
+      - hud
+      - screens
+      - combat-presentation
+    adr: docs/architecture/adr-0011-the-interface-layer.md
+    interface: "@tool KitPiece extends Control: setup_piece(parts: KitParts), lay_out(parent_origin_u), set_look, set_unavailable(on, reason_key), describe(out: Array[PieceState]), access_fill(state)"
+    referenced_by:
+      - docs/architecture/adr-0011-the-interface-layer.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: screen_handle
+    status: active
+    pattern: direct_call
+    producer: interface-kit
+    consumers:
+      - screen-owners
+    adr: docs/architecture/adr-0011-the-interface-layer.md
+    interface: "Screens.define(def: ScreenDef, root: KitScreen, asker: ModeAsker) -> ScreenHandle; ScreenHandle.open(), close(), swap_to(other) -> RequestAnswer, shown(), last_event(); from a step or an answer, never a handler"
+    referenced_by:
+      - docs/architecture/adr-0011-the-interface-layer.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: sound_requests
+    status: active
+    pattern: direct_call
+    producer: sound
+    consumers:
+      - interface-kit
+      - hud
+      - combat-presentation
+    adr: docs/architecture/adr-0012-sound.md
+    interface: "@abstract SoundRequests: play(sound_name: StringName, request: SoundRequest) -> SoundHandle (never null), stop(handle: SoundHandle, source_gone: bool = false), place(handle, position: Vector3), is_announcing(); RecordingSoundRequests in tests"
+    referenced_by:
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: figure_state_source
+    status: active
+    pattern: direct_call
+    producer: app
+    consumers:
+      - figures
+    adr: docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+    interface: "@abstract FigureStateSource.read(creature: BearerId, out: FigureState) -> bool; App's adapter over CreaturesView.look_of, RosterView.creature_of and ConditionsView.carries; read in F6, never stored across frames"
+    referenced_by:
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: options_editor
+    status: active
+    pattern: direct_call
+    producer: settings
+    consumers:
+      - options-screens-owner
+    adr: docs/architecture/adr-0015-settings-and-the-options-file.md
+    interface: "@abstract OptionsEditor extends OptionsView: set_option(option_name, value) -> bool, reset_option, reset_owner, reset_all, option_def, option_names; only the options and bindings screens' owner holds it"
+    referenced_by:
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: options_handout
+    status: active
+    pattern: direct_call
+    producer: app
+    consumers:
+      - input
+      - interface-kit
+      - hud
+      - sound
+      - combat-presentation
+      - game-flow
+      - movement
+    adr: docs/architecture/adr-0015-settings-and-the-options-file.md
+    interface: "OptionsHandout(view: OptionsView, input_set, kit_set, hud_set, sound_set, feedback_set, flow_set, movement_set: Callable, logger); hand_all() at the end of Boot stage 10, then _on_options_changed(owner) builds the owner's record and calls its set_options, which only stores for the owner's next step"
+    referenced_by:
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0017-the-party-view.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: eye_pose_source
+    status: active
+    pattern: direct_call
+    producer: movement
+    consumers:
+      - hero-actions
+      - roster
+      - creature-behaviour
+      - interaction
+      - combat-presentation
+    adr: docs/architecture/adr-0017-the-party-view.md
+    interface: "@abstract EyePoseSource.eye_pose(out: ViewPose) -> void; never borrowed, never kicked; handed by bind_view at stage 9 and to Combat presentation at stage 10 (d); FixedPartyView in tests"
+    referenced_by:
+      - docs/architecture/adr-0017-the-party-view.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: party_view_source
+    status: active
+    pattern: direct_call
+    producer: movement
+    consumers:
+      - render-bridge
+      - hud
+      - app-listener-adapter
+      - app-figures-adapter
+    adr: docs/architecture/adr-0017-the-party-view.md
+    interface: "@abstract PartyViewSource extends EyePoseSource: shown_pose(out: ViewPose), at_eyes() -> bool, fov_deg() -> float; never handed to a play module"
+    referenced_by:
+      - docs/architecture/adr-0017-the-party-view.md
+      - docs/architecture/adr-0002-rendering-path.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: view_lending
+    status: active
+    pattern: direct_call
+    producer: movement
+    consumers:
+      - staged-mode-owners
+    adr: docs/architecture/adr-0017-the-party-view.md
+    interface: "@abstract ViewLending.borrow(mode_id: StringName, borrower: StringName, out_holder: Array[StringName]) -> ViewLease (null when refused); ViewLease.set_pose(origin, yaw, pitch), give_back(), is_held(), mode_id()"
+    referenced_by:
+      - docs/architecture/adr-0017-the-party-view.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: party_stats_and_pools
+    status: active
+    pattern: direct_call
+    producer: heroes-and-party
+    consumers:
+      - hits
+      - hero-actions
+      - conditions
+      - creature-behaviour
+      - roster
+      - hud
+    adr: docs/architecture/adr-0018-the-play-modules-contracts.md
+    interface: "@abstract PartyStats: stat_value, list_stat(bearer, stat_name, out: StatListing) -> bool, edge_of, natural_of, health_of, mana_of, band_of, is_down, party_state, hero_of(slot, out: HeroRecord) -> bool, apply(changes: Array[ModifierChange], out: ChangeAnswer) -> bool, add_creature_bearer(id, bases: Dictionary[StringName, float]) -> bool, remove_creature_bearer(id) -> bool; @abstract PartyPools: change_health(slot, amount, reason, out: PoolAnswer), change_mana(...), spend_mana(slot, amount, reason) -> bool"
+    referenced_by:
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: harm_receivers
+    status: active
+    pattern: direct_call
+    producer: app
+    consumers:
+      - hits
+      - conditions
+    adr: docs/architecture/adr-0018-the-play-modules-contracts.md
+    interface: "@abstract HarmReceivers: side_of, can_be_harmed, is_untouchable, is_immune_to_harm(bearer, kind_id), fortune_edge, take_harm(bearer, amount, reason, out: HarmTaken); App's router Receivers.new(heroes, creatures, logger) at stage 9 over HeroesAndParty.hero_receivers() and Roster.creature_receivers(); PARTY is one fault"
+    referenced_by:
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: strike_sink
+    status: active
+    pattern: direct_call
+    producer: hits
+    consumers:
+      - hero-actions
+      - creature-behaviour
+      - conditions
+      - hud
+    adr: docs/architecture/adr-0018-the-play-modules-contracts.md
+    interface: "@abstract StrikeSink: strike(blow: Strike) (handed over; refused with strike_in_progress or strike_reused), is_announcing(), accounts(out: Array[HitAccount]), is_harm_kind(kind_id) -> bool; HitsRules.strike_fault(blow, tuning, kinds) is also the act rows' Boot check"
+    referenced_by:
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0006-event-architecture.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: cover_and_open_sources
+    status: active
+    pattern: direct_call
+    producer: hero-actions
+    consumers:
+      - hits
+    adr: docs/architecture/adr-0018-the-play-modules-contracts.md
+    interface: "@abstract CoverSource.covering(out: Array[int]) (HeroActions.cover_source()); @abstract OpenSource.is_open(creature: BearerId) -> bool (CreatureBehaviour.open_source()); both handed once by Hits.bind_actors(cover, open, party_push, creature_push) at stage 9"
+    referenced_by:
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0017-the-party-view.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: conditions_view_and_layer
+    status: active
+    pattern: direct_call
+    producer: conditions
+    consumers:
+      - hits
+      - hero-actions
+      - creature-behaviour
+      - hud
+      - app-figures-adapter
+    adr: docs/architecture/adr-0018-the-play-modules-contracts.md
+    interface: "@abstract ConditionsView: list(bearer, out: Array[ConditionState]), describe_bearer(bearer, out: BearerConditions), has_mark, carries(bearer, kind_id), face_of(slot); @abstract ConditionLayer extends it: lay(request: LayRequest, out: LayAnswer), cure(request: CureRequest, out: CureAnswer), lift, grant_immunity(bearer, target, source), withdraw_immunity(bearer, target, source)"
+    referenced_by:
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: hero_hands_view_and_uses
+    status: active
+    pattern: direct_call
+    producer: hero-actions
+    consumers:
+      - hud
+      - kit
+      - game-flow
+    adr: docs/architecture/adr-0018-the-play-modules-contracts.md
+    interface: "@abstract HeroHandsView: hand_of(slot, out: HandState), is_ready, up_slot, act_in, press_check(act_slot: int) -> StringName, act_aim(slot: int, act_slot: int) -> HeroHandsView.Aim, burst_point(slot, out: BurstPoint) -> bool; @abstract HeroUses (pause screen owner only): draughts_left() -> int, give_draught(named_slot: int) -> StringName; HeroActions.hero_picks() records a pick for the next w1 step"
+    referenced_by:
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: creature_and_roster_views
+    status: active
+    pattern: direct_call
+    producer: creature-behaviour
+    consumers:
+      - app-figures-adapter
+      - hud
+      - conditions
+    adr: docs/architecture/adr-0018-the-play-modules-contracts.md
+    interface: "@abstract CreaturesView: look_of(creature, out: CreatureLook) -> bool, is_open, mind_of; @abstract RosterView (roster): creature_of(creature, out: CreatureFacts) -> bool, kind_of, living(out: Array[BearerId]), read_state(out: ReadState); both false for a creature they do not hold"
+    referenced_by:
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+    added: 2026-12-13
+    revised: ""
+
+  - contract: creature_maker_and_build_parts
+    status: active
+    pattern: direct_call
+    producer: roster
+    consumers:
+      - creature-behaviour
+      - heroes-and-party
+    adr: docs/architecture/adr-0018-the-play-modules-contracts.md
+    interface: "@abstract CreatureMaker.make_creature(kind_id: StringName, placement: int, out: NewCreature) -> bool (Roster.creature_maker(), held by Creature behaviour alone); @abstract PartyBuildPart.rebuild_party(store: WorldState, from_save: bool), ordered by HeroesAndParty.bind_build_parts(parts) and run by PartyBuildTask (&\"build_party\") from build_task(from_save)"
+    referenced_by:
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+    added: 2026-12-13
+    revised: ""
 
 # Example:
 #
@@ -110,7 +1780,189 @@ interfaces: []
 # Register a budget when an ADR explicitly claims a frame time allocation.
 # The registry lets /architecture-review verify the total doesn't exceed the target.
 
-performance_budgets: []
+performance_budgets:
+  - target_fps: 60
+    status: active
+    total_frame_budget_ms: 16.67
+    platform: PC
+    adr: docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+    notes: "Decision 2 and Decision 4; every time is proposed until a class benchmark file is read into a revision (Decision 3)"
+    referenced_by:
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+    added: 2026-12-13
+    revised: ""
+
+  - system: input
+    status: active
+    budget_ms: 0.2
+    adr: docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+    notes: "Row 1 (TR-input-017); not timed; owner Input, ADR-0009"
+    referenced_by:
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0009-input.md
+    added: 2026-12-13
+    revised: ""
+
+  - system: game-flow
+    status: active
+    budget_ms: 0.05
+    adr: docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+    notes: "Row 2 (TR-flow-018); not timed alone (ADR-0004)"
+    referenced_by:
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+    added: 2026-12-13
+    revised: ""
+
+  - system: heroes-and-party
+    status: active
+    budget_ms: 0.5
+    adr: docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+    notes: "Row 3 (TR-party-016); not timed"
+    referenced_by:
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - system: hero-actions
+    status: active
+    budget_ms: 0.1
+    adr: docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+    notes: "Row 4 (TR-actions-019); not timed"
+    referenced_by:
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - system: hits
+    status: active
+    budget_ms: 0.5
+    adr: docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+    notes: "Row 5, max_shots 64 (TR-hits-019, TR-hits-004); 64 shots a step 53 to 77 us on the container (ADR-0010 P7), 0.08 to 0.12 ms at x 1.5"
+    referenced_by:
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    added: 2026-12-13
+    revised: ""
+
+  - system: conditions
+    status: active
+    budget_ms: 0.2
+    adr: docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+    notes: "Row 6 (TR-conditions-018); rule 24's 1 ms the ceiling; not timed"
+    referenced_by:
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - system: movement
+    status: active
+    budget_ms: 0.5
+    adr: docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+    notes: "Row 7 (TR-movement-018); 5 queries 7 to 21 us a move (ADR-0010 P1); step_view under 5 us guessed (ADR-0017); under 0.04 ms at x 1.5"
+    referenced_by:
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0017-the-party-view.md
+    added: 2026-12-13
+    revised: ""
+
+  - system: creature-behaviour
+    status: active
+    budget_ms: 1.5
+    adr: docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+    notes: "Row 8, 24 awake (TR-behaviour-020); thinks 0.45 to 0.58 ms, probes, parts sweeps and clipping measured, mind logic not built; 1.04 to 1.37 ms at x 1.5; holds at paths_per_frame_max 1"
+    referenced_by:
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    added: 2026-12-13
+    revised: ""
+
+  - system: hud
+    status: active
+    budget_ms: 0.5
+    adr: docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+    notes: "Row 10 (TR-hud-020); not timed"
+    referenced_by:
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+    added: 2026-12-13
+    revised: ""
+
+  - system: combat-presentation
+    status: active
+    budget_ms: 1.0
+    adr: docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+    notes: "Row 11, 96 pieces (TR-feedback-016); not timed"
+    referenced_by:
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0017-the-party-view.md
+    added: 2026-12-13
+    revised: ""
+
+  - system: sound
+    status: active
+    budget_ms: 0.5
+    adr: docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+    notes: "Row 12, 44 voices (TR-sound-020); play() and updates for 32 voices under 0.1 ms; own GDScript 0.1 to 0.2 ms guessed (ADR-0012)"
+    referenced_by:
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    added: 2026-12-13
+    revised: ""
+
+  - system: frame-loop
+    status: active
+    budget_ms: 0.1
+    adr: docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+    notes: "Row 13: FrameLoop, drains, the timer; 25 empty steps 13 to 17 us (ADR-0004 P7), timer 3.1 us"
+    referenced_by:
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0006-event-architecture.md
+    added: 2026-12-13
+    revised: ""
+
+  - system: unlisted-reserve
+    status: active
+    budget_ms: 1.0
+    adr: docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+    notes: "Row 14 reserve: render bridge camera write, kit, Text, F7's record step, Settings' step_settings and store_step, the roster's read (at most 24 rays), GDScript overhead; not timed; owner ADR-0005"
+    referenced_by:
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+      - docs/architecture/adr-0017-the-party-view.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - system: figures
+    status: active
+    budget_ms: 0.5
+    adr: docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+    notes: "Row 15: 24 animated, 16 with patch and skirt; animation 0.25 ms (worst 0.37), lookups 0.015 ms (ADR-0014 P5); taken from the engine's main-thread share"
+    referenced_by:
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+    added: 2026-12-13
+    revised: ""
+
+  - system: rendering-and-engine
+    status: active
+    budget_ms: 9.5
+    adr: docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+    notes: "Row 16: 9.5 ms main thread, 14 ms GPU; not measured (no real card); game code rows total 7.15 ms, 0.02 ms unallocated"
+    referenced_by:
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0002-rendering-path.md
+    added: 2026-12-13
+    revised: ""
 
 # Example:
 #
@@ -141,7 +1993,426 @@ performance_budgets: []
 # Register an API decision when the choice is non-obvious and other ADRs might
 # make a different choice for the same purpose without knowing this was decided.
 
-api_decisions: []
+api_decisions:
+  - purpose: place_authoring
+    status: active
+    api: "a layout scene of marks (PlaceLayoutRoot, @tool PlaceMark, PlaceLine) plus a place script, baked headless by tools/bake_place.gd under Jolt with --fixed-fps 60"
+    not: "places written only as scripts, hand-made scenes, run-time building, a modular kit, Godot lightmap baking"
+    adr: docs/architecture/adr-0001-how-places-are-made.md
+    reason: "The owner's hands are on the layout; light and haze baked into vertices"
+    referenced_by:
+      - docs/architecture/adr-0001-how-places-are-made.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: renderer
+    status: active
+    api: "Compatibility (gl_compatibility) on PC; project.yaml engine.rendering still says Forward+ and changes with ADR-0002's acceptance story"
+    not: "Forward+ or Mobile as the target (they run the same shaders, not promised to look the same)"
+    adr: docs/architecture/adr-0002-rendering-path.md
+    reason: "The target class is an integrated laptop chip; all spikes ran on it"
+    referenced_by:
+      - docs/architecture/adr-0002-rendering-path.md
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0017-the-party-view.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: dynamic_lights
+    status: active
+    api: "one sun DirectionalLight3D a place (shadow from shadow_look); OmniLight3D without shadow, omni_attenuation 1.0, at most fx_lights_max + 1 visible, held to rooms by light_cull_mask on layers 2 to 19"
+    not: "SpotLight3D, a second DirectionalLight3D, WorldEnvironment fog, glow, ambient or tone mapping, light-map nodes, decals"
+    adr: docs/architecture/adr-0002-rendering-path.md
+    reason: "With no shadow a light shines through walls; the game's count is the only guard"
+    referenced_by:
+      - docs/architecture/adr-0002-rendering-path.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: instance_uniforms
+    status: active
+    api: "instance uniform haze_colour and fade on shared materials, counted by InstanceSlots against instance_uniform_max; past it, a duplicated material"
+    adr: docs/architecture/adr-0002-rendering-path.md
+    reason: "Past the engine's per-scene cap the default is drawn without a word"
+    referenced_by:
+      - docs/architecture/adr-0002-rendering-path.md
+      - docs/architecture/adr-0001-how-places-are-made.md
+      - docs/architecture/adr-0007-data-configuration-and-text.md
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: save_file_format
+    status: active
+    api: "JSON.stringify and JSON.parse_string for a header line and a sorted-key body; HashingContext SHA-256; doubles through Marshalls.raw_to_base64 and PackedByteArray.encode_double; FileAccess and DirAccess.rename_absolute for the rotation"
+    not: "PackedScene, ResourceSaver .tres or .res, var_to_bytes, JSON.from_native or to_native, a database add-on"
+    adr: docs/architecture/adr-0003-what-a-save-can-identify.md
+    reason: "A save holds data only and can never run code; the allowed members are Decision 9's table"
+    referenced_by:
+      - docs/architecture/adr-0003-what-a-save-can-identify.md
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: main_loop
+    status: active
+    api: "FrameLoop._process(delta), the only _process in src/; process_mode ALWAYS"
+    not: "_physics_process, one _process per module ordered by process_priority"
+    adr: docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+    reason: "One frame order and drain points; frames runnable in tests without the engine"
+    referenced_by:
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: stopping_the_world
+    status: active
+    api: "Game flow's clocks (world_step 0, world_running false)"
+    not: "SceneTree.paused, process_mode, Engine.time_scale"
+    adr: docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+    reason: "time_scale slows the interface too; pause has no Staged level"
+    referenced_by:
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0012-sound.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: dependency_wiring
+    status: active
+    api: "One composition root (App in src/app/) building a typed Services record in Boot stages"
+    not: "autoloads, Engine singletons, root or group lookups, @export wiring of services"
+    adr: docs/architecture/adr-0005-state-and-dependency-injection.md
+    reason: "Dependencies visible in signatures; every module testable without a tree"
+    referenced_by:
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+      - docs/architecture/adr-0017-the-party-view.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: narrow_bases_for_fakes
+    status: active
+    api: "@abstract class_name bases with @abstract methods, no _init parameters and no state (4.5+)"
+    not: "duck typing, has_method checks"
+    adr: docs/architecture/adr-0005-state-and-dependency-injection.md
+    reason: "A fake missing a method fails at parse; a wrong type fails at parse"
+    referenced_by:
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0007-data-configuration-and-text.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+      - docs/architecture/adr-0017-the-party-view.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: random_numbers
+    status: active
+    api: "RandomNumberGenerator with explicit seed and state inside src/core/chance/ only; next_float = float(randi()) / 4294967296.0; seeds by StableHash FNV-1a 64"
+    not: "global randf/randi, shuffle, pick_random, RandomNumberGenerator.randf(), String.hash() for seeds"
+    adr: docs/architecture/adr-0005-state-and-dependency-injection.md
+    reason: "Named, seedable streams; one system's draws never move another's"
+    referenced_by:
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: static_typing
+    status: active
+    api: "project.godot debug/gdscript/warnings/untyped_declaration=2 (an error), checked by tools/ci/spine_check.sh"
+    not: "untyped declarations such as var a = []"
+    adr: docs/architecture/adr-0005-state-and-dependency-injection.md
+    reason: "Typed GDScript everywhere in src/ and tests/; ADR-0018's probe"
+    referenced_by:
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: announcements
+    status: active
+    api: "Typed past-tense signals on the narrowest @abstract base, emitted with signal.emit(...) and connected with signal.connect(handler), no flags, in src/app/wiring.gd only"
+    not: "a global event bus, emit_signal or string connect, CONNECT_ flags, typed observer interfaces"
+    adr: docs/architecture/adr-0006-event-architecture.md
+    reason: "A bus hides the owner and loses fixed orders; listener order is connection order (probed)"
+    referenced_by:
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: deferring_answers
+    status: active
+    api: "the project's Deferrer, drained by FrameLoop after each phase but f6_present and f7_between"
+    not: "call_deferred, set_deferred, CONNECT_DEFERRED (they run after F7, with no cap)"
+    adr: docs/architecture/adr-0006-event-architecture.md
+    reason: "Answers must run inside the frame at named points, bounded by deferred_calls_max"
+    referenced_by:
+      - docs/architecture/adr-0006-event-architecture.md
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: data_file_format
+    status: active
+    api: "JSON files under res://assets/data/<slug>/, parsed with JSON.new().parse (line = get_error_line() + 1), read through FileAccess and DirAccess in ResDataSource"
+    not: "JSON.parse_string, JSON.to_native, load() of a .json, .tres resources"
+    adr: docs/architecture/adr-0007-data-configuration-and-text.md
+    reason: "Line numbers and no engine error print; a resource can carry a script that runs on load"
+    referenced_by:
+      - docs/architecture/adr-0007-data-configuration-and-text.md
+      - docs/architecture/adr-0001-how-places-are-made.md
+      - docs/architecture/adr-0002-rendering-path.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0009-input.md
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+      - docs/architecture/adr-0017-the-party-view.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: text_and_translation
+    status: active
+    api: "the project's Text over JSON text tables (Interface rules 31 to 34); kit Controls set auto_translate_mode off"
+    not: "TranslationServer, tr(), CSV or PO"
+    adr: docs/architecture/adr-0007-data-configuration-and-text.md
+    reason: "Rule 34's fallback and log hook; tr() swaps any shown word equal to a key"
+    referenced_by:
+      - docs/architecture/adr-0007-data-configuration-and-text.md
+      - docs/architecture/adr-0001-how-places-are-made.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: place_swapping
+    status: active
+    api: "one Place node swapped under the PlaceRoot node by World structure, behind Loading"
+    not: "change_scene_to_file, change_scene_to_packed, streaming cells in play"
+    adr: docs/architecture/adr-0008-scene-management-and-area-loading.md
+    reason: "Changing scene replaces the whole tree and lands outside F0; a cell must be sliced"
+    referenced_by:
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: input_actions_layer
+    status: active
+    api: "our own action layer (InputSystem) over raw InputEvents buffered by InputReader._input, inputs held as InputCode ints, devices told by event class"
+    not: "InputMap, Input.is_action_*, Input.get_vector, get_axis, the engine's ui_* actions, event.device == 0"
+    adr: docs/architecture/adr-0009-input.md
+    reason: "Stamps, order, contexts, cancel and rebinding rules; just-pressed counts engine frames"
+    referenced_by:
+      - docs/architecture/adr-0009-input.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: physics_engine
+    status: active
+    api: "Jolt Physics (physics/3d/physics_engine), on the main thread, enable_ray_cast_face_index on, static bodies only in the space"
+    not: "physics on its own thread, kinematic bodies, AnimatableBody3D"
+    adr: docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    reason: "Measured; kinematic bodies are one tick late"
+    referenced_by:
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0001-how-places-are-made.md
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: world_queries
+    status: active
+    api: "PhysicsDirectSpaceState3D rays and shape casts through WorldQuery only, read fresh in each call"
+    not: "RayCast3D or ShapeCast3D nodes, a direct space state kept across frames"
+    adr: docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    reason: "One way to ask the world; gameplay tests run on FakeWorldQuery"
+    referenced_by:
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: character_movement
+    status: active
+    api: "CylinderWalker over WorldQuery and MoverRegistry (our own cylinder arithmetic)"
+    not: "CharacterBody3D and move_and_slide, capsules, bodies as engine bodies"
+    adr: docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    reason: "One algorithm for every body move at every step length; bodies must not block sight"
+    referenced_by:
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: navigation
+    status: active
+    api: "NavigationServer3D.query_path with NavigationPathQueryParameters3D.included_regions (the 3 x 3 cells), one map per size class, served by PathQueue paths_per_frame_max a frame"
+    not: "NavigationAgent3D, avoidance, map_get_path, async path queries, a window map round the party"
+    adr: docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    reason: "A whole-map path costs 1.9 to 3.3 ms; the window keeps one under 0.6 ms"
+    referenced_by:
+      - docs/architecture/adr-0010-collision-bodies-and-navigation.md
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0008-scene-management-and-area-loading.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: interface_scaling
+    status: active
+    api: "display/window/stretch/mode=\"disabled\"; the kit multiplies its own unit sizes by ui_scale and rounds each edge to a pixel (UiFormulas, UiUnits)"
+    not: "root stretch canvas_items, content_scale_factor, Window.content_scale_*, oversampling_override, MSDF fonts"
+    adr: docs/architecture/adr-0011-the-interface-layer.md
+    reason: "Native lettering and even borders at every fractional scale"
+    referenced_by:
+      - docs/architecture/adr-0011-the-interface-layer.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: interface_focus
+    status: active
+    api: "the kit's own Focus; the engine focus lent as a mirror (FOCUS_ACCESSIBILITY, grab_focus(hide_focus)) for AccessKit; gui/common/show_focus_state_on_pointer_event=0"
+    not: "the engine's own Control focus and ui_* navigation, gui_disable_input"
+    adr: docs/architecture/adr-0011-the-interface-layer.md
+    reason: "Pointer focus hidden by default, no trap, focus null on hide; fails headless"
+    referenced_by:
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0009-input.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: audio_players_and_buses
+    status: active
+    api: "one AudioStreamPlayer per voice on its own bus with AudioEffectPanner, a Room bus with AudioEffectReverb, AudioEffectHardLimiter on Sound's out bus; buses made in code by VoiceBusPool; loudness through volume_linear"
+    not: "AudioStreamPlayer3D, AudioStreamPlayer2D (fallback only), AudioStreamPolyphonic, AudioStreamGenerator mixing, AudioEffectLimiter, a .tres bus layout, group buses"
+    adr: docs/architecture/adr-0012-sound.md
+    reason: "Every GDD rule on our clocks; tests isolated by bus prefix"
+    referenced_by:
+      - docs/architecture/adr-0012-sound.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: measuring_machine_time
+    status: active
+    api: "FrameTimer (src/core/frame/frame_timer.gd), FrameLoop's optional setup collaborator, the only caller of Time.get_ticks_usec() in src/; last_frame_steps_usec, last_frame_phases_usec, last_frame_usec, last_frame_ticks, mark_usec read only under src/benchmark/ and src/debug/frame_overlay.gd"
+    not: "Time.get_ticks_msec or get_ticks_usec in any other file; game code reads machine time only through delta (ADR-0004 Decision 6)"
+    adr: docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+    reason: "One clock for measuring; times never steer play"
+    referenced_by:
+      - docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: figure_animation
+    status: active
+    api: "AnimationPlayer with AnimationMixer.callback_mode_process manual, advanced and sought from game time; Skeleton3D.modifier_callback_mode_process manual"
+    not: "AnimationTree, crossfades into acts, animation_finished, method, audio or animation tracks, engine time"
+    adr: docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+    reason: "Animation never times the game; an act shows whole in its first frame"
+    referenced_by:
+      - docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: player_options_files
+    status: active
+    api: "two JSON files, user://settings.json and user://bindings.json, through SettingsDisk (FileAccess, DirAccess.rename_absolute), written by ADR-0003's method (.tmp, read back, renames, one .bak)"
+    not: "ConfigFile, ProjectSettings.set_setting or save_custom at run time, writing a main file in place, DirAccess.copy for the older copy"
+    adr: docs/architecture/adr-0015-settings-and-the-options-file.md
+    reason: "ConfigFile.parse ran an object's script in 4.7.2 and writes in place"
+    referenced_by:
+      - docs/architecture/adr-0015-settings-and-the-options-file.md
+      - docs/architecture/adr-0007-data-configuration-and-text.md
+      - docs/architecture/adr-0009-input.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: party_camera
+    status: active
+    api: "one Camera3D under the PartyView node made by the render bridge (keep_aspect KEEP_HEIGHT, fov from fov_deg, near and far from ViewKnobs), written once a frame last in the render bridge's F6 step from the shown pose plus the kick"
+    not: "Movement holding the camera, a kick pivot Node3D, a second camera with make_current, h_offset, v_offset, frustum_offset, Tween on the camera, Camera3D.attributes, environment or compositor"
+    adr: docs/architecture/adr-0017-the-party-view.md
+    reason: "Aim reads the eye pose by type; one writer of the picture"
+    referenced_by:
+      - docs/architecture/adr-0017-the-party-view.md
+      - docs/architecture/adr-0002-rendering-path.md
+      - docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: rule_code_layers
+    status: active
+    api: "pure static funcs in src/<module>/<slug>_formulas.gd and <slug>_rules.gd over plain records and sealed rows (a ChanceSource argument where Hits draws), one store per module, the module class as glue"
+    not: "rules as private methods of the module tested through fakes; a rule holding a module, a ClockView, a Deferrer or a Log"
+    adr: docs/architecture/adr-0018-the-play-modules-contracts.md
+    reason: "The GDDs' acceptance criteria are rule tables; pure functions pin them without building a module"
+    referenced_by:
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+      - docs/architecture/adr-0002-rendering-path.md
+      - docs/architecture/adr-0005-state-and-dependency-injection.md
+      - docs/architecture/adr-0011-the-interface-layer.md
+      - docs/architecture/adr-0012-sound.md
+    added: 2026-12-13
+    revised: ""
+
+  - purpose: cross_edge_records
+    status: active
+    api: "global class_name extends RefCounted records with typed vars in the owner's folder; out records caller-owned and reused; handed-in and announced records (Strike, HitResult, HitAccount, BlowAccount, StrikeAnswer) made new each time"
+    not: "Dictionary across an edge (except the typed stat bases), inner classes, pooled announced records"
+    adr: docs/architecture/adr-0018-the-play-modules-contracts.md
+    reason: "Signals and deferred handlers hold announced records; one shape per edge"
+    referenced_by:
+      - docs/architecture/adr-0018-the-play-modules-contracts.md
+      - docs/architecture/adr-0006-event-architecture.md
+    added: 2026-12-13
+    revised: ""
 
 # Example:
 #
@@ -167,7 +2438,366 @@ api_decisions: []
 # Register a pattern when an ADR explicitly bans it AND other ADRs might
 # unknowingly use it (i.e., it's a tempting but wrong approach for this project).
 
-forbidden_patterns: []
+forbidden_patterns:
+  - pattern: computed_part_ids
+    status: active
+    description: "The first argument of part( is a string literal or layout.mark_id(literal) + a literal starting with /; never a variable, % or str(); a placement id is never reused or changed"
+    why: "Part ids are saved identity (ADR-0003); CI text check over tools/places/"
+    adr: docs/architecture/adr-0001-how-places-are-made.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: engine_lights_or_bodies_in_cells
+    status: active
+    description: "A cell scene carries no script, physics body, texture, engine light or node to build"
+    why: "Light is baked; bodies are server bodies in the loader's ledger"
+    adr: docs/architecture/adr-0001-how-places-are-made.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: shader_time
+    status: active
+    description: "No shader reads TIME; an animated shader takes world_time, stage_time or interface_time, wrapped modulo a whole multiple of its cycle"
+    why: "Shaders must stop and slow with the game's clocks; CI grep"
+    adr: docs/architecture/adr-0002-rendering-path.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: camera_or_light_writes_outside_render_bridge
+    status: active
+    description: "Only the render bridge writes the world camera, the sun, dynamic lights and global shader values; the camera is written once a frame, last in its F6 step; a material never carries its own copy of a global value"
+    why: "One writer; no stale copies"
+    adr: docs/architecture/adr-0002-rendering-path.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: ids_from_node_names_or_paths
+    status: active
+    description: "Never build a saved id from a node's name, path, order in the tree, position or the engine's unique_id; ids come from a layout mark, a part() id, make() or a registered game-wide name"
+    why: "A save must find every lasting thing again after the world is edited by hand"
+    adr: docs/architecture/adr-0003-what-a-save-can-identify.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: writing_another_systems_fields
+    status: active
+    description: "A system never writes another system's saved fields; FieldWriter refuses a kind not registered through it"
+    why: "One owner per saved field"
+    adr: docs/architecture/adr-0003-what-a-save-can-identify.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: second_process_or_physics_process
+    status: active
+    description: "No script in src/ but FrameLoop has func _process; none has func _physics_process"
+    why: "One frame order, one owner of the loop"
+    adr: docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: machine_time_in_game_code
+    status: active
+    description: "No Time.get_ticks/unix/datetime, get_process_delta_time, get_physics_process_delta_time or Engine frame counters in src/ (exceptions only in src/core/frame/ and src/app/ with a reason line; Time.get_ticks only in frame_timer.gd, ADR-0013)"
+    why: "Time comes only from Game flow's clocks; CI grep"
+    adr: docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: pausing_tree_or_time_scale
+    status: active
+    description: "Game code never writes SceneTree.paused, Engine.time_scale, process_mode (but FrameLoop's) or a physics setting"
+    why: "The world is stopped by its clock; pause has no Staged level"
+    adr: docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: engine_self_timed_objects
+    status: active
+    description: "No create_tween, AnimatedSprite, AnimatedTexture, avoidance_enabled = true or doppler_tracking in src/; no TIME in shaders, .tres or .tscn"
+    why: "They run on their own time and do not stop with the world clock; CI grep"
+    adr: docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: engine_deferred_calls
+    status: active
+    description: "No call_deferred, set_deferred or CONNECT_DEFERRED in play code"
+    why: "Answers wait for FrameLoop's drains, not the engine's deferral (ADR-0006 Decision 9); CI grep"
+    adr: docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: awaiting_in_a_step
+    status: active
+    description: "A step never awaits, never calls run_frames, and reads time only from its ClockView"
+    why: "Steps are bounded and ordered inside one frame"
+    adr: docs/architecture/adr-0004-frame-order-modes-and-clocks.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: autoloads_and_service_lookup
+    status: active
+    description: "No [autoload] section; no Engine.get_singleton/register_singleton/has_singleton; no get_node on /root; no get_first_node_in_group or get_nodes_in_group; get_tree().root, current_scene and Engine.get_main_loop only in src/app/ and src/settings/"
+    why: "Hidden dependencies; not swappable per test; spine_check.sh fails the build"
+    adr: docs/architecture/adr-0005-state-and-dependency-injection.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: global_state
+    status: active
+    description: "No static var, set_meta, Engine.set_meta or ProjectSettings.set_setting in src/"
+    why: "State carried between tests and between owners"
+    adr: docs/architecture/adr-0005-state-and-dependency-injection.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: static_log_or_print
+    status: active
+    description: "No Log.info/Log.warn/Log.fault static calls; no print family outside src/core/log/"
+    why: "Log is injected as logger so tests can count faults"
+    adr: docs/architecture/adr-0005-state-and-dependency-injection.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: global_random_functions
+    status: active
+    description: "Outside src/core/chance/: no randf, randi, randf_range, randi_range, randfn, randomize, seed(, rand_from_seed, RandomNumberGenerator.new, .shuffle or .pick_random"
+    why: "Every random number comes from a handed ChanceSource"
+    adr: docs/architecture/adr-0005-state-and-dependency-injection.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: node_init_with_parameters
+    status: active
+    description: "A Node never declares _init with parameters; it takes services in setup before add_child, and setup only stores references and sets up its own descendants"
+    why: "Construction order is the composition root's, not tree order"
+    adr: docs/architecture/adr-0005-state-and-dependency-injection.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: global_event_bus
+    status: active
+    description: "No event bus or string events; every announcement is a typed signal on its owner's narrow base"
+    why: "A bus hides who owns a fact and loses the owners' fixed orders"
+    adr: docs/architecture/adr-0006-event-architecture.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: connecting_outside_wiring
+    status: active
+    description: "No .connect( on a game signal in src/ outside src/app/wiring.gd; no connect after Boot; no CONNECT_ flag anywhere in src/, CONNECT_ONE_SHOT included"
+    why: "One wiring order is the listener order; CI grep"
+    adr: docs/architecture/adr-0006-event-architecture.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: emit_signal_by_string
+    status: active
+    description: "Never emit_signal( or string connect; announce with signal.emit(...)"
+    why: "Loses types and the static wire check; CI grep"
+    adr: docs/architecture/adr-0006-event-architecture.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: handler_that_acts
+    status: active
+    description: "A func _on_ body never calls a command, a Game flow request (request, request_loading, leave, swap, next_phase, choose), .emit(, await, call_deferred, set_deferred, next_float( or next_int("
+    why: "Handlers only record or defer; nested emissions have no engine guard; CI text check"
+    adr: docs/architecture/adr-0006-event-architecture.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: untyped_signal_arguments
+    status: active
+    description: "Signal arguments are built-in types, global enums or global class_names, never an inner class or a Dictionary"
+    why: "The static wire check reflects argument types (P7)"
+    adr: docs/architecture/adr-0006-event-architecture.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: commands_while_announcing
+    status: active
+    description: "An owner makes its state final before each burst and refuses every command while _announcing is set; an announced record is never changed after the emit"
+    why: "Listeners must see final state; bursts are the owners' fixed order"
+    adr: docs/architecture/adr-0006-event-architecture.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: await_on_signals
+    status: active
+    description: "No await on a signal in game code"
+    why: "Steps are bounded inside one frame; answers wait for drains"
+    adr: docs/architecture/adr-0006-event-architecture.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: play_code_reading_dictionaries
+    status: active
+    description: "Play code never reads a data Dictionary, a data path or the catalog; it receives sealed typed records from App"
+    why: "No types, shallow read-only; every bad-value rule lives at the field"
+    adr: docs/architecture/adr-0007-data-configuration-and-text.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: hardcoded_tuning_values
+    status: active
+    description: "Every limit and default is the GDD's, held in a knobs file or a stated rule; every number a record gives a system to read is data, never a constant"
+    why: "Gameplay values must be data-driven; one place per contract"
+    adr: docs/architecture/adr-0007-data-configuration-and-text.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: hardcoded_shown_words
+    status: active
+    description: "Every shown word comes from Text.line or count_line (App's last-resort lines excepted); no tr( or TranslationServer under src/"
+    why: "Interface rule 34's fallback and translation; CI grep"
+    adr: docs/architecture/adr-0007-data-configuration-and-text.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: change_scene
+    status: active
+    description: "Game code never calls change_scene_to_file or change_scene_to_packed"
+    why: "Replaces the whole tree; places swap under PlaceRoot; CI grep"
+    adr: docs/architecture/adr-0008-scene-management-and-area-loading.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: queue_free_place_content
+    status: active
+    description: "Nothing under PlaceRoot is queue_freed; every body, region and space World structure makes is in the ledger and freed with free_rid"
+    why: "Queue-freed content answers in the same call; server RIDs outlive nodes"
+    adr: docs/architecture/adr-0008-scene-management-and-area-loading.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: input_callbacks_outside_reader
+    status: active
+    description: "InputReader is the only script in src/ with _input, _unhandled_input, _unhandled_key_input, _shortcut_input or _gui_input"
+    why: "Events must land in the frame order; CI grep"
+    adr: docs/architecture/adr-0009-input.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: engine_input_map_and_polling
+    status: active
+    description: "No InputMap, Input.is_action, Input.get_vector, Input.get_axis, Input.action_press, Input.flush_buffered_events, use_accumulated_input or Input.parse_input_event in src/; no mouse_mode write outside src/input/; no erasing ui_* actions"
+    why: "A second copy of input state outside Input; CI grep"
+    adr: docs/architecture/adr-0009-input.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: engine_servers_outside_query_modules
+    status: active
+    description: "No PhysicsServer3D, NavigationServer3D or PhysicsDirectSpaceState3D outside src/core/world_query/, src/core/nav_query/ and src/world/"
+    why: "Engine at the edges; gameplay runs on fakes; CI grep"
+    adr: docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: moving_parts_without_part_mover
+    status: active
+    description: "A part's body is moved only by its owner through PartMover.move_part (body_set_state); never by layer, never as a kinematic body"
+    why: "One capability, recorded transforms, same-call visibility"
+    adr: docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: bodies_as_engine_bodies
+    status: active
+    description: "The party and creatures are never engine bodies; they live in MoverRegistry as cylinders"
+    why: "They would block sight and be a tick late"
+    adr: docs/architecture/adr-0010-collision-bodies-and-navigation.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: interface_reading_camera
+    status: active
+    description: "No interface code reads the camera; a world point reaches the interface through PictureView.picture_point and UiUnits.world_to_window"
+    why: "The camera is the render bridge's, written last in its F6 step"
+    adr: docs/architecture/adr-0011-the-interface-layer.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: engine_focus_and_gui_input_in_kit
+    status: active
+    description: "Never grab_focus outside Focus (and KitField's edit()), never _gui_input, never .connect( in src/ui/, never a Container, Theme resource or Label in a kit piece"
+    why: "One focus; App wires; the kit owns layout; CI greps"
+    adr: docs/architecture/adr-0011-the-interface-layer.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: audio_engine_calls_outside_voice_output
+    status: active
+    description: "Only EngineVoiceOutput and VoiceBusPool in src/ name AudioServer, AudioStreamPlayer or an AudioEffect"
+    why: "Sound decides; VoiceOutput is the device; CI grep"
+    adr: docs/architecture/adr-0012-sound.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: waiving_a_count_ceiling
+    status: active
+    description: "Waiving a count ceiling (draw calls 1,000, primitives 300,000, the creature, path, probe, figure and shot caps) for one story"
+    why: "A count ceiling is changed only by revising ADR-0013 (Decision 3); counts block, times advise"
+    adr: docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: figure_self_timing
+    status: active
+    description: "Never a blend into an act, animation_finished, method, audio or animation tracks, AnimationTree, a player not in manual mode, Engine.time_scale or _process in a figure; an act's elapsed time is read from state, never summed by the figure"
+    why: "Animation runs on the game's clocks and never times the game"
+    adr: docs/architecture/adr-0014-figures-light-shadow-and-animation.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: owners_holding_settings
+    status: active
+    description: "No owner holds Settings or OptionsView; options reach an owner only through App's OptionsHandout calling its set_options; OptionsEditor, Settings and DisplayServer.window_set_ appear nowhere outside src/settings/, src/app/ and the options screens' owner's factory file"
+    why: "Settings names no owner; Foundation is not typed into Presentation; ban check"
+    adr: docs/architecture/adr-0015-settings-and-the-options-file.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: settings_and_saves_crossing
+    status: active
+    description: "src/persistence/ never names Settings, OptionsView or the option files; src/settings/ never names WorldState or SaveFile"
+    why: "Options are never in a save; CI grep"
+    adr: docs/architecture/adr-0015-settings-and-the-options-file.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: camera_outside_render
+    status: active
+    description: "Camera3D and get_camera_3d appear in src/ only under src/render/; Camera3D.new() only in render_bridge.gd"
+    why: "The render bridge alone writes the one camera; CI grep"
+    adr: docs/architecture/adr-0017-the-party-view.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: play_holding_party_view_source
+    status: active
+    description: "PartyViewSource appears under src/gameplay/ only in src/gameplay/movement/; play modules are handed and typed on EyePoseSource only; ViewKick and PictureView appear only under src/render/, src/presentation/combat/ and src/app/"
+    why: "Nothing in play reads the shown or kicked view, by type and by CI grep"
+    adr: docs/architecture/adr-0017-the-party-view.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: untyped_arrays_across_edges
+    status: active
+    description: "An Array or Dictionary declared untyped and handed to a typed parameter of a base; every cross-edge call takes arrays built as typed (var a: Array[ModifierChange] = [])"
+    why: "Fails only at run time and no warning catches it (P2); each caller runs through its base's fake in a unit test"
+    adr: docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
+
+  - pattern: change_health_outside_hits_and_actions
+    status: active
+    description: "change_health( outside hits/, hero_actions/ and the hero receiver adapter; add_creature_bearer and remove_creature_bearer outside src/gameplay/creatures/"
+    why: "Hits is the one door for harm (Hits rule 1); Creature behaviour is the one caller of the creature bearers; CI grep"
+    adr: docs/architecture/adr-0018-the-play-modules-contracts.md
+    added: 2026-12-13
+    revised: ""
 
 # Example:
 #
