@@ -69,6 +69,18 @@ func equals(other: BearerId) -> bool:
 	return kind == other.kind and slot == other.slot and creature == other.creature
 
 
+## Bearer order, the one tie-break every "ties by bearer order" rule uses (ADR-0010 Decisions 6
+## and 8, ADR-0018 Decision 5): true when `a` comes before `b`. The party first, then heroes by
+## slot, then creatures by number: `kind`, then `slot`, then `creature`, each smaller first.
+## False for two ids that are `equals()`. Usable as an `Array.sort_custom` comparer.
+static func before(a: BearerId, b: BearerId) -> bool:
+	if a.kind != b.kind:
+		return a.kind < b.kind
+	if a.slot != b.slot:
+		return a.slot < b.slot
+	return a.creature < b.creature
+
+
 ## True once made by one of the static makers; its fields can no longer be written.
 func is_sealed() -> bool:
 	return _sealed
