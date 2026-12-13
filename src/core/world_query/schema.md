@@ -22,3 +22,16 @@ Written by `tools/data/write_schema_docs.gd` from `collision_schema.gd`. Do not 
 | paths_per_frame_max | whole | 1 to 3 | Paths the path queue serves a frame (ADR-0013 Decision 8). | ADR-0013 |  | default for the kind |
 | probe_rays_max | whole | 5 to 12 | Most ground rays a creature a frame, gap rays counted (ADR-0013 Decision 8). | ADR-0013 |  | default for the kind |
 
+## world_ground_kinds
+
+| File id | Shape | Required | Version |
+| --- | --- | --- | --- |
+| world_ground_kinds | table | yes | 1 |
+
+| Field | Kind | Range and unit | Meaning | Owner | Registry | On a bad value |
+| --- | --- | --- | --- | --- | --- | --- |
+| id | ident |  | The ground kind's id, named by the bake's face runs (Decision 7). | ADR-0010 |  | default for the kind |
+| footfall | ref, nullable | key of table sound_defs | The sound definition a footfall on this kind plays (Decision 7). | ADR-0010 |  | default for the kind |
+| wade | flag |  | Waded: walked at wade_factor of the speed (Movement rule 13). | ADR-0010 |  | default for the kind |
+| cannot_stand | flag |  | Never stood on, walked onto or landed on (Decision 7). | ADR-0010 |  | default for the kind |
+

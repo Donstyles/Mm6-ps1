@@ -5,8 +5,14 @@
 ## `MoverRegistry.part_of`, never by layer.
 ##
 ## Built by world queries stories 009 (`ray` and the start rule), 010 (`sweep`, `overlap`), 011
-## (`ground_at` and the gap rule) and 012 (`NOT_LOADED`). Ground kinds and the fall-out height are
-## story 013's; until then `kinds` may be null and is not read.
+## (`ground_at` and the gap rule), 012 (`NOT_LOADED`) and 013 (ground kinds and the fall-out height).
+##
+## Ground kinds (Decision 7): every STATIC and PART hit of `ray` and `ground_at` reads its kind
+## from the hit's body and `face_index` through `kinds.ground_kind(body, face_index)` (World
+## structure's `GroundKinds` view of the held place, ADR-0008), with no engine query; a miss, a
+## `NOT_LOADED` hit and a sweep carry &"". `fall_out_height` answers `kinds.fall_out_height()`
+## (Decision 9: the held place's `PlaceManifest.fall_out_height`, -INF with none held). With
+## `kinds` null every kind is &"" and the fall-out height -INF (the scratch-space tests).
 ##
 ## Not loaded (Decision 2; ADR-0008 Decision 5): a cell that is not `QUERYABLE` is closed. Each
 ## call walks the cells' grid (`cells.cell_size`, squares half-open from the origin, ADR-0001
@@ -90,12 +96,13 @@ class _Cylinder:
 ## Takes the `World3D` whose space holds the chunks and parts (ADR-0010's amendment of
 ## 2026-12-13: `WorldViewport.find_world_3d()`, read once at Boot stage 9), the registry that
 ## tells a part by its RID, the cell states (`state_at(point)` and a `cell_size` read; null: every
-## cell queryable), the ground kinds (null until story 013), the collision knobs and the logger.
+## cell queryable), the ground kinds (`ground_kind(body, face_index)` and `fall_out_height()`;
+## null: no kinds and a fall-out height of -INF), the collision knobs and the logger.
 ## Called once. A `cells` whose `cell_size` is not above 0 logs one fault and walks no grid.
 ##
 ## Key Interfaces types `cells` as `CellStates` and `kinds` as `GroundKinds`; neither class exists
 ## yet (world structure's), so both are typed `RefCounted` until they do (ADR-0010's third
-## amendment), and `cells` is read by name.
+## amendment), and both are read by name.
 func setup(world: World3D, registry: MoverRegistry, cells: RefCounted, kinds: RefCounted,
 		knobs: CollisionKnobs, logger: Log) -> void:
 	_world = world
@@ -327,7 +334,7 @@ func cylinder_sizes() -> int:
 ## Jolt 4.7.2 a down ray starting exactly on a floor then answers it at the start with its normal
 ## up, where hitting from inside answers a zero normal (probed, story 011). They take no start rule:
 ## Decision 2 counts `ground_at` at 1 ray plus up to 4. `along` with no flat part reads as
-## `GAP_ALONG_STILL`. `ground_kind` stays &"" until story 013.
+## `GAP_ALONG_STILL`. `ground_kind` is the struck face's, through `kinds` (story 013).
 ##
 ## Not loaded: a middle line in a closed cell answers not found with kind `NOT_LOADED` (a wall,
 ## never a fall) and casts nothing. A gap ray whose line is in a closed cell is not cast, and its
@@ -364,9 +371,13 @@ func cell_state(at: Vector3) -> WorldQuery.CellState:
 	return _cells.state_at(at)
 
 
-## -INF: no place's fall-out height is read yet (story 013).
+## The height below which a body has fallen out of the held place (Decision 9): the ground kinds
+## view's `fall_out_height()`, the place manifest's; -INF when no place is held or `kinds` is null.
+## No engine query.
 func fall_out_height() -> float:
-	return -INF
+	if _kinds == null:
+		return -INF
+	return _kinds.fall_out_height()
 
 
 # One engine ray on the kept parameters. `back_faces` false reads only front faces, and then not
@@ -442,7 +453,16 @@ func _fill_ground(out: GroundHit, result: Dictionary, by_gap: bool) -> void:
 	out.face_index = result["face_index"]
 	out.part_id = _registry.part_of(body) if _registry != null else &""
 	out.kind = WorldQuery.HitKind.PART if out.part_id != &"" else WorldQuery.HitKind.STATIC
+	out.ground_kind = _kind_of(body, out.face_index)
 	out.by_gap = by_gap
+
+
+# The ground kind of face `face_index` of `body` through the ground kinds view (Decision 7); &""
+# with no view.
+func _kind_of(body: RID, face_index: int) -> StringName:
+	if _kinds == null:
+		return &""
+	return _kinds.ground_kind(body, face_index)
 
 
 # True when the hit shape is a surface (a trimesh or a height map), false for a convex solid.
@@ -478,6 +498,7 @@ func _fill_ray(out: RayHit, result: Dictionary, start: Vector3, dir: Vector3, le
 	out.face_index = result["face_index"]
 	out.part_id = _registry.part_of(body) if _registry != null else &""
 	out.kind = WorldQuery.HitKind.PART if out.part_id != &"" else WorldQuery.HitKind.STATIC
+	out.ground_kind = _kind_of(body, out.face_index)
 	out.started_inside = stands
 	if stands:
 		out.fraction = 0.0  # `out.point` stays at the ray's start (`_clear_ray`)

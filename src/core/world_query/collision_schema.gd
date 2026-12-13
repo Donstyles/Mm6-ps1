@@ -3,11 +3,19 @@
 ## outside its range is a shipped-data fault, so the file is refused and Boot stops (ADR-0007
 ## Decision 5's default; no `on_bad`). Ranges the records do not give are the narrowest that
 ## hold the starting value and the records' stated limits; each says its source.
+##
+## Also `world_ground_kinds.json` (Decision 7; ADR-0007's `GroundKind` row; world queries story
+## 013): sealed `GroundKind` rows keyed by `id`. A bad row is refused alone; a list with no `wade`
+## kind, or no `deep_water` marked `cannot_stand`, is refused whole and Boot stops.
 class_name CollisionSchema
 extends Schema
 
 const _OWNER: StringName = &"ADR-0010"
 const _COUNTS: StringName = &"ADR-0013"
+## The ground kinds table's file id.
+const GROUND_KINDS: StringName = &"world_ground_kinds"
+## The deep water kind Decision 7 requires, marked `cannot_stand`.
+const DEEP_WATER: StringName = &"deep_water"
 
 
 ## Declares `assets/data/world/world_collision_knobs.json`.
@@ -39,6 +47,17 @@ func _init() -> void:
 	knobs.check_row(refuse_disordered_skins)
 	knobs_file(&"world_collision_knobs", 1, true, knobs, CollisionKnobs.from_row)
 
+	var kinds: RowSpec = RowSpec.new()
+	kinds.ident(&"id").means("The ground kind's id, named by the bake's face runs (Decision 7).").owned_by(_OWNER)
+	# Nullable until Sound has footfall definitions (story 013, Lead ruling needed).
+	kinds.ref(&"footfall", &"sound_defs").nullable() \
+			.means("The sound definition a footfall on this kind plays (Decision 7).").owned_by(_OWNER)
+	kinds.flag(&"wade").means("Waded: walked at wade_factor of the speed (Movement rule 13).").owned_by(_OWNER)
+	kinds.flag(&"cannot_stand").means("Never stood on, walked onto or landed on (Decision 7).").owned_by(_OWNER)
+	kinds.keyed_by([&"id"] as Array[StringName])
+	table_file(GROUND_KINDS, 1, true, kinds, GroundKind.from_row)
+	check_across(refuse_kinds_without_wade_or_deep_water)
+
 
 ## Refuses the file when `skin` is not below `rest_margin`, or `ray_recast_offset` is not above
 ## `ray_start_skin` (Decision 2: a re-cast start inside the skin would be ignored again). With the
@@ -49,6 +68,24 @@ static func refuse_disordered_skins(values: Dictionary, out: CheckSink) -> void:
 	if float(values["ray_recast_offset"]) <= float(values["ray_start_skin"]):
 		out.refuse_file("knobs.ray_recast_offset", "above ray_start_skin (%s)" % values["ray_start_skin"],
 				values["ray_recast_offset"])
+
+
+## Refuses the ground kinds file when no row is `wade`, or no `deep_water` row is `cannot_stand`
+## (Decision 7: the list holds at least one `wade` kind and `deep_water` with `cannot_stand`).
+static func refuse_kinds_without_wade_or_deep_water(view: DataView, out: CheckSink) -> void:
+	var waded: bool = false
+	var deep: Variant = null
+	for row: Dictionary in view.rows_of_table(GROUND_KINDS):
+		if row["wade"]:
+			waded = true
+		if StringName(row["id"]) == DEEP_WATER:
+			deep = row["cannot_stand"]
+	if not waded:
+		out.refuse_file("%s.wade" % GROUND_KINDS, "at least one wade kind", "none")
+	if deep == null:
+		out.refuse_file("%s.%s" % [GROUND_KINDS, DEEP_WATER], "a deep_water row", "none")
+	elif not deep:
+		out.refuse_file("%s.%s.cannot_stand" % [GROUND_KINDS, DEEP_WATER], "true", deep)
 
 
 func _number(knobs: RowSpec, key: StringName, lo: float, hi: float, meaning: String) -> void:
