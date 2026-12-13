@@ -47,6 +47,7 @@ timeout 600 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . \
 
 The fourth pass, the same way: `res://pass4.tscn` (about 40 seconds; run it whole, since the
 pictures use the probe's picks; the picks are also the defaults, so `--scene pictures` runs alone).
+The fifth pass likewise: `res://pass5.tscn` (about 50 seconds; `--scene pictures` runs alone).
 
 To rebuild the model from the service's rigged file (which is kept in session scratch and not
 committed). Run these from a folder that holds no downloads. They need `pip install trimesh
@@ -64,6 +65,7 @@ python3 -I tools/extract_clips.py data/service_clips.json <rigged.glb> <walking.
 
 | File | What it is |
 |---|---|
+| `pass5.gd`, `pass5.tscn` | The fifth pass (a copy of `pass4.gd`, changes marked "fifth pass"): place `shadow_keep` 0.12, the foot patch set per figure from its four toes, the three-way choice head-on with lettered panels, pictures 50 to 54 |
 | `pass4.gd`, `pass4.tscn` | The fourth pass (a copy of `pass3.gd`, changes marked "fourth pass"): the wall's shadow value, the place's `shadow_keep` matched to it, the grown shadow caster, the foot patch under the party's light, the three-way form choice, pictures 40 to 45 |
 | `shaders/char_shadow_grow.gdshader`, `env_baked_vhaze_form.gdshader` | The fourth pass's shadow-only caster (vertices pushed out along their normals), and the ground on the form include with `PATCH_DYN` |
 | `pass3.gd`, `pass3.tscn` | The third pass: a small walled court with a covered arcade (the stand-in bake, haze colour by room per vertex), the soft form term's measures, moving lights, the shadow under looks C, D and E, the shade patch, and the owner's pictures 30 to 36 |
@@ -542,13 +544,13 @@ the third pass's shader is the right panel.
 
 | File | What is seen |
 |---|---|
-| `shots/40_fight_distance_sun.jpg` | The stand-in court from the party's eye at 3.4 m: the creature three-quarters on, open jaw and teeth, green legs; a dark soft shadow of the trunk and jaw on the cobbles to its right, which seats it |
-| `shots/41_three_ways_flat_present_stronger.jpg` | Flat, soft (0.60) and stronger (0.47), the sun crossing from the left, its shadow falling forward of it. The difference is visible on the belly, lower flank and legs; the back changes little |
-| `shots/42_mid_distance_sun.jpg` | 7.2 m: the creature small, a dark shadow beside it, findable |
-| `shots/43_covered_party_light_foot_patch.jpg` | Deep in the arcade, the party's light only: the floor now lit warm round it, and a dark patch under its body |
-| `shots/43b_covered_party_light_no_patch.jpg` | The same with the patch off, for comparison |
-| `shots/44_windup_struck_by_kindle.jpg` | The wind-up struck by the dim burst: chest lit warm, chips flying, and now an orange pool on the cobbles under it; its shadow beside it |
-| `shots/45_shadow_from_above_caster_grown.jpg` | From above: the shadow of trunk and jaw, legs merged into it |
+| `shots/pass4/40_fight_distance_sun.jpg` | The stand-in court from the party's eye at 3.4 m: the creature three-quarters on, open jaw and teeth, green legs; a dark soft shadow of the trunk and jaw on the cobbles to its right, which seats it |
+| `shots/pass4/41_three_ways_flat_present_stronger.jpg` | Flat, soft (0.60) and stronger (0.47), the sun crossing from the left, its shadow falling forward of it. The difference is visible on the belly, lower flank and legs; the back changes little |
+| `shots/pass4/42_mid_distance_sun.jpg` | 7.2 m: the creature small, a dark shadow beside it, findable |
+| `shots/pass4/43_covered_party_light_foot_patch.jpg` | Deep in the arcade, the party's light only: the floor now lit warm round it, and a dark patch under its body |
+| `shots/pass4/43b_covered_party_light_no_patch.jpg` | The same with the patch off, for comparison |
+| `shots/pass4/44_windup_struck_by_kindle.jpg` | The wind-up struck by the dim burst: chest lit warm, chips flying, and now an orange pool on the cobbles under it; its shadow beside it |
+| `shots/pass4/45_shadow_from_above_caster_grown.jpg` | From above: the shadow of trunk and jaw, legs merged into it |
 
 **Show first** (the art director's order): `40`, `41`, `44`.
 
@@ -567,3 +569,81 @@ the third pass's shader is the right panel.
 5. Waiting for the combat room, as the art director said: court dressing, a flinch, the creature
    under cover with no moving light; and from before, open against guarded outline, AC-51,
    knees, far front, death.
+
+## Fifth pass
+
+The art director judged the fourth pass "no, by one picture" (`41`: three near-identical
+unlabelled creatures). About 20 minutes, 2026-12-13. All in `pass5.gd`; pass 4's pictures moved
+to `shots/pass4/`. No service calls, no credits.
+
+### What changed
+
+1. **The three-way picture, head-on** (`51`). The creature walks toward the eye, 22 degrees off
+   axis so its sunlit flank shows; the sun crosses from the left; same camera, pose and frame in
+   all three panels, lettered in the picture: A flat, B soft form 0.60 (`form_depth` 0.8),
+   C soft form 0.47 (`form_depth` 1.0). One more staging, the same view with the sun at 25
+   degrees (`52`; the ground keeps the high sun's bake, only the figure and its cast shadow follow
+   the lower sun).
+2. **The shadow's core lifted by the place's `shadow_keep`**, 0.10 to 0.12 green
+   (Vector3(0.1125, 0.12, 0.135)); the caster stays grown 7 cm. The rim was not widened: neither
+   more growth nor look D widens it cheaply (table below).
+3. **The foot patch set per figure from its four toes** (`frontToe.L/R`, `rearToe.L/R`), after
+   every pose: centred on the toes, half-sizes along and across the body such that every toe sits
+   at 0.45 of the ellipse (the shader holds full strength to 0.3 and fades to 1.0), at least
+   0.3 by 0.22 m. At 0.55 (tried first) the patch was too faint: darkest 0.527.
+
+### Measured
+
+Wall's baked shadow on the cobbles: 0.256. The creature's shadow from above, fight pose:
+
+| look | `shadow_keep` | grown | darkest | core | deep (90%) | all under 0.9 | rim |
+|---|---|---|---|---|---|---|---|
+| C | 0.10 (pass 4) | 0.07 | 0.227 | 0.45 m2 | 0.37 m2 | 0.64 m2 | 0.19 m2 |
+| C | 0.11 | 0.07 | 0.244 | 0.45 | 0.36 | 0.64 | 0.19 |
+| **C** | **0.12 (picked)** | **0.07** | **0.262** | **0.45** | **0.26** | **0.64** | **0.20** |
+| C | 0.12 | 0.10 | 0.262 | 0.47 | 0.28 | 0.68 | 0.20 |
+| C | 0.13 | 0.07 | 0.280 | 0.44 | 0.14 | 0.64 | 0.20 |
+| D | 0.12 | 0.07 | 0.262 | 0.42 | 0.22 | 0.68 | 0.26 |
+
+- From the party's eye with haze: darkest 0.482 at 3.4 m, 0.598 at 7.2 m (pass 4: 0.461, 0.585).
+- The deepest tenth shrank from 0.37 to 0.26 m2: the core is softer even though its outline did
+  not move.
+- Foot patch (covered, party light, dark-room haze): half-sizes 0.63 m along by 0.56 m across
+  (the fight pose splays the feet wide); darkest 0.327; darkened area 1.00 by 0.95 m, 0.22 m2
+  beyond the figure (pass 4: 0.69 by 0.68 m, darkest 0.346).
+- The head and back (upper half of the figure's pixels), kept of flat: `51` B median 0.85 (5th
+  percentile 0.75), C 0.81 (0.68); `52` B 0.78 (0.75), C 0.71 (0.68).
+
+### Pictures (fifth pass)
+
+| Picture | What I see in it |
+|---|---|
+| `shots/51_three_ways_head_on_A_flat_B_060_C_047.jpg` | Head-on, snout toward the eye. A is evenly green; in B the right flank and the right of the back go darker; in C more so. Visible side by side, not striking |
+| `shots/52_three_ways_head_on_low_sun_A_flat_B_060_C_047.jpg` | The same with a low sun: the turn from light to shade down the back is plainer in B and C; the long cast shadow runs off to the right |
+| `shots/53_covered_party_light_foot_patch_all_feet.jpg` | Under cover, party light: the floor dims under and between all four feet, rear feet included; the patch is soft and quiet at this distance, not a clear pool |
+| `shots/50_fight_distance_sun.jpg` | Fight distance in sun: the shadow beside the jaw is a shade lighter than pass 4's, close to the wall's shadow; it still seats the creature |
+| `shots/54_windup_struck_by_kindle.jpg` | Retaken because the shadow changed: the warm pool and chips as before, the shadow lighter |
+
+**Show first:** `51`, then `52`, `53`, `50`.
+
+### Still fails, by my own eye
+
+1. **The choice is visible but small** in the high sun (`51`): B and C differ from A on the
+   shaded flank, the sunlit back changes by about a sixth. With a lower sun (`52`) it is plainer.
+   If the owner cannot tell from `51`, that itself is the answer: the difference is too small to
+   pay for in this light.
+2. **The rim is still narrow** (0.20 m2 around a 0.45 m2 core; look D gives 0.26). Widening it
+   needs a wider filter, not this caster.
+3. **The foot patch reads weakly** in `53` against the bright torch floor; it is right by
+   measure (0.327 darkest) but the eye barely finds it.
+4. The chest still goes tan under warm light (`54`), as in pass 4.
+
+### Settings a production figure needs (per figure)
+
+- **Shadow growth**: 0.07 m for this creature (about a tenth of its trunk's width); a slimmer or
+  bulkier figure needs its own number. The place's `shadow_keep` belongs to the place (0.12 here),
+  not the figure.
+- **Foot patch**: the four toe bones named per skeleton, toes placed at 0.45 of the ellipse, a
+  minimum of 0.3 m along by 0.22 m across, strength 0.85. For this creature in the fight pose
+  that gives 0.63 by 0.56 m; standing it would be longer than wide.
+
