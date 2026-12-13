@@ -1112,7 +1112,8 @@ decisions are unchanged by the acceptance; the kit that makes such places is bui
 
 ## Amendment 2026-12-14: pieces, the visibility table, the route graph and far forms (ADR-0020)
 
-Takes effect when ADR-0020 is Accepted; until then the lines above govern. Written by the
+In effect from 2026-12-14, when ADR-0020 was Accepted on the owner's confirmation; where the
+lines above differ, this amendment governs. Written by the
 technical director for the owner's direction of 2026-12-14 ("multi layer, fold in in themselves,
 verticality, interconnectability, absolutely massive scale").
 
@@ -1131,3 +1132,13 @@ verticality, interconnectability, absolutely massive scale").
   ADR-0017's range. The report adds the table's lines and the estimated load frames.
 - **Decision 6 step 9 is unchanged** and is what makes a piece hideable: each cell's meshes are
   already one per room and shader.
+- **Far forms, the art director's conditions** (ADR-0020 Decision 4): the bake fails a far form
+  whose anchored landmark's top profile, drawn from the held place's eye samples at 540 lines,
+  differs from its source by more than one pixel (a warning at two for the rest; a failing landmark
+  keeps its own triangles); tree stands enter as opaque hulls of their cards' outline; a vertex's
+  colour is the far place's own baked light times its texture's mean, averaged in linear light;
+  a far form older than its source place's light or textures is a warning.
+- **The report** also lists every eye sample from which more than `creatures_active_max` creature
+  placements are candidates at once (ADR-0020 Decision 6), marked on the map picture; a warning.
+- **Texture imports**: the bake fails a place whose figure sheets, sky or interface pictures are
+  imported compressed (ADR-0020 Decision 10's never-compress list).

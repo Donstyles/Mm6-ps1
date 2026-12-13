@@ -1388,7 +1388,8 @@ corrected to match. The lines above are left as written, and this amendment gove
 
 ## Amendment 2026-12-14 (second): creatures in tiers (ADR-0020)
 
-Takes effect when ADR-0020 is Accepted; until then the lines above govern.
+In effect from 2026-12-14, when ADR-0020 was Accepted on the owner's confirmation; where the
+lines above differ, this amendment governs.
 
 - **Decision 12.** Every creature placed is still made at load, in placement order (record,
   bearer, immunities). Step 2 ("Sets its body in the `MoverRegistry`") is done for a creature when
@@ -1397,6 +1398,12 @@ Takes effect when ADR-0020 is Accepted; until then the lines above govern.
 - **Decision 13, the read.** Candidates are the living creatures with a body in the registry, so
   **at most 48 rays a frame** (24 Active and 24 Still; up to 56 in ADR-0013's named worst frame
   (g)), not 24. The rule still has no cap of its own.
-- **Harm to a Still creature** is taken as now (health is the roster's) and asks
-  `CreatureActivity.ask_wake(creature, &"harm")`; Creature behaviour's `_on_strike_resolved`
-  handler makes that call.
+- **Harm to a Still creature** is taken as now (health is the roster's) and makes it Hunting in the
+  frame of the harm (rule 10; the game-designer's reading), its `cry_delay` counted from that
+  frame; Creature behaviour's harm handler writes the mind whatever the tier and calls
+  `CreatureActivity.ask_wake(creature, &"harm")`, and only the creature's entry into the ring waits
+  for the next `w2_creatures`.
+- **Across a floor** (ADR-0020 Decisions 6 and 7): footsteps never reach a creature across a floor
+  (`floor_gap`, 2.5 m); a loud event reaches it only by a route within `hear_range` of path, and a
+  cry only by a route within `cry_range` of path. Creature behaviour's sense and cry code reads the
+  route answer from `CreatureActivity`, never a new search per think.

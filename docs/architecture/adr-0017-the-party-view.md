@@ -750,7 +750,8 @@ advisory faults, all taken by the coordinator in the reviewer's words): F2 Movem
 
 ## Amendment 2026-12-14: the far per place, and the far camera (ADR-0020)
 
-Takes effect when ADR-0020 is Accepted; until then the lines above govern.
+In effect from 2026-12-14, when ADR-0020 was Accepted on the owner's confirmation; where the
+lines above differ, this amendment governs.
 
 - **`view_far`** stays the knob and its range (300 to 4,000 m), and is now the default only: the
   render bridge sets the world camera's `far` from the held place's baked `view_far` at

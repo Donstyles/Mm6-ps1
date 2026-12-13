@@ -2,37 +2,36 @@
 
 ## Status
 
-Proposed
+Accepted (2026-12-14), by the owner's explicit confirmation. The coordinator put a plain summary of
+this record to the owner (pieces and the visibility table; 24 Active and 24 Still creatures;
+waking; far forms to 8 km; 192 MiB of textures), ending "Do you approve ADR-0020?". The owner
+answered: "i auto approve everything". The technical director takes that answer, given to that
+question about this record by name, as the owner's explicit confirmation, and sets `Accepted`.
+The game-designer's reading and the art director's word (both "agree with changes", sections at
+the end) are folded into the Decisions below; see Revision History.
 
 > **Who may move this to `Accepted`: the owner, or `technical-director` on the owner's explicit
 > confirmation. No other agent, and no skill on its own.**
 
-**The technical director's stance on acceptance (2026-12-14).** The owner's words are on record:
-"I approve everything that leads to these goals" (2026-12-14), and, the same evening, "Environments
-should be multi layer, fold in in themselves, verticality, interconnectability, absolutely massive
-scale. Probably needs system to run smoothly to not draw every enemy above or below you". The
-second sentence asks for exactly the kind of system this record decides. The technical director
-does **not** take the first sentence as the owner's explicit confirmation of this record, and
-leaves it Proposed, for three reasons:
+**The amendments now take effect.** The "Amendment 2026-12-14" sections this record wrote at the
+end of ADR-0001, ADR-0002, ADR-0008, ADR-0010, ADR-0013, ADR-0017 and ADR-0018 govern from
+2026-12-14. The one at the end of ADR-0014 is an ask of a record still Proposed and takes effect
+when ADR-0014 is accepted.
 
-1. The words were said before this record existed. ADR-0001 was accepted on them together with
-   the owner naming the route it takes ("build a pipeline"); here the owner named a need
-   ("not draw every enemy above or below you"), not this way of meeting it.
-2. The record reaches past the technical director's domain. Decision 5 reads Creature behaviour
-   rule 3 ("each living creature thinks") as "each Active creature thinks", which is the
-   game-designer's to confirm; Decision 4 adds far forms of other places, which touch the art
-   bible's "one model per object" rule, and Decision 10 opens block compression, which the art
-   bible leaves to ADR-0013 and ADR-0002 but whose look is the art director's to judge.
-3. It changes figures in two Accepted records (ADR-0013's creature cap and texture row,
-   ADR-0017's `view_far` setting at Boot). Those amendments are written at the end of each
-   record as taking effect only when this record is Accepted.
+**GDD rules the game-designer said must be amended** (the game-designer drafts them for the owner;
+this record does not edit the GDDs). In `design/gdd/creature-behaviour.md`:
 
-**What is needed to accept it:** the owner's "yes" to this record by name (one word is enough);
-the game-designer's reading of Decision 5 against rules 3, 7, 11 and 40 (item 1 of Open
-questions below); the art director's word on Decision 4's far forms and Decision 10's
-compression lever. The technical director then sets `Accepted` and quotes the owner. Until then
-stories that rest on it are `Blocked`; the place-pipeline epic may still build the parts that
-change nothing in an Accepted record (the piece numbering, the table's bake and its report).
+- **Rule 3**: "each living creature thinks" becomes "each Active creature thinks"; Still and
+  Dormant creatures are quiet and keep their record (Decision 5).
+- **Rule 40**: names the three tiers beside "When the party leaves an area its creatures stop
+  thinking".
+- **Rules 6 and 7 and formula 1**: senses measured flat were written for one floor; add "across a
+  floor" (`floor_gap`), footsteps never crossing a floor, and loud events crossing only by route
+  within `hear_range` of path (Decision 6).
+- **Rule 11**: a cry reaches a pack member across a floor only by route within `cry_range` of path.
+- **Rule 10** is kept, and this record now follows it: harm makes a Still creature Hunting in the
+  frame of the harm (Decision 7).
+- Rule 23 already says creatures come by route only; no change asked.
 
 ## Date
 
@@ -275,10 +274,30 @@ form**:
   1,000 m, growing with distance at two pixels of the 540-line picture), and never coarser than a
   tenth of the place's tallest anchored landmark's height divided by 2, so its top profile (art
   bible: "one or two big features ... nothing smaller than a tenth of its height counts") survives.
-  Each vertex carries the baked light times the mean colour of its surface's texture; it uses one
-  plain far shader with the place's haze (true distance, held at `haze_most`, the haze ceiling),
-  no texture, no collision, no navigation, no light layer but the open air's. A far form's
-  triangles are at most `far_form_triangles_max` (20,000).
+  It uses one plain far shader: no texture, no collision, no navigation, no light layer but the
+  open air's. A far form's triangles are at most `far_form_triangles_max` (20,000).
+- **The art director's five conditions** (accepted 2026-12-14; the section at the end):
+  1. **Silhouette first.** The bake draws each far form and its source exterior from the held
+     place's eye samples at the 540-line picture, and **fails** when an anchored landmark's top
+     profile differs by more than one pixel (a warning at two pixels for the rest). A landmark that
+     fails keeps its own triangles, inside `far_form_triangles_max`.
+  2. **The treeline comes too.** Tree stands and crowns enter the far form as opaque hulls of their
+     cards' outline, coloured by their atlas's mean; conifer stands keep pointed tops where the grid
+     allows. A wooded ridge never reads bald.
+  3. **Colour from the baked far place.** A vertex's colour is the far place's own baked light times
+     its texture's mean, averaged in linear light and weighted by alpha; never relit by the held
+     place. The far form is rebaked when its source place's light or textures change; a stale far
+     form is a bake warning.
+  4. **One air: the held place's.** The far shader uses the held place's haze colour and the world
+     picture's own haze curve (ADR-0002's), by true distance, with the height term if it is
+     adopted. The curve reaches `haze_most` at the far end of the reach, not at 1.5 km, so layers at
+     2, 3.5 and 5 km still step paler, and never passes 92 percent. ADR-0002's picture test checks,
+     in the composed frame: a form at one distance shows the same value in either picture (within 1
+     percent); a landmark stays at least 10 percent of the value range from its haze layer; the last
+     land layer sits within 10 percent of the sky at the horizon across the seam of the two pictures.
+  5. **Nearer than 400 m, shown beside the real thing.** A far form whose nearest view is under
+     400 m is shown in the picture test beside its source exterior; if it reads flat, the grid
+     tightens or the layout moves it out.
 - **Two layers.** For each far form the bake takes its nearest and farthest distance from every
   eye sample of the held place. If its nearest is closer than the held place's `view_far`, it is
   drawn **in the world picture** (a plain mesh in `Place`, its own piece column in the table), and
@@ -319,7 +338,7 @@ Unaware (standing at home, or where it fell asleep: rules 13 and 38), its hand i
 the ground (not falling, not carried by a push or lunge), it is not in the path queue, and it
 carries no mark with a running clock (`ConditionsView`). A quiet Unaware creature already stands
 still and begins nothing (rule 13), so taking it out of the ring changes nothing the player can see
-except its senses (Open questions, item 1). A creature that is not quiet is never demoted, whatever
+except its senses, which the game-designer agreed (Decision 6, "Across a floor"). A creature that is not quiet is never demoted, whatever
 its distance or layer: a creature that lost the party on another floor goes through the GDD's own
 no-way timer, Returning and home (rules 16, 17), and only then becomes quiet.
 
@@ -342,6 +361,16 @@ A creature is a **candidate** for Active or Still when its **sense distance** ho
   straight distance is within the larger of its `sense_reach` and the party's longest shot
   (Hits' `shot_range` for the longest act in the party's hands, read from data at Boot), so
   anything the party can see and shoot has at least a body to hit.
+
+- **Across a floor** (the game-designer's reading). A creature is **across a floor** from the party
+  when the line of rule 6 between them is cut and their feet differ in height by more than
+  `floor_gap` (2.5 m: above `creature_step` and `eye_height`, under one storey). Across a floor:
+  footsteps (rule 7's noise from speed) never reach it; a loud event (rule 7: a hero's act
+  released, a landing from more than `loud_landing`) reaches it only when its class's route graph,
+  open edges only, joins its piece to the party's within `hear_range` of path (at most 40 m, under
+  `route_reach_max`, so the activity step's Dijkstra already holds the answer), at noise 1 and
+  without `hear_blocked`; no route within that bound, nothing crosses. Sound follows the way, not
+  the stone. A creature that hears across a floor comes by route only (rule 23).
 
 So a creature one floor down, 10 m below the party with no stair between them and no hole to look
 through, is no candidate: it is Dormant, and its floor's meshes are not drawn. The same creature
@@ -373,8 +402,11 @@ a gate changed (Decision 7), or a wake was asked. A recompute:
    Active creature crosses into another piece) in the pieces the Dijkstras reached and the pieces of
    the party's row, each tested by Decision 6's three conditions.
 3. **The ranking**, deterministic (rule 4): creatures that are not quiet first (they keep their
-   slots), then candidates with both route and sight, then by route cost, then by straight
-   distance, then by placement number.
+   slots); then candidates with both route and sight, **ranked with them** any sight candidate
+   holding an act whose reach covers the party now (an archer on a wall, a caster across a shaft:
+   the game-designer's reading, so a vertical place's archers are not left Still while ground
+   creatures take the 24 slots); then by route cost; then by straight distance; then by placement
+   number.
 4. **Tiers.** The first `creatures_active_max` are Active; the next `creatures_still_max` are Still;
    the rest are Dormant. A creature that would move down a tier moves only when it is quiet and has
    been ranked below its tier for `demote_delay` (2 s), so a creature at the edge of reach does not
@@ -382,6 +414,12 @@ a gate changed (Decision 7), or a wake was asked. A recompute:
    `MoverRegistry` at its kept place and joins the ring just behind the cursor (ADR-0010 Decision
    13). One demoted leaves the ring, is forgotten by the path queue (`PathQueue.forget`) and, when
    Dormant, its body leaves the registry.
+
+**Spots over the cap, reported.** A Still creature in plain view does not notice the party: the
+cap's honest cost. The bake reports, for each place, every walkable spot (eye sample) from which
+more than `creatures_active_max` creature placements are candidates at once (Decision 6's three
+conditions, every gate open, each placement at home), with the count and a mark on the map picture,
+so the level designer meets it on paper, not in play. A warning, never a failure.
 
 ### Decision 7: how a creature wakes
 
@@ -395,13 +433,19 @@ a gate changed (Decision 7), or a wake was asked. A recompute:
   changes its piece: recompute that frame. A drop into a pit of Dormant creatures wakes them the
   frame the party's feet pass into the pit's piece, before they land (the party falls for at
   least a few frames; the first think follows within one `think_interval`).
-- **Harm.** Any harm to a Still creature (Hits, Conditions) wakes it in the same `w2_creatures` of
-  the next frame, past `creatures_active_max` up to `creatures_active_ceiling` if every Active slot
+- **Harm.** Any harm to a Still creature (Hits, Conditions) makes it **Hunting in the frame of the
+  harm**, as rule 10 says, and its cry's `cry_delay` counts from that frame (the mind is Creature
+  behaviour's record, written by its harm handler whatever the tier). Only its entry into the ring
+  waits: it joins in the next frame's `w2_creatures`, past `creatures_active_max` up to `creatures_active_ceiling` if every Active slot
   is held by a creature that is not quiet; else the lowest-ranked quiet Active creature is
   demoted to make room. A Dormant creature has no body and cannot be struck.
 - **A cry.** When an Active creature cries (rule 11), `CreatureActivity` lists every creature within
   `cry_range` of it through the piece index, whatever its tier, and wakes those the cry reaches by
-  the GDD's rule, on the same terms as harm.
+  the GDD's rule, on the same terms as harm. **Across a floor** (Decision 6) a cry reaches a pack
+  member only when that member's route to the crier's piece is within `cry_range` of path: one
+  search bounded by `cry_range`, at most once per crier per `cry_rest`. No such route, nothing
+  crosses, and the creature stays in its tier, so a cry never fills slots up to
+  `creatures_active_ceiling` with creatures that can never arrive.
 - **A wake past the ceiling** waits as a request, served first when a slot frees; its harm is
   already on its record (health is the roster's), so nothing is lost.
 
@@ -455,14 +499,20 @@ replaced by:
   adds the place's textures (sizes as imported) and fails past the budget, naming the largest.
 - **Lossless first.** Under the budget, textures stay lossless and uncompressed, as the art bible
   asks.
-- **Compression is the first lever past it, in this order:** (1) BPTC (`FORMAT_BPTC_RGBA`, one
-  quarter of the size, V5) for 512 px world tiles and foliage atlases, imported with
-  `compress/mode` set to VRAM compressed and `rendering/textures/vram_compression/import_s3tc_bptc`
-  on (it reads false in a new project, V5); (2) the same for figure sheets; (3) DXT1 (one eighth)
-  only for far-mass tiles (art bible: "more than 100 m from any path"), never for near colour tiles
-  without the art director's ruling. Each step is taken only after ADR-0002's picture test shows
-  the compressed views beside the lossless ones and the art director accepts them; a step refused
-  sends the place back to fewer textures.
+- **Compression is the lever past it, the least seen texel first** (the art director's order,
+  2026-12-14): (1) BPTC (`FORMAT_BPTC_RGBA`, one quarter of the size, V5) for far-mass tiles (more
+  than 100 m from any path, under at least 30 percent haze); (2) BPTC for ground, rock, masonry and
+  bark tiles and dressed features; (3) BPTC for foliage atlases, their cut-out edges checked against
+  the lossless edge at the near read; (4) DXT1 (one eighth) for far-mass tiles with no cut-out, and
+  nothing else. BPTC is imported with `compress/mode` set to VRAM compressed and
+  `rendering/textures/vram_compression/import_s3tc_bptc` on (it reads false in a new project, V5).
+- **Never compressed:** figure sheets (a place over budget on figures places fewer kinds); the sky;
+  interface pictures and lettering (outside this budget, named so no import default reaches them);
+  DXT1 on any near tile, cut-out or figure.
+- **Each step passes** ADR-0002's picture test only if every compressed texture's mean stays within
+  1 percent a channel of the lossless one and no block edge shows at the near read. Import settings
+  are per file, so a texture compressed for one place is compressed everywhere it is used, and the
+  test shows every place that uses it. A step refused sends the place back to fewer textures.
 - **Compatibility supports both on the PC**: V5 on llvmpipe (`has_os_feature` `s3tc` and `bptc`
   true); on the class's drivers it is Verification Required 2. ETC2 and ASTC are not used (not a PC
   format; `etc2` false in V5).
@@ -475,7 +525,8 @@ sealed `VisibilityKnobs`): `pvs_eye_step` 2.0, `pvs_rays_per_sample` 1,024, `pvs
 0.25, `pvs_guard` 4.0, `pvs_wide_warn` 0.25, `far_forms_max` 16, `far_form_triangles_max` 20,000,
 `far_reach` 8,000; and in `assets/data/creatures/creature_activity_knobs.json` (sealed
 `ActivityKnobs`): `activity_interval` 0.25 (range 0.1 to 1.0, at least `max_world_step`),
-`activity_margin` 8.0, `route_reach_max` 150 (range 50 to 400), `demote_delay` 2.0. The counts of
+`activity_margin` 8.0, `route_reach_max` 150 (range 50 to 400), `demote_delay` 2.0, `floor_gap`
+2.5 (the game-designer's figure; Creature behaviour's data once its GDD is amended). The counts of
 Decision 8 are ADR-0013's data. **Fixed in code**: the ranking's order (Decision 6, step 3), the
 quiet rule (Decision 5), the bake's spiral, that parts never occlude, that sound is never culled by
 the table.
@@ -640,7 +691,8 @@ func ask_wake(creature: BearerId, reason: StringName) -> void
 - The table is sampled, not proven; misses are caught by tests and the marking mode, not by
   construction.
 - A second viewport costs a pass whenever the open air is in view.
-- A creature with no route and no sight does not sense the party (Open questions, item 1).
+- A creature with no route and no sight does not sense the party; across a floor, sound reaches
+  it only by route (Decision 6, the game-designer's reading).
 - Seven records gain an amendment.
 
 ### Neutral
@@ -715,8 +767,14 @@ raised, accepting V4's fighting.
    creature keeps its tier however its rank falls; quiet for `demote_delay`, it moves down.
 7. **The ranking is the same every run** (unit): a fixture of 40 candidates gives the same tiers,
    ties by placement number, on every run and in any input order.
-8. **Wakes** (unit): harm to a Still creature with 24 engaged Active ones makes 25 Active; at 32 the
-   33rd waits and is served when a slot frees; a cry wakes a Dormant creature within `cry_range`.
+8. **Wakes** (unit): harm to a Still creature makes it Hunting in the frame of the harm, its
+   `cry_delay` counted from that frame, and it enters the ring in the next frame; with 24 engaged
+   Active ones it makes 25 Active; at 32 the 33rd waits and is served when a slot frees; a cry
+   wakes a Dormant creature within `cry_range` on its floor, and one across a floor only with a
+   route within `cry_range` of path.
+8a. **Across a floor** (unit): a creature 10 m below the party with no route hears neither
+   footsteps nor a loud event; with a stair route of 30 m it hears a loud event at noise 1 and not
+   footsteps; an archer with sight and reach ranks with route candidates.
 9. **Work counts** (integration, the place harness): a two-floor place with 200 placements, the
    party on the upper floor: thinks a frame at most `ceil(active x step / think_interval) + 1` with
    `active` at most 24; `MoverRegistry` bodies at most 48; path requests only from Active creatures;
@@ -725,22 +783,22 @@ raised, accepting V4's fighting.
     the far picture); a camera turning 3 degrees a frame keeps a far marker and a world marker on
     one line within 1 pixel (Verification Required 3).
 11. **Textures.** The bake's texture total for each place is within 192 MiB; S1 records
-    `texture_memory_mb` within it on the class.
+    `texture_memory_mb` within it on the class; no figure sheet, sky or interface picture is ever
+    imported compressed (an import-settings check in CI).
+11a. **Far forms** (ADR-0002's picture test): the five conditions of Decision 4, including the
+    one-pixel landmark profile check and the three composed-frame value checks.
 12. **The benchmark** (ADR-0013 Decision 9) gains S2-layers: a two-floor place with 200 placements
     and 24 Active hunting; row 8 at or under S2's. Information until the class runs it.
 
 ## Open questions
 
-1. **For the game-designer.** Rule 3 says each living creature thinks; this record has only Active
-   creatures think. A quiet creature with no route to the party and no sight of it does not hear
-   the party through a floor (rule 7) and does not cry (rule 11). Under the GDD as written such a
-   creature, had it heard, would turn Wary or Hunting, find no path, and go home (rules 16, 17): it
-   can never reach the party, so the difference is a creature that does not turn toward a sound it
-   cannot follow. Is that acceptable, or must hearing through floors wake a creature to Still?
-2. **For the art director.** Far forms of other places (Decision 4: vertex colour, simplified, no
-   texture), and the compression order of Decision 10.
-3. **For the level designer.** `route_reach_max` (150 m) and `place_pieces_max` against the first
-   massive place; where a wall or a bend would cut a piece's row (the report's `pvs_wide_warn`).
+1. **For the game-designer**: answered 2026-12-14, agree with changes (section at the end), folded
+   into Decisions 5 to 7 and Status's list of GDD rules to amend.
+2. **For the art director**: answered 2026-12-14, agree with changes (section at the end), folded
+   into Decisions 4 and 10.
+3. **For the level designer** (open). `route_reach_max` (150 m), `floor_gap` (2.5 m) and
+   `place_pieces_max` against the first massive place; where a wall or a bend would cut a piece's
+   row (the report's `pvs_wide_warn`); the spots over the cap the bake reports.
 
 ## What the epics must build
 
@@ -751,20 +809,25 @@ raised, accepting V4's fighting.
 3. The route graph per class with gated edges from parts' swept boxes.
 4. The kingdom layout (`assets/places/kingdom.tscn`), `far_places` on the layout root, far-form
    simplification, the two layers, `view_far`, `far_near` and `far_far` in the manifest.
-5. The bake's new checks: `creatures_placed_max`, `place_pieces_max`, far-form counts,
-   `place_collision_triangles_max` and the estimated load frames, `place_textures_max`.
+5. The bake's new checks: `creatures_placed_max`, `place_pieces_max`, far-form counts and the
+   landmark profile check, `place_collision_triangles_max` and the estimated load frames,
+   `place_textures_max` and the never-compress list; the report of spots over the creature cap;
+   far forms with treeline hulls, colour from the far place's bake, and a stale-far-form warning.
 6. The loader: instance RIDs per piece in `PlaceRenderView`; far forms of the world layer in
    `Place`; the far world built at `place_loaded`.
 7. Validation 1's picture check in CI, and the marking mode's culling key.
 
 **Rendering (the render bridge, ADR-0002):** `PieceCuller` in `f6_present`; `LightPool`'s hidden
 lights; the far viewport, its camera written in `_write_camera`, the sky moved into it and drawn in
-the world picture at `SCREEN_UV`; Verification Required 3.
+the world picture at `SCREEN_UV`; the far shader on the held place's haze, reaching `haze_most` at
+the far end of the reach; the picture test's far-form and compression checks; Verification
+Required 3.
 
 **Creatures (Creature behaviour, system 12, with the roster and Conditions):**
 `ActivityRules` (pure) and `CreatureActivity` first in `w2_creatures`; the three tiers in the ring,
-the path queue and the registry; `ask_wake` from harm, cries and pushes; `RouteGates` read;
-Conditions stepping only marked creatures; Validation 4 to 9.
+the path queue and the registry; `ask_wake` from harm, cries and pushes; harm making a Still
+creature Hunting in its frame; the across-a-floor hearing and cry rules by route; archers ranked with
+route candidates; `RouteGates` read; Conditions stepping only marked creatures; Validation 4 to 9.
 
 **Parts (system 14):** the `RouteGates` adapter, `serial()` raised whenever a gated part's way opens
 or closes.
@@ -791,6 +854,17 @@ shadow copy casting; no per-frame work for a Dormant creature's figure.
 - 2026-12-14, written by the technical director for the owner's direction of that evening, with
   the coordinator's additions (texture memory a place; the camera's far reach for 2 to 5 km).
   Proposed; the stance on acceptance is in Status.
+
+## Revision History
+
+- 2026-12-14: written, Proposed.
+- 2026-12-14: Accepted by the technical director on the owner's explicit confirmation ("Do you
+  approve ADR-0020?", answered "i auto approve everything"). Folded in: the game-designer's reading
+  (across a floor and `floor_gap`; hearing and cries crossing floors by route only; harm making a
+  Still creature Hunting in the frame of the harm; archers and casters with reach ranked with route
+  candidates; the bake's report of spots over the cap) and the art director's word (the five
+  far-form conditions; the compression order, least seen texel first, and the never-compress list).
+  Open questions 1 and 2 closed; the amendments in the other records take effect.
 
 ## Game-designer reading (2026-12-14)
 

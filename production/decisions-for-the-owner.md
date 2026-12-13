@@ -58,6 +58,11 @@ What did not come out as asked, plainly: the puff of dust is fainter than the ar
 - The whole creature clip at 20 a second (`prototypes/creature-route-spike/shots/for_owner_look_20_a_second.mp4`): **yes**. In your words: "Yes, smooth enough". The way the game draws its world (ADR-0002) is now settled.
 - Putting the game's own start-up stand-in for world questions in place: **yes**. Done.
 
+## You decided (2026-12-14)
+
+- **Huge layered places (ADR-0020): yes.** In your words: "i auto approve everything". Places are split into pieces, and the bake works out which pieces can see which. Rooms, lights and creatures that cannot be seen are not drawn. Only creatures with a path to you or a sight of you think: 24 thinking, 24 more standing ready, and the rest asleep for free, so a place can hold 256. Opening a gate, dropping down a floor or a fight's noise wakes the creatures there. A creature on another floor hears you only along a path, and comes to you along it. Far landmarks are simple shapes out to 8 km, under the haze. Each place gets 192 MiB of textures.
+- **You approve everything automatically.** From now on the agents stop asking you to approve things. They decide, write the decision on this page, and build. Strike anything you dislike.
+
 ## Waiting for your answer
 
 - Shadow softness: three choices sent; the middle one is in use, an edge about a hand wide (24 cm).

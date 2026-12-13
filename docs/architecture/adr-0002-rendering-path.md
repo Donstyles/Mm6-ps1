@@ -2323,7 +2323,8 @@ The flecks are read from vertex colour alpha by every grounded shader, through `
 
 ## Amendment 2026-12-14 (third): culling by the visibility table, the far picture (ADR-0020)
 
-Takes effect when ADR-0020 is Accepted; until then the lines above govern.
+In effect from 2026-12-14, when ADR-0020 was Accepted on the owner's confirmation; where the
+lines above differ, this amendment governs.
 
 - **What is drawn** (ADR-0020 Decision 3): the render bridge gains a `PieceCuller` step in
   `f6_present`. From the eye's piece it hides, through `RenderingServer.instance_set_visible`, the
@@ -2338,11 +2339,22 @@ Takes effect when ADR-0020 is Accepted; until then the lines above govern.
   colour behind it" now describes the far picture. The world camera's far is the place's baked
   `view_far` (300 to 4,000 m), which answers this Decision's check "the largest place's farthest
   surface seen from any walkable point lies inside `view_far`" at the bake. Far forms use one plain
-  far shader with the place's haze, held at `haze_most`.
+  far shader on the **held** place's haze colour and this record's own haze curve, by true distance,
+  reaching `haze_most` at the far end of the reach (not at 1.5 km) and never past 92 percent (the
+  art director's condition 4). Validation 1's picture test adds, in the composed frame: a form at
+  one distance shows the same value in either picture (within 1 percent); a landmark stays at least
+  10 percent of the value range from its haze layer; the last land layer sits within 10 percent of
+  the sky at the horizon across the two pictures' seam; and a far form seen nearer than 400 m is
+  shown beside its source exterior.
 - **Textures** (ADR-0020 Decision 10): block compression is allowed past a place's texture budget,
-  BPTC first, each step only after this record's picture test (Validation 1) shows it and the art
-  director accepts it; Implementation Guidelines' import settings gain
-  `rendering/textures/vram_compression/import_s3tc_bptc` on for any place that takes that step.
+  in the art director's order, least seen texel first: BPTC for far-mass tiles; BPTC for ground,
+  rock, masonry, bark and dressed features; BPTC for foliage atlases (cut-out edges checked at the
+  near read); DXT1 for far-mass tiles with no cut-out, and nothing else. Never compressed: figure
+  sheets, the sky, interface pictures and lettering, and DXT1 on any near tile, cut-out or figure.
+  A step passes Validation 1's picture test only if each compressed texture's mean stays within 1
+  percent a channel of the lossless one and no block edge shows at the near read. Implementation
+  Guidelines' import settings gain `rendering/textures/vram_compression/import_s3tc_bptc` on for
+  any place that takes a step.
 - **Distance** (Implementation Guidelines, "Distance"): "Which meshes are far ground is ADR-0001's
   and the loading ADR's to say" is answered: none inside the held place; other places are far
   forms.

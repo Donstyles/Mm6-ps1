@@ -824,7 +824,8 @@ listed; (17) the 50 ms is the game's share (Decision 13); (18) the two `project.
 
 ## Amendment 2026-12-14: activity tiers, culling, far forms, place size and texture memory (ADR-0020)
 
-Takes effect when ADR-0020 is Accepted; until then the lines above govern. Written by the
+In effect from 2026-12-14, when ADR-0020 was Accepted on the owner's confirmation; where the
+lines above differ, this amendment governs. Written by the
 technical director for the owner's direction of 2026-12-14, with the coordinator's two additions
 (texture memory at the art bible's new sizes; a far reach of 2 to 5 km).
 
@@ -853,8 +854,11 @@ technical director for the owner's direction of 2026-12-14, with the coordinator
   kinds it places. Basis: the art bible's example place at 512 px tiles, about 133 MiB lossless
   (Section 8, 2026-12-14), with about 45 percent room. Lossless under the budget; past it, block
   compression in ADR-0020 Decision 10's order (BPTC a quarter of the size, DXT1 an eighth,
-  measured under Compatibility on llvmpipe, V5), each step after the art director's look. The held
-  place's 512 MB share is unchanged. A count, blocking at the bake.
+  measured under Compatibility on llvmpipe, V5), in the art director's order, least seen texel
+  first: BPTC for far-mass tiles, then for ground, rock, masonry, bark and dressed features, then
+  for foliage atlases; DXT1 only for far-mass tiles with no cut-out. Figure sheets, the sky and
+  interface pictures are never compressed: a place over budget on figures places fewer kinds. The
+  held place's 512 MB share is unchanged. A count, blocking at the bake.
 - **The far reach.** The world camera's far is baked per place within ADR-0017's 300 to 4,000 m;
   landmarks at 2 to 5 km are drawn in the far picture, out to `far_reach` 8,000 m (ADR-0020
   Decision 4). S1 records the far picture's draw calls with the world's.

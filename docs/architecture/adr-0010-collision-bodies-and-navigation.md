@@ -1001,7 +1001,8 @@ meaning over a varied set of bodies.
 
 ## Amendment 2026-12-14 (sixth): who is in the ring (ADR-0020)
 
-Takes effect when ADR-0020 is Accepted; until then the lines above govern.
+In effect from 2026-12-14, when ADR-0020 was Accepted on the owner's confirmation; where the
+lines above differ, this amendment governs.
 
 - **Decision 13's ring holds Active creatures only** (ADR-0020 Decision 5). "One put to sleep or
   killed leaves" now also covers a creature moved down to Still or Dormant by

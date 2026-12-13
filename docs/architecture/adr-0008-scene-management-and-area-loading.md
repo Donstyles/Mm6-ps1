@@ -850,7 +850,8 @@ rows (ADR-0018 Decision 12); ADR-0017 and ADR-0018 under Enables. Also ADR-0002'
 
 ## Amendment 2026-12-14: pieces in the ledger, far forms, and the size of a place (ADR-0020)
 
-Takes effect when ADR-0020 is Accepted; until then the lines above govern.
+In effect from 2026-12-14, when ADR-0020 was Accepted on the owner's confirmation; where the
+lines above differ, this amendment governs.
 
 - **`PlaceRenderView`** gains, filled at each cell's scene step (Decision 4 step 2 (c)), the
   instance RIDs of each piece's meshes and of each part's picture, in packed arrays made once per
