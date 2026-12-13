@@ -149,7 +149,7 @@ step, each in a different phase and each listed here (ruling 23). App registers,
 | `w3_conditions` | Conditions | 10 |
 | `w4_bodies` | The parts' owner steps parts; Movement; creatures pushed by parts; the owner settles; creatures walk (ADR-0010 Decision 6); `Roster.step_read` last, at most 24 `MASK_WORLD` rays a frame (ADR-0018 Decision 13). Until system 14 exists a test-only owner steps parts and parts are frozen in play | 14, 2, 12, 13 |
 | `w4_shots`, `w4_landings` | `Hits.step_shots`; `Hits.charge_landings` | 9 |
-| `f4_stage` | `GameFlow.count_stage`; staged performers (39); Movement's `step_view` last, so the shown pose is built from this frame's final eye pose and any lease's pose (ADR-0017 Decision 8) | 6, 39, 2 |
+| `f4_stage` | `GameFlow.count_stage`; staged performers (39); Movement's second step, `PartyViewKeeper.step_view` (App registers `movement.view_keeper().step_view`), last, so the shown pose is built from this frame's final eye pose and any lease's pose (ADR-0017 Decision 8) | 6, 39, 2 |
 | `f5_end_frame` | `HeroesAndParty.end_frame` | 7 |
 | `f6_present` | `Kit.present`; HUD; Figures (poses, instance uniforms, then one `MoverFeet.write`, ADR-0002's); Combat presentation; Music (37, when written); Sound (last presentation step); RenderBridge (camera, light strengths and masks, global times) | ADR-0011, 30, ADR-0014, 31, 37, 36, 4 |
 | `f7_between` | Save and load; `Settings.store_step` (ADR-0015 Decision 7); in benchmark builds the benchmark's step; then `App.close_if_asked` (always last) | 27, 28, ADR-0013, App |
@@ -900,3 +900,6 @@ on `setup` (no `FixedStepClockSource`); ADR-0011: no kit `Tween`; ADR-0006's wir
 B2-14c, B3-6; B1-2 not applicable: the record lists no listeners).
 2026-12-13, second pass: ruling 23 (Settings' two steps, `step_view`, `Roster.step_read` in D2's
 table), ruling 31 (`level_in_force()` and `frame_index()` docs), Enables gains ADR-0015, 0017, 0018.
+
+2026-12-13, integration look by the technical director over the seventeen records (APPROVE, eight
+advisory faults, all taken by the coordinator in the reviewer's words): F3 Decision 2's `f4_stage` row names the object that owns `step_view`.

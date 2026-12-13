@@ -1049,6 +1049,27 @@ func step_creatures(clocks: ClockView) -> void   ## step, w2_creatures, after Pa
 func push_by_parts(clocks: ClockView) -> void    ## step, w4_bodies (ADR-0010 Decision 6)
 func walk_creatures(clocks: ClockView) -> void   ## step, w4_bodies, before Roster.step_read
 func teardown() -> void
+
+# Handlers. Each class has one _on_<signal> handler per row of ADR-0006's catalogue that lists
+# it, with the signal's own arguments; App wires them at Boot stage 11 (ADR-0006 Decision 3).
+# R records only; D defers its work to the drain. As the catalogue stands:
+# Hits: _on_party_ready() D (empties its accounts, Decision 9); _on_landed(height: float,
+#   speed: float) R; _on_returned(cause: StringName) R; _on_area_left(place_name: StringName) D
+#   (spends the place's shots, ADR-0008 Decision 8).
+# Conditions: _on_hero_down(slot: int, reason: StringName) D; _on_hero_raised(slot: int,
+#   reason: StringName) R; _on_strike_resolved(account: BlowAccount) D; _on_creature_died(
+#   kind_id: StringName, creature: BearerId, reason: StringName) D; _on_area_left(place_name) D.
+# Roster: _on_area_left(place_name: StringName) D.
+# CreatureBehaviour: _on_act_released(slot: int, act_id: StringName, fizzled: bool,
+#   whiffed: bool, next_length: float) R; _on_staggered(receiver: BearerId) D;
+#   _on_strike_resolved(account) D; _on_mark_gained(bearer: BearerId, mark: StringName) D;
+#   _on_mark_lost(bearer, mark) D; _on_creature_died(kind_id, creature, reason) D;
+#   _on_footfall(ground_kind: StringName) R; _on_landed(height, speed) R;
+#   _on_pressed_through(creature: BearerId) R; _on_area_left(place_name) D.
+# HeroActions: _on_hero_down(slot, reason) D; _on_hero_raised(slot, reason) D;
+#   _on_party_ready() D; _on_staggered(receiver) D; _on_mark_gained(bearer, mark) D;
+#   _on_mark_lost(bearer, mark) D.
+# The catalogue governs: a row added or changed there changes this list.
 ```
 
 `CallingDef`, `FirstHeroDef`, `StatDef`, `PartyTuning`, `ActDef`, `FirstActDef`, `ActionsTuning`,
@@ -1282,7 +1303,7 @@ Each ask is complete and final; the last column is what this record stands on if
 |---|---|---|
 | ADR-0004 | None. Decision 2's `w4_bodies` row already ends with "the roster's read, last" (Name 11), which is `Roster.step_read`; `CreatureBehaviour.push_by_parts` and `walk_creatures` are its "creatures pushed by parts" and "creatures walk" | Nothing asked |
 | ADR-0005 | (1) Decision 9, stage 9, in its order (roster, receivers, conditions, hits, hero_actions, creatures, movement): `receivers = Receivers.new(heroes.hero_receivers(), roster.creature_receivers(), logger)` directly after the roster and before Conditions, handed to Conditions and Hits; `creatures` handed `roster.creature_maker()`; after Movement, `hits.bind_actors(hero_actions.cover_source(), creatures.open_source(), <Movement's PushSink>, creatures.push_sink())`, and `hero_actions.bind_view`, `roster.bind_view`, `creatures.bind_view`, each handed Movement's keeper as `EyePoseSource` (ADR-0017, ruling 26); `heroes.register_stats(rows)` once per module's stats file, then `close_catalogue()`; `heroes.bind_build_parts([hits.build_part(), conditions.build_part()])`. (2) Key Interfaces: `Conditions._init` gains `pools: PartyPools` and `receivers: HarmReceivers` after `stats`. (3) Decision 3's table of bases gains `HarmReceivers`, `CoverSource`, `OpenSource`, `PartyBuildPart`, `HeroUses`, `CreatureMaker`, with the fakes of this record's Guideline 11. (4) Line 216, `HeroesAndParty.pools()`, reads `HeroesAndParty.party_pools()`. (5) Its `project.godot` settings and its ban check: set `debug/gdscript/warnings/untyped_declaration` to Error (2), so `var a = []` is refused at parse (P2), with `debug/gdscript/warnings/exclude_addons` left on (its default), so `addons/` (the test runner) is not held to it; the test suite is run once with the setting on before ADR-0005's story closes | (1) to (4): this record's Key Interfaces and Decision 13 stand as the contract and App's stories follow them. (5): Guideline 3's rule stands alone (every caller run through its base's fake, arrays built by the caller), which is the only guard P2 found for the typed-but-wrong case anyway |
-| ADR-0006 | (1) Key Interfaces: the views' queries cite this record. (2) `party_ready` gains Hits D (already in its fix list). (3) The line-291 example `PartyPools.change_health(2, -14, &"blow")` gains its `out`: `change_health(2, -14, &"blow", answer)`. No signal, argument or phase changes | (1), (3): this record's signatures stand; the example is read as a sketch. (2): Hits empties its accounts when the building step begins instead (Decision 9) |
+| ADR-0006 | (1) Key Interfaces: the views' queries cite this record. (2) Met: ADR-0006's catalogue has Hits D on `party_ready`. (3) The line-291 example `PartyPools.change_health(2, -14, &"blow")` gains its `out`: `change_health(2, -14, &"blow", answer)`. No signal, argument or phase changes | (1), (3): this record's signatures stand; the example is read as a sketch. (2): Hits empties its accounts when the building step begins instead (Decision 9) |
 | ADR-0007 | (1) One line that `extra_rows_file` is general (any table may name one). (2) The files `hits_kinds` (`assets/data/hits/hits_kinds.json`) and `conditions_harm_kinds` (`assets/data/conditions/conditions_harm_kinds.json`, into `hits_kinds`) in its list of files. (3) Nothing on ruling 27: `hits_kinds` does not turn `key_slug_is_file_slug` on (Decision 7) | (1), (2): Decision 7 stands, the schemas declare the files as written here. (3): nothing asked |
 | ADR-0008 | (1) Decision 4's lists read "build party (`PartyBuildTask`, `&"build_party"`, ADR-0018 Decision 9)" in place of "H&P building; Conditions rebuild" and "build party" (ruling 30). (2) The "creatures" entry is `CreatureBehaviour.creature_task()`, which makes creatures through `CreatureMaker` (Decision 12). (3) A failed build is a failed run like a failed place: `FAILED` with `party.build.unknown_calling` | Ruling 30 binds (1); for (2) and (3) this record's names stand and ADR-0008's entries are read as these tasks |
 | ADR-0010 | `StrikeAnswer.hits: Array[HitResult]`: `HitResult` is defined here, and is shared read-only (Decision 2). `StrikeIssuer.answered`'s comment says the `StrikeAnswer` is made new for each strike and belongs to the issuer from that call on | `HitResult` stays defined here; ADR-0010's comment is read as pointing here |
@@ -1332,3 +1353,7 @@ cases of `strike_reused`; N3 the identities are kept in a dictionary by instance
 `ReadState.standing` is an `int`, as ADR-0006's signals carry it; N5 `Receivers` is named in the
 stage-9 order; N6 `exclude_addons` stays on. With N1 taken the reviewer's verdict is APPROVE.
 `CreatureLook`'s fields gained their units from ADR-0014's second pass.
+
+2026-12-13, integration look by the technical director over the seventeen records (APPROVE, eight
+advisory faults, all taken by the coordinator in the reviewer's words): F4 the classes' `_on_<signal>` handlers are listed in Key Interfaces from ADR-0006's catalogue; F5
+the stale ask of ADR-0006 reads Met.

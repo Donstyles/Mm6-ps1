@@ -154,7 +154,11 @@ in `UiFormulas` (pure) and held by one `UiUnits`:
    hinting and subpixel positioning at the importer's defaults; dynamic outline faces, not MSDF.
 4. **Text size** (rule 36): Standard, Large, Largest multiply the reading body by 1, 1.5, 2. Plain
    lettering swaps the hand face at Large. While the player has never set one (`text_size_set`
-   false), the size is formula 5's, worked on every resize.
+   false), the size is formula 5's, worked on every resize. The kit's three Player options are
+   rows of `assets/data/ui/ui_options.json`, declared
+   `extra_rows_file(&"ui_options", 1, true, &"settings_options")` (ADR-0015 Decision 2):
+   `ui.text_size` (a word: `standard`, `large`, `largest`; often unset, then formula 5),
+   `ui.plain_lettering` and `ui.motion` (flags). Each default lives only in its row (ruling 25).
 5. **Art** is painted at 12 px a unit and only drawn smaller: mipmaps,
    `TEXTURE_FILTER_LINEAR_WITH_MIPMAPS` (spike: without them a 1-px pattern aliases).
 6. **The window**: App sets `Window.min_size` at stage 1 to the smaller, each way, of `min_window`
@@ -357,7 +361,10 @@ built by App: `instantiate()`, `setup(...)`, `add_child`.
 - **Reads** in `present(clocks)` in `f6_present` after `Kit.present`: the owners' read-only views
   (architecture § 13.4), `KitLayers` (`top_form()`, `base_mode()`, `plates_wanted()`, the last
   being `TopState.plates_wanted` for rule 7's staged-mode plates), `clocks.level_in_force()`, and
-  `set_options`' last `aim_mark`. The aim mark (HUD rule 32, AC-79) stands only while
+  `set_options`' last `aim_mark` (the Player option `hud.aim_mark`, a word, `when_aiming` or
+  `always`, the one row of `assets/data/hud/hud_options.json`, declared
+  `extra_rows_file(&"hud_options", 1, true, &"settings_options")`, ADR-0015 Decision 2; its
+  default lives only in that row, ruling 25). The aim mark (HUD rule 32, AC-79) stands only while
   `view.at_eyes()` (its `PartyViewSource`, of which it reads nothing else) and, unless `aim_mark` is
   `always`, while ADR-0018 Decision 10's `HeroHandsView.press_check(act_slot)` and
   `act_aim(slot, act_slot)` say a shot or aimed burst would fly. HUD rules 2 and 3 hold; tube levels go to
@@ -924,3 +931,6 @@ TR-feedback-021, B1-12, B1-16, B3-10).
 setters through `OptionsHandout`, the two text keys, `settings_notice.gd`'s post), ADR-0017's ask
 (`PartyViewSource` in `Hud.setup`, the aim mark only while `at_eyes()`, chips by
 `PictureView.picture_point`), ADR-0018 Decision 10's queries marked met.
+
+2026-12-13, integration look by the technical director over the seventeen records (APPROVE, eight
+advisory faults, all taken by the coordinator in the reviewer's words): F7 the kit's and the HUD's option files and ids are named in Decisions 2 and 7.

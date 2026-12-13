@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 5 |
+| Version | 6 |
 | Last Updated | 2026-12-13 |
-| Status | Version 2 revised 2026-12-12 after TD-ARCHITECTURE (REJECT, 6 blocking) and LP-FEASIBILITY (CONCERNS, 5 blocking). Version 3 revised 2026-12-12 after the second looks of the same date: TD-ARCHITECTURE CONCERNS (2 blocking for later records) and LP-FEASIBILITY CONCERNS (1 blocking); this revision answered them (§ 21). Version 4, 2026-12-13: amended for the nine closed records (ADR-0001, 0003 to 0009, 0011); where a record owns an interface or a rule, this document cites it and keeps a short summary (§ 21). Version 5, 2026-12-13: amended for ADR-0002 (revised), ADR-0010, ADR-0012, ADR-0013 and ADR-0014, and for what the older records took from them; the Figures module added (§ 21). |
+| Status | Versions 2 and 3 (2026-12-12) answered the technical director's and lead programmer's reviews; versions 4 and 5 (2026-12-13) made the document cite the records written then; version 6 (2026-12-13) is amended for ADR-0015, ADR-0017 and ADR-0018, the older records' second passes and the review's rulings 1 to 33 (`docs/architecture/review-rulings-2026-12-13.md`). § 21 gives each change |
 | Engine | Godot 4.7.2 (pinned 2026-10-17), GDScript |
 | GDDs Covered | All 13 approved GDDs as of commit `3a1929e` (after ruling R91): input-and-bindings, party-movement-and-camera, game-flow, heroes-and-party, hero-actions, hits-damage-and-defence, conditions, creature-behaviour, creature-roster-and-threat-reading, interface-foundation, hud, combat-presentation-and-feedback, sound-playback-and-mix |
-| ADRs Referenced | ADR-0001 to ADR-0014, all written and all Proposed; § 15 gives each one's review state. Every one is cited here as the source of what it owns |
+| ADRs Referenced | ADR-0001 to ADR-0015, ADR-0017 and ADR-0018: seventeen records, all Proposed; § 15 gives each one's review state. Every one is cited here as the source of what it owns. ADR-0016 (localisation) and ADR-0019 (store platform) are not written |
 | Workflow / density | `modes.rigor: full`, so workflow `full` and density `thorough` |
 | Technical Director Sign-Off (TD-ARCHITECTURE) | version 1: REJECT; version 2: CONCERNS (second look, 2026-12-12); version 3: **APPROVE** (third look, 2026-12-12): both blocking findings closed, all advisory findings made, nothing blocks writing ADR-0004 to ADR-0009 or ADR-0011; ADR-0011 is not to be Accepted before its three Wave 0b spikes report. Two advisory edits asked at the third look are made (§ 14.1) |
 | Lead Programmer Feasibility (LP-FEASIBILITY) | version 1: CONCERNS; version 2: CONCERNS (second look, 2026-12-12); version 3: **FEASIBLE** (third look, 2026-12-12), LP-S1 closed, five advisories V1 to V5 made in this pass (and the small V6) |
@@ -36,7 +36,8 @@ calls (§ 7.3).
 The model's training stops at about Godot 4.3. 4.5, 4.6 and 4.7 are past it (VERSION.md).
 Every engine call named in this document was checked against `docs/engine-reference/godot/`.
 Where the reference is silent the text says **NOT SOURCEABLE** and the item is in § 19. Facts
-the lead programmer probed in 4.7.2 (LP review) are marked "(LP probe)".
+the lead programmer probed in 4.7.2 (LP review) are marked "(LP probe)"; the probes are kept in
+`prototypes/adr-probes/lp-review/`.
 
 | Domain | Risk | What changed that matters here | How this architecture deals with it |
 |---|---|---|---|
@@ -45,7 +46,7 @@ the lead programmer probed in 4.7.2 (LP review) are marked "(LP probe)".
 | Input | HIGH | 4.5 SDL3 gamepads; 4.6 mouse focus split from keyboard/gamepad focus; 4.7 `DEVICE_ID_MOUSE`/`DEVICE_ID_KEYBOARD` | Our own action layer over raw `InputEvent`s (ADR-0009, Foundation). Device taken from the event's class and the 4.7 constants, never from `device == 0` |
 | UI | HIGH | 4.5 recursive Control disable, FoldableContainer, AccessKit; 4.6 dual focus; 4.7 `Control.offset_transform_*`, `RichTextLabel` image units | Kit pieces take no engine input (§ 6.9); all action comes through Input in F2. One focus is ours. A screen reader follows the engine's focus owner, so while a reader is on the kit mirrors its focus into the engine with hidden focus (ADR-0011 Decision 4; `prototypes/ui-focus-spike/REPORT.md`) |
 | Audio | MEDIUM (HIGH for how a lean sounds, which no one has heard yet) | 4.7 `AudioStreamPlayer3D.area_mask` defaults to 0; `AudioEffectSpectrumAnalyzer.tap_back_pos` removed | Placement arithmetic (distance, lean, wall) is ours. `AudioStreamPlayer` has no pan (MEASURED); ADR-0012 Decision 1 confirms the spike's pick, a pool of voice buses each with a panner (§ 4.3). Every sound figure is a headless measurement; nothing has been heard by ear |
-| Navigation | MEDIUM | 4.5 dedicated 2D nav server (3D unchanged in the reference) | `NavigationServer3D` path queries only; one map per size class, each path limited to the 3 x 3 cells round the creature (ADR-0010 Decision 12, § 6.7) |
+| Navigation | MEDIUM by the reference; HIGH in ADR-0008 and ADR-0010 for what it does not cover | 4.5 dedicated 2D nav server (3D unchanged in the reference) | `NavigationServer3D` path queries only; one map per size class, each path limited to the 3 x 3 cells round the creature (ADR-0010 Decision 12, § 6.7) |
 | Scripting | HIGH | 4.5 variadic args, `@abstract`; 4.7 typed-return overrides need an explicit return; packed-array element writes no longer call the setter | `@abstract` for every faked dependency (works in 4.7.2, LP probe). No public name shadows `Object`, `RefCounted`, `Node` or `Resource` (§ 13.1; a redefined `get` is a parse error, LP probe). Every overriding typed function returns explicitly |
 | Animation | MEDIUM | none listed for 4.5 to 4.7 that we use | `AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL`, `AnimationPlayer.advance` exist in 4.7.2 (LP probe) and hold animation to our clocks (ADR-0014 Decision 3, § 6.9); no `Tween` is used (ADR-0004, ADR-0011) |
 | Tooling | MEDIUM | `--check-only -s` fails on autoload identifiers; fresh clone needs `--import` | No autoloads (§ 6.1), so the parse check stays usable. CI imports first; `tests/run.sh` should import on its own (a story, § 21) |
@@ -71,7 +72,7 @@ slug. `/architecture-review` makes them permanent. No GDD is left out.
 | 8 Hero actions | actions | 19 |
 | 9 Hits, damage and defence | hits | 19 |
 | 10 Conditions | conditions | 18 |
-| 12 Creature behaviour | behaviour | 20 |
+| 12 Creature behaviour | Minds, hands, notice meters, turn book, the think ring, paths held; makes and removes the creatures (ADR-0018 Decision 12) | `step_creatures` step (timing, then thinks), the push by parts and the walk in `w4_bodies`; `creature_task()`; `open_source()`, `push_sink()`; `CreaturesView` (Figures' state, ADR-0014); rule-39 announcements | Roster through `CreatureMaker` and `RosterView`; `PartyStats` (makes the `add_creature_bearer` and `remove_creature_bearer` calls); `ConditionLayer` (the roster's immunity grants); `EyePoseSource`; `StrikeSink`; `WorldQuery`, `CylinderWalker`, `PathQueue`, `MoverRegistry`, `BlockReporter`, `Deferrer` | via queries |
 | 13 Creature roster and threat reading | roster | 14 |
 | 29 Interface foundation | ui | 18 |
 | 30 HUD | hud | 21 |
@@ -153,7 +154,7 @@ composition root, builds everything and so depends on everything; nothing depend
 +--------------------------------------------------------------------------+
 | FOUNDATION    6 Game flow (modes, clocks) . 1 Input . 26 World state .   |
 |               29 Interface foundation rules (units, focus, text) .       |
-|               28 Settings (options file, read at Boot)                   |
+|               28 Settings (two files, read at Boot; App's handout)       |
 +--------------------------------------------------------------------------+
 | PLATFORM      frame loop . deferrer . clocks . data catalogue . text .   |
 | (no system #) chance . log . world query . mover registry . nav query .  |
@@ -203,7 +204,7 @@ document is written.** The folder is where its module will live (§ 12).
 | 25 | Trade and services | Feature | `src/gameplay/trade/` | Buying, selling, services | Provisional |
 | 26 | World state and object identity | Foundation | `src/persistence/world_state/` | ADR-0003's `WorldState` | Provisional (ADR-0003 stands in) |
 | 27 | Save and load | Core | `src/persistence/save/` | Slots, save and load modes, the collect step, ADR-0003's `SaveFile` | Provisional (ADR-0003 stands in) |
-| 28 | Settings | Foundation | `src/settings/` | Player options file, read at Boot; hands option values to owners | Provisional |
+| 28 | Settings | Foundation | `src/settings/` | The options and bindings files, read at Boot, written between frames; App's handout gives owners their options | Provisional (ADR-0015 stands in) |
 | 29 | Interface foundation | Foundation + Presentation | `src/ui/kit/` | Units, canvas, frames, kit pieces, focus, screens, notices, text | Designed |
 | 30 | HUD | Presentation | `src/ui/hud/` | Plates, yoke, marks, say line, read | Designed |
 | 31 | Combat presentation and feedback | Presentation | `src/presentation/combat/` | Arcs, hit effects, cries, view kick, slowed moments, fx lights | Designed |
@@ -230,7 +231,7 @@ document is written.** The folder is where its module will live (§ 12).
 |---|---|---|---|
 | 7 Heroes and party | Foundation | Core | It needs the deferrer and FrameLoop's end-of-frame step (Platform). It calls nothing above. |
 | 6 Game flow | Core (R91) | Foundation | Its only hard design dependency is 1 Input. In code, Input listens to Game flow for its context, and Game flow listens to Input's focus-loss announcement; neither calls the other's commands directly. Clocks must exist before any Core module. |
-| 28 Settings | Core | Foundation | It is read at Boot before Input and the kit; Input and the kit take option values from it (TD A3). It depends on nothing above Foundation in code: other systems register their options' schemas with it. |
+| 28 Settings | Core | Foundation | It is read at Boot before Input and the kit; Input takes its options at stage 6, every other owner through App's handout (TD A3, ruling 24). It depends on nothing above Foundation in code: other systems register their options' schemas with it. |
 | 9 Hits | Core (hard dep on 30 HUD) | Feature | The index's dependency on 30 is "showing which hero a blow fell on". In code Hits announces; the HUD listens. No upward call. |
 | 29 Interface foundation | Core | Foundation + Presentation | Its text, units and focus rules are used by everything; its pieces are drawn last. It calls `SoundRequests` from its `f2_input` step and its `f6_present` step only (ADR-0004 Decision 2). |
 | 2, 3, 4 cycle | Core | Core | Broken by interfaces: 2 asks a `WorldQuery` (filled by 3's loaded cells and mover registry); 4 reads 2's view from a value handed over each frame. |
@@ -282,68 +283,55 @@ module that changes play state in answer to an announcement holds the `Deferrer`
 
 | Module | Owns | Exposes | Consumes | Engine APIs (risk) |
 |---|---|---|---|---|
-| 1 Input (`src/input/`, reader is a Node) | Bindings, contexts' live state, active device, capture, Text entry's key list | `InputActions` and its ten signals, `VibrationRequests`; tests use `ScriptedInputActions` (ADR-0009 Key Interfaces) | `ClockView`, `top_changed` (recorded), option values and binding rows from Settings | `Node._input`, raw `InputEvent`s as codes, SDL3 pads, vibration (HIGH; ADR-0009) |
+| 1 Input (`src/input/`, reader is a Node) | Bindings, contexts' live state, active device, capture, Text entry's key list | `InputActions` and its ten signals, `VibrationRequests`; tests use `ScriptedInputActions` (ADR-0009 Key Interfaces) | `ClockView`, `top_changed` (recorded), `InputOptions` and the saved binding rows from Settings at stage 6 (ADR-0015) | `Node._input`, raw `InputEvent`s as codes, SDL3 pads, vibration (HIGH; ADR-0009) |
 | 6 Game flow (`src/flow/`) | Mode stack, phases, pause levels, slow requests, play time, Loading's tasks, the three clocks' values | `ModeRequests` (to each asker with its `ModeAsker`), `ModeChoices` (the interface layer only), `ClockView`, the mode signals and `closing_began` (ADR-0004 Key Interfaces) | Frame time (as `ClockSource`); `AppExit`; Input's focus and controller signals; "party down" | none (pure) |
 | 26 World state (`src/persistence/world_state/`) | ADR-0003's field store | ADR-0003's calls; each owner writes through the `FieldWriter` that `register` returns; filled in place on load (§ 6.8) | none | ADR-0003's allowed members only |
-| 28 Settings (`src/settings/`) | `user://settings.json` | `option(option_name)`, `set_option`, `options_changed`; Input's binding rows (ADR-0009 Decision 11; the file's versions are ADR-0015's) | `DataCatalog` schemas | `FileAccess` (LOW) |
-| 29 Interface foundation rules (`src/ui/kit/`) | Units, canvas, frames, the one focus, screen stack on display, notices, message line, the one guarded `LineEdit` for Text entry | `KitPiece`, `Focus`, `Screens.define(...) -> ScreenHandle` (open, close and swap are on the handle), `Notices.post` (ADR-0011 Key Interfaces) | `InputActions`, `ModeRequests` and `ModeChoices`, `Text`, option values | `Control`, `CanvasLayer`; no `Window.content_scale_*`: the kit scales its own units (HIGH: 4.6 focus; ADR-0011 Decision 2) |
+| 28 Settings (`src/settings/`) | `user://settings.json` and `user://bindings.json` (ruling 22), each with its version and migrations | `OptionsView`, `OptionsEditor` (the options screens' owner only); `options_changed(owner)`; steps `step_settings` and `store_step` (ADR-0015 Key Interfaces) | `settings_options` rows of each owner's `<slug>_options.json`; ADR-0007's `check_text` for the bindings file only and `JsonScan`; its own `OptionsReader` for the options file (rulings 27, 28). Options reach an owner only through App's `OptionsHandout`, which calls the owner's `set_options` (ruling 24) | `FileAccess`, `DirAccess` through `SettingsDisk`; window mode and vsync through `DisplayHost` (LOW) |
+| 29 Interface foundation rules (`src/ui/kit/`) | Units, canvas, frames, the one focus, screen stack on display, notices, message line, the one guarded `LineEdit` for Text entry | `KitPiece`, `Focus`, `Screens.define(...) -> ScreenHandle` (open, close and swap are on the handle), `Notices.post` (ADR-0011 Key Interfaces) | `InputActions` and `InputRequests`, `ModeRequests` and `ModeChoices`, `Text`, options through `Kit.set_options` (App's handout) | `Control`, `CanvasLayer`; no `Window.content_scale_*`: the kit scales its own units (HIGH: 4.6 focus; ADR-0011 Decision 2) |
 
 ### 4.3 Core
 
 | Module | Owns | Exposes | Consumes | Engine APIs (risk) |
 |---|---|---|---|---|
-| 7 Heroes and party (`src/party/`) | Hero records, stat catalogue, modifiers, pools, Standing/Down, building step | `PartyStats` and `PartyPools` interfaces; rule-19 announcements; `end_frame` step | `Deferrer`, `DataCatalog`, `Log` | none |
-| 2 Party movement (`src/gameplay/movement/`) | Party body position, facing, fall, push, safe ground, view | `move_bodies` step, `PushSink.push`, `place_at(arrival)`, rule-22 queries, `landed` | Input `move`/`look`, `walk_speed`, `WorldQuery` and `CylinderWalker`, `MoverRegistry` (writes the party's cylinder), `BlockReporter` | via `WorldQuery` only |
-| 3 World structure (`src/world/`, `PlaceRoot` is its Node) | The held place, `CellStates`, `NavMaps`, the RID ledger, parts' bodies (entered through `PartRegistrar`), the record `game/world` | `PlaceTasks` (`leave_place_task`, `load_place_task`), arrival points, the read views `GroundKinds` and `RoomSounds`; announces `place_change_began`, `area_left`, `cell_loaded`, `cell_unloaded`, `place_loaded` (ADR-0008 Key Interfaces) | ADR-0001 baked files through `PlaceFiles`, `WorldState`, `CollectStep` | `ResourceLoader` threaded load, `PhysicsServer3D` and `NavigationServer3D` RIDs freed by hand (MEASURED, ADR-0008 Decision 6) |
-| 4 Period rendering (`src/render/`, `RenderBridge` Node) | Shaders, sun, light pool, light masks, global shader values; `MoverFeet` (the `mover_feet` image); the `WarmUpTask` | `present` step; `MoverFeet.write`, called once a frame by Figures; `warm_up_task()` (ADR-0002 Key Interfaces) | Lights from 31, view from 2, clocks, the manifest | ADR-0002's list (HIGH) |
-| 36 Sound (`src/audio/`, Node, the AudioRoot) | Definitions, voices, holds, room sound, the mix, the budget | `SoundRequests` (`play`, `stop`, `place`, `sound_requested`); `present` step; `levels(out)` for tests (ADR-0012 Key Interfaces) | `ClockView`; `top_changed`, focus and `area_left`, recorded (App wires them, ADR-0012 Decision 15); `ListenerView`; `WorldQuery` for walls; `ChanceSource`; a `VoiceOutput` | Only through `EngineVoiceOutput` and `VoiceBusPool`: `AudioStreamPlayer`, `AudioServer` buses, `AudioEffectPanner`, `AudioEffectReverb`, `AudioEffectHardLimiter` (MEASURED, ADR-0012) |
+| 7 Heroes and party (`src/party/`) | Hero records, stat catalogue, modifiers, pools, Standing/Down, building step | `PartyStats`, `PartyPools` (`party_pools()`), heroes' `HarmReceivers` (`hero_receivers()`), the `PartyBuildTask` (ADR-0018 Decisions 3, 4, 9); rule-19 announcements; `end_frame` step | `Deferrer`, `DataCatalog`, `Log`, the `PartyBuildPart`s of Hits and Conditions | none |
+| 2 Party movement (`src/gameplay/movement/`) | Party body position, facing, fall, push, safe ground; the party view's values in its `PartyViewKeeper` (ADR-0017) | `w4_bodies` step and `step_view` (last in `f4_stage`); `push_sink()`; `place_at(arrival)`; `view_keeper()`, handed on as `EyePoseSource` (play modules) or `PartyViewSource` (the render bridge, the HUD, App's adapters), and its `ViewLending` (ruling 26); `set_options(ViewOptions)`; `landed` | Input `move`/`look`, `walk_speed`, `WorldQuery` and `CylinderWalker`, `MoverRegistry` (writes the party's cylinder), `BlockReporter`, `ClockView` | via `WorldQuery` only |
+| 3 World structure (`src/world/`, `PlaceRoot` is its Node) | The held place, `CellStates`, `NavMaps`, the RID ledger, parts' bodies (entered through `PartRegistrar`), the record `game/world` | `PlaceTasks` (`leave_place_task`, `load_place_task`), arrival points, `LoadedPlace`'s read views `GroundKinds`, `RoomSounds`, `ChunkLightView` and `PlaceRenderView`; announces `place_change_began`, `area_left`, `cell_loaded`, `cell_unloaded`, `place_loaded` (ADR-0008 Key Interfaces) | ADR-0001 baked files through `PlaceFiles`, `WorldState`, `CollectStep` | `ResourceLoader` threaded load, `PhysicsServer3D` and `NavigationServer3D` RIDs freed by hand (MEASURED, ADR-0008 Decision 6) |
+| 4 Period rendering (`src/render/`, `RenderBridge` Node) | Shaders, sun, light pool, light masks, global shader values; the one `Camera3D` under the `PartyView` node, written once a frame, last in its F6 step; `MoverFeet`, `ViewKick`, `PictureView`, `InstanceSlots`; the `WarmUpTask` | `present` step; `party_view_node()`, `mover_feet()`, `view_kick()`, `picture_view()`, `warm_up_task()` (ADR-0002 Key Interfaces; ADR-0017 Decisions 5, 6). Set up at stage 10 (b) | `PartyViewSource`, `ViewKnobs`, lights from 31, clocks; the held place through ADR-0008's `PlaceRenderView`, never the world node; `place_loaded` (recorded) | ADR-0002's list (HIGH) |
+| 36 Sound (`src/audio/`, Node, the AudioRoot) | Definitions, voices, holds, room sound, the mix, the budget | `SoundRequests` (`play`, `stop`, `place`, `sound_requested`); `present` step; `levels(out)` for tests (ADR-0012 Key Interfaces) | `ClockView`; `top_changed`, focus and `area_left`, recorded (App wires them, ADR-0012 Decision 15); `ListenerView` (App's adapter over `PartyViewSource.shown_pose`); `SoundOptions` through `set_options`; `WorldQuery` for walls; `ChanceSource`; a `VoiceOutput` | Only through `EngineVoiceOutput` and `VoiceBusPool`: `AudioStreamPlayer`, `AudioServer` buses, `AudioEffectPanner`, `AudioEffectReverb`, `AudioEffectHardLimiter` (MEASURED, ADR-0012) |
 | 27 Save and load | Slots, the pending save, the collect order | `CollectStep.collect()`; save and load requests | `WorldState`, `SaveFile`, `ModeRequests`, `PlaceTasks`, every saving module's `SaveWriter` in order (ADR-0005 Decision 6) | ADR-0003 |
 
-**Sound** (ADR-0012 owns the detail; in short):
-- **Who may ask, and when** (ADR-0004 Decision 2, ADR-0012 Decision 5): `SoundRequests.play`,
-  `stop` and `place` are called only from `Kit.step_interface` in `f2_input` and from presentation
-  steps in `f6_present` before Sound's step; never from a signal handler or a play system. A
-  request made after Sound's step, or in F7, starts at the next frame's Sound step.
-- **Voices and buses** (ADR-0012 Decisions 1 to 4, 8): Sound decides and touches no engine audio
-  API; it pushes each voice's state to a `VoiceOutput` (`EngineVoiceOutput`, or
-  `RecordingVoiceOutput` in tests). `VoiceBusPool` makes every bus in code at stage 10 under App's
-  prefix: a panner and a player a voice, sends to Room or Dry, no group buses. The pool never
-  changes in play; a voice's end is reckoned on our clock.
-- **Departures from this document that ADR-0012 asks for, made here**: the limiter and the mono
-  switch sit on Sound's own `<prefix>out` bus and Master keeps no effects; the pool adds fade-spare
-  and music voices to `max_voices` + `interface_voices` (ADR-0012 Decision 2).
-- **Walls**: one `WorldQuery.ray` with `MASK_WORLD` from the listener to each Placed sound at its
-  start and at most `wall_rays_max` rechecks a frame (ADR-0012 Decision 10, ADR-0010 Decision 10).
-- **Captions**: Sound emits `sound_requested` as one burst in its own step; a caption or HUD cue
-  recorded in frame N is drawn in N+1, since the kit and HUD present before Sound (Decision 5).
-- **Order**: Sound is the last presentation step before RenderBridge (§ 6.5).
-- Nothing has been heard by ear: every figure is a headless or movie-mode measurement (§ 19 rows
-  20, 24, 25).
+**Sound** (ADR-0012 owns the detail): who may ask and when is § 6.5's rule (ADR-0004 Decision 2).
+Sound touches no engine audio API; it pushes each voice's state to a `VoiceOutput`, and
+`VoiceBusPool` makes every bus in code at stage 10 under App's prefix, never changed in play
+(Decisions 1 to 4, 8). **Departures ADR-0012 asks of this document, made here**: the limiter and
+mono switch sit on Sound's own `<prefix>out` bus, Master keeps no effects, and the pool adds
+fade-spare and music voices (Decision 2). Walls are one `MASK_WORLD` ray per start plus at most
+`wall_rays_max` rechecks a frame (Decision 10). A caption recorded in frame N is drawn in N+1
+(Decision 5). Nothing has been heard by ear (§ 19 rows 20, 24, 25).
 
-**Rendering** (ADR-0002 owns the detail): `WorldDisplay` holds `WorldViewport`; `MoverFeet` holds
-the `mover_feet` image that Figures writes; the `WarmUpTask` ends every loading list. The foot
-patch and the skirt are for figures only. The instance-uniform slots under `instance_uniform_max`
-are shared out by ADR-0013 Decision 5. World textures have mipmaps. The renderer is Compatibility,
-set by ADR-0002's acceptance story; until then `project.godot` and `project.yaml`'s
-`engine.rendering` are unchanged.
+**Rendering** (ADR-0002 owns the detail): the foot patch and skirt are for figures only; the
+instance-uniform slots are counted by `InstanceSlots` and shared by ADR-0013 Decision 5 (ruling 3);
+world textures have mipmaps. The world picture always fills the window, never barred or capped
+(Interface foundation rules 3 and 5; ruling 33). The renderer is Compatibility, set by ADR-0002's
+acceptance story; until then `project.yaml`'s `engine.rendering` is unchanged.
 
 ### 4.4 Feature (designed)
 
 | Module | Owns | Exposes | Consumes | Engine APIs |
 |---|---|---|---|---|
-| 8 Hero actions | Four hands, remembered press, who is up | `act_hands` step; rule-28 announcements; rule-30 state | Input actions, `PartyStats`, `StrikeSink`, Conditions marks, Movement feet, `Deferrer` | none |
-| 9 Hits | Shots in flight, the account of a blow (last 32) | `StrikeSink.strike(blow) -> void`; `step_shots`, `charge_landings` steps; rule-26 announcements; each strike's reply through its `StrikeIssuer.answered` (ADR-0010 Decision 11) | `PartyPools`, roster harm, `ConditionLayer`, `WorldQuery`, `MoverRegistry` (`bodies_along`), `ChanceSource` `hits`, `Deferrer` | via `WorldQuery` |
-| 10 Conditions | Conditions per bearer, marks | `ConditionLayer.lay(request, out)`; `step_conditions` step; `cure`; `list`; rule-21 announcements | `PartyStats` (modifiers), `StrikeSink` (ticks), `Deferrer` | none |
+| 8 Hero actions | Four hands, remembered press, who is up | `act_hands` step; `HeroHandsView`, `HeroPicks`, `HeroUses`, `cover_source()` (ADR-0018 Decision 10); rule-28 announcements | Input actions, `PartyStats`, `StrikeSink`, Conditions marks, `EyePoseSource` (`bind_view`), `Deferrer` | none |
+| 9 Hits | Shots in flight, the account of a blow (last 32) | `StrikeSink.strike(blow) -> void`; `step_shots`, `charge_landings` steps; rule-26 announcements; each strike's reply through its `StrikeIssuer.answered` (ADR-0010 Decision 11) | `HarmReceivers` (App's `Receivers` router over heroes and creatures, ADR-0018 Decision 4), `CoverSource`, `OpenSource`, both `PushSink`s, `ConditionLayer`, `WorldQuery`, `MoverRegistry` (`bodies_along`), `ChanceSource` `hits`, `Deferrer` | via `WorldQuery` |
+| 10 Conditions | Conditions per bearer, marks | `ConditionLayer.lay(request, out)`; `step_conditions` step; `cure`; `list`; rule-21 announcements | `PartyStats` (modifiers), `PartyPools`, `HarmReceivers`, `StrikeSink` (ticks), `Deferrer`; a `PartyBuildPart` (ADR-0018 Decisions 8, 9) | none |
 | 12 Creature behaviour | Minds, hands, notice meters, turn book, the think ring, paths held | `step_creatures` step (timing, then thinks), the push by parts and the walk in `w4_bodies`; `PushSink.push`; rule-39 announcements; the state view Figures reads (ADR-0014) | Roster, `PartyStats` bearers, `StrikeSink`, Conditions marks, `WorldQuery`, `CylinderWalker`, `PathQueue`, `MoverRegistry`, `BlockReporter`, `Deferrer` | via queries |
-| 13 Roster | Creatures, kinds, hurt states, standing | `make(kind_id, placement)`, `harm(...)`, `read(creature)`, roster order; rule-23 announcements | `PartyStats` creature bearers, `DataCatalog`, `Deferrer` | none |
+| 13 Roster | Creatures, kinds, hurt states, standing, the read | `CreatureMaker.make_creature(kind_id, placement, out)` (adapter `creature_maker()`), creatures' `HarmReceivers` (`creature_receivers()`), `RosterView` queries, the `step_read` step, last in `w4_bodies` (ADR-0018 Decisions 4, 11 to 13); rule-23 announcements | `PartyStats` (reads `max_health`), `WorldQuery`, `MoverRegistry`, `EyePoseSource`, `ClockView`, `DataCatalog`, `Deferrer` | via `WorldQuery` |
 
 ### 4.5 Presentation (designed)
 
 | Module | Owns | Exposes | Consumes | Engine APIs |
 |---|---|---|---|---|
-| 30 HUD (`Hud extends KitPiece`, under the kit's OverWorld) | Drawn pieces only (no figure of its own, rule 2) | `present` step; `describe(out)` for tests (rule 40) | Announcements of 7, 8, 9, 10, 13 (recorded, never answered); the owners' read-only views; `KitLayers`; `Text`; `SoundRequests`. No `Kit`, no `ModeRequests` (ADR-0011 Decision 7) | kit pieces |
-| Figures (`src/presentation/figures/`, Node3D; no system number) | Every creature's and townsperson's figure: its nodes, pose, shown light, shadow copy, foot patch and skirt (ADR-0014 Decision 1) | `present` step; `figures_task` (a `LoadingTask`); `FigureLightView` (shown light and footfalls) | `FigureStateSource` and `GroundLightSource` (App's adapters; the second over ADR-0010's `BodyGroundView`), `MoverFeet`, `ClockView`; `area_left` only, recorded, wired by App. Figures casts no ray of its own: the source's rare ray, for a figure with no ground hit kept, goes through `WorldQuery.ground_at` | Manual `AnimationPlayer` and `Skeleton3D` modifier mode, `set_instance_shader_parameter` (HIGH: post-cutoff, ADR-0014 P4, P6) |
-| 31 Combat presentation (Node; its marks are kit pieces under `Marks`) | Effect pieces (at most 96), fx lights' strengths (at most `fx_lights_max`), slowed-moment requests | `present` step | Announcements of 7, 8, 9, 10, 12, 13; `FigureLightView` (cards' light, footfalls); `SoundRequests`; `ModeRequests.slow`; `VibrationRequests.vibrate`; render bridge | Pooled `MeshInstance3D` (LOW), `OmniLight3D` via the bridge |
+| 30 HUD (`Hud extends KitPiece`, under the kit's OverWorld) | Drawn pieces only (no figure of its own, rule 2) | `present` step; `describe(out)` for tests (rule 40) | Announcements of 7, 8, 9, 10, 13 (recorded, never answered); the owners' read-only views; `PartyViewSource` (the aim mark only while `at_eyes()`, ruling 18); its options, `aim_mark` among them, through `set_options` (ruling 24); `KitLayers`; `Text`; `SoundRequests`. No `Kit`, no `ModeRequests` (ADR-0011 Decision 7) | kit pieces |
+| Figures (`src/presentation/figures/`, Node3D; no system number) | Every creature's and townsperson's figure: its nodes, pose, shown light, shadow copy, foot patch and skirt (ADR-0014 Decision 1) | `present` step; `figures_task` (a `LoadingTask`); `FigureLightView` (shown light and footfalls) | `FigureStateSource`, `GroundLightSource` and `FigureEyeSource` (App's adapters: the last ground hit from ADR-0010's `BodyGroundView`; the eye point is `PartyViewSource.shown_pose().origin`), `InstanceSlots`, `MoverFeet`, `ClockView`; `area_left` only, recorded, wired by App. Figures casts no ray of its own: the source's rare ray, for a figure with no ground hit kept, goes through `WorldQuery.ground_at` | Manual `AnimationPlayer` and `Skeleton3D` modifier mode, `set_instance_shader_parameter` (HIGH: post-cutoff, ADR-0014 P4, P6) |
+| 31 Combat presentation (Node; its marks are kit pieces under `Marks`) | Effect pieces (at most 96), fx lights' strengths (at most `fx_lights_max`), slowed-moment requests | `present` step | Announcements of 7, 8, 9, 10, 12, 13; `FigureLightView` (cards' light, footfalls); `SoundRequests`; `ModeRequests.slow`; `VibrationRequests.vibrate`; `ViewKick` (written every frame), `PictureView`, `EyePoseSource`, `InstanceSlots`; `FeedbackOptions` through `set_options` | Pooled `MeshInstance3D` (LOW), `OmniLight3D` via the bridge |
 
 The HUD, Figures and Combat presentation **read and never write**: they hold play owners only through
 read-only query interfaces, record announcements into their own state when emitted, and draw
@@ -364,31 +352,38 @@ placed in `app.tscn`, and `setup()` runs before `add_child`. In short:
 ```
 Stage 1  log, AppExit adapter, auto_accept_quit off, clocks, Deferrer, ChanceStreams;
          the physics behaviour check (§ 6.6), every RID of it freed
-Stage 2  DataCatalog.load_all; a refused required file stops here (ADR-0007 Decision 8)
-Stage 3  Text.load_language(lang, report)
-Stage 4  Settings            Stage 5  Game flow (GameFlow._init)      Stage 6  InputReader
-Stage 7  WorldState, SaveFile; App registers `chance`; World structure's catalog, cell states
-         and nav maps (ADR-0008)
+Stage 2  DataCatalog.load_all; a refused required file stops Boot after stage 3
+Stage 3  Text.load_language(lang, report) (the failure screen's words)
+Stage 4  Settings built; both files loaded (ADR-0015)     Stage 5  Game flow
+Stage 6  InputReader; InputSystem with its saved binding rows and InputOptions;
+         settings.bind_bindings
+Stage 7  WorldState, SaveFile; App registers `chance`; World structure's catalog, cell
+         states, nav maps and the LoadedPlace ledger (ADR-0008)
 Stage 8  Heroes and party
-Stage 9  WorldDisplay and WorldViewport in the tree; the MoverRegistry (App takes its
-         PartMover), WorldQuery, NavQuery; then the play modules; fields registered; bind_*
-Stage 10 Save and load and World structure (CollectStep, bind_places); RenderBridge; the
-         voice pool, its output and Sound; the kit, then the HUD; Figures (App's
-         FigureStateSource and GroundLightSource adapters); Combat presentation
-Stage 11 Wiring (ADR-0006 Decision 3); wire_figures connects only area_left
+Stage 9  WorldDisplay and WorldViewport in the tree; MoverRegistry (App takes its
+         PartMover), WorldQuery, NavQuery, PathQueue, InstanceSlots; stats registered;
+         then roster, receivers, conditions, hits, hero_actions, creatures, movement
+         (ADR-0018's order), then the binds; fields registered
+Stage 10 (a) file source, ModeAskers, Save and load; (b) the render bridge (PartyView and
+         its camera, MoverFeet, ViewKick, PictureView); (c) the voice pool and Sound;
+         (d) Figures and Combat presentation, not yet added; (e) World structure adds
+         Figures, the party view and the Effects node under PlaceRoot, bind_places; (f) the render bridge
+         added, the kit, the HUD; last the OptionsHandout and hand_all() (ruling 21)
+Stage 11 Wiring in ADR-0006's order: every connection, place_loaded to the render bridge
+         included; wire_figures connects only area_left
 Stage 12 FrameLoop.setup (an ADR-0013 FrameTimer, or null), every step in ADR-0004
          Decision 2's order, close_if_asked last
 Stage 13 GameFlow.start(&"boot", launch_tasks, &"exploring"): start-up is done
 ```
 
-**A stop at start** (a required data file refused) happens at stage 2, before frame 1: App shows
+**A stop at start** (a required data file refused) stops Boot after stage 3, before frame 1: App shows
 its own failure screen with Try again and Quit, never calls `GameFlow.start`, and no FrameLoop
 runs. That is Game flow rule 18's offer one step earlier, not rule 17 (ADR-0007 Decision 8).
 
 **Frame 1** (ADR-0004 Decision 5): F0 applies Boot's pending entry and, since start-up is done,
 leaves Boot for Title, or in the combat room for Loading with the launch tasks (new-game task:
-clear, master seed, reseed; then the party, the place, the creatures, `place_at`, `figures_task`,
-`WarmUpTask`; ADR-0008 Decision 4). F1 gives world and stage steps of 0; **the interface clock runs on frame 1**. Nothing
+clear, master seed, reseed; then build party, the place, the creatures, `place_at`,
+`figures_task`, `WarmUpTask`; ADR-0008 Decision 4). F1 gives world and stage steps of 0; **the interface clock runs on frame 1**. Nothing
 draws from a play stream before the new-game task reseeds it (ADR-0005 Decision 7).
 
 ### 5.2 Frame update path
@@ -400,16 +395,20 @@ OS events -> InputReader (Node._input appends to a buffer; nothing else)
 FrameLoop._process(delta)
   F0  GameFlow.apply_pending -> announcements [drain]; GameFlow.step_loading [drain]
   F1  ClockSource.advance(delta) -> ClockView
-  F2  InputSystem.read_input (stamps, Input's signals) -> Kit.step_interface    [drain]
+  F2  InputSystem.read_input (stamps, Input's signals) -> Kit.step_interface
+      -> Settings.step_settings (options_changed -> the handout)              [drain]
   F3  WORLD: W1 Hero actions -> StrikeSink.strike -> PartyPools / Roster / ConditionLayer [drain]
              W2 PathQueue.serve; Creatures (timing, then thinks) -> StrikeSink.strike [drain]
              W3 Conditions (ticks -> StrikeSink.strike)                                [drain]
-             W4 parts, party, pushed creatures, parts settle, creatures walk [drain]
+             W4 parts, party, pushed creatures, parts settle, creatures walk,
+                the roster's read [drain]
                 -> shots step and resolve [drain] -> landings [drain]
-  F4  stage work                                                              [drain]
+  F4  stage work; Movement.step_view last (the shown pose)                  [drain]
   F5  Heroes and party end_frame -> "party down"? -> Game flow requests Defeat [drain]
-  F6  PRESENT: Kit, HUD, Figures, Combat presentation, Music, Sound, RenderBridge (no drain)
-  F7  between frames: Save and load (a due save is collected and written); close_if_asked
+  F6  PRESENT: Kit, HUD, Figures, Combat presentation, Music, Sound, RenderBridge
+      (camera last) (no drain)
+  F7  between frames: Save and load; Settings.store_step; the benchmark's step in
+      benchmark builds; close_if_asked
 Godot draws the frame
 ```
 
@@ -429,11 +428,12 @@ SAVE   frame N    a screen asks Save and load to save: it records the pending sa
                       with nothing saved yet have no writer, ADR-0005 Decision 6)
                   F7: SaveFile.write; Save and load asks to leave Saving (applied at N+3)
 LOAD   Loading, leave_tasks: leave_place_task(&"")
-              tasks: read (fills the store in place) -> reseed -> H&P building ->
-                     Conditions rebuild -> load_place_task(&"") -> creatures ->
-                     place_at(saved) -> warm-up            -> Exploring
+              tasks: read (fills the store in place) -> reseed -> build party
+                     (PartyBuildTask) -> load_place_task(&"") -> creatures ->
+                     place_at(saved) -> figures_task -> warm-up    -> Exploring
 CROSSING  Loading, leave_tasks: leave_place_task(B)
-              tasks: load_place_task(B) -> creatures -> place_at(arrival) -> warm-up
+              tasks: load_place_task(B) -> creatures -> place_at(arrival) ->
+                     figures_task -> warm-up
 LEAVE A PLACE (LeavePlaceTask, ADR-0008 Decision 4; only a place that was played)
          slice 1  place_change_began(from, to); travellers move their records at the drain
          slice 2  in one call: collect() -> area_left(from) -> free everything held ->
@@ -496,7 +496,8 @@ Rules:
 ### 6.3 The scene tree, from title to a place to a fight
 
 **Sources: ADR-0011 Decision 1** (the layers), **ADR-0008 Decision 1** (the place), ADR-0002 Key
-Interfaces (`WorldDisplay`, `WorldViewport`) and ADR-0014 Decision 1 (Figures).
+Interfaces (`WorldDisplay`, `WorldViewport`, the render bridge), ADR-0014 Decision 1 (Figures),
+ADR-0017 Decision 6 (the camera) and ruling 21 (who adds what under `PlaceRoot`).
 
 ```
 App (Node, app.gd)                    composition root; the only node of app.tscn
@@ -511,7 +512,11 @@ App (Node, app.gd)                    composition root; the only node of app.tsc
  |           +- Figures (Node3D)   one Figure a creature or townsperson, each with its shadow
  |           |                    copy and manual player; Figures draws, 12 and 13 own the
  |           |                    creature, 31 reads the light (ADR-0014); built at stage 10
- |           +- PartyView, Effects   made at Boot by their owners; live across places
+ |           +- PartyView (Node3D)  made by the render bridge; holds the one Camera3D,
+ |           |                    which the render bridge alone writes (ADR-0017)
+ |           +- Effects            Combat presentation's node; Figures, PartyView and
+ |                                Effects are added by World structure at stage 10 (e)
+ +- RenderBridge (Node)               added at stage 10 (f)
  +- InterfaceLayer (CanvasLayer 10, scale 1, window pixels)
  |   +- Kit (KitPiece): OverWorld (Marks, Hud), Screens, Notices
  |   +- Pointer (KitPointer, Node2D)
@@ -578,7 +583,9 @@ F2  InputSystem.read_input: drain the buffer in arrival order; stamp each press,
       Decision 3); focus loss delivered here (ADR-0004 Decision 8)
     Kit.step_interface: interface actions to the focused screen or piece (29/16); screens
       shown; menus act here. Play actions wait for Hero actions in W1
-      (mode requests made here take effect at F0 of N+1)                         [drain]
+      (mode requests made here take effect at F0 of N+1)
+    Settings.step_settings: engine options, then options_changed, heard by App's
+      OptionsHandout, which hands the owner its options (ADR-0015 Decision 8)  [drain]
 F3  WORLD PHASE: runs every frame; with world_step 0 nothing advances (8/26, 6/14)
   W1 Hero actions: clocks; releases due, in slot order; holds end; recoveries end;
        then the queued presses in Input's delivery order (8/29). Play presses delivered
@@ -594,10 +601,12 @@ F3  WORLD PHASE: runs every frame; with world_step 0 nothing advances (8/26, 6/1
        -> ticks give StrikeSink.strike (10/12)                                   [drain]
   W4 Bodies, in ADR-0010 Decision 6's order: the parts' owner moves its parts; Movement
        (2/24); creatures pushed by parts; the owner settles blocked parts; creatures walk
-       (12/36-37). Each writes its cylinders to the MoverRegistry                [drain]
+       (12/36-37). Each writes its cylinders to the MoverRegistry. Roster.step_read
+       last: the read, at most one MASK_WORLD ray a candidate (ADR-0018 Decision 13) [drain]
        -> Hits step_shots: shots step and resolve (9/8, 9/27)                    [drain]
        -> Hits charge_landings: fall and return harm (9/23, 2/11)                [drain]
-F4  STAGE PHASE (stage_step): Defeat Watching count (6/11b), staged performers (39) [drain]
+F4  STAGE PHASE (stage_step): Defeat Watching count (6/11b), staged performers (39);
+      Movement.step_view last: the return and the shown pose (ADR-0017 Decision 8) [drain]
 F5  Heroes and party end_frame: count who is Standing; "party down" once (7/10)
       always, even with the world stopped, after every call of the frame
       -> Game flow (listener) defers request(Defeat) (6/11b), drained here, applied at
@@ -610,9 +619,11 @@ F6  PRESENT (no state changes in play systems; defer() here is an error):
         N+1, and VibrationRequests.vibrate
       Music (37, when written); Sound present, the last presentation step, so a sound asked
         for in F6 starts this frame
-      RenderBridge present (camera, light strengths and masks, global times)
+      RenderBridge present (light strengths and masks, global times; the camera last,
+        the shown pose plus this frame's kick, ADR-0017 Decision 6)
 F7  BETWEEN FRAMES: a module only records (and writes to disk): Save and load when a save is
-      due (§ 5.3); App.close_if_asked last (ADR-0004 Decisions 1, 2 and 8)
+      due (§ 5.3); Settings.store_step writes a dirty file (ADR-0015 Decision 7); in
+      benchmark builds the benchmark's step; App.close_if_asked last (ruling 16)
 Godot then renders the frame.
 ```
 
@@ -710,9 +721,6 @@ Measured (world-query spike, Jolt, main thread, queries from `_process`; ADR-000
 | Body removed by `queue_free()` | from the next callback |
 | Node freed while its server body lives | the server body stays in the space (ADR-0008 P2): server RIDs are freed by hand |
 
-A body was never seen at both places, nor at neither; on a separate physics thread queries fail
-or race.
-
 **When a space exists.** `SubViewport.world_3d` is `null` for a viewport with no world of its own;
 `find_world_3d()` returns the world once the viewport is in the tree (LP probe). So Boot stage 9
 adds `WorldDisplay` and its `WorldViewport` to the tree first, then builds the registry and
@@ -758,6 +766,7 @@ instance.** What each owner does on new game, load and "Try again" is ADR-0005 D
 | Heroes and party, Conditions, Roster | their building steps (H&P rule 20, Conditions rule 25) | new game; load; Try again |
 | `MoverRegistry`, `CellStates`, the RID ledger | World structure, when a place loads or is freed (ADR-0008 Decision 6) | place change |
 | The voice bus pool (§ 4.3) | never refilled; made once at Boot, removed only by `teardown()` | quit; end of a test |
+| Movement's `PartyViewKeeper` | back to the eyes, no lease (ADR-0017, ADR-0005 Decision 5) | new game; load; Try again |
 
 **How play state reaches the store** (ADR-0005 Decision 6, ADR-0003). Every write goes through the
 per-owner `FieldWriter` that `WorldState.register` returns; a module writes only kinds it
@@ -790,11 +799,11 @@ Nothing reaches a play system from outside the phase order. **Sources: ADR-0004 
 | The guarded `LineEdit` (Text entry) | The one engine field, owned by the kit (ADR-0011 Decision 9). While Text entry is live, InputReader leaves unhandled every key not bound to `confirm` or `back` and not a navigation key (ADR-0009 Decision 2's list), so the field gets IME, caret and paste; its text is read on `confirm` |
 | The field's caret timer, tooltips | Allowed: the engine's own GUI timers, interface only, never a rule's timing |
 | `NOTIFICATION_ACCESSIBILITY_UPDATE` | A piece only sends its own state to the screen reader (ADR-0011 Decision 8) |
-| The audio engine (ADR-0012) | Players mix on the engine's audio thread; the engine ramps `volume_linear` over one mix block and steps the panner once a block (Decision 1). Sound is `PROCESS_MODE_ALWAYS`. `finished` and every `AudioStreamPlayer` signal are never connected: Sound reckons a voice's end on our clock (Decision 8). Sound writes to players only in its F6 step |
-| `AnimationPlayer`, `Skeleton3D` modifiers (ADR-0014) | One player a figure, `callback_mode_process` manual, the skeleton's modifier mode manual; nothing advances or seeks a player but `Figures.present`, from the clocks. No `AnimationTree`. The engine skins on the graphics card; the `mover_feet` image is uploaded once a frame by `MoverFeet.write` |
+| The audio engine (ADR-0012) | Mixes on its own thread, ramping volume and stepping the pan once a mix block (Decision 1). Sound is `PROCESS_MODE_ALWAYS`, writes players only in its F6 step, and connects no player signal: a voice's end is reckoned on our clock (Decision 8) |
+| `AnimationPlayer`, `Skeleton3D` modifiers (ADR-0014) | One player a figure, player and skeleton in manual mode; only `Figures.present` advances or seeks them, from the clocks. No `AnimationTree`. `MoverFeet.write` uploads its image once a frame |
 | `Tween` | Not used: ADR-0004 (0f0e88a) removed the kit's helper and the kit makes none (ADR-0011) |
 | `Timer`, `SceneTreeTimer`, animated sprites and textures, particles, `RichTextLabel` effects | Not used; a frame or motion is chosen by a step from a clock |
-| `call_deferred`, `set_deferred`, `CONNECT_DEFERRED` | Not in `src/` outside `src/core/frame/` and `src/app/`: they run after F7, outside the phases |
+| `call_deferred`, `set_deferred` | Not in `src/` outside `src/core/frame/` and `src/app/`: they run after F7, outside the phases. No `CONNECT_` flag anywhere in `src/` (§ 7.2) |
 | `NOTIFICATION_WM_CLOSE_REQUEST` | `auto_accept_quit` off; App's `AppExit` adapter records it; Game flow reads it first in F0 |
 | Window focus (`NOTIFICATION_WM_WINDOW_FOCUS_OUT` / `_IN`) | InputReader records it in its buffer; F2 delivers it: held actions released and cancelled, the loss announced; Game flow's answer asks for Pause at F2's drain (ADR-0004 Decision 8) |
 | `ResourceLoader` threaded loads | Polled by a `LoadingTask` slice in F0, never awaited (ADR-0008 Decision 7) |
@@ -803,13 +812,13 @@ Nothing reaches a play system from outside the phase order. **Sources: ADR-0004 
 
 A CI grep enforces the bans: `func _process` and `func _physics_process` outside
 `src/core/frame/`; `_input` outside `src/input/input_reader.gd`; `Time.get_ticks`,
-`OS.get_ticks`, `create_timer`, `Timer.new`, `create_tween`, particles, `call_deferred`,
-`set_deferred` and `CONNECT_` in `src/` (save the two folders named above, and `Time.get_ticks`
+`OS.get_ticks`, `create_timer`, `Timer.new`, `create_tween`, particles, `call_deferred` and
+`set_deferred` in `src/` (save the two folders named above, and `Time.get_ticks`
 in `frame_timer.gd` alone, ADR-0013's exception); the frame timer's readers outside
 `src/benchmark/` and the overlay; ADR-0012's (`AudioServer`, `AudioStreamPlayer` or an
 `AudioEffect` named outside `EngineVoiceOutput` and `VoiceBusPool`; a player's signal connected); `\bTIME\b` in
 `*.gdshader`, `*.gdshaderinc`, `*.tres` and `*.tscn`, and VisualShader time inputs;
-`.drain(` and `.enter_phase(` outside `src/core/frame/`; `grab_focus` outside `Focus`, `KitField`
+`CONNECT_` anywhere in `src/`; `.drain(` and `.enter_phase(` outside `src/core/frame/`; `grab_focus` outside `Focus`, `KitField`
 and App's failure screen.
 
 ---
@@ -824,7 +833,7 @@ does not repeat its rows.
 
 | What | How | Example |
 |---|---|---|
-| A **command** (change state) | A direct call on the owner's method, through the narrow base the caller holds, from a step or a drained answer; never from a handler | `pools.change_health(slot, -6, &"blow")` |
+| A **command** (change state) | A direct call on the owner's method, through the narrow base the caller holds, from a step or a drained answer; never from a handler | `pools.change_health(slot, -6, &"blow", answer)` |
 | A **query** | A direct call returning a value or filling an `out` record | `stats.stat_value(bearer, &"haste")` |
 | An **announcement** | A typed, past-tense signal on the owner's narrowest base, emitted in a burst | `health_changed(slot, old, new, applied, reason)` |
 | An **answer** | `_deferrer.defer(named_method)`; runs at the next drain point | Conditions ending what rule 18 ends when a hero goes Down |
@@ -882,7 +891,7 @@ W1  Hero actions reads InputActions' events: hand 2 Ready -> Winding up; reads h
     ... frames later, W1: release due (slot order)
       StrikeSink.strike(blow): reach test against creature cylinders in the registry
         quality from ChanceSource "hits"; harm formula 5
-        Roster.harm(creature, amount, kind) -> hurt_state_changed / creature_died
+        HarmReceivers (the roster's) take_harm -> hurt_state_changed / creature_died
         ConditionLayer.lay(...) if the act carries one -> laid / not_laid
         signal strike_resolved(account)    -> 31 records (hit effect, blow sound, edge mark)
         Creature behaviour (rule 10) defers "becomes Hunting"
@@ -902,7 +911,7 @@ W2  (think due) Creature behaviour: mind Hunting, in reach; turn book allows (te
     ... frames later, W2: the tell ends this frame -> release (even if broken or killed
       earlier this frame)
       StrikeSink.strike(blow): which hero takes it (formula 2, lean), quality, harm
-        PartyPools.change_health(slot, -n, reason) -> health_changed, band_changed
+        HarmReceivers (the heroes') take_harm -> health_changed, band_changed
         Hits: stagger? -> signal staggered -> Hero actions defers "break the act"
       signal strike_resolved(account)      -> HUD and 31 record                 [drain]
         Hero actions' answer runs: the act is broken, act_broken announced
@@ -920,7 +929,8 @@ F5  H&P end_frame: no hero Standing -> signal party_down (once)
       the request is answered in this frame (6/11b)
 F0 (N+1)  Game flow applies Defeat (overlay, Staged, phase Watching)
       -> mode_changed; level Staged: world clock stops, stage clock runs
-      -> Input records the context (no press acts), Sound holds world sounds, HUD shows plates
+      -> Input records the context, Sound holds world sounds, the view keeper records it,
+         HUD shows plates (TopState.plates_wanted, ruling 1)
 F4 (N+1 ...) the stage clock counts party_down_hold, 1.5 s
 F0 (later) Game flow moves Defeat to its Menu phase -> bare screen (kit)
 ```
@@ -962,7 +972,7 @@ outcome (Decision 2); a test writes the documented schema from it.
 | Rendering knobs | `assets/data/render/render_knobs.json`, a required knobs file; its keys are ADR-0002's Key Interfaces, its schema ADR-0007's |
 | Collision, navigation, ground kinds | `world_collision_knobs.json`, `world_nav_classes.json`, `world_ground_kinds.json` under `assets/data/world/` (ADR-0010 Decisions 7, 12, 14) |
 | Figures | `figures_kinds.json`, `figures_knobs.json` (ADR-0014 Decision 10) |
-| Player options (28) | `user://settings.json`, checked by the same checker (Decision 11) |
+| Player options and bindings (28) | `user://settings.json`, read by Settings' own lenient `OptionsReader`; `user://bindings.json`, by `check_text` (ADR-0015 Decisions 1 to 3; ruling 28). Each option is a row of its owner's `<slug>_options.json`, whose row holds its one default (ruling 25) |
 | Places | ADR-0001's files (manifests are `Resource`s, not this loader's) |
 | Saves | ADR-0003 |
 
@@ -1045,8 +1055,10 @@ user; only `src/core/chance/` uses `RandomNumberGenerator` (ban check).
   (re-run by "try again": threaded requests, then bounded main-thread steps a slice, done when
   every class map has synced). The task lists for new game, load, crossing, the combat room's
   launch and "Try again" are ADR-0008 Decision 4's, each ending "creatures; `place_at`;
-  `figures_task`; `WarmUpTask`" so the warm-up sees every figure; launch and "Try again" begin
-  with the new-game task (clear, master seed, reseed), so Hits never draws unseeded.
+  `figures_task`; `WarmUpTask`" so the warm-up sees every figure. The party is built by one
+  `PartyBuildTask` (`&"build_party"`, ADR-0018 Decision 9, ruling 30); the creatures by Creature
+  behaviour's `creature_task()` (ADR-0018 Decision 12). Launch and "Try again" begin with the
+  new-game task (clear, master seed, reseed), so Hits never draws unseeded.
 - `area_left` is emitted in F0 in the leave task's slice 2; its answers announce nothing
   (ADR-0008 Decision 8's table).
 - Cell collision is cut into chunks by the bake (`PlaceCell.chunks`, `CellChunk` with its own
@@ -1106,6 +1118,9 @@ What this document relies on:
   queries need no await: a body added while the tree runs is queried right after it is added.
   Tests run with `--fixed-fps` and never with the separate physics thread.
 - `scene_root` is a node in the tree for one test, freed after it.
+- `debug/gdscript/warnings/untyped_declaration` is an error, with `exclude_addons` left on, so an
+  untyped declaration is refused at parse outside `addons/` (ADR-0005; ADR-0018's probe
+  `prototypes/adr-probes/adr-0018/p2/`).
 - **A clean end is proved** by `WeakRef`s, the orphan node count and `AudioServer.bus_count`
   after `teardown()` (ADR-0005 Decision 10). Asks of the runner's owner: fail a run whose output
   holds "ObjectDB instances were leaked" (ADR-0005) or "RID allocations of type" (ADR-0008).
@@ -1152,7 +1167,7 @@ SCREAMING_SNAKE, signals past tense. One folder per module.
 ```
 src/
   app/              app.tscn, app.gd, boot_stages.gd, services.gd, wiring.gd,
-                    data_report_notice.gd                     (composition root, exempt)
+                    data_report_notice.gd, options_handout.gd (composition root, exempt)
   core/             generic only: knows no gameplay type (engine-code rule)
     frame/          frame_loop.gd, deferrer.gd, clock_source.gd, frame_timer.gd (ADR-0013)
     clock/          clock_view.gd, clock_writer.gd
@@ -1167,16 +1182,20 @@ src/
                     input_code.gd, vibration_requests.gd, ...          (ADR-0009)
   flow/             game_flow.gd, mode_requests.gd, mode_choices.gd, mode_asker.gd,
                     loading_task.gd, ...                                (ADR-0004)
-  settings/         settings.gd
+  settings/         settings.gd, options_view.gd, options_editor.gd, options_reader.gd,
+                    settings_disk.gd, display_host.gd, migrations/, ...  (ADR-0015)
   party/            heroes_and_party.gd, party_stats.gd, party_pools.gd (@abstract),
                     hero_record.gd, stat_catalogue.gd, modifier.gd, party_formulas.gd
   gameplay/
-    movement/  hero_actions/  hits/  conditions/  creatures/  roster/
+    movement/  hero_actions/  hits/  conditions/  creatures/  roster/  (ADR-0018)
+               movement/ also holds the party view: eye_pose_source.gd,
+               party_view_source.gd, party_view_keeper.gd, view_lending.gd, ... (ADR-0017)
     interaction/ spells/ mechanisms/ rest/ ...  (one per Feature system, when designed)
   world/            world_structure.gd (PlaceRoot), world_place_tasks.gd, place_files.gd,
                     place_catalog.gd, cell_states.gd, nav_maps.gd, cell_job.gd,
                     loaded_place.gd, ...  atmosphere/                   (ADR-0008)
-  render/           render_bridge.gd (Node), light_pool.gd, mover_feet.gd, shaders/ (ADR-0002)
+  render/           render_bridge.gd (Node), light_pool.gd, mover_feet.gd, instance_slots.gd,
+                    view_kick.gd, picture_view.gd, shaders/        (ADR-0002, ADR-0017)
   audio/            sound.gd (Node), sound_requests.gd (@abstract), voice_output.gd,
                     voice_bus_pool.gd, engine_voice_output.gd, ...  music/  (ADR-0012)
   persistence/      world_state/ (ADR-0003), save/ (SaveFile, slots, save_and_load.gd)
@@ -1285,57 +1304,41 @@ Boot (ADR-0005 Decisions 3 and 4):
 | `TopState` | The top of the stack, with `base_mode_id`, `notice_kind` and `choices` | ADR-0004 Appendix |
 | `InputActions`, `InputSystem`, `InputReader`, `VibrationRequests`, `ScriptedInputActions` | Input; its ten signals in F2 | ADR-0009 Key Interfaces |
 | `KitPiece`, `Focus`, `Screens`, `ScreenHandle`, `Notices`, `KitField`, `KitLayers`, `UiUnits` | The interface layer | ADR-0011 Key Interfaces |
-| `Hud` | `extends KitPiece`; handed the owners' read-only views, `KitLayers`, `Text` and `SoundRequests`; no `Kit`, no `ModeRequests` | ADR-0011 Decision 7 |
+| `Hud` | `extends KitPiece`; handed the owners' read-only views, `PartyViewSource`, `KitLayers`, `Text` and `SoundRequests`; no `Kit`, no `ModeRequests` | ADR-0011 Decision 7 |
 | `HeroHandsView`, `CreaturesView`, `RosterView`, `PartyBodyView` | Read-only views that carry their owners' signals and `is_announcing()` | ADR-0006 Key Interfaces |
 
-The signals of `PartyStats`, `StrikeSink` and `ConditionsView` are ADR-0006's (its Appendix); their
-methods, which no closed record owns, stay here until the owners' stories (Heroes and party, Hits,
-Conditions) are written:
+**The play modules' bases are ADR-0018's** (their signals are ADR-0006's Appendix). This document
+restates none of their signatures:
 
-```gdscript
-# party/party_stats.gd and party_pools.gd
-@abstract class_name PartyStats extends RefCounted      # signals: ADR-0006 Appendix
-@abstract func is_announcing() -> bool
-@abstract func stat_value(bearer: BearerId, stat_name: StringName) -> float
-@abstract func is_down(slot: int) -> bool
-@abstract func apply(changes: Array[ModifierChange]) -> void   # rule 16, taken whole
-@abstract func add_creature_bearer(id: BearerId, bases: Dictionary) -> void
-@abstract func remove_creature_bearer(id: BearerId) -> void
-@abstract class_name PartyPools extends RefCounted
-@abstract func change_health(slot: int, amount: int, reason: StringName) -> void
-@abstract func change_mana(slot: int, amount: int, reason: StringName) -> void
-@abstract func spend_mana(slot: int, amount: int, reason: StringName) -> bool
-# HeroesAndParty extends PartyStats; pools() is its adapter; end_frame is its f5 step.
-
-# gameplay/hits/strike_sink.gd
-@abstract class_name StrikeSink extends RefCounted      # signals: ADR-0006 Appendix
-@abstract func is_announcing() -> bool
-@abstract func strike(blow: Strike) -> void      # resolves at once (rule 27); result is announced
-# Hits extends StrikeSink: bind_condition_layer, step_shots, charge_landings, last_accounts.
-
-# gameplay/conditions/conditions_view.gd and condition_layer.gd
-@abstract class_name ConditionsView extends RefCounted  # signals: ADR-0006 Appendix
-@abstract func is_announcing() -> bool
-@abstract func list(bearer: BearerId, out: Array[ConditionState]) -> void   # rule 20
-@abstract class_name ConditionLayer extends ConditionsView
-@abstract func lay(request: LayRequest, out: LayAnswer) -> void
-# Conditions extends ConditionLayer: ADR-0005 Key Interfaces shows it whole, with its test.
-```
+| Base or view | Owner module | Defined by |
+|---|---|---|
+| `PartyStats`, `PartyPools` (`HeroesAndParty.party_pools()`), `PartyBuildPart`, `PartyBuildTask` | Heroes and party | ADR-0018 Decisions 3, 9 |
+| `HarmReceivers` and App's `Receivers` router | Heroes and party, the roster (adapters); App | ADR-0018 Decision 4 |
+| `StrikeSink` | Hits | ADR-0018 Decision 5 |
+| `CoverSource`, `OpenSource` | Hero actions, Creature behaviour | ADR-0018 Decision 6 |
+| `ConditionsView`, `ConditionLayer` | Conditions | ADR-0018 Decisions 8, 9 |
+| `HeroHandsView`, `HeroPicks`, `HeroUses` | Hero actions | ADR-0018 Decision 10 |
+| `CreaturesView`, `RosterView` | Creature behaviour, the roster | ADR-0018 Decision 11 |
+| `CreatureMaker` | The roster | ADR-0018 Decision 12 |
+| `EyePoseSource`, `PartyViewSource`, `ViewLending` | Movement | ADR-0017 Decisions 2, 3 |
+| `OptionsView`, `OptionsEditor`, `OptionsHandout` | Settings; App | ADR-0015 Decision 8 |
 
 Health and mana are whole numbers (`int`, H&P rules 7 and 8); stats are `float`.
 
 | Class | For, and who holds it | Full interface |
 |---|---|---|
 | `Sound`, `SoundRequests`, `VoiceOutput`, `VoiceBusPool`, `ListenerView` | Sound (`setup`, `present`, `levels(out)`); `SoundRequests` (`play`, `stop`, `place`) to the kit and presentation; App wires `top_changed`, focus and `area_left`, so Sound is not handed `ModeRequests` | ADR-0012 Key Interfaces |
-| `Figures`, `FigureStateSource`, `GroundLightSource`, `FigureLightView` | Figures (`setup`, `present`, `figures_task`, `_on_area_left`); the two sources are App's adapters; Combat presentation holds `FigureLightView` | ADR-0014 Key Interfaces |
+| `Figures`, `FigureStateSource`, `GroundLightSource`, `FigureEyeSource`, `FigureLightView` | Figures (`setup`, `present`, `figures_task`, `_on_area_left`); the three sources are App's adapters; Combat presentation holds `FigureLightView` | ADR-0014 Key Interfaces |
 | `RenderBridge`, `MoverFeet`, `WarmUpTask` | The render bridge's step and the warm-up task; Figures holds `MoverFeet` | ADR-0002 Key Interfaces |
 | `FrameTimer` | FrameLoop's optional collaborator; the benchmark and the overlay read it | ADR-0013 Key Interfaces |
+| `Settings`, `OptionsHandout`, `SettingsDisk`, `DisplayHost`, `BindingsSource` | Settings; App hands each owner its options through its `set_options` | ADR-0015 Key Interfaces |
+| `PartyViewKeeper`, `ViewKick`, `PictureView` | Movement's keeper; the render bridge's kick (written by Combat presentation) and picture view | ADR-0017 Key Interfaces |
 
 ### 13.5 Every type named in a signature
 
 | Type | Owning record |
 |---|---|
-| `BearerId` | here: a value record (`kind`, `slot`, `creature`), compared with `equals()`, cached per bearer. **Invariant** (ADR-0006 Decision 5): a creature number is never given to a second creature within one place visit, creatures made in play included; the roster's test pins it |
+| `BearerId` | here (ADR-0018 keeps it unchanged): a value record (`kind`, `slot`, `creature`), compared with `equals()`, cached per bearer. **Invariant** (ADR-0006 Decision 5): a creature number is never given to a second creature within one place visit, creatures made in play included; the roster's test pins it |
 | `RayHit`, `SweepHit`, `GroundHit`, `ClipResult`, `PartMotion`, `BodyKnobs`, `WalkerState`, `WalkEvent`, `CollisionKnobs`, `Strike` (shape fields), `StrikeAnswer` | ADR-0010 (`SweepHit` has no `started_inside`: overlap is asked with `overlap()`) |
 | `PartShape` | ADR-0001 (the part's baked collision, handed to the physics server as its own body's shape) |
 | `ModeChange`, `TopState`, `RequestAnswer`, `ModeRow`, `FlowTuning`, `LoadingTask`, `ModeAsker` | ADR-0004 |
@@ -1343,14 +1346,16 @@ Health and mana are whole numbers (`int`, H&P rules 7 and 8); stats are `float`.
 | `DataSource`, `DataCatalog`, `Schema`, `RowSpec`, `FieldSpec`, `ValidationReport`, `Text` | ADR-0007 |
 | `WorldState`, `SaveFile`, `FieldWriter` | ADR-0003 |
 | `PlaceCell`, `CellChunk`, `Placement`, the manifest | ADR-0001 |
-| `LeavePlaceTask`, `LoadPlaceTask`, `PlaceFiles`, `CellStates`, `GroundKinds`, `RoomSounds` | ADR-0008 |
+| `LeavePlaceTask`, `LoadPlaceTask`, `PlaceFiles`, `CellStates`, `GroundKinds`, `RoomSounds`, `ChunkLightView`, `PlaceRenderView` | ADR-0008 |
 | `ActionEvent`, `InputCode`, `LookValue`, `PointerState`, `RebindResult`, `CaptureState` | ADR-0009 |
 | `PieceState`, `KitParts`, `ScreenDef`, `ScreenHandle`, `NoticeRequest`, `WindowSize`, `ReaderState`, `HeroPicks` | ADR-0011 |
-| `HeroHandsView`, `CreaturesView`, `RosterView`, `PartyBodyView` | ADR-0006 (signals); the owners' stories (queries) |
-| `BlowAccount`, `Strike`'s harm fields | Hits' stories |
-| `ModifierChange`; `LayRequest`, `LayAnswer`, `ConditionState` | H&P stories; Conditions stories |
+| `HeroHandsView`, `CreaturesView`, `RosterView`, `PartyBodyView` | ADR-0006 (signals); ADR-0018 (queries and commands) |
+| `ModifierChange`, `LayRequest`, `LayAnswer`, `ConditionState`, `BlowAccount`, `Strike`'s harm fields, `Receivers`, `HarmReceivers`, `CoverSource`, `OpenSource`, `PartyBuildPart`, `PartyBuildTask`, `HeroUses`, `CreatureMaker`, `NewCreature`, `HitResult`, `CreatureLook`, `ReadState` | ADR-0018 |
+| `EyePoseSource`, `PartyViewSource`, `PartyViewKeeper`, `ViewLending`, `ViewLease`, `ViewKick`, `PictureView`, `ViewKnobs`, `ViewOptions` | ADR-0017 |
+| `OptionsView`, `OptionsEditor`, `OptionsReader`, `OptionsHandout`, `SettingsDisk`, `DisplayHost`, `BindingsSource` | ADR-0015 |
+| `InstanceSlots` | ADR-0002 |
 | `SoundRequest`, `SoundHandle`, `SoundDef`, `SoundAnnouncement`, `VoiceLevel`, `SoundOptions` | ADR-0012 |
-| `FigureState`, `FigureKind`, `FiguresKnobs`, `FigureModels`, `GroundLightHit`, `Footfall`, `FeetPatch`, `FeetSkirt` | ADR-0014 |
+| `FigureState`, `FigureKind`, `FiguresKnobs`, `FigureModels`, `GroundLightHit`, `Footfall`, `FeetPatch`, `FeetSkirt`, `FigureEyeSource` | ADR-0014 |
 | `MachineFacts`, `BenchmarkReport` | ADR-0013 |
 
 ---
@@ -1362,11 +1367,14 @@ Health and mana are whole numbers (`int`, H&P rules 7 and 8); stats are `float`.
 | ADR | State (2026-12-13) | This document's asks of it |
 |---|---|---|
 | ADR-0001, 0003, 0004, 0005, 0007 | Proposed; reviews closed | Met. ADR-0001 carries ADR-0010's and ADR-0014's asks (light first, `face_light`, deep water, the creature cap) |
-| ADR-0006, 0008, 0009, 0011, 0012, 0013, 0014 | Proposed; approved by their technical-director reviews | Met; their asks of this document are made in versions 4 and 5 (§ 21) |
+| ADR-0006, 0008, 0009, 0011, 0012, 0013, 0014 | Proposed; approved by their technical-director reviews | Met; their asks of this document are made in versions 4 to 6 (§ 21) |
+| ADR-0015, 0017, 0018 | Proposed; reviewed by the technical director, confirming look APPROVE | Met in version 6 (§ 4, § 5.1, § 6.5, § 13.4, § 13.5) |
 | ADR-0010 | Proposed; review approved at its closing look (2026-12-13), the look's six texts applied | Met (§ 6.6, § 6.7, § 13.3) |
 | ADR-0002 | Proposed; revised after the technical director's check (301c9ae). Stays Proposed until a real graphics card is measured and the owner has seen the creature look test | Met: `render_knobs.json`, no shader `TIME` |
 
-Stories resting on a Proposed record are Blocked until the owner accepts it (the template's rule).
+Every older record took a second pass on 2026-12-13 for the three new records and the review's
+rulings; this document follows them. Stories resting on a Proposed record are Blocked until the
+owner accepts it (the template's rule).
 
 ### 14.2 Traceability (241 provisional TRs)
 
@@ -1385,7 +1393,7 @@ Stories resting on a Proposed record are Blocked until the owner accepts it (the
 
 ## 15. Required ADRs
 
-Numbers are kept as version 1 gave them. All fourteen records are written. **Milestone-1 coding
+Numbers are kept as version 1 gave them, but for the store platform (ADR-0019, ruling 17). Seventeen records are written. **Milestone-1 coding
 starts only when ADR-0001, ADR-0003, ADR-0004 to ADR-0009 and ADR-0011 are Accepted, and the
 record a story rests on (ADR-0002 for any rendering story).**
 
@@ -1405,9 +1413,11 @@ record a story rests on (ADR-0002 for any rendering story).**
 | ADR-0012 | Sound | Proposed, approved | 0004, 0010 |
 | ADR-0013 | Performance budgets and the reference machine | Proposed, approved. **Ordering, a departure** (its Status): written alongside ADR-0010, not after its benchmark; it is not Accepted before ADR-0010 carries its Decision 8 numbers | 0002, 0004, 0010 |
 | ADR-0014 | Figures: light, shadow and animation | Proposed, approved | 0001, 0002, 0004 to 0008 |
-| ADR-0015 | Settings and the options file (28, 42), the bindings file's versions (ADR-0009) | Not started; when 28 is designed | 0007, 0009 |
-| ADR-0016 | Localisation pipeline (43) | When 43 is designed | 0007 |
-| ADR-0017 | Store platform interface (44) | Full Vision | none |
+| ADR-0015 | Settings and the options file | Proposed, approved | 0003 to 0007, 0009, 0011 to 0013 |
+| ADR-0016 | Localisation pipeline (43) | Not written; when 43 is designed | 0007 |
+| ADR-0017 | The party view | Proposed, approved | 0002, 0004 to 0010, 0015 |
+| ADR-0018 | The play modules' contracts | Proposed, approved | 0003 to 0008, 0010, 0011, 0013, 0014, 0017 |
+| ADR-0019 | Store platform interface (44) | Not written; Full Vision | none |
 
 The GDD requirements each record covers are in `docs/architecture/requirements-baseline.md` and in
 each record's "GDD Requirements Addressed".
@@ -1450,6 +1460,8 @@ creature and query counts). In short:
 - Times are proposed until the benchmark (Decision 9) runs on the class, and never block; counts
   (draw calls, primitives, creatures, paths, probe rays, figures, shots) block now (Decision 3).
 - `project.yaml`'s `performance` block holds the four gate figures, with `enforce: warn`.
+- Its rows cover the roster's read, `step_view`, the camera write and Settings' steps, and its
+  benchmark includes a settings write (ADR-0013 Decisions 4, 8, 9).
 
 ---
 
@@ -1598,7 +1610,7 @@ advisory). Section numbers are unchanged; § 6.8, § 6.9, § 13.1 to § 13.5 and
 | LP-S6 | `world_3d` is null | `find_world_3d()` after the viewport is in the tree; stage 10 order (§ 6.6, § 5.1) |
 | LP-S7 | Presentation streams unseeded at Title | Seeded at creation, never reseeded; only `hits` starts unseeded; test (§ 9, § 5.1, § 13.3) |
 | LP-S8 | Deferrer test hooks; lambdas | `deferrer()` accessor plus the holders' private field; named methods only, lambda refused with a test (§ 7.3, § 13.2, § 13.3). The lambda part closed by LP-V1 below |
-| LP-S9 | Tween, `create_tween`, `TIME` | `pause()` straight after `create_tween()`; greps for `create_tween` and `\bTIME\b` (§ 6.9) |
+| LP-S9 | Tween, `create_tween`, `TIME` | No `Tween` is made; the grep for `create_tween` refuses one, and `\bTIME\b` is grepped (§ 6.9) |
 | LP-S10 | Bus pool and test isolation | Name prefix, `teardown()` by name, "while the game is in play", `bus_count` test (§ 4.3, § 6.2, § 6.8) |
 | LP-S11 | Capture rig and `run.sh` | State read-back under `run.sh`; heard-level tests in movie mode under Xvfb, run by hand until a script and workflow step exist (§ 11.3) |
 | LP-S12 | Name-check recipe | Recipe in § 11.3; parameter names by CI grep (§ 13.1) |
@@ -1614,3 +1626,4 @@ advisory). Section numbers are unchanged; § 6.8, § 6.9, § 13.1 to § 13.5 and
 | LP-V6 | `sweep`'s single contact | First contact only; the slide re-sweeps (§ 13.3) |
 | **Version 4, 2026-12-13: amended for the closed records** | Make the document true for ADR-0001, 0003 to 0009 and 0011, using each record's asks of this document; one source: cite a record where it owns an interface or a rule | § 1 UI row; § 2 the baseline moved to `docs/architecture/requirements-baseline.md`; § 3.3 the `CollectStep` and `PlaceTasks` pair; § 4 rows for App, core, Input, Game flow, Settings, the kit, World structure, Save and load, HUD, Combat presentation; § 5.1 to § 5.3 from ADR-0005 Decision 9, ADR-0004 Decisions 4 and 5, ADR-0007 Decision 8, ADR-0008 Decisions 4 and 8; § 6.1 to § 6.3 from ADR-0005 and ADR-0011 Decision 1 with ADR-0008 Decision 1; § 6.4 and § 6.5 from ADR-0004 Decisions 2, 3, 5, 6; § 6.6 and § 6.7 from ADR-0001 Decision 14 and ADR-0008 Decisions 3, 5, 6; § 6.8 from ADR-0005 Decision 6 and ADR-0003's `FieldWriter`; § 6.9 from ADR-0004 Decisions 7, 8 and ADR-0011; § 7 cites ADR-0006 and its catalogue; § 8 from ADR-0007; § 9 from ADR-0005 Decision 7; § 10 from ADR-0008; § 11 from ADR-0004 Decision 10 and ADR-0005 Decision 3; § 13 turned into pointers, with code kept only for ADR-0010's future interfaces and the party, strike and condition bases; § 14.1, § 15 states as of 2026-12-13; § 19 rows 3 to 6, 11, 12, 19, 22, 23 and 26 closed; § 20. Not amended for ADR-0002, 0010, 0012, 0013, 0014 |
 | **Version 5, 2026-12-13: amended for ADR-0002 (revised), 0010, 0012, 0013, 0014** | Make the document true for the five records and what the older records took from them; add Figures | Status, § 1, § 2, § 3.1, § 4 (Figures row; Sound per ADR-0012 with its two departures; Rendering), § 5.1, § 5.2, § 6.3, § 6.5 (W2, W4, F6), § 6.6 and § 6.7 rewritten from ADR-0010, § 6.9, § 8.1, § 10, § 12, § 13.3 to § 13.5, § 14 to § 17, § 18, § 19 (row 16 stays open), § 20. Tween closed by ADR-0004 (0f0e88a) |
+| **Version 6, 2026-12-13: amended for ADR-0015, 0017, 0018, the second passes and rulings 1 to 33** | Make the document true for all seventeen records by citing them | Status; § 1 (navigation risk, LP probes' folder); § 3; § 4 (Settings, Movement and the party view, the render bridge, the play modules, Figures, HUD, Combat presentation); § 5.1 to § 5.3 (ADR-0005 Decision 9, ADR-0004 Decision 2, `PartyBuildTask`); § 6.3; § 6.5; § 6.9 (`CONNECT_`); § 7; § 8.1; § 10.1; § 11.1; § 12; § 13.4 code block replaced by ADR-0018's table; § 13.5; § 14; § 15 (ADR-0019 for the store, ruling 17); § 17; LP-S9 row |

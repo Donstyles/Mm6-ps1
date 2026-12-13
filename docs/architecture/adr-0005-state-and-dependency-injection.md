@@ -438,8 +438,8 @@ Stage 10 (a) World structure's file source (ADR-0008); ModeAskers made (Decision
          (c) VoiceBusPool, EngineVoiceOutput, ResTakeLoader, App's ListenerView adapter (reads
          the keeper's shown_pose, ADR-0012 Decision 14); sound (setup, add_child).
          (d) Without add_child: figures (kinds, knobs, App's FigureStateSource,
-         GroundLightSource and FigureEyeSource adapters, FigureModels, render_bridge.mover_feet(),
-         instance_slots, logger; ADR-0014); combat_presentation (figures.light_view(),
+         GroundLightSource and FigureEyeSource adapters, render_bridge.mover_feet(), FigureModels,
+         instance_slots, logger; ADR-0014's order); combat_presentation (figures.light_view(),
          instance_slots, sound.requests(), render_bridge.view_kick(),
          render_bridge.picture_view(), the keeper as EyePoseSource; its Effects node).
          (e) world (ADR-0008) setup(..., collect_step = save_and_load, figures,
@@ -996,3 +996,6 @@ ruling 21 with the `OptionsHandout` last (rulings 24, 31) and the walk stated; S
 and 6 (ADR-0015); stage 9 as ADR-0018 asked; `place_loaded` and wiring places 6a, 12a, 13a at
 stage 11 (ADR-0006); `FigureEyeSource` (ADR-0014); the bases and capabilities of ADR-0008,
 ADR-0015, ADR-0017, ADR-0018; `untyped_declaration` at Error; § 13.4 citations point to ADR-0018.
+
+2026-12-13, integration look by the technical director over the seventeen records (APPROVE, eight
+advisory faults, all taken by the coordinator in the reviewer's words): F1 stage 10 (d) lists Figures' arguments in ADR-0014's order.

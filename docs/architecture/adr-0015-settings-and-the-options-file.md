@@ -290,7 +290,7 @@ signal, no engine call), so the handler records in ADR-0006's sense (ruling 24):
 | Slug | Hand-over | Heard |
 |---|---|---|
 | `input` | `InputSystem.set_options(InputOptions.from_options(view))` (ADR-0009) | next frame's `read_input` |
-| `ui` | `Kit.set_options(text_size, text_size_set, plain_lettering, motion_on)` (ADR-0011, ask) | next `step_interface` |
+| `ui` | `Kit.set_options(text_size, text_size_set, plain_lettering, motion_on)` (ADR-0011) | next `step_interface` |
 | `hud` | `Hud.set_options(aim_mark)` (ADR-0011) | its next `present` |
 | `sound` | `Sound.set_options(SoundOptions.from_options(view))` (ADR-0012) | same frame, F6 |
 | `feedback`, and `ui` (motion) | `CombatPresentation.set_options(FeedbackOptions.from_options(view))` | same frame, F6 |
@@ -329,8 +329,8 @@ owner's record fixes the folder.
 | File | Options | GDD |
 |---|---|---|
 | `assets/data/feedback/feedback_options.json` * | `feedback.harm_numbers`, `feedback.view_kick`, `feedback.slowed_moments` (flags); `feedback.bright_effects` (`full`, `dimmed`) | Combat presentation rule 50 |
-| `assets/data/ui/ui_options.json` * (the kit's data folder, ADR-0011) | `ui.text_size` (`standard`, `large`, `largest`; often unset); `ui.plain_lettering`, `ui.motion` (flags) | Interface rules 35, 36; ADR-0011 Decision 2 |
-| `assets/data/hud/hud_options.json` * | `hud.aim_mark` (`when_aiming`, `always`) | HUD rule 39, Dependencies row 28 |
+| `assets/data/ui/ui_options.json` (ADR-0011 Decision 2) | `ui.text_size` (`standard`, `large`, `largest`; often unset); `ui.plain_lettering`, `ui.motion` (flags) | Interface rules 35, 36; ADR-0011 Decision 2 |
+| `assets/data/hud/hud_options.json` (ADR-0011 Decision 7) | `hud.aim_mark` (`when_aiming`, `always`) | HUD rule 39, Dependencies row 28 |
 | `assets/data/sound/sound_options.json` (ADR-0012 Decision 13) | `sound.master_volume`, `sound.music_volume`, `sound.effects_volume` (Effects and Ambience), `sound.voices_volume`, `sound.interface_volume` (whole, 0 to `volume_steps`); `sound.output_mode` (`stereo`, `mono`); `sound.mute_in_background` (flag) | Sound rules 4, 23 |
 | `assets/data/input/input_options.json` (ADR-0009 Decision 10) | `input.dz_inner_left`, `input.dz_inner_right`, `input.look_sens_stick`, `input.look_sens_mouse`, `input.vibration_strength` (numbers); `input.invert_x_mouse`, `input.invert_y_mouse`, `input.invert_x_stick`, `input.invert_y_stick`, `input.vibration_enabled` (flags); `input.toggles` (idents) | Input Tuning Knobs (Player), rule 13 |
 | `assets/data/flow/flow_options.json` * | `flow.pause_on_focus_loss` (flag) | Game flow Tuning Knobs |
@@ -794,3 +794,6 @@ blocking and 15 advisory. All taken, with the coordinator's rulings 17 to 32:
 | 19 | Manual criteria; probe output | Validation 17 to 20 marked manual with evidence; Last Verified says how to repeat F5 and F8 |
 
 Confirming look, 2026-12-13, by the technical director: APPROVE (all four blocking findings closed); its new advisories N1 to N4 taken (N1 `schema_of` in Key Interfaces, Decision 4, Validation 2; N2 Decision 3, Validation 2; N3 `check_value`, Validation 1; N4 Decision 3, Validation 1). Decision 10 then given the full option ids and file paths of ADR-0009 and ADR-0012.
+
+2026-12-13, integration look by the technical director over the seventeen records (APPROVE, eight
+advisory faults, all taken by the coordinator in the reviewer's words): F6 the kit's `set_options` is no longer called an ask; F7 Decision 10's interface and HUD rows cite ADR-0011, which now names those files and ids.

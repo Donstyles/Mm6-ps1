@@ -423,6 +423,9 @@ var view_bob: bool     ## movement.view_bob
 static func from_options(view: OptionsView) -> ViewOptions
 
 # Movement (its story's class) gains:
+## func _init(..., view_knobs: ViewKnobs, clocks: ClockView, logger: Log): Movement's story fixes
+## the rest of the list; it makes the keeper with PartyViewKeeper.new(view_knobs, clocks, logger)
+## and takes no options (ruling 31).
 ## Stores the options for the next step and hands them to the keeper (ruling 24); records only.
 ## func set_options(options: ViewOptions) -> void
 ## The keeper Movement made in its _init. App reads it at Boot stages 9 and 10 and hands it on
@@ -503,8 +506,10 @@ func is_behind(point: Vector3) -> bool
 6. App's Boot stage 10 follows ruling 21: (a) file source, mode askers, Save and load;
    (b) `render_bridge` built and set up, making `PartyView` with its camera, `MoverFeet`,
    `ViewKick`, `PictureView`; (c) the voice pool, voice output, take loader, `ListenerView`
-   adapter, `sound`; (d) `figures` and `combat_presentation` (handed the keeper as `EyePoseSource`,
-   `render_bridge.view_kick()` and `picture_view()`), without `add_child`; (e) `world` set up with
+   adapter, `sound`; (d) `figures` (App's adapters, the eye one over the keeper as
+   `PartyViewSource`; `instance_slots`; `render_bridge.mover_feet()`) and `combat_presentation`
+   (the keeper as `EyePoseSource`, `render_bridge.view_kick()` and `picture_view()`), both
+   without `add_child`; (e) `world` set up with
    `render_bridge.party_view_node()`; (f) `add_child(render_bridge)`, `kit`, `hud`; then
    `OptionsHandout.hand_all()`. `Services.party_view` is the render bridge's node. The keeper,
    made by Movement at stage 9, is handed to the render bridge at (b).
@@ -737,3 +742,6 @@ range 0.05 to 0.12), N3 to N7 as written. Ruling 33 first had the render bridge 
 window wider than `view_aspect_max`; that contradicted Interface foundation rules 3 and 5 (never
 bars) and the coordinator withdrew it the same day, so Decision 9 now calls the knob a promise,
 not a cap.
+
+2026-12-13, integration look by the technical director over the seventeen records (APPROVE, eight
+advisory faults, all taken by the coordinator in the reviewer's words): F2 Movement's `_init` is said to take the view knobs, the clocks and the logger for its keeper; F8 Guideline 6 (d) says which of Figures and Combat presentation is handed what.
