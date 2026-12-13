@@ -96,3 +96,7 @@ NOT complete. Built and tested: five of rule 41's ten moments.
 4. **`secondary` on an Unavailable piece:** a refusal, the same as `confirm`.
 5. **Gap in force:** owed. The kit reads Input's `nav_repeat_interval` (through the input port) and uses the smaller of it and `focus_cue_gap`.
 6. Stories 012 to 014 stay Ready; 014 waits on story 032.
+
+### Ruling 5 attempted (2026-12-13, with stories 012 and 013)
+
+Not built. The input port `InputActions` (`src/input/input_actions.gd`) has no query for `nav_repeat_interval`; only `InputTuning` holds it, and the kit is handed the port, not Input's tuning. Reading it "through the input port" needs Input to add one abstract query (for example `nav_repeat_interval() -> float`) to `InputActions`, `InputSystem` and the shared fake `ScriptedInputActions`, which are outside `src/ui/`. Once it exists the kit side is one line in `Kit._cue_navigation` (`minf(focus_cue_gap, _input.nav_repeat_interval())`) and one test in `tests/integration/ui/ui_cues_test.gd` (a repeat interval smaller than `focus_cue_gap` lets two moves that far apart each ask a cue). Open item (8) above stays open.

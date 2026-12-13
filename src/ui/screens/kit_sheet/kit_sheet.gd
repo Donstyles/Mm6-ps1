@@ -1,6 +1,8 @@
 ## The kit sheet (Interface foundation UI Requirements; AC-08): the developers' screen where this
 ## system's screenshots are taken. Story 007 shows a choice in each of rule 7's five states, a
-## label and a plate on the table top. Development builds only (`allowed()`): App makes and wires
+## label and a plate on the table top. Story 012: the table is the sheet frame of formula 3 (its
+## scene anchors it to the frame at 640 by 360 units) and the sheet lies on it; outside the frame
+## the canvas shows what is behind the interface (the world, once ADR-0002 lands). Development builds only (`allowed()`): App makes and wires
 ## it behind a debug key only when `OS.is_debug_build()`. Its root is a `KitScreen` (story 010;
 ## story 007 lead ruling 5); its five hands are a sheet-only exception to `Focus`'s one hand.
 @tool
@@ -17,7 +19,6 @@ const SAMPLE_LOOKS: Array[int] = [KitPiece.Look.REST, KitPiece.Look.FOCUSED, Kit
 const UNAVAILABLE_FROM: int = 3
 ## Why the unavailable samples cannot be used (development text).
 const REASON_KEY: StringName = &"ui.kit_sheet.reason"
-const TABLE_PATH: NodePath = ^"Table"
 
 var _choices: Array[KitChoice] = []
 var _hands: Array[KitHand] = []
@@ -47,14 +48,13 @@ func setup(parts: KitParts) -> void:
 		_hands.append(hand)
 
 
-## Fills the canvas with the table, lays every piece out, then puts each hand where its choice's
-## drawn state says (or hides it).
+## Lays every piece out over the whole canvas (the table and the sheet against the sheet frame),
+## then puts each hand where its choice's drawn state says (or hides it).
 func lay_out_sheet() -> void:
 	if _parts == null or _parts.units == null:
 		return
 	var whole: Rect2 = Rect2(Vector2.ZERO, _parts.units.canvas())
 	place_u = whole
-	(get_node(TABLE_PATH) as KitPiece).place_u = whole
 	lay_out(Vector2.ZERO)
 	for index: int in _choices.size():
 		var choice: KitChoice = _choices[index]

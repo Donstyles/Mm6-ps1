@@ -77,3 +77,20 @@ Rules 35 and 36: three voices (title, hand, reading), the reading face at three 
 
 - Depends on: `production/epics/interface-kit/story-007-plates-labels-and-choices-in-five-states.md`
 - Unlocks: `production/epics/interface-kit/story-014-words-fit-their-pieces.md`
+
+## Completion Notes (2026-12-13)
+
+NOT started (the session finished story 012 first). Found while reading, for the lead before it is built:
+
+1. **Small capitals follow the text size in code, not in the GDD.** `UiFormulas.voice_body` returns the reading body at the chosen size for `small_caps`; rule 36 says the small capitals do not change size. The GDD gives no small-capital body, only `small_caps_min` (6 units of capital height). Proposed: the reading face's Standard body, 10 units (capitals about 7), at all three sizes.
+2. **Lines apart.** Rule 35 gives 12, 20 and 28 units; ADR-0011 Decision 9 says line height is taken from the face, never fixed. The engine's face height is ascent plus descent, which is the body itself (30 px at Standard), so a face-only line height gives 30, not 36. A ruling is needed on where the extra comes from (a per-voice line-gap figure in data, or the face's own line gap once real faces ship).
+3. **No reading-face text block and no title-voice piece exist.** The kit sheet has labels and choices (hand voice), the reason line (reading, one line) and no title piece (the sheet's title is a `label`, so hand voice). AC-47 needs a reading block of two or more lines and a piece in the title voice; that means a `title` look kind (a new row in `assets/data/ui/ui_look.json` and a kind in `kit_look_schema.gd`) and a text-block piece, or a ruling that a stand-in two-line sample on the sheet will do.
+4. **body_per_em** is probed per lay out at 64 px in `KitLettered`; Decision 2 rule 3 says it is measured per face at load at 100 px. To move into `KitLook` with this story.
+5. **Plain lettering** is carried in `UiUnits.plain_lettering()` but nothing reads it yet. The swap (hand voice to the reading face at the Large body, 15 units) belongs in `KitLook` and `KitLettered`. Italic is not built, so notes and the reason line are already upright.
+
+### Lead rulings (2026-12-13, before start)
+
+- **Small capitals:** the reading face's Standard body, 10 units, at all three text sizes (rule 36: they stay one size).
+- **Line spacing:** rule 35's fixed spacings (12, 20, 28 units) win. The face gives the body; the gap up to the spacing is leading the kit adds.
+- **Missing pieces:** build them in this story: a `title` look kind (a row in `ui_look.json` and the schema) and a reading-face text-block piece. No stand-in sample.
+- **`body_per_em` into `KitLook`,** measured once at load: yes.
