@@ -27,7 +27,7 @@ as `godot --headless --path <folder> -s <probe>.gd` after `--import` (P7, P8: a 
 | P2b nested (`p2b_nested.gd`: `Root/Panel/Piece` and a sub-scene `Root/Sub` with child `Inner`) | After `instantiate()`, before `add_child`: `get_node("Panel/Piece")`, `%Piece` and `find_children("*", "NestedPiece")` reach descendants (the last also finds `Inner` inside the sub-scene). `%Inner` is not reachable from the outer root; the sub-scene's root reaches it. Order: `Piece.setup`, `Inner.setup` (by the sub-scene root), then `_ready` of `Piece`, `Inner`, `SubRoot`, `Root`, each seeing its `setup` done |
 | P3 refill | In place: same instance, new values seen, connection kept. Replaced: the holder reads the old object; the new one has no connection |
 | P4 lifetimes (`p4_teardown.gd`) | No cycle: a plain method connection; a stored method `Callable`. A leak until `teardown`: `method.bind(self)`, a lambda using members, a `var` back. After `teardown` all freed (`WeakRef`). `OBJECT_ORPHAN_NODE_COUNT` and `Node.get_orphan_node_ids()` count orphans. Leaks print "ObjectDB instances were leaked" at exit |
-| P5 static state, ban check (`spine_grep.sh`) | A `static var` keeps its value across instances. A `const` container is read-only. The ban check found all 26 planted lines and nothing in a clean tree where App and Settings reach the root `Window` |
+| P5 static state, ban check (`spine_grep.sh`) | A `static var` keeps its value across instances. A `const` container is read-only. The ban check found all 26 planted lines and nothing in a clean tree where App and Settings reach the root and an input reader calls `get_viewport().set_input_as_handled()` and `gui_get_focus_owner()` (re-run 2026-12-13 after narrowing) |
 | P6 RNG | `int` multiply wraps modulo 2^64; FNV-1a 64 gave the published values. `seed` reads back exactly (0, 1, 2^53 - 1, -1, -2^63) and resets the state on the same object. A restored `state` repeats the sequence. Two generators do not disturb each other |
 | P7, P8 quit | After `quit()` in `_process` the frame finishes; children get `_exit_tree` last first, still in the tree; then `App._exit_tree`, where children are out of the tree (`get_tree()` null). `teardown` before `quit()` runs with them in the tree |
 | The review's probe (`td5probe/p.gd`) | `float(2^32 - 1) / 4294967296.0` is 0.99999999976716936, below 1; `randi() / 4294967296` (an `int` divisor) is always 0. JSON: `9007199254740991` parses as a `float` whose `int()` is exact; that `float` stringified without `full_precision` gives `9007199254740991.0`, which does not come back equal |
@@ -118,9 +118,11 @@ how teardown is proved, to this record.
 
 `project.godot` has no `[autoload]` section. The main scene `src/app/app.tscn` holds only `App`
 (`extends Node`). No code in `src/` finds a service by name or place: no engine singletons for our
-objects, no `/root` path, no group lookup. Only `src/app/` and `src/settings/` may reach the root
-`Window` (`get_tree().root`, `get_window()`, `get_viewport()`, `Engine.get_main_loop()`), for
-window size and mode. No global state: no `static var` (P5: it leaks from one test into the next),
+objects, no `/root` path, no group lookup. Only `src/app/` and `src/settings/` may reach the root as a
+lookup (`get_tree().root`, `Engine.get_main_loop()`, or `get_viewport()` / `get_window()` followed
+by `get_node`, `get_child`, `find_child` and the like), for window size and mode. A bare
+`get_viewport()` for an engine service is allowed anywhere (ADR-0009's
+`get_viewport().set_input_as_handled()`, a screen's `gui_get_focus_owner()`). No global state: no `static var` (P5: it leaks from one test into the next),
 no `set_meta`, `Engine.set_meta` or `ProjectSettings.set_setting` at run time. `static func` only
 for pure arithmetic (`*_formulas.gd`, `StableHash`, ADR-0007's `from_row`). `const` containers are
 allowed (read-only, P5), but a gameplay value is data, never a `const`. A class is built only by its
@@ -134,7 +136,7 @@ and constructed, or global state reached some other way; code review covers thos
 
 | Kind of class | How |
 |---|---|
-| `RefCounted` module or service | `_init(...)`, typed. Stored once in `_`-prefixed `var`s, never reassigned. `GameFlow` too (ADR-0004, accepted) |
+| `RefCounted` module or service | `_init(...)`, typed. Stored once in `_`-prefixed `var`s, never reassigned. `GameFlow` too (ADR-0004's fix pass took this ask; ADR-0004 is Proposed) |
 | `Node` (FrameLoop, InputReader, World structure, RenderBridge, Sound, the kit, HUD, Combat presentation) | `setup(...)`, typed, called by its creator **before** `add_child`. A `Node` never has `_init` parameters (P2: a scene cannot pass them and drops the script) |
 | A scene's root | `instantiate()`, `setup(...)`, `add_child` (P2) |
 | A node nested in a scene | **Default: it takes no service.** It is display only; its scene's root pushes values to it (a text, a size, a picture) from the root's own step or handlers. **Where it needs what the root was handed** (a kit piece needing the units, `Text` and the focus owner; ADR-0011 says which): the root's `setup` calls the descendant's `setup` before `add_child`, passing on only what the root was given. It finds the descendant by a relative path or a `%UniqueName` of its own scene (P2b). The root of an instanced sub-scene is set up by the enclosing root like any descendant, and its own `setup` then sets up its own descendants; a root never reaches past a sub-scene's root (P2b: `%` names stop there, `find_children` does not, so it is not used for this) |
@@ -182,7 +184,7 @@ What a test fakes is held, everywhere, as a narrow `@abstract` base:
 | `ModeRequests`, `ModeChoices` | Game flow | `RecordingModeRequests` | ADR-0004 |
 | `DataSource` | `ResDataSource` | `MemoryDataSource` | ADR-0007 |
 | `PlaceTasks` | World structure (adapter, ADR-0008) | `RecordingPlaceTasks` | here |
-| ADR-0008's file source | World structure's threaded loader | its synchronous loader | ADR-0008 |
+| World structure's file source (a `Services` field ADR-0008 adds) | its threaded loader | its synchronous loader | ADR-0008 |
 | `ChanceSource` | `SeededChance` | `FixedChance` | here |
 | `LogSink` | `ConsoleLogSink` | `RecordingLogSink` | here |
 | `SaveWriter` | each saving module (adapter) | `RecordingSaveWriter` | here |
@@ -252,7 +254,7 @@ from a `LoadingTask` slice or the owner's own handler, and announce only what it
 | Conditions (10) | `SaveWriter` (rule 25) | rebuilt empty in the building step | rebuilt from the store (rule 25) | rebuilt empty | `RecordingConditionLayer`, or real |
 | Creature behaviour (12) | nothing this pass (rule 40) | made from placements | same | same | real, `FakeNavQuery` |
 | Roster (13) | nothing this pass (rule 24) | made from placements | same | same | real, records |
-| World structure (3), `MoverRegistry`, cell states | writes through `game/world.place`, cells (ADR-0008) | leave and load place tasks | same | same | a test place, ADR-0008's synchronous loader |
+| World structure (3), `MoverRegistry`, cell states | writes through `game/world.place`, cells (ADR-0008) | leave and load place tasks | same | same | a test place, the synchronous loader (ADR-0008) |
 | Save and load (27): slots, pending save | the file | builds the list | builds the list | none | `RecordingCollectStep` (for World structure) |
 | Input, Settings, `Text`, `DataCatalog`, Sound | not play state | untouched | untouched | untouched | recorded input, memory sources, `RecordingSoundRequests` |
 | HUD (30), Combat presentation (31) | nothing (HUD 42, CP 54) | pieces dropped on `area_left`; HUD redraws on `party_ready` | same | same | harness scenes |
@@ -317,8 +319,9 @@ never back into play; the store is as it was (ADR-0003).
   most 0.99999999976716936, so always in [0, 1); an `int` divisor would give 0). `next_int(lo, hi)`
   is `rng.randi_range(lo, hi)`, inclusive (P6).
 - **`fresh_master_seed()`** draws from a generator that called `randomize()` (the only call of it):
-  `((rng.randi() & 0x1FFFFF) << 32) | rng.randi()`, 21 high bits and 32 low bits, in
-  [0, 2^53 - 1]. A test passes a fixed master seed to the new-game task instead.
+  `master_seed_from(rng.randi(), rng.randi())`, 21 high bits and 32 low bits, in [0, 2^53 - 1].
+  Tests check the pure `master_seed_from` on fixed inputs and pass a fixed master seed to the
+  new-game task.
 - **The streams now**: `hits` (play; Hits rule 25); `sound.takes` (presentation, seed value a
   constant in Sound's knobs data; Sound rule 15); `hud.idle.1` to `hud.idle.4` (presentation, seed
   value the slot, 1 to 4: "seeded with the slot" in HUD rule 11a is read as
@@ -346,7 +349,7 @@ as `logger`. No static `Log.` call; no `print` outside `src/core/log/`. Tests us
 still null. Every module that has `teardown()` is appended to `Services.built` as it is built.
 
 **What a test may pre-fill.** Only fields typed on a narrow base whose concrete owner App never
-calls beyond that base: `log_sink`, `app_exit`, `clock_source`, `data_source`, ADR-0008's file source,
+calls beyond that base: `log_sink`, `app_exit`, `clock_source`, `data_source`, World structure's file source (a field ADR-0008 adds),
 `world_query`, `nav_query`. The rest are concrete because App registers their steps, binds them or
 starts them (`game_flow`, `heroes`, `conditions`, ...). So a test that wants a fake for one module
 does not go through App: it builds the two or three objects it needs by hand (Implementation
@@ -373,10 +376,11 @@ Stage 9  roster, conditions, hits, hero_actions, creatures, movement: records, s
          stats registered (catalogue closes); register_fields(world_state); bind_condition_layer,
          bind_strike_sink
 Stage 10 WorldLayer, WorldViewport in the tree; mover_registry, world_query, nav_query;
-         ADR-0008's file source; the voice bus pool; ModeAskers made (Decision 4);
+         World structure's file source (ADR-0008); the voice bus pool; ModeAskers made (Decision 4);
          save_and_load = SaveAndLoad(world_state, save_file, writers in order, game_flow, asker,
-         logger); world (WorldStructure.setup(..., collect_step = save_and_load, ...), add_child);
-         save_and_load.bind_places(world.place_tasks()); render_bridge, sound, kit (ModeChoices,
+         logger); world (World structure's root, ADR-0008: setup(..., collect_step = save_and_load,
+         ...), add_child); save_and_load.bind_places(the class that implements PlaceTasks
+         (ADR-0008)); render_bridge, sound, kit (ModeChoices,
          screens' askers), hud, combat_presentation (new or instantiate, setup, add_child)
 Stage 11 connect_listeners() (ADR-0006)
 Stage 12 frame_loop.setup(deferrer, clock_source, clock_view, logger, true); every step in
@@ -398,10 +402,12 @@ is null. So App tears down while everything is still in it:
 - App's `AppExit` adapter records `exit_after_frame()` and does not quit at once.
 - `App.close_if_asked(clocks)` is the last step of `f7_between`, after Save and load. If an exit
   was asked, it calls `teardown()` on `Services.built` in reverse order, **FrameLoop excepted** (it
-  is running this very step), then `get_tree().quit()`. As ADR-0004's P5 measured, nothing runs
+  is running this step; a Node the engine frees at quit, whose method `Callable`s hold no
+  reference, P4), then `get_tree().quit()`. As ADR-0004's P5 measured, nothing runs
   after that frame.
-- `App._exit_tree()` is the net: it tears down FrameLoop, then calls `teardown()` again on
-  everything (a no-op if done), for a quit that did not go through Game flow.
+- `App._exit_tree()` is only a report: it does no real work, because P8 showed that work there runs
+  out of the tree and prints engine errors (`get_tree()` is null). If `close_if_asked` did not tear
+  down, it logs one fault through `Log` (seen in debug and failed by tests) and nothing else.
 
 This changes ADR-0004 Decision 8's "App: `get_tree().quit()`" in `exit_after_frame` to "App records
 it; its last `f7_between` step tears down and quits"; the frame is the same (an ask of ADR-0004).
@@ -429,7 +435,7 @@ WorldState (one; read copies into it in place) <-- SaveAndLoad.collect(): Game f
   |                                                  (Roster), Heroes and party
   | collect runs: f7_between before a save; the slice that frees a place, before area_left
 ChanceStreams.reseed(master_seed) refills play streams in place
-quit: f7_between last step: teardown (reverse, FrameLoop excepted) -> quit; _exit_tree: the net
+quit: f7_between last step: teardown (reverse, FrameLoop excepted) -> quit; _exit_tree: report only
 ```
 
 ### Key Interfaces
@@ -468,7 +474,7 @@ var mover_registry: MoverRegistry
 var world_query: WorldQuery          # pre-fillable
 var nav_query: NavQuery              # pre-fillable
 var save_and_load: SaveAndLoad
-var world: WorldStructure
+var world: Node                      # World structure's root; ADR-0008 types it
 var render_bridge: RenderBridge
 var sound: Sound
 var kit: Kit
@@ -490,7 +496,7 @@ func _ready() -> void
 func app_exit() -> AppExit
 ## Step, last in f7_between: if an exit was asked, teardown in reverse (FrameLoop excepted), quit.
 func close_if_asked(clocks: ClockView) -> void
-## The net: FrameLoop's teardown, then every teardown again.
+## Report only: one Log fault if close_if_asked did not tear down; no other work.
 func _exit_tree() -> void
 ## For the wiring test.
 func services() -> Services
@@ -543,8 +549,10 @@ func play_stream(stream_name: StringName) -> ChanceSource
 func presentation_stream(stream_name: StringName, seed_value: int) -> ChanceSource
 ## Every play stream refilled in place; outside 0..MASTER_SEED_MAX: one fault, no change.
 func reseed(master_seed: int) -> void
-## ((randi() & 0x1FFFFF) << 32) | randi(), from a randomize()d generator.
+## master_seed_from(randi(), randi()) on a randomize()d generator; not unit-tested.
 func fresh_master_seed() -> int
+## Pure: ((high & 0x1FFFFF) << 32) | (low & 0xFFFFFFFF), in 0..MASTER_SEED_MAX.
+static func master_seed_from(high: int, low: int) -> int
 
 # src/persistence/save/save_writer.gd
 ## One module's continuous values, written at the collect step. Emits nothing, defers nothing,
@@ -604,6 +612,7 @@ var _log_sink: RecordingLogSink
 var _party: FakeParty
 var _sink: RecordingStrikeSink
 var _conditions: Conditions
+var _deferrer: Deferrer
 var _view: ClockView
 var _writer: ClockWriter
 
@@ -612,25 +621,28 @@ func before_each() -> void:
 	var logger := Log.new(_log_sink)
 	_party = FakeParty.new()
 	_sink = RecordingStrikeSink.new()
-	var deferrer := Deferrer.new(CoreKnobsFactory.defaults().deferred_calls_max, logger)
+	_deferrer = Deferrer.new(CoreKnobsFactory.defaults().deferred_calls_max, logger)
 	_conditions = Conditions.new(ConditionKindsFactory.roster(), ConditionsTuningFactory.defaults(),
-		_party, deferrer, logger)
+		_party, _deferrer, logger)
 	_conditions.bind_strike_sink(_sink)
 	_view = ClockView.new()
 	_writer = ClockWriter.new(_view)
 
 func after_each() -> void:
 	_conditions.teardown()
+	_deferrer.teardown()
 
-func test_tick_strikes_once_per_tick_time() -> void:
+func test_step_before_any_condition_strikes_nothing() -> void:
 	_writer.write(0.1, 0.1, 0.1, 1.0, ClockView.Level.RUNNING, true)
 	_conditions.step_conditions(_view)
+	assert_eq(_sink.strikes().size(), 0)
 	assert_eq(_log_sink.fault_count(), 0)
 ```
 
 `ConditionKind`, `ConditionsTuning` and the factories are ADR-0007's and the module's stories'
 names. `ModeAsker`, `ModeChoices`, `GameFlow._init` and `start` are ADR-0004's; `DataSource` is
-ADR-0007's. This record names no type of ADR-0008's: `PlaceTasks` is declared here.
+ADR-0007's. Every other name is the architecture document's or this record's; ADR-0008 adds the
+`Services` fields for World structure's parts and the stage 10 lines, and implements `PlaceTasks`.
 
 ### Implementation Guidelines
 
@@ -638,8 +650,10 @@ ADR-0007's. This record names no type of ADR-0008's: `PlaceTasks` is declared he
    `[autoload]` section; in `src/`: `Engine.(get_singleton|register_singleton|has_singleton)(`;
    `get_node(` or `get_node_or_null(` with `"/root`, `'/root` or `^"/root`; `$/root`, `$"/root`;
    `.get_first_node_in_group(`, `.get_nodes_in_group(`; outside `src/app/` and `src/settings/`:
-   `get_tree().root`, `get_tree().get_root()`, `get_tree().current_scene`, `get_window()`,
-   `get_viewport()`, `Engine.get_main_loop(`; `static var`, `set_meta(`, `Engine.set_meta(`,
+   `get_tree().root`, `get_tree().get_root()`, `get_tree().current_scene`, `Engine.get_main_loop(`,
+   and `get_viewport().` or `get_window().` followed by `get_node(`, `get_node_or_null(`,
+   `get_child(`, `get_children(`, `find_child(`, `find_children(`, `get_parent(` (a bare
+   `get_viewport()` call is allowed); `static var`, `set_meta(`, `Engine.set_meta(`,
    `ProjectSettings.set_setting(`; `load("...gd"` and `preload("...gd"`; `Log.info(`, `Log.warn(`,
    `Log.fault(`; the `print` family outside `src/core/log/`; outside `src/core/chance/`: `randf`,
    `randi`, `randf_range`, `randi_range`, `randfn`, `randomize`, `seed(`, `rand_from_seed(`,
@@ -701,14 +715,13 @@ ADR-0007's. This record names no type of ADR-0008's: `PlaceTasks` is declared he
 
 - App and `BootStages` are long; the wiring test is their price.
 - Saving modules carry an adapter and `register_fields`.
-- Long constructors (World structure's `setup` takes sixteen). Accepted: honest.
+- Long constructors (World structure's `setup` takes sixteen). Kept: honest.
 - Only seven `Services` fields can be pre-filled; a test that fakes one module builds by hand.
 - Hits and Conditions keep a cycle that only `teardown` breaks.
 
 ### Neutral
 
-- Static functions remain for pure arithmetic.
-- `exit_after_frame` quits at the end of the frame rather than when called; the frame is the same.
+- `exit_after_frame` quits at the end of the frame rather than when called.
 
 ## Risks
 
@@ -775,11 +788,12 @@ Unit tests (the project's runner, no tree):
    `reseed(7)` is unchanged; `reseed(-1)` and `reseed(2^53)` fault and change nothing; a
    name asked as both kinds faults; a holder's reference survives `reseed`.
 3. 10 draws from `hits` are the same with draws from `fx` between.
-4. `SeededChance.next_float()` over 1,000,000 draws stays in [0, 1); `next_int(1, 3)` gives 1 and 3;
-   `fresh_master_seed()` over 10,000 calls stays in [0, 2^53 - 1] and sets bit 52 at least once.
+4. A `SeededChance` refilled with 12345: `next_float()` over 1,000,000 draws stays in [0, 1);
+   `next_int(1, 3)` gives 1 and 3; `master_seed_from(0xFFFFFFFF, 0xFFFFFFFF)` is 2^53 - 1,
+   `master_seed_from(0x100000, 0)` is 2^52, `master_seed_from(0, 0)` is 0.
 5. `Log` with `RecordingLogSink`: levels, order, `fault_count`; `NullLog` discards.
-6. The ban check finds each planted line and nothing in a clean tree (P5, as a test of
-   `tools/ci/spine_check.sh`).
+6. The ban check finds each planted line and nothing in a clean tree that holds ADR-0009's
+   `get_viewport().set_input_as_handled()` (P5, as a test of `tools/ci/spine_check.sh`).
 7. Every narrow base: `is_abstract()` true; no `_init` with parameters; no `var`.
 8. Per saving module: `write_to` writes only its registered kinds (`ids_by_kind` of every other kind
    unchanged), emits nothing (recording listeners), defers nothing (`pending()` unchanged).
@@ -791,7 +805,7 @@ Unit tests (the project's runner, no tree):
 Integration tests (in the tree, `tests/run.sh`):
 
 13. The wiring test: App with pre-filled `FakeWorldQuery`, `FakeNavQuery`, `ManualClockSource`,
-    `MemoryDataSource` and ADR-0008's synchronous file source builds the rest. It walks `Services.get_property_list()`:
+    `MemoryDataSource` and World structure's synchronous file source builds the rest (runs once ADR-0008 is Accepted). It walks `Services.get_property_list()`:
     every object field is set; every object with `teardown` is in `built`; every module whose
     `register_fields` registered a collected kind has its writer in Save and load's array, in order;
     every `ModeAsker` is distinct. After a closing frame through the real adapter, `teardown` ran with every node still in the tree, every `WeakRef` is empty,
@@ -833,24 +847,28 @@ On a real machine: none needed.
 Written 2026-12-12; reviewed the same day by `technical-director` (CONCERNS, 3 blocking, 14
 advisory; the shape stands). This form closes every finding:
 
-1. BLOCKING, Roster saved: Roster has no writer, no field, no store; three empty slots; § 6.8 ask (Decision 6).
-2. BLOCKING, nested nodes: default display only; else the root's `setup` sets up its own descendants, sub-scene roots their own; probed (P2b; Decision 2; Guidelines 2, 3).
-3. BLOCKING, App and Services: `App.app_exit()` adapter; `clock_source` field read at stage 12; seven pre-fillable fields named, single-module tests build by hand (Decision 9; Validation 13).
-4. `bind_*` before binding faults; the Hits and Conditions cycle kept, with the reason (Decision 2; Validation 10, 12).
-5. Every owner's new game, load and "Try again" (Hits' accounts, play time); "copied into the one store in place" (Decision 5).
-6. Play time gets Game flow's writer, first in the order; the party's area is World structure's `game/world` (Decision 6).
-7. § 20's question restated; "restart from the master seed" stays (Decision 7).
-8. ADR-0003's `int` encoding named; Validation 16; `fresh_master_seed` bits stated (Decision 7).
-9. `next_float` is `float(randi()) / 4294967296.0`, measured by the review's probe (Decision 7).
-10. Ban check extended and re-run (26 of 26); App and Settings reach the root `Window`; its blind spots named (Decision 1; Guideline 1).
-11. Exit order probed (P8); teardown in App's last `f7_between` step, `_exit_tree` the net; `teardown` emits nothing (Decision 10).
-12. The wiring test walks `Services`' properties (Validation 13; Guideline 13).
-13. `RecordingSaveWriter` added (Decision 3; Key Interfaces).
-14. `play_stream` and `presentation_stream`; the HUD's seed reading stated (Decision 7).
-15. Conditions as a complete example with its test; placeholders typed `ModeAsker` (gated in Status) and `PlaceTasks` (declared here) (Key Interfaces).
-16. A1 to A5 confirmed in words; `Settings` holds the catalog for `check_text` (Decision 2).
-17. Restated design detail cut (68 KB to this form); per-system tables merged into Decision 5.
+1. BLOCKING, Roster: no writer, field or store; an empty slot (Decision 6).
+2. BLOCKING, nested nodes: display only, or set up by their root; P2b (Decision 2; Guidelines 2, 3).
+3. BLOCKING, App: `app_exit()`, `clock_source`, seven pre-fillable fields (Decision 9).
+4. `bind_*` faults before binding; the Hits and Conditions cycle kept, with the reason (Decision 2).
+5. New game, load and "Try again" per owner; "copied into the one store in place" (Decision 5).
+6. Play time has Game flow's writer; the area is World structure's (Decision 6).
+7. The question restated; "restart from the master seed" stays (Decision 7).
+8. ADR-0003's `int` encoding; Validation 16; the master seed's bits (Decision 7).
+9. `next_float` is `float(randi()) / 4294967296.0` (Decision 7).
+10. Ban check extended; root lookups only (C1); blind spots named (Guideline 1).
+11. Exit order probed (P8); teardown in the last `f7_between` step (Decision 10).
+12. The wiring test walks `Services` (Validation 13).
+13. `RecordingSaveWriter` (Decision 3).
+14. `play_stream`, `presentation_stream`; the HUD seed (Decision 7).
+15. Conditions as a whole example with its test (Key Interfaces).
+16. A1 to A5 confirmed (Decision 2).
+17. Restated design detail cut; tables merged into Decision 5.
 
-Also folded in: ADR-0004's revision (`ModeAsker`, `ModeChoices`, `GameFlow._init`, `start(...)`),
-ADR-0008's asks (collect in the freeing slice; its parts in `Services`, typed when it is
-Accepted), the coordinator's correction (`PlaceTasks` is this record's seam), ADR-0006's rule on signal argument types (Decision 3 rule 5).
+Also folded in: ADR-0004's revision (`ModeAsker`, `ModeChoices`, `GameFlow._init`, `start`),
+ADR-0008's asks, `PlaceTasks` as this record's seam, ADR-0006's signal-type rule.
+
+Confirming look (2026-12-13; CONCERNS, 1 blocking): C1 the root ban narrowed to lookups, ADR-0009's
+line in Validation 6's clean tree, re-run 26 of 26 and clean; C2 ADR-0008's names replaced by
+descriptions; C3 `_exit_tree` reports only; C4 ADR-0004 called Proposed; C5 the example tears down
+its `Deferrer` and asserts on the sink; C6 Validation 4 fixed (`master_seed_from`).
