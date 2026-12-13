@@ -1,0 +1,34 @@
+; PROTOTYPE - NOT FOR PRODUCTION
+; Real-card kit for The Folded Kingdom: one program the owner starts once. It runs, unattended,
+; the measures ADR-0002's Validation Criteria B asks to be repeated on a real graphics card, writes
+; one text file and quits. Engine configuration file.
+
+config_version=5
+
+[application]
+
+config/name="Folded Kingdom measure kit"
+config/description="Measures the graphics card for The Folded Kingdom's rendering decision, writes one text file, quits."
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+run/max_fps=0
+
+[audio]
+
+driver/driver="Dummy"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/resizable=false
+window/vsync/vsync_mode=0
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+gl_compatibility/driver="opengl3"
+anti_aliasing/quality/msaa_3d=0
+environment/defaults/default_clear_color=Color(0.05, 0.05, 0.06, 1)
+textures/vram_compression/import_etc2_astc=true
