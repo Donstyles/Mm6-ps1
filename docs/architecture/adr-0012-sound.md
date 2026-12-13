@@ -17,32 +17,29 @@ Proposed
 agents' cloud container, Linux, no sound card, no person. Two kinds of run: real time headless
 (`--headless --max-fps 60`, the Dummy driver, 4096-frame mix blocks), and frame-exact Movie Maker
 under Xvfb (`xvfb-run -a godot --rendering-driver opengl3 --write-movie x.avi --fixed-fps 60`,
-48 kHz, 800 samples a frame), the sound-voice spike's two methods. Probes are outside the
-repository in `/tmp/claude-0/s/486740622801/scratchpad/arch/probe-0012/` (a scratch folder a
-reboot can clear; figures copied here). The spike's own report
-(`/tmp/claude-0/s/486740622801/scratchpad/arch/sound-voice-report.md`, and
-`prototypes/sound-voice-spike/README.md`) is the rest of the measured ground. All MEASURED:
+48 kHz, 800 samples a frame), the sound-voice spike's two methods. The probes are in
+`prototypes/adr-probes/adr-0012/` (its README maps each to a question and gives the commands);
+`env`, `hold` and `runner` were run again from that copy on 2026-12-13 and matched. The spike's
+`prototypes/sound-voice-spike/REPORT.md` and `README.md` are the rest of the measured ground. All
+MEASURED:
 
 | Probe | What it showed |
 |---|---|
 | Q1 env | `--headless` alone gives the Dummy driver, 44.1 kHz, one bus, with or without `--fixed-fps 60`: `run.sh` already runs on it |
 | Q2 hold | `stream_paused` true: place 0.5718 s at +0.3 s and at +1.3 s; meter -200 dB; `playing` reads **false** while paused. Unpaused: goes on from 0.5718 |
-| Q3 clicks | Movie, constant 0.5 input: `stream_paused` true or false, and `stop()`, each ramp linearly over 507 samples (10.6 ms), largest step 0.00098. `play()` starts with a full step. A `volume_db` drop then a pause: one ramp, no second step |
-| Q4 time | `Engine.time_scale` 0.25: playback 1.02 s per wall second (ignored). Tree paused, player under a `PAUSABLE` node: 0.012 s in 1 s, and the engine **set `stream_paused` itself**; under `ALWAYS`: 1.02 s |
+| Q3 clicks | Movie, constant 0.5 input: `stream_paused` true or false, and `stop()`, each ramp linearly over 507 samples (10.6 ms), largest step 0.00098. `play()` starts with a full step |
+| Q4 time | `Engine.time_scale` 0.25: ignored by playback. Tree paused: a `PAUSABLE` player stops and the engine **sets its `stream_paused`**; `ALWAYS` plays on |
 | Q5 pitch | `pitch_scale` 0.5, 2.0, 0.2: 0.46, 2.04, 0.20 s per wall second. `pitch_scale = 0` prints an engine `ERROR` and keeps the old value; 0.001 is accepted. 38 players: `pitch_scale` 7.2 µs, `stream_paused` 7.3 µs |
 | Q6 tail | Room reverb (dry 1, wet 0.5, room 0.9) after a 0.2 s tone: turned off with `set_bus_effect_enabled` or `set_bus_bypass_effects`, the tail **came back** when turned on (peak 0.975); **removing it and adding a new instance dropped the tail** (0.0) |
 | Q7 mute, mono | `set_bus_mute` and bus volume 0: in force at the next sample, no ramp seen. `AudioEffectStereoEnhance` `pan_pullout` 0: a voice panned +1 (L 0, R 1.0) gave L 0.5, R 0.5 |
-| Q8 runner | Under `--headless --fixed-fps 60`, a 0.25 s sound: in 300 frames the peak meter **never moved** and `playing` **never went false** (frames outrun the wall-time mixer). Real time: meter at frame 5, `playing` false at 17 (15 expected) |
-| Q9 pool | 38 voice buses with panners, Dry, Room with reverb, a limiter: made in 0.25 ms, removed by name in under 0.2 ms, `bus_count` back to 1. `get_bus_index` 0.04 µs. 47 idle buses: CPU not distinguishable from none (10 ms tick resolution, 8 s) |
+| Q8 runner | Under `--headless --fixed-fps 60`, a 0.25 s sound: in 300 frames the meter **never moved** and `playing` **never went false**. Real time: `playing` false at frame 17 (15 expected) |
+| Q9 pool | 41 buses made in 0.25 ms, removed by name in under 0.2 ms, `bus_count` back to 1. `get_bus_index` 0.04 µs. 47 idle buses: CPU not distinguishable from none (10 ms ticks) |
 | Q10 limiter | `AudioEffectHardLimiter` -1 dB on our own output bus, four in-phase 0.5 sines: peak 0.8913 (-1.00 dB) |
 | Q11 send | A playing voice switched Room (wet 0) to Dry and back: largest step 0.0288, the clean sine's own (no click) |
-| Q12 stereo | The panner at 0 leaves a stereo stream unchanged |
 | Q13 import | WAV imports as `AudioStreamWAV`, QOA by default. `force/mono`, `force/max_rate` 22050, `edit/loop_mode=2` with points: mono, 22050, forward loop, points kept. `ResourceLoader.exists` false for a missing file; its `load` prints an engine `ERROR` and gives null |
 
-Not measured: anything heard (no sound card, no ears); a real driver's block size, latency,
-device loss and hot-plug; Windows and macOS; whether `play()` on a voice whose last sound is
-still in its final engine block clicks; the cost of idle buses on a real driver; the panner on a
-stereo stream beyond Q12; reverb settings that sound like rule 14's rooms.
+Not measured: anything heard; a real driver's latency, device loss and hot-plug; Windows; a
+`play()` click on a reused voice; idle buses on a real driver; reverb settings for rule 14's rooms.
 
 ## Decision Makers
 
@@ -69,18 +66,18 @@ clock, `finished` never connected. Groups are not buses. Tests read Sound's own 
 | **Layer** | Core |
 | **Knowledge Risk** | MEDIUM (architecture § 1: HIGH for how a lean sounds, which no one has heard). `modules/audio.md`: no audio-breaking change in 4.4 to 4.6; 4.7 removes `AudioEffectSpectrumAnalyzer.tap_back_pos` and sets `area_mask` of the 2D and 3D players to 0 |
 | **References Consulted** | `VERSION.md`, `breaking-changes.md`, `deprecated-apis.md`, `current-best-practices.md`, `modules/audio.md`; what they do not cover was probed (Last Verified). Names and defaults from 4.7.2's `godot --doctool` |
-| **Post-Cutoff APIs Used** | `AudioEffectHardLimiter` (Q10; the spike); `AudioStreamPlayer.volume_linear` (spike); QOA as the WAV importer's default compression (Q13); `@abstract` (4.5, by ADR-0005's probes). Everything else (`AudioServer` buses, sends and effects, `AudioEffectPanner`, `AudioEffectReverb`, `AudioEffectStereoEnhance`, `stream_paused`, `pitch_scale`) is older and probed here |
-| **Avoided** | `AudioStreamPlayer3D` and Doppler (ADR-0004 Decision 7); `AudioStreamPlayer2D` (the fallback only, Risk 1); `AudioStreamPolyphonic` (ignores its bus, spike); `AudioStreamGenerator` mixing (spike); a GDScript `AudioEffect` (spike: aborts); `AudioEffectLimiter` (the older limiter); a `.tres` bus layout and `default_bus_layout` (Decision 2); `finished` (Decision 8); `Tween` on audio; `pitch_scale = 0` (Q5); `set_bus_effect_enabled` or bypass to drop a tail (Q6); `PLAYBACK_TYPE_SAMPLE` (silent headless, spike) |
-| **Verification Required** | Validation 17 to 24 on a real machine with ears; Q2 to Q8 and Q13 again on every engine upgrade |
+| **Post-Cutoff APIs Used** | `AudioEffectHardLimiter` (Q10), `volume_linear` (spike), QOA by default (Q13), `@abstract` (ADR-0005's probes). The rest is older and probed here |
+| **Avoided** | `AudioStreamPlayer3D`; `AudioStreamPlayer2D` (fallback only); `AudioStreamPolyphonic`, `AudioStreamGenerator` mixing, a GDScript `AudioEffect`, `PLAYBACK_TYPE_SAMPLE` (spike); `AudioEffectLimiter`; a `.tres` layout; `finished`; `Tween` on audio; `pitch_scale = 0` (Q5); disable or bypass to drop a tail (Q6) |
+| **Verification Required** | Validation 18 to 26 on a real machine with ears; `has_device()` on a real driver (UNVERIFIED, Decision 4); Q2 to Q8 and Q13 again on every engine upgrade |
 
 ## ADR Dependencies
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0004 (Proposed), ADR-0010 (not written: the walls ray only, Decision 10) |
+| **Depends On** | ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010 (Proposed, being written: the walls ray only, Decision 10), ADR-0011 (all Proposed) |
 | **Enables** | Combat presentation's sound stories (system 31, rules 11, 12, 30, 31, 39, 41, 46); the HUD's and the kit's cues; system 37 Music (Decision 8's music voices); system 42 captions (the announcement, Decision 5); ADR-0013 (Sound's budget row) |
 | **Blocks** | Every Sound story; any story that asks for a sound beyond `RecordingSoundRequests` |
-| **Ordering Note** | Frame, clocks and F6 order from ADR-0004. Uses ADR-0005, 0006 and 0007's forms as written. Until ADR-0010 exists, tests use `FakeWorldQuery`; the walls story waits for its mask |
+| **Ordering Note** | No record depends on this one, so the edges make no cycle. Asks of ADR-0004, 0005 and 0008 are met; those of ADR-0006 and 0007 are asked, each with a fallback this record stands on (Asks). Until ADR-0010 is written, tests use `FakeWorldQuery`; the walls story waits for its mask |
 
 ## Context
 
@@ -93,19 +90,14 @@ three ways; this record confirms it and fixes the rest so one programmer can bui
 
 ### Current State
 
-No code. The spike (`prototypes/sound-voice-spike/`) is throwaway. Architecture § 4.3 holds the
-pick as a working assumption; § 6.9 and § 13.2 already say `finished` is never connected and lean
-and send are set once a frame in F6.
+No code. Architecture § 4.3 holds the spike's pick as a working assumption.
 
 ### Constraints
 
-- One `_process`; Sound is a step in `f6_present`, after HUD and Combat presentation, before the
-  render bridge (ADR-0004 Decision 2). `Engine.time_scale` stays 1; the tree is never paused
-  (ADR-0004 Decisions 6 and 7).
-- Presentation only reads; Sound holds no `Deferrer`; handlers record; only App connects
-  (ADR-0006 Decisions 3 and 5).
-- No autoloads; `setup` before `add_child`; `teardown()`; chance from an injected presentation
-  stream (ADR-0005 Decisions 2, 7, 10).
+- Sound is the last presentation step of `f6_present`; `time_scale` stays 1; the tree is never
+  paused (ADR-0004 Decisions 2, 6, 7).
+- Presentation only reads; handlers record; only App connects (ADR-0006 Decisions 3, 5).
+- `setup` before `add_child`; `teardown()`; injected presentation streams (ADR-0005).
 - Data in JSON by ADR-0007's forms; gameplay values never in code.
 - No sound card in CI; `run.sh` runs `--headless --fixed-fps 60` (Q1, Q8).
 
@@ -130,14 +122,14 @@ layout by name (architecture § 4.3's prefix rule). The limiter holds the same t
 
 The spike's four cautions, carried:
 
-1. **The lean is stepped** once per mix block (spike). Kept; Validation 17 decides (Risk 1). The
+1. **The lean is stepped** once per mix block (spike). Kept; Validation 18 decides (Risk 1). The
    fallback, `AudioStreamPlayer2D` placed by our figures, fits behind `VoiceOutput` (Decision 4).
 2. **The panner's law is linear**: L = (1 - pan) x, R = (1 + pan) x, +2.15 dB of power at 0.8
    (spike). Formula 4 is met as written. The knob `keep_level_across_lean` (default false)
    multiplies gain by `1 / sqrt(1 + pan^2)`; the GDD owner decides (architecture § 19 row 25).
 3. **Reverb by ear**: `wet` is not a calibrated dB and is not ramped (spike). Rooms carry by-ear
    overrides (Decision 11).
-4. **The pool is fixed at Boot**; buses are named, never held by index (indices shift).
+4. **The pool is fixed at Boot**; buses are named, never held by index.
 
 ### Decision 2: the bus layout is made in code at Boot; no `.tres`
 
@@ -157,15 +149,22 @@ from Sound's knobs. It makes, in this order:
 N = `max_voices` + `fade_spare_voices` + `interface_voices` + `music_voices` (32 + 4 + 6 + 2 = 44,
 47 buses; at every knob's top 95; the spike ran 131). Building takes about 0.25 ms (Q9). Every call
 looks a bus up by name (0.04 µs, Q9); a missing name is one fault and the call does nothing.
-`teardown()` removes exactly its own names.
+`_init` faults and makes nothing if any bus already carries its prefix (a leak from an earlier
+test; the engine would silently rename a duplicate `x_out 2`, TD probe). `teardown()` removes
+exactly its own names.
+
+**Two departures from architecture § 4.3** (and its Boot line), for its owner: the limiter and
+mono switch on `<p>out`, as Master is shared by the whole process and cannot be owned by a test's
+prefix (equivalence MEASURED, Q10); and 44 voices, not 38, as the GDD's States say a fading sound
+keeps a voice but is not counted, so without a fade spare rule 18 breaks `max_voices` or cuts fades
+(a design reason; the extra buses measured idle on Dummy only, Validation 26).
 
 Why not a `.tres`: `set_bus_layout` replaces every bus, Master included, so it cannot carry a
 test's prefix and its counts would not follow the knobs. The project has no
-`default_bus_layout.tres` (Validation 9).
+`default_bus_layout.tres` (Validation 11).
 
 **What the owner changes by hand**: every number, in `assets/data/sound/` (Decision 13), in force
-at the next start. The editor's bus panel shows nothing of ours; a later tuning harness in
-`tools/sound/` may reload the files while running.
+at the next start.
 
 ### Decision 3: groups are not buses
 
@@ -186,13 +185,26 @@ audio API. It pushes, in its step, what each voice should be to a `VoiceOutput` 
 - **`RecordingVoiceOutput`** (`tests/support/fakes/`): the GDD's "stand-in device"; records every
   call per frame. A unit test runs Sound with no tree, buses or driver.
 
-Why: the GDD's criteria name a stand-in (AC-29, AC-35), and under `run.sh` meters and `playing`
-never move (Q8). The same seam takes the 2D fallback. Sound is `PROCESS_MODE_ALWAYS`: a tree pause
+`has_device()` in the engine output reads `AudioServer.get_driver_name() != "Dummy"`: the engine
+has no "device present" call (TD probe: Dummy reports a `"Default"` device). Whether a real driver
+that loses its device falls back to Dummy, and comes back, is UNVERIFIED (Validation 23).
+
+Why: the GDD's criteria name a stand-in (AC-29, AC-35); under `run.sh` meters never move (Q8).
+Sound is `PROCESS_MODE_ALWAYS`: a tree pause
 pauses pausable players and overwrites `stream_paused` (Q4).
 
 ### Decision 5: one way to ask
 
-Every system asks through `SoundRequests`, handed in `setup`:
+Every system asks through `SoundRequests`, handed in `setup`. As ADR-0004 Decision 2 reads:
+"`SoundRequests.play`, `stop` and `place` are called only from `Kit.step_interface` in `f2_input`
+and from presentation steps in `f6_present` before Sound's step; never from a signal handler or a
+play system. A request made after Sound's step, or in F7, starts at the next frame's Sound step."
+
+| Caller | Phase |
+|---|---|
+| `Kit.step_interface` (cues, ADR-0011 Decision 6) | `f2_input` |
+| `Kit.present`, HUD, Combat presentation, Music (37, when written) | `f6_present`, before Sound's step |
+| Never: a signal handler, or a play system | |
 
 - `play(sound_name, request) -> SoundHandle`: answered at once (Playing, Sleeping or Refused with
   a reason); started by Sound's step in this frame's F6, after HUD and Combat presentation
@@ -203,6 +215,13 @@ Every system asks through `SoundRequests`, handed in `setup`:
 `SoundRequest` is reused by its asker (`reset()`): `position`, `slot` 1 to 4, `source_key`
 (`&"hero_<slot>"`, `&"creature_<number>"`, the asker's own, or `&""`), `pitch`, `from`, `performer`.
 
+**Pending starts.** A request answered PLAYING joins this frame's pending-start list, in call
+order; Sound's step starts the list in that order. Rule 18's comparison at each call counts pending
+starts with the live voices. A pending start's loudness is its formula 6 at the call, taken as
+**unblocked** (its ray is cast only in the step); a live voice's is from Sound's last step. A
+pending start displaced before it starts never takes a voice: a single goes straight to ENDED, a
+loop to SLEEPING. It is never announced as heard if displaced in its own frame (`heard` false).
+
 Outcomes at the call, in the GDD's order, each a reason on the handle: unknown name (rule 1, logged
 once per name, `warn`); a bad slot or a Placed request with no position (`fault`); its clock not
 running (rule 7, `fault`: a world system acted while stopped); `from` at or past the take's end
@@ -212,14 +231,13 @@ refused, loop sleeps); a group or Master at step 0 (single refused, loop sleeps)
 (dropped, not reported); rule 17's higher line; rule 18's comparison. A second loop of one name for
 one `source_key` returns the first's handle (Edge Cases).
 
-**The announcement (rule 21)** is `SoundRequests.sound_requested(announced: SoundAnnouncement)`.
-Each request of importance Tell or above that passes rules 1, 7, 11 and 16 adds one record: name,
-caption key, importance, group, `source_key`, placement, angle from the view (Placed), slot (Slot),
-`ear_gain` (formula 5's), and `heard` (false at step 0, Master 0, with no device or in the
-background). Sound emits them as **one burst in its own step**, in request order, so every
-announcement of a frame comes in that frame's F6 (ADR-0006's catalogue). Listeners only record
-(the HUD, 42's captions). This is all Sound hands out for players who cannot hear; the display is
-the interface's.
+**The announcement (rule 21)** is `SoundRequests.sound_requested(announced: SoundAnnouncement)`,
+one typed record (Key Interfaces) per request of importance Tell or above that passes rules 1, 7,
+11 and 16. Sound emits them as **one burst in its own step**, in request order (ADR-0006's
+catalogue). Listeners only record. So a caption or HUD cue is recorded in frame N and drawn in
+N+1 (`Kit.present` and the HUD run before Sound); rule 21's "same frame" is met by the
+announcement. The record gives **no "ended" event**: system 42 chooses a display time, or asks for
+one later. This is all Sound hands out for players who cannot hear.
 
 ### Decision 6: clocks, holds and resumes
 
@@ -228,7 +246,7 @@ Each voice has a clock: its definition's, else its group's (rule 6). Per frame, 
 
 | Clock | Held while |
 |---|---|
-| world | `world_running()` is false (Stopped, Staged, or the resume delay) |
+| world | `world_running()` is false: Stopped, Staged, and the resume delay, which is part of the hold |
 | stage | `level_in_force()` is `STOPPED` |
 | interface | never |
 
@@ -242,7 +260,11 @@ counted on the interface clock, on the player's volume (smoothed); when it reach
 from that call (Q2). **Resume**: `stream_paused` false (10.6 ms engine ramp, Q3), and the hold gain
 rises over `hold_fade`. A menu opened and closed in two frames dips and returns; nothing restarts.
 A voice Fading out keeps fading on the interface clock and ends; it is never held half faded
-(States). The place moves on during the fade (AC-09 allows it).
+(States). The place moves on during the fade (AC-09 allows it). A resume during the fade rises
+from where the gain stood.
+
+**One writer per control.** `stream_paused = held OR standing_still` (Decision 7): unpaused only
+when neither applies. The Room bus gain = Stopped hold gain x focus gain (Decisions 9, 11).
 
 **Rule 7**: a request whose clock is held at the call is refused; a stop asked in frame N applies
 at F0 of N+1, so a request in N starts. `Engine.time_scale` does not touch playback (Q4). This
@@ -257,17 +279,18 @@ least the engine gives, Q3) and the reckoned place stands still; when speed retu
 Every other voice: `pitch_scale = request pitch x take pitch spread`. Interface and stage voices
 ignore the field (rule 8, Edge Cases).
 
-Products run from about 0.0004 to 2.25; the engine takes any value above 0 and refuses 0 with an
-error (Q5), hence the pause at speed 0. Cost 7.2 µs for 38 players (Q5), written on change only.
+The engine refuses `pitch_scale` 0 with an error but takes 0.001 (Q5), hence the pause at speed 0.
 
 ### Decision 8: a voice's end, the pool and the budget
 
 **`finished` is never connected.** Sound reckons each voice's place on our clock: each frame, a
 voice that is neither held nor standing still advances by `interface_step() x pitch_scale`. A single
 sound is Ended when its reckoned place reaches its take's length; the voice is then free for rule
-18 at once. Why: under `run.sh` `finished` never comes (Q8), in real time it is 1 to 2 frames late
-(spike), and ADR-0006 lets only App connect: 38 connections outside the catalogue. Our own
-arithmetic needs none.
+18 at once. A loop's place wraps from its loop end to its loop begin. Why: under `run.sh`
+`finished` never comes (Q8), in real time it is 1 to 2 frames late (spike), and ADR-0006 lets only
+App connect. The reckoned place is **approximate** (the 1.0 s frame cap of `interface_step` lets the
+engine run ahead after a stall): it is used only for the budget and for a wake's place, never to
+sync anything to the sound. A single freed late is harmless.
 
 **Pool shares** (rule 18), sized from the knobs, made once:
 
@@ -282,7 +305,7 @@ A displaced voice moves to the fade spare; if none is free, the oldest fading vo
 once (`stop()`, the engine's 10.6 ms ramp, Q3). A free voice is chosen least recently ended first,
 so a bus is reused as late as possible. Rule 18's comparison (importance, then the quietest by
 formula 6 without the sliders, then the oldest; Critical never refused; among Critical the oldest
-is weakest) uses each voice's loudness from Sound's last step and the new sound's at the call.
+is weakest) covers live voices and pending starts (Decision 5).
 `critical_reserve` at or above `max_voices` is held to `max_voices - 1` and reported (ADR-0007
 `CLAMP`, a cross-file check).
 
@@ -301,18 +324,19 @@ For each live voice, Sound works out:
   `distance_gain`, both `slider_gain`s) x fade gain x hold gain x focus gain x lean correction,
   written to `volume_linear`. `duck_db` (formula 5) is worked out once a frame and moves at a steady
   rate on the interface clock (`duck_attack`, `duck_release`); `held_music_db` the same (rule 9).
-- **lean**: Slot, formula 2 (`party_size` handed by App); Placed, formula 4 from above; Flat and
-  Party 0. In Mono every lean is 0 and StereoEnhance sums stereo takes (Q7).
+- **lean**: Slot, formula 2; Placed, formula 4 from above; Flat and Party 0. `party_size` is
+  handed at `setup` and fixed for the run: four heroes, and the Heroes and party GDD has no way to
+  change it in play. In Mono every lean is 0 and StereoEnhance sums stereo takes (Q7).
 - **send**: Room when the group takes room sound and the room is not Open air, else Dry;
   interface-clock Voices go Dry while Stopped. A switch is click-free (Q11).
 - **pitch**: Decision 7.
 
-**Rule 9's "no world" modes** need the base mode, which `TopState` does not carry. Sound keeps a
-mirror of the stack's mode ids from `mode_changed` (`ENTERED` pushes, `LEFT` pops, `REPLACED`
-swaps the top, `BASE_REPLACED` resets to the entered mode; `PHASE_CHANGED` changes nothing); the
-cut applies while `level_in_force()` is `STOPPED` and the bottom of the mirror is not in
-`no_world_modes`. A `base_mode_id` on `TopState` would replace the mirror (an optional ask of
-ADR-0004).
+**Rule 9's "no world" modes**: `Sound._on_top_changed(top: TopState)` records
+`top.base_mode_id` (ADR-0004's `TopState`; equal to `mode_id` when the top is a base mode; always
+set from frame 1's F0, so Sound's first step, in frame 1's F6, never sees `&""`; if it ever does,
+it treats an empty base mode as a no-world mode). The cut applies while `level_in_force()` is `STOPPED` and the
+recorded base mode is not in `no_world_modes`. Sound keeps no copy of the mode stack and is not
+handed `ModeRequests`.
 
 **Focus** (rule 23): on `focus_lost` with `mute_in_background` on, the focus gain and the Room bus
 fall to 0 over `focus_fade`; `focus_regained` reverses it. Places go on. With no device
@@ -325,12 +349,15 @@ from the listener to the source, with the mask ADR-0010 names for "solid, fixed 
 (cells and parts, a closed door included; creatures are not in it). A hit is blocked; a hit of kind
 `NOT_LOADED` is blocked too (§ 13.3: "NOT_LOADED is a wall").
 
-- **Budget**: at most `wall_rays_max` (8, § 17) a frame, about 12 µs. Starts first, in request
-  order; then rechecks as they fall due, each Placed sound at most once per `recheck_time` (AC-35);
-  none for sleeping loops.
-- **Late**: a start that finds the budget spent plays unblocked and is first next frame; a late
-  recheck keeps its last answer. A change takes `blocked_fade`. A full share needs about 2.1
-  rechecks a frame.
+- **Starts**: every Placed start gets its ray in the step that starts it, as rule 12 says; starts
+  do not count against the budget. Worst case: `max_voices` (32) Placed starts in one frame, 32
+  rays. A ray costs about 1 to 2.4 µs (`prototypes/world-query-spike/README.md` Q8: 1.45 µs;
+  `prototypes/creature-cost-spike/REPORT.md`: 20 rays at most 0.034 ms a frame), so 32 cost under
+  0.08 ms, container figures.
+- **Rechecks**: at most `wall_rays_max` (8, § 17) a frame, in the order they fell due, each Placed
+  sound at most once per `recheck_time` (AC-35); none for sleeping loops. A late recheck keeps its
+  last answer. Staleness bound: `recheck_time` plus ceil(due / `wall_rays_max`) frames. A full
+  share needs about 2.1 rechecks a frame. A change takes `blocked_fade`.
 - **The ask of ADR-0010**: name the mask; confirm one ray costs under 5 µs on the reference machine
   (so 8 cost under 0.04 ms); confirm a ray that starts or ends inside a body does not report a hit
   at its own start. Sound's tests use `FakeWorldQuery` with scripted hits.
@@ -338,7 +365,8 @@ from the listener to the source, with the mask ADR-0010 names for "solid, fixed 
 ### Decision 11: room sound, one Room bus
 
 The room in force is the room sound of the room the listener is in, from `ListenerView` (Decision
-14). `&""`, `open_air`, or an id not in the room table (logged once) mean Open air.
+14). `&""` or an id not in the room table (logged once) mean Open air. The open-air room may carry
+its own id; its row then says how much echo, usually `wet_db` unset (none).
 
 - **Mapping** to the reverb, until the audio owner sets overrides by ear (§ 19 row 24): `wet =
   10 ^ (wet_db / 20)`, `room_size = clamp(decay_s / decay_full_s, 0, 1)`, `damping = damping`, `dry`
@@ -347,10 +375,11 @@ The room in force is the room sound of the room the listener is in, from `Listen
 - **A change of room**: the three values move in a straight line over `room_change_time`, once a
   frame; to or from Open air, `wet_db` moves to or from -60 dB, the others at once (rule 14). At
   Open air every voice goes to Dry.
-- **Stopped**: interface-clock Voices go to Dry; the Room bus gain steps to 0 over `hold_fade`;
+- **Stopped**: interface-clock Voices go to Dry; the Stopped hold gain of the Room bus (times the
+  focus gain, Decision 6) steps to 0 over `hold_fade`;
   then the reverb is **removed and a new instance added**, dropping the tail (Q6; turning it off
   keeps it). After Stopped the gain returns over `hold_fade`. The steps are unsmoothed (Q7);
-  Validation 18 listens.
+  Validation 19 listens.
 
 ### Decision 12: the limiter and the output bus
 
@@ -371,47 +400,44 @@ In ADR-0007's forms, under `assets/data/sound/`, read by `SoundSchema`:
 | `sound_defs.json` | table, required | Sound's own definitions (the options screen's samples) | `REFUSE_ROW` (rule 2) |
 | `feedback_sounds.json` and other owners' files | `extra_rows_file(..., into_table = sound_defs)` | each system's own list: Combat presentation rule 46's 142 rows first (TR-feedback-015) | `REFUSE_ROW` |
 
-A definition row: the sound's name; `group`, `placement`, `clock` (optional) as words;
-`importance` 1 to 5; `follows_world_speed`, `loop`, `through_walls`, `takes_pitch`, `takes_from`
-flags (optional, false); `takes`, a list of 1 to 8 paths under `res://assets/audio/`; `level_db`
--24 to 6; `pitch_spread` 0 to 2 (semitones) and `level_spread` 0 to 3 (dB), optional 0; `profile`, a
-`ref` to `sound_profiles`, required when Placed (row check); `max_instances` 1 to 8 and `min_gap` 0
-to 2 s, `optional_from_knob` of the two defaults; `visible_equivalent`, a string required at
-importance 3 and above (row check, rule 21); `caption_key`, an optional `text_key`. Load-time reports
-(`REPORT`): a Tell or above under `duck_gain_floor` at its feet (formula 5); a loop of importance
-Tell or above outside Music and Ambience (rule 20). Rows become sealed `SoundDef` records.
+A definition row has `SoundDef`'s fields (Key Interfaces): enums as words; `takes` 1 to 8 paths
+under `res://assets/audio/`; `level_db` -24 to 6; spreads 0 to 2 semitones and 0 to 3 dB;
+`profile` a `ref`, required when Placed; `max_instances` and `min_gap` `optional_from_knob`;
+`visible_equivalent` required at Tell and above (rule 21); `caption_key` an optional `text_key`.
+Load-time `REPORT`s: a Tell or above under `duck_gain_floor` (formula 5); a Tell-or-above loop
+outside Music and Ambience (rule 20).
 
-**The sound's name is dotted** (`hero.fall`), which ADR-0007's identifier rule refuses. An ask of
-ADR-0007: a dotted key kind with no text check, usable as a key and `ref` target (Risk 10).
+**The sound's name is dotted** (`hero.fall`), which ADR-0007's identifier rule refuses. Asked of
+ADR-0007 (being amended): a key kind `dotted_key`, lowercase `[a-z0-9_]` segments joined by `.`,
+usable as a key and a `ref` target, pattern-checked at load. If refused: names stay `StringName`s,
+checked by Sound's own loader against the same pattern (a bad one refuses its row, rule 2).
 
 **A missing sound file**: in `_ready`, a take that `ResourceLoader.exists` denies, or that loads as
 no `AudioStream`, is dropped with one `warn` naming file and definition; a definition left with no
 take is not added, so a request for it is rule 1's unknown name. Boot never stops for sound (rule
-22). Shipped data is caught by Validation 10. Checking `exists` first prints no engine error (Q13).
+22). Shipped data is caught by Validation 12. Checking `exists` first prints no engine error (Q13).
 
-**The asset pipeline rules** (rule 25; the importer's options, Q13):
-
-1. WAV, imported as `AudioStreamWAV`, QOA (the default) unless the audio owner changes it by ear.
-2. Party, Slot and Placed sounds are **one channel**, with `force/mono` on as a guard.
-3. Ambience, Effects and Voices at **at most `period_rate`** (22,050), `force/max_rate` as a guard.
-4. **Loops** carry points in the file (`edit/loop_mode` 0) or in `edit/loop_mode` 2 with begin and
-   end in samples (Q13); a single sound has no loop.
-5. Music's format is system 37's; a Flat sound may be stereo.
+**The asset pipeline** is GDD rule 25, with the importer's options as guards (Q13): WAV as
+`AudioStreamWAV`, QOA unless changed by ear; `force/mono` on Party, Slot and Placed takes;
+`force/max_rate` at `period_rate`; loop points in the file or `edit/loop_mode` 2.
 
 ### Decision 14: the listener, places and sources that go away
 
 `ListenerView` (Sound's narrow base, built by App as an adapter) gives each frame the listener's
 transform and the room sound id of the room it is in. App's adapter reads Movement's view (system
-2), the staged camera when system 39 exists, and World structure's rooms (ADR-0001's `RoomInfo.sound`
-on the rooms' boxes; system 3). Tests use a settable fake.
+2), the staged camera when system 39 exists, and ADR-0008's read view
+`RoomSounds.room_sound_at(point: Vector3) -> StringName`, given out by
+`LoadedPlace.room_sound_view()` (Key Interfaces): one room lookup (0.14 to 0.74 µs) and one array
+read a frame. It returns `&""` only for a point in no room box, a room with no sound, or no place
+played. Tests use a settable fake.
 
-Rule 26: on `area_left`, Sound records; its next step ends every world and stage voice (`stop()`,
-Q3) and forgets sleeping ones. Every place change is behind Loading (ADR-0008), so this covers
-unloading. A source removed in play is stopped by its owner (`stop(handle, true)`, `unload_fade`).
-Nothing is saved; after a load, owners ask again.
-
-Ground kinds (ADR-0001 by face range, ADR-0010's list) never reach Sound: Combat presentation picks
-a footfall's name by the kind it hears in `footfall(ground_kind)`.
+Rule 26: on `area_left` (ADR-0008 Decision 8, `WorldStructure.area_left`), Sound records; its next
+step ends every world and stage voice at once (`stop()`, Q3), forgets sleeping ones, and clears the
+per-name `min_gap` and `max_instances` tables and the one-loop-per-`source_key` table (`BearerId`
+numbers are unique only within a visit, ADR-0006). Ending at once, where rule 26 fades a loop over
+`unload_fade` on an area unload, is inaudible: every place change is behind Loading (ADR-0008
+Decision 2), which has already held the world, so those voices are silent. A source removed in play
+is stopped by its owner (`stop(handle, true)`, `unload_fade`). Nothing is saved.
 
 ### Decision 15: what App wires to Sound
 
@@ -420,14 +446,19 @@ order) connects four signals; each handler only records into Sound's own state:
 
 | Signal | Handler records |
 |---|---|
-| `ModeRequests.mode_changed(change)` | the change, for the mode mirror (Decision 9) |
-| `InputActions.focus_lost()` / `focus_regained()` | the focus flag (Decision 9) |
-| `WorldStructure.area_left(place_name)` | "end world and stage voices" (Decision 14) |
+| `ModeRequests.top_changed(top)` (ADR-0004) | `top.base_mode_id` (Decision 9) |
+| `InputActions.focus_lost()` / `focus_regained()` | the focus flag (Decision 9); in ADR-0006's list of Input's ten signals (`f2_input`, `InputSystem.read_input`, ADR-0009) |
+| `WorldStructure.area_left(place_name)` | "leave the place" (Decision 14) |
 
-`level_changed` is not needed (Sound reads `ClockView`); an ask of ADR-0006 to drop Sound from that
-row and to add the three rows above. No `AudioStreamPlayer.finished` and no other engine signal is
-connected (Decision 8). `teardown()` disconnects its incoming connections (ADR-0006's form), halts
-every voice, clears its queues and handles, and calls the output's and the pool's `teardown()`.
+Asked of ADR-0006 (being amended): add Sound as a recorder of `top_changed`, `focus_lost`,
+`focus_regained` and `area_left`; drop Sound from `level_changed` (Sound reads `ClockView`) and
+from `mode_changed`. Fallback if refused: Sound connects nothing at all and reads the same three
+facts in its step from a narrow view App builds over the owners' read views (base mode, focus, a
+place-visit count). No engine signal is connected (Decision 8).
+
+`teardown()`, in order: disconnect its incoming connections (ADR-0006's form); clear queues and
+handles; the output halts every voice and frees its players; then the pool removes its buses (a
+player whose bus is gone falls back to Master, TD probe).
 
 ### Decision 16: tests on the Dummy driver; readable levels
 
@@ -438,46 +469,62 @@ every voice, clears its queues and handles, and calls the output's and the pool'
   reverb, limiter, `bus_count`). **No test asserts on a peak meter, `playing` or the playback
   position**: under `run.sh` they do not move (Q8).
 - **Heard levels**: the capture rig in movie mode under Xvfb, by hand (architecture § 11.3).
+- Every sound integration test's `after_test` removes every bus with its prefix, so one failed test
+  cannot leak into the next (and the pool's `_init` faults on a leak, Decision 2).
 - `levels(out: Array[VoiceLevel])` replaces § 13.4's `levels() -> Dictionary`: typed, refilled in
   place (an `out` parameter, § 17's guidance), one row per voice.
 
 ### Architecture Diagram
 
 ```
- askers (F2..F6)                         Sound (Node, f6_present step, ALWAYS)
- Combat presentation --+                 +--------------------------------------------+
- HUD, kit (present) ---+--SoundRequests->| requests (outcome at once) -> start in F6  |
- Music (37, later) ----+   play/stop/    | clocks: ClockView (hold, speed, level)      |
-                           place         | ListenerView (transform, room id)           |
- App wiring (Boot) --- mode_changed ---->| WorldQuery.ray (<= wall_rays_max a frame)   |
-     focus_lost/regained, area_left ---->| ChanceSource "sound.takes"                  |
-                                         | formulas 1-6, budget, fades, room, mirror   |
- listeners (record) <- sound_requested --| one burst in its step                       |
+ askers                                  Sound (Node, f6_present step, ALWAYS)
+ kit step (f2_input) ---------+          +--------------------------------------------+
+ Kit.present, HUD, Combat     +--------->| SoundRequestQueue: outcome at once,        |
+   presentation (F6, before)  | play/    |   pending starts -> started in Sound's step|
+ Music (37, F6, later) -------+ stop/    | ClockView (hold, speed, level)             |
+                                place    | ListenerView (transform, room id)          |
+ App wiring (Boot): top_changed,         | WorldQuery.ray (starts + <= 8 rechecks)    |
+   focus_lost/regained, area_left ------>| ChanceSource "sound.takes"; formulas 1-6   |
+ listeners (record) <- sound_requested --| one burst in its step                      |
                                          +--------------------|-----------------------+
                                                 VoiceOutput   v
                      EngineVoiceOutput (game)            RecordingVoiceOutput (tests)
   <p>v00..vNN [Panner] --send--> <p>room [Reverb dry 1] --+
   AudioStreamPlayer x N          <p>dry  ----------------+--> <p>out [StereoEnhance(mono)]
-  (volume_linear, pitch_scale,                                [HardLimiter] --> Master
-   stream_paused)
+  (volume_linear, pitch_scale, stream_paused)                 [HardLimiter] --> Master
 ```
 
 ### Key Interfaces
 
 ```gdscript
+# src/audio/sound_kinds.gd: the enums that travel in sound_requested (ADR-0006 Decision 2)
+class_name SoundKinds extends RefCounted
+enum Group { AMBIENCE, EFFECTS, VOICES, INTERFACE, MUSIC }
+enum Placement { FLAT, PARTY, SLOT, PLACED }
+enum Clock { WORLD, STAGE, INTERFACE }
+enum Importance { DETAIL = 1, ACTION = 2, TELL = 3, SIGNATURE = 4, CRITICAL = 5 }
+
 # src/audio/sound_requests.gd
-## The one way to ask for a sound. Faked by RecordingSoundRequests.
+## The one way to ask for a sound (callers: Decision 5). Faked by RecordingSoundRequests.
 @abstract class_name SoundRequests extends RefCounted
 ## Rule 21, one burst in Sound's f6_present step, in request order. Listeners only record.
 signal sound_requested(announced: SoundAnnouncement)
-## Answered at once; the voice starts in this frame's Sound step. Never null.
+## Answered at once; a PLAYING answer joins the pending starts. Never null.
 @abstract func play(sound_name: StringName, request: SoundRequest) -> SoundHandle
-## Fades over steal_fade (or unload_fade when source_gone), then Ended. Unknown or ended: nothing.
+## Fades over steal_fade (unload_fade when source_gone), then Ended. A pending start: Ended now.
 @abstract func stop(handle: SoundHandle, source_gone: bool = false) -> void
 ## Moves a Placed sound's source for this frame on. Ignored for other placements.
 @abstract func place(handle: SoundHandle, position: Vector3) -> void
 ## True only during Sound's burst. Tests and debug asserts only (ADR-0006).
 @abstract func is_announcing() -> bool
+
+# src/audio/sound_request_queue.gd
+## The game's SoundRequests. Made and owned by Sound in setup(); Sound.requests() hands it out.
+## Holds the handles, the pending starts and the announcements; Sound's step reads and clears
+## them, and calls emit_burst(), the only place sound_requested is emitted.
+class_name SoundRequestQueue extends SoundRequests
+func _init(sound: Sound) -> void
+func emit_burst() -> void
 
 # src/audio/sound_request.gd
 ## A request's placement needs and optional values (rule 1a). Reused by its asker.
@@ -485,11 +532,10 @@ class_name SoundRequest extends RefCounted
 var position: Vector3                 # Placed
 var has_position: bool = false
 var slot: int = 0                     # Slot: 1 to 4
-var source_key: StringName = &""      # who makes it: rules 16 note, 17, a loop's one per source
+var source_key: StringName = &""      # rules 16, 17; one loop per source
 var pitch: float = 1.0                # 0.5 to 2.0, only where the definition takes it
-var from: float = 0.0                 # seconds into the take, only where the definition takes it
+var from: float = 0.0                 # seconds into the take, only where taken
 var performer: bool = false           # a staged performer (rule 6); system 39
-## Back to the defaults above.
 func reset() -> void
 
 # src/audio/sound_handle.gd
@@ -502,13 +548,44 @@ func state() -> SoundHandle.State
 func refusal() -> StringName
 
 # src/audio/sound_announcement.gd: one per rule-21 sound; never changed after the emit.
-# Fields: sound_name, caption_key (&"" none), importance (3 to 5), group, source_key, placement
-# (flat, party, slot, placed), angle_deg (Placed, else 0), slot (Slot, else 0), ear_gain, heard.
 class_name SoundAnnouncement extends RefCounted
+var sound_name: StringName
+var caption_key: StringName           # &"" when none
+var importance: SoundKinds.Importance # TELL and above
+var group: SoundKinds.Group
+var placement: SoundKinds.Placement
+var source_key: StringName
+var angle_deg: float                  # Placed, else 0
+var slot: int                         # Slot, else 0
+var ear_gain: float                   # formula 5's, linear
+var heard: bool                       # false at step 0, Master 0, no device, background, displaced
 
-# Sealed records (ADR-0007 Decision 7), fields as Decision 13: SoundDef, SoundProfile, RoomSound,
-# SoundKnobs. SoundOptions: steps (PackedInt32Array: Master, Music, Effects, Voices, Interface),
-# mono, mute_in_background (rules 4 and 23).
+# Sealed records (ADR-0007 Decision 7). A nullable() float adds <key>_set: bool.
+class_name SoundDef extends RefCounted       # src/audio/sound_def.gd
+var name: StringName; var group: SoundKinds.Group; var placement: SoundKinds.Placement
+var clock: SoundKinds.Clock; var has_clock: bool; var importance: SoundKinds.Importance
+var follows_world_speed: bool; var loop: bool; var through_walls: bool
+var takes_pitch: bool; var takes_from: bool; var takes: PackedStringArray
+var level_db: float; var pitch_spread: float; var level_spread: float
+var profile: StringName; var max_instances: int; var min_gap: float
+var visible_equivalent: String; var caption_key: StringName
+class_name SoundProfile extends RefCounted   # id: StringName, near: float, far: float
+class_name RoomSound extends RefCounted      # id: StringName, wet_db: float (nullable),
+    # decay_s: float, damping: float, reverb_wet, reverb_room_size, reverb_predelay_ms: float
+    # (each nullable)
+class_name SoundKnobs extends RefCounted     # every knob of Decision 13: floats in seconds or dB,
+    # ints for counts and steps, keep_level_across_lean: bool, no_world_modes: Array[StringName]
+
+# src/audio/sound_options.gd: the seven options of GDD rules 4 and 23 (Settings stores them).
+class_name SoundOptions extends RefCounted
+enum OutputMode { STEREO, MONO }
+var master_volume: int                # steps 0 to volume_steps
+var music_volume: int
+var effects_volume: int               # Effects and Ambience
+var voices_volume: int
+var interface_volume: int
+var output_mode: SoundOptions.OutputMode
+var mute_in_background: bool
 
 # src/audio/listener_view.gd
 ## Where sounds are heard from (rule 10); App builds the adapter (Decision 14).
@@ -518,36 +595,34 @@ class_name SoundAnnouncement extends RefCounted
 @abstract func room_sound_id() -> StringName
 
 # src/audio/take_loader.gd
-## Loads one take. ResTakeLoader checks ResourceLoader.exists first; ToneTakeLoader (tests) makes
-## tones in code. Null when missing (Decision 13).
+## ResTakeLoader checks ResourceLoader.exists first; ToneTakeLoader (tests) makes tones.
 @abstract class_name TakeLoader extends RefCounted
-@abstract func load_take(path: String) -> AudioStream
+@abstract func load_take(path: String) -> AudioStream   # null when missing (Decision 13)
 
 # src/audio/voice_output.gd
 ## The device: what Sound pushes each frame. Voice ids are 0..voice_count()-1.
 @abstract class_name VoiceOutput extends RefCounted
 @abstract func voice_count() -> int
+## Engine: AudioServer.get_driver_name() != "Dummy" (Decision 4).
 @abstract func has_device() -> bool
-## Players become children of parent (EngineVoiceOutput); the recording output does nothing.
 @abstract func attach(parent: Node) -> void
 @abstract func start(voice: int, stream: AudioStream, from: float, pitch: float, gain: float,
     lean: float, to_room: bool) -> void
-## stop(): the engine's own 10.6 ms ramp (Q3).
-@abstract func halt(voice: int) -> void
-@abstract func set_gain(voice: int, gain: float) -> void       # volume_linear
-@abstract func set_lean(voice: int, lean: float) -> void       # the panner's pan
-@abstract func set_to_room(voice: int, to_room: bool) -> void  # set_bus_send Room or Dry
-@abstract func set_pitch(voice: int, pitch: float) -> void     # pitch > 0
-@abstract func set_paused(voice: int, paused: bool) -> void    # stream_paused
+@abstract func halt(voice: int) -> void                         # stop(): 10.6 ms ramp (Q3)
+@abstract func set_gain(voice: int, gain: float) -> void        # volume_linear
+@abstract func set_lean(voice: int, lean: float) -> void        # the panner's pan
+@abstract func set_to_room(voice: int, to_room: bool) -> void   # send Room or Dry
+@abstract func set_pitch(voice: int, pitch: float) -> void      # pitch > 0
+@abstract func set_paused(voice: int, paused: bool) -> void     # stream_paused
 @abstract func set_room(wet: float, room_size: float, damping: float, predelay_ms: float) -> void
 @abstract func set_room_gain(gain: float) -> void
-## Remove the reverb and add a new instance: drops the tail (Q6).
-@abstract func drop_room_tail() -> void
+@abstract func drop_room_tail() -> void                         # replace the reverb (Q6)
 @abstract func set_mono(on: bool) -> void
-@abstract func teardown() -> void
+@abstract func teardown() -> void                               # halts, frees players
 
 # src/audio/voice_bus_pool.gd
-## Every bus Sound uses, made now, named prefix + out, room, dry, v00.. (Decision 2).
+## Every bus Sound uses, named prefix + out, room, dry, v00.. (Decision 2). Faults if any bus
+## already carries the prefix.
 class_name VoiceBusPool extends RefCounted
 func _init(prefix: StringName, voices: int, ceiling_db: float, limiter_release: float,
     logger: Log) -> void
@@ -555,131 +630,101 @@ func voice_bus(voice: int) -> StringName
 func room_bus() -> StringName
 func dry_bus() -> StringName
 func out_bus() -> StringName
-## Removes exactly its own buses, looked up by name. Safe to call twice.
-func teardown() -> void
+func teardown() -> void               # removes exactly its own buses; safe twice
 
-# src/audio/engine_voice_output.gd
-class_name EngineVoiceOutput extends VoiceOutput
+class_name EngineVoiceOutput extends VoiceOutput   # src/audio/engine_voice_output.gd
 func _init(pool: VoiceBusPool, logger: Log) -> void
 
-# tests/support/fakes/recording_voice_output.gd: the stand-in device
+# tests/support/fakes/
 class_name RecordingVoiceOutput extends VoiceOutput
 func _init(voices: int, device: bool = true) -> void
-## Calls since the last take, in order, as VoiceCall rows (frame, call, voice, values).
-func take_calls(out: Array[VoiceCall]) -> void
+func take_calls(out: Array[VoiceCall]) -> void     # since the last take, in order
+class_name VoiceCall extends RefCounted
+enum Kind { START, HALT, GAIN, LEAN, TO_ROOM, PITCH, PAUSED, ROOM, ROOM_GAIN, DROP_TAIL, MONO }
+var frame: int; var kind: VoiceCall.Kind; var voice: int   # -1 for room and mono calls
+var stream: AudioStream            # START only
+var values: PackedFloat32Array     # the call's numbers in parameter order; bools as 0 or 1
+class_name RecordingSoundRequests extends SoundRequests   # records calls; refuse_name(n);
+    # announce(a) emits sound_requested for listener tests
 
-# tests/support/fakes/recording_sound_requests.gd: records every call; play answers PLAYING
-# unless refuse_name was called; announce(a) emits sound_requested for listener tests.
-class_name RecordingSoundRequests extends SoundRequests
-
-# src/audio/voice_level.gd: one row of levels(), refilled in place. Fields: voice, sound_name,
-# state (SoundHandle.State), gain (linear, as pushed), lean, to_room, pitch, place_s, blocked.
+# src/audio/voice_level.gd: one row of levels(), refilled in place.
 class_name VoiceLevel extends RefCounted
+var voice: int; var sound_name: StringName; var state: SoundHandle.State
+var gain: float; var lean: float; var to_room: bool; var pitch: float
+var place_s: float; var blocked: bool; var paused: bool
 
-# src/audio/sound_formulas.gd: pure (formulas 1 to 6), static, unit tested alone
+# src/audio/sound_formulas.gd: pure (formulas 1 to 6), static
 class_name SoundFormulas extends RefCounted
 static func slider_gain(step: int, volume_steps: int, slider_range_db: float) -> float
 static func slot_pan(slot: int, party_size: int, party_pan_width: float) -> float
 static func distance_gain(d: float, near: float, far: float, falloff_power: float) -> float
 static func pan(angle_deg: float, pan_width: float) -> float
-## Seen from above; positive is to the right; 0 for a source at or straight above the listener.
+## Seen from above; positive is to the right; 0 at or straight above the listener.
 static func angle_deg(listener: Transform3D, source: Vector3) -> float
 
 # src/audio/sound.gd
 ## System 36. Built by App at stage 10: setup, then add_child under App (AudioRoot).
 class_name Sound extends Node
-## Stores references only (ADR-0005). party_size is Heroes and party's.
+## Stores references only (ADR-0005). party_size is fixed for the run (Decision 9).
 func setup(clocks: ClockView, defs: Array[SoundDef], profiles: Array[SoundProfile],
     rooms: Array[RoomSound], knobs: SoundKnobs, party_size: int, output: VoiceOutput,
     takes: TakeLoader, listener: ListenerView, query: WorldQuery, chance: ChanceSource,
     logger: Log) -> void
-func requests() -> SoundRequests
-## A command from Settings or the options screen's step (ADR-0015); a slider change is heard at
-## the next Sound step.
+func requests() -> SoundRequests    # the SoundRequestQueue
+## From Settings or the options screen's step (ADR-0015); heard at the next Sound step.
 func set_options(options: SoundOptions) -> void
 func present(clocks: ClockView) -> void            # step, f6_present, after Combat presentation
 func levels(out: Array[VoiceLevel]) -> void       # tests and the tuning harness
-## Disconnects, halts every voice, clears, tears down output and pool. Emits nothing.
-func teardown() -> void
-func _on_mode_changed(change: ModeChange) -> void
+func teardown() -> void                           # Decision 15's order; emits nothing
+func _on_top_changed(top: TopState) -> void
 func _on_focus_lost() -> void
 func _on_focus_regained() -> void
 func _on_area_left(place_name: StringName) -> void
 ```
 
-`VoiceCall` is the recording's sealed row (`frame`, `call`, `voice`, `values`), a global class.
-Names checked by eye against `Object`, `RefCounted`, `Node` and `Resource` in the 4.7.2 class
-reference: `play`, `stop`, `place`, `start`, `halt`, `attach`, `levels`, `present`, `reset`,
-`state`, `refusal`, `from`, `slot` and the rest shadow none (`Node` has no `play` or `stop`; `free`,
-`set_name`, `get_name` are avoided). Every type in the signal is a global `class_name` (ADR-0006
-Decision 2).
+Each `class_name` is its own file. No name shadows `Object`, `RefCounted` or `Node` (`from` and
+`state()` compile, TD probe). Every type in the signal is a global class or its enum.
 
 ### Implementation Guidelines
 
-1. Sound **must** reach the engine's audio only through `VoiceOutput`; `EngineVoiceOutput` and
-   `VoiceBusPool` are the only files in `src/` that may name `AudioServer`, `AudioStreamPlayer` or an
-   `AudioEffect` (CI grep).
+1. Only `EngineVoiceOutput` and `VoiceBusPool` in `src/` **may** name `AudioServer`,
+   `AudioStreamPlayer` or an `AudioEffect` (CI grep).
 2. No code in `src/` **may** connect `finished` or any `AudioStreamPlayer` signal, write
    `pitch_scale = 0`, use `set_bus_effect_enabled` or `set_bus_bypass_effects` on the Room bus,
    call `AudioServer.set_bus_layout`, remove a bus it did not make, or hold a bus index across calls
    (CI grep for the first four).
 3. The project **must not** contain `default_bus_layout.tres`, and `audio/buses/default_bus_layout`
-   **must** stay unset (Validation 9).
+   **must** stay unset (Validation 11).
 4. Sound's `process_mode` **must** be `PROCESS_MODE_ALWAYS`.
-5. A hold **must** fade the player over `hold_fade` and then set `stream_paused`; a resume
-   unpauses and then fades in. A standstill at world speed 0 sets `stream_paused` with no fade of
-   ours.
-6. A voice's end **must** be reckoned from its take's length and its pitch on our clock; nothing
-   waits on the engine.
-7. Every loudness change **must** go through the player's `volume_linear`; bus volume is used only
+5. Every `AudioStreamPlayer` in `src/` **must** take its bus name from `VoiceBusPool`; a debug
+   assert checks `player.bus` reads back as set (a missing name falls back to Master, past the
+   limiter, with no error: TD probe).
+6. Every loudness change **must** go through the player's `volume_linear`; bus volume is used only
    for the Room bus's hold and focus steps.
-8. Sound **must** write to the output only on change, and **must** spend at most `wall_rays_max`
-   rays a frame.
-9. Sound's handlers **must** only record (ADR-0006 Decision 5); its burst of `sound_requested` comes
-   from its own step.
-10. Every value in Decision 13 **must** come from `assets/data/sound/`; no number of the GDD's
-    Tuning Knobs in code.
-11. Every take **must** be checked with `ResourceLoader.exists` before `load`.
-12. Tests **must not** assert on bus peak meters, `playing` or the playback position (Q8).
+7. Sound **must** write to the output only on change, and **must** spend at most `wall_rays_max`
+   rays a frame on rechecks.
+8. Sound's handlers **must** only record (ADR-0006 Decision 5); `sound_requested` is emitted only
+   by `SoundRequestQueue.emit_burst()` from Sound's step.
+9. Every take **must** be checked with `ResourceLoader.exists` before `load`.
+10. Tests **must not** assert on bus peak meters, `playing` or the playback position (Q8).
 
 ## Alternatives Considered
 
-### Alternative 1: `AudioStreamPlayer2D` per voice, placed by the game
+The spike's report gives the pros and cons of 1 and 2.
 
-- **Pros**: a smoothed lean (spike). **Cons**: the lean depends on window width, lands a frame late,
-  needs a 2D listener; centre 6 dB down (spike). **Rejection Reason**: more parts for one gain; kept
-  as Risk 1's fallback.
-
-### Alternative 2: our own mixer on `AudioStreamGenerator`
-
-- **Cons**: 0.4 to 1.1 ms a frame for 24 voices; 40 to 60 ms of queue; a hitch is a dropout
-  (spike). **Rejection Reason**: latency for nothing the buses cannot do.
-
-### Alternative 3: a `.tres` bus layout the owner opens in the editor
-
-- **Cons**: replaces every bus; no prefix; fixed count. **Rejection Reason**: Decision 2.
-
-### Alternative 4: group buses with the player's volumes on them
-
-- **Cons**: one send per bus means one echo per group, against rule 14; bus volume steps (spike).
-  **Rejection Reason**: Decision 3.
-
-### Alternative 5: hold by the tree's pause, or by `stream_paused` alone
-
-- **Cons**: three clocks are not one pause; the engine's ramp is a fixed 10.6 ms (Q3); a tree pause
-  overwrites `stream_paused` (Q4). **Rejection Reason**: Decision 6.
-
-### Alternative 6: hear `finished` through App's wiring
-
-- **Cons**: late in real time, never under `run.sh` (Q8); up to 95 connections outside the
-  catalogue. **Rejection Reason**: Decision 8.
+1. **`AudioStreamPlayer2D` per voice**: rejected (window-dependent lean, a frame late); kept as
+   Risk 1's fallback.
+2. **Our own mixer on `AudioStreamGenerator`**: rejected (latency, dropouts on a hitch).
+3. **A `.tres` bus layout**: rejected by Decision 2.
+4. **Group buses**: rejected by Decision 3.
+5. **Hold by the tree's pause, or `stream_paused` alone**: rejected by Decision 6 (Q3, Q4).
+6. **Hear `finished` through App's wiring**: rejected by Decision 8 (Q8).
 
 ## Consequences
 
 ### Positive
 
 - One way to ask; one double for askers and one for the device.
-- Every rule is plain GDScript on our clocks, testable with no tree or driver.
 - Holds keep the place exactly (Q2) without a click (Q3); audio cannot drift from our clocks (Q4).
 - Tests are isolated by prefix and leave `bus_count` as found (Q9).
 
@@ -687,40 +732,40 @@ Decision 2).
 
 - Sound writes every voice's gain and lean each frame (Performance).
 - The lean steps per mix block until judged (caution 1); the Room bus's steps are unsmoothed (Q7).
-- A mode-stack mirror lives in Sound; the editor's Audio panel shows nothing.
+- The editor's Audio panel shows nothing of ours.
 
 ### Neutral
 
-- Departures from architecture § 4.3 and § 13.4 (limiter on `<p>out`, groups not buses, typed
-  `levels(out)`), for its owner. Music has two voices until system 37 says otherwise.
+- Departures for their owners: architecture § 4.3 (Decision 2's two) and § 13.4 (typed
+  `levels(out)`, `setup`); TR-sound-002's registry text "groups as buses" (Decision 3). Music has
+  two voices until system 37 states its need.
 
 ## Risks
 
 | Risk | What would show it | Fallback |
 |---|---|---|
-| 1. The stepped lean is heard as zipper noise (caution 1) | Validation 17 | `AudioStreamPlayer2D` behind `VoiceOutput` (Alternative 1) |
-| 2. Rule 14's rooms do not map onto `AudioEffectReverb` | Validation 19, the owner's ear | Per-row overrides (Decision 11); `AudioEffectDelay` plus a filter as a "period" echo, measured first |
-| 3. The Room bus's hold or focus steps click | Validation 18 | Cut the bus a frame after the room-fed voices |
-| 4. `play()` on a reused voice clicks | Validation 18 | `halt()` one frame before reuse |
-| 5. The hard limiter pumps audibly at 32 loud voices | Validation 20 | Raise `limiter_release`; lower level defaults; the GDD's ceiling stays |
-| 6. A real driver's latency passes rule 27's 50 ms target | Validation 23 (AC-29a) | Shorter driver buffer (`audio/driver/output_latency`), measured on the reference machine (ADR-0013) |
-| 7. Device loss or arrival breaks rule 23 | Validation 22 | A restart message, by GDD amendment |
+| 1. The stepped lean is heard as zipper noise (caution 1) | Validation 18 | `AudioStreamPlayer2D` behind `VoiceOutput` (Alternative 1) |
+| 2. Rule 14's rooms do not map onto `AudioEffectReverb` | Validation 20, the owner's ear | Per-row overrides (Decision 11); `AudioEffectDelay` plus a filter as a "period" echo, measured first |
+| 3. The Room bus's hold or focus steps click | Validation 19 | Cut the bus a frame after the room-fed voices |
+| 4. `play()` on a reused voice clicks | Validation 19 | `halt()` one frame before reuse |
+| 5. The hard limiter pumps audibly at 32 loud voices | Validation 21 | Raise `limiter_release`; lower level defaults; the GDD's ceiling stays |
+| 6. A real driver's latency passes rule 27's 50 ms target | Validation 24 (AC-29a) | Shorter driver buffer (`audio/driver/output_latency`), measured on the reference machine (ADR-0013) |
+| 7. Device loss or arrival breaks rule 23 | Validation 23 | A restart message, by GDD amendment |
 | 8. ADR-0010 gives no mask or cheap ray | ADR-0010's review | `through_walls` on more definitions |
-| 9. The mode mirror drifts from Game flow's stack | Validation 7 | ADR-0004's `base_mode_id` |
-| 10. ADR-0007 gives no dotted key kind | ADR-0007's answer | `__` for `.` in files, mapped back at load |
+| 9. ADR-0006's or ADR-0007's ask is refused | Their amendment | Decisions 15 and 13's fallbacks |
 
 ## GDD Requirements Addressed
 
 | Requirement | GDD rule | How this record satisfies it |
 |---|---|---|
 | TR-sound-001 | sound-playback-and-mix.md rules 1, 1a, 2 | Decision 5 (`play` by name, outcomes, `pitch` and `from` only where taken) and Decision 13 (definitions as data, refused rows) |
-| TR-sound-002 | rules 3, 4, formula 1 | Decision 3: groups as gains on each voice, not buses; Decision 9's `slider_gain` per group and Master |
-| TR-sound-003 | rules 5, 18 | Decision 8: shares, reserve, comparison, Critical never refused, displaced to the fade spare |
+| TR-sound-002 | rules 3, 4, formula 1 | Decision 3: groups as gains on each voice (the registry's "as buses" is asked to be reworded; the GDD does not ask for buses) |
+| TR-sound-003 | rules 5, 18 | Decisions 5 and 8: shares, reserve, comparison over live and pending starts, fade spare |
 | TR-sound-004 | rules 6, 7 | Decision 6: per-voice clock, fade then `stream_paused`, place kept (Q2), rule 7 refusals |
 | TR-sound-005 | rule 8 | Decision 7: `pitch_scale` x world speed for `follows_world_speed` only; pause at speed 0 |
-| TR-sound-006 | rule 9 | Decision 9: `held_music_db` on Stopped levels outside `no_world_modes`, via the mode mirror |
+| TR-sound-006 | rule 9 | Decision 9: `held_music_db` on Stopped levels outside `no_world_modes`, from `TopState.base_mode_id` |
 | TR-sound-007 | rules 10, 11, 13, formulas 2 to 4 | Decisions 9 and 14: our formulas, lean on the panner, `ListenerView` |
-| TR-sound-008 | rule 12 | Decision 10: one `WorldQuery.ray` call, at most 8 a frame; **partly**: the mask is ADR-0010's ask |
+| TR-sound-008 | rule 12 | Decision 10: a ray at every start, at most 8 rechecks a frame; **partly**: the mask is ADR-0010's ask |
 | TR-sound-009 | rule 14 | Decision 11: one Room bus, straight-line change, tail dropped on Stopped (Q6) |
 | TR-sound-010 | rule 15 | Decision 8: `sound.takes` presentation stream; `FixedChance` in tests |
 | TR-sound-011 | rules 16, 17 | Decisions 5 and 8: `min_gap` on the sound's clock, oldest replaced, one Voices line per `source_key` |
@@ -728,8 +773,8 @@ Decision 2).
 | TR-sound-013 | rules 20 to 22 | Decision 13's load reports (rules 20, 21), Decision 5's announcement, Decision 8 (no wait on an end) |
 | TR-sound-014 | rule 23 | Decisions 9 and 12: Mono by pans 0 and StereoEnhance (Q7); focus fade; output states |
 | TR-sound-015 | rule 24 | Decision 12: `AudioEffectHardLimiter` at `output_ceiling` on the whole mix (Q10) |
-| TR-sound-016 | rule 25 | Decision 13's pipeline rules and the shipped-data test (Validation 10) |
-| TR-sound-017 | rule 26 | Decision 14: `area_left` ends world and stage voices; owners stop their loops |
+| TR-sound-016 | rule 25 | Decision 13's pipeline rules and the shipped-data test (Validation 12) |
+| TR-sound-017 | rule 26 | Decision 14: `area_left` ends world and stage voices (inaudible behind Loading), clears per-place tables; owners stop their loops |
 | TR-sound-019 | Open Questions (levels readable, no device) | Decisions 4 and 16: `levels()`, the recording device, Dummy-driver tests, engine state read back |
 | TR-feedback-007 | combat-presentation-and-feedback.md rule 11, formula 1 | Decisions 5 and 7: `from`, `stop` within `steal_fade`, start in the frame, pitch x world speed for the four wind-up names; formula 1 itself is Combat presentation's |
 | TR-feedback-011 | rules 30, 31, 39, 41, formulas 5, 7 | Decisions 5, 8, 9: Placed and Slot placement, `pitch` for rank, rule 17 per `source_key`; which sound and how many cry is 31's |
@@ -742,11 +787,10 @@ Decision 2).
 | Mixer, 32 voices bus + panner | 2.5% of one core (64: 4.3%) | MEASURED, spike, container CPU |
 | `play()` and all updates, 32 voices | under 0.1 ms a frame | MEASURED, spike |
 | `pitch_scale` or `stream_paused` on 38 players | 7.2 / 7.3 µs | MEASURED, Q5 |
-| 8 wall rays | about 12 µs | MEASURED per ray (§ 17), multiplied |
+| Wall rays: 8 rechecks; worst 32 starts | about 12 µs; under 0.08 ms | MEASURED per ray (Decision 10's spikes), multiplied |
 | Bus lookups by name, about 100 a frame | about 4 µs | MEASURED per call (Q9), multiplied |
-| Idle pool, 47 buses | not distinguishable from none | MEASURED, Q9 (10 ms resolution) |
+| Idle pool, 47 buses | not distinguishable from none on Dummy | MEASURED, Q9 (10 ms resolution); real driver Validation 26 |
 | Sound's own GDScript (formulas, budget, room) for 44 voices | 0.1 to 0.2 ms | GUESSED; AC-35a measures it on the reference machine |
-| Building the pool | about 0.25 ms once | MEASURED, Q9 |
 | Loading takes at Boot (142 definitions, small WAVs) | not measured | the first story measures it |
 
 Total guessed under the 0.5 ms proposal. Memory: every take is held from Boot; the GDD's open
@@ -767,77 +811,91 @@ Unit tests (runner, `tests/unit/sound/`, `RecordingVoiceOutput`):
 2. `play`'s outcomes in Decision 5's order, with log counts (AC-01, 02, 10, 18a, 19, 20).
 3. Rule 18: shares, reserve, comparison, Critical over the oldest Critical, the fade spare and its
    overflow halt (AC-05, 06, 06a); live voices never above the output's count (AC-35).
-4. Holds: gain falls over `hold_fade`, then one `set_paused(true)`; resume reverses; a two-frame
-   menu dips and returns; a fading voice finishes (AC-07, 08, 30).
+4. Holds: gain falls over `hold_fade`, then one `set_paused(true)`; resume reverses, from mid-fade
+   too; a fading voice finishes (AC-07, 08, 30). Hold and standstill together: unpaused only when
+   both end. Room bus gain = hold x focus.
 5. `follows_world_speed`: pitch = request x spread x speed; at speed 0 one pause, place still;
-   stage and interface voices untouched (AC-11).
+   stage and interface voices untouched (AC-11). A loop's place wraps at its loop points.
 6. A single sound Ends when its reckoned place reaches its length, at pitch 0.5, 1 and 2.
-7. Rule 9 through the mirror for every `ModeChange` kind, a Notice over Loading included.
-8. Walls: at most `wall_rays_max` a frame, starts first, each Placed sound at most once per
-   `recheck_time`, none for sleeping loops (AC-16's logic, AC-35).
+7. Rule 9 driven by `TopState`s: the cut on Stopped levels whose `base_mode_id` is outside
+   `no_world_modes`, none inside; an empty `base_mode_id` counts as a no-world mode.
+8. Same frame: 12 requests with 3 voices free rank against pending starts with unblocked loudness;
+   a pending single displaced in its frame is ENDED, a loop SLEEPING, and neither takes a voice or
+   a `start` call; `stop` on a pending start ends it with no call.
+9. Walls: every Placed start gets a ray in its step, 32 at once included; rechecks at most
+   `wall_rays_max` a frame, each sound at most once per `recheck_time`, none for sleeping loops;
+   a backlog stays inside the staleness bound (AC-16's logic, AC-35).
+10. `area_left`: world and stage voices end, interface ones play on; a second loop for an old
+    `source_key` after the visit gets a new handle; `min_gap` and `max_instances` are reset.
 
 Integration tests (runner, `tests/integration/sound/`, the Dummy driver):
 
-9. The pool: names with the test's prefix, sends and effects as Decision 2; `bus_count` unchanged
-   after `teardown()`; no `default_bus_layout.tres` in the project.
-10. Shipped data: every take exists and loads; Party, Slot and Placed takes mono; Ambience, Effects
-    and Voices takes at most `period_rate`.
-11. After a step, the panner's `pan`, `get_bus_send`, `volume_linear`, `pitch_scale` and
-    `stream_paused` match `levels()` for every voice; after `hold_fade`, `stream_paused` is true.
-12. Room: straight-line values over `room_change_time`; Open air all Dry; on Stopped a new reverb
-    instance and interface-clock Voices on Dry (AC-17). Mono: pans 0 and StereoEnhance on next frame.
-13. AC-24: the combat room's automated run ends the same with the engine output and with a
-    recording output that reports no device. AC-29: a hit's sound is started in the hit's frame.
+11. The pool: names with the test's prefix, sends and effects as Decision 2; `bus_count` unchanged
+    after `teardown()`; `_init` faults when a bus with the prefix exists; no
+    `default_bus_layout.tres`; every player's `bus` reads back as set.
+12. Shipped data: every take exists and loads; Party, Slot and Placed takes mono; Ambience, Effects
+    and Voices takes at most `period_rate`; every name matches the dotted pattern.
+13. After a step, pan, send, `volume_linear`, `pitch_scale` and `stream_paused` match `levels()`;
+    room values in a straight line; on Stopped a new reverb instance and interface Voices on Dry
+    (AC-17); Mono gives pans 0 and StereoEnhance on.
+14. AC-24: the combat room's run ends the same with the engine output and with a recording output
+    that reports no device. AC-29: a hit's sound is started in the hit's frame.
 
-Heard levels (capture rig, movie mode under Xvfb, by hand): 14. AC-26, 32 voices at +6 dB never
-pass `output_ceiling`; 15. a hold's fade has no step above 0.002 at a constant 0.5; 16. a Stopped
+Heard levels (capture rig, movie mode under Xvfb, by hand): 15. AC-26, 32 voices at +6 dB never
+pass `output_ceiling`; 16. a hold's fade has no step above 0.002 at a constant 0.5; 17. a Stopped
 room's tail is gone within `hold_fade` and does not return.
 
-Real machine, a person listening (results written in `production/qa/`):
+Real machine, a person listening, results in `production/qa/`. The owner's machine runs Windows,
+and ADR-0013's reference class is a Windows 10/11 laptop: each item runs there. macOS and Linux are
+not targeted yet and stay unmeasured.
 
-17. **Lean steps.** A placed loop (a tone, then noise) 5 m to the side; turn at full speed left and
-    right for 30 s, on headphones then speakers. Any zipper noise: Risk 1's fallback.
-18. **Clicks.** Pause menu open and shut ten times over a loop and a wind-up; a displaced sound; one
-    short sound 20 times quickly.
-19. **Rooms.** Each test sound in Stone hall, Wood, Cave, Small room, Open air; set overrides in
+18. **Lean steps.** A placed loop (a tone, then noise) 5 m to the side; turn at full speed for 30 s,
+    headphones then speakers. Any zipper noise: Risk 1's fallback.
+19. **Clicks.** Pause menu open and shut ten times over a loop and a wind-up; a displaced sound;
+    one short sound 20 times quickly.
+20. **Rooms.** Each test sound in Stone hall, Wood, Cave, Small room, Open air; set overrides in
     `sound_rooms.json` until each sounds right.
-20. **Limiter.** The AC-26 scene: pumping or distortion?
-21. **Slowed moments.** A tell in each of the three: the crest lands on the release; nothing else
-    bends.
-22. **Devices.** Start with none; plug one in; unplug in play; change the system default (AC-25).
-23. **Latency (AC-29a), this record's method.** On the reference machine at 60 fps, a harness in
-    `tools/sound/` asks for a click and flashes the screen white in one frame, 50 times; a camera at
-    240 frames a second or more by the speaker; count frames from flash to waveform. Cross-check
-    with `get_output_latency()` plus `get_time_to_next_mix()` logged at each request (0 on Dummy).
-24. **Mute in background and Mono**, by ear.
+21. **Limiter.** The AC-26 scene: pumping or distortion?
+22. **Slowed moments.** A tell in each of the three: the crest lands on the release.
+23. **Devices.** Start with none, then plug one in during play (rule 23: returns without a
+    restart; Godot may stay on Dummy); unplug in play; change the system default. Log
+    `get_driver_name()` and `has_device()` at each step (AC-25).
+24. **Latency (AC-29a), this record's method.** At 60 fps, a harness in `tools/sound/` asks for a
+    click and flashes the screen white in one frame, 50 times; a camera at 240 frames a second or
+    more by the speaker; count frames from flash to waveform. Cross-check with
+    `get_output_latency()` plus `get_time_to_next_mix()` logged at each request.
+25. **Mute in background and Mono**, by ear.
+26. **Idle pool.** CPU of 47 idle buses against none, on the real driver, with a profiler finer
+    than 10 ms.
 
 ## Related
 
-- Architecture § 4.3, § 6.5, § 6.9, § 11.3, § 13.2, § 13.4, § 17, § 18, § 19 rows 9, 20, 24, 25.
-- ADR-0004 (clocks, F6 order, focus in F2), ADR-0005 (injection, streams, teardown, stage 10),
-  ADR-0006 (wiring, handlers, `sound_requested`), ADR-0007 (data forms), ADR-0001 (`RoomInfo.sound`,
-  ground kinds), ADR-0008 (`area_left`, places behind Loading), ADR-0009 (`focus_lost`,
-  `focus_regained`), ADR-0010 (the walls ray, not written).
+- Architecture § 4.3, § 6.5, § 6.9, § 11.3, § 13.2 to 13.5, § 17, § 19 rows 9, 24, 25.
+- ADR-0001 (`RoomInfo.sound`), ADR-0002 (`room_at`), and the records in Depends On.
 - GDDs: `sound-playback-and-mix.md`; `combat-presentation-and-feedback.md` rules 11, 12, 30, 31,
-  39, 41, 46, formulas 1, 5, 7; `game-flow.md` rules 6, 7, 9, 17; `accessibility-requirements.md`.
-- `prototypes/sound-voice-spike/README.md`.
+  39, 41, 46; `game-flow.md` rules 6, 7, 9; `accessibility-requirements.md`.
+- `prototypes/sound-voice-spike/README.md` and `REPORT.md`; `prototypes/adr-probes/adr-0012/`.
 
 ### Asks of other documents
 
-| Of | Ask |
-|---|---|
-| ADR-0010 | The collision mask for sound walls; one ray under 5 µs on the reference machine; no hit at a ray's own start (Decision 10) |
-| ADR-0006 | Catalogue: add Sound R to `InputActions.focus_lost`, `focus_regained` and `WorldStructure.area_left`; drop Sound from `level_changed`; `sound_requested(announced: SoundAnnouncement)` as its signature |
-| ADR-0007 | A field kind for dotted names (rule 32's key form, no text check), usable as a key and a `ref` target |
-| ADR-0004 (optional) | `base_mode_id` on `TopState`, to retire Sound's mode mirror |
-| ADR-0005 | Stage 10 builds `VoiceBusPool`, `EngineVoiceOutput`, `ResTakeLoader`, the `ListenerView` adapter, then `Sound.setup` and `add_child`; `Services` gains `voice_output` |
-| ADR-0008 / system 3 | The room sound id of the room at a point, for App's `ListenerView` adapter |
-| ADR-0015 | Settings calls `Sound.set_options` with the seven options at start and on each change |
-| Architecture | § 4.3: limiter on `<prefix>out`, not Master; groups not buses. § 13.4: Sound's `setup` as here, `levels(out)`, `place` on `SoundRequests`. § 13.5: add `SoundAnnouncement`, `VoiceOutput`, `ListenerView`, `TakeLoader`. § 19 row 9: closed by Decision 6 (MEASURED) |
-| Sound GDD | Rule 3 / Tuning Knobs: `music_voices` until system 37 states its need. § 19 row 25: is `keep_level_across_lean` wanted. AC-29a: the method of Validation 23. Rule 23: device hot-plug behaviour is not measured |
-| Combat presentation GDD | Footfalls named by ground kind (`footfall(ground_kind)`), from ADR-0010's list |
-| System 37 (later) | Music's structure, cue changes and voice need; a later record decides them |
+| Of | Ask | Status; fallback if refused |
+|---|---|---|
+| ADR-0004 | `TopState.base_mode_id`; the callers sentence of Decision 2 | Met (`8667468`, `0d426b9`) |
+| ADR-0005 | Stage 10 builds `VoiceBusPool`, `EngineVoiceOutput`, `ResTakeLoader`, App's `ListenerView` adapter, then `Sound.setup` and `add_child`; stage 11 wires `top_changed`; the three narrow bases. The output is handed only to Sound (no `Services` field; App adds it to `built` for teardown) | Met (`a1bc5bc`) |
+| ADR-0006 | Sound records `top_changed`, `focus_lost`, `focus_regained`, `area_left`; Sound dropped from `level_changed` and `mode_changed`; `sound_requested(announced: SoundAnnouncement)` | Asked; being amended. Fallback: Decision 15's read view |
+| ADR-0007 | Key kind `dotted_key` (Decision 13) | Asked; being amended. Fallback: Sound's own pattern check |
+| ADR-0008 | `RoomSounds.room_sound_at(point)` via `LoadedPlace.room_sound_view()`; `area_left` (Decision 8) | Met (`cbf9694`) |
+| ADR-0009 | None: `focus_lost`, `focus_regained` are in ADR-0006's Input list | |
+| ADR-0010 | The mask for sound walls; one ray under 5 µs on the reference machine; no hit at a ray's own start | Being written. Fallback: `through_walls` on more definitions (Risk 8) |
+| ADR-0011 | None: the kit's `f2_input` cues are its Decision 6 | |
+| ADR-0015 | Settings calls `Sound.set_options` with the seven options at start and on each change | Later record |
+| Architecture | § 4: the kit's `f2_input` step as a caller. § 4.3 and its Boot line: Decision 2's two departures. § 13.4: `setup`, `levels(out)`, `place`. § 13.5: the new types. § 19 row 9: closed (MEASURED) | Coordinator |
+| TR registry | TR-sound-002: "groups as per-voice gains", not "as buses" | Coordinator |
+| Sound GDD | Tuning Knobs: `music_voices` as Sound's placeholder until system 37 states its need. § 19 row 25: `keep_level_across_lean`. AC-29a: Validation 24's method | GDD owner |
 
 ## Review record
 
 Written 2026-12-12; not yet reviewed.
+
+Technical director, 2026-12-13: CONCERNS (B1 to B6, A1 to A13). Revised the same day; all
+nineteen addressed. Confirming look pending.

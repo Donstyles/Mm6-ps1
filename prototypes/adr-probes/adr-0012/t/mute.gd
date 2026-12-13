@@ -1,0 +1,57 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+extends Node
+const R = preload("res://lib_rig.gd")
+var rig
+func _ready() -> void:
+	AudioServer.add_bus()
+	var b := AudioServer.bus_count - 1
+	AudioServer.set_bus_name(b, "B")
+	rig = R.new()
+	add_child(rig)
+	rig.capture_on(0)
+	var p := AudioStreamPlayer.new()
+	p.bus = &"B"
+	p.stream = R.dc(0.5, 48000)
+	add_child(p)
+	p.play()
+	await rig.step(6)
+	rig.reset()
+	AudioServer.set_bus_mute(b, true)
+	await rig.step(3)
+	var tr := R.transition(R.chan(rig.rec, false), 0.5, 0.0)
+	print("MUTE n=", rig.rec.size(), " ramp=", tr.ramp_samples, " max_step=", tr.max_step, " first=", tr.first_change, " end=", rig.rec[rig.rec.size()-1].x if rig.rec.size() > 0 else -1.0)
+	rig.reset()
+	AudioServer.set_bus_mute(b, false)
+	await rig.step(3)
+	tr = R.transition(R.chan(rig.rec, false), 0.0, 0.5)
+	print("UNMUTE ramp=", tr.ramp_samples, " max_step=", tr.max_step)
+	rig.reset()
+	AudioServer.set_bus_volume_linear(b, 0.0)
+	await rig.step(3)
+	tr = R.transition(R.chan(rig.rec, false), 0.5, 0.0)
+	print("BUSVOL0 n=", rig.rec.size(), " ramp=", tr.ramp_samples, " max_step=", tr.max_step, " first=", tr.first_change, " end=", rig.rec[rig.rec.size()-1].x)
+	AudioServer.set_bus_volume_linear(b, 1.0)
+	# Master stereo enhance pan_pullout 0 as mono
+	await rig.step(3)
+	p.stop()
+	var se := AudioEffectStereoEnhance.new()
+	se.pan_pullout = 0.0
+	AudioServer.add_bus_effect(0, se, 0)
+	var pan := AudioEffectPanner.new()
+	pan.pan = 1.0
+	AudioServer.add_bus_effect(b, pan)
+	var q := AudioStreamPlayer.new()
+	q.bus = &"B"
+	q.stream = R.dc(0.5, 48000)
+	add_child(q)
+	q.play()
+	await rig.step(4)
+	rig.reset()
+	await rig.step(3)
+	print("MONO via StereoEnhance(pan_pullout 0), voice panned +1: L=", rig.rec[rig.rec.size()-1].x, " R=", rig.rec[rig.rec.size()-1].y)
+	AudioServer.set_bus_effect_enabled(0, 0, false)
+	await rig.step(3)
+	rig.reset()
+	await rig.step(2)
+	print("STEREO (enhance off): L=", rig.rec[rig.rec.size()-1].x, " R=", rig.rec[rig.rec.size()-1].y)
+	get_tree().quit()
