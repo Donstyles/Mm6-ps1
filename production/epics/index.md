@@ -25,7 +25,7 @@ Rows are in build order: the foundation first, then the walk (Milestone 2), the 
 | [HUD](hud/EPIC.md) | Presentation | 30 HUD | hud.md | Not yet created | Ready | 2 |
 | [Measuring and the benchmark](measuring-and-budgets/EPIC.md) | Foundation | none of its own (Platform) | adr-0013-performance-budgets-and-the-reference-machine.md | Not yet created | Ready (parts Blocked: ADR-0002, ADR-0003, ADR-0014) | 2 |
 | [Hero actions](hero-actions/EPIC.md) | Feature | 8 Hero actions | hero-actions.md | Not yet created | Ready | 3 |
-| [Hits, damage and defence](hits/EPIC.md) | Feature | 9 Hits, damage and defence | hits-damage-and-defence.md | Not yet created | Ready | 3 |
+| [Hits, damage and defence](hits/EPIC.md) | Feature | 9 Hits, damage and defence | hits-damage-and-defence.md | 36 stories | Ready (007 on waits for world-queries' MoverRegistry) | 3 |
 | [Conditions](conditions/EPIC.md) | Feature | 10 Conditions | conditions.md | Not yet created | Ready (parts Blocked: ADR-0003) | 3 |
 | [Creature behaviour](creature-behaviour/EPIC.md) | Feature | 12 Creature behaviour | creature-behaviour.md | Not yet created | Ready (parts Blocked: ADR-0001, ADR-0014) | 3 |
 | [Creature roster and threat reading](creature-roster/EPIC.md) | Feature | 13 Creature roster and threat reading | creature-roster-and-threat-reading.md | Not yet created | Ready (parts Blocked: ADR-0001, ADR-0014) | 3 |
