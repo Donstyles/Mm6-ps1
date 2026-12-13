@@ -1,10 +1,10 @@
-Story 018 stills. Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-13T18:05:49.
+Story 018 stills. Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-13T18:16:58.
 Every view is drawn by the renderer on the named background near black (0.04, 0.05, 0.05); figure-sized casters (1.8 m, unshaded grey-green so the dark side takes no black) and a plain lift-sized box (no skirt). Enlarged with nearest filtering.
 Measured side-on (sun 45 degrees down, travelling across the view), 10 to 90 percent of the shadow's far end: look C alone 20.2 cm at 5 m and 20.5 cm at 15 m; look C plus the skirt 22.1 cm and 26.8 cm.
 patch_in_shade / shade_no_patch: a figure in shade (s 0) from the party's view, with and without the patch.
 patch_in_shade_under_torch / shade_under_torch_no_patch: the same under the party's torch (to the left of the eye); the patch stays centred at the feet.
 skirt_in_sun_5m / 15m and no_skirt_in_sun_*: a figure (skirt) left of a plain box (none), side-on, the skirt on and off.
-skirt_sun_behind: the sun behind the figures.
+skirt_sun_behind: the sun behind the figures, its light travelling toward the party so the shadows fall toward the eye; the skirt's centre and axis lie along that line.
 figures_listed_switches_on / both_off: two figures listed, the switches on, then patch_on and skirt_on 0 in the include (both-off matches the no-figure picture to 0 in 255, measured).
 handover_ramp_sun_to_shade: four figures across an s ramp from sun (left) to shade (right).
-combined_edge_5m / 15m: crops of the shadow's far end, look C plus skirt, enlarged 6 times.
+combined_edge_5m / 15m: crops of the shadow's far end, look C plus skirt, enlarged 6 times; combined_edge_5m_no_skirt / 15m_no_skirt: the same crops, look C alone.

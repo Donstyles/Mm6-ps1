@@ -19,7 +19,7 @@
 ##     side grows monotonically as s falls and follows its formula.
 ##  6. The skirt: the darkened area is wider than with the skirt off, the darkest point is unchanged
 ##     within 0.02, the combined edge (look C plus skirt, 10 to 90 percent) at 5 m and 15 m is within
-##     the band 22 to 27 cm and one monotonic ramp; with no skirt written the edge is look C's alone.
+##     the band 21 to 28 cm and one monotonic ramp; with no skirt written the edge is look C's alone.
 ##  7. Both switches off (in the knobs, and in the include through the globals): the picture matches
 ##     the no-figure picture to 0 in 255, with a patch and a skirt written.
 extends SceneTree
@@ -228,10 +228,13 @@ func _patch(feet: Vector3, facing: Vector2 = Vector2(0.0, 1.0)) -> FeetPatch:
 	return patch
 
 
-func _skirt(feet: Vector3, centre: float = SKIRT_CENTRE, along: float = SKIRT_ALONG, across: float = SKIRT_ACROSS) -> FeetSkirt:
+# A skirt whose centre sits `centre` metres from the feet along `falls`, the ground direction (world x, z)
+# the shadow falls in, with its long axis along that same line: never set apart from the shadow.
+func _skirt(feet: Vector3, centre: float = SKIRT_CENTRE, along: float = SKIRT_ALONG, across: float = SKIRT_ACROSS,
+		falls: Vector2 = Vector2(1.0, 0.0)) -> FeetSkirt:
 	var skirt: FeetSkirt = FeetSkirt.new()
-	skirt.centre = feet + Vector3(centre, 0.0, 0.0)
-	skirt.axis = Vector2(1.0, 0.0)
+	skirt.centre = feet + Vector3(falls.x, 0.0, falls.y) * centre
+	skirt.axis = falls
 	skirt.half_along = along
 	skirt.half_across = across
 	skirt.strength = SKIRT_STRENGTH
@@ -683,14 +686,17 @@ func _make_stills() -> void:
 		_clear()
 		_save(await _grab(side["viewport"]), "no_skirt_in_sun_%s" % pair[1], 2)
 		(side["viewport"] as SubViewport).free()
-	# 4. Sun behind the figures (the shadow falls toward the party).
+	# 4. Sun behind the figures: the light travels along +z, toward the party, so the shadows fall toward
+	# the eye. At 35 degrees down a 1.8 m figure's shadow is about 2.6 m long, so the skirt's centre and
+	# half along are the side-on stand-ins scaled by 1 / tan(35) against 1 / tan(45), along +z.
 	var behind: Dictionary = _scene(Vector2i(480, 270), 40.0, Vector3(0.0, 1.6, 0.0), Vector3(0.0, 0.7, -6.0))
 	_ground(behind["viewport"], [[-30.0, 30.0, 5.0, -40.0, 1.0]])
 	_caster(behind["viewport"], Vector3(-1.0, 0.0, -6.0), "figure")
 	_caster(behind["viewport"], Vector3(1.5, 0.0, -6.0), "plain")
-	_sun(behind["viewport"], 90.0, -35.0)
-	var behind_skirt: FeetSkirt = _skirt(Vector3(-1.0, 0.0, -6.0), 1.0)
-	behind_skirt.axis = Vector2(0.0, 1.0)
+	_sun(behind["viewport"], -90.0, -35.0)
+	var stretch: float = 1.0 / tan(deg_to_rad(35.0))
+	var behind_skirt: FeetSkirt = _skirt(Vector3(-1.0, 0.0, -6.0), SKIRT_CENTRE * stretch, SKIRT_ALONG * stretch,
+			SKIRT_ACROSS, Vector2(0.0, 1.0))
 	var skirt_list: Array[FeetSkirt] = [behind_skirt]
 	_write([], skirt_list)
 	_save(await _grab(behind["viewport"]), "skirt_sun_behind", 2)
@@ -724,13 +730,19 @@ func _make_stills() -> void:
 	_write_skirts(true)
 	var edge_image: Image = await _grab(edge_scene["viewport"])
 	var camera: Camera3D = edge_scene["camera"]
+	var crops: Array[Rect2i] = []
 	for i: int in MOVERS.size():
 		var tip: Vector2 = camera.unproject_position(Vector3(MOVERS[i].y + 1.5, 0.0, -MOVERS[i].x))
-		var crop: Image = edge_image.get_region(Rect2i(clampi(int(tip.x) - 120, 0, 840), clampi(int(tip.y) - 40, 0, 460), 120, 80))
-		_save(crop, "combined_edge_%dm" % int(MOVERS[i].x), 6)
+		crops.append(Rect2i(clampi(int(tip.x) - 120, 0, 840), clampi(int(tip.y) - 40, 0, 460), 120, 80))
+		_save(edge_image.get_region(crops[i]), "combined_edge_%dm" % int(MOVERS[i].x), 6)
 	var measured: Array[Dictionary] = []
 	for i: int in MOVERS.size():
 		measured.append(_profile(edge_image, camera, i))
+	# The same crops with the skirt off, so the widening can be compared by eye.
+	_write_skirts(false)
+	var no_skirt_image: Image = await _grab(edge_scene["viewport"])
+	for i: int in MOVERS.size():
+		_save(no_skirt_image.get_region(crops[i]), "combined_edge_%dm_no_skirt" % int(MOVERS[i].x), 6)
 	var plain_scene: Dictionary = _side_scene("cast")
 	_write_skirts(false)
 	var plain_image: Image = await _grab(plain_scene["viewport"])
@@ -744,4 +756,4 @@ func _make_stills() -> void:
 
 
 func _stills_list() -> String:
-	return "patch_in_shade / shade_no_patch: a figure in shade (s 0) from the party's view, with and without the patch.\npatch_in_shade_under_torch / shade_under_torch_no_patch: the same under the party's torch (to the left of the eye); the patch stays centred at the feet.\nskirt_in_sun_5m / 15m and no_skirt_in_sun_*: a figure (skirt) left of a plain box (none), side-on, the skirt on and off.\nskirt_sun_behind: the sun behind the figures.\nfigures_listed_switches_on / both_off: two figures listed, the switches on, then patch_on and skirt_on 0 in the include (both-off matches the no-figure picture to 0 in 255, measured).\nhandover_ramp_sun_to_shade: four figures across an s ramp from sun (left) to shade (right).\ncombined_edge_5m / 15m: crops of the shadow's far end, look C plus skirt, enlarged 6 times.\n"
+	return "patch_in_shade / shade_no_patch: a figure in shade (s 0) from the party's view, with and without the patch.\npatch_in_shade_under_torch / shade_under_torch_no_patch: the same under the party's torch (to the left of the eye); the patch stays centred at the feet.\nskirt_in_sun_5m / 15m and no_skirt_in_sun_*: a figure (skirt) left of a plain box (none), side-on, the skirt on and off.\nskirt_sun_behind: the sun behind the figures, its light travelling toward the party so the shadows fall toward the eye; the skirt's centre and axis lie along that line.\nfigures_listed_switches_on / both_off: two figures listed, the switches on, then patch_on and skirt_on 0 in the include (both-off matches the no-figure picture to 0 in 255, measured).\nhandover_ramp_sun_to_shade: four figures across an s ramp from sun (left) to shade (right).\ncombined_edge_5m / 15m: crops of the shadow's far end, look C plus skirt, enlarged 6 times; combined_edge_5m_no_skirt / 15m_no_skirt: the same crops, look C alone.\n"

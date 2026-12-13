@@ -1,7 +1,7 @@
 # Story 018: In shade a figure keeps a soft patch at its feet, in sun a skirt widens its shadow's rim, both read from `mover_feet` and both readable as nothing when switched off
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: In Review
+> **Status**: Complete
 > **Layer**: Foundation (`src/render/shaders/`)
 > **Type**: Visual/Feel
 > **Estimate**: M
@@ -110,3 +110,4 @@ Lead ruling needed:
 5. **The torch still's near-white pool**, and a 0.5 m body hiding its own patch, are left to the art-director.
 6. **Not test-first.** The seen-failing lines come from stubbing `ground_feet` to zero, and six deliberate breaks were each caught. That proves the suite bites, so it is accepted for this story. The next render builder writes the test first.
 7. **Status stays In Review** until the art-director signs off `evidence.md`.
+8. **Complete (2026-12-14).** The art-director did not sign off round 1: the sun-behind still drew a skirt apart from its shadow. The lead fixed the test's `_skirt` helper so the centre and axis lie along the line the shadow falls (`falls`), retook that still with the light travelling toward the party, and added the two no-skirt edge crops. Round 2 is SIGNED OFF in `evidence.md`. Owed onward, none blocking: ADR-0014 states how the skirt's length follows the sun's height, checks a low sun of 15 to 20 degrees, and measures the edge with the sun behind; the real skirt rows take their direction from the sun; story 019 judges the patch on a floor at the shadow tone; the mixed scene's seam mark is fixed and its no-figure picture kept.
