@@ -1,7 +1,9 @@
 ## Light layers for rooms (ADR-0002 Decision 12, which owns the sharing rule; ADR-0001 Decision 12;
 ## story 009 ruling 1: R + S). With R `room_light_reach_max` and S `room_box_slack`, rooms X and Z
-## are **too near** unless all three hold: (i) d(X, Z) >= R + S; (ii) for every opening o of X into
-## a room P, d(P, Z) >= R + S or d(o, Z) >= 2R + S; (iii) the same with X and Z swapped. Distances
+## are **too near** unless all three hold: (i) d(X, Z) >= R + S; (ii) for every opening o of X,
+## d(o, Z) >= 2R + S, or every room W with d(W, o) <= R has d(W, Z) >= R + S (the ADR-0002
+## amendment of 2026-12-14: a light's mask follows a chain of openings, so a light in any room W
+## within R of o can carry X's layer; story 009b); (iii) the same with X and Z swapped. Distances
 ## are least straight-line distances between plain boxes and opening rectangles, through walls,
 ## every door counted open; no room is special by name.
 ##
@@ -155,17 +157,26 @@ static func _axis_aligned(axis: Vector3) -> bool:
 	return big <= 1
 
 
-# (ii) for X = `x` against Z = `z`: every opening of x into P has d(P, Z) >= R + S or d(o, Z) >= 2R + S.
+# (ii) for X = `x` against Z = `z`: every opening o of x has d(o, Z) >= 2R + S, or every room W with
+# d(W, o) <= R has d(W, Z) >= R + S.
 static func _clear(x: int, z: int, openings: Array[OpeningInfo], between: Array[PackedFloat64Array],
 		from_opening: Array[PackedFloat64Array], reach: float, slack: float) -> bool:
 	for k: int in openings.size():
 		var o: OpeningInfo = openings[k]
-		var other: int = o.room_b if o.room_a == x else (o.room_a if o.room_b == x else -1)
-		if other < 0:
+		if o.room_a != x and o.room_b != x:
 			continue
-		if between[other][z] >= reach + slack:
+		if _escape(k, z, between, from_opening, reach, slack):
 			continue
 		if from_opening[k][z] < 2.0 * reach + slack:
+			return false
+	return true
+
+
+# True when every room W within `reach` of opening `k` is at least R + S from room `z`.
+static func _escape(k: int, z: int, between: Array[PackedFloat64Array],
+		from_opening: Array[PackedFloat64Array], reach: float, slack: float) -> bool:
+	for w: int in between.size():
+		if from_opening[k][w] <= reach and between[w][z] < reach + slack:
 			return false
 	return true
 

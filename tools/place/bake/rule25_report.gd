@@ -1,0 +1,427 @@
+## Rule 25, reported (ADR-0001 Decision 15; party-movement-and-camera.md rule 25 and AC-27; place
+## pipeline story 013). A warning to whoever lays out the place, never a failure and never written
+## to the cells, except the arrival check, which fails the bake.
+##
+## **The rule-25 mesh.** For each cell, one mesh with `agent_radius` 0.5 m (half the 1.0 m passage),
+## `agent_height` 2.0 m, `agent_max_climb` 0.375 m (`step_height` 0.4 m rounded down to the 0.125
+## step) and `agent_max_slope` 40 degrees, by `PlaceNavBake`'s border rule.
+##
+## **What it lists** (story 013 rulings 3 to 5):
+## - **Passages under 1.0 by 2.0 m.** Walkable ground (collision triangles with normal y at least
+##   cos 40 degrees) is sampled on a `SAMPLE_STEP` grid. A sample must be on the floor mesh (the
+##   smallest body: radius one `cell_size`, height `FLOOR_HEIGHT`, so floor under a solid is left
+##   out), on a part of it joined by shared edges to floor the rule-25 mesh covers (so floor sealed
+##   inside a solid, which the engine meshes, is left out), not under an up-facing collision
+##   triangle (the inside of a solid), and off the rule-25 mesh. A
+##   sample off it whose ceiling is under 2.0 m, or whose width (the least, over four horizontal
+##   axes and three heights, of the distances to collision either way) is under 1.0 m, is part of a
+##   passage. A sample with collision within `COVERED` above it is under something and passed.
+##   Touching samples make one passage, listed once with its narrowest width and lowest ceiling.
+## - **Risers over 0.4 m.** At the middle of the top edge of each steep collision face (normal y
+##   under 0.5), ground is sought just either side within 2.0 m below; walkable ground on both
+##   sides, one at the edge's height, with a drop over `step_height` and under 2.0 m, is a riser.
+##   One line a builder call and drop.
+## - **Slopes over 40 degrees.** Collision faces walkable by Decision 6 (normal y above 0.5) and
+##   steeper than 40 degrees. One line a builder call.
+## - **Arrivals** (`check_arrivals`, fails the bake): an arrival whose ground below is a part, or
+##   no chunk at all, or a refused ground kind (those with `cannot_stand` or `wade`), or that has
+##   no room for a 0.4 by 1.8 m cylinder standing `LIFT` above its ground.
+##
+## Example: `var r := PlaceRule25Report.new(nav); r.run(triangles, collision, cells, 64.0, space)`.
+class_name PlaceRule25Report
+extends RefCounted
+
+## The rule-25 body (rule 25: passages 1.0 by 2.0 m; `step_height` 0.4 m; `max_slope` 40 degrees).
+const RADIUS: float = 0.5
+const HEIGHT: float = 2.0
+const CLIMB: float = 0.375
+const SLOPE: float = 40.0
+const PASSAGE_WIDTH: float = 1.0
+const PASSAGE_HEIGHT: float = 2.0
+const STEP_HEIGHT: float = 0.4
+## Decision 6's walkable ground: normal y above this.
+const WALKABLE_Y: float = 0.5
+## The floor mesh's height: the smallest roster body (0.3 m) rounded up to the 0.125 step.
+const FLOOR_HEIGHT: float = 0.375
+## The ground sample spacing, in metres.
+const SAMPLE_STEP: float = 0.25
+## A sample with collision this near above it is covered, not a passage.
+const COVERED: float = 0.3
+## The heights above the ground at which a passage's width is measured.
+const WIDTH_HEIGHTS: Array[float] = [0.45, 1.0, 1.75]
+## How far a riser's ground is sought beside its top edge.
+const RISER_SIDE: float = 0.05
+## How near a riser's upper ground must be to its top edge's height.
+const RISER_TOP: float = 0.05
+## How near a point must be to a polygon's mean height to count as on it: more than the 0.25 m the
+## mesh stands above the floor (measured, story 013), less than a riser over `step_height`.
+const ON_MESH_HEIGHT: float = 0.375
+## The arrival body (Movement rule 1) and how far above its ground it is tested.
+const ARRIVAL_RADIUS: float = 0.4
+const ARRIVAL_HEIGHT: float = 1.8
+const LIFT: float = 0.05
+## How far above and below an arrival point its ground is sought.
+const ARRIVAL_ABOVE: float = 0.5
+const ARRIVAL_BELOW: float = 1.0
+
+## The report's lines.
+var lines: PackedStringArray = PackedStringArray()
+## Per cell, the rule-25 mesh (null where none).
+var meshes: Dictionary[Vector2i, NavigationMesh] = {}
+## Per cell, the floor mesh the passage samples must stand on (null where none).
+var floors: Dictionary[Vector2i, NavigationMesh] = {}
+## Per cell, one byte a floor polygon: 1 when it is joined to floor the rule-25 mesh covers.
+var joined: Dictionary[Vector2i, PackedByteArray] = {}
+
+var _nav: PlaceNavBake = null
+
+
+## Takes the navigation bake whose `cell_size` and `cell_height` the rule-25 mesh uses.
+func _init(nav: PlaceNavBake) -> void:
+	_nav = nav
+
+
+## Returns the rule-25 body as a class.
+static func body() -> NavClass:
+	var c: NavClass = NavClass.new()
+	c.name = &"rule_25"
+	c.agent_radius = RADIUS
+	c.agent_height = HEIGHT
+	c.agent_max_climb = CLIMB
+	c.agent_max_slope = SLOPE
+	return c
+
+
+## Returns the floor body: the smallest that stands anywhere a body could.
+func floor_body() -> NavClass:
+	var c: NavClass = body()
+	c.name = &"floor"
+	c.agent_radius = _nav.cell_size
+	c.agent_height = FLOOR_HEIGHT
+	return c
+
+
+## Bakes the rule-25 mesh for each of `cells` from `triangles` and lists passages, risers and
+## slopes into `lines`, casting in `space` against `collision`'s bodies (after `add_bodies`).
+func run(triangles: Array[BuilderTriangle], collision: PlaceCollisionBake, cells: Array[Vector2i],
+		place_cell_size: float, space: RID) -> void:
+	var faces: PackedVector3Array = PlaceNavBake.ground_faces(triangles)
+	var state: PhysicsDirectSpaceState3D = PhysicsServer3D.space_get_direct_state(space)
+	var mask: int = PlaceCollisionBake.LAYER_CHUNK | PlaceCollisionBake.LAYER_BODY_ONLY
+	var cell_triangles: int = 0
+	for cell: Vector2i in cells:
+		var mesh: NavigationMesh = _nav.bake_cell(faces, cell, place_cell_size, body())
+		meshes[cell] = mesh if mesh.get_polygon_count() > 0 else null
+		var floor_mesh: NavigationMesh = _nav.bake_cell(faces, cell, place_cell_size, floor_body())
+		floors[cell] = floor_mesh if floor_mesh.get_polygon_count() > 0 else null
+		joined[cell] = _joined(floor_mesh, meshes[cell])
+		cell_triangles += PlaceNavBake.triangle_count(mesh)
+	lines.append("rule 25: the mesh (radius %s m, height %s m, climb %s m, slope %s degrees) has %d triangles"
+			% [RADIUS, HEIGHT, CLIMB, SLOPE, cell_triangles])
+	if state == null:
+		lines.append("rule 25: no physics space; passages and risers not measured")
+		return
+	_slopes(triangles)
+	_risers(triangles, state, mask)
+	_passages(triangles, cells, place_cell_size, state, mask)
+
+
+## Returns one line for each arrival in `placements` that fails (ADR-0001 Decision 15): ground
+## below it on a part or on no chunk, a kind in `refused`, or no room for the 0.4 by 1.8 m cylinder.
+func check_arrivals(placements: Array[PlacementInfo], collision: PlaceCollisionBake, refused: Array[StringName],
+		space: RID) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	var state: PhysicsDirectSpaceState3D = PhysicsServer3D.space_get_direct_state(space)
+	var mask: int = PlaceCollisionBake.LAYER_CHUNK | PlaceCollisionBake.LAYER_PART | PlaceCollisionBake.LAYER_BODY_ONLY
+	for placement: PlacementInfo in placements:
+		if not placement.arrival:
+			continue
+		var at: Vector3 = placement.transform.origin
+		var label: String = "rule 25: arrival '%s' at %s" % [placement.id, PlaceBuilder.point_text(at)]
+		if state == null:
+			out.append("%s: no physics space to test it in" % label)
+			continue
+		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(at + Vector3.UP * ARRIVAL_ABOVE,
+				at + Vector3.DOWN * ARRIVAL_BELOW, mask)
+		query.hit_back_faces = true
+		var hit: Dictionary = state.intersect_ray(query)
+		if hit.is_empty():
+			out.append("%s is on no chunk: no ground within %s m below" % [label, ARRIVAL_BELOW])
+			continue
+		var rid: RID = hit["rid"]
+		if PhysicsServer3D.body_get_collision_layer(rid) & PlaceCollisionBake.LAYER_PART:
+			out.append("%s stands on a part, not on a chunk" % label)
+			continue
+		var j: int = collision.bodies.find(rid)
+		var kind: StringName = collision.chunks[j].kind_of_face(int(hit["face_index"])) if j >= 0 else &""
+		if refused.has(kind):
+			out.append("%s stands on ground kind '%s', where no body may stand" % [label, kind])
+			continue
+		var cylinder: CylinderShape3D = CylinderShape3D.new()
+		cylinder.radius = ARRIVAL_RADIUS
+		cylinder.height = ARRIVAL_HEIGHT
+		var shape: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+		shape.shape = cylinder
+		shape.collision_mask = mask
+		shape.transform = Transform3D(Basis.IDENTITY, (hit["position"] as Vector3) + Vector3.UP * (LIFT + ARRIVAL_HEIGHT * 0.5))
+		if not state.intersect_shape(shape, 1).is_empty():
+			out.append("%s has no room for a %s by %s m cylinder %s m above its ground"
+					% [label, ARRIVAL_RADIUS, ARRIVAL_HEIGHT, LIFT])
+	return out
+
+
+func _slopes(triangles: Array[BuilderTriangle]) -> void:
+	var limit: float = cos(deg_to_rad(SLOPE))
+	var seen: Dictionary[String, bool] = {}
+	for tri: BuilderTriangle in triangles:
+		if not PlaceCollisionBake.collides(tri):
+			continue
+		var n: Vector3 = tri.facing().normalized()
+		if n.y <= WALKABLE_Y or n.y >= limit - 1e-6:
+			continue
+		var angle: float = rad_to_deg(acos(clampf(n.y, -1.0, 1.0)))
+		var key: String = "%s|%.1f" % [tri.call_label(), angle]
+		if seen.has(key):
+			continue
+		seen[key] = true
+		lines.append("rule 25: slope %.1f degrees, over %s: %s at %s" % [angle, SLOPE, tri.call_label(),
+				PlaceBuilder.point_text((tri.a + tri.b + tri.c) / 3.0)])
+
+
+func _risers(triangles: Array[BuilderTriangle], state: PhysicsDirectSpaceState3D, mask: int) -> void:
+	var seen: Dictionary[String, bool] = {}
+	for tri: BuilderTriangle in triangles:
+		if not PlaceCollisionBake.collides(tri):
+			continue
+		var n: Vector3 = tri.facing().normalized()
+		if absf(n.y) >= WALKABLE_Y:
+			continue
+		var side: Vector3 = Vector3(n.x, 0.0, n.z).normalized() * RISER_SIDE
+		var corners: Array[Vector3] = [tri.a, tri.b, tri.c]
+		corners.sort_custom(func(p: Vector3, q: Vector3) -> bool: return p.y > q.y)
+		var top: Vector3 = (corners[0] + corners[1]) * 0.5
+		if absf(corners[0].y - corners[1].y) > RISER_TOP:
+			top = corners[0]
+		var front: float = _ground_below(state, top + side, mask)
+		var back: float = _ground_below(state, top - side, mask)
+		if is_nan(front) or is_nan(back):
+			continue
+		var high: float = maxf(front, back)
+		var drop: float = absf(front - back)
+		if absf(high - top.y) > RISER_TOP or drop <= STEP_HEIGHT + 1e-3 or drop >= PASSAGE_HEIGHT:
+			continue
+		var key: String = "%s|%.2f" % [tri.call_label(), drop]
+		if seen.has(key):
+			continue
+		seen[key] = true
+		lines.append("rule 25: riser %.2f m, over %s m: %s at %s" % [drop, STEP_HEIGHT, tri.call_label(),
+				PlaceBuilder.point_text(top)])
+
+
+# The height of walkable ground under `at` within 2.0 m below (rays from 0.25 m above), or NAN.
+func _ground_below(state: PhysicsDirectSpaceState3D, at: Vector3, mask: int) -> float:
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.25,
+			at + Vector3.DOWN * PASSAGE_HEIGHT, mask)
+	query.hit_back_faces = true
+	var hit: Dictionary = state.intersect_ray(query)
+	if hit.is_empty() or (hit["normal"] as Vector3).y <= WALKABLE_Y:
+		return NAN
+	return (hit["position"] as Vector3).y
+
+
+func _passages(triangles: Array[BuilderTriangle], cells: Array[Vector2i], place_cell_size: float,
+		state: PhysicsDirectSpaceState3D, mask: int) -> void:
+	var limit: float = cos(deg_to_rad(SLOPE))
+	var narrow: Dictionary[Vector3i, Vector3] = {}
+	var widths: Dictionary[Vector3i, float] = {}
+	var heights: Dictionary[Vector3i, float] = {}
+	var in_cells: Dictionary[Vector2i, bool] = {}
+	for cell: Vector2i in cells:
+		in_cells[cell] = true
+	for tri: BuilderTriangle in triangles:
+		if not PlaceCollisionBake.collides(tri):
+			continue
+		var n: Vector3 = tri.facing().normalized()
+		if n.y < limit - 1e-6:
+			continue
+		for point: Vector3 in _samples(tri):
+			var cell: Vector2i = Vector2i(floori(point.x / place_cell_size), floori(point.z / place_cell_size))
+			if not in_cells.has(cell) or _polygon_at(meshes.get(cell), point) >= 0:
+				continue
+			var on_floor: int = _polygon_at(floors.get(cell), point)
+			if on_floor < 0 or joined[cell][on_floor] == 0 or _under_solid(triangles, point):
+				continue
+			var ceiling: float = _cast(state, point + Vector3.UP * 0.01, Vector3.UP, PASSAGE_HEIGHT, mask)
+			if ceiling < COVERED:
+				continue
+			var width: float = INF
+			for h: float in WIDTH_HEIGHTS:
+				for axis: Vector3 in [Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(1, 0, 1).normalized(), Vector3(1, 0, -1).normalized()]:
+					var from: Vector3 = point + Vector3.UP * h
+					width = minf(width, _cast(state, from, axis, PASSAGE_WIDTH, mask) + _cast(state, from, -axis, PASSAGE_WIDTH, mask))
+			if width >= PASSAGE_WIDTH - 1e-4 and ceiling >= PASSAGE_HEIGHT - 1e-4:
+				continue
+			var key: Vector3i = Vector3i(roundi(point.x / SAMPLE_STEP), roundi(point.y / SAMPLE_STEP), roundi(point.z / SAMPLE_STEP))
+			narrow[key] = point
+			widths[key] = width
+			heights[key] = ceiling
+	var keys: Array[Vector3i] = narrow.keys()
+	keys.sort()
+	var done: Dictionary[Vector3i, bool] = {}
+	for start: Vector3i in keys:
+		if done.has(start):
+			continue
+		var least_width: float = INF
+		var least_height: float = INF
+		var at: Vector3 = narrow[start]
+		var open: Array[Vector3i] = [start]
+		done[start] = true
+		while not open.is_empty():
+			var key: Vector3i = open.pop_back()
+			if widths[key] < least_width:
+				least_width = widths[key]
+				at = narrow[key]
+			least_height = minf(least_height, heights[key])
+			for dx: int in [-1, 0, 1]:
+				for dy: int in [-1, 0, 1]:
+					for dz: int in [-1, 0, 1]:
+						var next: Vector3i = key + Vector3i(dx, dy, dz)
+						if narrow.has(next) and not done.has(next):
+							done[next] = true
+							open.append(next)
+		lines.append("rule 25: passage under %s by %s m at %s: %.2f m wide, %.2f m high"
+				% [PASSAGE_WIDTH, PASSAGE_HEIGHT, PlaceBuilder.point_text(at), minf(least_width, PASSAGE_WIDTH * 2.0),
+				least_height])
+
+
+# Grid points on `tri`'s plane inside its outline seen from above, every SAMPLE_STEP from 0.125.
+func _samples(tri: BuilderTriangle) -> PackedVector3Array:
+	var out: PackedVector3Array = PackedVector3Array()
+	var a: Vector2 = Vector2(tri.a.x, tri.a.z)
+	var b: Vector2 = Vector2(tri.b.x, tri.b.z)
+	var c: Vector2 = Vector2(tri.c.x, tri.c.z)
+	var outline: PackedVector2Array = PackedVector2Array([a, b, c])
+	var half: float = SAMPLE_STEP * 0.5
+	var x: float = floorf(minf(a.x, minf(b.x, c.x)) / SAMPLE_STEP) * SAMPLE_STEP + half
+	var x_end: float = maxf(a.x, maxf(b.x, c.x))
+	while x < x_end:
+		var z: float = floorf(minf(a.y, minf(b.y, c.y)) / SAMPLE_STEP) * SAMPLE_STEP + half
+		var z_end: float = maxf(a.y, maxf(b.y, c.y))
+		while z < z_end:
+			var p: Vector2 = Vector2(x, z)
+			if Geometry2D.is_point_in_polygon(p, outline):
+				var w: Vector3 = _bary(p, a, b, c)
+				out.append(tri.a * w.x + tri.b * w.y + tri.c * w.z)
+			z += SAMPLE_STEP
+		x += SAMPLE_STEP
+	return out
+
+
+static func _bary(p: Vector2, a: Vector2, b: Vector2, c: Vector2) -> Vector3:
+	var v0: Vector2 = b - a
+	var v1: Vector2 = c - a
+	var v2: Vector2 = p - a
+	var d: float = v0.x * v1.y - v1.x * v0.y
+	if absf(d) < 1e-12:
+		return Vector3(1, 0, 0)
+	var v: float = (v2.x * v1.y - v1.x * v2.y) / d
+	var w: float = (v0.x * v2.y - v2.x * v0.y) / d
+	return Vector3(1.0 - v - w, v, w)
+
+
+# True when the nearest collision triangle straight above `point` faces up: `point` is inside a solid.
+static func _under_solid(triangles: Array[BuilderTriangle], point: Vector3) -> bool:
+	var p: Vector2 = Vector2(point.x, point.z)
+	var nearest: float = INF
+	var up: bool = false
+	for tri: BuilderTriangle in triangles:
+		if not PlaceCollisionBake.collides(tri):
+			continue
+		var a: Vector2 = Vector2(tri.a.x, tri.a.z)
+		var b: Vector2 = Vector2(tri.b.x, tri.b.z)
+		var c: Vector2 = Vector2(tri.c.x, tri.c.z)
+		var w: Vector3 = _bary(p, a, b, c)
+		if w.x < -1e-6 or w.y < -1e-6 or w.z < -1e-6 or absf((b - a).cross(c - a)) < 1e-9:
+			continue
+		var y: float = tri.a.y * w.x + tri.b.y * w.y + tri.c.y * w.z
+		if y > point.y + 1e-3 and y < nearest:
+			nearest = y
+			up = tri.facing().y > 0.0
+	return up
+
+
+# The index of the polygon of `mesh` under or over `point` (within ON_MESH_HEIGHT), or -1.
+static func _polygon_at(mesh: NavigationMesh, point: Vector3) -> int:
+	if mesh == null:
+		return -1
+	var vertices: PackedVector3Array = mesh.get_vertices()
+	var p: Vector2 = Vector2(point.x, point.z)
+	for i: int in mesh.get_polygon_count():
+		var polygon: PackedInt32Array = mesh.get_polygon(i)
+		var outline: PackedVector2Array = PackedVector2Array()
+		var y: float = 0.0
+		for k: int in polygon:
+			outline.append(Vector2(vertices[k].x, vertices[k].z))
+			y += vertices[k].y
+		if absf(y / float(polygon.size()) - point.y) <= ON_MESH_HEIGHT and Geometry2D.is_point_in_polygon(p, outline):
+			return i
+	return -1
+
+
+# One byte a polygon of `floor_mesh`: 1 when its part (polygons joined by a shared edge, corners
+# matched to the millimetre) holds a polygon whose centre is on `rule_mesh`.
+static func _joined(floor_mesh: NavigationMesh, rule_mesh: NavigationMesh) -> PackedByteArray:
+	var count: int = floor_mesh.get_polygon_count()
+	var out: PackedByteArray = PackedByteArray()
+	out.resize(count)
+	if count == 0 or rule_mesh == null:
+		return out
+	var vertices: PackedVector3Array = floor_mesh.get_vertices()
+	var keys: PackedStringArray = PackedStringArray()
+	for v: Vector3 in vertices:
+		keys.append("%d|%d|%d" % [roundi(v.x * 1000.0), roundi(v.y * 1000.0), roundi(v.z * 1000.0)])
+	var edges: Dictionary[String, PackedInt32Array] = {}
+	var seeds: Array[int] = []
+	for i: int in count:
+		var polygon: PackedInt32Array = floor_mesh.get_polygon(i)
+		var centre: Vector3 = Vector3.ZERO
+		for k: int in polygon.size():
+			centre += vertices[polygon[k]]
+			var a: String = keys[polygon[k]]
+			var b: String = keys[polygon[(k + 1) % polygon.size()]]
+			var edge: String = a + "/" + b if a < b else b + "/" + a
+			if not edges.has(edge):
+				edges[edge] = PackedInt32Array()
+			edges[edge].append(i)
+		if _polygon_at(rule_mesh, centre / float(polygon.size())) >= 0:
+			seeds.append(i)
+	var neighbours: Array[PackedInt32Array] = []
+	neighbours.resize(count)
+	for i: int in count:
+		neighbours[i] = PackedInt32Array()
+	for edge: String in edges:
+		var sharing: PackedInt32Array = edges[edge]
+		for x: int in sharing:
+			for y: int in sharing:
+				if x != y:
+					neighbours[x].append(y)
+	var open: Array[int] = seeds.duplicate()
+	for i: int in seeds:
+		out[i] = 1
+	while not open.is_empty():
+		var i: int = open.pop_back()
+		for j: int in neighbours[i]:
+			if out[j] == 0:
+				out[j] = 1
+				open.append(j)
+	return out
+
+
+# Distance along `direction` from `from` to the first collision within `reach`, or `reach`.
+static func _cast(state: PhysicsDirectSpaceState3D, from: Vector3, direction: Vector3, reach: float, mask: int) -> float:
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + direction * reach, mask)
+	query.hit_back_faces = true
+	var hit: Dictionary = state.intersect_ray(query)
+	if hit.is_empty():
+		return reach
+	return from.distance_to(hit["position"])

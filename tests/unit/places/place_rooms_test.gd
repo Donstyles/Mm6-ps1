@@ -154,6 +154,26 @@ func test_the_same_sources_give_the_same_layers_in_declared_order() -> void:
 	assert_eq(a[0], 2, "the first declared room takes the lowest layer")
 
 
+## Story 009b: the ADR-0002 amendment of 2026-12-14's counter-example. A light in the hall W can
+## carry X's layer through the vestibule P (chained masks), and W touches Z, so X and Z are too near
+## although d(P, Z) = 12 m >= R + S, the old clause (ii)'s whole test.
+func test_a_room_reached_through_a_vestibule_is_too_near_a_room_against_the_far_hall_wall() -> void:
+	var builder: PlaceBuilder = _vestibule()
+	var rooms: Array[RoomInfo] = builder.rooms()
+	var problems: PackedStringArray = PackedStringArray()
+	var lines: PackedStringArray = PackedStringArray()
+
+	var near: Array[Vector2i] = PlaceRoomLayers.too_near_pairs(rooms, builder.openings(), 10.0, SLACK)
+	PlaceRoomLayers.colour(rooms, builder.openings(), 10.0, SLACK, problems, lines)
+
+	assert_true(PlaceRoomLayers.room_distance(rooms[2], rooms[0]) >= 10.0 + SLACK, "d(P, Z) = 12 m: old (ii) passes")
+	assert_true(PlaceRoomLayers.room_distance(rooms[3], rooms[0]) >= 10.0 + SLACK, "d(X, Z) = 13 m: (i) holds")
+	assert_true(near.has(Vector2i(0, 3)), "X and Z too near under the chained-mask rule: %s" % [near])
+	assert_ne(rooms[0].layer, rooms[3].layer, "Z and X on different layers")
+	assert_eq(problems, PackedStringArray(), "it fits in 18")
+	_has(lines, ["too near", "'z'-'x'"])
+
+
 func test_a_null_room_light_reach_max_refuses_a_place_of_more_than_one_room_by_name() -> void:
 	var builder: PlaceBuilder = _region()
 	var problems: PackedStringArray = PackedStringArray()
@@ -240,6 +260,32 @@ func _region() -> PlaceBuilder:
 			door.half_v = 1.0
 			builder.opening(house, &"outside", door)
 	return builder
+
+
+## The amendment's counter-example, in declared order Z, W, P, X: a hall W 12 m across (x 0 to 12),
+## room Z against its west wall, a vestibule P 1 m deep against its east wall joined by a doorway at
+## x = 12, and room X beyond P through opening o at x = 13. Z has no opening.
+func _vestibule() -> PlaceBuilder:
+	var builder: PlaceBuilder = PlaceBuilderFixtures.builder()
+	builder.room(&"z", [AABB(Vector3(-4, 0, 0), Vector3(4, 4, 10))] as Array[AABB])
+	builder.room(&"w", [AABB(Vector3(0, 0, 0), Vector3(12, 4, 10))] as Array[AABB])
+	builder.room(&"p", [AABB(Vector3(12, 0, 0), Vector3(1, 4, 10))] as Array[AABB])
+	builder.room(&"x", [AABB(Vector3(13, 0, 0), Vector3(10, 4, 10))] as Array[AABB])
+	builder.opening(&"w", &"p", _door_at_x(12.0))
+	builder.opening(&"p", &"x", _door_at_x(13.0))
+	return builder
+
+
+## A 1 by 2 m doorway in the plane x = `x`, centred at z = 5.
+func _door_at_x(x: float) -> OpeningRect:
+	var door: OpeningRect = OpeningRect.new()
+	door.centre = Vector3(x, 1, 5)
+	door.normal = Vector3(1, 0, 0)
+	door.axis_u = Vector3(0, 0, 1)
+	door.axis_v = Vector3(0, 1, 0)
+	door.half_u = 0.5
+	door.half_v = 1.0
+	return door
 
 
 func _has(lines: PackedStringArray, parts: Array[String]) -> void:
