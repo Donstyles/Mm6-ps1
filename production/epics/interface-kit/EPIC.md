@@ -7,7 +7,7 @@
 > **Status**: Ready (parts Blocked: ADR-0002)
 > **Engine Risk**: HIGH
 > **Manifest Version**: 2026-12-13
-> **Stories**: Not yet created: run `/create-stories interface-kit`
+> **Stories**: 43 stories (all Ready), written 2026-12-13
 
 ## Overview
 
@@ -60,6 +60,56 @@ None.
 Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) marks them. No story is written for these parts until the record is accepted.
 
 - `WorldDisplay`, the world picture and chip placement through it: **Blocked until ADR-0002 is accepted** (ADR-0011 D1). TR-ui-001's world-picture half rests on it; the interface half is built now.
+
+## Stories
+
+Stories 001 to 011 are the minimum kit the title needs at Boot stage 10; build them first. AC-04's world picture (ADR-0002) is not written. AC-42, AC-43 and AC-45 (TR-ui-011's words) are left to the data-and-text epic.
+
+| # | Story | Type | Status | Milestone | ADR |
+|---|-------|------|--------|-----------|-----|
+| 001 | [`UiFormulas` gives ui_scale, the canvas, the two frames and an anchored piece's place at every supported shape](story-001-ui-formulas-scale-canvas-and-frames.md) | Logic | Ready | 1 (title path) | ADR-0011 |
+| 002 | [Formula 5 picks the first text size, and formula 8 gives characters to a line](story-002-text-size-and-line-length-formulas.md) | Logic | Ready | 1 (title path) | ADR-0011 |
+| 003 | [The kit's data files are checked at load, and a piece lettered in a pair rule 7 does not hold is refused](story-003-kit-look-rows-are-checked.md) | Logic | Ready | 1 (title path) | ADR-0011, ADR-0007, ADR-0015 |
+| 004 | [The shipped kit data loads clean, with stand-in faces and materials marked as stand-ins](story-004-shipped-look-with-stand-in-faces-and-materials.md) | Config/Data | Ready | 1 (title path) | ADR-0011, ADR-0007 |
+| 005 | [A `KitPiece` places itself from its unit rect, and neighbouring pieces share pixel edges at every scale](story-005-kit-piece-places-itself-in-units.md) | Logic | Ready | 1 (title path) | ADR-0011 |
+| 006 | [The kit stands in its layers with its two steps, and the window never shrinks below 1280x720](story-006-kit-node-layers-and-steps-at-boot.md) | Integration | Ready | 1 (title path) | ADR-0011, ADR-0004, ADR-0005 |
+| 007 | [Plates, labels and choices draw each of the five states by shape, seen on the kit sheet](story-007-plates-labels-and-choices-in-five-states.md) | UI | Ready | 1 (title path) | ADR-0011 |
+| 008 | [The one focus moves by formula 4, wraps only on a fresh press, and steppers take left and right](story-008-one-focus-moves-by-formula-4.md) | Logic | Ready | 1 (title path) | ADR-0011, ADR-0009 |
+| 009 | [A screen definition with a key too small, no focusable piece, or an unknown mode is refused at start-up](story-009-screen-definitions-are-checked.md) | Logic | Ready | 1 (title path) | ADR-0011, ADR-0004 |
+| 010 | [A screen is drawn whole the frame its mode applies, with focus and live input, and is gone the frame after `back`](story-010-a-screen-shows-the-frame-after-its-mode.md) | Integration | Ready | 1 (title path) | ADR-0011, ADR-0004, ADR-0006 |
+| 011 | [An Unavailable row keeps its place and focus, shows its reason, and `confirm` on it asks only for the refusal cue](story-011-unavailable-keeps-place-focus-and-reason.md) | Integration | Ready | 1 (title path) | ADR-0011, ADR-0012 |
+| 012 | [The sheet frame is the right size on screen, with smooth lettering and sharp plate edges](story-012-sheet-frame-on-screen.md) | UI | Ready | 1 | ADR-0011 |
+| 013 | [The three voices measure their sizes on screen at each text size, and plain lettering swaps the hand face](story-013-three-voices-measured-on-the-kit-sheet.md) | UI | Ready | 1 | ADR-0011 |
+| 014 | [Longer words still fit their pieces, a one-line piece ends in an ellipsis, and a size change keeps the reader's place](story-014-words-fit-their-pieces.md) | UI | Ready | 1 | ADR-0011 |
+| 015 | [Each of rule 41's ten moments asks Sound for exactly one interface cue, on the frame it is read](story-015-the-kits-cues-one-press-one-cue.md) | Integration | Ready | 1 | ADR-0011, ADR-0012 |
+| 016 | [A screen's arrival settles by formula 9, and no kit piece flashes more than three times a second](story-016-arrival-settles-by-formula-9.md) | Logic | Ready | 1 | ADR-0011, ADR-0004 |
+| 017 | [Interface motion runs on the interface clock, and with motion off a screen is in place on its first frame](story-017-motion-on-the-interface-clock-and-motion-off.md) | UI | Ready | 1 | ADR-0011, ADR-0004 |
+| 018 | [The pointer moves focus only past `pointer_wake`, a click acts on release over the same piece, and one act wins a frame](story-018-pointer-hover-and-click-on-release.md) | Integration | Ready | 1 | ADR-0011, ADR-0009 |
+| 019 | [The game draws its own pointer, pixel for pixel with the mouse, and hides it when a controller is active](story-019-the-games-own-pointer.md) | Integration | Ready | 1 | ADR-0011, ADR-0009 |
+| 020 | [When the focused piece goes, focus moves to the next, else the one before, else a "nothing here" row](story-020-focus-moves-on-when-its-piece-goes.md) | Logic | Ready | 1 | ADR-0011 |
+| 021 | [A notice needs a safe choice and at most three, and the queue holds `notice_queue_max` in order](story-021-notices-are-checked-and-queued.md) | Logic | Ready | 1 | ADR-0011, ADR-0004 |
+| 022 | [A notice opens on its safe choice, `back` gives the safe answer, and focus returns to where it was](story-022-notices-answered-and-focus-returns.md) | Integration | Ready | 1 | ADR-0011, ADR-0004 |
+| 023 | [Game flow's notices are drawn and answered with `choose`, and a kit notice gives way to them without being lost](story-023-game-flow-notices-and-kit-notices-meet.md) | Integration | Ready | 1 | ADR-0011, ADR-0004 |
+| 024 | [A notice over a running world shows only when it answers the player's own press of this frame or the last](story-024-a-notice-over-a-running-world-needs-a-press.md) | Integration | Ready | 2 (needs a running world) | ADR-0011, ADR-0004 |
+| 025 | [A message shows for formula 6's time, at most `message_lines_max` at once, and a repeat restarts its time](story-025-message-line-times-and-lines.md) | Logic | Ready | 1 | ADR-0011 |
+| 026 | [Messages wait under a sheet and come back after it, and a base mode change drops them all](story-026-messages-held-under-a-sheet-dropped-on-a-base-change.md) | Integration | Ready | 1 | ADR-0011, ADR-0004 |
+| 027 | [A prompt names an action and shows the active device's button within `device_swap_time`, without moving anything](story-027-prompts-name-actions-and-follow-the-device.md) | Integration | Ready | 1 | ADR-0011, ADR-0009 |
+| 028 | [An unbound action shows the "not bound" mark, the prompt row keeps its places, and running text carries button pictures](story-028-not-bound-mark-and-prompt-row.md) | UI | Ready | 1 | ADR-0011 |
+| 029 | [Swapping one sheet for another is one change: the world never runs between them](story-029-swap-is-one-change.md) | Integration | Ready | 1 | ADR-0011, ADR-0004 |
+| 030 | [With a panel over a panel, the one brass hand is on the upper panel and the lower one rests](story-030-one-hand-on-the-upper-panel.md) | UI | Ready | 1 | ADR-0011 |
+| 031 | [A panel leaves the held world untouched at `held_world_dim` 0, and darkens it only for its first frame otherwise](story-031-held-world-dim.md) | Visual/Feel | Ready | 2 (needs a held world on screen) | ADR-0011 |
+| 032 | [The focused row is kept in view by formula 7](story-032-rows-scroll-into-view.md) | Logic | Ready | 1 | ADR-0011 |
+| 033 | [Tabs cycle pages, the wheel moves `wheel_rows`, and a held `scroll` moves `scroll_rate` rows a second](story-033-tabs-wheel-and-held-scroll.md) | Integration | Ready | 1 | ADR-0011, ADR-0009 |
+| 034 | [A resize lays out again in the same frame, keeping focus, page and row, and the kit knows a display below comfort](story-034-resize-keeps-focus-and-below-comfort.md) | Integration | Ready | 1 | ADR-0011 |
+| 035 | [Over a running world no piece spans the edge frame, and no target is under 16 units, checked from `describe()`](story-035-nothing-bands-over-a-running-world.md) | Logic | Ready | 1 | ADR-0011 |
+| 036 | [The kit's ban checks find each forbidden line planted in `src/ui/`](story-036-kit-ban-checks.md) | Logic | Ready | 1 | ADR-0011 |
+| 037 | [A screen reader follows the kit's one focus, and every piece tells it its role, name and state](story-037-the-reader-follows-the-one-focus.md) | Integration | Ready | 1 | ADR-0011 |
+| 038 | [A piece dragged in the editor stays where it was put, and the scene saves its place in units](story-038-a-piece-dragged-in-the-editor-keeps-its-place.md) | UI | Ready | 1 | ADR-0011 |
+| 039 | [Every press shows its answer within three frames, and a screen opened by a key within six](story-039-every-press-answers-within-three-frames.md) | Integration | Ready | 1 | ADR-0011, ADR-0004 |
+| 040 | [The guarded field keeps a valid draft on `confirm`, drops it on `back`, and refuses what cannot be kept](story-040-the-field-keeps-or-drops-a-draft.md) | Integration | Ready | with the first screen that names a hero (no earlier than 2) | ADR-0011, ADR-0009 |
+| 041 | [A base mode change drops the screen, its notice and its draft in one frame, and ends typing once](story-041-closing-or-covering-ends-typing.md) | Integration | Ready | with the first screen that names a hero (no earlier than 2) | ADR-0011, ADR-0004 |
+| 042 | [With a controller, the letter board types into the draft, and the keyboard takes over without losing it](story-042-the-letter-board.md) | Integration | Ready | with the first screen that names a hero (no earlier than 2) | ADR-0011, ADR-0009 |
+| 043 | [Every act on the kit sheet can be done with keys alone and with a controller alone, and a drag starts only past `drag_start`](story-043-nothing-by-pointer-alone.md) | Integration | Ready | 1 (the kit sheet); the menu proof re-runs it with Hero menus | ADR-0011, ADR-0009 |
 
 ## Definition of Done
 

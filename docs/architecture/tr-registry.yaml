@@ -2441,3 +2441,41 @@ requirements:
   created: 2026-12-13
   revised: ""
   status: active
+
+# title (system 35 Title and system menus, Title mode only, src/ui/screens/title/; no GDD yet: each requirement is
+# from game-flow.md's Title row or the title-screen epic's scope, with the ADR named in it), 5 requirements
+- id: TR-title-001
+  system: title
+  gdd: design/gdd/game-flow.md
+  requirement: "Title is a base mode, Stopped with no world, the Menu context, entered from Boot, Loading, Pause and Defeat, owned by system 35; its row is shipped data, so Boot leaves for Title (ADR-0004 D4)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-title-002
+  system: title
+  gdd: design/gdd/game-flow.md
+  requirement: "The title screen is a sheet built once by its owner at Boot stage 10 and drawn whenever Title is on top (ADR-0011 D1, D6; ADR-0005 D9)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-title-003
+  system: title
+  gdd: design/gdd/game-flow.md
+  requirement: "Entries with nothing behind them yet (new game before Milestone 2, load before Save and load) are shown Unavailable with a reason and keep their place and focus (Interface foundation rule 8)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-title-004
+  system: title
+  gdd: design/gdd/game-flow.md
+  requirement: "The title looks as the art bible's Section 7 and the Sheet pattern describe: a thing lying on a table, the name in the title face, entries in the hand face, kept as screenshots (ADR-0011 D10)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-title-005
+  system: title
+  gdd: design/gdd/game-flow.md
+  requirement: "Quit on the title begins Game flow's closing, as a screen's Quit does (ADR-0004 D8)"
+  created: 2026-12-13
+  revised: ""
+  status: active

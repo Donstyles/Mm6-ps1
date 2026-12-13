@@ -14,9 +14,9 @@ Rows are in build order: the foundation first, then the walk (Milestone 2), the 
 | [Data catalogue and text](data-and-text/EPIC.md) | Foundation | none of its own (Platform); serves every system's data and words | architecture.md | 18 stories | Ready (parts Blocked: ADR-0002) | 1 |
 | [Settings and the options file](settings-and-options/EPIC.md) | Foundation | 28 Settings | adr-0015-settings-and-the-options-file.md | 17 stories | Ready (parts Blocked: ADR-0003) | 1 |
 | [Input and bindings](input/EPIC.md) | Foundation | 1 Input and bindings | input-and-bindings.md | 34 stories | Ready | 1 |
-| [Interface foundation and the kit](interface-kit/EPIC.md) | Foundation | 29 Interface foundation | interface-foundation.md | Not yet created | Ready (parts Blocked: ADR-0002) | 1 |
-| [Title screen](title-screen/EPIC.md) | Presentation | 35 Title and system menus (Title mode only) | game-flow.md | Not yet created | Ready | 1 |
-| [Sound playback and mix](sound/EPIC.md) | Core | 36 Sound playback and mix | sound-playback-and-mix.md | Not yet created | Ready (parts Blocked: ADR-0001) | 1 |
+| [Interface foundation and the kit](interface-kit/EPIC.md) | Foundation | 29 Interface foundation | interface-foundation.md | 43 stories | Ready (parts Blocked: ADR-0002) | 1 |
+| [Title screen](title-screen/EPIC.md) | Presentation | 35 Title and system menus (Title mode only) | game-flow.md | 5 stories | Ready (story 005 Blocked: no route to quit) | 1 |
+| [Sound playback and mix](sound/EPIC.md) | Core | 36 Sound playback and mix | sound-playback-and-mix.md | 34 stories | Ready (parts Blocked: ADR-0001) | 1 |
 | [World structure and area loading](world-structure-and-loading/EPIC.md) | Core | 3 World structure and area loading | adr-0008-scene-management-and-area-loading.md | Not yet created | Ready (parts Blocked: ADR-0001, ADR-0002, ADR-0003) | 2 |
 | [World queries, bodies and navigation](world-queries-and-navigation/EPIC.md) | Foundation | none of its own (Platform) | architecture.md | Not yet created | Ready (parts Blocked: ADR-0001) | 2 |
 | [Period rendering and the render bridge](period-rendering/EPIC.md) | Core | 4 Period rendering | adr-0002-rendering-path.md | Not yet created | Blocked: rests on ADR-0002 (Proposed) | 2 |

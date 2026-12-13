@@ -1,0 +1,80 @@
+# Story 015: Each of rule 41's ten moments asks Sound for exactly one interface cue, on the frame it is read
+
+> **Epic**: Interface foundation and the kit
+> **Status**: Ready
+> **Layer**: Foundation (system 29's rules; `src/ui/kit/`)
+> **Type**: Integration
+> **Estimate**: M
+> **Milestone**: 1
+> **Manifest Version**: 2026-12-13
+> **Last Updated**: Not started (set by /dev-story)
+
+## Context
+
+Rule 41: the kit's cues (focus moved, act confirmed, back, refusal, page, step, character typed, screen arrived, notice raised, message shown) are asked of Sound, one press one cue; focus moved three times within 0.04 s asks one cue; a definition that removes the refusal cue is refused. Rule 44: every press answers in the frame it is read. This is how the title answers a press with a sound.
+
+**GDD**: `design/gdd/interface-foundation.md` (rules 41, 44; AC-55, AC-59)
+**Requirement**: `TR-ui-014`, `TR-ui-016`
+*(Requirement text lives in `docs/architecture/tr-registry.yaml`.)*
+
+**ADR Governing Implementation**: ADR-0011: The interface layer; ADR-0012: Sound
+**ADR Decision Summary**: ADR-0011 Decision 6 step 6: cues through `SoundRequests` from `step_interface` (rule 41). ADR-0012 Decision 5: `play` from the kit step in `f2_input`, started by Sound's step in this frame's F6; Decision 13: other owners' definitions are rows of their own file declared `extra_rows_file(..., into_table = sound_defs)`.
+**ADR Version**: ADR-0011 2026-12-13; ADR-0012 2026-12-12
+**ADR status check**: both Accepted. Ready.
+
+**Engine**: Godot 4.7.2 | **Risk**: HIGH (ADR-0011); MEDIUM (ADR-0012)
+**Engine Notes**: None beyond the epic's.
+
+**Control Manifest Rules (Presentation, ADR-0011; Core, ADR-0012)**:
+- Required: `SoundRequests.play` is called only from the kit step and from F6 steps before Sound's. (ADR-0012 D5)
+- Required: data lives in `assets/data/<slug>/`. (ADR-0007 D1)
+
+---
+
+## Acceptance Criteria
+
+*From Interface foundation AC-55 and AC-59:*
+
+- [ ] **GIVEN** the kit with a `RecordingSoundRequests`, **WHEN** each of rule 41's ten moments is caused as AC-55 lists, **THEN** exactly one Interface cue is asked for each, on the frame the press is read; three focus moves within 0.04 s ask one focus cue; a screen definition removing the refusal cue is refused; each piece of the kit sheet, usable and Unavailable, answers `confirm`, `back`, `secondary` and a tab action with a visible change on the frame read and exactly rule 41's one cue (the page cue alone for a tab, the refusal cue alone for a refused press); and a `confirm` that raises a notice or opens a test sheet asks only the confirm cue over that frame and the next.
+
+---
+
+## Implementation Notes
+
+- `assets/data/ui/ui_sounds.json` holds the ten cue definitions (Interface group, interface clock), declared into `sound_defs`; their takes are the sound epic's stand-ins (sound story 002).
+
+---
+
+## Out of Scope
+
+- How the cues sound: the sound designer's, by ear.
+
+---
+
+## Files
+
+- `src/ui/kit/kit.gd` (step 6), `src/ui/kit/kit_look_schema.gd` (the `ui_sounds` declaration)
+- `assets/data/ui/ui_sounds.json`
+- `tests/integration/ui/ui_cues_test.gd`
+
+---
+
+## QA Test Cases
+
+*Test cases not yet defined: run /qa-plan to generate them.* (QL-STORY-READY: NOT ASSESSED; the qa-lead agent could not be reached from the session that wrote this story.)
+
+---
+
+## Test Evidence
+
+**Story Type**: Integration
+**Required evidence**: `tests/integration/ui/ui_cues_test.gd`, passing under `bash tests/run.sh`.
+
+**Status**: [ ] Not yet created
+
+---
+
+## Dependencies
+
+- Depends on: `production/epics/interface-kit/story-011-unavailable-keeps-place-focus-and-reason.md`; `production/epics/sound/story-002-shipped-sound-data-and-stand-in-takes.md`, `production/epics/sound/story-005-asking-for-a-sound-by-name.md`
+- Unlocks: `production/epics/interface-kit/story-039-every-press-answers-within-three-frames.md`

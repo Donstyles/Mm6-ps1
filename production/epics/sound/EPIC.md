@@ -7,7 +7,7 @@
 > **Status**: Ready (parts Blocked: ADR-0001)
 > **Engine Risk**: HIGH
 > **Manifest Version**: 2026-12-13
-> **Stories**: Not yet created: run `/create-stories sound`
+> **Stories**: 34 stories (all Ready), written 2026-12-13
 
 ## Overview
 
@@ -67,6 +67,47 @@ None.
 Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) marks them. No story is written for these parts until the record is accepted.
 
 - Room sound through `LoadedPlace.room_sound_view` (rooms come from the baked manifest): **Blocked until ADR-0001 is accepted** (ADR-0012 D9, D14). TR-sound-009's rules are built and tested with a stand-in view now.
+
+## Stories
+
+Stories 001 to 007 are the minimum Sound that Boot stage 10 builds; build them first. Room sound through LoadedPlace (ADR-0001) is not written; story 025 uses a stand-in view. AC-34 (deferred by the GDD) and AC-36 (the options screen's samples, settings-and-options epic) are not written here.
+
+| # | Story | Type | Status | Milestone | ADR |
+|---|-------|------|--------|-----------|-----|
+| 001 | [Sound's data files are checked at load, and faulty definitions are not added](story-001-sound-data-is-checked-at-load.md) | Logic | Ready | 1 (stage 10 path) | ADR-0012, ADR-0007, ADR-0015 |
+| 002 | [The shipped sound data loads clean, with stand-in takes for the kit's cues and the options samples](story-002-shipped-sound-data-and-stand-in-takes.md) | Config/Data | Ready | 1 (stage 10 path) | ADR-0012, ADR-0007 |
+| 003 | [Formula 1 turns a volume step into a gain, and formula 6 gives one sound's gain](story-003-volume-and-gain-formulas.md) | Logic | Ready | 1 (stage 10 path) | ADR-0012 |
+| 004 | [The voice bus pool is built in code under a prefix, with the limiter on Sound's own out bus, and removes exactly its own buses](story-004-voice-bus-pool-built-in-code.md) | Integration | Ready | 1 (stage 10 path) | ADR-0012 |
+| 005 | [A sound is asked for by name through `SoundRequests`, and `play` answers at once with the GDD's outcomes in order](story-005-asking-for-a-sound-by-name.md) | Logic | Ready | 1 (stage 10 path) | ADR-0012, ADR-0005 |
+| 006 | [A sound asked for in frame N starts in frame N, and a pending start displaced in its frame never takes a voice](story-006-a-sound-starts-in-the-frame-it-is-asked.md) | Logic | Ready | 1 (stage 10 path) | ADR-0012, ADR-0004 |
+| 007 | [Sound is set up before it is added, runs on the engine output on the Dummy driver, and tears down leaving no bus](story-007-sound-built-at-stage-ten-wired-and-torn-down.md) | Integration | Ready | 1 (stage 10 path) | ADR-0012, ADR-0005, ADR-0006 |
+| 008 | [Each of the five groups is a gain on every voice, and a group or Master at step 0 refuses singles and sleeps loops](story-008-groups-and-player-volumes.md) | Logic | Ready | 1 | ADR-0012, ADR-0015 |
+| 009 | [The voice budget ranks by importance, then quietness, then age, keeps a reserve for Critical, and never refuses Critical](story-009-the-voice-budget.md) | Logic | Ready | 1 | ADR-0012 |
+| 010 | [World sounds are held when their clock stops and go on from the same place, and world requests are refused while it is stopped](story-010-holds-and-resumes-on-three-clocks.md) | Logic | Ready | 1 | ADR-0012, ADR-0004 |
+| 011 | [Music is cut under a Stopped level, but not on the title or in other no-world modes](story-011-music-cut-outside-no-world-modes.md) | Logic | Ready | 1 | ADR-0012, ADR-0004 |
+| 012 | [Takes never repeat twice running, spreads stay in range, and a fixed seed gives the same sequence](story-012-takes-and-spreads-from-a-fixed-chance.md) | Logic | Ready | 1 | ADR-0012, ADR-0005 |
+| 013 | [`min_gap` and `max_instances` limit each sound by name, on its own clock, and each speaker has one Voices line](story-013-limits-per-name-and-one-line-per-speaker.md) | Logic | Ready | 1 | ADR-0012 |
+| 014 | [A Tell or Critical sound lowers what matters less by formula 5, once a frame, above `duck_gain_floor`](story-014-lowering-by-importance.md) | Logic | Ready | 1 | ADR-0012 |
+| 015 | [A Tell-or-above request that passes rules 1, 7, 11 and 16 is announced in its frame, heard or not](story-015-the-announcement-heard-or-not.md) | Logic | Ready | 1 | ADR-0012, ADR-0006 |
+| 016 | [Mono centres every sound, mute in background fades the mix while places go on, and a missing device never stops the game](story-016-mono-mute-in-background-and-no-device.md) | Integration | Ready | 1 | ADR-0012 |
+| 017 | [Every shipped definition and take keeps the period's limits and the no-warning-loop rule](story-017-shipped-takes-keep-period-limits.md) | Integration | Ready | 1 | ADR-0012, ADR-0007 |
+| 018 | [Sound's ban checks find each forbidden engine audio use planted outside the two allowed files](story-018-sound-ban-checks.md) | Logic | Ready | 1 | ADR-0012 |
+| 019 | [With 32 loud sounds at once, the mix never passes `output_ceiling`, and the limiter does not pump](story-019-the-limiter-holds-the-ceiling.md) | Visual/Feel | Ready | 1 | ADR-0012 |
+| 020 | [A hold's fade has no steps, and opening the pause menu over sounds makes no click](story-020-a-hold-fades-without-clicks.md) | Visual/Feel | Ready | 1 | ADR-0012 |
+| 021 | [A sound leaves the machine within 50 ms of being asked, measured on the reference class (advisory)](story-021-latency-advisory.md) | Integration | Ready | 1 (advisory) | ADR-0012, ADR-0013 |
+| 022 | [Slot, Party and Placed sounds lean and fade by formulas 2 to 4, and loops sleep beyond `far`](story-022-placement-and-lean.md) | Logic | Ready | 2 | ADR-0012 |
+| 023 | [A wall between source and listener lowers a placed sound, checked by one world ray at start and every `recheck_time`](story-023-walls-lower-a-placed-sound.md) | Logic | Ready | 2 | ADR-0012, ADR-0010 |
+| 024 | [Over 600 frames, wall and distance checks stay within their rates, and voices never exceed the pool](story-024-work-per-frame-is-bounded.md) | Logic | Ready | 2 | ADR-0012 |
+| 025 | [The one Room bus takes the listener's room values, moves over `room_change_time`, and drops its tail while Stopped](story-025-room-sound-with-a-stand-in-view.md) | Integration | Ready | 2 | ADR-0012 |
+| 026 | [A removed source's loop fades out, a replaced world ends every world and stage sound at once, and nothing is saved](story-026-sources-that-go-away.md) | Logic | Ready | 2 | ADR-0012, ADR-0008 |
+| 027 | [When the hero in slot 3 is hurt, that hero's hurt sound is asked as a Slot sound and leans to 0.15](story-027-a-heros-hurt-sound-is-a-slot-sound.md) | Integration | Ready | 2 | ADR-0012, ADR-0018 |
+| 028 | [By ear, a turning lean has no zipper noise and each room sounds like itself](story-028-rooms-and-lean-by-ear.md) | Visual/Feel | Ready | 2 | ADR-0012 |
+| 029 | [Sound's own work averages at most 0.5 ms a frame on the reference class, and its idle pool and takes are measured (advisory)](story-029-sound-cost-advisory.md) | Integration | Ready | 2 (advisory) | ADR-0013, ADR-0012 |
+| 030 | [Only definitions with `follows_world_speed` change speed with the world, and at speed 0 they stand still without being held](story-030-world-speed-and-standstill.md) | Logic | Ready | 3 | ADR-0012, ADR-0004 |
+| 031 | [A performer's sound plays on through a Staged mode while other world sounds are held](story-031-performers-play-through-a-staged-mode.md) | Logic | Ready | 3 | ADR-0012, ADR-0004 |
+| 032 | [In the combat room, the pause menu silences the world's groups within 0.1 s and they go on from where they were](story-032-pause-holds-the-combat-rooms-sounds.md) | Integration | Ready | 3 | ADR-0012, ADR-0004 |
+| 033 | [The combat room's automated run ends the same with a sound device and without one, and asks for no warning loop when idle](story-033-the-same-run-with-or-without-a-device.md) | Integration | Ready | 3 | ADR-0012 |
+| 034 | [In each of the three slowed moments, a tell's crest lands on the release](story-034-slowed-tells-land-on-the-release.md) | Visual/Feel | Ready | 3 | ADR-0012 |
 
 ## Definition of Done
 

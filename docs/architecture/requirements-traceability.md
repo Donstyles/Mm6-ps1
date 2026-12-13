@@ -11,12 +11,12 @@ blocked until that record is accepted.
 
 ## Coverage Summary
 
-- Total requirements: 337, from 13 design documents
-- ✅ Covered by accepted records: 312 (92.6%)
-- 🟡 Covered, resting on at least one record still Proposed: 25 (7.4%)
+- Total requirements: 342, from 13 design documents
+- ✅ Covered by accepted records: 316 (92.4%)
+- 🟡 Covered, resting on at least one record still Proposed: 25 (7.3%)
 - ⚠️ Partial: 0
 - ❌ Gaps: 0
-- ❓ Not assessed: 0
+- ❓ Not assessed: 1
 
 Records accepted (13): ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0015, ADR-0017, ADR-0018.
 Records still Proposed (4): ADR-0001, ADR-0002, ADR-0003, ADR-0014.
@@ -376,10 +376,15 @@ names its id.
 | TR-settings-015 | adr-0015-settings-and-the-options-file.md | settings | Every shipped options file passes the row spec and slug rule, and each from_options reads only ids that exist (ADR-0015 D2, G7, V15) | ADR-0015 Decision 2, G7, V15 | ✅ Covered |
 | TR-settings-016 | adr-0015-settings-and-the-options-file.md | settings | When stored options or bindings could not be read, one Notice says so over the first base mode (ADR-0015 D4, V20; Input AC-36) | ADR-0015 Decision 4, V20; Input AC-36 | ✅ Covered |
 | TR-settings-017 | adr-0015-settings-and-the-options-file.md | settings | CI greps: only src/settings/ touches the two files; no absolute user paths; no ConfigFile, save_custom or DirAccess.copy; persistence and settings never name each other (ADR-0015 G1, G5) | ADR-0015 G1, G5 | ✅ Covered |
+| TR-title-001 | game-flow.md | title | Title is a base mode, Stopped with no world, the Menu context, entered from Boot, Loading, Pause and Defeat, owned by system 35; its row is shipped data, so Boot leaves for Title (ADR-0004 D4) | ADR-0004 Decision 4 | ✅ Covered |
+| TR-title-002 | game-flow.md | title | The title screen is a sheet built once by its owner at Boot stage 10 and drawn whenever Title is on top (ADR-0011 D1, D6; ADR-0005 D9) | ADR-0011 Decision 1, Decision 6; ADR-0005 Decision 9 | ✅ Covered |
+| TR-title-003 | game-flow.md | title | Entries with nothing behind them yet (new game before Milestone 2, load before Save and load) are shown Unavailable with a reason and keep their place and focus (Interface foundation rule 8) | none | ❓ Not assessed |
+| TR-title-004 | game-flow.md | title | The title looks as the art bible's Section 7 and the Sheet pattern describe: a thing lying on a table, the name in the title face, entries in the hand face, kept as screenshots (ADR-0011 D10) | ADR-0011 Decision 10 | ✅ Covered |
+| TR-title-005 | game-flow.md | title | Quit on the title begins Game flow's closing, as a screen's Quit does (ADR-0004 D8) | ADR-0004 Decision 8 | ✅ Covered |
 
 ## Known Gaps
 
-No requirement is without a decision. Two kinds of remainder are tracked here so they are not lost.
+Rows above marked ⚠️, ❌ or ❓ are the gaps.
 
 **Answered on paper, with a check still owed** (the decision is written; the proof needs something that does not exist yet):
 
