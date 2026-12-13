@@ -1,0 +1,151 @@
+## The picture test's one measuring helper (period rendering story 013; ADR-0002 Validation 1): the
+## mean difference between a kept picture and a drawn one, the share of pixels off by more than 12,
+## the worst pixel, the mean of a region and the ratio of one region to another, and the verdict on
+## one view. Every shader story's figures come from this code. Pure: it reads no file and draws
+## nothing, so its own tests run headless (`tests/unit/render/render_picture_measure_test.gd`).
+##
+## Units: a difference is in 8-bit steps (0 to 255), taken per RGB channel; alpha is ignored. The
+## mean is over every pixel and all three channels. A pixel is "off by more than 12" when its
+## largest channel difference is above 12.
+##
+## Example:
+## [codeblock]
+## var verdict: Dictionary = PictureMeasure.judge("stand_in_corridor", kept, drawn,
+##         RenderingServer.get_current_rendering_method(), RenderingServer.get_video_adapter_name())
+## print(verdict["line"])    # PICTURE PASS view stand_in_corridor: mean 0.000 in 255, ...
+## [/codeblock]
+class_name PictureMeasure
+extends RefCounted
+
+## A view drawn and found within the record's limits.
+const PASS: String = "PASS"
+## A view drawn, compared and found off (or of the wrong size).
+const FAIL: String = "FAIL"
+## A view that could not be compared: never a pass.
+const NOT_RUN: String = "NOT RUN"
+## ADR-0002 Validation 1: the mean difference must be under this, in 8-bit steps.
+const MEAN_LIMIT: float = 2.0
+## ADR-0002 Validation 1: a pixel off by more than this many steps counts against the share.
+const OFF_STEPS: int = 12
+## ADR-0002 Validation 1: the share of pixels off by more than `OFF_STEPS` must be under this.
+const OFF_SHARE_LIMIT: float = 0.001
+## The only renderer whose pictures are kept (ADR-0002 D1).
+const METHOD: String = "gl_compatibility"
+## The only driver whose pictures are kept: the container's software OpenGL.
+const DRIVER: String = "llvmpipe"
+
+
+## Why pictures drawn by `method` on the adapter named `adapter` cannot be compared with the kept
+## ones, or "" when they can.
+static func renderer_problem(method: String, adapter: String) -> String:
+	if method != METHOD:
+		return "the renderer is '%s', not %s" % [method, METHOD]
+	if not adapter.to_lower().contains(DRIVER):
+		return "the driver is '%s', not %s" % [adapter, DRIVER]
+	return ""
+
+
+## True when `image` is null, has no pixels, or every pixel is the same colour (the engine drew
+## nothing: a view always has structure).
+static func is_blank(image: Image) -> bool:
+	if image == null or image.is_empty():
+		return true
+	var data: PackedByteArray = _rgba8(image).get_data()
+	for i: int in range(4, data.size(), 4):
+		if data[i] != data[0] or data[i + 1] != data[1] or data[i + 2] != data[2]:
+			return false
+	return true
+
+
+## Compares two pictures of the same size. Returns `{"mean": float, "share_over": float,
+## "worst_diff": int, "worst_at": Vector2i, "kept_rgb": Color, "drawn_rgb": Color}`; `worst_at` is
+## the first pixel (row by row) with the largest channel difference. Both must be non-empty and
+## the same size (`judge` checks this first).
+static func compare(kept: Image, drawn: Image) -> Dictionary:
+	var a: PackedByteArray = _rgba8(kept).get_data()
+	var b: PackedByteArray = _rgba8(drawn).get_data()
+	var width: int = kept.get_width()
+	var pixels: int = a.size() / 4
+	var total: int = 0
+	var over: int = 0
+	var worst: int = -1
+	var worst_index: int = 0
+	for i: int in range(0, a.size(), 4):
+		var dr: int = absi(a[i] - b[i])
+		var dg: int = absi(a[i + 1] - b[i + 1])
+		var db: int = absi(a[i + 2] - b[i + 2])
+		total += dr + dg + db
+		var most: int = maxi(dr, maxi(dg, db))
+		if most > OFF_STEPS:
+			over += 1
+		if most > worst:
+			worst = most
+			worst_index = i / 4
+	var at: Vector2i = Vector2i(worst_index % width, worst_index / width)
+	return {
+		"mean": float(total) / float(pixels * 3),
+		"share_over": float(over) / float(pixels),
+		"worst_diff": worst,
+		"worst_at": at,
+		"kept_rgb": kept.get_pixelv(at),
+		"drawn_rgb": drawn.get_pixelv(at),
+	}
+
+
+## The verdict on one view: `{"status": PASS|FAIL|NOT_RUN, "passed": bool, "line": String}` plus
+## `compare`'s figures when it compared. NOT RUN (never passed) when the renderer or driver is not
+## the kept pictures' own, there is no kept picture, or the drawn picture is missing or blank; FAIL
+## when the sizes differ or the figures are over the record's limits. `line` begins
+## `PICTURE <status> view <view>` and gives the reason, the figures and the worst pixel.
+static func judge(view: String, kept: Image, drawn: Image, method: String, adapter: String) -> Dictionary:
+	var problem: String = renderer_problem(method, adapter)
+	if problem != "":
+		return _verdict(NOT_RUN, view, problem)
+	if kept == null or kept.is_empty():
+		return _verdict(NOT_RUN, view, "no kept picture (keep one on purpose: bash tests/picture/run_picture.sh --keep %s --reason \"...\")" % view)
+	if drawn == null or drawn.is_empty():
+		return _verdict(NOT_RUN, view, "the engine drew no picture")
+	if is_blank(drawn):
+		return _verdict(NOT_RUN, view, "the drawn picture is blank (one colour): the engine drew nothing")
+	if drawn.get_size() != kept.get_size():
+		return _verdict(FAIL, view, "the picture is the wrong size: drawn %dx%d, kept %dx%d" % [
+				drawn.get_width(), drawn.get_height(), kept.get_width(), kept.get_height()])
+	var figures: Dictionary = compare(kept, drawn)
+	var ok: bool = figures["mean"] < MEAN_LIMIT and figures["share_over"] < OFF_SHARE_LIMIT
+	var at: Vector2i = figures["worst_at"]
+	var k: Color = figures["kept_rgb"]
+	var d: Color = figures["drawn_rgb"]
+	var text: String = "mean %.3f in 255 (under %.3f to pass), %.3f%% of pixels off by more than %d (under %.3f%% to pass), worst pixel (%d, %d) off by %d: kept %d,%d,%d drawn %d,%d,%d" % [
+			figures["mean"], MEAN_LIMIT, figures["share_over"] * 100.0, OFF_STEPS, OFF_SHARE_LIMIT * 100.0,
+			at.x, at.y, figures["worst_diff"], k.r8, k.g8, k.b8, d.r8, d.g8, d.b8]
+	var verdict: Dictionary = _verdict(PASS if ok else FAIL, view, text)
+	verdict.merge(figures)
+	return verdict
+
+
+## The mean of the RGB channels over `rect`, in 8-bit steps.
+static func region_mean(image: Image, rect: Rect2i) -> float:
+	var region: Image = _rgba8(image).get_region(rect)
+	var data: PackedByteArray = region.get_data()
+	var total: int = 0
+	for i: int in range(0, data.size(), 4):
+		total += data[i] + data[i + 1] + data[i + 2]
+	return float(total) / float(maxi(1, data.size() / 4 * 3))
+
+
+## `region_mean` of `a` divided by `region_mean` of `b` (0 when `b` is black).
+static func region_ratio(image: Image, a: Rect2i, b: Rect2i) -> float:
+	var below: float = region_mean(image, b)
+	return 0.0 if below == 0.0 else region_mean(image, a) / below
+
+
+static func _verdict(status: String, view: String, reason: String) -> Dictionary:
+	return {"status": status, "passed": status == PASS, "line": "PICTURE %s view %s: %s" % [status, view, reason]}
+
+
+static func _rgba8(image: Image) -> Image:
+	if image.get_format() == Image.FORMAT_RGBA8:
+		return image
+	var copy: Image = image.duplicate() as Image
+	copy.convert(Image.FORMAT_RGBA8)
+	return copy

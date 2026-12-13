@@ -1,40 +1,77 @@
 #!/usr/bin/env bash
-# Runs the picture tests (period-rendering lead ruling 5: `tests/picture/`, their own xvfb runner,
-# beside `tests/perf/`). Each `tests/picture/*_picture.gd` is a SceneTree script that draws with the
-# project's renderer (Compatibility on the container's llvmpipe), measures pixels, prints
-# `PICTURE PASS|FAIL <name>: ...` lines and quits 0 or 1. `bash tests/run.sh` is headless and draws
-# nothing, so these are not run there. Fails on a failed check, a script or parse error, an engine
-# ERROR line, a shader-global warning, or a hang. Missing `xvfb-run` is a failure, never a skip.
-# NOTE: story 013 (the picture test's own record: the 2 in 255 compare against kept pictures) is not
-# built; this is the minimal runner story 014 needs, written to be replaced or grown by story 013.
+# Runs the picture tests (period rendering story 013; lead ruling 5: `tests/picture/`, their own
+# xvfb runner, beside `tests/perf/`). `bash tests/run.sh` is headless and draws nothing, so these
+# are never run there. Each picture suite is a SceneTree script drawn with the project's renderer
+# (Compatibility on the container's llvmpipe; checked inside, never forced):
+#   tests/picture/run_picture.gd             the kept-picture compare: each view in tests/picture/views/
+#                                            against tests/picture/kept/<view>.png (ADR-0002 Validation 1)
+#   tests/picture/*_picture.gd (others)      a shader story's measured checks (story 014 onward)
+#   tests/picture/picture_runner_selfcheck.gd the compare's own failure paths (planted change, NOT RUN)
+# Each prints `PICTURE PASS|FAIL|NOT RUN ...` lines and quits 0, 1 or 2 (2: NOT RUN, never a pass).
+# A run fails on a failed check, a NOT RUN view, a script or parse error, an engine ERROR line, a
+# shader-global warning, or a hang. Missing `xvfb-run` is a failure, never a skip.
+#
 # Usage: bash tests/picture/run_picture.sh [filter] [-- extra engine args, e.g. --rendering-method mobile]
-# Environment: GODOT (default `godot`), PICTURE_TIME_LIMIT (seconds, default 180)
+#        bash tests/picture/run_picture.sh --keep <view> --reason "<why the picture changed>"
+#   The second form is the only way a kept picture is replaced: it draws the view twice, keeps it
+#   when the two draws agree within 1 step, and appends the date, the view and the reason to
+#   tests/picture/kept/REPLACED.md. Review the new picture before committing it.
+# Exit: 0 all passed, 1 a check failed, 2 a view NOT RUN, 3 an engine error, 4 no xvfb-run, 124 a hang.
+# Environment: GODOT (default `godot`), PICTURE_TIME_LIMIT (seconds per suite, default 300)
 set -u
 cd "$(dirname "$0")/../.."
 godot_bin="${GODOT:-godot}"
-limit="${PICTURE_TIME_LIMIT:-180}"
+limit="${PICTURE_TIME_LIMIT:-300}"
+command -v xvfb-run >/dev/null || { echo "PICTURE RUN FAILED: xvfb-run not on the PATH"; exit 4; }
+
+# run_one SCRIPT NEEDED_PREFIX [user args...]: runs one suite under xvfb, prints its output and
+# sets `rc` to 0 or the reason it failed.
+run_one() {
+  local script="$1" needed="$2"
+  shift 2
+  local log
+  log="$(mktemp)"
+  XDG_DATA_HOME="$(mktemp -d)" timeout "$limit" xvfb-run -a "$godot_bin" --audio-driver Dummy --fixed-fps 60 \
+    --path . "${extra[@]}" -s "$script" -- "$@" >"$log" 2>&1
+  local code=$?
+  cat "$log"
+  rc=0
+  if [ "$code" -eq 124 ]; then
+    echo "PICTURE RUN FAILED: $script did not end within ${limit} s"; rc=124
+  elif [ "$code" -ne 0 ]; then
+    echo "PICTURE RUN FAILED: $script exited $code"; rc="$code"
+  fi
+  if grep -E -q "SCRIPT ERROR|Parse Error|Failed to load script|SHADER ERROR|^ERROR:|Shader uses global parameter" "$log"; then
+    echo "PICTURE RUN FAILED: $script: the engine reported an error (see the lines above)"; rc=3
+  fi
+  if ! grep -q "^$needed" "$log"; then
+    echo "PICTURE RUN FAILED: $script printed no '$needed' line"; [ "$rc" -eq 0 ] && rc=1
+  fi
+  rm -f "$log"
+}
+
+extra=()
+if [ "${1:-}" = "--keep" ]; then
+  if [ "$#" -ne 4 ] || [ "$3" != "--reason" ] || [ -z "$(echo "$4" | tr -d '[:space:]')" ]; then
+    echo "PICTURE RUN FAILED: usage: bash tests/picture/run_picture.sh --keep <view> --reason \"<why>\""; exit 1
+  fi
+  run_one tests/picture/run_picture.gd "PICTURE KEPT" --keep "$2" --reason "$4"
+  exit "$rc"
+fi
+
 filter=""
 if [ "$#" -gt 0 ] && [ "$1" != "--" ]; then filter="$1"; shift; fi
 [ "${1:-}" = "--" ] && shift
 extra=("$@")
-command -v xvfb-run >/dev/null || { echo "PICTURE RUN FAILED: xvfb-run not on the PATH"; exit 4; }
 status=0
 count=0
-for script in tests/picture/*_picture.gd; do
+for script in tests/picture/*_picture.gd tests/picture/picture_runner_selfcheck.gd; do
   [ -e "$script" ] || continue
   case "$script" in *"$filter"*) ;; *) continue ;; esac
   count=$((count + 1))
-  log="$(mktemp)"
-  XDG_DATA_HOME="$(mktemp -d)" timeout "$limit" xvfb-run -a "$godot_bin" --audio-driver Dummy --fixed-fps 60 \
-    --path . "${extra[@]}" -s "$script" >"$log" 2>&1
-  code=$?
-  cat "$log"
-  if [ "$code" -ne 0 ]; then echo "PICTURE RUN FAILED: $script exited $code"; status=1; fi
-  if grep -E -q "SCRIPT ERROR|Parse Error|Failed to load script|SHADER ERROR|^ERROR:|Shader uses global parameter" "$log"; then
-    echo "PICTURE RUN FAILED: $script: the engine reported an error (see the lines above)"; status=3
-  fi
-  if ! grep -q "^PICTURE PASS" "$log"; then echo "PICTURE RUN FAILED: $script printed no PICTURE PASS line"; status=1; fi
-  rm -f "$log"
+  run_one "$script" "PICTURE PASS"
+  if [ "$rc" -ne 0 ] && { [ "$status" -eq 0 ] || [ "$rc" -eq 3 ]; }; then status="$rc"; fi
 done
 [ "$count" -eq 0 ] && { echo "PICTURE RUN FAILED: no picture test matched '$filter'"; exit 1; }
+[ "$status" -eq 0 ] && echo "PICTURE RUN PASSED: $count suites"
 exit "$status"

@@ -35,6 +35,34 @@ lands there and no test touches the player's real settings or saves; its path is
 (the technical director's ruling, 2026-12-13). Exit code 3 also covers an engine line starting
 `ERROR:`, and a warning that resources or RIDs were left at exit.
 
+## Picture tests (`tests/picture/`)
+
+`bash tests/run.sh` is headless and draws nothing, so the pictures have their own runner under
+xvfb (period rendering lead ruling 5, story 013):
+
+```
+bash tests/picture/run_picture.sh                        # every picture suite
+bash tests/picture/run_picture.sh render_screen_and_haze # suites whose path contains it
+bash tests/picture/run_picture.sh --keep stand_in_corridor --reason "why the picture changed"
+```
+
+`tests/picture/run_picture.gd` draws each view in `tests/picture/views/*_view.gd` through
+`WorldDisplay`'s 960 by 540 `WorldViewport` and compares it with `tests/picture/kept/<view>.png`
+through `tests/support/picture_measure.gd` (ADR-0002 Validation 1): a view passes at a mean
+difference under 2 in 255 with under 0.1% of pixels off by more than 12. A view with no kept
+picture, a blank picture, or a run whose renderer is not `gl_compatibility` or whose driver is not
+llvmpipe is NOT RUN (exit 2), never passed. The renderer is checked, never forced. The other
+`*_picture.gd` suites are the shader stories' measured checks, and
+`picture_runner_selfcheck.gd` checks the compare's own failure paths (a planted change, NOT RUN,
+the keep's refusal without a reason). Exit codes: 0 passed, 1 failed, 2 NOT RUN, 3 engine error,
+4 no `xvfb-run`, 124 hang.
+
+**Kept pictures** live in `tests/picture/kept/` (a `.gdignore` keeps the engine from importing
+them). One is replaced only on purpose with `--keep <view> --reason "..."`: it draws the view
+twice, keeps it only when the two draws agree within 1 step, and appends the date, the view, the
+reason and the driver to `tests/picture/kept/REPLACED.md`. A normal run never writes a kept
+picture. Look at the new picture before committing it.
+
 ## Directory layout
 
 ```
@@ -47,6 +75,7 @@ tests/
   unit/[system]/     # isolated tests: formulas, state machines, rules
   integration/[system]/   # tests across systems, save and load
   smoke/             # critical-path list read by /smoke-check
+  picture/           # picture tests under xvfb: run_picture.sh, views/, kept/ (never run by run.sh)
 production/qa/evidence/   # retained screenshots and sign-offs for visual and UI stories
 ```
 

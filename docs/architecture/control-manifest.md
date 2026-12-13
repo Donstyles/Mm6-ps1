@@ -2,7 +2,7 @@
 
 > **Engine**: Godot 4.7.2 (GDScript; Jolt physics). Renderer: Compatibility (`gl_compatibility`), ADR-0002 D1 (Accepted 2026-12-13). `project.godot` and `project.yaml` set it (period rendering story 001, 2026-12-13); a windowed run reports driver `opengl3`.
 > **Last Updated**: 2026-12-13
-> **Manifest Version**: 2026-12-13.2 (amended the same day after acceptance: the boot epic's rulings, three Required lines, one Forbidden line and two Test Rules lines, marked "boot rulings"; amended again the same day by the technical director: three Required lines from the ADR-0004 and ADR-0005 amendments of 2026-12-13, marked "amendment 2026-12-13"; and again the same day: two Required lines and one Forbidden line from ADR-0011's amendment of 2026-12-13, marked "ADR-0011 amendment 2026-12-13"; version 2026-12-13.2, the same day: ADR-0002 accepted, its rules added under "Rendering (ADR-0002)" and every "Blocked until ADR-0002" lifted)
+> **Manifest Version**: 2026-12-13.2 (amended the same day after acceptance: the boot epic's rulings, three Required lines, one Forbidden line and two Test Rules lines, marked "boot rulings"; amended again the same day by the technical director: three Required lines from the ADR-0004 and ADR-0005 amendments of 2026-12-13, marked "amendment 2026-12-13"; and again the same day: two Required lines and one Forbidden line from ADR-0011's amendment of 2026-12-13, marked "ADR-0011 amendment 2026-12-13"; version 2026-12-13.2, the same day: ADR-0002 accepted, its rules added under "Rendering (ADR-0002)" and every "Blocked until ADR-0002" lifted; amended the same day by period rendering story 013 under EPIC lead ruling 5: `tests/picture/` in the folder table and one Test Rules line, marked "picture test")
 > **ADRs Covered**: ADR-0002, ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0015, ADR-0017, ADR-0018 (the thirteen Accepted on 2026-12-13, and ADR-0002, Accepted later the same day)
 > **ADRs Left Out**: ADR-0001, ADR-0003, ADR-0014 (Proposed). No rule here comes from them.
 > **Status**: Active. Regenerate with `/create-control-manifest update` when an ADR changes status or is revised.
@@ -47,7 +47,7 @@ One folder per module; files and folders snake_case. Each record's Key Interface
 | `src/persistence/` | **Blocked until ADR-0003 is accepted** | ADR-0005 D6 |
 | `assets/data/<slug>/<slug>_<name>.json` | every tuning value and table | ADR-0007 D1 |
 | `assets/text/<lang>/<group>.json` | every shown word | ADR-0007 D9 |
-| `tests/unit/<slug>/`, `tests/integration/<slug>/`, `tests/harness/`, `tests/support/` (`fakes/`, `factories/`), `tests/fixtures/`, `tests/perf/` | tests | ADR-0005 D3; ADR-0007 D12; ADR-0008 D12; ADR-0013 D10 |
+| `tests/unit/<slug>/`, `tests/integration/<slug>/`, `tests/harness/`, `tests/support/` (`fakes/`, `factories/`), `tests/fixtures/`, `tests/perf/`, `tests/picture/` (`views/`, `kept/`; picture test) | tests | ADR-0005 D3; ADR-0007 D12; ADR-0008 D12; ADR-0013 D10 |
 
 Data never lives in `src/`. Scenes sit beside the script that owns them. `src/core/` knows no gameplay type.
 
@@ -660,6 +660,7 @@ Removed or changed in the pinned engine (from `docs/engine-reference/godot/`), p
 - A test that must see a real `quit()` runs App in a child engine process (`OS.get_executable_path()`) and reads its output and exit code; no quit seam is added to App. (ADR-0005 D10; boot rulings)
 - A fault logged in a test fails it. (ADR-0006 D5)
 - Blocking suites assert work done, never time taken; `tests/perf/run_perf.sh` is advisory and never part of `tests/run.sh`. (ADR-0013 D10)
+- Picture tests live in `tests/picture/` and run with `bash tests/picture/run_picture.sh` under xvfb, never in `tests/run.sh`; a view passes at a mean difference under 2 in 255 with under 0.1% of pixels off by more than 12 against `tests/picture/kept/<view>.png`, a view it could not compare (no kept picture, blank, not `gl_compatibility` on llvmpipe) is NOT RUN and never passed, and a kept picture is replaced only with `--keep <view> --reason "..."`, which logs it in `tests/picture/kept/REPLACED.md`. (ADR-0002 Validation 1; period rendering lead ruling 5; picture test)
 - A regression test is watched failing before the fix. (test-standards)
 - Player-visible stories keep a screenshot in `production/qa/evidence/`. (coding-standards; ADR-0013 D11)
 

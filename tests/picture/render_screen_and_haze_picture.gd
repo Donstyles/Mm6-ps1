@@ -1,7 +1,7 @@
 ## Period rendering story 014's picture test (ADR-0002 Decision 2 and Decision 9, Validation 17's
 ## dark end as a test quad): draws test quads with the project's renderer and measures pixels.
 ## Run: `bash tests/picture/run_picture.sh render_screen_and_haze`. Writes the retained stills to
-## `production/qa/evidence/period-rendering-story-014-screen-and-haze/`.
+## `production/qa/evidence/period-rendering-story-014-screen-and-haze/`, only when run with `-- --stills`.
 ## Checks (all under Compatibility; under Mobile or Forward+ only that every quad compiles and draws):
 ##  1. `to_screen(c)`: c from 0.2 to 1.0 shows c x 255 within 1; 0.10 shows 22 and 0.05 shows 7
 ##     within 2; 0 to 0.25 shows 65 distinct levels (no banding).
@@ -176,10 +176,12 @@ func _run() -> void:
 						"%s room branch channel %d: %d, wanted %.1f" % [pair[0], channel, shown[channel] * 255.0, want_room[channel] * 255.0])
 
 	# --- Retained stills -----------------------------------------------------------------------
-	var out_dir: String = ProjectSettings.globalize_path(OUT_DIR)
-	DirAccess.make_dir_recursive_absolute(out_dir)
-	for file_name: String in shots:
-		(shots[file_name] as Image).save_png(out_dir.path_join(file_name))
+	# Written only when asked (`-- --stills`): a normal run never rewrites signed-off evidence.
+	if OS.get_cmdline_user_args().has("--stills"):
+		var out_dir: String = ProjectSettings.globalize_path(OUT_DIR)
+		DirAccess.make_dir_recursive_absolute(out_dir)
+		for file_name: String in shots:
+			(shots[file_name] as Image).save_png(out_dir.path_join(file_name))
 
 	# Materials go before the globals they read (a removed global warns while a material holds it).
 	for child: Node in root.get_children():
