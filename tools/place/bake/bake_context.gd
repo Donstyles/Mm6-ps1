@@ -31,6 +31,12 @@ var light_knobs: PlaceLightKnobs = null
 var room_light_reach_max: float = -1.0
 ## `room_overlap_warn` from the render data, in cubic metres (story 009).
 var room_overlap_warn: float = 0.0
+## `haze_blend` from the render data: the haze fade's depth behind an opening, in metres (story 010).
+var haze_blend: float = 0.0
+## `haze_blend_side` from the render data: the fade's sideways and upward reach, in metres (story 010).
+var haze_blend_side: float = 0.0
+## `haze_fade_edge` from the render data: the longest edge left beside or above an opening (story 010).
+var haze_fade_edge: float = 0.0
 
 var _values: Dictionary[StringName, Variant] = {}
 var _step: BakeStep = null

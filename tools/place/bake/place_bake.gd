@@ -32,8 +32,9 @@ const RENDER_KNOBS_PATH: String = "res://assets/data/render/render_knobs.json"
 static func steps() -> Array[BakeStep]:
 	return [PlaceBakeSteps.StepBuild.new(), PlaceBakeSteps.StepIds.new(), PlaceBakeSteps.StepWeld.new(),
 			PlaceBakeSteps.StepCut.new(), PlaceBakeSteps.StepRooms.new(), PlaceBakeSteps.StepLight.new(),
-			PlaceBakeSteps.StepSunSplitWalkable.new(), PlaceBakeSteps.StepSunSplitOther.new(),
-			PlaceBakeSteps.StepShadowTones.new()] as Array[BakeStep]
+			PlaceBakeSteps.StepSunSplitWalkable.new(), PlaceBakeSteps.StepHazeCuts.new(),
+			PlaceBakeSteps.StepSunSplitOther.new(), PlaceBakeSteps.StepShadowTones.new(),
+			PlaceBakeSteps.StepHazeColour.new()] as Array[BakeStep]
 
 
 ## Returns one line for each fault of the list `steps`: a name not in `ORDER`, a step out of
@@ -96,8 +97,9 @@ static func read_ground_kinds(path: String, problems: PackedStringArray) -> Arra
 	return out
 
 
-## Reads `room_light_reach_max` (null gives -1) and `room_overlap_warn` from the render data at
-## `path` into `context`; any fault is a line in `problems`. The bake reads the file's numbers
+## Reads `room_light_reach_max` (null gives -1), `room_overlap_warn`, `haze_blend`,
+## `haze_blend_side` and `haze_fade_edge` from the render data at `path` into `context`; any fault
+## is a line in `problems`. The bake reads the file's numbers
 ## only; the game's `RenderKnobs` checks them at Boot.
 static func read_render_figures(path: String, context: BakeContext, problems: PackedStringArray) -> void:
 	var json: JSON = JSON.new()
@@ -116,6 +118,16 @@ static func read_render_figures(path: String, context: BakeContext, problems: Pa
 		problems.append("render data: 'room_overlap_warn' is not a number")
 	context.room_light_reach_max = -1.0 if reach == null or not (typeof(reach) in [TYPE_FLOAT, TYPE_INT]) else float(reach)
 	context.room_overlap_warn = float(warn) if typeof(warn) in [TYPE_FLOAT, TYPE_INT] else 0.0
+	var haze: Array[float] = []
+	for field: String in ["haze_blend", "haze_blend_side", "haze_fade_edge"]:
+		var value: Variant = (knobs as Dictionary).get(field)
+		if not (typeof(value) in [TYPE_FLOAT, TYPE_INT]) or float(value) <= 0.0:
+			problems.append("render data: '%s' is not a number above 0" % field)
+			value = 0.0
+		haze.append(float(value))
+	context.haze_blend = haze[0]
+	context.haze_blend_side = haze[1]
+	context.haze_fade_edge = haze[2]
 
 
 ## Returns the manifest's fields known after the steps built so far: versions, source hashes,

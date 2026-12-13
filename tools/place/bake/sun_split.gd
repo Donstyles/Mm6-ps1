@@ -56,7 +56,7 @@ static func split(mesh: BakeMesh, triangles: Array[BuilderTriangle], light: Plac
 					marked[_key(i, j)] = -1
 		if marked.is_empty():
 			return added
-		_close(mesh, marked)
+		close_longest(mesh, marked)
 		var keys: Array[Vector2i] = []
 		for key: Vector2i in marked:
 			keys.append(key)
@@ -72,7 +72,7 @@ static func split(mesh: BakeMesh, triangles: Array[BuilderTriangle], light: Plac
 		var sources: PackedInt32Array = PackedInt32Array()
 		for t: int in mesh.triangle_count():
 			var pieces: Array[PackedInt32Array] = []
-			_refine(mesh.corners.slice(t * 3, t * 3 + 3), marked, mesh.positions, pieces)
+			refine(mesh.corners.slice(t * 3, t * 3 + 3), marked, mesh.positions, pieces)
 			for piece: PackedInt32Array in pieces:
 				corners.append_array(piece)
 				sources.append(mesh.sources[t])
@@ -93,8 +93,9 @@ static func _key(i: int, j: int) -> Vector2i:
 	return Vector2i(mini(i, j), maxi(i, j))
 
 
-# Marks the longest edge of every triangle with a marked edge, until none is added.
-static func _close(mesh: BakeMesh, marked: Dictionary[Vector2i, int]) -> void:
+## Marks the longest edge of every triangle of `mesh` with an edge in `marked` (as -1), until no edge
+## is added, so a split keeps triangles well shaped (longest-edge bisection). The haze cuts use it too.
+static func close_longest(mesh: BakeMesh, marked: Dictionary[Vector2i, int]) -> void:
 	var on_edge: Dictionary[Vector2i, PackedInt32Array] = {}
 	for t: int in mesh.triangle_count():
 		for k: int in 3:
@@ -129,8 +130,9 @@ static func _longest(tri: PackedInt32Array, positions: PackedVector3Array) -> Ve
 	return best
 
 
-# Splits `tri` at its marked edges, the longest marked first, keeping its corner order.
-static func _refine(tri: PackedInt32Array, marked: Dictionary[Vector2i, int], positions: PackedVector3Array,
+## Splits `tri` at its edges in `marked` (each mapped to its new vertex id), the longest first,
+## keeping its corner order, and appends the pieces to `out`. The haze cuts use it too.
+static func refine(tri: PackedInt32Array, marked: Dictionary[Vector2i, int], positions: PackedVector3Array,
 		out: Array[PackedInt32Array]) -> void:
 	var best: int = -1
 	var best_key: Vector2i = Vector2i(-1, -1)
@@ -151,5 +153,5 @@ static func _refine(tri: PackedInt32Array, marked: Dictionary[Vector2i, int], po
 	var y: int = tri[(best + 1) % 3]
 	var z: int = tri[(best + 2) % 3]
 	var m: int = marked[best_key]
-	_refine(PackedInt32Array([x, m, z]), marked, positions, out)
-	_refine(PackedInt32Array([m, y, z]), marked, positions, out)
+	refine(PackedInt32Array([x, m, z]), marked, positions, out)
+	refine(PackedInt32Array([m, y, z]), marked, positions, out)

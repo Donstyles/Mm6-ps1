@@ -81,7 +81,7 @@ The stories are in dependency order: each depends only on earlier ones. They are
 | 007 | [`bake_place.gd` runs the bake's steps in Decision 6's order under Jolt, fails with a nonzero exit on any error, and gives the same data twice](story-007-the-bake-process.md) | Integration | Complete | 2 | ADR-0001, ADR-0010, ADR-0013 |
 | 008 | [Sun and sky light and the share of sun are baked at every vertex over the whole place, edges are split where the share changes, and the two shadow tones are derived](story-008-light-and-sun-share-in-vertices.md) | Logic | Complete | 2 | ADR-0001, ADR-0002 |
 | 009 | [Every lit triangle's room is checked against `room_at()`, rooms get light layers by ADR-0002's sharing rule, and more than 18 fails the bake](story-009-rooms-openings-and-light-layers.md) | Logic | Complete | 2 | ADR-0001, ADR-0002 |
-| 010 | [Every vertex's haze colour is `HazeFade.colour_at()`, triangles near openings are cut for it, and no edge beside an opening is longer than `haze_fade_edge`](story-010-haze-colour-and-opening-cuts.md) | Logic | Ready | 2 | ADR-0001, ADR-0002 |
+| 010 | [Every vertex's haze colour is `HazeFade.colour_at()`, triangles near openings are cut for it, and no edge beside an opening is longer than `haze_fade_edge`](story-010-haze-colour-and-opening-cuts.md) | Logic | Complete | 2 | ADR-0001, ADR-0002 |
 | 011 | [Each cell is written as a scene of meshes only, one mesh per room and shader, with casting off, shared materials and a packing that passes the picture test](story-011-cells-written-and-packed.md) | Integration | Ready | 2 | ADR-0001, ADR-0002 |
 | 012 | [Collision is written in chunks of at most 2,500 triangles, both faces collide, each face has its ground kind, and each cell carries a probe that proves it](story-012-collision-chunks-kinds-probes-bound.md) | Integration | Ready | 2 | ADR-0001, ADR-0010, ADR-0008 |
 | 013 | [One navigation mesh per cell and size class reaches the cell's edge and joins its neighbour's, and the bake reports rule 25's faults](story-013-navigation-per-size-class.md) | Integration | Ready | 2 | ADR-0001, ADR-0010, ADR-0008 |
@@ -245,7 +245,7 @@ Each is a place where ADR-0001 is silent, or another record conflicts with it. T
 2. Code locations are accepted as proposed:
    - builder, bake, kit and generators go in `tools/place/`;
    - the classes the game reads go in `src/world/place_data/`;
-   - `HazeFade` is `src/render/haze_fade.gd`, and `room_at` is `src/world/room_at.gd`.
+   - `HazeFade` is `src/world/haze_fade.gd` (changed 2026-12-14, story 010 ruling 1), and `room_at` is `src/world/room_at.gd`.
 3. World structure owns the loader. This epic owns only the data classes (story 001) and the walk (story 017).
 4. A generator writes a layout first, and after that it only adds. The bake never writes a layout.
 5. The additions ADR-0001 needs are taken to the technical director for one amendment: puzzles, poses, layers and joins, the visibility fields, shape settings read from `PlaceLine` metadata, and the sun and haze-preset knobs. That amendment comes after the visibility and activity record.

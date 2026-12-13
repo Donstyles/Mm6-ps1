@@ -71,7 +71,7 @@ Decision 6 step 9 and Decision 7: `cell.scn` holds meshes only (no script, body,
 **Story Type**: Integration
 **Required evidence**: `tests/integration/places/place_cells_written_test.gd`, must exist and pass under `bash tests/run.sh`; a retained frame in `production/qa/evidence/` where a criterion says so (a parse check is not a run).
 
-**Status**: [ ] Not yet created
+**Status**: [ ] Not yet created. Not started: the story 010 builder's budget ran out (2026-12-13). Its draft test and engine probes (read-back of packed meshes on 4.7.2) are in `production/epics/place-pipeline/drafts/place_cells_written_test.gd.txt`.
 
 ---
 

@@ -1,0 +1,104 @@
+## DRAFT (story 011, not run): goes to tests/integration/places/place_cells_written_test.gd.
+## Left by the story 010 builder at the end of its budget. Nothing below has been seen failing.
+## The planned classes are `PlaceCellWriter` (tools/place/bake/cell_writer.gd) and
+## `PlaceMaterialsStore` (tools/place/bake/materials_store.gd); grep both names before use.
+##
+## Probes on 4.7.2 headless (scratch project, 2026-12-13), for the read-back rule:
+## - ArrayMesh keeps its surfaces headless; `surface_get_arrays` reads them back.
+## - With no flag, normals come back octahedral-packed ((0, 1, 0) reads (0, 1, -0.000015)) and
+##   vertex colours 8-bit (0.123 reads 0.1216): that is the floor, not a flag, so the read-back
+##   tolerance must allow 1e-3 on normals and 1/255 on colours.
+## - CUSTOM0 as RGBA float reads back exactly. RGBA half wants a PackedByteArray, not floats.
+## - `ARRAY_FLAG_COMPRESS_ATTRIBUTES` moved UVs in metres by up to 0.001 (63.1 m tile coordinates)
+##   and saved 36 of 796 bytes: refused by read-back at a UV tolerance of 1e-4.
+##
+## Planned design (for the lead to confirm):
+## - Step `cells` (step 9) reads builder, mesh, light, cell_rooms, haze_colours; rebuilds each
+##   cell's list with `PlaceCellCut.cells(mesh, cell_size)` (story 008 ruling 4); leaves part
+##   triangles out (story 014); one MeshInstance3D a (room, shader), rooms in number order then
+##   shaders in `PlaceShaderTable` order (ADR-0020 Decision 1's pieces); `layers` the room's light
+##   layer bit; `cast_shadow` off; meta `room` and `shader`.
+## - Arrays: VERTEX in place coordinates (one origin), NORMAL the light's smoothed normal,
+##   TEX_UV barycentric from the builder triangle, COLOR = clamp(light / 2) with alpha 0 (no
+##   flecks yet), CUSTOM0 RGBA float (s, haze r, g, b), indexed by unique corner.
+## - `PlaceBake.write_outputs` saves materials first (`<out>/materials/<shader>.tres`, external),
+##   then `<out>/<x>_<z>/cell.scn`, fills `PlaceCell.scene_path` and `rooms`, then the manifest;
+##   the report gives bytes per cell (the file's size).
+extends "res://tests/support/test_case.gd"
+
+const OUT: String = "user://place_cells_written"
+
+
+func test_every_cell_scene_holds_only_meshes_one_per_room_and_shader_casting_off() -> void:
+	var manifest: PlaceManifest = _bake_fixture()
+	assert_true(manifest.cells.size() >= 3, "the court's cells: %d" % manifest.cells.size())
+	for cell: PlaceCell in manifest.cells:
+		var root: Node = (load(cell.scene_path) as PackedScene).instantiate()
+		var seen: Dictionary[String, bool] = {}
+		for node: Node in _all(root):
+			assert_null(node.get_script(), "%s: no script on %s" % [cell.cell_id, node.name])
+			assert_false(node is CollisionObject3D or node is Light3D, "%s: %s is a body or a light" % [cell.cell_id, node.name])
+			if node is MeshInstance3D:
+				var mi: MeshInstance3D = node
+				assert_eq(mi.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "%s casts" % mi.name)
+				var key: String = "%s/%s" % [mi.get_meta(&"room"), mi.get_meta(&"shader")]
+				assert_false(seen.has(key), "one mesh per room and shader: %s twice" % key)
+				seen[key] = true
+		root.free()
+
+
+func test_the_cells_hold_every_triangle_after_the_splits_so_the_lists_were_rebuilt() -> void:
+	# Story 008 ruling 4: with the cut's stale lists the cells would hold fewer triangles.
+	var manifest: PlaceManifest = _bake_fixture()
+	var data: BakeMeshData = load(OUT + "/bake_mesh.res")
+	var drawn: int = 0
+	for cell: PlaceCell in manifest.cells:
+		var root: Node = (load(cell.scene_path) as PackedScene).instantiate()
+		for node: Node in _all(root):
+			if node is MeshInstance3D:
+				drawn += ((node as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
+		root.free()
+	assert_eq(drawn, data.corners.size() / 3 - _part_triangles(data), "every non-part triangle, once")
+
+
+func test_grounded_surfaces_carry_normals_and_custom0_as_rgba_float_and_a_bad_shader_fails() -> void:
+	var manifest: PlaceManifest = _bake_fixture()
+	var root: Node = (load(manifest.cells[0].scene_path) as PackedScene).instantiate()
+	for node: Node in _all(root):
+		if node is MeshInstance3D:
+			var format: int = (node as MeshInstance3D).mesh.surface_get_format(0)
+			assert_true(format & Mesh.ARRAY_FORMAT_NORMAL != 0, "normals")
+			assert_eq((format >> Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) & Mesh.ARRAY_FORMAT_CUSTOM_MASK,
+					Mesh.ARRAY_CUSTOM_RGBA_FLOAT, "CUSTOM0 RGBA float")
+	root.free()
+	# A builder triangle naming `spatial_char_mover` (not for places) handed straight to
+	# PlaceCellWriter fails, naming the shader and the call.
+
+
+func test_two_cells_sharing_a_material_and_texture_hold_each_once() -> void:
+	# PlaceMaterialsStore.material(&"spatial_env_baked", <a fixture texture>) used by two cells:
+	# each cell.scn's ResourceLoader.get_dependencies names the material file and no texture;
+	# the material file names the texture once; the materials folder holds one file.
+	pass
+
+
+func test_a_packing_flag_that_cannot_be_read_back_is_refused_and_the_report_gives_bytes() -> void:
+	# PlaceCellWriter with ARRAY_FLAG_COMPRESS_ATTRIBUTES on the court's cell: refused, naming the
+	# flag and the UV read back; PACK_FLAGS (0) passes; report lines "cell 0_0: <n> bytes".
+	pass
+
+
+func _bake_fixture() -> PlaceManifest:
+	# As bake_process_test.gd: the fixture court baked by a second engine process into OUT.
+	return null
+
+
+func _part_triangles(data: BakeMeshData) -> int:
+	return 0
+
+
+func _all(node: Node) -> Array[Node]:
+	var out: Array[Node] = [node]
+	for child: Node in node.get_children():
+		out.append_array(_all(child))
+	return out

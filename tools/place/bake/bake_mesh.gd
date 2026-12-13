@@ -25,6 +25,8 @@ var t_splits: int = 0
 var collapsed: int = 0
 ## For the report: vertices made by cutting at cell borders.
 var cut_vertices: int = 0
+## For the report: vertices made by the haze cuts and the halving beside openings (story 010).
+var haze_vertices: int = 0
 ## Each corner's share of sun `s`, 0 to 1, three a triangle (story 008); empty before the light
 ## step. Corners, not vertices: a floor and a wall meeting at a vertex face different ways.
 var corner_share: PackedFloat32Array = PackedFloat32Array()
@@ -33,6 +35,9 @@ var corner_sky: PackedColorArray = PackedColorArray()
 ## Each corner's sun part of the light at full sun, linear (story 008); the light is
 ## `corner_sky + corner_share x corner_sun`.
 var corner_sun: PackedColorArray = PackedColorArray()
+## Each corner's haze colour, `HazeFade.colour_at()` for its triangle's room, alpha 1; 0 (alpha 0
+## too) on a part that travels (story 010). Empty before the haze colour step.
+var corner_haze: PackedColorArray = PackedColorArray()
 
 
 ## Returns how many triangles there are.

@@ -1,4 +1,4 @@
-## The bake's steps built so far (place pipeline stories 007 to 009), each a `BakeStep`, listed in order by
+## The bake's steps built so far (place pipeline stories 007 to 010), each a `BakeStep`, listed in order by
 ## `PlaceBake.steps()`. Later stories add theirs here: light and `s` (008), rooms and light layers
 ## (009), the haze (010), cells (011) and the rest.
 ##
@@ -271,6 +271,74 @@ class StepSunSplitOther:
 	## Splits.
 	func run(context: BakeContext) -> void:
 		PlaceBakeSteps.split_by_share(context, false)
+
+
+## Step 6 (Decision 6, Decision 13; story 010): triangles near openings cut for the haze fade and
+## halved beside and above to `haze_fade_edge`, light and `s` baked at the new vertices, and the
+## warning for an opening whose rooms' colours differ by over 166 in 255.
+class StepHazeCuts:
+	extends BakeStep
+
+	## Returns `haze_cuts`.
+	func step_name() -> StringName:
+		return &"haze_cuts"
+
+	## Reads the builder, the mesh and the light bake.
+	func inputs() -> Array[StringName]:
+		return [&"builder", &"mesh", &"light"] as Array[StringName]
+
+	## Cuts.
+	func run(context: BakeContext) -> void:
+		var builder: PlaceBuilder = context.read(&"builder")
+		var mesh: BakeMesh = context.read(&"mesh")
+		var light: PlaceLightBake = context.read(&"light")
+		if builder == null or mesh == null or light == null:
+			return
+		var haze: PlaceHazeBake = PlaceBakeSteps.haze_of(context, builder)
+		for line: String in haze.warnings():
+			context.report.warn(line)
+		var added: int = haze.cut(mesh, builder.triangles())
+		var longest: float = haze.longest_beside(mesh, builder.triangles())
+		if added < 0:
+			context.report.fail("haze cuts: %d rounds left an edge of %.3f m beside an opening, over haze_fade_edge %s m"
+					% [PlaceHazeBake.MAX_ROUNDS, longest, context.haze_fade_edge])
+			return
+		light.bake(mesh, builder.triangles())
+		context.report.note("haze cuts: %d fades; %d vertices added; longest edge beside or above an opening %.3f m (haze_fade_edge %s m)"
+				% [haze.fades().size(), added, longest, context.haze_fade_edge])
+
+
+## Step 8 (Decision 6, Decision 13; story 010): every corner's haze colour from `HazeFade`.
+class StepHazeColour:
+	extends BakeStep
+
+	## Returns `haze_colour`.
+	func step_name() -> StringName:
+		return &"haze_colour"
+
+	## Reads the builder and the mesh.
+	func inputs() -> Array[StringName]:
+		return [&"builder", &"mesh"] as Array[StringName]
+
+	## Writes the corners' haze colours (also on the mesh, `BakeMesh.corner_haze`).
+	func outputs() -> Array[StringName]:
+		return [&"haze_colours"] as Array[StringName]
+
+	## Colours.
+	func run(context: BakeContext) -> void:
+		var builder: PlaceBuilder = context.read(&"builder")
+		var mesh: BakeMesh = context.read(&"mesh")
+		if builder == null or mesh == null:
+			return
+		PlaceBakeSteps.haze_of(context, builder).colour(mesh, builder.triangles())
+		context.report.note("haze colour: %d corners" % mesh.corner_haze.size())
+		context.write(&"haze_colours", mesh.corner_haze)
+
+
+## Returns the haze bake of the built place with the render data's haze figures.
+static func haze_of(context: BakeContext, builder: PlaceBuilder) -> PlaceHazeBake:
+	return PlaceHazeBake.new(builder.rooms(), builder.openings(), builder.parts(), PLACE_HAZE,
+			context.haze_blend, context.haze_blend_side, context.haze_fade_edge)
 
 
 ## The two tones (Decision 6, "Two tones from the bake"; story 008): `shadow_keep` and `shade_light`.
