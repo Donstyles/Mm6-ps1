@@ -1,7 +1,7 @@
 # Story 039: FrameTimer, when on, times every step, phase and frame; when off it costs nothing but marks
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (Platform `core/frame`)
 > **Type**: Logic
 > **Estimate**: M
@@ -74,7 +74,7 @@
 **Story Type**: Logic
 **Required evidence**: `tests/unit/frame/frame_timer_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] tests/unit/frame/frame_timer_test.gd (3 tests pass)
 
 ---
 
@@ -82,3 +82,12 @@
 
 - Depends on: `production/epics/frame-loop-and-modes/story-001-frame-loop-runs-every-phase-in-order.md`, `production/epics/frame-loop-and-modes/story-005-frame-ban-check-finds-planted-lines.md`
 - Unlocks: `production/epics/frame-loop-and-modes/story-040-game-flow-cost-advisory.md`; across epics, `production/epics/measuring-and-budgets/EPIC.md`
+
+---
+
+## Completion Notes
+
+- Seen failing before the code: `SCRIPT ERROR: Invalid call. Nonexistent function 'step_labels' in base 'Node (FrameLoop)'.` (frame_timer_test.gd:65).
+- First draft of the on-test passed with zeros; mutation (`_frame_usec = 0` in `frame_ended`) did not fail it, so a floor was added: a step waits 300 us (`OS.delay_usec`) and the test asserts step, phase and frame show at least 300 us (a floor, never a limit; safe on slow CI). Re-mutated: failed; restored.
+- Added beyond the ADR list: `FrameLoop.step_labels()`, `FrameTimer.label_of(callable)`, `step_labels()`, `is_enabled()`. Zero allocations per frame (arrays sized in `set_step_labels`). F0's phase time includes the F1 clock call and the drain.
+- For Boot (not mine): after the `add_step` calls App must call `timer.set_step_labels(loop.step_labels())` when a timer is set (Boot story 011).

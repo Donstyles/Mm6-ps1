@@ -1,0 +1,7 @@
+{
+	"_note": "Game flow's proposed time budget (ADR-0013 Decision 4 row 2) and the shape of the advisory run (GDD AC-34). A proposal until the reference machine runs the benchmark; never a gate.",
+	"game_flow_ms_per_frame": 0.05,
+	"frames": 1000,
+	"change_every": 10,
+	"frame_time": 0.016666667
+}

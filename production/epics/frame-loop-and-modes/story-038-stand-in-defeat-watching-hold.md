@@ -1,7 +1,7 @@
 # Story 038: Party down enters the stand-in Defeat, which holds Watching for party_down_hold of stage clock
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: Complete (the `party_down` wire and catalogue row wait for `PartyStats`)
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`, as Defeat's stand-in owner)
 > **Type**: Logic
 > **Estimate**: M
@@ -73,7 +73,7 @@ Until system 15 exists, Game flow owns the combat room's Defeat (rule 11b): "par
 **Story Type**: Logic
 **Required evidence**: `tests/unit/flow/flow_stand_in_defeat_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] tests/unit/flow/flow_stand_in_defeat_test.gd (4 tests pass)
 
 ---
 
@@ -81,3 +81,16 @@ Until system 15 exists, Game flow owns the combat room's Defeat (rule 11b): "par
 
 - Depends on: `production/epics/frame-loop-and-modes/story-025-defeat-phases-and-plates.md`; across epics, `PartyStats` from `production/epics/heroes-and-party/EPIC.md` (no stories yet)
 - Unlocks: None
+
+---
+
+## Completion Notes
+
+- Seen failing before the code: `SCRIPT ERROR: Invalid access to property or key '_on_party_down' on a base object of type 'RefCounted (GameFlow)'.` (flow_stand_in_defeat_test.gd:55). Then 4 passed.
+- Mutation: `count_stage` counting `interface_step()` instead of `stage_step()` gave `FAIL tests/unit/flow/flow_stand_in_defeat_test.gd::test_a_stopped_overlay_holds_the_count`; restored.
+- `GameFlow._on_party_down` defers `_ask_defeat` (own token, reason "asked by its owner"); `count_stage` adds `stage_step` while a Defeat Game flow owns is in its first phase and calls `next_phase` at `party_down_hold`. The phase change applies in the F0 after the count reaches 1.5 s (announced once).
+- NOT DONE, needs the heroes-and-party epic: `PartyStats` does not exist, so `Wiring.wire_game_flow` and the `party_down` catalogue row are untouched. Changing `wire_game_flow`'s signature (adding a `PartyStats` argument) also changes App's call in Boot stage 11 (`src/app/boot_stages.gd`/`app.gd`, not mine). The test connects `FakePartyStats.party_down` to `_on_party_down` directly; `FakePartyStats` is a plain RefCounted until the real base exists, then should `extends PartyStats`.
+
+**Lead note, 2026-12-13:** the wire and the wiring-catalogue row for `party_down` are owed by the
+first story that builds `PartyStats` (its base and Boot stage 11 call). `FakePartyStats` then
+extends that base.

@@ -149,6 +149,8 @@ var _stack: Array[_Entry] = []
 var _accepted: _Change = null
 # Rule 8a: the asker of a Defeat held for the change that makes Exploring the top again, or null.
 var _held_defeat: ModeAsker = null
+# Rule 11b: stage seconds the stand-in Defeat has spent in Watching; reset when Defeat is entered.
+var _watch_count: float = 0.0
 # Rule 2a: the mode whose owner was granted a phase change this frame, or `&""`.
 var _granted_phase: StringName = &""
 var _level: ClockView.Level = ClockView.Level.STOPPED
@@ -561,6 +563,7 @@ func _apply_accepted() -> void:
 	announced.mode_entered = change.row.mode_id
 	if change.row.mode_id == MODE_DEFEAT:
 		_held_defeat = null
+		_watch_count = 0.0
 	if change.replaces:
 		announced.kind = ModeChange.Kind.REPLACED
 		announced.mode_left = change.left.mode_id
@@ -932,9 +935,48 @@ func _end_run() -> void:
 		_logger.fault(&"game_flow", "Loading could not end into '%s': %s" % [_run_then_mode, answer.why])
 
 
-## Step of `f4_stage`: Defeat's Watching count (story 025).
-func count_stage(_clocks_now: ClockView) -> void:
-	pass
+## Step of `f4_stage` (rule 11b, ADR-0004 Decision 9): the stand-in Defeat's Watching count, in
+## stage clock, so a Stopped overlay above it (a stage step of 0) holds it. At `party_down_hold`
+## Game flow, as Defeat's owner, asks for its next phase (Menu). Does nothing when the stack holds
+## no Defeat of Game flow's in Watching; keeps one float and allocates nothing.
+func count_stage(clocks_now: ClockView) -> void:
+	var defeat: _Entry = _watching_defeat()
+	if defeat == null:
+		return
+	_watch_count += clocks_now.stage_step()
+	if _watch_count < _tuning.party_down_hold - TIME_EPSILON:
+		return
+	var answer: RequestAnswer = next_phase(MODE_DEFEAT, _own_asker)
+	if answer.answer != RequestAnswer.Answer.YES:
+		_logger.fault(&"game_flow", "Defeat's Watching hold ended but Menu was refused: %s" % answer.why)
+		_watch_count = -INF
+
+
+## Rule 11b: heard from `PartyStats.party_down` (wired in `Wiring`), emitted in `f5_end_frame`. Game
+## flow is the owner of the stand-in Defeat; it asks in the answer's own drain, so Defeat is on top
+## in the next frame. A handler never asks for a mode itself (ADR-0004 G8): this defers.
+func _on_party_down() -> void:
+	_deferrer.defer(_ask_defeat)
+
+
+# The deferred answer of `party_down`: asks for Defeat with Game flow's own token. Refused when
+# Defeat is already on the stack (a second `party_down` is no news) or not enterable from here.
+func _ask_defeat() -> void:
+	var answer: RequestAnswer = _request(MODE_DEFEAT, _own_asker, REASON_OWNER)
+	if answer.answer != RequestAnswer.Answer.YES and answer.why != WHY_ON_STACK:
+		_logger.fault(&"game_flow", "party_down: Defeat refused: %s" % answer.why)
+
+
+# The Defeat on the stack that Game flow owns and that is in its first phase, or null.
+func _watching_defeat() -> _Entry:
+	for i: int in range(_stack.size() - 1, -1, -1):
+		var entry: _Entry = _stack[i]
+		if entry.row.mode_id == MODE_DEFEAT:
+			if is_same(entry.owner, _own_asker) and not entry.row.phases.is_empty() \
+					and entry.phase == entry.row.phases[0]:
+				return entry
+			return null
+	return null
 
 
 # Formulas 2 and 3 (ADR-0004 Decision 5, steps 1 to 6 and 8); emits and defers nothing. The

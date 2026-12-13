@@ -72,6 +72,16 @@ func _process(delta: float) -> void:
 	_run_frame(delta)
 
 
+## Every step's label, "Script.method", in run order (phase order, then the order added); for
+## `FrameTimer.set_step_labels`, once after the steps are added.
+func step_labels() -> PackedStringArray:
+	var labels: PackedStringArray = PackedStringArray()
+	for list: Array in _steps:
+		for step: Callable in list:
+			labels.append(FrameTimer.label_of(step))
+	return labels
+
+
 ## The one Deferrer, read-only, for the wiring test.
 func deferrer() -> Deferrer:
 	return _deferrer
@@ -90,19 +100,33 @@ func run_frames(n: int, frame_time: float) -> void:
 func _run_frame(frame_time: float) -> void:
 	_started = true
 	_in_frame = true
+	var timer: FrameTimer = _timer
+	var step_index: int = 0
 	for index: int in PHASES.size():
+		if timer != null:
+			timer.phase_started(index)
 		_deferrer.enter_phase(PHASES[index])
 		var steps: Array = _steps[index]
 		for step: Callable in steps:
 			if not step.is_valid():
 				_logger.fault(&"frame_loop", "phase '%s': step '%s' skipped, its target is gone"
 						% [PHASES[index], step.get_method()])
+				step_index += 1
 				continue
+			if timer != null:
+				timer.step_started(step_index)
 			step.call(_clocks)
 			if index == _F0:
 				_deferrer.drain()
+			if timer != null:
+				timer.step_ended(step_index)
+			step_index += 1
 		if index != _F0 and index < _FIRST_UNDRAINED:
 			_deferrer.drain()
 		if index == _F0:
 			_clock_source.advance(frame_time)
+		if timer != null:
+			timer.phase_ended(index)
+	if timer != null:
+		timer.frame_ended()
 	_in_frame = false
