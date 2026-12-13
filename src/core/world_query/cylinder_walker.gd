@@ -100,6 +100,8 @@ var _mask: int = 0
 var _cannot_stand: Dictionary[StringName, bool] = {}
 # The last lifted sweep's last contact normal, and whether the piece was undone.
 var _contact_normal: Vector3 = Vector3.ZERO
+# The last lifted sweep's last contact point (the roof test of story 005's ruling 1).
+var _contact_point: Vector3 = Vector3.ZERO
 var _contacted: bool = false
 var _blocked: bool = false
 # Records reused by every query (Decision 2: caller-owned, no allocation in the hot path).
@@ -174,8 +176,9 @@ func _slide_velocity(state: WalkerState, velocity: Vector3) -> Vector3:
 
 
 # Decision 3 step 2: the flat motion in `n = clamp(ceil(length / ground_probe_step), 1,
-# pieces_max)` pieces; each is lifted by its up cast, swept, then grounded. Returns the time left
-# for the air step when the body left the ground, else 0.
+# pieces_max)` pieces; each is lifted by its up cast, swept, then grounded. A lifted sweep blocked
+# by something above the unlifted body's top is tried once unlifted (a roof's front face). Returns
+# the time left for the air step when the body left the ground, else 0.
 func _walk(state: WalkerState, velocity: Vector3, dt: float, mask: int,
 		out_events: Array[WalkEvent]) -> float:
 	var motion: Vector3 = velocity * dt
@@ -203,6 +206,16 @@ func _walk(state: WalkerState, velocity: Vector3, dt: float, mask: int,
 		var end: Vector3 = lifted
 		if piece.length_squared() > 0.0:
 			end = _lifted_sweep(lifted, piece, mask)
+			if _blocked and lift > 0.0 and _contacted \
+					and _contact_point.y > start.y + _knobs.skin + _body.height:
+				# Party movement story 005, lead ruling 1: the lifted body met something above the
+				# unlifted body's top (a roof's front face whose underside is under `height +
+				# step_height`); the piece is also swept unlifted, from the feet plus `skin`, and
+				# kept when that one moves (a blocked lifted sweep moves nothing, so a tie keeps
+				# the lifted one, undone).
+				var low_end: Vector3 = _lifted_sweep(start + Vector3.UP * _knobs.skin, piece, mask)
+				if not _blocked:
+					end = low_end
 			if _blocked:
 				# Undone whole: the feet stay where the piece started, and the walk ends.
 				_pieces_undone += 1
@@ -273,6 +286,7 @@ func _slide_sweep(from: Vector3, motion: Vector3, mask: int) -> Vector3:
 		at += rest * _hit.fraction
 		_contacted = true
 		_contact_normal = _hit.normal
+		_contact_point = _hit.point
 		rest = _turn(rest * (1.0 - _hit.fraction), _hit.normal)
 	return at
 

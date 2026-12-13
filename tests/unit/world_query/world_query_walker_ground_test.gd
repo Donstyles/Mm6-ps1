@@ -202,6 +202,36 @@ func test_the_body_and_its_ground_are_written_back_at_the_end_of_the_step() -> v
 	assert_eq(state.last_ground, state.feet, "last_ground follows the feet on ground")
 
 
+# Lead ruling 1 of party movement story 005: a roof with a real front face, its underside under
+# `height + step_height`, is walked under. The lifted body meets the front face; the unlifted sweep
+# (from the feet plus `skin`) passes under it and is kept, as it moves further.
+func _walk_under_roof(underside: float) -> void:
+	_world.add_plane(Plane(Vector3.UP, 0.0), &"stone")
+	_world.add_box(AABB(Vector3(2.0, underside, -3.0), Vector3(4.0, 1.0, 6.0)), &"stone")
+	var state: WalkerState = WalkerBodies.on_ground(Vector3.ZERO)
+	for index: int in 30:
+		_walker.step(state, Vector3(5, 0, 0), 1.0 / 60.0, WorldQuery.MASK_BODY, _events)
+	assert_true(state.feet.x > 2.4, "under the %.2f m roof's front face, got %s" % [underside, state.feet])
+	assert_almost_eq(state.feet.y, 0.0, TOLERANCE, "still on the floor")
+	assert_eq(_count(WalkEvent.Kind.STUCK), 0, "never stuck")
+
+
+func test_a_roof_with_a_front_face_at_1_85_m_is_walked_under() -> void:
+	_walk_under_roof(1.85)
+
+
+func test_a_roof_with_a_front_face_at_2_0_m_is_walked_under() -> void:
+	_walk_under_roof(2.0)
+
+
+func test_a_roof_with_a_front_face_at_1_75_m_still_stops_the_body() -> void:
+	_world.add_plane(Plane(Vector3.UP, 0.0), &"stone")
+	_world.add_box(AABB(Vector3(2.0, 1.75, -3.0), Vector3(4.0, 1.0, 6.0)), &"stone")
+	var state: WalkerState = WalkerBodies.on_ground(Vector3.ZERO)
+	for index: int in 30:
+		_walker.step(state, Vector3(5, 0, 0), 1.0 / 60.0, WorldQuery.MASK_BODY, _events)
+	assert_true(state.feet.x < 1.61, "stopped at the 1.75 m roof's face, got %s" % state.feet)
+
 # The bounded 1 m wide ramp of `degrees` rising along +x from `x0` (at `y0`) to `x1`.
 func _add_ramp(x0: float, x1: float, y0: float, degrees: float) -> void:
 	var normal: Vector3 = Vector3(-sin(deg_to_rad(degrees)), cos(deg_to_rad(degrees)), 0)

@@ -90,7 +90,7 @@ Written 2026-12-14 by the producer (`/create-stories`, `workflow: full`, `story_
 | 002 | [`look` turns and tilts by exactly this frame's value](story-002-look-turns-and-tilts.md) | Logic | S | Complete | 001 | ADR-0009, ADR-0004, ADR-0017, ADR-0018 |
 | 003 | [Target speed by formula 3 with its floor, eased by formula 4](story-003-target-speed-and-easing.md) | Logic | M | Complete | 001 | ADR-0018, ADR-0010 |
 | 004 | [Pushes fade; a weaker push is ignored; `push_sink()` records](story-004-pushes-fade-and-the-weaker-is-ignored.md) | Logic | S | Complete | 001 | ADR-0010, ADR-0018, ADR-0006 |
-| 005 | [The `w4_bodies` step walks the cylinder through `CylinderWalker`, held when the world is held](story-005-movement-step-walks-the-body.md) | Integration | L | Ready (starts after WQ 016, 017) | 001-004 | ADR-0010, ADR-0004, ADR-0009, ADR-0018, ADR-0005 |
+| 005 | [The `w4_bodies` step walks the cylinder through `CylinderWalker`, held when the world is held](story-005-movement-step-walks-the-body.md) | Integration | L | Complete | 001-004 | ADR-0010, ADR-0004, ADR-0009, ADR-0018, ADR-0005 |
 | 006 | [Steps, slopes, falls and gaps at any speed and step length](story-006-steps-slopes-falls-and-gaps.md) | Integration | L | Ready (starts after WQ 018-020) | 005 | ADR-0010, ADR-0004 |
 | 007 | [Six announcements in one burst, in the order they happened](story-007-announcements-in-the-order-they-happened.md) | Integration | M | Ready | 006 | ADR-0006, ADR-0010 |
 | 008 | [Wading, deep water's edge, and no landing on deep water](story-008-wading-and-deep-water.md) | Integration | M | Ready (starts after WQ 028) | 006 | ADR-0010, ADR-0001 |
