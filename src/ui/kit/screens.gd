@@ -79,6 +79,11 @@ func top() -> ScreenHandle:
 	return _shown[_shown.size() - 1] if not _shown.is_empty() else null
 
 
+## The shown screens, bottom first (a copy; the kit's arrival reads it after step 2).
+func shown_handles() -> Array[ScreenHandle]:
+	return _shown.duplicate()
+
+
 ## Kit only, step 2: what Game flow told an asker. A screen displaced before its mode applied is
 ## treated as refused (rule 20); a close from outside is marked for its removal.
 func apply_told(asker: ModeAsker, mode_id: StringName, event: StringName) -> void:

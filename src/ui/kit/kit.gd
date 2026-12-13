@@ -84,6 +84,8 @@ var _told: Array[_Told] = []
 var _top_record: TopState = null
 var _events: Array[ActionEvent] = []
 var _last_focus_cue: float = -INF
+# Formula 9: each shown screen's handle and the interface time its mode came into effect.
+var _arrivals: Dictionary[ScreenHandle, float] = {}
 
 
 # One recorded `asker_told`.
@@ -175,6 +177,7 @@ func set_options(text_size: UiUnits.TextSize, text_size_set: bool, plain_letteri
 func step_interface(clocks: ClockView) -> void:
 	_refresh_units()
 	_apply_records()
+	_note_arrivals(clocks)
 	var fresh: bool = _show_notice()
 	if _focus == null:
 		return
@@ -191,13 +194,60 @@ func step_interface(clocks: ClockView) -> void:
 	_deliver_act()
 
 
-## The kit's step in `f6_present`, first (Decision 6): the one hand beside the focused piece, then
-## the open top screen's reason line (rule 8). Arrival offsets, Pressed endings, message times and
-## the rest come with their stories.
-func present(_clocks: ClockView) -> void:
+## The kit's step in `f6_present`, first (Decision 6): formula 9's arrival offset on each shown
+## screen's content, from the interface clock (none with motion off), then the one hand beside the
+## focused piece, then the open top screen's reason line (rule 8). Pressed endings, message times
+## and the rest come with their stories.
+func present(clocks: ClockView) -> void:
+	_present_arrivals(clocks)
 	if _focus != null:
 		_focus.place_hand()
 	_show_reason()
+
+
+## Decision 6 step 4: draws `content` `settle_u` units above its place (formula 9's `settle`) with
+## `offset_transform_position`, rounded to whole pixels at `scale` pixels a unit (Decision 2 rule
+## 2); its laid-out rect, which hit-tests use, does not move. At 0 pixels the offset is off.
+static func place_arrival(content: Control, settle_u: float, scale: float) -> void:
+	if content == null:
+		return
+	var px: float = roundf(settle_u * scale)
+	if px <= 0.0:
+		content.offset_transform_enabled = false
+		content.offset_transform_position = Vector2.ZERO
+		return
+	content.offset_transform_enabled = true
+	content.offset_transform_position = Vector2(0.0, -px)
+
+
+# Formula 9's `t`: a screen shown in this step arrives from now; a closed one is put in place and
+# forgotten, so its next opening settles from the start.
+func _note_arrivals(clocks: ClockView) -> void:
+	if _screens == null:
+		return
+	var now: float = clocks.interface_time() if clocks != null else 0.0
+	var shown: Array[ScreenHandle] = _screens.shown_handles()
+	for handle: ScreenHandle in _arrivals.keys():
+		if not shown.has(handle):
+			place_arrival(handle.root().arrival_content(), 0.0, 1.0)
+			_arrivals.erase(handle)
+	for handle: ScreenHandle in shown:
+		if not _arrivals.has(handle):
+			_arrivals[handle] = now
+
+
+# Decision 6 step 4: every shown screen settles on the interface clock, Covered ones included
+# (state 2: it goes on settling beneath); with motion off `settle` is 0 from the first frame.
+func _present_arrivals(clocks: ClockView) -> void:
+	if _arrivals.is_empty() or _parts == null or _parts.units == null:
+		return
+	var units: UiUnits = _parts.units
+	var knobs: KitKnobs = units.knobs()
+	var now: float = clocks.interface_time() if clocks != null else 0.0
+	for handle: ScreenHandle in _arrivals:
+		var settle_u: float = UiFormulas.settle(now - _arrivals[handle], knobs.settle_dist,
+				knobs.arrive_time, units.motion_on())
+		place_arrival(handle.root().arrival_content(), settle_u, units.ui_scale())
 
 
 ## Records Game flow's `mode_changed` for the next step (ADR-0006: handlers only record).
@@ -233,6 +283,7 @@ func teardown() -> void:
 	_sounds = null
 	_changes.clear()
 	_told.clear()
+	_arrivals.clear()
 	if _notices != null:
 		_notices.teardown()
 	if _screens != null:

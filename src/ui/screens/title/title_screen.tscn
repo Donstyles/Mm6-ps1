@@ -9,6 +9,7 @@
 [node name="TitleScreen" type="Control"]
 script = ExtResource("1_title")
 piece_id = &"title"
+arrival_path = NodePath("Sheet")
 
 [node name="Table" type="Control" parent="."]
 script = ExtResource("2_plate")

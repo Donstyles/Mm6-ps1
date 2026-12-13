@@ -11,6 +11,7 @@
 [node name="KitSheet" type="Control"]
 script = ExtResource("1_sheet")
 piece_id = &"kit_sheet"
+arrival_path = NodePath("Sheet")
 
 [node name="Table" type="Control" parent="."]
 script = ExtResource("2_plate")

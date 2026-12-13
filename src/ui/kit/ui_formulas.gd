@@ -1,6 +1,6 @@
-## The interface's formulas (Interface foundation formulas 1 to 9) and ADR-0011 Decision 2's
-## rounding, as pure static functions. Every tuning knob is an argument; the sheet frame's 640 by
-## 360 and the faces' body heights are the design, not knobs (GDD Tuning Knobs, "Not knobs").
+## The interface's formulas (Interface foundation formulas 1 to 9, rule 42's flash count) and
+## ADR-0011 Decision 2's rounding, as pure static functions. Every tuning knob is an argument; the
+## sheet frame's 640 by 360 and the faces' body heights are the design, not knobs (GDD Tuning Knobs, "Not knobs").
 ##
 ## Example:
 ## [codeblock]
@@ -168,6 +168,29 @@ static func window_floor(min_window: Vector2i, usable: Rect2i) -> Vector2i:
 		return min_window
 	return Vector2i(mini(min_window.x, usable.size.x), mini(min_window.y, usable.size.y))
 
+
+## Formula 9: how far above its place, in units, an arriving screen's content is drawn `t`
+## interface seconds after its mode came into effect, `settle_dist * (1 - min(1, t / arrive_time))^2`.
+## 0 from the first frame when `arrive_time` is 0 or interface motion is off. The figure depends
+## only on the time, so a long frame draws it further along and nothing plays late.
+## [code]UiFormulas.settle(0.04, 6.0, 0.12, true)[/code] is 2.67; at 0.12 s and after, 0.
+static func settle(t: float, settle_dist: float, arrive_time: float, motion_on: bool) -> float:
+	if not motion_on or arrive_time <= 0.0 or settle_dist <= 0.0:
+		return 0.0
+	var left: float = 1.0 - minf(1.0, maxf(0.0, t) / arrive_time)
+	return settle_dist * left * left
+
+
+## Rule 42's count: how many flashes a second a motion makes. A blink (going brighter and back, or
+## showing and hiding) is one flash for each whole cycle of `cycle_s` seconds; a mark that turns and
+## keeps its brightness, and a still piece, make none. A blink with no cycle is infinitely fast.
+## [code]UiFormulas.flashes_a_second(KitMotion.Motion.BLINKS, 0.25)[/code] is 4.
+static func flashes_a_second(motion: KitMotion.Motion, cycle_s: float) -> float:
+	if motion != KitMotion.Motion.BLINKS:
+		return 0.0
+	if cycle_s <= 0.0:
+		return INF
+	return 1.0 / cycle_s
 
 static func _size_factor(text_size: int) -> float:
 	return TEXT_SIZE_FACTORS[clampi(text_size, TEXT_STANDARD, TEXT_LARGEST)]

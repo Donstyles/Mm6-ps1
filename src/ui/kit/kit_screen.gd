@@ -13,6 +13,10 @@
 class_name KitScreen
 extends KitPiece
 
+## The node formula 9's arrival moves (ADR-0011 Decision 6 step 4): a sheet's content, so its
+## ground stays in place to the canvas edges (rule 42). Empty: the whole screen settles.
+@export var arrival_path: NodePath = ^""
+
 var _reason_line: KitReasonLine = null
 var _reason_line_sought: bool = false
 
@@ -31,6 +35,15 @@ func reason_line() -> KitReasonLine:
 		_reason_line_sought = true
 		_reason_line = _first_reason_line(self)
 	return _reason_line
+
+
+## The node the kit's arrival offsets (`arrival_path`), or the root when the path is empty or
+## names no Control.
+func arrival_content() -> Control:
+	if arrival_path.is_empty():
+		return self
+	var content: Control = get_node_or_null(arrival_path) as Control
+	return content if content != null else self
 
 
 ## The kit has added the root under `Screens`, laid it out and opened its focus layer.
