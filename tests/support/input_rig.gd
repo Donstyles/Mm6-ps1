@@ -11,6 +11,8 @@ var reader: InputReader
 var host: FakeInputHost
 ## Interface seconds each `frame` adds.
 var interface_step: float = 0.25
+## What the system logged, each entry `[level, tag, text]`.
+var log_sink: RecordingLogSink = RecordingLogSink.new()
 
 var _view: ClockView
 var _writer: ClockWriter
@@ -19,7 +21,7 @@ var _writer: ClockWriter
 ## Builds the system from `defs`, `tuning` and `options`; `parent` holds the reader node.
 func _init(parent: Node, defs: Array[ActionDef], tuning: InputTuning, options: InputOptions) -> void:
 	reader = InputReader.new()
-	var logger: Log = Log.new(RecordingLogSink.new())
+	var logger: Log = Log.new(log_sink)
 	reader.setup(logger)
 	parent.add_child(reader)
 	host = FakeInputHost.new()
@@ -93,6 +95,14 @@ func mouse_button(index: MouseButton, pressed: bool) -> void:
 ## Pushes one wheel notch, down or up.
 func wheel(down: bool) -> void:
 	mouse_button(MOUSE_BUTTON_WHEEL_DOWN if down else MOUSE_BUTTON_WHEEL_UP, true)
+
+
+## True when some logged line holds `part`.
+func logged(part: String) -> bool:
+	for entry: Array in log_sink.entries:
+		if String(entry[2]).contains(part):
+			return true
+	return false
 
 
 ## The interface time the last frame ended at.

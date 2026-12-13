@@ -1015,3 +1015,8 @@ On a real machine (by hand, recorded in `production/qa/`):
   as "refused" (GDD one-liner owed). Rule 7's structural limits (only `look` holds mouse travel;
   `delete` takes no typing key and has fixed keyboard slots) stay constants in `bindings.gd`, not
   data columns.
+- 2026-12-13, lead note from input stories 024 and 026: `InputSystem.requests()` returns a fresh
+  `InputRequests` adapter on each call (no reference cycle), and `InputReader.takes(event)` is
+  public: the reader's one test of whether an event is taken, used by `_input` and by tests.
+  Decision 2's Kp Enter default is made true in the data (input story 027), not by changing the
+  ADR.

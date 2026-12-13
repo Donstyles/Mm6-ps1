@@ -10,7 +10,11 @@
 ## the pointer (017) is worked out once a step and written to the host on a change.
 ## After a controller loss, the first meaningful input (the same inputs as rule 9) emits
 ## `input_arrived_after_loss` once. Rebinding (023): `set_slot` and the resets change `Bindings` at
-## once and emit `bindings_changed` once per change at the next `read_input`. Later: capture (024).
+## once and emit `bindings_changed` once per change at the next `read_input`. Capture (024): an
+## overlay asked for through `requests()`, live from the next step, that takes the next input of
+## the slot's device (rule 8) and applies it through `set_slot`. Text entry (026): the reader passes
+## every key to the kit's field except the taken set (Decision 2), rebuilt after a binding change;
+## only the taken keys bound to `confirm` and `back` fire; a letter board makes the live context Menu.
 class_name InputSystem
 extends InputActions
 
@@ -24,6 +28,16 @@ const PAD_AXES: int = 6
 const PULL_PAD_SHIFT: int = 32
 ## `navigate`'s four-button slots, in slot order.
 const NAV_DIRS: Array[ActionEvent.Dir] = [ActionEvent.Dir.UP, ActionEvent.Dir.DOWN, ActionEvent.Dir.LEFT, ActionEvent.Dir.RIGHT]
+## The live context of the bindings screen, the only one Capture starts from (States and Transitions 1).
+const MENU: StringName = &"menu"
+## The Capture overlay's context (ADR-0009 Decision 6).
+const CAPTURE: StringName = &"capture"
+## The Text entry overlay's context.
+const TEXT_ENTRY: StringName = &"text_entry"
+## The base contexts Text entry starts from (States and Transitions 1).
+const TEXT_ENTRY_FROM: Array[StringName] = [&"menu", &"conversation"]
+## Decision 2's set 2, shared with ADR-0011: the focus-walk keys taken in Text entry, firing nothing.
+const TEXT_ENTRY_WALK_KEYS: Array[Key] = [KEY_TAB, KEY_UP, KEY_DOWN, KEY_PAGEUP, KEY_PAGEDOWN]
 
 var _bindings: Bindings
 var _reader: InputReader
@@ -91,6 +105,27 @@ var _nav_stick_down: bool = false  # the navigate stick is past formula 5's pres
 var _nav_stick_waiting: bool = false  # it was pushed when the context changed and has not come back
 var _nav_device: InputCode.DeviceKind = InputCode.DeviceKind.KEYS_MOUSE
 var _nav_pad: int = -1
+var _base: StringName = &"exploring"  # the base context last applied
+var _overlay: StringName = &""  # the live overlay, or &""
+var _pending_overlay: StringName = &""  # an overlay granted and not yet live
+var _overlay_cancel_owed: bool = false  # cancel_capture asked; applied at the next step
+var _pending_capture_action: StringName = &""
+var _pending_capture_device: InputCode.DeviceKind = InputCode.DeviceKind.KEYS_MOUSE
+var _pending_capture_slot: int = 1
+var _capture: CaptureState = CaptureState.new()
+var _capture_result: RebindResult = RebindResult.new()
+var _capture_refusal: RebindResult = RebindResult.new()
+var _capture_parts: Array[int] = []  # the buttons taken so far, up, down, left, right
+var _capture_started: float = 0.0  # Capture's start, or its last direction taken (rule 8)
+var _capture_still_at: float = -1.0  # the stamp of a still frame mouse travel counts from, -1 before one
+var _capture_ended_owed: bool = false
+var _board_open: bool = false  # a letter board is open: the live context is Menu (ruling R30)
+var _pending_board: bool = false
+var _text_end_owed: bool = false  # end_text_entry asked; applied at the next step
+var _taken_keys: Array[int] = []  # Decision 2's sets 1 and 2, as handed to the reader
+var _text_fire_keys: Array[int] = []  # set 1 alone: the keys that fire in Text entry
+var _taken_revision: int = -1  # the Bindings revision the taken set was built from
+var _scratch_actions: Array[StringName] = []
 
 
 ## Builds the bindings from `defs` and `saved` rows (`settings.saved_binding_rows()`).
@@ -125,8 +160,12 @@ func read_input(clocks: ClockView) -> void:
 	_frame_travel = 0.0
 	_nav_tap = ActionEvent.Dir.NONE
 	_device_at_start = _device
-	if _pending_context != _context:
-		_apply_context(stamp)
+	_step_overlays(stamp)
+	if _overlay == TEXT_ENTRY and _bindings.revision() != _taken_revision:
+		_rebuild_taken()  # Decision 9 step 4: the reader's taken set follows a binding change
+		if _reader != null:
+			_reader.set_key_passthrough(true, _taken_keys)
+	_follow_live_context(stamp)
 	_poll_pads(stamp)
 	_reader.take(_batch)
 	_focus_signals.clear()
@@ -141,11 +180,16 @@ func read_input(clocks: ClockView) -> void:
 				_focus_in()
 				_focus_signals.append(true)
 	_note_mouse_travel(stamp)
+	_check_capture_timeout(stamp)
+	_follow_live_context(stamp)
 	_resolve_pointer()
 	_work_out_move_and_look()
 	_work_out_navigate(stamp)
 	if _context_changed:
 		context_changed.emit(_context)
+	if _capture_ended_owed:
+		_capture_ended_owed = false
+		capture_ended.emit(_capture)  # the system's own record: copy what is kept
 	for gained: bool in _focus_signals:
 		if gained:
 			focus_regained.emit()
@@ -174,10 +218,16 @@ func _on_top_changed(top: TopState) -> void:
 	_pending_context = top.context
 
 
-## Tells the system a Capture is live, so the active device holds still (rule 9). Story 024's
-## Capture sets it; until then tests do.
+## Tells the system a Capture is live, so the active device holds still (rule 9). Capture calls
+## it when it goes live and when it ends.
 func set_capture_live(live: bool) -> void:
 	_capture_live = live
+
+
+## The adapter the kit holds (architecture 6.2): Text entry, Capture and the letter board. A new
+## adapter each call; it holds the system, the system does not hold it.
+func requests() -> InputRequests:
+	return _Requests.new(self)
 
 
 ## Only stores the options for the next `read_input`: no signal, no engine call.
@@ -311,7 +361,15 @@ func printed_key(code: int) -> Key:
 
 
 func capture_state(out: CaptureState) -> void:
-	out.phase = CaptureState.Phase.NONE
+	out.phase = _capture.phase
+	out.action = _capture.action
+	out.device = _capture.device
+	out.slot = _capture.slot
+	out.direction = _capture.direction
+	out.seconds_left = _capture.seconds_left
+	out.wrong_device = _capture.wrong_device
+	out.refusal = _capture.refusal
+	out.result = _capture.result
 
 
 func any_meaningful_input() -> bool:
@@ -335,7 +393,9 @@ func _handle_event(event: InputEvent, stamp: float) -> void:
 			return
 		if key_event.pressed:
 			_switch_to(InputCode.DeviceKind.KEYS_MOUSE, -1)
-		_change(InputCode.key(key_event.physical_keycode, key_event.location), key_event.pressed, kind, pad, stamp)
+		var key_code: int = InputCode.key(key_event.physical_keycode, key_event.location)
+		var fires: bool = _overlay != TEXT_ENTRY or _text_fire_keys.has(key_code)  # the field's keys fire nothing
+		_change(key_code, key_event.pressed, kind, pad, stamp, fires)
 	elif event is InputEventMouseButton:
 		_handle_mouse_button(event, stamp)
 	elif event is InputEventJoypadButton:
@@ -370,6 +430,9 @@ func _handle_axis(event: InputEventJoypadMotion, kind: InputCode.DeviceKind, pad
 	if InputFormulas.stick_switches(length, _tuning.switch_stick_min, inner):
 		_switch_to(InputCode.DeviceKind.PAD, pad)
 	var scaled: Vector2 = _scaled_of(axes, stick)
+	if _capture_waiting() and _bindings.buttons_per_slot(_capture.action) > 1 and _capture_parts.is_empty() \
+			and scaled.length() >= _tuning.capture_stick_min:
+		_capture_stick(stick, kind)
 	for stick_axis: int in [stick * 2, stick * 2 + 1]:
 		var component: float = scaled.x if stick_axis == stick * 2 else scaled.y
 		_follow_pull(InputCode.pad_pull(stick_axis as JoyAxis, -1), maxf(-component, 0.0), _tuning.stick_press, _tuning.stick_release, kind, pad, stamp, false)
@@ -429,7 +492,8 @@ func _handle_mouse_button(event: InputEventMouseButton, stamp: float) -> void:
 # One input goes down or up. A second input pressed while the action is held is no second press.
 # An input that fires nothing here (Blocked, Watching, bound to nothing) is still noted as down,
 # so rule 17 can make it wait when the context changes.
-func _change(code: int, down: bool, device: InputCode.DeviceKind, pad: int, stamp: float) -> void:
+# `fires` false: the input is tracked (held, Waiting, the active device) but drives no action.
+func _change(code: int, down: bool, device: InputCode.DeviceKind, pad: int, stamp: float, fires: bool = true) -> void:
 	if not _focused:
 		if down:
 			_pad_down_out[code] = true  # only pad inputs get here: noted, fires nothing
@@ -440,16 +504,18 @@ func _change(code: int, down: bool, device: InputCode.DeviceKind, pad: int, stam
 		if not _held.has(code):
 			_press_count += 1
 			_held[code] = _press_count
+			if _capture_waiting():
+				_capture_take(code, device, stamp)
 	else:
 		_held.erase(code)
 	if down:
-		if not _waiting.has(code) and _bindings.fires_in(&"navigate", _context):
+		if fires and not _waiting.has(code) and _bindings.fires_in(&"navigate", _context):
 			var tapped: ActionEvent.Dir = _nav_dir_of(code)
 			if tapped != ActionEvent.Dir.NONE:
 				_nav_tap = tapped
 		if _down_by.has(code) or _waiting.has(code):
 			return
-		var action: StringName = _bindings.action_for(_context, code)
+		var action: StringName = _bindings.action_for(_context, code) if fires else &""
 		if action == &"" or not _is_button(action):
 			_down_by[code] = &""
 			return
@@ -490,12 +556,12 @@ func _change(code: int, down: bool, device: InputCode.DeviceKind, pad: int, stam
 # Rule 17: on a change of live context every Down action gives CANCELLED first, and every input
 # that was down waits until it is let go. Only `move`, `look` and `scroll` (later stories) read
 # held inputs at once, from their own state.
-func _apply_context(stamp: float) -> void:
+func _apply_context(stamp: float, wanted: StringName) -> void:
 	_cancel_every_down_action(stamp)
 	for code: int in _down_by:
 		_waiting[code] = true
 	_down_by.clear()
-	_context = _pending_context
+	_context = wanted
 	_context_changed = true
 	_nav_dir = ActionEvent.Dir.NONE
 	_nav_stick_waiting = _nav_stick_down
@@ -648,6 +714,8 @@ func _note_mouse_travel(stamp: float) -> void:
 	var travel: float = 0.0
 	for offset: int in _travel_size:
 		travel += _travel_dists[(_travel_head + offset) % _travel_times.size()]
+	if _capture_waiting():
+		_capture_mouse(stamp)
 	if InputFormulas.mouse_switches(travel, _tuning.switch_mouse_min):
 		_switch_to(InputCode.DeviceKind.KEYS_MOUSE, -1)
 
@@ -912,3 +980,291 @@ func _meet_pad(pad: int) -> void:
 	for button: int in JOY_BUTTON_SDL_MAX:
 		if _host.pad_button_down(pad, button as JoyButton):
 			_hold_waiting(InputCode.pad_button(button as JoyButton))
+
+
+# ---- overlays and Capture (ADR-0009 Decisions 6 and 9; GDD rule 8, States and Transitions 1) ----
+
+# Step 1 of `read_input`: a granted overlay goes live; a base change ends the overlay first, as
+# cancelled; an asked-for cancel ends Capture.
+func _step_overlays(stamp: float) -> void:
+	_board_open = _pending_board
+	if _pending_overlay != &"":
+		_start_overlay(stamp)
+	if _text_end_owed:
+		_text_end_owed = false
+		if _overlay == TEXT_ENTRY:
+			_end_overlay(CaptureState.Phase.CANCELLED)
+	if _pending_context != _base:
+		if _overlay != &"":
+			_end_overlay(CaptureState.Phase.CANCELLED)
+		_base = _pending_context
+	if _overlay_cancel_owed:
+		_overlay_cancel_owed = false
+		if _overlay == CAPTURE:
+			_end_overlay(CaptureState.Phase.CANCELLED)
+
+
+func _start_overlay(stamp: float) -> void:
+	_overlay = _pending_overlay
+	_pending_overlay = &""
+	if _overlay == CAPTURE:
+		_capture.phase = CaptureState.Phase.WAITING
+		_capture.action = _pending_capture_action
+		_capture.device = _pending_capture_device
+		_capture.slot = _pending_capture_slot
+		_capture.direction = 0 if _bindings.buttons_per_slot(_capture.action) == 1 else 1
+		_capture.seconds_left = _tuning.capture_timeout
+		_capture.wrong_device = false
+		_capture.refusal = null
+		_capture.result = null
+		_capture_parts.clear()
+		_capture_started = stamp
+		_capture_still_at = -1.0
+		set_capture_live(true)
+
+
+# Ends the live overlay; for Capture, with `phase`, and `capture_ended` is owed to this step.
+func _end_overlay(phase: CaptureState.Phase) -> void:
+	if _overlay == CAPTURE:
+		_capture.phase = phase
+		if phase == CaptureState.Phase.TIMED_OUT:
+			_capture.seconds_left = 0.0
+		_capture_ended_owed = true
+		set_capture_live(false)
+	elif _overlay == TEXT_ENTRY and _reader != null:
+		_reader.set_key_passthrough(false, _taken_keys)
+	_overlay = &""
+
+
+# The live context: the overlay, else Menu while a letter board is open, else the base.
+func _live_wanted() -> StringName:
+	if _overlay != &"":
+		return _overlay
+	return MENU if _board_open else _base
+
+
+# Decision 2's taken set: set 1, the keys bound on the keyboard (slots and reserved) to the actions
+# that fire in Text entry, less those whose keyboard slots are fixed (`delete`), that type nothing;
+# then set 2, the focus-walk keys.
+func _rebuild_taken() -> void:
+	_taken_revision = _bindings.revision()
+	_text_fire_keys.clear()
+	_bindings.actions_in(TEXT_ENTRY, _scratch_actions)
+	for action: StringName in _scratch_actions:
+		if Bindings.FIXED_KEYS_ACTIONS.has(action):
+			continue
+		_bindings.bound(action, InputCode.DeviceKind.KEYS_MOUSE, _scratch)
+		for code: int in _scratch:
+			if InputCode.kind_of(code) == InputCode.Kind.KEY and not _host.types_character((code & 0xFFFFFF) as Key) \
+					and not _text_fire_keys.has(code):
+				_text_fire_keys.append(code)
+	_taken_keys.assign(_text_fire_keys)
+	for walk: Key in TEXT_ENTRY_WALK_KEYS:
+		_taken_keys.append(InputCode.key(walk))
+
+
+# Applies rule 17 when the live context is not what it should be.
+func _follow_live_context(stamp: float) -> void:
+	var wanted: StringName = _live_wanted()
+	if wanted != _context:
+		_apply_context(stamp, wanted)
+
+
+func _capture_waiting() -> bool:
+	return _overlay == CAPTURE and _capture.phase == CaptureState.Phase.WAITING
+
+
+# A button-like input went down during Capture (rule 8): a reserved input cancels; the other device
+# is noted and ignored; an input the action may not hold, or one given to an earlier direction, is
+# refused and Capture goes on; otherwise it is the slot, or one direction of it.
+func _capture_take(code: int, device: InputCode.DeviceKind, stamp: float) -> void:
+	if _bindings.is_reserved(code):
+		_end_overlay(CaptureState.Phase.CANCELLED)
+		return
+	if device != _capture.device:
+		_capture.wrong_device = true
+		return
+	var needed: int = _bindings.buttons_per_slot(_capture.action)
+	if needed > 1 and _is_stick_pull(code):
+		return  # a stick on an axis action is taken whole, past capture_stick_min
+	var why: RebindResult.Why = _bindings.input_fault(_capture.action, code)
+	if why != RebindResult.Why.NONE:
+		_capture_refuse(why, code)
+		return
+	if needed == 1:
+		_capture_apply([code] as Array[int])
+		return
+	if needed == 2 and InputCode.kind_of(code) == InputCode.Kind.WHEEL:
+		_capture_apply([InputCode.wheel(-1), InputCode.wheel(1)] as Array[int])
+		return
+	if _capture_parts.has(code):
+		_capture_refuse(RebindResult.Why.REPEATED_DIRECTION, code)
+		return
+	_capture_parts.append(code)
+	_capture_started = stamp  # the count starts again from each direction taken
+	if _capture_parts.size() == needed:
+		_capture_apply(_capture_parts.duplicate())
+	else:
+		_capture.direction = _capture_parts.size() + 1
+
+
+# A stick pushed past `capture_stick_min` on an axis action: the whole stick.
+func _capture_stick(stick: int, device: InputCode.DeviceKind) -> void:
+	if device != _capture.device:
+		_capture.wrong_device = true
+		return
+	_capture_apply([InputCode.pad_stick(stick)] as Array[int])
+
+
+# Mouse travel during Capture counts from the first still step (the start step included), and
+# past formula 7's threshold it is the mouse's movement: taken for `look`, refused otherwise.
+func _capture_mouse(stamp: float) -> void:
+	if _frame_travel == 0.0:
+		if _capture_still_at < 0.0:
+			_capture_still_at = stamp
+		return
+	if _capture_still_at < 0.0:
+		return
+	var travel: float = 0.0
+	for offset: int in _travel_size:
+		var at: int = (_travel_head + offset) % _travel_times.size()
+		if _travel_times[at] > _capture_still_at:
+			travel += _travel_dists[at]
+	if not InputFormulas.mouse_switches(travel, _tuning.switch_mouse_min):
+		return
+	_capture_still_at = -1.0  # a refusal is said once; the mouse must be still again
+	if _capture.device != InputCode.DeviceKind.KEYS_MOUSE:
+		_capture.wrong_device = true
+		return
+	var code: int = InputCode.mouse_motion()
+	var why: RebindResult.Why = _bindings.input_fault(_capture.action, code)
+	if why == RebindResult.Why.NONE and (_bindings.buttons_per_slot(_capture.action) != 4 or not _capture_parts.is_empty()):
+		why = RebindResult.Why.NOT_FOR_ACTION
+	if why != RebindResult.Why.NONE:
+		_capture_refuse(why, code)
+		return
+	_capture_apply([code] as Array[int])
+
+
+# Capture's end by time: `capture_timeout` after its start or its last direction taken.
+func _check_capture_timeout(stamp: float) -> void:
+	if not _capture_waiting():
+		return
+	var left: float = _tuning.capture_timeout - (stamp - _capture_started)
+	if left <= 0.0:
+		_end_overlay(CaptureState.Phase.TIMED_OUT)
+	else:
+		_capture.seconds_left = left
+
+
+# Every captured input together, through rule 7 whole or not at all.
+func _capture_apply(codes: Array[int]) -> void:
+	set_slot(_capture.action, _capture.device, _capture.slot, codes, _capture_result)
+	_capture.result = _capture_result
+	_end_overlay(CaptureState.Phase.DONE)
+
+
+func _capture_refuse(why: RebindResult.Why, code: int) -> void:
+	_capture_refusal.outcome = RebindResult.Outcome.REFUSED
+	_capture_refusal.why = why
+	_capture_refusal.other_action = &""
+	_capture.refusal = _capture_refusal
+	_logger.info(&"input", "capture of %s refused %s (%s)" % [_capture.action, InputCode.to_text(code), RebindResult.Why.keys()[why]])
+
+
+# True when `code` is a stick direction's pull (formula 5), not a trigger's.
+func _is_stick_pull(code: int) -> bool:
+	if InputCode.kind_of(code) != InputCode.Kind.PAD_PULL:
+		return false
+	for axis: int in JOY_AXIS_TRIGGER_LEFT:
+		if code == InputCode.pad_pull(axis as JoyAxis, -1) or code == InputCode.pad_pull(axis as JoyAxis, 1):
+			return true
+	return false
+
+
+# `begin_capture` (the adapter's): over Menu only, no overlay live or granted, a real slot, and not
+# a keyboard slot of an action whose keyboard slots are fixed. False and a log line otherwise.
+func _ask_capture(action: StringName, device: InputCode.DeviceKind, slot_index: int) -> bool:
+	var why: String = ""
+	if _context != MENU:
+		why = "the live context is %s, not menu" % _context
+	elif _overlay != &"" or _pending_overlay != &"":
+		why = "an overlay is live"
+	elif not _bindings.has_action(action) or slot_index < 1 or slot_index > 2:
+		why = "no such action or slot"
+	elif device == InputCode.DeviceKind.KEYS_MOUSE and Bindings.FIXED_KEYS_ACTIONS.has(action):
+		why = "its keyboard slots are fixed"
+	if why != "":
+		_logger.info(&"input", "capture of %s refused: %s" % [action, why])
+		return false
+	_pending_overlay = CAPTURE
+	_pending_capture_action = action
+	_pending_capture_device = device
+	_pending_capture_slot = slot_index
+	return true
+
+
+# `cancel_capture` (the adapter's): Capture ends as cancelled at the next step.
+func _ask_cancel_capture() -> void:
+	if _overlay == CAPTURE or _pending_overlay == CAPTURE:
+		_overlay_cancel_owed = true
+
+
+# `begin_text_entry` (the adapter's): over Menu or Conversation, no overlay live or granted. The
+# reader passes the field's keys from now on, before the next flush (Decision 2).
+func _ask_text_entry() -> bool:
+	var why: String = ""
+	if not TEXT_ENTRY_FROM.has(_context):
+		why = "the live context is %s" % _context
+	elif _overlay != &"" or _pending_overlay != &"":
+		why = "an overlay is live"
+	if why != "":
+		_logger.info(&"input", "text entry refused: %s" % why)
+		return false
+	_pending_overlay = TEXT_ENTRY
+	_text_end_owed = false
+	_rebuild_taken()
+	if _reader != null:
+		_reader.set_key_passthrough(true, _taken_keys)
+	return true
+
+
+# `end_text_entry` (the adapter's): the reader takes every key again at once; the context returns at
+# the next step.
+func _ask_end_text_entry() -> void:
+	if _overlay != TEXT_ENTRY and _pending_overlay != TEXT_ENTRY:
+		return
+	_text_end_owed = true
+	if _reader != null:
+		_reader.set_key_passthrough(false, _taken_keys)
+
+
+# `letter_board_opened` and `_closed` (the adapter's): applied at the next step.
+func _ask_letter_board(open: bool) -> void:
+	_pending_board = open
+
+
+# The adapter `requests()` gives: forwards each request to the system.
+class _Requests extends InputRequests:
+	var _system: InputSystem
+
+	func _init(system: InputSystem) -> void:
+		_system = system
+
+	func begin_text_entry() -> bool:
+		return _system._ask_text_entry()
+
+	func end_text_entry() -> void:
+		_system._ask_end_text_entry()
+
+	func letter_board_opened() -> void:
+		_system._ask_letter_board(true)
+
+	func letter_board_closed() -> void:
+		_system._ask_letter_board(false)
+
+	func begin_capture(action: StringName, device: InputCode.DeviceKind, slot_index: int) -> bool:
+		return _system._ask_capture(action, device, slot_index)
+
+	func cancel_capture() -> void:
+		_system._ask_cancel_capture()

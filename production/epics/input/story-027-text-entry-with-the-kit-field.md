@@ -75,3 +75,9 @@ The proof with real engine events that the pass-through works with the kit's one
 
 - Depends on: `production/epics/input/story-026-text-entry-passes-typing-keys.md`; the kit's Text entry field (interface-kit epic, no stories yet)
 - Unlocks: None
+
+### Carried in from story 024 (2026-12-13)
+
+- Add `InputSystem.capturable(action, device, slot) -> bool` so the bindings screen offers only slots Capture accepts (`delete`'s keyboard slots are not).
+- Test that a button action takes a stick direction at `stick_press`.
+- Add Kp Enter to `confirm`'s keyboard defaults in `assets/data/input/input_actions.json` (ADR-0009 Decision 2).

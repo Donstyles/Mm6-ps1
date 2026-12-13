@@ -229,22 +229,64 @@ func _first_fault(def: ActionDef, device: InputCode.DeviceKind, at: int, codes: 
 	if InputSchema.slot_fault(def.shape, codes, device) != "":
 		return RebindResult.Why.NOT_FOR_ACTION
 	for code: int in codes:
-		if InputCode.kind_of(code) == InputCode.Kind.MOUSE_MOTION and not MOUSE_MOTION_ACTIONS.has(def.id):
-			return RebindResult.Why.NOT_FOR_ACTION
-	if def.shape != ActionDef.Shape.BUTTON and def.shape != ActionDef.Shape.ONE_AXIS:
-		for code: int in codes:
-			if InputCode.kind_of(code) == InputCode.Kind.WHEEL:
-				return RebindResult.Why.NOT_FOR_ACTION  # the wheel for a pair, directions or held action
-	if NO_TYPING_KEY_ACTIONS.has(def.id) and _host != null:
-		for code: int in codes:
-			if InputCode.kind_of(code) == InputCode.Kind.KEY and _host.types_character((code & 0xFFFFFF) as Key):
-				return RebindResult.Why.TYPING_KEY
+		var single: RebindResult.Why = input_fault(def.id, code)
+		if single != RebindResult.Why.NONE:
+			return single
 	if device == InputCode.DeviceKind.KEYS_MOUSE and FIXED_KEYS_ACTIONS.has(def.id):
 		return RebindResult.Why.FIXED
 	for i: int in codes.size():
 		if codes.find(codes[i]) != i:
 			return RebindResult.Why.REPEATED_DIRECTION
 	return RebindResult.Why.NONE
+
+
+## The rule-7 fault of the one input `code` for `action`, whatever slot it goes in: NOT_FOR_ACTION
+## for the mouse's movement outside `look` or the wheel on a pair, directions or held action;
+## TYPING_KEY for a key that types on `delete` (ruling R55); else NONE. Capture asks it of each
+## input as it comes (rule 8), `set_slot` of each input it is given.
+func input_fault(action: StringName, code: int) -> RebindResult.Why:
+	var def: ActionDef = _defs.get(action)
+	if def == null:
+		return RebindResult.Why.NOT_FOR_ACTION
+	var kind: InputCode.Kind = InputCode.kind_of(code)
+	if kind == InputCode.Kind.MOUSE_MOTION and not MOUSE_MOTION_ACTIONS.has(action):
+		return RebindResult.Why.NOT_FOR_ACTION
+	if kind == InputCode.Kind.WHEEL and def.shape != ActionDef.Shape.BUTTON and def.shape != ActionDef.Shape.ONE_AXIS:
+		return RebindResult.Why.NOT_FOR_ACTION  # the wheel for a pair, directions or held action
+	if kind == InputCode.Kind.KEY and NO_TYPING_KEY_ACTIONS.has(action) and _host != null and _host.types_character((code & 0xFFFFFF) as Key):
+		return RebindResult.Why.TYPING_KEY
+	return RebindResult.Why.NONE
+
+
+## True when `code` is a reserved input of some action (rule 6).
+func is_reserved(code: int) -> bool:
+	for id: StringName in _order:
+		var def: ActionDef = _defs[id]
+		if def.reserved_keys.has(code) or def.reserved_pad.has(code):
+			return true
+	return false
+
+
+## Fills `out` with the actions that fire in `context`, in table order.
+func actions_in(context: StringName, out: Array[StringName]) -> void:
+	out.clear()
+	for id: StringName in _order:
+		if (_defs[id] as ActionDef).contexts.has(context):
+			out.append(id)
+
+
+## True when `action` is one of the actions.
+func has_action(action: StringName) -> bool:
+	return _defs.has(action)
+
+
+## How many buttons fill one slot of `action` (rule 7): 1 for a button or held action, 2 for one
+## axis (`scroll`), 4 for a pair or directions.
+func buttons_per_slot(action: StringName) -> int:
+	var def: ActionDef = _defs.get(action)
+	if def == null or def.shape == ActionDef.Shape.BUTTON or def.shape == ActionDef.Shape.HELD:
+		return 1
+	return 2 if def.shape == ActionDef.Shape.ONE_AXIS else 4
 
 
 func _refuse(out: RebindResult, why: RebindResult.Why, other: StringName, action: StringName, detail: String) -> void:
