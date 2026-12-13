@@ -4,9 +4,6 @@
 ## 008: `sweep`, `overlap`, `ground_at`, `cell_state`, `fall_out_height`, the three masks and the
 ## records `RayHit`, `SweepHit` and `GroundHit` (caller-owned, reused). `PhysicsWorldQuery`
 ## implements it from story 009; `FakeWorldQuery` (tests/support/fakes/) is its test double.
-## Interim: ADR-0010 makes every method `@abstract`. The five added by story 008 carry a body that
-## reports a fault only until `NoWorldQuery` (src/app/stand_ins/) implements them; then each gets
-## `@abstract` back and its body is removed (a lead change, listed in story 008).
 @abstract
 class_name WorldQuery
 extends RefCounted
@@ -32,40 +29,27 @@ const MASK_BODY: int = 7
 ## An upright cylinder standing at `feet` swept by `motion` in `mask`; `exclude_part` (&"" none)
 ## is left out. `out.fraction` is safe: the cylinder stops short of the contact. A cast that
 ## starts inside something passes it; only `overlap` tells overlap (Guideline 3).
-func sweep(_feet: Vector3, _motion: Vector3, _radius: float, _height: float, _mask: int,
-		_exclude_part: StringName, out: SweepHit) -> bool:
-	push_error("WorldQuery.sweep is abstract")
-	out.hit = false
-	return false
+@abstract func sweep(feet: Vector3, motion: Vector3, radius: float, height: float, mask: int,
+		exclude_part: StringName, out: SweepHit) -> bool
 
 
 ## True when anything in `mask` overlaps the cylinder at `feet`; `out_parts` is cleared, then
 ## gets the overlapping part ids, sorted by part_id.
-func overlap(_feet: Vector3, _radius: float, _height: float, _mask: int,
-		out_parts: Array[StringName]) -> bool:
-	push_error("WorldQuery.overlap is abstract")
-	out_parts.clear()
-	return false
+@abstract func overlap(feet: Vector3, radius: float, height: float, mask: int,
+		out_parts: Array[StringName]) -> bool
 
 
 ## Ground on the vertical through `at` from `top` down to `bottom` (layers 1 and 2 only); the gap
 ## rule when `gap_radius` > 0, along and across `along` (Decision 5). NOT_LOADED is a wall, never
 ## a fall.
-func ground_at(_at: Vector3, _top: float, _bottom: float, _gap_radius: float,
-		_along: Vector3, out: GroundHit) -> bool:
-	push_error("WorldQuery.ground_at is abstract")
-	out.found = false
-	return false
+@abstract func ground_at(at: Vector3, top: float, bottom: float, gap_radius: float,
+		along: Vector3, out: GroundHit) -> bool
 
 
 ## The state of the cell holding `at`.
-func cell_state(_at: Vector3) -> CellState:
-	push_error("WorldQuery.cell_state is abstract")
-	return CellState.NOT_LOADED
+@abstract func cell_state(at: Vector3) -> CellState
 
 
 ## The height below which a body has fallen out of the place (ADR-0001's manifest less its
 ## margin); -INF when no place is loaded.
-func fall_out_height() -> float:
-	push_error("WorldQuery.fall_out_height is abstract")
-	return -INF
+@abstract func fall_out_height() -> float

@@ -1,7 +1,7 @@
 # Story 008: `WorldQuery` is whole: its five questions, masks and records, and a `FakeWorldQuery` that answers from scripted shapes and counts each kind of call
 
 > **Epic**: World queries, bodies and navigation
-> **Status**: In Progress
+> **Status**: Complete
 > **Layer**: Foundation (`src/core/world_query/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -94,3 +94,7 @@ Sound story 005 made `WorldQuery` with only `ray` and a short `RayHit`; `FakeWor
 ### Lead note (2026-12-13)
 
 The stand-in change in `src/app/stand_ins/no_world_query.gd` was outside the builder's files and its write was refused; it waits on the owner's yes. Until then the five new `WorldQuery` methods keep their interim bodies, and `tests/unit/world_query/world_query_stand_in_test.gd` is held back (not committed) so the suite stays green.
+
+### Owner's yes and close (2026-12-13)
+
+The owner said "Yes" to updating `src/app/stand_ins/no_world_query.gd`. The lead put the builder's draft in place (every query no hit, every cell QUERYABLE, `fall_out_height` -INF), gave the five new `WorldQuery` methods `@abstract` back as ADR-0010 says, removed their interim bodies and doc lines, and committed `tests/unit/world_query/world_query_stand_in_test.gd`, which now passes. Status: Complete.
