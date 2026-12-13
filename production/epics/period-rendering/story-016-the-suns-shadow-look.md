@@ -1,7 +1,7 @@
 # Story 016: The sun's shadow takes its look from `shadow_look`, and look C gives a mover's shadow a 20 to 25 cm edge that wobbles by no more than a pixel
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: In Review
+> **Status**: Complete
 > **Layer**: Foundation (`src/render/`)
 > **Type**: Visual/Feel
 > **Estimate**: M
@@ -106,7 +106,8 @@ Lead ruling needed:
 ## Lead rulings (2026-12-14)
 
 1. **Look C's edge measures 19.5 to 21.8 cm**, not the ADR's 24.2 to 24.6 cm, and the test's floor is 19 cm. Accepted: the look is a soft, readable edge, and a centimetre is inside what the eye reads at 5 to 15 m. The art-director judges the look; if wider is wanted, look C's filter size is the knob.
-2. **Wobble depends on the sun's yaw to the path:** 3.0 px with the sun exactly along a path, 0.44 px at 20 degrees off. The test fixes 20 degrees. Story 029 (the manifest's sun) and the level designer keep a place's sun at least 15 degrees off its main paths; written here as a rule for places.
+2. **Wobble depends on the sun's yaw to the path:** 3.0 px with the sun exactly along a path, 0.44 px at 20 degrees off. The test fixes 20 degrees. Story 029 (the manifest's sun) and the level designer keep a place's sun at least 20 degrees off its main paths (the measured case; 15 degrees was never measured, per the art-director); written here as a rule for places.
 3. **`hand_sun()`** is a seam beside ADR-0002's interface, for story 029 to call. Accepted.
 4. **The bridge code was written before its integration test;** the seen-failing record comes from a deliberate break. Accepted this once; noted.
 5. **The 5 m slab is black** because it faces away from the sun and there is no bake in the test; the art-director judges the still. In Review until the sign-off.
+6. **Art-director sign-off (2026-12-14): SIGNED OFF** in `production/qa/evidence/period-rendering-story-016-shadow-look-c/evidence.md`. Look C stays at about 20 cm; creatures get their wider edge from story 018's skirt. Later look stills use a figure-sized caster whose dark side takes the shadow tone, never black. Story Complete.

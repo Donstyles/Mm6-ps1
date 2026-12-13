@@ -1,7 +1,7 @@
 # Story 015: A grounded surface draws the plain picture until something casts on it, and a mover's shadow falls only where the bake found sun, fading with the haze
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: In Review
+> **Status**: Complete
 > **Layer**: Foundation (`src/render/shaders/`)
 > **Type**: Visual/Feel
 > **Estimate**: M
@@ -117,3 +117,4 @@ Lead ruling needed:
 5. **Static world meshes cast no shadow;** the loader sets it (ADR-0001, Blocked). Recorded for the loader's story.
 6. The lead looked at the re-kept `torch_corridor`: the far end falls to a dark shade, not black, and the torch pool still reads. Art-director sign-off owed; In Review.
 7. **Edits outside the story's files** (`tests/picture/run_picture.gd`: two settle frames and the engine's real global writer; story 017's vertex fixture gains the sun branch): accepted.
+8. **Art-director sign-off (2026-12-14): SIGNED OFF** in `production/qa/evidence/period-rendering-story-015-grounded-surface/evidence.md`. The torch clipping to white in daylight is accepted for now, with a rule owed to 11 Spells and schools: in a sunlit place the party's light never takes any colour channel to 255, and on sunlit Mortar it stays a faint warm lift, red above blue at the pool's centre. Story Complete.
