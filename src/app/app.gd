@@ -66,6 +66,9 @@ var _close_requested: bool = false
 var _exit_wished: bool = false
 var _torn_down: bool = false
 var _report: ValidationReport = null
+# The one `PartMover` (stage 9): App's alone, handed to Movement and the creature push when they
+# are built (ADR-0010 Decision 8).
+var _part_mover: PartMover = null
 
 
 ## Optional, before `add_child`: a record with some pre-fillable fields already set.
@@ -89,7 +92,9 @@ func _ready() -> void:
 	stages.stage_4(_services)
 	stages.stage_5(_services)
 	stages.stage_6(_services, self, make_bindings_source)
-	# Stages 7 to 9 are not built; stage 10 builds Sound, the kit and the options handout.
+	# Stages 7 and 8 are not built; stage 9 builds the mover registry, stage 10 Sound, the kit and
+	# the options handout.
+	_part_mover = stages.stage_9(_services)
 	stages.stage_10(_services, self, RootWindowSize.new(get_window()))
 	stages.stage_10_check_keys(_services, report)
 	stages.stage_11(_services)

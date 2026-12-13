@@ -1,13 +1,13 @@
 # Story 007: App builds the `MoverRegistry` at Boot stage 9 from the collision knobs and takes its `PartMover`
 
 > **Epic**: World queries, bodies and navigation
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (`src/core/world_query/`, `src/app/`)
 > **Type**: Integration
 > **Estimate**: S
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -33,7 +33,7 @@ ADR-0005 Decision 9's stage 9 begins: "mover_registry (App takes its PartMover);
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** Boot run through stage 9 on the shipped data, **WHEN** stage 9 returns, **THEN** `services.mover_registry` is a `MoverRegistry` whose grid is `CollisionKnobs.registry_grid`, App holds its `PartMover`, and a second `take_part_mover()` logs one fault; **AND GIVEN** the collision knobs record is missing, **THEN** stage 9 logs one fault and builds no registry.
+- [x] **GIVEN** Boot run through stage 9 on the shipped data, **WHEN** stage 9 returns, **THEN** `services.mover_registry` is a `MoverRegistry` whose grid is `CollisionKnobs.registry_grid`, App holds its `PartMover`, and a second `take_part_mover()` logs one fault; **AND GIVEN** the collision knobs record is missing, **THEN** stage 9 logs one fault and builds no registry.
 
 ---
 
@@ -69,7 +69,7 @@ ADR-0005 Decision 9's stage 9 begins: "mover_registry (App takes its PartMover);
 **Story Type**: Integration
 **Required evidence**: `tests/integration/app/app_stage_9_registry_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: `tests/integration/app/app_stage_nine_test.gd` (3 tests)
 
 ---
 
@@ -78,3 +78,19 @@ ADR-0005 Decision 9's stage 9 begins: "mover_registry (App takes its PartMover);
 - Depends on: `production/epics/world-queries-and-navigation/story-001-collision-knobs-checked-at-load.md`, `production/epics/world-queries-and-navigation/story-006-block-reports-and-the-ground-view.md`
 - Other epics: Boot (`production/epics/boot-and-composition-root/EPIC.md`) built stages 1 to 6 and 10 to 13; stages 7 and 8 belong to world-structure-and-loading and heroes-and-party, which have no stories yet.
 - Unlocks: `production/epics/world-queries-and-navigation/story-014-app-hands-the-physics-world-query.md`
+
+## Completion Notes (lead, 2026-12-13)
+
+Built by the lead (App is the lead's). `BootStages.stage_9(services) -> PartMover` builds
+`MoverRegistry.new(clock_view, knobs.registry_grid, logger)` and returns its one `PartMover`, which
+`app.gd` keeps in `_part_mover` (no `Services` field for it, ADR-0005). `Services.mover_registry`
+added. `CollisionSchema` was already in `BootStages.shipped_schemas()` (commit 4940063). Stages 7
+and 8 are not built, so stage 9 runs after stage 6; the comment names them. `MoverRegistry.grid_size()`
+added so the grid can be read back.
+
+- Seen failing first: `Nonexistent function 'stage_9' in base 'RefCounted (BootStages)'` and
+  `Invalid assignment of property or key 'mover_registry' ... on a base object of type 'RefCounted (Services)'`.
+- "Logs one fault" with the knobs missing: stage 9 logs exactly one fault of its own; the catalog's
+  `knobs()` also logs its "no such knobs file" fault, so the test counts 2 and names stage 9's text.
+  In a real boot the knobs file is required, so stage 2 stops Boot before stage 9.
+- A prefilled registry is kept and stage 9 returns null: the mover of a test's registry is the test's.

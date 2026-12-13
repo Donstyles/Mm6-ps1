@@ -313,6 +313,11 @@ func take_part_mover() -> PartMover:
 	return PartMover.new(_move_part, _frame_start_xform, _take_blocked)
 
 
+## The side of a grid square, in metres, as built (`CollisionKnobs.registry_grid`).
+func grid_size() -> float:
+	return _grid
+
+
 ## The view through which Movement and the creature push report a blocked part: made once, the
 ## same object on every call.
 func block_reporter() -> BlockReporter:

@@ -181,6 +181,23 @@ func stage_6(services: Services, parent: Node, make_source: Callable) -> void:
 	_append_built(services, [services.input])
 
 
+## Stage 9, the part built at this milestone: the `MoverRegistry` on the collision knobs' grid,
+## with App's logger (ADR-0010 Decision 8 and its 2026-12-13 second amendment). Returns its
+## `PartMover`, which App alone holds; a prefilled registry is kept and its mover left to the test
+## (null). Stages 7 and 8 are not built yet (world structure and loading, party movement and view),
+## so this runs after stage 6. The world display, world viewport and `PhysicsWorldQuery` of this
+## stage are owed to period rendering and world queries story 014.
+func stage_9(services: Services) -> PartMover:
+	if services.mover_registry != null:
+		return null
+	var knobs: CollisionKnobs = services.data.knobs(&"world_collision_knobs") as CollisionKnobs
+	if knobs == null:
+		services.logger.fault(&"app", "stage 9: the collision knobs record is missing")
+		return null
+	services.mover_registry = MoverRegistry.new(services.clock_view, knobs.registry_grid, services.logger)
+	return services.mover_registry.take_part_mover()
+
+
 ## Stage 10, the parts built at this milestone, in ruling 21's order: (c) the voice pool, the engine
 ## output, Sound (set up, then added under `parent`), then (f) the kit under its `InterfaceLayer`,
 ## then last the `OptionsHandout` and `hand_all()`. Connects nothing (stage 11 does). Needs stages

@@ -44,6 +44,9 @@ var input: InputSystem
 ## Where rays are asked. Pre-fillable; null in play until the world-queries epic builds it, and the
 ## stand-in Sound is handed in its place is never stored here (boot story 014).
 var world_query: WorldQuery
+## Every body as an upright cylinder (stage 9; ADR-0010 Decision 8). Held on its concrete class;
+## its `PartMover` is App's alone and has no field here (ADR-0005).
+var mover_registry: MoverRegistry
 ## Sound (stage 10 (c)), set up and added under App.
 var sound: Sound
 ## The interface's root piece (stage 10 (f)), under the `InterfaceLayer`.
