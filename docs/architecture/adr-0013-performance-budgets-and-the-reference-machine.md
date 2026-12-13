@@ -68,14 +68,14 @@ counts only, and a headless timing watch raises advisory alarms.
 | **Knowledge Risk** | HIGH (`VERSION.md`; Rendering is HIGH in `modules/rendering.md`) |
 | **References Consulted** | `docs/engine-reference/godot/VERSION.md`, `modules/rendering.md` (Compatibility is OpenGL 3.3 / WebGL 2; Windows' default RenderingDevice driver is Vulkan), `current-best-practices.md`, `breaking-changes.md`; the 4.7.2 class reference from `--doctool` |
 | **Post-Cutoff APIs Used** | `@abstract` (4.5, `breaking-changes.md`; measured in 4.7.2 by ADR-0004's P7 and P10) for `TextSink`. The other engine calls of Decisions 7 and 9 are NOT SOURCEABLE from `docs/engine-reference/**`; each was found by name in the 4.7.2 class reference, and the machine facts, the timer, `--fixed-fps`, the relaunch and the custom feature were run (P1 to P3) |
-| **Verification Required** | On the class, Windows: (1) **UNVERIFIED**: UHD 620 and Vega 8 drivers give OpenGL 4.6, above Compatibility's 3.3 (from memory); (2) `viewport_get_measured_render_time_gpu` gives a non-zero time under Compatibility; (3) `get_video_adapter_driver_info` names the driver and version; (4) scene S5 finds the instance-uniform cap; (5) vsync can be turned off; (6) the relaunch and the custom feature in a Windows export (P3 ran Linux) |
+| **Verification Required** | On the class, Windows: (1) **UNVERIFIED**: UHD 620 and Vega 8 drivers give OpenGL 4.6, above Compatibility's 3.3 (from memory); (2) `viewport_get_measured_render_time_gpu` gives a non-zero time under Compatibility; (3) `get_video_adapter_driver_info` names the driver and version; (4) scene S5 finds the instance-uniform cap; (5) vsync can be turned off; (6) the relaunch and the custom feature in a Windows export (P3 ran Linux); (7) a 32:9 window, the world picture 1920 by 540, not measured; (8) a settings write on the class's disk |
 
 ## ADR Dependencies
 
 | Field | Value |
 |-------|-------|
 | **Depends On** | ADR-0002 (Proposed: the renderer, `instance_uniform_max`), ADR-0004 (Proposed: FrameLoop's phases and steps, the clocks, `max_world_step`), ADR-0010 (Proposed: the spread of thinks and the `PathQueue`, Decision 13; the probe cap, Decision 9; this record fixes only the numbers); ADR-0003, ADR-0008, ADR-0011, ADR-0012, ADR-0014 (Proposed: the save, loading, screens, sound and figures it budgets) |
-| **Enables** | Every story with an "ADVISORY until the reference machine is named" criterion; the Milestone 1 benchmark story; Milestone 2's performance gate (architecture § 19 row 14); `project.yaml`'s `performance` block |
+| **Enables** | Every story with an "ADVISORY until the reference machine is named" criterion; the Milestone 1 benchmark story; Milestone 2's performance gate (architecture § 19 row 14); `project.yaml`'s `performance` block; ADR-0015 (vsync in play, the benchmark's step); ADR-0018 (the creature cap bounding the roster's read) |
 | **Blocks** | The benchmark story; closing any time criterion as met |
 | **Ordering Note** | See Status, "Ordering". Reads ADR-0001, 0003, 0007, 0008, 0009, 0011, 0012 and 0014 as they stand and depends on none; what it needs from them is in "Asks of other records". ADR-0004 is asked for one optional collaborator (FrameTimer); it does not depend on this record, so there is no cycle. Precondition of the benchmark story: `project.godot` set to `gl_compatibility` by ADR-0002's acceptance story |
 
@@ -157,7 +157,10 @@ whether to lower the class (a revision here).
 - **Target**: 60 frames a second (16.67 ms) at 1920 by 1080 on the class, the world picture at 960
   by 540 smoothed up (ADR-0002), the interface at the window's resolution (ADR-0011). Met when, in
   each play scene at 1/60 s (S1, S2, S3), the 95th percentile of frame time is at most 16.67 ms and
-  the 99th at most 25 ms (ADR-0002 Validation 8's "95 in 100 frames under 16.7 ms").
+  the 99th at most 25 ms (ADR-0002 Validation 8's "95 in 100 frames under 16.7 ms"). The world
+  picture is 540 lines high and as wide as the window's shape asks: 720 by 540 to 1920 by 540 on the
+  supported shapes (4:3 to 32:9, Interface foundation rule 5), twice 16:9's pixels at 32:9; the
+  reference measurement is at 16:9 (960 by 540), 32:9 is Verification Required 7.
 - **Floor**: 30 frames a second. **Met when the frame's 99th percentile is at most 33.3 ms under
   the 1/30 s work** (scene S2-30: the clocks advance 1/30 s a frame, so each frame does a 30 fps
   frame's thinks, probes, pieces and two physics ticks). Correctness at any rate is ADR-0004's:
@@ -170,7 +173,7 @@ whether to lower the class (a revision here).
   so past 0.1 s frames the work stops growing and the world slows instead; inside that, the caps
   hold (13 thinks, 1 path, 12 probe rays). The measured work at 0.1 s, about 3.4 ms at x 1.5, is
   far under a 0.1 s frame, so the spiral settles. `max_world_step` above 0.10 s (Game flow allows up
-  to 0.20) doubles the per-step work (ADR-0010: the party's 29 queries at 0.1 s; its bound, 419, is capped by `pieces_max`) and needs a revision here.
+  to 0.20) doubles the per-step work (ADR-0010: the party's 29 queries at 0.1 s; its bound, 419, is held by `pieces_max`) and needs a revision here.
 - Vsync stays on in play. The benchmark turns it off to see the real cost (Decision 9).
 
 ### Decision 3: proposed times never block; proposed counts do
@@ -201,14 +204,14 @@ hot: plausibly **0.8 to 3** (a boosting i5 may beat it; a 15 W Ryzen may be far 
 | 4 | Hero actions (TR-actions-019) | 0.1 ms | not timed | unknown | Hero actions (8) |
 | 5 | Hits, `max_shots` 64 (TR-hits-019, TR-hits-004) | 0.5 ms | 64 shots a step 53 to 77 µs (ADR-0010 P7); strike sight rays: Decision 8's named worst frame | 0.08 to 0.12 ms | Hits (9) |
 | 6 | Conditions (TR-conditions-018) | 0.2 ms (rule 24's 1 ms the ceiling) | not timed | unknown | Conditions (10) |
-| 7 | Movement (TR-movement-018) | 0.5 ms | 5 queries, 7 to 21 µs a move (ADR-0010 P1) | under 0.04 ms | Party movement (2) |
+| 7 | Movement (TR-movement-018) | 0.5 ms | 5 queries, 7 to 21 µs a move (ADR-0010 P1); `step_view`, last in `f4_stage`, under 5 µs guessed (ADR-0017) | under 0.04 ms | Party movement (2) |
 | 8 | Creature behaviour, 24 awake (TR-behaviour-020) | 1.5 ms | thinks, 2 or 3, 1 with a path: 0.45 to 0.58 ms (ADR-0010 P10, P11 medians; worst of 25 up to 1.56 ms, a named worst frame); probes 0.04 to 0.08 ms (spike 3a); parts sweeps, 48 rays, 0.07 to 0.12 ms; clipping 24 bodies 0.13 ms (ADR-0010 P6); mind logic not built | 1.04 to 1.37 ms | Creature behaviour (12); ADR-0010 |
-| 9 | World queries, all callers | counted inside rows 5, 7, 8, 12, 15 | ray 1.5 to 1.7 µs (ADR-0010 P8), 1.7 to 2.4 with a GDScript loop (spike 1f) | a count (Decision 8) | ADR-0010 |
+| 9 | World queries, all callers | counted inside rows 5, 7, 8, 12, 14, 15 | ray 1.5 to 1.7 µs (ADR-0010 P8), 1.7 to 2.4 with a GDScript loop (spike 1f) | a count (Decision 8) | ADR-0010 |
 | 10 | HUD (TR-hud-020) | 0.5 ms | not timed | unknown | HUD (30) |
 | 11 | Combat presentation, 96 pieces (TR-feedback-016) | 1.0 ms | not timed | unknown | Combat presentation (31) |
 | 12 | Sound, 44 voices (TR-sound-020) | 0.5 ms | `play()` and updates for 32 voices under 0.1 ms; worst 40 wall rays about 65 µs (ADR-0010); own GDScript 0.1 to 0.2 ms guessed (ADR-0012) | about 0.25 ms plus the GDScript | Sound (36), ADR-0012 |
 | 13 | FrameLoop, drains, the timer | 0.1 ms | 25 empty steps 13 to 17 µs (ADR-0004 P7); timer 3.1 µs (P1) | about 0.03 ms | ADR-0004, ADR-0006 |
-| 14 | Unlisted: render bridge, kit, Text, F7's record step, GDScript overhead | 1.0 ms reserve | not timed | unknown | ADR-0005 |
+| 14 | Unlisted: render bridge (its camera write 0.16 µs, ADR-0017), kit, Text, F7's record step, Settings' `step_settings` (a flag test) and `store_step` (below), the roster's read (at most 24 rays, under 0.05 ms), GDScript overhead | 1.0 ms reserve | not timed | unknown | ADR-0005 |
 | 15 | Figures: 24 animated, 16 with patch and skirt (ADR-0014) | 0.5 ms | animation of 24 figures of 33 bones 0.25 ms (worst 0.37); lookups 0.015 ms (ADR-0014 P5) | 0.40 to 0.58 ms | Figures (ADR-0014) |
 | | **Game code** | **7.15 ms** | | | |
 | 16 | Rendering and the engine (Decision 5) | **9.5 ms** main thread; **14 ms** GPU | nothing (no real card) | unknown: S1 | ADR-0002 |
@@ -216,7 +219,11 @@ hot: plausibly **0.8 to 3** (a boosting i5 may beat it; a 15 W Ryzen may be far 
 | | **Frame** | **16.67 ms** | | | |
 
 Rows 1 to 12 sum to 5.55 ms, each its GDD's own proposal (§ 17); row 8 holds at 1 path a frame (Decision 8).
-Row 9 is not added: § 17's 0.6 ms counted the callers' queries twice; it becomes a count. Rows 13 and 14 are this record's. Row 15 is
+Row 9 is not added: § 17's 0.6 ms counted the callers' queries twice; it becomes a count. **Settings'
+write** (`store_step`, `f7_between`): 391 µs for an 8.8 KB file on the container (ADR-0015), at most
+once per `write_delay` (0.5 s) after a change, never in a frame without one; row 14 carries it (about
+0.6 ms at x 1.5). Neither 50 ms covers it (Decision 13's ends at the showing frame; Decision 6's is
+Loading's); S6 changes one option and writes `settings_write_ms` (information). Rows 13 and 14 are this record's. Row 15 is
 ADR-0014's ask: its 0.5 ms is **taken from the engine's main-thread share**, since the engine would
 otherwise have advanced the animation itself; so 10.0 ms becomes 9.5. **What is left after game
 code, 9.5 ms of the main thread**, is rendering's (culling, Compatibility's draw calls issued from
@@ -350,13 +357,14 @@ exports (the game preset's exclude filter).
   | Shot rays | 20 | 64 | `max_shots` |
   | Hits' strike sight rays | 16 | 512 | Hits AC-47's frame |
   | Figures' ground-light rays | 0 | 24 | only at a build or a jump with no hit kept (ADR-0014) |
-  | Roster's read rays | 1 | 24 | one a candidate, to the first clear one; at most the 24 awake (roster rule 18) |
+  | Roster's read rays | 1 | 24 | `Roster.step_read`, last in `w4_bodies`: one `MASK_WORLD` ray a candidate, to the first clear one; at most the 24 awake, no cap of its own (ADR-0018 Decision 13) |
   | **Total** | **about 125** | **about 1,043** (bound 1,433 + 2 a pushing part) | |
 
   Container cost: typical about 0.6 to 0.9 ms, most of it the path; worst **about 2.7 to 3.6 ms**
   (ADR-0010's 482 about 0.8 ms, Hits' 512 0.87 to 1.23 ms, a worst path 0.99 to 1.56 ms), spread across
   the callers' rows. **Whose arithmetic governs**: ADR-0010's table for its 482 (bound 872) and the
-  party's 419 + 2 a pushing part, Hits AC-47 for the 512, ADR-0014 and roster rule 18 for their 24; this table only adds them.
+  party's 419 + 2 a pushing part, Hits AC-47 for the 512, ADR-0014 and ADR-0018 for their 24; this table only adds them. The roster's 24 count against
+  `creatures_awake_max`, the count that blocks; this record adds no cap of the read's own.
 - **Named worst frames**, allowed up to 4 times their row in that one frame, never as a mean: (a)
   **Hits' 512 strike sight rays** (AC-47): 0.87 to 1.23 ms container, 1.3 to 1.8 ms at x 1.5, up to
   2.0 ms with shots, at row 5's limit; past x 1.5 the first over it; (b) **a worst path** (1.56 ms): row 8 up
@@ -407,7 +415,7 @@ not 1, 2 and 6.
 | S3 fight | The combat room, scripted: 96 effect pieces, 64 shots in flight at its peak, 16 or more voices | 1,200 | 1303 |
 | S4 place load | Combat room to the first place through Loading, then play | Loading, then 600 | 1304 |
 | S5 instance uniforms | Offscreen, k quads with an instance-uniform colour encoding k, k up to 512, read back; the cap is the first k drawn in the default colour | one per k | none |
-| S6 screens | Open and close the system menu, character sheet and options, 5 times each (information) | the opening frames | 1306 |
+| S6 screens | Open and close the system menu, character sheet and options, 5 times each, and change one option (information) | the opening frames | 1306 |
 | S2-30, S2-10 | S2 at `--fixed-fps 30` and `--fixed-fps 10`: the floor's work (S2-30 is the floor's test; S2-10 information) | 600 each | 1302 |
 
 **The file**: `folded_kingdom_benchmark.txt`, UTF-8, `key: value` lines in sections, each run
@@ -426,7 +434,7 @@ ms to two decimals; percentiles by nearest rank (sorted ascending, the p-th is i
             draw_calls, world_shadow_draw_calls, primitives, objects: median worst;
             static_memory_mb, video_memory_mb, texture_memory_mb: peak; instance_uniforms_in_use
 [S4] adds load_ms, load_frames, f0_worst_ms, frames_over_50ms_after_load; [S0] first_frame_ms,
-boot_done_ms; [S5] instance_uniform_cap; [S6] open_<screen>_ms; then [end]
+boot_done_ms; [S5] instance_uniform_cap; [S6] open_<screen>_ms, settings_write_ms; then [end]
 ```
 
 **What in it is personal: nothing but machine facts.** No user name, no computer name, no path, no
@@ -771,7 +779,8 @@ On a real machine (one run, nothing pressed):
 
 ## Related
 
-Architecture § 6.9, § 15, § 17, § 19; ADR-0001, 0002, 0003, 0004, 0008, 0010, 0012, 0014 as cited;
+Architecture § 6.9, § 15, § 17, § 19; ADR-0001, 0002, 0003, 0004, 0008, 0010, 0012, 0014, 0015, 0017,
+0018 as cited; the rulings in `docs/architecture/review-rulings-2026-12-13.md`;
 `prototypes/creature-cost-spike/`, `threaded-load-spike/`, `world-query-spike/`; art bible Section
 8; `.claude/docs/effects-map.md`.
 
@@ -803,3 +812,5 @@ listed; (17) the 50 ms is the game's share (Decision 13); (18) the two `project.
 2026-12-13, ADR-0010's seam retry (P12): the party's bound 419, the worst frame's 1,409; AC-39 rewritten to ADR-0010's count by ruling R98, point 18; a blast pushing many creatures named a worst frame.
 
 2026-12-13: amended after the architecture review (items B2-3, 4, 5, 6, 8, 9, 10, 11, 15; S1 TR-input-021; S2 TR-roster-011; Names 12 to 16).
+
+2026-12-13, second pass: ADR-0018's read rays in Decision 8 (no cap of their own); Settings' steps, `step_view` and the camera write given rows 7 and 14; the 32:9 picture (1920 by 540) and a settings write in Verification Required; Enables gains ADR-0015, ADR-0018.

@@ -180,7 +180,12 @@ the reviews of the three new records.
 
 ## Added after the confirming looks on ADR-0015 and ADR-0017
 
-33. **The widest picture.** `view_aspect_max` starts at 4.0 (range 1.78 to 5.0), which covers a
-    32:9 window. The render bridge sizes the world picture no wider than `view_aspect_max`; a
-    window wider than that is pillarboxed (ADR-0002 carries it). At the starting values the
-    near plane's corners then stay inside the body's radius (ADR-0017 Decision 9).
+33. **The widest picture.** `view_aspect_max` starts at 4.0 (range 3.56 to 5.0), which covers a
+    32:9 window, the widest shape the game is laid out and tested for (Interface foundation
+    rule 5). It is the widest shape the near plane's corner check is promised for (ADR-0017
+    Decision 9), and nothing else: the world picture always fills the whole window and there
+    are never bars (Interface foundation rules 3 and 5), so the render bridge does not cap the
+    picture. On a window wider than `view_aspect_max` the game still runs and nothing more is
+    promised or tested, as rule 5 says of every shape outside 4:3 to 32:9. (As first written
+    this ruling had the render bridge pillarbox a wider window. That contradicted the two
+    rules and was withdrawn the same day, before any record was accepted.)

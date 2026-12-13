@@ -491,6 +491,8 @@ func to_units(px: Vector2) -> Vector2
 func font_px(body_units: float, body_per_em: float) -> int
 func reading_body() -> float                   ## 10, 15 or 20; text_size(), plain_lettering(), motion_on()
 func below_comfort() -> bool                   ## the window is under min_window
+## A point of the world picture in window pixels: scaled by the window's size over the picture's.
+## The picture always fills the window (Interface foundation rule 3; ADR-0002 Decision 8).
 func world_to_window(world_px: Vector2, world_size_px: Vector2) -> Vector2
 
 # src/ui/kit/kit_parts.gd

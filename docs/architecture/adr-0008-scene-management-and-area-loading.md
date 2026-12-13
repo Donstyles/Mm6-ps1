@@ -796,7 +796,7 @@ creature tasks); architecture § 6.3 to § 6.8, § 10, § 19. Rulings: `docs/arc
 | ADR-0001 | **Met**: `CellChunk.body_only` (layer 3), `face_light`, `PlaceManifest.fall_out_height`, `PlacePart.id: StringName` |
 | Movement's stories | `place_at` resolves its arrival at its own `begin()`; an unknown id is `FAILED` (`sys.loading.arrival_unknown`) |
 | ADR-0006 | **Met here.** `area_left`'s emitter, step, listeners (R or D) and what each answer may announce (nothing) are in Decision 8's table |
-| ADR-0002 | **Met**: `render_view() -> PlaceRenderView`. `manifest()` is non-null from the load's DONE, before `place_loaded`, so `on_place_loaded` can read the sun |
+| ADR-0002 | **Met**: `render_view() -> PlaceRenderView`. `manifest()` is non-null from the load's DONE, before `place_loaded`, so the bridge's `_on_place_loaded` can read the sun |
 | ADR-0012 | Sound reads the room at the listener through `RoomSounds.room_sound_at(point)`, wrapped by App's `ListenerView`. Nothing new is asked of ADR-0001: room boxes, cell room extents and `RoomInfo.sound` are baked |
 | Architecture document | § 5.3, § 6.5 F0 item 2 and § 13.2: ADR-0004's two lists and these tasks; § 6.3: Decision 1; § 6.6's removal text names `free_rid` for server bodies; § 6.7: Decision 5; § 10.1: Decision 2; § 19 rows 6 and 26 closed |
 | System 35 (Title) | Pass `leave_place_task` in every Loading it asks for |

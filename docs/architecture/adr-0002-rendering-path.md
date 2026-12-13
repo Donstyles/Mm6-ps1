@@ -152,7 +152,7 @@ to look the same.
 | **Knowledge Risk** | HIGH (4.7 is past the model's knowledge; see `VERSION.md`) |
 | **References Consulted** | `docs/engine-reference/godot/VERSION.md`, `modules/rendering.md`, `breaking-changes.md`, `current-best-practices.md` |
 | **Post-Cutoff APIs Used** | The shader language's `CURRENT_RENDERER`, `RENDERER_COMPATIBILITY`, `RENDERER_MOBILE` and `RENDERER_FORWARD_PLUS`, as tests for the shader preprocessor (`#if`). The pinned reference does not cover them: NOT SOURCEABLE from `docs/engine-reference/**`. They were measured in 4.7.2 (shadow spike, finding 4). Also measured and not in the reference: `ATTENUATION` in a spatial shader's `light()` function carrying a directional light's shadow under all three renderers, and an omni light's fall-off (light spike, `probe`); `LIGHT_IS_DIRECTIONAL` under all three; `LIGHT_COLOR` as the light's colour through the sRGB curve times energy times PI; how each renderer takes a shader's colour, and Compatibility's own conversion of `ALBEDO` into light (a cubic, light spike, L1); `CUSTOM0` through a varying; `global uniform` with `RenderingServer.global_shader_parameter_add` and `global_shader_parameter_set`, a global `sampler2D` added that way, and that a global uniform array does not compile (shadow spike, `arrays`); `light_cull_mask` against a mesh's layers; `rendering/limits/opengl/max_lights_per_object`; `RenderingServer.directional_shadow_atlas_set_size` and `directional_soft_shadow_filter_set_quality` at run time; `render_mode vertex_lighting` skipping `light()`; `max_lights_per_object` 9 through `override.cfg`, which draws nine lights a mesh (joined spike, M2); `instance uniform` in a spatial shader under Compatibility, at most 16 a shader and 255 instances a scene on llvmpipe (joined spike, M5), and that the engine sorts blended surfaces by the distance from the eye's position to each one's centre (joined spike, M3) |
-| **Verification Required** | (1) frame time of the gorge, and later of a loaded region, on a real graphics card under Compatibility, with grounded surfaces shaded and `fx_lights_max` + 1 lights on (seven at the starting figures, eight at most); (2) the same on the owner's machine with the graphics driver Godot picks there, which on Windows may be the maker's own OpenGL driver or a translation layer over Direct3D 11 (from memory of earlier 4.x versions, not from the pinned reference); (3) Decision 7 in a real place with a floor above a floor: the width of the band that leaks at a roof's edge against `sun_share_edge`; (4) the mover shadow's edge and its crawl on a real graphics card (measured on llvmpipe only, shadow spike `s1` and `s2`); (5) the shade patch's cost on a real graphics card; (6) smooth haze over a wide sky shows no steps in an 8-bit picture on a real screen; (7) no hitch the first time each material is drawn, after the warm-up, with 0 to 8 lights; (8) the small picture's height when the window is not 16 by 9 or not a multiple of 540 lines, and the pillarbox past `view_aspect_max` (Decision 8); `view_far` against the largest baked place's haze (Decision 9); (9) Compatibility's colour cubic, its dark end and its adding of a shadowed light's pass as display values, on a real card's driver; (10) the texture import settings named under Implementation Guidelines, on the first imported texture, and what `rendering/textures/default_filters/use_nearest_mipmap_filter` (default false) does, unverified; (13) a foliage cut-out's outline on smaller mip levels; (11) that 20 light layers, less those held back (Decision 12), are enough for the largest place; (12) the cost of the sun's shadow pass indoors, on a real card, before Milestone 3 tunes any light (Decision 4) |
+| **Verification Required** | (1) frame time of the gorge, and later of a loaded region, on a real graphics card under Compatibility, with grounded surfaces shaded and `fx_lights_max` + 1 lights on (seven at the starting figures, eight at most); (2) the same on the owner's machine with the graphics driver Godot picks there, which on Windows may be the maker's own OpenGL driver or a translation layer over Direct3D 11 (from memory of earlier 4.x versions, not from the pinned reference); (3) Decision 7 in a real place with a floor above a floor: the width of the band that leaks at a roof's edge against `sun_share_edge`; (4) the mover shadow's edge and its crawl on a real graphics card (measured on llvmpipe only, shadow spike `s1` and `s2`); (5) the shade patch's cost on a real graphics card; (6) smooth haze over a wide sky shows no steps in an 8-bit picture on a real screen; (7) no hitch the first time each material is drawn, after the warm-up, with 0 to 8 lights; (8) the small picture's height when the window is not 16 by 9 or not a multiple of 540 lines, and its cost at 32:9, 1920 by 540 (Decision 8); `view_far` against the largest baked place's haze (Decision 9); (9) Compatibility's colour cubic, its dark end and its adding of a shadowed light's pass as display values, on a real card's driver; (10) the texture import settings named under Implementation Guidelines, on the first imported texture, and what `rendering/textures/default_filters/use_nearest_mipmap_filter` (default false) does, unverified; (13) a foliage cut-out's outline on smaller mip levels; (11) that 20 light layers, less those held back (Decision 12), are enough for the largest place; (12) the cost of the sun's shadow pass indoors, on a real card, before Milestone 3 tunes any light (Decision 4) |
 
 > **Note**: Knowledge Risk is HIGH. This record must be validated again if the project moves to
 > another engine version.
@@ -672,13 +672,14 @@ What was not known until measured on 2026-12-12:
 8. **The world picture is small and smoothed up.** The world is drawn into its own viewport,
    `WorldViewport` (a `SubViewport`) under `WorldDisplay` (`CanvasLayer` 0), `world_lines` (540)
    lines high and as wide as the window's shape asks (the window's width x 540 / its height,
-   rounded), with four-times multisampling and no other anti-aliasing. Its width is capped at
-   540 x ADR-0017's `view_aspect_max` (4.0 to start, so 2160 pixels; ruling 33): a window wider
-   than that is pillarboxed, the picture centred at the window's full height and the bars at
-   each side black, the window's clear colour, never the haze. Its size is set by the
+   rounded), with four-times multisampling and no other anti-aliasing. Its width is never
+   capped: the picture always fills the whole window and there are never bars (Interface
+   foundation rules 3 and 5), so on the supported shapes it is 720 to 1920 pixels wide (4:3 to
+   32:9). ADR-0017's `view_aspect_max` is only the widest shape its near-plane check is
+   promised for (ruling 33). Its size is set by the
    project's code on every window resize, never by a container that stretches it. A
    `TextureRect` draws it across the whole window with linear filtering, so a world point maps to
-   the window by one scale and, when pillarboxed, the left bar's width (ADR-0011's
+   the window by one scale (ADR-0011's
    `UiUnits.world_to_window`). The interface is drawn over
    it at the window's own resolution, in its own layer (ADR-0011 Decision 1; architecture § 6.3).
    540 lines is the art bible's (amendment of 2026-12-10), not a performance step: no rollback
@@ -981,7 +982,7 @@ window (the screen's own resolution)
 
   ## Boot stage 10 (b), right after Save and load, before Sound, Figures, Combat presentation
   ## and World structure (ruling 21). Adds the global shader values; sizes WorldViewport
-  ## (Decision 8, its aspect capped at view_knobs.view_aspect_max); makes PartyView with its
+  ## (Decision 8; never capped, the picture fills the window); makes PartyView with its
   ## Camera3D (ADR-0017 Decision 6; near and far from view_knobs, set here once), MoverFeet,
   ## ViewKick, PictureView and LightPool.
   ## knobs: render_knobs.json (ADR-0007). view: the shown pose, at_eyes and fov_deg (ADR-0017).
@@ -1004,9 +1005,10 @@ window (the screen's own resolution)
   func picture_view() -> PictureView
   ## The WarmUpTask for every loading list (ADR-0008 Decision 4; the warm-up, below).
   func warm_up_task() -> LoadingTask
-  ## Connected by App to WorldStructure.place_loaded at stage 10 (e). Records the name only;
-  ## the sun, shadow_keep and haze figures are written in this frame's present.
-  func on_place_loaded(place_name: StringName) -> void
+  ## Connected by App to WorldStructure.place_loaded at Boot stage 11 with every other wire
+  ## (ADR-0006 Decision 3, which also fixes the name: every handler is _on_<signal>). Records
+  ## the name only; the sun, shadow_keep and haze figures are written in this frame's present.
+  func _on_place_loaded(place_name: StringName) -> void
   ## The F6 step, added after Combat presentation and after Sound (ADR-0004 Decision 2): the sun
   ## if a place_loaded was recorded, light strengths and masks, the clocks' global values, and
   ## last the camera through _write_camera().
@@ -1892,7 +1894,9 @@ The reviews themselves hold each finding; this says what each round changed.
 - 2026-12-13: amended after the architecture review (items B1-1, B1-11, B2-7, B2-10, B2-15).
 - 2026-12-13, second pass: the typed `RenderBridge` block (ruling 21, ADR-0017's additions, a
   Node added at stage 10 (f), F6 after Sound, camera last); "sets the camera" cites ADR-0017;
-  `view_aspect_max` pillarbox in Decision 8 (ruling 33); `view_far` against the haze; ADR-0017
+  no cap on the picture's shape in Decision 8 (ruling 33 as corrected the same day: a pillarbox
+  first written here contradicted Interface foundation rules 3 and 5); `view_far` against the
+  haze; ADR-0017
   in Enables and the Ordering Note. Asks ADR-0008 for `render_view()`.
 
 ## Related

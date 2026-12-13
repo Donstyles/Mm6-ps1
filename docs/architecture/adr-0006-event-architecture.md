@@ -75,7 +75,7 @@ and what each answer may emit, and a wiring test checks the wires and the types 
 | Field | Value |
 |-------|-------|
 | **Depends On** | ADR-0004, ADR-0005 |
-| **Enables** | Every module that announces or listens, and the records that own a signal's final shape or a listener's side: ADR-0008 (`area_left`), ADR-0009 (Input's signals), ADR-0010 (Movement's signals, the strike's reply path, pushes), ADR-0011 (the kit; bound by Decision 5), ADR-0012 (`sound_requested`) |
+| **Enables** | Every module that announces or listens, and the records that own a signal's final shape or a listener's side: ADR-0008 (`area_left`), ADR-0009 (Input's signals), ADR-0010 (Movement's signals, the strike's reply path, pushes), ADR-0011 (the kit; bound by Decision 5), ADR-0012 (`sound_requested`), ADR-0015 (`options_changed`, its listeners), ADR-0017 (the keeper's `mode_changed` wire), ADR-0018 (the views' signals and bursts) |
 | **Blocks** | The `Deferrer` story; every story whose module emits or connects; App's wiring and `app_wiring_test.gd` |
 | **Ordering Note** | ADR-0004 (Proposed, as amended after its review) fixes WHEN drains happen; this record fixes what may be deferred, the `Deferrer`'s rules and the reading of "the change in hand". ADR-0005 (Proposed) owns Boot stages, injection and `teardown()`. **The reply path asked of ADR-0010 is met** by its Decision 11: `StrikeIssuer.answered(answer)`, one call per strike, which only records |
 
@@ -178,9 +178,9 @@ Godot 4.7.2 calls listeners in connection order, stably (P1a). The reference doe
 (TD A6), so `app_wiring_test.gd` pins it (Validation 9). **The wiring order** is App's order of
 `wire_<module>` calls, the frame order of each module's first step, play before presentation:
 
-1 Game flow, 2 Input, 3 Hero actions, 4 Creature behaviour, 5 Conditions, 6 Movement, 7 Hits,
-8 Heroes and party, 9 the roster, 10 World structure (the parts' owner, system 14, when it is written, is wired straight after it), 11 Save and load, 12 Settings (no frame step; placed with Save and load, the other store), 13 App's
-data report notice (debug builds only, ADR-0007); 14 the kit, 15 HUD, 16 Figures (ADR-0014; its F6 step
+1 Game flow, 2 Input, 3 Hero actions, 4 Creature behaviour, 5 Conditions, 6 Movement, 6a the party view keeper (ADR-0017), 7 Hits,
+8 Heroes and party, 9 the roster, 10 World structure (the parts' owner, system 14, when it is written, is wired straight after it), 11 Save and load, 12 Settings (steps in `f2_input` and `f7_between`), 12a App's options handout (ADR-0015), 13 App's
+data report notice (debug builds only, ADR-0007), 13a App's settings notice (every build, ADR-0015); 14 the kit, 15 HUD, 16 Figures (ADR-0014; its F6 step
 runs after HUD's), 17 Combat presentation, 18 Sound, 19 the render bridge.
 
 Inside one `wire_<module>`, wires follow the order the owner's signals are declared. The
@@ -199,7 +199,9 @@ A handler does one or both of:
 
 - **Record**: write its own module's private state, such that no value any other module can read by
   query changes. The module's own step uses it later (Hits records a landing in `w4_bodies` and
-  charges it in `w4_landings`; HUD records for its `present`).
+  charges it in `w4_landings`; HUD records for its `present`). **One named form**: App's
+  `OptionsHandout._on_options_changed` calls an owner's `set_options`, which only stores for that
+  owner's next step (no signal, no engine call); it records (ruling 24, ADR-0015 Decision 8).
 - **Defer**: `_deferrer.defer(_answer)` or `_deferrer.defer(_answer.bind(args))`.
 
 A handler must never call a command (its own owner's included), a Game flow request (`request`,
@@ -288,7 +290,7 @@ announcement") reaches recorders only through World structure's `area_left` (ADR
 ```
 W2  Creature behaviour's step: creature 5's tell ends; it releases
       StrikeSink.strike(blow)                          Hits: _striking set
-        PartyPools.change_health(2, -14, &"blow")       H&P state: health 9 -> 0, Down
+        PartyPools.change_health(2, -14, &"blow", answer)  H&P state: health 9 -> 0, Down
           H&P burst: health_changed(2, 9, 0, -9, &"blow")   HUD R
                      band_changed(2, 1, 3)                  HUD R, 31 R
                      hero_down(2, &"blow")                  Hero actions D _down_hand.bind(2)
@@ -321,7 +323,7 @@ into every holder. § 7.3's nine rules, decided where § 7.3 leaves room (P4 ran
 
 | # | Rule | Decided here |
 |---|---|---|
-| 1 | One `Deferrer`; each holder's `_deferrer` is `FrameLoop.deferrer()` | Holders: Game flow, Heroes and party, Movement, Hero actions, Hits, Conditions, Creature behaviour, the roster, World structure, Save and load, and `src/app/data_report_notice.gd` (ADR-0007: its handler sets `_posted` and defers `_post_report`, which Decision 5 allows; the answer calls the kit's `Notices.post`, a command, as answers may). Presentation never |
+| 1 | One `Deferrer`; each holder's `_deferrer` is `FrameLoop.deferrer()` | Holders: Game flow, Heroes and party, Movement, Hero actions, Hits, Conditions, Creature behaviour, the roster, World structure, Save and load, `src/app/settings_notice.gd` (ADR-0015, the same shape), and `src/app/data_report_notice.gd` (ADR-0007: its handler sets `_posted` and defers `_post_report`, which Decision 5 allows; the answer calls the kit's `Notices.post`, a command, as answers may). Presentation never |
 | 2 | `defer` always queues; named methods only | Refused, one fault, nothing queued: `is_null()`, empty `get_method()`, or one beginning with `<` (a lambda, bound or not: P4, P8). A named method's `bind()` is allowed. The fault names the target's script path or class and the method |
 | 3 | Only `FrameLoop` drains, at ADR-0004's points | CI grep in `src/` only: `.drain(` and `.enter_phase(` outside `src/core/frame/`. Tests may drain a `Deferrer` they built |
 | 4 | FIFO; calls queued during a drain join it | One loop by index over the growing queue, then clear. `drain()` during a drain: one fault, returns |
@@ -437,10 +439,17 @@ Sound's step in `f6_present`, recording listeners only. Sound records `top_chang
 
 **World structure** (ADR-0008 Decision 8): `area_left` in F0, `LeavePlaceTask` slice 2, between
 the collect and the free, played places only. Its answers run at the drain after `step_loading`
-and announce nothing; a listener that must announce on it needs ADR-0008 amended first. Its other
-signals are announced in F0 by its loading tasks (ADR-0008 Decision 4): `place_change_began`
+and announce nothing: Creature behaviour stops the place's creatures' thinking and removes their
+bodies and stat bearers; Conditions drops its creature bearers' conditions; Hits spends the
+place's shots; the roster drops its creatures' records (ADR-0008 Decision 8, ADR-0018 Decision 12).
+They are bound to the place, not to a bearer, so the bearer rule does not make them no-ops. The
+wiring order runs the roster's answer last, so an answer that reads the roster's list of the
+place's creatures still finds it; ADR-0008 relies on no other order. A listener that must announce on it needs ADR-0008 amended first.
+Its other signals are announced in F0 by its loading tasks (ADR-0008 Decision 4): `place_change_began`
 (slice 1; Creature population, 47, will move followers in its answer), `cell_unloaded`,
-`cell_loaded`, `place_loaded` (the render bridge records it and points the sun in its own F6 step).
+`cell_loaded`, `place_loaded` (the render bridge records it and points the sun in its own F6 step;
+App wires it at stage 11 with every other wire, at wiring place 19: that the bridge is built at
+stage 10 (b), before the world, troubles no rule here, as every wire is made once both exist).
 World structure hears `level_changed` and `closing_began` (R) and `top_changed` (D, a re-asked
 Crossing). `WorldState` and `WorldStructure` own their signals as concrete classes: no narrow
 reader needs a fake of either (tests use the real store and a test place; Decision 2). The type of
@@ -518,7 +527,8 @@ signal press_refused(button: StringName, slot: int, reason: StringName)
 #   src/gameplay/roster/roster_view.gd         @abstract class_name RosterView extends RefCounted
 #   src/gameplay/movement/party_body_view.gd   @abstract class_name PartyBodyView extends RefCounted
 #   ModeRequests (ADR-0004), PartyStats, StrikeSink, ConditionsView (§ 13.4, widened in the Appendix)
-# The views' queries are ADR-0018's (the play modules' contracts).
+# The queries and commands of PartyStats, PartyPools, StrikeSink, ConditionsView, RosterView,
+# CreaturesView and HeroHandsView are ADR-0018's; this record owns their signals only.
 
 # src/app/wiring.gd
 ## Every connection in the game; called once by App at Boot stage 11, in the wiring order.
@@ -746,12 +756,12 @@ merges them in the wiring order.
 
 ```
 # base | signal(arguments) | phase | listeners | build
-ModeRequests | mode_changed(change: ModeChange) | f0_modes | Save and load D, kit R | all
+ModeRequests | mode_changed(change: ModeChange) | f0_modes | party view keeper R, Save and load D, kit R | all
 ModeRequests | level_changed(level: ClockView.Level) | f0_modes | World structure R | all
-ModeRequests | top_changed(top: TopState) | f0_modes | Input R, World structure D, kit R, Sound R | all
+ModeRequests | top_changed(top: TopState) | f0_modes | Input R, World structure D, settings notice D, kit R, Sound R | all
 ModeRequests | top_changed(top: TopState) | f0_modes | data report notice D | debug
 ModeRequests | asker_told(asker: ModeAsker, mode_id: StringName, event: StringName) | f0_modes, any request | every asking module but the kit D (filtered by is_same), kit R | all
-ModeRequests | closing_began() | f0_modes, f2_input | World structure R, Save and load D | all
+ModeRequests | closing_began() | f0_modes, f2_input | World structure R, Save and load D, Settings R | all
 InputActions | context_changed(context: StringName) | f2_input | kit R, HUD R | all
 InputActions | focus_lost() | f2_input | Game flow D, Sound R | all
 InputActions | focus_regained() | f2_input | Game flow D, Sound R | all
@@ -762,6 +772,7 @@ InputActions | input_arrived_after_loss() | f2_input | Game flow D, kit R | all
 InputActions | device_changed(device: InputCode.DeviceKind) | f2_input | kit R, HUD R | all
 InputActions | capture_ended(state: CaptureState) | f2_input | kit R | all
 InputActions | bindings_changed() | f2_input | Settings R | all
+OptionsView | options_changed(owner: StringName) | f2_input | options handout R | all
 Text | language_changed() | any step | kit R, HUD R | all
 PartyStats | attribute_raised(slot: int, attribute: StringName, old: int, new: int, reason: StringName) | any step, answer | HUD R | all
 PartyStats | stat_changed(bearer: BearerId, stat_name: StringName, old: float, new: float) | any step, answer | HUD R | all
@@ -833,6 +844,7 @@ three deep. Game flow's answers to Input's signals request, so they emit only `a
 ```
 # listener | heard | signals the answer may emit
 data report notice | top_changed | asker_told (disconnects itself; Notices.post requests a mode)
+settings notice | top_changed | asker_told (the same shape)
 Save and load | mode_changed | asker_told (a request)
 Save and load | closing_began | (none: writes in f7_between)
 every asker | asker_told | asker_told (a re-ask; the one exempt self-edge, Decision 8)
@@ -895,3 +907,4 @@ ADR-0014 (`61cae16`): Figures is wiring order 16 and R on `area_left`; `creature
 `creature_removed` reserved, not rowed, as nothing in play makes or removes a creature yet.
 ADR-0005 citations fixed (Decisions 5, 9, 10); ADR-0010 Decision 11's reply path and push accepted.
 2026-12-13: amended after the architecture review (items B1-1, B1-2, B1-3, B2-1, B2-2, B2-14a, B2-14d, B3-3, B3-4, S1, S2, ADR-0018 citation).
+2026-12-13, second pass (rulings in `docs/architecture/review-rulings-2026-12-13.md`): ADR-0015's rows and wiring places (12a, 13a); the party view keeper on `mode_changed` (6a); ADR-0018 owns the views' queries and commands, `change_health`'s `out`; `area_left`'s answers in ADR-0008's words; the render bridge's wire placed; Enables gains ADR-0015, ADR-0017, ADR-0018.

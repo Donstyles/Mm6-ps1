@@ -312,8 +312,9 @@ F6  f6_present    Kit, HUD (at_eyes); Figures (shown pose); Combat presentation 
   `view_near` 0.1 m (range 0.05 to 0.12: at the starting values of the other knobs every value in
   it passes both checks below; the corner check refuses above 0.120 m, the top-edge check above
   0.135 m), `view_far` 1000 m (range 300 to 4000; a first setting, to be checked against the
-  largest place's haze, an ask of ADR-0002) and `view_aspect_max` 4.0 (range 1.78 to 5.0: the
-  widest picture, width over height; 4.0 covers a 32:9 window; ruling 33).
+  largest place's haze, an ask of ADR-0002) and `view_aspect_max` 4.0 (range 3.56 to 5.0: the
+  widest picture, width over height, that the corner check below is promised for; 4.0 covers a
+  32:9 window, the widest shape Interface foundation rule 5 supports; ruling 33).
 - **Checked across at Boot** (ADR-0007 `check_across`), refused if false, with `h =
   deg_to_rad(75) / 2` (the top of `view_fov`'s range):
   - `view_near > 0` (near 0 breaks the depth test, measured);
@@ -324,9 +325,13 @@ F6  f6_present    Kit, HUD (at_eyes); Figures (shown pose); Combat presentation 
     `0.1 x sqrt(1 + (1 + 4.0²) x tan²(37.5°))` = 0.332 m at the starting values, under 0.4 m;
     at the top of `view_aspect_max`'s range, above about 4.95, this check refuses `view_near` 0.1);
   - `view_far > view_near x 1000`.
-- **`view_aspect_max` is held by the render bridge** (ruling 33, an ask of ADR-0002): it sizes
-  `WorldViewport` no wider than `view_aspect_max`, and a wider window is pillarboxed. So the corner
-  check describes a limit the code enforces.
+- **`view_aspect_max` is a promise, not a cap** (ruling 33). The world picture always fills the
+  whole window and there are never bars (Interface foundation rules 3 and 5), so the render
+  bridge does not hold the picture to it. Up to `view_aspect_max` the corner check above holds
+  for every `view_fov` in range. On a wider window the game still runs and the check is not
+  promised: at `view_fov` 75 the near plane's corners pass the body's radius from about 4.95
+  to 1, so a wall hugged at an angle could be cut at the picture's far corners. Rule 5 promises
+  and tests nothing outside 4:3 to 32:9, and this is inside that allowance.
 - **Options** (ruling 24): `movement.view_fov` (whole degrees, 50 to 75, default 60) and
   `movement.view_bob` (flag, default on), rows of `movement_options.json`, reach Movement only
   through App's `OptionsHandout` calling `Movement.set_options(options: ViewOptions)`, which stores
@@ -501,7 +506,7 @@ func is_behind(point: Vector3) -> bool
 
 | Record | Ask | If refused |
 |---|---|---|
-| ADR-0002 | `RenderBridge.setup(..., view: PartyViewSource, knobs: ViewKnobs, ...)`; add `party_view_node()`, `view_kick()`, `picture_view()` and the private `_write_camera()` (Decision 6); "sets the camera" cites ADR-0017; confirm `view_far` against the largest place's haze; cap `WorldViewport`'s aspect at `view_aspect_max` (wider windows are pillarboxed; ruling 33) | The render bridge's story carries these additions as written here; `view_far` 1000 stands until measured; without the cap the corner check holds at the starting values for any window up to about 4.95 to 1 (0.4 m at 4.95), so only a wider window could clip a wall |
+| ADR-0002 | `RenderBridge.setup(..., view: PartyViewSource, knobs: ViewKnobs, ...)`; add `party_view_node()`, `view_kick()`, `picture_view()` and the private `_write_camera()` (Decision 6); "sets the camera" cites ADR-0017; confirm `view_far` against the largest place's haze; no cap on `WorldViewport`'s shape (the picture always fills the window; ruling 33) | The render bridge's story carries these additions as written here; `view_far` 1000 stands until measured; without the cap the corner check holds at the starting values for any window up to about 4.95 to 1 (0.4 m at 4.95), so only a wider window could clip a wall |
 | ADR-0004 | Decision 2's `f4_stage` row ends with "then Movement's `step_view`" (ruling 23) | None: ruling 23 grants a module a second step |
 | ADR-0005 | Decision 9's stage 10 as ruling 21 (Guideline 6), `Services.party_view` is `render_bridge.party_view_node()`; `ViewLending` in Decision 4's capabilities; `EyePoseSource` and `PartyViewSource` in Decision 3's bases, fake `FixedPartyView` | None: rulings 21 and 26 bind it |
 | ADR-0006 | Wiring: `ModeRequests.mode_changed` to `PartyViewKeeper._on_mode_changed` (R) | `step_view` ends a lease when the level in force is Running (Decision 3's net); a staged mode closed while another staged mode stays is then missed until the level runs |
@@ -720,5 +725,8 @@ Written 2026-12-13. Reviewed 2026-12-13 by the technical director (gate TD-ADR, 
   fallback under ruling 23.
 
 Confirming look, 2026-12-13, by the technical director: APPROVE (B1 to B3 closed). Its seven
-advisory faults N1 to N7 were taken: N1 and N2 with ruling 33 (`view_aspect_max` 4.0, pillarbox
-by ADR-0002, `view_near` range 0.05 to 0.12), N3 to N7 as written.
+advisory faults N1 to N7 were taken: N1 and N2 with ruling 33 (`view_aspect_max` 4.0, `view_near`
+range 0.05 to 0.12), N3 to N7 as written. Ruling 33 first had the render bridge pillarbox a
+window wider than `view_aspect_max`; that contradicted Interface foundation rules 3 and 5 (never
+bars) and the coordinator withdrew it the same day, so Decision 9 now calls the knob a promise,
+not a cap.
