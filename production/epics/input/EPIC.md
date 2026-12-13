@@ -79,10 +79,10 @@ None. The manifest marks nothing in this module Blocked.
 | 012 | [A trigger or stick direction is a button with separate press and release points, even inside one frame](story-012-analog-pull-as-a-button.md) | Logic | Ready | ADR-0009 |
 | 013 | [move is never longer than 1, keys and stick compared not added, and the last key pressed wins](story-013-move-is-never-longer-than-one.md) | Logic | Ready | ADR-0009 |
 | 014 | [look gives a stick rate and a raw mouse distance, kept apart, inverted per device and never smoothed](story-014-look-rate-and-distance-kept-apart.md) | Logic | Ready | ADR-0009 |
-| 015 | [The active device switches on a real press or a deliberate move, by formula 7, and never during Capture](story-015-active-device-switches-by-formula-7.md) | Logic | Ready | ADR-0009 |
-| 016 | [navigate fires in four directions and repeats on the interface clock, at most once a frame](story-016-navigate-repeats-on-the-interface-clock.md) | Logic | Ready | ADR-0009, ADR-0004 |
-| 017 | [The pointer is Looking, Free, Hidden or Let go, and Input alone sets the mouse mode through InputHost](story-017-pointer-states-and-mouse-mode.md) | Logic | Ready | ADR-0009, ADR-0011 |
-| 018 | [When Game flow moves from an Exploring mode to a Menu mode, the pointer frees and Exploring actions stop in that frame](story-018-pointer-follows-game-flow-modes.md) | Integration | Ready | ADR-0009, ADR-0004 |
+| 015 | [The active device switches on a real press or a deliberate move, by formula 7, and never during Capture](story-015-active-device-switches-by-formula-7.md) | Logic | In Review | ADR-0009 |
+| 016 | [navigate fires in four directions and repeats on the interface clock, at most once a frame](story-016-navigate-repeats-on-the-interface-clock.md) | Logic | In Review | ADR-0009, ADR-0004 |
+| 017 | [The pointer is Looking, Free, Hidden or Let go, and Input alone sets the mouse mode through InputHost](story-017-pointer-states-and-mouse-mode.md) | Logic | In Progress | ADR-0009, ADR-0011 |
+| 018 | [When Game flow moves from an Exploring mode to a Menu mode, the pointer frees and Exploring actions stop in that frame](story-018-pointer-follows-game-flow-modes.md) | Integration | In Review | ADR-0009, ADR-0004 |
 | 019 | [A held action set to toggle stays down until pressed again, and a context change cancels it](story-019-hold-or-toggle-per-action.md) | Logic | Ready | ADR-0009, ADR-0015 |
 | 020 | [Losing focus cancels what is held and lets the pointer go; on return held keys wait and sticks count at once](story-020-focus-loss-cancels-and-waits.md) | Logic | Ready | ADR-0009, ADR-0004 |
 | 021 | [Losing the active controller cancels its held actions and is announced; on its return held buttons wait](story-021-controller-loss-and-return.md) | Logic | Ready | ADR-0009 |

@@ -32,6 +32,9 @@ var extra_rows: Array[ModeRow] = []
 ## `with_input`; its announcements are emitted in the `f2_input` step. Null otherwise.
 var input: ScriptedInputActions
 var wiring: Wiring
+## An extra `f2_input` step (a real `InputSystem.read_input`), added by `build` before the first
+## frame when valid; set before `build`. Input's integration tests use it.
+var input_step: Callable
 
 
 ## Builds the rig; `with_title` adds the Title row and `extra_modes` the rows of those ids (`pause`,
@@ -61,6 +64,8 @@ func build(with_title: bool, extra_modes: Array[StringName] = [], with_input: bo
 		wiring = Wiring.new()
 		wiring.wire_game_flow(flow, input)
 		loop.add_step(&"f2_input", input.read_input)
+	if input_step.is_valid():
+		loop.add_step(&"f2_input", input_step)
 	loop.add_step(&"f7_between", _record)
 	flow.start(&"exploring", launch_tasks, launch_then)
 	run(1)

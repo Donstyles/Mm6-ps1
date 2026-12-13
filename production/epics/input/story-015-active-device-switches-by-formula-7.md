@@ -1,7 +1,7 @@
 # Story 015: The active device switches on a real press or a deliberate move, by formula 7, and never during Capture
 
 > **Epic**: Input and bindings
-> **Status**: Ready
+> **Status**: In Review
 > **Layer**: Foundation (`src/input/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -68,7 +68,7 @@ Prompts and the pointer follow the active device (rule 9). A brushed mouse or a 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/input/input_active_device_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] see Completion Notes
 
 ---
 
@@ -76,3 +76,11 @@ Prompts and the pointer follow the active device (rule 9). A brushed mouse or a 
 
 - Depends on: `production/epics/input/story-011-stick-dead-zone-and-curve.md`
 - Unlocks: `production/epics/input/story-017-pointer-states-and-mouse-mode.md`
+
+## Completion Notes
+
+- Seen failing: `line 188: pad 0 reading zero must not wipe pad 1 expected Vector2(1, 0), got Vector2(0, 0)` and `line 136: expected 3, got -1` (before any code); the Capture test then passed only through a SCRIPT ERROR on the missing `set_capture_live`.
+- Built: `_device`, `_pad`; a key, mouse button, wheel notch, pad button or trigger going down switches at once; a stick switches by `InputFormulas.stick_switches` (formula 7, margin 0.10 as a named constant); mouse travel in a fixed ring (sized in `_init` from `switch_window`, 240 frames a second, oldest dropped when full) by `mouse_switches`. `device_changed` is emitted once a step, after the focus signals, only when the kind differs from the step's start. `active_pad()` is -1 unless a pad is active.
+- Story 014 rulings closed: raw pad axes are per pad (`_pad_axes`, pull state keyed per pad), the longest stick across pads wins; a formula 6 tie goes to the active device. `input_stick_formulas_test` had `move() == ZERO` at the stick's inner edge: the pad is active there now, so the tie goes to the stick and float32 rounding leaves 7e-9; the assertion became `length() < 0.0001`.
+- Capture is not built (story 024): `set_capture_live(bool)` is the seam, tests set it; story 024 must call it.
+- Tests: `tests/unit/input/input_active_device_test.gd`, 15 pass.

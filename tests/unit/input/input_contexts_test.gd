@@ -23,6 +23,7 @@ func before_each() -> void:
 	defs.append(InputDefs.def("tab_next", "button", ["menu"], [["key:E"]], [["pad:right_shoulder"]]))
 	defs.append(InputDefs.def("shown_hero_next", "button", ["menu"], [["key:C"]], [["pad:trigger_right"]]))
 	defs.append_array(InputDefs.move_and_look())
+	defs.append(InputDefs.navigate())
 	_system = InputSystem.new(defs, InputDefs.tuning(),  InputOptions.new(), [] as Array[Dictionary], _reader, FakeInputHost.new(), logger)
 	_system.context_changed.connect(_on_context_changed)
 	var made: Array = InputDefs.clocks()
@@ -187,6 +188,18 @@ func test_a_fresh_full_pull_in_menu_fires_the_menu_action_once_and_no_attack() -
 
 	assert_eq(_frame(), ["shown_hero_next:0"])
 	assert_eq(_frame(), [])
+
+
+func test_w_held_into_menu_fires_no_navigate_until_it_is_let_go_and_pressed_again() -> void:
+	_reader.push_event(_key(KEY_W, true))
+	_frame()
+	_top(&"menu")
+	assert_eq(_frame(), [], "W is Waiting: no navigate")
+	assert_eq(_frame(), [], "and it does not repeat")
+	_reader.push_event(_key(KEY_W, false))
+	assert_eq(_frame(), [], "letting it go is no event")
+	_reader.push_event(_key(KEY_W, true))
+	assert_eq(_frame(), ["navigate:0"], "a fresh press navigates")
 
 
 func test_w_held_across_menu_and_back_moves_at_once_because_move_reads_held_state_apart_from_waiting() -> void:

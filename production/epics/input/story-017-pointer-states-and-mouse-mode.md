@@ -1,7 +1,7 @@
 # Story 017: The pointer is Looking, Free, Hidden or Let go, and Input alone sets the mouse mode through InputHost
 
 > **Epic**: Input and bindings
-> **Status**: Ready
+> **Status**: In Progress (Validation 26 by hand is open)
 > **Layer**: Foundation (`src/input/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -70,7 +70,7 @@ In Exploring the mouse looks; holding Left Alt (`free_pointer`) frees a pointer 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/input/input_pointer_test.gd`, must exist and pass; Validation 26's manual record.
 
-**Status**: [ ] Not yet created
+**Status**: [x] see Completion Notes
 
 ---
 
@@ -78,3 +78,10 @@ In Exploring the mouse looks; holding Left Alt (`free_pointer`) frees a pointer 
 
 - Depends on: `production/epics/input/story-015-active-device-switches-by-formula-7.md`, `production/epics/input/story-009-contexts-and-rule-17-cancel.md`
 - Unlocks: `production/epics/input/story-018-pointer-follows-game-flow-modes.md`
+
+## Completion Notes
+
+- Seen failing: none before the code (written after, one step). Broken on purpose after: dropping the entering-frame discard gave `line 107: the jump of entering Looking turns nothing expected Vector2(0, 0), got Vector2(300, 0)`; removing the click gate gave `line 79: no attack expected [], got ["attack:0"]`. Restored.
+- Built: `PointerState` worked out once a step (`_resolve_pointer`): Hidden for a pad or Watching/Blocked; Menu, Conversation, Text entry Free; Exploring Free while `free_pointer` is down, else Looking. The host gets the mouse mode only on a change (Looking CAPTURED, Free and Hidden CONFINED_HIDDEN when `window_fills_screen()` else HIDDEN, Let go VISIBLE); Looking to Free warps to the window centre once; the Free pointer follows `InputEventMouseMotion.position`, Hidden keeps the last. Mouse distance for `look` counts only in a step that is Looking and was Looking before (the entering step's motion is dropped; this closes story 014 ruling 5). Mouse button presses in Exploring while Free fire nothing (only Exploring: `back` on the right button in Menu still fires); wheel notches still do. The first step always gives the host its mode.
+- Not done: Let go on focus loss is story 020. Validation 26 (by hand, `production/qa/evidence/input-pointer-evidence.md`) is not run, so the story stays In Progress.
+- Tests: `tests/unit/input/input_pointer_test.gd`, 11 pass. `FakeInputHost` gained `warps` and `fills_screen`.

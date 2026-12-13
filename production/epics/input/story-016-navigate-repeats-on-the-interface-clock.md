@@ -1,7 +1,7 @@
 # Story 016: navigate fires in four directions and repeats on the interface clock, at most once a frame
 
 > **Epic**: Input and bindings
-> **Status**: Ready
+> **Status**: In Review
 > **Layer**: Foundation (`src/input/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -68,7 +68,7 @@ Menus on the title are walked with `navigate`. Holding a direction repeats after
 **Story Type**: Logic
 **Required evidence**: `tests/unit/input/input_navigate_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] see Completion Notes
 
 ---
 
@@ -76,3 +76,12 @@ Menus on the title are walked with `navigate`. Holding a direction repeats after
 
 - Depends on: `production/epics/input/story-009-contexts-and-rule-17-cancel.md`, `production/epics/input/story-011-stick-dead-zone-and-curve.md`
 - Unlocks: the title screen's menu stories (title-screen epic)
+
+## Completion Notes
+
+- Seen failing: none run before the code (tests were written after it, in one step). Broken on purpose after: repeats disabled gave `line 35: expected 8, got 1` and `line 67: the next 1 s frame owes eight and delivers one expected 1, got 0`; the four-button direction lookup disabled gave `line 85: expected ["navigate:0:3:false"], got []` (tap). Restored.
+- Built: `navigate` from end-of-batch state: keys and D-pad (four-button slots, Waiting inputs left out, last pressed wins per axis), and the left stick when past formula 5's press point on its scaled length (hysteresis kept every step so a stick held into Menu is Waiting until it comes back). Direction by larger absolute axis, vertical on a tie; keys beat D-pad beat stick on equal strength. A new direction fires at once with `repeat` false; a hold repeats by `InputFormulas.nav_fires` (formula 8), at most once a step, dropped fires not saved up. A press and release inside one step still fires once (an addition, GDD rule 16 spirit). All times from the `ClockView` interface clock; tuning from `InputTuning`.
+- Story 009's clause "W held into Menu fires no navigate" is now tested in `input_contexts_test.gd` (broke the Waiting filter on purpose: `line 197: W is Waiting: no navigate expected [], got ["navigate:0"]`).
+- Tests: `tests/unit/input/input_navigate_test.gd`, 13 pass. `InputDefs.navigate()` and `InputRig.navigate_fires/frame_detail` added.
+- Also from the lead: `nav_repeat_interval() -> float` on `InputActions`, `InputSystem` (from `InputTuning`) and `ScriptedInputActions` (`set_nav_repeat_interval`, default 0.1); `tests/unit/input/input_nav_interval_test.gd`, 2 pass (seen failing: SCRIPT ERROR, nonexistent function).
+- Owed to App: nothing new.

@@ -94,3 +94,8 @@ The same right trigger is `attack` in Exploring and `shown_hero_next` in Menu. W
 - Clause (2): HALF closed. `test_w_held_across_menu_and_back_moves_at_once_because_move_reads_held_state_apart_from_waiting` (seen failing: `expected Vector2(0, -1), got Vector2(0, 0)`) covers "held back into Exploring moves at once". "W held into Menu fires no `navigate`" still needs story 016.
 - Clause (3), AC-46: still open, needs story 023's `set_slot`.
 - Status stays In Progress: open are the `navigate` half of (2) and (3).
+
+### Update (story 016, 2026-12-13)
+
+- Clause (2), "W held into Menu fires no navigate": CLOSED by `test_w_held_into_menu_fires_no_navigate_until_it_is_let_go_and_pressed_again` (seen failing with the Waiting filter broken: `line 197: W is Waiting: no navigate expected [], got ["navigate:0"]`). Clause (1) closed earlier.
+- Open: clause (3), AC-46, needs story 023's `set_slot`. Status stays In Progress.

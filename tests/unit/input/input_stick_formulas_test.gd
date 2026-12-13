@@ -34,7 +34,9 @@ func test_a_pad_event_goes_through_the_dead_zone_from_the_options_and_the_outer_
 	assert_almost_eq(rig.system.move().x, 0.4375, 0.0001)
 	rig.axis(JOY_AXIS_LEFT_X, 0.15)
 	rig.frame()
-	assert_eq(rig.system.move(), Vector2.ZERO, "at the inner edge the stick is centred")
+	# The pad is active now (story 015), so formula 6's tie with the idle keys goes to the stick,
+	# whose float32 rounding leaves a few 1e-9.
+	assert_true(rig.system.move().length() < 0.0001, "at the inner edge the stick is centred")
 	rig.axis(JOY_AXIS_LEFT_X, 1.0)
 	rig.frame()
 	assert_almost_eq(rig.system.move().x, 1.0, 0.0001)

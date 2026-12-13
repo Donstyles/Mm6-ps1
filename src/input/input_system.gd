@@ -5,9 +5,23 @@
 ## Analog input (stories 011 to 014): sticks and triggers are read raw and shaped by `InputFormulas`;
 ## a trigger or stick direction bound to a button is a button with two points; `move` and `look`
 ## are worked out once a step from held state, which a context change does not touch.
-## Later stories: device switching (015), capture (024).
+## The active device (story 015) is set by a key or button going down, a stick past formula 7's
+## threshold or mouse travel inside `switch_window`; `navigate` (016) repeats on the interface clock;
+## the pointer (017) is worked out once a step and written to the host on a change.
+## Later stories: capture (024).
 class_name InputSystem
 extends InputActions
+
+## The frame rate the mouse travel ring is sized for; past it the oldest entry is dropped.
+const MOUSE_RING_FRAMES_PER_SECOND: int = 240
+## The ring's least size.
+const MOUSE_RING_MIN: int = 8
+## Readings a pad keeps: four stick axes and two triggers.
+const PAD_AXES: int = 6
+## Where a pad's index sits in the key of its pull state, above any input code's bits.
+const PULL_PAD_SHIFT: int = 32
+## `navigate`'s four-button slots, in slot order.
+const NAV_DIRS: Array[ActionEvent.Dir] = [ActionEvent.Dir.UP, ActionEvent.Dir.DOWN, ActionEvent.Dir.LEFT, ActionEvent.Dir.RIGHT]
 
 var _bindings: Bindings
 var _reader: InputReader
@@ -33,7 +47,7 @@ var _pressed_at: Dictionary = {}  # action -> stamp
 var _focus_signals: Array[bool] = []
 var _held: Dictionary = {}  # input code -> press number, for every input down (rule 17 does not touch it)
 var _press_count: int = 0
-var _axes: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]  # by JoyAxis: sticks, then triggers
+var _pad_axes: Dictionary = {}  # pad index -> Array[float] by JoyAxis: sticks, then triggers
 var _analog_down: Dictionary = {}  # pull code -> true while past its press point
 var _scratch: Array[int] = []
 var _f32_box: PackedFloat32Array = PackedFloat32Array([0.0])
@@ -41,6 +55,26 @@ var _move: Vector2 = Vector2.ZERO
 var _look_rate: Vector2 = Vector2.ZERO
 var _look_distance: Vector2 = Vector2.ZERO
 var _mouse_moved: Vector2 = Vector2.ZERO
+var _device: InputCode.DeviceKind = InputCode.DeviceKind.KEYS_MOUSE
+var _device_at_start: InputCode.DeviceKind = InputCode.DeviceKind.KEYS_MOUSE
+var _pad: int = -1  # the pad that last produced meaningful input
+var _capture_live: bool = false
+var _frame_travel: float = 0.0  # mouse distance moved in this step's batch
+var _travel_times: PackedFloat64Array = PackedFloat64Array()  # ring: the stamp of each step with travel
+var _travel_dists: PackedFloat64Array = PackedFloat64Array()  # ring: that step's travel
+var _travel_head: int = 0
+var _travel_size: int = 0
+var _pointer_state: PointerState.Mode = PointerState.Mode.LOOKING
+var _pointer_position: Vector2 = Vector2.ZERO
+var _mouse_mode_set: int = -1  # the Input.MouseMode last given to the host, -1 before the first step
+var _nav_dir: ActionEvent.Dir = ActionEvent.Dir.NONE  # the direction of the hold in progress
+var _nav_start: float = 0.0  # the stamp the hold began at
+var _nav_seen: int = 0  # formula 8's fires accounted for in this hold
+var _nav_tap: ActionEvent.Dir = ActionEvent.Dir.NONE  # a navigate input that went down in this batch
+var _nav_stick_down: bool = false  # the navigate stick is past formula 5's press point
+var _nav_stick_waiting: bool = false  # it was pushed when the context changed and has not come back
+var _nav_device: InputCode.DeviceKind = InputCode.DeviceKind.KEYS_MOUSE
+var _nav_pad: int = -1
 
 
 ## Builds the bindings from `defs` and `saved` rows (`settings.saved_binding_rows()`).
@@ -53,6 +87,12 @@ func _init(defs: Array[ActionDef], tuning: InputTuning, options: InputOptions,
 	_logger = logger
 	_bindings = Bindings.new(defs, host, logger)
 	_notice_owed = _bindings.apply_saved(saved, _marked)
+	var capacity: int = MOUSE_RING_FRAMES_PER_SECOND
+	if tuning != null:
+		capacity = maxi(MOUSE_RING_MIN, ceili(tuning.switch_window * MOUSE_RING_FRAMES_PER_SECOND) + 1)
+	_travel_times.resize(capacity)
+	_travel_dists.resize(capacity)
+	_pointer_position = host.window_centre() if host != null else Vector2.ZERO
 
 
 ## First step of `f2_input`: drains the reader and delivers this frame's events.
@@ -64,6 +104,9 @@ func read_input(clocks: ClockView) -> void:
 	var stamp: float = clocks.interface_time()
 	_context_changed = false
 	_mouse_moved = Vector2.ZERO
+	_frame_travel = 0.0
+	_nav_tap = ActionEvent.Dir.NONE
+	_device_at_start = _device
 	if _pending_context != _context:
 		_apply_context(stamp)
 	_reader.take(_batch)
@@ -76,7 +119,10 @@ func read_input(clocks: ClockView) -> void:
 				_focus_signals.append(false)
 			RawBatch.Note.FOCUS_IN:
 				_focus_signals.append(true)
+	_note_mouse_travel(stamp)
+	_resolve_pointer()
 	_work_out_move_and_look()
+	_work_out_navigate(stamp)
 	if _context_changed:
 		context_changed.emit(_context)
 	for gained: bool in _focus_signals:
@@ -84,12 +130,20 @@ func read_input(clocks: ClockView) -> void:
 			focus_regained.emit()
 		else:
 			focus_lost.emit()
+	if _device != _device_at_start:
+		device_changed.emit(_device)
 
 
 ## Game flow's `top_changed` (an R listener, ADR-0009 Decision 6): records the top's context and
 ## nothing else; `read_input` applies it at the next input step.
 func _on_top_changed(top: TopState) -> void:
 	_pending_context = top.context
+
+
+## Tells the system a Capture is live, so the active device holds still (rule 9). Story 024's
+## Capture sets it; until then tests do.
+func set_capture_live(live: bool) -> void:
+	_capture_live = live
 
 
 ## Only stores the options for the next `read_input`: no signal, no engine call.
@@ -153,11 +207,15 @@ func scroll() -> float:
 
 
 func active_device() -> InputCode.DeviceKind:
-	return InputCode.DeviceKind.KEYS_MOUSE
+	return _device
 
 
 func active_pad() -> int:
-	return -1
+	return _pad if _device == InputCode.DeviceKind.PAD else -1
+
+
+func nav_repeat_interval() -> float:
+	return _tuning.nav_repeat_interval if _tuning != null else 0.0
 
 
 func live_context() -> StringName:
@@ -165,7 +223,8 @@ func live_context() -> StringName:
 
 
 func pointer(out: PointerState) -> void:
-	out.mode = PointerState.Mode.LOOKING
+	out.mode = _pointer_state
+	out.position = _pointer_position
 
 
 func bound_inputs(action: StringName, device: InputCode.DeviceKind, out: Array[int]) -> void:
@@ -196,11 +255,15 @@ func _handle_event(event: InputEvent, stamp: float) -> void:
 		var key_event: InputEventKey = event
 		if key_event.echo or key_event.physical_keycode == KEY_NONE:
 			return
+		if key_event.pressed:
+			_switch_to(InputCode.DeviceKind.KEYS_MOUSE, -1)
 		_change(InputCode.key(key_event.physical_keycode, key_event.location), key_event.pressed, kind, pad, stamp)
 	elif event is InputEventMouseButton:
 		_handle_mouse_button(event, stamp)
 	elif event is InputEventJoypadButton:
 		var button: InputEventJoypadButton = event
+		if button.pressed:
+			_switch_to(InputCode.DeviceKind.PAD, pad)
 		_change(InputCode.pad_button(button.button_index), button.pressed, kind, pad, stamp)
 	elif event is InputEventJoypadMotion:
 		_handle_axis(event, kind, pad, stamp)
@@ -208,39 +271,53 @@ func _handle_event(event: InputEvent, stamp: float) -> void:
 		_handle_mouse_motion(event)
 
 
-# Stores the reading, then moves every button that rides on this axis (formula 5). A stick's
-# directions all follow its length, so both axes of the stick are looked at.
+# Stores the reading for its pad, switches the device by formula 7's stick half, then moves every
+# button that rides on this axis (formula 5). A stick's directions all follow its length, so both
+# axes of the stick are looked at.
 func _handle_axis(event: InputEventJoypadMotion, kind: InputCode.DeviceKind, pad: int, stamp: float) -> void:
 	var axis: int = event.axis
-	if axis < 0 or axis >= _axes.size():
+	if axis < 0 or axis >= PAD_AXES:
 		return
-	_axes[axis] = event.axis_value
+	var axes: Array[float] = _axes_of(pad)
+	axes[axis] = event.axis_value
 	if _tuning == null:
 		return
 	if axis >= JOY_AXIS_TRIGGER_LEFT:
 		var raw: float = maxf(event.axis_value, 0.0)
-		_follow_pull(InputCode.pad_pull(event.axis, 1), raw, _tuning.trig_press, _tuning.trig_release, kind, pad, stamp)
+		_follow_pull(InputCode.pad_pull(event.axis, 1), raw, _tuning.trig_press, _tuning.trig_release, kind, pad, stamp, true)
 		return
 	var stick: int = axis >> 1
-	var scaled: Vector2 = _stick_scaled(stick)
+	var inner: float = _options.dz_inner_right if stick == 1 else _options.dz_inner_left
+	var length: float = Vector2(axes[stick * 2], axes[stick * 2 + 1]).length()
+	if InputFormulas.stick_switches(length, _tuning.switch_stick_min, inner):
+		_switch_to(InputCode.DeviceKind.PAD, pad)
+	var scaled: Vector2 = _scaled_of(axes, stick)
 	for stick_axis: int in [stick * 2, stick * 2 + 1]:
 		var component: float = scaled.x if stick_axis == stick * 2 else scaled.y
-		_follow_pull(InputCode.pad_pull(stick_axis as JoyAxis, -1), maxf(-component, 0.0), _tuning.stick_press, _tuning.stick_release, kind, pad, stamp)
-		_follow_pull(InputCode.pad_pull(stick_axis as JoyAxis, 1), maxf(component, 0.0), _tuning.stick_press, _tuning.stick_release, kind, pad, stamp)
+		_follow_pull(InputCode.pad_pull(stick_axis as JoyAxis, -1), maxf(-component, 0.0), _tuning.stick_press, _tuning.stick_release, kind, pad, stamp, false)
+		_follow_pull(InputCode.pad_pull(stick_axis as JoyAxis, 1), maxf(component, 0.0), _tuning.stick_press, _tuning.stick_release, kind, pad, stamp, false)
 
 
+# `switches`: a pull going down switches the device (a trigger does, a stick direction leaves it to
+# formula 7's stick half).
 func _follow_pull(code: int, raw: float, press_at: float, release_at: float,
-		kind: InputCode.DeviceKind, pad: int, stamp: float) -> void:
-	var was_down: bool = _analog_down.get(code, false)
+		kind: InputCode.DeviceKind, pad: int, stamp: float, switches: bool) -> void:
+	var key: int = code + ((pad + 1) << PULL_PAD_SHIFT)
+	var was_down: bool = _analog_down.get(key, false)
 	var now_down: bool = InputFormulas.analog_down(raw, was_down,
 			InputFormulas.as_event_float(press_at, _f32_box), InputFormulas.as_event_float(release_at, _f32_box))
 	if now_down == was_down:
 		return
-	_analog_down[code] = now_down
+	_analog_down[key] = now_down
+	if now_down and switches:
+		_switch_to(kind, pad)
 	_change(code, now_down, kind, pad, stamp)
 
 
 func _handle_mouse_motion(event: InputEventMouseMotion) -> void:
+	_frame_travel += event.relative.length()
+	if _pointer_state == PointerState.Mode.FREE:
+		_pointer_position = event.position
 	if not _bindings.fires_in(&"look", _context):
 		return
 	_bindings.bound(&"look", InputCode.DeviceKind.KEYS_MOUSE, _scratch)
@@ -250,6 +327,8 @@ func _handle_mouse_motion(event: InputEventMouseMotion) -> void:
 
 func _handle_mouse_button(event: InputEventMouseButton, stamp: float) -> void:
 	var index: int = event.button_index
+	if event.pressed and index != MOUSE_BUTTON_WHEEL_LEFT and index != MOUSE_BUTTON_WHEEL_RIGHT:
+		_switch_to(InputCode.DeviceKind.KEYS_MOUSE, -1)
 	if index == MOUSE_BUTTON_WHEEL_UP or index == MOUSE_BUTTON_WHEEL_DOWN:
 		if not event.pressed:
 			return  # the engine's wheel release is ignored
@@ -261,6 +340,8 @@ func _handle_mouse_button(event: InputEventMouseButton, stamp: float) -> void:
 		return
 	if index == MOUSE_BUTTON_WHEEL_LEFT or index == MOUSE_BUTTON_WHEEL_RIGHT:
 		return
+	if event.pressed and _context == &"exploring" and _wanted_pointer() == PointerState.Mode.FREE:
+		return  # a click on the interface, not an `attack` or `quick_spell` (rule 10)
 	_change(InputCode.mouse_button(event.button_index), event.pressed, InputCode.DeviceKind.KEYS_MOUSE, -1, stamp)
 
 
@@ -275,6 +356,10 @@ func _change(code: int, down: bool, device: InputCode.DeviceKind, pad: int, stam
 	else:
 		_held.erase(code)
 	if down:
+		if not _waiting.has(code) and _bindings.fires_in(&"navigate", _context):
+			var tapped: ActionEvent.Dir = _nav_dir_of(code)
+			if tapped != ActionEvent.Dir.NONE:
+				_nav_tap = tapped
 		if _down_by.has(code) or _waiting.has(code):
 			return
 		var action: StringName = _bindings.action_for(_context, code)
@@ -319,6 +404,8 @@ func _apply_context(stamp: float) -> void:
 	_pressed_at.clear()
 	_context = _pending_context
 	_context_changed = true
+	_nav_dir = ActionEvent.Dir.NONE
+	_nav_stick_waiting = _nav_stick_down
 
 
 func _is_button(action: StringName) -> bool:
@@ -381,15 +468,215 @@ func _stick_shaped(action: StringName, curve_exp: float) -> Vector2:
 		_bindings.slot(action, InputCode.DeviceKind.PAD, slot_index, _scratch)
 		if _scratch.size() != 1 or InputCode.kind_of(_scratch[0]) != InputCode.Kind.PAD_STICK:
 			continue
-		var scaled: Vector2 = _stick_scaled(_scratch[0] & 1)
+		var scaled: Vector2 = _longest_scaled(_scratch[0] & 1)
 		var shaped: Vector2 = scaled.normalized() * InputFormulas.stick_shaped(scaled.length(), curve_exp)
 		if shaped.length() > best.length():
 			best = shaped
 	return best
 
 
-# Formula 1 for `stick` (0 left, 1 right): its direction times its scaled length.
-func _stick_scaled(stick: int) -> Vector2:
-	var raw: Vector2 = Vector2(_axes[stick * 2], _axes[stick * 2 + 1])
+# The raw readings of `pad`, made on first sight (only here is anything allocated for a pad).
+func _axes_of(pad: int) -> Array[float]:
+	if not _pad_axes.has(pad):
+		var fresh: Array[float] = []
+		fresh.resize(PAD_AXES)
+		fresh.fill(0.0)
+		_pad_axes[pad] = fresh
+	return _pad_axes[pad]
+
+
+# Formula 1 for `stick` (0 left, 1 right) of one pad's readings: its direction times its scaled length.
+func _scaled_of(axes: Array[float], stick: int) -> Vector2:
+	var raw: Vector2 = Vector2(axes[stick * 2], axes[stick * 2 + 1])
 	var inner: float = _options.dz_inner_right if stick == 1 else _options.dz_inner_left
 	return raw.normalized() * InputFormulas.stick_scaled(raw.length(), inner, _tuning.dz_outer)
+
+
+# The longest scaled `stick` across every pad seen (ADR-0009 Decision 5: the longest stick wins).
+func _longest_scaled(stick: int) -> Vector2:
+	var best: Vector2 = Vector2.ZERO
+	for pad: int in _pad_axes:
+		var axes: Array[float] = _pad_axes[pad]
+		var scaled: Vector2 = _scaled_of(axes, stick)
+		if scaled.length() > best.length():
+			best = scaled
+	return best
+
+
+# ---- the active device (rule 9, formula 7) ----
+
+# Meaningful input from `kind` (and `pad`): the active device follows it, except during Capture.
+func _switch_to(kind: InputCode.DeviceKind, pad: int) -> void:
+	if _capture_live:
+		return
+	_device = kind
+	if kind == InputCode.DeviceKind.PAD:
+		_pad = pad
+
+
+# Formula 7's mouse half: this step's travel joins the ring, entries older than `switch_window`
+# leave it, and the sum inside the window is compared with `switch_mouse_min`.
+func _note_mouse_travel(stamp: float) -> void:
+	if _tuning == null:
+		return
+	if _frame_travel > 0.0:
+		if _travel_size == _travel_times.size():
+			_travel_head = (_travel_head + 1) % _travel_times.size()
+			_travel_size -= 1
+		var at: int = (_travel_head + _travel_size) % _travel_times.size()
+		_travel_times[at] = stamp
+		_travel_dists[at] = _frame_travel
+		_travel_size += 1
+	while _travel_size > 0 and stamp - _travel_times[_travel_head] > _tuning.switch_window:
+		_travel_head = (_travel_head + 1) % _travel_times.size()
+		_travel_size -= 1
+	var travel: float = 0.0
+	for offset: int in _travel_size:
+		travel += _travel_dists[(_travel_head + offset) % _travel_times.size()]
+	if InputFormulas.mouse_switches(travel, _tuning.switch_mouse_min):
+		_switch_to(InputCode.DeviceKind.KEYS_MOUSE, -1)
+
+
+# ---- the pointer (rule 10, States and Transitions 3, ADR-0009 Decision 12) ----
+
+# The state the pointer should be in now, from the device, the context and `free_pointer`.
+func _wanted_pointer() -> PointerState.Mode:
+	if _device == InputCode.DeviceKind.PAD or _context == &"watching" or _context == &"blocked":
+		return PointerState.Mode.HIDDEN
+	if _context == &"exploring":
+		return PointerState.Mode.FREE if is_down(&"free_pointer") else PointerState.Mode.LOOKING
+	return PointerState.Mode.FREE
+
+
+# Once a step, after the events: moves the pointer state, gives the host its mouse mode on a change
+# (a warp to the centre going from Looking to Free), and drops the mouse motion of a step that is
+# not Looking or that enters Looking, so a warp or a capture jump never turns the view.
+func _resolve_pointer() -> void:
+	var wanted: PointerState.Mode = _wanted_pointer()
+	var before: PointerState.Mode = _pointer_state
+	_pointer_state = wanted
+	if _host != null:
+		var mode: Input.MouseMode = _mouse_mode_for(wanted)
+		if mode != _mouse_mode_set:
+			_mouse_mode_set = mode
+			_host.set_pointer_mode(mode)
+		if before == PointerState.Mode.LOOKING and wanted == PointerState.Mode.FREE:
+			_pointer_position = _host.window_centre()
+			_host.warp_pointer(_pointer_position)
+	if wanted != PointerState.Mode.LOOKING or before != PointerState.Mode.LOOKING:
+		_mouse_moved = Vector2.ZERO
+
+
+func _mouse_mode_for(state: PointerState.Mode) -> Input.MouseMode:
+	match state:
+		PointerState.Mode.LOOKING:
+			return Input.MOUSE_MODE_CAPTURED
+		PointerState.Mode.LET_GO:
+			return Input.MOUSE_MODE_VISIBLE
+		_:
+			return Input.MOUSE_MODE_CONFINED_HIDDEN if _host.window_fills_screen() else Input.MOUSE_MODE_HIDDEN
+
+
+# ---- navigate (rule 12, formula 8) ----
+
+# The direction of `code` among `navigate`'s four-button slots (up, down, left, right), else NONE.
+func _nav_dir_of(code: int) -> ActionEvent.Dir:
+	for device: int in 2:
+		for slot_index: int in [1, 2]:
+			_bindings.slot(&"navigate", device as InputCode.DeviceKind, slot_index, _scratch)
+			if _scratch.size() == 4:
+				var at: int = _scratch.find(code)
+				if at >= 0:
+					return NAV_DIRS[at]
+	return ActionEvent.Dir.NONE
+
+
+# The stick `navigate` is bound to (0 left, 1 right), or -1.
+func _nav_stick_index() -> int:
+	for slot_index: int in [1, 2]:
+		_bindings.slot(&"navigate", InputCode.DeviceKind.PAD, slot_index, _scratch)
+		if _scratch.size() == 1 and InputCode.kind_of(_scratch[0]) == InputCode.Kind.PAD_STICK:
+			return _scratch[0] & 1
+	return -1
+
+
+# One of four directions from a push: the larger absolute axis, vertical on a tie.
+func _dir_of_vector(push: Vector2) -> ActionEvent.Dir:
+	if absf(push.x) > absf(push.y):
+		return ActionEvent.Dir.RIGHT if push.x > 0.0 else ActionEvent.Dir.LEFT
+	return ActionEvent.Dir.DOWN if push.y > 0.0 else ActionEvent.Dir.UP
+
+
+# The direction held now: keys, D-pad (Waiting inputs left out) and the stick compared, the
+# strongest first, keys before D-pad before stick on a tie. Fills `_nav_device` and `_nav_pad`.
+func _held_nav_direction() -> ActionEvent.Dir:
+	var best: ActionEvent.Dir = ActionEvent.Dir.NONE
+	var best_strength: float = 0.0
+	for device: int in 2:
+		for slot_index: int in [1, 2]:
+			_bindings.slot(&"navigate", device as InputCode.DeviceKind, slot_index, _scratch)
+			if _scratch.size() != 4:
+				continue
+			var seqs: Array[int] = [0, 0, 0, 0]
+			for index: int in 4:
+				if not _waiting.has(_scratch[index]):
+					seqs[index] = int(_held.get(_scratch[index], 0))
+			var push: Vector2 = Vector2(InputFormulas.key_axis(seqs[2], seqs[3]), InputFormulas.key_axis(seqs[0], seqs[1]))
+			if push != Vector2.ZERO and best_strength < 1.0:
+				best = _dir_of_vector(push)
+				best_strength = 1.0
+				_nav_device = device as InputCode.DeviceKind
+				_nav_pad = _pad if device == InputCode.DeviceKind.PAD else -1
+	var stick: int = _nav_stick_index()
+	if stick >= 0 and _nav_stick_down and not _nav_stick_waiting:
+		var scaled: Vector2 = _longest_scaled(stick)
+		var strength: float = maxf(absf(scaled.x), absf(scaled.y))
+		if strength > best_strength:
+			best = _dir_of_vector(scaled)
+			_nav_device = InputCode.DeviceKind.PAD
+			_nav_pad = _pad
+	return best
+
+
+# `navigate` from the state at the end of the batch: a new direction fires at once with `repeat`
+# false, a hold repeats by formula 8 at most once a step, and a tap that came and went inside one
+# step still fires once.
+func _work_out_navigate(stamp: float) -> void:
+	if _tuning == null:
+		return
+	var stick: int = _nav_stick_index()
+	if stick >= 0:
+		_nav_stick_down = InputFormulas.analog_down(_longest_scaled(stick).length(), _nav_stick_down,
+				InputFormulas.as_event_float(_tuning.stick_press, _f32_box), InputFormulas.as_event_float(_tuning.stick_release, _f32_box))
+	else:
+		_nav_stick_down = false
+	if _nav_stick_waiting and not _nav_stick_down:
+		_nav_stick_waiting = false
+	if not _bindings.fires_in(&"navigate", _context):
+		_nav_dir = ActionEvent.Dir.NONE
+		return
+	_nav_device = InputCode.DeviceKind.KEYS_MOUSE
+	_nav_pad = -1
+	var dir: ActionEvent.Dir = _held_nav_direction()
+	if dir == ActionEvent.Dir.NONE:
+		_nav_dir = ActionEvent.Dir.NONE
+		if _nav_tap != ActionEvent.Dir.NONE:
+			_emit_navigate(_nav_tap, false, _device, _pad if _device == InputCode.DeviceKind.PAD else -1, stamp)
+		return
+	if dir != _nav_dir:
+		_nav_dir = dir
+		_nav_start = stamp
+		_nav_seen = 1
+		_emit_navigate(dir, false, _nav_device, _nav_pad, stamp)
+		return
+	var due: int = InputFormulas.nav_fires(stamp - _nav_start, _tuning.nav_repeat_delay, _tuning.nav_repeat_interval)
+	if due > _nav_seen:
+		_nav_seen = due  # fires that fell due in the same step are dropped, never saved up
+		_emit_navigate(dir, true, _nav_device, _nav_pad, stamp)
+
+
+func _emit_navigate(dir: ActionEvent.Dir, repeat: bool, device: InputCode.DeviceKind, pad: int, stamp: float) -> void:
+	_emit(&"navigate", ActionEvent.Kind.PRESSED, device, pad, stamp)
+	var event: ActionEvent = _events[_count - 1]
+	event.dir = dir
+	event.repeat = repeat

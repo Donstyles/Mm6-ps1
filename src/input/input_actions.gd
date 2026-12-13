@@ -54,3 +54,5 @@ signal bindings_changed()
 @abstract func capture_state(out: CaptureState) -> void
 ## True when meaningful input arrived this frame.
 @abstract func any_meaningful_input() -> bool
+## Seconds between `navigate` repeats (the shipped `nav_repeat_interval`); read-only.
+@abstract func nav_repeat_interval() -> float

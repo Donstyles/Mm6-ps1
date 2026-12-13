@@ -1,7 +1,7 @@
 # Story 018: When Game flow moves from an Exploring mode to a Menu mode, the pointer frees and Exploring actions stop in that frame
 
 > **Epic**: Input and bindings
-> **Status**: Ready
+> **Status**: In Review
 > **Layer**: Foundation (`src/input/`)
 > **Type**: Integration
 > **Estimate**: S
@@ -67,7 +67,7 @@ The proof with the real Game flow that the context comes from its top mode and t
 **Story Type**: Integration
 **Required evidence**: `tests/integration/input/input_follows_game_flow_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] see Completion Notes
 
 ---
 
@@ -75,3 +75,22 @@ The proof with the real Game flow that the context comes from its top mode and t
 
 - Depends on: `production/epics/input/story-017-pointer-states-and-mouse-mode.md`; `GameFlow` and its modes (frame-loop-and-modes epic)
 - Unlocks: None
+
+## Completion Notes
+
+- Seen failing: `line 82: expected &"menu", got &"exploring"` (and pointer/mode/warp lines): the first run had no Input step in the loop. `FlowRig` gained `input_step` (a Callable added to `f2_input` before the first frame, because `add_step` refuses after frames begin), then both tests passed.
+- Real `GameFlow` with Exploring and Pause rows (`FlowFactory`), the real `InputSystem` on `f2_input`, `top_changed` connected to `InputSystem._on_top_changed` in the test (the App wiring is still owed, below). A pause request taken in frame N applies in F0 of N+1; in that frame the mouse user's pointer is Free (one mode change, one warp) and `use` pressed in the frame does not fire; the pad user's pointer stays Hidden with no mode change.
+- Owed to App: `ModeRequests.top_changed` to `InputSystem._on_top_changed` with its catalogue row (unchanged from story 010's rulings).
+- Tests: `tests/integration/input/input_follows_game_flow_test.gd`, 2 pass.
+
+### Lead rulings (2026-12-13)
+
+1. **`set_capture_live(bool)`:** stands as the seam; story 024's Capture calls it.
+2. **Formula 6 tie to the active device,** with the `length() < 0.0001` assertion: stands.
+3. **`navigate` stick with hysteresis; keys over D-pad over stick on equal strength:** stands.
+4. **Press and release in one frame fires `navigate` once:** stands, in rule 16's spirit.
+5. **Mouse buttons suppressed only in Exploring with a Free pointer:** stands.
+6. **Travel ring capacity from 240 frames a second as a named constant:** fine; a capacity, not a tuning value.
+7. **`FlowRig.input_step`:** fine.
+- The `top_changed` wire to Input is already in `wiring.gd` (`wire_input`, title story 002); nothing owed.
+- Kit 015 ruling 5 can now use `nav_repeat_interval()`.

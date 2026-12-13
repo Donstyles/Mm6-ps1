@@ -24,6 +24,7 @@ var _bound: Dictionary = {}  # "action|device" -> Array[int]
 var _printed: Dictionary = {}  # code -> Key
 var _capture: CaptureState = CaptureState.new()
 var _meaningful: bool = false
+var _nav_interval: float = 0.1  # the shipped nav_repeat_interval
 
 
 ## Queues a press of `action` at `stamp` (the test's value, which need not lie on a frame
@@ -95,6 +96,11 @@ func set_printed_key(code: int, printed: Key) -> void:
 ## Sets what `capture_state()` fills.
 func set_capture_state(state: CaptureState) -> void:
 	_capture = state
+
+
+## Sets what `nav_repeat_interval()` answers (default: the shipped 0.1 s).
+func set_nav_repeat_interval(seconds: float) -> void:
+	_nav_interval = seconds
 
 
 ## Sets what `any_meaningful_input()` answers.
@@ -254,6 +260,10 @@ func capture_state(out: CaptureState) -> void:
 	out.wrong_device = _capture.wrong_device
 	out.refusal = _capture.refusal
 	out.result = _capture.result
+
+
+func nav_repeat_interval() -> float:
+	return _nav_interval
 
 
 func any_meaningful_input() -> bool:

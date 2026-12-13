@@ -5,6 +5,8 @@ extends RefCounted
 
 ## Two lengths this close are a tie (formula 6).
 const TIE_WIDTH: float = 0.001
+## How far past its dead zone a stick must be pushed before it can switch the active device (formula 7).
+const STICK_SWITCH_MARGIN: float = 0.10
 
 
 ## Formula 1: the stick's length with its dead zone taken off, 0 to 1.
@@ -65,3 +67,18 @@ static func look_distance(moved: Vector2, sensitivity: float, invert_x: bool, in
 
 static func _sign(inverted: bool) -> float:
 	return -1.0 if inverted else 1.0
+
+
+## Formula 7, stick half: true when the stick's raw length reaches `max(switch_stick_min, dz_inner + 0.10)`.
+static func stick_switches(stick_raw: float, switch_stick_min: float, dz_inner: float) -> bool:
+	return stick_raw >= maxf(switch_stick_min, dz_inner + STICK_SWITCH_MARGIN)
+
+
+## Formula 7, mouse half: true when the travel inside the window reaches `switch_mouse_min`.
+static func mouse_switches(mouse_travel: float, switch_mouse_min: float) -> bool:
+	return mouse_travel >= switch_mouse_min
+
+
+## Formula 8: how many fires have fallen due `hold_time` seconds into a hold, the first included.
+static func nav_fires(hold_time: float, delay: float, interval: float) -> int:
+	return 1 + maxi(0, floori((hold_time - delay) / interval) + 1)

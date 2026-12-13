@@ -12,6 +12,10 @@ var no_vibration: Array[int] = []
 var started: Array = []
 ## Every mouse mode set.
 var modes: Array[int] = []
+## Every pointer warp.
+var warps: Array[Vector2] = []
+## What `window_fills_screen` answers.
+var fills_screen: bool = false
 
 
 func connected_pads(out: Array[int]) -> void:
@@ -43,8 +47,8 @@ func set_pointer_mode(mode: Input.MouseMode) -> void:
 	modes.append(mode)
 
 
-func warp_pointer(_position: Vector2) -> void:
-	pass
+func warp_pointer(position: Vector2) -> void:
+	warps.append(position)
 
 
 func window_centre() -> Vector2:
@@ -52,7 +56,7 @@ func window_centre() -> Vector2:
 
 
 func window_fills_screen() -> bool:
-	return false
+	return fills_screen
 
 
 func printed_key(physical: Key) -> Key:

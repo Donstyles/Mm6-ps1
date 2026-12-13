@@ -60,6 +60,18 @@ static func move_and_look() -> Array[ActionDef]:
 	]
 
 
+## `navigate` as the shipped file has it (Menu and Conversation).
+static func navigate() -> ActionDef:
+	return def("navigate", "directions", ["menu", "conversation"],
+			[["key:Up", "key:Down", "key:Left", "key:Right"], ["key:W", "key:S", "key:A", "key:D"]],
+			[["pad:dpad_up", "pad:dpad_down", "pad:dpad_left", "pad:dpad_right"], ["pad:left_stick"]], true)
+
+
+## `free_pointer` as the shipped file has it: held, Exploring, Left Alt.
+static func free_pointer() -> ActionDef:
+	return def("free_pointer", "held", ["exploring"], [["key:Alt@left"]], [])
+
+
 ## A `ClockView` and its writer.
 static func clocks() -> Array:
 	var view: ClockView = ClockView.new()
