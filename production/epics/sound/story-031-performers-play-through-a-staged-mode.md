@@ -76,3 +76,9 @@ Rule 6: a request marked `performer` uses the stage clock until the level is Run
 
 - Depends on: `production/epics/sound/story-010-holds-and-resumes-on-three-clocks.md`
 - Unlocks: None
+
+### Lead rulings (2026-12-13, before start)
+
+1. **The performer clock is decided each frame** in `_clock_of(handle)`: a world-clock definition's voice with `performer` true is on the stage clock while `level_in_force()` is not RUNNING, and on the world clock while it is. This replaces the literal "until the first RUNNING frame" reading, which would fail AC-08 (dated note in ADR-0012).
+2. `performer` has no effect on interface-clock or stage-clock definitions.
+3. Switch every clock decision to `_clock_of`: `_answer`'s rule 7 check, `_advance` and `_can_wake`.

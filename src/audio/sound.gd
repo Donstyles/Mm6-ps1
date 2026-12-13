@@ -10,7 +10,9 @@
 ## 17; story 013); music cut under a Stopped level outside the no-world modes (rule 9; story 011);
 ## Slot and Party leans, distance with a moving source and loops that sleep beyond `far` (rules 10,
 ## 11, 13; story 022); walls, one ray at a Placed start and rechecks within `wall_rays_max` (rule 12;
-## story 023; story 024's bounds); the one Room bus and sends (rule 14; story 025).
+## story 023; story 024's bounds); the one Room bus and sends (rule 14; story 025); sources that go
+## away and leaving a place (rule 26; story 026); `follows_world_speed` and standstill (rule 8;
+## story 030).
 class_name Sound
 extends Node
 
@@ -70,7 +72,7 @@ var _held_music_db: float = 0.0
 ## Rule 23's focus flag as last recorded (`focus_lost` / `focus_regained`); the gain it drives is a
 ## later story's.
 var _focused: bool = true
-## Rule 26: `area_left` was recorded and the next step has not yet cleared the places (later story).
+## Rule 26: `area_left` was recorded and the next step has not yet ended the place's sounds.
 var _area_left_recorded: bool = false
 ## `_held_music_db` as a linear gain, applied to the Music group only.
 var _music_cut_gain: float = 1.0
@@ -169,7 +171,8 @@ func _on_focus_regained() -> void:
 
 
 ## Rule 26's "leave the place", for `WorldStructure.area_left` (its wire row waits for the world
-## structure epic, Decision 15): only records; the next step's clearing is a later story's.
+## structure epic, Decision 15): only records; the next step ends the place's sounds
+## (`_leave_place`, Decision 14).
 func _on_area_left(_place_name: StringName) -> void:
 	_area_left_recorded = true
 
@@ -179,7 +182,7 @@ func has_focus_recorded() -> bool:
 	return _focused
 
 
-## True once `_on_area_left` was heard.
+## True from `_on_area_left` until the next step has ended the old place's sounds.
 func area_left_recorded() -> bool:
 	return _area_left_recorded
 
@@ -238,6 +241,9 @@ func present(clocks: ClockView) -> void:
 	if _pending_options != null:
 		_apply_options(_pending_options)
 		_pending_options = null
+	if _area_left_recorded:
+		_area_left_recorded = false
+		_leave_place()
 	var step: float = clocks.interface_step()
 	_now += step
 	_step_music_cut(step)
@@ -279,7 +285,7 @@ func levels(out: Array[VoiceLevel]) -> void:
 		row.state = handle._state if handle != null else SoundHandle.State.ENDED
 		row.gain = handle._gain if handle != null else 0.0
 		row.lean = handle._lean if handle != null else 0.0
-		row.pitch = handle._pitch if handle != null else 1.0
+		row.pitch = handle._pitch_out if handle != null else 1.0
 		row.place_s = handle._place_s if handle != null else 0.0
 		row.take = handle._take if handle != null else 0
 		row.take_db = handle._take_db if handle != null else 0.0
@@ -562,6 +568,42 @@ func _stop(handle: SoundHandle, source_gone: bool) -> void:
 		handle._state = SoundHandle.State.ENDED
 
 
+## Rule 26 and Decision 14, the step after `area_left`: every world and stage sound ends at once,
+## held, fading and pending ones included (a halt from silence is never heard); sleeping ones are
+## forgotten; `min_gap`'s per-name starts and the one-loop-per-source table lose the old place.
+## Interface sounds play on. `max_instances` counts live voices, so it starts again from none.
+func _leave_place() -> void:
+	for voice: int in _voice_owner.size():
+		var handle: SoundHandle = _voice_owner[voice]
+		if handle != null and _clock_of(handle) != SoundKinds.Clock.INTERFACE:
+			_output.halt(voice)
+			_free_voice(handle)
+			_end_now(handle)
+	var at: int = _queue.pending.size() - 1
+	while at >= 0:
+		if _clock_of(_queue.pending[at]) != SoundKinds.Clock.INTERFACE:
+			_end_now(_queue.pending[at])
+			_queue.pending.remove_at(at)
+		at -= 1
+	at = _sleeping.size() - 1
+	while at >= 0:
+		if _clock_of(_sleeping[at]) != SoundKinds.Clock.INTERFACE:
+			_end_now(_sleeping[at])
+			_sleeping.remove_at(at)
+		at -= 1
+	_last_start.clear()
+
+
+func _end_now(handle: SoundHandle) -> void:
+	handle._state = SoundHandle.State.ENDED
+	_forget_loop(handle)
+
+
+## The clock `handle` plays on now: its definition's (rule 6).
+func _clock_of(handle: SoundHandle) -> SoundKinds.Clock:
+	return handle._def.clock
+
+
 ## Moves a Placed sound's source; ignored for other placements.
 func _place(handle: SoundHandle, position: Vector3) -> void:
 	if handle._def != null and handle._def.placement == SoundKinds.Placement.PLACED:
@@ -625,13 +667,14 @@ func _loudness(handle: SoundHandle) -> float:
 	return SoundFormulas.voice_gain(handle._def.level_db, handle._take_db, 0.0, 0.0, 0.0, near_gain, 1.0, 1.0)
 
 
-## Reckons a voice's place on the interface clock x pitch while it is not paused (Decision 8),
+## Reckons a voice's place on the interface clock x pitch x its speed (rule 8) while it is not
+## paused (Decision 8),
 ## ends a single at its end, wraps a loop, runs a fade, a hold and a wake. A voice Fading out keeps
 ## fading on the interface clock and is never held (Decision 6; States).
 func _advance(handle: SoundHandle, step: float) -> void:
 	if handle._state == SoundHandle.State.FADING:
 		if not handle._paused:
-			handle._place_s += step * handle._pitch
+			handle._place_s += step * handle._pitch * _speed_of(handle)
 		handle._fade_left -= step
 		if handle._fade_left <= 0.0:
 			_output.halt(handle._voice)
@@ -661,11 +704,14 @@ func _advance(handle: SoundHandle, step: float) -> void:
 		else:
 			handle._state = SoundHandle.State.PLAYING
 			handle._hold_gain = minf(handle._hold_gain + hold_step, 1.0)
-		_write_paused(handle, held and handle._hold_gain == 0.0)
+		var speed: float = _speed_of(handle)
+		_write_paused(handle, (held and handle._hold_gain == 0.0) or (speed <= 0.0 and not held))
+		if speed > 0.0:
+			_push_pitch(handle, speed)
 		_update_send(handle)
 		if handle._paused:
 			return
-		handle._place_s += step * handle._pitch
+		handle._place_s += step * handle._pitch * speed
 		var target: float = handle._loudness * _mix_gain(handle._def.group) * _duck_of(handle) \
 				* handle._hold_gain * db_to_linear(handle._blocked_db)
 		if handle._wake_left > 0.0:
@@ -701,8 +747,33 @@ func _clock_held(clock: SoundKinds.Clock) -> bool:
 			return false
 
 
-## The one writer of a voice's pause: `stream_paused = held OR standing_still` (Decision 6); the
-## standstill term comes with story 030. Writes only on change.
+## Rule 8 and Decision 7: a voice on the world clock whose definition states `follows_world_speed`
+## goes at `world_speed()`; every other voice at 1. 0 means it stands still (a pause, not a hold).
+func _speed_of(handle: SoundHandle) -> float:
+	if handle._def.follows_world_speed and _clock_of(handle) == SoundKinds.Clock.WORLD:
+		return _clocks.world_speed()
+	return 1.0
+
+
+## Decision 7: pushes `pitch x speed` when it changed; `speed` is above 0 (the engine refuses a
+## `pitch_scale` of 0, so speed 0 is the pause instead).
+func _push_pitch(handle: SoundHandle, speed: float) -> void:
+	var pitch: float = handle._pitch * speed
+	if pitch != handle._pitch_out:
+		handle._pitch_out = pitch
+		_output.set_pitch(handle._voice, pitch)
+
+
+## The pitch a voice starts at, and its standstill from the start when its speed is 0 (rule 8).
+func _start_pitch(handle: SoundHandle) -> float:
+	var speed: float = _speed_of(handle)
+	handle._pitch_out = handle._pitch * speed if speed > 0.0 else handle._pitch
+	return handle._pitch_out
+
+
+## The one writer of a voice's pause: `stream_paused = held OR standing_still` (Decision 6 and 7):
+## held once the hold gain is 0, standing still while a following voice's speed is 0. Writes only
+## on change.
 func _write_paused(handle: SoundHandle, paused: bool) -> void:
 	if paused != handle._paused:
 		handle._paused = paused
@@ -893,7 +964,8 @@ func _start(handle: SoundHandle) -> void:
 	_try_wall(handle, true)
 	handle._gain = handle._loudness * _mix_gain(handle._def.group) * _duck_of(handle) * db_to_linear(handle._blocked_db)
 	handle._to_room = _send_of(handle)
-	_output.start(voice, handle._stream, handle._from, handle._pitch, handle._gain, handle._lean, handle._to_room)
+	_output.start(voice, handle._stream, handle._from, _start_pitch(handle), handle._gain, handle._lean, handle._to_room)
+	_write_paused(handle, _speed_of(handle) <= 0.0)
 
 
 ## A pending start that will never take a voice: a single Ends, a loop sleeps (Decision 5).
@@ -988,7 +1060,8 @@ func _wake(handle: SoundHandle) -> void:
 	handle._loudness = _loudness(handle)
 	_try_wall(handle, true)
 	handle._to_room = _send_of(handle)
-	_output.start(voice, handle._stream, handle._place_s, handle._pitch, 0.0, handle._lean, handle._to_room)
+	_output.start(voice, handle._stream, handle._place_s, _start_pitch(handle), 0.0, handle._lean, handle._to_room)
+	_write_paused(handle, _speed_of(handle) <= 0.0)
 
 
 func _take_voice() -> int:

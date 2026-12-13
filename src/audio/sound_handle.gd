@@ -14,6 +14,8 @@ var _take: int = 0
 var _length_s: float = 0.0
 var _from: float = 0.0
 var _pitch: float = 1.0
+## The pitch last pushed to the voice: `_pitch` x world speed for a following voice (rule 8).
+var _pitch_out: float = 1.0
 var _take_db: float = 0.0
 var _lean: float = 0.0
 var _loudness: float = 0.0
