@@ -14,21 +14,20 @@ Proposed
 ## Last Verified
 
 2026-12-13, against Godot 4.7.2 (4.7.2.stable.official.ed1daf0bf) in the agents' cloud container,
-Linux, no controller, no sound card, no person. Probes are outside the repository, in
-`/tmp/claude-0/s/486740622801/scratchpad/arch/probe-0009/` (a scratch folder a reboot can clear;
-the figures are copied from their output). The 4.7.2 class reference from `godot --doctool` was
+Linux, no controller, no sound card, no person. The probes ran in a scratch folder outside the
+repository, not kept; the figures are copied from their output. The 4.7.2 class reference from `godot --doctool` was
 searched for every engine name used here.
 
 | Probe | How | What it showed (MEASURED unless marked) |
 |---|---|---|
-| A `a_order.gd` | headless, `--fixed-fps 60` | `use_accumulated_input` true by default: events reach `_input` once, between frames, in the order sent; motions merge, keys, wheel and joypad events do not. `flush_buffered_events()` in `_process` flushes again there. Device ids: key 16, mouse 32, joypad its index. A handled event presses no `Button` and reaches no `_unhandled_input`. 91 `ui_*` actions. Headless `keyboard_get_label_from_physical` prints an error. Vibration with no pad: no error |
+| A `a_order.gd` | headless, `--fixed-fps 60` | `use_accumulated_input` true by default: events reach `_input` once, between frames, in the order sent; motions merge, keys, wheel and joypad events do not. `flush_buffered_events()` in `_process` flushes again there. A handled event presses no `Button`, reaches no `_unhandled_input`. Headless `keyboard_get_label_from_physical` prints an error. Vibration with no pad: no error |
 | B `b_x11.gd` | X11 under Xvfb, XTest, no window manager | Left and Right Shift have `location` 1 and 2. **A key held across focus loss gets no release**; the engine clears its key state 16 frames later. A key held through the return arrives as a non-echo press about 22 frames later. `MOUSE_MODE_CAPTURED` pins the position. Press and release in one frame both arrive. A non-US layout could not be loaded (**not measured**) |
-| C `c_misc.gd` | headless | A handled event is not forwarded into a `SubViewport`; root `gui_disable_input` stops `_input`. Key names round-trip through `OS`. `get_connected_joypads()` 0.1 µs |
+| C `c_misc.gd` | headless | A handled event is not forwarded into a `SubViewport`; root `gui_disable_input` stops `_input`; `get_connected_joypads()` 0.1 µs |
 | D `d_parse.gd` | headless | The Key Interfaces (20 stub scripts, revised 2026-12-13) parse; no public name shadows an engine base's |
 | E `e_unicode.gd` | headless | `OS.is_keycode_unicode`: true for W, 1, Space, Semicolon, Kp 1; false for Enter, Backspace, Delete, Escape, F5, Shift, Left |
 | F `f_lineedit.gd` | headless, a focused `LineEdit`, a reader marking only Enter and Escape handled | W, Space, A typed "w a"; Left, Backspace left "wa", caret 1; Enter gave no `text_submitted`; Escape kept focus; the reader saw every key first |
 
-The focus spike (`/tmp/claude-0/s/486740622801/scratchpad/arch/ui-focus-report.md`) agrees: handled
+The interface focus spike agrees: handled
 events silence `ui_*`; erasing `ui_*` breaks a `LineEdit`. It recommends way (b) with one guarded
 engine `LineEdit` for text.
 
@@ -60,7 +59,7 @@ tests use `ScriptedInputActions`. Bindings and knobs are ADR-0007 data.
 | **Domain** | Input (events, keyboard layout, joypads, mouse mode, vibration), with the window's focus |
 | **Knowledge Risk** | HIGH (`VERSION.md`; `modules/input.md`: 4.5 SDL3 joypads, 4.6 split focus, 4.7 device ids) |
 | **References Consulted** | `docs/engine-reference/godot/` (`VERSION.md`, `breaking-changes.md`, `deprecated-apis.md`, `modules/input.md`, `modules/ui.md`); the 4.7.2 class reference. Where it is silent (flushing, labels, focus release), probes |
-| **Post-Cutoff APIs Used** | `InputEvent.DEVICE_ID_KEYBOARD` (16) and `DEVICE_ID_MOUSE` (32), 4.7 (reference, probe A). `@abstract` (4.5, probe D). Joypads through SDL3 (4.5), by the long-standing joypad and vibration calls in the 4.7.2 reference; behaviour with a real pad not measured. `KeyLocation` (4.3 or 4.4, from memory, not verified; present in 4.7.2, probe B) |
+| **Post-Cutoff APIs Used** | `DEVICE_ID_KEYBOARD`, `DEVICE_ID_MOUSE` (4.7, probe A); `@abstract` (4.5). Joypads through SDL3 (4.5), by the long-standing joypad and vibration calls in the 4.7.2 reference; behaviour with a real pad not measured. `KeyLocation` (4.3 or 4.4, from memory, not verified; present in 4.7.2, probe B) |
 | **Avoided** | `InputMap`, `Input.is_action_*`; `event.device == 0`; `flush_buffered_events`; accumulation off; root `gui_disable_input`; erasing `ui_*`; `joy_connection_changed` (timing unknown); `APPLICATION_FOCUS_*` (16 frames late); touch and `VirtualJoystick` |
 | **Verification Required** | Validation 22 to 33 on real machines and pads; probes A, C, E and F again on every engine upgrade |
 
@@ -74,7 +73,7 @@ tests use `ScriptedInputActions`. Bindings and knobs are ADR-0007 data.
 | **Depends On** | ADR-0004 (Proposed), ADR-0007 (Proposed) |
 | **Enables** | ADR-0011 (the kit reads `InputActions`, owns the Text entry field, asks for Text entry and Capture, draws prompts and the pointer); Hero actions', Movement's and Combat presentation's first stories; ADR-0015 (Settings stores and migrates the saved-bindings rows) |
 | **Blocks** | Every story that reads a press, `move` or `look`. First: `InputReader`, `InputSystem.read_input` over the Exploring actions, `ScriptedInputActions` |
-| **Ordering Note** | From ADR-0004: the phase (`f2_input`, Input's step first), the step signature, `ClockView` (`interface_time`, `world_running`), `ClockWriter` and `ManualClockSource` for tests, `GameFlow.MAX_FRAME_TIME`, `ModeRequests.top_changed(top: TopState)` and `TopState.context`, the focus notes of Decision 8, the cancelled flag of Guideline 11. From ADR-0007: `Schema`, `RowSpec` (`keyed_by`, `word`, `whole`, `list_of`, `check_row`), `FieldSpec`, `FileSpec`, `DataCatalog.check_text`, the four outcomes. From ADR-0005: `_init` for `InputSystem`, `setup` before `add_child` for `InputReader` (its line 140). Input holds no `ModeAsker` and no Deferrer |
+| **Ordering Note** | From ADR-0004: `f2_input`, `ClockView`, `ClockWriter`, `MAX_FRAME_TIME`, `top_changed(top: TopState)`, the focus notes, the cancelled flag. From ADR-0007: `Schema`, `RowSpec`, `FieldSpec`, `FileSpec`, `check_text`, the four outcomes. From ADR-0005: `_init` and `setup` before `add_child`. No `ModeAsker`, no Deferrer |
 
 ## Context
 
@@ -131,25 +130,37 @@ things in `_input`: appends the event to its buffer, and marks it handled with
 - A handled event reaches no Control's `_gui_input`, no `ui_*` action, no `_shortcut_input`, no
   `_unhandled_input` and no `SubViewport` (probes A and C). This keeps the engine's `ui_*` handling
   from acting behind our back, for the kit's focus way (b) and its accessibility mirror alike.
-- **The exception, Text entry.** While Text entry is live, an `InputEventKey` whose input is not in
-  the reader's taken set is buffered but **left unhandled**, so it reaches the kit's focused
-  `LineEdit`. The taken set is the keys bound in Text entry to `confirm` or `back`, the reserved
-  Esc included, that type no character (`InputHost.types_character` false): by default Enter,
-  Kp Enter and Esc. `InputSystem` sets it with `reader.set_key_passthrough(live, taken)` at the end
-  of every `read_input` that starts or ends Text entry or changes a binding. Mouse, wheel and
-  joypad events stay handled in Text entry. Who wins:
+- **The exception, Text entry.** While Text entry is live, the reader **takes** (buffers and marks
+  handled, never passes to the field) two sets of keys, and passes every other key event to the
+  kit's focused `LineEdit` unhandled, after buffering it:
+  1. the keys bound in Text entry to `confirm` or `back` that type no character
+     (`InputHost.types_character` false), the reserved Esc included: by default Enter, Kp Enter
+     and Esc. Input fires `confirm` or `back` on them;
+  2. a fixed, named list of focus-walk keys: Tab (with or without Shift), Up, Down, Page Up and
+     Page Down. Input fires nothing on them in Text entry, so neither the field nor the engine's
+     focus walk ever sees them.
+
+  The same list is ADR-0011's (an ask). Mouse, wheel and joypad events stay handled. **When it
+  switches:** `begin_text_entry()` and `end_text_entry()` call `reader.set_key_passthrough(...)`
+  themselves, in the kit's F2 step, before the next flush; the next `read_input` applies the
+  context at step 1, before mapping that flush's keys. `read_input` rebuilds the taken set when a
+  binding changes. Who wins:
 
   | Key in Text entry | Reaches the field | Input acts on it |
   |---|---|---|
-  | In the taken set (Enter, Kp Enter, Esc by default) | no (handled) | yes: `confirm` or `back` |
-  | Any other key: letters, digits, Space, Backspace, Delete, arrows, Home, End, Tab, Ctrl+V, a `confirm` key the player bound to a typing key | yes | no action fires; the key still counts for the active device and is tracked for Waiting |
+  | Set 1 (Enter, Kp Enter, Esc by default) | no | `confirm` or `back` |
+  | Set 2 (Tab, Shift+Tab, Up, Down, Page Up, Page Down) | no | nothing |
+  | Any other key: letters, digits, Space, Backspace, Delete, Left, Right, Home, End, Ctrl+V, a `confirm` key bound to a typing key | yes | no action fires; the key counts for the active device and is tracked for Waiting |
 
-  So no key acts twice: Enter is Input's `confirm` and never the field's `text_submitted` (probe
-  F). The field does the typing, caret, selection, deletion and paste (probe F, headless); IME
-  composition and the screen reader's entry role come with the engine control (from memory, not
-  verified: Validation 28). The kit reads the field's text when `confirm` arrives; the text is not
-  signalled to Input. The kit's field is the only Control with a focus mode other than none while
-  it is shown, so a passed key the field ignores (Tab, Up) moves nothing (an ask of ADR-0011).
+  So a key event acts once at most: it goes to the field or to Input, never both, and the switch
+  falls between two flushes. Enter is `confirm`, never `text_submitted`; a key right after the
+  Enter that ends Text entry is handled and acts once, under Menu. The field does typing, caret,
+  deletion and paste (probe F); IME and the entry role come with it (from memory, not verified:
+  Validation 28). The kit reads the field's text on `confirm`; it is not signalled to Input.
+- **Deleting in Text entry** is the field's own on the keyboard: Backspace and Delete pass to it.
+  `delete`'s keyboard slots are fixed to those keys and not offered for rebinding (Decision 9); on a
+  pad `delete` stays an action, and the kit applies it to the field. This is a proposed amendment of
+  the GDD (Asks).
 - `use_accumulated_input` stays true: events are flushed once, before `_process`, motions merged
   (probe A). `Input.flush_buffered_events` is banned in `src/` (CI grep): architecture § 19 row 3
   is answered, one flush between frames.
@@ -265,7 +276,6 @@ in each: `&"exploring"`, `&"menu"`, `&"conversation"`, `&"watching"`, `&"blocked
 - **Blocked**: nothing fires; presses are discarded. **Watching**: only `open_system_menu` fires.
   **Text entry**: keys as Decision 2's table; pad buttons fire `confirm`, `back`, `delete` and
   `navigate` for the letter board. **Capture**: nothing fires (Decision 9).
-- `open_system_menu` going down emits `system_menu_pressed`.
 
 ### Decision 7: focus lost and regained; Waiting
 
@@ -323,7 +333,8 @@ not at all and fills a `RebindResult`:
 
 1. Refused: a reserved input; an input in the action's other slot; an input the action may not hold
    (the mouse motion for `move` or `navigate`, the wheel for a pair or held action, a typing key for
-   `delete`, ruling R55, decided by `InputHost.types_character`); a repeated direction.
+   `delete`, ruling R55, decided by `InputHost.types_character`); any other keyboard change to
+   `delete`, whose keyboard slots are fixed (`FIXED`, Decision 2); a repeated direction.
 2. Clash: in every context the two actions share, another action holding the input. It swaps
    (`SWAPPED`) or, if this slot was empty, the other loses it (`TAKEN`).
 3. Refused if the swap gives the moved action an input a third action holds in one of its contexts
@@ -431,8 +442,9 @@ FrameLoop._process
   F1         clocks: interface_time = end of this frame
   f2_input   InputSystem.read_input(clocks)
                1 context (rule 17)  2 pads  3 batch in order: buttons and pulls -> ActionEvents
-               4 move, look, scroll, navigate  5 timers  6 signals  (set_key_passthrough)
-             Kit step (ADR-0011): events(), pointer(); reads its LineEdit's text on confirm
+               4 move, look, scroll, navigate  5 timers  6 signals
+             Kit step (ADR-0011): events(), pointer(); reads its LineEdit's text on confirm;
+               begin_text_entry / end_text_entry switch the reader's pass-through at once
   w1_heroes  Hero actions: events() in order; drops play presses while !world_running()
   w4_bodies  Movement: move(), look()
   f6_present HUD and prompts: active_device(), bound_inputs(), printed_key()
@@ -490,7 +502,7 @@ var mode: PointerState.Mode
 var position: Vector2              ## window pixels
 class_name RebindResult extends RefCounted
 enum Outcome { APPLIED = 0, SWAPPED = 1, TAKEN = 2, REFUSED = 3 }
-enum Why { NONE = 0, RESERVED = 1, ESSENTIAL = 2, NEW_CLASH = 3, TYPING_KEY = 4, NOT_FOR_ACTION = 5, OTHER_SLOT = 6, REPEATED_DIRECTION = 7 }
+enum Why { NONE = 0, RESERVED = 1, ESSENTIAL = 2, NEW_CLASH = 3, TYPING_KEY = 4, NOT_FOR_ACTION = 5, OTHER_SLOT = 6, REPEATED_DIRECTION = 7, FIXED = 8 }
 var outcome: RebindResult.Outcome
 var why: RebindResult.Why
 var other_action: StringName       ## moved, lost its input, or blocked; &"" when none
@@ -552,7 +564,20 @@ func set_device(device: InputCode.DeviceKind, pad: int = -1) -> void
 func set_context(context: StringName) -> void
 func set_pointer(mode: PointerState.Mode, position: Vector2) -> void
 func set_bound(action: StringName, device: InputCode.DeviceKind, codes: Array[int]) -> void
-func queue_signal(signal_name: StringName, args: Array = []) -> void
+## Typed, one per signal; emitted in queue order by the next read_input (no emit by string).
+func queue_system_menu_pressed() -> void
+func queue_focus_lost() -> void
+func queue_focus_regained() -> void
+func queue_controller_lost() -> void
+func queue_controller_returned() -> void
+func queue_input_arrived_after_loss() -> void
+func queue_device_changed(device: InputCode.DeviceKind) -> void
+func queue_context_changed(context: StringName) -> void
+func queue_capture_ended(state: CaptureState) -> void
+func queue_bindings_changed() -> void
+func set_printed_key(code: int, printed: Key) -> void
+func set_capture_state(state: CaptureState) -> void
+func set_any_meaningful_input(value: bool) -> void
 func read_input(clocks: ClockView) -> void
 
 # src/input/vibration_requests.gd: rule 20, numbers only; cause names are the requester's data.
@@ -588,7 +613,8 @@ func setup(logger: Log) -> void
 func push_event(event: InputEvent) -> void                 ## the engine's path and a test's
 func push_focus(gained: bool) -> void
 func take(out: RawBatch) -> void                           ## copies and empties the buffer
-## While text_entry_live, a key whose code is not in taken_keys is left unhandled (Decision 2).
+## Called by begin_text_entry and end_text_entry, and by read_input when bindings change. While
+## text_entry_live, a key whose code is not in taken_keys is left unhandled (Decision 2).
 func set_key_passthrough(text_entry_live: bool, taken_keys: Array[int]) -> void
 func _input(event: InputEvent) -> void
 func _notification(what: int) -> void                      ## WM_WINDOW_FOCUS_OUT / _IN
@@ -679,9 +705,9 @@ display server (`DisplayServer.get_name() == "headless"`) `printed_key` returns 
    set by a `ClockWriter`. Integration tests use the real `InputSystem`: stepped tests
    (`run_frames`) feed `push_event`; engine-driven tests (`await frames(n)`) may use
    `Input.parse_input_event`, which arrives before the next `_process` (probe A).
-10. The kit owns one engine `LineEdit` for Text entry, shown only while `live_context()` is
-    `&"text_entry"`, the only Control with a focus mode other than none while shown; it reads the
-    field's text on `confirm` and hides the field in its F2 step once Text entry has ended.
+10. The kit owns one engine `LineEdit` for Text entry, shown only while Text entry is live; it
+    calls `begin_text_entry` and `end_text_entry` in its F2 step, reads the field's text on
+    `confirm`, applies the pad's `delete` to the field, and hides the field once Text entry ends.
 
 ## Alternatives Considered
 
@@ -689,22 +715,22 @@ display server (`DisplayServer.get_name() == "headless"`) `printed_key` returns 
 
 - **Description**: the GDD's actions as `InputMap` actions; `Input.is_action_just_pressed`,
   `get_vector` and `InputMap.action_add_event` for rebinding.
-- **Pros**: less code; engine dead zones per action; well known.
+- **Pros**: less code; well known.
 - **Cons**: "just pressed" counts engine frames (a stepped test sees nothing); no stamp, order,
   contexts, Waiting or cancel; the rebinding rules still ours plus `InputMap` kept in step; dead
   zones not radial; a global singleton in every reader.
-- **Rejection Reason**: it gives none of the rules the GDD needs and costs a second copy of state.
+- **Rejection Reason**: none of the GDD's rules, and a second copy of state.
 
 ### Alternative 2: polling the engine's key and button state in F2
 
-- **Description**: no event buffer; `read_input` asks `Input.is_physical_key_pressed` and friends.
+- **Description**: no buffer; `read_input` polls `Input.is_physical_key_pressed`.
 - **Cons**: a press and release in one frame are lost (a click, a wheel notch: rule 16); no arrival
   order; the engine's key state stays stale for 16 frames after focus loss (probe B).
-- **Rejection Reason**: it breaks rule 16 for the commonest inputs.
+- **Rejection Reason**: it breaks rule 16.
 
 ### Alternative 3: each system reads `_unhandled_input` itself
 
-- **Description**: Movement, Hero actions and the kit each listen to engine events.
+- **Description**: each reader listens to engine events.
 - **Cons**: events land outside the phase order; bindings and contexts copied into each.
 - **Rejection Reason**: against the frame order and the GDD's rule 2.
 
@@ -712,8 +738,7 @@ display server (`DisplayServer.get_name() == "headless"`) `printed_key` returns 
 
 - **Description**: every key handled; Input hands typed characters to a kit-drawn field.
 - **Pros**: no exception to Decision 2.
-- **Cons**: no IME, no caret, no selection, no paste, no entry role for a screen reader; each would
-  be ours to build.
+- **Cons**: no IME, caret, selection, paste or entry role, each ours to build.
 - **Rejection Reason**: the focus spike showed one guarded engine `LineEdit` works beside way (b);
   probe F showed keys can be passed to it one by one with Enter and Esc kept.
 
@@ -736,12 +761,8 @@ display server (`DisplayServer.get_name() == "headless"`) `printed_key` returns 
   `press_memory` counts from the frame of receipt, so a press made up to 1.0 s before still counts
   as fresh. Accepted: during a hitch the player saw nothing either.
 - On X11 a key held through a focus return acts as a fresh press about 0.4 s later (Decision 7).
-- Combat presentation calls `VibrationRequests` from F6, which ADR-0004 and architecture § 7.1 do
-  not yet allow (asks, below).
 - A key the player binds to `confirm` that types a character does not confirm in Text entry.
-- Claims about others, as they stand: ADR-0004 does not yet allow `vibrate` in F6; ADR-0011 has
-  not decided its field; ADR-0005 has `InputReader.setup` before `add_child` but lists no Input
-  fakes. Each is an ask below.
+- ADR-0004 and § 7.1 (`vibrate` in F6) and ADR-0005 (the fakes) do not yet say what this record asks of them (Asks).
 
 ### Neutral
 
@@ -758,8 +779,8 @@ display server (`DisplayServer.get_name() == "headless"`) `printed_key` returns 
 | A returning pad gets a new index, or `pad_button_down` is false right after connect | Validation 24 | "That controller" is any pad; a held button fires once on return (logged) |
 | The click that gives focus does not reach `_input`, or comes later than the next frame | Validation 26 | Widen to "until the first mouse button release" |
 | The printed letter or `types_character` is wrong on some layouts | Validation 22 | QWERTY letters; R55 refusal falls back to the US answer |
-| IME composition does not reach the field with keys passed one by one | Validation 28 | Pass every key event while Text entry is live and take `confirm` from the field's `text_submitted` through the kit |
-| Steam Input remaps a pad to keys or another layout | Validation 29 | Bindings still work by what arrives; prompts follow the device kind |
+| IME composition does not reach the field, or Enter and Escape reach `_input` while composing, so `confirm` fires on a half-composed draft | Validation 28 | While the field reports a composition open, the kit asks Input to pass Enter and Escape to the field too, and takes `confirm` from the field's `text_submitted` |
+| Steam Input remaps a pad | Validation 29 | Bindings work by what arrives |
 | Cost over 0.2 ms | Validation 30 | Reuse records (done); trim the per-context lookup |
 
 ## GDD Requirements Addressed
@@ -790,8 +811,7 @@ display server (`DisplayServer.get_name() == "headless"`) `printed_key` returns 
 
 - **CPU**: a pad poll, one lookup per event, a few vector operations: guessed under 0.05 ms of
   0.2 ms; not measured on the reference machine.
-- **Memory**: the bindings and one reused pool of `ActionEvent`s: negligible.
-- **Load Time**: three small JSON files at stage 2, one row set at stage 4.
+- **Memory, load**: negligible; three small files at stage 2.
 
 ## Migration Plan
 
@@ -819,10 +839,14 @@ Unit tests (`tests/unit/input/`, the real `InputSystem`, `FakeInputHost`, a `Clo
    `strength * vibration_strength`; stopped in the first frame past its length.
 9. One batch with trigger values 0, 0.9, 0 gives `attack` PRESSED then RELEASED.
 10. A trigger crossing then a face button in one batch gives `attack` order 0, the button order 1.
-11. Text entry: W, Space, Backspace, Left left unhandled, Enter and Esc handled; Enter fires `confirm`
-    once; a `confirm` bound to Space fires nothing; pad `confirm` fires; after it ends, all handled.
+11. Text entry: W, Space, Backspace, Left pass; Enter, Esc, Tab, Shift+Tab, Up, Down, Page Up,
+    Page Down handled, and only Enter and Esc fire (`confirm` once, `back`); a `confirm` bound to
+    Space fires nothing; pad `confirm` and `delete` fire. Edges: a key pushed in the first frame
+    after `begin_text_entry` passes to the field and fires nothing; Down pushed in the frame after
+    the Enter that ends it is handled and fires `navigate` once, under Menu. A keyboard change to
+    `delete` is refused `FIXED`.
 12. `ScriptedInputActions`: `read_input` clears the last frame, keeps a stamp of 0.0125 as given,
-    and emits a queued signal only inside `read_input`.
+    and emits a typed queued signal only inside `read_input`.
 
 Integration tests (`tests/integration/input/`, the real `InputSystem`):
 
@@ -851,7 +875,8 @@ On a real machine (by hand, recorded in `production/qa/`):
     fires nothing; record whether W fires. Entering Looking does not turn the view; Free keeps the
     pointer in a full-screen game and lets it out of a window.
 27. Vibration on each rule 33 cause; off and strength 0 give none.
-28. An IME (Japanese, Windows) and a screen reader in Text entry: composition reaches the field; it
+28. An IME (Japanese, Windows) and a screen reader in Text entry: composition reaches the field;
+    Enter commits and Escape cancels the composition without firing `confirm` or `back`; the field
     is announced as an entry.
 29. Steam Input with a remapped pad: what arrives drives the bound actions.
 30. Input's step with a fast mouse and two pads on the reference machine: under 0.2 ms.
@@ -864,8 +889,7 @@ On a real machine (by hand, recorded in `production/qa/`):
 - GDDs: `input-and-bindings.md`, `hero-actions.md` (rules 7, 8, 10), `interface-foundation.md`
   (rules 16, 26 to 30, 39, 40, 45), `game-flow.md` (rules 15 to 17),
   `combat-presentation-and-feedback.md` (rules 32, 33), `design/accessibility-requirements.md`.
-- Spikes: `/tmp/claude-0/s/486740622801/scratchpad/arch/ui-focus-report.md`,
-  `/tmp/claude-0/s/486740622801/scratchpad/arch/ui-scale-report.md`.
+- Spikes: the interface focus spike and the interface scale spike (their findings are in ADR-0011).
 
 ### Asks of other documents
 
@@ -882,9 +906,12 @@ On a real machine (by hand, recorded in `production/qa/`):
   `controller_returned()` Game flow R; `system_menu_pressed()` Game flow D;
   `input_arrived_after_loss()` Game flow D, kit R; `device_changed(device: InputCode.DeviceKind)`
   kit R, HUD R; `capture_ended(state: CaptureState)` kit R; `bindings_changed()` Settings R.
-- **ADR-0011**: the kit owns one guarded engine `LineEdit` for Text entry (Guideline 10): shown
-  only in Text entry, the only Control with a focus mode while shown, its text read on `confirm`
-  and never signalled to Input; Kit Controls otherwise display-only; `pointer()` is in window
+- **ADR-0011**: the kit owns one guarded engine `LineEdit` for Text entry (Guideline 10), its text
+  read on `confirm` and never signalled to Input, the pad's `delete` applied to it by the kit. One
+  key list in both records: while Text entry is live Input takes the non-typing keys bound to
+  `confirm` or `back` (by default Enter, Kp Enter, Esc) and Tab, Shift+Tab, Up, Down, Page Up, Page
+  Down, and passes every other key to the field; `begin_text_entry` and `end_text_entry` switch it
+  at once; Kit Controls otherwise display-only; `pointer()` is in window
   pixels; the kit's F2 step comes after `read_input`.
 - **ADR-0005**: `InputSystem` built at stage 6 with `_init(defs, tuning, options, saved, reader,
   host, logger)`; `InputReader.setup(logger)` before `add_child`; `InputActions`, `InputHost` and
@@ -892,26 +919,31 @@ On a real machine (by hand, recorded in `production/qa/`):
   `RecordingVibration`.
 - **ADR-0015**: own the bindings file's name, version and migration, with the requirement that an
   older bindings table is migrated, never discarded; check it with
-  `InputSchema.saved_bindings_spec` at stage 4; call `saved_bindings` on `bindings_changed`.
+  `InputSchema.saved_bindings_spec` at stage 4. Settings' handler of `bindings_changed` only records
+  a flag (it is an R listener); its own step calls `saved_bindings` and stores.
 - **TR registry**: TR-input-016 reads "vibration requests with a strength and a length; the names of
   causes are the requester's data", not "by name". TR-feedback-012's view-kick half moves to the
   party view's record (not yet numbered); this record keeps the vibration half.
 - **Input GDD's owner**: (1) rule 16's "carries its time" read as the frame's interface time, with an
   arrival order (architecture § 18). (2) Edge Cases' "attack first on equal times": every input,
-  pulls included, has an arrival order (Decision 3), so no tie remains; read it as arrival order. (3) A non-active pad's loss cancels an action held only by it. (4)
+  pulls included, has an arrival order (Decision 3), so no tie remains; read it as arrival order.
+  (3) A non-active pad's loss cancels an action held only by it. (4)
   While the window is out of focus, pad state is updated and nothing fires. (5) A proposed amendment
   of rule 18: "where the platform reports no repeat flag for a key held through a focus return
   (X11), that key may act as a fresh press after the key-repeat delay". (6) Rule 17: held inputs
   are Waiting for button actions and `navigate`; only `move`, `look` and `scroll` read them at once.
+  (7) A proposed amendment for `delete`: on the keyboard, deleting in Text entry is the field's own
+  (Backspace and Delete), and `delete`'s keyboard slots are fixed and not offered for rebinding; on
+  a controller `delete` stays an action, which the kit applies to the field.
 
 ## Review record
 
-Written 2026-12-12. Reviewed 2026-12-13 by `technical-director`: CONCERNS, 4 blocking, 11 advisory.
-Fixed 2026-12-13 by the author: B1 Text entry by the spike's way (Decision 2, Alternative 4,
-probe F); B2 `_on_top_changed(top)` an R listener, ADR-0006 rows in Asks; B3 pulls per motion event
-(Decision 3, Validation 9, 10); B4 `ScriptedInputActions` (Key Interfaces, Guideline 9); A1 to A11
-applied. Checks the review left open, confirmed: the accessibility document's Motor section
-(remapping on both devices, no chords, keys by position, hold or toggle, Capture's the only
-interface timer, vibration controls) matches; `game-flow.md` rule 15 rests on Input's rule 17;
-Hero actions' rule 8 counts `press_memory` from receipt on the world clock; ADR-0007 holds every
-name `saved_bindings_spec` uses; probe D re-run on the revised stubs.
+- 2026-12-12: written.
+- 2026-12-13: `technical-director` review, CONCERNS, 4 blocking, 11 advisory. Fixed the same day:
+  Text entry by the spike's way; `_on_top_changed(top)` an R listener; pulls per motion event;
+  `ScriptedInputActions` specified; A1 to A11 applied. Checks the review left open were confirmed:
+  the accessibility Motor section, `game-flow.md` rule 15, Hero actions' rule 8, ADR-0007's names.
+- 2026-12-13: confirming look closed B2 to B4 and A1 to A11. N1 to N4 fixed the same day: one
+  taken-key list shared with ADR-0011, switched inside `begin_text_entry` and `end_text_entry`;
+  `delete` fixed on the keyboard (owner ask 7); IME Enter and Escape in Validation 28 and Risks;
+  typed queue methods and three setters on `ScriptedInputActions`.
