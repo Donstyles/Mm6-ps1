@@ -138,6 +138,9 @@ var _reach_ids: Array[BearerId] = []
 var _reach_angles: PackedFloat32Array = PackedFloat32Array()
 var _reach_gaps: PackedFloat32Array = PackedFloat32Array()
 var _sight: RayHit = RayHit.new()
+# World queries story 035: a body's feet, radius and height from `MoverRegistry.body_shape` in one
+# lookup. Read straight after each fill, never across another call that fills it.
+var _shape: BodyShape = BodyShape.new()
 # Reused by a burst's gather (formula 9): the candidates that pass and their distances.
 var _burst_ids: Array[BearerId] = []
 var _burst_distances: PackedFloat32Array = PackedFloat32Array()
@@ -642,9 +645,10 @@ func _gather_reach(blow: Strike, out: Array[BearerId]) -> void:
 	for id: BearerId in _near:
 		if not _may_touch(blow, own, id):
 			continue
-		var feet: Vector3 = _registry.feet_of(id)
-		var radius: float = _registry.radius_of(id)
-		var height: float = _registry.height_of(id)
+		_registry.body_shape(id, _shape)
+		var feet: Vector3 = _shape.feet
+		var radius: float = _shape.radius
+		var height: float = _shape.height
 		var flat: Vector2 = Vector2(feet.x - blow.feet.x, feet.z - blow.feet.z)
 		var flat_distance: float = flat.length()
 		var bearing_deg: float = 0.0
@@ -682,9 +686,10 @@ func _gather_burst(blow: Strike, out: Array[BearerId]) -> void:
 	for id: BearerId in _near:
 		if not _may_touch(blow, own, id):
 			continue
-		var feet: Vector3 = _registry.feet_of(id)
-		var radius: float = _registry.radius_of(id)
-		var height: float = _registry.height_of(id)
+		_registry.body_shape(id, _shape)
+		var feet: Vector3 = _shape.feet
+		var radius: float = _shape.radius
+		var height: float = _shape.height
 		var flat_distance: float = Vector2(feet.x - blow.centre.x, feet.z - blow.centre.z).length()
 		var distance: float = HitsRules.burst_distance(flat_distance, radius, blow.centre.y, feet.y,
 				feet.y + height)
@@ -986,7 +991,8 @@ func _place_of(blow: Strike, receiver: BearerId) -> Vector3:
 
 # The middle of `body`'s cylinder in the registry: its feet raised by half its height.
 func _middle_of(body: BearerId) -> Vector3:
-	return _registry.feet_of(body) + Vector3.UP * _registry.height_of(body) * 0.5
+	_registry.body_shape(body, _shape)
+	return _shape.feet + Vector3.UP * _shape.height * 0.5
 
 
 # ADR-0010 Decision 11: one answer, made new, after the announcement: inside `strike()`, or in

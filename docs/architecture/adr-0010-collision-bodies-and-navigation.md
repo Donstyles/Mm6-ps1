@@ -987,3 +987,14 @@ Hits story 010 (AC-09, the reach gather) and story 027 (a hit's place) read a re
 Key Interfaces gains, on `MoverRegistry`: `has_body(id) -> bool`, `feet_of(id) -> Vector3`,
 `radius_of(id) -> float`, `height_of(id) -> float`, each as last given to `set_body` (zero with no
 body). Reads only; `set_body` stays the body owner's alone.
+
+## Amendment 2026-12-14 (fifth): a body's shape in one read
+
+World-queries story 035, from the cost Hits story 037 measured. Key Interfaces gains, on
+`MoverRegistry`, `body_shape(id: BearerId, out: BodyShape) -> bool`. It fills the caller's own
+`BodyShape` record (`feet: Vector3`, `radius: float`, `height: float`) from one lookup, makes
+nothing per call, and with no body returns false and writes zero to every field. The three single
+reads of the fourth amendment stay, for callers that want one field. `bodies_near` keeps its
+answers and its order (bearer order, ties never reordered); only its cost changed, and
+`tests/unit/world_query/world_query_bodies_near_same_answers_test.gd` holds it to the old
+meaning over a varied set of bodies.

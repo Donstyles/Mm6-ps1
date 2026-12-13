@@ -18,6 +18,9 @@
 class_name MoverRegistry
 extends RefCounted
 
+## Read in place of a square with no entry in `_cells` (read-only).
+const _NO_BODIES: Array = []
+
 var _clocks: ClockView
 var _grid: float
 ## Every body, keyed by `_key(id)`.
@@ -75,6 +78,7 @@ func set_body(id: BearerId, feet: Vector3, radius: float, height: float) -> void
 	if body == null:
 		body = _Body.new()
 		body.id = id
+		body.key = key
 		_bodies[key] = body
 		_list.append(body)
 	body.feet = feet
@@ -106,28 +110,54 @@ func remove_body(id: BearerId) -> void:
 ## Writes into `out`, in bearer order, every body whose cylinder comes within `reach` of
 ## `centre`, measured to the nearest point of the body (Hits formula 9's distance: the flat
 ## distance less the radius, and the height above the top or below the feet). `out` is cleared
-## first.
+## first. Allocates nothing once `out` and the registry's own buffer have held their largest crowd.
+##
+## [codeblock]
+## var _near: Array[BearerId] = []  # a member, reused
+## registry.bodies_near(blow.centre, blow.burst_radius, _near)
+## [/codeblock]
 func bodies_near(centre: Vector3, reach: float, out: Array[BearerId]) -> void:
+	# Story 035: the same squares, the same arithmetic as `_distance_to` done inline (each
+	# comparison gives the same bits), one dictionary read a square, and bearer order compared on
+	# each body's kept `key` while the bodies met are put in order in `_found`. The grid walk, the
+	# hot path, repeats `_keep_near`'s body in place to spare a call a body; the two must stay the
+	# same (`world_query_bodies_near_same_answers_test.gd` asks through both).
 	out.clear()
 	_stamp += 1
+	_found_count = 0
 	var low: Vector2i = _square_at(centre.x - reach, centre.z - reach)
 	var high: Vector2i = _square_at(centre.x + reach, centre.z + reach)
 	if _square_span(low, high) > _list.size():
 		for body: _Body in _list:
-			if _distance_to(body, centre) <= reach:
-				_insert_in_order(body.id, out)
-		return
-	for x: int in range(low.x, high.x + 1):
-		for z: int in range(low.y, high.y + 1):
-			var square: Vector2i = Vector2i(x, z)
-			if not _cells.has(square):
-				continue
-			for body: _Body in _cells[square]:
-				if body.seen == _stamp:
-					continue
-				body.seen = _stamp
-				if _distance_to(body, centre) <= reach:
-					_insert_in_order(body.id, out)
+			_keep_near(body, centre, reach)
+	else:
+		for x: int in range(low.x, high.x + 1):
+			for z: int in range(low.y, high.y + 1):
+				for body: _Body in _cells.get(Vector2i(x, z), _NO_BODIES):
+					if body.seen == _stamp:
+						continue
+					body.seen = _stamp
+					# `_keep_near`, in place.
+					var feet: Vector3 = body.feet
+					var flat: Vector2 = Vector2(centre.x - feet.x, centre.z - feet.z)
+					var flat_length: float = flat.length()
+					if flat_length > body.radius:
+						flat *= body.radius / flat_length
+					var y: float = clampf(centre.y, feet.y, feet.y + body.height)
+					if not Vector3(feet.x + flat.x, y, feet.z + flat.y).distance_to(centre) <= reach:
+						continue
+					if _found_count == _found.size():
+						_found.append(body)
+					var at: int = _found_count
+					var key: Vector3i = body.key
+					while at > 0 and key < _found[at - 1].key:
+						_found[at] = _found[at - 1]
+						at -= 1
+					_found[at] = body
+					_found_count += 1
+	out.resize(_found_count)
+	for i: int in _found_count:
+		out[i] = _found[i].id
 
 
 ## Writes into `out`, in bearer order, every body whose cylinder meets `box`, touching counted
@@ -289,6 +319,30 @@ func height_of(id: BearerId) -> float:
 	return body.height if body != null else 0.0
 
 
+## Writes the feet, radius and height of `id`'s body, as last given to `set_body`, into `out` and
+## answers true, through one lookup (world queries story 035: in place of `feet_of`, `radius_of`
+## and `height_of` for a caller that reads all three). No body for `id`: answers false and writes
+## zero to every field, so nothing from an earlier call is left. `out` is the caller's, reused;
+## nothing is allocated.
+##
+## [codeblock]
+## var _shape: BodyShape = BodyShape.new()  # a member, made once
+## if registry.body_shape(id, _shape):
+##     var top: float = _shape.feet.y + _shape.height
+## [/codeblock]
+func body_shape(id: BearerId, out: BodyShape) -> bool:
+	var body: _Body = _bodies.get(Vector3i(id.kind, id.slot, id.creature))
+	if body == null:
+		out.feet = Vector3.ZERO
+		out.radius = 0.0
+		out.height = 0.0
+		return false
+	out.feet = body.feet
+	out.radius = body.radius
+	out.height = body.height
+	return true
+
+
 ## The `part_id` of the part whose server body is `body`; &"" when the RID is not a part's
 ## (ADR-0010 Decision 2: a hit tells a part from a chunk by its RID).
 func part_of(body: RID) -> StringName:
@@ -378,6 +432,9 @@ func set_last_ground(id: BearerId, hit: GroundHit) -> void:
 # One body: its cylinder, its squares and the query stamp it was last seen in.
 class _Body:
 	var id: BearerId
+	## `_key(id)`: kind, slot, creature. `Vector3i`'s `<` compares x, then y, then z, which is
+	## bearer order (`BearerId.before`); `bodies_near` orders by it.
+	var key: Vector3i = Vector3i.ZERO
 	var feet: Vector3 = Vector3.ZERO
 	var radius: float = 0.0
 	var height: float = 0.0
@@ -619,6 +676,30 @@ func _keep_found(body: _Body) -> void:
 		_found[_found_count] = body
 	else:
 		_found.append(body)
+	_found_count += 1
+
+
+# `bodies_near`'s test of one body: when its nearest point is within `reach` of `centre`, puts it
+# into `_found`'s first `_found_count` entries after every body before it in bearer order. The
+# distance is `_distance_to`'s, written out with the same operations so it gives the same bits.
+func _keep_near(body: _Body, centre: Vector3, reach: float) -> void:
+	var feet: Vector3 = body.feet
+	var flat: Vector2 = Vector2(centre.x - feet.x, centre.z - feet.z)
+	var flat_length: float = flat.length()
+	if flat_length > body.radius:
+		flat *= body.radius / flat_length
+	var y: float = clampf(centre.y, feet.y, feet.y + body.height)
+	# `not <=`, as the first form's test: a NaN distance is never taken.
+	if not Vector3(feet.x + flat.x, y, feet.z + flat.y).distance_to(centre) <= reach:
+		return
+	if _found_count == _found.size():
+		_found.append(body)
+	var at: int = _found_count
+	var key: Vector3i = body.key
+	while at > 0 and key < _found[at - 1].key:
+		_found[at] = _found[at - 1]
+		at -= 1
+	_found[at] = body
 	_found_count += 1
 
 

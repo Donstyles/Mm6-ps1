@@ -7,7 +7,7 @@
 > **Status**: Ready (parts Blocked: ADR-0001)
 > **Engine Risk**: HIGH
 > **Manifest Version**: 2026-12-13
-> **Stories**: 15 stories written, 19 owed (see Stories below)
+> **Stories**: 16 stories written, 18 owed (see Stories below)
 
 ## Overview
 
@@ -72,6 +72,7 @@ Stories 001 to 007 deliver the `MoverRegistry` and its views first, so Hits can 
 | 013 | [A hit carries the ground kind of the face it struck, and the fall-out height comes from the held place](story-013-ground-kinds-and-the-fall-out-height.md) | Integration | Blocked (ADR-0001) | 2 | ADR-0010, ADR-0008, ADR-0001 |
 | 014 | [App builds `PhysicsWorldQuery` at Boot stage 9, every owner is handed the real one, and the `NoWorldQuery` stand-in is deleted](story-014-app-hands-the-physics-world-query.md) | Integration | Ready | 2 | ADR-0005, ADR-0010, ADR-0008 |
 | 015 | [No source file outside the world query, navigation and world folders names the physics or navigation servers](story-015-engine-servers-named-only-in-three-folders.md) | Integration | Complete | 2 | ADR-0010 |
+| 035 | [`MoverRegistry` answers a body's feet, radius and height in one lookup, and `bodies_near` gets cheaper, with the same answers and order](story-035-a-bodys-shape-in-one-lookup.md) | Logic | Complete | 2 | ADR-0010, ADR-0013 |
 
 ### Stories owed (not yet written)
 
@@ -98,7 +99,6 @@ The run ran short of turns. These are planned in this order, each depending only
 | 032 | App builds `nav_query` and `path_queue` at stage 9, `PathQueue.serve` runs first in `w2_creatures`, and `area_left` empties the queue (ADR-0005 D9, ADR-0004 D2, D13) | Integration | Ready | 3 | 031, 014 | ADR-0005, ADR-0004, ADR-0010 |
 | 033 | On a real bake, P1 to P4 and P9 give 0 blocked pieces on walkable paths, and P10's path costs are measured (Validations 20, 21) | Integration | Blocked (ADR-0001) | 3 | 028, 032 | ADR-0010, ADR-0001, ADR-0013 |
 | 034 | On the reference machine, async navigation iterations and the party's and parts' move costs are measured (advisory) (Validations 22, 23) | Integration | Ready (advisory) | 3 | 032 | ADR-0010, ADR-0013 |
-| 035 | `MoverRegistry` answers a body's feet, radius and height in one lookup, and `bodies_near` gets cheaper, with the same answers and order (from Hits story 037: about 1.9 ms of the busiest Hits frame in the container is these calls) | Logic | Ready | 2 | none | ADR-0010, ADR-0013 |
 
 ### Notes from story writing (2026-12-13)
 
