@@ -154,10 +154,20 @@ func leave_held() -> void:
 	free_held(FreeMode.TOLD)
 
 
-## Frees everything World structure holds: the held place (silently), then the class maps, then
+## Frees everything World structure holds (Decision 6): the held place silently (every body, then
+## its shape, every region, the parts, any scratch space, `Place` freed), then the class maps, then
 ## polls each stray once and takes the finished (one still in flight is left: at exit it leaves only
-## an engine warning, P6). Safe twice. App calls it in reverse Boot order; `_exit_tree` is the net
-## (ADR-0005).
+## an engine warning, P6); last, drops every connection App made to its handlers (Game flow's
+## `level_changed`). Announces nothing; leaves `live_rid_count()` at 0 (Guideline 12). Safe twice:
+## the second call does nothing. App calls it in reverse Boot order after the last frame;
+## `_exit_tree` is the net (ADR-0005). A freed map leaves `NavigationServer3D.get_maps()` at the
+## server's next sync.
+##
+## Usage:
+## [codeblock]
+## world.teardown()          # App's close_if_asked, reverse Boot order
+## world.teardown()          # does nothing
+## [/codeblock]
 func teardown() -> void:
 	if _torn_down:
 		return
@@ -166,6 +176,9 @@ func teardown() -> void:
 	if _nav_maps != null:
 		_nav_maps.teardown()
 	poll_strays()
+	for incoming: Dictionary in get_incoming_connections():
+		var heard: Signal = incoming["signal"]
+		heard.disconnect(incoming["callable"])
 
 
 ## Requests an abandoned task left in flight and not yet taken (Decision 7; for tests and logs).

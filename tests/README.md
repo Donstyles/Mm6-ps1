@@ -143,7 +143,7 @@ a call stack past its limit ("Stack underflow" or "Stack overflow"), and objects
 freed ("ObjectDB instances were leaked" at exit, ADR-0005). `selfcheck.sh` checks the first and
 the third with a fixture each; the call-stack case is matched but has no fixture. Its abandoned-test checks, and the
 `frames`, `physics_frames`, `scene_root` and `after_each` tests in `unit/runner/`, were each
-seen to fail against a `test_case.gd` or `run_tests.gd` broken on purpose on 2026-12-12.
+seen to fail against a `test_case.gd` or `run_tests.gd` broken on purpose on 2026-12-12. Since 2026-12-14 `selfcheck.sh` also plants a physics body left alive at exit (`tests/smoke/planted_rid_leak_fixture.gd`); Godot 4.7.2 prints "RID allocations of type ... were leaked at exit" and still exits 0, and the runner's `^ERROR:` scan fails the run (exit 3).
 
 ## Story type to test evidence
 

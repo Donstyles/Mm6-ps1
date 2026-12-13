@@ -160,12 +160,14 @@ func step_until_top(mode_id: StringName, limit: int) -> bool:
 	return false
 
 
-## Tears World structure, Game flow and the loop down; frees the viewport. Safe twice.
+## Tears World structure, Game flow and the loop down; frees the viewport. Safe twice, and safe
+## after a test freed the viewport with World structure in it (its `_exit_tree` tore it down).
 func teardown() -> void:
 	if _torn_down:
 		return
 	_torn_down = true
-	_world.teardown()
+	if is_instance_valid(_world):
+		_world.teardown()
 	flow.teardown()
 	loop.free()
 	if is_instance_valid(viewport):

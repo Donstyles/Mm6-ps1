@@ -66,6 +66,9 @@ run_case "objects leaked at exit are caught" 3 "--suite=$fixtures/leak_fixture.g
 expect_line "the engine names the leak" "ObjectDB instances were leaked" 1
 expect_line "the scan names the fault" "TEST RUN FAILED: the engine reported a broken signal call" 1
 
+run_case "RIDs leaked at exit are caught" 3 "--suite=res://tests/smoke/planted_rid_leak_fixture.gd"
+expect_line "the engine names the RID leak" "RID allocations of type" 1
+
 run_case "a refused write to a read-only array or a sealed record is caught" 3 "--suite=$fixtures/refused_writes_fixture.gd"
 expect_line "the read-only array refuses the write" "ERROR: Array is in read-only state" 1
 expect_line "the sealed record refuses the write" "ERROR: SealedRecordFixture is read-only: tell" 1
