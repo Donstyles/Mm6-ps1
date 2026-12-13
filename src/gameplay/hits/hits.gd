@@ -379,9 +379,12 @@ func _ground_hit(hero: BearerId, cost: int, charge: int, results: Array[HitResul
 
 
 ## ADR-0006's `party_ready` row, Hits D: a new game, a load or "Try again" empties the kept
-## accounts (rule 25; ADR-0018 Decision 9), at the drain.
+## accounts (rule 25; ADR-0018 Decision 9) and spends every shot in flight with no hit, no whiff
+## and no answer (story 033 lead ruling 2: a route to a load with no `area_left` carries no shot
+## into the new world), at the drain. Nothing else is cleared (story 026 ruling 4).
 func _on_party_ready() -> void:
 	_deferrer.defer(_empty_accounts)
+	_deferrer.defer(_spend_shots)
 
 
 ## ADR-0006's `area_left` row, Hits D (ADR-0008 Decision 8; GDD rule 29; story 033): the party
@@ -984,6 +987,13 @@ func _keep(account: HitAccount) -> void:
 func _empty_accounts() -> void:
 	_store.kept.clear()
 	_store.kept_oldest = 0
+
+
+# The deferred answer of `party_ready` (story 033 lead ruling 2; rule 29; ADR-0010 Decision 11):
+# every shot in flight is spent with no call, and only the shots.
+func _spend_shots() -> void:
+	_store.shots.clear()
+	_store.flying.clear()
 
 
 # ADR-0018 Decision 2: true when `blow` was handed to `strike()` before in this frame or is held in

@@ -299,3 +299,84 @@ func test_r26_4_after_leaving_the_window_opens_afresh_from_the_next_charge() -> 
 	_body.land(LOW)
 	_rig.hits.charge_landings(_rig.clocks)
 	assert_eq(_aldith_charges(), expected, "the landing merges with the return after leaving")
+
+
+# ---- Lead ruling 2 (2026-12-14): `party_ready` alone also spends every shot, and only shots ----
+# A route that reaches a load with no `area_left` (a load from Title) must not carry a shot into
+# the new world. `party_ready` is answered at the drain (ADR-0006's row, Hits D), and spends the
+# shots with no hit, no whiff and no answer, as leaving does; nothing else is cleared.
+
+# The party is built for a new game, a load or "Try again", with no `area_left` before it.
+func _party_ready() -> void:
+	_rig.hits._on_party_ready()
+	_rig.deferrer.drain()
+
+
+func test_ruling2_party_ready_spends_a_shot_bound_for_a_receiver_with_no_call() -> void:
+	_rig.hits.strike(_corm_shot(Vector3.FORWARD))
+	_fly(FLOWN_BEFORE_LEAVING)
+	_party_ready()
+	_fly(_frames_past_range())
+	_assert_nothing_happened("after party_ready")
+
+
+func test_ruling2_party_ready_spends_a_shot_bound_for_nothing_with_no_whiff() -> void:
+	_rig.hits.strike(_corm_shot(Vector3.BACK))
+	_fly(FLOWN_BEFORE_LEAVING)
+	_party_ready()
+	_fly(_frames_past_range())
+	_assert_nothing_happened("after party_ready")
+
+
+func test_ruling2_party_ready_spends_at_the_drain() -> void:
+	var blow: Strike = _corm_shot(Vector3.FORWARD)
+	_rig.hits.strike(blow)
+	_rig.hits._on_party_ready()
+	# A new frame empties the frame's handed list, so only a shot still in flight refuses it.
+	_rig.next_frame()
+	_rig.hits.strike(blow)
+	assert_eq(_rig.faults().size(), 1, "before the drain the shot still flies: handing it again is refused")
+	_rig.deferrer.drain()
+	_fly(_frames_past_range())
+	assert_eq(_issuer.answers.size(), 0, "after the drain it is spent")
+
+
+func test_ruling2_party_ready_frees_every_shot_slot() -> void:
+	var most: int = HitsStrikes.tuning().max_shots
+	for shot: int in most:
+		_rig.hits.strike(_corm_shot(Vector3.BACK))
+	_party_ready()
+	_rig.next_frame()
+	_rig.hits.strike(_corm_shot(Vector3.FORWARD))
+	assert_eq(_rig.faults().size(), 0, "after party_ready, a new shot is taken")
+	_fly(_frames_past_range())
+	assert_eq(_issuer.answers.size(), 1, "only the new shot is answered")
+	assert_eq(_whiffs.size(), 0, "none of the spent shots whiffs")
+
+
+func test_ruling2_party_ready_keeps_a_creature_numbers_rest() -> void:
+	# Shots only: `party_ready` is not leaving, so `last_staggered` stays.
+	_rig.hits.strike(_jolt_on_wolf())
+	assert_eq(_staggers.size(), 1, "the first blow staggers")
+	_party_ready()
+	_rig.next_frame_after(SOON)
+	_rig.hits.strike(_jolt_on_wolf())
+	assert_eq(_staggers.size(), 1, "inside stagger_rest the second blow still does not stagger")
+
+
+func test_ruling2_party_ready_keeps_the_ground_merge_window() -> void:
+	# Shots only (story 026 ruling 4 keeps `party_ready` from closing the window).
+	var tuning: HitsTuning = HitsStrikes.tuning()
+	var limit: int = HitsRig.FIRST_PARTY_LIMITS[ALDITH]
+	var landing: int = HitsRules.fall_cost(LOW, limit, tuning)
+	var full_return: int = HitsRules.return_cost(limit, tuning)
+	_rig.full_first_party()
+	_rig.next_frame()
+	_body.land(LOW)
+	_rig.hits.charge_landings(_rig.clocks)
+	_party_ready()
+	_rig.next_frame_after(SOON)
+	_body.return_to_safe(&"fell_out")
+	_rig.hits.charge_landings(_rig.clocks)
+	assert_eq(_aldith_charges(), [landing, HitsRules.merged_charge(full_return, landing)] as Array[int],
+			"still merged after party_ready")

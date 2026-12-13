@@ -1373,3 +1373,15 @@ the stale ask of ADR-0006 reads Met.
 2026-12-13, the review's re-grade: Decision 8 names rule 19's rule (`ends_on_rest`) and its
 handler, so TR-conditions-009's row no longer reads "Partly"; system 15's record has only the
 announcement to add.
+
+2026-12-14, an amendment by the coordinator (Hits story 032): **Hits holds no `ConditionLayer`.**
+The two GDDs agree that whoever issued a strike lays its condition, using the strike's answer:
+Hits rule 26 and its list of what Hits does not do ("lay a condition on a receiver that was hit",
+system 10), and Conditions rule 6 ("by the time the call is made the bearer is down", which reads
+the answer). `Strike` carries no condition field. So `Hits.bind_condition_layer` (Key Interfaces,
+and the stage-9 line "Hits <-> Conditions: bind_condition_layer / bind_strike_sink") is dropped:
+App binds only `conditions.bind_strike_sink(hits)`. The one-way call still cannot loop: a tick's
+strike is direct, and Hits calls nothing on Conditions. Hits' side of the no-loop test (Hits'
+router, answer and listeners refuse a strike handed back during a strike) is
+`tests/unit/hits/hits_condition_layer_test.gd`. Architecture § 3.3 and system 9's row are
+corrected to match. The lines above are left as written, and this amendment governs them.

@@ -105,9 +105,9 @@ Stories 001 to 012 need no other play module: they run on fakes and pure rules, 
 | 029 | [A frame's strikes resolve in issue order, a striker killed earlier in the frame still strikes, and a receiver killed earlier is touched for 0](story-029-strikes-in-one-frame-resolve-in-order.md) | Integration | Complete | 3 | ADR-0018, ADR-0004 |
 | 030 | [A creature's fall is charged by formula 7 as a direct strike with the reason `fall`, never above `harm_cap`](story-030-a-creatures-fall-is-a-direct-strike.md) | Integration | Complete | 3 | ADR-0018, ADR-0010 |
 | 031 | [A stagger that lands as a tell ends is still announced, and its `stagger_rest` still runs](story-031-a-wasted-stagger-still-rests.md) | Integration | Complete | 3 | ADR-0006, ADR-0018 |
-| 032 | [A poison tick due in a frame is applied before that frame's shots, and a landing after every shot of the frame](story-032-a-poison-tick-comes-before-a-shot.md) | Integration | Ready | 3 | ADR-0004, ADR-0018 |
+| 032 | [A poison tick due in a frame is applied before that frame's shots, and a landing after every shot of the frame](story-032-a-poison-tick-comes-before-a-shot.md) | Integration | In Review | 3 | ADR-0004, ADR-0018 |
 | 033 | [No shot survives a save and load, and leaving an area spends every shot with no whiff](story-033-nothing-saved-leaving-spends-shots.md) | Integration | In Review | 3 | ADR-0008, ADR-0005, ADR-0010 |
-| 034 | [In the busiest frame Hits asks at most 512 sight rays and 64 shot path tests, and adds no node](story-034-one-busy-frame-is-bounded.md) | Integration | Ready | 3 | ADR-0013, ADR-0010 |
+| 034 | [In the busiest frame Hits asks at most 512 sight rays and 64 shot path tests, and adds no node](story-034-one-busy-frame-is-bounded.md) | Integration | Complete | 3 | ADR-0013, ADR-0010 |
 | 035 | [The busiest frame costs Hits at most 0.5 ms on the reference class (advisory)](story-035-hits-cost-advisory.md) | Integration | Ready | 3 (advisory) | ADR-0013 |
 | 036 | [A tester sorts grey pictures of glancing, solid, telling, turned and immune blows without a mistake](story-036-five-qualities-of-blow-are-told-apart.md) | Visual/Feel | Ready | 3 | ADR-0006 |
 

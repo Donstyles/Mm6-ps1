@@ -237,13 +237,14 @@ document is written.** The folder is where its module will live (§ 12).
 | 2, 3, 4 cycle | Core | Core | Broken by interfaces: 2 asks a `WorldQuery` (filled by 3's loaded cells and mover registry); 4 reads 2's view from a value handed over each frame. |
 | 37 Music | Feature | Presentation | It only listens and asks Sound for named sounds. |
 
-Hits and Conditions call each other (Hits lays a condition a strike carries; Conditions gives
-Hits one direct strike per tick, Conditions rule 12). **Neither holds the other**: Hits holds
-a `ConditionLayer` (`@abstract`, one method `lay` added to `ConditionsView`'s read side, § 13.4), Conditions holds a `StrikeSink`
-(`@abstract`, one method `strike`). App builds both, then binds each to the other's narrow
-interface once at Boot (`bind_*`, asserted to run once). At run time the calls cannot loop: a
-tick's strike is direct, carries no condition and so never calls `lay`; `lay` never strikes.
-A unit test per side asserts it (a fake records any re-entry and fails).
+Conditions calls Hits, one direct strike per tick (Conditions rule 12). Hits calls nothing on
+Conditions: whoever issued a strike lays the condition it carries, from the strike's answer
+(Conditions rule 6; ADR-0018 amendment 2026-12-14). Conditions holds a `StrikeSink`
+(`@abstract`, one method `strike`), bound once at Boot (`bind_strike_sink`, asserted to run
+once). The issuers hold a `ConditionLayer` (`@abstract`, one method `lay` added to
+`ConditionsView`'s read side, § 13.4); Hits does not. The calls cannot loop: a tick's strike is
+direct and carries no condition, `lay` never strikes, and Hits refuses a strike handed back to
+it during a strike. A unit test asserts that refusal (`tests/unit/hits/hits_condition_layer_test.gd`).
 
 World structure (3) and Save and load (27) call each other too: 27 asks 3 for the place tasks of
 a load, and 3 asks 27 to collect before a place unloads. **Neither holds the other's concrete
@@ -320,7 +321,7 @@ acceptance story; until then `project.yaml`'s `engine.rendering` is unchanged.
 | Module | Owns | Exposes | Consumes | Engine APIs |
 |---|---|---|---|---|
 | 8 Hero actions | Four hands, remembered press, who is up | `act_hands` step; `HeroHandsView`, `HeroPicks`, `HeroUses`, `cover_source()` (ADR-0018 Decision 10); rule-28 announcements | Input actions, `PartyStats`, `StrikeSink`, Conditions marks, `EyePoseSource` (`bind_view`), `Deferrer` | none |
-| 9 Hits | Shots in flight, the account of a blow (last 32) | `StrikeSink.strike(blow) -> void`; `step_shots`, `charge_landings` steps; rule-26 announcements; each strike's reply through its `StrikeIssuer.answered` (ADR-0010 Decision 11) | `HarmReceivers` (App's `Receivers` router over heroes and creatures, ADR-0018 Decision 4), `CoverSource`, `OpenSource`, both `PushSink`s, `ConditionLayer`, `WorldQuery`, `MoverRegistry` (`bodies_along`), `ChanceSource` `hits`, `Deferrer` | via `WorldQuery` |
+| 9 Hits | Shots in flight, the account of a blow (last 32) | `StrikeSink.strike(blow) -> void`; `step_shots`, `charge_landings` steps; rule-26 announcements; each strike's reply through its `StrikeIssuer.answered` (ADR-0010 Decision 11) | `HarmReceivers` (App's `Receivers` router over heroes and creatures, ADR-0018 Decision 4), `CoverSource`, `OpenSource`, both `PushSink`s, `WorldQuery`, `MoverRegistry` (`bodies_along`), `ChanceSource` `hits`, `Deferrer` | via `WorldQuery` |
 | 10 Conditions | Conditions per bearer, marks | `ConditionLayer.lay(request, out)`; `step_conditions` step; `cure`; `list`; rule-21 announcements | `PartyStats` (modifiers), `PartyPools`, `HarmReceivers`, `StrikeSink` (ticks), `Deferrer`; a `PartyBuildPart` (ADR-0018 Decisions 8, 9) | none |
 | 12 Creature behaviour | Minds, hands, notice meters, turn book, the think ring, paths held | `step_creatures` step (timing, then thinks), the push by parts and the walk in `w4_bodies`; `PushSink.push`; rule-39 announcements; the state view Figures reads (ADR-0014) | Roster, `PartyStats` bearers, `StrikeSink`, Conditions marks, `WorldQuery`, `CylinderWalker`, `PathQueue`, `MoverRegistry`, `BlockReporter`, `Deferrer` | via queries |
 | 13 Roster | Creatures, kinds, hurt states, standing, the read | `CreatureMaker.make_creature(kind_id, placement, out)` (adapter `creature_maker()`), creatures' `HarmReceivers` (`creature_receivers()`), `RosterView` queries, the `step_read` step, last in `w4_bodies` (ADR-0018 Decisions 4, 11 to 13); rule-23 announcements | `PartyStats` (reads `max_health`), `WorldQuery`, `MoverRegistry`, `EyePoseSource`, `ClockView`, `DataCatalog`, `Deferrer` | via `WorldQuery` |

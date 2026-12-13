@@ -68,7 +68,7 @@ Rules 28 and 29: Hits saves nothing; stats are rebuilt by Heroes and party. When
 **Story Type**: Integration
 **Required evidence**: `tests/integration/hits/hits_leave_and_load_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [x] Created and passing (12 tests; the save case against the load's seam)
+**Status**: [x] Created and passing (18 tests, six of them lead ruling 2's `party_ready` cases; the save case against the load's seam)
 
 ---
 
@@ -112,3 +112,30 @@ Rules 28 and 29: Hits saves nothing; stats are rebuilt by Heroes and party. When
 2. **Belt and braces for Title:** Hits also spends every shot in flight (shots only, nothing else cleared) on `party_ready`, so no route that reaches a load without `area_left` can carry a shot into the new world. A small fix, owed to the next Hits builder with a test that fails first.
 3. **`HitsStore.clear()` empties the kept accounts on leaving** as well as on `party_ready`. Accepted: an account of a fight in a place left behind has no use, and one clear is simpler than two.
 4. **App wiring:** `world_structure.area_left.connect(hits._on_area_left)` in `wire_hits`, with the story that wires Hits into App.
+
+## Ruling 2 built (2026-12-14)
+
+**Built**: `Hits._on_party_ready()` now defers `_spend_shots` beside `_empty_accounts`. `_spend_shots` empties `HitsStore.shots` and `HitsStore.flying` only: every shot in flight is spent with no hit, no harm, no whiff, no answer and no fault, at the drain (ADR-0006's `party_ready` row, Hits D). `last_staggered`, the ground merge window and the frame's `handed` and went-down lists are left alone. Status stays **In Review** under ruling 1.
+
+**Tests** (added to `tests/integration/hits/hits_leave_and_load_test.gd`, now 18 tests; `party_ready` with no `area_left` before it):
+- `test_ruling2_party_ready_spends_a_shot_bound_for_a_receiver_with_no_call`
+- `test_ruling2_party_ready_spends_a_shot_bound_for_nothing_with_no_whiff`
+- `test_ruling2_party_ready_spends_at_the_drain`
+- `test_ruling2_party_ready_frees_every_shot_slot`
+- `test_ruling2_party_ready_keeps_a_creature_numbers_rest` (control on "shots only")
+- `test_ruling2_party_ready_keeps_the_ground_merge_window` (control on "shots only")
+
+**Seen failing** (before `_spend_shots` existed; line numbers from that run):
+- `..._bound_for_a_receiver_with_no_call`: `line 125: after party_ready: the issuer is not answered expected 0, got 1`
+- `..._bound_for_nothing_with_no_whiff`: `line 125: after party_ready: the issuer is not answered expected 0, got 1`, `line 127: after party_ready: no whiff expected 0, got 1`
+- `..._spends_at_the_drain`: `line 339: after the drain it is spent expected 0, got 1`
+- `..._frees_every_shot_slot`: `line 349: after party_ready, a new shot is taken expected 0, got 1`
+- The two "keeps" tests passed before the fix, as controls should.
+
+**Deliberate breaks** (each restored from a copy, restore checked with `diff`):
+- R2-B1, `_spend_shots` also clears `last_staggered`: `test_ruling2_party_ready_keeps_a_creature_numbers_rest` fails, `line 362: inside stagger_rest the second blow still does not stagger expected 1, got 2`.
+- R2-B2, `_spend_shots` called at once, not deferred: at first NOT caught (re-handing the shot in the same frame is refused by the frame's `handed` list whether it flies or not). The drain test now re-hands it in a new frame before the drain; R2-B2 fails it: `line 338: before the drain the shot still flies: handing it again is refused expected 1, got 0`.
+
+## Lead rulings (2026-12-14, second)
+
+1. **Ruling 2 is met.** `_on_party_ready` defers `_spend_shots()`, which empties only the shots and what is flying, with no hit, no whiff and no answer. Four tests were seen failing first, and two show that nothing else is cleared. The drain test was strengthened after break R2-B2 slipped through, and it now catches that break. Status stays In Review for the save half (ruling 1).

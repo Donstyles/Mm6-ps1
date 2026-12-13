@@ -10,6 +10,9 @@ extends HarmReceivers
 var calls: PackedStringArray = PackedStringArray()
 ## Every `take_harm` call, in order, as `[bearer: BearerId, amount: int, reason: StringName]`.
 var harm_calls: Array[Array] = []
+## Called with `(bearer, amount, reason)` after each `take_harm` is answered, when a test sets it
+## (Hits story 032: a Conditions that strikes back from inside a strike).
+var on_take_harm: Callable = Callable()
 
 var _health: Dictionary[String, int] = {}
 var _sides: Dictionary[String, StringName] = {}
@@ -86,7 +89,7 @@ func fortune_edge(bearer: BearerId) -> int:
 
 
 ## Records the call, lowers the scripted health by what it can take, and answers that amount and
-## whether the health reached 0 from above.
+## whether the health reached 0 from above; then calls `on_take_harm` if set.
 func take_harm(bearer: BearerId, amount: int, reason: StringName, out: HarmTaken) -> void:
 	calls.append("take_harm %s %d %s" % [bearer.describe(), amount, reason])
 	harm_calls.append([bearer, amount, reason])
@@ -96,4 +99,6 @@ func take_harm(bearer: BearerId, amount: int, reason: StringName, out: HarmTaken
 	_health[bearer.describe()] = before - taken
 	out.taken = taken
 	out.went_down = before > 0 and before - taken == 0
+	if on_take_harm.is_valid():
+		on_take_harm.call(bearer, amount, reason)
 	return
