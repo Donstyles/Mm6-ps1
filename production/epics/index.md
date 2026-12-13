@@ -18,7 +18,7 @@ Rows are in build order: the foundation first, then the walk (Milestone 2), the 
 | [Title screen](title-screen/EPIC.md) | Presentation | 35 Title and system menus (Title mode only) | game-flow.md | 5 stories | Ready (story 005 Blocked: no route to quit) | 1 |
 | [Sound playback and mix](sound/EPIC.md) | Core | 36 Sound playback and mix | sound-playback-and-mix.md | 34 stories | Ready (parts Blocked: ADR-0001) | 1 |
 | [World structure and area loading](world-structure-and-loading/EPIC.md) | Core | 3 World structure and area loading | adr-0008-scene-management-and-area-loading.md | Not yet created | Ready (parts Blocked: ADR-0001, ADR-0002, ADR-0003) | 2 |
-| [World queries, bodies and navigation](world-queries-and-navigation/EPIC.md) | Foundation | none of its own (Platform) | architecture.md | Not yet created | Ready (parts Blocked: ADR-0001) | 2 |
+| [World queries, bodies and navigation](world-queries-and-navigation/EPIC.md) | Foundation | none of its own (Platform) | architecture.md | 15 stories (19 owed) | Ready (parts Blocked: ADR-0001) | 2 |
 | [Period rendering and the render bridge](period-rendering/EPIC.md) | Core | 4 Period rendering | adr-0002-rendering-path.md | Not yet created | Blocked: rests on ADR-0002 (Proposed) | 2 |
 | [Heroes and party](heroes-and-party/EPIC.md) | Core | 7 Heroes and party | heroes-and-party.md | Not yet created | Ready (parts Blocked: ADR-0003) | 2 |
 | [Party movement and the party view](party-movement-and-view/EPIC.md) | Core | 2 Party movement and camera | party-movement-and-camera.md | Not yet created | Ready (parts Blocked: ADR-0001, ADR-0002, ADR-0003) | 2 |
