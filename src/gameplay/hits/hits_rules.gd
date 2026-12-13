@@ -175,19 +175,29 @@ static func harms_side(harms_sides: Array[StringName], side: StringName) -> bool
 ## `second_keys` (a reach's gap; empty for a burst), then the earlier position, so a caller that
 ## lists candidates in bearer order gets ADR-0018's ties by bearer order. No chance. `out` is
 ## cleared first. The ordering part of ADR-0018's `order_reach` and `order_burst`.
+##
+## Story 037: one pass over the candidates in position order, each put into the kept list after
+## every entry it is not strictly nearer than (so an equal one stays behind the earlier), the
+## farthest dropped once `most` are kept. The same order as choosing the nearest again and again,
+## at about one comparison a candidate when most tie (AC-47's busiest frame).
 static func nearest_first(first_keys: PackedFloat32Array, second_keys: PackedFloat32Array, most: int,
 		out: Array[int]) -> void:
 	out.clear()
 	var count: int = first_keys.size()
 	var has_second: bool = second_keys.size() == count
-	while out.size() < mini(most, count):
-		var best: int = -1
-		for at: int in count:
-			if out.has(at):
-				continue
-			if best == -1 or _nearer(first_keys, second_keys, has_second, at, best):
-				best = at
-		out.append(best)
+	var keep: int = mini(most, count)
+	if keep <= 0:
+		return
+	for at: int in count:
+		var kept: int = out.size()
+		if kept == keep and not _nearer(first_keys, second_keys, has_second, at, out[kept - 1]):
+			continue
+		var place: int = kept
+		while place > 0 and _nearer(first_keys, second_keys, has_second, at, out[place - 1]):
+			place -= 1
+		if kept == keep:
+			out.remove_at(kept - 1)
+		out.insert(place, at)
 
 
 ## Rule 13 for a reach (ADR-0018 Decision 5): writes into `out` the first `most` of `ids`, smaller
@@ -285,9 +295,11 @@ static func ward_stat_of(kind_id: StringName) -> StringName:
 ## Immunity is the caller's (story 016). `might` is the striker's final might, 0 for no striker;
 ## `armour` and `ward` the receiver's final stats. Writes each step into `account` and the harm and
 ## rule 26's turned flag into `result`, clearing what it fills first. Returns the harm.
+## `ward_stat`, when given, is `ward_stat_of(kind.id)` made once by the caller (story 037: Hits
+## keeps one per kind, so no text is formatted per hit); left empty, it is made here.
 static func harm(blow: Strike, kind: HarmKind, might: int, quality_value: HitResult.Quality,
 		armour: int, ward: int, tuning: HitsTuning, chance: ChanceSource, account: HitAccount,
-		result: HitResult) -> int:
+		result: HitResult, ward_stat: StringName = &"") -> int:
 	account.harm_low = blow.harm_low
 	account.harm_high = blow.harm_high
 	account.harm_rolled = 0
@@ -321,7 +333,7 @@ static func harm(blow: Strike, kind: HarmKind, might: int, quality_value: HitRes
 	var ward_value: int = 0
 	if not blow.ignores_wards:
 		ward_value = clampi(ward, tuning.ward_min, tuning.ward_max)
-		account.ward_stat = ward_stat_of(kind.id)
+		account.ward_stat = ward_stat if ward_stat != &"" else ward_stat_of(kind.id)
 	account.ward_pct = ward_value
 	var worked: int = clampi(round_half_up(through * (1.0 - ward_value / 100.0)), 1, HitsTuning.HARM_CAP)
 	account.harm_worked = worked

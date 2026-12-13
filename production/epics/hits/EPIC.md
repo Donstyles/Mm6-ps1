@@ -110,7 +110,7 @@ Stories 001 to 012 need no other play module: they run on fakes and pure rules, 
 | 034 | [In the busiest frame Hits asks at most 512 sight rays and 64 shot path tests, and adds no node](story-034-one-busy-frame-is-bounded.md) | Integration | Complete | 3 | ADR-0013, ADR-0010 |
 | 035 | [The busiest frame costs Hits at most 0.5 ms on the reference class (advisory)](story-035-hits-cost-advisory.md) | Integration | In Review | 3 (advisory) | ADR-0013 |
 | 036 | [A tester sorts grey pictures of glancing, solid, telling, turned and immune blows without a mistake](story-036-five-qualities-of-blow-are-told-apart.md) | Visual/Feel | Blocked | 3 | ADR-0006 |
-| 037 | [The busiest frame's per-hit and per-burst work is cut until Hits fits its row](story-037-the-busiest-frame-gets-cheaper.md) | Integration | Ready | 3 | ADR-0013, ADR-0010 |
+| 037 | [The busiest frame's per-hit and per-burst work is cut until Hits fits its row](story-037-the-busiest-frame-gets-cheaper.md) | Integration | Complete | 3 | ADR-0013, ADR-0010 |
 
 ### Notes from story writing (2026-12-13)
 

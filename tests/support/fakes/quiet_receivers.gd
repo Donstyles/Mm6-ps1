@@ -4,6 +4,10 @@
 ## `RecordingReceivers` does from what a test sets, keyed by a whole number in place of
 ## `BearerId.describe()`, and still keeps `harm_calls`, so a test can compare the two doubles'
 ## harm. `calls` stays empty.
+##
+## Story 037: the answering calls Hits makes per body and per hit work the key out in place (the
+## same arithmetic as `key_of`) and read an unset bearer without making a default list, so the
+## double's own cost stays out of Hits' figure (story 035 ruling 2).
 class_name QuietReceivers
 extends RecordingReceivers
 
@@ -17,6 +21,8 @@ var _quiet_sides: Dictionary[int, StringName] = {}
 var _quiet_edges: Dictionary[int, int] = {}
 var _quiet_untouchable: Dictionary[int, bool] = {}
 var _quiet_immune: Dictionary[int, Array] = {}
+## The unset sides by kind (PARTY, HERO, CREATURE), as `RecordingReceivers` answers them.
+var _unset_sides: Array[StringName] = [&"", &"party", &"hostile"]
 
 
 ## The whole-number key of `bearer`: different for every kind, slot and creature number.
@@ -32,7 +38,8 @@ func set_health(bearer: BearerId, health: int) -> void:
 
 ## The health `bearer` has now.
 func health_of(bearer: BearerId) -> int:
-	return _quiet_health.get(key_of(bearer), 0)
+	return _quiet_health.get(bearer.kind * KIND_STRIDE + (bearer.slot + 1) * SLOT_STRIDE
+			+ (bearer.creature + 1) * CREATURE_STRIDE, 0)
 
 
 ## Sets the side `side_of` answers for `bearer`.
@@ -61,34 +68,33 @@ func set_immune(bearer: BearerId, kind_id: StringName) -> void:
 ## The side set for `bearer`; unset, `party` for a hero, `hostile` for a creature (as
 ## `RecordingReceivers`), `&""` for anything else.
 func side_of(bearer: BearerId) -> StringName:
-	var unset: StringName = &""
-	match bearer.kind:
-		BearerId.Kind.HERO:
-			unset = &"party"
-		BearerId.Kind.CREATURE:
-			unset = &"hostile"
-	return _quiet_sides.get(key_of(bearer), unset)
+	return _quiet_sides.get(bearer.kind * KIND_STRIDE + (bearer.slot + 1) * SLOT_STRIDE
+			+ (bearer.creature + 1) * CREATURE_STRIDE, _unset_sides[bearer.kind])
 
 
 ## True while the scripted health is above 0.
 func can_be_harmed(bearer: BearerId) -> bool:
-	return health_of(bearer) > 0
+	return _quiet_health.get(bearer.kind * KIND_STRIDE + (bearer.slot + 1) * SLOT_STRIDE
+			+ (bearer.creature + 1) * CREATURE_STRIDE, 0) > 0
 
 
 ## True when the test marked `bearer` untouchable.
 func is_untouchable(bearer: BearerId) -> bool:
-	return _quiet_untouchable.get(key_of(bearer), false)
+	return _quiet_untouchable.get(bearer.kind * KIND_STRIDE + (bearer.slot + 1) * SLOT_STRIDE
+			+ (bearer.creature + 1) * CREATURE_STRIDE, false)
 
 
 ## True when the test marked `bearer` immune to `kind_id`.
 func is_immune_to_harm(bearer: BearerId, kind_id: StringName) -> bool:
-	var kinds: Array = _quiet_immune.get(key_of(bearer), [])
-	return kinds.has(kind_id)
+	var kinds: Variant = _quiet_immune.get(bearer.kind * KIND_STRIDE + (bearer.slot + 1) * SLOT_STRIDE
+			+ (bearer.creature + 1) * CREATURE_STRIDE)
+	return kinds != null and (kinds as Array).has(kind_id)
 
 
 ## The Fortune edge set for `bearer`, 0 when unset.
 func fortune_edge(bearer: BearerId) -> int:
-	return _quiet_edges.get(key_of(bearer), 0)
+	return _quiet_edges.get(bearer.kind * KIND_STRIDE + (bearer.slot + 1) * SLOT_STRIDE
+			+ (bearer.creature + 1) * CREATURE_STRIDE, 0)
 
 
 ## Keeps the call in `harm_calls`, lowers the scripted health by what it can take, and answers
@@ -96,7 +102,8 @@ func fortune_edge(bearer: BearerId) -> int:
 func take_harm(bearer: BearerId, amount: int, reason: StringName, out: HarmTaken) -> void:
 	harm_calls.append([bearer, amount, reason])
 	out.clear()
-	var key: int = key_of(bearer)
+	var key: int = bearer.kind * KIND_STRIDE + (bearer.slot + 1) * SLOT_STRIDE \
+			+ (bearer.creature + 1) * CREATURE_STRIDE
 	var before: int = _quiet_health.get(key, 0)
 	var taken: int = clampi(amount, 0, before)
 	_quiet_health[key] = before - taken

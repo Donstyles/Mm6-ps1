@@ -27,7 +27,10 @@
 ## the frame's went-down list holds every bearer (ADR-0018 Decision 4), so a receiver that went down
 ## earlier in the frame is touched for 0 by its later strikes (rule 27, ruling R72), and a striker
 ## down since an earlier frame is refused while one put down earlier in this frame still strikes
-## (Decision 5, ruling R26).
+## (Decision 5, ruling R26). Story 037 (AC-47's busiest frame, ADR-0013 Decision 8 (a)): the
+## per-hit and per-strike work is cut with no rule changed: each kind's ward stat name made once,
+## the hit lists kept and reused, the frame's went-down list and the world time read once a strike,
+## no rest looked up for a blow with no jolt, and the party's id made once.
 class_name Hits
 extends StrikeSink
 
@@ -86,6 +89,9 @@ const NEAR_PAD: float = 0.001
 const ODDS_ALL: float = 1.0
 
 var _kinds: Dictionary[StringName, HarmKind] = {}
+## Rule 18's ward stat of each kind, `HitsRules.ward_stat_of(id)`, made once at construction so no
+## text is formatted per hit (story 037).
+var _ward_stats: Dictionary[StringName, StringName] = {}
 var _tuning: HitsTuning
 ## Heroes and party's `PartyStats` once that base exists; read only through `_stat`.
 var _stats: RefCounted
@@ -121,6 +127,11 @@ var _standing: Array[int] = []
 var _covering: Array[int] = []
 var _struck: Array[int] = []
 var _taken: HarmTaken = HarmTaken.new()
+# Story 037 (ADR-0013 Decision 8 (a)): one strike's worked-out hits and accounts, cleared at the
+# start of each `_resolve_touched` and copied into the report and the answer, so no list is made
+# per strike. Never handed out.
+var _results: Array[HitResult] = []
+var _hit_accounts: Array[HitAccount] = []
 # Reused by a reach's gather (formula 1): the bodies near, the candidates that pass and their keys.
 var _near: Array[BearerId] = []
 var _reach_ids: Array[BearerId] = []
@@ -156,6 +167,7 @@ func _init(kinds: Array[HarmKind], tuning: HitsTuning, stats: RefCounted, receiv
 		deferrer: Deferrer, logger: Log) -> void:
 	for kind: HarmKind in kinds:
 		_kinds[kind.id] = kind
+		_ward_stats[kind.id] = HitsRules.ward_stat_of(kind.id)
 	_tuning = tuning
 	_stats = stats
 	_receivers = receivers
@@ -565,20 +577,27 @@ func _resolve_touched(blow: Strike) -> void:
 	if not _actors_bound and _needs_actors(blow, _touched):
 		_refuse(blow, FAULT_ACTORS_NOT_BOUND)
 		return
-	var results: Array[HitResult] = []
-	var hit_accounts: Array[HitAccount] = []
+	var results: Array[HitResult] = _results
+	var hit_accounts: Array[HitAccount] = _hit_accounts
+	results.clear()
+	hit_accounts.clear()
+	# Rule 27 (ruling R72): one put down earlier in this frame is touched for 0. The frame's list
+	# does not change while the hits are worked out, so whether it holds anyone is read once.
+	var downs_this_frame: bool = _store.went_down_frame == _clocks.frame_index() \
+			and not _store.went_down.is_empty()
 	for receiver: BearerId in _touched:
 		if receiver.kind == BearerId.Kind.PARTY:
 			_work_out_party(blow, results, hit_accounts)
 		else:
-			# Rule 27 (ruling R72): one put down earlier in this frame is touched for 0. The list is
-			# read first, so a receiver not in it costs no extra question.
-			var for_nothing: bool = _down_this_frame(receiver) and not _receivers.can_be_harmed(receiver)
+			# The list is read first, so a receiver not in it costs no extra question.
+			var for_nothing: bool = downs_this_frame and _has(_store.went_down, receiver) \
+					and not _receivers.can_be_harmed(receiver)
 			_work_out(blow, receiver, 0.0, results, hit_accounts, for_nothing)
 	_touched.clear()
 	_party_pushed = false
+	var now: float = _clocks.world_time()
 	for at: int in results.size():
-		_apply(blow, results[at], hit_accounts[at])
+		_apply(blow, results[at], hit_accounts[at], now)
 	_note_downs(results)
 	for account: HitAccount in hit_accounts:
 		_keep(account)
@@ -676,7 +695,8 @@ func _gather_burst(blow: Strike, out: Array[BearerId]) -> void:
 		if not sight_clear:
 			sight_clear = not _world.ray(blow.centre, feet + Vector3.UP * height * 0.5,
 					WorldQuery.MASK_WORLD, _sight)
-		if not HitsRules.burst_touches(distance, blow.burst_radius, sight_clear):
+		# Formula 9's distance passed above; with it, `burst_touches` is the sight alone.
+		if not sight_clear:
 			continue
 		_burst_ids.append(id)
 		_burst_distances.append(distance)
@@ -711,11 +731,12 @@ func _side_harmed(blow: Strike, receiver: BearerId) -> bool:
 
 # Rule 3 and rule 4: the body a striker strikes from, which its strike never touches. A hero
 # strikes from the party's body; null for the world.
-static func _own_body(striker: BearerId) -> BearerId:
+# The party's id is the one made at construction (`_party_id`), not a new one per strike.
+func _own_body(striker: BearerId) -> BearerId:
 	if striker == null:
 		return null
 	if striker.kind == BearerId.Kind.HERO:
-		return BearerId.party()
+		return _party_id
 	return striker
 
 
@@ -787,8 +808,10 @@ func _work_out(blow: Strike, receiver: BearerId, odds: float, results: Array[Hit
 	if blow.uses_might:
 		might = _loosed.might if _loosed != null else _stat(blow.striker, STAT_MIGHT)
 	var armour: int = _stat(receiver, STAT_ARMOUR)
-	var ward: int = 0 if blow.ignores_wards else _stat(receiver, HitsRules.ward_stat_of(kind.id))
-	HitsRules.harm(blow, kind, might, result.quality, armour, ward, _tuning, _chance, account, result)
+	var ward_stat: StringName = _ward_stats[kind.id]
+	var ward: int = 0 if blow.ignores_wards else _stat(receiver, ward_stat)
+	HitsRules.harm(blow, kind, might, result.quality, armour, ward, _tuning, _chance, account, result,
+			ward_stat)
 	account.jolt_worked = HitsRules.jolt_now(blow.jolt, HitsRules.quality_mult(result.quality, _tuning))
 	account.footing = _stat(receiver, STAT_FOOTING)
 	results.append(result)
@@ -833,19 +856,23 @@ func _is_open(receiver: BearerId) -> bool:
 # R97 point 9) nor for one hit for nothing, quality NONE (immune, rule 18; touched for 0, rule 27),
 # and `staggered` in its own burst right after this hit's harm (ADR-0006 Decision
 # 11). The rest is measured on the world clock from the receiver's last stagger, kept in the store
-# (story 017), so time the world was Stopped never counts toward `stagger_rest`.
-func _apply(blow: Strike, result: HitResult, account: HitAccount) -> void:
+# (story 017), so time the world was Stopped never counts toward `stagger_rest`. `now` is the world
+# time, read once per strike (story 037). A blow with no jolt never staggers (formula 6), so its
+# receiver's rest is not looked up.
+func _apply(blow: Strike, result: HitResult, account: HitAccount, now: float) -> void:
 	if result.harm_worked > 0:
 		_receivers.take_harm(result.receiver, result.harm_worked, blow.reason, _taken)
 		result.harm_taken = _taken.taken
 		result.went_down = _taken.went_down
 	account.harm_taken = result.harm_taken
 	var lands_for_nothing: bool = result.quality == HitResult.Quality.NONE
-	var key: Vector3i = _stagger_key(result.receiver)
-	var now: float = _clocks.world_time()
-	result.staggered = not result.went_down and not lands_for_nothing and HitsRules.staggers(blow.jolt,
-			HitsRules.quality_mult(result.quality, _tuning), account.footing,
-			_store.last_staggered.get(key, HitsRules.NEVER_STAGGERED), now, _tuning)
+	var key: Vector3i = Vector3i.ZERO
+	result.staggered = false
+	if not result.went_down and not lands_for_nothing and blow.jolt > 0:
+		key = _stagger_key(result.receiver)
+		result.staggered = HitsRules.staggers(blow.jolt,
+				HitsRules.quality_mult(result.quality, _tuning), account.footing,
+				_store.last_staggered.get(key, HitsRules.NEVER_STAGGERED), now, _tuning)
 	account.staggered = result.staggered
 	if result.staggered:
 		_store.last_staggered[key] = now
@@ -867,7 +894,7 @@ func _push(blow: Strike, result: HitResult, account: HitAccount) -> void:
 		return
 	var body: BearerId = result.receiver
 	if body.kind == BearerId.Kind.HERO:
-		body = BearerId.party()
+		body = _party_id
 	var direction: Vector3 = _push_direction(blow, body)
 	if direction == Vector3.ZERO:
 		return
