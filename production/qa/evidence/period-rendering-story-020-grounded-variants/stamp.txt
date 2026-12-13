@@ -1,0 +1,20 @@
+Story 020 stills. Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-13T18:42:40.
+l3_torch_off / l3_torch_on (960 by 540, as drawn): the light spike's scene l3 drawn with the production shaders on its clear colour (0.05, 0.05, 0.06): a paved floor (spatial_env_baked), a wall where paving runs into dressed stone (spatial_env_blend), a standing cut-out card (spatial_env_cutout, left) and a leaf spray turned to the eye (spatial_env_sprite, right), all on the spike's dark bake in a dark room's haze; the torch at the eye (energy 1.5, range 8, (1, 0.86, 0.68)) off, then on.
+l3_forced_unshaded: the same, torch off, every shader forced unshaded (the plain picture the grounded ones must equal).
+l3_torch_on_spray_wound_back: the torch on with the spray wound back to the eye: it stays dark (the check catches it).
+shadow_open / shadow_cast (enlarged 2 times, nearest): s 1 ground with no haze on near black (0.04, 0.05, 0.05): grey ground, blended ground to the right, the cut-out card and the spray; then an unseen slab 4 m up casting the sun's shadow over all but the far right (shadow_keep (0.3, 0.32, 0.36)).
+mover_open / mover_with_holes_casting / mover_without_holes_casting (enlarged 2 times): straight down on s 1 grey ground; an unseen 4 m cut-out mover 0.5 m up casts, first with every other 1 m block a hole, then with none.
+
+The run's figures:
+torch on l3, blend wall, paving side at pixel (269, 187): off 22.0, on 46.3, adds 24.3 in 255 (the record: +24.3, within 2)
+torch on l3, blend wall, stone side at pixel (642, 188): off 38.7, on 65.1, adds 26.5 in 255 (the record: +26.4, within 2)
+torch on l3, cut-out card at pixel (281, 281): off 25.3, on 50.1, adds 24.8 in 255 (the record: +24.8, within 2)
+torch on l3, leaf spray at pixel (655, 274): off 23.3, on 59.3, adds 35.9 in 255 (the record: +36.0, within 2)
+l3 torch off against the same shaders forced unshaded: mean 0.0000, worst 0 in 255 at (0, 0)
+the spray wound with its back face to the eye: the torch adds 0.0 in 255 (the line is 36.0 within 2): caught, it fails the line
+shadow scene, no caster (s 1, the sun on), against the same shaders forced unshaded: mean 0.0000, worst 0 in 255
+full shadow, the cut-out card: keeps 0.538 of its red display (the record: 0.547 within 0.02) over 5487 pixels; worst 0.7 in 255 from the keep line at (232, 133), blue open 60, shaded 35, line 34.3
+full shadow, the ground seen through the card's holes: keeps 0.559 of its red display (the record: 0.562 within 0.02) over 2651 pixels; worst 0.4 in 255 from the keep line at (219, 133), red open 127, shaded 71, line 71.4
+full shadow, the leaf spray: keeps 0.538 of its red display over 3421 pixels; worst 0.7 in 255 from the keep line at (455, 144), blue open 60, shaded 35, line 34.3
+full shadow, the blended ground: keeps 0.557 of its red display over 9921 pixels; worst 0.9 in 255 from the keep line at (531, 232), blue open 101, shaded 62, line 61.1
+a cut-out mover 0.5 m up: under its holes' middles the ground darkens by at most 0 in 255 (at (0, 0)); under its solid blocks it keeps 0.559 of its red display (worst 0.4 from the keep line); the same mover with no holes leaves the holes' ground at 0.559 (worst 0.4 from the line)

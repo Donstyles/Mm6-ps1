@@ -88,3 +88,4 @@ Plain surfaces are `unshaded`: what changes on them is only what shows through o
 
 - **Story 018, ruling 4:** every shader that includes `env_ground_light.gdshaderinc` writes `v_patch` and `v_skirt` (`tests/integration/render/render_ground_light_varyings_test.gd`).
 - **Story 019, ruling 2:** if this story edits `env_ground_light.gdshaderinc`, copy both planted fixtures again (`tests/fixtures/render/env_ground_light_patch_twice.gdshaderinc` and `env_ground_light_patch_without_one_minus_s.gdshaderinc`) and plant their faults again. The drift check in `tests/picture/render_shadow_tone_bound_picture.gd` names the first line that differs.
+- **Story 020, ruling 6:** the sun flecks (the look test's `env_dapple`, read from vertex colour alpha) are built here for every grounded shader at once, `spatial_env_baked`, `spatial_env_blend`, `spatial_env_cutout` and `spatial_env_sprite` included, with a picture check that the flecks never lift a shadow past its keep.
