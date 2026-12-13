@@ -1059,3 +1059,16 @@ loop, which takes a second draw with odds of (2^32 mod n) / 2^32 (under 1 in 700
 6); accepted as it stands, and named here so no test claims more.
 Test: `tests/unit/chance/chance_seeded_chance_test.gd`
 `test_next_int_with_lo_equal_to_hi_still_moves_the_stream_by_one_draw`.
+
+## Amendment 2026-12-14: Stage 10 hands the light pool
+
+Follows ADR-0002's amendment of 2026-12-14 (`LightPool`'s interface), ruled by the technical
+director. Decision 9 changes in two lines:
+- Stage 10 (b): `render_bridge.setup(render_knobs, keeper as PartyViewSource, view_knobs,
+  loaded_place.render_view(), WorldDisplay's SubViewport and TextureRect, fx_lights_max, logger)`.
+  `fx_lights_max` is read from Combat presentation's knobs; App hands 0 (the party's light only)
+  until that record exists. The bridge makes the one `LightPool` and adds its `Lights` node under
+  `WorldViewport`.
+- Stage 10 (d): `render_bridge.light_pool()` is handed to Combat presentation and to the party
+  light's owner (system 11, Spells and schools, or the Milestone 2 torch story until it is built),
+  and to nobody else.

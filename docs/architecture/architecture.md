@@ -510,6 +510,9 @@ App (Node, app.gd)                    composition root; the only node of app.tsc
  +- WorldDisplay (CanvasLayer 0)      the world SubViewport, sized by code, drawn by a
  |   |                                TextureRect with a linear filter (ADR-0002); stage 9
  |   +- WorldViewport (SubViewport)
+ |       +- Lights (Node3D)         LightPool's 8 shadowless omni lights, made once by the
+ |       |                        render bridge at stage 10 (b); light 0 is the party's
+ |       |                        (ADR-0002 amendment 2026-12-14)
  |       +- PlaceRoot (WorldStructure, Node3D)
  |           +- Place (Node3D)        one at a time; none at Title or before the first load
  |           |   +- Sun, Cells (cell scenes, meshes only), Parts (one picture per part)
