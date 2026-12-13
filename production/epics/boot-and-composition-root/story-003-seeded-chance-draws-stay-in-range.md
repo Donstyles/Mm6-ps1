@@ -1,7 +1,7 @@
 # Story 003: SeededChance draws stay in range and master seeds are built from two words
 
 > **Epic**: Boot, state and the composition root
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: S
@@ -36,7 +36,7 @@ Every random number in the game comes from a `ChanceSource` handed to its user. 
 
 *From ADR-0005 Validation Criteria item 4:*
 
-- [ ] **GIVEN** a `SeededChance` refilled with 12345, **WHEN** it is drawn from, **THEN** `next_float()` over 1,000,000 draws stays in [0, 1), `next_int(1, 3)` returns both 1 and 3 among its draws; and `ChanceStreams.master_seed_from(0xFFFFFFFF, 0xFFFFFFFF)` is 2^53 - 1, `master_seed_from(0x100000, 0)` is 2^52 and `master_seed_from(0, 0)` is 0.
+- [x] **GIVEN** a `SeededChance` refilled with 12345, **WHEN** it is drawn from, **THEN** `next_float()` over 1,000,000 draws stays in [0, 1), `next_int(1, 3)` returns both 1 and 3 among its draws; and `ChanceStreams.master_seed_from(0xFFFFFFFF, 0xFFFFFFFF)` is 2^53 - 1, `master_seed_from(0x100000, 0)` is 2^52 and `master_seed_from(0, 0)` is 0.
 
 ---
 
@@ -80,7 +80,7 @@ Every random number in the game comes from a `ChanceSource` handed to its user. 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/chance/chance_seeded_chance_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -88,3 +88,11 @@ Every random number in the game comes from a `ChanceSource` handed to its user. 
 
 - Depends on: `production/epics/boot-and-composition-root/story-001-log-records-levels-and-counts-faults.md`
 - Unlocks: `production/epics/boot-and-composition-root/story-004-chance-streams-cache-and-reseed.md`, `production/epics/boot-and-composition-root/story-006-narrow-bases-are-abstract-and-stateless.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `SeededChance` has a private `_logger`; `ChanceStreams` with only `master_seed_from` was created here, and story 004 filled it in.
+- `FixedChance` has `floats` and `ints` arrays; it repeats the last value when they run out, and returns 0.0 / `lo` when empty.
+- The test needs the global class cache: run `godot --headless --path . --import --quit` after adding a `class_name` file (CI already does).

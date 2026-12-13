@@ -1,7 +1,7 @@
 # Story 004: ChanceStreams cache by name, reseed in place and refuse bad seeds
 
 > **Epic**: Boot, state and the composition root
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
@@ -37,7 +37,7 @@
 
 *From ADR-0005 Validation Criteria item 2:*
 
-- [ ] **GIVEN** a `ChanceStreams` over a `Log` with a `RecordingLogSink`, **WHEN** streams are asked for and reseeded, **THEN** the same name returns the same instance; a play stream drawn before `reseed` logs one fault; `reseed(7)` twice gives the same `hits` sequence; a presentation stream drawn before and after `reseed(7)` is unchanged by it; `reseed(-1)` and `reseed(2^53)` each log a fault and change nothing; a name asked for as both kinds logs a fault; and a reference to a stream taken before `reseed` is the stream that `reseed` refilled.
+- [x] **GIVEN** a `ChanceStreams` over a `Log` with a `RecordingLogSink`, **WHEN** streams are asked for and reseeded, **THEN** the same name returns the same instance; a play stream drawn before `reseed` logs one fault; `reseed(7)` twice gives the same `hits` sequence; a presentation stream drawn before and after `reseed(7)` is unchanged by it; `reseed(-1)` and `reseed(2^53)` each log a fault and change nothing; a name asked for as both kinds logs a fault; and a reference to a stream taken before `reseed` is the stream that `reseed` refilled.
 
 ---
 
@@ -79,7 +79,7 @@
 **Story Type**: Logic
 **Required evidence**: `tests/unit/chance/chance_streams_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -87,3 +87,9 @@
 
 - Depends on: `production/epics/boot-and-composition-root/story-002-stable-hash-gives-published-values.md`, `production/epics/boot-and-composition-root/story-003-seeded-chance-draws-stay-in-range.md`
 - Unlocks: `production/epics/boot-and-composition-root/story-005-streams-do-not-disturb-each-other.md`, `production/epics/boot-and-composition-root/story-009-boot-stage-1-builds-the-core.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- Streams are kept in two typed dictionaries (play, presentation). A wrongly-kinded ask logs one fault and returns the existing stream, as the ADR says.

@@ -1,7 +1,7 @@
 # Story 001: Log records each level in order and counts faults
 
 > **Epic**: Boot, state and the composition root
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: S
@@ -38,7 +38,7 @@ Every module in the game takes a `Log` as `logger` in its constructor, and every
 
 *From ADR-0005 Validation Criteria item 5 (the epic's GDD has no criterion for the log):*
 
-- [ ] **GIVEN** a `Log` built over a `RecordingLogSink`, **WHEN** it is sent `info`, `warn` and `fault` calls in a known order, **THEN** the sink holds each entry with its level (`Log.Level` INFO, WARN, FAULT), tag and text in that order, `fault_count()` equals the number of `fault` calls, and a `NullLog` given the same calls records nothing.
+- [x] **GIVEN** a `Log` built over a `RecordingLogSink`, **WHEN** it is sent `info`, `warn` and `fault` calls in a known order, **THEN** the sink holds each entry with its level (`Log.Level` INFO, WARN, FAULT), tag and text in that order, `fault_count()` equals the number of `fault` calls, and a `NullLog` given the same calls records nothing.
 
 ---
 
@@ -87,7 +87,7 @@ Every module in the game takes a `Log` as `logger` in its constructor, and every
 **Story Type**: Logic
 **Required evidence**: `tests/unit/log/log_levels_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -95,3 +95,11 @@ Every module in the game takes a `Log` as `logger` in its constructor, and every
 
 - Depends on: None
 - Unlocks: `production/epics/boot-and-composition-root/story-003-seeded-chance-draws-stay-in-range.md`, `production/epics/boot-and-composition-root/story-006-narrow-bases-are-abstract-and-stateless.md`, `production/epics/boot-and-composition-root/story-008-app-main-scene-keeps-prefilled-fields.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `NullLog` also overrides `fault` to do nothing: ADR-0005 says it "discards everything", and a counting base `Log` would otherwise give `fault_count()` 3 for 3 discarded faults. Its `_init()` still calls `super` with a private discarding sink.
+- `ConsoleLogSink` sends a FAULT to `push_error` and the rest to `print`.
+- Entries in `RecordingLogSink.entries` are `[level, tag, text]` arrays.

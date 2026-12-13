@@ -1,7 +1,7 @@
 # Story 002: StableHash gives the published FNV-1a 64 values
 
 > **Epic**: Boot, state and the composition root
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: S
@@ -36,7 +36,7 @@ Every chance stream's seed is derived from the master seed and the stream's name
 
 *From ADR-0005 Validation Criteria item 1:*
 
-- [ ] **GIVEN** `StableHash`, **WHEN** `fnv1a64` hashes the UTF-8 bytes of `""`, `"a"` and `"foobar"`, **THEN** it returns 0xcbf29ce484222325, 0xaf63dc4c8601ec8c and 0x85944171f73967e8 as signed `int`s; and `stream_seed` gives different results for seeds 2^53 - 1 and 2^53 - 2 with the same name, and for names `hits` and `hits2` with the same seed.
+- [x] **GIVEN** `StableHash`, **WHEN** `fnv1a64` hashes the UTF-8 bytes of `""`, `"a"` and `"foobar"`, **THEN** it returns 0xcbf29ce484222325, 0xaf63dc4c8601ec8c and 0x85944171f73967e8 as signed `int`s; and `stream_seed` gives different results for seeds 2^53 - 1 and 2^53 - 2 with the same name, and for names `hits` and `hits2` with the same seed.
 
 ---
 
@@ -76,7 +76,7 @@ Every chance stream's seed is derived from the master seed and the stream's name
 **Story Type**: Logic
 **Required evidence**: `tests/unit/chance/chance_stable_hash_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -84,3 +84,9 @@ Every chance stream's seed is derived from the master seed and the stream's name
 
 - Depends on: None
 - Unlocks: `production/epics/boot-and-composition-root/story-004-chance-streams-cache-and-reseed.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- The three published values are written as signed decimals in the test: a hex literal above 2^63 saturates to INT_MAX in GDScript and does not read as two's complement. `StableHash` uses the signed offset basis -3750763034362895579 for the same reason.

@@ -1,7 +1,7 @@
 # Story 005: A stream's draws are not disturbed by another stream's draws
 
 > **Epic**: Boot, state and the composition root
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: S
@@ -36,7 +36,7 @@ The reason the game has named streams at all is that a draw for a sound or an ef
 
 *From ADR-0005 Validation Criteria item 3:*
 
-- [ ] **GIVEN** a `ChanceStreams` reseeded with a fixed master seed, with a `hits` play stream and an `fx` presentation stream, **WHEN** 10 draws are taken from `hits` with draws from `fx` taken between them, **THEN** the 10 `hits` draws equal the 10 draws taken from `hits` after the same reseed with no `fx` draws between.
+- [x] **GIVEN** a `ChanceStreams` reseeded with a fixed master seed, with a `hits` play stream and an `fx` presentation stream, **WHEN** 10 draws are taken from `hits` with draws from `fx` taken between them, **THEN** the 10 `hits` draws equal the 10 draws taken from `hits` after the same reseed with no `fx` draws between.
 
 ---
 
@@ -74,7 +74,7 @@ The reason the game has named streams at all is that a draw for a sound or an ef
 **Story Type**: Logic
 **Required evidence**: `tests/unit/chance/chance_stream_independence_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -82,3 +82,9 @@ The reason the game has named streams at all is that a draw for a sound or an ef
 
 - Depends on: `production/epics/boot-and-composition-root/story-004-chance-streams-cache-and-reseed.md`
 - Unlocks: None
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- Watched fail: with a generator shared by every stream (a temporary `static var`), both tests failed; restored.

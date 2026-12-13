@@ -1,7 +1,7 @@
 # Story 006: Every narrow base is abstract, stateless and takes no _init parameters
 
 > **Epic**: Boot, state and the composition root
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: S
@@ -36,7 +36,7 @@ Everything a test fakes is held as a narrow `@abstract` base. Two traps make the
 
 *From ADR-0005 Validation Criteria item 7:*
 
-- [ ] **GIVEN** the list of narrow bases this epic declares (`LogSink`, `ChanceSource`), **WHEN** each base's script is inspected, **THEN** its `is_abstract()` is true, it declares no `_init` with parameters, and it declares no `var`.
+- [x] **GIVEN** the list of narrow bases this epic declares (`LogSink`, `ChanceSource`), **WHEN** each base's script is inspected, **THEN** its `is_abstract()` is true, it declares no `_init` with parameters, and it declares no `var`.
 
 ---
 
@@ -74,7 +74,7 @@ Everything a test fakes is held as a narrow `@abstract` base. Two traps make the
 **Story Type**: Logic
 **Required evidence**: `tests/unit/app/app_narrow_bases_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -82,3 +82,10 @@ Everything a test fakes is held as a narrow `@abstract` base. Two traps make the
 
 - Depends on: `production/epics/boot-and-composition-root/story-001-log-records-levels-and-counts-faults.md`, `production/epics/boot-and-composition-root/story-003-seeded-chance-draws-stay-in-range.md`
 - Unlocks: None
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- Bases are reached through a witness instance of a fake that extends each (`RecordingLogSink`, `FixedChance`) and `get_base_script()`, never `load`. `_declared_vars` filters `PROPERTY_USAGE_SCRIPT_VARIABLE`.
+- Two self-tests prove the checks can fail (a concrete class with a var and an `_init` parameter). Watched fail: a base given a `var` and an `_init(x)` failed three tests; restored.
