@@ -8,7 +8,7 @@
 > **Unblocked 2026-12-13**: ADR-0002 Accepted
 > **Engine Risk**: HIGH
 > **Manifest Version**: 2026-12-13.2
-> **Stories**: 31 stories written (28 Ready, 3 Blocked on ADR-0001); see Stories below
+> **Stories**: 36 stories written (31, plus 032 to 036 for ADR-0020 added 2026-12-14); see Stories below
 
 ## Overview
 
@@ -25,6 +25,7 @@ It is listed now so the gap is visible: Milestone 2's walk, Milestone 3's fight 
 | ADR-0002: The rendering path | Compatibility; shaders in display values through `to_screen()`; one shadowed sun a place and at most eight shadowless omni lights held to rooms by light layers; only movers cast; the shaders' own haze; a 540-line world picture smoothed up; `RenderBridge` the one writer of camera, sun, lights and shader globals | HIGH |
 | ADR-0017: The party view | Movement owns the view's values (eye, shown and drawn poses, `ViewLease`); the render bridge alone writes the one `Camera3D`, once a frame in `f6_present` | HIGH |
 | ADR-0013: Performance budgets and the reference machine | A 2019 integrated-graphics laptop class at 60 fps and 540 lines; per-system times are proposals until the benchmark runs, counts block now; `FrameTimer` is the one machine clock | HIGH |
+| ADR-0020: Layered places, visibility and activity | `PieceCuller` in `f6_present` (place pipeline story 022); `LightPool` leaves hidden lights unlit; a far picture with its own `World3D` and camera, the sky moved into it; the far shader on the held place's haze; compression steps checked by the picture test (stories 032 to 036) | HIGH |
 
 ADR-0002, the record this module rests on, was accepted on 2026-12-13 and now governs it.
 
@@ -56,7 +57,7 @@ Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13.2
 
 ### Owed when ADR-0001 (and for figures, ADR-0014) is accepted
 
-ADR-0002's validation items that need a real baked place, a real figure or the first build. Each is an ADR-0002 check; write them with `/create-stories period-rendering` (it numbers on from 032) once the record they wait on is accepted.
+ADR-0002's validation items that need a real baked place, a real figure or the first build. Each is an ADR-0002 check; write them with `/create-stories period-rendering` (it numbers on from 037; 032 to 036 are ADR-0020's) once the record they wait on is accepted.
 
 | Planned story | Validation | Waits on |
 |---|---|---|
@@ -113,8 +114,13 @@ Build order is the numbering; each story depends only on earlier ones, and cross
 | 029 | [On `place_loaded` the bridge records only, and that frame's `present` sets the sun, shadow, `shadow_keep`, haze and clear colour from the manifest](story-029-place-loaded-points-the-sun.md) | Integration | Ready | 2 | ADR-0002, ADR-0008, ADR-0006, ADR-0017, ADR-0001 |
 | 030 | [Each light's mask holds its room and every room joined by an opening within its reach](story-030-light-masks-by-room.md) | Integration | Ready | 2 | ADR-0002, ADR-0008, ADR-0001 |
 | 031 | [`haze_colour_at()` gives the floor's haze colour by the bake's own formula, within 2 in 255 beside a door](story-031-haze-colour-at.md) | Logic | Ready | 2 | ADR-0002, ADR-0001 |
+| 032 | [`LightPool` leaves a play light unlit for the frame when its piece is hidden and its reach touches no drawn piece, and its handle stays valid](story-032-light-pool-leaves-hidden-lights-unlit.md) | Integration | Ready | 2 | ADR-0020 (D3), ADR-0002 |
+| 033 | [A far picture, a child of `WorldViewport` with its own `World3D`, holds the sky and the far forms, the world's sky mesh shows it at `SCREEN_UV`, and it stops updating when no far form and no open-air piece is in the row](story-033-far-picture-viewport.md) | Integration | Ready | 2 | ADR-0020 (D3, D4), ADR-0002 |
+| 034 | [The far camera is written in the same `_write_camera` call as the world camera, with its pose and `fov`, and the world camera's far follows the held place's `view_far`](story-034-far-camera-and-view-far.md) | Integration | Ready | 2 | ADR-0020 (D4), ADR-0017 |
+| 035 | [Far forms take the held place's haze by true distance, paler at each layer and never past 92 percent, and the composed frame passes the art director's value checks](story-035-far-shader-one-air.md) | Visual/Feel | Ready | 2 | ADR-0020 (D4, conditions 4 and 5), ADR-0002 |
+| 036 | [A compression step passes only when each compressed texture's mean stays within 1 percent a channel of its lossless self and no block edge shows at the near read](story-036-compression-steps-pass-the-picture-test.md) | Visual/Feel | Ready | 2 | ADR-0020 (D10), ADR-0002 |
 
-31 stories: 7 Logic, 11 Integration, 1 UI, 12 Visual/Feel; 3 Blocked (029 and 030 Integration, 031 Logic), 28 Ready (027 advisory).
+36 stories: 7 Logic, 14 Integration, 1 UI, 14 Visual/Feel; 3 Blocked (029 and 030 Integration, 031 Logic), 33 Ready (027 advisory). Stories 032 to 036 (added 2026-12-14) carry ADR-0020's rendering work and depend on place pipeline stories 022, 071, 072, 074 and 076; `PieceCuller` itself is place pipeline story 022, code in `src/render/`, signed by this epic's lead.
 
 ### Notes from story writing (2026-12-13)
 

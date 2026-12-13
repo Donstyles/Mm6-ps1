@@ -4,10 +4,10 @@
 > **GDD**: docs/architecture/adr-0001-how-places-are-made.md (the pipeline has no GDD; ADR-0001 stands in, with the owner's goals of 2026-12-14 below)
 > **Architecture Module**: `tools/place/` (builder, layout nodes, bake steps, kit, generators), `tools/bake_place.gd`, `tools/bake_all.gd`, `tools/places/<place>/place.gd`, `assets/places/<place>/`, `src/world/place_data/` (`PlaceManifest` and its records), `src/render/haze_fade.gd`, `src/world/room_at.gd`, `src/gameplay/mechanisms/` (a puzzle stand-in only)
 > **Milestone**: 2 (The walk) for the spine, terrain, architecture and long-sight stories; 4 (the first loop: a lift, a far-side gate, shortcuts) for moving parts, puzzles and the generators
-> **Status**: Ready (stories 021 and 022 Blocked on the technical director's record on rooms, visibility and activity; story 055 Blocked: ADR-0003)
+> **Status**: Ready (stories 021 and 022 unblocked 2026-12-14: ADR-0020 Accepted; story 055 Blocked: ADR-0003)
 > **Engine Risk**: HIGH
 > **Manifest Version**: 2026-12-13.2
-> **Stories**: 67 stories (see Stories below)
+> **Stories**: 78 stories (67, plus 068 to 078 for ADR-0020; see Stories below)
 
 ## Overview
 
@@ -40,6 +40,7 @@ Those games and pictures set mood, scale and fidelity only. **Every place is ori
 | ADR-0007: Data, configuration and text | Every knob is JSON under `assets/data/`, read at Boot against schemas | LOW |
 | ADR-0004: Frame order, modes and clocks | Parts move in `w4_bodies`; the world clock stops with the world (story 054) | HIGH |
 | ADR-0003: What a save can identify | Proposed; story 055 only | HIGH |
+| ADR-0020: Layered places, visibility and activity | Pieces (a room's share of a cell); a sampled visibility table and a route graph per size class baked into the manifest; `PieceCuller` hides what the eye piece's row rules out; other places shown as far forms in a far picture; `view_far` per place; the counts of Decision 8 and the 192 MiB texture budget checked at the bake (stories 021, 022, 068 to 078) | HIGH |
 
 ## GDD Requirements
 
@@ -58,7 +59,7 @@ The owner's goals above are not GDD requirements and have no TR id. System 14 (S
 
 ## Blocked Parts
 
-- **Rooms, visibility and drawing** (stories 021, 022): rest on a technical director record on rooms, visibility tables and the creature activity rule, which is being written (the coordinator is asking whether ADR-0001, ADR-0008, ADR-0013 and the think ring already decide it; they do not decide a visibility table, and ADR-0002 Decision 12 has the world camera draw every room layer). Re-read both stories against that record.
+- **Rooms, visibility and drawing** (stories 021, 022): unblocked 2026-12-14. ADR-0020 is that record; both stories were rewritten against its Decisions 1 to 3, and its remaining place-pipeline work is stories 068 to 078.
 - **A puzzle's saved state** (story 055): ADR-0003 is Proposed.
 - Nothing here rests on ADR-0014 (figures). A shrine's figure is the Figures epic's.
 
@@ -96,8 +97,10 @@ The stories are in dependency order: each depends only on earlier ones. They are
 | # | Story | Type | Status | Milestone | ADR |
 |---|-------|------|--------|-----------|-----|
 | 020 | [A place script stacks layers and joins them by stairs, shafts, lifts, drops, ladders and far-side shortcuts, and the bake reports the route graph, loops and one-way joins](story-020-layers-folds-and-joins.md) | Logic | Ready | 2 | ADR-0001, ADR-0010 |
-| 021 | [The bake computes, once, which rooms and open-air sectors can be seen from which, conservatively, and writes the table into the manifest](story-021-room-visibility-table.md) | Logic | Blocked | 2 | ADR-0001, ADR-0002 |
-| 022 | [Geometry, creatures, lights and effects in cells not visible from the eye's cell are not drawn, and a crowd one floor down costs nothing to draw](story-022-drawing-follows-the-table.md) | Integration | Blocked | 2 | ADR-0001, ADR-0002, ADR-0013 |
+| 021 | [The bake writes, for every piece, the pieces and far forms seen from anywhere in it, by rays from the walkable eye samples, and reuses the table while its hash is unchanged](story-021-room-visibility-table.md) | Logic | Ready | 2 | ADR-0020 (D2), ADR-0001, ADR-0002 |
+| 022 | [`PieceCuller` hides, when the eye changes piece, every cell mesh and part picture the eye piece's row rules out, through the rendering server, so a crowd one floor down costs nothing to draw](story-022-drawing-follows-the-table.md) | Integration | Ready | 2 | ADR-0020 (D3), ADR-0002, ADR-0008, ADR-0013 |
+
+Build order for 021 and 022 (they keep their numbers so earlier references stay valid): 068, then 021, then 076, then 022.
 
 ### The terrain kit (023 to 030)
 
@@ -179,6 +182,24 @@ The stories are in dependency order: each depends only on earlier ones. They are
 | 066 | [Ashlar walls, arches, columns, stairs, terraces and corner darkening read as one masonry in light, and the art-director signs their stills](story-066-look-masonry-stairs-arches.md) | Visual/Feel | Ready | 4 | ADR-0001, ADR-0002 |
 | 067 | [Towers, keeps, ramparts, houses, stone and rope bridges and lattice gates read as the owner's references, and the art-director signs their stills](story-067-look-buildings-bridges-gates.md) | Visual/Feel | Ready | 4 | ADR-0001, ADR-0002 |
 
+### Layered places: pieces, the route graph, far forms, checks and culling (068 to 078, ADR-0020)
+
+Added 2026-12-14 by the producer from ADR-0020's "What the epics must build". The rendering half (`LightPool`'s hidden lights, the far viewport and camera, the far shader, the compression picture checks) is period rendering stories 032 to 036; the creature half is creature behaviour stories 101 to 106.
+
+| # | Story | Type | Status | Milestone | ADR |
+|---|-------|------|--------|-----------|-----|
+| 068 | [The bake numbers every piece, one room's share of one cell, writes `pieces` and `piece_lookup`, and `PieceTable.piece_at` gives a point's piece, or -1, without allocating](story-068-pieces-and-piece-at.md) | Logic | Ready | 2 | ADR-0020 (D1) |
+| 069 | [The bake writes a route graph per size class, pieces joined where navigation polygons meet, and every edge a part's swept box crosses is a gate open only while that part's owner says its way is open](story-069-route-graph-per-size-class.md) | Logic | Ready | 2 | ADR-0020 (D6, D7), ADR-0010 |
+| 070 | [The kingdom layout places every place, and each place shown across a fold is baked as a far form from its open-air exterior, simplified on a distance grid and put in the world picture or the far picture](story-070-kingdom-layout-and-far-forms.md) | Logic | Ready | 2 | ADR-0020 (D4) |
+| 071 | [A far form keeps every anchored landmark's top profile within one pixel, brings its treeline, and takes its colour from the far place's own bake, and a stale far form is a warning](story-071-far-forms-keep-profile-treeline-colour.md) | Integration | Ready | 2 | ADR-0020 (D4, conditions 1 to 3) |
+| 072 | [Each place's `view_far` is baked from its longest sight plus 5 percent, kept within 300 to 4,000 m, and the far picture's `far_near` and `far_far` are written beside it](story-072-view-far-baked-per-place.md) | Logic | Ready | 2 | ADR-0020 (D4, D8), ADR-0017 |
+| 073 | [The bake refuses a place past ADR-0020's counts: creature placements, far forms and the far picture, collision triangles, and it reports the estimated load frames](story-073-bake-checks-adr-0020-counts.md) | Logic | Ready | 2 | ADR-0020 (D8), ADR-0013 |
+| 074 | [A place's textures, as the engine holds them, stay within 192 MiB, and no figure sheet, sky or interface picture is ever imported compressed](story-074-texture-budget-and-never-compress.md) | Logic | Ready | 2 | ADR-0020 (D10), ADR-0013 |
+| 075 | [The bake reports every walkable spot from which more creature placements are candidates than the 24 Active slots, with the count and a mark on the map picture](story-075-spots-over-the-creature-cap.md) | Logic | Ready | 4 | ADR-0020 (D6) |
+| 076 | [The loader records each piece's mesh instance RIDs and each part picture's in `PlaceRenderView`, puts the world-layer far forms under `Place`, and builds the far world at load](story-076-loader-records-piece-rids.md) | Integration | Ready | 2 | ADR-0020 (D3, D4), ADR-0008 |
+| 077 | [In CI every baked place draws the same picture with `PieceCuller` on and off from every eye of its benchmark route and 500 seeded walkable eyes, and its worst view stays within the counts with culling on](story-077-culling-never-changes-the-picture.md) | Integration | Ready | 2 | ADR-0020 (D2, Validation 1, 2), ADR-0013 |
+| 078 | [In the non-release marking mode a key turns culling off and on, and the owner can mark what vanished at that spot](story-078-culling-key-in-marking-mode.md) | Integration | Ready | 2 | ADR-0020 (D2), ADR-0001 |
+
 
 ### The first playable milestone
 
@@ -209,7 +230,13 @@ Each is a place where ADR-0001 is silent, or another record conflicts with it. T
 15. **Lead ruling needed:** which houses are enterable (story 047). Default: none unless marked, bounded by the layer limit of 18.
 16. **Lead ruling needed:** working names of the real places (`gate_court`, `hill_town`, `high_burg`, `sunken_temple`) and the first place's role; the narrative lead may rename them before any save exists (a rename later needs ADR-0003's format step).
 17. **Lead ruling needed:** the sun. Default: each place's `sun_yaw` and `sun_pitch` knobs set its direction, at least 20 degrees off its main paths (period-rendering story 016, ruling 2), checked by story 025's warning.
-18. **Lead ruling needed:** the count. 67 stories against the 25 to 40 first asked; the extra is the vegetation, props, sky and distance, layers and visibility, and five look stories added by the owner's later notes.
+18. **Ruled (2026-12-14): accepted, see ruling 14.** The count. 67 stories against the 25 to 40 first asked; the extra is the vegetation, props, sky and distance, layers and visibility, and five look stories added by the owner's later notes.
+19. **Ruled (2026-12-14): default accepted.** story 038 against ADR-0020 Decision 4 (story 070). Default: 038's `far_layer` ridges stay for land that belongs to no place; its landmark far forms in rim cells are replaced by story 070's far forms; 038 is re-read before `/story-readiness`.
+20. **Ruled (2026-12-14): default accepted.** Stories 015 and 039 are edited to the new figures when 073 and 074 land. story 015's placement check against `creatures_awake_max` (24) is superseded by `creatures_placed_max` (256, story 073), and story 039's "256 MB of textures" by 192 MiB (story 074). Default: both stories read the new figures when 073 and 074 land.
+21. **Ruled (2026-12-14): split by reader.** A figure the game never reads (the ray counts and the eye and jump heights) goes in `tools/place/data/visibility_knobs.json` (ruling 15). A figure the game reads at run time stays in `assets/data/world/world_visibility_knobs.json` with a `Schema` registered at Boot. The technical director's next ADR-0020 revision records the split. The question was: `VisibilityKnobs` path (story 021). ADR-0020 names `assets/data/world/world_visibility_knobs.json`; ruling 15 puts bake-only figures in `tools/place/data/`. Default: the ADR's path.
+22. **Ruled (2026-12-14): default accepted.** `PieceCuller` (story 022) and the loader's RIDs (story 076) are code of the render bridge and of World structure. Default: tracked here as ADR-0020 lists them under the place pipeline; the code goes in `src/render/` and World structure's files, signed by those epics' leads.
+23. **Ruled (2026-12-14): default accepted.** the `RouteGates` adapter is system 14's, which has no epic; story 069 gives the base and a fake. Default: story 054's stand-in runner implements it until system 14 is designed.
+24. **Ruled (2026-12-14): default accepted.** The technical director adds ADR-0020's rules to the control manifest as the next manifest revision. the control manifest (2026-12-13.2) carries no ADR-0020 rule yet. Default: stories 021, 022 and 068 to 078 quote ADR-0020's Implementation Guidelines as their rules until the technical director adds them.
 
 ## Lead rulings (2026-12-14)
 

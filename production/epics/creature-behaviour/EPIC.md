@@ -7,7 +7,7 @@
 > **Status**: Ready (parts Blocked: ADR-0001, ADR-0014)
 > **Engine Risk**: HIGH
 > **Manifest Version**: 2026-12-13
-> **Stories**: Not yet created: run `/create-stories creature-behaviour`
+> **Stories**: 6 stories written (101 to 106, ADR-0020's creature activity, added 2026-12-14); the core is not yet created: run `/create-stories creature-behaviour`
 
 ## Overview
 
@@ -29,6 +29,7 @@ Risks: Knowledge risk HIGH. What Figures shows of a creature waits on ADR-0014, 
 | ADR-0007: Data, configuration and text | Every knob is JSON under `assets/data/<slug>/`, read once at Boot by `DataCatalog` against schemas in code; typed sealed records; words from our own text tables behind `Text` | LOW |
 | ADR-0008: Scene management and area loading | A whole place loads behind Loading; `PlaceRoot` swaps one `Place` node; `LeavePlaceTask` and `LoadPlaceTask`; every RID kept in one ledger and freed by hand | HIGH |
 | ADR-0013: Performance budgets and the reference machine | A 2019 integrated-graphics laptop class at 60 fps and 540 lines; per-system times are proposals until the benchmark runs, counts block now; `FrameTimer` is the one machine clock | HIGH |
+| ADR-0020: Layered places, visibility and activity | Three tiers (24 Active, 24 Still, the rest Dormant, up to 256 placed); a creature is a candidate by sense distance and by route or sight; `ActivityRules` (pure) and `CreatureActivity` first in `w2_creatures`; waking by a gate, a drop, harm and a cry; across a floor only by route | HIGH |
 
 ## GDD Requirements
 
@@ -68,7 +69,22 @@ None.
 Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) marks them. No story is written for these parts until the record is accepted.
 
 - Creature view fields for Figures (`CreaturesView.look_of`): **Blocked until ADR-0014 is accepted** (ADR-0018 D11); TR-behaviour-022 and the flinch half of TR-behaviour-012.
-- Real-place parts (placement checks, bake data): **Blocked until ADR-0001 is accepted** (ADR-0010); the bake halves of TR-behaviour-008, -014 and -020.
+- Real-place parts (placement checks, bake data): **Blocked until ADR-0001 is accepted** (ADR-0010); the bake halves of TR-behaviour-008, -014 and -020. ADR-0001 was accepted 2026-12-14, and ADR-0020 (Accepted 2026-12-14) answers TR-behaviour-020: stories 101 to 106.
+
+## Stories
+
+Stories 101 to 106 carry ADR-0020's creature work ("What the epics must build", Creatures). They are numbered from 101 so that `/create-stories creature-behaviour` can number the core from 001 without a clash; in build order they come after the core stories they name (the think ring, the minds, the senses, the harm handler, the cry). Story 105 waits on the game-designer's amendment of GDD rules 6, 7, 11 and formula 1 before `/story-readiness`.
+
+| # | Story | Type | Status | Milestone | ADR |
+|---|-------|------|--------|-----------|-----|
+| 101 | [`ActivityRules` decides, over plain arrays, which creatures are quiet, which are candidates, how they rank and which tier each takes, the same on every run](story-101-activity-rules.md) | Logic | Ready | 3 | ADR-0020 (D5, D6, D11), ADR-0018 |
+| 102 | [`CreatureActivity` runs first in `w2_creatures`, recomputes on its interval and when the party changes piece, and holds every creature in exactly one tier of the ring, the path queue and the registry](story-102-creature-activity-step-and-tiers.md) | Logic | Ready | 3 | ADR-0020 (D5, D6), ADR-0010 |
+| 103 | [A door, gate or lift that opens a route wakes the creatures behind it before their first think, and a party dropping into a pit wakes the pit as its feet pass in](story-103-waking-by-gate-and-drop.md) | Logic | Ready | 3 | ADR-0020 (D7) |
+| 104 | [Harm makes a Still creature Hunting in the frame of the harm, a cry wakes every creature it reaches whatever its tier, and a wake past the ceiling waits its turn](story-104-waking-by-harm-and-cry.md) | Logic | Ready | 3 | ADR-0020 (D7), ADR-0006 |
+| 105 | [Across a floor, footsteps never reach a creature, a loud event and a cry reach it only by an open route within range of path, and an archer with reach ranks with route candidates](story-105-across-a-floor-by-route.md) | Logic | Ready (GDD amendment owed) | 3 | ADR-0020 (D6, D7) |
+| 106 | [On a two-floor place with 200 placements, thinks, registry bodies, path requests and the roster's read stay within the Active and Still caps](story-106-work-counts-on-a-two-floor-place.md) | Integration | Ready | 3 | ADR-0020 (D5, D6, D8) |
+
+Cross-epic: place pipeline stories 068 (pieces), 069 (route graph, `RouteGates` base and fake) and 073 (`creatures_placed_max`); place pipeline story 075 reuses `ActivityRules`. Not carried here: Conditions stepping only marked creatures (an ask of the Conditions epic), Figures hiding a Dormant creature's figure (ADR-0014's ask), the real `RouteGates` adapter (system 14).
 
 ## Definition of Done
 

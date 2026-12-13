@@ -1,6 +1,6 @@
 # Epics Index
 
-Last Updated: 2026-12-13
+Last Updated: 2026-12-14 (ADR-0020 stories: place pipeline 021, 022, 068 to 078; period rendering 032 to 036; creature behaviour 101 to 106)
 Engine: Godot 4.7.2
 Manifest Version: 2026-12-13
 
@@ -19,8 +19,8 @@ Rows are in build order: the foundation first, then the walk (Milestone 2), the 
 | [Sound playback and mix](sound/EPIC.md) | Core | 36 Sound playback and mix | sound-playback-and-mix.md | 34 stories | Ready (parts Blocked: ADR-0001) | 1 |
 | [World structure and area loading](world-structure-and-loading/EPIC.md) | Core | 3 World structure and area loading | adr-0008-scene-management-and-area-loading.md | Not yet created | Ready (parts Blocked: ADR-0001, ADR-0003) | 2 |
 | [World queries, bodies and navigation](world-queries-and-navigation/EPIC.md) | Foundation | none of its own (Platform) | architecture.md | 16 stories (18 owed) | Ready (parts Blocked: ADR-0001) | 2 |
-| [Place pipeline](place-pipeline/EPIC.md) | Foundation | none of its own (Platform); serves the owner's goals for places (adr-0001-how-places-are-made.md) | adr-0001-how-places-are-made.md | 67 stories | Ready (stories 021 and 022 Blocked: technical director's record on rooms, visibility and activity; 055 Blocked: ADR-0003) | 2 (spine, kits), 4 (generators, puzzles) |
-| [Period rendering and the render bridge](period-rendering/EPIC.md) | Core | 4 Period rendering | adr-0002-rendering-path.md | 31 stories | Ready (parts Blocked: ADR-0001, ADR-0014) | 2 |
+| [Place pipeline](place-pipeline/EPIC.md) | Foundation | none of its own (Platform); serves the owner's goals for places (adr-0001-how-places-are-made.md) | adr-0001-how-places-are-made.md | 78 stories | Ready (021 and 022 unblocked by ADR-0020; 068 to 078 added for ADR-0020; 055 Blocked: ADR-0003) | 2 (spine, kits), 4 (generators, puzzles) |
+| [Period rendering and the render bridge](period-rendering/EPIC.md) | Core | 4 Period rendering | adr-0002-rendering-path.md | 36 stories | Ready (parts Blocked: ADR-0001, ADR-0014; 032 to 036 added for ADR-0020) | 2 |
 | [Heroes and party](heroes-and-party/EPIC.md) | Core | 7 Heroes and party | heroes-and-party.md | Not yet created | Ready (parts Blocked: ADR-0003) | 2 |
 | [Party movement and the party view](party-movement-and-view/EPIC.md) | Core | 2 Party movement and camera | party-movement-and-camera.md | Not yet created | Ready (parts Blocked: ADR-0001, ADR-0003) | 2 |
 | [HUD](hud/EPIC.md) | Presentation | 30 HUD | hud.md | Not yet created | Ready | 2 |
@@ -28,7 +28,7 @@ Rows are in build order: the foundation first, then the walk (Milestone 2), the 
 | [Hero actions](hero-actions/EPIC.md) | Feature | 8 Hero actions | hero-actions.md | Not yet created | Ready | 3 |
 | [Hits, damage and defence](hits/EPIC.md) | Feature | 9 Hits, damage and defence | hits-damage-and-defence.md | 36 stories | Ready (007 on waits for world-queries' MoverRegistry) | 3 |
 | [Conditions](conditions/EPIC.md) | Feature | 10 Conditions | conditions.md | Not yet created | Ready (parts Blocked: ADR-0003) | 3 |
-| [Creature behaviour](creature-behaviour/EPIC.md) | Feature | 12 Creature behaviour | creature-behaviour.md | Not yet created | Ready (parts Blocked: ADR-0001, ADR-0014) | 3 |
+| [Creature behaviour](creature-behaviour/EPIC.md) | Feature | 12 Creature behaviour | creature-behaviour.md | 6 stories (101 to 106, ADR-0020's activity; core not yet created) | Ready (parts Blocked: ADR-0001, ADR-0014) | 3 |
 | [Creature roster and threat reading](creature-roster/EPIC.md) | Feature | 13 Creature roster and threat reading | creature-roster-and-threat-reading.md | Not yet created | Ready (parts Blocked: ADR-0001, ADR-0014) | 3 |
 | [Figures](figures/EPIC.md) | Presentation | none (Figures) | adr-0014-figures-light-shadow-and-animation.md | Not yet created | Blocked: rests on ADR-0014 (Proposed) | 3 |
 | [Combat presentation and feedback](combat-presentation/EPIC.md) | Presentation | 31 Combat presentation and feedback | combat-presentation-and-feedback.md | Not yet created | Ready (parts Blocked: ADR-0014) | 3 |
