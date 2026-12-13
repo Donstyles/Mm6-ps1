@@ -20,7 +20,7 @@ ADR-0011 Decision 6: a screen is a scene built once by its owner and lent to the
 **ADR Governing Implementation**: ADR-0011: The interface layer; ADR-0005: State management and dependency injection; ADR-0004: Frame order, modes and clocks
 **ADR Decision Summary**: ADR-0011 Decision 6: built at stage 10 (`instantiate()`, the root's `setup(parts, ...ports)`, `Screens.define(def, root, asker) -> ScreenHandle`); shown in the `step_interface` of the frame its mode applies (root added under `Screens`, laid out, focus layer opened on its first piece); closed and kept for the next opening; freed at `teardown`. Guideline 8 gives the five steps of a new screen. ADR-0005 Decision 9 stage 10 (f): each screen owner's `ModeAsker` is handed with that screen's define.
 **ADR Version**: ADR-0011 2026-12-13; ADR-0005 2026-12-12; ADR-0004 2026-12-12
-**ADR status check**: all Accepted. ADR-0011 names ADR-0002 (Proposed) only for the world picture, which a sheet over no world does not use (acceptance decision 2026-12-13, answer 1). Ready.
+**ADR status check**: all Accepted. ADR-0011 names ADR-0002 (Accepted 2026-12-13) only for the world picture, which a sheet over no world does not use (acceptance decision 2026-12-13, answer 1). Ready.
 
 **Engine**: Godot 4.7.2 | **Risk**: HIGH
 **Engine Notes**: ADR-0011 HIGH: 4.5 AccessKit (`FOCUS_ACCESSIBILITY`), 4.6 split focus, 4.7 `offset_transform_*` and the new stretch defaults (`display/window/stretch/mode="disabled"` pinned). Probe P2: `setup` before `add_child`.

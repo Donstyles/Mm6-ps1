@@ -11,7 +11,7 @@
 
 ## Context
 
-Rule 10: the held world behind a panel is the sign that the world is held; at `held_world_dim` 0 it is neither dimmed nor tinted. The dim, when set, is one rect drawn by the kit over OverWorld, under Screens. The world picture through `WorldDisplay` is Blocked until ADR-0002; this story judges only the kit's rect over whatever the 3D view draws.
+Rule 10: the held world behind a panel is the sign that the world is held; at `held_world_dim` 0 it is neither dimmed nor tinted. The dim, when set, is one rect drawn by the kit over OverWorld, under Screens. The world picture through `WorldDisplay` was unblocked 2026-12-13 (ADR-0002 Accepted) but is not built yet; this story judges only the kit's rect over whatever the 3D view draws.
 
 **GDD**: `design/gdd/interface-foundation.md` (rule 10; AC-13); `design/ux/interaction-patterns.md` (Panel)
 **Requirement**: `TR-ui-005`
@@ -20,7 +20,7 @@ Rule 10: the held world behind a panel is the sign that the world is held; at `h
 **ADR Governing Implementation**: ADR-0011: The interface layer
 **ADR Decision Summary**: Decision 3: a panel's dim of the held world (`held_world_dim`) is allowed; the kit draws it as one rect over OverWorld, under Screens.
 **ADR Version**: ADR-0011 2026-12-13
-**ADR status check**: Accepted; `WorldDisplay` (ADR-0002) is not built or required here. Ready.
+**ADR status check**: Accepted; `WorldDisplay` (ADR-0002, Accepted 2026-12-13) is not built or required here. Ready.
 
 **Engine**: Godot 4.7.2 | **Risk**: HIGH (epic)
 **Engine Notes**: Pixel comparison of two captures of the same held frame.
@@ -46,7 +46,7 @@ Rule 10: the held world behind a panel is the sign that the world is held; at `h
 
 ## Out of Scope
 
-- The world picture itself: Blocked until ADR-0002 is accepted.
+- The world picture itself: unblocked 2026-12-13 (ADR-0002 Accepted); left to its own story.
 
 ---
 

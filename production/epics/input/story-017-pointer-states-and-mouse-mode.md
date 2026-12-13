@@ -20,7 +20,7 @@ In Exploring the mouse looks; holding Left Alt (`free_pointer`) frees a pointer 
 **ADR Governing Implementation**: ADR-0009: Input; ADR-0011: The interface layer
 **ADR Decision Summary**: Looking `MOUSE_MODE_CAPTURED`, the entering frame's motion discarded; Free `MOUSE_MODE_CONFINED_HIDDEN` when `window_fills_screen()`, else `MOUSE_MODE_HIDDEN`, warped to the centre from Looking; Hidden as Free with no pointer drawn; Let go `MOUSE_MODE_VISIBLE`; set through `InputHost.set_pointer_mode` from `read_input` on a change; in Free the mouse buttons fire no `attack` or `quick_spell` (ADR-0009 Decision 12).
 **ADR Version**: ADR-0009 2026-12-13; ADR-0011 2026-12-13
-**ADR status check**: both Accepted (ADR-0011 names ADR-0002 for its world picture only). Ready.
+**ADR status check**: both Accepted (ADR-0011 names ADR-0002, Accepted 2026-12-13, for its world picture only). Ready.
 
 **Engine**: Godot 4.7.2 | **Risk**: HIGH
 **Engine Notes**: Mode choices are unmeasured under a window manager (Validation 26, manual).

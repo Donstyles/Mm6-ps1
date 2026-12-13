@@ -19,7 +19,7 @@ Defeat's two phases (Watching, then Menu) are data rows (rule 2a): the input con
 **ADR Governing Implementation**: ADR-0004: Frame order, modes and clocks; ADR-0011: The interface layer
 **ADR Decision Summary**: ADR-0004 Decision 9: `next_phase(mode_id, asker)`, owner only, applied at the next F0 when no stack change was applied (Decision 3 step 1c); emits `mode_changed` (PHASE_CHANGED) and `top_changed`; `plates_wanted` set in F0 with the phase from the row's `phase_plates`. Validation 5f. ADR-0011 Decision 7: the HUD reads only `plates_wanted`.
 **ADR Version**: ADR-0004 2026-12-12; ADR-0011 2026-12-13
-**ADR status check**: both Accepted. ADR-0011 names ADR-0002 (Proposed) for the world picture only. Ready.
+**ADR status check**: both Accepted. ADR-0011 names ADR-0002 (Accepted 2026-12-13) for the world picture only. Ready.
 
 **Engine**: Godot 4.7.2 | **Risk**: HIGH
 **Engine Notes**: None.

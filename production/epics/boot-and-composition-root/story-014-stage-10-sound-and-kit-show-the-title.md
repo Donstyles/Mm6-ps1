@@ -19,7 +19,7 @@ Milestone 1's first exit condition is that the game starts to a title through th
 **ADR Governing Implementation**: ADR-0005: State management and dependency injection; ADR-0011: The interface layer; ADR-0012: Sound; ADR-0015: Settings and the options file
 **ADR Decision Summary**: ADR-0005 Decision 9, stage 10: (c) `VoiceBusPool`, `EngineVoiceOutput`, `ResTakeLoader`, App's `ListenerView` adapter, `sound` (setup, add_child); (f) `kit` (`ModeChoices`, input as `InputActions` and `InputRequests`, `sound.requests()`, Hero actions' `HeroPicks`; each screen owner's `ModeAsker` handed with that screen's define); last `options_handout = OptionsHandout(settings as OptionsView, the seven owners' set_options Callables, logger)` and `options_handout.hand_all()`. ADR-0011: the interface is one `CanvasLayer` at the window's resolution, drawn by kit pieces; each screen is bound to one mode and shown from the kit's step in `f2_input`. ADR-0012: Sound is a Node set up by App at stage 10 and added under App.
 **ADR Version**: ADR-0005 2026-12-12; ADR-0011 2026-12-13; ADR-0012 2026-12-12; ADR-0015 2026-12-13
-**ADR status check**: all Accepted. ADR-0011 names ADR-0002 (Proposed) for the world picture (`WorldDisplay`, chip placement), which this story does not build; ADR-0015 names ADR-0003 for its write method; ADR-0005 for the save. Stage 10 (a), (b), (d), (e) are Blocked and left out. Ready (noted in EPIC.md).
+**ADR status check**: all Accepted. ADR-0011 names ADR-0002 (Accepted 2026-12-13) for the world picture (`WorldDisplay`, chip placement), which this story does not build; ADR-0015 names ADR-0003 for its write method; ADR-0005 for the save. Stage 10 (a), (b), (d), (e) are left out: their parts resting on ADR-0003 and ADR-0014 are Blocked, and those resting on ADR-0002 (unblocked 2026-12-13) belong to their own stories. Ready (noted in EPIC.md).
 
 **Engine**: Godot 4.7.2 | **Risk**: HIGH
 **Engine Notes**: ADR-0011 HIGH: 4.5 AccessKit, 4.6 split focus, 4.7 `offset_transform_*` and new stretch defaults. ADR-0012 MEDIUM: 4.7 removes `AudioEffectSpectrumAnalyzer` (check `breaking-changes.md`); the whole-game test runs `EngineVoiceOutput` headless on the Dummy audio driver. Probe P2: Nodes get `setup` before `add_child`.
@@ -60,7 +60,7 @@ Milestone 1's first exit condition is that the game starts to a title through th
 ## Out of Scope
 
 - The HUD (stage 10 (f)'s `hud`): Milestone 2, the HUD epic.
-- Stage 10 (a) Save and load and World structure's file source, (b) the render bridge, (d) Figures and Combat presentation, (e) the world: Blocked until ADR-0003, ADR-0002 and ADR-0014 are accepted (control manifest).
+- Stage 10 (a) Save and load and World structure's file source, (b) the render bridge, (d) Figures and Combat presentation, (e) the world: the parts resting on ADR-0003 and ADR-0014 are Blocked until those records are accepted (control manifest); the parts resting on ADR-0002 ((b), and its parts of (d) and (e)) were unblocked on 2026-12-13 and are left to their own stories.
 - Wiring Sound's `top_changed` and the options handout's `options_changed` (stage 11 rows 18 and 12a): the events-and-wiring epic, called from story 011's stage 11.
 - The title screen's look and entries: `production/epics/title-screen/EPIC.md`.
 

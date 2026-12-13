@@ -20,7 +20,7 @@ A refused or held value that does not stop Boot must still reach a developer: in
 **ADR Governing Implementation**: ADR-0007: Data, configuration and text; ADR-0006: Event architecture; ADR-0011: The interface layer; ADR-0004: Frame order, modes and clocks
 **ADR Decision Summary**: At Boot stage 11 App connects `src/app/data_report_notice.gd` (not in a release build) to `ModeRequests.top_changed(top)`; the first time the top is a base mode other than Boot, the handler sets `_posted` and defers `_post_report` (no `CONNECT_ONE_SHOT`); `_post_report`, run from the drain, disconnects and calls the kit's `Notices.post`; a refused request or Loading ending into Exploring first only logs (ADR-0007 Decision 8; ADR-0006 Decision 5).
 **ADR Version**: ADR-0007 2026-12-12; ADR-0006 2026-12-12; ADR-0011 2026-12-13; ADR-0004 2026-12-12
-**ADR status check**: all Accepted. ADR-0011 names ADR-0002 (Proposed) for its world picture only, not used here. Ready.
+**ADR status check**: all Accepted. ADR-0011 names ADR-0002 (Accepted 2026-12-13) for its world picture only, not used here. Ready.
 
 **Engine**: Godot 4.7.2 | **Risk**: LOW
 **Engine Notes**: `OS.is_debug_build()` read by App only; the helper takes the flag at construction.

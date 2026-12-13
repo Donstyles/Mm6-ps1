@@ -20,7 +20,7 @@ Input's share of the frame is 0.2 ms, a proposal until the benchmark runs on the
 **ADR Governing Implementation**: ADR-0013: Performance budgets and the reference machine; ADR-0009: Input
 **ADR Decision Summary**: Per-system times are proposals until the benchmark runs; Input 0.2 ms a frame (D4 row 1); `FrameTimer` is the one machine clock; `tests/perf/run_perf.sh` is advisory and never part of `tests/run.sh` (ADR-0013 Decisions 4, 10; ADR-0009 Validation 30).
 **ADR Version**: ADR-0013 2026-12-13; ADR-0009 2026-12-13
-**ADR status check**: both Accepted (ADR-0013's rows resting on ADR-0002, 0003 and 0014 are not used). Ready.
+**ADR status check**: both Accepted (ADR-0013's rows resting on ADR-0002 (Accepted 2026-12-13), 0003 and 0014 (Proposed) are not used). Ready.
 
 **Engine**: Godot 4.7.2 | **Risk**: MEDIUM
 **Engine Notes**: Measured with `FrameTimer` (measuring-and-budgets epic).

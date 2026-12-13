@@ -19,7 +19,7 @@ Listener order is connection order, stably, on 4.7.2 (P1a), but the engine's ref
 **ADR Governing Implementation**: ADR-0006: Event architecture
 **ADR Decision Summary**: Decision 4: Godot calls listeners in connection order; the wiring order is App's order of `wire_<module>` calls (1 Game flow, 2 Input, ... 14 the kit, 15 HUD, 17 Combat presentation, 18 Sound); inside one wire method, the owner's signal declaration order. Decision 10 rule 4: catalogue rows and wires match one to one in the wiring order; a debug build wires every row; a release build wires no `debug` row; a signal's rows are merged across builds before the order is compared.
 **ADR Version**: 2026-12-12
-**ADR status check**: Accepted. Wiring 16 (Figures) and 19 (render bridge) rest on ADR-0014 and ADR-0002 (Proposed): never wired, listed in `NOT_YET_WIRED` with their record. Ready.
+**ADR status check**: Accepted. Wiring 16 (Figures) and 19 (render bridge) rest on ADR-0014 (Proposed) and ADR-0002 (Accepted 2026-12-13): never wired, listed in `NOT_YET_WIRED` with their record; row 19 waits now on the render bridge being built, not on its record. Ready.
 
 **Engine**: Godot 4.7.2 | **Risk**: HIGH
 **Engine Notes**: `Signal.get_connections()` order is the engine's internal order (P1a); re-run P1 on upgrade (ADR-0006 Risks: the fallback is owner-called ordered lists).

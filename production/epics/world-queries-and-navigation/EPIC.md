@@ -118,7 +118,7 @@ Written by the producer under the owner's standing instruction: where `/create-s
 
 1. **Fault per body per cell** (ADR-0010 Decision 2): "Touching `NOT_LOADED` logs one fault per body per cell", but no `WorldQuery` call names a body. Story 012 logs once per cell per place visit; the technical director should confirm or add a body parameter.
 2. **The up cast's query count** (Decision 3 vs Decision 2): Decision 3 counts the up cast as "a cast with no rest info", but `sweep` as specified in Decision 2 always adds a rest info on a hit and has no switch. Either the count or the interface needs a line.
-3. **Which `World3D`** (ADR-0010 Key Interfaces vs the manifest): `PhysicsWorldQuery.setup` takes the world viewport's `World3D` (architecture § 13.3), and ADR-0005's stage 9 puts `WorldDisplay` and the viewport in the tree first, but `WorldDisplay` is listed Blocked on ADR-0002. Story 014 passes the `World3D` the loader enters chunks into and records it; a ruling is needed.
+3. **Which `World3D`** (ADR-0010 Key Interfaces vs the manifest): `PhysicsWorldQuery.setup` takes the world viewport's `World3D` (architecture § 13.3), and ADR-0005's stage 9 puts `WorldDisplay` and the viewport in the tree first, but `WorldDisplay` is listed Blocked on ADR-0002. Story 014 passes the `World3D` the loader enters chunks into and records it; a ruling is needed. **Answered 2026-12-13** by ADR-0010's amendment of that day, on ADR-0002's acceptance: App hands `PhysicsWorldQuery.setup` `WorldViewport.find_world_3d()`, read once at Boot stage 9 after `WorldDisplay` and `WorldViewport` are in the tree, and that `World3D`'s `space` is the one `WorldStructure.setup` takes at stage 10 (e).
 4. **Layer**: this epic says Foundation; ADR-0010 and the control manifest put the module in the Core layer. Stories keep the epic's word and cite the manifest's Core rules.
 5. **`BlockReporter`'s doc comment** ("cleared when the owner takes it") is ambiguous: read in story 006 as "a report is cleared by `take_blocked`".
 6. **Boot story 017's check** names `PhysicsServer3D` in `src/app/`, which Guideline 7's grep forbids outside three folders. Story 015 allows that one file by name; a ruling may move the check instead.
@@ -136,7 +136,7 @@ Written by the producer under the owner's standing instruction: where `/create-s
 
 1. A not-loaded cell's fault is logged once per cell per place visit (no query names a body): accepted for story 012.
 2. The up cast in ADR-0010 Decision 3 may use `sweep` and ignore its rest info; the count rule is about cost, and the walker counts it as Decision 3 says. No switch is added.
-3. Story 014 hands `PhysicsWorldQuery.setup` the `World3D` the loader enters chunks into, until `WorldDisplay` (Blocked on ADR-0002) exists; a technical director note is owed when ADR-0002 is accepted.
+3. Story 014 hands `PhysicsWorldQuery.setup` the `World3D` the loader enters chunks into, until `WorldDisplay` (then Blocked on ADR-0002) exists; a technical director note is owed when ADR-0002 is accepted. **Superseded 2026-12-13**: ADR-0002 was accepted and the note is given as ADR-0010's amendment of that day: the query takes `WorldViewport.find_world_3d()` at Boot stage 9, the same object as the stand-in.
 4. The module is Core, as ADR-0010 and the control manifest say; this epic's "Foundation" wording yields to them.
 5. A blocked-part report is cleared by `take_blocked` (story 006's reading): accepted.
 6. Story 015's server-name check allows Boot story 017's one behaviour-check file by name: accepted.

@@ -21,7 +21,7 @@ The clocks already exist: `ClockView` and `ClockWriter` (`src/core/clock/`, Boot
 **ADR Governing Implementation**: ADR-0004: Frame order, modes and clocks; ADR-0006: Event architecture
 **ADR Decision Summary**: ADR-0004 Decision 1: `FrameLoop` is the only node with `_process`; each frame it runs `f0_modes` (a drain after each of its steps), then F1 (`clock_source.advance(frame_time)`, no steps, no drain), then `f2_input` to `f5_end_frame` (steps, then a drain), `f6_present` and `f7_between` (steps, no drain); before each phase it calls `deferrer.enter_phase(phase)`. Every phase runs every frame. ADR-0006 Decision 7: answers run at the drain after the phase of the announcement.
 **ADR Version**: ADR-0004 2026-12-12; ADR-0006 2026-12-12
-**ADR status check**: both Accepted. The `f6_present` steps of Figures and RenderBridge rest on ADR-0014 and ADR-0002 (Proposed); none is registered here. Ready.
+**ADR status check**: both Accepted. The `f6_present` steps of Figures and RenderBridge rest on ADR-0014 (Proposed) and ADR-0002 (Accepted 2026-12-13); none is registered here. Ready.
 
 **Engine**: Godot 4.7.2 | **Risk**: HIGH
 **Engine Notes**: `process_mode = PROCESS_MODE_ALWAYS` so a stray `paused = true` cannot stop the loop (P2). `setup` runs before `add_child`; `driven_by_engine` is applied in `_ready` (P8; story 003). `@abstract` (4.5) for `ClockSource`.

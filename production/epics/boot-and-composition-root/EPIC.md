@@ -4,7 +4,8 @@
 > **GDD**: design/gdd/game-flow.md
 > **Architecture Module**: `src/app/` (`app.tscn`, `app.gd`, `boot_stages.gd`, `services.gd`, the `AppExit` adapter, `close_if_asked`, the start-up failure screen), `src/core/log/`, `src/core/chance/`, `tests/support/` fakes and factories
 > **Milestone**: 1 (Technical setup): the game starts to a title through the real Boot, and a build comes out
-> **Status**: Ready (parts Blocked: ADR-0002, ADR-0003, ADR-0014)
+> **Status**: Ready (parts Blocked: ADR-0003, ADR-0014)
+> **Unblocked 2026-12-13**: ADR-0002 Accepted (its parts lifted; ADR-0003 and ADR-0014 are still Proposed)
 > **Engine Risk**: HIGH
 > **Manifest Version**: 2026-12-13
 > **Stories**: 19 stories (see Stories below)
@@ -15,7 +16,7 @@ This epic makes the game start. `App` is the only node of `app.tscn`, the main s
 
 ADR-0005 chose this over autoloads because the parse check fails on autoload identifiers, because every module must run in a unit test with fakes, and because a whole-game test must be able to pre-fill the narrow fields of the `Services` record. ADR-0007 Decision 8 adds the stop at start: a refused required data file stops Boot after stage 3, and App shows its own failure screen with Try again and Quit (TR-flow-020).
 
-For Milestone 1, Boot runs the stages that need no Proposed record: stage 1 (log, `AppExit`, clocks, chance streams, the physics behaviour check), 2 (data, then the `Deferrer`, moved from stage 1 on 2026-12-13 because its cap is data), 3 (text), 4 (Settings), 5 (Game flow), 6 (Input), the Sound and kit parts of stage 10, 11 (wiring), 12 (`FrameLoop.setup`) and 13 (`GameFlow.start`), ending on the Title mode. The play stages (8, 9) fill in as their epics land. The stages resting on ADR-0002, ADR-0003 and ADR-0014 are left out, by name, until those records are accepted.
+For Milestone 1, Boot runs the stages that need no Proposed record: stage 1 (log, `AppExit`, clocks, chance streams, the physics behaviour check), 2 (data, then the `Deferrer`, moved from stage 1 on 2026-12-13 because its cap is data), 3 (text), 4 (Settings), 5 (Game flow), 6 (Input), the Sound and kit parts of stage 10, 11 (wiring), 12 (`FrameLoop.setup`) and 13 (`GameFlow.start`), ending on the Title mode. The play stages (8, 9) fill in as their epics land. The stages resting on ADR-0003 and ADR-0014 are left out, by name, until those records are accepted. The parts resting on ADR-0002 (stage 9's `WorldDisplay`, `WorldViewport` and `instance_slots`, stage 10 (b) the render bridge, Combat presentation's `view_kick` and `picture_view` at (d), and the party view node at (e)) were unblocked on 2026-12-13, when ADR-0002 was accepted; stories for them can now be written.
 
 Risks: Knowledge risk is HIGH (`@abstract` is 4.5). The Boot order is the dependency order of the whole game; this epic owns it, so it is the place a wrong order shows first. It also carries the Milestone 1 exit items that are not a module of their own: the export preset and the first build that starts to the title.
 
@@ -51,7 +52,8 @@ TR-flow-008, TR-hud-002, TR-hud-007, TR-hud-021, TR-movement-004, TR-movement-01
 Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) marks them. No story is written for these parts until the record is accepted.
 
 - Save store, `FieldWriter`, the collect step, and the master seed kept through a save: **Blocked until ADR-0003 is accepted** (ADR-0005 D6, D7, D9 stage 7). Boot stage 7's `WorldState` and `SaveFile`, and stage 10 (a)'s Save and load, rest on the same record.
-- Boot stage 10 (b) the render bridge, (d) Figures and Combat presentation's render-bridge inputs (`view_kick`, `picture_view`, `mover_feet`), (e) the world's party-view node and figures: **Blocked until ADR-0002 and ADR-0014 are accepted** (ADR-0005 D9).
+- Boot stage 10 (d) Figures and its `mover_feet`, (e) the world's figures node: **Blocked until ADR-0014 is accepted** (ADR-0005 D9).
+- Boot stage 10 (b) the render bridge, Combat presentation's `view_kick` and `picture_view` at (d), and the party view node at (e): **Unblocked 2026-12-13: ADR-0002 Accepted** (ADR-0005 D9; manifest 2026-12-13.2, Blocked Until Accepted). Stories for them can now be written.
 
 ## Stories
 

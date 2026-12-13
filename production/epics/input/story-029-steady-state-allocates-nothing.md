@@ -20,7 +20,7 @@ Input runs every frame for the whole game; a slow leak or a per-frame allocation
 **ADR Governing Implementation**: ADR-0009: Input; ADR-0013: Performance budgets and the reference machine
 **ADR Decision Summary**: 1,000 steady frames: `Performance.OBJECT_COUNT` and `MEMORY_STATIC` unchanged after frame 1, `connected_pads` called once a frame, no `InputActions` signal; `read_input` and what it calls make no `.new(`, no array or dictionary literal, no `duplicate()` and no string, buffers made in `_init` (ADR-0009 Validation 31; ADR-0013 Decision 10: blocking suites assert work done, never time).
 **ADR Version**: ADR-0009 2026-12-13; ADR-0013 2026-12-13
-**ADR status check**: both Accepted. ADR-0013 names ADR-0002, 0003 and 0014 for its rendering, save and figures rows only; not used here. Ready.
+**ADR status check**: both Accepted. ADR-0013 names ADR-0002 (Accepted 2026-12-13), 0003 and 0014 (Proposed) for its rendering, save and figures rows only; not used here. Ready.
 
 **Engine**: Godot 4.7.2 | **Risk**: MEDIUM
 **Engine Notes**: Probe G: both monitors steady over 300 idle frames headless; a temporary freed inside a frame is invisible to every script-readable monitor in 4.7.2.

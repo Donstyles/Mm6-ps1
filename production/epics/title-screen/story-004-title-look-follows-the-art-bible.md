@@ -20,7 +20,7 @@ The art bible's Section 7 makes every piece a made thing of the world (oak, old 
 **ADR Governing Implementation**: ADR-0011: The interface layer
 **ADR Decision Summary**: Decision 2: the kit multiplies its own units by `ui_scale`, lettering in whole pixels, art painted at 12 px a unit and drawn smaller with mipmaps. Decision 3: every piece draws from `KitLook` (`ui_look.json`). Decision 10: pictures are taken at 1280x720, 1366x768, 1680x1050, 1920x1080, 2560x1080 and 3840x2160 and kept in `production/qa/evidence/`; a person looks at them.
 **ADR Version**: ADR-0011 2026-12-13
-**ADR status check**: Accepted. The world picture (ADR-0002, Proposed) is not drawn under a sheet. Ready.
+**ADR status check**: Accepted. The world picture (ADR-0002, Accepted 2026-12-13) is not drawn under a sheet. Ready.
 
 **Engine**: Godot 4.7.2 | **Risk**: HIGH
 **Engine Notes**: ADR-0011 HIGH; screenshots need a display (Xvfb or a real machine): `.claude/docs/run-and-observe.md`.

@@ -4,7 +4,8 @@
 > **GDD**: docs/architecture/adr-0008-scene-management-and-area-loading.md (system 3 has no GDD yet; the roadmap writes it at Milestone 2. ADR-0008 stands in (architecture § 3.2))
 > **Architecture Module**: `src/world/` (`PlaceRoot`, the held `Place`, `CellStates`, `NavMaps`, the RID ledger, `PlaceTasks`: `LeavePlaceTask`, `LoadPlaceTask`; `MemoryPlaceFiles` for tests)
 > **Milestone**: 2 (The walk). Only its non-blocked parts are ready
-> **Status**: Ready (parts Blocked: ADR-0001, ADR-0002, ADR-0003)
+> **Status**: Ready (parts Blocked: ADR-0001, ADR-0003)
+> **Unblocked 2026-12-13**: ADR-0002 Accepted (its parts lifted; ADR-0001 and ADR-0003 are still Proposed)
 > **Engine Risk**: HIGH
 > **Manifest Version**: 2026-12-13
 > **Stories**: Not yet created: run `/create-stories world-structure-and-loading`
@@ -13,7 +14,7 @@
 
 World structure holds the place the party is in. ADR-0008: a whole place loads behind the Loading screen and nothing streams in play. World structure is the `PlaceRoot` node and swaps one `Place` node under it, never by `change_scene_to_*`. It hands Loading two tasks: `LeavePlaceTask` (run once: tell travellers, collect, announce `area_left`, free everything by hand in one slice) and `LoadPlaceTask` (re-run by "try again": threaded requests, then one main-thread step a slice). Every RID it makes is in one ledger and freed by hand. It announces `place_change_began`, `area_left`, `cell_loaded`, `cell_unloaded` and `place_loaded`, and exposes read views (`GroundKinds`, `RoomSounds`, `ChunkLightView`, `PlaceRenderView`).
 
-What can be built now, under the manifest: `PlaceRoot` and the swap, the two tasks as Loading tasks over a place given by `MemoryPlaceFiles` or a hand-built test place (ADR-0008 Decision 12, the harness), cell states, nav maps, the RID ledger and its freeing, the announcements, and the `CollectStep` seam (taken in `setup`, implemented later by Save and load). What a baked place is, what the store holds, and warming the renderer wait on ADR-0001, ADR-0003 and ADR-0002.
+What can be built now, under the manifest: `PlaceRoot` and the swap, the two tasks as Loading tasks over a place given by `MemoryPlaceFiles` or a hand-built test place (ADR-0008 Decision 12, the harness), cell states, nav maps, the RID ledger and its freeing, the announcements, and the `CollectStep` seam (taken in `setup`, implemented later by Save and load). What a baked place is and what the store holds wait on ADR-0001 and ADR-0003. Warming the renderer (`WarmUpTask`) no longer waits: ADR-0002 was accepted on 2026-12-13.
 
 Milestone 2 asks for "one real place made through the real pipeline"; that place cannot load until ADR-0001 is accepted. The roadmap's Milestone 1 exit (every record accepted) is what unblocks it.
 
@@ -52,8 +53,8 @@ TR-flow-012, TR-flow-013, TR-movement-013, TR-movement-022, TR-behaviour-014, TR
 Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) marks them. No story is written for these parts until the record is accepted.
 
 - Baked chunks, manifests and loading a baked place: **Blocked until ADR-0001 is accepted** (ADR-0008 D3, D11).
-- `WarmUpTask` and the render bridge on `place_loaded`: **Blocked until ADR-0002 is accepted** (ADR-0008 D4).
 - Store calls, `set_place` and moving a record's place through a `FieldWriter`: **Blocked until ADR-0003 is accepted** (ADR-0008 D4, D9).
+- `WarmUpTask` and the render bridge on `place_loaded`: **Unblocked 2026-12-13: ADR-0002 Accepted** (ADR-0008 D4; manifest 2026-12-13.2, Blocked Until Accepted). Stories for them can now be written.
 
 ## Definition of Done
 

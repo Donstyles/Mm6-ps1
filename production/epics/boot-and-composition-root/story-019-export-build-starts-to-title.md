@@ -19,7 +19,7 @@ Milestone 1 ends when a build comes out and starts to the title. Running from th
 **ADR Governing Implementation**: ADR-0007: Data, configuration and text; ADR-0013: Performance budgets and the reference machine
 **ADR Decision Summary**: ADR-0007 Guidelines: every export preset must use `export_filter="all_resources"` and include `*.json` in its include filter; Validation 16: once the project has `export_presets.cfg`, export for Linux with those filters and run headless with a flag that loads all data and text and quits. ADR-0013 Decision 9: the game export preset leaves out `src/benchmark/`, `src/debug/` and `assets/data/benchmark/`.
 **ADR Version**: ADR-0007 2026-12-12; ADR-0013 2026-12-13
-**ADR status check**: both Accepted. ADR-0013's Depends On names ADR-0002, ADR-0003 and ADR-0014 (Proposed) for its rendering, save and figure rows; the export exclusions (D9) rest on none of them. Ready (noted in EPIC.md).
+**ADR status check**: both Accepted. ADR-0013's Depends On names ADR-0002 (Accepted 2026-12-13), ADR-0003 and ADR-0014 (Proposed) for its rendering, save and figure rows; the export exclusions (D9) rest on none of them. Ready (noted in EPIC.md).
 
 **Engine**: Godot 4.7.2 | **Risk**: HIGH
 **Engine Notes**: ADR-0007 measured on its probe that `.json` was exported by the default filter, read and listed, in debug and release without an include filter, and `.txt` was not; the include filter is kept anyway (Guidelines). Export needs the 4.7.2 export templates installed for the exact engine build (4.7.2.stable.official.ed1daf0bf); a release build skips REPORT checks (`ship_build`). Architecture § 19 row 10 stays open until this runs.

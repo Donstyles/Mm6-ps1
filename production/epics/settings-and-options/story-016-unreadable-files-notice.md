@@ -20,7 +20,7 @@ Input AC-36: when neither the stored bindings file nor an older copy can be read
 **ADR Governing Implementation**: ADR-0015: Settings and the options file; ADR-0007: Data, configuration and text (Decision 8's pattern); ADR-0006: Event architecture; ADR-0011: The interface layer
 **ADR Decision Summary**: App's `settings_notice.gd` posts one Notice over the first base mode (text keys `ui.settings.unreadable_options`, `ui.settings.unreadable_bindings`) when `SettingsRead`'s told flags are set; a damaged main with a good `.bak` is only logged; nothing stops Boot (ADR-0015 Decision 4).
 **ADR Version**: ADR-0015 2026-12-13; ADR-0007 2026-12-12; ADR-0006 2026-12-12; ADR-0011 2026-12-13
-**ADR status check**: all Accepted (ADR-0011 names ADR-0002 for its world picture only). Ready.
+**ADR status check**: all Accepted (ADR-0011 names ADR-0002, Accepted 2026-12-13, for its world picture only). Ready.
 
 **Engine**: Godot 4.7.2 | **Risk**: LOW
 **Engine Notes**: None beyond the kit's.

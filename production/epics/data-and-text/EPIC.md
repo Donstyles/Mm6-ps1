@@ -4,7 +4,8 @@
 > **GDD**: docs/architecture/architecture.md (§ 8, Data. Platform module, no system GDD; its own requirements come from game-flow.md and interface-foundation.md)
 > **Architecture Module**: `src/core/data/` (`DataCatalog`, `Schema`, `ValidationReport`, `DataSource`, `MemoryDataSource`), `src/core/text/` (`Text`), `assets/data/<slug>/`, `assets/text/<lang>/`
 > **Milestone**: 1 (Technical setup)
-> **Status**: Ready (parts Blocked: ADR-0002)
+> **Status**: Ready
+> **Unblocked 2026-12-13**: ADR-0002 Accepted
 > **Engine Risk**: HIGH
 > **Manifest Version**: 2026-12-13
 > **Stories**: 18 stories (see Stories below)
@@ -48,9 +49,9 @@ TR-flow-020, TR-behaviour-002, TR-behaviour-010, TR-behaviour-018, TR-roster-001
 
 ## Blocked Parts
 
-Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) marks them. No story is written for these parts until the record is accepted.
+No part of this epic is Blocked now (`docs/architecture/control-manifest.md`, Manifest Version 2026-12-13.2, Blocked Until Accepted).
 
-- Render-data knobs: **Blocked until ADR-0002 is accepted** (ADR-0007, Enables row).
+- Render-data knobs (`render_knobs.json`, `RenderSchema`, `RenderKnobs`): **Unblocked 2026-12-13: ADR-0002 Accepted** (ADR-0007, Enables row; ADR-0002 Key Interfaces). A story can now be written; the period-rendering epic also lists them as unblocked, so which epic writes it is open.
 
 ## Stories
 
@@ -81,7 +82,7 @@ Build order is the numbering; boot story 010 needs 001 to 013. Choices made unde
 - **Requirement IDs.** TR-flow-017 (story 009, proved with test schemas; the real `think_interval` line is Creature behaviour's), TR-flow-021 (018), TR-ui-011 (013); the other fifteen carry TR-data-001 to TR-data-014 and TR-text-001, registered 2026-12-13 by this run (append only).
 - **Added to scope.** `core_knobs.json`, `CoreSchema`, `CoreKnobs` and `CoreKnobsFactory` (story 012): ADR-0007's Migration Plan names it the first file, and boot story 010 reads the Deferrer's cap from it. The cap's range (1 to 100000) is a proposal.
 - **Elsewhere.** Validation 15's stop half is boot stories 015 and 016; Validation 16 (export) is boot story 019.
-- **No Blocked stories are written.** Render-data knobs wait on ADR-0002.
+- **No Blocked stories are written.** Render-data knobs waited on ADR-0002, accepted 2026-12-13; their story is not written yet.
 - **QL-STORY-READY: NOT ASSESSED.** The qa-lead agent could not be reached (the run was a subagent with no Agent tool); each story's QA Test Cases point to `/qa-plan`.
 
 ## Definition of Done

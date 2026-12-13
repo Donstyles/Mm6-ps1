@@ -19,7 +19,7 @@
 **ADR Governing Implementation**: ADR-0004: Frame order, modes and clocks; ADR-0013: Performance budgets and the reference machine
 **ADR Decision Summary**: ADR-0004 Guideline 1: `FrameLoop` is the only script in `src/` with `func _process`; none has `func _physics_process`. Guideline 4: CI grep in `src/` for `Time\.get_(ticks|unix|datetime|date|time)`, `get_process_delta_time`, `get_physics_process_delta_time`, `Engine\.(get_process_frames|get_physics_frames|get_frames_drawn)`, `\bpaused\s*=`, `time_scale`, `create_tween`, `AnimatedSprite`, `AnimatedTexture`, `call_deferred`, `set_deferred`, `CONNECT_DEFERRED`, `avoidance_enabled\s*=\s*true`, `doppler_tracking`; `\bTIME\b` in `*.gdshader`, `*.gdshaderinc`, `*.tres`, `*.tscn`; `input_name = "time"` in `*.tres`, `*.tscn`; exceptions only in `src/core/frame/` and `src/app/`, with a line saying why. ADR-0013 Decision 7: `Time.get_ticks` only in `src/core/frame/frame_timer.gd`, `Engine.get_physics_frames` there too.
 **ADR Version**: ADR-0004 2026-12-12; ADR-0013 2026-12-13
-**ADR status check**: both Accepted. ADR-0013 names ADR-0002, ADR-0003, ADR-0014 (Proposed) for its rendering, save and figure rows only; this check uses none of them. Ready.
+**ADR status check**: both Accepted. ADR-0013 names ADR-0002 (Accepted 2026-12-13), ADR-0003 and ADR-0014 (Proposed) for its rendering, save and figure rows only; this check uses none of them. Ready.
 
 **Engine**: Godot 4.7.2 | **Risk**: HIGH
 **Engine Notes**: A text check; it cannot see a name built at run time. The `TIME` and VisualShader time-input greps cover shader files that do not exist yet; they pass on an empty set.

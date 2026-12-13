@@ -20,7 +20,7 @@ ADR-0011 Decision 1's tree: `InterfaceLayer` (CanvasLayer 10, unscaled) holds `K
 **ADR Governing Implementation**: ADR-0011: The interface layer; ADR-0004: Frame order, modes and clocks; ADR-0005: State management and dependency injection
 **ADR Decision Summary**: ADR-0011 Decision 1 (the tree), Decision 2 rule 6 (App sets `Window.min_size` at the end of stage 2 (amendment 2026-12-13) to the smaller of `min_window` and the usable rect), Decision 6's step table (`Kit.step_interface` in `f2_input` after `read_input`; `Kit.present` first in `f6_present`), Key Interfaces `Kit.setup(...)` and `set_options(...)` (only stores). ADR-0004 Decision 2: steps registered by App at stage 12 in the table's order.
 **ADR Version**: ADR-0011 2026-12-13; ADR-0004 2026-12-12; ADR-0005 2026-12-12
-**ADR status check**: all Accepted. `WorldDisplay` (ADR-0002) is not built: the layer at 0 is left out. Ready.
+**ADR status check**: all Accepted. `WorldDisplay` (ADR-0002, Accepted 2026-12-13) is not built: the layer at 0 is left out. Ready.
 
 **Engine**: Godot 4.7.2 | **Risk**: HIGH
 **Engine Notes**: 4.7 stretch defaults: pin `display/window/stretch/mode="disabled"` and `gui/common/show_focus_state_on_pointer_event=0` in `project.godot` with a comment citing ADR-0011.

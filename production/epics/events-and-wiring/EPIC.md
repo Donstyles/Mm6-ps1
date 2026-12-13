@@ -4,7 +4,8 @@
 > **GDD**: docs/architecture/architecture.md (§ 7, How Systems Talk. Platform module, no system GDD)
 > **Architecture Module**: `src/core/frame/deferrer.gd`, `src/app/wiring.gd`, the announcement catalogue and the static wire check
 > **Milestone**: 1 (Technical setup); its wiring list grows with each later epic
-> **Status**: Ready (parts Blocked: ADR-0002, ADR-0014)
+> **Status**: Ready (parts Blocked: ADR-0014)
+> **Unblocked 2026-12-13**: ADR-0002 Accepted (wiring 19 lifted; ADR-0014 is still Proposed)
 > **Engine Risk**: HIGH
 > **Manifest Version**: 2026-12-13
 > **Stories**: 13 stories (see Stories below)
@@ -49,7 +50,8 @@ TR-flow-012, TR-flow-014, TR-flow-021, TR-hud-003, TR-hud-009, TR-hud-012, TR-mo
 
 Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) marks them. No story is written for these parts until the record is accepted.
 
-- Wiring 16 (Figures: `area_left`) and 19 (render bridge: `place_loaded`): **Blocked until ADR-0014 and ADR-0002 are accepted** (ADR-0006 D4).
+- Wiring 16 (Figures: `area_left`): **Blocked until ADR-0014 is accepted** (ADR-0006 D4).
+- Wiring 19 (render bridge: `place_loaded`): **Unblocked 2026-12-13: ADR-0002 Accepted** (ADR-0006 D4; manifest 2026-12-13.2, Blocked Until Accepted). It is wired when the render bridge exists (period-rendering epic); until then it stays in `NOT_YET_WIRED` as an unbuilt listener.
 
 ## Stories
 
@@ -72,7 +74,7 @@ Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) 
 Build order is the numbering inside this epic; the order across epics (this epic's 001 to 004 first of all, since Boot story 010 builds the Deferrer and FrameLoop drains it) is written out in `production/epics/frame-loop-and-modes/EPIC.md`, Stories. Choices made 2026-12-13 by `/create-stories` under the owner's standing leave ("You decide. Strong foundation."):
 
 - **Granularity.** `story_granularity: fine`: one criterion a story, each an ADR-0006 Validation item or Migration Plan step.
-- **Staged wire check.** The catalogue carries every Appendix row; pairs whose owner or listener does not exist yet sit in `WiringCatalogue.NOT_YET_WIRED`, which only shrinks (the same staged form as Boot's `NOT_YET_BUILT`). Wiring 16 and 19 stay there, marked Blocked by ADR-0014 and ADR-0002.
+- **Staged wire check.** The catalogue carries every Appendix row; pairs whose owner or listener does not exist yet sit in `WiringCatalogue.NOT_YET_WIRED`, which only shrinks (the same staged form as Boot's `NOT_YET_BUILT`). Wiring 16 stays there, marked Blocked by ADR-0014. Wiring 19 was marked Blocked by ADR-0002 until its acceptance on 2026-12-13; it stays in `NOT_YET_WIRED` until the render bridge is built, and `WiringCatalogue.BLOCKED` in `src/app/wiring_catalogue.gd` still names ADR-0002 (Proposed) for it until a code story changes that.
 - **Owners' validations stay with the owners.** ADR-0006 Validations 2 to 6 per owner, 7, 10 to 14 belong to each owner's or listener's epic; Validation 15 is in place since commit `b633b1a`.
 - **Asks of the technical director, ruled 2026-12-13.** `GameFlow._on_overflowed(_last_method: StringName, _dropped: int)` takes the signal's two arguments (story 012; ADR-0004 Key Interfaces changed to match). ADR-0006's Appendix becomes a pointer to `wiring_catalogue.gd` at story 005's close, made by the technical director in the same change that removes the test's Appendix parse (story 005's second criterion). Both are dated in ADR-0006's review record; stories 001 to 004 are unchanged.
 - **QL-STORY-READY: NOT ASSESSED.** The qa-lead agent could not be reached from the session that wrote the stories; each story's QA Test Cases point to `/qa-plan`.

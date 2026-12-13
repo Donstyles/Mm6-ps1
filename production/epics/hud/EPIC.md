@@ -17,7 +17,7 @@ ADR-0011 Decision 7 makes it a tree of kit pieces that records announcements and
 
 Milestone 2's frame needs the plates, the say line and the layout over the edge frame; the fight's pieces follow the play modules in Milestone 3.
 
-Risks: Knowledge risk HIGH through the kit. It is drawn over a world picture that waits on ADR-0002, so its screenshots before then are over a stand-in.
+Risks: Knowledge risk HIGH through the kit. It is drawn over the world picture, unblocked 2026-12-13 when ADR-0002 was accepted but not built yet (period-rendering epic), so its screenshots before that picture exists are over a stand-in.
 
 ## Governing ADRs
 

@@ -45,7 +45,7 @@ This story stands up the composition root itself: `src/app/app.tscn` holding onl
 
 *Derived from ADR-0005 Decisions 1, 2, 9 and Key Interfaces:*
 
-- `src/app/services.gd`: `class_name Services extends RefCounted`, typed fields, all null until a stage builds them, and `var built: Array[Object] = []`. **Declare only the fields whose classes exist**: a field typed by a class not yet written is a parse error. Each later story adds its own field (Guideline 13). The full list is in ADR-0005 Key Interfaces; the fields of ADR-0003, ADR-0002 and ADR-0014 parts are never added while those records are Proposed.
+- `src/app/services.gd`: `class_name Services extends RefCounted`, typed fields, all null until a stage builds them, and `var built: Array[Object] = []`. **Declare only the fields whose classes exist**: a field typed by a class not yet written is a parse error. Each later story adds its own field (Guideline 13). The full list is in ADR-0005 Key Interfaces; the fields of ADR-0003 and ADR-0014 parts are never added while those records are Proposed (ADR-0002's parts were unblocked when it was accepted on 2026-12-13; their fields come with their own stories).
 - `src/app/app.gd`: `class_name App extends Node`; `setup(prefilled: Services)` (optional, before `add_child`); `_ready()` runs the stages; `services() -> Services` ("for the wiring test").
 - `src/app/boot_stages.gd`: one method per stage; each line builds a field only if it is still null. This story writes stage 1's first line: `log_sink` (a `ConsoleLogSink` if null), then `logger = Log.new(log_sink)`.
 - `src/app/app.tscn`: one node, `App`. Every service Node is made in code by App, never placed in the scene (architecture § 5.1).
@@ -58,7 +58,7 @@ This story stands up the composition root itself: `src/app/app.tscn` holding onl
 
 - Story 009: the rest of stage 1 (`AppExit` adapter, clocks, Deferrer, chance streams, `auto_accept_quit`).
 - Stories 010, 011, 014: stages 2 to 6, 11 to 13, and stage 10's Sound and kit parts.
-- Stage 7, stage 10 (a), (b), (d), (e): Blocked until ADR-0003, ADR-0002 and ADR-0014 are accepted (control manifest); no story is written for them yet.
+- Stage 7, stage 10 (a), (b), (d), (e): no story is written for them yet. The parts resting on ADR-0003 and ADR-0014 are Blocked until those records are accepted (control manifest); the parts resting on ADR-0002 (stage 10 (b), and its parts of (d) and (e)) were unblocked on 2026-12-13, when ADR-0002 was accepted.
 
 ---
 

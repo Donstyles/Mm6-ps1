@@ -4,7 +4,8 @@
 > **GDD**: design/gdd/party-movement-and-camera.md
 > **Architecture Module**: `src/gameplay/movement/` (the `w4_bodies` step, `step_view`, `push_sink()`, `place_at`, `PartyViewKeeper`, `EyePoseSource`, `ViewLending`)
 > **Milestone**: 2 (The walk): walking, looking and falling
-> **Status**: Ready (parts Blocked: ADR-0001, ADR-0002, ADR-0003)
+> **Status**: Ready (parts Blocked: ADR-0001, ADR-0003)
+> **Unblocked 2026-12-13**: ADR-0002 Accepted (its parts lifted; ADR-0001 and ADR-0003 are still Proposed)
 > **Engine Risk**: HIGH
 > **Manifest Version**: 2026-12-13
 > **Stories**: Not yet created: run `/create-stories party-movement-and-view`
@@ -15,7 +16,7 @@ Party movement and camera is how the player's hands become walking and looking. 
 
 ADR-0010 gives it the body: one upright cylinder moved by the shared `CylinderWalker`, one step per drawn frame of `world_step`, swept so it never tunnels, sliding on walls, with exact falls and a safe-ground trail. ADR-0017 gives it the view's values: the eye pose (for aim, Interaction, the read and sight), the shown pose (for the listener, Figures and the HUD), and the drawn pose (with Combat presentation's kick) that only the render bridge writes to the camera. Play modules are typed on `EyePoseSource`. ADR-0018 places it among the play modules; it reads `party_walk_speed` from Heroes and party and the `move` and `look` actions from Input.
 
-Everything Milestone 2 asks of walking, looking and falling is buildable on hand-built test geometry now. The walk through a real place waits on ADR-0001 and the picture on ADR-0002.
+Everything Milestone 2 asks of walking, looking and falling is buildable on hand-built test geometry now. The walk through a real place waits on ADR-0001. The picture no longer waits on a record: ADR-0002 was accepted on 2026-12-13, and the picture is built by the period-rendering epic.
 
 Risks: Knowledge risk HIGH. The depth precision at `view_near` 0.1 m needs a real graphics card (TR-movement-014, Known Gaps). The world's measure on a built place (TR-movement-017) has no Accepted record at all.
 
@@ -76,7 +77,7 @@ Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) 
 
 - Movement's saved fields: **Blocked until ADR-0003 is accepted** (ADR-0010 G5); TR-movement-016.
 - Real-place stories and bake data: **Blocked until ADR-0001 is accepted** (ADR-0010); the parts of TR-movement-001, -008, -022 that rest on the bake, and TR-movement-017 whole.
-- The camera write, `ViewKick` and `PictureView` are the render bridge's (period-rendering epic), **Blocked until ADR-0002 is accepted** (ADR-0017 D5, D6). Movement's own view values are not blocked.
+- The camera write, `ViewKick` and `PictureView` are the render bridge's (period-rendering epic): **Unblocked 2026-12-13: ADR-0002 Accepted** (ADR-0017 D5, D6; manifest 2026-12-13.2, Blocked Until Accepted). Movement's own view values were never blocked.
 
 ## Definition of Done
 

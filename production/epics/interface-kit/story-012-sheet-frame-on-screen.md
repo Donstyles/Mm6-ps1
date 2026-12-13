@@ -11,7 +11,7 @@
 
 ## Context
 
-Rules 1 to 3: the interface is drawn at the window's own resolution and the sheet frame is fitted by formula 3. AC-04's other half (the world picture reaching all four edges, no bars) rests on `WorldDisplay`, Blocked until ADR-0002 is accepted; it is left out here and written when the record is accepted.
+Rules 1 to 3: the interface is drawn at the window's own resolution and the sheet frame is fitted by formula 3. AC-04's other half (the world picture reaching all four edges, no bars) rests on `WorldDisplay`, unblocked 2026-12-13 when ADR-0002 was accepted; it is left out here and belongs to a story of its own, not yet written.
 
 **GDD**: `design/gdd/interface-foundation.md` (rules 1 to 3; AC-04, interface half)
 **Requirement**: `TR-ui-002`, `TR-ui-003`, `TR-ui-004`, `TR-ui-001` (interface half only)
@@ -20,7 +20,7 @@ Rules 1 to 3: the interface is drawn at the window's own resolution and the shee
 **ADR Governing Implementation**: ADR-0011: The interface layer
 **ADR Decision Summary**: Decision 2: lettering native in whole pixels, edges rounded per unit, art drawn smaller with mipmaps. Decision 10: pictures at 1280x720, 1366x768, 1680x1050, 1920x1080, 2560x1080, 3840x2160, each text size, kept in `production/qa/evidence/`.
 **ADR Version**: ADR-0011 2026-12-13
-**ADR status check**: Accepted. TR-ui-001's world-picture half rests on ADR-0002 (Proposed) and is not in this story. Ready.
+**ADR status check**: Accepted. TR-ui-001's world-picture half rests on ADR-0002 (Accepted 2026-12-13) and is not in this story. Ready.
 
 **Engine**: Godot 4.7.2 | **Risk**: HIGH
 **Engine Notes**: Capture under Xvfb or on a real machine (`.claude/docs/run-and-observe.md`).
@@ -47,7 +47,7 @@ Rules 1 to 3: the interface is drawn at the window's own resolution and the shee
 
 ## Out of Scope
 
-- The world picture behind the interface (AC-04's other half): Blocked until ADR-0002 is accepted.
+- The world picture behind the interface (AC-04's other half): unblocked 2026-12-13 (ADR-0002 Accepted); left to its own story, not yet written.
 
 ---
 
@@ -79,7 +79,7 @@ Rules 1 to 3: the interface is drawn at the window's own resolution and the shee
 
 ## Completion Notes (2026-12-13)
 
-Complete for the interface half of AC-04 (the world half stays Blocked on ADR-0002).
+Complete for the interface half of AC-04 (the world half was Blocked on ADR-0002 when this was written; unblocked 2026-12-13, ADR-0002 Accepted, and left to its own story).
 
 - Changed: `src/ui/screens/kit_sheet/kit_sheet.tscn` anchors the table to the sheet frame (`anchor_to = 1`, `place_u = Rect2(0, 0, 640, 360)`) and the sheet plate to the sheet frame (so it stays on the table at 16:10 and 21:9); `src/ui/screens/kit_sheet/kit_sheet.gd` no longer stretches the table over the whole canvas. Outside the sheet frame the interface draws nothing: the window's clear colour shows where the world will be.
 - Test: `tests/integration/ui/ui_sheet_frame_test.gd` (4). Seen failing first: `line 75: the table is the sheet frame by Decision 2's edge rule expected Rect2(0, 53, 1680, 945), got Rect2(0, 0, 1680, 1050)` (and `line 87: ... expected Rect2(320, 0, 1920, 1080), got Rect2(0, 0, 2560, 1080)`). `test_sheet_frame_at_1920_by_1080_is_the_whole_window` passed at once; a mutant frame of 640 by 361 units made it fail (`line 82: ... expected Rect2(0, 0, 1920, 1080), got Rect2(0, 0, 1920, 1083)`); restored.

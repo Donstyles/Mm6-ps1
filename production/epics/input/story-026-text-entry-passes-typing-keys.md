@@ -20,7 +20,7 @@ The one exception to "every event is handled": in Text entry, keys other than th
 **ADR Governing Implementation**: ADR-0009: Input; ADR-0011: The interface layer
 **ADR Decision Summary**: `begin_text_entry`/`end_text_entry` (the kit, in its F2 step) set `InputReader.set_key_passthrough(true, taken_keys)`; a key not in `taken_keys` is left unhandled; a `confirm` bound to Space fires nothing in Text entry; pad `confirm` and `delete` fire; a keyboard change to `delete` is refused `FIXED`; a letter board reported open makes the live context Menu (ADR-0009 Decisions 2, 6, 9; ADR-0011).
 **ADR Version**: ADR-0009 2026-12-13; ADR-0011 2026-12-13
-**ADR status check**: both Accepted (ADR-0011 names ADR-0002 for its world picture only). Ready.
+**ADR status check**: both Accepted (ADR-0011 names ADR-0002, Accepted 2026-12-13, for its world picture only). Ready.
 
 **Engine**: Godot 4.7.2 | **Risk**: HIGH
 **Engine Notes**: Pass-through relies on not marking the event handled in `_input` so the focused `LineEdit` receives it (probe F).

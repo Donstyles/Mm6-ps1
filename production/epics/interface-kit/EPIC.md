@@ -4,7 +4,8 @@
 > **GDD**: design/gdd/interface-foundation.md
 > **Architecture Module**: `src/ui/kit/` (`KitPiece`, `Focus`, `Screens`, `Notices`, units and canvas, the one guarded `LineEdit`)
 > **Milestone**: 1 (Technical setup): the kit, one focus, screens, notices and text, enough for the title and the start-up failure screen
-> **Status**: Ready (parts Blocked: ADR-0002)
+> **Status**: Ready
+> **Unblocked 2026-12-13**: ADR-0002 Accepted
 > **Engine Risk**: HIGH
 > **Manifest Version**: 2026-12-13
 > **Stories**: 43 stories (all Ready), written 2026-12-13
@@ -15,7 +16,7 @@ Interface foundation is the kit of parts and rules that the HUD and every screen
 
 For Milestone 1 the kit must carry the title screen, notices and the start-up failure screen: units and canvas, the sheet and edge frames, pieces and their states, one focus, screens and notices, prompts that name actions, text through `Text`, the kit's cues through Sound, and motion on the interface clock. The HUD's pieces are the HUD epic's.
 
-Risks: Knowledge risk is HIGH: 4.5 recursive Control disable and AccessKit, 4.6 split focus, 4.7 `offset_transform_*` and new stretch defaults. The focus spike (`prototypes/ui-focus-spike/REPORT.md`) backs Decision 4. The world picture half waits on ADR-0002.
+Risks: Knowledge risk is HIGH: 4.5 recursive Control disable and AccessKit, 4.6 split focus, 4.7 `offset_transform_*` and new stretch defaults. The focus spike (`prototypes/ui-focus-spike/REPORT.md`) backs Decision 4. The world picture half was unblocked on 2026-12-13, when ADR-0002 was accepted.
 
 ## Governing ADRs
 
@@ -31,7 +32,7 @@ Risks: Knowledge risk is HIGH: 4.5 recursive Control disable and AccessKit, 4.6 
 
 | TR-ID | Requirement | ADR Coverage |
 |-------|-------------|--------------|
-| TR-ui-001 | Two layers: the world picture (540 lines) and the interface at native resolution, each fitted its own way | ADR-0011 ✅; part rests on ADR-0002 (Proposed): Blocked |
+| TR-ui-001 | Two layers: the world picture (540 lines) and the interface at native resolution, each fitted its own way | ADR-0011 ✅, ADR-0002 ✅ |
 | TR-ui-002 | Interface units; the canvas (`canvas_h` 360 to 480) | ADR-0011 ✅ |
 | TR-ui-003 | Sheet frame and edge frame | ADR-0011 ✅ |
 | TR-ui-004 | Supported screens | ADR-0011 ✅ |
@@ -49,7 +50,7 @@ Risks: Knowledge risk is HIGH: 4.5 recursive Control disable and AccessKit, 4.6 
 | TR-ui-017 | The game's own pointer | ADR-0009, ADR-0011 ✅ |
 | TR-ui-018 | Keeping the focused row in view | ADR-0011 ✅ |
 
-**Requirements covered by Accepted ADRs**: 17 / 17 (1 of them with a part resting on a Proposed record, listed under Blocked parts)
+**Requirements covered by Accepted ADRs**: 17 / 17 (TR-ui-001's world-picture part rests on ADR-0002, Accepted 2026-12-13)
 
 ### Untraced Requirements
 
@@ -57,13 +58,13 @@ None.
 
 ## Blocked Parts
 
-Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) marks them. No story is written for these parts until the record is accepted.
+No part of this epic is Blocked now (`docs/architecture/control-manifest.md`, Manifest Version 2026-12-13.2, Blocked Until Accepted).
 
-- `WorldDisplay`, the world picture and chip placement through it: **Blocked until ADR-0002 is accepted** (ADR-0011 D1). TR-ui-001's world-picture half rests on it; the interface half is built now.
+- `WorldDisplay`, the world picture and chip placement through it: **Unblocked 2026-12-13: ADR-0002 Accepted** (ADR-0011 D1; manifest, Blocked Until Accepted). TR-ui-001's world-picture half rests on it; a story for it can now be written. The interface half is built now.
 
 ## Stories
 
-Stories 001 to 011 are the minimum kit the title needs at Boot stage 10; build them first. AC-04's world picture (ADR-0002) is not written. AC-42, AC-43 and AC-45 (TR-ui-011's words) are left to the data-and-text epic.
+Stories 001 to 011 are the minimum kit the title needs at Boot stage 10; build them first. AC-04's world picture (ADR-0002, Accepted 2026-12-13) can now be written; its story is not written yet. AC-42, AC-43 and AC-45 (TR-ui-011's words) are left to the data-and-text epic.
 
 | # | Story | Type | Status | Milestone | ADR |
 |---|-------|------|--------|-----------|-----|
@@ -78,7 +79,7 @@ Stories 001 to 011 are the minimum kit the title needs at Boot stage 10; build t
 | 009 | [A screen definition with a key too small, no focusable piece, or an unknown mode is refused at start-up](story-009-screen-definitions-are-checked.md) | Logic | Ready | 1 (title path) | ADR-0011, ADR-0004 |
 | 010 | [A screen is drawn whole the frame its mode applies, with focus and live input, and is gone the frame after `back`](story-010-a-screen-shows-the-frame-after-its-mode.md) | Integration | Ready | 1 (title path) | ADR-0011, ADR-0004, ADR-0006 |
 | 011 | [An Unavailable row keeps its place and focus, shows its reason, and `confirm` on it asks only for the refusal cue](story-011-unavailable-keeps-place-focus-and-reason.md) | Integration | Ready | 1 (title path) | ADR-0011, ADR-0012 |
-| 012 | [The sheet frame is the right size on screen, with smooth lettering and sharp plate edges](story-012-sheet-frame-on-screen.md) | UI | Ready | 1 | ADR-0011 |
+| 012 | [The sheet frame is the right size on screen, with smooth lettering and sharp plate edges](story-012-sheet-frame-on-screen.md) | UI | Complete | 1 | ADR-0011 |
 | 013 | [The three voices measure their sizes on screen at each text size, and plain lettering swaps the hand face](story-013-three-voices-measured-on-the-kit-sheet.md) | UI | Ready | 1 | ADR-0011 |
 | 014 | [Longer words still fit their pieces, a one-line piece ends in an ellipsis, and a size change keeps the reader's place](story-014-words-fit-their-pieces.md) | UI | Ready | 1 | ADR-0011 |
 | 015 | [Each of rule 41's ten moments asks Sound for exactly one interface cue, on the frame it is read](story-015-the-kits-cues-one-press-one-cue.md) | Integration | Ready | 1 | ADR-0011, ADR-0012 |

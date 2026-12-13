@@ -19,7 +19,7 @@ The last three stages turn a set of built services into a running game: stage 11
 **ADR Governing Implementation**: ADR-0005: State management and dependency injection; ADR-0004: Frame order, modes and clocks; ADR-0006: Event architecture
 **ADR Decision Summary**: ADR-0005 Decision 9: stage 11 `Wiring.wire_<module>()` in ADR-0006's wiring order; stage 12 `frame_loop.setup(deferrer, clock_source, clock_view, logger, true, timer)` (timer null in play), every step in ADR-0004 Decision 2's order, `add_child`; stage 13 `game_flow.start(&"boot", launch_tasks, &"exploring")`, the last statement of `App._ready`. ADR-0004 Decision 4 (Launch): at frame 1's F0 step 1e, when a Title row exists, Boot is left for Title, a base change; `launch_tasks` are not run.
 **ADR Version**: ADR-0005 2026-12-12; ADR-0004 2026-12-12; ADR-0006 2026-12-12
-**ADR status check**: all Accepted. ADR-0005's ADR-0003 dependency covers the save only. The wiring rows resting on Proposed records (16 Figures, 19 the render bridge, ADR-0014 and ADR-0002) and the f6_present steps of Figures and RenderBridge are left out (control manifest). Ready (noted in EPIC.md).
+**ADR status check**: all Accepted. ADR-0005's ADR-0003 dependency covers the save only. The wiring rows resting on records Proposed when this was written (16 Figures on ADR-0014; 19 the render bridge on ADR-0002, Accepted 2026-12-13) and the f6_present steps of Figures and RenderBridge are left out (control manifest). Ready (noted in EPIC.md).
 
 **Engine**: Godot 4.7.2 | **Risk**: HIGH
 **Engine Notes**: ADR-0004: `FrameLoop` runs with `PROCESS_MODE_ALWAYS`; `driven_by_engine` is applied in `_ready` (P8). `tests/run.sh` runs at `--fixed-fps 60`, so each awaited frame is 1/60 s.
@@ -58,7 +58,7 @@ The last three stages turn a set of built services into a running game: stage 11
 
 - Story 012: `close_if_asked`, last in `f7_between`.
 - Story 014: stage 10's Sound and kit parts, the options handout, and the drawn title screen.
-- Stage 10 (a), (b), (d), (e): Blocked until ADR-0003, ADR-0002 and ADR-0014 are accepted.
+- Stage 10 (a), (b), (d), (e): the parts resting on ADR-0003 and ADR-0014 are Blocked until those records are accepted; the parts resting on ADR-0002 (stage 10 (b), and its parts of (d) and (e)) were unblocked on 2026-12-13 and are left to their own stories.
 - The Title mode row and its owner: `production/epics/title-screen/EPIC.md`.
 - The development data report Notice over the first base mode (TR-flow-021): ADR-0007 Decision 8's `data_report_notice.gd`, wired at stage 11; its story belongs with the kit's Notices and is not written here.
 

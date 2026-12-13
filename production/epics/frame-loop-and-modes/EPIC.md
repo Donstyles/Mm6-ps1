@@ -4,7 +4,8 @@
 > **GDD**: design/gdd/game-flow.md
 > **Architecture Module**: `src/core/frame/` (`FrameLoop`, `ClockSource`, `FrameTimer`), `src/core/clock/` (`ClockView`, `ClockWriter`), `src/flow/` (Game flow: mode stack, pause levels, slow requests, Loading's tasks, `ModeRequests`, `ModeChoices`)
 > **Milestone**: 1 (Technical setup). The play modes' rows (Exploring, Pause, Watching, the stand-in Defeat) are exercised again in Milestone 3's combat room
-> **Status**: Ready (parts Blocked: ADR-0002, ADR-0014)
+> **Status**: Ready (parts Blocked: ADR-0014)
+> **Unblocked 2026-12-13**: ADR-0002 Accepted (the RenderBridge's `f6_present` step lifted; ADR-0014 is still Proposed)
 > **Engine Risk**: HIGH
 > **Manifest Version**: 2026-12-13
 > **Stories**: 40 stories (see Stories below)
@@ -62,7 +63,8 @@ None.
 
 Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) marks them. No story is written for these parts until the record is accepted.
 
-- The `f6_present` steps of Figures and the RenderBridge: **Blocked until ADR-0014 and ADR-0002 are accepted** (manifest, Blocked Until Accepted; ADR-0004 D2). Their slots in the fixed step order are named; nothing registers them yet.
+- The `f6_present` step of Figures: **Blocked until ADR-0014 is accepted** (manifest, Blocked Until Accepted; ADR-0004 D2). Its slot in the fixed step order is named; nothing registers it yet.
+- The `f6_present` step of the RenderBridge: **Unblocked 2026-12-13: ADR-0002 Accepted** (manifest 2026-12-13.2, Blocked Until Accepted; ADR-0004 D2). Its slot in the fixed step order is named; the render bridge (period-rendering epic) registers it when built.
 
 ## Stories
 
@@ -127,7 +129,7 @@ Choices and notes:
 - **Requirement IDs.** TR-frame-001 to TR-frame-006 registered 2026-12-13 for the Platform `core/frame` parts; Game flow's stories carry TR-flow ids.
 - **Left to other epics, not written here.** GDD AC-06, AC-13, AC-14, AC-28, AC-29 (each world system, Input, Hero actions), AC-41 (the kit), AC-42 and AC-43 (Heroes and party, HUD, Milestone 3); ADR-0004 Validation 4's W1 half and 15 (Hero actions, Input), 16 (a manual `AnimationPlayer`: Figures, ADR-0014 Proposed), 17 (AC-06), 19 to 23 (real machines, the QA lead). TR-flow-017 and TR-flow-021 are the data-and-text epic's.
 - **Readings taken under standing leave, for the technical director.** `GameFlow._on_overflowed` takes `overflowed`'s two arguments so the wire check's arity rule passes (stories 030; events 012); ruled 2026-12-13 by the technical director, ADR-0004's Key Interfaces changed to match. If `project.godot` comments do not survive the editor, the pins' citation lives beside their test (story 004).
-- **No Blocked stories are written.** The `f6_present` steps of Figures and RenderBridge get none until ADR-0014 and ADR-0002 are accepted.
+- **No Blocked stories are written.** The `f6_present` step of Figures gets none until ADR-0014 is accepted. The RenderBridge's step was unblocked on 2026-12-13 (ADR-0002 Accepted); it is registered by the period-rendering epic's render bridge.
 - **QL-STORY-READY: NOT ASSESSED.** The qa-lead agent could not be reached from the session that wrote the stories; each story's QA Test Cases point to `/qa-plan`.
 
 ## Definition of Done

@@ -20,7 +20,7 @@ ADR-0005 Decision 9's stage 9 begins: "mover_registry (App takes its PartMover);
 **ADR Governing Implementation**: ADR-0005: State and dependency injection; ADR-0010: Collision, bodies and navigation; ADR-0007: Data, configuration and text
 **ADR Decision Summary**: ADR-0005 Decision 9: stage 9 builds `mover_registry` and App takes its `PartMover`; `Services.mover_registry: MoverRegistry` (concrete, not pre-fillable). Its capability table: `PartMover` goes to the parts' owner only; App holds it until then. ADR-0010 Key Interfaces: `MoverRegistry.new(clock_view, knobs.registry_grid)`. ADR-0007: `CollisionKnobs` read at stage 2.
 **ADR Version**: ADR-0005 2026-12-12; ADR-0010 2026-12-13; ADR-0007 2026-12-12
-**ADR status check**: Accepted, all. Stage 9's other lines resting on ADR-0002 (`WorldDisplay`, `instance_slots`) are not built here. Ready.
+**ADR status check**: Accepted, all. Stage 9's other lines resting on ADR-0002 (Accepted 2026-12-13: `WorldDisplay`, `instance_slots`) are not built here. Ready.
 
 **Engine**: Godot 4.7.2 | **Risk**: HIGH (module rating)
 **Engine Notes**: none beyond the registry's.
