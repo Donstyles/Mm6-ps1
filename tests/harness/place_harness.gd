@@ -39,6 +39,8 @@ var deferrer: Deferrer
 var view: ClockView
 var catalog: PlaceCatalog
 var files: MemoryPlaceFiles
+## The `PlaceFiles` World structure loads through: `files`, or the one handed to `_init`.
+var place_files: PlaceFiles
 var nav_maps: NavMaps
 var ledger: LoadedPlace
 var registry: MoverRegistry
@@ -61,8 +63,11 @@ var _torn_down: bool = false
 
 
 ## Builds everything under `scene_root` for `test_place`; `steps_per_slice` is
-## `load_steps_per_slice` (1 to start, as shipped).
-func _init(scene_root: Node, test_place: TestPlace, steps_per_slice: int = 1) -> void:
+## `load_steps_per_slice` (1 to start, as shipped). `given_files` (a `ThreadedPlaceFiles`, story
+## 012) replaces `files` as World structure's; `given_catalog` (one read by `load_all`) replaces the
+## catalog given the test place by `add_manifest`.
+func _init(scene_root: Node, test_place: TestPlace, steps_per_slice: int = 1,
+		given_files: PlaceFiles = null, given_catalog: PlaceCatalog = null) -> void:
 	_scene_root = scene_root
 	place = test_place
 	sink = RecordingLogSink.new()
@@ -79,9 +84,13 @@ func _init(scene_root: Node, test_place: TestPlace, steps_per_slice: int = 1) ->
 	loop.add_step(&"f0_modes", flow.apply_pending)
 	loop.add_step(&"f0_modes", flow.step_loading)
 
-	catalog = PlaceCatalog.new(place.nav_classes, logger)
-	catalog.add_manifest(place.manifest, ValidationReport.new(), place.place_name)
+	if given_catalog != null:
+		catalog = given_catalog
+	else:
+		catalog = PlaceCatalog.new(place.nav_classes, logger)
+		catalog.add_manifest(place.manifest, ValidationReport.new(), place.place_name)
 	files = place.files()
+	place_files = given_files if given_files != null else files
 	nav_maps = NavMaps.new(place.nav_classes, place.nav_cell_size, place.nav_cell_height)
 	_cells = CellStates.new(place.cell_size, nav_maps.class_count())
 	ledger = LoadedPlace.new()
@@ -102,7 +111,7 @@ func _init(scene_root: Node, test_place: TestPlace, steps_per_slice: int = 1) ->
 	effects = _standing("Effects")
 	_world = WorldStructure.new()
 	_world.name = "PlaceRoot"
-	_world.setup(catalog, files, world_3d.space, nav_maps, _cells, ledger, registry.registrar(),
+	_world.setup(catalog, place_files, world_3d.space, nav_maps, _cells, ledger, registry.registrar(),
 			flow, asker, deferrer, tuning, figures, party_view, effects, logger, _make_sun)
 	viewport.add_child(_world)
 	flow.level_changed.connect(_world._on_level_changed)

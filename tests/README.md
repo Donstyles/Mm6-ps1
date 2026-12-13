@@ -173,3 +173,4 @@ Run in the same process as `cell_states_world_query_test`, a suite leaks scripts
 
 Avoid both in new suites.
 - a suite holding the place harness and also reading members of a typed knobs resource (`RenderKnobs`, `ViewKnobs`, `ShadowLook`) directly can leave those scripts in use at exit when the file runs alone (found in period-rendering story 039). Read those values through `get` and `call`, or keep the two in separate suites.
+- a threaded load (`ThreadedPlaceFiles`) of a baked cell whose shader is not already held leaks one RefCounted per `#include` at exit on Godot 4.7.2 (4 for `spatial_env_baked`). Load the shader on the main thread and hold it across the load (world structure story 012). In the game the render bridge holds every listed shader from boot (period-rendering story 040).

@@ -83,7 +83,7 @@ In dependency order. Manifest Version 2026-12-14.1 on every story.
 | 009 | [Failures name their key, abandon keeps finished cells, "try again" rebuilds, strays are taken](story-009-failures-abandon-retry-and-strays.md) | Integration | M | Complete (2026-12-14) | ADR-0008, ADR-0004 |
 | 010 | [`teardown()` frees everything, safe twice, no leak line at quit](story-010-teardown-frees-everything.md) | Integration | S | Complete (2026-12-14) | ADR-0008, ADR-0005 |
 | 011 | [`arrival(arrival_id, out)` for Movement's `place_at`](story-011-arrival-placements.md) | Logic | S | Complete | ADR-0008, ADR-0001 |
-| 012 | [A place written by the real bake loads from disk through `ThreadedPlaceFiles`, equal to `MemoryPlaceFiles`](story-012-real-baked-place-through-threaded-files.md) | Integration | M | Ready | ADR-0008, ADR-0001 |
+| 012 | [A place written by the real bake loads from disk through `ThreadedPlaceFiles`, equal to `MemoryPlaceFiles`](story-012-real-baked-place-through-threaded-files.md) | Integration | M | Complete (2026-12-13) | ADR-0008, ADR-0001 |
 | 013 | [App builds World structure at Boot, `gate_court` loads behind Loading, the lead wires `place_loaded` to the render bridge (wiring 19)](story-013-app-builds-world-structure-and-loads-gate-court.md) | Integration | L | Ready | ADR-0008, ADR-0005, ADR-0006, ADR-0002, ADR-0004 |
 | 014 | [The store: collect, `cell_loaded` and `cell_unloaded`, `game/world.place`, `load_place_task(&"")`, `PlaceTasks`](story-014-store-collect-and-place-tasks.md) | Integration | L | Blocked (ADR-0003 Proposed) | ADR-0003, ADR-0008, ADR-0005 |
 

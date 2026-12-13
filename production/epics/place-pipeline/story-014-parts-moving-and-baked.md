@@ -85,3 +85,7 @@ Decision 8 and ADR-0010 Decision 6: `part(id, kind, shades, travels)` and `end_p
 ## Lead rulings (2026-12-14)
 
 1. This story also finishes story 013c's ridden-top criterion: the rule-25 report names a carrying part whose top holds no 1.6 m disc. It also adds the gap reach of 4.5 m from a part. Story 013c then moves to Complete.
+
+## Lead ruling (2026-12-14, from world-structure story 012)
+
+Until this story, the bake writes parts with empty `shape_path` and `scene_path`, and `LoadPlaceTask.begin()` leaves such a part out with a warning. This story writes every part's files, makes the bake refuse a part with no paths, and removes that skip (with its test in `tests/integration/world/baked_place_load_test.gd` turned to expect the refusal at bake time).

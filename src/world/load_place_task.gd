@@ -6,7 +6,9 @@
 ##   the name and finds its manifest (none: the first slice fails `sys.loading.place_unknown`);
 ##   makes the `Place` node with `Sun` (from World structure's sun maker), `Cells` and `Parts`
 ##   (not yet in the tree), one `CellJob` a
-##   cell and one `PartJob` a part, and the scratch space (`space_create()`, never active, in the
+##   cell and one `PartJob` a part (a part with neither a shape nor a scene path, which the bake
+##   writes until place-pipeline story 014, is left out with one warning line: there is nothing
+##   to load; world structure story 012), and the scratch space (`space_create()`, never active, in the
 ##   ledger); requests every file, every cell's chunks first; sets every cell `LOADING`.
 ## - Each slice: polls each stray once, then each open request once (`FAILED` fails `sys.loading.file_failed`; `LOADED`
 ##   is a unit of progress, and a rise of a file's fraction is progress); runs at most
@@ -95,6 +97,9 @@ func begin() -> void:
 		_cell_jobs.append(job)
 		_steps_total += job.step_count()
 	for part: PlacePart in _manifest.parts:
+		if part.shape_path == "" and part.scene_path == "":
+			_world.log_to().warn(WorldStructure.LOG_TAG, "load_place: part '%s' has no files; left out" % part.id)
+			continue
 		var part_job: PartJob = PartJob.new(part)
 		_part_jobs.append(part_job)
 		_steps_total += part_job.step_count()
