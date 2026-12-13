@@ -43,6 +43,9 @@ signal place_loaded(place_name: StringName)
 
 ## The log tag of every line World structure writes.
 const LOG_TAG: StringName = &"world"
+## The `sys` text key Movement's `place_at` fails with when `arrival` is false (ADR-0008 Decision 4;
+## the failure itself is Movement's).
+const KEY_ARRIVAL_UNKNOWN: StringName = &"sys.loading.arrival_unknown"
 
 var _catalog: PlaceCatalog
 var _files: PlaceFiles
@@ -110,6 +113,35 @@ func leave_place_task(to_place: StringName) -> LoadingTask:
 ## The held place's name; `&""` when none is held.
 func held_place_name() -> StringName:
 	return _ledger.place_name if _ledger != null else &""
+
+
+## The held place's arrival placement `arrival_id` (ADR-0008 Decision 4, ADR-0001
+## `Placement.arrival`): clears `out`, then, when a place is held, its load is `DONE` and its
+## manifest has a placement of that id with `arrival` true, appends that placement's transform
+## and returns true. Otherwise false with `out` left empty: an unknown id, a placement that is not
+## an arrival, no place held, or a load not yet `DONE` (lead ruling 2026-12-14; `place_at` runs
+## after `LoadPlaceTask`). Reads the manifest only; allocates nothing beyond `out`.
+##
+## Usage (Movement's `place_at`, at its `begin()`):
+## [codeblock]
+## var at: Array[Transform3D] = []
+## if not world.arrival("gate_court/arrival/road", at):
+##     _fail_key = WorldStructure.KEY_ARRIVAL_UNKNOWN
+## else:
+##     stand_party(at[0])
+## [/codeblock]
+func arrival(arrival_id: String, out: Array[Transform3D]) -> bool:
+	out.clear()
+	if _ledger == null or not _ledger.done:
+		return false
+	var manifest: PlaceManifest = _ledger.held_manifest()
+	if manifest == null:
+		return false
+	for placement: PlacementInfo in manifest.placements:
+		if placement != null and placement.arrival and placement.id == arrival_id:
+			out.append(placement.transform)
+			return true
+	return false
 
 
 ## The ledger's live RIDs: bodies, regions and scratch spaces (for tests; Guideline 12).

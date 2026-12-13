@@ -10,6 +10,7 @@
   "sys.loading.file_failed": {"words": "A file of this place could not be read.", "note": "Shown when a loading failed because one of the place's files is missing or damaged."},
   "sys.loading.wrong_type": {"words": "A file of this place holds the wrong kind of data.", "note": "Shown when a loading failed because one of the place's files is not the kind expected."},
   "sys.loading.cell_probe_failed": {"words": "This place could not be made solid.", "note": "Shown when a loading failed because the ground of part of the place could not be checked."},
+  "sys.loading.arrival_unknown": {"words": "The way into this place could not be found.", "note": "Shown when a loading failed because the party's arrival point is not in the place it went to."},
   "sys.number.thousands_mark": {"words": ",", "note": "The mark between groups of three digits in a number."},
   "sys.number.decimal_mark": {"words": ".", "note": "The mark before the decimals of a number."}
 }}
