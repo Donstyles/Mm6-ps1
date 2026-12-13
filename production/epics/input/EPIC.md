@@ -7,7 +7,7 @@
 > **Status**: Ready
 > **Engine Risk**: HIGH
 > **Manifest Version**: 2026-12-13
-> **Stories**: Not yet created: run `/create-stories input`
+> **Stories**: 34 stories (see Stories below)
 
 ## Overview
 
@@ -60,6 +60,53 @@ None.
 ## Blocked Parts
 
 None. The manifest marks nothing in this module Blocked.
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | [Every input has one code and one text form, and its device kind comes from the event's class](story-001-input-codes-and-device-from-class.md) | Logic | Ready | ADR-0009 |
+| 002 | [Input's three data files are checked at load, and bad defaults refuse the actions file](story-002-input-data-is-checked-at-load.md) | Logic | Ready | ADR-0009, ADR-0007, ADR-0015 |
+| 003 | [The shipped input files load clean and give every action exactly its default inputs](story-003-shipped-input-data-matches-the-tables.md) | Integration | Ready | ADR-0009, ADR-0007 |
+| 004 | [InputReader buffers every event, marks it handled, and hands frame k exactly the events pushed in frame k](story-004-input-reader-buffers-every-event.md) | Integration | Ready | ADR-0009, ADR-0005, ADR-0004 |
+| 005 | [read_input delivers a press and a release in one frame, every wheel notch, and same-frame presses in arrival order](story-005-read-input-delivers-every-event-in-order.md) | Logic | Ready | ADR-0009, ADR-0004 |
+| 006 | [The player's saved binding rows are checked and applied at construction; a bad row is dropped and the rest kept](story-006-saved-binding-rows-are-applied.md) | Logic | Ready | ADR-0009, ADR-0015, ADR-0007 |
+| 007 | [ScriptedInputActions publishes scripted events and signals only at the next read_input](story-007-scripted-input-actions-for-readers.md) | Logic | Ready | ADR-0009, ADR-0004 |
+| 008 | [An action with two inputs held reports one press at the first and one release at the last](story-008-two-inputs-one-press.md) | Logic | Ready | ADR-0009 |
+| 009 | [The live context follows Game flow's top at the next input step, and a held action is cancelled and waits on a change](story-009-contexts-and-rule-17-cancel.md) | Logic | Ready | ADR-0009, ADR-0004 |
+| 010 | [Blocked and Watching fire nothing, and nothing pressed there fires afterwards](story-010-blocked-and-watching-discard-presses.md) | Logic | Ready | ADR-0009, ADR-0004 |
+| 011 | [The stick dead zone and response curve give the GDD's worked values](story-011-stick-dead-zone-and-curve.md) | Logic | Ready | ADR-0009 |
+| 012 | [A trigger or stick direction is a button with separate press and release points, even inside one frame](story-012-analog-pull-as-a-button.md) | Logic | Ready | ADR-0009 |
+| 013 | [move is never longer than 1, keys and stick compared not added, and the last key pressed wins](story-013-move-is-never-longer-than-one.md) | Logic | Ready | ADR-0009 |
+| 014 | [look gives a stick rate and a raw mouse distance, kept apart, inverted per device and never smoothed](story-014-look-rate-and-distance-kept-apart.md) | Logic | Ready | ADR-0009 |
+| 015 | [The active device switches on a real press or a deliberate move, by formula 7, and never during Capture](story-015-active-device-switches-by-formula-7.md) | Logic | Ready | ADR-0009 |
+| 016 | [navigate fires in four directions and repeats on the interface clock, at most once a frame](story-016-navigate-repeats-on-the-interface-clock.md) | Logic | Ready | ADR-0009, ADR-0004 |
+| 017 | [The pointer is Looking, Free, Hidden or Let go, and Input alone sets the mouse mode through InputHost](story-017-pointer-states-and-mouse-mode.md) | Logic | Ready | ADR-0009, ADR-0011 |
+| 018 | [When Game flow moves from an Exploring mode to a Menu mode, the pointer frees and Exploring actions stop in that frame](story-018-pointer-follows-game-flow-modes.md) | Integration | Ready | ADR-0009, ADR-0004 |
+| 019 | [A held action set to toggle stays down until pressed again, and a context change cancels it](story-019-hold-or-toggle-per-action.md) | Logic | Ready | ADR-0009, ADR-0015 |
+| 020 | [Losing focus cancels what is held and lets the pointer go; on return held keys wait and sticks count at once](story-020-focus-loss-cancels-and-waits.md) | Logic | Ready | ADR-0009, ADR-0004 |
+| 021 | [Losing the active controller cancels its held actions and is announced; on its return held buttons wait](story-021-controller-loss-and-return.md) | Logic | Ready | ADR-0009 |
+| 022 | [Default keys are bound by physical position, and prompts show the letter the player's layout prints](story-022-keys-by-position-prompts-by-printed-letter.md) | Logic | Ready | ADR-0009 |
+| 023 | [A rebind swaps a clash, refuses what rule 7 forbids, and resets per device](story-023-rebinding-keeps-rule-7.md) | Logic | Ready | ADR-0009 |
+| 024 | [Capture takes the next input of the slot's device, times out on the interface clock, and applies a four-way capture whole](story-024-capture-takes-the-next-input.md) | Logic | Ready | ADR-0009 |
+| 025 | [An action added by another system as a data row is listed, rebindable, and swaps on a clash](story-025-a-new-action-is-a-data-row.md) | Logic | Ready | ADR-0009 |
+| 026 | [In Text entry typing keys pass to the field, and only confirm, back and the navigation keys are Input's](story-026-text-entry-passes-typing-keys.md) | Logic | Ready | ADR-0009, ADR-0011 |
+| 027 | [Driven by the engine, keys type into the kit's field and Enter fires confirm, not the field's own submit](story-027-text-entry-with-the-kit-field.md) | Integration | Ready | ADR-0009, ADR-0011 |
+| 028 | [Vibration is passed on only to a pad that can, with the option on, at the option's strength, and stops on time](story-028-vibration-is-gated.md) | Logic | Ready | ADR-0009 |
+| 029 | [In steady state Input keeps nothing new, reads each device once a frame, and sends nothing when nothing changed](story-029-steady-state-allocates-nothing.md) | Logic | Ready | ADR-0009, ADR-0013 |
+| 030 | [The ban check finds every planted read of a device outside Input and passes a clean tree](story-030-input-ban-checks.md) | Integration | Ready | ADR-0009 |
+| 031 | [Input's step averages under 0.2 ms a frame on the reference machine (advisory)](story-031-input-step-within-its-budget.md) | Integration | Ready | ADR-0013, ADR-0009 |
+| 032 | [With real Game flow and Hero actions, a focus loss during a held attack completes no act and pauses next frame](story-032-cancelled-is-no-release-in-play.md) | Integration | Ready | ADR-0009, ADR-0004 |
+| 033 | [Moving, turning and attacking at once all count in the same frame](story-033-move-turn-and-attack-in-one-frame.md) | Integration | Ready | ADR-0009, ADR-0004 |
+| 034 | [Defeat's Watching phase fires only the system menu, and its Menu phase frees the pointer without a held Enter confirming](story-034-defeat-phases-switch-context.md) | Integration | Ready | ADR-0009, ADR-0004 |
+
+Build order is the numbering; boot story 010 needs 001 to 006 (with settings stories 001 to 005 first). Each story names its milestone: 013, 014, 019 and 031 are Milestone 2; 028 and 032 to 034 are Milestone 3; the rest Milestone 1. Choices made under the owner's standing leave ("You decide. Strong foundation.") by `/create-stories` on 2026-12-13:
+
+- **Granularity.** `story_granularity: fine` read as one behaviour a story with one criterion; where several GDD criteria prove the same code (one formula, rule 7, Capture), the one criterion names them all as its cases, so 56 GDD criteria and 31 ADR Validation items fit 34 stories.
+- **Left to other epics.** Input AC-39 (hero-actions; the same test as its AC-15), AC-40 (the kit's prompts) and AC-41 (the bindings screen): interface-kit or title-screen epics. Validation 21's name check and wire check: boot and events-and-wiring.
+- **Waiting on the GDD.** AC-17's real-layout case waits on the GDD's first open question; story 022 builds and tests the mechanism, Validation 22 is by hand.
+- **Manual items.** Validation 22 to 29 are recorded by hand in `production/qa/evidence/` inside stories 017, 020, 021, 022, 027 and 028, which stay open until run.
+- **QL-STORY-READY: NOT ASSESSED.** The qa-lead agent could not be reached (the run was a subagent with no Agent tool); each story's QA Test Cases point to `/qa-plan`.
 
 ## Definition of Done
 

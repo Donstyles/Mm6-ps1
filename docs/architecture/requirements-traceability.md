@@ -11,9 +11,9 @@ blocked until that record is accepted.
 
 ## Coverage Summary
 
-- Total requirements: 286, from 13 design documents
-- ✅ Covered by accepted records: 261 (91.3%)
-- 🟡 Covered, resting on at least one record still Proposed: 25 (8.7%)
+- Total requirements: 337, from 13 design documents
+- ✅ Covered by accepted records: 312 (92.6%)
+- 🟡 Covered, resting on at least one record still Proposed: 25 (7.4%)
 - ⚠️ Partial: 0
 - ❌ Gaps: 0
 - ❓ Not assessed: 0
@@ -325,6 +325,57 @@ names its id.
 | TR-boot-014 | game-flow.md | Boot (Platform) | The physics behaviour check at Boot stage 1 passes on the pinned engine, frees every RID it makes, and stops Boot on the failure screen on a difference (architecture § 6.6; ADR-0010 D15) | architecture § 6.6; ADR-0010 Decision 15 | ✅ Covered |
 | TR-boot-015 | game-flow.md | Boot (Platform) | The whole game boots headless to Title with every Services field built or named as Blocked or not yet built, every built object held for teardown, every ModeAsker distinct (ADR-0005 V13) | ADR-0005 V13 | ✅ Covered |
 | TR-boot-016 | game-flow.md | Boot (Platform) | An exported desktop build carries every data and text file and starts to the title (ADR-0007 G, V16; ADR-0013 D9) | ADR-0007 G, V16; ADR-0013 Decision 9 | ✅ Covered |
+| TR-frame-001 | game-flow.md | frame | FrameLoop runs every phase every frame in ADR-0004 Decision 1's order, calls enter_phase before each, drains after each but f6_present and f7_between (f0_modes after each step), with the clock call between f0_modes and f2_input (ADR-0004 D1) | ADR-0004 Decision 1 | ✅ Covered |
+| TR-frame-002 | game-flow.md | frame | Steps are added once, before frame 1; an unknown phase, an add after frame 1 began, or run_frames during a frame records one fault and changes nothing (ADR-0004 D2, D10) | ADR-0004 Decision 2, Decision 10 | ✅ Covered |
+| TR-frame-003 | game-flow.md | frame | A FrameLoop set up with driven_by_engine false runs no step on engine frames and runs exactly n frames on run_frames(n) (ADR-0004 D10, P8) | ADR-0004 Decision 10, P8 | ✅ Covered |
+| TR-frame-004 | game-flow.md | frame | project.godot pins physics_ticks_per_second 60, max_physics_steps_per_frame 60 and physics_jitter_fix 0, and their cap ratio equals MAX_FRAME_TIME, checked by a unit test (ADR-0004 D6, G3) | ADR-0004 Decision 6, G3 | ✅ Covered |
+| TR-frame-005 | game-flow.md | frame | No _process but FrameLoop's, no _physics_process, no machine time, pause, time scale or engine-timed object in src/, held by a CI check (ADR-0004 D1, D7, G1, G4) | ADR-0004 Decision 1, Decision 7, G1, G4 | ✅ Covered |
+| TR-frame-006 | game-flow.md | frame | FrameTimer is the only reader of machine time for measuring: off by default, it times each step, phase and frame when on, and records named marks (ADR-0013 D7) | ADR-0013 Decision 7 | ✅ Covered |
+| TR-events-001 | architecture.md | events | Deferrer.defer queues only a named method (a bind allowed); a null Callable, an empty method name or a lambda is refused with one fault (ADR-0006 D8 rule 2) | ADR-0006 Decision 8 rule 2 | ✅ Covered |
+| TR-events-002 | architecture.md | events | Deferrer.drain runs FIFO, calls queued during a drain join it, a drain inside a drain is refused, a freed target is skipped with a fault (ADR-0006 D8 rules 4, 6) | ADR-0006 Decision 8 rules 4, 6 | ✅ Covered |
+| TR-events-003 | architecture.md | events | A drain past deferred_calls_max stops, drops the rest, logs one fault and emits overflowed, in every build (ADR-0006 D8 rule 5) | ADR-0006 Decision 8 rule 5 | ✅ Covered |
+| TR-events-004 | architecture.md | events | enter_phase takes only FrameLoop.PHASES or boot; a non-empty queue at f6_present and a defer in f6_present or f7_between are each one fault (ADR-0006 D8 rule 7) | ADR-0006 Decision 8 rule 7 | ✅ Covered |
+| TR-events-005 | architecture.md | events | CI checks in src/ fail on drain or enter_phase outside core/frame, any CONNECT_ flag, emit_signal, connect outside app, and a forbidden call inside an _on_ handler (ADR-0006 D3, D5, D8, G1, V8) | ADR-0006 Decision 3, Decision 5, Decision 8, G1, V8 | ✅ Covered |
+| TR-events-006 | architecture.md | events | The announcement catalogue is a typed const table under src/app/ that matches ADR-0006's Appendix row for row (ADR-0006 Migration Plan 2) | ADR-0006 Migration Plan 2 | ✅ Covered |
+| TR-events-007 | architecture.md | events | The defer graph built from the catalogue is acyclic but for the one self-edge asker_told to asker_told, exempt by name (ADR-0006 D8, V9e) | ADR-0006 Decision 8, V9e | ✅ Covered |
+| TR-events-008 | architecture.md | events | The static wire check fails a connection with a flag, a signal not on the parameter's class, a handler of the wrong arity, or an argument type not assignable or not global (ADR-0006 D10 rules 1 to 3) | ADR-0006 Decision 10 rules 1 to 3 | ✅ Covered |
+| TR-events-009 | architecture.md | events | After Boot the wires match the catalogue one to one in the wiring order, per build marker, and listeners run in connection order (ADR-0006 D4, D10 rule 4, V9a to c) | ADR-0006 Decision 4, Decision 10 rule 4, V9a to c | ✅ Covered |
+| TR-events-010 | architecture.md | events | Every holder's Deferrer is FrameLoop's one Deferrer, and no presentation module holds one (ADR-0006 D5, D8 rule 1, V9d) | ADR-0006 Decision 5, Decision 8 rule 1, V9d | ✅ Covered |
+| TR-events-011 | architecture.md | events | After teardown of every module no connection remains (ADR-0006 D3, V9f) | ADR-0006 Decision 3, V9f | ✅ Covered |
+| TR-events-012 | architecture.md | events | A drain that overflows reaches Game flow through App's one wire, and play ends at the next F0 as after a failed leave task (ADR-0006 D3, D8 rule 5, V18) | ADR-0006 Decision 3, Decision 8 rule 5, V18 | ✅ Covered |
+| TR-events-013 | architecture.md | events | A re-ask chain through asker_told in one frame ends under the cap, bounded by request priority (ADR-0006 D8, V17) | ADR-0006 Decision 8, V17 | ✅ Covered |
+| TR-data-001 | architecture.md | data | The engine's JSON facts the loader rests on hold on the pinned engine: numbers arrive as float, repeated key keeps the last, error line is get_error_line() + 1, 2^53 + 1 reads as 2^53, has(4.0) on [1, 2, 4] is false (ADR-0007 V1 to V6) | ADR-0007 V1 to V6 | ✅ Covered |
+| TR-data-002 | architecture.md | data | JsonScan reports each repeated key and trailing comma with its line from 1 (ADR-0007 D3) | ADR-0007 Decision 3 | ✅ Covered |
+| TR-data-003 | architecture.md | data | load_all gives one STOP per missing required file, unread version, repeated key or unparseable text and one WARNING per missing optional file, unclaimed file, unknown key or trailing comma, in as_lines' form (ADR-0007 V8) | ADR-0007 V8 | ✅ Covered |
+| TR-data-004 | architecture.md | data | Each field kind takes its good values and refuses its bad ones; whole numbers and whole-number one_of judged by value after the whole-number rule (ADR-0007 D4, V7) | ADR-0007 Decision 4, V7 | ✅ Covered |
+| TR-data-005 | architecture.md | data | dotted_key follows the dotted-name rule anchored \\A...\\z; a ref to a refused key is refused in its turn, resolved until nothing changes (ADR-0007 D4, D6, V7) | ADR-0007 Decision 4, Decision 6, V7 | ✅ Covered |
+| TR-data-006 | architecture.md | data | records() gives typed read-only arrays of sealed records; a sealed record refuses a write and its seal cannot be reopened (ADR-0007 D7, V11) | ADR-0007 Decision 7, V11 | ✅ Covered |
+| TR-data-007 | architecture.md | data | A table refuses a repeated key (converted tuple) and rows past its limit, and takes a second owner's rows under its own RowSpec with key_slug_is_file_slug (ADR-0007 D2, D5, V9a) | ADR-0007 Decision 2, Decision 5, V9a | ✅ Covered |
+| TR-data-008 | architecture.md | data | A bad value gets its declared outcome (REFUSE_ROW, CLAMP right kind only, REPORT skipped in a ship build, REFUSE_FILE); cases a to c (ADR-0007 D5, V10 a to c) | ADR-0007 Decision 5, V10 a to c | ✅ Covered |
+| TR-data-009 | architecture.md | data | A nullable field keeps its type and carries a sealed <key>_set flag; reading it unset writes an error (ADR-0007 D5 f, V10 f) | ADR-0007 Decision 5 f, V10 f | ✅ Covered |
+| TR-data-010 | architecture.md | data | The schemas test builds every Schema and finds no mixed one_of, optional knob without default, knob-limit cycle or bad ref (ADR-0007 V9) | ADR-0007 V9 | ✅ Covered |
+| TR-data-011 | architecture.md | data | core_knobs.json loads as a sealed CoreKnobs record giving deferred_calls_max (1000) for the Deferrer (ADR-0007 Migration Plan; ADR-0006 D8) | ADR-0007 Migration Plan; ADR-0006 Decision 8 | ✅ Covered |
+| TR-data-012 | architecture.md | data | CI greps: no JSON.parse_string, JSON.to_native, tr(, TranslationServer or load() of a .json under src/; no _sealed outside record files (ADR-0007 Guidelines) | ADR-0007 Guidelines | ✅ Covered |
+| TR-data-013 | architecture.md | data | Every shipped data and text file loads with no STOP, REFUSED or CLAMPED; every data-named key has English words; every English entry a note (ADR-0007 V14) | ADR-0007 V14 | ✅ Covered |
+| TR-data-014 | architecture.md | data | src/<module>/schema.md is written from each Schema by tools/data/write_schema_docs.gd and a test fails when one differs (ADR-0007 D13, V14) | ADR-0007 Decision 13, V14 | ✅ Covered |
+| TR-text-001 | interface-foundation.md | text | count_line picks the plural form by the language's rule (English: one for 1, else other), number marks thousands and decimals from the sys table, and a language change refills Text in place and emits language_changed once (ADR-0007 D9, V13) | ADR-0007 Decision 9, V13 | ✅ Covered |
+| TR-settings-001 | adr-0015-settings-and-the-options-file.md | settings | An option is a row of its owner's <slug>_options.json, checked by Settings' row spec: slug rule, limits for numbers, two or more words, exactly one default of its kind in range (ADR-0015 D2) | ADR-0015 Decision 2 | ✅ Covered |
+| TR-settings-002 | adr-0015-settings-and-the-options-file.md | settings | OptionsReader drops an unknown name, clamps a number out of range, unsets a wrong kind, and drops a bad idents item alone (ADR-0015 D3, V1) | ADR-0015 Decision 3, V1 | ✅ Covered |
+| TR-settings-003 | adr-0015-settings-and-the-options-file.md | settings | A file's version is decided first by schema_of; a wrong shape makes it damaged; a repeated key is a warning in settings.json and damage in bindings.json (ADR-0015 D3, D4, V2) | ADR-0015 Decision 3, Decision 4, V2 | ✅ Covered |
+| TR-settings-004 | adr-0015-settings-and-the-options-file.md | settings | With no files every option is unset at its default, nothing is told and nothing is written (ADR-0015 V3) | ADR-0015 V3 | ✅ Covered |
+| TR-settings-005 | adr-0015-settings-and-the-options-file.md | settings | Set values read back; option_is_set tells chosen from default; resets unset; a refused set_option changes nothing (ADR-0015 D3, V4) | ADR-0015 Decision 3, V4 | ✅ Covered |
+| TR-settings-006 | adr-0015-settings-and-the-options-file.md | settings | A damaged or unreadable main file falls back to a good .bak silently, else to defaults with the told flag (ADR-0015 D4, V5) | ADR-0015 Decision 4, V5 | ✅ Covered |
+| TR-settings-007 | adr-0015-settings-and-the-options-file.md | settings | A file from a newer build is not read: a good .bak is used, else defaults and told; the newer text is kept unchanged (ADR-0015 D4, V6 read half) | ADR-0015 Decision 4, V6 read half | ✅ Covered |
+| TR-settings-008 | adr-0015-settings-and-the-options-file.md | settings | Every older file version migrates step by step and reads clean; a step returning null gives defaults and one fault (ADR-0015 D5, V7) | ADR-0015 Decision 5, V7 | ✅ Covered |
+| TR-settings-009 | adr-0015-settings-and-the-options-file.md | settings | The stored bindings rows are checked with check_text and Input's spec; a bad row is dropped and the rest handed to Input; bind_bindings once (ADR-0015 D3, V8) | ADR-0015 Decision 3, V8 | ✅ Covered |
+| TR-settings-010 | adr-0015-settings-and-the-options-file.md | settings | options_changed is emitted only by step_settings, once per changed owner in slug order, never in a quiet frame (ADR-0015 D8, V11) | ADR-0015 Decision 8, V11 | ✅ Covered |
+| TR-settings-011 | adr-0015-settings-and-the-options-file.md | settings | Window mode and vsync reach the engine through DisplayHost once at Boot and once per change (ADR-0015 D9, V12) | ADR-0015 Decision 9, V12 | ✅ Covered |
+| TR-settings-012 | adr-0015-settings-and-the-options-file.md | settings | The OptionsHandout hands every owner its options once at the end of Boot and each change only to its owner (ADR-0015 D8, V13) | ADR-0015 Decision 8, V13 | ✅ Covered |
+| TR-settings-013 | adr-0015-settings-and-the-options-file.md | settings | UserSettingsDisk reads a file and reports a missing file and folder on the real engine under a throwaway user:// (ADR-0015 G1, V14 read half) | ADR-0015 G1, V14 read half | ✅ Covered |
+| TR-settings-014 | adr-0015-settings-and-the-options-file.md | settings | The user folder has the fixed custom name folded_kingdom (ADR-0015 D1, V18) | ADR-0015 Decision 1, V18 | ✅ Covered |
+| TR-settings-015 | adr-0015-settings-and-the-options-file.md | settings | Every shipped options file passes the row spec and slug rule, and each from_options reads only ids that exist (ADR-0015 D2, G7, V15) | ADR-0015 Decision 2, G7, V15 | ✅ Covered |
+| TR-settings-016 | adr-0015-settings-and-the-options-file.md | settings | When stored options or bindings could not be read, one Notice says so over the first base mode (ADR-0015 D4, V20; Input AC-36) | ADR-0015 Decision 4, V20; Input AC-36 | ✅ Covered |
+| TR-settings-017 | adr-0015-settings-and-the-options-file.md | settings | CI greps: only src/settings/ touches the two files; no absolute user paths; no ConfigFile, save_custom or DirAccess.copy; persistence and settings never name each other (ADR-0015 G1, G5) | ADR-0015 G1, G5 | ✅ Covered |
 
 ## Known Gaps
 

@@ -8,12 +8,12 @@ Rows are in build order: the foundation first, then the walk (Milestone 2), the 
 
 | Epic | Layer | System | GDD | Stories | Status | Milestone |
 |------|-------|--------|-----|---------|--------|-----------|
-| [Frame loop, clocks and modes](frame-loop-and-modes/EPIC.md) | Foundation | 6 Game flow | game-flow.md | Not yet created | Ready (parts Blocked: ADR-0002, ADR-0014) | 1 |
+| [Frame loop, clocks and modes](frame-loop-and-modes/EPIC.md) | Foundation | 6 Game flow | game-flow.md | 40 stories | Ready (parts Blocked: ADR-0002, ADR-0014) | 1 |
 | [Boot, state and the composition root](boot-and-composition-root/EPIC.md) | Foundation | none of its own (Platform); serves 6 Game flow's Boot mode and rule 17 and 18 start-up cases | game-flow.md | 19 stories | Ready (parts Blocked: ADR-0002, ADR-0003, ADR-0014) | 1 |
-| [Events, the Deferrer and the wiring](events-and-wiring/EPIC.md) | Foundation | none of its own (Platform) | architecture.md | Not yet created | Ready (parts Blocked: ADR-0002, ADR-0014) | 1 |
-| [Data catalogue and text](data-and-text/EPIC.md) | Foundation | none of its own (Platform); serves every system's data and words | architecture.md | Not yet created | Ready (parts Blocked: ADR-0002) | 1 |
-| [Settings and the options file](settings-and-options/EPIC.md) | Foundation | 28 Settings | adr-0015-settings-and-the-options-file.md | Not yet created | Ready (parts Blocked: ADR-0003) | 1 |
-| [Input and bindings](input/EPIC.md) | Foundation | 1 Input and bindings | input-and-bindings.md | Not yet created | Ready | 1 |
+| [Events, the Deferrer and the wiring](events-and-wiring/EPIC.md) | Foundation | none of its own (Platform) | architecture.md | 13 stories | Ready (parts Blocked: ADR-0002, ADR-0014) | 1 |
+| [Data catalogue and text](data-and-text/EPIC.md) | Foundation | none of its own (Platform); serves every system's data and words | architecture.md | 18 stories | Ready (parts Blocked: ADR-0002) | 1 |
+| [Settings and the options file](settings-and-options/EPIC.md) | Foundation | 28 Settings | adr-0015-settings-and-the-options-file.md | 17 stories | Ready (parts Blocked: ADR-0003) | 1 |
+| [Input and bindings](input/EPIC.md) | Foundation | 1 Input and bindings | input-and-bindings.md | 34 stories | Ready | 1 |
 | [Interface foundation and the kit](interface-kit/EPIC.md) | Foundation | 29 Interface foundation | interface-foundation.md | Not yet created | Ready (parts Blocked: ADR-0002) | 1 |
 | [Title screen](title-screen/EPIC.md) | Presentation | 35 Title and system menus (Title mode only) | game-flow.md | Not yet created | Ready | 1 |
 | [Sound playback and mix](sound/EPIC.md) | Core | 36 Sound playback and mix | sound-playback-and-mix.md | Not yet created | Ready (parts Blocked: ADR-0001) | 1 |

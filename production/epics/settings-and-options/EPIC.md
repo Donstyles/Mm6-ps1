@@ -7,7 +7,7 @@
 > **Status**: Ready (parts Blocked: ADR-0003)
 > **Engine Risk**: HIGH
 > **Manifest Version**: 2026-12-13
-> **Stories**: Not yet created: run `/create-stories settings-and-options`
+> **Stories**: 17 stories (see Stories below)
 
 ## Overview
 
@@ -50,6 +50,37 @@ TR-hud-021, TR-movement-014, TR-feedback-019
 Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) marks them. No story is written for these parts until the record is accepted.
 
 - The write method (`.tmp`, read back, `.bak`, rename) and ADR-0003 D9's barred list: **Blocked until ADR-0003 is accepted** (ADR-0015 D6). Until then options can be changed in a run but are not written to disk.
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | [An option is a row of its owner's options table, checked by Settings' row spec](story-001-option-rows-are-checked.md) | Logic | Ready | ADR-0015, ADR-0007 |
+| 002 | [OptionsReader drops, clamps or unsets each stored option value by its row](story-002-options-reader-checks-each-value.md) | Logic | Ready | ADR-0015 |
+| 003 | [A file's version is decided first, and a wrong shape makes it damaged](story-003-options-file-shape-and-version.md) | Logic | Ready | ADR-0015, ADR-0007 |
+| 004 | [With no files, Settings loads every option unset at its default, tells nothing and writes nothing](story-004-no-files-gives-every-default.md) | Logic | Ready | ADR-0015, ADR-0005 |
+| 005 | [Stored and set option values read back, option_is_set tells chosen from default, and a reset unsets](story-005-set-values-read-back-and-reset.md) | Logic | Ready | ADR-0015 |
+| 006 | [A damaged or unreadable main file falls back to a good .bak silently, else to defaults and one notice](story-006-damaged-file-falls-back.md) | Logic | Ready | ADR-0015 |
+| 007 | [A file from a newer build is not read: a good .bak is used, else defaults and one notice](story-007-newer-file-is-not-read.md) | Logic | Ready | ADR-0015 |
+| 008 | [Every older file version migrates step by step and reads clean; a failing step gives defaults and one fault](story-008-older-files-migrate.md) | Logic | Ready | ADR-0015, ADR-0009 |
+| 009 | [The stored bindings rows are checked by Input's spec; a row naming a missing action is dropped and the rest handed on](story-009-bindings-file-rows-are-checked.md) | Logic | Ready | ADR-0015, ADR-0007, ADR-0009 |
+| 010 | [options_changed is emitted only by step_settings, once per changed owner, never in a quiet frame](story-010-options-changed-only-from-the-step.md) | Logic | Ready | ADR-0015, ADR-0004, ADR-0006 |
+| 011 | [Window mode and vsync reach the engine through DisplayHost once at Boot and once per change](story-011-engine-options-through-display-host.md) | Logic | Ready | ADR-0015 |
+| 012 | [The OptionsHandout hands every owner its options once at the end of Boot, and each change only to its owner](story-012-options-handout-hands-each-owner.md) | Logic | Ready | ADR-0015, ADR-0005 |
+| 013 | [UserSettingsDisk reads a file, reports a missing one and a missing folder on the real engine](story-013-user-settings-disk-reads-on-the-engine.md) | Integration | Ready | ADR-0015 |
+| 014 | [The game's user folder has the fixed custom name folded_kingdom](story-014-user-folder-has-the-fixed-name.md) | Config/Data | Ready | ADR-0015 |
+| 015 | [Every shipped options file passes the row spec and the slug rule, and each from_options reads only ids that exist](story-015-shipped-options-files-pass.md) | Integration | Ready | ADR-0015 |
+| 016 | [When stored options or bindings could not be read, one Notice says so over the first base mode](story-016-unreadable-files-notice.md) | UI | Ready | ADR-0015, ADR-0007, ADR-0006, ADR-0011 |
+| 017 | [The ban check finds every planted settings breach and passes a clean tree](story-017-settings-ban-checks.md) | Integration | Ready | ADR-0015 |
+
+Build order: 001 to 005, then input stories 001 to 006, then 009, 011 and 013 before boot story 010; the rest after. Choices made under the owner's standing leave ("You decide. Strong foundation.") by `/create-stories` on 2026-12-13:
+
+- **Granularity.** `story_granularity: fine`: one criterion a story, each an ADR-0015 Validation item (system 28 has no GDD).
+- **Requirement IDs.** TR-settings-001 to TR-settings-017, registered 2026-12-13 by this run (append only); the epic had no registered requirement of its own.
+- **Blocked, no story written.** The write method and its timing (Decisions 6 and 7: `store_step`, `write_delay`, `.tmp`/`.bak` renames, `closing_began`), and so Validation 6's write half, 9, 10, 14's write half, 16 and 17: all wait on ADR-0003. Until then an option changed in a run is lost at quit.
+- **Proposals.** `settings.window_mode` defaults to `windowed`.
+- **Elsewhere.** Validation 15's before-frame-1 and wiring clauses are boot stories 014 and 018 and the events-and-wiring epic.
+- **QL-STORY-READY: NOT ASSESSED.** The qa-lead agent could not be reached (the run was a subagent with no Agent tool); each story's QA Test Cases point to `/qa-plan`.
 
 ## Definition of Done
 

@@ -7,7 +7,7 @@
 > **Status**: Ready (parts Blocked: ADR-0002, ADR-0014)
 > **Engine Risk**: HIGH
 > **Manifest Version**: 2026-12-13
-> **Stories**: Not yet created: run `/create-stories frame-loop-and-modes`
+> **Stories**: 40 stories (see Stories below)
 
 ## Overview
 
@@ -50,8 +50,9 @@ Risks: Knowledge risk is HIGH (4.5 to 4.7 are past the model's knowledge). The p
 | TR-flow-018 | At most 0.05 ms a frame (proposal) | ADR-0013 ✅ |
 | TR-flow-019 | Notice mode owned by Game flow, each notice by its asker; a Game flow notice displaces a kit notice, which keeps its queue head; no notice takes an answer in its first shown frame | ADR-0004, ADR-0011 ✅ |
 | TR-flow-022 | Announces only on a change and keeps nothing new per frame | ADR-0004, ADR-0013 ✅ |
+| TR-frame-001 to TR-frame-006 | The Platform `core/frame` module's own requirements (FrameLoop, its refusals, hand-driven frames, the physics pins, the frame ban check, FrameTimer), registered 2026-12-13 by `/create-stories`, one per story (see each story) | ADR-0004, ADR-0013 ✅ |
 
-**Requirements covered by Accepted ADRs**: 19 / 19
+**Requirements covered by Accepted ADRs**: 25 / 25
 
 ### Untraced Requirements
 
@@ -62,6 +63,72 @@ None.
 Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) marks them. No story is written for these parts until the record is accepted.
 
 - The `f6_present` steps of Figures and the RenderBridge: **Blocked until ADR-0014 and ADR-0002 are accepted** (manifest, Blocked Until Accepted; ADR-0004 D2). Their slots in the fixed step order are named; nothing registers them yet.
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | [FrameLoop runs every phase every frame in order, with the Deferrer's drains](story-001-frame-loop-runs-every-phase-in-order.md) | Integration | Ready | ADR-0004, ADR-0006 |
+| 002 | [add_step refuses an unknown phase and a late add, and run_frames refuses a call inside a frame](story-002-add-step-refuses-unknown-and-late.md) | Logic | Ready | ADR-0004 |
+| 003 | [A FrameLoop not driven by the engine runs only the frames a test asks for](story-003-loop-driven-by-hand-in-tests.md) | Integration | Ready | ADR-0004 |
+| 004 | [project.godot pins the physics settings, and their cap equals MAX_FRAME_TIME](story-004-physics-pins-match-the-frame-cap.md) | Logic | Ready | ADR-0004 |
+| 005 | [The frame ban check finds a second _process, machine time and engine-timed objects](story-005-frame-ban-check-finds-planted-lines.md) | Integration | Ready | ADR-0004, ADR-0013 |
+| 006 | [Game flow's records and narrow bases are declared as ADR-0004's Appendix gives them](story-006-game-flow-records-and-bases.md) | Logic | Ready | ADR-0004, ADR-0005, ADR-0006 |
+| 007 | [Game flow answers a request in its frame and applies it at the start of the next](story-007-game-flow-applies-requests-next-frame.md) | Logic | Ready | ADR-0004 |
+| 008 | [Game flow writes the world step by formula 2 and cuts a frame at 1.0 s](story-008-game-flow-writes-the-world-step.md) | Logic | Ready | ADR-0004 |
+| 009 | [Game flow's schema reads its knobs and mode table from data](story-009-flow-schema-reads-knobs-and-modes.md) | Logic | Ready | ADR-0007, ADR-0004 |
+| 010 | [The shipped mode table holds the combat room's six modes with rule 11's values](story-010-milestone-one-mode-rows.md) | Config/Data | Ready | ADR-0007, ADR-0004 |
+| 011 | [A mode change is announced in rule 20's order, each announcement once](story-011-announcements-in-rule-20-order.md) | Logic | Ready | ADR-0004, ADR-0006 |
+| 012 | [Loading runs its tasks one at a time, one slice a frame, and ends after the last](story-012-loading-runs-one-slice-a-frame.md) | Logic | Ready | ADR-0004 |
+| 013 | [The launch announces Boot on frame 1 and leaves it for Title, or for Loading with the launch tasks](story-013-launch-leaves-boot-for-title-or-loading.md) | Integration | Ready | ADR-0004 |
+| 014 | [A close request begins closing in the frame it is read, in any mode, and abandons Loading's tasks](story-014-closing-begins-in-any-mode.md) | Integration | Ready | ADR-0004 |
+| 015 | [The level in force is the most stopped level on the stack, and Stopped when the stack is empty](story-015-level-in-force-from-the-stack.md) | Logic | Ready | ADR-0004 |
+| 016 | [Staged holds the world clock, Stopped holds world and stage, and stopping is prompt](story-016-stopped-and-staged-hold-their-clocks.md) | Logic | Ready | ADR-0004 |
+| 017 | [The slowest live slow request sets world speed, each cut at slow_max_duration on the interface clock](story-017-slow-requests.md) | Logic | Ready | ADR-0004 |
+| 018 | [After Running returns, the world clock waits resume_delay on the interface clock](story-018-resume-delay.md) | Logic | Ready | ADR-0004 |
+| 019 | [Play time adds each frame's time while the level is not Stopped, at most 1.0 s a frame](story-019-play-time.md) | Logic | Ready | ADR-0004 |
+| 020 | [Leaving an overlay puts the mode beneath back on top, and one mode is always on top](story-020-overlays-return-to-the-mode-beneath.md) | Logic | Ready | ADR-0004 |
+| 021 | [A base change closes every overlay from the top down, and the stack refuses a repeat or a mode past its depth](story-021-base-change-closes-overlays.md) | Logic | Ready | ADR-0004, ADR-0005 |
+| 022 | [Only the mode on top can be left, and only by its owner's token](story-022-only-the-owner-leaves.md) | Logic | Ready | ADR-0004, ADR-0005 |
+| 023 | [Two requests in one frame are settled by priority, a displaced asker is told once, and Defeat is never lost](story-023-priority-displaced-and-held-defeat.md) | Logic | Ready | ADR-0004 |
+| 024 | [A swap replaces the top in one change, and only one change is applied a frame](story-024-swap-is-one-change-a-frame.md) | Logic | Ready | ADR-0004 |
+| 025 | [A mode's next phase changes its context in one announcement, and plates_wanted follows the phase](story-025-defeat-phases-and-plates.md) | Logic | Ready | ADR-0004, ADR-0011 |
+| 026 | [Game flow announces only on a change and keeps nothing new per frame](story-026-announces-only-on-a-change.md) | Logic | Ready | ADR-0004, ADR-0013 |
+| 027 | [In F0 the answers to a change run before Loading's slice, which sees Loading in force](story-027-f0-answers-run-before-the-slice.md) | Integration | Ready | ADR-0004, ADR-0006 |
+| 028 | [A Loading with no progress for loading_stall_time raises the stall notice while its tasks go on](story-028-loading-stall-notice.md) | Logic | Ready | ADR-0004 |
+| 029 | [A failed task goes to Title with a message, or offers try again from the first task, never the leave](story-029-failed-task-title-or-try-again.md) | Logic | Ready | ADR-0004 |
+| 030 | [A failed leave task, giving up on one, or a Deferrer overflow ends play: Title, or quit only](story-030-leave-failure-give-up-and-overflow-end-play.md) | Logic | Ready | ADR-0004, ADR-0006 |
+| 031 | [Each choice on a mode Game flow owns does what Decision 9's table says, and anything else is refused](story-031-mode-choices-table.md) | Logic | Ready | ADR-0004, ADR-0005 |
+| 032 | [A Game flow notice displaces a kit notice, a kit notice waits behind one, and a notice over Loading takes Menu input](story-032-game-flow-notices-and-the-kit.md) | Logic | Ready | ADR-0004, ADR-0011 |
+| 033 | [A mode row with no pause level or an unknown input context is refused at start and named in the report](story-033-bad-mode-row-refused-at-start.md) | Logic | Ready | ADR-0007, ADR-0004 |
+| 034 | [open_system_menu puts Pause on top next frame, only where the mode allows it](story-034-system-menu-opens-pause.md) | Integration | Ready | ADR-0004, ADR-0006, ADR-0009 |
+| 035 | [Losing window focus puts Pause on top within two frames when pause_on_focus_loss is on](story-035-focus-loss-pauses.md) | Integration | Ready | ADR-0004, ADR-0006, ADR-0015 |
+| 036 | [A lost controller pauses with its reason and notice, and both rule 17 reasons in one frame pause once](story-036-controller-lost-pauses-with-reasons.md) | Integration | Ready | ADR-0004, ADR-0006 |
+| 037 | [A controller lost during Loading pauses play when it begins, unless a device has answered since](story-037-lost-controller-remembered-through-loading.md) | Logic | Ready | ADR-0004 |
+| 038 | [Party down enters the stand-in Defeat, which holds Watching for party_down_hold of stage clock](story-038-stand-in-defeat-watching-hold.md) | Logic | Ready | ADR-0004, ADR-0006, ADR-0018 |
+| 039 | [FrameTimer, when on, times every step, phase and frame; when off it costs nothing but marks](story-039-frame-timer-times-steps-and-phases.md) | Logic | Ready | ADR-0013, ADR-0004 |
+| 040 | [Game flow's own work averages under 0.05 ms a frame (advisory)](story-040-game-flow-cost-advisory.md) | Logic | Ready | ADR-0013 |
+
+Build order is the numbering inside this epic. Across epics, the order that unblocks Boot first (written 2026-12-13 by `/create-stories` under the owner's standing leave, "You decide. Strong foundation."):
+
+1. events-and-wiring 001 to 004 (the `Deferrer`), then this epic's 001 to 005 (FrameLoop, pins, ban check).
+2. This epic's 006 to 008 (`GameFlow._init`, `clock_source()`), then, once the data-and-text epic's `Schema`, `DataCatalog` and `MemoryDataSource` exist, 009 and 010 (Game flow's schema and shipped rows).
+3. Boot story 010 (stages 2 to 6; it also needs the data-and-text, settings-and-options and input epics' Milestone 1 classes).
+4. This epic's 011 to 013 (announcements, Loading, `GameFlow.start` and Boot to Title), with events-and-wiring 005 to 007 (catalogue, defer graph, `Wiring` and the static check).
+5. Boot story 011 (stages 11 to 13).
+6. This epic's 014 (closing), then Boot story 012 (`close_if_asked`).
+7. events-and-wiring 008 to 011 and this epic's 015 to 032; events-and-wiring 012 after 030 and 013 after 023.
+8. 033 to 038 as the input, settings-and-options and heroes-and-party epics land their bases; 039 and 040 with measuring-and-budgets.
+
+Choices and notes:
+
+- **Granularity.** `story_granularity: fine`: one criterion a story. Each criterion is a GDD acceptance criterion or an ADR-0004 or ADR-0013 Validation item; closely tied GDD criteria that test one rule share a story (AC-04 with AC-26, AC-05 with AC-27, AC-08 with AC-25, AC-03 with AC-39, AC-32 with AC-38, AC-17 with AC-37).
+- **The minimal classes are extended, not duplicated.** `ClockView` and `ClockWriter` (Boot story 009) already match ADR-0004's Key Interfaces and are used unchanged; Game flow holds the only writer. `AppExit` is the existing base; Game flow calls it (story 014), App answers it (Boot stories 009, 012). `ClockSource`, `FrameLoop` and `ManualClockSource` are new (story 001).
+- **Requirement IDs.** TR-frame-001 to TR-frame-006 registered 2026-12-13 for the Platform `core/frame` parts; Game flow's stories carry TR-flow ids.
+- **Left to other epics, not written here.** GDD AC-06, AC-13, AC-14, AC-28, AC-29 (each world system, Input, Hero actions), AC-41 (the kit), AC-42 and AC-43 (Heroes and party, HUD, Milestone 3); ADR-0004 Validation 4's W1 half and 15 (Hero actions, Input), 16 (a manual `AnimationPlayer`: Figures, ADR-0014 Proposed), 17 (AC-06), 19 to 23 (real machines, the QA lead). TR-flow-017 and TR-flow-021 are the data-and-text epic's.
+- **Readings taken under standing leave, for the technical director.** `GameFlow._on_overflowed` takes `overflowed`'s two arguments so the wire check's arity rule passes (stories 030; events 012). If `project.godot` comments do not survive the editor, the pins' citation lives beside their test (story 004).
+- **No Blocked stories are written.** The `f6_present` steps of Figures and RenderBridge get none until ADR-0014 and ADR-0002 are accepted.
+- **QL-STORY-READY: NOT ASSESSED.** The qa-lead agent could not be reached from the session that wrote the stories; each story's QA Test Cases point to `/qa-plan`.
 
 ## Definition of Done
 

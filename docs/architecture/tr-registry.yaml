@@ -2072,3 +2072,372 @@ requirements:
   created: 2026-12-13
   revised: ""
   status: active
+
+# frame (Platform module, src/core/frame/; no GDD system of its own: each requirement is from the ADR named in it,
+# and gdd names design/gdd/game-flow.md, the frame-loop-and-modes epic's GDD), 6 requirements
+- id: TR-frame-001
+  system: frame
+  gdd: design/gdd/game-flow.md
+  requirement: "FrameLoop runs every phase every frame in ADR-0004 Decision 1's order, calls enter_phase before each, drains after each but f6_present and f7_between (f0_modes after each step), with the clock call between f0_modes and f2_input (ADR-0004 D1)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-frame-002
+  system: frame
+  gdd: design/gdd/game-flow.md
+  requirement: "Steps are added once, before frame 1; an unknown phase, an add after frame 1 began, or run_frames during a frame records one fault and changes nothing (ADR-0004 D2, D10)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-frame-003
+  system: frame
+  gdd: design/gdd/game-flow.md
+  requirement: "A FrameLoop set up with driven_by_engine false runs no step on engine frames and runs exactly n frames on run_frames(n) (ADR-0004 D10, P8)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-frame-004
+  system: frame
+  gdd: design/gdd/game-flow.md
+  requirement: "project.godot pins physics_ticks_per_second 60, max_physics_steps_per_frame 60 and physics_jitter_fix 0, and their cap ratio equals MAX_FRAME_TIME, checked by a unit test (ADR-0004 D6, G3)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-frame-005
+  system: frame
+  gdd: design/gdd/game-flow.md
+  requirement: "No _process but FrameLoop's, no _physics_process, no machine time, pause, time scale or engine-timed object in src/, held by a CI check (ADR-0004 D1, D7, G1, G4)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-frame-006
+  system: frame
+  gdd: design/gdd/game-flow.md
+  requirement: "FrameTimer is the only reader of machine time for measuring: off by default, it times each step, phase and frame when on, and records named marks (ADR-0013 D7)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+
+# events (Platform module, src/core/frame/deferrer.gd and src/app/wiring.gd; no GDD system of its own: each
+# requirement is from ADR-0006, and gdd names docs/architecture/architecture.md, the epic's source), 13 requirements
+- id: TR-events-001
+  system: events
+  gdd: docs/architecture/architecture.md
+  requirement: "Deferrer.defer queues only a named method (a bind allowed); a null Callable, an empty method name or a lambda is refused with one fault (ADR-0006 D8 rule 2)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-events-002
+  system: events
+  gdd: docs/architecture/architecture.md
+  requirement: "Deferrer.drain runs FIFO, calls queued during a drain join it, a drain inside a drain is refused, a freed target is skipped with a fault (ADR-0006 D8 rules 4, 6)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-events-003
+  system: events
+  gdd: docs/architecture/architecture.md
+  requirement: "A drain past deferred_calls_max stops, drops the rest, logs one fault and emits overflowed, in every build (ADR-0006 D8 rule 5)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-events-004
+  system: events
+  gdd: docs/architecture/architecture.md
+  requirement: "enter_phase takes only FrameLoop.PHASES or boot; a non-empty queue at f6_present and a defer in f6_present or f7_between are each one fault (ADR-0006 D8 rule 7)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-events-005
+  system: events
+  gdd: docs/architecture/architecture.md
+  requirement: "CI checks in src/ fail on drain or enter_phase outside core/frame, any CONNECT_ flag, emit_signal, connect outside app, and a forbidden call inside an _on_ handler (ADR-0006 D3, D5, D8, G1, V8)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-events-006
+  system: events
+  gdd: docs/architecture/architecture.md
+  requirement: "The announcement catalogue is a typed const table under src/app/ that matches ADR-0006's Appendix row for row (ADR-0006 Migration Plan 2)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-events-007
+  system: events
+  gdd: docs/architecture/architecture.md
+  requirement: "The defer graph built from the catalogue is acyclic but for the one self-edge asker_told to asker_told, exempt by name (ADR-0006 D8, V9e)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-events-008
+  system: events
+  gdd: docs/architecture/architecture.md
+  requirement: "The static wire check fails a connection with a flag, a signal not on the parameter's class, a handler of the wrong arity, or an argument type not assignable or not global (ADR-0006 D10 rules 1 to 3)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-events-009
+  system: events
+  gdd: docs/architecture/architecture.md
+  requirement: "After Boot the wires match the catalogue one to one in the wiring order, per build marker, and listeners run in connection order (ADR-0006 D4, D10 rule 4, V9a to c)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-events-010
+  system: events
+  gdd: docs/architecture/architecture.md
+  requirement: "Every holder's Deferrer is FrameLoop's one Deferrer, and no presentation module holds one (ADR-0006 D5, D8 rule 1, V9d)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-events-011
+  system: events
+  gdd: docs/architecture/architecture.md
+  requirement: "After teardown of every module no connection remains (ADR-0006 D3, V9f)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-events-012
+  system: events
+  gdd: docs/architecture/architecture.md
+  requirement: "A drain that overflows reaches Game flow through App's one wire, and play ends at the next F0 as after a failed leave task (ADR-0006 D3, D8 rule 5, V18)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-events-013
+  system: events
+  gdd: docs/architecture/architecture.md
+  requirement: "A re-ask chain through asker_told in one frame ends under the cap, bounded by request priority (ADR-0006 D8, V17)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+
+# data (Platform module, src/core/data/; no GDD system of its own: each requirement is from ADR-0007, and gdd names docs/architecture/architecture.md, the epic's GDD), 14 requirements
+- id: TR-data-001
+  system: data
+  gdd: docs/architecture/architecture.md
+  requirement: "The engine's JSON facts the loader rests on hold on the pinned engine: numbers arrive as float, repeated key keeps the last, error line is get_error_line() + 1, 2^53 + 1 reads as 2^53, has(4.0) on [1, 2, 4] is false (ADR-0007 V1 to V6)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-data-002
+  system: data
+  gdd: docs/architecture/architecture.md
+  requirement: "JsonScan reports each repeated key and trailing comma with its line from 1 (ADR-0007 D3)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-data-003
+  system: data
+  gdd: docs/architecture/architecture.md
+  requirement: "load_all gives one STOP per missing required file, unread version, repeated key or unparseable text and one WARNING per missing optional file, unclaimed file, unknown key or trailing comma, in as_lines' form (ADR-0007 V8)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-data-004
+  system: data
+  gdd: docs/architecture/architecture.md
+  requirement: "Each field kind takes its good values and refuses its bad ones; whole numbers and whole-number one_of judged by value after the whole-number rule (ADR-0007 D4, V7)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-data-005
+  system: data
+  gdd: docs/architecture/architecture.md
+  requirement: "dotted_key follows the dotted-name rule anchored \\A...\\z; a ref to a refused key is refused in its turn, resolved until nothing changes (ADR-0007 D4, D6, V7)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-data-006
+  system: data
+  gdd: docs/architecture/architecture.md
+  requirement: "records() gives typed read-only arrays of sealed records; a sealed record refuses a write and its seal cannot be reopened (ADR-0007 D7, V11)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-data-007
+  system: data
+  gdd: docs/architecture/architecture.md
+  requirement: "A table refuses a repeated key (converted tuple) and rows past its limit, and takes a second owner's rows under its own RowSpec with key_slug_is_file_slug (ADR-0007 D2, D5, V9a)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-data-008
+  system: data
+  gdd: docs/architecture/architecture.md
+  requirement: "A bad value gets its declared outcome (REFUSE_ROW, CLAMP right kind only, REPORT skipped in a ship build, REFUSE_FILE); cases a to c (ADR-0007 D5, V10 a to c)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-data-009
+  system: data
+  gdd: docs/architecture/architecture.md
+  requirement: "A nullable field keeps its type and carries a sealed <key>_set flag; reading it unset writes an error (ADR-0007 D5 f, V10 f)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-data-010
+  system: data
+  gdd: docs/architecture/architecture.md
+  requirement: "The schemas test builds every Schema and finds no mixed one_of, optional knob without default, knob-limit cycle or bad ref (ADR-0007 V9)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-data-011
+  system: data
+  gdd: docs/architecture/architecture.md
+  requirement: "core_knobs.json loads as a sealed CoreKnobs record giving deferred_calls_max (1000) for the Deferrer (ADR-0007 Migration Plan; ADR-0006 D8)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-data-012
+  system: data
+  gdd: docs/architecture/architecture.md
+  requirement: "CI greps: no JSON.parse_string, JSON.to_native, tr(, TranslationServer or load() of a .json under src/; no _sealed outside record files (ADR-0007 Guidelines)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-data-013
+  system: data
+  gdd: docs/architecture/architecture.md
+  requirement: "Every shipped data and text file loads with no STOP, REFUSED or CLAMPED; every data-named key has English words; every English entry a note (ADR-0007 V14)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-data-014
+  system: data
+  gdd: docs/architecture/architecture.md
+  requirement: "src/<module>/schema.md is written from each Schema by tools/data/write_schema_docs.gd and a test fails when one differs (ADR-0007 D13, V14)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+
+# text (Platform module, src/core/text/; requirements from ADR-0007 Decision 9 serving Interface foundation rule 33), 1 requirements
+- id: TR-text-001
+  system: text
+  gdd: design/gdd/interface-foundation.md
+  requirement: "count_line picks the plural form by the language's rule (English: one for 1, else other), number marks thousands and decimals from the sys table, and a language change refills Text in place and emits language_changed once (ADR-0007 D9, V13)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+
+# settings (system 28, src/settings/; no GDD yet: each requirement is from ADR-0015, which stands in), 17 requirements
+- id: TR-settings-001
+  system: settings
+  gdd: docs/architecture/adr-0015-settings-and-the-options-file.md
+  requirement: "An option is a row of its owner's <slug>_options.json, checked by Settings' row spec: slug rule, limits for numbers, two or more words, exactly one default of its kind in range (ADR-0015 D2)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-settings-002
+  system: settings
+  gdd: docs/architecture/adr-0015-settings-and-the-options-file.md
+  requirement: "OptionsReader drops an unknown name, clamps a number out of range, unsets a wrong kind, and drops a bad idents item alone (ADR-0015 D3, V1)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-settings-003
+  system: settings
+  gdd: docs/architecture/adr-0015-settings-and-the-options-file.md
+  requirement: "A file's version is decided first by schema_of; a wrong shape makes it damaged; a repeated key is a warning in settings.json and damage in bindings.json (ADR-0015 D3, D4, V2)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-settings-004
+  system: settings
+  gdd: docs/architecture/adr-0015-settings-and-the-options-file.md
+  requirement: "With no files every option is unset at its default, nothing is told and nothing is written (ADR-0015 V3)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-settings-005
+  system: settings
+  gdd: docs/architecture/adr-0015-settings-and-the-options-file.md
+  requirement: "Set values read back; option_is_set tells chosen from default; resets unset; a refused set_option changes nothing (ADR-0015 D3, V4)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-settings-006
+  system: settings
+  gdd: docs/architecture/adr-0015-settings-and-the-options-file.md
+  requirement: "A damaged or unreadable main file falls back to a good .bak silently, else to defaults with the told flag (ADR-0015 D4, V5)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-settings-007
+  system: settings
+  gdd: docs/architecture/adr-0015-settings-and-the-options-file.md
+  requirement: "A file from a newer build is not read: a good .bak is used, else defaults and told; the newer text is kept unchanged (ADR-0015 D4, V6 read half)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-settings-008
+  system: settings
+  gdd: docs/architecture/adr-0015-settings-and-the-options-file.md
+  requirement: "Every older file version migrates step by step and reads clean; a step returning null gives defaults and one fault (ADR-0015 D5, V7)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-settings-009
+  system: settings
+  gdd: docs/architecture/adr-0015-settings-and-the-options-file.md
+  requirement: "The stored bindings rows are checked with check_text and Input's spec; a bad row is dropped and the rest handed to Input; bind_bindings once (ADR-0015 D3, V8)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-settings-010
+  system: settings
+  gdd: docs/architecture/adr-0015-settings-and-the-options-file.md
+  requirement: "options_changed is emitted only by step_settings, once per changed owner in slug order, never in a quiet frame (ADR-0015 D8, V11)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-settings-011
+  system: settings
+  gdd: docs/architecture/adr-0015-settings-and-the-options-file.md
+  requirement: "Window mode and vsync reach the engine through DisplayHost once at Boot and once per change (ADR-0015 D9, V12)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-settings-012
+  system: settings
+  gdd: docs/architecture/adr-0015-settings-and-the-options-file.md
+  requirement: "The OptionsHandout hands every owner its options once at the end of Boot and each change only to its owner (ADR-0015 D8, V13)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-settings-013
+  system: settings
+  gdd: docs/architecture/adr-0015-settings-and-the-options-file.md
+  requirement: "UserSettingsDisk reads a file and reports a missing file and folder on the real engine under a throwaway user:// (ADR-0015 G1, V14 read half)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-settings-014
+  system: settings
+  gdd: docs/architecture/adr-0015-settings-and-the-options-file.md
+  requirement: "The user folder has the fixed custom name folded_kingdom (ADR-0015 D1, V18)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-settings-015
+  system: settings
+  gdd: docs/architecture/adr-0015-settings-and-the-options-file.md
+  requirement: "Every shipped options file passes the row spec and slug rule, and each from_options reads only ids that exist (ADR-0015 D2, G7, V15)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-settings-016
+  system: settings
+  gdd: docs/architecture/adr-0015-settings-and-the-options-file.md
+  requirement: "When stored options or bindings could not be read, one Notice says so over the first base mode (ADR-0015 D4, V20; Input AC-36)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-settings-017
+  system: settings
+  gdd: docs/architecture/adr-0015-settings-and-the-options-file.md
+  requirement: "CI greps: only src/settings/ touches the two files; no absolute user paths; no ConfigFile, save_custom or DirAccess.copy; persistence and settings never name each other (ADR-0015 G1, G5)"
+  created: 2026-12-13
+  revised: ""
+  status: active

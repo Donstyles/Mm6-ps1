@@ -1,0 +1,84 @@
+# Story 005: The announcement catalogue is a typed table that matches ADR-0006's Appendix row for row
+
+> **Epic**: Events, the Deferrer and the wiring
+> **Status**: Ready
+> **Layer**: Foundation (Platform; `src/app/`)
+> **Type**: Integration
+> **Estimate**: M
+> **Manifest Version**: 2026-12-13
+> **Last Updated**: Not started (set by /dev-story)
+
+## Context
+
+The wire check compares the real connections with a catalogue. ADR-0006's Migration Plan step 2 says the first wiring story turns the Appendix into a typed `const` table under `src/app/` that `app_wiring_test.gd` reads; from then the file is the source and the Appendix becomes a pointer to it. A wrong wiring order changes what every answer sees, so the guard is built before the wires (EPIC.md Risks).
+
+**GDD**: `docs/architecture/architecture.md` (§ 7; Platform module)
+**Requirement**: `TR-events-006`
+*Registered 2026-12-13 by this run; text in `docs/architecture/tr-registry.yaml`.*
+
+**ADR Governing Implementation**: ADR-0006: Event architecture
+**ADR Decision Summary**: Appendix: one row per announcement (base, signal with typed arguments, phase, listeners in wiring order with R or D, build `all` or `debug`), and the defer graph (listener, heard, signals the answer may emit). Decision 10 rule 4: a signal with listeners of both builds has one row per build. Migration Plan 2: `src/app/wiring_catalogue.gd`.
+**ADR Version**: 2026-12-12
+**ADR status check**: Accepted. Rows 16 (Figures on `area_left`) and 19 (render bridge on `place_loaded`) rest on ADR-0014 and ADR-0002 (Proposed): they are carried in the table, marked blocked, and never wired (control manifest, Blocked Until Accepted). Ready.
+
+**Engine**: Godot 4.7.2 | **Risk**: HIGH
+**Engine Notes**: A `const` of nested arrays of built-ins parses at load; no engine reflection is used in this story.
+
+**Control Manifest Rules (Foundation)**:
+- Required: the static wire check lives in `app_wiring_test.gd`. (ADR-0006 D10)
+- Forbidden: a gameplay value as a `const` (this table holds names, not values; it is code structure, as ADR-0006 asks). (ADR-0005 D1)
+- Required: only `src/app/` connects; the catalogue lives beside the wiring. (ADR-0006 D3)
+
+---
+
+## Acceptance Criteria
+
+*From ADR-0006 Migration Plan step 2:*
+
+- [ ] **GIVEN** `src/app/wiring_catalogue.gd` with its `ROWS` and `DEFER_GRAPH` tables, **WHEN** `app_wiring_catalogue_test.gd` parses the two fenced blocks of ADR-0006's Appendix (columns split by ` | `, `#` lines skipped) and compares, **THEN** every Appendix row is a table row with the same base, signal, argument names and types, phase text, listeners in the same order with the same R or D, and build marker, and every defer-graph line likewise, with no extra row on either side; and each listener named blocked (Figures, the render bridge) carries the record that blocks it.
+
+---
+
+## Implementation Notes
+
+*Derived from ADR-0006 Appendix, Decision 10 and Migration Plan:*
+
+- Shape: `const ROWS: Array = [[&"ModeRequests", &"mode_changed", [[&"change", &"ModeChange"]], &"f0_modes", [[&"party view keeper", &"R"], ...], &"all"], ...]` or a typed equivalent; choose what the wire check (stories 007, 008) reads most simply.
+- Each listener carries the `wire_<module>` name that will wire it (the wiring order of Decision 4), so story 008 can match wires to rows.
+- `NOT_YET_WIRED`: a list of `[signal, listener]` pairs whose listener or owner does not exist yet; it only shrinks, as Boot's `NOT_YET_BUILT` does (boot rulings; the staged form of ADR-0005 Validation 13). Bracketed future listeners (`[Attrition 24 R]`) are kept and listed there.
+- Reading the ADR file in an integration test is allowed (it is the thing compared). When the table becomes the source, the ADR's Appendix should say so: that edit is the technical director's (`/architecture-decision`), noted here, not made by this story.
+
+---
+
+## Out of Scope
+
+- Story 006: the defer graph check. Story 007: the wiring module and type checks. Story 008: wires against rows.
+
+---
+
+## Files
+
+- `src/app/wiring_catalogue.gd`
+- `tests/integration/app/app_wiring_catalogue_test.gd`
+
+---
+
+## QA Test Cases
+
+*Test cases not yet defined: run /qa-plan to generate them.* (QL-STORY-READY: NOT ASSESSED; the qa-lead agent could not be reached from the session that wrote this story.)
+
+---
+
+## Test Evidence
+
+**Story Type**: Integration
+**Required evidence**: `tests/integration/app/app_wiring_catalogue_test.gd`, must exist and pass under `bash tests/run.sh`.
+
+**Status**: [ ] Not yet created
+
+---
+
+## Dependencies
+
+- Depends on: `production/epics/frame-loop-and-modes/story-006-game-flow-records-and-bases.md` (the global classes the Milestone 1 rows name)
+- Unlocks: `production/epics/events-and-wiring/story-006-defer-graph-is-acyclic.md`, `production/epics/events-and-wiring/story-008-wires-match-the-catalogue-in-order.md`

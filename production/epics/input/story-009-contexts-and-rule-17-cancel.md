@@ -1,0 +1,81 @@
+# Story 009: The live context follows Game flow's top at the next input step, and a held action is cancelled and waits on a change
+
+> **Epic**: Input and bindings
+> **Status**: Ready
+> **Layer**: Foundation (`src/input/`)
+> **Type**: Logic
+> **Estimate**: M
+> **Milestone**: 1
+> **Manifest Version**: 2026-12-13
+> **Last Updated**: Not started (set by /dev-story)
+
+## Context
+
+The same right trigger is `attack` in Exploring and `shown_hero_next` in Menu. When the context changes, anything held is cancelled and must be let go before it counts again (rule 17), so a held trigger cannot leak an action into a menu. Only `move`, `look` and `scroll` read held inputs at once.
+
+**GDD**: `design/gdd/input-and-bindings.md` (rules 3, 17; AC-03, AC-20, AC-46)
+**Requirement**: `TR-input-003`
+*(Requirement text lives in `docs/architecture/tr-registry.yaml`.)*
+
+**ADR Governing Implementation**: ADR-0009: Input; ADR-0004: Frame order, modes and clocks
+**ADR Decision Summary**: `_on_top_changed(top: TopState)` only records `top.context`; `read_input` applies it at the next input step; on a change every Down action gives CANCELLED first and its inputs go Waiting until released (`navigate` included); a CANCELLED press is no release (ADR-0009 Decisions 6, 7; ADR-0004 Decision 5).
+**ADR Version**: ADR-0009 2026-12-13; ADR-0004 2026-12-12
+**ADR status check**: both Accepted. Ready.
+
+**Engine**: Godot 4.7.2 | **Risk**: LOW
+**Engine Notes**: None.
+
+**Control Manifest Rules (Input, ADR-0009)**:
+- Required: contexts and overlays follow D6; rule 17 cancels. (ADR-0009 D6)
+- Required: a CANCELLED press is no release. (ADR-0009 D7)
+
+---
+
+## Acceptance Criteria
+
+*From ADR-0009 Validation 4 and Input AC-03, AC-20, AC-46:*
+
+- [ ] **GIVEN** defaults and the right trigger held in Exploring, **WHEN** the top changes to a Menu mode, **THEN** in that next input step `attack` reports CANCELLED once, first, and `shown_hero_next` does not fire until the trigger is let go and pulled again (then once); a fresh full pull in Menu fires `shown_hero_next` once and no `attack`; W held into Menu fires no `navigate`; W held back into Exploring moves at once; and after the controller's first `confirm` slot is set to the right face button, `confirm` fires on it in Conversation too, with `back` on the bottom face button in Menu, Conversation and Text entry.
+
+---
+
+## Implementation Notes
+
+- `TopState` and `top_changed` are ADR-0004's (frame-loop-and-modes epic); a test builds a `TopState` by hand.
+- `context_changed(context)` is emitted from `read_input` when the live context changes.
+- The AC-46 clause needs story 023's `set_slot`; if 023 is not built, keep that clause's test pending and name it in `/story-done`.
+
+---
+
+## Out of Scope
+
+- Story 010: Blocked and Watching. Story 018: the pointer following the context.
+
+---
+
+## Files
+
+- `src/input/input_system.gd`
+- `tests/unit/input/input_contexts_test.gd`
+
+---
+
+## QA Test Cases
+
+*Test cases not yet defined: run /qa-plan to generate them.* (QL-STORY-READY: NOT ASSESSED; the qa-lead agent could not be reached from the session that wrote this story.)
+
+---
+
+## Test Evidence
+
+**Story Type**: Logic
+**Required evidence**: `tests/unit/input/input_contexts_test.gd`, must exist and pass under `bash tests/run.sh`.
+
+**Status**: [ ] Not yet created
+
+---
+
+## Dependencies
+
+- Depends on: `production/epics/input/story-005-read-input-delivers-every-event-in-order.md`; `TopState` and `ModeRequests.top_changed` (frame-loop-and-modes epic)
+- Unlocks: `production/epics/input/story-010-blocked-and-watching-discard-presses.md`, `production/epics/input/story-018-pointer-follows-game-flow-modes.md`
