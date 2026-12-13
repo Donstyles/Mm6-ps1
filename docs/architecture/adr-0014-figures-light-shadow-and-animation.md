@@ -81,7 +81,7 @@ cover a foot patch sized from the feet darkens the bake and the moving lights al
 
 | Field | Value |
 |---|---|
-| **Depends On** | ADR-0001 (How places are made; Proposed): the bake, `s` and baked light per vertex, collision chunks, the manifest. ADR-0002 (The rendering path; Proposed): the shared light function, the mover shader, the shade patch and `mover_feet`, the haze colour by room, `instance_uniform_max`. ADR-0004 (Frame order, modes and clocks; Proposed): `f6_present`, the clocks, `max_world_step`, engine time held to our clocks. ADR-0005 (State and dependency injection; Proposed): `setup` before `add_child`, `connect_listeners`, `teardown`, nested nodes display only. ADR-0006 (Event architecture; Proposed): presentation only reads; Figures records two roster signals and `area_left`. ADR-0007 (Data, configuration and text; Proposed): the table and knobs file and their `Schema`. ADR-0008 (Scene management and area loading; Proposed): `LoadingTask` lists, `LeavePlaceTask`, `area_left`, the `Figures` node, the warm-up |
+| **Depends On** | ADR-0001 (How places are made; Proposed): the bake, `s` and baked light per vertex, collision chunks, the manifest. ADR-0002 (The rendering path; Proposed): the shared light function, the mover shader, the shade patch and `mover_feet`, the haze colour by room, `instance_uniform_max`. ADR-0004 (Frame order, modes and clocks; Proposed): `f6_present`, the clocks, `max_world_step`, engine time held to our clocks. ADR-0005 (State and dependency injection; Proposed): `setup` before `add_child`, Boot stages 10 and 11, `teardown`, nested nodes display only. ADR-0006 (Event architecture; Proposed): presentation only reads; only App connects; Figures records `area_left`. ADR-0007 (Data, configuration and text; Proposed): the table and knobs file and their `Schema`. ADR-0008 (Scene management and area loading; Proposed): `LoadingTask` lists, `LeavePlaceTask`, `area_left`, the `Figures` node, the warm-up |
 | **Enables** | The figure stories (mover shader, shadow copy, foot patch, animation driver); Combat presentation's see-through cards and figure looks; ADR-0013's figure rows |
 | **Blocks** | No story before Milestone 3; the first creature story waits on this record and on the asks below |
 | **Ordering Note** | ADR-0010 (collision, bodies and navigation; Proposed, being written) and ADR-0013 (budgets; not written): what this record needs of them is an ask with a fallback, not a dependency |
@@ -170,20 +170,19 @@ creature and townsfolk figures; Figures draws, 12 and 13 own the creature, 31 re
   (ADR-0008 Decision 4); `begin()` frees any figure it built in an earlier run; each slice builds
   at most `figures_per_slice` (4, knobs) figures from the roster's creatures; `DONE` when all are
   built. So the warm-up sees every figure's material.
-- **A creature made or removed in play**: Figures records (R) the roster's announcements
-  `creature_made(creature: BearerId, kind_id: StringName)` and
-  `creature_removed(creature: BearerId)`. Neither exists in ADR-0006's catalogue
-  (`creature_died` is a death, after which the body lies; the roster removes bodies on
-  `area_left`); both are asked of the roster's record and ADR-0006. Figures builds or frees the
-  figure in its next step. A figure whose creature died stays, showing the fall and lying pose,
-  until `creature_removed` or `area_left`.
-- **`area_left`**: Figures records it (ADR-0008 Decision 8 already lists Figures as R) and frees
+- **No creature is made or removed in play** (ADR-0006: creatures are made only by the loading
+  task; a body lies until the place is unloaded). A figure whose creature died stays, showing the
+  fall and lying pose, until `area_left`. If `FigureStateSource.read` returns false, Figures frees
+  that figure: a guard for a creature that is gone, not a per-step comparison of lists.
+- **`area_left`**: Figures records it in `_on_area_left` (ADR-0006 and ADR-0008: Figures R) and frees
   every figure in its next step. `area_left` is emitted in F0, in `LeavePlaceTask` slice 2, and
   the chunks are freed in the same call; Figures' step runs in F6 of that same frame and frees the
-  figures there. Between the two no Figures code runs, and a figure never holds a chunk across
+  figures there. Between the two only the one-line handler runs, and a figure never holds a chunk across
   frames: it asks `GroundLightSource` each time, which answers "no light" for a place or chunk
   that is gone.
-- `Figures.teardown()` frees every figure and disconnects its listeners; `Figure.teardown()` frees
+- App connects `area_left` to `Figures._on_area_left` in `wire_figures` (`src/app/wiring.gd`, Boot
+  stage 11, ADR-0006 Decision 3); Figures calls no `.connect(`. `Figures.teardown()` frees every
+  figure and disconnects what App connected to it; `Figure.teardown()` frees
   its player and shadow copy (ADR-0005 Decision 10).
 
 ### Decision 2: a figure's baked light is the light of the ground under its feet
@@ -437,7 +436,8 @@ figure, and are darkened by the patch).
 | ADR-0002 | (d) Decision 11: under Compatibility `light_angular_distance` widened the rim only 0.20 to 0.24 m2 at 5 degrees (P1) | The sentence stays wrong; no effect on this record |
 | ADR-0002 | (e) Render data `shadow_skirt` (true); (f) the warm-up compiles each kind's two materials | The skirt has no global switch; first draws may stutter |
 | ADR-0004 | Decision 2's F6 row: `Kit.present`, HUD, Figures, Combat presentation, Music, Sound, RenderBridge | Figures after Combat presentation: cards take last frame's light and footfalls are a frame late |
-| ADR-0006 | Catalogue rows: `RosterView.creature_made(creature: BearerId, kind_id: StringName)` and `creature_removed(creature: BearerId)`, emitted where the roster makes or removes a creature, Figures R; `area_left` with Figures R (already in ADR-0008) | Figures compares its figures with `RosterView`'s creature list each step and builds or frees the difference |
+| ADR-0005 | Decision 9: Figures built at stage 10 (`setup`, `add_child`); at stage 11 App's `wire_figures` connects `WorldStructure.area_left` to `Figures._on_area_left` | Figures is not built or hears no `area_left`, and its figures outlive the place |
+| ADR-0006 | Met: Figures R on `area_left`; `creature_made` and `creature_removed` are reserved names there, not rows, until creatures are made or removed in play | None needed |
 | ADR-0008 | `figures_task` in every list after the creatures and before the warm-up; Figures R on `area_left` (already there) | Figures built in its first F6 steps after the load, unwarmed |
 | ADR-0010 | Met by its Decision 9 (`GroundHit.body`, `kind`, `face_index`, `by_gap`); no point is needed. The one remaining ask: a read view of each creature body's last ground hit, keyed by `BearerId`, that presentation may read in F6 (its Key Interfaces keep the hit in the walker's state but give no such view) | Figures casts its own `ground_at` for each figure that moved (up to 24 a frame, P5: 0.037 ms), and ADR-0013 budgets them in the query row |
 | ADR-0013 | Hard rows: figure animation (0.25 ms for 24 figures of 33 bones), the skirt's and patch's texel reads, the shadow copy's skinning, `figure_bones_max` | The figures' first values stand unbudgeted; Criteria 18 and 19 set them |
@@ -453,10 +453,10 @@ bake (ADR-0001): vertex light, s; CellChunk.face_light; manifest shadow_keep, sh
 load (ADR-0008): ... creatures -> figures_task (slices of 4) -> warm-up
 play:
   W2/W4  Creature behaviour: act, elapsed, flinch, position, distance, jump, last ground hit
-  roster: creature_made / creature_removed, hurt, death               (13 owns)
-  F0 LeavePlaceTask s2: area_left -> chunks freed (same call)
+  roster: hurt, death                                                 (13 owns)
+  F0 LeavePlaceTask s2: area_left -> chunks freed; Figures._on_area_left records (App wires it)
   F6  Kit, HUD,
-      Figures.present: build/free recorded; per figure: pose (act snap+seek | loop/walk advance)
+      Figures.present: free all if area_left; per figure: pose (act snap+seek | loop/walk advance)
                        light (light_under -> snap or ease) -> instance uniforms
                        offsets and flinch laid over; footfalls; 16 listed (hysteresis, fades) -> patch, skirt -> MoverFeet
       Combat presentation: cards read FigureLightView; footsteps from its footfalls
@@ -617,11 +617,11 @@ class_name Figures
 extends Node3D
 func setup(kinds: Dictionary[StringName, FigureKind], knobs: FiguresKnobs, state: FigureStateSource,
 		ground: GroundLightSource, mover_feet: MoverFeet, models: FigureModels, logger: Log) -> void
-## Wires R listeners: roster creature_made, creature_removed; World structure area_left.
-func connect_listeners(roster: RosterView, world: WorldStructure) -> void
+## Recording handler for WorldStructure.area_left; App connects it at Boot stage 11.
+func _on_area_left(place_name: StringName) -> void
 ## The LoadingTask that builds a place's figures in slices of figures_per_slice.
 func figures_task(roster: RosterView) -> LoadingTask
-## The f6_present step: recorded builds and frees, then poses, light, footfalls, patches, skirts.
+## The f6_present step: a recorded area_left frees all; then poses, light, footfalls, patches, skirts.
 func present(clocks: ClockView) -> void
 func light_view() -> FigureLightView
 func teardown() -> void
@@ -629,8 +629,8 @@ func teardown() -> void
 
 `FiguresKnobs` is the sealed knobs record; `FigureModels` loads a kind's imported model and its two
 shared materials; `MoverFeet` is ADR-0002's writer (`write(patches: Array[FeetPatch],
-skirts: Array[FeetSkirt])`, 16 entries at most, unused texels zero strength). The recorded handlers
-are one line each (`_on_creature_made` appends to a list) and change no node.
+skirts: Array[FeetSkirt])`, 16 entries at most, unused texels zero strength). `_on_area_left` is
+one line (it sets a flag) and changes no node.
 
 ```glsl
 // spatial_char_shadow.gdshader (Decision 5)
@@ -650,8 +650,8 @@ void fragment() { ALBEDO = vec3(0.0); }
    `AnimationTree` in it, find its one `Skeleton3D` and `MeshInstance3D`, make the shadow copy
    with the same `mesh`, `skin` and `skeleton`, set both cast settings, make the manual player and
    set the skeleton's modifier mode to manual, all in `Figure.setup` before `add_child`.
-3. **Order in `Figures.present`**: frees recorded (`area_left` first: free all), builds recorded;
-   for each figure read its state (absent: free), pose (Decision 3), light (sample if moved or
+3. **Order in `Figures.present`**: `area_left` recorded: free all; for each figure read its
+   state (absent: free, the guard), pose (Decision 3), light (sample if moved or
    built; snap if built, loaded or jumped, else ease), instance uniforms where changed, footfalls;
    then choose the 16 with hysteresis and fades, their patches and skirts, one `MoverFeet` write.
 4. **Clocks**: world figures `world_step()`, staged performers `stage_step()`; an act's elapsed
@@ -706,7 +706,7 @@ A band reads as the comic look the owner disliked.
 
 ### Negative
 
-- A new module and step, against the architecture's line; two new roster signals; more state asked
+- A new module and step, against the architecture's line; more state asked
   of Creature behaviour's view (flinch, jump, staged).
 - ADR-0001 writes a corner table and cuts ground collision finer; ADR-0002 changes its light
   function and `mover_feet`; Jolt's face index must be on.
@@ -728,7 +728,6 @@ A band reads as the comic look the owner disliked.
 | Form too quiet in high sun (pass 5: about a sixth on the back) | The owner's look at `51`, `52` | `form_depth` 0 |
 | 48 bones wrong for a villain or the card | The first villain; ADR-0013 | Change `figure_bones_max` |
 | The skinned shadow copy doubles skinning cost | Criterion 19 | Cast from the visible mesh ungrown (thin core) |
-| The roster's record declines the two signals | Its review | Figures diffs against `RosterView` each step |
 
 ## GDD Requirements Addressed
 
@@ -797,7 +796,7 @@ Integration tests (headless, the runner):
 14. With Jolt and the setting on, over a baked test cell, `light_under` from a body's last ground
     hit gives the floor's vertex colour at that point within 1/255; for a part, a gap hit or
     `NOT_LOADED` it returns false; no ray is cast for a figure with a hit kept. Grep: no
-    `animation_finished`, `animation_started`, `TYPE_METHOD` or `AnimationTree` in
+    `.connect(`, `animation_finished`, `animation_started`, `TYPE_METHOD` or `AnimationTree` in
     `src/presentation/figures/`.
 
 On a real machine, or by the art director's eye:
@@ -838,3 +837,5 @@ Written 2026-12-12; not yet reviewed.
   `kinds` typed.
 - 2026-12-13, `technical-director`, closing look: APPROVE. One point folded in: offsets are set
   from the clip's rotation times the offset, never multiplied onto the pose on the skeleton.
+- 2026-12-13, ADR-0006's answer: the two roster signals dropped (reserved there; no creature is
+  made or removed in play); App wires `area_left` to `Figures._on_area_left` at Boot stage 11.
