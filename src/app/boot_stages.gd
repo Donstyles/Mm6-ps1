@@ -235,7 +235,8 @@ func _build_kit(services: Services, parent: Node, window: WindowSize) -> void:
 	for row: ModeRow in services.data.records(&"flow_modes"):
 		mode_ids.append(row.mode_id)
 	var kit: Kit = Kit.new()
-	kit.setup(parts, window, services.game_flow, services.input, mode_ids)
+	var sounds: SoundRequests = services.sound.requests() if services.sound != null else null
+	kit.setup(parts, window, services.game_flow, services.input, sounds, mode_ids)
 	var layer: CanvasLayer = CanvasLayer.new()
 	layer.name = &"InterfaceLayer"
 	layer.layer = INTERFACE_LAYER
@@ -246,12 +247,15 @@ func _build_kit(services: Services, parent: Node, window: WindowSize) -> void:
 
 
 # Stage 10 (f): each screen owner, its screen defined with the owner's own `ModeAsker` (ADR-0005
-# Decision 4's table). Only the title at this milestone; its owner is appended to `built`.
+# Decision 4's table). Only the title at this milestone: its owner is also handed Game flow's
+# `GameQuit` (ADR-0005 amendment 2026-12-13), kept in `services.title_owner` and appended to `built`.
 func _build_title(services: Services) -> void:
 	if services.kit == null:
 		return
 	var owner: TitleOwner = TitleOwner.new()
-	if owner.build(services.kit.parts(), services.kit.screens(), ModeAsker.new(&"title")):
+	if owner.build(services.kit.parts(), services.kit.screens(), ModeAsker.new(&"title"),
+			services.game_flow.game_quit()):
+		services.title_owner = owner
 		_append_built(services, [owner])
 
 
@@ -290,6 +294,8 @@ func stage_12(services: Services, close_if_asked: Callable) -> void:
 	loop.add_step(&"f0_modes", services.game_flow.apply_pending)
 	loop.add_step(&"f0_modes", services.game_flow.step_loading)
 	loop.add_step(&"f4_stage", services.game_flow.count_stage)
+	# ADR-0004 Decision 2: Input's `read_input` first in `f2_input`, then the kit's step reads it.
+	loop.add_step(&"f2_input", services.input.read_input)
 	if services.kit != null:
 		loop.add_step(&"f2_input", services.kit.step_interface)
 		loop.add_step(&"f6_present", services.kit.present)

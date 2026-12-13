@@ -48,6 +48,8 @@ var world_query: WorldQuery
 var sound: Sound
 ## The interface's root piece (stage 10 (f)), under the `InterfaceLayer`.
 var kit: Kit
+## System 35's stand-in owner of the title (stage 10 (f)); null when the kit refused the title.
+var title_owner: TitleOwner
 ## App's one listener of `options_changed` and the hand-over of every owner's options (stage 10).
 var options_handout: OptionsHandout
 ## Every module with `teardown()`, in the order built.

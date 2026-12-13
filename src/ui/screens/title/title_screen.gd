@@ -1,14 +1,16 @@
 ## The title screen (title-screen stories 002 and 003; ADR-0011 Decision 6): a sheet bound to the
 ## Title mode, with the game's name and three entries, "new game", "load" and "quit", in that order.
 ## "New game" and "load" have nothing behind them yet, so they are Unavailable with a reason key and
-## keep their place and focus (Interface foundation rule 8). Its owner, `TitleOwner`, instantiates
-## it once, calls `setup(parts)` before `add_child` and lends it to the kit. The look is the kit's
+## keep their place and focus (Interface foundation rule 8). "Quit" ends the game through the
+## `GameQuit` its owner hands it (story 005; ADR-0004 amendment 2026-12-13 (A)). Its owner,
+## `TitleOwner`, instantiates it once, calls `setup(parts, quit)` before `add_child` and lends it
+## to the kit. The look is the kit's
 ## stand-in look (story 004 brings the art bible's). A screen emits no signal and connects nothing.
 ##
 ## Example:
 ## [codeblock]
 ## var root: TitleScreen = TitleOwner.SCENE.instantiate() as TitleScreen
-## root.setup(parts)
+## root.setup(parts, game_flow.game_quit())
 ## var handle: ScreenHandle = kit.screens().define(TitleScreen.definition(), root, asker)
 ## [/codeblock]
 @tool
@@ -24,7 +26,11 @@ const UNAVAILABLE: Dictionary[StringName, StringName] = {
 	&"new_game": &"title.new_game.unavailable",
 	&"load": &"title.load.unavailable",
 }
+## The entry whose act ends the game.
+const QUIT_ENTRY: StringName = &"quit"
 const _TABLE_PATH: NodePath = ^"Table"
+
+var _quit: GameQuit = null
 
 
 ## Rule 19's definition of the title: mode `title`, a sheet, focus first on "new game", and `back`
@@ -41,10 +47,12 @@ static func definition() -> ScreenDef:
 	return def
 
 
-## Before `add_child`: hands `parts` to the root and every piece of the scene, then marks the
-## entries with nothing behind them Unavailable with their reasons.
-func setup(parts: KitParts) -> void:
+## Before `add_child`: hands `parts` to the root and every piece of the scene, keeps `quit` (the
+## owner's `GameQuit`, passed no further), then marks the entries with nothing behind them
+## Unavailable with their reasons.
+func setup(parts: KitParts, quit: GameQuit) -> void:
 	setup_pieces(parts)
+	_quit = quit
 	for entry: StringName in UNAVAILABLE:
 		var piece: KitPiece = Screens.find_piece(self, entry)
 		if piece != null:
@@ -78,10 +86,19 @@ func lay_out(parent_origin_u: Vector2) -> void:
 	super.lay_out(parent_origin_u)
 
 
-## `confirm` on an Unavailable entry is the screen's: refused, nothing is asked of Game flow and no
-## mode changes. The refusal cue is the kit's (kit story 015). Everything else is the kit's.
+## Called by the kit from its `f2_input` step only. `confirm` on "quit" ends the game through
+## `GameQuit` (ADR-0004 Decision 8). `confirm` on an Unavailable entry never reaches here (the kit
+## refuses it with the refusal cue, rule 8); were it to, it is used and nothing is asked. Everything
+## else is the kit's.
 func _act(action: StringName, piece: KitPiece, _event: ActionEvent) -> bool:
-	return action == &"confirm" and piece != null and piece.is_unavailable()
+	if action != &"confirm" or piece == null:
+		return false
+	if piece.is_unavailable():
+		return true
+	if piece.piece_id == QUIT_ENTRY and _quit != null:
+		_quit.quit_game()
+		return true
+	return false
 
 
 func _keys_below(node: Node, out: Array[StringName]) -> void:

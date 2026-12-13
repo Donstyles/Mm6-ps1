@@ -13,12 +13,24 @@
 class_name KitScreen
 extends KitPiece
 
+var _reason_line: KitReasonLine = null
+var _reason_line_sought: bool = false
+
 
 ## Before `add_child`: hands `parts` to the root and to every piece below it. A screen's own
 ## `setup(parts, ...ports)` calls this first.
 func setup_pieces(parts: KitParts) -> void:
 	setup_piece(parts)
 	_setup_below(self, parts)
+
+
+## The screen's reason line (rule 8): its first `KitReasonLine` in tree order, found once; null
+## when the screen has none.
+func reason_line() -> KitReasonLine:
+	if not _reason_line_sought or not is_instance_valid(_reason_line):
+		_reason_line_sought = true
+		_reason_line = _first_reason_line(self)
+	return _reason_line
 
 
 ## The kit has added the root under `Screens`, laid it out and opened its focus layer.
@@ -43,3 +55,14 @@ func _setup_below(node: Node, parts: KitParts) -> void:
 		if piece != null:
 			piece.setup_piece(parts)
 		_setup_below(child, parts)
+
+
+func _first_reason_line(node: Node) -> KitReasonLine:
+	for child: Node in node.get_children():
+		var line: KitReasonLine = child as KitReasonLine
+		if line != null:
+			return line
+		var below: KitReasonLine = _first_reason_line(child)
+		if below != null:
+			return below
+	return null

@@ -71,7 +71,7 @@ The epic's scope: an entry with nothing behind it yet (starting a game before Mi
 **Story Type**: Integration
 **Required evidence**: `tests/integration/title/title_entries_test.gd`, passing under `bash tests/run.sh`.
 
-**Status**: [ ] Partly: `tests/integration/title/title_entries_test.gd`, 4 tests, passing; the criterion's reason line, refusal cue and Boot key check are open
+**Status**: [ ] Partly: `tests/integration/title/title_entries_test.gd`, 5 tests, passing; the reason line is closed (kit 011); the refusal cue on the title and the Boot key check are open
 
 ---
 
@@ -97,3 +97,11 @@ NOT complete. Parts of the acceptance criterion are met. Three are open, and eac
 5. **Reason wording:** placeholders are fine; the writer owns the final words.
 6. **Stale stage 10 comment:** fixed by the lead.
 7. Story 003 stays In Progress until kit 011 (reason line), kit 015 (refusal cue) and the Boot key check land.
+
+### Update (2026-12-13, kit story 011 landed)
+
+Still In Progress (ruling 7).
+
+- Closed: (1) the reason line. `test_the_reason_line_shows_the_focused_entrys_reason_words_and_nothing_on_quit` (real Boot's title): with focus on "new game", then "load", the title's `ReasonLine` shows `title.new_game.unavailable`, then `title.load.unavailable`, in their words from `Text`; on "quit" it is empty. Written after the kit code, so seen failing by removing `_show_reason()` from `Kit.present` on purpose: `FAIL ... test_the_reason_line_shows_the_focused_entrys_reason_words_and_nothing_on_quit`; restored.
+- Changed under (2): the kit now asks for the refusal cue itself on `confirm` over an Unavailable piece (kit 011, proven at the kit with `RecordingSoundRequests`), so `TitleScreen._act` never sees that press. Open: a test of the cue on the title itself, which needs a rig with the real title and a recording `SoundRequests` through `kit.step_interface`; and kit 015's other cues.
+- Open: (3) the Boot key check (boot story 015). (4) Input's `read_input` is now registered at stage 12 (title story 005), so a scripted Input through the real kit step is possible in a child process; this test still drives `Focus` directly.

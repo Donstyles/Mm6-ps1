@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://src/ui/kit/kit_plate.gd" id="2_plate"]
 [ext_resource type="Script" path="res://src/ui/kit/kit_label.gd" id="3_label"]
 [ext_resource type="Script" path="res://src/ui/kit/kit_choice.gd" id="4_choice"]
+[ext_resource type="Script" path="res://src/ui/kit/kit_reason_line.gd" id="5_reason"]
 
 [node name="TitleScreen" type="Control"]
 script = ExtResource("1_title")
@@ -47,3 +48,8 @@ piece_id = &"quit"
 place_u = Rect2(60, 164, 200, 20)
 text_key = &"title.quit"
 neighbour_up = &"load"
+
+[node name="ReasonLine" type="Control" parent="Sheet"]
+script = ExtResource("5_reason")
+piece_id = &"reason_line"
+place_u = Rect2(20, 204, 280, 20)

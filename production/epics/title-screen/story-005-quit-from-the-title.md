@@ -1,13 +1,13 @@
 # Story 005: Quit on the title ends the game through Game flow's closing
 
 > **Epic**: Title screen
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: Presentation (`src/ui/screens/title/`)
 > **Type**: Integration
 > **Estimate**: S
 > **Milestone**: 1
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -81,7 +81,7 @@ The epic says "Quit works." ADR-0004 Decision 8: beginning to close is step 1a (
 **Story Type**: Integration
 **Required evidence**: `tests/integration/title/title_quit_test.gd` and `tests/unit/flow/flow_game_quit_test.gd`, passing under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [ ] Partly: `tests/integration/title/title_quit_test.gd` (3 tests) and `tests/unit/flow/flow_game_quit_test.gd` (3 tests), passing; the confirm cue in the real game is open
 
 ---
 
@@ -89,3 +89,23 @@ The epic says "Quit works." ADR-0004 Decision 8: beginning to close is step 1a (
 
 - Depends on: `production/epics/title-screen/story-002-title-screen-built-once-and-bound-to-title.md`; `production/epics/title-screen/story-003-title-entries-unavailable-with-reasons.md`; `production/epics/boot-and-composition-root/story-014-stage-10-sound-and-kit-show-the-title.md` (the stage 10 line this story extends); `production/epics/frame-loop-and-modes/story-014-closing-begins-in-any-mode.md`; `production/epics/boot-and-composition-root/story-012-closing-tears-down-in-the-last-frame.md`
 - Unlocks: None
+
+## Completion Notes (2026-12-13)
+
+NOT complete: one clause of the criterion is open. Everything else is met.
+
+- Met (`tests/integration/title/title_quit_test.gd`, child engine process on `title_quit_probe.tscn`, the real `app.tscn`): on the title, focus moved to "quit" (scripted `Focus.move_to`) and one press of Enter sent into the real Input through `InputReader.push_event`; `closing_began` is heard in that frame, no frame runs after it, a marker module's `teardown` ran once in that frame, the process exits with code 0, no `ERROR:` or `[FAULT]` line. In process: `TitleScreen._act` calls `GameQuit.quit_game()` once for "quit", never for an Unavailable entry or for `back` (`RecordingGameQuit`). Validation 8a (`tests/unit/flow/flow_game_quit_test.gd`): `game_quit()` is the same object twice; `quit_game()` twice gives one `closing_began` and one `exit_after_frame`; with Game flow gone, one fault and no exit.
+- Seen failing first: `BROKEN  res://tests/unit/flow/flow_game_quit_test.gd: the suite does not load` and `BROKEN  res://tests/integration/title/title_quit_test.gd: the suite does not load`. The first real run then failed with Enter never acting: Input's live context was `exploring`, because Input's `read_input` was not registered at stage 12 (boot story 014's open item 4). With the quit act disabled on purpose: `FAIL ... test_quit_on_the_title_closes_the_game_after_that_frame_with_code_zero`; restored.
+- Built: `src/flow/game_quit.gd` (the ADR's base, exactly); `GameFlow._Quit` holding only `quit_game`'s Callable and the logger, made once in `_init`, returned by `game_quit()`; `tests/support/fakes/recording_game_quit.gd`; `TitleOwner.build(parts, screens, asker, quit)`; `TitleScreen.setup(parts, quit)` and its act; Boot stage 10 (f) hands `services.game_flow.game_quit()` and sets the new `Services.title_owner` (story 003 ruling 1); stage 12 registers `services.input.read_input` first in `f2_input`, ahead of the kit's step (boot story 014 ruling 2), checked by `test_stage_12_registers_input_read_input_before_the_kit_step_in_f2_input`.
+- Open: "the confirm cue is asked for once" in the real game. The kit asks `ui_confirm` for the press (proven at the kit in `ui_unavailable_test.gd`), but the shipped `sound_defs` hold no `ui_confirm` (or any kit cue) definition, so Sound answers it REFUSED and nothing observable plays. Needs the sound epic's kit-cue rows; then the probe can watch `Sound.levels` after Sound's `f6_present` step.
+- Not done (outside this story's criterion): ADR-0005's amendment also hands Title's owner `game_flow` as `ModeRequests` (for rule 18's message); left to title story 006.
+
+### Lead rulings (2026-12-13)
+
+1. **Input's `read_input` first in `f2_input`:** stands (boot 014 ruling 2). Owed: a runtime order check in place of the source-text read.
+2. **Confirm cue now:** fine; the rest of rule 41 stays with kit story 015.
+3. **Reason line as a piece each screen places:** stands; the kit finds the first one.
+4. **Unavailable confirm stops at the kit:** stands; the title's fallback branch may stay.
+5. **Probe pressing Enter through `InputReader.push_event`:** fine.
+6. **Title owner's `ModeRequests`:** goes with title story 006.
+- **Open:** the confirm cue cannot play in the real game until the sound data ships kit-cue rows (`ui_confirm`, `ui_refusal`). Owed to the sound epic's shipped data.

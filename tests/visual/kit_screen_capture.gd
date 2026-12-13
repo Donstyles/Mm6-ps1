@@ -45,7 +45,7 @@ func _capture() -> void:
 	var input: ScriptedInputActions = ScriptedInputActions.new()
 	parts.input = input
 	_kit = Kit.new()
-	_kit.setup(parts, _WindowOf.new(window), _flow, input, mode_ids)
+	_kit.setup(parts, _WindowOf.new(window), _flow, input, null, mode_ids)
 	_flow.mode_changed.connect(_kit._on_mode_changed)
 	_flow.top_changed.connect(_kit._on_top_changed)
 	_flow.asker_told.connect(_kit._on_asker_told)

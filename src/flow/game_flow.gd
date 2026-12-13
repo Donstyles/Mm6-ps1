@@ -120,6 +120,26 @@ class _Choices:
 		return _choose.call(mode_id, choice)
 
 
+## The quit adapter (ADR-0004 amendment 2026-12-13 (A)): holds only Game flow's `quit_game`
+## Callable, never Game flow, and the logger for the one fault when Game flow is gone.
+class _Quit:
+	extends GameQuit
+	var _quit: Callable
+	var _logger: Log
+
+	func _init(quit_with: Callable, logger: Log) -> void:
+		_quit = quit_with
+		_logger = logger
+
+	## As `GameFlow.quit_game()`; one fault and nothing else when Game flow is gone.
+	func quit_game() -> void:
+		if not _quit.is_valid():
+			if _logger != null:
+				_logger.fault(&"flow", "quit_game asked after Game flow was freed")
+			return
+		_quit.call()
+
+
 ## The clock adapter: holds only Game flow's method, never Game flow (ADR-0005 Decision 3).
 class _Source:
 	extends ClockSource
@@ -142,6 +162,7 @@ var _logger: Log
 var _own_asker: ModeAsker = ModeAsker.new(&"game_flow")
 var _source: _Source
 var _choices: _Choices
+var _quit: _Quit
 # Rule 7's requests: SLOW_SLOTS records made once, the first `_slow_count` live, oldest first.
 var _slows: Array[_Slow] = []
 var _slow_count: int = 0
@@ -208,6 +229,7 @@ func _init(modes: Array[ModeRow], tuning: FlowTuning, writer: ClockWriter, clock
 	_logger = logger
 	_source = _Source.new(_advance)
 	_choices = _Choices.new(_choose)
+	_quit = _Quit.new(quit_game, logger)
 	for i: int in SLOW_SLOTS:
 		_slows.append(_Slow.new())
 
@@ -403,6 +425,12 @@ func top() -> TopState:
 ## The adapter App hands to the interface layer for the player's choice on a mode Game flow owns.
 func mode_choices() -> ModeChoices:
 	return _choices
+
+
+## The one quit adapter, made in `_init`: App hands it at Boot stage 10 (f) only to a system 35
+## screen owner whose screen has a "Quit" entry (ADR-0004 amendment 2026-12-13 (A)).
+func game_quit() -> GameQuit:
+	return _quit
 
 
 ## Accepted only when `mode_id` is on top, Game flow owns it and offers `choice`; anything else is

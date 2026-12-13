@@ -110,7 +110,7 @@ func _stage_10() -> void:
 	_layer.layer = INTERFACE_LAYER
 	_kit = SpyKit.new()
 	_kit.record = _record
-	_kit.setup(parts, RootWindowSize.new(_window), RecordingModeRequests.new(), null,
+	_kit.setup(parts, RootWindowSize.new(_window), RecordingModeRequests.new(), null, null,
 			[] as Array[StringName])
 	_layer.add_child(_kit)
 	# KitPointer is story 019; a plain Node2D holds its place in the tree.

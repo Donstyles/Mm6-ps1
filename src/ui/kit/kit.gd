@@ -11,7 +11,7 @@
 ## Example:
 ## [codeblock]
 ## var kit: Kit = Kit.new()
-## kit.setup(parts, window, game_flow, input, mode_ids)   # before add_child
+## kit.setup(parts, window, game_flow, input, sound.requests(), mode_ids)   # before add_child
 ## interface_layer.add_child(kit)
 ## loop.add_step(&"f2_input", kit.step_interface)
 ## loop.add_step(&"f6_present", kit.present)
@@ -28,6 +28,10 @@ const KIT_NAME: StringName = &"Kit"
 const KIT_ID: StringName = &"kit"
 ## The interface actions delivered to the top screen as its act (rule 16).
 const ACTS: Array[StringName] = [&"confirm", &"back", &"secondary"]
+## Rule 41's refusal cue, an Interface sound of Sound's definitions (ADR-0012 Decision 5).
+const REFUSAL_CUE: StringName = &"ui_refusal"
+## Rule 41's confirm cue, asked for each `confirm` the kit delivers to a screen.
+const CONFIRM_CUE: StringName = &"ui_confirm"
 const _NEVER_LAID: Vector2i = Vector2i(-1, -1)
 
 
@@ -60,6 +64,8 @@ var _motion_on: bool = true
 var _options_handed: bool = false
 var _laid_window: Vector2i = _NEVER_LAID
 var _input: InputActions = null
+var _sounds: SoundRequests = null
+var _cue: SoundRequest = SoundRequest.new()
 var _focus: Focus = null
 var _screens: Screens = null
 var _changes: Array[ModeChange] = []
@@ -77,12 +83,12 @@ class _Told:
 	var event: StringName = &""
 
 
-## Before `add_child`: stores the parts, the window port, Game flow's requests (`modes`) and the
-## input port; builds the three layers, the one `Focus` (its hand last) and `Screens` over
+## Before `add_child`: stores the parts, the window port, Game flow's requests (`modes`), the
+## input port and Sound's requests (`sounds`, null for a silent kit); builds the three layers, the one `Focus` (its hand last) and `Screens` over
 ## `mode_ids`, the ids of Game flow's mode rows. Each other port of ADR-0011's signature is added by
 ## the story that first uses it (amendment D1).
 func setup(parts: KitParts, window: WindowSize, modes: ModeRequests, input: InputActions,
-		mode_ids: Array[StringName]) -> void:
+		sounds: SoundRequests, mode_ids: Array[StringName]) -> void:
 	if not _layer_pieces.is_empty():
 		if parts != null and parts.logger != null:
 			parts.logger.fault(&"kit", "setup called twice; ignored")
@@ -93,6 +99,7 @@ func setup(parts: KitParts, window: WindowSize, modes: ModeRequests, input: Inpu
 	setup_piece(parts)
 	_window = window
 	_input = input
+	_sounds = sounds
 	name = KIT_NAME
 	piece_id = KIT_ID
 	anchor_to = AnchorTo.PARENT
@@ -157,11 +164,13 @@ func step_interface(_clocks: ClockView) -> void:
 	_deliver_act()
 
 
-## The kit's step in `f6_present`, first (Decision 6): the one hand beside the focused piece.
-## Arrival offsets, Pressed endings, message times and the rest come with their stories.
+## The kit's step in `f6_present`, first (Decision 6): the one hand beside the focused piece, then
+## the open top screen's reason line (rule 8). Arrival offsets, Pressed endings, message times and
+## the rest come with their stories.
 func present(_clocks: ClockView) -> void:
 	if _focus != null:
 		_focus.place_hand()
+	_show_reason()
 
 
 ## Records Game flow's `mode_changed` for the next step (ADR-0006: handlers only record).
@@ -188,6 +197,7 @@ func _on_asker_told(asker: ModeAsker, mode_id: StringName, event: StringName) ->
 func teardown() -> void:
 	_window = null
 	_input = null
+	_sounds = null
 	_changes.clear()
 	_told.clear()
 	if _screens != null:
@@ -225,9 +235,10 @@ func _apply_records() -> void:
 	_layer_pieces[LAYER_NAMES.find(&"OverWorld")].visible = _view.form != ScreenDef.Form.SHEET
 
 
-# Decision 6 step 5 and rule 16: this frame's first press of `confirm`, `back` or `secondary` goes
-# to the open screen on top (one act a frame). Unused, `back` at the last level closes it when its
-# definition says so.
+# Decision 6 steps 5 and 6 and rule 16: this frame's first press of `confirm`, `back` or
+# `secondary` goes to the open screen on top (one act a frame). `confirm` on an Unavailable piece
+# (rule 8) asks for the refusal cue and goes no further: no screen sees it, so none can remove the
+# cue (rule 41). Unused, `back` at the last level closes the screen when its definition says so.
 func _deliver_act() -> void:
 	var top: ScreenHandle = _screens.top()
 	if top == null or top.shown() != ScreenHandle.Shown.OPEN:
@@ -236,7 +247,13 @@ func _deliver_act() -> void:
 	for event: ActionEvent in _events:
 		if event.kind != ActionEvent.Kind.PRESSED or not ACTS.has(event.action):
 			continue
-		var used: bool = top.root()._act(event.action, _focus.focused(), event)
+		var focused: KitPiece = _focus.focused()
+		if event.action == &"confirm" and focused != null and focused.is_unavailable():
+			_ask_cue(REFUSAL_CUE)
+			return
+		if event.action == &"confirm":
+			_ask_cue(CONFIRM_CUE)
+		var used: bool = top.root()._act(event.action, focused, event)
 		if not used and event.action == &"back" and top.def().back_at_last == ScreenDef.BACK_CLOSES:
 			top.close()
 		return
@@ -258,3 +275,27 @@ func _refresh_units() -> void:
 	for layer: KitPiece in _layer_pieces:
 		layer.place_u = whole
 	lay_out(Vector2.ZERO)
+
+
+# Decision 6 step 6: one Interface cue through `SoundRequests`, from the kit's step only (ADR-0012
+# Decision 5). A silent kit (no `sounds`) asks for nothing.
+func _ask_cue(cue: StringName) -> void:
+	if _sounds == null:
+		return
+	_cue.reset()
+	_sounds.play(cue, _cue)
+
+
+# Rule 8: the open top screen's reason line shows the focused piece's reason while it is
+# Unavailable, and nothing otherwise.
+func _show_reason() -> void:
+	if _screens == null:
+		return
+	var top: ScreenHandle = _screens.top()
+	if top == null or top.shown() != ScreenHandle.Shown.OPEN or top.root() == null:
+		return
+	var line: KitReasonLine = top.root().reason_line()
+	if line == null:
+		return
+	var focused: KitPiece = _focus.focused() if _focus != null else null
+	line.show_reason(focused.reason_key() if focused != null and focused.is_unavailable() else &"")

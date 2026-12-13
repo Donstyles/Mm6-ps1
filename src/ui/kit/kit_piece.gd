@@ -178,6 +178,11 @@ func is_unavailable() -> bool:
 	return _unavailable
 
 
+## The key of the reason set with `set_unavailable`; the reason line shows it while unavailable.
+func reason_key() -> StringName:
+	return _reason_key
+
+
 ## Appends itself, then its shown child pieces, in tree order.
 func describe(out: Array[PieceState]) -> void:
 	var state: PieceState = PieceState.new()
