@@ -1,7 +1,8 @@
 ## The picture test's one measuring helper (period rendering story 013; ADR-0002 Validation 1): the
 ## mean difference between a kept picture and a drawn one, the share of pixels off by more than 12,
-## the worst pixel, the mean of a region and the ratio of one region to another, and the verdict on
-## one view. Every shader story's figures come from this code. Pure: it reads no file and draws
+## the worst pixel, the mean of a region and the ratio of one region to another, the verdict on
+## one view, and the shadow-tone line of story 019 (`to_light`, `to_display`, `pass_sum_shortfall`,
+## `keep_line`). Every shader story's figures come from this code. Pure: it reads no file and draws
 ## nothing, so its own tests run headless (`tests/unit/render/render_picture_measure_test.gd`).
 ##
 ## Units: a difference is in 8-bit steps (0 to 255), taken per RGB channel; alpha is ignored. The
@@ -137,6 +138,97 @@ static func region_mean(image: Image, rect: Rect2i) -> float:
 static func region_ratio(image: Image, a: Rect2i, b: Rect2i) -> float:
 	var below: float = region_mean(image, b)
 	return 0.0 if below == 0.0 else region_mean(image, a) / below
+
+
+## The measure of light a display value `c` (0 to 1) stands for: the sRGB curve, as `to_light()` in
+## `screen.gdshaderinc` has it.
+static func to_light(c: float) -> float:
+	return c / 12.92 if c < 0.04045 else pow((c + 0.055) / 1.055, 2.4)
+
+
+## `to_light()`'s inverse: a measure of light back to a display value (0 to 1; light under 0 is black).
+## Also Godot's output curve, the one Decision 7's worked figure is taken with (ADR-0002).
+static func to_display(l: float) -> float:
+	if l <= 0.0:
+		return 0.0
+	return l * 12.92 if l < 0.0031308 else 1.055 * pow(l, 1.0 / 2.4) - 0.055
+
+
+## ADR-0002 Decision 7's worked figure, in 8-bit steps: the most two passes added as display values,
+## each kept at exactly `keep` of its own light, can fall short of `keep` of the whole pixel taken back
+## through `to_light()` (about 5.5 at 0.30, 8.2 at 0.12). Worked over every pair of passes whose sum is
+## on screen, on a grid of `steps` per display unit.
+static func pass_sum_shortfall(keep: float, steps: int = 200) -> float:
+	var most: float = 0.0
+	for i: int in steps + 1:
+		for j: int in range(i, steps + 1 - i):
+			var a: float = float(i) / float(steps)
+			var b: float = float(j) / float(steps)
+			var whole: float = to_display(keep * to_light(a + b))
+			most = maxf(most, (whole - to_display(keep * to_light(a)) - to_display(keep * to_light(b))) * 255.0)
+	return most
+
+
+## ADR-0002 Validation 25's line: each pixel of the pass `drawn - drawn_minus` must be at least
+## `to_display(keep x to_light(reference - reference_minus))`, per channel (`keep` per channel).
+## `drawn_minus` and `reference_minus` may be null (the pass is the whole picture). A pixel with any
+## channel of `clip_from` at 255 is counted as clipped and not judged (`clip_from` may be null). All
+## pictures the same size. Returns `{"worst": float, "worst_at": Vector2i, "worst_channel": int,
+## "worst_drawn": int, "worst_line": float, "worst_by_channel": Vector3, "judged": int, "clipped": int}`:
+## `worst` is the largest shortfall (line less drawn) in 8-bit steps over the judged pixels, negative
+## when every pixel is above its line; `worst_drawn` the pass's drawn value there and `worst_line` its
+## line, in steps; `judged` and `clipped` count pixels.
+static func keep_line(drawn: Image, drawn_minus: Image, reference: Image, reference_minus: Image, keep: Vector3, clip_from: Image) -> Dictionary:
+	var d: PackedByteArray = _rgba8(drawn).get_data()
+	var r: PackedByteArray = _rgba8(reference).get_data()
+	var dm: PackedByteArray = _rgba8(drawn_minus).get_data() if drawn_minus != null else PackedByteArray()
+	var rm: PackedByteArray = _rgba8(reference_minus).get_data() if reference_minus != null else PackedByteArray()
+	var clip: PackedByteArray = _rgba8(clip_from).get_data() if clip_from != null else PackedByteArray()
+	# The line for every reference value 0 to 255, per channel: the pictures hold 8-bit steps only.
+	var lines: Array[PackedFloat32Array] = []
+	for channel: int in 3:
+		var table: PackedFloat32Array = PackedFloat32Array()
+		table.resize(256)
+		for v: int in 256:
+			table[v] = to_display(keep[channel] * to_light(float(v) / 255.0)) * 255.0
+		lines.append(table)
+	var width: int = drawn.get_width()
+	var worst: float = -256.0
+	var worst_index: int = 0
+	var worst_channel: int = 0
+	var worst_drawn: int = 0
+	var worst_line: float = 0.0
+	var by_channel: Vector3 = Vector3(-256.0, -256.0, -256.0)
+	var judged: int = 0
+	var clipped: int = 0
+	for i: int in range(0, d.size(), 4):
+		if not clip.is_empty() and (clip[i] == 255 or clip[i + 1] == 255 or clip[i + 2] == 255):
+			clipped += 1
+			continue
+		judged += 1
+		for channel: int in 3:
+			var pass_drawn: int = d[i + channel] - (dm[i + channel] if not dm.is_empty() else 0)
+			var pass_reference: int = clampi(r[i + channel] - (rm[i + channel] if not rm.is_empty() else 0), 0, 255)
+			var line: float = lines[channel][pass_reference]
+			var short: float = line - float(pass_drawn)
+			if short > by_channel[channel]:
+				by_channel[channel] = short
+			if short > worst:
+				worst = short
+				worst_index = i / 4
+				worst_channel = channel
+				worst_drawn = pass_drawn
+				worst_line = line
+	return {
+		"worst": worst,
+		"worst_at": Vector2i(worst_index % width, worst_index / width),
+		"worst_channel": worst_channel,
+		"worst_drawn": worst_drawn,
+		"worst_line": worst_line,
+		"worst_by_channel": by_channel,
+		"judged": judged,
+		"clipped": clipped,
+	}
 
 
 static func _verdict(status: String, view: String, reason: String) -> Dictionary:

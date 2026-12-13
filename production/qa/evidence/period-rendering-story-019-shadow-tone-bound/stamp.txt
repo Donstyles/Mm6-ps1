@@ -1,0 +1,31 @@
+Story 019 stills. Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-13T18:25:12.
+Every view is drawn by the renderer on the named background near black (0.04, 0.05, 0.05), enlarged 2 times with nearest filtering. The bound's frames look straight down from 10 m on ground with no haze; the figure is an unseen 1.8 m caster (it throws the shadow only), its patch at 1.0 and its skirt at 0.7 written through MoverFeet; shadow_keep (0.3, 0.32, 0.36).
+sun_s100_A / _B, sun_s050_A / _B, sun_s000_A / _B: Validation 25's frames with the sun alone at s 1, 0.5 and 0 (A without the figure, B with it).
+torch_s000_A / _B / _S / _T: the torch 1 m over the feet at s 0 (S and T with the torch hidden), on a darker baked shade so no channel reaches 255.
+torch_s050_A / _B / _S / _T: the art-director's spot, the torch, the sun's shadow and the patch on one spot (s 0.5).
+dark_bake_open / dark_bake_patch_at_full: a hazed covered floor on a dark bake, the patch at full over all of it (lead carry-over from stories 015 and 017: the sun's split keeps to_light()).
+lichen_grey_full_shadow_beside_spring_tone: a seen figure's full shadow on Lichen grey (#98A088) under the run's keep, beside a plain strip of the table's Spring wood tone (#486058, not ruled), from the party's eye.
+patch_on_shadow_tone_floor / shadow_tone_floor_no_patch: a seen figure in shade (s 0) on a floor at the shadow tone (Lichen grey under the run's keep), with and without its patch, from the party's eye.
+torch_shadow_patch_one_spot / _no_figure: Lichen grey at s 0.5, a seen figure, the party's torch over the shadow's side (strength 0.3): the torch, the sun's shadow and the patch meet beside the body; the same without the figure.
+
+The run's figures:
+Decision 7's worked figure for shadow_keep (0.3, 0.32, 0.36): 5.54 5.30 4.87 in 255 (the whole pixel may fall short by that plus 1)
+production, sun alone s 1.00, B against A: worst pixel (121, 122) red, drawn 117 against the line 117.4: short by 0.4, within 1.0; 65536 pixels judged, 0 clipped (reported, not judged)
+production, sun alone s 0.50, B against A: worst pixel (122, 122) blue, drawn 143 against the line 127.8: 15.2 above it; 65536 pixels judged, 0 clipped (reported, not judged)
+production, sun alone s 0.00, B against A: worst pixel (125, 120) red, drawn 117 against the line 117.4: short by 0.4, within 1.0; 65536 pixels judged, 0 clipped (reported, not judged)
+production, torch s 0.00, the sun's pass T against S: worst pixel (125, 120) blue, drawn 44 against the line 44.8: short by 0.8, within 2.0; 65536 pixels judged, 0 clipped (reported, not judged)
+production, torch s 0.00, the torch's pass B - T against A - S: worst pixel (126, 125) green, drawn 58 against the line 58.8: short by 0.8, within 2.0; 65536 pixels judged, 0 clipped (reported, not judged)
+production, torch s 0.00, the whole pixel B against A: worst pixel (125, 121) red, drawn 107 against the line 113.2: short by 6.2, within 6.5; 65536 pixels judged, 0 clipped (reported, not judged)
+torch s 0.00, the whole pixel B against A: the whole-pixel shortfall is 6.15 6.04 5.40 in 255 (Decision 7's worked figure 5.54 5.30 4.87; the kit measured 6.21 at 0.30)
+production, torch s 0.50, the sun's pass T against S: worst pixel (120, 121) blue, drawn 51 against the line 44.8: 6.2 above it; 65536 pixels judged, 0 clipped (reported, not judged)
+production, torch s 0.50, the torch's pass B - T against A - S: worst pixel (0, 0) blue, drawn 15 against the line 5.7: 9.3 above it; 65536 pixels judged, 0 clipped (reported, not judged)
+production, torch s 0.50, the whole pixel B against A: worst pixel (122, 121) blue, drawn 116 against the line 96.4: 19.6 above it; 65536 pixels judged, 0 clipped (reported, not judged)
+torch s 0.50, the whole pixel B against A: the whole-pixel shortfall is -33.24 -27.58 -19.60 in 255 (Decision 7's worked figure 5.54 5.30 4.87; the kit measured 6.21 at 0.30)
+the art-director's spot (torch, shadow and patch at s 0.50, under the body): B shows 0.459 in its darkest channel, the darkest point of the view 0.357 (the crush is 0.03)
+fixture (1), v_patch without (1 - s), sun alone s 1.00, B against A: worst pixel (122, 121) red, drawn 66 against the line 117.4: short by 51.4 in 255, over the 1.0 allowed; 65536 pixels judged, 0 clipped (reported, not judged)
+fixture (1), v_patch without (1 - s), sun alone s 0.50, B against A: worst pixel (122, 122) green, drawn 99 against the line 121.0: short by 22.0 in 255, over the 1.0 allowed; 65536 pixels judged, 0 clipped (reported, not judged)
+fixture (2), the patch twice in the dynamic light's call, torch s 0.00, the torch's pass B - T against A - S: worst pixel (125, 121) red, drawn 35 against the line 67.1: short by 32.1 in 255, over the 2.0 allowed; 65536 pixels judged, 0 clipped (reported, not judged)
+dark bake (bake 9 to 30 in 255, texture 0.80, room haze (0.3, 0.3, 0.32), keep (0.12, 0.12, 0.12), patch at full): the patch takes 15.28 in 255 on average; worked with to_light() 15.22, with engine_light() 14.46 (the open floor sits -0.11 off its own worked value; darkest open 0.114)
+Lichen grey (98a088) in full shadow under keep (0.3, 0.32, 0.36) shows 565e54 (open Lichen grey shows 98a088); the table's Spring wood tone is 486058
+patch on the shadow-tone floor (Lichen grey under keep (0.3, 0.32, 0.36) shows 575e54): 0.3 m before the feet (toward the eye) the floor shows 3c433c with the patch, 565e53 without; darkest channel 0.235 (the crush is 0.03)
+the spot beside the body in its shadow, under the torch at s 0.50 (party's eye): d2d3a7 without the figure, b1b38d with it, the whole-pixel line 7a7e68; darkest channel 0.553 (the crush is 0.03)
