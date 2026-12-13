@@ -22,6 +22,11 @@ const REASON_ITSELF: StringName = &"by itself"
 ## Refused because Game flow is announcing (ADR-0006 Decision 6).
 const WHY_ANNOUNCING: StringName = &"announcing"
 
+## How many slow requests may be live at once (rule 7 names no count). When the list is full the
+## oldest is dropped with a fault. A capacity bound, not a design value; the technical director may
+## set another later.
+const SLOW_SLOTS: int = 8
+
 ## A numerical guard for comparing times (ADR-0004 Decision 5), not a design value.
 const TIME_EPSILON: float = 1e-6
 
@@ -75,7 +80,9 @@ var _deferrer: Deferrer
 var _logger: Log
 var _own_asker: ModeAsker = ModeAsker.new(&"game_flow")
 var _source: _Source
+# Rule 7's requests: SLOW_SLOTS records made once, the first `_slow_count` live, oldest first.
 var _slows: Array[_Slow] = []
+var _slow_count: int = 0
 var _stack: Array[_Entry] = []
 var _accepted: _Change = null
 var _level: ClockView.Level = ClockView.Level.STOPPED
@@ -97,6 +104,13 @@ var _run_begun: bool = false
 var _run_asked: bool = false
 var _run_then_mode: StringName = &""
 var _last_progress_time: float = 0.0
+# Formula 1's fault, logged once: the stack was found empty after the first mode was applied.
+var _empty_stack_logged: bool = false
+# Rule 15: the level the last frame wrote, and the interface time the level last turned Running.
+var _level_before_frame: ClockView.Level = ClockView.Level.STOPPED
+var _running_since: float = 0.0
+# Rule 21: seconds played, counted by `_advance` while the level is below Stopped.
+var _play_time: float = 0.0
 
 
 ## Builds Game flow over sealed rows and knobs. `writer` is the only `ClockWriter`; `clocks` is
@@ -112,6 +126,8 @@ func _init(modes: Array[ModeRow], tuning: FlowTuning, writer: ClockWriter, clock
 	_deferrer = deferrer
 	_logger = logger
 	_source = _Source.new(_advance)
+	for i: int in SLOW_SLOTS:
+		_slows.append(_Slow.new())
 
 
 ## Makes `boot_mode` the pending entry, applied in frame 1's F0, entered from launch. Boot
@@ -134,6 +150,12 @@ func clock_source() -> ClockSource:
 ## The level the clocks were last written with: this frame's, from F2 on.
 func level_in_force() -> ClockView.Level:
 	return _level
+
+
+## Rule 21: seconds the player has played, summed from each frame's time (cut at 1.0 s) while the
+## level is Running or Staged. Not saved yet: storing it waits for ADR-0003.
+func play_time() -> float:
+	return _play_time
 
 
 ## True while the three announcements of one change are being emitted.
@@ -200,17 +222,22 @@ func next_phase(_mode_id: StringName, _asker: ModeAsker) -> RequestAnswer:
 
 
 ## Rule 7: the world runs at `speed` (held to 0 to 1) for `duration` seconds (cut to
-## `slow_max_duration`) counted on the interface clock from now. Story 017 adds the rest of
-## rule 7's cases.
+## `slow_max_duration`) counted on the interface clock from now; the lowest live speed wins
+## (formula 3). Refused while announcing. At most `SLOW_SLOTS` are live: past that the oldest is
+## dropped with a fault. Made in F6 it first counts in the next frame's F1. Keeps no new record.
 func slow(speed: float, duration: float) -> void:
 	if _announcing:
 		_logger.fault(&"game_flow", "slow refused: Game flow is announcing")
 		return
-	var made: _Slow = _Slow.new()
+	if _slow_count >= SLOW_SLOTS:
+		_logger.fault(&"game_flow", "slow list full: the oldest request is dropped")
+		_slows.append(_slows.pop_front())
+		_slow_count -= 1
+	var made: _Slow = _slows[_slow_count]
+	_slow_count += 1
 	made.speed = clampf(speed, 0.0, 1.0)
 	made.duration = minf(duration, _tuning.slow_max_duration)
 	made.made_at = _clocks.interface_time()
-	_slows.append(made)
 
 
 ## What is on top now, made when the stack last changed.
@@ -392,24 +419,47 @@ func _advance(frame_time: float) -> void:
 		_logger.fault(&"game_flow", "frame time %s read as 0" % ft)
 		ft = 0.0
 	ft = minf(ft, MAX_FRAME_TIME)
-	var now: float = _clocks.interface_time() + ft
+	_hold_level_for_empty_stack()
+	var frame_start: float = _clocks.interface_time()
+	var now: float = frame_start + ft
 	var speed: float = _live_speed(now)
-	var running: bool = _level == ClockView.Level.RUNNING
+	if _level == ClockView.Level.RUNNING and _level_before_frame != ClockView.Level.RUNNING:
+		_running_since = frame_start
+	_level_before_frame = _level
+	var running: bool = _level == ClockView.Level.RUNNING \
+			and frame_start - _running_since >= _tuning.resume_delay - TIME_EPSILON
 	var capped: float = minf(ft, _tuning.max_world_step)
 	var world_step: float = capped * speed * (1.0 if running else 0.0)
 	var stage_step: float = capped * (1.0 if _level <= ClockView.Level.STAGED else 0.0)
+	if _level < ClockView.Level.STOPPED:
+		_play_time += ft
 	_writer.write(world_step, stage_step, ft, speed, _level, running)
 
 
-# The lowest speed of the slow requests still live at `now`, or 1; drops the dead ones.
+# Formula 1: a stack that a fault emptied reads Stopped, the safe answer, and the fault is logged
+# once. Before Boot is applied (start-up) the stack is empty on purpose and nothing is logged.
+func _hold_level_for_empty_stack() -> void:
+	if not _stack.is_empty():
+		return
+	_level = ClockView.Level.STOPPED
+	if _start_done and _top.mode_id != &"" and not _empty_stack_logged:
+		_empty_stack_logged = true
+		_logger.fault(&"game_flow", "the mode stack is empty: level read as Stopped")
+
+
+# The lowest speed of the slow requests still live at `now`, or 1; drops the dead ones by moving
+# the live ones to the front, in place.
 func _live_speed(now: float) -> float:
 	var speed: float = 1.0
-	var kept: Array[_Slow] = []
-	for slow_request: _Slow in _slows:
+	var kept: int = 0
+	for i: int in _slow_count:
+		var slow_request: _Slow = _slows[i]
 		if now - slow_request.made_at < slow_request.duration - TIME_EPSILON:
-			kept.append(slow_request)
+			_slows[i] = _slows[kept]
+			_slows[kept] = slow_request
+			kept += 1
 			speed = minf(speed, slow_request.speed)
-	_slows = kept
+	_slow_count = kept
 	return speed
 
 

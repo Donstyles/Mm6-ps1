@@ -1,7 +1,7 @@
 # Story 016: Staged holds the world clock, Stopped holds world and stage, and stopping is prompt
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: Complete (leave clause waits for story 022)
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -70,7 +70,7 @@ The player fantasy of Game flow: when the world clock stops, the whole world hol
 **Story Type**: Logic
 **Required evidence**: `tests/unit/flow/flow_clocks_by_level_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -78,3 +78,9 @@ The player fantasy of Game flow: when the world clock stops, the whole world hol
 
 - Depends on: `production/epics/frame-loop-and-modes/story-015-level-in-force-from-the-stack.md`, `production/epics/frame-loop-and-modes/story-008-game-flow-writes-the-world-step.md`
 - Unlocks: `production/epics/frame-loop-and-modes/story-017-slow-requests.md`
+
+## Implementation Notes (built)
+
+No code change: story 008's `advance` already follows rule 5. Tests added in `flow_clocks_by_level_test.gd` (5 tests), including a request made in F2 of frame N (world moves in N, 0 for 30 frames after).
+Seen failing (mutation, since the tests passed on first run): stage condition changed to `< STOPPED`-style break gave `FAIL ...::test_pause_holds_world_and_stage_and_moves_the_interface` / `line 88: expected 0.0 within 0.0001, got 2.0`; `running = level != STOPPED` gave `FAIL ...::test_a_staged_overlay_holds_the_world_and_moves_stage_and_interface` / `line 76: expected 0.0 within 0.0001, got 2.0`. Code restored.
+OPEN: "until the overlay is left" needs `leave` (story 022).

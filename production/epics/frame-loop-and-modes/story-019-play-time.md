@@ -1,7 +1,7 @@
 # Story 019: Play time adds each frame's time while the level is not Stopped, at most 1.0 s a frame
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -70,7 +70,7 @@ Play time counts the time the player played, on `play_step`; a machine that slep
 **Story Type**: Logic
 **Required evidence**: `tests/unit/flow/flow_play_time_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -78,3 +78,8 @@ Play time counts the time the player played, on `play_step`; a machine that slep
 
 - Depends on: `production/epics/frame-loop-and-modes/story-018-resume-delay.md`
 - Unlocks: None
+
+## Implementation Notes (built)
+
+`GameFlow.play_time()` and step 7 in `_advance` (`_play_time += ft` while level < STOPPED, ft already cut at 1.0 s). Not saved (ADR-0003).
+Seen failing: `SCRIPT ERROR: Invalid call. Nonexistent function 'play_time' in base 'RefCounted (GameFlow)'.` (4 tests, run before the code existed).

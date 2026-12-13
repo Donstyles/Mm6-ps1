@@ -1,7 +1,7 @@
 # Story 017: The slowest live slow request sets world speed, each cut at slow_max_duration on the interface clock
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -70,7 +70,7 @@ Combat presentation asks for slowed moments with `slow(speed, duration)` from `f
 **Story Type**: Logic
 **Required evidence**: `tests/unit/flow/flow_slow_requests_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -78,3 +78,14 @@ Combat presentation asks for slowed moments with `slow(speed, duration)` from `f
 
 - Depends on: `production/epics/frame-loop-and-modes/story-016-stopped-and-staged-hold-their-clocks.md`
 - Unlocks: `production/epics/frame-loop-and-modes/story-018-resume-delay.md`
+
+## Implementation Notes (built)
+
+`slow()` now uses a fixed pool of `SLOW_SLOTS` (8) records made in `_init`, reused; `_live_speed` compacts in place (no per-frame allocation, TR-flow-022). Full list drops the oldest with one fault.
+Seen failing: `FAIL tests/unit/flow/flow_slow_requests_test.gd::test_a_full_list_drops_the_oldest_with_one_fault` / `line 106: expected 1, got 0`.
+Other 6 tests passed on the existing logic (clamp, cut at slow_max_duration, stopped-world expiry via Loading to Exploring base change).
+QUESTION for lead: is a code constant `SLOW_SLOTS = 8` acceptable, or should it be a knob in flow_tuning.json? NaN speed or duration is not specified by the GDD and is not handled.
+
+**Lead ruling, 2026-12-13:** `SLOW_SLOTS = 8` stays a code constant. It is the size of a reused
+pool (plumbing), not a gameplay value, and the GDD names no count. A NaN speed or duration stays
+unhandled until the GDD says what it means.

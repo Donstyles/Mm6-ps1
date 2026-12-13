@@ -1,7 +1,7 @@
 # Story 015: The level in force is the most stopped level on the stack, and Stopped when the stack is empty
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: Complete (enter halves; leave halves wait for story 022)
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -71,7 +71,7 @@ Three pause levels (Running, Staged, Stopped), and one level in force: the most 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/flow/flow_level_in_force_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -79,3 +79,9 @@ Three pause levels (Running, Staged, Stopped), and one level in force: the most 
 
 - Depends on: `production/epics/frame-loop-and-modes/story-011-announcements-in-rule-20-order.md`
 - Unlocks: `production/epics/frame-loop-and-modes/story-016-stopped-and-staged-hold-their-clocks.md`
+
+## Implementation Notes (built)
+
+Built: `_hold_level_for_empty_stack` in `GameFlow._advance` reads Stopped for an empty stack and logs one fault (not at start-up). Level for Running, Staged and Stopped stacks was already right; tests added. Planted fault: the test clears `_flow._stack` (no shipped row lets the base be left, and `leave` is story 022).
+Seen failing: `FAIL tests/unit/flow/flow_level_in_force_test.gd::test_an_empty_stack_reads_stopped_and_the_fault_is_logged_once` / `line 90: expected 2, got 0` / `line 92: expected 1, got 0`.
+OPEN: AC-04's "Pause is left -> Staged" and "Staged overlay left -> Running" need `leave` (story 022). Add them there.
