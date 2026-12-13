@@ -1,0 +1,23 @@
+{
+	"schema": 1,
+	"knobs": {
+		"light_ray_length": 90.0,
+		"ray_lift": 0.06,
+		"sun_rays": 10,
+		"sun_spread_degrees": 5.0,
+		"sky_rays": 20,
+		"smooth_degrees": 50.0,
+		"sky_red": 0.30,
+		"sky_green": 0.33,
+		"sky_blue": 0.38,
+		"sun_red": 0.80,
+		"sun_green": 0.76,
+		"sun_blue": 0.66,
+		"sun_share_edge": 0.5,
+		"shadow_spread_warn": 0.02,
+		"shadow_keep_default": 0.32,
+		"shade_light_default": 0.3,
+		"room_box_slack": 0.5,
+		"room_nudge": 0.05
+	}
+}

@@ -24,12 +24,16 @@ const SCRIPT_PATH: String = "res://tools/places/%s/place.gd"
 const OUT_PATH: String = "res://assets/baked/%s"
 ## The ground kinds, world-queries story 013's file (ADR-0010 Decision 7).
 const GROUND_KINDS_PATH: String = "res://assets/data/world/world_ground_kinds.json"
+## The render data, which holds `room_light_reach_max` and `room_overlap_warn` (ADR-0002).
+const RENDER_KNOBS_PATH: String = "res://assets/data/render/render_knobs.json"
 
 
 ## Returns the steps built so far, in `ORDER`.
 static func steps() -> Array[BakeStep]:
 	return [PlaceBakeSteps.StepBuild.new(), PlaceBakeSteps.StepIds.new(), PlaceBakeSteps.StepWeld.new(),
-			PlaceBakeSteps.StepCut.new()] as Array[BakeStep]
+			PlaceBakeSteps.StepCut.new(), PlaceBakeSteps.StepRooms.new(), PlaceBakeSteps.StepLight.new(),
+			PlaceBakeSteps.StepSunSplitWalkable.new(), PlaceBakeSteps.StepSunSplitOther.new(),
+			PlaceBakeSteps.StepShadowTones.new()] as Array[BakeStep]
 
 
 ## Returns one line for each fault of the list `steps`: a name not in `ORDER`, a step out of
@@ -92,8 +96,31 @@ static func read_ground_kinds(path: String, problems: PackedStringArray) -> Arra
 	return out
 
 
+## Reads `room_light_reach_max` (null gives -1) and `room_overlap_warn` from the render data at
+## `path` into `context`; any fault is a line in `problems`. The bake reads the file's numbers
+## only; the game's `RenderKnobs` checks them at Boot.
+static func read_render_figures(path: String, context: BakeContext, problems: PackedStringArray) -> void:
+	var json: JSON = JSON.new()
+	if not FileAccess.file_exists(path) or json.parse(FileAccess.get_file_as_string(path)) != OK:
+		problems.append("render data: %s is missing or does not parse" % path)
+		return
+	var knobs: Variant = (json.data as Dictionary).get("knobs") if json.data is Dictionary else null
+	if not knobs is Dictionary:
+		problems.append("render data: %s has no 'knobs' object" % path)
+		return
+	var reach: Variant = (knobs as Dictionary).get("room_light_reach_max")
+	var warn: Variant = (knobs as Dictionary).get("room_overlap_warn")
+	if reach != null and typeof(reach) != TYPE_FLOAT and typeof(reach) != TYPE_INT:
+		problems.append("render data: 'room_light_reach_max' is not a number or null")
+	if typeof(warn) != TYPE_FLOAT and typeof(warn) != TYPE_INT:
+		problems.append("render data: 'room_overlap_warn' is not a number")
+	context.room_light_reach_max = -1.0 if reach == null or not (typeof(reach) in [TYPE_FLOAT, TYPE_INT]) else float(reach)
+	context.room_overlap_warn = float(warn) if typeof(warn) in [TYPE_FLOAT, TYPE_INT] else 0.0
+
+
 ## Returns the manifest's fields known after the steps built so far: versions, source hashes,
-## the place's haze colour, rooms, openings, parts and ids. Later stories fill the rest.
+## the place's haze colour, rooms with their layers, openings, parts, ids, the sun's direction and
+## the two shadow tones. Later stories fill the rest.
 static func manifest_of(context: BakeContext) -> PlaceManifest:
 	var manifest: PlaceManifest = PlaceManifest.new()
 	manifest.engine_version = str(Engine.get_version_info().get("string", ""))
@@ -105,6 +132,11 @@ static func manifest_of(context: BakeContext) -> PlaceManifest:
 		manifest.rooms = builder.rooms()
 		manifest.openings = builder.openings()
 		manifest.parts = builder.parts()
+	if context.has_value(&"sun_direction"):
+		manifest.sun_direction = context.value(&"sun_direction")
+	if context.has_value(&"shadow_keep"):
+		manifest.shadow_keep = context.value(&"shadow_keep")
+		manifest.shade_light = context.value(&"shade_light")
 	if context.has_value(&"id_list"):
 		manifest.id_list = context.value(&"id_list")
 		manifest.ids_present = context.value(&"ids_present")

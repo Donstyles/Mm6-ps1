@@ -14,6 +14,10 @@ extends Resource
 @export var sources: PackedInt32Array = PackedInt32Array()
 ## Each triangle's cell, x and z, two entries a triangle (ADR-0001 Decision 6, step 9).
 @export var cells: PackedInt32Array = PackedInt32Array()
+## Each corner's share of sun `s` (story 008).
+@export var shares: PackedFloat32Array = PackedFloat32Array()
+## Each corner's baked light, linear (story 008).
+@export var lights: PackedColorArray = PackedColorArray()
 
 
 ## Returns the data of `mesh`, with each triangle's cell for squares of `cell_size`.
@@ -22,6 +26,9 @@ static func of(mesh: BakeMesh, cell_size: float) -> BakeMeshData:
 	data.positions = mesh.positions.duplicate()
 	data.corners = mesh.corners.duplicate()
 	data.sources = mesh.sources.duplicate()
+	data.shares = mesh.corner_share.duplicate()
+	for i: int in mesh.corner_share.size():
+		data.lights.append(mesh.corner_light(i))
 	for t: int in mesh.triangle_count():
 		var cell: Vector2i = PlaceCellCut.cell_of(mesh, t, cell_size)
 		data.cells.append(cell.x)

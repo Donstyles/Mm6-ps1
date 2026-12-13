@@ -57,6 +57,8 @@ func _bake(first_delta: float) -> int:
 	context.ground_kinds = PlaceBake.read_ground_kinds(options.get("--ground-kinds", PlaceBake.GROUND_KINDS_PATH), problems)
 	context.bake_knobs = PlaceBakeKnobs.read_file(PlaceBakeKnobs.FILE, problems)
 	context.builder_knobs = PlaceBuilderKnobs.read_file(PlaceBuilderKnobs.FILE, problems)
+	context.light_knobs = PlaceLightKnobs.read_file(PlaceLightKnobs.FILE, problems)
+	PlaceBake.read_render_figures(PlaceBake.RENDER_KNOBS_PATH, context, problems)
 	for line: String in problems:
 		report.fail(line)
 	if not report.failed():

@@ -25,6 +25,12 @@ var ground_kinds: Array[StringName] = []
 var bake_knobs: PlaceBakeKnobs = null
 ## The builder's figures.
 var builder_knobs: PlaceBuilderKnobs = null
+## The light bake's and the room check's figures (story 008, `place_light_knobs.json`).
+var light_knobs: PlaceLightKnobs = null
+## `room_light_reach_max` from the render data, in metres; below 0 when it is null (story 009).
+var room_light_reach_max: float = -1.0
+## `room_overlap_warn` from the render data, in cubic metres (story 009).
+var room_overlap_warn: float = 0.0
 
 var _values: Dictionary[StringName, Variant] = {}
 var _step: BakeStep = null

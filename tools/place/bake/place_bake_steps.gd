@@ -1,4 +1,4 @@
-## The bake's steps built so far (place pipeline story 007), each a `BakeStep`, listed in order by
+## The bake's steps built so far (place pipeline stories 007 to 009), each a `BakeStep`, listed in order by
 ## `PlaceBake.steps()`. Later stories add theirs here: light and `s` (008), rooms and light layers
 ## (009), the haze (010), cells (011) and the rest.
 ##
@@ -147,3 +147,180 @@ class StepCut:
 		context.report.note("cut at cell borders (%s m): %d triangles before, %d after; %d vertices made; %d cells"
 				% [context.bake_knobs.cell_size, before, mesh.triangle_count(), mesh.cut_vertices, cells.size()])
 		context.write(&"cells", cells)
+
+
+## Decision 12's room check after the cut: every lit triangle against `RoomAt`, every lit vertex
+## against its room's boxes grown by `room_box_slack`, overlaps over `room_overlap_warn`, the
+## light layers by ADR-0002's sharing rule (story 009), and each cell's room extents.
+class StepRooms:
+	extends BakeStep
+
+	## Returns `rooms`.
+	func step_name() -> StringName:
+		return &"rooms"
+
+	## Reads the builder and the cells.
+	func inputs() -> Array[StringName]:
+		return [&"builder", &"cells"] as Array[StringName]
+
+	## Writes each cell's room extents, by cell.
+	func outputs() -> Array[StringName]:
+		return [&"cell_rooms"] as Array[StringName]
+
+	## Checks the rooms and gives their layers.
+	func run(context: BakeContext) -> void:
+		var builder: PlaceBuilder = context.read(&"builder")
+		var cells: Variant = context.read(&"cells")
+		if builder == null or cells == null:
+			return
+		var size: float = context.bake_knobs.cell_size
+		var knobs: PlaceLightKnobs = context.light_knobs
+		var errors: PackedStringArray = PackedStringArray()
+		var warnings: PackedStringArray = PackedStringArray()
+		PlaceRooms.check(builder.triangles(), builder.rooms(), builder.parts(), size, knobs.room_box_slack,
+				knobs.room_nudge, errors, warnings)
+		warnings.append_array(PlaceRooms.overlaps(builder.rooms(), context.room_overlap_warn))
+		var problems: PackedStringArray = PackedStringArray()
+		var lines: PackedStringArray = PackedStringArray()
+		PlaceRoomLayers.colour(builder.rooms(), builder.openings(), context.room_light_reach_max,
+				knobs.room_box_slack, problems, lines)
+		for line: String in errors + problems:
+			context.report.fail(line)
+		for line: String in warnings:
+			context.report.warn(line)
+		for line: String in lines:
+			context.report.note(line)
+		var extents: Dictionary[Vector2i, CellRooms] = {}
+		for cell: Vector2i in (cells as Dictionary):
+			extents[cell] = PlaceRooms.cell_rooms(builder.rooms(), Rect2(cell.x * size, cell.y * size, size, size))
+		context.write(&"cell_rooms", extents)
+
+
+## Step 4 (Decision 6): light and `s` at every corner, over the whole place, the sun from the
+## layout knobs `sun_yaw` and `sun_pitch` (story 008).
+class StepLight:
+	extends BakeStep
+
+	## Returns `light`.
+	func step_name() -> StringName:
+		return &"light"
+
+	## Reads the layout, the builder and the cut mesh, which it lights in place.
+	func inputs() -> Array[StringName]:
+		return [&"layout", &"builder", &"mesh"] as Array[StringName]
+
+	## Writes the light bake (for the splits) and the sun's direction.
+	func outputs() -> Array[StringName]:
+		return [&"light", &"sun_direction"] as Array[StringName]
+
+	## Bakes.
+	func run(context: BakeContext) -> void:
+		var layout: PlaceLayout = context.read(&"layout")
+		var builder: PlaceBuilder = context.read(&"builder")
+		var mesh: BakeMesh = context.read(&"mesh")
+		if layout == null or builder == null or mesh == null:
+			return
+		var before: int = layout.errors().size()
+		var yaw: float = layout.knob(&"sun_yaw")
+		var pitch: float = layout.knob(&"sun_pitch")
+		var faults: PackedStringArray = layout.errors()
+		for i: int in range(before, faults.size()):
+			context.report.fail("light: layout: %s" % faults[i])
+		if faults.size() > before:
+			return
+		var sun: Vector3 = PlaceLightBake.sun_direction(yaw, pitch)
+		var light: PlaceLightBake = PlaceLightBake.new(sun, context.light_knobs)
+		light.set_scene(builder.triangles(), builder.parts())
+		light.bake(mesh, builder.triangles())
+		context.report.note("light: sun yaw %s, pitch %s, toward %s; %d samples, %d rays of %s m"
+				% [yaw, pitch, sun, light.samples, light.rays, context.light_knobs.light_ray_length])
+		context.write(&"light", light)
+		context.write(&"sun_direction", sun)
+
+
+## Step 5 (Decision 6): walkable edges across which `s` changes split to `sun_share_edge`. The
+## mesh is changed in place; the cut's triangle lists by cell are rebuilt by step 9.
+class StepSunSplitWalkable:
+	extends BakeStep
+
+	## Returns `sun_split_walkable`.
+	func step_name() -> StringName:
+		return &"sun_split_walkable"
+
+	## Reads the builder, the mesh and the light bake.
+	func inputs() -> Array[StringName]:
+		return [&"builder", &"mesh", &"light"] as Array[StringName]
+
+	## Splits.
+	func run(context: BakeContext) -> void:
+		PlaceBakeSteps.split_by_share(context, true)
+
+
+## Step 7 (Decision 6): every other grounded edge across which `s` changes split the same way.
+class StepSunSplitOther:
+	extends BakeStep
+
+	## Returns `sun_split_other`.
+	func step_name() -> StringName:
+		return &"sun_split_other"
+
+	## Reads the builder, the mesh and the light bake.
+	func inputs() -> Array[StringName]:
+		return [&"builder", &"mesh", &"light"] as Array[StringName]
+
+	## Splits.
+	func run(context: BakeContext) -> void:
+		PlaceBakeSteps.split_by_share(context, false)
+
+
+## The two tones (Decision 6, "Two tones from the bake"; story 008): `shadow_keep` and `shade_light`.
+class StepShadowTones:
+	extends BakeStep
+
+	## Returns `shadow_tones`.
+	func step_name() -> StringName:
+		return &"shadow_tones"
+
+	## Reads the builder and the lit mesh.
+	func inputs() -> Array[StringName]:
+		return [&"builder", &"mesh", &"light"] as Array[StringName]
+
+	## Writes the two tones.
+	func outputs() -> Array[StringName]:
+		return [&"shadow_keep", &"shade_light"] as Array[StringName]
+
+	## Derives them.
+	func run(context: BakeContext) -> void:
+		var builder: PlaceBuilder = context.read(&"builder")
+		var mesh: BakeMesh = context.read(&"mesh")
+		if builder == null or mesh == null:
+			return
+		var tones: PlaceShadowTones = PlaceShadowTones.derive(mesh, builder.triangles(), builder.rooms(),
+				context.light_knobs)
+		for line: String in tones.lines:
+			context.report.note("shadow tones: %s" % line)
+		for line: String in tones.warnings:
+			context.report.warn("shadow tones: %s" % line)
+		context.write(&"shadow_keep", tones.shadow_keep)
+		context.write(&"shade_light", tones.shade_light)
+
+
+## Splits the mesh's edges across a change of `s` (walkable ones when `walkable`) and reports the
+## vertices added and the longest edge across a change left.
+static func split_by_share(context: BakeContext, walkable: bool) -> void:
+	var builder: PlaceBuilder = context.read(&"builder")
+	var mesh: BakeMesh = context.read(&"mesh")
+	var light: PlaceLightBake = context.read(&"light")
+	if builder == null or mesh == null or light == null:
+		return
+	var edge: float = context.light_knobs.sun_share_edge
+	var added: int = PlaceSunSplit.split(mesh, builder.triangles(), light, edge, walkable)
+	var which: int = PlaceSunSplit.WALKABLE if walkable else PlaceSunSplit.ANY
+	var longest: float = PlaceSunSplit.longest_change_edge(mesh, builder.triangles(), which)
+	var label: String = "walkable" if walkable else "grounded"
+	if added < 0:
+		context.report.fail("sun split: %d rounds left a %s edge across a change of s of %.3f m, over sun_share_edge %s m"
+				% [PlaceSunSplit.MAX_ROUNDS, label, longest, edge])
+		return
+	context.report.note("sun split (%s): %d vertices added; longest %s edge across a change of s %.3f m (sun_share_edge %s m)"
+			% [label, added, label, longest, edge])

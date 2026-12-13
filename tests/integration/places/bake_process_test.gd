@@ -72,6 +72,13 @@ func test_the_same_sources_baked_twice_give_equal_mesh_data_rooms_and_manifest_f
 	assert_eq(mesh_a.corners, mesh_b.corners, "triangles")
 	assert_eq(mesh_a.sources, mesh_b.sources, "sources")
 	assert_eq(mesh_a.cells, mesh_b.cells, "cells")
+	assert_eq(mesh_a.shares.size(), mesh_a.corners.size(), "every corner has its s (story 008)")
+	assert_eq(mesh_a.shares, mesh_b.shares, "s at every corner")
+	assert_eq(mesh_a.lights, mesh_b.lights, "light at every corner")
+	assert_eq(man_a.sun_direction, man_b.sun_direction, "sun direction")
+	assert_almost_eq(man_a.sun_direction.length(), 1.0, 1e-5, "a unit sun direction")
+	assert_eq(man_a.shadow_keep, man_b.shadow_keep, "shadow_keep")
+	assert_eq(man_a.shade_light, man_b.shade_light, "shade_light")
 	assert_eq(man_a.engine_version, man_b.engine_version, "engine version")
 	assert_eq(man_a.tool_version, man_b.tool_version, "tool version")
 	assert_eq(man_a.source_hashes, man_b.source_hashes, "source hashes")
@@ -82,6 +89,7 @@ func test_the_same_sources_baked_twice_give_equal_mesh_data_rooms_and_manifest_f
 		var b: RoomInfo = man_b.rooms[i]
 		assert_eq([a.name, a.layer, a.boxes, a.open_air, a.own_haze, a.haze_colour, a.sound],
 				[b.name, b.layer, b.boxes, b.open_air, b.own_haze, b.haze_colour, b.sound], "room %d" % i)
+		assert_true(a.layer >= 2 and a.layer <= 19, "room %s has a light layer (story 009): %d" % [a.name, a.layer])
 	assert_eq(man_a.openings.size(), man_b.openings.size(), "openings")
 	assert_eq(_id_lines(man_a.id_list), _id_lines(man_b.id_list), "the id list")
 	assert_eq(_id_lines(man_a.ids_present), _id_lines(man_b.ids_present), "ids present")

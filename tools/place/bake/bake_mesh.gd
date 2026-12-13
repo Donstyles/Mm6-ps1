@@ -25,6 +25,14 @@ var t_splits: int = 0
 var collapsed: int = 0
 ## For the report: vertices made by cutting at cell borders.
 var cut_vertices: int = 0
+## Each corner's share of sun `s`, 0 to 1, three a triangle (story 008); empty before the light
+## step. Corners, not vertices: a floor and a wall meeting at a vertex face different ways.
+var corner_share: PackedFloat32Array = PackedFloat32Array()
+## Each corner's sky part of the light, linear (story 008).
+var corner_sky: PackedColorArray = PackedColorArray()
+## Each corner's sun part of the light at full sun, linear (story 008); the light is
+## `corner_sky + corner_share x corner_sun`.
+var corner_sun: PackedColorArray = PackedColorArray()
 
 
 ## Returns how many triangles there are.
@@ -45,3 +53,14 @@ func middle(t: int) -> Vector3:
 	var c: Vector3 = corner(t, 2)
 	return Vector3((float(a.x) + b.x + c.x) / 3.0, (float(a.y) + b.y + c.y) / 3.0,
 			(float(a.z) + b.z + c.z) / 3.0)
+
+
+## Returns corner `i`'s baked light, linear: its sky part plus `s` times its sun part (ADR-0001
+## Decision 6, "Two tones from the bake"); alpha 1. Black before the light step.
+func corner_light(i: int) -> Color:
+	if i >= corner_share.size():
+		return Color(0, 0, 0, 1)
+	var sky: Color = corner_sky[i]
+	var sun: Color = corner_sun[i]
+	var s: float = corner_share[i]
+	return Color(sky.r + sun.r * s, sky.g + sun.g * s, sky.b + sun.b * s, 1.0)
