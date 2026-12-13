@@ -27,7 +27,6 @@ const SKY_RADIUS_SHARE: float = 0.99
 const _SKY_SHADER: String = "res://src/render/shaders/spatial_env_sky.gdshader"
 const _WORLD_SKY_SHADER: String = "res://src/render/shaders/spatial_env_sky_far.gdshader"
 const _FAR_FORM_SHADER: String = "res://src/render/shaders/spatial_env_far.gdshader"
-const _HAZE_END: StringName = &"haze_end"
 const _SKY_DISTANCE: StringName = &"sky_distance"
 const _DOME_RINGS: int = 16
 const _DOME_SEGMENTS: int = 32
@@ -140,14 +139,6 @@ func world_sky_material() -> ShaderMaterial:
 ## [/codeblock]
 func far_form_material() -> ShaderMaterial:
 	return _far_form_material
-
-
-## Sets the far end of the reach in metres, where the far haze reaches `haze_most` (the bridge, in
-## the `present` after `place_loaded`, from `HazeFormulas.far_haze_end`). A call that changes
-## nothing writes nothing.
-func set_haze_end(end: float) -> void:
-	if _far_form_material != null and _far_form_material.get_shader_parameter(_HAZE_END) != end:
-		_far_form_material.set_shader_parameter(_HAZE_END, end)
 
 
 ## Stands the world picture's sky mesh `distance` m from the eye along each view ray (story 035): the

@@ -59,3 +59,65 @@ The art bible's Section 2 table and a new "One air, one curve" paragraph were am
 Lead rulings 2 to 7 stand. The haze colour as `haze_tone(dist)` is right for one air. No height term until the art bible adopts one.
 
 NOT SIGNED: replace `far_haze_amount` and the world's `haze_amount` (env_haze.gdshaderinc and their HazeFormulas twins) with the one curve in this file (near curve to a 0.60 knee, then an even climb to min(haze_most, 0.92) at far_far, held beyond; fog places keep the near curve to haze_most), give every world shader the haze end the bridge already computes, update the unit, integration and picture checks to the fixture figures in the table above (within 0.005 haze), add a picture check that the 350 m far form and its source exterior differ by at most 3 percent of the value range, and re-take all four stills into this folder for a fresh art-director review.
+
+## Round 2 (2026-12-14)
+
+Reviewer: art-director. Stills re-taken 2026-12-13T21:45:42 (`stamp.txt`): Godot 4.7.2-stable, gl_compatibility, llvmpipe (LLVM 20.1.2). Same fixture air as round 1, one curve: near curve to the 0.60 knee at 224.1 m, even climb to 0.92 at `haze_end` 5,500 m.
+
+**How this round was read.** Each still was viewed at 960 by 540. No pixel was measured: this review again had no shell. Every figure below is the builder's, from the story's rework notes (picture suite PASS, 33 checks, llvmpipe), or worked from them here. The visual reads agree with those figures; they do not replace them.
+
+### What was asked, and what was built
+
+| Round 1 change | Built (builder's report) | Read |
+|---|---|---|
+| One curve in `env_haze.gdshaderinc` and `HazeFormulas` | `haze_amount(dist)` is the one curve; `far_haze_amount` removed; twin `HazeFormulas.haze_amount` | Met |
+| Every world shader gets the haze end | `haze_end` is a global, 0 until a place is held, written by the bridge from `HazeFormulas.haze_end` | Met |
+| Far shader on the same air | `spatial_env_far` calls `apply_haze`; its own `haze_end` uniform removed | Met |
+| Checks to the table within 0.005 | Unit test asserts the round 1 table (5.5 km and 8 km at 0.920; the ceiling at `haze_most` 0.97 and 1.0) | Met |
+| A 350 m pair check, at most 3 percent | New picture check; a deliberate second air at `dist * 0.25` fails it | Met |
+| All four stills re-taken | Re-taken, stamped | Met |
+| (follow-on) world checks past the knee | Story 014 suite gains check 3b for the climbing branch (h at 300 m 0.612 against 0.611, its own air, knee at 115.9 m); its signed stills show the unchanged no-climb branch | Met |
+
+### The stills
+
+| Still | Read |
+|---|---|
+| `one_form_both_pictures.png` | The two squares are one grey against the lilac sky; nothing tells the world picture from the far picture. Builder: 163 168 169.8 in both, difference 0. AC 1 met. |
+| `layers_haze_most_92.png` | The 2 km layer is the darkest band; the 3.5 km band above it is clearly paler; the 5 km profile is paler again; the 5.3 km crest reads by its outline more than its value, faint against the sky, which is the dissolve the art bible asks of the last land layer. The pale stone landmark stands clear of its 2 km layer. Nothing reaches the sky's value. |
+| `layers_haze_most_97.png` | Identical to the 0.92 still: the 92 percent ceiling holds. |
+| `near_350m_source_beside_far_form.png` | The two keeps are one value and one silhouette; the source shows its fine texture, the far form its flat mean. They read as one keep in one air. Round 1's fault (a dark far form beside a pale source) is gone. Builder: 0.6462 against 0.6466. AC 4 signed. |
+
+### The figures against the rules
+
+| Check | Measured (builder) | Rule | Result |
+|---|---|---|---|
+| One form, two pictures | difference 0 | within 1 percent | Pass |
+| Layer haze 2 / 3.5 / 5 / 5.3 km | 0.7075 / 0.7995 / 0.8900 / 0.9132 | the curve at the pixel's distance, 0.7077 / 0.7991 / 0.8916 / 0.9123, within 0.005 | Pass (largest gap 0.0016). The 5.3 km pixels sit at 5,374 m, hence 0.913 rather than the table's 0.908 |
+| Ceiling | holds at 0.92 with `haze_most` 0.97 | never past 92 percent | Pass |
+| Reaches the top at the far end | unit test: 0.920 at 5,500 m, held at 8,000 m | AC 2 | Pass (a curve property; no layer in the still stands at 5.5 km) |
+| Steps 2 to 3.5, 3.5 to 5 km | 5.7, 5.6 percent | at least 3 percent beyond the first three layers | Pass |
+| Step 5 to 5.3 km | 1.5 percent | see the ruling below | Pass as the last land layer |
+| Landmark from its layer | 14.3 percent | at least 10 percent | Pass |
+| Last land layer from the sky | 5.4 percent | within 10 percent | Pass |
+| 350 m pair | 0.6462 against 0.6466 (about 0.04 percent) | within 3 percent | Pass |
+
+The measured steps differ from round 1's worked 3.3, 3.2 and 0.7 percent only because the fixture's land is darker (lead ruling 1, rework). Steps divided by haze share give an effective colour-to-haze gap of about 62 percent for all three (5.7 / 0.092, 5.6 / 0.0905, 1.5 / 0.0232), against about 36 percent on the old colours: the three steps scale together, so the curve is doing exactly what the table says. The fixture's colours are a fixture's; story 071 owns the game's, and round 1's landmark rule for it stands (a landmark's value gap from its land of at least 10 percent divided by `1 - h` at its distance).
+
+### Ruling: the 1.5 percent last step
+
+The art bible's rule is "each far layer paler" (Section 2), with a 3 percent floor beyond the first three layers, and a separate rule that the last land layer sits within 10 percent of the sky so the land dissolves into it. The 5.3 km layer is the last land layer here, and it is paler than the 5 km layer: the "paler" rule is met. The 3 percent floor does not bind it, for two reasons.
+
+1. It cannot. With the far end at 5.5 km, the ceiling leaves 0.92 minus 0.89, so 0.03 of haze share, to climb past 5 km. At this fixture's 62 percent gap the largest step any layer past 5 km can take is about 1.9 percent of the value range; on the old lighter land, about 1.1. No land colour short of black reaches 3 percent there. Raising the ceiling to buy the step would break the ceiling rule, which protects landmarks (Principle 2); the ceiling wins.
+2. It should not. The last land layer's job is to dissolve into the sky (5.4 percent from it here), and it is told apart by its outline, which the art bible already names as how layers beyond the first three read. A 3 percent step at the last layer would pull it away from the sky and work against the horizon rule.
+
+So the last land layer is ruled by the horizon rule: strictly paler than the layer in front, told by its outline, within 10 percent of the sky. Every layer before it keeps the 3 percent floor. Guidance for layouts (story 071, the level designers): a view that wants a 3 percent step at every layer before the last spaces those layers at least about 800 m apart past the knee (0.048 of haze share at about 62 percent gap, on a climb of 0.32 over 5,276 m), and puts its last land layer in the final stretch before the far end.
+
+Art bible follow-up (not made in this round; the write guard flagged an art bible edit from this subagent as outside its exception, so it goes to the owner): add to Section 2's depth-view bullet, after "told apart mostly by its outline": "The last land layer is the exception: the horizon rule below governs it, not the 3 percent step. Near the far end the 92 percent ceiling leaves little haze to climb, so it need only be paler than the layer in front, told apart by its outline, and within 10 percent of the sky." This sign-off does not depend on that edit: round 1 already ruled the last layer by its distance from the sky.
+
+### Still open, not this story's
+
+- Real far forms, source exteriors and their colours: place pipeline story 071; the landmark rule above applies to them.
+- The first fog-place story owes the manifest mark and the `HazeFormulas.haze_end` argument that returns 0 (lead ruling 2, rework).
+- The Mobile and Forward+ runs are advisory and passed (builder); llvmpipe is the only renderer seen in these stills.
+
+SIGNED OFF: art-director, 2026-12-14

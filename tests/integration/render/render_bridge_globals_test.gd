@@ -15,6 +15,7 @@ const GLOBALS: Dictionary = {
 	&"haze_reach": RenderingServer.GLOBAL_VAR_TYPE_FLOAT,
 	&"haze_curve": RenderingServer.GLOBAL_VAR_TYPE_FLOAT,
 	&"haze_most": RenderingServer.GLOBAL_VAR_TYPE_FLOAT,
+	&"haze_end": RenderingServer.GLOBAL_VAR_TYPE_FLOAT,
 	&"haze_tone_span": RenderingServer.GLOBAL_VAR_TYPE_VEC2,
 	&"haze_near_rgb": RenderingServer.GLOBAL_VAR_TYPE_VEC3,
 	&"haze_far_rgb": RenderingServer.GLOBAL_VAR_TYPE_VEC3,
@@ -91,6 +92,7 @@ func test_before_any_place_there_is_no_haze_and_shadow_keep_is_1() -> void:
 	_rig({}, globals).set_up()
 	# Assert
 	assert_eq(globals.value_added(&"haze_most"), 0.0)
+	assert_eq(globals.value_added(&"haze_end"), 0.0, "story 035: no climb until a place is held")
 	assert_eq(globals.value_added(&"shadow_keep"), Vector3.ONE)
 	for clock: StringName in [&"world_time", &"stage_time", &"interface_time"]:
 		assert_eq(globals.value_added(clock), 0.0, String(clock))

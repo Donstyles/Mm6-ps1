@@ -1,12 +1,12 @@
 ## Period rendering story 029 (ADR-0002 Key Interfaces `_on_place_loaded` and `present`; Decisions 4
 ## and 9): the bridge's handler records the place's name only; that frame's `present` points the
-## place's one sun the manifest's way with `shadow_look`, writes the seven globals from the
-## manifest, `sun_toward` from the manifest's direction (lead carry-over, story 021 ruling 1),
+## place's one sun the manifest's way with `shadow_look`, writes the eight globals from the
+## manifest (story 035 added `haze_end`), `sun_toward` from the manifest's direction (lead carry-over, story 021 ruling 1),
 ## clears the camera to the far haze colour and makes it current, and writes none of it again the
 ## next frame. A null manifest, or no sun or two, is one fault and the last values stand.
 extends "res://tests/support/test_case.gd"
 
-const _NAMES: Array[StringName] = [&"haze_reach", &"haze_curve", &"haze_most", &"haze_tone_span",
+const _NAMES: Array[StringName] = [&"haze_reach", &"haze_curve", &"haze_most", &"haze_end", &"haze_tone_span",
 		&"haze_near_rgb", &"haze_far_rgb", &"shadow_keep", &"sun_toward"] as Array[StringName]
 
 var _rig: RenderRig
@@ -84,12 +84,14 @@ func test_present_points_the_sun_the_manifests_way_with_the_shadow_look() -> voi
 	assert_eq(_rig.sink.fault_count(), 0, str(_rig.sink.entries))
 
 
-func test_present_writes_the_seven_globals_from_the_manifest() -> void:
+func test_present_writes_the_eight_globals_from_the_manifest() -> void:
 	_rig.bridge._on_place_loaded(&"gate_court")
 	_rig.bridge.present(_clocks)
 	assert_eq(_writer.values_of(&"haze_reach"), [60.0] as Array[float])
 	assert_eq(_writer.values_of(&"haze_curve"), [1.5] as Array[float])
 	assert_almost_eq(_writer.values_of(&"haze_most")[0], 0.7, 0.0001)
+	assert_eq(_writer.values_of(&"haze_end"), [HazeFormulas.haze_end(_manifest.far_far, _manifest.view_far,
+			_rig.view_knobs.view_far)] as Array[float], "story 035: the haze end")
 	assert_eq(_writer.vec2_calls, [[&"haze_tone_span", Vector2(0.1, 0.9)]])
 	assert_eq(_writer.vec3_values_of(&"haze_near_rgb"), [Vector3(0.5, 0.6, 0.7)] as Array[Vector3])
 	assert_eq(_writer.vec3_values_of(&"haze_far_rgb"), [Vector3(0.8, 0.7, 0.6)] as Array[Vector3])

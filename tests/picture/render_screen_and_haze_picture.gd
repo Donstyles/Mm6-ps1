@@ -8,7 +8,11 @@
 ##  2. `engine_light(c)` shows the renderer's cubic.
 ##  3. The haze at 8, 20, 38, 120 and 300 m, for grey 0.5, matches the look test's own `env_haze`
 ##     drawn beside it within 2 in 255, and the same formula worked in this script; h at 300 m is
-##     0.93 within 0.01; no distance gives the haze colour whole.
+##     0.93 within 0.01; no distance gives the haze colour whole. These run with `haze_end` 0, the
+##     one curve's no-climb branch (a fog place, or no place held: min(w, haze_most)).
+##  3b. Story 035, the one curve's main branch: with `haze_end` set, h at 300 m (past the 0.60 knee
+##     at 115.9 m) is `HazeFormulas.haze_amount`'s 0.611 within 0.01 and the quad shows the worked
+##     colour within 2 in 255, and h at 38 m (inside the knee) is the near curve's as before.
 ##  4. Both haze colour branches (CUSTOM0.gba per vertex, instance uniform) compile and draw.
 extends SceneTree
 
@@ -47,6 +51,8 @@ const FLAT_CHECKS: Array[Array] = [[0.05, 7.0, 2.0], [0.10, 22.0, 2.0], [0.2, 51
 		[0.3, 76.5, 1.0], [0.5, 127.5, 1.0], [0.75, 191.25, 1.0], [1.0, 255.0, 1.0]]
 const HAZE_TOLERANCE: float = 2.0
 const H_FAR_TOLERANCE: float = 0.01
+## Story 035: a haze end for the main branch (the art director's fixture far end).
+const HAZE_END: float = 5500.0
 const LEVELS_NEEDED: int = 65
 
 var _failures: Array[String] = []
@@ -161,6 +167,29 @@ func _run() -> void:
 	if _compat:
 		_expect(absf(h_capped - CAPPED_MOST) <= H_FAR_TOLERANCE, "h at 300 m with haze_most %.2f is %.3f" % [CAPPED_MOST, h_capped])
 	RenderingServer.global_shader_parameter_set("haze_most", MOST)
+	for _i: int in SETTLE_FRAMES:
+		await process_frame
+
+	# --- 3b. the one curve's main branch (story 035) --------------------------------------------
+	RenderingServer.global_shader_parameter_set("haze_end", HAZE_END)
+	for _i: int in SETTLE_FRAMES:
+		await process_frame
+	var last: int = DISTANCES.size() - 1
+	var h_climb: float = _grab(h_views[last]).get_pixel(VIEW / 2, VIEW / 2).r8 / 255.0
+	var want_climb: float = HazeFormulas.haze_amount(DISTANCES[last], REACH, CURVE, MOST, HAZE_END)
+	var shown_climb: Color = _grab(haze_views[last]).get_pixel(VIEW / 2, VIEW / 2)
+	var worked_climb: Vector3 = (Vector3.ONE * SURFACE).lerp(_tone(DISTANCES[last]), want_climb)
+	var index_38: int = DISTANCES.find(38.0)
+	var h_near: float = _grab(h_views[index_38]).get_pixel(VIEW / 2, VIEW / 2).r8 / 255.0
+	print("PICTURE info: haze_end %.0f m: h at 300 m %.3f (curve %.3f), at 38 m %.3f (near curve %.3f)" % [
+			HAZE_END, h_climb, want_climb, h_near, _amount(38.0)])
+	if _compat:
+		_expect(absf(h_climb - want_climb) <= H_FAR_TOLERANCE, "h at 300 m with haze_end %.0f is %.3f, the one curve %.3f" % [HAZE_END, h_climb, want_climb])
+		for channel: int in 3:
+			_expect(absf(float(shown_climb[channel]) * 255.0 - worked_climb[channel] * 255.0) <= HAZE_TOLERANCE,
+					"300 m with haze_end channel %d: %d against the worked %.1f" % [channel, shown_climb[channel] * 255.0, worked_climb[channel] * 255.0])
+		_expect(absf(h_near - _amount(38.0)) <= H_FAR_TOLERANCE, "h at 38 m with haze_end is %.3f, the near curve %.3f" % [h_near, _amount(38.0)])
+	RenderingServer.global_shader_parameter_set("haze_end", 0.0)
 	for _i: int in SETTLE_FRAMES:
 		await process_frame
 

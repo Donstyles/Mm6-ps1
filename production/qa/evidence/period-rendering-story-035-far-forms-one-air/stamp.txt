@@ -1,5 +1,5 @@
-Story 035 stills. Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-13T21:31:57.
-Air: haze reach 250 m, curve 0.80, far tone (0.8, 0.78, 0.86, 1.0), far haze end (far_far) 5500 m, view_far 2000 m.
+Story 035 stills. Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-13T21:45:42.
+Air: haze reach 250 m, curve 0.80, far tone (0.8, 0.78, 0.86, 1.0), haze end (far_far) 5500 m, view_far 2000 m. One curve (art bible Section 2, One air, one curve): near curve to the 0.60 knee at 224.1 m, even climb to 0.92 at the haze end.
 one_form_both_pictures.png: one far form at 1,500 m drawn in the world picture (left) and in the far picture (right).
-layers_haze_most_92.png, layers_haze_most_97.png: land layers at 2, 3.5, 5 and 5.3 km, a dark landmark at 2 km, the sky to the horizon at the right; haze_most 0.92 and 0.97 (the ceiling holds at 0.92).
-near_350m_source_beside_far_form.png: a keep at 350 m: its source exterior (left, textured, the world haze) beside its far form (right, its texture's mean, the far haze).
+layers_haze_most_92.png, layers_haze_most_97.png: land layers at 2, 3.5, 5 and 5.3 km, a pale stone landmark at 2 km, the sky to the horizon at the right; haze_most 0.92 and 0.97 (the ceiling holds at 0.92).
+near_350m_source_beside_far_form.png: a keep at 350 m: its source exterior (left, textured, a world surface) beside its far form (right, its texture's mean, the far shader), one curve.

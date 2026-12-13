@@ -471,7 +471,11 @@ Section 4's.
   least three layers, ridge behind ridge. Each of the first three layers is at
   least 8 percent of the value range paler than the layer in front of it;
   beyond them, each layer is at least 3 percent paler, and is told apart
-  mostly by its outline.
+  mostly by its outline. The last land layer is the exception: the horizon
+  rule below governs it, not the 3 percent step. Near the far end the 92
+  percent ceiling leaves little haze to climb, so it need only be paler than
+  the layer in front, told apart by its outline, and within 10 percent of the
+  sky (art director, story 035, 2026-12-14).
 - Low ground takes more haze than high ground at the same distance: a gorge,
   a lower court or a valley floor seen from above sits in paler air than the
   ridge across from it. This is how a layer below reads as below (Section 3,

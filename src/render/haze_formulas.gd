@@ -18,9 +18,12 @@ const COLOUR_DIFFERENCE: float = 166.0 / 255.0
 ## A straight fill over an edge of length L misses a smooth value by at most
 ## lambda x L^2 / 6 (ADR-0002 Decision 7, "What follows from it"); this is that 6.
 const FILL_ERROR_DIVISOR: float = 6.0
-## The most haze a far form ever takes, 92 percent (ADR-0020 Decision 4, the art director's
-## condition 4; art bible Section 2, "the ceiling"). The record's figure, not a tuning value.
-const FAR_HAZE_CEILING: float = 0.92
+## The most haze any surface takes in an open-air place, 92 percent (ADR-0020 Decision 4, the art
+## director's condition 4; art bible Section 2, "the ceiling"). The record's figure, not a tuning value.
+const HAZE_CEILING: float = 0.92
+## Where the place's near curve hands over to the even climb, 60 percent (art bible Section 2, "One
+## air, one curve": the top of the Middle row; story 035). The art director's figure.
+const HAZE_KNEE: float = 0.60
 
 
 ## The longest edge (m) the bake may leave beside or above an opening within its haze fade, for a
@@ -48,35 +51,56 @@ static func fade_edge_bound(blend: float, side: float) -> float:
 	return sqrt(FILL_ERROR_DIVISOR * EDGE_TOLERANCE / (lambda * COLOUR_DIFFERENCE))
 
 
-## The share of a far form's colour the held place's air takes at `dist` m (ADR-0020 Decision 4,
-## condition 4; story 035): the world picture's own curve, 1 - exp(-(dist / r)^curve), with its
-## reach r stretched so the curve reaches `most` (at most `FAR_HAZE_CEILING`) at `end` m, the far end
-## of the reach, and held there past it. r = end / (-ln(1 - most))^(1 / curve). `most` at or below 0
-## gives 0; an `end` at or below 0 holds every form at the most. The twin of the shader's
-## `far_haze_amount` in `env_haze.gdshaderinc`; a test holds the two to one curve.
+
+## The share of a surface's colour the place's air takes `dist` m off: the one curve for every
+## surface in either picture (art bible Section 2, "One air, one curve"; ADR-0020 Decision 4,
+## condition 4; story 035). The near curve w = 1 - exp(-(dist / reach)^curve) up to the knee,
+## min(HAZE_KNEE, top) with top = min(most, HAZE_CEILING); then an even climb from the knee at
+## `knee_distance` to top at `end`; top beyond. With `end` at or below 0 (a fog place, or no place
+## held) it is min(w, most): no climb and no ceiling. With the knee at the top, or `end` inside the
+## knee distance, it is min(w, top). The twin of `haze_amount` in `env_haze.gdshaderinc`; a test
+## holds both to the art director's table.
 ##
 ## Example:
 ## [codeblock]
-## HazeFormulas.far_haze_amount(3500.0, 5500.0, 1.15, 0.92)   # about 0.72
+## HazeFormulas.haze_amount(2000.0, 250.0, 0.8, 0.92, 5500.0)   # about 0.708
 ## [/codeblock]
-static func far_haze_amount(dist: float, end: float, curve: float, most: float) -> float:
-	var top: float = minf(most, FAR_HAZE_CEILING)
-	if top <= 0.0:
-		return 0.0
+static func haze_amount(dist: float, reach: float, curve: float, most: float, end: float) -> float:
+	var w: float = 1.0 - exp(-pow(maxf(dist, 0.0) / maxf(reach, 0.0001), curve))
 	if end <= 0.0:
+		return minf(w, most)
+	var top: float = minf(most, HAZE_CEILING)
+	var knee: float = minf(HAZE_KNEE, top)
+	var knee_at: float = knee_distance(reach, curve, most)
+	if knee >= top or end <= knee_at or dist <= knee_at:
+		return minf(w, top)
+	if dist >= end:
 		return top
-	var reach: float = end / pow(-log(1.0 - top), 1.0 / maxf(curve, 0.0001))
-	return minf(1.0 - exp(-pow(maxf(dist, 0.0) / reach, curve)), top)
+	return knee + (top - knee) * (dist - knee_at) / (end - knee_at)
 
 
-## The far end of the reach the far haze is spread over (story 035): the place's `far_far` when it
-## has a far picture, else its baked `view_far`, else the view knob's `view_far`.
+## The distance (m) at which the near curve reaches the knee, min(HAZE_KNEE, most, HAZE_CEILING):
+## reach x (-ln(1 - knee))^(1 / curve). 0 when the knee is 0.
 ##
 ## Example:
 ## [codeblock]
-## HazeFormulas.far_haze_end(manifest.far_far, manifest.view_far, view_knobs.view_far)
+## HazeFormulas.knee_distance(250.0, 0.8, 0.92)   # about 224.1
 ## [/codeblock]
-static func far_haze_end(far_far: float, view_far: float, knob_view_far: float) -> float:
+static func knee_distance(reach: float, curve: float, most: float) -> float:
+	var knee: float = minf(HAZE_KNEE, minf(most, HAZE_CEILING))
+	if knee <= 0.0:
+		return 0.0
+	return maxf(reach, 0.0001) * pow(-log(1.0 - knee), 1.0 / maxf(curve, 0.0001))
+
+
+## Where the haze's even climb ends (story 035): the place's `far_far` when it has a far picture,
+## else its baked `view_far`, else the view knob's `view_far`. The bridge writes it as `haze_end`.
+##
+## Example:
+## [codeblock]
+## HazeFormulas.haze_end(manifest.far_far, manifest.view_far, view_knobs.view_far)
+## [/codeblock]
+static func haze_end(far_far: float, view_far: float, knob_view_far: float) -> float:
 	if far_far > 0.0:
 		return far_far
 	if view_far > 0.0:

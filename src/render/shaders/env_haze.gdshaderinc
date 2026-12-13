@@ -5,11 +5,12 @@
 // except the sky's (plain surfaces now; grounded, mover and card shaders in stories 015 to 024).
 // Target: Compatibility; compiles under Mobile and Forward+. Values are display values.
 //
-// The six figures are global shader values the render bridge writes from the place's manifest
+// The seven figures are global shader values the render bridge writes from the place's manifest
 // (RenderBridge._add_globals), never uniforms of a material:
 //   haze_reach     metres at which the haze has taken about two thirds of a surface
 //   haze_curve     how quickly it sets in; above 1 keeps the near ground clear
 //   haze_most      the most it may take (0: no haze at all), so the farthest ridge keeps a shape
+//   haze_end       metres at which the even climb past the knee reaches the top (story 035); 0: none
 //   haze_tone_span metres between which the haze tone goes from near colour to far colour
 //   haze_near_rgb, haze_far_rgb   the haze tone near and far
 //
@@ -27,13 +28,36 @@
 global uniform float haze_reach;
 global uniform float haze_curve;
 global uniform float haze_most;
+global uniform float haze_end;
 global uniform vec2 haze_tone_span;
 global uniform vec3 haze_near_rgb;
 global uniform vec3 haze_far_rgb;
 
-// The share of a surface dist metres away the haze takes, 0 to haze_most. This is h.
+// The one curve (art bible Section 2, "One air, one curve"; ADR-0020 Decision 4, condition 4;
+// story 035): the share of a surface dist metres away the haze takes, for every surface in either
+// picture. The near curve w up to the knee (0.60, or the top if lower), then an even climb to the
+// top, min(haze_most, 0.92), at haze_end, held beyond. haze_end 0 (a fog place, or no place held):
+// min(w, haze_most), no climb. The knee at the top, or haze_end inside the knee: min(w, top).
+// The twin of HazeFormulas.haze_amount; tests/unit/render/render_far_haze_test.gd holds the table.
+// This is h.
+const float HAZE_CEILING = 0.92;
+const float HAZE_KNEE = 0.60;
 float haze_amount(float dist) {
-	return min(1.0 - exp(-pow(dist / max(haze_reach, 0.0001), haze_curve)), haze_most);
+	float reach = max(haze_reach, 0.0001);
+	float w = 1.0 - exp(-pow(max(dist, 0.0) / reach, haze_curve));
+	if (haze_end <= 0.0) {
+		return min(w, haze_most);
+	}
+	float top = min(haze_most, HAZE_CEILING);
+	float knee = min(HAZE_KNEE, top);
+	if (knee <= 0.0) {
+		return min(w, top);
+	}
+	float knee_at = reach * pow(-log(1.0 - knee), 1.0 / max(haze_curve, 0.0001));
+	if (knee >= top || haze_end <= knee_at || dist <= knee_at) {
+		return min(w, top);
+	}
+	return min(knee + (top - knee) * (dist - knee_at) / (haze_end - knee_at), top);
 }
 
 // The place's haze tone at dist metres: near colour to far colour across haze_tone_span.
@@ -52,21 +76,6 @@ vec3 apply_haze(vec3 rgb, float dist, out float h) {
 vec3 apply_haze_room(vec3 rgb, float dist, vec3 haze_rgb, out float h) {
 	h = haze_amount(dist);
 	return mix(rgb, haze_rgb, h);
-}
-
-// The share of a far form's colour the air takes dist metres off (ADR-0020 Decision 4, the art
-// director's condition 4; story 035): the same curve as haze_amount(), its reach stretched so it
-// reaches haze_most (never past 0.92) at end metres, the far end of the reach, and holds there.
-// The twin of HazeFormulas.far_haze_amount; tests/unit/render/render_far_haze_test.gd holds the curve.
-const float FAR_HAZE_CEILING = 0.92;
-float far_haze_amount(float dist, float end) {
-	float top = min(haze_most, FAR_HAZE_CEILING);
-	if (top <= 0.0) {
-		return 0.0;
-	}
-	float curve = max(haze_curve, 0.0001);
-	float reach = max(end, 0.0001) / pow(-log(1.0 - top), 1.0 / curve);
-	return min(1.0 - exp(-pow(max(dist, 0.0) / reach, curve)), top);
 }
 
 #ifdef HAZE_FROM_INSTANCE

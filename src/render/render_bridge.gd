@@ -45,6 +45,8 @@ const SHADER_CLOCK_PERIOD: float = 3600.0
 const HAZE_REACH: StringName = &"haze_reach"
 const HAZE_CURVE: StringName = &"haze_curve"
 const HAZE_MOST: StringName = &"haze_most"
+## Where the haze's even climb ends (story 035; art bible Section 2, "One air, one curve").
+const HAZE_END: StringName = &"haze_end"
 const HAZE_TONE_SPAN: StringName = &"haze_tone_span"
 const HAZE_NEAR_RGB: StringName = &"haze_near_rgb"
 const HAZE_FAR_RGB: StringName = &"haze_far_rgb"
@@ -68,6 +70,8 @@ const SUN_TOWARD_NONE: Vector3 = Vector3.UP
 ## Before any place is held (period-rendering lead ruling 6): no haze. `haze_most` 0 means the
 ## haze takes nothing of any surface, whatever the other figures are.
 const NO_HAZE_MOST: float = 0.0
+## Before any place is held the haze takes no even climb (story 035): `haze_amount` is min(w, haze_most).
+const NO_HAZE_END: float = 0.0
 ## Before any place is held (lead ruling 6): `shadow_keep` 1, so nothing darkens. Not a typed-in
 ## `shadow_keep`: a place's own comes from its manifest (story 029).
 const SHADOW_KEEP_NONE: Vector3 = Vector3.ONE
@@ -543,7 +547,6 @@ func _apply_place() -> void:
 	_show_camera(manifest.haze.far_colour)
 	if _far != null:
 		_far.set_clear_colour(manifest.haze.far_colour)
-		_far.set_haze_end(HazeFormulas.far_haze_end(manifest.far_far, manifest.view_far, _view_knobs.view_far))
 
 
 # A DirectionalLight3D shines along its -Z, so it looks away from the sun: along -toward.
@@ -562,6 +565,7 @@ func _write_manifest_globals(manifest: PlaceManifest) -> void:
 	_globals.set_float(HAZE_REACH, haze.reach)
 	_globals.set_float(HAZE_CURVE, haze.curve)
 	_globals.set_float(HAZE_MOST, haze.most)
+	_globals.set_float(HAZE_END, HazeFormulas.haze_end(manifest.far_far, manifest.view_far, _view_knobs.view_far))
 	_globals.set_vec2(HAZE_TONE_SPAN, haze.tone_span)
 	_globals.set_vec3(HAZE_NEAR_RGB, _rgb(haze.near_colour))
 	_globals.set_vec3(HAZE_FAR_RGB, _rgb(haze.far_colour))
@@ -633,6 +637,7 @@ func _add_globals() -> void:
 	_add(HAZE_REACH, float_type, NEUTRAL_HAZE_REACH)
 	_add(HAZE_CURVE, float_type, NEUTRAL_HAZE_CURVE)
 	_add(HAZE_MOST, float_type, NO_HAZE_MOST)
+	_add(HAZE_END, float_type, NO_HAZE_END)
 	_add(HAZE_TONE_SPAN, RenderingServer.GLOBAL_VAR_TYPE_VEC2, NEUTRAL_TONE_SPAN)
 	_add(HAZE_NEAR_RGB, vec3_type, NEUTRAL_HAZE_RGB)
 	_add(HAZE_FAR_RGB, vec3_type, NEUTRAL_HAZE_RGB)

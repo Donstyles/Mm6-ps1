@@ -1,7 +1,7 @@
 # Story 036: A compression step passes only when each compressed texture's mean stays within 1 percent a channel of its lossless self and no block edge shows at the near read
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: In Review
+> **Status**: Complete
 > **Layer**: Foundation (`src/render/`) and the picture test
 > **Type**: Visual/Feel
 > **Estimate**: M
@@ -175,3 +175,10 @@ Every step passes on the stand-ins. Step 4's mean shift is 78 percent of the lim
 7. The cut-out edge is gated on the whole near-card view, and the edge band alone is printed. Accepted.
 8. `import_s3tc_bptc` stays off until the first place takes a step. Story 074 turns it on.
 9. Verification Required 2 (sampling on real cards) stays owed to the measuring epic.
+
+## Lead rulings (2026-12-14, after the art director's sign-off)
+
+1. The art director signed the stills. The story is Complete.
+2. The art director found that each view's figures are averaged over black background: on the surface alone, step 4's far face moves about 2.5 in 255 with no haze, and step 3's card has about 0.74 percent of pixels off by more than 12. Story 036b judges every view only over the pixels the surface covers.
+3. Far masses are judged at 30 percent haze, ADR-0020's least haze for a far mass, not with no haze. This replaces ruling 6.
+4. Story 036b adds a leaf card at about 1 m, filling the frame, as the cut-out's near view.

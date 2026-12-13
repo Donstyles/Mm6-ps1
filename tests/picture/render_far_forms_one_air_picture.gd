@@ -8,12 +8,14 @@
 ##  1. One form at 1,500 m drawn once in the world picture and once in the far picture: the same
 ##     value in both, within 1 percent a channel.
 ##  2. Land layers at 2, 3.5 and 5 km (and 5.3 km, near the reach's far end): each paler than the
-##     nearer; each layer's haze share as measured within 0.02 of `HazeFormulas.far_haze_amount`; none
+##     nearer; each layer's haze share as measured within 0.005 of the one curve
+##     (`HazeFormulas.haze_amount`, the art director's fixture table of story 035's evidence.md); none
 ##     past 92 percent, with `haze_most` 0.92 and again with `haze_most` 0.97 (the ceiling holds).
-##  3. A landmark at 2 km differs from its layer by at least 10 percent of the value range; the last
+##  3. A landmark (pale stone) at 2 km differs from its layer by at least 10 percent of the value range; the last
 ##     land layer sits within 10 percent of the sky at the horizon, both read across the seam.
 ##  4. A far form at 350 m (nearer than 400 m) is drawn beside its source exterior; both drawn, the
-##     outlines within 15 percent in area. The look is the art director's to sign (the stills).
+##     outlines within 15 percent in area, and their values within 3 percent of the value range (one
+##     air: both take the one curve's 0.608). The look is the art director's to sign (the stills).
 extends SceneTree
 
 const OUT_DIR: String = "res://production/qa/evidence/period-rendering-story-035-far-forms-one-air/"
@@ -27,14 +29,22 @@ const VIEW_FAR: float = 2000.0
 const FAR_NEAR: float = 1000.0
 const FAR_FAR: float = 5500.0
 ## Land and landmark colours, as story 071's bake would write them (display values).
-const LAND: Color = Color(0.42, 0.46, 0.36)
-const LANDMARK: Color = Color(0.08, 0.07, 0.09)
+## The land is dark so one 8-bit step is about 0.006 of haze share (the 0.005 check needs it); the
+## landmark is pale stone, lighter than its land, so it is the one shape in its band.
+const LAND: Color = Color(0.16, 0.19, 0.13)
+const LANDMARK: Color = Color(0.70, 0.66, 0.60)
 const SKY: Color = Color(0.82, 0.81, 0.88)
 ## The layers: distance (m) and the top's elevation (degrees); each is sampled midway between its
 ## top and the nearer layer's.
 const LAYERS: Array[Vector2] = [Vector2(2000.0, 2.0), Vector2(3500.0, 5.0), Vector2(5000.0, 8.0), Vector2(5300.0, 11.0)]
 const LAYER_BOTTOM_DEG: float = -10.0
 const FOV: float = 60.0
+## The measured haze share against the one curve (the art director's 0.005).
+const SHARE_TOLERANCE: float = 0.005
+## The 350 m pair's largest value gap: the smallest layer step the art bible allows.
+const PAIR_GAP_MAX: float = 0.03
+## The art director's table (evidence.md): distance and haze at the fixture's figures.
+const TABLE: Dictionary = {2000.0: 0.708, 3500.0: 0.799, 5000.0: 0.890, 5300.0: 0.908}
 const SOURCE_SHADER: String = """shader_type spatial;
 render_mode unshaded, cull_back;
 #include "res://src/render/shaders/screen.gdshaderinc"
@@ -257,10 +267,10 @@ func _run() -> void:
 			var c: Color = _mean(image, Rect2i(_col(image, -0.03) - 15, r - 2, 30, 5))
 			var share: float = _share(c, LAND, HAZE_FAR)
 			var dist: float = layer.x / cos(deg_to_rad(mid))
-			var expected: float = HazeFormulas.far_haze_amount(dist, FAR_FAR, HAZE_CURVE, most)
-			print("PICTURE info: haze_most %.2f, layer %.0f m: value %.4f, haze %.3f (formula %.3f)" % [most, layer.x, _luma(c), share, expected])
-			_expect(absf(share - expected) <= 0.02, "layer %.0f m shows haze %.3f, the formula %.3f" % [layer.x, share, expected])
-			_expect(share <= HazeFormulas.FAR_HAZE_CEILING + 0.01, "layer %.0f m shows haze %.3f, past 92 percent" % [layer.x, share])
+			var expected: float = HazeFormulas.haze_amount(dist, HAZE_REACH, HAZE_CURVE, most, FAR_FAR)
+			print("PICTURE info: haze_most %.2f, layer %.0f m (pixel %.0f m): value %.4f, haze %.4f (curve %.4f, table %.3f)" % [most, layer.x, dist, _luma(c), share, expected, TABLE[layer.x]])
+			_expect(absf(share - expected) <= SHARE_TOLERANCE, "layer %.0f m shows haze %.4f, the curve %.4f" % [layer.x, share, expected])
+			_expect(share <= HazeFormulas.HAZE_CEILING + 0.01, "layer %.0f m shows haze %.3f, past 92 percent" % [layer.x, share])
 			shares.append(share)
 			values.append(_luma(c))
 			below = layer.y
@@ -325,6 +335,8 @@ func _run() -> void:
 			source_px, _luma(source_mean), form_px, _luma(form_mean), absf(_luma(source_mean) - _luma(form_mean)) * 100.0])
 	_expect(source_px > 200 and form_px > 200, "the 350 m pair did not both draw (%d, %d px)" % [source_px, form_px])
 	_expect(absf(float(source_px - form_px)) <= 0.15 * float(maxi(source_px, 1)), "the far form's outline differs from its source's by more than 15 percent (%d, %d px)" % [source_px, form_px])
+	var pair_gap: float = absf(_luma(source_mean) - _luma(form_mean))
+	_expect(pair_gap <= PAIR_GAP_MAX, "the 350 m far form is %.1f percent of the value range from its source exterior, over 3" % (pair_gap * 100.0))
 	_stills["near_350m_source_beside_far_form.png"] = near_image
 
 	if OS.get_cmdline_user_args().has("--stills"):
@@ -385,8 +397,8 @@ func _save_stills() -> void:
 	file.store_string("Story 035 stills. Godot %s, %s, adapter %s, written %s.\n" % [
 			Engine.get_version_info()["string"], RenderingServer.get_current_rendering_method(),
 			RenderingServer.get_video_adapter_name(), Time.get_datetime_string_from_system()]
-			+ "Air: haze reach %.0f m, curve %.2f, far tone %s, far haze end (far_far) %.0f m, view_far %.0f m.\n" % [HAZE_REACH, HAZE_CURVE, HAZE_FAR, FAR_FAR, VIEW_FAR]
+			+ "Air: haze reach %.0f m, curve %.2f, far tone %s, haze end (far_far) %.0f m, view_far %.0f m. One curve (art bible Section 2, One air, one curve): near curve to the 0.60 knee at %.1f m, even climb to 0.92 at the haze end.\n" % [HAZE_REACH, HAZE_CURVE, HAZE_FAR, FAR_FAR, VIEW_FAR, HazeFormulas.knee_distance(HAZE_REACH, HAZE_CURVE, 0.92)]
 			+ "one_form_both_pictures.png: one far form at 1,500 m drawn in the world picture (left) and in the far picture (right).\n"
-			+ "layers_haze_most_92.png, layers_haze_most_97.png: land layers at 2, 3.5, 5 and 5.3 km, a dark landmark at 2 km, the sky to the horizon at the right; haze_most 0.92 and 0.97 (the ceiling holds at 0.92).\n"
-			+ "near_350m_source_beside_far_form.png: a keep at 350 m: its source exterior (left, textured, the world haze) beside its far form (right, its texture's mean, the far haze).\n")
+			+ "layers_haze_most_92.png, layers_haze_most_97.png: land layers at 2, 3.5, 5 and 5.3 km, a pale stone landmark at 2 km, the sky to the horizon at the right; haze_most 0.92 and 0.97 (the ceiling holds at 0.92).\n"
+			+ "near_350m_source_beside_far_form.png: a keep at 350 m: its source exterior (left, textured, a world surface) beside its far form (right, its texture's mean, the far shader), one curve.\n")
 	file.close()

@@ -1,51 +1,73 @@
-## Period rendering story 035 (ADR-0020 Decision 4, the art director's condition 4): the far forms'
-## haze is the world picture's own curve (ADR-0002 Decision 9: 1 - exp(-(d / reach)^curve), at most
-## `haze_most`) with its reach stretched so it reaches `haze_most` at the far end of the reach, never
-## past 92 percent. `HazeFormulas.far_haze_amount` is the GDScript twin of the shader's
-## `far_haze_amount` in `env_haze.gdshaderinc`; the picture suite measures the shader itself.
+## Period rendering story 035 (ADR-0020 Decision 4, the art director's condition 4; art bible Section
+## 2, "One air, one curve", 2026-12-14): one haze curve for every surface in either picture. The
+## place's near curve w(d) = 1 - exp(-(d / haze_reach)^haze_curve) up to a 0.60 knee, then an even
+## climb to min(haze_most, 0.92) at the haze end (`far_far`, else `view_far`, else the knob), held
+## beyond. A haze end of 0 (a fog place, or no place held) keeps min(w, haze_most).
+## `HazeFormulas.haze_amount` is the GDScript twin of the shader's `haze_amount` in
+## `env_haze.gdshaderinc`; the picture suite measures the shader itself.
 extends "res://tests/support/test_case.gd"
 
-## A place's figures as the art bible's open-air table wants them.
-const CURVE: float = 1.15
+## The art director's fixture (evidence.md of story 035): reach 250 m, curve 0.80, haze_most 0.92,
+## far end 5,500 m, knee distance 224.1 m.
+const REACH: float = 250.0
+const CURVE: float = 0.8
 const MOST: float = 0.92
 const END: float = 5500.0
+## The art director's table: distance (m), haze, to 0.005.
+const TABLE: Array[Vector2] = [
+	Vector2(350.0, 0.608), Vector2(400.0, 0.611), Vector2(1500.0, 0.677), Vector2(2000.0, 0.708),
+	Vector2(3500.0, 0.799), Vector2(5000.0, 0.890), Vector2(5300.0, 0.908), Vector2(5500.0, 0.920),
+	Vector2(8000.0, 0.920),
+]
+const TABLE_TOLERANCE: float = 0.005
 
 
-func test_layers_at_two_three_and_a_half_and_five_km_each_take_more_haze() -> void:
-	var h2: float = HazeFormulas.far_haze_amount(2000.0, END, CURVE, MOST)
-	var h35: float = HazeFormulas.far_haze_amount(3500.0, END, CURVE, MOST)
-	var h5: float = HazeFormulas.far_haze_amount(5000.0, END, CURVE, MOST)
-	assert_true(h2 < h35 and h35 < h5, "2, 3.5, 5 km: %.3f, %.3f, %.3f must rise" % [h2, h35, h5])
-	assert_true(h5 < MOST, "5 km is short of the end: below haze_most (%.3f)" % h5)
+func _h(d: float, most: float = MOST, end: float = END) -> float:
+	return HazeFormulas.haze_amount(d, REACH, CURVE, most, end)
 
 
-func test_the_curve_reaches_haze_most_at_the_far_end_of_the_reach() -> void:
-	assert_almost_eq(HazeFormulas.far_haze_amount(END, END, CURVE, MOST), MOST, 0.0001)
-	assert_almost_eq(HazeFormulas.far_haze_amount(END * 2.0, END, CURVE, MOST), MOST, 0.0001, "held past the end")
+func test_the_curve_gives_the_art_directors_fixture_table() -> void:
+	for row: Vector2 in TABLE:
+		assert_almost_eq(_h(row.x), row.y, TABLE_TOLERANCE, "%.0f m" % row.x)
+
+
+func test_the_knee_is_at_sixty_percent_and_224_metres() -> void:
+	assert_almost_eq(HazeFormulas.knee_distance(REACH, CURVE, MOST), 224.1, 0.05)
+	assert_almost_eq(_h(224.1), 0.60, 0.001)
+
+
+func test_below_the_knee_it_is_the_places_near_curve() -> void:
+	for d: float in [5.0, 30.0, 100.0, 200.0]:
+		assert_almost_eq(_h(d), 1.0 - exp(-pow(d / REACH, CURVE)), 0.000001, "%.0f m" % d)
+
+
+func test_past_the_knee_it_climbs_evenly_and_layers_step_paler() -> void:
+	var step_a: float = _h(2000.0) - _h(1000.0)
+	var step_b: float = _h(4000.0) - _h(3000.0)
+	assert_almost_eq(step_a, step_b, 0.000001, "even: equal metres, equal haze")
+	assert_true(_h(2000.0) < _h(3500.0) and _h(3500.0) < _h(5000.0))
 
 
 func test_it_never_passes_ninety_two_percent_whatever_haze_most_says() -> void:
-	for most: float in [0.93, 0.97, 1.0]:
-		for d: float in [1000.0, 3000.0, END, 20000.0]:
-			var h: float = HazeFormulas.far_haze_amount(d, END, CURVE, most)
-			assert_le(h, HazeFormulas.FAR_HAZE_CEILING + 0.000001, "haze_most %.2f at %.0f m gave %.4f" % [most, d, h])
-	assert_almost_eq(HazeFormulas.far_haze_amount(END, END, CURVE, 0.97), 0.92, 0.0001, "the ceiling is reached at the end")
+	for most: float in [0.92, 0.97, 1.0]:
+		for d: float in [300.0, 3000.0, END, 20000.0]:
+			assert_le(_h(d, most), HazeFormulas.HAZE_CEILING + 0.000001, "haze_most %.2f at %.0f m" % [most, d])
+	assert_almost_eq(_h(END, 0.97), 0.92, 0.000001, "the ceiling is reached at the end")
 
 
-func test_it_is_the_world_curve_with_a_longer_reach() -> void:
-	# The world curve h(d) = 1 - exp(-(d / r)^curve); the far one keeps the curve and picks r so that
-	# h(END) = most. At half the end: 1 - exp(-0.5^curve x -ln(1 - most)).
-	var expected: float = 1.0 - exp(-pow(0.5, CURVE) * -log(1.0 - MOST))
-	assert_almost_eq(HazeFormulas.far_haze_amount(END * 0.5, END, CURVE, MOST), expected, 0.00001)
+func test_a_haze_end_of_zero_keeps_the_near_curve_to_haze_most() -> void:
+	assert_almost_eq(_h(3000.0, 0.97, 0.0), 0.97, 0.000001, "a fog place: no climb, no 0.92 ceiling")
+	assert_almost_eq(_h(100.0, 0.97, 0.0), 1.0 - exp(-pow(100.0 / REACH, CURVE)), 0.000001)
 
 
-func test_no_haze_most_or_no_end_gives_no_haze() -> void:
-	assert_eq(HazeFormulas.far_haze_amount(3000.0, END, CURVE, 0.0), 0.0, "haze_most 0: no haze")
-	assert_eq(HazeFormulas.far_haze_amount(3000.0, 0.0, CURVE, MOST), MOST, "an end of 0 holds every form at the most")
-	assert_eq(HazeFormulas.far_haze_amount(0.0, END, CURVE, MOST), 0.0, "at the eye: none")
+func test_a_low_haze_most_or_an_end_inside_the_knee_takes_no_climb() -> void:
+	assert_almost_eq(_h(3000.0, 0.5), 0.5, 0.000001, "haze_most under the knee: the knee is the top")
+	assert_almost_eq(_h(3000.0, MOST, 200.0), MOST, 0.000001, "an end inside the knee: min(w, top)")
+	assert_eq(_h(3000.0, 0.0), 0.0, "haze_most 0: no haze")
+	assert_eq(_h(0.0), 0.0, "at the eye: none")
 
 
 func test_the_haze_end_is_far_far_else_view_far_else_the_knob() -> void:
-	assert_eq(HazeFormulas.far_haze_end(5500.0, 1800.0, 1000.0), 5500.0, "a place with a far picture: its far_far")
-	assert_eq(HazeFormulas.far_haze_end(0.0, 1800.0, 1000.0), 1800.0, "no far picture: its view_far")
-	assert_eq(HazeFormulas.far_haze_end(0.0, 0.0, 1000.0), 1000.0, "none baked: the knob's view_far")
+	assert_eq(HazeFormulas.haze_end(5500.0, 1800.0, 1000.0), 5500.0, "a place with a far picture: its far_far")
+	assert_eq(HazeFormulas.haze_end(0.0, 1800.0, 1000.0), 1800.0, "no far picture: its view_far")
+	assert_eq(HazeFormulas.haze_end(0.0, 0.0, 1000.0), 1000.0, "none baked: the knob's view_far")
