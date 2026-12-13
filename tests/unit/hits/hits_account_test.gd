@@ -2,7 +2,9 @@
 ## part; the last `account_keep` are kept, oldest first, and read with `accounts(out)`; Hits
 ## empties them in its own `party_ready` answer; the same start of Hits' one chance stream and
 ## the same strikes give the same fight (GDD rules 12, 25; AC-39, AC-40; ADR-0018 Decisions 2, 5,
-## 9; ADR-0005 Decision 7). AC-09's reach half waits on a registry read (see the story's notes).
+## 9; ADR-0005 Decision 7). Rule 12 and AC-09: there is no roll to hit; a reach (formula 1 on
+## `MoverRegistry` cylinders, sight by one world-only ray) that touches lands, one that does not
+## never does (ADR-0010 Decisions 8 and 10).
 extends "res://tests/support/test_case.gd"
 
 const CORM: int = HitsRig.CORM
@@ -33,6 +35,15 @@ const SEED: int = 20261213
 const OTHER_SEED: int = 7
 ## The strikes of the AC-40 sequence.
 const SEQUENCE_LENGTH: int = 24
+## AC-09: how many strikes are resolved.
+const STRIKES_1000: int = 1000
+## Formula 1's example: the wolf 1.9 m from the party's middle, a gap of 1.15 m.
+const IN_REACH: float = 1.9
+## AC-09: 0.05 m beyond the reach's edge (gap 1.45 against range 1.4).
+const BEYOND_REACH: float = HitsStrikes.PARTY_BODY_RADIUS + HitsStrikes.STAND_IN_RADIUS \
+		+ HitsStrikes.REACH_RANGE + 0.05
+## The party's body height (Party movement and camera, rule 1).
+const PARTY_HEIGHT: float = 1.8
 
 var _rigs: Array[HitsRig] = []
 
@@ -288,3 +299,118 @@ func test_ac40_the_sequence_really_draws_from_the_stream() -> void:
 		if line.contains("down=true"):
 			went_down = true
 	assert_true(went_down, "the sequence puts a creature down, so harm taken is compared too")
+
+
+# ---- rule 12, AC-09: no roll to hit ----
+
+## The party's body at the origin and the wolf `distance` m away, `bearing_deg` to the right of
+## the party's facing (facing 0 looks along -Z; right is +X), its feet `rise` m up.
+func _place(rig: HitsRig, creature: BearerId, distance: float, bearing_deg: float = 0.0,
+		rise: float = 0.0) -> void:
+	rig.registry.set_body(BearerId.party(), Vector3.ZERO, HitsStrikes.PARTY_BODY_RADIUS, PARTY_HEIGHT)
+	var bearing: float = deg_to_rad(bearing_deg)
+	var feet: Vector3 = Vector3(distance * sin(bearing), rise, -distance * cos(bearing))
+	rig.registry.set_body(creature, feet, HitsStrikes.STAND_IN_RADIUS, HitsStrikes.STAND_IN_HEIGHT)
+	rig.receivers.set_health(creature, HEALTH * HEALTH)
+	rig.receivers.set_side(creature, &"hostile")
+
+
+## Corm's default reach from the party's body, facing 0 (AC preamble's default strike).
+func _reach(issuer: StrikeIssuer) -> Strike:
+	var blow: Strike = HitsStrikes.reach(issuer)
+	blow.striker = BearerId.hero(CORM)
+	blow.feet = Vector3.ZERO
+	blow.facing = 0.0
+	return blow
+
+
+## Resolves `count` reaches from a `SeededChance` at a fixed start; answers how many landed.
+func _landed_of(rig: HitsRig, count: int) -> int:
+	var issuer: RecordingStrikeIssuer = RecordingStrikeIssuer.new()
+	for at: int in count:
+		rig.hits.strike(_reach(issuer))
+	var landed: int = 0
+	for answer: StrikeAnswer in issuer.answers:
+		if answer.touched and answer.hits.size() == 1 and answer.hits[0].receiver.equals(_wolf()):
+			landed += 1
+	assert_eq(issuer.answers.size(), count, "every strike answered")
+	return landed
+
+
+func _seeded_rig() -> HitsRig:
+	var stream: SeededChance = SeededChance.new(Log.new(RecordingLogSink.new()))
+	stream.refill(SEED)
+	return _rig(HitsStrikes.tuning(), stream)
+
+
+func test_ac09_a_creature_in_reach_is_landed_on_by_1000_strikes_of_1000() -> void:
+	var rig: HitsRig = _seeded_rig()
+	_place(rig, _wolf(), IN_REACH)
+	var whiffs: Array[Strike] = []
+	rig.hits.whiffed.connect(func(blow: Strike) -> void: whiffs.append(blow))
+	assert_eq(_landed_of(rig, STRIKES_1000), STRIKES_1000, "1,000 land")
+	assert_eq(whiffs.size(), 0, "no whiff")
+	assert_eq(rig.receivers.harm_calls.size(), STRIKES_1000, "each one harmed the wolf")
+	assert_eq(rig.log_sink.fault_count(), 0, "no fault: %s" % [rig.faults()])
+
+
+func test_ac09_a_creature_005_m_beyond_reach_is_landed_on_by_none_of_1000() -> void:
+	var rig: HitsRig = _seeded_rig()
+	_place(rig, _wolf(), BEYOND_REACH)
+	var whiffs: Array[Strike] = []
+	rig.hits.whiffed.connect(func(blow: Strike) -> void: whiffs.append(blow))
+	assert_eq(_landed_of(rig, STRIKES_1000), 0, "none lands")
+	assert_eq(whiffs.size(), STRIKES_1000, "each is a whiff (rule 26)")
+	assert_eq(rig.receivers.harm_calls.size(), 0, "nothing harmed")
+	assert_eq(rig.log_sink.fault_count(), 0, "no fault: %s" % [rig.faults()])
+
+
+func test_formula_1s_example_the_wolf_30_degrees_right_is_touched_and_50_is_not() -> void:
+	var at_30: HitsRig = _rig()
+	_place(at_30, _wolf(), IN_REACH, 30.0)
+	assert_eq(_landed_of(at_30, 1), 1, "off-angle 19.4 within 35")
+	var at_50: HitsRig = _rig()
+	_place(at_50, _wolf(), IN_REACH, -50.0)
+	assert_eq(_landed_of(at_50, 1), 0, "off-angle 39.4 beyond 35, either side")
+
+
+func test_a_reach_never_touches_its_own_strikers_body() -> void:
+	var rig: HitsRig = _rig()
+	rig.first_party(HEALTH)
+	_place(rig, _wolf(), IN_REACH)
+	var issuer: RecordingStrikeIssuer = RecordingStrikeIssuer.new()
+	var blow: Strike = _reach(issuer)
+	blow.most_receivers = 2
+	rig.hits.strike(blow)
+	assert_eq(issuer.answers[0].hits.size(), 1, "the party's body is Corm's own (rule 3)")
+	assert_eq(rig.cover.asks, 0, "the party was not touched")
+
+
+func test_a_reach_takes_the_smallest_angle_first() -> void:
+	var rig: HitsRig = _rig()
+	var near_angle: BearerId = BearerId.for_creature(PUP)
+	_place(rig, _wolf(), 1.5, 25.0)
+	_place(rig, near_angle, IN_REACH, -5.0)
+	var issuer: RecordingStrikeIssuer = RecordingStrikeIssuer.new()
+	rig.hits.strike(_reach(issuer))
+	if assert_eq(issuer.answers[0].hits.size(), 1):
+		assert_true(issuer.answers[0].hits[0].receiver.equals(near_angle), "rule 13: angle before gap")
+
+
+func test_a_reach_does_not_touch_through_a_wall_nor_above_its_band() -> void:
+	var walled: HitsRig = _rig()
+	_place(walled, _wolf(), IN_REACH)
+	walled.world.add_box(AABB(Vector3(-1.0, 0.0, -1.2), Vector3(2.0, 3.0, 0.1)))
+	assert_eq(_landed_of(walled, 1), 0, "rule 11: the world blocks sight")
+	assert_eq(walled.world.rays, 1, "one sight ray for the one candidate")
+	var high: HitsRig = _rig()
+	_place(high, _wolf(), IN_REACH, 0.0, HitsStrikes.BAND_HIGH + 0.1)
+	assert_eq(_landed_of(high, 1), 0, "rule 7: above the band")
+	assert_eq(high.world.rays, 0, "no ray for a candidate that failed the band")
+
+
+func test_a_reach_leaves_out_an_untouchable_creature() -> void:
+	var rig: HitsRig = _rig()
+	_place(rig, _wolf(), IN_REACH)
+	rig.receivers.set_untouchable(_wolf())
+	assert_eq(_landed_of(rig, 1), 0, "rule 2")

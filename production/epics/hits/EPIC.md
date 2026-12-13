@@ -83,7 +83,7 @@ Stories 001 to 012 need no other play module: they run on fakes and pure rules, 
 | 007 | [Hits works out every hit of a strike first, then applies each through `HarmReceivers` in order, and answers the issuer](story-007-every-hit-worked-out-then-applied.md) | Logic | Complete | 3 | ADR-0018, ADR-0006, ADR-0010 |
 | 008 | [A blow on an open creature is telling with no draw, and a hero can never be marked open](story-008-an-open-creature-takes-a-telling-blow.md) | Logic | Complete | 3 | ADR-0018 |
 | 009 | [A blow staggers by formula 6 when its jolt meets the footing, never one that put its receiver down](story-009-a-blow-staggers-by-formula-6.md) | Logic | Complete | 3 | ADR-0018, ADR-0006 |
-| 010 | [Each hit keeps an account of every part by name, the last 32 are readable, and a fixed start gives the same fight](story-010-chance-and-the-account-of-a-blow.md) | Logic | In Progress | 3 | ADR-0018, ADR-0005 |
+| 010 | [Each hit keeps an account of every part by name, the last 32 are readable, and a fixed start gives the same fight](story-010-chance-and-the-account-of-a-blow.md) | Logic | Complete | 3 | ADR-0018, ADR-0005 |
 | 011 | [Hits reads no time but the world clock](story-011-hits-reads-only-the-world-clock.md) | Logic | Ready | 3 | ADR-0004, ADR-0013 |
 | 012 | [A shot in flight keeps the might it was loosed with, flies on if its striker goes down, and no more than 64 fly](story-012-shots-in-flight-keep-their-strike.md) | Logic | Ready | 3 | ADR-0010, ADR-0013, ADR-0004 |
 | 013 | [In a test place a reach misses above its height band, behind a wall and on an untouchable creature, and bodies never block it](story-013-reach-in-the-world-height-sight-untouchable.md) | Integration | Ready | 3 | ADR-0010, ADR-0018 |

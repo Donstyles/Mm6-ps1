@@ -302,8 +302,10 @@ func test_a_direct_strike_touching_nobody_is_answered_and_not_announced() -> voi
 func test_a_shape_not_built_yet_is_refused_and_reported() -> void:
 	var rig: HitsRig = _rig()
 	var issuer: RecordingStrikeIssuer = RecordingStrikeIssuer.new()
-	rig.hits.strike(HitsStrikes.reach(issuer))
-	assert_eq(rig.log_sink.fault_count(), 1, "reach waits for stories 010 and 013")
+	var burst: Strike = HitsStrikes.reach(issuer)
+	burst.shape = Strike.Shape.BURST
+	rig.hits.strike(burst)
+	assert_eq(rig.log_sink.fault_count(), 1, "a burst waits for story 014")
 	assert_eq(issuer.answers.size(), 0)
 
 

@@ -1,7 +1,7 @@
 # Story 010: Each hit keeps an account of every part by name, the last 32 are readable, and a fixed start gives the same fight
 
 > **Epic**: Hits, damage and defence
-> **Status**: In Progress
+> **Status**: Complete
 > **Layer**: Feature (`src/gameplay/hits/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -36,7 +36,7 @@ Rule 25: one source of chance, injectable; every hit leaves an account naming ea
 
 - [x] **GIVEN** the blow of AC-25's first case, **THEN** its account holds the label, the striker, the receiver, the quality roll, each part of the lean by name, 17 of 14 to 22, might 4, the multiplier 1, armour 2 with the leak not applied, ward 0, harm 19, taken 19, the jolt against the footing, and the push. **WHEN** 33 hits have been resolved, **THEN** 32 accounts are kept and the first is gone.
 - [x] **GIVEN** the same starting number for the source of chance and the same strikes in the same order, **WHEN** the sequence is run twice, **THEN** every hit is identical.
-- [ ] **GIVEN** a stand-in creature in reach, **WHEN** 1,000 strikes are resolved with rolls drawn from the source of chance started at a fixed number, **THEN** 1,000 land. **GIVEN** the creature 0.05 m beyond reach, **THEN** none of 1,000 lands.
+- [x] **GIVEN** a stand-in creature in reach, **WHEN** 1,000 strikes are resolved with rolls drawn from the source of chance started at a fixed number, **THEN** 1,000 land. **GIVEN** the creature 0.05 m beyond reach, **THEN** none of 1,000 lands.
 
 ---
 
@@ -71,7 +71,7 @@ Rule 25: one source of chance, injectable; every hit leaves an account naming ea
 **Story Type**: Logic
 **Required evidence**: `tests/unit/hits/hits_account_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Partly: `tests/unit/hits/hits_account_test.gd` exists and passes, 11 of 11 (AC-39, AC-40); AC-09 is not yet in it (blocked, see Completion Notes)
+**Status**: [x] Created and passing: `tests/unit/hits/hits_account_test.gd`, 18 of 18 (AC-39, AC-40, AC-09)
 
 ---
 
@@ -82,7 +82,7 @@ Rule 25: one source of chance, injectable; every hit leaves an account naming ea
 
 ---
 
-## Completion Notes (2026-12-13, In Progress: AC-09 blocked)
+## Completion Notes (2026-12-13; first pass, AC-09 then blocked)
 
 - Seen failing first (test written before any code): `line 97: one hit, one account expected 1, got 0`, `line 156: expected [0, 1, 2, 3], got []`, `line 176: account_keep 32 expected 32, got 0`, `line 188: ADR-0018 Decision 5: appends expected 2, got 1`, `line 199: expected 8, got 0`, `line 143: kept before it is announced expected [1], got [0]`, and `SCRIPT ERROR: Invalid call. Nonexistent function '_on_party_ready' in base 'RefCounted (Hits)'.` (line 208).
 - Broken on purpose after green, each caught, then restored (11 of 11): the ring read from position 0 gave `line 180: oldest first: kept 0 is hit 1` (and on); keeping after the announcement gave `line 143`; a fixed 32 in place of `account_keep` gave `line 199: expected 8, got 11`; emptying at once in `_on_party_ready` gave `line 209: a D handler only defers (ADR-0006) expected 1, got 0`; harm drawn from the engine's global generator gave `line 111: 17 expected 17, got 15` and `line 279: every hit identical ...`.
@@ -121,3 +121,14 @@ Rule 25: one source of chance, injectable; every hit leaves an account naming ea
 ## Lead rulings (2026-12-13)
 
 The registry read AC-09 needs is added by the lead to `MoverRegistry` (with an ADR-0010 note) once the world-queries builder now working in that folder is done; then this story is resumed to finish the reach gather and AC-09.
+
+## Completion Notes (2026-12-13, Complete: AC-09 after the registry read)
+
+- With the lead's `MoverRegistry.has_body`, `feet_of`, `radius_of`, `height_of` (ADR-0010 fourth amendment), AC-09's tests were written first and seen failing against the old `Hits`: `line 351: 1,000 land expected 1000, got 0`, `line 363: each is a whiff (rule 26) expected 1000, got 0`, `line 354: no fault: ["strike refused (shape_not_built) ..."]`, `line 371: off-angle 19.4 within 35 expected 1, got 0`, `line 405: one sight ray for the one candidate expected 1, got 0`; 13 of 18 passed.
+- Built in `Hits`: the reach shape. `_gather_reach` asks `bodies_near` around the striker's feet (range plus striker radius plus the larger band edge), keeps bearer order, leaves out the striker's own body (a hero's is the party's, rule 3) and a creature that is untouchable or cannot be harmed (rule 2), then applies formula 1 through `HitsRules.reach_gap`, `reach_off_angle`, `bands_overlap`, `reach_touches` (facing 0 along -Z, turning left, as ADR-0010's `WalkerState.facing`), casts one `WorldQuery.ray` at `MASK_WORLD` from the middle of the band to the body's middle only for a candidate that passed distance, angle and height (ADR-0010 Decision 10), and takes the first `most_receivers` by `order_reach`. No roll to hit (rule 12). A reach that touched nobody is announced `whiffed` and answered `touched = false` (story 007's path). The scratch arrays are members, reused. A burst or a shot is still refused with `shape_not_built`; `hits_apply_test`'s refusal test now uses a burst.
+- Proven: AC-09 with `SeededChance` at a fixed seed: 1,000 of 1,000 land on a stand-in 1.9 m ahead (no whiff, 1,000 harm calls); 0.05 m beyond reach, none of 1,000 lands (1,000 whiffs, no harm). Also formula 1's example (30 degrees right touched, 50 not), the striker's own body never touched, smallest angle first, a wall blocking sight with one ray, a body above the band with no ray, an untouchable creature left out.
+- Broken on purpose, each caught, then restored (18 of 18): a 5 per cent roll to hit gave `line 351: 1,000 land expected 1000, got 937`; the gap without the receiver's radius gave `line 397: rule 13: angle before gap` and others; facing along +Z gave `line 396`, `line 405`; the striker's own body kept gave `line 385: ... expected 1, got 2`, `line 386: the party was not touched expected 0, got 1`; sight ignored gave `line 404: rule 11: the world blocks sight expected 0, got 1`; untouchable kept gave `line 416: rule 2 expected 0, got 1`.
+- Story 013 still owns reach in a test place (height, sight and untouchable through the real world) and story 014 sides; this gather does not check sides yet (as the direct strike, story 007's ruling).
+- Lead ruling needed: (1) the sight ray starts at the striker's feet position raised to the middle of the band (rule 11: "at the striker's body, at the middle of the height band"), not at the body's edge. (2) The party's body is a reach candidate for a creature's strike without asking `can_be_harmed` on the party (the heroes are asked when rule 14 picks them, as for a direct strike); with no hero Standing it is touched by no hit, so the strike is a whiff.
+
+Lead (2026-12-13, after AC-09): (1) rule 11's "starts at the striker's body, at the middle of the height band" is read as the body's axis at mid height: accepted. (2) A reach touches the party's body and asks each hero only when one is picked; no hero standing is a whiff: accepted.

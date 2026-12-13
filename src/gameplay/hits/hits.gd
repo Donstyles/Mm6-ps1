@@ -5,11 +5,12 @@
 ## 1: no other system subtracts health), announces `strike_resolved` once, and answers the issuer
 ## once through `StrikeIssuer.answered` (ADR-0010 Decision 11).
 ##
-## Built so far (hits stories 002, 007, 008, 009, 010): refusals, the direct shape (rule 10), rule 14's
+## Built so far (hits stories 002, 007, 008, 009, 010): refusals, the direct and reach shapes (rules
+## 7, 10, 11, 12, 13; formula 1 on `MoverRegistry` cylinders, one world-only sight ray), rule 14's
 ## `one` and `all` on the party, quality with open (rules 15, 16), harm (formula 5), stagger
-## (formula 6, rule 21), the last `account_keep` accounts (rule 25). The reach, burst and shot
-## shapes, sides, the stagger rest and the rest of the world clock, pushes and the touched-for-0
-## rule arrive with their own stories; until then a reach, burst or shot is refused with one fault,
+## (formula 6, rule 21), the last `account_keep` accounts (rule 25). The burst and shot shapes,
+## sides, the stagger rest and the rest of the world clock, pushes and the touched-for-0 rule
+## arrive with their own stories; until then a burst or shot is refused with one fault,
 ## `shape_not_built`.
 class_name Hits
 extends StrikeSink
@@ -30,7 +31,7 @@ const FAULT_ACTORS_NOT_BOUND: StringName = &"actors_not_bound"
 const FAULT_BIND_ACTORS: StringName = &"bind_actors_refused"
 ## Rule 16: a system marked a hero open; the mark is ignored.
 const FAULT_HERO_MARKED_OPEN: StringName = &"hero_marked_open"
-## A shape whose story is not built yet (reach 010/013, burst 014, shot 012/015).
+## A shape whose story is not built yet (burst 014, shot 012/015).
 const FAULT_SHAPE_NOT_BUILT: StringName = &"shape_not_built"
 ## Rule 24's stat names Hits reads from Heroes and party's catalogue.
 const STAT_MIGHT: StringName = &"might"
@@ -75,6 +76,12 @@ var _standing: Array[int] = []
 var _covering: Array[int] = []
 var _struck: Array[int] = []
 var _taken: HarmTaken = HarmTaken.new()
+# Reused by a reach's gather (formula 1): the bodies near, the candidates that pass and their keys.
+var _near: Array[BearerId] = []
+var _reach_ids: Array[BearerId] = []
+var _reach_angles: PackedFloat32Array = PackedFloat32Array()
+var _reach_gaps: PackedFloat32Array = PackedFloat32Array()
+var _sight: RayHit = RayHit.new()
 
 
 ## ADR-0018's constructor (Key Interfaces): the sealed kinds and knobs from `DataCatalog`,
@@ -139,7 +146,7 @@ func strike(blow: Strike) -> void:
 	if fault != &"":
 		_refuse(blow, fault)
 		return
-	if blow.shape != Strike.Shape.DIRECT:
+	if blow.shape != Strike.Shape.DIRECT and blow.shape != Strike.Shape.REACH:
 		_refuse(blow, FAULT_SHAPE_NOT_BUILT)
 		return
 	_striking = true
@@ -169,7 +176,10 @@ func is_harm_kind(kind_id: StringName) -> bool:
 
 # Rule 20: gather, check the actors, work out every hit, apply in order, announce, answer.
 func _resolve(blow: Strike) -> void:
-	_gather_direct(blow, _touched)
+	if blow.shape == Strike.Shape.REACH:
+		_gather_reach(blow, _touched)
+	else:
+		_gather_direct(blow, _touched)
 	if not _actors_bound and _needs_actors(blow, _touched):
 		_refuse(blow, FAULT_ACTORS_NOT_BOUND)
 		return
@@ -201,6 +211,63 @@ func _gather_direct(blow: Strike, out: Array[BearerId]) -> void:
 			if _receivers.is_untouchable(named) or not _receivers.can_be_harmed(named):
 				continue
 		out.append(named)
+
+
+# Rules 7, 11, 12 and 13 (formula 1; ADR-0010 Decisions 8 and 10): the receivers a reach touches,
+# nearest first, at most `most_receivers`. Candidates are the registry's bodies near the striker's
+# feet in bearer order, leaving out the striker's own body (rule 3: a hero's is the party's) and a
+# creature that is untouchable or cannot be harmed now (rule 2). Each must pass distance, angle and
+# height, then one world-only ray from the middle of the band to the body's middle (bodies never
+# block it). There is no roll to hit (rule 12). Sides are story 014's.
+func _gather_reach(blow: Strike, out: Array[BearerId]) -> void:
+	out.clear()
+	_reach_ids.clear()
+	_reach_angles.clear()
+	_reach_gaps.clear()
+	var own: BearerId = _own_body(blow.striker)
+	var reach: float = blow.striker_radius + blow.reach_range \
+			+ maxf(absf(blow.band_low), absf(blow.band_high))
+	_registry.bodies_near(blow.feet, reach, _near)
+	var forward: Vector2 = Vector2(-sin(blow.facing), -cos(blow.facing))
+	var eye: Vector3 = blow.feet + Vector3.UP * (blow.band_low + blow.band_high) * 0.5
+	for id: BearerId in _near:
+		if own != null and id.equals(own):
+			continue
+		if id.kind != BearerId.Kind.PARTY:
+			if _receivers.is_untouchable(id) or not _receivers.can_be_harmed(id):
+				continue
+		var feet: Vector3 = _registry.feet_of(id)
+		var radius: float = _registry.radius_of(id)
+		var height: float = _registry.height_of(id)
+		var flat: Vector2 = Vector2(feet.x - blow.feet.x, feet.z - blow.feet.z)
+		var flat_distance: float = flat.length()
+		var bearing_deg: float = 0.0
+		if flat_distance > 0.0:
+			bearing_deg = rad_to_deg(absf(forward.angle_to(flat)))
+		var gap: float = HitsRules.reach_gap(flat_distance, blow.striker_radius, radius)
+		var off_angle: float = HitsRules.reach_off_angle(flat_distance, bearing_deg, radius)
+		var low: float = feet.y - blow.feet.y
+		var band_ok: bool = HitsRules.bands_overlap(low, low + height, blow.band_low, blow.band_high)
+		if not HitsRules.reach_touches(gap, off_angle, blow.reach_range, blow.half_angle_deg, band_ok, true):
+			continue
+		var sight_clear: bool = not _world.ray(eye, feet + Vector3.UP * height * 0.5,
+				WorldQuery.MASK_WORLD, _sight)
+		if not sight_clear:
+			continue
+		_reach_ids.append(id)
+		_reach_angles.append(off_angle)
+		_reach_gaps.append(gap)
+	HitsRules.order_reach(_reach_ids, _reach_angles, _reach_gaps, blow.most_receivers, out)
+
+
+# Rule 3 and rule 4: the body a striker strikes from, which its strike never touches. A hero
+# strikes from the party's body; null for the world.
+static func _own_body(striker: BearerId) -> BearerId:
+	if striker == null:
+		return null
+	if striker.kind == BearerId.Kind.HERO:
+		return BearerId.party()
+	return striker
 
 
 # ADR-0018 Decision 6: cover for a blow on `one` on the party, open for a creature's quality
