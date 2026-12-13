@@ -1,7 +1,7 @@
 # Story 015: Every shipped options file passes the row spec and the slug rule, and each from_options reads only ids that exist
 
 > **Epic**: Settings and the options file
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 28)
 > **Type**: Integration
 > **Estimate**: S
@@ -70,7 +70,7 @@ Each owner adds its options as a file and spells its ids only in its `from_optio
 **Story Type**: Integration
 **Required evidence**: `tests/integration/settings/settings_shipped_options_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: see Completion Notes
 
 ---
 
@@ -78,3 +78,11 @@ Each owner adds its options as a file and spells its ids only in its `from_optio
 
 - Depends on: `production/epics/settings-and-options/story-001-option-rows-are-checked.md`, `production/epics/input/story-006-saved-binding-rows-are-applied.md` (`InputOptions.from_options`)
 - Unlocks: None
+
+---
+
+## Completion Notes (2026-12-13)
+
+- Built: `tests/support/fakes/recording_options_view.gd`, `tests/integration/settings/settings_shipped_options_test.gd` (4 tests); scans `src/` for `static func from_options` (finds InputOptions, SoundOptions). New row file `assets/data/flow/flow_options.json` (`flow.pause_on_focus_loss`, flag, default on) declared in `FlowSchema` (`extra_rows_file`, required); `src/flow/schema.md` regenerated; `FlowFactory.files()` and `flow_schema_test.gd` `_load` carry the new file.
+- Seen failing first: `BROKEN settings_shipped_options_test.gd: the suite does not load` (RecordingOptionsView undefined); after the class existed, the row test failed until the row shipped is NOT recorded (row file was written in the same step).
+- Owed (boot 014 ruling 1): the row ships. The handout's flow slot being filled needs one line in `src/app/boot_stages.gd` stage 10 (not mine to edit; my edit was refused): pass `services.game_flow.set_pause_on_focus_loss` as `flow_set` instead of the fifth `Callable()` (the one after `services.sound.set_options, Callable(),`). `app_stage_ten_test.gd` has two tests waiting on it (seen failing: `expected [hud, feedback, movement], got [hud, feedback, flow, movement]`).

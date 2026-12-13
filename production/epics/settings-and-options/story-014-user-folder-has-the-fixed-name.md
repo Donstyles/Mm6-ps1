@@ -1,7 +1,7 @@
 # Story 014: The game's user folder has the fixed custom name folded_kingdom
 
 > **Epic**: Settings and the options file
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: Foundation (system 28; `project.godot`)
 > **Type**: Config/Data
 > **Estimate**: S
@@ -69,7 +69,7 @@ The options and save files must not move when the game's display name changes. A
 **Story Type**: Config/Data
 **Required evidence**: smoke check pass (`production/qa/smoke-*.md`); `tests/integration/settings/settings_user_folder_test.gd` passing; the Windows and macOS record in `production/qa/evidence/settings-user-folder-evidence.md`.
 
-**Status**: [ ] Not yet created
+**Status**: see Completion Notes
 
 ---
 
@@ -77,3 +77,12 @@ The options and save files must not move when the game's display name changes. A
 
 - Depends on: `production/epics/settings-and-options/story-013-user-settings-disk-reads-on-the-engine.md`
 - Unlocks: None
+
+---
+
+## Completion Notes (2026-12-13)
+
+- Built: `project.godot` `config/use_custom_user_dir=true`, `config/custom_user_dir_name="folded_kingdom"`; `tests/integration/settings/settings_user_folder_test.gd` (2 tests, pass).
+- Seen failing first: `FAIL settings_user_folder_test.gd::test_the_user_folder_is_the_throwaway_root_plus_folded_kingdom: expected "/tmp/tmp.taZTdtP588/folded_kingdom", got "/tmp/tmp.taZTdtP588/godot/app_userdata/The Folded Kingdom"`.
+- Open: the Windows and macOS folder record in `production/qa/evidence/settings-user-folder-evidence.md` (by hand, real machines); the smoke check file `production/qa/smoke-*.md` for this story is not written.
+- Note: the keys in `project.godot` are `config/use_custom_user_dir` and `config/custom_user_dir_name` (the story text omits the `config/` prefix inside `[application]`).

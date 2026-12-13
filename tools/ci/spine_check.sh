@@ -36,6 +36,9 @@ mapfile -t not_app < <(gd_except app)
 mapfile -t not_settings_home < <(gd_except settings app)
 mapfile -t not_view_homes < <(gd_except render ui/hud app gameplay/movement)
 
+mapfile -t not_settings_dir < <(gd_except settings)
+mapfile -t persistence_files < <(find "$root/src/persistence" -name '*.gd' 2>/dev/null | sort)
+mapfile -t settings_files < <(find "$root/src/settings" -name '*.gd' 2>/dev/null | sort)
 mapfile -t not_persistence < <(gd_except persistence)
 # Record files declare `var _sealed`; only they may write it (ADR-0007 Decision 7).
 mapfile -t not_record_files < <(gd_except | xargs -r grep -L -E '^\s*var\s+_sealed\b' 2>/dev/null)
@@ -92,5 +95,14 @@ check "JSON.to_native outside persistence" '\bJSON\.to_native\(' "${not_persiste
 check "engine translation" '((^|[^A-Za-z0-9_])tr\(|\bTranslationServer\b)' "${all[@]}"
 check "json loaded as a resource" '\b(pre)?load\(\s*"[^"]*\.json"' "${all[@]}"
 check "_sealed outside a record file" '\b_sealed\b' "${not_record_files[@]}"
+
+# Settings rules (ADR-0015 Guidelines 1 and 5 and the Alternatives). Only src/settings/ touches the
+# two option files; no code asks for an absolute user path; Persistence and Settings never name each
+# other's classes; the engine's config and copy helpers are not used.
+check "option files outside settings" 'user://(settings|bindings)\.' "${not_settings_dir[@]}"
+check "absolute user path" '(OS\.get_user_data_dir\(|\bglobalize_path\()' "${all[@]}"
+check "ConfigFile or file copy" '(\bConfigFile\b|\bsave_custom\(|DirAccess\.copy)' "${all[@]}"
+check "persistence names Settings" '(\bSettings\b|\bOptionsView\b|user://(settings|bindings)\.)' "${persistence_files[@]}"
+check "settings names persistence" '(\bWorldState\b|\bSaveFile\b)' "${settings_files[@]}"
 
 exit "$bad"

@@ -68,10 +68,10 @@ Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) 
 | 011 | [Window mode and vsync reach the engine through DisplayHost once at Boot and once per change](story-011-engine-options-through-display-host.md) | Logic | In Progress | ADR-0015 |
 | 012 | [The OptionsHandout hands every owner its options once at the end of Boot, and each change only to its owner](story-012-options-handout-hands-each-owner.md) | Logic | Ready | ADR-0015, ADR-0005 |
 | 013 | [UserSettingsDisk reads a file, reports a missing one and a missing folder on the real engine](story-013-user-settings-disk-reads-on-the-engine.md) | Integration | Complete | ADR-0015 |
-| 014 | [The game's user folder has the fixed custom name folded_kingdom](story-014-user-folder-has-the-fixed-name.md) | Config/Data | Ready | ADR-0015 |
-| 015 | [Every shipped options file passes the row spec and the slug rule, and each from_options reads only ids that exist](story-015-shipped-options-files-pass.md) | Integration | Ready | ADR-0015 |
-| 016 | [When stored options or bindings could not be read, one Notice says so over the first base mode](story-016-unreadable-files-notice.md) | UI | Ready | ADR-0015, ADR-0007, ADR-0006, ADR-0011 |
-| 017 | [The ban check finds every planted settings breach and passes a clean tree](story-017-settings-ban-checks.md) | Integration | Ready | ADR-0015 |
+| 014 | [The game's user folder has the fixed custom name folded_kingdom](story-014-user-folder-has-the-fixed-name.md) | Config/Data | In Progress | ADR-0015 |
+| 015 | [Every shipped options file passes the row spec and the slug rule, and each from_options reads only ids that exist](story-015-shipped-options-files-pass.md) | Integration | Complete | ADR-0015 |
+| 016 | [When stored options or bindings could not be read, one Notice says so over the first base mode](story-016-unreadable-files-notice.md) | UI | In Progress | ADR-0015, ADR-0007, ADR-0006, ADR-0011 |
+| 017 | [The ban check finds every planted settings breach and passes a clean tree](story-017-settings-ban-checks.md) | Integration | Complete | ADR-0015 |
 
 Build order: 001 to 005, then input stories 001 to 006, then 009, 011 and 013 before boot story 010; the rest after. Choices made under the owner's standing leave ("You decide. Strong foundation.") by `/create-stories` on 2026-12-13:
 

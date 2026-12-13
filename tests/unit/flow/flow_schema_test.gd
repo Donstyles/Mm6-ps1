@@ -7,8 +7,12 @@ const MODES_PATH: String = "res://assets/data/flow/flow_modes.json"
 
 
 func _load(files: Dictionary) -> DataHarness:
-	var schemas: Array[Schema] = [FlowSchema.new()]
-	return DataHarness.run(files, schemas)
+	var schemas: Array[Schema] = [SettingsSchema.new(), FlowSchema.new()]
+	var with_settings: Dictionary = files.duplicate()
+	with_settings["res://assets/data/settings/settings_options.json"] = DataHarness.rows_text([])
+	with_settings["res://assets/data/settings/settings_knobs.json"] = DataHarness.knobs_text(
+			{"write_delay": 0.5, "retry_delay": 5.0})
+	return DataHarness.run(with_settings, schemas)
 
 
 func test_the_factory_files_load_clean_into_sealed_records() -> void:

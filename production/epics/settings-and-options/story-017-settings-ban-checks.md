@@ -1,7 +1,7 @@
 # Story 017: The ban check finds every planted settings breach and passes a clean tree
 
 > **Epic**: Settings and the options file
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 28)
 > **Type**: Integration
 > **Estimate**: S
@@ -71,7 +71,7 @@
 **Story Type**: Integration
 **Required evidence**: `tests/integration/spine/spine_check_settings_test.gd`, must exist and pass; watched failing on the planted tree.
 
-**Status**: [ ] Not yet created
+**Status**: see Completion Notes
 
 ---
 
@@ -79,3 +79,11 @@
 
 - Depends on: `production/epics/boot-and-composition-root/story-007-ban-check-finds-planted-lines.md` (built)
 - Unlocks: None
+
+---
+
+## Completion Notes (2026-12-13)
+
+- Built: five labelled checks in `tools/ci/spine_check.sh` (option files outside settings, absolute user path, ConfigFile or file copy, persistence names Settings, settings names persistence); fixture `tests/fixtures/spine/settings_planted/`; `tests/integration/spine/spine_check_settings_test.gd` (4 tests).
+- Seen failing first: `planted line S01 not reported` ... `S06`, `S08 not reported`, exit code asserted 1 held, plus the five label tests failing; S07 was already caught by the existing Settings-names check.
+- Real tree exits 0.

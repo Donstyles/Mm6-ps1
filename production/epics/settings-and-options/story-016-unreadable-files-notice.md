@@ -1,7 +1,7 @@
 # Story 016: When stored options or bindings could not be read, one Notice says so over the first base mode
 
 > **Epic**: Settings and the options file
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: Foundation (App's `settings_notice.gd`, `src/app/`)
 > **Type**: UI
 > **Estimate**: M
@@ -72,7 +72,7 @@ Input AC-36: when neither the stored bindings file nor an older copy can be read
 **Story Type**: UI
 **Required evidence**: a retained screenshot of the Notice over Title in `production/qa/evidence/`; the stepped test `tests/integration/settings/settings_notice_test.gd` passing.
 
-**Status**: [ ] Not yet created
+**Status**: see Completion Notes
 
 ---
 
@@ -80,3 +80,18 @@ Input AC-36: when neither the stored bindings file nor an older copy can be read
 
 - Depends on: `production/epics/settings-and-options/story-006-damaged-file-falls-back.md`; `production/epics/boot-and-composition-root/story-014-stage-10-sound-and-kit-show-the-title.md`; across epics, `ModeRequests.top_changed` (frame-loop-and-modes), the `Deferrer` (events-and-wiring) and `Notices.post` (interface-kit, no stories yet)
 - Unlocks: None
+
+---
+
+## Completion Notes (2026-12-13)
+
+- Built: `src/app/settings_notice.gd` (`SettingsNotice`: told flags, `_posted`, one deferred `_post_report`, never over boot/loading/exploring or an overlay, post through an injected Callable), two keys in `assets/text/en/ui.json`, `tests/integration/settings/settings_notice_test.gd` (5 tests, pass).
+- Seen failing first: `BROKEN settings_notice_test.gd: the suite does not load` (SettingsNotice undefined).
+- Open: (1) `Notices.post` does not exist (interface kit), so `post` is a seam; (2) no `wire_settings_notice` in `wiring.gd`, no stage 11 line, and Boot drops `load_files()`'s `SettingsRead` (`boot_stages.gd` stage 4), so the notice is never built in the game; the wiring catalogue's NOT_YET_WIRED row stays; (3) the windowed screenshot over Title `production/qa/evidence/settings-unreadable-bindings-notice.png` (no Title screen yet).
+
+### Lead rulings (2026-12-13)
+
+- **Flow slot builder:** the one line in Boot stage 10 (`services.game_flow.set_pause_on_focus_loss` as the handout's flow slot) is held for the owner's yes; the builder's edit to `src/app/boot_stages.gd` was refused by the session's permission check. The matching `app_stage_ten_test.gd` expectations are kept aside, not committed, until then.
+- **Flow files edited for the new row** (`flow_schema.gd`, `schema.md`, `flow_factory.gd`, `flow_schema_test.gd`): accepted; the row needs them.
+- **Story 016 wiring:** waits for `Notices` (its own epic). Then `Notices.post(words)` replaces the injected Callable, Boot stage 4 keeps the `SettingsRead`, and stage 11 gains `wire_settings_notice`.
+- **Story 014:** the `config/` prefix is right; the story text is the slip. The Windows and macOS folder record needs real machines and stays open.

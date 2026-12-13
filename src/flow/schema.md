@@ -37,3 +37,11 @@ Written by `tools/data/write_schema_docs.gd` from `flow_schema.gd`. Do not edit 
 | priority | whole | 0 to 1000 rank | Used only when two modes are asked for in one frame (rule 9). |  |  | default for the kind |
 | choices | list_of, optional (default []) | 0 to 8 items | The choices ModeChoices accepts, for modes Game flow owns. |  |  | default for the kind |
 
+## flow_options
+
+| File id | Shape | Required | Version |
+| --- | --- | --- | --- |
+| flow_options | extra rows | yes | 1 |
+
+Rows join the table `settings_options`, under that table's checks.
+

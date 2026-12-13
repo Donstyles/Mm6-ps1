@@ -1,5 +1,6 @@
 ## Game flow's data: the knobs file `flow_tuning` and the mode table `flow_modes` (GDD Tuning
-## Knobs and rule 11; ADR-0007 Decision 2). Both are required.
+## Knobs and rule 11; ADR-0007 Decision 2) and `flow_options`, the player option `pause_on_focus_loss`
+## (rows into `settings_options`). All three are required.
 class_name FlowSchema
 extends Schema
 
@@ -9,7 +10,7 @@ const _LEVELS: Array[StringName] = [&"running", &"staged", &"stopped"]
 const _NO_ACTION_CONTEXT: StringName = &"blocked"
 
 
-## Declares `assets/data/flow/flow_tuning.json` and `flow_modes.json`.
+## Declares `assets/data/flow/flow_tuning.json`, `flow_modes.json` and `flow_options.json`.
 func _init() -> void:
 	super(&"flow")
 	# A knob outside its safe range is held to the nearest limit and reported (CLAMP); a wrong
@@ -56,6 +57,7 @@ func _init() -> void:
 		.means("The choices ModeChoices accepts, for modes Game flow owns.")
 	rows.check_row(_check_row)
 	table_file(&"flow_modes", 1, true, rows, ModeRow.from_row)
+	extra_rows_file(&"flow_options", 1, true, &"settings_options")
 	check_across(_check_contexts)
 
 

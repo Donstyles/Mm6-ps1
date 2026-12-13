@@ -38,6 +38,14 @@
 		"ui.kit_sheet.reason": {
 			"words": "The north road is shut until the thaw.",
 			"note": "Kit sheet, development text only (interface kit story 007)."
+		},
+		"ui.settings.unreadable_options": {
+			"words": "Your saved options could not be read, so the standard options are in use.",
+			"note": "Settings story 016: shown once over the first base mode when no options file or older copy could be read."
+		},
+		"ui.settings.unreadable_bindings": {
+			"words": "Your saved key and button choices could not be read, so the standard ones are in use.",
+			"note": "Settings story 016, Input AC-36: shown once over the first base mode when no bindings file or older copy could be read."
 		}
 	}
 }

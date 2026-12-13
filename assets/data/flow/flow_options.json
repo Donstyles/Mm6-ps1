@@ -1,0 +1,6 @@
+{
+	"schema": 1,
+	"rows": [
+		{"id": "flow.pause_on_focus_loss", "kind": "flag", "default_flag": true}
+	]
+}

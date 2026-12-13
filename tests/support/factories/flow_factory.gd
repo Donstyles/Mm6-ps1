@@ -149,7 +149,13 @@ static func modes_json(rows_in: Array) -> String:
 	return JSON.stringify({"schema": 1, "rows": rows_in})
 
 
-## Returns `path -> text` for both flow files: the GDD's knobs and the rows of `ids`
+## Returns the JSON text of `flow_options`: the one shipped row, `flow.pause_on_focus_loss`.
+static func options_json() -> String:
+	return JSON.stringify({"schema": 1, "rows": [
+			{"id": "flow.pause_on_focus_loss", "kind": "flag", "default_flag": true}]})
+
+
+## Returns `path -> text` for the three flow files: the GDD's knobs and the rows of `ids`
 ## (default: the combat room's six).
 static func files(ids: Array[StringName] = [], overrides: Dictionary = {}) -> Dictionary:
 	var use: Array[StringName] = ids
@@ -161,4 +167,5 @@ static func files(ids: Array[StringName] = [], overrides: Dictionary = {}) -> Di
 	return {
 		DataFixtures.path_of(&"flow", &"flow_tuning"): tuning_json(overrides),
 		DataFixtures.path_of(&"flow", &"flow_modes"): modes_json(listed),
+		DataFixtures.path_of(&"flow", &"flow_options"): options_json(),
 	}
