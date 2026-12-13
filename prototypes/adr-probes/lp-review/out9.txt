@@ -1,0 +1,19 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+abstract-base signal reaches listener: 1
+phases [&"f0_modes", &"f2_input"]
+sub.world_3d null? true find_world_3d null? true
+tween x after custom_step 0.5 while paused: 0.0
+duplicate bus name became: Cap 2
+ERROR: Playback can only happen when a node is inside the scene tree
+   at: play_basic (scene/audio/audio_stream_player_internal.cpp:145)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://p9.gd:19)
+ERROR: Player is inactive. Call play() before requesting get_stream_playback().
+   at: get_stream_playback (scene/audio/audio_stream_player_internal.cpp:336)
+   GDScript backtrace (most recent call first):
+       [0] _initialize (res://p9.gd:20)
+SCRIPT ERROR: Cannot call method 'push_frame' on a null value.
+          at: _initialize (res://p9.gd:21)
+          GDScript backtrace (most recent call first):
+              [0] _initialize (res://p9.gd:21)

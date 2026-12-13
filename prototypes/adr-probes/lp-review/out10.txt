@@ -1,0 +1,9 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+sub.world_3d null? true find_world_3d null? false same as root's? true
+paused tween custom_step 0.5 -> x=5.0 returned true
+after 2 more frames, still x=5.0
+after 30 frames, fixed-fps: capture frames = 0
+frames appeared after wall ms: 32 capture frames = 512
+WARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
