@@ -139,13 +139,15 @@ and constructed, or global state reached some other way; code review covers thos
 | `RefCounted` module or service | `_init(...)`, typed. Stored once in `_`-prefixed `var`s, never reassigned. `GameFlow` too (ADR-0004's fix pass took this ask; ADR-0004 is Proposed) |
 | `Node` (FrameLoop, InputReader, World structure, RenderBridge, Sound, the kit, HUD, Combat presentation) | `setup(...)`, typed, called by its creator **before** `add_child`. A `Node` never has `_init` parameters (P2: a scene cannot pass them and drops the script) |
 | A scene's root | `instantiate()`, `setup(...)`, `add_child` (P2) |
-| A node nested in a scene | **Default: it takes no service.** It is display only; its scene's root pushes values to it (a text, a size, a picture) from the root's own step or handlers. **Where it needs what the root was handed** (a kit piece needing the units, `Text` and the focus owner; ADR-0011 says which): the root's `setup` calls the descendant's `setup` before `add_child`, passing on only what the root was given. It finds the descendant by a relative path or a `%UniqueName` of its own scene (P2b). The root of an instanced sub-scene is set up by the enclosing root like any descendant, and its own `setup` then sets up its own descendants; a root never reaches past a sub-scene's root (P2b: `%` names stop there, `find_children` does not, so it is not used for this) |
+| A Node base class whose subclasses have their own `setup(...)` | Its setter is `setup_<base>` (the kit's: `setup_piece(parts)`); GDScript refuses an override with other parameters (ADR-0011's probe). It is a `setup` in every rule: called by the root's `setup` before `add_child`, with the `_set_up` guard |
+| A node nested in a scene | **Default: it takes no service.** It is display only; its scene's root pushes values to it (a text, a size, a picture) from the root's own step or handlers. **Where it needs what the root was handed** (a kit piece needing the units, `Text` and the focus owner; ADR-0011 says which): the root's `setup` calls the descendant's `setup` (or `setup_<base>`) before `add_child`, passing on only what the root was given. It finds the descendant by a relative path or a `%UniqueName` of its own scene (P2b). The root of an instanced sub-scene is set up by the enclosing root like any descendant, and its own `setup` then sets up its own descendants; a root never reaches past a sub-scene's root (P2b: `%` names stop there, `find_children` does not, so it is not used for this) |
 | `App` | `setup(prefilled: Services)` is optional (Decision 10) |
 | Pure arithmetic | `static func`, data as arguments |
 | Two modules that call each other | Each built with what it can take, then joined once by `bind_*(narrow_base)` from App |
 
 Rules:
 - **`setup` stores references and calls `setup` on its own descendants; nothing else of theirs.**
+  In every rule and check, `setup` includes `setup_<base>`.
   It does not touch the tree or `@onready` members. Every `Node` that takes `setup` keeps a
   `_set_up` flag, and its `_ready` logs a fault and wires nothing if it is false. P2b: children get
   `_ready` before their parent, each seeing its `setup` done.
@@ -183,6 +185,7 @@ What a test fakes is held, everywhere, as a narrow `@abstract` base:
 | `LoadingTask` | each task | `ScriptedLoadingTask` | ADR-0004 |
 | `ModeRequests`, `ModeChoices` | Game flow | `RecordingModeRequests` | ADR-0004 |
 | `DataSource` | `ResDataSource` | `MemoryDataSource` | ADR-0007 |
+| `WindowSize`, `KitLayers` | App's adapter over the root window; the kit (adapter) | `FixedWindowSize`; a recording layers view | ADR-0011 |
 | `PlaceTasks` | World structure (adapter, ADR-0008) | `RecordingPlaceTasks` | here |
 | World structure's file source (a `Services` field ADR-0008 adds) | its threaded loader | its synchronous loader | ADR-0008 |
 | `ChanceSource` | `SeededChance` | `FixedChance` | here |
@@ -662,8 +665,8 @@ ADR-0007's. Every other name is the architecture document's or this record's; AD
    rewritten. What it cannot see (a script in a variable constructed, other global state) is
    review's.
 2. A `RefCounted` module must take every dependency in `_init`. A `Node` must take them in
-   `setup`, called before `add_child`; `setup` must only store references and call `setup` on the
-   node's own descendants (by relative path or `%UniqueName`, never past a sub-scene's root).
+   `setup` (a base class's setter: `setup_<base>`, treated as `setup` everywhere), called before
+   `add_child`; `setup` must only store references and call `setup` on the node's own descendants (by relative path or `%UniqueName`, never past a sub-scene's root).
 3. A `Node` must never declare `_init` with parameters. A nested node takes no service unless its
    scene's root hands it on in `setup`. Every `Node` with `setup` must check `_set_up` in `_ready`
    and log a fault if false.
