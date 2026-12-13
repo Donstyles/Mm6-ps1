@@ -309,7 +309,7 @@ func _answer(sound_name: StringName, request: SoundRequest) -> SoundHandle:
 	if def.placement == SoundKinds.Placement.PLACED and not request.has_position:
 		_log.fault(_TAG, "%s is Placed and was asked for with no position" % sound_name)
 		return SoundHandle.new(SoundHandle.State.REFUSED, &"bad_request")
-	if _clock_held(def.clock):
+	if _clock_held(_clock_for(def, request.performer)):
 		_log.fault(_TAG, "%s asked for while its clock is stopped; refused (rule 7)" % sound_name)
 		return SoundHandle.new(SoundHandle.State.REFUSED, &"clock_stopped")
 	var same_loop: SoundHandle = _loop_of(def, request.source_key)
@@ -346,6 +346,7 @@ func _answer(sound_name: StringName, request: SoundRequest) -> SoundHandle:
 	handle._pitch = pitch
 	handle._take_db = _spread(def.level_spread) if def.level_spread > 0.0 else 0.0
 	handle._source_key = request.source_key
+	handle._performer = request.performer
 	handle._slot = request.slot
 	handle._position = request.position
 	handle._loudness = _loudness(handle)
@@ -599,9 +600,20 @@ func _end_now(handle: SoundHandle) -> void:
 	_forget_loop(handle)
 
 
-## The clock `handle` plays on now: its definition's (rule 6).
+## The clock `handle` plays on now, decided each frame (rule 6; ADR-0012 Decision 6 and its
+## 2026-12-13 note): its definition's, except that a world-clock voice asked as a `performer` is on
+## the stage clock while the level in force is not Running.
 func _clock_of(handle: SoundHandle) -> SoundKinds.Clock:
-	return handle._def.clock
+	return _clock_for(handle._def, handle._performer)
+
+
+## `_clock_of`'s rule for a definition and a request's `performer`, also used by `_answer`'s rule 7
+## check before the handle is made. `performer` has no effect on interface or stage definitions.
+func _clock_for(def: SoundDef, performer: bool) -> SoundKinds.Clock:
+	if performer and def.clock == SoundKinds.Clock.WORLD \
+			and _clocks.level_in_force() != ClockView.Level.RUNNING:
+		return SoundKinds.Clock.STAGE
+	return def.clock
 
 
 ## Moves a Placed sound's source; ignored for other placements.
@@ -696,7 +708,7 @@ func _advance(handle: SoundHandle, step: float) -> void:
 				return
 			handle._loudness = _loudness(handle)
 			_step_blocked(handle, step)
-		var held: bool = _clock_held(handle._def.clock)
+		var held: bool = _clock_held(_clock_of(handle))
 		var hold_step: float = step / maxf(_knobs.hold_fade, END_SLACK_S)
 		if held:
 			handle._state = SoundHandle.State.HELD
@@ -1035,7 +1047,7 @@ func _recheck(step: float) -> void:
 
 func _can_wake(handle: SoundHandle) -> bool:
 	_sleeping_checks += 1
-	if _beyond_far(handle) or _free_count == 0 or _group_gain[handle._def.group] == 0.0 or _clock_held(handle._def.clock):
+	if _beyond_far(handle) or _free_count == 0 or _group_gain[handle._def.group] == 0.0 or _clock_held(_clock_of(handle)):
 		return false
 	var share: int = _share_of(handle._def.group)
 	var count: int = 0

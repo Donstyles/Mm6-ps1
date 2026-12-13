@@ -37,6 +37,9 @@ var _blocked: bool = false
 var _blocked_db: float = 0.0
 var _to_room: bool = false
 var _next_wall: float = 0.0
+## The request's `performer`: a world-clock sound that is on the stage clock while the level in
+## force is not Running (rule 6; `Sound._clock_of`).
+var _performer: bool = false
 
 
 ## A handle in `state`; `refusal` names the reason when REFUSED.

@@ -75,3 +75,19 @@ Rule 22: nothing waits on a sound, so the game plays the same with no device. Ru
 
 - Depends on: `production/epics/sound/story-016-mono-mute-in-background-and-no-device.md`; the Milestone 3 combat-room epics (no stories yet)
 - Unlocks: None
+---
+
+## Not started: the combat room does not exist yet (2026-12-13)
+
+Searched `tests/`, `src/` and `production/epics/` for a combat room. What exists is only the combat room's six **mode rows** (`FlowFactory.combat_room()` in `tests/support/factories/flow_factory.gd`, frame-loop story 010) and the play modes' unit tests. There is no combat room place, scene or test rig: no creatures, no heroes, no automated run and no logged end state.
+
+**Missing, and who owns it**:
+- The combat room's automated run with fixed seeds, and the logged end state it reads (each hero's health, each creature's state, the world clock): **creature-behaviour** (creature states), **heroes-and-party** (hero health) and **combat-presentation** epics, no stories yet. **No epic names the combat room or its automated run as its deliverable**; the place would sit on **world-structure-and-loading**'s `PlaceRoot`. A lead or producer must name the owner.
+- A hero in the Grave band: **no epic names the Grave band** (searched every `EPIC.md`); likely heroes-and-party or conditions. A lead must place it.
+- "No creature awake": **creature-behaviour** (minds as a state machine, TR-behaviour-005), no stories yet.
+
+Status left at Ready. On Sound's side the code exists: holds on three clocks (`tests/unit/sound/sound_holds_test.gd`), the performer clock (story 031), `RecordingVoiceOutput`'s `has_device` flag, and logged levels and places through `levels()` (Decision 16). The sound EPIC still lists stories 007, 010 and 016 (this story's dependencies) as Ready, not Complete. When the room exists, this story needs only its test file, `tests/integration/sound/sound_device_parity_test.gd`, driven by that room's run.
+
+### Lead note (2026-12-13)
+
+Blocked until the combat room exists (place, creatures, heroes, seeded automated run, logged end state). The producer names its owning epic at the next sprint plan. This is a production item, not an owner choice.
