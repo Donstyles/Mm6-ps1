@@ -9,7 +9,7 @@
 | Status | Versions 2 and 3 (2026-12-12) answered the technical director's and lead programmer's reviews; versions 4 and 5 (2026-12-13) made the document cite the records written then; version 6 (2026-12-13) is amended for ADR-0015, ADR-0017 and ADR-0018, the older records' second passes and the review's rulings 1 to 33 (`docs/architecture/review-rulings-2026-12-13.md`). § 21 gives each change |
 | Engine | Godot 4.7.2 (pinned 2026-10-17), GDScript |
 | GDDs Covered | All 13 approved GDDs as of commit `3a1929e` (after ruling R91): input-and-bindings, party-movement-and-camera, game-flow, heroes-and-party, hero-actions, hits-damage-and-defence, conditions, creature-behaviour, creature-roster-and-threat-reading, interface-foundation, hud, combat-presentation-and-feedback, sound-playback-and-mix |
-| ADRs Referenced | ADR-0001 to ADR-0015, ADR-0017 and ADR-0018: seventeen records, all Proposed; § 15 gives each one's review state. Every one is cited here as the source of what it owns. ADR-0016 (localisation) and ADR-0019 (store platform) are not written |
+| ADRs Referenced | ADR-0001 to ADR-0015, ADR-0017 and ADR-0018: seventeen records; on 2026-12-13 the owner accepted thirteen (ADR-0004 to ADR-0013, ADR-0015, ADR-0017, ADR-0018) and ADR-0001, ADR-0002, ADR-0003 and ADR-0014 stay Proposed; § 15 gives each one's state. Every one is cited here as the source of what it owns. ADR-0016 (localisation) and ADR-0019 (store platform) are not written |
 | Workflow / density | `modes.rigor: full`, so workflow `full` and density `thorough` |
 | Technical Director Sign-Off (TD-ARCHITECTURE) | version 1: REJECT; version 2: CONCERNS (second look, 2026-12-12); version 3: **APPROVE** (third look, 2026-12-12): both blocking findings closed, all advisory findings made, nothing blocks writing ADR-0004 to ADR-0009 or ADR-0011; ADR-0011 is not to be Accepted before its three Wave 0b spikes report. Two advisory edits asked at the third look are made (§ 14.1) |
 | Lead Programmer Feasibility (LP-FEASIBILITY) | version 1: CONCERNS; version 2: CONCERNS (second look, 2026-12-12); version 3: **FEASIBLE** (third look, 2026-12-12), LP-S1 closed, five advisories V1 to V5 made in this pass (and the small V6) |
@@ -1373,7 +1373,9 @@ Health and mana are whole numbers (`int`, H&P rules 7 and 8); stats are `float`.
 | ADR-0002 | Proposed; revised after the technical director's check (301c9ae). Stays Proposed until a real graphics card is measured and the owner has seen the creature look test | Met: `render_knobs.json`, no shader `TIME` |
 
 Every older record took a second pass on 2026-12-13 for the three new records and the review's
-rulings; this document follows them. Stories resting on a Proposed record are Blocked until the
+rulings; this document follows them. (2026-12-13, later: the owner accepted thirteen records;
+the table above keeps the review states as they stood, and § 15 gives the current status.)
+Stories resting on a Proposed record are Blocked until the
 owner accepts it (the template's rule).
 
 ### 14.2 Traceability (241 provisional TRs)
@@ -1402,21 +1404,21 @@ record a story rests on (ADR-0002 for any rendering story).**
 | ADR-0001 | How places are made | Proposed, review closed | 0002 |
 | ADR-0002 | Rendering path | Proposed, revised; stays Proposed until a real card is measured and the owner has seen the look test | none |
 | ADR-0003 | What a save can identify | Proposed, review closed | 0001 |
-| ADR-0004 | Frame order, modes and clocks | Proposed, review closed | the world-query spike |
-| ADR-0005 | State management and dependency injection | Proposed, review closed | 0004, 0003 |
-| ADR-0006 | Event architecture | Proposed, approved | 0004, 0005 |
-| ADR-0007 | Data, configuration and text | Proposed, review closed | 0005 |
-| ADR-0008 | Scene management and area loading | Proposed, approved | 0004, 0007, 0001, 0003 |
-| ADR-0009 | Input | Proposed, approved | 0004, 0007 |
-| ADR-0011 | The interface layer | Proposed, approved | 0004, 0006, 0009, 0002 |
-| ADR-0010 | Collision, bodies and navigation | Proposed; review approved at its closing look (2026-12-13) | 0004, 0001, 0008 |
-| ADR-0012 | Sound | Proposed, approved | 0004, 0010 |
-| ADR-0013 | Performance budgets and the reference machine | Proposed, approved. **Ordering, a departure** (its Status): written alongside ADR-0010, not after its benchmark; it is not Accepted before ADR-0010 carries its Decision 8 numbers | 0002, 0004, 0010 |
+| ADR-0004 | Frame order, modes and clocks | Accepted 2026-12-13 by the owner; was Proposed, review closed | the world-query spike |
+| ADR-0005 | State management and dependency injection | Accepted 2026-12-13 by the owner; was Proposed, review closed | 0004, 0003 |
+| ADR-0006 | Event architecture | Accepted 2026-12-13 by the owner; was Proposed, approved | 0004, 0005 |
+| ADR-0007 | Data, configuration and text | Accepted 2026-12-13 by the owner; was Proposed, review closed | 0005 |
+| ADR-0008 | Scene management and area loading | Accepted 2026-12-13 by the owner; was Proposed, approved | 0004, 0007, 0001, 0003 |
+| ADR-0009 | Input | Accepted 2026-12-13 by the owner; was Proposed, approved | 0004, 0007 |
+| ADR-0011 | The interface layer | Accepted 2026-12-13 by the owner; was Proposed, approved | 0004, 0006, 0009, 0002 |
+| ADR-0010 | Collision, bodies and navigation | Accepted 2026-12-13 by the owner; was Proposed; review approved at its closing look (2026-12-13) | 0004, 0001, 0008 |
+| ADR-0012 | Sound | Accepted 2026-12-13 by the owner; was Proposed, approved | 0004, 0010 |
+| ADR-0013 | Performance budgets and the reference machine | Accepted 2026-12-13 by the owner; was Proposed, approved. **Ordering, a departure** (its Status): written alongside ADR-0010, not after its benchmark; it is not Accepted before ADR-0010 carries its Decision 8 numbers | 0002, 0004, 0010 |
 | ADR-0014 | Figures: light, shadow and animation | Proposed, approved | 0001, 0002, 0004 to 0008 |
-| ADR-0015 | Settings and the options file | Proposed, approved | 0003 to 0007, 0009, 0011 to 0013 |
+| ADR-0015 | Settings and the options file | Accepted 2026-12-13 by the owner; was Proposed, approved | 0003 to 0007, 0009, 0011 to 0013 |
 | ADR-0016 | Localisation pipeline (43) | Not written; when 43 is designed | 0007 |
-| ADR-0017 | The party view | Proposed, approved | 0002, 0004 to 0010, 0015 |
-| ADR-0018 | The play modules' contracts | Proposed, approved | 0003 to 0008, 0010, 0011, 0013, 0014, 0017 |
+| ADR-0017 | The party view | Accepted 2026-12-13 by the owner; was Proposed, approved | 0002, 0004 to 0010, 0015 |
+| ADR-0018 | The play modules' contracts | Accepted 2026-12-13 by the owner; was Proposed, approved | 0003 to 0008, 0010, 0011, 0013, 0014, 0017 |
 | ADR-0019 | Store platform interface (44) | Not written; Full Vision | none |
 
 The GDD requirements each record covers are in `docs/architecture/requirements-baseline.md` and in

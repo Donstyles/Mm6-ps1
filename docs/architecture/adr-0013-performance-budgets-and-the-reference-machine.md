@@ -2,10 +2,12 @@
 
 ## Status
 
-Proposed
+Accepted
 
-> Moved to `Accepted` only by the owner, or by `technical-director` on the owner's explicit
-> confirmation (the template's rule). Until then stories that rest on it are `Blocked`.
+> Accepted on 2026-12-13 by the owner's own word, set by the coordinating agent (the
+> template's rule). Asked whether to mark thirteen records accepted (ADR-0004 to ADR-0013,
+> ADR-0015, ADR-0017 and ADR-0018, holding back ADR-0014 while a new way of making creatures
+> is tried), the owner answered "Yes". The reviews are in this record's Review record.
 
 **No real machine has been measured.** Every figure here marked "measured" was taken in the
 agents' cloud container: 4 shared cores of an "Intel(R) Xeon(R) Processor @ 2.30GHz", 16 GB, no
@@ -74,7 +76,7 @@ counts only, and a headless timing watch raises advisory alarms.
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0002 (Proposed: the renderer, `instance_uniform_max`), ADR-0004 (Proposed: FrameLoop's phases and steps, the clocks, `max_world_step`), ADR-0010 (Proposed: the spread of thinks and the `PathQueue`, Decision 13; the probe cap, Decision 9; this record fixes only the numbers); ADR-0003, ADR-0008, ADR-0011, ADR-0012, ADR-0014 (Proposed: the save, loading, screens, sound and figures it budgets) |
+| **Depends On** | ADR-0002 (Proposed: the renderer, `instance_uniform_max`), ADR-0004 (Accepted: FrameLoop's phases and steps, the clocks, `max_world_step`), ADR-0010 (Accepted: the spread of thinks and the `PathQueue`, Decision 13; the probe cap, Decision 9; this record fixes only the numbers); ADR-0003, ADR-0008, ADR-0011, ADR-0012, ADR-0014 (the save, loading, screens, sound and figures it budgets; ADR-0008, ADR-0011 and ADR-0012 Accepted, ADR-0003 and ADR-0014 Proposed). The budgets resting on ADR-0002, ADR-0003 or ADR-0014 stay blocked until those are accepted |
 | **Enables** | Every story with an "ADVISORY until the reference machine is named" criterion; the Milestone 1 benchmark story; Milestone 2's performance gate (architecture § 19 row 14); `project.yaml`'s `performance` block; ADR-0015 (vsync in play, the benchmark's step); ADR-0018 (the creature cap bounding the roster's read) |
 | **Blocks** | The benchmark story; closing any time criterion as met |
 | **Ordering Note** | See Status, "Ordering". Reads ADR-0001, 0003, 0007, 0008, 0009, 0011, 0012 and 0014 as they stand and depends on none; what it needs from them is in "Asks of other records". ADR-0004 is asked for one optional collaborator (FrameTimer); it does not depend on this record, so there is no cycle. Precondition of the benchmark story: `project.godot` set to `gl_compatibility` by ADR-0002's acceptance story |

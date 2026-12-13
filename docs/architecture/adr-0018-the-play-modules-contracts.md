@@ -2,10 +2,12 @@
 
 ## Status
 
-Proposed
+Accepted
 
-> Moved to `Accepted` only by the owner, or by `technical-director` on the owner's explicit
-> confirmation (the template's rule). Until then stories that rest on it are `Blocked`.
+> Accepted on 2026-12-13 by the owner's own word, set by the coordinating agent (the
+> template's rule). Asked whether to mark thirteen records accepted (ADR-0004 to ADR-0013,
+> ADR-0015, ADR-0017 and ADR-0018, holding back ADR-0014 while a new way of making creatures
+> is tried), the owner answered "Yes". The reviews are in this record's Review record.
 
 ## Date
 
@@ -71,7 +73,7 @@ module at all.
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0017 (`EyePoseSource`), ADR-0003 (what H&P and Conditions save), ADR-0004 (steps and phases, `LoadingTask`), ADR-0005 (bases, adapters, `bind_*`, building step, streams), ADR-0006 (signals, bursts, answers), ADR-0007 (tables, `extra_rows_file`, `ref`), ADR-0008 (Decision 4's task lists, the creature task), ADR-0010 (bodies, `Strike` shape fields, `StrikeIssuer`, `PushSink`, `BodyGroundView`, rays), ADR-0011 (`HeroPicks`), ADR-0013 (Decision 8's cap of 24 creatures a place), ADR-0014 (the creature view's fields). All Proposed |
+| **Depends On** | ADR-0017 (`EyePoseSource`), ADR-0003 (what H&P and Conditions save), ADR-0004 (steps and phases, `LoadingTask`), ADR-0005 (bases, adapters, `bind_*`, building step, streams), ADR-0006 (signals, bursts, answers), ADR-0007 (tables, `extra_rows_file`, `ref`), ADR-0008 (Decision 4's task lists, the creature task), ADR-0010 (bodies, `Strike` shape fields, `StrikeIssuer`, `PushSink`, `BodyGroundView`, rays), ADR-0011 (`HeroPicks`), ADR-0013 (Decision 8's cap of 24 creatures a place), ADR-0014 (the creature view's fields). ADR-0003 and ADR-0014 are Proposed; The others named are Accepted (2026-12-13). The parts resting on a record still Proposed stay blocked until that record is accepted. |
 | **Enables** | The first stories of Heroes and party, Hero actions, Hits, Conditions, Creature behaviour and the roster; the HUD's aim mark (TR-hud-014); Figures' state source (ADR-0014); ADR-0013's read-ray row |
 | **Blocks** | Every story of the six play modules named above |
 | **Ordering Note** | This record takes over `architecture.md` § 13.4's three method lists and § 13.5's "owners' stories" rows. ADR-0017 (the party view) owns the view line; play here reads only its narrow `EyePoseSource` (ruling 26; Decision 13). No record this one depends on depends on it |

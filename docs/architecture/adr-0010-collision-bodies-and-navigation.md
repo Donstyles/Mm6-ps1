@@ -2,10 +2,12 @@
 
 ## Status
 
-Proposed
+Accepted
 
-> Moved to `Accepted` only by the owner, or by `technical-director` on the owner's explicit
-> confirmation. Until then stories that rest on it are `Blocked`.
+> Accepted on 2026-12-13 by the owner's own word, set by the coordinating agent (the
+> template's rule). Asked whether to mark thirteen records accepted (ADR-0004 to ADR-0013,
+> ADR-0015, ADR-0017 and ADR-0018, holding back ADR-0014 while a new way of making creatures
+> is tried), the owner answered "Yes". The reviews are in this record's Review record.
 
 ## Date
 
@@ -79,7 +81,7 @@ creature's cell, from a first-in first-out queue served `paths_per_frame_max` a 
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0001 (cells, chunks, parts, `PartShape`, `NavClass`, ground kinds by face range), ADR-0003 (the `FieldWriter` Movement saves through), ADR-0004 (phases, `ClockView`, `max_world_step`), ADR-0005 (narrow bases, fakes, capabilities, `setup`), ADR-0006 (bursts, directed tells), ADR-0007 (data forms), ADR-0008 (`CellStates`, `NavMaps`, `GroundKinds`, `LoadedPlace`, chunk bodies). All Proposed |
+| **Depends On** | ADR-0001 (cells, chunks, parts, `PartShape`, `NavClass`, ground kinds by face range), ADR-0003 (the `FieldWriter` Movement saves through), ADR-0004 (phases, `ClockView`, `max_world_step`), ADR-0005 (narrow bases, fakes, capabilities, `setup`), ADR-0006 (bursts, directed tells), ADR-0007 (data forms), ADR-0008 (`CellStates`, `NavMaps`, `GroundKinds`, `LoadedPlace`, chunk bodies). ADR-0001 and ADR-0003 are Proposed; The others named are Accepted (2026-12-13). The parts resting on a record still Proposed stay blocked until that record is accepted. |
 | **Enables** | ADR-0012 (Sound's walls ray: mask and cost); ADR-0013 (query, path and creature figures); ADR-0014 (figures' light from the body's last ground hit); ADR-0017 (`WalkerState.facing`, rays); ADR-0018 (bodies, `Strike` shape fields, `StrikeIssuer`, `PushSink`, `BodyGroundView`, rays); the stories of Movement (2), Hits (9), Creature behaviour (12), Hero actions' aim (8), the roster's read (13), Shortcuts and mechanisms (14, provisional) |
 | **Blocks** | Movement's body story, Hits' first story (the reply path), Creature behaviour's path and walking stories, Sound's walls story |
 | **Ordering Note** | No record this one depends on depends on it: no cycle. What it needs from records written before it is an ask, each with what this record stands on if refused (Asks of other records). ADR-0003's `register(...) -> FieldWriter` is used as committed |

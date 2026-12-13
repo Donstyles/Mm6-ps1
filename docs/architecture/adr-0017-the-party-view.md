@@ -2,10 +2,12 @@
 
 ## Status
 
-Proposed
+Accepted
 
-> Moved to `Accepted` only by the owner, or by `technical-director` on the owner's explicit
-> confirmation (the template's rule). Until then stories that rest on it are `Blocked`.
+> Accepted on 2026-12-13 by the owner's own word, set by the coordinating agent (the
+> template's rule). Asked whether to mark thirteen records accepted (ADR-0004 to ADR-0013,
+> ADR-0015, ADR-0017 and ADR-0018, holding back ADR-0014 while a new way of making creatures
+> is tried), the owner answered "Yes". The reviews are in this record's Review record.
 
 **Numbering.** Ruling 17 (rulings by number: `docs/architecture/review-rulings-2026-12-13.md`)
 fixes the number; the store platform interface becomes ADR-0019 in
@@ -76,7 +78,7 @@ under `PlaceRoot` (ruling 21).
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0002 (render bridge, F6 step, perspective camera, cull mask), ADR-0004 (phases, clocks, `mode_changed`), ADR-0005 (bases, adapters, Boot stages, capabilities), ADR-0006 (recording listeners, `PartyBodyView`), ADR-0007 (data, `check_across`), ADR-0008 (`PlaceRoot`, `WorldStructure.setup`), ADR-0009 (`LookValue`, Watching), ADR-0010 (`WalkerState.facing`, rays), ADR-0015 (`OptionsHandout`, `OptionsView`, the `movement` rows). All Proposed |
+| **Depends On** | ADR-0002 (render bridge, F6 step, perspective camera, cull mask), ADR-0004 (phases, clocks, `mode_changed`), ADR-0005 (bases, adapters, Boot stages, capabilities), ADR-0006 (recording listeners, `PartyBodyView`), ADR-0007 (data, `check_across`), ADR-0008 (`PlaceRoot`, `WorldStructure.setup`), ADR-0009 (`LookValue`, Watching), ADR-0010 (`WalkerState.facing`, rays), ADR-0015 (`OptionsHandout`, `OptionsView`, the `movement` rows). ADR-0002 is Proposed; The others named are Accepted (2026-12-13). The parts resting on a record still Proposed stay blocked until that record is accepted. |
 | **Enables** | ADR-0018 (`bind_view` at stage 9, its Decision 13); Movement's view story; Combat presentation's kick story; 39 Staged entrances; ADR-0011's chip placement and the HUD's aim mark; ADR-0012's `ListenerView` adapter; ADR-0014's "nearest the eye" |
 | **Blocks** | Movement's view story, Combat presentation's kick story, the render bridge's camera story |
 | **Ordering Note** | No record this one depends on depends on it (ADR-0015 does not depend on this one); ADR-0018 depends on this one. What it needs from others is under "Asks of other records", each with what this record stands on if refused |

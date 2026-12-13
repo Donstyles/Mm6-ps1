@@ -2,10 +2,12 @@
 
 ## Status
 
-Proposed
+Accepted
 
-> Moved to `Accepted` only by the owner, or by `technical-director` on the owner's explicit
-> confirmation. Until then stories that rest on it are `Blocked`.
+> Accepted on 2026-12-13 by the owner's own word, set by the coordinating agent (the
+> template's rule). Asked whether to mark thirteen records accepted (ADR-0004 to ADR-0013,
+> ADR-0015, ADR-0017 and ADR-0018, holding back ADR-0014 while a new way of making creatures
+> is tried), the owner answered "Yes". The reviews are in this record's Review record.
 
 ## Date
 
@@ -70,7 +72,7 @@ tests use `ScriptedInputActions`. Bindings and knobs are ADR-0007 data.
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0004, ADR-0005, ADR-0006, ADR-0007 (all Proposed) |
+| **Depends On** | ADR-0004, ADR-0005, ADR-0006, ADR-0007 (all Accepted 2026-12-13) |
 | **Enables** | ADR-0011 (the kit reads `InputActions`, owns the Text entry field, asks for Text entry and Capture, draws prompts and the pointer); Hero actions', Movement's and Combat presentation's first stories; ADR-0015 (Settings stores and migrates the saved-bindings rows, builds `InputOptions`); ADR-0017 (Movement applies `look` and tests `looked` on its shaped value) |
 | **Blocks** | Every story that reads a press, `move` or `look`. First: `InputReader`, `InputSystem.read_input` over the Exploring actions, `ScriptedInputActions` |
 | **Ordering Note** | From ADR-0004: `f2_input`, `ClockView`, `ClockWriter`, `MAX_FRAME_TIME`, `top_changed(top: TopState)`, the focus notes, the cancelled flag. From ADR-0007: `Schema`, `RowSpec`, `FieldSpec`, `FileSpec`, `check_text`, the four outcomes. From ADR-0005: `_init` and `setup` before `add_child`. No `ModeAsker`, no Deferrer |

@@ -2,7 +2,12 @@
 
 ## Status
 
-Proposed
+Accepted
+
+> Accepted on 2026-12-13 by the owner's own word, set by the coordinating agent (the
+> template's rule). Asked whether to mark thirteen records accepted (ADR-0004 to ADR-0013,
+> ADR-0015, ADR-0017 and ADR-0018, holding back ADR-0014 while a new way of making creatures
+> is tried), the owner answered "Yes". The reviews are in this record's Review record.
 
 ## Date
 
@@ -65,7 +70,7 @@ accessibility support left at Auto.
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0002 (Proposed), ADR-0004 (Proposed), ADR-0005 (Proposed), ADR-0006 (Proposed), ADR-0007 (Proposed), ADR-0009 (Proposed) |
+| **Depends On** | ADR-0002 (Proposed: the part resting on it stays blocked until it is accepted), ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0009 (Accepted 2026-12-13) |
 | **Enables** | The kit's, the HUD's and Combat presentation's first stories; every screen of systems 19 and 32 to 35; ADR-0015 (stores the kit's options and the HUD's `aim_mark`), ADR-0018 (`HeroPicks`) and ADR-0016 (faces and languages, Decision 9) |
 | **Blocks** | Every story that draws on the interface. First: `UiFormulas` and `UiUnits`, `KitPiece`, `Focus`, the combat room's pause panel |
 | **Ordering Note** | ADR-0005: `setup`, `setup_<base>`, capabilities, `teardown`. ADR-0007: `Text`, schemas, the failure screen. ADR-0002 Decision 8: the world picture. Cited by name only: ADR-0017's `PartyViewSource` and `PictureView`, ADR-0018's `HeroHandsView` queries, ADR-0015's `OptionsHandout` (which depends on this record) |

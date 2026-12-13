@@ -2,10 +2,12 @@
 
 ## Status
 
-Proposed
+Accepted
 
-> Moved to `Accepted` only by the owner, or by `technical-director` on the owner's explicit
-> confirmation (the template's rule). Until then stories that rest on it are `Blocked`.
+> Accepted on 2026-12-13 by the owner's own word, set by the coordinating agent (the
+> template's rule). Asked whether to mark thirteen records accepted (ADR-0004 to ADR-0013,
+> ADR-0015, ADR-0017 and ADR-0018, holding back ADR-0014 while a new way of making creatures
+> is tried), the owner answered "Yes". The reviews are in this record's Review record.
 
 ## Date
 
@@ -69,7 +71,7 @@ recording stand-in). The spike's pick is confirmed with the limiter moved off Ma
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010 (Proposed: the walls ray only, its Decision 10), ADR-0011 (all Proposed) |
+| **Depends On** | ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010 (the walls ray only, its Decision 10), ADR-0011 (all Accepted 2026-12-13) |
 | **Enables** | ADR-0015 (Sound's option rows and `set_options`); Combat presentation's sound stories; the HUD's and the kit's cues; system 37 Music (Decision 8's music voices); system 42 captions (the announcement, Decision 5); ADR-0013 (Sound's budget row) |
 | **Blocks** | Every Sound story |
 | **Ordering Note** | ADR-0013 and ADR-0015 depend on this one and none it depends on does, so no cycle. Its asks of ADR-0004 to 0008 are met (Asks). Until ADR-0010 is written, tests use `FakeWorldQuery`; the walls story waits for its mask |

@@ -2,12 +2,14 @@
 
 ## Status
 
-Proposed
+Accepted
 
-> Moved to `Accepted` only by the owner, or by `technical-director` on the owner's explicit
-> confirmation (the template's rule). Until then stories that rest on it are `Blocked`.
-> **Gate on Acceptance**: ADR-0004 (`ModeAsker`, `ModeChoices`, `GameFlow._init`, `start`) must be
-> Accepted with the names this record uses, or this record renamed to match.
+> Accepted on 2026-12-13 by the owner's own word, set by the coordinating agent (the
+> template's rule). Asked whether to mark thirteen records accepted (ADR-0004 to ADR-0013,
+> ADR-0015, ADR-0017 and ADR-0018, holding back ADR-0014 while a new way of making creatures
+> is tried), the owner answered "Yes". The reviews are in this record's Review record.
+> The gate on acceptance is met: ADR-0004 was accepted the same day with the names this
+> record uses (`ModeAsker`, `ModeChoices`, `GameFlow._init`, `start`).
 
 ## Date
 
@@ -76,7 +78,7 @@ which App runs after the last frame and before it quits.
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0004, ADR-0003 |
+| **Depends On** | ADR-0004 (Accepted), ADR-0003 (Proposed: what a save holds; the part resting on it stays blocked until it is accepted) |
 | **Enables** | ADR-0015, ADR-0017, ADR-0018 (Boot stages, bases, capabilities); ADR-0006 (listeners wired by App's `Wiring.wire_<module>()` and undone by `teardown()`); ADR-0007 (its A1 to A5, confirmed in Decision 2); ADR-0008 (World structure a `Node` set up with a `CollectStep`; it implements this record's `PlaceTasks`, given to Save and load by `bind_places`); ADR-0009, ADR-0010, ADR-0011, ADR-0012 (their modules take this record's shape) |
 | **Blocks** | Every Milestone-1 story. First: `Log`, `ChanceStreams`, `Services`, `App` stages 1 to 5, the ban check |
 | **Ordering Note** | ADR-0004 gives the step signature, `FrameLoop`, `ClockView`/`ClockWriter`, `ClockSource`, `AppExit`, `LoadingTask`, `ModeRequests`, `ModeAsker`, `ModeChoices` and `GameFlow.start`; this record decides who builds and holds each, in which stage. ADR-0003 gives `WorldState` and `SaveFile`; this record decides who holds the store and who writes to it when. ADR-0003's encoding of a whole number (an `int` stored, read and written back as an `int`) is what keeps the master seed exact through save and load (Decision 8) |

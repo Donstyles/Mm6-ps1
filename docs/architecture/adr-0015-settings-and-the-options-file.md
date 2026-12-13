@@ -2,10 +2,12 @@
 
 ## Status
 
-Proposed
+Accepted
 
-> Moved to `Accepted` only by the owner, or by `technical-director` on the owner's explicit
-> confirmation (the template's rule). Until then stories that rest on it are `Blocked`.
+> Accepted on 2026-12-13 by the owner's own word, set by the coordinating agent (the
+> template's rule). Asked whether to mark thirteen records accepted (ADR-0004 to ADR-0013,
+> ADR-0015, ADR-0017 and ADR-0018, holding back ADR-0014 while a new way of making creatures
+> is tried), the owner answered "Yes". The reviews are in this record's Review record.
 
 ## Date
 
@@ -75,7 +77,7 @@ closing; a missing, damaged or newer file never stops the game. Owners never hol
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0003 (write method), ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0009, ADR-0011, ADR-0012, ADR-0013 (vsync in play, the benchmark's step); all Proposed |
+| **Depends On** | ADR-0003 (write method), ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0009, ADR-0011, ADR-0012, ADR-0013 (vsync in play, the benchmark's step). ADR-0003 is Proposed; The others named are Accepted (2026-12-13). The parts resting on a record still Proposed stay blocked until that record is accepted. |
 | **Enables** | ADR-0017 (Movement's view options: it depends on this record, and this record only asks it for `Movement.set_options`, which App's handout calls); the option stories of Input, the kit, HUD, Sound, Game flow and Combat presentation; system 35's options and bindings screens; system 42 (its options are rows) |
 | **Blocks** | Any story that stores an option or a binding |
 | **Ordering Note** | No cycle: ADR-0017 depends on this record, never the other way (the handout that calls an owner's `set_options` is App's). What this record needs of others is an ask (Related). The language option is ADR-0016's (Text loads at stage 3, before Settings) |

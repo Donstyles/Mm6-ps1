@@ -2,10 +2,12 @@
 
 ## Status
 
-Proposed
+Accepted
 
-> Moved to `Accepted` only by the owner, or by `technical-director` on the owner's explicit
-> confirmation (the template's rule). Until then stories that rest on it are `Blocked`.
+> Accepted on 2026-12-13 by the owner's own word, set by the coordinating agent (the
+> template's rule). Asked whether to mark thirteen records accepted (ADR-0004 to ADR-0013,
+> ADR-0015, ADR-0017 and ADR-0018, holding back ADR-0014 while a new way of making creatures
+> is tried), the owner answered "Yes". The reviews are in this record's Review record.
 
 ## Date
 
@@ -77,7 +79,7 @@ active class map's `map_get_iteration_id` has moved). Every RID World structure 
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0001, ADR-0002 (the `WarmUpTask` in every list; the render bridge on `place_loaded`), ADR-0003, ADR-0004, ADR-0005, ADR-0006 (the catalogue rows of its five signals; R and D listeners), ADR-0007 (all Proposed) |
+| **Depends On** | ADR-0001, ADR-0002 (the `WarmUpTask` in every list; the render bridge on `place_loaded`), ADR-0003, ADR-0004, ADR-0005, ADR-0006 (the catalogue rows of its five signals; R and D listeners), ADR-0007. ADR-0001, ADR-0002 and ADR-0003 are Proposed; The others named are Accepted (2026-12-13). The parts resting on a record still Proposed stay blocked until that record is accepted. |
 | **Enables** | ADR-0017 (`PlaceRoot`, `setup`'s `party_view`); ADR-0018 (Decision 4's lists, the creature task); System 3's design document; the place-loading stories; Movement's `place_at` task; the query and navigation stories, which read cell states; the combat room's launch |
 | **Blocks** | Every story that loads, leaves or queries a place; the place harness |
 | **Ordering Note** | What each gives: ADR-0001 the baked place (manifest, cells, parts, probes); ADR-0003 `WorldState` and its cell, place and `set_place` calls; ADR-0004 the `LoadingTask` contract, `request_loading(leave_tasks, tasks, then_mode, asker)`, F0's order and closing; ADR-0005 `CollectStep`, `setup` before `add_child`, `teardown()`, `ModeAsker` tokens handed at Boot, and the narrow base `PlaceTasks` that `SaveAndLoad.bind_places` is typed on (ADR-0005 owns the base; this record writes the class that implements it); ADR-0007 `ValidationReport` and the knobs file form. Records written later (ADR-0010 collision and navigation, ADR-0002's warm-up) get asks, never a dependency |
