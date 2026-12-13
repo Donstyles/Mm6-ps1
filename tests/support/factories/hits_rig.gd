@@ -23,8 +23,10 @@ const DEFERRED_CALLS_MAX: int = 1000
 var receivers: RecordingReceivers = RecordingReceivers.new()
 ## Final stats per bearer.
 var stats: FakePartyStats = FakePartyStats.new()
-## Hits' chance stream.
+## Hits' chance stream, when the rig was not handed one.
 var chance: FixedChance = FixedChance.new()
+## The stream Hits was built with: `chance`, or the source handed to `_init`.
+var source: ChanceSource
 ## The cover source handed by `bind()`.
 var cover: FixedCover = FixedCover.new()
 ## The open source handed by `bind()`.
@@ -41,6 +43,8 @@ var clocks: ClockView = ClockView.new()
 var registry: MoverRegistry
 ## The world Hits is built with.
 var world: FakeWorldQuery = FakeWorldQuery.new()
+## The one deferrer Hits was built with; a test drains it as FrameLoop would.
+var deferrer: Deferrer
 ## The module under test.
 var hits: Hits
 
@@ -48,15 +52,18 @@ var _writer: ClockWriter
 
 
 ## Builds the module; `bind_now` also hands the actors. `sink`, when given, receives the log.
+## `chance_source`, when given, is Hits' stream in place of `chance` (a seeded `SeededChance`).
 func _init(bind_now: bool = true, tuning: HitsTuning = HitsStrikes.tuning(),
-		sink: RecordingLogSink = null) -> void:
+		sink: RecordingLogSink = null, chance_source: ChanceSource = null) -> void:
 	if sink != null:
 		log_sink = sink
 	var logger: Log = Log.new(log_sink)
+	source = chance_source if chance_source != null else chance
 	_writer = ClockWriter.new(clocks)
 	registry = MoverRegistry.new(clocks, REGISTRY_GRID, logger)
-	hits = Hits.new(HitsStrikes.kind_list(), tuning, stats, receivers, world, registry, chance,
-			clocks, Deferrer.new(DEFERRED_CALLS_MAX, logger), logger)
+	deferrer = Deferrer.new(DEFERRED_CALLS_MAX, logger)
+	hits = Hits.new(HitsStrikes.kind_list(), tuning, stats, receivers, world, registry, source,
+			clocks, deferrer, logger)
 	if bind_now:
 		bind()
 

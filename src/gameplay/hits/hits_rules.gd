@@ -31,6 +31,8 @@ const QUALITY_ROLL_LOW: int = 1
 const QUALITY_ROLL_HIGH: int = 100
 ## Rule 18: the name of the ward stat each kind brings, filled from the kind's id.
 const WARD_STAT_PATTERN: String = "ward_%s"
+## Formula 6: the `last_stagger_time` of a receiver never staggered; it is never resting.
+const NEVER_STAGGERED: float = -INF
 
 
 ## Rule 5 and ADR-0018 Decision 5: the first reason `blow` must be refused, or `&""` when it is
@@ -256,6 +258,27 @@ static func harm(blow: Strike, kind: HarmKind, might: int, quality_value: HitRes
 ## negative values included), never `roundi`, which takes halves away from 0.
 static func round_half_up(value: float) -> int:
 	return floori(value + 0.5)
+
+
+## Formula 6's `jolt_now`: the strike's jolt times the quality's multiplier (`quality_mult`),
+## rounded once with halves upward. 0 to 150 within rule 5's limits.
+static func jolt_now(jolt: int, quality_mult_value: float) -> int:
+	return round_half_up(jolt * quality_mult_value)
+
+
+## Formula 6 (rule 21; ADR-0018 Decision 5): true when a blow staggers its receiver. The jolt is
+## above 0, `jolt_now` meets `footing` (the receiver's final footing), and the receiver is not
+## resting: it was last staggered at `last_stagger_time` (world seconds; `NEVER_STAGGERED` when
+## never), and a receiver staggered less than `stagger_rest` before `now` is resting. The formula's
+## other two terms, went down and immune, come from the same hit after its harm is applied, and
+## the caller holds them (a receiver that went down or was immune is never staggered). No chance.
+static func staggers(jolt: int, quality_mult_value: float, footing: int, last_stagger_time: float,
+		now: float, tuning: HitsTuning) -> bool:
+	if jolt <= 0:
+		return false
+	if jolt_now(jolt, quality_mult_value) < footing:
+		return false
+	return now - last_stagger_time >= tuning.stagger_rest
 
 
 ## Rule 14 and formula 2 (TR-hits-009; ADR-0018 Decision 5): the slot of the hero who takes a blow

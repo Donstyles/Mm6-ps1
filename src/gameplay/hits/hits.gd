@@ -5,11 +5,12 @@
 ## 1: no other system subtracts health), announces `strike_resolved` once, and answers the issuer
 ## once through `StrikeIssuer.answered` (ADR-0010 Decision 11).
 ##
-## Built so far (hits stories 002, 007, 008): refusals, the direct shape (rule 10), rule 14's
-## `one` and `all` on the party, quality with open (rules 15, 16), harm (formula 5). The reach,
-## burst and shot shapes, sides, stagger, pushes, accounts kept, the touched-for-0 rule and the
-## world clock arrive with their own stories; until then a reach, burst or shot is refused with
-## one fault, `shape_not_built`.
+## Built so far (hits stories 002, 007, 008, 009, 010): refusals, the direct shape (rule 10), rule 14's
+## `one` and `all` on the party, quality with open (rules 15, 16), harm (formula 5), stagger
+## (formula 6, rule 21), the last `account_keep` accounts (rule 25). The reach, burst and shot
+## shapes, sides, the stagger rest and the rest of the world clock, pushes and the touched-for-0
+## rule arrive with their own stories; until then a reach, burst or shot is refused with one fault,
+## `shape_not_built`.
 class_name Hits
 extends StrikeSink
 
@@ -39,6 +40,8 @@ const STAT_KEENNESS: StringName = &"keenness"
 const STAT_SLIP: StringName = &"slip"
 ## Formula 5: taken off harm that armour meets.
 const STAT_ARMOUR: StringName = &"armour"
+## Formula 6: what a blow's jolt must meet to stagger (rule 21).
+const STAT_FOOTING: StringName = &"footing"
 ## `hero_odds` of a hero hit by a blow on `all`: every Standing hero takes it.
 const ODDS_ALL: float = 1.0
 
@@ -144,9 +147,19 @@ func strike(blow: Strike) -> void:
 	_striking = false
 
 
-## No accounts are kept until story 010.
-func accounts(_out: Array[HitAccount]) -> void:
-	return
+## Appends the last `account_keep` hit accounts to `out`, oldest first, without clearing it
+## (rule 25; ADR-0018 Decision 5). Each is the record announced with its strike and never written
+## again, so the caller may keep it (Decision 2).
+func accounts(out: Array[HitAccount]) -> void:
+	var count: int = _store.kept.size()
+	for at: int in count:
+		out.append(_store.kept[(_store.kept_oldest + at) % count])
+
+
+## ADR-0006's `party_ready` row, Hits D: a new game, a load or "Try again" empties the kept
+## accounts (rule 25; ADR-0018 Decision 9), at the drain.
+func _on_party_ready() -> void:
+	_deferrer.defer(_empty_accounts)
 
 
 ## True when `kind_id` is one of the kinds Hits was given at Boot.
@@ -170,6 +183,8 @@ func _resolve(blow: Strike) -> void:
 	_touched.clear()
 	for at: int in results.size():
 		_apply(blow, results[at], hit_accounts[at])
+	for account: HitAccount in hit_accounts:
+		_keep(account)
 	_announce(blow, results, hit_accounts)
 	_answer(blow, results)
 
@@ -241,6 +256,8 @@ func _work_out(blow: Strike, receiver: BearerId, odds: float, results: Array[Hit
 	var armour: int = _stat(receiver, STAT_ARMOUR)
 	var ward: int = 0 if blow.ignores_wards else _stat(receiver, HitsRules.ward_stat_of(kind.id))
 	HitsRules.harm(blow, kind, might, result.quality, armour, ward, _tuning, _chance, account, result)
+	account.jolt_worked = HitsRules.jolt_now(blow.jolt, HitsRules.quality_mult(result.quality, _tuning))
+	account.footing = _stat(receiver, STAT_FOOTING)
 	results.append(result)
 	hit_accounts.append(account)
 
@@ -273,12 +290,23 @@ func _is_open(receiver: BearerId) -> bool:
 
 
 # Rule 20: one "take harm" with the amount and the strike's reason; a hit of no harm calls nothing.
+# Then rule 21: formula 6 on this hit, never for a receiver that went down or died of it (ruling
+# R97 point 9), and `staggered` in its own burst right after this hit's harm (ADR-0006 Decision
+# 11). The rest runs from no earlier stagger until story 017 keeps the times on the world clock.
 func _apply(blow: Strike, result: HitResult, account: HitAccount) -> void:
 	if result.harm_worked > 0:
 		_receivers.take_harm(result.receiver, result.harm_worked, blow.reason, _taken)
 		result.harm_taken = _taken.taken
 		result.went_down = _taken.went_down
 	account.harm_taken = result.harm_taken
+	result.staggered = not result.went_down and HitsRules.staggers(blow.jolt,
+			HitsRules.quality_mult(result.quality, _tuning), account.footing,
+			HitsRules.NEVER_STAGGERED, _clocks.world_time(), _tuning)
+	account.staggered = result.staggered
+	if result.staggered:
+		_announcing = true
+		staggered.emit(result.receiver)
+		_announcing = false
 
 
 # Rule 26: one burst, `strike_resolved` with the whole strike, or `whiffed` for a reach or burst
@@ -313,6 +341,21 @@ func _answer(blow: Strike, results: Array[HitResult]) -> void:
 	answer.touched = not results.is_empty()
 	answer.hits.assign(results)
 	blow.issuer.answered(answer)
+
+
+# Rule 25: keeps a finished account in the ring of the last `account_keep`, the oldest dropped.
+func _keep(account: HitAccount) -> void:
+	if _store.kept.size() < _tuning.account_keep:
+		_store.kept.append(account)
+		return
+	_store.kept[_store.kept_oldest] = account
+	_store.kept_oldest = (_store.kept_oldest + 1) % _store.kept.size()
+
+
+# The deferred answer of `party_ready`: no account of the last party is kept.
+func _empty_accounts() -> void:
+	_store.kept.clear()
+	_store.kept_oldest = 0
 
 
 # ADR-0018 Decision 2: true when `blow` was handed to `strike()` before in this frame; else
