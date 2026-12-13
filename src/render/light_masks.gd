@@ -35,30 +35,43 @@ static func distance_to_opening(point: Vector3, opening: OpeningInfo) -> float:
 
 
 ## The cull mask for a light of `reach` at `position` standing in room `room` of `manifest`: its
-## room's layer plus the layer of each room joined by an opening within `reach`, an opening whose
-## door `view.door_shut` says is shut joining nothing. A `room` outside the manifest's rooms gives 0.
-## A joined room whose layer is not 2 to 19 (not yet given by the bake) adds nothing.
+## room's layer plus the layer of every room reached over a chain of openings (lead ruling
+## 2026-12-14, amending ADR-0002 Decision 12). From the light's room, each opening whose rectangle
+## lies within `reach` of the LIGHT (not of the previous opening) adds the room on its other side,
+## and the same test is repeated from each room added, until none is added; a loop of rooms ends
+## because a room is added once. An opening whose door `view.door_shut` says is shut joins nothing,
+## so a shut link cuts the chain there. A `room` outside the manifest's rooms gives 0. A room whose
+## layer is not 1 to 20 (not yet given by the bake) adds no bit but still carries the chain.
+## `scratch` is a byte array the caller keeps between calls, so the search allocates nothing once it
+## has grown to the rooms' count; with none handed, one is made.
 ##
 ## Example:
 ## [codeblock]
 ## var mask: int = LightMasks.mask_of(0, Vector3(-4, 1, 0), 3.0, manifest, view)
 ## [/codeblock]
 static func mask_of(room: int, position: Vector3, reach: float, manifest: PlaceManifest,
-		view: PlaceRenderView) -> int:
-	if room < 0 or room >= manifest.rooms.size():
+		view: PlaceRenderView, scratch: PackedByteArray = PackedByteArray()) -> int:
+	var count: int = manifest.rooms.size()
+	if room < 0 or room >= count:
 		return 0
+	scratch.resize(count)
+	scratch.fill(0)
+	scratch[room] = 1
 	var mask: int = layer_bit(manifest.rooms[room].layer)
-	for opening: OpeningInfo in manifest.openings:
-		var other: int = -1
-		if opening.room_a == room:
-			other = opening.room_b
-		elif opening.room_b == room:
-			other = opening.room_a
-		if other < 0 or other >= manifest.rooms.size():
-			continue
-		if distance_to_opening(position, opening) > reach:
-			continue
-		if opening.door != "" and view != null and view.door_shut(opening.door):
-			continue
-		mask |= layer_bit(manifest.rooms[other].layer)
+	var added: bool = true
+	while added:
+		added = false
+		for opening: OpeningInfo in manifest.openings:
+			var a: int = opening.room_a
+			var b: int = opening.room_b
+			if a < 0 or a >= count or b < 0 or b >= count or scratch[a] == scratch[b]:
+				continue
+			if distance_to_opening(position, opening) > reach:
+				continue
+			if opening.door != "" and view != null and view.door_shut(opening.door):
+				continue
+			var joined: int = b if scratch[a] == 1 else a
+			scratch[joined] = 1
+			mask |= layer_bit(manifest.rooms[joined].layer)
+			added = true
 	return mask

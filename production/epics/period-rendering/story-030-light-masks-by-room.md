@@ -97,3 +97,9 @@ With no shadow a light shines through a wall; its cull mask holds it in (ADR-000
 1. A door's open state belongs to the parts' owner (system 14; the place pipeline's stories 050 to 054 build its stand-in). The real `PlaceRenderView.door_shut` answers from the parts' poses. This is carried to world-structure and place-pipeline story 054.
 2. Every baked surface belongs to a room, the open air included (place-pipeline story 009). So layer 1, the plain surfaces under no room, holds only unbaked stand-ins. That no light masks them is accepted.
 3. The art director judges the leak and far-door stills before this story is Complete.
+
+## Rework notes (2026-12-14, round 2)
+
+- Lead ruling: a light's mask goes over a chain of openings, each within the light's reach of the light itself (breadth-first, a room added once so a loop ends); `LightMasks.mask_of` rewritten, `LightPool` keeps a scratch array. TD is amending ADR-0002 Decision 12.
+- Tests: `render_light_masks_test.gd` now 18 tests (three-room chain, chain broken by distance, measured from the light not the previous opening, shut link, closed ring, opening order). Seen failing first on the one-step rule (`expected 22, got 6`); a break that stops the search after one pass failed only the order test, so that test was added.
+- Picture: far doorway floor step from B to D, 1.93 in 255 at range = reach = 10 and 1.00 at 12 (limit 2.0; the 0.25 m fall-off is inside it); C 0 pixels; D 0 pixels with its door out of reach (reach 6, and 1.5). Under the one-step rule the same checks gave 11.93 and 14.29.

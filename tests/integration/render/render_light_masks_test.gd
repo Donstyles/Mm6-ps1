@@ -8,6 +8,8 @@ extends "res://tests/support/test_case.gd"
 const REACH_MAX: float = 12.0
 ## The doorway's plane is x = -2; room A lies to its -x side, B to its +x side.
 const DOOR_ID: String = "door/ab"
+## B's far door, in the plane x = 4, to room D (layer 5), a chain's second link.
+const FAR_DOOR_ID: String = "door/bd"
 
 var _rig: RenderRig
 var _manifest: PlaceManifest
@@ -24,6 +26,7 @@ func before_each() -> void:
 	_manifest.rooms.append(_room(&"a", 2))
 	_manifest.rooms.append(_room(&"b", 3))
 	_manifest.rooms.append(_room(&"c", 4))
+	_manifest.rooms.append(_room(&"d", 5))
 	var opening: OpeningInfo = OpeningInfo.new()
 	opening.room_a = 0
 	opening.room_b = 1
@@ -35,9 +38,11 @@ func before_each() -> void:
 	opening.half_v = 1.0
 	opening.door = DOOR_ID
 	_manifest.openings.append(opening)
+	_manifest.openings.append(_door_between(1, 3, Vector3(4, 1, 0), FAR_DOOR_ID))
 	_rig.place.add_room(0, AABB(Vector3(-8, 0, -3), Vector3(6, 3, 6)))
 	_rig.place.add_room(1, AABB(Vector3(-2, 0, -3), Vector3(6, 3, 6)))
 	_rig.place.add_room(2, AABB(Vector3(-8, 0, 4), Vector3(12, 3, 6)))
+	_rig.place.add_room(3, AABB(Vector3(4, 0, -3), Vector3(6, 3, 6)))
 	_rig.place.held_manifest = _manifest
 	_rig.place.held_suns = [DirectionalLight3D.new()] as Array[DirectionalLight3D]
 	_rig.bridge._on_place_loaded(&"three_rooms")
@@ -47,6 +52,21 @@ func after_each() -> void:
 	super()
 	_rig.place.held_suns[0].free()
 	_rig.free_all()
+
+
+# A 2 m wide, 2 m high opening in a plane x = centre.x, its normal along -x into `room_a`.
+func _door_between(room_a: int, room_b: int, centre: Vector3, door: String) -> OpeningInfo:
+	var o: OpeningInfo = OpeningInfo.new()
+	o.room_a = room_a
+	o.room_b = room_b
+	o.centre = centre
+	o.normal = Vector3(-1.0, 0.0, 0.0)
+	o.axis_u = Vector3(0.0, 0.0, 1.0)
+	o.axis_v = Vector3(0.0, 1.0, 0.0)
+	o.half_u = 1.0
+	o.half_v = 1.0
+	o.door = door
+	return o
 
 
 func _room(room_name: StringName, layer: int) -> RoomInfo:
@@ -162,3 +182,55 @@ func test_a_faulting_load_leaves_the_last_places_masks_in_force() -> void:
 	_rig.bridge._on_place_loaded(&"none")
 	_stand(Vector3(-4, 1, 0), 3.0)
 	assert_eq(_party_mask(), _bit(2) | _bit(3))
+
+
+func test_a_chain_of_three_rooms_holds_the_third_when_its_door_is_within_reach_of_the_light() -> void:
+	# A light in A at x = -2.5 with reach 7: the doorway A|B is 0.5 m off and B's far door 6.5 m off,
+	# both within reach of the light itself, so D joins the mask through B.
+	_stand(Vector3(-2.5, 1, 0), 7.0)
+	assert_eq(_party_mask(), _bit(2) | _bit(3) | _bit(5))
+	assert_eq(_party_mask() & _bit(4), 0, "C joins no chain")
+
+
+func test_a_chain_broken_by_distance_stops_at_the_second_room() -> void:
+	# Reach 6: the doorway A|B is within it, B's far door (6.5 m) is not.
+	_stand(Vector3(-2.5, 1, 0), 6.0)
+	assert_eq(_party_mask(), _bit(2) | _bit(3))
+
+
+func test_the_far_door_is_measured_from_the_light_not_from_the_previous_opening() -> void:
+	# A light at x = -5: the doorway A|B is 3 m off, the far door 9 m off. Reach 8 holds B only
+	# although the far door is 6 m past the doorway; reach 9 holds D too.
+	_stand(Vector3(-5, 1, 0), 8.0)
+	assert_eq(_party_mask(), _bit(2) | _bit(3))
+	_stand(Vector3(-5, 1, 0), 9.0)
+	assert_eq(_party_mask(), _bit(2) | _bit(3) | _bit(5))
+
+
+func test_a_chain_with_a_shut_link_stops_there() -> void:
+	_rig.place.shut_doors[FAR_DOOR_ID] = true
+	_stand(Vector3(-2.5, 1, 0), 7.0)
+	assert_eq(_party_mask(), _bit(2) | _bit(3))
+	_rig.place.shut_doors.erase(FAR_DOOR_ID)
+	_rig.place.shut_doors[DOOR_ID] = true
+	_rig.bridge.present(_clocks)
+	assert_eq(_party_mask(), _bit(2), "a shut first door cuts the whole chain")
+
+
+func test_a_closed_loop_of_rooms_terminates_and_holds_every_room_in_it() -> void:
+	# Rooms 0, 1, 2 joined in a ring by three openings, all within reach.
+	var ring: PlaceManifest = PlaceManifest.new()
+	for layer: int in [2, 3, 4]:
+		ring.rooms.append(_room(&"r", layer))
+	ring.openings.append(_door_between(0, 1, Vector3(0, 1, 0), ""))
+	ring.openings.append(_door_between(1, 2, Vector3(1, 1, 0), ""))
+	ring.openings.append(_door_between(2, 0, Vector3(2, 1, 0), ""))
+	var mask: int = LightMasks.mask_of(0, Vector3(0, 1, 0), 5.0, ring, _rig.place)
+	assert_eq(mask, _bit(2) | _bit(3) | _bit(4))
+	assert_eq(LightMasks.mask_of(1, Vector3(0, 1, 0), 0.5, ring, _rig.place), _bit(3) | _bit(2), "out of reach, a ring link is not crossed")
+
+
+func test_a_chain_is_found_whatever_order_the_openings_are_listed_in() -> void:
+	_manifest.openings.reverse()   # the far door B|D first, the doorway A|B second
+	_stand(Vector3(-2.5, 1, 0), 7.0)
+	assert_eq(_party_mask(), _bit(2) | _bit(3) | _bit(5))

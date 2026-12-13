@@ -1,3 +1,9 @@
-Story 030 stills. Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-13T20:40:28.
-light_in_a_doorway_in_reach.png: top view; A left, B right of the doorway at x = -2, C below, joined to neither; light in A at (-4, 1, 0): A and B lit, C dark though 7 m off.
-light_in_a_doorway_out_of_reach.png: light at (-6, 1, 0) with reach 1.5: B dark. Not yet judged by art-director.
+Story 030 stills (rework). Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-13T21:00:03.
+Top view, x right, z down. Rooms: A x -8..-2 and B x -2..4 (z -3..3) share the wall at x = -2 with a 2 m doorway at z = 0; D x 4..10 behind B's far door at x = 4; C z 4..10, joined to none. Walls drawn grey (unlit). Range = reach, as LightPool sets them.
+light_in_a_doorway_in_reach.png: light in A at (-4, 1, 0), range = reach = 10. A +69.9, B +16.3 (in 255 over the unlit floor); B's floor beside the wall: behind it +33.1, through the doorway +41.5; C changed pixels 0.
+light_in_a_far_door_d_dark.png (name kept; D is now lit through the chain A, B, D): light in A at (-2.5, 1, 0), range = reach = 10. Far doorway floor, the 0.25 m of B and the 0.25 m of D touching x = 4, so the light's own smooth fall-off over 0.25 m is in the step: B +11.43, D +9.50 in 255, step 1.93 (limit 2.0); D changed pixels 447.
+Same light at range = reach = 12 (room_light_reach_max): B +13.50, D +12.50, step 1.00; D changed pixels 887.
+Reach 6 (the far door 6.5 m off the light): D changed pixels 0.
+light_in_a_doorway_out_of_reach.png: light at (-6, 1, 0), range = reach = 1.5. B changed pixels 0, D changed pixels 0.
+Flight through the doorway (range = reach = 3 m, sampled every sixth frame): largest change of B's mean 1.46 in 255 per sample (limit 0.7 x 6).
+Not yet judged by art-director.

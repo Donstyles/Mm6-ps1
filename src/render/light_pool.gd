@@ -61,6 +61,8 @@ var _lit: int = 0
 var _lent: bool = false
 ## Each light's last room (story 030), -1 until it has stood in one.
 var _rooms: PackedInt32Array
+## `LightMasks`' search scratch, kept so a frame's masks allocate nothing.
+var _mask_scratch: PackedByteArray = PackedByteArray()
 var _lend_reach_faulted: bool = false
 var _lend_noted: bool = false
 
@@ -222,8 +224,8 @@ func present() -> void:
 
 
 ## The render bridge's F6 present only, after `present()` (story 030, ADR-0002 Decision 12): sets
-## each lit light's `light_cull_mask` to its room's layer plus every room joined by an opening within
-## its reach (`LightMasks.mask_of`), the room found through `view.room_at` at the light's place. A
+## each lit light's `light_cull_mask` to its room's layer plus every room reached over a chain of openings
+## each within its reach (`LightMasks.mask_of`), the room found through `view.room_at` at the light's place. A
 ## light at a point in no room keeps its last room; one that has stood in none keeps the engine's
 ## default mask. Writes nothing while lent (the warm-up's lights hold every layer).
 ##
@@ -244,7 +246,7 @@ func apply_masks(manifest: PlaceManifest, view: PlaceRenderView) -> void:
 			_rooms[i] = room
 		if _rooms[i] < 0:
 			continue
-		light.light_cull_mask = LightMasks.mask_of(_rooms[i], _positions[i], _reaches[i], manifest, view)
+		light.light_cull_mask = LightMasks.mask_of(_rooms[i], _positions[i], _reaches[i], manifest, view, _mask_scratch)
 
 
 ## The warm-up only (story 025). Lights count lights (clamped to 0 to LIGHTS_MADE) at once:
