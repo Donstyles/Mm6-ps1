@@ -99,7 +99,7 @@ Build order is the numbering; each story depends only on earlier ones, and cross
 | 015 | [A grounded surface draws the plain picture until something casts on it, and a mover's shadow falls only where the bake found sun](story-015-grounded-surface-and-the-suns-call.md) | Visual/Feel | Complete | 2 | ADR-0002 |
 | 016 | [The sun's shadow takes its look from `shadow_look`, and look C gives a 20 to 25 cm edge](story-016-the-suns-shadow-look.md) | Visual/Feel | Complete | 2 | ADR-0002 |
 | 017 | [A dynamic light adds its light through the shared `light()`, 127 on a 0.5 grey floor, under the haze and never on it](story-017-dynamic-lights-in-the-shared-light-function.md) | Visual/Feel | Complete | 2 | ADR-0002 |
-| 018 | [In shade a figure keeps a soft patch at its feet, in sun a skirt widens its rim, both off reads nothing](story-018-shade-patch-and-skirt.md) | Visual/Feel | Ready | 3 | ADR-0002 |
+| 018 | [In shade a figure keeps a soft patch at its feet, in sun a skirt widens its rim, both off reads nothing](story-018-shade-patch-and-skirt.md) | Visual/Feel | In Review | 3 | ADR-0002 |
 | 019 | [A mover, its skirt and its patch never take a point below `shadow_keep` of each light's pass, and two broken includes fail](story-019-never-past-the-shadow-tone.md) | Visual/Feel | Ready | 3 | ADR-0002 |
 | 020 | [Blended ground, cut-out leaves and facing sprays take a mover's shadow and the torch like the ground](story-020-blend-cutout-and-sprite-surfaces.md) | Visual/Feel | Ready | 2 | ADR-0002 |
 | 021 | [Sky, water, falls, mist and glows are plain, show what lies beneath, and draw in their fixed order](story-021-plain-world-shaders-and-their-order.md) | Visual/Feel | Ready | 2 | ADR-0002 |

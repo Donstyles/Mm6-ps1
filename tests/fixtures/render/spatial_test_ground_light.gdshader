@@ -18,5 +18,10 @@ void fragment() {
 	vec3 vt;
 	vec3 albedo = ground_prepare(tex_rgb, bake_rgb, haze_tone(dist), h, vt);
 	v_tex = vt;
+	float fp;
+	float fk;
+	ground_feet(INV_VIEW_MATRIX, VERTEX, NORMAL, 0.0, fp, fk);
+	v_patch = fp;
+	v_skirt = fk;
 	ALBEDO = to_screen(albedo);
 }

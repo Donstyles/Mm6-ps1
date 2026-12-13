@@ -24,5 +24,10 @@ void fragment() {
 	v_tex = vt;
 	v_lit = vl;
 	v_base = vb;
+	float fp;
+	float fk;
+	ground_feet(INV_VIEW_MATRIX, VERTEX, NORMAL, v_sun, fp, fk);
+	v_patch = fp;
+	v_skirt = fk;
 	ALBEDO = to_screen(albedo);
 }
