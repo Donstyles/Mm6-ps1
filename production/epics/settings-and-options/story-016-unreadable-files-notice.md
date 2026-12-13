@@ -91,7 +91,7 @@ Input AC-36: when neither the stored bindings file nor an older copy can be read
 
 ### Lead rulings (2026-12-13)
 
-- **Flow slot builder:** the one line in Boot stage 10 (`services.game_flow.set_pause_on_focus_loss` as the handout's flow slot) is held for the owner's yes; the builder's edit to `src/app/boot_stages.gd` was refused by the session's permission check. The matching `app_stage_ten_test.gd` expectations are kept aside, not committed, until then.
+- **Flow slot builder:** done 2026-12-13 with the owner's yes: Boot stage 10 passes `services.game_flow.set_pause_on_focus_loss` as the handout's flow slot, and `app_stage_ten_test.gd` checks Game flow gets the shipped default.
 - **Flow files edited for the new row** (`flow_schema.gd`, `schema.md`, `flow_factory.gd`, `flow_schema_test.gd`): accepted; the row needs them.
 - **Story 016 wiring:** waits for `Notices` (its own epic). Then `Notices.post(words)` replaces the injected Callable, Boot stage 4 keeps the `SettingsRead`, and stage 11 gains `wire_settings_notice`.
 - **Story 014:** the `config/` prefix is right; the story text is the slip. The Windows and macOS folder record needs real machines and stays open.

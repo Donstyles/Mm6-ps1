@@ -177,7 +177,7 @@ func stage_10(services: Services, parent: Node, window: WindowSize,
 	# default), so asking the view for it would be a fault.
 	services.options_handout = OptionsHandout.new(services.settings, services.input.set_options,
 			services.kit.set_options, Callable(), services.sound.set_options, Callable(),
-			Callable(), Callable(), services.logger)
+			services.game_flow.set_pause_on_focus_loss, Callable(), services.logger)
 	_append_built(services, [services.options_handout])
 	services.options_handout.hand_all()
 

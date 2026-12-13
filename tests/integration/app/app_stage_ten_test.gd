@@ -6,7 +6,7 @@ extends "res://tests/support/test_case.gd"
 
 const _DATA_ROOT: String = "res://assets/data"
 ## The slot slugs of `OptionsHandout` a Callable() leaves empty, as `NOT_YET_BUILT` names them.
-## `flow` is empty for another reason: no `flow.pause_on_focus_loss` row ships yet.
+## `flow` is filled: the `flow.pause_on_focus_loss` row ships and Game flow's setter is its slot.
 const _SLOT_OWNER: Dictionary = {&"hud": &"hud", &"feedback": &"combat_presentation",
 		&"movement": &"movement", &"flow": &""}
 
@@ -67,9 +67,19 @@ func test_hand_all_ran_once_before_frame_one_and_called_every_filled_slot() -> v
 
 	var handout: OptionsHandout = services.options_handout
 	assert_eq(handout.hand_all_count(), 1)
-	assert_eq(handout.empty_slots(), [&"hud", &"feedback", &"flow", &"movement"] as Array[StringName])
+	assert_eq(handout.empty_slots(), [&"hud", &"feedback", &"movement"] as Array[StringName])
 	assert_true(services.kit._options_handed, "the kit holds its options")
 	assert_true(services.sound.options_pending(), "Sound holds its options for its first step")
+
+
+func test_the_flow_slot_is_filled_and_game_flow_holds_the_shipped_default() -> void:
+	var services: Services = _boot().services()
+
+	assert_false(services.options_handout.empty_slots().has(&"flow"))
+	assert_true(services.game_flow._pause_on_focus_loss, "default on")
+	services.settings.set_option(&"flow.pause_on_focus_loss", false)
+	services.options_handout.hand_all()
+	assert_false(services.game_flow._pause_on_focus_loss, "the chosen value is handed")
 
 
 func test_the_null_slots_and_stand_ins_handed_are_exactly_the_not_yet_built_owners() -> void:
