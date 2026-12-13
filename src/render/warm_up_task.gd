@@ -53,14 +53,27 @@ func _init(source: WarmUpSource, viewport: SubViewport, pool: LightPool, batch: 
 	_batch = maxi(batch, 1)
 
 
-## Takes the list again and starts from the first batch; frees anything a run before it left.
+## Takes the list again and starts from the first batch; frees anything a run before it left. After the
+## source's materials comes one stand-in `ShaderMaterial` (the shader's own default values) for each
+## shader on `WarmUpSource.SHADERS` that no listed material uses (story 038), so every shader a
+## material can use in play, the cards' own-values forms among them, is drawn here and not first in play.
 func begin() -> void:
 	_free_made()
 	_list.clear()
+	var used: Dictionary = {}
 	if _source != null:
 		for material: Material in _source.materials():
 			if material != null:
 				_list.append(material)
+				var shader_material: ShaderMaterial = material as ShaderMaterial
+				if shader_material != null and shader_material.shader != null:
+					used[shader_material.shader.resource_path] = true
+	for path: String in WarmUpSource.SHADERS:
+		if used.has(path):
+			continue
+		var stand_in: ShaderMaterial = ShaderMaterial.new()
+		stand_in.shader = load(path) as Shader
+		_list.append(stand_in)
 	_slice = 0
 	_finished = false
 

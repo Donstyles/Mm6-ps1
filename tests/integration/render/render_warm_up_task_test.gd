@@ -3,7 +3,8 @@
 ## batch of `warm_up_batch` at most a slice, under the sun with its shadow on and with 0 and then 1 to 8
 ## lights lent by `LightPool`, and is `DONE` one slice after the last batch was drawn. When it is
 ## `DONE` or abandoned it has freed every node and mesh it made and ended the lend; a second `begin()`
-## runs it from its start.
+## runs it from its start. Since story 038 the task also draws a stand-in for each shader on
+## `WarmUpSource.SHADERS` the handed list leaves out, so the counts below add those (`_drawn_total`).
 ## Which part ran where: this suite (headless, no drawing) checks what the task made visible, with
 ## which lights, in which slice, and that it freed it all. That the engine compiles while drawing is
 ## Validation 7, Blocked with the first build.
@@ -64,6 +65,16 @@ func after_each() -> void:
 	_source = null
 
 
+## How many bodies a full run draws: the handed materials, and one stand-in for each shader on
+## `WarmUpSource.SHADERS` the handed list does not use (story 038).
+func _drawn_total() -> int:
+	var left_out: int = 0
+	for path: String in WarmUpSource.SHADERS:
+		if not SHADERS.has(path):
+			left_out += 1
+	return MATERIALS + left_out
+
+
 ## The materials on show in WorldViewport now, under the task's own node.
 func _on_show() -> Array[Material]:
 	var shown: Array[Material] = []
@@ -115,18 +126,18 @@ func test_each_slice_shows_at_most_a_batch_of_new_materials_and_every_material_m
 			lights_met[material][slice["lit"]] = true
 		worst_new = maxi(worst_new, new_now)
 	assert_le(worst_new, BATCH, "at most a batch of new materials a slice")
-	assert_eq(seen.size(), MATERIALS, "every listed material was shown")
+	assert_eq(seen.size(), _drawn_total(), "every listed material, and a stand-in for each listed shader the list left out, was shown")
 	for material: Material in lights_met:
 		for count: int in LIGHT_STEPS:
 			if not lights_met[material].has(count):
 				fail("a material met no slice with %d lights" % count)
 				return
-	var batches: int = ceili(float(MATERIALS) / BATCH)
+	var batches: int = ceili(float(_drawn_total()) / BATCH)
 	assert_eq(slices.size(), batches * LIGHT_STEPS + 1, "a slice a light step of each batch, and one more")
 	assert_eq(slices[slices.size() - 1]["status"], LoadingTask.Status.DONE, "the last slice is DONE")
 	assert_eq(slices[slices.size() - 2]["lit"], 8, "the slice before it drew the last batch under 8 lights")
 	assert_ne(slices[slices.size() - 2]["status"], LoadingTask.Status.DONE, "DONE is not early")
-	assert_eq((slices[slices.size() - 2]["shown"] as Array).size(), MATERIALS - (batches - 1) * BATCH, "the last batch is what was drawn last")
+	assert_eq((slices[slices.size() - 2]["shown"] as Array).size(), _drawn_total() - (batches - 1) * BATCH, "the last batch is what was drawn last")
 	assert_eq((slices[slices.size() - 1]["shown"] as Array).size(), 0, "the DONE slice shows nothing")
 
 
@@ -192,17 +203,21 @@ func test_abandon_part_way_frees_everything_and_a_second_begin_runs_from_the_sta
 	assert_eq(_bridge.light_pool().lit_count(), 0, "the lend ended")
 	task.begin()
 	var again: Array[Dictionary] = _run_all(task)
-	var batches: int = ceili(float(MATERIALS) / BATCH)
+	var batches: int = ceili(float(_drawn_total()) / BATCH)
 	assert_eq(again.size(), batches * LIGHT_STEPS + 1, "the second run has every slice of a first")
 	assert_eq((again[0]["shown"] as Array).size(), BATCH, "it starts with the first batch")
 	assert_eq(again[0]["lit"], 0, "with no lights")
 	assert_eq(again[again.size() - 1]["status"], LoadingTask.Status.DONE, "and ends DONE")
 
 
-func test_an_empty_list_is_done_in_the_first_slice() -> void:
+func test_an_empty_list_still_draws_every_listed_shader_and_ends_done() -> void:
 	# Arrange
 	_source.listed.clear()
 	var task: LoadingTask = _bridge.warm_up_task()
 	task.begin()
-	# Act and assert
-	assert_eq(task.run_slice(ClockView.new()), LoadingTask.Status.DONE, "nothing to draw")
+	# Act
+	var slices: Array[Dictionary] = _run_all(task)
+	# Assert (story 038: the shader list is drawn whatever the source lists)
+	var batches: int = ceili(float(WarmUpSource.SHADERS.size()) / BATCH)
+	assert_eq(slices.size(), batches * LIGHT_STEPS + 1, "a slice a light step of each batch of stand-ins, and one more")
+	assert_eq(slices[slices.size() - 1]["status"], LoadingTask.Status.DONE, "and ends DONE")
