@@ -1,7 +1,7 @@
 # Story 013: A hit carries the ground kind of the face it struck, and the fall-out height comes from the held place
 
 > **Epic**: World queries, bodies and navigation
-> **Status**: Blocked (ADR-0001 is Proposed)
+> **Status**: Ready (ADR-0001 accepted 2026-12-14)
 > **Layer**: Foundation (`src/core/world_query/`)
 > **Type**: Integration
 > **Estimate**: S

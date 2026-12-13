@@ -110,9 +110,9 @@ Build order is the numbering; each story depends only on earlier ones, and cross
 | 026 | [The render ban check finds every forbidden line planted in a shader or script, `TIME` among them](story-026-render-ban-checks.md) | Integration | Complete | 2 | ADR-0002, ADR-0017, ADR-0005 |
 | 027 | [The same views draw under Mobile with no error and stay within 3 in 255 where no light falls](story-027-the-other-renderer-runs.md) | Integration | Ready (advisory) | 2 | ADR-0002 |
 | 028 | [The first imported tile and cut-out draw as the look test's did, and a far crown keeps its outline](story-028-world-texture-import-settings.md) | Visual/Feel | Ready | 2 | ADR-0002 |
-| 029 | [On `place_loaded` the bridge records only, and that frame's `present` sets the sun, shadow, `shadow_keep`, haze and clear colour from the manifest](story-029-place-loaded-points-the-sun.md) | Integration | Blocked (ADR-0001) | 2 | ADR-0002, ADR-0008, ADR-0006, ADR-0017, ADR-0001 |
-| 030 | [Each light's mask holds its room and every room joined by an opening within its reach](story-030-light-masks-by-room.md) | Integration | Blocked (ADR-0001) | 2 | ADR-0002, ADR-0008, ADR-0001 |
-| 031 | [`haze_colour_at()` gives the floor's haze colour by the bake's own formula, within 2 in 255 beside a door](story-031-haze-colour-at.md) | Logic | Blocked (ADR-0001) | 2 | ADR-0002, ADR-0001 |
+| 029 | [On `place_loaded` the bridge records only, and that frame's `present` sets the sun, shadow, `shadow_keep`, haze and clear colour from the manifest](story-029-place-loaded-points-the-sun.md) | Integration | Ready | 2 | ADR-0002, ADR-0008, ADR-0006, ADR-0017, ADR-0001 |
+| 030 | [Each light's mask holds its room and every room joined by an opening within its reach](story-030-light-masks-by-room.md) | Integration | Ready | 2 | ADR-0002, ADR-0008, ADR-0001 |
+| 031 | [`haze_colour_at()` gives the floor's haze colour by the bake's own formula, within 2 in 255 beside a door](story-031-haze-colour-at.md) | Logic | Ready | 2 | ADR-0002, ADR-0001 |
 
 31 stories: 7 Logic, 11 Integration, 1 UI, 12 Visual/Feel; 3 Blocked (029 and 030 Integration, 031 Logic), 28 Ready (027 advisory).
 

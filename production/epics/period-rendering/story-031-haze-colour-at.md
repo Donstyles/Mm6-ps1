@@ -1,7 +1,7 @@
 # Story 031: `haze_colour_at()` gives the haze colour of the floor under a point by the bake's own fade formula, within 2 in 255 of the baked value beside a door
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: Blocked (ADR-0001)
+> **Status**: Ready (ADR-0001 accepted 2026-12-14)
 > **Layer**: Foundation (`src/render/`)
 > **Type**: Logic
 > **Estimate**: M

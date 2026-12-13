@@ -2,8 +2,12 @@
 
 ## Status
 
-Proposed, fourth form, after the technical director's review (2026-12-12; see Revision History
-and Review record at the end)
+Accepted (2026-12-14), by the owner's word: "I want you to build a pipeline so you will build
+environments like ico or dark souls 1 or shadows of the coloosus yourself" and "I approve
+everything that leads to these goals" (2026-12-14). The owner named the script route this record
+takes (the agents build the places; the owner places, points and asks) and asked for it to be
+built. The fourth form, after the technical director's review of 2026-12-12, is what is
+accepted; see Revision History and Review record at the end
 
 > Moved to `Accepted` only by the owner, or by `technical-director` on the owner's explicit
 > confirmation (the template's rule). Until then stories that rest on it are `Blocked`.
@@ -1097,3 +1101,11 @@ TR-roster-016, TR-movement-022, TR-behaviour-014; B1-10, B1-15, B1-17).
 
 2026-12-13, the review's re-grade: those four requirements have rows in GDD Requirements
 Addressed (they were answered in Decisions 7, 14 and 15 but cited only here).
+
+2026-12-14, accepted by the owner's word (quoted under Status). Earlier the same evening the owner
+set the scale the record must serve, in their words: "grand architecture like ICO or shadow of
+the colossus mostly alone", "large outdoor areas with clear parts and towns with sensible
+layouts", "Dungeons, temples, fortresses, with puzzles and moving parts", and "Undead burg like
+dark souls 1. Large scale, verticality, interconnectedness". Those games are the mood and the
+scale only; every place is original (no building, layout or landmark is copied). The record's
+decisions are unchanged by the acceptance; the kit that makes such places is built under it.

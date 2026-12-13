@@ -1,7 +1,7 @@
 # Story 029: On `place_loaded` the bridge records the name only, and that frame's `present` points the sun, sets its shadow, `shadow_keep`, the haze figures and the clear colour from the place's manifest
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: Blocked (ADR-0001)
+> **Status**: Ready (ADR-0001 accepted 2026-12-14)
 > **Layer**: Foundation (`src/render/`)
 > **Type**: Integration
 > **Estimate**: M

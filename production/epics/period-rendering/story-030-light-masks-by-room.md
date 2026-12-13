@@ -1,7 +1,7 @@
 # Story 030: Each light's mask holds its room and every room joined to it by an opening within its reach, set as it moves, so a light never reaches a room it has no opening to
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: Blocked (ADR-0001)
+> **Status**: Ready (ADR-0001 accepted 2026-12-14)
 > **Layer**: Foundation (`src/render/`)
 > **Type**: Integration
 > **Estimate**: M
