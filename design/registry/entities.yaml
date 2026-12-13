@@ -1654,11 +1654,15 @@ formulas:
       - line_clear
       - flat_distance
       - asleep
+      - height_gap
+      - floor_gap
+      - route_cost
     output_range: [0, 1]
-    expression: "noise = 1 if loud_event else clamp(flat_speed / loud_speed, 0, 1); hear_reach = hear_range * noise * (1 if line_clear else hear_blocked); heard = not asleep and flat_distance <= hear_reach"
-    notes: "Formula 1. Whether a creature hears the party. Output is yes or no (1 or 0). Answers Party movement and camera's question: slow steps are quieter, standing still is silent."
+    # Old expression (2026-12-12): "noise = 1 if loud_event else clamp(flat_speed / loud_speed, 0, 1); hear_reach = hear_range * noise * (1 if line_clear else hear_blocked); heard = not asleep and flat_distance <= hear_reach". Changed by design/gdd/creature-behaviour.md, Amendment 2026-12-14 (ADR-0020).
+    expression: "noise = 1 if loud_event else clamp(flat_speed / loud_speed, 0, 1); hear_reach = hear_range * noise * (1 if line_clear else hear_blocked); across_floor = not line_clear and height_gap > floor_gap; heard = not asleep and (loud_event and route_cost <= hear_range if across_floor else flat_distance <= hear_reach)"
+    notes: "Formula 1. Whether a creature hears the party. Output is yes or no (1 or 0). Answers Party movement and camera's question: slow steps are quieter, standing still is silent. Across a floor (rule 6) footsteps never cross, and a loud event crosses only by route within hear_range of path, at noise 1 and without hear_blocked; route_cost is none (never heard) with no route (ADR-0020 Decision 6)."
     added: 2026-12-12
-    revised: ""
+    revised: 2026-12-14
   - name: notice_time
     status: active
     source: design/gdd/creature-behaviour.md
@@ -3773,9 +3777,9 @@ constants:
       - design/gdd/game-flow.md
     value: 0.2
     unit: seconds of the world clock
-    notes: "Rule 3. How often a creature reads its senses and chooses. Act timings do not depend on it. Safe range 0.1 to 0.5, never below max_world_step; a value below it is reported and held to it. The bound is stated in Creature behaviour rule 3."
+    notes: "Rule 3. How often an Active creature reads its senses and chooses; Still and Dormant creatures do not think (Amendment 2026-12-14, ADR-0020 Decision 5). Act timings do not depend on it. Safe range 0.1 to 0.5, never below max_world_step; a value below it is reported and held to it. The bound is stated in Creature behaviour rule 3."
     added: 2026-12-12
-    revised: 2026-12-12
+    revised: 2026-12-14
   - name: loud_speed
     status: active
     source: design/gdd/creature-behaviour.md
@@ -3805,6 +3809,17 @@ constants:
     unit: share
     notes: "Rule 7. What a wall leaves of a creature's hearing range. Safe range 0 to 1."
     added: 2026-12-12
+    revised: ""
+  - name: floor_gap
+    status: active
+    source: design/gdd/creature-behaviour.md
+    referenced_by:
+      - design/gdd/creature-behaviour.md
+      - docs/architecture/adr-0020-layered-places-visibility-and-activity.md
+    value: 2.5
+    unit: metres of height between two pairs of feet
+    notes: "Rule 6 and formula 1. With the line of rule 6 cut and the feet differing in height by more than this, a creature is across a floor: footsteps never reach it, and a loud event (rule 7) or a cry (rule 11) crosses only by route within hear_range or cry_range of path. Above eye_height and creature_step, under one storey. Safe range 1.7 to 3.0. Amendment 2026-12-14 (ADR-0020 Decision 6)."
+    added: 2026-12-14
     revised: ""
   - name: near_range
     status: active

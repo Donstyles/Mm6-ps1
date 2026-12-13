@@ -2,7 +2,7 @@
 
 > **Status**: Approved
 > **Author**: the owner and the studio's agents (authoring agent, 2026-12-12)
-> **Last Updated**: 2026-12-12
+> **Last Updated**: 2026-12-14 (Amendment 2026-12-14, ADR-0020: rules 3, 6, 7, 11 and 40, formula 1; see Open Questions)
 > **Last Verified**: 2026-12-12
 > **Implements Pillar**: Pillar 4, Free Feet, Four Committed Hands; Pillar 2, Danger Is the Only Gate
 > **Creative Director Review (CD-GDD-ALIGN)**: CONCERNS (accepted) 2026-12-12. The check was run by the authoring agent against the pillars, as the design skill requires, and the concerns were accepted by the same agent on the owner's standing instruction to decide without asking; no separate reviewer has read this document and the owner has not seen it. Nothing was found that contradicts a pillar. Four concerns stand, and each is in Open Questions: (1) Formulas, "Loops", with Edge Cases, "Degenerate play looked for": a creature that gives up keeps its wounds, so a party may wear down from beyond its ground, or from a ledge, a creature it could not face. Pillar 2 says "only the party's strength and the player's nerve decide where they go"; this lets patience decide it too. It was left so because the usual cure, healing a creature that gives up, punishes the retreat the same pillar needs. (2) Detailed Design, rule 42, with the second yardstick: Pillar 4 asks for acts that can be timed. The `darter`'s bite leaves a tenth of a second for the step aside, and both of the `plodder`'s blows miss a party that simply backs away from the start, so the slow creature costs a party of shooters nothing. These are first figures, and the combat room must move them. (3) Rule 21 and AC-75: getting away is promised from every creature, but against one that is both fast and too strong it rests on how hard its blows are, which is 13's to write. This document bounds only how many fall. (4) Visual/Audio Requirements: the promise that nothing here needs a meter is carried by poses and sounds that 13 and 31 have yet to make. Until the combat room exists it is a promise, and the concept's go or no-go rests on it.
@@ -174,6 +174,9 @@ Words used below, each with one meaning:
 | Behaviour profile | One row of data that says how a kind of creature senses, moves and acts (rule 41) |
 | Pack | Creatures placed together under one name. A pack shares a cry (rule 11) |
 | Edge gap | The flat distance between two bodies, edge to edge, as Hits, damage and defence measures it |
+| Tier | Whether a creature is Active, Still or Dormant: whether it thinks at all (rule 3; ADR-0020 Decision 5) |
+| Across a floor | The line of rule 6 is cut and the two pairs of feet differ in height by more than `floor_gap` (rule 6) |
+| Route | The way a body of a creature's size can walk from the piece of the place it stands in to another piece, through open doors, gates and lifts only, and its length in metres of path (ADR-0020 Decision 6) |
 
 #### Bodies and time
 
@@ -207,11 +210,36 @@ moves, turns, senses or counts, and a tell holds where it was. Nothing is
 kept to happen when the world runs again (Game flow, rule 14). When the world
 is slowed, every time here stretches with it.
 
-**3. Thinking and timing are separate.** Each living creature **thinks**
+**3. Thinking and timing are separate.** Each Active creature **thinks**
 once every `think_interval` (0.2 s). A think reads its senses, settles its
 mind, chooses where to go and decides whether to begin an act. Creatures are
 spread evenly across the frames of one interval, so that they do not all
 think in the same one.
+
+- **Three tiers** (ADR-0020 Decision 5). Each living creature in the held
+  place is in exactly one tier at a time:
+  - **Active**: it does everything this document says. Its times count, it
+    thinks, senses, moves, paths and acts.
+  - **Still**: it stands, with its body in the world and in its standing
+    pose. It counts no time, does not think or sense, and does not move or
+    path. It can be struck, shot, pushed and looked at, and harm to it is
+    rule 10's.
+  - **Dormant**: nothing. Its body is not in the world and it is not drawn.
+  - Still and Dormant creatures are quiet and keep their record (place,
+    facing, mind, meter, hand, health) exactly as it was. A creature made
+    Active again goes on from that record.
+- **Only a quiet creature leaves Active.** A creature is quiet when it is
+  Unaware, its hand is Free, it is on the ground (not falling, not carried by
+  a push or a lunge), it has no path asked for, and it carries no mark with a
+  running clock. A quiet creature already stands and begins nothing (rule
+  13), so no tell, lunge or recovery is ever held, and the paragraph below
+  holds for every creature the player can meet. A Still creature is Unaware
+  and so is open (rules 13 and 33): an ambush on it is telling.
+- Which creatures are Active, Still or Dormant, how many of each, and when
+  one moves between tiers, are ADR-0020's (Decisions 5 to 7): by route and
+  by sight to the party, not by distance alone. Harm keeps rule 10's frame:
+  harm to a Still creature makes it Hunting in the frame of the harm, and
+  only its first think waits for the next frame.
 
 The times of an act are not tied to thinks. A tell, a lunge, a release and a
 recovery each last exactly their length on the world clock, and a release
@@ -276,6 +304,14 @@ The line runs between the two pairs of eyes on purpose. If the player cannot
 see a creature's head past a wall, that creature cannot see the party. Light
 and dark make no difference in this pass.
 
+- **Across a floor** (ADR-0020 Decision 6). A creature is **across a floor**
+  from the party when the line above is cut and their feet differ in height
+  by more than `floor_gap` (2.5 m: above `creature_step` and `eye_height`,
+  under one storey). The flat distances of rules 6 and 7 and formula 1 were
+  written for one floor; across a floor, sound follows the way, not the
+  stone (rules 7 and 11). Sight does not change: with the line cut, a
+  creature sees nothing, on any floor.
+
 **7. Hearing.** The party makes **noise**, from 0 to 1, by how fast it is
 moving over the ground (formula 1): none standing still, half at 2 m/s, all
 of it at `loud_speed` (4 m/s) and above. So an ordinary walk at 5 m/s is
@@ -288,6 +324,19 @@ A creature that is not `asleep` and not Returning (rule 18) **hears** the
 party when the flat distance is
 no more than `hear_range × noise`, or `hear_blocked` (0.5) of that if the
 line of rule 6 is cut. Hearing does not depend on facing.
+
+**Across a floor** (rule 6), hearing is by route, not by flat distance:
+
+- Footsteps, the noise from speed, never reach a creature across a floor.
+- A loud event (a hero's act released, or a landing from more than
+  `loud_landing`) reaches it only when its route to the party's piece is
+  within `hear_range` of path. It is then heard at noise 1, and
+  `hear_blocked` is not applied.
+- No route within `hear_range`: nothing crosses, and the creature stays as
+  it was, in its tier.
+- A creature that hears the party across a floor comes by route only (rule
+  23). It walks its way at its own speed, so a player who hears it below can
+  count the seconds to the stair head.
 
 This answers a question Party movement and camera left open: slow steps are
 quieter, and standing still is silent.
@@ -335,6 +384,15 @@ An Unaware creature harmed so becomes Wary where it stands, and rule 14's
   time, and a straggler beyond `cry_range` can be met alone.
 - A creature with no pack cries to nobody.
 - A creature does not cry again for `cry_rest` (10 s).
+- A cry reaches a pack member in any tier, and a member it reaches is woken
+  to Active on the same terms as harm (rule 3; ADR-0020 Decision 7).
+- **Across a floor.** A pack member is across a floor from the crier when
+  the line between their eye points is cut and their feet differ in height
+  by more than `floor_gap` (rule 6). The cry reaches it only when its route
+  to the crier's piece is within `cry_range` of path: one search, bounded by
+  `cry_range`, at most once per crier per `cry_rest`. No such route: the cry
+  does not reach it, and it stays as it was, in its tier. A member roused
+  across a floor comes by route only (rule 23).
 - The cry is a sound and a pose the player can read (Visual/Audio
   Requirements): it is how the player knows the pack is up.
 
@@ -826,8 +884,11 @@ shown of it is for 13, 30 and 31 to say.
 
 **40. What is saved, and leaving.** In this pass nothing is saved. When a
 place is loaded every creature in it is at home, Unaware, with a Free hand
-and an empty meter, and the turn book is empty. When the party leaves an
-area its creatures stop thinking. Whether a creature follows, what a save
+and an empty meter, and the turn book is empty; each is then Active, Still
+or Dormant as ADR-0020 ranks it. While the party is in a place, only its
+Active creatures think; its Still and Dormant creatures are quiet and keep
+their record (rule 3). When the party leaves an area its creatures stop
+thinking, whatever their tier. Whether a creature follows, what a save
 holds and whether the dead stay dead are for the second pass, 26 and 47.
 
 **41. A behaviour profile is one row of data.** One profile serves every
@@ -1030,7 +1091,9 @@ Three joins that are easy to get wrong:
 
 Eight formulas and three yardsticks. Distances are in metres, times in
 seconds on the world clock, angles in degrees. "Flat" means measured along
-the ground, ignoring height. Every figure marked `data file` is a tuning
+the ground, ignoring height; flat distance was written for one floor, and
+across a floor (rule 6) hearing and the cry are measured along the route
+instead (formula 1, rule 11). Every figure marked `data file` is a tuning
 knob.
 
 ### 1. Noise and hearing
@@ -1041,7 +1104,13 @@ The heard formula is defined as:
 
 `hear_reach = hear_range × noise × (1 if line_clear else hear_blocked)`
 
-`heard = NOT asleep AND flat_distance ≤ hear_reach`
+`across_floor = NOT line_clear AND height_gap > floor_gap`
+
+`heard = NOT asleep AND (if across_floor: loud_event AND route_cost ≤ hear_range; else flat_distance ≤ hear_reach)`
+
+Across a floor (rule 6) footsteps never cross, and a loud event crosses
+only by route, at noise 1 and without `hear_blocked` (rule 7; ADR-0020
+Decision 6).
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -1053,6 +1122,10 @@ The heard formula is defined as:
 | hear_blocked | float | 0–1 | data file | What a wall leaves of hearing. Starting value 0.5 |
 | line_clear | yes/no | | calculated | The line of rule 6 |
 | flat_distance | float | 0–200 m | calculated | Between the middles of the two bodies |
+| height_gap | float | 0–200 m | calculated | The difference in height between the creature's feet and the party's |
+| floor_gap | float | 1.7–3.0 m | data file | Above it, with the line cut, the two are across a floor. Starting value 2.5 |
+| across_floor | yes/no | | calculated | Rule 6's across a floor |
+| route_cost | float | 0–150 m, or none | calculated | The length of path of the creature's route to the party's piece, open ways only, for its size class (ADR-0020 Decision 6); none when no route is found within `route_reach_max` (150 m) |
 
 **Output Range:** noise from 0 to 1; hear_reach from 0 to 40 m; heard is yes
 or no.
@@ -1062,10 +1135,20 @@ a corner. With `walk_slowly` held it moves at 2.0 m/s: noise = **0.5**, heard
 within **4 m**, or **2 m** round a corner. Standing still: noise **0**, never
 heard.
 
+Across a floor: the same `plodder` stands 3.0 m below the party, under a
+floor that cuts the line, at flat distance 0. The party walks over it at
+5.0 m/s: across_floor is yes and there is no loud event, so it is **never
+heard**, though one floor would hear it at 4 m. A hero's act is released:
+with a stair whose route is **7.5 m** of path, it is heard; with a route of
+**8.5 m**, or the stair's door shut, it is not.
+
 Boundaries worked: at flat_speed 0 the reach is 0 and only sight and
 nearness are left. `loud_speed` cannot be 0, so nothing is divided by it. A
 `hear_range` of 0 makes a deaf creature. At `hear_blocked` 0 a wall is
-soundproof; at 1 it does nothing.
+soundproof; at 1 it does nothing. A height_gap of exactly `floor_gap` is
+not across a floor, and the flat test is used. A clear line is never
+across a floor, however great the height_gap. A route_cost of none never
+hears.
 
 ### 2. How long noticing takes
 
@@ -1644,6 +1727,7 @@ Every starting value is a first value for the combat room.
 | `loud_speed` | 4.0 m/s | 2–8 | Ordinary walking is quiet; hearing stops mattering | Slow steps are as loud as a walk |
 | `loud_landing` | 1.0 m | 0.4–3 | Dropping in behind a creature is free | Every kerb is a noise |
 | `hear_blocked` | 0.5 | 0–1 | Walls do nothing to sound | A creature round a corner is deaf |
+| `floor_gap` | 2.5 m | 1.7–3.0: above `eye_height` (1.6 m) and `creature_step`, under one storey (rule 6; ADR-0020 Decision 6) | A creature one low storey below hears footsteps through the stone, and a crypt under a street stirs at every step | A creature on a dais or a few steps down behind a wall stops hearing footsteps it should |
 | `near_range` | 1.2 m | 0.5–1.5 | Above the shortest hero reach (1.6 m) no ambush is possible | The party can stand against a creature's back unnoticed |
 | `notice_near` | 0.3 s | 0.2 to `notice_far`, at most 1.0 | Creatures at arm's length are slow to wake | Being close is the same as being seen at once |
 | `notice_far` | 1.5 s | 0.5–4.0 | The party can cross open ground in front of anything | A glimpse at the edge of sight is a chase |
@@ -2001,7 +2085,7 @@ criteria.
   and at 0.5 s **WHEN** a `plodder` begins `plod_smash` **THEN** in all
   three the lock falls at B + 0.8 s and the release in the step that
   reaches B + 1.2 s.
-- [ ] **AC-06** (rule 3, Logic) **GIVEN** 12 living creatures, and then 24
+- [ ] **AC-06** (rule 3, Logic) **GIVEN** 12 Active creatures, and then 24
   **WHEN** the world runs for one second **THEN** every creature thinks five
   times, and each step holds exactly one think, and then exactly two.
   **AND GIVEN** `think_interval` 0.1 s and one world step of 0.25 s, which
@@ -2575,12 +2659,72 @@ criteria.
   bearer" is accepted and returns a bearer, and each creature's `move_speed`
   is read from it.
 
+**Layered places (Amendment 2026-12-14, ADR-0020)**
+
+In these criteria the test sets each creature's tier, and each route and
+its length in metres of path, itself, unless the criterion names ADR-0020's
+activity step. "Below" means under a floor that cuts the line of rule 6.
+
+- [ ] **AC-90** (rules 3 and 40, Logic) **GIVEN** 6 Unaware `plodder`s at
+  home: 2 Active, 2 Still and 2 Dormant **WHEN** the world runs for one
+  second **THEN** each Active one thinks five times, and the Still and
+  Dormant ones think no time, count no time and do not move, turn or sense;
+  their place, facing, mind, meter, hand and health are exactly as they
+  were. **AND WHEN** a Dormant one is made Active **THEN** it goes on from
+  that record, and its first think falls within one `think_interval`.
+- [ ] **AC-91** (rule 3, only a quiet creature leaves Active, Integration
+  with ADR-0020's activity step) **GIVEN** an Active `plodder` **WHEN** the
+  party moves so that it is no longer a candidate (no route within
+  `route_reach_max` and no sight) while the creature is Hunting, or Wary, or
+  in a tell, or falling **THEN** it stays Active for as long as that lasts.
+  **AND GIVEN** it is Unaware at home with a Free hand **THEN** it leaves
+  Active 2 s (`demote_delay`) after it was first ranked below its tier, and
+  not before.
+- [ ] **AC-92** (rules 3 and 10, Logic) **GIVEN** a Still, Unaware
+  `plodder`, a pack fellow of it Active 5 m away, and a party 30 m away
+  **WHEN** a strike from the `party` side lands on the Still one in frame n
+  **THEN** in frame n its mind is Hunting with the cause "harm", the strike
+  was resolved on an open creature, and it cries; its first think falls no
+  earlier than frame n + 1; and its fellow is Hunting 0.6 s after frame n.
+- [ ] **AC-93** (rule 6, across a floor, Logic) **GIVEN** a creature and a
+  party with the line of rule 6 cut **WHEN** their feet differ in height by
+  2.625 m **THEN** they are across a floor; at 2.5 m they are not. **AND
+  GIVEN** the line clear and a difference of 10 m **THEN** they are not.
+  **AND GIVEN** `floor_gap` 3.0 **THEN** at 2.625 m they are not.
+- [ ] **AC-94** (rule 7 and formula 1, footsteps, Logic) **GIVEN** an
+  Unaware `plodder` (`hear_range` 8 m) 3.0 m below the party, at flat
+  distance 0, with a route of 6 m between them **WHEN** the party walks at
+  5.0 m/s and the creature thinks **THEN** the party is not heard. **AND
+  GIVEN** the creature 2.5 m below, not across a floor **THEN** the party is
+  heard (flat distance 0, within 4 m).
+- [ ] **AC-95** (rule 7 and formula 1, a loud event by route, Integration
+  with ADR-0020's route graph) **GIVEN** an Unaware `plodder` (`hear_range`
+  8 m) 3.0 m below a party standing still, joined to it by a stair **WHEN** a
+  hero's act is released **THEN** it is heard at the creature's next think
+  with the route at 8.0 m and not at 8.125 m (so `hear_blocked`, which would
+  hold a cut line to 4 m, is not applied). **AND GIVEN** the route's only
+  door shut **THEN** it is not heard, and the creature stays in its tier;
+  **WHEN** the door opens and the act is released again **THEN** it is
+  heard. **AND WHEN** it becomes Hunting **THEN** its path to the party runs
+  by the stair, and its body is never moved but by walking (rule 23).
+- [ ] **AC-96** (rule 11, a cry across a floor, Integration with ADR-0020's
+  route graph) **GIVEN** a pack of four `plodder`s (`cry_range` 12 m): A on
+  the party's floor; B, C and D 3.0 m below it, each 5 m from A in straight
+  line; B's route to A's piece 11.5 m, C's 12.5 m, and D with no route; and
+  B and D Dormant **WHEN** A becomes Hunting at time T by seeing the party
+  **THEN** B is woken and is Hunting at T + 0.6 s; C and D are unchanged,
+  and D stays Dormant. **AND WHEN** A becomes Hunting again before T + 10 s
+  **THEN** no second route search is made for A's cry.
+
 **What the `qa-lead` lens found**
 
 - **Every rule and every formula has a criterion.** Rules 1 to 42 are
   named above at least once, and formulas 1 to 8 in AC-12, 16, 53, 38, 28,
   54, 61 and 47. The second cross-document run's changes are AC-62 (as
-  amended), AC-86 to AC-89.
+  amended), AC-86 to AC-89. The Amendment 2026-12-14 (ADR-0020) changes are
+  AC-06 (as amended) and AC-90 to AC-96: the three tiers of rules 3 and 40,
+  across a floor (rule 6, `floor_gap`), hearing by route (rule 7, formula 1)
+  and the cry by route (rule 11).
 - **The feel of it is not here.** Whether tells can be read, and whether a
   retreat feels like the creature giving up, are the Feel Acceptance
   Criteria under Game Feel, and they need people.
@@ -2628,7 +2772,7 @@ until the owner overrules it.
 | Does waiting for an opening beat pressing as soon as a hand is ready? Hero actions carries this as the creative director's concern. This document's part of the answer is the first yardstick: only `cut` fits a landed bite's opening, and every act fits an opening that was stepped out of. | Game designer | The combat room | Open. Answered on paper, not yet in play |
 | What 13 Creature roster and threat reading must give for each kind of creature: the size of its body, its stats, the weight of each blow and the condition it carries, whether it is never open, whether it bars the way, whether it stands alone, and "creature died". | Whoever designs 13 | When 13 is designed | Answered 2026-12-12 by Creature roster and threat reading, rules 1 and 25 (`design/gdd/creature-roster-and-threat-reading.md`). The three stand-ins of rule 42 keep their profiles and act shapes; 13 adds their health, stats and weights, and a fourth kind |
 | The `look` words, and what the poses cost. Each kind of creature needs seven held poses beyond rest and walk, and for each act a wind-up, its locked form and a release (Visual/Audio Requirements). With the art bible's rule that a wind-up is readable from one still frame, that is the price of every new creature. | Art director; whoever designs 13 and 31 | When 13 and 31 are designed | Partly answered 2026-12-12: the `look` words are in 31's rule 10, one for each of the seven first acts. What the poses cost is still open, and 31 asks for one more held offset, a limp, for each kind that walks |
-| How are paths found for bodies of different sizes, and how many creatures may think in one place? The rules ask the engine for one path and one line of sight a creature a think. `docs/engine-reference/godot/modules/navigation.md` lists the path queries; whether one map serves every body radius has not been tried on Godot 4.7.2. | Technical director; Godot specialist | When the architecture is written | Closed 2026-12-13 by reference (ruling R98). Paths: one map per size class (ADR-0010 Decision 12). Creatures: 24 may be awake in a place, a proposed figure until the benchmark is run on the reference machine (ADR-0013 Decisions 3 and 8); a place with more than 24 creatures is refused when it is baked (ADR-0001). No budget in milliseconds is set here |
+| How are paths found for bodies of different sizes, and how many creatures may think in one place? The rules ask the engine for one path and one line of sight a creature a think. `docs/engine-reference/godot/modules/navigation.md` lists the path queries; whether one map serves every body radius has not been tried on Godot 4.7.2. | Technical director; Godot specialist | When the architecture is written | Closed 2026-12-13 by reference (ruling R98). Paths: one map per size class (ADR-0010 Decision 12). Creatures: 24 may be awake in a place, a proposed figure until the benchmark is run on the reference machine (ADR-0013 Decisions 3 and 8); a place with more than 24 creatures is refused when it is baked (ADR-0001). No budget in milliseconds is set here. **Amended 2026-12-14 (ADR-0020):** 24 are Active and think (up to 32 by harm or a cry), 24 more are Still, and the rest are Dormant. A place may hold up to 256 creature placements (`creatures_placed_max`); the bake refuses a place only past 256 |
 | The second pass: does a creature follow the party out of an area, what is saved of a creature, do the dead stay dead, and do creatures walk a beat? | Whoever designs 3, 26 and 47 | When each is designed | Open. In this pass nothing is saved and nothing leaves (rule 40) |
 | Harm that is not the party's only makes an Unaware creature Wary (rule 10). Do creatures ever fight each other, flee a hazard, or go to a fellow's aid when no cry was given? | Whoever designs 13 and 47 | When each is designed | Open. Nothing in the first build harms a creature but the party and a fall |
 | May tells be slowed for a player who needs more time? Game flow's world speed stretches every time here together. | Whoever designs 42 Accessibility options | When 42 is designed | Open |
@@ -2656,3 +2800,4 @@ until the owner overrules it.
 | **"Try again" builds the party anew** (Edge Cases, "If no hero is Standing"). | Coordinating agent | — | Decided 2026-12-12 after the second cross-document run (ruling R69); it stands until the owner overrules it: "Try again" restores nothing; the party is built anew as at launch, then the room is loaded and its creatures are made again, at home |
 | **Landing on a creature** (rule 25; Edge Cases, "If the party comes down on a creature"; AC-88). | Coordinating agent | — | Decided 2026-12-12 after the second cross-document run (ruling R71); it stands until the owner overrules it: a body that comes down on a creature slides back toward where it last stood on ground (Party movement and camera, rule 14); the creature does not move to make room and takes nothing from it |
 | **Two names used twice** (formula 7). | Coordinating agent | — | Decided 2026-12-12 after the second cross-document run (ruling R75); it stands until the owner overrules it: in formula 7 the speed of a pushed creature's slide is `push_slide`; `slide_speed` stays Party movement and camera's knob |
+| **Amendment 2026-12-14 (ADR-0020)**: layered places (rules 3, 6, 7, 11 and 40; formula 1). | Game designer | Before the epics of ADR-0020 | Amended 2026-12-14 to match ADR-0020, Accepted 2026-12-14, as its Status and the game-designer's reading in it ask; it stands until the owner overrules it. Rules 3 and 40 name the three tiers: each Active creature thinks; Still and Dormant creatures are quiet and keep their record, and only a quiet creature leaves Active. Rule 6 adds across a floor (`floor_gap` 2.5 m, a new knob). Rule 7 and formula 1: footsteps never cross a floor, and a loud event crosses only by route within `hear_range` of path, at noise 1 and without `hear_blocked`. Rule 11: a cry crosses a floor only by route within `cry_range` of path. Rule 10 is kept; rule 23 is unchanged. AC-06 amended; AC-90 to AC-96 added |
