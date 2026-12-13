@@ -83,3 +83,8 @@ Plain surfaces are `unshaded`: what changes on them is only what shows through o
 
 - Depends on: `production/epics/period-rendering/story-017-dynamic-lights-in-the-shared-light-function.md`
 - Unlocks: `production/epics/period-rendering/story-022-fight-cards-order-and-haze.md`
+
+## Lead carry-overs (2026-12-14)
+
+- **Story 018, ruling 4:** every shader that includes `env_ground_light.gdshaderinc` writes `v_patch` and `v_skirt` (`tests/integration/render/render_ground_light_varyings_test.gd`).
+- **Story 019, ruling 2:** if this story edits `env_ground_light.gdshaderinc`, copy both planted fixtures again (`tests/fixtures/render/env_ground_light_patch_twice.gdshaderinc` and `env_ground_light_patch_without_one_minus_s.gdshaderinc`) and plant their faults again. The drift check in `tests/picture/render_shadow_tone_bound_picture.gd` names the first line that differs.

@@ -65,7 +65,7 @@ ADR-0002's validation items that need a real baked place, a real figure or the f
 | A figure at 30 m sinks into the same haze as its ground; a figure at five points across a cave mouth matches its floor | V6, V21 (a) | ADR-0001, ADR-0014 |
 | Rooms in the first place with rooms: the largest place uses 18 layers or fewer; the street fixture's house 3 dark | V14 (count), V24 | ADR-0001 |
 | Dark places by eye: the first dark corridor with and without the torch; the patch under a dark covered part's haze | V16 (c), V18, V21 (b) | ADR-0001 |
-| The first build on the owner's machine: frame times over the 60 s gorge walk with the torch on; no frame over 33 ms in the first 10 s after the warm-up; every light drawn; the patch's cost; the same look side by side; steps in the sky; `probe5` and `probe6` on the real card | V7, V8, V9, V10, V13 (b), V16 (a), V17 | ADR-0001 (the gorge) |
+| The first build on the owner's machine: frame times over the 60 s gorge walk with the torch on; no frame over 33 ms in the first 10 s after the warm-up; every light drawn; the patch's cost; the same look side by side; steps in the sky; `probe5` and `probe6` on the real card; story 019's dark-bake band (0.3) and whole-pixel line (Decision 7's worked figure + 1) re-measured on the real card (story 019, ruling 8) | V7, V8, V9, V10, V13 (b), V16 (a), V17, V25 | ADR-0001 (the gorge) |
 
 ### Owned by other epics (named as dependencies, not built here)
 
@@ -100,7 +100,7 @@ Build order is the numbering; each story depends only on earlier ones, and cross
 | 016 | [The sun's shadow takes its look from `shadow_look`, and look C gives a 20 to 25 cm edge](story-016-the-suns-shadow-look.md) | Visual/Feel | Complete | 2 | ADR-0002 |
 | 017 | [A dynamic light adds its light through the shared `light()`, 127 on a 0.5 grey floor, under the haze and never on it](story-017-dynamic-lights-in-the-shared-light-function.md) | Visual/Feel | Complete | 2 | ADR-0002 |
 | 018 | [In shade a figure keeps a soft patch at its feet, in sun a skirt widens its rim, both off reads nothing](story-018-shade-patch-and-skirt.md) | Visual/Feel | Complete | 3 | ADR-0002 |
-| 019 | [A mover, its skirt and its patch never take a point below `shadow_keep` of each light's pass, and two broken includes fail](story-019-never-past-the-shadow-tone.md) | Visual/Feel | In Review | 3 | ADR-0002 |
+| 019 | [A mover, its skirt and its patch never take a point below `shadow_keep` of each light's pass, and two broken includes fail](story-019-never-past-the-shadow-tone.md) | Visual/Feel | Complete | 3 | ADR-0002 |
 | 020 | [Blended ground, cut-out leaves and facing sprays take a mover's shadow and the torch like the ground](story-020-blend-cutout-and-sprite-surfaces.md) | Visual/Feel | Ready | 2 | ADR-0002 |
 | 021 | [Sky, water, falls, mist and glows are plain, show what lies beneath, and draw in their fixed order](story-021-plain-world-shaders-and-their-order.md) | Visual/Feel | Ready | 2 | ADR-0002 |
 | 022 | [Fight cards share one priority, draw back to front together, and take the haze by kind](story-022-fight-cards-order-and-haze.md) | Visual/Feel | Ready | 3 | ADR-0002 |

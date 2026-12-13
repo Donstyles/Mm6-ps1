@@ -1,7 +1,7 @@
 # Story 019: A mover, its skirt and its patch together never take a point below `shadow_keep` of each light's own pass, and two broken includes fail the check
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: In Review
+> **Status**: Complete
 > **Layer**: Foundation (`src/render/shaders/`)
 > **Type**: Visual/Feel
 > **Estimate**: M
@@ -119,3 +119,6 @@ Lead ruling needed:
 5. **Lichen grey in full shadow against the table's `#486058`** is left to the art-director, judged with the stand-in keep (0.30, 0.32, 0.36), since the real keep waits on ADR-0001.
 6. **Status stays In Review.** The technical-director signs off the figures in `evidence.md` first, and the art-director signs off the stills after.
 7. **Both files outside the story's list are accepted.** `tests/support/picture_measure.gd` is edited as the Implementation Notes direct. `render_ground_light_varyings_test.gd` turns story 018's ruling 4 into a test.
+8. **Correction to rulings 3 and 4 (2026-12-14, after the technical director's sign-off).** Neither story 027 (Mobile on software Vulkan; the dark-bake check judges only under Compatibility) nor stories 022 to 024 run on a real card. So both re-measurements move to the owner's-machine run, the Blocked-parts row in `EPIC.md` that holds V17. Ruling 4 gains a qualifier: a miss on the real card of 0.3 or less can come from A's own 8-bit rounding, so rule that out before Decision 7's explanation is reopened. The kit's earlier real-card run (ADR-0002 B7: 6.40, 6.23, 5.75) already sits inside this story's line.
+9. **Owed as a follow-up, not blocking:** the drift check skips the `PLANTED` lines, so an edit to one of those exact production lines would leave the fixture stale without failing. The check should record each planted line's production text and compare it.
+10. **Complete (2026-12-14).** The technical director signed off the figures and the art-director signed off the stills, both in `evidence.md`. Ruling 5 is settled: `#486058` is not the target, because drawing it would need a blue-green keep, which art bible Section 4 rules out. The Spring wood row's target is proposed at the next art bible pass, once ADR-0001's bake derives the real keep (the art-director's guide is about `#555E56`, with blue level with red or slightly above). The art-director's other owed notes are recorded in `evidence.md`.
