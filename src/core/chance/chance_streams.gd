@@ -13,6 +13,8 @@ const MASTER_SEED_MAX: int = 9007199254740991
 var _logger: Log
 var _play: Dictionary[StringName, SeededChance] = {}
 var _presentation: Dictionary[StringName, SeededChance] = {}
+var _master_seed: int = 0
+var _has_master_seed: bool = false
 
 
 ## Builds a store of streams that reports misuse to `logger`.
@@ -20,14 +22,19 @@ func _init(logger: Log) -> void:
 	_logger = logger
 
 
-## Returns the play stream called `stream_name`, made unseeded on first ask. Asking for a name
+## Returns the play stream called `stream_name`, made on first ask: unseeded before the first
+## `reseed`, and seeded from the last master seed after it, so a stream made late draws as if it
+## had existed at the reseed. Asking for a name
 ## already made as a presentation stream logs a fault and returns that stream.
 func play_stream(stream_name: StringName) -> ChanceSource:
 	if _presentation.has(stream_name):
 		_logger.fault(&"chance", "stream '%s' is a presentation stream, asked for as play" % stream_name)
 		return _presentation[stream_name]
 	if not _play.has(stream_name):
-		_play[stream_name] = SeededChance.new(_logger)
+		var stream: SeededChance = SeededChance.new(_logger)
+		if _has_master_seed:
+			stream.refill(StableHash.stream_seed(_master_seed, stream_name))
+		_play[stream_name] = stream
 	return _play[stream_name]
 
 
@@ -51,6 +58,8 @@ func reseed(master_seed: int) -> void:
 	if master_seed < 0 or master_seed > MASTER_SEED_MAX:
 		_logger.fault(&"chance", "master seed %d is outside 0..%d" % [master_seed, MASTER_SEED_MAX])
 		return
+	_master_seed = master_seed
+	_has_master_seed = true
 	for stream_name: StringName in _play:
 		_play[stream_name].refill(StableHash.stream_seed(master_seed, stream_name))
 

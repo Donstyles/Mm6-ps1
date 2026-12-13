@@ -54,7 +54,7 @@ func test_the_skip_fault_names_the_method() -> void:
 	deferrer.drain()
 
 	assert_eq(sink.fault_count(), 1)
-	assert_true(String(sink.entries[0][2]).contains("c"), String(sink.entries[0][2]))
+	assert_true(String(sink.entries[0][2]).contains("method 'c'"), String(sink.entries[0][2]))
 
 
 func test_a_drain_of_an_empty_queue_does_nothing_and_a_later_drain_still_works() -> void:

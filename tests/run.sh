@@ -47,4 +47,9 @@ if grep -E -q "^ERROR:" "$log"; then
   echo "TEST RUN FAILED: the engine wrote an error (see the ERROR lines above)"
   exit 3
 fi
+# Resources or RIDs left at exit are leaks the engine only warns about (code review, 2026-12-13).
+if grep -E -q "^WARNING:.*(still in use at exit|leaked at exit)" "$log"; then
+  echo "TEST RUN FAILED: the engine reported resources or RIDs left at exit (see the WARNING lines above)"
+  exit 3
+fi
 exit "$status"

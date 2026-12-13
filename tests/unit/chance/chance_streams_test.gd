@@ -139,3 +139,21 @@ func test_play_streams_with_different_names_draw_differently_from_one_master_see
 	_streams.reseed(7)
 
 	assert_ne(_draw_floats(a, 4), _draw_floats(b, 4))
+
+
+func test_play_stream_made_after_reseed_is_seeded_from_the_master_seed() -> void:
+	# Arrange: one stream made before the reseed, one made after it (code review, 2026-12-13).
+	_streams.play_stream(&"early")
+	_streams.reseed(42)
+	var other: ChanceStreams = ChanceStreams.new(Log.new(RecordingLogSink.new()))
+	var reference: ChanceSource = other.play_stream(&"late")
+	other.reseed(42)
+	var expected: Array[float] = _draw_floats(reference, 5)
+
+	# Act
+	var late: ChanceSource = _streams.play_stream(&"late")
+	var drawn: Array[float] = _draw_floats(late, 5)
+
+	# Assert: the late stream draws as if it had existed at the reseed, with no fault.
+	assert_eq(drawn, expected)
+	assert_eq(_sink.fault_count(), 0)

@@ -50,3 +50,15 @@ class RefToNumber:
 		users.ident(&"id")
 		users.ref(&"target", &"rtn_numbered")
 		table_file(&"rtn_users", 1, true, users, Callable())
+
+
+## A `list_of` field marked nullable: only a single value can be null (code review, 2026-12-13).
+class NullableList:
+	extends Schema
+
+	func _init() -> void:
+		super(&"nul")
+		var knobs: RowSpec = RowSpec.new()
+		var item: RowSpec = RowSpec.new()
+		knobs.list_of(&"names", item.ident(&"name"), 0, 4).nullable()
+		knobs_file(&"nul_knobs", 1, true, knobs, Callable())

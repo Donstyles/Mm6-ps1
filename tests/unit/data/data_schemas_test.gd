@@ -42,6 +42,13 @@ func test_a_mixed_one_of_is_reported() -> void:
 	assert_true(faults[0].contains("one_of"), faults[0])
 
 
+func test_a_nullable_list_object_or_rows_field_is_reported() -> void:
+	var faults: PackedStringArray = FaultySchemas.NullableList.new().faults()
+
+	assert_eq(faults.size(), 1)
+	assert_true(faults[0].contains("nullable"), faults[0])
+
+
 func test_an_optional_knob_without_a_default_is_reported() -> void:
 	var faults: PackedStringArray = FaultySchemas.NoDefault.new().faults()
 

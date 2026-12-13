@@ -93,6 +93,8 @@ func _check_fields(spec: FileSpec, rows: RowSpec, all: Array[Schema], edges: Dic
 					found.append("%s: list_of has no item" % name)
 			FieldSpec.Kind.OBJECT, FieldSpec.Kind.ROWS_OF:
 				_check_fields(spec, field.rows, all, edges, found, name)
+		if field.is_nullable and (field.kind == FieldSpec.Kind.OBJECT or field.kind == FieldSpec.Kind.LIST_OF or field.kind == FieldSpec.Kind.ROWS_OF):
+			found.append("%s: nullable is for single values; an object, list_of or rows_of cannot be null" % name)
 		if (field.kind == FieldSpec.Kind.WHOLE or field.kind == FieldSpec.Kind.NUMBER) and field.lo > field.hi:
 			found.append("%s: lower limit above upper limit" % name)
 		if spec.shape == FileSpec.Shape.KNOBS and where == String(spec.file_id):

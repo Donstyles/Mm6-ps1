@@ -73,3 +73,44 @@ func test_a_fault_names_the_phase_and_the_step_method() -> void:
 	assert_true(String(sink.entries[0][2]).contains("w1_hero"))
 	assert_true(String(sink.entries[0][2]).contains("recording"))
 	loop.free()
+
+
+## A step whose target is freed after it was added.
+class Doomed extends RefCounted:
+	func step(_clocks: ClockView) -> void:
+		pass
+
+
+func test_a_null_step_is_refused_with_one_fault() -> void:
+	# Arrange (code review, 2026-12-13)
+	var sink: RecordingLogSink = RecordingLogSink.new()
+	var loop: FrameLoop = _make(sink, ClockView.new())
+
+	# Act
+	loop.add_step(&"w1_heroes", Callable())
+	loop.run_frames(1, FRAME_TIME)
+
+	# Assert: refused when added, nothing called later.
+	assert_eq(sink.fault_count(), 1)
+	loop.free()
+
+
+func test_a_step_whose_target_is_gone_is_skipped_with_one_fault_a_frame() -> void:
+	# Arrange
+	var sink: RecordingLogSink = RecordingLogSink.new()
+	var view: ClockView = ClockView.new()
+	var loop: FrameLoop = _make(sink, view)
+	var steps: Steps = Steps.new()
+	var doomed: Doomed = Doomed.new()
+	loop.add_step(&"w1_heroes", doomed.step)
+	loop.add_step(&"w1_heroes", steps.recording)
+	doomed = null
+
+	# Act
+	loop.run_frames(2, FRAME_TIME)
+
+	# Assert: the dead step is skipped and faulted each frame; the next step still runs.
+	assert_eq(sink.fault_count(), 2)
+	assert_eq(steps.ran, 2)
+	assert_eq(view.frame_index(), 2)
+	loop.free()

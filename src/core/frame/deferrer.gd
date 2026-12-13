@@ -57,7 +57,7 @@ func drain() -> void:
 		i += 1
 		last_method = answer.get_method()
 		if not answer.is_valid():
-			_logger.fault(&"deferrer", "call skipped: its target is gone (method '%s')" % call.get_method())
+			_logger.fault(&"deferrer", "call skipped: its target is gone (method '%s')" % answer.get_method())
 			continue
 		answer.call()
 	_queue.clear()

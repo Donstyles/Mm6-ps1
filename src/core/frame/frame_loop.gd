@@ -43,6 +43,10 @@ func setup(deferrer: Deferrer, clock_source: ClockSource, clocks: ClockView, log
 ## Adds `step` (`func(clocks: ClockView) -> void`) to `phase`; steps run in the order added. An
 ## unknown phase, or a call after the first frame began, is one fault and adds nothing.
 func add_step(phase: StringName, step: Callable) -> void:
+	if not step.is_valid():
+		_logger.fault(&"frame_loop", "add_step: phase '%s', the step is null or its target is gone"
+				% phase)
+		return
 	if not PHASES.has(phase):
 		_logger.fault(&"frame_loop", "add_step: unknown phase '%s' (step '%s')" % [phase, step.get_method()])
 		return
@@ -90,6 +94,10 @@ func _run_frame(frame_time: float) -> void:
 		_deferrer.enter_phase(PHASES[index])
 		var steps: Array = _steps[index]
 		for step: Callable in steps:
+			if not step.is_valid():
+				_logger.fault(&"frame_loop", "phase '%s': step '%s' skipped, its target is gone"
+						% [PHASES[index], step.get_method()])
+				continue
 			step.call(_clocks)
 			if index == _F0:
 				_deferrer.drain()
