@@ -68,9 +68,9 @@ In dependency order. Manifest Version 2026-12-14.3 on every story.
 | 003 | [`set_field` checks every value: exact type, whole numbers within 2^53 or the range, finite floats and vectors](story-003-set-field-checks-every-value.md) | Logic | M | Complete | ADR-0003 |
 | 004 | [Ids and records: three id forms, kind and place, `get_field`, `ids_by_kind`, `ids_in_place`](story-004-ids-records-and-reads.md) | Logic | M | Complete | ADR-0003 |
 | 005 | [A writer writes only its own kinds: stored kind, foreign writers, `remove`, `set_place`, `clear_field`](story-005-a-writer-writes-only-its-own-kinds.md) | Logic | M | Complete | ADR-0003, ADR-0005 |
-| 006 | [`make()` hands out ids from the maker's kept count, never used again](story-006-make-hands-out-ids-never-used-again.md) | Logic | M | Ready | ADR-0003 |
-| 007 | [`rest(kinds)` clears the reset-on-rest fields of the writer's own kinds](story-007-rest-clears-reset-on-rest-fields.md) | Logic | S | Ready | ADR-0003 |
-| 008 | [Cells and `unload_place`: lost-on-unload cleared only when a place's last cell unloads](story-008-cells-and-unload-place.md) | Logic | M | Ready | ADR-0003, ADR-0008 |
+| 006 | [`make()` hands out ids from the maker's kept count, never used again](story-006-make-hands-out-ids-never-used-again.md) | Logic | M | Complete | ADR-0003 |
+| 007 | [`rest(kinds)` clears the reset-on-rest fields of the writer's own kinds](story-007-rest-clears-reset-on-rest-fields.md) | Logic | S | Complete | ADR-0003 |
+| 008 | [Cells and `unload_place`: lost-on-unload cleared only when a place's last cell unloads](story-008-cells-and-unload-place.md) | Logic | M | Complete | ADR-0003, ADR-0008 |
 | 009 | [`clear()` in place and `loaded` with an empty `LoadResult`](story-009-clear-and-loaded-with-load-result.md) | Logic | S | Ready | ADR-0003, ADR-0005, ADR-0006 |
 | 010 | [The canonical dump: two stores holding the same things read the same](story-010-canonical-dump.md) | Logic | S | Ready | ADR-0003 |
 | 011 | [App builds the one `WorldState` at stage 7 and registers `chance` first](story-011-app-builds-the-store-at-stage-7.md) | Integration | M | Ready | ADR-0005, ADR-0003 |

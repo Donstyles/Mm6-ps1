@@ -1,13 +1,13 @@
 # Story 007: `rest(kinds)` clears the reset-on-rest fields of the writer's own kinds and nothing else
 
 > **Epic**: World state and object identity
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (`src/persistence/world_state/`)
 > **Type**: Logic
 > **Estimate**: S
 > **Milestone**: 4
 > **Manifest Version**: 2026-12-14.3
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13 (built test-first; 7 of 7 tests pass)
 
 ## Context
 
@@ -31,9 +31,9 @@ Reset-on-rest fields are written to every save and cleared by `rest(kinds)`, whi
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** kind `creature` with `dead: bool` (REST), `slain_for_good: bool` (KEPT) and `stood: Vector3` (UNLOAD), and two records with all three set, **WHEN** its writer calls `rest([&"creature"])`, **THEN** `dead` reads the caller's default on both, `slain_for_good` and `stood` keep their values, and both records still exist with their kind and place.
-- [ ] **GIVEN** the same and a kind `shrine` with a REST field owned by the same writer, **THEN** `rest([&"creature"])` leaves `shrine`'s REST fields as they were; **AND** the makers' counts table is the same before and after.
-- [ ] **GIVEN** `rest([&"creature", &"lever"])` where `lever` is another writer's, **THEN** the whole call is refused with one report line naming `lever` and nothing is cleared; **AND** `rest([])` changes nothing and logs nothing.
+- [x] **GIVEN** kind `creature` with `dead: bool` (REST), `slain_for_good: bool` (KEPT) and `stood: Vector3` (UNLOAD), and two records with all three set, **WHEN** its writer calls `rest([&"creature"])`, **THEN** `dead` reads the caller's default on both, `slain_for_good` and `stood` keep their values, and both records still exist with their kind and place.
+- [x] **GIVEN** the same and a kind `shrine` with a REST field owned by the same writer, **THEN** `rest([&"creature"])` leaves `shrine`'s REST fields as they were; **AND** the makers' counts table is the same before and after.
+- [x] **GIVEN** `rest([&"creature", &"lever"])` where `lever` is another writer's, **THEN** the whole call is refused with one report line naming `lever` and nothing is cleared; **AND** `rest([])` changes nothing and logs nothing.
 
 ---
 
@@ -42,6 +42,8 @@ Reset-on-rest fields are written to every save and cleared by `rest(kinds)`, whi
 - Lead ruling needed: ADR-0003 does not say whether a `rest` naming one foreign kind among its own clears the own kinds. Default: the whole call is refused, so a mistaken list is seen at once rather than half applied (ADR-0003 Decision 6's "applied whole" spirit).
 - Lead ruling needed: a record whose fields are all cleared by `rest`. Default: it stays, with its kind and place and no fields (it still says the thing exists); only `unload_place` removes records (story 008).
 - Clearing "by region or time" (Decision 3) is 47's choice of which kinds and when; this call clears by kind only, as Key Interfaces gives it.
+
+- Built (2026-12-13): `WorldState._rest_through` checks every named kind against the writer first (story 005's refusal, unchanged: one line naming every foreign kind, one fault, false), and only then empties the `rest` table of every record whose kind is named. Removal marks are not records and are untouched; a record left with no field stays with its kind and place; the makers' counts are not read or written. `rest([])` returns true and logs nothing. The scan is over all records per call (a rest is an event, not per frame). Returns `bool` as ruled for story 005.
 
 ---
 
@@ -71,7 +73,7 @@ Reset-on-rest fields are written to every save and cleared by `rest(kinds)`, whi
 **Story Type**: Logic
 **Required evidence**: `tests/unit/persistence/world_state_rest_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: 7 tests, 7 passed (`bash tests/run.sh world_state_rest`)
 
 ---
 

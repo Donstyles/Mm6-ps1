@@ -1,13 +1,13 @@
 # Story 006: `make()` hands out `<maker id>#<what>#<n>` from the store's own count of all the maker has made, raised past any id already in the store, so no id is ever handed out twice
 
 > **Epic**: World state and object identity
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (`src/persistence/world_state/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 4
 > **Manifest Version**: 2026-12-14.3
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13 (built test-first; 13 of 13 tests pass)
 
 ## Context
 
@@ -34,11 +34,11 @@ A thing made while playing takes the id `<maker id>#<what>#<n>`: `game/party#dro
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a writer that registered `item`, **WHEN** it calls `make("game/party", &"party", "drop", &"item")` three times, **THEN** it gets `game/party#drop#1`, `#drop#2`, `#drop#3`; **AND** `make("game/party", &"party", "gift", &"item")` next gives `game/party#gift#4` (one count per maker, over all it makes).
-- [ ] **GIVEN** `game/party#drop#2` removed with `remove`, **THEN** the next `make` from `game/party` is never `#drop#2`; **GIVEN** a store whose count for `gorge/creature/shaman` is 0 but which holds `gorge/creature/shaman#summon#7` (as a later read may leave it), **THEN** the next `make` from that maker gives `#summon#8`.
-- [ ] **GIVEN** `make("gorge/creature/shaman#summon#2", &"creature", "summon", &"creature")`, **THEN** it gives `gorge/creature/shaman#summon#2#summon#1`, a count apart from its maker's maker.
-- [ ] **GIVEN** a writer that did not register `item`, or a `what` that is empty or holds `#` or `/`, or a maker id that is not a valid id (story 004), **THEN** `make` returns `""`, writes one report line, logs one fault, and changes no count.
-- [ ] **GIVEN** 200 `make` calls from four makers with `remove` and `rest([&"item"])` between, **THEN** no id is returned twice, every returned id is in the store until removed, and the counts table is unchanged by every `rest` (Validation Criterion 4, the in-store part).
+- [x] **GIVEN** a writer that registered `item`, **WHEN** it calls `make("game/party", &"party", "drop", &"item")` three times, **THEN** it gets `game/party#drop#1`, `#drop#2`, `#drop#3`; **AND** `make("game/party", &"party", "gift", &"item")` next gives `game/party#gift#4` (one count per maker, over all it makes).
+- [x] **GIVEN** `game/party#drop#2` removed with `remove`, **THEN** the next `make` from `game/party` is never `#drop#2`; **GIVEN** a store whose count for `gorge/creature/shaman` is 0 but which holds `gorge/creature/shaman#summon#7` (as a later read may leave it), **THEN** the next `make` from that maker gives `#summon#8`.
+- [x] **GIVEN** `make("gorge/creature/shaman#summon#2", &"creature", "summon", &"creature")`, **THEN** it gives `gorge/creature/shaman#summon#2#summon#1`, a count apart from its maker's maker.
+- [x] **GIVEN** a writer that did not register `item`, or a `what` that is empty or holds `#` or `/`, or a maker id that is not a valid id (story 004), **THEN** `make` returns `""`, writes one report line, logs one fault, and changes no count.
+- [x] **GIVEN** 200 `make` calls from four makers with `remove` and `rest([&"item"])` between, **THEN** no id is returned twice, every returned id is in the store until removed, and the counts table is unchanged by every `rest` (Validation Criterion 4, the in-store part).
 
 ---
 
@@ -48,6 +48,10 @@ A thing made while playing takes the id `<maker id>#<what>#<n>`: `game/party#dro
 - Lead ruling needed: ADR-0003 does not say whether `make` creates the record or only returns the id. Default: `make` creates an empty record of `kind` with place `&""` (story 004's default), so a second `make` can never see the id as free and the owner's next call is `set_place` or `set_field`.
 - Lead ruling needed: "raised past any id already in the store" needs a scan of ids beginning `<maker id>#`. Default: the scan runs on each `make`, over direct children only (`<maker>#<what>#<n>` with no further `#`); an index is added only if a measure shows `make` costly, since makes happen at a deed, not per frame.
 - Lead ruling needed: "and the set-aside" (Implementation Guidelines). The set-aside table is filled only by a read (system 27). Default: this story's scan covers the records; the read story that adds the set-aside table extends the scan to it, with Validation Criterion 4's set-aside case as its test.
+
+- Built (2026-12-13): `FieldWriter.make(maker_id, maker_kind, what, kind) -> String` calls the store's `_make_through`. The counts are `WorldState._made_counts` (maker id to count), keyed by maker id alone per the lead's ruling for this story; `maker_kind` is taken and changes nothing. `n` is one more than the larger of the maker's count and the highest `n` among the maker's direct children (`<maker>#<what>#<n>` with no further `#`) held as a record **or a removal mark**, since a mark is in the store too and its id must never be handed out again; the count is then set to `n`. The made record is created at once (kind, place `&""`, no field). `what` is refused unless it is one or more of `a-z`, `0-9`, `_` (story 004's id-form characters, so `#` and `/` are refused, and so is anything that would give an id `_is_valid_id` rejects). The refusal order is maker id, `what`, then `kind`; a refusal returns `""`, writes one line `make refused: <kind> on '<maker id>': <why>`, logs one fault and changes no count or record. A writer the store did not make logs one fault and no line, as in story 005. Added read `WorldState.made_counts() -> Dictionary` (a copy), which the tests and story 007 use to see the counts unchanged.
+- Lead ruling needed: accept the added read `WorldState.made_counts() -> Dictionary` (a copy of maker id to count; a maker that made nothing is absent). Default: accepted, joining the ADR-0003 revision's Key Interfaces with the reads of stories 001, 004 and 005; the save writer of system 27 will need it to write the counts.
+- Observation (no change made): the scan, as ruled, reads direct children only. A grandchild `M#summon#9#summon#1` held without its parent `M#summon#9` (the parent removed by an unload, story 008, while the count was lost by a bad read) does not raise `M`'s `n`, so `M` could hand out `M#summon#9` again, whose own first make would then be raised past the grandchild. Reading the first `<what>#<n>` after `M#` of every descendant would close this at no extra cost; left to the lead.
 
 ---
 
@@ -76,9 +80,15 @@ A thing made while playing takes the id `<maker id>#<what>#<n>`: `game/party#dro
 **Story Type**: Logic
 **Required evidence**: `tests/unit/persistence/world_state_make_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: 13 tests, 13 passed (`bash tests/run.sh world_state_make`)
 
 ---
+
+## Lead rulings (2026-12-14, after build)
+
+1. `WorldState.made_counts() -> Dictionary` (a copy) is accepted and joins ADR-0003's Key Interfaces at its next revision; system 27's save writer reads it.
+2. Story 008's cell calls refuse a place that cannot be named and an empty cell with one fault, no change and no report line: accepted.
+3. The scan reads the first `<what>#<n>` after the maker's id in every id below it, not only direct children, so an id held under a lost parent (`M#summon#9#summon#1` with `M#summon#9` gone) still raises `M`'s count past 9. Lead edit after the build: `_highest_made` and test `test_make_is_raised_past_a_grandchild_whose_parent_is_gone` (seen failing before the edit: 13 of 14).
 
 ## Dependencies
 

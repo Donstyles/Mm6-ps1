@@ -102,9 +102,12 @@ func set_place(id: String, kind: StringName, place: StringName) -> bool:
 	return store._place_through(self, id, kind, place)
 
 
-## Asks for the reset-on-rest fields of `kinds` to be cleared (ADR-0003 Decision 3). A list naming
-## any kind not registered through this writer is refused whole: false, one report line naming
-## the foreign kinds, one fault, nothing cleared. Until story 007 an accepted call clears nothing.
+## Clears the reset-on-rest fields of every record of `kinds` (ADR-0003 Decision 3), so a read
+## gives its caller's default again; the owner calls it when it decides a rest resets them. Kept
+## and lost-on-unload fields, other kinds, removal marks and the makers' counts are untouched,
+## and a record whose fields are all cleared stays, with its kind and place. A list naming any
+## kind not registered through this writer is refused whole: false, one report line naming the
+## foreign kinds, one fault, nothing cleared. An empty list does nothing and logs nothing.
 ## Example: `creatures.rest([&"creature"] as Array[StringName])`.
 func rest(kinds: Array[StringName]) -> bool:
 	var store: WorldState = _store.get_ref() as WorldState
@@ -112,3 +115,24 @@ func rest(kinds: Array[StringName]) -> bool:
 		_logger.fault(WorldState.TAG, "rest: the store of this writer is gone")
 		return false
 	return store._rest_through(self, kinds)
+
+
+## Makes a new thing while playing (ADR-0003 Decision 5) and returns its id,
+## `<maker_id>#<what>#<n>`, where `n` is one more than all `maker_id` has made, raised past any
+## id of that maker already in the store (a record or a removal mark), so no id is ever handed
+## out twice. The record is made at once, of `kind` with place `&""` and no field set; the
+## owner's next call is `set_place` or `set_field`. The count is kept for good, keyed by
+## `maker_id` alone (lead ruling 2026-12-14): `maker_kind` is taken as ADR-0003's Key Interfaces
+## give it and changes nothing. Only `kind` is checked. Refused (`""`, one report line, one
+## fault, no count or record changed): a `kind` not registered through this writer, a `what`
+## that is empty or holds anything but `a-z`, `0-9` and `_` (so never `#` or `/`), and a
+## `maker_id` in none of the three id forms.
+## Example: `var drop: String = items.make("game/party", &"party", "drop", &"item")`, then
+## `items.set_place(drop, &"item", &"vale")`.
+func make(maker_id: String, maker_kind: StringName, what: String, kind: StringName) -> String:
+	var store: WorldState = _store.get_ref() as WorldState
+	if store == null:
+		_logger.fault(WorldState.TAG, "make: the store of this writer is gone ('%s#%s')"
+				% [maker_id, what])
+		return ""
+	return store._make_through(self, maker_id, maker_kind, what, kind)

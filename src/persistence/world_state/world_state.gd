@@ -60,6 +60,12 @@ var _records: Dictionary = {}
 var _removed: Dictionary = {}
 ## The store's report: one line per refusal, in order (emptied by `clear()`, story 009).
 var _report: Array[String] = []
+## maker id -> how many things it has made (ADR-0003 Decision 5): kept for good, never reset by
+## a rest, never set aside, keyed by the maker's id alone.
+var _made_counts: Dictionary = {}
+## place -> { cell id: true }: the loaded cells of each place with one or more (ADR-0003
+## Decision 3). A place whose last cell unloads leaves this table.
+var _loaded_cells: Dictionary = {}
 
 
 ## Builds an empty store that reports misuse through `logger`.
@@ -137,6 +143,13 @@ func record(id: String) -> Dictionary:
 	return _records[id].duplicate(true)
 
 
+## Returns a copy of the makers' counts table: maker id -> how many things it has made
+## (ADR-0003 Decision 5). A maker that has made nothing is absent. Changing the copy changes
+## nothing. Example: `store.made_counts()["game/party"] == 4` after four `make` calls from it.
+func made_counts() -> Dictionary:
+	return _made_counts.duplicate()
+
+
 ## Returns a copy of the store's report: one line per refused write, in order.
 ## Example: `store.report()[0]` names the refused kind and field.
 func report() -> Array[String]:
@@ -189,6 +202,61 @@ func ids_in_place(place: StringName) -> Array[String]:
 			ids.append(id)
 	ids.sort()
 	return ids
+
+
+## Counts `cell` of `place` as loaded (ADR-0003 Key Interfaces; ADR-0008 Decision 9: World
+## structure calls it per cell at `LoadPlaceTask` `DONE`). A cell already counted changes
+## nothing, with no fault and no second count. A place that cannot be named (empty, `game`,
+## holding `/` or `#`) or an empty cell logs one fault and counts nothing.
+## Example: `store.cell_loaded(&"gorge", "c0")`.
+func cell_loaded(place: StringName, cell: String) -> void:
+	if not _cell_call_fits("cell_loaded", place, cell):
+		return
+	if not _loaded_cells.has(place):
+		_loaded_cells[place] = {}
+	_loaded_cells[place][cell] = true
+
+
+## Stops counting `cell` of `place` (ADR-0008 Decision 9: per cell in `LeavePlaceTask` slice 2,
+## after the collect). When it was the place's last counted cell, the place unloads
+## (`unload_place`); cells going within a place clear nothing (ADR-0003 Decision 3). A cell not
+## counted logs one fault and clears nothing; so does a place that cannot be named or an empty
+## cell. Example: `store.cell_unloaded(&"gorge", "c2")`.
+func cell_unloaded(place: StringName, cell: String) -> void:
+	if not _cell_call_fits("cell_unloaded", place, cell):
+		return
+	if not _loaded_cells.has(place) or not _loaded_cells[place].has(cell):
+		_logger.fault(TAG, "cell_unloaded: cell '%s' of '%s' was not counted as loaded"
+				% [cell, place])
+		return
+	_loaded_cells[place].erase(cell)
+	if _loaded_cells[place].is_empty():
+		unload_place(place)
+
+
+## Unloads `place` (ADR-0003 Decision 3, "Lost on unload"): every record whose place is `place`
+## loses its lost-on-unload fields, and a record whose kind registers no kept or reset-on-rest
+## field (a summon) is removed with them, leaving no removal mark. A record of a mixed kind stays
+## even when this empties it. Records of other places, records with place `&""`, removal marks
+## and the makers' counts are untouched. The place's cell count is emptied. A place that cannot be
+## named logs one fault and changes nothing. `cell_unloaded` of a place's last cell calls this.
+## Example: `store.unload_place(&"gorge")`.
+func unload_place(place: StringName) -> void:
+	if not _is_place_name(place):
+		_logger.fault(TAG, "unload_place: '%s' cannot name a place" % place)
+		return
+	_loaded_cells.erase(place)
+	var gone: Array[String] = []
+	for id: String in _records:
+		var held: Dictionary = _records[id]
+		if held["place"] != place:
+			continue
+		if _only_unload_fields(held["kind"]):
+			gone.append(id)
+		else:
+			held["unload"].clear()
+	for id: String in gone:
+		_records.erase(id)
 
 
 ## True when `id` is in one of the three forms (ADR-0003 Decision 1; story 004's id-form ruling):
@@ -349,7 +417,8 @@ func _place_through(writer: FieldWriter, id: String, kind: StringName, place: St
 	return true
 
 
-## FieldWriter's entry for `FieldWriter.rest`; not for other callers. Story 007 adds the clearing.
+## FieldWriter's entry for `FieldWriter.rest`; not for other callers. Every kind is checked
+## before anything is cleared, so a refused call clears nothing (story 007's ruling).
 func _rest_through(writer: FieldWriter, kinds: Array[StringName]) -> bool:
 	if not _writers.has(writer):
 		return _foreign("rest", "")
@@ -363,7 +432,58 @@ func _rest_through(writer: FieldWriter, kinds: Array[StringName]) -> bool:
 		_report.append(line)
 		_logger.fault(TAG, line)
 		return false
+	for id: String in _records:
+		if kinds.has(_records[id]["kind"]):
+			_records[id]["rest"].clear()
 	return true
+
+
+## FieldWriter's entry for `FieldWriter.make`; not for other callers. `n` is one more than the
+## larger of the maker's count and the highest `n` of the maker's own made ids in the store
+## (records and removal marks, direct children only: `<maker>#<what>#<n>` with no further `#`;
+## story 006's rulings). The scan runs on each make: makes happen at a deed, not per frame.
+func _make_through(writer: FieldWriter, maker_id: String, _maker_kind: StringName, what: String,
+		kind: StringName) -> String:
+	if not _writers.has(writer):
+		_foreign("make", maker_id)
+		return ""
+	var why: String = ""
+	if not _is_valid_id(maker_id):
+		why = "the maker id is not a placed, made or game-wide id"
+	elif what.is_empty() or not _only_chars(what, WHAT_CHARS):
+		why = "what '%s' is not one or more of a-z, 0-9 and _" % what
+	elif not _fields.has(kind):
+		why = "the kind is not registered"
+	elif _owners[kind] != writer:
+		why = NOT_OWNED % kind
+	if not why.is_empty():
+		_refuse("make", kind, maker_id, why)
+		return ""
+	var n: int = maxi(_made_counts.get(maker_id, 0), _highest_made(maker_id)) + 1
+	var id: String = "%s#%s#%d" % [maker_id, what, n]
+	_made_counts[maker_id] = n
+	_records[id] = _new_record(id, kind)
+	return id
+
+
+## The highest `n` of an id `<maker_id>#<what>#<n>` held as a record or a removal mark, or as the
+## first step of a longer id below it (a descendant), or 0.
+func _highest_made(maker_id: String) -> int:
+	var prefix: String = maker_id + "#"
+	var highest: int = 0
+	for table: Dictionary in [_records, _removed]:
+		for id: String in table:
+			if not id.begins_with(prefix):
+				continue
+			# The first `<what>#<n>` after the maker's id: a child's own, or a descendant's
+			# ancestor's, so an id under a lost parent still raises the count (story 006 ruling 3).
+			var tail: String = id.substr(prefix.length())
+			if tail.count("#") < 1:
+				continue
+			var number: String = tail.get_slice("#", 1)
+			if not number.is_empty() and _only_chars(number, DIGITS):
+				highest = maxi(highest, number.to_int())
+	return highest
 
 
 ## Empty when `writer` may write `id` as `kind`; otherwise why not: a malformed id, a kind not
@@ -390,6 +510,25 @@ func _stored_kind(id: String) -> StringName:
 static func _is_place_name(place: StringName) -> bool:
 	return not place.is_empty() and place != &"game" and not String(place).contains("/") \
 			and not String(place).contains("#")
+
+
+## True when `kind` registers no kept and no reset-on-rest field (story 008's per-kind ruling).
+func _only_unload_fields(kind: StringName) -> bool:
+	for field: String in _fields[kind]:
+		if _fields[kind][field]["state_class"] != StateClass.UNLOAD:
+			return false
+	return true
+
+
+## True when `place` can name a place and `cell` is not empty; otherwise one fault.
+func _cell_call_fits(call_name: String, place: StringName, cell: String) -> bool:
+	if not _is_place_name(place):
+		_logger.fault(TAG, "%s: '%s' cannot name a place" % [call_name, place])
+		return false
+	if cell.is_empty():
+		_logger.fault(TAG, "%s: an empty cell of '%s'" % [call_name, place])
+		return false
+	return true
 
 
 ## A call through a writer this store did not make: one fault, no report line, nothing changed.
