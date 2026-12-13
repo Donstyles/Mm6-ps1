@@ -239,4 +239,6 @@ These came up while the agents wrote the technical records (the rules the code i
 
 - **Water** looks like your waterfall-and-pond picture: dark, softly mottled, still, with reeds and lily pads. It is not a flat band of colour.
 - **Waterfalls move**, with a slow downward streak. Water may drift just as slowly. Nothing else in the scenery moves.
+- **Skies are mostly overcast**, as in your references, but not every one. A clear evening sky stays allowed where a place calls for it (the sanctuary, and the blue-sky gorge of your waterfall picture), and even a clear sky keeps at least a third of it in cloud.
+- **The style guide now follows your references' level of detail** (2026-12-14): skins of 256 to 512 px with painted ribs and grime, hands with fingers, separate clothing pieces, glowing eyes on unnatural creatures, photo-like tiled ground and rock, trees made of leaf cards, props, painted skies and coloured haze. The sizes and counts are starting figures read from your pictures.
 
