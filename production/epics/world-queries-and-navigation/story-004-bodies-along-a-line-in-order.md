@@ -1,13 +1,13 @@
 # Story 004: `bodies_along` lists the bodies a padded line meets, nearest first, ties by bearer order, the shooter left out
 
 > **Epic**: World queries, bodies and navigation
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (`src/core/world_query/`)
 > **Type**: Logic
 > **Estimate**: S
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -35,8 +35,8 @@ Shots, aim and the roster's read ask which bodies a line passes through, because
 
 *From ADR-0010 Validation 9 (`bodies_along` order, ties and exclude):*
 
-- [ ] **GIVEN** three bodies on a 10 m line at 7 m, 3 m and 5 m, the shooter at 0 m, **WHEN** `bodies_along` is asked excluding the shooter, **THEN** it answers the bodies at 3, 5 and 7 m in that order with their entry fractions, and not the shooter; two bodies entered at the same fraction come in bearer order.
-- [ ] **GIVEN** a body whose cylinder passes 0.1 m beside the line, **WHEN** asked with `pad` 0 and with `pad` 0.15, **THEN** it is missed, then met; a body whose height band the segment passes over is missed.
+- [x] **GIVEN** three bodies on a 10 m line at 7 m, 3 m and 5 m, the shooter at 0 m, **WHEN** `bodies_along` is asked excluding the shooter, **THEN** it answers the bodies at 3, 5 and 7 m in that order with their entry fractions, and not the shooter; two bodies entered at the same fraction come in bearer order.
+- [x] **GIVEN** a body whose cylinder passes 0.1 m beside the line, **WHEN** asked with `pad` 0 and with `pad` 0.15, **THEN** it is missed, then met; a body whose height band the segment passes over is missed.
 
 ---
 
@@ -70,7 +70,7 @@ Shots, aim and the roster's read ask which bodies a line passes through, because
 **Story Type**: Logic
 **Required evidence**: `tests/unit/world_query/world_query_bodies_along_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: `tests/unit/world_query/world_query_bodies_along_test.gd`, 8 of 8 (`bash tests/run.sh tests/unit/world_query`: 52 of 52; `tests/unit`: 1111 of 1111)
 
 ---
 
@@ -78,3 +78,23 @@ Shots, aim and the roster's read ask which bodies a line passes through, because
 
 - Depends on: `production/epics/world-queries-and-navigation/story-002-mover-registry-holds-bodies-in-a-grid.md`
 - Unlocks: `production/epics/hits/story-012-shots-in-flight-keep-their-strike.md`, `production/epics/hits/story-015-shots-fly-and-meet-what-is-in-their-path.md`
+
+---
+
+## Completion Notes
+
+**Completed**: 2026-12-13
+
+- Built: `MoverRegistry.bodies_along(from, to, pad, exclude, out_ids, out_fractions)` with the Key Interfaces signature. Only the grid squares of the segment's box grown by `pad` are walked (the shared `_gather` from story 003). Each body's cylinder is grown by `pad`: radius plus `pad`, feet lowered and top raised by `pad`. The entry fraction is the larger of the flat circle's and the height band's entries, clamped to [0, 1] (so top, bottom or side; 0 when starting inside), and a body is met when that is no later than the earlier exit. Both outs are cleared, then filled in order by insertion on the stored 32-bit fraction, so two equal stored fractions tie exactly and go by `BearerId.before`. `exclude` is matched by `equals()`; null leaves no body out.
+- No tuning value is used; `pad` is the caller's shot radius.
+- Seen failing first (test before code): `SCRIPT ERROR: Invalid call. Nonexistent function 'bodies_along' in base 'RefCounted (MoverRegistry)'.` (8 times). With the code, 8 of 8 passed at once.
+- Broken on purpose and restored: no exclude gave `line 140: 0.1 m beside the line, pad 0: expected [], got [hero 1]`; no ordering gave `3, 5 and 7 m in order, the shooter left out: expected [creature 2, creature 3, creature 1], got [creature 2, creature 1, creature 3]`; no tie-break gave `set [9, 4]: expected [creature 4, creature 9], got [creature 9, creature 4]`; the gather box not grown by `pad` gave `met through the padded box's squares: expected [creature 2], got []`; the height band not grown gave `entry at the top grown by the pad [0] expected 0.35 within 0.00001, got 0.40000000596046`; heights ignored gave `0.2 m over its top: expected [], got [creature 2]`.
+- Readings (Lead ruling needed):
+  1. "Grown by `pad`" grows the cylinder's height band too (feet and top move out by `pad`), not only its radius; a flat cylinder, not a rounded sweep.
+  2. A segment touching the grown cylinder exactly counts as met; a negative `pad` is read as 0; a null `exclude` leaves no body out.
+  3. `out_fractions` is a `PackedFloat32Array` as the interface says, so fractions are stored at 32 bits; order and ties use the stored values.
+- Deviations: none. Owed: nothing for this story.
+
+## Lead rulings (2026-12-13)
+
+Every "Lead ruling needed" above is accepted as built. Point 1 (pad grows height as well as radius) matches a shot being a ball of radius `pad` met against the cylinder.

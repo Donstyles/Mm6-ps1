@@ -59,8 +59,8 @@ Stories 001 to 007 deliver the `MoverRegistry` and its views first, so Hits can 
 |---|-------|------|--------|-----------|-----|
 | 001 | [The collision knobs are one sealed record read at Boot, and a value outside its range is refused](story-001-collision-knobs-checked-at-load.md) | Logic | Ready | 2 | ADR-0010, ADR-0007, ADR-0013 |
 | 002 | [The `MoverRegistry` holds every body as an upright cylinder in a 4 m grid, and finds the bodies near a point or in a box](story-002-mover-registry-holds-bodies-in-a-grid.md) | Logic | Complete | 2 | ADR-0010, ADR-0005 |
-| 003 | [`clip_move` stops a body's flat move at the first body it touches and slides it once along that body](story-003-clip-move-stops-a-body-at-another.md) | Logic | Ready | 2 | ADR-0010 |
-| 004 | [`bodies_along` lists the bodies a padded line meets, nearest first, ties by bearer order, the shooter left out](story-004-bodies-along-a-line-in-order.md) | Logic | Ready | 2 | ADR-0010 |
+| 003 | [`clip_move` stops a body's flat move at the first body it touches and slides it once along that body](story-003-clip-move-stops-a-body-at-another.md) | Logic | Complete | 2 | ADR-0010 |
+| 004 | [`bodies_along` lists the bodies a padded line meets, nearest first, ties by bearer order, the shooter left out](story-004-bodies-along-a-line-in-order.md) | Logic | Complete | 2 | ADR-0010 |
 | 005 | [A part is entered through `PartRegistrar`, moved only through the one `PartMover`, and its motion reads as moved only in the frame it moved](story-005-parts-moved-only-through-the-part-mover.md) | Logic | Ready | 2 | ADR-0010, ADR-0005 |
 | 006 | [A blocked part is reported once and taken once, and each body's last ground hit is read through `BodyGroundView`](story-006-block-reports-and-the-ground-view.md) | Logic | Ready | 2 | ADR-0010, ADR-0005 |
 | 007 | [App builds the `MoverRegistry` at Boot stage 9 from the collision knobs and takes its `PartMover`](story-007-app-builds-the-mover-registry-at-stage-9.md) | Integration | Ready | 2 | ADR-0005, ADR-0010, ADR-0007 |
