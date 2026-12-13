@@ -1,7 +1,7 @@
 # Story 030: Each light's mask holds its room and every room joined to it by an opening within its reach, set as it moves, so a light never reaches a room it has no opening to
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: In Review (tests and picture pass; the art director judges the stills)
+> **Status**: Complete
 > **Layer**: Foundation (`src/render/`)
 > **Type**: Integration
 > **Estimate**: M
@@ -103,3 +103,8 @@ With no shadow a light shines through a wall; its cull mask holds it in (ADR-000
 - Lead ruling: a light's mask goes over a chain of openings, each within the light's reach of the light itself (breadth-first, a room added once so a loop ends); `LightMasks.mask_of` rewritten, `LightPool` keeps a scratch array. TD is amending ADR-0002 Decision 12.
 - Tests: `render_light_masks_test.gd` now 18 tests (three-room chain, chain broken by distance, measured from the light not the previous opening, shut link, closed ring, opening order). Seen failing first on the one-step rule (`expected 22, got 6`); a break that stops the search after one pass failed only the order test, so that test was added.
 - Picture: far doorway floor step from B to D, 1.93 in 255 at range = reach = 10 and 1.00 at 12 (limit 2.0; the 0.25 m fall-off is inside it); C 0 pixels; D 0 pixels with its door out of reach (reach 6, and 1.5). Under the one-step rule the same checks gave 11.93 and 14.29.
+
+## Lead ruling (2026-12-14, after round 3)
+
+1. The art director signed off in round 3. The far-door step is 1.93 in 255 at reach 10 and 1.00 at reach 12, within the limit of 2. C stays at 0, and so does D whenever its door is out of reach. Story Complete.
+2. Advisory, carried forward: the flight through the doorway does not yet measure D. The first place-pipeline look story with a chain of rooms (063 to 067) measures it in a real place.

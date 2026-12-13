@@ -53,3 +53,36 @@ The builder made the three fixes asked for above. Every figure below comes from 
 The fix is measured at the far-door threshold, on the floor of the far doorway, with range = reach. Pass condition: the step between B's floor and D's floor is at most 2 in 255, in line with the ADR's 1.8. Measure it with the light at (-2.5, 1, 0) at range 10, and again with the light at the near doorway at range = reach = 12 m (`room_light_reach_max`). D must still change 0 pixels where it has no opening to the light within reach. How to get there (fading a light's pool before a joined room's far door, a second step of mask, or ADR-0002's own mitigation of cutting rooms so a far door lies farther from an opening) is for the technical-director and technical-artist to choose. Choosing the third changes level layout and must go to the creative-director. I need a retaken `light_in_a_far_door_d_dark.png` and both figures in `stamp.txt`.
 
 NOT SIGNED OFF: the far-door cut-off is a 12.7 in 255 drawn edge across the doorway floor; retake light_in_a_far_door_d_dark.png with the B-to-D threshold step at most 2 in 255 at range = reach = 10 and at 12 m (room_light_reach_max), D still 0 pixels changed.
+
+## Round 3 (2026-12-14)
+
+The lead ruled that a light's mask now follows a chain of openings within its reach (`docs/architecture/adr-0002-amendment-2026-12-14-light-mask-chain.md`). Under that rule D, behind B's far door, joins the mask whenever that door is within the light's reach. Every figure below comes from `stamp.txt` (written 2026-12-13T21:00:03, Godot 4.7.2 stable, gl_compatibility, llvmpipe).
+
+### What I looked at
+
+- The amendment: its Decision, its pass condition (a step of at most 2 in 255 across any door, at reach 10 m and 12 m, with range = reach), and its Consequences.
+- `stamp.txt`: the same fixture as Round 2, with range = reach throughout.
+- `light_in_a_far_door_d_dark.png` (the old name is kept, though D is now lit): light at (-2.5, 1, 0), reach 10. The pool carries on through the far doorway into D with no line at x = 4. The edge I refused in Round 2 is gone. Figures on the 0.25 m of floor either side of x = 4: B +11.43, D +9.50, step 1.93; D 447 pixels changed. At reach 12 (`room_light_reach_max`): B +13.50, D +12.50, step 1.00; D 887 pixels changed.
+- The reach 10 step is the light's own fall-off across 0.5 m of floor, not a cut. The ratio of B to D, 1.20, matches the drop expected from the extra distance with the light 1 m above the floor. A cut would have left D near 0, as in Round 2.
+- `light_in_a_doorway_in_reach.png`: unchanged from Round 2. B is lit behind the A/B wall at +33.1 and through the doorway at +41.5; C 0 pixels changed.
+- `light_in_a_doorway_out_of_reach.png`: reach 1.5 at (-6, 1, 0). A small pool in A, with B and D 0 pixels changed and no edge.
+- Reach 6 with the far door 6.5 m off (figures only): D 0 pixels changed. With range = reach the light ends before the door, so there is no edge on either side of it.
+- C changes 0 pixels in every case.
+- Flight through the A/B doorway (range = reach = 3 m): about 0.24 in 255 a frame, under 0.7.
+
+### Judgement
+
+- Light through a doorway: reads right. Light falls off as one pool through both doorways, with no drawn edge at any threshold. This meets art bible Principle 3 (no drawn edge in the world's light) and section 2, "The place owns the light" (no step of colour at a threshold).
+- Pass condition: met at both reaches (1.93 and 1.00, limit 2).
+- No leak into a room with no opening in reach: met (C 0 pixels in every case; D 0 pixels whenever its door is beyond reach).
+- No pop through the doorway: met (0.24 a frame).
+- The wider leak the amendment names: accepted. D is lit faintly behind the B/D wall either side of the far doorway, and this is the same kind of leak I accepted in Round 2. It is fainter here because D is farther from the light.
+
+### Advisory, not blocking
+
+1. The flight measures only B's mean. D joins the chain at about x = 1 on that path. Range equals reach, so D's floor gets nothing at the moment it joins and no pop is expected, but this is argued, not run. Measuring D's mean in the same flight would close the amendment's Validation 2. That validation belongs to the technical-director.
+2. The art bible, section 2, "Only movers move the shadows", still describes the one-step rule ("into a joined room it can show anywhere within its reach behind the shared wall"). It should be brought in line with the chain. That is an art bible edit for the user to approve; I have not made it here.
+3. In a dense real place, more rooms on the chain will show the leak behind their walls. It should be judged by eye in the first place built with rooms (ADR-0002 Validation 15).
+4. `light_in_a_far_door_d_dark.png` no longer matches what it shows; a rename such as `light_in_a_far_door_d_lit.png` would avoid misreading.
+
+SIGNED OFF: art-director, 2026-12-14

@@ -344,9 +344,11 @@ decide what's feasible and if it will look fitting". A torch the party
 carries, and the lights of spells and shots, light the world and the figures
 in their own colour and cast no shadow. So they move no shadow, and this rule
 holds. They add to a place's light while they last and leave it as it was when
-they go out; they never regrade it. A light never reaches into a room it has
-no opening to within its reach; into a joined room it can show anywhere within
-its reach behind the shared wall.
+they go out; they never regrade it. A light reaches its own room and every
+room joined to it through a chain of openings, each opening within the light's
+reach of the light itself; in every such room it can show anywhere within its
+reach, behind walls too. A room with no such chain stays dark. *Updated
+2026-12-14: chained masks (ADR-0002 amendment).*
 
 The world's own shadows stay baked and soft.
 
