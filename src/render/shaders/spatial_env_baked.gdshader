@@ -3,20 +3,25 @@
 // env_ground_light.gdshaderinc (ADR-0002 Decisions 5 and 7). With nothing casting and no dynamic light
 // it draws exactly what an unshaded surface of the same colour would. A mover's shadow falls on it
 // only where the bake found sun (CUSTOM0.r, `s`), fading with the haze and never past shadow_keep.
-// Texture reads: one. Cost: about 40 ALU for the haze and the split. Target: Compatibility; compiles
-// under Mobile and Forward+. Mesh: ARRAY_CUSTOM0 as RGBA float (r: s, gba: the room's haze colour).
+// The sun flecks (env_dapple.gdshaderinc, weighted by the vertex colour's alpha) are added to the bake's
+// light, so a shadow darkens them like the bake. Texture reads: one, and the flecks' three.
+// Cost: about 40 ALU for the haze and the split, about 25 for the flecks. Target: Compatibility;
+// compiles under Mobile and Forward+. Mesh: ARRAY_CUSTOM0 as RGBA float (r: s, gba: the room's haze colour).
 shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled;
 
 #define HAZE_FROM_VERTEX
 #include "res://src/render/shaders/screen.gdshaderinc"
 #include "res://src/render/shaders/env_haze.gdshaderinc"
+#include "res://src/render/shaders/env_dapple.gdshaderinc"
 #include "res://src/render/shaders/env_ground_light.gdshaderinc"
 
 // The texture, a display value: no colour hint (ADR-0002 Decision 3).
 uniform sampler2D albedo_tex : filter_linear_mipmap, repeat_enable, hint_default_white;
 
 void vertex() {
+	// Where the sun flecks are read: this point of the world, across the plane facing the sun.
+	DAPPLE_SET_AT((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 	// The baked share of sun, and the room's haze colour, both carried to fragment() and light().
 	v_sun = CUSTOM0.r;
 	HAZE_SET_ROOM(CUSTOM0);
@@ -28,7 +33,7 @@ void fragment() {
 	vec3 vt;
 	vec3 vl;
 	vec3 vb;
-	vec3 albedo = ground_prepare_sun(tex, COLOR.rgb, haze_room_rgb(), h, vt, vl, vb);
+	vec3 albedo = ground_prepare_sun(tex, dapple_bake(COLOR.rgb, COLOR.a, v_dapple_at), haze_room_rgb(), h, vt, vl, vb);
 	v_tex = vt;
 	v_lit = vl;
 	v_base = vb;

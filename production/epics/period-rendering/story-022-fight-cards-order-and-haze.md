@@ -82,3 +82,7 @@ Combat presentation draws soft things as flat cards facing the view: see-through
 
 - Depends on: `production/epics/period-rendering/story-021-plain-world-shaders-and-their-order.md`
 - Unlocks: stories 023 and 024 of this epic; Combat presentation's card stories (`production/epics/combat-presentation/EPIC.md`).
+
+## Lead carry-over (2026-12-14)
+
+- Story 021, ruling 4: under Compatibility, an added channel below about 0.2 composites short (0.05 showed as about 7 in 255, not 13). Judge added fight cards at their real colours.

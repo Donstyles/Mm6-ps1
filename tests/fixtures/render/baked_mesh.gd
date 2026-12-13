@@ -1,6 +1,7 @@
 ## Builds the test geometry of period rendering story 015 and 016: quads that carry what the real
 ## bake will carry (ADR-0001 is Blocked, so the fixture writes it): the texture's UV, the bake as
-## the vertex colour (light x 2 reads as 1 at 0.5), `CUSTOM0` as RGBA float with `s`, the baked
+## the vertex colour (light x 2 reads as 1 at 0.5; its alpha, the sun flecks' weight, 0: no leaves
+## overhead, so story 021's flecks change none of these pictures), `CUSTOM0` as RGBA float with `s`, the baked
 ## share of sun, in r and the room's haze colour in gba. Not a game class: tests preload it.
 ##
 ## Example:
@@ -10,6 +11,9 @@
 ## var array_mesh: ArrayMesh = mesh.build()
 ## [/codeblock]
 extends RefCounted
+
+## The sun flecks' weight every vertex carries (story 021): none.
+const NO_FLECKS: float = 0.0
 
 var _verts: PackedVector3Array = PackedVector3Array()
 var _normals: PackedVector3Array = PackedVector3Array()
@@ -28,8 +32,8 @@ func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, normal: Vector3, bake_
 	_verts.append_array(PackedVector3Array([a, b, c, d]))
 	_normals.append_array(PackedVector3Array([normal, normal, normal, normal]))
 	_uvs.append_array(PackedVector2Array([Vector2(0, 0), Vector2(uv_scale, 0), Vector2(uv_scale, uv_scale), Vector2(0, uv_scale)]))
-	_colours.append_array(PackedColorArray([Color(bake_ab, bake_ab, bake_ab), Color(bake_ab, bake_ab, bake_ab),
-			Color(bake_cd, bake_cd, bake_cd), Color(bake_cd, bake_cd, bake_cd)]))
+	_colours.append_array(PackedColorArray([Color(bake_ab, bake_ab, bake_ab, NO_FLECKS), Color(bake_ab, bake_ab, bake_ab, NO_FLECKS),
+			Color(bake_cd, bake_cd, bake_cd, NO_FLECKS), Color(bake_cd, bake_cd, bake_cd, NO_FLECKS)]))
 	_custom.append_array(PackedFloat32Array([sun, haze_ab.x, haze_ab.y, haze_ab.z, sun, haze_ab.x, haze_ab.y, haze_ab.z,
 			sun, haze_cd.x, haze_cd.y, haze_cd.z, sun, haze_cd.x, haze_cd.y, haze_cd.z]))
 	_indices.append_array(PackedInt32Array([start, start + 2, start + 1, start, start + 3, start + 2]))

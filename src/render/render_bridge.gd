@@ -7,7 +7,8 @@
 ## the frame `present` finds the window resized (story 006, Decision 8); `LightPool`, made in
 ## `setup` with its `Lights` node under `WorldViewport` and written by `present` (story 012; the
 ## amendment of 2026-12-14). The camera, `ViewKick`, `PictureView`, the sun and the warm-up are
-## later stories'; `hand_sun` and the sun's shadow look in `present` (story 016). Not thread-safe: main thread only.
+## later stories'; `hand_sun` and the sun's shadow look in `present` (story 016); the sun flecks'
+## pattern and the way to the handed sun (`dapple_pattern`, `sun_toward`; story 021). Not thread-safe: main thread only.
 ##
 ## Example (App at Boot stage 10 (b), then (f); a test hands a `RecordingShaderGlobalWriter`):
 ## [codeblock]
@@ -51,6 +52,14 @@ const MOVER_COUNT: StringName = &"mover_count"
 const PATCH_ON: StringName = &"patch_on"
 const SKIRT_ON: StringName = &"skirt_on"
 const PATCH_REACH_H: StringName = &"patch_reach_h"
+## The sun flecks (story 021; `env_dapple.gdshaderinc`): the fixed pattern (`DapplePattern`, built in
+## `setup`), and
+## the way to the sun, across which every grounded shader reads it.
+const DAPPLE_PATTERN: StringName = &"dapple_pattern"
+const SUN_TOWARD: StringName = &"sun_toward"
+## Before a sun is handed, the flecks are read as if the sun stood overhead. No grounded surface
+## carries a fleck weight before a place is held, so this changes nothing on screen.
+const SUN_TOWARD_NONE: Vector3 = Vector3.UP
 
 ## Before any place is held (period-rendering lead ruling 6): no haze. `haze_most` 0 means the
 ## haze takes nothing of any surface, whatever the other figures are.
@@ -86,6 +95,8 @@ var _world_picture: TextureRect
 var _logger: Log
 var _mover_feet: MoverFeet
 var _light_pool: LightPool
+# Story 021: the sun flecks' pattern, built in `setup` and let go in `teardown`.
+var _dapple_pattern: ImageTexture = null
 var _window: WindowSize
 # Story 016: the sun handed to the bridge, waiting for the next `present` to take its shadow look.
 var _sun: DirectionalLight3D = null
@@ -111,7 +122,8 @@ func _init(globals: ShaderGlobalWriter = null, window: WindowSize = null) -> voi
 ## holds a stale copy: the haze figures with no haze and `shadow_keep` 1 (lead ruling 6), the
 ## patch and skirt values from `knobs` (`shade_patch` off sets `patch_on` 0, `shadow_skirt` off
 ## sets `skirt_on` 0; `mover_count` 0 until Figures' first write), `mover_feet` the `MoverFeet`
-## texture, and the three clocks at 0. `MoverFeet` is handed the knobs, this bridge's writer and
+## texture, the sun flecks' fixed pattern (`dapple_pattern`, `DapplePattern`) with `sun_toward`
+## straight up until a sun is handed (story 021), and the three clocks at 0. `MoverFeet` is handed the knobs, this bridge's writer and
 ## `logger`, so its `write` sets `mover_count` through the same door (story 004). Makes the
 ## `LightPool` from `knobs`, `fx_lights_max` (Combat presentation's knob, handed as a value; App
 ## hands 0 until that record exists; outside 0 to 7 the pool reports one fault and uses the nearest
@@ -138,6 +150,7 @@ func setup(knobs: RenderKnobs, view: PartyViewSource, view_knobs: ViewKnobs,
 	_logger = logger
 	_mover_feet = MoverFeet.new(knobs, _globals, logger)
 	_light_pool = LightPool.new(knobs, fx_lights_max, logger)
+	_dapple_pattern = ImageTexture.create_from_image(DapplePattern.image())
 	if _world_viewport != null:
 		_world_viewport.add_child(_light_pool.lights_node())
 	_add_globals()
@@ -169,7 +182,8 @@ func light_pool() -> LightPool:
 
 ## Hands the bridge the place's one `DirectionalLight3D` (a seam ADR-0002 allows: the bridge is the
 ## one writer of the sun; story 029 calls this on `place_loaded`, a test hands one it made). The sun's
-## shadow is set from `shadow_look` in the next `present`, not here. Handing another sun (or null)
+## shadow is set from `shadow_look` in the next `present`, not here, and that `present` writes
+## `sun_toward`, the way to the sun the flecks are read across (story 021). Handing another sun (or null)
 ## replaces it.
 ##
 ## Example:
@@ -201,6 +215,7 @@ func teardown() -> void:
 		_light_pool.teardown()
 	_light_pool = null
 	_mover_feet = null
+	_dapple_pattern = null
 	_knobs = null
 	_view = null
 	_view_knobs = null
@@ -267,6 +282,7 @@ func _apply_shadow_look() -> void:
 	_sun_pending = false
 	if _sun == null or not is_instance_valid(_sun) or _knobs == null:
 		return
+	_write_sun_toward()
 	var look: ShadowLook = _knobs.shadow_look_now()
 	if look == null:
 		_logger.fault(_TAG, "present: shadow_look names no look; the sun's shadow is left alone")
@@ -281,6 +297,13 @@ func _apply_shadow_look() -> void:
 	_sun.light_angular_distance = 0.0
 	_sun.shadow_blur = SUN_SHADOW_BLUR
 	_applied_look = look
+
+
+# Story 021: the way to the handed sun, for the flecks. A DirectionalLight3D shines along its -Z, so
+# the way to it is its +Z, in the world when the sun is in the tree.
+func _write_sun_toward() -> void:
+	var basis: Basis = _sun.global_basis if _sun.is_inside_tree() else _sun.basis
+	_globals.set_vec3(SUN_TOWARD, basis.z.normalized())
 
 
 # The engine's quality for a look's filter word (RenderSchema.SHADOW_FILTERS).
@@ -339,6 +362,8 @@ func _add_globals() -> void:
 	_add(PATCH_ON, float_type, 1.0 if _knobs.shade_patch else 0.0)
 	_add(SKIRT_ON, float_type, 1.0 if _knobs.shadow_skirt else 0.0)
 	_add(PATCH_REACH_H, float_type, _knobs.patch_reach_h)
+	_add(DAPPLE_PATTERN, RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, _dapple_pattern)
+	_add(SUN_TOWARD, vec3_type, SUN_TOWARD_NONE)
 	_add(WORLD_TIME, float_type, 0.0)
 	_add(STAGE_TIME, float_type, 0.0)
 	_add(INTERFACE_TIME, float_type, 0.0)

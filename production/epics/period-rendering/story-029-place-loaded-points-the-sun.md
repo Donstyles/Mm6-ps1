@@ -83,3 +83,7 @@ The place owns the light (art bible). The sun's direction, the shadow tone and t
 - Depends on: ADR-0001 accepted; `production/epics/period-rendering/story-007-the-one-camera-written-last.md`, `story-016-the-suns-shadow-look.md`
 - Other epics: `PlaceRenderView` and `FakePlaceRenderView` (world-structure-and-loading); wiring 19 (`production/epics/events-and-wiring/EPIC.md`).
 - Unlocks: the walk's picture in a real place (Milestone 2).
+
+## Lead carry-over (2026-12-14)
+
+- Story 021, ruling 1: once a manifest is loaded, `RenderBridge` writes the `sun_toward` global from the manifest's `sun_direction`. The handed sun's basis is used only for a place with no manifest.

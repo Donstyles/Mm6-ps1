@@ -7,17 +7,18 @@
 // env_ground_light.gdshaderinc (ADR-0002 Decisions 5 and 7). With nothing casting and no dynamic
 // light it draws exactly what an unshaded surface of the same colour would; it takes a mover's shadow
 // where the bake found sun, the shade patch, the skirt and a dynamic light like any ground.
-// Texture reads: three (the tiles), and the shared patch loop's when a figure is listed. Cost: about
+// Texture reads: three (the tiles) and the flecks' three, and the shared patch loop's when a figure is listed. Cost: about
 // 60 ALU for the blend, the haze and the split. Used by: ground, floors and walls where tiles meet.
 // Target: Compatibility; compiles under Mobile and Forward+. Mesh: UV in metres (each tile repeats
-// every tile_metres), UV2 the two weights (0 to 1), vertex colour the bake (its alpha, the sun flecks'
-// weight, is not read yet), ARRAY_CUSTOM0 as RGBA float (r: s, gba: the room's haze colour).
+// every tile_metres), UV2 the two weights (0 to 1), vertex colour the bake (its alpha the sun flecks'
+// weight, env_dapple.gdshaderinc), ARRAY_CUSTOM0 as RGBA float (r: s, gba: the room's haze colour).
 shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled;
 
 #define HAZE_FROM_VERTEX
 #include "res://src/render/shaders/screen.gdshaderinc"
 #include "res://src/render/shaders/env_haze.gdshaderinc"
+#include "res://src/render/shaders/env_dapple.gdshaderinc"
 #include "res://src/render/shaders/env_ground_light.gdshaderinc"
 
 group_uniforms tiles;
@@ -42,6 +43,8 @@ const vec3 LUMA = vec3(0.299, 0.587, 0.114);
 const float HALF = 0.5;
 
 void vertex() {
+	// Where the sun flecks are read: this point of the world, across the plane facing the sun.
+	DAPPLE_SET_AT((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 	// The baked share of sun, and the room's haze colour, both carried to fragment() and light().
 	v_sun = CUSTOM0.r;
 	HAZE_SET_ROOM(CUSTOM0);
@@ -61,7 +64,7 @@ void fragment() {
 	vec3 vt;
 	vec3 vl;
 	vec3 vb;
-	vec3 albedo = ground_prepare_sun(tex, COLOR.rgb, haze_room_rgb(), h, vt, vl, vb);
+	vec3 albedo = ground_prepare_sun(tex, dapple_bake(COLOR.rgb, COLOR.a, v_dapple_at), haze_room_rgb(), h, vt, vl, vb);
 	v_tex = vt;
 	v_lit = vl;
 	v_base = vb;

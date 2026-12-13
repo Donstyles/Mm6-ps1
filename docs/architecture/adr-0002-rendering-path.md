@@ -2312,3 +2312,11 @@ largest light spell reaches 12 m; past that, darkness is the point. It matches t
 `R` = 12 m a light's mask holds its own room and the rooms joined to it within 12 m, which keeps
 the room-mask cost of Decision 12 small in dungeon corridors. The knob table's start value is now
 12 m; the null case stays in the schema (`nullable()`) for a later system to clear on purpose.
+
+## Amendment 2026-12-14: two more global shader values
+
+Period-rendering story 021 adds two global shader values to Key Interfaces, both written only by `RenderBridge` through `ShaderGlobalWriter`:
+- `dapple_pattern`: the sun flecks' pattern texture. `DapplePattern` builds it in `RenderBridge.setup` from a fixed integer hash with no chance, so it is the same on every build. `teardown` lets it go.
+- `sun_toward`: the unit direction toward the sun. It reads straight up until a sun is handed. Then `present` writes it from the handed sun's basis, and once a place manifest is loaded (story 029) it comes from the manifest's `sun_direction`.
+
+The flecks are read from vertex colour alpha by every grounded shader, through `env_dapple.gdshaderinc`, inside the bake's light. A mover's shadow and the feet patch therefore darken them as they darken the bake, and a fleck never lifts a shadow past its keep.

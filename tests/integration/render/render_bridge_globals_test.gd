@@ -10,7 +10,7 @@ extends "res://tests/support/test_case.gd"
 const _PROBE: String = "res://tests/integration/render/render_bridge_draw_probe.tscn"
 ## Every global ADR-0002 names, with the type it is added with (Key Interfaces: the haze figures
 ## as the look test's `env_haze` declares them, `shadow_keep`, the patch and skirt values, the
-## three clocks).
+## three clocks; story 021: the sun flecks' pattern and the way to the sun they are read across).
 const GLOBALS: Dictionary = {
 	&"haze_reach": RenderingServer.GLOBAL_VAR_TYPE_FLOAT,
 	&"haze_curve": RenderingServer.GLOBAL_VAR_TYPE_FLOAT,
@@ -27,6 +27,8 @@ const GLOBALS: Dictionary = {
 	&"world_time": RenderingServer.GLOBAL_VAR_TYPE_FLOAT,
 	&"stage_time": RenderingServer.GLOBAL_VAR_TYPE_FLOAT,
 	&"interface_time": RenderingServer.GLOBAL_VAR_TYPE_FLOAT,
+	&"dapple_pattern": RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D,
+	&"sun_toward": RenderingServer.GLOBAL_VAR_TYPE_VEC3,
 }
 
 var _rigs: Array[RenderRig] = []
@@ -94,6 +96,43 @@ func test_before_any_place_there_is_no_haze_and_shadow_keep_is_1() -> void:
 		assert_eq(globals.value_added(clock), 0.0, String(clock))
 
 
+func test_the_flecks_pattern_is_the_fixed_one_and_the_sun_is_overhead_before_one_is_handed() -> void:
+	# Arrange
+	var globals: RecordingShaderGlobalWriter = RecordingShaderGlobalWriter.new()
+	var rig: RenderRig = _rig({}, globals)
+	# Act
+	rig.set_up()
+	# Assert
+	var pattern: Variant = globals.value_added(&"dapple_pattern")
+	assert_true(pattern is ImageTexture, "the pattern is a texture the bridge built: %s" % pattern)
+	if pattern is ImageTexture:
+		assert_eq((pattern as ImageTexture).get_size(), Vector2(DapplePattern.SIDE, DapplePattern.SIDE))
+	assert_eq(globals.value_added(&"sun_toward"), Vector3.UP)
+
+
+func test_present_after_hand_sun_writes_the_way_to_the_sun() -> void:
+	# Arrange: a sun 45 degrees down, travelling along +x, so the way to it is up and along -x.
+	var globals: RecordingShaderGlobalWriter = RecordingShaderGlobalWriter.new()
+	var rig: RenderRig = _rig({}, globals)
+	rig.set_up()
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-45.0, -90.0, 0.0)
+	# Act
+	rig.bridge.hand_sun(sun)
+	rig.bridge.present(ClockView.new())
+	# Assert
+	var written: Array[Vector3] = globals.vec3_values_of(&"sun_toward")
+	assert_eq(written.size(), 1, str(written))
+	if written.size() == 1:
+		var toward: Vector3 = written[0]
+		var expected: Vector3 = Vector3(-1.0, 1.0, 0.0).normalized()
+		assert_almost_eq(toward.distance_to(expected), 0.0, 0.0001, "%s against %s" % [toward, expected])
+	# A present with no new sun writes nothing more.
+	rig.bridge.present(ClockView.new())
+	assert_eq(globals.vec3_values_of(&"sun_toward").size(), 1)
+	sun.free()
+
+
 func test_with_both_switches_off_patch_on_skirt_on_and_mover_count_are_0() -> void:
 	# Arrange
 	var globals: RecordingShaderGlobalWriter = RecordingShaderGlobalWriter.new()
@@ -133,6 +172,7 @@ func test_a_second_bridge_after_teardown_adds_again_and_the_first_leaves_nothing
 	var bridge_ref: WeakRef = weakref(first.bridge)
 	var feet_ref: WeakRef = weakref(first.bridge.mover_feet())
 	var texture_ref: WeakRef = weakref(first.bridge.mover_feet().texture())
+	var pattern_ref: WeakRef = weakref(RenderingServer.global_shader_parameter_get(&"dapple_pattern"))
 	# Act: Boot's "Try again": teardown, free, a second bridge set up in the same process.
 	first.free_all()
 	first = null
@@ -145,6 +185,7 @@ func test_a_second_bridge_after_teardown_adds_again_and_the_first_leaves_nothing
 	assert_null(bridge_ref.get_ref(), "the first bridge is gone")
 	assert_null(feet_ref.get_ref(), "the first bridge's MoverFeet is gone")
 	assert_null(texture_ref.get_ref(), "the first bridge's mover_feet texture is gone")
+	assert_null(pattern_ref.get_ref(), "the first bridge's flecks pattern is gone")
 	assert_eq(second.sink.fault_count(), 0, str(second.sink.entries))
 
 

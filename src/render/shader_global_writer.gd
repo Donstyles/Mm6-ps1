@@ -11,6 +11,7 @@
 ## globals.add_global(&"world_time", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 ## globals.set_float(&"world_time", 10.0)
 ## globals.set_int(&"mover_count", 2)
+## globals.set_vec3(&"sun_toward", Vector3.UP)
 ## globals.remove_global(&"world_time")
 ## [/codeblock]
 class_name ShaderGlobalWriter
@@ -27,6 +28,12 @@ func set_float(global_name: StringName, value: float) -> void:
 ## Sets the int global `global_name` to `value` (`mover_count`, period-rendering story 004). The
 ## global must already have been added, as for `set_float`.
 func set_int(global_name: StringName, value: int) -> void:
+	RenderingServer.global_shader_parameter_set(global_name, value)
+
+
+## Sets the vec3 global `global_name` to `value` (`sun_toward`, period-rendering story 021). The
+## global must already have been added, as for `set_float`.
+func set_vec3(global_name: StringName, value: Vector3) -> void:
 	RenderingServer.global_shader_parameter_set(global_name, value)
 
 

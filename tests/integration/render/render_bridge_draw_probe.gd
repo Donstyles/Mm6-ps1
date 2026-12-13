@@ -27,11 +27,13 @@ global uniform float patch_reach_h;
 global uniform float world_time;
 global uniform float stage_time;
 global uniform float interface_time;
+global uniform sampler2D dapple_pattern : filter_linear, repeat_enable;
+global uniform vec3 sun_toward;
 void fragment() {
 	vec4 feet = texelFetch(mover_feet, ivec2(15, 3), 0);
 	float zeroes = haze_most + feet.a + float(mover_count);
 	float rest = haze_reach + haze_curve + haze_tone_span.x + haze_near_rgb.r + haze_far_rgb.r
-			+ world_time + stage_time + interface_time;
+			+ world_time + stage_time + interface_time + texture(dapple_pattern, vec2(0.5)).r + sun_toward.y;
 	ALBEDO = vec3(patch_on, skirt_on, patch_reach_h) * shadow_keep + vec3(zeroes) + vec3(rest * 0.0);
 }
 """

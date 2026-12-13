@@ -7,10 +7,10 @@
 // skirt; a standing one faces sideways and takes neither. With nothing casting and no dynamic light it
 // draws exactly what an unshaded card would. Both faces are drawn. A world card casts nothing (a
 // cell's mesh, Decision 6); a mover-style part drawn with it casts a shadow with its holes in it.
-// Texture reads: one (the card), and the shared patch loop's when a figure is listed. Cost: about 40
+// Texture reads: one (the card) and the flecks' three, and the shared patch loop's when a figure is listed. Cost: about 40
 // ALU for the haze and the split. Used by: leaves, ivy, grass, fern, lily pads, railings, standing
 // cards. Target: Compatibility; compiles under Mobile and Forward+. Mesh: UV across the card, vertex
-// colour the bake (its alpha, the sun flecks' weight, is not read yet), ARRAY_CUSTOM0 as RGBA float
+// colour the bake (its alpha the sun flecks' weight, env_dapple.gdshaderinc), ARRAY_CUSTOM0 as RGBA float
 // (r: s, gba: the room's haze colour). It does not sway; if leaves come to sway, from world_time.
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled, specular_disabled;
@@ -18,6 +18,7 @@ render_mode cull_disabled, ambient_light_disabled, specular_disabled;
 #define HAZE_FROM_VERTEX
 #include "res://src/render/shaders/screen.gdshaderinc"
 #include "res://src/render/shaders/env_haze.gdshaderinc"
+#include "res://src/render/shaders/env_dapple.gdshaderinc"
 #include "res://src/render/shaders/env_ground_light.gdshaderinc"
 
 // The card, a display value: no colour hint (ADR-0002 Decision 3). No mipmaps, as the look test had
@@ -27,6 +28,8 @@ uniform sampler2D card_tex : filter_linear, repeat_disable, hint_default_white;
 uniform float cut_threshold : hint_range(0.0, 1.0) = 0.5;
 
 void vertex() {
+	// Where the sun flecks are read: this point of the world, across the plane facing the sun.
+	DAPPLE_SET_AT((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 	// The baked share of sun, and the room's haze colour, both carried to fragment() and light().
 	v_sun = CUSTOM0.r;
 	HAZE_SET_ROOM(CUSTOM0);
@@ -38,7 +41,7 @@ void fragment() {
 	vec3 vt;
 	vec3 vl;
 	vec3 vb;
-	vec3 albedo = ground_prepare_sun(texel.rgb, COLOR.rgb, haze_room_rgb(), h, vt, vl, vb);
+	vec3 albedo = ground_prepare_sun(texel.rgb, dapple_bake(COLOR.rgb, COLOR.a, v_dapple_at), haze_room_rgb(), h, vt, vl, vb);
 	v_tex = vt;
 	v_lit = vl;
 	v_base = vb;

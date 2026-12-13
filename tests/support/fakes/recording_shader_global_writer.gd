@@ -7,6 +7,8 @@ extends ShaderGlobalWriter
 var calls: Array = []
 ## Every int write in order, `[name: StringName, value: int]`.
 var int_calls: Array = []
+## Every vec3 write in order, `[name: StringName, value: Vector3]`.
+var vec3_calls: Array = []
 ## Every global added and not removed since: name to `[type: int, value: Variant]`.
 var added: Dictionary = {}
 ## Every name added, in order (kept after a remove).
@@ -35,6 +37,20 @@ func set_float(global_name: StringName, value: float) -> void:
 ## Records the write in place of setting the engine's global.
 func set_int(global_name: StringName, value: int) -> void:
 	int_calls.append([global_name, value])
+
+
+## Records the write in place of setting the engine's global.
+func set_vec3(global_name: StringName, value: Vector3) -> void:
+	vec3_calls.append([global_name, value])
+
+
+## Every vec3 value written to `global_name`, in order.
+func vec3_values_of(global_name: StringName) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for call: Array in vec3_calls:
+		if call[0] == global_name:
+			out.append(call[1])
+	return out
 
 
 ## Every int value written to `global_name`, in order.

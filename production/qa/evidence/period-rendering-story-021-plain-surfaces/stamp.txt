@@ -1,0 +1,30 @@
+Story 021 stills. Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-13T19:07:43.
+Every view is drawn by the renderer on near black (0.04, 0.05, 0.05) unless named, enlarged with nearest filtering by the factor given.
+water_over_floor_torch_off / _torch_on / _caster_shadow (2x): a grey grounded floor (s 1, no haze) under still water (alpha 0.55), the sky quad behind, a fall and mist to the right, a glow card to the left; the torch 1 m over the floor (energy 1, range 10, warm) off, then on; then two unseen casters, one throwing onto the floor under the water, one onto the sky.
+water_floor_removed_torch_on (2x): the same with the floor removed and the torch on: the water, sky, fall, mist and glow are as with the torch off.
+four_overlapping_water_nearest / _water_farthest (4x, on grey 0.40): water, a fall, mist and a glow card on one line from the eye at 2 to 5 m, water nearest, then water farthest: the centre is the same colour (water, fall, mist, glow, whatever their depths).
+glow_clear_air / glow_in_haze_h50 (2x, on black): a glow card 10 m off with no haze, then with the haze taking half there (haze colour (0.75, 0.78, 0.82)): the card is half as bright and never greyed.
+flecked_shade_spray_and_card / shade_spray_and_card_no_flecks (960 by 540, as drawn, on dark green (0.16, 0.22, 0.17)): the eye at 1.6 m in green shade (bake 0.22, 0.27, 0.20, s 0) over the light spike's paving, a trunk of its dressed stone, a standing cut-out card (left) and a leaf spray (right) with fleck weight 1, the sun from (-0.5, 0.7, 0.5); then the same at weight 0.
+flecks_s1_open / flecks_s1_full_shadow (2x): top down, s 1, fleck weight 1: grounded ground (left), blended ground (right), a flat cut-out card and a spray; then a broad unseen slab casting the sun's shadow over all of it (shadow_keep (0.3, 0.32, 0.36)): the flecks sink with the ground to the keep.
+flecks_s0_open / flecks_s0_patch_at_full (2x): the same at s 0, then one figure listed at the centre with a wide patch at full strength.
+
+The run's figures:
+the floor removed: the torch changes 0 pixels of water, sky, fall, mist and glow (worst 0 in 255)
+the floor removed: the casters' shadow changes 0 pixels of water, sky, fall, mist and glow (worst 0 in 255)
+under the water, the torch: changes the view by up to 58 in 255; the change is (1 - 0.55) of the floor's own within 0.9 in 255 (worst at (234, 124)), over 9744 pixels
+under the water, the shadow: changes the view by up to 25 in 255; the change is (1 - 0.55) of the floor's own within 0.9 in 255 (worst at (269, 111)), over 9744 pixels
+the sky in the torch's reach and a caster's shadow, the floor in place (18762 pixels): 0 change under the torch and the shadow
+water, fall, mist and glow on one line in 24 depth orders: the worst is 2.0 in 255 from water, fall, mist, glow composited by hand (water@2-fall@3-mist@4-glow@5: drew (220.0, 199.0, 230.0), the fixed order gives (222.0, 201.0, 232.0)); 23 of 24 orders draw at least 6 apart back to front
+a glow card 10 m off at h 0.50 (haze colour (0.75, 0.78, 0.82)): clear (0.8941, 0.6941, 0.498, 1.0), hazed (0.4471, 0.349, 0.2471, 1.0) at its centre; worst 0.5 in 255 from clear x (1 - h) over 2304 pixels, (39, 39) green: clear 177, hazed 89, clear x (1 - h) 88.5
+the flecks at weight 1 on the ground: lift 28.3% of it by 12 in 255 or more, by up to 114
+the flecks at weight 1 on the blend: lift 33.3% of it by 12 in 255 or more, by up to 114
+the flecks at weight 1 on the card: lift 50.3% of it by 12 in 255 or more, by up to 90
+the flecks at weight 1 on the spray: lift 73.7% of it by 12 in 255 or more, by up to 90
+full shadow at s 1, flecked ground: 7823 pixels judged in the core; worst 1.0 in 255 from the keep line, (80, 128) red open 166, shaded 94, keep line 95.0
+full shadow at s 1, flecked blend: 9728 pixels judged in the core; worst 1.0 in 255 from the keep line, (227, 244) green open 150, shaded 87, keep line 88.0
+full shadow at s 1, flecked card: 1810 pixels judged in the core; worst 1.0 in 255 from the keep line, (80, 76) green open 158, shaded 92, keep line 93.0
+full shadow at s 1, flecked spray: 1593 pixels judged in the core; worst 1.0 in 255 from the keep line, (212, 32) green open 158, shaded 92, keep line 93.0
+the patch at full at s 0, flecked ground: 445 pixels judged in the core; worst 1.0 in 255 from the keep line, (80, 128) red open 166, shaded 94, keep line 95.0
+the patch at full at s 0, flecked blend: 773 pixels judged in the core; worst 1.0 in 255 from the keep line, (166, 124) red open 161, shaded 91, keep line 92.0
+the flecks at world time 0 and 1234.5 s: 0 pixels differ (worst 0 in 255)
+the eye moved 37 pixels (1.734 m) sideways: the ground, the flat card and the spray where the views overlap differ by at most 0 in 255 (at (0, 0))
