@@ -81,3 +81,11 @@ ADR-0011 Decision 1's tree: `InterfaceLayer` (CanvasLayer 10, unscaled) holds `K
 
 - Depends on: `production/epics/interface-kit/story-002-text-size-and-line-length-formulas.md`, `production/epics/interface-kit/story-005-kit-piece-places-itself-in-units.md`; `production/epics/frame-loop-and-modes/story-002-add-step-refuses-unknown-and-late.md`
 - Unlocks: `production/epics/interface-kit/story-010-a-screen-shows-the-frame-after-its-mode.md`, `production/epics/boot-and-composition-root/story-014-stage-10-sound-and-kit-show-the-title.md`
+
+## Notes (2026-12-13, before the build)
+
+**Question for a lead (blocks the stage 1 line):** ADR-0011 Decision 2 rule 6 has App set `Window.min_size` at Boot stage 1 from `min_window`, but `min_window` is a knob of `assets/data/ui/ui_knobs.json`, which the catalogue reads at stage 2; at stage 1 there is no `KitKnobs` record, and a 1280x720 number in code is a knob hard-coded. Options: (a) move the line to the end of stage 2 (after the catalogue, beside the kit schema), or to stage 10 where the kit is built; (b) make `min_window` a "design, not knob" constant. Recommended (a), end of stage 2.
+
+**Probe (4.7.2 headless, the test runner's display):** `DisplayServer.screen_get_usable_rect()` is `[P: (0, 0), S: (0, 0)]`, so "the smaller of `min_window` and the usable rect" is 0x0 headless and would hold nothing; the headless root window takes `min_size` and clamps scripted `size` writes (see the run below). The test therefore needs the usable-rect rule to ignore an empty rect (a one-line choice for the lead: "an empty usable rect counts as no limit").
+
+Other choices the builder will make unless told otherwise: `Kit.setup` takes `parts` and `window` now and gains its other ports (`ReaderState`, `ModeRequests`, `ModeChoices`, `ModeAsker`, `InputRequests`, `SoundRequests`, `HeroPicks`) with the stories that use them; `OverWorld`, `Screens` and `Notices` are `KitPiece`s filling the canvas (the ADR draws them as `Control`, but the kit lays them out); the test's App is a rig with the real `FrameLoop` and a stand-in `read_input` step, as Input's `read_input` is not yet registered at stage 12.

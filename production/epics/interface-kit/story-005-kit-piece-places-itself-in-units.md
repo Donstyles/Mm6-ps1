@@ -1,13 +1,13 @@
 # Story 005: A `KitPiece` places itself from its unit rect, and neighbouring pieces share pixel edges at every scale
 
 > **Epic**: Interface foundation and the kit
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 29's rules; `src/ui/kit/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 1 (title path)
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -72,7 +72,7 @@ Every piece is a `KitPiece`, a `@tool` `Control` that takes no engine input. In 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/ui/ui_piece_layout_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (6 tests)
 
 ---
 
@@ -80,3 +80,12 @@ Every piece is a `KitPiece`, a `@tool` `Control` that takes no engine input. In 
 
 - Depends on: `production/epics/interface-kit/story-001-ui-formulas-scale-canvas-and-frames.md`
 - Unlocks: `production/epics/interface-kit/story-006-kit-node-layers-and-steps-at-boot.md`, `production/epics/interface-kit/story-007-plates-labels-and-choices-in-five-states.md`
+
+## Completion Notes
+
+**Completed**: 2026-12-13
+- `src/ui/kit/kit_piece.gd` (`KitPiece`, `@tool` Control): `_init` sets `MOUSE_FILTER_IGNORE`, focus `FOCUS_ACCESSIBILITY` when `takes_focus()` else `FOCUS_NONE`, `AUTO_TRANSLATE_MODE_DISABLED`; `_get_minimum_size()` zero; `setup_piece(parts)` stores only; `lay_out(parent_origin_u)` is the only writer of `position` and `size` (absolute unit rect by `UiUnits.anchor_rect`, pixels by `rect_px`, minus the parent's pixel origin), one `queue_redraw()` when the pixel rect or the units revision moved, then its child pieces; `set_look`, `set_unavailable`, `describe` (itself, then shown child pieces), `access_fill`, `rect_u()`, `piece_kind()`. `derive_place()` is story 038.
+- `src/ui/kit/ui_units.gd` (`UiUnits`, `refill(window, text_size, text_size_set, plain, motion)` raises `revision()` by one each call; formula 5's size while never set; `below_comfort()` from `min_window`), `kit_parts.gd`, `window_size.gd` (`@abstract`), `piece_state.gd` (needed by `describe`; story 007 lists it too), `ui_formulas.gd` gains `edge_px` and `line_px` (Key Interfaces). Fake: `tests/support/fakes/fixed_window_size.gd`.
+- Test: `tests/unit/ui/ui_piece_layout_test.gd` (6), at 1366x768 and 2560x1080 with fractional unit places.
+- Seen failing first: `SCRIPT ERROR: Parse Error: Could not find base class "KitPiece".` Then, with the code written, `SCRIPT ERROR: Parse Error: Value of type "KitPiece.Anchor" cannot be assigned to a variable of type "Control.Anchor".` (see deviation). The tests then passed at once, so `UiUnits.rect_px` was broken on purpose (size rounded from the unit size, not from the two rounded edges): `FAIL    tests/unit/ui/ui_piece_layout_test.gd::test_neighbours_share_pixel_edges_and_lines_have_one_width_at_each_window` / `line 133: cells 0 and 1 share an edge at (1366, 768) expected 79.0, got 80.0` and `3 passed, 3 failed`; restored, 6 passed.
+- Deviation for a lead: ADR-0011 Key Interfaces names the enum `KitPiece.Anchor`; on 4.7.2 that shadows `Control.Anchor` and the export `anchor_to` will not parse. It is `KitPiece.AnchorTo` (same values). The ADR's "every public name was checked" note missed enums; ADR-0011 wants the one-word fix.

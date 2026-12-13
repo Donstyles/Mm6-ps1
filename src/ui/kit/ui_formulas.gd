@@ -47,6 +47,18 @@ static func ui_scale(window_px: Vector2i) -> float:
 	return minf(float(window_px.x) / FRAME_W, float(window_px.y) / FRAME_H)
 
 
+## Decision 2 rule 2: an edge `u` units from the canvas origin is at pixel `round(u * ui_scale)`.
+## [code]UiFormulas.edge_px(37.3, 2.1333333)[/code] is 80.
+static func edge_px(u: float, scale: float) -> int:
+	return roundi(u * scale)
+
+
+## Decision 2 rule 2: a line `t_units` thick is `max(1, round(t * ui_scale))` pixels, so every line
+## of one kind has one width. [code]UiFormulas.line_px(1.0, 2.1333333)[/code] is 2.
+static func line_px(t_units: float, scale: float) -> int:
+	return maxi(1, roundi(t_units * scale))
+
+
 ## Formula 2: the window measured in units; one side is exactly its frame figure.
 ## [codeblock]
 ## UiFormulas.canvas(Vector2i(2560, 1080))   # (853.33, 360)

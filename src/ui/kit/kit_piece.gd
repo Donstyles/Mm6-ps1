@@ -1,0 +1,163 @@
+## Every piece of the kit (ADR-0011 Decision 3): a `Control` that takes no engine input, whose
+## place is in units. In the game `place_u` against `anchor_to` is the source and `position` and
+## `size` are outputs of `lay_out()`, the only place they are written (Guideline 2). Subclasses
+## are rule 6's kinds; they draw in `_draw()` from their look entry.
+##
+## Example:
+## [codeblock]
+## var plate: KitPiece = KitPiece.new()
+## plate.place_u = Rect2(20, 20, 100, 30)
+## plate.anchor_to = KitPiece.AnchorTo.SHEET
+## plate.setup_piece(parts)   # before add_child
+## parent.add_child(plate)
+## plate.lay_out(Vector2.ZERO)
+## [/codeblock]
+@tool
+class_name KitPiece
+extends Control
+
+## What `place_u` is measured from (rule 4); the same numbers as `UiFormulas.ANCHOR_*`.
+## Named `AnchorTo`, not the ADR's `Anchor`, which
+## shadows `Control.Anchor` (a parse error on 4.7.2).
+enum AnchorTo { PARENT = 0, SHEET = 1, EDGE_TOP_LEFT = 2, EDGE_TOP = 3, EDGE_TOP_RIGHT = 4,
+	EDGE_LEFT = 5, EDGE_RIGHT = 6, EDGE_BOTTOM_LEFT = 7, EDGE_BOTTOM = 8, EDGE_BOTTOM_RIGHT = 9 }
+## Rule 7's five states.
+enum Look { REST = 0, FOCUSED = 1, PRESSED = 2, UNAVAILABLE = 3, UNAVAILABLE_FOCUSED = 4 }
+
+## The piece's id, unique in its screen.
+@export var piece_id: StringName = &""
+## Its place in units against `anchor_to`.
+@export var place_u: Rect2 = Rect2()
+## What `place_u` is measured from.
+@export var anchor_to: AnchorTo = AnchorTo.PARENT
+## Its words' key in `Text`.
+@export var text_key: StringName = &""
+## The act a HUD piece carries out (Decision 5).
+@export var act_id: StringName = &""
+
+var _parts: KitParts = null
+var _look: Look = Look.REST
+var _unavailable: bool = false
+var _reason_key: StringName = &""
+var _abs_u: Rect2 = Rect2()
+var _laid_px: Rect2i = Rect2i()
+var _laid_revision: int = -1
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	focus_mode = Control.FOCUS_ACCESSIBILITY if takes_focus() else Control.FOCUS_NONE
+	auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+
+
+func _get_minimum_size() -> Vector2:
+	return Vector2.ZERO
+
+
+## Before `add_child`: stores the parts only. Not `setup`, which a root's own `setup(...)` could not
+## override (P6).
+func setup_piece(parts: KitParts) -> void:
+	_parts = parts
+
+
+## Places itself in pixels from `place_u` against `anchor_to` (the parent's box starting at
+## `parent_origin_u`, absolute units), resets its lettering, then lays out its child pieces.
+func lay_out(parent_origin_u: Vector2) -> void:
+	if _parts == null or _parts.units == null:
+		return
+	var units: UiUnits = _parts.units
+	_abs_u = units.anchor_rect(place_u, anchor_to, parent_origin_u)
+	var px: Rect2i = units.rect_px(_abs_u)
+	var origin: Vector2i = units.origin_px(parent_origin_u)
+	position = Vector2(px.position - origin)
+	size = Vector2(px.size)
+	_reset_lettering()
+	if px != _laid_px or units.revision() != _laid_revision:
+		_laid_px = px
+		_laid_revision = units.revision()
+		queue_redraw()
+	for child: Node in get_children():
+		var piece: KitPiece = child as KitPiece
+		if piece != null:
+			piece.lay_out(_abs_u.position)
+
+
+## The absolute unit rect of the last `lay_out`.
+func rect_u() -> Rect2:
+	return _abs_u
+
+
+## True for the kinds that take focus (rule 6). The base takes none.
+func takes_focus() -> bool:
+	return false
+
+
+## The kind's name, a row of rule 6's table.
+func piece_kind() -> StringName:
+	return &"piece"
+
+
+## The look it is drawn in now.
+func look() -> Look:
+	return _look
+
+
+## Sets the look; redraws only on a change.
+func set_look(new_look: Look) -> void:
+	if new_look == _look:
+		return
+	_look = new_look
+	queue_redraw()
+
+
+## Unavailable keeps place and focus (rule 8); `reason_key` is shown on the reason line.
+func set_unavailable(on: bool, reason_key: StringName = &"") -> void:
+	if on == _unavailable and reason_key == _reason_key:
+		return
+	_unavailable = on
+	_reason_key = reason_key
+	queue_redraw()
+
+
+## True while unavailable.
+func is_unavailable() -> bool:
+	return _unavailable
+
+
+## Appends itself, then its shown child pieces, in tree order.
+func describe(out: Array[PieceState]) -> void:
+	var state: PieceState = PieceState.new()
+	access_fill(state)
+	out.append(state)
+	for child: Node in get_children():
+		var piece: KitPiece = child as KitPiece
+		if piece != null and piece.visible:
+			piece.describe(out)
+
+
+## What the accessibility update sends; tests call it headless.
+func access_fill(state: PieceState) -> void:
+	state.piece_id = piece_id
+	state.kind = piece_kind()
+	state.look = _look
+	state.words = _words()
+	state.rect_u = _abs_u
+	state.shown = visible
+	state.focusable = takes_focus()
+	state.reason = _text_of(_reason_key) if _unavailable else ""
+
+
+## Subclasses with lettering reset their text lines here (called by `lay_out`).
+func _reset_lettering() -> void:
+	pass
+
+
+## The piece's words, through `Text`.
+func _words() -> String:
+	return _text_of(text_key)
+
+
+func _text_of(key: StringName) -> String:
+	if key == &"" or _parts == null or _parts.text == null:
+		return ""
+	return _parts.text.line(key)
