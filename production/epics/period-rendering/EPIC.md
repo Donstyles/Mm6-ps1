@@ -173,5 +173,6 @@ On the story writer's numbered decisions (the stories cite them by these numbers
 10. No plain shader animates until a design says one does.
 11. A full light count refuses the newest look light, never the party's own light.
 12. `room_light_reach_max` gets a value from the game designer before the torch is lit in game; the torch and spell light are owner asks, so this is owed early (a lead task).
+    - Answered 2026-12-14: the lead set it to 12 m in the shipped file (ADR-0002 amendment 2026-12-14, second). 11 Spells and schools may change it later.
 13. The warm-up borrows its lights from `LightPool` rather than making its own; the guideline stands.
 14. A base owned by an epic with no stories yet (`PartyViewSource`, `ViewKnobs`, `PlaceRenderView` and their fakes) is made by whichever story first needs it, in the folder its owning ADR names, and that story says so.

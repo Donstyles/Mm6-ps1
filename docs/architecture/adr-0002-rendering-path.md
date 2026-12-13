@@ -2301,3 +2301,14 @@ with `lend` and `end_lend`.
 **Validation.** Validation Criterion 13 (a) is unchanged and is story 012's test. We will know this
 was right if Combat presentation's light story and the walk's torch are built on these calls with
 no change to them, and if no `OmniLight3D` ever appears outside `light_pool.gd`.
+
+## Amendment 2026-12-14 (second): `room_light_reach_max` is 12 m
+
+The lead sets the shipped value (period-rendering EPIC decision 12), so the torch and spell light
+can be lit before 11 Spells and schools is designed; that system may lower or raise it later, with
+the bake and the light masks re-checked. **12 m**: a torch lights a useful pool of about 8 m and the
+largest light spell reaches 12 m; past that, darkness is the point. It matches the sound mix's
+12 m reach for a torch's crackle (`design/gdd/sound-playback-and-mix.md`, the Small row). With
+`R` = 12 m a light's mask holds its own room and the rooms joined to it within 12 m, which keeps
+the room-mask cost of Decision 12 small in dungeon corridors. The knob table's start value is now
+12 m; the null case stays in the schema (`nullable()`) for a later system to clear on purpose.

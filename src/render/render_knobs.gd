@@ -76,8 +76,9 @@ var instance_uniform_max: int:
 		if _write_ok(&"instance_uniform_max"):
 			instance_uniform_max = value
 ## The distance the bake colours rooms with (Decision 12), in metres; read only when
-## `room_light_reach_max_set`. Null in the shipped file until 11 Spells and schools gives the
-## party light its reach (lead ruling 12): reading it unset writes an error (ADR-0007 case f).
+## `room_light_reach_max_set`. 12 m in the shipped file (ADR-0002 amendment 2026-12-14, second;
+## EPIC decision 12) until 11 Spells and schools sets the party light's reach. The test factory's
+## start value stays null, and reading it unset writes an error (ADR-0007 case f).
 var room_light_reach_max: float:
 	get:
 		if not room_light_reach_max_set:

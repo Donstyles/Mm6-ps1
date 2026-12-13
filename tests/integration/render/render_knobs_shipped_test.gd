@@ -1,7 +1,8 @@
 ## Period rendering story 003, AC 1: the shipped `render_knobs.json` loads with `RenderSchema` and
 ## no report entry for it, and `RenderKnobs` reads every start value of ADR-0002's knob table (with
 ## the amendment's `haze_fade_edge` 0.25 m and lead ruling 7's `warm_up_batch` 8) and the three
-## `shadow_looks`, with `room_light_reach_max_set` false. Here because the integration folder is
+## `shadow_looks`, with `room_light_reach_max` 12 m (the lead's value of 2026-12-14, standing in for
+## 11 Spells and schools). Here because the integration folder is
 ## the one allowed to read `res://assets/`. Every real schema is loaded, so the file is also seen
 ## beside the others; App's `BootStages.shipped_schemas()` gains `RenderSchema` by the lead's line.
 extends "res://tests/support/test_case.gd"
@@ -30,7 +31,10 @@ func test_the_shipped_file_loads_clean_with_the_records_start_values() -> void:
 		assert_almost_eq(float(knobs.get(field)), float(expected[field]), 0.0000001, field)
 	assert_eq(knobs.instance_uniform_max, expected["instance_uniform_max"])
 	assert_eq(knobs.warm_up_batch, expected["warm_up_batch"])
-	assert_false(knobs.room_light_reach_max_set)
+	# Lead value 2026-12-14 (period-rendering EPIC decision 12): the torch and spell lights' bound.
+	assert_true(knobs.room_light_reach_max_set)
+	if knobs.room_light_reach_max_set:
+		assert_almost_eq(knobs.room_light_reach_max, 12.0, 0.0000001, "room_light_reach_max")
 	var shares: Dictionary = expected["instance_slot_shares"]
 	assert_eq(knobs.instance_slot_shares.figures, shares["figures"])
 	assert_eq(knobs.instance_slot_shares.parts, shares["parts"])
