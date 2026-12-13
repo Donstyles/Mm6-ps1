@@ -1,0 +1,58 @@
+{
+ "figures": {
+  "c1": {
+   "triangles": 3998,
+   "vertices": 3605,
+   "texture": 512,
+   "teeth": 56,
+   "atlas_charts": 317,
+   "kb": 434,
+   "weight_gap_m": 0.004,
+   "bake_gap_m": 0.0037,
+   "texture_after": {
+    "L": 41.0,
+    "sdL": 8.8,
+    "chroma": 12.5,
+    "hue": 106.0
+   }
+  },
+  "c2": {
+   "triangles": 2000,
+   "vertices": 1893,
+   "texture": 256,
+   "teeth": 40,
+   "atlas_charts": 187,
+   "kb": 188,
+   "weight_gap_m": 0.0061,
+   "bake_gap_m": 0.0064,
+   "texture_after": {
+    "L": 41.0,
+    "sdL": 8.8,
+    "chroma": 12.6,
+    "hue": 106.2
+   }
+  },
+  "c3": {
+   "triangles": 998,
+   "vertices": 1036,
+   "texture": 256,
+   "teeth": 28,
+   "atlas_charts": 124,
+   "kb": 128,
+   "weight_gap_m": 0.0125,
+   "bake_gap_m": 0.0121,
+   "texture_after": {
+    "L": 41.1,
+    "sdL": 8.9,
+    "chroma": 12.6,
+    "hue": 106.3
+   }
+  }
+ },
+ "texture_before": {
+  "L": 40.091054870068085,
+  "sdL": 12.948129676541027,
+  "chroma": 26.92454043285376,
+  "hue": 83.15074682541572
+ }
+}

@@ -17,6 +17,9 @@ each in the same torchlit corridor and sunlit court, copied from `prototypes/own
 **Status: concluded.** All three routes were made in full (four stills, a clip, a row on the sheet each).
 Nothing was cut for the credit cap.
 
+**Fit pass (2026-12-13):** after the owner's verdict on A, B and C, route C was cut down to three detail
+variants and given new procedural animation. See "Fit pass" at the end. No service call was made in that pass.
+
 ## Results to look at
 
 - Comparison sheet, rows OLD, A, B, C: `shots/compare_A_B_old.jpg`
@@ -176,3 +179,271 @@ credits; the owner's pictures were the real test).
 
 Downloads were kept in the session's scratch folder, each in its own empty folder, read only by scripts run with
 `python3 -I`. Nothing outside this folder was changed.
+
+## Fit pass: detail variants and animation (2026-12-13)
+
+**Why:** the owner on A, B and C: "I don't know. The animations are shit and it looks too detailed, not
+fitting of the game world". This pass works from route C only, with the files already downloaded.
+**No call of any kind was made to the 3D service** (the owner locked it); everything below is local.
+
+### Results to look at
+
+- For the owner, one picture: `shots/for_owner_detail_and_pose.jpg` (top row variants 1, 2, 3 side on at 2 m
+  under the torch; bottom row variant 2 walking, warning move held, bite)
+- Detail sheet: `shots/detail_C1_C2_C3.jpg` (columns C1, C2, C3; rows side on 2 m torch, three-quarter 4 m sun,
+  8 m in the court walking with a 2x box)
+- Clip: `shots/C_fit_clip.mp4` (960 x 540, 13.0 s, 1.3 MB): walks across the court seen from the side, then
+  three-quarter; in the corridor it idles, turns to the party at 2.5 m, makes the warning move, holds, bites
+- Walk strip: `shots/C_fit_walk_strip.jpg` (8 side frames of one walk cycle)
+
+### Figures per variant
+
+| | Triangles | Vertices | Texture | Teeth (in the triangles) | GLB |
+|---|---|---|---|---|---|
+| C1 `model/needlejaw_c1.glb` | 3,998 | 3,605 | 512 px | 56 | 434 KB |
+| C2 `model/needlejaw_c2.glb` | 2,000 | 1,893 | 256 px | 40 | 188 KB |
+| C3 `model/needlejaw_c3.glb` | 998 | 1,036 | 256 px | 28 | 128 KB |
+
+Route C's source was 15,000 triangles with a 1024 px texture. All three keep the same 40-joint rig.
+Texture colour (CIE Lab, mean over the skin): before L 40.1, spread of L 12.9, chroma 26.9, hue 83 (orange-brown);
+after L 41, spread 8.8, chroma 12.5, hue 106 (olive). The world measured: paving and dressed wall chroma about 8.5,
+hue 91; moss chroma 21, hue 114. Under the torch the flank now renders about hue 42, saturation 0.6 on screen
+(before: hue 36, saturation 0.9, which read orange). Full figures: `data/fit_figures.json`.
+
+**Best fit: C2.** C1 keeps crisper stripes and edges and still reads a little sharp beside the soft, blurry
+place. C3 is smooth but its feet go lumpy and the tail crest is gone. C2 sits in the world like the walls and
+paving do: soft, mushy texture, smooth outline, jaw and tooth row still clear at 2 m. At 8 m C2 and C3 look
+almost the same. None of the three read as too detailed any more, so no further step was tried.
+
+### What changed (`tools/fit_variants.py`)
+
+1. The mouth: the model's upper and lower jaws are separate shells, but the service's jaw weights were smeared
+   over both. The lower jaw is now wholly on `jaw_01` and the upper snout wholly on the head, so it opens like
+   a hinge, not like rubber.
+2. The snout is straightened: the service had bent it about 24.6 degrees sideways (from the owner's
+   three-quarter picture). Turned back about the head joint and kept as the new rest pose.
+3. Teeth: closed three-sided teeth along both lips of both jaws (14, 10, 7 per row for C1, C2, C3), rigid on
+   their jaw, so the tooth row is part of the outline and not paper triangles.
+4. Decimation of the geometry (pymeshlab quadric edge collapse) with a budget per region: head and jaw 30 %,
+   feet 14 %, the rest the body. The source atlas was too broken up for a collapse that keeps the texture,
+   so a new atlas is unwrapped (xatlas) and the texture baked onto it from the full model.
+5. Skin weights moved over from the full model (closest point, four largest kept); smooth normals.
+6. Texture graded toward the world's palette in Lab (olive, half the chroma, the scale pattern's fine contrast
+   cut to 30 %), softened, filtered down with Lanczos, edges grown outward so seams do not bleed.
+7. Shading (`fit.gd`, the existing `char_lit` shader): soft wrap light from sun and torch, no highlight.
+
+### Animation (`fit.gd`, all procedural, own code)
+
+- **Walk:** a sprawling reptile gait worked out from the distance walked, so feet cannot slide. Diagonal pairs
+  (left front with right rear, then the other pair, the rear a little behind). Each foot is planted on a fixed
+  spot on the ground until it lifts, then swings low and outward to the next spot. Legs reach the feet with a
+  two-bone solve per leg; elbows point out and back, knees out and forward. The spine makes an S: hips and chest
+  yaw in opposite directions (11 degrees), the neck turns against it so the head stays steady. The tail waves
+  (8 degrees) behind the hips and drags down. Stride 0.28 m, 0.40 m/s, each foot on the ground 66 % of the time.
+- **Warning move and bite:** a few held poses with snappy timing, turning only the hips, chest, neck, head and
+  jaw. Crouch (0.22 s), rear back with the jaw open 40 degrees and the head up (by 0.45 s), hold 1.2 s, lunge
+  in 3 frames, snap shut in 2, hold, recover by 2.55 s. Part of the turn to the party goes through the neck.
+- **Idle:** breathing and a small, slow head turn.
+- **Checks:** planted toe drift over the walk 0.0000 m on all four legs; the worst gap between a foot and its
+  target over the whole clip 0.003 m. Every frame of the strip and the key frames of the clip were looked at
+  for sliding, pops and wrong-way knees; none seen.
+
+### What still looks bad (plainly)
+
+- The legs are short and thin, so the steps are small and the walk reads as a shuffle more than a stride.
+- From eye height in the corridor the lunge still reads as slightly downward (perspective; it bites at knees).
+- The creature is still a little more saturated than the grey-brown stone, and in the sunlit court its shaded
+  side reads darker than the walls.
+- At rest the mouth is slightly open (the model's own shape); the teeth show all the time.
+- C3 has lumpy feet and has lost the tail crest.
+- The new atlas comes from a bake: faint seams may show close up.
+- No turning, curved paths or walk-to-stop blend; it walks in a straight line only.
+- It uses its own two-bone solve, not the engine's `TwoBoneIK3D` (chosen so frames step exactly offline).
+
+### Sources and licenses
+
+- Godot 4.7 has `TwoBoneIK3D` and related IK nodes: the engine's own class reference (docs for 4.7) and the
+  article "Inverse kinematics returns to Godot 4.6", https://godotengine.org/article/inverse-kinematics-returns-to-godot-4-6/
+  (read for what exists; not used).
+- Neurotremolo/Gecko, https://github.com/Neurotremolo/Gecko ("Procedural animation in Godot Engine sample
+  project", a gecko walk): no license shown, so **ideas only, no code copied** (planted feet that step when too
+  far, diagonal legs, a body that bends behind the head).
+- "IK-driven procedural spider locomotion in Godot 4.5", 80.lv,
+  https://80.lv/articles/ik-driven-procedural-spider-locomotion-in-godot-4-5 (legs in alternating diagonal
+  groups; an article, ideas only).
+- No clearly licensed open-source Godot 4 quadruped example was found. All code in this pass is written here.
+- Tools used locally: pymeshlab (GPL-3.0), trimesh (MIT), xatlas Python bindings (MIT), numpy, scipy, Pillow.
+  Run as scripts only; nothing from them is shipped.
+
+### How to run the fit pass
+
+From the repository root (the variants are already in `model/`; step 1 only to rebuild them):
+
+```
+# 1. rebuild the variants from route C (needs pymeshlab, trimesh, xatlas 0.0.11)
+python3 -I prototypes/creature-route-spike/tools/fit_variants.py \
+    prototypes/creature-route-spike/model/needlejaw_c.glb <out_dir> c1:4000:512:14 c2:2000:256:10 c3:1000:256:7
+# 2. render (parts: detail, clip, strip, poses; --view side|top|front for the strip)
+timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" godot --path prototypes/creature-route-spike \
+    --rendering-driver opengl3 --rendering-method gl_compatibility res://fit.tscn -- --variant c2 --part clip --out <dir>
+# 3. sheets and clip
+python3 prototypes/creature-route-spike/tools/make_fit_sheets.py detail <dir with c1 c2 c3 stills>
+python3 prototypes/creature-route-spike/tools/make_fit_sheets.py strip <dir>
+python3 prototypes/creature-route-spike/tools/make_fit_sheets.py owner <detail dir> c2 <walk.png> <warn.png> <bite.png>
+bash prototypes/creature-route-spike/tools/make_fit_mp4.sh <dir>
+```
+
+New files in this pass: `fit.gd`, `fit.tscn`, `model/needlejaw_c1.glb`, `_c2.glb`, `_c3.glb`,
+`data/fit_figures.json`, `tools/fit_variants.py`, `tools/make_fit_sheets.py`, `tools/make_fit_mp4.sh` and the four
+shots above. `main.gd` and the shaders are unchanged.
+
+## Stepped animation and texture pass (2026-12-13, on C2)
+
+**Why:** the owner: "sprites for enemies aint it. i think low animation frame rate, with very slight stutter
+gives us more flexibility." Then, on the fit pass: "i like the animations. problem is the texture is just mush.
+absolutely not readable". **No call of any kind was made to the 3D service or any paid service.**
+
+### Results to look at
+
+- `shots/C2_stepped_clip.mp4` (960 x 540, 60 fps, 13.0 s): the fit clip in the stepped mode, with the new skin
+- `shots/C2_smooth_vs_stepped.mp4` (1920 x 540, 60 fps, 13.0 s): left smooth, right stepped, same camera and motion
+- `shots/for_owner_texture.jpg`: old skin (left) against the new skin (right), 2 m under the torch (top) and
+  8 m in the sun (bottom, with a 3x inset)
+
+### Stepped mode (`fit.gd`, part `stepclip`)
+
+The game and the camera draw every frame. The creature's whole pose (every bone: legs, spine, tail, neck, jaw,
+breathing) and its place on the ground are taken only at sample times and held between them, so a held pose
+keeps its feet on their spots: nothing slides, because the body and the planted feet move together, a step at
+a time. The camera follows the smooth place, so the world pans evenly while the creature steps.
+
+| Constant | Value | Meaning |
+|---|---|---|
+| `POSE_RATE` | 11.0 | pose samples a second (the one number to tune) |
+| `POSE_JITTER` | 0.12 | each held interval is the nominal one times 1 plus a random share within plus or minus 12 % |
+| `POSE_SEED` | 6 | the stutter's seed (the same stutter every run) |
+
+Key poses are forced onto a sample: the cut to the corridor, the warning's start, crouch (0.22 s), rear
+(0.45 s), the end of the 1.2 s hold, the lunge, the snap shut and the recovery. A key that falls very soon after
+a plain sample either replaces it or shares the gap evenly with it, so there are no blink-short holds. In the
+clip: 144 samples in 13 s, mean interval 0.090 s (11.1 a second), shortest 0.060 s, longest 0.134 s; at 60 fps a
+pose is held 3 to 8 frames, mostly 5 or 6 (5: 71 holds, 6: 57). The hold ends on the rear pose; the next sample is the lunge (one
+jump), the one after (0.07 s later) the jaw shut.
+
+**Findings (stepped).** It reads as intended: a creature that moves in held poses against a smoothly drawn
+world, like stop motion. At 11 a second the steps are clearly visible in the walk but do not look broken; the
+12 % stutter is not noticed as such, it only stops the walk feeling like a metronome. The bite is better than
+smooth: rear, held, then the lunge and the snap arrive as two hard pose changes, which is what made the snap
+read. Feet do not slide (checked on extracted stills through the walk; the body and planted feet only ever move
+together). Breathing and the small idle head turn step too and look fine.
+
+**What still looks bad (stepped).**
+- The walk cycle itself is short and quick (0.7 s), so at 11 a second a stride is only about 8 poses and the
+  leg swing can look like a hop from pose to pose. A slower, longer stride would suit the stepped look better.
+- Only 11 a second was rendered. Lower rates should look choppier and might read as dropped frames, and higher
+  rates hide the effect, but neither has been tried. The 60 fps MP4 shows the timing exactly; played at 30 fps
+  the holds would be rounded to 2 or 3 frames and the stutter would partly come from that rounding.
+- When the camera pans with it, the creature falls back a little in the frame during each hold and then jumps
+  forward (against the ground it stays put). That is inherent to the look; it is mild at 11 a second.
+- Poses are sampled at clip time, not on a game-frame tick; in the game the switch would land on the next drawn
+  frame, which is what the 60 fps render does.
+- The stutter is a fixed seeded sequence, not tied to anything; with many creatures each needs its own seed or
+  phase, or they would step in lock step.
+
+### Texture pass (`tools/paint_skin.py`, `model/needlejaw_c2_painted.glb`)
+
+The old C2 skin was the photo texture baked down to 256 px with its fine contrast cut to 30 % and softened:
+under the torch it read as one olive smear. The new skin is painted from rules, not from the photo: each
+texel is coloured from where it sits on the model in 3D (rest place, smooth normal, which bones carry it), so
+UV seams match. Zones, after the owner's two pictures: cream belly, throat and under-jaw; olive flank; dark
+olive back; three dark saddle bands across the back and one on the neck; three dark rings on the tail; a
+light crest of scutes along the spine and tail with dark notches; brown legs going dark at the feet, darker
+claws and soles; a dark lip line on both jaws; a dark red mouth inside; bone-white teeth; the eye as a dark
+socket, a light rim, an amber iris and a black slit pupil. Only a faint broad value mottle (5 %), no fine
+noise. Painted at 2048 px, filtered down (Lanczos), grown past the island edges. Palette (sRGB): belly
+186 178 148, flank 102 100 72, back 62 62 44, bands 34 34 26, legs 80 72 52, feet 52 47 32, teeth 238 230 196,
+iris 222 168 52. Mean skin colour 109 103 82 (olive, as before).
+
+- **512 px chosen.** At 256 the eye's pupil and rim blur into one orange dot at 1 to 2 m and the lip line goes
+  soft; teeth and bands still hold. 512 keeps socket, rim, iris and pupil. The GLB grows from 188 KB to 247 KB.
+- **Mipmaps were not the smear.** The old skin rendered with and without mipmaps at 1.2 m and 2 m is the same
+  picture; the mush was in the texture. The new skin also looks the same with and without mipmaps at 2 m.
+- **Does it read?** Yes, plainly. At 2 m under the torch: belly, bands, crest, dark feet, the mouth line with
+  white teeth and the eye all read as shapes. At 8 m in the sun: pale belly, dark back and bands, the striped
+  tail and the dark feet read; the eye and teeth do not (about 1 px), the head reads by its outline.
+
+**What still looks bad (texture).**
+- The look is bolder and more "game" than the soft stone around it; the bands verge on tiger stripes. If it is
+  too loud, the knob is the band colour (`BAND`) and the number of bands, not more blur.
+- Under the warm torch the olive reads yellow-green.
+- The mouth sits slightly open at rest (the model's shape), so the dark red inside and the lip line show all the
+  time, which reads a little like a red gum line from the side.
+- The zones follow the surface's normals: the inner upper legs take some belly cream, and the crest only reads
+  clearly on the tail (the back is broad and the crest stripe is narrow there).
+- Painted by rule, not by hand: an artist's pass in a paint program on this UV layout would do better in the
+  same budget (the UV islands are small and many, made by xatlas for the bake).
+
+### How to run
+
+From the repository root:
+
+```
+# the new skin and the painted GLB (numpy, scipy, Pillow); 256 is written too, for comparison
+python3 -I prototypes/creature-route-spike/tools/paint_skin.py prototypes/creature-route-spike/model/needlejaw_c2.glb \
+    <out_dir> 512 256 --glb prototypes/creature-route-spike/model/needlejaw_c2_painted.glb --glb_px 512
+G='timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24" godot --path prototypes/creature-route-spike --rendering-driver opengl3 --rendering-method gl_compatibility res://fit.tscn --'
+# texture check stills (2 m torch, 8 m sun, head, three-quarter); --skin <png> draws any skin, --mips 0 drops mipmaps
+eval $G --variant c2 --part skincheck --out <old_dir>
+eval $G --variant c2_painted --part skincheck --out <new_dir>
+python3 prototypes/creature-route-spike/tools/make_texture_sheet.py <old_dir> <new_dir> prototypes/creature-route-spike/shots/for_owner_texture.jpg
+# the clip, smooth and stepped frames in one run (about 9 minutes), then both MP4s
+eval $G --variant c2_painted --part stepclip --fps 60 --out <clip_dir>
+bash prototypes/creature-route-spike/tools/make_step_mp4.sh <clip_dir> 60 1
+```
+
+New files in this pass: `tools/paint_skin.py`, `tools/make_texture_sheet.py`, `tools/make_step_mp4.sh`,
+`model/needlejaw_c2_painted.glb` and the three shots above. `fit.gd` gained the parts `stepclip` and `skincheck`
+and the `--skin`, `--mips` and `--fps` switches; `_fit_clip_at` now takes the pose time apart from the clip time.
+
+## Moody skin pass (2026-12-13, on C2)
+
+**Why:** the owner on the painted skin: "in the distance it looks great, up close it looks comic like. what
+happened to our moody ps1 dark fantasy graphics?" **No call of any kind was made to the 3D service or any paid
+service.**
+
+**Look at:** `shots/for_owner_moody.jpg`, a row per strength (A light, B middle, C heavy), each with 2 m under
+the torch and 8 m in the sun (3x inset). Models: `model/needlejaw_c2_moody_a.glb`, `_b.glb`, `_c.glb` (512 px).
+
+**What changed (`tools/paint_moody.py`).** It keeps the painted skin's big value shapes and adds:
+- a darker, duller earth palette: the bands are brown-black (44 36 28, near the art bible's Iron #302820), the
+  belly is a darkened Mortar (138 128 102), the back 58 54 41, the teeth bone (176 166 138), the eye dim amber
+  with one small glint
+- every zone edge and band edge frayed by 3D noise, bands broken into blotches where they meet the base
+- the full route C model's photo texture baked onto C2's UVs (closest point, as the fit pass did), its fine
+  light and dark (scales, wrinkles) laid over the zones, and for B and C part of its dulled colour too, with
+  the bands laid on again over it so they still read at 8 m
+- dirt in creases (from the mesh's concavity), under the jaw and throat, low on the belly and round the feet
+- the mouth shut at rest: `JAW_REST` (-8 degrees, `fit.gd`, moody variants only); the full gape is unchanged,
+  and the mouth floor is painted dark, so gum red only shows when the jaw opens
+
+| Strength | Photo detail | Photo colour | Bands again | Dirt | Grime | Edge fray |
+|---|---|---|---|---|---|---|
+| A | 0.55 | 0 | 0 | 0.40 | 0.10 | 12 mm |
+| B | 1.00 | 0.15 | 0.35 | 0.60 | 0.16 | 18 mm |
+| C | 1.45 | 0.38 | 0.70 | 0.80 | 0.22 | 24 mm |
+
+**Findings.** All three read at 8 m: dark back, tail rings and the saddles, pale throat. Up close, B is the best
+fit: scaly and grimy, bands frayed into the base, no clean vector edge, and it sits with the stone. C is close to
+the old photo look, with the bands still there but fainter on the body. A is less clean than the painted skin but
+still has a fairly hard cream belly stripe and camouflage-like blotches; it is the one that could still read as
+painted or toy-like up close.
+
+**What still looks bad.** Under the torch all three are dark and warm and lose some shape on the shaded side.
+The eye's glint is barely visible (and the art bible bars painted light in a figure's texture, so it is kept
+tiny). With the mouth shut the teeth hardly show at rest. The crest is lost under the grime on B and C. The
+stepped clip was not re-rendered with a moody skin (`--variant c2_moody_b --part stepclip`).
+
+**Run:** `python3 -I prototypes/creature-route-spike/tools/paint_moody.py prototypes/creature-route-spike/model/needlejaw_c2.glb
+prototypes/creature-route-spike/model/needlejaw_c.glb <out_dir> --glb_dir prototypes/creature-route-spike/model`, then
+`--variant c2_moody_<a|b|c> --part skincheck --out <dir>/c2_moody_<a|b|c>` for each, then
+`python3 prototypes/creature-route-spike/tools/make_moody_sheet.py <dir> prototypes/creature-route-spike/shots/for_owner_moody.jpg`.
