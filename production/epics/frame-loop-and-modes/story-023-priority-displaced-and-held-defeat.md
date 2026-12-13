@@ -1,7 +1,7 @@
 # Story 023: Two requests in one frame are settled by priority, a displaced asker is told once, and Defeat is never lost
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -70,7 +70,7 @@ Only one change a frame is applied, so when two requests arrive together one mus
 **Story Type**: Logic
 **Required evidence**: `tests/unit/flow/flow_priority_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/flow/flow_priority_test.gd` (9 tests) passes
 
 ---
 
@@ -78,3 +78,17 @@ Only one change a frame is applied, so when two requests arrive together one mus
 
 - Depends on: `production/epics/frame-loop-and-modes/story-021-base-change-closes-overlays.md`
 - Unlocks: `production/epics/frame-loop-and-modes/story-024-swap-is-one-change-a-frame.md`, `production/epics/events-and-wiring/story-013-re-ask-chain-ends-by-priority.md`
+
+## Implementation Notes (built)
+
+`_settle(priority)` is the one pending-change check, used by `_request` and `leave` (and by `swap` in 024). A higher priority displaces the pending change (its asker is told `displaced` once, via `asker_told`, no announcing guard, per ADR-0006 D11); equal or lower is refused "same priority, asked later" / "lower priority" and no event is told. Defeat: `_defeat_is_held` (a Notice on top over a mode Defeat may be entered from, or an equal or higher change already accepted) answers HELD and tells `held`; `_held_defeat` keeps the asker. `leave` of the Notice while Defeat is held is one change (`replaces`, kind REPLACED, at Defeat's priority, reason "asked by its owner"). A base change, or entering Defeat by any road, clears `_held_defeat`.
+
+Seen failing (before the code), from `bash tests/run.sh tests/unit/flow/flow_priority`: `FAIL ...::test_higher_priority_asked_later_displaces_and_tells_the_first_asker_once` / `line 105: told once expected 1, got 0`; `FAIL ...::test_defeat_asked_under_a_higher_notice_is_held_and_told_held` / `line 162: expected 2, got 1`; `FAIL ...::test_leaving_the_notice_enters_the_held_defeat_in_one_change_with_no_running_frame` / `line 186: expected &"defeat", got &"exploring"`; `FAIL ...::test_a_leave_of_higher_priority_displaces_a_pending_request` / `line 135: expected &"exploring", got &"p30c"`. Passed at once (existing code): the 90-then-30 refusal, the two-30s case, and the base-change drop (proved by mutation: replacing the `_held_defeat = null` in the base branch with `pass` gave `FAIL ...::test_a_base_change_from_the_notice_drops_the_held_defeat` / `line 215: Defeat is not on top later expected &"arena", got &"defeat"`; restored).
+
+Choices for a lead to confirm: (1) a held Defeat is answered `HELD` and its asker is also told `held` through `asker_told` (AC says "told held"; the answer alone might have been enough). (2) A Defeat already accepted this frame and displaced by a Notice asked later becomes held (asker told `held`, not `displaced`), so it is never lost. (3) A Defeat asked while a change of equal priority is pending is held too (rule 8a says "higher priority"). (4) The held Defeat's entry is announced as kind REPLACED (mode_left notice, mode_entered defeat) with reason "asked by its owner" (ADR D9 "a held Defeat included"). (5) `defeat` and `notice` mode ids are named in Game flow as constants, as `loading` and `boot` already are.
+
+**Lead rulings, 2026-12-13:** choices 1 to 4 and 6 to 8 of the builder's report are accepted. On
+choice 3: rule 8a's heading is "Defeat is never lost", so a Defeat that would be refused "same
+priority, asked later" is held too; refusing it would lose it. Owed one-line GDD additions (a
+revision of an Approved GDD, waiting on the owner's yes): rule 8a "equal or higher", and rule 2a's
+refusal "no next phase" (story 025).

@@ -1,7 +1,7 @@
 # Story 024: A swap replaces the top in one change, and only one change is applied a frame
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -69,7 +69,7 @@ A swap lets an owner go from one Stopped screen to another without the world run
 **Story Type**: Logic
 **Required evidence**: `tests/unit/flow/flow_swap_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/flow/flow_swap_test.gd` (8 tests) passes
 
 ---
 
@@ -77,3 +77,11 @@ A swap lets an owner go from one Stopped screen to another without the world run
 
 - Depends on: `production/epics/frame-loop-and-modes/story-022-only-the-owner-leaves.md`, `production/epics/frame-loop-and-modes/story-023-priority-displaced-and-held-defeat.md`
 - Unlocks: `production/epics/frame-loop-and-modes/story-025-defeat-phases-and-plates.md`
+
+## Implementation Notes (built)
+
+`GameFlow.swap`: refusals as `leave` ("not on top", "not its owner", "base mode") then as `request` ("unknown mode", "already on the stack", "not from this mode" checked against the mode beneath the one left, then priority via `_settle`). A yes is a `replaces` change (kind REPLACED, level changed only if it did), shared with story 023's held-Defeat release.
+
+Seen failing (stub answered "unknown mode"; run before the code, `bash tests/run.sh tests/unit/flow/flow_swap`): `FAIL ...::test_a_swap_replaces_the_top_in_one_change_with_the_level_stopped_throughout` / `line 100: one REPLACED expected 1, got 0`; `FAIL ...::test_a_swap_to_a_mode_enterable_only_from_another_is_refused` / `line 123: expected &"not from this mode", got &"unknown mode"`; `FAIL ...::test_a_swap_is_displaced_by_a_higher_request_asked_later_in_the_frame` / `line 171: expected Array[String](["c:displaced"]), got Array[String]([])`. Mutation (clearing `_accepted` before `_settle` in `swap`, restored): `FAIL ...::test_a_swap_asked_after_a_pending_request_is_settled_by_priority` / `line 185: expected Array[String](["c:displaced"]), got Array[String]([])`.
+
+Choice to confirm: a swap whose entered mode is a base mode is refused "not from this mode"; a swap of the base mode is refused "base mode" only after "not on top" (the base is on top only when alone).

@@ -19,6 +19,8 @@ const WHY_NOT_ON_TOP: StringName = &"not on top"
 const WHY_NOT_OWNER: StringName = &"not its owner"
 ## A leave of the base mode: the bottom of the stack is never left (rule 3).
 const WHY_BASE: StringName = &"base mode"
+## A phase change asked of a mode with no phase after the present one.
+const WHY_NO_PHASE: StringName = &"no next phase"
 
 ## Rule 11a's reasons the top is there, by key.
 const REASON_PLAYER: StringName = &"asked by the player"
@@ -27,6 +29,12 @@ const REASON_ITSELF: StringName = &"by itself"
 ## The event told to the owner of an overlay a base change closed (rule 10).
 const EVENT_CLOSED: StringName = &"closed_from_outside"
 const REASON_RETURNED: StringName = &"returned to"
+## The events told to an asker (rules 8, 8a).
+const EVENT_DISPLACED: StringName = &"displaced"
+const EVENT_HELD: StringName = &"held"
+## The modes whose names rule 8a gives a rule of their own.
+const MODE_DEFEAT: StringName = &"defeat"
+const MODE_NOTICE: StringName = &"notice"
 ## Refused because Game flow is announcing (ADR-0006 Decision 6).
 const WHY_ANNOUNCING: StringName = &"announcing"
 
@@ -59,6 +67,9 @@ class _Change:
 	var then_mode: StringName = &""
 	# True when the change is the leave of `row`, the mode on top.
 	var leaving: bool = false
+	# True when the change replaces the mode on top, `left`, by `row` in one change (rule 8a).
+	var replaces: bool = false
+	var left: ModeRow
 
 
 ## One live slow request.
@@ -95,6 +106,10 @@ var _slows: Array[_Slow] = []
 var _slow_count: int = 0
 var _stack: Array[_Entry] = []
 var _accepted: _Change = null
+# Rule 8a: the asker of a Defeat held for the change that makes Exploring the top again, or null.
+var _held_defeat: ModeAsker = null
+# Rule 2a: the mode whose owner was granted a phase change this frame, or `&""`.
+var _granted_phase: StringName = &""
 var _level: ClockView.Level = ClockView.Level.STOPPED
 var _top: TopState = TopState.new()
 var _launch_tasks: Array[LoadingTask] = []
@@ -208,10 +223,13 @@ func _request(mode_id: StringName, asker: ModeAsker, reason: StringName) -> Requ
 		return _no(WHY_ON_STACK)
 	if _stack.size() >= _tuning.max_stack_depth:
 		return _no(WHY_STACK_FULL)
+	if mode_id == MODE_DEFEAT and _defeat_is_held(row):
+		return _hold_defeat(row, asker)
 	if not _may_enter(row):
 		return _no(WHY_NOT_FROM)
-	if _accepted != null:
-		return _no(WHY_LOWER if row.priority < _accepted.priority else WHY_SAME)
+	var refused: RequestAnswer = _settle(row.priority)
+	if refused != null:
+		return refused
 	_accept(row, asker, reason)
 	return RequestAnswer.new()
 
@@ -233,21 +251,72 @@ func leave(mode_id: StringName, asker: ModeAsker) -> RequestAnswer:
 		return _no(WHY_NOT_OWNER)
 	if _stack.size() == 1:
 		return _no(WHY_BASE)
-	if _accepted != null:
-		return _no(WHY_LOWER if entry.row.priority < _accepted.priority else WHY_SAME)
+	var released: ModeRow = _released_defeat(entry.row)
+	var refused: RequestAnswer = _settle(entry.row.priority if released == null else released.priority)
+	if refused != null:
+		return refused
+	if released != null:
+		# Rule 8a: the Notice's leave and Defeat's entry are one change, at Defeat's priority.
+		_accept(released, _held_defeat, REASON_OWNER)
+		_accepted.replaces = true
+		_accepted.left = entry.row
+		return RequestAnswer.new()
 	_accept(entry.row, asker, REASON_RETURNED)
 	_accepted.leaving = true
 	return RequestAnswer.new()
 
 
-## Not built yet: story 024.
-func swap(_mode_left: StringName, _mode_entered: StringName, _asker: ModeAsker) -> RequestAnswer:
-	return _not_built(&"swap")
+## Rule 8, the swap: the owner of `mode_left`, on top, asks to leave it and enter `mode_entered` in
+## one change, so the level never drops between them. `mode_entered` is checked as if `mode_left`
+## were already gone: against the mode beneath, the stack and the priorities of rule 9 (a swap has
+## the priority of the mode entered). Refused as `leave` is ("not on top", "not its owner", "base
+## mode") and as `request` is ("unknown mode", "already on the stack", "not from this mode", "lower
+## priority", "same priority, asked later"). A yes replaces the top at the next F0.
+func swap(mode_left: StringName, mode_entered: StringName, asker: ModeAsker) -> RequestAnswer:
+	if _announcing:
+		_logger.fault(&"game_flow", "swap '%s' refused: Game flow is announcing" % mode_left)
+		return _no(WHY_ANNOUNCING)
+	if _stack.is_empty() or _stack[_stack.size() - 1].row.mode_id != mode_left:
+		return _no(WHY_NOT_ON_TOP)
+	var entry: _Entry = _stack[_stack.size() - 1]
+	if not is_same(entry.owner, asker):
+		return _no(WHY_NOT_OWNER)
+	if _stack.size() == 1:
+		return _no(WHY_BASE)
+	if not _rows.has(mode_entered):
+		return _no(WHY_UNKNOWN)
+	var row: ModeRow = _rows[mode_entered]
+	if _on_stack(mode_entered):
+		return _no(WHY_ON_STACK)
+	if row.kind == ModeRow.Kind.BASE or not _may_enter_over(row, _stack[_stack.size() - 2].row):
+		return _no(WHY_NOT_FROM)
+	var refused: RequestAnswer = _settle(row.priority)
+	if refused != null:
+		return refused
+	_accept(row, asker, REASON_OWNER)
+	_accepted.replaces = true
+	_accepted.left = entry.row
+	return RequestAnswer.new()
 
 
-## Not built yet: story 025.
-func next_phase(_mode_id: StringName, _asker: ModeAsker) -> RequestAnswer:
-	return _not_built(&"next_phase")
+## Rule 2a: the owner of `mode_id`, on top, asks for its next phase (Defeat: Watching, then Menu).
+## Answered at once; a yes applies at the next F0 when no stack change is applied then, and is
+## announced as one PHASE_CHANGED with the new `top()`. Refused "not on top", "not its owner" or
+## "no next phase" (none, or already the last).
+func next_phase(mode_id: StringName, asker: ModeAsker) -> RequestAnswer:
+	if _announcing:
+		_logger.fault(&"game_flow", "next_phase '%s' refused: Game flow is announcing" % mode_id)
+		return _no(WHY_ANNOUNCING)
+	if _stack.is_empty() or _stack[_stack.size() - 1].row.mode_id != mode_id:
+		return _no(WHY_NOT_ON_TOP)
+	var entry: _Entry = _stack[_stack.size() - 1]
+	if not is_same(entry.owner, asker):
+		return _no(WHY_NOT_OWNER)
+	if entry.row.phases.find(entry.phase) + 1 >= entry.row.phases.size() \
+			or entry.row.phases.is_empty():
+		return _no(WHY_NO_PHASE)
+	_granted_phase = mode_id
+	return RequestAnswer.new()
 
 
 ## Rule 7: the world runs at `speed` (held to 0 to 1) for `duration` seconds (cut to
@@ -323,8 +392,12 @@ func _abandon_run() -> void:
 func apply_pending(_clocks_now: ClockView) -> void:
 	if _closing:
 		return
+	var granted: StringName = _granted_phase
+	_granted_phase = &""
 	if _accepted != null:
 		_apply_accepted()
+	elif granted != &"":
+		_apply_phase(granted)
 	if _start_done and not _stack.is_empty() and _stack[_stack.size() - 1].row.mode_id == &"boot" \
 			and _accepted == null:
 		_leave_boot()
@@ -353,7 +426,14 @@ func _apply_accepted() -> void:
 		entry.phase = change.row.phases[0]
 	var announced: ModeChange = ModeChange.new()
 	announced.mode_entered = change.row.mode_id
-	if change.row.kind == ModeRow.Kind.BASE:
+	if change.row.mode_id == MODE_DEFEAT:
+		_held_defeat = null
+	if change.replaces:
+		announced.kind = ModeChange.Kind.REPLACED
+		announced.mode_left = change.left.mode_id
+		_stack.pop_back()
+	elif change.row.kind == ModeRow.Kind.BASE:
+		_held_defeat = null
 		if _stack.is_empty():
 			announced.kind = ModeChange.Kind.ENTERED
 		else:
@@ -371,6 +451,24 @@ func _apply_accepted() -> void:
 	_top = _make_top()
 	_top.reasons = [change.reason] as Array[StringName]
 	_announce(announced, level_before != _level)
+
+
+# Rule 2a: the granted phase change, when its mode is still on top and has a phase left.
+func _apply_phase(mode_id: StringName) -> void:
+	if _stack.is_empty():
+		return
+	var entry: _Entry = _stack[_stack.size() - 1]
+	var next: int = entry.row.phases.find(entry.phase) + 1
+	if entry.row.mode_id != mode_id or entry.row.phases.is_empty() or next >= entry.row.phases.size():
+		return
+	entry.phase = entry.row.phases[next]
+	var reasons: Array[StringName] = _top.reasons
+	_top = _make_top()
+	_top.reasons = reasons
+	var announced: ModeChange = ModeChange.new()
+	announced.kind = ModeChange.Kind.PHASE_CHANGED
+	announced.mode_entered = mode_id
+	_announce(announced, false)
 
 
 # Rule 10: each overlay's owner is told `closed_from_outside`, top down, before the stack burst.
@@ -517,6 +615,54 @@ func _live_speed(now: float) -> float:
 	return speed
 
 
+# Rule 9 for a change of `priority` asked now: null when it may go on (nothing pending, or it
+# displaces the pending change, whose asker is told once), else the refusal. A displaced Defeat is
+# held, not lost (rule 8a), and its asker is told `held`.
+func _settle(priority: int) -> RequestAnswer:
+	if _accepted == null:
+		return null
+	if priority <= _accepted.priority:
+		return _no(WHY_LOWER if priority < _accepted.priority else WHY_SAME)
+	var displaced: _Change = _accepted
+	_accepted = null
+	if displaced.row.mode_id == MODE_DEFEAT and not displaced.leaving:
+		_held_defeat = displaced.asker
+		asker_told.emit(displaced.asker, displaced.row.mode_id, EVENT_HELD)
+	else:
+		asker_told.emit(displaced.asker, displaced.row.mode_id, EVENT_DISPLACED)
+	return null
+
+
+# Rule 8a: Defeat, otherwise enterable, is held when a Notice is on top over a mode it may be entered
+# from, or when a change of equal or higher priority is already accepted this frame.
+func _defeat_is_held(row: ModeRow) -> bool:
+	if _on_stack(row.mode_id):
+		return false
+	if _stack.size() >= 2 and _stack[_stack.size() - 1].row.mode_id == MODE_NOTICE \
+			and _may_enter_over(row, _stack[_stack.size() - 2].row):
+		return true
+	return _accepted != null and _accepted.row.mode_id != row.mode_id \
+			and _accepted.priority >= row.priority and _may_enter(row)
+
+
+func _hold_defeat(row: ModeRow, asker: ModeAsker) -> RequestAnswer:
+	var answer: RequestAnswer = RequestAnswer.new()
+	answer.answer = RequestAnswer.Answer.HELD
+	if _held_defeat == null:
+		_held_defeat = asker
+		asker_told.emit(asker, row.mode_id, EVENT_HELD)
+	return answer
+
+
+# Rule 8a: the row of the held Defeat that leaving `top_row` releases, or null.
+func _released_defeat(top_row: ModeRow) -> ModeRow:
+	if _held_defeat == null or top_row.mode_id != MODE_NOTICE or _stack.size() < 2 \
+			or not _rows.has(MODE_DEFEAT):
+		return null
+	var defeat: ModeRow = _rows[MODE_DEFEAT]
+	return defeat if _may_enter_over(defeat, _stack[_stack.size() - 2].row) else null
+
+
 func _accept(row: ModeRow, asker: ModeAsker, reason: StringName) -> void:
 	_accepted = _Change.new()
 	_accepted.row = row
@@ -549,7 +695,11 @@ func _on_stack(mode_id: StringName) -> bool:
 func _may_enter(row: ModeRow) -> bool:
 	if _stack.is_empty():
 		return false
-	var under: ModeRow = _stack[_stack.size() - 1].row
+	return _may_enter_over(row, _stack[_stack.size() - 1].row)
+
+
+# Rule 8's list for `row` entered over `under`.
+func _may_enter_over(row: ModeRow, under: ModeRow) -> bool:
 	for source: StringName in row.entered_from:
 		match source:
 			&"launch":
@@ -586,7 +736,9 @@ func _make_top() -> TopState:
 	if entry.phase == &"":
 		top_now.context = entry.row.context
 	else:
-		top_now.context = entry.row.phase_contexts[entry.row.phases.find(entry.phase)]
+		var index: int = entry.row.phases.find(entry.phase)
+		top_now.context = entry.row.phase_contexts[index]
+		top_now.plates_wanted = entry.row.phase_plates[index]
 	return top_now
 
 
