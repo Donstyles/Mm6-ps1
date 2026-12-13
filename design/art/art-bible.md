@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Owned By**: art-director
-> **Last Updated**: 2026-12-12
+> **Last Updated**: 2026-12-14 (the owner's fidelity ruling, worked into Sections 1 to 6, 8 and 9)
 > **Art Director Sign-Off (AD-ART-BIBLE)**: CONCERNS 2026-12-12, on this consolidated text (the two amendments worked into the sections). The art director found nothing the owner ruled lost or softened, and ruled the seven places where two sections disagreed (spring haze, colourblind backup cues, portraits, lettering shadow, the bar trough, the lattice, texture smoothing); those rulings and the stale lines found with them were applied the same day by the coordinating agent under the owner's standing instruction, and the owner has not confirmed them one by one (`production/decisions-for-the-owner.md`). The concerns that stay are open work this text records itself: no figure is proven, the environment budgets are suspended until measured, and interface pictures have no budget yet. Earlier: CONCERNS (accepted) 2026-12-08, for the text of that date.
 
 `/art-bible` writes these nine sections in this order and replaces each
@@ -43,6 +43,13 @@ section" keeps its history. The owner's verdicts, and what each changed:
   need to cast shadows if that's too computer heavy, but just cast light. You
   decide what's feasible and if it will look fitting" Mover shadows and lights
   (Section 2, "Only movers move the shadows").
+- 2026-12-14: the owner sent seven pictures, one as "Creature fidelity
+  reference" and six as "Environment references"
+  (`design/art/reference/owner-2026-12-14/`). They sit at the fidelity of a PC
+  game of the early 2000s, above this bible's 1999 fence. They are the owner's
+  ruling on fidelity: the fence moves up to meet them (Principle 3; Sections 2
+  to 6, 8 and 9, each under "Owner ruling 2026-12-14: fidelity"). Mood, haze,
+  painted skies and place-owned light are kept.
 
 The owner's rulings of 2026-12-08 are recorded in Sections 1, 4, 7 and 8, and
 the cross-document rulings of 2026-12-12 (R77, R79, R80, R81) in Sections 2, 5
@@ -122,6 +129,33 @@ and the staging.
 
 *Serves*: Pillar 5, A 1999 Showpiece.
 
+#### Owner ruling 2026-12-14: fidelity
+
+The owner's seven pictures of 2026-12-14 set the machine's fidelity. **The
+fictional machine is now a PC of about 2002.** "The 1999 machine" stays as
+this bible's name for it, so that cross-references hold; the year in the name
+is no longer the fence. What the machine draws:
+
+- Skinned figures of 500 to 3,000 triangles, with modelled fingers and
+  separate clothing pieces, under one painted, photo-detailed skin of 256 or
+  512 px (Sections 3, 5 and 8).
+- Tiled photo-style world surfaces of 256 to 512 px at about 128 texels per
+  metre, blending softly from one ground kind into the next (Section 6).
+- Foliage as cards: leaf clusters, needle tiers and bare-branch silhouettes
+  (Section 6).
+- Painted, mostly overcast skies and strong coloured distance haze, each far
+  layer paler (Sections 2 and 4).
+
+What stays: one machine for the whole frame; smooth haze; soft baked light
+owned by the place; matte surfaces with no shine; no normal, specular or
+height maps; nothing a single sheet; spectacle from arrangement first. The
+fence is still the object, at the budgets of Section 8. "Small textures"
+above now means no world or figure texture over 512 px (the sky excepted,
+Section 8).
+
+*Design test, unchanged*: more objects and better staging still beat more
+detail on one object. What changes is how much detail one object may carry.
+
 ### What this rules out
 
 - A landmark painted into the sky or onto a backdrop.
@@ -133,7 +167,10 @@ and the staging.
   with its look.)
 - Normal maps, high-resolution textures, square unfiltered texels or dither on
   a world surface, self-shadowed characters, default vertex wobble or texture
-  warp, or any object over its period budget.
+  warp, or any object over its period budget. (Since 2026-12-14
+  "high-resolution" means over 512 px on a world surface, a prop or a figure;
+  the sky is Section 8's exception. Specular shine and gloss on any surface or
+  figure are ruled out with the normal maps.)
 - A roof, board, slab or wall drawn as one sheet with no thickness, or a well,
   pit or stair down whose inside is the ground it stands on.
 - A hard-edged shadow shape designed into the world's baked light. The world is
@@ -176,6 +213,15 @@ and the staging.
   decisions replace (the heart as "the only plumb, clean, ungrown structure"
   with a colour of its own, and "hard edge always; one flat tone per region").
   It is amended to match in the same change as this bible.
+- **Owner's ruling (2026-12-14): fidelity.** The fence moves from a 1999
+  machine to a PC of about 2002, by the owner's seven pictures (Section 9,
+  "Seven owner images (2026-12-14)"). Principle 3's text above is kept and
+  read through its new subsection. Overruled by it: the 128 px ceiling on
+  figure and object textures, the figure triangle budgets of the concept, and
+  the 16-tone sheet for figures (Sections 4, 5 and 8 say what replaces each).
+  Trade-off flagged for the creative director and the owner, not decided
+  here: Pillar 5 is named "A 1999 Showpiece", and the machine it names is now
+  about three years later. The pillar's wording is theirs.
 
 ## 2. Mood & Atmosphere
 
@@ -362,6 +408,74 @@ between.
 *Serves*: Pillar 5, A 1999 Showpiece; Principle 2, The fold breaks the
 canopy.
 
+### Owner ruling 2026-12-14: fidelity
+
+The owner's six environment pictures (Section 9) agree on two things this
+section owns: a painted sky, heavy and overcast in most of them, and strong
+coloured haze in which each far
+layer is paler than the one before. Haze amounts below are the share of the
+way a surface's colour has moved to the haze colour. The haze hues are
+Section 4's.
+
+**Skies: painted and overcast.**
+
+- A sky is a painted picture, one per place (size in Section 8). It is not a
+  photograph and not noise drawn by a shader. Its edges are soft; no texel or
+  seam shows at the game's view of 60 or 75 degrees.
+- Overcast is the default: cloud covers at least two thirds of the sky. A
+  region's sky may be clear only where Section 4 rules it so, and even then it
+  carries painted cloud over at least a third.
+- Clouds are big shapes. Each main mass spans at least a fifth of the frame's
+  width at a 60-degree view. Small, even, repeated puffs are a fault.
+- The sky's own range is low: its darkest cloud and its lightest gap differ by
+  at most 35 percent of the value range. It is heaviest overhead and lightest
+  toward the horizon, or lightest behind the view's landmark.
+- No sun disc. The sky's hue belongs to the place's haze family and is never
+  more saturated than the far haze.
+- No landmark is painted into a sky (Principle 2). The one thing a sky may
+  carry is the palest ridge layer, beyond any ground the party can reach and
+  with no landmark top on it, in the far haze tone.
+- Whether clouds drift is not decided. If they do, they throw no shadow (only
+  movers move the shadows).
+
+**Distance haze: each far layer paler.**
+
+| Layer | Distance (open-air place) | Haze amount |
+|---|---|---|
+| Near | Under 30 m | At most 15 percent |
+| Middle | 50 to 200 m | 30 to 60 percent |
+| Far | 400 m to 1.5 km | 75 to 88 percent |
+| Very far | 1.5 km to the horizon | 88 to 92 percent, and no more: the ceiling |
+
+- Haze stops climbing at its ceiling, so a landmark kilometres away is still
+  a flat shape against the sky (the owner's "absolutely massive scale", Section
+  3). Haze that reaches 100 percent anywhere in an open-air view is a fault.
+- A view built to show depth (an overlook, an arrival on a road) shows at
+  least three layers, ridge behind ridge. Each of the first three layers is at
+  least 8 percent of the value range paler than the layer in front of it;
+  beyond them, each layer is at least 3 percent paler, and is told apart
+  mostly by its outline.
+- Low ground takes more haze than high ground at the same distance: a gorge,
+  a lower court or a valley floor seen from above sits in paler air than the
+  ridge across from it. This is how a layer below reads as below (Section 3,
+  "Owner direction 2026-12-14"). *Proposal*; the setting is ADR-0002's.
+- The last land layer sits within 10 percent of the value range of the sky at
+  the horizon, so the land dissolves into the sky rather than ending against
+  it.
+- A landmark never takes more than 92 percent haze in a view built to show
+  it. It may be reduced to a flat shape, never removed (Principle 2).
+- A fog place (a wood interior, a misty graveyard, a fogbound wood) closes
+  faster: 50 percent haze at 15 to 25 m and nearly whole by 60 m. Nothing a
+  view is built around stands inside that fog; it stands at the fog's edge or
+  in a gap.
+- Rows of trunks in an open wood each read paler than the row in front, as the
+  owner's birch wood does (image 5 of 2026-12-14). Lit air still has a place
+  (above): the haze is even, and luminous air stands somewhere.
+
+*Design test*: When a far thing could be sharper or paler, this says paler,
+so long as a landmark keeps its outline.
+*Serves*: Pillar 1, One Place, Folded; Pillar 5, A 1999 Showpiece.
+
 ### If a day and night cycle is adopted
 
 Whether the game has a day and night cycle is an open design question in the
@@ -416,6 +530,12 @@ silhouettes readable.
   plain shadow in sunlight and has no patch in shade; a part of a place that
   must look grounded in shade is built as a baked part. A look decision the
   owner may overrule.
+- *2026-12-14 (the owner's fidelity references)*: "Owner ruling 2026-12-14:
+  fidelity" above adds sky and haze-layer targets. It changes no state in the
+  table and no rule of place-owned light. The haze amounts are art targets;
+  the fog settings that meet them are ADR-0002's. They are starting figures,
+  read by eye from the owner's pictures, and are checked on the first built
+  overlook and the first fog wood.
 
 ## 3. Shape Language
 
@@ -498,6 +618,118 @@ worn, so long as its outline still reads.
 this says choose outline.
 *Serves*: Pillar 1, One Place, Folded.
 
+#### Owner ruling 2026-12-14: fidelity (environment geometry)
+
+**Rock is chunky, faceted and large.** The owner's pictures show rock as a
+few big broken planes (images 3, 4 and 6 of 2026-12-14). This is fracture,
+not low-polygon faceting of a round thing, so it agrees with "Crude, not
+geometric":
+
+- An outcrop or boulder beside a path is built from broken faces of 1 to 4 m
+  across. A fracture edge is a real corner and shows as one; bends under
+  about 40 degrees across a face are shaded smoothly.
+- Rock beside a path is big: the largest mass in a cluster stands at least as
+  tall as the party's eye (about 1.6 m), and a cluster mixes at least three
+  sizes. Even, small rubble along a whole path is a fault.
+- Bedding, cracks and lichen are in the texture (Section 6), never cut into
+  the mesh.
+
+**Composition: the path leads the eye to a landmark.** Every one of the
+owner's six pictures does it: a road, a flagged path or a trail runs to a
+far tower, a shrine or a building in mist. Measured at the game's 60-degree
+view, and still true at 75:
+
+- At each arrival view (where a stretch of road first opens, and at each bend
+  that opens a new one) the road's edges, its fence line or its kerb converge
+  on the view's landmark or threshold.
+- That landmark or threshold sits in the middle third of the frame's width.
+  A landmark above the treeline sits in the upper half of the frame.
+- Nothing taller than the landmark's apparent height crosses the line from
+  the road's far end to the landmark.
+- The landmark differs from its haze layer by at least 10 percent of the
+  value range, darker or lighter, so it is the one shape in its band.
+- Scale-givers along the road (fence posts, a cart, headstones) repeat at an
+  interval that shortens with distance and leads the eye on.
+- A dark near mass (a rock, a trunk) frames one side of the view, as in
+  images 4 and 6 of 2026-12-14. This is the threshold shape of this section
+  at landscape scale: the lighter far place inside a darker frame.
+
+*Design test*: When a road could wander for interest or point at the
+landmark, this says point at it, and put the interest beside the road.
+*Serves*: Pillar 1, One Place, Folded.
+
+#### Owner direction 2026-12-14: layers, the fold and massive scale
+
+The owner, 2026-12-14: "Environments should be multi layer, fold in in
+themselves, verticality, interconnectability, absolutely massive scale". The
+targets below are *starting figures*, to be checked on the first grey-box
+region.
+
+**Layers seen above and below.**
+
+- Every place but a wood interior is built on at least three levels the party
+  can stand on. The lowest and highest walkable levels of a place are at
+  least 20 m apart; in a burg, a fortress or a temple, at least 60 m.
+- From every spot where the party stops (a landing, a court, a bridge, an
+  overlook), at least one walkable layer shows above and one below: a
+  walkway, a bridge, a roof, a court, a road in a gorge. A wood interior is
+  exempt; it pays out at its overlook. Enclosed ground shows a layer above or
+  below through an opening (a shaft, a gallery over a pit, a broken floor) at
+  least once in every chain of rooms.
+- A layer above reads as a dark underside against the sky or a lighter far
+  wall. A layer below is seen in plan (roofs, paths and courts as shapes) and
+  sits in paler air (Section 2).
+- Every layer the party sees is a layer it can reach. A level that exists
+  only to be looked at is a fault.
+- The way between two layers shows from at least one point on each: a stair,
+  a lift cage, a ladder, a ramp, a root.
+- An underside is built: a bridge or a walkway seen from below shows its
+  thickness, its beams and what grows or hangs from it.
+
+**Long sightlines across a fold.** The fold is the road turning back on
+itself, so that a place already walked is seen again across a gap.
+
+- From every place, at least two other places show across a gap (a gorge, a
+  valley, a court, a void): one the party has walked and one it has not.
+  Sightlines across a fold run from 300 m to 2 km.
+- Sightlines run both ways: the place seen across the gap can see this one
+  back.
+- A place seen across a fold is known by its top profile or its built mass
+  from every side it is seen from, not only from its front.
+- Nothing above the treeline is hidden by canopy (Principle 2). A sightline
+  across a fold is kept by composition, never by removing the haze.
+
+**Landmarks that read at huge distance.**
+
+- A landmark is sized for its farthest intended view. From there it stands at
+  least 3 degrees tall in the 60-degree view: about 5 percent of the picture's
+  height, about 27 pixels of the 540-line picture. At 2 km that is a landmark
+  about 105 m tall; at 5 km, about 260 m.
+- At that size its top profile is one or two big features (a broken spire, a
+  leaning crown, a split ridge). Nothing smaller than a tenth of its height
+  counts toward knowing it.
+- It stays under the haze ceiling of Section 2 and is never hidden by
+  distance (Section 8, "Scene scale"). The camera's reach covers its
+  farthest view.
+- **A ladder of scale.** Near: the scale-givers (Section 6), human size.
+  Then buildings of 10 to 30 m, landmarks of 80 to 300 m, and mountains of 1
+  km and more. Each region has at least one view in which a built showpiece
+  (a bridge on piers, a burg wall, a stair up a ridge) stands at least 50
+  times the party's height, about 85 m, with a scale-giver in the near layer.
+- Massive scale is made of many instances of one period-budget piece: one
+  arch, one bay, one pier, many times (Principle 3; Section 9, images 9, 13
+  and 21).
+
+**Where it meets the rest.** The resting register stays "hushed, damp and
+intimate" in the near layer; the massive is in the far view and in the drop.
+A wood stays close and breaks onto the vast view (Section 2, "Enclosure is
+paid out at an overlook"). The warning in Section 9 against "monumental scale
+as the normal case" is superseded by this direction.
+
+*Design test*: When a place could be laid out flat or stacked so that a layer
+shows above and below, this says stack it.
+*Serves*: Pillar 1, One Place, Folded.
+
 ### Characters and creatures
 
 Every figure must read as a filled black shape about one eleventh of the picture's height (about 48 pixels of the 540-line world picture; it was 32 of about 360) and within
@@ -534,6 +766,35 @@ wind-up must be identifiable from one still frame.
 *Design test*: When a wind-up pose could be richer in detail or clearer in
 outline, this says choose outline.
 *Serves*: Pillar 4, Free Feet, Four Committed Hands.
+
+#### Owner ruling 2026-12-14: fidelity (figure geometry)
+
+The owner's "Creature fidelity reference" sets how a figure is built. Nothing
+of that creature is reproduced (Section 9); only its fidelity is taken.
+
+- **Triangles.** An ordinary creature or a townsperson is 500 to 1,500
+  triangles; a road-barring creature or a villain 1,500 to 3,000. Section 8
+  holds every figure row. (The concept's 300 to 600 and 800 to 1,500 are
+  superseded.)
+- **One skinned body.** The body is one continuous skinned mesh. The mesh
+  carries the outline and the large masses only: the line of the ribcage,
+  the skull, the joints.
+- **Separate clothing pieces.** Worn things are their own shells with their
+  own thickness, sitting over the body: a hood, bracers, a loincloth, boots, a
+  belt, a strap. They are skinned to the same skeleton and share the figure's
+  one sheet and one mesh (ADR-0014). A piece of clothing drawn only as colour
+  on the skin is a fault where the piece would stand out from the body in
+  outline.
+- **Hands with fingers.** A hand that holds, grips or claws has a modelled
+  thumb and at least three separate fingers. A mitten hand is not used. A paw
+  or a hoof is the creature's own anatomy and is not a hand. Fingers may curl
+  on one bone a finger, within `figure_bones_max` (ADR-0014).
+- **Detail lives in the texture.** Ribs, sinew, grime, wrinkles, stitching
+  and the weave of cloth are painted in the skin (Section 5), never modelled.
+
+What still holds, unchanged: every trait is carried by the outline and never
+by texture; mass rises with danger; the three attack shapes. More triangles
+buy a rounder, truer outline and real fingers, not a busier one.
 
 ### Shortcut hardware
 
@@ -607,6 +868,19 @@ quiet unless it is the view's hero.
   rule is withdrawn and the heart's shape is undecided. Whether it follows the
   built family or breaks it, and whether the landmark rule applies to it, are
   part of that open question.
+- *2026-12-14 (the owner's fidelity references)*: two subsections added under
+  "Owner ruling 2026-12-14: fidelity", one for environment geometry (rock and
+  composition) and one for figure geometry. The figure triangle budgets they
+  name replace the concept's; the environment triangle rows of Section 8 stay
+  suspended until measured. The composition targets are the art director's
+  reading of the owner's pictures and are starting figures.
+- *2026-12-14 (the owner's direction on scale)*: "Owner direction 2026-12-14:
+  layers, the fold and massive scale" added. Its height gaps, sightline
+  lengths and landmark sizes are the art director's starting figures for the
+  owner's words, not the owner's numbers. They touch level design (how many
+  levels a place has, where the fold turns), which is the level designer's to
+  build and may push back on. Landmarks read at 2 to 5 km need a camera far
+  reach and a haze ceiling the rendering path does not yet have (ADR-0002).
 
 ## 4. Color System
 
@@ -654,7 +928,9 @@ A region is one season under one weather at one fixed hour.
 
 - **Season leans the haze**: spring toward green, summer toward straw, autumn
   toward amber, winter toward blue. A haze is a grey before it is a colour:
-  the lean is slight, and the table's values govern. (Reworded 2026-12-12.
+  the lean is slight, and the table's values govern. (Since 2026-12-14 the
+  lean is clear, not slight, everywhere but the Spring wood: see "Owner
+  ruling 2026-12-14: fidelity" below.) (Reworded 2026-12-12.
   Until then this read "Season gives the haze hue: spring blue-green, summer
   straw, autumn amber, winter blue-grey", and the Spring wood's haze was
   blue-green; the table keeps both values. The other regions' hazes have not
@@ -816,8 +1092,10 @@ tried (Section 8). Until 2026-12-10 the texels stayed hard under it.
 
 The rest of this list no longer binds a world surface: its 16-tone limit, hard
 texels and dither were overruled on 2026-12-10, and the world picture is not
-dithered. What it says of interface fills stood after that date, and Section 5
-still sets a figure's sheet by these ramps ("Surface rules for figures").
+dithered. What it says of interface fills stood after that date. Section 5
+set a figure's sheet by these ramps until 2026-12-14; that is superseded by
+the owner's fidelity ruling (below, and Section 5), so the list now binds
+nothing but interface fills.
 
 - A 64 px tile carries at most 16 tones, in two or three ramps of four or five
   steps. A 128 px tile gets the same count: size buys shape, not tones.
@@ -835,6 +1113,39 @@ choose the ramp.
 state has a palette of its own; states differ only in which palette members are
 present. Section 3's hero shapes receive the extremes (Iron darkest, Ember
 brightest); supporting shapes stay mid-value.
+
+### Owner ruling 2026-12-14: fidelity
+
+**Haze is coloured per place.** The owner's pictures carry blue, brown and
+lilac air strong enough to name (Section 9). A place's haze is still a grey
+before it is a colour, but its colour now shows:
+
+- Measured as saturation (HSV) on the table's hexes: a region's near band is
+  12 to 45 percent and its far band 6 to 25 percent, and the far band is
+  always lighter and less saturated than the near one. The table's existing
+  values for the sanctuary, the autumn wood and the winter pass already sit
+  in these ranges.
+- **The Spring wood is the exception**, at about 7 to 8 percent, as amended
+  on 2026-12-12. Its low colour answers the owner's "vague comic like feel"
+  verdict and is not reopened here.
+- Three hues from the owner's pictures are *candidates*, not regions. Each
+  enters only through the region rule above (a season, weather and hour no
+  region uses, and a shadow tone of its own):
+  - **Blue**: a cold night mist (image 1 of 2026-12-14). It belongs to the
+    winter pass, and to night if a night is adopted (Section 2).
+  - **Brown**: a fog wood darker than the open autumn air, about `#7C705C`
+    near to `#A09480` far (image 2; *proposal*).
+  - **Lilac**: a valley at evening, about `#A8A0C0` near to `#C8C2D8` far
+    (image 6 of 2026-12-14, and the earlier image 2's purple-grey;
+    *proposal*).
+- The colour is in the air, not on the surfaces. A blue place has blue haze
+  and blue shade; its stone stays Lichen grey.
+
+**Tone limits are gone from figures.** A figure's skin is painted and
+photo-detailed, with no tone count (Section 5). The palette ceilings still
+bind it, and it still averages to its family's colours at the middle read.
+Each tile, prop sheet and skin averages to its palette role, as the first
+rule of "Under the 1999 machine" asks.
 
 ### Recorded for this section
 
@@ -866,6 +1177,13 @@ brightest); supporting shapes stay mid-value.
   spring wood, an autumn wood and a winter pass.
 - Spell effect colours are given as rules, not assignments: the spell schools do
   not exist yet.
+- *2026-12-14 (the owner's fidelity references)*: "Owner ruling 2026-12-14:
+  fidelity" above sets haze saturation ranges, names three candidate hues
+  (blue, brown, lilac) without adding a region, and ends the 16-tone sheet for
+  figures. The "slight" lean of the season rule is amended in place. Four of
+  the six environment pictures are overcast, fogged or at night and one more
+  shows only haze, which adds weight to the open question of the three
+  "clear" regions recorded above; nothing is changed on it here.
 
 ## 5. Character Design Direction
 
@@ -931,7 +1249,10 @@ Poses are exaggerated and held. The model is stage blocking, not film acting.
 - A figure's face in the world is painted at the scale of its sheet's texels.
   Expression is carried by head angle, shoulder line and the whole-body line,
   not by facial animation. A face has at most a brow line, eyes and a mouth,
-  each at least two texels wide. This rule never covered portraits: a portrait
+  each at least two texels wide. (That limit is superseded on 2026-12-14: a
+  face is painted with the skin's photo detail; see "Owner ruling 2026-12-14:
+  fidelity" below. Expression by head, shoulders and body still holds.) This
+  rule never covered portraits: a portrait
   is an interface picture, painted smooth like a small panel painting (Section
   7; the owner: "I loved the old master hero portraits by the way. That was a
   great idea").
@@ -958,9 +1279,13 @@ reverse: quiet inside, loud at the edge.
   accent, painted from the two or three ramps its sheet is allowed (Section 4).
   Fields share ramps, each field uses two to four neighbouring steps, and the
   whole sheet stays within 16 tones, so each field reads as one colour from the
-  middle distance.
+  middle distance. (Superseded 2026-12-14. The three or four large fields and
+  the accent stay; the ramps, the step counts and the 16 tones go. See "Large
+  fields under painted detail" in the ruling below.)
 - **Value separation.** A figure's largest field sits at least two ramp steps
-  (about a fifth of the value range) from the ground it is staged on. Staging
+  (about a fifth of the value range) from the ground it is staged on. (Since
+  2026-12-14 read this as a fifth of the value range, measured on the field's
+  average; there are no ramp steps.) Staging
   ground is chosen to keep this true; a figure is never recoloured per place.
 - **The accent.** The attacking part carries the figure's strongest value
   contrast, its lightest or darkest field. It never exceeds the palette
@@ -981,6 +1306,59 @@ colour field, this says choose the plainer field.
 *Serves*: Pillar 2, Danger Is the Only Gate; secondarily Pillar 5, A 1999
 Showpiece.
 
+#### Owner ruling 2026-12-14: fidelity (figure surfaces)
+
+The owner's "Creature fidelity reference" shows a figure whose detail is all
+in its skin, under plain light with no shine. That is now the standard. The
+geometry is Section 3's ruling; the budgets are Section 8's.
+
+- **A painted, photo-detailed skin.** One sheet a figure: 256 px for a figure
+  up to about 2 m tall, 512 px for a taller one, a road-barring creature or a
+  villain. The skin may be built from photographs and paint together, under
+  the same licence and source rules as a world tile (Section 6). There is no
+  tone count.
+- **Texel density.** The body takes 128 to 192 texels per metre. The face and
+  the hands may take up to twice the body's density. A figure is never less
+  dense than the world ground it stands on (128 texels per metre, Section 6),
+  so it never looks softer than the paving.
+- **Detail lives in the texture.** Ribs, sinew, wrinkles, grime, scars,
+  stitching, the weave of cloth and the grain of leather are painted. The mesh
+  carries none of it.
+- **Large fields under painted detail.** The three or four large fields and
+  the one accent still hold. Inside a field, painted detail swings at most 30
+  percent of the value range around the field's average. Test: a render of
+  the figure scaled to the middle read (about 48 px tall, below) must show the
+  fields and the outline trait, and the detail must have averaged away.
+- **Crevice darks only.** As on a world tile (Section 4), the skin may darken
+  creases, the hollows between ribs and the folds of cloth. It carries no
+  painted highlight, rim, sun or coloured light.
+- **No shine.** A figure is matte. No specular highlight, gloss, rim light or
+  reflection under sun, torch or spell light, on skin, cloth, leather or metal.
+  Worn metal reads by its value and its wear, not by a highlight.
+- **Glowing eyes are allowed, within limits.** A creature whose nature is
+  unnatural (the dead, a made thing, a creature of the fold) may have eyes
+  that glow. The glow is the eyes only, at most 2 percent of the sheet's area;
+  it lights nothing, casts no light, has no halo or bloom, and takes the place's
+  haze like every other surface. Hue is free; value stays within the Ember
+  ceiling's. It is never the sign that a creature is hostile: not every
+  hostile kind glows, and no townsperson, hero or holder does (Section 5, "Who
+  is who at a glance", first rule). In the dark the eyes may be the brightest
+  point of the figure, which is the one exception to "The accent" above; the
+  wind-up still reads by outline.
+- **A face** is painted at the skin's density: sockets, brow, teeth, lips. It
+  is still not animated beyond a jaw; expression is the body's.
+- **A plain shadow on the ground,** as Section 2 rules. The figure does not
+  shadow itself.
+
+What is superseded: the 16-tone sheet, the ramps and their step counts, the
+128 px figure sheet, and the two-texel face limit. What holds: the outline
+trait, value separation from the ground, the accent, no painted light, soft
+shading by the world's light, and no growth on the party.
+
+*Design test*: When a figure could carry its identity in the skin or in the
+outline, this says the outline; the skin carries age, wear and grime.
+*Serves*: Pillar 2, Danger Is the Only Gate; Pillar 5, A 1999 Showpiece.
+
 ### Distance: what survives
 
 The camera is the party's eyes, so a figure is seen from arm's length to the far
@@ -988,7 +1366,7 @@ haze. It must work at three reads.
 
 | Read | What must read | What may vanish |
 |---|---|---|
-| Near: the figure fills a third of the frame or more | Texel painting, face, kit | Nothing |
+| Near: the figure fills a third of the frame or more | The skin's painted detail (ribs, grime, wrinkles), face, fingers, clothing pieces, kit (since 2026-12-14; was "texel painting") | Nothing |
 | Middle: about one eleventh of the picture's height (about 48 pixels of the 540-line world picture; it was 32 of about 360) | The outline trait, the colour fields, the wind-up shape, the cast shadow | Face, small kit |
 | Far: inside a haze band | A flat outline in the band's tone; its mass against a scale-giver | Everything inside the outline |
 
@@ -1036,6 +1414,13 @@ spend it on kit, never on the trait that identifies the figure.
   decision, Section 4), so none is barred from figures on its account.
 - The concept's starting figures give no triangle budget for road-barring
   creatures. Section 8 proposes one.
+- *2026-12-14 (the owner's fidelity references)*: "Owner ruling 2026-12-14:
+  fidelity (figure surfaces)" added under "Surface rules for figures". The
+  Flat fields bullet, the face limit and the near read are amended in place.
+  The figure-route spike's open finding that a filtered sheet holds 66 tones
+  against 16 falls away: there is no tone limit now. Glowing eyes are the art
+  director's ruling from the owner's reference, and the owner may overrule
+  it.
 
 ## 6. Environment Design Language
 
@@ -1092,10 +1477,13 @@ concept forbids normal maps and high-resolution textures outright.
 - One colour map per surface. No normal, roughness, metal or height map.
 - A surface may blend two colour maps by weights stored at its vertices: grass
   into paving, moss onto stone. The darker joints of the base take the overlay
-  first. No tile stands alone with a hard border.
+  first. No tile stands alone with a hard border. (Since 2026-12-14 the
+  ground may blend up to four kinds; see the ruling below.)
 - Tiles of 128 or 256 px across two to four metres (*starting figures from the
   look test*). Neighbouring world surfaces share a texel density, so no wall or
-  ground looks sharper than the one beside it.
+  ground looks sharper than the one beside it. (Sizes superseded 2026-12-14:
+  256 to 512 px at about 128 texels per metre, per surface class, in the
+  ruling below. The shared density holds.)
 - Every world texture is read with linear filtering and mipmaps. Up close a
   surface goes soft; it never shows square texels.
 - A tile is quiet at shape scale, so walls and ground stay the mid-value
@@ -1121,7 +1509,10 @@ concept forbids normal maps and high-resolution textures outright.
   blade. A leaf is never lit darker than open shade, or the inside of a crown
   goes black. (Amended 2026-12-12, look test, finding 20; from 2026-12-10 it
   read "leaf masses of many small leaves", and before that foliage was
-  hard-edged cut-out cards, a texel either leaf or nothing.)
+  hard-edged cut-out cards, a texel either leaf or nothing. Amended again
+  2026-12-14: a card now carries a cluster of many leaves, and conifers and
+  bare trees have card rules of their own; see the ruling below. "Fewer and
+  larger leaves" is superseded; the rest of this bullet holds.)
 - Climbing growth is drawn stems first and has no outline. Only a clump that
   stands on the ground may end at the edge of its texture; every other clump
   is ragged on all sides, so it can lie anywhere on a wall and over its
@@ -1138,6 +1529,90 @@ concept forbids normal maps and high-resolution textures outright.
 *Design test*: When a surface looks too plain, this says add a growth overlay or
 break it with a tone change before adding a new texture.
 *Serves*: Pillar 5, A 1999 Showpiece.
+
+### Owner ruling 2026-12-14: fidelity (surfaces, foliage and props)
+
+The owner's six environment pictures show tiled photo surfaces with soft
+blends, foliage drawn as cards, and props that give scale and life. Every
+rule above that this does not name still holds: one colour map a surface, no
+normal or height map, linear filtering with mipmaps, grit kept, no light in a
+tile, sources and licences written down.
+
+**Texture size and texel density by surface class.** *Starting figures*, to
+be checked in the first grey-box region.
+
+| Surface class | Tile size | Covers | Texel density |
+|---|---|---|---|
+| Ground: grass, earth, road, leaf litter, snow | 512 px | 4 m | 128 a metre |
+| Rock beside a path | 512 px | 4 m | 128 a metre |
+| Masonry: rubble walls, paving, vaults | 512 px | 4 m | 128 a metre |
+| A dressed feature: an arch ring, quoins, a carved panel | 512 px | 2 m | Up to 256 a metre |
+| Bark | 256 by 512 px, wrapped once round the trunk | About 1.6 to 2 m round | 128 to 160 a metre |
+| Props and scale-givers | 128 to 256 px a sheet | The prop | 128 to 256 a metre |
+| Far masses: a cliff face, a mountainside, more than 100 m from any path | 512 px | 8 to 16 m | 32 to 64 a metre |
+
+- The world's near density is one figure, about 128 texels a metre, so
+  ground, wall, rock and bark beside each other match. Only a dressed feature
+  is sharper, and only a far mass is coarser.
+- No world texture is larger than 512 px. A detail map, a second scale of the
+  same tile laid over the first, is not used.
+- **Soft blends.** The ground may blend up to four kinds (grass, earth, road,
+  litter) by weights. A join between two ground kinds is at least 1 m wide and
+  ragged, never a straight line. Built surfaces keep two maps at most, as
+  above. How the weights are stored is ADR-0002's.
+- **Photo-style and tiled.** A tile is a photograph, reduced and graded, and
+  it repeats. Slow patches of tone (above) break the repeat; at least one
+  patch of lighter or darker tone every 8 to 12 m on open ground.
+
+**Foliage as cards.**
+
+- **Leaf clusters.** A broadleaf crown is built from cards, each carrying a
+  photo-style cluster of many leaves (about 20 to 60), each leaf at least 4
+  texels long. Cards are crossed or fanned so no card shows edge-on as a
+  line. A tree has a modelled trunk and main boughs; the cards sit on the
+  boughs.
+- **Needle cards.** A conifer is a modelled trunk with tiers of drooping
+  needle cards round it, the tiers shortening toward a narrow top. Its
+  outline against haze is a stack of soft points, never a cone.
+- **Bare-branch silhouettes.** A bare or dead tree has a modelled trunk and
+  main limbs; its fine twigs are cards carrying a branch silhouette, crossed
+  so the crown reads as a net against the sky (images 2 and 3 of
+  2026-12-14).
+- **Ground cover.** Grass, reeds, ferns and flowers are clumps of 2 to 8
+  crossed cards. Clumps vary in height and stand in drifts, never evenly
+  spaced. Fighting ground still keeps them low (below).
+- **Card budgets** (*starting figures*; triangles in Section 8):
+
+| Plant | Modelled part | Cards |
+|---|---|---|
+| Broadleaf tree | Trunk and main boughs | 30 to 120 leaf-cluster cards |
+| Conifer | Trunk | 12 to 48 needle cards in 4 to 8 tiers |
+| Bare tree | Trunk and main limbs | 20 to 80 twig cards |
+| Shrub | None, or one stem | 6 to 20 cards |
+| Ground clump | None | 2 to 8 cards |
+
+- A plant's cards share one atlas of 256 or 512 px a species.
+
+**Props for scale and life.** The owner's pictures are full of made and
+grown things that say how big a place is and that someone was here: post and
+rail fences, a cart, headstones, a rope and plank bridge, a way shrine, lily
+pads and reeds, fallen leaves.
+
+- On a road, an open ground or a held place, at least one scale-giver
+  (Section 6, above) stands within 30 m in every forward view. A wood interior
+  keeps its rule of at most one made thing.
+- Life is shown by what lies about: litter, fallen leaves, reeds at the water,
+  a broken rail, flowers in a verge. It is placed in drifts along edges (a
+  wall foot, a fence line, a shore), never spread evenly.
+- A prop has thickness and its own crude shape (Principle 3): a rope bridge
+  has planks, ropes and posts; a fence has posts in the ground and rails that
+  sag. A prop sheet is 128 to 256 px.
+- Props stay quiet unless they are the view's hero (Section 3).
+
+*Design test*: When a view lacks life, this says add a prop or a drift of
+growth at an edge before adding a new tile.
+*Serves*: Pillar 5, A 1999 Showpiece; Pillar 2, Danger Is the Only Gate
+(scale-givers).
 
 ### Density by place
 
@@ -1201,6 +1676,12 @@ Gate.
   reference (`references/pasted-10.jpg`) shows a patterned teal water surface.
   The owner's ruling covered light, not water, so the rule stands for now and
   the difference is recorded for the owner's eye.
+- *2026-12-14 (the owner's fidelity references)*: "Owner ruling 2026-12-14:
+  fidelity (surfaces, foliage and props)" added. The tile sizes, the two-map
+  blend for ground and "fewer and larger leaves" are amended in place. Image 4
+  of 2026-12-14 shows still dark water with lily pads and a falling sheet of
+  water, the third such picture; water is still not ruled, and the flat-band
+  rule stands.
 
 ## 7. UI/HUD Visual Direction
 
@@ -1677,49 +2158,74 @@ is left off models.
 
 A growth state is always the variant: `kept`, `yielding` or `swallowed`.
 
-**Texture tiers.** For the world's objects and figures, sides are powers of
-two and never above 128, except a world tile. Interface pictures (portraits,
-item pictures, plates) are painted smooth at the screen's own resolution and
-are bound neither by this tier nor by the 16-tone limit; they have no budget
-yet (below).
+**Texture tiers.** Sides are powers of two (a sheet may be twice as tall as
+it is wide). Interface pictures (portraits, item pictures, plates) are painted
+smooth at the screen's own resolution and are bound neither by these tiers nor
+by any tone limit; they have no budget yet (below).
+
+*Replaced 2026-12-14 by the owner's fidelity ruling* (Principle 3; Sections
+5 and 6). Until then sides were never above 128 except a world tile, the
+tiers were Small 32 px, Tile 128 or 256 px and Hero 128 px, and every texture
+but a world tile or an interface picture carried at most 16 tones. All
+figures below are *starting figures*.
 
 | Tier | Size | Used for |
 |---|---|---|
-| Small | 32 px (32 x 64 allowed) | Small props, plant cards, effects (*starting figure*) |
-| Tile | 128 or 256 px across two to four metres (*starting figures from the look test*) | Every repeating world surface |
-| Hero | 128 px | A figure's whole sheet, a landmark's feature, shortcut hardware |
+| Small | 64 to 128 px | Small props (a bucket, a post cap), flowers, a single plant card |
+| Prop | 128 to 256 px | Props and scale-givers, shortcut hardware |
+| Foliage | 256 or 512 px, one atlas a species | Leaf-cluster, needle and bare-branch cards; ground clumps |
+| Tile | 256 to 512 px, by surface class (Section 6) | Every repeating world surface |
+| Figure | 256 px up to about 2 m tall; 512 px above that, and for road-barring creatures and villains | A figure's one skin sheet |
+| Feature | 512 px | A landmark's feature, a dressed arch or carved panel |
+| Sky | 2,048 by 1,024 px, one painted panorama a place | The sky (Section 2) |
+| Effects | As ruled by R79 and R81; not changed by this ruling | Effect cards |
 
-A figure has one hero sheet; a villain may have two (*starting figure*). Every
-texture but a world tile or an interface picture carries at most 16 tones (Section 4). Neighbouring
-world surfaces share a texel density (Section 6); hero surfaces may rise to 64
-texels per metre (*starting figure*). Until 2026-12-10 a world tile was 64 px,
-at one texel density of 32 texels per metre, so a tile covered two metres, and
-it carried at most 16 tones.
+A figure has one sheet; a villain may have two. No texture but the sky is
+larger than 512 px. No texture carries a tone limit; each averages to its
+palette role (Section 4). The world's near texel density is about 128 a
+metre (Section 6); figures 128 to 192, their faces and hands up to twice that
+(Section 5). Until 2026-12-10 a world tile was 64 px at 32 texels per metre;
+from then until 2026-12-14 it was 128 or 256 px across two to four metres.
 
 **Triangle budgets.**
 
 | Asset | Triangles | Source |
 |---|---|---|
-| Ordinary creature | 300 to 600 | Concept |
-| Villain | 800 to 1,500 | Concept |
+| Ordinary creature | 500 to 1,500 | Owner's fidelity ruling, 2026-12-14 (*starting figure*); was 300 to 600, from the concept |
+| Villain | 1,500 to 3,000 | The same; was 800 to 1,500, from the concept |
 | Landmark building | 300 to 800 | Concept; suspended until measured again (2026-12-10) |
-| Road-barring creature | 600 to 1,000 | *Starting figure*; the concept gives none |
-| Townsfolk | 300 to 500 | *Starting figure* |
-| A hero's hands or held item in view | 300 to 600 | *Starting figure*; how hands are shown is undecided |
+| Road-barring creature | 1,500 to 3,000 | The same; was 600 to 1,000 |
+| Townsfolk | 500 to 1,500 | The same; was 300 to 500 |
+| A hero's hands or held item in view | 600 to 1,500 | The same, with modelled fingers; was 300 to 600. How hands are shown is undecided |
 | An effect card | 2, one flat four-sided card | Rulings R79 and R81, 2026-12-12 |
 | An effect's solid piece (a shard, a chip of stone) | Up to 12 | *Starting figure* |
 | Masonry kit piece | 20 to 150 | *Starting figure*; suspended until measured again (2026-12-10) |
-| Tree, canopy cards included | 60 to 200 | *Starting figure*; suspended until measured again (2026-12-10) |
-| Ground plant | 2 to 12 | *Starting figure*; suspended until measured again (2026-12-10) |
-| Prop or scale-giver | 20 to 200 | *Starting figure*; suspended until measured again (2026-12-10) |
+| Broadleaf tree | Trunk and boughs 150 to 600, plus 30 to 120 cards (60 to 240) | Owner's fidelity ruling, 2026-12-14 (*starting figure*); was "Tree, canopy cards included, 60 to 200", suspended 2026-12-10 |
+| Conifer | Trunk 40 to 150, plus 12 to 48 needle cards (24 to 96) | The same |
+| Bare tree | Trunk and limbs 200 to 800, plus 20 to 80 twig cards (40 to 160) | The same |
+| Ground plant or clump | 4 to 16 (2 to 8 cards) | The same; was 2 to 12, suspended |
+| Small prop or scale-giver (a post, a headstone, a barrel) | 20 to 300 | The same; was 20 to 200, suspended |
+| Large prop (a cart, a span of rope bridge, a shrine) | 300 to 1,200 | The same |
 | Shortcut hardware piece | 100 to 400 | The old *starting figure*, suspended until measured on the first gate built. The lattice is modelled bars with their own thickness, never a cut-out sheet: nothing built is a single sheet (Principle 3; Section 3; the owner, 2026-12-10: "No infinitely thin roof planes please."). Until 2026-12-12 this row read "the lattice is a cut-out texture on flat faces, not modelled bars" |
 
-The environment rows (landmark building, masonry kit piece, tree, ground plant,
-prop) are suspended until measured again, since the owner turned down
-low-polygon shapes ("not geometric, just crudely modelled"; Section 3, "Crude,
-not geometric"). For scale: the look-test room, a walled court with its trees,
-growth and far valley, is about 76,000 triangles. The figure rows are untested
-and stand (Section 5).
+The landmark building and masonry kit rows are suspended until measured
+again, since the owner turned down low-polygon shapes ("not geometric, just
+crudely modelled"; Section 3, "Crude, not geometric"). For scale: the
+look-test room, a walled court with its trees, growth and far valley, is about
+76,000 triangles. The plant, prop and figure rows were set on 2026-12-14 from
+the owner's fidelity references (Sections 3, 5 and 6) and are unmeasured.
+The Needlejaw of the creature spikes, at 584 triangles, sits inside the new
+ordinary-creature row. Modelled fingers need bones: a hand's fingers stay
+within `figure_bones_max` (ADR-0014).
+
+**Texture memory at the new sizes** (arithmetic, four bytes a texel, a
+third more for mipmaps). A 256 px texture is 341 KiB; a 512 px texture is
+1.33 MiB; the sky at 2,048 by 1,024 is 8 MiB (no mipmaps needed). One example
+place: 60 world tiles of 512 px (80 MiB), 12 foliage atlases of 512 px (16
+MiB), 40 prop sheets of 256 px (13 MiB), 12 figure sheets of 512 px (16 MiB)
+and a sky (8 MiB) come to about 133 MiB. Whether that fits, and whether
+larger tiles may take block compression, is ADR-0013's and ADR-0002's to
+rule; the art standard stays lossless until they do.
 
 **Level of detail.** One model per object and no swapped lower-detail versions.
 Distance is handled by haze and by the low internal picture (Section 5).
@@ -1852,6 +2358,10 @@ in `docs/architecture/adr-0002-rendering-path.md`.
 distant ones. One choice here trades against the art rules: hiding small objects
 by distance saves drawing, but a landmark may never be hidden by distance
 (Pillar 1), and nothing may appear or vanish nearer than the first haze band.
+Since 2026-12-14 (Section 3, "Owner direction 2026-12-14") a landmark is meant
+to read from 2 to 5 km, so the camera's far reach must cover at least the
+farthest view a landmark is sized for, and the haze must stop at its ceiling
+(Section 2). Neither has been tried in this engine.
 
 ### Where the two views disagree
 
@@ -1949,6 +2459,11 @@ multisampling.
   default, `mipmaps/generate = false`, beside a world filter that needs the
   chain. World textures now switch it on (ADR-0002); interface pictures are
   unchanged.
+- *2026-12-14 (the owner's fidelity references and direction on scale)*: the
+  texture tiers, the figure, plant and prop triangle rows and the 16-tone line
+  are replaced in place, with the old values kept beside them. Texture memory
+  arithmetic at the new sizes is added. Every new figure is a starting figure
+  for ADR-0013's benchmark to confirm or cut.
 
 ## 9. Reference Direction
 
@@ -1966,9 +2481,10 @@ longest. None is a look to reproduce.
 - No reference picture is traced, sampled, painted over or used as source
   material for any asset.
 - Where a reference and a rule of this bible disagree, the rule wins, unless the
-  owner has ruled that a reference is the standard. The owner has done so twice:
-  the world images for the world's baked light, and the interface screenshots
-  for the character of the lettering.
+  owner has ruled that a reference is the standard. The owner has done so three
+  times: the world images for the world's baked light, the interface
+  screenshots for the character of the lettering, and (2026-12-14) the seven
+  pictures in `design/art/reference/owner-2026-12-14/` for fidelity only.
 - Facts about each reference are marked. *Checked* means the art director
   confirmed it by web search on 2026-12-08 against secondary sources (reviews,
   press and hobbyist write-ups), not primary ones. *Seen* means visible in the
@@ -2392,7 +2908,9 @@ and crude modelling are taken from them, not held against them.
 - **Dusk has a reference now** (14). The first ten anchored no night.
 - **Monumental repetition has been sent twice** (9, and now 13). The reading
   of image 9 warns against "monumental scale as the normal case". That warning
-  stands until the owner says otherwise, but it should be asked.
+  stands until the owner says otherwise, but it should be asked. (The owner
+  answered on 2026-12-14: "absolutely massive scale". The warning is
+  superseded; Section 3, "Owner direction 2026-12-14".)
 - **Water moves** (12). Section 6 writes water as a flat band; the owner has
   still not ruled on water.
 
@@ -2484,11 +3002,64 @@ from where the player first stands, the far thing is paler than the near
 thing, and a drop or a climb is part of the picture.
 *Serves*: Pillar 1, One Place, Folded; Pillar 5, A 1999 Showpiece.
 
+### Seven owner images (2026-12-14): the fidelity ruling
+
+The owner sent one picture as "Creature fidelity reference" and six as
+"Environment references". They are in
+`design/art/reference/owner-2026-12-14/`, with the folder's `README.md`.
+Unlike every earlier image, they are the owner's ruling on **fidelity**: how
+much detail the machine draws (Principle 3). They also confirm a mood this
+bible already holds.
+
+**Originality, pinned.** These pictures set fidelity and mood only. No
+building, creature, layout, landmark, costume or texture in them is
+reproduced, traced, painted over or used as source material. The gaunt
+figure's build, its hood, bracers, loincloth and boots are read as *kinds* of
+thing (separate clothing pieces, fingers, skin detail), never as a design. The
+graveyard, the gorge and rope bridge, the shrine, the arch bridge, the cart
+and the castle on its hill are read as fidelity, haze and composition, never
+as places. They look like frames from published PC games of the early 2000s;
+they are not identified here and are not to be. If a viewer can name a
+source from the work, the work is wrong (the design test at the head of this
+section).
+
+| Image | Take | Avoid |
+|---|---|---|
+| `creature-fidelity.jpg` | One skinned body of low triangle count; hands with fingers; separate clothing pieces with thickness; ribs, grime and wrinkles in a photo-detailed skin of 256 to 512 px; glowing eyes; plain matte light; a plain shadow on the ground (Sections 3, 5 and 8) | The figure itself, its kit and its proportions. Its pale cave of ice behind it |
+| `env-01-graveyard-path-in-night-mist.jpg` | A flagged path leading into blue mist toward a building half taken by it. Grass as a tiled photo surface with soft patches. Two dark trees framing the top of the view | The headstones' shape and the layout of the yard. A green so strong it reads as lit |
+| `env-02-bare-wood-in-brown-fog.jpg` | Brown fog closing within a few tens of metres, each row of trunks paler. Bare many-branched trees as silhouettes. A broken fence and leaf litter as life | Its darkness at the frame's foot, where nothing can be read |
+| `env-03-rocky-trail-under-storm-sky.jpg` | Big faceted rock beside a trail. Thorny bare trees as a net against a heavy painted sky. A far ruin on the skyline at the end of the trail | Its plain, near-empty ground texture |
+| `env-04-waterfall-gorge-rope-bridge-lily-pond.jpg` | Layers: a pond near, a bridge across a gorge in the middle, pines on the rims and a mountain far. A layer above the viewer and water below it. Reeds and lily pads as life | The gorge's composition, its bridge and its fall as a set piece to rebuild |
+| `env-05-birch-wood-shrine-and-fence.jpg` | An open wood in light haze, rows of trunks paler with distance. A fence near and a small made thing in the light beyond (Section 6, Density by place) | Flowers stronger than the palette ceilings |
+| `env-06-valley-road-bridge-castle-mountains.jpg` | A road with a fence and a cart leading over an arch bridge to a ruin on a far hill; mountains in layers, each paler; lilac haze; a dark rock framing one side | The castle, the bridge and the valley as places. A sky with no weight in its lower half |
+
+**What the seven change.** The figure tiers and budgets (Sections 3, 5 and
+8); tile sizes, blends, foliage and props (Section 6); sky and haze-layer
+targets (Section 2); haze colour strength (Section 4); rock and composition
+(Section 3). Mood, haze, painted skies and place-owned light are confirmed,
+not changed.
+
+**Moods they repeat.** Four of the six are overcast, fogged or at night. The
+gorge has a blue evening sky with thin streaks of cloud, and the birch wood
+shows no sky, only haze. A blue night mist is a third
+picture of night (after images 17 and 18); night is still not decided. A
+waterfall and still water with pads come a third time; water is still not
+ruled.
+
+*Design test*: When a piece of work could match the owner's pictures in
+fidelity or in content, this says fidelity only.
+*Serves*: the concept's anti-pillar on originality; Principle 3.
+
 ### Recorded for this section
 
 - **The six images of 2026-12-12.** Their reading above is the authoring
   agent's, by eye from stills. No art-director pass was run on it, and the
   owner has not seen it.
+- **The seven images of 2026-12-14.** Read by the art director from the files
+  and the folder's README, by eye from stills; no triangle or texel was
+  counted. They are stored under `design/art/reference/`, not `references/`,
+  as the owner's folder was sent. The originality pin above binds them with
+  full force.
 - **The ten images of the second sending.** The same holds. Three things in
   them do not fit this bible as written, and each is flagged above and not
   changed: night has no key in Section 4; a cold light that is not made has
