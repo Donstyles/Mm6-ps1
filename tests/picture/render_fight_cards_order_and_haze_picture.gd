@@ -145,7 +145,7 @@ func _check_code() -> void:
 		_expect(FileAccess.file_exists(path), "%s does not exist" % name)
 		if not FileAccess.file_exists(path):
 			continue
-		var code: String = FileAccess.get_file_as_string(path)
+		var code: String = _source(path)
 		_expect(code.begins_with("// Draws:"), "%s does not start with its comment (what it draws)" % name)
 		_expect(code.contains("Texture reads:") and code.contains("Used by:"), "%s's comment does not name its texture reads and the surfaces that use it" % name)
 		_expect(not _reads_a_clock(code), "%s reads a clock: a card is drawn at the moment it is handed, never animated by the shader" % name)
@@ -158,14 +158,14 @@ func _check_code() -> void:
 	_expect(RenderPriorities.of(&"fight_card") == RenderPriorities.FIGHT_CARD, "RenderPriorities.of(&\"fight_card\") is not FIGHT_CARD")
 	if not _failures.is_empty():
 		return
-	var add: String = FileAccess.get_file_as_string(CARD_ADD)
+	var add: String = _source(CARD_ADD)
 	var add_modes: String = _modes(add)
 	_expect(RegEx.create_from_string("\\bunshaded\\b").search(add_modes) != null, "spatial_fx_card_add is not unshaded: an added card takes no light (render_mode%s)" % add_modes)
 	_expect(add_modes.contains("blend_add"), "spatial_fx_card_add does not add its light with blend_add (render_mode%s)" % add_modes)
 	_expect(not add.contains("env_ground_light"), "spatial_fx_card_add takes the shared light: an added card takes none")
 	_expect(add.contains("haze_amount(") and add.contains("(1.0 - h)"), "spatial_fx_card_add is not scaled by (1 - h) (Decision 9)")
 	_expect(not add.contains("apply_haze"), "spatial_fx_card_add mixes toward the haze colour: an added card is only scaled by (1 - h)")
-	var mix: String = FileAccess.get_file_as_string(CARD_MIX)
+	var mix: String = _source(CARD_MIX)
 	var mix_modes: String = _modes(mix)
 	_expect(mix_modes.contains("blend_mix"), "spatial_fx_card_mix does not blend with blend_mix (render_mode%s)" % mix_modes)
 	_expect(RegEx.create_from_string("\\bunshaded\\b").search(mix_modes) == null, "spatial_fx_card_mix is unshaded: a see-through card is lit through the shared light")
@@ -174,6 +174,14 @@ func _check_code() -> void:
 	_expect(mix.contains("v_sun = 0.0"), "spatial_fx_card_mix does not set v_sun to 0 (s 0)")
 	_expect(mix.contains("#define HAZE_FROM_INSTANCE"), "spatial_fx_card_mix does not take its haze colour from the instance")
 	_expect(mix.contains("instance uniform vec3 baked_light"), "spatial_fx_card_mix has no `instance uniform vec3 baked_light`")
+
+
+## A card shader's source: its file and the body it includes (story 024 split each card into a shader and a shared body).
+func _source(path: String) -> String:
+	var code: String = FileAccess.get_file_as_string(path)
+	for found: RegExMatch in RegEx.create_from_string("#include \"(res://src/render/shaders/fx_card_[a-z]+\\.gdshaderinc)\"").search_all(code):
+		code += "\n" + FileAccess.get_file_as_string(found.get_string(1))
+	return code
 
 
 # --- Rig and scenes -----------------------------------------------------------------------------

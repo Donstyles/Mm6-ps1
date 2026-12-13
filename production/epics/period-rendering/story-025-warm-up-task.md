@@ -1,7 +1,7 @@
 # Story 025: The `WarmUpTask` draws every listed material behind the Loading screen, a batch a slice, with the sun's shadow on and 0 to 8 lights, and is done one slice after the last batch
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (`src/render/`)
 > **Type**: Integration
 > **Estimate**: M
@@ -35,8 +35,8 @@ No material may be drawn first in a play frame (ADR-0002 Guidelines). So every l
 
 *From ADR-0002 Key Interfaces (the warm-up) and the `LoadingTask` contract:*
 
-- [ ] **GIVEN** a `WarmUpTask` handed 20 test materials (grounded, plain, both card forms) and a batch size of B, **WHEN** it runs slice by slice under the frame loop's Loading, **THEN** each slice makes at most B new materials visible in `WorldViewport` with a sun whose shadow is on and with 0 and then 1 to 8 dynamic lights reaching them, every material is drawn at least once with 0 lights and once with 8, the task answers `DONE` exactly one slice after the last batch was drawn, and its `task_id()` is `&"render_warm_up"`.
-- [ ] **GIVEN** a task part way through, **WHEN** it is `DONE` or `abandon()` is called, **THEN** every node, mesh and light it made is freed (none left in the tree, a WeakRef check), and a second `begin()` runs it from its start.
+- [x] **GIVEN** a `WarmUpTask` handed 20 test materials (grounded, plain, both card forms) and a batch size of B, **WHEN** it runs slice by slice under the frame loop's Loading, **THEN** each slice makes at most B new materials visible in `WorldViewport` with a sun whose shadow is on and with 0 and then 1 to 8 dynamic lights reaching them, every material is drawn at least once with 0 lights and once with 8, the task answers `DONE` exactly one slice after the last batch was drawn, and its `task_id()` is `&"render_warm_up"`.
+- [x] **GIVEN** a task part way through, **WHEN** it is `DONE` or `abandon()` is called, **THEN** every node, mesh and light it made is freed (none left in the tree, a WeakRef check), and a second `begin()` runs it from its start.
 
 ---
 
@@ -72,7 +72,7 @@ No material may be drawn first in a play frame (ADR-0002 Guidelines). So every l
 **Story Type**: Integration
 **Required evidence**: `tests/integration/render/render_warm_up_task_test.gd`, must exist and pass under `bash tests/run.sh`; the "made visible" part (what was drawn) runs in the picture runner if the headless renderer draws nothing, and the completion notes say which part ran where.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created: `tests/integration/render/render_warm_up_task_test.gd` passes (6 tests) under `bash tests/run.sh`. The headless run checks what the task made visible, in which slice, with which lights, and that it freed it all; the engine's compile while drawing is Validation 7 (Blocked with the first build).
 
 ---
 
@@ -85,3 +85,30 @@ No material may be drawn first in a play frame (ADR-0002 Guidelines). So every l
 ## Lead note (2026-12-14)
 
 ADR-0002's amendment of 2026-12-14 (`LightPool`'s interface) replaces this story's own `OmniLight3D`s: each slice calls `LightPool.lend(count, at, reach)` and the task calls `end_lend()` at DONE or abandon. `render_check.sh` keeps `OmniLight3D` to `light_pool.gd` alone (story 026 ruling 1).
+
+## Completion Notes
+
+Built 2026-12-13. Status **Complete**.
+
+### What was built
+
+`src/render/warm_up_source.gd` (`WarmUpSource`, the narrow base: `materials() -> Array[Material]`), `src/render/warm_up_task.gd` (`WarmUpTask extends LoadingTask`), and in `src/render/render_bridge.gd` `set_warm_up_source()` and `warm_up_task()`. Per the lead note, the lights are `LightPool.lend(count, at, reach)` and `end_lend()` at DONE or abandon; `warm_up_task.gd` makes no `OmniLight3D`. `warm_up_batch` was already a render knob (8 in the shipped file). A batch (a row of quads, `material_override` the listed material, shadows on, under node `WarmUp` in `WorldViewport` in front of its camera) stays up for 9 slices, one a light count 0 to 8; the slice after the last batch's 8 lights frees all and answers `DONE`.
+
+### Test, seen failing first
+
+`BROKEN tests/integration/render/render_warm_up_task_test.gd: the suite does not load` (no `WarmUpSource`), then 6 passes once built.
+
+### Deliberate breaks, each caught and restored (byte for byte)
+
+1. `end_lend()` removed from the free: `line 171: the lend is over expected 0, got 8` (done and abandon tests).
+2. The batch ignored (every material in the first batch): the "at most a batch of new materials" and the abandon tests fail.
+
+Lead ruling needed: a batch is held for 9 slices (a light count each), so a place of 100 materials at batch 8 is 13 x 9 + 1 = 118 frames of Loading (about 2 s at 60). The story says "0 and then 1 to 8 lights" but not whether each is a slice; say if 0 and 8 alone would do (2 a batch).
+Lead ruling needed: the task trusts the bridge's sun (the test hands one with its shadow on); it does not set the sun's shadow itself, and makes each body cast shadows. Under Compatibility one shader build serves every light count, so the lights matter little there; they matter under Mobile.
+Lead ruling needed: every body is a `QuadMesh`, whatever the material's real mesh (a grounded cell's attributes may differ); Validation 7 on the first build decides if the mesh format needs matching.
+
+## Lead rulings (2026-12-14)
+
+1. Each batch stays up for all nine light counts, 0 to 8. About 2 s of Loading for a place of 100 materials is accepted, because Loading is when this cost belongs. If Validation 7 on a real card shows that only some light counts make new variants, the slices are cut to those, as a new story.
+2. The task relies on the bridge's sun shadow, which is always on while a place loads (ADR-0002). It does not set the shadow itself.
+3. Warm-up bodies are `QuadMesh`. Validation 7 on the first build decides whether the real mesh format must be matched.

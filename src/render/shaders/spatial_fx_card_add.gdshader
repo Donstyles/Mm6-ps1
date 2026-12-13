@@ -10,30 +10,10 @@
 // Mesh: a unit quad centred on its origin (QuadMesh); the node's scale is the card's size in metres.
 // Judge the card at its real colours: under Compatibility an added channel under about 0.2 composites
 // short (story 021, ruling 4).
+// Its two forms share one body, fx_card_add.gdshaderinc: this one holds `fade` as an instance uniform;
+// spatial_fx_card_add_own.gdshader holds it as an ordinary uniform for a card past `instance_uniform_max`.
 shader_type spatial;
 render_mode unshaded, cull_disabled, blend_add, depth_draw_never, skip_vertex_transform;
 
-#include "res://src/render/shaders/screen.gdshaderinc"
-#include "res://src/render/shaders/env_haze.gdshaderinc"
-
-// The card's shape, a display value with its strength in alpha: no colour hint (ADR-0002 Decision 3).
-uniform sampler2D card_tex : filter_linear_mipmap, repeat_disable, hint_default_white;
-// The card's colour, multiplied into the texture.
-uniform vec3 tint = vec3(1.0);
-// The card's fade, 0 (gone) to 1 (full), set on each instance (ADR-0002 Decision 10).
-instance uniform float fade : hint_range(0.0, 1.0) = 1.0;
-
-void vertex() {
-	// To view space by hand: the card's centre, then out along the eye's own right and up, so the
-	// card faces the eye whatever way the node is turned.
-	vec3 centre = (MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-	vec2 size = vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz));
-	VERTEX = centre + vec3(VERTEX.xy * size, 0.0);
-}
-
-void fragment() {
-	vec4 texel = texture(card_tex, UV);
-	float h = haze_amount(length(VERTEX));
-	// Added light: scaled by its shape's alpha, its fade and the share of it the air lets through.
-	ALBEDO = to_screen(texel.rgb * tint * texel.a * fade) * (1.0 - h);
-}
+#define CARD_FADE_FROM_INSTANCE
+#include "res://src/render/shaders/fx_card_add.gdshaderinc"

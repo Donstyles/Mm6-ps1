@@ -95,6 +95,7 @@ var _world_picture: TextureRect
 var _logger: Log
 var _mover_feet: MoverFeet
 var _light_pool: LightPool
+var _warm_up_source: WarmUpSource
 # Story 021: the sun flecks' pattern, built in `setup` and let go in `teardown`.
 var _dapple_pattern: ImageTexture = null
 var _window: WindowSize
@@ -180,6 +181,33 @@ func light_pool() -> LightPool:
 	return _light_pool
 
 
+## Hands the bridge the source of the warm-up's material list (story 025). The real source reads the
+## held place and the figure kinds (ADR-0001 and ADR-0014, Blocked); a test hands a list. With none the
+## task has nothing to draw and is `DONE` in its first slice.
+##
+## Example:
+## [codeblock]
+## bridge.set_warm_up_source(source)
+## [/codeblock]
+func set_warm_up_source(source: WarmUpSource) -> void:
+	_warm_up_source = source
+
+
+## A new `WarmUpTask` (task id `&"render_warm_up"`) for a loading list: last in every list, after the
+## creature task and Figures' `figures_task` (ADR-0008 Decision 4). It draws the handed source's
+## materials in batches of `warm_up_batch` in `WorldViewport`, lending lights from the pool. Null
+## before `setup` and after `teardown`.
+##
+## Example:
+## [codeblock]
+## loading_list.append(bridge.warm_up_task())
+## [/codeblock]
+func warm_up_task() -> LoadingTask:
+	if not _set_up or _knobs == null:
+		return null
+	return WarmUpTask.new(_warm_up_source, _world_viewport, _light_pool, _knobs.warm_up_batch)
+
+
 ## Hands the bridge the place's one `DirectionalLight3D` (a seam ADR-0002 allows: the bridge is the
 ## one writer of the sun; story 029 calls this on `place_loaded`, a test hands one it made). The sun's
 ## shadow is set from `shadow_look` in the next `present`, not here, and that `present` writes
@@ -214,6 +242,7 @@ func teardown() -> void:
 	if _light_pool != null:
 		_light_pool.teardown()
 	_light_pool = null
+	_warm_up_source = null
 	_mover_feet = null
 	_dapple_pattern = null
 	_knobs = null

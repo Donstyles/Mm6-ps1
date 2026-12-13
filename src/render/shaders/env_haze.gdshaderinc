@@ -18,7 +18,9 @@
 //                               in a varying (write `HAZE_SET_ROOM(CUSTOM0);` in vertex()).
 //   #define HAZE_FROM_INSTANCE  before the include: `instance uniform vec3 haze_colour`, for
 //                               movers, figures, travelling parts and cards.
-// With neither, only the place's own tone (apply_haze) is available.
+//   #define HAZE_FROM_UNIFORM   before the include: an ordinary `uniform vec3 haze_colour`, for a card
+//                               past instance_uniform_max on its own duplicated material (story 024).
+// With none, only the place's own tone (apply_haze) is available.
 // Story 014 feeds apply_haze_room() the colour directly; how a room's colour is combined with the
 // distance tone is a later story's (015 and 022).
 
@@ -62,6 +64,15 @@ vec3 haze_room_rgb() {
 	return haze_colour;
 }
 #else
+#ifdef HAZE_FROM_UNIFORM
+uniform vec3 haze_colour = vec3(0.0);
+
+#define HAZE_SET_ROOM(custom0)
+
+vec3 haze_room_rgb() {
+	return haze_colour;
+}
+#else
 #ifdef HAZE_FROM_VERTEX
 varying vec3 v_haze_room;
 
@@ -72,5 +83,6 @@ varying vec3 v_haze_room;
 vec3 haze_room_rgb() {
 	return v_haze_room;
 }
+#endif
 #endif
 #endif

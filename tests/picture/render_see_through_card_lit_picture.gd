@@ -90,10 +90,18 @@ func _check_code() -> void:
 	_expect(FileAccess.file_exists(UNSHADED), "the unshaded reference card does not exist")
 	if not _failures.is_empty():
 		return
-	var code: String = FileAccess.get_file_as_string(CARD_MIX)
+	var code: String = _source(CARD_MIX)
 	_expect(code.contains("instance uniform vec3 baked_light"), "the card's baked light is not an instance uniform")
 	_expect(code.contains("v_sun = 0.0") and code.contains("#define NO_PATCH"), "the card is not s 0 with no patch")
 	_expect(code.contains("env_ground_light.gdshaderinc") and not code.contains("DIFFUSE_LIGHT"), "the card takes its light only through the shared light()")
+
+
+## A card shader's source: its file and the body it includes (story 024 split each card into a shader and a shared body).
+func _source(path: String) -> String:
+	var code: String = FileAccess.get_file_as_string(path)
+	for found: RegExMatch in RegEx.create_from_string("#include \"(res://src/render/shaders/fx_card_[a-z]+\\.gdshaderinc)\"").search_all(code):
+		code += "\n" + FileAccess.get_file_as_string(found.get_string(1))
+	return code
 
 
 func _start() -> void:

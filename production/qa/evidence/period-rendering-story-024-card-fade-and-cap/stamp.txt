@@ -1,0 +1,10 @@
+Story 024 stills. Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-13T19:58:29.
+Every view is drawn by the renderer: wall_* 640 by 360 at 1x, room_* 320 by 90 enlarged 2x with nearest filtering, so every pixel can be measured.
+wall_h0.0_instance / _material: 60 see-through (rows 0 to 2) and 60 added (rows 3 to 5) cards, fade 0 to 1 across 20 columns, no haze (h 0), on instance uniforms and with a material per card.
+wall_h0.5_instance / _material: the same with the haze taking half at 10 m (h 0.5).
+room_under_cap: five see-through cards in a dark room, every one on instance uniforms.
+room_past_cap: the same with a cards' share of 4, the fifth on the duplicated material (the kind's shared material duplicated, the own-values shader swapped in).
+The run's figures:
+120 cards (60 see-through, 60 added), fades 0 to 1, at h 0.0: the instance form against a material per card differ by at most 0 in 255 (0 pixels over 2); draw calls 120 and 120
+120 cards (60 see-through, 60 added), fades 0 to 1, at h 0.5: the instance form against a material per card differ by at most 0 in 255 (0 pixels over 2); draw calls 120 and 120
+5 see-through cards in a dark room (baked light 0.28, haze most 0.5): the card past the cap on its duplicated material centre (60.0, 46.0, 52.0), under the cap (60.0, 46.0, 52.0); the two pictures differ by at most 0 in 255 (0 pixels over 2); log lines 1
