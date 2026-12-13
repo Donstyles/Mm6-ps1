@@ -154,6 +154,11 @@ kit works; they are not results.
 
 - Nothing at all on a real graphics card; the Windows and macOS exports were not started (no
   Windows or macOS here). SmartScreen and Gatekeeper warnings are expected (unsigned, not notarised).
+- A try under Wine said nothing (2026-12-13): the Windows artifact of the workflow's run on
+  version 3 downloads and unpacks as meant (one program of 109,817,136 bytes and a note with
+  Windows line ends), but under Wine 9.0 in the agents' container it stops with a page fault before
+  it draws anything. The engine's own Windows template with an empty project stops at the same
+  address, so the fault is the engine under that Wine, and the kit's code was never reached.
 - No room with its own haze colour: the per-room colour (`CUSTOM0.gba`, `HAZE_FROM_INSTANCE`) is
   not built; the haze colour is the place's near-to-far tone everywhere (dark rooms set both
   dark). Every measure that could depend on it runs at h 0.
