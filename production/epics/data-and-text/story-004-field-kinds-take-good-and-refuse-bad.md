@@ -1,7 +1,7 @@
 # Story 004: Each field kind takes its good values and refuses its bad ones, whole numbers by value
 
 > **Epic**: Data catalogue and text
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform `core/data`)
 > **Type**: Logic
 > **Estimate**: M
@@ -36,7 +36,7 @@ The heart of the loader: every field is declared with a kind, and each kind conv
 
 *From ADR-0007 Validation 7 (kinds):*
 
-- [ ] **GIVEN** a test table with one field of each kind, **WHEN** rows are loaded through `load_all`, **THEN** `whole` takes `3` and `3.0` as `int` 3 and refuses `3.5`, `"3"`, `true` and 2^53; `one_of(&"msaa", [1, 2, 4])` takes `4` and `4.0` as `int` 4 and refuses `3`, `4.5`, `"4"` and `true`; `one_of` of `[1024, 2048, 4096]` takes `2048`; `number` takes `0.4` and refuses `"0.4"` and `true`; `flag` takes only `true`/`false`; `word` matches its list in exact case; `ident` takes lower-case letters, digits and `_` with a leading letter up to 32 characters and refuses the rest; `list_of` holds each item to its kind and its count to `min`..`max`; and each refusal is one entry naming the file, the key path, what was expected and what was found.
+- [x] **GIVEN** a test table with one field of each kind, **WHEN** rows are loaded through `load_all`, **THEN** `whole` takes `3` and `3.0` as `int` 3 and refuses `3.5`, `"3"`, `true` and 2^53; `one_of(&"msaa", [1, 2, 4])` takes `4` and `4.0` as `int` 4 and refuses `3`, `4.5`, `"4"` and `true`; `one_of` of `[1024, 2048, 4096]` takes `2048`; `number` takes `0.4` and refuses `"0.4"` and `true`; `flag` takes only `true`/`false`; `word` matches its list in exact case; `ident` takes lower-case letters, digits and `_` with a leading letter up to 32 characters and refuses the rest; `list_of` holds each item to its kind and its count to `min`..`max`; and each refusal is one entry naming the file, the key path, what was expected and what was found.
 
 ---
 
@@ -77,7 +77,7 @@ The heart of the loader: every field is declared with a kind, and each kind conv
 **Story Type**: Logic
 **Required evidence**: `tests/unit/data/data_field_kinds_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -85,3 +85,10 @@ The heart of the loader: every field is declared with a kind, and each kind conv
 
 - Depends on: `production/epics/data-and-text/story-003-load-all-file-outcomes.md`
 - Unlocks: `production/epics/data-and-text/story-005-dotted-keys-and-references.md`, `production/epics/data-and-text/story-006-records-are-typed-and-sealed.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- Tests were written together with the code of stories 003 to 010 (one `DataCatalog`), so only 001's selfcheck case and the 009 and 008 case-c bugs were seen to fail first. The bug the tests found: limits held in a `Vector2` lost 2^53 - 1 (32-bit floats); limits are a `PackedFloat64Array` now.
+- `list_of` takes an item `FieldSpec` made on a throwaway `RowSpec` (`RowSpec.new().whole(...)`). `text_key` checks only the key form (not that the first word is a group; that is the text file's rule).

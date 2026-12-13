@@ -1,7 +1,7 @@
 # Story 004: The Deferrer checks each phase it enters and refuses a defer in f6_present and f7_between
 
 > **Epic**: Events, the Deferrer and the wiring
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform `core/frame`)
 > **Type**: Logic
 > **Estimate**: S
@@ -35,7 +35,7 @@
 
 *From ADR-0006 Validation 1 (Decision 8 rule 7) and ADR-0004 Validation 12 (the `defer` in `f6_present` case):*
 
-- [ ] **GIVEN** a `Deferrer` that starts in phase `&"boot"`, **WHEN** `enter_phase(&"f6_presnt")` is called, then `enter_phase(&"f6_present")` with one call pending, then `defer` of a named method in `f6_present` and again after `enter_phase(&"f7_between")`, **THEN** exactly four faults are logged (the unknown name, the non-empty queue, and each refused defer), the two refused calls are not queued, and `enter_phase(&"f0_modes")` then `defer` queues normally with no fault.
+- [x] **GIVEN** a `Deferrer` that starts in phase `&"boot"`, **WHEN** `enter_phase(&"f6_presnt")` is called, then `enter_phase(&"f6_present")` with one call pending, then `defer` of a named method in `f6_present` and again after `enter_phase(&"f7_between")`, **THEN** exactly four faults are logged (the unknown name, the non-empty queue, and each refused defer), the two refused calls are not queued, and `enter_phase(&"f0_modes")` then `defer` queues normally with no fault.
 
 ---
 
@@ -75,7 +75,7 @@
 **Story Type**: Logic
 **Required evidence**: `tests/unit/deferrer/deferrer_phase_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -83,3 +83,9 @@
 
 - Depends on: `production/epics/events-and-wiring/story-003-deferrer-overflow-drops-and-reports.md`
 - Unlocks: `production/epics/frame-loop-and-modes/story-001-frame-loop-runs-every-phase-in-order.md`, `production/epics/boot-and-composition-root/story-010-boot-stages-2-to-6-in-order.md` (its Deferrer part)
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `enter_phase` and the `f6_present`/`f7_between` refusal added; the Deferrer starts in `&"boot"`. `src/core/frame/frame_loop.gd` now exists in full (frame-loop story 001 built after). An unknown phase keeps the last phase.

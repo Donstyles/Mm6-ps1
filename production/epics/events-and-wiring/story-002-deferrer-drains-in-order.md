@@ -1,7 +1,7 @@
 # Story 002: The Deferrer drains first in, first out, and refuses a drain inside a drain
 
 > **Epic**: Events, the Deferrer and the wiring
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform `core/frame`)
 > **Type**: Logic
 > **Estimate**: S
@@ -36,7 +36,7 @@
 
 *From ADR-0006 Validation 1 (Decision 8 rules 4 and 6):*
 
-- [ ] **GIVEN** a `Deferrer` holding calls A, B (bound with 7) and C, where A defers D while it runs, B's answer calls `drain()`, and C's target has been freed, **WHEN** `drain()` is called, **THEN** the calls run in the order A, B(7), D, C is skipped, the inner `drain()` returns at once with one fault, C's skip is one fault naming its method, and `pending()` is 0 afterwards.
+- [x] **GIVEN** a `Deferrer` holding calls A, B (bound with 7) and C, where A defers D while it runs, B's answer calls `drain()`, and C's target has been freed, **WHEN** `drain()` is called, **THEN** the calls run in the order A, B(7), D, C is skipped, the inner `drain()` returns at once with one fault, C's skip is one fault naming its method, and `pending()` is 0 afterwards.
 
 ---
 
@@ -76,7 +76,7 @@
 **Story Type**: Logic
 **Required evidence**: `tests/unit/deferrer/deferrer_drain_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -84,3 +84,9 @@
 
 - Depends on: `production/epics/events-and-wiring/story-001-deferrer-queues-only-named-methods.md`
 - Unlocks: `production/epics/events-and-wiring/story-003-deferrer-overflow-drops-and-reports.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `drain()` added: loop by index over the growing queue, `_draining` flag, `is_valid()` check before each call. The freed target in the test is an `Object` subclass freed by hand. The skip fault names only the method (the target is gone).

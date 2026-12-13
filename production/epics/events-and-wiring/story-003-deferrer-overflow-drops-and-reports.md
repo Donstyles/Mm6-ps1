@@ -1,7 +1,7 @@
 # Story 003: A drain past the cap drops the rest, logs one fault and emits overflowed
 
 > **Epic**: Events, the Deferrer and the wiring
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform `core/frame`)
 > **Type**: Logic
 > **Estimate**: S
@@ -35,7 +35,7 @@ The cap is a bug detector, not a bound: what bounds a drain is that the defer gr
 
 *From ADR-0006 Validation 1 (Decision 8 rule 5):*
 
-- [ ] **GIVEN** a `Deferrer(3, logger)` and a recording listener on `overflowed`, **WHEN** five calls are queued and `drain()` runs, **THEN** exactly three run, one fault is logged, `overflowed` is emitted once with the method name of the last call run and `dropped` 2, `pending()` is 0, and a following drain of two new calls runs both with no fault; `deferrer.gd` holds no build check (`OS.is_debug_build`, `OS.has_feature`), so the path is the same in every build.
+- [x] **GIVEN** a `Deferrer(3, logger)` and a recording listener on `overflowed`, **WHEN** five calls are queued and `drain()` runs, **THEN** exactly three run, one fault is logged, `overflowed` is emitted once with the method name of the last call run and `dropped` 2, `pending()` is 0, and a following drain of two new calls runs both with no fault; `deferrer.gd` holds no build check (`OS.is_debug_build`, `OS.has_feature`), so the path is the same in every build.
 
 ---
 
@@ -74,7 +74,7 @@ The cap is a bug detector, not a bound: what bounds a drain is that the defer gr
 **Story Type**: Logic
 **Required evidence**: `tests/unit/deferrer/deferrer_overflow_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -82,3 +82,9 @@ The cap is a bug detector, not a bound: what bounds a drain is that the defer gr
 
 - Depends on: `production/epics/events-and-wiring/story-002-deferrer-drains-in-order.md`
 - Unlocks: `production/epics/events-and-wiring/story-004-deferrer-phase-checks.md`, `production/epics/events-and-wiring/story-012-overflow-ends-play-through-the-wire.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- Cap check in the drain loop: when `i >= deferred_calls_max` with calls left, the rest is dropped, one fault logged and `overflowed(last_method, dropped)` emitted after the queue is cleared and `_draining` unset. A skipped (freed) call counts toward the cap and sets `last_method`. A test lambda that captured the deferrer made a reference cycle (leak report); the test disconnects it.

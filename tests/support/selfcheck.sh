@@ -66,6 +66,17 @@ run_case "objects leaked at exit are caught" 3 "--suite=$fixtures/leak_fixture.g
 expect_line "the engine names the leak" "ObjectDB instances were leaked" 1
 expect_line "the scan names the fault" "TEST RUN FAILED: the engine reported a broken signal call" 1
 
+run_case "a refused write to a read-only array or a sealed record is caught" 3 "--suite=$fixtures/refused_writes_fixture.gd"
+expect_line "the read-only array refuses the write" "ERROR: Array is in read-only state" 1
+expect_line "the sealed record refuses the write" "ERROR: SealedRecordFixture is read-only: tell" 1
+expect_line "the seal cannot be reopened" "ERROR: SealedRecordFixture: a sealed record cannot be reopened" 1
+expect_line "every test itself still passed" "^PASS .*refused_writes_fixture" 3
+expect_line "the scan names the fault" "TEST RUN FAILED: the engine wrote an error" 1
+
+run_case "reading an unset nullable value is caught" 3 "--suite=$fixtures/unset_nullable_fixture.gd"
+expect_line "the record writes the error" "ERROR: KnobsDef: reach_max read while unset" 1
+expect_line "the test itself still passed" "^PASS .*unset_nullable_fixture" 1
+
 run_case "a file that is not a test case is broken" 1 "--suite=$fixtures/not_a_test_case_fixture.gd"
 expect_line "the runner reports it as broken" "^BROKEN .*does not extend tests/support/test_case.gd" 1
 

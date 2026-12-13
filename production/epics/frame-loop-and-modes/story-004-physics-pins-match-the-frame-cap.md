@@ -1,7 +1,7 @@
 # Story 004: project.godot pins the physics settings, and their cap equals MAX_FRAME_TIME
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform `core/frame`)
 > **Type**: Logic
 > **Estimate**: S
@@ -35,7 +35,7 @@
 
 *From ADR-0004 Validation 18 and Guideline 3:*
 
-- [ ] **GIVEN** the repository's `project.godot`, **WHEN** the unit test parses it as a `ConfigFile`, **THEN** `physics/common/physics_ticks_per_second` is 60, `physics/common/max_physics_steps_per_frame` is 60, `physics/common/physics_jitter_fix` is 0.0, each with a comment line citing ADR-0004 above it, and `max_physics_steps_per_frame / physics_ticks_per_second` equals `MAX_FRAME_TIME` (1.0); and the same test run against a fixture copy with 8 steps per frame fails.
+- [x] **GIVEN** the repository's `project.godot`, **WHEN** the unit test parses it as a `ConfigFile`, **THEN** `physics/common/physics_ticks_per_second` is 60, `physics/common/max_physics_steps_per_frame` is 60, `physics/common/physics_jitter_fix` is 0.0, each with a comment line citing ADR-0004 above it, and `max_physics_steps_per_frame / physics_ticks_per_second` equals `MAX_FRAME_TIME` (1.0); and the same test run against a fixture copy with 8 steps per frame fails.
 
 ---
 
@@ -74,7 +74,7 @@
 **Story Type**: Logic
 **Required evidence**: `tests/unit/frame/frame_physics_pins_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -82,3 +82,9 @@
 
 - Depends on: None
 - Unlocks: `production/epics/frame-loop-and-modes/story-008-game-flow-writes-the-world-step.md` (the shared constant)
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- Pins added to `project.godot` `[physics]` with `;` comment lines citing ADR-0004. The test holds 1.0 as `EXPECTED_MAX_FRAME_TIME` until `GameFlow.MAX_FRAME_TIME` exists (game-flow story 007/008 switches it). If the editor drops the `;` comments, the citation moves to `tests/README.md` and the test's `_cited` changes. Fixture: `tests/fixtures/frame/project_eight_steps.godot`.

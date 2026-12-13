@@ -1,7 +1,7 @@
 # Story 010: A nullable field keeps its type and carries a sealed set flag
 
 > **Epic**: Data catalogue and text
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform `core/data`)
 > **Type**: Logic
 > **Estimate**: S
@@ -34,7 +34,7 @@ Some values may be absent on purpose (an option's `lo` and `hi`, `room_light_rea
 
 *From ADR-0007 Validation 10 f:*
 
-- [ ] **GIVEN** a test knobs file with a `nullable()` number field, **WHEN** it is loaded once with the value `null` (or absent) and once with `2.5`, **THEN** the first record has `<key>_set` false and the second `<key>_set` true and the value 2.5, both sealed; and reading the unset value writes an engine error (an expected-failure case in `tests/support/selfcheck.sh`, since `run.sh` exits 3 on it).
+- [x] **GIVEN** a test knobs file with a `nullable()` number field, **WHEN** it is loaded once with the value `null` (or absent) and once with `2.5`, **THEN** the first record has `<key>_set` false and the second `<key>_set` true and the value 2.5, both sealed; and reading the unset value writes an engine error (an expected-failure case in `tests/support/selfcheck.sh`, since `run.sh` exits 3 on it).
 
 ---
 
@@ -71,7 +71,7 @@ Some values may be absent on purpose (an option's `lo` and `hi`, `room_light_rea
 **Story Type**: Logic
 **Required evidence**: `tests/unit/data/data_nullable_test.gd` and the selfcheck case, passing.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -79,3 +79,9 @@ Some values may be absent on purpose (an option's `lo` and `hi`, `room_light_rea
 
 - Depends on: `production/epics/data-and-text/story-006-records-are-typed-and-sealed.md`, `production/epics/data-and-text/story-008-bad-values-get-their-outcome.md`
 - Unlocks: `production/epics/settings-and-options/story-001-option-rows-are-checked.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- The `_set` flag for an absent or `null` nullable field is stored with a zero value (`NAN` for a number); the record's getter writes the engine error. The expected-failure case is `tests/support/fixtures/unset_nullable_fixture.gd` in selfcheck.

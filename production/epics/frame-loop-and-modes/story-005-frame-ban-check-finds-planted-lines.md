@@ -1,7 +1,7 @@
 # Story 005: The frame ban check finds a second _process, machine time and engine-timed objects
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform `core/frame`)
 > **Type**: Integration
 > **Estimate**: S
@@ -36,7 +36,7 @@
 
 *From ADR-0004 Guidelines 1 and 4 and ADR-0013 Decision 7, in the form of Boot story 007's check:*
 
-- [ ] **GIVEN** `tools/ci/spine_check.sh` with the frame rules added, **WHEN** it runs on a new planted fixture tree holding one line of each banned form (a second `func _process`, a `func _physics_process`, each machine-time call, `paused =`, `time_scale`, `create_tween`, `AnimatedSprite3D`, `AnimatedTexture`, `call_deferred` outside the two exempt folders, `CONNECT_DEFERRED`, avoidance on, doppler, `TIME` in a `.gdshader`, `input_name = "time"` in a `.tres`, `Time.get_ticks_usec` outside `frame_timer.gd`), on the clean fixture and on the real `src/`, **THEN** each planted line is printed under its own label and the run exits 1, while the clean fixture and the real tree exit 0.
+- [x] **GIVEN** `tools/ci/spine_check.sh` with the frame rules added, **WHEN** it runs on a new planted fixture tree holding one line of each banned form (a second `func _process`, a `func _physics_process`, each machine-time call, `paused =`, `time_scale`, `create_tween`, `AnimatedSprite3D`, `AnimatedTexture`, `call_deferred` outside the two exempt folders, `CONNECT_DEFERRED`, avoidance on, doppler, `TIME` in a `.gdshader`, `input_name = "time"` in a `.tres`, `Time.get_ticks_usec` outside `frame_timer.gd`), on the clean fixture and on the real `src/`, **THEN** each planted line is printed under its own label and the run exits 1, while the clean fixture and the real tree exit 0.
 
 ---
 
@@ -78,7 +78,7 @@
 **Story Type**: Integration
 **Required evidence**: `tests/integration/spine/spine_check_test.gd` (the frame cases), must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -86,3 +86,9 @@
 
 - Depends on: `production/epics/boot-and-composition-root/story-007-ban-check-finds-planted-lines.md` (done), `production/epics/frame-loop-and-modes/story-001-frame-loop-runs-every-phase-in-order.md`
 - Unlocks: `production/epics/events-and-wiring/story-011-event-ban-check-finds-planted-lines.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- Rules added to `tools/ci/spine_check.sh` (no new CI step: the spine step runs it). Labels: `_process outside FrameLoop`, `_physics_process`, `Time.get_ticks outside FrameTimer` (also `Engine.get_physics_frames`), `machine time`, `pause or time scale`, `tween or animated sprite`, `engine deferral`, `CONNECT_DEFERRED`, `avoidance or doppler`, `shader or resource time`. Exempt folders `src/core/frame/` and `src/app/` for all but `_process`, `_physics_process`, the ticks rule and `CONNECT_DEFERRED`. The planted fixture is `tests/fixtures/spine/frame_planted/` (markers F01 to F25).

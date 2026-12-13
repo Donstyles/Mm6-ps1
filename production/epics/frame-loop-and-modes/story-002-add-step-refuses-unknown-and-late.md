@@ -1,7 +1,7 @@
 # Story 002: add_step refuses an unknown phase and a late add, and run_frames refuses a call inside a frame
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform `core/frame`)
 > **Type**: Logic
 > **Estimate**: S
@@ -35,7 +35,7 @@ Steps are registered once, at Boot stage 12, in the registration table's order; 
 
 *From ADR-0004 Validation 12 (the FrameLoop cases) and Decision 10:*
 
-- [ ] **GIVEN** a `FrameLoop` set up with `driven_by_engine` false and one recording step in `w1_heroes`, **WHEN** `add_step(&"w1_hero", step)` is called before frame 1, then `run_frames(1, 1.0/60.0)` runs with a `w1_heroes` step that calls `run_frames(1, 1.0/60.0)`, then `add_step(&"w1_heroes", step)` is called after that frame, **THEN** exactly three faults are logged, the misspelt and the late step never run, the inner `run_frames` ran no frame (`frame_index()` is 1), and the first recording step ran once.
+- [x] **GIVEN** a `FrameLoop` set up with `driven_by_engine` false and one recording step in `w1_heroes`, **WHEN** `add_step(&"w1_hero", step)` is called before frame 1, then `run_frames(1, 1.0/60.0)` runs with a `w1_heroes` step that calls `run_frames(1, 1.0/60.0)`, then `add_step(&"w1_heroes", step)` is called after that frame, **THEN** exactly three faults are logged, the misspelt and the late step never run, the inner `run_frames` ran no frame (`frame_index()` is 1), and the first recording step ran once.
 
 ---
 
@@ -73,7 +73,7 @@ Steps are registered once, at Boot stage 12, in the registration table's order; 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/frame/frame_add_step_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -81,3 +81,9 @@ Steps are registered once, at Boot stage 12, in the registration table's order; 
 
 - Depends on: `production/epics/frame-loop-and-modes/story-001-frame-loop-runs-every-phase-in-order.md`
 - Unlocks: `production/epics/boot-and-composition-root/story-011-boot-ends-on-title.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `add_step` refuses an unknown phase and any call after the first frame began; `run_frames` during a frame is one fault. The faults name the phase and the step's method. `_started` is set at the first frame, `_in_frame` from F0 to the end of F7.

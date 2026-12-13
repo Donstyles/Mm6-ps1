@@ -1,7 +1,7 @@
 # Story 002: JsonScan finds each repeated key and trailing comma with its line
 
 > **Epic**: Data catalogue and text
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform `core/data`)
 > **Type**: Logic
 > **Estimate**: S
@@ -35,7 +35,7 @@ The engine's parser lets a repeated key through (the last wins) and accepts a tr
 
 *From ADR-0007 Decision 3 and Key Interfaces (`JsonScan`):*
 
-- [ ] **GIVEN** JSON texts with a key repeated in one object (at the top level and nested), a trailing comma before `}` and before `]`, the same key in two different objects, and a key-like word inside a string value, **WHEN** `JsonScan.problems(text)` runs, **THEN** it returns one `{"line", "what": &"repeated_key", "key"}` per repeat and one `&"trailing_comma"` per trailing comma, each with its line counted from 1, and nothing for the same key in two objects or for text inside strings (escaped quotes included).
+- [x] **GIVEN** JSON texts with a key repeated in one object (at the top level and nested), a trailing comma before `}` and before `]`, the same key in two different objects, and a key-like word inside a string value, **WHEN** `JsonScan.problems(text)` runs, **THEN** it returns one `{"line", "what": &"repeated_key", "key"}` per repeat and one `&"trailing_comma"` per trailing comma, each with its line counted from 1, and nothing for the same key in two objects or for text inside strings (escaped quotes included).
 
 ---
 
@@ -73,7 +73,7 @@ The engine's parser lets a repeated key through (the last wins) and accepts a tr
 **Story Type**: Logic
 **Required evidence**: `tests/unit/data/data_json_scan_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -81,3 +81,9 @@ The engine's parser lets a repeated key through (the last wins) and accepts a tr
 
 - Depends on: None
 - Unlocks: `production/epics/data-and-text/story-003-load-all-file-outcomes.md`, `production/epics/settings-and-options/story-003-options-file-shape-and-version.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `JsonScan.problems` reports a trailing comma with the comma's own line, a repeat with the line of the repeated use; a key is only a key when it is the first string after `{` or `,` in an object.

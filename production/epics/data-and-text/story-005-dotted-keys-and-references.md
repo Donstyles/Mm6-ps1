@@ -1,7 +1,7 @@
 # Story 005: Dotted keys follow the dotted-name rule, and a reference to a refused key is refused in its turn
 
 > **Epic**: Data catalogue and text
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform `core/data`)
 > **Type**: Logic
 > **Estimate**: S
@@ -34,7 +34,7 @@ Option ids (`sound.master_volume`) and Sound's names (`creature.rat.windup`) are
 
 *From ADR-0007 Validation 7 (dotted keys and references):*
 
-- [ ] **GIVEN** a table keyed by `dotted_key` and a second table with a `ref` to it, **WHEN** `load_all` runs, **THEN** `a.b_c.d1` is accepted and `A.b`, `a..b`, `.a`, `a.`, `a.1b` and `a.b` followed by a newline are each refused (one entry each), and a row of the second table whose `ref` names a refused key is refused in its turn, with references resolved until nothing more changes.
+- [x] **GIVEN** a table keyed by `dotted_key` and a second table with a `ref` to it, **WHEN** `load_all` runs, **THEN** `a.b_c.d1` is accepted and `A.b`, `a..b`, `.a`, `a.`, `a.1b` and `a.b` followed by a newline are each refused (one entry each), and a row of the second table whose `ref` names a refused key is refused in its turn, with references resolved until nothing more changes.
 
 ---
 
@@ -70,7 +70,7 @@ Option ids (`sound.master_volume`) and Sound's names (`creature.rat.windup`) are
 **Story Type**: Logic
 **Required evidence**: `tests/unit/data/data_dotted_keys_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -78,3 +78,9 @@ Option ids (`sound.master_volume`) and Sound's names (`creature.rat.windup`) are
 
 - Depends on: `production/epics/data-and-text/story-004-field-kinds-take-good-and-refuse-bad.md`
 - Unlocks: `production/epics/data-and-text/story-007-tables-keys-limits-and-extra-rows.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- Reference targets are the first key field of the named table; references are looked for in top-level fields, `object`, `list_of` and `rows_of` elements. Each pass removes every row with a missing target; passes repeat until none is removed.

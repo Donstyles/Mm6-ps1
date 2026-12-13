@@ -1,7 +1,7 @@
 # Story 013: Text.line gives the player's language, then English, then [key], and logs each miss once
 
 > **Epic**: Data catalogue and text
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform `core/text`)
 > **Type**: Logic
 > **Estimate**: M
@@ -35,7 +35,7 @@ Every word the player sees comes from a keyed table (Interface rule 34), through
 
 *From ADR-0007 Validation 12 (TR-ui-011's fallback and log):*
 
-- [ ] **GIVEN** `Text` over a `MemoryDataSource` with an English `ui` table and a test language table missing one key, **WHEN** `load_language(&"xx", report)` runs and `line` is called, **THEN** a key in `xx` gives the `xx` words, a key only in English gives the English words, a key in neither gives `[key]`, two calls for the same missing key log exactly one `warn` (tag `text`), a `{name}` value is filled from `args`, a missing placeholder stays as written and logs once, a bad key or an entry with no `words`/`forms` is left out with a report entry, and a missing text file is a `WARNING` that never sets `stops_boot()`.
+- [x] **GIVEN** `Text` over a `MemoryDataSource` with an English `ui` table and a test language table missing one key, **WHEN** `load_language(&"xx", report)` runs and `line` is called, **THEN** a key in `xx` gives the `xx` words, a key only in English gives the English words, a key in neither gives `[key]`, two calls for the same missing key log exactly one `warn` (tag `text`), a `{name}` value is filled from `args`, a missing placeholder stays as written and logs once, a bad key or an entry with no `words`/`forms` is left out with a report entry, and a missing text file is a `WARNING` that never sets `stops_boot()`.
 
 ---
 
@@ -76,7 +76,7 @@ Every word the player sees comes from a keyed table (Interface rule 34), through
 **Story Type**: Logic
 **Required evidence**: `tests/unit/text/text_line_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -84,3 +84,11 @@ Every word the player sees comes from a keyed table (Interface rule 34), through
 
 - Depends on: `production/epics/data-and-text/story-003-load-all-file-outcomes.md` (`DataSource`, `ValidationReport`, `MemoryDataSource`)
 - Unlocks: `production/epics/data-and-text/story-014-counts-numbers-and-a-language-change.md`, `production/epics/boot-and-composition-root/story-010-boot-stages-2-to-6-in-order.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- Beyond the story: `count_line` and `number` and the refill/`language_changed` code are NOT yet written (story 014). `load_language` already refills in place and emits `language_changed` on each call.
+- Text files are found by listing `assets/text/<lang>/`; an empty language folder is one WARNING. A key shown from English only (missing in the player's language) logs one `warn` too; a missing `{name}` logs once per key and name. A repeated key, a bad key, an entry with neither `words` nor `forms` (with `other`) is `REFUSED` and left out. A text file whose language, group or version does not match is a WARNING and skipped.
+- `{name}` values are written with `str()`.

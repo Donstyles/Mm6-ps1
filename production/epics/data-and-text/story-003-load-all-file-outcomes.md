@@ -1,7 +1,7 @@
 # Story 003: load_all gives one STOP or WARNING per file-level problem, in the report's form
 
 > **Epic**: Data catalogue and text
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform `core/data`)
 > **Type**: Logic
 > **Estimate**: M
@@ -38,7 +38,7 @@ This story stands up the loader's skeleton: `DataSource` and its two forms (`Res
 
 *From ADR-0007 Validation 8:*
 
-- [ ] **GIVEN** a `MemoryDataSource` and test schemas, **WHEN** `load_all` runs, **THEN** a missing required file, an unread `schema` version, a repeated key and unparseable text each give exactly one `STOP` entry (the last two naming the line), a missing optional file, a file no schema claims, an unknown key (naming the nearest known key) and a trailing comma each give exactly one `WARNING`, `stops_boot()` is true exactly when a `STOP` is present, and every line of `as_lines()` reads `<file>: <key path>: expected <x>, found <y>; <consequence>`.
+- [x] **GIVEN** a `MemoryDataSource` and test schemas, **WHEN** `load_all` runs, **THEN** a missing required file, an unread `schema` version, a repeated key and unparseable text each give exactly one `STOP` entry (the last two naming the line), a missing optional file, a file no schema claims, an unknown key (naming the nearest known key) and a trailing comma each give exactly one `WARNING`, `stops_boot()` is true exactly when a `STOP` is present, and every line of `as_lines()` reads `<file>: <key path>: expected <x>, found <y>; <consequence>`.
 
 ---
 
@@ -81,7 +81,7 @@ This story stands up the loader's skeleton: `DataSource` and its two forms (`Res
 **Story Type**: Logic
 **Required evidence**: `tests/unit/data/data_file_outcomes_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -89,3 +89,13 @@ This story stands up the loader's skeleton: `DataSource` and its two forms (`Res
 
 - Depends on: `production/epics/data-and-text/story-001-engine-json-facts-hold.md`, `production/epics/data-and-text/story-002-json-scan-finds-repeats-and-commas.md`; `production/epics/boot-and-composition-root/story-001-log-records-levels-and-counts-faults.md` (Log, built)
 - Unlocks: `production/epics/data-and-text/story-004-field-kinds-take-good-and-refuse-bad.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- Beyond the story's file list: `check_sink.gd`, `data_view.gd`, `tests/support/factories/data_harness.gd` (runs `load_all` over a `MemoryDataSource`), and `FieldSpec` and `RowSpec` in full, since the catalog is one piece. Stories 004 to 010 add tests, not new files, to it.
+- Entry shape: key path is `line N` for parse and repeat problems, `(file)` for missing or unclaimed files; an optional file that is malformed gives `REFUSED` (not `STOP`) and is read as absent (Decision 5 case a). A file claimed twice, or an extra file naming no table, is a `STOP`.
+- `ReportEntry` has `as_line()`; `as_lines()` uses it. Every entry is also logged with `Log.warn`, tag `data`.
+- `check_text` is only the file-level half (parse, repeat, version, shape): field conversion for the player's files is left to the Settings epic that first needs it.
+- `DataFixtures.minimal_files(slug)` is a table of constants; `core` is its first entry.

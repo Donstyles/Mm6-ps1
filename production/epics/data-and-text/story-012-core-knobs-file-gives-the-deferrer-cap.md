@@ -1,7 +1,7 @@
 # Story 012: The core knobs file loads and gives the Deferrer its cap
 
 > **Epic**: Data catalogue and text
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform `core/data`)
 > **Type**: Logic
 > **Estimate**: S
@@ -36,7 +36,7 @@ ADR-0007's Migration Plan makes `core_knobs.json` the first shipped data file. I
 
 *From ADR-0007 Migration Plan and Decision 7; ADR-0006 Decision 8:*
 
-- [ ] **GIVEN** `CoreSchema` (slug `core`) declaring the required knobs file `core_knobs` with `deferred_calls_max` a `whole` from 1 to 100000, **WHEN** `load_all` runs on a `MemoryDataSource` holding `DataFixtures.minimal_files(&"core")`, **THEN** `knobs(&"core_knobs") as CoreKnobs` is a sealed record with `deferred_calls_max` 1000 and no report entry; with the file missing `stops_boot()` is true; with the value `0` the file is refused (no `on_bad`, so `REFUSE_FILE`); and `CoreKnobsFactory.defaults()` returns the same values for other modules' tests.
+- [x] **GIVEN** `CoreSchema` (slug `core`) declaring the required knobs file `core_knobs` with `deferred_calls_max` a `whole` from 1 to 100000, **WHEN** `load_all` runs on a `MemoryDataSource` holding `DataFixtures.minimal_files(&"core")`, **THEN** `knobs(&"core_knobs") as CoreKnobs` is a sealed record with `deferred_calls_max` 1000 and no report entry; with the file missing `stops_boot()` is true; with the value `0` the file is refused (no `on_bad`, so `REFUSE_FILE`); and `CoreKnobsFactory.defaults()` returns the same values for other modules' tests.
 
 ---
 
@@ -76,7 +76,7 @@ ADR-0007's Migration Plan makes `core_knobs.json` the first shipped data file. I
 **Story Type**: Logic
 **Required evidence**: `tests/unit/data/data_core_knobs_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -84,3 +84,9 @@ ADR-0007's Migration Plan makes `core_knobs.json` the first shipped data file. I
 
 - Depends on: `production/epics/data-and-text/story-006-records-are-typed-and-sealed.md`, `production/epics/data-and-text/story-008-bad-values-get-their-outcome.md`
 - Unlocks: `production/epics/boot-and-composition-root/story-010-boot-stages-2-to-6-in-order.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- Range 1 to 100000 and `REFUSE_FILE` as proposed. `CoreKnobsFactory.defaults()` holds the literal 1000 (test support), the shipped file the same.

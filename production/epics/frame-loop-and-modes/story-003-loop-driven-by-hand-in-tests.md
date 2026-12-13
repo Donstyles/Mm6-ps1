@@ -1,7 +1,7 @@
 # Story 003: A FrameLoop not driven by the engine runs only the frames a test asks for
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform `core/frame`)
 > **Type**: Integration
 > **Estimate**: S
@@ -35,7 +35,7 @@ Every Game flow test in this epic drives the loop frame by frame with fixed fram
 
 *From ADR-0004 Validation 11:*
 
-- [ ] **GIVEN** a `FrameLoop` given `setup(..., driven_by_engine = false)` before `add_child` under the test's scene root, with a recording step in `f2_input`, **WHEN** the test waits `await frames(5)` and then calls `run_frames(3, 1.0 / 60.0)`, **THEN** the step ran 0 times during the five engine frames and exactly 3 times after, `frame_index()` is 3, and `process_mode` is `PROCESS_MODE_ALWAYS`.
+- [x] **GIVEN** a `FrameLoop` given `setup(..., driven_by_engine = false)` before `add_child` under the test's scene root, with a recording step in `f2_input`, **WHEN** the test waits `await frames(5)` and then calls `run_frames(3, 1.0 / 60.0)`, **THEN** the step ran 0 times during the five engine frames and exactly 3 times after, `frame_index()` is 3, and `process_mode` is `PROCESS_MODE_ALWAYS`.
 
 ---
 
@@ -72,7 +72,7 @@ Every Game flow test in this epic drives the loop frame by frame with fixed fram
 **Story Type**: Integration
 **Required evidence**: `tests/integration/frame/frame_driven_by_hand_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -80,3 +80,9 @@ Every Game flow test in this epic drives the loop frame by frame with fixed fram
 
 - Depends on: `production/epics/frame-loop-and-modes/story-001-frame-loop-runs-every-phase-in-order.md`
 - Unlocks: every Game flow story from `production/epics/frame-loop-and-modes/story-007-game-flow-applies-requests-next-frame.md` on
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `setup` stores `driven_by_engine`; `_ready` sets `process_mode = ALWAYS` and `set_process`; `_process` returns when not engine-driven or not set up. Watched the hand-driven test fail with the `_ready` line and the guard removed. A node added without `setup` simply never processes (no logger to fault to).

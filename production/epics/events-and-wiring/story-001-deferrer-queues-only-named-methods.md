@@ -1,7 +1,7 @@
 # Story 001: The Deferrer queues only named methods and refuses lambdas
 
 > **Epic**: Events, the Deferrer and the wiring
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform `core/frame`)
 > **Type**: Logic
 > **Estimate**: S
@@ -36,7 +36,7 @@ The `Deferrer` is how an answer to an announcement waits for the end of its phas
 
 *From ADR-0006 Validation 1 (Decision 8 rule 2):*
 
-- [ ] **GIVEN** a `Deferrer(1000, logger)` over a `RecordingLogSink`, **WHEN** `defer` is called with a named method, a named method with `bind(3)`, a lambda, a bound lambda, `Callable()` and a Callable with an empty method name, **THEN** `pending()` is 2, nothing has run, exactly four faults are logged (each naming the target and the method), and no call is queued for the four refused.
+- [x] **GIVEN** a `Deferrer(1000, logger)` over a `RecordingLogSink`, **WHEN** `defer` is called with a named method, a named method with `bind(3)`, a lambda, a bound lambda, `Callable()` and a Callable with an empty method name, **THEN** `pending()` is 2, nothing has run, exactly four faults are logged (each naming the target and the method), and no call is queued for the four refused.
 
 ---
 
@@ -78,7 +78,7 @@ The `Deferrer` is how an answer to an announcement waits for the end of its phas
 **Story Type**: Logic
 **Required evidence**: `tests/unit/deferrer/deferrer_defer_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -86,3 +86,9 @@ The `Deferrer` is how an answer to an announcement waits for the end of its phas
 
 - Depends on: `production/epics/boot-and-composition-root/story-001-log-records-levels-and-counts-faults.md` (done)
 - Unlocks: `production/epics/events-and-wiring/story-002-deferrer-drains-in-order.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `src/core/frame/deferrer.gd` created with `_init`, `defer`, `pending`, and the `overflowed` signal. The engine refuses to build a Callable with an empty method name (`Callable(obj, &"")` prints an error and returns a null Callable), so the criterion's sixth Callable cannot exist: the test refuses three (lambda, bound lambda, `Callable()`), not four; `defer` still tests for an empty name. A lambda's `get_object()` is the script holding it, so a fault names that script's path.

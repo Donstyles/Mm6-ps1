@@ -1,7 +1,7 @@
 # Story 008: A bad value gets its declared outcome, and the loader never guesses cases a to c
 
 > **Epic**: Data catalogue and text
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform `core/data`)
 > **Type**: Logic
 > **Estimate**: M
@@ -34,7 +34,7 @@ Each field says what a bad value does: refuse the row, hold the number to its ra
 
 *From ADR-0007 Validation 10 a to c:*
 
-- [ ] **GIVEN** test schemas with `CLAMP`, `REPORT` and default fields, **WHEN** `load_all` runs, **THEN** (a) an optional table that is not JSON loads empty with one `REFUSED` and `stops_boot()` false; (b) a fraction in a required `whole` knob under `CLAMP` refuses that knobs file and a word in a `CLAMP` number of a table refuses only that row, neither clamped; (c) `WHOLE_LIMIT` as `hi` refuses 2^53; a right-kind number out of range under `CLAMP` is held to the nearer limit with one `CLAMPED`; and a `REPORT` value is kept with one `REPORTED` entry when `ship_build` is false and no entry when it is true.
+- [x] **GIVEN** test schemas with `CLAMP`, `REPORT` and default fields, **WHEN** `load_all` runs, **THEN** (a) an optional table that is not JSON loads empty with one `REFUSED` and `stops_boot()` false; (b) a fraction in a required `whole` knob under `CLAMP` refuses that knobs file and a word in a `CLAMP` number of a table refuses only that row, neither clamped; (c) `WHOLE_LIMIT` as `hi` refuses 2^53; a right-kind number out of range under `CLAMP` is held to the nearer limit with one `CLAMPED`; and a `REPORT` value is kept with one `REPORTED` entry when `ship_build` is false and no entry when it is true.
 
 ---
 
@@ -71,7 +71,7 @@ Each field says what a bad value does: refuse the row, hold the number to its ra
 **Story Type**: Logic
 **Required evidence**: `tests/unit/data/data_bad_values_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -79,3 +79,10 @@ Each field says what a bad value does: refuse the row, hold the number to its ra
 
 - Depends on: `production/epics/data-and-text/story-004-field-kinds-take-good-and-refuse-bad.md`
 - Unlocks: `production/epics/data-and-text/story-009-knob-limits-from-other-knobs.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- A `REPORT` value out of range is kept as is; for a `whole` it is held to plus or minus `WHOLE_LIMIT` before `int()` so an enormous value cannot wrap. A `CLAMP` or `REPORT` on a wrong-kind value does nothing special: the default outcome applies (case b).
+- In a knobs file a wrong value with a declared default keeps the default and gives one `REFUSED` entry; with none, `STOP` if required, else `REFUSED` and the file is read as its defaults.

@@ -18,6 +18,15 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 
 gdscript/warnings/untyped_declaration=2
 
+[physics]
+
+; ADR-0004 Decision 6: 60 ticks a second, so one tick is one frame at 60 Hz.
+common/physics_ticks_per_second=60
+; ADR-0004 Decision 6: with 60 ticks, 60 steps cap a frame's delta at 1.0 s, Game flow's max_play_step.
+common/max_physics_steps_per_frame=60
+; ADR-0004 Decision 6: no jitter fix; the loop reads only the engine's delta.
+common/physics_jitter_fix=0.0
+
 [rendering]
 
 renderer/rendering_method="forward_plus"

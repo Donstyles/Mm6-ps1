@@ -40,4 +40,11 @@ if grep -E -q "Error calling from signal|Stack underflow|Stack overflow|ObjectDB
   echo "TEST RUN FAILED: the engine reported a broken signal call, a call-stack fault or leaked objects (see the lines above)"
   exit 3
 fi
+# An engine error that a script wrote on purpose or by misuse (`push_error`, a write to a
+# read-only Array, a sealed record's refused write, ADR-0007 Decision 7) prints a line starting
+# "ERROR:" and leaves every test passing. A suite that expects one is a selfcheck fixture.
+if grep -E -q "^ERROR:" "$log"; then
+  echo "TEST RUN FAILED: the engine wrote an error (see the ERROR lines above)"
+  exit 3
+fi
 exit "$status"

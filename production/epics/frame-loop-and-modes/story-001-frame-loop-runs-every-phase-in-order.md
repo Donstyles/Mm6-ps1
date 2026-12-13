@@ -1,7 +1,7 @@
 # Story 001: FrameLoop runs every phase every frame in order, with the Deferrer's drains
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform `core/frame`)
 > **Type**: Integration
 > **Estimate**: M
@@ -39,7 +39,7 @@ The clocks already exist: `ClockView` and `ClockWriter` (`src/core/clock/`, Boot
 
 *From ADR-0004 Validation 10:*
 
-- [ ] **GIVEN** a `FrameLoop` set up with a real `Deferrer`, a `ManualClockSource`, the `ClockView` and `driven_by_engine` false, with two recording steps in `f0_modes` and one in every other phase, where one step in each of `f0_modes`, `f2_input` and `f5_end_frame` defers a recording answer, **WHEN** `run_frames(2, 1.0 / 60.0)` runs, **THEN** each frame's record is, in order: `enter_phase(f0_modes)`, step, drain, step, drain, `advance(1/60)`, then for each of `f2_input` to `f5_end_frame` `enter_phase`, its step, its drain (each deferred answer in the drain of its own phase), then `enter_phase(f6_present)`, step, `enter_phase(f7_between)`, step, with no drain after `f6_present` or `f7_between`; and `frame_index()` is 2.
+- [x] **GIVEN** a `FrameLoop` set up with a real `Deferrer`, a `ManualClockSource`, the `ClockView` and `driven_by_engine` false, with two recording steps in `f0_modes` and one in every other phase, where one step in each of `f0_modes`, `f2_input` and `f5_end_frame` defers a recording answer, **WHEN** `run_frames(2, 1.0 / 60.0)` runs, **THEN** each frame's record is, in order: `enter_phase(f0_modes)`, step, drain, step, drain, `advance(1/60)`, then for each of `f2_input` to `f5_end_frame` `enter_phase`, its step, its drain (each deferred answer in the drain of its own phase), then `enter_phase(f6_present)`, step, `enter_phase(f7_between)`, step, with no drain after `f6_present` or `f7_between`; and `frame_index()` is 2.
 
 ---
 
@@ -85,7 +85,7 @@ The clocks already exist: `ClockView` and `ClockWriter` (`src/core/clock/`, Boot
 **Story Type**: Integration
 **Required evidence**: `tests/integration/frame/frame_phase_order_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -93,3 +93,9 @@ The clocks already exist: `ClockView` and `ClockWriter` (`src/core/clock/`, Boot
 
 - Depends on: `production/epics/events-and-wiring/story-004-deferrer-phase-checks.md`; `production/epics/boot-and-composition-root/story-009-boot-stage-1-builds-the-core.md` (done: `ClockView`, `ClockWriter`)
 - Unlocks: `production/epics/frame-loop-and-modes/story-002-add-step-refuses-unknown-and-late.md`, `production/epics/frame-loop-and-modes/story-003-loop-driven-by-hand-in-tests.md`, `production/epics/boot-and-composition-root/story-011-boot-ends-on-title.md` (its FrameLoop part)
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- Added `ClockSource` (`@abstract`, in `app_narrow_bases_test.gd`'s witness list via `ManualClockSource`), `ManualClockSource` fake, `FrameLoop`, and a header-only `FrameTimer` (`src/core/frame/frame_timer.gd`) so `setup`'s parameter parses; story 039 fills it in. `timer` is stored, not yet called. `ClockView`, `ClockWriter` and `AppExit` were used unchanged. The test's `SpyDeferrer` and `SpyClockSource` subclass the real classes to record call order. F0 drains after each step; with no F0 step there is no F0 drain. Steps per phase are built once in `setup`.

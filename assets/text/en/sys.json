@@ -1,0 +1,8 @@
+{"schema": 1, "language": "en", "group": "sys", "entries": {
+  "sys.boot.failed.title": {"words": "The game could not start", "note": "Title of the start-up failure screen."},
+  "sys.boot.failed.body": {"words": "Some of the game's data is damaged or missing. The first problem is shown below; the log has the rest.", "note": "Body of the start-up failure screen, above the first problem and the log's path."},
+  "sys.boot.failed.try_again": {"words": "Try again", "note": "Button on the start-up failure screen: read the data again."},
+  "sys.boot.failed.quit": {"words": "Quit", "note": "Button on the start-up failure screen: leave the game."},
+  "sys.number.thousands_mark": {"words": ",", "note": "The mark between groups of three digits in a number."},
+  "sys.number.decimal_mark": {"words": ".", "note": "The mark before the decimals of a number."}
+}}

@@ -1,0 +1,11 @@
+; Fixture: a copy of the pins with 8 steps per frame, which the pins test must refuse.
+config_version=5
+
+[physics]
+
+; ADR-0004 Decision 6: the engine's frame cap is steps / ticks.
+common/physics_ticks_per_second=60
+; ADR-0004 Decision 6: 8 here is the engine default and gives a cap of 0.133 s, not 1.0 s.
+common/max_physics_steps_per_frame=8
+; ADR-0004 Decision 6: no jitter fix.
+common/physics_jitter_fix=0.0

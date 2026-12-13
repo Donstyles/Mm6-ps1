@@ -36,6 +36,13 @@ mapfile -t not_app < <(gd_except app)
 mapfile -t not_settings_home < <(gd_except settings app)
 mapfile -t not_view_homes < <(gd_except render ui/hud app gameplay/movement)
 
+mapfile -t not_frame_or_app < <(gd_except core/frame app)
+mapfile -t not_frame_loop < <(gd_except | grep -v '/src/core/frame/frame_loop\.gd$')
+mapfile -t not_frame_timer < <(gd_except | grep -v '/src/core/frame/frame_timer\.gd$')
+# Shader, shader include, resource and scene text under src/ and assets/ (frame rules).
+mapfile -t shader_files < <(find "$root/src" "$root/assets" \( -name '*.gdshader' -o -name '*.gdshaderinc' \) 2>/dev/null | sort)
+mapfile -t resource_files < <(find "$root/src" "$root/assets" \( -name '*.tres' -o -name '*.tscn' \) 2>/dev/null | sort)
+
 project="$root/project.godot"
 if grep -q '^\[autoload\]' "$project" 2>/dev/null; then
   echo "[autoload] project.godot has an [autoload] section"
@@ -59,5 +66,19 @@ check "chance outside core/chance" '((^|[^_a-zA-Z.])(randf|randi|randf_range|ran
 check "ClockWriter made outside app" 'ClockWriter\.new\(' "${not_app[@]}"
 check "Settings names outside their folders" '(\bOptionsEditor\b|\bSettings\b|DisplayServer\.window_set_)' "${not_settings_home[@]}"
 check "PartyViewSource outside its folders" '\bPartyViewSource\b' "${not_view_homes[@]}"
+
+# Frame rules (ADR-0004 Guidelines 1 and 4; ADR-0013 Decision 7). The one `_process` is FrameLoop's;
+# an exception in src/core/frame/ or src/app/ carries a trailing comment saying why (not parsed).
+check "_process outside FrameLoop" '\bfunc\s+_process\s*\(' "${not_frame_loop[@]}"
+check "_physics_process" '\bfunc\s+_physics_process\s*\(' "${all[@]}"
+check "Time.get_ticks outside FrameTimer" '(Time\.get_ticks_(usec|msec)\(|Engine\.get_physics_frames\()' "${not_frame_timer[@]}"
+check "machine time" '(Time\.get_(unix|datetime|date|time)\w*\(|get_process_delta_time\(|get_physics_process_delta_time\(|Engine\.(get_process_frames|get_frames_drawn)\()' "${not_frame_or_app[@]}"
+check "pause or time scale" '(\bpaused\s*=|time_scale)' "${not_frame_or_app[@]}"
+check "tween or animated sprite" '(create_tween|AnimatedSprite|AnimatedTexture)' "${not_frame_or_app[@]}"
+check "engine deferral" '(call_deferred|set_deferred)' "${not_frame_or_app[@]}"
+check "CONNECT_DEFERRED" 'CONNECT_DEFERRED' "${all[@]}"
+check "avoidance or doppler" '(avoidance_enabled\s*=\s*true|doppler_tracking)' "${not_frame_or_app[@]}"
+check "shader or resource time" '\bTIME\b' "${shader_files[@]}" "${resource_files[@]}"
+check "shader or resource time" 'input_name\s*=\s*"time"' "${resource_files[@]}"
 
 exit "$bad"

@@ -1,7 +1,7 @@
 # Story 001: The engine's JSON facts the loader rests on hold on 4.7.2
 
 > **Epic**: Data catalogue and text
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform `core/data`)
 > **Type**: Logic
 > **Estimate**: S
@@ -36,7 +36,7 @@ Every rule of the loader (the whole-number rule, the error line, `JsonScan`, nev
 
 *From ADR-0007 Validation 1 to 6:*
 
-- [ ] **GIVEN** the pinned engine, **WHEN** `tests/unit/data/data_engine_json_test.gd` runs, **THEN** JSON numbers (array elements too) arrive as `float`; a repeated key keeps the last value, a trailing comma is accepted and a comment refused; an error on line 5 gives `get_error_line()` 4; 2^53 + 1 reads as 2^53 and `int()` of 1e400 gives the most negative 64-bit number; `0.4`, `0.05` and `3.75` from JSON equal the literals and `[1, 2, 4].has(4.0)` is false; and the expected-failure cases in `tests/support/selfcheck.sh` show a write to a read-only `Array`, to a sealed record, and reopening a seal each refused with an engine error.
+- [x] **GIVEN** the pinned engine, **WHEN** `tests/unit/data/data_engine_json_test.gd` runs, **THEN** JSON numbers (array elements too) arrive as `float`; a repeated key keeps the last value, a trailing comma is accepted and a comment refused; an error on line 5 gives `get_error_line()` 4; 2^53 + 1 reads as 2^53 and `int()` of 1e400 gives the most negative 64-bit number; `0.4`, `0.05` and `3.75` from JSON equal the literals and `[1, 2, 4].has(4.0)` is false; and the expected-failure cases in `tests/support/selfcheck.sh` show a write to a read-only `Array`, to a sealed record, and reopening a seal each refused with an engine error.
 
 ---
 
@@ -73,7 +73,7 @@ Every rule of the loader (the whole-number rule, the error line, `JsonScan`, nev
 **Story Type**: Logic
 **Required evidence**: `tests/unit/data/data_engine_json_test.gd` and the selfcheck cases, passing under `bash tests/run.sh` and `bash tests/support/selfcheck.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -81,3 +81,10 @@ Every rule of the loader (the whole-number rule, the error line, `JsonScan`, nev
 
 - Depends on: None
 - Unlocks: `production/epics/data-and-text/story-003-load-all-file-outcomes.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `tests/run.sh` did not exit 3 on a `push_error` or an engine "Array is in read-only state" error (they print an `ERROR:` line and leave tests passing), contrary to what ADR-0007 Validation 6 assumes. `tests/run.sh` now exits 3 on any line starting `ERROR:` ("the engine wrote an error"). Three selfcheck cases cover it, through `tests/support/fixtures/refused_writes_fixture.gd` and `sealed_record_fixture.gd` (the fixture suite is not `*_test.gd`, so a normal run skips it).
+- The engine-facts suite passed on first run (it pins existing behaviour); the new failing step was the selfcheck case.

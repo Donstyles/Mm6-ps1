@@ -1,7 +1,7 @@
 # Story 009: A limit read from another knob is applied after that knob is held, across knobs files
 
 > **Epic**: Data catalogue and text
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform `core/data`)
 > **Type**: Logic
 > **Estimate**: S
@@ -34,7 +34,7 @@ TR-flow-017 asks that `think_interval >= max_world_step` is checked when data is
 
 *From ADR-0007 Validation 10 d and e, with TR-flow-017's pair as the test case:*
 
-- [ ] **GIVEN** test schemas `flow` (knob `max_world_step`, 0.0 to 0.25) and `behaviour` (`think_interval`, 0.1 to 0.5, `lo_from_knob(&"flow_knobs", &"max_world_step")`, `CLAMP`), the behaviour file listed first, **WHEN** `load_all` runs with `max_world_step` 0.2 and `think_interval` 0.15, **THEN** `think_interval` is held to 0.2 with one `CLAMPED` entry; and with `max_world_step` 0.9 (held first to 0.25) `think_interval` 0.2 is held to 0.25, showing the knob was held before it was read; and a same-file pair (`haze_blend_side` 6.0 under `haze_blend` 4.0, `haze_blend` 9.0 held to 8.0) gives the same order.
+- [x] **GIVEN** test schemas `flow` (knob `max_world_step`, 0.0 to 0.25) and `behaviour` (`think_interval`, 0.1 to 0.5, `lo_from_knob(&"flow_knobs", &"max_world_step")`, `CLAMP`), the behaviour file listed first, **WHEN** `load_all` runs with `max_world_step` 0.2 and `think_interval` 0.15, **THEN** `think_interval` is held to 0.2 with one `CLAMPED` entry; and with `max_world_step` 0.9 (held first to 0.25) `think_interval` 0.2 is held to 0.25, showing the knob was held before it was read; and a same-file pair (`haze_blend_side` 6.0 under `haze_blend` 4.0, `haze_blend` 9.0 held to 8.0) gives the same order.
 
 ---
 
@@ -70,7 +70,7 @@ TR-flow-017 asks that `think_interval >= max_world_step` is checked when data is
 **Story Type**: Logic
 **Required evidence**: `tests/unit/data/data_knob_limits_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -78,3 +78,9 @@ TR-flow-017 asks that `think_interval >= max_world_step` is checked when data is
 
 - Depends on: `production/epics/data-and-text/story-008-bad-values-get-their-outcome.md`
 - Unlocks: `production/epics/data-and-text/story-011-every-schema-builds-clean.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- Knob order: a graph over `file|knob` of lo, hi and default knobs, visited depth first in declaration order across all knobs files; a cycle is not looped (the schemas test reports it). The real `think_interval` and `max_world_step` lines belong to their own epics.

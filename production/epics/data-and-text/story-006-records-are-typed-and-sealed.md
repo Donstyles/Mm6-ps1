@@ -1,7 +1,7 @@
 # Story 006: records() gives typed read-only arrays of sealed records, and a sealed record refuses a write
 
 > **Epic**: Data catalogue and text
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform `core/data`)
 > **Type**: Logic
 > **Estimate**: M
@@ -36,7 +36,7 @@ Play code never reads a dictionary: each table's rows become one record class, e
 
 *From ADR-0007 Validation 11 (records) and Decision 7:*
 
-- [ ] **GIVEN** a test table and a test knobs file loaded by `load_all`, **WHEN** `records(table_id)` and `knobs(file_id)` are read, **THEN** `records()` is typed with the record's script and read-only, assigning it to a typed `Array[T]` keeps the same read-only array, each record's script properties (skipping `_` names and the script entry) match its schema's fields in name and type, a list field is a typed read-only `Array`, `knobs()` of an unknown id returns null and logs one fault, and the parsed dictionaries are dropped once the catalog closes.
+- [x] **GIVEN** a test table and a test knobs file loaded by `load_all`, **WHEN** `records(table_id)` and `knobs(file_id)` are read, **THEN** `records()` is typed with the record's script and read-only, assigning it to a typed `Array[T]` keeps the same read-only array, each record's script properties (skipping `_` names and the script entry) match its schema's fields in name and type, a list field is a typed read-only `Array`, `knobs()` of an unknown id returns null and logs one fault, and the parsed dictionaries are dropped once the catalog closes.
 
 ---
 
@@ -75,7 +75,7 @@ Play code never reads a dictionary: each table's rows become one record class, e
 **Story Type**: Logic
 **Required evidence**: `tests/unit/data/data_records_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -83,3 +83,11 @@ Play code never reads a dictionary: each table's rows become one record class, e
 
 - Depends on: `production/epics/data-and-text/story-004-field-kinds-take-good-and-refuse-bad.md`
 - Unlocks: `production/epics/data-and-text/story-012-core-knobs-file-gives-the-deferrer-cap.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- Test records are inner classes of `tests/support/fixtures/data_test_records.gd` (`DataTestRecords.RowDef` and others). The shape helper is `tests/support/data_asserts.gd` (`DataAsserts.record_shape_problems`).
+- The typed array takes its script from the first record (`get_script()`), or from a static `from_row` Callable when the table is empty; a lambda maker gives an untyped read-only array when empty.
+- `DataCatalog.is_closed()` and `holds_parsed_data()` were added so a test can see the parsed dictionaries are dropped.

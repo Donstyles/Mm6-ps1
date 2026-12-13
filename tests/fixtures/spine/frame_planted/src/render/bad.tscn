@@ -1,0 +1,3 @@
+[gd_scene format=3]
+[node name="X" type="Node"]
+metadata/note = "TIME"  ; F21

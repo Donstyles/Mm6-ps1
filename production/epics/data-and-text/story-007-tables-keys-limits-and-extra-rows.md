@@ -1,7 +1,7 @@
 # Story 007: A table refuses a repeated key and rows past its limit, and takes a second owner's rows under its own checks
 
 > **Epic**: Data catalogue and text
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform `core/data`)
 > **Type**: Logic
 > **Estimate**: M
@@ -35,7 +35,7 @@ Tables are keyed, limited, and may take rows from a second owner's file (`extra_
 
 *From ADR-0007 Validation 9a, 7 and 11:*
 
-- [ ] **GIVEN** a `settings_options`-like test table with `key_slug_is_file_slug()`, `max_rows(4)` and two extra rows files, and a second table `keyed_by([&"name", &"bearer"])`, **WHEN** `load_all` runs, **THEN** `hud.aim_mark` in `hud_options.json` passes, `sound.master_volume` in `hud_options.json` is refused with one entry naming `hud_options.json`, the key and `hud`, the extra files' rows follow the owner's in schema order and are reported under their own file, the fifth accepted row is refused by the limit (refused rows not counted), and a key `3` repeated as `3.0` in the two-field table is refused naming both row numbers.
+- [x] **GIVEN** a `settings_options`-like test table with `key_slug_is_file_slug()`, `max_rows(4)` and two extra rows files, and a second table `keyed_by([&"name", &"bearer"])`, **WHEN** `load_all` runs, **THEN** `hud.aim_mark` in `hud_options.json` passes, `sound.master_volume` in `hud_options.json` is refused with one entry naming `hud_options.json`, the key and `hud`, the extra files' rows follow the owner's in schema order and are reported under their own file, the fifth accepted row is refused by the limit (refused rows not counted), and a key `3` repeated as `3.0` in the two-field table is refused naming both row numbers.
 
 ---
 
@@ -71,7 +71,7 @@ Tables are keyed, limited, and may take rows from a second owner's file (`extra_
 **Story Type**: Logic
 **Required evidence**: `tests/unit/data/data_tables_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -79,3 +79,10 @@ Tables are keyed, limited, and may take rows from a second owner's file (`extra_
 
 - Depends on: `production/epics/data-and-text/story-005-dotted-keys-and-references.md`
 - Unlocks: `production/epics/settings-and-options/story-001-option-rows-are-checked.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- Row numbers in key paths are 1-based (`row 3.field`). Both row numbers of a repeat are in the entry (`row 2` in the key path, `row 1 of <file>` in found).
+- A key-slug refusal reports `expected a key beginning "hud."`, `found "sound.master_volume"`, under the extra file's own path.

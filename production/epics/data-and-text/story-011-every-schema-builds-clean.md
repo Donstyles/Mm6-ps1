@@ -1,7 +1,7 @@
 # Story 011: The schemas test builds every Schema and finds no schema fault
 
 > **Epic**: Data catalogue and text
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform `core/data`)
 > **Type**: Logic
 > **Estimate**: S
@@ -34,7 +34,7 @@ Some mistakes are in the schema code, not the data: a mixed `one_of` list, an op
 
 *From ADR-0007 Validation 9:*
 
-- [ ] **GIVEN** every `Schema` subclass under `src/`, found by scanning, and four planted faulty test schemas (mixed `one_of`, optional knob without default, a two-knob limit cycle, a `ref` to a `number` field), **WHEN** `tests/unit/data/data_schemas_test.gd` runs, **THEN** each real schema builds with no arguments and has no fault, each planted schema is reported with its fault named, and a new `Schema` file added under `src/` is tested without editing the test.
+- [x] **GIVEN** every `Schema` subclass under `src/`, found by scanning, and four planted faulty test schemas (mixed `one_of`, optional knob without default, a two-knob limit cycle, a `ref` to a `number` field), **WHEN** `tests/unit/data/data_schemas_test.gd` runs, **THEN** each real schema builds with no arguments and has no fault, each planted schema is reported with its fault named, and a new `Schema` file added under `src/` is tested without editing the test.
 
 ---
 
@@ -70,7 +70,7 @@ Some mistakes are in the schema code, not the data: a mixed `one_of` list, an op
 **Story Type**: Logic
 **Required evidence**: `tests/unit/data/data_schemas_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -78,3 +78,9 @@ Some mistakes are in the schema code, not the data: a mixed `one_of` list, an op
 
 - Depends on: `production/epics/data-and-text/story-009-knob-limits-from-other-knobs.md`, `production/epics/data-and-text/story-005-dotted-keys-and-references.md`
 - Unlocks: `production/epics/data-and-text/story-016-shipped-data-and-text-load-clean.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `Schema.faults(others)` also reports a file id without the slug prefix and a lower limit above the upper. Real schemas are found from `ProjectSettings.get_global_class_list()` (classes under `res://src/` whose base chain reaches `Schema`), so the unit test does no file I/O.

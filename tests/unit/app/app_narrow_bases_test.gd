@@ -14,6 +14,7 @@ func _base_witnesses() -> Array[Object]:
 		RecordingLogSink.new(),  # LogSink
 		FixedChance.new(),  # ChanceSource
 		RecordingAppExit.new(),  # AppExit
+		ManualClockSource.new(ClockWriter.new(ClockView.new())),  # ClockSource
 	]
 
 
