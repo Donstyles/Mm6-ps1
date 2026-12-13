@@ -13,7 +13,7 @@ Proposed (revised twice on 2026-12-12, after the technical director's review and
 
 ## Last Verified
 
-2026-12-12 (first form, the review's revision and the confirming look's), Godot 4.7.2 (4.7.2.stable.official.ed1daf0bf), agents'
+2026-12-12 (first form, the review's revision and the confirming look's); amended 2026-12-13. Godot 4.7.2 (4.7.2.stable.official.ed1daf0bf), agents'
 cloud container, Linux. Probes are in `/tmp/claude-0/s/486740622801/scratchpad/arch/probe-0004/`
 (a scratch folder a reboot can clear; figures copied here). All MEASURED:
 
@@ -151,11 +151,12 @@ after the first frame began, records one fault and adds nothing. App registers, 
 | `f4_stage` | `GameFlow.count_stage`, then staged performers (39) | 6, 39 |
 | `f5_end_frame` | `HeroesAndParty.end_frame` | 7 |
 | `f6_present` | HUD, Combat presentation, Sound, RenderBridge | 30, 31, 36, 4 |
-| `f7_between` | Save and load | 27 |
+| `f7_between` | Save and load, then `App.close_if_asked` (always last) | 27, App |
 
 In `f6_present` Combat presentation's step is added before Sound's, so a hit's sound is asked for
 and started in the frame of the hit. In `f7_between` a module only records (and writes to disk); what
-it recorded is acted on by its own step in the next frame's F0. A step never `await`s and reads
+it recorded is acted on by its own step in the next frame's F0. The one exception is App's closing
+step, `close_if_asked`, last in F7 (Decision 8). A step never `await`s and reads
 time only from its `ClockView`. Game flow has no `f2_input` step:
 `open_system_menu` and Input rule 18's device and focus events reach it as Input's announcements in
 F2 (ADR-0009 names them); its handlers record and defer a named method, which asks for Pause in
@@ -225,8 +226,10 @@ task's author does, for one extra argument.
   on the stall notice while a leave task is current is a leave-task failure (rule 18: giving up is a
   failure).
 - **The Deferrer overflows**: when `Deferrer.overflowed` is emitted (a drain hit `deferred_calls_max`
-  and dropped the rest; the signal is ADR-0006's), play is no longer sound. Game flow records it and
-  at its next F0 treats it exactly as a failed leave task.
+  and dropped the rest; the signal is ADR-0006's), play is no longer sound. One path in every build:
+  at the cap the Deferrer logs a fault and emits `overflowed`; App wires it (ADR-0006 Decision 3) to
+  `GameFlow.on_deferrer_overflowed()`, which only records; the rest of that frame runs as it is, and
+  the next F0 treats it exactly as a failed leave task.
 - **A displaced Loading request**: Game flow keeps nothing; the asker decides whether to ask again
   (ADR-0008 for World structure).
 - Tasks run in F0, before F1: they may read `interface_time()`, never a step value.
@@ -336,8 +339,9 @@ Both arrive between `_process` calls (P6).
   sets `AppExit`'s flag on `NOTIFICATION_WM_CLOSE_REQUEST` and nothing else. Game flow reads it first
   in F0 (step 1a; rule 19: never refused, never waits).
 - **Beginning to close** (step 1a, or `quit_game()` from a screen's "Quit", rules 11b and 18): Game
-  flow emits `closing_began`, calls `AppExit.exit_after_frame()` (App: `get_tree().quit()`), and
-  applies nothing more. The rest of the frame runs, F7 included; no later frame runs (P5).
+  flow emits `closing_began`, calls `AppExit.exit_after_frame()`, which only records the wish, and
+  applies nothing more. The rest of the frame runs; App's `close_if_asked`, the last `f7_between`
+  step, then calls `teardown()` and `get_tree().quit()`; no later frame runs (P5).
   - From 1a: 1b to 1e are skipped; `step_loading` calls `abandon()` and runs no slice; F1 to F7 run
     as normal, world phases too (the frame ends anyway; stopping them would be one more special case).
   - From `quit_game()` in F2: it calls `abandon()` on Loading's begun tasks itself, since no later
@@ -372,6 +376,10 @@ and return a `RequestAnswer`. This record fixes only what the GDD leaves open:
 - **Priority**: a change has the priority of the mode it enters (a swap: the new one); **a leave has
   that of the mode left** (a reading; rule 9 speaks of entering only). A Notice's leave that
   releases a held Defeat is one change at Defeat's priority, announced "replaced on top" (rule 8a).
+- **Displaced**: a request accepted this frame is displaced only by a request of higher priority
+  accepted later in the same frame; its asker is told `displaced` once. A request not above the one
+  pending is refused in its `RequestAnswer`, never told as a `displaced` event. An asker told
+  `displaced` that asks again in the same frame is answered the same way, by priority.
 - **The player's choice on a mode Game flow owns**: Pause, the stand-in Defeat, and the notices
   Game flow raises (rules 17, 18). Its token is private, so the screens send the choice through a
   second narrow base, `ModeChoices`, which App hands only to the interface layer (a capability is an
@@ -463,7 +471,7 @@ func write(world_step: float, stage_step: float, interface_step: float, world_sp
 ## The window's close request and the way out; App answers it through an adapter, tests fake it.
 @abstract class_name AppExit extends RefCounted
 @abstract func close_requested() -> bool
-## Ends the game after the current frame (App: get_tree().quit()).
+## Only records the wish; App's close_if_asked, last in f7_between, calls teardown() then quit().
 @abstract func exit_after_frame() -> void
 
 # src/core/frame/frame_loop.gd
@@ -540,13 +548,14 @@ signal closing_began()                           # rule 19
 # src/flow/game_flow.gd
 class_name GameFlow extends ModeRequests
 const MAX_FRAME_TIME := 1.0   # formula 4's max_play_step; the engine cap is pinned to it
-## Connects to deferrer.overflowed (Decision 4).
 func _init(modes: Array[ModeRow], tuning: FlowTuning, writer: ClockWriter, clocks: ClockView,
     app_exit: AppExit, deferrer: Deferrer, logger: Log) -> void
 ## Boot stage 13, when stages 1 to 13 are done; never called on a start-up failure (ADR-0007 D8).
 func start(boot_mode: StringName, launch_tasks: Array[LoadingTask], then_mode: StringName) -> void
 ## The adapter App hands to the interface layer.
 func mode_choices() -> ModeChoices
+## App connects Deferrer.overflowed to it; only records; the next F0 fails as a leave task would.
+func on_deferrer_overflowed() -> void
 func clock_source() -> ClockSource
 func level_in_force() -> ClockView.Level
 func play_time() -> float
@@ -583,7 +592,9 @@ No public name shadows a member of `Object`, `RefCounted`, `Node`, `Resource`, `
    and `abandon()` let go of what it holds.
 8. A module asks only with its own `ModeAsker`; a screen on a mode Game flow owns uses only
    `ModeChoices`; a handler defers a named method that asks;
-   `f6_present` calls only `ModeRequests.slow` and `SoundRequests`; F7 announces nothing a screen shows.
+   `f6_present` calls on another owner only `ModeRequests.slow`, `SoundRequests` and
+   `VibrationRequests.vibrate` (it makes the engine call itself; all run on the interface clock and
+   change no play state); F7 announces nothing a screen shows.
 9. App sets `auto_accept_quit = false` at stage 1; its `_notification` only sets `AppExit`'s flag.
    InputReader records the window focus notifications.
 10. `FrameLoop.setup` stores `driven_by_engine`; `_ready` applies it; `_process` returns when false.
@@ -836,3 +847,7 @@ N2 advisory. Closed in a second revision, with asks of three sibling records:
 - F0 drains between `apply_pending` and `step_loading`; a pending call there is a fault (D3; V9; ADR-0006).
 - `Deferrer.overflowed` is treated as a failed leave task (D4; V8; ADR-0006).
 - F6 order Combat presentation before Sound; F7 only records (D2; ADR-0006).
+
+Amended 2026-12-13 from the sibling reviews: App wires `overflowed` to `on_deferrer_overflowed`
+(ADR-0006); `exit_after_frame` records, `App.close_if_asked` closes last in F7 (ADR-0005);
+`VibrationRequests.vibrate` allowed in F6 (ADR-0009); displacement stated (D9; ADR-0006).
