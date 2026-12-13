@@ -40,14 +40,16 @@ func wire_options_handout(handout: OptionsHandout, view: OptionsView) -> void:
 
 
 ## 19 Kit: Game flow's three announcements about the stack, each handler only records for the
-## kit's `step_interface` (ADR-0011 Decision 6; interface-kit story 010 ruling 5). `context_changed`,
+## kit's `step_interface` (ADR-0011 Decision 6; interface-kit story 010 ruling 5), and Input's
+## `focus_lost`, which drops a held pointer press (interface-kit story 018). `context_changed`,
 ## `input_arrived_after_loss`, `device_changed`, `capture_ended` and `language_changed` wait for
 ## the kit stories that add their handlers.
-func wire_kit(kit: Kit, modes: ModeRequests) -> void:
-	_record(&"wire_kit", [kit, modes])
+func wire_kit(kit: Kit, modes: ModeRequests, input: InputActions) -> void:
+	_record(&"wire_kit", [kit, modes, input])
 	modes.mode_changed.connect(kit._on_mode_changed)
 	modes.top_changed.connect(kit._on_top_changed)
 	modes.asker_told.connect(kit._on_asker_told)
+	input.focus_lost.connect(kit._on_focus_lost)
 
 
 ## 25 Sound: the three announcements it hears, each handler only records (ADR-0012 Decision 15).

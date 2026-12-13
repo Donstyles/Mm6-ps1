@@ -12,6 +12,8 @@
 ## kit.add_child(focus.hand())            # a child of the canvas origin, above the layers
 ## focus.push_layer(screen_root, first_piece)
 ## focus.read_input(input)                # the kit's step, after read_input
+## if not focus.navigated():              # the kit's step 4: navigate wins over the pointer
+##     focus.pointer_moved(moved_u, knobs.pointer_wake, focus.piece_at(pointer_u))
 ## focus.place_hand()                     # the kit's present step
 ## [/codeblock]
 class_name Focus
@@ -40,6 +42,12 @@ var _layers: Array[_Layer] = []
 var _hand: KitHand = null
 var _events: Array[ActionEvent] = []
 var _last_by_pointer: bool = false
+# Rule 13: pointer movement in units summed since the top layer opened or focus last moved by
+# anything but the pointer; reset too when `UiUnits` is refilled (ADR-0011 Decision 5).
+var _wake_sum: float = 0.0
+var _taking_by_pointer: bool = false
+var _navigated: bool = false
+var _shown_scratch: Array[KitPiece] = []
 
 
 ## `side_weight` is formula 4's `nav_side_weight` from the kit's knobs; `parts` is handed to the
@@ -71,6 +79,7 @@ func push_layer(root: KitPiece, first: KitPiece) -> void:
 	layer.root = root
 	layer.first = first
 	_layers.append(layer)
+	_wake_sum = 0.0
 	var start: KitPiece = first if _shown_in(layer, first) else _first_shown(layer)
 	if start != null:
 		_take(layer, start)
@@ -86,6 +95,8 @@ func pop_layer(root: KitPiece) -> void:
 		if _valid(layer.focus):
 			layer.focus.set_look(KitPiece.Look.REST)
 		_layers.remove_at(at)
+		if was_top:
+			_wake_sum = 0.0
 		var now: _Layer = _top()
 		if was_top and now != null:
 			repair()
@@ -108,18 +119,67 @@ func focused() -> KitPiece:
 
 
 ## The only writer of focus. A piece outside the top layer, hidden, or taking no focus is refused.
-## `by_pointer` only keeps the bookkeeping `pointer_wake` needs (story 018).
+## `by_pointer` only keeps the bookkeeping `pointer_wake` needs: a move by anything but the pointer
+## starts the movement sum again (rule 13).
 func move_to(piece: KitPiece, by_pointer: bool) -> void:
 	var layer: _Layer = _top()
 	if layer == null or not _shown_in(layer, piece):
 		return
 	_last_by_pointer = by_pointer
+	_taking_by_pointer = by_pointer
 	_take(layer, piece)
+	_taking_by_pointer = false
 
 
 ## True when focus was last moved by the pointer.
 func moved_by_pointer() -> bool:
 	return _last_by_pointer
+
+
+## Rule 13 (ADR-0011 Decision 5): `distance_u` units of pointer movement this frame. Added to the
+## sum kept since the top layer opened or focus last moved otherwise; once the sum is at least
+## `wake_u` (`pointer_wake`), focus moves to `under`, the piece under the pointer. Movement onto
+## nothing (`under` null) leaves focus where it is.
+func pointer_moved(distance_u: float, wake_u: float, under: KitPiece) -> void:
+	if _top() == null or distance_u <= 0.0:
+		return
+	_wake_sum += distance_u
+	if _wake_sum >= wake_u and under != null:
+		move_to(under, true)
+
+
+## Sets the pointer's movement sum to 0: the kit calls it when `UiUnits` is refilled, so a resize
+## under a resting pointer is no movement.
+func reset_wake() -> void:
+	_wake_sum = 0.0
+
+
+## The pointer's movement sum now, in units.
+func wake_sum() -> float:
+	return _wake_sum
+
+
+## True when this step's `read_input` took a `navigate` fire: the pointer moves no focus in that
+## frame (rule 13: `navigate` wins).
+func navigated() -> bool:
+	return _navigated
+
+
+## The hit-test (ADR-0011 Decision 5): the top layer's shown piece that takes focus whose laid-out
+## rect (where it settles, not the arrival's drawing) holds `point_u`, front to back; null for none.
+func piece_at(point_u: Vector2) -> KitPiece:
+	var layer: _Layer = _top()
+	if layer == null or not _valid(layer.root):
+		return null
+	_shown_scratch.clear()
+	_collect(layer.root, _shown_scratch)
+	for at: int in range(_shown_scratch.size() - 1, -1, -1):
+		var piece: KitPiece = _shown_scratch[at]
+		if piece.rect_u().has_point(point_u):
+			_shown_scratch.clear()
+			return piece
+	_shown_scratch.clear()
+	return null
 
 
 ## Rule 12: one move in `dir`. Left and right go to a stepper or slider first; then a named
@@ -164,10 +224,12 @@ func navigate(dir: ActionEvent.Dir, repeat: bool) -> void:
 ## The kit's step: takes this frame's `navigate` fire from Input and makes its one move (one step a
 ## frame, Input formula 8).
 func read_input(input: InputActions) -> void:
+	_navigated = false
 	input.events(_events)
 	for event: ActionEvent in _events:
 		if event.action == &"navigate" and event.kind == ActionEvent.Kind.PRESSED \
 				and event.dir != ActionEvent.Dir.NONE:
+			_navigated = true
 			navigate(event.dir, event.repeat)
 			return
 
@@ -221,10 +283,13 @@ func _valid(piece: Variant) -> bool:
 	return piece != null and is_instance_valid(piece)
 
 
+# Every focus change but the pointer's starts rule 13's movement sum again.
 func _take(layer: _Layer, piece: KitPiece) -> void:
 	if layer.focus == piece:
 		piece.set_look(KitPiece.Look.FOCUSED)
 		return
+	if not _taking_by_pointer:
+		_wake_sum = 0.0
 	if _valid(layer.focus):
 		layer.focus.set_look(KitPiece.Look.REST)
 	layer.focus = piece

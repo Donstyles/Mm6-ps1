@@ -42,9 +42,12 @@ const STEP_CUE: StringName = &"ui_step"
 ## Rule 41's arrival cue, asked when a screen arrives that no press on a screen opened (a press read
 ## on this frame or the one before, as a screen a press opens is shown in the next frame).
 const ARRIVAL_CUE: StringName = &"ui_arrived"
-# The three recorders App wires at stage 11; `teardown` disconnects them. The engine's own
+# The recorders App wires at stage 11; `teardown` disconnects them. The engine's own
 # connections to the Control (the window's size and visibility) are left to the engine.
-const _RECORDERS: Array[StringName] = [&"_on_mode_changed", &"_on_top_changed", &"_on_asker_told"]
+# `_on_focus_lost` records Input's `focus_lost`; App wires it at stage 11 with the others
+# (story 018).
+const _RECORDERS: Array[StringName] = [&"_on_mode_changed", &"_on_top_changed", &"_on_asker_told",
+	&"_on_focus_lost"]
 const _NEVER_LAID: Vector2i = Vector2i(-1, -1)
 
 
@@ -95,6 +98,18 @@ var _marks: Dictionary[ScreenHandle, Array] = {}
 var _press_frame: int = -1000
 var _frame_now: int = 0
 var _messages: MessageLine = null
+# Step 4 (rules 13 and 16; ADR-0011 Decision 5): the pointer read this frame, its window pixel last
+# frame (unknown while it is not Free), whether `UiUnits` was refilled this step, this frame's
+# pointer buttons, the piece the left button went down on, whether a focus loss dropped it, and the
+# act a click hands a screen.
+var _pointer: PointerState = PointerState.new()
+var _last_pointer_px: Vector2 = Vector2.ZERO
+var _pointer_known: bool = false
+var _units_refilled: bool = false
+var _buttons: Array[PointerButton] = []
+var _held: KitPiece = null
+var _drop_held: bool = false
+var _click_event: ActionEvent = ActionEvent.new()
 
 
 # One recorded `asker_told`.
@@ -186,10 +201,12 @@ func set_options(text_size: UiUnits.TextSize, text_size_set: bool, plain_letteri
 ## The kit's step in `f2_input`, after `read_input` (Decision 6). 1: the window and the options,
 ## refilling `UiUnits` and laying out top down on a change. 2: the recorded mode changes (screens
 ## added, removed, covered; the message line dropped on a base change, held under a sheet). 3: focus
-## repair. 5: this frame's `navigate` and its one act to the top
-## screen, or to the notice showing. After step 2 the head of the notice queue is shown when none
+## repair. 4: the pointer (rule 13: movement past `pointer_wake` moves focus to the piece under it,
+## `navigate` in the same frame wins). 5: this frame's `navigate` and its one act to the top
+## screen, a `confirm`, `back` or `secondary` or a left click on release, by arrival order (rule
+## 16), or to the notice showing. After step 2 the head of the notice queue is shown when none
 ## is (a notice posted by a screen's `_opened()` shows in the frame that screen opens), and a notice
-## takes no answer in the frame it is first shown. Steps 4, 6 and 7 come with their stories.
+## takes no answer in the frame it is first shown. Steps 6 and 7 come with their stories.
 func step_interface(clocks: ClockView) -> void:
 	_frame_now = clocks.frame_index() if clocks != null else _frame_now + 1
 	_refresh_units()
@@ -205,7 +222,10 @@ func step_interface(clocks: ClockView) -> void:
 	var before_value: int = _side_value(before)
 	_focus.read_input(_input)
 	_cue_navigation(before, before_value, clocks)
+	_step_pointer()
 	if _notices != null and _notices.showing() != null:
+		_held = null
+		_drop_held = false
 		_answer_notice(fresh)
 		return
 	_deliver_act()
@@ -331,9 +351,16 @@ func _on_asker_told(asker: ModeAsker, mode_id: StringName, event: StringName) ->
 	_told.append(told)
 
 
-## Disconnects every connection made to the kit (App's `mode_changed`, `top_changed` and
-## `asker_told` wires, events story 010), drops the ports and the records, frees the kept screen
-## roots out of the tree and the hand. Safe to call twice; the other nodes go with the tree.
+## Records Input's `focus_lost` for the next step: a held left press gets no release, so it is
+## dropped (input story 035, lead ruling 3). Wired by App at stage 11, as the other recorders.
+func _on_focus_lost() -> void:
+	_drop_held = true
+
+
+## Disconnects every connection made to the kit (Input's `focus_lost`, App's `mode_changed`,
+## `top_changed` and `asker_told` wires, events story 010), drops the ports and the records, frees
+## the kept screen roots out of the tree and the hand. Safe to call twice; the other nodes go
+## with the tree.
 func teardown() -> void:
 	for connection: Dictionary in get_incoming_connections():
 		var announced: Signal = connection["signal"]
@@ -343,6 +370,7 @@ func teardown() -> void:
 	_window = null
 	_input = null
 	_sounds = null
+	_held = null
 	_changes.clear()
 	_told.clear()
 	_arrivals.clear()
@@ -394,28 +422,143 @@ func _apply_records() -> void:
 		_messages.set_held(_view.form == ScreenDef.Form.SHEET)
 
 
-# Decision 6 steps 5 and 6 and rule 16: this frame's first press of `confirm`, `back` or
-# `secondary` goes to the open screen on top (one act a frame). `confirm` on an Unavailable piece
-# (rule 8) asks for the refusal cue and goes no further: no screen sees it, so none can remove the
-# cue (rule 41). Unused, `back` at the last level closes the screen when its definition says so.
+# Decision 6 steps 5 and 6 and rule 16: one act a frame goes to the open screen on top, the first
+# of this frame's `confirm`, `back` or `secondary` presses or a left click, released over the piece
+# its press went down on, whichever arrived first by `order` (R62 read by order, lead ruling 2,
+# 2026-12-13). The other is dropped whole: no cue, and a dropped click's press of this frame moves
+# no focus. A left press takes focus at once and is held; a right click acts nothing (`back` is its
+# action). A press held over a focus loss is dropped (no release will come).
 func _deliver_act() -> void:
 	var top: ScreenHandle = _screens.top()
-	if top == null or top.shown() != ScreenHandle.Shown.OPEN:
-		return
 	_input.events(_events)
-	for event: ActionEvent in _events:
-		if event.kind != ActionEvent.Kind.PRESSED or not ACTS.has(event.action):
-			continue
-		var focused: KitPiece = _focus.focused()
-		_press_frame = _frame_now
-		if event.action == &"confirm" and focused != null and focused.is_unavailable():
-			_ask_cue(REFUSAL_CUE)
-			return
-		_ask_cue(BACK_CUE if event.action == &"back" else CONFIRM_CUE)
-		var used: bool = top.root()._act(event.action, focused, event)
-		if not used and event.action == &"back" and top.def().back_at_last == ScreenDef.BACK_CLOSES:
-			top.close()
+	_input.pointer_buttons(_buttons)
+	if _drop_held or not _valid_piece(_held):
+		_held = null
+	if top == null or top.shown() != ScreenHandle.Shown.OPEN:
+		_held = null
+		_drop_held = false
 		return
+	var act: ActionEvent = null
+	for event: ActionEvent in _events:
+		if event.kind == ActionEvent.Kind.PRESSED and ACTS.has(event.action):
+			act = event
+			break
+	# The first click this frame completes, and its press when that came this frame too.
+	var click: PointerButton = null
+	var click_press: PointerButton = null
+	var held: KitPiece = _held
+	var held_press: PointerButton = null
+	for button: PointerButton in _buttons:
+		if button.button != MOUSE_BUTTON_LEFT:
+			continue
+		var under: KitPiece = _piece_under(button.position)
+		if button.kind == PointerButton.Kind.PRESSED:
+			held = under
+			held_press = button
+		elif held != null and under == held:
+			click = button
+			click_press = held_press
+			break
+		else:
+			held = null
+			held_press = null
+	var click_wins: bool = click != null and (act == null or click.order < act.order)
+	var act_pending: bool = act != null and not click_wins
+	for button: PointerButton in _buttons:
+		if button.button != MOUSE_BUTTON_LEFT:
+			continue
+		if act_pending and act.order < button.order:
+			act_pending = false
+			_act_on(top, act)
+		if not click_wins and click != null and (button == click or button == click_press):
+			continue
+		var under: KitPiece = _piece_under(button.position)
+		if button.kind == PointerButton.Kind.PRESSED:
+			_held = under
+			if under != null:
+				_focus.move_to(under, true)
+			continue
+		if click_wins and button == click:
+			_click_on(top, under, button)
+		_held = null
+	if act_pending:
+		_act_on(top, act)
+	if _drop_held:
+		_held = null
+		_drop_held = false
+
+
+# One interface action to the open top screen: `confirm` on an Unavailable piece (rule 8) asks for
+# the refusal cue and goes no further, so no screen can remove the cue (rule 41). Unused, `back` at
+# the last level closes the screen when its definition says so.
+func _act_on(top: ScreenHandle, event: ActionEvent) -> void:
+	var focused: KitPiece = _focus.focused()
+	_press_frame = _frame_now
+	if event.action == &"confirm" and focused != null and focused.is_unavailable():
+		_ask_cue(REFUSAL_CUE)
+		return
+	_ask_cue(BACK_CUE if event.action == &"back" else CONFIRM_CUE)
+	var used: bool = top.root()._act(event.action, focused, event)
+	if not used and event.action == &"back" and top.def().back_at_last == ScreenDef.BACK_CLOSES:
+		top.close()
+
+
+# Rule 16: a click acts on `piece` as `confirm` does, on its release (`button`); an Unavailable
+# piece asks for the refusal cue only.
+func _click_on(top: ScreenHandle, piece: KitPiece, button: PointerButton) -> void:
+	_press_frame = _frame_now
+	if piece.is_unavailable():
+		_ask_cue(REFUSAL_CUE)
+		return
+	_ask_cue(CONFIRM_CUE)
+	_click_event.action = &"confirm"
+	_click_event.kind = ActionEvent.Kind.PRESSED
+	_click_event.stamp = button.stamp
+	_click_event.order = button.order
+	_click_event.device = InputCode.DeviceKind.KEYS_MOUSE
+	_click_event.pad = -1
+	_click_event.dir = ActionEvent.Dir.NONE
+	_click_event.repeat = false
+	top.root()._act(&"confirm", piece, _click_event)
+
+
+# Decision 6 step 4 and rule 13: while the pointer is Free, its movement this frame (the pixel delta
+# over the current `ui_scale`) goes to `Focus`, which moves focus to the piece under it once the
+# sum passes `pointer_wake`. Not in a frame `navigate` fired (it wins); not in a frame `UiUnits` was
+# refilled (the sum starts again, so a resize is no movement); not while Looking, Hidden or Let go.
+func _step_pointer() -> void:
+	var refilled: bool = _units_refilled
+	_units_refilled = false
+	_input.pointer(_pointer)
+	if _pointer.mode != PointerState.Mode.FREE or _parts == null or _parts.units == null:
+		_pointer_known = false
+		return
+	var px: Vector2 = _pointer.position
+	var was_known: bool = _pointer_known
+	var from_px: Vector2 = _last_pointer_px
+	_last_pointer_px = px
+	_pointer_known = true
+	if refilled:
+		_focus.reset_wake()
+	var scale: float = _parts.units.ui_scale()
+	if not was_known or refilled or scale <= 0.0 or _focus.navigated():
+		return
+	var moved_u: float = (px - from_px).length() / scale
+	if moved_u <= 0.0:
+		return
+	_focus.pointer_moved(moved_u, _parts.units.knobs().pointer_wake, _piece_under(px))
+
+
+# The hit-test at a window pixel: the top layer's piece there, or null.
+func _piece_under(px: Vector2) -> KitPiece:
+	if _parts == null or _parts.units == null:
+		return null
+	return _focus.piece_at(_parts.units.to_units(px))
+
+
+# Takes a Variant: a freed piece passed to a typed argument is a script error.
+func _valid_piece(piece: Variant) -> bool:
+	return piece != null and is_instance_valid(piece)
 
 
 # Decision 6 step 1: one refill per change of the window or of the options handed.
@@ -429,6 +572,7 @@ func _refresh_units() -> void:
 	_options_handed = false
 	var units: UiUnits = _parts.units
 	units.refill(px, _text_size, _text_size_set, _plain_lettering, _motion_on)
+	_units_refilled = true
 	var whole: Rect2 = Rect2(Vector2.ZERO, units.canvas())
 	place_u = whole
 	for layer: KitPiece in _layer_pieces:

@@ -86,10 +86,11 @@ func test_an_interface_sound_is_answered_and_each_voice_reads_back_as_levels_say
 		assert_eq(room, row.to_room, "send of voice %d" % row.voice)
 		assert_eq(player.stream_paused, row.is_held, "pause of voice %d" % row.voice)
 		if row.sound_name != &"":
-			busy += 1
+			if row.sound_name == _ASKED:
+				busy += 1
 			assert_almost_eq(player.volume_linear, row.gain, 0.0001, "gain of voice %d" % row.voice)
 			assert_almost_eq(player.pitch_scale, row.pitch, 0.0001, "pitch of voice %d" % row.voice)
-	assert_eq(busy, 1, "the asked sound holds one voice")
+	assert_eq(busy, 1, "the asked sound holds one voice (the Title's arrival cue, rule 41, may hold another)")
 	assert_eq((services.log_sink as RecordingLogSink).fault_count(), 0, "no device is no fault")
 
 

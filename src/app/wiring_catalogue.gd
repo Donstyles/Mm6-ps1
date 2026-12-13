@@ -172,7 +172,7 @@ const ROWS: Array = [
 	[&"ModeRequests", &"asker_told", [[&"asker", &"ModeAsker"], [&"mode_id", &"StringName"], [&"event", &"StringName"]], &"f0_modes, any request", [["every asking module but the kit", &"D", &"wire_every_asking_module_but_the_kit"], ["kit", &"R", &"wire_kit"]], &"all"],
 	[&"ModeRequests", &"closing_began", [], &"f0_modes, f2_input", [["World structure", &"R", &"wire_world_structure"], ["Save and load", &"D", &"wire_save_and_load"], ["Settings", &"R", &"wire_settings"]], &"all"],
 	[&"InputActions", &"context_changed", [[&"context", &"StringName"]], &"f2_input", [["kit", &"R", &"wire_kit"], ["HUD", &"R", &"wire_hud"]], &"all"],
-	[&"InputActions", &"focus_lost", [], &"f2_input", [["Game flow", &"D", &"wire_game_flow"], ["Sound", &"R", &"wire_sound"]], &"all"],
+	[&"InputActions", &"focus_lost", [], &"f2_input", [["Game flow", &"D", &"wire_game_flow"], ["kit", &"R", &"wire_kit"], ["Sound", &"R", &"wire_sound"]], &"all"],
 	[&"InputActions", &"focus_regained", [], &"f2_input", [["Game flow", &"D", &"wire_game_flow"], ["Sound", &"R", &"wire_sound"]], &"all"],
 	[&"InputActions", &"controller_lost", [], &"f2_input", [["Game flow", &"D", &"wire_game_flow"]], &"all"],
 	[&"InputActions", &"controller_returned", [], &"f2_input", [["Game flow", &"R", &"wire_game_flow"]], &"all"],

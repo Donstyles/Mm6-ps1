@@ -1,13 +1,13 @@
 # Story 018: The pointer moves focus only past `pointer_wake`, a click acts on release over the same piece, and one act wins a frame
 
 > **Epic**: Interface foundation and the kit
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 29's rules; `src/ui/kit/`)
 > **Type**: Integration
 > **Estimate**: M
 > **Milestone**: 1
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13 (built; one App wire for a lead)
 
 ## Context
 
@@ -69,7 +69,7 @@ Rule 13: a resting pointer does not take focus when a screen opens; movement pas
 **Story Type**: Integration
 **Required evidence**: `tests/integration/ui/ui_pointer_acts_test.gd`, passing under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: `tests/integration/ui/ui_pointer_acts_test.gd` (14 tests). Screenshot: `production/qa/evidence/interface-kit-story-018-pointer/hover.png`.
 
 ---
 
@@ -96,3 +96,22 @@ Not started (the builder's turns went to story 026). Found while reading, for wh
 - `InputActions.pointer_buttons(out)` is built; one `order` counter per frame covers action events and pointer buttons.
 - Act on the left button only (a right click also fires `back`).
 - Drop a held press when `focus_lost` fires (no release will come).
+
+## Build Notes (2026-12-13)
+
+- **Built.** `Focus`: `pointer_moved(distance_u, wake_u, under)` (rule 13's sum; past `pointer_wake` focus moves to `under`, onto nothing it stays), `reset_wake()`, `wake_sum()`, `navigated()` (set by `read_input`), `piece_at(point_u)` (the hit-test: the top layer's shown focusable pieces by laid-out `rect_u`, front to back). The sum starts again when a layer opens or the top one closes and on every focus change but the pointer's (`_take`). `Kit`: step 4 `_step_pointer()` after the navigate cue (so a pointer move asks no focus cue): only while `PointerState.mode` is Free, movement is the pixel delta over `ui_scale`, skipped in a frame `navigate` fired and in a frame `UiUnits` was refilled (which also resets the sum). Step 5 `_deliver_act()` now reads `pointer_buttons` too: left button only; a press takes focus at once (`move_to(piece, true)`) and is held; a release over the held piece is a click, acted as `confirm` on that piece (`_act(&"confirm", piece, event)` with an `ActionEvent` carrying the release's stamp and order; refusal cue on an Unavailable piece, else the confirm cue). One act a frame by `order` (lead ruling 2): the earlier of the first act press and the first completed click acts; the other is dropped whole, and a dropped click's press of the same frame moves no focus. `_on_focus_lost()` records a loss; the held press is dropped. A notice showing drops the held press (clicks on notices are not built).
+- **Seen failing** (before any kit code): 8 of 14 failed, for example `test_pointer_a_screen_opened_under_a_resting_pointer_wakes_only_past_pointer_wake: line 221: 3 units in all, still over the fourth row expected &"row_4", got &"row_1"`; `test_pointer_down_and_up_on_a_acts_a_once_on_the_release: line 306: expected ["confirm:row_3"], got []`; `test_pointer_a_click_released_before_confirm_in_one_frame_acts_alone: line 351: only the click acts expected ["confirm:row_3"], got ["confirm:row_1"]`; `test_pointer_navigate_and_movement_in_one_frame_navigate_wins: line 256: expected &"row_1", got &"row_5"` (with the test's wake helper not yet waking). Six passed at once, so I broke the built code on purpose, one break at a time, and restored it after each: hover in every pointer mode gave `test_pointer_while_looking_takes_no_focus: line 283: expected &"row_1", got &"row_4"`; acting on any button gave `test_pointer_a_right_click_acts_nothing: line 317: expected [], got ["confirm:row_3"]`; not dropping on a focus loss gave `test_pointer_a_press_held_over_a_focus_loss_acts_nothing_on_release: line 329: expected [], got ["confirm:row_3"]`; a click always winning gave `test_pointer_a_click_released_after_confirm_in_one_frame_is_dropped: line 340` and `test_pointer_confirm_and_click_with_one_stamp_act_by_arrival_order: line 362: expected ["confirm:row_1"], got ["confirm:row_3"]`; no reset on a refill gave `test_pointer_a_resize_under_a_resting_pointer_moves_no_focus: line 272: a resize is no movement expected &"row_1", got &"row_4"`. Restored: 14 of 14 pass.
+- **Screenshot** (`production/qa/evidence/interface-kit-story-018-pointer/hover.png`, `tests/visual/kit_pointer_hover_capture.tscn`, 1280x720, gl_compatibility): the third of four choices on a plate in its Focused look (red ink, underline) with the brass hand, after 3 units of pointer movement onto it. The game's quill is story 019, so a thin white cross marks the pointer's pixel. What reads badly: the cross sits just right of the words, over a part of the row's rect that draws nothing, so nothing shows how far a row reaches for the pointer; the red Focused ink on the brown plate is low in contrast; the hand hangs half over the plate's left edge.
+
+### Open for a lead (why the story stays In Progress)
+
+1. **App must wire `focus_lost`.** `tools/ci/spine_check.sh` refuses a `.connect(` outside `src/app/`, so the kit cannot wire Input's `focus_lost` itself. The kit has the recorder `Kit._on_focus_lost()` (listed in `_RECORDERS`, so `teardown` disconnects it); the test wires it. Without the wire a press held over a focus loss and a guarded click's lone release over the same piece would act. The change (not made: `src/app/` is not this epic's): in `src/app/wiring.gd` `wire_kit`, add an `input: InputActions` argument and `input.focus_lost.connect(kit._on_focus_lost)`, with its caller and the wiring catalogue row updated.
+2. **R62's tie is unreachable under ruling 2.** One `order` counter covers action events and pointer buttons, so no two events tie. AC-23's "both at 10.000 s, only `confirm`" is tested as "same stamp, `confirm` arrived first". A lead should say whether the GDD's "on equal times `confirm` acts" is to be struck or kept as moot.
+3. **Not built, named for their stories:** the Pressed look on a press (ADR-0011 D5; `press_time`, with `confirm`'s Pressed, story 039), `drag_start` (story 043), clicks on a notice's choices (rule 24; story 022 or a new one), the HUD hit-test over the world (D5 "Over the world"), and the drawn pointer (story 019). There is no list scrolling yet (formula 7), so AC-19 is tested with `navigate` moving focus down a list under a resting pointer.
+
+### Lead rulings (2026-12-13, after the build)
+
+1. App wires Input's `focus_lost` to `Kit._on_focus_lost` in `Wiring.wire_kit` (which now takes `input`), with the kit added to the wiring catalogue's `focus_lost` row: done by the lead; `tests/integration/app` passes.
+2. R62's equal-time tie cannot happen with one `order` counter per frame; AC-23's "both at 10.000 s" is tested as "same stamp, `confirm` arrived first". A GDD one-liner for the owner marks the tie rule moot.
+3. Pressed look on a press (story 039), `drag_start` (043), clicks on a notice's choices, the HUD hit-test and the drawn pointer (019) stay with their stories.
+4. With these, every clause is met. Status: Complete.
