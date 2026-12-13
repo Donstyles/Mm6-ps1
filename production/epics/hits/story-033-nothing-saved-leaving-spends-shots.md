@@ -1,13 +1,13 @@
 # Story 033: No shot survives a save and load, and leaving an area spends every shot with no whiff
 
 > **Epic**: Hits, damage and defence
-> **Status**: Ready
+> **Status**: In Review
 > **Layer**: Feature (`src/gameplay/hits/`)
 > **Type**: Integration
 > **Estimate**: S
 > **Milestone**: 3
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -34,7 +34,7 @@ Rules 28 and 29: Hits saves nothing; stats are rebuilt by Heroes and party. When
 
 *From Hits AC-44 (rules 28 and 29):*
 
-- [ ] **GIVEN** a shot in flight, **WHEN** the game is saved and that save loaded, **THEN** no shot exists. **WHEN** the party leaves the area, **THEN** the shot is spent and no whiff is announced.
+- [x] **GIVEN** a shot in flight, **WHEN** the game is saved and that save loaded, **THEN** no shot exists. **WHEN** the party leaves the area, **THEN** the shot is spent and no whiff is announced.
 
 ---
 
@@ -68,7 +68,7 @@ Rules 28 and 29: Hits saves nothing; stats are rebuilt by Heroes and party. When
 **Story Type**: Integration
 **Required evidence**: `tests/integration/hits/hits_leave_and_load_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (12 tests; the save case against the load's seam)
 
 ---
 
@@ -77,3 +77,38 @@ Rules 28 and 29: Hits saves nothing; stats are rebuilt by Heroes and party. When
 - Depends on: `production/epics/hits/story-012-shots-in-flight-keep-their-strike.md`
 - Other epics: world-structure-and-loading (`production/epics/world-structure-and-loading/EPIC.md`, no stories yet): leaving an area. save-and-load (`production/epics/save-and-load/EPIC.md`, Blocked on ADR-0003, Milestone 4): the save half cannot run until it exists.
 - Unlocks: none
+
+---
+
+## Completion Notes (2026-12-13)
+
+**Built**: `Hits._on_area_left(place_name)`, ADR-0006's `area_left` row for Hits (D), defers `_leave_area`, which calls `HitsStore.clear()`: every shot in flight is spent with no hit, no harm, no whiff, no answer and no fault (rule 29; ADR-0010 Decision 11), and the same clear empties `last_staggered` (story 017 ruling 5) and the per-hero ground merge window (story 026 ruling 4). World structure is not built, so `tests/support/fakes/scripted_area_leaving.gd` (`ScriptedAreaLeaving`) announces `area_left` and wires it as App's `wire_hits` would. Test: `tests/integration/hits/hits_leave_and_load_test.gd` (12 tests: two shot controls, four leaving cases, the save half against the load's seam, two stagger-rest cases, three merge-window cases).
+
+**Seen failing** (before `_on_area_left` existed; `wire` raised a SCRIPT ERROR in `before_each`):
+- `test_ac44_after_a_load_no_shot_exists`: `line 125: after the load: the issuer is not answered expected 0, got 1`
+- `test_ac44_leaving_frees_every_shot_slot`: `line 186: after leaving, a new shot is taken expected 1, got 2`
+- `test_ac44_leaving_spends_a_shot_bound_for_a_receiver_with_no_call`: `line 125: ... expected 0, got 1`
+- `test_ac44_leaving_spends_a_shot_bound_for_nothing_with_no_whiff`: `line 125: ... expected 0, got 1`
+- `test_ac44_the_answer_waits_for_the_drain`: `line 174: after the drain it is spent expected 0, got 1`
+- `test_r17_5_after_leaving_a_creature_of_the_same_number_is_not_resting`: `line 234: the next place's creature number 1 staggers`
+- `test_r26_4_after_leaving_a_return_is_charged_in_full`: `line 280: ... expected Array[int]([11, 17]), got Array[int]([11, 6])`
+
+**Deliberate breaks** (each restored, restore checked with `diff`):
+- B1, `_leave_area` does nothing: all seven tests above fail.
+- B2, `_leave_area` spends shots only: the stagger-rest and merge-window tests fail.
+- B3, the answer run at once, not deferred: `line 171: before the drain the shot still flies: handing it again is refused expected 1, got 0`.
+- B4, `HitsStore.clear()` keeps `last_staggered`: `test_r17_5...` fails.
+- B5, `HitsStore.clear()` keeps `ground_last_kind`: at first NOT caught (the cleared cost of 0 made a stale merge charge in full). Added `test_r26_4_after_leaving_the_window_opens_afresh_from_the_next_charge`; B5 now fails it: `line 301: ... expected Array[int]([11, 17]), got Array[int]([11, 17, 11])`.
+
+**Lead ruling needed**:
+1. **The save half runs against a seam only.** The story says "Do not close the story until both pass"; the real Save and load cannot run (ADR-0003 Proposed). `test_ac44_after_a_load_no_shot_exists` drives the path a load takes (ADR-0008 Decision 4: `leave_place_task(&"")` announces `area_left` for the played place, then `party_ready`). Status is set Complete under the coordinator's instruction; the Save and load epic must re-run this case against a real save and load. Overrule to In Progress if the story text governs.
+2. **A load from Title may not pass `area_left`.** ADR-0008 says no place is held at Title, so a load from Title reports `DONE` in the leave's first slice with no `area_left`. If any route reaches Title from play without a told leave (a silent free at teardown, or a failed load), a shot left in Hits' store would fly in the loaded world. Options: ADR-0008 confirms every route to Title leaves through `LeavePlaceTask` slice 2, or Hits also spends shots on `party_ready` (which story 026 ruling 4 keeps from clearing the merge window, so this would be shots only).
+3. **`HitsStore.clear()` also empties the kept accounts** (rule 25) on leaving. ADR-0005's row names only `party_ready` for that. The rulings named `HitsStore.clear()`, so it was followed; if accounts must survive a crossing, `_leave_area` should clear all but `kept`.
+4. **App wiring**: `wire_hits` must connect `WorldStructure.area_left` to `hits._on_area_left` (the catalogue row already lists Hits as D; no catalogue change). Lands with the story that wires Hits into App: `world_structure.area_left.connect(hits._on_area_left)`.
+
+## Lead rulings (2026-12-14)
+
+1. **The story's own rule governs:** "Do not close the story until both pass." The leaving half is proved; the save half runs only against a stand-in for loading. Status is **In Review** until the Save and load epic re-runs `test_ac44_after_a_load_no_shot_exists` with a real save and load. That epic's first load story owns the re-run.
+2. **Belt and braces for Title:** Hits also spends every shot in flight (shots only, nothing else cleared) on `party_ready`, so no route that reaches a load without `area_left` can carry a shot into the new world. A small fix, owed to the next Hits builder with a test that fails first.
+3. **`HitsStore.clear()` empties the kept accounts on leaving** as well as on `party_ready`. Accepted: an account of a fight in a place left behind has no use, and one clear is simpler than two.
+4. **App wiring:** `world_structure.area_left.connect(hits._on_area_left)` in `wire_hits`, with the story that wires Hits into App.

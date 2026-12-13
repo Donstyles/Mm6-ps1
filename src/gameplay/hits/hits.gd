@@ -384,6 +384,22 @@ func _on_party_ready() -> void:
 	_deferrer.defer(_empty_accounts)
 
 
+## ADR-0006's `area_left` row, Hits D (ADR-0008 Decision 8; GDD rule 29; story 033): the party
+## left `_place_name`, for a crossing, a load or "Try again". The answer runs at the drain after
+## `step_loading` and announces nothing; it never queries the world, which is already freed.
+func _on_area_left(_place_name: StringName) -> void:
+	_deferrer.defer(_leave_area)
+
+
+# Rule 29 (story 033): every shot in flight is spent with no hit, no whiff and no answer, since the
+# issuer's place is gone (ADR-0010 Decision 11). Only one place is held at a time, so every shot
+# was in it. `HitsStore.clear()` also empties `last_staggered` (story 017 ruling 5: no creature
+# number's rest carries into the next place) and the per-hero ground merge window (story 026
+# ruling 4), with the kept accounts.
+func _leave_area() -> void:
+	_store.clear()
+
+
 ## True when `kind_id` is one of the kinds Hits was given at Boot.
 func is_harm_kind(kind_id: StringName) -> bool:
 	return _kinds.has(kind_id)
