@@ -26,6 +26,7 @@ var _verts: PackedVector3Array = PackedVector3Array()
 var _colours: PackedColorArray = PackedColorArray()
 var _custom: PackedFloat32Array = PackedFloat32Array()
 var _indices: PackedInt32Array = PackedInt32Array()
+var _normals: PackedVector3Array = PackedVector3Array()
 
 
 ## Adds the view's camera (made current) and its geometry under `into`.
@@ -70,6 +71,7 @@ func _mesh() -> ArrayMesh:
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _verts
+	arrays[Mesh.ARRAY_NORMAL] = _normals
 	arrays[Mesh.ARRAY_COLOR] = _colours
 	arrays[Mesh.ARRAY_CUSTOM0] = _custom
 	arrays[Mesh.ARRAY_INDEX] = _indices
@@ -93,6 +95,10 @@ func _box(centre: Vector3, half: float) -> void:
 func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, low: Color, high: Color) -> void:
 	var start: int = _verts.size()
 	_verts.append_array(PackedVector3Array([a, b, c, d]))
+	# The quads wind counter-clockwise, which Godot takes as back faces; with cull_disabled it flips the
+	# normal of a back face, so the stored normal points away from the viewer (used by lit shaders only).
+	var n: Vector3 = -(b - a).cross(d - a).normalized()
+	_normals.append_array(PackedVector3Array([n, n, n, n]))
 	_colours.append_array(PackedColorArray([low, low, high, high]))
 	for _v: int in 4:
 		_custom.append_array(PackedFloat32Array([0.0, HAZE_RGB.x, HAZE_RGB.y, HAZE_RGB.z]))

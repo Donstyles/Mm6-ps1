@@ -1,0 +1,4 @@
+Story 017 stills. Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-13T17:30:13.
+light_clear_white_and_warm.png: the floor centre without haze, flat squares of the measured colours (white 1 m, warm 1 m, 5 m, 40 m).
+light_hazed_near_and_far.png: the same four views drawn with the Spring wood's haze figures (reach 125, curve 1.15, most 0.93); drawn, not flat.
+torch_corridor.png: the kept picture tests/picture/kept/torch_corridor.png.
