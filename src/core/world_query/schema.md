@@ -1,0 +1,24 @@
+# Data schema: world
+
+Written by `tools/data/write_schema_docs.gd` from `collision_schema.gd`. Do not edit by hand.
+
+## world_collision_knobs
+
+| File id | Shape | Required | Version |
+| --- | --- | --- | --- |
+| world_collision_knobs | knobs | yes | 1 |
+
+| Field | Kind | Range and unit | Meaning | Owner | Registry | On a bad value |
+| --- | --- | --- | --- | --- | --- | --- |
+| skin | number | 0.0001 to 0.01 m | Gap a body keeps from what stopped it (Decision 3). | ADR-0010 |  | default for the kind |
+| rest_margin | number | 0.001 to 0.05 m | Margin of the rest info a sweep asks on a hit (Decision 2). | ADR-0010 |  | default for the kind |
+| ray_start_skin | number | 0.0001 to 0.01 m | A first hit this near a ray's start falls under the start rule (Decision 2). | ADR-0010 |  | default for the kind |
+| ray_recast_offset | number | 0.0005 to 0.02 m | How far off the surface the start rule re-casts (Decision 2). | ADR-0010 |  | default for the kind |
+| progress_min | number | 0.00001 to 0.001 m | Less flat progress than this in a piece is no progress (Decision 3). | ADR-0010 |  | default for the kind |
+| registry_grid | number | 1 to 16 m | Side of the mover registry's grid cells (Decision 8). | ADR-0010 |  | default for the kind |
+| nav_window | whole | 1 to 1 | Cells round the creature's cell a path may search: 1 is 3 x 3 (Decision 12). | ADR-0010 |  | default for the kind |
+| path_goal_tolerance | number | 0.1 to 1 m | A path ending this near its goal, flat, has reached it (Decision 12). | ADR-0010 |  | default for the kind |
+| creatures_awake_max | whole | 1 to 24 | Most living creatures in the held place (ADR-0013 Decision 8). | ADR-0013 |  | default for the kind |
+| paths_per_frame_max | whole | 1 to 3 | Paths the path queue serves a frame (ADR-0013 Decision 8). | ADR-0013 |  | default for the kind |
+| probe_rays_max | whole | 5 to 12 | Most ground rays a creature a frame, gap rays counted (ADR-0013 Decision 8). | ADR-0013 |  | default for the kind |
+

@@ -1,0 +1,16 @@
+{
+	"schema": 1,
+	"knobs": {
+		"skin": 0.001,
+		"rest_margin": 0.02,
+		"ray_start_skin": 0.001,
+		"ray_recast_offset": 0.002,
+		"progress_min": 0.0001,
+		"registry_grid": 4.0,
+		"nav_window": 1,
+		"path_goal_tolerance": 0.5,
+		"creatures_awake_max": 24,
+		"paths_per_frame_max": 1,
+		"probe_rays_max": 12
+	}
+}

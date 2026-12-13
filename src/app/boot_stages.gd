@@ -53,7 +53,7 @@ func stage_1(services: Services, tree: SceneTree, make_app_exit: Callable) -> vo
 ## new schema is added in this one place.
 static func shipped_schemas() -> Array[Schema]:
 	return [CoreSchema.new(), FlowSchema.new(), SettingsSchema.new(), InputSchema.new(),
-			KitLookSchema.new(), SoundSchema.new(), HitsSchema.new()]
+			KitLookSchema.new(), SoundSchema.new(), HitsSchema.new(), CollisionSchema.new()]
 
 
 ## Stage 2: the data source, then the catalogue loaded with every Milestone 1 module's `Schema`
@@ -307,7 +307,7 @@ func stage_11(services: Services) -> void:
 	if services.options_handout != null:
 		wiring.wire_options_handout(services.options_handout, services.settings)
 	if services.kit != null:
-		wiring.wire_kit(services.kit, services.game_flow)
+		wiring.wire_kit(services.kit, services.game_flow, services.input)
 	if services.sound != null:
 		wiring.wire_sound(services.sound, services.game_flow, services.input)
 	services.wiring = wiring
