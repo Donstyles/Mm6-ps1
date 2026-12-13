@@ -1,13 +1,13 @@
 # Story 001: `UiFormulas` gives ui_scale, the canvas, the two frames and an anchored piece's place at every supported shape
 
 > **Epic**: Interface foundation and the kit
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 29's rules; `src/ui/kit/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 1 (title path)
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -71,7 +71,7 @@ Every size in the interface is in units, and a unit is `ui_scale` window pixels.
 **Story Type**: Logic
 **Required evidence**: `tests/unit/ui/ui_formulas_canvas_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (10 tests)
 
 ---
 
@@ -79,3 +79,12 @@ Every size in the interface is in units, and a unit is `ui_scale` window pixels.
 
 - Depends on: None
 - Unlocks: `production/epics/interface-kit/story-002-text-size-and-line-length-formulas.md`, `production/epics/interface-kit/story-005-kit-piece-places-itself-in-units.md`
+
+---
+
+## Completion Notes
+
+**Completed**: 2026-12-13
+- Built `src/ui/kit/ui_formulas.gd` (formulas 1 to 3, rule 4's `anchor_rect`) and `tests/unit/ui/ui_formulas_canvas_test.gd` (10 tests, all GDD examples of AC-01, AC-02, AC-03, AC-05, AC-69).
+- Seen failing first: `SCRIPT ERROR: Parse Error: Identifier "UiFormulas" not declared in the current scope.` (suite would not load before the class existed).
+- Choices for a lead: the anchors are `UiFormulas.ANCHOR_*` ints with the same numbers as `KitPiece.Anchor` (story 005), so the pure formulas need no Control type. Against an edge-frame anchor a piece sits `edge_margin` in from the named edges and is centred on the others; `place_u.position` moves it from there. The sheet frame's 640x360 and 16/9 are consts (the GDD calls them "the design, not knobs"); `edge_margin` is an argument.

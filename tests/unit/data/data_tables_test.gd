@@ -31,7 +31,7 @@ class HudSchema:
 		extra_rows_file(&"hud_options", 1, false, &"settings_options")
 
 
-class SoundSchema:
+class TestSoundSchema:
 	extends Schema
 
 	func _init() -> void:
@@ -40,7 +40,7 @@ class SoundSchema:
 
 
 func _load(owner_rows: Array, hud_rows: Array, sound_rows: Array, pair_rows: Array = []) -> DataHarness:
-	var schemas: Array[Schema] = [TableTestSchema.new(), HudSchema.new(), SoundSchema.new()]
+	var schemas: Array[Schema] = [TableTestSchema.new(), HudSchema.new(), TestSoundSchema.new()]
 	return DataHarness.run({
 		OPTIONS: DataHarness.rows_text(owner_rows),
 		HUD: DataHarness.rows_text(hud_rows),

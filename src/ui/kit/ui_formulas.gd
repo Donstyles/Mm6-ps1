@@ -1,0 +1,140 @@
+## The interface's formulas (Interface foundation formulas 1 to 9) and ADR-0011 Decision 2's
+## rounding, as pure static functions. Every tuning knob is an argument; the sheet frame's 640 by
+## 360 and the faces' body heights are the design, not knobs (GDD Tuning Knobs, "Not knobs").
+##
+## Example:
+## [codeblock]
+## var canvas_u: Vector2 = UiFormulas.canvas(Vector2i(1680, 1050))   # (640, 400)
+## var edge: Rect2 = UiFormulas.edge_frame(canvas_u)                 # (0, 0, 640, 400)
+## [/codeblock]
+class_name UiFormulas
+extends RefCounted
+
+## The sheet frame's width in units (GDD rule 4; fixed by the design).
+const FRAME_W: float = 640.0
+## The sheet frame's height in units.
+const FRAME_H: float = 360.0
+## The edge frame is at most this wide over its height (formula 3).
+const EDGE_ASPECT: float = 16.0 / 9.0
+
+## The anchors of rule 4, the same numbers as `KitPiece.Anchor` (ADR-0011 Key Interfaces).
+const ANCHOR_PARENT: int = 0
+const ANCHOR_SHEET: int = 1
+const ANCHOR_EDGE_TOP_LEFT: int = 2
+const ANCHOR_EDGE_TOP: int = 3
+const ANCHOR_EDGE_TOP_RIGHT: int = 4
+const ANCHOR_EDGE_LEFT: int = 5
+const ANCHOR_EDGE_RIGHT: int = 6
+const ANCHOR_EDGE_BOTTOM_LEFT: int = 7
+const ANCHOR_EDGE_BOTTOM: int = 8
+const ANCHOR_EDGE_BOTTOM_RIGHT: int = 9
+
+## The text sizes of rule 36, the same numbers as `UiUnits.TextSize` (ADR-0011 Key Interfaces).
+const TEXT_STANDARD: int = 0
+const TEXT_LARGE: int = 1
+const TEXT_LARGEST: int = 2
+## The reading face's body at Standard, in units (rule 35; the design, not a knob).
+const READING_BODY: float = 10.0
+## What each text size multiplies the reading body by (ADR-0011 Decision 2 rule 4).
+const TEXT_SIZE_FACTORS: Array[float] = [1.0, 1.5, 2.0]
+
+
+## Formula 1: screen pixels to a unit, `min(w / 640, h / 360)`, not rounded.
+## [codeblock]
+## UiFormulas.ui_scale(Vector2i(1366, 768))   # 2.1333...
+## [/codeblock]
+static func ui_scale(window_px: Vector2i) -> float:
+	return minf(float(window_px.x) / FRAME_W, float(window_px.y) / FRAME_H)
+
+
+## Formula 2: the window measured in units; one side is exactly its frame figure.
+## [codeblock]
+## UiFormulas.canvas(Vector2i(2560, 1080))   # (853.33, 360)
+## [/codeblock]
+static func canvas(window_px: Vector2i) -> Vector2:
+	var s: float = ui_scale(window_px)
+	if s <= 0.0:
+		return Vector2(FRAME_W, FRAME_H)
+	return Vector2(float(window_px.x) / s, float(window_px.y) / s)
+
+
+## Formula 3: the edge frame in units, as tall as the canvas and at most 16/9 of that wide,
+## centred. [code]UiFormulas.edge_frame(Vector2(860, 360))[/code] is (110, 0, 640, 360).
+static func edge_frame(canvas_u: Vector2) -> Rect2:
+	var edge_w: float = minf(canvas_u.x, canvas_u.y * EDGE_ASPECT)
+	return Rect2((canvas_u.x - edge_w) / 2.0, 0.0, edge_w, canvas_u.y)
+
+
+## Formula 3: the sheet frame, 640 by 360 units centred on the canvas.
+## [code]UiFormulas.sheet_frame(Vector2(640, 400))[/code] is (0, 20, 640, 360).
+static func sheet_frame(canvas_u: Vector2) -> Rect2:
+	return Rect2((canvas_u.x - FRAME_W) / 2.0, (canvas_u.y - FRAME_H) / 2.0, FRAME_W, FRAME_H)
+
+
+## Rule 4: a piece's absolute unit rect from its `place_u` against `anchor` (one of the `ANCHOR_*`
+## values). Against an edge-frame anchor the piece sits `edge_margin` in from the named edges and
+## centred on the others, and `place_u.position` moves it from there; against the sheet or the
+## parent `place_u` is offset by that box's origin.
+## [codeblock]
+## # A 100-unit piece at the top right of a 3440x1440 window: right edge at 742, top at 8.
+## UiFormulas.anchor_rect(Rect2(0, 0, 100, 20), UiFormulas.ANCHOR_EDGE_TOP_RIGHT,
+##         UiFormulas.canvas(Vector2i(3440, 1440)), Vector2.ZERO, 8.0)
+## [/codeblock]
+static func anchor_rect(place_u: Rect2, anchor: int, canvas_u: Vector2, parent_origin_u: Vector2, edge_margin: float) -> Rect2:
+	var size: Vector2 = place_u.size
+	match anchor:
+		ANCHOR_PARENT:
+			return Rect2(parent_origin_u + place_u.position, size)
+		ANCHOR_SHEET:
+			return Rect2(sheet_frame(canvas_u).position + place_u.position, size)
+	var edge: Rect2 = edge_frame(canvas_u)
+	var x: float = edge.position.x + (edge.size.x - size.x) / 2.0
+	var y: float = edge.position.y + (edge.size.y - size.y) / 2.0
+	if anchor == ANCHOR_EDGE_TOP_LEFT or anchor == ANCHOR_EDGE_LEFT or anchor == ANCHOR_EDGE_BOTTOM_LEFT:
+		x = edge.position.x + edge_margin
+	elif anchor == ANCHOR_EDGE_TOP_RIGHT or anchor == ANCHOR_EDGE_RIGHT or anchor == ANCHOR_EDGE_BOTTOM_RIGHT:
+		x = edge.end.x - edge_margin - size.x
+	if anchor == ANCHOR_EDGE_TOP_LEFT or anchor == ANCHOR_EDGE_TOP or anchor == ANCHOR_EDGE_TOP_RIGHT:
+		y = edge.position.y + edge_margin
+	elif anchor == ANCHOR_EDGE_BOTTOM_LEFT or anchor == ANCHOR_EDGE_BOTTOM or anchor == ANCHOR_EDGE_BOTTOM_RIGHT:
+		y = edge.end.y - edge_margin - size.y
+	return Rect2(Vector2(x, y) + place_u.position, size)
+
+
+## The reading face's body in units at `text_size` (one of the `TEXT_*` values): 10, 15 or 20.
+## [code]UiFormulas.reading_body(UiFormulas.TEXT_LARGE)[/code] is 15.0.
+static func reading_body(text_size: int) -> float:
+	return READING_BODY * _size_factor(text_size)
+
+
+## Formula 5: true when a body of `body_u` units, drawn at this window's ui_scale, is at least the
+## larger of `screen_h / body_floor_div` and `body_px_min` screen pixels.
+## [code]UiFormulas.floor_met(Vector2i(1280, 1024), 10.0, 45.0, 18.0)[/code] is false (20 < 22.8).
+static func floor_met(window_px: Vector2i, body_u: float, body_floor_div: float, body_px_min: float) -> bool:
+	var text_px: float = body_u * ui_scale(window_px)
+	var floor_px: float = maxf(float(window_px.y) / body_floor_div, body_px_min) if body_floor_div > 0.0 else body_px_min
+	return text_px >= floor_px
+
+
+## Formula 5: the first of Standard, Large and Largest whose reading body meets the floor;
+## Largest if none does. [code]UiFormulas.default_text_size(Vector2i(1600, 1200), 45.0, 18.0)[/code]
+## is `TEXT_LARGE`.
+static func default_text_size(window_px: Vector2i, body_floor_div: float, body_px_min: float) -> int:
+	for size: int in [TEXT_STANDARD, TEXT_LARGE]:
+		if floor_met(window_px, reading_body(size), body_floor_div, body_px_min):
+			return size
+	return TEXT_LARGEST
+
+
+## Formula 8: whole characters to a line of a block `block_w_u` units wide at `text_size`, where
+## `avg_advance_u` is the reading face's average advance at Standard (space included).
+## [code]UiFormulas.line_chars(210.0, UiFormulas.TEXT_LARGE, 3.85)[/code] is 36.
+static func line_chars(block_w_u: float, text_size: int, avg_advance_u: float) -> int:
+	var advance: float = avg_advance_u * _size_factor(text_size)
+	if advance <= 0.0:
+		return 0
+	return floori(block_w_u / advance)
+
+
+static func _size_factor(text_size: int) -> float:
+	return TEXT_SIZE_FACTORS[clampi(text_size, TEXT_STANDARD, TEXT_LARGEST)]

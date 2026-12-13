@@ -81,3 +81,11 @@ The kit cannot draw the title without faces and painted art, and none is in the 
 
 - Depends on: `production/epics/interface-kit/story-003-kit-look-rows-are-checked.md`
 - Unlocks: `production/epics/interface-kit/story-007-plates-labels-and-choices-in-five-states.md`, `production/epics/title-screen/story-004-title-look-follows-the-art-bible.md`
+
+**Lead rulings, 2026-12-13:**
+- No font files are in the repo and nothing is downloaded. The stand-in face for every voice is
+  the engine's built-in fallback font (`ThemeDB.fallback_font`), which covers U+0020 to U+017F.
+  The real faces are the art director's and owner's call later; rows are marked `stand_in`.
+- "Boots with no report" needs the kit's schemas registered at Boot stage 2: the builder of this
+  story is cleared to add them to `src/app/boot_stages.gd` stage 2 when no other builder holds
+  that file.

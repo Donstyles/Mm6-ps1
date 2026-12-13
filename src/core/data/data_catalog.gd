@@ -846,6 +846,9 @@ func _ref_problem(spec: RowSpec, values: Dictionary, keysets: Dictionary) -> Arr
 	for field: FieldSpec in spec.fields:
 		if not values.has(field.key):
 			continue
+		# An unset nullable field names nothing, so it has nothing to resolve.
+		if field.is_nullable and not values.get(String(field.key) + "_set", true):
+			continue
 		var found: Array = _ref_in_field(field, values[field.key], keysets)
 		if not found.is_empty():
 			if found[0] != "":

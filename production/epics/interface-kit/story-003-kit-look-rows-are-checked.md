@@ -80,3 +80,15 @@ The kit's look (textures, nine-slice margins, shadows, faces, rule 7's inks), it
 
 - Depends on: `production/epics/data-and-text/story-011-every-schema-builds-clean.md`; `production/epics/settings-and-options/story-001-option-rows-are-checked.md`
 - Unlocks: `production/epics/interface-kit/story-004-shipped-look-with-stand-in-faces-and-materials.md`
+
+**Lead rulings, 2026-12-13 (from the builder's reading of 001-002):**
+- The data layer has no free-text field kind. A look row's `note` is a word ident (`final` or
+  `stand_in`); texture and face files are idents resolved by one fixed path rule in code, not
+  stored paths.
+- Faces and inks may live in their own `assets/data/ui/ui_faces.json` and `ui_inks.json` beside
+  `ui_look.json` if that keeps each schema small.
+- Rule 38's letter list, until the GDD names one: printable ASCII, Latin-1 Supplement and Latin
+  Extended-A (U+0020 to U+017F, less control characters). A one-line addition to
+  interface-foundation.md is owed.
+- `ui.text_size` "often unset": the settings word option gets the default word `auto`, meaning
+  the player has not chosen; formula 5 picks the size while it reads `auto`.

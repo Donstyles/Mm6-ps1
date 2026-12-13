@@ -1,13 +1,13 @@
 # Story 001: Sound's data files are checked at load, and faulty definitions are not added
 
 > **Epic**: Sound playback and mix
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/audio/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 1 (stage 10 path)
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -35,7 +35,7 @@ Every sound is a definition in data, asked for by name. Rule 2: a definition wit
 
 *From Sound AC-02, AC-15 (profile clause) and ADR-0012 Decisions 8 and 13:*
 
-- [ ] **GIVEN** `SoundSchema` and test data on a `MemoryDataSource`, **WHEN** `load_all` runs, **THEN** good rows become sealed `SoundDef`s, profiles and rooms, and the knobs a sealed `SoundTuning`; four faulty definitions (no takes; level +7 dB; group "Noise"; Tell with no visible equivalent) are each refused and reported with their fault; a profile with `near` 5 and `far` 5.5 is refused; `critical_reserve` 32 with `max_voices` 32 becomes 31 with one report; and a volume option row whose `hi` is not `volume_steps` refuses the options file.
+- [x] **GIVEN** `SoundSchema` and test data on a `MemoryDataSource`, **WHEN** `load_all` runs, **THEN** good rows become sealed `SoundDef`s, profiles and rooms, and the knobs a sealed `SoundTuning`; four faulty definitions (no takes; level +7 dB; group "Noise"; Tell with no visible equivalent) are each refused and reported with their fault; a profile with `near` 5 and `far` 5.5 is refused; `critical_reserve` 32 with `max_voices` 32 becomes 31 with one report; and a volume option row whose `hi` is not `volume_steps` refuses the options file.
 
 ---
 
@@ -69,7 +69,7 @@ Every sound is a definition in data, asked for by name. Rule 2: a definition wit
 **Story Type**: Logic
 **Required evidence**: `tests/unit/sound/sound_data_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created, 9 tests passing
 
 ---
 
@@ -77,3 +77,20 @@ Every sound is a definition in data, asked for by name. Rule 2: a definition wit
 
 - Depends on: `production/epics/data-and-text/story-011-every-schema-builds-clean.md`, `production/epics/data-and-text/story-005-dotted-keys-and-references.md`; `production/epics/settings-and-options/story-001-option-rows-are-checked.md`
 - Unlocks: `production/epics/sound/story-002-shipped-sound-data-and-stand-in-takes.md`, `production/epics/sound/story-005-asking-for-a-sound-by-name.md`
+
+---
+
+## Completion Notes (2026-12-13)
+
+- Seen failing first: `SCRIPT ERROR: Parse Error: Could not find type "SoundDef" in the current scope.` (no Sound code yet), then, with the schema written, `row 1.profile: expected a key of table sound_profiles, found ; row refused` (6 of 9 failed): an unset nullable `ref` was checked against its table. Fixed in `src/core/data/data_catalog.gd` `_ref_problem` (an unset nullable field is skipped).
+- Files: `src/audio/sound_kinds.gd`, `sound_def.gd`, `sound_profile.gd`, `sound_room.gd`, `sound_tuning.gd`, `sound_schema.gd`; `tests/support/factories/sound_defs.gd`; `tests/unit/sound/sound_data_test.gd`. `tests/unit/data/data_tables_test.gd`: inner class `SoundSchema` renamed `TestSoundSchema` (it hid the new global class).
+- For the lead to confirm: (1) class names follow this story's files: `SoundTuning` (ADR Key Interfaces: `SoundKnobs`) and `SoundRoom` (ADR: `RoomSound`). (2) A take is a dotted name, `stand_in.ui_confirm` becomes `res://assets/audio/stand_in/ui_confirm.wav`, as the catalog has no path kind; every take is then under `res://assets/audio/` by construction, and is a `.wav`. (3) `critical_reserve` is declared 2 to 64 (CLAMP) and held to `max_voices - 1` by a knobs row check, so AC's 32 becomes 31 with one report; the GDD's 2 to 8 is not enforced as a clamp. (4) The duck depths are three knobs `duck_depth_tell`, `_signature`, `_critical`. (5) `visible_equivalent` is an `ident` (for example `hud`). (6) `takes_seed` is a whole 0 to 2^53 - 1, the seed of the `sound.takes` presentation stream. (7) Rooms' `decay_s` and `damping` are nullable, required when `wet_db` is set (Open air states none).
+
+**Lead rulings, 2026-12-13:**
+- The `data_catalog.gd` guard (an unset nullable ref names nothing) is accepted; it was seen
+  failing through this story's tests.
+- Class names follow this story (`SoundTuning`, `SoundRoom`); ADR-0012's Key Interfaces say
+  `SoundKnobs` and `RoomSound`. Read those as the same classes.
+- A take is a dotted name mapped to `res://assets/audio/<group>/<name>.wav`. When music needs
+  another format, the format comes from the sound's kind, not from a stored path.
+- `critical_reserve` 2 to 64, held below `max_voices`, is accepted.

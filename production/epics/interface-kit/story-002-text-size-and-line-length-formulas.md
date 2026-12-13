@@ -1,13 +1,13 @@
 # Story 002: Formula 5 picks the first text size, and formula 8 gives characters to a line
 
 > **Epic**: Interface foundation and the kit
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 29's rules; `src/ui/kit/`)
 > **Type**: Logic
 > **Estimate**: S
 > **Milestone**: 1 (title path)
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -69,7 +69,7 @@ While the player has never chosen a text size, formula 5 picks one from the disp
 **Story Type**: Logic
 **Required evidence**: `tests/unit/ui/ui_formulas_text_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (7 tests)
 
 ---
 
@@ -77,3 +77,12 @@ While the player has never chosen a text size, formula 5 picks one from the disp
 
 - Depends on: `production/epics/interface-kit/story-001-ui-formulas-scale-canvas-and-frames.md`
 - Unlocks: `production/epics/interface-kit/story-006-kit-node-layers-and-steps-at-boot.md`
+
+---
+
+## Completion Notes
+
+**Completed**: 2026-12-13
+- Added `reading_body`, `floor_met`, `default_text_size` (formula 5) and `line_chars` (formula 8) to `src/ui/kit/ui_formulas.gd`; tests in `tests/unit/ui/ui_formulas_text_test.gd` (7 tests: every AC-46 and AC-49 figure).
+- Seen failing first: `SCRIPT ERROR: Parse Error: Static function "default_text_size()" not found in base "UiFormulas".`
+- Choices for a lead: the formulas take their knobs as plain arguments (`body_floor_div`, `body_px_min`, `avg_advance_u`) rather than the knobs record, so they stay pure. Formula 8 uses one Standard figure, `avg_advance` 3.85, multiplied by the size factor (5.775 and 7.70 against the GDD's 5.78 and 7.71); every AC figure comes out the same. The size factors 1, 1.5, 2 and the reading body 10 are consts (rule 36 and the GDD's "not knobs").
