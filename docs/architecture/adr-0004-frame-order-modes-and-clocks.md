@@ -419,6 +419,9 @@ and return a `RequestAnswer`. This record fixes only what the GDD leaves open:
 `closed_from_outside`, top down (AC-03), and drops a held Defeat; then the stack changes, the level
 is worked out (formula 1), and `mode_changed`, `level_changed` (only if changed) and `top_changed`
 are emitted (rule 20). A phase change emits `mode_changed` (`PHASE_CHANGED`) and `top_changed`.
+`top_changed` is emitted whenever any field of `TopState` changes, `base_mode_id` included.
+`base_mode_id` is always set once Boot is applied in frame 1's F0 (Frame 1, Decision 5); it is never
+`&""` after that. Readers take the base mode from `top()`, never by rebuilding the stack.
 Records are made per change, never per frame. Defeat's Watching count (rule 11b) is `count_stage` in
 `f4_stage` on `stage_step()`, so a Stopped mode over Defeat holds it (AC-40).
 
@@ -756,6 +759,8 @@ Unit tests (the project's runner, no tree):
 5c. A Game flow notice asked over a kit notice: next frame it is on top, one Notice on the
    stack, the kit told `displaced` once.
 5d. A kit notice asked over a Game flow notice: refused in its answer, no `asker_told`, stack unchanged.
+5e. After each flow in 5 to 14, `top().base_mode_id` equals the bottom of Game flow's stack. The
+   first `top_changed` a listener wired at Boot receives has `base_mode_id == boot_mode`.
 6. Loading: one task at a time, one slice a frame, `begin` once each; no tasks ends next frame;
    stall at 30 s, not 29 s; done under the notice ends when the notice is left.
 7. Try again after a failure in `tasks`, with a recording leave task: the leave task began once in
@@ -829,8 +834,9 @@ var mode_entered: StringName
 var mode_left: StringName
 var closed: Array[StringName] = []            # closed from outside, top down
 
-class_name TopState extends RefCounted
+class_name TopState extends RefCounted         # first one announced in frame 1's F0 (D5, Frame 1)
 var mode_id: StringName
+var base_mode_id: StringName   # the base mode under the top; equals mode_id when the top is a base mode
 var phase: StringName                         # &"" when none
 var context: StringName
 var reasons: Array[StringName] = []           # rule 11a; two at once allowed
@@ -872,4 +878,4 @@ N2 advisory. Closed in a second revision, with asks of three sibling records:
 Amended 2026-12-13 from the sibling reviews: App wires `overflowed` to `_on_overflowed`
 (ADR-0006); `exit_after_frame` records, `App.close_if_asked` closes last in F7 (ADR-0005);
 `VibrationRequests.vibrate` allowed in F6 (ADR-0009); displacement stated (D9; ADR-0006); Notice's
-two askers (D9; V5b to V5d; ADR-0011).
+two askers (D9; V5b to V5d; ADR-0011). ADR-0012 (B6) and ADR-0011: `TopState.base_mode_id` (D9; V5e).
