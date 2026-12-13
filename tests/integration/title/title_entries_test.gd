@@ -1,0 +1,126 @@
+## Title-screen story 003 (TR-title-003; Interface foundation rule 8, AC-10's shape): on the real
+## Boot's title, "new game" and "load" are Unavailable with their `title.*` reason keys and keep
+## their place and focus; `navigate` down goes new game, load, quit; `confirm` on an unavailable
+## entry is used by the screen, asks Game flow for nothing and changes no mode; every word comes
+## from a key in `assets/text/en/title.json`. Focus is driven through the kit's one `Focus` with a
+## scripted `navigate` (the real Input cannot be scripted). The reason line (kit story 011), the
+## refusal cue (kit story 015) and Boot's `Text.check_keys` call are open (story 003 notes).
+extends "res://tests/support/test_case.gd"
+
+const _DATA_ROOT: String = "res://assets/data"
+const _TITLE_TEXT: String = "res://assets/text/en/title.json"
+const _FRAME_TIME: float = 1.0 / 60.0
+
+var _app: App = null
+
+
+func after_each() -> void:
+	if _app != null and is_instance_valid(_app):
+		_app.teardown_modules()
+	_app = null
+	if scene_root != null and scene_root.is_inside_tree():
+		scene_root.get_tree().auto_accept_quit = true
+
+
+# The real Boot, then two hand-run frames: the title is shown.
+func _boot_to_title() -> Services:
+	var real: ResDataSource = ResDataSource.new()
+	var memory: MemoryDataSource = MemoryDataSource.new()
+	for root: String in [_DATA_ROOT, Text.TEXT_ROOT]:
+		for path: String in real.list_json(root):
+			memory.put(path, real.read_text(path))
+	var prefilled: Services = Services.new()
+	prefilled.log_sink = RecordingLogSink.new()
+	prefilled.data_source = memory
+	var app: App = App.new()
+	app.setup(prefilled)
+	scene_root.add_child(app)
+	_app = app
+	var services: Services = app.services()
+	services.frame_loop.set_process(false)
+	services.frame_loop.run_frames(2, _FRAME_TIME)
+	return services
+
+
+func _root(services: Services) -> TitleScreen:
+	var handle: ScreenHandle = services.kit.screens().handle_of(TitleOwner.SCREEN_ID)
+	return handle.root() as TitleScreen if handle != null else null
+
+
+func _navigate_down(services: Services) -> void:
+	var input: ScriptedInputActions = ScriptedInputActions.new()
+	input.fire_navigate(ActionEvent.Dir.DOWN, false, 0.0)
+	input.read_input(services.clock_view)
+	services.kit.focus().read_input(input)
+
+
+func _focused_id(services: Services) -> StringName:
+	var piece: KitPiece = services.kit.focus().focused()
+	return piece.piece_id if piece != null else &""
+
+
+func test_new_game_and_load_are_unavailable_with_their_reason_keys_and_quit_is_not() -> void:
+	var services: Services = _boot_to_title()
+	var root: TitleScreen = _root(services)
+	assert_not_null(root)
+	if root == null:
+		return
+
+	for entry: StringName in [&"new_game", &"load"]:
+		var piece: KitPiece = Screens.find_piece(root, entry)
+		assert_true(piece.is_unavailable(), "%s is Unavailable" % entry)
+		assert_true(piece.takes_focus(), "%s keeps its focus" % entry)
+		assert_eq(root.reason_key_of(entry), StringName("title.%s.unavailable" % entry))
+		assert_true(services.text.has_words(root.reason_key_of(entry)), "%s's reason has words" % entry)
+	assert_false(Screens.find_piece(root, &"quit").is_unavailable())
+	assert_eq(root.reason_key_of(&"quit"), &"")
+
+
+func test_navigate_down_rests_on_load_then_on_quit() -> void:
+	var services: Services = _boot_to_title()
+	assert_eq(_focused_id(services), &"new_game")
+
+	_navigate_down(services)
+	assert_eq(_focused_id(services), &"load")
+	assert_eq(Screens.find_piece(_root(services), &"load").drawn_look(),
+			KitPiece.Look.UNAVAILABLE_FOCUSED)
+
+	_navigate_down(services)
+	assert_eq(_focused_id(services), &"quit")
+
+
+func test_confirm_on_an_unavailable_entry_is_used_and_changes_no_mode() -> void:
+	var services: Services = _boot_to_title()
+	var root: TitleScreen = _root(services)
+	assert_not_null(root)
+	if root == null:
+		return
+
+	for entry: StringName in [&"new_game", &"load"]:
+		var used: bool = root._act(&"confirm", Screens.find_piece(root, entry), null)
+		assert_true(used, "confirm on %s is the screen's (refused), not the kit's default" % entry)
+	services.frame_loop.run_frames(2, _FRAME_TIME)
+
+	assert_eq(services.game_flow.top().mode_id, &"title")
+	assert_eq(services.game_flow.top().base_mode_id, &"title")
+	assert_eq((services.log_sink as RecordingLogSink).fault_count(), 0)
+
+
+func test_every_word_on_the_screen_is_a_key_of_title_json() -> void:
+	var services: Services = _boot_to_title()
+	var root: TitleScreen = _root(services)
+	assert_not_null(root)
+	if root == null:
+		return
+	var json: JSON = JSON.new()
+	assert_eq(json.parse(FileAccess.get_file_as_string(_TITLE_TEXT)), OK)
+	var entries: Dictionary = (json.data as Dictionary).get("entries", {})
+
+	var keys: Array[StringName] = root.text_keys()
+	assert_false(keys.is_empty())
+	for key: StringName in keys:
+		assert_true(entries.has(String(key)), "%s is in title.json" % key)
+		assert_true(String((entries[String(key)] as Dictionary).get("note", "")) != "", "%s has a note" % key)
+	var report: ValidationReport = ValidationReport.new()
+	services.text.check_keys(keys, report)
+	assert_eq(report.entries().size(), 0, "every key passes Text.check_keys")

@@ -157,7 +157,8 @@ func _owners(services: Services) -> Dictionary:
 
 func _listeners(services: Services) -> Dictionary:
 	return {"Game flow": services.game_flow, "Input": services.input, "Settings": services.settings,
-			"options handout": services.options_handout, "Sound": services.sound}
+			"options handout": services.options_handout, "kit": services.kit,
+			"Sound": services.sound}
 
 
 # One catalogue row of the fixture owner: signal `got`, listeners in `names`, in the given build.

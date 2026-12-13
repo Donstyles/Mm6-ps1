@@ -1,13 +1,13 @@
 # Story 002: The title screen is built once by its owner at stage 10 and drawn whenever Title is on top
 
 > **Epic**: Title screen
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Presentation (`src/ui/screens/title/`)
 > **Type**: Integration
 > **Estimate**: M
 > **Milestone**: 1
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -36,7 +36,7 @@ ADR-0011 Decision 6: a screen is a scene built once by its owner and lent to the
 
 *From ADR-0011 Decision 6 and Interface foundation rules 19 and 20, applied to the Title row:*
 
-- [ ] **GIVEN** a test App booted to stage 13 with the Title row, the kit and `TitleOwner` built at stage 10 (`Screens.define` with the title's definition and the owner's `ModeAsker`), **WHEN** frames run, **THEN** on frame 1 (Boot on top) nothing of the title is drawn; on frame 2 Title is the base mode on top, the title sheet's root is under `Screens`, OverWorld is hidden, focus is on the sheet's first focusable entry, `describe()` lists the game's name and every entry with its state, the root was instantiated once, and no fault is logged.
+- [x] **GIVEN** a test App booted to stage 13 with the Title row, the kit and `TitleOwner` built at stage 10 (`Screens.define` with the title's definition and the owner's `ModeAsker`), **WHEN** frames run, **THEN** on frame 1 (Boot on top) nothing of the title is drawn; on frame 2 Title is the base mode on top, the title sheet's root is under `Screens`, OverWorld is hidden, focus is on the sheet's first focusable entry, `describe()` lists the game's name and every entry with its state, the root was instantiated once, and no fault is logged.
 
 ---
 
@@ -76,7 +76,7 @@ ADR-0011 Decision 6: a screen is a scene built once by its owner and lent to the
 **Story Type**: Integration
 **Required evidence**: `tests/integration/title/title_screen_shown_test.gd`, passing under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/integration/title/title_screen_shown_test.gd`, 4 tests, passing
 
 ---
 
@@ -84,3 +84,13 @@ ADR-0011 Decision 6: a screen is a scene built once by its owner and lent to the
 
 - Depends on: `production/epics/title-screen/story-001-title-mode-row.md`; `production/epics/interface-kit/story-006-kit-node-layers-and-steps-at-boot.md`, `production/epics/interface-kit/story-007-plates-labels-and-choices-in-five-states.md`, `production/epics/interface-kit/story-010-a-screen-shows-the-frame-after-its-mode.md`
 - Unlocks: `production/epics/title-screen/story-003-title-entries-unavailable-with-reasons.md`, `production/epics/boot-and-composition-root/story-014-stage-10-sound-and-kit-show-the-title.md`
+
+## Completion Notes (2026-12-13)
+
+Complete: the acceptance criterion is met by `tests/integration/title/title_screen_shown_test.gd` (4 tests). It boots the real App to stage 13 over the shipped data and text, then runs the frame loop by hand one frame at a time.
+
+- Built: `src/ui/screens/title/title_screen.tscn` and `title_screen.gd` (`TitleScreen`, a `KitScreen` with a table, a sheet plate placed against the sheet frame, the name label and three `KitChoice` entries; `definition()` is rule 19's definition); `src/ui/screens/title/title_owner.gd` (`TitleOwner.build(parts, screens, asker)`, which instantiates once, calls `setup(parts)` before any `add_child`, defines the screen and keeps the handle). `BootStages._build_title` runs at stage 10 (f) right after `_build_kit`, makes the owner's `ModeAsker(&"title")` and appends the owner to `built`. At stage 11, `Wiring.wire_kit` (mode_changed, top_changed, asker_told) is called, which is interface-kit story 010 ruling 5. So is `Wiring.wire_input` (top_changed to `InputSystem._on_top_changed`, from input story 014's rulings). Their four pairs are gone from `WiringCatalogue.NOT_YET_WIRED`. The kit hides `OverWorld` while a sheet is on top (ADR-0011 Decision 1's table). The kit also frees its kept roots that are out of the tree on `NOTIFICATION_PREDELETE`, so a never-shown title does not leak when App leaves without `close_if_asked`.
+- Seen failing first: `BROKEN  res://tests/integration/title/title_screen_shown_test.gd: the suite does not load` (no `TitleOwner` yet).
+- Tests changed to match: `tests/integration/app/app_wiring_test.gd` `_listeners` names the kit. `tests/integration/app/app_boot_stage_one_test.gd` expects the `TitleOwner` in `built` between the kit and the options handout.
+- Real game: `production/qa/evidence/title-story-002-title-screen-shown/01-real-game-title-1152x648.png` (xvfb, gl_compatibility, Movie Maker frame 90, recorded at the project's unset viewport size of 1152x648). The look is the kit's stand-in look. Story 004 brings the art bible's.
+- For the lead: `TitleOwner` has no `Services` field (services.gd was not in this run's files); it lives in `built` only. ADR-0005 G13 asks for a field per module.

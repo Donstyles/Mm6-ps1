@@ -1,0 +1,31 @@
+{
+	"schema": 1,
+	"language": "en",
+	"group": "title",
+	"entries": {
+		"title.name": {
+			"words": "The Folded Kingdom",
+			"note": "The game's working title, shown on the title screen (design/gdd/game-concept.md). Title-screen story 002."
+		},
+		"title.new_game": {
+			"words": "New game",
+			"note": "Title screen entry: starts a game. Unavailable until Milestone 2's first place exists. Title-screen story 003."
+		},
+		"title.load": {
+			"words": "Load",
+			"note": "Title screen entry: loads a saved game. Unavailable until Save and load is built. Title-screen story 003."
+		},
+		"title.quit": {
+			"words": "Quit",
+			"note": "Title screen entry: ends the game (title-screen story 005)."
+		},
+		"title.new_game.unavailable": {
+			"words": "Comes with the first place",
+			"note": "Reason line for the unavailable New game entry; the writer may replace these words. Title-screen story 003."
+		},
+		"title.load.unavailable": {
+			"words": "Comes with saving and loading",
+			"note": "Reason line for the unavailable Load entry; the writer may replace these words. Title-screen story 003."
+		}
+	}
+}

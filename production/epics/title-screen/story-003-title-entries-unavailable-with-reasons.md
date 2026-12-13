@@ -1,13 +1,13 @@
 # Story 003: The title's "new game" and "load" entries are Unavailable with a reason, and keep their place and focus
 
 > **Epic**: Title screen
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: Presentation (`src/ui/screens/title/`)
 > **Type**: Integration
 > **Estimate**: S
 > **Milestone**: 1
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -71,7 +71,7 @@ The epic's scope: an entry with nothing behind it yet (starting a game before Mi
 **Story Type**: Integration
 **Required evidence**: `tests/integration/title/title_entries_test.gd`, passing under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [ ] Partly: `tests/integration/title/title_entries_test.gd`, 4 tests, passing; the criterion's reason line, refusal cue and Boot key check are open
 
 ---
 
@@ -79,3 +79,21 @@ The epic's scope: an entry with nothing behind it yet (starting a game before Mi
 
 - Depends on: `production/epics/title-screen/story-002-title-screen-built-once-and-bound-to-title.md`; `production/epics/interface-kit/story-011-unavailable-keeps-place-focus-and-reason.md`
 - Unlocks: `production/epics/title-screen/story-004-title-look-follows-the-art-bible.md`
+
+## Completion Notes (2026-12-13)
+
+NOT complete. Parts of the acceptance criterion are met. Three are open, and each depends on something outside this story.
+
+- Met (`tests/integration/title/title_entries_test.gd`, 4 tests, on the real Boot's title): "new game" and "load" are Unavailable through `set_unavailable(true, reason_key)` with `title.new_game.unavailable` and `title.load.unavailable`, and they keep focus. Quit is usable. `navigate` down from "new game" rests on "load" (drawn Unavailable with focus) and then on "quit". `confirm` on an Unavailable entry is the screen's (`TitleScreen._act` returns true), asks Game flow for nothing and changes no mode. Every key the screen shows is in `assets/text/en/title.json` with a `note`, and passes `Text.check_keys` when the test calls it.
+- Seen failing first: `BROKEN  res://tests/integration/title/title_entries_test.gd: the suite does not load` (no `TitleScreen` yet).
+- Open: (1) the reason line: the kit has no reason line yet. Its home is interface-kit story 011, which is Ready, not done. The screen keeps each entry's reason key (`reason_key_of`). (2) The refusal cue: the kit takes no `SoundRequests` and asks no cue. That is interface-kit story 015, and ADR-0012 D5 says the cue is asked from the kit step only, so the screen does not ask for it. (3) "passed `Text.check_keys` at Boot": no Boot stage calls `Text.check_keys` today, so the test calls it directly. (4) The test drives `navigate` through the kit's `Focus` with a `ScriptedInputActions`, because the real `InputSystem` in a booted App cannot be scripted. A rig with a scripted Input through `kit.step_interface` would test the whole path.
+
+### Lead rulings (2026-12-13)
+
+1. **`TitleOwner` in `Services`:** ADR-0005 G13 wants a field per module. Owed: a `title_owner` field in `services.gd` with the next story that touches it (title 004 or 005).
+2. **OverWorld hidden under any sheet on top:** stands. A sheet covers the world by definition.
+3. **Kit frees kept screens in predelete:** kept as a safety net, like App's bus cleanup.
+4. **`Text.check_keys` at Boot:** yes. Boot stage 10 checks each screen owner's `text_keys()`; owed to the boot epic with the start-up failure screen (boot story 015).
+5. **Reason wording:** placeholders are fine; the writer owns the final words.
+6. **Stale stage 10 comment:** fixed by the lead.
+7. Story 003 stays In Progress until kit 011 (reason line), kit 015 (refusal cue) and the Boot key check land.

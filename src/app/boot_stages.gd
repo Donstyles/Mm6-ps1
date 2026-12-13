@@ -171,10 +171,10 @@ func stage_10(services: Services, parent: Node, window: WindowSize,
 		return
 	_build_sound(services, parent, bus_prefix)
 	_build_kit(services, parent, window)
+	_build_title(services)
 	if services.sound == null or services.kit == null:
 		return
-	# `flow_set` stays empty: no `flow.pause_on_focus_loss` option row ships yet (Game flow keeps its
-	# default), so asking the view for it would be a fault.
+	# Hud, feedback and movement slots stay empty until their owners are built (`NOT_YET_BUILT`).
 	services.options_handout = OptionsHandout.new(services.settings, services.input.set_options,
 			services.kit.set_options, Callable(), services.sound.set_options, Callable(),
 			services.game_flow.set_pause_on_focus_loss, Callable(), services.logger)
@@ -245,6 +245,16 @@ func _build_kit(services: Services, parent: Node, window: WindowSize) -> void:
 	_append_built(services, [kit])
 
 
+# Stage 10 (f): each screen owner, its screen defined with the owner's own `ModeAsker` (ADR-0005
+# Decision 4's table). Only the title at this milestone; its owner is appended to `built`.
+func _build_title(services: Services) -> void:
+	if services.kit == null:
+		return
+	var owner: TitleOwner = TitleOwner.new()
+	if owner.build(services.kit.parts(), services.kit.screens(), ModeAsker.new(&"title")):
+		_append_built(services, [owner])
+
+
 ## Stage 11: every connection in the game, one `wire_<module>` per listening module in the wiring
 ## order (ADR-0006 Decision 4). Needs stages 5 and 6; with either missing nothing is wired.
 func stage_11(services: Services) -> void:
@@ -255,8 +265,11 @@ func stage_11(services: Services) -> void:
 		return
 	var wiring: Wiring = Wiring.new()
 	wiring.wire_game_flow(services.game_flow, services.input)
+	wiring.wire_input(services.input, services.game_flow)
 	if services.options_handout != null:
 		wiring.wire_options_handout(services.options_handout, services.settings)
+	if services.kit != null:
+		wiring.wire_kit(services.kit, services.game_flow)
 	if services.sound != null:
 		wiring.wire_sound(services.sound, services.game_flow, services.input)
 	services.wiring = wiring

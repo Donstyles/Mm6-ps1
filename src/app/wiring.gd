@@ -1,7 +1,7 @@
 ## Every connection in the game: one `wire_<module>` per listening module, each connecting that
 ## module's handlers to the owners' narrow bases as `signal.connect(handler)` with no flags
 ## (ADR-0006 Decisions 3 and 4). App calls them once, at Boot stage 11, in the catalogue's wiring
-## order. Only this file connects. No module is wired yet: each listening module's story adds its
+## order. Only this file connects. Each listening module's story adds its
 ## `wire_<module>`, which begins by `_record`ing its arguments, and its rows in `WiringCatalogue`.
 class_name Wiring
 extends RefCounted
@@ -21,11 +21,29 @@ func wire_game_flow(game_flow: GameFlow, input: InputActions) -> void:
 	input.input_arrived_after_loss.connect(game_flow._on_input_arrived_after_loss)
 
 
+## 2 Input: Game flow's top of the stack, for the live context (input story 014 rulings); the
+## handler only records for the next `read_input`.
+func wire_input(input: InputSystem, modes: ModeRequests) -> void:
+	_record(&"wire_input", [input, modes])
+	modes.top_changed.connect(input._on_top_changed)
+
+
 ## 15 Options handout: the one listener of `options_changed` (ADR-0015 Decision 8); the handout
 ## connects itself in `listen()`.
 func wire_options_handout(handout: OptionsHandout, view: OptionsView) -> void:
 	_record(&"wire_options_handout", [handout, view])
 	handout.listen()
+
+
+## 19 Kit: Game flow's three announcements about the stack, each handler only records for the
+## kit's `step_interface` (ADR-0011 Decision 6; interface-kit story 010 ruling 5). `context_changed`,
+## `input_arrived_after_loss`, `device_changed`, `capture_ended` and `language_changed` wait for
+## the kit stories that add their handlers.
+func wire_kit(kit: Kit, modes: ModeRequests) -> void:
+	_record(&"wire_kit", [kit, modes])
+	modes.mode_changed.connect(kit._on_mode_changed)
+	modes.top_changed.connect(kit._on_top_changed)
+	modes.asker_told.connect(kit._on_asker_told)
 
 
 ## 25 Sound: the three announcements it hears, each handler only records (ADR-0012 Decision 15).

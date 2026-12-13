@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/screens/title/title_screen.gd" id="1_title"]
+[ext_resource type="Script" path="res://src/ui/kit/kit_plate.gd" id="2_plate"]
+[ext_resource type="Script" path="res://src/ui/kit/kit_label.gd" id="3_label"]
+[ext_resource type="Script" path="res://src/ui/kit/kit_choice.gd" id="4_choice"]
+
+[node name="TitleScreen" type="Control"]
+script = ExtResource("1_title")
+piece_id = &"title"
+
+[node name="Table" type="Control" parent="."]
+script = ExtResource("2_plate")
+look_kind = &"table_top"
+piece_id = &"table"
+
+[node name="Sheet" type="Control" parent="."]
+script = ExtResource("2_plate")
+piece_id = &"sheet"
+place_u = Rect2(160, 60, 320, 240)
+anchor_to = 1
+
+[node name="Name" type="Control" parent="Sheet"]
+script = ExtResource("3_label")
+piece_id = &"name"
+place_u = Rect2(20, 24, 280, 24)
+text_key = &"title.name"
+
+[node name="NewGame" type="Control" parent="Sheet"]
+script = ExtResource("4_choice")
+piece_id = &"new_game"
+place_u = Rect2(60, 92, 200, 20)
+text_key = &"title.new_game"
+neighbour_down = &"load"
+
+[node name="Load" type="Control" parent="Sheet"]
+script = ExtResource("4_choice")
+piece_id = &"load"
+place_u = Rect2(60, 128, 200, 20)
+text_key = &"title.load"
+neighbour_up = &"new_game"
+neighbour_down = &"quit"
+
+[node name="Quit" type="Control" parent="Sheet"]
+script = ExtResource("4_choice")
+piece_id = &"quit"
+place_u = Rect2(60, 164, 200, 20)
+text_key = &"title.quit"
+neighbour_up = &"load"

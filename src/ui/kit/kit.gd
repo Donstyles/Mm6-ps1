@@ -196,6 +196,13 @@ func teardown() -> void:
 		_focus.teardown()
 
 
+# A kept screen root that was never shown, or is closed, is out of the tree: when the kit goes
+# without `teardown` (App left the tree without `close_if_asked`) it is freed here, so no root leaks.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _screens != null:
+		_screens.teardown()
+
+
 # Decision 6 step 2: what Game flow told, then its changes in order, then the view.
 func _apply_records() -> void:
 	if _screens == null:
@@ -214,6 +221,8 @@ func _apply_records() -> void:
 		_view.plates = _top_record.plates_wanted
 	var top: ScreenHandle = _screens.top()
 	_view.form = top.def().form if top != null else -1
+	# Decision 1's table: a sheet on top fills the canvas, so OverWorld is hidden beneath it.
+	_layer_pieces[LAYER_NAMES.find(&"OverWorld")].visible = _view.form != ScreenDef.Form.SHEET
 
 
 # Decision 6 step 5 and rule 16: this frame's first press of `confirm`, `back` or `secondary` goes
