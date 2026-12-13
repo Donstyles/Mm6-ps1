@@ -14,8 +14,8 @@ Proposed (revised twice on 2026-12-12, after the technical director's review and
 ## Last Verified
 
 2026-12-12 (first form and two revisions); amended 2026-12-13. Godot 4.7.2 (4.7.2.stable.official.ed1daf0bf), agents'
-cloud container, Linux. Probes are in `/tmp/claude-0/s/486740622801/scratchpad/arch/probe-0004/`
-(a scratch folder a reboot can clear; figures copied here). All MEASURED:
+cloud container, Linux. Probes are in `prototypes/adr-probes/adr-0004/`; the world-query spike's
+report is `prototypes/world-query-spike/REPORT.md`. All MEASURED:
 
 | Probe | What it showed |
 |---|---|
@@ -142,7 +142,7 @@ after the first frame began, records one fault and adds nothing. App registers, 
 | Phase | Steps, in order | Owner |
 |---|---|---|
 | `f0_modes` | `GameFlow.apply_pending`, then `GameFlow.step_loading` | 6 |
-| `f2_input` | Input's read and delivery, then the kit's | ADR-0009, ADR-0011 |
+| `f2_input` | `InputSystem.read_input` and delivery, then `Kit.step_interface` | ADR-0009, ADR-0011 |
 | `w1_heroes` | Hero actions | 8 |
 | `w2_creatures` | Creature behaviour (timing, then thinks: Decision 11), stepping every creature in the roster at the frame's start | 12 |
 | `w3_conditions` | Conditions | 10 |
@@ -150,11 +150,14 @@ after the first frame began, records one fault and adds nothing. App registers, 
 | `w4_shots`, `w4_landings` | `Hits.step_shots`; `Hits.charge_landings` | 9 |
 | `f4_stage` | `GameFlow.count_stage`, then staged performers (39) | 6, 39 |
 | `f5_end_frame` | `HeroesAndParty.end_frame` | 7 |
-| `f6_present` | HUD, Combat presentation, Sound, RenderBridge | 30, 31, 36, 4 |
+| `f6_present` | `Kit.present`, HUD, Combat presentation, Music (37, when written), Sound (last presentation step), RenderBridge | ADR-0011, 30, 31, 37, 36, 4 |
 | `f7_between` | Save and load, then `App.close_if_asked` (always last) | 27, App |
 
 In `f6_present` Combat presentation's step is added before Sound's, so a hit's sound is asked for
-and started in the frame of the hit. In `f7_between` a module only records (and writes to disk); what
+and started in the frame of the hit. `SoundRequests.play`, `stop` and `place` are called only from
+`Kit.step_interface` in `f2_input` and from presentation steps in `f6_present` before Sound's step;
+never from a signal handler or a play system. A request made after Sound's step, or in F7, starts at
+the next frame's Sound step. In `f7_between` a module only records (and writes to disk); what
 it recorded is acted on by its own step in the next frame's F0. The one exception is App's closing
 step, `close_if_asked`, last in F7 (Decision 8). A step never `await`s and reads
 time only from its `ClockView`. Game flow has no `f2_input` step:
@@ -721,7 +724,7 @@ already names (P4, P9), so a second read of real time is not worth having.
 | TR-movement-006 | party-movement-and-camera.md 11, F5 | D2: `w4_landings` |
 | TR-ui-015 | interface-foundation.md 42, 43 | D7: tweens on `interface_step()` |
 | TR-sound-004 | sound-playback-and-mix.md 6, 7 | D5, D7: clocks and `world_running()`; ADR-0012 |
-| TR-sound-018 | sound-playback-and-mix.md 27 | D2: Sound after every requester; F7 none |
+| TR-sound-018 | sound-playback-and-mix.md 27 | D2: Sound's step after every requester's in F6; no step of Sound's runs in F7, and a request made there starts at the next frame's step |
 
 ## Performance Implications
 
@@ -879,3 +882,5 @@ Amended 2026-12-13 from the sibling reviews: App wires `overflowed` to `_on_over
 (ADR-0006); `exit_after_frame` records, `App.close_if_asked` closes last in F7 (ADR-0005);
 `VibrationRequests.vibrate` allowed in F6 (ADR-0009); displacement stated (D9; ADR-0006); Notice's
 two askers (D9; V5b to V5d; ADR-0011). ADR-0012 (B6) and ADR-0011: `TopState.base_mode_id` (D9; V5e).
+ADR-0011 and ADR-0012 (B2): the kit's two steps and Sound's place and callers in D2's table; probe
+path moved to `prototypes/adr-probes/adr-0004/`.
