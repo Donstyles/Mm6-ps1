@@ -1,7 +1,7 @@
 # Story 016: Mono centres every sound, mute in background fades the mix while places go on, and a missing device never stops the game
 
 > **Epic**: Sound playback and mix
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: Core (`src/audio/`)
 > **Type**: Integration
 > **Estimate**: M
@@ -68,7 +68,7 @@ Rule 23: Stereo or Mono; mute in background over `focus_fade`; with no device ev
 **Story Type**: Integration
 **Required evidence**: `tests/integration/sound/sound_output_modes_test.gd`, passing under `bash tests/run.sh`; the real-machine note.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Test created and passing; the real-machine note is open
 
 ---
 
@@ -76,3 +76,12 @@ Rule 23: Stereo or Mono; mute in background over `focus_fade`; with no device ev
 
 - Depends on: `production/epics/sound/story-007-sound-built-at-stage-ten-wired-and-torn-down.md`, `production/epics/sound/story-008-groups-and-player-volumes.md`
 - Unlocks: `production/epics/sound/story-033-the-same-run-with-or-without-a-device.md`
+
+## Completion Notes (2026-12-13)
+
+- Status: In Progress. Open: the real-machine device check, `production/qa/evidence/sound-story-016-devices/real-machine.md` (start with none, plug in, unplug, change the default) needs a machine with a device; not done. Also the "output state is Normal / No device" wording has no state in code: Sound is device-agnostic and keeps its voices through a missing device, and `EngineVoiceOutput` behaviour on a device appearing is the unverified part of ADR-0012 Decision 4.
+- Files: `src/audio/sound.gd` (`_lean_of`, `_step_focus`, Mono through `set_mono` on change, `mute_in_background` kept, the focus gain in `_mix_gain` and the fade write, `set_room_gain` follows it), `tests/support/fakes/recording_voice_output.gd` (`set_device`). Test: `tests/integration/sound/sound_output_modes_test.gd` (6 tests).
+- Placed lean (formula 4, `sin(angle) x pan_width`) is built here as far as Mono needs it; Slot and Party leans stay with story 022.
+- Seen failing first: script errors `Out of bounds get index '0' (on base: 'Array[SoundAnnouncement]')` and `line 171: the tell is announced expected 1, got 0`.
+- Passed at once, so broken on purpose and restored: mute ignoring the flag: `line 159: expected 1.0 within 0.0001, got 0.0`; Mono not zeroing the lean: `line 131: 0 in the next frame expected 0.0 within 0.0001, got 0.8`.
+- Owed to App (not edited): nothing new; `focus_lost` and `focus_regained` were wired in story 007.

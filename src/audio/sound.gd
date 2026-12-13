@@ -65,6 +65,17 @@ var _focused: bool = true
 var _area_left_recorded: bool = false
 ## `_held_music_db` as a linear gain, applied to the Music group only.
 var _music_cut_gain: float = 1.0
+## Formula 5's `duck_db` as it stands (0 to the deepest depth), worked out once a frame in `present`.
+var _duck_db: float = 0.0
+## Rule 23: the Mono option as last applied, and `mute_in_background`.
+var _mono: bool = false
+var _mute_in_background: bool = false
+## Rule 23's focus gain, 1 to 0 over `focus_fade` while the window is away and muting is on.
+var _focus_gain: float = 1.0
+## The handles behind this frame's announcements, same order as the queue's `announcements`.
+var _announced: Array[SoundHandle] = []
+## `_duck_db` as a linear gain, applied to sounds of importance 1 or 2 outside Interface (rule 19).
+var _duck_gain: float = 1.0
 
 
 func _init() -> void:
@@ -169,6 +180,7 @@ func teardown() -> void:
 	if _queue != null:
 		_queue.pending.clear()
 		_queue.announcements.clear()
+	_announced.clear()
 	_voice_owner.fill(null)
 	_sleeping.clear()
 	_loops.clear()
@@ -196,6 +208,8 @@ func present(clocks: ClockView) -> void:
 		_pending_options = null
 	var step: float = clocks.interface_step()
 	_step_music_cut(step)
+	_step_duck(step)
+	_step_focus(step)
 	for voice: int in _voice_owner.size():
 		var handle: SoundHandle = _voice_owner[voice]
 		if handle != null:
@@ -204,7 +218,9 @@ func present(clocks: ClockView) -> void:
 		_start(handle)
 	_queue.pending.clear()
 	_recheck(step)
+	_mark_heard()
 	_queue.emit_burst()
+	_announced.clear()
 
 
 ## Refills `out` with one row per voice (Decision 16); rows are made only when the count differs.
@@ -286,7 +302,19 @@ func _answer(sound_name: StringName, request: SoundRequest) -> SoundHandle:
 	handle._loudness = _loudness(handle)
 	handle._order = _next_order
 	_next_order += 1
+	if _beyond_far(handle):
+		if def.loop:
+			_remember_loop(handle)
+			_commit_take(handle)
+			handle._state = SoundHandle.State.SLEEPING
+			_sleeping.append(handle)
+		else:
+			handle._state = SoundHandle.State.REFUSED
+			handle._refusal = &"beyond_far"
+		return handle
 	if _group_gain[def.group] == 0.0:
+		if not _inside_gap(def):
+			_announce(handle)
 		if def.loop:
 			_remember_loop(handle)
 			_commit_take(handle)
@@ -300,6 +328,7 @@ func _answer(sound_name: StringName, request: SoundRequest) -> SoundHandle:
 		handle._state = SoundHandle.State.REFUSED
 		handle._refusal = &"min_gap"
 		return handle
+	_announce(handle)
 	var line: SoundHandle = _line_of(def, request.source_key)
 	if line != null:
 		if line._def.importance > def.importance:
@@ -570,7 +599,7 @@ func _advance(handle: SoundHandle, step: float) -> void:
 			else:
 				_forget_loop(handle)
 			return
-		_output.set_gain(handle._voice, handle._gain * handle._fade_left / handle._fade_total)
+		_output.set_gain(handle._voice, handle._gain * _focus_gain * handle._fade_left / handle._fade_total)
 	else:
 		if handle._def.loop and _group_gain[handle._def.group] == 0.0:
 			_sleep_now(handle)
@@ -587,13 +616,17 @@ func _advance(handle: SoundHandle, step: float) -> void:
 		if handle._paused:
 			return
 		handle._place_s += step * handle._pitch
-		var target: float = handle._loudness * _mix_gain(handle._def.group) * handle._hold_gain
+		var target: float = handle._loudness * _mix_gain(handle._def.group) * _duck_of(handle) * handle._hold_gain
 		if handle._wake_left > 0.0:
 			handle._wake_left = maxf(handle._wake_left - step, 0.0)
 			target *= 1.0 - handle._wake_left / handle._wake_total
 		if target != handle._gain:
 			handle._gain = target
 			_output.set_gain(handle._voice, target)
+		var lean: float = _lean_of(handle)
+		if lean != handle._lean:
+			handle._lean = lean
+			_output.set_lean(handle._voice, lean)
 	if handle._paused:
 		return
 	if handle._def.loop:
@@ -642,11 +675,124 @@ func _step_music_cut(step: float) -> void:
 	_music_cut_gain = db_to_linear(_held_music_db)
 
 
+## Rule 23: the focus gain moves to 0 while the window is away and `mute_in_background` is on, else
+## to 1, over `focus_fade` on the interface clock. The Room bus follows it. Places go on meanwhile.
+func _step_focus(step: float) -> void:
+	var target: float = 0.0 if (not _focused and _mute_in_background) else 1.0
+	if _focus_gain == target:
+		return
+	var move: float = step / maxf(_knobs.focus_fade, END_SLACK_S)
+	_focus_gain = maxf(target, _focus_gain - move) if target < _focus_gain else minf(target, _focus_gain + move)
+	_output.set_room_gain(_focus_gain)
+
+
+## Rule 23 and formula 4: a voice's lean. 0 in Mono and for every placement but Placed (Slot and
+## Party leans are story 022's); a Placed sound leans by `sin(angle) x pan_width`.
+func _lean_of(handle: SoundHandle) -> float:
+	if _mono or handle._def.placement != SoundKinds.Placement.PLACED:
+		return 0.0
+	var angle: float = SoundFormulas.angle_deg(_listener.listener_transform(), handle._position)
+	return SoundFormulas.pan(angle, _knobs.pan_width)
+
+
+## Rule 21: queues the announcement of a Tell-or-above request that passed rules 1, 7, 11 and 16.
+## `heard` is settled in this frame's step (`_mark_heard`).
+func _announce(handle: SoundHandle) -> void:
+	var def: SoundDef = handle._def
+	if def.importance < SoundKinds.Importance.TELL:
+		return
+	var announced: SoundAnnouncement = SoundAnnouncement.new()
+	announced.sound_name = def.id
+	announced.caption_key = def.caption_key
+	announced.importance = def.importance
+	announced.group = def.group
+	announced.placement = def.placement
+	announced.source_key = handle._source_key
+	announced.slot = handle._slot if def.placement == SoundKinds.Placement.SLOT else 0
+	if def.placement == SoundKinds.Placement.PLACED:
+		announced.angle_deg = SoundFormulas.angle_deg(_listener.listener_transform(), handle._position)
+	announced.ear_gain = handle._loudness
+	_queue.announcements.append(announced)
+	_announced.append(handle)
+
+
+## Rule 21: `heard` is true only when the sound took a voice and plays, its group and Master are
+## above step 0, a device is present, and the window is not muted in the background.
+func _mark_heard() -> void:
+	var muted: bool = _mute_in_background and not _focused
+	for at: int in _announced.size():
+		var handle: SoundHandle = _announced[at]
+		_queue.announcements[at].heard = handle._voice != _NO_VOICE \
+				and handle._state == SoundHandle.State.PLAYING \
+				and _group_gain[handle._def.group] > 0.0 and _output.has_device() and not muted
+
+
+## Rule 11: true when a Placed sound is at or beyond its profile's `far` from the listener.
+func _beyond_far(handle: SoundHandle) -> bool:
+	if handle._def.placement != SoundKinds.Placement.PLACED:
+		return false
+	var profile: SoundProfile = _profiles.get(handle._def.profile)
+	if profile == null:
+		return false
+	return _listener.listener_transform().origin.distance_to(handle._position) >= profile.far
+
+
+## Formula 5, once a frame: the deepest `duck_depth` among the sounds Playing (or about to start
+## this frame) of importance 3 or more in any group whose `ear_gain` is at or above
+## `duck_gain_floor`; 0 when none. Depths are never added. The value moves at a steady rate on the
+## interface clock: down at the rate that reaches the deepest depth in `duck_attack`, back up at the
+## rate that lifts it in `duck_release`.
+func _step_duck(step: float) -> void:
+	var target: float = 0.0
+	for handle: SoundHandle in _voice_owner:
+		if handle != null and handle._state == SoundHandle.State.PLAYING:
+			target = minf(target, _duck_depth_of(handle))
+	for handle: SoundHandle in _queue.pending:
+		target = minf(target, _duck_depth_of(handle))
+	if _duck_db == target:
+		return
+	var deepest: float = absf(minf(minf(_knobs.duck_depth_tell, _knobs.duck_depth_signature), _knobs.duck_depth_critical))
+	if target < _duck_db:
+		_duck_db = maxf(target, _duck_db - deepest * step / maxf(_knobs.duck_attack, END_SLACK_S))
+	else:
+		_duck_db = minf(target, _duck_db + deepest * step / maxf(_knobs.duck_release, END_SLACK_S))
+	_duck_gain = db_to_linear(_duck_db)
+
+
+## The depth in dB `handle` asks for: 0 under Tell, or under `duck_gain_floor` at the ear.
+func _duck_depth_of(handle: SoundHandle) -> float:
+	var importance: SoundKinds.Importance = handle._def.importance
+	if importance < SoundKinds.Importance.TELL or _ear_gain(handle) < _knobs.duck_gain_floor:
+		return 0.0
+	match importance:
+		SoundKinds.Importance.CRITICAL:
+			return _knobs.duck_depth_critical
+		SoundKinds.Importance.SIGNATURE:
+			return _knobs.duck_depth_signature
+		_:
+			return _knobs.duck_depth_tell
+
+
+## Formula 5's `ear_gain`: level, take and distance, before any lowering and before the sliders.
+## A Placed sound's distance is taken now, from its current position.
+func _ear_gain(handle: SoundHandle) -> float:
+	if handle._def.placement == SoundKinds.Placement.PLACED:
+		return _loudness(handle)
+	return handle._loudness
+
+
+## Rule 19: the lowering that applies to `handle`: importance 1 or 2 and not Interface.
+func _duck_of(handle: SoundHandle) -> float:
+	if handle._def.importance <= SoundKinds.Importance.ACTION and handle._def.group != SoundKinds.Group.INTERFACE:
+		return _duck_gain
+	return 1.0
+
+
 ## A group's mix gain: its sliders (rules 3, 4) and, for Music, rule 9's cut.
 func _mix_gain(group: SoundKinds.Group) -> float:
 	if group == SoundKinds.Group.MUSIC:
-		return _group_gain[group] * _music_cut_gain
-	return _group_gain[group]
+		return _group_gain[group] * _music_cut_gain * _focus_gain
+	return _group_gain[group] * _focus_gain
 
 
 ## Rules 3 and 4: each group's slider gain times Master's, from formula 1 (Decision 3).
@@ -660,6 +806,11 @@ func _apply_options(options: SoundOptions) -> void:
 	_group_gain[SoundKinds.Group.EFFECTS] = effects
 	_group_gain[SoundKinds.Group.VOICES] = SoundFormulas.slider_gain(options.voices_volume, steps, range_db) * master
 	_group_gain[SoundKinds.Group.INTERFACE] = SoundFormulas.slider_gain(options.interface_volume, steps, range_db) * master
+	_mute_in_background = options.mute_in_background
+	var mono: bool = options.output_mode == SoundOptions.OutputMode.MONO
+	if mono != _mono:
+		_mono = mono
+		_output.set_mono(mono)
 
 
 ## A live loop that sleeps now (its group or Master at step 0): halted, its voice freed (States).
@@ -684,7 +835,8 @@ func _start(handle: SoundHandle) -> void:
 	handle._voice = voice
 	handle._place_s = handle._from
 	handle._hold_gain = 1.0
-	handle._gain = handle._loudness * _mix_gain(handle._def.group)
+	handle._lean = _lean_of(handle)
+	handle._gain = handle._loudness * _mix_gain(handle._def.group) * _duck_of(handle)
 	_output.start(voice, handle._stream, handle._from, handle._pitch, handle._gain, handle._lean, false)
 
 
@@ -754,7 +906,7 @@ func _recheck(step: float) -> void:
 
 
 func _can_wake(handle: SoundHandle) -> bool:
-	if _free_count == 0 or _group_gain[handle._def.group] == 0.0 or _clock_held(handle._def.clock):
+	if _free_count == 0 or _group_gain[handle._def.group] == 0.0 or _clock_held(handle._def.clock) or _beyond_far(handle):
 		return false
 	var share: int = _share_of(handle._def.group)
 	var count: int = 0

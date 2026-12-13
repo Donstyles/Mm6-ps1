@@ -32,7 +32,12 @@ func voice_count() -> int:
 	return _voices
 
 
-## Returns the `device` it was made with.
+## Makes `has_device` answer `present` from now on (a stand-in device appearing or going).
+func set_device(present: bool) -> void:
+	_device = present
+
+
+## Returns whether a device is present: the `device` it was made with, or the last `set_device`.
 func has_device() -> bool:
 	return _device
 

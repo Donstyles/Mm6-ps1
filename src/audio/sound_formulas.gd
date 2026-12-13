@@ -28,3 +28,17 @@ static func voice_gain(level_db: float, take_db: float, duck_db: float, blocked_
 		held_music_db: float, distance: float, group_slider: float, master_slider: float) -> float:
 	return db_to_linear(level_db + take_db + duck_db + blocked_db + held_music_db) \
 			* distance * group_slider * master_slider
+
+
+## Formula 4: the pan of a sound at `angle_deg` from the view, `clamp(sin(angle) x pan_width, -1, 1)`.
+static func pan(angle_deg: float, pan_width: float) -> float:
+	return clampf(sin(deg_to_rad(angle_deg)) * pan_width, -1.0, 1.0)
+
+
+## The angle in degrees, seen from above, from the way `listener` faces (-Z of its basis) to
+## `source`; positive is to the right. 0 at the listener's position or straight above or below it.
+static func angle_deg(listener: Transform3D, source: Vector3) -> float:
+	var local: Vector3 = listener.basis.inverse() * (source - listener.origin)
+	if absf(local.x) < 0.000001 and absf(local.z) < 0.000001:
+		return 0.0
+	return rad_to_deg(atan2(local.x, -local.z))

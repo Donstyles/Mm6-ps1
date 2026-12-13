@@ -1,0 +1,12 @@
+{
+	"schema": 1,
+	"rows": [
+		{"id": "fixture.fine", "group": "effects", "importance": "action", "placement": "placed", "loop": false, "takes": ["fixture.mono_low"]},
+		{"id": "fixture.stereo_placed", "group": "effects", "importance": "action", "placement": "placed", "loop": false, "takes": ["fixture.stereo_low"]},
+		{"id": "fixture.fast_effect", "group": "effects", "importance": "action", "placement": "flat", "loop": false, "takes": ["fixture.mono_high"]},
+		{"id": "fixture.tell_loop", "group": "effects", "importance": "tell", "placement": "flat", "loop": true, "takes": ["fixture.mono_low"]},
+		{"id": "creature.rat.cry", "group": "voices", "importance": "action", "placement": "flat", "loop": false, "takes": ["fixture.mono_low"]},
+		{"id": "Fixture.Bad_Name", "group": "effects", "importance": "action", "placement": "flat", "loop": false, "takes": ["fixture.mono_low"]},
+		{"id": "fixture.no_take", "group": "effects", "importance": "action", "placement": "flat", "loop": false, "takes": ["fixture.absent"]}
+	]
+}

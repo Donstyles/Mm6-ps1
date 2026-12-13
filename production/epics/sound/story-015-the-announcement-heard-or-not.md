@@ -1,7 +1,7 @@
 # Story 015: A Tell-or-above request that passes rules 1, 7, 11 and 16 is announced in its frame, heard or not
 
 > **Epic**: Sound playback and mix
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/audio/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -34,7 +34,7 @@ Rule 21: nothing by sound alone; every Tell-or-above request is announced with i
 
 *From Sound AC-23:*
 
-- [ ] **GIVEN** a Tell test sound and a recording listener on `sound_requested`, **WHEN** it is asked for with Master at 0, with no device, and with the window in the background, **THEN** each time one announcement is emitted in that frame's Sound step with its name, importance, source and direction; **WHEN** it is asked for beyond `far`, inside `min_gap`, or with its clock stopped, **THEN** none is emitted.
+- [x] **GIVEN** a Tell test sound and a recording listener on `sound_requested`, **WHEN** it is asked for with Master at 0, with no device, and with the window in the background, **THEN** each time one announcement is emitted in that frame's Sound step with its name, importance, source and direction; **WHEN** it is asked for beyond `far`, inside `min_gap`, or with its clock stopped, **THEN** none is emitted.
 
 ---
 
@@ -68,7 +68,7 @@ Rule 21: nothing by sound alone; every Tell-or-above request is announced with i
 **Story Type**: Logic
 **Required evidence**: `tests/unit/sound/sound_announcement_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing
 
 ---
 
@@ -76,3 +76,11 @@ Rule 21: nothing by sound alone; every Tell-or-above request is announced with i
 
 - Depends on: `production/epics/sound/story-008-groups-and-player-volumes.md`, `production/epics/sound/story-013-limits-per-name-and-one-line-per-speaker.md`
 - Unlocks: None
+
+## Completion Notes (2026-12-13)
+
+- Files: `src/audio/sound.gd` (`_announce` after the `min_gap` check, so rules 1, 7, 11 and 16 have passed; also for a volume-zero refusal that is not inside `min_gap`; `_mark_heard` before `emit_burst`; `_beyond_far`), `src/audio/sound_formulas.gd` (`angle_deg`, `pan`). Test: `tests/unit/sound/sound_announcement_test.gd` (7 tests).
+- Seen failing first: `line 122: expected 2, got 0`, `line 162: expected 1, got 0` and script errors on `_heard[0]`.
+- Rule 11's beyond-`far` check did not exist yet: a Placed single at or beyond `far` is now REFUSED `beyond_far`, a loop sleeps and `_can_wake` keeps it asleep while beyond `far`. Story 022 still owns the rest of placement (Slot and Party lean, the sleeping loop's distance recheck at `recheck_time`).
+- `heard` is true only when the sound took a voice and is Playing, its group and Master are above step 0, `has_device()` is true, and the window is not muted in the background.
+- For the lead: rules 17 (`line_taken`) and 18 (`no_voice`) refusals are announced, as the story names only rules 1, 7, 11 and 16.
