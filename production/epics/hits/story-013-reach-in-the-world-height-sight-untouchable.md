@@ -1,13 +1,13 @@
 # Story 013: In a test place a reach misses above its height band, behind a wall and on an untouchable creature, and bodies never block it
 
 > **Epic**: Hits, damage and defence
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Feature (`src/gameplay/hits/`)
 > **Type**: Integration
 > **Estimate**: M
 > **Milestone**: 3
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -34,9 +34,9 @@ Rules 2, 7 and 11 in the engine: a reach touches only within its height band, on
 
 *From Hits AC-06 (rule 7), AC-07 (rule 11) and AC-02 (rule 2):*
 
-- [ ] **GIVEN** a stand-in creature on a ledge with its feet 2.3 m above the party's feet and 1 m away on the flat, **WHEN** a hero strikes, **THEN** it is not touched. With its feet 2.1 m above, it is.
-- [ ] **GIVEN** a wall between the party and a stand-in creature 1 m away, **WHEN** a hero strikes, **THEN** the creature is not touched. **GIVEN** no wall and a second stand-in creature standing between them, **WHEN** a hero strikes with most receivers 2, **THEN** both are hit.
-- [ ] **GIVEN** a stand-in creature marked untouchable standing 1 m in front of the party, **WHEN** a hero strikes, **THEN** the answer is "touched nothing" and a whiff is announced.
+- [x] **GIVEN** a stand-in creature on a ledge with its feet 2.3 m above the party's feet and 1 m away on the flat, **WHEN** a hero strikes, **THEN** it is not touched. With its feet 2.1 m above, it is.
+- [x] **GIVEN** a wall between the party and a stand-in creature 1 m away, **WHEN** a hero strikes, **THEN** the creature is not touched. **GIVEN** no wall and a second stand-in creature standing between them, **WHEN** a hero strikes with most receivers 2, **THEN** both are hit.
+- [x] **GIVEN** a stand-in creature marked untouchable standing 1 m in front of the party, **WHEN** a hero strikes, **THEN** the answer is "touched nothing" and a whiff is announced.
 
 ---
 
@@ -70,7 +70,7 @@ Rules 2, 7 and 11 in the engine: a reach touches only within its height band, on
 **Story Type**: Integration
 **Required evidence**: `tests/integration/hits/hits_reach_in_place_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: `bash tests/run.sh tests/integration/hits` (8 tests in this file)
 
 ---
 
@@ -79,3 +79,20 @@ Rules 2, 7 and 11 in the engine: a reach touches only within its height band, on
 - Depends on: `production/epics/hits/story-003-reach-touches-by-formula-1-nearest-first.md`, `production/epics/hits/story-007-every-hit-worked-out-then-applied.md`
 - Other epics: `PhysicsWorldQuery` and `MoverRegistry` (world-queries-and-navigation, no stories yet) and the place harness `tests/harness/` (world-structure-and-loading, no stories yet). Cannot be built until both exist.
 - Unlocks: `production/epics/hits/story-014-sides-and-bursts.md`, `production/epics/hits/story-015-shots-fly-and-meet-what-is-in-their-path.md`
+
+## Completion Notes (2026-12-13, Complete)
+
+- **Already built by story 010.** The reach gather (height band, one world-only sight ray, untouchable left out, bodies never in the engine) was built there against `FakeWorldQuery`. This story's test was written first and ran green at its first run, 8 of 8, with no change to `src/`. It was then proven by breaking the gather on purpose, each caught, then restored:
+  - band ignored: `line 103: feet 2.3 m up are above the band's 2.2 m`, `line 104: nothing harmed expected 0, got 1`, `line 105: a whiff is announced (rule 26) expected 1, got 0`, `line 106`, `line 131: the band failed before sight expected 0, got 1`;
+  - sight ignored: `line 149: the wall cuts the line ...`, `line 150`, `line 151`;
+  - untouchable kept: `line 179: touched nothing` to `line 183`;
+  - a body hiding the one behind it: `line 163: ... expected PackedStringArray("creature 2", "creature 1"), got PackedStringArray("creature 1")`, `line 165`.
+  A first layout put the high ledge's lip on the sight line, so the 2.3 m case failed only on its ray count with the band ignored. The lip was moved (`LEDGE_EDGE` 0.7 m) so that the band alone decides AC-06.
+- Built (tests only): `tests/harness/hits_test_place.gd` (`HitsTestPlace`, a new `class_name`). It is a `ScratchSpace` holding a floor, a wall, two ledges (tops 2.1 m and 2.3 m), a pit 2 m deep and a pillar, each at its own station, with every size a constant. It is asked through a real `PhysicsWorldQuery` (Jolt) over the rig's real `MoverRegistry`. `HitsRig` takes an optional `world_query`. `tests/integration/hits/hits_reach_in_place_test.gd`: AC-06 both heights, AC-07 both cases, AC-02. It adds the Edge Cases pit (a stand-in whose top is below `reach_low` is not touched, and no ray is cast), plus the floor and not-untouchable controls.
+- No new knob, no new `src/` class. `hits.gd` is unchanged by this story; story 014 changed it.
+- Lead ruling needed: (1) **The test place is not ADR-0008 Decision 12's `PlaceHarness`.** That harness needs World structure, `PlaceCatalog`, `CellStates` and the rest, none of which are built yet. `HitsTestPlace` stands in for it with static geometry only. When the harness lands, move the stations into `test_place_maker.gd` or keep this as Hits' own fixture. (2) **AC-07's second case:** two 0.35 m stand-ins cannot both stand between a party edge at 0.4 m and a creature 1 m away. The test reads it as the second stand-in 1 m ahead and the first behind it at 1.9 m (formula 1's example distance), both dead ahead. Both are hit, nearer gap first, with one ray each.
+
+## Lead rulings (2026-12-13)
+
+1. **The test place:** accepted. `HitsTestPlace` is Hits' own fixture with static geometry. It stays when ADR-0008's `PlaceHarness` lands; the place-level stories built on World structure prove the same rules again in a real place. No story moves its stations.
+2. **AC-07's second case:** accepted as laid out (one stand-in 1 m ahead, the other behind it at 1.9 m, both dead ahead). The AC's point is that a stand-in hides nothing behind it from a reach, and this layout proves it with one ray each.

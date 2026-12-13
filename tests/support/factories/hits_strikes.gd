@@ -24,6 +24,11 @@ const HARM: int = 10
 const LABEL: StringName = &"act.test_blade.name"
 ## Hits' own kind (rule 18).
 const KIND: StringName = &"bodily"
+## Rule 3's sides.
+const SIDE_PARTY: StringName = &"party"
+const SIDE_HOSTILE: StringName = &"hostile"
+const SIDE_FOLK: StringName = &"folk"
+const SIDE_WORLD: StringName = &"world"
 ## AC-11's shot: speed, m/s.
 const SHOT_SPEED: float = 20.0
 ## AC-11's shot: radius against bodies, metres.
@@ -42,8 +47,8 @@ static func reach(issuer: StrikeIssuer = null) -> Strike:
 	blow.half_angle_deg = HALF_ANGLE_DEG
 	blow.band_low = BAND_LOW
 	blow.band_high = BAND_HIGH
-	blow.side = &"party"
-	blow.harms_sides.append(&"hostile")
+	blow.side = SIDE_PARTY
+	blow.harms_sides.append(SIDE_HOSTILE)
 	blow.harm_low = HARM
 	blow.harm_high = HARM
 	blow.kind_id = KIND
@@ -61,17 +66,51 @@ static func reach(issuer: StrikeIssuer = null) -> Strike:
 
 
 ## A direct strike (rule 10) naming `named`, otherwise the default strike: no distance, angle or
-## sight is tested. `striker` null is the world.
+## sight is tested. `striker` null is the world. Its sides are rule 3's for the striker
+## (`sides_for`).
 static func direct(named: Array[BearerId], issuer: StrikeIssuer = null, striker: BearerId = null) -> Strike:
 	var blow: Strike = reach(issuer)
 	blow.shape = Strike.Shape.DIRECT
 	blow.receivers.assign(named)
 	blow.striker = striker
+	sides_for(blow)
 	return blow
 
 
+## A burst (rule 9) centred on `centre` of radius `radius`, otherwise the default strike with the
+## reason `blast`; its sides are rule 3's for `striker` (`sides_for`), null being the world.
+static func burst(centre: Vector3, radius: float, issuer: StrikeIssuer = null,
+		striker: BearerId = null) -> Strike:
+	var blow: Strike = reach(issuer)
+	blow.shape = Strike.Shape.BURST
+	blow.centre = centre
+	blow.burst_radius = radius
+	blow.striker = striker
+	blow.reason = &"blast"
+	sides_for(blow)
+	return blow
+
+
+## Rule 3's sides when an issuer's data says nothing else, from `blow.striker`: a hero's strike is
+## side `party` and harms `hostile`; a creature's is `hostile` and harms `party`; the world's
+## (no striker) is `world` and harms `party` and `hostile`. Replaces what `blow` had.
+static func sides_for(blow: Strike) -> void:
+	blow.harms_sides.clear()
+	if blow.striker == null:
+		blow.side = SIDE_WORLD
+		blow.harms_sides.append(SIDE_PARTY)
+		blow.harms_sides.append(SIDE_HOSTILE)
+	elif blow.striker.kind == BearerId.Kind.CREATURE:
+		blow.side = SIDE_HOSTILE
+		blow.harms_sides.append(SIDE_PARTY)
+	else:
+		blow.side = SIDE_PARTY
+		blow.harms_sides.append(SIDE_HOSTILE)
+
+
 ## A shot (rule 8) from `start` along `direction`, otherwise the default strike with the reason
-## `shot`: AC-11's speed 20 m/s, radius 0.1 m, range 30 m and no drop unless given.
+## `shot`: AC-11's speed 20 m/s, radius 0.1 m, range 30 m and no drop unless given. Its sides are
+## rule 3's for the striker (`sides_for`).
 static func shot(start: Vector3, direction: Vector3, issuer: StrikeIssuer = null,
 		striker: BearerId = null, speed: float = SHOT_SPEED, shot_range: float = SHOT_RANGE) -> Strike:
 	var blow: Strike = reach(issuer)
@@ -84,6 +123,7 @@ static func shot(start: Vector3, direction: Vector3, issuer: StrikeIssuer = null
 	blow.drop = 0.0
 	blow.striker = striker
 	blow.reason = &"shot"
+	sides_for(blow)
 	return blow
 
 

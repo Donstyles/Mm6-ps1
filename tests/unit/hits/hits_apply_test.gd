@@ -299,16 +299,6 @@ func test_a_direct_strike_touching_nobody_is_answered_and_not_announced() -> voi
 		assert_false(issuer.answers[0].touched, "touched nothing")
 
 
-func test_a_shape_not_built_yet_is_refused_and_reported() -> void:
-	var rig: HitsRig = _rig()
-	var issuer: RecordingStrikeIssuer = RecordingStrikeIssuer.new()
-	var burst: Strike = HitsStrikes.reach(issuer)
-	burst.shape = Strike.Shape.BURST
-	rig.hits.strike(burst)
-	assert_eq(rig.log_sink.fault_count(), 1, "a burst waits for story 014")
-	assert_eq(issuer.answers.size(), 0)
-
-
 func test_the_router_sends_heroes_and_creatures_to_their_own_receivers() -> void:
 	var heroes: RecordingReceivers = RecordingReceivers.new()
 	var creatures: RecordingReceivers = RecordingReceivers.new()

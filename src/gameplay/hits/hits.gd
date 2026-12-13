@@ -5,14 +5,16 @@
 ## 1: no other system subtracts health), announces `strike_resolved` once, and answers the issuer
 ## once through `StrikeIssuer.answered` (ADR-0010 Decision 11).
 ##
-## Built so far (hits stories 002, 007 to 012): refusals, the direct and reach shapes (rules 7, 10,
-## 11, 12, 13; formula 1 on `MoverRegistry` cylinders, one world-only sight ray), shots (rule 8:
-## at most `max_shots` in flight, swept once a step in `w4_shots` by one world ray and one
-## `bodies_along`, worked out with the striker's numbers taken when loosed), rule 14's `one` and
-## `all` on the party, quality with open (rules 15, 16), harm (formula 5), stagger (formula 6,
-## rule 21), the last `account_keep` accounts (rule 25). The burst shape, sides, the stagger rest
-## and the rest of the world clock, pushes and the touched-for-0 rule arrive with their own
-## stories; until then a burst is refused with one fault, `shape_not_built`.
+## Built so far (hits stories 002, 007 to 014): refusals, all four shapes: direct (rule 10), reach
+## (rules 7, 11, 12, 13; formula 1 on `MoverRegistry` cylinders, one world-only sight ray), burst
+## (rules 9, 11, 13; formula 9 to each body's nearest point, one world-only sight ray from the
+## centre) and shots (rule 8: at most `max_shots` in flight, swept once a step in `w4_shots` by one
+## world ray and one `bodies_along`, worked out with the striker's numbers taken when loosed);
+## sides (rule 3: every shape harms only the sides it names, and a reach, burst or shot never its
+## own striker), rule 14's `one` and `all` on the party, quality with open (rules 15, 16), harm
+## (formula 5), stagger (formula 6, rule 21), the last `account_keep` accounts (rule 25). The
+## stagger rest and the rest of the world clock, pushes and the touched-for-0 rule arrive with
+## their own stories.
 class_name Hits
 extends StrikeSink
 
@@ -32,8 +34,6 @@ const FAULT_ACTORS_NOT_BOUND: StringName = &"actors_not_bound"
 const FAULT_BIND_ACTORS: StringName = &"bind_actors_refused"
 ## Rule 16: a system marked a hero open; the mark is ignored.
 const FAULT_HERO_MARKED_OPEN: StringName = &"hero_marked_open"
-## A shape whose story is not built yet (burst 014).
-const FAULT_SHAPE_NOT_BUILT: StringName = &"shape_not_built"
 ## Rule 8: a shot handed while `max_shots` fly; none in flight is removed to make room.
 const FAULT_TOO_MANY_SHOTS: StringName = &"too_many_shots"
 ## Rule 24's stat names Hits reads from Heroes and party's catalogue.
@@ -46,6 +46,13 @@ const STAT_SLIP: StringName = &"slip"
 const STAT_ARMOUR: StringName = &"armour"
 ## Formula 6: what a blow's jolt must meet to stagger (rule 21).
 const STAT_FOOTING: StringName = &"footing"
+## Rules 3 and 4: the side of the party's body, the heroes' side (ADR-0018 Decision 4). The party
+## is never a receiver, so its side is not asked of the router.
+const SIDE_PARTY: StringName = &"party"
+## A numerical guard on the registry's question, metres: `bodies_near` is asked a little beyond a
+## burst's radius so a body exactly at the edge reaches formula 9, which decides. Not a design
+## value.
+const NEAR_PAD: float = 0.001
 ## `hero_odds` of a hero hit by a blow on `all`: every Standing hero takes it.
 const ODDS_ALL: float = 1.0
 
@@ -85,6 +92,9 @@ var _reach_ids: Array[BearerId] = []
 var _reach_angles: PackedFloat32Array = PackedFloat32Array()
 var _reach_gaps: PackedFloat32Array = PackedFloat32Array()
 var _sight: RayHit = RayHit.new()
+# Reused by a burst's gather (formula 9): the candidates that pass and their distances.
+var _burst_ids: Array[BearerId] = []
+var _burst_distances: PackedFloat32Array = PackedFloat32Array()
 # Reused by a shot's step (ADR-0010 Decision 10): its world ray and the bodies on its path.
 var _shot_ray: RayHit = RayHit.new()
 var _met_ids: Array[BearerId] = []
@@ -142,8 +152,8 @@ func is_announcing() -> bool:
 ## names, each with one fault, nothing touched and no answer. A shot is also refused for its path
 ## (`HitsRules.shot_fault`) or while `max_shots` fly; otherwise it is taken into flight with the
 ## striker's numbers now (rule 8) and resolved by `step_shots`. Any other strike works out every
-## hit, applies each in order, announces `strike_resolved` (or `whiffed` for a reach that touched
-## nobody), then answers the issuer once. The Strike is Hits' from this call on (ADR-0018
+## hit, applies each in order, announces `strike_resolved` (or `whiffed` for a reach or burst that
+## touched nobody), then answers the issuer once. The Strike is Hits' from this call on (ADR-0018
 ## Decision 2).
 func strike(blow: Strike) -> void:
 	if _striking:
@@ -161,9 +171,6 @@ func strike(blow: Strike) -> void:
 		return
 	if blow.shape == Strike.Shape.SHOT:
 		_take_shot(blow)
-		return
-	if blow.shape != Strike.Shape.DIRECT and blow.shape != Strike.Shape.REACH:
-		_refuse(blow, FAULT_SHAPE_NOT_BUILT)
 		return
 	_striking = true
 	_resolve(blow)
@@ -217,10 +224,13 @@ func is_harm_kind(kind_id: StringName) -> bool:
 
 # Rule 20: gather, check the actors, work out every hit, apply in order, announce, answer.
 func _resolve(blow: Strike) -> void:
-	if blow.shape == Strike.Shape.REACH:
-		_gather_reach(blow, _touched)
-	else:
-		_gather_direct(blow, _touched)
+	match blow.shape:
+		Strike.Shape.REACH:
+			_gather_reach(blow, _touched)
+		Strike.Shape.BURST:
+			_gather_burst(blow, _touched)
+		_:
+			_gather_direct(blow, _touched)
 	_resolve_touched(blow)
 
 
@@ -262,7 +272,7 @@ func _step_shot(shot: HitsStore.ShotInFlight, dt: float) -> bool:
 		if _met_fractions[index] > wall:
 			break
 		var met: BearerId = _met_ids[index]
-		if not _shot_may_harm(met):
+		if not _shot_may_harm(blow, met):
 			continue
 		_touched.clear()
 		_touched.append(met)
@@ -278,10 +288,11 @@ func _step_shot(shot: HitsStore.ShotInFlight, dt: float) -> bool:
 	return true
 
 
-# Rule 8: a shot stops at a receiver that can be harmed now (the party while a hero Standing can
-# be) and passes through any other. Sides (rule 3) are story 014's and the last-Down shot story
-# 015's.
-func _shot_may_harm(met: BearerId) -> bool:
+# Rule 8: a shot stops at a receiver of a side it harms (rule 3) that can be harmed now (the party
+# while a hero Standing can be) and passes through any other. The last-Down shot is story 015's.
+func _shot_may_harm(blow: Strike, met: BearerId) -> bool:
+	if not _side_harmed(blow, met):
+		return false
 	if met.kind != BearerId.Kind.PARTY:
 		return not _receivers.is_untouchable(met) and _receivers.can_be_harmed(met)
 	for hero: BearerId in _hero_ids:
@@ -312,13 +323,15 @@ func _resolve_touched(blow: Strike) -> void:
 	_answer(blow, results)
 
 
-# Rule 10: the receivers a direct strike names, each once in the order named, leaving out one
-# that is untouchable or cannot be harmed now (rule 2). The party stays one entry; rule 14 picks
-# its heroes when the hit is worked out.
+# Rule 10: the receivers a direct strike names, each once in the order named, leaving out one of
+# a side the strike does not harm (rule 3) and one that is untouchable or cannot be harmed now
+# (rule 2). The party stays one entry; rule 14 picks its heroes when the hit is worked out.
 func _gather_direct(blow: Strike, out: Array[BearerId]) -> void:
 	out.clear()
 	for named: BearerId in blow.receivers:
 		if named == null or _has(out, named):
+			continue
+		if not _side_harmed(blow, named):
 			continue
 		if named.kind != BearerId.Kind.PARTY:
 			if _receivers.is_untouchable(named) or not _receivers.can_be_harmed(named):
@@ -328,10 +341,11 @@ func _gather_direct(blow: Strike, out: Array[BearerId]) -> void:
 
 # Rules 7, 11, 12 and 13 (formula 1; ADR-0010 Decisions 8 and 10): the receivers a reach touches,
 # nearest first, at most `most_receivers`. Candidates are the registry's bodies near the striker's
-# feet in bearer order, leaving out the striker's own body (rule 3: a hero's is the party's) and a
-# creature that is untouchable or cannot be harmed now (rule 2). Each must pass distance, angle and
-# height, then one world-only ray from the middle of the band to the body's middle (bodies never
-# block it). There is no roll to hit (rule 12). Sides are story 014's.
+# feet in bearer order, leaving out the striker's own body (rule 3: a hero's is the party's), a
+# body of a side the strike does not harm (rule 3) and a creature that is untouchable or cannot be
+# harmed now (rule 2). Each must pass distance, angle and height, then one world-only ray from the
+# middle of the band to the body's middle (bodies never block it). There is no roll to hit (rule
+# 12).
 func _gather_reach(blow: Strike, out: Array[BearerId]) -> void:
 	out.clear()
 	_reach_ids.clear()
@@ -344,11 +358,8 @@ func _gather_reach(blow: Strike, out: Array[BearerId]) -> void:
 	var forward: Vector2 = Vector2(-sin(blow.facing), -cos(blow.facing))
 	var eye: Vector3 = blow.feet + Vector3.UP * (blow.band_low + blow.band_high) * 0.5
 	for id: BearerId in _near:
-		if own != null and id.equals(own):
+		if not _may_touch(blow, own, id):
 			continue
-		if id.kind != BearerId.Kind.PARTY:
-			if _receivers.is_untouchable(id) or not _receivers.can_be_harmed(id):
-				continue
 		var feet: Vector3 = _registry.feet_of(id)
 		var radius: float = _registry.radius_of(id)
 		var height: float = _registry.height_of(id)
@@ -371,6 +382,63 @@ func _gather_reach(blow: Strike, out: Array[BearerId]) -> void:
 		_reach_angles.append(off_angle)
 		_reach_gaps.append(gap)
 	HitsRules.order_reach(_reach_ids, _reach_angles, _reach_gaps, blow.most_receivers, out)
+
+
+# Rules 9, 11 and 13 (formula 9; ADR-0010 Decisions 8 and 10): the receivers a burst touches,
+# nearest its centre first, at most `most_receivers`. Candidates are the registry's bodies within
+# the radius of the centre in bearer order, left out as for a reach (`_may_touch`: the striker's
+# own body, a side not harmed, untouchable or cannot be harmed). Each must be within the radius
+# measured to its body's nearest point, then have one world-only ray from the centre to its
+# middle clear, unless the centre is inside its body (rule 11). Every receiver taken has the full
+# harm (rule 9): no lesser harm toward the edge.
+func _gather_burst(blow: Strike, out: Array[BearerId]) -> void:
+	out.clear()
+	_burst_ids.clear()
+	_burst_distances.clear()
+	var own: BearerId = _own_body(blow.striker)
+	_registry.bodies_near(blow.centre, blow.burst_radius + NEAR_PAD, _near)
+	for id: BearerId in _near:
+		if not _may_touch(blow, own, id):
+			continue
+		var feet: Vector3 = _registry.feet_of(id)
+		var radius: float = _registry.radius_of(id)
+		var height: float = _registry.height_of(id)
+		var flat_distance: float = Vector2(feet.x - blow.centre.x, feet.z - blow.centre.z).length()
+		var distance: float = HitsRules.burst_distance(flat_distance, radius, blow.centre.y, feet.y,
+				feet.y + height)
+		if not HitsRules.burst_touches(distance, blow.burst_radius, true):
+			continue
+		var sight_clear: bool = HitsRules.burst_centre_inside(flat_distance, radius, blow.centre.y,
+				feet.y, feet.y + height)
+		if not sight_clear:
+			sight_clear = not _world.ray(blow.centre, feet + Vector3.UP * height * 0.5,
+					WorldQuery.MASK_WORLD, _sight)
+		if not HitsRules.burst_touches(distance, blow.burst_radius, sight_clear):
+			continue
+		_burst_ids.append(id)
+		_burst_distances.append(distance)
+	HitsRules.order_burst(_burst_ids, _burst_distances, blow.most_receivers, out)
+
+
+# Rules 2 and 3 for a reach's or a burst's candidate: not the striker's own body, of a side the
+# strike harms, and (for a creature or a hero) neither untouchable nor unable to be harmed now. The
+# party's heroes are asked when rule 14 picks them (story 010's lead ruling).
+func _may_touch(blow: Strike, own: BearerId, id: BearerId) -> bool:
+	if own != null and id.equals(own):
+		return false
+	if not _side_harmed(blow, id):
+		return false
+	if id.kind != BearerId.Kind.PARTY:
+		return not _receivers.is_untouchable(id) and _receivers.can_be_harmed(id)
+	return true
+
+
+# Rule 3: true when `blow` names the side of `receiver`; the party's body is side `party` (rule 4).
+func _side_harmed(blow: Strike, receiver: BearerId) -> bool:
+	var side: StringName = SIDE_PARTY
+	if receiver.kind != BearerId.Kind.PARTY:
+		side = _receivers.side_of(receiver)
+	return HitsRules.harms_side(blow.harms_sides, side)
 
 
 # Rule 3 and rule 4: the body a striker strikes from, which its strike never touches. A hero

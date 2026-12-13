@@ -1,6 +1,7 @@
 ## Builds a `Hits` with ADR-0018's whole constructor over test doubles, for the module tests:
 ## `RecordingReceivers` as the router, `FakePartyStats`, `FixedChance`, a real `MoverRegistry`
-## (ADR-0010: real in tests), `FakeWorldQuery`, a `ClockView` a `ClockWriter` moves on, a real
+## (ADR-0010: real in tests), `FakeWorldQuery` (or a world handed in, such as a test place's
+## `PhysicsWorldQuery`), a `ClockView` a `ClockWriter` moves on, a real
 ## `Deferrer`, and a `Log` over a `RecordingLogSink`. `bind()` hands the actors (ADR-0018
 ## Decision 6). The first party's names are the GDD's (Acceptance Criteria preamble).
 class_name HitsRig
@@ -41,8 +42,10 @@ var log_sink: RecordingLogSink = RecordingLogSink.new()
 var clocks: ClockView = ClockView.new()
 ## The registry Hits is built with.
 var registry: MoverRegistry
-## The world Hits is built with.
+## The scripted world, Hits' world unless another was handed to `_init`.
 var world: FakeWorldQuery = FakeWorldQuery.new()
+## The world Hits was built with: `world`, or the `world_query` handed to `_init`.
+var world_in_use: WorldQuery
 ## The one deferrer Hits was built with; a test drains it as FrameLoop would.
 var deferrer: Deferrer
 ## The module under test.
@@ -53,16 +56,20 @@ var _writer: ClockWriter
 
 ## Builds the module; `bind_now` also hands the actors. `sink`, when given, receives the log.
 ## `chance_source`, when given, is Hits' stream in place of `chance` (a seeded `SeededChance`).
+## `world_query`, when given, is Hits' world in place of `world` (a test place's real query, which
+## the caller sets up over `registry` after this returns).
 func _init(bind_now: bool = true, tuning: HitsTuning = HitsStrikes.tuning(),
-		sink: RecordingLogSink = null, chance_source: ChanceSource = null) -> void:
+		sink: RecordingLogSink = null, chance_source: ChanceSource = null,
+		world_query: WorldQuery = null) -> void:
 	if sink != null:
 		log_sink = sink
 	var logger: Log = Log.new(log_sink)
 	source = chance_source if chance_source != null else chance
+	world_in_use = world_query if world_query != null else world
 	_writer = ClockWriter.new(clocks)
 	registry = MoverRegistry.new(clocks, REGISTRY_GRID, logger)
 	deferrer = Deferrer.new(DEFERRED_CALLS_MAX, logger)
-	hits = Hits.new(HitsStrikes.kind_list(), tuning, stats, receivers, world, registry, source,
+	hits = Hits.new(HitsStrikes.kind_list(), tuning, stats, receivers, world_in_use, registry, source,
 			clocks, deferrer, logger)
 	if bind_now:
 		bind()

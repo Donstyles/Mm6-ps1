@@ -1,6 +1,7 @@
 ## Test double for `HarmReceivers` (ADR-0018 Guideline 11's `RecordingReceivers`; Decision 4: one
 ## recording fake serves heroes and creatures alike). Answers from a health, side, Fortune edge,
-## untouchable mark and immunities a test sets per bearer, and records every call in order.
+## untouchable mark and immunities a test sets per bearer, and records every call in order. A side
+## not set is the GDD's Acceptance Criteria preamble's (a hero `party`, a stand-in `hostile`).
 ## `take_harm` lowers the scripted health and answers what was really taken (GDD rule 20).
 class_name RecordingReceivers
 extends HarmReceivers
@@ -47,10 +48,17 @@ func set_immune(bearer: BearerId, kind_id: StringName) -> void:
 	_immune["%s/%s" % [bearer.describe(), kind_id]] = true
 
 
-## The side set for `bearer`, `&""` when none.
+## The side set for `bearer`; when none was set, the AC preamble's: `party` for a hero, `hostile`
+## for a stand-in creature (GDD rule 3), `&""` for anything else.
 func side_of(bearer: BearerId) -> StringName:
 	calls.append("side_of %s" % bearer.describe())
-	return _sides.get(bearer.describe(), &"")
+	var unset: StringName = &""
+	match bearer.kind:
+		BearerId.Kind.HERO:
+			unset = &"party"
+		BearerId.Kind.CREATURE:
+			unset = &"hostile"
+	return _sides.get(bearer.describe(), unset)
 
 
 ## True while the scripted health is above 0.

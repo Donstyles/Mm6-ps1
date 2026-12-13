@@ -117,6 +117,43 @@ static func reach_touches(gap: float, off_angle_deg: float, reach_range: float, 
 	return gap <= reach_range and off_angle_deg <= half_angle_deg and band_ok and sight_clear
 
 
+## Formula 9's distance, metres: from a burst's centre to the nearest point of a receiver's body,
+## `sqrt(flat_part^2 + up_part^2)`. `flat_distance` is from the centre to the body's middle, flat;
+## `flat_part` is that less the body's radius, never below 0; `up_part` is 0 when the centre's
+## height is between the body's `feet` and `top` (both included), else the height to the nearer
+## of the two. The same arithmetic as `MoverRegistry.bodies_near` (ADR-0010 Decision 8).
+static func burst_distance(flat_distance: float, receiver_radius: float, centre_height: float,
+		feet: float, top: float) -> float:
+	var flat_part: float = maxf(0.0, flat_distance - receiver_radius)
+	var up_part: float = 0.0
+	if centre_height < feet or centre_height > top:
+		up_part = minf(absf(centre_height - feet), absf(centre_height - top))
+	return sqrt(flat_part * flat_part + up_part * up_part)
+
+
+## Formula 9 (rule 9; ADR-0018 Decision 5): a burst touches a receiver when `distance`
+## (`burst_distance`) is no more than `burst_radius`, the edge included, and sight is clear
+## (rule 11; always clear when the centre is inside the body, `burst_centre_inside`).
+static func burst_touches(distance: float, burst_radius: float, sight_clear: bool) -> bool:
+	return distance <= burst_radius and sight_clear
+
+
+## Rule 11: true when a burst's centre is inside a receiver's body (its flat distance to the
+## body's middle no more than the radius, its height between `feet` and `top`, edges included),
+## which the burst then touches without a sight line.
+static func burst_centre_inside(flat_distance: float, receiver_radius: float, centre_height: float,
+		feet: float, top: float) -> bool:
+	return flat_distance <= receiver_radius and centre_height >= feet and centre_height <= top
+
+
+## Rule 3: true when a strike naming `harms_sides` may harm a receiver of `side`. A strike harms
+## only the sides it names (an empty list harms nobody); a receiver with no side (`&""`) is
+## harmed by none. The striker's own body is the caller's to leave out ("no strike harms its own
+## striker").
+static func harms_side(harms_sides: Array[StringName], side: StringName) -> bool:
+	return side != &"" and harms_sides.has(side)
+
+
 ## Rule 13 (TR-hits-008): writes into `out` the positions of the first `most` candidates,
 ## nearest first. Smaller `first_keys` first (a reach's angle, a burst's distance), then smaller
 ## `second_keys` (a reach's gap; empty for a burst), then the earlier position, so a caller that
@@ -148,8 +185,8 @@ static func order_reach(ids: Array[BearerId], angles: PackedFloat32Array, gaps: 
 
 
 ## Rule 13 for a burst (ADR-0018 Decision 5): writes into `out` the first `most` of `ids` by
-## smaller distance, ties by bearer order. `distances` is parallel to `ids`; `out` is cleared
-## first. No chance.
+## smaller distance, ties by bearer order. `distances` is parallel to `ids` (Hits passes formula
+## 9's, to each body's nearest point, `burst_distance`); `out` is cleared first. No chance.
 static func order_burst(ids: Array[BearerId], distances: PackedFloat32Array, most: int,
 		out: Array[BearerId]) -> void:
 	var positions: Array[int] = []
