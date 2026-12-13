@@ -123,11 +123,25 @@ func stage_6(services: Services, parent: Node, make_source: Callable) -> void:
 	_append_built(services, [services.input])
 
 
+## Stage 11: every connection in the game, one `wire_<module>` per listening module in the wiring
+## order (ADR-0006 Decision 4). Needs stages 5 and 6; with either missing nothing is wired.
+func stage_11(services: Services) -> void:
+	if services.wiring != null:
+		return
+	if services.game_flow == null or services.input == null:
+		services.logger.fault(&"app", "stage 11: Game flow or Input was not built, nothing is wired")
+		return
+	var wiring: Wiring = Wiring.new()
+	wiring.wire_game_flow(services.game_flow, services.input)
+	services.wiring = wiring
+
+
 ## Stage 12: the frame loop, set up with the parts it needs, then every step of a built module in
-## ADR-0004 Decision 2's order. The caller adds the node to the tree afterwards (`add_child`).
-## Only Game flow's steps exist at present; Settings', Input's and `close_if_asked` (story 012) are
-## added with their owners. Never `timer`: it is null in play.
-func stage_12(services: Services) -> void:
+## ADR-0004 Decision 2's order, then `close_if_asked` (App's) as the last `f7_between` step. The
+## caller adds the node to the tree afterwards (`add_child`). Only Game flow's steps exist at
+## present; Settings' and Input's are added with their owners, and Save and load's would come before
+## `close_if_asked`. Never `timer`: it is null in play.
+func stage_12(services: Services, close_if_asked: Callable) -> void:
 	if services.frame_loop != null:
 		return
 	var loop: FrameLoop = FrameLoop.new()
@@ -136,6 +150,7 @@ func stage_12(services: Services) -> void:
 	loop.add_step(&"f0_modes", services.game_flow.apply_pending)
 	loop.add_step(&"f0_modes", services.game_flow.step_loading)
 	loop.add_step(&"f4_stage", services.game_flow.count_stage)
+	loop.add_step(&"f7_between", close_if_asked)
 	services.frame_loop = loop
 
 

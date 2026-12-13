@@ -1,7 +1,7 @@
 # Story 008: After Boot the wires match the catalogue one to one, in the wiring order, and listeners run in that order
 
 > **Epic**: Events, the Deferrer and the wiring
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform; `src/app/`)
 > **Type**: Integration
 > **Estimate**: M
@@ -73,7 +73,14 @@ Listener order is connection order, stably, on 4.7.2 (P1a), but the engine's ref
 **Story Type**: Integration
 **Required evidence**: `tests/integration/app/app_wiring_test.gd` (the order and catalogue cases), must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/integration/app/app_wiring_test.gd` passes under `bash tests/run.sh`.
+
+### Build notes (2026-12-13)
+
+- Seen failing first (2026-12-13), before any wire code: `app_wiring_test.gd::test_every_wire_the_catalogue_names_for_a_wired_listener_is_a_wire_method` line 215 "InputActions.system_menu_pressed -> wire_game_flow is not a method of Wiring"; `::test_the_booted_game_wires_match_the_catalogue_one_to_one_in_order` line 234 "InputActions.system_menu_pressed -> Game flow: not wired"; `::test_game_flow_hears_the_system_menu_press_through_the_wire` line 243 "expected 1, got 0". The fixture cases (swapped pair, debug row in a release build, row never wired, wire with no row) failed first against a `check_catalogue` stub that returned nothing ("expected 1, got 0").
+- Built: `WireCheck.check_catalogue` (rule 4), `WiringCatalogue.WIRING_ORDER`, `Wiring.wire_game_flow(game_flow, input)` (only `system_menu_pressed` has a handler), `BootStages.stage_11`, `GameFlow.teardown()`. `NOT_YET_WIRED` lost `[system_menu_pressed, Game flow]` (134 remain; the test prints the count).
+- Names settled: `wire_` plus the listener in snake_case; `wire_the_roster` is now `wire_roster`, `wire_the_parts_owner` is `wire_parts_owner`; `every asking module but the kit` is no one method (each asking module's own wire connects `_on_asker_told`).
+- The real release build is not checked here (no test runs in an export; Boot story 019 does not run tests): the release case is tested with `is_release = true` on fixtures.
 
 ---
 

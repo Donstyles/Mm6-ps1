@@ -1,7 +1,7 @@
 # Story 012: Closing tears down every module in reverse in the last frame, then quits
 
 > **Epic**: Boot, state and the composition root
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform; `src/app/` is exempt from the layer rule)
 > **Type**: Integration
 > **Estimate**: M
@@ -82,7 +82,14 @@ Closing the window is never refused and never waits on a mode (Game flow rule 19
 **Story Type**: Integration
 **Required evidence**: `tests/integration/app/app_closing_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `app_closing_test.gd` passes under `bash tests/run.sh`.
+
+### Build notes (2026-12-13)
+
+- Seen failing first, before `close_if_asked` existed: `test_the_closing_frame_tears_down_in_reverse_with_the_tree_intact_then_quits` line 35 "expected 0, got 124" (the child never quit; it printed `PROBE top=title`, `PROBE close_sent frame=8` and was killed by `timeout`); `test_exit_tree_logs_exactly_one_fault_when_close_if_asked_did_not_tear_down` line 57 "expected 1, got 0".
+- Built: `App.close_if_asked`, `App._exit_tree` (report only), `BootStages.stage_12(services, close_if_asked)` registers it last in `f7_between`; `tests/support/probe_run.gd` (`ProbeRun.run`, `OS.execute` of `timeout 60 <engine> --headless --fixed-fps 60 --path <project> <scene>`, stderr merged); the probe scene and script.
+- Game flow's F0 close step (1a: read `close_requested()`, call `exit_after_frame()`) is not built (frame-loop-and-modes epic). The probe stands in for it with an `f0_modes` step. Until that story exists the real window's close request is recorded and nothing acts on it.
+- A bare `App` freed without a close now logs the fault; tests that boot App prefill a `RecordingLogSink` so it does not reach the console.
 
 ---
 

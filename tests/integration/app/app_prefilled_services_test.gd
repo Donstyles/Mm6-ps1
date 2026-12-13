@@ -39,6 +39,8 @@ func test_app_with_nothing_prefilled_builds_a_console_sink() -> void:
 
 	assert_true(app.services().log_sink is ConsoleLogSink, "no ConsoleLogSink built")
 	assert_not_null(app.services().logger)
+	# App reports leaving the tree without a close as a fault; keep it off the console.
+	app.services().logger = Log.new(RecordingLogSink.new())
 
 
 func test_project_names_app_scene_as_main_scene_and_has_no_autoload() -> void:

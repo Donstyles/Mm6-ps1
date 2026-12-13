@@ -285,6 +285,14 @@ func _ask_pause_for_player() -> void:
 	_request(&"pause", _own_asker, REASON_PLAYER)
 
 
+## Disconnects every connection made to Game flow (all made by `Wiring`). Safe to call twice;
+## emits nothing (ADR-0005 Decision 10).
+func teardown() -> void:
+	for connection: Dictionary in get_incoming_connections():
+		var announced: Signal = connection["signal"]
+		announced.disconnect(connection["callable"])
+
+
 ## Second step of `f0_modes`: while Loading is the base mode, the current task does one slice
 ## (rule 18). A task that becomes current is begun, then sliced in the same frame; after the last
 ## `DONE`, or at once for a run with no tasks, Game flow asks for the run's `then_mode`.

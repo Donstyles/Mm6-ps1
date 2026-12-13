@@ -22,6 +22,20 @@ const BLOCKED: Dictionary = {
 	"render bridge": "ADR-0002 (Proposed)",
 }
 
+## Every listener in the wiring order (ADR-0006 Decision 4; settled by Events story 008). A wire
+## method is named `wire_` plus the listener in `snake_case` (the roster: `wire_roster`; the
+## parts' owner: `wire_parts_owner`), except `every asking module but the kit`, which is no one
+## method: each asking module's own wire connects its `_on_asker_told`. Systems not yet designed
+## are in brackets and sit where their rows put them. Each row's listeners follow this order.
+const WIRING_ORDER: Array[String] = [
+	"Game flow", "Input", "Hero actions", "Creature behaviour", "Conditions", "Movement",
+	"party view keeper", "Hits", "Heroes and party", "the roster", "World structure",
+	"[the parts' owner 14]", "Save and load", "Settings", "options handout",
+	"data report notice", "settings notice", "every asking module but the kit", "kit", "HUD",
+	"Figures", "Combat presentation", "[Attrition 24]", "[Creature population 47]", "Sound",
+	"[Captions 42]", "render bridge",
+]
+
 ## Argument types whose global class does not exist yet. Only shrinks.
 const UNBUILT_TYPES: Array[StringName] = [&"BearerId", &"BlowAccount", &"LoadResult", &"SoundAnnouncement", &"Strike"]
 
@@ -50,7 +64,6 @@ const NOT_YET_WIRED: Array = [
 	[&"focus_regained", "Sound"],
 	[&"controller_lost", "Game flow"],
 	[&"controller_returned", "Game flow"],
-	[&"system_menu_pressed", "Game flow"],
 	[&"input_arrived_after_loss", "Game flow"],
 	[&"input_arrived_after_loss", "kit"],
 	[&"device_changed", "kit"],
@@ -235,11 +248,11 @@ const ROWS: Array = [
 	[&"PartyBodyView", &"returned", [[&"cause", &"StringName"]], &"w4_bodies", [["Hits", &"R", &"wire_hits"], ["Combat presentation", &"R", &"wire_combat_presentation"]], &"all"],
 	[&"PartyBodyView", &"placed", [], &"w4_bodies, f0_modes", [["Combat presentation", &"R", &"wire_combat_presentation"]], &"all"],
 	[&"PartyBodyView", &"pressed_through", [[&"creature", &"BearerId"]], &"w4_bodies", [["Creature behaviour", &"R", &"wire_creature_behaviour"], ["Combat presentation", &"R", &"wire_combat_presentation"]], &"all"],
-	[&"WorldStructure", &"area_left", [[&"place_name", &"StringName"]], &"f0_modes", [["Creature behaviour", &"D", &"wire_creature_behaviour"], ["Conditions", &"D", &"wire_conditions"], ["Hits", &"D", &"wire_hits"], ["the roster", &"D", &"wire_the_roster"], ["HUD", &"R", &"wire_hud"], ["Figures", &"R", &"wire_figures"], ["Combat presentation", &"R", &"wire_combat_presentation"], ["Sound", &"R", &"wire_sound"]], &"all"],
+	[&"WorldStructure", &"area_left", [[&"place_name", &"StringName"]], &"f0_modes", [["Creature behaviour", &"D", &"wire_creature_behaviour"], ["Conditions", &"D", &"wire_conditions"], ["Hits", &"D", &"wire_hits"], ["the roster", &"D", &"wire_roster"], ["HUD", &"R", &"wire_hud"], ["Figures", &"R", &"wire_figures"], ["Combat presentation", &"R", &"wire_combat_presentation"], ["Sound", &"R", &"wire_sound"]], &"all"],
 	[&"WorldStructure", &"place_change_began", [[&"from_place", &"StringName"], [&"to_place", &"StringName"]], &"f0_modes", [], &"all"],
 	[&"WorldStructure", &"cell_unloaded", [[&"place_name", &"StringName"], [&"cell_id", &"String"]], &"f0_modes", [], &"all"],
 	[&"WorldStructure", &"cell_loaded", [[&"place_name", &"StringName"], [&"cell_id", &"String"]], &"f0_modes", [], &"all"],
-	[&"WorldStructure", &"place_loaded", [[&"place_name", &"StringName"]], &"f0_modes", [["[the parts' owner 14]", &"D", &"wire_the_parts_owner"], ["render bridge", &"R", &"wire_render_bridge"]], &"all"],
+	[&"WorldStructure", &"place_loaded", [[&"place_name", &"StringName"]], &"f0_modes", [["[the parts' owner 14]", &"D", &"wire_parts_owner"], ["render bridge", &"R", &"wire_render_bridge"]], &"all"],
 	[&"WorldState", &"loaded", [[&"report", &"LoadResult"]], &"f0_modes", [["Game flow", &"D", &"wire_game_flow"]], &"all"],
 	[&"SoundRequests", &"sound_requested", [[&"announced", &"SoundAnnouncement"]], &"f6_present", [["[Captions 42]", &"R", &"wire_captions"]], &"all"],
 	[&"Deferrer", &"overflowed", [[&"last_method", &"StringName"], [&"dropped", &"int"]], &"any drain", [["Game flow", &"R", &"wire_game_flow"]], &"all"],

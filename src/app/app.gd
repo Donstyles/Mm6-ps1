@@ -49,6 +49,7 @@ class BindingsAdapter:
 var _services: Services = Services.new()
 var _close_requested: bool = false
 var _exit_wished: bool = false
+var _torn_down: bool = false
 
 
 ## Optional, before `add_child`: a record with some pre-fillable fields already set.
@@ -67,8 +68,9 @@ func _ready() -> void:
 	stages.stage_4(_services)
 	stages.stage_5(_services)
 	stages.stage_6(_services, self, make_bindings_source)
-	# Stages 7 to 10 and 11 (no wire_<module> exists yet) are not built.
-	stages.stage_12(_services)
+	# Stages 7 to 10 are not built.
+	stages.stage_11(_services)
+	stages.stage_12(_services, close_if_asked)
 	add_child(_services.frame_loop)
 	stages.stage_13(_services)
 
@@ -82,6 +84,28 @@ static func make_bindings_source(input: InputSystem) -> BindingsSource:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_close_requested = true
+
+
+## Reports a close that did not go through `close_if_asked`: one fault, nothing else (ADR-0005
+## Decision 10). In `_exit_tree` the children are already out of the tree, so no work is done here.
+func _exit_tree() -> void:
+	if not _torn_down and _services.logger != null:
+		_services.logger.fault(&"app", "App left the tree without close_if_asked tearing down")
+
+
+## The last step of `f7_between` (ADR-0004 Decision 8): when an exit was wished, calls `teardown()`
+## on every built module in reverse build order, FrameLoop excepted, all still in the tree, then
+## quits. One flag test a frame otherwise.
+func close_if_asked(_clocks: ClockView) -> void:
+	if not _exit_wished or _torn_down:
+		return
+	_torn_down = true
+	for index: int in range(_services.built.size() - 1, -1, -1):
+		var module: Object = _services.built[index]
+		if module != null and is_instance_valid(module) and module != _services.frame_loop \
+				and module.has_method(&"teardown"):
+			module.call(&"teardown")
+	get_tree().quit()
 
 
 ## Returns the record Boot built, for the wiring test.

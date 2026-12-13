@@ -10,7 +10,10 @@ func after_each() -> void:
 
 
 func _launch() -> App:
+	var prefilled: Services = Services.new()
+	prefilled.log_sink = RecordingLogSink.new()  # App's own report at exit must not reach the console
 	var app: App = App.new()
+	app.setup(prefilled)
 	scene_root.add_child(app)
 	return app
 
@@ -46,7 +49,7 @@ func test_every_built_module_with_teardown_is_in_built_in_order() -> void:
 	var services: Services = _launch().services()
 	var in_order: Array[Object] = [
 		services.log_sink, services.logger, services.app_exit, services.clock_view,
-		services.clock_writer, services.chance, services.input,
+		services.clock_writer, services.chance, services.game_flow, services.input,
 	]
 	var expected: Array[Object] = []
 	for module: Object in in_order:
@@ -80,6 +83,7 @@ func test_prefilled_app_exit_is_kept() -> void:
 	var fake: RecordingAppExit = RecordingAppExit.new()
 	var prefilled: Services = Services.new()
 	prefilled.app_exit = fake
+	prefilled.log_sink = RecordingLogSink.new()
 	var app: App = App.new()
 	app.setup(prefilled)
 	scene_root.add_child(app)

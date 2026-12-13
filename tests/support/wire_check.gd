@@ -49,6 +49,131 @@ static func check(wiring: Wiring, method: StringName) -> Array[String]:
 	return out
 
 
+## Rule 4 (ADR-0006 Decision 10): `rows` (catalogue rows) against the connections on `owners`
+## (base class name -> the object that declares the signals) and `listeners` (listener name -> the
+## object holding its handlers). A row's listener is expected wired unless its `[signal, listener]`
+## pair is in `not_yet`, or the row is `debug` and `is_release`. A signal's rows are merged across
+## builds and ordered by `order` (the wiring order) before the connection order is compared. One
+## line per fault, `Base.signal -> listener: why` or `Base.signal: why`; empty when all match.
+static func check_catalogue(rows: Array, not_yet: Array, order: Array, owners: Dictionary,
+		listeners: Dictionary, is_release: bool) -> Array[String]:
+	var out: Array[String] = []
+	var groups: Dictionary = {}  # "Base.signal" -> [base, signal, entries]; entry [name, build]
+	for row: Array in rows:
+		var key: String = "%s.%s" % [row[WiringCatalogue.BASE], row[WiringCatalogue.SIGNAL]]
+		if not groups.has(key):
+			groups[key] = [row[WiringCatalogue.BASE], row[WiringCatalogue.SIGNAL], []]
+		for listener: Array in row[WiringCatalogue.LISTENERS]:
+			groups[key][2].append([String(listener[0]), row[WiringCatalogue.BUILD]])
+	var known: Dictionary = {}  # base -> signal names with a row
+	for key: String in groups:
+		var group: Array = groups[key]
+		if not known.has(group[0]):
+			known[group[0]] = []
+		known[group[0]].append(group[1])
+		out.append_array(_check_group(key, group, not_yet, order, owners, listeners, is_release))
+	for base: Variant in owners:
+		out.append_array(_check_unlisted(String(base), owners[base], known.get(base, []), listeners))
+	return out
+
+
+static func _check_group(key: String, group: Array, not_yet: Array, order: Array, owners: Dictionary,
+		listeners: Dictionary, is_release: bool) -> Array[String]:
+	var out: Array[String] = []
+	var entries: Array = _in_wiring_order(key, group[2], order, out)
+	var expected: Array[String] = []
+	var forbidden: Array[String] = []
+	var listed: Array[String] = []
+	for entry: Array in entries:
+		var who: String = entry[0]
+		if _pair_in(not_yet, group[1], who):
+			listed.append(who)
+		elif is_release and entry[1] == &"debug":
+			forbidden.append(who)
+		else:
+			expected.append(who)
+	var actual: Array[String] = []
+	var owner: Object = owners.get(group[0])
+	if owner != null:
+		for connection: Dictionary in owner.get_signal_connection_list(group[1]):
+			var who: String = _listener_name(listeners, (connection["callable"] as Callable).get_object())
+			if who.is_empty():
+				out.append("%s -> %s: connected to an object that is no listener" % [key,
+						(connection["callable"] as Callable).get_method()])
+			else:
+				actual.append(who)
+	for who: String in actual:
+		var where: String = "%s -> %s" % [key, who]
+		if forbidden.has(who):
+			out.append("%s: a debug row wired in a release build" % where)
+		elif listed.has(who):
+			out.append("%s: wired, but still in NOT_YET_WIRED" % where)
+		elif not expected.has(who):
+			out.append("%s: wired but the catalogue has no row for it" % where)
+	for who: String in expected:
+		if not actual.has(who):
+			out.append("%s -> %s: not wired" % [key, who])
+	var seen: Array[String] = []
+	for who: String in actual:
+		if seen.has(who):
+			out.append("%s -> %s: wired twice" % [key, who])
+		seen.append(who)
+	var wired_order: Array[String] = []
+	var catalogue_order: Array[String] = []
+	for who: String in actual:
+		if expected.has(who) and not wired_order.has(who):
+			wired_order.append(who)
+	for who: String in expected:
+		if actual.has(who):
+			catalogue_order.append(who)
+	if wired_order != catalogue_order:
+		out.append("%s: listeners wired in the order %s, the wiring order is %s" % [key, wired_order,
+				catalogue_order])
+	return out
+
+
+# Connections on an owner's signals that no row names, to a listener of the game.
+static func _check_unlisted(base: String, owner: Object, known_signals: Array, listeners: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	for signal_info: Dictionary in owner.get_signal_list():
+		var signal_name: StringName = signal_info["name"]
+		if known_signals.has(signal_name):
+			continue
+		for connection: Dictionary in owner.get_signal_connection_list(signal_name):
+			var who: String = _listener_name(listeners, (connection["callable"] as Callable).get_object())
+			if not who.is_empty():
+				out.append("%s.%s -> %s: wired but the catalogue has no row for it" % [base, signal_name, who])
+	return out
+
+
+# The entries of one signal's rows, stably ordered by `order`; a name not in `order` is reported.
+static func _in_wiring_order(key: String, entries: Array, order: Array, out: Array[String]) -> Array:
+	var sorted: Array = []
+	for entry: Array in entries:
+		if not order.has(entry[0]):
+			out.append("%s -> %s: not in the wiring order" % [key, entry[0]])
+			continue
+		var at: int = sorted.size()
+		while at > 0 and order.find(sorted[at - 1][0]) > order.find(entry[0]):
+			at -= 1
+		sorted.insert(at, entry)
+	return sorted
+
+
+static func _pair_in(pairs: Array, signal_name: StringName, who: String) -> bool:
+	for pair: Array in pairs:
+		if pair[0] == signal_name and pair[1] == who:
+			return true
+	return false
+
+
+static func _listener_name(listeners: Dictionary, target: Object) -> String:
+	for who: Variant in listeners:
+		if is_same(listeners[who], target):
+			return String(who)
+	return ""
+
+
 static func _check_connection(where: String, globals: Dictionary, declared: Array[String],
 		owner: Object, signal_name: String, connection: Dictionary, callable: Callable) -> Array[String]:
 	var out: Array[String] = []

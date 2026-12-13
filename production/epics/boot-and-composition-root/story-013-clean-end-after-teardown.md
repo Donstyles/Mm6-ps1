@@ -1,7 +1,7 @@
 # Story 013: A closed game leaves nothing behind
 
 > **Epic**: Boot, state and the composition root
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform; `src/app/` is exempt from the layer rule)
 > **Type**: Integration
 > **Estimate**: M
@@ -76,7 +76,12 @@ A test must leave nothing behind and be able to prove it (ADR-0005 Requirements)
 **Story Type**: Integration
 **Required evidence**: `tests/integration/app/app_clean_end_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `app_clean_end_test.gd` passes under `bash tests/run.sh`.
+
+### Build notes (2026-12-13)
+
+- The test passed on first run (the modules were already clean), so it was broken on purpose: a static array in `Wiring` keeping `game_flow` alive made it fail with "line 19: PROBE weak log_sink alive=true" (and every other field), then the change was restored.
+- The `WeakRef`s are taken by walking `Services.get_property_list()` and `built` in the probe; counts of orphan nodes and `AudioServer.bus_count` are printed before and after.
 
 ---
 

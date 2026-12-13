@@ -64,6 +64,7 @@ func test_clock_source_is_game_flows_when_none_was_prefilled() -> void:
 func test_a_prefilled_clock_source_is_kept() -> void:
 	var prefilled: Services = Services.new()
 	prefilled.data_source = _shipped_files()
+	prefilled.log_sink = RecordingLogSink.new()
 	prefilled.clock_writer = ClockWriter.new(ClockView.new())
 	prefilled.clock_source = ManualClockSource.new(prefilled.clock_writer)
 	var kept: ClockSource = prefilled.clock_source
