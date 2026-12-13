@@ -1,7 +1,7 @@
 ## Movement's one state store (ADR-0018 Decision 1): the party's `WalkerState`, its eased walk, its
 ## push, the hold, and `walk_slowly` held. Written only by `Movement`; not a sealed record.
 ## Implements `design/gdd/party-movement-and-camera.md` rules 2, 4, 6, 7, 14, 15 and formula 7's
-## phase.
+## phase; rule 17's safe ground and stuck count (story 011).
 ##
 ## Example:
 ## [codeblock]
@@ -34,3 +34,8 @@ var shove_ids: Array[BearerId] = []
 var shove_times: Array[float] = []
 ## Formula 7's `step_phase`, 0 to 1: a footfall each time it wraps past 1.
 var step_phase: float = 0.5
+## Rule 17: safe ground and its count, made by `Movement._init` from the knobs (story 011).
+var safe: SafeGround = null
+## Rule 17: how long, on the world clock, the body lifted by the step's up cast has overlapped
+## something without a break, s (ADR-0010 Decision 3's stuck test). 0 after a placing or return.
+var stuck_time: float = 0.0

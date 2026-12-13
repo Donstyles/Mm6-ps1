@@ -12,7 +12,11 @@
 ## at `shove_factor`; a creature `BarringView` marks is never ignored. Movers (rule 16; story 010):
 ## the walker carries, pushes and reports blocks (ADR-0010 Decision 6 step 2); Movement walks on a
 ## mover as on still ground, reads the carry out of the world's loss and the footfalls, and logs one
-## fault per part that carries the party faster than `platform_speed_max`.
+## fault per part that carries the party faster than `platform_speed_max`. Safe ground and returns
+## (rules 17 and 18; story 011): safe ground trails `safe_ground_time` behind the party On ground
+## (`SafeGround`); a fall out, a `cannot_stand` landing or stand, a stopped creature-top carry, or
+## `stuck_return_time` of the stuck test's overlap on the world clock returns the body to safe
+## ground on that step; `place_at` stands the party on free ground or refuses.
 ## Not thread-safe: stepped on the main thread only.
 ##
 ## Example:
@@ -50,8 +54,22 @@ const EASE_TURNS: Array[float] = [0.0, PI * 0.25, -PI * 0.25, PI * 0.5, -PI * 0.
 		-PI * 0.75, PI]
 ## The walkable test's float slack (as `CylinderWalker.WALKABLE_SLACK`), fixed in code.
 const WALKABLE_SLACK: float = 0.000001
-## The cause a stopped creature-top carry returns with (rule 17; ruling R71).
+## Rule 17's three causes of a return, the list closed.
+const CAUSE_FELL_OUT: StringName = &"fell_out"
+const CAUSE_CANNOT_STAND: StringName = &"cannot_stand"
 const CAUSE_STUCK: StringName = &"stuck"
+## Rule 17: the stuck count reaches `stuck_return_time` within this, s (summed float steps; as
+## `SHOVE_TIME_SLACK`). A numerical floor, fixed in code.
+const STUCK_TIME_SLACK: float = 0.000001
+## Rule 18's search for free ground: rings this share of `body_radius` apart out to `place_search`,
+## and on each ring these turns from the facing, in order (the search's shape, fixed in code as
+## `EASE_TURNS` is). The first free point found is the nearest to within one ring.
+const PLACE_RING_SHARE: float = 0.5
+const PLACE_TURNS: Array[float] = [0.0, PI * 0.125, -PI * 0.125, PI * 0.25, -PI * 0.25,
+		PI * 0.375, -PI * 0.375, PI * 0.5, -PI * 0.5, PI * 0.625, -PI * 0.625, PI * 0.75,
+		-PI * 0.75, PI * 0.875, -PI * 0.875, PI]
+## A ring count within this of a whole number is that number (`place_search` / ring spacing).
+const RING_COUNT_SLACK: float = 0.000001
 
 # Movement's own announcements (rule 22), kept in the order they happened until the next burst.
 enum _Note { RETURNED, PLACED, PRESSED_THROUGH }
@@ -116,6 +134,18 @@ var _too_fast: Dictionary[StringName, bool] = {}
 # least normal y.
 var _cannot_stand: Dictionary[StringName, bool] = {}
 var _walkable_y: float = 0.0
+# Rules 17 and 18 (story 011): the collision `skin`; the free-ground test's reused records (the up
+# cast, the overlap's parts, the free point's ground) and the free point found; the last placing's
+# point, facing and ground (a return's last resort); the world frame of the last return (-1 none).
+var _skin: float = 0.0
+var _up: SweepHit = SweepHit.new()
+var _parts: Array[StringName] = []
+var _free_ground: GroundHit = GroundHit.new()
+var _free_feet: Vector3 = Vector3.ZERO
+var _placed_feet: Vector3 = Vector3.ZERO
+var _placed_facing: float = 0.0
+var _placed_ground: GroundHit = GroundHit.new()
+var _last_return_frame: int = -1
 
 
 ## ADR-0005 Decision 2 injection. `stats` answers `stat_value` (see `_stats`); `collision` and
@@ -145,6 +175,8 @@ func _init(clocks: ClockView, input: InputActions, stats: RefCounted, world: Wor
 		if kind.cannot_stand:
 			_cannot_stand[kind.id] = true
 	_walkable_y = cos(deg_to_rad(knobs.body.max_slope_deg)) - WALKABLE_SLACK
+	_skin = collision.skin
+	_state.safe = SafeGround.new(knobs.safe_ground_time, knobs.body.max_slope_deg)
 	_walker = CylinderWalker.new(world, registry, blocks, collision, knobs.body, kinds)
 	_push_sink = PartyPushSink.new(_state.push, knobs, logger)
 	_view_keeper = PartyViewKeeper.new(view_knobs, clocks, logger)
@@ -152,8 +184,10 @@ func _init(clocks: ClockView, input: InputActions, stats: RefCounted, world: Wor
 	_state.body.id = _party
 
 
-## Stands the party at `feet` facing `yaw`, On ground, before its first step, and writes its body
-## to the registry. Story 011's `place_at` (nearest free ground, `placed`) builds on it.
+## Stands the party at `feet` facing `yaw`, On ground, with no check and nothing announced, and
+## writes its body to the registry; safe ground and the last placing are `feet` and `yaw`. The
+## unchecked stand under `place_at` (story 005; folded into `place_at` by story 011), kept for set-ups
+## that stand the party before any ground exists (test rigs). The eye lift and the push are kept.
 func start_at(feet: Vector3, yaw: float) -> void:
 	var body: WalkerState = _state.body
 	body.feet = feet
@@ -165,7 +199,72 @@ func start_at(feet: Vector3, yaw: float) -> void:
 	_state.walk = Vector3.ZERO
 	_state.moved = Vector3.ZERO
 	_state.step_phase = 0.5
+	_state.stuck_time = 0.0
+	_state.safe.place(feet, body.facing)
+	_placed_feet = feet
+	_placed_facing = body.facing
+	_placed_ground.copy_from(body.ground)
 	_registry.set_body(_party, feet, _knobs.body.radius, _knobs.body.height)
+
+
+## Rule 18 (AC-20; ADR-0010 Guideline 6; ADR-0008's `place_at(arrival)`): places the party at
+## `point` facing `yaw`. One `ground_at` under the point first: a point on a part is refused (Edge
+## Cases, "Movers"). Else the party stands on the point's ground when it is free (walkable, not a
+## `cannot_stand` kind, not a part, and the body lifted as the stuck test lifts it overlaps
+## nothing), or on the nearest free ground within `place_search` (rings `PLACE_RING_SHARE` of the
+## radius apart, `PLACE_TURNS` from the facing). Placed: the body stands still On ground facing
+## `yaw`, any push is gone, the walker's `carry_over` is cleared, the stuck count and safe ground's
+## count are 0, safe ground is the placed point, the eye lift is level, the keeper's view return
+## ends (`placed()`, ADR-0017 Decision 4), and `placed` is announced in the next burst. Refused:
+## nothing changes and one fault names the point. Answers true when placed. A placing from a load,
+## restoring the saved safe ground, is not built here (ADR-0003; Movement's saved fields).
+##
+## Example:
+## [codeblock]
+## if not movement.place_at(arrival.origin, arrival.basis.get_euler().y):
+##     _fail_key = &"sys.loading.arrival_unknown"
+## [/codeblock]
+func place_at(point: Vector3, yaw: float) -> bool:
+	var facing_now: float = MovementFormulas.wrap_yaw(yaw)
+	var along: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, facing_now)
+	var grounded: bool = _ground_under(point, along)
+	if grounded and _probe.found and _probe.kind == WorldQuery.HitKind.PART:
+		_logger.fault(_TAG, "place_at %s refused: the point is on part %s"
+				% [_point_text(point), _probe.part_id])
+		return false
+	if not (grounded and _stands_free(point)) and not _search_free(point, along):
+		_logger.fault(_TAG, "place_at %s refused: no free ground within place_search %.2f m"
+				% [_point_text(point), _knobs.place_search])
+		return false
+	_stand_at(_free_feet, facing_now, _free_ground)
+	_placed_feet = _free_feet
+	_placed_facing = facing_now
+	_placed_ground.copy_from(_free_ground)
+	_view_keeper.placed()
+	_note_placed()
+	return true
+
+
+## Rule 17: safe ground's point, where a return stands the body.
+func safe_ground() -> Vector3:
+	return _state.safe.feet()
+
+
+## Rule 17: safe ground's facing, radians in [0, 2 pi).
+func safe_ground_facing() -> float:
+	return _state.safe.facing()
+
+
+## AC-19: the world frame (`ClockView.frame_index`) of the last return to safe ground, -1 before
+## any. The picture is the far-haze colour on that frame and clears over `return_fade`; the drawing
+## is the render bridge's (EPIC lead ruling 4), which reads this.
+func last_return_frame() -> int:
+	return _last_return_frame
+
+
+## AC-19: the time the picture takes to clear after a return, s (`return_fade`, from the knobs).
+func return_fade() -> float:
+	return _knobs.return_fade
 
 
 ## The party's view (ADR-0017): its eye pose, set every `w4_bodies` step, and its lending.
@@ -186,8 +285,10 @@ func push_sink() -> PushSink:
 
 
 ## The `w4_bodies` step (ADR-0004 Decision 2): reads `world_step` once; while the level in force
-## is not Running the body is held, speed and all (rule 2). Else the walk (formulas 3 and 4) plus
-## the push (formula 6) is handed to the walker, then the look turns and tilts (ADR-0017 D8).
+## is not Running the body is held, speed and all (rule 2), and no count runs. Else the walk
+## (formulas 3 and 4) plus the push (formula 6) is handed to the walker; a cause of rule 17 met
+## along the move returns the body to safe ground on this step; then the look turns and tilts
+## (ADR-0017 D8), and safe ground keeps the step's end (rule 17).
 ## Last, held or not, the eye: the walker's step-ups and landing go to the eye lift, which advances
 ## by this world step (0 while held, so the pose holds), and the keeper's `set_eyes` gets the feet,
 ## facing, tilt and lift (story 012b; rules 9 and 19).
@@ -228,12 +329,15 @@ func step(clocks: ClockView) -> void:
 	_walker.step(body, through, dt, WorldQuery.MASK_BODY, _walk_events)
 	_notes_before_walk = _note_kinds.size()
 	_count_footfalls(from, was, dt, handed)
-	if _walked(WalkEvent.Kind.STUCK):
-		_return_stuck()
+	var cause: StringName = _return_cause(dt)
+	if cause != &"":
+		_return_to_safe_ground(cause, clocks.frame_index())
 	elif dt > 0.0:
 		_state.moved = (body.feet - from) / dt
 		_keep_what_the_world_let(was, was_carried, handed, carried_before, dt)
 	_look_step(clocks)
+	if cause == &"" and dt > 0.0:
+		_keep_safe_ground(dt)
 	_feel_the_move()
 	_set_eyes(dt, _look.rate != Vector2.ZERO or _look.distance != Vector2.ZERO)
 	_announce()
@@ -641,22 +745,145 @@ func _stands_at(at: Vector3, along: Vector3) -> bool:
 			and not _cannot_stand.has(_probe.ground_kind)
 
 
-# Rule 14 with ruling R71: a creature-top carry stopped with the creature still under the middle
-# (the walker's STUCK). Stands the body back on its last ground with no fall (stand-in for story
-# 011's return to safe ground, which replaces this) and notes `returned(stuck)`; no landing.
-func _return_stuck() -> void:
+# ---- rules 17 and 18: safe ground, returns and placing (story 011) ------------------------------
+
+# Rule 17's cause met along this move, else &"". `fell_out`: the walker's FELL_OUT (the feet first
+# below the place's fall-out height). `cannot_stand`: the walker's CANNOT_STAND (a landing on such
+# ground, no landing announced), or the body ending the move On ground of such a kind. `stuck`: a
+# creature-top carry stopped (ruling R71: the walker's STUCK as the move's last event, the body In
+# the air, which the stuck test's STUCK never is), or the stuck test's overlap (any other STUCK)
+# held for `stuck_return_time` on the world clock; a world step without it sets the count to 0.
+func _return_cause(dt: float) -> StringName:
 	var body: WalkerState = _state.body
-	body.feet = body.last_ground
+	if _walked(WalkEvent.Kind.FELL_OUT):
+		return CAUSE_FELL_OUT
+	if _walked(WalkEvent.Kind.CANNOT_STAND):
+		return CAUSE_CANNOT_STAND
+	if body.where == CylinderWalker.Where.ON_GROUND and _cannot_stand.has(body.ground.ground_kind):
+		return CAUSE_CANNOT_STAND
+	var on_top: bool = not _walk_events.is_empty() \
+			and _walk_events[_walk_events.size() - 1].kind == WalkEvent.Kind.STUCK \
+			and body.where == CylinderWalker.Where.IN_AIR
+	if on_top:
+		return CAUSE_STUCK
+	if dt <= 0.0:
+		return &""
+	if _walked(WalkEvent.Kind.STUCK):
+		_state.stuck_time += dt
+	else:
+		_state.stuck_time = 0.0
+	if _state.stuck_time >= _knobs.stuck_return_time - STUCK_TIME_SLACK:
+		return CAUSE_STUCK
+	return &""
+
+
+# Rule 17's return, on the step its cause is met: the body stands on safe ground with its facing
+# when that is free; else on the nearest free ground within `place_search` (Edge Cases, "Safe
+# ground": a gate closed across it); else at the last placing. Stood as a placing stands it (still,
+# no push, no carry, the eye level), safe ground is the point it stands on, the frame is kept for
+# the fade, a view return easing back ends at once as at a placing (story 011 lead ruling 4), and
+# `returned(cause)` is noted after this move's walker events. No landing is announced: the walker
+# ended the move without one.
+func _return_to_safe_ground(cause: StringName, frame: int) -> void:
+	var at: Vector3 = _state.safe.feet()
+	var facing_then: float = _state.safe.facing()
+	var along: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, facing_then)
+	if (_ground_under(at, along) and _stands_free(at)) or _search_free(at, along):
+		_stand_at(_free_feet, facing_then, _free_ground)
+	else:
+		facing_then = _placed_facing
+		_stand_at(_placed_feet, facing_then, _placed_ground)
+	_view_keeper.placed()
+	_last_return_frame = frame
+	_note_returned(cause)
+
+
+# Rule 17, after a move with no return: a move ending On ground (not On a mover, In the air or
+# Sliding) and not on a `cannot_stand` kind adds to safe ground's count and keeps the feet and
+# facing; any other sets the count to 0.
+func _keep_safe_ground(dt: float) -> void:
+	var body: WalkerState = _state.body
+	if body.where == CylinderWalker.Where.ON_GROUND and not _cannot_stand.has(body.ground.ground_kind):
+		_state.safe.stand(body.feet, body.facing, dt)
+	else:
+		_state.safe.break_stretch()
+
+
+# Rules 17 and 18: the body stands at `feet` facing `yaw` On `ground`, still: no walk, no push, no
+# fall, no carry (world queries 021 lead ruling: a return or placing clears `carry_over`), the
+# stuck count 0, the eye lift level; safe ground is `feet`; written to the registry.
+func _stand_at(feet: Vector3, yaw: float, ground: GroundHit) -> void:
+	var body: WalkerState = _state.body
+	body.feet = feet
+	body.facing = MovementFormulas.wrap_yaw(yaw)
 	body.where = CylinderWalker.Where.ON_GROUND
 	body.fall_speed = 0.0
-	body.highest_feet = body.feet.y
+	body.highest_feet = feet.y
+	body.last_ground = feet
 	body.carried = Vector3.ZERO
 	body.carry_over = Vector3.ZERO
 	body.part_under = &""
+	body.ground.copy_from(ground)
 	_state.walk = Vector3.ZERO
 	_state.moved = Vector3.ZERO
-	_registry.set_body(_party, body.feet, _knobs.body.radius, _knobs.body.height)
-	_note_returned(CAUSE_STUCK)
+	_state.step_phase = 0.5
+	_state.stuck_time = 0.0
+	_state.push.left = 0.0
+	_state.push.start = 0.0
+	_state.push.has_pending = false
+	_state.push.pending_speed = 0.0
+	_state.safe.place(feet, body.facing)
+	_eye_lift.reset()
+	_registry.set_body(_party, feet, _knobs.body.radius, _knobs.body.height)
+	_registry.set_last_ground(_party, body.ground)
+
+
+# One `ground_at` on the vertical through `at`, from `step_height` above it to `step_height` below,
+# into `_probe`; true when ground was found.
+func _ground_under(at: Vector3, along: Vector3) -> bool:
+	var step: float = _knobs.body.step_height
+	return _world.ground_at(at, at.y + step, at.y - step, 0.0, along, _probe) and _probe.found
+
+
+# True when the ground in `_probe` under `at` is free for the party: walkable, not a
+# `cannot_stand` kind, not a part, and the body standing on it, lifted as the stuck test lifts it
+# (an up cast of `step_height` from the feet plus `skin`; ADR-0010 Decision 3), overlaps nothing.
+# Sets `_free_feet` and `_free_ground` when free.
+func _stands_free(at: Vector3) -> bool:
+	if not _probe.found or _probe.kind == WorldQuery.HitKind.PART or _probe.normal.y < _walkable_y \
+			or _cannot_stand.has(_probe.ground_kind):
+		return false
+	var feet_there: Vector3 = Vector3(at.x, _probe.height, at.z)
+	var body: BodyKnobs = _knobs.body
+	_world.sweep(feet_there + Vector3.UP * _skin, Vector3.UP * body.step_height, body.radius,
+			body.height, WorldQuery.MASK_BODY, &"", _up)
+	var lift: float = (_up.fraction if _up.hit else 1.0) * body.step_height
+	if _world.overlap(feet_there + Vector3.UP * (_skin + lift), body.radius, body.height,
+			WorldQuery.MASK_BODY, _parts):
+		return false
+	_free_feet = feet_there
+	_free_ground.copy_from(_probe)
+	return true
+
+
+# Rule 18's search: free ground on rings round `point`, `PLACE_RING_SHARE` of the radius apart out
+# to `place_search`, each ring tried at `PLACE_TURNS` from `along` in order; the first free point
+# found (nearest to within one ring). True when one was found (`_free_feet`, `_free_ground`).
+func _search_free(point: Vector3, along: Vector3) -> bool:
+	var spacing: float = _knobs.body.radius * PLACE_RING_SHARE
+	var rings: int = floori(_knobs.place_search / spacing + RING_COUNT_SLACK)
+	for ring: int in range(1, rings + 1):
+		var reach: float = spacing * float(ring)
+		for turn: float in PLACE_TURNS:
+			var at: Vector3 = point + along.rotated(Vector3.UP, turn) * reach
+			if _ground_under(at, along) and _stands_free(at):
+				return true
+	return false
+
+
+# A point as one report names it: metres to two places.
+func _point_text(point: Vector3) -> String:
+	return "(%.2f, %.2f, %.2f)" % [point.x, point.y, point.z]
 
 
 # True when the walker's events this move hold one of `kind`.

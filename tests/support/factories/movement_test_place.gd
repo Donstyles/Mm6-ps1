@@ -118,3 +118,19 @@ static func slope_up(degrees: float, rise: float) -> FakeWorldQuery:
 			AABB(Vector3(-SIDE, -1.0, -NEAR - run), Vector3(2.0 * SIDE, rise + 2.0, run)))
 	world.add_box(AABB(Vector3(-SIDE, 0.0, -NEAR - run - LONG), Vector3(2.0 * SIDE, rise, LONG)), STONE)
 	return world
+
+
+## A floor at y = 0 whose edge is z = -`edge`, with nothing beyond or below it: a pit with no
+## bottom (party movement story 011). The test sets the world's `fall_out` height.
+static func pit(edge: float = NEAR) -> FakeWorldQuery:
+	var world: FakeWorldQuery = FakeWorldQuery.new()
+	world.add_box(AABB(Vector3(-SIDE, -1.0, -edge), Vector3(2.0 * SIDE, 1.0, edge + SIDE)), STONE)
+	return world
+
+
+## The pit's floor (edge z = -`edge`) with a ledge `drop` m lower and `length` m long beyond its
+## edge, and nothing beyond the ledge (party movement story 011).
+static func ledge_over_pit(drop: float, length: float, edge: float = NEAR) -> FakeWorldQuery:
+	var world: FakeWorldQuery = pit(edge)
+	world.add_box(AABB(Vector3(-SIDE, -drop - 1.0, -edge - length), Vector3(2.0 * SIDE, 1.0, length)), STONE)
+	return world
