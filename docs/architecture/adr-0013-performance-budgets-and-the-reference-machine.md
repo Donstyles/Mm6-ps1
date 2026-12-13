@@ -358,7 +358,10 @@ exports (the game preset's exclude filter).
 - **Named worst frames**, allowed up to 4 times their row in that one frame, never as a mean: (a)
   **Hits' 512 strike sight rays** (AC-47): 0.87 to 1.23 ms container, 1.3 to 1.8 ms at x 1.5, up to
   2.0 ms with shots, at row 5's limit; past x 1.5 the first over it; (b) **a worst path** (1.56 ms): row 8 up
-  to 2.9 ms at x 1.5; (c) **row 8 in a 0.1 s frame**: up to 2.3 ms; (d) **opening a screen** (Decision 6).
+  to 2.9 ms at x 1.5; (c) **row 8 in a 0.1 s frame**: up to 2.3 ms; (d) **opening a screen** (Decision 6); (e) **a blast
+  that pushes many creatures** (ADR-0010's walker, beside Hits' (a), not in the every-frame total):
+  24 pushed, about 120 queries at 60; bound 24 x 230 = 5,520, only in 0.1 s frames with every piece
+  sliding and retrying. Never capped or delayed (a push is play); times advise (Decision 3).
 
 ### Decision 9: the benchmark
 
@@ -791,4 +794,4 @@ listed; (17) the 50 ms is the game's share (Decision 13); (18) the two `project.
 2026-12-13, amendment: slots 24 / 16 / 96, 64 spare; ADR-0010's final numbers (1 path a frame, its
 `PathQueue` and Decision 13, worst 1,019 queries, the reserve to x 1.9); the load fault to the creature task; asks met.
 
-2026-12-13, ADR-0010's seam retry (P12): the party's bound 419, the worst frame's 1,409; AC-39 rewritten to ADR-0010's count by ruling R98, point 18.
+2026-12-13, ADR-0010's seam retry (P12): the party's bound 419, the worst frame's 1,409; AC-39 rewritten to ADR-0010's count by ruling R98, point 18; a blast pushing many creatures named a worst frame.
