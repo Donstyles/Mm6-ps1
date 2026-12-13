@@ -1,13 +1,13 @@
 # Story 006: A sound asked for in frame N starts in frame N, and a pending start displaced in its frame never takes a voice
 
 > **Epic**: Sound playback and mix
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/audio/`)
 > **Type**: Logic
 > **Estimate**: S
 > **Milestone**: 1 (stage 10 path)
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -68,7 +68,7 @@ Rule 27: a sound asked for in a frame starts with that frame. Requests answered 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/sound/sound_same_frame_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing
 
 ---
 
@@ -76,3 +76,10 @@ Rule 27: a sound asked for in a frame starts with that frame. Requests answered 
 
 - Depends on: `production/epics/sound/story-005-asking-for-a-sound-by-name.md`
 - Unlocks: `production/epics/sound/story-007-sound-built-at-stage-ten-wired-and-torn-down.md`, `production/epics/sound/story-009-the-voice-budget.md`
+
+## Completion Notes (2026-12-13)
+
+- `Sound.present(clocks)` is the step (ADR-0012 Key Interfaces' name; this story's note says `step_sound`): reckons each voice's place on the interface clock x pitch (a single Ends at its length), finishes fades (halt, then Ended or Sleeping), starts the pending starts in call order on the free voice ended longest ago, clears the list and emits the burst. Free voices are a fixed ring; no allocation in the step.
+- Rule 18 at each call (`Sound._admit`): live voices not fading plus pending starts of the share; when full, the weakest (importance, then quieter, then older; among Critical the older) is displaced if the new one is more important or as important and louder; Critical never refused. A displaced pending single is Ended, a loop Sleeping, with no voice and no call; a displaced live voice fades over `steal_fade` and stays displaced. A loser single is Refused `no_voice`, a loop Sleeping. Shares are counted (max_voices less critical_reserve below Critical), interface and music; the fade spare and its overflow halt are basic (oldest fading halted when no voice is free) and are story 009's to finish.
+- Test: `tests/unit/sound/sound_same_frame_test.gd` (3 tests). Seen failing first (no ranking yet): `line 105: a pending loop displaced in its frame sleeps expected 3, got 1` and `line 132: never above the counted share expected 14, got 23`.
+- Not shown here: "unblocked" loudness against a blocked one, since walls (story 023) do not exist yet; pending loudness is formula 6 without sliders, blocked 0, duck 0.

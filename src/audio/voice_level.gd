@@ -20,3 +20,5 @@ var place_s: float = 0.0
 var blocked: bool = false
 ## True when held.
 var paused: bool = false
+## Where its sound is; ENDED when the voice is free.
+var state: SoundHandle.State = SoundHandle.State.ENDED

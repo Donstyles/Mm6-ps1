@@ -1,13 +1,13 @@
 # Story 005: A sound is asked for by name through `SoundRequests`, and `play` answers at once with the GDD's outcomes in order
 
 > **Epic**: Sound playback and mix
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/audio/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 1 (stage 10 path)
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -71,7 +71,7 @@ Rule 1: sounds are asked for by name; an unknown name plays nothing and is repor
 **Story Type**: Logic
 **Required evidence**: `tests/unit/sound/sound_play_outcomes_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing
 
 ---
 
@@ -79,3 +79,17 @@ Rule 1: sounds are asked for by name; an unknown name plays nothing and is repor
 
 - Depends on: `production/epics/sound/story-001-sound-data-is-checked-at-load.md`, `production/epics/sound/story-003-volume-and-gain-formulas.md`
 - Unlocks: `production/epics/sound/story-006-a-sound-starts-in-the-frame-it-is-asked.md`, `production/epics/interface-kit/story-011-unavailable-keeps-place-focus-and-reason.md`
+
+## Completion Notes (2026-12-13)
+
+- Files: `src/audio/sound.gd`, `sound_requests.gd`, `sound_request_queue.gd`, `sound_request.gd`, `sound_handle.gd`, `sound_announcement.gd`, `listener_view.gd`, `take_loader.gd`, `res_take_loader.gd`; `voice_level.gd` gains `state: SoundHandle.State`. `src/core/world_query/world_query.gd` and `ray_hit.gd` (new narrow base, see below); `src/app/stand_ins/no_world_query.gd`. Fakes: `tests/support/fakes/recording_sound_requests.gd`, `recording_voice_output.gd`, `voice_call.gd`, `fake_listener_view.gd`, `fake_world_query.gd`, `tone_take_loader.gd`. Test: `tests/unit/sound/sound_play_outcomes_test.gd` (8 tests). `src/app/wiring_catalogue.gd`: `SoundAnnouncement` taken out of `UNBUILT_TYPES` (now built).
+- Seen failing first: `SCRIPT ERROR: Parse Error: Could not find type "Sound" in the current scope.` (no Sound code yet).
+- `WorldQuery` did not exist. Made at `src/core/world_query/` (the manifest's folder) as an `@abstract` narrow base with only what Sound needs: `HitKind`, `MASK_WORLD` and `ray(from, to, mask, out: RayHit) -> bool`; `RayHit` with `hit`, `kind`, `point`, `normal`, `fraction`. The world-queries epic adds the rest of ADR-0010's surface. `NoWorldQuery` (every ray: no hit) is in `src/app/stand_ins/` per boot story 014; nothing names it yet (boot_stages.gd is story 007's). `FakeWorldQuery` answers a scripted hit and counts rays.
+- Outcomes built, in Decision 5's order: unknown name (warn once per name); bad slot or Placed with no position (fault); `from` at or past the take's end (warn once per name, `past_end`); `pitch`/`from` on a definition that does not take them (dropped, warn once per name); `pitch` outside 0.5 to 2.0 (held, warn each time); one loop per name per `source_key` returns the first handle. Clock stopped, beyond far, volume zero, min_gap and line_taken are later stories (010, 022, 008, 013).
+- For the lead: (1) `SoundRequestQueue._init(answer, stop_one, place_one)` takes Sound's three deciders as Callables, not `sound: Sound` (ADR Key Interfaces). A `Sound`-typed field made the two scripts refer to each other, and with any other suite in the same run the engine reported 31 leaked script objects at exit. (2) Takes load once, from `_ready` or at the first request when Sound has no tree (unit tests); a missing take is dropped with one warn, and a definition with none left is rule 1's unknown name (Decision 13). (3) Spread draws are `(2u - 1) x spread` from `next_float`, take from `next_int` never repeating the last; story 012 owns the final form. (4) Rule 1a's 0.5 to 2.0 range is a `const` in Sound (a GDD rule, not a knob). (5) Slot and Placed lean are 0 until story 022 (formulas 2 and 4 are not in `SoundFormulas` yet); the sliders are 1 until story 008. (6) A test-side note: constructing fakes inline in the `setup(...)` call was part of the leak hunt; the tests keep them as members.
+
+**Lead rulings, 2026-12-13:** the builder's choices are accepted. Choice 1 departs from ADR-0012's
+Key Interfaces (`SoundRequestQueue._init(sound: Sound)` became `_init(answer, stop_one, place_one)`
+Callables) because the two-way script reference leaked 31 objects at exit; a dated note in
+ADR-0012 is owed from the technical director. The step keeps the ADR's name `present(clocks)`.
+`WorldQuery` is a narrow base with only `ray`; the world-queries epic adds the rest of ADR-0010.
