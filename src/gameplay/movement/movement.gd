@@ -23,6 +23,12 @@ const ACTION_WALK_SLOWLY: StringName = &"walk_slowly"
 ## A walk the world took away at under this speed is not a wall met (a numerical floor, m/s;
 ## fixed in code, as `PUSH_SPENT_SHARE` is).
 const LOST_SPEED_MIN: float = 0.001
+## A step on the ground that walked under this speed is standing (formula 7: `step_phase` is 0.5
+## when walking starts from standing). A numerical floor, m/s, fixed in code as `LOST_SPEED_MIN` is.
+const STANDING_SPEED_MAX: float = 0.001
+
+# Movement's own announcements (rule 22), kept in the order they happened until the next burst.
+enum _Note { RETURNED, PLACED, PRESSED_THROUGH }
 
 var _clocks: ClockView
 var _input: InputActions
@@ -46,6 +52,17 @@ var _announcing: bool = false
 var _frame_events: Array[ActionEvent] = []
 var _walk_events: Array[WalkEvent] = []
 var _look: LookValue = LookValue.new()
+# This move's footfalls (formula 7), their ground kind, and the index of the walker's event they
+# come before (the first LEFT_GROUND or LANDED; the events' count when neither).
+var _footfalls: int = 0
+var _footfall_kind: StringName = &""
+var _footfall_at: int = 0
+# Movement's own announcements since the last burst, in order; the first `_notes_before_walk` were
+# made before this move's walk, the rest after it.
+var _note_kinds: Array[int] = []
+var _note_causes: Array[StringName] = []
+var _note_creatures: Array[BearerId] = []
+var _notes_before_walk: int = 0
 
 
 ## ADR-0005 Decision 2 injection. `stats` answers `stat_value` (see `_stats`); `collision` and
@@ -83,6 +100,7 @@ func start_at(feet: Vector3, yaw: float) -> void:
 	body.fall_speed = 0.0
 	_state.walk = Vector3.ZERO
 	_state.moved = Vector3.ZERO
+	_state.step_phase = 0.5
 	_registry.set_body(_party, feet, _knobs.body.radius, _knobs.body.height)
 
 
@@ -119,6 +137,8 @@ func step(clocks: ClockView) -> void:
 	var was_carried: bool = was == CylinderWalker.Where.IN_AIR and body.fall_speed <= 0.0
 	_walk_events.clear()
 	_walker.step(body, handed, dt, WorldQuery.MASK_BODY, _walk_events)
+	_notes_before_walk = _note_kinds.size()
+	_count_footfalls(from, was, dt)
 	if dt > 0.0:
 		_state.moved = (body.feet - from) / dt
 		_keep_what_the_world_let(was, was_carried, handed)
@@ -133,6 +153,7 @@ func teardown() -> void:
 		(connection["signal"] as Signal).disconnect(connection["callable"])
 	_walk_events.clear()
 	_frame_events.clear()
+	_clear_notes()
 
 
 func is_announcing() -> bool:
@@ -159,21 +180,126 @@ func where() -> CylinderWalker.Where:
 	return _state.body.where
 
 
-# ADR-0010 Decision 3 step 5 and ADR-0006: the move's events, in the order the walker appended
-# them, as one burst once the state is final (every query above already answers the new state).
-# A move with no events emits nothing.
+# ADR-0010 Decision 3 step 5 and ADR-0006: everything the move announces, in the order it happened
+# along the move, as one burst once the state is final (every query above already answers the new
+# state): Movement's own notes made before the walk (and between steps), the walker's events with
+# the footfalls walked before the first of them, then the notes made after the walk. A move with
+# nothing to announce emits nothing. Notes made while the world is held wait for the next move.
 func _announce() -> void:
-	if _walk_events.is_empty():
+	if _footfalls == 0 and _note_kinds.is_empty() and not _walk_heard():
+		_walk_events.clear()
 		return
 	_announcing = true
-	for event: WalkEvent in _walk_events:
+	for index: int in _notes_before_walk:
+		_say_note(index)
+	for index: int in _walk_events.size():
+		if index == _footfall_at:
+			_say_footfalls()
+		var event: WalkEvent = _walk_events[index]
 		match event.kind:
 			WalkEvent.Kind.LEFT_GROUND:
 				left_ground.emit()
 			WalkEvent.Kind.LANDED:
 				landed.emit(event.height, event.speed)
+	if _footfall_at >= _walk_events.size():
+		_say_footfalls()
+	for index: int in range(_notes_before_walk, _note_kinds.size()):
+		_say_note(index)
 	_announcing = false
 	_walk_events.clear()
+	_clear_notes()
+
+
+# True when the walker's events hold one that is announced (LEFT_GROUND or LANDED).
+func _walk_heard() -> bool:
+	for event: WalkEvent in _walk_events:
+		if event.kind == WalkEvent.Kind.LEFT_GROUND or event.kind == WalkEvent.Kind.LANDED:
+			return true
+	return false
+
+
+func _say_footfalls() -> void:
+	for count: int in _footfalls:
+		footfall.emit(_footfall_kind)
+	_footfalls = 0
+
+
+func _say_note(index: int) -> void:
+	match _note_kinds[index]:
+		_Note.RETURNED:
+			returned.emit(_note_causes[index])
+		_Note.PLACED:
+			placed.emit()
+		_Note.PRESSED_THROUGH:
+			pressed_through.emit(_note_creatures[index])
+
+
+func _clear_notes() -> void:
+	_note_kinds.clear()
+	_note_causes.clear()
+	_note_creatures.clear()
+	_notes_before_walk = 0
+
+
+# Rule 22: the body was taken back to safe ground for `cause` (`fell_out`, `cannot_stand` or
+# `stuck`). Story 011's return calls it; announced in the next burst, in the order noted.
+func _note_returned(cause: StringName) -> void:
+	_add_note(_Note.RETURNED, cause, null)
+
+
+# Rule 22: the body was placed at a point (rule 18). Story 011's `place_at` calls it.
+func _note_placed() -> void:
+	_add_note(_Note.PLACED, &"", null)
+
+
+# Rule 22: the party pressed through `creature` (rule 14). Story 009's rule calls it.
+func _note_pressed_through(creature: BearerId) -> void:
+	_add_note(_Note.PRESSED_THROUGH, &"", creature)
+
+
+func _add_note(kind: _Note, cause: StringName, creature: BearerId) -> void:
+	_note_kinds.append(kind)
+	_note_causes.append(cause)
+	_note_creatures.append(creature)
+
+
+# Formula 7 over this move: the ground walked is the feet's motion while On ground (a slope's along
+# its face); in the air there is none. A step that began On ground and left it walked from `from`
+# to its last ground (`last_ground`), its footfalls on the ground it left and heard before
+# LEFT_GROUND. A step that lands sets `step_phase` to 0.5; the ground walked after a landing in the
+# same step is not counted (under half a `step_length` at any speed and step Game flow allows). A
+# step On ground that walked under `STANDING_SPEED_MAX` is standing: `step_phase` is 0.5.
+func _count_footfalls(from: Vector3, was: CylinderWalker.Where, dt: float) -> void:
+	var body: WalkerState = _state.body
+	_footfalls = 0
+	_footfall_at = _walk_events.size()
+	var left_at: int = -1
+	var landed_here: bool = false
+	for index: int in _walk_events.size():
+		var kind: WalkEvent.Kind = _walk_events[index].kind
+		if kind == WalkEvent.Kind.LEFT_GROUND and left_at < 0:
+			left_at = index
+			_footfall_at = mini(_footfall_at, index)
+		elif kind == WalkEvent.Kind.LANDED:
+			landed_here = true
+			_footfall_at = mini(_footfall_at, index)
+	if was == CylinderWalker.Where.ON_GROUND:
+		var ground: float = 0.0
+		if left_at >= 0:
+			if not landed_here:
+				ground = minf((body.last_ground - from).length(), (body.feet - from).length())
+			_footfall_kind = _walk_events[left_at].ground_kind
+		else:
+			ground = (body.feet - from).length()
+			_footfall_kind = body.ground.ground_kind
+			if dt > 0.0 and ground < STANDING_SPEED_MAX * dt:
+				_state.step_phase = 0.5
+				ground = 0.0
+		var step_length: float = _view_knobs.step_length
+		_footfalls = MovementFormulas.footfalls_due(_state.step_phase, ground, step_length)
+		_state.step_phase = MovementFormulas.step_phase_next(_state.step_phase, ground, step_length)
+	if landed_here:
+		_state.step_phase = 0.5
 
 
 # `walk_slowly` from this frame's press and release events, in order (ADR-0009: events, not

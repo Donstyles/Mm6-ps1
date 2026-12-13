@@ -92,7 +92,7 @@ Written 2026-12-14 by the producer (`/create-stories`, `workflow: full`, `story_
 | 004 | [Pushes fade; a weaker push is ignored; `push_sink()` records](story-004-pushes-fade-and-the-weaker-is-ignored.md) | Logic | S | Complete | 001 | ADR-0010, ADR-0018, ADR-0006 |
 | 005 | [The `w4_bodies` step walks the cylinder through `CylinderWalker`, held when the world is held](story-005-movement-step-walks-the-body.md) | Integration | L | Complete | 001-004 | ADR-0010, ADR-0004, ADR-0009, ADR-0018, ADR-0005 |
 | 006 | [Steps, slopes, falls and gaps at any speed and step length](story-006-steps-slopes-falls-and-gaps.md) | Integration | L | Complete | 005 | ADR-0010, ADR-0004 |
-| 007 | [Six announcements in one burst, in the order they happened](story-007-announcements-in-the-order-they-happened.md) | Integration | M | Ready | 006 | ADR-0006, ADR-0010 |
+| 007 | [Six announcements in one burst, in the order they happened](story-007-announcements-in-the-order-they-happened.md) | Integration | M | Complete | 006 | ADR-0006, ADR-0010 |
 | 008 | [Wading, deep water's edge, and no landing on deep water](story-008-wading-and-deep-water.md) | Integration | M | Ready (starts after WQ 028) | 006 | ADR-0010, ADR-0001 |
 | 009 | [Creatures pressed through; barring creatures walls; a creature's top no landing](story-009-creatures-are-pressed-through.md) | Integration | M | Ready (starts after WQ 020) | 007 | ADR-0010, ADR-0018 |
 | 010 | [Riding movers; pushed aside or the mover reported blocked](story-010-riding-movers.md) | Integration | M | Ready (starts after WQ 022) | 006 | ADR-0010, ADR-0004 |

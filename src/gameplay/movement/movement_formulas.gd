@@ -1,7 +1,8 @@
 ## Movement's rules as pure static functions over plain values and sealed records (ADR-0018
 ## Decision 1, Guideline 1): no module, no `ClockView`, no `Log`, no engine call, nothing kept.
 ## Implements `design/gdd/party-movement-and-camera.md` rule 3 and formulas 1 and 2 (looking),
-## rules 4, 6 and 7 and formulas 3 and 4 (walking), rule 15 and formula 6 (pushes).
+## rules 4, 6 and 7 and formulas 3 and 4 (walking), rule 15 and formula 6 (pushes), formula 7
+## (footfalls).
 ##
 ## Conventions: yaw is radians in [0, 2 pi), 0 looks along -Z, positive turns left (ADR-0017
 ## Decision 2); pitch is radians, positive looks up. Input's `look` and `move` are screen-shaped
@@ -163,3 +164,21 @@ static func push_step(push: PartyPush, dt: float, decay_time: float) -> Vector3:
 		if push.left <= push.start * PUSH_SPENT_SHARE:
 			push.left = 0.0
 	return push.direction * moved
+
+
+# ---- footfalls (formula 7) ----------------------------------------------------------------------
+
+## Formula 7's footfalls over `ground_distance` m of ground walked from `step_phase` (0 to 1): one
+## each time the phase wraps past 1, so one each `step_length` m. 0 when nothing was walked.
+static func footfalls_due(step_phase: float, ground_distance: float, step_length: float) -> int:
+	if ground_distance <= 0.0 or step_length <= 0.0:
+		return 0
+	return floori(step_phase + ground_distance / step_length)
+
+
+## Formula 7's `step_phase_next = (step_phase + ground_distance / step_length) mod 1`, where
+## `ground_distance` is `ground_speed x world_step`. Unchanged when nothing was walked.
+static func step_phase_next(step_phase: float, ground_distance: float, step_length: float) -> float:
+	if ground_distance <= 0.0 or step_length <= 0.0:
+		return step_phase
+	return fposmod(step_phase + ground_distance / step_length, 1.0)
