@@ -1,0 +1,71 @@
+## The bake's own figures (place pipeline story 006 onward), read from
+## `tools/place/data/place_bake_knobs.json` by `read_file`. A bake tool's data, never read at Boot
+## (place pipeline ruling 15). Later stories add their figures here.
+##
+## The file is `{"schema": 1, "knobs": {<every field below>: <number>}}`; every field is required.
+##
+## Example: `var knobs := PlaceBakeKnobs.read_file(PlaceBakeKnobs.FILE, problems)`.
+class_name PlaceBakeKnobs
+extends RefCounted
+
+## The shipped file.
+const FILE: String = "res://tools/place/data/place_bake_knobs.json"
+## The schema number the file must carry.
+const SCHEMA: int = 1
+## A cell size must be a whole number of these, so it is an exact binary fraction of a metre.
+const CELL_SIZE_STEP: float = 1.0 / 1024.0
+
+## The side of a cell's square, in metres (ADR-0001 Decision 6): above 0 and an exact binary
+## fraction, a whole number of `CELL_SIZE_STEP`.
+var cell_size: float = 0.0
+
+
+## Returns the field names, in file order.
+static func fields() -> Array[StringName]:
+	return [&"cell_size"] as Array[StringName]
+
+
+## Builds knobs from the file's `knobs` object, appending one line to `problems` for each missing,
+## non-number, out-of-range or unknown field. Returns null when any line was added.
+static func from_dict(row: Dictionary, problems: PackedStringArray) -> PlaceBakeKnobs:
+	var before: int = problems.size()
+	var knobs: PlaceBakeKnobs = PlaceBakeKnobs.new()
+	for field: StringName in fields():
+		if not row.has(String(field)):
+			problems.append("place_bake_knobs: '%s' is missing" % field)
+			continue
+		var value: Variant = row[String(field)]
+		if typeof(value) != TYPE_FLOAT and typeof(value) != TYPE_INT:
+			problems.append("place_bake_knobs: '%s' is not a number" % field)
+			continue
+		knobs.set(field, float(value))
+	for key: Variant in row:
+		if not fields().has(StringName(str(key))):
+			problems.append("place_bake_knobs: '%s' is not a knob" % key)
+	if problems.size() == before:
+		var steps: float = knobs.cell_size / CELL_SIZE_STEP
+		if knobs.cell_size <= 0.0 or steps != floorf(steps):
+			problems.append("place_bake_knobs: 'cell_size' is %s, not above 0 and a whole number of 1/1024 m"
+					% knobs.cell_size)
+	return knobs if problems.size() == before else null
+
+
+## Reads the file at `path`, appending a line to `problems` for each fault. Returns null when
+## there was any.
+static func read_file(path: String, problems: PackedStringArray) -> PlaceBakeKnobs:
+	if not FileAccess.file_exists(path):
+		problems.append("place_bake_knobs: no file at %s" % path)
+		return null
+	var json: JSON = JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK:
+		problems.append("place_bake_knobs: %s line %d: %s" % [path, json.get_error_line(),
+				json.get_error_message()])
+		return null
+	var top: Variant = json.data
+	if typeof(top) != TYPE_DICTIONARY or typeof((top as Dictionary).get("knobs")) != TYPE_DICTIONARY:
+		problems.append("place_bake_knobs: %s has no 'knobs' object" % path)
+		return null
+	if (top as Dictionary).get("schema") != float(SCHEMA) and (top as Dictionary).get("schema") != SCHEMA:
+		problems.append("place_bake_knobs: %s is not schema %d" % [path, SCHEMA])
+		return null
+	return from_dict((top as Dictionary)["knobs"], problems)

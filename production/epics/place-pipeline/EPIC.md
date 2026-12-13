@@ -75,9 +75,9 @@ The stories are in dependency order: each depends only on earlier ones. They are
 | 001 | [The manifest and its records are resources that save and load with every field, and a ground kind is read from a face number](story-001-place-data-classes-round-trip.md) | Logic | Complete | 2 | ADR-0001, ADR-0008 |
 | 002 | [`PlaceBuilder` records triangles under a room, a shader and a ground kind, draws chance only from `seed_for`, and fails a bad call by its name and count](story-002-builder-core-rooms-seeds-surfaces.md) | Logic | Complete | 2 | ADR-0001, ADR-0002, ADR-0007 |
 | 003 | [The builder's shape calls make closed, outward-wound, seeded solids, and cards and sprites that collide with nothing](story-003-builder-shape-calls.md) | Logic | Complete | 2 | ADR-0001, ADR-0002 |
-| 004 | [A layout scene's marks, lines and knobs are read by name, a missing one fails by name, and reading never changes the file](story-004-layout-nodes-and-reader.md) | Integration | Ready | 2 | ADR-0001 |
-| 005 | [`ids.txt` is checked for Decision 9's eight faults, a new placement id is made by rule, and a `part(` call with a built id fails CI](story-005-ids-list-and-part-id-check.md) | Logic | Ready | 2 | ADR-0001 |
-| 006 | [Corners from separate calls weld to one vertex, T-junctions split, and every triangle across a cell border is cut once, the same on both sides](story-006-weld-and-cut-at-cell-borders.md) | Logic | Ready | 2 | ADR-0001 |
+| 004 | [A layout scene's marks, lines and knobs are read by name, a missing one fails by name, and reading never changes the file](story-004-layout-nodes-and-reader.md) | Integration | Complete | 2 | ADR-0001 |
+| 005 | [`ids.txt` is checked for Decision 9's eight faults, a new placement id is made by rule, and a `part(` call with a built id fails CI](story-005-ids-list-and-part-id-check.md) | Logic | Complete | 2 | ADR-0001 |
+| 006 | [Corners from separate calls weld to one vertex, T-junctions split, and every triangle across a cell border is cut once, the same on both sides](story-006-weld-and-cut-at-cell-borders.md) | Logic | Complete | 2 | ADR-0001 |
 | 007 | [`bake_place.gd` runs the bake's steps in Decision 6's order under Jolt, fails with a nonzero exit on any error, and gives the same data twice](story-007-the-bake-process.md) | Integration | Ready | 2 | ADR-0001, ADR-0010, ADR-0013 |
 | 008 | [Sun and sky light and the share of sun are baked at every vertex over the whole place, edges are split where the share changes, and the two shadow tones are derived](story-008-light-and-sun-share-in-vertices.md) | Logic | Ready | 2 | ADR-0001, ADR-0002 |
 | 009 | [Every lit triangle's room is checked against `room_at()`, rooms get light layers by ADR-0002's sharing rule, and more than 18 fails the bake](story-009-rooms-openings-and-light-layers.md) | Logic | Ready | 2 | ADR-0001, ADR-0002 |
@@ -237,6 +237,7 @@ Each is a place where ADR-0001 is silent, or another record conflicts with it. T
 22. **Ruled (2026-12-14): default accepted.** `PieceCuller` (story 022) and the loader's RIDs (story 076) are code of the render bridge and of World structure. Default: tracked here as ADR-0020 lists them under the place pipeline; the code goes in `src/render/` and World structure's files, signed by those epics' leads.
 23. **Ruled (2026-12-14): default accepted.** the `RouteGates` adapter is system 14's, which has no epic; story 069 gives the base and a fake. Default: story 054's stand-in runner implements it until system 14 is designed.
 24. **Ruled (2026-12-14): default accepted.** The technical director adds ADR-0020's rules to the control manifest as the next manifest revision. the control manifest (2026-12-13.2) carries no ADR-0020 rule yet. Default: stories 021, 022 and 068 to 078 quote ADR-0020's Implementation Guidelines as their rules until the technical director adds them.
+25. **Ruled (2026-12-14).** `tools/ci/part_id_check.sh` (story 005) runs in the CI workflow as its own step after the tests. The devops-engineer wires it in when the CI workflow is next revised. Until then, the lead runs it with each place-pipeline verify.
 
 ## Lead rulings (2026-12-14)
 

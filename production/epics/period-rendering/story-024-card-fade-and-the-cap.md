@@ -1,7 +1,7 @@
 # Story 024: A card's fade on an instance uniform draws as a material per card would, and a card past `instance_uniform_max` draws the same on its duplicated material
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: In Review
+> **Status**: Complete
 > **Layer**: Foundation (`src/render/shaders/`)
 > **Type**: Visual/Feel
 > **Estimate**: M
@@ -73,7 +73,7 @@ A card is at full strength in its first frame and fades over `fx_fade_out` (ruli
 **Story Type**: Visual/Feel
 **Required evidence**: retained screenshots (the 60 cards in both forms at h 0 and 0.5; the five cards in the dark room) in `production/qa/evidence/period-rendering-story-024-card-fade-and-cap/` with `technical-director`'s sign-off on the figures in its `evidence.md`; `tests/picture/render_card_fade_and_cap_picture.gd` passing under `bash tests/picture/run_picture.sh`.
 
-**Status**: [x] Created: `tests/picture/render_card_fade_and_cap_picture.gd` passes (44 checks); 7 stills and `stamp.txt` in `production/qa/evidence/period-rendering-story-024-card-fade-and-cap/`. The `technical-director`'s sign-off in `evidence.md` is owed (the reviewer writes it).
+**Status**: [x] Created: `tests/picture/render_card_fade_and_cap_picture.gd` passes (44 checks); 6 stills and `stamp.txt` in `production/qa/evidence/period-rendering-story-024-card-fade-and-cap/`. The `technical-director` signed off in `evidence.md` (2026-12-14).
 
 ---
 

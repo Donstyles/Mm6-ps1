@@ -1,0 +1,5 @@
+fixture_court/lift/east live lift
+fixture_court/lift/east/cage live lift_cage
+fixture_court/shrine/old_well live shrine
+fixture_court/arrival/main live arrival
+fixture_court/shrine/old_pump retired shrine
