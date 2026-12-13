@@ -270,6 +270,14 @@ func part_of(body: RID) -> StringName:
 	return _part_of_body.get(body, &"")
 
 
+## The server body of the part `part_id`; an empty RID when it is not entered. Read by
+## `PhysicsWorldQuery.sweep` to leave one part out (ADR-0010 Decision 2's `exclude_part`; world
+## queries story 010).
+func body_of_part(part_id: StringName) -> RID:
+	var part: _Part = _parts.get(part_id)
+	return part.body if part != null else RID()
+
+
 ## Writes the motion of the part `part_id` into `out` and answers true: `moved` only when its last
 ## move was in this frame, `before` its frame-start transform and `now` its transform now (the same
 ## when it has not moved this frame). A part not entered answers false, `out` set to not moved at

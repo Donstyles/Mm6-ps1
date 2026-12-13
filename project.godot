@@ -32,8 +32,21 @@ common/show_focus_state_on_pointer_event=0
 
 gdscript/warnings/untyped_declaration=2
 
+[navigation]
+
+; ADR-0010 Decision 15: navigation async iterations off (world queries story 009, for boot story 017).
+world/map_use_async_iterations=false
+world/region_use_async_iterations=false
+
 [physics]
 
+; ADR-0010 Decision 15 and architecture section 6.6 (world queries story 009, for boot story 017):
+; Jolt named, not left to DEFAULT (which ran GodotPhysics3D here, probed on 4.7.2), on the main thread.
+3d/physics_engine="Jolt Physics"
+3d/run_on_separate_thread=false
+; ADR-0010 Decision 15: query edge removal on; a ray carries a face index (P8).
+jolt_physics_3d/queries/use_enhanced_internal_edge_removal=true
+jolt_physics_3d/queries/enable_ray_cast_face_index=true
 ; ADR-0004 Decision 6: 60 ticks a second, so one tick is one frame at 60 Hz.
 common/physics_ticks_per_second=60
 ; ADR-0004 Decision 6: with 60 ticks, 60 steps cap a frame's delta at 1.0 s, Game flow's max_play_step.

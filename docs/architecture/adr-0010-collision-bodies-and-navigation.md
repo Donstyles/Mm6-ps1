@@ -956,3 +956,27 @@ Found by world queries story 005: the part mover may be taken once, and a second
 fault, which needs a logger. `MoverRegistry._init(clocks: ClockView, grid_size: float, logger: Log = null)`;
 a null logger discards (tests that do not count faults). App passes its logger when it builds the
 registry at stage 9 (world queries story 007). Nothing else in Key Interfaces changes.
+
+## Amendment 2026-12-13 (third): the start rule on 4.7.2 Jolt, and what was probed
+
+Found by world queries stories 009 and 010, probed headless on 4.7.2 with Jolt named:
+
+- **Jolt was not running.** With `physics/3d/physics_engine` left at DEFAULT the project ran
+  GodotPhysics3D. `project.godot` now names "Jolt Physics" with the other Decision 15 lines (main
+  thread, enhanced internal edge removal, ray face index, navigation async iterations off).
+- **The start rule's dot test cannot be read on 4.7.2.** A ray starting exactly on a mesh face reports
+  a normal facing back along the ray whichever way it points (zero with `hit_from_inside`). Ruling:
+  at an exact start, "into the surface" is read from the face's front by one re-cast with back faces
+  off. A ray against a face's front is blocked; a ray leaving by its front is clear. The rule stays
+  within two engine queries. In the leaving case a one-sided face met from behind further along the
+  same line is missed; accepted (one-sided faces are walls seen from inside rooms). A ray starting
+  exactly on a convex shape's face counts as inside, blocked at fraction 0.
+- **Rest info** reports the nearest thing within `rest_margin`, which can be the floor under the feet or
+  a part still overlapped at the stop, ahead of what stopped the sweep. The walker stories test both.
+- **Freeing a space or a `World3D` with bodies still in it crashes the engine** (signal 11). Every owner
+  frees bodies, then shapes, then the space; tests use `ScratchSpace`.
+- `intersect_shape` answers one result per triangle in no stable order: overlap de-duplicates and sorts
+  part ids as `String` (`StringName` order is not string order).
+- Key Interfaces gains `MoverRegistry.body_of_part(part_id) -> RID` (sweep's `exclude_part`).
+  `PhysicsWorldQuery.setup` types `cells` and `kinds` as `RefCounted` until `CellStates` and
+  `GroundKinds` are built, then they are retyped.
