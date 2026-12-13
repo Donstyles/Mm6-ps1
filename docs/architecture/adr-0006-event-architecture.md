@@ -430,8 +430,12 @@ order, `context_changed`, `focus_lost`, `focus_regained`, `controller_lost`, `co
 Sound's step in `f6_present`, recording listeners only. Sound records `top_changed` (it keeps
 `base_mode_id`), `focus_lost` and `focus_regained`, and reads `ClockView` in its step.
 
-**Announcements owned by later records**: World structure's `area_left` (Sound records it, ADR-0012;
-the deferring answers' emits are ADR-0008's to state), `area_entered` (ADR-0008); Rest shrines' "the party has rested"
+**World structure** (ADR-0008 Decision 8): `area_left` in F0, `LeavePlaceTask` slice 2, between
+the collect and the free, played places only. Its answers run at the drain after `step_loading`
+and announce nothing; a listener that must announce on it needs ADR-0008 amended first.
+
+**Announcements owned by later records**: `area_entered` (ADR-0008); the Figures record's rows
+(ADR-0014); Rest shrines' "the party has rested"
 (Conditions rule 19; system 15, not designed: Conditions will defer its ends, Heroes and party
 likely too); Creature population's (47) and Onboarding's (41) listening.
 
@@ -722,7 +726,7 @@ merges them in the wiring order.
 # base | signal(arguments) | phase | listeners | build
 ModeRequests | mode_changed(change: ModeChange) | f0_modes | Save and load D, kit R | all
 ModeRequests | level_changed(level: ClockView.Level) | f0_modes | (none) | all
-ModeRequests | top_changed(top: TopState) | f0_modes | Input R, kit R, HUD R, Sound R | all
+ModeRequests | top_changed(top: TopState) | f0_modes | Input R, kit R, Sound R | all
 ModeRequests | top_changed(top: TopState) | f0_modes | data report notice D | debug
 ModeRequests | asker_told(asker: ModeAsker, mode_id: StringName, event: StringName) | f0_modes, any request | every asking module but the kit D (filtered by is_same), kit R | all
 ModeRequests | closing_began() | f0_modes, f2_input | Save and load D | all
@@ -788,6 +792,7 @@ PartyBodyView | landed(height: float, speed: float) | w4_bodies | Creature behav
 PartyBodyView | returned(cause: StringName) | w4_bodies | Hits R, Combat presentation R | all
 PartyBodyView | placed() | w4_bodies, f0_modes | Combat presentation R | all
 PartyBodyView | pressed_through(creature: BearerId) | w4_bodies | Creature behaviour R, Combat presentation R | all
+WorldStructure | area_left(place_name: StringName) | f0_modes | Creature behaviour D, Conditions D, Hits D, the roster D, Sound R, [Figures 14 R] | all
 SoundRequests | sound_requested(announced: SoundAnnouncement) | f6_present | HUD R, [Captions 42 R] | all
 Deferrer | overflowed(last_method: StringName, dropped: int) | any drain | Game flow R (_on_overflowed) | all
 ```
@@ -805,6 +810,10 @@ Save and load | mode_changed | asker_told (a request)
 Save and load | closing_began | (none: writes in f7_between)
 every asker | asker_told | asker_told (a re-ask; the one exempt self-edge, Decision 8)
 Game flow | party_down | asker_told (the Defeat request may displace one)
+Creature behaviour | area_left | (none: ADR-0008 Decision 8)
+Conditions | area_left | (none: ADR-0008 Decision 8)
+Hits | area_left | (none: ADR-0008 Decision 8)
+the roster | area_left | (none: ADR-0008 Decision 8)
 Game flow | focus_lost | asker_told (a request)
 Game flow | focus_regained | asker_told (a request)
 Game flow | controller_lost | asker_told (a request)
@@ -850,3 +859,4 @@ Interface and sound pass: the kit records `asker_told`; `Text.language_changed` 
 `.connect(` exemption; the kit and HUD announce nothing; Sound records `top_changed`, `focus_lost`,
 `focus_regained`, leaves `mode_changed` and `level_changed`; `sound_requested` (ADR-0011 `d9a2716`,
 ADR-0012, ADR-0004 `8667468`).
+`area_left` row added from ADR-0008 Decision 8; no edge in the defer graph. HUD dropped from `top_changed` (it reads `KitLayers.base_mode()`, ADR-0011).
