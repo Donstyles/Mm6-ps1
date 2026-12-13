@@ -66,9 +66,9 @@ accessibility support left at Auto.
 | Field | Value |
 |-------|-------|
 | **Depends On** | ADR-0002 (Proposed), ADR-0004 (Proposed), ADR-0005 (Proposed), ADR-0006 (Proposed), ADR-0007 (Proposed), ADR-0009 (Proposed) |
-| **Enables** | The kit's, the HUD's and Combat presentation's first stories; every screen of systems 19 and 32 to 35; ADR-0015 (stores the three options of Decision 2) and ADR-0016 (faces and languages, Decision 9) |
+| **Enables** | The kit's, the HUD's and Combat presentation's first stories; every screen of systems 19 and 32 to 35; ADR-0015 (stores the kit's options and the HUD's `aim_mark`), ADR-0018 (`HeroPicks`) and ADR-0016 (faces and languages, Decision 9) |
 | **Blocks** | Every story that draws on the interface. First: `UiFormulas` and `UiUnits`, `KitPiece`, `Focus`, the combat room's pause panel |
-| **Ordering Note** | ADR-0005: `setup`, `setup_<base>`, capabilities, `teardown`. ADR-0007: `Text`, schemas, the failure screen. ADR-0002 Decision 8: the world picture |
+| **Ordering Note** | ADR-0005: `setup`, `setup_<base>`, capabilities, `teardown`. ADR-0007: `Text`, schemas, the failure screen. ADR-0002 Decision 8: the world picture. Cited by name only: ADR-0017's `PartyViewSource` and `PictureView`, ADR-0018's `HeroHandsView` queries, ADR-0015's `OptionsHandout` (which depends on this record) |
 
 ## Context
 
@@ -153,7 +153,8 @@ in `UiFormulas` (pure) and held by one `UiUnits`:
    the face's ascent plus descent at 100 px over 100, measured per face at load. Grey antialiasing,
    hinting and subpixel positioning at the importer's defaults; dynamic outline faces, not MSDF.
 4. **Text size** (rule 36): Standard, Large, Largest multiply the reading body by 1, 1.5, 2. Plain
-   lettering swaps the hand face at Large. Unset, the default is formula 5's, worked on every resize.
+   lettering swaps the hand face at Large. While the player has never set one (`text_size_set`
+   false), the size is formula 5's, worked on every resize.
 5. **Art** is painted at 12 px a unit and only drawn smaller: mipmaps,
    `TEXTURE_FILTER_LINEAR_WITH_MIPMAPS` (spike: without them a 1-px pattern aliases).
 6. **The window**: App sets `Window.min_size` at stage 1 to the smaller, each way, of `min_window`
@@ -163,7 +164,7 @@ in `UiFormulas` (pure) and held by one `UiUnits`:
 
 **Laying out again.** `UiUnits` is made by App and refilled in place (ADR-0005), with a `revision`
 that rises on each change. Each frame, first in `Kit.step_interface`, the kit reads
-`WindowSize.pixels()` and the options Settings last handed it; on a change it refills `UiUnits` and
+`WindowSize.pixels()` and the options last handed to `set_options`; on a change it refills `UiUnits` and
 calls `lay_out()` on OverWorld, Screens and Notices, top down. A piece's `lay_out()` places it from
 its unit rect against its anchor frame, resets its `TextLine`s, calls `queue_redraw()` and lays out
 its children. `Hud.present` and Combat presentation compare `revision()` in F6 and lay out again if
@@ -315,7 +316,7 @@ reader linked by mirror.
 kit owns the queue and the one Notice screen, which draws both kinds.
 
 - **The kit's.** `Notices.post(request) -> NoticeTicket` is a command, from a step or a drain
-  (ADR-0007's data report notice); from a handler, F6 or F7, one fault. Over a running world it names
+  (ADR-0007's data report notice, ADR-0015's `settings_notice.gd`); from a handler, F6 or F7, one fault. Over a running world it names
   the press it answers (rule 24). The kit queues (`notice_queue_max`) and asks
   `request(&"notice", kit_asker)` for the head; on the player's answer it sets the ticket and calls
   `leave(&"notice", kit_asker)`, never `ModeChoices`. The owner reads its ticket in a later step.
@@ -355,8 +356,11 @@ built by App: `instantiate()`, `setup(...)`, `add_child`.
 
 - **Reads** in `present(clocks)` in `f6_present` after `Kit.present`: the owners' read-only views
   (architecture § 13.4), `KitLayers` (`top_form()`, `base_mode()`, `plates_wanted()`, the last
-  being `TopState.plates_wanted` for rule 7's staged-mode plates), `clocks.level_in_force()`, and the
-  `aim_mark` option Settings hands it (stored by ADR-0015). HUD rules 2 and 3 hold; tube levels go to
+  being `TopState.plates_wanted` for rule 7's staged-mode plates), `clocks.level_in_force()`, and
+  `set_options`' last `aim_mark`. The aim mark (HUD rule 32, AC-79) stands only while
+  `view.at_eyes()` (its `PartyViewSource`, of which it reads nothing else) and, unless `aim_mark` is
+  `always`, while ADR-0018 Decision 10's `HeroHandsView.press_check(act_slot)` and
+  `act_aim(slot, act_slot)` say a shot or aimed burst would fly. HUD rules 2 and 3 hold; tube levels go to
   whole pixels through `UiUnits` (HUD formula 2). Which pieces show follows rule 7's table; the HUD
   names no mode.
 - **Records** only what a query cannot give later ("HUD R" in ADR-0006's catalogue; HUD rules 12 to
@@ -365,13 +369,15 @@ built by App: `instantiate()`, `setup(...)`, `add_child`.
   the place in its next `present`.
 - **Writes nothing**, calls no command, holds no `Deferrer`, is handed no `ModeRequests`. Cues go
   through `SoundRequests` in F6; clickable pieces carry `act_id`s the kit carries out.
-- **Tested headless** under `scene_root` with the owners' fakes, a `ManualClockSource` and a fake
-  `KitLayers`: emit the fakes' signals, call `present`, compare `describe(out)` with the expected
+- **Tested headless** under `scene_root` with the owners' fakes, ADR-0017's `FixedPartyView`, a
+  `ManualClockSource` and a fake `KitLayers`: emit the fakes' signals, call `present`, compare `describe(out)` with the expected
   `PieceState`s (HUD rule 40).
 
 Combat presentation's harm chips and edge marks are kit pieces under `Marks`, made with `KitParts`
-and drawn in its own `present`; a chip's place is the camera's `unproject_position` scaled by
-`UiUnits.world_to_window(p, world_size_px)` (the picture fills the window, ADR-0002 Decision 8).
+and drawn in its own `present`; a chip's place is ADR-0017's `PictureView.picture_point(point)`
+(picture pixels, kick included; none drawn while `is_behind(point)`), scaled by
+`UiUnits.world_to_window(p, world_size_px)` (the picture fills the window, ADR-0002 Decision 8). No
+interface code reads the camera.
 
 ### Decision 8: `describe()` and the screen reader
 
@@ -576,7 +582,7 @@ func draft() -> String
 func kept() -> String
 func delete_back() -> void                     ## the pad's delete, by delete_text
 
-# Hero actions' port (an ask of that record, which names its file), as the kit uses it
+# Hero actions' port (ADR-0018 Decision 10), as the kit uses it
 @abstract class_name HeroPicks extends RefCounted
 @abstract func pick(slot: int) -> void
 
@@ -650,8 +656,11 @@ func screens() -> Screens
 func notices() -> Notices
 func messages() -> MessageLine
 func layers() -> KitLayers
-## Settings hands every change; applied at the next step_interface.
-func set_options(text_size: UiUnits.TextSize, plain_lettering: bool, motion_on: bool) -> void
+## Called by App's OptionsHandout (ADR-0015): hand_all() at the end of Boot stage 10, then on every
+## change. Only stores for the next step_interface: no signal, no engine call, no layout.
+## text_size_set false: the player never chose; formula 5's size applies.
+func set_options(text_size: UiUnits.TextSize, text_size_set: bool, plain_lettering: bool,
+    motion_on: bool) -> void
 func step_interface(clocks: ClockView) -> void     # step, f2_input, after read_input
 func present(clocks: ClockView) -> void            # step, f6_present, first
 func _on_mode_changed(change: ModeChange) -> void  # records
@@ -665,10 +674,12 @@ func teardown() -> void
 # src/ui/hud/hud.gd (architecture § 13.4, with KitParts for kit and text; no ModeRequests)
 class_name Hud extends KitPiece
 func setup(parts: KitParts, layers: KitLayers, messages: MessageLine, stats: PartyStats,
-    hands: HeroHandsView, conditions: ConditionsView, roster: RosterView, sounds: SoundRequests,
-    logger: Log) -> void
+    hands: HeroHandsView, conditions: ConditionsView, roster: RosterView, view: PartyViewSource,
+    sounds: SoundRequests, logger: Log) -> void
 func present(clocks: ClockView) -> void            # step, f6_present, after Kit.present
-func set_options(aim_mark: StringName) -> void     # &"when_aiming" or &"always", from Settings
+## &"when_aiming" or &"always". Called by App's OptionsHandout (ADR-0015) at the end of Boot
+## stage 10 and on every change; only stores for the next present: no signal, no engine call.
+func set_options(aim_mark: StringName) -> void
 func _on_language_changed() -> void                # records
 func _on_area_left(place_name: StringName) -> void  # records
 # and one recorder per "HUD R" row of ADR-0006's catalogue, named _on_<signal>; not top_changed,
@@ -832,7 +843,7 @@ Unit tests on the project's runner, headless:
    Game flow notice first shows does not reach `ModeChoices.choose`, and the same act a frame later
    does.
 6. HUD: fakes' signals, `present`, `describe` equal to the expected list; ADR-0006's purity check;
-   `Hud.setup` takes no command base.
+   `Hud.setup` takes no command base; the aim mark is hidden while `at_eyes()` is false (AC-79).
 7. Mirror: with a fake `ReaderState` on, after each `move_to` the engine focus owner is that piece,
    and turning it on over an open screen mirrors at the next step; Tab, arrows and Enter through
    InputReader leave it unchanged.
@@ -880,7 +891,7 @@ class (ADR-0013 Decision 6), recorded by its S6. Not yet measured.
   `top_changed` (it reads `KitLayers`); its R on that row can go.
 - **ADR-0007**: met: `assets/data/ui/ui_look.json` (ADR-0007); open: `Notices.post` as here (from a drain, never
   a handler).
-- **ADR-0009**: `InputRequests` with the six calls above, and its fake (Name 2). Otherwise none open. Its Decision 2's key list, switch timing and the pad's `delete` are the
+- **ADR-0009**: `InputRequests` with the six calls above, and its fake. Otherwise none open. Its Decision 2's key list, switch timing and the pad's `delete` are the
   same as Decision 9 here.
 - **Architecture document**: § 6.3 as Decision 1 lists; § 6.9's Controls row (`FOCUS_ACCESSIBILITY`
   on pieces that take focus, and the guarded `LineEdit`), two rows more (the field's caret timer;
@@ -888,7 +899,12 @@ class (ADR-0013 Decision 6), recorded by its S6. Not yet measured.
   the kit makes no `Tween`, so no helper exists; § 1's UI row: AccessKit follows the engine focus,
   so the kit mirrors; § 4's row 29: no `Window.content_scale_*`, and open, close and swap are on
   `ScreenHandle`; § 13.4's `Hud` as here (`extends KitPiece`, no `Kit`, no `ModeRequests`).
-- **Hero actions**: the `HeroPicks.pick(slot)` port for HUD rule 26's click on a plate.
+- **ADR-0015**: met: `Kit.set_options` with `text_size_set`, `Hud.set_options(aim_mark)`, both
+  through `OptionsHandout`; text keys `ui.settings.unreadable_options` and
+  `ui.settings.unreadable_bindings`; `settings_notice.gd` posts with `Notices.post` from its deferred
+  call (a drain), over the first base mode (Title or Loading, so rule 24's press is not needed).
+- **ADR-0017**: met: `PartyViewSource.at_eyes()` for the aim mark; `PictureView` for chips.
+- **ADR-0018**: met: `HeroPicks.pick(slot)` and the aim mark's queries (Decision 10).
 
 ## Review record
 
@@ -901,3 +917,8 @@ folded in.
 TR-feedback-021, B1-12, B1-16, B3-10).
 
 2026-12-13: budget taken from ADR-0013: a screen's opening frame at most 33.3 ms on the reference class, a named worst case recorded by S6 (Performance Implications; Validation 17; Related).
+
+2026-12-13, second pass: taken ADR-0015's ask (`Kit.set_options` with `text_size_set`, both
+setters through `OptionsHandout`, the two text keys, `settings_notice.gd`'s post), ADR-0017's ask
+(`PartyViewSource` in `Hud.setup`, the aim mark only while `at_eyes()`, chips by
+`PictureView.picture_point`), ADR-0018 Decision 10's queries marked met.

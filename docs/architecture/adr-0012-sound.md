@@ -70,9 +70,9 @@ recording stand-in). The spike's pick is confirmed with the limiter moved off Ma
 | Field | Value |
 |-------|-------|
 | **Depends On** | ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010 (Proposed: the walls ray only, its Decision 10), ADR-0011 (all Proposed) |
-| **Enables** | Combat presentation's sound stories (system 31, rules 11, 12, 30, 31, 39, 41, 46); the HUD's and the kit's cues; system 37 Music (Decision 8's music voices); system 42 captions (the announcement, Decision 5); ADR-0013 (Sound's budget row) |
-| **Blocks** | Every Sound story; any story that asks for a sound beyond `RecordingSoundRequests` |
-| **Ordering Note** | No record depends on this one, so the edges make no cycle. Its asks of ADR-0004 to 0008 are met (Asks). Until ADR-0010 is written, tests use `FakeWorldQuery`; the walls story waits for its mask |
+| **Enables** | ADR-0015 (Sound's option rows and `set_options`); Combat presentation's sound stories; the HUD's and the kit's cues; system 37 Music (Decision 8's music voices); system 42 captions (the announcement, Decision 5); ADR-0013 (Sound's budget row) |
+| **Blocks** | Every Sound story |
+| **Ordering Note** | ADR-0013 and ADR-0015 depend on this one and none it depends on does, so no cycle. Its asks of ADR-0004 to 0008 are met (Asks). Until ADR-0010 is written, tests use `FakeWorldQuery`; the walls story waits for its mask |
 
 ## Context
 
@@ -125,7 +125,10 @@ The spike's four cautions, carried:
 
 `VoiceBusPool` (a `RefCounted`) is built by App at Boot stage 10 (ADR-0005 Decision 9's "the voice
 bus pool") with the prefix App gives (`&"snd_"` in the game; each test its own) and the voice count
-from Sound's knobs. It makes, in this order:
+from Sound's knobs. Stage 10's order (the coordinator's ruling of 2026-12-13, carried by
+ADR-0005): the render bridge first; then the voice pool, the voice output, the take loader, App's
+`ListenerView` adapter, then `sound` set up and added; only then Figures and Combat presentation,
+which is handed `sound.requests()`. The pool makes, in this order:
 
 ```
 <p>out   send Master   effects: [0] AudioEffectStereoEnhance (pan_pullout 0, off in Stereo),
@@ -387,9 +390,10 @@ In ADR-0007's forms, under `assets/data/sound/`, read by `SoundSchema`:
 
 | File | Kind | Holds | Bad value |
 |---|---|---|---|
-| `sound_knobs.json` | knobs, required | every Design knob of the GDD's Tuning Knobs with its safe range; the five volume defaults; `volume_steps` (held to 10: the GDD says it is not a knob, and code holds no tuning number); `takes_seed`; `wall_rays_max` (8; 1 to 32); `fade_spare_voices` (4; 0 to 16); `music_voices` (2; 1 to 4, provisional); `limiter_release` (0.1 s; 0.01 to 1); `decay_full_s` (4.0; 1 to 10); `keep_level_across_lean` (false); `no_world_modes` (`boot`, `loading`, `title`) | `CLAMP` (ADR-0007 knobs); `critical_reserve` by the cross-file check of Decision 8 |
+| `sound_knobs.json` | knobs, required | every Design knob of the GDD's Tuning Knobs with its safe range; `volume_steps` (held to 10: the GDD says it is not a knob, and code holds no tuning number); `takes_seed`; `wall_rays_max` (8; 1 to 32); `fade_spare_voices` (4; 0 to 16); `music_voices` (2; 1 to 4, provisional); `limiter_release` (0.1 s; 0.01 to 1); `decay_full_s` (4.0; 1 to 10); `keep_level_across_lean` (false); `no_world_modes` (`boot`, `loading`, `title`) | `CLAMP` (ADR-0007 knobs); `critical_reserve` by the cross-file check of Decision 8 |
 | `sound_profiles.json` | table, required | `id`, `near` 0.5 to 20, `far` up to 400; a row check `far >= near + 1` | `REFUSE_ROW` (rule 11) |
 | `sound_rooms.json` | table, required | `id`, `wet_db` -30 to -6 `nullable()` (unset is "off"), `decay_s` 0.2 to 4.0, `damping` 0 to 1, and the three by-ear overrides, each `nullable()` | `REFUSE_ROW` (rule 14) |
+| `sound_options.json` | `extra_rows_file(&"sound_options", 1, true, &"settings_options")` (ADR-0015 Decision 2) | the seven Player options, each row its default's one home: `sound.master_volume`, `sound.music_volume`, `sound.effects_volume`, `sound.voices_volume`, `sound.interface_volume` (whole, 0 to `volume_steps`); `sound.output_mode` (`stereo`, `mono`); `sound.mute_in_background` (flag) | Settings' `RowSpec`; a `check_across`: each volume row's `hi` equals `volume_steps` |
 | `sound_defs.json` | table, required | Sound's own definitions (the options screen's samples) | `REFUSE_ROW` (rule 2) |
 | `feedback_sounds.json` and other owners' files | `extra_rows_file(..., into_table = sound_defs)` | each system's own list: Combat presentation rule 46's 142 rows first (TR-feedback-015) | `REFUSE_ROW` |
 
@@ -415,8 +419,11 @@ take is not added, so a request for it is rule 1's unknown name. Boot never stop
 ### Decision 14: the listener, places and sources that go away
 
 `ListenerView` (Sound's narrow base, built by App as an adapter) gives each frame the listener's
-transform and the room sound id of the room it is in. App's adapter reads Movement's view (system
-2), the staged camera when system 39 exists, and ADR-0008's read view
+transform and the room sound id of the room it is in. App's adapter reads
+`PartyViewSource.shown_pose` (ADR-0017 Decision 2: the eyes, the borrower's pose, or the way
+back), never the drawn pose, so the listener hears from where the picture is and does not swing
+with a view kick; a staged entrance borrows the one view, so there is no second camera. It reads
+ADR-0008's read view
 `RoomSounds.room_sound_at(point: Vector3) -> StringName`, given out by
 `LoadedPlace.room_sound_view()` (Key Interfaces): one room lookup (0.14 to 0.74 µs) and one array
 read a frame. It returns `&""` only for a point in no room box, a room with no sound, or no place
@@ -570,9 +577,11 @@ class_name RoomSound extends RefCounted      # id: StringName, wet_db: float (nu
 class_name SoundKnobs extends RefCounted     # every knob of Decision 13: floats in seconds or dB,
     # ints for counts and steps, keep_level_across_lean: bool, no_world_modes: Array[StringName]
 
-# src/audio/sound_options.gd: the seven options of GDD rules 4 and 23 (Settings stores them).
+# src/audio/sound_options.gd: the seven options of GDD rules 4 and 23 (ADR-0015 Decision 10).
 class_name SoundOptions extends RefCounted
 enum OutputMode { STEREO, MONO }
+## Built by App's OptionsHandout from the sound.<name> rows (set or default); tests build by hand.
+static func from_options(view: OptionsView) -> SoundOptions
 var master_volume: int                # steps 0 to volume_steps
 var music_volume: int
 var effects_volume: int               # Effects and Ambience
@@ -665,7 +674,9 @@ func setup(clocks: ClockView, defs: Array[SoundDef], profiles: Array[SoundProfil
     takes: TakeLoader, listener: ListenerView, query: WorldQuery, chance: ChanceSource,
     logger: Log) -> void
 func requests() -> SoundRequests    # the SoundRequestQueue
-## From Settings or the options screen's step (ADR-0015); heard at the next Sound step.
+## Called only by App's OptionsHandout (ADR-0015 Decision 8): once at the end of Boot stage 10,
+## then on each change. Only stores, for the next Sound step (the same frame's F6); no signal and
+## no engine call.
 func set_options(options: SoundOptions) -> void
 func present(clocks: ClockView) -> void            # step, f6_present, after Combat presentation
 func levels(out: Array[VoiceLevel]) -> void       # tests and the tuning harness
@@ -729,7 +740,7 @@ The spike's report gives the pros and cons of 1 and 2.
 ### Neutral
 
 - Departures for their owners: architecture § 4.3 (Decision 2's two) and § 13.4 (typed
-  `levels(out)`, `setup`); TR-sound-002's registry text "groups as buses" (Decision 3). Music has
+  `levels(out)`, `setup`); TR-sound-002's baseline text "groups as buses" (Decision 3). Music has
   two voices until system 37 states its need.
 
 ## Risks
@@ -887,9 +898,10 @@ not targeted yet and stay unmeasured.
 | ADR-0009 | None: `focus_lost`, `focus_regained` are in ADR-0006's Input list | |
 | ADR-0010 | The mask for sound walls; one ray under 5 µs on the reference machine; no hit at a ray's own start | **Met** (ADR-0010 Decisions 1, 2 and 10: `MASK_WORLD`, the start rule, 1.5 to 1.7 µs a ray in its container). Had it been refused: `through_walls` on more definitions (Risk 8) |
 | ADR-0011 | None: the kit's `f2_input` cues are its Decision 6 | |
-| ADR-0015 | Settings calls `Sound.set_options` with the seven options at start and on each change | Being written (2026-12-13) |
+| ADR-0015 | App's `OptionsHandout` calls `Sound.set_options(SoundOptions.from_options(view))` at the end of stage 10 and on each change; the seven `sound.<name>` rows | Written (Proposed): Decisions 2, 8, 10. Its asks of this record are taken (Decision 13, Key Interfaces) |
+| ADR-0017 | Decision 14's listener reads `PartyViewSource.shown_pose` | Written (Proposed); taken: the adapter is App's, so no edge |
 | Architecture | § 4: the kit's `f2_input` step as a caller. § 4.3 and its Boot line: Decision 2's two departures. § 13.4: `setup`, `levels(out)`, `place`. § 13.5: the new types. § 19 row 9: closed (MEASURED) | Coordinator |
-| TR registry | TR-sound-002: "groups as per-voice gains", not "as buses" | Coordinator |
+| Requirements baseline | TR-sound-002: "groups as per-voice gains", not "as buses" | Coordinator |
 | Sound GDD | Tuning Knobs: `music_voices` as Sound's placeholder until system 37 states its need. § 19 row 25: `keep_level_across_lean`. AC-29a: Validation 24's method | GDD owner |
 
 ## Review record
@@ -903,3 +915,7 @@ folded in the same day.
 2026-12-13: budget taken from ADR-0013: held takes within 64 MB (Decision 12); its 50 ms the game's share, end-to-end latency this record's (Decision 13) (Performance Implications; Validation 24, 27).
 
 2026-12-13: amended after the architecture review (stage B2 finding 11: the two 50 ms measures told apart; ADR-0015 is being written).
+
+2026-12-13, second pass: took ADR-0015's asks (`from_options`, the seven option rows with their
+defaults, the volume `check_across`, `set_options` only stores), ADR-0017's (listener on the shown
+pose) and Boot stage 10's order.

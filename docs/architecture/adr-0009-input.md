@@ -71,7 +71,7 @@ tests use `ScriptedInputActions`. Bindings and knobs are ADR-0007 data.
 | Field | Value |
 |-------|-------|
 | **Depends On** | ADR-0004, ADR-0005, ADR-0006, ADR-0007 (all Proposed) |
-| **Enables** | ADR-0011 (the kit reads `InputActions`, owns the Text entry field, asks for Text entry and Capture, draws prompts and the pointer); Hero actions', Movement's and Combat presentation's first stories; ADR-0015 (Settings stores and migrates the saved-bindings rows) |
+| **Enables** | ADR-0011 (the kit reads `InputActions`, owns the Text entry field, asks for Text entry and Capture, draws prompts and the pointer); Hero actions', Movement's and Combat presentation's first stories; ADR-0015 (Settings stores and migrates the saved-bindings rows, builds `InputOptions`); ADR-0017 (Movement applies `look` and tests `looked` on its shaped value) |
 | **Blocks** | Every story that reads a press, `move` or `look`. First: `InputReader`, `InputSystem.read_input` over the Exploring actions, `ScriptedInputActions` |
 | **Ordering Note** | From ADR-0004: `f2_input`, `ClockView`, `ClockWriter`, `MAX_FRAME_TIME`, `top_changed(top: TopState)`, the focus notes, the cancelled flag. From ADR-0007: `Schema`, `RowSpec`, `FieldSpec`, `FileSpec`, `check_text`, the four outcomes. From ADR-0005: `_init` and `setup` before `add_child`. No `ModeAsker`, no Deferrer |
 
@@ -240,7 +240,9 @@ once. Prompts, the pointer and vibration follow it; every device always works.
   stick gives `direction * stick_shaped`; the longest stick across pads wins; keys and stick are
   compared, never added; within 0.001 they tie and the active device wins.
 - **`look`** (formulas 1 to 4): `LookValue.rate` from sticks (or four buttons as a full push) and
-  `LookValue.distance` from the mouse, each with sensitivity and inversion, both delivered.
+  `LookValue.distance` from the mouse, each with sensitivity and inversion, both delivered. Shaped
+  once in `read_input` (step 4) and unchanged for the frame; Movement reads it in `w4_bodies`, where
+  ADR-0017 Decision 4's `looked` tests it.
 - **`navigate`** (rule 12, formula 8): one of four directions from the largest absolute axis of
   keys, D-pad and left stick (vertical on a tie); a new hold when the winning direction changes; at
   most one fire a frame, the first with `repeat` false. A fire is an `ActionEvent` with `dir`.
@@ -372,11 +374,15 @@ Three files under `res://assets/data/input/`, declared by `InputSchema extends S
   missing, or the defaults clash, leave an essential unbound or put a reserved input in a slot: a
   fault in shipped data, found at the first start. Adding an action is a row plus the code that
   reads it (rule 19).
-- `input_knobs.json`, a knobs file, required: every Design knob and every Player knob's starting
-  value, each a number clamped to the GDD's safe range; `trig_release` and `stick_release` also
+- `input_knobs.json`, a knobs file, required: the Design knobs only, each a number clamped to the
+  GDD's safe range; `trig_release` and `stick_release` also
   held to their press value - 0.05. A missing knob refuses the file (no fallback in code).
-- `input_options.json`, a table, required: the player options Input defines (Tuning Knobs marked
-  Player), registered with Settings at Boot (ADR-0007 Decision 11). A bad row is refused.
+- `input_options.json`, a table, required: the player options (Tuning Knobs marked Player), the one
+  home of each option's starting value, read by Settings (ADR-0015 Decision 10). Ids, each
+  `input.<name>`: `dz_inner_left`, `dz_inner_right`, `look_sens_stick`, `look_sens_mouse`,
+  `vibration_strength` (numbers); `invert_x_mouse`, `invert_y_mouse`, `invert_x_stick`,
+  `invert_y_stick`, `vibration_enabled` (flags; an inverted flag is formula 3 and 4's `invert` of
+  -1); `toggles` (the held actions set to toggle, rule 13). A bad row is refused.
 
 Worked example, one row of `input_actions.json`:
 
@@ -386,8 +392,8 @@ Worked example, one row of `input_actions.json`:
  "keys_1": ["mouse:left"], "keys_2": [], "pad_1": ["pad:trigger_right"], "pad_2": []}
 ```
 
-`InputTuning` holds one sealed `var` per Tuning Knob; `InputOptions` one `var` per Player knob plus
-`toggles`, the held actions the player set to toggle (rule 13).
+`InputTuning` holds one sealed `var` per Design knob. `InputOptions` holds one `var` per option
+above, named as its id without `input.`, built by `InputOptions.from_options(view)`.
 
 ### Decision 11: the player's bindings: rows Settings keeps and hands over at Boot
 
@@ -403,15 +409,24 @@ migrated, never discarded**, because the GDD's update Edge Case drops only what 
   stage 2 from the loaded `ActionDef`s: `keyed_by([&"action", &"device", &"slot"])`; `action` a
   `word` of the loaded ids; `device` a `word` of `keys` and `pad`; `slot` a `whole` 1 to 2;
   `inputs` a `list_of` tokens 0 to 4; a row check that the inputs fit the action's shape. Every
-  field refuses the row: "an entry that names an action or input the game no longer has is dropped
-  and the rest are kept" (Edge Cases). `version` is ADR-0015's.
-- **Applying.** Settings checks the (migrated) text with `DataCatalog.check_text` at Boot stage 4
-  and hands the rows to `InputSystem._init` at stage 6. `Bindings.apply_saved` applies rule 7 in
+  field refuses the row, so a row naming an action the game no longer has, or an input whose text
+  form no longer parses, is dropped and the rest kept (Edge Cases). `version` is ADR-0015's.
+- **Reaching Input** (ADR-0015 Decisions 1, 3, 7, 8). Settings, built at Boot stage 4, reads
+  `user://bindings.json` (its own file, apart from `user://settings.json`), migrates it and checks
+  it with `DataCatalog.check_text` and this spec. Only when neither that file nor an older copy can
+  be read are the defaults used and the player told once; a readable older copy gives its bindings
+  and no notice (Input AC-36). At stage 6 `InputSystem._init` takes `settings.saved_binding_rows()`
+  and `InputOptions.from_options(settings)`, and App calls `settings.bind_bindings(...)` with its
+  `BindingsSource` adapter over `saved_bindings`. The options file is not read with `check_text`
+  (Settings has its own reader). Later option changes arrive through App's `OptionsHandout`
+  calling `set_options`, which only stores.
+- **Applying.** `Bindings.apply_saved` applies rule 7 in
   row order: a row that would break it (a hand-edited clash, an unbound essential) is dropped and
   logged, so the slot keeps its default. A new action whose default input the player gave to
   another action in a shared context is left unbound and marked; an essential one takes its
   default, the other loses it and is marked; the player is told once.
-- **Writing.** On `bindings_changed`, Settings asks `saved_bindings(out)` and stores the rows.
+- **Writing.** On `bindings_changed` Settings marks the file dirty; its `store_step` asks
+  `saved_bindings(out)` through the adapter and stores the rows.
 
 ### Decision 12: the mouse and the pointer
 
@@ -449,7 +464,10 @@ FrameLoop._process
   w4_bodies  Movement: move(), look()
   f6_present HUD and prompts: active_device(), bound_inputs(), printed_key()
              Combat presentation -> vibrate -> InputHost.start_vibration (now; stopped in F2)
-Settings (Boot stage 4): stored rows -> migrate (ADR-0015) -> check_text -> InputSystem (stage 6)
+Boot stage 4  Settings: bindings.json -> migrate -> check_text(saved_bindings_spec) -> rows
+Boot stage 6  InputSystem._init(..., InputOptions.from_options(settings), saved_binding_rows(), ...)
+              settings.bind_bindings(App's BindingsSource adapter over saved_bindings)
+Later         OptionsHandout -> InputSystem.set_options(InputOptions.from_options(view)) (stored)
 ```
 
 ### Key Interfaces
@@ -646,8 +664,23 @@ var pad_1: Array[int]
 var pad_2: Array[int]
 static func from_row(row: Dictionary) -> ActionDef
 
-# src/input/input_tuning.gd: one sealed var per Tuning Knob, from_row.
-# src/input/input_options.gd: one var per Player knob, plus toggles: Array[StringName].
+# src/input/input_tuning.gd: one sealed var per Design knob, from_row.
+
+# src/input/input_options.gd: one var per input option (Decision 10), named as its id less "input.".
+class_name InputOptions extends RefCounted
+var dz_inner_left: float
+var dz_inner_right: float
+var look_sens_stick: float
+var look_sens_mouse: float
+var vibration_strength: float
+var invert_x_mouse: bool
+var invert_y_mouse: bool
+var invert_x_stick: bool
+var invert_y_stick: bool
+var vibration_enabled: bool
+var toggles: Array[StringName] = []
+## Reads every input.* option (set or default) from Settings' view; queries only.
+static func from_options(view: OptionsView) -> InputOptions
 
 # src/input/input_schema.gd
 class_name InputSchema extends Schema
@@ -676,7 +709,8 @@ func requests() -> InputRequests
 func reset_action_bindings(action: StringName) -> void
 func reset_device_bindings(device: InputCode.DeviceKind) -> void
 func reset_all_bindings() -> void
-func set_options(options: InputOptions) -> void            ## applies at the next read_input
+## Only stores the record for the next read_input: no signal, no engine call (OptionsHandout's R).
+func set_options(options: InputOptions) -> void
 func saved_bindings(out: Array[Dictionary]) -> void
 func vibration() -> VibrationRequests                      ## the adapter (architecture § 6.2)
 func teardown() -> void
@@ -810,7 +844,7 @@ display server (`DisplayServer.get_name() == "headless"`) `printed_key` returns 
 | TR-input-016 | 20 | Decision 8: `vibrate(strength, length)`; cause names are Combat presentation's data (a wording ask) |
 | TR-actions-004 | hero-actions.md 7, 8 | Decision 3: presses in arrival order with their stamp; Hero actions drops play presses while `world_running()` is false |
 | TR-ui-010 | interface-foundation.md 26 to 30 | `bound_inputs`, `active_device`, `active_pad`, `printed_key`, `device_changed` give the kit what it draws |
-| TR-feedback-012 | combat-presentation-and-feedback.md 32, 33, F6 | Decision 8 covers vibration (rule 33). The view kick (rule 32, formula 6) belongs to ADR-0017 (the party view): a registry ask |
+| TR-feedback-012 | combat-presentation-and-feedback.md 33 | Decision 8: vibration. The view kick is TR-feedback-023, covered by ADR-0017 |
 
 ## Performance Implications
 
@@ -927,13 +961,11 @@ On a real machine (by hand, recorded in `production/qa/`):
   host, logger)`; `InputReader.setup(logger)` before `add_child`;
   `InputActions`, `InputRequests`, `InputHost` and `VibrationRequests` among the faked bases, with
   `ScriptedInputActions`, `RecordingInputRequests`, `FakeInputHost` and `RecordingVibration`.
-- **ADR-0015**: own the bindings file's name, version and migration, with the requirement that an
-  older bindings table is migrated, never discarded; check it with
-  `InputSchema.saved_bindings_spec` at stage 4. Settings' handler of `bindings_changed` only records
-  a flag (it is an R listener); its own step calls `saved_bindings` and stores.
-- **TR registry**: TR-input-016 reads "vibration requests with a strength and a length; the names of
-  causes are the requester's data", not "by name". TR-feedback-012's view-kick half moves to the
-  party view, ADR-0017; this record keeps the vibration half.
+- **ADR-0015**: the bindings file's name, version and migration ("migrated, never discarded"), the
+  check with `saved_bindings_spec` at stage 4, the recording handler and storing step. Met
+  (its Decisions 1, 3, 5, 7).
+- **TR registry**: TR-input-016 no longer says "by name"; TR-feedback-012 is the vibration half,
+  the kick TR-feedback-023 (ADR-0017). Met.
 - **Input GDD's owner**: (1) rule 16's "carries its time" read as the frame's interface time, with an
   arrival order (architecture § 18). (2) Edge Cases' "attack first on equal times": every input,
   pulls included, has an arrival order (Decision 3), so no tie remains; read it as arrival order.
@@ -954,5 +986,11 @@ On a real machine (by hand, recorded in `production/qa/`):
   taken-key list shared with ADR-0011, switched inside `begin_text_entry` and `end_text_entry`;
   `delete` fixed on the keyboard (owner ask 7); IME Enter and Escape in Validation 28 and Risks;
   typed queue methods and three setters on `ScriptedInputActions`.
-- 2026-12-13: amended after the architecture review (items S1 TR-input-021, S1 note, B1-16,
-  B2-14b, B2-15, B2-16a and b, B3-4, the view kick to ADR-0017).
+- 2026-12-13: amended after the architecture review: a test for Input AC-43 (Validation 31);
+  `delete` and the X11 limit marked done in the GDD; `InputRequests` for the kit; the `vibrate`
+  asks met; Depends On adds ADR-0005 and ADR-0006; `WorldDisplay`; probes kept in the repository;
+  the view kick to ADR-0017.
+- 2026-12-13, second pass: Player option defaults only in `input_options.json`, with ADR-0015's
+  ids and `InputOptions.from_options`; Decision 11, the diagram and the asks follow ADR-0015's
+  route for options and bindings; a row with an unparsable input is dropped; AC-36's older-copy
+  reading; ADR-0017 and TR-feedback-023 cited, `look` read in `w4_bodies`; Enables adds ADR-0017.
