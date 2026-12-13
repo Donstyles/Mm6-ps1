@@ -949,3 +949,10 @@ text above differ, this section is the later word.
 - The place harness (ADR-0008 Decision 12) is unchanged: its own `SubViewport` with its own
   `World3D` stands in for `WorldViewport`, and its `PhysicsWorldQuery` takes that viewport's world
   by the same rule.
+
+## Amendment 2026-12-13 (second): `MoverRegistry` takes a logger
+
+Found by world queries story 005: the part mover may be taken once, and a second take logs one
+fault, which needs a logger. `MoverRegistry._init(clocks: ClockView, grid_size: float, logger: Log = null)`;
+a null logger discards (tests that do not count faults). App passes its logger when it builds the
+registry at stage 9 (world queries story 007). Nothing else in Key Interfaces changes.

@@ -38,11 +38,31 @@ var _found: Array[_Body] = []
 var _found_count: int = 0
 
 
-## `clocks` is kept for the parts' frame index (story 005). `grid_size` is the checked
-## `registry_grid` knob (1 to 16 m, `CollisionKnobs`); it is not checked again here.
-func _init(clocks: ClockView, grid_size: float) -> void:
+## The parts, keyed by `part_id`.
+var _parts: Dictionary[StringName, _Part] = {}
+## The same parts in `part_id` order (kept so at `add_part`), walked by `moved_parts`.
+var _part_order: Array[_Part] = []
+## A part's server body to its `part_id`.
+var _part_of_body: Dictionary[RID, StringName] = {}
+## True once `take_part_mover` has answered the mover.
+var _mover_taken: bool = false
+var _logger: Log
+var _registrar: PartRegistrar
+var _reporter: BlockReporter
+var _ground_view: BodyGroundView
+
+
+## `clocks` gives the frame index that `PartMotion.moved` is read against (ADR-0004's
+## `ClockView`). `grid_size` is the checked `registry_grid` knob (1 to 16 m, `CollisionKnobs`); it
+## is not checked again here. `logger` receives the faults (ADR-0005 Decision 8); null discards
+## them (a `NullLog`), for callers that do not ask about faults.
+func _init(clocks: ClockView, grid_size: float, logger: Log = null) -> void:
 	_clocks = clocks
 	_grid = grid_size
+	_logger = logger if logger != null else NullLog.new()
+	_registrar = _Registrar.new(_add_part, _remove_part)
+	_reporter = _Reporter.new(_report_blocked)
+	_ground_view = _GroundView.new(_last_ground_of)
 
 
 ## Sets or moves the body of `id`: an upright cylinder standing at `feet` (the middle of its
@@ -244,6 +264,79 @@ func nearest_point(id: BearerId, to: Vector3) -> Vector3:
 	return _nearest_on(body, to)
 
 
+## The `part_id` of the part whose server body is `body`; &"" when the RID is not a part's
+## (ADR-0010 Decision 2: a hit tells a part from a chunk by its RID).
+func part_of(body: RID) -> StringName:
+	return _part_of_body.get(body, &"")
+
+
+## Writes the motion of the part `part_id` into `out` and answers true: `moved` only when its last
+## move was in this frame, `before` its frame-start transform and `now` its transform now (the same
+## when it has not moved this frame). A part not entered answers false, `out` set to not moved at
+## the identity.
+func part_motion(part_id: StringName, out: PartMotion) -> bool:
+	var part: _Part = _parts.get(part_id)
+	if part == null:
+		out.moved = false
+		out.before = Transform3D.IDENTITY
+		out.now = Transform3D.IDENTITY
+		return false
+	out.moved = part.moved_frame == _clocks.frame_index()
+	out.before = part.start if out.moved else part.now
+	out.now = part.now
+	return true
+
+
+## Writes into `out`, in `part_id` order, every part moved in this frame (ADR-0010 Decision 6:
+## pushes are taken in that order; none moved, no push work). `out` is cleared first.
+func moved_parts(out: Array[StringName]) -> void:
+	out.clear()
+	var frame: int = _clocks.frame_index()
+	for part: _Part in _part_order:
+		if part.moved_frame == frame:
+			out.append(part.id)
+
+
+## The view that enters and removes parts: made once, the same object on every call. Held by World
+## structure's loader and `free_all` only.
+func registrar() -> PartRegistrar:
+	return _registrar
+
+
+## The one capability to move parts. The first call answers it (App, when it builds the
+## registry); every later call answers null and logs one fault (ADR-0005's capability table).
+func take_part_mover() -> PartMover:
+	if _mover_taken:
+		_logger.fault(&"mover_registry", "take_part_mover refused: the part mover is already taken")
+		return null
+	_mover_taken = true
+	return PartMover.new(_move_part, _frame_start_xform, _take_blocked)
+
+
+## The view through which Movement and the creature push report a blocked part: made once, the
+## same object on every call.
+func block_reporter() -> BlockReporter:
+	return _reporter
+
+
+## Presentation's view of each body's last ground hit: made once, the same object on every call.
+func ground_view() -> BodyGroundView:
+	return _ground_view
+
+
+## Keeps a copy of `hit` (every field; `GroundHit.copy_from`, no allocation) as the last ground
+## hit of the body of `id`, read through `ground_view()`. Written by the body's owner after its
+## step (ADR-0010 Decision 8). The copy goes with the body when it is removed. No body for `id`:
+## one fault, nothing kept.
+func set_last_ground(id: BearerId, hit: GroundHit) -> void:
+	var body: _Body = _bodies.get(_key(id))
+	if body == null:
+		_logger.fault(&"mover_registry", "set_last_ground refused: no body for %s" % id.describe())
+		return
+	body.ground.copy_from(hit)
+	body.has_ground = true
+
+
 # One body: its cylinder, its squares and the query stamp it was last seen in.
 class _Body:
 	var id: BearerId
@@ -252,6 +345,143 @@ class _Body:
 	var height: float = 0.0
 	var squares: Array[Vector2i] = []
 	var seen: int = 0
+	## The last ground hit kept by `set_last_ground`, valid when `has_ground`.
+	var ground: GroundHit = GroundHit.new()
+	var has_ground: bool = false
+
+
+# One part: its server body, its transform at the frame's start and now, and the frame index of
+# its last move (-1 before any).
+class _Part:
+	var id: StringName
+	var body: RID
+	var start: Transform3D = Transform3D.IDENTITY
+	var now: Transform3D = Transform3D.IDENTITY
+	var moved_frame: int = -1
+	var blocked: bool = false
+
+
+# `registrar()`'s implementation: forwards to the registry's private calls through `Callable`s,
+# never holding the registry (ADR-0005 adapters).
+class _Registrar extends PartRegistrar:
+	var _add: Callable
+	var _remove: Callable
+
+	func _init(add: Callable, remove: Callable) -> void:
+		_add = add
+		_remove = remove
+
+	func add_part(part_id: StringName, body: RID, xform: Transform3D) -> void:
+		_add.call(part_id, body, xform)
+
+	func remove_part(part_id: StringName) -> void:
+		_remove.call(part_id)
+
+
+# `block_reporter()`'s implementation, through a `Callable` (ADR-0005 adapters).
+class _Reporter extends BlockReporter:
+	var _report: Callable
+
+	func _init(report: Callable) -> void:
+		_report = report
+
+	func report_blocked(part_id: StringName) -> void:
+		_report.call(part_id)
+
+
+# `ground_view()`'s implementation, through a `Callable` (ADR-0005 adapters).
+class _GroundView extends BodyGroundView:
+	var _read: Callable
+
+	func _init(read: Callable) -> void:
+		_read = read
+
+	func last_ground_of(id: BearerId, out: GroundHit) -> bool:
+		return _read.call(id, out)
+
+
+# `BlockReporter.report_blocked`.
+func _report_blocked(part_id: StringName) -> void:
+	var part: _Part = _parts.get(part_id)
+	if part == null:
+		_logger.fault(&"mover_registry", "report_blocked: no part %s is entered" % part_id)
+		return
+	part.blocked = true
+
+
+# `PartMover.take_blocked`: true once per report, clearing it.
+func _take_blocked(part_id: StringName) -> bool:
+	var part: _Part = _parts.get(part_id)
+	if part == null or not part.blocked:
+		return false
+	part.blocked = false
+	return true
+
+
+# `BodyGroundView.last_ground_of`.
+func _last_ground_of(id: BearerId, out: GroundHit) -> bool:
+	var body: _Body = _bodies.get(_key(id))
+	if body == null or not body.has_ground:
+		return false
+	out.copy_from(body.ground)
+	return true
+
+
+# `PartRegistrar.add_part`: refuses an id or body already entered; keeps `_part_order` sorted.
+func _add_part(part_id: StringName, body: RID, xform: Transform3D) -> void:
+	if _parts.has(part_id):
+		_logger.fault(&"mover_registry", "add_part refused: part %s is already entered" % part_id)
+		return
+	if _part_of_body.has(body):
+		_logger.fault(&"mover_registry", "add_part refused: part %s's body is already part %s's"
+				% [part_id, _part_of_body[body]])
+		return
+	var part: _Part = _Part.new()
+	part.id = part_id
+	part.body = body
+	part.start = xform
+	part.now = xform
+	_parts[part_id] = part
+	_part_of_body[body] = part_id
+	var at: int = _part_order.size()
+	var key: String = String(part_id)
+	while at > 0 and key < String(_part_order[at - 1].id):
+		at -= 1
+	_part_order.insert(at, part)
+
+
+# `PartRegistrar.remove_part`.
+func _remove_part(part_id: StringName) -> void:
+	var part: _Part = _parts.get(part_id)
+	if part == null:
+		return
+	_parts.erase(part_id)
+	_part_of_body.erase(part.body)
+	_part_order.erase(part)
+
+
+# `PartMover.move_part`: records the frame start on the frame's first move, then the transform,
+# then sets it on the body in the same call (ADR-0010 Decision 6).
+func _move_part(part_id: StringName, xform: Transform3D) -> void:
+	var part: _Part = _parts.get(part_id)
+	if part == null:
+		_logger.fault(&"mover_registry", "move_part refused: no part %s is entered" % part_id)
+		return
+	var frame: int = _clocks.frame_index()
+	if part.moved_frame != frame:
+		part.start = part.now
+		part.moved_frame = frame
+	part.now = xform
+	PhysicsServer3D.body_set_state(part.body, PhysicsServer3D.BODY_STATE_TRANSFORM, xform)
+
+
+# `PartMover.frame_start_xform`.
+func _frame_start_xform(part_id: StringName) -> Transform3D:
+	var part: _Part = _parts.get(part_id)
+	if part == null:
+		_logger.fault(&"mover_registry", "frame_start_xform: no part %s is entered" % part_id)
+		return Transform3D.IDENTITY
+	return part.start if part.moved_frame == _clocks.frame_index() else part.now
 
 
 # The dictionary key of a bearer: its three fields, so ids that are `equals()` share it.
