@@ -53,8 +53,8 @@ or defers a named method to the one `Deferrer`; it never commands, asks, emits o
 presentation only records. An answer runs at the drain FrameLoop makes after the phase of the
 announcement, never inside the announcing step, and re-reads every bearer it names before it acts;
 this settles Heroes and party rule 19 and Conditions rule 21. Owners announce in bursts, each after
-their own state is final; the catalogue in the Appendix lists every announcement, its listeners
-and what each answer may emit, and a wiring test checks the wires and the types against it.
+their own state is final; the catalogue (`src/app/wiring_catalogue.gd`, see the Appendix) lists
+every announcement, its listeners and what each answer may emit, and a wiring test checks the wires and the types against it.
 
 ## Engine Compatibility
 
@@ -186,7 +186,7 @@ data report notice (debug builds only, ADR-0007), 13a App's settings notice (eve
 runs after HUD's), 17 Combat presentation, 18 Sound, 19 the render bridge.
 
 Inside one `wire_<module>`, wires follow the order the owner's signals are declared. The
-catalogue's listener column (Appendix) is written in this order everywhere. It decides only the
+catalogue's listener column (`WiringCatalogue.ROWS`) is written in this order everywhere. It decides only the
 order in which answers deferred from one emission run. No outcome may depend on the order in which
 presentation records.
 
@@ -337,7 +337,7 @@ into every holder. § 7.3's nine rules, decided where § 7.3 leaves room (P4 ran
 
 **What bounds a drain** is not the cap: it is that the **defer graph is acyclic**. Its nodes are
 signals; an edge runs from a signal to each signal that one of its deferring listeners' answers can
-emit (Appendix, second block). The longest chain today is three: `strike_resolved` to Conditions'
+emit (`WiringCatalogue.DEFER_GRAPH`). The longest chain today is three: `strike_resolved` to Conditions'
 `_wake` to `mark_lost` to Hero actions' or Creature behaviour's answer, whose signals have only
 recording listeners. `app_wiring_test.gd` checks the graph acyclic from the catalogue (Validation
 9). The cap only detects a bug.
@@ -381,7 +381,7 @@ check before any emit is in `app_wiring_test.gd`, prototyped as P7:
    `int` that is an enum (P9: `class_name` `"Owner.Enum"`), the handler's must be the same enum. An
    object reported as `RefCounted` or another native class is a failure: an inner class or an
    untyped object.
-4. The catalogue rows (Appendix) and the wires must match one to one, in the wiring order. Each row
+4. The catalogue rows (`WiringCatalogue.ROWS`) and the wires must match one to one, in the wiring order. Each row
    carries a build marker, `all` or `debug`: in a debug build every row must be wired; in a release
    build the `debug` rows must not be. A signal with listeners of both builds has one row per
    build; the wiring-order check merges a signal's rows across the build column before comparing
@@ -389,7 +389,7 @@ check before any emit is in `app_wiring_test.gd`, prototyped as P7:
 
 ### Decision 11: owners' orders, interleavings and directed tells
 
-The Appendix lists every signal: base, typed arguments, phase, listeners in wiring order with R or
+The catalogue (`src/app/wiring_catalogue.gd`) lists every signal: base, typed arguments, phase, listeners in wiring order with R or
 D, and, for each D, what its answer may emit. Orders inside one burst are the documents'; where a
 document states none, this record proposes one (marked "proposal").
 
@@ -524,11 +524,11 @@ signal press_refused(button: StringName, slot: int, reason: StringName)
 ## True only during one burst of this owner's emits. Tests and debug asserts only.
 @abstract func is_announcing() -> bool
 
-# Likewise, with is_announcing() and the Appendix's signals:
+# Likewise, with is_announcing() and the catalogue's signals:
 #   src/gameplay/creatures/creatures_view.gd   @abstract class_name CreaturesView extends RefCounted
 #   src/gameplay/roster/roster_view.gd         @abstract class_name RosterView extends RefCounted
 #   src/gameplay/movement/party_body_view.gd   @abstract class_name PartyBodyView extends RefCounted
-#   ModeRequests (ADR-0004), PartyStats, StrikeSink, ConditionsView (§ 13.4, widened in the Appendix)
+#   ModeRequests (ADR-0004), PartyStats, StrikeSink, ConditionsView (§ 13.4, widened in the catalogue)
 # The queries and commands of PartyStats, PartyPools, StrikeSink, ConditionsView, RosterView,
 # CreaturesView and HeroHandsView are ADR-0018's; this record owns their signals only.
 
@@ -604,7 +604,7 @@ and the signal names shadow none.
 
 ### Positive
 
-- For any event the Appendix names base, signal, arguments, phase, listeners and answers' emits.
+- For any event the catalogue names base, signal, arguments, phase, listeners and answers' emits.
 - Answers run at named points, in a known order, inside the frame; HUD rule 3 holds.
 - Every rule has a test or a CI check; a drain is bounded by an acyclic graph, checked.
 
@@ -633,7 +633,7 @@ and the signal names shadow none.
 | A handler commands another owner through a helper | Validation 6; the CI text check cannot see it | Review of `_on_` bodies |
 | A drain hits the cap | A fault (tests fail) and `overflowed`; Game flow ends play at the next F0 in every build; the rest of that frame runs as it is | It is a bug in the defer graph; Validation 9(e) should have caught the cycle |
 | An answer acts on a bearer that changed | Validation 12 | The bearer rule; the answer is a no-op |
-| § 13.4 and this record drift until the architecture is amended | A story parses against two signatures | This record's Appendix is the newer word for signals |
+| § 13.4 and this record drift until the architecture is amended | A story parses against two signatures | This record's catalogue (`src/app/wiring_catalogue.gd`) is the newer word for signals |
 | Per-emit cost grows with record arguments | ADR-0013's profile | Plain-value arguments on the hottest signals |
 
 ## GDD Requirements Addressed
@@ -670,7 +670,8 @@ None: no code exists yet. In order:
    table under `src/app/` (`wiring_catalogue.gd`) that `app_wiring_test.gd` reads**: every row
    wired, no wire without a row, the build marker, the wiring order, the types, the defer graph
    acyclic. From then the
-   file is the source and the Appendix becomes a pointer to it.
+   file is the source and the Appendix becomes a pointer to it. Done 2026-12-13 at events story
+   005's close (Review record).
 3. Each owner's first story adds its rows and its Validation 2 to 5 tests.
 
 **Rollback plan**: if Decision 7's reading is overruled, Hits calls a "took harm" command on
@@ -744,141 +745,56 @@ On a real machine: P2's costs on the reference machine, when ADR-0013 names one.
 - `architecture.md` § 6.2, § 6.5, § 6.8, § 7, § 11.2, § 13, § 16, § 19 row 23, § 20, § 21
 - ADR-0003 Decisions 4 to 6; ADR-0004 Decisions 1 to 4, 8, 9, 11; ADR-0005 Decisions 3, 5, 9, 10;
   ADR-0007 (the data report notice); ADR-0008 to ADR-0012 for the signals they own
-- The GDD rules cited in the Decisions and the Appendix; ruling R97; `tests/run.sh`
+- The GDD rules cited in the Decisions and the catalogue; ruling R97; `tests/run.sh`
 
 ## Appendix: the announcement catalogue
 
-Machine-readable: one row a line, columns split by ` | `, lines starting `#` are comments. Listener
-codes: `R` records, `D` defers. Listeners are in the wiring order (Decision 4). Phase is where the
-owner emits; "answer" means at a drain, from an answer. Future listeners (systems not designed) are
-in brackets and record only until their records say otherwise. `(none)`: no listener today.
-`top_changed` fires when any field of `TopState` changes, `base_mode_id` included (ADR-0004). Build is `all` or `debug`
-(Decision 10 rule 4): a signal with listeners of both kinds has one row per build, and the test
-merges them in the wiring order.
+The catalogue lives in `src/app/wiring_catalogue.gd` (`class_name WiringCatalogue`), and that file
+is the source of truth. Until 2026-12-13 it was two fenced tables here; events story 005 generated
+the file from them, and a parity test matched all 77 rows and all 33 defer-graph lines against them
+(commit `6981b2d`) before they were removed. In this record "the Appendix" and "the catalogue" mean
+that file.
 
-```
-# base | signal(arguments) | phase | listeners | build
-ModeRequests | mode_changed(change: ModeChange) | f0_modes | party view keeper R, Save and load D, kit R | all
-ModeRequests | level_changed(level: ClockView.Level) | f0_modes | World structure R | all
-ModeRequests | top_changed(top: TopState) | f0_modes | Input R, World structure D, settings notice D, kit R, Sound R | all
-ModeRequests | top_changed(top: TopState) | f0_modes | data report notice D | debug
-ModeRequests | asker_told(asker: ModeAsker, mode_id: StringName, event: StringName) | f0_modes, any request | every asking module but the kit D (filtered by is_same), kit R | all
-ModeRequests | closing_began() | f0_modes, f2_input | World structure R, Save and load D, Settings R | all
-InputActions | context_changed(context: StringName) | f2_input | kit R, HUD R | all
-InputActions | focus_lost() | f2_input | Game flow D, Sound R | all
-InputActions | focus_regained() | f2_input | Game flow D, Sound R | all
-InputActions | controller_lost() | f2_input | Game flow D | all
-InputActions | controller_returned() | f2_input | Game flow R | all
-InputActions | system_menu_pressed() | f2_input | Game flow D | all
-InputActions | input_arrived_after_loss() | f2_input | Game flow D, kit R | all
-InputActions | device_changed(device: InputCode.DeviceKind) | f2_input | kit R, HUD R | all
-InputActions | capture_ended(state: CaptureState) | f2_input | kit R | all
-InputActions | bindings_changed() | f2_input | Settings R | all
-OptionsView | options_changed(owner: StringName) | f2_input | options handout R | all
-Text | language_changed() | any step | kit R, HUD R | all
-PartyStats | attribute_raised(slot: int, attribute: StringName, old: int, new: int, reason: StringName) | any step, answer | HUD R | all
-PartyStats | stat_changed(bearer: BearerId, stat_name: StringName, old: float, new: float) | any step, answer | HUD R | all
-PartyStats | health_changed(slot: int, old: int, new: int, applied: int, reason: StringName) | any step, answer | HUD R | all
-PartyStats | mana_changed(slot: int, old: int, new: int, applied: int, reason: StringName) | any step, answer | HUD R | all
-PartyStats | band_changed(slot: int, old: int, new: int) | any step, answer | HUD R, Combat presentation R | all
-PartyStats | hero_down(slot: int, reason: StringName) | any step | Hero actions D, Conditions D, HUD R, Combat presentation R | all
-PartyStats | hero_raised(slot: int, reason: StringName) | any step, answer | Hero actions D, Conditions R, HUD R, Combat presentation R | all
-PartyStats | party_down() | f5_end_frame | Game flow D | all
-PartyStats | party_ready() | f0_modes | Hero actions D, Hits D, HUD R | all
-HeroHandsView | act_began(slot: int, act_slot: int, act_id: StringName, windup: float) | w1_heroes | HUD R, Combat presentation R | all
-HeroHandsView | act_released(slot: int, act_id: StringName, fizzled: bool, whiffed: bool, next_length: float) | w1_heroes | Creature behaviour R, HUD R, Combat presentation R | all
-HeroHandsView | act_broken(slot: int, act_id: StringName, during: StringName, cause: StringName) | w1_heroes, answer | HUD R, Combat presentation R | all
-HeroHandsView | hand_changed(slot: int, old_state: int, new_state: int, length: float) | w1_heroes, answer | HUD R, Combat presentation R | all
-HeroHandsView | hero_ready(slot: int) | w1_heroes, answer | HUD R | all
-HeroHandsView | up_changed(slot: int, old_slot: int, cause: StringName) | w1_heroes, answer | HUD R | all
-HeroHandsView | press_refused(button: StringName, slot: int, reason: StringName) | w1_heroes | HUD R | all
-StrikeSink | staggered(receiver: BearerId) | w1_heroes to w4_landings | Hero actions D, Creature behaviour D, HUD R, Combat presentation R | all
-StrikeSink | strike_resolved(account: BlowAccount) | w1_heroes to w4_landings | Creature behaviour D, Conditions D, Combat presentation R | all
-StrikeSink | whiffed(blow: Strike) | w1_heroes to w4_shots | Combat presentation R | all
-ConditionsView | laid(bearer: BearerId, kind_id: StringName, rank: int, time: float, source: StringName, label: StringName) | w1_heroes to w3_conditions | HUD R, Combat presentation R | all
-ConditionsView | renewed(bearer: BearerId, kind_id: StringName, rank: int, old_left: float, new_left: float) | w1_heroes to w3_conditions | HUD R | all
-ConditionsView | replaced(bearer: BearerId, kind_id: StringName, old_rank: int, new_rank: int, time: float, source: StringName, label: StringName) | w1_heroes to w3_conditions | HUD R, Combat presentation R | all
-ConditionsView | not_laid(bearer: BearerId, kind_id: StringName, rank: int, why: StringName, party_reason: StringName) | w1_heroes to w3_conditions | Combat presentation R | all
-ConditionsView | ended(bearer: BearerId, kind_id: StringName, rank: int, why: StringName) | w3_conditions, answer | HUD R, Combat presentation R, [Attrition 24 R] | all
-ConditionsView | ticked(bearer: BearerId, kind_id: StringName, harm: int, mana: int) | w3_conditions | Combat presentation R | all
-ConditionsView | mark_gained(bearer: BearerId, mark: StringName) | w1_heroes to w3_conditions | Hero actions D, Creature behaviour D, HUD R | all
-ConditionsView | mark_lost(bearer: BearerId, mark: StringName) | w3_conditions, answer | Hero actions D, Creature behaviour D, HUD R | all
-ConditionsView | face_changed(slot: int, old: StringName, new: StringName) | w1_heroes to w3_conditions, answer | HUD R | all
-RosterView | creature_harmed(creature: BearerId, amount: int, reason: StringName, old: int, new: int, limit: int) | w1_heroes to w4_landings | Combat presentation R | all
-RosterView | hurt_state_changed(creature: BearerId, old: int, new: int) | w1_heroes to w4_landings | HUD R, Combat presentation R | all
-RosterView | creature_died(kind_id: StringName, creature: BearerId, reason: StringName) | w1_heroes to w4_landings | Creature behaviour D, Conditions D, Combat presentation R, [Creature population 47 R] | all
-RosterView | read_began(creature: BearerId, name_key: StringName, standing: int, hurt: int) | w4_bodies | HUD R | all
-RosterView | read_changed(creature: BearerId, name_key: StringName, standing: int, hurt: int) | any step | HUD R | all
-RosterView | read_ended(creature: BearerId, name_key: StringName, standing: int, hurt: int) | w4_bodies, any step | HUD R | all
-RosterView | standing_changed(kind_id: StringName, old: int, new: int) | f0_modes | HUD R | all
-CreaturesView | mind_changed(creature: BearerId, old: int, new: int, cause: StringName) | w2_creatures, answer | Combat presentation R, [Creature population 47 R] | all
-CreaturesView | cried(creature: BearerId, roused: Array[BearerId]) | w2_creatures, answer | Combat presentation R | all
-CreaturesView | tell_began(creature: BearerId, act_id: StringName, look: StringName, tell: float, lock_at: float, lunge_at: float) | w2_creatures | Combat presentation R | all
-CreaturesView | aim_locked(creature: BearerId, act_id: StringName) | w2_creatures | Combat presentation R | all
-CreaturesView | tell_released(creature: BearerId, act_id: StringName, whiffed: bool, open_length: float, guarded_length: float) | w2_creatures | Combat presentation R | all
-CreaturesView | tell_broken(creature: BearerId, act_id: StringName, cause: StringName) | answer | Combat presentation R | all
-CreaturesView | creature_hand_changed(creature: BearerId, old_state: int, new_state: int, length: float) | w2_creatures, answer | Combat presentation R | all
-CreaturesView | open_began(creature: BearerId, cause: StringName) | w2_creatures, answer | Combat presentation R | all
-CreaturesView | open_ended(creature: BearerId, cause: StringName) | w2_creatures, answer | Combat presentation R | all
-CreaturesView | gave_up(creature: BearerId, why: StringName) | w2_creatures, w4_bodies | Combat presentation R, [Creature population 47 R] | all
-PartyBodyView | footfall(ground_kind: StringName) | w4_bodies | Creature behaviour R, Combat presentation R | all
-PartyBodyView | left_ground() | w4_bodies | Combat presentation R | all
-PartyBodyView | landed(height: float, speed: float) | w4_bodies | Creature behaviour R, Hits R, Combat presentation R | all
-PartyBodyView | returned(cause: StringName) | w4_bodies | Hits R, Combat presentation R | all
-PartyBodyView | placed() | w4_bodies, f0_modes | Combat presentation R | all
-PartyBodyView | pressed_through(creature: BearerId) | w4_bodies | Creature behaviour R, Combat presentation R | all
-WorldStructure | area_left(place_name: StringName) | f0_modes | Creature behaviour D, Conditions D, Hits D, the roster D, HUD R, Figures R, Combat presentation R, Sound R | all
-WorldStructure | place_change_began(from_place: StringName, to_place: StringName) | f0_modes | (none) | all
-WorldStructure | cell_unloaded(place_name: StringName, cell_id: String) | f0_modes | (none) | all
-WorldStructure | cell_loaded(place_name: StringName, cell_id: String) | f0_modes | (none) | all
-WorldStructure | place_loaded(place_name: StringName) | f0_modes | [the parts' owner 14 D], render bridge R | all
-WorldState | loaded(report: LoadResult) | f0_modes | Game flow D | all
-SoundRequests | sound_requested(announced: SoundAnnouncement) | f6_present | [Captions 42 R] | all
-Deferrer | overflowed(last_method: StringName, dropped: int) | any drain | Game flow R (_on_overflowed) | all
-```
+How to read it:
+
+- `ROWS`: one row an announcement, `[base, signal, args, phase, listeners, build]`, indexed by the
+  constants `BASE` to `BUILD`. `args` is a list of `[name, type]`; `listeners` a list of
+  `[listener, code, wire_method]` in the wiring order (Decision 4), with code `R` (records) or `D`
+  (defers). Phase is where the owner emits; "answer" means at a drain, from an answer. An empty
+  listener list means no listener today. A listener in brackets, with its system's number, is a
+  system not yet designed (`[Attrition 24]`); it records only until its record says otherwise.
+  `top_changed` fires when any field of `TopState` changes, `base_mode_id` included (ADR-0004).
+  Build is `all` or `debug` (Decision 10 rule 4): a signal with listeners of both kinds has one row
+  per build, and the wire check merges them in the wiring order.
+- `DEFER_GRAPH`: `[listener, heard, signals its answer may emit]`, one line for each D listener.
+- `BLOCKED`: listeners that rest on a Proposed record and are never wired until it is Accepted.
+  `UNBUILT_TYPES`: argument classes not built yet. `NOT_YET_WIRED`: `[signal, listener]` pairs not
+  wired yet. The last two only shrink.
+- `defer_cycle()` and `longest_defer_chain()`: the graph's checks (Decision 8).
 
 The defer graph: for each D listener, the signals its answer may emit (all of them by bursts of its
-own owner, or of an owner it commands). Every signal on the right has only R listeners except
+own owner, or of an owner it commands). Every signal in the third column has only R listeners except
 `mark_lost`, whose answers emit only R-only signals, and `asker_told`, whose one self-edge is exempt
-by name and bounded by request priority (Decision 8): apart from it the graph is acyclic, at most
-three deep. Game flow's answers to Input's signals request, so they emit only `asker_told`.
+by name (`EXEMPT_EDGE`) and bounded by request priority (Decision 8): apart from it the graph is
+acyclic, at most three deep. Game flow's answers to Input's signals request, so they emit only
+`asker_told`.
 
-```
-# listener | heard | signals the answer may emit
-data report notice | top_changed | asker_told (disconnects itself; Notices.post requests a mode)
-settings notice | top_changed | asker_told (the same shape)
-Save and load | mode_changed | asker_told (a request)
-Save and load | closing_began | (none: writes in f7_between)
-every asker | asker_told | asker_told (a re-ask; the one exempt self-edge, Decision 8)
-Game flow | party_down | asker_told (the Defeat request may displace one)
-Game flow | loaded | (none: play time set from the store)
-World structure | top_changed | asker_told (a request)
-Hits | party_ready | (none: accounts emptied)
-the parts' owner | place_loaded | (none: parts moved with move_part)
-Creature behaviour | area_left | (none: ADR-0008 Decision 8)
-Conditions | area_left | (none: ADR-0008 Decision 8)
-Hits | area_left | (none: ADR-0008 Decision 8)
-the roster | area_left | (none: ADR-0008 Decision 8)
-Game flow | focus_lost | asker_told (a request)
-Game flow | focus_regained | asker_told (a request)
-Game flow | controller_lost | asker_told (a request)
-Game flow | system_menu_pressed | asker_told (a request)
-Game flow | input_arrived_after_loss | asker_told (a request)
-Hero actions | hero_down | act_broken, hand_changed, up_changed
-Hero actions | hero_raised | hand_changed, hero_ready, up_changed
-Hero actions | party_ready | hand_changed, hero_ready, up_changed
-Hero actions | staggered | act_broken, hand_changed, up_changed
-Hero actions | mark_gained | act_broken, hand_changed, up_changed
-Hero actions | mark_lost | hand_changed, hero_ready, up_changed
-Conditions | hero_down | ended, mark_lost, face_changed, stat_changed, health_changed, mana_changed, band_changed
-Conditions | strike_resolved | ended, mark_lost, face_changed, stat_changed, health_changed, mana_changed, band_changed
-Conditions | creature_died | ended, mark_lost, stat_changed
-Creature behaviour | staggered | tell_broken, creature_hand_changed, open_began, open_ended
-Creature behaviour | strike_resolved | mind_changed, cried
-Creature behaviour | creature_died | (none)
-Creature behaviour | mark_gained | tell_broken, creature_hand_changed, open_began, open_ended
-Creature behaviour | mark_lost | creature_hand_changed, open_ended
-```
+What the tables' notes said, which the file does not carry: every asking module but the kit defers
+`asker_told` and filters by `is_same` on its own token (Decision 1), and the kit records it; Game
+flow records `overflowed` in `_on_overflowed` (Decision 3). The two notices' answers to
+`top_changed` disconnect themselves and request a mode through `Notices.post`; Game flow's answer to
+`party_down` is the Defeat request, which may displace one. Answers that emit nothing: Save and load
+on `closing_began` writes in f7_between; Game flow on `loaded` sets play time from the store; Hits on
+`party_ready` empties its accounts; the parts' owner on `place_loaded` moves parts with `move_part`;
+the `area_left` answers do as ADR-0008 Decision 8 says.
+
+**Changing the catalogue.** A new or changed announcement (a row, a listener, its code or place in
+the wiring order, a phase, a build marker, a defer-graph line) is made in `wiring_catalogue.gd` and
+in its test, `tests/integration/app/app_wiring_catalogue_test.gd`, in the same change, and needs
+the same review an amendment to this record would: the technical director's review and a dated line
+in the Review record below. Not a change in that sense: removing a `NOT_YET_WIRED` pair when its wire
+lands, an `UNBUILT_TYPES` entry when its class is built, or a `BLOCKED` entry when its record is
+Accepted.
 
 ## Review record
 
@@ -914,3 +830,5 @@ ADR-0005 citations fixed (Decisions 5, 9, 10); ADR-0010 Decision 11's reply path
 2026-12-13, after acceptance: Decision 8's Deferrer is made at the end of Boot stage 2, after `load_all`, not at stage 1, since `deferred_calls_max` is data read at stage 2 (ADR-0005 Decision 9 changed to match). No rule of the Deferrer changes; ruled by the technical director.
 
 2026-12-13, after acceptance, rulings by the technical director on the events-and-wiring stories (no decision's substance changes): (1) `GameFlow._on_overflowed()` in Decision 3, Decision 8 rule 5, Key Interfaces and Validation 18 names the handler; its signature is `_on_overflowed(_last_method: StringName, _dropped: int) -> void`, the signal's two arguments with the same types, as Decision 10 rules 2 and 3 require (ADR-0004 Key Interfaces changed to match). (2) The Appendix stays the source until `src/app/wiring_catalogue.gd` exists and events story 005's parity test has passed against it; then, at that story's close and in the same change that removes the test's Appendix parse, the technical director replaces the two fenced blocks with a pointer to the file's `ROWS`, `DEFER_GRAPH` and `NOT_YET_WIRED`, keeping the reading key above them, as Migration Plan 2 already says. From then "Appendix" in this record means that file.
+
+2026-12-13, after acceptance, by the technical director at events story 005's close (no decision's substance changes): the Appendix's two fenced blocks are replaced by a pointer to `src/app/wiring_catalogue.gd`, now the source of truth, after its parity test matched all 77 rows and 33 defer-graph lines (commit `6981b2d`); the reading key and the defer graph's prose are kept, and the tables' parenthesised notes kept as prose; a change to an announcement is made in that file and its test and is reviewed as an amendment to this record. The same change removes the test's Appendix parse. Summary, Decisions 4, 8, 10 and 11, Key Interfaces, Consequences, Risks, Migration Plan 2 and Related now name the catalogue.

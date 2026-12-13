@@ -493,7 +493,8 @@ Rules:
   Boot order from `close_if_asked`, the last `f7_between` step, never from `_exit_tree`; tests call
   them in `after_each` (ADR-0005 Decision 10). The voice pool removes its own buses by name prefix.
 - **A signal lives on the narrowest base its listeners are typed on** (ADR-0006 Decision 2). The
-  owner inherits it from the base; ADR-0006's Appendix says which base declares which signal.
+  owner inherits it from the base; ADR-0006's catalogue (`src/app/wiring_catalogue.gd`) says which
+  base declares which signal.
 
 ### 6.3 The scene tree, from title to a place to a fight
 
@@ -829,7 +830,8 @@ and App's failure screen.
 
 ### 7.1 The rule
 
-**Source: ADR-0006** (event architecture). Its Appendix is **the announcement catalogue**: every
+**Source: ADR-0006** (event architecture). Its **announcement catalogue**, `src/app/wiring_catalogue.gd`
+(the source since 2026-12-13; ADR-0006's Appendix points to it), holds every
 signal, its base, phase, listeners (record or defer) and what each answer may emit. This document
 does not repeat its rows.
 
@@ -1309,7 +1311,7 @@ Boot (ADR-0005 Decisions 3 and 4):
 | `Hud` | `extends KitPiece`; handed the owners' read-only views, `PartyViewSource`, `KitLayers`, `Text` and `SoundRequests`; no `Kit`, no `ModeRequests` | ADR-0011 Decision 7 |
 | `HeroHandsView`, `CreaturesView`, `RosterView`, `PartyBodyView` | Read-only views that carry their owners' signals and `is_announcing()` | ADR-0006 Key Interfaces |
 
-**The play modules' bases are ADR-0018's** (their signals are ADR-0006's Appendix). This document
+**The play modules' bases are ADR-0018's** (their signals are in ADR-0006's catalogue, `src/app/wiring_catalogue.gd`). This document
 restates none of their signatures:
 
 | Base or view | Owner module | Defined by |

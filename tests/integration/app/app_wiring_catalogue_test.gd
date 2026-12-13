@@ -1,109 +1,14 @@
-## Events story 005: the announcement catalogue is a typed table (`WiringCatalogue`) that matches
-## ADR-0006's Appendix row for row (ADR-0006 Migration Plan step 2; TR-events-006).
+## Events story 005: the announcement catalogue is a typed table (`WiringCatalogue`), the source of
+## truth for ADR-0006's announcements (ADR-0006 Appendix and Migration Plan step 2; TR-events-006).
 ##
-## Two groups. The `test_appendix_*` cases are the one-time parity migration check: they read the
-## ADR file and go, with `_appendix_*` helpers, when the technical director makes the Appendix a
-## pointer to `wiring_catalogue.gd` (ruling 2026-12-13). The `test_table_*` cases need no ADR text
-## and stay.
+## The one-time parity check against the ADR's Appendix tables passed at `6981b2d` and was removed
+## when the technical director made the Appendix a pointer to `wiring_catalogue.gd` (2026-12-13).
+## These cases need no ADR text. A change to a row is made in the table and here, and is reviewed
+## as an amendment to ADR-0006 would be.
 extends "res://tests/support/test_case.gd"
 
-const ADR_PATH: String = "res://docs/architecture/adr-0006-event-architecture.md"
-const APPENDIX_HEADING: String = "## Appendix: the announcement catalogue"
 const BUILTIN_TYPES: Array[String] = ["int", "float", "bool", "String", "StringName"]
 
-
-# --- Appendix parity (removed at the migration) ---------------------------------------------
-
-# The lines of the Appendix's two fenced blocks, comments and blanks left out.
-func _appendix_blocks() -> Array[PackedStringArray]:
-	var text: String = FileAccess.get_file_as_string(ADR_PATH)
-	var start: int = text.find(APPENDIX_HEADING)
-	assert_true(start >= 0, "the Appendix heading is in the ADR")
-	var blocks: Array[PackedStringArray] = []
-	var current: PackedStringArray = PackedStringArray()
-	var inside: bool = false
-	for line: String in text.substr(start).split("\n"):
-		if line.begins_with("```"):
-			if inside:
-				blocks.append(current)
-				current = PackedStringArray()
-			inside = not inside
-		elif inside and not line.is_empty() and not line.begins_with("#"):
-			current.append(line)
-	return blocks
-
-
-# "a, b" to ["a", "b"] with a trailing " (note)" taken off each item.
-func _appendix_listeners(text: String) -> Array:
-	var made: Array = []
-	if text == "(none)":
-		return made
-	for item: String in text.split(", "):
-		var word: String = item
-		if word.ends_with(")") and word.contains(" ("):
-			word = word.substr(0, word.find(" ("))
-		var bracketed: bool = word.begins_with("[") and word.ends_with("]")
-		if bracketed:
-			word = word.substr(1, word.length() - 2)
-		var cut: int = word.rfind(" ")
-		var name: String = word.substr(0, cut)
-		if bracketed:
-			name = "[%s]" % name
-		made.append([name, word.substr(cut + 1)])
-	return made
-
-
-func _appendix_args(text: String) -> Array:
-	var made: Array = []
-	if text.is_empty():
-		return made
-	for pair: String in text.split(", "):
-		var halves: PackedStringArray = pair.split(": ")
-		made.append([halves[0], halves[1]])
-	return made
-
-
-func test_appendix_every_row_is_a_table_row_with_the_same_parts_in_the_same_order() -> void:
-	var lines: PackedStringArray = _appendix_blocks()[0]
-
-	assert_eq(WiringCatalogue.ROWS.size(), lines.size())
-	for i: int in mini(lines.size(), WiringCatalogue.ROWS.size()):
-		var parts: PackedStringArray = lines[i].split(" | ")
-		var open: int = parts[1].find("(")
-		var row: Array = WiringCatalogue.ROWS[i]
-		var label: String = "row %d: %s" % [i, parts[1]]
-		assert_eq(String(row[WiringCatalogue.BASE]), parts[0], label)
-		assert_eq(String(row[WiringCatalogue.SIGNAL]), parts[1].substr(0, open), label)
-		var args: Array = _appendix_args(parts[1].substr(open + 1, parts[1].length() - open - 2))
-		assert_eq(_strings(row[WiringCatalogue.ARGS]), _strings(args), label)
-		assert_eq(String(row[WiringCatalogue.PHASE]), parts[2], label)
-		var listeners: Array = []
-		for listener: Array in row[WiringCatalogue.LISTENERS]:
-			listeners.append([listener[0], listener[1]])
-		assert_eq(_strings(listeners), _strings(_appendix_listeners(parts[3])), label)
-		assert_eq(String(row[WiringCatalogue.BUILD]), parts[4], label)
-
-
-func test_appendix_every_defer_graph_line_is_a_table_line() -> void:
-	var lines: PackedStringArray = _appendix_blocks()[1]
-
-	assert_eq(WiringCatalogue.DEFER_GRAPH.size(), lines.size())
-	for i: int in mini(lines.size(), WiringCatalogue.DEFER_GRAPH.size()):
-		var parts: PackedStringArray = lines[i].split(" | ")
-		var emits: Array = []
-		if not parts[2].begins_with("(none"):
-			var shown: String = parts[2]
-			if shown.contains(" ("):
-				shown = shown.substr(0, shown.find(" ("))
-			for word: String in shown.split(", "):
-				emits.append(word)
-		var line: Array = WiringCatalogue.DEFER_GRAPH[i]
-		assert_eq(String(line[0]), parts[0], "line %d" % i)
-		assert_eq(String(line[1]), parts[1], "line %d" % i)
-		assert_eq(_strings(line[2]), _strings(emits), "line %d" % i)
-
-
-# --- Checks that need no ADR text (stay after the migration) --------------------------------
 
 func test_table_each_blocked_listener_carries_the_record_that_blocks_it() -> void:
 	var seen: Array[String] = []
@@ -193,7 +98,7 @@ func _phase_ok(word: String) -> bool:
 	return false
 
 
-# A defer line names the listener as the Appendix's second block does: "Game flow", the roster
+# A defer line names the listener as `DEFER_GRAPH` does: "Game flow", the roster
 # and so on; a row may spell the same module in the same words.
 func _same_listener(row_name: String, line_name: String) -> bool:
 	return _plain(row_name) == _plain(line_name)
