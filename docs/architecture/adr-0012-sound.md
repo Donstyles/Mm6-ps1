@@ -69,7 +69,7 @@ recording stand-in). The spike's pick is confirmed with the limiter moved off Ma
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010 (Proposed, being written: the walls ray only, Decision 10), ADR-0011 (all Proposed) |
+| **Depends On** | ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010 (Proposed: the walls ray only, its Decision 10), ADR-0011 (all Proposed) |
 | **Enables** | Combat presentation's sound stories (system 31, rules 11, 12, 30, 31, 39, 41, 46); the HUD's and the kit's cues; system 37 Music (Decision 8's music voices); system 42 captions (the announcement, Decision 5); ADR-0013 (Sound's budget row) |
 | **Blocks** | Every Sound story; any story that asks for a sound beyond `RecordingSoundRequests` |
 | **Ordering Note** | No record depends on this one, so the edges make no cycle. Its asks of ADR-0004 to 0008 are met (Asks). Until ADR-0010 is written, tests use `FakeWorldQuery`; the walls story waits for its mask |
@@ -434,7 +434,7 @@ is stopped by the presentation step or kit step that asked for it (`stop(handle,
 
 ### Decision 15: what App wires to Sound
 
-Sound holds no `Deferrer` and connects nothing. App's `wire_sound` (17th in ADR-0006's wiring
+Sound holds no `Deferrer` and connects nothing. App's `wire_sound` (18th in ADR-0006's wiring
 order) connects four signals; each handler only records into Sound's own state:
 
 | Signal | Handler records |
@@ -883,7 +883,7 @@ not targeted yet and stay unmeasured.
 | ADR-0007 | Key kind `dotted_key` (Decision 13) | Met (`49016f1`) |
 | ADR-0008 | `RoomSounds.room_sound_at(point)` via `LoadedPlace.room_sound_view()`; `area_left` (Decision 8) | Met (`cbf9694`) |
 | ADR-0009 | None: `focus_lost`, `focus_regained` are in ADR-0006's Input list | |
-| ADR-0010 | The mask for sound walls; one ray under 5 µs on the reference machine; no hit at a ray's own start | Being written. Fallback: `through_walls` on more definitions (Risk 8) |
+| ADR-0010 | The mask for sound walls; one ray under 5 µs on the reference machine; no hit at a ray's own start | **Met** (ADR-0010 Decisions 1, 2 and 10: `MASK_WORLD`, the start rule, 1.5 to 1.7 µs a ray in its container). Had it been refused: `through_walls` on more definitions (Risk 8) |
 | ADR-0011 | None: the kit's `f2_input` cues are its Decision 6 | |
 | ADR-0015 | Settings calls `Sound.set_options` with the seven options at start and on each change | Later record |
 | Architecture | § 4: the kit's `f2_input` step as a caller. § 4.3 and its Boot line: Decision 2's two departures. § 13.4: `setup`, `levels(out)`, `place`. § 13.5: the new types. § 19 row 9: closed (MEASURED) | Coordinator |

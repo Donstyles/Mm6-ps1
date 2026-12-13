@@ -344,17 +344,17 @@ exports (the game preset's exclude filter).
   | Creature sight rays | 2 | 13 | one a think, 0.1 s frame |
   | Creature probe rays | 24 | 288 | 24 x 12, gap rays counted |
   | Parts sweeps | 48 | 48 | 2 a creature (ADR-0010) |
-  | Party move | 5 | 29 (bound 279 + 2 a pushing part) | 9 m/s, 0.1 s; bound: `pieces_max` 20 (ADR-0010) |
+  | Party move | 5 | 29 (bound 419 + 2 a pushing part) | 9 m/s, 0.1 s; bound: 19 a piece, `pieces_max` 20 (ADR-0010 P12) |
   | Sound wall rays | 8 | 40 | ADR-0010 Decision 10 |
   | Shot rays | 20 | 64 | `max_shots` |
   | Hits' strike sight rays | 16 | 512 | Hits AC-47's frame |
   | Figures' ground-light rays | 24 | 24 | ADR-0014 |
-  | **Total** | **about 148** | **about 1,019** (bound 1,269 + 2 a pushing part) | |
+  | **Total** | **about 148** | **about 1,019** (bound 1,409 + 2 a pushing part) | |
 
   Container cost: typical about 0.6 to 0.9 ms, most of it the path; worst **about 2.7 to 3.6 ms**
   (ADR-0010's 482 about 0.8 ms, Hits' 512 0.87 to 1.23 ms, a worst path 0.99 to 1.56 ms), spread across
-  the callers' rows. **Whose arithmetic governs**: ADR-0010's table for its 482 (bound 732) and the
-  party's 279 + 2 a pushing part, Hits AC-47 for the 512, ADR-0014 for the 24; this table only adds them.
+  the callers' rows. **Whose arithmetic governs**: ADR-0010's table for its 482 (bound 872) and the
+  party's 419 + 2 a pushing part, Hits AC-47 for the 512, ADR-0014 for the 24; this table only adds them.
 - **Named worst frames**, allowed up to 4 times their row in that one frame, never as a mean: (a)
   **Hits' 512 strike sight rays** (AC-47): 0.87 to 1.23 ms container, 1.3 to 1.8 ms at x 1.5, up to
   2.0 ms with shots, at row 5's limit; past x 1.5 the first over it; (b) **a worst path** (1.56 ms): row 8 up
@@ -680,7 +680,7 @@ lines (Decision 9); each work count blocks (Decision 10).
 | TR | GDD rule | How |
 |---|---|---|
 | TR-input-017 | `input-and-bindings.md` AC-56 (0.2 ms) | Decision 4 row 1 |
-| TR-movement-018 | `party-movement-and-camera.md` AC-39a (0.5 ms) | Decision 4 row 7, with the floor's figures; AC-39's count blocks |
+| TR-movement-018 | `party-movement-and-camera.md` AC-39a (0.5 ms) | Decision 4 row 7, with the floor's figures; AC-39's count blocks. AC-39 now carries ADR-0010's count: 2 queries plus 3 a piece on open ground (29 at 9 m/s, 0.1 s), 419 + 2 a pushing part at worst (ruling R98, point 18, as AC-39 allowed) |
 | TR-flow-018 | `game-flow.md` AC-34 (0.05 ms) | Decision 4 row 2; FrameTimer times its steps (Decision 7) |
 | TR-party-016 | `heroes-and-party.md` AC-26 (0.5 ms) | Decision 4 row 3; FrameTimer instead of the editor's profiler (Alternative 4) |
 | TR-actions-019 | `hero-actions.md` AC-55 (0.1 ms) | Decision 4 row 4; AC-54's counts and container time as evidence (Decision 11) |
@@ -749,7 +749,7 @@ On a real machine (one run, nothing pressed):
 |---|---|
 | ADR-0004, ADR-0005 | **Met**: the trailing `timer: FrameTimer = null` on `FrameLoop.setup`, around every phase and step (Decision 7); ADR-0005 notes it at stage 12 |
 | Architecture | § 6.9: the `frame_timer.gd` exception and the readers' grep. § 15, § 19 rows 15 and 27: this record's ordering (Status). § 17: point to Decision 4; the query row becomes Decision 8's count. § 19 row 14 closes on acceptance. If refused: this record governs |
-| ADR-0010 | **Agreed**: Decision 13's spread and `PathQueue`, Decision 9's `probe_rays_max` 12 with gap rays, its Performance table; `paths_per_frame_max` 1 (Decision 8); clipping and parts sweeps in row 8. A larger `nav_window` only with a revision here. If refused: S2 re-measures row 8 |
+| ADR-0010 | **Met**: Decision 13's spread and `PathQueue`, Decision 9's `probe_rays_max` 12 with gap rays, its Performance table; `paths_per_frame_max` 1 (Decision 8); clipping and parts sweeps in row 8. A larger `nav_window` only with a revision here. If refused: S2 re-measures row 8 |
 | ADR-0008 | **Met**: `load_steps_per_slice` starts at 1, raised only from a benchmark file; a place in 5 s. **Refused**: the fault past `creatures_awake_max`; the creature task logs it (Decision 8, Validation 9) |
 | ADR-0001 | The bake refuses more creatures alive at once than `creatures_awake_max` and lists each place's benchmark route. If refused: the load fault is the only check; S2's routes are named here |
 | ADR-0002 | Its acceptance story sets `gl_compatibility` (the benchmark's precondition); Decision 5's shares (24 / 16 / 96, 64 spare, as it reads) and shrinking order; the draw-call and primitive ceilings as blocking counts; its rollback order run with this benchmark if S1 fails. If refused: no benchmark runs on another method; the ceilings advise |
@@ -790,3 +790,5 @@ listed; (17) the 50 ms is the game's share (Decision 13); (18) the two `project.
 
 2026-12-13, amendment: slots 24 / 16 / 96, 64 spare; ADR-0010's final numbers (1 path a frame, its
 `PathQueue` and Decision 13, worst 1,019 queries, the reserve to x 1.9); the load fault to the creature task; asks met.
+
+2026-12-13, ADR-0010's seam retry (P12): the party's bound 419, the worst frame's 1,409; AC-39 rewritten to ADR-0010's count by ruling R98, point 18.
