@@ -138,6 +138,7 @@ func test_walking_off_a_sliding_platform_keeps_its_3_m_s_in_the_air_until_the_fi
 	rig.input.set_move(Vector2(-1.0, -1.0))
 	var walk_x: float = -WALK / sqrt(2.0)
 	var air_frames: int = 0
+	var lip_frames: int = 0
 	var landed_frames: int = 0
 	for frame: int in range(1, 121):
 		var was: CylinderWalker.Where = rig.movement.where()
@@ -146,16 +147,23 @@ func test_walking_off_a_sliding_platform_keeps_its_3_m_s_in_the_air_until_the_fi
 		var now: CylinderWalker.Where = rig.movement.where()
 		if was == CylinderWalker.Where.IN_AIR and now == CylinderWalker.Where.IN_AIR \
 				and rig.movement.velocity().y < 0.0:
-			# Falling (the frames the foot rests on the platform's lip are the walker's lip carry;
-			# see the story's Lead ruling needed line).
+			# Falling.
 			air_frames += 1
 			assert_almost_eq(rig.movement.velocity().x, walk_x + SLIDE_SPEED, SPEED,
 					"frame %d In the air: the walk's x plus the platform's 3 m/s" % frame)
+		elif was == CylinderWalker.Where.IN_AIR and now == CylinderWalker.Where.IN_AIR:
+			# The foot resting on the platform's lip (the walker's lip carry, no fall speed): it
+			# moves by the flat motion, which keeps the platform's speed, as the fall does (world
+			# queries story 022b, lead ruling option c).
+			lip_frames += 1
+			assert_almost_eq(rig.movement.velocity().x, walk_x + SLIDE_SPEED, SPEED,
+					"frame %d on the lip: the walk's x plus the platform's 3 m/s" % frame)
 		elif was == CylinderWalker.Where.ON_GROUND and now == CylinderWalker.Where.ON_GROUND:
 			landed_frames += 1
 			assert_almost_eq(rig.movement.velocity().x, walk_x, SPEED,
 					"frame %d on still ground: the carried speed is gone" % frame)
 	assert_true(air_frames > 10, "the party fell In the air for a while")
+	assert_true(lip_frames >= 3, "after resting on the lip for %d frames" % lip_frames)
 	assert_true(landed_frames > 5, "and walked on the ground below after the touch")
 
 

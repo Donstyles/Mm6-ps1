@@ -82,7 +82,7 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Each run
 
 ## Lead rulings (2026-12-14, after build)
 
-1. The lip carry dropping the kept mover speed is a walker gap. Fixed in world-queries story 022b (the builder's exact change); when it lands, this story's walk-off test checks the lip frames too.
+1. The lip carry dropping the kept mover speed is a walker gap. Fixed in world-queries story 022b (option c: on a lip with a kept speed the carry moves by the flat motion). Landed 2026-12-14: the walk-off test now checks the lip frames read the walk's x plus 3 m/s (-0.54), as the falling frames do.
 2. "Moved aside where there is room" under the narrower reading (pushed along the part's motion into free floor). Accepted.
 3. `platform_speed_max`'s fault once per part for Movement's life, measured as the whole carry at the feet. Pushing-only parts not checked. Accepted.
 4. A part's push is not taken out of the world's loss; walking into a pushing part drops the walk along the push, as a wall does. No `PUSHED_BY_PART` event for now.

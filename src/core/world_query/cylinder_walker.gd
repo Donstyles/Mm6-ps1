@@ -14,7 +14,10 @@
 ## carry or push reported, a body on a part moved with `MASK_WORLD` (022); a STEPPED_UP event with
 ## its rise for each step-up on the ground, a slope's own climb excepted (party movement story
 ## 012b), and a STEPPED_DOWN for each step down; a creature's body pushed out of the parts that
-## moved into it (`push_by_part`, 023); the queries a step counted by Decision 3's rule (024).
+## moved into it (`push_by_part`, 023); the queries a step counted by Decision 3's rule (024); the
+## worst capped (024b): one step-up try an air round, and `pieces_max` counted across all of a
+## step's walk rounds; on a lip with a mover's speed kept the carry moves by the flat motion, which
+## holds that speed (022b).
 ##
 ## Example:
 ## [codeblock]
@@ -118,6 +121,9 @@ var _piece_max: int = 0
 var _air_max: int = 0
 # A creature's ground rays left this step under `probe_rays_max` (story 021); unused by the party.
 var _rays_left: int = 0
+# The party's pieces left this step under `pieces_max`, across all its walk rounds (story 024b);
+# unused by a creature (`pieces_max` 0).
+var _pieces_left: int = 0
 # True once this step's stuck test was made (the first walk piece of the step).
 var _stuck_tested: bool = false
 # The step ends at once (FELL_OUT, CANNOT_STAND, STUCK on a creature).
@@ -197,6 +203,7 @@ func step(state: WalkerState, flat_velocity: Vector3, dt: float, mask: int,
 	_dt = dt
 	_part_velocity = Vector3.ZERO
 	_rays_left = _knobs.probe_rays_max
+	_pieces_left = _body.pieces_max
 	_stuck_tested = false
 	_ended = false
 	if state.where == Where.ON_MOVER:
@@ -442,11 +449,13 @@ func _slide_velocity(state: WalkerState, velocity: Vector3) -> Vector3:
 # Decision 3 step 2: the flat motion, `state.carry_over` added, in `n = clamp(ceil(length /
 # ground_probe_step), 1, cap)` pieces; each is lifted by its up cast, swept, then grounded. A lifted
 # sweep blocked by something above the unlifted body's top is tried once unlifted (a roof's front
-# face). The cap is `pieces_max`, or for a creature (`pieces_max` 0) `probe_rays_max` ground rays
-# this step (`_rays_left`, gap rays counted). A walk cut by the cap ends at its last piece and the
-# rest goes back into `carry_over` (story 021); a walk that ends early (a wall, a `cannot_stand` or
-# steep wall, leaving the ground) clears it. Returns the time left for the air step when the body
-# left the ground, else 0.
+# face). The cap is the pieces left of `pieces_max` this step, counted across all its walk rounds
+# (story 024b: a walk after an air round has only what the earlier walks left), or for a creature
+# (`pieces_max` 0) `probe_rays_max` ground rays this step (`_rays_left`, gap rays counted). A walk
+# cut by the cap ends at its last piece and the rest goes back into `carry_over` (story 021); a
+# walk with no piece left walks none and carries all of its motion; a walk that ends early (a
+# wall, a `cannot_stand` or steep wall, leaving the ground) clears it. Returns the time left for the
+# air step when the body left the ground, else 0.
 func _walk(state: WalkerState, velocity: Vector3, dt: float, mask: int,
 		out_events: Array[WalkEvent]) -> float:
 	var motion: Vector3 = velocity * dt + state.carry_over
@@ -454,7 +463,11 @@ func _walk(state: WalkerState, velocity: Vector3, dt: float, mask: int,
 	state.carry_over = Vector3.ZERO
 	var length: float = motion.length()
 	var whole: int = ceili(length / _body.ground_probe_step - PIECE_COUNT_SLACK)
-	var cap: int = _body.pieces_max if _body.pieces_max > 0 else _knobs.probe_rays_max
+	var cap: int = _pieces_left if _body.pieces_max > 0 else _knobs.probe_rays_max
+	if cap <= 0:
+		# Story 024b: the step's pieces are spent; nothing is walked, the motion is carried.
+		state.carry_over = motion
+		return 0.0
 	var pieces: int = clampi(whole, 1, cap)
 	var piece: Vector3 = motion / float(pieces)
 	if whole > pieces:
@@ -471,6 +484,7 @@ func _walk(state: WalkerState, velocity: Vector3, dt: float, mask: int,
 			break
 		var start: Vector3 = state.feet
 		var counted: int = _queries
+		_pieces_left -= 1
 		var lift: float = _up_cast(start, mask)
 		if not _stuck_tested:
 			_stuck_tested = true
@@ -696,9 +710,10 @@ func _left_ground(state: WalkerState, velocity: Vector3, out_events: Array[WalkE
 # Decision 4: the air step for `time`. The fall is exact within the step; the motion (the flat
 # velocity times `time`, less the drop) is one sweep from the feet plus `skin` with up to
 # `SLIDES_MAX` casts. A creature's top met first holds the feet; a floor contact with ground on the
-# middle line is the landing, one with none a lip; a wall is first a step-up try, else the rest
-# turns along it. Feet first below the fall-out height report FELL_OUT and end the step. Returns
-# the time left for another round (after a landing or a finished carry), else 0.
+# middle line is the landing, one with none a lip; the round's first wall is first a step-up try
+# (story 024b: one try a round, at the first wall cast, so a later wall is only slid along), else
+# the rest turns along it. Feet first below the fall-out height report FELL_OUT and end the step.
+# Returns the time left for another round (after a landing or a finished carry), else 0.
 func _air_step(state: WalkerState, velocity: Vector3, time: float, mask: int,
 		out_events: Array[WalkEvent]) -> float:
 	_air_time = time
@@ -711,6 +726,7 @@ func _air_step(state: WalkerState, velocity: Vector3, time: float, mask: int,
 	var rest: Vector3 = flat * time + Vector3.DOWN * drop
 	var time_left: float = time
 	var top_fraction: float = _creature_top(state, start, rest)
+	var tried: bool = false
 	for cast: int in SLIDES_MAX:
 		if rest.length_squared() < REST_MIN_SQUARED:
 			break
@@ -737,8 +753,10 @@ func _air_step(state: WalkerState, velocity: Vector3, time: float, mask: int,
 				_land(state, at, start.y - at.y, v0, out_events)
 				return 0.0 if _ended else time_left
 			return _on_lip(state, at, _hit.point, flat, time_left, mask)
-		if _step_up(state, at, remaining, start.y - at.y, v0, out_events):
-			return time_left * (1.0 - _hit.fraction)
+		if not tried:
+			tried = true
+			if _step_up(state, at, remaining, start.y - at.y, v0, out_events):
+				return time_left * (1.0 - _hit.fraction)
 		var flat_normal: Vector3 = Vector3(normal.x, 0.0, normal.z)
 		if flat_normal.length_squared() == 0.0:
 			break
@@ -760,15 +778,23 @@ func _air_step(state: WalkerState, velocity: Vector3, time: float, mask: int,
 # Decision 4, the foot on a lip: a floor contact at `at` (the cast's bottom) with nothing under
 # the middle. The body is carried outward, away from where it last stood, at `slide_speed` until
 # its middle is a radius past the contact `point` (its foot clear), then falls; no fall speed is
-# kept while it rests on the lip. Returns the time left after a finished carry, else 0.
+# kept while it rests on the lip. With a kept `carried` speed (story 022b, lead ruling option c:
+# off a part, where `last_ground` is a stale world point) outward is the flat motion `flat` (the
+# handed walk plus `carried`), and each carry step moves by `flat * (asked / slide_speed)` in place
+# of `direction * asked`, so the lip frames keep the fall's flat speed; the carry still ends when
+# `need` is covered. Returns the time left after a finished carry, else 0.
 func _on_lip(state: WalkerState, at: Vector3, point: Vector3, flat: Vector3, time: float,
 		mask: int) -> float:
 	var out: Vector3 = _flat_direction(at - state.last_ground, flat)
+	var along: Vector3 = Vector3.ZERO
+	if Vector2(state.carried.x, state.carried.z).length_squared() > REST_MIN_SQUARED:
+		out = _flat_direction(flat, at - state.last_ground)
+		along = Vector3(flat.x, 0.0, flat.z) / _body.slide_speed
 	# The foot rests on the lip: the cast's bottom `skin` above the contact.
 	at.y = point.y + _knobs.skin
 	var need: float = _body.radius - Vector2(at.x - point.x, at.z - point.z).dot(Vector2(out.x, out.z)) \
 			+ _knobs.skin
-	return _carry(state, at, out, maxf(need, 0.0), time, mask)
+	return _carry(state, at, out, maxf(need, 0.0), time, mask, along)
 
 
 # Decision 4, a creature's top (rule 14): the feet stop on it at `at`, the body stays In the air
@@ -784,7 +810,7 @@ func _on_creature_top(state: WalkerState, at: Vector3, time: float, mask: int,
 	var toward: Vector3 = _flat_direction(state.last_ground - at, at - _top_feet)
 	var flat_gap: float = Vector2(at.x - _top_feet.x, at.z - _top_feet.z).length()
 	var need: float = _body.radius + _top_radius - flat_gap + _knobs.skin
-	var left: float = _carry(state, at, toward, maxf(need, 0.0), time, mask)
+	var left: float = _carry(state, at, toward, maxf(need, 0.0), time, mask, Vector3.ZERO)
 	if _carry_stopped:
 		var middle_gap: float = Vector2(state.feet.x - _top_feet.x, state.feet.z - _top_feet.z).length()
 		if middle_gap < _top_radius:
@@ -798,16 +824,22 @@ func _on_creature_top(state: WalkerState, at: Vector3, time: float, mask: int,
 
 # Carries the body resting at `at` along the flat unit `direction` at `slide_speed` for at most
 # `time`, at most `need` metres, by a lifted-style sweep with slides; no fall speed while carried.
-# Sets `_carry_stopped` when the sweep made less than it was asked. Returns the time left once
-# `need` is covered, else 0 (the carry goes on next step).
+# `along` not zero (story 022b: a lip with a mover's speed kept) moves the body by `along * asked`
+# in place of `direction * asked`; `need` and the time are still counted at `slide_speed`. Sets
+# `_carry_stopped` when the sweep made less than it was asked. Returns the time left once `need` is
+# covered, else 0 (the carry goes on next step).
 func _carry(state: WalkerState, at: Vector3, direction: Vector3, need: float, time: float,
-		mask: int) -> float:
+		mask: int, along: Vector3) -> float:
 	_carry_stopped = false
 	var asked: float = minf(need, _body.slide_speed * time)
+	var motion: Vector3 = direction * asked
+	if along.length_squared() > REST_MIN_SQUARED:
+		motion = along * asked
 	var end: Vector3 = at
 	if asked > 0.0 and direction.length_squared() > 0.0:
-		end = _slide_sweep(at, direction * asked, mask)
-	_carry_stopped = Vector2(end.x - at.x, end.z - at.z).length() + _knobs.progress_min < asked
+		end = _slide_sweep(at, motion, mask)
+	_carry_stopped = Vector2(end.x - at.x, end.z - at.z).length() + _knobs.progress_min \
+			< Vector2(motion.x, motion.z).length()
 	state.feet = end - Vector3.UP * _knobs.skin
 	state.fall_speed = 0.0
 	if _carry_stopped or asked < need:

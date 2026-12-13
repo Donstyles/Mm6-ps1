@@ -2,14 +2,40 @@
 ## ADR-0013 Decisions 8 and 10). `CylinderWalker.queries_last_step` counts by Decision 3's rule (a
 ## ray 1, each gap ray 1, an overlap 1, a sweep that hits 2 and one that misses 1, the up cast
 ## always 1: lead ruling 2); the fake's tallies are the cross-check. Counted, never timed. Run on a
-## `FakeWorldQuery` with a real `MoverRegistry`.
+## `FakeWorldQuery` with a real `MoverRegistry`. Story 024b: the bounds are the capped counted worst,
+## derived below from the per-unit counts; one step-up try an air round; `pieces_max` a step.
 extends "res://tests/support/test_case.gd"
 
-## ADR-0010 Decision 3: 3 + 19 x 20 + 2 x 18, with no pushing part.
-const FRAME_BOUND: int = 419
-## Decision 3's worst piece and worst air round.
-const PIECE_BOUND: int = 19
-const AIR_ROUND_BOUND: int = 18
+## Story 024b: the counted worst, derived from the per-unit counts `queries_last_step` keeps
+## (story 024): a sweep that hits 2 (cast and rest info), one that misses 1, an up cast 1, a
+## `ground_at` at worst its 5 rays, an overlap 1.
+const HIT: int = 2
+const MISS: int = 1
+const UP: int = 1
+const GROUND: int = CylinderWalker.GAP_RAYS_WORST
+const OVERLAP: int = 1
+## A lifted sweep at worst: its `SLIDES_MAX` casts all hitting, the seam retry's back-off cast
+## clear, and its casts all hitting again (13).
+const LIFTED_WORST: int = CylinderWalker.SLIDES_MAX * HIT + MISS + CylinderWalker.SLIDES_MAX * HIT
+## A piece at worst: the up cast, the lifted sweep, a roof edge's unlifted re-sweep (story 018
+## ruling 7) as costly, and the ground (32).
+const PIECE_WORST: int = UP + LIFTED_WORST + LIFTED_WORST + GROUND
+## The one step-up try an air round: failing after its up cast, forward cast and far ground (8);
+## holding, a second ground at the body's end (13).
+const TRY_FAILS: int = UP + HIT + GROUND
+const TRY_HOLDS: int = TRY_FAILS + GROUND
+## An air round at worst: its casts all hitting, the first a wall whose try fails, the last a floor
+## with no ground under the middle (a lip), then the lip carry's casts all hitting (25). A try that
+## holds ends the round at its first cast: HIT + TRY_HOLDS, 15, is under it.
+const AIR_ROUND_WORST: int = CylinderWalker.SLIDES_MAX * HIT + TRY_FAILS + GROUND \
+		+ CylinderWalker.SLIDES_MAX * HIT
+## A step's fixed queries: the stuck overlap, the push overlap and, on a mover, its carry sweep
+## (one that hits ends the step) (3).
+const FIXED: int = OVERLAP + OVERLAP + MISS
+## The counted worst a step, no pushing part: `pieces_max` pieces across all its walk rounds, and
+## an air round in each of the other `ROUNDS_MAX - 1` rounds (718). Each pushing part adds HIT.
+const FRAME_WORST: int = FIXED + WalkerBodies.PIECES_MAX * PIECE_WORST \
+		+ (CylinderWalker.ROUNDS_MAX - 1) * AIR_ROUND_WORST
 ## The worst scene's speed: run 9 plus push 8, plus the criterion's 2 m/s push, m/s.
 const WORST_SPEED: float = 17.0
 const WORST_PUSH: float = 2.0
@@ -21,6 +47,27 @@ const CROWD: int = 30
 const CROWD_REACH: float = 10.0
 ## Steps of the allocation check (criterion 4).
 const ALLOCATION_STEPS: int = 600
+## Story 024b's roof edges: the first roof's underside, each next one this much lower (all above
+## the unlifted body's top, 1.801), their tops and how far each runs past its front face, m.
+const ROOF_FIRST: float = 2.2
+const ROOF_DROP: float = 0.015
+const ROOF_TOP: float = 3.0
+const ROOF_DEPTH: float = 4.0
+## Story 024b's walk, air, walk, air: a ledge (top 0) ending at `LEDGE_END`; just past the body's
+## reach from there a block (top `BLOCK_TOP`) whose face the falling body meets first and steps up
+## onto; on the block a rise (top `RISE_TOP`, from `RISE_FACE`) that stops the try's forward cast
+## and is walked onto; both end at the far edge over a pit (`PIT_FLOOR`). A near far edge is left
+## within the step's pieces, a far one only past them.
+const LEDGE_END: float = 1.0
+const BLOCK_FACE: float = 1.405
+const BLOCK_TOP: float = 0.2
+const RISE_FACE: float = 2.6
+const RISE_TOP: float = 0.5
+const PIT_FLOOR: float = -5.0
+const FAR_NEAR: float = 2.95
+const FAR_PAST: float = 3.5
+## The ghost contact's normal at the air wall, between the wall's and its side.
+const GHOST_NORMAL: Vector3 = Vector3(-1.0, 0.0, -1.0)
 
 var _world: FakeWorldQuery
 var _registry: MoverRegistry
@@ -72,10 +119,10 @@ func test_a_worst_scene_of_seamed_corner_and_gaps_stays_in_every_bound_over_100_
 		_world.clear_log()
 		_walker.step(state, velocity, WORST_DT, WorldQuery.MASK_BODY, _events)
 		worst = maxi(worst, _walker.queries_last_step)
-		assert_true(_walker.piece_queries_max_last_step <= PIECE_BOUND,
+		assert_true(_walker.piece_queries_max_last_step <= PIECE_WORST,
 				"step %d: a piece counted %d" % [index, _walker.piece_queries_max_last_step])
 		assert_true(_walker.rounds_last_step <= CylinderWalker.ROUNDS_MAX, "step %d: rounds" % index)
-		assert_true(_walker.queries_last_step <= FRAME_BOUND,
+		assert_true(_walker.queries_last_step <= FRAME_WORST,
 				"step %d: %d queries" % [index, _walker.queries_last_step])
 		assert_true(_walker.queries_last_step >= _world.overlaps + _world.sweeps + _world.ground_rays,
 				"step %d: the walker's count is never under the fake's tallies" % index)
@@ -100,10 +147,10 @@ func test_two_air_rounds_off_a_ledge_stay_in_every_bound_over_100_steps() -> voi
 		_walker.step(state, velocity, WORST_DT, WorldQuery.MASK_BODY, _events)
 		assert_eq(_walker.rounds_last_step, 3, "step %d: air, walk, air" % index)
 		assert_true(_walker.air_round_queries_max_last_step > 0, "step %d: air rounds counted" % index)
-		assert_true(_walker.air_round_queries_max_last_step <= AIR_ROUND_BOUND,
+		assert_true(_walker.air_round_queries_max_last_step <= AIR_ROUND_WORST,
 				"step %d: an air round counted %d" % [index, _walker.air_round_queries_max_last_step])
-		assert_true(_walker.piece_queries_max_last_step <= PIECE_BOUND, "step %d: a piece" % index)
-		assert_true(_walker.queries_last_step <= FRAME_BOUND, "step %d: %d" % [index, _walker.queries_last_step])
+		assert_true(_walker.piece_queries_max_last_step <= PIECE_WORST, "step %d: a piece" % index)
+		assert_true(_walker.queries_last_step <= FRAME_WORST, "step %d: %d" % [index, _walker.queries_last_step])
 		assert_true(_walker.queries_last_step >= _world.overlaps + _world.sweeps + _world.ground_rays,
 				"step %d: the walker's count is never under the fake's tallies" % index)
 
@@ -121,12 +168,103 @@ func test_an_air_round_against_a_wall_with_a_step_up_try_stays_in_every_bound_ov
 				WorldQuery.MASK_BODY, _events)
 		assert_eq(_world.up_sweeps(), 1, "step %d: the step-up try cast up once" % index)
 		assert_true(_walker.air_round_queries_max_last_step > 0, "step %d: the air round counted" % index)
-		assert_true(_walker.air_round_queries_max_last_step <= AIR_ROUND_BOUND,
+		assert_true(_walker.air_round_queries_max_last_step <= AIR_ROUND_WORST,
 				"step %d: an air round counted %d" % [index, _walker.air_round_queries_max_last_step])
 		assert_true(_walker.rounds_last_step <= CylinderWalker.ROUNDS_MAX, "step %d: rounds" % index)
-		assert_true(_walker.queries_last_step <= FRAME_BOUND, "step %d: %d" % [index, _walker.queries_last_step])
+		assert_true(_walker.queries_last_step <= FRAME_WORST, "step %d: %d" % [index, _walker.queries_last_step])
 		assert_true(_walker.queries_last_step >= _world.overlaps + _world.sweeps + _world.ground_rays,
 				"step %d: the walker's count is never under the fake's tallies" % index)
+
+
+func test_a_roof_edge_at_every_piece_re_sweeps_each_piece_unlifted_within_the_counted_worst() -> void:
+	# Story 024b: roofs whose front faces stand a piece apart, each underside lower than the last:
+	# every piece's lifted sweep meets the next face above the unlifted body's top with no progress
+	# (its seam retry too), and the unlifted re-sweep (story 018 ruling 7) walks it under the roof.
+	_world.add_plane(Plane(Vector3.UP, 0.0), &"stone")
+	var skin: float = WalkerBodies.collision().skin
+	for index: int in WalkerBodies.PIECES_MAX:
+		var face: float = WalkerBodies.RADIUS + skin + WalkerBodies.GROUND_PROBE_STEP * float(index)
+		var underside: float = ROOF_FIRST - ROOF_DROP * float(index)
+		_world.add_box(AABB(Vector3(face, underside, -5.0), Vector3(ROOF_DEPTH, ROOF_TOP - underside, 10.0)),
+				&"stone")
+	var state: WalkerState = WalkerBodies.on_ground(Vector3.ZERO)
+
+	_walker.step(state, Vector3(WORST_SPEED + WORST_PUSH, 0.0, 0.0), WORST_DT, WorldQuery.MASK_BODY, _events)
+
+	var unlifted: int = 0
+	for index: int in _world.sweep_starts.size():
+		if is_equal_approx(_world.sweep_starts[index].y, skin) and _world.sweep_motions[index].x > 0.0:
+			unlifted += 1
+	assert_eq(unlifted, WalkerBodies.PIECES_MAX, "every piece was re-swept unlifted")
+	assert_eq(_walker.pieces_undone_last_step, 0, "and each re-sweep walked on")
+	assert_almost_eq(state.feet.x, WalkerBodies.GROUND_PROBE_STEP * float(WalkerBodies.PIECES_MAX), 0.0001,
+			"20 pieces walked under the roofs")
+	assert_true(_walker.piece_queries_max_last_step <= PIECE_WORST,
+			"a piece counted %d" % _walker.piece_queries_max_last_step)
+	assert_true(_walker.queries_last_step <= FRAME_WORST, "%d queries" % _walker.queries_last_step)
+	assert_true(_walker.queries_last_step >= _world.overlaps + _world.sweeps + _world.ground_rays,
+			"the walker's count is never under the fake's tallies")
+
+
+func test_an_air_round_with_a_wall_at_every_cast_makes_one_step_up_try_at_the_first() -> void:
+	# Story 024b: a wall too tall to step up and, where the falling body first meets it, a scripted
+	# ghost contact (normal between the wall's and its side) that stops each slide: every one of the
+	# round's casts meets a wall. Only the first is a step-up try.
+	_world.add_box(AABB(Vector3(1.0, 0.0, -10.0), Vector3(1.0, 6.0, 20.0)), &"stone")
+	var velocity: Vector3 = Vector3(WORST_SPEED + WORST_PUSH, 0.0, WORST_PUSH)
+	_walker.step(_falling(), velocity, WORST_DT, WorldQuery.MASK_BODY, _events)
+	# The try's up cast starts where the first cast met the wall.
+	var met: Vector3 = _world.sweep_starts[1]
+	_world.add_seam(met, GHOST_NORMAL)
+	_world.clear_log()
+
+	_walker.step(_falling(), velocity, WORST_DT, WorldQuery.MASK_BODY, _events)
+
+	var casts: int = 0
+	for index: int in _world.sweep_motions.size():
+		var motion: Vector3 = _world.sweep_motions[index]
+		if motion.x != 0.0 or motion.z != 0.0:
+			casts += 1
+			assert_true(_world.sweep_fractions[index] < 1.0, "cast %d met a wall" % casts)
+	assert_eq(casts, CylinderWalker.SLIDES_MAX, "the round made all its casts")
+	assert_eq(_walker.rounds_last_step, 1, "one air round")
+	assert_eq(_world.up_sweeps(), 1, "one step-up try in the round")
+	assert_eq(_world.sweep_starts[1], met, "the try is the first wall cast's")
+	assert_true(_world.sweep_motions[1].y > 0.0 and _world.sweep_motions[1].x == 0.0, "sweep 2 is its up cast")
+	assert_true(_walker.air_round_queries_max_last_step <= AIR_ROUND_WORST,
+			"the air round counted %d" % _walker.air_round_queries_max_last_step)
+	assert_true(_walker.queries_last_step <= FRAME_WORST, "%d queries" % _walker.queries_last_step)
+
+
+func test_walk_air_walk_air_stays_within_the_counted_worst() -> void:
+	# Story 024b: off the ledge (walk), meeting the block's face in the air and stepping up onto it
+	# (air), over the rise to the far edge (walk), and off it (air): 18 pieces, under the cap.
+	var state: WalkerState = _ledge_and_block(FAR_NEAR)
+
+	assert_eq(_walker.rounds_last_step, CylinderWalker.ROUNDS_MAX, "walk, air, walk, air")
+	assert_eq(_kinds(), [WalkEvent.Kind.LEFT_GROUND, WalkEvent.Kind.LANDED, WalkEvent.Kind.STEPPED_UP,
+			WalkEvent.Kind.LEFT_GROUND], "left the ledge, stepped up onto the block, onto the rise, off it")
+	assert_eq(state.where, CylinderWalker.Where.IN_AIR, "In the air past the far edge")
+	assert_true(_world.up_sweeps() <= WalkerBodies.PIECES_MAX + 1, "%d up casts" % _world.up_sweeps())
+	assert_true(_walker.piece_queries_max_last_step <= PIECE_WORST, "a piece")
+	assert_true(_walker.air_round_queries_max_last_step <= AIR_ROUND_WORST, "an air round")
+	assert_true(_walker.queries_last_step <= FRAME_WORST, "%d queries" % _walker.queries_last_step)
+	assert_true(_walker.queries_last_step >= _world.overlaps + _world.sweeps + _world.ground_rays,
+			"the walker's count is never under the fake's tallies")
+
+
+func test_pieces_max_counts_the_pieces_of_every_walk_round_of_a_step() -> void:
+	# Story 024b: the same scene with the far edge past the step's pieces: the first walk's pieces
+	# and the second's together reach `pieces_max`, the second walk stops there and its rest is
+	# carried (story 021), so the step never reaches the second air round.
+	var state: WalkerState = _ledge_and_block(FAR_PAST)
+
+	assert_eq(_world.up_sweeps(), WalkerBodies.PIECES_MAX + 1,
+			"20 pieces' up casts across both walks, and the air round's one step-up try")
+	assert_eq(_walker.rounds_last_step, 3, "walk, air, walk: no air round past the cap")
+	assert_eq(state.where, CylinderWalker.Where.ON_GROUND, "still on the rise")
+	assert_true(state.carry_over.x > 0.0, "the cut rest is carried into the next step")
+	assert_true(_walker.queries_last_step <= FRAME_WORST, "%d queries" % _walker.queries_last_step)
 
 
 func test_30_creature_bodies_near_the_party_leave_its_step_counts_unchanged() -> void:
@@ -180,3 +318,32 @@ func _gap_ground() -> GroundHit:
 	ground.ground_kind = &"stone"
 	ground.by_gap = true
 	return ground
+
+
+# The party In the air at rest beside the air wall, high above any floor.
+func _falling() -> WalkerState:
+	var state: WalkerState = WalkerBodies.on_ground(Vector3(0.5, 2.0, 0.0))
+	state.where = CylinderWalker.Where.IN_AIR
+	return state
+
+
+# Story 024b's ledge, block, rise and pit with the far edge at `far`; one worst step from the
+# ledge's start along +X. Answers the stepped state.
+func _ledge_and_block(far: float) -> WalkerState:
+	_world.add_box(AABB(Vector3(-5.0, -1.0, -5.0), Vector3(LEDGE_END + 5.0, 1.0, 10.0)), &"stone")
+	_world.add_box(AABB(Vector3(BLOCK_FACE, -1.0, -5.0), Vector3(far - BLOCK_FACE, BLOCK_TOP + 1.0, 10.0)),
+			&"stone")
+	_world.add_box(AABB(Vector3(RISE_FACE, BLOCK_TOP, -5.0), Vector3(far - RISE_FACE, RISE_TOP - BLOCK_TOP, 10.0)),
+			&"stone")
+	_world.add_plane(Plane(Vector3.UP, PIT_FLOOR), &"stone")
+	var state: WalkerState = WalkerBodies.on_ground(Vector3.ZERO)
+	_walker.step(state, Vector3(WORST_SPEED + WORST_PUSH, 0.0, 0.0), WORST_DT, WorldQuery.MASK_BODY, _events)
+	return state
+
+
+# The kinds of the events appended so far, in order.
+func _kinds() -> Array[WalkEvent.Kind]:
+	var kinds: Array[WalkEvent.Kind] = []
+	for event: WalkEvent in _events:
+		kinds.append(event.kind)
+	return kinds

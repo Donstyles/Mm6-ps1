@@ -79,10 +79,10 @@ Stories 001 to 007 deliver the `MoverRegistry` and its views first, so Hits can 
 | 020 | [A foot on a lip is carried clear before falling, a wall in the air is a step-up try, a creature's top is no landing, and a step runs at most 4 rounds](story-020-lip-carry-step-up-and-creature-tops.md) | Logic | Complete | 2 | ADR-0010 |
 | 021 | [Motion cut by `pieces_max` or a creature's ray cap is carried into the next step](story-021-cut-motion-carried-into-next-step.md) | Logic | Complete | 2 | ADR-0010, ADR-0013 |
 | 022 | [The party rides a part, is pushed by parts in `part_id` order, a blocked carry is reported, and a body on a part moves with `MASK_WORLD`](story-022-riding-and-pushed-by-parts.md) | Logic | Complete | 2 | ADR-0010 |
-| 022b | [The lip carry keeps a mover's speed, and its outward way comes from the motion on a part](story-022b-lip-carry-keeps-the-movers-speed.md) | Logic | Ready (after 023, 024) | 2 | ADR-0010 |
+| 022b | [The lip carry keeps a mover's speed, and its outward way comes from the motion on a part](story-022b-lip-carry-keeps-the-movers-speed.md) | Logic | Complete | 2 | ADR-0010 |
 | 023 | [Parts push creatures out (`push_by_part`), clipped against bodies, with no query in a frame where no part moved](story-023-parts-push-creatures-out.md) | Logic | Complete | 2 | ADR-0010 |
 | 024 | [The walker's queries a step are bounded: 2 plus typically 3 a piece, never more than 419 plus 2 a pushing part](story-024-walker-queries-are-bounded.md) | Logic | Complete | 2 | ADR-0010, ADR-0013 |
-| 024b | [The walker's worst case is capped: one step-up try an air round, pieces counted across a step](story-024b-walker-worst-case-capped.md) | Logic | Ready | 1 | ADR-0010 |
+| 024b | [The walker's worst case is capped: one step-up try an air round, pieces counted across a step](story-024b-walker-worst-case-capped.md) | Logic | Complete | 1 | ADR-0010 |
 | 025 | [On a real space, P1 and P12 end where expected at step lengths 1/240 to 0.2 s, identically twice](story-025-p1-and-p12-on-a-real-space.md) | Integration | Ready | 2 | ADR-0010, ADR-0004 |
 | 026 | [On a real space, P3's chunk seams give no blocked piece or fall, and P4's landings and gaps match](story-026-p3-seams-and-p4-falls-on-a-real-space.md) | Integration | Ready | 2 | ADR-0010 |
 | 027 | [On a real space, P2's moving parts and a door or lift on a creature never leave a body inside a part](story-027-p2-parts-and-doors-on-creatures.md) | Integration | Ready | 2 | ADR-0010 |
