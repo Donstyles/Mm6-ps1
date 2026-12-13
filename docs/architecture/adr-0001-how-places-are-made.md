@@ -102,14 +102,13 @@ Measured, software GL:
   0.9 to 1.2 in 255.
 - **A hand-edited layout (finding 29).** The same layout built twice gives identical pictures; a
   tree mark moved 5 m changes 0.2 to 0.7% of the pixels in the views that see it and nothing
-  else; the keep's mark moved 28 m moves the keep, the rise under it and its road. This held only
-  once each part drew its random numbers from a seed of its own name.
+  else; the keep's mark moved 28 m moves the keep, the rise under it and its road (once each part
+  seeded by its own name).
 - **Packing (a made-up mesh).** Unpacked, 96 bytes a triangle; both flags together 2.85 times
   smaller. A mesh packed with `ARRAY_FLAG_COMPRESS_ATTRIBUTES` and no normals cannot be read back.
 - **Size.** The gorge with its far ground: 156 squares of 64 m, from 68 to 24,613 triangles.
-- **Rays.** In a script run with `-s`, bodies added in `_init` or `_initialize` are first hit in
-  the first tick's `_physics_process`; bodies added while the tree runs, in the same call (spike
-  Q6). The first is what an earlier review's "one physics frame after" saw.
+- **Rays.** With `-s`, bodies added in `_initialize` are first hit in the first physics tick;
+  bodies added while the tree runs, in the same call (spike Q6).
 
 ### Constraints
 
@@ -226,24 +225,36 @@ Measured, software GL:
       step is about 6e-5 m (measured by the technical director), so the tolerance is relative:
       the larger of 1e-5 m and 4 float32 steps at the largest coordinate involved.
    3. **Cut at cell borders.** Every triangle that crosses a square's border is cut along it.
-      These are the **builder triangles**. Collision and navigation are made from them and from
-      nothing later in this list, so each cell's picture, collision and navigation hold exactly
-      what lies in its square.
-   4. Triangles near openings are cut for the haze colour (Decision 13).
-   5. Light and `s` are baked at every vertex, over the whole place.
-   6. Edges across which `s` changes are split, and light and `s` baked at the new vertices.
-   7. The haze colour is written at every vertex (Decision 13).
-   8. Each triangle goes to the square it lies in. Squares are half-open, [k x size,
+   4. Light and `s` are baked at every vertex, over the whole place.
+   5. On walkable ground (normal y above 0.5) edges across which `s` changes are split to
+      `sun_share_edge`, and deep water is cut at its edge line (Decision 14); light and `s` are
+      baked at the new vertices (ADR-0014's ask (b)). These are the **builder triangles**.
+      Collision and navigation are made from them and from nothing later in this list, so each
+      cell's picture, collision and navigation hold exactly what lies in its square, and every
+      collision corner is a picture vertex with its light.
+   6. Triangles near openings are cut for the haze colour (Decision 13).
+   7. The other edges across which `s` changes are split, with light and `s` at new vertices.
+   8. The haze colour is written at every vertex (Decision 13).
+   9. Each triangle goes to the square it lies in. Squares are half-open, [k x size,
       (k+1) x size) on x and on z; a triangle lying in a border plane (a wall on x = 64 m) goes
       by its middle, to one cell only. While only that side is loaded the wall is there; while
       only the other side is, the `NOT_LOADED` border (architecture § 6.6) guards it. Within a
-      cell, triangles are gathered into one
-      mesh per room and shader. All cells pack their vertices from one origin.
+      cell, triangles are gathered into one mesh per room and shader. All cells pack their
+      vertices from one origin.
 
-   Every cut and split, in steps 2 to 6, splits an edge, once, for every triangle on it, and
+   Every cut and split, in steps 2 to 7, splits an edge, once, for every triangle on it, and
    computes the new vertex from the edge's two ends taken in the order of their ids in the vertex
    table. A border edge is therefore cut at the same point for the cells on both sides, and no
    cut leaves a vertex on another triangle's edge.
+
+   **Two tones from the bake** (ADR-0014's asks (c) and (d), ADR-0002 row 12). The bake's light
+   at a vertex is its sky part plus `s` times its sun part, so it knows both. On open ground
+   (the open air, normal y at least 0.9, `s` = 1) it takes, per channel and in the space the
+   shader multiplies (`to_light()`'s), the ratio of the light without the sun part to the light
+   with it; `shadow_keep` is the largest ratio, rounded up to the next 1/255, so a mover's full
+   shadow is never darker than the baked shadow; the report gives the spread, and a spread over
+   0.02 is a warning. `shade_light` is the median light of open ground with `s` = 0. A place
+   with no such ground takes ADR-0002's render-data default for each and the report says so.
 
    For the picture ADR-0002 fixes:
    - Every surface names the shader that draws it, one of ADR-0002's table of grounded and plain
@@ -286,7 +297,13 @@ Measured, software GL:
    above an opening; rooms, layers used and the too-near pairs that decided them; room overlaps
    above `room_overlap_warn`; grounded triangles in no room; marks moved by snapping; size and time
    per cell; navigation triangles per class; floors missed by the rule-25 check (Decision 15);
-   every note.
+   every note; the place's benchmark route from `assets/data/benchmark/benchmark_scenes.json`,
+   also drawn on the map picture, or a warning that it has none (ADR-0013).
+
+   **Placement checks.** The bake fails a place whose placements of creature kinds number more
+   than `creatures_awake_max` (24, ADR-0013's data), and warns of a placement whose `leash_range`
+   is more than one `cell_size`, since a walk home from farther is made of 3 x 3-cell legs and can
+   stop in a dead end (ADR-0010 Decision 12).
 
 8. **What moves or changes is a part.** The builder has
    `part(id, kind, shades := false, travels := false)` and `end_part()`. Geometry made between
@@ -401,11 +418,14 @@ Measured, software GL:
     ```
 
     with hb = `haze_blend` (4 m) and hs = `haze_blend_side` (4 m to start) from the render data.
-    - **The cuts** (Decision 6, step 4): every triangle of X within reach of an opening (0 ≤ d < hb,
+    - **The cuts** (Decision 6, step 6): every triangle of X within reach of an opening (0 ≤ d < hb,
       x < hs, y < hs) is cut along d = hb, |u| = a, |u| = a + hs, |v| = b, |v| = b + hs, and along
       d = 0 where a mesh crosses the opening's plane. Beside or above the opening (x > 0 or y > 0)
       edges are then split until none is longer than `haze_fade_edge` (0.7 m). Straight behind the
-      opening the fade is linear, so the planes alone make it exact.
+      opening the fade is linear, so the planes alone make it exact. The bake warns of an opening
+      whose two rooms' haze colours differ by more than 166 in 255 in a channel, the difference
+      `HazeFormulas.fade_edge_bound` assumes (ADR-0002 row 13). It could instead shrink that
+      opening's edge by the pair's real difference, once that function takes the difference.
     - **One piece of code.** The formula is `HazeFade.colour_at()` in the game's code root. The
       bake passes the triangle's room; the game's `haze_colour_at()` passes `room_at()` of the
       point it is asked about (a mover's feet), since ADR-0002 gives the colour of the floor
@@ -415,14 +435,29 @@ Measured, software GL:
     architecture (§ 6.6) holds the engine's space to static bodies under Jolt, physics on the main
     thread.
     - **A cell's collision** is its builder triangles that collide (ground, walls, every solid
-      surface; not water, falls, glows or sky), written as **chunks**, each a
+      surface and deep water's top; not shallow water, falls, glows or sky), written as
+      **chunks**, each a
       `ConcavePolygonShape3D` of at most `collision_chunk_max` triangles (2,500 to start; bake
       data in ADR-0007's form), so the loader builds a cell in short slices (ADR-0008 Decision 3;
       threaded-load spike). The bake halves the cell's triangles at the median of their middles,
       along x then z in turn (ties by vertex-table ids), until no group is over the cap; no triangle
       is split. The bake fails a chunk over the cap, or chunks that do not hold the cell's
-      collision triangles exactly, each once. Each chunk is ordered by ground kind (below) and becomes one server static
-      body, the cell's own. A part is never chunked; one over the cap is reported (a longer slice).
+      collision triangles exactly, each once. Each chunk is ordered by ground kind (below) and
+      becomes one server static body, the cell's own, on layer 1, or on layer 3 when its
+      `body_only` is true (ADR-0010 Decision 1; ADR-0008's ask). Each chunk carries `face_light`,
+      12 bytes a face in face order, per corner RGBA8: the light and `s` the bake wrote at that
+      vertex (ADR-0014's ask (a)); empty on `body_only` chunks. A part is never chunked; one over
+      the cap is reported (a longer slice).
+    - **Deep water** (ADR-0010 Decision 7). The script builds water under `ground(&"deep_water")`
+      with its surface; the bake measures depth to the bed below, and where it passes
+      `wade_depth` cuts the surface and the bed along that line in plan (step 5). The deeper
+      part of the surface is collision, kind `deep_water`; the bake adds edge walls on that line
+      from the bed to 2 m above the surface, in their own `body_only` chunks, with no picture.
+      Navigation leaves out `deep_water` faces, the bed under them and the walls.
+    - **The outer bound.** The script closes the place with geometry (cliff, wall, or plain
+      faces); the bake fails a place where walkable ground within 1 m of the outermost squares'
+      edge has no collision rising 2 m above it outward (rays at 1 m and 2 m up), since beyond
+      the bound is `NOT_LOADED` (ADR-0010 Decision 2).
     - **A part's collision** (Decision 8) becomes its own server static body at its rest transform,
       or the transform its saved state gives, recorded against its id in the `MoverRegistry`. A
       ray's result carries `rid` (measured), so the id of what was hit is found from that table.
@@ -437,7 +472,7 @@ Measured, software GL:
       0.3667 unsafe). Not measured: edge removal with back faces on (ADR-0010).
     - **Ground kinds.** The builder has `ground(kind)`, the kind under every collision triangle
       built after it (stone, earth, wood, water and so on: rule 25's last row; the list is
-      ADR-0010's). The bake orders each chunk's and part's collision triangles by kind and writes a
+      `assets/data/world/world_ground_kinds.json`, ADR-0010's). An unknown kind fails the bake. The bake orders each chunk's and part's collision triangles by kind and writes a
       table of face ranges (`ground_kinds`, `ground_face_ends`). A ray's `face_index` then gives the
       kind. Measured: `face_index` is -1 under Jolt unless the project setting
       `physics/jolt_physics_3d/queries/enable_ray_cast_face_index` is on; with it on, 128 of 128
@@ -461,7 +496,8 @@ Measured, software GL:
     the bake writes one navigation mesh from the cell's ground builder triangles.
     - **What the bake is told.** A list of `NavClass` (name, `agent_radius`, `agent_height`,
       `agent_max_climb`, `agent_max_slope`) and one navigation `cell_size` and `cell_height`, all
-      from ADR-0010's data. The engine rounds `agent_max_climb` down and `border_size` up to whole
+      from ADR-0010's data (`assets/data/world/world_nav_classes.json`: four classes, radius and
+      height whole multiples of 0.125). The engine rounds `agent_max_climb` down and `border_size` up to whole
       steps, with a warning (measured, at `cell_size` 0.1, a figure not exact in binary). So
       `cell_size` and `cell_height` must be exact binary fractions (0.125 or 0.25), and the bake
       fails on a figure that is not a whole number of steps within 1e-6 of a step. With 0.125 no
@@ -493,10 +529,11 @@ Measured, software GL:
 
 | Record | Ask |
 |---|---|
-| ADR-0002 | Decision 12: own the opening-distance sharing rule, the open air resolved last by `room_at()`, its distances less `room_box_slack`; Decision 6: "every mesh the bake makes casts no shadow" means cells and baked parts; ask row 10: name ADR-0014 |
-| ADR-0010 | Name the body-size classes, the navigation cell size and height, and which class a creature of a given size paths with; the list of ground kinds; collision layers of cells and parts; confirm that a seam between chunks never stops a sweep; confirm the sweep's normals and edge removal with back faces on; confirm the border rule with two cells joined on one map |
+| ADR-0002 | Decision 12: own the opening-distance sharing rule, the open air resolved last by `room_at()`, its distances less `room_box_slack`; Decision 6: "every mesh the bake makes casts no shadow" means cells and baked parts; ask row 10: name ADR-0014. Its rows 12 and 13 are taken (Decisions 6 and 13) |
+| ADR-0010 | Navigation `cell_size` and `cell_height`; Decision 7: the bed under deep water is also left out of navigation (Decision 14 here); confirm that a seam between chunks never stops a sweep; confirm the sweep's normals and edge removal with back faces on; confirm the border rule with two cells joined on one map |
 | ADR-0008 | Use each cell's probe as the readiness check; say what a cell without collision is; far versions of cells and streaming. Its ask of this record (collision in chunks, `CellChunk`): met, Decision 14 |
-| ADR-0014 | What a figure and a see-through card are lit by; if it needs the bake to write something, it asks this record |
+| ADR-0014 | None. Its asks (a) to (d) are taken: Decisions 6 and 14, `CellChunk.face_light`, `PlaceManifest.shade_light` |
+| ADR-0013 | None. Its ask is taken: Decision 7's placement checks and report |
 | Architecture § 6.6 | Run Boot's behaviour check with `backface_collision` on, the configuration the game uses; add `enable_ray_cast_face_index` to the physics settings Boot checks. § 10.3's ground kinds and room sounds are now in the manifest (Decisions 12 and 14) |
 
 ### What the owner can do in the editor, and what survives a rebake
@@ -617,7 +654,7 @@ What the bake writes and the game reads. Each line is a `Resource` class; every 
 
 | Class | Fields |
 |---|---|
-| `PlaceManifest` | `engine_version: String`, `tool_version: String`, `source_hashes: PackedStringArray` (SHA-256 hex of layout, script, `ids.txt`, in that order), `sun_direction: Vector3` (unit, toward the sun), `shadow_keep: Color`, `haze: HazeFigures`, `haze_colour: Color` (the place's), `rooms: Array[RoomInfo]` (index = room number), `openings: Array[OpeningInfo]`, `cells: Array[PlaceCell]`, `nav_classes: Array[NavClass]`, `parts: Array[PlacePart]`, `id_list: Array[IdEntry]` (every line of `ids.txt`), `ids_present: Array[IdEntry]` (every mark and part id, duplicates kept), `placements: Array[Placement]` (snapped) |
+| `PlaceManifest` | `engine_version: String`, `tool_version: String`, `source_hashes: PackedStringArray` (SHA-256 hex of layout, script, `ids.txt`, in that order), `sun_direction: Vector3` (unit, toward the sun), `shadow_keep: Color`, `shade_light: Color` (both Decision 6), `haze: HazeFigures`, `haze_colour: Color` (the place's), `rooms: Array[RoomInfo]` (index = room number), `openings: Array[OpeningInfo]`, `cells: Array[PlaceCell]`, `nav_classes: Array[NavClass]`, `parts: Array[PlacePart]`, `id_list: Array[IdEntry]` (every line of `ids.txt`), `ids_present: Array[IdEntry]` (every mark and part id, duplicates kept), `placements: Array[Placement]` (snapped) |
 | `IdEntry` | `id: String`, `status: StringName` (`&"live"`, `&"retired"`; `&""` in `ids_present`), `kind: StringName` |
 | `HazeFigures` | `reach: float`, `curve: float`, `most: float`, `tone_span: Vector2`, `near_colour: Color`, `far_colour: Color`: the global shader values of ADR-0002 Decision 9, named after the look test's `env_haze`, renamed only with ADR-0002 |
 | `RoomInfo` | `name: StringName`, `layer: int` (2 to 19), `boxes: Array[AABB]`, `open_air: bool`, `own_haze: bool`, `haze_colour: Color`, `sound: StringName` (`&""` when none) |
@@ -626,7 +663,7 @@ What the bake writes and the game reads. Each line is a `Resource` class; every 
 | `CellProbe` | `from: Vector3`, `direction: Vector3`, `length: float`, `expected_hit: Vector3` |
 | `NavClass` | `name: StringName`, `agent_radius`, `agent_height`, `agent_max_climb`, `agent_max_slope: float` (degrees) |
 | `PlaceCell` | `cell_id: String` (`"<x>_<z>"`), `square: Rect2` (x and z), `bounds: AABB` (the square, with the heights it holds), `scene_path: String`, `chunks: Array[CellChunk]` (empty when no collision), `nav_paths: PackedStringArray` (one per `nav_classes`, same order), `rooms: CellRooms`, `probe: CellProbe` (null when no collision; may hit any chunk) |
-| `CellChunk` | `path: String` (`<cell>/collision_<n>.res`), `triangle_count: int`, `ground_kinds: Array[StringName]`, `ground_face_ends: PackedInt32Array` (one past each kind's last face, within this chunk) |
+| `CellChunk` | `path: String` (`<cell>/collision_<n>.res`), `triangle_count: int`, `ground_kinds: Array[StringName]`, `ground_face_ends: PackedInt32Array` (one past each kind's last face, within this chunk), `face_light: PackedByteArray` (12 bytes a face; empty when `body_only`), `body_only: bool` (layer 3 when true, else layer 1) |
 | `PlacePart` | `enum Style { MOVER, BAKED }`; `id: String`, `kind: StringName`, `style: Style`, `travels: bool`, `rest_transform: Transform3D`, `start_room: int`, `scene_path`, `shape_path: String`, `ground_kinds: Array[StringName]`, `ground_face_ends: PackedInt32Array` |
 | `Placement` | `id: String`, `kind: StringName`, `transform: Transform3D` (snapped; position and facing), `data: Dictionary`, `arrival: bool` (true for kind `&"arrival"`: ADR-0008 finds it by id with no cell loaded) |
 
@@ -895,6 +932,11 @@ the baked cells with the release's files; that needs a store outside the reposit
   within one `cell_size`; a path is found across the border on one map (not measured yet); a class
   figure that is not a whole number of steps fails the bake.
 - The `CUSTOM0` format and the packing flags pass ADR-0002's Criterion 20.
+- **Asks of later records**, headless fixtures: a shelving pool gives `deep_water` faces, layer 3
+  walls on the `wade_depth` line and no navigation over the deep part; an unknown ground kind, an
+  open bound and 25 creature placements each fail the bake; every `face_light` corner equals its
+  picture vertex; `shadow_keep` on a flat sunlit fixture leaves a full shadow within 0.02 of the
+  baked shadow, never darker.
 
 ## Related
 - `prototypes/look-test-room/README.md` (findings 28 and 29); `prototypes/world-query-spike/` and
@@ -1017,6 +1059,10 @@ advisory.
 - N3 surfaces outside their room's boxes: Decision 12, every vertex against boxes grown by
   `room_box_slack`; Rooms criterion; ADR-0002's distances subtract it.
 - N4 Engine Compatibility: `@export_tool_button`, `OS.create_process`, `OS.kill`.
-- N5 border planes: Decision 6, step 8, half-open squares.
+- N5 border planes: Decision 6, step 9, half-open squares.
 - N6 face index cost: Verification Required 11; Migration step 1; Risks.
 - N7 snap under a deck: Decision 3, `snap_lift` and up-facing faces only; snap criterion.
+
+Asks of later records, 2026-12-13: ADR-0014 (a) to (d), ADR-0002 rows 12 and 13 (13 as the
+warning), ADR-0010 (deep water, kinds, classes, bound, leash), ADR-0013 (creatures, route), ADR-0008
+(`body_only`): all taken, none refused (Asks of other records).

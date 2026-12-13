@@ -77,7 +77,7 @@ and what each answer may emit, and a wiring test checks the wires and the types 
 | **Depends On** | ADR-0004, ADR-0005 |
 | **Enables** | Every module that announces or listens, and the records that own a signal's final shape or a listener's side: ADR-0008 (`area_left`), ADR-0009 (Input's signals), ADR-0010 (Movement's signals, the strike's reply path, pushes), ADR-0011 (the kit; bound by Decision 5), ADR-0012 (`sound_requested`) |
 | **Blocks** | The `Deferrer` story; every story whose module emits or connects; App's wiring and `app_wiring_test.gd` |
-| **Ordering Note** | ADR-0004 (Proposed, as amended after its review) fixes WHEN drains happen; this record fixes what may be deferred, the `Deferrer`'s rules and the reading of "the change in hand". ADR-0005 (Proposed) owns Boot stages, injection and `teardown()`. **Precondition for Hits' first story**: ADR-0010 settles one reply path from Hits to the issuer of a strike, for an immediate strike and a shot alike (§ 7.3 rule 9's order rests on it) |
+| **Ordering Note** | ADR-0004 (Proposed, as amended after its review) fixes WHEN drains happen; this record fixes what may be deferred, the `Deferrer`'s rules and the reading of "the change in hand". ADR-0005 (Proposed) owns Boot stages, injection and `teardown()`. **The reply path asked of ADR-0010 is met** by its Decision 11: `StrikeIssuer.answered(answer)`, one call per strike, which only records |
 
 ## Context
 
@@ -147,7 +147,7 @@ its owner keeps them, because emission is synchronous (P1a).
 ### Decision 3: who connects, how and when
 
 - **Only App connects**: `src/app/wiring.gd`, one `wire_<module>` function per listening module,
-  called from Boot stage 11 (`connect_listeners()`, ADR-0005 Decision 10) in the wiring order of
+  called from Boot stage 11 (`Wiring.wire_<module>()`, ADR-0005 Decision 9) in the wiring order of
   Decision 4. No code in `src/` outside `src/app/` calls `.connect(` on a game signal (CI grep, no
   exemption: the kit connects nothing itself, ADR-0011).
 - **Game flow connects nothing either**: App wires `Deferrer.overflowed` to
@@ -161,12 +161,12 @@ its owner keeps them, because emission is synchronous (P1a).
   object's connection, never `CONNECT_ONE_SHOT`. The wiring test checks the catalogue at the end of
   Boot, before frame 1.
 - **Lifetime**: a connection does not keep a listener alive (P1i); App holds every module until
-  quit (ADR-0005 Decision 6), and the wiring test counts connections against the catalogue.
-- **Teardown**: each listening module's `teardown()` (ADR-0005 Decision 11) disconnects every
+  quit (ADR-0005 Decisions 5 and 10), and the wiring test counts connections against the catalogue.
+- **Teardown**: each listening module's `teardown()` (ADR-0005 Decision 10) disconnects every
   connection made to it, `for c in get_incoming_connections(): (c["signal"] as Signal).disconnect(c["callable"])`
   (P6), which are exactly the ones App made for it, and clears its queues and stored callables.
 
-**Assumed of ADR-0005** (read, Decisions 3, 6, 10, 11): a listener receives each owner as its narrow
+**Assumed of ADR-0005** (read, Decisions 3, 5, 9, 10): a listener receives each owner as its narrow
 base before stage 11; App builds and holds every module until quit; owners are refilled in place, so
 a wire made at Boot stays valid; `teardown()` exists on every module with a connection or stored
 callable, called by App in reverse Boot order and by tests in `after_each`; the `Deferrer` is
@@ -254,9 +254,9 @@ expect. A refused command or a refused `defer` is a fault, never silence.
 | Owner | Calls out between its bursts | May be called back between bursts |
 |---|---|---|
 | Hits (`strike`) | `PartyPools.change_health` and `change_mana`, the roster's harm, a push to the body's owner, the reply to the issuer | Nothing on `StrikeSink`: **`strike` while a strike is in progress on the same sink is refused** with one fault (a separate `_striking` flag, set from entry to return, the reply included). A riposte is an answer and is deferred |
-| Hero actions (a release) | `PartyPools.spend_mana`, `StrikeSink.strike`, `ConditionLayer.lay` | Its reply method from Hits |
-| Creature behaviour (a release) | `StrikeSink.strike`, `ConditionLayer.lay` | Its reply method from Hits |
-| Conditions (`lay`, ticks, ends) | `PartyStats.apply` (modifiers), `PartyPools.change_mana`, `StrikeSink.strike` (a harm tick) | `lay` from an issuer's reply during a tick's strike; it must step its bearers over a list taken at the step's start |
+| Hero actions (a release) | `PartyPools.spend_mana`, `StrikeSink.strike`, `ConditionLayer.lay` | Its `StrikeIssuer.answered` adapter, which only records |
+| Creature behaviour (a release) | `StrikeSink.strike`, `ConditionLayer.lay` | Its `StrikeIssuer.answered` adapter, which only records |
+| Conditions (`lay`, ticks, ends) | `PartyStats.apply` (modifiers), `PartyPools.change_mana`, `StrikeSink.strike` (a harm tick) | Its own `answered` adapter during a tick's strike (records); it lays after `strike()` returns and steps its bearers over a list taken at the step's start |
 | Heroes and party, the roster, Movement, Game flow | nothing during a change | nothing (leaves) |
 
 - Emission is synchronous (P1a); a failing handler does not stop it (P2).
@@ -296,7 +296,8 @@ W2  Creature behaviour's step: creature 5's tell ends; it releases
                                                             HUD R, 31 R
         no staggered: a receiver that went down from the blow is not staggered (Hits rule 21)
         Hits burst: strike_resolved(report)            Conditions D _wake.bind(report); 31 R
-        reply to Creature behaviour: nothing to lay on a Down hero (Conditions check 2, cannot bear)
+        StrikeIssuer.answered: Creature behaviour records the hits (ADR-0010 Decision 11)
+      strike() returns; nothing to lay on a Down hero (Conditions check 2, cannot bear)
       creature 9 releases in the same W2: is_down(2) is true, so it is touched for 0 (Hits rule 27)
     [drain after W2]   _down_hand(2), _end_passing(2), _wake(report), in that order
       Hero actions: re-reads slot 2 (Down, as required); hand -> Down; burst act_broken, hand_changed
@@ -394,14 +395,14 @@ document states none, this record proposes one (marked "proposal").
   `health_changed` or `mana_changed`, `band_changed`, `hero_down` or `hero_raised`; nothing when
   nothing changed; `party_down` in its own burst at `f5_end_frame`; `party_ready` when building ends.
 - **Hero actions, a release** (rule 28 with Hits rule 26): (1) `spend_mana` if the act costs mana
-  (H&P's burst); (2) `strike` (Hits' and the receivers' bursts, then the reply, in which Hero actions
-  lays what the hits carry: Conditions' bursts); (3) its own state final, then one burst:
+  (H&P's burst); (2) `strike` (Hits' and the receivers' bursts; the answer recorded); (3) after it
+  returns, the lays the recorded hits carry (Conditions' bursts); (4) its own state final, then one burst:
   `act_released` (now knowing `whiffed`), `hand_changed`, `hero_ready`, `up_changed`. A press that
   begins an act: one burst `act_began`, `hand_changed`, `up_changed`.
 - **Hits, one strike**: for each hit in Hits' order: the receiver's harm call (H&P's or the roster's
   burst), then Hits' burst `staggered(receiver)` if staggered (never for a receiver that went down
   or died of the blow, Hits rule 21); a push to the body's owner. After every hit: Hits' burst
-  `strike_resolved`, or `whiffed` if nothing was touched. Then the reply to the issuer.
+  `strike_resolved`, or `whiffed` if nothing was touched. Then `StrikeIssuer.answered`, which records.
 - **Conditions** (rule 21): a lay calls `PartyStats.apply` first (H&P's burst, or its refusal), then
   makes its state final and bursts: `laid`, `renewed`, `replaced` or `not_laid`, then
   `mark_gained` or `mark_lost`, then `face_changed` (proposal). Nothing while building (rule 25).
@@ -413,11 +414,14 @@ document states none, this record proposes one (marked "proposal").
   the act's (`tell_began`, `aim_locked`, `tell_released` or `tell_broken`), `creature_hand_changed`,
   `open_began` or `open_ended`, `gave_up`. A release is shaped like Hero actions': strike, reply,
   then its burst.
-- **Movement**: one burst per body move, in the order events happen along it (ADR-0010 confirms).
+- **Movement**: one burst per body move, in ADR-0010 Decision 3 step 5's order.
 
-**Directed tells (calls, not signals)**: Hits rule 26's list of hits to the issuer (ADR-0010: one
-path for both an immediate strike and a shot resolved in `w4_shots`, made after `strike_resolved`);
-a push to Movement or Creature behaviour, recorded for `w4_bodies` (ADR-0010); a letter board opened
+**Directed tells (calls, not signals)**: Hits rule 26's list of hits to the issuer,
+`StrikeIssuer.answered(answer)` carried on the `Strike`, once per strike after `strike_resolved` or
+`whiffed`: inside `strike()`, or in `w4_shots` for a shot; it only records (ADR-0010 Decision 11).
+A shot's lays therefore wait for the issuer's next step. `PushSink.push(bearer, direction, speed)`,
+recorded for `w4_bodies` (ADR-0010 Decision 11); Movement's burst order is ADR-0010 Decision 3
+step 5; a letter board opened
 or closed, from the kit to Input in `f2_input` (ADR-0009, ADR-0011).
 
 **Input** (ADR-0009 Decision 3 step 6): `InputSystem.read_input` in `f2_input` emits, in this
@@ -516,7 +520,7 @@ func wire_hero_actions(hands: HeroActions, party: PartyStats, hits: StrikeSink,
 ## Test seam: the arguments the named wire method was called with (Decision 10).
 func wired_with(method: StringName) -> Array
 
-# In every listening module (ADR-0005 Decision 11):
+# In every listening module (ADR-0005 Decision 10):
 ## Disconnects every connection made to this object (all made by Wiring), and clears this
 ## module's queues and stored callables. Safe to call twice.
 func teardown() -> void:
@@ -662,9 +666,9 @@ Unit tests (the project's runner, no tree):
    roster, Movement): a recording listener on every signal; each change in the document gives
    exactly its bursts in Decision 11's order, and none when nothing changed.
 3. Per owner: a handler calling one of the owner's commands during a burst: one fault, no change.
-4. **Between bursts**: inside a strike, the issuer's reply lays a condition (Conditions' `lay`
-   succeeds, `is_announcing()` false on Hits, H&P and Conditions at that point); a `strike` made from
-   that reply is refused with one fault (`_striking`); a hit's `staggered` listener querying the
+4. **Between bursts**: after `strike()` returns, the issuer lays from its recorded answer
+   (Conditions' `lay` succeeds, `is_announcing()` false on Hits, H&P and Conditions); a `strike`
+   called from inside `answered` is refused with one fault (`_striking`); a hit's `staggered` listener querying the
    roster sees that hit's harm and not the next hit's.
 5. Per owner: `is_announcing()` true inside a handler, false before and after the burst; an answer
    checking it when drained sees false (rule 8).
@@ -717,7 +721,7 @@ On a real machine: P2's costs on the reference machine, when ADR-0013 names one.
 ## Related
 
 - `architecture.md` § 6.2, § 6.5, § 6.8, § 7, § 11.2, § 13, § 16, § 19 row 23, § 20, § 21
-- ADR-0003 Decisions 4 to 6; ADR-0004 Decisions 1 to 4, 8, 9, 11; ADR-0005 Decisions 3, 6, 10, 11;
+- ADR-0003 Decisions 4 to 6; ADR-0004 Decisions 1 to 4, 8, 9, 11; ADR-0005 Decisions 3, 5, 9, 10;
   ADR-0007 (the data report notice); ADR-0008 to ADR-0012 for the signals they own
 - The GDD rules cited in the Decisions and the Appendix; ruling R97; `tests/run.sh`
 
@@ -871,3 +875,4 @@ ADR-0012, ADR-0004 `8667468`).
 `area_left` row added from ADR-0008 Decision 8; no edge in the defer graph. HUD dropped from `top_changed` (it reads `KitLayers.base_mode()`, ADR-0011).
 ADR-0014 (`61cae16`): Figures is wiring order 16 and R on `area_left`; `creature_made` and
 `creature_removed` reserved, not rowed, as nothing in play makes or removes a creature yet.
+ADR-0005 citations fixed (Decisions 5, 9, 10); ADR-0010 Decision 11's reply path and push accepted.
