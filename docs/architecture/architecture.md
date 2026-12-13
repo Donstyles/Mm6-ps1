@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| Version | 4 |
+| Version | 5 |
 | Last Updated | 2026-12-13 |
-| Status | Version 2 revised 2026-12-12 after TD-ARCHITECTURE (REJECT, 6 blocking) and LP-FEASIBILITY (CONCERNS, 5 blocking). Version 3 revised 2026-12-12 after the second looks of the same date: TD-ARCHITECTURE CONCERNS (2 blocking for later records) and LP-FEASIBILITY CONCERNS (1 blocking); this revision answered them (§ 21). Version 4, 2026-12-13: amended for the nine closed records (ADR-0001, 0003 to 0009, 0011); where a record owns an interface or a rule, this document cites it and keeps a short summary (§ 21). Not yet amended for ADR-0002, 0010, 0012, 0013, 0014, which are still in review. |
+| Status | Version 2 revised 2026-12-12 after TD-ARCHITECTURE (REJECT, 6 blocking) and LP-FEASIBILITY (CONCERNS, 5 blocking). Version 3 revised 2026-12-12 after the second looks of the same date: TD-ARCHITECTURE CONCERNS (2 blocking for later records) and LP-FEASIBILITY CONCERNS (1 blocking); this revision answered them (§ 21). Version 4, 2026-12-13: amended for the nine closed records (ADR-0001, 0003 to 0009, 0011); where a record owns an interface or a rule, this document cites it and keeps a short summary (§ 21). Version 5, 2026-12-13: amended for ADR-0002 (revised), ADR-0010, ADR-0012, ADR-0013 and ADR-0014, and for what the older records took from them; the Figures module added (§ 21). |
 | Engine | Godot 4.7.2 (pinned 2026-10-17), GDScript |
 | GDDs Covered | All 13 approved GDDs as of commit `3a1929e` (after ruling R91): input-and-bindings, party-movement-and-camera, game-flow, heroes-and-party, hero-actions, hits-damage-and-defence, conditions, creature-behaviour, creature-roster-and-threat-reading, interface-foundation, hud, combat-presentation-and-feedback, sound-playback-and-mix |
-| ADRs Referenced | ADR-0001 to ADR-0014 (§ 15 gives each one's state). Cited as sources here: ADR-0001, 0003 to 0009 and 0011 (all Proposed, reviews closed, awaiting the owner's acceptance) |
+| ADRs Referenced | ADR-0001 to ADR-0014, all written and all Proposed; § 15 gives each one's review state. Every one is cited here as the source of what it owns |
 | Workflow / density | `modes.rigor: full`, so workflow `full` and density `thorough` |
 | Technical Director Sign-Off (TD-ARCHITECTURE) | version 1: REJECT; version 2: CONCERNS (second look, 2026-12-12); version 3: **APPROVE** (third look, 2026-12-12): both blocking findings closed, all advisory findings made, nothing blocks writing ADR-0004 to ADR-0009 or ADR-0011; ADR-0011 is not to be Accepted before its three Wave 0b spikes report. Two advisory edits asked at the third look are made (§ 14.1) |
 | Lead Programmer Feasibility (LP-FEASIBILITY) | version 1: CONCERNS; version 2: CONCERNS (second look, 2026-12-12); version 3: **FEASIBLE** (third look, 2026-12-12), LP-S1 closed, five advisories V1 to V5 made in this pass (and the small V6) |
@@ -40,14 +40,14 @@ the lead programmer probed in 4.7.2 (LP review) are marked "(LP probe)".
 
 | Domain | Risk | What changed that matters here | How this architecture deals with it |
 |---|---|---|---|
-| Rendering | HIGH | 4.6 glow before tonemap; 4.7 HDR output, AreaLight3D, CanvasItem lines lose antialiasing; new projects default stretch `canvas_items`/`expand` | ADR-0002 settles the path (Compatibility, own shaders, no WorldEnvironment effects, no StandardMaterial3D). The interface draws no antialiased lines it relies on. Stretch is set explicitly (§ 6.3), not left to the default |
+| Rendering | HIGH | 4.6 glow before tonemap; 4.7 HDR output, AreaLight3D, CanvasItem lines lose antialiasing; new projects default stretch `canvas_items`/`expand` | ADR-0002 settles the path (Compatibility, own shaders, no WorldEnvironment effects, no StandardMaterial3D). `engine.rendering` stays "Forward+" until ADR-0002's acceptance story sets the method (§ 4.3). The interface draws no antialiased lines it relies on. Stretch is set explicitly (§ 6.3), not left to the default |
 | Physics | HIGH | Jolt default since 4.6; 4.7 `WorldBoundaryShape3D` sign flipped under Jolt; SoftBody changes | No physics body moves by simulation in play. The game's own registry holds the party's and creatures' cylinders (§ 6.6). The engine holds only static bodies: loaded cells, and parts made through the physics server and moved with `body_set_state`. No `WorldBoundaryShape3D`, no soft bodies. `physics/3d/run_on_separate_thread` is set off explicitly |
 | Input | HIGH | 4.5 SDL3 gamepads; 4.6 mouse focus split from keyboard/gamepad focus; 4.7 `DEVICE_ID_MOUSE`/`DEVICE_ID_KEYBOARD` | Our own action layer over raw `InputEvent`s (ADR-0009, Foundation). Device taken from the event's class and the 4.7 constants, never from `device == 0` |
 | UI | HIGH | 4.5 recursive Control disable, FoldableContainer, AccessKit; 4.6 dual focus; 4.7 `Control.offset_transform_*`, `RichTextLabel` image units | Kit pieces take no engine input (§ 6.9); all action comes through Input in F2. One focus is ours. A screen reader follows the engine's focus owner, so while a reader is on the kit mirrors its focus into the engine with hidden focus (ADR-0011 Decision 4; `prototypes/ui-focus-spike/REPORT.md`) |
-| Audio | MEDIUM (HIGH for how a lean sounds, which no one has heard yet) | 4.7 `AudioStreamPlayer3D.area_mask` defaults to 0; `AudioEffectSpectrumAnalyzer.tap_back_pos` removed | Placement arithmetic (distance, lean, wall) is ours. `AudioStreamPlayer` has no pan (MEASURED); the sound-voice spike's pick, a pool of voice buses each with a panner, is the working assumption for ADR-0012 (§ 4.3, § 18). Every sound figure is a headless measurement; nothing has been heard by ear |
-| Navigation | MEDIUM | 4.5 dedicated 2D nav server (3D unchanged in the reference) | `NavigationServer3D` path queries only; one map per body-size class (§ 6.7) |
+| Audio | MEDIUM (HIGH for how a lean sounds, which no one has heard yet) | 4.7 `AudioStreamPlayer3D.area_mask` defaults to 0; `AudioEffectSpectrumAnalyzer.tap_back_pos` removed | Placement arithmetic (distance, lean, wall) is ours. `AudioStreamPlayer` has no pan (MEASURED); ADR-0012 Decision 1 confirms the spike's pick, a pool of voice buses each with a panner (§ 4.3). Every sound figure is a headless measurement; nothing has been heard by ear |
+| Navigation | MEDIUM | 4.5 dedicated 2D nav server (3D unchanged in the reference) | `NavigationServer3D` path queries only; one map per size class, each path limited to the 3 x 3 cells round the creature (ADR-0010 Decision 12, § 6.7) |
 | Scripting | HIGH | 4.5 variadic args, `@abstract`; 4.7 typed-return overrides need an explicit return; packed-array element writes no longer call the setter | `@abstract` for every faked dependency (works in 4.7.2, LP probe). No public name shadows `Object`, `RefCounted`, `Node` or `Resource` (§ 13.1; a redefined `get` is a parse error, LP probe). Every overriding typed function returns explicitly |
-| Animation | MEDIUM | none listed for 4.5 to 4.7 that we use | `AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL`, `AnimationPlayer.advance` exist in 4.7.2 (LP probe) and hold animation to our clocks (§ 6.9); no `Tween` is used (ADR-0011) |
+| Animation | MEDIUM | none listed for 4.5 to 4.7 that we use | `AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL`, `AnimationPlayer.advance` exist in 4.7.2 (LP probe) and hold animation to our clocks (ADR-0014 Decision 3, § 6.9); no `Tween` is used (ADR-0004, ADR-0011) |
 | Tooling | MEDIUM | `--check-only -s` fails on autoload identifiers; fresh clone needs `--import` | No autoloads (§ 6.1), so the parse check stays usable. CI imports first; `tests/run.sh` should import on its own (a story, § 21) |
 
 Low-risk domains used: `JSON`, `FileAccess`, `DirAccess`, `Callable`/signals, `RefCounted`,
@@ -95,7 +95,7 @@ LOOP dominates: most of what the GDDs ask of code is order and timing, which is 
 loop is the spine (§ 6) and its ADR is written first.
 
 Coverage by record (a TR naming two records counts under each): ADR-0001 4, ADR-0002 10,
-ADR-0003 7; planned ADR-0004 40, ADR-0005 5, ADR-0006 8, ADR-0007 12, ADR-0008 6, ADR-0009 20,
+ADR-0003 7, ADR-0004 40, ADR-0005 5, ADR-0006 8, ADR-0007 12, ADR-0008 6, ADR-0009 20,
 ADR-0010 26, ADR-0011 26, ADR-0012 18, ADR-0013 12, ADR-0014 2. "arch" (settled by this
 document): 68 rows alone, 2 more shared with a record.
 
@@ -134,7 +134,7 @@ composition root, builds everything and so depends on everything; nothing depend
 | POLISH        41 Onboarding . 42 Accessibility . 43 Localisation .       |
 |               44 Store platform                                          |
 +--------------------------------------------------------------------------+
-| PRESENTATION  29 kit pieces . 30 HUD . 31 Combat presentation .          |
+| PRESENTATION  29 kit pieces . 30 HUD . Figures . 31 Combat presentation .|
 | (listens;     32 Hero menus . 33 Map . 34 Conversation screens .         |
 |  never        35 Title/system menus . 40 Journal . 37 Music              |
 |  decides)                                                                |
@@ -157,7 +157,7 @@ composition root, builds everything and so depends on everything; nothing depend
 +--------------------------------------------------------------------------+
 | PLATFORM      frame loop . deferrer . clocks . data catalogue . text .   |
 | (no system #) chance . log . world query . mover registry . nav query .  |
-|               save file I/O                                              |
+|               path queue . frame timer . save file I/O                   |
 +--------------------------------------------------------------------------+
 | GODOT 4.7.2   SceneTree . Compatibility renderer . Jolt (static queries) |
 |               NavigationServer3D . AudioServer . JSON . FileAccess       |
@@ -165,6 +165,8 @@ composition root, builds everything and so depends on everything; nothing depend
   src/app/ (composition root) sits beside the stack: exempt, builds all of it.
   29 is split: its rules are Foundation; its kit pieces are drawn in Presentation.
   Only the kit's Presentation half calls Sound (for the kit's cues, rule 41).
+  Figures has no system number: ADR-0014 Decision 1 makes it a module of its own.
+  The renderer is Compatibility once ADR-0002 is accepted (§ 1).
 ```
 
 ### 3.2 All 47 systems
@@ -266,14 +268,15 @@ module that changes play state in answer to an announcement holds the `Deferrer`
 | `src/app/` (Node, exempt) | The composition root; Boot stages and the `Services` record (ADR-0005 Decision 9); the wiring (ADR-0006 Decision 3); the Boot behaviour check (§ 6.6); the `AppExit` adapter and the closing step `close_if_asked` (ADR-0004 Decision 8, ADR-0005 Decision 10); the start-up failure screen (ADR-0007 Decision 8) | Nothing to game code | Every service | `Node`, `NOTIFICATION_WM_CLOSE_REQUEST` with `auto_accept_quit` off (LOW, ADR-0004 P6) |
 | `core/frame` (Node) | The phase list, the drain points | `FrameLoop`, the only `_process` in game code (ADR-0004 Key Interfaces) | `Deferrer`, `ClockSource`, steps registered by App | `_process(delta)` (LOW) |
 | `core/frame` | The deferred-call queue | `Deferrer` (ADR-0006 Decision 8, Key Interfaces) | `Log` | none |
+| `core/frame` | Step, phase and frame times while on | `FrameTimer`, FrameLoop's optional collaborator, the only reader of machine time (ADR-0013 Decision 7) | none | `Time.get_ticks_usec`, `Engine.get_physics_frames` (LOW) |
 | `core/clock` | Nothing (values are Game flow's) | `ClockView`, `ClockWriter` (Game flow only) (ADR-0004 Key Interfaces) | none | none |
 | `core/data` | The loaded data, read-only after Boot | `DataCatalog.records(table_id)`, `knobs(file_id)`, `Schema`, `ValidationReport` (ADR-0007 Key Interfaces) | a `DataSource` | `JSON.new().parse`, `get_error_line`, `get_error_message` (LOW) |
 | `core/text` | Loaded text tables | `Text.line`, `count_line`, `number`, `load_language(lang, report)`, `language_changed` (ADR-0007 Decision 9) | a `DataSource` (text is not under `assets/data/`), `Log` | none (LOW) |
 | `core/chance` | Stream states | `ChanceSource`; `ChanceStreams.play_stream`, `presentation_stream`, `reseed` (ADR-0005 Decision 7) | none | `RandomNumberGenerator` with explicit seed and state (LOW) |
 | `core/log` | Log lines and a sink | `Log` instance: `info`, `warn`, `fault` (ADR-0005 Decision 8) | an injected `LogSink` | `print`, `push_error` (LOW) |
-| `core/world_query` | Nothing (asks the engine and the registry) | `WorldQuery` (§ 13.3) | the `WorldViewport` (its world found once in the tree, § 6.6), `MoverRegistry` (to tell a part's RID), cell states | `PhysicsDirectSpaceState3D` rays and shape casts (HIGH; measured safe from `_process` with Jolt on the main thread, § 6.6) |
-| `core/world_query` | Bodies' cylinders (party, creatures, shots); each part's id, body RID and transform | `MoverRegistry` | written by owners of movers (14, 12, 2, 9) in their steps | none for bodies (our cylinder arithmetic); parts' bodies are moved with `PhysicsServer3D.body_set_state` by their owner (MEASURED timing, § 6.6) |
-| `core/nav_query` | none | `NavQuery.path(size_class, from, to, out)` | baked nav per size | `NavigationServer3D.query_path` (MEDIUM) |
+| `core/world_query` | Nothing (asks the engine and the registry) | `WorldQuery` (`ray`, `sweep`, `overlap`, `ground_at`, `cell_state`), `CylinderWalker` (ADR-0010 Decisions 2 to 5, Key Interfaces) | the `WorldViewport`'s world (§ 6.6), `MoverRegistry` (to tell a part's RID), cell states, `GroundKinds` | `PhysicsDirectSpaceState3D` rays and shape casts (HIGH; measured safe from `_process` with Jolt on the main thread, § 6.6) |
+| `core/world_query` | Bodies' cylinders (party, creatures) and each body's last ground hit; each part's id, body RID and transforms | `MoverRegistry` and its narrow views `PartRegistrar`, `BlockReporter`, `BodyGroundView`, and the one `PartMover` (ADR-0010 Decisions 6 and 8; § 13.3) | written by the owners of bodies in `w4_bodies` (2, 12), parts by their owner (14) | none for bodies (our cylinder arithmetic); parts' bodies moved with `PhysicsServer3D.body_set_state` through `PartMover` (MEASURED timing, § 6.6) |
+| `core/nav_query` | The path queue's requests and held answers | `NavQuery.path`, `class_for`; `PathQueue` (ADR-0010 Decisions 12 and 13) | World structure's `NavMaps` (`region_of`), `CellStates` | `NavigationServer3D.query_path` with `included_regions` (MEDIUM; ADR-0010 P10, P11) |
 
 ### 4.2 Foundation
 
@@ -290,51 +293,48 @@ module that changes play state in answer to an announcement holds the `Deferrer`
 | Module | Owns | Exposes | Consumes | Engine APIs (risk) |
 |---|---|---|---|---|
 | 7 Heroes and party (`src/party/`) | Hero records, stat catalogue, modifiers, pools, Standing/Down, building step | `PartyStats` and `PartyPools` interfaces; rule-19 announcements; `end_frame` step | `Deferrer`, `DataCatalog`, `Log` | none |
-| 2 Party movement (`src/gameplay/movement/`) | Party body position, facing, fall, push, safe ground, view | `move_bodies` step, `push(...)`, `place_at(arrival)`, rule-22 queries, `landed` | Input `move`/`look`, `walk_speed`, `WorldQuery`, `MoverRegistry` (writes the party's cylinder) | via `WorldQuery` only |
-| 3 World structure (`src/world/`, `PlaceRoot` is its Node) | The held place, `CellStates`, the RID ledger, parts' bodies and their registry entries, the record `game/world` | `PlaceTasks` (`leave_place_task`, `load_place_task`), arrival points, the read views `GroundKinds` and `RoomSounds`; announces `place_change_began`, `area_left`, `cell_loaded`, `cell_unloaded`, `place_loaded` (ADR-0008 Key Interfaces) | ADR-0001 baked files through `PlaceFiles`, `WorldState`, `CollectStep` | `ResourceLoader` threaded load, `PhysicsServer3D` and `NavigationServer3D` RIDs freed by hand (MEASURED, ADR-0008 Decision 6) |
-| 4 Period rendering (`src/render/`, Node) | Shaders, sun, light pool, light masks, global shader values | `present` step | Positions of bodies, lights from 31, view from 2, clocks | ADR-0002's list (HIGH) |
-| 36 Sound (`src/audio/`, Node) | Definitions, voices, holds, room sound, the mix | `SoundRequests` (`play`, `stop`); `present` step; `levels()` for tests | `ClockView`, `top_changed` (App wires it; Sound is not handed `ModeRequests`, ADR-0005 Decision 9 stage 11), listener from 2, `WorldQuery` for walls, `ChanceSource` | `AudioStreamPlayer`, `AudioServer` buses, `AudioEffectPanner`, `AudioEffectReverb`, `AudioEffectHardLimiter` (all MEASURED in 4.7.2 by the sound-voice spike; § 4.3 below) |
+| 2 Party movement (`src/gameplay/movement/`) | Party body position, facing, fall, push, safe ground, view | `move_bodies` step, `PushSink.push`, `place_at(arrival)`, rule-22 queries, `landed` | Input `move`/`look`, `walk_speed`, `WorldQuery` and `CylinderWalker`, `MoverRegistry` (writes the party's cylinder), `BlockReporter` | via `WorldQuery` only |
+| 3 World structure (`src/world/`, `PlaceRoot` is its Node) | The held place, `CellStates`, `NavMaps`, the RID ledger, parts' bodies (entered through `PartRegistrar`), the record `game/world` | `PlaceTasks` (`leave_place_task`, `load_place_task`), arrival points, the read views `GroundKinds` and `RoomSounds`; announces `place_change_began`, `area_left`, `cell_loaded`, `cell_unloaded`, `place_loaded` (ADR-0008 Key Interfaces) | ADR-0001 baked files through `PlaceFiles`, `WorldState`, `CollectStep` | `ResourceLoader` threaded load, `PhysicsServer3D` and `NavigationServer3D` RIDs freed by hand (MEASURED, ADR-0008 Decision 6) |
+| 4 Period rendering (`src/render/`, `RenderBridge` Node) | Shaders, sun, light pool, light masks, global shader values; `MoverFeet` (the `mover_feet` image); the `WarmUpTask` | `present` step; `MoverFeet.write`, called once a frame by Figures; `warm_up_task()` (ADR-0002 Key Interfaces) | Lights from 31, view from 2, clocks, the manifest | ADR-0002's list (HIGH) |
+| 36 Sound (`src/audio/`, Node, the AudioRoot) | Definitions, voices, holds, room sound, the mix, the budget | `SoundRequests` (`play`, `stop`, `place`, `sound_requested`); `present` step; `levels(out)` for tests (ADR-0012 Key Interfaces) | `ClockView`; `top_changed`, focus and `area_left`, recorded (App wires them, ADR-0012 Decision 15); `ListenerView`; `WorldQuery` for walls; `ChanceSource`; a `VoiceOutput` | Only through `EngineVoiceOutput` and `VoiceBusPool`: `AudioStreamPlayer`, `AudioServer` buses, `AudioEffectPanner`, `AudioEffectReverb`, `AudioEffectHardLimiter` (MEASURED, ADR-0012) |
 | 27 Save and load | Slots, the pending save, the collect order | `CollectStep.collect()`; save and load requests | `WorldState`, `SaveFile`, `ModeRequests`, `PlaceTasks`, every saving module's `SaveWriter` in order (ADR-0005 Decision 6) | ADR-0003 |
 
-**The sound layer's voices** (the sound-voice spike's pick; the working assumption until
-ADR-0012 decides; `prototypes/sound-voice-spike/REPORT.md`):
-- A **pool of voice buses**, `max_voices` + `interface_voices` of them (32 + 6 at the Sound
-  GDD's starting values; `max_voices` 16 to 64, `interface_voices` 2 to 8), read from data at
-  Boot; a changed knob takes effect at the next start (TD-R5). Each has one `AudioEffectPanner`
-  and one `AudioStreamPlayer`.
-- **Loudness** goes on the player's `volume_db`, which the engine smooths over one mix block
-  (MEASURED). The **lean** goes on the panner, set from formula 4 or the slot pan (MEASURED: the
-  panner's law is linear, L = (1 - pan) x, R = (1 + pan) x).
-- Each voice bus **sends** to one of two shared buses, Room (one `AudioEffectReverb`, dry 1) or
-  Dry, chosen per voice by its group and switched with `set_bus_send` (MEASURED to apply at once).
-  The send is after the voice's own loudness, so the room is fed at the sound's heard level
-  (Sound rule 14). Interface voices go to Dry while the level is Stopped.
-- **Master** carries `AudioEffectHardLimiter` at `output_ceiling` (MEASURED: four in-phase 0.5
-  voices peaked at -1.00 dB).
-- **The pool is made once by the composition root at Boot and never added to or removed from
-  while the game is in play.** Bus indices shift when any bus is removed (MEASURED); Sound refers
-  to buses by name. Every bus name carries a prefix the composition root gives (`AudioServer` is
-  global to the process, and a duplicate name is silently renamed, LP probe); tests pass their
-  own prefix. `teardown()` removes exactly its own buses by name, looked up fresh each time
-  (LP-S10).
-- **A voice's end is reckoned by Sound** from its stream length and pitch on its own clock. A
-  voice past its reckoned end is free for the budget (Sound rule 18's steal), whatever `playing`
-  or a late `finished` says (TD-R6).
-- **Fallback**: `AudioStreamPlayer2D` placed by the game's own figures, whose lean the engine
-  smooths, if a listening test finds the panner's stepped lean audible (§ 19).
-- Cost: 32 voices about 2.5% of one core in the mixer and under 0.1 ms of GDScript a frame for
-  `play()` and all updates (MEASURED on the cloud container's CPU, relative only).
-- Nothing in the sound layer has been heard by ear: every figure above is a headless or
-  movie-mode measurement.
+**Sound** (ADR-0012 owns the detail; in short):
+- **Who may ask, and when** (ADR-0004 Decision 2, ADR-0012 Decision 5): `SoundRequests.play`,
+  `stop` and `place` are called only from `Kit.step_interface` in `f2_input` and from presentation
+  steps in `f6_present` before Sound's step; never from a signal handler or a play system. A
+  request made after Sound's step, or in F7, starts at the next frame's Sound step.
+- **Voices and buses** (ADR-0012 Decisions 1 to 4, 8): Sound decides and touches no engine audio
+  API; it pushes each voice's state to a `VoiceOutput` (`EngineVoiceOutput`, or
+  `RecordingVoiceOutput` in tests). `VoiceBusPool` makes every bus in code at stage 10 under App's
+  prefix: a panner and a player a voice, sends to Room or Dry, no group buses. The pool never
+  changes in play; a voice's end is reckoned on our clock.
+- **Departures from this document that ADR-0012 asks for, made here**: the limiter and the mono
+  switch sit on Sound's own `<prefix>out` bus and Master keeps no effects; the pool adds fade-spare
+  and music voices to `max_voices` + `interface_voices` (ADR-0012 Decision 2).
+- **Walls**: one `WorldQuery.ray` with `MASK_WORLD` from the listener to each Placed sound at its
+  start and at most `wall_rays_max` rechecks a frame (ADR-0012 Decision 10, ADR-0010 Decision 10).
+- **Captions**: Sound emits `sound_requested` as one burst in its own step; a caption or HUD cue
+  recorded in frame N is drawn in N+1, since the kit and HUD present before Sound (Decision 5).
+- **Order**: Sound is the last presentation step before RenderBridge (§ 6.5).
+- Nothing has been heard by ear: every figure is a headless or movie-mode measurement (§ 19 rows
+  20, 24, 25).
+
+**Rendering** (ADR-0002 owns the detail): `WorldDisplay` holds `WorldViewport`; `MoverFeet` holds
+the `mover_feet` image that Figures writes; the `WarmUpTask` ends every loading list. The foot
+patch and the skirt are for figures only. The instance-uniform slots under `instance_uniform_max`
+are shared out by ADR-0013 Decision 5. World textures have mipmaps. The renderer is Compatibility,
+set by ADR-0002's acceptance story; until then `project.godot` and `project.yaml`'s
+`engine.rendering` are unchanged.
 
 ### 4.4 Feature (designed)
 
 | Module | Owns | Exposes | Consumes | Engine APIs |
 |---|---|---|---|---|
 | 8 Hero actions | Four hands, remembered press, who is up | `act_hands` step; rule-28 announcements; rule-30 state | Input actions, `PartyStats`, `StrikeSink`, Conditions marks, Movement feet, `Deferrer` | none |
-| 9 Hits | Shots in flight, the account of a blow (last 32) | `StrikeSink.strike(blow) -> void`; `step_shots`, `charge_landings` steps; rule-26 announcements | `PartyPools`, roster harm, `ConditionLayer`, `WorldQuery`, `MoverRegistry` (bodies), `ChanceSource` `hits`, `Deferrer` | via `WorldQuery` |
+| 9 Hits | Shots in flight, the account of a blow (last 32) | `StrikeSink.strike(blow) -> void`; `step_shots`, `charge_landings` steps; rule-26 announcements; each strike's reply through its `StrikeIssuer.answered` (ADR-0010 Decision 11) | `PartyPools`, roster harm, `ConditionLayer`, `WorldQuery`, `MoverRegistry` (`bodies_along`), `ChanceSource` `hits`, `Deferrer` | via `WorldQuery` |
 | 10 Conditions | Conditions per bearer, marks | `ConditionLayer.lay(request, out)`; `step_conditions` step; `cure`; `list`; rule-21 announcements | `PartyStats` (modifiers), `StrikeSink` (ticks), `Deferrer` | none |
-| 12 Creature behaviour | Minds, hands, notice meters, turn book, paths | `step_creatures` step (timing, then thinks), `move_creatures` (part of `move_bodies`); rule-39 announcements | Roster, `PartyStats` bearers, `StrikeSink`, Conditions marks, `WorldQuery`, `NavQuery`, `MoverRegistry`, `Deferrer` | via queries |
+| 12 Creature behaviour | Minds, hands, notice meters, turn book, the think ring, paths held | `step_creatures` step (timing, then thinks), the push by parts and the walk in `w4_bodies`; `PushSink.push`; rule-39 announcements; the state view Figures reads (ADR-0014) | Roster, `PartyStats` bearers, `StrikeSink`, Conditions marks, `WorldQuery`, `CylinderWalker`, `PathQueue`, `MoverRegistry`, `BlockReporter`, `Deferrer` | via queries |
 | 13 Roster | Creatures, kinds, hurt states, standing | `make(kind_id, placement)`, `harm(...)`, `read(creature)`, roster order; rule-23 announcements | `PartyStats` creature bearers, `DataCatalog`, `Deferrer` | none |
 
 ### 4.5 Presentation (designed)
@@ -342,9 +342,10 @@ ADR-0012 decides; `prototypes/sound-voice-spike/REPORT.md`):
 | Module | Owns | Exposes | Consumes | Engine APIs |
 |---|---|---|---|---|
 | 30 HUD (`Hud extends KitPiece`, under the kit's OverWorld) | Drawn pieces only (no figure of its own, rule 2) | `present` step; `describe(out)` for tests (rule 40) | Announcements of 7, 8, 9, 10, 13 (recorded, never answered); the owners' read-only views; `KitLayers`; `Text`; `SoundRequests`. No `Kit`, no `ModeRequests` (ADR-0011 Decision 7) | kit pieces |
-| 31 Combat presentation (Node; its marks are kit pieces under `Marks`) | Effect pieces (at most 96), fx lights' strengths (at most `fx_lights_max`), slowed-moment requests | `present` step | Announcements of 7, 8, 9, 10, 12, 13; `SoundRequests`; `ModeRequests.slow`; `VibrationRequests.vibrate`; render bridge | `MultiMeshInstance3D` or pooled `MeshInstance3D` (LOW), `OmniLight3D` via the bridge |
+| Figures (`src/presentation/figures/`, Node3D; no system number) | Every creature's and townsperson's figure: its nodes, pose, shown light, shadow copy, foot patch and skirt (ADR-0014 Decision 1) | `present` step; `figures_task` (a `LoadingTask`); `FigureLightView` (shown light and footfalls) | `FigureStateSource` and `GroundLightSource` (App's adapters; the second over ADR-0010's `BodyGroundView`), `MoverFeet`, `ClockView`; `area_left` only, recorded, wired by App. Figures casts no ray of its own: the source's rare ray, for a figure with no ground hit kept, goes through `WorldQuery.ground_at` | Manual `AnimationPlayer` and `Skeleton3D` modifier mode, `set_instance_shader_parameter` (HIGH: post-cutoff, ADR-0014 P4, P6) |
+| 31 Combat presentation (Node; its marks are kit pieces under `Marks`) | Effect pieces (at most 96), fx lights' strengths (at most `fx_lights_max`), slowed-moment requests | `present` step | Announcements of 7, 8, 9, 10, 12, 13; `FigureLightView` (cards' light, footfalls); `SoundRequests`; `ModeRequests.slow`; `VibrationRequests.vibrate`; render bridge | Pooled `MeshInstance3D` (LOW), `OmniLight3D` via the bridge |
 
-The HUD and Combat presentation **read and never write**: they hold play owners only through
+The HUD, Figures and Combat presentation **read and never write**: they hold play owners only through
 read-only query interfaces, record announcements into their own state when emitted, and draw
 in F6.
 
@@ -368,12 +369,15 @@ Stage 3  Text.load_language(lang, report)
 Stage 4  Settings            Stage 5  Game flow (GameFlow._init)      Stage 6  InputReader
 Stage 7  WorldState, SaveFile; App registers `chance`; World structure's catalog, cell states
          and nav maps (ADR-0008)
-Stage 8  Heroes and party    Stage 9  the play modules; fields registered; bind_*
-Stage 10 the world layer (WorldDisplay) and WorldViewport in the tree first, then the world services; Save and
-         load and World structure (CollectStep, bind_places); RenderBridge; the voice pool
-         and Sound; the kit, then the HUD; Combat presentation
-Stage 11 Wiring (ADR-0006 Decision 3)
-Stage 12 FrameLoop.setup, every step in ADR-0004 Decision 2's order, close_if_asked last
+Stage 8  Heroes and party
+Stage 9  WorldDisplay and WorldViewport in the tree; the MoverRegistry (App takes its
+         PartMover), WorldQuery, NavQuery; then the play modules; fields registered; bind_*
+Stage 10 Save and load and World structure (CollectStep, bind_places); RenderBridge; the
+         voice pool, its output and Sound; the kit, then the HUD; Figures (App's
+         FigureStateSource and GroundLightSource adapters); Combat presentation
+Stage 11 Wiring (ADR-0006 Decision 3); wire_figures connects only area_left
+Stage 12 FrameLoop.setup (an ADR-0013 FrameTimer, or null), every step in ADR-0004
+         Decision 2's order, close_if_asked last
 Stage 13 GameFlow.start(&"boot", launch_tasks, &"exploring"): start-up is done
 ```
 
@@ -383,8 +387,8 @@ runs. That is Game flow rule 18's offer one step earlier, not rule 17 (ADR-0007 
 
 **Frame 1** (ADR-0004 Decision 5): F0 applies Boot's pending entry and, since start-up is done,
 leaves Boot for Title, or in the combat room for Loading with the launch tasks (new-game task:
-clear, master seed, reseed; then the party, the place, the creatures, `place_at`; ADR-0008
-Decision 4). F1 gives world and stage steps of 0; **the interface clock runs on frame 1**. Nothing
+clear, master seed, reseed; then the party, the place, the creatures, `place_at`, `figures_task`,
+`WarmUpTask`; ADR-0008 Decision 4). F1 gives world and stage steps of 0; **the interface clock runs on frame 1**. Nothing
 draws from a play stream before the new-game task reseeds it (ADR-0005 Decision 7).
 
 ### 5.2 Frame update path
@@ -398,12 +402,13 @@ FrameLoop._process(delta)
   F1  ClockSource.advance(delta) -> ClockView
   F2  InputSystem.read_input (stamps, Input's signals) -> Kit.step_interface    [drain]
   F3  WORLD: W1 Hero actions -> StrikeSink.strike -> PartyPools / Roster / ConditionLayer [drain]
-             W2 Creatures (timing, then thinks) -> StrikeSink.strike                   [drain]
+             W2 PathQueue.serve; Creatures (timing, then thinks) -> StrikeSink.strike [drain]
              W3 Conditions (ticks -> StrikeSink.strike)                                [drain]
-             W4 bodies move [drain] -> shots step and resolve [drain] -> landings [drain]
+             W4 parts, party, pushed creatures, parts settle, creatures walk [drain]
+                -> shots step and resolve [drain] -> landings [drain]
   F4  stage work                                                              [drain]
   F5  Heroes and party end_frame -> "party down"? -> Game flow requests Defeat [drain]
-  F6  PRESENT: Kit, HUD, Combat presentation, Music, Sound, RenderBridge (no drain)
+  F6  PRESENT: Kit, HUD, Figures, Combat presentation, Music, Sound, RenderBridge (no drain)
   F7  between frames: Save and load (a due save is collected and written); close_if_asked
 Godot draws the frame
 ```
@@ -490,24 +495,29 @@ Rules:
 
 ### 6.3 The scene tree, from title to a place to a fight
 
-**Sources: ADR-0011 Decision 1** (the layers) and **ADR-0008 Decision 1** (the place).
+**Sources: ADR-0011 Decision 1** (the layers), **ADR-0008 Decision 1** (the place), ADR-0002 Key
+Interfaces (`WorldDisplay`, `WorldViewport`) and ADR-0014 Decision 1 (Figures).
 
 ```
 App (Node, app.gd)                    composition root; the only node of app.tscn
  +- FrameLoop (Node)                  the only _process in game code
  +- InputReader (Node)                the only _input; buffers every event (ADR-0009)
  +- WorldDisplay (CanvasLayer 0)      the world SubViewport, sized by code, drawn by a
- |   |                                TextureRect with a linear filter (ADR-0002 Decision 8)
+ |   |                                TextureRect with a linear filter (ADR-0002); stage 9
  |   +- WorldViewport (SubViewport)
  |       +- PlaceRoot (WorldStructure, Node3D)
  |           +- Place (Node3D)        one at a time; none at Title or before the first load
  |           |   +- Sun, Cells (cell scenes, meshes only), Parts (one picture per part)
- |           +- Figures, PartyView, Effects   made at Boot by their owners; live across places
+ |           +- Figures (Node3D)   one Figure a creature or townsperson, each with its shadow
+ |           |                    copy and manual player; Figures draws, 12 and 13 own the
+ |           |                    creature, 31 reads the light (ADR-0014); built at stage 10
+ |           +- PartyView, Effects   made at Boot by their owners; live across places
  +- InterfaceLayer (CanvasLayer 10, scale 1, window pixels)
  |   +- Kit (KitPiece): OverWorld (Marks, Hud), Screens, Notices
  |   +- Pointer (KitPointer, Node2D)
  +- FailureLayer (CanvasLayer 100)    App's start-up failure screen (ADR-0007 Decision 8)
- +- AudioRoot (Node)                  the voice pool (§ 4.3; ADR-0012)
+ +- Sound (Node, the AudioRoot)       one AudioStreamPlayer a voice bus, added by
+                                      EngineVoiceOutput (ADR-0012 Decisions 2, 4)
 ```
 
 Nothing stretches: no stretching container, no engine content scale; the kit scales its own units
@@ -574,14 +584,17 @@ F3  WORLD PHASE: runs every frame; with world_step 0 nothing advances (8/26, 6/1
        then the queued presses in Input's delivery order (8/29). Play presses delivered
        while the level in force is not Running are dropped, not carried forward (6/14)
        -> StrikeSink.strike resolves at once, in issue order (9/27)              [drain]
-  W2 Creatures, in roster order: tells ending this frame release even if broken or killed
-       earlier in the frame (12/3, 12/30-31); recoveries; then thinks due this frame (12/2-3)
+  W2 PathQueue.serve first: up to paths_per_frame_max paths from the queue's head (ADR-0010
+       Decision 13); then Creatures, in roster order: tells ending this frame release
+       even if broken or killed earlier in the frame (12/3, 12/30-31); recoveries;
+       then thinks due this frame (12/2-3)
        -> StrikeSink.strike                                                      [drain]
   W3 Conditions: heroes in slot order, then creatures in roster order; each bearer's
        conditions in the order laid; laid this frame does not count down (10/24)
        -> ticks give StrikeSink.strike (10/12)                                   [drain]
-  W4 Movement: bodies move (party, pushes, lunges, creature walking, falls) (2/24, 12/36-37)
-       and write their cylinders to the MoverRegistry                            [drain]
+  W4 Bodies, in ADR-0010 Decision 6's order: the parts' owner moves its parts; Movement
+       (2/24); creatures pushed by parts; the owner settles blocked parts; creatures walk
+       (12/36-37). Each writes its cylinders to the MoverRegistry                [drain]
        -> Hits step_shots: shots step and resolve (9/8, 9/27)                    [drain]
        -> Hits charge_landings: fall and return harm (9/23, 2/11)                [drain]
 F4  STAGE PHASE (stage_step): Defeat Watching count (6/11b), staged performers (39) [drain]
@@ -591,11 +604,13 @@ F5  Heroes and party end_frame: count who is Standing; "party down" once (7/10)
          F0 of N+1                                                               [drain]
 F6  PRESENT (no state changes in play systems; defer() here is an error):
       Kit.present, then HUD present (30/3: after every announcement of the frame)
+      Figures present (ADR-0014): poses, instance uniforms, then MoverFeet.write
+        (ADR-0002) once
       Combat presentation present (31/3); may call ModeRequests.slow (31/48), effective
         N+1, and VibrationRequests.vibrate
       Music (37, when written); Sound present, the last presentation step, so a sound asked
         for in F6 starts this frame
-      RenderBridge present (camera, mover_feet, light strengths and masks, global times)
+      RenderBridge present (camera, light strengths and masks, global times)
 F7  BETWEEN FRAMES: a module only records (and writes to disk): Save and load when a save is
       due (§ 5.3); App.close_if_asked last (ADR-0004 Decisions 1, 2 and 8)
 Godot then renders the frame.
@@ -630,53 +645,60 @@ behaviour's owner decides, and only that step's inner order would move.
 
 ### 6.6 Bodies, movers and the world
 
-**Decision: no engine physics body moves by simulation in play.** The engine's space holds only
-static bodies: the collision of loaded cells and of parts (lifts, gates, doors). The game's own
-`MoverRegistry` (`src/core/world_query/`) holds the bodies that are not in the engine's space and
-the parts' ids and transforms (D2, TD B5, TD-S2):
+**Source: ADR-0010** (collision, bodies and navigation; its Key Interfaces govern every
+signature). **Decision: no engine physics body moves by simulation in play.** In short:
 
-| Entry | Shape | Where its collision lives | Written by | Read by |
-|---|---|---|---|---|
-| The party | cylinder, flat at both ends (Hits rule 2's table; Movement rule 1, by ruling R96) | `MoverRegistry` only, tested by the game's own cylinder arithmetic | Movement, in W4 | Hits, Creature behaviour (sight to the party, nearness) |
-| Each creature | cylinder (Creature behaviour rule 1) | `MoverRegistry` only | Creature behaviour, in W4 | Hits, other creatures (room, barring) |
-| Shots in flight | point or small sphere swept per step | `MoverRegistry` only | Hits, in W4 | Hits |
-| Cell collision | ADR-0001's baked chunks, each at most `collision_chunk_max` triangles with its own ground-kind face table (ADR-0008 Decision 3) | **the engine**: one server static body per chunk, in the RID ledger (ADR-0008 Decision 6) | World structure, in Loading | `WorldQuery` |
-| Parts that move (lifts, gates, doors) | the part's own baked collision, at full shape (ADR-0001 Decisions 8 and 14) | **the engine**: a static body of its own, made through the physics server, moved only with `body_set_state` in its owner's step; never kinematic, never a node. The registry keeps the part's id, its body's RID and its transform | 14 Shortcuts and mechanisms (provisional), in its step | `WorldQuery` (every call), Movement (riding, from `GroundHit.part_id`) |
+- **Three collision layers, three masks** (Decision 1): layer 1 cell chunks (deep water's surface
+  included), layer 2 parts, layer 3 body-only walls. `MASK_WORLD` (1 | 2) for every ray: sight,
+  sound's walls, shots, aim, the read; `MASK_BODY` (1 | 2 | 3) for every body move (`MASK_WORLD` on a part); `MASK_PARTS`
+  (2) for a creature's path walk. A part is told by its body's RID, never by layer.
+- **`WorldQuery` is the one way to ask the world** (Decision 2): `ray`, `sweep`, `overlap`,
+  `ground_at`, `cell_state`, with the start rule for a ray that begins on a surface. A cell that
+  is not `QUERYABLE` answers `NOT_LOADED`, a wall to bodies and a hit to rays; in play it is a
+  fault path only, since a whole place loads behind Loading.
+- **The party is moved by `CylinderWalker` in pieces** (Decisions 3 to 5): parts first, then the
+  flat move cut into pieces of at most `ground_probe_step`, each an up cast, a lifted sweep with
+  at most 3 slides and a ground ray on the middle line with the gap rule; in the air, an exact
+  fall. The same walker moves every pushed, lunging or falling creature.
+- **Deep water is closed by a body-only wall** (Decision 7): `deep_water` faces on layer 1 and
+  edge walls on layer 3 where the depth passes `wade_depth`, both left out of navigation. Bodies
+  stop at the edge; rays pass the walls. Ground kinds are `GroundKind` rows read through
+  `GroundKinds` from the face index.
+- **Parts push and are blocked** (Decision 6): a part is a server static body on layer 2, moved
+  only by its owner through the one `PartMover` (`body_set_state` in the same call). In
+  `w4_bodies` the owner moves its parts, Movement carries and is pushed, creatures are pushed,
+  every block is told through `BlockReporter`, and the owner puts a blocked part back. No frame
+  ends with a body inside a part or a wall.
+- **Bodies live in the registry with their own arithmetic** (Decision 8): the party and every
+  creature are cylinders in `MoverRegistry` (a 4 m grid), written only by their owners in
+  `w4_bodies`; `clip_move`, `bodies_along` and `bodies_near` test them. No body is in the
+  engine, so bodies never block rays (Hits rule 11). Each body's last ground hit is kept and read
+  through `BodyGroundView` (Figures, ADR-0014).
+- **Creatures** (Decision 9): a path walk probes ground per piece with `MASK_PARTS` for a closed
+  door; pushes and lunges use the walker; `probe_rays_max` caps a creature's ground rays a frame.
+- **Shots, aim and sight** (Decision 10): a shot steps once a frame in `w4_shots`, one `ray` with
+  `MASK_WORLD` plus one `bodies_along`, after `w4_bodies`, so it sees parts where they settled.
+  Sight, aim, the read and sound's walls are each one `MASK_WORLD` ray.
+- **The strike's reply path** (Decision 11; ADR-0006 Decision 11): every issuer hands Hits a
+  `StrikeIssuer`; Hits calls `StrikeIssuer.answered` once per strike, and that adapter only
+  records. A shot's answer comes in `w4_shots`, and what it lays waits for the issuer's next step.
+  A push is `PushSink.push`, applied at the owner's next `w4_bodies` step.
 
-`WorldQuery` answers every call (`ray`, `sweep`, `ground_at`) against **static cells plus
-parts**, through the same engine queries; it tells a cell's hit from a part's by the collider's
-RID, looked up in the registry. Bodies (cylinders) are tested by Hits and Creature behaviour
-against the registry directly, because Hits rule 11 says bodies never block sight. So a closed
-door blocks sight rays, sound wall rays, shots and the party's sweep; a lift is ground the party
-can ride (`ground_at` returns the part's id).
+**Engine settings are part of the architecture** (ADR-0010 Decision 15). `project.godot` names Jolt
+explicitly (`physics/3d/physics_engine = "Jolt Physics"`; unset, it reads `DEFAULT`, LP probe),
+keeps physics on the main thread (`physics/3d/run_on_separate_thread` off), turns on
+`physics/jolt_physics_3d/queries/use_enhanced_internal_edge_removal` and
+`enable_ray_cast_face_index`, and turns both navigation async iterations off. Every cell and part
+shape has `backface_collision` on (ADR-0001 Decision 14). A settings check cannot see which engine
+really runs, so **in every build Boot stage 1 runs a behaviour check** in a scratch space never
+activated, on the spike's Q7 geometry (LP-V4): a server static floor and a 0.3 m step added shape
+first and rayed in the same call (a hit); the cylinder 1 cm up cast along +x into the step, its
+contact read with `get_rest_info` at margin 0.02 (normal (-1, 0, 0); without edge removal it
+reads the floor's); a ray at the floor carries a `face_index` of 0 or more; the floor freed and
+rayed again (a miss). Every RID of the check is freed before stage 9. On any difference Boot stops
+before frame 1 on ADR-0007 Decision 8's failure screen, naming the check.
 
-**Engine settings are part of the architecture.** `project.godot` names Jolt explicitly
-(`physics/3d/physics_engine = "Jolt Physics"`; unset, it reads `DEFAULT`, LP probe), not left to
-the default, keeps physics on the main thread (`physics/3d/run_on_separate_thread` off), and turns
-on `physics/jolt_physics_3d/queries/use_enhanced_internal_edge_removal` and
-`physics/jolt_physics_3d/queries/enable_ray_cast_face_index` (ground kinds come from the face
-index, ADR-0001 Decision 14). Every cell and part shape is written with `backface_collision` on
-(ADR-0001 Decision 14). The measured behaviour
-below holds only on the main thread; edge-removal normals hold only under Jolt (the spike's
-GodotPhysics3D run gave the same timing for shape-first adds, server static moves and every
-removal). Because a settings check cannot see which engine is really running (a custom template or
-`override.cfg` can differ, and `PhysicsServer3D.get_class()` does not name the engine), **in every
-build Boot runs a behaviour check** in a scratch space that is never activated (shown to answer
-queries by the spike, Q9), with the geometry of the spike's Q7 (LP-V4) and the shapes the game uses
-(`backface_collision` on, ADR-0001): it adds a server static
-floor and a 0.3 m step block standing on it, shape first, and rays the floor in the same call
-(expects a hit); places the party cylinder 1 cm above the floor, casts it along +x into the
-step's side, and reads the contact with `get_rest_info` at the safe transform with margin 0.02,
-expecting the normal (-1, 0, 0) (without edge removal that read gave the floor's normal, (0, 1,
-0), so the check fails when edge removal is missing); then frees the floor and rays again
-expecting a miss. Every body, shape and the scratch space itself are freed with `free_rid`
-before stage 10, so no RID outlives the check. On any difference Boot stops before frame 1, as a
-refused required file does (ADR-0007 Decision 8's failure screen), naming the check. The read of
-the settings stays as a debug message.
-
-Measured by the world-query spike (Godot 4.7.2, Jolt, main thread, queries from `_process`;
-`prototypes/world-query-spike/REPORT.md`; ADR-0008's probes P1 and P2 add the rows on
-freeing):
+Measured (world-query spike, Jolt, main thread, queries from `_process`; ADR-0008 P1, P2):
 
 | Change made in `_process` | Seen by a ray or shape query |
 |---|---|
@@ -688,77 +710,40 @@ freeing):
 | Body removed by `queue_free()` | from the next callback |
 | Node freed while its server body lives | the server body stays in the space (ADR-0008 P2): server RIDs are freed by hand |
 
-A body was never seen at both places, nor at neither. Queries from `_process` on the main thread
-never failed (300 of 300); on a separate physics thread they fail or race. The one-tick lag that
-ADR-0001 recorded belongs to GodotPhysics3D or a separate physics thread, not to this setup.
+A body was never seen at both places, nor at neither; on a separate physics thread queries fail
+or race.
 
 **When a space exists.** `SubViewport.world_3d` is `null` for a viewport with no world of its own;
-`find_world_3d()` returns the world once the viewport is in the tree (LP probe). So Boot stage 10
-adds the world layer and its `WorldViewport` to the tree first, then builds `PhysicsWorldQuery`,
-which takes the viewport and reads `find_world_3d()` on its first query (LP-S6).
+`find_world_3d()` returns the world once the viewport is in the tree (LP probe). So Boot stage 9
+adds `WorldDisplay` and its `WorldViewport` to the tree first, then builds the registry and
+`PhysicsWorldQuery`, which takes the viewport (ADR-0005 Decision 9, LP-S6).
 
-**What follows for cells and parts** (ADR-0008 Decisions 4 to 6 own the detail):
-- **Adding a cell.** Each chunk's body is built in a scratch space (the Jolt build), moved to the
-  world space, checked with `body_get_space`, then the cell's probe ray, with every part's body
-  excluded, must hit one of this cell's bodies within 0.01 m of the point the bake recorded. Only
-  then is the cell `QUERYABLE`. A miss fails the load with `sys.loading.cell_probe_failed`
-  (Loading's failure path, Game flow rule 18); acceptable only for a broken build. The probe is a
-  guard against an engine change, not a wait.
-- **A cell that is not `QUERYABLE` is closed.** `ray`, `sweep` and `ground_at` walk the cell grid
-  along the segment, cut it at the first cell that is not `QUERYABLE`, and return kind
-  `NOT_LOADED` at the border if nothing nearer hit. `NOT_LOADED` is a wall, never a fall.
-- **Removing a place.** Only inside a Loading or at teardown, in one call: every cell `NOT_LOADED`,
-  every body `free_rid` then its shape dropped, every region `free_rid`, parts out of the registry,
-  `Place` freed with `free()`, never `queue_free()` (ADR-0008 Decision 6; after `free_rid` a ray
-  in the same call already misses, so no layer change comes first).
-- **Parts.** Made by the loader through the physics server as static bodies of their own and moved
-  only with `body_set_state` in their owner's step (timing MEASURED: same call, never at two
-  places). ADR-0010 confirms riding and a part that pushes the party.
-- `Movement.place_at` runs after `LoadPlaceTask` is `DONE`, so every cell is `QUERYABLE` and
-  navigation-ready by order (ADR-0008 Decision 5).
-- **Party sweeps.** An engine shape cast gives a safe fraction only; a slide also needs the
-  contact normal, a second query (`get_rest_info` at the safe transform, margin about 0.02).
-  `get_rest_info` gives **one contact only** (one wall in an inner corner; the floor when it is
-  within the margin), so the slide iterates: it re-sweeps along the slid motion a fixed small
-  number of times (3 proposed) (TD-R8, LP-S14). `cast_motion` does not report a start inside a
-  wall; `intersect_shape` checks that once per move, not per slide step. Both faces of baked
-  shapes collide (`backface_collision`, ADR-0001 Decision 14). The party's body
-  is the cylinder (Movement rule 1 and Hits rule 2, by ruling R96). Input to ADR-0010, MEASURED
-  on generated geometry: the cylinder (r 0.4, h 1.8) gave correct fractions at floor, wall, step,
-  step edges, inner corner and a 100 m motion, and no false stop in 3,000 slide steps across cell
-  seams; the capsule snagged at zero clearance; normals are right only with query edge removal on;
-  keep a 1 mm skin above the floor. How the engine sweeps the cylinder, the skin, edge removal and
-  the slide's iteration count stay ADR-0010's.
-- **Ground.** `ground_at` is one downward ray of length `max_drop` plus, for a step, one step-up
-  ray: not a ray every `probe_step` (LP-S14). Creature behaviour rule 37's `ground_probe_step` is
-  the spacing of probe points along a creature's move, each one such query; the count is in § 17
-  and § 19.
-- **Tests** query right after adding a body (§ 11); a place in a test comes from ADR-0008
-  Decision 12's harness with `MemoryPlaceFiles`.
+**Cells and places** (ADR-0008 Decisions 4 to 6 own the detail): each chunk's body is built in a
+scratch space, moved to the world space, and the cell's probe ray, parts excluded, must hit one of
+this cell's bodies within 0.01 m of the baked point before the cell is `QUERYABLE`; a miss fails
+the load (`sys.loading.cell_probe_failed`). A place is removed only inside a Loading or at
+teardown, in one call: cells `NOT_LOADED`, bodies and regions `free_rid`, parts out of the
+registry, `Place` freed with `free()`. `Movement.place_at` runs after `LoadPlaceTask` is `DONE`.
+Tests query right after adding a body (§ 11).
 
-Fallbacks, kept in case an engine upgrade breaks the measured behaviour (the Boot behaviour check
-and the cell probe would catch it):
-1. **Our own queries over the baked collision triangles** of loaded cells and parts, with a grid
-   per cell. Keeps Movement rule 24; costs GDScript time, including a cylinder sweep against
-   triangles that no measurement has sized.
-2. Run FrameLoop from `_physics_process` with `physics_ticks_per_second` matched to the display
-   rate. Breaks Movement rule 24's "no separate fixed step" and needs the owner's word.
+Fallbacks, against an engine upgrade breaking the measured behaviour (the Boot check and the cell
+probe would catch it): (1) our own queries over the baked triangles of loaded cells and parts;
+(2) FrameLoop from `_physics_process` at the display rate, which breaks Movement rule 24 and needs
+the owner's word.
 
 ### 6.7 Navigation
 
-One navigation mesh per **body-size class** per cell, baked by ADR-0001's tool (Decision 15), one
-active `NavigationServer3D` map per size class made at Boot with async iterations off (ADR-0008
-Decision 5). Creatures ask `NavQuery.path(size_class, from, to, out)` at most once per think
-(Creature behaviour rule 23). Ground under a creature comes from `WorldQuery.ground_at`, not the
-nav mesh. Doors that close are not in the nav mesh: a path step that meets a closed part is a
-blocked step (Creature behaviour rule 25). The classes, the cell size and the border rule per
-class are ADR-0010's.
-
-**Navigation readiness** (ADR-0008 Decision 5, measured by the threaded-load spike): a cell's
-navigation for a class is ready when the class map's `map_get_iteration_id` has moved past the id
-recorded when its region was added, the next physics tick. `LoadPlaceTask` ends only when every
-class map has synced, so in play every held cell is ready. `ServerNavQuery` rejects a path that
-ends in or crosses a cell `CellStates` does not mark ready for its class (an ask of ADR-0010).
+**Source: ADR-0010 Decisions 12 and 13.** One map per size class (the classes are
+`world_nav_classes.json`), every cell's region on it (ADR-0008 Decision 5; ready before Exploring).
+Each path is searched only in the 3 x 3 cells round the creature's cell (`included_regions`,
+through `NavMaps.region_of`). A goal outside them is not refused: the path to the window's point
+nearest it is answered `NEAREST`, and a far goal is walked in legs, the window moving with the
+creature. `NavQuery.path` gives four answers: `REACHED`, `NEAREST`, `NONE`, and `NOT_READY` (a wait)
+when a square the path touches is not navigation-ready. A path that makes no progress counts as no
+path, and the GDD's own rules cover it. Requests go to a first-in first-out `PathQueue`, served
+`paths_per_frame_max` a frame first in `w2_creatures`; a queued request is a wait. Ground under a
+creature comes from `WorldQuery.ground_at`, not the map; a closed door is a blocked step
+(Creature behaviour rule 25).
 
 ### 6.8 Injected objects are refilled in place, never replaced
 
@@ -795,7 +780,8 @@ Positions are never written every frame.
 ### 6.9 Engine processing next to one `_process`
 
 Nothing reaches a play system from outside the phase order. **Sources: ADR-0004 Decisions 7 and 8**
-(the full table), ADR-0011 Decisions 3, 8 and 9 (the kit), ADR-0009 Decision 2 (input). In short:
+(the full table), ADR-0011 Decisions 3, 8 and 9 (the kit), ADR-0009 Decision 2 (input), ADR-0012
+(sound), ADR-0013 Decision 7 (the frame timer), ADR-0014 Decision 3 (figures). In short:
 
 | Engine source | Rule |
 |---|---|
@@ -804,20 +790,24 @@ Nothing reaches a play system from outside the phase order. **Sources: ADR-0004 
 | The guarded `LineEdit` (Text entry) | The one engine field, owned by the kit (ADR-0011 Decision 9). While Text entry is live, InputReader leaves unhandled every key not bound to `confirm` or `back` and not a navigation key (ADR-0009 Decision 2's list), so the field gets IME, caret and paste; its text is read on `confirm` |
 | The field's caret timer, tooltips | Allowed: the engine's own GUI timers, interface only, never a rule's timing |
 | `NOTIFICATION_ACCESSIBILITY_UPDATE` | A piece only sends its own state to the screen reader (ADR-0011 Decision 8) |
-| `AudioStreamPlayer.finished` | Never connected. Sound reckons a voice's end from the stream's length and the voice's pitch (§ 4.3) |
-| `AnimationPlayer`, `AnimationTree`, `Skeleton3D` modifiers | Manual callback mode; `advance(step)` from the owning step (ADR-0014) |
-| `Tween` | Not used: the kit makes no `Tween` (ADR-0011), so no helper exists |
+| The audio engine (ADR-0012) | Players mix on the engine's audio thread; the engine ramps `volume_linear` over one mix block and steps the panner once a block (Decision 1). Sound is `PROCESS_MODE_ALWAYS`. `finished` and every `AudioStreamPlayer` signal are never connected: Sound reckons a voice's end on our clock (Decision 8). Sound writes to players only in its F6 step |
+| `AnimationPlayer`, `Skeleton3D` modifiers (ADR-0014) | One player a figure, `callback_mode_process` manual, the skeleton's modifier mode manual; nothing advances or seeks a player but `Figures.present`, from the clocks. No `AnimationTree`. The engine skins on the graphics card; the `mover_feet` image is uploaded once a frame by `MoverFeet.write` |
+| `Tween` | Not used: ADR-0004 (0f0e88a) removed the kit's helper and the kit makes none (ADR-0011) |
 | `Timer`, `SceneTreeTimer`, animated sprites and textures, particles, `RichTextLabel` effects | Not used; a frame or motion is chosen by a step from a clock |
 | `call_deferred`, `set_deferred`, `CONNECT_DEFERRED` | Not in `src/` outside `src/core/frame/` and `src/app/`: they run after F7, outside the phases |
 | `NOTIFICATION_WM_CLOSE_REQUEST` | `auto_accept_quit` off; App's `AppExit` adapter records it; Game flow reads it first in F0 |
 | Window focus (`NOTIFICATION_WM_WINDOW_FOCUS_OUT` / `_IN`) | InputReader records it in its buffer; F2 delivers it: held actions released and cancelled, the loss announced; Game flow's answer asks for Pause at F2's drain (ADR-0004 Decision 8) |
 | `ResourceLoader` threaded loads | Polled by a `LoadingTask` slice in F0, never awaited (ADR-0008 Decision 7) |
 | Shader `TIME` | Not used. Shaders read global uniforms set by the render bridge, each wrapped per use |
+| Machine time | Only `FrameTimer` (`frame_timer.gd`) calls `Time.get_ticks_usec`; FrameLoop takes it as `setup`'s optional trailing `timer: FrameTimer = null` (ADR-0004), off by default. Its `last_frame_*` and `mark_usec` readers are called only under `src/benchmark/` and in `src/debug/frame_overlay.gd`, left out of release exports (ADR-0013 Decision 7) |
 
 A CI grep enforces the bans: `func _process` and `func _physics_process` outside
 `src/core/frame/`; `_input` outside `src/input/input_reader.gd`; `Time.get_ticks`,
 `OS.get_ticks`, `create_timer`, `Timer.new`, `create_tween`, particles, `call_deferred`,
-`set_deferred` and `CONNECT_` in `src/` (save the two folders named above); `\bTIME\b` in
+`set_deferred` and `CONNECT_` in `src/` (save the two folders named above, and `Time.get_ticks`
+in `frame_timer.gd` alone, ADR-0013's exception); the frame timer's readers outside
+`src/benchmark/` and the overlay; ADR-0012's (`AudioServer`, `AudioStreamPlayer` or an
+`AudioEffect` named outside `EngineVoiceOutput` and `VoiceBusPool`; a player's signal connected); `\bTIME\b` in
 `*.gdshader`, `*.gdshaderinc`, `*.tres` and `*.tscn`, and VisualShader time inputs;
 `.drain(` and `.enter_phase(` outside `src/core/frame/`; `grab_focus` outside `Focus`, `KitField`
 and App's failure screen.
@@ -969,12 +959,15 @@ outcome (Decision 2); a test writes the documented schema from it.
 | A system's tuning knobs | `assets/data/<slug>/<slug>_knobs.json` |
 | Definitions (acts, kinds of condition, creature kinds, modes, actions, stats, ...) | `assets/data/<slug>/<slug>_<table>.json`; a second owner adds rows with its own file (Decision 2) |
 | The deferrer's cap | `deferred_calls_max` (1000) in the core knobs file |
-| Rendering knobs | `assets/data/render/render_knobs.json` (an ask of ADR-0002) |
+| Rendering knobs | `assets/data/render/render_knobs.json`, a required knobs file; its keys are ADR-0002's Key Interfaces, its schema ADR-0007's |
+| Collision, navigation, ground kinds | `world_collision_knobs.json`, `world_nav_classes.json`, `world_ground_kinds.json` under `assets/data/world/` (ADR-0010 Decisions 7, 12, 14) |
+| Figures | `figures_kinds.json`, `figures_knobs.json` (ADR-0014 Decision 10) |
 | Player options (28) | `user://settings.json`, checked by the same checker (Decision 11) |
 | Places | ADR-0001's files (manifests are `Resource`s, not this loader's) |
 | Saves | ADR-0003 |
 
-Gameplay values are never written in code. A knob's registry entry names its file and key.
+A file id begins with its module's slug and `_` (ADR-0007 Decision 2). Gameplay values are never
+written in code. A knob's registry entry names its file and key.
 
 ### 8.2 Loading and validation at start
 
@@ -1051,14 +1044,18 @@ user; only `src/core/chance/` uses `RandomNumberGenerator` (ban check).
   travellers, then in one slice collect, `area_left`, free everything by hand) and `LoadPlaceTask`
   (re-run by "try again": threaded requests, then bounded main-thread steps a slice, done when
   every class map has synced). The task lists for new game, load, crossing, the combat room's
-  launch and "Try again" are ADR-0008 Decision 4's; launch and "Try again" begin with the new-game
-  task (clear, master seed, reseed), so Hits never draws unseeded.
+  launch and "Try again" are ADR-0008 Decision 4's, each ending "creatures; `place_at`;
+  `figures_task`; `WarmUpTask`" so the warm-up sees every figure; launch and "Try again" begin
+  with the new-game task (clear, master seed, reseed), so Hits never draws unseeded.
 - `area_left` is emitted in F0 in the leave task's slice 2; its answers announce nothing
   (ADR-0008 Decision 8's table).
 - Cell collision is cut into chunks by the bake (`PlaceCell.chunks`, `CellChunk` with its own
-  ground-kind face table; ADR-0001 Decision 14, ADR-0008 Decision 3). Parts' collision goes to the
-  engine as static bodies of their own; the `MoverRegistry` keeps each part's id, RID and
-  transform (§ 6.6).
+  ground-kind face table; ADR-0001 Decision 14, ADR-0008 Decision 3). The bake computes light
+  first and writes each chunk's `face_light` and the manifest's `shade_light` and derived
+  `shadow_keep` (ADR-0001, ADR-0014's asks). Deep water is a `deep_water` surface plus `body_only`
+  wall chunks on layer 3 (ADR-0001, ADR-0010 Decision 7). The bake refuses a place with more
+  creature placements than `creatures_awake_max` (ADR-0013 Decision 8). Parts go to the engine as
+  static bodies of their own, entered through `PartRegistrar` (§ 6.6).
 - Read views handed out by World structure: `GroundKinds` (`ground_kind(body, face_index)`, for
   `WorldQuery`) and `RoomSounds` (`room_sound_at(point)`, for Sound through App's `ListenerView`).
 - World structure is torn down from App's closing step, never from a place task (ADR-0008
@@ -1083,7 +1080,8 @@ ADR-0001 ("What this record assumes of systems 3, 26 and 27") and ADR-0008 (its 
 same name) now hold these assumptions; this document adds none. In short: places are a fixed set
 baked offline and loaded whole; ground kinds come from the face table and room sounds from the
 rooms, both in the manifest; World structure owns `game/world` and holds `WorldState` all the
-time; Save and load owns slots, the collect order and its modes. If those systems' documents say
+time; Save and load owns slots, the collect order and its modes; the bake writes light first, then
+the chunks with their face light, and deep water's walls (§ 10.1). If those systems' documents say
 otherwise, the records change first and this document follows.
 
 ---
@@ -1120,7 +1118,7 @@ role as an adapter). The fakes live in `tests/support/fakes/`. Among them: `Manu
 `ScriptedLoadingTask`, `RecordingModeRequests`, `MemoryDataSource`, `FixedChance`,
 `RecordingLogSink`, `RecordingSaveWriter`, `RecordingCollectStep`, `RecordingPlaceTasks`,
 `MemoryPlaceFiles`, `FakeWorldQuery`, `FakeNavQuery`, `FakeParty`, `RecordingStrikeSink`,
-`RecordingConditionLayer`, `RecordingSoundRequests`, `FixedWindowSize`, `FakeReaderState`,
+`RecordingConditionLayer`, `RecordingSoundRequests`, `RecordingVoiceOutput`, `FixedWindowSize`, `FakeReaderState`,
 `RecordingHeroPicks`, and `ScriptedInputActions` for Input's readers (ADR-0009 Key Interfaces).
 Everything not faked (Roster, `Deferrer`, `DataCatalog`, `WorldState`, `MoverRegistry`) is built for
 real with injected data.
@@ -1156,15 +1154,15 @@ src/
   app/              app.tscn, app.gd, boot_stages.gd, services.gd, wiring.gd,
                     data_report_notice.gd                     (composition root, exempt)
   core/             generic only: knows no gameplay type (engine-code rule)
-    frame/          frame_loop.gd, deferrer.gd, clock_source.gd
+    frame/          frame_loop.gd, deferrer.gd, clock_source.gd, frame_timer.gd (ADR-0013)
     clock/          clock_view.gd, clock_writer.gd
     data/           data_source.gd, res_data_source.gd, data_catalog.gd, schema.gd, ...
     text/           text.gd
     chance/         chance_source.gd, seeded_chance.gd, chance_streams.gd, stable_hash.gd
     log/            log.gd, log_sink.gd, null_log.gd
-    world_query/    world_query.gd (@abstract), physics_world_query.gd, mover_registry.gd,
-                    ray_hit.gd, sweep_hit.gd, ground_hit.gd
-    nav_query/      nav_query.gd (@abstract), server_nav_query.gd
+    world_query/    world_query.gd (@abstract), physics_world_query.gd, cylinder_walker.gd,
+                    mover_registry.gd, part_mover.gd, the records         (ADR-0010)
+    nav_query/      nav_query.gd (@abstract), server_nav_query.gd, path_queue.gd
   input/            input_reader.gd (Node), input_system.gd, input_actions.gd, bindings.gd,
                     input_code.gd, vibration_requests.gd, ...          (ADR-0009)
   flow/             game_flow.gd, mode_requests.gd, mode_choices.gd, mode_asker.gd,
@@ -1178,8 +1176,9 @@ src/
   world/            world_structure.gd (PlaceRoot), world_place_tasks.gd, place_files.gd,
                     place_catalog.gd, cell_states.gd, nav_maps.gd, cell_job.gd,
                     loaded_place.gd, ...  atmosphere/                   (ADR-0008)
-  render/           render_bridge.gd (Node), light_pool.gd, shaders/ (ADR-0002's files)
-  audio/            sound.gd (Node), sound_requests.gd (@abstract), sound_def.gd, mix.gd, music/
+  render/           render_bridge.gd (Node), light_pool.gd, mover_feet.gd, shaders/ (ADR-0002)
+  audio/            sound.gd (Node), sound_requests.gd (@abstract), voice_output.gd,
+                    voice_bus_pool.gd, engine_voice_output.gd, ...  music/  (ADR-0012)
   persistence/      world_state/ (ADR-0003), save/ (SaveFile, slots, save_and_load.gd)
   ui/
     kit/            kit_piece.gd, ui_units.gd, ui_formulas.gd, focus.gd, screens.gd,
@@ -1187,7 +1186,10 @@ src/
     hud/
     screens/        title/ hero/ map/ conversation/ journal/
   presentation/
+    figures/        figures.gd (Node3D), figure.gd, figure_animator.gd, ...  (ADR-0014)
     combat/
+  benchmark/        the benchmark's report, facts and calibration       (ADR-0013)
+  debug/            frame_overlay.gd (left out of release exports)
   platform/         (44, later)
 assets/
   data/<slug>/<slug>_<name>.json
@@ -1255,38 +1257,22 @@ the signature does not.
 | `SaveWriter`, `CollectStep`, `PlaceTasks` | The collect and the place tasks' seam | ADR-0005 Key Interfaces; ADR-0008 for `PlaceTasks`' adapter |
 | `PlaceFiles`, `PlaceCatalog`, `CellStates`, `NavMaps`, `GroundKinds`, `RoomSounds` | World structure's parts and read views | ADR-0008 Key Interfaces |
 
-Still owned here until **ADR-0010** (collision, bodies and navigation) is written; it will own them:
+| `WorldQuery`, `PhysicsWorldQuery`, `RayHit`, `SweepHit`, `GroundHit`, `CollisionKnobs` | The one way to ask the world; built at stage 9 (ADR-0005 Decisions 3, 4 and 9) and handed to Movement, Creature behaviour, Hits, Hero actions, Sound and App's `GroundLightSource` | ADR-0010, Key Interfaces |
+| `CylinderWalker` | One body's move for one world step; used by Movement and Creature behaviour | ADR-0010, Key Interfaces |
+| `MoverRegistry` | Bodies' cylinders, parts' motion, last ground hits; built at stage 9, held as its concrete class | ADR-0010, Key Interfaces |
+| `NavQuery`, `ServerNavQuery`, `PathQueue` | Paths in the 3 x 3 window and the queue; built at stage 9; Creature behaviour holds them | ADR-0010, Key Interfaces |
 
-```gdscript
-# core/world_query/world_query.gd
-@abstract class_name WorldQuery extends RefCounted
-enum HitKind { STATIC, PART, NOT_LOADED }
-enum CellState { NOT_LOADED, LOADING, QUERYABLE }      # held per cell in ADR-0008's CellStates
-## Cells and parts in the engine's space; closest wins; a part is told by its body's RID.
-## A query that reaches a cell that is not QUERYABLE stops at its border with NOT_LOADED.
-@abstract func ray(from: Vector3, to: Vector3, mask: int, out: RayHit) -> bool
-## The party's cylinder: cast, then rest info (one contact; the slide re-sweeps).
-@abstract func sweep(from: Vector3, motion: Vector3, radius: float, height: float, out: SweepHit) -> bool
-## One down ray of length max_drop, plus a step-up ray when step_up > 0. NOT_LOADED is a wall.
-@abstract func ground_at(at: Vector3, step_up: float, max_drop: float, out: GroundHit) -> bool
-@abstract func cell_state(at: Vector3) -> CellState
+Full interface: ADR-0010, Key Interfaces. Its narrow views, each made once and handed by App at
+Boot (ADR-0005 Decisions 3 and 4):
 
-# core/world_query/mover_registry.gd
-class_name MoverRegistry extends RefCounted
-func set_body(id: BearerId, centre: Vector3, radius: float, height: float) -> void
-func remove_body(id: BearerId) -> void
-func add_part(part_id: StringName, body: RID, xform: Transform3D) -> void  # World structure
-func remove_part(part_id: StringName) -> void
-## The part's owner only, in its step: records xform and calls body_set_state on the body.
-func move_part(part_id: StringName, xform: Transform3D) -> void
-func part_of(body: RID) -> StringName          # &"" when the RID is not a part's
-func bodies_in(centre: Vector3, reach: float, out: Array[BearerId]) -> void
-
-# core/nav_query/nav_query.gd
-@abstract class_name NavQuery extends RefCounted
-## Rejects a path that ends in or crosses a cell not navigation-ready for its class (ADR-0008).
-@abstract func path(size_class: int, from: Vector3, to: Vector3, out: PackedVector3Array) -> bool
-```
+| View | Who holds it |
+|---|---|
+| `PartRegistrar` | World structure's loader and `free_all` only |
+| `BlockReporter` | Movement and the creature push only |
+| `BodyGroundView` | App's `GroundLightSource` adapter, for Figures (ADR-0014) |
+| `PartMover` | The parts' owner only (14; a test-only owner until it exists); App takes it at stage 9 |
+| `StrikeIssuer` | Each issuer's adapter, carried on its `Strike` to Hits |
+| `PushSink` | Implemented by Movement and Creature behaviour; Hits calls it |
 
 ### 13.4 Owners
 
@@ -1336,16 +1322,21 @@ Conditions) are written:
 # Conditions extends ConditionLayer: ADR-0005 Key Interfaces shows it whole, with its test.
 ```
 
-Health and mana are whole numbers (`int`, H&P rules 7 and 8); stats are `float`. Sound's classes
-(`Sound`, `SoundRequests`, the voice pool) are ADR-0012's, in review; App wires `top_changed` to
-Sound, which is not handed `ModeRequests` (ADR-0005 Decision 9 stage 11).
+Health and mana are whole numbers (`int`, H&P rules 7 and 8); stats are `float`.
+
+| Class | For, and who holds it | Full interface |
+|---|---|---|
+| `Sound`, `SoundRequests`, `VoiceOutput`, `VoiceBusPool`, `ListenerView` | Sound (`setup`, `present`, `levels(out)`); `SoundRequests` (`play`, `stop`, `place`) to the kit and presentation; App wires `top_changed`, focus and `area_left`, so Sound is not handed `ModeRequests` | ADR-0012 Key Interfaces |
+| `Figures`, `FigureStateSource`, `GroundLightSource`, `FigureLightView` | Figures (`setup`, `present`, `figures_task`, `_on_area_left`); the two sources are App's adapters; Combat presentation holds `FigureLightView` | ADR-0014 Key Interfaces |
+| `RenderBridge`, `MoverFeet`, `WarmUpTask` | The render bridge's step and the warm-up task; Figures holds `MoverFeet` | ADR-0002 Key Interfaces |
+| `FrameTimer` | FrameLoop's optional collaborator; the benchmark and the overlay read it | ADR-0013 Key Interfaces |
 
 ### 13.5 Every type named in a signature
 
 | Type | Owning record |
 |---|---|
 | `BearerId` | here: a value record (`kind`, `slot`, `creature`), compared with `equals()`, cached per bearer. **Invariant** (ADR-0006 Decision 5): a creature number is never given to a second creature within one place visit, creatures made in play included; the roster's test pins it |
-| `RayHit`, `SweepHit`, `GroundHit` | here until ADR-0010: caller-owned `out` records with `hit`/`found`, `kind: WorldQuery.HitKind`, point, normal, `part_id`, fraction, `started_inside`, `height`, `ground_kind` |
+| `RayHit`, `SweepHit`, `GroundHit`, `ClipResult`, `PartMotion`, `BodyKnobs`, `WalkerState`, `WalkEvent`, `CollisionKnobs`, `Strike` (shape fields), `StrikeAnswer` | ADR-0010 (`SweepHit` has no `started_inside`: overlap is asked with `overlap()`) |
 | `PartShape` | ADR-0001 (the part's baked collision, handed to the physics server as its own body's shape) |
 | `ModeChange`, `TopState`, `RequestAnswer`, `ModeRow`, `FlowTuning`, `LoadingTask`, `ModeAsker` | ADR-0004 |
 | `Services`, `SaveWriter`, `CollectStep`, `PlaceTasks`, `LogSink`, `ChanceSource` | ADR-0005 |
@@ -1356,9 +1347,11 @@ Sound, which is not handed `ModeRequests` (ADR-0005 Decision 9 stage 11).
 | `ActionEvent`, `InputCode`, `LookValue`, `PointerState`, `RebindResult`, `CaptureState` | ADR-0009 |
 | `PieceState`, `KitParts`, `ScreenDef`, `ScreenHandle`, `NoticeRequest`, `WindowSize`, `ReaderState`, `HeroPicks` | ADR-0011 |
 | `HeroHandsView`, `CreaturesView`, `RosterView`, `PartyBodyView` | ADR-0006 (signals); the owners' stories (queries) |
-| `Strike`, `BlowAccount` | ADR-0010 for shape fields; Hits' stories for the rest |
+| `BlowAccount`, `Strike`'s harm fields | Hits' stories |
 | `ModifierChange`; `LayRequest`, `LayAnswer`, `ConditionState` | H&P stories; Conditions stories |
-| `SoundRequest`, `SoundHandle`, `SoundDef` | ADR-0012 |
+| `SoundRequest`, `SoundHandle`, `SoundDef`, `SoundAnnouncement`, `VoiceLevel`, `SoundOptions` | ADR-0012 |
+| `FigureState`, `FigureKind`, `FiguresKnobs`, `FigureModels`, `GroundLightHit`, `Footfall`, `FeetPatch`, `FeetSkirt` | ADR-0014 |
+| `MachineFacts`, `BenchmarkReport` | ADR-0013 |
 
 ---
 
@@ -1368,10 +1361,10 @@ Sound, which is not handed `ModeRequests` (ADR-0005 Decision 9 stage 11).
 
 | ADR | State (2026-12-13) | This document's asks of it |
 |---|---|---|
-| ADR-0001 How places are made | Proposed, fourth form; review closed | Met (its "What this record answers"): parts as static bodies of their own at full shape, id recoverable; a probe per cell; `backface_collision` on, measured; carries ADR-0002's and ADR-0003's asks. Navigation per size class met in part: the classes are ADR-0010's |
-| ADR-0002 Rendering path | Proposed; waiting for its batch of asks and the owner's look test | Open: `render.cfg` as JSON at `assets/data/render/render_knobs.json`; no shader `TIME`. This document is not yet amended for it |
-| ADR-0003 What a save can identify | Proposed; review closed; amended 2026-12-13 for ADR-0005 and ADR-0008 | Met: the store filled in place (Decision 12), `master_seed`, the collect before a save and before a place unloads, the per-owner `FieldWriter`, `clear()` emitting `loaded` |
-| ADR-0004 to ADR-0009, ADR-0011 | Proposed; reviews closed or approved | None open. Their asks of this document are made in version 4 (§ 21) |
+| ADR-0001, 0003, 0004, 0005, 0007 | Proposed; reviews closed | Met. ADR-0001 carries ADR-0010's and ADR-0014's asks (light first, `face_light`, deep water, the creature cap) |
+| ADR-0006, 0008, 0009, 0011, 0012, 0013, 0014 | Proposed; approved by their technical-director reviews | Met; their asks of this document are made in versions 4 and 5 (§ 21) |
+| ADR-0010 | Proposed; its confirming look's blocking point taken in a third pass (93ac3da), the look not yet closed | Met (§ 6.6, § 6.7, § 13.3) |
+| ADR-0002 | Proposed; revised after the technical director's check (301c9ae). Stays Proposed until a real graphics card is measured and the owner has seen the creature look test | Met: `render_knobs.json`, no shader `TIME` |
 
 Stories resting on a Proposed record are Blocked until the owner accepts it (the template's rule).
 
@@ -1381,36 +1374,37 @@ Stories resting on a Proposed record are Blocked until the owner accepts it (the
 |---|---|---|
 | Name an existing ADR (0001 to 0003) | 21 | all Proposed, so none is decided yet |
 | Name only existing ADRs | 10 | |
-| Name a planned ADR (0004 to 0014) | 162 | |
+| Name a later ADR (0004 to 0014), now written | 162 | |
 | Settled by this document alone ("arch") | 68 | 2 more rows are "arch" plus a record |
 | Not covered | 0 | every TR names a record or this document |
 
-178 of 241 rest on records that are Proposed or unwritten: coverage is planned, not decided,
-which is normal at this point (TD gate check 1).
+178 of 241 rest on records that are still Proposed: coverage is written, not yet accepted
+(TD gate check 1).
 
 ---
 
 ## 15. Required ADRs
 
-Numbers are kept as version 1 gave them. **Milestone-1 coding starts only when ADR-0001, ADR-0003,
-ADR-0004 to ADR-0009 and ADR-0011 are Accepted, and ADR-0002 too for any rendering story.**
+Numbers are kept as version 1 gave them. All fourteen records are written. **Milestone-1 coding
+starts only when ADR-0001, ADR-0003, ADR-0004 to ADR-0009 and ADR-0011 are Accepted, and the
+record a story rests on (ADR-0002 for any rendering story).**
 
 | ADR | Title | State (2026-12-13) | Depends on |
 |---|---|---|---|
-| ADR-0001 | How places are made | Proposed, review closed; awaiting the owner's acceptance | 0002 |
-| ADR-0002 | Rendering path | Proposed; waiting for its batch of asks and the owner's look test | none |
-| ADR-0003 | What a save can identify | Proposed, review closed; awaiting acceptance | 0001 |
-| ADR-0004 | Frame order, modes and clocks | Proposed, review closed; awaiting acceptance | the world-query spike |
-| ADR-0005 | State management and dependency injection | Proposed, review closed; awaiting acceptance | 0004, 0003 |
-| ADR-0006 | Event architecture | Proposed, review closed; awaiting acceptance | 0004, 0005 |
-| ADR-0007 | Data, configuration and text | Proposed, review closed; awaiting acceptance | 0005 |
-| ADR-0008 | Scene management and area loading | Proposed, review closed; awaiting acceptance (the threaded-load spike reported) | 0004, 0007, 0001, 0003 |
-| ADR-0009 | Input | Proposed, review closed; awaiting acceptance | 0004, 0007 |
-| ADR-0011 | The interface layer | Proposed, approved; awaiting acceptance (the scale and focus spikes reported) | 0004, 0006, 0009, 0002 |
-| ADR-0010 | Collision, bodies and navigation | Being written. Owns `WorldQuery`, the `MoverRegistry` and `NavQuery` (§ 13.3), the party body and its sweep, the size classes, collision layers, navigation through cells not ready, riding and pushing parts, ground probing and its cost (§ 19 rows 2, 13, 15, 27) | 0004, 0001, 0008 |
-| ADR-0012 | Sound | Written, in review (input: `prototypes/sound-voice-spike/REPORT.md`) | 0004, 0010 |
-| ADR-0013 | Performance budgets and the reference machine | Written, in review | 0004, 0002, 0010 |
-| ADR-0014 | Figures: light, shadow and animation | Written, in review | 0001, 0002, 0004 |
+| ADR-0001 | How places are made | Proposed, review closed | 0002 |
+| ADR-0002 | Rendering path | Proposed, revised; stays Proposed until a real card is measured and the owner has seen the look test | none |
+| ADR-0003 | What a save can identify | Proposed, review closed | 0001 |
+| ADR-0004 | Frame order, modes and clocks | Proposed, review closed | the world-query spike |
+| ADR-0005 | State management and dependency injection | Proposed, review closed | 0004, 0003 |
+| ADR-0006 | Event architecture | Proposed, approved | 0004, 0005 |
+| ADR-0007 | Data, configuration and text | Proposed, review closed | 0005 |
+| ADR-0008 | Scene management and area loading | Proposed, approved | 0004, 0007, 0001, 0003 |
+| ADR-0009 | Input | Proposed, approved | 0004, 0007 |
+| ADR-0011 | The interface layer | Proposed, approved | 0004, 0006, 0009, 0002 |
+| ADR-0010 | Collision, bodies and navigation | Proposed; confirming look's point taken (93ac3da), look not yet closed | 0004, 0001, 0008 |
+| ADR-0012 | Sound | Proposed, approved | 0004, 0010 |
+| ADR-0013 | Performance budgets and the reference machine | Proposed, approved. **Ordering, a departure** (its Status): written alongside ADR-0010, not after its benchmark; it is not Accepted before ADR-0010 carries its Decision 8 numbers | 0002, 0004, 0010 |
+| ADR-0014 | Figures: light, shadow and animation | Proposed, approved | 0001, 0002, 0004 to 0008 |
 | ADR-0015 | Settings and the options file (28, 42), the bindings file's versions (ADR-0009) | Not started; when 28 is designed | 0007, 0009 |
 | ADR-0016 | Localisation pipeline (43) | When 43 is designed | 0007 |
 | ADR-0017 | Store platform interface (44) | Full Vision | none |
@@ -1427,7 +1421,7 @@ each record's "GDD Requirements Addressed".
    phase order (§ 6.9).
 2. **Owners write, others ask.** Each fact has one owning module (only H&P writes a pool; only
    Game flow writes the clocks). Others call its commands from inside a step, or listen.
-3. **Time comes from Game flow's clocks.** No machine time outside `FrameLoop`; no shader
+3. **Time comes from Game flow's clocks.** No machine time outside `FrameLoop` and its `FrameTimer`; no shader
    `TIME`; no engine timer, tween, particle or animation runs on its own time (§ 6.9).
 4. **Chance comes from injected sources.**
 5. **Answers wait.** A handler records or defers; only FrameLoop drains (§ 7.3, ADR-0006).
@@ -1448,32 +1442,14 @@ The CI greps that enforce 1, 3, 4 and 5 are listed in § 6.9 and § 9.
 
 ---
 
-## 17. Performance Budgets (proposals, to be measured)
+## 17. Performance Budgets
 
-No reference machine is named (§ 19). Until ADR-0013 names one, these are **advisory**. Frame
-target proposal: 60 frames a second (16.7 ms).
-
-| System | Budget per frame | Source |
-|---|---|---|
-| Input | 0.2 ms | Input GDD |
-| Game flow | 0.05 ms | Game flow GDD |
-| Heroes and party | 0.5 ms | H&P GDD |
-| Hero actions | 0.1 ms | Hero actions GDD |
-| Hits (with `max_shots` 64) | 0.5 ms | Hits GDD |
-| Conditions | 0.2 ms (rule 24's 1 ms is the ceiling) | Conditions GDD |
-| Movement | 0.5 ms | Movement GDD |
-| Creature behaviour | 1.5 ms (proposal: 24 creatures awake in a place, at most 3 thinks a frame, each one path query and one sight ray) | this document; to be set from a benchmark before ADR-0010 is accepted |
-| Instances with instance uniforms | The creature cap plus the cards with a fade sit under `instance_uniform_max` (ADR-0002, Decision 7: 200 in the render data, against 255 measured on the cloud container's driver), whose real value is measured on the reference machine | ADR-0002 |
-| World queries (all callers) | 0.6 ms, at most 140 engine queries a frame (LP-S14 recount): party move 1 start check (`intersect_shape`) + up to 4 sweeps (about 3 slide iterations and a step-up) x 2 queries (cast, rest info) = 9, + 2 ground rays; sight rays 1 per think (3); sound wall rays at most 8 a frame, voices taken in turn; shots at most 64 rays; creature ground probes up to 48 rays (next row); the rest spare. Measured cost, on the llvmpipe cloud container's CPU and not the reference machine: a ray about 1.5 µs, a cylinder cast 24 to 42 µs (growing with triangle count), so the party's 9 shape queries about 0.22 to 0.38 ms and about 125 rays about 0.19 ms | this document; costs from the world-query spike |
-| Creature ground probes (inside the query row) | 24 creatures awake and walking: one down ray per probe point (plus a step-up ray at a step), one point every `ground_probe_step` along each creature's move this frame. At walking speeds a move is under one step a frame, so about 24 to 48 rays, about 0.04 to 0.07 ms on the container. A fast creature or a long frame (`max_world_step`) adds points; the cap per creature per frame is ADR-0010's (§ 19 row 27) | Creature behaviour rule 37; this document |
-| HUD | 0.5 ms | HUD rule 41 |
-| Combat presentation | 1.0 ms, 96 pieces | rule 47 |
-| Sound | 0.5 ms | Sound GDD |
-| Press to response | 50 ms | Input / Hero actions |
-
-The listed CPU rows sum to about 6 ms. GDScript is interpreted, and per-call records and typed
-signals cost time the rows do not show; records are reused (`out` parameters) to keep that
-small. The rest of the frame is rendering (ADR-0002's measured cost) and the engine.
+**Source: ADR-0013** (Decision 4's frame budget table, Decision 5's rendering counts, Decision 8's
+creature and query counts). In short:
+- 60 frames a second on the reference class (ADR-0013 Decision 2), with a floor of 30.
+- Times are proposed until the benchmark (Decision 9) runs on the class, and never block; counts
+  (draw calls, primitives, creatures, paths, probe rays, figures, shots) block now (Decision 3).
+- `project.yaml`'s `performance` block holds the four gate figures, with `enforce: warn`.
 
 ---
 
@@ -1484,8 +1460,8 @@ small. The rest of the frame is rendering (ADR-0002's measured cost) and the eng
 | Input rule 16 | "Every press carries its time, so a system can measure a hold without depending on frame rate" | An `InputEvent` carries no time. Events are read once a frame | Settled by ADR-0009 Decision 3: one stamp per frame and an order inside it; a hold is measured to within one frame. An amendment for the Input GDD's owner |
 | Party movement rule 24 with engine physics | No separate fixed step; same ground at 30, 60 and 144 fps | Jolt steps on the physics tick, but with Jolt on the main thread a static body added, removed or moved by the server is seen by a query from `_process` in the same call (world-query spike, MEASURED) | Buildable as written: the registry for bodies, static cells and parts' server static bodies queried from `_process`, the Boot behaviour check (§ 6.6). Fallbacks stay only against an engine upgrade |
 | Combat presentation rule 2 ("never what they do or their order on the world clock") | Slowed moments change wall-clock timing only | With a variable `world_step`, a slowed world takes more, smaller steps. Thinks fall on frame boundaries, and Movement is the same only within AC-26's limits | True exactly with `slowed_moments` Off (the sentence the rule tests); with it On, "the same within Movement AC-26's limits and one frame of think timing". A note for the GDD's owner |
-| Creature behaviour rule 23 with ADR-0001 | Paths per body size | One map per size class | Met: ADR-0001 Decision 15 bakes one mesh per class; the classes are ADR-0010's (§ 6.7) |
-| Sound rules 10, 13 and 14 with formula 4 | A lean for each voice (`pan = clamp(sin(angle) x pan_width, -1, 1)`, `slot_pan`) and a room send at each sound's heard level | `AudioStreamPlayer` has volume, pitch and one bus, and no pan (TD B6) | Answered as far as a headless measurement can (sound-voice spike): a pool of voice buses (`max_voices` + `interface_voices`, from data), each with a panner, gives each voice a lean set by the game (MEASURED); a bus send to a shared Room or Dry bus gives the route to the one room sound at the heard level (MEASURED); `AudioEffectHardLimiter` exists and holds the ceiling (MEASURED). Own mixer on `AudioStreamGenerator` rejected (main-thread mix, 40 to 60 ms latency, INFERRED); `AudioStreamPolyphonic` ignores its bus (MEASURED). ADR-0012 decides (§ 4.3). Still open (§ 19 rows 20, 24, 25): whether the stepped lean is heard, the room figures, the lean's loudness |
+| Creature behaviour rule 23 with ADR-0001 | Paths per body size | One map per size class | Met: ADR-0001 Decision 15 bakes one mesh per class; the classes are ADR-0010 Decision 12's (§ 6.7) |
+| Sound rules 10, 13 and 14 with formula 4 | A lean for each voice and a room send at each sound's heard level | `AudioStreamPlayer` has volume, pitch and one bus, and no pan (TD B6) | Settled by ADR-0012 Decisions 1 and 2: a pool of voice buses, each with a panner, sending to Room or Dry (MEASURED headless). Still open (§ 19 rows 20, 24, 25): whether the stepped lean is heard, the room figures, the lean's loudness |
 
 Nothing else found in the 13 GDDs is unbuildable; the open questions below are about cost and
 engine detail, not about the rules.
@@ -1500,30 +1476,30 @@ time.
 | # | Question | Kind | Owner | When |
 |---|---|---|---|---|
 | 1 | Not covered by `modules/physics.md`: when a `StaticBody3D` added in `_process` answers queries under Jolt, and whether that can be forced | Answered by the world-query spike (MEASURED): same call on the main thread; see § 6.6 | none | Closed 2026-12-12 |
-| 2 | Not covered by `modules/physics.md`: shape casts against a trimesh, their normals, cylinder against capsule, the cost of one query | Answered by the world-query spike on generated geometry (§ 6.6, § 17); real level trimeshes (slopes, seams, T-junctions) not yet measured | ADR-0010 | Before Movement's first story |
+| 2 | Not covered by `modules/physics.md`: shape casts against a trimesh, their normals, cylinder against capsule, the cost of one query | Answered on test geometry by the world-query spike and ADR-0010 (Decisions 2, 3, 15; its probes P1 to P11). Real baked places are not yet measured: ADR-0010's Validation 20 | ADR-0010 | Before the first story that runs on a real place |
 | 3 to 5 | Event flushes per frame, the printed letter of a physical key, `use_accumulated_input` | Answered by ADR-0009's probes (Decision 2: events flushed once before `_process`; `flush_buffered_events` banned). A non-US printed letter is not yet measured (its Validation 22) | ADR-0009 | Closed 2026-12-13 |
 | 6 | Background loading with progress (`ResourceLoader.load_threaded_*`) | Answered by the threaded-load spike (`prototypes/threaded-load-spike/REPORT.md`): a whole place loads behind Loading with threaded requests polled once a slice (ADR-0008 Decisions 2 and 7). Streaming in play waits on ADR-0008's Validation 16 | ADR-0008 | Closed 2026-12-13 |
-| 7 | `AnimationPlayer` manual callback under our clocks (exact, ADR-0004 P2) | Check of the figure path | ADR-0014 | Before the first figure animation |
+| 7 | `AnimationPlayer` manual callback under our clocks (exact, ADR-0004 P2) | Answered by ADR-0014 Decision 3 (P4, P6: manual player, `seek` and `advance` from the clocks) | ADR-0014 | Closed 2026-12-13 |
 | 8 | `AudioEffectHardLimiter` in 4.7.2 | Answered by the sound-voice spike (MEASURED): it exists; at `ceiling_db` -1 on Master four in-phase voices peaked at -1.00 dB | none | Closed 2026-12-12 |
-| 9 | NOT SOURCEABLE: holding and resuming one sound at its place with a fade (`stream_paused` with a volume ramp) is not covered by `modules/audio.md` | Check | ADR-0012 | Same |
+| 9 | NOT SOURCEABLE: holding and resuming one sound at its place with a fade (`stream_paused` with a volume ramp) is not covered by `modules/audio.md` | Answered by ADR-0012 Decision 6 (MEASURED) | ADR-0012 | Closed 2026-12-13 |
 | 10 | Export of `.json` files under `res://`: a release export with the default filter was measured (ADR-0007 Validation 4); the project's own export is not yet made | Export smoke | ADR-0007 | Stays open until the project's first export |
 | 11 | One focus over 4.6's split mouse and keyboard focus | Answered (`prototypes/ui-focus-spike/REPORT.md`; ADR-0011 Decision 4) | ADR-0011 | Closed 2026-12-13 |
 | 12 | Fractional interface scale over the world picture | Answered (`prototypes/ui-scale-spike/REPORT.md`; ADR-0011 Decision 2: the kit multiplies its own units, the engine scales nothing) | ADR-0011 | Closed 2026-12-13 |
-| 13 | NOT SOURCEABLE: `NavigationServer3D` maps per agent size, baked offline per cell, beyond `query_path` | Check | ADR-0010 | Before Creature behaviour's path story |
-| 14 | No reference machine; every budget is advisory | Decision | Owner, via ADR-0013 | Before Milestone 2's performance gate |
-| 15 | How many creatures may think in one place. The creature cap plus the cards with a fade sit under `instance_uniform_max` (ADR-0002, Decision 7), whose real value is measured on the reference machine | Benchmark | ADR-0010, then ADR-0013 | Before ADR-0010 is Accepted |
+| 13 | NOT SOURCEABLE: `NavigationServer3D` maps per agent size, baked offline per cell, beyond `query_path` | Answered by ADR-0010 Decision 12 (probes P10, P11): one map per class with every region, each path limited by `included_regions` | ADR-0010 | Closed 2026-12-13 |
+| 14 | No reference machine; every budget is advisory | Answered in part: ADR-0013 names the reference class; its times stay proposed until the benchmark runs | Owner, via ADR-0013 | Closes when ADR-0013 is accepted |
+| 15 | How many creatures may think in one place, and the share of instance uniforms | Settled as counts by ADR-0013 (Decision 8: the creature, path and probe caps; Decision 5: the instance-uniform shares). Its times wait for the benchmark. ADR-0013 was written alongside ADR-0010, not after it (its ordering departure, § 15) | ADR-0013 | Closed as counts 2026-12-13 |
 | 16 | Creature behaviour rule 3: is "timing, then thinks" the intended order inside W2 | GDD reading; ADR-0004 Decision 11 states the reading in force | Creature behaviour's owner (game-designer) | Before Creature behaviour's first story |
-| 17 | How a figure takes baked light | ADR | ADR-0014 | Before Milestone 3 |
+| 17 | How a figure takes baked light | Answered by ADR-0014 Decision 2 (the ground's baked light under the feet) | ADR-0014 | Closed 2026-12-13 |
 | 18 | Conditions' open question (no scripting page in the reference for data-driven kinds) | Closed here | none | Kinds are data rows read by our code; no script in data |
 | 19 | How a screen reader learns our focus | Answered (`prototypes/ui-focus-spike/REPORT.md`; ADR-0011 Decisions 4 and 8): the kit mirrors its focus into the engine with hidden focus while a reader is on | ADR-0011 | Closed 2026-12-13 |
-| 20 | The panner changes the lean once per mix block (about 11 ms), unsmoothed (MEASURED). Is that heard as zipper noise when the party turns? Needs a real machine and ears. If heard: the 2D player fallback, or split L and R players (INFERRED) | Listening test | ADR-0012, audio owner | Before Sound's first story is closed |
+| 20 | The panner changes the lean once per mix block (about 11 ms), unsmoothed (MEASURED). Is that heard as zipper noise when the party turns? If heard: the 2D player fallback behind `VoiceOutput` | Listening test (ADR-0012 Validation 18) | ADR-0012, audio owner | Before Sound's first story is closed |
 | 21 | `Geometry3D` ray and segment tests for parts' triangles | Moot for parts: parts are engine bodies queried by the engine (TD-S2, § 6.6). Kept only for fallback 1 of § 6.6 | ADR-0010, if the fallback is ever taken | Closed 2026-12-12 |
 | 22 | `NOTIFICATION_WM_CLOSE_REQUEST` with `auto_accept_quit` off | Answered by ADR-0004's probes (Decision 8; P5, P6) | ADR-0004 | Closed 2026-12-13 |
 | 23 | "The change in hand" in H&P rule 19 and Conditions rule 21 | Settled by ADR-0006 Decision 7 (answers at the drain after the phase; the bearer rule; ruling R97) | ADR-0006 | Closed 2026-12-13 |
 | 24 | Mapping the Sound GDD's room figures (rule 14: `wet_db`, `decay_s`, `damping`) to `AudioEffectReverb`'s `wet`, `room_size` and `damping`: `wet` is not a calibrated dB (MEASURED) and its steps are not ramped | Tuning by ear | ADR-0012, audio owner | Before the room-sound story |
-| 25 | The panner's law is linear: loudness rises +2.3 dB at a lean of 0.8 (MEASURED). The Sound GDD states the lean value (formula 4) and "never fully to one ear" (rule 13), which the panner meets as written; it states no law for loudness across the field. Keeping loudness level is a gain correction on the player's `volume_db`, which the game can apply. Whether it is wanted is a reading for the Sound GDD's owner | GDD reading | Sound GDD's owner, then ADR-0012 | ADR-0012 |
-| 26 | Navigation readiness | Answered by the threaded-load spike and ADR-0008 Decision 5: ready when the class map's iteration id has moved, the next physics tick; a place's Loading ends only then. A path through a cell not ready is rejected (ask of ADR-0010) | ADR-0008 | Closed 2026-12-13 |
-| 27 | Creature ground-probe cost (LP-S14): rays a frame for 24 awake creatures at `ground_probe_step` spacing, including fast creatures and a long frame; the per-creature cap and what a creature does past it | Benchmark (with row 15's) | ADR-0010, then ADR-0013 | Before ADR-0010 is Accepted |
+| 25 | The panner's law is linear (MEASURED). Keeping loudness level across the lean is ADR-0012's knob `keep_level_across_lean`, default off; whether it is wanted is a reading for the Sound GDD's owner | GDD reading | Sound GDD's owner | Before Sound's first story is closed |
+| 26 | Navigation readiness | Answered by the threaded-load spike and ADR-0008 Decision 5: every cell ready before Exploring. A path touching a square not ready answers `NOT_READY`, a wait (ADR-0010 Decision 12) | ADR-0008, ADR-0010 | Closed 2026-12-13 |
+| 27 | Creature ground-probe cost (LP-S14): rays a frame for 24 awake creatures, fast creatures and a long frame; the per-creature cap and what a creature does past it | Answered by ADR-0010 Decision 9 (`probe_rays_max`, gap rays counted; past it the move ends at its last probed piece) and ADR-0013 Decision 8 (the count). ADR-0013 was written alongside ADR-0010 (§ 15) | ADR-0010, ADR-0013 | Closed as a count 2026-12-13 |
 
 ---
 
@@ -1547,7 +1523,7 @@ each, with its section.
 | Settings moved to Foundation | § 3.3 |
 | Hits and Conditions bound to each other's narrow interface at Boot | § 3.3 |
 | ADR numbers kept; Input and the interface layer in the Foundation tier | § 15 |
-| Frame target proposal 60 fps; creature and query budgets as proposals | § 17 |
+| Frame target 60 fps; creature and query budgets (now ADR-0013's) | § 17 |
 | Project's own extended test runner, not gdUnit4 | § 11 |
 
 ---
@@ -1637,3 +1613,4 @@ advisory). Section numbers are unchanged; § 6.8, § 6.9, § 13.1 to § 13.5 and
 | LP-V5 | Order inside F0 | Mode change first, then World structure's loading step (due place change first, then slices); the unload sees the new level; proposal named in ADR-0004's row (§ 6.5, § 13.2, § 15) |
 | LP-V6 | `sweep`'s single contact | First contact only; the slide re-sweeps (§ 13.3) |
 | **Version 4, 2026-12-13: amended for the closed records** | Make the document true for ADR-0001, 0003 to 0009 and 0011, using each record's asks of this document; one source: cite a record where it owns an interface or a rule | § 1 UI row; § 2 the baseline moved to `docs/architecture/requirements-baseline.md`; § 3.3 the `CollectStep` and `PlaceTasks` pair; § 4 rows for App, core, Input, Game flow, Settings, the kit, World structure, Save and load, HUD, Combat presentation; § 5.1 to § 5.3 from ADR-0005 Decision 9, ADR-0004 Decisions 4 and 5, ADR-0007 Decision 8, ADR-0008 Decisions 4 and 8; § 6.1 to § 6.3 from ADR-0005 and ADR-0011 Decision 1 with ADR-0008 Decision 1; § 6.4 and § 6.5 from ADR-0004 Decisions 2, 3, 5, 6; § 6.6 and § 6.7 from ADR-0001 Decision 14 and ADR-0008 Decisions 3, 5, 6; § 6.8 from ADR-0005 Decision 6 and ADR-0003's `FieldWriter`; § 6.9 from ADR-0004 Decisions 7, 8 and ADR-0011; § 7 cites ADR-0006 and its catalogue; § 8 from ADR-0007; § 9 from ADR-0005 Decision 7; § 10 from ADR-0008; § 11 from ADR-0004 Decision 10 and ADR-0005 Decision 3; § 13 turned into pointers, with code kept only for ADR-0010's future interfaces and the party, strike and condition bases; § 14.1, § 15 states as of 2026-12-13; § 19 rows 3 to 6, 11, 12, 19, 22, 23 and 26 closed; § 20. Not amended for ADR-0002, 0010, 0012, 0013, 0014 |
+| **Version 5, 2026-12-13: amended for ADR-0002 (revised), 0010, 0012, 0013, 0014** | Make the document true for the five records and what the older records took from them; add Figures | Status, § 1, § 2, § 3.1, § 4 (Figures row; Sound per ADR-0012 with its two departures; Rendering), § 5.1, § 5.2, § 6.3, § 6.5 (W2, W4, F6), § 6.6 and § 6.7 rewritten from ADR-0010, § 6.9, § 8.1, § 10, § 12, § 13.3 to § 13.5, § 14 to § 17, § 18, § 19 (row 16 stays open), § 20. Tween closed by ADR-0004 (0f0e88a) |
