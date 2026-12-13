@@ -76,8 +76,8 @@ In dependency order. Manifest Version 2026-12-14.1 on every story.
 | 002 | [`NavMaps`: one active map per size class, async off, regions per cell, maps freed at teardown](story-002-nav-maps.md) | Integration | M | Complete (2026-12-14) | ADR-0008, ADR-0010 |
 | 003 | [`PlaceFiles`: `MemoryPlaceFiles` and a never-blocking `ThreadedPlaceFiles`, each request taken once](story-003-place-files.md) | Integration | M | Complete (2026-12-14) | ADR-0008 |
 | 004 | [`PlaceCatalog`: manifests read once, bad ones `REFUSED`](story-004-place-catalog.md) | Logic | M | Complete (2026-12-14) | ADR-0008, ADR-0001 |
-| 005 | [The `LoadedPlace` ledger, its free order, and its four read views](story-005-loaded-place-ledger-and-views.md) | Integration | L | Ready | ADR-0008, ADR-0010, ADR-0001 |
-| 006 | [`CellJob` and `PartJob`: chunk bodies built in scratch, moved, probed, scene, regions; the in-memory test place](story-006-cell-and-part-jobs.md) | Integration | L | Ready | ADR-0008, ADR-0010, ADR-0001 |
+| 005 | [The `LoadedPlace` ledger, its free order, and its four read views](story-005-loaded-place-ledger-and-views.md) | Integration | L | Complete (2026-12-13) | ADR-0008, ADR-0010, ADR-0001 |
+| 006 | [`CellJob` and `PartJob`: chunk bodies built in scratch, moved, probed, scene, regions; the in-memory test place](story-006-cell-and-part-jobs.md) | Integration | L | Complete (2026-12-13) | ADR-0008, ADR-0010, ADR-0001 |
 | 007 | [`PlaceRoot` and `LoadPlaceTask`: a whole place a bounded slice a frame, `cell_loaded` and `place_loaded` at `DONE`; the place harness](story-007-place-root-and-load-place-task.md) | Integration | L | Ready | ADR-0008, ADR-0004, ADR-0005, ADR-0006 |
 | 008 | [`LeavePlaceTask` and `free_held`: the played flag, `place_change_began`, `area_left`, every RID freed, `cell_unloaded`](story-008-leave-place-task-and-free-held.md) | Integration | M | Ready | ADR-0008, ADR-0004, ADR-0006 |
 | 009 | [Failures name their key, abandon keeps finished cells, "try again" rebuilds, strays are taken](story-009-failures-abandon-retry-and-strays.md) | Integration | M | Ready | ADR-0008, ADR-0004 |
@@ -125,3 +125,11 @@ Made under the owner's standing instruction ("i auto approve everything", on the
 4. A folder under `assets/baked/` with no `manifest.res` is one `REFUSED`. Accepted.
 5. `test_threaded_files_written_class_comes_back` failed once and has not failed since. Its assertion now names what came back. It stays open in story 003. If it fails again, the run's message is the evidence, and story 012 (a really baked place through `ThreadedPlaceFiles`) does not close until it is explained.
 6. `StandInCellStates` goes when world queries retypes `PhysicsWorldQuery` to `CellStates` (a world-queries follow-up). `StandInGroundKinds` stays until story 005.
+
+## Lead rulings (2026-12-14, stories 005 and 006)
+
+1. The additions to `LoadedPlace` are accepted: `hold(place_name, manifest, place_node)`, `add_scene`, `set_part_picture`, the read calls and the test seam `record_free_order`. So are `HeldPlace` as the shared state behind the views, and `PlaceRenderView.suns()` answered from the held place's suns once per `place_loaded`. The technical director lists them in ADR-0008's Key Interfaces at its next revision.
+2. `PartJob.run_step(files, ledger, space, scratch, registrar, part_bodies)` is accepted.
+3. A part body that fails `body_get_space` reports `sys.loading.cell_probe_failed`. Accepted.
+4. The `sys.loading.*` keys have no text file yet. Story 009 (failures name their key) adds them to the text table with their words.
+5. `StandInGroundKinds` goes when world queries' ground-kinds test reads a real `LoadedPlace`. That is a world-queries follow-up, after story 018.

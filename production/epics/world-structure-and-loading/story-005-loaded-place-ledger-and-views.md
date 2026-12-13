@@ -1,13 +1,13 @@
 # Story 005: The `LoadedPlace` ledger records every body, shape, region and node of the held place, frees them in Decision 6's order, and answers through its four read views
 
 > **Epic**: World structure and area loading
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/world/`)
 > **Type**: Integration
 > **Estimate**: L
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-14.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13 (built test-first)
 
 ## Context
 
@@ -37,10 +37,10 @@ Decision 6: one `LoadedPlace` record per held place (made at Boot stage 7, refil
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a ledger in which a test enters two cells of two chunk bodies each (made with `PhysicsServer3D` in a test space), one region a cell and one part, **THEN** `rid_count()` counts every body and region entered, `cell_ids()` gives both cells in entry order; **WHEN** `free_all` runs, **THEN** every body and region RID is invalid on its server afterwards, each body was freed before its shape reference was dropped (recorded order), the part went through `PartRegistrar.remove_part`, the place node is freed (not queued), and `rid_count()` is 0.
-- [ ] **GIVEN** the views taken from the ledger before any place is entered and kept, **WHEN** a place is entered, freed, and another entered, **THEN** each view object is the one taken at the start and answers for the place held at each point; with none held `ground_kind` is `&""`, `fall_out_height()` is -INF, `chunk_light` is null, `manifest()` is null and `room_at` is -1.
-- [ ] **GIVEN** a held place, **THEN** `ground_kind(chunk_body, face)` gives the kind from that chunk's face table (and from the part's table for the part's body), `&""` for a body not of the place; `chunk_light(body)` holds that chunk's `get_faces()` and `face_light`, made once at entry; `render_view().manifest()` is null until the ledger is marked `done`, then the place's manifest; `room_at` follows `RoomAt.in_cell` over the cell containing the point.
-- [ ] **GIVEN** the test place's two rooms (one with a sound id), **THEN** `room_sound_at` gives the baked id in that room and `&""` in the other room, in no box, and before the place is marked played (Validation 15b); 1,000 calls of each view's answer allocate nothing.
+- [x] **GIVEN** a ledger in which a test enters two cells of two chunk bodies each (made with `PhysicsServer3D` in a test space), one region a cell and one part, **THEN** `rid_count()` counts every body and region entered, `cell_ids()` gives both cells in entry order; **WHEN** `free_all` runs, **THEN** every body and region RID is invalid on its server afterwards, each body was freed before its shape reference was dropped (recorded order), the part went through `PartRegistrar.remove_part`, the place node is freed (not queued), and `rid_count()` is 0.
+- [x] **GIVEN** the views taken from the ledger before any place is entered and kept, **WHEN** a place is entered, freed, and another entered, **THEN** each view object is the one taken at the start and answers for the place held at each point; with none held `ground_kind` is `&""`, `fall_out_height()` is -INF, `chunk_light` is null, `manifest()` is null and `room_at` is -1.
+- [x] **GIVEN** a held place, **THEN** `ground_kind(chunk_body, face)` gives the kind from that chunk's face table (and from the part's table for the part's body), `&""` for a body not of the place; `chunk_light(body)` holds that chunk's `get_faces()` and `face_light`, made once at entry; `render_view().manifest()` is null until the ledger is marked `done`, then the place's manifest; `room_at` follows `RoomAt.in_cell` over the cell containing the point.
+- [x] **GIVEN** the test place's two rooms (one with a sound id), **THEN** `room_sound_at` gives the baked id in that room and `&""` in the other room, in no box, and before the place is marked played (Validation 15b); 1,000 calls of each view's answer allocate nothing.
 
 ---
 
@@ -77,7 +77,24 @@ Decision 6: one `LoadedPlace` record per held place (made at Boot stage 7, refil
 **Story Type**: Integration
 **Required evidence**: `tests/integration/world/loaded_place_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (2026-12-13)
+
+- `tests/integration/world/loaded_place_test.gd`: 11 tests, 11 pass, exit 0, no `WARNING` or `ERROR` line (so no "RID allocations ... leaked at exit" line: `tests/run.sh` fails on one). Criterion 1: two cells of two chunk bodies (made with `PhysicsServer3D` in a scratch `World3D`), a region a cell on class 0's map, one part with its picture under `Place/Parts`; `cell_ids()` `["0_0", "1_0"]`, `rid_count()` 7; after `free_all` the recorded order is exactly `free_body`/`drop_shape` per body, then `free_region` per region, then `remove_part`, the part's `free_body` and `drop_shape`, then `free_place`; the `RecordingPartRegistrar` saw `remove_part`; the place node and picture are invalid in the same call; a `WeakRef` to a chunk shape is empty; rays at both floors and the part miss in the same call; the map holds no region two ticks later; `rid_count()` 0. Also: `free_all` clears `CellStates` and is safe twice; the entry reads (`bodies_of`, `chunk_of`, `scene_of`, `region_of`, `iteration_id_of`, `largest_iteration_id`, `part_body`). Criterion 2: the four views taken before any place answer `&""`, -INF, null, null, -1, `&""` and no suns; after a place, its answers; after `free_all`, the none-held answers again; after a second place (other fall-out height and hall sound), the same four objects give the second place's answers. Criterion 3: kinds from the chunk runs (last stone face, first wade face), from the part's own table, `&""` for a body not of the place and a face below 0; `chunk_light` holds `get_faces()`, `face_light` and identity `to_local`, the same object on every call, and is null for a part; `manifest()` null until `done`, then the manifest; `room_at` equal to `RoomAt.in_cell` over the containing cell, -1 in no box and outside every cell; `suns()` is the `Place` node's `Sun`. Criterion 4: `room_sound_at` gives `hall_hum` in the hall, `&""` in the yard, in no box, outside every cell, and before `played`; 1,000 calls of each view's answer (six answers) change neither `OBJECT_COUNT` nor `OS.get_static_memory_usage()`. Plus: the ledger's `ground_view()` handed to `PhysicsWorldQuery.setup` in place of `StandInGroundKinds` gives `wade` for a ray on cell 0_0's second chunk and `wood` on the part, and the place's fall-out height.
+- Seen failing: `BROKEN res://tests/integration/world/loaded_place_test.gd: the suite does not load` (Parse Error: Could not find type "LoadedPlace", "GroundKinds", "RoomSounds", "ChunkLightView") before the classes existed.
+- Deliberate break 1: the chunk bodies' `PhysicsServer3D.free_rid` in `free_all` replaced by `pass`; the run crashed (signal 11, exit 134) after the first test: the shapes were dropped while their bodies lived, ADR-0008's P3. Restored, 11 pass.
+- Deliberate break 2: `parts.remove_part` skipped in `free_all`; `test_two_cells_counted_in_entry_order...` (order without `remove_part`, the registrar never told) and `test_free_all_sets_every_cell...` FAILED, 9 passed 2 failed. Restored, 11 pass.
+- Deliberate break 3: the regions' `NavigationServer3D.free_rid` replaced by `pass`; `test_two_cells...` FAILED (`every region freed expected 0, got 2`) and the run printed `ERROR: 24 RID allocations of type '11NavRegion3D' were leaked at exit` (TEST RUN FAILED, exit 3). Restored, 11 pass.
+
+### Choices made
+
+- The views do not hold the ledger: all four and the ledger share one `HeldPlace` (`src/world/held_place.gd`, a file this story's list did not name), refilled per place and never replaced, so no reference cycle and no `Callable` per call.
+- Lead ruling needed: accept these additions to ADR-0008's Key Interfaces `LoadedPlace`: `hold(place_name, manifest, place_node)` (the views need the manifest for `fall_out_height` and `room_at` from the load's start; `place_name` and `place_node` are read-only properties set by it), `add_scene(cell_id, scene)`, `set_part_picture(part_id, picture)` (a part's body is entered in the call that makes it, before its picture exists, so `add_part`'s `picture` may be null), the reads `bodies_of`, `chunk_of`, `scene_of`, `region_of`, `iteration_id_of`, `largest_iteration_id` (for `LoadPlaceTask` step 3's sync check), `part_count`, `part_body`, `part_picture`, and the tests' seam `record_free_order(log)`.
+- Lead ruling needed: `PlaceRenderView.suns()` (period-rendering story 029's seam) is confirmed by the real view: it answers every `DirectionalLight3D` under the held `Place` node (`find_children`, owned false), allocating, read once per `place_loaded`. ADR-0008's Key Interfaces should list it.
+- `room_at` answers for the held place from `hold`, not only after `done` (ADR-0008 says "-1 ... with no place held"); `manifest()` is null until `done`. `RoomSounds` answers only once `played`.
+- Every chunk gets a `ChunkLight`, a `body_only` one too (faces, empty `face_light`); the view is null only for a body that is not a chunk (a part included).
+- `free_all(cells, parts)` clears `CellStates` with `clear_all()` (every point `NOT_LOADED`); it does not touch `NavMaps`: `free_held` calls `NavMaps.clear_regions()` after it (story 008). The scratch space is not entered yet: `LoadPlaceTask` makes it (story 007), which should add `add_space`/its free if the ledger is to count it.
+- `StandInGroundKinds` (`tests/support/fakes/stand_in_ground_kinds.gd`) is kept. It can go once `tests/integration/world_query/world_query_ground_kinds_test.gd` (world queries' file, not this story's) builds a `LoadedPlace` and reads `ground_view()`; that test also reads the stand-in's `kind_reads` counter, which the real view does not have (it would assert `engine_queries()` alone). `PhysicsWorldQuery.setup` can then type `kinds` as `GroundKinds` (world queries follow-up, their epic's ruling).
+- New test support: `tests/support/fakes/recording_part_registrar.gd` (`RecordingPartRegistrar`), and the test place `tests/support/factories/test_place.gd` (`TestPlace`) and `test_place_maker.gd` (`TestPlaceMaker`), story 006's, built here first because criterion 4 reads its rooms.
 
 ---
 
