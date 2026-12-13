@@ -65,6 +65,19 @@ var _rooms: PackedInt32Array
 var _mask_scratch: PackedByteArray = PackedByteArray()
 var _lend_reach_faulted: bool = false
 var _lend_noted: bool = false
+## Story 032 (ADR-0020 Decision 3): the drawn pieces handed (`PieceCuller` in time), null for none.
+var _drawn: DrawnPieces = null
+## The row serial the last table test was made against.
+var _cull_serial: int = 0
+## Each light's last piece, -1 until it has stood in one; kept when `piece_at` gives -1.
+var _pieces_of: PackedInt32Array
+## 1 when the light's last table test still holds (its place, reach and the row unchanged).
+var _cull_known: PackedByteArray
+## 1 when the last table test left the light unlit.
+var _cull_hidden: PackedByteArray
+## The place and reach the last table test was made at.
+var _cull_positions: PackedVector3Array
+var _cull_reaches: PackedFloat32Array
 
 
 ## knobs: reads room_light_reach_max_set, and room_light_reach_max only when it is set, once
@@ -96,6 +109,12 @@ func _init(knobs: RenderKnobs, fx_lights_max: int, logger: Log) -> void:
 	_uses.fill(1)
 	_rooms.resize(LIGHTS_MADE)
 	_rooms.fill(-1)
+	_pieces_of.resize(LIGHTS_MADE)
+	_pieces_of.fill(-1)
+	_cull_known.resize(LIGHTS_MADE)
+	_cull_hidden.resize(LIGHTS_MADE)
+	_cull_positions.resize(LIGHTS_MADE)
+	_cull_reaches.resize(LIGHTS_MADE)
 	_held[_PARTY] = 1
 	_lights = Node3D.new()
 	_lights.name = LIGHTS_NAME
@@ -150,6 +169,7 @@ func ask() -> int:
 				_strengths[index] = 0.0
 				_reach_faulted[index] = 0
 				_rooms[index] = -1
+				_forget_piece(index)
 				_looks_held += 1
 				return (_uses[index] << _INDEX_BITS) | index
 	_log_refusal()
@@ -191,15 +211,50 @@ func give_back(handle: int) -> void:
 	_reach_faulted[index] = 0
 	_uses[index] += 1
 	_rooms[index] = -1
+	_forget_piece(index)
 	_looks_held -= 1
 	if not _lent and _lights != null and _nodes[index].visible:
 		_nodes[index].visible = false
 		_lit -= 1
 
 
+## Hands the pool what says which pieces are drawn (story 032; ADR-0020 Decision 3, the play-light
+## row): `PieceCuller` once it exists, a `FakeDrawnPieces` in tests. From the next `present` a look
+## light whose piece is not drawn and whose reach touches no drawn piece's box is left unlit for the
+## frame; its place and handle stay held. The party's light is never left unlit by it. Null: no light
+## is left unlit by the table. Handing another tests every light again.
+##
+## Example:
+## [codeblock]
+## bridge.light_pool().hand_drawn_pieces(culler)   # App, beside bridge.hand_far_row_source(culler)
+## [/codeblock]
+func hand_drawn_pieces(source: DrawnPieces) -> void:
+	_drawn = source
+	_cull_known.fill(0)
+	_cull_hidden.fill(0)
+	_pieces_of.fill(-1)
+	if _drawn != null:
+		_cull_serial = _drawn.row_serial()
+
+
+## True when a ball of `radius` about `centre` touches `box` (its nearest point within `radius`).
+## The box-against-sphere test of story 032.
+##
+## Example:
+## [codeblock]
+## LightPool.reach_touches(Vector3(12, 1, 0), 3.0, AABB(Vector3.ZERO, Vector3(10, 4, 10)))   # true
+## [/codeblock]
+static func reach_touches(centre: Vector3, radius: float, box: AABB) -> bool:
+	var nearest: Vector3 = centre.clamp(box.position, box.end)
+	return nearest.distance_squared_to(centre) <= radius * radius
+
+
 ## The render bridge's F6 present only: writes each light's visible, position, light_energy,
 ## omni_range and light_color from the values held. A light is shown when its place is held, its
-## strength and reach are above 0 and room_light_reach_max is set. Writes nothing while lent.
+## strength and reach are above 0 and room_light_reach_max is set, and (story 032) for a look light,
+## when drawn pieces were handed, its piece (its last, when it stands in none) is drawn or its reach
+## touches a drawn piece's box. That test is made again only in a frame the row's serial, the light's
+## place or its reach changed. Writes nothing while lent. Allocates nothing.
 ##
 ## Example:
 ## [codeblock]
@@ -209,9 +264,17 @@ func present() -> void:
 	if _lent or _lights == null:
 		return
 	var lit: int = 0
+	var row_changed: bool = false
+	if _drawn != null:
+		var serial: int = _drawn.row_serial()
+		if serial != _cull_serial:
+			_cull_serial = serial
+			row_changed = true
 	for i: int in LIGHTS_MADE:
 		var light: OmniLight3D = _nodes[i]
 		var shown: bool = _reach_set and _held[i] == 1 and _strengths[i] > 0.0 and _reaches[i] > 0.0
+		if shown and i != _PARTY and _drawn != null and _left_unlit(i, row_changed):
+			shown = false
 		light.visible = shown
 		if not shown:
 			continue
@@ -361,7 +424,41 @@ func teardown() -> void:
 		_lights.free()
 	_lights = null
 	_nodes.clear()
+	_drawn = null
 	_lit = 0
+
+
+# Story 032: true when look light `index` is left unlit this frame by the table. Tested again only
+# when the row, the light's place or its reach changed since its last test.
+func _left_unlit(index: int, row_changed: bool) -> bool:
+	if not row_changed and _cull_known[index] == 1 and _cull_positions[index] == _positions[index] \
+			and _cull_reaches[index] == _reaches[index]:
+		return _cull_hidden[index] == 1
+	_cull_known[index] = 1
+	_cull_positions[index] = _positions[index]
+	_cull_reaches[index] = _reaches[index]
+	var piece: int = _drawn.piece_at(_positions[index])
+	if piece >= 0:
+		_pieces_of[index] = piece
+	var hidden: bool = _pieces_of[index] >= 0 and not _drawn.is_drawn(_pieces_of[index]) \
+			and not _reach_touches_drawn(_positions[index], _reaches[index])
+	_cull_hidden[index] = 1 if hidden else 0
+	return hidden
+
+
+# True when any drawn piece's box lies within `reach` of `centre`.
+func _reach_touches_drawn(centre: Vector3, reach: float) -> bool:
+	for b: int in _drawn.drawn_box_count():
+		if reach_touches(centre, reach, _drawn.drawn_box(b)):
+			return true
+	return false
+
+
+# A light taken or given back forgets its piece and its last table test.
+func _forget_piece(index: int) -> void:
+	_pieces_of[index] = -1
+	_cull_known[index] = 0
+	_cull_hidden[index] = 0
 
 
 # The light index a handle names when it is held now, else one fault and NO_LIGHT.
