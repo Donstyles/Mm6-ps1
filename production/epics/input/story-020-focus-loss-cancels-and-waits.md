@@ -1,7 +1,7 @@
 # Story 020: Losing focus cancels what is held and lets the pointer go; on return held keys wait and sticks count at once
 
 > **Epic**: Input and bindings
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: Foundation (`src/input/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -68,7 +68,7 @@ Alt-Tab must not leave the party walking, and the click that brings the window b
 **Story Type**: Logic
 **Required evidence**: `tests/unit/input/input_focus_test.gd`, must exist and pass; Validation 26's manual record.
 
-**Status**: [ ] Not yet created
+**Status**: [ ] `tests/unit/input/input_focus_test.gd` written and passing (12); manual record open
 
 ---
 
@@ -76,3 +76,11 @@ Alt-Tab must not leave the party walking, and the click that brings the window b
 
 - Depends on: `production/epics/input/story-017-pointer-states-and-mouse-mode.md`, `production/epics/input/story-013-move-is-never-longer-than-one.md`
 - Unlocks: `production/epics/input/story-032-cancelled-is-no-release-in-play.md`
+
+## Completion Notes
+
+- Seen failing: first run, 12 of 12 failed, e.g. `line 51: expected ["walk_slowly:2"], got []`, `line 68: expected Vector2(0, 0), got Vector2(30, 4)`.
+- Built: focus out cancels every Down action (toggled too), forgets key and mouse state, drops key and mouse events until focus in, zeroes `move`, `look` and `navigate`, puts the pointer in Let go (host `MOUSE_MODE_VISIBLE`); pad buttons and pulls down across the loss, or pressed while out, wait on return; sticks count at once (readings kept); an echo press of a key not held is down and Waiting (ADR Decision 7); the first mouse press in the focus-in step or the next waits. `InputRig.key` gained `echo`.
+- Story 005's integration test pushed a release and a click between a focus-out and focus-in note and expected them delivered; per ADR Decision 7 they are dropped, so its expectation became `use:0, use:2` (edited in `tests/integration/input/input_reader_frames_test.gd`).
+- Tests: `tests/unit/input/input_focus_test.gd`, 12 pass.
+- Open: (1) the AC says CANCELLED "for `move`'s keys", but `move` is a pair with no `ActionEvent`; the test checks CANCELLED for held button actions and `move` (0, 0), a lead ruling. (2) Validation 26's manual record `production/qa/evidence/input-focus-evidence.md` is not made (needs real machines). (3) A stick direction bound as a button, held across the loss, waits like a button rather than counting at once. (4) Vibration stop is story 028's. Left In Progress for (2).

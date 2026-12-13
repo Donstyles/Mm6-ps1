@@ -45,6 +45,16 @@ var _press_device: Dictionary = {}  # action -> InputCode.DeviceKind of its pres
 var _press_pad: Dictionary = {}  # action -> pad index of its press
 var _pressed_at: Dictionary = {}  # action -> stamp
 var _focus_signals: Array[bool] = []
+var _focused: bool = true  # false between a focus-out note and the next focus-in note
+var _blind: Dictionary = {}  # input code -> true: held across a focus or pad loss, so `move`, `look` and `navigate` ignore it
+var _pad_down_out: Dictionary = {}  # pad code -> true: down now, kept across a focus loss
+var _click_guard: int = 0  # steps left in which the next mouse press is held back (the click that brings focus back)
+var _known_pads: Array[int] = []  # the pads the last poll found
+var _poll_scratch: Array[int] = []
+var _pad_loss_outstanding: bool = false
+var _pad_signals: Array[bool] = []  # true: a controller returned, false: the active one was lost
+var _latched: Dictionary = {}  # toggle mode (rule 13): action -> true while its toggle is Down
+var _toggle_mode: Dictionary = {}  # action -> true while the inputs now holding it pressed it in toggle mode
 var _held: Dictionary = {}  # input code -> press number, for every input down (rule 17 does not touch it)
 var _press_count: int = 0
 var _pad_axes: Dictionary = {}  # pad index -> Array[float] by JoyAxis: sticks, then triggers
@@ -103,12 +113,14 @@ func read_input(clocks: ClockView) -> void:
 		_pending_options = null
 	var stamp: float = clocks.interface_time()
 	_context_changed = false
+	_pad_signals.clear()
 	_mouse_moved = Vector2.ZERO
 	_frame_travel = 0.0
 	_nav_tap = ActionEvent.Dir.NONE
 	_device_at_start = _device
 	if _pending_context != _context:
 		_apply_context(stamp)
+	_poll_pads(stamp)
 	_reader.take(_batch)
 	_focus_signals.clear()
 	for index: int in _batch.notes.size():
@@ -116,8 +128,10 @@ func read_input(clocks: ClockView) -> void:
 			RawBatch.Note.EVENT:
 				_handle_event(_batch.events[index], stamp)
 			RawBatch.Note.FOCUS_OUT:
+				_focus_out(stamp)
 				_focus_signals.append(false)
 			RawBatch.Note.FOCUS_IN:
+				_focus_in()
 				_focus_signals.append(true)
 	_note_mouse_travel(stamp)
 	_resolve_pointer()
@@ -130,8 +144,15 @@ func read_input(clocks: ClockView) -> void:
 			focus_regained.emit()
 		else:
 			focus_lost.emit()
+	for returned: bool in _pad_signals:
+		if returned:
+			controller_returned.emit()
+		else:
+			controller_lost.emit()
 	if _device != _device_at_start:
 		device_changed.emit(_device)
+	if _click_guard > 0:
+		_click_guard -= 1
 
 
 ## Game flow's `top_changed` (an R listener, ADR-0009 Decision 6): records the top's context and
@@ -186,7 +207,7 @@ func events(out: Array[ActionEvent]) -> void:
 
 
 func is_down(action: StringName) -> bool:
-	return _holders.get(action, 0) > 0
+	return _latched.has(action) or (_holders.get(action, 0) > 0 and not _toggle_mode.has(action))
 
 
 func pressed_at(action: StringName) -> float:
@@ -251,9 +272,14 @@ func _handle_event(event: InputEvent, stamp: float) -> void:
 		return
 	var kind: InputCode.DeviceKind = device as InputCode.DeviceKind
 	var pad: int = event.device if kind == InputCode.DeviceKind.PAD else -1
+	if not _focused and kind != InputCode.DeviceKind.PAD:
+		return  # key and mouse events are discarded while the window is out of focus
 	if event is InputEventKey:
 		var key_event: InputEventKey = event
-		if key_event.echo or key_event.physical_keycode == KEY_NONE:
+		if key_event.physical_keycode == KEY_NONE:
+			return
+		if key_event.echo:
+			_note_echo(key_event)
 			return
 		if key_event.pressed:
 			_switch_to(InputCode.DeviceKind.KEYS_MOUSE, -1)
@@ -340,6 +366,9 @@ func _handle_mouse_button(event: InputEventMouseButton, stamp: float) -> void:
 		return
 	if index == MOUSE_BUTTON_WHEEL_LEFT or index == MOUSE_BUTTON_WHEEL_RIGHT:
 		return
+	if event.pressed and _click_guard > 0:
+		_click_guard = 0
+		_waiting[InputCode.mouse_button(event.button_index)] = true  # the click that brought focus back
 	if event.pressed and _context == &"exploring" and _wanted_pointer() == PointerState.Mode.FREE:
 		return  # a click on the interface, not an `attack` or `quick_spell` (rule 10)
 	_change(InputCode.mouse_button(event.button_index), event.pressed, InputCode.DeviceKind.KEYS_MOUSE, -1, stamp)
@@ -349,6 +378,12 @@ func _handle_mouse_button(event: InputEventMouseButton, stamp: float) -> void:
 # An input that fires nothing here (Blocked, Watching, bound to nothing) is still noted as down,
 # so rule 17 can make it wait when the context changes.
 func _change(code: int, down: bool, device: InputCode.DeviceKind, pad: int, stamp: float) -> void:
+	if not _focused:
+		if down:
+			_pad_down_out[code] = true  # only pad inputs get here: noted, fires nothing
+		else:
+			_pad_down_out.erase(code)
+		return
 	if down:
 		if not _held.has(code):
 			_press_count += 1
@@ -370,11 +405,19 @@ func _change(code: int, down: bool, device: InputCode.DeviceKind, pad: int, stam
 		var held: int = _holders.get(action, 0)
 		_holders[action] = held + 1
 		if held == 0:
+			if _options.toggles.has(action) or _latched.has(action):
+				_toggle_mode[action] = true
+				if _latched.erase(action):
+					_pressed_at.erase(action)
+					_emit(action, ActionEvent.Kind.RELEASED, device, pad, stamp)
+					return
+				_latched[action] = true
 			_pressed_at[action] = stamp
 			_press_device[action] = device
 			_press_pad[action] = pad
 			_emit(action, ActionEvent.Kind.PRESSED, device, pad, stamp)
 	else:
+		_blind.erase(code)
 		if _waiting.erase(code):
 			return  # let go after a context change: no release of anything
 		if not _down_by.has(code):
@@ -386,6 +429,8 @@ func _change(code: int, down: bool, device: InputCode.DeviceKind, pad: int, stam
 		var left: int = int(_holders[released]) - 1
 		_holders[released] = left
 		if left == 0:
+			if _toggle_mode.erase(released):
+				return  # a toggle's release changes nothing; the next press flips it
 			_pressed_at.erase(released)
 			_emit(released, ActionEvent.Kind.RELEASED, device, pad, stamp)
 
@@ -394,18 +439,28 @@ func _change(code: int, down: bool, device: InputCode.DeviceKind, pad: int, stam
 # that was down waits until it is let go. Only `move`, `look` and `scroll` (later stories) read
 # held inputs at once, from their own state.
 func _apply_context(stamp: float) -> void:
-	for action: StringName in _holders:
-		if int(_holders[action]) > 0:
-			_emit(action, ActionEvent.Kind.CANCELLED, _press_device[action] as InputCode.DeviceKind, _press_pad[action], stamp)
+	_cancel_every_down_action(stamp)
 	for code: int in _down_by:
 		_waiting[code] = true
 	_down_by.clear()
-	_holders.clear()
-	_pressed_at.clear()
 	_context = _pending_context
 	_context_changed = true
 	_nav_dir = ActionEvent.Dir.NONE
 	_nav_stick_waiting = _nav_stick_down
+
+
+# Every Down action gives CANCELLED, a toggled one too, and its state is forgotten. The inputs
+# that held them are the caller's to forget or make wait.
+func _cancel_every_down_action(stamp: float) -> void:
+	for action: StringName in _holders:
+		if int(_holders[action]) > 0 and not _toggle_mode.has(action):
+			_emit(action, ActionEvent.Kind.CANCELLED, _press_device[action] as InputCode.DeviceKind, _press_pad[action], stamp)
+	for action: StringName in _latched:
+		_emit(action, ActionEvent.Kind.CANCELLED, _press_device[action] as InputCode.DeviceKind, _press_pad[action], stamp)
+	_latched.clear()
+	_toggle_mode.clear()
+	_holders.clear()
+	_pressed_at.clear()
 
 
 func _is_button(action: StringName) -> bool:
@@ -433,6 +488,8 @@ func _work_out_move_and_look() -> void:
 	_move = Vector2.ZERO
 	_look_rate = Vector2.ZERO
 	_look_distance = Vector2.ZERO
+	if not _focused:
+		return  # nothing moves or looks while the window is out of focus
 	var pad_active: bool = active_device() == InputCode.DeviceKind.PAD
 	if _bindings.fires_in(&"move", _context):
 		var curve_move: float = _tuning.curve_exp_move if _tuning != null else 1.0
@@ -453,7 +510,8 @@ func _button_direction(action: StringName) -> Vector2:
 			if _scratch.size() != 4:
 				continue
 			for index: int in 4:
-				seqs[index] = maxi(seqs[index], int(_held.get(_scratch[index], 0)))
+				if not _blind.has(_scratch[index]):
+					seqs[index] = maxi(seqs[index], int(_held.get(_scratch[index], 0)))
 	var x: int = InputFormulas.key_axis(seqs[2], seqs[3])
 	var y: int = InputFormulas.key_axis(seqs[0], seqs[1])
 	return Vector2(x, y).normalized()
@@ -507,7 +565,7 @@ func _longest_scaled(stick: int) -> Vector2:
 
 # Meaningful input from `kind` (and `pad`): the active device follows it, except during Capture.
 func _switch_to(kind: InputCode.DeviceKind, pad: int) -> void:
-	if _capture_live:
+	if _capture_live or not _focused:
 		return
 	_device = kind
 	if kind == InputCode.DeviceKind.PAD:
@@ -541,6 +599,8 @@ func _note_mouse_travel(stamp: float) -> void:
 
 # The state the pointer should be in now, from the device, the context and `free_pointer`.
 func _wanted_pointer() -> PointerState.Mode:
+	if not _focused:
+		return PointerState.Mode.LET_GO
 	if _device == InputCode.DeviceKind.PAD or _context == &"watching" or _context == &"blocked":
 		return PointerState.Mode.HIDDEN
 	if _context == &"exploring":
@@ -652,7 +712,7 @@ func _work_out_navigate(stamp: float) -> void:
 		_nav_stick_down = false
 	if _nav_stick_waiting and not _nav_stick_down:
 		_nav_stick_waiting = false
-	if not _bindings.fires_in(&"navigate", _context):
+	if not _focused or not _bindings.fires_in(&"navigate", _context):
 		_nav_dir = ActionEvent.Dir.NONE
 		return
 	_nav_device = InputCode.DeviceKind.KEYS_MOUSE
@@ -680,3 +740,117 @@ func _emit_navigate(dir: ActionEvent.Dir, repeat: bool, device: InputCode.Device
 	var event: ActionEvent = _events[_count - 1]
 	event.dir = dir
 	event.repeat = repeat
+
+
+# ---- focus and pads (rule 18, ADR-0009 Decisions 7 and 8) ----
+
+# Focus out: every Down action gives CANCELLED, every key and mouse input is forgotten, and pad
+# inputs still down are kept to wait on the return. Events after this note are dropped.
+func _focus_out(stamp: float) -> void:
+	if not _focused:
+		return
+	_cancel_every_down_action(stamp)
+	_pad_down_out.clear()
+	for code: int in _held:
+		if InputCode.device_kind_of(code) == InputCode.DeviceKind.PAD:
+			_pad_down_out[code] = true
+	_held.clear()
+	_down_by.clear()
+	_waiting.clear()
+	_blind.clear()
+	_nav_dir = ActionEvent.Dir.NONE
+	_click_guard = 0
+	_focused = false
+
+
+# Focus in: pad inputs down wait until let go; sticks count at once (their readings were kept);
+# the first mouse press of this step or the next waits too.
+func _focus_in() -> void:
+	if _focused:
+		return
+	_focused = true
+	for code: int in _pad_down_out:
+		_hold_waiting(code)
+	_pad_down_out.clear()
+	_click_guard = 2
+
+
+# `code` is down and fires nothing until it is let go; `move`, `look` and `navigate` ignore it.
+func _hold_waiting(code: int) -> void:
+	if not _held.has(code):
+		_press_count += 1
+		_held[code] = _press_count
+	_waiting[code] = true
+	_blind[code] = true
+
+
+# An echo press of a key not known to be down means the press was missed (a key held through a
+# focus return): it is down and Waiting.
+func _note_echo(event: InputEventKey) -> void:
+	if not event.pressed:
+		return
+	var code: int = InputCode.key(event.physical_keycode, event.location)
+	if not _held.has(code):
+		_hold_waiting(code)
+
+
+# Polls the pads once a step. The active pad gone (while a pad is the active device) cancels every
+# Down action, makes every held input wait, and announces `controller_lost` once; the device stays
+# the controller. Another pad gone is forgotten without a word. A pad that comes while a loss is
+# outstanding announces `controller_returned`; a new pad's buttons that read down wait.
+func _poll_pads(stamp: float) -> void:
+	if _host == null:
+		return
+	_host.connected_pads(_poll_scratch)
+	if _poll_scratch == _known_pads:
+		return  # nothing changed: nothing made
+	var lost_pads: Array[int] = []
+	for pad: int in _known_pads:
+		if not _poll_scratch.has(pad):
+			lost_pads.append(pad)
+	var came_pads: Array[int] = []
+	for pad: int in _poll_scratch:
+		if not _known_pads.has(pad):
+			came_pads.append(pad)
+	if lost_pads.is_empty() and came_pads.is_empty():
+		return
+	for pad: int in lost_pads:
+		_forget_pad(pad)
+		if pad == _pad and _device == InputCode.DeviceKind.PAD:
+			_cancel_every_down_action(stamp)
+			_down_by.clear()
+			for code: int in _held:
+				_waiting[code] = true
+				_blind[code] = true
+			_nav_dir = ActionEvent.Dir.NONE
+			_pad_loss_outstanding = true
+			_pad_signals.append(false)
+	for pad: int in came_pads:
+		_meet_pad(pad)
+	_known_pads.assign(_poll_scratch)
+
+
+# Drops a lost pad's stick readings and pulls.
+func _forget_pad(pad: int) -> void:
+	_pad_axes.erase(pad)
+	for key: int in _analog_down.keys():
+		if (key >> PULL_PAD_SHIFT) == pad + 1:
+			_analog_down.erase(key)
+
+
+# A pad is new to us: its buttons that read down wait, and after a loss the pad is the active one
+# again (its index may differ, Validation 24).
+func _meet_pad(pad: int) -> void:
+	if _pad_loss_outstanding:
+		_pad_loss_outstanding = false
+		_pad_signals.append(true)
+		if _device == InputCode.DeviceKind.PAD:
+			_pad = pad
+		for code: int in _held.keys():  # a button let go while the pad was away sent no release
+			if InputCode.kind_of(code) == InputCode.Kind.PAD_BUTTON and not _host.pad_button_down(pad, (code & 0xFFFFFF) as JoyButton):
+				_held.erase(code)
+				_waiting.erase(code)
+				_blind.erase(code)
+	for button: int in JOY_BUTTON_SDL_MAX:
+		if _host.pad_button_down(pad, button as JoyButton):
+			_hold_waiting(InputCode.pad_button(button as JoyButton))

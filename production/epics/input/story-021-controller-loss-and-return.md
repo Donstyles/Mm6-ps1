@@ -1,7 +1,7 @@
 # Story 021: Losing the active controller cancels its held actions and is announced; on its return held buttons wait
 
 > **Epic**: Input and bindings
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: Foundation (`src/input/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -68,7 +68,7 @@ A pad that runs out of battery mid-step must stop the party and tell Game flow (
 **Story Type**: Logic
 **Required evidence**: `tests/unit/input/input_controller_loss_test.gd`, must exist and pass; Validation 24 and 25's manual record.
 
-**Status**: [ ] Not yet created
+**Status**: [ ] `tests/unit/input/input_controller_loss_test.gd` written and passing (8); manual record open
 
 ---
 
@@ -76,3 +76,10 @@ A pad that runs out of battery mid-step must stop the party and tell Game flow (
 
 - Depends on: `production/epics/input/story-013-move-is-never-longer-than-one.md`, `production/epics/input/story-015-active-device-switches-by-formula-7.md`
 - Unlocks: None
+
+## Completion Notes
+
+- Seen failing: none at first sight (the code was written alongside the focus work); broke on purpose: with the `controller_lost` and `controller_returned` emits removed, `line 38: expected 1, got 0` and `line 64: expected 1, got 0`; restored. Removing only the loss-time Waiting loop failed nothing, because the fake host's `buttons_down` makes the return mark the button again; the loop matters for a host that cannot report buttons.
+- Built: `_poll_pads` once a step (no allocation while the pad list is unchanged); the active pad lost while a pad is the device cancels every Down action, makes held inputs wait, forgets its sticks, emits `controller_lost` once, keeps the device; another pad lost is forgotten silently; a pad arriving after a loss emits `controller_returned`, becomes `active_pad`, and a button let go meanwhile does not wait; any new pad's buttons reading down wait (a pad there at the first step too). `FakeInputHost` gained `buttons_down`.
+- Tests: `tests/unit/input/input_controller_loss_test.gd`, 8 pass. The AC clauses are met.
+- Open: Validation 24 and 25 manual record `production/qa/evidence/input-pads-evidence.md` (real pads). `input_arrived_after_loss` is not emitted (no story owns it yet). Left In Progress for the manual record.

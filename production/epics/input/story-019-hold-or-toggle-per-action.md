@@ -1,7 +1,7 @@
 # Story 019: A held action set to toggle stays down until pressed again, and a context change cancels it
 
 > **Epic**: Input and bindings
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (`src/input/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -68,7 +68,7 @@ A player who cannot hold a key may set any held action (`free_pointer`, `walk_sl
 **Story Type**: Logic
 **Required evidence**: `tests/unit/input/input_toggle_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/input/input_toggle_test.gd`, 9 pass
 
 ---
 
@@ -76,3 +76,9 @@ A player who cannot hold a key may set any held action (`free_pointer`, `walk_sl
 
 - Depends on: `production/epics/input/story-017-pointer-states-and-mouse-mode.md`, `production/epics/input/story-006-saved-binding-rows-are-applied.md` (`InputOptions`)
 - Unlocks: None
+
+## Completion Notes
+
+- Seen failing: `line 28: a release changes nothing expected [], got ["walk_slowly:1"]` (6 of 9 failed before the code). Two tests passed at once (hold mode; toggled `free_pointer` cancelled by a context change); with `_latched.clear()` removed from the cancel both failed (`line 99: expected [], got ["walk_slowly:2"]`, `line 116: expected 0, got 1`), then restored.
+- `_latched` holds toggled Down actions; `_toggle_mode` marks an action pressed in toggle mode so its release is silent and its cancel is not doubled. `set_options` still only stores; new toggles apply at the next `read_input` (tested).
+- Tests: `tests/unit/input/input_toggle_test.gd`, 9 pass. All clauses of the AC are met.

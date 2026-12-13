@@ -46,9 +46,10 @@ func top(context: StringName) -> void:
 	system._on_top_changed(state)
 
 
-## Pushes a key press or release.
-func key(code: Key, pressed: bool, location: KeyLocation = KEY_LOCATION_UNSPECIFIED) -> void:
+## Pushes a key press or release; `echo` marks the platform's repeat of a key held down.
+func key(code: Key, pressed: bool, location: KeyLocation = KEY_LOCATION_UNSPECIFIED, echo: bool = false) -> void:
 	var event: InputEventKey = InputEventKey.new()
+	event.echo = echo
 	event.physical_keycode = code
 	event.location = location
 	event.pressed = pressed

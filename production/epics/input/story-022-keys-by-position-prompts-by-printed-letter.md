@@ -1,7 +1,7 @@
 # Story 022: Default keys are bound by physical position, and prompts show the letter the player's layout prints
 
 > **Epic**: Input and bindings
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: Foundation (`src/input/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -68,7 +68,7 @@ On an AZERTY keyboard the keys where W, A, S, D sit on QWERTY must still walk, a
 **Story Type**: Logic
 **Required evidence**: `tests/unit/input/input_printed_keys_test.gd`, must exist and pass; Validation 22's manual record.
 
-**Status**: [ ] Not yet created
+**Status**: [ ] `tests/unit/input/input_printed_keys_test.gd` written and passing (6); manual record open
 
 ---
 
@@ -76,3 +76,19 @@ On an AZERTY keyboard the keys where W, A, S, D sit on QWERTY must still walk, a
 
 - Depends on: `production/epics/input/story-013-move-is-never-longer-than-one.md`
 - Unlocks: None
+
+## Completion Notes
+
+- Seen failing: none at first sight (`InputSystem.printed_key` already asked the host). Broke on purpose: `printed_key` returning the physical key failed `line 27: prompt 0 expected 90, got 87`, `line 43: expected 89, got 90`, `line 54: expected 90, got 87`; restored.
+- `FakeInputHost` gained `layout`, `use_azerty()` and `use_qwertz()`. `EngineInputHost` unchanged (it already asks `DisplayServer`, headless returns the argument). `types_character` is on the host but no `InputSystem` call yet; text entry is story 026.
+- Tests: `tests/unit/input/input_printed_keys_test.gd`, 6 pass. The AC's fake-host clause is met.
+- Open: real QWERTZ and AZERTY on Windows, Linux, macOS recorded in `production/qa/evidence/input-layouts-evidence.md` (Validation 22). Left In Progress for it.
+
+### Lead rulings (2026-12-13, stories 019 to 022)
+
+1. **Story 005's integration expectation changed to `use:0` and `use:2`:** accepted, per ADR-0009 Decision 7 (key and mouse events dropped while out).
+2. **CANCELLED for `move`'s keys:** testing held button actions plus `move` reading (0, 0) meets the clause.
+3. **Stick directions bound as buttons wait like buttons after focus loss:** stands.
+4. **`input_arrived_after_loss`:** Game flow's rule 17 (frame-loop stories 036 and 037) depends on it and nothing emits it. Owed to input story 021 as its follow-up, test first: Input emits it once on the first input from any device after a controller loss. Until then a lost controller's pause never lifts on its own in the real game.
+5. **Pad-loss allocation:** story 029 checks it.
+- Stories 020 to 022 stay In Progress for their manual records (real machines and pads).

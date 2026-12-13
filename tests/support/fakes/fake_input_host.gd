@@ -16,6 +16,20 @@ var modes: Array[int] = []
 var warps: Array[Vector2] = []
 ## What `window_fills_screen` answers.
 var fills_screen: bool = false
+## Buttons reported down: pad index -> Array of JoyButton values.
+var buttons_down: Dictionary = {}
+## The printed key of a physical key (Key value -> Key value); a key not listed prints as itself.
+var layout: Dictionary = {}
+
+
+## Sets `layout` to AZERTY's letters where they differ from QWERTY on W, A, Q and Z.
+func use_azerty() -> void:
+	layout = {KEY_W: KEY_Z, KEY_A: KEY_Q, KEY_Q: KEY_A, KEY_Z: KEY_W}
+
+
+## Sets `layout` to QWERTZ's letters where they differ from QWERTY (Y and Z).
+func use_qwertz() -> void:
+	layout = {KEY_Y: KEY_Z, KEY_Z: KEY_Y}
 
 
 func connected_pads(out: Array[int]) -> void:
@@ -23,8 +37,9 @@ func connected_pads(out: Array[int]) -> void:
 	out.append_array(pads)
 
 
-func pad_button_down(_pad: int, _button: JoyButton) -> bool:
-	return false
+func pad_button_down(pad: int, button: JoyButton) -> bool:
+	var down: Array = buttons_down.get(pad, [])
+	return down.has(int(button))
 
 
 func pad_can_vibrate(pad: int) -> bool:
@@ -60,7 +75,7 @@ func window_fills_screen() -> bool:
 
 
 func printed_key(physical: Key) -> Key:
-	return physical
+	return layout.get(int(physical), physical) as Key
 
 
 func types_character(physical: Key) -> bool:

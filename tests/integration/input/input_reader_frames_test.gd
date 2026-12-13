@@ -68,7 +68,7 @@ func test_frame_k_gets_its_events_with_its_stamp_and_frame_k_plus_1_none() -> vo
 
 	assert_eq(_log_events.size(), 2)
 	var stamp: float = _log_events[0][0].split("@")[1].to_float()
-	assert_eq(_log_events[0], ["use:0@%s" % stamp, "use:1@%s" % stamp, "attack:0@%s" % stamp])
+	assert_eq(_log_events[0], ["use:0@%s" % stamp, "use:2@%s" % stamp])  # story 020: the loss cancels `use`; the release and the click while out are dropped
 	assert_true(stamp > 0.0)
 	assert_eq(_log_events[1], [])
 	assert_eq(_signals, ["lost", "regained"])
