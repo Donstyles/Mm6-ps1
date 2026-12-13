@@ -7,7 +7,7 @@
 # Optional, for testing only: -- --out <folder> (where to write), --step-limit <seconds>.
 extends Control
 
-const KIT_VERSION := "2026-12-13"
+const KIT_VERSION := "2026-12-13.3 (the record as amended on the first and second runs)"
 const FILE_NAME := "folded-kingdom-measure.txt"
 const Measures := preload("res://measures.gd")
 const QUIET_LIMIT_MS := 60000   # a step that draws no frame for this long has stopped on an error
@@ -24,13 +24,13 @@ const STEPS := [
 	["step_cost_patch", "the cost of the patch and the skirt", ["criterion_16a"]],
 	["step_cost_sun_indoors", "the cost of the sun's shadow indoors", ["verification_required_12"]],
 	["step_s5", "instance uniforms (S5)", ["s5_instance_uniform_cap"]],
-	["step_c25", "never past the shadow tone (Criterion 25)", ["criterion_25", "criterion_25_fixtures"]],
+	["step_c25", "never past the shadow tone (Criterion 25)", ["criterion_25", "criterion_25_fixture_1", "criterion_25_fixture_2"]],
 ]
 const ITEM_OF := {
 	"l1_yardstick": "B1", "s6_a": "B1", "s6_b": "B1", "s6_c": "B1", "s6_c_body": "B1", "criterion_16b": "B1",
 	"criterion_15": "B2", "criterion_19a": "B3", "criterion_19b": "B3", "criterion_19c": "B3", "criterion_19d": "B3",
 	"criterion_13_nine": "B4", "criterion_13_eight": "B4", "verification_required_1": "B5", "criterion_16a": "B5",
-	"verification_required_12": "B5", "s5_instance_uniform_cap": "B6", "criterion_25": "B7", "criterion_25_fixtures": "B7",
+	"verification_required_12": "B5", "s5_instance_uniform_cap": "B6", "criterion_25": "B7", "criterion_25_fixture_1": "B7", "criterion_25_fixture_2": "B7",
 }
 
 var args := {}
@@ -59,8 +59,15 @@ func _ready() -> void:
 	_build_ui()
 	feet_image = Image.create(16, 4, false, Image.FORMAT_RGBAF)
 	feet_tex = ImageTexture.create_from_image(feet_image)
-	RenderingServer.global_shader_parameter_add("haze_colour", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Vector3(0.62, 0.66, 0.70))
-	RenderingServer.global_shader_parameter_add("haze_far", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 60.0)
+	# The record's global shader values (ADR-0002 Decision 7 and Key Interfaces): the haze figures by
+	# the look test's env_haze names, and the place's shadow tone. Set again in _reset_globals().
+	RenderingServer.global_shader_parameter_add("haze_reach", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, Measures.HAZE_REACH)
+	RenderingServer.global_shader_parameter_add("haze_curve", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, Measures.HAZE_CURVE)
+	RenderingServer.global_shader_parameter_add("haze_most", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, Measures.HAZE_MOST)
+	RenderingServer.global_shader_parameter_add("haze_tone_span", RenderingServer.GLOBAL_VAR_TYPE_VEC2, Measures.HAZE_TONE_SPAN)
+	RenderingServer.global_shader_parameter_add("haze_near_rgb", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Measures.HAZE_NEAR)
+	RenderingServer.global_shader_parameter_add("haze_far_rgb", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Measures.HAZE_FAR)
+	RenderingServer.global_shader_parameter_add("shadow_keep", RenderingServer.GLOBAL_VAR_TYPE_VEC3, Measures.KEEP)
 	RenderingServer.global_shader_parameter_add("mover_feet", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, feet_tex)
 	RenderingServer.global_shader_parameter_add("mover_count", RenderingServer.GLOBAL_VAR_TYPE_INT, 0)
 	RenderingServer.global_shader_parameter_add("patch_on", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
@@ -141,8 +148,8 @@ func _make_textures() -> void:
 
 
 func _reset_globals() -> void:
-	RenderingServer.global_shader_parameter_set("haze_colour", Vector3(0.62, 0.66, 0.70))
-	RenderingServer.global_shader_parameter_set("haze_far", 60.0)
+	Measures.haze_place()
+	RenderingServer.global_shader_parameter_set("shadow_keep", Measures.KEEP)
 	RenderingServer.global_shader_parameter_set("mover_count", 0)
 	RenderingServer.global_shader_parameter_set("patch_on", 0.0)
 	RenderingServer.global_shader_parameter_set("skirt_on", 0.0)
@@ -263,10 +270,10 @@ func _text() -> String:
 	L.append("[run]")
 	L.append("stopped_early: %s" % ("yes, by Escape" if stopping else "no"))
 	L.append("seconds: %.0f" % ((Time.get_ticks_msec() - started_ms) / 1000.0))
-	var n := {"PASS": 0, "FAIL": 0, "NOT RUN": 0}
+	var n := {"PASS": 0, "FAIL": 0, "INFORMATION": 0, "NOT RUN": 0}
 	for r in all_results:
 		n[r.verdict] = n.get(r.verdict, 0) + 1
-	L.append("measures: %d (PASS %d, FAIL %d, NOT RUN %d)" % [all_results.size(), n["PASS"], n["FAIL"], n["NOT RUN"]])
+	L.append("measures: %d (PASS %d, FAIL %d, INFORMATION %d, NOT RUN %d)" % [all_results.size(), n["PASS"], n["FAIL"], n["INFORMATION"], n["NOT RUN"]])
 	for r in all_results:
 		L.append("")
 		L.append("[%s]" % r.name)

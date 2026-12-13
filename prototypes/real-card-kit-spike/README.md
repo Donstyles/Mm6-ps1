@@ -1,7 +1,8 @@
 <!-- PROTOTYPE - NOT FOR PRODUCTION -->
 # Real-card kit spike
 
-**Status: built and checked on llvmpipe (2026-12-13). Not yet run on a real graphics card.**
+**Status: version 3 (2026-12-13.3), built to ADR-0002 as amended on versions 1 and 2's findings,
+and checked on llvmpipe. Not yet run on a real graphics card.**
 Throwaway. Nothing here ships.
 
 ## The question
@@ -59,8 +60,10 @@ started.
 |---|---|
 | `main.gd`, `main.tscn` | The runner: window, steps in turn, a watchdog per step, the text file |
 | `measures.gd` | Every measure; scene building copied from the joined spike's `main.gd` |
-| `shaders/env_ground_light.gdshaderinc` | The production include as ADR-0002 Decision 7 writes it now: the joined spike's include plus the patch on dynamic lights, the skirt, `mover_feet` 16 by 4, `skirt_on`. Two fixtures for Criterion 25 behind `#define` |
-| `shaders/env_baked*.gdshader`, `char_mover`, `fx_card_*`, `fx_probe_instance`, `yardstick`, `screen.gdshaderinc` | The joined spike's shaders, on the production include |
+| `shaders/env_ground_light.gdshaderinc` | The production include as ADR-0002 Decision 7 writes it now: the joined spike's include plus the patch on dynamic lights, the skirt (ADR-0014 Decision 8), `mover_feet` 16 by 4, `skirt_on`, `shadow_keep` a global shader value. Criterion 25's fixtures behind `#define` |
+| `shaders/env_haze.gdshaderinc` | The haze, the look test's `env_haze` formula and names (`haze_reach`, `haze_curve`, `haze_most`, `haze_tone_span`, `haze_near_rgb`, `haze_far_rgb`) as global shader values; `haze_most` 0 is no haze |
+| `shaders/fx_card_add.gdshaderinc`, `fx_card_add.gdshader`, `fx_card_add_instance.gdshader` | The added fight card, its fade a material uniform or (with `FADE_FROM_INSTANCE`) an instance uniform; both carry the haze term |
+| `shaders/env_baked*.gdshader`, `char_mover`, `fx_card_mix*`, `yardstick`, `screen.gdshaderinc` | The joined spike's shaders, on the production include and `env_haze`; `env_baked_fixture_*` are Criterion 25's fixtures |
 | `shaders/fx_probe_cap.gdshader` | ADR-0013's S5: one instance uniform a quad |
 | `textures/` | Paving and dressed stone (the joined spike's), imported with the pack |
 | `notes/` | The five-line note that goes out with each export, one a platform |
@@ -72,22 +75,47 @@ started.
 Godot version, build, renderer, driver), `[machine]` (OS, processor, cores, memory, adapter name,
 vendor, type, API version, driver, whether ANGLE is in use, screen and refresh), `[run]` (stopped
 early or not, seconds, counts), then one section a measure: `item:` (which of the record's seven,
-B1 to B7), `measured:` lines, `pass_condition:`, `verdict:` PASS, FAIL or NOT RUN with the reason.
+B1 to B7), `measured:` lines, `pass_condition:`, `verdict:` PASS, FAIL, INFORMATION (the record gives no pass line; the
+condition says who judges the figures) or NOT RUN with the reason.
 A step that throws or stalls is NOT RUN with its reason, never left out. `[summary]` lists every
 verdict; the last line is `END OF FILE`. Nothing in it names the person: no user name, no path, no
 machine name, no environment variable (paths are scrubbed if any slipped in).
 
 | Record item (B) | Measures in the file | Pass condition |
 |---|---|---|
-| 1 | `l1_yardstick`, `s6_a`, `s6_b`, `s6_c`, `s6_c_body`, `criterion_16b` | yardstick mean < 0.1, max <= 2; 0 pixels; broad shadow within 0.02 of `shadow_keep`; patch 0.41 +- 0.03 at 0.15 m, 1.000 at 0.60 m, same share under the torch |
+| 1 | `l1_yardstick`, `s6_a`, `s6_b`, `s6_c`, `s6_c_body`, `criterion_16b` | yardstick mean < 0.1, max <= 2; 0 pixels; broad shadow within 0.02 of `shadow_keep`; patch 0.41 +- 0.03 at 0.15 m, 1.000 at 0.60 m, same share under the torch. `s6_c_body` is INFORMATION (the record expects a miss under a thin body) |
 | 2 | `criterion_15` | no floor step over 2 in 255 between frames; leak and far-door cut-off written for art-director |
-| 3 | `criterion_19a` to `criterion_19d` | within 2 in 255 (order, haze, fade); way B gains >= 8 under the torch and does not glow |
+| 3 | `criterion_19a` to `criterion_19d` | within 2 in 255 (order; haze at 5 m and where h is 0.5; fade with production cards at h 0 and 0.5); way B gains >= 8 under the torch and does not glow |
 | 4 | `criterion_13_nine`, `criterion_13_eight` | nine lights: one left out; eight: none, each spot >= 8 brighter |
-| 5 | `verification_required_1`, `criterion_16a`, `verification_required_12` | costs: GPU, render CPU and whole-frame ms with the thing on and off, medians over up to 600 frames (12 s cap) after 60, 960 by 540. No pass line in the record |
-| 6 | `s5_instance_uniform_cap` | cap >= 200 |
-| 7 | `criterion_25`, `criterion_25_fixtures` | every pixel keeps >= `shadow_keep` through `to_light()`, within 1; the record's fixture must fail |
+| 5 | `verification_required_1`, `criterion_16a`, `verification_required_12` | costs: GPU, render CPU and whole-frame ms with the thing on and off, medians over up to 600 frames (12 s cap) after 60, 960 by 540. No pass line in the record: INFORMATION, or NOT RUN if the GPU timer gives zeros |
+| 6 | `s5_instance_uniform_cap` | the count of instances holding their own value >= 200 |
+| 7 | `criterion_25`, `criterion_25_fixture_1`, `criterion_25_fixture_2` | sun alone (s 1, 0.5, 0): B >= keep(A) within 1. Torch at s 0, frames A, S, B, T: T >= keep(S) and B - T >= keep(A - S) within 2, clipped pixels counted; whole-pixel shortfall <= Decision 7's worked figure for each channel's `shadow_keep` + 1 (6.54, 6.34, 6.10). Fixture (1), the patch without its 1 - s, must fail the sun line at s 1 and 0.5; fixture (2), the patch twice in the torch's call, must fail the torch's pass |
 
-## Findings (llvmpipe, the Linux export run here, 178 s)
+## Findings, version 3 (2026-12-13.3; llvmpipe, the Linux export run twice here, 156 s and 163 s)
+
+1. **Both runs: 16 PASS, 0 FAIL, 4 INFORMATION, 0 NOT RUN, the same verdicts.** INFORMATION:
+   `s6_c_body` (0.523 0.530 0.585 under the 0.24 m body) and the three costs.
+2. **Criterion 25 passes as in version 2** (sun alone most short 0.91; under the torch the sun's
+   pass 0.91, the torch's pass 1.52, 0 clipped; whole pixel 6.21, 5.83, 5.75 within 6.54, 6.34,
+   6.10). Fixture (1) fails as meant (21.6 at s 1, 9.6 at s 0.5). Fixture (2), now the patch twice
+   in the torch's call, fails as meant (598 values, up to 17.6). The patch left out of the torch's
+   call is kept as an information line: it cannot fail the line, and shows as 0 pixels darker
+   under the figure against 471 in production (Criterion 16 (b)'s share catches it: 0.402).
+3. **Costs swing between runs on llvmpipe** (relative only): 8 lights +3.0 and +3.5 ms GPU; patch
+   +9.7 and +1.7, skirt +2.1 and +4.4, both +12.0 and +17.4; the sun's shadow indoors +30.6 and
+   +12.1.
+4. Every other figure is as in version 2.
+
+## Findings, version 2 (2026-12-13.2, history; llvmpipe, two runs, 179 s and 154 s)
+
+18 PASS, 2 FAIL in both runs. Version 2 brought the haze to the look test's `env_haze`, made
+`shadow_keep` a global value, sized the skirt by ADR-0014 Decision 8 from the figure's box, ran
+Criterion 19 (d) with production cards at h 0 and 0.5 (60 of 60 within 0.0), and built Criterion 25
+as the per-pass line: it passed. The FAILs were `s6_c_body` (expected) and fixture (2) as then
+written, the patch left out of the torch's call, which could not fail a lower bound; the record
+was reworded to the patch twice.
+
+## Findings, version 1 (2026-12-13, history; llvmpipe, the Linux export run here, 178 s)
 
 The container's llvmpipe, with another agent rendering at the same time: the numbers check that the
 kit works; they are not results.
@@ -126,6 +154,12 @@ kit works; they are not results.
 
 - Nothing at all on a real graphics card; the Windows and macOS exports were not started (no
   Windows or macOS here). SmartScreen and Gatekeeper warnings are expected (unsigned, not notarised).
+- No room with its own haze colour: the per-room colour (`CUSTOM0.gba`, `HAZE_FROM_INSTANCE`) is
+  not built; the haze colour is the place's near-to-far tone everywhere (dark rooms set both
+  dark). Every measure that could depend on it runs at h 0.
+- The skirt is projected from the test figure's own box; there is no grown shadow copy
+  (`shadow_grow` 0.07).
+- The patch's ellipse (0.6 by 0.5 m) is the joined spike's, not sized from a figure's feet.
 - Escape: the key could not be delivered to the window under Xvfb here (no window manager), so the
   early stop is written but not seen working.
 - The macOS fallbacks (App Translocation making the folder read-only, the Desktop permission prompt)

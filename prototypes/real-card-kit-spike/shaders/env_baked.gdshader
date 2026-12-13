@@ -18,10 +18,9 @@ void vertex() {
 
 void fragment() {
 	vec3 tex = texture(tile_tex, UV / tile_metres).rgb;
-	float h = haze_share(VERTEX);
 	vec3 n_world = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec3 vl; vec3 vb; vec3 vt; float vp; float vs;
-	ALBEDO = to_screen(ground_prepare(tex, COLOR.rgb, h, v_sun, v_world, n_world, vl, vb, vt, vp, vs));
+	ALBEDO = to_screen(ground_prepare(tex, COLOR.rgb, VERTEX, v_sun, v_world, n_world, vl, vb, vt, vp, vs));
 	v_lit = vl; v_base = vb; v_tex = vt; v_patch = vp; v_skirt = vs;
 	ROUGHNESS = 1.0;
 	METALLIC = 0.0;

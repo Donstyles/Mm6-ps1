@@ -1816,7 +1816,8 @@ What has and has not been measured is listed once, in Last Verified.
     Verified, and the patch stays on only if the performance ADR's budget allows it. (b) In this
     form's light function, with no haze: a 1.8 m figure in shade with strength 0.85 keeps 0.41 of
     the light (red) 0.15 m before its feet within 0.03, and 1.000 at 0.60 m; 0 pixels changed
-    where `s` is 1; under the torch the patch darkens the torch's light by the same share. Measured on llvmpipe (joined spike, M1: 0.403 and 1.000; 0 of 133 072).
+    where `s` is 1; under the torch the patch darkens the torch's light by the same share (red
+    within 0.03 of 0.41 at 0.15 m; kit: 0.402). Measured on llvmpipe (joined spike, M1: 0.403 and 1.000; 0 of 133 072).
     (c) Under the place's own haze colour in a dark covered part, the patch is shown to
     `art-director` and judged by eye. Measured as a figure on llvmpipe (joined spike, M5 (3):
     0.379, 0.381, 0.453 kept against 0.419, 0.433, 0.377 with no haze); not judged by eye.
@@ -1890,8 +1891,11 @@ What has and has not been measured is listed once, in Last Verified.
     explanation is wrong. Two fixtures must fail: (1) the same include with `v_patch` taken
     without its `(1 − s)`, so that in sun the patch and the shadow multiply and the point goes
     below `shadow_keep`; it fails the sun line at s 1 and 0.5 (kit: by up to 21.6 in 255);
-    (2) the patch left out of the dynamic light's call of `light()` while the sun's call keeps
-    it; it fails the torch's pass. Measured on llvmpipe by the kit against an earlier
+    (2) the patch applied twice in the dynamic light's call of `light()`, so the torch's pass
+    under the figure falls to `shadow_keep` squared; it fails the torch's pass (kit: by up to
+    17.6 in 255). A patch left out of that call cannot fail this line, which is a lower bound
+    and the fault only brightens the pass; Criterion 16 (b)'s share under the torch catches it.
+    Measured on llvmpipe by the kit against an earlier
     whole-pixel line; not yet run as written here.
 
 ## Review record
@@ -1945,7 +1949,9 @@ The reviews themselves hold each finding; this says what each round changed.
   skirt's shape is ADR-0014's and the loops' switches are decided. Then the technical
   director's check (CONCERNS, four text faults): the worked figure's curves named and 8-bit
   rounding added; Criterion 25's torch line checks each pass on its own (frame T, 2 in 255, its
-  conditions stated), the whole-pixel shortfall is bounded, and a fixture for the torch line.
+  conditions stated), the whole-pixel shortfall is bounded, and a fixture for the torch line;
+  that fixture is the patch applied twice, since one with the patch left out could not fail,
+  and Criterion 16 (b) states the torch share as a pass line.
 
 ## Related
 

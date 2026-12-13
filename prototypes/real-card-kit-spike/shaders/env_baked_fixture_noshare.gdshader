@@ -1,6 +1,7 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-// env_baked_fixture_noshare: a second Criterion 25 fixture: the patch without its (1 - s), so
-// shadow and patch multiply where s is 1. Only for the Criterion 25 check.
+// env_baked_fixture_noshare: Criterion 25's fixture (1): the patch without its (1 - s), so the
+// sun's shadow and the patch multiply where s is above 0. Meant to fail the sun-alone line at s 1
+// and 0.5. Only for the Criterion 25 check.
 // Compatibility first (the kit runs gl_compatibility only). Reads: 1 tile + the patch and skirt loops.
 shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled, specular_disabled;
@@ -19,10 +20,9 @@ void vertex() {
 
 void fragment() {
 	vec3 tex = texture(tile_tex, UV / tile_metres).rgb;
-	float h = haze_share(VERTEX);
 	vec3 n_world = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec3 vl; vec3 vb; vec3 vt; float vp; float vs;
-	ALBEDO = to_screen(ground_prepare(tex, COLOR.rgb, h, v_sun, v_world, n_world, vl, vb, vt, vp, vs));
+	ALBEDO = to_screen(ground_prepare(tex, COLOR.rgb, VERTEX, v_sun, v_world, n_world, vl, vb, vt, vp, vs));
 	v_lit = vl; v_base = vb; v_tex = vt; v_patch = vp; v_skirt = vs;
 	ROUGHNESS = 1.0;
 	METALLIC = 0.0;

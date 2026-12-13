@@ -19,9 +19,8 @@ void vertex() {
 
 void fragment() {
 	vec3 tex = texture(skin_tex, UV).rgb;
-	float h = haze_share(VERTEX);
 	vec3 vl; vec3 vb; vec3 vt; float vp; float vs;
-	ALBEDO = to_screen(ground_prepare(tex, baked_light, h, 0.0, v_world, vec3(0.0, 1.0, 0.0), vl, vb, vt, vp, vs));
+	ALBEDO = to_screen(ground_prepare(tex, baked_light, VERTEX, 0.0, v_world, vec3(0.0, 1.0, 0.0), vl, vb, vt, vp, vs));
 	v_lit = vl; v_base = vb; v_tex = vt; v_patch = vp; v_skirt = vs;
 	ROUGHNESS = 1.0;
 	METALLIC = 0.0;
