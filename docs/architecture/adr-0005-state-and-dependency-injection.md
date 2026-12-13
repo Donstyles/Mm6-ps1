@@ -77,7 +77,7 @@ which App runs after the last frame and before it quits.
 | Field | Value |
 |-------|-------|
 | **Depends On** | ADR-0004, ADR-0003 |
-| **Enables** | ADR-0006 (listeners wired in `connect_listeners()` and undone by `teardown()`); ADR-0007 (its A1 to A5, confirmed in Decision 2); ADR-0008 (World structure a `Node` set up with a `CollectStep`; it implements this record's `PlaceTasks`, given to Save and load by `bind_places`); ADR-0009, ADR-0010, ADR-0011, ADR-0012 (their modules take this record's shape) |
+| **Enables** | ADR-0006 (listeners wired by App's `Wiring.wire_<module>()` and undone by `teardown()`); ADR-0007 (its A1 to A5, confirmed in Decision 2); ADR-0008 (World structure a `Node` set up with a `CollectStep`; it implements this record's `PlaceTasks`, given to Save and load by `bind_places`); ADR-0009, ADR-0010, ADR-0011, ADR-0012 (their modules take this record's shape) |
 | **Blocks** | Every Milestone-1 story. First: `Log`, `ChanceStreams`, `Services`, `App` stages 1 to 5, the ban check |
 | **Ordering Note** | ADR-0004 gives the step signature, `FrameLoop`, `ClockView`/`ClockWriter`, `ClockSource`, `AppExit`, `LoadingTask`, `ModeRequests`, `ModeAsker`, `ModeChoices` and `GameFlow.start`; this record decides who builds and holds each, in which stage. ADR-0003 gives `WorldState` and `SaveFile`; this record decides who holds the store and who writes to it when. ADR-0003's encoding of a whole number (an `int` stored, read and written back as an `int`) is what keeps the master seed exact through save and load (Decision 8) |
 
@@ -199,6 +199,13 @@ What a test fakes is held, everywhere, as a narrow `@abstract` base:
 | `SoundRequests` | Sound | `RecordingSoundRequests` | § 13.4; ADR-0012 |
 | `VoiceOutput`, `ListenerView`, `TakeLoader` | `EngineVoiceOutput`; App (adapter); `ResTakeLoader` | `RecordingVoiceOutput`; a fixed listener view; `ToneTakeLoader` | ADR-0012 |
 | `ReaderState`, `HeroPicks` | App (adapter); Hero actions (adapter) | `FakeReaderState`; `RecordingHeroPicks` | ADR-0011 |
+| `PartRegistrar`, `BlockReporter`, `BodyGroundView` | `MoverRegistry` (views) | a recording registry view | ADR-0010 |
+| `StrikeIssuer` | each issuer (adapter) | a recording issuer | ADR-0010 |
+| `FigureStateSource`, `GroundLightSource` | App (adapters, made once, handed to Figures) | fakes in Figures' tests | ADR-0014 |
+
+`FigureLightView` is a concrete read view the other way round: Figures makes it, and Combat
+presentation reads it (`figures.light_view()`, handed at stage 10); Figures reads nothing of Combat
+presentation. `CollisionKnobs`, `NavClass` and `GroundKind` are data read at stage 2 (ADR-0010).
 
 Rules for a base:
 1. **No state, no `_init` parameters** (P1: a subclass inherits the base's `_init` parameters).
@@ -227,15 +234,17 @@ object's identity. Who holds which, now:
 | `ModeRequests` without a token | Game flow | Listeners (HUD, Input, the kit), and Combat presentation for `slow`, which takes no asker; Sound hears only `top_changed`, connected by App | 6 to 11 |
 | `ClockWriter` | App | Game flow only (a test's `ManualClockSource` in a test) | 1 |
 | `FieldWriter` (ADR-0003) | `WorldState.register` | The registering module; the `chance` writer to the new-game task only | 7, 9, 10 |
+| `PartMover` (ADR-0010) | `MoverRegistry`; App takes it when it builds the registry | The parts' owner only (system 14, when built); App holds it until then | 9 |
+| `PartRegistrar`, `BlockReporter` (ADR-0010) | `MoverRegistry` | World structure's loader and `free_all` only; Movement and Creature behaviour's push only | 9, 10 |
 
 Rest shrines (15), People (38), Staged entrances (39) and Title (35) get a `ModeAsker` each when
 designed. A module never passes on, stores another's, or makes a capability. The launch is no
 request: App calls `GameFlow.start(...)` (ADR-0004), so App needs no `ModeAsker`.
 
 `WorldState.register` returns a per-owner `FieldWriter` (ADR-0003 Key Interfaces); every store
-write goes through it, and it refuses kinds not registered through it. The `MoverRegistry` could
-hand a part's owner a handle per part (an ask of ADR-0010); until then a unit test per writing
-module checks it sets only kinds it registered (Validation 8).
+write goes through it, and it refuses kinds not registered through it. ADR-0010's `PartMover` is the
+parts' write capability. A unit test per writing module checks it sets only kinds it registered
+(Validation 8).
 
 ### Decision 5: one owner per piece of state, and what each does on new game, load, "Try again"
 
@@ -387,21 +396,26 @@ Stage 7  world_state; save_file; App registers `chance` (`master_seed`, kept, `T
          keeps that writer for the new-game task only; World structure's catalog, cell states and nav maps (ADR-0008);
          game_flow.register_fields(world_state)
 Stage 8  heroes (stat catalogue opens)
-Stage 9  roster, conditions, hits, hero_actions, creatures, movement: records, streams, bases;
+Stage 9  WorldDisplay and WorldViewport in the tree; mover_registry (App takes its PartMover),
+         world_query, nav_query (Movement and Creature behaviour take them); then roster, conditions, hits, hero_actions, creatures, movement: records, streams, bases;
          stats registered (catalogue closes); register_fields(world_state); bind_condition_layer,
          bind_strike_sink
-Stage 10 WorldLayer, WorldViewport in the tree; mover_registry, world_query, nav_query;
-         World structure's file source (ADR-0008); ModeAskers made (Decision 4);
+Stage 10 World structure's file source (ADR-0008); ModeAskers made (Decision 4);
          save_and_load = SaveAndLoad(world_state, save_file, writers in order, game_flow, asker,
          logger); world (World structure's root, ADR-0008: setup(..., collect_step = save_and_load,
          ...), add_child); world.register_fields(world_state); save_and_load.bind_places(the class that implements PlaceTasks
          (ADR-0008)); render_bridge; VoiceBusPool, EngineVoiceOutput, ResTakeLoader and App's
          ListenerView adapter, then sound (Sound.setup(...), add_child); kit (ModeChoices; each
          screen owner's ModeAsker handed with that screen's define), then hud (Kit before Hud);
-         combat_presentation (new or instantiate, setup, add_child)
-Stage 11 connect_listeners() (ADR-0006); App connects ModeRequests.top_changed to
-         Sound._on_top_changed(top: TopState); Sound is not handed ModeRequests
-Stage 12 frame_loop.setup(deferrer, clock_source, clock_view, logger, true); every step in
+         figures (App's FigureStateSource and GroundLightSource adapters; setup, add_child);
+         combat_presentation (handed figures.light_view(); setup, add_child)
+Stage 11 Wiring.wire_<module>() in ADR-0006's wiring order (... 15 HUD, 16 Figures, 17 Combat
+         presentation, 18 Sound, 19 the render bridge). wire_figures connects only
+         WorldStructure.area_left to Figures._on_area_left(place_name); Figures hears no roster
+         signal. Sound's wire connects ModeRequests.top_changed to Sound._on_top_changed(top);
+         Sound is not handed ModeRequests
+Stage 12 frame_loop.setup(deferrer, clock_source, clock_view, logger, true, timer), timer an
+         ADR-0013 FrameTimer in the benchmark and timing watch, else null; every step in
          ADR-0004 Decision 2's order, then App.close_if_asked last in f7_between; add_child
 Stage 13 game_flow.start(&"boot", launch_tasks, &"exploring"). Start-up is done when this call
          returns, the last statement of App._ready (ADR-0004 Decision 4, Launch)
@@ -497,6 +511,7 @@ var render_bridge: RenderBridge
 var sound: Sound
 var kit: Kit
 var hud: Hud
+var figures: Figures
 var combat_presentation: CombatPresentation
 var frame_loop: FrameLoop
 ## Every module with teardown(), in the order built.
@@ -704,7 +719,7 @@ ADR-0007's. Every other name is the architecture document's or this record's; AD
 12. Every module's unit test must call `teardown()` in `after_each`; one test per module must prove
     a clean end with `WeakRef`s.
 13. Adding a module means: a `Services` field, its stage line, its append to `built`, its
-    `connect_listeners` function, its writer in the array if it collects, its `ModeAsker` if it
+    `wire_<module>` in `src/app/wiring.gd`, its writer in the array if it collects, its `ModeAsker` if it
     asks. The wiring test (Validation 13) catches each one missed.
 14. No public name shadows a member of `Object`, `RefCounted`, `Node`, `Resource` (§ 13.1).
 
@@ -857,7 +872,7 @@ On a real machine: none needed.
 | ADR-0003 | `clear()` emits `loaded`; a per-owner field writer from `register`. Met (ADR-0003, 15f742d and 23e23b8) |
 | ADR-0004 | Decision 8: App's `exit_after_frame` records; `App.close_if_asked` is the last `f7_between` step (add to Decision 2's table) |
 | ADR-0008 | Its assumption "App's `_exit_tree()` calls `teardown()`" becomes Decision 10's closing step; the launch and "Try again" lists begin with the new-game task (clear, master seed, reseed), or Hits draws unseeded |
-| ADR-0010 | Consider a per-part handle for `move_part` |
+| ADR-0010 | A per-part handle for `move_part`. Met (`PartMover`) |
 | `tests/run.sh` owner | Fail on "ObjectDB instances were leaked" |
 
 ## Review record
@@ -894,3 +909,8 @@ its `Deferrer` and asserts on the sink; C6 Validation 4 fixed (`master_seed_from
 2026-12-13, later: ADR-0003's `FieldWriter` folded in (the 14 edits of its diff check; `chance`
 registered by App at stage 7); ADR-0011's and ADR-0012's stage 10 and fakes asks met; Sound's
 device is handed to Sound only, not a `Services` field.
+
+2026-12-13, asks of later records: ADR-0014 (Figures at stage 10, `wire_figures`, its adapters,
+`FigureLightView` read by Combat presentation), ADR-0010 (its capabilities and views; the registry
+and queries moved to stage 9, before Movement), ADR-0006's wiring order and `Wiring`, `WorldDisplay`,
+ADR-0013's optional `FrameTimer` at stage 12.
