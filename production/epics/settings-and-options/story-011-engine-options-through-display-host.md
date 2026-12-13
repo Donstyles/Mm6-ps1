@@ -1,7 +1,7 @@
 # Story 011: Window mode and vsync reach the engine through DisplayHost once at Boot and once per change
 
 > **Epic**: Settings and the options file
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: Foundation (system 28, `src/settings/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -70,7 +70,7 @@ Settings' own two options are the engine's: window mode and vsync. They go throu
 **Story Type**: Logic
 **Required evidence**: `tests/unit/settings/settings_display_host_test.gd`, must exist and pass; plus Validation 19's manual record in `production/qa/evidence/settings-display-evidence.md`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing
 
 ---
 
@@ -78,3 +78,8 @@ Settings' own two options are the engine's: window mode and vsync. They go throu
 
 - Depends on: `production/epics/settings-and-options/story-010-options-changed-only-from-the-step.md`
 - Unlocks: `production/epics/boot-and-composition-root/story-010-boot-stages-2-to-6-in-order.md` (App builds `EngineDisplayHost`)
+
+
+## Implementation Notes (2026-12-13, settings builder)
+
+**Seen failing first**: `line 35: expected [[&"window_mode", &"fullscreen"]], got []` (no engine call on a change); `EngineDisplayHost` test: `Identifier "EngineDisplayHost" not declared`. After the code, all pass. `EngineDisplayHost` skips every call headless. Open: Validation 19, the manual real-display record in `production/qa/evidence/settings-display-evidence.md`.

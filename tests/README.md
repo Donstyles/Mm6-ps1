@@ -29,6 +29,12 @@ process frame has a delta of 1/60 s and runs exactly one physics tick; without i
 0 or 1 physics ticks in an uneven pattern. So a test that steps frames sees the same thing on
 every run, and the run does not wait for the wall clock (600 frames took about 2 ms).
 
+`run.sh` also makes a throwaway user folder and points `XDG_DATA_HOME` at it, so `user://`
+lands there and no test touches the player's real settings or saves; its path is exported as
+`TEST_USER_ROOT`. A Boot test fails when `user://` is outside it or the run is not headless
+(the technical director's ruling, 2026-12-13). Exit code 3 also covers an engine line starting
+`ERROR:`, and a warning that resources or RIDs were left at exit.
+
 ## Directory layout
 
 ```

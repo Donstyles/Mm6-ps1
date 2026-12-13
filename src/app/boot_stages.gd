@@ -61,9 +61,29 @@ func stage_3(services: Services, report: ValidationReport) -> void:
 	_append_built(services, [services.text])
 
 
+## Stage 4: Settings over the option rows, its knobs, the catalogue, the real disk (the user
+## folder) and window host, the shipped migrations and Input's bindings spec, then both files are
+## read. Needs `stage_2` to have let Boot go on. Nothing is written.
+func stage_4(services: Services) -> void:
+	if services.settings != null:
+		return
+	var knobs: SettingsKnobs = services.data.knobs(&"settings_knobs") as SettingsKnobs
+	if knobs == null:
+		services.logger.fault(&"app", "stage 4: the settings knobs record is missing")
+		return
+	var defs: Array[OptionDef] = []
+	defs.assign(services.data.records(&"settings_options"))
+	var actions: Array[ActionDef] = []
+	actions.assign(services.data.records(&"input_actions"))
+	var migrations: SettingsMigrations = SettingsMigrations.shipped()
+	var spec: FileSpec = InputSchema.saved_bindings_spec(actions, migrations.bindings_version())
+	services.settings = Settings.new(defs, knobs, services.data, UserSettingsDisk.new("user://", services.logger),
+			EngineDisplayHost.new(), migrations, spec, services.logger)
+	services.settings.load_files()
+
+
 ## Stage 5: Game flow over its sealed records, and its clock adapter unless one was pre-filled.
-## Needs `stage_2` to have let Boot go on. Stage 4 (Settings) and stage 6 (input) are not built:
-## their modules are not complete (see story 010's notes).
+## Needs `stage_2` to have let Boot go on.
 func stage_5(services: Services) -> void:
 	if services.game_flow == null:
 		var tuning: FlowTuning = services.data.knobs(&"flow_tuning") as FlowTuning
@@ -77,6 +97,30 @@ func stage_5(services: Services) -> void:
 	if services.clock_source == null:
 		services.clock_source = services.game_flow.clock_source()
 	_append_built(services, [services.game_flow])
+
+
+## Stage 6: the input reader (set up, then added under `parent`), then Input over the saved rows
+## and Input's options (the one owner given its options in `_init`), then Settings is bound to
+## `make_source`'s adapter over Input. Needs stages 2 and 4.
+func stage_6(services: Services, parent: Node, make_source: Callable) -> void:
+	if services.settings == null:
+		return
+	if services.input_reader == null:
+		services.input_reader = InputReader.new()
+		services.input_reader.setup(services.logger)
+		parent.add_child(services.input_reader)
+	if services.input == null:
+		var tuning: InputTuning = services.data.knobs(&"input_knobs") as InputTuning
+		var defs: Array[ActionDef] = []
+		defs.assign(services.data.records(&"input_actions"))
+		if tuning == null:
+			services.logger.fault(&"app", "stage 6: the input knobs record is missing")
+			return
+		services.input = InputSystem.new(defs, tuning, InputOptions.from_options(services.settings),
+				services.settings.saved_binding_rows(), services.input_reader, EngineInputHost.new(),
+				services.logger)
+		services.settings.bind_bindings(make_source.call(services.input))
+	_append_built(services, [services.input])
 
 
 ## Stage 12: the frame loop, set up with the parts it needs, then every step of a built module in

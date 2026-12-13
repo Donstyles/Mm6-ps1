@@ -26,6 +26,9 @@ var data: DataCatalog
 var deferrer: Deferrer
 ## Every word the player reads (stage 3).
 var text: Text
+## The player's options and bindings, both files read (stage 4). Only App and the options screens
+## hold it (ADR-0015 Decision 8).
+var settings: Settings
 ## The mode stack, pause level and clocks (stage 5).
 var game_flow: GameFlow
 ## What advances the clocks each frame: Game flow's adapter unless one was pre-filled. Pre-fillable.
@@ -34,5 +37,9 @@ var clock_source: ClockSource
 var frame_loop: FrameLoop
 ## Every connection in the game; built at Boot stage 11 (Boot story 011). Null until then.
 var wiring: Wiring
+## The node that collects the engine's input events; added to App's tree at stage 6.
+var input_reader: InputReader
+## Input and bindings (stage 6).
+var input: InputSystem
 ## Every module with `teardown()`, in the order built.
 var built: Array[Object] = []

@@ -1,7 +1,7 @@
 # Story 013: UserSettingsDisk reads a file, reports a missing one and a missing folder on the real engine
 
 > **Epic**: Settings and the options file
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 28, `src/settings/`)
 > **Type**: Integration
 > **Estimate**: S
@@ -70,7 +70,7 @@ App builds the real `UserSettingsDisk` at stage 4 (boot story 010's ruling: devi
 **Story Type**: Integration
 **Required evidence**: `tests/integration/settings/settings_user_disk_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing
 
 ---
 
@@ -78,3 +78,8 @@ App builds the real `UserSettingsDisk` at stage 4 (boot story 010's ruling: devi
 
 - Depends on: `production/epics/settings-and-options/story-004-no-files-gives-every-default.md`; the throwaway `user://` of `production/epics/boot-and-composition-root/story-010-boot-stages-2-to-6-in-order.md` (`tests/run.sh`; if this story lands first, it adds that `run.sh` change itself, as boot story 010 describes it)
 - Unlocks: `production/epics/boot-and-composition-root/story-010-boot-stages-2-to-6-in-order.md`
+
+
+## Implementation Notes (2026-12-13, settings builder)
+
+**Seen failing first**: `Parse Error: Could not find type "UserSettingsDisk" in the current scope.` After the code, 3 pass under the throwaway `user://`. Write, rename and remove log a fault and return `ERR_UNAVAILABLE` (ADR-0003).

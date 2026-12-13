@@ -1,7 +1,7 @@
 # Story 010: Boot stages 2 to 6 build data, the Deferrer, text, settings, Game flow and input in order
 
 > **Epic**: Boot, state and the composition root
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (Platform; `src/app/` is exempt from the layer rule)
 > **Type**: Integration
 > **Estimate**: M
@@ -87,7 +87,7 @@ Stages 2 to 6 build the Milestone 1 services in their dependency order: the data
 **Story Type**: Integration
 **Required evidence**: `tests/integration/app/app_boot_stages_two_to_six_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing
 
 ---
 
@@ -104,3 +104,8 @@ Stages 2 to 6 build the Milestone 1 services in their dependency order: the data
 **Seen failing first**: `SCRIPT ERROR: Invalid assignment of property or key 'data_source' with value of type 'RefCounted (MemoryDataSource)' on a base object of type 'RefCounted (Services)'.` (5 tests, before the `Services` fields and stage lines existed); after the code, 5 passed.
 **Not built (blocked, missing modules)**: stage 4: `UserSettingsDisk` (settings story 013) and `EngineDisplayHost` (settings story 011) do not exist; stage 6: `Settings.bind_bindings`, `BindingsSource` (settings story 009 and after) do not exist, and `InputSystem` needs `settings`. No `input_reader`/`input`/`settings` fields are declared. The AC's `settings`, `input_reader`, `input` and `bind_bindings` clauses stay open.
 **Test**: `tests/integration/app/app_boot_stages_two_to_six_test.gd`. The `tests/README.md` line for the throwaway folder is not yet written.
+
+
+## Implementation Notes (2026-12-13, settings builder): COMPLETE
+
+Stages 4 and 6 built (`BootStages.stage_4`, `stage_6`, `App.make_bindings_source`, `Services.settings/input_reader/input`). **Seen failing first**: `Parse Error: Static function "make_bindings_source()" not found in base "App".` After the code, 434 tests pass. `input` is in `built`; `app_boot_stage_one_test` now expects it. Settings reads the real `user://` (throwaway under `tests/run.sh`). The `tests/README.md` line for the throwaway folder is still unwritten.

@@ -1,7 +1,7 @@
 # Story 010: options_changed is emitted only by step_settings, once per changed owner, never in a quiet frame
 
 > **Epic**: Settings and the options file
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 28, `src/settings/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -70,7 +70,7 @@ A change on the options screen reaches its owner one way (ruling 24): `set_optio
 **Story Type**: Logic
 **Required evidence**: `tests/unit/settings/settings_options_changed_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing
 
 ---
 
@@ -78,3 +78,8 @@ A change on the options screen reaches its owner one way (ruling 24): `set_optio
 
 - Depends on: `production/epics/settings-and-options/story-005-set-values-read-back-and-reset.md`
 - Unlocks: `production/epics/settings-and-options/story-011-engine-options-through-display-host.md`, `production/epics/settings-and-options/story-012-options-handout-hands-each-owner.md`
+
+
+## Implementation Notes (2026-12-13, settings builder)
+
+Built because story 011 depends on it. **Seen failing first**: `line 39: expected Array[StringName]([&"sound", &"ui"]), got Array[StringName]([])`. After the code, 2 pass. A changed-owner set is filled by `set_option` and the resets, cleared by `step_settings`.

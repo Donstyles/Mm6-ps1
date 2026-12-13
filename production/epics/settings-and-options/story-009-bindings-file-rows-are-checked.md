@@ -1,7 +1,7 @@
 # Story 009: The stored bindings rows are checked by Input's spec; a row naming a missing action is dropped and the rest handed on
 
 > **Epic**: Settings and the options file
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 28, `src/settings/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -72,7 +72,7 @@ Settings stores the player's bindings but names no Input class: App builds `Inpu
 **Story Type**: Logic
 **Required evidence**: `tests/unit/settings/settings_bindings_file_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing
 
 ---
 
@@ -80,3 +80,9 @@ Settings stores the player's bindings but names no Input class: App builds `Inpu
 
 - Depends on: `production/epics/settings-and-options/story-004-no-files-gives-every-default.md`, `production/epics/input/story-006-saved-binding-rows-are-applied.md`
 - Unlocks: `production/epics/boot-and-composition-root/story-010-boot-stages-2-to-6-in-order.md`, `production/epics/settings-and-options/story-008-older-files-migrate.md`
+
+
+## Implementation Notes (2026-12-13, settings builder)
+
+**Seen failing first**: `line 43: [] expected 1, got 0` (saved_binding_rows empty) and `line 61: expected 0, got 3` (bindings_from DEFAULTS, not MAIN); `bind_bindings` was `Nonexistent function`. After the code, all 5 pass.
+**Built**: `BindingsSource`, `RecordingBindingsSource`, `Settings.bind_bindings`, the bindings read in `load_files` (read half only). **Deviation**: `DataCatalog.check_text` checked only file-level rules, so a bad row could not be dropped; it now also runs the table's row checks (refused rows are `REFUSED` entries, `"rows"` holds the converted good rows; catalogue text keys untouched). The catalogue still logs each refusal. A refused or unreadable file sets `told_bindings` (full damaged/newer/older handling is stories 006-008).

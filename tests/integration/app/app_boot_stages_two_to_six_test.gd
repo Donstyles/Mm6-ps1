@@ -1,6 +1,5 @@
-## Story 010: Boot stages 2 to 6 build data, the Deferrer, text, Game flow (and, once their modules
-## land, Settings and input) in order (ADR-0005 Decision 9). Stages 4 and 6 are not built yet: see
-## the story's notes.
+## Story 010: Boot stages 2 to 6 build data, the Deferrer, text, Settings, Game flow and input in
+## order (ADR-0005 Decision 9).
 extends "res://tests/support/test_case.gd"
 
 const _DATA_ROOT: String = "res://assets/data"
@@ -100,3 +99,59 @@ func test_a_refused_required_file_builds_no_deferrer_and_no_game_flow() -> void:
 	assert_null(services.deferrer)
 	assert_null(services.game_flow)
 	assert_null(services.clock_source)
+
+
+func test_stage_four_builds_settings_with_both_files_loaded_and_the_real_devices() -> void:
+	var services: Services = _launch(_shipped_files()).services()
+
+	assert_not_null(services.settings)
+	assert_eq(services.settings.option_word(&"settings.window_mode"), &"windowed")
+	assert_true(services.settings.option_flag(&"settings.vsync"))
+	assert_true(services.settings.saved_binding_rows().is_empty())
+	assert_eq((services.log_sink as RecordingLogSink).fault_count(), 0)
+
+
+func test_stage_six_builds_the_reader_then_input_and_binds_bindings_once() -> void:
+	var app: App = _launch(_shipped_files())
+	var services: Services = app.services()
+
+	assert_not_null(services.input_reader)
+	assert_true(services.input_reader.is_inside_tree())
+	assert_not_null(services.input)
+	assert_true(services.built.has(services.input))
+	assert_eq(services.input.live_context(), &"exploring")
+	# The adapter is bound: a second bind is the one fault.
+	var again: RecordingBindingsSource = RecordingBindingsSource.new()
+	services.settings.bind_bindings(again)
+	assert_eq((services.log_sink as RecordingLogSink).fault_count(), 1)
+
+
+func test_the_bindings_adapter_asks_input_for_its_rows() -> void:
+	var services: Services = _launch(_shipped_files()).services()
+
+	var out: Array[Dictionary] = []
+	var adapter: BindingsSource = app_adapter(services)
+	adapter.saved_bindings(out)
+
+	assert_true(out.is_empty(), "shipped defaults give no saved rows")
+
+
+func app_adapter(services: Services) -> BindingsSource:
+	return App.make_bindings_source(services.input)
+
+
+func test_a_saved_bindings_file_reaches_input_through_stage_six() -> void:
+	var source: MemoryDataSource = _shipped_files()
+	var rows: Array = [{"action": "hero_pick_1", "device": "keys", "slot": 1, "inputs": ["key:F"]}]
+	# user:// is the throwaway folder: write the file the real disk will read.
+	var dir: String = "user://"
+	var file: FileAccess = FileAccess.open(dir + "bindings.json", FileAccess.WRITE)
+	file.store_string(DataHarness.rows_text(rows))
+	file.close()
+
+	var services: Services = _launch(source).services()
+	DirAccess.remove_absolute(dir + "bindings.json")
+
+	var codes: Array[int] = []
+	services.input.bound_inputs(&"hero_pick_1", InputCode.DeviceKind.KEYS_MOUSE, codes)
+	assert_true(codes.has(InputCode.key(KEY_F)), str(codes))

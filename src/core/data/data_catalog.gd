@@ -140,7 +140,10 @@ func holds_parsed_data() -> bool:
 
 
 ## Checks `text` against the file-level rules of `spec` (parse, repeated key, version, shape)
-## and returns the parsed Dictionary, or null when refused. Migrates nothing.
+## and returns the parsed Dictionary, or null when refused. Migrates nothing. For a table file
+## each row is also checked by the spec's row rules: a refused row is one `REFUSED` entry in
+## `report` and is left out, and `"rows"` holds the converted rows that passed. The catalog's own
+## text keys and report are untouched.
 func check_text(spec: FileSpec, path: String, text: String, report: ValidationReport) -> Variant:
 	var loaded: _Loaded = _Loaded.new()
 	loaded.spec = spec
@@ -148,6 +151,15 @@ func check_text(spec: FileSpec, path: String, text: String, report: ValidationRe
 	var saved: ValidationReport = _report
 	_report = report
 	_read_text(loaded, text)
+	if loaded.usable and spec.shape == FileSpec.Shape.TABLE:
+		var kept_keys: Array[StringName] = _text_keys.duplicate()
+		var accepted: Array = []
+		_check_rows(loaded, loaded, accepted, {})
+		_text_keys = kept_keys
+		var checked: Array = []
+		for row: _Row in accepted:
+			checked.append(row.values)
+		loaded.rows = checked
 	_report = saved
 	if not loaded.usable:
 		return null

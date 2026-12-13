@@ -32,6 +32,20 @@ class AppExitAdapter:
 		_record_wish.call()
 
 
+## App's `BindingsSource`: holds a `Callable` of `InputSystem.saved_bindings`, not Input.
+class BindingsAdapter:
+	extends BindingsSource
+
+	var _ask: Callable
+
+	func _init(ask: Callable) -> void:
+		_ask = ask
+
+	## Fills `out` with Input's changed rows.
+	func saved_bindings(out: Array[Dictionary]) -> void:
+		_ask.call(out)
+
+
 var _services: Services = Services.new()
 var _close_requested: bool = false
 var _exit_wished: bool = false
@@ -50,11 +64,18 @@ func _ready() -> void:
 	stages.stage_3(_services, report)
 	if report.stops_boot():
 		return
+	stages.stage_4(_services)
 	stages.stage_5(_services)
-	# Stage 4 (Settings), 6 (input), 7 to 10 and 11 (no wire_<module> exists yet) are not built.
+	stages.stage_6(_services, self, make_bindings_source)
+	# Stages 7 to 10 and 11 (no wire_<module> exists yet) are not built.
 	stages.stage_12(_services)
 	add_child(_services.frame_loop)
 	stages.stage_13(_services)
+
+
+## The adapter Settings asks for the player's bindings (stage 6).
+static func make_bindings_source(input: InputSystem) -> BindingsSource:
+	return BindingsAdapter.new(input.saved_bindings)
 
 
 ## Only records a close request; it never quits (ADR-0004 Decision 8).

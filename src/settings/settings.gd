@@ -7,6 +7,7 @@ extends OptionsEditor
 
 const _TAG: StringName = &"settings"
 const _OPTIONS_FILE: String = "settings.json"
+const _BINDINGS_FILE: String = "bindings.json"
 
 var _defs: Dictionary = {}  # StringName -> OptionDef
 var _order: Array[OptionDef] = []
@@ -21,6 +22,10 @@ var _reader: OptionsReader
 var _values: Dictionary = {}  # StringName -> converted value
 var _binding_rows: Array[Dictionary] = []
 var _loaded: bool = false
+var _bindings_source: BindingsSource
+var _changed: Dictionary = {}  # owner slug -> true, until the next step
+var _applied_mode: StringName = &""
+var _applied_vsync: Variant = null
 
 
 ## Builds Settings over the option rows and its collaborators (Boot stage 4).
@@ -48,6 +53,7 @@ func load_files() -> SettingsRead:
 		return read
 	_loaded = true
 	_read_options_file(read)
+	_read_bindings_file(read)
 	_apply_engine_options()
 	return read
 
@@ -57,9 +63,26 @@ func saved_binding_rows() -> Array[Dictionary]:
 	return _binding_rows.duplicate()
 
 
+## Once, at stage 6: takes App's adapter over `InputSystem.saved_bindings`, asked when the file is
+## written. A second call is a fault.
+func bind_bindings(source: BindingsSource) -> void:
+	if _bindings_source != null:
+		_logger.fault(_TAG, "Settings.bind_bindings called twice")
+		return
+	_bindings_source = source
+
+
 ## Step, f2_input, after the kit's step: engine options, then `options_changed`.
 func step_settings(_clocks: ClockView) -> void:
-	pass
+	if _changed.is_empty():
+		return
+	var owners: Array = _changed.keys()
+	_changed.clear()
+	owners.sort()
+	if owners.has(&"settings"):
+		_apply_engine_options()
+	for owner: StringName in owners:
+		options_changed.emit(owner)
 
 
 func option(option_name: StringName) -> Variant:
@@ -105,20 +128,25 @@ func set_option(option_name: StringName, value: Variant) -> bool:
 		_logger.warn(_TAG, "set_option(%s) refused: %s" % [option_name, "; ".join(scratch.as_lines())])
 		return false
 	_values[option_name] = checked
+	_mark_changed(option_name)
 	return true
 
 
 func reset_option(option_name: StringName) -> void:
-	_values.erase(option_name)
+	if _values.erase(option_name):
+		_mark_changed(option_name)
 
 
 func reset_owner(owner_slug: StringName) -> void:
 	for def: OptionDef in _order:
-		if def.owner_slug == owner_slug:
-			_values.erase(def.id)
+		if def.owner_slug == owner_slug and _values.erase(def.id):
+			_changed[owner_slug] = true
 
 
 func reset_all() -> void:
+	for def: OptionDef in _order:
+		if _values.has(def.id):
+			_changed[def.owner_slug] = true
 	_values.clear()
 
 
@@ -165,6 +193,36 @@ func _read_options_file(read: SettingsRead) -> void:
 
 func _apply_engine_options() -> void:
 	if _defs.has(&"settings.window_mode"):
-		_display.set_window_mode(option_word(&"settings.window_mode"))
+		var mode: StringName = option_word(&"settings.window_mode")
+		if mode != _applied_mode:
+			_applied_mode = mode
+			_display.set_window_mode(mode)
 	if _defs.has(&"settings.vsync"):
-		_display.set_vsync(option_flag(&"settings.vsync"))
+		var vsync: bool = option_flag(&"settings.vsync")
+		if _applied_vsync == null or vsync != _applied_vsync:
+			_applied_vsync = vsync
+			_display.set_vsync(vsync)
+
+
+func _mark_changed(option_name: StringName) -> void:
+	_changed[(_defs[option_name] as OptionDef).owner_slug] = true
+
+
+# Reads user://bindings.json with the spec App handed in: a bad row is dropped by the check and
+# the rest kept; a refused file (damaged) leaves defaults and is told. Older, newer and copied
+# files are stories 006 to 008.
+func _read_bindings_file(read: SettingsRead) -> void:
+	if not _disk.exists(_BINDINGS_FILE):
+		return
+	var out: PackedStringArray = PackedStringArray()
+	if _disk.read_text(_BINDINGS_FILE, out) != OK:
+		read.told_bindings = true
+		return
+	var checked: Variant = _catalog.check_text(_bindings_spec, "user://" + _BINDINGS_FILE, out[0], read.report)
+	if checked == null:
+		read.told_bindings = true
+		return
+	var rows: Array[Dictionary] = []
+	rows.assign((checked as Dictionary)["rows"])
+	_binding_rows = rows
+	read.bindings_from = SettingsRead.Source.MAIN
