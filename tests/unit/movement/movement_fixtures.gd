@@ -23,3 +23,20 @@ static func tuning_values(overrides: Dictionary = {}) -> Dictionary:
 ## A sealed `MovementKnobs` at the starting values, with `overrides`.
 static func knobs(overrides: Dictionary = {}) -> MovementKnobs:
 	return MovementKnobs.from_row(tuning_values(overrides))
+
+
+## The starting view knobs (ADR-0017 D9), with `overrides` merged in.
+static func view_values(overrides: Dictionary = {}) -> Dictionary:
+	var values: Dictionary = {
+		"eye_height": 1.6, "pitch_limit_deg": 75.0, "view_return_time": 0.3,
+		"step_smooth_time": 0.08, "bob_height": 0.03, "step_length": 1.5, "land_dip_max": 0.12,
+		"land_dip_time": 0.2, "dip_start_speed": 4.0, "view_near": 0.1, "view_far": 1000.0,
+		"view_aspect_max": 4.0,
+	}
+	values.merge(overrides, true)
+	return values
+
+
+## A sealed `ViewKnobs` at the starting values, with `overrides`.
+static func view_knobs(overrides: Dictionary = {}) -> ViewKnobs:
+	return ViewKnobs.from_row(view_values(overrides))

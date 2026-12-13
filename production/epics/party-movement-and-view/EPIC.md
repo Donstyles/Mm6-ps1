@@ -97,8 +97,9 @@ Written 2026-12-14 by the producer (`/create-stories`, `workflow: full`, `story_
 | 009 | [Creatures pressed through; barring creatures walls; a creature's top no landing](story-009-creatures-are-pressed-through.md) | Integration | M | Ready (starts after WQ 020) | 007 | ADR-0010, ADR-0018 |
 | 010 | [Riding movers; pushed aside or the mover reported blocked](story-010-riding-movers.md) | Integration | M | Ready (starts after WQ 022) | 006 | ADR-0010, ADR-0004 |
 | 011 | [Safe ground, the three returns, and `place_at`](story-011-safe-ground-returns-and-placing.md) | Integration | L | Ready | 007, 008 | ADR-0010, ADR-0008, ADR-0017 |
-| 012 | [`PartyViewKeeper`'s eye pose: smoothing, bob, dip, the view line](story-012-eye-pose-bob-dip-and-smoothing.md) | Logic | M | Ready | 001, 002 | ADR-0017, ADR-0015 |
-| 013 | [Borrowing through a lease and the eased return](story-013-borrowing-and-the-eased-return.md) | Logic | M | Ready | 012 | ADR-0017, ADR-0004, ADR-0006 |
+| 012 | [`PartyViewKeeper`'s eye pose: smoothing, bob, dip, the view line](story-012-eye-pose-bob-dip-and-smoothing.md) | Logic | M | Complete | 001, 002 | ADR-0017, ADR-0015 |
+| 013 | [Borrowing through a lease and the eased return](story-013-borrowing-and-the-eased-return.md) | Logic | M | Complete | 012 | ADR-0017, ADR-0004, ADR-0006 |
+| 012b | [Movement drives the eye: the keeper and the eye lift are fed every step, held or not](story-012b-movement-drives-the-eye.md) | Integration | S | Ready (after WQ 021, 022) | 012, 013 | ADR-0017, ADR-0010 |
 | 014 | [The same at 30, 60 and 144 steps a second; bounded queries, no new objects](story-014-same-at-any-step-rate-and-bounded-work.md) | Integration | M | Ready (starts after WQ 021, 024) | 006, 009-012 | ADR-0010, ADR-0004, ADR-0013 |
 | 015 | [App builds Movement, hands the keeper and push sink, wires announcements and sounds](story-015-app-builds-movement-and-hands-the-view.md) | Integration | M | Ready | 005, 007, 011, 013 | ADR-0005, ADR-0017, ADR-0006, ADR-0004, ADR-0012, ADR-0018 |
 | 016 | [The world's measure checked on a built place; the gate court lists nothing](story-016-the-worlds-measure-checked-on-a-built-place.md) | Integration | M | Ready (starts after place-pipeline 013, 015, 017) | 001 | ADR-0001, ADR-0010, ADR-0020 |
