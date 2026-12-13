@@ -1,13 +1,13 @@
 # Story 004: The voice bus pool is built in code under a prefix, with the limiter on Sound's own out bus, and removes exactly its own buses
 
 > **Epic**: Sound playback and mix
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/audio/`)
 > **Type**: Integration
 > **Estimate**: M
 > **Milestone**: 1 (stage 10 path)
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -35,7 +35,7 @@ ADR-0012 Decision 2: `VoiceBusPool` makes `<p>out` (StereoEnhance off in Stereo,
 
 *From ADR-0012 Validation 11 and 13 (pool and engine state):*
 
-- [ ] **GIVEN** the Dummy driver and a test prefix, **WHEN** `VoiceBusPool` and `EngineVoiceOutput` are built under `scene_root` with the shipped knobs, **THEN** the buses are named prefix + `out`, `room`, `dry`, `v00` to `v43` with the sends and effects of Decision 2, the limiter's ceiling is `output_ceiling`, every player's `bus` reads back as set, `_init` faults when a bus with the prefix already exists, there is no `default_bus_layout.tres`, and after `teardown()` `bus_count` equals its value before.
+- [x] **GIVEN** the Dummy driver and a test prefix, **WHEN** `VoiceBusPool` and `EngineVoiceOutput` are built under `scene_root` with the shipped knobs, **THEN** the buses are named prefix + `out`, `room`, `dry`, `v00` to `v43` with the sends and effects of Decision 2, the limiter's ceiling is `output_ceiling`, every player's `bus` reads back as set, `_init` faults when a bus with the prefix already exists, there is no `default_bus_layout.tres`, and after `teardown()` `bus_count` equals its value before.
 
 ---
 
@@ -69,7 +69,7 @@ ADR-0012 Decision 2: `VoiceBusPool` makes `<p>out` (StereoEnhance off in Stereo,
 **Story Type**: Integration
 **Required evidence**: `tests/integration/sound/sound_bus_pool_test.gd`, passing under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created, 7 tests passing
 
 ---
 
@@ -77,3 +77,11 @@ ADR-0012 Decision 2: `VoiceBusPool` makes `<p>out` (StereoEnhance off in Stereo,
 
 - Depends on: `production/epics/sound/story-001-sound-data-is-checked-at-load.md`
 - Unlocks: `production/epics/sound/story-007-sound-built-at-stage-ten-wired-and-torn-down.md`
+
+## Completion Notes (2026-12-13)
+
+- `src/audio/voice_bus_pool.gd` (Decision 2's layout; faults and makes nothing on a prefix already in use; `teardown()` removes exactly its names, safe twice), `voice_output.gd` (`@abstract`, Key Interfaces' calls), `engine_voice_output.gd` (one player per voice bus, `max_polyphony` 1, bus read back, writes only on change, every bus looked up by name with one fault for a missing one), `voice_level.gd`.
+- `tests/integration/sound/sound_bus_pool_test.gd`: 7 tests on the Dummy driver; `after_each` removes every `snd_test_` bus.
+- Seen failing first: `SCRIPT ERROR: Parse Error: Could not find type "VoiceBusPool" in the current scope.` Broken on purpose after it passed (limiter `ceiling_db` set to 0): `line 86: expected -1.0 within 0.0001, got 0.0`; restored.
+- Found on the way: `stream_paused` does not stick on a player that is not playing, so the push test starts a silent in-memory take first. A started playback freed at teardown is dropped by the audio thread on its next mix (about 23 ms on Dummy); left to exit it shows as two leaked objects (`AudioStreamWAV`, `AudioStreamPlaybackWAV`), so that test waits 100 ms of real time after teardown. Story 007 (Sound torn down at the clean end) should allow the same.
+- For the lead: `VoiceLevel.state` (`SoundHandle.State`) is left for story 005, which makes `SoundHandle`. `volume_linear`, `AudioEffectHardLimiter` and `AudioEffectStereoEnhance.pan_pullout` are not in `docs/engine-reference/godot/modules/audio.md`; they compile and read back on 4.7.2 here. The Room reverb starts at dry 1, wet 0 (Open air) until `set_room`.

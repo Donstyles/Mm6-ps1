@@ -1,13 +1,13 @@
 # Story 002: The shipped sound data loads clean, with stand-in takes for the kit's cues and the options samples
 
 > **Epic**: Sound playback and mix
-> **Status**: Ready
+> **Status**: Blocked (Boot registration of SoundSchema)
 > **Layer**: Core (data under `assets/`)
 > **Type**: Config/Data
 > **Estimate**: M
 > **Milestone**: 1 (stage 10 path)
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -78,3 +78,20 @@ No sound file is in the repository (`assets/audio/` does not exist). A definitio
 
 - Depends on: `production/epics/sound/story-001-sound-data-is-checked-at-load.md`
 - Unlocks: `production/epics/sound/story-007-sound-built-at-stage-ten-wired-and-torn-down.md`, `production/epics/interface-kit/story-015-the-kits-cues-one-press-one-cue.md`
+
+## Builder Notes (2026-12-13): blocked, work parked
+
+- Built and seen green through the data harness: the five files under `assets/data/sound/` (every knob at the GDD's starting value, `takes_seed` 1, `no_world_modes` boot, loading, title; rule 11's profiles; rule 14's rooms; the seven option rows; five sample definitions `options.sample_master`, `_music`, `_effects`, `_voices`, `_interface`, Detail, Flat, interface clock, `min_gap` 0.1, `note` `stand_in`), and `tests/unit/sound/sound_shipped_data_test.gd` (6 tests, reads the real files through every schema plus `SoundSchema`).
+- Seen failing first (no data yet): `0 passed, 6 failed, 0 suites do not load, 1 suites, 6 tests run`; then 6 of 6 passing, every take found and loaded as an `AudioStream`.
+- **Why blocked**: any JSON under `assets/data/` that no Boot schema claims is a load warning. With the files in place, `tests/integration/app/app_prefilled_services_test.gd` failed (five "no schema claims it" warnings in Boot's log) and so did `tests/unit/flow/flow_shipped_modes_test.gd` (expected 0 entries, got 5). Boot's schema list (`src/app/boot_stages.gd`) belongs to another builder now and the flow test is not mine to edit, so the five JSON files and the test are parked outside the repo at `/tmp/claude-0/s/486740622801/scratchpad/sound/parked/` (same tree as the repo) until the question is answered.
+- **Question for the lead**: may this story land together with `SoundSchema` in Boot stage 2's schema list (one line in `boot_stages.gd`) and in `flow_shipped_modes_test.gd`'s list, or does the data wait for story 007? (`assets/data/ui/`, another builder's, has the same effect on the flow test today.)
+- Landed now (harmless without the data): 15 stand-in takes in `assets/audio/stand_in/` (ten kit cues `ui_focus`, `ui_confirm`, `ui_back`, `ui_refusal`, `ui_page`, `ui_step`, `ui_typed`, `ui_arrived`, `ui_notice`, `ui_message`, and the five `sample_*`), mono 16-bit at 22,050 a second, 5 ms edges, each `.import` with `force/max_rate` on at 22,050 (`force/mono` left off: all are Flat). `SoundSchema` gains `note`, a nullable word whose one word is `stand_in` (an unknown key would warn at load).
+- Deviation, by the coordinator's instruction: the generator is a Python script kept outside the repo (`/tmp/claude-0/s/486740622801/scratchpad/sound/make_stand_in_takes.py`), not `tools/sound/make_stand_in_takes.gd`; it is deterministic (two runs gave the same bytes).
+- For the lead: the AC says five samples, the GDD's Visual/Audio table says three (Effects, Voices, Interface). Five were made (Master in Interface, Music in Music); drop two if three is meant. The smoke file waits for the data to land.
+
+**Lead ruling, 2026-12-13:** story 002 lands together with `SoundSchema` added to Boot stage 2's
+schema list and to `flow_shipped_modes_test.gd`'s list; it does not wait for story 007. The lead
+makes that change once the kit builder releases `src/app/boot_stages.gd`. Five samples (Master in
+the Interface group, Music in the Music group) are accepted over the GDD table's three; the GDD's
+table is the one to bring in line later. The stand-in takes landed with this commit; the five data
+files and `sound_shipped_data_test.gd` are parked outside the repo until then.

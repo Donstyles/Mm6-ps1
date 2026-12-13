@@ -10,6 +10,8 @@ const VOLUME_OPTIONS: Array[StringName] = [
 	&"sound.master_volume", &"sound.music_volume", &"sound.effects_volume", &"sound.voices_volume",
 	&"sound.interface_volume",
 ]
+## The words a definition's `note` may hold: `stand_in` marks a stand-in take.
+const NOTE_WORDS: Array[StringName] = [&"stand_in"]
 const _OWNER: StringName = &"sound-playback-and-mix"
 
 
@@ -98,6 +100,8 @@ func _init() -> void:
 	defs.flag(&"takes_from").optional(false)
 	defs.ident(&"visible_equivalent").nullable().means("What shows the same on screen (rule 21).")
 	defs.text_key(&"caption_key").nullable()
+	defs.word(&"note", NOTE_WORDS).nullable() \
+		.means("stand_in: a stand-in take, for the sound designer to replace by ear (sound story 002).")
 	defs.check_row(_check_def)
 	table_file(&"sound_defs", 1, true, defs, SoundDef.from_row)
 

@@ -1,13 +1,13 @@
 # Story 003: Formula 1 turns a volume step into a gain, and formula 6 gives one sound's gain
 
 > **Epic**: Sound playback and mix
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/audio/`)
 > **Type**: Logic
 > **Estimate**: S
 > **Milestone**: 1 (stage 10 path)
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -34,7 +34,7 @@ Formula 1: a player volume step (0 to 10) to `slider_gain` over `slider_range_db
 
 *From Sound AC-31 and AC-32 (ADR-0012 Validation 1):*
 
-- [ ] **GIVEN** `slider_range_db` 40, **THEN** `slider_gain` at steps 0, 1, 5, 8, 10 is 0, 0.0158, 0.1, 0.398 and 1 (to 0.001), step 12 is treated as 10 and step -1 as 0; **AND GIVEN** a Placed sound at -3 dB with its take fixed at +0.5 dB, 9 m away on the Medium profile, nothing lowering it, Effects and Master at 10, **THEN** its gain is 0.42, at Master step 8 it is 0.17, and with level +6 dB, a +3 dB take and no cuts it is 2.82.
+- [x] **GIVEN** `slider_range_db` 40, **THEN** `slider_gain` at steps 0, 1, 5, 8, 10 is 0, 0.0158, 0.1, 0.398 and 1 (to 0.001), step 12 is treated as 10 and step -1 as 0; **AND GIVEN** a Placed sound at -3 dB with its take fixed at +0.5 dB, 9 m away on the Medium profile, nothing lowering it, Effects and Master at 10, **THEN** its gain is 0.42, at Master step 8 it is 0.17, and with level +6 dB, a +3 dB take and no cuts it is 2.82.
 
 ---
 
@@ -68,7 +68,7 @@ Formula 1: a player volume step (0 to 10) to `slider_gain` over `slider_range_db
 **Story Type**: Logic
 **Required evidence**: `tests/unit/sound/sound_formulas_gain_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created, 6 tests passing
 
 ---
 
@@ -76,3 +76,9 @@ Formula 1: a player volume step (0 to 10) to `slider_gain` over `slider_range_db
 
 - Depends on: None
 - Unlocks: `production/epics/sound/story-005-asking-for-a-sound-by-name.md`
+
+## Completion Notes (2026-12-13)
+
+- `src/audio/sound_formulas.gd`: `slider_gain` (formula 1, step held to 0 to `volume_steps`), `distance_gain` (formula 3), `voice_gain` (formula 6, eight terms as the GDD lists them). Formulas 2, 4, 5 and the angle are left for stories 022 and 014.
+- `tests/unit/sound/sound_formulas_gain_test.gd`: 6 tests, values from `SoundDefs.knobs()` and its Medium profile; the criteria's own numbers (0.42, 0.17, 2.82) to 0.005 as the GDD rounds them, the slider steps to 0.001.
+- Seen failing first: `SCRIPT ERROR: Parse Error: Identifier "SoundFormulas" not declared in the current scope.` Then 6 of 6 passing.
