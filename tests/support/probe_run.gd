@@ -22,6 +22,22 @@ static func run(scene: String) -> Dictionary:
 	return {"code": code, "lines": lines}
 
 
+## Runs `scene` windowed under `xvfb-run` at a fixed 60 fps with the dummy audio driver, so it is
+## drawn by the project's renderer (Compatibility on the container's llvmpipe; period rendering
+## story 005: the headless renderer compiles no shader). Returns what `run` returns. Needs
+## `xvfb-run` on the PATH; without it the run fails, it is never skipped.
+static func run_windowed(scene: String) -> Dictionary:
+	var out: Array = []
+	var args: Array[String] = ["-a", "timeout", LIMIT_SECONDS, OS.get_executable_path(), "--audio-driver", "Dummy",
+			"--fixed-fps", "60", "--path", ProjectSettings.globalize_path("res://"), scene]
+	var code: int = OS.execute("xvfb-run", args, out, true)
+	var lines: Array[String] = []
+	for chunk: Variant in out:
+		for line: String in String(chunk).split("\n"):
+			lines.append(line.strip_edges(false, true))
+	return {"code": code, "lines": lines}
+
+
 ## The index of the first line that begins with `prefix`, or -1.
 static func index_of(lines: Array[String], prefix: String) -> int:
 	for i: int in lines.size():

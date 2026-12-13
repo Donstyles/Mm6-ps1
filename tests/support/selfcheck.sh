@@ -77,6 +77,10 @@ run_case "reading an unset nullable value is caught" 3 "--suite=$fixtures/unset_
 expect_line "the record writes the error" "ERROR: KnobsDef: reach_max read while unset" 1
 expect_line "the test itself still passed" "^PASS .*unset_nullable_fixture" 1
 
+run_case "reading the render knobs' unset room_light_reach_max is caught" 3 "--suite=$fixtures/render_unset_reach_fixture.gd"
+expect_line "the render knobs write the error" "ERROR: RenderKnobs: room_light_reach_max read while unset" 1
+expect_line "the test itself still passed" "^PASS .*render_unset_reach_fixture" 1
+
 run_case "a file that is not a test case is broken" 1 "--suite=$fixtures/not_a_test_case_fixture.gd"
 expect_line "the runner reports it as broken" "^BROKEN .*does not extend tests/support/test_case.gd" 1
 

@@ -1,13 +1,13 @@
 # Story 003: The render knobs are one sealed record read at Boot from `render_knobs.json`, and a missing or out-of-range value is handled as ADR-0007 says
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: Ready
+> **Status**: Complete (the whole suite is clean only once App lists `RenderSchema`: see Completion Notes)
 > **Layer**: Foundation (`src/render/`, `assets/data/render/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -36,8 +36,8 @@ Every number the render bridge and the shaders tune lives in `assets/data/render
 
 *From ADR-0002 Validation 23 (the render data) and ADR-0007's `RenderSchema` lines:*
 
-- [ ] **GIVEN** the shipped `render_knobs.json`, **WHEN** the catalogue loads it with `RenderSchema`, **THEN** the report holds no entry for it and `RenderKnobs` reads every start value of ADR-0002's knob table and the three `shadow_looks`, with `room_light_reach_max_set` false and its getter logging an error when read.
-- [ ] **GIVEN** files with `world_lines` 2000, `haze_blend_side` 6 beside `haze_blend` 4, or `instance_uniform_max` 300, **WHEN** each is loaded, **THEN** the value is clamped as its schema line says and the `ValidationReport` lists it; **AND GIVEN** a file missing `msaa` (or `shadow_look`, `shadow_looks`, `shade_patch`, `shadow_skirt`), or with `msaa` 3, or a `shadow_look` that names no entry of `shadow_looks`, **THEN** the file is refused and the report names it; **AND GIVEN** `haze_fade_edge` 0.5 beside `haze_blend_side` 1.0 (bound 0.26), or `instance_slot_shares` whose sum is above `instance_uniform_max`, **THEN** the cross check reports it.
+- [x] **GIVEN** the shipped `render_knobs.json`, **WHEN** the catalogue loads it with `RenderSchema`, **THEN** the report holds no entry for it and `RenderKnobs` reads every start value of ADR-0002's knob table and the three `shadow_looks`, with `room_light_reach_max_set` false and its getter logging an error when read.
+- [x] **GIVEN** files with `world_lines` 2000, `haze_blend_side` 6 beside `haze_blend` 4, or `instance_uniform_max` 300, **WHEN** each is loaded, **THEN** the value is clamped as its schema line says and the `ValidationReport` lists it; **AND GIVEN** a file missing `msaa` (or `shadow_look`, `shadow_looks`, `shade_patch`, `shadow_skirt`), or with `msaa` 3, or a `shadow_look` that names no entry of `shadow_looks`, **THEN** the file is refused and the report names it; **AND GIVEN** `haze_fade_edge` 0.5 beside `haze_blend_side` 1.0 (bound 0.26), or `instance_slot_shares` whose sum is above `instance_uniform_max`, **THEN** the cross check reports it.
 
 ---
 
@@ -77,7 +77,7 @@ Every number the render bridge and the shaders tune lives in `assets/data/render
 **Story Type**: Logic
 **Required evidence**: `tests/unit/render/render_knobs_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: `tests/unit/render/render_knobs_test.gd` (19 tests), with `tests/integration/render/render_knobs_shipped_test.gd` (1 test, the shipped file) and a selfcheck case (`tests/support/fixtures/render_unset_reach_fixture.gd`, the unset getter's error).
 
 ---
 
@@ -86,3 +86,22 @@ Every number the render bridge and the shaders tune lives in `assets/data/render
 - Depends on: `production/epics/period-rendering/story-002-haze-fade-edge-bound.md`
 - Other epics: the data catalogue's field kinds, outcomes, knob-to-knob limits and nullable fields (`production/epics/data-and-text/story-004-field-kinds-take-good-and-refuse-bad.md`, `story-008-bad-values-get-their-outcome.md`, `story-009-knob-limits-from-other-knobs.md`, `story-010-nullable-fields-carry-a-set-flag.md`).
 - Unlocks: stories 005, 006, 010, 011, 012, 016 and 025 of this epic.
+
+---
+
+## Completion Notes (2026-12-13)
+
+Complete: both criteria met against `RenderSchema` driven directly (`MemoryDataSource` and, for the shipped file, `RealSchemas.all()`). Boot does not read the file until App lists the schema (lead-only, below).
+
+- **Built**: `assets/data/render/render_knobs.json` (ADR-0002's table with the amendment's `haze_fade_edge` 0.25 and lead ruling 7's `warm_up_batch` 8; `room_light_reach_max` null); `src/render/render_knobs.gd` (`RenderKnobs`, sealed; `room_light_reach_max` getter writes `RenderKnobs: room_light_reach_max read while unset` when unset; `shadow_look_now()`), `shadow_look.gd` (`ShadowLook`: `map_size`, `filter`), `shadow_looks.gd` (`ShadowLooks`: `c`, `d`, `e`, `look(name)`), `instance_slot_shares.gd` (`InstanceSlotShares`: `figures`, `parts`, `cards`, `total()`), `render_schema.gd` (`RenderSchema`, slug `render`; ADR-0007's lines as written; `check_across(check_haze_edge)` and `check_across(check_slot_shares)`), `src/render/schema.md` (written by `tools/data/write_schema_docs.gd`). Test factory `tests/support/factories/render_data.gd`, class `RenderDataFactory` (not `RenderData`: the engine has a class of that name).
+- **Data form**: `shadow_looks` is an object with the three fixed looks `c`, `d`, `e`, each `{map_size, filter}`; `shadow_look` is a word of `c`, `d`, `e`, so a look naming no entry is a wrong word and refuses the file, as does a missing look. `filter` is one of the engine's soft-shadow quality names (`hard`, `soft_very_low`, `soft_low`, `soft_medium`, `soft_high`, `soft_ultra`). `instance_slot_shares` is an object `{figures, parts, cards}`.
+- **Test**: 19 unit tests: no schema fault; start values load clean into a sealed record; the three looks; a given `room_light_reach_max` reads set; `world_lines` 2000 held to 1080, `haze_blend_side` 6 held to 4, `instance_uniform_max` 300 held to 255, each one CLAMPED entry; each of the five switches missing refuses the file (STOP, named); `msaa` 3, `shadow_look` "f", a missing look, `map_size` 3000 and `shade_patch` "yes" refuse it; `msaa` 4.0 passes; `haze_fade_edge` 0.5 beside side 1.0 is reported by the cross check, 0.7 at (4, 4) passes, and the edge is checked against the held side; shares above `instance_uniform_max` reported, equal pass. Shipped file: 1 integration test. Unset getter: selfcheck case (exit 3, the error line once).
+- **Seen failing first**: `Parse Error: Static function "run()" not found in base "GDScriptNativeClass"` (the factory's first name, `RenderData`, is an engine class; renamed), then `Could not find type "RenderSchema" in the current scope`. Shipped test before the file: `line 18: res://assets/data/render/render_knobs.json: (file): expected the file present, found missing; boot stops`, `line 20: expected a value, got null`. Broken on purpose after green, each caught then restored: `world_lines` without CLAMP (`line 36: ... file refused, boot stops expected 2, got 0`); edge check off and shares sum without `cards` (`line 41: [] expected 1, got 0`, `line 45: a shipped file breaking a cross check stops Boot`); `haze_blend_side` not held to `haze_blend` (`line 139: expected 4.0, got 6.0`); `msaa` allowing 3 (`line 25: a required knobs file refused stops Boot`). The selfcheck fixture with the getter's `push_error` removed exits 0 (selfcheck expects 3).
+- **Cross checks' outcome**: neither record says refuse or clamp. Followed the existing `check_across` practice (`sound_schema.gd`, `input_schema.gd`): `out.refuse_file`, which in a cross check is a STOP entry ("render (across files)", key `render_knobs.haze_fade_edge` or `render_knobs.instance_slot_shares`), so Boot stops. A cross check cannot change a held value, so clamping there is not available without a catalogue change.
+- **Deviations, Lead ruling needed**: (1) the ranges ADR-0007 does not print (`patch_reach_h`, `light_stand_off`, `haze_fade_edge`, `room_overlap_warn`, each share) take CLAMP like the file's printed ranges; refusing is the alternative. (2) `warm_up_batch` range 1 to 64, CLAMP: no record gives one. (3) `tests/unit/data/data_knob_limits_test.gd` had an inner class `RenderSchema` that now hides the global class (parse error); renamed to `HazeLikeSchema`, nothing else changed.
+- **Owed by the lead (src/app/)**: `RenderSchema.new()` in `BootStages.shipped_schemas()`. Until it lands, the catalogue at Boot reports `render_knobs.json` as unclaimed (WARNING), and three existing tests fail on that line: `tests/unit/flow/flow_shipped_modes_test.gd::test_the_files_load_with_no_entry`, `tests/unit/sound/sound_shipped_data_test.gd::test_every_sound_file_loads_with_no_report`, `tests/integration/app/app_prefilled_services_test.gd::test_prefilled_log_sink_is_kept_and_the_logger_writes_to_it`. Not checked with the line applied (a scratch copy of the project was not permitted).
+- **Run result: N/A**: pure data; nothing reads the record on screen yet.
+
+## Lead rulings (2026-12-13)
+
+Every "Lead ruling needed" above is accepted as built. The lead added `RenderSchema.new()` to `BootStages.shipped_schemas()`. CI's ubuntu-latest has `xvfb-run` (the measure-kit workflow already uses it). App's stage 10 (b), (f), stage 12 `f6_present` and teardown lines wait for Movement's keeper, `ViewKnobs` data and the world structure ledger; they are owed to the boot epic's stage 10 story.

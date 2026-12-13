@@ -8,7 +8,9 @@
 ## Example:
 ## [codeblock]
 ## var globals: ShaderGlobalWriter = ShaderGlobalWriter.new()
+## globals.add_global(&"world_time", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 ## globals.set_float(&"world_time", 10.0)
+## globals.remove_global(&"world_time")
 ## [/codeblock]
 class_name ShaderGlobalWriter
 extends RefCounted
@@ -19,3 +21,16 @@ extends RefCounted
 ## that was never added (probed on 4.7.2, windowed).
 func set_float(global_name: StringName, value: float) -> void:
 	RenderingServer.global_shader_parameter_set(global_name, value)
+
+
+## Adds the global `global_name` of `type` with `value` (story 005). Adding a name that is already
+## added is an engine error under both the headless and the Compatibility renderer (probed on
+## 4.7.2), so only `RenderBridge.setup` calls it, once a name, and `teardown` removes them.
+func add_global(global_name: StringName, type: RenderingServer.GlobalShaderParameterType, value: Variant) -> void:
+	RenderingServer.global_shader_parameter_add(global_name, type, value)
+
+
+## Removes the global `global_name` (story 005, `RenderBridge.teardown`). Removed by name, since
+## listing the globals outside the editor is an engine error under Compatibility (probed on 4.7.2).
+func remove_global(global_name: StringName) -> void:
+	RenderingServer.global_shader_parameter_remove(global_name)

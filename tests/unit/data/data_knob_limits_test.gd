@@ -27,7 +27,7 @@ class BehaviourSchema:
 		knobs_file(&"behaviour_knobs", 1, true, knobs, Callable())
 
 
-class RenderSchema:
+class HazeLikeSchema:
 	extends Schema
 
 	func _init() -> void:
@@ -74,7 +74,7 @@ func test_a_think_interval_at_or_above_the_knob_is_kept() -> void:
 
 
 func test_same_file_side_knob_is_held_to_the_blend_knob() -> void:
-	var schemas: Array[Schema] = [RenderSchema.new()]
+	var schemas: Array[Schema] = [HazeLikeSchema.new()]
 	var harness: DataHarness = DataHarness.run({RENDER: DataHarness.knobs_text({"haze_blend_side": 6.0, "haze_blend": 4.0})}, schemas)
 
 	assert_eq(_only_clamped(harness).size(), 1)
@@ -83,7 +83,7 @@ func test_same_file_side_knob_is_held_to_the_blend_knob() -> void:
 
 
 func test_same_file_blend_is_held_to_8_before_the_side_reads_it() -> void:
-	var schemas: Array[Schema] = [RenderSchema.new()]
+	var schemas: Array[Schema] = [HazeLikeSchema.new()]
 	var harness: DataHarness = DataHarness.run({RENDER: DataHarness.knobs_text({"haze_blend_side": 8.0, "haze_blend": 9.0})}, schemas)
 
 	var clamped: Array[ReportEntry] = _only_clamped(harness)

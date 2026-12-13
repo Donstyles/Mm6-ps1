@@ -1,0 +1,25 @@
+{
+	"schema": 1,
+	"knobs": {
+		"world_lines": 540,
+		"msaa": 4,
+		"shadow_look": "c",
+		"shadow_looks": {
+			"c": {"map_size": 2048, "filter": "soft_high"},
+			"d": {"map_size": 1024, "filter": "soft_low"},
+			"e": {"map_size": 1024, "filter": "soft_high"}
+		},
+		"shade_patch": true,
+		"shadow_skirt": true,
+		"patch_reach_h": 0.5,
+		"haze_blend": 4.0,
+		"haze_blend_side": 1.0,
+		"light_stand_off": 0.45,
+		"haze_fade_edge": 0.25,
+		"instance_uniform_max": 200,
+		"room_light_reach_max": null,
+		"instance_slot_shares": {"figures": 24, "parts": 16, "cards": 96},
+		"room_overlap_warn": 0.5,
+		"warm_up_batch": 8
+	}
+}

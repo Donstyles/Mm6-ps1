@@ -53,7 +53,8 @@ func stage_1(services: Services, tree: SceneTree, make_app_exit: Callable) -> vo
 ## new schema is added in this one place.
 static func shipped_schemas() -> Array[Schema]:
 	return [CoreSchema.new(), FlowSchema.new(), SettingsSchema.new(), InputSchema.new(),
-			KitLookSchema.new(), SoundSchema.new(), HitsSchema.new(), CollisionSchema.new()]
+			KitLookSchema.new(), SoundSchema.new(), HitsSchema.new(), CollisionSchema.new(),
+			RenderSchema.new()]
 
 
 ## Stage 2: the data source, then the catalogue loaded with every Milestone 1 module's `Schema`
