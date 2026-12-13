@@ -91,6 +91,24 @@ machine name, no environment variable (paths are scrubbed if any slipped in).
 | 6 | `s5_instance_uniform_cap` | the count of instances holding their own value >= 200 |
 | 7 | `criterion_25`, `criterion_25_fixture_1`, `criterion_25_fixture_2` | sun alone (s 1, 0.5, 0): B >= keep(A) within 1. Torch at s 0, frames A, S, B, T: T >= keep(S) and B - T >= keep(A - S) within 2, clipped pixels counted; whole-pixel shortfall <= Decision 7's worked figure for each channel's `shadow_keep` + 1 (6.54, 6.34, 6.10). Fixture (1), the patch without its 1 - s, must fail the sun line at s 1 and 0.5; fixture (2), the patch twice in the torch's call, must fail the torch's pass |
 
+## Findings on a real card (2026-12-13, the owner's Windows machine, NVIDIA GeForce RTX 4070 SUPER)
+
+The owner ran the Windows export of version 2026-12-13.3 once; the file as sent is
+`results/2026-12-13-windows-nvidia.txt`. It is the record's condition B, met.
+
+1. **16 PASS, 0 FAIL, 4 INFORMATION, 0 NOT RUN, in 48 s**, the same verdicts as on llvmpipe.
+   Compatibility used NVIDIA's own OpenGL 3.3 driver; ANGLE was not in use.
+2. **The figures match llvmpipe's or are nearer the line**: yardstick max 0 (llvmpipe 1);
+   Criterion 25's whole pixel most short 6.40 6.23 5.75 (llvmpipe 6.21 5.83 5.75), within 6.54
+   6.34 6.10; the instance-uniform cap 255.
+3. **Costs are tiny on this card and only the GPU timer counts.** Eight lights +0.016 ms GPU,
+   patch +0.019, skirt +0.007, both +0.028, the sun's shadow indoors +0.039, on a scene of
+   0.08 to 0.13 ms. The whole frame sat at 5.71 ms throughout, one refresh of the 175 Hz screen,
+   although the file says vsync off: the driver held it to the screen (inferred). A later kit
+   that times frames should say whether the frame waited for the screen.
+4. **What it does not tell**: anything about ADR-0013's reference class, which is a laptop chip
+   many times slower. That needs the benchmark (ADR-0013 S1).
+
 ## Findings, version 3 (2026-12-13.3; llvmpipe, the Linux export run twice here, 156 s and 163 s)
 
 1. **Both runs: 16 PASS, 0 FAIL, 4 INFORMATION, 0 NOT RUN, the same verdicts.** INFORMATION:

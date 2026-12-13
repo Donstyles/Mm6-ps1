@@ -7,7 +7,7 @@ Proposed
 > Moved to `Accepted` only by the owner, or by `technical-director` on the owner's explicit
 > confirmation (the template's rule). Until then stories that rest on it are `Blocked`.
 
-Two things must happen before it can be accepted. Neither has happened yet.
+Two things must happen before it can be accepted. The second has happened; the first has not.
 
 1. **The owner has seen it.** The owner has seen one real creature drawn this way, with its
    warning move, its shadow, a spell's light and a hit effect, and has not rejected it. This is
@@ -18,8 +18,12 @@ Two things must happen before it can be accepted. Neither has happened yet.
    skin, made by the figure route of ADR-0014); a new route for creatures is being tried, and
    this condition is met only by a creature from it that the owner does not turn down.
 2. **It has been measured on a real graphics card.** The list "Must be measured on a real
-   graphics card before acceptance" under Validation Criteria has been run on one. Everything so
-   far ran on a software driver in the agents' container.
+   graphics card before acceptance" under Validation Criteria has been run on one. **Met
+   2026-12-13**: the owner ran the measuring program (`prototypes/real-card-kit-spike/`, kit
+   version 2026-12-13.3) on their own machine, an NVIDIA GeForce RTX 4070 SUPER under Windows,
+   and sent back its file (kept as `prototypes/real-card-kit-spike/results/2026-12-13-windows-nvidia.txt`).
+   Every item B1 to B7 ran: 16 PASS, 0 FAIL, 4 INFORMATION, 0 NOT RUN. The figures are in
+   Last Verified.
 
 ## Date
 
@@ -34,6 +38,68 @@ asks of the records written after it (ADR-0001, ADR-0007, ADR-0008, ADR-0011, AD
 2026-12-12, against Godot 4.7.2 in the agents' cloud container, on software drivers only
 (llvmpipe: OpenGL 4.5 for Compatibility, Vulkan 1.4 for Forward+ and Mobile). Nothing below is a
 speed claim, and nothing has been run on a real graphics card or on a machine of the owner's.
+
+**2026-12-13, on a real graphics card: the owner's own machine.** The measuring program
+(`prototypes/real-card-kit-spike/`, kit version 2026-12-13.3, a release export of Godot 4.7.2)
+ran under Compatibility (`gl_compatibility`, driver `opengl3`) on Windows 10.0.26300, an Intel
+Core i5-14600K, 32 GB, an NVIDIA GeForce RTX 4070 SUPER (OpenGL 3.3.0, NVIDIA 610.88; driver
+32.0.16.1088), ANGLE not in use, a 3440 by 1440 screen at 175 Hz, the world drawn at 960 by 540.
+The file as sent is `prototypes/real-card-kit-spike/results/2026-12-13-windows-nvidia.txt`.
+It ran all 20 measures in 48 s: 16 PASS, 0 FAIL, 4 INFORMATION, 0 NOT RUN. Validation
+Criteria B is met.
+
+- **B1, the production include.** The `l1` yardstick in each of three hazes: mean 0.000 in
+  255, max 0, 0 of 518,400 pixels changed (llvmpipe: max 1, 32 pixels). `s6` (a) and (b): 0
+  pixels changed. `s6` (c), a broad caster on open sunlit ground: 0.300 0.316 0.356 kept, within
+  0.02 of `shadow_keep` 0.30 0.32 0.36. Under the 1.8 m test figure's 0.24 m body 0.522 0.529
+  0.562 is kept (INFORMATION, the same miss as on llvmpipe; Validation 4's line is for the first
+  real creature's body). Criterion 16 (b): 0.403 0.405 0.410 kept 0.15 m before the feet,
+  1.000 at 0.60 m, 0 pixels changed where `s` is 1, the patch taking 0.402 of the torch's light.
+- **B2, a light through a doorway** (Criterion 15): no floor changes between two frames by more
+  than 0.7 in 255. The leak through the shared wall reaches +37.3 (llvmpipe: +30 to +37); at the
+  far door the cut-off takes the torch's +1.92 to 0.00. Both are for `art-director` to judge.
+- **B3, fight cards** (Criterion 19): order within 0.3 in 255 of the true back-to-front blend;
+  in haze within 1.0 (mean of r g b; largest single channel 2.1, at h 0.5); a see-through card
+  lit through the shared function brightens by 42.0 under the torch and is within 0.0 of the
+  unshaded card with it off; 60 cards fading by an instance uniform match a material per card,
+  60 of 60 within 0.0, at h 0 and at h 0.5 (60 draw calls either way).
+- **B4, lights on one mesh** (Criterion 13): with nine lights one is left out (`fx3`); with eight
+  none is, the weakest spot 14.1 in 255 brighter with its light on.
+- **B5, the costs** (INFORMATION; medians of 600 frames after 60, at 960 by 540; GPU time
+  from the engine's GPU timer):
+
+  | What | GPU off | GPU on | Added |
+  |---|---|---|---|
+  | Verification Required 1: the torch and 7 shot lights over 16 figures (195 draw calls) | 0.115 ms | 0.131 ms | +0.016 ms |
+  | Criterion 16 (a): the shade patch | 0.090 ms | 0.109 ms | +0.019 ms |
+  | Criterion 16 (a): the skirt | 0.090 ms | 0.097 ms | +0.007 ms |
+  | Criterion 16 (a): both, `mover_feet` 16 by 4 written every frame | 0.090 ms | 0.118 ms | +0.028 ms |
+  | Verification Required 12: the sun's shadow pass indoors | 0.080 ms | 0.119 ms | +0.039 ms |
+
+  The whole frame was 5.71 ms in every case, which is one refresh of the 175 Hz screen
+  (1000 / 175 = 5.714): the frame waited for the screen although the file reports vsync off (an
+  inference: the driver's own setting held it), so the whole-frame and render CPU figures say
+  nothing of cost and only the GPU column is used. This card is far above ADR-0013's reference
+  class (a 2019 laptop with integrated graphics), so these figures bound nothing there: they
+  show that on a real driver no part named here costs more than a few hundredths of a
+  millisecond on a fast card, and that the relative order (the sun's shadow pass indoors the
+  dearest, the skirt the cheapest) differs from llvmpipe's, whose figures swung by several times
+  between runs. Judging them against ADR-0013's 14 ms is `technical-director`'s and
+  `performance-analyst`'s, on the reference class (ADR-0013 S1).
+- **B6, the instance-uniform cap** (ADR-0013 S5 on this card, not on the reference class): 255,
+  as on llvmpipe; `instance_uniform_max` is unchanged.
+- **B7, Criterion 25**: sun alone at `s` 1, 0.5 and 0, no channel value short of keep(A) by
+  more than 1 in 255 (most short 0.84); under the torch at `s` 0, the sun's pass most short 0.84,
+  the torch's pass 1.32, 0 clipped; whole pixel most short 6.40 6.23 5.75 within 6.54 6.34
+  6.10. Fixture (1) fails as meant (349 values, up to 21.02); fixture (2) fails as meant (601
+  values, up to 17.38).
+
+Also answered by this run: Verification Required (2) in part. On this Windows machine Godot's
+Compatibility renderer used the card maker's own OpenGL driver, not a translation layer over
+Direct3D 11 (`angle_in_use: no`). The frame times of Verification Required (2) wait for the first
+build's gorge walk (Validation 8). Compatibility's colour cubic, its dark end and its adding of a
+shadowed light's pass (Verification Required 9) match llvmpipe's on this driver as far as B1 and
+B7 reach: every pass line held at llvmpipe's figures or nearer.
 
 Measured, and kept in the repository:
 
@@ -81,12 +147,12 @@ shadow still fades with haze in the second form (light spike, `l1`; shadow spike
 
 **Not measured.** This is the one complete list; Validation Criteria points here.
 
-- On a real graphics card, anything at all: speed, cost per pixel, and whether Compatibility's
-  colour cubic, its dark end, its adding of a shadowed light's pass and its compile behaviour are
-  the same on a real driver. llvmpipe frame times mean nothing, so no speed figure is drawn from
-  them. This covers: up to 8 lights a pixel; the shade patch's loop; the shadowed sun's extra
-  pass, indoors and out; a lit see-through card's cost; 9 lights a pixel.
-- The owner's machine, and the owner's look at a real creature (Status, condition 1).
+- On a real graphics card, anything beyond the measuring program's seven items (run on one
+  fast desktop card on 2026-12-13, above): speed on ADR-0013's reference class or any slower
+  card; a real place's frame time; compile behaviour and the first-draw hitch on a real driver;
+  a lit see-through card's cost; the shadowed sun's extra pass outdoors. llvmpipe frame times
+  mean nothing, so no speed figure is drawn from them.
+- The game itself on the owner's machine (Validation 8), and the owner's look at a real creature (Status, condition 1).
 - A real figure, skinned and animated. Every figure measured was a capsule or a plain shape.
 - A figure's light, form term, grown shadow copy, skirt and foot patch are ADR-0014's, measured
   on llvmpipe only (`prototypes/figure-route-spike/README.md`; `prototypes/adr-probes/adr-0014/`);
@@ -1747,7 +1813,7 @@ one that says why.
 
 ## Validation Criteria
 
-**Conditions of acceptance** (also in Status). Neither is met yet.
+**Conditions of acceptance** (also in Status). B is met (2026-12-13, Last Verified); A is not.
 
 - **A. The owner's look.** The smallest test that can show it, set up by `art-director` from the
   technical director's review of the second form:

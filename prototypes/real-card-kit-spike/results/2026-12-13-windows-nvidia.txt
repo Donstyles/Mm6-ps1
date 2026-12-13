@@ -1,0 +1,243 @@
+The Folded Kingdom: real-card measure
+kit_version: 2026-12-13.3 (the record as amended on the first and second runs)
+run_date_utc: 2026-12-13
+godot: 4.7.2-stable (official)
+build: release export
+renderer: gl_compatibility
+driver: opengl3
+
+[machine]
+os: Windows
+os_version: 10.0.26300
+os_distribution: Windows
+processor: Intel(R) Core(TM) i5-14600K
+processor_count: 20
+memory_physical_mb: 32525
+memory_available_mb: 34573
+adapter_name: NVIDIA GeForce RTX 4070 SUPER
+adapter_vendor: NVIDIA
+adapter_type: other
+adapter_api_version: 3.3.0 NVIDIA 610.88
+adapter_driver: NVIDIA 32.0.16.1088
+angle_in_use: no
+screen: 3440 by 1440
+screen_refresh_hz: 175.00
+window: 1280 by 720
+vsync: off
+world_frame: 960 by 540 (each measure draws into a picture of this size)
+max_lights_per_object: 8
+
+[run]
+stopped_early: no
+seconds: 48
+measures: 20 (PASS 16, FAIL 0, INFORMATION 4, NOT RUN 0)
+
+[l1_yardstick]
+item: B1 (light spike l1 yardstick, with the production include)
+measured: sun only (look C shadow on), the place's haze (env_haze, reach 125, curve 1.15, most 0.93: h 0.053 at 10 m, 0.236 at 40 m), no mover, no dynamic light, production include against the unshaded yardstick: mean 0.000 in 255, max 0, 0.00% off by more than 12, 0 of 518400 pixels changed
+measured: the same with a thick haze (haze_reach 20: h 0.363 at 10 m, 0.891 at 40 m): mean 0.000 in 255, max 0, 0.00% off by more than 12, 0 of 518400 pixels changed
+measured: the same with no haze (haze_most 0): mean 0.000 in 255, max 0, 0.00% off by more than 12, 0 of 518400 pixels changed
+pass_condition: in each of the three hazes, mean under 0.1 in 255 and no pixel off by more than 2 (the record: a grounded surface with no caster and no dynamic light draws the yardstick exactly; both shaders use the same env_haze, so the line does not depend on the haze's form; llvmpipe, joined spike M1 (1), with a linear haze: mean 0.000, max 1, 32 of 518400 pixels)
+step_seconds: 1.1
+verdict: PASS
+
+[s6_a]
+item: B1 (shadow spike s6 (a): a mover on an upper floor over s 0 ground)
+measured: a figure 3.2 m up over s 0 ground, casting and in the patch and skirt list, against it absent, whole frame: mean 0.000 in 255, max 0, 0.00% off by more than 12, 0 of 518400 pixels changed
+pass_condition: 0 pixels changed (llvmpipe, joined spike M1 (2): 0)
+step_seconds: 1.4
+verdict: PASS
+
+[s6_b]
+item: B1 (shadow spike s6 (b): movers casting against not, on ground in full shade, s 0)
+measured: two figures (one in sun, one in shade), patch and skirt on, no haze: casting against not, ground with s 0: mean 0.000 in 255, max 0, 0.00% off by more than 12, 0 of 133072 pixels changed
+pass_condition: 0 pixels changed on ground with s 0 (llvmpipe, joined spike M1 (2): 0)
+step_seconds: 1.4
+verdict: PASS
+
+[s6_c]
+item: B1 (shadow spike s6 (c), ADR-0002 Validation 4: a broad caster's full shadow on open sunlit ground, no haze)
+measured: a 4 by 4 m slab 2 m up, its full shadow on sunlit ground (s 1) 10.4 m from the eye, no haze: light kept at the centre (r g b) 0.300 0.316 0.356; darkest of 7 by 7 pixels 0.294 0.309 0.355
+pass_condition: each channel within 0.02 of shadow_keep 0.30 0.32 0.36 (llvmpipe, joined spike M1: green 0.316)
+step_seconds: 1.4
+verdict: PASS
+
+[s6_c_body]
+item: B1 (shadow spike s6 (c) under the 1.8 m test figure's 0.24 m body; information, the record says it depends on the figure)
+measured: light kept on open ground under the sunlit figure's body (r g b): 0.522 0.529 0.562; under its head (green) 0.497
+pass_condition: no pass line in the record: it expects a miss under so thin a body (the line within 0.02 of shadow_keep is for the first real creature's body, Validation 4); the figures are for technical-director (joined spike M1 missed it on llvmpipe too)
+step_seconds: 1.4
+verdict: INFORMATION
+
+[criterion_16b]
+item: B1 (Criterion 16 (b): the shade patch in the production light function, no haze)
+measured: light kept in front of the shaded figure's feet (r g b): 0.15 m: 0.403 0.405 0.410 | 0.30 m: 0.726 0.710 0.726 | 0.45 m: 0.935 0.931 1.000 | 0.60 m: 1.000 1.000 1.000 | 
+measured: patch on against off, ground with s 1: mean 0.000 in 255, max 0, 0.00% off by more than 12, 0 of 133072 pixels changed
+measured: torch (energy 1, range 10) 3.4 m from the feet: what it adds 0.15 m before the feet with the patch on / off (r g b, in 255) 25/43 19/33 10/19 ; share kept through to_light() 0.402 0.428 0.466
+pass_condition: a 1.8 m figure in shade, patch strength 0.85: red kept 0.15 m before its feet 0.41 within 0.03, and 1.000 within 0.02 at 0.60 m; 0 pixels changed where s is 1; under the torch the patch takes the same share (red, within 0.03) of the torch's light (llvmpipe, joined spike M1: 0.403 and 1.000; 0 of 133072)
+step_seconds: 0.5
+verdict: PASS
+
+[criterion_15]
+item: B2 (Criterion 15: a light carried through a doorway, rooms on light layers, rule (ii))
+measured: 472 frames walked, 143 floor points sampled in A, 143 in B, 143 in C
+measured: largest change between two frames on each floor: A 0.7 (light at x 3.99), B 0.7 (x 11.62), C 0.0 (in 255)
+measured: the leak through the shared wall, light still in A: B floor behind the wall up to +37.3 (light at x 7.88); room C brightest +0.0 over dark (llvmpipe: +30 to +37 and +0.0)
+measured: light in A at x 7: B floor seen through the doorway +38.5; B floor behind the wall (z 1) +32.3 (the leak); B's face of the shared wall +0.0
+measured: the far door (a doorway from B to C at x 16 added for this check), torch in A at x 7, rule (ii) mask A and B: floor along z 3 over dark: x 15.3: +0.20 with the cut-off, +0.20 without | x 16.6: +0.00 with the cut-off, +1.92 without | x 17.2: +0.00 with the cut-off, +0.00 without | 
+pass_condition: walking a torch (reach 10) from room A through the doorway into B at 1.4 m/s, 60 frames a second: no floor changes between two frames by more than 2 in 255 (the shot's own motion; llvmpipe, joined spike M4: 0.7 at most). The leak and the far door's cut-off have no pass line: art-director judges them
+step_seconds: 8.2
+verdict: PASS
+
+[criterion_19a]
+item: B3 (Criterion 19 (a): overlapping cards drawn back to front)
+measured: one fire card over ground (96 88 70): engine (255 228 120), model (255 228 120)
+measured: one smoke card over ground (96 88 70): engine (106 101 93), model (106 101 93)
+measured: near to far smoke-fire-smoke, one priority: engine (130 124 104), true back-to-front (130 124 104), largest channel error 0.3
+measured: near to far fire-smoke-fire, one priority: engine (255 255 151), true back-to-front (255 255 150), largest channel error 0.2
+pass_condition: smoke, fire, smoke (and fire, smoke, fire) on one line from the eye, one render_priority: within 2 in 255 of the true back-to-front blend on every channel (llvmpipe, joined spike M3 (a): exact)
+step_seconds: 1.3
+verdict: PASS
+
+[criterion_19b]
+item: B3 (Criterion 19 (b): cards in haze)
+measured: fire card at 5.0 m (h 0.024): ground (15 15 15), engine (255 153 64), truth (255 152 64), error 0.3 in 255 (mean of r g b, the joined spike's measure), largest single channel 1.0
+measured: smoke card at 5.0 m (h 0.024): ground (15 15 15), engine (95 91 86), truth (95 91 86), error 0.3 in 255 (mean of r g b, the joined spike's measure), largest single channel 0.4
+measured: fire card at 90.9 m (h 0.500): ground (100 103 95), engine (228 173 118), truth (227 173 120), error 1.0 in 255 (mean of r g b, the joined spike's measure), largest single channel 2.1
+measured: smoke card at 90.9 m (h 0.500): ground (100 103 95), engine (138 140 129), truth (138 140 129), error 0.4 in 255 (mean of r g b, the joined spike's measure), largest single channel 0.5
+measured: the place's haze (env_haze: reach 125, curve 1.15, most 0.93) reaches h 0.5 at 90.9 m; largest error over the four cards: 1.0 (mean of r g b), 2.1 (single channel)
+pass_condition: an added card (scaled by 1 - h) and a see-through card (colour toward the haze colour, alpha kept), near (5 m) and where the place's haze is h 0.5: error within 2 in 255 (mean of r g b, as the joined spike measured it) of the card in clear air with the haze over it. The joined spike's figures (M3 (b): 1.0 and 0.2) were taken with a linear haze (h 0.5 at 30 m); here h and its colour are env_haze's, so they compare only as information
+step_seconds: 1.3
+verdict: PASS
+
+[criterion_19c]
+item: B3 (Criterion 19 (c): a see-through card under the torch)
+measured: smoke card, way A (unshaded, place light handed in): torch off (39 37 34), torch on (39 37 34) (card's centre)
+measured: smoke card, way B (lit through the shared function): torch off (39 37 34), torch on (92 80 63) (card's centre)
+measured: way B brightens under the torch by 42.0 in 255 (mean of r g b); torch off, way B against way A: largest channel difference 0.0
+pass_condition: a see-through card lit through the shared function (way B) in a dark part brightens under the torch by at least 8 in 255, and with the torch off is within 2 of the same card unshaded with the place light handed in (it does not glow) (llvmpipe, joined spike M3 (c): 48 to 101; 48 with the torch off)
+step_seconds: 1.3
+verdict: PASS
+
+[criterion_19d]
+item: B3 (Criterion 19 (d): 60 cards with fades by instance uniform)
+measured: h 0 (haze_most 0), fx_card_add_instance (one shared material, fade an instance uniform): 60 draw calls for 60 cards
+measured: h 0 (haze_most 0), fx_card_add (one material per card): 60 draw calls for 60 cards
+measured: h 0 (haze_most 0): card centres within 2 in 255 of a material per card: 60 of 60; largest channel difference 0.0
+measured: h 0.5 everywhere (haze_reach 0.01, haze_most 0.5), fx_card_add_instance (one shared material, fade an instance uniform): 60 draw calls for 60 cards
+measured: h 0.5 everywhere (haze_reach 0.01, haze_most 0.5), fx_card_add (one material per card): 60 draw calls for 60 cards
+measured: h 0.5 everywhere (haze_reach 0.01, haze_most 0.5): card centres within 2 in 255 of a material per card: 60 of 60; largest channel difference 0.0
+pass_condition: 60 production added cards (fx_card_add, which carries the haze term) with fades 0 to 1, the fade an instance uniform on one shared material, against the same card with a material per card: every card centre within 2 in 255, at h 0 and at h 0.5 (the record as amended; joined spike M3 (d)'s 59 of 60 compared a card with no haze term against one with it, so it is not comparable)
+step_seconds: 1.3
+verdict: PASS
+
+[criterion_13_nine]
+item: B4 (Criterion 13: nine lights on one mesh, max_lights_per_object 8)
+measured: max_lights_per_object 8, max_renderable_lights 32
+measured: nine lights on: drawn ["party", "fx0", "fx1", "fx2", "fx4", "fx5", "fx6", "fx7"]; left out ["fx3"]; spot gain under each (in 255) party 85.3, fx0 10.9, fx1 10.2, fx2 17.3, fx3 0.0, fx4 18.9, fx5 13.4, fx6 12.2, fx7 17.4,  | draw calls 1 (shadow 0), objects 1
+pass_condition: with nine lights reaching one 16 m mesh, exactly one is left out (the limit of 8 holds on this driver) (llvmpipe, joined spike M2 (1): one dropped)
+step_seconds: 1.3
+verdict: PASS
+
+[criterion_13_eight]
+item: B4 (Criterion 13: the game's count held to 8 on one mesh)
+measured: fx7 off, eight lights on: drawn ["party", "fx0", "fx1", "fx2", "fx3", "fx4", "fx5", "fx6"]; left out []; spot gain under each (in 255) party 85.3, fx0 18.4, fx1 16.9, fx2 22.0, fx3 14.1, fx4 25.6, fx5 21.7, fx6 16.0, 
+pass_condition: with eight lights none is left out: each light's spot on the floor is at least 8 in 255 brighter with it on than off (Criterion 13 (b))
+step_seconds: 1.3
+verdict: PASS
+
+[verification_required_1]
+item: B5 (Verification Required 1: frame time with fx_lights_max + 1 = 8 lights on)
+measured: scene: the M1 place (production include, look C sun, haze), 16 figures with patch and skirt, mover_feet 16 by 4 written every frame; the torch and 7 shot lights (reach 6 to 10) over the middle of the view
+measured: lights off: GPU 0.115 ms, render CPU 5.430 ms, whole frame 5.713 ms (95th 5.797) (medians over 600 frames after 60 unrecorded, frame 960 by 540)
+measured: 8 lights on: GPU 0.131 ms, render CPU 5.423 ms, whole frame 5.714 ms (95th 5.787) (medians over 600 frames after 60 unrecorded, frame 960 by 540)
+measured: difference, 8 lights on minus off: GPU +0.016 ms, whole frame +0.001 ms | draw calls 195 (shadow 0), objects 195
+pass_condition: no pass line in the record: the milliseconds go into ADR-0002's Last Verified and are judged by technical-director and performance-analyst against ADR-0013's budget (GPU 14 ms a frame for everything). NOT RUN if the GPU timer gives zeros
+step_seconds: 7.6
+verdict: INFORMATION
+
+[criterion_16a]
+item: B5 (Criterion 16 (a): the shade patch and the skirt each on and off, 16 movers, mover_feet 16 by 4 through ImageTexture.update every frame)
+measured: patch off, skirt off (mover_count 0): GPU 0.090 ms, render CPU 5.546 ms, whole frame 5.711 ms (95th 5.788) (medians over 600 frames after 60 unrecorded, frame 960 by 540)
+measured: patch on, skirt off: GPU 0.109 ms, render CPU 5.422 ms, whole frame 5.712 ms (95th 5.797) (medians over 600 frames after 60 unrecorded, frame 960 by 540)
+measured: patch off, skirt on: GPU 0.097 ms, render CPU 5.403 ms, whole frame 5.709 ms (95th 5.799) (medians over 600 frames after 60 unrecorded, frame 960 by 540)
+measured: patch on, skirt on: GPU 0.118 ms, render CPU 5.425 ms, whole frame 5.711 ms (95th 5.785) (medians over 600 frames after 60 unrecorded, frame 960 by 540)
+measured: scene: the M1 place, 16 figures in view (8 in sun, 8 under cover), torch on, look C sun, haze; the list written every frame in every case
+measured: difference against both off: patch +0.019 ms GPU, skirt +0.007 ms GPU, both +0.028 ms GPU (+0.000 ms whole frame)
+pass_condition: no pass line in the record: the milliseconds go into ADR-0002's Last Verified and are judged by technical-director and performance-analyst against ADR-0013's budget (GPU 14 ms a frame for everything). NOT RUN if the GPU timer gives zeros
+step_seconds: 15.1
+verdict: INFORMATION
+
+[verification_required_12]
+item: B5 (Verification Required 12: the sun's shadow pass indoors)
+measured: scene: the eye inside the M1 place's covered part (s 0 under a ceiling at 3 m), 16 figures there casting, patch and skirt on, torch on
+measured: sun's shadow off: GPU 0.080 ms, render CPU 5.418 ms, whole frame 5.711 ms (95th 5.788) (medians over 600 frames after 60 unrecorded, frame 960 by 540)
+measured: sun's shadow on: GPU 0.119 ms, render CPU 5.417 ms, whole frame 5.712 ms (95th 5.825) (medians over 600 frames after 60 unrecorded, frame 960 by 540)
+measured: difference, shadow on minus off: GPU +0.039 ms, whole frame +0.001 ms | draw calls 195 (shadow 0), objects 195
+pass_condition: no pass line in the record: the milliseconds go into ADR-0002's Last Verified and are judged by technical-director and performance-analyst against ADR-0013's budget (GPU 14 ms a frame for everything). NOT RUN if the GPU timer gives zeros
+step_seconds: 7.7
+verdict: INFORMATION
+
+[s5_instance_uniform_cap]
+item: B6 (ADR-0013 scene S5: the cap on instances carrying instance uniforms under Compatibility)
+measured: 512 quads, one instance uniform each (a colour encoding its number), read back: 255 show their own colour, 257 the default, 0 something else; the lowest-numbered quad in the default colour is number 0 (the engine does not hand out its slots in creation order)
+measured: cap: 255
+pass_condition: the count of instances holding their own value is at least 200 (instance_uniform_max in the render data; below 200 it becomes that count less 8, ADR-0013) (llvmpipe, joined spike M5 (5): 255)
+step_seconds: 0.2
+verdict: PASS
+
+[criterion_25]
+item: B7 (Criterion 25: never past the shadow tone, in sun and under the torch, production include)
+measured: the figure's skirt (ADR-0014 Decision 8, from its box -0.37 0.00 -0.12 by 0.94 2.05 0.24 m projected along the sun): centre -0.76 0.00 -4.00, axis -1.00 0.00, half along 1.33 m, half across 0.16 m, strength 0.7; patch 0.6 by 0.5 m, strength 1.0
+measured: conditions: the torch casts no shadow: yes; h is 0 (haze_most set to 0): yes; no environment (no ambient light) on the world or the camera: yes; the ground shader has ambient_light_disabled and writes no EMISSION: yes; with the sun and the torch hidden the frame is black (the base pass draws nothing but the torch): yes; largest value in the black frame 0
+measured: env_baked, sun alone, s 1: 676 of 518400 pixels darkened by the figure; channel values short of keep(A) by more than 1 in 255: 0; most short 0.00
+measured: env_baked, sun alone, s 0.5: 991 of 518400 pixels darkened by the figure; channel values short of keep(A) by more than 1 in 255: 0; most short 0.00
+measured: env_baked, sun alone, s 0: 603 of 518400 pixels darkened by the figure; channel values short of keep(A) by more than 1 in 255: 0; most short 0.84
+measured: env_baked, s 0, torch on: 251235 of 518400 pixels lit by the torch, 470 of them with the torch's pass darker under the figure by more than 2 in 255; clipped (a channel of A at 255, left out): 0; sun's pass (T against keep(S)): 0 channel values short by more than 2, most short 0.84; torch's pass (B - T against keep(A - S)): 0 short by more than 2, most short 1.32; whole pixel (B against keep(A)), most short r g b 6.40 6.23 5.75
+measured: whole-pixel shortfall under the torch against its line (worked figure + 1), r g b: 6.40 <= 6.54 yes, 6.23 <= 6.34 yes, 5.75 <= 6.10 yes
+measured: information: s 0, torch on, the sun's shadow OFF (one pass, sun and torch added as light): whole pixel, 0 values short of keep(A) by more than 1 in 255; most short 0.86
+pass_condition: the record's Criterion 25, at h 0 (haze_most 0), no ambient light and no emission, the torch casting no shadow; a figure (it only casts, so every pixel is ground) with its skirt at strength 0.7 and its patch at 1.0; shadow_keep 0.30 0.32 0.36. Sun alone, at s 1, 0.5 and 0: each channel of B at least to_display(shadow_keep x to_light(A)) within 1 in 255. Under the torch at s 0: the sun's pass, T at least to_display(shadow_keep x to_light(S)), and the torch's pass, B - T at least to_display(shadow_keep x to_light(A - S)), within 2 in 255; a pixel with a channel of A at 255 is reported as clipped, not judged. The whole-pixel shortfall under the torch, B against to_display(shadow_keep x to_light(A)), no more than Decision 7's worked figure for that channel's shadow_keep plus 1: r 6.54, g 6.34, b 6.10 (worked 5.54 5.34 5.10; the record: about 5.5 at 0.30)
+step_seconds: 3.9
+verdict: PASS
+
+[criterion_25_fixture_1]
+item: B7 (Criterion 25's fixture (1): the patch without its (1 - s); meant to fail the sun-alone line at s 1 and 0.5)
+measured: env_baked_fixture_noshare, sun alone, s 1: 1021 of 518400 pixels darkened by the figure; channel values short of keep(A) by more than 1 in 255: 349; most short 21.02
+measured: env_baked_fixture_noshare, sun alone, s 0.5: 1010 of 518400 pixels darkened by the figure; channel values short of keep(A) by more than 1 in 255: 263; most short 9.60
+measured: meant to fail: the sun-alone line at s 1 and at s 0.5. Failed where production passes: s 1 yes, s 0.5 yes
+pass_condition: fixture (1) must fail the sun-alone line (some channel value short by more than 1 in 255) at s 1 and at s 0.5, where the production include passes it (kit version 1: by up to 21.6)
+step_seconds: 3.9
+verdict: PASS
+
+[criterion_25_fixture_2]
+item: B7 (Criterion 25's fixture (2): the patch applied twice in the dynamic light's call of light(), shadow_keep squared under the figure; meant to fail the torch's pass)
+measured: env_baked_fixture_no_torch_patch, s 0, torch on: 251235 of 518400 pixels lit by the torch, 0 of them with the torch's pass darker under the figure by more than 2 in 255; clipped (a channel of A at 255, left out): 0; sun's pass (T against keep(S)): 0 channel values short by more than 2, most short 0.84; torch's pass (B - T against keep(A - S)): 0 short by more than 2, most short 0.00; whole pixel (B against keep(A)), most short r g b 0.00 0.00 0.00 (information: the patch left out of the torch's call, which the record leaves to Criterion 16 (b)'s share under the torch)
+measured: env_baked_fixture_torch_patch_twice, s 0, torch on: 251235 of 518400 pixels lit by the torch, 520 of them with the torch's pass darker under the figure by more than 2 in 255; clipped (a channel of A at 255, left out): 0; sun's pass (T against keep(S)): 0 channel values short by more than 2, most short 0.84; torch's pass (B - T against keep(A - S)): 601 short by more than 2, most short 17.38; whole pixel (B against keep(A)), most short r g b 22.93 19.21 14.82
+measured: meant to fail: the torch's pass line. Failed where production passes: yes (601 values short by more than 2, most short 17.38). Information: with the patch left out of the torch's call the line cannot fail (it is a lower bound and that fault only brightens the pass); pixels with the torch's pass darker under the figure by more than 2 in 255: production 470, patch left out 0
+pass_condition: fixture (2) must fail the torch's pass line (B - T short of keep(A - S) by more than 2 in 255) at s 0 under the torch, where the production include passes it
+step_seconds: 3.9
+verdict: PASS
+
+[summary]
+l1_yardstick: PASS
+s6_a: PASS
+s6_b: PASS
+s6_c: PASS
+s6_c_body: INFORMATION
+criterion_16b: PASS
+criterion_15: PASS
+criterion_19a: PASS
+criterion_19b: PASS
+criterion_19c: PASS
+criterion_19d: PASS
+criterion_13_nine: PASS
+criterion_13_eight: PASS
+verification_required_1: INFORMATION
+criterion_16a: INFORMATION
+verification_required_12: INFORMATION
+s5_instance_uniform_cap: PASS
+criterion_25: PASS
+criterion_25_fixture_1: PASS
+criterion_25_fixture_2: PASS
+
+END OF FILE
