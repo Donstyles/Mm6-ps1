@@ -1,6 +1,7 @@
 ## Movement's one state store (ADR-0018 Decision 1): the party's `WalkerState`, its eased walk, its
 ## push, the hold, and `walk_slowly` held. Written only by `Movement`; not a sealed record.
-## Implements `design/gdd/party-movement-and-camera.md` rules 2, 4, 6, 7, 15 and formula 7's phase.
+## Implements `design/gdd/party-movement-and-camera.md` rules 2, 4, 6, 7, 14, 15 and formula 7's
+## phase.
 ##
 ## Example:
 ## [codeblock]
@@ -24,5 +25,12 @@ var held: bool = false
 var walk_slowly: bool = false
 ## The tilt, radians, positive looks up (the turn is `body.facing`).
 var pitch: float = 0.0
+## Rule 14: the creatures being pressed through, `clip_move`'s `ignore` list. A creature stays in it
+## while the party touches or overlaps it; the factor ends on the step it no longer does.
+var pressed: Array[BearerId] = []
+## Rule 14: the creatures the party is walking into, not yet pressed, and how long each has been
+## walked into without a break, s (parallel lists).
+var shove_ids: Array[BearerId] = []
+var shove_times: Array[float] = []
 ## Formula 7's `step_phase`, 0 to 1: a footfall each time it wraps past 1.
 var step_phase: float = 0.5

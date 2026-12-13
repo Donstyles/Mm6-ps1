@@ -1,7 +1,7 @@
 # Story 014: World structure tells the store: it collects before `area_left`, tells `WorldState` of each cell at `DONE` and at the free, writes `game/world.place` through its `FieldWriter`, resolves `load_place_task(&"")` from the store, and hands its tasks to Save and load through `PlaceTasks`
 
 > **Epic**: World structure and area loading
-> **Status**: Ready
+> **Status**: Blocked (world-state stories, boot bases CollectStep and PlaceTasks, save-and-load collect slice; see Lead rulings)
 > **Layer**: Core (`src/world/`)
 > **Type**: Integration
 > **Estimate**: L
@@ -80,3 +80,8 @@ Everything of ADR-0008 that rests on the store, kept out of stories 007 to 013: 
 
 - Depends on: ADR-0003 Accepted; `story-008-leave-place-task-and-free-held.md`, `story-009-failures-abandon-retry-and-strays.md`, `story-013-app-builds-world-structure-and-loads-gate-court.md`; the save-and-load epic's `WorldState`, `FieldWriter`, `CollectStep` stories
 - Unlocks: Save and load's `bind_places`; the new-game and load-a-save rows of Decision 4
+
+## Lead rulings (2026-12-14, after a builder found the store missing)
+
+1. The store does not exist yet. This story is Blocked until: the world-state epic's stories (`WorldState`, `FieldWriter`, `StateClass`, module `src/persistence/world_state/`) are written and built; boot story 006b adds the `@abstract` bases `CollectStep` and `PlaceTasks` with the fakes `RecordingCollectStep` and `RecordingPlaceTasks` (ADR-0005); and a save-and-load slice (`CollectStep`'s side and `bind_places`) is written ahead of system 27's GDD.
+2. No stand-in store is built in `src/world/`: tests use the real `WorldState`.

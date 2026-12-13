@@ -1,19 +1,22 @@
 ## Movement, the module (ADR-0018 Decision 1: the module class as glue over one store and pure
-## rules). Implements `design/gdd/party-movement-and-camera.md` rules 1, 2, 4, 5, 9 to 12, 22 and
-## 24 (party movement stories 005 to 007): its `w4_bodies` step walks the party's cylinder through
-## `CylinderWalker` once a frame of `world_step` (ADR-0010 Decision 3), holds it while the level in
-## force is not Running (ADR-0004), and announces what happened along the move in one burst after
-## its state is final (ADR-0006; ADR-0010 Decision 3 step 5). Every figure comes from the sealed
-## knobs (`movement_tuning.json`, `movement_view.json`); the rules are `MovementFormulas`'. It owns
-## the party's `PartyViewKeeper` and `EyeLift` and sets the eye pose every step, held or not
-## (rules 9 and 19; story 012b).
+## rules). Implements `design/gdd/party-movement-and-camera.md` rules 1, 2, 4, 5, 9 to 12, 14, 22
+## and 24 (party movement stories 005 to 007 and 009): its `w4_bodies` step walks the party's
+## cylinder through `CylinderWalker` once a frame of `world_step` (ADR-0010 Decision 3), holds it
+## while the level in force is not Running (ADR-0004), and announces what happened along the move in
+## one burst after its state is final (ADR-0006; ADR-0010 Decision 3 step 5). Every figure comes
+## from the sealed knobs (`movement_tuning.json`, `movement_view.json`); the rules are
+## `MovementFormulas`'. It owns the party's `PartyViewKeeper` and `EyeLift` and sets the eye pose
+## every step, held or not (rules 9 and 19; story 012b). Creatures (rule 14; story 009): the flat
+## motion is clipped against other bodies before the walker's pieces (ADR-0010 Decisions 3 and 8); a
+## creature walked into for `shove_delay` joins `clip_move`'s `ignore` list and is pressed through
+## at `shove_factor`; a creature `BarringView` marks is never ignored.
 ## Not thread-safe: stepped on the main thread only.
 ##
 ## Example:
 ## [codeblock]
 ## var movement: Movement = Movement.new(clocks, input, stats, world, registry,
 ##         registry.block_reporter(), knobs, view_knobs, collision, kinds, max_world_step,
-##         walk_speed_base, deferrer, logger)
+##         walk_speed_base, deferrer, logger, barring)
 ## frame_loop.add_step(FrameLoop.Phase.W4_BODIES, movement.step)
 ## [/codeblock]
 class_name Movement
@@ -28,6 +31,24 @@ const LOST_SPEED_MIN: float = 0.001
 ## A step on the ground that walked under this speed is standing (formula 7: `step_phase` is 0.5
 ## when walking starts from standing). A numerical floor, m/s, fixed in code as `LOST_SPEED_MIN` is.
 const STANDING_SPEED_MAX: float = 0.001
+## Rule 14: a creature whose circle is within this of the party's (m) is touched; one this far
+## inside it is overlapped. A numerical floor for the registry's float32 feet, fixed in code.
+const CONTACT_SLACK: float = 0.001
+## Rule 14: a walk into a creature has lasted `shove_delay` when within this of it (s): fifteen
+## steps of 1/60 s sum to just under 0.25 in floats. A numerical floor, fixed in code.
+const SHOVE_TIME_SLACK: float = 0.000001
+## ADR-0010 Decision 8: the flat motion is clipped against bodies this many times a step (the
+## first touch, then the slide along it once more), so two creatures met together are both touched.
+const CLIP_ROUNDS: int = 2
+## Rule 14's ease out of a creature: the turns from straight away from it tried in order, radians
+## (the exit grows with the turn, so the first with ground to stand on is the shortest way). The
+## search's shape, fixed in code.
+const EASE_TURNS: Array[float] = [0.0, PI * 0.25, -PI * 0.25, PI * 0.5, -PI * 0.5, PI * 0.75,
+		-PI * 0.75, PI]
+## The walkable test's float slack (as `CylinderWalker.WALKABLE_SLACK`), fixed in code.
+const WALKABLE_SLACK: float = 0.000001
+## The cause a stopped creature-top carry returns with (rule 17; ruling R71).
+const CAUSE_STUCK: StringName = &"stuck"
 
 # Movement's own announcements (rule 22), kept in the order they happened until the next burst.
 enum _Note { RETURNED, PLACED, PRESSED_THROUGH }
@@ -45,6 +66,8 @@ var _view_knobs: ViewKnobs
 var _max_world_step: float
 var _deferrer: Deferrer
 var _logger: Log
+# The roster's barring mark (rule 14; story 009); null marks no creature.
+var _barring: BarringView
 var _walker: CylinderWalker
 var _walk_speed_base: float
 var _view_keeper: PartyViewKeeper
@@ -73,16 +96,29 @@ var _note_kinds: Array[int] = []
 var _note_causes: Array[StringName] = []
 var _note_creatures: Array[BearerId] = []
 var _notes_before_walk: int = 0
+# Rule 14's reused records: the clip's answer, the creatures it touched this step, bodies near the
+# party, one body's shape, and the ease-out's ground probe.
+var _clip: ClipResult = ClipResult.new()
+var _touched: Array[BearerId] = []
+var _near: Array[BearerId] = []
+var _shape: BodyShape = BodyShape.new()
+var _probe: GroundHit = GroundHit.new()
+# The ground kinds the party cannot stand on (the `cannot_stand` rows), and the walkable floor's
+# least normal y.
+var _cannot_stand: Dictionary[StringName, bool] = {}
+var _walkable_y: float = 0.0
 
 
 ## ADR-0005 Decision 2 injection. `stats` answers `stat_value` (see `_stats`); `collision` and
 ## `kinds` (the sealed `GroundKind` rows) build the party's `CylinderWalker` with `knobs.body`;
 ## `max_world_step` is Game flow's (rule 3's cap on a stick's turn); `walk_speed_base` is
-## `party_walk_speed`'s base (formula 7's `bob_scale`; the stat row's `base_value`).
+## `party_walk_speed`'s base (formula 7's `bob_scale`; the stat row's `base_value`); `barring` is
+## the roster's barring mark (rule 14), null marking none.
 func _init(clocks: ClockView, input: InputActions, stats: RefCounted, world: WorldQuery,
 		registry: MoverRegistry, blocks: BlockReporter, knobs: MovementKnobs,
 		view_knobs: ViewKnobs, collision: CollisionKnobs, kinds: Array, max_world_step: float,
-		walk_speed_base: float, deferrer: Deferrer, logger: Log) -> void:
+		walk_speed_base: float, deferrer: Deferrer, logger: Log,
+		barring: BarringView = null) -> void:
 	_clocks = clocks
 	_input = input
 	_stats = stats
@@ -95,6 +131,11 @@ func _init(clocks: ClockView, input: InputActions, stats: RefCounted, world: Wor
 	_walk_speed_base = walk_speed_base
 	_deferrer = deferrer
 	_logger = logger
+	_barring = barring
+	for kind: GroundKind in kinds:
+		if kind.cannot_stand:
+			_cannot_stand[kind.id] = true
+	_walkable_y = cos(deg_to_rad(knobs.body.max_slope_deg)) - WALKABLE_SLACK
 	_walker = CylinderWalker.new(world, registry, blocks, collision, knobs.body, kinds)
 	_push_sink = PartyPushSink.new(_state.push, knobs, logger)
 	_view_keeper = PartyViewKeeper.new(view_knobs, clocks, logger)
@@ -152,8 +193,9 @@ func step(clocks: ClockView) -> void:
 	var body: WalkerState = _state.body
 	var walk_speed: float = _stats.call(&"stat_value", _party, MovementSchema.WALK_SPEED)
 	var move: Vector2 = _input.move()
+	var shoving: bool = _keep_pressed()
 	var target: Vector3 = MovementFormulas.target_velocity(walk_speed, move, body.facing,
-			_state.walk_slowly, MovementFormulas.ground_factor(false, false, _knobs), _knobs)
+			_state.walk_slowly, MovementFormulas.ground_factor(false, shoving, _knobs), _knobs)
 	_state.walk = MovementFormulas.ease_velocity(_state.walk, target, move.length() > 0.0,
 			body.where == CylinderWalker.Where.IN_AIR, walk_speed, dt, _knobs)
 	var pushed: Vector3 = MovementFormulas.push_step(_state.push, dt, _knobs.push_decay_time)
@@ -165,11 +207,19 @@ func step(clocks: ClockView) -> void:
 	var from: Vector3 = body.feet
 	var was: CylinderWalker.Where = body.where
 	var was_carried: bool = was == CylinderWalker.Where.IN_AIR and body.fall_speed <= 0.0
+	var through: Vector3 = handed
+	if dt > 0.0:
+		if move == Vector2.ZERO:
+			through += _ease_out(walk_speed, dt)
+		through = _clip_bodies(through, dt)
+		_count_shoves(move != Vector2.ZERO, dt)
 	_walk_events.clear()
-	_walker.step(body, handed, dt, WorldQuery.MASK_BODY, _walk_events)
+	_walker.step(body, through, dt, WorldQuery.MASK_BODY, _walk_events)
 	_notes_before_walk = _note_kinds.size()
 	_count_footfalls(from, was, dt)
-	if dt > 0.0:
+	if _walked(WalkEvent.Kind.STUCK):
+		_return_stuck()
+	elif dt > 0.0:
 		_state.moved = (body.feet - from) / dt
 		_keep_what_the_world_let(was, was_carried, handed)
 	_look_step(clocks)
@@ -185,6 +235,9 @@ func teardown() -> void:
 	_walk_events.clear()
 	_frame_events.clear()
 	_clear_notes()
+	_state.pressed.clear()
+	_state.shove_ids.clear()
+	_state.shove_times.clear()
 
 
 func is_announcing() -> bool:
@@ -397,3 +450,179 @@ func _keep_what_the_world_let(was: CylinderWalker.Where, was_carried: bool,
 		return
 	var into: Vector3 = lost.normalized()
 	_state.walk -= into * maxf(_state.walk.dot(into), 0.0)
+
+
+# ---- rule 14: creatures --------------------------------------------------------------------------
+
+# Rule 14, at the step's start: a pressed creature stays pressed while the party touches or
+# overlaps it, and leaves the list on the step it no longer does (or has no body: it died or left).
+# Any creature not barring the way that overlaps the party now is ignored at once, with no
+# `shove_delay` and nothing announced (Edge Cases, "Creatures": one appearing on or landing on the
+# party, or the party standing inside one). True while any creature is pressed: `shove_factor`
+# applies once, however many.
+func _keep_pressed() -> bool:
+	var pressed: Array[BearerId] = _state.pressed
+	for index: int in range(pressed.size() - 1, -1, -1):
+		if _gap_to(pressed[index]) >= CONTACT_SLACK:
+			pressed.remove_at(index)
+	var body: WalkerState = _state.body
+	var middle: Vector3 = body.feet + Vector3.UP * (_knobs.body.height * 0.5)
+	_registry.bodies_near(middle, _knobs.body.radius + _knobs.body.height * 0.5, _near)
+	for id: BearerId in _near:
+		if id.kind != BearerId.Kind.CREATURE or _bars(id) or _named(pressed, id):
+			continue
+		if _gap_to(id) < -CONTACT_SLACK:
+			pressed.append(id)
+	return not pressed.is_empty()
+
+
+# The flat gap from the party's circle to the body of `id` (negative inside it), m; INF when `id`
+# has no body or the two do not overlap in height (as `clip_move` reads them).
+func _gap_to(id: BearerId) -> float:
+	if not _registry.body_shape(id, _shape):
+		return INF
+	var feet: Vector3 = _state.body.feet
+	if _shape.feet.y >= feet.y + _knobs.body.height or feet.y >= _shape.feet.y + _shape.height:
+		return INF
+	var flat: float = Vector2(feet.x - _shape.feet.x, feet.z - _shape.feet.z).length()
+	return flat - _knobs.body.radius - _shape.radius
+
+
+# ADR-0010 Decisions 3 and 8: the flat motion of `velocity` over `dt` clipped against other bodies
+# before the walker's pieces, the pressed creatures ignored; at most `CLIP_ROUNDS` touches (the
+# slide after the last is dropped). Keeps the bodies touched in `_touched`; answers the velocity
+# made.
+func _clip_bodies(velocity: Vector3, dt: float) -> Vector3:
+	_touched.clear()
+	var at: Vector3 = _state.body.feet
+	var motion: Vector3 = Vector3(velocity.x, 0.0, velocity.z) * dt
+	var made: Vector3 = Vector3.ZERO
+	for round_index: int in CLIP_ROUNDS:
+		if motion.length_squared() <= 0.0:
+			break
+		_registry.clip_move(_party, at, motion, _state.pressed, 0.0, _clip)
+		var part: Vector3 = motion * _clip.fraction
+		made += part
+		at += part
+		if _clip.touched == null:
+			break
+		_touched.append(_clip.touched)
+		motion = _clip.slid_motion
+	return Vector3(made.x, velocity.y, made.z) / dt
+
+
+# Rule 14's count: each creature not barring the way that the party walks into (`walking`: `move`
+# held, and the clip touched it this step) adds `dt` to its time; past `shove_delay` it is pressed
+# (ignored from the next step on) and `pressed_through` is noted once for this press. A creature not
+# walked into this step starts again from nothing at its next touch.
+func _count_shoves(walking: bool, dt: float) -> void:
+	var ids: Array[BearerId] = _state.shove_ids
+	var times: Array[float] = _state.shove_times
+	for index: int in range(ids.size() - 1, -1, -1):
+		if not walking or not _named(_touched, ids[index]):
+			ids.remove_at(index)
+			times.remove_at(index)
+	if not walking:
+		return
+	for id: BearerId in _touched:
+		if id.kind != BearerId.Kind.CREATURE or _bars(id) or _named(_state.pressed, id):
+			continue
+		var index: int = _index_of(ids, id)
+		if index < 0:
+			ids.append(id)
+			times.append(0.0)
+			index = ids.size() - 1
+		times[index] += dt
+		if times[index] >= _knobs.shove_delay - SHOVE_TIME_SLACK:
+			ids.remove_at(index)
+			times.remove_at(index)
+			_state.pressed.append(id)
+			_note_pressed_through(id)
+
+
+# Edge Cases, "Creatures": standing still while overlapping a creature, the body is eased out at
+# `shove_factor` of `walk_speed` by the shortest way that keeps it on ground it can stand on,
+# never over an edge: the creature it is deepest in, the turns of `EASE_TURNS` from straight away
+# from it in order, the first whose exit point has walkable ground (not `cannot_stand`) within
+# `step_height` under the middle line. On the ground only; no such way, no ease. Answers the
+# velocity to add, no further than the exit.
+func _ease_out(walk_speed: float, dt: float) -> Vector3:
+	var body: WalkerState = _state.body
+	if body.where != CylinderWalker.Where.ON_GROUND and body.where != CylinderWalker.Where.ON_MOVER:
+		return Vector3.ZERO
+	var middle: Vector3 = body.feet + Vector3.UP * (_knobs.body.height * 0.5)
+	_registry.bodies_near(middle, _knobs.body.radius + _knobs.body.height * 0.5, _near)
+	var deepest: float = -CONTACT_SLACK
+	var centre: Vector3 = Vector3.ZERO
+	var reach: float = 0.0
+	for id: BearerId in _near:
+		if id.kind != BearerId.Kind.CREATURE:
+			continue
+		var gap: float = _gap_to(id)
+		if gap < deepest:
+			deepest = gap
+			centre = _shape.feet
+			reach = _knobs.body.radius + _shape.radius + CONTACT_SLACK
+	if reach <= 0.0:
+		return Vector3.ZERO
+	var away: Vector3 = Vector3(body.feet.x - centre.x, 0.0, body.feet.z - centre.z)
+	var base: Vector3 = away.normalized() if away.length_squared() > 0.0 \
+			else Vector3.BACK.rotated(Vector3.UP, body.facing)
+	for turn: float in EASE_TURNS:
+		var along: Vector3 = base.rotated(Vector3.UP, turn)
+		var b: float = away.dot(along)
+		var exit: float = -b + sqrt(maxf(b * b - (away.length_squared() - reach * reach), 0.0))
+		if _stands_at(body.feet + along * exit, along):
+			return along * minf(_knobs.shove_factor * walk_speed, exit / dt)
+	return Vector3.ZERO
+
+
+# True when walkable ground the party can stand on lies under the middle line at `at`, within
+# `step_height` above or below it.
+func _stands_at(at: Vector3, along: Vector3) -> bool:
+	var step: float = _knobs.body.step_height
+	if not _world.ground_at(at, at.y + step, at.y - step, 0.0, along, _probe):
+		return false
+	return _probe.found and _probe.normal.y >= _walkable_y \
+			and not _cannot_stand.has(_probe.ground_kind)
+
+
+# Rule 14 with ruling R71: a creature-top carry stopped with the creature still under the middle
+# (the walker's STUCK). Stands the body back on its last ground with no fall (stand-in for story
+# 011's return to safe ground, which replaces this) and notes `returned(stuck)`; no landing.
+func _return_stuck() -> void:
+	var body: WalkerState = _state.body
+	body.feet = body.last_ground
+	body.where = CylinderWalker.Where.ON_GROUND
+	body.fall_speed = 0.0
+	body.highest_feet = body.feet.y
+	body.carried = Vector3.ZERO
+	body.carry_over = Vector3.ZERO
+	body.part_under = &""
+	_state.walk = Vector3.ZERO
+	_state.moved = Vector3.ZERO
+	_registry.set_body(_party, body.feet, _knobs.body.radius, _knobs.body.height)
+	_note_returned(CAUSE_STUCK)
+
+
+# True when the walker's events this move hold one of `kind`.
+func _walked(kind: WalkEvent.Kind) -> bool:
+	for event: WalkEvent in _walk_events:
+		if event.kind == kind:
+			return true
+	return false
+
+
+func _bars(creature: BearerId) -> bool:
+	return _barring != null and _barring.bars_the_way(creature)
+
+
+func _named(ids: Array[BearerId], id: BearerId) -> bool:
+	return _index_of(ids, id) >= 0
+
+
+func _index_of(ids: Array[BearerId], id: BearerId) -> int:
+	for index: int in ids.size():
+		if ids[index].equals(id):
+			return index
+	return -1

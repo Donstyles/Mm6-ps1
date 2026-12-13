@@ -34,6 +34,8 @@ var movement: Movement
 var sink: RecordingLogSink = RecordingLogSink.new()
 ## Movement's knobs.
 var knobs: MovementKnobs
+## The roster's barring mark Movement reads (story 009); marks nothing until a test marks.
+var barring: FakeBarringView = FakeBarringView.new()
 
 var _writer: ClockWriter
 
@@ -51,8 +53,16 @@ func _init(place: FakeWorldQuery, feet: Vector3 = Vector3.ZERO, yaw: float = 0.0
 	stats.set_stat(BearerId.party(), MovementSchema.WALK_SPEED, walk_speed)
 	movement = Movement.new(clocks, input, stats, world, registry, registry.block_reporter(), knobs,
 			ViewKnobs.from_row(VIEW_ROW), WalkerBodies.collision(), WalkerBodies.kinds(),
-			max_world_step, WALK_SPEED_BASE, Deferrer.new(1000, logger), logger)
+			max_world_step, WALK_SPEED_BASE, Deferrer.new(1000, logger), logger, barring)
 	movement.start_at(feet, yaw)
+
+
+## Stands creature `number`'s body in the registry: a cylinder at `feet`, `radius` wide and
+## `height` tall, as Creature behaviour writes it (story 009).
+func add_creature(number: int, feet: Vector3, radius: float, height: float) -> BearerId:
+	var creature: BearerId = BearerId.for_creature(number)
+	registry.set_body(creature, feet, radius, height)
+	return creature
 
 
 ## One frame: the clocks at `dt` world seconds with `level` in force, Input's step, Movement's.
