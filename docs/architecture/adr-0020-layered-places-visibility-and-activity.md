@@ -520,10 +520,22 @@ replaced by:
 
 ### Decision 11: data, and what is fixed
 
-This record's knobs live in `assets/data/world/world_visibility_knobs.json` (ADR-0007's form,
-sealed `VisibilityKnobs`): `pvs_eye_step` 2.0, `pvs_rays_per_sample` 1,024, `pvs_opening_step`
-0.25, `pvs_guard` 4.0, `pvs_wide_warn` 0.25, `far_forms_max` 16, `far_form_triangles_max` 20,000,
-`far_reach` 8,000; and in `assets/data/creatures/creature_activity_knobs.json` (sealed
+This record's visibility knobs are split by reader (place-pipeline lead ruling 21; ADR-0001
+amendment 2026-12-14 (b)):
+
+- **Figures the game never reads** live in `tools/place/data/visibility_knobs.json`, read by the
+  bake only, with no `Schema` at Boot: `pvs_eye_step` 2.0, `pvs_rays_per_sample` 1,024,
+  `pvs_opening_step` 0.25, `pvs_guard` 4.0, `pvs_wide_warn` 0.25, and the eye-sample heights
+  `pvs_eye_height` and `pvs_jump_rise` (Decision 2's `eye_height` and Movement's largest jump
+  rise; the bake fails when they differ from Movement's own figures, once Movement's data holds
+  them).
+- **Figures the game reads at run time** stay in `assets/data/world/world_visibility_knobs.json`
+  (ADR-0007's form, sealed `VisibilityKnobs`, its `Schema` registered at Boot): `far_forms_max`
+  16, `far_form_triangles_max` 20,000, `far_reach` 8,000. The bake fails past them, and the game
+  checks a loaded manifest's far forms and `far_far` against them and S1 counts against them.
+  A figure moves between the two files only by a revision here.
+
+The activity knobs live in `assets/data/creatures/creature_activity_knobs.json` (sealed
 `ActivityKnobs`): `activity_interval` 0.25 (range 0.1 to 1.0, at least `max_world_step`),
 `activity_margin` 8.0, `route_reach_max` 150 (range 50 to 400), `demote_delay` 2.0, `floor_gap`
 2.5 (the game-designer's figure; Creature behaviour's data once its GDD is amended). The counts of
@@ -865,6 +877,13 @@ shadow copy casting; no per-frame work for a Dormant creature's figure.
   candidates; the bake's report of spots over the cap) and the art director's word (the five
   far-form conditions; the compression order, least seen texel first, and the never-compress list).
   Open questions 1 and 2 closed; the amendments in the other records take effect.
+- 2026-12-14: Decision 11 revised for the place-pipeline epic's lead ruling 21: the visibility
+  knobs are split by reader. The bake-only figures (the ray counts, the opening step, the guard,
+  the wide-row warning, and the eye and jump heights of the samples) move to
+  `tools/place/data/visibility_knobs.json`; the figures the game reads at run time
+  (`far_forms_max`, `far_form_triangles_max`, `far_reach`) stay in
+  `assets/data/world/world_visibility_knobs.json` with a `Schema`. No value changes. Recorded with
+  ADR-0001's amendment 2026-12-14 (b); the rules are drafted for control manifest 2026-12-14.1.
 
 ## Game-designer reading (2026-12-14)
 

@@ -1142,3 +1142,54 @@ verticality, interconnectability, absolutely massive scale").
   placements are candidates at once (ADR-0020 Decision 6), marked on the map picture; a warning.
 - **Texture imports**: the bake fails a place whose figure sheets, sky or interface pictures are
   imported compressed (ADR-0020 Decision 10's never-compress list).
+
+## Amendment 2026-12-14 (b): the place pipeline's additions, `PlacementInfo`, and bake-only data
+
+In effect from 2026-12-14. Written by the technical director for the place-pipeline epic's lead
+ruling 5 (the additions, after ADR-0020), with rulings 15 and 21
+(`production/epics/place-pipeline/EPIC.md`, "Lead rulings"). Where the lines above differ, this
+amendment governs. Each addition is built as its story writes it; the story is the detail.
+
+- **Puzzles** (story 052). `builder.puzzle(name)` returns a declaration with `.element(id)`,
+  `.state(var, values)`, `.rule(when, then)` and `.goal(conditions)`. The bake writes
+  `PlaceManifest.puzzles: Array[PuzzleInfo]`: ids, finite states, rules over trigger events and
+  pose effects. States are finite and every id is a part or mark id in `ids.txt` (Decision 9).
+- **Poses** (story 050). `builder.pose(part_id, name, transform)` records a part's named poses
+  (`rest`, `open` and more) in `PlacePart.poses`. The `rest` pose equals `rest_transform`. Poses
+  are data; who moves a part and when is system 14's (the stand-in runner of story 054 until then).
+- **Layers and joins** (story 020). `builder.layer(name, floor_y)` and
+  `builder.join(kind, mark_a, mark_b)`, kinds `stairs`, `shaft`, `lift` (a part id), `drop` (one
+  way), `ladder`, `far_side_gate` and `shortcut`. The bake writes `PlaceManifest.joins:
+  Array[JoinInfo]`. A `ladder` join is baked as geometry and a `climb` placement and is a route edge
+  only while `ladders_traversable` is true (ruling 7). The route graph itself is ADR-0020's
+  (Decision 6), built from Decision 15's navigation meshes; a join adds no edge the meshes lack.
+- **The visibility fields are ADR-0020's.** The first brief's `visibility` fields of story 021
+  (visibility cells, 32 m sectors) are withdrawn. The manifest's `pieces`, `piece_lookup`,
+  `seen_bits`, `route_classes`, `gate_parts`, `view_far`, `far_forms`, `far_near`, `far_far` and
+  `visibility_hash` are defined in ADR-0020's Key Interfaces and governed by ADR-0020 alone; this
+  record only writes them (the amendment above).
+- **Shape settings from `PlaceLine` metadata** (story 023). A terrain shape's settings (`shape`,
+  `width`, `height`, `falloff`) are node metadata on its `PlaceLine` or mark. No field is added to
+  `PlaceLine`; `PlaceLayout` reads the metadata, and a missing or mistyped key fails the bake by the
+  line's name, as `mark_id()` does.
+- **The sun and haze-preset knobs** (stories 008, 037). `sun_yaw` and `sun_pitch` (degrees) are
+  knobs on the layout root, read through `knob()`; the bake turns them into
+  `PlaceManifest.sun_direction`, and story 025 warns when the sun is under 20 degrees off a main
+  path (ruling 13). `haze_preset` is a word on the layout root naming a row of `haze_presets.json`;
+  `PlaceLayout` reads it as a `StringName` (`knob()` returns floats only), and the bake fills
+  `PlaceManifest.haze` from the row. The game reads the manifest's figures, never the preset.
+- **`Placement` is renamed `PlacementInfo`.** A global class `Placement` hides the sound module's
+  enum `SoundKinds.Placement` (`src/audio/sound_kinds.gd`), breaks that file's parse and stops
+  Boot. Key Interfaces' `Placement` row, `PlaceManifest.placements: Array[PlacementInfo]` and
+  `PlaceLayout.placements() -> Array[PlacementInfo]` read with the new name; the fields are
+  unchanged. The code is `src/world/place_data/placement_info.gd`. No new global class may take a
+  name already used by an enum or inner class reached through a global (a parse check of the whole
+  project catches it).
+- **Bake-only data lives in `tools/place/data/`, never in `assets/data/`** (rulings 15 and 21).
+  Every file under `assets/data/` must be claimed by a `Schema` registered at Boot (ADR-0007; an
+  unclaimed file is Boot's warning, and the place pipeline treats it as a defect). A figure only the
+  bake reads (`place_builder_knobs.json`, `place_kit_budgets.json`, the haze presets, the
+  visibility table's ray counts and eye and jump heights) goes in `tools/place/data/`. A figure the
+  game reads at run time stays in `assets/data/` with its `Schema`. The split of ADR-0020's
+  `VisibilityKnobs` is recorded in ADR-0020 Decision 11. Story 037's
+  `assets/data/world/haze_presets.json` therefore moves to `tools/place/data/haze_presets.json`.

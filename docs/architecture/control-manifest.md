@@ -1,10 +1,10 @@
 # Control Manifest
 
 > **Engine**: Godot 4.7.2 (GDScript; Jolt physics). Renderer: Compatibility (`gl_compatibility`), ADR-0002 D1 (Accepted 2026-12-13). `project.godot` and `project.yaml` set it (period rendering story 001, 2026-12-13); a windowed run reports driver `opengl3`.
-> **Last Updated**: 2026-12-13
-> **Manifest Version**: 2026-12-13.2 (amended the same day after acceptance: the boot epic's rulings, three Required lines, one Forbidden line and two Test Rules lines, marked "boot rulings"; amended again the same day by the technical director: three Required lines from the ADR-0004 and ADR-0005 amendments of 2026-12-13, marked "amendment 2026-12-13"; and again the same day: two Required lines and one Forbidden line from ADR-0011's amendment of 2026-12-13, marked "ADR-0011 amendment 2026-12-13"; version 2026-12-13.2, the same day: ADR-0002 accepted, its rules added under "Rendering (ADR-0002)" and every "Blocked until ADR-0002" lifted; amended the same day by period rendering story 013 under EPIC lead ruling 5: `tests/picture/` in the folder table and one Test Rules line, marked "picture test")
-> **ADRs Covered**: ADR-0002, ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0015, ADR-0017, ADR-0018 (the thirteen Accepted on 2026-12-13, and ADR-0002, Accepted later the same day)
-> **ADRs Left Out**: ADR-0001, ADR-0003, ADR-0014 (Proposed). No rule here comes from them.
+> **Last Updated**: 2026-12-14
+> **Manifest Version**: 2026-12-14.1 (ADR-0020 accepted 2026-12-14: its rules added under "Layered places: pieces, visibility and activity (ADR-0020)", one Performance Budgets row renamed; ADR-0001 accepted 2026-12-14, its blocks lifted; earlier: 2026-12-13.2 (amended the same day after acceptance: the boot epic's rulings, three Required lines, one Forbidden line and two Test Rules lines, marked "boot rulings"; amended again the same day by the technical director: three Required lines from the ADR-0004 and ADR-0005 amendments of 2026-12-13, marked "amendment 2026-12-13"; and again the same day: two Required lines and one Forbidden line from ADR-0011's amendment of 2026-12-13, marked "ADR-0011 amendment 2026-12-13"; version 2026-12-13.2, the same day: ADR-0002 accepted, its rules added under "Rendering (ADR-0002)" and every "Blocked until ADR-0002" lifted; amended the same day by period rendering story 013 under EPIC lead ruling 5: `tests/picture/` in the folder table and one Test Rules line, marked "picture test"))
+> **ADRs Covered**: ADR-0002, ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0015, ADR-0017, ADR-0018 (the thirteen Accepted on 2026-12-13, and ADR-0002, Accepted later the same day); ADR-0001 (Accepted 2026-12-14) and ADR-0020 (Accepted 2026-12-14)
+> **ADRs Left Out**: ADR-0003, ADR-0014 (Proposed). No rule here comes from them. ADR-0001 was Accepted on 2026-12-14; its own rules are still to be written into this manifest, and its blocks below are lifted.
 > **Status**: Active. Regenerate with `/create-control-manifest update` when an ADR changes status or is revised.
 > **Review**: TD-MANIFEST CONCERNS on 2026-12-13 (F1 to F5); regenerate after they are taken.
 
@@ -248,7 +248,7 @@ Data never lives in `src/`. Scenes sit beside the script that owns them. `src/co
 - Every place change runs the `WarmUpTask`; no material is first drawn in a play frame. (ADR-0002 Key Interfaces, Guidelines)
 - World textures are imported files with mipmaps generated, lossless, `detect_3d/compress_to` off, `fix_alpha_border` on for cut-outs; filtering is chosen in the shader (`filter_linear_mipmap` for world tiles). (ADR-0002 Guidelines)
 - Every shader file starts with a comment naming what it draws, its texture reads and which surfaces use it. (ADR-0002 Guidelines)
-- The bake side (per-vertex `s` and haze colour, rooms and their layers, `shadow_keep`, the manifest's sun and haze figures): **Blocked until ADR-0001 is accepted**. (ADR-0002 "What this record asks of ADR-0001")
+- The bake side (per-vertex `s` and haze colour, rooms and their layers, `shadow_keep`, the manifest's sun and haze figures): unblocked, ADR-0001 Accepted 2026-12-14 (was: blocked until ADR-0001 is accepted). (ADR-0002 "What this record asks of ADR-0001")
 
 **Forbidden Approaches**
 - Never `source_color` on a colour, and never `ALBEDO` without `to_screen()`, in a world-picture shader. (ADR-0002 D2, Guidelines)
@@ -287,7 +287,7 @@ Data never lives in `src/`. Scenes sit beside the script that owns them. `src/co
 - `area_left` answers announce nothing and do not query the world. (ADR-0008 D8)
 - Place tests use `tests/harness/place_harness.gd` and `MemoryPlaceFiles`, one physics tick per stepped frame for navigation. (ADR-0008 D12)
 - Server calls are made on the main thread only. (ADR-0008 Guidelines)
-- Baked chunks, manifests and loading a baked place: **Blocked until ADR-0001 is accepted**. (ADR-0008 D3, D11)
+- Baked chunks, manifests and loading a baked place: unblocked, ADR-0001 Accepted 2026-12-14 (was: blocked until ADR-0001 is accepted). (ADR-0008 D3, D11)
 - Every loading list runs `RenderBridge.warm_up_task()` (`&"render_warm_up"`) after the creature task and `figures_task`; the render bridge hears `place_loaded` and only records it. (ADR-0008 D4; ADR-0002 Key Interfaces)
 - Store calls, `set_place` and moving a record's place through a `FieldWriter`: **Blocked until ADR-0003 is accepted**. (ADR-0008 D4, D9)
 
@@ -299,6 +299,36 @@ Data never lives in `src/`. Scenes sit beside the script that owns them. `src/co
 
 **Performance Guardrails**
 - Place load 5 s or less; longest F0 slice 8 ms or less; `load_steps_per_slice` starts at 1; no frame over 50 ms in the first 10 s. (ADR-0013 D6)
+
+### Layered places: pieces, visibility and activity (ADR-0020)
+
+**Required Patterns**
+- The bake writes the pieces, the table, the route graph and the far forms on every bake, and reuses the table only when Decision 2's hash is unchanged. (ADR-0020 G1; D1, D2)
+- `piece_at` gives -1 in no room box; every caller keeps its last piece. (ADR-0020 D1)
+- Only `PieceCuller` (render bridge, `f6_present`) shows or hides a cell mesh or a part picture, through `RenderingServer.instance_set_visible` on the RIDs the loader keeps in `PlaceRenderView`. (ADR-0020 D3, G2)
+- Play reads `PieceTable`, from the party's own piece, through `CreatureActivity`. (ADR-0020 G3)
+- `CreatureActivity.step_activity` runs first in `w2_creatures`; it recomputes every `activity_interval` and at once after the party's piece changes, a gate changes or a wake is asked. (ADR-0020 D6)
+- The parts' owner calls `RouteGates.changed()` in the step a gated way opens or closes. (ADR-0020 D7)
+- Harm makes a Still creature Hunting in the frame of the harm; it joins the ring in the next `w2_creatures`. (ADR-0020 D7)
+- The ranking's order, the quiet rule and the bake's spiral are fixed in code; every other figure is data. (ADR-0020 D11)
+- Knobs: `assets/data/world/world_visibility_knobs.json` (`VisibilityKnobs`, Schema at Boot) holds only figures the game reads; bake-only figures are in `tools/place/data/visibility_knobs.json`; activity knobs in `assets/data/creatures/creature_activity_knobs.json` (`ActivityKnobs`). (ADR-0020 D11; place-pipeline rulings 15, 21)
+- Textures stay lossless under `place_textures_max`; past it, compression follows Decision 10's order, least seen texel first. (ADR-0020 D10)
+
+**Forbidden Approaches**
+- Never `Node3D.visible` on a cell mesh or a part picture. (ADR-0020 G2)
+- Game rules never read `PieceCuller`. (ADR-0020 G3)
+- Never demote a creature that is not quiet; a Still or Dormant creature never counts time, thinks, moves, probes or asks for a path. (ADR-0020 D5, G4)
+- Never cull sound by the table. (ADR-0020 D3, G5)
+- No `OccluderInstance3D` and no `visibility_range_*` on world meshes. (ADR-0020 D3)
+- Never compress figure sheets, the sky or interface pictures; never DXT1 on a near tile, a cut-out or a figure. (ADR-0020 D10)
+- No bake-only file under `assets/data/`; every file there is claimed by a Schema registered at Boot. (ADR-0001 amendment 2026-12-14 (b))
+
+**Performance Guardrails**
+- Creatures: `creatures_active_max` 24 (up to `creatures_active_ceiling` 32 by harm or a cry), `creatures_still_max` 24, `creatures_placed_max` 256 a place. (ADR-0020 D5, D8)
+- Bake-blocking counts: `place_pieces_max` 4,096; `far_forms_max` 16 at 20,000 triangles each; far picture 100,000 primitives and 32 draw calls; `view_far` 300 to 4,000 m; `place_collision_triangles_max` 1,000,000; `place_textures_max` 192 MiB. Every count is checked by the bake or a unit test; none is waived for one place. (ADR-0020 D8, G6)
+- Draw calls and primitives (1,000 / 300,000) are counted with culling on, the far picture included. (ADR-0020 D8)
+- Proposed times: activity step 0.1 ms a frame mean, 0.4 ms in a recompute frame; `PieceCuller` 0.02 ms, 0.3 ms in a piece-change frame. (ADR-0020 D8)
+- `PieceCuller`, `CreatureActivity` and the bake's table step allocate nothing per frame after first use. (ADR-0020 G7)
 
 ### Input (ADR-0009)
 
@@ -343,7 +373,7 @@ Data never lives in `src/`. Scenes sit beside the script that owns them. `src/co
 - `project.godot` sets Jolt, `enable_ray_cast_face_index` on, nav async off, `backface_collision` on. (ADR-0010 D15)
 - Only an overlap test asks about overlap. (ADR-0010 Guidelines)
 - Movement's saved fields: **Blocked until ADR-0003 is accepted**. (ADR-0010 G5)
-- Real-place stories and bake data: **Blocked until ADR-0001 is accepted**. (ADR-0010 Depends On, Guidelines)
+- Real-place stories and bake data: unblocked, ADR-0001 Accepted 2026-12-14 (was: blocked until ADR-0001 is accepted). (ADR-0010 Depends On, Guidelines)
 
 **Forbidden Approaches**
 - Never `CharacterBody3D`/`move_and_slide`, kinematic or `AnimatableBody3D` bodies, `NavigationAgent3D`, `map_get_path`, async path queries or capsules. (ADR-0010 Alternatives)
@@ -597,7 +627,7 @@ Sources: `project.yaml` naming; ADR-0006 D2, D3; ADR-0007 D1; ADR-0018 D1.
 | One step in a named worst frame | up to 4 times its row | ADR-0013 D4 |
 | Proposed times | advisory, never block | ADR-0013 D3 |
 | Counts | blocking | ADR-0013 D3 |
-| Creatures awake / paths a frame / probe rays / shots | 24 / 1 / 12 / 64 | ADR-0013 D8 |
+| Creatures Active (`creatures_active_max`, was `creatures_awake_max`) / paths a frame / probe rays / shots | 24 / 1 / 12 / 64 | ADR-0013 D8; ADR-0020 D8 |
 | Place load / longest F0 slice / first 10 s | 5 s / 8 ms / no frame over 50 ms | ADR-0013 D6 |
 | Start-up | 3 s target, 10 s ceiling | ADR-0013 D6 |
 | Memory ceiling | 2048 MB | ADR-0013 D12 |
