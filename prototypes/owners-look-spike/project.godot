@@ -1,0 +1,22 @@
+; PROTOTYPE - NOT FOR PRODUCTION
+; The owner's look (ADR-0002 Validation Criteria A): the Needlejaw, the torch-lit corridor, its
+; mouth and the sunlit ground, the kindle hit. Engine configuration file. The renderer is chosen on
+; the command line (Compatibility). The world is drawn at 960 by 540 in a SubViewport and shown
+; in this 1920 by 1080 window, smoothed up (linear).
+
+config_version=5
+
+[application]
+
+config/name="Owners look spike"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7")
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+
+[rendering]
+
+environment/defaults/default_clear_color=Color(0.62, 0.66, 0.70, 1)

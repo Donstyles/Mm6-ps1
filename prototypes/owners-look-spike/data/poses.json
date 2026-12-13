@@ -1,0 +1,901 @@
+{
+ "_comment": "PROTOTYPE - NOT FOR PRODUCTION. Key poses for the Needlejaw on the service's quadruped skeleton, written by hand. Each pose gives, per bone, a turn in degrees (x, y, z) from the bone's rest, applied in that order; 'root_move' is metres added to the root bone's rest place. +X turns a forward-pointing part down; the figure faces +Z; its left is +X. Clips are lists of [time in seconds, pose]; the engine interpolates linearly between keys, so two keys a frame apart make a snap and two keys with one pose make a hold. Second pass: rest, breathe and fight carry the head turned about 24 degrees to the figure's left and the mouth a little open, so the jaw shows when the creature faces the party; the wind-up squares the head up, so the snap to the front is part of the tell. OWNER'S LOOK SPIKE (this copy only): the flinch pose now carries the fight pose's head turn (neck1 10, neck2 8, head 6 degrees to the left) less a recoil of 6, 2 and 4 degrees, in place of turning the head 26 degrees to the right, which made a one-frame jerk of about 50 degrees at the neck (it looked like 90 at the jaw's tip). THIRD PASS (this copy only, the coordinator's rulings on the art director's judgement 1): the fight family (fight, windup, windup_lock, release, open, flinch) is the creature's authored fight stance: the whole body turned 30 degrees to its right off the line to its target ('root' y -30, its root_move turned with it and shifted so the body turns about its middle, not its tail), the head carried back onto the target (neck1 26, neck2 22, head 18 about the bones' own axes, which lean with the neck, so about 30 degrees about the vertical; measured in the README); the root, and so the game, faces the target by the head. The flinch is a recoil: body pulled back 9 cm, head thrown up and back, held three frames (0.033 to 0.1 s). The death begins with a sag (head dropped, jaw shut, legs buckling, a 12 degree lean), not the wind-up, and ends on its side ('root' z 88) with the legs slack, the jaw shut and flat. FINAL PASS: death rolled the other way (root z -88, the sag -12) so it lies on its side with its back toward the party and its legs folded, slack, away from the eye (judgement 2 saw the +88 roll as on its back with legs up).",
+ "poses": {
+  "rest": {
+   "neck1": [
+    4,
+    10,
+    0
+   ],
+   "neck2": [
+    2,
+    8,
+    0
+   ],
+   "head": [
+    0,
+    6,
+    0
+   ],
+   "jaw_01": [
+    12,
+    0,
+    0
+   ],
+   "head_02": [
+    -4,
+    0,
+    0
+   ]
+  },
+  "breathe": {
+   "spine2": [
+    -1.5,
+    0,
+    0
+   ],
+   "chest": [
+    -1.0,
+    0,
+    0
+   ],
+   "neck1": [
+    2,
+    11,
+    0
+   ],
+   "neck2": [
+    2,
+    9,
+    0
+   ],
+   "head": [
+    0,
+    6,
+    0
+   ],
+   "jaw_01": [
+    16,
+    0,
+    0
+   ],
+   "head_02": [
+    -5,
+    0,
+    0
+   ],
+   "tail2": [
+    0,
+    4,
+    0
+   ]
+  },
+  "fight": {
+   "root_move": [
+    0.3626,
+    -0.025,
+    0.0993
+   ],
+   "neck1": [
+    8,
+    26,
+    0
+   ],
+   "neck2": [
+    3,
+    22,
+    0
+   ],
+   "head": [
+    -4,
+    18,
+    0
+   ],
+   "rearLwr.L": [
+    -6,
+    0,
+    0
+   ],
+   "rearLwr.R": [
+    -6,
+    0,
+    0
+   ],
+   "clavicle.L": [
+    0,
+    0,
+    6
+   ],
+   "clavicle.R": [
+    0,
+    0,
+    -6
+   ],
+   "jaw_01": [
+    14,
+    0,
+    0
+   ],
+   "head_02": [
+    -4,
+    0,
+    0
+   ],
+   "root": [
+    0,
+    -30.0,
+    0
+   ]
+  },
+  "windup": {
+   "root_move": [
+    0.4326,
+    -0.05,
+    -0.0219
+   ],
+   "hips": [
+    -8,
+    0,
+    0
+   ],
+   "spine2": [
+    -3,
+    0,
+    0
+   ],
+   "spine_03": [
+    -4,
+    0,
+    0
+   ],
+   "chest": [
+    -4,
+    0,
+    0
+   ],
+   "neck1": [
+    -10,
+    26,
+    0
+   ],
+   "neck2": [
+    -8,
+    22,
+    0
+   ],
+   "head": [
+    -4,
+    18,
+    0
+   ],
+   "jaw_01": [
+    16,
+    0,
+    0
+   ],
+   "head_02": [
+    -6,
+    0,
+    0
+   ],
+   "rearLwr.L": [
+    12,
+    0,
+    0
+   ],
+   "rearLwr.R": [
+    12,
+    0,
+    0
+   ],
+   "rearHorselink.L": [
+    -10,
+    0,
+    0
+   ],
+   "rearHorselink.R": [
+    -10,
+    0,
+    0
+   ],
+   "clavicle.L": [
+    14,
+    0,
+    0
+   ],
+   "clavicle.R": [
+    14,
+    0,
+    0
+   ],
+   "frontLwr.L": [
+    -10,
+    0,
+    0
+   ],
+   "frontLwr.R": [
+    -10,
+    0,
+    0
+   ],
+   "tail2": [
+    12,
+    0,
+    0
+   ],
+   "tail4": [
+    8,
+    0,
+    0
+   ],
+   "root": [
+    0,
+    -30.0,
+    0
+   ]
+  },
+  "windup_lock": {
+   "root_move": [
+    0.4376,
+    -0.075,
+    -0.0306
+   ],
+   "hips": [
+    -8,
+    0,
+    0
+   ],
+   "spine2": [
+    -3,
+    0,
+    0
+   ],
+   "spine_03": [
+    -4,
+    0,
+    0
+   ],
+   "chest": [
+    -4,
+    0,
+    0
+   ],
+   "neck1": [
+    -10,
+    26,
+    0
+   ],
+   "neck2": [
+    -8,
+    22,
+    0
+   ],
+   "head": [
+    0,
+    18,
+    0
+   ],
+   "jaw_01": [
+    22,
+    0,
+    0
+   ],
+   "head_02": [
+    -8,
+    0,
+    0
+   ],
+   "rearLwr.L": [
+    18,
+    0,
+    0
+   ],
+   "rearLwr.R": [
+    18,
+    0,
+    0
+   ],
+   "rearHorselink.L": [
+    -16,
+    0,
+    0
+   ],
+   "rearHorselink.R": [
+    -16,
+    0,
+    0
+   ],
+   "clavicle.L": [
+    14,
+    0,
+    6
+   ],
+   "clavicle.R": [
+    14,
+    0,
+    -6
+   ],
+   "frontLwr.L": [
+    -10,
+    0,
+    0
+   ],
+   "frontLwr.R": [
+    -10,
+    0,
+    0
+   ],
+   "tail2": [
+    14,
+    0,
+    0
+   ],
+   "tail4": [
+    8,
+    0,
+    0
+   ],
+   "root": [
+    0,
+    -30.0,
+    0
+   ]
+  },
+  "release": {
+   "root_move": [
+    0.2826,
+    -0.05,
+    0.2379
+   ],
+   "hips": [
+    4,
+    0,
+    0
+   ],
+   "spine2": [
+    1,
+    0,
+    0
+   ],
+   "chest": [
+    2,
+    0,
+    0
+   ],
+   "neck1": [
+    3,
+    26,
+    0
+   ],
+   "neck2": [
+    2,
+    22,
+    0
+   ],
+   "head": [
+    1,
+    18,
+    0
+   ],
+   "jaw_01": [
+    0,
+    0,
+    0
+   ],
+   "head_02": [
+    0,
+    0,
+    0
+   ],
+   "rearLwr.L": [
+    -22,
+    0,
+    0
+   ],
+   "rearLwr.R": [
+    -22,
+    0,
+    0
+   ],
+   "rearHorselink.L": [
+    10,
+    0,
+    0
+   ],
+   "rearHorselink.R": [
+    10,
+    0,
+    0
+   ],
+   "clavicle.L": [
+    -6,
+    0,
+    0
+   ],
+   "clavicle.R": [
+    -6,
+    0,
+    0
+   ],
+   "frontLwr.L": [
+    16,
+    0,
+    0
+   ],
+   "frontLwr.R": [
+    16,
+    0,
+    0
+   ],
+   "tail2": [
+    -14,
+    0,
+    0
+   ],
+   "tail4": [
+    -10,
+    0,
+    0
+   ],
+   "root": [
+    0,
+    -30.0,
+    0
+   ]
+  },
+  "open": {
+   "root_move": [
+    0.2826,
+    -0.08,
+    0.2379
+   ],
+   "hips": [
+    4,
+    0,
+    0
+   ],
+   "chest": [
+    3,
+    0,
+    0
+   ],
+   "neck1": [
+    4,
+    26,
+    0
+   ],
+   "neck2": [
+    3,
+    22,
+    0
+   ],
+   "head": [
+    2,
+    18,
+    0
+   ],
+   "jaw_01": [
+    6,
+    0,
+    0
+   ],
+   "rearLwr.L": [
+    -18,
+    0,
+    0
+   ],
+   "rearLwr.R": [
+    -18,
+    0,
+    0
+   ],
+   "clavicle.L": [
+    -6,
+    0,
+    14
+   ],
+   "clavicle.R": [
+    -6,
+    0,
+    -14
+   ],
+   "frontLwr.L": [
+    20,
+    0,
+    0
+   ],
+   "frontLwr.R": [
+    20,
+    0,
+    0
+   ],
+   "tail2": [
+    6,
+    0,
+    0
+   ],
+   "root": [
+    0,
+    -30.0,
+    0
+   ]
+  },
+  "flinch": {
+   "root_move": [
+    0.4076,
+    0.01,
+    0.0214
+   ],
+   "chest": [
+    -6,
+    0,
+    0
+   ],
+   "neck1": [
+    -14,
+    26,
+    0
+   ],
+   "neck2": [
+    -8,
+    22,
+    0
+   ],
+   "head": [
+    -6,
+    18,
+    0
+   ],
+   "jaw_01": [
+    12,
+    0,
+    0
+   ],
+   "head_02": [
+    -6,
+    0,
+    0
+   ],
+   "frontLwr.L": [
+    -8,
+    0,
+    0
+   ],
+   "frontLwr.R": [
+    -8,
+    0,
+    0
+   ],
+   "rearLwr.L": [
+    8,
+    0,
+    0
+   ],
+   "rearLwr.R": [
+    8,
+    0,
+    0
+   ],
+   "root": [
+    0,
+    -30.0,
+    0
+   ]
+  },
+  "death": {
+   "root_move": [
+    0.3626,
+    -0.2,
+    0.0993
+   ],
+   "root": [
+    0,
+    -30.0,
+    -88
+   ],
+   "neck1": [
+    6,
+    12,
+    0
+   ],
+   "neck2": [
+    4,
+    6,
+    0
+   ],
+   "head": [
+    2,
+    4,
+    0
+   ],
+   "jaw_01": [
+    0,
+    0,
+    0
+   ],
+   "head_02": [
+    0,
+    0,
+    0
+   ],
+   "frontUpr.L": [
+    -30,
+    0,
+    0
+   ],
+   "frontUpr.R": [
+    -22,
+    0,
+    0
+   ],
+   "frontLwr.L": [
+    34,
+    0,
+    0
+   ],
+   "frontLwr.R": [
+    40,
+    0,
+    0
+   ],
+   "rearLwr.L": [
+    -28,
+    0,
+    0
+   ],
+   "rearLwr.R": [
+    -20,
+    0,
+    0
+   ],
+   "rearHorselink.L": [
+    30,
+    0,
+    0
+   ],
+   "rearHorselink.R": [
+    36,
+    0,
+    0
+   ],
+   "tail2": [
+    0,
+    0,
+    0
+   ],
+   "tail4": [
+    0,
+    6,
+    0
+   ]
+  },
+  "death_sag": {
+   "root_move": [
+    0.3626,
+    -0.08,
+    0.0993
+   ],
+   "root": [
+    0,
+    -30.0,
+    -12
+   ],
+   "hips": [
+    4,
+    0,
+    0
+   ],
+   "chest": [
+    6,
+    0,
+    4
+   ],
+   "neck1": [
+    16,
+    26,
+    0
+   ],
+   "neck2": [
+    10,
+    22,
+    0
+   ],
+   "head": [
+    8,
+    18,
+    0
+   ],
+   "jaw_01": [
+    2,
+    0,
+    0
+   ],
+   "head_02": [
+    0,
+    0,
+    0
+   ],
+   "frontUpr.L": [
+    10,
+    0,
+    0
+   ],
+   "frontUpr.R": [
+    10,
+    0,
+    0
+   ],
+   "frontLwr.L": [
+    18,
+    0,
+    0
+   ],
+   "frontLwr.R": [
+    18,
+    0,
+    0
+   ],
+   "rearLwr.L": [
+    -14,
+    0,
+    0
+   ],
+   "rearLwr.R": [
+    -14,
+    0,
+    0
+   ],
+   "rearHorselink.L": [
+    16,
+    0,
+    0
+   ],
+   "rearHorselink.R": [
+    16,
+    0,
+    0
+   ],
+   "tail2": [
+    8,
+    0,
+    0
+   ],
+   "tail4": [
+    6,
+    0,
+    0
+   ]
+  }
+ },
+ "clips": {
+  "idle": {
+   "loop": true,
+   "keys": [
+    [
+     0.0,
+     "rest"
+    ],
+    [
+     1.2,
+     "breathe"
+    ],
+    [
+     2.4,
+     "rest"
+    ]
+   ]
+  },
+  "fight": {
+   "loop": true,
+   "keys": [
+    [
+     0.0,
+     "fight"
+    ],
+    [
+     1.0,
+     "fight"
+    ]
+   ]
+  },
+  "bite": {
+   "loop": false,
+   "keys": [
+    [
+     0.0,
+     "fight"
+    ],
+    [
+     0.033,
+     "windup"
+    ],
+    [
+     0.3,
+     "windup"
+    ],
+    [
+     0.333,
+     "windup_lock"
+    ],
+    [
+     0.5,
+     "windup_lock"
+    ],
+    [
+     0.533,
+     "release"
+    ],
+    [
+     0.566,
+     "release"
+    ],
+    [
+     0.6,
+     "open"
+    ],
+    [
+     1.1,
+     "open"
+    ],
+    [
+     1.133,
+     "fight"
+    ],
+    [
+     1.7,
+     "fight"
+    ]
+   ]
+  },
+  "flinch": {
+   "loop": false,
+   "keys": [
+    [
+     0.0,
+     "fight"
+    ],
+    [
+     0.033,
+     "flinch"
+    ],
+    [
+     0.1,
+     "flinch"
+    ],
+    [
+     0.25,
+     "fight"
+    ],
+    [
+     0.3,
+     "fight"
+    ]
+   ]
+  },
+  "death": {
+   "loop": false,
+   "keys": [
+    [
+     0.0,
+     "fight"
+    ],
+    [
+     0.15,
+     "death_sag"
+    ],
+    [
+     0.35,
+     "death_sag"
+    ],
+    [
+     0.9,
+     "death"
+    ],
+    [
+     1.5,
+     "death"
+    ]
+   ]
+  }
+ }
+}
