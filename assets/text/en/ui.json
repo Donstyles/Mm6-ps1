@@ -4,7 +4,7 @@
 	"group": "ui",
 	"entries": {
 		"ui.kit_sheet.title": {
-			"words": "Kit sheet: a choice in each of the five states",
+			"words": "Kit sheet: the five states of a choice",
 			"note": "Kit sheet, development text only (interface kit story 007)."
 		},
 		"ui.kit_sheet.state_rest": {
@@ -38,6 +38,10 @@
 		"ui.kit_sheet.text_block": {
 			"words": "A text block: words in the reading face, carried on to the next line when the box is full, so that every line keeps the same space to the one above it.",
 			"note": "Kit sheet, development text only (interface kit story 013): a sample of two or more lines in the reading face."
+		},
+		"ui.kit_sheet.fit_choice": {
+			"words": "Ford the river",
+			"note": "Kit sheet, development text only (interface kit story 014): a choice whose box leaves room for 40% more, so a longer language ends it in an ellipsis."
 		},
 		"ui.kit_sheet.reason": {
 			"words": "The north road is shut until the thaw.",

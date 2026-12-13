@@ -61,6 +61,12 @@
 			"ground": "vellum",
 			"voice": "reading",
 			"ink": "note_ink",
+			"margins_u": [
+				2.0,
+				0.0,
+				2.0,
+				0.0
+			],
 			"note": "stand_in"
 		},
 		{

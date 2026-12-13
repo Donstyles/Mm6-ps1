@@ -2,7 +2,8 @@
 ## line of words, in the `reason_line` look row's voice and ink, that says why the piece with focus
 ## cannot be used. A screen places one in its scene, in one fixed place; it takes no focus. The kit
 ## is its only writer: `Kit.present` shows the focused piece's reason key while that piece is
-## Unavailable, and nothing otherwise. Story 014 adds the full words of a shortened piece.
+## Unavailable, the full words of the focused piece while they end in an ellipsis there (rule 37,
+## story 014), and nothing otherwise.
 ##
 ## Example:
 ## [codeblock]
@@ -16,6 +17,7 @@ class_name KitReasonLine
 extends KitLettered
 
 var _shown_key: StringName = &""
+var _shown_full: String = ""
 
 
 ## The kind's name, a row of rule 6's table and of the look rows.
@@ -26,14 +28,26 @@ func piece_kind() -> StringName:
 ## Called by the kit's present step: shows the words of `reason_key`, or nothing for `&""`.
 ## Resets the lettering and redraws only on a change.
 func show_reason(reason_key: StringName) -> void:
-	if reason_key == _shown_key:
+	if reason_key == _shown_key and _shown_full == "":
 		return
 	_shown_key = reason_key
+	_shown_full = ""
 	_reset_lettering()
 	queue_redraw()
 
 
-## The key shown now; `&""` when the line is empty.
+## Called by the kit's present step: shows `words`, the full words of a piece that ends in an
+## ellipsis (rule 37), already through `Text`. Resets the lettering and redraws only on a change.
+func show_full_words(words: String) -> void:
+	if words == _shown_full and _shown_key == &"":
+		return
+	_shown_key = &""
+	_shown_full = words
+	_reset_lettering()
+	queue_redraw()
+
+
+## The reason key shown now; `&""` when the line is empty or shows a piece's full words.
 func shown_key() -> StringName:
 	return _shown_key
 
@@ -43,6 +57,6 @@ func shown_words() -> String:
 	return _words()
 
 
-# The line's words are the reason shown, never a key of its own.
+# The line's words are the reason shown or the full words handed, never a key of its own.
 func _words() -> String:
-	return _text_of(_shown_key)
+	return _text_of(_shown_key) if _shown_key != &"" else _shown_full

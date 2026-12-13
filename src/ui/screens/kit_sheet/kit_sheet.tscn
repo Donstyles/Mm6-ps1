@@ -105,5 +105,11 @@ place_u = Rect2(20, 200, 520, 24)
 [node name="TextBlock" type="Control" parent="Sheet"]
 script = ExtResource("6_block")
 piece_id = &"text_block"
-place_u = Rect2(20, 232, 520, 80)
+place_u = Rect2(20, 232, 240, 80)
 text_key = &"ui.kit_sheet.text_block"
+
+[node name="Fit" type="Control" parent="Sheet"]
+script = ExtResource("4_choice")
+piece_id = &"fit"
+place_u = Rect2(290, 236, 118, 20)
+text_key = &"ui.kit_sheet.fit_choice"

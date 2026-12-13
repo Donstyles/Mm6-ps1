@@ -351,7 +351,8 @@ func _side_value(piece: KitPiece) -> int:
 
 
 # Rule 8: the open top screen's reason line shows the focused piece's reason while it is
-# Unavailable, and nothing otherwise.
+# Unavailable; rule 37: else its full words while they end in an ellipsis; else nothing. An
+# Unavailable piece shows its reason even when its words are shortened (story 014).
 func _show_reason() -> void:
 	if _screens == null:
 		return
@@ -362,7 +363,14 @@ func _show_reason() -> void:
 	if line == null:
 		return
 	var focused: KitPiece = _focus.focused() if _focus != null else null
-	line.show_reason(focused.reason_key() if focused != null and focused.is_unavailable() else &"")
+	if focused != null and focused.is_unavailable():
+		line.show_reason(focused.reason_key())
+		return
+	var lettered: KitLettered = focused as KitLettered
+	if lettered != null and lettered.is_shortened():
+		line.show_full_words(lettered.full_words())
+		return
+	line.show_reason(&"")
 
 
 # The head of the notice queue, shown over the screens when none is: the screen on top is Covered

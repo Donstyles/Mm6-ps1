@@ -3,7 +3,9 @@
 ## label and a plate on the table top. Story 012: the table is the sheet frame of formula 3 (its
 ## scene anchors it to the frame at 640 by 360 units) and the sheet lies on it; outside the frame
 ## the canvas shows what is behind the interface (the world, once ADR-0002 lands). Story 013: the title is a `KitTitle` (title voice), the sheet holds a reason line and a
-## text block in the reading face, so the three voices are measured on it. Development builds only (`allowed()`): App makes and wires
+## text block in the reading face, so the three voices are measured on it. Story 014: the text block is
+## inside formula 8's widths, and a choice (`FIT_PATH`) has room for exactly `text_growth` more than
+## its English words, so a longer language ends it in an ellipsis (rule 37). Development builds only (`allowed()`): App makes and wires
 ## it behind a debug key only when `OS.is_debug_build()`. Its root is a `KitScreen` (story 010;
 ## story 007 lead ruling 5); its five hands are a sheet-only exception to `Focus`'s one hand.
 @tool
@@ -18,6 +20,8 @@ const SAMPLE_PATHS: Array[NodePath] = [^"Sheet/Rest", ^"Sheet/Focused", ^"Sheet/
 const SAMPLE_LOOKS: Array[int] = [KitPiece.Look.REST, KitPiece.Look.FOCUSED, KitPiece.Look.PRESSED,
 	KitPiece.Look.REST, KitPiece.Look.FOCUSED]
 const UNAVAILABLE_FROM: int = 3
+## The choice whose box leaves room for 40% more than its English words and no more (rule 37).
+const FIT_PATH: NodePath = ^"Sheet/Fit"
 ## Why the unavailable samples cannot be used (development text).
 const REASON_KEY: StringName = &"ui.kit_sheet.reason"
 
