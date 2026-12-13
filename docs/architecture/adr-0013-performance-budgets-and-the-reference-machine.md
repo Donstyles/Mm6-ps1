@@ -414,7 +414,7 @@ not 1, 2 and 6.
 | S2 creatures | The first place, 24 creatures hunting the party; S2-48 the same with 48 (information) | 1,200 each | 1302 |
 | S3 fight | The combat room, scripted: 96 effect pieces, 64 shots in flight at its peak, 16 or more voices | 1,200 | 1303 |
 | S4 place load | Combat room to the first place through Loading, then play | Loading, then 600 | 1304 |
-| S5 instance uniforms | Offscreen, k quads with an instance-uniform colour encoding k, k up to 512, read back; the cap is the first k drawn in the default colour | one per k | none |
+| S5 instance uniforms | Offscreen, k quads with an instance-uniform colour encoding k, k up to 512, read back; the cap is how many of the k quads draw their own colour (a count: the defaults are not the last made; ADR-0002, real-card kit finding 3) | one per k | none |
 | S6 screens | Open and close the system menu, character sheet and options, 5 times each, and change one option (information) | the opening frames | 1306 |
 | S2-30, S2-10 | S2 at `--fixed-fps 30` and `--fixed-fps 10`: the floor's work (S2-30 is the floor's test; S2-10 information) | 600 each | 1302 |
 
@@ -814,3 +814,5 @@ listed; (17) the 50 ms is the game's share (Decision 13); (18) the two `project.
 2026-12-13: amended after the architecture review (items B2-3, 4, 5, 6, 8, 9, 10, 11, 15; S1 TR-input-021; S2 TR-roster-011; Names 12 to 16).
 
 2026-12-13, second pass: ADR-0018's read rays in Decision 8 (no cap of their own); Settings' steps, `step_view` and the camera write given rows 7 and 14; the 32:9 picture (1920 by 540) and a settings write in Verification Required; Enables gains ADR-0015, ADR-0018.
+
+2026-12-13, the real-card kit, on the `technical-director`'s check of ADR-0002's amendment: scene S5's cap is a count of quads drawing their own colour, not the first quad in the default colour (the engine does not hand out its slots in the order the quads were made; `prototypes/real-card-kit-spike/README.md`, finding 3). One row reworded; no figure changed.

@@ -89,8 +89,9 @@ shadow still fades with haze in the second form (light spike, `l1`; shadow spike
   `mover_feet` at 16 by 4, updated each frame, is asserted, not measured (16 by 2 was: shadow
   spike, S5; condition B, item 5).
 - Anything on ADR-0013's reference class: no machine of it has run anything.
-- The cut-off of a light's pool at the far door of a joined room (Decision 12): the joined spike
-  had no room beyond the joined one.
+- The cut-off of a light's pool at the far door of a joined room (Decision 12) on a real card:
+  on llvmpipe the torch adds 1.8 in 255 just past the far door without the cut-off and 0 with it
+  (real-card kit, finding 7).
 - A door that shuts, or shuts while a light is crossing (Decision 12): argued, not run.
 - Whether 20 light layers, less those held back, are enough for the largest place.
 - Grounded meshes packed with the engine's packing flags and carrying normals (asks of
@@ -496,7 +497,19 @@ What was not known until measured on 2026-12-12:
    below `shadow_keep`, which it reaches only at s = 0 or 1. A mover, its skirt and its patch
    together never take a point below `shadow_keep` of the light it has without them; under
    cover (s = 0) that is `shadow_keep` of the baked shade, darker than the baked shadow on
-   purpose (ADR-0014 Decisions 7 and 9).
+   purpose (ADR-0014 Decisions 7 and 9). **The bound is per light.** Compatibility draws the sun
+   (shadow on) in a pass of its own and adds the passes as display values (Context), so where a
+   dynamic light also reaches the point, each pass keeps at least `shadow_keep` of its own light,
+   but the pixel's sum, taken back through `to_light()`, can fall short of `shadow_keep` of the
+   whole: by at most about 5.5 in 255 at `shadow_keep` 0.30 and 8.2 at 0.12 from the adding of
+   the passes (worked out with Godot's output curve, 1.055 x light^(1/2.4) − 0.055, and
+   `to_light()` taken back on the sRGB curve), plus up to about 1 from each pass being rounded
+   to 8 bits before the add. The kit measured 6.21 under the torch at s 0 with `shadow_keep`
+   0.30, 0.32 and 0.36, and none with one pass (real-card kit, finding 5). This
+   is the line the record states, because it is the one the shader can keep: no pass sees what
+   another drew, so no change to the include closes it, and a single pass would mean the sun's
+   shadow off (Decision 4). It only deepens a patch already at its darkest under the torch;
+   Criterion 18's dark corridor, with the torch and a figure, judges by eye whether it is seen.
 
    - `shadow_keep` is the place's shadow tone: three numbers from 0 to 1 (so a shadow may be
      cooler than the ground), a share of light, read from the manifest and set as a global
@@ -540,8 +553,10 @@ What was not known until measured on 2026-12-12:
      on the ground where the shadow copy's box projects along the sun widens the rim (ADR-0014
      Decision 8: 0.20 to 0.98 square metres in its probe P2, the darkest point unchanged). It is
      `cut`'s second term, only where `s` is above 0, at most `skirt_strength` of the full shadow,
-     so the engine's true-shaped shadow stays the core. `shadow_skirt` in the render data turns
-     it off for every kind.
+     so the engine's true-shaped shadow stays the core. Its size, its place on the ground and
+     its soft edge (full inside 0.3 of its radius, gone at 1) are ADR-0014's (Decision 8, the
+     shadow copy's box projected along the sun). `shadow_skirt` in the render data turns it off
+     for every kind.
    - **The list.** Both come from `mover_feet`, a 16 by 4 float texture held as a global sampler
      (a global uniform array does not compile under Compatibility: shadow spike, `arrays`), for the 16 casting figures
      nearest the eye, with hysteresis and fades so nothing switches in one frame (ADR-0014
@@ -549,7 +564,9 @@ What was not known until measured on 2026-12-12:
      and strengths per kind are ADR-0014's (`figures_kinds.json`). The price is up to 64 texel
      reads a grounded pixel (32 for the patches, 32 more for the skirts where `s` is above 0),
      not measured on a real card; `shade_patch` and `shadow_skirt` can each be turned off, and
-     the cost is a Validation Criterion.
+     the cost is a Validation Criterion. The include skips the patch's loop when `patch_on` is 0
+     or `s` is 1, and the skirt's when `skirt_on` is 0 or `s` is 0, so an off switch reads
+     nothing.
    - **A dark or covered place needs its own dark haze colour.** Under the day's bright haze a
      dark covered part's patch nearly vanishes (0.84 kept at the feet against about 0.41; joined
      spike, M1 (2)): most of what is seen there is haze, which the patch leaves alone. With a dark
@@ -624,8 +641,8 @@ What was not known until measured on 2026-12-12:
      h x (day colour − dark colour): 55 to 65 in 255 at 20 m. Moving it 3 m inside the mouth does
      not help and leaves the covered floor under the day's grey (measured and rejected). Faded
      per vertex over 4 m it becomes a gradient (largest step 19 at 20 m against 62). An instance
-     uniform on every world mesh fails: only 255 instances a scene can hold one on this driver,
-     and past that they silently draw the default.
+     uniform on every world mesh fails: only 255 instances a scene hold their own value on this
+     driver, and the rest silently draw the default.
    - **Movers, figures and cards keep an instance uniform** `haze_colour`, from one function,
      `haze_colour_at(point) -> Color`, which reads the same room data the bake used and gives the
      colour of the floor under that point. So a mover crossing a cave mouth changes over the same
@@ -639,8 +656,10 @@ What was not known until measured on 2026-12-12:
      it stands in (asks of ADR-0001, row 5). A part that stays in its room keeps its baked colour
      and its room's layer.
    - **The cap on instance uniforms**, a rule with a guard like the light count. On llvmpipe
-     under Compatibility (M5 (5)) at most 255 instances in the scene can hold instance uniforms;
-     past that they silently draw the default and the engine prints an error each frame
+     under Compatibility (M5 (5)) at most 255 instances in the scene hold their instance
+     uniforms; the others silently draw the default, and which ones is not the order they were
+     made (of 512, quad 0 drew the default; real-card kit, finding 3), so the cap is a count, not
+     a place in a queue. The engine prints an error each frame
      (`buffer_size` changes nothing); a shader may declare at most 16. So at most
      `instance_uniform_max` (200) instances carry them, counted by one `InstanceSlots` (Key Interfaces) over every
      shader in the world viewport, add-ons included. Past it a new mover or card gets its own
@@ -825,7 +844,8 @@ What was not known until measured on 2026-12-12:
       into a joined room it can show anywhere within its reach behind the shared wall. The art
       bible says the same.
     - **Known limits not measured.** A light's pool is cut hard at the far door of the joined
-      room, since the mask goes one step only (the spike had no room beyond). A door that shuts:
+      room, since the mask goes one step only: on llvmpipe the torch adds 1.8 in 255 to the floor
+      just past it without the cut, 0 with it (real-card kit, finding 7). A door that shuts:
       the game drops the joined room from the mask in that frame, so the leak through the wall
       vanishes at once, a visible change through the wall; the doorway part is hidden by the door
       itself (argued, not run).
@@ -1097,9 +1117,9 @@ window (the screen's own resolution)
   and one log line past the taker's share or the total (the taker then uses the duplicated
   material), and `give_back(taker: StringName) -> void`. Shares are data
   (`instance_slot_shares`): figures 24, travelling parts 16, cards 96, 136 of 200.
-  Measured on llvmpipe under Compatibility (joined spike, M5 (5)): 255 instances a scene (past
-  that, the default is drawn without a word but an error printed each frame; `buffer_size`
-  changes nothing) and 16 instance uniforms a shader. The real card's figures are not known.
+  Measured on llvmpipe under Compatibility (joined spike, M5 (5)): 255 instances a scene hold
+  their values (a count: the others, not the last made, draw the default without a word but an
+  error printed each frame; `buffer_size` changes nothing) and 16 instance uniforms a shader. The real card's figures are not known.
   Past the figure, a duplicated material carrying `haze_colour` and `fade` as ordinary values.
 - A grounded vertex carries: baked light (vertex colour), the weight of the sun flecks (vertex
   alpha, as in the look test), `s` (`CUSTOM0.r`) and the haze colour (`CUSTOM0.gba`). A plain
@@ -1788,8 +1808,9 @@ What has and has not been measured is listed once, in Last Verified.
 15. **A light crosses a doorway.** A shot flying from one room into a joined one: no floor
     changes between frames by more than the shot's own motion (joined spike, M4: 0.7 in 255 at
     most); the leak through the shared wall and the cut-off at the joined room's far door are
-    shown to `art-director`, who says whether they look fitting. Measured on llvmpipe, without a
-    room beyond the joined one; to be run in the first place with rooms.
+    shown to `art-director`, who says whether they look fitting. Measured on llvmpipe (M4; the
+    far door by the real-card kit: 1.8 in 255 without the cut-off, 0 with it); to be run in the
+    first place with rooms.
 16. **The shade patch.** (a) Its cost: on a real graphics card, the gorge walk with 16 movers in
     view, with `shade_patch` on and off; the difference in frame time is written into Last
     Verified, and the patch stays on only if the performance ADR's budget allows it. (b) In this
@@ -1811,9 +1832,12 @@ What has and has not been measured is listed once, in Last Verified.
     within 2 in 255 (joined spike, M3 (a): exact). (b) Haze: an added card at h 0.5 is within 2
     of the card in clear air with the haze over it, and so is a see-through card (M3 (b): 1.0 and
     0.2). (c) Light: a see-through card in a dark part brightens under the torch and does not
-    glow without it (M3 (c): 48 to 101; 48 with the torch off). (d) Fade: 60 cards with fades
-    from 0 to 1 draw within 2 in 255 of a material per card (M3 (d): 59 of 60). Measured on
-    llvmpipe; kept as tests.
+    glow without it (M3 (c): 48 to 101; 48 with the torch off). (d) Fade: 60 production cards
+    with fades from 0 to 1 on the instance uniform draw within 2 in 255 of the same card with a
+    material per card, both carrying the haze term, at h 0 and at h 0.5. The production card
+    with an instance-uniform fade carries the haze like every card (Decision 9). Measured on
+    llvmpipe at h 0 only (real-card kit: 60 of 60 within 0.1; M3 (d)'s 59 of 60 compared a card
+    with no haze term against one with it). Kept as tests.
 20. **Packing and normals.** A grounded mesh packed with the flags ADR-0001 chooses draws the
     picture test's views as the unpacked mesh does, with `CUSTOM0` (RGBA float: `s` and the
     haze colour) and the normals in place, and the dynamic lights, the patch and the haze colour
@@ -1848,11 +1872,27 @@ What has and has not been measured is listed once, in Last Verified.
     empty), with R = 10 m and S = 0.5 m, so every pair is within R + S (7.2 m at most): the bake reports 19 and fails the place.
     Worked out, not run.
 25. **Never past the shadow tone.** Rendered with the production include under Compatibility:
-    at s 0, 0.5 and 1, and at s 0 under the torch, a figure with its skirt at strength 0.7 and
-    its patch at 1.0. Each ground pixel's light, taken back through `to_light()` from the frame
-    with the figure and the frame without it, keeps at least `shadow_keep` of it, within 1 in
-    255. A shader whose factor is changed to `mix(1, shadow_keep, cut + v_patch)` must fail this
-    test (the fixture that proves it can fail). Not run.
+    at s 0, 0.5 and 1 with the sun alone, and at s 0 under the torch, a figure with its skirt at
+    strength 0.7 and its patch at 1.0, at h 0, with no ambient light and no emission. Frames: A
+    without the figure, B with it. With the sun alone each ground pixel of B is at least
+    `to_display(shadow_keep x to_light(A))` within 1 in 255, `to_display()` being `to_light()`'s
+    inverse. Under the torch, two more frames with the torch hidden: S without the figure and T
+    with it; then each pass is checked on its own (Decision 7, the bound is per light), so slack
+    in one cannot hide a fault in the other: the sun's pass, T at least
+    `to_display(shadow_keep x to_light(S))`; the torch's pass, B − T at least
+    `to_display(shadow_keep x to_light(A − S))`; within 2 in 255, since four frames are each
+    rounded to 8 bits. This holds only while the base pass draws the torch and nothing else (h 0,
+    no ambient, no emission), the torch casts no shadow (else it is a third pass), and no channel
+    of A is at 255 (clipping makes A − S too small); the run checks the last and reports a
+    clipped pixel instead of judging it. The whole-pixel shortfall under the torch, B against
+    `to_display(shadow_keep x to_light(A))`, is written down and must be no more than Decision
+    7's worked figure for the run's `shadow_keep` plus 1; a larger one means Decision 7's
+    explanation is wrong. Two fixtures must fail: (1) the same include with `v_patch` taken
+    without its `(1 − s)`, so that in sun the patch and the shadow multiply and the point goes
+    below `shadow_keep`; it fails the sun line at s 1 and 0.5 (kit: by up to 21.6 in 255);
+    (2) the patch left out of the dynamic light's call of `light()` while the sun's call keeps
+    it; it fails the torch's pass. Measured on llvmpipe by the kit against an earlier
+    whole-pixel line; not yet run as written here.
 
 ## Review record
 
@@ -1898,6 +1938,14 @@ The reviews themselves hold each finding; this says what each round changed.
   first written here contradicted Interface foundation rules 3 and 5); `view_far` against the
   haze; ADR-0017
   in Enables and the Ordering Note. Asks ADR-0008 for `render_view()`.
+- 2026-12-13, the real-card kit (`prototypes/real-card-kit-spike/README.md`): Criterion 25's bound is per light, since
+  Compatibility adds the shadowed sun's pass as display values (worst case worked out, 6.21
+  measured), and its fixture, which could not fail, replaced; Criterion 19 (d) compares with
+  the haze term on both; the instance-uniform cap is a count; the far door's 1.8 in 255; the
+  skirt's shape is ADR-0014's and the loops' switches are decided. Then the technical
+  director's check (CONCERNS, four text faults): the worked figure's curves named and 8-bit
+  rounding added; Criterion 25's torch line checks each pass on its own (frame T, 2 in 255, its
+  conditions stated), the whole-pixel shortfall is bounded, and a fixture for the torch line.
 
 ## Related
 
