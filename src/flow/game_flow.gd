@@ -50,6 +50,12 @@ const WHY_NOT_OFFERED: StringName = &"not offered"
 const KEY_LOAD_FAILED: StringName = &"sys.flow.load_failed"
 const KEY_LOAD_GIVEN_UP: StringName = &"sys.flow.load_given_up"
 const KEY_PLAY_UNSOUND: StringName = &"sys.flow.play_unsound"
+## Rule 17's reasons Pause is entered for, besides the player's own ask.
+const REASON_CONTROLLER: StringName = &"controller lost"
+const REASON_FOCUS: StringName = &"window in the background"
+## The notice Game flow raises over Pause for a lost controller (Decision 9), and its one choice.
+const NOTICE_CONTROLLER_LOST: StringName = &"controller_lost"
+const CHOICE_DISMISS: StringName = &"dismiss"
 ## Refused because Game flow is announcing (ADR-0006 Decision 6).
 const WHY_ANNOUNCING: StringName = &"announcing"
 
@@ -90,6 +96,8 @@ class _Change:
 	var notice_kind: StringName = &""
 	var notice_choices: Array[StringName] = []
 	var message_key: StringName = &""
+	# Rule 17: every reason the change is for, when more than one; empty means `[reason]`.
+	var reasons: Array[StringName] = []
 
 
 ## One live slow request.
@@ -174,6 +182,14 @@ var _level_before_frame: ClockView.Level = ClockView.Level.STOPPED
 var _running_since: float = 0.0
 # Rule 21: seconds played, counted by `_advance` while the level is below Stopped.
 var _play_time: float = 0.0
+# Rule 17's held reasons: the controller is lost until a device answers or it returns; the window
+# is out of focus until it has focus again. `_pause_on_focus_loss` is the player's option, handed
+# in by App's options handout; on until it says otherwise.
+var _controller_lost: bool = false
+var _focus_out: bool = false
+var _pause_on_focus_loss: bool = true
+# True from the Pause that took a lost controller's reason until the notice is raised over it.
+var _controller_notice_due: bool = false
 
 
 ## Builds Game flow over sealed rows and knobs. `writer` is the only `ClockWriter`; `clocks` is
@@ -506,10 +522,13 @@ func apply_pending(_clocks_now: ClockView) -> void:
 		return
 	var granted: StringName = _granted_phase
 	_granted_phase = &""
+	var top_before: TopState = _top
 	if _accepted != null:
 		_apply_accepted()
 	elif granted != &"":
 		_apply_phase(granted)
+	if _top != top_before:
+		_look_again_at_reasons()
 	if _start_done and not _stack.is_empty() and _stack[_stack.size() - 1].row.mode_id == &"boot" \
 			and _accepted == null:
 		_leave_boot()
@@ -563,8 +582,13 @@ func _apply_accepted() -> void:
 	var level_before: ClockView.Level = _level
 	_level = _level_of_stack()
 	_top = _make_top()
-	_top.reasons = [change.reason] as Array[StringName]
+	if change.reasons.is_empty():
+		_top.reasons = [change.reason] as Array[StringName]
+	else:
+		_top.reasons = change.reasons.duplicate()
 	_top.message_key = change.message_key
+	if change.row.mode_id == &"pause" and change.reasons.has(REASON_CONTROLLER):
+		_controller_notice_due = true
 	_announce(announced, level_before != _level)
 
 
@@ -623,6 +647,125 @@ func _announce(announced: ModeChange, level_changed_now: bool) -> void:
 ## Pause, since a handler never asks itself (ADR-0006 Decision 5). Story 034 wires it to Input.
 func _on_system_menu_pressed() -> void:
 	_deferrer.defer(_ask_pause_for_player)
+
+
+## Hands in the player's option `pause_on_focus_loss` (GDD Tuning Knobs); only stores it
+## (ADR-0015 Decision 8). When it is off a lost window changes nothing.
+func set_pause_on_focus_loss(on: bool) -> void:
+	_pause_on_focus_loss = on
+
+
+## Rule 17: the window lost focus. Records it and defers the check (a handler never asks).
+func _on_focus_lost() -> void:
+	_focus_out = true
+	_deferrer.defer(_check_held_reasons)
+
+
+## Rule 17: the window has focus again; the reason ends. Pause stays on top.
+func _on_focus_regained() -> void:
+	_focus_out = false
+
+
+## Rule 17: the active controller was lost. Records it and defers the check.
+func _on_controller_lost() -> void:
+	_controller_lost = true
+	_deferrer.defer(_check_held_reasons)
+
+
+## Rule 17: the lost controller came back. The reason does not end here: it "holds until any
+## device produces input" (`_on_input_arrived_after_loss`). Kept wired so the pair stays whole.
+func _on_controller_returned() -> void:
+	pass
+
+
+## Rule 17: a device produced input after a loss, so the player is back: the reason ends.
+func _on_input_arrived_after_loss() -> void:
+	_controller_lost = false
+	_deferrer.defer(_check_held_reasons)
+
+
+# Rule 17's reasons that hold now, controller first.
+func _held_reasons() -> Array[StringName]:
+	var held: Array[StringName] = []
+	if _controller_lost:
+		held.append(REASON_CONTROLLER)
+	if _focus_out and _pause_on_focus_loss:
+		held.append(REASON_FOCUS)
+	return held
+
+
+# True when Pause may be entered over the top now.
+func _top_allows_pause() -> bool:
+	return not _stack.is_empty() and _rows.has(&"pause") and not _on_stack(&"pause") \
+			and _may_enter(_rows[&"pause"])
+
+
+# The deferred check of rule 17: Pause for the held reasons where the top allows it, else the
+# reasons are announced on the top as it is.
+func _check_held_reasons() -> void:
+	var held: Array[StringName] = _held_reasons()
+	if held.is_empty() or _closing or _stack.is_empty():
+		return
+	if _top_allows_pause():
+		_ask_pause_for(held)
+	elif _accepted != null and _accepted.row.mode_id == &"pause":
+		_merge_reasons(held)
+	else:
+		_announce_reasons(held)
+
+
+# Step 1d of Decision 3: the top changed, so the held reasons are looked at again.
+func _look_again_at_reasons() -> void:
+	if _controller_notice_due and not _stack.is_empty() \
+			and _stack[_stack.size() - 1].row.mode_id == &"pause":
+		_controller_notice_due = false
+		if _controller_lost and _accepted == null:
+			var choices: Array[StringName] = [CHOICE_DISMISS]
+			_raise_notice(NOTICE_CONTROLLER_LOST, choices, &"")
+		return
+	var held: Array[StringName] = _held_reasons()
+	if not held.is_empty() and _accepted == null and _top_allows_pause():
+		_ask_pause_for(held)
+
+
+# Asks for Pause with every held reason on it.
+func _ask_pause_for(held: Array[StringName]) -> void:
+	var answer: RequestAnswer = _request(&"pause", _own_asker, held[0])
+	if answer.answer == RequestAnswer.Answer.YES:
+		_accepted.reasons = held.duplicate()
+	elif _accepted != null and _accepted.row.mode_id == &"pause":
+		_merge_reasons(held)
+
+
+# Adds the held reasons to the Pause already accepted this frame, so one Pause carries both.
+func _merge_reasons(held: Array[StringName]) -> void:
+	if _accepted.reasons.is_empty():
+		_accepted.reasons = [_accepted.reason] as Array[StringName]
+	for reason: StringName in held:
+		if not _accepted.reasons.has(reason):
+			_accepted.reasons.append(reason)
+
+
+# No mode changes: each held reason not yet on the top is added to it and announced, once
+# (Decision 9: any `TopState` field change). A window out of focus while Pause is open adds nothing.
+func _announce_reasons(held: Array[StringName]) -> void:
+	var fresh: Array[StringName] = []
+	for reason: StringName in held:
+		if _top.reasons.has(reason):
+			continue
+		if reason == REASON_FOCUS and _top.mode_id == &"pause":
+			continue
+		fresh.append(reason)
+	if fresh.is_empty():
+		return
+	var old: TopState = _top
+	_top = _make_top()
+	_top.reasons = old.reasons.duplicate()
+	_top.reasons.append_array(fresh)
+	_top.message_key = old.message_key
+	_announcing = true
+	top_changed.emit(_top)
+	_announcing = false
 
 
 # The deferred answer: Pause, for the player's sake, owned by Game flow.

@@ -1,7 +1,7 @@
 # Story 034: open_system_menu puts Pause on top next frame, only where the mode allows it
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`, with Input's announcement)
 > **Type**: Integration
 > **Estimate**: S
@@ -73,7 +73,7 @@ Game flow reads `open_system_menu` itself (rule 16), as Input's `system_menu_pre
 **Story Type**: Integration
 **Required evidence**: `tests/integration/flow/flow_system_menu_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing
 
 ---
 
@@ -82,7 +82,6 @@ Game flow reads `open_system_menu` itself (rule 16), as Input's `system_menu_pre
 - Depends on: `production/epics/frame-loop-and-modes/story-011-announcements-in-rule-20-order.md`, `production/epics/events-and-wiring/story-008-wires-match-the-catalogue-in-order.md`; across epics, `InputActions` and `ScriptedInputActions` from `production/epics/input/EPIC.md` (no stories yet)
 - Unlocks: `production/epics/frame-loop-and-modes/story-035-focus-loss-pauses.md`
 
-## Notes (not built, 2026-12-13)
+## Notes (built 2026-12-13)
 
-Skipped for the turn limit, not blocked. Findings for the builder: `Wiring.wire_game_flow` already connects `system_menu_pressed` to `GameFlow._on_system_menu_pressed`, and `WiringCatalogue.NOT_YET_WIRED` has no `system_menu_pressed` pair, so no Boot or wiring change looks needed. `ScriptedInputActions` does not exist yet (`InputActions` is abstract with 14 abstract methods): the test needs a fake in `tests/support/fakes/` that emits `system_menu_pressed`. The deferred ask is `_ask_pause_for_player` (reason "asked by the player"); the "overlay that does not allow the pause menu" case rests on `pause_menu: false` rows via `entered_from` `any_with_pause_menu`.
-
+Test first. The handler and its wire already existed, so the test passed at once; broken on purpose by commenting out the `system_menu_pressed.connect` line in `Wiring.wire_game_flow`, it failed with `FAIL tests/integration/flow/flow_system_menu_test.gd::test_system_menu_puts_pause_on_top_next_frame_stopped_for_the_player` / `line 32: expected &"pause", got &"exploring"`; restored. Built `tests/support/fakes/scripted_input_actions.gd` (`ScriptedInputActions`, queue then emit in an `f2_input` step) and grew `FlowRig` (`build(..., with_input)`, `extra_rows`, `emit`). No Boot/App/catalogue change was needed for this story. The "overlay that forbids the pause menu" case uses a Menu-context test row built from `conversation`.

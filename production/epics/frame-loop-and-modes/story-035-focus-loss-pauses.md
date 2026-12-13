@@ -1,7 +1,7 @@
 # Story 035: Losing window focus puts Pause on top within two frames when pause_on_focus_loss is on
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`, with Input's announcement and the player option)
 > **Type**: Integration
 > **Estimate**: S
@@ -72,7 +72,7 @@ A window in the background is a case where play cannot go on (rule 17). `pause_o
 **Story Type**: Integration
 **Required evidence**: `tests/integration/flow/flow_focus_loss_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing
 
 ---
 
@@ -80,3 +80,7 @@ A window in the background is a case where play cannot go on (rule 17). `pause_o
 
 - Depends on: `production/epics/frame-loop-and-modes/story-034-system-menu-opens-pause.md`; across epics, `OptionsHandout` from `production/epics/settings-and-options/EPIC.md` for the real option (no stories yet; the test calls `set_pause_on_focus_loss` itself)
 - Unlocks: `production/epics/frame-loop-and-modes/story-036-controller-lost-pauses-with-reasons.md`
+
+## Notes (built 2026-12-13)
+
+Seen failing first: `SCRIPT ERROR: Invalid call. Nonexistent function 'set_pause_on_focus_loss' in base 'RefCounted (GameFlow)'.` (tests/integration/flow/flow_focus_loss_test.gd:21). Built `set_pause_on_focus_loss`, `_on_focus_lost`, `_on_focus_regained`, the wires, and removed the two Game flow rows from `NOT_YET_WIRED`. The field defaults to on (the GDD default) until the options handout hands the player's value; a lead may want that default read from data when the settings epic lands.

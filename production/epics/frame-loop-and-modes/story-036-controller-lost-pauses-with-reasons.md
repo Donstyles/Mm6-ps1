@@ -1,7 +1,7 @@
 # Story 036: A lost controller pauses with its reason and notice, and both rule 17 reasons in one frame pause once
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`, with Input's announcements)
 > **Type**: Integration
 > **Estimate**: M
@@ -72,7 +72,7 @@ When the controller goes, the world must stop and the player must be told; where
 **Story Type**: Integration
 **Required evidence**: `tests/integration/flow/flow_controller_lost_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing
 
 ---
 
@@ -80,3 +80,17 @@ When the controller goes, the world must stop and the player must be told; where
 
 - Depends on: `production/epics/frame-loop-and-modes/story-035-focus-loss-pauses.md`, `production/epics/frame-loop-and-modes/story-032-game-flow-notices-and-the-kit.md`
 - Unlocks: `production/epics/frame-loop-and-modes/story-037-lost-controller-remembered-through-loading.md`
+
+## Notes (built 2026-12-13)
+
+Seen failing first: `FAIL tests/integration/flow/flow_controller_lost_test.gd::test_controller_lost_pauses_with_its_reason_then_asks_for_the_notice` / `line 28: expected &"pause", got &"exploring"`. Built: held reasons (`_controller_lost`, `_focus_out`), the deferred `_check_held_reasons`, step 1d `_look_again_at_reasons` in `apply_pending`, `_Change.reasons` (two reasons, one Pause, order controller then window), reasons announced on an unchanged top by a lone `top_changed` (no `mode_changed`), and the `controller_lost` Notice (choice `dismiss`) raised by Game flow in the F0 after Pause takes effect. Choices for a lead: `controller_returned` clears the controller reason as well as `input_arrived_after_loss` (the GDD says only input clears it); while Pause is open a lost window adds no reason (GDD edge case) but a lost controller does; a same-frame system menu and a held reason merge into one Pause only when the reason came second.
+
+**Lead rulings and fix, 2026-12-13:** the builder had `controller_returned` end the reason. Rule
+17 says it "holds until any device produces input", so a returned controller alone now keeps it
+(`_on_controller_returned` stays wired and does nothing). Test
+`test_a_returned_controller_alone_keeps_the_reason_until_input_arrives`, seen failing first:
+"line 99: expected Array[StringName]([&"controller lost"]), got Array[StringName]([])". Other
+choices accepted: `pause_on_focus_loss` defaults on until the options handout sets it; a lone
+`top_changed` announces reasons on an unchanged top; the notice shows at frame N+2. Open, small: a
+system-menu press and a held reason in one frame merge into one Pause only when the reason comes
+second.

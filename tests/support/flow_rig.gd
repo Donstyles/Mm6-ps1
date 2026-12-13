@@ -26,11 +26,17 @@ var asker: ModeAsker = ModeAsker.new(&"rig")
 ## Launch tasks `start` is given, and the mode they end into; set before `build`.
 var launch_tasks: Array[LoadingTask] = []
 var launch_then: StringName = &""
+## Extra rows added to the flow's, set before `build`.
+var extra_rows: Array[ModeRow] = []
+## The scripted Input, wired to the flow by `Wiring.wire_game_flow` when `build` is given
+## `with_input`; its announcements are emitted in the `f2_input` step. Null otherwise.
+var input: ScriptedInputActions
+var wiring: Wiring
 
 
 ## Builds the rig; `with_title` adds the Title row and `extra_modes` the rows of those ids (`pause`,
 ## `defeat`). The flow starts in Exploring.
-func build(with_title: bool, extra_modes: Array[StringName] = []) -> void:
+func build(with_title: bool, extra_modes: Array[StringName] = [], with_input: bool = false) -> void:
 	sink = RecordingLogSink.new()
 	var logger: Log = Log.new(sink)
 	view = ClockView.new()
@@ -41,6 +47,7 @@ func build(with_title: bool, extra_modes: Array[StringName] = []) -> void:
 		modes.append(FlowFactory.row(&"title"))
 	for id: StringName in extra_modes:
 		modes.append(FlowFactory.row(id))
+	modes.append_array(extra_rows)
 	flow = GameFlow.new(modes, FlowFactory.tuning(), ClockWriter.new(view), view,
 			RecordingAppExit.new(), deferrer, logger)
 	flow.top_changed.connect(_on_top_changed)
@@ -49,6 +56,11 @@ func build(with_title: bool, extra_modes: Array[StringName] = []) -> void:
 	loop.setup(deferrer, flow.clock_source(), view, logger, false)
 	loop.add_step(&"f0_modes", flow.apply_pending)
 	loop.add_step(&"f0_modes", flow.step_loading)
+	if with_input:
+		input = ScriptedInputActions.new()
+		wiring = Wiring.new()
+		wiring.wire_game_flow(flow, input)
+		loop.add_step(&"f2_input", input.read_input)
 	loop.add_step(&"f7_between", _record)
 	flow.start(&"exploring", launch_tasks, launch_then)
 	run(1)
@@ -60,6 +72,11 @@ func free_all() -> void:
 		flow.teardown()
 	if loop != null:
 		loop.free()
+
+
+## Queues an Input announcement to be emitted in the next frame's `f2_input`.
+func emit(announcement: StringName) -> void:
+	input.queue(announcement)
 
 
 ## Runs `n` frames.

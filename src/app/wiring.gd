@@ -9,11 +9,16 @@ extends RefCounted
 var _calls: Dictionary[StringName, Array] = {}
 
 
-## 1 Game flow: the input announcements it hears, in the owner's declaration order. Only
-## `system_menu_pressed` has a handler so far; the rest of its rows are in `NOT_YET_WIRED`.
+## 1 Game flow: the input announcements it hears, in the owner's declaration order: the system
+## menu (rule 16), focus and the controller (rule 17).
 func wire_game_flow(game_flow: GameFlow, input: InputActions) -> void:
 	_record(&"wire_game_flow", [game_flow, input])
+	input.focus_lost.connect(game_flow._on_focus_lost)
+	input.focus_regained.connect(game_flow._on_focus_regained)
+	input.controller_lost.connect(game_flow._on_controller_lost)
+	input.controller_returned.connect(game_flow._on_controller_returned)
 	input.system_menu_pressed.connect(game_flow._on_system_menu_pressed)
+	input.input_arrived_after_loss.connect(game_flow._on_input_arrived_after_loss)
 
 
 ## Test seam: the arguments the named wire method was called with, in order; empty when it was

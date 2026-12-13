@@ -1,7 +1,7 @@
 # Story 037: A controller lost during Loading pauses play when it begins, unless a device has answered since
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -69,7 +69,7 @@ Loading does not allow the pause menu, so a controller lost there is remembered 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/flow/flow_reason_remembered_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing
 
 ---
 
@@ -77,3 +77,7 @@ Loading does not allow the pause menu, so a controller lost there is remembered 
 
 - Depends on: `production/epics/frame-loop-and-modes/story-036-controller-lost-pauses-with-reasons.md`
 - Unlocks: None
+
+## Notes (built 2026-12-13)
+
+Mostly covered by story 036's look-again. Seen failing with the clear removed (`_on_input_arrived_after_loss` made `pass`): `FAIL tests/unit/flow/flow_reason_remembered_test.gd::test_input_arriving_before_loading_ends_clears_the_reason` / `line 52: expected &"exploring", got &"notice"`. The remembered-through-Loading test passed on first run after 036's code (it was written with 036's code absent from view of its own failing run: not seen failing alone; it follows from the 036 code and is bitten by the same look-again). Tests drive the real wires through the rig's `ScriptedInputActions` rather than calling handlers, since a defer is refused outside a frame.
