@@ -158,11 +158,14 @@ The asker builds the lists; World structure makes the two tasks through `PlaceTa
 
 | Case (asker) | `leave_tasks` (run once) | `tasks` (re-run by "try again") | then |
 |---|---|---|---|
-| Crossing in play (World structure, from Crossing) | `leave_place_task(B)` | `load_place_task(B)`; creatures made; Movement's `place_at(arrival id)`; ADR-0002's warm-up | Exploring |
-| Load a save (Save and load) | `leave_place_task(&"")` | read; reseed; H&P building; Conditions rebuild; `load_place_task(&"")`; creatures; `place_at(saved)`; warm-up | Exploring |
-| New game (Title's owner, 35) | `leave_place_task(&"")` | new-game task (clear, master seed, reseed); build party; `load_place_task(start)`; creatures; `place_at(start arrival id)`; warm-up | Exploring |
-| Combat room launch (App, `GameFlow.start(boot_mode, launch_tasks, then_mode)`) | none | new-game task (clear, master seed, reseed); build party; `load_place_task(room)`; creatures; `place_at(room arrival id)`; warm-up | Exploring |
+| Crossing in play (World structure, from Crossing) | `leave_place_task(B)` | `load_place_task(B)`; creatures made; Movement's `place_at(arrival id)`; `figures_task`; `WarmUpTask` | Exploring |
+| Load a save (Save and load) | `leave_place_task(&"")` | read; reseed; H&P building; Conditions rebuild; `load_place_task(&"")`; creatures; `place_at(saved)`; `figures_task`; `WarmUpTask` | Exploring |
+| New game (Title's owner, 35) | `leave_place_task(&"")` | new-game task (clear, master seed, reseed); build party; `load_place_task(start)`; creatures; `place_at(start arrival id)`; `figures_task`; `WarmUpTask` | Exploring |
+| Combat room launch (App, `GameFlow.start(boot_mode, launch_tasks, then_mode)`) | none | new-game task (clear, master seed, reseed); build party; `load_place_task(room)`; creatures; `place_at(room arrival id)`; `figures_task`; `WarmUpTask` | Exploring |
 | Combat room "Try again" (Game flow's stand-in Defeat) | `leave_place_task(&"")` | as the launch | Exploring |
+
+`figures_task` (`&"figures"`) is ADR-0014's: it builds every figure of the place. `WarmUpTask`
+(`&"render_warm_up"`) is ADR-0002's, from `RenderBridge.warm_up_task()`, last so it sees every figure.
 
 Walk-throughs that follow from the lists: at launch and from Title no place is held, so the first
 `leave_place_task` reports `DONE` in its first slice. Loading a save whose place is the one held frees
@@ -197,7 +200,7 @@ the travellers' `set_place` must land before the collect and the unload.
 | | What it does |
 |---|---|
 | `begin()` | If a place is held (only a place this run built, before a retry): `free_held(silent)`, since it was never played. Takes finished strays (Decision 7). Resolves the name (`&""`: the store's `game/world.place`); finds its manifest (none: the first slice fails with `sys.loading.place_unknown`); makes the `Place` node and Sun (not yet in the tree), one `CellJob` per cell and one `PartJob` per part, the scratch space (`space_create()`, never active); requests every file, chunks first (P8: 200 requests in 0.4 ms); sets every cell `LOADING` |
-| Each slice | 1. Polls each open request once: `FAILED` fails the task (`sys.loading.file_failed`); `LOADED` is a unit of progress, and so is a rise of the file's progress fraction (P8: it rarely moves; it costs nothing to count). 2. Runs at most `load_steps_per_slice` main-thread steps whose files are in, per cell in this order: (a) per chunk: take the shape, check `is ConcavePolygonShape3D` (else `sys.loading.wrong_type`), make the body shape first in the scratch space (the Jolt build); (b) every chunk body to the world space, then check each with `body_get_space` (else `sys.loading.cell_probe_failed`), then the probe ray with every part's body excluded: it must hit one of this cell's bodies within 0.01 m of the expected point (else the same key); the cell is `QUERYABLE`; (c) take the scene, check `is PackedScene`, `instantiate()`, add under `Place/Cells`; (d) per size class with a mesh in this cell: take it, check `is NavigationMesh`, make the region (async off, transform, mesh, the class map), record the map's id. Then per part: body built in the scratch space, moved to the world at its rest transform, `MoverRegistry.add_part`, picture under `Place/Parts`. Then `Place` goes under `PlaceRoot`. 3. When every step is done, for each class map: if no region of that class was added in this place, it counts as synced at once; else synced when `map_get_iteration_id(map)` has moved past the largest id recorded for it. 4. `PROGRESSED` if a unit was done, `WORKING` if none, `DONE` when all are: the scratch space freed, every cell marked navigation-ready, then **the store is told**: `WorldState.cell_loaded` and the `cell_loaded` announcement for every cell, `game/world`'s field `place` written through World structure's `FieldWriter.set_field`, `place_loaded(place)` announced |
+| Each slice | 1. Polls each open request once: `FAILED` fails the task (`sys.loading.file_failed`); `LOADED` is a unit of progress, and so is a rise of the file's progress fraction (P8: it rarely moves; it costs nothing to count). 2. Runs at most `load_steps_per_slice` main-thread steps whose files are in, per cell in this order: (a) per chunk: take the shape, check `is ConcavePolygonShape3D` (else `sys.loading.wrong_type`), make the body shape first in the scratch space (the Jolt build); (b) every chunk body to the world space, in `PlaceCell.chunks` order (cells in manifest order, so the commit order is stable), on layer 1 (a `body_only` chunk: layer 3; parts: layer 2; ADR-0010 Decision 1), then check each with `body_get_space` (else `sys.loading.cell_probe_failed`), then the probe ray with every part's body excluded: it must hit one of this cell's bodies within 0.01 m of the expected point (else the same key); the cell is `QUERYABLE`; (c) take the scene, check `is PackedScene`, `instantiate()`, add under `Place/Cells`; (d) per size class with a mesh in this cell: take it, check `is NavigationMesh`, make the region (async off, transform, mesh, the class map), `NavMaps.set_region`, record the map's id. Then per part: body built in the scratch space, moved to the world at its rest transform, `MoverRegistry.add_part`, picture under `Place/Parts`. Then `Place` goes under `PlaceRoot`. 3. When every step is done, for each class map: if no region of that class was added in this place, it counts as synced at once; else synced when `map_get_iteration_id(map)` has moved past the largest id recorded for it. 4. `PROGRESSED` if a unit was done, `WORKING` if none, `DONE` when all are: the scratch space freed, every cell marked navigation-ready, then **the store is told**: `WorldState.cell_loaded` and the `cell_loaded` announcement for every cell, `game/world`'s field `place` written through World structure's `FieldWriter.set_field`, `place_loaded(place)` announced |
 | `abandon()` | Lets go of what is in hand: finished requests are taken, the rest go to the stray list; bodies in the scratch space are freed, then their shapes dropped, then the scratch space. Cells already `QUERYABLE` stay in the held place (finished work), freed by the next `leave_place_task` or `begin()`. Half-made cells are freed and set `NOT_LOADED`. After `DONE` it has nothing in hand |
 | `failure_text_key()` | The first failure's key, as above (Text's `sys` group, ADR-0007) |
 
@@ -444,11 +447,17 @@ class_name NavMaps extends RefCounted
 func _init(classes: Array[NavClass], cell_size: float, cell_height: float) -> void
 func map_of(size_class: int) -> RID
 func class_count() -> int
+## The held place's region of cell_id for a class, for a path's included_regions (ADR-0010
+## Decision 12); RID() when not loaded. Every region stays on its class's one map.
+func region_of(cell_id: String, size_class: int) -> RID
+## World structure only: entered as a region is made, cleared by free_held.
+func set_region(cell_id: String, size_class: int, region: RID) -> void
+func clear_regions() -> void
 func teardown() -> void
 
 # src/world/world_tuning.gd: assets/data/world/world_knobs.json (ADR-0007's form)
 class_name WorldTuning extends RefCounted
-var load_steps_per_slice: int     # whole, 1 to 64
+var load_steps_per_slice: int     # whole, 1 to 64; starts at 1, raised only from a benchmark file (ADR-0013 Decision 6)
 
 # src/world/cell_job.gd: one cell's files and steps; the unit streaming would reuse
 class_name CellJob extends RefCounted
@@ -646,7 +655,8 @@ eye against the 4.7.2 class reference; `place_name`, not `name`; `teardown`, not
 
 - **Loading**: one main-thread step a slice (data). Worst step a chunk build, 2.1 ms median, 3.3 ms
   worst; others 0.1 ms or less (spike, MEASURED on the container). Nine cells: 74 to 77 frames, 1.2 s
-  (MEASURED). `begin()` issuing 200 requests: 0.4 ms (P8, MEASURED). Reference machine: not measured.
+  (MEASURED). `begin()` issuing 200 requests: 0.4 ms (P8, MEASURED). Target: a place within 5 s on
+  the reference class from an SSD, warm-up included (ADR-0013 Decision 6). Reference class: not measured.
 - **Leaving**: 0.13 to 0.22 ms a cell (spike); a small place swapped in 165 µs (P1); 25 cells about
   5 ms in one slice (GUESSED).
 - **Play**: one `CellStates` read per query and path (GUESSED: well under 1 µs).
@@ -721,8 +731,11 @@ ADR-0002 (warm-up), ADR-0010 (navigation queries); architecture § 6.3 to § 6.8
 | ADR-0001 | **A revision of `PlaceCell`**: remove `collision_path: String`, `ground_kinds` and `ground_face_ends`; add `chunks: Array[CellChunk]` (empty when the cell has no collision). New resource `CellChunk`: `path: String` (`<cell>/collision_<n>.res`), `triangle_count: int`, `ground_kinds: Array[StringName]`, `ground_face_ends: PackedInt32Array` (one past each kind's last face, within this chunk). Each chunk at most `collision_chunk_max` triangles (2,500 to start); `probe` per cell, hitting any chunk. Also: walkable floor has collision; arrivals are marked placements. **Met** by ADR-0001 (`5cbed6e`): `chunks: Array[CellChunk]` with these four fields, cut by median halving; a bake check that every navigation polygon has collision under it; `Placement.arrival: bool` |
 | ADR-0003 | **Met (ADR-0003, 15f742d and 23e23b8).** Its open item "when a place unloads; who moves a record's `place`" is closed by Decision 9. `cell_loaded` of a cell already counted is a no-op. The record `game/world` (kind `world`, kept `place: StringName`) |
 | ADR-0005 | (`PlaceTasks` and `bind_places(places: PlaceTasks)` are now in its Key Interfaces.) Its "collect in the first slice of the place-change task" reads "in the slice that frees the place, before `area_left`". `PlaceCatalog` built after stage 2 and before `SaveAndLoad`; `place_catalog`, `nav_maps`, `cells` in `Services` |
-| ADR-0010 | WorldQuery tells a hit's ground kind through the `GroundKinds` view (`ground_kind(body, face_index)`). `ServerNavQuery` rejects a path that ends in or crosses a cell `CellStates` does not mark ready for its class, whatever the engine returns; collision layers of chunks and parts; the sweep across chunk seams; whether it, not World structure, makes the class maps |
-| ADR-0002 | The warm-up as a `LoadingTask` after the creatures in every list |
+| ADR-0010 | **Its asks met**: every cell `QUERYABLE` and navigation-ready before Exploring (Decision 5); `NavMaps.region_of` (Key Interfaces); stable main-thread commit order and layers 1, 2, 3 (Decision 4 (b)). WorldQuery tells a hit's ground kind through the `GroundKinds` view (`ground_kind(body, face_index)`). `ServerNavQuery` rejects a path that ends in or crosses a cell `CellStates` does not mark ready for its class, whatever the engine returns; collision layers of chunks and parts; the sweep across chunk seams; whether it, not World structure, makes the class maps |
+| ADR-0002 | **Met**: `WarmUpTask` in every list after the creatures and `figures_task` (Decision 4) |
+| ADR-0014 | **Met**: `figures_task` in every list after the creatures, before the warm-up; Figures R on `area_left` (Decision 8) |
+| ADR-0013 | **Met**: `load_steps_per_slice` starts at 1 (`WorldTuning`); a place in 5 s (Performance). **Refused**: the fault past `creatures_awake_max`. World structure makes no creature and cannot tell a creature placement or a living one; the creature task (12, 47), which makes them, logs it |
+| ADR-0001 | For ADR-0010's layer 3: edge walls baked in their own chunks, each `CellChunk` with `body_only: bool`. Until then every chunk is on layer 1 |
 | Movement's stories | `place_at` resolves its arrival at its own `begin()`; an unknown id is `FAILED` (`sys.loading.arrival_unknown`) |
 | ADR-0006 | **Met here.** `area_left`'s emitter, step, listeners (R or D) and what each answer may announce (nothing) are in Decision 8's table |
 | ADR-0012 | Sound reads the room at the listener through `RoomSounds.room_sound_at(point)`, wrapped by App's `ListenerView`. Nothing new is asked of ADR-0001: room boxes, cell room extents and `RoomInfo.sound` are baked |
@@ -765,3 +778,4 @@ Every finding is closed in this revision (2026-12-13):
 | A15 Requirements over-claimed | "Enabled" rows; rule 28 is ADR-0003's; the on-exit assumption; Title after a failed crossing |
 | A16 Asks | ADR-0001 as a revision with exact fields; ADR-0003 open item closed; § 6.6 `free_rid` |
 | A17 Length and scope | Path rule moved to ADR-0010; streaming one sentence; hand procedures point at the spike README |
+| Later asks (2026-12-13) | ADR-0002, ADR-0010, ADR-0014 taken; ADR-0013 taken but the creature fault, refused to the creature task; a `body_only` chunk flag asked of ADR-0001 |
