@@ -18,10 +18,12 @@
 ## for nothing (rule 18). Story 017: a strike is refused while the world is not Running (rule 27),
 ## and `stagger_rest` runs on the world clock per receiver (rule 21). Story 022's ruling 2: a party
 ## with no Standing hero takes no place in rule 13's count. Story 023: rule 22's pushes for a reach
-## and a shot, the party's body once per strike; a burst's push (story 028) and the rest of the
-## touched-for-0 rule arrive with their own stories. Stories 025 and 026: `charge_landings` charges
-## the landings and returns heard in `w4_bodies` by formulas 7 and 8 (rule 23), a landing and a
-## return within `fall_merge_time` merged per hero; what is announced for them is story 027's.
+## and a shot, the party's body once per strike; story 028: a burst's push from its centre, none
+## within `bearing_dead_zone`. Stories 025 and 026: `charge_landings` charges the landings and
+## returns heard in `w4_bodies` by formulas 7 and 8 (rule 23), a landing and a return within
+## `fall_merge_time` merged per hero. Story 027: each hit's place (rule 26, ruling R24), and each
+## landing or return that costs anyone is announced as a direct strike with the reason `fall` or
+## `return` (ruling R48), its accounts kept, in `w4_landings` after the frame's shots.
 class_name Hits
 extends StrikeSink
 
@@ -65,6 +67,8 @@ const CAUSE_FELL_OUT: StringName = &"fell_out"
 const CAUSE_CANNOT_STAND: StringName = &"cannot_stand"
 ## The party could not move; it costs nothing (rule 23).
 const CAUSE_STUCK: StringName = &"stuck"
+## Rule 23: a fall or a return is a direct strike of this kind (ignoring armour and wards).
+const FALL_KIND: StringName = &"bodily"
 ## A return announced with a cause rule 17 does not name; nothing is charged.
 const FAULT_UNKNOWN_RETURN_CAUSE: StringName = &"unknown_return_cause"
 ## Rules 3 and 4: the side of the party's body, the heroes' side (ADR-0018 Decision 4). The party
@@ -127,6 +131,11 @@ var _met_fractions: PackedFloat32Array = PackedFloat32Array()
 var _loosed: HitsStore.ShotInFlight = null
 ## Rule 26: where the strike being announced as a whiff was spent.
 var _whiff_place: Vector3 = Vector3.ZERO
+## Rule 26: where the shot being worked out was when its path met the receiver's padded body; the
+## hit's place is the point of the body nearest it (ADR-0010 Decision 8).
+var _shot_contact: Vector3 = Vector3.ZERO
+## The party's body, the body of every hit on a hero (rule 4).
+var _party_id: BearerId = BearerId.party()
 
 
 ## ADR-0018's constructor (Key Interfaces): the sealed kinds and knobs from `DataCatalog`,
@@ -251,8 +260,11 @@ func whiff_place() -> Vector3:
 ## for `fell_out` or `cannot_stand` costs formula 8, never the last point, with the reason
 ## `return`; `stuck` costs nothing. A landing and a return within `fall_merge_time` world seconds
 ## of each other, in either order, charge the second only what its cost exceeds the first's by
-## (rule 23; story 026). Down heroes are not called. No strike may be issued meanwhile (the
-## step holds `_striking`, ADR-0006 Decision 6).
+## (rule 23; story 026). Down heroes are not called. Each landing or return that charged anyone
+## is then announced as its own `strike_resolved` (story 027): shape DIRECT, kind `bodily`, reason
+## `fall` or `return`, one hit per hero charged with its place at the party body's middle, and
+## each hit's account kept (rule 25); one that charged nobody announces nothing. No strike may be
+## issued meanwhile (the step holds `_striking`, ADR-0006 Decision 6).
 func charge_landings(clocks: ClockView) -> void:
 	if _store.ground_is_landing.is_empty():
 		return
@@ -291,6 +303,9 @@ func _charge_ground(is_landing: bool, height: float, cause: StringName, now: flo
 		return
 	var kind: int = HitsStore.GROUND_LANDING if is_landing else HitsStore.GROUND_RETURN
 	var other: int = HitsStore.GROUND_RETURN if is_landing else HitsStore.GROUND_LANDING
+	var reason: StringName = REASON_FALL if is_landing else REASON_RETURN
+	var results: Array[HitResult] = []
+	var hit_accounts: Array[HitAccount] = []
 	for slot: int in BearerId.HERO_SLOTS:
 		var hero: BearerId = _hero_ids[slot]
 		if not _receivers.can_be_harmed(hero):
@@ -313,7 +328,44 @@ func _charge_ground(is_landing: bool, height: float, cause: StringName, now: flo
 		if not is_landing:
 			charge = HitsRules.return_harm(charge, _stats.call(&"health_of", slot))
 		if charge > 0:
-			_receivers.take_harm(hero, charge, REASON_FALL if is_landing else REASON_RETURN, _taken)
+			_receivers.take_harm(hero, charge, reason, _taken)
+			_ground_hit(hero, cost, charge, results, hit_accounts)
+	if results.is_empty():
+		return
+	_note_downs(results)
+	for account: HitAccount in hit_accounts:
+		_keep(account)
+	var report: BlowAccount = BlowAccount.new()
+	report.shape = Strike.Shape.DIRECT
+	report.kind_id = FALL_KIND
+	report.reason = reason
+	_emit_resolved(report, results, hit_accounts)
+
+
+# Story 027: one hero's hit by a fall or a return, after its "take harm" (`_taken`): a direct strike
+# of `FALL_KIND` that rolls nothing (quality SOLID), met by no armour or ward, never staggering or
+# pushing, its place the party body's middle (rule 26). `cost` is formula 7's or 8's before the
+# merge and the hold; `charge` what was asked.
+func _ground_hit(hero: BearerId, cost: int, charge: int, results: Array[HitResult],
+		hit_accounts: Array[HitAccount]) -> void:
+	var result: HitResult = HitResult.new()
+	result.receiver = hero
+	result.quality = HitResult.Quality.SOLID
+	result.harm_worked = charge
+	result.harm_taken = _taken.taken
+	result.went_down = _taken.went_down
+	result.place = _middle_of(_party_id)
+	var account: HitAccount = HitAccount.new()
+	account.receiver = hero
+	account.hero_odds = ODDS_ALL
+	account.quality_mult = HitsRules.quality_mult(result.quality, _tuning)
+	account.harm_low = cost
+	account.harm_high = cost
+	account.harm_rolled = cost
+	account.harm_worked = charge
+	account.harm_taken = result.harm_taken
+	results.append(result)
+	hit_accounts.append(account)
 
 
 ## ADR-0006's `party_ready` row, Hits D: a new game, a load or "Try again" empties the kept
@@ -381,6 +433,8 @@ func _step_shot(shot: HitsStore.ShotInFlight, dt: float) -> bool:
 			continue
 		_touched.clear()
 		_touched.append(met)
+		_shot_contact = HitsRules.shot_point(shot.start, shot.velocity, blow.drop,
+				HitsRules.shot_contact_time(shot.age, step_time, _met_fractions[index]))
 		_loosed = shot
 		_resolve_touched(blow)
 		_loosed = null
@@ -641,6 +695,7 @@ func _work_out(blow: Strike, receiver: BearerId, odds: float, results: Array[Hit
 		hit_accounts: Array[HitAccount], for_nothing: bool = false) -> void:
 	var result: HitResult = HitResult.new()
 	result.receiver = receiver
+	result.place = _place_of(blow, receiver)
 	var account: HitAccount = HitAccount.new()
 	account.label = blow.label
 	account.label_slot = blow.label_slot
@@ -760,8 +815,9 @@ func _push(blow: Strike, result: HitResult, account: HitAccount) -> void:
 # Rule 22's source, flat and of unit length, or ZERO for no direction. A reach: from the striker's
 # feet to the body's middle, or along the striker's facing when the two middles are one. A shot:
 # the way it flew in, its velocity when loosed laid flat (a shot fired straight down has none). A
-# burst pushes nothing until story 028 brings its centre and `bearing_dead_zone`; a direct strike
-# names no source in rule 22, so it pushes nothing (story 023's notes).
+# burst: from its centre to the body's middle, laid flat; none when that flat distance is within
+# `bearing_dead_zone` (story 028). A direct strike names no source in rule 22, so it pushes nothing
+# (story 023's notes).
 func _push_direction(blow: Strike, body: BearerId) -> Vector3:
 	var flat: Vector3 = Vector3.ZERO
 	match blow.shape:
@@ -773,6 +829,11 @@ func _push_direction(blow: Strike, body: BearerId) -> Vector3:
 		Strike.Shape.SHOT:
 			if _loosed != null:
 				flat = Vector3(_loosed.velocity.x, 0.0, _loosed.velocity.z)
+		Strike.Shape.BURST:
+			flat = _middle_of(body) - blow.centre
+			flat.y = 0.0
+			if flat.length() <= _tuning.bearing_dead_zone:
+				return Vector3.ZERO
 	if flat.is_zero_approx():
 		return Vector3.ZERO
 	return flat.normalized()
@@ -798,11 +859,39 @@ func _announce(blow: Strike, results: Array[HitResult], hit_accounts: Array[HitA
 	report.label = blow.label
 	report.label_slot = blow.label_slot
 	report.striker = blow.striker
+	_emit_resolved(report, results, hit_accounts)
+
+
+# Rule 26: one `strike_resolved` burst with `report`'s hits and accounts filled in.
+func _emit_resolved(report: BlowAccount, results: Array[HitResult], hit_accounts: Array[HitAccount]) -> void:
 	report.hits.assign(results)
 	report.accounts.assign(hit_accounts)
 	_announcing = true
 	strike_resolved.emit(report)
 	_announcing = false
+
+
+# Rule 26's place of a hit on `receiver` (ruling R24): a hero's body is the party's (rule 4). A
+# shot's is the point of the body nearest where its path met it; a reach's the point nearest the
+# striker's feet raised to the body's middle; a burst's the point nearest its centre; a direct
+# strike's (a fall and a return too) the body's middle. A receiver with no body in the registry
+# has its place at the origin.
+func _place_of(blow: Strike, receiver: BearerId) -> Vector3:
+	var body: BearerId = _party_id if receiver.kind == BearerId.Kind.HERO else receiver
+	match blow.shape:
+		Strike.Shape.SHOT:
+			return _registry.nearest_point(body, _shot_contact)
+		Strike.Shape.REACH:
+			var middle: Vector3 = _middle_of(body)
+			return _registry.nearest_point(body, Vector3(blow.feet.x, middle.y, blow.feet.z))
+		Strike.Shape.BURST:
+			return _registry.nearest_point(body, blow.centre)
+	return _middle_of(body)
+
+
+# The middle of `body`'s cylinder in the registry: its feet raised by half its height.
+func _middle_of(body: BearerId) -> Vector3:
+	return _registry.feet_of(body) + Vector3.UP * _registry.height_of(body) * 0.5
 
 
 # ADR-0010 Decision 11: one answer, made new, after the announcement: inside `strike()`, or in
