@@ -1,7 +1,7 @@
 # Story 006: Game flow's records and narrow bases are declared as ADR-0004's Appendix gives them
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -37,7 +37,7 @@ Rule 1 makes modes and phases data rows of seven fields, so that adding a mode i
 
 *From ADR-0004 Key Interfaces and Appendix, checked by Boot story 006's narrow-bases test:*
 
-- [ ] **GIVEN** `src/flow/` with the five records, `ModeAsker` and the three bases, **WHEN** `app_narrow_bases_test.gd` runs with `LoadingTask`, `ModeRequests` and `ModeChoices` added to its list and a new `flow_records_test.gd` builds each record from `tests/support/factories/flow_factory.gd`, **THEN** each base is abstract, holds no state and takes no `_init` parameters, `ModeRequests` declares exactly the five signals with the Appendix's typed arguments, every record field has the Appendix's name, type and default, and two `ModeAsker`s made with the same label are not `is_same`.
+- [x] **GIVEN** `src/flow/` with the five records, `ModeAsker` and the three bases, **WHEN** `app_narrow_bases_test.gd` runs with `LoadingTask`, `ModeRequests` and `ModeChoices` added to its list and a new `flow_records_test.gd` builds each record from `tests/support/factories/flow_factory.gd`, **THEN** each base is abstract, holds no state and takes no `_init` parameters, `ModeRequests` declares exactly the five signals with the Appendix's typed arguments, every record field has the Appendix's name, type and default, and two `ModeAsker`s made with the same label are not `is_same`.
 
 ---
 
@@ -79,7 +79,7 @@ Rule 1 makes modes and phases data rows of seven fields, so that adding a mode i
 **Story Type**: Logic
 **Required evidence**: `tests/unit/flow/flow_records_test.gd` and the widened `tests/unit/app/app_narrow_bases_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -87,3 +87,12 @@ Rule 1 makes modes and phases data rows of seven fields, so that adding a mode i
 
 - Depends on: `production/epics/boot-and-composition-root/story-006-narrow-bases-are-abstract-and-stateless.md` (done)
 - Unlocks: `production/epics/frame-loop-and-modes/story-007-game-flow-applies-requests-next-frame.md`; across epics, `production/epics/events-and-wiring/story-005-wiring-catalogue-matches-the-appendix.md` (the global classes its rows name)
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- Nine files under `src/flow/`, one class each. `ModeRow` and `FlowTuning` are sealed records (setters refuse a write, `from_row` seals) so the catalog can build them (ADR-0007 D7); `ModeChange`, `TopState` and `RequestAnswer` are plain per-change records. `ModeRow.from_row` turns the `kind` and `level` words into enums and fills missing plates with false.
+- Fakes: `RecordingLoadingTask`, `RecordingModeRequests`, plus an unlisted `RecordingModeChoices` (the narrow-bases test needs a witness for the third base). `FlowFactory` builds rule 11's rows, test overlays (conversation, service, staged, crossing) and the tuning.
+- Signal argument types are checked as the engine reports them (`ClockView.Level` for the level argument).
+- Test-first: the suite was seen failing (it did not load) before the classes existed; one expectation of mine (the enum's class name string) was corrected after the first pass.

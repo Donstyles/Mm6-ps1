@@ -1,0 +1,11 @@
+{
+	"schema": 1,
+	"knobs": {
+		"max_world_step": 0.10,
+		"slow_max_duration": 1.0,
+		"resume_delay": 0.0,
+		"max_stack_depth": 6,
+		"loading_stall_time": 30.0,
+		"party_down_hold": 1.5
+	}
+}

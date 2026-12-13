@@ -1,7 +1,7 @@
 # Story 004: With no files, Settings loads every option unset at its default, tells nothing and writes nothing
 
 > **Epic**: Settings and the options file
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (system 28, `src/settings/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -37,7 +37,7 @@ The first start of a fresh install. This story builds `Settings` itself (constru
 
 *From ADR-0015 Validation 3:*
 
-- [ ] **GIVEN** `Settings` built with `MemorySettingsDisk` holding no files, `RecordingDisplayHost`, empty migration chains and a manual clock, **WHEN** `load_files()` runs and 600 frames of `step_settings` follow, **THEN** every option reads its row's default with `option_is_set` false, `SettingsRead` reports both files from defaults with no "told" flag, `saved_binding_rows()` is empty, the disk records no write, rename or remove, and no fault is logged.
+- [x] **GIVEN** `Settings` built with `MemorySettingsDisk` holding no files, `RecordingDisplayHost`, empty migration chains and a manual clock, **WHEN** `load_files()` runs and 600 frames of `step_settings` follow, **THEN** every option reads its row's default with `option_is_set` false, `SettingsRead` reports both files from defaults with no "told" flag, `saved_binding_rows()` is empty, the disk records no write, rename or remove, and no fault is logged.
 
 ---
 
@@ -75,7 +75,7 @@ The first start of a fresh install. This story builds `Settings` itself (constru
 **Story Type**: Logic
 **Required evidence**: `tests/unit/settings/settings_no_files_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -83,3 +83,11 @@ The first start of a fresh install. This story builds `Settings` itself (constru
 
 - Depends on: `production/epics/settings-and-options/story-003-options-file-shape-and-version.md`; `production/epics/boot-and-composition-root/story-009-boot-stage-1-builds-the-core.md` (`ClockView`, built)
 - Unlocks: `production/epics/settings-and-options/story-005-set-values-read-back-and-reset.md`, `production/epics/boot-and-composition-root/story-010-boot-stages-2-to-6-in-order.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- Built: `Settings` (constructor of the ADR; `load_files`, `saved_binding_rows`, no-op `step_settings`), `SettingsDisk`, `DisplayHost`, `SettingsRead`, `OptionsView`, `OptionsEditor`, fakes `MemorySettingsDisk`, `RecordingDisplayHost`.
+- `load_files` reads only a good main `settings.json` (via `OptionsReader`); an existing but unusable main sets `told_options` and gives defaults. The `.bak`/`.bak.old` chain, migration, and the bindings file are stories 006 to 009; `saved_binding_rows()` is empty until then. Engine options are applied once at load (story 011 tests that further).
+- `options_changed` takes `owner_slug`.

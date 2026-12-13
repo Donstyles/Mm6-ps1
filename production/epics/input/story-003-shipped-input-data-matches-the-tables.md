@@ -1,7 +1,7 @@
 # Story 003: The shipped input files load clean and give every action exactly its default inputs
 
 > **Epic**: Input and bindings
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (`src/input/`)
 > **Type**: Integration
 > **Estimate**: S
@@ -34,7 +34,7 @@ The GDD's rule 4 table lists the actions and their contexts; rule 5's table thei
 
 *From Input AC-04 and ADR-0009 Validation 18:*
 
-- [ ] **GIVEN** the shipped `assets/data/input/` files loaded with `InputSchema`, **WHEN** every action's bindings are listed per device, **THEN** the report has no `STOP`, `REFUSED` or `CLAMPED` entry, each action of the GDD's rule 4 table exists in its contexts, and each has exactly the inputs of the rule 5 table in its two slots per device (the expected table written in the test from the GDD, one row per action).
+- [x] **GIVEN** the shipped `assets/data/input/` files loaded with `InputSchema`, **WHEN** every action's bindings are listed per device, **THEN** the report has no `STOP`, `REFUSED` or `CLAMPED` entry, each action of the GDD's rule 4 table exists in its contexts, and each has exactly the inputs of the rule 5 table in its two slots per device (the expected table written in the test from the GDD, one row per action).
 
 ---
 
@@ -69,7 +69,7 @@ The GDD's rule 4 table lists the actions and their contexts; rule 5's table thei
 **Story Type**: Integration
 **Required evidence**: `tests/integration/input/input_shipped_data_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -77,3 +77,9 @@ The GDD's rule 4 table lists the actions and their contexts; rule 5's table thei
 
 - Depends on: `production/epics/input/story-002-input-data-is-checked-at-load.md`
 - Unlocks: None
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- Test: `tests/integration/input/input_shipped_data_test.gd`; fixture `tests/fixtures/input/default_bindings_expected.gd` transcribed from rules 4 and 5 (written in the same step as the data, so the test was not watched failing first). Face buttons by position: bottom `pad:a`, right `pad:b`, left `pad:x`, top `pad:y`; View `pad:back`; Menu `pad:start`; left Alt and Shift are `key:Alt@left`, `key:Shift@left`.

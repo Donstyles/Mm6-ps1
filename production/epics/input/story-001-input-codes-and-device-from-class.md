@@ -1,7 +1,7 @@
 # Story 001: Every input has one code and one text form, and its device kind comes from the event's class
 
 > **Epic**: Input and bindings
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (`src/input/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -35,7 +35,7 @@ Bindings in data and in the player's file are text (`"key:W"`, `"pad:trigger_rig
 
 *From ADR-0009 Decision 4 (TR-input-001):*
 
-- [ ] **GIVEN** every code `InputCode` can make, **WHEN** each is turned to text and back, **THEN** `from_text(to_text(c)) == c` for all of them, `all_texts()` lists each text once, an unknown or malformed text gives `NONE`; and for synthetic events, an `InputEventKey` and an `InputEventMouseButton` give `KEYS_MOUSE` and an `InputEventJoypadButton` with `device` 0 gives `PAD`, whatever `device` holds.
+- [x] **GIVEN** every code `InputCode` can make, **WHEN** each is turned to text and back, **THEN** `from_text(to_text(c)) == c` for all of them, `all_texts()` lists each text once, an unknown or malformed text gives `NONE`; and for synthetic events, an `InputEventKey` and an `InputEventMouseButton` give `KEYS_MOUSE` and an `InputEventJoypadButton` with `device` 0 gives `PAD`, whatever `device` holds.
 
 ---
 
@@ -70,7 +70,7 @@ Bindings in data and in the player's file are text (`"key:W"`, `"pad:trigger_rig
 **Story Type**: Logic
 **Required evidence**: `tests/unit/input/input_codes_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -78,3 +78,10 @@ Bindings in data and in the player's file are text (`"key:W"`, `"pad:trigger_rig
 
 - Depends on: None
 - Unlocks: `production/epics/input/story-002-input-data-is-checked-at-load.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `InputCode` packs kind (bits 28 to 30), key location (24, 25) and value (0 to 23). Texts come from tables in the file (letters, digits, keypad, F1 to F24, named keys, mouse, wheel, pad buttons and pulls); no static state (spine check bans it), so lookups scan small lists, fine at data-load time.
+- Added `device_kind_of_event(event)` and `NO_DEVICE` (-1) for the class rule; emulated events and non key/mouse/pad events give `NO_DEVICE`. Pad buttons list the 15 standard SDL names only; add more as data needs them.

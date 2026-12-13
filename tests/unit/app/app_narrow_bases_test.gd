@@ -7,6 +7,9 @@
 extends "res://tests/support/test_case.gd"
 
 
+var _witness_log: Array[String] = []
+
+
 ## One instance per narrow base, each of a fake or real class that extends it directly.
 ## Appended to by the stories that add a base.
 func _base_witnesses() -> Array[Object]:
@@ -15,6 +18,9 @@ func _base_witnesses() -> Array[Object]:
 		FixedChance.new(),  # ChanceSource
 		RecordingAppExit.new(),  # AppExit
 		ManualClockSource.new(ClockWriter.new(ClockView.new())),  # ClockSource
+		RecordingLoadingTask.new(&"witness", _witness_log),  # LoadingTask
+		RecordingModeRequests.new(),  # ModeRequests
+		RecordingModeChoices.new(),  # ModeChoices
 	]
 
 

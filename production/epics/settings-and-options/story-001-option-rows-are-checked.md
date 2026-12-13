@@ -1,7 +1,7 @@
 # Story 001: An option is a row of its owner's options table, checked by Settings' row spec
 
 > **Epic**: Settings and the options file
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (system 28, `src/settings/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -35,7 +35,7 @@ Every option is a row of its owner's `<slug>_options.json`, added to Settings' t
 
 *From ADR-0015 Decision 2:*
 
-- [ ] **GIVEN** `SettingsSchema` and a test owner schema adding `test_options.json` by `extra_rows_file`, **WHEN** `load_all` runs on rows covering each kind, **THEN** good rows become sealed `OptionDef`s (with `owner` the id's first part); a row is refused, one entry each, when its id's first part is not `test`, a `whole` or `number` lacks `lo` or `hi`, a `word` has fewer than two `words`, it carries no default or a default of another kind, or its default is out of range or not listed; and the shipped `settings_options.json` gives `settings.window_mode` (`windowed`, `fullscreen`) and `settings.vsync` (flag, default on) with no entry.
+- [x] **GIVEN** `SettingsSchema` and a test owner schema adding `test_options.json` by `extra_rows_file`, **WHEN** `load_all` runs on rows covering each kind, **THEN** good rows become sealed `OptionDef`s (with `owner` the id's first part); a row is refused, one entry each, when its id's first part is not `test`, a `whole` or `number` lacks `lo` or `hi`, a `word` has fewer than two `words`, it carries no default or a default of another kind, or its default is out of range or not listed; and the shipped `settings_options.json` gives `settings.window_mode` (`windowed`, `fullscreen`) and `settings.vsync` (flag, default on) with no entry.
 
 ---
 
@@ -75,7 +75,7 @@ Every option is a row of its owner's `<slug>_options.json`, added to Settings' t
 **Story Type**: Logic
 **Required evidence**: `tests/unit/settings/settings_option_rows_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -83,3 +83,11 @@ Every option is a row of its owner's `<slug>_options.json`, added to Settings' t
 
 - Depends on: `production/epics/data-and-text/story-007-tables-keys-limits-and-extra-rows.md`, `production/epics/data-and-text/story-010-nullable-fields-carry-a-set-flag.md`
 - Unlocks: `production/epics/settings-and-options/story-002-options-reader-checks-each-value.md`, `production/epics/input/story-002-input-data-is-checked-at-load.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `OptionDef` names its owner field `owner_slug` (ADR-0015 Key Interfaces; the story text said `owner`).
+- ADR table has `default_idents` nullable; `DataCatalog` gives a nullable list no usable zero, so it is a non-nullable `list_of` with `optional([])`; an idents default is the list, empty for every other kind (a non-empty one on another kind is refused). `words` is the same. `max_items` 0 means no limit. `default_word` is an `ident` (a word's list is per row).
+- `SettingsSchema` has no `max_rows`. `FixedOptions` and `OptionDefs` live in `tests/support/fakes/` and `factories/`. The inner class of `data_tables_test.gd` was renamed `TableTestSchema` (it hid the new global class).

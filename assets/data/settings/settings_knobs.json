@@ -1,0 +1,4 @@
+{
+	"schema": 1,
+	"knobs": {"write_delay": 0.5, "retry_delay": 5.0}
+}

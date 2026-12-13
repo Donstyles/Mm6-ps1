@@ -80,3 +80,9 @@
 
 - Depends on: `production/epics/input/story-001-input-codes-and-device-from-class.md`; the frame loop's `run_frames` and `f2_input` (frame-loop-and-modes epic)
 - Unlocks: `production/epics/input/story-005-read-input-delivers-every-event-in-order.md`
+
+---
+
+## Implementation Notes (partial, 2026-12-13)
+
+- Built and tested (`tests/unit/input/input_reader_test.gd`): `RawBatch`, `InputReader` (`setup`, `push_event`, `push_focus`, `take`, `_input` marking handled, focus notifications). Left unticked: the acceptance criterion's frame half (frame k's `read_input` with stamps through `InputSystem`) needs `InputSystem`, `ActionEvent` and `InputActions` (story 005) and the frame loop's `f2_input` hook. `set_key_passthrough` is story 026's.

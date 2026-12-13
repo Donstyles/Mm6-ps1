@@ -7,7 +7,7 @@ const FLOW_EXTRA: String = "res://assets/data/flow/flow_extra.json"
 
 
 # A test schema `flow`: a required knobs file, a required table, an optional table.
-class FlowSchema:
+class FlowTestSchema:
 	extends Schema
 
 	func _init() -> void:
@@ -32,7 +32,7 @@ func _good_files() -> Dictionary:
 
 
 func _run(files: Dictionary) -> DataHarness:
-	var schemas: Array[Schema] = [FlowSchema.new()]
+	var schemas: Array[Schema] = [FlowTestSchema.new()]
 	return DataHarness.run(files, schemas)
 
 
@@ -135,7 +135,7 @@ func test_trailing_comma_gives_one_warning() -> void:
 
 
 func test_file_claimed_by_two_schemas_stops_boot() -> void:
-	var schemas: Array[Schema] = [FlowSchema.new(), FlowSchema.new()]
+	var schemas: Array[Schema] = [FlowTestSchema.new(), FlowTestSchema.new()]
 
 	var harness: DataHarness = DataHarness.run(_good_files(), schemas)
 
@@ -170,7 +170,7 @@ func test_entries_are_also_logged_as_warnings_with_tag_data() -> void:
 
 func test_a_second_load_all_is_a_fault() -> void:
 	var harness: DataHarness = _run(_good_files())
-	var schemas: Array[Schema] = [FlowSchema.new()]
+	var schemas: Array[Schema] = [FlowTestSchema.new()]
 
 	harness.catalog.load_all(DataFixtures.ROOT, schemas)
 

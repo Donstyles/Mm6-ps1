@@ -1,0 +1,21 @@
+{
+	"schema": 1,
+	"rows": [
+		{"mode_id": "boot", "kind": "base", "level": "stopped", "context": "blocked",
+			"entered_from": ["launch"], "pause_menu": false, "priority": 100},
+		{"mode_id": "loading", "kind": "base", "level": "stopped", "context": "blocked",
+			"entered_from": ["boot", "title", "pause", "defeat", "crossing"], "pause_menu": false, "priority": 100},
+		{"mode_id": "exploring", "kind": "base", "level": "running", "context": "exploring",
+			"entered_from": ["loading"], "pause_menu": true, "priority": 100},
+		{"mode_id": "pause", "kind": "overlay", "level": "stopped", "context": "menu",
+			"entered_from": ["any_with_pause_menu"], "pause_menu": false, "priority": 60,
+			"choices": ["resume", "quit"]},
+		{"mode_id": "defeat", "kind": "overlay", "level": "staged",
+			"phases": ["watching", "menu"], "phase_contexts": ["watching", "menu"],
+			"phase_plates": [true, false],
+			"entered_from": ["exploring"], "pause_menu": false, "priority": 90,
+			"choices": ["try_again", "quit"]},
+		{"mode_id": "notice", "kind": "overlay", "level": "stopped", "context": "menu",
+			"entered_from": ["any_but_boot"], "pause_menu": false, "priority": 95}
+	]
+}

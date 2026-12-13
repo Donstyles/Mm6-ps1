@@ -1,7 +1,7 @@
 # Story 003: A file's version is decided first, and a wrong shape makes it damaged
 
 > **Epic**: Settings and the options file
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (system 28, `src/settings/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -34,7 +34,7 @@ Before any value is read or migrated, each file's version decides its state: goo
 
 *From ADR-0015 Validation 2:*
 
-- [ ] **GIVEN** options and bindings texts, **WHEN** they are parsed and read, **THEN** `schema_of` gives -1 for `"1"`, `1.5`, `0`, `-1`, `1e400` and a missing `schema`, and gives newer for `2` when the chain has one step, for both files; an options file with a repeated key reads the last value with one `WARNING` naming its line; a top-level array and a missing `knobs` make the options file damaged; a repeated key in `bindings.json` makes it damaged; and a trailing comma in either file is one `WARNING`.
+- [x] **GIVEN** options and bindings texts, **WHEN** they are parsed and read, **THEN** `schema_of` gives -1 for `"1"`, `1.5`, `0`, `-1`, `1e400` and a missing `schema`, and gives newer for `2` when the chain has one step, for both files; an options file with a repeated key reads the last value with one `WARNING` naming its line; a top-level array and a missing `knobs` make the options file damaged; a repeated key in `bindings.json` makes it damaged; and a trailing comma in either file is one `WARNING`.
 
 ---
 
@@ -69,7 +69,7 @@ Before any value is read or migrated, each file's version decides its state: goo
 **Story Type**: Logic
 **Required evidence**: `tests/unit/settings/settings_file_shape_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -77,3 +77,10 @@ Before any value is read or migrated, each file's version decides its state: goo
 
 - Depends on: `production/epics/settings-and-options/story-002-options-reader-checks-each-value.md`, `production/epics/data-and-text/story-002-json-scan-finds-repeats-and-commas.md`
 - Unlocks: `production/epics/settings-and-options/story-004-no-files-gives-every-default.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `OptionsReader.parse_text(text, file, repeat_is_damage, report)`, `schema_of`, `state_of(parsed, this_version) -> FileState`. `SettingsMigrations` (constructor, versions, migrate_*) was started here because the test needs a one-step chain; story 004 uses `shipped()`.
+- The bindings file's strictness through `DataCatalog.check_text` is story 009's; here `parse_text(..., true)` covers the repeated key. Test written together with the code for this story (not watched failing separately).

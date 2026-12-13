@@ -1,0 +1,298 @@
+## Game flow (system 6): the mode stack, the pause level and the clocks (ADR-0004). This story
+## holds the stack, `start`, `request`, `apply_pending` and the clock adapter; later stories add
+## one rule each. Asked at once in a frame, a change takes effect in the next frame's F0.
+class_name GameFlow
+extends ModeRequests
+
+## Formula 4's `max_play_step`: the longest frame, in seconds. The engine's cap is pinned to it.
+const MAX_FRAME_TIME: float = 1.0
+
+## Rule 11a's refusal reasons.
+const WHY_NOT_FROM: StringName = &"not from this mode"
+const WHY_ON_STACK: StringName = &"already on the stack"
+const WHY_STACK_FULL: StringName = &"stack full"
+const WHY_LOWER: StringName = &"lower priority"
+const WHY_SAME: StringName = &"same priority, asked later"
+const WHY_UNKNOWN: StringName = &"unknown mode"
+
+## A numerical guard for comparing times (ADR-0004 Decision 5), not a design value.
+const TIME_EPSILON: float = 1e-6
+
+
+## One mode on the stack: its row, the asker that entered it and its phase.
+class _Entry:
+	extends RefCounted
+	var row: ModeRow
+	var owner: ModeAsker
+	var phase: StringName = &""
+
+
+## The one change accepted this frame.
+class _Change:
+	extends RefCounted
+	var row: ModeRow
+	var asker: ModeAsker
+	var priority: int = 0
+
+
+## One live slow request.
+class _Slow:
+	extends RefCounted
+	var speed: float = 1.0
+	var duration: float = 0.0
+	var made_at: float = 0.0
+
+
+## The clock adapter: holds only Game flow's method, never Game flow (ADR-0005 Decision 3).
+class _Source:
+	extends ClockSource
+	var _advance: Callable
+
+	func _init(advance_with: Callable) -> void:
+		_advance = advance_with
+
+	func advance(frame_time: float) -> void:
+		_advance.call(frame_time)
+
+
+var _rows: Dictionary[StringName, ModeRow] = {}
+var _tuning: FlowTuning
+var _writer: ClockWriter
+var _clocks: ClockView
+var _app_exit: AppExit
+var _deferrer: Deferrer
+var _logger: Log
+var _own_asker: ModeAsker = ModeAsker.new(&"game_flow")
+var _source: _Source
+var _slows: Array[_Slow] = []
+var _stack: Array[_Entry] = []
+var _accepted: _Change = null
+var _level: ClockView.Level = ClockView.Level.STOPPED
+var _top: TopState = TopState.new()
+var _launch_tasks: Array[LoadingTask] = []
+var _then_mode: StringName = &""
+
+
+## Builds Game flow over sealed rows and knobs. `writer` is the only `ClockWriter`; `clocks` is
+## its view; nothing here reads a file or a path.
+func _init(modes: Array[ModeRow], tuning: FlowTuning, writer: ClockWriter, clocks: ClockView,
+		app_exit: AppExit, deferrer: Deferrer, logger: Log) -> void:
+	for row: ModeRow in modes:
+		_rows[row.mode_id] = row
+	_tuning = tuning
+	_writer = writer
+	_clocks = clocks
+	_app_exit = app_exit
+	_deferrer = deferrer
+	_logger = logger
+	_source = _Source.new(_advance)
+
+
+## Makes `boot_mode` the pending entry, applied in frame 1's F0, entered from launch. Boot
+## stage 13 calls it once; `launch_tasks` and `then_mode` are for Loading (story 013).
+func start(boot_mode: StringName, launch_tasks: Array[LoadingTask], then_mode: StringName) -> void:
+	_launch_tasks = launch_tasks
+	_then_mode = then_mode
+	if not _rows.has(boot_mode):
+		_logger.fault(&"game_flow", "start: unknown mode '%s'" % boot_mode)
+		return
+	_accept(_rows[boot_mode], _own_asker)
+
+
+## The adapter App hands to the frame loop.
+func clock_source() -> ClockSource:
+	return _source
+
+
+## The level the clocks were last written with: this frame's, from F2 on.
+func level_in_force() -> ClockView.Level:
+	return _level
+
+
+## False: announcing is story 011.
+func is_announcing() -> bool:
+	return false
+
+
+## Asks to enter `mode_id` (rule 8). Answered now against this frame's stack; a yes is applied
+## by `apply_pending` in the next frame's F0.
+func request(mode_id: StringName, asker: ModeAsker) -> RequestAnswer:
+	if not _rows.has(mode_id):
+		return _no(WHY_UNKNOWN)
+	var row: ModeRow = _rows[mode_id]
+	if _on_stack(mode_id):
+		return _no(WHY_ON_STACK)
+	if _stack.size() >= _tuning.max_stack_depth:
+		return _no(WHY_STACK_FULL)
+	if not _may_enter(row):
+		return _no(WHY_NOT_FROM)
+	if _accepted != null:
+		return _no(WHY_LOWER if row.priority < _accepted.priority else WHY_SAME)
+	_accept(row, asker)
+	return RequestAnswer.new()
+
+
+## Not built yet: story 012.
+func request_loading(_leave_tasks: Array[LoadingTask], _tasks: Array[LoadingTask],
+		_then_mode_id: StringName, _asker: ModeAsker) -> RequestAnswer:
+	return _not_built(&"request_loading")
+
+
+## Not built yet: story 022.
+func leave(_mode_id: StringName, _asker: ModeAsker) -> RequestAnswer:
+	return _not_built(&"leave")
+
+
+## Not built yet: story 024.
+func swap(_mode_left: StringName, _mode_entered: StringName, _asker: ModeAsker) -> RequestAnswer:
+	return _not_built(&"swap")
+
+
+## Not built yet: story 025.
+func next_phase(_mode_id: StringName, _asker: ModeAsker) -> RequestAnswer:
+	return _not_built(&"next_phase")
+
+
+## Rule 7: the world runs at `speed` (held to 0 to 1) for `duration` seconds (cut to
+## `slow_max_duration`) counted on the interface clock from now. Story 017 adds the rest of
+## rule 7's cases.
+func slow(speed: float, duration: float) -> void:
+	var made: _Slow = _Slow.new()
+	made.speed = clampf(speed, 0.0, 1.0)
+	made.duration = minf(duration, _tuning.slow_max_duration)
+	made.made_at = _clocks.interface_time()
+	_slows.append(made)
+
+
+## What is on top now, made when the stack last changed.
+func top() -> TopState:
+	return _top
+
+
+## First step of `f0_modes`: applies the one change accepted last frame.
+func apply_pending(_clocks_now: ClockView) -> void:
+	if _accepted == null:
+		return
+	var change: _Change = _accepted
+	_accepted = null
+	var entry: _Entry = _Entry.new()
+	entry.row = change.row
+	entry.owner = change.asker
+	if not change.row.phases.is_empty():
+		entry.phase = change.row.phases[0]
+	if change.row.kind == ModeRow.Kind.BASE:
+		_stack.clear()
+	_stack.append(entry)
+	_level = _level_of_stack()
+	_top = _make_top()
+
+
+## Second step of `f0_modes`: Loading's slice (story 012).
+func step_loading(_clocks_now: ClockView) -> void:
+	pass
+
+
+## Step of `f4_stage`: Defeat's Watching count (story 025).
+func count_stage(_clocks_now: ClockView) -> void:
+	pass
+
+
+# Formulas 2 and 3 (ADR-0004 Decision 5, steps 1 to 6 and 8); emits and defers nothing. The
+# resume delay (step 5) is story 018 and play time (step 7) story 019.
+func _advance(frame_time: float) -> void:
+	var ft: float = frame_time
+	if is_nan(ft) or is_inf(ft) or ft < 0.0:
+		_logger.fault(&"game_flow", "frame time %s read as 0" % ft)
+		ft = 0.0
+	ft = minf(ft, MAX_FRAME_TIME)
+	var now: float = _clocks.interface_time() + ft
+	var speed: float = _live_speed(now)
+	var running: bool = _level == ClockView.Level.RUNNING
+	var capped: float = minf(ft, _tuning.max_world_step)
+	var world_step: float = capped * speed * (1.0 if running else 0.0)
+	var stage_step: float = capped * (1.0 if _level <= ClockView.Level.STAGED else 0.0)
+	_writer.write(world_step, stage_step, ft, speed, _level, running)
+
+
+# The lowest speed of the slow requests still live at `now`, or 1; drops the dead ones.
+func _live_speed(now: float) -> float:
+	var speed: float = 1.0
+	var kept: Array[_Slow] = []
+	for slow_request: _Slow in _slows:
+		if now - slow_request.made_at < slow_request.duration - TIME_EPSILON:
+			kept.append(slow_request)
+			speed = minf(speed, slow_request.speed)
+	_slows = kept
+	return speed
+
+
+func _accept(row: ModeRow, asker: ModeAsker) -> void:
+	_accepted = _Change.new()
+	_accepted.row = row
+	_accepted.asker = asker
+	_accepted.priority = row.priority
+
+
+func _no(why: StringName) -> RequestAnswer:
+	var answer: RequestAnswer = RequestAnswer.new()
+	answer.answer = RequestAnswer.Answer.NO
+	answer.why = why
+	return answer
+
+
+func _not_built(method: StringName) -> RequestAnswer:
+	_logger.fault(&"game_flow", "%s is not built yet" % method)
+	return _no(WHY_UNKNOWN)
+
+
+func _on_stack(mode_id: StringName) -> bool:
+	for entry: _Entry in _stack:
+		if entry.row.mode_id == mode_id:
+			return true
+	return false
+
+
+# Rule 8: the mode on top must be in the new mode's "may be entered from" list. `launch` is for
+# `start` only, which skips this check.
+func _may_enter(row: ModeRow) -> bool:
+	if _stack.is_empty():
+		return false
+	var under: ModeRow = _stack[_stack.size() - 1].row
+	for source: StringName in row.entered_from:
+		match source:
+			&"launch":
+				continue
+			&"any_with_pause_menu":
+				if under.pause_menu:
+					return true
+			&"any_but_boot":
+				if under.mode_id != &"boot":
+					return true
+			_:
+				if source == under.mode_id:
+					return true
+	return false
+
+
+# Formula 1: the highest level on the stack; an empty stack is Stopped.
+func _level_of_stack() -> ClockView.Level:
+	var level: ClockView.Level = ClockView.Level.RUNNING
+	if _stack.is_empty():
+		return ClockView.Level.STOPPED
+	for entry: _Entry in _stack:
+		if entry.row.level > level:
+			level = entry.row.level
+	return level
+
+
+func _make_top() -> TopState:
+	var top_now: TopState = TopState.new()
+	var entry: _Entry = _stack[_stack.size() - 1]
+	top_now.mode_id = entry.row.mode_id
+	top_now.base_mode_id = _stack[0].row.mode_id
+	top_now.phase = entry.phase
+	if entry.phase == &"":
+		top_now.context = entry.row.context
+	else:
+		top_now.context = entry.row.phase_contexts[entry.row.phases.find(entry.phase)]
+	return top_now

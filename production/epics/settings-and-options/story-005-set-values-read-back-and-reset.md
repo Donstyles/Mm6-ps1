@@ -1,7 +1,7 @@
 # Story 005: Stored and set option values read back, option_is_set tells chosen from default, and a reset unsets
 
 > **Epic**: Settings and the options file
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (system 28, `src/settings/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -34,7 +34,7 @@
 
 *From ADR-0015 Validation 4:*
 
-- [ ] **GIVEN** a `settings.json` in `MemorySettingsDisk` setting two options, **WHEN** `load_files` runs and then `set_option` sets a third (one in range, one held to range) and `reset_option`, `reset_owner` and `reset_all` are called in turn, **THEN** each set value reads back typed, `option_is_set` is true for exactly the set options, an unknown id or wrong kind returns false with one log line and changes nothing, each reset makes its options read their defaults with `option_is_set` false, and `reset_all` leaves bindings untouched.
+- [x] **GIVEN** a `settings.json` in `MemorySettingsDisk` setting two options, **WHEN** `load_files` runs and then `set_option` sets a third (one in range, one held to range) and `reset_option`, `reset_owner` and `reset_all` are called in turn, **THEN** each set value reads back typed, `option_is_set` is true for exactly the set options, an unknown id or wrong kind returns false with one log line and changes nothing, each reset makes its options read their defaults with `option_is_set` false, and `reset_all` leaves bindings untouched.
 
 ---
 
@@ -70,7 +70,7 @@
 **Story Type**: Logic
 **Required evidence**: `tests/unit/settings/settings_set_and_reset_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -78,3 +78,9 @@
 
 - Depends on: `production/epics/settings-and-options/story-004-no-files-gives-every-default.md`
 - Unlocks: `production/epics/input/story-006-saved-binding-rows-are-applied.md` (`InputOptions.from_options`), `production/epics/settings-and-options/story-010-options-changed-only-from-the-step.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- Built in `Settings` plus `FixedOptions`. A refused `set_option` logs one `warn`; a wrong-kind typed read or unknown name logs a `fault`. `set_option` does not yet mark an owner changed: story 010 adds the marking with the emit. `reset_all` leaves `_binding_rows` untouched (empty until story 009).

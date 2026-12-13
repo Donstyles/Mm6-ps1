@@ -1,7 +1,7 @@
 # Story 007: Game flow answers a request in its frame and applies it at the start of the next
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Logic
 > **Estimate**: L
@@ -39,7 +39,7 @@ The clocks are the existing `ClockView` and `ClockWriter` (Boot story 009), hand
 
 *From GDD AC-09 (rule 8), driven through a `FrameLoop` as ADR-0004 Decision 10 says:*
 
-- [ ] **GIVEN** Game flow built from `flow_factory` rows with Exploring entered by `start` and on top, a Stopped test overlay that may be entered from Exploring, and a test Conversation overlay, **WHEN** the overlay is asked for in frame N, **THEN** the answer in frame N is yes, Exploring is still on top for the rest of frame N, the overlay is on top in frame N+1 and the world step is 0 in frame N+1; **AND GIVEN** Conversation on top, **WHEN** an overlay that may be entered only from Exploring is asked for, **THEN** it is refused with the reason "not from this mode" and nothing has changed in frame N+1.
+- [x] **GIVEN** Game flow built from `flow_factory` rows with Exploring entered by `start` and on top, a Stopped test overlay that may be entered from Exploring, and a test Conversation overlay, **WHEN** the overlay is asked for in frame N, **THEN** the answer in frame N is yes, Exploring is still on top for the rest of frame N, the overlay is on top in frame N+1 and the world step is 0 in frame N+1; **AND GIVEN** Conversation on top, **WHEN** an overlay that may be entered only from Exploring is asked for, **THEN** it is refused with the reason "not from this mode" and nothing has changed in frame N+1.
 
 ---
 
@@ -81,7 +81,7 @@ The clocks are the existing `ClockView` and `ClockWriter` (Boot story 009), hand
 **Story Type**: Logic
 **Required evidence**: `tests/unit/flow/flow_request_next_frame_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -89,3 +89,12 @@ The clocks are the existing `ClockView` and `ClockWriter` (Boot story 009), hand
 
 - Depends on: `production/epics/frame-loop-and-modes/story-003-loop-driven-by-hand-in-tests.md`, `production/epics/frame-loop-and-modes/story-006-game-flow-records-and-bases.md`
 - Unlocks: `production/epics/frame-loop-and-modes/story-008-game-flow-writes-the-world-step.md`, `production/epics/boot-and-composition-root/story-010-boot-stages-2-to-6-in-order.md` (its Game flow part)
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `src/flow/game_flow.gd`: `GameFlow extends ModeRequests` with `_init`, `start`, `request` (enter only), `apply_pending`, `clock_source`, `level_in_force`, `top`, empty `step_loading` and `count_stage`. `leave`, `swap`, `next_phase` and `request_loading` are abstract on the base so must exist; they log one fault and refuse until their stories (012, 022, 024, 025). Announcements are not emitted (story 011).
+- The stack is private inner classes (`_Entry`, `_Change`); the clock adapter is an inner `ClockSource` holding a Callable of `_advance`. Reasons are consts in the rule 11a wording with spaces (`&"not from this mode"`).
+- Request check order: unknown mode, already on stack, stack full, not from this mode, then a second request in a frame (refused as lower or same priority; displacement is story 023).
+- Tests free the `FrameLoop` in `after_each` (an unfreed Node is a leak the runner fails on). Test-first: the suite did not load before `GameFlow` existed.

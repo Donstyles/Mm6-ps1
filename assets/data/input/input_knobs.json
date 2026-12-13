@@ -1,0 +1,4 @@
+{
+	"schema": 1,
+	"knobs": {"dz_outer": 0.95, "curve_exp_move": 1.0, "curve_exp_look": 1.5, "trig_press": 0.25, "trig_release": 0.15, "stick_press": 0.5, "stick_release": 0.3, "switch_stick_min": 0.5, "switch_mouse_min": 80, "switch_window": 0.25, "nav_repeat_delay": 0.4, "nav_repeat_interval": 0.1, "capture_stick_min": 0.7, "capture_timeout": 5.0}
+}

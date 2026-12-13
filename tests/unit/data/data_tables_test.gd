@@ -8,7 +8,7 @@ const SOUND: String = "res://assets/data/sound/sound_options.json"
 const PAIRS: String = "res://assets/data/settings/settings_pairs.json"
 
 
-class SettingsSchema:
+class TableTestSchema:
 	extends Schema
 
 	func _init() -> void:
@@ -40,7 +40,7 @@ class SoundSchema:
 
 
 func _load(owner_rows: Array, hud_rows: Array, sound_rows: Array, pair_rows: Array = []) -> DataHarness:
-	var schemas: Array[Schema] = [SettingsSchema.new(), HudSchema.new(), SoundSchema.new()]
+	var schemas: Array[Schema] = [TableTestSchema.new(), HudSchema.new(), SoundSchema.new()]
 	return DataHarness.run({
 		OPTIONS: DataHarness.rows_text(owner_rows),
 		HUD: DataHarness.rows_text(hud_rows),

@@ -1,7 +1,7 @@
 # Story 010: The shipped mode table holds the combat room's six modes with rule 11's values
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (system 6 Game flow; data)
 > **Type**: Config/Data
 > **Estimate**: S
@@ -34,7 +34,7 @@ Boot story 011 needs Boot and Loading rows in the shipped data, and later milest
 
 *From GDD AC-12:*
 
-- [ ] **GIVEN** the shipped `assets/data/flow/` files loaded through `FlowSchema` with no fault, **WHEN** the mode rows are listed, **THEN** there are exactly six, Boot, Loading, Exploring, Pause, Defeat and Notice, each with exactly rule 11's kind, pause level, input context, may-be-entered-from list, pause-menu flag and priority; Defeat has the phases Watching then Menu with contexts Watching then Menu, plates true then false, and priority 90; Notice has priority 95; and the knobs file holds the Tuning Knobs table's current values.
+- [x] **GIVEN** the shipped `assets/data/flow/` files loaded through `FlowSchema` with no fault, **WHEN** the mode rows are listed, **THEN** there are exactly six, Boot, Loading, Exploring, Pause, Defeat and Notice, each with exactly rule 11's kind, pause level, input context, may-be-entered-from list, pause-menu flag and priority; Defeat has the phases Watching then Menu with contexts Watching then Menu, plates true then false, and priority 90; Notice has priority 95; and the knobs file holds the Tuning Knobs table's current values.
 
 ---
 
@@ -73,7 +73,7 @@ Boot story 011 needs Boot and Loading rows in the shipped data, and later milest
 **Story Type**: Config/Data
 **Required evidence**: smoke check pass (`production/qa/smoke-*.md`), with `tests/unit/flow/flow_shipped_modes_test.gd` passing under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -81,3 +81,12 @@ Boot story 011 needs Boot and Loading rows in the shipped data, and later milest
 
 - Depends on: `production/epics/frame-loop-and-modes/story-009-flow-schema-reads-knobs-and-modes.md`
 - Unlocks: `production/epics/boot-and-composition-root/story-010-boot-stages-2-to-6-in-order.md`, `production/epics/frame-loop-and-modes/story-013-launch-leaves-boot-for-title-or-loading.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `assets/data/flow/flow_tuning.json` (the GDD's six values) and `flow_modes.json` (the six combat-room rows in rule 11's order: boot, loading, exploring, pause, defeat, notice). Defeat omits `context` (its phases carry the contexts); Pause and Defeat carry their `choices`. Boot's and Loading's lists name Title and Crossing, which load clean (entries are not cross-checked until story 033).
+- `flow_shipped_modes_test.gd` loads the real files with every module's schema (core, settings, input, flow) so no file is unclaimed; it checks the six ids, rule 11's values against `FlowFactory`, Defeat's phases and the knobs.
+- Smoke record: `production/qa/smoke-2026-12-13-flow-data.md`.
+- Test-first: failed before the files existed (no records).

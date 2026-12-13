@@ -1,7 +1,7 @@
 # Story 002: OptionsReader drops, clamps or unsets each stored option value by its row
 
 > **Epic**: Settings and the options file
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (system 28, `src/settings/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -35,7 +35,7 @@ The player's `user://settings.json` is read leniently, value by value (ruling 28
 
 *From ADR-0015 Validation 1:*
 
-- [ ] **GIVEN** `OptionDef`s from the factory, **WHEN** `OptionsReader.read_options` reads a parsed object and `check_value` checks single values, **THEN** an unknown name is dropped with one `WARNING`; a number and a whole number out of range are clamped with one `CLAMPED` each; a fraction in a `whole`, `1e400`, a string for a flag, and an unlisted or wrongly cased word each leave only that option unset with one `REFUSED`; an `idents` list with one bad item keeps the others; a repeated `idents` item is kept once at its first place before `max_items` counts and items past `max_items` are cut; `check_value` accepts `7` and `7.0` for a whole and refuses `NAN`, `INF` and `true` for a number.
+- [x] **GIVEN** `OptionDef`s from the factory, **WHEN** `OptionsReader.read_options` reads a parsed object and `check_value` checks single values, **THEN** an unknown name is dropped with one `WARNING`; a number and a whole number out of range are clamped with one `CLAMPED` each; a fraction in a `whole`, `1e400`, a string for a flag, and an unlisted or wrongly cased word each leave only that option unset with one `REFUSED`; an `idents` list with one bad item keeps the others; a repeated `idents` item is kept once at its first place before `max_items` counts and items past `max_items` are cut; `check_value` accepts `7` and `7.0` for a whole and refuses `NAN`, `INF` and `true` for a number.
 
 ---
 
@@ -70,7 +70,7 @@ The player's `user://settings.json` is read leniently, value by value (ruling 28
 **Story Type**: Logic
 **Required evidence**: `tests/unit/settings/settings_options_reader_values_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -78,3 +78,10 @@ The player's `user://settings.json` is read leniently, value by value (ruling 28
 
 - Depends on: `production/epics/settings-and-options/story-001-option-rows-are-checked.md`
 - Unlocks: `production/epics/settings-and-options/story-003-options-file-shape-and-version.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- Followed ADR-0015 Key Interfaces over the story text: `OptionsReader.new(defs)` then instance `read_options(parsed, out_set, report) -> bool` and `check_value(option_name, value, report) -> Variant` (the story sketched statics; `read_options` is the ADR's `read_file` named as in the story).
+- A repeated idents item is a WARNING entry, a bad item REFUSED, items cut past `max_items` one CLAMPED. An unknown name in `check_value` is REFUSED.

@@ -1,0 +1,16 @@
+{
+	"schema": 1,
+	"rows": [
+		{"id": "input.dz_inner_left", "kind": "number", "lo": 0.05, "hi": 0.4, "default_number": 0.15},
+		{"id": "input.dz_inner_right", "kind": "number", "lo": 0.05, "hi": 0.4, "default_number": 0.15},
+		{"id": "input.look_sens_stick", "kind": "number", "lo": 0.2, "hi": 3.0, "default_number": 1.0},
+		{"id": "input.look_sens_mouse", "kind": "number", "lo": 0.1, "hi": 5.0, "default_number": 1.0},
+		{"id": "input.vibration_strength", "kind": "number", "lo": 0.0, "hi": 1.0, "default_number": 1.0},
+		{"id": "input.invert_x_mouse", "kind": "flag", "default_flag": false},
+		{"id": "input.invert_y_mouse", "kind": "flag", "default_flag": false},
+		{"id": "input.invert_x_stick", "kind": "flag", "default_flag": false},
+		{"id": "input.invert_y_stick", "kind": "flag", "default_flag": false},
+		{"id": "input.vibration_enabled", "kind": "flag", "default_flag": true},
+		{"id": "input.toggles", "kind": "idents", "max_items": 8, "default_idents": []}
+	]
+}

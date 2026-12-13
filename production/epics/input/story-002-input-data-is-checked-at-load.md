@@ -1,7 +1,7 @@
 # Story 002: Input's three data files are checked at load, and bad defaults refuse the actions file
 
 > **Epic**: Input and bindings
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (`src/input/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -35,7 +35,7 @@ Actions, default bindings, knobs and the player options' starting values are ADR
 
 *From ADR-0009 Decision 10 and Input AC-31 (second half):*
 
-- [ ] **GIVEN** `InputSchema` and test data on a `MemoryDataSource`, **WHEN** `load_all` runs, **THEN** good rows become sealed `ActionDef`s and the knobs a sealed `InputTuning`; stored `trig_press` 0.25 and `trig_release` 0.30 give `trig_release` 0.20 with one `CLAMPED`; a slot holding an input that does not fit the action's shape refuses the row; and the actions file is refused (a `STOP`) when two actions sharing a context have the same default input, an essential action has no default on a device, a reserved input sits in a slot, or an action named in code is missing.
+- [x] **GIVEN** `InputSchema` and test data on a `MemoryDataSource`, **WHEN** `load_all` runs, **THEN** good rows become sealed `ActionDef`s and the knobs a sealed `InputTuning`; stored `trig_press` 0.25 and `trig_release` 0.30 give `trig_release` 0.20 with one `CLAMPED`; a slot holding an input that does not fit the action's shape refuses the row; and the actions file is refused (a `STOP`) when two actions sharing a context have the same default input, an essential action has no default on a device, a reserved input sits in a slot, or an action named in code is missing.
 
 ---
 
@@ -74,7 +74,7 @@ Actions, default bindings, knobs and the player options' starting values are ADR
 **Story Type**: Logic
 **Required evidence**: `tests/unit/input/input_data_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -82,3 +82,11 @@ Actions, default bindings, knobs and the player options' starting values are ADR
 
 - Depends on: `production/epics/input/story-001-input-codes-and-device-from-class.md`; `production/epics/data-and-text/story-011-every-schema-builds-clean.md`; `production/epics/settings-and-options/story-001-option-rows-are-checked.md`
 - Unlocks: `production/epics/input/story-003-shipped-input-data-matches-the-tables.md`, `production/epics/input/story-005-read-input-delivers-every-event-in-order.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- Built `InputSchema` (`CODE_ACTIONS` const, slot-shape row check `slot_fault`, `check_across` STOP on a missing code action, a default shared in a common context, an essential action with no default (reserved counts), a reserved input in a slot), `ActionDef`, `InputTuning`, and the three data files. Lists of input texts are `list_of` of a `one_of` over `InputCode.all_texts()` (no string field kind exists). `trig_release`/`stick_release` are held by a knobs row check (`hold` plus rewriting the value), since a knob limit cannot subtract 0.05.
+- Slot shapes: button/held one button (keys, mouse button, wheel, pad button or pull); pair one stick (or mouse motion) or four buttons; directions one stick or four buttons; one_axis one stick or two buttons. A device mismatch refuses the row. `input_options.json` is declared as `extra_rows_file` into `settings_options` and carries the Player options of the GDD (ids of ADR-0015 Decision 10).
+- `name_key` texts (`input.<id>.name`) are named in data but no text file holds them yet (the writer's; nothing checks them before Boot story 010). `InputOptions`/`saved_bindings_spec` are story 006.

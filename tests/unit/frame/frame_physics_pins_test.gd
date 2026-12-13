@@ -2,12 +2,12 @@
 ## equals Game flow's `max_play_step` (ADR-0004 Decision 6, Guideline 3).
 ##
 ## Reads `project.godot` as a file: the file is the thing under test. `EXPECTED_MAX_FRAME_TIME`
-## is `GameFlow.MAX_FRAME_TIME` (game-flow story 007 declares it; switch to the const then).
+## is `GameFlow.MAX_FRAME_TIME` (game-flow story 007 declares it).
 ## The editor may rewrite `project.godot` and drop `;` comments: if it does, the citation of
 ## ADR-0004 moves to `tests/README.md`, and `_cited` below must then read that file.
 extends "res://tests/support/test_case.gd"
 
-const EXPECTED_MAX_FRAME_TIME: float = 1.0
+const EXPECTED_MAX_FRAME_TIME: float = GameFlow.MAX_FRAME_TIME
 const TICKS: String = "physics/common/physics_ticks_per_second"
 const STEPS: String = "physics/common/max_physics_steps_per_frame"
 const JITTER: String = "physics/common/physics_jitter_fix"

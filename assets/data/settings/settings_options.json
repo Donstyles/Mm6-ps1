@@ -1,0 +1,7 @@
+{
+	"schema": 1,
+	"rows": [
+		{"id": "settings.window_mode", "kind": "word", "words": ["windowed", "fullscreen"], "default_word": "windowed"},
+		{"id": "settings.vsync", "kind": "flag", "default_flag": true}
+	]
+}

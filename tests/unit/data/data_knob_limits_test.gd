@@ -7,7 +7,7 @@ const BEHAVIOUR: String = "res://assets/data/behaviour/behaviour_knobs.json"
 const RENDER: String = "res://assets/data/render/render_knobs.json"
 
 
-class FlowSchema:
+class FlowTestSchema:
 	extends Schema
 
 	func _init() -> void:
@@ -41,7 +41,7 @@ class RenderSchema:
 
 func _flow_and_behaviour(step: float, interval: float) -> DataHarness:
 	# The behaviour schema is listed first.
-	var schemas: Array[Schema] = [BehaviourSchema.new(), FlowSchema.new()]
+	var schemas: Array[Schema] = [BehaviourSchema.new(), FlowTestSchema.new()]
 	return DataHarness.run({
 		FLOW: DataHarness.knobs_text({"max_world_step": step}),
 		BEHAVIOUR: DataHarness.knobs_text({"think_interval": interval}),

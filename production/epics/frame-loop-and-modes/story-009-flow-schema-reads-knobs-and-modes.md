@@ -1,7 +1,7 @@
 # Story 009: Game flow's schema reads its knobs and mode table from data
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -36,7 +36,7 @@ Every Game flow knob and the mode table live in data (Tuning Knobs: "All of thes
 
 *From GDD AC-31:*
 
-- [ ] **GIVEN** `FlowSchema` and a `MemoryDataSource` holding Game flow's knobs file with `max_world_step` 0.05 and its mode table, **WHEN** `DataCatalog.load_all` runs and Game flow is built from the resulting `FlowTuning` and `Array[ModeRow]` with no change to code, **THEN** a 0.75 s frame at Running gives a world step of 0.05, every knob in the GDD's Tuning Knobs table but `pause_on_focus_loss` (a player option, story 035) is read with its safe range, and a value outside its range is handled as the schema declares and named in the report.
+- [x] **GIVEN** `FlowSchema` and a `MemoryDataSource` holding Game flow's knobs file with `max_world_step` 0.05 and its mode table, **WHEN** `DataCatalog.load_all` runs and Game flow is built from the resulting `FlowTuning` and `Array[ModeRow]` with no change to code, **THEN** a 0.75 s frame at Running gives a world step of 0.05, every knob in the GDD's Tuning Knobs table but `pause_on_focus_loss` (a player option, story 035) is read with its safe range, and a value outside its range is handled as the schema declares and named in the report.
 
 ---
 
@@ -78,7 +78,7 @@ Every Game flow knob and the mode table live in data (Tuning Knobs: "All of thes
 **Story Type**: Logic
 **Required evidence**: `tests/unit/flow/flow_schema_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -86,3 +86,12 @@ Every Game flow knob and the mode table live in data (Tuning Knobs: "All of thes
 
 - Depends on: `production/epics/frame-loop-and-modes/story-008-game-flow-writes-the-world-step.md`; across epics, the `Schema`, `DataCatalog` and `MemoryDataSource` stories of `production/epics/data-and-text/EPIC.md` (no stories yet)
 - Unlocks: `production/epics/frame-loop-and-modes/story-010-milestone-one-mode-rows.md`, `production/epics/boot-and-composition-root/story-010-boot-stages-2-to-6-in-order.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `src/flow/flow_schema.gd`: `flow_tuning` (knobs, required) and `flow_modes` (table keyed by `mode_id`, required). Choice where the ADR left a case to the schema: every knob uses CLAMP (a right-kind value outside the GDD's safe range is held to the nearest limit and reported, one `CLAMPED` entry naming the key); a wrong kind (a fraction in `max_stack_depth`) refuses the file, as Decision 5 case b says. Flag for review if the technical director prefers REFUSE_FILE.
+- Table: `context` is optional (empty when absent) and a row check refuses a mode with no phases and no context, phase contexts not one per phase, or plates that are neither none nor one per phase. `entered_from` entries are not checked against other rows (story 033). The 11a reasons stay consts in `GameFlow`, not a third data file: the story's Files list names two files only.
+- `FlowFactory` gained `tuning_json`, `row_json`, `modes_json` and `files`.
+- Test-first: the suite did not load before `FlowSchema` existed; two tests then failed on a factory row (Defeat's empty context) and were fixed in the factory.

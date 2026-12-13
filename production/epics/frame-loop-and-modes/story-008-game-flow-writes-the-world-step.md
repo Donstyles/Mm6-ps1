@@ -1,7 +1,7 @@
 # Story 008: Game flow writes the world step by formula 2 and cuts a frame at 1.0 s
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -35,7 +35,7 @@ After a hitch the world must not jump: `max_world_step` holds the world step, an
 
 *From GDD AC-07 and ADR-0004 Validation 3:*
 
-- [ ] **GIVEN** Game flow with `max_world_step` 0.10 and Exploring on top (Running, full speed, `resume_delay` 0), **WHEN** frames of 0.0167, 0.75, 0, 2.0, -1, NaN and INF run, **THEN** the world steps are 0.0167, 0.10, 0, 0.10, 0, 0 and 0 and the 2.0 frame gives stage 0.10 and interface 1.0, with exactly one fault for each of -1, NaN and INF; **AND** with world speed 0.2 a 0.0167 frame gives 0.0033; with a Stopped overlay on top the world step is 0; and ten frames of 0.2 move the world clock 1.0 and the interface clock 2.0 (to within 0.0001 s).
+- [x] **GIVEN** Game flow with `max_world_step` 0.10 and Exploring on top (Running, full speed, `resume_delay` 0), **WHEN** frames of 0.0167, 0.75, 0, 2.0, -1, NaN and INF run, **THEN** the world steps are 0.0167, 0.10, 0, 0.10, 0, 0 and 0 and the 2.0 frame gives stage 0.10 and interface 1.0, with exactly one fault for each of -1, NaN and INF; **AND** with world speed 0.2 a 0.0167 frame gives 0.0033; with a Stopped overlay on top the world step is 0; and ten frames of 0.2 move the world clock 1.0 and the interface clock 2.0 (to within 0.0001 s).
 
 ---
 
@@ -74,7 +74,7 @@ After a hitch the world must not jump: `max_world_step` holds the world step, an
 **Story Type**: Logic
 **Required evidence**: `tests/unit/flow/flow_world_step_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -82,3 +82,11 @@ After a hitch the world must not jump: `max_world_step` holds the world step, an
 
 - Depends on: `production/epics/frame-loop-and-modes/story-007-game-flow-applies-requests-next-frame.md`, `production/epics/frame-loop-and-modes/story-004-physics-pins-match-the-frame-cap.md`
 - Unlocks: `production/epics/frame-loop-and-modes/story-009-flow-schema-reads-knobs-and-modes.md`, `production/epics/frame-loop-and-modes/story-016-stopped-and-staged-hold-their-clocks.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `advance` is complete for formula 2 steps 1, 2, 3, 6 and 8 (NaN, infinite or negative frame time is one fault, read as 0; cap at `MAX_FRAME_TIME`; `max_world_step` from `FlowTuning`). `slow(speed, duration)` is the minimal form the story names (speed held to 0..1, duration cut to `slow_max_duration`, lowest live speed); story 017 adds its other rules. The resume delay and play time stay with 018 and 019. `TIME_EPSILON` is a const.
+- `tests/unit/frame/frame_physics_pins_test.gd` now reads `GameFlow.MAX_FRAME_TIME` as its expected cap.
+- Test-first: ran against story 007's minimal `advance` and failed on the cap, faults and slow before the code was added (the 0.0033 check needed a 0.0001 tolerance, 0.0167 x 0.2 being 0.00334).
