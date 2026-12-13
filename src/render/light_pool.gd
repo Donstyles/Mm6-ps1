@@ -59,6 +59,8 @@ var _uses: PackedInt64Array
 var _looks_held: int = 0
 var _lit: int = 0
 var _lent: bool = false
+## Each light's last room (story 030), -1 until it has stood in one.
+var _rooms: PackedInt32Array
 var _lend_reach_faulted: bool = false
 var _lend_noted: bool = false
 
@@ -90,6 +92,8 @@ func _init(knobs: RenderKnobs, fx_lights_max: int, logger: Log) -> void:
 	_reach_faulted.resize(LIGHTS_MADE)
 	_uses.resize(LIGHTS_MADE)
 	_uses.fill(1)
+	_rooms.resize(LIGHTS_MADE)
+	_rooms.fill(-1)
 	_held[_PARTY] = 1
 	_lights = Node3D.new()
 	_lights.name = LIGHTS_NAME
@@ -143,6 +147,7 @@ func ask() -> int:
 				_held[index] = 1
 				_strengths[index] = 0.0
 				_reach_faulted[index] = 0
+				_rooms[index] = -1
 				_looks_held += 1
 				return (_uses[index] << _INDEX_BITS) | index
 	_log_refusal()
@@ -183,6 +188,7 @@ func give_back(handle: int) -> void:
 	_strengths[index] = 0.0
 	_reach_faulted[index] = 0
 	_uses[index] += 1
+	_rooms[index] = -1
 	_looks_held -= 1
 	if not _lent and _lights != null and _nodes[index].visible:
 		_nodes[index].visible = false
@@ -213,6 +219,32 @@ func present() -> void:
 		light.omni_range = _reaches[i]
 		light.light_color = _colours[i]
 	_lit = lit
+
+
+## The render bridge's F6 present only, after `present()` (story 030, ADR-0002 Decision 12): sets
+## each lit light's `light_cull_mask` to its room's layer plus every room joined by an opening within
+## its reach (`LightMasks.mask_of`), the room found through `view.room_at` at the light's place. A
+## light at a point in no room keeps its last room; one that has stood in none keeps the engine's
+## default mask. Writes nothing while lent (the warm-up's lights hold every layer).
+##
+## Example:
+## [codeblock]
+## _light_pool.present()
+## _light_pool.apply_masks(manifest, place_view)
+## [/codeblock]
+func apply_masks(manifest: PlaceManifest, view: PlaceRenderView) -> void:
+	if _lent or _lights == null or manifest == null or view == null:
+		return
+	for i: int in LIGHTS_MADE:
+		var light: OmniLight3D = _nodes[i]
+		if not light.visible:
+			continue
+		var room: int = view.room_at(_positions[i])
+		if room >= 0:
+			_rooms[i] = room
+		if _rooms[i] < 0:
+			continue
+		light.light_cull_mask = LightMasks.mask_of(_rooms[i], _positions[i], _reaches[i], manifest, view)
 
 
 ## The warm-up only (story 025). Lights count lights (clamped to 0 to LIGHTS_MADE) at once:

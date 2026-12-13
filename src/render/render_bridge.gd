@@ -8,7 +8,10 @@
 ## `setup` with its `Lights` node under `WorldViewport` and written by `present` (story 012; the
 ## amendment of 2026-12-14). The camera, `ViewKick`, `PictureView`, the sun and the warm-up are
 ## later stories'; `hand_sun` and the sun's shadow look in `present` (story 016); the sun flecks'
-## pattern and the way to the handed sun (`dapple_pattern`, `sun_toward`; story 021). Not thread-safe: main thread only.
+## pattern and the way to the handed sun (`dapple_pattern`, `sun_toward`; story 021); `place_loaded`
+## recorded by `_on_place_loaded` and acted on in the next `present`: the place's one sun pointed,
+## the seven globals and the camera's clear colour from the manifest (story 029). Not thread-safe:
+## main thread only.
 ##
 ## Example (App at Boot stage 10 (b), then (f); a test hands a `RecordingShaderGlobalWriter`):
 ## [codeblock]
@@ -81,6 +84,11 @@ const SUN_SHADOW_REACH: float = 40.0
 ## later story's). Under Compatibility it changes nothing; it is set, never tuned.
 const SUN_SHADOW_BLUR: float = 1.0
 
+## What `haze_colour_at` answers before a place is loaded.
+const NO_HAZE_COLOUR: Color = Color(0.0, 0.0, 0.0, 1.0)
+## A manifest sun direction shorter than this is taken as unset (the bake writes a unit vector).
+const MIN_SUN_LENGTH: float = 0.5
+
 const _TAG: StringName = &"render"
 
 var _globals: ShaderGlobalWriter
@@ -99,6 +107,18 @@ var _warm_up_source: WarmUpSource
 # Story 021: the sun flecks' pattern, built in `setup` and let go in `teardown`.
 var _dapple_pattern: ImageTexture = null
 var _window: WindowSize
+# Story 029: the place_loaded recorded and not yet acted on, the way to the sun the manifest gave
+# (it replaces the handed sun's basis once a manifest is loaded), and the camera the bridge was
+# handed (story 007 will make it; until then a seam) with the Environment that clears it.
+var _recorded_place: StringName = &""
+var _place_pending: bool = false
+var _manifest_toward: Vector3 = Vector3.ZERO
+var _has_manifest_toward: bool = false
+var _camera: Camera3D = null
+var _clear_env: Environment = null
+# Story 030: the manifest of the place last loaded cleanly, whose rooms and openings the light masks
+# read; null before one.
+var _masks_manifest: PlaceManifest = null
 # Story 016: the sun handed to the bridge, waiting for the next `present` to take its shadow look.
 var _sun: DirectionalLight3D = null
 var _sun_pending: bool = false
@@ -229,6 +249,57 @@ func applied_shadow_look() -> ShadowLook:
 	return _applied_look
 
 
+## Hands the bridge the world's one camera (a seam: period-rendering story 007 makes `PartyView` with
+## the camera and will hand it here itself; a test hands one it made). On the frame after a
+## `place_loaded` `present` makes it current and sets its clear colour to the place's far haze
+## colour. Handing another camera (or null) replaces it.
+##
+## Example:
+## [codeblock]
+## bridge.hand_camera(camera)
+## [/codeblock]
+func hand_camera(camera: Camera3D) -> void:
+	_camera = camera
+	_clear_env = null
+
+
+## The place name `_on_place_loaded` last recorded, `&""` before any.
+func recorded_place() -> StringName:
+	return _recorded_place
+
+
+## Connected by App to `WorldStructure.place_loaded` at Boot stage 11 (ADR-0006 Decision 3; wiring
+## 19). Records the name and that a place was loaded, and changes nothing else: the sun, the haze
+## figures, `shadow_keep` and the camera are written in the next `present` (story 029).
+##
+## Example:
+## [codeblock]
+## App connects WorldStructure.place_loaded to bridge._on_place_loaded
+## [/codeblock]
+func _on_place_loaded(place_name: StringName) -> void:
+	_recorded_place = place_name
+	_place_pending = true
+
+
+## The haze colour of the floor under `point` (ADR-0002 Decision 7, Key Interfaces; story 031): the
+## colour of the room the held place's view finds at `point` (the place's own where it finds none),
+## faded toward each lighter room joined by an opening, by `HazeFade.colour_at`, the code the bake
+## runs, with `haze_blend` and `haze_blend_side` from the render knobs. A mover's owner sets its
+## `haze_colour` instance uniform from it when the value changes by more than one step in 255.
+## Black (alpha 1) before a place is loaded, when `haze_most` is 0 and the colour is not read.
+## Allocates nothing.
+##
+## Example:
+## [codeblock]
+## var colour: Color = bridge.haze_colour_at(feet)
+## [/codeblock]
+func haze_colour_at(point: Vector3) -> Color:
+	if _masks_manifest == null or _knobs == null or _place == null:
+		return NO_HAZE_COLOUR
+	return HazeFade.colour_at(point, _place.room_at(point), _masks_manifest.rooms, _masks_manifest.openings,
+			_knobs.haze_blend, _knobs.haze_blend_side, _masks_manifest.haze_colour)
+
+
 ## Removes every global `setup` added and lets go of what it made and was handed (ADR-0005
 ## D10), so a bridge set up next in the same process (Boot's "Try again") adds them again with no
 ## engine error, and tears the `LightPool` down, which takes `Lights` from `WorldViewport` and
@@ -257,22 +328,34 @@ func teardown() -> void:
 	_sun = null
 	_sun_pending = false
 	_applied_look = null
+	_recorded_place = &""
+	_place_pending = false
+	_has_manifest_toward = false
+	_camera = null
+	_clear_env = null
+	_masks_manifest = null
 	_set_up = false
 
 
 ## The F6 step (ADR-0004 Decision 2), added after Combat presentation and Sound. So far: first,
 ## when the window's size differs from the one `WorldViewport` was last sized for, sizes it again,
 ## so the frame that finds a resize draws at the new size (Decision 8; the kit finds a resize the
-## same way, ADR-0011 Decision 2); then, after the sun (a later story's), the light pool's
+## same way, ADR-0011 Decision 2); then, when a `place_loaded` was recorded, the place (story 029:
+## the sun pointed, the seven globals, the camera); then the sun's shadow look (story 016);
+## then, the light pool's
 ## `present` writes the lights from the values handed this frame (story 012); then the shader clocks, `world_time`, `stage_time` and
 ## `interface_time` from `clocks`, each wrapped at `SHADER_CLOCK_PERIOD`. Reads time only from the
 ## `clocks` it is handed, never a stored one (ADR-0004 Decision 5). Allocates nothing.
 func present(clocks: ClockView) -> void:
 	_fit_world_viewport()
+	if _place_pending:
+		_apply_place()
 	if _sun_pending:
 		_apply_shadow_look()
 	if _light_pool != null:
 		_light_pool.present()
+		if _masks_manifest != null:
+			_light_pool.apply_masks(_masks_manifest, _place)
 	_write_clocks(clocks)
 
 
@@ -331,8 +414,80 @@ func _apply_shadow_look() -> void:
 # Story 021: the way to the handed sun, for the flecks. A DirectionalLight3D shines along its -Z, so
 # the way to it is its +Z, in the world when the sun is in the tree.
 func _write_sun_toward() -> void:
+	if _has_manifest_toward:
+		_globals.set_vec3(SUN_TOWARD, _manifest_toward)
+		return
 	var basis: Basis = _sun.global_basis if _sun.is_inside_tree() else _sun.basis
 	_globals.set_vec3(SUN_TOWARD, basis.z.normalized())
+
+
+# Story 029: acts on the recorded place_loaded. A null manifest, a manifest with no haze figures or
+# no sun direction, or a place with no sun or two is one fault and every value stays as it was.
+func _apply_place() -> void:
+	_place_pending = false
+	if _place == null:
+		_logger.fault(_TAG, "present: place '%s' loaded but the bridge holds no PlaceRenderView" % _recorded_place)
+		return
+	var manifest: PlaceManifest = _place.manifest()
+	if manifest == null or manifest.haze == null:
+		_logger.fault(_TAG, "present: place '%s' loaded with no manifest or no haze figures; the last values stand"
+				% _recorded_place)
+		return
+	var suns: Array[DirectionalLight3D] = _place.suns()
+	if suns.size() != 1 or suns[0] == null or not is_instance_valid(suns[0]):
+		_logger.fault(_TAG, "present: place '%s' holds %d suns, not one; the last values stand"
+				% [_recorded_place, suns.size()])
+		return
+	if manifest.sun_direction.length() < MIN_SUN_LENGTH:
+		_logger.fault(_TAG, "present: place '%s' has no sun direction in its manifest; the last values stand"
+				% _recorded_place)
+		return
+	var toward: Vector3 = manifest.sun_direction.normalized()
+	_point_sun(suns[0], toward)
+	_manifest_toward = toward
+	_has_manifest_toward = true
+	hand_sun(suns[0])
+	_write_manifest_globals(manifest)
+	_masks_manifest = manifest
+	_show_camera(manifest.haze.far_colour)
+
+
+# A DirectionalLight3D shines along its -Z, so it looks away from the sun: along -toward.
+func _point_sun(sun: DirectionalLight3D, toward: Vector3) -> void:
+	var up: Vector3 = Vector3.FORWARD if absf(toward.dot(Vector3.UP)) > 0.99 else Vector3.UP
+	var basis: Basis = Basis.looking_at(-toward, up)
+	if sun.is_inside_tree():
+		sun.global_basis = basis
+	else:
+		sun.basis = basis
+
+
+# The haze figures and shadow_keep, one write each; `sun_toward` is written by the sun's present.
+func _write_manifest_globals(manifest: PlaceManifest) -> void:
+	var haze: HazeFigures = manifest.haze
+	_globals.set_float(HAZE_REACH, haze.reach)
+	_globals.set_float(HAZE_CURVE, haze.curve)
+	_globals.set_float(HAZE_MOST, haze.most)
+	_globals.set_vec2(HAZE_TONE_SPAN, haze.tone_span)
+	_globals.set_vec3(HAZE_NEAR_RGB, _rgb(haze.near_colour))
+	_globals.set_vec3(HAZE_FAR_RGB, _rgb(haze.far_colour))
+	_globals.set_vec3(SHADOW_KEEP, _rgb(manifest.shadow_keep))
+
+
+static func _rgb(colour: Color) -> Vector3:
+	return Vector3(colour.r, colour.g, colour.b)
+
+
+# The camera clears to the place's far haze colour and is current, so no black frame follows Loading.
+func _show_camera(far_colour: Color) -> void:
+	if _camera == null or not is_instance_valid(_camera):
+		return
+	if _clear_env == null:
+		_clear_env = Environment.new()
+		_clear_env.background_mode = Environment.BG_COLOR
+	_clear_env.background_color = Color(far_colour.r, far_colour.g, far_colour.b, 1.0)
+	_camera.environment = _clear_env
+	_camera.current = true
 
 
 # The engine's quality for a look's filter word (RenderSchema.SHADOW_FILTERS).

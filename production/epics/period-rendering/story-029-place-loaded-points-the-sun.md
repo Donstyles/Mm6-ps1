@@ -1,7 +1,7 @@
 # Story 029: On `place_loaded` the bridge records the name only, and that frame's `present` points the sun, sets its shadow, `shadow_keep`, the haze figures and the clear colour from the place's manifest
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: Ready (ADR-0001 accepted 2026-12-14)
+> **Status**: In Review (tests pass; the no-black-frame stills wait on story 007 and App wiring 19)
 > **Layer**: Foundation (`src/render/`)
 > **Type**: Integration
 > **Estimate**: M
@@ -74,7 +74,7 @@ The place owns the light (art bible). The sun's direction, the shadow tone and t
 **Story Type**: Integration
 **Required evidence**: `tests/integration/render/render_place_loaded_test.gd`, must exist and pass under `bash tests/run.sh`; the no-black-frame stills in `production/qa/evidence/period-rendering-story-029-place-loaded/` (player-observable).
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/integration/render/render_place_loaded_test.gd`, 12 tests passing. [ ] The no-black-frame stills are owed (see Completion Notes).
 
 ---
 
@@ -87,3 +87,19 @@ The place owns the light (art bible). The sun's direction, the shadow tone and t
 ## Lead carry-over (2026-12-14)
 
 - Story 021, ruling 1: once a manifest is loaded, `RenderBridge` writes the `sun_toward` global from the manifest's `sun_direction`. The handed sun's basis is used only for a place with no manifest.
+
+
+## Completion Notes (2026-12-14)
+
+- Built: `RenderBridge._on_place_loaded` records only; `present` runs `_apply_place` (sun pointed with `Basis.looking_at(-toward)`, `hand_sun` for the shadow look, `haze_*` and `shadow_keep` written once, `sun_toward` from the manifest, camera clear colour and `current`). Faults once and leaves values on a null manifest or haze, no sun or two, or a zero sun direction. `ShaderGlobalWriter.set_vec2` and the recording double's `vec2_calls` added for `haze_tone_span`. `PlaceRenderView` gained `manifest()` (abstract, ADR-0008) and `suns()`; `FakePlaceRenderView` holds `held_manifest` and `held_suns`.
+- Seen failing first: `Invalid assignment of property or key 'held_suns' ... FakePlaceRenderView` (exit 3). Deliberate break: `Basis.looking_at(toward, up)` for `-toward` failed `test_present_points_the_sun_the_manifests_way_with_the_shadow_look` (line 81) and `test_a_second_place_loaded_points_the_sun_again`.
+- Camera: story 007 (the camera) is not built, so `RenderBridge.hand_camera(camera)` is a seam; story 007 hands its camera there.
+- Lead ruling needed: `PlaceRenderView.suns()` is not in ADR-0008's interface. The real view (world-structure) must return the place's `Sun`(s); confirm the name.
+- Lead ruling needed: App wiring line (src/app is not mine): `world_structure.place_loaded.connect(render_bridge._on_place_loaded)` at Boot stage 11 (wiring 19).
+- Lead ruling needed: the no-black-frame stills (Title, load, place change and back) need story 007's camera and wiring 19; owed then.
+
+## Lead rulings (2026-12-14)
+
+1. The story stays In Review until the no-black-frame stills exist. They need story 007, which hands its camera to `RenderBridge.hand_camera`, and App wiring 19. The tests pass.
+2. `PlaceRenderView.suns()` is the name. World structure's real view returns the place's `Sun`s, and the bridge faults on zero or on two. This is carried to world-structure's `PlaceRenderView` story.
+3. The lead adds App wiring 19 (`world_structure.place_loaded` to `render_bridge._on_place_loaded` at Boot stage 11) when WorldStructure exists in `src/app/`. The catalogue already names it (`wire_render_bridge`).

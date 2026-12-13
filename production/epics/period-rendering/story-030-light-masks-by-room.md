@@ -1,7 +1,7 @@
 # Story 030: Each light's mask holds its room and every room joined to it by an opening within its reach, set as it moves, so a light never reaches a room it has no opening to
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: Ready (ADR-0001 accepted 2026-12-14)
+> **Status**: In Review (tests and picture pass; the art director judges the stills)
 > **Layer**: Foundation (`src/render/`)
 > **Type**: Integration
 > **Estimate**: M
@@ -73,7 +73,7 @@ With no shadow a light shines through a wall; its cull mask holds it in (ADR-000
 **Story Type**: Integration
 **Required evidence**: `tests/integration/render/render_light_masks_test.gd` passing under `bash tests/run.sh`; `tests/picture/render_light_through_doorway_picture.gd` passing under `bash tests/picture/run_picture.sh`; the leak and cut-off stills with `art-director`'s judgement in `production/qa/evidence/period-rendering-story-030-light-masks/`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/integration/render/render_light_masks_test.gd`, 12 tests passing; [x] `tests/picture/render_light_through_doorway_picture.gd` passing; stills in `production/qa/evidence/period-rendering-story-030-light-masks/`, not yet judged.
 
 ---
 
@@ -82,3 +82,18 @@ With no shadow a light shines through a wall; its cull mask holds it in (ADR-000
 - Depends on: ADR-0001 accepted; `production/epics/period-rendering/story-012-light-pool-holds-the-count.md`, `story-017-dynamic-lights-in-the-shared-light-function.md`
 - Other epics: `PlaceRenderView.room_at` (world-structure-and-loading).
 - Unlocks: lights in a place with rooms (Milestone 2 dungeon views; Combat presentation's lights).
+
+
+## Completion Notes (2026-12-14)
+
+- Built: `src/render/light_masks.gd` (`LightMasks.mask_of`, `distance_to_opening`, `layer_bit`); `LightPool.apply_masks(manifest, view)` (each lit light, room by `view.room_at`, last room kept in no box, forgotten on `ask` and `give_back`; nothing while lent); the bridge calls it after `LightPool.present()` once a manifest loaded cleanly. The sun is not touched (all layers). A light that has stood in no room keeps the engine's default mask.
+- Seen failing first: `expected 6, got 4294967295` (no mask set). Deliberate breaks: ignoring reach failed two tests; all-layers mask in the picture suite failed with "C's floor changed 1478 pixels" and "B's floor changed 530 pixels".
+- Picture figures (Compatibility): A +69.9 and B +16.3 in 255, C 0 pixels changed with the light 7 m off; B 0 pixels out of reach. The flight (range = reach = 3 m) is sampled every sixth frame (0.14 m); the largest change of B's mean was 1.46 in 255 per sample, so at most 0.24 per frame, under 0.7 (the check is 0.7 x 6 per sample). The `art-director` judgement of the leak and far-door stills is owed.
+- Lead ruling needed: `PlaceRenderView.door_shut(door: String) -> bool` is a base method answering false; where a door's open state lives is ADR-0008's or world-structure's to say.
+- Layer 1 plain surfaces under no room (epic decision 8) are not in any light's mask here.
+
+## Lead rulings (2026-12-14)
+
+1. A door's open state belongs to the parts' owner (system 14; the place pipeline's stories 050 to 054 build its stand-in). The real `PlaceRenderView.door_shut` answers from the parts' poses. This is carried to world-structure and place-pipeline story 054.
+2. Every baked surface belongs to a room, the open air included (place-pipeline story 009). So layer 1, the plain surfaces under no room, holds only unbaked stand-ins. That no light masks them is accepted.
+3. The art director judges the leak and far-door stills before this story is Complete.

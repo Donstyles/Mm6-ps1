@@ -1,0 +1,3 @@
+Story 030 stills. Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-13T20:40:28.
+light_in_a_doorway_in_reach.png: top view; A left, B right of the doorway at x = -2, C below, joined to neither; light in A at (-4, 1, 0): A and B lit, C dark though 7 m off.
+light_in_a_doorway_out_of_reach.png: light at (-6, 1, 0) with reach 1.5: B dark. Not yet judged by art-director.

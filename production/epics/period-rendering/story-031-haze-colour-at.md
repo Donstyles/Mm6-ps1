@@ -1,7 +1,7 @@
 # Story 031: `haze_colour_at()` gives the haze colour of the floor under a point by the bake's own fade formula, within 2 in 255 of the baked value beside a door
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: Ready (ADR-0001 accepted 2026-12-14)
+> **Status**: Complete
 > **Layer**: Foundation (`src/render/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -71,7 +71,7 @@ The haze colour belongs to the surface's room, not to the eye's place (ADR-0002 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/render/render_haze_colour_at_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/render/render_haze_colour_at_test.gd`, 11 tests passing.
 
 ---
 
@@ -79,3 +79,14 @@ The haze colour belongs to the surface's room, not to the eye's place (ADR-0002 
 
 - Depends on: ADR-0001 accepted; `production/epics/period-rendering/story-003-render-knobs-checked-at-load.md`
 - Unlocks: haze colours on figures (ADR-0014) and cards (Combat presentation).
+
+
+## Completion Notes (2026-12-14)
+
+- Built: `RenderBridge.haze_colour_at(point)`: `HazeFade.colour_at` with `room_at(point)`, the manifest's rooms, openings and place colour, and `haze_blend` and `haze_blend_side` from the knobs. Black (alpha 1) before a place is loaded. `HazeFade` is the place pipeline's (`src/world/haze_fade.gd`, kept there by lead ruling, built by another builder in this run); one copy only.
+- The bake's cut triangles do not exist yet, so "the bake's value" in the test is `HazeFade` at the corners of triangles on the 0.25 m `haze_fade_edge` grid, filled straight: door floor at x = 0.5, 1.5 and 3 m and the wall corner within 2 in 255, the overlap point (sum of w 1.31) within 4 in 255. Worked figures from the record's formula, independent of `HazeFade`, check 0.75, 0.25 and the normalised sum. Re-run against the real bake when place-pipeline story 010 lands.
+- Seen failing first: `Identifier "HazeFade" not declared`. Deliberate break: dropping the `max(1, sum w)` divisor in `HazeFade` failed the overlap test (0.198 off); restored.
+
+## Lead rulings (2026-12-14)
+
+1. Place-pipeline story 010 has landed: `HazeFade` is `src/world/haze_fade.gd`, and the bake writes `BakeMesh.corner_haze`. Place-pipeline story 011 adds a test that compares `haze_colour_at` with the real bake's corner haze, within 2 in 255, beside a door.

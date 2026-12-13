@@ -1,8 +1,9 @@
 ## The held place for the render bridge (ADR-0008 Key Interfaces, `PlaceRenderView`; asked by
 ## ADR-0002). Faked by `FakePlaceRenderView`. Made here by period-rendering story 005 under that
 ## epic's lead ruling 14; world-structure-and-loading's stories own it and give it its ledger.
-## Its `manifest() -> PlaceManifest` is not declared yet: `PlaceManifest` is ADR-0001's, still
-## Proposed, and the bridge's first reader of it is story 029 (Blocked on ADR-0001).
+## `manifest()` (ADR-0008 Key Interfaces) was added by period-rendering story 029, its first reader.
+## `suns()` is a seam story 029 added for the one `Sun` a `Place` holds (ADR-0002 Key Interfaces):
+## ADR-0008 does not list it, so the real view's owner confirms it (lead ruling needed, see EPIC).
 ##
 ## Example:
 ## [codeblock]
@@ -15,3 +16,23 @@ extends RefCounted
 ## The room number at `point` over the held place's `PlaceCell.rooms` (ADR-0002 Decision 12's
 ## rule); -1 in no room box, outside every cell, or with no place held. Allocates nothing.
 @abstract func room_at(point: Vector3) -> int
+
+
+## The held place's `PlaceManifest` from its load's `DONE` (before `place_loaded` is announced)
+## until it is freed; null when no place is held or its load is not `DONE` (ADR-0008).
+@abstract func manifest() -> PlaceManifest
+
+
+## Every `DirectionalLight3D` the held place holds, in the tree or not: a place must hold exactly
+## one (ADR-0002 Decision 4). Empty when no place is held. The base answers none; the view that
+## holds a place overrides it. Allocates: ask it in the frame a place is loaded, never each frame.
+func suns() -> Array[DirectionalLight3D]:
+	return [] as Array[DirectionalLight3D]
+
+
+## True when the door whose placement id is `door` (`OpeningInfo.door`) is shut, so the opening it
+## closes joins no light to the room beyond (ADR-0002 Decision 12). The base answers false: ADR-0008
+## does not list it, the real view's owner confirms where the door's state is read (lead ruling
+## needed, period-rendering story 030). `""` (no door) is never shut.
+func door_shut(_door: String) -> bool:
+	return false

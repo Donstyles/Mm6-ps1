@@ -6,6 +6,12 @@ extends PlaceRenderView
 ## Room boxes, checked in order; `rooms[i]` is the room number of `boxes[i]`.
 var boxes: Array[AABB] = []
 var rooms: Array[int] = []
+## The manifest `manifest()` answers; null holds no place.
+var held_manifest: PlaceManifest = null
+## The suns `suns()` answers; a test sets none, one or two.
+var held_suns: Array[DirectionalLight3D] = []
+## Door ids that are shut: `door_shut(id)` answers true for a key set to true.
+var shut_doors: Dictionary = {}
 
 
 ## Adds a room box.
@@ -20,3 +26,18 @@ func room_at(point: Vector3) -> int:
 		if boxes[i].has_point(point):
 			return rooms[i]
 	return -1
+
+
+## The held manifest, or null.
+func manifest() -> PlaceManifest:
+	return held_manifest
+
+
+## The held suns.
+func suns() -> Array[DirectionalLight3D]:
+	return held_suns
+
+
+## True when `door` is a shut door.
+func door_shut(door: String) -> bool:
+	return shut_doors.get(door, false)

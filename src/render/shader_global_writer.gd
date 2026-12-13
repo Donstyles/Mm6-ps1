@@ -37,6 +37,12 @@ func set_vec3(global_name: StringName, value: Vector3) -> void:
 	RenderingServer.global_shader_parameter_set(global_name, value)
 
 
+## Sets the vec2 global `global_name` to `value` (`haze_tone_span`, period-rendering story 029). The
+## global must already have been added, as for `set_float`.
+func set_vec2(global_name: StringName, value: Vector2) -> void:
+	RenderingServer.global_shader_parameter_set(global_name, value)
+
+
 ## Adds the global `global_name` of `type` with `value` (story 005). Adding a name that is already
 ## added is an engine error under both the headless and the Compatibility renderer (probed on
 ## 4.7.2), so only `RenderBridge.setup` calls it, once a name, and `teardown` removes them.

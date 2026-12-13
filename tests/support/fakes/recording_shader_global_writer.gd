@@ -9,6 +9,8 @@ var calls: Array = []
 var int_calls: Array = []
 ## Every vec3 write in order, `[name: StringName, value: Vector3]`.
 var vec3_calls: Array = []
+## Every vec2 write in order, `[name: StringName, value: Vector2]`.
+var vec2_calls: Array = []
 ## Every global added and not removed since: name to `[type: int, value: Variant]`.
 var added: Dictionary = {}
 ## Every name added, in order (kept after a remove).
@@ -79,3 +81,8 @@ func value_added(global_name: StringName) -> Variant:
 ## The type `global_name` was added with, or -1 when it is not added.
 func type_added(global_name: StringName) -> int:
 	return added[global_name][0] if added.has(global_name) else -1
+
+
+## Records the write in place of setting the engine's global.
+func set_vec2(global_name: StringName, value: Vector2) -> void:
+	vec2_calls.append([global_name, value])
