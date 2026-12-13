@@ -8,9 +8,11 @@ extends RefCounted
 
 
 ## Enters the part `part_id` (ADR-0001's `PlacePart.id`), whose server static body is `body`,
-## standing at `xform` (already set on the body by its maker). An id or body already entered is
-## refused with one fault.
-@abstract func add_part(part_id: StringName, body: RID, xform: Transform3D) -> void
+## standing at `xform` (already set on the body by its maker), with `local_box` its bounding box in
+## its own frame (an empty box: none, so every creature is tested by `overlap` when it moves). An id
+## or body already entered is refused with one fault.
+@abstract func add_part(part_id: StringName, body: RID, xform: Transform3D,
+		local_box: AABB = AABB()) -> void
 
 
 ## Takes the part out: its RID is no part's afterwards, and its motion and any block report go

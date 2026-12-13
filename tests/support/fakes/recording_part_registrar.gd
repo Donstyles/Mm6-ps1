@@ -21,6 +21,8 @@ var calls: Array[String] = []
 var bodies: Dictionary[StringName, RID] = {}
 ## The transform each part was entered at: id to transform.
 var xforms: Dictionary[StringName, Transform3D] = {}
+## The box each part was entered with: id to box (empty when none was given).
+var boxes: Dictionary[StringName, AABB] = {}
 
 var _order: Array[String] = []
 
@@ -31,10 +33,12 @@ func _init(order: Array[String] = []) -> void:
 
 
 ## Records the call and holds the part.
-func add_part(part_id: StringName, body: RID, xform: Transform3D) -> void:
+func add_part(part_id: StringName, body: RID, xform: Transform3D,
+		local_box: AABB = AABB()) -> void:
 	_record("add_part %s" % part_id)
 	bodies[part_id] = body
 	xforms[part_id] = xform
+	boxes[part_id] = local_box
 
 
 ## Records the call and lets the part go.
@@ -42,6 +46,7 @@ func remove_part(part_id: StringName) -> void:
 	_record("remove_part %s" % part_id)
 	bodies.erase(part_id)
 	xforms.erase(part_id)
+	boxes.erase(part_id)
 
 
 func _record(line: String) -> void:

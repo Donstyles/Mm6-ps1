@@ -374,6 +374,19 @@ func part_motion(part_id: StringName, out: PartMotion) -> bool:
 	return true
 
 
+## The bounding box of the part `part_id` in its own frame (`PartRegistrar.add_part`'s `local_box`); an empty `AABB()` when
+## it has none or is not entered. A value, so nothing is allocated.
+##
+## [codeblock]
+## var box: AABB = registry.part_box(&"door")
+## if box.has_volume():
+##     var near: AABB = motion.now * box
+## [/codeblock]
+func part_box(part_id: StringName) -> AABB:
+	var part: _Part = _parts.get(part_id)
+	return part.box if part != null else AABB()
+
+
 ## Writes into `out`, in `part_id` order, every part moved in this frame (ADR-0010 Decision 6:
 ## pushes are taken in that order; none moved, no push work). `out` is cleared first.
 func moved_parts(out: Array[StringName]) -> void:
@@ -454,6 +467,8 @@ class _Part:
 	var now: Transform3D = Transform3D.IDENTITY
 	var moved_frame: int = -1
 	var blocked: bool = false
+	## Its bounding box in its own frame (`PartRegistrar.add_part`'s `local_box`); empty when it has none.
+	var box: AABB = AABB()
 
 
 # `registrar()`'s implementation: forwards to the registry's private calls through `Callable`s,
@@ -466,8 +481,9 @@ class _Registrar extends PartRegistrar:
 		_add = add
 		_remove = remove
 
-	func add_part(part_id: StringName, body: RID, xform: Transform3D) -> void:
-		_add.call(part_id, body, xform)
+	func add_part(part_id: StringName, body: RID, xform: Transform3D,
+			local_box: AABB = AABB()) -> void:
+		_add.call(part_id, body, xform, local_box)
 
 	func remove_part(part_id: StringName) -> void:
 		_remove.call(part_id)
@@ -523,7 +539,7 @@ func _last_ground_of(id: BearerId, out: GroundHit) -> bool:
 
 
 # `PartRegistrar.add_part`: refuses an id or body already entered; keeps `_part_order` sorted.
-func _add_part(part_id: StringName, body: RID, xform: Transform3D) -> void:
+func _add_part(part_id: StringName, body: RID, xform: Transform3D, local_box: AABB) -> void:
 	if _parts.has(part_id):
 		_logger.fault(&"mover_registry", "add_part refused: part %s is already entered" % part_id)
 		return
@@ -536,6 +552,7 @@ func _add_part(part_id: StringName, body: RID, xform: Transform3D) -> void:
 	part.body = body
 	part.start = xform
 	part.now = xform
+	part.box = local_box.abs()
 	_parts[part_id] = part
 	_part_of_body[body] = part_id
 	var at: int = _part_order.size()
