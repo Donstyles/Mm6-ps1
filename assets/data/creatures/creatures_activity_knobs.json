@@ -1,0 +1,10 @@
+{
+	"schema": 1,
+	"knobs": {
+		"activity_interval": 0.25,
+		"activity_margin": 8.0,
+		"route_reach_max": 150.0,
+		"demote_delay": 2.0,
+		"floor_gap": 2.5
+	}
+}

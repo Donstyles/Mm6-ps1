@@ -535,7 +535,7 @@ amendment 2026-12-14 (b)):
   checks a loaded manifest's far forms and `far_far` against them and S1 counts against them.
   A figure moves between the two files only by a revision here.
 
-The activity knobs live in `assets/data/creatures/creature_activity_knobs.json` (sealed
+The activity knobs live in `assets/data/creatures/creatures_activity_knobs.json` (sealed
 `ActivityKnobs`): `activity_interval` 0.25 (range 0.1 to 1.0, at least `max_world_step`),
 `activity_margin` 8.0, `route_reach_max` 150 (range 50 to 400), `demote_delay` 2.0, `floor_gap`
 2.5 (the game-designer's figure; Creature behaviour's data once its GDD is amended). The counts of
@@ -612,7 +612,7 @@ func cull_step(eye_point: Vector3) -> void
 ## For Figures, Combat presentation and LightPool: whether a piece is drawn this frame.
 func is_drawn(piece: int) -> bool
 
-# src/gameplay/creatures/creature_activity.gd: Creature behaviour's part (system 12).
+# src/gameplay/creatures/activity_rules.gd (`ActivityRules.Tier`): Creature behaviour's part (system 12).
 enum Tier { ACTIVE, STILL, DORMANT }
 ## First in w2_creatures. Recomputes on its interval, a piece change, a gate change or a wake.
 func step_activity(clocks: ClockView) -> void
