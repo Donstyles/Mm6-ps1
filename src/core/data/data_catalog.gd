@@ -806,7 +806,7 @@ func _row_limit(spec: RowSpec) -> int:
 
 func _collect_text_keys(spec: RowSpec, values: Dictionary) -> void:
 	for field: FieldSpec in spec.fields:
-		if field.kind == FieldSpec.Kind.TEXT_KEY and values.has(field.key):
+		if field.kind == FieldSpec.Kind.TEXT_KEY and values.has(field.key) and String(values[field.key]) != "":
 			_text_keys.append(values[field.key])
 	if spec.key_fields.size() > 0 and values.has(spec.key_fields[0]):
 		for pattern: String in spec.text_key_patterns:

@@ -36,6 +36,10 @@ mapfile -t not_app < <(gd_except app)
 mapfile -t not_settings_home < <(gd_except settings app)
 mapfile -t not_view_homes < <(gd_except render ui/hud app gameplay/movement)
 
+mapfile -t not_persistence < <(gd_except persistence)
+# Record files declare `var _sealed`; only they may write it (ADR-0007 Decision 7).
+mapfile -t not_record_files < <(gd_except | xargs -r grep -L -E '^\s*var\s+_sealed\b' 2>/dev/null)
+
 mapfile -t not_frame_or_app < <(gd_except core/frame app)
 mapfile -t not_frame_loop < <(gd_except | grep -v '/src/core/frame/frame_loop\.gd$')
 mapfile -t not_frame_timer < <(gd_except | grep -v '/src/core/frame/frame_timer\.gd$')
@@ -80,5 +84,13 @@ check "CONNECT_DEFERRED" 'CONNECT_DEFERRED' "${all[@]}"
 check "avoidance or doppler" '(avoidance_enabled\s*=\s*true|doppler_tracking)' "${not_frame_or_app[@]}"
 check "shader or resource time" '\bTIME\b' "${shader_files[@]}" "${resource_files[@]}"
 check "shader or resource time" 'input_name\s*=\s*"time"' "${resource_files[@]}"
+
+# Data and text rules (ADR-0007 Decisions 3, 7 and 9). Every shown word comes through Text and every
+# knob through DataCatalog; a `tr(` after a letter, digit, or underscore (`attr(`) is not one.
+check "JSON.parse_string" '\bJSON\.parse_string\(' "${all[@]}"
+check "JSON.to_native outside persistence" '\bJSON\.to_native\(' "${not_persistence[@]}"
+check "engine translation" '((^|[^A-Za-z0-9_])tr\(|\bTranslationServer\b)' "${all[@]}"
+check "json loaded as a resource" '\b(pre)?load\(\s*"[^"]*\.json"' "${all[@]}"
+check "_sealed outside a record file" '\b_sealed\b' "${not_record_files[@]}"
 
 exit "$bad"

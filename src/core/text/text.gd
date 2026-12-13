@@ -1,6 +1,6 @@
 ## Every word the player reads comes from here (ADR-0007 Decision 9, Interface foundation rules
 ## 31 to 34): our own JSON text tables, `res://assets/text/<lang>/<group>.json`, never the
-## engine's `TranslationServer`. A key missing in the player's language falls back to English,
+## engine's translation server. A key missing in the player's language falls back to English,
 ## then to `[key]`, and the first miss of a key is logged once. Text never stops Boot.
 class_name Text
 extends RefCounted
@@ -62,6 +62,44 @@ func line(key: StringName, args: Dictionary = {}) -> String:
 	if words == "":
 		words = (entry["forms"] as Dictionary).get("other", "")
 	return _fill(key, words, args)
+
+
+## Returns the words for `key` in the form the player's language uses for `count`, with `{count}`
+## written through `number(count, 0)` and the other `{name}` values from `args`. English has two
+## forms: `one` for 1, `other` for the rest. A language with no rule here, or an entry without the
+## wanted form, uses `other`; an entry of plain `words` is used as it is.
+func count_line(key: StringName, count: int, args: Dictionary = {}) -> String:
+	var entry: Dictionary = _find(key)
+	if entry.is_empty():
+		_miss(key, "no words in %s or %s" % [_language, FALLBACK_LANGUAGE])
+		return "[%s]" % key
+	var filled: Dictionary = args.duplicate()
+	filled["count"] = number(float(count), 0)
+	var words: String = entry["words"]
+	var forms: Dictionary = entry["forms"]
+	if words == "" and not forms.is_empty():
+		var wanted: String = _form_for(count)
+		words = forms.get(wanted, forms.get("other", ""))
+	return _fill(key, words, filled)
+
+
+## Returns `value` written with `decimals` places, the thousands mark between groups of three
+## digits and the decimal mark, both from the `sys` table (`sys.number.thousands_mark`,
+## `sys.number.decimal_mark`); a table without them gives "," and ".".
+func number(value: float, decimals: int) -> String:
+	var thousands: String = _mark(&"sys.number.thousands_mark", ",")
+	var decimal: String = _mark(&"sys.number.decimal_mark", ".")
+	var plain: String = String.num(absf(value), maxi(decimals, 0))
+	var parts: PackedStringArray = plain.split(".")
+	var whole: String = parts[0]
+	var grouped: String = ""
+	while whole.length() > 3:
+		grouped = thousands + whole.substr(whole.length() - 3) + grouped
+		whole = whole.substr(0, whole.length() - 3)
+	grouped = whole + grouped
+	if parts.size() > 1:
+		grouped += decimal + parts[1]
+	return ("-" if value < 0.0 and plain.replace("0", "").replace(".", "") != "" else "") + grouped
 
 
 ## Returns true when `key` has words in the player's language or in English.
@@ -153,6 +191,24 @@ func _forms_ok(forms: Dictionary) -> bool:
 		if not _FORM_NAMES.has(String(name)) or typeof(forms[name]) != TYPE_STRING:
 			return false
 	return true
+
+
+# Returns the plural form name the player's language uses for `count`. Only English has a rule;
+# any other language gets "other".
+func _form_for(count: int) -> String:
+	if _language == FALLBACK_LANGUAGE and count == 1:
+		return "one"
+	return "other"
+
+
+# Returns the words of a `sys` entry in the player's language, else English, else `fallback`.
+# Silent: a missing mark is not a missing line.
+func _mark(key: StringName, fallback: String) -> String:
+	for lang: StringName in [_language, FALLBACK_LANGUAGE]:
+		var entry: Dictionary = (_tables.get(lang, {}) as Dictionary).get(key, {})
+		if not entry.is_empty() and entry["words"] != "":
+			return entry["words"]
+	return fallback
 
 
 # ---- lookup -------------------------------------------------------------------------------

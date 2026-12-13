@@ -1,7 +1,7 @@
 # Story 014: count_line picks the plural form, number marks thousands, and a language change refills in place
 
 > **Epic**: Data catalogue and text
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (Platform `core/text`)
 > **Type**: Logic
 > **Estimate**: S
@@ -34,7 +34,7 @@ Interface rule 33 asks for plural forms and number marks. `TranslationServer.for
 
 *From ADR-0007 Validation 13:*
 
-- [ ] **GIVEN** `Text` with English loaded and an entry with `one` and `other` forms, **WHEN** `count_line` is called for 1, 0, 2 and 5, `number(1234567.5, 1)` is called, and `load_language` is called again for another language, **THEN** 1 gives the `one` form and 0, 2 and 5 the `other` form with `{count}` filled; the number reads `1,234,567.5`; the second `load_language` keeps the same `Text` object, its lines change to the new language, and `language_changed` is emitted exactly once.
+- [x] **GIVEN** `Text` with English loaded and an entry with `one` and `other` forms, **WHEN** `count_line` is called for 1, 0, 2 and 5, `number(1234567.5, 1)` is called, and `load_language` is called again for another language, **THEN** 1 gives the `one` form and 0, 2 and 5 the `other` form with `{count}` filled; the number reads `1,234,567.5`; the second `load_language` keeps the same `Text` object, its lines change to the new language, and `language_changed` is emitted exactly once.
 
 ---
 
@@ -70,7 +70,7 @@ Interface rule 33 asks for plural forms and number marks. `TranslationServer.for
 **Story Type**: Logic
 **Required evidence**: `tests/unit/text/text_counts_and_numbers_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/text/text_counts_and_numbers_test.gd` (9 tests, passing)
 
 ---
 
@@ -78,3 +78,9 @@ Interface rule 33 asks for plural forms and number marks. `TranslationServer.for
 
 - Depends on: `production/epics/data-and-text/story-013-text-line-falls-back-and-logs-once.md`
 - Unlocks: None
+
+---
+
+## Completion Notes
+
+Seen failing before the code: `SCRIPT ERROR: Invalid call. Nonexistent function 'number' in base 'RefCounted (Text)'.` (run exit failed). Added `Text.count_line` and `Text.number` (marks read from `sys.number.*` in the player's language, then English, then "," and "."). Choices: a language other than English has no plural rule in code and uses `other`; `count_line` on a missing key gives `[key]` and logs once.

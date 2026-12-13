@@ -1,7 +1,7 @@
 # Story 015: The ban check finds every planted data and text breach and passes a clean tree
 
 > **Epic**: Data catalogue and text
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (Platform `core/data`, `core/text`)
 > **Type**: Integration
 > **Estimate**: S
@@ -35,7 +35,7 @@ ADR-0007's Implementation Guidelines ask for CI greps: no `JSON.parse_string`, `
 
 *From ADR-0007 Implementation Guidelines (CI greps):*
 
-- [ ] **GIVEN** `tools/ci/spine_check.sh` with new labelled checks and a fixture tree in `tests/fixtures/spine/` planting one line of each breach (`JSON.parse_string(`, `JSON.to_native(`, `tr(`, `TranslationServer`, `load("...json")`, and `_sealed` written from a file that is not a record), **WHEN** the check runs on the fixture tree and on the real `src/`, **THEN** it prints every planted line under its label and exits 1 on the fixture, and exits 0 on the real tree; a `tr(` inside a longer name (`attr(`) is not matched.
+- [x] **GIVEN** `tools/ci/spine_check.sh` with new labelled checks and a fixture tree in `tests/fixtures/spine/` planting one line of each breach (`JSON.parse_string(`, `JSON.to_native(`, `tr(`, `TranslationServer`, `load("...json")`, and `_sealed` written from a file that is not a record), **WHEN** the check runs on the fixture tree and on the real `src/`, **THEN** it prints every planted line under its label and exits 1 on the fixture, and exits 0 on the real tree; a `tr(` inside a longer name (`attr(`) is not matched.
 
 ---
 
@@ -73,7 +73,7 @@ ADR-0007's Implementation Guidelines ask for CI greps: no `JSON.parse_string`, `
 **Story Type**: Integration
 **Required evidence**: `tests/integration/spine/spine_check_data_text_test.gd`, must exist and pass under `bash tests/run.sh`; watched failing on the planted tree.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/integration/spine/spine_check_data_text_test.gd` (4 tests, passing)
 
 ---
 
@@ -81,3 +81,9 @@ ADR-0007's Implementation Guidelines ask for CI greps: no `JSON.parse_string`, `
 
 - Depends on: `production/epics/boot-and-composition-root/story-007-ban-check-finds-planted-lines.md` (built)
 - Unlocks: None
+
+---
+
+## Completion Notes
+
+Seen failing before the new checks (script stashed): `FAIL ...test_planted_data_and_text_tree_reports_every_planted_line_and_exits_one` and `...lines_each_appear_under_a_label` (2 passed, 2 failed). Then run by hand on `tests/fixtures/spine/data_text_planted`: each of D01 to D06 printed under its label, exit 1; `attr(`, `my_str(`, `_sealed_array`, a record file's own `_sealed` and `JSON.to_native` under `src/persistence/` were left alone; real tree exit 0. Five labelled checks added to `tools/ci/spine_check.sh`. The test is a new file beside the story 007 test (the story's Files list names it), sharing no runner code. A comment in `text.gd` that named the engine's translation server was reworded because the text check matches comments.
