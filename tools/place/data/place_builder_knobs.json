@@ -1,0 +1,14 @@
+{
+	"schema": 1,
+	"knobs": {
+		"row_step": 0.5,
+		"warp_reach": 0.34,
+		"warp_frequency": 0.13,
+		"grain_frequency": 1.0,
+		"wall_top_wobble": 0.15,
+		"wall_foot_sink": 0.6,
+		"block_knock": 0.12,
+		"lump_rough": 0.45,
+		"tube_rough": 0.12
+	}
+}

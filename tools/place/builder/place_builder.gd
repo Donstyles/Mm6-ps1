@@ -1,0 +1,761 @@
+## The production place builder (ADR-0001 Decisions 3, 5, 8 and 12; Key Interfaces), rewritten
+## from the look test's `soup.gd`. A place script fills it: rooms, openings, ground kinds, parts,
+## and shape calls that each name the ADR-0002 shader that draws what they make. Every triangle
+## is recorded with the room, ground kind and part current when it was built, and the call that
+## made it.
+##
+## Chance comes only from `seed_for`, a seed made of the place's seed and a name (ADR-0001
+## Decision 5). A bad call is refused: it builds nothing, and `errors()` gets a line naming the
+## method and its count in the script (`"room #2: ..."`). `check()` adds what only the whole
+## script shows: a lit triangle with no room, a part never ended.
+##
+## Example:
+## ```
+## var builder := PlaceBuilder.new(place_seed, place_haze, ground_kinds, knobs)
+## builder.room(&"keep", [keep_box])
+## builder.ground(&"stone")
+## builder.quad(&"spatial_env_baked", a, b, c, d, Vector3.UP)
+## if not builder.check().is_empty(): fail the bake
+## ```
+class_name PlaceBuilder
+extends RefCounted
+
+## The tolerance on an opening's unit normal and axes, and on their right angles (ADR-0001
+## Decision 12).
+const AXIS_TOLERANCE: float = 1e-4
+## The warp noise's fractal layers (the look test's unsteady hand, ported as it was signed off).
+const WARP_OCTAVES: int = 3
+## Each warp layer's step up in frequency.
+const WARP_LACUNARITY: float = 2.7
+## Each warp layer's fall in strength.
+const WARP_GAIN: float = 0.42
+
+var _place_seed: int = 0
+var _place_haze: Color = Color(0, 0, 0, 0)
+var _ground_kinds: Array[StringName] = []
+var _knobs: PlaceBuilderKnobs
+
+var _triangles: Array[BuilderTriangle] = []
+var _rooms: Array[RoomInfo] = []
+var _openings: Array[OpeningInfo] = []
+var _parts: Array[PlacePart] = []
+var _errors: PackedStringArray = PackedStringArray()
+var _counts: Dictionary[StringName, int] = {}
+var _seed_names: Array[StringName] = []
+
+var _room: int = -1
+var _ground: StringName = &""
+var _part: int = -1
+var _part_label: String = ""
+
+# The call being made: set by `_begin`, read when a triangle is recorded.
+var _call: StringName = &""
+var _call_number: int = 0
+
+# The place's warp (x, y, z) and grain noise, made on first use from `seed_for`.
+var _warp_noise: Array[FastNoiseLite] = []
+var _grain_noise: FastNoiseLite = null
+
+
+## Builds an empty builder for a place with seed `place_seed` and haze colour `place_haze`. Only
+## kinds in `ground_kinds` (the rows of `world_ground_kinds.json`) may be set with `ground`.
+func _init(place_seed: int, place_haze: Color, ground_kinds: Array[StringName],
+		knobs: PlaceBuilderKnobs) -> void:
+	_place_seed = place_seed
+	_place_haze = place_haze
+	_ground_kinds = ground_kinds.duplicate()
+	_knobs = knobs
+
+
+# --- chance -----------------------------------------------------------------------------------
+
+## Returns the seed for `seed_name`: the place's seed and the name through `StableHash`, the same
+## in every builder and whatever the global generator holds (ADR-0001 Decision 5).
+func seed_for(seed_name: StringName) -> int:
+	_seed_names.append(seed_name)
+	return StableHash.stream_seed(_place_seed, seed_name)
+
+
+## Returns every name `seed_for` was asked for, in order: what a recording test reads.
+func seed_names() -> Array[StringName]:
+	return _seed_names.duplicate()
+
+
+# --- rooms, openings, ground kinds, parts -----------------------------------------------------
+
+## Declares room `room_name` the first time the name is used, with one or more `boxes`, its own
+## `haze_colour` (alpha 0: the place's), whether it is the open air, and a room-sound id; it
+## becomes current. Called again with the name alone it makes that room current and declares
+## nothing. Refused: an unknown name with no boxes, a name declared twice, a second open air, an
+## open air with a colour of its own.
+func room(room_name: StringName, boxes: Array[AABB] = [], haze_colour: Color = Color(0, 0, 0, 0),
+		open_air: bool = false, sound: StringName = &"") -> void:
+	_begin(&"room")
+	var known: int = _room_index(room_name)
+	if boxes.is_empty() and haze_colour.a == 0.0 and not open_air and sound == &"":
+		if known < 0:
+			_refuse("room '%s' is not declared and has no boxes" % room_name)
+			return
+		_room = known
+		return
+	if known >= 0:
+		_refuse("room '%s' is already declared; call room(&\"%s\") alone to make it current"
+				% [room_name, room_name])
+		return
+	if boxes.is_empty():
+		_refuse("room '%s' has no boxes" % room_name)
+		return
+	if open_air:
+		for other: RoomInfo in _rooms:
+			if other.open_air:
+				_refuse("room '%s' is a second open air; '%s' is the place's open air"
+						% [room_name, other.name])
+				return
+		if haze_colour.a != 0.0:
+			_refuse("room '%s' is the open air, which takes the place's haze colour" % room_name)
+			return
+	var info: RoomInfo = RoomInfo.new()
+	info.name = room_name
+	info.boxes = boxes.duplicate()
+	info.open_air = open_air
+	info.own_haze = haze_colour.a != 0.0
+	info.haze_colour = haze_colour
+	info.sound = sound
+	_rooms.append(info)
+	_room = _rooms.size() - 1
+
+
+## Declares an opening between rooms `room_a` and `room_b` (or a room and the open air), the
+## rectangle `rect` with its normal into `room_a`; `door` is the placement id of the part that
+## closes it, or "". Refused: an undeclared room, or a normal and axes not unit and at right
+## angles within `AXIS_TOLERANCE`.
+func opening(room_a: StringName, room_b: StringName, rect: OpeningRect, door: String = "") -> void:
+	_begin(&"opening")
+	var index_a: int = _room_index(room_a)
+	var index_b: int = _room_index(room_b)
+	if index_a < 0 or index_b < 0:
+		_refuse("room '%s' is not declared" % (room_a if index_a < 0 else room_b))
+		return
+	if index_a == index_b:
+		_refuse("both sides are room '%s'" % room_a)
+		return
+	if rect == null:
+		_refuse("no rectangle")
+		return
+	var axes: Dictionary[String, Vector3] = {"normal": rect.normal, "axis_u": rect.axis_u,
+			"axis_v": rect.axis_v}
+	for axis_name: String in axes:
+		if absf(axes[axis_name].length() - 1.0) > AXIS_TOLERANCE:
+			_refuse("%s %s is not unit within %s" % [axis_name, axes[axis_name], AXIS_TOLERANCE])
+			return
+	var pairs: Array[PackedStringArray] = [PackedStringArray(["normal", "axis_u"]),
+			PackedStringArray(["normal", "axis_v"]), PackedStringArray(["axis_u", "axis_v"])]
+	for pair: PackedStringArray in pairs:
+		if absf(axes[pair[0]].dot(axes[pair[1]])) > AXIS_TOLERANCE:
+			_refuse("%s and %s are not at right angles within %s" % [pair[0], pair[1], AXIS_TOLERANCE])
+			return
+	var info: OpeningInfo = OpeningInfo.new()
+	info.room_a = index_a
+	info.room_b = index_b
+	info.centre = rect.centre
+	info.normal = rect.normal
+	info.axis_u = rect.axis_u
+	info.axis_v = rect.axis_v
+	info.half_u = rect.half_u
+	info.half_v = rect.half_v
+	info.door = door
+	_openings.append(info)
+
+
+## Makes `kind` the ground kind of every triangle built after it. Refused: a kind not in the
+## place's list (`world_ground_kinds.json`).
+func ground(kind: StringName) -> void:
+	_begin(&"ground")
+	if not _ground_kinds.has(kind):
+		_refuse("ground kind '%s' is not in world_ground_kinds.json" % kind)
+		return
+	_ground = kind
+
+
+## Starts part `id` of kind `kind`: geometry built until `end_part` is the part's (ADR-0001
+## Decision 8). `shades = true` makes a baked part, otherwise a mover; `travels` marks a part that
+## moves between rooms. Refused inside another part. The id's form is checked by the id list.
+func part(id: String, kind: StringName, shades: bool = false, travels: bool = false) -> void:
+	_begin(&"part")
+	if _part >= 0:
+		_refuse("part '%s' starts inside part '%s' (%s)" % [id, _parts[_part].id, _part_label])
+		return
+	var info: PlacePart = PlacePart.new()
+	info.id = StringName(id)
+	info.kind = kind
+	info.style = PlacePart.Style.BAKED if shades else PlacePart.Style.MOVER
+	info.travels = travels
+	info.start_room = _room
+	_parts.append(info)
+	_part = _parts.size() - 1
+	_part_label = "part #%d" % _call_number
+
+
+## Ends the current part. Refused when no part is open.
+func end_part() -> void:
+	_begin(&"end_part")
+	if _part < 0:
+		_refuse("no part is open")
+		return
+	_part = -1
+	_part_label = ""
+
+
+# --- the simplest shapes --------------------------------------------------------------------
+
+## Builds the quad a, b, c, d (corners going round) facing `toward`'s side, as two triangles drawn
+## with `shader`; `solid = false` makes it collide with nothing. Returns how many triangles it
+## made; 0 when refused.
+func quad(shader: StringName, a: Vector3, b: Vector3, c: Vector3, d: Vector3, toward: Vector3,
+		solid: bool = true) -> int:
+	_begin(&"quad")
+	if not _shader_ok(shader):
+		return 0
+	return _quad(shader, a, b, c, d, toward, solid)
+
+
+## Builds the triangle a, b, c facing `toward`'s side, drawn with `shader`. Returns how many
+## triangles it made: 1, or 0 when refused or with no area.
+func tri(shader: StringName, a: Vector3, b: Vector3, c: Vector3, toward: Vector3,
+		solid: bool = true) -> int:
+	_begin(&"tri")
+	if not _shader_ok(shader):
+		return 0
+	return _tri(shader, a, b, c, toward, solid)
+
+
+## Builds a vertical face from `p0` to `p1`, from `y0` to `y1` above them, in rows and columns of
+## `row_step` so the bake has light samples, facing `toward`'s side; each corner moved by `warp`
+## at `warp_amount`. Returns how many triangles it made.
+func vrows(shader: StringName, p0: Vector3, p1: Vector3, y0: float, y1: float, toward: Vector3,
+		solid: bool = true, warp_amount: float = 1.0) -> int:
+	_begin(&"vrows")
+	if not _shader_ok(shader):
+		return 0
+	if y1 - y0 <= 0.0 or p0.distance_to(p1) <= 0.0:
+		_refuse("an empty face (%s to %s, %s to %s m)" % [point_text(p0), point_text(p1), y0, y1])
+		return 0
+	var ys: PackedFloat64Array = _splits(y0, y1)
+	var columns: int = maxi(1, ceili(p0.distance_to(p1) / _knobs.row_step))
+	var made: int = 0
+	for i: int in columns:
+		var q0: Vector3 = p0.lerp(p1, float(i) / columns)
+		var q1: Vector3 = p0.lerp(p1, float(i + 1) / columns)
+		for k: int in ys.size() - 1:
+			made += _quad(shader, warp(q0 + Vector3.UP * ys[k], warp_amount),
+					warp(q1 + Vector3.UP * ys[k], warp_amount),
+					warp(q1 + Vector3.UP * ys[k + 1], warp_amount),
+					warp(q0 + Vector3.UP * ys[k + 1], warp_amount), toward, solid)
+	return made
+
+
+## Builds the closed axis-aligned box from `lo` to `hi`, every face in squares of `row_step` and
+## wound outward, its top drawn with `top_shader` when one is named; each corner moved by `warp`
+## at `warp_amount`, so no long edge is dead straight. Returns how many triangles it made.
+func box(shader: StringName, lo: Vector3, hi: Vector3, solid: bool = true, warp_amount: float = 1.0,
+		top_shader: StringName = &"") -> int:
+	_begin(&"box")
+	if not _shader_ok(shader) or (top_shader != &"" and not _shader_ok(top_shader)):
+		return 0
+	if lo.x >= hi.x or lo.y >= hi.y or lo.z >= hi.z:
+		_refuse("an empty box from %s to %s" % [point_text(lo), point_text(hi)])
+		return 0
+	var top: StringName = shader if top_shader == &"" else top_shader
+	var xs: PackedFloat64Array = _splits(lo.x, hi.x)
+	var ys: PackedFloat64Array = _splits(lo.y, hi.y)
+	var zs: PackedFloat64Array = _splits(lo.z, hi.z)
+	var w: float = warp_amount
+	var made: int = 0
+	for i: int in xs.size() - 1:
+		for k: int in zs.size() - 1:
+			made += _quad(top, warp(Vector3(xs[i], hi.y, zs[k]), w), warp(Vector3(xs[i + 1], hi.y, zs[k]), w),
+					warp(Vector3(xs[i + 1], hi.y, zs[k + 1]), w), warp(Vector3(xs[i], hi.y, zs[k + 1]), w),
+					Vector3.UP, solid)
+			made += _quad(shader, warp(Vector3(xs[i], lo.y, zs[k]), w), warp(Vector3(xs[i + 1], lo.y, zs[k]), w),
+					warp(Vector3(xs[i + 1], lo.y, zs[k + 1]), w), warp(Vector3(xs[i], lo.y, zs[k + 1]), w),
+					Vector3.DOWN, solid)
+	for i: int in xs.size() - 1:
+		for j: int in ys.size() - 1:
+			made += _quad(shader, warp(Vector3(xs[i], ys[j], hi.z), w), warp(Vector3(xs[i + 1], ys[j], hi.z), w),
+					warp(Vector3(xs[i + 1], ys[j + 1], hi.z), w), warp(Vector3(xs[i], ys[j + 1], hi.z), w),
+					Vector3.BACK, solid)
+			made += _quad(shader, warp(Vector3(xs[i], ys[j], lo.z), w), warp(Vector3(xs[i + 1], ys[j], lo.z), w),
+					warp(Vector3(xs[i + 1], ys[j + 1], lo.z), w), warp(Vector3(xs[i], ys[j + 1], lo.z), w),
+					Vector3.FORWARD, solid)
+	for k: int in zs.size() - 1:
+		for j: int in ys.size() - 1:
+			made += _quad(shader, warp(Vector3(hi.x, ys[j], zs[k]), w), warp(Vector3(hi.x, ys[j], zs[k + 1]), w),
+					warp(Vector3(hi.x, ys[j + 1], zs[k + 1]), w), warp(Vector3(hi.x, ys[j + 1], zs[k]), w),
+					Vector3.RIGHT, solid)
+			made += _quad(shader, warp(Vector3(lo.x, ys[j], zs[k]), w), warp(Vector3(lo.x, ys[j], zs[k + 1]), w),
+					warp(Vector3(lo.x, ys[j + 1], zs[k + 1]), w), warp(Vector3(lo.x, ys[j + 1], zs[k]), w),
+					Vector3.LEFT, solid)
+	return made
+
+
+## Builds a closed block of half-size `half` under `frame`: fallen stones, lifted slabs, crates.
+## Each corner is knocked off true by `grain` of its position, up to `block_knock` of the
+## half-size, so no two blocks match. Six faces, 12 triangles, wound outward.
+func block(shader: StringName, frame: Transform3D, half: Vector3, solid: bool = true,
+		top_shader: StringName = &"") -> int:
+	_begin(&"block")
+	if not _shader_ok(shader) or (top_shader != &"" and not _shader_ok(top_shader)):
+		return 0
+	if half.x <= 0.0 or half.y <= 0.0 or half.z <= 0.0:
+		_refuse("a block with no size (%s)" % point_text(half))
+		return 0
+	var top: StringName = shader if top_shader == &"" else top_shader
+	# Corner index = x side * 4 + y side * 2 + z side, each side 0 for minus and 1 for plus.
+	var c: Array[Vector3] = []
+	for sx: float in [-1.0, 1.0]:
+		for sy: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				var corner: Vector3 = Vector3(half.x * sx, half.y * sy, half.z * sz)
+				var at: Vector3 = (frame * corner) * 2.3
+				var jog: Vector3 = Vector3(grain(at), grain(at + Vector3(9.1, 0, 0)), grain(at + Vector3(0, 0, 7.7)))
+				c.append(frame * (corner + jog * half * _knobs.block_knock))
+	var axes: Basis = frame.basis
+	return _quad(top, c[2], c[3], c[7], c[6], axes.y, solid) \
+			+ _quad(shader, c[0], c[1], c[5], c[4], -axes.y, solid) \
+			+ _quad(shader, c[4], c[5], c[7], c[6], axes.x, solid) \
+			+ _quad(shader, c[0], c[1], c[3], c[2], -axes.x, solid) \
+			+ _quad(shader, c[1], c[5], c[7], c[3], axes.z, solid) \
+			+ _quad(shader, c[0], c[4], c[6], c[2], -axes.z, solid)
+
+
+## Builds a closed lump: a ball of half-sizes `radii` under `frame`, pushed out of round by
+## `grain` of its position (`lump_rough`), and pressed flat underneath for `sink` of its height:
+## boulders, fallen stone, mounds. `segs` around and `rings` from top to bottom; wound outward.
+func lump(shader: StringName, centre: Vector3, radii: Vector3, solid: bool = true, segs: int = 8,
+		rings: int = 5, sink: float = 0.25, frame: Basis = Basis.IDENTITY) -> int:
+	_begin(&"lump")
+	if not _shader_ok(shader):
+		return 0
+	if radii.x <= 0.0 or radii.y <= 0.0 or radii.z <= 0.0 or segs < 3 or rings < 3:
+		_refuse("a lump with no size, or fewer than 3 segments or 3 rings")
+		return 0
+	var offset: Vector3 = centre * 1.7
+	var rough: float = _knobs.lump_rough
+	var floor_y: float = -1.0 + clampf(sink, 0.0, 1.0) * 2.0
+	var grid: Array[PackedVector3Array] = []
+	for j: int in rings + 1:
+		var phi: float = PI * j / rings
+		var row: PackedVector3Array = PackedVector3Array()
+		for i: int in segs:
+			# A pole is one point, whatever the angle round.
+			var theta: float = 0.0
+			if j > 0 and j < rings:
+				theta = TAU * i / segs + (PI / segs if j % 2 == 1 else 0.0)
+			var dir: Vector3 = Vector3(sin(phi) * cos(theta), cos(phi), sin(phi) * sin(theta))
+			var rad: float = 1.0 + grain(dir * 1.3 + offset) * rough + grain(dir * 3.1 + offset * 1.9) * rough * 0.35
+			row.append(centre + frame * (Vector3(dir.x * radii.x, maxf(dir.y, floor_y) * radii.y, dir.z * radii.z) * rad))
+		grid.append(row)
+	var made: int = 0
+	for j: int in rings:
+		for i: int in segs:
+			var a: Vector3 = grid[j][i]
+			var b: Vector3 = grid[j][(i + 1) % segs]
+			var c: Vector3 = grid[j + 1][(i + 1) % segs]
+			var d: Vector3 = grid[j + 1][i]
+			var out: Vector3 = (a + b + c + d) * 0.25 - centre
+			if j == 0:
+				made += _tri(shader, a, c, d, out, solid)
+			elif j == rings - 1:
+				made += _tri(shader, a, b, c, out, solid)
+			else:
+				made += _quad(shader, a, b, c, d, out, solid)
+	return made
+
+
+## Builds a tube along `points`, one ring of `sides` corners a point at that point's radius from
+## `radii`, each ring pushed out of round by `grain` (`tube_rough`): trunks, limbs, roots, posts,
+## ropes. Rings share their corners, so it bends without a seam. `cap_end` closes the far end and
+## `cap_start` the near one, each with a flat fan. Returns how many triangles it made.
+func tube_path(shader: StringName, points: PackedVector3Array, radii: PackedFloat32Array, sides: int,
+		cap_end: bool = false, cap_start: bool = false, solid: bool = true) -> int:
+	_begin(&"tube_path")
+	if not _shader_ok(shader):
+		return 0
+	var count: int = points.size()
+	if count < 2 or radii.size() != count or sides < 3:
+		_refuse("a tube needs 2 or more points, a radius each and 3 or more sides (%d points, %d radii, %d sides)"
+				% [count, radii.size(), sides])
+		return 0
+	var across: Vector3 = Vector3.RIGHT
+	if absf((points[1] - points[0]).normalized().dot(across)) > 0.9:
+		across = Vector3.BACK
+	var rings: Array[PackedVector3Array] = []
+	var outs: Array[PackedVector3Array] = []
+	for i: int in count:
+		var p: Vector3 = points[i]
+		var tangent: Vector3 = (points[mini(i + 1, count - 1)] - points[maxi(i - 1, 0)]).normalized()
+		across = (across - tangent * across.dot(tangent)).normalized()
+		var second: Vector3 = tangent.cross(across)
+		var ring: PackedVector3Array = PackedVector3Array()
+		var out: PackedVector3Array = PackedVector3Array()
+		for k: int in sides:
+			var angle: float = TAU * k / sides
+			var d: Vector3 = across * cos(angle) + second * sin(angle)
+			ring.append(p + d * radii[i] * (1.0 + grain(p * 1.9 + d * 1.3) * _knobs.tube_rough))
+			out.append(d)
+		rings.append(ring)
+		outs.append(out)
+	var made: int = 0
+	for i: int in count - 1:
+		for k: int in sides:
+			var k1: int = (k + 1) % sides
+			made += _quad(shader, rings[i][k], rings[i][k1], rings[i + 1][k1], rings[i + 1][k],
+					outs[i][k] + outs[i][k1], solid)
+	if cap_end:
+		var face: Vector3 = (points[count - 1] - points[count - 2]).normalized()
+		for k: int in sides:
+			made += _tri(shader, points[count - 1], rings[count - 1][k], rings[count - 1][(k + 1) % sides],
+					face, solid)
+	if cap_start:
+		var back: Vector3 = (points[0] - points[1]).normalized()
+		for k: int in sides:
+			made += _tri(shader, points[0], rings[0][k], rings[0][(k + 1) % sides], back, solid)
+	return made
+
+
+## Builds a closed wall from `a` to `b`, `thick` through, its foot `wall_foot_sink` below the line
+## and its top `height` above it, cut into columns and rows of `row_step`. The top is a seeded
+## function of distance along the wall: noise keyed by `seed_for(wall_name)`, stretched so its
+## height spread is exactly `wall_top_wobble`, so no top is dead level and one name and place seed
+## always give the same wall. Each corner is moved sideways by `warp` at `warp_amount`, so the
+## wall's line is never dead straight while its top heights stay as drawn.
+func wall(shader: StringName, wall_name: StringName, a: Vector3, b: Vector3, height: float,
+		thick: float, solid: bool = true, warp_amount: float = 1.0) -> int:
+	_begin(&"wall")
+	if not _shader_ok(shader):
+		return 0
+	var along: Vector3 = b - a
+	var flat: Vector3 = Vector3(along.x, 0.0, along.z)
+	if flat.length() < 0.01 or height <= 0.0 or thick <= 0.0:
+		_refuse("wall '%s' has no length, height or thickness" % wall_name)
+		return 0
+	var forward: Vector3 = flat.normalized()
+	var side: Vector3 = forward.cross(Vector3.UP) * (thick * 0.5)
+	var columns: int = maxi(1, ceili(along.length() / _knobs.row_step))
+	var tops: PackedFloat64Array = _wall_tops(wall_name, along.length(), columns, height)
+	var rows: int = maxi(1, ceili((height + _knobs.wall_top_wobble * 0.5 + _knobs.wall_foot_sink)
+			/ _knobs.row_step))
+	var plus: Array[PackedVector3Array] = []
+	var minus: Array[PackedVector3Array] = []
+	for i: int in columns + 1:
+		var on_line: Vector3 = a.lerp(b, float(i) / columns)
+		var column_plus: PackedVector3Array = PackedVector3Array()
+		var column_minus: PackedVector3Array = PackedVector3Array()
+		for j: int in rows + 1:
+			var up: Vector3 = Vector3.UP * lerpf(-_knobs.wall_foot_sink, tops[i], float(j) / rows)
+			column_plus.append(_warp_flat(on_line + side + up, warp_amount))
+			column_minus.append(_warp_flat(on_line - side + up, warp_amount))
+		plus.append(column_plus)
+		minus.append(column_minus)
+	var made: int = 0
+	for i: int in columns:
+		for j: int in rows:
+			made += _quad(shader, plus[i][j], plus[i + 1][j], plus[i + 1][j + 1], plus[i][j + 1], side, solid)
+			made += _quad(shader, minus[i][j], minus[i + 1][j], minus[i + 1][j + 1], minus[i][j + 1], -side, solid)
+		made += _quad(shader, plus[i][rows], plus[i + 1][rows], minus[i + 1][rows], minus[i][rows], Vector3.UP, solid)
+		made += _quad(shader, plus[i][0], plus[i + 1][0], minus[i + 1][0], minus[i][0], Vector3.DOWN, solid)
+	for j: int in rows:
+		made += _quad(shader, plus[0][j], minus[0][j], minus[0][j + 1], plus[0][j + 1], -forward, solid)
+		made += _quad(shader, plus[columns][j], minus[columns][j], minus[columns][j + 1],
+				plus[columns][j + 1], forward, solid)
+	return made
+
+
+## Builds a cut-out card standing on `base_centre`: `right` is half its width and `up` its full
+## height; it faces `right.cross(up)`, its texture runs 0 to 1, and it collides with nothing.
+func card(shader: StringName, base_centre: Vector3, right: Vector3, up: Vector3) -> int:
+	_begin(&"card")
+	if not _shader_ok(shader):
+		return 0
+	if right.cross(up).length_squared() < 1e-12:
+		_refuse("a card with no area")
+		return 0
+	var p0: Vector3 = base_centre - right
+	var p1: Vector3 = base_centre + right
+	var p2: Vector3 = p1 + up
+	var p3: Vector3 = p0 + up
+	var none: PackedVector2Array = PackedVector2Array()
+	return _record(shader, p0, p2, p1, false, none,
+			PackedVector2Array([Vector2(0, 1), Vector2(1, 0), Vector2(1, 1)])) \
+			+ _record(shader, p0, p3, p2, false, none,
+			PackedVector2Array([Vector2(0, 1), Vector2(0, 0), Vector2(1, 0)]))
+
+
+## Builds a sprite: a quad `size` wide that always faces the eye, every corner at `centre` and
+## moved out by the shader along its view-space offset, turned by `roll`. Its front face is to
+## the eye (view-space normal (0, 0, 1)), as ADR-0002's sprite row needs to take light. It
+## collides with nothing. Returns 2, or 0 when refused.
+func sprite(shader: StringName, centre: Vector3, size: float, roll: float = 0.0) -> int:
+	_begin(&"sprite")
+	if not _shader_ok(shader):
+		return 0
+	if size <= 0.0:
+		_refuse("a sprite with no size")
+		return 0
+	var corners: Array[Vector2] = [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
+	var made: int = 0
+	# Clockwise seen from +z, the eye's side in view space: the engine's front face.
+	for order: PackedInt32Array in [PackedInt32Array([0, 2, 1]), PackedInt32Array([0, 3, 2])]:
+		var offsets: PackedVector2Array = PackedVector2Array()
+		var uvs: PackedVector2Array = PackedVector2Array()
+		for i: int in order:
+			offsets.append(corners[i].rotated(roll) * size * 0.5)
+			uvs.append(Vector2(0.5 + corners[i].x * 0.5, 0.5 - corners[i].y * 0.5))
+		made += _record(shader, centre, centre, centre, false, offsets, uvs)
+	return made
+
+
+# --- seeded functions of position -------------------------------------------------------------
+
+## Returns `point` moved by the place's slow noise, up to about `warp_reach * amount` metres
+## sideways and half that upward: the unsteady hand. A function of position only, keyed by
+## `seed_for`, so two calls that share a corner move it alike, whatever the call order.
+func warp(point: Vector3, amount: float = 1.0) -> Vector3:
+	if amount <= 0.0:
+		return point
+	_make_noise()
+	return point + Vector3(_warp_noise[0].get_noise_3dv(point), _warp_noise[1].get_noise_3dv(point) * 0.5,
+			_warp_noise[2].get_noise_3dv(point)) * (_knobs.warp_reach * amount)
+
+
+## Returns smooth noise of `point`, in about -1.6 to 1.6, keyed by `seed_for`: for shapes that
+## want their own lumps.
+func grain(point: Vector3) -> float:
+	_make_noise()
+	return _grain_noise.get_noise_3dv(point) * 1.6
+
+
+# --- what was built -------------------------------------------------------------------------
+
+## Returns every triangle built, in build order.
+func triangles() -> Array[BuilderTriangle]:
+	return _triangles
+
+
+## Returns the declared rooms; the index is the room number.
+func rooms() -> Array[RoomInfo]:
+	return _rooms
+
+
+## Returns the declared openings.
+func openings() -> Array[OpeningInfo]:
+	return _openings
+
+
+## Returns the declared parts; a triangle's `part` indexes this list.
+func parts() -> Array[PlacePart]:
+	return _parts
+
+
+## Returns how many times `method` was called, refused calls counted.
+func call_count(method: StringName) -> int:
+	return _counts.get(method, 0)
+
+
+## Returns one line for each refused call, in call order.
+func errors() -> PackedStringArray:
+	return _errors.duplicate()
+
+
+## Returns every refusal, then each call that built a lit triangle with no room (named once, with
+## its first such triangle's middle), then a part never ended. Empty when the script is sound.
+func check() -> PackedStringArray:
+	var problems: PackedStringArray = _errors.duplicate()
+	var named: Dictionary[String, bool] = {}
+	for t: BuilderTriangle in _triangles:
+		if t.room >= 0 or not PlaceShaderTable.is_grounded(t.shader):
+			continue
+		var label: String = t.call_label()
+		if named.has(label):
+			continue
+		named[label] = true
+		problems.append("%s: a lit triangle (%s) with no room, its middle at %s"
+				% [label, t.shader, point_text(t.middle())])
+	if _part >= 0:
+		problems.append("%s: part '%s' is never ended" % [_part_label, _parts[_part].id])
+	return problems
+
+
+## Returns the haze colour a triangle starts from: its room's own colour, or the place's when it
+## has no room or its room has none (ADR-0001 Decision 12). The fade near openings is
+## `HazeFade`'s (story 010).
+func haze_colour_of(triangle: BuilderTriangle) -> Color:
+	if triangle.room >= 0 and triangle.room < _rooms.size() and _rooms[triangle.room].own_haze:
+		return _rooms[triangle.room].haze_colour
+	return _place_haze
+
+
+## Returns `point` as the report writes it: `"(x, y, z)"` to the centimetre.
+static func point_text(point: Vector3) -> String:
+	return "(%.2f, %.2f, %.2f)" % [point.x, point.y, point.z]
+
+
+# --- inside -----------------------------------------------------------------------------------
+
+func _begin(method: StringName) -> void:
+	_counts[method] = _counts.get(method, 0) + 1
+	_call = method
+	_call_number = _counts[method]
+
+
+func _refuse(what: String) -> void:
+	_errors.append("%s #%d: %s" % [_call, _call_number, what])
+
+
+func _shader_ok(shader: StringName) -> bool:
+	if shader == &"":
+		_refuse("no shader named")
+		return false
+	if not PlaceShaderTable.has_shader(shader):
+		_refuse("shader '%s' is not in ADR-0002's table" % shader)
+		return false
+	if not PlaceShaderTable.for_places(shader):
+		_refuse("shader '%s' is ADR-0002's but drawn by the game, not baked into a place" % shader)
+		return false
+	return true
+
+
+func _room_index(room_name: StringName) -> int:
+	for i: int in _rooms.size():
+		if _rooms[i].name == room_name:
+			return i
+	return -1
+
+
+# Two triangles for the quad a, b, c, d, wound so their front faces `toward`'s side.
+func _quad(shader: StringName, a: Vector3, b: Vector3, c: Vector3, d: Vector3, toward: Vector3,
+		solid: bool) -> int:
+	var across: Vector3 = (b - a).cross(d - a) + (d - c).cross(b - c)
+	if across.dot(toward) < 0.0:
+		var swap: Vector3 = b
+		b = d
+		d = swap
+	return _record(shader, a, c, b, solid) + _record(shader, a, d, c, solid)
+
+
+# One triangle a, b, c, wound so its front faces `toward`'s side.
+func _tri(shader: StringName, a: Vector3, b: Vector3, c: Vector3, toward: Vector3, solid: bool) -> int:
+	if (c - a).cross(b - a).dot(toward) < 0.0:
+		return _record(shader, a, c, b, solid)
+	return _record(shader, a, b, c, solid)
+
+
+# Records the triangle a, b, c (front-face order) with what is current; a sprite's corners all
+# sit at its centre and carry `offsets`. Texture coordinates are `uvs` when three are given, else
+# world metres. Returns 0 for a triangle with no area.
+func _record(shader: StringName, a: Vector3, b: Vector3, c: Vector3, solid: bool,
+		offsets: PackedVector2Array = PackedVector2Array(),
+		uvs: PackedVector2Array = PackedVector2Array()) -> int:
+	if offsets.is_empty() and (c - a).cross(b - a).length_squared() < 1e-12:
+		return 0
+	var t: BuilderTriangle = BuilderTriangle.new()
+	t.a = a
+	t.b = b
+	t.c = c
+	t.offsets = offsets
+	if uvs.size() == 3:
+		t.uvs = uvs
+	else:
+		var n: Vector3 = t.facing()
+		t.uvs = PackedVector2Array([_uvw(a, n), _uvw(b, n), _uvw(c, n)])
+	t.room = _room
+	t.shader = shader
+	t.ground_kind = _ground
+	t.part = _part
+	t.solid = solid
+	t.call_name = _call
+	t.call_number = _call_number
+	_triangles.append(t)
+	return 1
+
+
+# World-space texture coordinates in metres, from the axis the face looks along most (look test).
+static func _uvw(p: Vector3, n: Vector3) -> Vector2:
+	var ax: float = absf(n.x)
+	var ay: float = absf(n.y)
+	var az: float = absf(n.z)
+	if ay >= ax and ay >= az:
+		return Vector2(p.x, p.z)
+	if ax >= az:
+		return Vector2(p.z, -p.y)
+	return Vector2(p.x, -p.y)
+
+
+# `warp` with its upward share left out: a wall's line wanders, its top heights stay as drawn.
+func _warp_flat(point: Vector3, amount: float) -> Vector3:
+	var moved: Vector3 = warp(point, amount)
+	return Vector3(moved.x, point.y, moved.z)
+
+
+# The heights of a wall's top above its line at each of `columns + 1` columns: noise of distance
+# along it, keyed by `seed_for(wall_name)`, stretched to a spread of exactly `wall_top_wobble`
+# about `height`. A wall whose samples all agree takes a steady slope of that spread instead.
+func _wall_tops(wall_name: StringName, length: float, columns: int, height: float) -> PackedFloat64Array:
+	var noise: FastNoiseLite = _noise(seed_for(wall_name), _knobs.warp_frequency)
+	var raw: PackedFloat64Array = PackedFloat64Array()
+	for i: int in columns + 1:
+		raw.append(noise.get_noise_1d(length * i / columns))
+	var low: float = INF
+	var high: float = -INF
+	for value: float in raw:
+		low = minf(low, value)
+		high = maxf(high, value)
+	if high - low < 1e-9:
+		for i: int in raw.size():
+			raw[i] = float(i) / columns
+		low = 0.0
+		high = 1.0
+	var tops: PackedFloat64Array = PackedFloat64Array()
+	for value: float in raw:
+		tops.append(height + _knobs.wall_top_wobble * ((value - low) / (high - low) - 0.5))
+	return tops
+
+
+# Cuts `lo` to `hi` at every whole `row_step`, leaving out cuts within 1 cm of either end.
+func _splits(lo: float, hi: float) -> PackedFloat64Array:
+	var step: float = _knobs.row_step
+	var out: PackedFloat64Array = PackedFloat64Array([lo])
+	var i: int = floori(lo / step) + 1
+	while i * step < hi - 0.01:
+		if i * step > lo + 0.01:
+			out.append(i * step)
+		i += 1
+	out.append(hi)
+	return out
+
+
+# Makes the place's warp and grain noise on first use, each seeded through `seed_for`.
+func _make_noise() -> void:
+	if _grain_noise != null:
+		return
+	_warp_noise = [_noise(seed_for(&"builder/warp_x"), _knobs.warp_frequency, WARP_OCTAVES),
+			_noise(seed_for(&"builder/warp_y"), _knobs.warp_frequency, WARP_OCTAVES),
+			_noise(seed_for(&"builder/warp_z"), _knobs.warp_frequency, WARP_OCTAVES)]
+	_grain_noise = _noise(seed_for(&"builder/grain"), _knobs.grain_frequency)
+
+
+# A Perlin noise with the low 31 bits of `stream` as its seed; `octaves` above 1 adds fractal
+# layers as the look test did.
+static func _noise(stream: int, frequency: float, octaves: int = 1) -> FastNoiseLite:
+	var noise: FastNoiseLite = FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_PERLIN
+	noise.seed = stream & 0x7FFFFFFF
+	noise.frequency = frequency
+	if octaves > 1:
+		noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+		noise.fractal_octaves = octaves
+		noise.fractal_lacunarity = WARP_LACUNARITY
+		noise.fractal_gain = WARP_GAIN
+	else:
+		noise.fractal_type = FastNoiseLite.FRACTAL_NONE
+	return noise

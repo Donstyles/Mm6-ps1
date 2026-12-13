@@ -71,9 +71,9 @@ The stories are in dependency order: each depends only on earlier ones. They are
 
 | # | Story | Type | Status | Milestone | ADR |
 |---|-------|------|--------|-----------|-----|
-| 001 | [The manifest and its records are resources that save and load with every field, and a ground kind is read from a face number](story-001-place-data-classes-round-trip.md) | Logic | Ready | 2 | ADR-0001, ADR-0008 |
-| 002 | [`PlaceBuilder` records triangles under a room, a shader and a ground kind, draws chance only from `seed_for`, and fails a bad call by its name and count](story-002-builder-core-rooms-seeds-surfaces.md) | Logic | Ready | 2 | ADR-0001, ADR-0002, ADR-0007 |
-| 003 | [The builder's shape calls make closed, outward-wound, seeded solids, and cards and sprites that collide with nothing](story-003-builder-shape-calls.md) | Logic | Ready | 2 | ADR-0001, ADR-0002 |
+| 001 | [The manifest and its records are resources that save and load with every field, and a ground kind is read from a face number](story-001-place-data-classes-round-trip.md) | Logic | Complete | 2 | ADR-0001, ADR-0008 |
+| 002 | [`PlaceBuilder` records triangles under a room, a shader and a ground kind, draws chance only from `seed_for`, and fails a bad call by its name and count](story-002-builder-core-rooms-seeds-surfaces.md) | Logic | Complete | 2 | ADR-0001, ADR-0002, ADR-0007 |
+| 003 | [The builder's shape calls make closed, outward-wound, seeded solids, and cards and sprites that collide with nothing](story-003-builder-shape-calls.md) | Logic | Complete | 2 | ADR-0001, ADR-0002 |
 | 004 | [A layout scene's marks, lines and knobs are read by name, a missing one fails by name, and reading never changes the file](story-004-layout-nodes-and-reader.md) | Integration | Ready | 2 | ADR-0001 |
 | 005 | [`ids.txt` is checked for Decision 9's eight faults, a new placement id is made by rule, and a `part(` call with a built id fails CI](story-005-ids-list-and-part-id-check.md) | Logic | Ready | 2 | ADR-0001 |
 | 006 | [Corners from separate calls weld to one vertex, T-junctions split, and every triangle across a cell border is cut once, the same on both sides](story-006-weld-and-cut-at-cell-borders.md) | Logic | Ready | 2 | ADR-0001 |
@@ -233,6 +233,7 @@ Each is a place where ADR-0001 is silent, or another record conflicts with it. T
 12. Stories 050 to 054 build poses, triggers, puzzle data, the solver and a stand-in runner. System 14's design, when written, takes them over.
 13. The defaults in rulings 13 to 17 are accepted: puzzle zones; scale-giver sizes, confirmed in `gate_court`; no enterable houses unless marked; working place names; and the sun at least 20 degrees off main paths, with a bake warning.
 14. The count of 67 stories is accepted. The owner's later directions account for the growth.
+15. (Added after stories 001 to 003.) Bake-only data goes in `tools/place/data/`, never in `assets/data/`. `place_kit_budgets.json` and every other bake figure live there. ADR-0020 is Accepted (2026-12-14), so stories 021 and 022 are no longer blocked by ruling 6; their briefs follow ADR-0020's Decisions 1 to 3.
 
 ## Definition of Done
 

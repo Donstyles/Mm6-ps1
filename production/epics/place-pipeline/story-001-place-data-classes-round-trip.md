@@ -1,13 +1,13 @@
 # Story 001: The manifest and its records are resources that save and load with every field, and a ground kind is read from a face number
 
 > **Epic**: Place pipeline
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13 (implemented by tools-programmer)
 
 ## Context
 
@@ -34,9 +34,9 @@ Everything the bake writes and the game reads is a `Resource` class (ADR-0001 Ke
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a manifest with 2 cells, 3 chunks (one `body_only`), 1 part, 2 rooms, 1 opening and an `ids_present` list holding one id twice, **WHEN** it is saved with `ResourceSaver` and loaded with `ResourceLoader` (cache mode ignore), **THEN** every field is equal and keeps its type (`PlacePart.id` is a `StringName`, `Placement.arrival` a bool), and `ids_present` keeps the duplicate in order.
-- [ ] **GIVEN** two `NavClass` lists, **WHEN** `NavClass.same_list(a, b)` is asked, **THEN** it is true only when names, the four figures and the order all match (the check ADR-0008 Decision 11 runs at Boot against `world_nav_classes.json`).
-- [ ] **GIVEN** a `CellChunk` with `ground_kinds` `[stone, wade]` and `ground_face_ends` `[10, 25]`, **WHEN** `kind_of_face(i)` is asked, **THEN** face 9 is `stone`, 12 is `wade`, and 25 or -1 gives `&""`.
+- [x] **GIVEN** a manifest with 2 cells, 3 chunks (one `body_only`), 1 part, 2 rooms, 1 opening and an `ids_present` list holding one id twice, **WHEN** it is saved with `ResourceSaver` and loaded with `ResourceLoader` (cache mode ignore), **THEN** every field is equal and keeps its type (`PlacePart.id` is a `StringName`, `Placement.arrival` a bool), and `ids_present` keeps the duplicate in order.
+- [x] **GIVEN** two `NavClass` lists, **WHEN** `NavClass.same_list(a, b)` is asked, **THEN** it is true only when names, the four figures and the order all match (the check ADR-0008 Decision 11 runs at Boot against `world_nav_classes.json`).
+- [x] **GIVEN** a `CellChunk` with `ground_kinds` `[stone, wade]` and `ground_face_ends` `[10, 25]`, **WHEN** `kind_of_face(i)` is asked, **THEN** face 9 is `stone`, 12 is `wade`, and 25 or -1 gives `&""`.
 
 ---
 
@@ -44,6 +44,10 @@ Everything the bake writes and the game reads is a `Resource` class (ADR-0001 Ke
 
 - Fields and types exactly as ADR-0001's table; no field is added here (a field that Decision 15's layers or ADR-0001's amendment needs is added by its own story).
 - Loading a `.res` with a script class runs code from the file: acceptable for build output (ADR-0001 Decision 7).
+
+## Implementation notes (2026-12-13)
+
+- **Lead ruling needed:** ADR-0001's `Placement` is named `PlacementInfo` here. A global class `Placement` hides the sound module's enum `SoundKinds.Placement` in GDScript 4.7.2 and breaks its parse (`src/audio/sound_kinds.gd:32`, "Invalid cast. Cannot convert from int to Placement"), which stops Boot. Default: `PlacementInfo` (the other records are `RoomInfo` and `OpeningInfo`); ADR-0001's Key Interfaces (`PlaceManifest.placements`, `PlaceLayout.placements()`) need the same rename in the technical director's amendment.
 
 ---
 
@@ -71,7 +75,14 @@ Everything the bake writes and the game reads is a `Resource` class (ADR-0001 Ke
 **Story Type**: Logic
 **Required evidence**: `tests/unit/places/place_data_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing, 2026-12-13: `tests/unit/places/place_data_test.gd`, 6 tests.
+
+- Code: `src/world/place_data/` (`place_manifest.gd`, `id_entry.gd`, `haze_figures.gd`, `room_info.gd`, `opening_info.gd`, `cell_rooms.gd`, `cell_probe.gd`, `nav_class.gd`, `place_cell.gd`, `cell_chunk.gd`, `place_part.gd`, `placement_info.gd`), each with its `.uid`.
+- Seen failing first: `SCRIPT ERROR: Parse Error: Identifier "IdEntry" not declared in the current scope.` (`run.sh` exit 3, before the classes existed).
+- Deliberate break 1: `kind_of_face` with `<=` in place of `<`. Caught: `line 107: face 10, the first of the second kind expected &"wade", got &"stone"` and `line 110: face 25, one past the end expected &"", got &"wade"`. Restored.
+- Deliberate break 2: `PlacePart.id` typed `String`. Caught by `test_a_loaded_manifest_keeps_its_types_and_the_duplicate_id_in_order`. Restored.
+- The round trip compares every script field of every record, through arrays, value, type and element class alike (at least 120 comparisons, asserted), saved with `ResourceSaver` to `user://` and loaded with `CACHE_MODE_IGNORE`.
+- Checks on 2026-12-13: `bash tests/run.sh` 2006 passed, 0 failed (278 suites); `bash tests/support/selfcheck.sh` passed; `bash tools/ci/spine_check.sh .` exit 0.
 
 ---
 
@@ -79,3 +90,7 @@ Everything the bake writes and the game reads is a `Resource` class (ADR-0001 Ke
 
 - Depends on: none
 - Unlocks: `story-002-builder-core-rooms-seeds-surfaces.md`, `story-004-layout-nodes-and-reader.md`, `story-005-ids-list-and-part-id-check.md`, `story-017-gate-court-baked-and-walked.md`, `story-020-layers-folds-and-joins.md`, `story-052-puzzle-declaration-in-the-place-script.md`
+
+## Lead rulings (2026-12-14)
+
+1. `Placement` is renamed `PlacementInfo`, to match `RoomInfo` and `OpeningInfo`. The reason stands: a global class `Placement` breaks the parse of `SoundKinds.Placement` and stops Boot. The rename goes into the technical director's next ADR-0001 amendment (place-pipeline ruling 5), covering `PlaceManifest.placements` and `PlaceLayout.placements()`.

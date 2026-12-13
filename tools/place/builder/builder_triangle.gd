@@ -1,0 +1,54 @@
+## One triangle the place builder made (ADR-0001 Decision 6, step 1): its corners, its room, its
+## shader, its ground kind, its part, whether it collides, and the builder call that made it.
+##
+## The corners are in the engine's front-face order: clockwise seen from the front, the order
+## the look test's working meshes used. So `facing()`, the front face's direction, is
+## `(c - a).cross(b - a)` and a cell writer copies the corners straight.
+##
+## Example: `tri.call_label()` is `"wall #12"` for a triangle the twelfth `wall` call made.
+class_name BuilderTriangle
+extends RefCounted
+
+## The first corner.
+var a: Vector3 = Vector3.ZERO
+## The second corner.
+var b: Vector3 = Vector3.ZERO
+## The third corner.
+var c: Vector3 = Vector3.ZERO
+## Texture coordinates at a, b and c, in metres or in the card's 0 to 1.
+var uvs: PackedVector2Array = PackedVector2Array()
+## A sprite's corner offsets in view space (x right, y up, metres) at a, b and c; empty for any
+## other surface. The sprite shader moves each corner out from the centre by its offset.
+var offsets: PackedVector2Array = PackedVector2Array()
+## The room number current when it was built, or -1 for none.
+var room: int = -1
+## The production shader that draws it (`PlaceShaderTable`).
+var shader: StringName = &""
+## The ground kind current when it was built.
+var ground_kind: StringName = &""
+## The index of the part it belongs to in `PlaceBuilder.parts()`, or -1.
+var part: int = -1
+## True when it collides (story 012); cards and sprites never do.
+var solid: bool = true
+## The builder method that made it.
+var call_name: StringName = &""
+## That method's count in the script, from 1.
+var call_number: int = 0
+
+
+## Returns the front face's unit direction, or zero for a triangle with no area.
+func facing() -> Vector3:
+	var n: Vector3 = (c - a).cross(b - a)
+	if n.length_squared() == 0.0:
+		return Vector3.ZERO
+	return n.normalized()
+
+
+## Returns the triangle's middle, the mean of its corners.
+func middle() -> Vector3:
+	return (a + b + c) / 3.0
+
+
+## Returns the call that made it as the report quotes it: `"<method> #<count>"`.
+func call_label() -> String:
+	return "%s #%d" % [call_name, call_number]
