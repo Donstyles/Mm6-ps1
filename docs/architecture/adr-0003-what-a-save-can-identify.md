@@ -196,22 +196,25 @@ edited the world in fifteen ways and loaded the save into each. Measured:
    | `StringName` | any text | a JSON string |
    | `Vector3` | three finite parts | `[x, y, z]` as JSON numbers; **exact except the sign of zero** (`-0.0` comes back `0.0`): the parts are 32-bit, and 5,002 vectors over 60 decades, subnormal and extreme parts included, came back with 0 differing in value |
 
-   A value of another type (an int for a float field, a String for a StringName) is refused, not
-   converted. There are no lists and no nested tables: a list of structured entries is a set of
+   `set_field` refuses a value of another type (an int for a float field, a String for a
+   StringName); it never converts. There are no lists and no nested tables: a list of structured entries is a set of
    records, one per entry, **each made with `make()`** (Decision 5) so that its id is never used
    again, with a kept `int` field `order` for its place in the list (a hero's conditions are
    `game/party/hero/<slot>#condition#<n>`). One unreadable entry is then set aside alone, and an
    entry set aside cannot come back into a list that has since been renumbered or shrunk, since
    no later entry can take its id (spike, finding 4). A field a person may want to mend by hand
    is better an `int` (fixed point) than a `float`. Another type is added to this table, with its
-   writer, reader and test, by revising this record.
+   writer, reader and test, by revising this record; a type written as a JSON number states how
+   its reader takes an `int`, since the value rule below runs first.
 
    **Whole numbers survive a save, a load and a save.** The reader, `SaveFile`'s decoding of the
    header and body, turns every JSON number that is whole and within plus or minus 2^53 into an
    `int` before it reaches a record, a set-aside entry or a maker's count; the writer writes an
    `int` as an `int` (no fraction part) and never through a `float`. The rule is by value, since
    `JSON.parse_string` reads every number as a float (Last Verified); it is safe because the only
-   float numbers in the file are `Vector3` parts, whose reader takes an `int` part as a float.
+   float numbers in the file are `Vector3` parts, whose reader takes an `int` part as a float. A
+   set-aside entry has no known type, so a `Vector3` part `3.0` in it is written back as `3`:
+   equal in value, not byte-identical.
 
 3. **Three classes of state, and who clears each.**
    - **Kept for good**: written to every save; cleared only by the system that owns the field.
@@ -463,8 +466,9 @@ edited the world in fifteen ways and loaded the save into each. Measured:
       field table is registered per instance, so the scratch store is registered the same way;
       the spike's table is a constant and it copies the required fields), and only when
       all of that has passed does it move the scratch store's records, set-aside entries, makers'
-      counts and report into the given store, in one step at the end. The registered field table
-      is not touched, nor is anything outside the save (which cells are loaded). On every other
+      counts and report into the given store, in one step at the end, and empties its
+      loaded-cell counts (a read is made while no place is loaded). The registered field table
+      is not touched. On every other
       outcome the given store is **left exactly as it was before the call, never half filled**:
       a slot with no save (`empty`); a file that fails a check, a cut-short or truncated file, a
       body that is not JSON or fails migration (`refused`); a save from a newer build (`newer`);
@@ -484,12 +488,15 @@ edited the world in fifteen ways and loaded the save into each. Measured:
       things must hold, and which is 27's (with Game flow rule 18) to decide: either Loading
       collects into the store before it unloads anything, or a failed read goes to Loading's
       failure path and never back into play.
-    - **A new game clears the store in place** (`clear()`: records, set-aside, makers' counts and
-      report emptied; the field table and every writer kept) and emits `loaded` with an empty
-      report, so every holder reads its defaults on a new game as it reads its state after a
-      load (asked by ADR-0005); the new-game task then writes the master seed. A good read emits
-      `loaded` once, after the swap, with no empty one before it; a failed read emits none. No
-      holder reads `game/chance` on `loaded`: the new-game and load tasks handle the seed.
+    - **A new game clears the store in place** (`clear()`: records, set-aside, makers' counts,
+      loaded-cell counts and report emptied; the field table and the set of writers kept) and
+      emits `loaded` with an empty report, so every holder reads its defaults on a new game as it
+      reads its state after a load (asked by ADR-0005); the new-game task then writes the master
+      seed. "Try again" is as new game (ADR-0005 Decision 5): the same task, the same writer. A
+      good read emits `loaded` once, after the swap, with no empty one before it; a failed read
+      emits none. Only the target store emits `loaded`; `read`'s scratch store never does. No
+      holder reads `game/chance` on `loaded`, and no holder draws from a play stream on `loaded`;
+      draws wait for `party_ready`. The new-game and load tasks handle the seed.
     - **The master seed** of the named chance streams is the kept `int` field `master_seed` of
       the game-wide record `game/chance` (kind `chance`), in [0, 2^53), **registered with its own narrower range**,
       [0, 2^53 - 1]: an `int` field may carry a range, checked by `set_field` and again when a
@@ -499,7 +506,9 @@ edited the world in fifteen ways and loaded the save into each. Measured:
       a save whose `game/chance` record is missing or set aside, or has no `master_seed`, is
       refused by `read` and the store is left as it was, so no stream is ever seeded from a
       default. A field is made required in the field table (`require(id, field)` at
-      registration), so it is in the snapshot (Decision 10).
+      registration), so it is in the snapshot (Decision 10). `chance` is registered by the
+      composition root (App) at Boot, before any other registration, with
+      `require(&"game/chance", "master_seed")`; its writer is handed only to the new-game task.
     - **The collect step.** Before `SaveFile.write`, the continuous values are collected from
       their owning systems into the store at one step between frames, in a fixed order, while the
       world is stopped; one-off facts are already in the store. The same collect also runs
@@ -562,7 +571,7 @@ Each row is one change to ADR-0001 as it is written, at the place named.
   `FieldWriter.register(` the same arguments `) -> bool`.
   `get_field(id, field, default)`, `ids_by_kind(kind) -> Array[String]`,
   `ids_in_place(place) -> Array[String]`,
-  `clear()` (new game, in place; emits `loaded` with an empty report), `require(id, field)` (a
+  `clear()` (new game, in place, any holder; emits `loaded` with an empty report), `require(id, field)` (a
   required game-wide field), `cell_loaded(place, cell)` (a cell already counted: nothing, no
   fault, no second count), `cell_unloaded(place, cell)` (the last cell of a place
   unloading unloads the place), `unload_place(place)`, and a signal `loaded(report)` after a
@@ -572,8 +581,18 @@ Each row is one change to ADR-0001 as it is written, at the place named.
   report line when refused), `clear_field(id, field)`, `remove(id)` (a picked-up item),
   `set_place(id, place)`, `make(maker_id, maker_kind, what, kind) -> String` (counts in the
   store's own table), `rest(kinds: Array[StringName])`. Each refuses, with a report line, a kind
-  not registered through it, so an owner writes only its own fields. A module keeps its writer,
-  never the store, to write; ADR-0005's `SaveWriter.write_to(store)` writes through it.
+  not registered through it, so an owner writes only its own fields. The writer checks the
+  record's **stored** kind: `set_field` on an existing id of another kind than the one named,
+  and `clear_field`, `remove` or `set_place` on an id with no record, are refused with a report
+  line. `make` checks only `kind`, the made record's kind; `maker_kind` only keys the count (a
+  hero's condition `game/party/hero/<slot>#condition#<n>`: the maker's kind is Heroes and
+  party's, the made kind Conditions'). The store keeps the identity set of the writers it made
+  and refuses a call through any other (GDScript cannot stop `FieldWriter.new()`); `clear()`
+  keeps that set. Who holds which: each module its own; `chance`'s, the new-game task only
+  (Decision 12); `world`'s, World structure, which sets `game/world`'s field `place` with
+  `set_field`. ADR-0005's `SaveWriter.write_to(store)` keeps its signature: `store` is for reads
+  only, and writes go through the owner's own writer, which its adapter reaches through the
+  owner's `Callable`.
 - `SaveFile` takes its directory and a small file-operations object, so that a test can make a
   rename fail or stop a write after any step:
   `write(slot: String, store: WorldState) -> WriteResult` (done, or stopped with its reason and
@@ -645,7 +664,7 @@ in it changes if that document decides otherwise.
 | When the player may save; how many slots and their names; what closing the window writes; whether a second save request waits or is refused; what the player is told about a set-aside, a refused or stopped save, or a save from a newer build, and whether a kept copy is offered back; remembering the last good hash instead of reading main again at each write | 27 Save and load (Game flow, rules 18 and 19, already name it) |
 | What a rest resets, by kind, region or time, and permanent defeat of creatures | 47 Creature population; 15 Rest shrines only announces the rest |
 | What defeat costs | 24 Attrition and supplies (systems index, "Cost of defeat") |
-| When a place unloads; who moves a record's `place` when a thing moves between places | Closed by ADR-0008 Decision 9: a place unloads only inside a Loading or at teardown, World structure calling `cell_unloaded` per cell; the owning system calls `set_place` on its writer, for a follower in its answer to `place_change_began` |
+| When a place unloads; who moves a record's `place` when a thing moves between places | Closed by ADR-0008 Decision 9: a place unloads only inside a Loading or at teardown, World structure calling `cell_unloaded` per cell in `LeavePlaceTask` slice 2; a silent free (teardown, or a retry's `begin()` of an unplayed place) tells the store nothing. The owning system calls `set_place` on its writer, for a follower in its answer to `place_change_began` |
 | Whether a save may be made while the body is not on still ground | 27, with Party movement's rule that its safe ground is what is saved |
 | Compression, a cloud copy, a save shared between platforms | 27 and 44 Store platform integration |
 | How large the set-aside may grow before it is trimmed | 27, once real saves exist |
@@ -882,7 +901,10 @@ fallback is to stop editing a place's placements once a build has been given to 
     are refused; 9007199254740991 written, read and written again is byte-identical; two writes
     of an unchanged store are byte-identical. A field made required, or a range narrowed, with
     no step fails the field-table check. A writer's `set_field` of a kind not registered through
-    it is refused.
+    it, its `set_field` on an existing id of another stored kind, its `clear_field`, `remove` or
+    `set_place` on an id with no record, and a call to the store through a writer made by a
+    second store are refused. Byte identity is claimed for the seed and for unchanged stores, not for a set-aside
+    entry's text (Decision 2).
 
 Measurements, not tests: the kill run (16 kills while writing; every kill left a loadable slot in
 the spike); and Validation Criterion 6 repeated on Windows, once a Windows machine is available.
@@ -1004,3 +1026,14 @@ Amended 2026-12-13 for the asks of ADR-0005 and ADR-0008. Not a review.
 | ADR-0005: `clear()` emits `loaded` | Sound: an empty store gives every holder its defaults, as a load gives its state. One `loaded` per `clear()` or good read; none for a failed read | Decision 12; Key Interfaces; Validation Criterion 14 | Not run |
 | ADR-0005: a per-owner field writer from `register` | `register` returns a `FieldWriter`; every write moves onto it and refuses kinds not registered through it | Decision 2; Key Interfaces; Validation Criterion 14 | Not run |
 | ADR-0008: places | The open item closed by its Decision 9; a repeated `cell_loaded` does nothing; `game/world` named | Decision 1; Key Interfaces; Not decided here; Validation Criterion 13 | Not run |
+
+The technical director's diff check of that amendment (2026-12-13): CONCERNS, three blocking and
+five advisory findings, all taken as written.
+
+| Finding | Answer | Where |
+|---|---|---|
+| 3a. Nobody could write the master seed | App registers `chance` first at Boot, with `require`; its writer goes only to the new-game task, which "Try again" also uses | Decision 12; Key Interfaces |
+| 3b. `make` had two kinds to check | Only the made record's kind; the maker's kind keys the count | Key Interfaces |
+| 3c. Id-only calls and a named kind could not be checked | The stored kind is checked; a mismatch or a missing record is refused; `game/world.place` set with `set_field`; `clear()` stays on the store | Key Interfaces; Validation Criterion 14 |
+| 3d, 3e. Forged writers; `write_to` | The store refuses writers it did not make; `write_to(store)` reads only | Key Interfaces; Validation Criterion 14 |
+| 1a to 1c, 2, 4. Wording | A JSON-number type says how it takes an `int`; `set_field` never converts; set-aside text not byte-identical; no draws on `loaded`; the scratch store emits nothing; cell counts emptied; silent frees tell the store nothing | Decisions 2 and 12; Not decided here |
