@@ -65,3 +65,16 @@ commands:
   test: "bash tests/run.sh"
   run: "godot --path . --windowed --resolution 1280x720"
   smoke: "godot --headless --quit-after 5"
+
+# Performance budgets: docs/architecture/adr-0013-performance-budgets-and-the-reference-machine.md.
+# The reference class is a 2019 laptop with integrated graphics at 1920x1080. Times are
+# proposed until the one-file benchmark has run on such a machine; counts block now.
+performance:
+  target_framerate: 60
+  frame_budget_ms: 16.67
+  draw_call_limit: 1000
+  memory_ceiling_mb: 2048
+  enforce: warn              # times are proposed (ADR-0013 Decision 3) until the benchmark runs
+
+platform:
+  targets: [PC]

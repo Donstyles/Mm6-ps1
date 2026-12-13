@@ -34,7 +34,7 @@ with the installed 4.7.2 Linux templates. Probes P1 to P4 of this record, kept u
 | Class reference (`godot --doctool`) | Every engine call named in Decisions 7 and 9 exists in 4.7.2 by name (`OS`, `Engine.get_physics_frames`, `RenderingServer.get_rendering_info` and the render-time calls, `Viewport.get_render_info`, `DisplayServer`). No descriptions: what each returns on a real card is not verified |
 | P1, machine facts headless | Processor "Intel(R) Xeon(R) Processor @ 2.30GHz", 4 cores; `get_memory_info` a dictionary (`physical`, `free`, `available`, `stack`). Headless: adapter, vendor, API version empty, driver info empty, screen (0, 0), refresh -1. Method `forward_plus` with no project setting, so the method must be read, never assumed. `get_executable_path` is a full path, which on Windows holds a user name: never written. `Time.get_ticks_usec()` about 48 ns a call; timing 30 steps about 3.1 µs a frame |
 | P2, timer origin | `Time.get_ticks_usec()` in the first script's `_init`: 77,769 and 84,218 µs. It counts from the engine's start |
-| P3, exports and relaunch | Debug and release exports of a small project. `OS.has_feature("benchmark")` true where the preset carries the custom feature. `OS.get_static_memory_usage()`: **23.7 MB debug, 0 release** (the technical director's finding, confirmed). The exported executable restarted itself with `OS.create_process(OS.get_executable_path(), ["--headless", "--fixed-fps", "60", "--", "--bench-child"])`: the child ran **600 frames, each delta 1/60 and exactly 1 physics tick**. `--fixed-fps 30`: 2 ticks a frame, deltas 1/30 (5 of 600 bent by the default jitter fix, which ADR-0004 pins to 0); `--fixed-fps 10`: 6 ticks, deltas 0.1. A toy loop's median frame: 201 µs debug, 156 µs release |
+| P3, exports and relaunch | Debug and release exports of a small project. `OS.has_feature("benchmark")` true where the preset carries the custom feature. `OS.get_static_memory_usage()`: **23.7 MB debug, 0 release** (the technical director's finding, confirmed). The exported executable restarted itself with `OS.create_process(OS.get_executable_path(), ["--headless", "--fixed-fps", "60", "--", "--bench-child"])`: the child ran **600 frames, each delta 1/60 and exactly 1 physics tick**. `--fixed-fps 30`: 2 ticks a frame, deltas 1/30 (5 of 600 bent by the default jitter fix, which ADR-0004 pins to 0); `--fixed-fps 10`: 6 ticks, deltas 0.1. The relaunch was run on both templates (kept outputs: the release export at 60, the debug export at 10). A toy loop's median frame: 201 µs debug, 156 µs release |
 | P4, calibration loop | Decision 1's fixed GDScript loop (54,000 rounds of mixed float, int, vector, call and dictionary work; check value 205,495): **2,030 ms median on the container**, 1,993 to 2,069 over ten runs, in the editor binary (a debug build) |
 
 Not measured: anything on a graphics card or Windows; a real place's draw calls and memory; the
@@ -329,7 +329,8 @@ exports (the game preset's exclude filter).
   fewer, and ADR-0014's `anim_far_halve` is the first lever if not.
 - **Hits**: `max_shots` = **64** in flight (TR-hits-004, Hits rule 8): 53 to 77 µs a step (ADR-0010
   P7), inside row 5.
-- **The query count**, a frame at 1/60 s, typical and worst (engine queries):
+- **The query count** (engine queries): typical in a 1/60 s frame; worst in any frame up to
+  `max_world_step` (0.1 s):
 
   | Source | Typical | Worst | Source of the worst |
   |---|---|---|---|
@@ -360,8 +361,9 @@ writes the method in use and flags any other as `renderer_warning: not gl_compat
 memory is tracked only in debug builds; it reads 0 in a release export), with the custom feature
 `benchmark`, Windows x86_64 (Linux for the agents), the pack embedded in the executable (export
 option, not probed; else the `.pck` beside it). Its step times are **debug-template times**. The
-shipped release build is not slower (P3's toy loop: 156 µs release against 201 debug), so a pass
-holds for the release game. A second preset, `benchmark_release` (release template, the same
+shipped release build is expected to be no slower (P3's toy loop: 156 µs release against 201
+debug; one loop, not the game), so a debug-template pass is taken to hold for the release game. A
+second preset, `benchmark_release` (release template, the same
 feature), is built and run for **S2 and S3 timing only** when a row lands between 0.8 and 1.0 of its
 budget, or fails it by less than 25 %; its memory lines read 0 and are ignored. `--benchmark` and
 the benchmark's code are honoured only when `OS.has_feature("benchmark")` is true; the game's own
@@ -382,7 +384,7 @@ not 1, 2 and 6.
 
 | Scene | What runs | Recorded | Seed |
 |---|---|---|---|
-| S0 start-up | Launch to first drawn frame, to Boot done; then `calibration_ms` (Decision 1) | marks | none |
+| S0 start-up | Launch to first drawn frame, to Boot done, timed in the launcher (the person's own start, cold); the child's start is written as `relaunch_first_frame_ms` for information; then `calibration_ms` (Decision 1) | marks | none |
 | S1 worst view | The first place, the eye at its worst view, then its route; torch on, `fx_lights_max` + 1 lights | 1,200 frames | 1301 |
 | S2 creatures | The first place, 24 creatures hunting the party; S2-48 the same with 48 (information) | 1,200 each | 1302 |
 | S3 fight | The combat room, scripted: 96 effect pieces, 64 shots in flight at its peak, 16 or more voices | 1,200 | 1303 |
@@ -719,7 +721,8 @@ On the container (advisory):
 
 11. The debug-template build runs headless through S0, S3, S4, S6 and both relaunches; its file has
     `static_memory_mb` above 0 and `ticks_per_frame` 1, 2 and 6 in the three runs; adapter lines may
-    be empty headless (P1). `calibration_container_ms` is retaken here.
+    be empty headless (P1). `calibration_container_ms` is retaken here. The `benchmark_release`
+    build relaunches the same way and writes `ticks_per_frame` 1 for S2 and S3.
 12. `tests/perf/run_perf.sh` writes a file in the benchmark's format and prints no `PERF-ALARM` on
     the run that made the baseline.
 
@@ -779,3 +782,7 @@ listed; (17) the 50 ms is the game's share (Decision 13); (18) the two `project.
 0.2 s, clipping 131 µs, paths on the window and on 156 cells) into rows 7 and 8 and Decision 8,
 which now agrees with its Decision 9a; ADR-0014's Figures row (0.5 ms, taken from the engine's
 share) and caps.
+
+2026-12-13, `technical-director`, confirming look: APPROVE. Four small points folded in: start-up
+is timed in the launcher; the query table's heading names both frames; the release build's
+relaunch is a Validation line and P3 names its templates; the release-pass claim is softened.
