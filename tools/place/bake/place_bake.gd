@@ -34,7 +34,7 @@ static func steps() -> Array[BakeStep]:
 			PlaceBakeSteps.StepCut.new(), PlaceBakeSteps.StepRooms.new(), PlaceBakeSteps.StepLight.new(),
 			PlaceBakeSteps.StepSunSplitWalkable.new(), PlaceBakeSteps.StepHazeCuts.new(),
 			PlaceBakeSteps.StepSunSplitOther.new(), PlaceBakeSteps.StepShadowTones.new(),
-			PlaceBakeSteps.StepHazeColour.new()] as Array[BakeStep]
+			PlaceBakeSteps.StepHazeColour.new(), PlaceBakeSteps.StepCells.new()] as Array[BakeStep]
 
 
 ## Returns one line for each fault of the list `steps`: a name not in `ORDER`, a step out of
@@ -131,8 +131,9 @@ static func read_render_figures(path: String, context: BakeContext, problems: Pa
 
 
 ## Returns the manifest's fields known after the steps built so far: versions, source hashes,
-## the place's haze colour, rooms with their layers, openings, parts, ids, the sun's direction and
-## the two shadow tones. Later stories fill the rest.
+## the place's haze colour, rooms with their layers, openings, parts, ids, the sun's direction,
+## the two shadow tones and the cells (their scene paths are filled by `write_outputs`). Later
+## stories fill the rest.
 static func manifest_of(context: BakeContext) -> PlaceManifest:
 	var manifest: PlaceManifest = PlaceManifest.new()
 	manifest.engine_version = str(Engine.get_version_info().get("string", ""))
@@ -152,10 +153,14 @@ static func manifest_of(context: BakeContext) -> PlaceManifest:
 	if context.has_value(&"id_list"):
 		manifest.id_list = context.value(&"id_list")
 		manifest.ids_present = context.value(&"ids_present")
+	if context.has_value(&"place_cells"):
+		manifest.cells = context.value(&"place_cells")
 	return manifest
 
 
-## Writes the manifest, the mesh data and the report into `out_dir`; returns one line a fault.
+## Writes into `out_dir` the shared materials (`materials/`), each cell's `<x>_<z>/cell.scn`,
+## then the manifest with each cell's scene path, the mesh data and the report, which gains one
+## line a cell giving its scene's bytes; returns one line a fault.
 static func write_outputs(context: BakeContext, out_dir: String) -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	var made: Error = DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
@@ -163,7 +168,9 @@ static func write_outputs(context: BakeContext, out_dir: String) -> PackedString
 		out.append("cannot make %s: %s" % [out_dir, error_string(made)])
 		return out
 	if not context.report.failed():
-		var saved: Error = ResourceSaver.save(manifest_of(context), out_dir + "/manifest.res")
+		var manifest: PlaceManifest = manifest_of(context)
+		out.append_array(write_cells(context, manifest, out_dir))
+		var saved: Error = ResourceSaver.save(manifest, out_dir + "/manifest.res")
 		if saved != OK:
 			out.append("cannot write %s/manifest.res: %s" % [out_dir, error_string(saved)])
 		var mesh: BakeMesh = context.value(&"mesh")
@@ -177,4 +184,35 @@ static func write_outputs(context: BakeContext, out_dir: String) -> PackedString
 	else:
 		file.store_string(context.report.text() + "\n")
 		file.close()
+	return out
+
+
+## Saves the materials first, so each cell scene names their files, then each cell's scene at
+## `<out_dir>/<x>_<z>/cell.scn`, filling the `scene_path` of `manifest`'s cell record and adding
+## the line `cell <x>_<z>: <n> bytes` to the report; returns one line a fault.
+static func write_cells(context: BakeContext, manifest: PlaceManifest, out_dir: String) -> PackedStringArray:
+	var store: PlaceMaterialsStore = context.value(&"materials")
+	var scenes: Variant = context.value(&"cell_scenes")
+	if store == null or scenes == null:
+		return PackedStringArray()
+	var out: PackedStringArray = store.save(out_dir)
+	if not out.is_empty():
+		return out
+	var total: int = 0
+	for record: PlaceCell in manifest.cells:
+		var folder: String = out_dir + "/" + record.cell_id
+		var made: Error = DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
+		if made != OK and made != ERR_ALREADY_EXISTS:
+			out.append("cannot make %s: %s" % [folder, error_string(made)])
+			continue
+		var cell: Vector2i = Vector2i(int(record.cell_id.get_slice("_", 0)), int(record.cell_id.get_slice("_", 1)))
+		record.scene_path = folder + "/cell.scn"
+		var saved: Error = ResourceSaver.save((scenes as Dictionary)[cell] as PackedScene, record.scene_path)
+		if saved != OK:
+			out.append("cannot write %s: %s" % [record.scene_path, error_string(saved)])
+			continue
+		var bytes: int = FileAccess.get_size(record.scene_path)
+		total += bytes
+		context.report.note("cell %s: %d bytes" % [record.cell_id, bytes])
+	context.report.note("cells: %d bytes in all; %d shared materials in %s/" % [total, store.count(), PlaceMaterialsStore.FOLDER])
 	return out

@@ -1,4 +1,4 @@
-## The bake's steps built so far (place pipeline stories 007 to 010), each a `BakeStep`, listed in order by
+## The bake's steps built so far (place pipeline stories 007 to 011), each a `BakeStep`, listed in order by
 ## `PlaceBake.steps()`. Later stories add theirs here: light and `s` (008), rooms and light layers
 ## (009), the haze (010), cells (011) and the rest.
 ##
@@ -333,6 +333,59 @@ class StepHazeColour:
 		PlaceBakeSteps.haze_of(context, builder).colour(mesh, builder.triangles())
 		context.report.note("haze colour: %d corners" % mesh.corner_haze.size())
 		context.write(&"haze_colours", mesh.corner_haze)
+
+
+## Step 9 (Decision 6; story 011): each cell's triangles, listed again with `PlaceCellCut.cells`
+## because the splits after the cut changed the mesh (story 008 ruling 4), written as a scene of
+## meshes only by `PlaceCellWriter`, one mesh a room and shader, with materials from one
+## `PlaceMaterialsStore`. `PlaceBake.write_outputs` saves them.
+class StepCells:
+	extends BakeStep
+
+	## Returns `cells`.
+	func step_name() -> StringName:
+		return &"cells"
+
+	## Reads the builder, the mesh, the light bake (for normals), the rooms by cell and the haze.
+	func inputs() -> Array[StringName]:
+		return [&"builder", &"mesh", &"light", &"cell_rooms", &"haze_colours"] as Array[StringName]
+
+	## Writes each cell's scene by cell, the manifest's cell records and the materials.
+	func outputs() -> Array[StringName]:
+		return [&"cell_scenes", &"place_cells", &"materials"] as Array[StringName]
+
+	## Writes the cells.
+	func run(context: BakeContext) -> void:
+		var builder: PlaceBuilder = context.read(&"builder")
+		var mesh: BakeMesh = context.read(&"mesh")
+		var light: PlaceLightBake = context.read(&"light")
+		var extents: Variant = context.read(&"cell_rooms")
+		if context.read(&"haze_colours") == null or builder == null or mesh == null or light == null or extents == null:
+			return
+		var size: float = context.bake_knobs.cell_size
+		var lists: Dictionary[Vector2i, PackedInt32Array] = PlaceCellCut.cells(mesh, size)
+		var store: PlaceMaterialsStore = PlaceMaterialsStore.new()
+		var writer: PlaceCellWriter = PlaceCellWriter.new(mesh, builder.triangles(), builder.rooms(),
+				PlaceCellWriter.corner_normals(mesh, builder.triangles(), light), store)
+		var scenes: Dictionary[Vector2i, PackedScene] = {}
+		var records: Array[PlaceCell] = []
+		for cell: Vector2i in lists:
+			scenes[cell] = writer.cell_scene(cell, lists[cell])
+			var record: PlaceCell = PlaceCell.new()
+			record.cell_id = PlaceCellWriter.cell_id(cell)
+			record.square = Rect2(cell.x * size, cell.y * size, size, size)
+			record.bounds = writer.bounds_of(lists[cell])
+			record.rooms = (extents as Dictionary).get(cell,
+					PlaceRooms.cell_rooms(builder.rooms(), record.square)) as CellRooms
+			records.append(record)
+		for line: String in writer.problems:
+			context.report.fail("cells: %s" % line)
+		context.report.note("cells: %d cells; %d meshes; %d triangles drawn; %d part triangles left out (story 014); %d materials; light over 2 clamped at %d corners; packing flags %d"
+				% [scenes.size(), writer.meshes, writer.drawn, writer.parts_left, store.count(), writer.clipped,
+				PlaceCellWriter.PACK_FLAGS])
+		context.write(&"cell_scenes", scenes)
+		context.write(&"place_cells", records)
+		context.write(&"materials", store)
 
 
 ## Returns the haze bake of the built place with the render data's haze figures.

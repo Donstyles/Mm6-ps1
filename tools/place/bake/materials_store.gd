@@ -1,0 +1,84 @@
+## The shared materials of one place's bake (ADR-0001 Decision 7; place pipeline story 011): one
+## `ShaderMaterial` a shader and texture, made once, saved once in `<out>/materials/`, so every
+## cell scene that draws with it names the same file and holds no material or texture of its own.
+## A texture is a file of its own (its `resource_path`), named by the material and never copied
+## into it; one with no file is refused when the store is saved.
+##
+## The shader is ADR-0002's production shader of that name in `src/render/shaders/`.
+##
+## Example: `mesh.surface_set_material(0, store.material(&"spatial_env_baked"))`, then
+## `store.save(out_dir)` before the cell scenes are saved.
+class_name PlaceMaterialsStore
+extends RefCounted
+
+## Where a production shader lives; `%s` is its name in `PlaceShaderTable`.
+const SHADER_PATH: String = "res://src/render/shaders/%s.gdshader"
+## The shader parameter a texture is set on (every grounded shader's `albedo_tex`).
+const TEXTURE_PARAMETER: StringName = &"albedo_tex"
+## The folder under a bake's output that holds the materials.
+const FOLDER: String = "materials"
+
+var _materials: Dictionary[String, ShaderMaterial] = {}
+var _textures: Dictionary[String, Texture2D] = {}
+
+
+## Returns the one material for `shader` and `texture` (null: none), making it the first time.
+func material(shader: StringName, texture: Texture2D = null) -> ShaderMaterial:
+	var key: String = file_name(shader, texture)
+	if _materials.has(key):
+		return _materials[key]
+	var made: ShaderMaterial = ShaderMaterial.new()
+	made.shader = load(SHADER_PATH % shader) as Shader
+	if texture != null:
+		made.set_shader_parameter(TEXTURE_PARAMETER, texture)
+	_materials[key] = made
+	_textures[key] = texture
+	return made
+
+
+## Returns how many materials the store holds.
+func count() -> int:
+	return _materials.size()
+
+
+## Returns the materials' file names, in the order they were made.
+func file_names() -> PackedStringArray:
+	return PackedStringArray(_materials.keys())
+
+
+## Returns the file name of the material for `shader` and `texture`: `<shader>.tres`, or
+## `<shader>__<texture file>_<8 hex of its path>.tres`, so two textures of one name in two folders
+## never share a file.
+static func file_name(shader: StringName, texture: Texture2D = null) -> String:
+	if texture == null:
+		return "%s.tres" % shader
+	var path: String = texture.resource_path
+	return "%s__%s_%s.tres" % [shader, path.get_file().get_basename(), path.md5_text().left(8)]
+
+
+## Saves every material into `<out_dir>/materials/`, each material taking over its file's path, so
+## a scene saved afterwards names the file. Returns one line a fault: a texture with no file of its
+## own (it would be held inside the material), a folder or file that cannot be written.
+func save(out_dir: String) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	for key: String in _materials:
+		var texture: Texture2D = _textures[key]
+		if texture != null and (texture.resource_path.is_empty() or texture.resource_path.contains("::")):
+			out.append("material %s: its texture has no file of its own, so it would be held inside the material" % key)
+	if not out.is_empty() or _materials.is_empty():
+		return out
+	var folder: String = out_dir + "/" + FOLDER
+	var made: Error = DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
+	if made != OK and made != ERR_ALREADY_EXISTS:
+		out.append("cannot make %s: %s" % [folder, error_string(made)])
+		return out
+	for key: String in _materials:
+		var path: String = folder + "/" + key
+		# `FLAG_CHANGE_PATH` left the path empty for a `user://` file on 4.7.2 (probed, story 011);
+		# `take_over_path` sets it, so a scene saved afterwards names the file.
+		var saved: Error = ResourceSaver.save(_materials[key], path)
+		if saved != OK:
+			out.append("cannot write %s: %s" % [path, error_string(saved)])
+			continue
+		_materials[key].take_over_path(path)
+	return out

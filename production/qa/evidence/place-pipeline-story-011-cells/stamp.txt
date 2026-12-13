@@ -1,0 +1,6 @@
+Story 011 stills. Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-13T20:56:43.
+The fixture court baked by tools/bake_place.gd in a second process; cell 0_0 loaded from its cell.scn and drawn through spatial_env_baked with a sun, on the named background near black (0.04, 0.05, 0.05), enlarged 3 times with nearest filtering.
+front_faces_from_above: the court floor seen from 12 m above (drawn: the bake's clockwise corners are the engine's front faces).
+back_faces_from_below: the same floor seen from 12 m below (background only: the back faces are culled).
+cell_as_saved: the cell as saved, which draws as its arrays unpacked to 0 in 255.
+court_cell_0_0_oblique: the cell from the court's west end, the shading wall and the shed beyond.
