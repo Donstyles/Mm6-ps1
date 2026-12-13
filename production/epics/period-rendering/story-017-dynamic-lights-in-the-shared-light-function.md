@@ -1,7 +1,7 @@
 # Story 017: A dynamic light adds its light through the shared `light()`: a light of strength 1 lights a 0.5 grey floor 1 m below to 127, and it lights the colour under the haze, never the haze
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: In Review
+> **Status**: Complete
 > **Layer**: Foundation (`src/render/shaders/`)
 > **Type**: Visual/Feel
 > **Estimate**: S
@@ -117,3 +117,4 @@ Lead ruling needed:
 4. **The far end of the torch corridor is black** because no bake or sun exists yet. The art-director's "darks above the crush" note is owed to stories 015 and 019.
 5. **The 40 m still** is a 2 m floor on the clear colour; the art-director judges it, or asks for a wider floor.
 6. The lead looked at `tests/picture/kept/torch_corridor.png`: a warm torch pool on the floor and both walls, falling to black past the reach. The art-director sign-off in `evidence.md` is still owed; In Review until then.
+7. **Art-director sign-off (2026-12-14): SIGNED OFF** in `production/qa/evidence/period-rendering-story-017-dynamic-light/evidence.md`, the 40 m still accepted as it is. Its notes for stories 015, 018, 019, 023 and 030 are owed to those stories (above all: 015 re-keeps the torch corridor once the bake is in, so the far end falls to the place's shadow tone, never black). Story Complete.
