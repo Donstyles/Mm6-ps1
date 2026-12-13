@@ -14,7 +14,7 @@ Proposed
 ## Last Verified
 
 2026-12-13, Godot 4.7.2 (4.7.2.stable.official.ed1daf0bf), agents' cloud container, Linux,
-headless. Probes in the scratchpad (`probe-0015/`), not in the repository; names checked against
+headless. Probes kept in `prototypes/adr-probes/adr-0015/`; names checked against
 `godot --doctool` from the same binary. All MEASURED:
 
 | Probe | What it showed |

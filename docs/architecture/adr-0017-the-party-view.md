@@ -18,8 +18,8 @@ needs the row changed and the store interface renumbered.
 ## Last Verified
 
 2026-12-13, Godot 4.7.2 (4.7.2.stable.official.ed1daf0bf), agents' cloud container, Linux,
-headless, no graphics card. Probes outside the repository, in the session scratchpad
-(`arch/probe-0017/`): `--doctool` for the 4.7.2 class reference, and two scripts run with
+headless, no graphics card. Probes kept in `prototypes/adr-probes/adr-0017/`: `--doctool` for
+the 4.7.2 class reference (not kept), and two scripts run with
 `timeout 120 godot --headless --path proj -s <script>` in a project set to `gl_compatibility`.
 All MEASURED:
 
