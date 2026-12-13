@@ -1,6 +1,6 @@
 ## Frame-loop story 018: after Running returns, the world clock waits `resume_delay` on the
 ## interface clock (GDD rules 14 and 15, AC-15; ADR-0004 Decision 5 step 5). The level turns
-## Running here by a base change from Loading; leaving Pause is story 022's.
+## Running here by a base change from Loading, and for Pause by leaving it (story 022).
 extends "res://tests/support/test_case.gd"
 
 var _flow: GameFlow
@@ -25,6 +25,7 @@ func _build(resume_delay: float, start_row: StringName = &"loading") -> void:
 	var others: Array[StringName] = [&"exploring"]
 	if start_row != &"loading":
 		others.append(&"loading")
+	others.append(&"pause")
 	modes.append_array(FlowFactory.rows(others))
 	_flow = GameFlow.new(modes, FlowFactory.tuning({"resume_delay": resume_delay}), ClockWriter.new(_view),
 			_view, RecordingAppExit.new(), deferrer, logger)
@@ -96,3 +97,39 @@ func test_stage_and_interface_clocks_are_not_held_by_the_delay() -> void:
 
 	assert_almost_eq(_view.stage_time() - stage_before, 0.1, 0.00001)
 	assert_almost_eq(_view.interface_step(), 0.1, 0.00001)
+
+
+# Exploring running, Pause opened and settled; returns after the frame that left Pause (frame R).
+func _leave_pause(frame_time: float) -> void:
+	assert_eq(_flow.request(&"pause", _asker).answer, RequestAnswer.Answer.YES)
+	_loop.run_frames(2, frame_time)
+	assert_eq(_view.level_in_force(), ClockView.Level.STOPPED)
+	assert_eq(_flow.leave(&"pause", _asker).answer, RequestAnswer.Answer.YES)
+	_loop.run_frames(1, frame_time)
+
+
+func test_leaving_pause_with_no_delay_runs_the_world_in_the_next_frame_by_at_most_the_cap() -> void:
+	_build(0.0, &"exploring")
+	_loop.run_frames(2, 0.1)
+
+	_leave_pause(0.5)
+
+	assert_eq(_view.level_in_force(), ClockView.Level.RUNNING)
+	assert_true(_view.world_running())
+	assert_almost_eq(_view.world_step(), 0.1, 0.00001, "cut at max_world_step")
+
+
+func test_leaving_pause_with_a_delay_holds_the_world_for_five_frames() -> void:
+	_build(0.5, &"exploring")
+	_loop.run_frames(2, 0.1)
+
+	_leave_pause(0.1)
+	var world_before: float = _view.world_time()
+	for frame: int in 5:
+		assert_eq(_view.level_in_force(), ClockView.Level.RUNNING, "frame R+%d" % frame)
+		assert_false(_view.world_running(), "frame R+%d" % frame)
+		assert_eq(_view.world_time(), world_before, "frame R+%d" % frame)
+		_loop.run_frames(1, 0.1)
+
+	assert_true(_view.world_running(), "frame R+5")
+	assert_almost_eq(_view.world_time() - world_before, 0.1, 0.00001)

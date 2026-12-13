@@ -1,7 +1,7 @@
 # Story 020: Leaving an overlay puts the mode beneath back on top, and one mode is always on top
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -77,3 +77,7 @@ The mode stack has a base mode at the bottom and overlays above it; leaving an o
 
 - Depends on: `production/epics/frame-loop-and-modes/story-011-announcements-in-rule-20-order.md`
 - Unlocks: `production/epics/frame-loop-and-modes/story-021-base-change-closes-overlays.md`, `production/epics/frame-loop-and-modes/story-022-only-the-owner-leaves.md`
+
+## Implementation Notes (built)
+
+`leave` and `_apply_leave` were built in story 022 (a successful leave was needed to close 015/016/018), so this story's tests passed on first run. Tests: `tests/unit/flow/flow_overlay_stack_test.gd` (5). Proof they bite (mutations, restored): reason constant changed to "by itself" gave `FAIL ...::test_leaving_the_service_puts_the_conversation_back_on_top_returned_to` / `line 78: expected Array[StringName]([&"returned to"]), got Array[StringName]([&"by itself"])`; announcement kind changed to REPLACED gave `FAIL ...::test_a_leave_is_announced_as_left_naming_the_mode_that_went` / `line 99: expected 1, got 2`. The "one on top every frame" check is a weak guard (top and base set each frame).

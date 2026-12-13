@@ -1,7 +1,7 @@
 # Story 016: Staged holds the world clock, Stopped holds world and stage, and stopping is prompt
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Complete (leave clause waits for story 022)
+> **Status**: Complete
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -83,4 +83,4 @@ The player fantasy of Game flow: when the world clock stops, the whole world hol
 
 No code change: story 008's `advance` already follows rule 5. Tests added in `flow_clocks_by_level_test.gd` (5 tests), including a request made in F2 of frame N (world moves in N, 0 for 30 frames after).
 Seen failing (mutation, since the tests passed on first run): stage condition changed to `< STOPPED`-style break gave `FAIL ...::test_pause_holds_world_and_stage_and_moves_the_interface` / `line 88: expected 0.0 within 0.0001, got 2.0`; `running = level != STOPPED` gave `FAIL ...::test_a_staged_overlay_holds_the_world_and_moves_stage_and_interface` / `line 76: expected 0.0 within 0.0001, got 2.0`. Code restored.
-OPEN: "until the overlay is left" needs `leave` (story 022).
+CLOSED (story 022): `test_the_world_stays_held_until_the_overlay_is_left_then_moves` added to `flow_clocks_by_level_test.gd`. Seen failing: mutation (leave does not pop) gave `FAIL ...::test_the_world_stays_held_until_the_overlay_is_left_then_moves` / `line 130: world moves again after the leave expected 1.0 within 0.001, got 0.0`. Code restored.

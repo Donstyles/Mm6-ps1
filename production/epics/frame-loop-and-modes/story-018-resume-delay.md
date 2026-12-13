@@ -1,7 +1,7 @@
 # Story 018: After Running returns, the world clock waits resume_delay on the interface clock
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Complete (Pause-leave path waits for story 022)
+> **Status**: Complete
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -83,3 +83,4 @@
 
 `_advance` tracks `_level_before_frame` and `_running_since` (frame start when the level turns Running); `world_running` needs `frame_start - running_since >= resume_delay - TIME_EPSILON`. Tests turn the level Running by a Loading to Exploring base change, since leaving Pause is story 022.
 Seen failing: `FAIL tests/unit/flow/flow_resume_delay_test.gd::test_a_delay_holds_the_world_clock_for_frames_r_to_r_plus_4_and_frame_r_plus_5_moves_it` / `line 63: frame R+0 expected 0.0, got 0.1`; and `FAIL ...::test_the_delay_counts_from_the_frame_the_level_turned_running` / `line 78: R+3 is still held`.
+CLOSED (story 022): `test_leaving_pause_with_no_delay_...` and `test_leaving_pause_with_a_delay_holds_the_world_for_five_frames` added to `flow_resume_delay_test.gd`. Seen failing: mutation (leave does not pop) gave `FAIL ...::test_leaving_pause_with_no_delay_runs_the_world_in_the_next_frame_by_at_most_the_cap` / `line 117: expected 0, got 2` and `FAIL ...::test_leaving_pause_with_a_delay_holds_the_world_for_five_frames` / `line 129: frame R+0 expected 0, got 2`. Code restored.

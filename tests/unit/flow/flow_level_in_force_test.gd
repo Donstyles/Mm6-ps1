@@ -1,6 +1,6 @@
 ## Frame-loop story 015: the level in force is the most stopped level on the stack, and Stopped
 ## when the stack is empty (GDD rule 4, formula 1, AC-04, AC-26; ADR-0004 Decisions 5 and 9).
-## Leaving a mode is story 022's, so the "left" halves of AC-04 wait for it.
+## The "left" halves of AC-04 use `leave` (story 022).
 extends "res://tests/support/test_case.gd"
 
 const FRAME_TIME: float = 1.0 / 60.0
@@ -65,6 +65,36 @@ func test_pause_over_a_staged_overlay_makes_the_level_stopped() -> void:
 	_enter(&"staged")
 
 	assert_eq(_enter(&"pause"), ClockView.Level.STOPPED)
+
+
+# Leaves `mode_id` as its owner and runs the frame that applies it; returns the level read after it.
+func _leave(mode_id: StringName) -> ClockView.Level:
+	assert_eq(_flow.leave(mode_id, _asker).answer, RequestAnswer.Answer.YES, str(mode_id))
+	_loop.run_frames(1, FRAME_TIME)
+	return _view.level_in_force()
+
+
+func test_leaving_pause_over_a_staged_overlay_makes_the_level_staged() -> void:
+	_build()
+	_loop.run_frames(2, FRAME_TIME)
+	_enter(&"staged")
+	_enter(&"pause")
+
+	assert_eq(_leave(&"pause"), ClockView.Level.STAGED)
+	assert_eq(_flow.level_in_force(), ClockView.Level.STAGED)
+	assert_eq(_flow.top().mode_id, &"staged")
+
+
+func test_leaving_the_staged_overlay_makes_the_level_running() -> void:
+	_build()
+	_loop.run_frames(2, FRAME_TIME)
+	_enter(&"staged")
+	_enter(&"pause")
+	_leave(&"pause")
+
+	assert_eq(_leave(&"staged"), ClockView.Level.RUNNING)
+	assert_eq(_flow.level_in_force(), ClockView.Level.RUNNING)
+	assert_eq(_flow.top().mode_id, &"exploring")
 
 
 func test_the_level_is_the_most_stopped_not_the_top() -> void:

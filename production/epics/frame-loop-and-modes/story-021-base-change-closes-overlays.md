@@ -1,7 +1,7 @@
 # Story 021: A base change closes every overlay from the top down, and the stack refuses a repeat or a mode past its depth
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -78,3 +78,9 @@ When Loading is asked for from Pause, the world underneath is going away; every 
 
 - Depends on: `production/epics/frame-loop-and-modes/story-020-overlays-return-to-the-mode-beneath.md`, `production/epics/frame-loop-and-modes/story-012-loading-runs-one-slice-a-frame.md`
 - Unlocks: `production/epics/frame-loop-and-modes/story-023-priority-displaced-and-held-defeat.md`
+
+## Implementation Notes (built)
+
+`_tell_closed_from_outside` in `GameFlow._apply_accepted` emits `asker_told(owner, mode, &"closed_from_outside")` per overlay, top down, before the stack burst, with `_announcing` held true so a handler cannot ask (choice: ADR-0006 D11 exempts only the `displaced` chain; confirm). "Already on the stack" and "stack full" were already built (story 007-ish) and are re-proved here. Tests: `tests/unit/flow/flow_base_change_test.gd` (6).
+Seen failing (before the code): `FAIL ...::test_loading_from_pause_leaves_loading_alone_and_tells_each_owner_top_down` / `line 90: expected 2, got 0`; `FAIL ...::test_each_owner_is_told_once_not_again_in_later_frames` / `line 112: expected 2, got 0`; `FAIL ...::test_loading_from_a_crossing_runs_its_task_then_exploring_stands_alone` / `line 167: expected 1, got 0`.
+Mutation (announcing guard removed, restored): `FAIL ...::test_a_handler_told_closed_from_outside_cannot_ask_for_anything` / `line 125: expected 1, got 0`.

@@ -14,11 +14,19 @@ const WHY_STACK_FULL: StringName = &"stack full"
 const WHY_LOWER: StringName = &"lower priority"
 const WHY_SAME: StringName = &"same priority, asked later"
 const WHY_UNKNOWN: StringName = &"unknown mode"
+## Rule 10's refusals of a leave (and, from story 024, of a swap or phase change).
+const WHY_NOT_ON_TOP: StringName = &"not on top"
+const WHY_NOT_OWNER: StringName = &"not its owner"
+## A leave of the base mode: the bottom of the stack is never left (rule 3).
+const WHY_BASE: StringName = &"base mode"
 
 ## Rule 11a's reasons the top is there, by key.
 const REASON_PLAYER: StringName = &"asked by the player"
 const REASON_OWNER: StringName = &"asked by its owner"
 const REASON_ITSELF: StringName = &"by itself"
+## The event told to the owner of an overlay a base change closed (rule 10).
+const EVENT_CLOSED: StringName = &"closed_from_outside"
+const REASON_RETURNED: StringName = &"returned to"
 ## Refused because Game flow is announcing (ADR-0006 Decision 6).
 const WHY_ANNOUNCING: StringName = &"announcing"
 
@@ -49,6 +57,8 @@ class _Change:
 	var leave_tasks: Array[LoadingTask] = []
 	var tasks: Array[LoadingTask] = []
 	var then_mode: StringName = &""
+	# True when the change is the leave of `row`, the mode on top.
+	var leaving: bool = false
 
 
 ## One live slow request.
@@ -206,9 +216,28 @@ func _request(mode_id: StringName, asker: ModeAsker, reason: StringName) -> Requ
 	return RequestAnswer.new()
 
 
-## Not built yet: story 022.
-func leave(_mode_id: StringName, _asker: ModeAsker) -> RequestAnswer:
-	return _not_built(&"leave")
+## Rule 10: asks to leave `mode_id`, which must be on top and may be left only by the asker that
+## entered it (tokens compared with `is_same`, never by label). Answered at once; a yes applies at
+## the next F0 and the mode beneath comes back on top, "returned to". Refused: "not on top",
+## "not its owner", "base mode" (the bottom is never left), or "lower priority" / "same priority,
+## asked later" against the change already accepted this frame (a leave has the priority of the
+## mode left, ADR-0004 Decision 9).
+func leave(mode_id: StringName, asker: ModeAsker) -> RequestAnswer:
+	if _announcing:
+		_logger.fault(&"game_flow", "leave '%s' refused: Game flow is announcing" % mode_id)
+		return _no(WHY_ANNOUNCING)
+	if _stack.is_empty() or _stack[_stack.size() - 1].row.mode_id != mode_id:
+		return _no(WHY_NOT_ON_TOP)
+	var entry: _Entry = _stack[_stack.size() - 1]
+	if not is_same(entry.owner, asker):
+		return _no(WHY_NOT_OWNER)
+	if _stack.size() == 1:
+		return _no(WHY_BASE)
+	if _accepted != null:
+		return _no(WHY_LOWER if entry.row.priority < _accepted.priority else WHY_SAME)
+	_accept(entry.row, asker, REASON_RETURNED)
+	_accepted.leaving = true
+	return RequestAnswer.new()
 
 
 ## Not built yet: story 024.
@@ -314,6 +343,9 @@ func _leave_boot() -> void:
 func _apply_accepted() -> void:
 	var change: _Change = _accepted
 	_accepted = null
+	if change.leaving:
+		_apply_leave(change)
+		return
 	var entry: _Entry = _Entry.new()
 	entry.row = change.row
 	entry.owner = change.asker
@@ -327,14 +359,36 @@ func _apply_accepted() -> void:
 		else:
 			announced.kind = ModeChange.Kind.BASE_REPLACED
 			announced.mode_left = _stack[_stack.size() - 1].row.mode_id
-			for i: int in range(_stack.size() - 1, 0, -1):
-				announced.closed.append(_stack[i].row.mode_id)
+			_tell_closed_from_outside(announced)
 		_stack.clear()
 	else:
 		announced.kind = ModeChange.Kind.ENTERED
 	_stack.append(entry)
 	if change.row.mode_id == &"loading":
 		_begin_run(change)
+	var level_before: ClockView.Level = _level
+	_level = _level_of_stack()
+	_top = _make_top()
+	_top.reasons = [change.reason] as Array[StringName]
+	_announce(announced, level_before != _level)
+
+
+# Rule 10: each overlay's owner is told `closed_from_outside`, top down, before the stack burst.
+# Handlers may not ask for anything meanwhile, as in an announcement.
+func _tell_closed_from_outside(announced: ModeChange) -> void:
+	_announcing = true
+	for i: int in range(_stack.size() - 1, 0, -1):
+		announced.closed.append(_stack[i].row.mode_id)
+		asker_told.emit(_stack[i].owner, _stack[i].row.mode_id, EVENT_CLOSED)
+	_announcing = false
+
+
+# Rule 10: the top goes and the mode beneath is on top again.
+func _apply_leave(change: _Change) -> void:
+	var announced: ModeChange = ModeChange.new()
+	announced.kind = ModeChange.Kind.LEFT
+	announced.mode_left = change.row.mode_id
+	_stack.pop_back()
 	var level_before: ClockView.Level = _level
 	_level = _level_of_stack()
 	_top = _make_top()

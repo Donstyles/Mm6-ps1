@@ -1,6 +1,6 @@
 ## Frame-loop story 016: Staged holds the world clock, Stopped holds world and stage, and a Stopped
 ## mode accepted in frame N stops the world from frame N+1 (GDD rule 5, AC-05, AC-27; ADR-0004
-## Decisions 3 and 5). Leaving a mode is story 022's, so "until it is left" waits for it.
+## Decisions 3 and 5). "Until it is left" uses `leave` (story 022).
 extends "res://tests/support/test_case.gd"
 
 const FRAME_TIME: float = 1.0 / 60.0
@@ -115,3 +115,18 @@ func test_a_stopped_overlay_accepted_in_frame_n_moves_the_world_in_n_and_not_aft
 		var world_before: float = _view.world_time()
 		_loop.run_frames(1, FRAME_TIME)
 		assert_almost_eq(_view.world_time() - world_before, 0.0, TOLERANCE, "frame N+%d" % (i + 1))
+
+
+func test_the_world_stays_held_until_the_overlay_is_left_then_moves() -> void:
+	_build()
+	_enter_and_settle(&"pause")
+	var held: Array[float] = _move_over(1.0)
+
+	assert_almost_eq(held[0], 0.0, TOLERANCE, "held while open")
+	assert_eq(_flow.leave(&"pause", _asker).answer, RequestAnswer.Answer.YES)
+	_loop.run_frames(1, FRAME_TIME)
+	var moved: Array[float] = _move_over(1.0)
+
+	assert_almost_eq(moved[0], 1.0, 0.001, "world moves again after the leave")
+	assert_almost_eq(moved[1], 1.0, 0.001)
+	assert_almost_eq(moved[2], 1.0, 0.001)

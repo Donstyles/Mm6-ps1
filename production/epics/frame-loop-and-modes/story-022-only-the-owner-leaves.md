@@ -1,7 +1,7 @@
 # Story 022: Only the mode on top can be left, and only by its owner's token
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -78,3 +78,20 @@
 
 - Depends on: `production/epics/frame-loop-and-modes/story-020-overlays-return-to-the-mode-beneath.md`
 - Unlocks: `production/epics/frame-loop-and-modes/story-024-swap-is-one-change-a-frame.md`
+
+## Implementation Notes (built)
+
+`GameFlow.leave`: refuses "not on top" (checked first), then "not its owner" (`is_same` on the entry's `ModeAsker`), then "base mode" (the bottom is never left; reason is a choice for a lead to confirm, rule 11a has none), then "lower priority"/"same priority, asked later" against a pending change (a leave has the priority of the mode left). A yes is applied in the next F0 by `_apply_leave` (pop, LEFT announcement, reason "returned to"). Tests: `tests/unit/flow/flow_owner_only_test.gd` (7).
+Seen failing (against the stub that answered "unknown mode"): `FAIL ...::test_another_asker_leaving_the_top_is_refused_not_its_owner` / `line 56: expected &"not its owner", got &"unknown mode"`; `FAIL ...::test_the_owner_of_a_mode_not_on_top_is_refused_not_on_top` / `line 47: expected &"not on top", got &"unknown mode"`; `FAIL ...::test_the_owner_leaving_the_top_is_answered_yes` / `line 111: expected 0, got 1`.
+Mutations (code restored): label comparison in place of `is_same` gave `FAIL ...::test_a_new_token_with_the_owners_label_is_refused_not_its_owner` / `line 65: expected 1, got 0`; keeping a refused leave pending gave `FAIL ...::test_refused_leaves_change_nothing_next_frame` / `line 79: a refused leave kept nothing pending expected 0, got 1`.
+
+**Lead rulings, 2026-12-13:**
+- Building all of `leave` here is accepted; 020's tests were proved by mutation instead.
+- Leaving the base mode is refused with the new reason "base mode", checked after the owner check.
+  Rule 11a lists no reason for it, so a one-line addition to game-flow.md rule 11a is owed (a
+  revision of an Approved GDD: waits on the owner's yes).
+- A handler told `closed_from_outside` may not ask for anything (refused with one fault). This
+  follows rule 20 ("handlers may not ask for anything meanwhile"); ADR-0006 D11's exemption is for
+  the `displaced` chain only.
+- A leave arriving while another change is pending is refused by priority until story 023
+  generalises the pending-change check.
