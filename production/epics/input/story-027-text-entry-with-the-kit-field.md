@@ -81,3 +81,24 @@ The proof with real engine events that the pass-through works with the kit's one
 - Add `InputSystem.capturable(action, device, slot) -> bool` so the bindings screen offers only slots Capture accepts (`delete`'s keyboard slots are not).
 - Test that a button action takes a stick direction at `stick_press`.
 - Add Kp Enter to `confirm`'s keyboard defaults in `assets/data/input/input_actions.json` (ADR-0009 Decision 2).
+
+#### Carried items: what was done (2026-12-13)
+
+Story 027 stays Ready: its own work waits on the kit's Text entry field.
+
+- Done: `InputSystem.capturable(action, device, slot_index) -> bool`. It is true when the action exists, the slot is 1 or 2, and the slot is not a keyboard slot of a `Bindings.FIXED_KEYS_ACTIONS` action (`delete`). It ignores the live context: it asks about the slot, not the moment. `_ask_capture` now calls it, so the two cannot drift apart. Tests in `tests/unit/input/input_capture_test.gd`: `test_capturable_answers_what_begin_capture_grants_for_every_shipped_slot` (every shipped action, both devices, both slots, checked against `begin_capture` in Menu) and `test_capturable_refuses_deletes_keyboard_slots_and_slots_that_do_not_exist`. Seen failing first: `SCRIPT ERROR: Invalid call. Nonexistent function 'capturable' in base 'RefCounted (InputSystem)'.`
+- Done: `test_a_button_action_takes_a_stick_direction_at_stick_press`. `secondary`'s pad slot 2, a left-stick push under `stick_press` stays WAITING, and a push past `stick_press` (still under `capture_stick_min`, which the test checks) is taken as `pad:left_stick_right`. It passed at once. I broke the code on purpose (`_capture_take` skipped every stick pull, not only those on axis actions) and saw `line 338: past stick_press: the direction is taken expected 2, got 1` and `line 339: expected ["pad:left_stick_right"], got []`. Restored, and it passes.
+- **Not done: Kp Enter on `confirm`'s keyboard defaults.** The data cannot hold it without a design change:
+  - A button slot holds exactly one input (`InputSchema.slot_fault`: "one button").
+  - `confirm`'s two keyboard slots are Enter and Space, which is the GDD's defaults table ("Enter (second slot: Space)"). The GDD's Text entry edge case also depends on Space being `confirm`'s second slot.
+  - The only other column is `reserved_keys`. A reserved Kp Enter would be locked on the bindings screen, would cancel any Capture when pressed (rule 8), and could never be bound to another action.
+  - The ADR-0009 note says "made true in the data". The data has no place for it that keeps the GDD table. A lead or game-designer has to pick one of these:
+    - (a) Kp Enter in `confirm.reserved_keys`, accepting the reserved behaviour.
+    - (b) Kp Enter replaces Space in `keys_2`, which changes the GDD table and the Space edge case.
+    - (c) A schema change for a fixed extra default, such as an `also_keys` column outside the slots.
+    - (d) Drop Kp Enter from ADR-0009 Decision 2 and GDD Text entry wording.
+
+### Lead rulings on the carried items (2026-12-13)
+
+1. **Kp Enter goes in `confirm.reserved_keys`** (option a). Confirm keeps Enter and Space in its two slots as the GDD table says; Kp Enter always confirms, is shown locked on the bindings screen, and cancels a Capture like any reserved key. The cost (Kp Enter cannot be bound to another action) is small. Built in this story, test first. A GDD one-liner for the owner records it.
+2. `InputSystem.capturable` is approved; dated note in ADR-0009.

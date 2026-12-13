@@ -38,6 +38,8 @@ const TEXT_ENTRY: StringName = &"text_entry"
 const TEXT_ENTRY_FROM: Array[StringName] = [&"menu", &"conversation"]
 ## Decision 2's set 2, shared with ADR-0011: the focus-walk keys taken in Text entry, firing nothing.
 const TEXT_ENTRY_WALK_KEYS: Array[Key] = [KEY_TAB, KEY_UP, KEY_DOWN, KEY_PAGEUP, KEY_PAGEDOWN]
+## The two binding slots of every action and device, iterated without making an array each step.
+const SLOTS: Array[int] = [1, 2]
 
 var _bindings: Bindings
 var _reader: InputReader
@@ -78,6 +80,7 @@ var _press_count: int = 0
 var _pad_axes: Dictionary = {}  # pad index -> Array[float] by JoyAxis: sticks, then triggers
 var _analog_down: Dictionary = {}  # pull code -> true while past its press point
 var _scratch: Array[int] = []
+var _seqs: Array[int] = [0, 0, 0, 0]  # reused: press numbers of four directions (story 029's code rule)
 var _f32_box: PackedFloat32Array = PackedFloat32Array([0.0])
 var _move: Vector2 = Vector2.ZERO
 var _look_rate: Vector2 = Vector2.ZERO
@@ -262,6 +265,15 @@ func reset_all_bindings() -> void:
 	_note_reset()
 
 
+## True when Capture would accept `action`'s slot `slot_index` (1 or 2) on `device`, whatever the
+## live context: the action exists, the slot is real, and it is not a keyboard slot of an action
+## whose keyboard slots are fixed (`delete`'s). The bindings screen offers only these slots.
+func capturable(action: StringName, device: InputCode.DeviceKind, slot_index: int) -> bool:
+	if not _bindings.has_action(action) or slot_index < 1 or slot_index > 2:
+		return false
+	return not (device == InputCode.DeviceKind.KEYS_MOUSE and Bindings.FIXED_KEYS_ACTIONS.has(action))
+
+
 ## Fills `out` with one slot (`index` 1 or 2) of `action` on `device`, for the bindings screen.
 func bound_slot(action: StringName, device: InputCode.DeviceKind, index: int, out: Array[int]) -> void:
 	_bindings.slot(action, device, index, out)
@@ -433,7 +445,8 @@ func _handle_axis(event: InputEventJoypadMotion, kind: InputCode.DeviceKind, pad
 	if _capture_waiting() and _bindings.buttons_per_slot(_capture.action) > 1 and _capture_parts.is_empty() \
 			and scaled.length() >= _tuning.capture_stick_min:
 		_capture_stick(stick, kind)
-	for stick_axis: int in [stick * 2, stick * 2 + 1]:
+	for half: int in 2:
+		var stick_axis: int = stick * 2 + half
 		var component: float = scaled.x if stick_axis == stick * 2 else scaled.y
 		_follow_pull(InputCode.pad_pull(stick_axis as JoyAxis, -1), maxf(-component, 0.0), _tuning.stick_press, _tuning.stick_release, kind, pad, stamp, false)
 		_follow_pull(InputCode.pad_pull(stick_axis as JoyAxis, 1), maxf(component, 0.0), _tuning.stick_press, _tuning.stick_release, kind, pad, stamp, false)
@@ -621,9 +634,10 @@ func _work_out_move_and_look() -> void:
 
 # Four buttons bound to an action (up, down, left, right), as a direction of length 0 or 1.
 func _button_direction(action: StringName) -> Vector2:
-	var seqs: Array[int] = [0, 0, 0, 0]
+	var seqs: Array[int] = _seqs
+	seqs.fill(0)
 	for device: int in 2:
-		for slot_index: int in [1, 2]:
+		for slot_index: int in SLOTS:
 			_bindings.slot(action, device as InputCode.DeviceKind, slot_index, _scratch)
 			if _scratch.size() != 4:
 				continue
@@ -640,7 +654,7 @@ func _stick_shaped(action: StringName, curve_exp: float) -> Vector2:
 	var best: Vector2 = Vector2.ZERO
 	if _tuning == null:
 		return best
-	for slot_index: int in [1, 2]:
+	for slot_index: int in SLOTS:
 		_bindings.slot(action, InputCode.DeviceKind.PAD, slot_index, _scratch)
 		if _scratch.size() != 1 or InputCode.kind_of(_scratch[0]) != InputCode.Kind.PAD_STICK:
 			continue
@@ -767,7 +781,7 @@ func _mouse_mode_for(state: PointerState.Mode) -> Input.MouseMode:
 # The direction of `code` among `navigate`'s four-button slots (up, down, left, right), else NONE.
 func _nav_dir_of(code: int) -> ActionEvent.Dir:
 	for device: int in 2:
-		for slot_index: int in [1, 2]:
+		for slot_index: int in SLOTS:
 			_bindings.slot(&"navigate", device as InputCode.DeviceKind, slot_index, _scratch)
 			if _scratch.size() == 4:
 				var at: int = _scratch.find(code)
@@ -778,7 +792,7 @@ func _nav_dir_of(code: int) -> ActionEvent.Dir:
 
 # The stick `navigate` is bound to (0 left, 1 right), or -1.
 func _nav_stick_index() -> int:
-	for slot_index: int in [1, 2]:
+	for slot_index: int in SLOTS:
 		_bindings.slot(&"navigate", InputCode.DeviceKind.PAD, slot_index, _scratch)
 		if _scratch.size() == 1 and InputCode.kind_of(_scratch[0]) == InputCode.Kind.PAD_STICK:
 			return _scratch[0] & 1
@@ -798,11 +812,12 @@ func _held_nav_direction() -> ActionEvent.Dir:
 	var best: ActionEvent.Dir = ActionEvent.Dir.NONE
 	var best_strength: float = 0.0
 	for device: int in 2:
-		for slot_index: int in [1, 2]:
+		for slot_index: int in SLOTS:
 			_bindings.slot(&"navigate", device as InputCode.DeviceKind, slot_index, _scratch)
 			if _scratch.size() != 4:
 				continue
-			var seqs: Array[int] = [0, 0, 0, 0]
+			var seqs: Array[int] = _seqs
+			seqs.fill(0)
 			for index: int in 4:
 				if not _waiting.has(_scratch[index]):
 					seqs[index] = int(_held.get(_scratch[index], 0))
@@ -1192,7 +1207,7 @@ func _ask_capture(action: StringName, device: InputCode.DeviceKind, slot_index: 
 		why = "an overlay is live"
 	elif not _bindings.has_action(action) or slot_index < 1 or slot_index > 2:
 		why = "no such action or slot"
-	elif device == InputCode.DeviceKind.KEYS_MOUSE and Bindings.FIXED_KEYS_ACTIONS.has(action):
+	elif not capturable(action, device, slot_index):
 		why = "its keyboard slots are fixed"
 	if why != "":
 		_logger.info(&"input", "capture of %s refused: %s" % [action, why])

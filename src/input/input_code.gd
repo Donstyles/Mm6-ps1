@@ -102,7 +102,7 @@ static func device_kind_of(code: int) -> InputCode.DeviceKind:
 			return DeviceKind.KEYS_MOUSE
 
 
-## The device kind of an event, taken from its class, never from `device == 0`; `NO_DEVICE` for
+## The device kind of an event, taken from its class, never from the device number; `NO_DEVICE` for
 ## anything that is not a key, mouse or pad event, and for an emulated one.
 static func device_kind_of_event(event: InputEvent) -> int:
 	if event.device == InputEvent.DEVICE_ID_EMULATION:

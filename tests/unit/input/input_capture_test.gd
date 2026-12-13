@@ -292,3 +292,48 @@ func test_one_key_captured_into_a_button_slot_and_held_key_waits_in_menu() -> vo
 	assert_eq(_rig.frame(), [], "the captured key is Waiting: its release fires nothing")
 	_rig.key(KEY_G, true)
 	assert_eq(_rig.frame(), ["secondary:0"], "pressed again it fires")
+
+
+# ---- carried in from story 024 (input story 027's notes) ----
+
+func test_capturable_answers_what_begin_capture_grants_for_every_shipped_slot() -> void:
+	_rig.top(&"menu")
+	_rig.frame()
+	for def: ActionDef in InputDefs.shipped():
+		for device: InputCode.DeviceKind in [KEYS, PAD]:
+			for slot_index: int in [1, 2]:
+				var offered: bool = _rig.system.capturable(def.id, device, slot_index)
+				var granted: bool = _asks.begin_capture(def.id, device, slot_index)
+				assert_eq(offered, granted, "%s %d slot %d" % [def.id, device, slot_index])
+				if granted:
+					_asks.cancel_capture()
+					_rig.frame()
+					_rig.frame()
+
+
+func test_capturable_refuses_deletes_keyboard_slots_and_slots_that_do_not_exist() -> void:
+	assert_false(_rig.system.capturable(&"delete", KEYS, 1), "delete's keyboard slots are fixed")
+	assert_false(_rig.system.capturable(&"delete", KEYS, 2))
+	assert_true(_rig.system.capturable(&"delete", PAD, 1), "its pad slot is offered")
+	assert_true(_rig.system.capturable(&"confirm", KEYS, 2))
+	assert_false(_rig.system.capturable(&"confirm", KEYS, 0), "no slot 0")
+	assert_false(_rig.system.capturable(&"confirm", KEYS, 3), "no slot 3")
+	assert_false(_rig.system.capturable(&"no_such_action", KEYS, 1))
+	assert_true(_rig.system.capturable(&"secondary", KEYS, 1), "asked outside Menu: the slot, not the moment")
+
+
+func test_a_button_action_takes_a_stick_direction_at_stick_press() -> void:
+	var tuning: InputTuning = InputDefs.tuning()
+	var inner: float = InputOptions.new().dz_inner_left
+	var below: float = inner + (tuning.stick_press - 0.05) * (tuning.dz_outer - inner)
+	var past: float = inner + (tuning.stick_press + 0.05) * (tuning.dz_outer - inner)
+	assert_true(InputFormulas.stick_scaled(past, inner, tuning.dz_outer) < tuning.capture_stick_min,
+			"the push is under capture_stick_min, so only stick_press can take it")
+	assert_true(_begin(&"secondary", PAD, 2))
+	_rig.axis(JOY_AXIS_LEFT_X, below)
+	_rig.frame()
+	assert_eq(_read().phase, CaptureState.Phase.WAITING, "under stick_press: nothing taken")
+	_rig.axis(JOY_AXIS_LEFT_X, past)
+	_rig.frame()
+	assert_eq(_read().phase, CaptureState.Phase.DONE, "past stick_press: the direction is taken")
+	assert_eq(_slot(&"secondary", PAD, 2), [InputCode.to_text(InputCode.pad_pull(JOY_AXIS_LEFT_X, 1))])

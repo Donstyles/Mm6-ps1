@@ -41,6 +41,12 @@ func frame_ordered() -> Array:
 	return _run(true)
 
 
+## One input step and nothing else: no event list is read, so the step itself makes nothing.
+func step() -> void:
+	_writer.write(0.0, 0.0, interface_step, 1.0, ClockView.Level.RUNNING, true)
+	system.read_input(_view)
+
+
 ## Moves the live context the way Game flow's `top_changed` does.
 func top(context: StringName) -> void:
 	var state: TopState = TopState.new()

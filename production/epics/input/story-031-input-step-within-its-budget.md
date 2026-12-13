@@ -77,3 +77,7 @@ Input's share of the frame is 0.2 ms, a proposal until the benchmark runs on the
 
 - Depends on: `production/epics/input/story-029-steady-state-allocates-nothing.md`; `FrameTimer` and `tests/perf/run_perf.sh` (measuring-and-budgets epic, no stories yet)
 - Unlocks: None
+
+### Carried in from story 029 (2026-12-13)
+
+`Bindings.slot` keeps its output buffer (no refill that may reallocate each call); measure it here with the input step.

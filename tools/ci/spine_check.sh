@@ -138,5 +138,7 @@ fi
 
 # Sound rules (ADR-0012): the audio bans live in sound_check.sh and run on the same root.
 bash "$(dirname "${BASH_SOURCE[0]}")/sound_check.sh" "$root" || bad=1
+# Input rules (ADR-0009 Guidelines 1 to 3): the device-read bans live in input_check.sh, same root.
+bash "$(dirname "${BASH_SOURCE[0]}")/input_check.sh" "$root" || bad=1
 
 exit "$bad"

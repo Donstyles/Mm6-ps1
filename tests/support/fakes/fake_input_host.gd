@@ -20,6 +20,8 @@ var fills_screen: bool = false
 var buttons_down: Dictionary = {}
 ## The printed key of a physical key (Key value -> Key value); a key not listed prints as itself.
 var layout: Dictionary = {}
+## How many times `connected_pads` was called.
+var polls: int = 0
 
 
 ## Sets `layout` to AZERTY's letters where they differ from QWERTY on W, A, Q and Z.
@@ -33,6 +35,7 @@ func use_qwertz() -> void:
 
 
 func connected_pads(out: Array[int]) -> void:
+	polls += 1
 	out.clear()
 	out.append_array(pads)
 

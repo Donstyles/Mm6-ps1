@@ -1020,3 +1020,8 @@ On a real machine (by hand, recorded in `production/qa/`):
   public: the reader's one test of whether an event is taken, used by `_input` and by tests.
   Decision 2's Kp Enter default is made true in the data (input story 027), not by changing the
   ADR.
+- 2026-12-13, lead note from input stories 027 to 030: `InputSystem.capturable(action, device,
+  slot) -> bool` joins the Key Interfaces beside `set_slot` and `bound_slot`, and Capture asks it.
+  Decision 2's Kp Enter is met by `confirm.reserved_keys` (Kp Enter always confirms and is shown
+  locked), not by a slot. Only `engine_input_host.gd` may write the mouse mode
+  (`tools/ci/input_check.sh`).
