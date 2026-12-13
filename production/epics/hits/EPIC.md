@@ -78,8 +78,8 @@ Stories 001 to 012 need no other play module: they run on fakes and pure rules, 
 | 002 | [A strike is one record, and one outside rule 5's limits is refused and reported](story-002-a-strike-outside-its-limits-is-refused.md) | Logic | Complete | 3 | ADR-0018, ADR-0010 |
 | 003 | [Formula 1 says whether a reach touches, and rule 13 takes the nearest receivers first](story-003-reach-touches-by-formula-1-nearest-first.md) | Logic | Complete | 3 | ADR-0010, ADR-0018 |
 | 004 | [Formulas 3 and 4 make a blow glancing, solid or telling, and a strike that does not roll is solid with no draw](story-004-quality-by-formulas-3-and-4.md) | Logic | Complete | 3 | ADR-0018, ADR-0005 |
-| 005 | [Formula 5 works out the harm of one hit, from roll to rounding, at its edges too](story-005-harm-by-formula-5.md) | Logic | Ready | 3 | ADR-0018 |
-| 006 | [A blow on one hero goes to a covering hero first, and one number is drawn whenever any hero can be chosen](story-006-which-hero-takes-a-blow.md) | Logic | Ready | 3 | ADR-0018, ADR-0005 |
+| 005 | [Formula 5 works out the harm of one hit, from roll to rounding, at its edges too](story-005-harm-by-formula-5.md) | Logic | Complete | 3 | ADR-0018 |
+| 006 | [A blow on one hero goes to a covering hero first, and one number is drawn whenever any hero can be chosen](story-006-which-hero-takes-a-blow.md) | Logic | Complete | 3 | ADR-0018, ADR-0005 |
 | 007 | [Hits works out every hit of a strike first, then applies each through `HarmReceivers` in order, and answers the issuer](story-007-every-hit-worked-out-then-applied.md) | Logic | Ready | 3 | ADR-0018, ADR-0006, ADR-0010 |
 | 008 | [A blow on an open creature is telling with no draw, and a hero can never be marked open](story-008-an-open-creature-takes-a-telling-blow.md) | Logic | Ready | 3 | ADR-0018 |
 | 009 | [A blow staggers by formula 6 when its jolt meets the footing, never one that put its receiver down](story-009-a-blow-staggers-by-formula-6.md) | Logic | Ready | 3 | ADR-0018, ADR-0006 |

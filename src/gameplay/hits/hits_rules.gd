@@ -29,6 +29,8 @@ const FAULT_STRIKER_DOWN: StringName = &"striker_down"
 const QUALITY_ROLL_LOW: int = 1
 ## Formula 4: the highest quality roll.
 const QUALITY_ROLL_HIGH: int = 100
+## Rule 18: the name of the ward stat each kind brings, filled from the kind's id.
+const WARD_STAT_PATTERN: String = "ward_%s"
 
 
 ## Rule 5 and ADR-0018 Decision 5: the first reason `blow` must be refused, or `&""` when it is
@@ -178,3 +180,135 @@ static func quality(lean_value: int, rolls_quality: bool, is_open: bool, tuning:
 	if total > tuning.telling_line:
 		return HitResult.Quality.TELLING
 	return HitResult.Quality.SOLID
+
+
+## Formula 5's quality multiplier (rule 15): `glance_mult`, 1 or `telling_mult`. NONE, a blow
+## touched for 0 or immune, multiplies by 1; it never reaches formula 5.
+static func quality_mult(quality_value: HitResult.Quality, tuning: HitsTuning) -> float:
+	match quality_value:
+		HitResult.Quality.GLANCING:
+			return tuning.glance_mult
+		HitResult.Quality.TELLING:
+			return tuning.telling_mult
+	return 1.0
+
+
+## Rule 18: the ward stat a kind brings, `ward_<id>`, for heroes and for creatures.
+static func ward_stat_of(kind_id: StringName) -> StringName:
+	return StringName(WARD_STAT_PATTERN % kind_id)
+
+
+## Formula 5 (rules 17, 18, 19): the harm of one hit on one receiver. One `next_int(low, high)`
+## from `chance` (the third of a hit's draws, after the hero pick and quality; ADR-0018 Decision 5),
+## then might if the strike uses it (raw never below 1), times the quality's multiplier, less
+## `armour` when `kind` is one armour meets and the strike does not ignore armour (never below the
+## `armour_leak` share), less the ward in per cent held to `ward_min`..`ward_max` (0 when the strike
+## ignores wards), rounded once with halves upward and held to 1..`HitsTuning.HARM_CAP`.
+## A strike whose high harm is 0 carries no harm: 0, nothing drawn (rule 17; lead ruling 1).
+## Immunity is the caller's (story 016). `might` is the striker's final might, 0 for no striker;
+## `armour` and `ward` the receiver's final stats. Writes each step into `account` and the harm and
+## rule 26's turned flag into `result`, clearing what it fills first. Returns the harm.
+static func harm(blow: Strike, kind: HarmKind, might: int, quality_value: HitResult.Quality,
+		armour: int, ward: int, tuning: HitsTuning, chance: ChanceSource, account: HitAccount,
+		result: HitResult) -> int:
+	account.harm_low = blow.harm_low
+	account.harm_high = blow.harm_high
+	account.harm_rolled = 0
+	account.might_added = 0
+	account.quality_mult = 0.0
+	account.armour_taken = 0.0
+	account.leak_applied = false
+	account.ward_stat = &""
+	account.ward_pct = 0
+	account.harm_worked = 0
+	result.harm_worked = 0
+	result.turned = false
+	if blow.harm_high <= 0:
+		return 0
+	var rolled: int = chance.next_int(blow.harm_low, blow.harm_high)
+	account.harm_rolled = rolled
+	var might_added: int = might if blow.uses_might else 0
+	account.might_added = might_added
+	var raw: int = maxi(1, rolled + might_added)
+	var mult: float = quality_mult(quality_value, tuning)
+	account.quality_mult = mult
+	var struck: float = raw * mult
+	var through: float = struck
+	if kind.armour_meets and not blow.ignores_armour:
+		var leak: float = struck * tuning.armour_leak
+		var cut: float = struck - armour
+		account.leak_applied = leak > cut
+		through = maxf(leak, cut)
+	account.armour_taken = struck - through
+	result.turned = account.armour_taken >= struck * tuning.turned_share and account.armour_taken > 0.0
+	var ward_value: int = 0
+	if not blow.ignores_wards:
+		ward_value = clampi(ward, tuning.ward_min, tuning.ward_max)
+		account.ward_stat = ward_stat_of(kind.id)
+	account.ward_pct = ward_value
+	var worked: int = clampi(round_half_up(through * (1.0 - ward_value / 100.0)), 1, HitsTuning.HARM_CAP)
+	account.harm_worked = worked
+	result.harm_worked = worked
+	return worked
+
+
+## Formula 5's one rounding: to the nearest whole number, halves upward (toward plus infinity,
+## negative values included), never `roundi`, which takes halves away from 0.
+static func round_half_up(value: float) -> int:
+	return floori(value + 0.5)
+
+
+## Rule 14 and formula 2 (TR-hits-009; ADR-0018 Decision 5): the slot of the hero who takes a blow
+## that falls on `one`. The candidates are the slots of `covering` that are in `standing` (a Down
+## hero's cover counts for nothing), else every slot of `standing`; one `next_int(0, n - 1)` from
+## `chance` (Hits' own stream, the first of a hit's draws) picks among the `n` candidates in the
+## order given, also when `n` is 1 (ruling R99 point 14). With no candidate: -1 and no draw, and
+## the party is not touched. `standing` is the Standing slots now, a hero put Down earlier in the
+## frame left out; `covering` is `CoverSource.covering`'s answer. Allocates nothing.
+static func pick_hero(standing: Array[int], covering: Array[int], chance: ChanceSource) -> int:
+	var covering_standing: int = _count_covering(standing, covering)
+	if covering_standing > 0:
+		var nth: int = chance.next_int(0, covering_standing - 1)
+		for slot: int in covering:
+			if standing.has(slot):
+				if nth == 0:
+					return slot
+				nth -= 1
+	if standing.is_empty():
+		return -1
+	return standing[chance.next_int(0, standing.size() - 1)]
+
+
+## Formula 2: the odds that the hero in `slot` takes a blow that falls on `one`; 0 when not
+## Standing, 1 / covering when covering, 0 when another Standing hero covers, else 1 / standing.
+## The account's `hero_odds` (rule 25). No chance.
+static func hero_chance(slot: int, standing: Array[int], covering: Array[int]) -> float:
+	if not standing.has(slot):
+		return 0.0
+	var covering_standing: int = _count_covering(standing, covering)
+	if covering_standing > 0:
+		return 1.0 / covering_standing if covering.has(slot) else 0.0
+	return 1.0 / standing.size()
+
+
+## Rule 14: clears `out` and fills it with the slots a blow on the party falls on. `ONE`: the one
+## `pick_hero` chooses, or none (one draw whenever a hero can be chosen). `ALL`: every slot of
+## `standing` in the order given (slot order), cover ignored, nothing drawn.
+static func heroes_struck(falls_on: Strike.FallsOn, standing: Array[int], covering: Array[int],
+		chance: ChanceSource, out: Array[int]) -> void:
+	out.clear()
+	if falls_on == Strike.FallsOn.ALL:
+		out.append_array(standing)
+		return
+	var slot: int = pick_hero(standing, covering, chance)
+	if slot != -1:
+		out.append(slot)
+
+
+# How many slots of `covering` are Standing.
+static func _count_covering(standing: Array[int], covering: Array[int]) -> int:
+	var count: int = 0
+	for slot: int in covering:
+		if standing.has(slot):
+			count += 1
+	return count
