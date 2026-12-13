@@ -264,7 +264,10 @@ through anything however long the step.
 
 **13. Water.** Water no deeper than `wade_depth` (0.5 m) is ground: the body
 walks through it at `wade_factor` (0.6) of its speed. Deeper water is closed.
-Its edge is a wall, and the world must make that edge plain to the eye.
+Its edge is a wall, and the world must make that edge plain to the eye. The
+edge stops the party and creatures, walking, pushed or lunging; shots and
+sight pass over the water. A fall onto deep water from above is no landing
+and does no fall harm: rule 17 returns the party to safe ground.
 
 **14. Creatures do not hold the party.** An ordinary creature is solid to the
 body at first. If the player keeps walking into it for `shove_delay`
@@ -326,7 +329,10 @@ The party can walk about on a mover as on still ground.
   something solid pushes it aside where there is room. Where there is none,
   this system tells the mover's owner that it is **blocked by the party**,
   and that owner must stop or turn the mover back. Shortcuts and mechanisms
-  owns that duty.
+  owns that duty. A mover moving up or down onto the body is blocked, and
+  its owner puts it back; a push aside is tried only along the mover's own
+  flat movement. A blocked mover may stop up to one frame's travel short of
+  the body.
 - A mover is expected to move no faster than `platform_speed_max` (6 m/s).
   The body stays on a faster one, and it is reported as a fault in the
   mover's data.
@@ -835,7 +841,10 @@ Each case names its condition and its exact outcome.
   drop (rule 9).
 - **If the body stands at an edge with part of its width over nothing**: it
   stands while its middle is over ground. Once its middle is past the edge it
-  falls. A body standing still never creeps off an edge.
+  has left the ground: it is carried outward, away from where it last stood,
+  at `slide_speed`, until its foot is clear of the lip (at most `body_radius`,
+  so within 0.1 s), and then falls. Its height counts from where the fall
+  began. A body standing still never creeps off an edge.
 - **If the body slides into a place it can stand in but cannot walk out of**:
   this system cannot know. It is a fault in the world. The area's data may
   mark such a hollow as a place the party cannot stand, and then rule 17

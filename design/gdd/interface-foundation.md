@@ -523,8 +523,9 @@ hands for focus.
 **24. Notices.** A notice is a small panel with a message and one to three
 choices. It must be answered before anything else on the display takes input.
 
-- A notice is a mode of its own, **Notice**, which this system adds to Game
-  flow: an overlay, Stopped, with the Menu input context, enterable from every
+- A notice is shown in a mode of its own, **Notice**, which Game flow owns
+  (ADR-0004 Decision 9); each notice shown is owned by whoever asked for it.
+  The mode is an overlay, Stopped, with the Menu input context, enterable from every
   mode except Boot, with no pause menu over it, at priority 95. A notice
   therefore stops the world like any menu, and can be answered even over a
   loading screen, whose own input context takes no input.
@@ -957,7 +958,7 @@ of the agreement and is provisional. "Out" is what this system hands over; "In" 
 | System | Out | In | Who owns what |
 |---|---|---|---|
 | 1 Input and bindings | Requests to start and end Text entry. The bindings screen's request to start Capture, passed on. Word that a letter board has opened or closed (rule 40). | `navigate` (four directions, each fire with its `repeat` flag), `confirm`, `back`, the tab actions, `secondary`, `scroll`, typed characters and `delete`, each press with its time. The active device. The inputs bound to any action on the active device. The pointer's state and place. | Input and bindings owns which device and which input. This system owns drawing the picture, moving focus, hover and click on pieces, and the letter board. |
-| 6 Game flow | Requests to enter, leave and swap the modes of screens. The Notice mode, added at start-up. The kit, with which Game flow's notices (its rules 17 and 18) and the combat room's bare pause and Defeat screens are drawn (rule 10; ruling R76). | Every announcement. The interface clock. A yes or no to each request. Game flow's requests for its notices (rule 24). | Game flow owns the stack and what each mode stops. This system owns what is drawn for a mode and makes the display follow the stack. |
+| 6 Game flow | Requests to enter, leave and swap the modes of screens. Requests for its own notices in the Notice mode, which Game flow owns. The kit, with which Game flow's notices (its rules 17 and 18) and the combat room's bare pause and Defeat screens are drawn (rule 10; ruling R76). | Every announcement. The interface clock. A yes or no to each request. Game flow's requests for its notices (rule 24). | Game flow owns the stack and what each mode stops. This system owns what is drawn for a mode and makes the display follow the stack. |
 | 28 Settings | Three player options with their defaults: text size, plain lettering, interface motion. | The stored values at launch; each change. | Settings owns storage. This system owns the options and what they do. |
 | 36 Sound playback and mix | Requests for Interface sounds, one for each cue of rule 41. | Nothing | Sound playback owns how a cue is played and its volume option. What each cue sounds like is the audio director's. |
 | 4 Period rendering | The rule that the interface is a separate layer over the finished world picture (rule 1). | The world picture, filling the screen beneath the interface. | Period rendering owns the world picture and how it is fitted to the screen. Nothing of the interface is drawn into it. |
@@ -1452,7 +1453,7 @@ without, but is better with.
 | System | Direction | Nature of Dependency |
 |--------|-----------|---------------------|
 | 1 Input and bindings | Each depends on the other | This depends on it, hard: reads the Menu, Conversation and Text entry actions, the active device, each action's bound inputs and the pointer's state. It depends on this, soft: this system's requests start and end Text entry and Capture, and say when a letter board opens and closes (`design/gdd/input-and-bindings.md`, Dependencies). The index lists both halves (rows 1 and 29). |
-| 6 Game flow | Each depends on the other | This depends on it, hard: hears every announcement; uses the interface clock; asks for the modes of screens; adds the Notice mode. It depends on this, soft: the notices of its rules 17 and 18 and the combat room's bare screens (the bare pause screen with its draught rows, and the stand-in Defeat's screen, its rules 11 and 11b) are drawn with this kit (rule 10); without it Game flow still works, but they have no look (`design/gdd/game-flow.md`, Dependencies). Decided 2026-12-12 after the second cross-document run (ruling R76); the index's rows 6 and 29 name both halves under that ruling. |
+| 6 Game flow | Each depends on the other | This depends on it, hard: hears every announcement; uses the interface clock; asks for the modes of screens; asks for its own notices in Game flow's Notice mode. It depends on this, soft: the notices of its rules 17 and 18 and the combat room's bare screens (the bare pause screen with its draught rows, and the stand-in Defeat's screen, its rules 11 and 11b) are drawn with this kit (rule 10); without it Game flow still works, but they have no look (`design/gdd/game-flow.md`, Dependencies). Decided 2026-12-12 after the second cross-document run (ruling R76); the index's rows 6 and 29 name both halves under that ruling. |
 | 19 Party creation | It depends on this | Hard. A screen, with text fields for names. |
 | 30 HUD | It depends on this | Hard. Built from the kit on the over-world layer and the edge frame. |
 | 31 Combat presentation and feedback | It depends on this | Hard for its two interface pieces, the edge mark and the chip for a figure, and for `flash_max`, which it keeps for bright effects in the world as well (its rule 49). Found by its document on 2026-12-12. The index lists it (row 31). |

@@ -659,7 +659,15 @@ like one.
 
 The system that issued the strike uses the list to do what this system does
 not: lay a condition on a receiver that was hit (10), spend a charge, start
-a recovery. Heroes and party announces the changes of health, a hero going
+a recovery. The answer is only recorded when it is told; for a reach, a
+burst or a direct strike the issuer reads it in the same step and lays what
+the strike carries in the frame of the hit, but a shot resolves in the
+shots' step, after the issuer's, so what a shot carries is laid at the
+issuer's next step, one frame after the hit (ADR-0006 Decision 11; ADR-0010
+Decision 11). The harm itself is done in the frame of the hit, and the lay
+comes whether or not the striker still stands or lives (Edge Cases, "If a
+shot is in flight when its striker goes down"), but never on a creature
+that has died (ruling R97, point 10). Heroes and party announces the changes of health, a hero going
 Down and the party going down; this system does not repeat them.
 
 **27. Time and order.** This system keeps time on Game flow's world clock

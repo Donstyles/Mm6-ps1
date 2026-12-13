@@ -391,7 +391,8 @@ its `leash_range` of home, measured flat.
   because it stands at the edge of its ground or because it has no path. A
   think in which it gets nearer, or begins an act, empties the timer. A
   think in which its hand is not Free neither counts nor empties it: the
-  timer holds.
+  timer holds. A creature waiting for its path has not got no path, and
+  the timer does not run while it waits (rule 23).
 - At `no_way_time` (4 s) it becomes Returning.
 
 What this gives the player is one distance. Beyond `safe_dist` from a
@@ -405,6 +406,8 @@ its home facing, and is then Wary for `stay_wary` before it is Unaware again.
   (rules 8 and 10), and it is then Hunting.
 - **Nothing mends.** This system never gives a creature health back. A
   creature that gave up is as hurt as it was.
+- **It always walks.** A home far away is walked in legs (rule 23). No
+  creature is ever put at its home without walking.
 - It is not open on the way home, nor while Wary at home. A party that
   follows it back does not get a telling blow for it.
 
@@ -476,6 +479,21 @@ walkable for a body of its size, and asks for a path at most once a think.
 It does not jump, climb, swim, open anything, or step off a drop higher than
 `creature_step` (0.4 m, the party's own step). With no path, rule 17's timer
 runs.
+
+- Deep water is ground a creature never walks onto (Party movement and
+  camera, rule 13).
+- A creature waiting for its path is waiting, not without a path: rule 17's
+  timer does not run while its request is queued or while the place is still
+  loading. Paths are answered in the order asked, at least one a frame, so
+  every creature is answered within a fraction of a second.
+- A goal far from the creature (more than about one 64 m square away) is
+  walked in legs: each path leads to the nearest reachable point toward the
+  goal, and the creature asks again when it gets there. A leg that brings it
+  no nearer counts as no path: Hunting, rule 17's timer runs; Returning, the
+  Edge Case "If a Returning creature finds no path home" holds. So a walk
+  home from far away can stop in a dead end that a search of the whole place
+  would have avoided. This is accepted, and the place's bake warns when a
+  placement's `leash_range` is more than one square.
 
 **24. Making room.** Creatures are solid to one another. Hunting creatures
 whose `keep_max` is no more than `ring_limit` (4.0 m) take **slots** round
@@ -712,7 +730,10 @@ A lunge that had begun when the tell broke stops where the body is.
 of a recovery, the creature **flinches**: for `flinch_time` (0.3 s) it does
 not move and begins no act. In the open part of a recovery, or while
 Reeling, a stagger adds nothing. How often a creature can be staggered is
-Hits, damage and defence's `stagger_rest`.
+Hits, damage and defence's `stagger_rest`. The flinch is the pose Combat
+presentation and feedback shows (its rule 23): it is laid over the act the
+creature is in and never replaces it, and this system's view carries its
+size, solid or telling, the quality of the blow that staggered.
 
 **36. Pushes.** When Hits, damage and defence reports a push, with its
 direction and speed, the body slides that way over the ground. It starts at
@@ -747,7 +768,9 @@ the frame rate (ruling R67).
 
 - Falling breaks a tell (rule 34).
 - Where it lands, it goes on by rules 15 to 18 from there.
-- A creature that falls out of the bottom of the area dies.
+- A creature that falls out of the bottom of the area dies. So does one that
+  comes to rest on deep water anyway (a fall from above), as it can stand
+  nowhere there.
 - A creature never chooses to step off a drop (rule 23). Only a push, or the
   ground going from under it, makes it fall.
 
@@ -1477,6 +1500,10 @@ bites do to a party that keeps running.
 - **If the only ground between a creature and the party is on a lift or
   another mover**: it has no path. Creatures do not ride movers in this
   pass.
+- **If a moving part of a place (a door, a lift) presses on a creature**: it
+  pushes the creature as it pushes the party (Party movement and camera,
+  rule 16). A creature that cannot be pushed blocks the part, and the part's
+  owner puts it back.
 - **If a barring creature's lunge would end within `bar_gap` of the party**:
   the lunge is cut short there and the release still comes.
 
@@ -2593,7 +2620,7 @@ until the owner overrules it.
 | Does waiting for an opening beat pressing as soon as a hand is ready? Hero actions carries this as the creative director's concern. This document's part of the answer is the first yardstick: only `cut` fits a landed bite's opening, and every act fits an opening that was stepped out of. | Game designer | The combat room | Open. Answered on paper, not yet in play |
 | What 13 Creature roster and threat reading must give for each kind of creature: the size of its body, its stats, the weight of each blow and the condition it carries, whether it is never open, whether it bars the way, whether it stands alone, and "creature died". | Whoever designs 13 | When 13 is designed | Answered 2026-12-12 by Creature roster and threat reading, rules 1 and 25 (`design/gdd/creature-roster-and-threat-reading.md`). The three stand-ins of rule 42 keep their profiles and act shapes; 13 adds their health, stats and weights, and a fourth kind |
 | The `look` words, and what the poses cost. Each kind of creature needs seven held poses beyond rest and walk, and for each act a wind-up, its locked form and a release (Visual/Audio Requirements). With the art bible's rule that a wind-up is readable from one still frame, that is the price of every new creature. | Art director; whoever designs 13 and 31 | When 13 and 31 are designed | Partly answered 2026-12-12: the `look` words are in 31's rule 10, one for each of the seven first acts. What the poses cost is still open, and 31 asks for one more held offset, a limp, for each kind that walks |
-| How are paths found for bodies of different sizes, and how many creatures may think in one place? The rules ask the engine for one path and one line of sight a creature a think. `docs/engine-reference/godot/modules/navigation.md` lists the path queries; whether one map serves every body radius has not been tried on Godot 4.7.2. | Technical director; Godot specialist | When the architecture is written | Open. No budget in milliseconds is set here |
+| How are paths found for bodies of different sizes, and how many creatures may think in one place? The rules ask the engine for one path and one line of sight a creature a think. `docs/engine-reference/godot/modules/navigation.md` lists the path queries; whether one map serves every body radius has not been tried on Godot 4.7.2. | Technical director; Godot specialist | When the architecture is written | Closed 2026-12-13 by reference (ruling R98). Paths: one map per size class (ADR-0010 Decision 12). Creatures: 24 may be awake in a place, a proposed figure until the benchmark is run on the reference machine (ADR-0013 Decisions 3 and 8); a place with more than 24 creatures is refused when it is baked (ADR-0001). No budget in milliseconds is set here |
 | The second pass: does a creature follow the party out of an area, what is saved of a creature, do the dead stay dead, and do creatures walk a beat? | Whoever designs 3, 26 and 47 | When each is designed | Open. In this pass nothing is saved and nothing leaves (rule 40) |
 | Harm that is not the party's only makes an Unaware creature Wary (rule 10). Do creatures ever fight each other, flee a hazard, or go to a fellow's aid when no cry was given? | Whoever designs 13 and 47 | When each is designed | Open. Nothing in the first build harms a creature but the party and a fall |
 | May tells be slowed for a player who needs more time? Game flow's world speed stretches every time here together. | Whoever designs 42 Accessibility options | When 42 is designed | Open |

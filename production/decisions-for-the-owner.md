@@ -156,6 +156,13 @@ These came up while the agents wrote the technical records (the rules the code i
 - A held arrow key does not move the selection when a menu opens. You press again. (R97)
 - Attack and quick spell pressed in the same instant happen in the order you pressed them. (R97)
 - In a text box Backspace and Delete always erase, and those two keys cannot be given to another erase key. On a controller the erase button can still be changed. (R97)
+- Walking off a ledge, you slide clear of the lip before you fall, so you never hang half on the edge. It is at most half your body's width and takes a tenth of a second. (ADR-0010; R98)
+- Deep water is a wall, for you and for creatures. Arrows, spells and sight pass over it. If you fall onto deep water from above you are put back on safe ground and that fall does no harm. (ADR-0010; R98)
+- A creature that ends up on deep water (it fell in from above) dies, the same as one that falls out of the bottom of the world. (R98)
+- A door or a lift pushes a creature the way it pushes you. If the creature cannot be pushed, the door or lift stops. (ADR-0010; R98)
+- A creature that chased you far from its home walks back in stretches. On the way it can end in a dead end; it then stands there and tries again later. It is never moved home in one jump, because you could see that. This only matters for creatures given a very long chase distance (over 64 m), and building a place warns about those. (ADR-0010; R98)
+- Only creatures and townspeople get the soft dark smudge at their feet. A lift, a gate or a thrown stone keeps a plain shadow in sunlight and has none in shade. (ADR-0002; R98)
+- Far ground and wall pictures are smoothed with distance so they do not sparkle. Close up they look as before. Pictures on the screen's own panels are not touched. (art bible Section 8; ADR-0002)
 
 ## Not judged yet, only playing will tell
 

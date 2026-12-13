@@ -564,6 +564,11 @@ is a creature:
   sound. The blow that felled it has already told its fall.
 - "Its moment" is how long the blow holds the eye: the time in which the
   flinch is held and the pieces are in the air. Nothing waits on it.
+- The flinch is Creature behaviour's flinch (its rule 35), laid over the act
+  the creature is in and never in its place; its size, solid or telling, is
+  the quality of the blow that staggered. A solid blow that does not stagger
+  (the creature is in a tell, or `stagger_rest` holds) shows no flinch: it
+  shows by its pieces, its sound and its moment.
 
 **24. Stuff, and no blood.** Each kind of creature names its `stuff`, one
 word on its record, and that is what a blow knocks off it.
@@ -1010,6 +1015,11 @@ and 16; ruling R58).
 | `cond.refuse`, `cond.steadied` | Effects | Action | Placed | 0.3 s | | 43 |
 | `cond.<name>.hero`: one for each of the nine `cond.*` names above, for a hero | Interface | As the creature's, except that `cond.lay.body.hero` and `cond.lay.mind.hero` are Tell | Slot | As the creature's | The laying cues: the plate's mark | 43 to 45 |
 
+- **A creature's footsteps.** Figures (the presentation of creatures and
+  townspeople, ADR-0014) knows each frame's footfalls; this system asks
+  Sound to play each, with the step for the kind of ground that the party's
+  footfall uses (Party movement and camera, Visual/Audio Requirements),
+  placed at the creature. They add no name to this list.
 - Every Tell and the one Critical names its visible equal, as Sound's rule
   21 requires. Each also carries a caption key, `sound.<name>`, in the
   `sound.` group of Interface foundation's rule 32, for 42 Accessibility

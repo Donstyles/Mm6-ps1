@@ -202,6 +202,10 @@ whole number from 0 to its health limit. A creature starts at its limit.
 
 - Its body, mind and hand are Creature behaviour's. Its conditions are
   Conditions'. Its place in the world is 47's.
+- A place holds at most 24 creatures, all of which may be awake at once: a
+  proposed figure until the benchmark is run on the reference machine
+  (ADR-0013 Decisions 3 and 8). A place with more is refused when it is baked
+  (ADR-0001).
 - Creatures are kept in the order of their placement numbers. Conditions
   steps them in that order (its rule 24), and so does everything here.
 - Every creature's side is `hostile` in this pass: its blows harm the party,

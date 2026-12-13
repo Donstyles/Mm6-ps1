@@ -266,6 +266,8 @@ the bearer was immune to it, or it took the bearer down. The harm the blow did d
   `cannot bear` and nothing is told.
 - A **solid** or a **telling** blow lays it, at the rank asked for. A telling
   blow does not raise the rank or the time.
+- A reach's or a burst's condition is laid in the frame of the hit; a shot's
+  is laid one frame after it (Hits, damage and defence, rule 26).
 
 This is the same treatment Hits, damage and defence gives a push: a glancing
 blow has none (its rule 15). It means a hero's Quickness, which lets them
@@ -1290,7 +1292,7 @@ a minute later why a hero has stopped acting.
 
 | Action | Target | Notes |
 |--------|--------|-------|
-| A blow lands and its condition shows | The same frame as the blow's own mark | Rule 5 is answered inside the acting system's handling of the hit |
+| A blow lands and its condition shows | The same frame as the blow's own mark; for a shot, one frame later (Hits, damage and defence, rule 26) | Rule 5 is answered inside the acting system's handling of the hit |
 | A remedy is used and the condition's mark is gone | The same frame the cure is called | What the use of the remedy costs in time is Hero actions' |
 | A barred hero is picked or asked to act | Refused in the same frame, with Interface foundation's refusal cue | Hero actions owns the refusal; this system only answers the mark |
 

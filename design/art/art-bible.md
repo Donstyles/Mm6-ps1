@@ -410,6 +410,12 @@ silhouettes readable.
   fails.
 - Nothing in the look test's wood moves. Flecks are still on purpose; whether
   leaves, grass or motes should move at all has not been tried or decided.
+- *2026-12-13 (ruling R98; ADR-0002 Decision 6, ADR-0014 Decisions 7 and 9)*:
+  the soft dark patch under the feet and the widened soft edge belong to
+  creatures and townspeople only. A lift, a gate or a thrown thing keeps the
+  plain shadow in sunlight and has no patch in shade; a part of a place that
+  must look grounded in shade is built as a baked part. A look decision the
+  owner may overrule.
 
 ## 3. Shape Language
 

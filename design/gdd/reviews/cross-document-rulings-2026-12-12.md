@@ -1158,3 +1158,115 @@ to a keyboard slot of `delete` is refused as fixed; a controller's `delete` fire
 AC-61 (no keyboard slot of `delete` is offered for Capture).
 
 No value in the registry changes.
+
+## R98. What the last foundation records settled (party-movement-and-camera, creature-behaviour, creature-roster-and-threat-reading, combat-presentation-and-feedback, sound-playback-and-mix, game-flow, interface-foundation, hits-damage-and-defence, conditions, art bible)
+
+Found on 2026-12-13 by the technical records (ADR-0010, ADR-0012, ADR-0013, ADR-0014, ADR-0002's
+revision and ADR-0006), their probes and their reviews, not by a cross-document check. Each found a
+place where a design document was silent, said two things, or needed one sentence more. Each point
+below was checked against the committed record, which is the truth where the two differ.
+
+**From ADR-0014 (figures)**
+
+1. **The flinch is Creature behaviour's.** Combat presentation and feedback's rule 23 and
+   Creature behaviour's rule 35: the flinch pose is laid over the act the creature is in and never
+   replaces it; its size, solid or telling, is the quality of the blow that staggered, carried in
+   Creature behaviour's view. A solid blow that does not stagger (a tell, or `stagger_rest`) shows
+   no flinch; it shows by its pieces, its sound and its moment.
+2. **Who asks for a creature's footsteps.** Figures knows each frame's footfalls; Combat
+   presentation and feedback asks Sound to play them (its rule 46, with the step of the ground's
+   kind that the party's footfall uses, placed at the creature, so no name is added to its list).
+   Sound playback and mix's Interactions row for system 31 says so.
+
+**From ADR-0010 (collision and navigation)**
+
+3. **DESIGN CHANGE (small). The lip carry.** Party movement and camera, Edge Cases: once the
+   body's middle is past an edge it has left the ground, is carried outward at `slide_speed` until
+   its foot is clear of the lip (at most `body_radius`, within 0.1 s), then falls; its height counts
+   from where the fall began (Decision 4). A flat body dropped at once would sink into the ledge.
+4. **The narrower push.** Party movement and camera's rule 16: a mover moving up or down onto the
+   body is blocked and its owner puts it back; a push aside is tried only along the mover's own flat
+   movement; a blocked mover may stop up to one frame's travel short (Decision 6).
+5. **Deep water's edge.** Party movement and camera's rule 13: the edge stops the party and
+   creatures, walking, pushed or lunging; shots and sight pass over the water. A fall onto deep
+   water is no landing and does no fall harm. Rule 17 already returned the party from a place it
+   cannot stand and already announced no landing for a fall into deep water; it is not changed.
+6. **Ruled: a creature at rest on deep water dies.** Creature behaviour's rule 23: deep water is
+   ground a creature never walks onto. Rule 37: a creature that comes to rest on deep water anyway
+   (a fall from above) dies, as one that falls out of the bottom of the area does (Decision 7).
+7. **Parts push creatures.** Creature behaviour, Edge Cases ("The feet"): a moving part of a place
+   pushes a creature as it pushes the party; a creature that cannot be pushed blocks the part, and
+   the part's owner puts it back.
+8. **Waiting for a path is not having none.** Creature behaviour's rules 17 and 23: the no-way
+   timer does not run while a path request is queued or while the place is still loading. Paths
+   are answered in the order asked, a few a frame, each within a fraction of a second (Decisions 12
+   and 13 hold the numbers).
+9. **Far goals are walked in legs.** Creature behaviour's rules 18 and 23: a goal more than about
+   one 64 m square away is walked in legs, each to the nearest reachable point toward it. A leg that
+   brings it no nearer counts as no path: Hunting, rule 17's timer runs; Returning, the Edge Case
+   "If a Returning creature finds no path home" holds. A walk home can stop in a dead end that a
+   whole-place search would have avoided; this is accepted, and the bake warns of a `leash_range`
+   over one square. **Withdrawn**: the coordinator considered a rule that put a far Returning
+   creature at its home in one step, and withdrew it. No creature is ever moved home without
+   walking (rule 18).
+10. **How many creatures may be awake.** Creature behaviour's open question on how many creatures
+    may think in one place is closed by reference: 24 in a place, a proposed figure until the
+    benchmark is run on the reference machine (ADR-0013 Decisions 3 and 8); a place with more is
+    refused when it is baked (ADR-0001). Paths per body size: one map per size class (Decision 12).
+    Creature roster and threat reading did not ask; its rule 2 gains the same line.
+
+**From ADR-0012 (sound)**
+
+11. **Three readings.** Sound playback and mix: (a) rule 3 and Tuning Knobs name `music_voices`
+    (2; 1 to 4), the Music group's own voices outside rule 18's budget, a placeholder fixed by
+    Decision 8 until system 37 states its need; (b) rule 21: a caption made from the announcement is
+    drawn in the frame after its sound starts; (c) rule 23 and a new Open Questions row: what a
+    device plugged in or pulled out during play does is not measured yet, a question for the first
+    build on real hardware, not a rule.
+
+**Left over from R97**
+
+12. **Game flow owns the Notice mode.** Game flow's rule 11, its mode table, the summary after rule
+    11b, its Interactions and Dependencies rows for system 29, and Interface foundation's rule 24
+    first bullet, Interactions and Dependencies rows for system 6 no longer say Interface foundation
+    adds the mode: Game flow owns it (ADR-0004 Decision 9; R97 point 22), each notice shown is owned
+    by whoever asked for it, and the kit draws it.
+
+**From ADR-0002's revision (Decision 6) and ADR-0014 Decisions 7 and 9**
+
+13. **The shade patch is for figures.** Art bible, Section 2, "Recorded for this section", a line
+    dated 2026-12-13: the soft dark patch under the feet and the widened soft edge belong to
+    creatures and townspeople only; a lift, a gate or a thrown thing keeps the plain shadow in sun
+    and has no patch in shade; a place part that must look grounded in shade is built as a baked
+    part. A look decision the owner may overrule.
+
+**From ADR-0006 (events, Decision 11) with ADR-0010 Decision 11**
+
+14. **When a shot's condition is laid.** A reading, one frame not seen by the player, not a design
+    change. Hits, damage and defence's rule 26: Hits' answer to the issuer is only recorded; a
+    reach, burst or direct strike's issuer reads it in the same step and lays what the strike
+    carries in the frame of the hit; a shot's answer comes in the shots' step, so what it carries is
+    laid at the issuer's next step, one frame after the hit. The harm is done in the frame of the
+    hit; the lay comes whether or not the striker still stands or lives, and never on a dead
+    creature (R97 point 10). Conditions' rule 6 points to it, and its Input Responsiveness row ("the
+    same frame as the blow's own mark") now adds "for a shot, one frame later".
+
+**Added by the coordinator after the pass**
+
+15. **Sound's count of voices (AC-35).** Sound playback and mix's AC-35 said the device never holds
+    more than `max_voices` + `interface_voices` + the Music group's own. The States table already
+    says a sound Fading out uses a voice but is no longer counted in rule 18, and ADR-0012
+    (Decision 8, the pool shares) gives those fades `fade_spare_voices` (4) of their own. AC-35's
+    last clause now adds them, so the criterion is true of the pool the record builds: 32 + 6 + 2,
+    plus 4 fading. A correction of a criterion's words, not a design change.
+16. **Creature footsteps use the ground's step sounds** (point 2's choice, confirmed): a creature's
+    footfall plays the step sound of the ground kind under it, placed at the creature, so the count
+    of sound definitions does not change. A creature kind's own step sound, if one is wanted, comes
+    with that kind's content.
+17. **Paths a frame.** The design documents give no number. ADR-0013 holds it and starts at 1 a
+    frame (the coordinator's ruling of 2026-12-13, to keep rendering's share of the frame): with 24
+    creatures hunting, each is answered within 24 frames, and keeps walking its present path while
+    it waits.
+
+One acceptance criterion's words changed (Sound playback and mix, AC-35, point 15). No value in the
+registry changes.

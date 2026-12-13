@@ -211,6 +211,10 @@ treated as rule 1 treats an unknown name.
 | Voices | The heroes' voice sets, and any line spoken by a person | World (the heroes' lines state Interface; below) | Yes | Yes |
 | Interface | Cues of screens, the HUD and prompts | Interface | Never | No. It has `interface_voices` of its own. |
 
+Until system 37 states its need, the Music group has `music_voices` (2) of
+its own, outside rule 18's budget: a placeholder that ADR-0012 (Decision 8)
+fixed as Sound's knob.
+
 Every sound a creature makes is in Effects, including its cries. A player who
 turns Voices down because the heroes' cries wear on them must not lose a
 creature's warning with it.
@@ -492,7 +496,9 @@ and where it is heard from: for a Placed sound, its angle from the view
 (formula 4); for a Slot sound, its slot, 1 to 4; for a Flat or Party sound,
 "none". The
 announcement is made whether or not the sound can be heard: with a volume at
-0, with no sound device, or with the window in the background.
+0, with no sound device, or with the window in the background. A caption
+made from the announcement is drawn in the frame after its sound starts
+(ADR-0012).
 
 **22. Nothing waits on a sound.** No rule, timer or change of mode depends on
 whether a sound is heard, or on when it ends. A system that needs to wait
@@ -508,7 +514,10 @@ run without one.
   way. Sounds are not held by this; they go on unheard.
 
 With no sound device the system accepts every request and plays nothing. If a
-device appears, sound returns without a restart.
+device appears, sound returns without a restart. What happens when a
+device is plugged in or pulled out while the game plays is not measured
+yet: an open question for the first build on real hardware (Open Questions),
+not a rule.
 
 **24. The output never distorts.** However many sounds are heard at once, the
 output stays at or below `output_ceiling`. A limiter on the whole mix sees to
@@ -597,7 +606,7 @@ A single sound never sleeps: one that cannot be heard now is not owed later.
 | 6 Game flow | Every announcement, with the level in force. The three clocks. | Nothing | Game flow owns the level and the clocks. This system owns what sound does at each level (rules 6 to 9). World speed is read only for sounds on the world clock whose definition states `follows_world_speed` yes, the wind-up sounds of a creature or a hero (rule 8's exception). |
 | 2 Party movement and camera | The view's position and facing, every frame. Requests for its footfalls, landings, slides and wading (its Visual/Audio Requirements). | Nothing | System 2 owns the view and the list of its own sounds. This system only listens from the view and mixes what is asked for. |
 | 7 Heroes and party | A hero's slot, 1 to 4, and `party_size` | Nothing | Heroes and party owns slots. Its voice sets and cues are requests; they become definitions in system 31's list. |
-| 31 Combat presentation and feedback | Its definitions and its requests | The reason when a request is refused. The announcement of rule 21. | System 31 owns which event makes which sound, at which importance. This system owns whether it is heard and what is lowered for it. |
+| 31 Combat presentation and feedback | Its definitions and its requests, among them a creature's footsteps, asked for from the footfalls Figures shows (ADR-0014) | The reason when a request is refused. The announcement of rule 21. | System 31 owns which event makes which sound, at which importance. This system owns whether it is heard and what is lowered for it. |
 | 30 HUD | Its definitions and requests for HUD cues | The announcement of rule 21, where the HUD is the named visible equivalent | The HUD owns what it shows. |
 | 37 Music and signature sounds | Its cues, in the Music group, with a cue's importance when it is above Detail. Its signature sounds, at importance Signature. | The level of the Music group: the option, the cut of rule 9 and the lowering of rule 19, cue by cue | System 37 owns what plays, when, and every change from one cue to the next. This system owns how loud the group is. |
 | 39 Staged entrances | The performers of an entrance, through its mode | Nothing | System 39 names performers. A performer's sounds use the stage clock (rule 6). |
@@ -1018,6 +1027,7 @@ heard in a running game.
 | `max_voices` (Design) | 32 | 16–64 | Crowded scenes keep more of their sound; the mix can turn to noise and costs more to make | Sounds are cut off sooner in a crowd |
 | `critical_reserve` (Design) | 4 | 2–8 | More room kept empty for rare sounds | Several Critical sounds at once start replacing each other |
 | `interface_voices` (Design) | 6 | 2–8 | Fast menu use layers more cues | Cues cut each other off |
+| `music_voices` (Design) | 2 | 1–4 | More music cues overlap in a change | A change from one cue to the next cuts the first. A placeholder until system 37 states its need (rule 3) |
 | `hold_fade` (Design) | 0.03 s | 0.01–0.10 s | A stop sounds soft; the world seems to trail on | Below 0.01 s a stop can click |
 | `steal_fade` (Design) | 0.05 s | 0.02–0.20 s | A replaced sound lingers under its replacement | A replaced sound can click |
 | `wake_fade` (Design) | 0.3 s | 0.1–1.0 s | Loops arrive more gently | Loops pop in at the edge of their range |
@@ -1523,7 +1533,9 @@ Formulas 2, 3, 4 and 5 are covered by AC-13, AC-15, AC-14 and AC-21.
   tried at most once in any 0.25 s, no Sleeping loop has a wall line tried,
   each Sleeping loop has its distance tried at most once in any 0.25 s, and
   the number of sounds the stand-in device holds never passes `max_voices` +
-  `interface_voices` + the Music group's own.
+  `interface_voices` + the Music group's own (`music_voices`), plus the
+  sounds Fading out, which rule 18 no longer counts (States) and which
+  ADR-0012 holds to `fade_spare_voices` (4).
 - [ ] **AC-35a** (Integration, performance, ADVISORY until the reference
   machine is named in the Milestone 1 architecture record (performance
   budget)) **GIVEN** the scene of AC-35, **THEN** this system's own work in
@@ -1561,6 +1573,7 @@ answer.
 | Does the cue for the Grave band sound again each time that hero is struck? | 31 Combat presentation and feedback | When it is designed | Answered 2026-12-12 by 31's rule 35: no. It sounds once on entering Grave, and not again within `band_cue_gap`, 4 s, of leaving and re-entering. The cry and the plate say the hero was struck |
 | When several heroes are hurt in one frame, how many cries are heard? If cries are dropped (rules 16 and 17), the ear no longer says who was hit in the moment it matters most. | 31 Combat presentation and feedback, which sets `min_gap` and `max_instances` for the voice sets | When it is designed | Answered 2026-12-12 by 31's rule 31 and formula 5: at most two for one strike, those who lost the most, and a hero who falls always speaks. A hero cries at most once in 1.2 s. The plates and the edge mark say who was hit without the ear |
 | Should sounds be shown on screen for players who cannot hear them: captions, or a mark for the direction of a tell? Rule 21's announcement and the caption key are ready for it. | 42 Accessibility options | When it is designed | Open |
+| What happens when a sound device is plugged in or pulled out while the game plays? Rule 23 and the Edge Cases say what is wanted; the engine has not been measured doing it (ADR-0012, Decision 4 and Validation 23). | Technical director | The first build on real hardware | Open (ruling R98) |
 | Should the game use more than two speakers where the machine has them? This document designs for two. | Technical director and owner | Before Alpha | Open |
 | Will people in the world speak aloud? It decides how much the Voices group has to carry. | 38 People and conversation | When it is designed | Open |
 | Who makes the sounds, and from what? The concept says of sound: "No source identified yet." | Owner, with 37 Music and signature sounds | At the concept's sound proof | Open |

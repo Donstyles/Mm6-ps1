@@ -246,8 +246,8 @@ so it can tidy up.
 the combat room the stand-in Defeat (rule 11b). The others are expected from
 the systems named and are provisional until those are designed. In the combat
 room six modes exist: Boot, Loading, Exploring, Pause, Defeat and Notice.
-Defeat there is Game flow's stand-in (rule 11b), and Notice is added by
-Interface foundation at start-up (its rule 24). The "controller lost" notice
+Defeat there is Game flow's stand-in (rule 11b), and Notice is Game flow's,
+asked for by Game flow and by Interface foundation (its rule 24). The "controller lost" notice
 of rule 17, the stall notice and the offer after a failed load of rule 18 are
 each a Notice (decided 2026-12-12 after the second review, ruling R60).
 
@@ -266,7 +266,7 @@ each a Notice (decided 2026-12-12 after the second review, ruling R60).
 | Service screen | Overlay | Stopped | Menu | Conversation | No | 40 | 34 Conversation and service screens |
 | Hero menus | Overlay | Stopped | Menu | Exploring | No | 30 | 32 Hero menus |
 | Map | Overlay | Stopped | Menu | Exploring | No | 30 | 33 Map |
-| Notice | Overlay | Stopped | Menu | Every mode except Boot | No | 95 | 29 Interface foundation |
+| Notice | Overlay | Stopped | Menu | Every mode except Boot | No | 95 | Game flow; each notice is owned by whoever asked for it, and 29 Interface foundation's kit draws it |
 
 Notes on the table:
 
@@ -374,8 +374,8 @@ cross-document review (ruling R36).
 - "Quit" closes the game (rule 19).
 
 So the combat room has six modes: Boot, Loading, Exploring, Pause, this
-Defeat, and Notice, which Interface foundation adds at start-up (its rule 24;
-ruling R60). What defeat costs, where the party wakes and what it looks like are
+Defeat, and Notice, which Game flow owns and Interface foundation also asks
+for (its rule 24; ruling R60). What defeat costs, where the party wakes and what it looks like are
 still 15's; the stand-in decides none of them for the finished game.
 
 **12. Adding a mode.** A system adds a mode at start-up by stating the seven
@@ -560,7 +560,7 @@ hands over; "In" is what it is given.
 | 15 Rest shrines, defeat and return | Places on the stack for Rest and Defeat; a yes, "held" or no to a Defeat request (rule 8a). | Requests for those modes. The request to move Defeat from Watching to Menu (rule 2a). The base mode that follows defeat. | System 15 owns what defeat and rest do, and when Defeat's Watching phase ends. |
 | 27 Save and load | The mode on top, so it can decide when saving is allowed. Play time. | Tasks for Loading. | Save and load owns when a save may be made and what closing the game writes. |
 | 28 Settings | The option `pause_on_focus_loss` and its default. | The stored value. | Settings owns storage. |
-| 29 Interface foundation | Every announcement. The interface clock. A yes or no to each request. A request for the any-input "controller lost" notice when Pause is entered for that reason (rule 17). | Requests to enter, leave and swap the modes of screens. The Notice mode, at start-up. Its kit, with which the notices of rules 17 and 18 and the combat room's bare screens (the pause screen and the stand-in Defeat's screen) are drawn (ruling R76). | Interface foundation owns how screens appear and stack on the display, and makes the display follow the stack. One open screen is one mode on Game flow's stack (`design/gdd/interface-foundation.md`, rules 19 to 24). |
+| 29 Interface foundation | Every announcement. The interface clock. A yes or no to each request. A request for the any-input "controller lost" notice when Pause is entered for that reason (rule 17). | Requests to enter, leave and swap the modes of screens. Requests for its own notices in the Notice mode, which Game flow owns. Its kit, with which the notices of rules 17 and 18 and the combat room's bare screens (the pause screen and the stand-in Defeat's screen) are drawn (ruling R76). | Interface foundation owns how screens appear and stack on the display, and makes the display follow the stack. One open screen is one mode on Game flow's stack (`design/gdd/interface-foundation.md`, rules 19 to 24). |
 | 30 HUD | Every announcement. In the combat room, the stand-in Defeat's request to show the plates in its Watching phase (rule 11b; the HUD's rule 7; ruling R74). | Nothing | The HUD owns in which modes it shows. |
 | 31 Combat presentation and feedback | The world clock, slowed as asked. | Requests to slow the world (rule 7). | System 31 owns when and how much. |
 | 32, 33, 34, 35, 38, 39 (Hero menus, Map, Conversation and service screens, Title and system menus, People and conversation, Staged entrances) | A yes or no to each request; a "closed from outside" notice. | Their modes at start-up; requests to enter and leave. | Each owns its screen or scene and reads its own `open_` action (rule 16). A request for a screen's mode reaches Game flow through Interface foundation (its rule 19). System 39 names an entrance's performers and decides what skipping does. |
@@ -876,7 +876,7 @@ without, but is better with.
 | 2 Party movement and camera | It depends on this | Hard. Moves on the world clock; a stick's turn uses `max_world_step`. Written: `design/gdd/party-movement-and-camera.md` names this document in return. |
 | 5 Interaction | It depends on this | Hard. Uses things only in Exploring. |
 | 27 Save and load | It depends on this | Hard. Hands tasks to Loading; reads the mode to decide when saving is allowed. |
-| 29 Interface foundation | Each depends on the other | It depends on this, hard: it hears every announcement, uses the interface clock, asks for the modes of screens and adds the Notice mode. This depends on it, soft: the notices of rules 17 and 18 and the combat room's bare screens (the pause screen and the stand-in Defeat's screen, rules 11 and 11b) are drawn with its kit; without it Game flow still works, but they have no look. Written: `design/gdd/interface-foundation.md` names both halves in return. Decided 2026-12-12 after the second cross-document run (ruling R76). |
+| 29 Interface foundation | Each depends on the other | It depends on this, hard: it hears every announcement, uses the interface clock, asks for the modes of screens and asks for its own notices in Game flow's Notice mode. This depends on it, soft: the notices of rules 17 and 18 and the combat room's bare screens (the pause screen and the stand-in Defeat's screen, rules 11 and 11b) are drawn with its kit; without it Game flow still works, but they have no look. Written: `design/gdd/interface-foundation.md` names both halves in return. Decided 2026-12-12 after the second cross-document run (ruling R76). |
 | 35 Title and system menus | It depends on this | Hard. Adds Title; draws the pause screen. |
 | 38 People and conversation | It depends on this | Hard. Adds Conversation. |
 | 39 Staged entrances | It depends on this | Hard. Adds Entrance and names its performers. |
