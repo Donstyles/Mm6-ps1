@@ -4,6 +4,8 @@
 
 Accepted (2026-12-13)
 
+**Amended 2026-12-14:** light masks now go over a chain of openings, and the rule for when two rooms may share a light layer changes. See `adr-0002-amendment-2026-12-14-light-mask-chain.md`, which supersedes Decision 12's one-step mask and the Known limits line on the far-door cut.
+
 > Moved to `Accepted` only by the owner, or by `technical-director` on the owner's explicit
 > confirmation (the template's rule). Until then stories that rest on it are `Blocked`.
 
