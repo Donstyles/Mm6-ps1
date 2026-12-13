@@ -8,7 +8,8 @@
 ## The active device (story 015) is set by a key or button going down, a stick past formula 7's
 ## threshold or mouse travel inside `switch_window`; `navigate` (016) repeats on the interface clock;
 ## the pointer (017) is worked out once a step and written to the host on a change.
-## Later stories: capture (024).
+## After a controller loss, the first meaningful input (the same inputs as rule 9) emits
+## `input_arrived_after_loss` once. Later stories: capture (024).
 class_name InputSystem
 extends InputActions
 
@@ -52,6 +53,8 @@ var _click_guard: int = 0  # steps left in which the next mouse press is held ba
 var _known_pads: Array[int] = []  # the pads the last poll found
 var _poll_scratch: Array[int] = []
 var _pad_loss_outstanding: bool = false
+var _arrival_owed: bool = false  # a loss has not yet been followed by meaningful input (rule 17)
+var _arrival_now: bool = false  # meaningful input came in this step: announce `input_arrived_after_loss`
 var _pad_signals: Array[bool] = []  # true: a controller returned, false: the active one was lost
 var _latched: Dictionary = {}  # toggle mode (rule 13): action -> true while its toggle is Down
 var _toggle_mode: Dictionary = {}  # action -> true while the inputs now holding it pressed it in toggle mode
@@ -114,6 +117,7 @@ func read_input(clocks: ClockView) -> void:
 	var stamp: float = clocks.interface_time()
 	_context_changed = false
 	_pad_signals.clear()
+	_arrival_now = false
 	_mouse_moved = Vector2.ZERO
 	_frame_travel = 0.0
 	_nav_tap = ActionEvent.Dir.NONE
@@ -149,6 +153,8 @@ func read_input(clocks: ClockView) -> void:
 			controller_returned.emit()
 		else:
 			controller_lost.emit()
+	if _arrival_now:
+		input_arrived_after_loss.emit()
 	if _device != _device_at_start:
 		device_changed.emit(_device)
 	if _click_guard > 0:
@@ -565,7 +571,12 @@ func _longest_scaled(stick: int) -> Vector2:
 
 # Meaningful input from `kind` (and `pad`): the active device follows it, except during Capture.
 func _switch_to(kind: InputCode.DeviceKind, pad: int) -> void:
-	if _capture_live or not _focused:
+	if not _focused:
+		return
+	if _arrival_owed:  # after a controller loss the first meaningful input, from any device, ends it
+		_arrival_owed = false
+		_arrival_now = true
+	if _capture_live:
 		return
 	_device = kind
 	if kind == InputCode.DeviceKind.PAD:
@@ -824,6 +835,7 @@ func _poll_pads(stamp: float) -> void:
 				_blind[code] = true
 			_nav_dir = ActionEvent.Dir.NONE
 			_pad_loss_outstanding = true
+			_arrival_owed = true
 			_pad_signals.append(false)
 	for pad: int in came_pads:
 		_meet_pad(pad)
