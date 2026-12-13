@@ -446,8 +446,23 @@ Section 4's.
 |---|---|---|
 | Near | Under 30 m | At most 15 percent |
 | Middle | 50 to 200 m | 30 to 60 percent |
-| Far | 400 m to 1.5 km | 75 to 88 percent |
-| Very far | 1.5 km to the horizon | 88 to 92 percent, and no more: the ceiling |
+| Far | 400 m to 1.5 km | 60 to 70 percent |
+| Very far | 1.5 km to the far end of the reach | Rising evenly with distance to 92 percent at the far end, and no more: the ceiling |
+
+- **One air, one curve (2026-12-14, story 035).** Every surface at one
+  distance takes the same haze, whichever picture draws it and whether it
+  belongs to the held place or to a far form, so a place seen across a fold
+  does not change its air when the party reaches it. The curve is the place's
+  own near curve until it reaches 60 percent (the top of the Middle row), then
+  climbs evenly with distance to 92 percent at the far end of the reach
+  (`far_far`), and holds there. With a 250 m reach and a 5.5 km far end that
+  is 61 percent at 400 m, 68 at 1.5 km, 71 at 2 km, 80 at 3.5 km and 89 at
+  5 km, so layers at 2, 3.5 and 5 km each step about 3 percent of the value
+  range paler. Until 2026-12-14 the Far row read 75 to 88 percent and the Very
+  far row 88 to 92 percent from 1.5 km: a curve held to that left layers past
+  3 km less than one step in 255 apart, and a far form drawn on a second curve
+  read nearer than the held place's own ground at the same distance. A fog
+  place keeps its own fast curve (below) and takes no even climb.
 
 - Haze stops climbing at its ceiling, so a landmark kilometres away is still
   a flat shape against the sky (the owner's "absolutely massive scale", Section
@@ -538,6 +553,13 @@ silhouettes readable.
   the fog settings that meet them are ADR-0002's. They are starting figures,
   read by eye from the owner's pictures, and are checked on the first built
   overlook and the first fog wood.
+- *2026-12-14 (story 035, the art director's call)*: the Far and Very far rows
+  were amended to one air and one curve (above). The held place's own ground
+  past about 225 m is clearer than the old rows asked (61 rather than 77
+  percent at 400 m); that is the price of far layers that step paler and of a
+  place that keeps its air when reached. Where the even climb meets the near
+  curve the haze stops steepening; whether that shows as a line on long
+  overlook ground is checked on the first built overlook.
 
 ## 3. Shape Language
 
