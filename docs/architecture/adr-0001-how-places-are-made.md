@@ -453,6 +453,9 @@ Measured, software GL:
       `wade_depth` cuts the surface and the bed along that line in plan (step 5). The deeper
       part of the surface is collision, kind `deep_water`; the bake adds edge walls on that line
       from the bed to 2 m above the surface, in their own `body_only` chunks, with no picture.
+      Where walkable ground spans the line (a baked bridge or dock) the wall's top there is the
+      lower of that and the ground's lowest face less 0.01 m, so a body wading under is stopped
+      and one on the deck meets nothing (ADR-0010's ask; parts are ADR-0010's).
       Navigation leaves out `deep_water` faces, the bed under them and the walls.
     - **The outer bound.** The script closes the place with geometry (cliff, wall, or plain
       faces); the bake fails a place where walkable ground within 1 m of the outermost squares'
@@ -933,7 +936,8 @@ the baked cells with the release's files; that needs a store outside the reposit
   figure that is not a whole number of steps fails the bake.
 - The `CUSTOM0` format and the packing flags pass ADR-0002's Criterion 20.
 - **Asks of later records**, headless fixtures: a shelving pool gives `deep_water` faces, layer 3
-  walls on the `wade_depth` line and no navigation over the deep part; an unknown ground kind, an
+  walls on the `wade_depth` line and no navigation over the deep part; under a deck 0.5 m above it
+  the wall ends 0.01 m below the deck's lowest face, beside it 2 m above the surface; an unknown ground kind, an
   open bound and 25 creature placements each fail the bake; every `face_light` corner equals its
   picture vertex; `shadow_keep` on a flat sunlit fixture leaves a full shadow within 0.02 of the
   baked shadow, never darker.
@@ -1065,4 +1069,5 @@ advisory.
 
 Asks of later records, 2026-12-13: ADR-0014 (a) to (d), ADR-0002 rows 12 and 13 (13 as the
 warning), ADR-0010 (deep water, kinds, classes, bound, leash), ADR-0013 (creatures, route), ADR-0008
-(`body_only`): all taken, none refused (Asks of other records).
+(`body_only`): all taken, none refused (Asks of other records). ADR-0010, after its confirming
+look: the edge wall stops 0.01 m under walkable ground spanning the line (Decision 14).
