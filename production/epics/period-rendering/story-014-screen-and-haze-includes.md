@@ -1,7 +1,7 @@
 # Story 014: `to_screen()` hands a display value to the screen as it is, and `env_haze` sinks a plain surface into the place's air from the global haze figures
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: In Review
+> **Status**: Complete
 > **Layer**: Foundation (`src/render/shaders/`)
 > **Type**: Visual/Feel
 > **Estimate**: M
@@ -74,7 +74,7 @@ Every shader drawn into the world picture works in display values and ends `ALBE
 **Story Type**: Visual/Feel
 **Required evidence**: retained screenshots in `production/qa/evidence/period-rendering-story-014-screen-and-haze/` with `art-director`'s sign-off in its `evidence.md`; the measured checks in `tests/picture/render_screen_and_haze_picture.gd` passing under `bash tests/picture/run_picture.sh`.
 
-**Status**: [~] Picture test and stills exist and pass; `evidence.md` with `art-director` sign-off not yet written
+**Status**: [x] Picture test and stills pass; `evidence.md` written with the `art-director`'s SIGNED OFF (2026-12-14)
 
 ---
 
@@ -108,3 +108,5 @@ Lead ruling needed: (1) Story 013 (the picture test) is not built. `run_picture.
 3. **The vertex branch needs `#define HAZE_FROM_VERTEX`.** A varying declared and never written breaks plain shaders, so neither branch is the default. This corrects the story text.
 4. **Globals first:** a shader including `env_haze` needs the six globals added first; `RenderBridge.setup` does this before any world shader loads (story 005). Accepted.
 5. The lead looked at `haze_five_distances.png`: five grey squares sink into pale haze, and the 300 m square is pale but not the haze colour whole. The art-director sign-off in `evidence.md` is still owed; the story stays In Review until it is written.
+
+6. **Art-director sign-off (2026-12-14): SIGNED OFF** in `production/qa/evidence/period-rendering-story-014-screen-and-haze/evidence.md`. Its seven notes for stories 015, 022 and 027 (darks above Compatibility's crush near 0.03, faint contrast at 300 m, layering inside about 293 m, a receding ground-plane still, the cave-mouth blend, other regions' hazes, stills under Mobile and Forward+) are owed to those stories. Story Complete.

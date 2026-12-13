@@ -95,7 +95,7 @@ Build order is the numbering; each story depends only on earlier ones, and cross
 | 011 | [App builds `InstanceSlots` at Boot stage 9 from the render knobs](story-011-app-builds-instance-slots-at-stage-9.md) | Integration | Complete | 3 | ADR-0005, ADR-0002, ADR-0007 |
 | 012 | [`LightPool` never has more than `fx_lights_max` + 1 lights alive, the party's light among them, each shadowless and hidden at 0](story-012-light-pool-holds-the-count.md) | Logic | Ready | 2 | ADR-0002 |
 | 013 | [The picture test fails any view more than 2 in 255 off its kept picture, and never passes a view it could not compare](story-013-the-picture-test.md) | Integration | Ready | 2 | ADR-0002, ADR-0013 |
-| 014 | [`to_screen()` hands a display value to the screen as it is, and `env_haze` sinks a plain surface into the place's air](story-014-screen-and-haze-includes.md) | Visual/Feel | In Review | 2 | ADR-0002 |
+| 014 | [`to_screen()` hands a display value to the screen as it is, and `env_haze` sinks a plain surface into the place's air](story-014-screen-and-haze-includes.md) | Visual/Feel | Complete | 2 | ADR-0002 |
 | 015 | [A grounded surface draws the plain picture until something casts on it, and a mover's shadow falls only where the bake found sun](story-015-grounded-surface-and-the-suns-call.md) | Visual/Feel | Ready | 2 | ADR-0002 |
 | 016 | [The sun's shadow takes its look from `shadow_look`, and look C gives a 20 to 25 cm edge](story-016-the-suns-shadow-look.md) | Visual/Feel | Ready | 2 | ADR-0002 |
 | 017 | [A dynamic light adds its light through the shared `light()`, 127 on a 0.5 grey floor, under the haze and never on it](story-017-dynamic-lights-in-the-shared-light-function.md) | Visual/Feel | Ready | 2 | ADR-0002 |
