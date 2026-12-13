@@ -1,7 +1,7 @@
 # Story 105: Across a floor, footsteps never reach a creature, a loud event and a cry reach it only by an open route within range of path, and an archer with reach ranks with route candidates
 
 > **Epic**: Creature behaviour
-> **Status**: Ready (GDD amendment owed: rules 6, 7, 11 and formula 1)
+> **Status**: Ready
 > **Layer**: Feature (`src/gameplay/creatures/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -13,14 +13,14 @@
 
 The game-designer's reading of ADR-0020 (2026-12-14): senses measured flat were written for one floor. A creature is **across a floor** from the party when the line of rule 6 between them is cut and their feet differ in height by more than `floor_gap` (2.5 m). Across a floor, footsteps never reach it; a loud event (a hero's act released, a landing from more than `loud_landing`) reaches it only when its class's route graph, open edges only, joins its piece to the party's within `hear_range` of path, at noise 1 and without `hear_blocked`. A cry reaches a pack member across a floor only when its route to the crier's piece is within `cry_range` of path: one search bounded by `cry_range`, at most once per crier per `cry_rest`. Sound follows the way, not the stone; a creature that hears across a floor comes by route only (rule 23).
 
-**GDD**: design/gdd/creature-behaviour.md (rules 3, 4, 10, 11, 13, 16, 17, 23, 38, 40). **GDD amendment owed**: ADR-0020's Status lists rules 3, 6, 7, 11, 40 and formula 1 for the game-designer to amend (Active creatures think; across a floor); the GDD does not yet carry them. ADR-0020 is Accepted and governs; the game-designer's reading agreed to every rule this story builds.
+**GDD**: design/gdd/creature-behaviour.md (rules 3, 4, 10, 11, 13, 16, 17, 23, 38, 40). **GDD amended 2026-12-14** (commit ad6edbc): rules 3, 6, 7, 11, 40, formula 1, `floor_gap` and AC-90 to AC-96 now carry ADR-0020 (Active creatures think; across a floor). ADR-0020 is Accepted and governs.
 **Requirement**: TR-behaviour-004 (senses)
 *(Requirement text lives in `docs/architecture/tr-registry.yaml`.)*
 
 **ADR Governing Implementation**: ADR-0020: Layered places, Decision 6 ("Across a floor", archers ranked with route candidates) and Decision 7 (a cry across a floor)
 **ADR Decision Summary**: ADR-0020 Decision 6: a candidate holds its sense distance (straight distance at most `sense_reach` plus `activity_margin`) and either its route (the party's piece within `route_reach_max` of path in its class's route graph) or its sight (its piece in the party's eye row, within the larger of `sense_reach` and the party's longest shot). Across a floor (`floor_gap` 2.5 m, the rule-6 line cut): footsteps never cross; a loud event crosses only by an open route within `hear_range` of path, at noise 1. The activity step runs first in `w2_creatures`, every `activity_interval` and on a piece, gate or wake change: a bounded reversed Dijkstra a class, candidates by a piece index, a fixed ranking (not quiet; route and sight, with sight candidates whose act reaches the party; route cost; distance; placement number), the tier cut with `demote_delay`. ADR-0020 Decision 7: a gate's way opening or closing raises `RouteGates.serial()` and the next `w2_creatures` recomputes; a party piece change recomputes that frame; harm makes a Still creature Hunting in the frame of the harm and it joins the ring next frame (past 24 up to 32 when every Active creature is engaged, else the lowest quiet Active one is demoted); a cry wakes those it reaches through the piece index, across a floor only by a route within `cry_range` of path; a wake past the ceiling waits as a request.
 **ADR Version**: ADR-0020 2026-12-14 (Accepted 2026-12-14); ADR-0010 amended 2026-12-14; ADR-0018 amended 2026-12-14; ADR-0013 amended 2026-12-14
-**ADR status check**: Accepted, all (ADR-0020 accepted 2026-12-14 on the owner's explicit confirmation; ADR-0010, ADR-0013 and ADR-0018 amended the same day). Ready; the GDD amendment is owed (see GDD). Before `/story-readiness`, the game-designer's amendment of rules 6, 7, 11 and formula 1 should be in the GDD.
+**ADR status check**: Accepted, all (ADR-0020 accepted 2026-12-14 on the owner's explicit confirmation; ADR-0010, ADR-0013 and ADR-0018 amended the same day). Ready. Before `/story-readiness`, the game-designer's amendment of rules 6, 7, 11 and formula 1 should be in the GDD.
 
 **Engine**: Godot 4.7.2 | **Risk**: LOW
 **Engine Notes**: Plain GDScript over packed arrays; no engine API past `RefCounted` and the world clock. Check any engine name against `docs/engine-reference/godot/`.

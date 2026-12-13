@@ -13,14 +13,14 @@
 
 ADR-0020 Validation 9: the proof, in the place harness, that a layered place's crowd costs only its tiers. ADR-0020 Validation 12 (S2-layers in the benchmark) is the measuring epic's; this story records the activity step's own time on the container as information (Verification Required 5).
 
-**GDD**: design/gdd/creature-behaviour.md (rules 3, 4, 10, 11, 13, 16, 17, 23, 38, 40). **GDD amendment owed**: ADR-0020's Status lists rules 3, 6, 7, 11, 40 and formula 1 for the game-designer to amend (Active creatures think; across a floor); the GDD does not yet carry them. ADR-0020 is Accepted and governs; the game-designer's reading agreed to every rule this story builds.
+**GDD**: design/gdd/creature-behaviour.md (rules 3, 4, 10, 11, 13, 16, 17, 23, 38, 40). **GDD amended 2026-12-14** (commit ad6edbc): rules 3, 6, 7, 11, 40, formula 1, `floor_gap` and AC-90 to AC-96 now carry ADR-0020 (Active creatures think; across a floor). ADR-0020 is Accepted and governs.
 **Requirement**: TR-behaviour-020
 *(Requirement text lives in `docs/architecture/tr-registry.yaml`.)*
 
 **ADR Governing Implementation**: ADR-0020: Layered places, Decisions 5, 6 and 8 (the counts)
 **ADR Decision Summary**: ADR-0020 Decision 8: counts block (ADR-0013 Decision 3): `creatures_active_max` 24, `creatures_active_ceiling` 32, `creatures_still_max` 24, `creatures_placed_max` 256, `place_pieces_max` 4,096, `far_forms_max` 16, 20,000 triangles a far form, 100,000 primitives and 32 draw calls in the far picture, `view_far` 300 to 4,000 m, `place_collision_triangles_max` 1,000,000, `place_textures_max` 192 MiB; times proposed: the activity step 0.1 ms mean, 0.4 ms in a recompute frame; `PieceCuller` 0.02 ms, 0.3 ms on a piece change.
 **ADR Version**: ADR-0020 2026-12-14 (Accepted 2026-12-14); ADR-0010 amended 2026-12-14; ADR-0018 amended 2026-12-14; ADR-0013 amended 2026-12-14
-**ADR status check**: Accepted, all (ADR-0020 accepted 2026-12-14 on the owner's explicit confirmation; ADR-0010, ADR-0013 and ADR-0018 amended the same day). Ready; the GDD amendment is owed (see GDD).
+**ADR status check**: Accepted, all (ADR-0020 accepted 2026-12-14 on the owner's explicit confirmation; ADR-0010, ADR-0013 and ADR-0018 amended the same day). Ready.
 
 **Engine**: Godot 4.7.2 | **Risk**: MEDIUM
 **Engine Notes**: Plain GDScript over packed arrays; no engine API past `RefCounted` and the world clock. Check any engine name against `docs/engine-reference/godot/`.

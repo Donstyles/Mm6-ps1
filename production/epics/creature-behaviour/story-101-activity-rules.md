@@ -13,14 +13,14 @@
 
 The owner: "Probably needs system to run smoothly to not draw every enemy above or below you." ADR-0020 answers with three tiers and one ranking. Every rule is a pure static function in `activity_rules.gd` over plain arrays (ADR-0018's rule form), so the game, the bake's report of spots over the cap (place pipeline story 075) and the tests share it. The knobs are the sealed `ActivityKnobs`.
 
-**GDD**: design/gdd/creature-behaviour.md (rules 3, 4, 10, 11, 13, 16, 17, 23, 38, 40). **GDD amendment owed**: ADR-0020's Status lists rules 3, 6, 7, 11, 40 and formula 1 for the game-designer to amend (Active creatures think; across a floor); the GDD does not yet carry them. ADR-0020 is Accepted and governs; the game-designer's reading agreed to every rule this story builds.
+**GDD**: design/gdd/creature-behaviour.md (rules 3, 4, 10, 11, 13, 16, 17, 23, 38, 40). **GDD amended 2026-12-14** (commit ad6edbc): rules 3, 6, 7, 11, 40, formula 1, `floor_gap` and AC-90 to AC-96 now carry ADR-0020 (Active creatures think; across a floor). ADR-0020 is Accepted and governs.
 **Requirement**: TR-behaviour-020 (how many creatures may be awake in a place), TR-behaviour-003 (no chance; ties)
 *(Requirement text lives in `docs/architecture/tr-registry.yaml`.)*
 
 **ADR Governing Implementation**: ADR-0020: Layered places, Decisions 5 (the quiet rule, the tiers) and 6 (the candidate test, the ranking, the tier cut), Decision 11 (`ActivityKnobs`); ADR-0018 (rules as pure functions)
 **ADR Decision Summary**: ADR-0020 Decision 5: every placed creature is in exactly one tier: Active (everything; at most `creatures_active_max` 24 chosen, up to `creatures_active_ceiling` 32 by harm or a cry), Still (a registry body and a posed figure, no time, think, move, probe or path; at most `creatures_still_max` 24), Dormant (nothing; record kept). Only a quiet creature (Unaware, hand Free, on the ground, not in the path queue, no running-clock mark) may leave Active. ADR-0020 Decision 6: a candidate holds its sense distance (straight distance at most `sense_reach` plus `activity_margin`) and either its route (the party's piece within `route_reach_max` of path in its class's route graph) or its sight (its piece in the party's eye row, within the larger of `sense_reach` and the party's longest shot). Across a floor (`floor_gap` 2.5 m, the rule-6 line cut): footsteps never cross; a loud event crosses only by an open route within `hear_range` of path, at noise 1. The activity step runs first in `w2_creatures`, every `activity_interval` and on a piece, gate or wake change: a bounded reversed Dijkstra a class, candidates by a piece index, a fixed ranking (not quiet; route and sight, with sight candidates whose act reaches the party; route cost; distance; placement number), the tier cut with `demote_delay`. ADR-0020 Decision 11: `VisibilityKnobs` in `assets/data/world/world_visibility_knobs.json` and `ActivityKnobs` in `assets/data/creatures/creature_activity_knobs.json` (`activity_interval` 0.25, 0.1 to 1.0 and at least `max_world_step`; `activity_margin` 8.0; `route_reach_max` 150, 50 to 400; `demote_delay` 2.0; `floor_gap` 2.5); fixed in code: the ranking's order, the quiet rule, the bake's spiral, that parts never occlude, that sound is never culled.
 **ADR Version**: ADR-0020 2026-12-14 (Accepted 2026-12-14); ADR-0010 amended 2026-12-14; ADR-0018 amended 2026-12-14; ADR-0013 amended 2026-12-14
-**ADR status check**: Accepted, all (ADR-0020 accepted 2026-12-14 on the owner's explicit confirmation; ADR-0010, ADR-0013 and ADR-0018 amended the same day). Ready; the GDD amendment is owed (see GDD).
+**ADR status check**: Accepted, all (ADR-0020 accepted 2026-12-14 on the owner's explicit confirmation; ADR-0010, ADR-0013 and ADR-0018 amended the same day). Ready.
 
 **Engine**: Godot 4.7.2 | **Risk**: LOW
 **Engine Notes**: Plain GDScript over packed arrays; no engine API past `RefCounted` and the world clock. Check any engine name against `docs/engine-reference/godot/`.
@@ -45,7 +45,7 @@ The owner: "Probably needs system to run smoothly to not draw every enemy above 
 ## Implementation Notes
 
 - The ranking's order and the quiet rule are fixed in code (ADR-0020 Decision 11), not knobs.
-- `floor_gap` sits in `ActivityKnobs` until the GDD amendment moves it to Creature behaviour's data.
+- `floor_gap` sits in `ActivityKnobs`; the amended GDD lists it as a data-file knob, and `ActivityKnobs` is that file.
 
 ---
 
