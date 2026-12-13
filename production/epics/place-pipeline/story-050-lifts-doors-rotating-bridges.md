@@ -1,0 +1,83 @@
+# Story 050: Lifts, doors and rotating bridges are parts with poses, a swept path that hits nothing, and a ridden top a party can stand on
+
+> **Epic**: Place pipeline
+> **Status**: Ready
+> **Layer**: Foundation (`tools/place/`, `src/world/place_data/`)
+> **Type**: Integration
+> **Estimate**: L
+> **Milestone**: 4
+> **Manifest Version**: 2026-12-13.2
+> **Last Updated**: Not started (set by /dev-story)
+
+## Context
+
+ADR-0010 Decision 6: parts are server static bodies moved by their owner through `PartMover` (`body_set_state`), carrying riders. This story builds the geometry and **poses**: `builder.pose(part_id, name, transform)` records `rest` and `open` (and more) poses in `PlacePart.poses` (an addition to ADR-0001's table, see EPIC). Lift cage in a shaft (lattice, ring), door slab in a frame, a rotating bridge that turns on a pier between two landings.
+
+**GDD**: none (the place pipeline has no GDD); `docs/architecture/adr-0001-how-places-are-made.md` stands in, with the owner's goals of 2026-12-14 quoted in `EPIC.md`.
+**Requirement**: none of this module's own. Serves the owner's goals in `EPIC.md`.
+*(Requirement text lives in `docs/architecture/tr-registry.yaml`.)*
+
+**ADR Governing Implementation**: ADR-0001: How places are made; ADR-0010: Collision, bodies and navigation
+**ADR Decision Summary**: ADR-0001: Two committed sources (a layout scene of marks, a place script) baked into cells with light and haze in vertices, chunked collision, navigation per size class, parts, a manifest and ids kept by a list. ADR-0010: Engine holds only static bodies; parts moved by `PartMover`; ground kinds by face; one nav map per size class.
+**ADR Version**: ADR-0001 2026-12-12; accepted 2026-12-14; ADR-0010 2026-12-13
+**ADR status check**: Accepted, all (ADR-0001 accepted 2026-12-14 on the owner's word). Ready.
+
+**Engine**: Godot 4.7.2 | **Risk**: HIGH
+**Engine Notes**: the bake runs under `-s` with Jolt set explicitly, physics on the main thread and `--fixed-fps 60`; `@export_tool_button` and `OS.create_process` are used as ADR-0001 lists them; check any other engine name against `docs/engine-reference/godot/` before use.
+
+**Control Manifest Rules (Foundation, places)**:
+- Required: a place has two committed sources, a layout and a script; the bake never writes a layout; baked output is build output in `assets/baked/` and never edited by hand. (ADR-0001 D1, D10)
+- Required: chance comes from `seed_for` only; the bake is deterministic. (ADR-0001 Guidelines)
+- Forbidden: an engine light in a cell; collision or navigation made from triangles cut for haze or for `s`. (ADR-0001 Guidelines)
+
+---
+
+## Acceptance Criteria
+
+- [ ] **GIVEN** a lift, **THEN** its ridden top holds a 1.6 m disc, it is `travels = true` when its travel crosses rooms, and the bake's swept check (its shape moved from pose to pose in 0.1 m steps) meets no cell geometry except at declared openings.
+- [ ] **GIVEN** a rotating bridge in both poses, **THEN** its deck ends meet the landings within 0.05 m in height and 0.1 m in plan at each pose and a body riding turns with it.
+- [ ] **GIVEN** a door pose `open`, **THEN** the clear opening is at least 1.0 by 2.0 m and the closed pose blocks it.
+- [ ] **GIVEN** the test's `PartMover` moving each part through its poses, **THEN** a ray hits the body at its new place in the same call and a rider's feet follow.
+
+---
+
+## Implementation Notes
+
+- System 14 (Shortcuts and mechanisms) has no GDD: poses are data, who moves them and when is story 054's stand-in and then that system.
+
+---
+
+## Out of Scope
+
+- None.
+
+---
+
+## Files
+
+- `tools/place/kit/lift.gd, door.gd, rotating_bridge.gd`
+- `tests/integration/places/mechanism_parts_test.gd`
+
+---
+
+## QA Test Cases
+
+*Test cases not yet defined: run /qa-plan to generate them.* (QL-STORY-READY: skipped; gate skipped: run by the lead programmer under the owner's standing instruction.)
+
+---
+
+## Test Evidence
+
+**Story Type**: Integration
+**Required evidence**: `tests/integration/places/mechanism_parts_test.gd`, must exist and pass under `bash tests/run.sh`; a retained frame in `production/qa/evidence/` where a criterion says so (a parse check is not a run).
+
+**Status**: [ ] Not yet created
+
+---
+
+## Dependencies
+
+- Depends on: `production/epics/place-pipeline/story-014-parts-moving-and-baked.md`
+- Depends on: `production/epics/place-pipeline/story-045-bridges-on-piers-and-rope-bridges.md`
+- Depends on: `production/epics/place-pipeline/story-046-gates-portcullis-drawbridge-geometry.md`
+- Unlocks: `story-051-plates-levers-counterweights.md`, `story-054-puzzle-state-drives-parts.md`

@@ -1,0 +1,244 @@
+# Epic: Place pipeline
+
+> **Layer**: Foundation (the tool and kit in `tools/place/`; the data classes the game reads in `src/world/place_data/`)
+> **GDD**: docs/architecture/adr-0001-how-places-are-made.md (the pipeline has no GDD; ADR-0001 stands in, with the owner's goals of 2026-12-14 below)
+> **Architecture Module**: `tools/place/` (builder, layout nodes, bake steps, kit, generators), `tools/bake_place.gd`, `tools/bake_all.gd`, `tools/places/<place>/place.gd`, `assets/places/<place>/`, `src/world/place_data/` (`PlaceManifest` and its records), `src/render/haze_fade.gd`, `src/world/room_at.gd`, `src/gameplay/mechanisms/` (a puzzle stand-in only)
+> **Milestone**: 2 (The walk) for the spine, terrain, architecture and long-sight stories; 4 (the first loop: a lift, a far-side gate, shortcuts) for moving parts, puzzles and the generators
+> **Status**: Ready (stories 021 and 022 Blocked on the technical director's record on rooms, visibility and activity; story 055 Blocked: ADR-0003)
+> **Engine Risk**: HIGH
+> **Manifest Version**: 2026-12-13.2
+> **Stories**: 67 stories (see Stories below)
+
+## Overview
+
+The place pipeline is the tool and the kit through which the agents themselves build every place in the game, as ADR-0001 decided (accepted by the owner's word on 2026-12-14; the record's own Status line is being updated by the coordinator). A place is two committed sources: a **layout**, a Godot scene of marks the owner moves by hand, and a **script** that builds ground, masonry and parts on those marks. A bake turns them into cells with baked light and haze in the vertices, chunked collision, navigation per size class, parts, a manifest and a report. The owner's hands are on the layout, and nothing placed by hand is moved without being reported.
+
+This epic builds the spine end to end first (stories 001 to 017: a tiny real place, `gate_court`, baked, loaded through World structure's path and walked), then the owner's ways in (marks, the map), then the kit the agents build with (terrain, vegetation, props, water, sky, distance, architecture, moving parts and puzzles), the layout generators (towns, a tiered burg, dungeons and temples) with a real place of each kind, and the art-director's sign-off of every kit's look.
+
+### The owner's goals (2026-12-14, verbatim)
+
+- "I want you to build a pipeline so you will build environments like ico or dark souls 1 or shadows of the coloosus yourself"
+- "grand architecture like ICO or shadow of the colossus mostly alone"
+- "large outdoor areas with clear parts and towns with sensible layouts"
+- "Dungeons, temples, fortresses, with puzzles and moving parts"
+- "Undead burg like dark souls 1. Large scale, verticality, interconnectedness"
+- "I approve everything that leads to these goals"
+- Later the same day: "Environments should be multi layer, fold in in themselves, verticality, interconnectability, absolutely massive scale. Probably needs system to run smoothly to not draw every enemy above or below you"
+- Fidelity references: `design/art/reference/owner-2026-12-14/` (graveyard in night mist, bare wood in brown fog, rocky trail under a storm sky, waterfall gorge with rope bridge and lily pond, birch wood with shrine and fence, valley road with a stone bridge and far castle)
+
+Those games and pictures set mood, scale and fidelity only. **Every place is original**: no copied building, layout or landmark, and the generators' layouts are the team's own. The owner does not want throwaway tests or proofs: the places built here (`gate_court`, `hill_town`, `high_burg`, `sunken_temple`; working names) are kept in the game and the owner moves their marks.
+
+## Governing ADRs
+
+| ADR | Decision Summary | Engine Risk |
+|-----|------------------|-------------|
+| ADR-0001: How places are made | Two committed sources (layout, script) baked into cells with light and haze in vertices, chunked collision, navigation per size class, parts, a manifest and the id list; the bake never writes a layout | HIGH |
+| ADR-0002: The rendering path | Compatibility; grounded and plain shaders; `CUSTOM0` carries `s` and the haze colour; one sun; rooms on 18 light layers; only movers cast | HIGH |
+| ADR-0008: Scene management and area loading | A whole place loads behind Loading; chunks, probes and manifests read once at Boot; every RID in one ledger | HIGH |
+| ADR-0010: Collision, bodies and navigation | Static bodies only in the engine; parts moved by `PartMover`; ground kinds by face; one nav map per size class | HIGH |
+| ADR-0013: Performance budgets and the reference machine | Counts block now (1,000 draw calls and 300,000 primitives in the worst view, 512 MB held place, 5 s load); times are proposals | HIGH |
+| ADR-0007: Data, configuration and text | Every knob is JSON under `assets/data/`, read at Boot against schemas | LOW |
+| ADR-0004: Frame order, modes and clocks | Parts move in `w4_bodies`; the world clock stops with the world (story 054) | HIGH |
+| ADR-0003: What a save can identify | Proposed; story 055 only | HIGH |
+
+## GDD Requirements
+
+| TR-ID | Requirement | ADR Coverage |
+|-------|-------------|--------------|
+| TR-movement-017 | The world's measure checked on a built place (passages, risers, slopes, platforms, gaps, arrivals, every walkable face named) | ADR-0001 Decision 15 (story 013) |
+| TR-movement-022 | Each area marks its lowest point and the ground the party cannot stand | ADR-0001 Decision 14 (stories 012, 015) |
+| TR-behaviour-014 | The same, for creatures | ADR-0001 Decision 14 |
+| TR-roster-016 | A barring kind stands only where the clear way fits it; a rank 4 or 5 kind is seen from `read_range` | ADR-0001 Decision 7 (placement checks; their roster data comes from the roster epic) |
+
+**Requirements covered by Accepted ADRs**: 4 / 4 (ADR-0001 accepted 2026-12-14)
+
+### Untraced Requirements
+
+The owner's goals above are not GDD requirements and have no TR id. System 14 (Shortcuts and mechanisms) has no GDD: stories 050 to 054 build the pipeline's side of it only.
+
+## Blocked Parts
+
+- **Rooms, visibility and drawing** (stories 021, 022): rest on a technical director record on rooms, visibility tables and the creature activity rule, which is being written (the coordinator is asking whether ADR-0001, ADR-0008, ADR-0013 and the think ring already decide it; they do not decide a visibility table, and ADR-0002 Decision 12 has the world camera draw every room layer). Re-read both stories against that record.
+- **A puzzle's saved state** (story 055): ADR-0003 is Proposed.
+- Nothing here rests on ADR-0014 (figures). A shrine's figure is the Figures epic's.
+
+## Stories
+
+The stories are in dependency order: each depends only on earlier ones. They are small to medium; the count is above the 25 to 40 first asked because the owner's later notes added the vegetation, props, sky and distance, layers and visibility, and every kit has its own look story.
+
+
+### The spine: one tiny real place baked, loaded and walked (001 to 019)
+
+| # | Story | Type | Status | Milestone | ADR |
+|---|-------|------|--------|-----------|-----|
+| 001 | [The manifest and its records are resources that save and load with every field, and a ground kind is read from a face number](story-001-place-data-classes-round-trip.md) | Logic | Ready | 2 | ADR-0001, ADR-0008 |
+| 002 | [`PlaceBuilder` records triangles under a room, a shader and a ground kind, draws chance only from `seed_for`, and fails a bad call by its name and count](story-002-builder-core-rooms-seeds-surfaces.md) | Logic | Ready | 2 | ADR-0001, ADR-0002, ADR-0007 |
+| 003 | [The builder's shape calls make closed, outward-wound, seeded solids, and cards and sprites that collide with nothing](story-003-builder-shape-calls.md) | Logic | Ready | 2 | ADR-0001, ADR-0002 |
+| 004 | [A layout scene's marks, lines and knobs are read by name, a missing one fails by name, and reading never changes the file](story-004-layout-nodes-and-reader.md) | Integration | Ready | 2 | ADR-0001 |
+| 005 | [`ids.txt` is checked for Decision 9's eight faults, a new placement id is made by rule, and a `part(` call with a built id fails CI](story-005-ids-list-and-part-id-check.md) | Logic | Ready | 2 | ADR-0001 |
+| 006 | [Corners from separate calls weld to one vertex, T-junctions split, and every triangle across a cell border is cut once, the same on both sides](story-006-weld-and-cut-at-cell-borders.md) | Logic | Ready | 2 | ADR-0001 |
+| 007 | [`bake_place.gd` runs the bake's steps in Decision 6's order under Jolt, fails with a nonzero exit on any error, and gives the same data twice](story-007-the-bake-process.md) | Integration | Ready | 2 | ADR-0001, ADR-0010, ADR-0013 |
+| 008 | [Sun and sky light and the share of sun are baked at every vertex over the whole place, edges are split where the share changes, and the two shadow tones are derived](story-008-light-and-sun-share-in-vertices.md) | Logic | Ready | 2 | ADR-0001, ADR-0002 |
+| 009 | [Every lit triangle's room is checked against `room_at()`, rooms get light layers by ADR-0002's sharing rule, and more than 18 fails the bake](story-009-rooms-openings-and-light-layers.md) | Logic | Ready | 2 | ADR-0001, ADR-0002 |
+| 010 | [Every vertex's haze colour is `HazeFade.colour_at()`, triangles near openings are cut for it, and no edge beside an opening is longer than `haze_fade_edge`](story-010-haze-colour-and-opening-cuts.md) | Logic | Ready | 2 | ADR-0001, ADR-0002 |
+| 011 | [Each cell is written as a scene of meshes only, one mesh per room and shader, with casting off, shared materials and a packing that passes the picture test](story-011-cells-written-and-packed.md) | Integration | Ready | 2 | ADR-0001, ADR-0002 |
+| 012 | [Collision is written in chunks of at most 2,500 triangles, both faces collide, each face has its ground kind, and each cell carries a probe that proves it](story-012-collision-chunks-kinds-probes-bound.md) | Integration | Ready | 2 | ADR-0001, ADR-0010, ADR-0008 |
+| 013 | [One navigation mesh per cell and size class reaches the cell's edge and joins its neighbour's, and the bake reports rule 25's faults](story-013-navigation-per-size-class.md) | Integration | Ready | 2 | ADR-0001, ADR-0010, ADR-0008 |
+| 014 | [A part is baked where it stands as its own scene and shape with its id, left out of the cell, in one of two styles](story-014-parts-moving-and-baked.md) | Integration | Ready | 2 | ADR-0001, ADR-0010 |
+| 015 | [Marks are set on the ground by a stated rule, the manifest is written, and the report lists moved marks, notes, ids, retired ids and the map](story-015-snapping-manifest-and-report.md) | Integration | Ready | 2 | ADR-0001, ADR-0013 |
+| 016 | [`bake_all.gd` bakes every place one process each and kills a stuck one, and the layout root's button bakes and reloads a preview that is never saved](story-016-bake-commands-button-and-preview.md) | Integration | Ready | 2 | ADR-0001 |
+| 017 | [`gate_court`, a small real place, is baked, loaded through World structure's path and walked from its arrival, through its gate and up its stair, with a creature's path across a cell border](story-017-gate-court-baked-and-walked.md) | Integration | Ready | 2 | ADR-0001, ADR-0008, ADR-0010, ADR-0013 |
+| 018 | [`gate_court` reads as baked light and haze in vertices on the project's shaders, and the art-director signs its stills](story-018-gate-court-look-signed-off.md) | Visual/Feel | Ready | 2 | ADR-0001, ADR-0002 |
+| 019 | [The game's marking mode records marks with notes and pictures, and Apply marks writes them into the open layout with a new id each](story-019-apply-marks-and-marking-mode.md) | UI | Ready | 2 | ADR-0001 |
+
+### Layers, folds, rooms and visibility (020 to 022)
+
+| # | Story | Type | Status | Milestone | ADR |
+|---|-------|------|--------|-----------|-----|
+| 020 | [A place script stacks layers and joins them by stairs, shafts, lifts, drops, ladders and far-side shortcuts, and the bake reports the route graph, loops and one-way joins](story-020-layers-folds-and-joins.md) | Logic | Ready | 2 | ADR-0001, ADR-0010 |
+| 021 | [The bake computes, once, which rooms and open-air sectors can be seen from which, conservatively, and writes the table into the manifest](story-021-room-visibility-table.md) | Logic | Blocked | 2 | ADR-0001, ADR-0002 |
+| 022 | [Geometry, creatures, lights and effects in cells not visible from the eye's cell are not drawn, and a crowd one floor down costs nothing to draw](story-022-drawing-follows-the-table.md) | Integration | Blocked | 2 | ADR-0001, ADR-0002, ADR-0013 |
+
+### The terrain kit (023 to 030)
+
+| # | Story | Type | Status | Milestone | ADR |
+|---|-------|------|--------|-----------|-----|
+| 023 | [Ground height is made from authored valley, ridge, pass, basin, cliff and crag shapes, and noise alone cannot make a mountain](story-023-control-shapes-to-height-field.md) | Logic | Ready | 2 | ADR-0001 |
+| 024 | [The height field becomes triangles that follow it, cliffs become walls, each face gets its ground kind, and a cell over its triangle budget fails](story-024-terrain-mesh-cliffs-ground-kinds.md) | Integration | Ready | 2 | ADR-0001, ADR-0010, ADR-0013 |
+| 025 | [A road line becomes a flattened strip with shoulders and cross-fall, its ground kind is the road's, and a road along the sun's line warns](story-025-roads-as-flattened-strips.md) | Logic | Ready | 2 | ADR-0001, ADR-0010 |
+| 026 | [An area's parts are zones with declared boundaries, every boundary has a treatment, and a zone leaks only through its thresholds](story-026-zones-and-readable-boundaries.md) | Logic | Ready | 2 | ADR-0001, ADR-0010 |
+| 027 | [Ponds and rivers are water planes on shelving banks, deep water is a collision top with edge walls, and a river only runs downhill](story-027-water-ponds-rivers-deep-water.md) | Integration | Ready | 2 | ADR-0001, ADR-0010, ADR-0002 |
+| 028 | [Rock is built as large chunky faceted masses and cliff faces, seeded, flat-shaded, with a walkable ledge where a trail runs](story-028-rock-masses-and-faceted-cliffs.md) | Logic | Ready | 2 | ADR-0001, ADR-0002 |
+| 029 | [Ground kinds blend softly into each other on the blend shader with at most three tiles a triangle, from a kind-to-texture table](story-029-ground-blends-and-photo-textures.md) | Integration | Ready | 2 | ADR-0001, ADR-0002 |
+| 030 | [A waterfall is a scrolling sheet from lip to foot with a mist card at its foot, scrolled by `world_time` and never by `TIME`](story-030-waterfall-sheet-and-mist-card.md) | Integration | Ready | 2 | ADR-0001, ADR-0002 |
+
+### Vegetation and props (031 to 036)
+
+| # | Story | Type | Status | Milestone | ADR |
+|---|-------|------|--------|-----------|-----|
+| 031 | [A plant is a seeded, parameterised spec built as meshes and cutout cards, and plants over their card or overdraw budget fail the bake](story-031-vegetation-contract-and-budgets.md) | Logic | Ready | 2 | ADR-0001, ADR-0002, ADR-0013 |
+| 032 | [Broadleaf trees and birches are tapered trunk meshes with root ridges and leaf-cluster cards on their branches, at three sizes](story-032-broadleaf-and-birch-trees.md) | Logic | Ready | 2 | ADR-0001, ADR-0002 |
+| 033 | [Pines and firs are needle-card trees, and bare many-branched trees are branching silhouettes with a one-card far version](story-033-conifers-and-bare-trees.md) | Logic | Ready | 2 | ADR-0001, ADR-0002 |
+| 034 | [Bushes, grass, reed and flower cards and lily pads are placed by the ground and water under them, within the card and overdraw budgets](story-034-bushes-grass-reeds-flowers-lily-pads.md) | Logic | Ready | 2 | ADR-0001, ADR-0002 |
+| 035 | [Post-and-rail fences (whole or broken) follow a line on the ground, and headstones lean and sink into it, all seeded and parameterised](story-035-fences-and-headstones.md) | Logic | Ready | 2 | ADR-0001 |
+| 036 | [Carts, wells, crates and shrine niches are built at the kingdom's fixed scale-giver sizes, never scaled to suit a view](story-036-carts-wells-crates-and-shrines.md) | Logic | Ready | 2 | ADR-0001 |
+
+### Sky, distance, long sight and composition (037 to 040)
+
+| # | Story | Type | Status | Milestone | ADR |
+|---|-------|------|--------|-----------|-----|
+| 037 | [A place gets a painted overcast sky and a coloured haze (blue night, brown fog, lilac valley) from presets chosen by a knob](story-037-painted-sky-and-per-place-haze.md) | Integration | Ready | 2 | ADR-0001, ADR-0002 |
+| 038 | [Far ridges and mountains are layered silhouettes each paler than the nearer, and every landmark has a cheap far form with its own top profile](story-038-far-forms-layers-and-landmarks.md) | Logic | Ready | 2 | ADR-0001, ADR-0002, ADR-0013 |
+| 039 | [A place's worst view stays within 1,000 draw calls and 300,000 primitives, its held memory within 512 MB and its load within 5 s, and a place over them fails](story-039-long-sight-budgets-measured.md) | Integration | Ready | 2 | ADR-0013, ADR-0001 |
+| 040 | [A place script can require that a path leads the eye to a landmark and that each layer of distance is paler, and the bake checks both](story-040-composition-rules-for-place-scripts.md) | Logic | Ready | 2 | ADR-0001, ADR-0002 |
+
+### The architecture kit (041 to 049)
+
+| # | Story | Type | Status | Milestone | ADR |
+|---|-------|------|--------|-----------|-----|
+| 041 | [Every kit piece is built through one contract with a triangle budget, and ashlar walls have irregular seeded courses and blocks](story-041-kit-contract-and-ashlar-walls.md) | Logic | Ready | 2 | ADR-0001, ADR-0002, ADR-0013 |
+| 042 | [Round arches, arcades and columns are built from seeded voussoirs and drums, and an arch between rooms declares its opening from its clear rectangle](story-042-arches-arcades-columns.md) | Logic | Ready | 2 | ADR-0001, ADR-0002 |
+| 043 | [Stairs and switchbacks rise between two marks at equal risers, and terraces step ground up behind battered retaining walls](story-043-stairs-switchbacks-terraces-retaining-walls.md) | Logic | Ready | 2 | ADR-0001, ADR-0010 |
+| 044 | [Towers, keeps and ramparts with walkways and crenellations are built floor by floor as rooms, with a top profile no other landmark shares](story-044-towers-keeps-ramparts.md) | Logic | Ready | 2 | ADR-0001, ADR-0002, ADR-0010 |
+| 045 | [Stone bridges on piers span long and high, rope-and-plank bridges sag, and every deck collides on both faces and keeps its underside clear](story-045-bridges-on-piers-and-rope-bridges.md) | Logic | Ready | 2 | ADR-0001, ADR-0010 |
+| 046 | [Gates are open diagonal lattices with a ring, portcullises and drawbridges are parts at rest, and each declares the opening it closes](story-046-gates-portcullis-drawbridge-geometry.md) | Logic | Ready | 2 | ADR-0001, ADR-0010 |
+| 047 | [Houses come in three sizes with boards-on-rafters roofs, a door on the street side, and a room only when marked enterable](story-047-roofs-and-houses-three-sizes.md) | Logic | Ready | 2 | ADR-0001, ADR-0002 |
+| 048 | [Any piece can be kept, yielding or swallowed, changing its outline first, and a ruin never closes a route its kept form had](story-048-ruin-and-weathering-variants.md) | Logic | Ready | 2 | ADR-0001, ADR-0002 |
+| 049 | [Light in the vertices is darker in inner corners and where things meet the ground, and open ground is unchanged](story-049-corner-and-base-darkening-baked.md) | Logic | Ready | 2 | ADR-0001, ADR-0002 |
+
+### Moving parts and puzzles (050 to 055)
+
+| # | Story | Type | Status | Milestone | ADR |
+|---|-------|------|--------|-----------|-----|
+| 050 | [Lifts, doors and rotating bridges are parts with poses, a swept path that hits nothing, and a ridden top a party can stand on](story-050-lifts-doors-rotating-bridges.md) | Integration | Ready | 4 | ADR-0001, ADR-0010 |
+| 051 | [Pressure plates, levers and counterweights are placements and parts that name what they drive, and a bad name fails the bake](story-051-plates-levers-counterweights.md) | Logic | Ready | 4 | ADR-0001, ADR-0010 |
+| 052 | [A place script declares a puzzle's elements, states, rules and goal, and the manifest carries it](story-052-puzzle-declaration-in-the-place-script.md) | Logic | Ready | 4 | ADR-0001 |
+| 053 | [The bake searches every declared puzzle's states and fails one that cannot be solved or can leave the party stuck, naming the state](story-053-puzzle-solvable-and-never-stuck.md) | Logic | Ready | 4 | ADR-0001, ADR-0010 |
+| 054 | [At run time a puzzle's state moves its parts through their poses, a lever opens `gate_court`'s gate, and the solver's solution reaches the goal](story-054-puzzle-state-drives-parts.md) | Integration | Ready | 4 | ADR-0001, ADR-0010, ADR-0004 |
+| 055 | [A puzzle's state is saved and restored, and a re-baked place keeps the party's solved shortcuts](story-055-puzzle-state-in-the-save.md) | Integration | Blocked | 4 | ADR-0003, ADR-0001 |
+
+### Layout generators and the first real places of each kind (056 to 062)
+
+| # | Story | Type | Status | Milestone | ADR |
+|---|-------|------|--------|-----------|-----|
+| 056 | [A layout generator writes marks from a seed into a layout without ever moving or deleting what the owner has done](story-056-layout-generator-contract.md) | Integration | Ready | 4 | ADR-0001 |
+| 057 | [A town is generated from a street graph: gates, a main street, a market at the crossing, a temple on the height, lanes, houses fronting streets and walls](story-057-town-layout-generator.md) | Logic | Ready | 4 | ADR-0001, ADR-0010 |
+| 058 | [`hill_town`, a real walled town on a hill, is generated, scripted from the kit, baked within budget and walked from gate to temple](story-058-hill-town-baked-and-walked.md) | Integration | Ready | 4 | ADR-0001, ADR-0008, ADR-0013 |
+| 059 | [A tiered burg is generated as a route graph with loops, shortcuts that open from the far side, and a landmark ahead and one behind at every tier](story-059-vertical-burg-route-generator.md) | Logic | Ready | 4 | ADR-0001, ADR-0010 |
+| 060 | [`high_burg`, a real tiered burg, is generated, built from the kit, baked within budget and walked up through a shortcut that opens from the far side](story-060-high-burg-baked-and-walked.md) | Integration | Ready | 4 | ADR-0001, ADR-0008, ADR-0013 |
+| 061 | [Dungeon and temple room graphs are generated with loops, stacked floors and puzzle templates, within the 18 light layers](story-061-dungeon-and-temple-room-graph-generator.md) | Logic | Ready | 4 | ADR-0001, ADR-0010 |
+| 062 | [`sunken_temple`, a real temple dungeon with a lift, levers and a plate, is generated, built, baked and solved on foot](story-062-sunken-temple-baked-and-walked.md) | Integration | Ready | 4 | ADR-0001, ADR-0008, ADR-0013 |
+
+### The look: art-director sign-off (063 to 067)
+
+| # | Story | Type | Status | Milestone | ADR |
+|---|-------|------|--------|-----------|-----|
+| 063 | [Terrain, rock, ground blends, ponds, rivers and the waterfall read as the owner's references, and the art-director signs their stills](story-063-look-terrain-rock-ground-water.md) | Visual/Feel | Ready | 4 | ADR-0001, ADR-0002 |
+| 064 | [Trees, conifers, bare trees, ground cover, fences, headstones, carts, wells and shrines read as the owner's references, and the art-director signs their stills](story-064-look-vegetation-and-props.md) | Visual/Feel | Ready | 4 | ADR-0001, ADR-0002 |
+| 065 | [Painted skies, coloured haze, layered far silhouettes and a path that leads to a landmark read as the owner's references, and the art-director signs their stills](story-065-look-sky-distance-composition.md) | Visual/Feel | Ready | 4 | ADR-0001, ADR-0002 |
+| 066 | [Ashlar walls, arches, columns, stairs, terraces and corner darkening read as one masonry in light, and the art-director signs their stills](story-066-look-masonry-stairs-arches.md) | Visual/Feel | Ready | 4 | ADR-0001, ADR-0002 |
+| 067 | [Towers, keeps, ramparts, houses, stone and rope bridges and lattice gates read as the owner's references, and the art-director signs their stills](story-067-look-buildings-bridges-gates.md) | Visual/Feel | Ready | 4 | ADR-0001, ADR-0002 |
+
+
+### The first playable milestone
+
+**Story 017 (`gate_court` baked and walked)** is the first place baked, loaded through World structure's path and walked end to end, with a frame retained. Story 018 is its look; story 019 gives the owner the marking mode and Apply marks; story 058 (`hill_town`), 060 (`high_burg`) and 062 (`sunken_temple`) are the first real places of their kinds. Story 017 waits on stories in other epics that are not written yet (World structure's loader and `PlaceRoot`, and `CylinderWalker`); its notes say what stands in until then.
+
+### What the owner's loop looks like when it is done
+
+The owner opens `assets/places/<place>/layout.tscn`, sees the baked place drawn as a preview under the marks, drags a mark or copies one, presses **Bake this place**, and sees the change in the next run; the same bake from a terminal; marks made in the game's marking mode applied with **Apply marks**; and a gridded map of the place. The owner's own run of this loop is recorded by story 016 and stays open until the owner has done it.
+
+## Lead rulings needed
+
+Each is a place where ADR-0001 is silent, or another record conflicts with it. The default is what the stories assume; the technical director or the owner may overrule it.
+
+1. **Lead ruling needed:** ADR-0001's own Status line still reads Proposed. Default: treated as Accepted on 2026-12-14 on the owner's word (as its Revision History says); every story says so in its ADR status check. The coordinator updates the record's header.
+2. **Lead ruling needed:** where the code lives. ADR-0001 fixes `tools/bake_place.gd`, `tools/bake_all.gd`, `tools/apply_marks.gd`, `tools/places/<place>/place.gd` and `assets/places/<place>/`, and says only that `HazeFade` is in "the game's code root". Default: the builder, bake steps, kit and generators in `tools/place/`; the resource classes the game reads in `src/world/place_data/`; `HazeFade` in `src/render/haze_fade.gd`; `room_at` in `src/world/room_at.gd`.
+3. **Lead ruling needed:** who owns the loader. World structure's epic owns `PlaceRoot`, `LoadPlaceTask`, `CellJob`, `PlaceCatalog` and the files adapters; it has no story files yet. Default: this epic owns the data classes (story 001) and the end-to-end walk (story 017) and writes no loader of its own; the stories World structure writes read story 001's classes. If those stories are not written when 017 is reached, the technical director names the builder.
+4. **Lead ruling needed:** generated layouts. ADR-0001 says the bake never writes a layout. Default: a separate generator tool (story 056) is the layout's first writer and afterwards add-only (never moves or deletes a mark the owner touched, never re-adds a retired id).
+5. **Lead ruling needed:** additions to ADR-0001's manifest and builder interfaces, for the technical director to amend: `builder.puzzle(...)` and `PlaceManifest.puzzles` (story 052), `builder.pose(...)` and `PlacePart.poses` (story 050), `builder.layer(...)`, `builder.join(...)` and `PlaceManifest.joins` (story 020), `visibility` fields (story 021), shape settings read from `PlaceLine` node metadata (story 023), the knobs `sun_yaw`, `sun_pitch` and `haze_preset` (stories 008, 037). Default: built as written in those stories.
+6. **Lead ruling needed:** rooms, visibility and activity (stories 021, 022). ADR-0001's rooms are scripted boxes with at most one open-air room, so a large outdoor area is one room and gives no culling, and ADR-0002 Decision 12's world camera draws every room layer (the layers cannot name more than 18 rooms). Default: a **visibility cell** (each room, and the open air cut into `visibility_sector` squares, 32 m to start) is the unit of the table; hiding is a `visible` flag on the per-room, per-shader meshes already in each cell scene, on movers by the cell they stand in, and on lights leaving the pool; which creatures think is Creature behaviour's and ADR-0010's think ring, not decided here. Both stories stay Blocked until the technical director's record exists.
+7. **Lead ruling needed:** ladders. Party movement's rules have no climbing (step 0.4 m, slope 40 degrees). Default: a `ladder` join is baked as geometry and a `climb` placement and counts as a route edge only when the knob `ladders_traversable` is true (false until Movement has a rule) (story 020).
+8. **Lead ruling needed:** massive scale against a whole-place load. ADR-0008 Decision 2 loads a whole place behind Loading and leaves streaming and far versions of cells as an open ask; ADR-0013 holds a place to 512 MB, 300,000 primitives and 1,000 draw calls in view and 5 s to load. Default: no streaming and no separate far cells; a place is sized to those counts (story 039 fails one over them) and a place's far views are cheap far forms in its rim cells (story 038). A larger world is more places joined by crossings. Streaming, if the owner wants a single huge place, is an ADR-0008 amendment.
+9. **Lead ruling needed:** per-piece triangle, card and overdraw budgets (story 031 and 041). ADR-0013 gives only the 300,000 and 1,000 figures for a view. Default: the proposed per-piece numbers in `place_kit_budgets.json` (counts block, times do not), tuned from the first real place.
+10. **Lead ruling needed:** texture and sky sources (stories 029, 037). The agents have no photograph library and the art bible wants small soft textures from photographs. Default: `technical-artist` supplies them; this epic consumes files named in `ground_look.json` and the sky table, and a real place with a flat-colour stand-in gets a bake warning.
+11. **Lead ruling needed:** overlap with the period-rendering epic. Sky, haze and water shaders and the haze figures are that epic's (ADR-0002); this epic builds the geometry, cards and per-place data that use them and changes one shader line (story 030, a `world_time` scroll for `spatial_env_fall`; `render_check.sh` bans `TIME`). Default: period-rendering owns the shaders and signs that one edit; stories 037 and 038 pick values and build meshes only. Also shared: `HazeFade` (story 010 builds it, period-rendering story 031 calls it) and the picture test (story 011 uses period-rendering story 013's).
+12. **Lead ruling needed:** overlap with system 14, Shortcuts and mechanisms, which has no GDD and is provisional owner of parts. Default: stories 050 to 054 build poses, triggers, the puzzle data, the solver and a stand-in runner only; system 14's design replaces the runner.
+13. **Lead ruling needed:** puzzle solvability zones (story 053). Default: zones are layers, rooms and `zone()`s the script declared, checked against navigation at rest; the check is conservative toward failing.
+14. **Lead ruling needed:** the scale-giver sizes (story 036) are proposals; the level-design lead confirms them in `gate_court`.
+15. **Lead ruling needed:** which houses are enterable (story 047). Default: none unless marked, bounded by the layer limit of 18.
+16. **Lead ruling needed:** working names of the real places (`gate_court`, `hill_town`, `high_burg`, `sunken_temple`) and the first place's role; the narrative lead may rename them before any save exists (a rename later needs ADR-0003's format step).
+17. **Lead ruling needed:** the sun. Default: each place's `sun_yaw` and `sun_pitch` knobs set its direction, at least 20 degrees off its main paths (period-rendering story 016, ruling 2), checked by story 025's warning.
+18. **Lead ruling needed:** the count. 67 stories against the 25 to 40 first asked; the extra is the vegetation, props, sky and distance, layers and visibility, and five look stories added by the owner's later notes.
+
+## Lead rulings (2026-12-14)
+
+1. ADR-0001 is Accepted (2026-12-14, commit 6392562), on the owner's words quoted in its Status.
+2. Code locations are accepted as proposed:
+   - builder, bake, kit and generators go in `tools/place/`;
+   - the classes the game reads go in `src/world/place_data/`;
+   - `HazeFade` is `src/render/haze_fade.gd`, and `room_at` is `src/world/room_at.gd`.
+3. World structure owns the loader. This epic owns only the data classes (story 001) and the walk (story 017).
+4. A generator writes a layout first, and after that it only adds. The bake never writes a layout.
+5. The additions ADR-0001 needs are taken to the technical director for one amendment: puzzles, poses, layers and joins, the visibility fields, shape settings read from `PlaceLine` metadata, and the sun and haze-preset knobs. That amendment comes after the visibility and activity record.
+6. Stories 021 and 022 stay Blocked until the technical director's record on rooms, visibility and creature activity exists.
+7. Ladders are accepted as proposed: a `ladder` join is baked, but it cannot be walked until party movement has climbing and `ladders_traversable` is turned on.
+8. The owner asked for "absolutely massive scale". The default (no streaming; a place sized to ADR-0013's counts, far views as cheap far forms in rim cells; a larger world made of more places joined by crossings) holds only until the technical director rules. That ruling is part of the same visibility and activity work. If one huge continuous place is needed, ADR-0008 is amended. No story here assumes either answer before then.
+9. Per-piece budgets are counts that block. Times do not block. All are proposed numbers in `place_kit_budgets.json`.
+10. Textures and sky paintings come from the technical-artist: procedural photo-style tiles and painted panoramas, made in-house with no paid service. The art bible's Section 6 sizes govern.
+11. The overlaps with period-rendering are accepted as written:
+    - the shaders and `HazeFigures` stay period-rendering's;
+    - story 037's `haze_presets.json` and sky dome are this epic's, and the dome is wound toward the eye (period-rendering story 021, ruling 5);
+    - story 030's one-line scroll in `spatial_env_fall.gdshader` from `world_time` follows period-rendering story 021, ruling 9.
+12. Stories 050 to 054 build poses, triggers, puzzle data, the solver and a stand-in runner. System 14's design, when written, takes them over.
+13. The defaults in rulings 13 to 17 are accepted: puzzle zones; scale-giver sizes, confirmed in `gate_court`; no enterable houses unless marked; working place names; and the sun at least 20 degrees off main paths, with a bake warning.
+14. The count of 67 stories is accepted. The owner's later directions account for the growth.
+
+## Definition of Done
+
+- Every story implemented, reviewed and closed with `/story-done`
+- Every validation item of ADR-0001 that this module owns is verified (its Validation Criteria list), including the owner's loop on the owner's own machine (story 016)
+- Logic and Integration stories have passing tests in the test root (`tests/unit/places/`, `tests/integration/places/`)
+- Visual/Feel and UI stories have retained screenshots in `production/qa/evidence/` and, for looks, the art-director's sign-off
+- The same sources baked twice give the same data, and no layout is ever written by the bake
+- Nothing marked Blocked above is built before its record exists and is accepted
