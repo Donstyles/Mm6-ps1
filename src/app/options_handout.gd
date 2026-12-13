@@ -29,6 +29,7 @@ var _feedback_set: Callable
 var _flow_set: Callable
 var _movement_set: Callable
 var _logger: Log
+var _hand_all_count: int = 0
 
 
 ## Builds the handout over the view and one slot per owner (an empty `Callable` for an owner not
@@ -57,10 +58,42 @@ func listen() -> void:
 
 ## Hands every owner its options once, set or default: the end of Boot stage 10.
 func hand_all() -> void:
+	_hand_all_count += 1
 	_hand_kit()  # the `ui` hand-over's other half, Combat presentation, is the feedback owner's
 	for owner: StringName in [_OWNER_INPUT, _OWNER_HUD, _OWNER_SOUND, _OWNER_FEEDBACK, _OWNER_FLOW,
 			_OWNER_MOVEMENT]:
 		_hand(owner)
+
+
+## How many times `hand_all` ran (a test seam).
+func hand_all_count() -> int:
+	return _hand_all_count
+
+
+## The slot slugs that hold no `Callable` (an owner not built yet), in `hand_all`'s order.
+func empty_slots() -> Array[StringName]:
+	var out: Array[StringName] = []
+	var slots: Dictionary[StringName, Callable] = {_OWNER_INPUT: _input_set, _OWNER_UI: _kit_set,
+			_OWNER_HUD: _hud_set, _OWNER_SOUND: _sound_set, _OWNER_FEEDBACK: _feedback_set,
+			_OWNER_FLOW: _flow_set, _OWNER_MOVEMENT: _movement_set}
+	for slug: StringName in slots:
+		if slots[slug].is_null():
+			out.append(slug)
+	return out
+
+
+## Drops the view and every slot (closing; safe twice).
+func teardown() -> void:
+	if _view != null and _view.options_changed.is_connected(_on_options_changed):
+		_view.options_changed.disconnect(_on_options_changed)
+	_view = null
+	_input_set = Callable()
+	_kit_set = Callable()
+	_hud_set = Callable()
+	_sound_set = Callable()
+	_feedback_set = Callable()
+	_flow_set = Callable()
+	_movement_set = Callable()
 
 
 func _on_options_changed(owner: StringName) -> void:
@@ -77,13 +110,15 @@ func _hand(owner: StringName) -> bool:
 			_hand_kit()
 			_hand_built(_feedback_set, feedback_from_options)
 		_OWNER_HUD:
-			_call(_hud_set, [_view.option_word(&"hud.aim_mark")])
+			if not _hud_set.is_null():  # the row is the HUD epic's; not asked while the owner is absent
+				_hud_set.call(_view.option_word(&"hud.aim_mark"))
 		_OWNER_SOUND:
 			_call(_sound_set, [SoundOptions.from_options(_view)])
 		_OWNER_FEEDBACK:
 			_hand_built(_feedback_set, feedback_from_options)
 		_OWNER_FLOW:
-			_call(_flow_set, [_view.option_flag(&"flow.pause_on_focus_loss")])
+			if not _flow_set.is_null():
+				_flow_set.call(_view.option_flag(&"flow.pause_on_focus_loss"))
 		_OWNER_MOVEMENT:
 			_hand_built(_movement_set, movement_from_options)
 		_:

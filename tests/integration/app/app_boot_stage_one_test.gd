@@ -56,6 +56,12 @@ func test_every_built_module_with_teardown_is_in_built_in_order() -> void:
 		if module.has_method("teardown"):
 			expected.append(module)
 
+	var at: int = expected.size()
+	assert_true(services.built[at] is VoiceBusPool, "stage 10 (c): the pool first")
+	assert_true(services.built[at + 1] is EngineVoiceOutput, "then the output")
+	expected.append(services.built[at])
+	expected.append(services.built[at + 1])
+	expected.append_array([services.sound, services.kit, services.options_handout])
 	assert_eq(services.built, expected)
 
 

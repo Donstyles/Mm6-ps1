@@ -46,6 +46,21 @@ class BindingsAdapter:
 		_ask.call(out)
 
 
+## App's `WindowSize`: reads the root window's pixels each time it is asked.
+class RootWindowSize:
+	extends WindowSize
+
+	var _window: Window
+
+	func _init(window: Window) -> void:
+		_window = window
+
+	## The window's size in pixels now.
+	func pixels() -> Vector2i:
+		return _window.size
+
+
+var _stages: BootStages = BootStages.new()
 var _services: Services = Services.new()
 var _close_requested: bool = false
 var _exit_wished: bool = false
@@ -59,7 +74,7 @@ func setup(prefilled: Services) -> void:
 
 ## Runs the Boot stages built so far.
 func _ready() -> void:
-	var stages: BootStages = BootStages.new()
+	var stages: BootStages = _stages
 	stages.stage_1(_services, get_tree(), _make_app_exit)
 	var report: ValidationReport = stages.stage_2(_services, not OS.is_debug_build())
 	if not report.stops_boot():
@@ -70,7 +85,8 @@ func _ready() -> void:
 	stages.stage_4(_services)
 	stages.stage_5(_services)
 	stages.stage_6(_services, self, make_bindings_source)
-	# Stages 7 to 10 are not built.
+	# Stages 7 to 9 are not built; stage 10 builds Sound, the kit and the options handout.
+	stages.stage_10(_services, self, RootWindowSize.new(get_window()))
 	stages.stage_11(_services)
 	stages.stage_12(_services, close_if_asked)
 	add_child(_services.frame_loop)
@@ -93,6 +109,11 @@ func _notification(what: int) -> void:
 func _exit_tree() -> void:
 	if not _torn_down and _services.logger != null:
 		_services.logger.fault(&"app", "App left the tree without close_if_asked tearing down")
+	# The audio buses live in the engine, not the tree: take them out so a later Boot in this process
+	# finds none carrying the prefix. Needs no tree, so it is safe here.
+	for module: Object in _services.built:
+		if module is VoiceBusPool:
+			(module as VoiceBusPool).teardown()
 
 
 ## The last step of `f7_between` (ADR-0004 Decision 8): when an exit was wished, calls `teardown()`
@@ -101,13 +122,24 @@ func _exit_tree() -> void:
 func close_if_asked(_clocks: ClockView) -> void:
 	if not _exit_wished or _torn_down:
 		return
+	teardown_modules()
+	get_tree().quit()
+
+
+## Calls `teardown()` once on every built module in reverse build order, FrameLoop excepted;
+## called by `close_if_asked` and by tests that close the game without quitting.
+func teardown_modules() -> void:
 	_torn_down = true
 	for index: int in range(_services.built.size() - 1, -1, -1):
 		var module: Object = _services.built[index]
 		if module != null and is_instance_valid(module) and module != _services.frame_loop \
 				and module.has_method(&"teardown"):
 			module.call(&"teardown")
-	get_tree().quit()
+
+
+## The owners a stand-in was handed for at stage 10 (a test seam).
+func stand_ins_handed() -> Array[StringName]:
+	return _stages.stand_ins_handed
 
 
 ## Returns the record Boot built, for the wiring test.

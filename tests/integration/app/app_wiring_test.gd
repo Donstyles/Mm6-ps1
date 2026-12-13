@@ -152,11 +152,12 @@ func _boot() -> App:
 
 func _owners(services: Services) -> Dictionary:
 	return {&"ModeRequests": services.game_flow, &"InputActions": services.input,
-			&"Deferrer": services.deferrer, &"Text": services.text}
+			&"Deferrer": services.deferrer, &"Text": services.text, &"OptionsView": services.settings}
 
 
 func _listeners(services: Services) -> Dictionary:
-	return {"Game flow": services.game_flow, "Input": services.input, "Settings": services.settings}
+	return {"Game flow": services.game_flow, "Input": services.input, "Settings": services.settings,
+			"options handout": services.options_handout, "Sound": services.sound}
 
 
 # One catalogue row of the fixture owner: signal `got`, listeners in `names`, in the given build.

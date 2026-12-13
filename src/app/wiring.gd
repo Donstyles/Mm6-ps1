@@ -21,6 +21,22 @@ func wire_game_flow(game_flow: GameFlow, input: InputActions) -> void:
 	input.input_arrived_after_loss.connect(game_flow._on_input_arrived_after_loss)
 
 
+## 15 Options handout: the one listener of `options_changed` (ADR-0015 Decision 8); the handout
+## connects itself in `listen()`.
+func wire_options_handout(handout: OptionsHandout, view: OptionsView) -> void:
+	_record(&"wire_options_handout", [handout, view])
+	handout.listen()
+
+
+## 25 Sound: the three announcements it hears, each handler only records (ADR-0012 Decision 15).
+## `area_left` waits for World structure's wire row.
+func wire_sound(sound: Sound, modes: ModeRequests, input: InputActions) -> void:
+	_record(&"wire_sound", [sound, modes, input])
+	modes.top_changed.connect(sound._on_top_changed)
+	input.focus_lost.connect(sound._on_focus_lost)
+	input.focus_regained.connect(sound._on_focus_regained)
+
+
 ## Test seam: the arguments the named wire method was called with, in order; empty when it was
 ## never called (ADR-0006 Decision 10). The wire check reads the connections from them.
 func wired_with(method: StringName) -> Array:

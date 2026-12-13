@@ -41,5 +41,14 @@ var wiring: Wiring
 var input_reader: InputReader
 ## Input and bindings (stage 6).
 var input: InputSystem
+## Where rays are asked. Pre-fillable; null in play until the world-queries epic builds it, and the
+## stand-in Sound is handed in its place is never stored here (boot story 014).
+var world_query: WorldQuery
+## Sound (stage 10 (c)), set up and added under App.
+var sound: Sound
+## The interface's root piece (stage 10 (f)), under the `InterfaceLayer`.
+var kit: Kit
+## App's one listener of `options_changed` and the hand-over of every owner's options (stage 10).
+var options_handout: OptionsHandout
 ## Every module with `teardown()`, in the order built.
 var built: Array[Object] = []

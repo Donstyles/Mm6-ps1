@@ -58,6 +58,11 @@ var _group_gain: PackedFloat32Array = PackedFloat32Array()
 var _base_mode: StringName = &""
 ## Rule 9's cut as it stands, in dB: moves toward `held_music_cut` or 0 on the interface clock.
 var _held_music_db: float = 0.0
+## Rule 23's focus flag as last recorded (`focus_lost` / `focus_regained`); the gain it drives is a
+## later story's.
+var _focused: bool = true
+## Rule 26: `area_left` was recorded and the next step has not yet cleared the places (later story).
+var _area_left_recorded: bool = false
 ## `_held_music_db` as a linear gain, applied to the Music group only.
 var _music_cut_gain: float = 1.0
 
@@ -108,6 +113,66 @@ func _ready() -> void:
 ## base mode. Sound keeps no copy of the mode stack.
 func _on_top_changed(top: TopState) -> void:
 	_base_mode = top.base_mode_id
+
+
+## Connected by App to `InputActions.focus_lost` (ADR-0012 Decision 15): only records the flag.
+func _on_focus_lost() -> void:
+	_focused = false
+
+
+## Connected by App to `InputActions.focus_regained`: only records the flag.
+func _on_focus_regained() -> void:
+	_focused = true
+
+
+## Rule 26's "leave the place", for `WorldStructure.area_left` (its wire row waits for the world
+## structure epic, Decision 15): only records; the next step's clearing is a later story's.
+func _on_area_left(_place_name: StringName) -> void:
+	_area_left_recorded = true
+
+
+## True while the window is recorded as focused (the default before any focus signal).
+func has_focus_recorded() -> bool:
+	return _focused
+
+
+## True once `_on_area_left` was heard.
+func area_left_recorded() -> bool:
+	return _area_left_recorded
+
+
+## True while options were handed and no step has applied them yet.
+func options_pending() -> bool:
+	return _pending_options != null
+
+
+## The base mode last recorded from `top_changed`; `&""` before the first.
+func base_mode_recorded() -> StringName:
+	return _base_mode
+
+
+## The chance source Sound was set up with (the `sound.takes` presentation stream in the game).
+func chance_source() -> ChanceSource:
+	return _chance
+
+
+## ADR-0012 Decision 15's first two steps, then App's list does the rest in reverse build order:
+## drops every incoming connection, clears the queue, the voices and the loops. The output then
+## halts and frees the players (`EngineVoiceOutput.teardown`) and the pool removes its buses.
+## Safe to call twice.
+func teardown() -> void:
+	for connection: Dictionary in get_incoming_connections():
+		var source: Signal = connection["signal"]
+		var handler: Callable = connection["callable"]
+		if source.is_connected(handler):
+			source.disconnect(handler)
+	if _queue != null:
+		_queue.pending.clear()
+		_queue.announcements.clear()
+	_voice_owner.fill(null)
+	_sleeping.clear()
+	_loops.clear()
+	_pending_options = null
 
 
 ## The game's `SoundRequests`, the `SoundRequestQueue` Sound owns.

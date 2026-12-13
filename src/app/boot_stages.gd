@@ -5,6 +5,26 @@ extends RefCounted
 
 ## Where the shipped data files live (ADR-0007 Decision 8).
 const DATA_ROOT: String = "res://assets/data"
+## The prefix of every audio bus Sound makes (ADR-0012 Decision 2).
+const SOUND_BUS_PREFIX: StringName = &"snd_"
+## Four heroes, fixed for the run (ADR-0012 Decision 9).
+const PARTY_SIZE: int = 4
+## The `CanvasLayer` layer of the interface (ADR-0011 Decision 1).
+const INTERFACE_LAYER: int = 10
+## Owners absent at this milestone and the epic that builds each (ruling 2026-12-13). A stand-in
+## is handed only for an owner named here, is never put in a `Services` field and is deleted by the
+## story that builds its owner. `hero_actions` has no stand-in yet: its base `HeroPicks` is
+## unbuilt, and the kit takes no such port until its story adds one.
+const NOT_YET_BUILT: Dictionary[StringName, String] = {
+	&"hero_actions": "hero-actions",
+	&"world_query": "world-queries-and-navigation",
+	&"movement": "party-movement-and-view",
+	&"hud": "hud",
+	&"combat_presentation": "combat-presentation",
+}
+
+## The owners a stand-in was handed for, set by `stage_10` (a test seam).
+var stand_ins_handed: Array[StringName] = []
 
 
 ## Stage 1: log sink (a `ConsoleLogSink` if null), logger, `app_exit` (from `make_app_exit`),
@@ -138,6 +158,90 @@ func stage_6(services: Services, parent: Node, make_source: Callable) -> void:
 	_append_built(services, [services.input])
 
 
+## Stage 10, the parts built at this milestone, in ruling 21's order: (c) the voice pool, the engine
+## output, Sound (set up, then added under `parent`), then (f) the kit under its `InterfaceLayer`,
+## then last the `OptionsHandout` and `hand_all()`. Connects nothing (stage 11 does). Needs stages
+## 2 to 6; with Settings, Input or Game flow missing nothing is built. `window` is App's
+## `WindowSize` adapter; `bus_prefix` is the game's `SOUND_BUS_PREFIX`, a test's own otherwise.
+func stage_10(services: Services, parent: Node, window: WindowSize,
+		bus_prefix: StringName = SOUND_BUS_PREFIX) -> void:
+	if services.settings == null or services.input == null or services.game_flow == null:
+		return
+	if services.sound != null:
+		return
+	_build_sound(services, parent, bus_prefix)
+	_build_kit(services, parent, window)
+	if services.sound == null or services.kit == null:
+		return
+	# `flow_set` stays empty: no `flow.pause_on_focus_loss` option row ships yet (Game flow keeps its
+	# default), so asking the view for it would be a fault.
+	services.options_handout = OptionsHandout.new(services.settings, services.input.set_options,
+			services.kit.set_options, Callable(), services.sound.set_options, Callable(),
+			Callable(), Callable(), services.logger)
+	_append_built(services, [services.options_handout])
+	services.options_handout.hand_all()
+
+
+# Stage 10 (c): the pool, the output, the take loader, a still listener, then `sound`.
+func _build_sound(services: Services, parent: Node, bus_prefix: StringName) -> void:
+	var knobs: SoundTuning = services.data.knobs(&"sound_knobs") as SoundTuning
+	if knobs == null:
+		services.logger.fault(&"app", "stage 10: the sound knobs record is missing")
+		return
+	var defs: Array[SoundDef] = []
+	defs.assign(services.data.records(&"sound_defs"))
+	var profiles: Array[SoundProfile] = []
+	profiles.assign(services.data.records(&"sound_profiles"))
+	var rooms: Array[SoundRoom] = []
+	rooms.assign(services.data.records(&"sound_rooms"))
+	var voices: int = knobs.max_voices + knobs.fade_spare_voices + knobs.interface_voices + knobs.music_voices
+	var pool: VoiceBusPool = VoiceBusPool.new(bus_prefix, voices, knobs.output_ceiling,
+			knobs.limiter_release, services.logger)
+	var output: EngineVoiceOutput = EngineVoiceOutput.new(pool, services.logger)
+	var query: WorldQuery = services.world_query
+	if query == null:
+		query = NoWorldQuery.new()
+		stand_ins_handed.append(&"world_query")
+	var takes: ChanceSource = services.chance.presentation_stream(&"sound.takes", knobs.takes_seed)
+	var sound: Sound = Sound.new()
+	sound.setup(services.clock_view, defs, profiles, rooms, knobs, PARTY_SIZE, output,
+			ResTakeLoader.new(), StillListener.new(), query, takes, services.logger)
+	parent.add_child(sound)
+	services.sound = sound
+	_append_built(services, [pool, output, sound])
+
+
+# Stage 10 (f): the units, the parts, the kit under an `InterfaceLayer` under `parent`.
+func _build_kit(services: Services, parent: Node, window: WindowSize) -> void:
+	var knobs: KitKnobs = services.data.knobs(&"ui_knobs") as KitKnobs
+	if knobs == null:
+		services.logger.fault(&"app", "stage 10: the ui knobs record is missing")
+		return
+	var entries: Array[KitLookEntry] = []
+	entries.assign(services.data.records(&"ui_look"))
+	var faces: Array[KitFace] = []
+	faces.assign(services.data.records(&"ui_faces"))
+	var inks: Array[KitTone] = []
+	inks.assign(services.data.records(&"ui_inks"))
+	var grounds: Array[KitTone] = []
+	grounds.assign(services.data.records(&"ui_grounds"))
+	var parts: KitParts = KitParts.new()
+	parts.units = UiUnits.new(knobs)
+	parts.text = services.text
+	parts.look = KitLook.new(entries, faces, inks, grounds, knobs.pointer_size, services.logger)
+	parts.input = services.input
+	parts.logger = services.logger
+	var kit: Kit = Kit.new()
+	kit.setup(parts, window)
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.name = &"InterfaceLayer"
+	layer.layer = INTERFACE_LAYER
+	layer.add_child(kit)
+	parent.add_child(layer)
+	services.kit = kit
+	_append_built(services, [kit])
+
+
 ## Stage 11: every connection in the game, one `wire_<module>` per listening module in the wiring
 ## order (ADR-0006 Decision 4). Needs stages 5 and 6; with either missing nothing is wired.
 func stage_11(services: Services) -> void:
@@ -148,6 +252,10 @@ func stage_11(services: Services) -> void:
 		return
 	var wiring: Wiring = Wiring.new()
 	wiring.wire_game_flow(services.game_flow, services.input)
+	if services.options_handout != null:
+		wiring.wire_options_handout(services.options_handout, services.settings)
+	if services.sound != null:
+		wiring.wire_sound(services.sound, services.game_flow, services.input)
 	services.wiring = wiring
 
 
@@ -166,6 +274,11 @@ func stage_12(services: Services, close_if_asked: Callable) -> void:
 	loop.add_step(&"f0_modes", services.game_flow.apply_pending)
 	loop.add_step(&"f0_modes", services.game_flow.step_loading)
 	loop.add_step(&"f4_stage", services.game_flow.count_stage)
+	if services.kit != null:
+		loop.add_step(&"f2_input", services.kit.step_interface)
+		loop.add_step(&"f6_present", services.kit.present)
+	if services.sound != null:
+		loop.add_step(&"f6_present", services.sound.present)
 	loop.add_step(&"f7_between", close_if_asked)
 	services.frame_loop = loop
 

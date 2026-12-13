@@ -1,7 +1,7 @@
 # Story 014: Stage 10 builds Sound, the kit and the options handout, and the windowed game shows the title
 
 > **Epic**: Boot, state and the composition root
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: Foundation (Platform; `src/app/` is exempt from the layer rule)
 > **Type**: UI
 > **Estimate**: M
@@ -88,7 +88,7 @@ Milestone 1's first exit condition is that the game starts to a title through th
 **Story Type**: UI
 **Required evidence**: a retained screenshot of the title screen in `production/qa/evidence/story-014-stage-10-sound-and-kit-show-the-title/`; and `tests/integration/app/app_stage_ten_test.gd` for the `Services` and `hand_all` checks, passing under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [ ] Partly: tests/integration/app/app_stage_ten_test.gd passes (9 tests); no screenshot of a title exists because no Title screen exists
 
 ---
 
@@ -96,3 +96,20 @@ Milestone 1's first exit condition is that the game starts to a title through th
 
 - Depends on: `production/epics/boot-and-composition-root/story-011-boot-ends-on-title.md`; across epics, the Milestone 1 stories of `production/epics/sound/EPIC.md`, `production/epics/interface-kit/EPIC.md`, `production/epics/settings-and-options/EPIC.md` (`OptionsHandout`) and `production/epics/title-screen/EPIC.md` (none has stories yet)
 - Unlocks: `production/epics/boot-and-composition-root/story-018-whole-game-boot-test.md`
+
+## Completion Notes (2026-12-13)
+
+NOT complete: the acceptance criterion's "title screen is drawn by the kit" is open.
+
+- Built: `BootStages.stage_10` (Sound; kit under `InterfaceLayer` layer 10; `OptionsHandout` last, then `hand_all()`), `BootStages.NOT_YET_BUILT`, stage 11 calls `wire_options_handout` (`listen()`) and `wire_sound`, stage 12 adds `kit.step_interface` (f2_input), `kit.present` then `sound.present` (f6_present); `Services` fields `sound`, `kit`, `options_handout`, `world_query` (pre-fillable); `App.RootWindowSize`; `StillListener`; `OptionsHandout.teardown/hand_all_count/empty_slots` and no option query for an empty hud or flow slot.
+- Seen failing first: suite did not load (`BROKEN res://tests/integration/app/app_stage_ten_test.gd: the suite does not load`).
+- Open: (1) no Title screen or kit screen exists (title-screen stories 002+, interface-kit 009/010), so the real render is a blank grey window: `production/qa/evidence/boot-story-014-stage-10-sound-and-kit-show-the-title/01-blank-window-no-title-screen-yet.png`. The mode stack does put Title on top. (2) `NoHeroPicks` not built: `HeroPicks` exists only in ADRs; `hero_actions` is on `NOT_YET_BUILT` with no stand-in. (3) `flow_set` is empty: no `flow.pause_on_focus_loss` option row ships (and no `hud.aim_mark`), so the empty slots are hud, feedback, flow, movement. (4) Settings' step and Input's `read_input` are not registered at stage 12, so the kit's f2_input step is registered first; later stories must insert theirs ahead of it. (5) The Title owner's `ModeAsker` is not handed (no owner).
+
+### Lead rulings (2026-12-13)
+
+1. **`flow.pause_on_focus_loss`:** the row ships (game-flow GDD Tuning Knobs: player option, default on). Owed to settings story 015 (shipped options files), which then gives the handout's flow slot its builder. `hud.aim_mark` waits for HUD, which is on `NOT_YET_BUILT`.
+2. **f2 order:** later stories insert Input's `read_input` and Settings' step ahead of `kit.step_interface`; each such story checks the stage 12 order in its test.
+3. **`PARTY_SIZE = 4`:** stays a constant, per ADR-0012 Decision 9.
+4. **Bus cleanup in `App._exit_tree`:** kept. Repeated boots in one test process are normal.
+5. **Sound's focus and area handlers** only record until their own stories.
+6. **Still open here:** a drawn title (title-screen 002 on, kit 009/010), the Title owner's `ModeAsker`, and `NoHeroPicks`. The grey screenshot is retained as evidence of the gap, not of the story.

@@ -1,7 +1,7 @@
 # Story 007: Sound is set up before it is added, runs on the engine output on the Dummy driver, and tears down leaving no bus
 
 > **Epic**: Sound playback and mix
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/audio/`)
 > **Type**: Integration
 > **Estimate**: M
@@ -36,7 +36,7 @@ At Boot stage 10 (c) App builds the voice pool, the engine output, the take load
 
 *From ADR-0012 Validation 13 and Decisions 4, 15 and 16, with Sound AC-25's no-device clause:*
 
-- [ ] **GIVEN** a test App on the Dummy driver building Sound at stage 10 with the pool, `EngineVoiceOutput`, `ResTakeLoader` and a still listener, **WHEN** an interface test sound is asked for and frames run, **THEN** Sound was set up before `add_child`, its process mode is ALWAYS, each voice's pan, send, `volume_linear`, `pitch_scale` and `stream_paused` match `levels()`, the request was answered and no fault is logged though no device is present; **AND WHEN** App tears down, **THEN** Sound's four connections are gone, every player is freed and `bus_count` equals its value before Boot.
+- [x] **GIVEN** a test App on the Dummy driver building Sound at stage 10 with the pool, `EngineVoiceOutput`, `ResTakeLoader` and a still listener, **WHEN** an interface test sound is asked for and frames run, **THEN** Sound was set up before `add_child`, its process mode is ALWAYS, each voice's pan, send, `volume_linear`, `pitch_scale` and `stream_paused` match `levels()`, the request was answered and no fault is logged though no device is present; **AND WHEN** App tears down, **THEN** Sound's four connections are gone, every player is freed and `bus_count` equals its value before Boot.
 
 ---
 
@@ -70,7 +70,7 @@ At Boot stage 10 (c) App builds the voice pool, the engine output, the take load
 **Story Type**: Integration
 **Required evidence**: `tests/integration/sound/sound_engine_output_test.gd`, passing under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: tests/integration/sound/sound_engine_output_test.gd (4 tests)
 
 ---
 
@@ -78,3 +78,11 @@ At Boot stage 10 (c) App builds the voice pool, the engine output, the take load
 
 - Depends on: `production/epics/sound/story-002-shipped-sound-data-and-stand-in-takes.md`, `production/epics/sound/story-004-voice-bus-pool-built-in-code.md`, `production/epics/sound/story-006-a-sound-starts-in-the-frame-it-is-asked.md`; `production/epics/events-and-wiring/story-008-wires-match-the-catalogue-in-order.md`
 - Unlocks: `production/epics/boot-and-composition-root/story-014-stage-10-sound-and-kit-show-the-title.md`
+
+## Completion Notes (2026-12-13)
+
+- Files: `src/audio/sound.gd` (`_on_focus_lost`, `_on_focus_regained`, `_on_area_left`, `teardown()` disconnecting through `get_incoming_connections()`, and read seams `has_focus_recorded`, `area_left_recorded`, `options_pending`, `base_mode_recorded`, `chance_source`), `src/app/wiring.gd` (`wire_sound`: `top_changed`, `focus_lost`, `focus_regained`), `src/app/wiring_catalogue.gd` (the Sound rows were already there; their three `NOT_YET_WIRED` pairs removed, `area_left` stays), `src/app/boot_stages.gd` (stage 10 (c), the seeded `sound.takes` stream passed, `sound.present` at `f6_present`), `src/app/app.gd` (`teardown_modules()`, buses removed in `_exit_tree` if not closed), `src/app/stand_ins/still_listener.gd`. Test: `tests/integration/sound/sound_engine_output_test.gd` (4 tests).
+- Seen failing first: `SCRIPT ERROR: Invalid access to property or key 'sound' on a base object of type 'RefCounted (Services)'` and `Nonexistent function 'teardown_modules' in base 'Node (App)'` (4 each).
+- Teardown order is App's reverse `built` (sound, then output, then pool): Sound disconnects and clears, `EngineVoiceOutput.teardown` frees the players, `VoiceBusPool.teardown` removes the buses. `bus_count` is back to its value before Boot.
+- Handlers only record; the focus gain (rule 23) and the area clearing (rule 26) are later stories'.
+- Lead rulings owed here (013) done: `top_changed` wired, `sound.takes` stream passed.
