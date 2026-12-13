@@ -293,7 +293,7 @@ func _make_stills() -> void:
 
 
 func _stills_list() -> String:
-	return ("Every view is drawn by the renderer on black, 160 by 90 enlarged 4x with nearest filtering. A grey smoke card 2.4 m across, 4 m from the eye; the torch (white, energy %.1f, range %.0f) just under the eye.\n" % [TORCH_ENERGY, TORCH_RANGE]
+	return ("Every view is drawn by the renderer on black, 160 by 90 enlarged 4x with nearest filtering. A grey smoke card 2.4 m across, 4 m from the eye; the torch (white, energy %s, range %s) just under the eye.\n" % [str(TORCH_ENERGY), str(TORCH_RANGE)]
 			+ "dark_part_lit_card_torch_off / _on: the lit card in a covered part (baked light %.3f): about 48 in 255 off, about 101 on.\n" % DARK_LIGHT
 			+ "dark_part_unshaded_card_torch_on: an unshaded card with the same light handed in: stays at 48 under the torch.\n"
 			+ "dark_part_unshaded_card_authored_colour: an unshaded card at its authored colour glows in the dark.\n"

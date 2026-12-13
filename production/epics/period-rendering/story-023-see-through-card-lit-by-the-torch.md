@@ -1,7 +1,7 @@
 # Story 023: A see-through fight card sits in the place's light: in a dark part it brightens under the torch and does not glow without it
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: In Review
+> **Status**: Complete
 > **Layer**: Foundation (`src/render/shaders/`)
 > **Type**: Visual/Feel
 > **Estimate**: S
@@ -71,7 +71,7 @@ Dust and smoke must sit in the place's light and take the torch. So the see-thro
 **Story Type**: Visual/Feel
 **Required evidence**: retained screenshots (torch off, torch on, in sun) in `production/qa/evidence/period-rendering-story-023-card-lit/` with `art-director`'s sign-off in its `evidence.md`; `tests/picture/render_see_through_card_lit_picture.gd` passing under `bash tests/picture/run_picture.sh`.
 
-**Status**: [x] Created: `tests/picture/render_see_through_card_lit_picture.gd` passes (12 checks); 6 stills and `stamp.txt` in `production/qa/evidence/period-rendering-story-023-card-lit/`. The `art-director`'s sign-off in `evidence.md` is owed.
+**Status**: [x] Created: `tests/picture/render_see_through_card_lit_picture.gd` passes (12 checks); 6 stills and `stamp.txt` in `production/qa/evidence/period-rendering-story-023-card-lit/`. The `art-director` signed off in `evidence.md` (2026-12-14).
 
 ---
 

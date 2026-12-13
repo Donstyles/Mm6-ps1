@@ -429,6 +429,28 @@ func _haze_frame(path: String, most: float) -> Dictionary:
 	return {"image": image, "rect": Rect2i(Vector2i(low), Vector2i(high - low))}
 
 
+## Over every pixel the clear card lights (any channel above 1 step), the largest distance in 255 of
+## the hazed card from the clear card x (1 - h), with where it is; plus every pixel the hazed card lights
+## that the clear one does not (counted as off by its own value).
+func _every_pixel_off(clear: Image, hazed: Image) -> Dictionary:
+	var out: Dictionary = {"count": 0, "worst": 0.0, "at": Vector2i.ZERO, "clear": 0, "hazed": 0}
+	for y: int in clear.get_height():
+		for x: int in clear.get_width():
+			var a: Color = clear.get_pixel(x, y)
+			var b: Color = hazed.get_pixel(x, y)
+			if maxf(a.r, maxf(a.g, a.b)) * 255.0 < 1.5 and maxf(b.r, maxf(b.g, b.b)) * 255.0 < 1.5:
+				continue
+			out["count"] = int(out["count"]) + 1
+			for channel: int in 3:
+				var off: float = absf(b[channel] - a[channel] * (1.0 - HAZE_H)) * 255.0
+				if off > float(out["worst"]):
+					out["worst"] = off
+					out["at"] = Vector2i(x, y)
+					out["clear"] = roundi(a[channel] * 255.0)
+					out["hazed"] = roundi(b[channel] * 255.0)
+	return out
+
+
 func _check_haze() -> void:
 	var add_clear: Dictionary = await _haze_frame(CARD_ADD, 0.0)
 	var add_hazed: Dictionary = await _haze_frame(CARD_ADD, 0.93)
@@ -455,6 +477,13 @@ func _check_haze() -> void:
 				if off > worst_add:
 					worst_add = off
 					add_text = "(%d, %d) %s: clear %d, hazed %d, clear x (1 - h) %.1f" % [x, y, ["red", "green", "blue"][channel], roundi(a[channel] * 255.0), roundi(b[channel] * 255.0), a[channel] * (1.0 - HAZE_H) * 255.0]
+	# Every pixel the card covers (its corners and edge band included), not only the inner window.
+	var every: Dictionary = _every_pixel_off(add_clear["image"], add_hazed["image"])
+	_info("an added card at h %.2f over all %d pixels it covers: worst %.1f in 255 at (%d, %d) (clear %d, hazed %d, clear x (1 - h) %.1f)" % [
+			HAZE_H, every["count"], every["worst"], every["at"].x, every["at"].y, every["clear"], every["hazed"], every["clear"] * (1.0 - HAZE_H)])
+	_expect(every["count"] >= JUDGED_AT_LEAST, "the whole-card view judges %d pixels (at least %d)" % [every["count"], JUDGED_AT_LEAST])
+	_expect(every["worst"] <= HAZE_TOLERANCE + EPSILON, "an added card at h %.1f: pixel (%d, %d) is %.1f in 255 from the clear card x (1 - h) (over %.0f); clear %d, hazed %d" % [
+			HAZE_H, every["at"].x, every["at"].y, every["worst"], HAZE_TOLERANCE, every["clear"], every["hazed"]])
 	_info("an added card 10 m off at h %.2f: clear %s, hazed %s at its centre; worst %.1f in 255 from clear x (1 - h) over %d pixels, %s" % [
 			HAZE_H, add_clear["image"].get_pixelv(rect.get_center()), add_hazed["image"].get_pixelv(rect.get_center()), worst_add, count, add_text])
 	_expect(count >= JUDGED_AT_LEAST, "the haze view judges %d pixels (at least %d)" % [count, JUDGED_AT_LEAST])
@@ -494,8 +523,15 @@ func _save(image: Image, name: String, scale: int) -> void:
 
 func _make_stills() -> void:
 	var order: Dictionary = _kept["order"]
-	for name: String in ["smoke_a-fire-smoke_b", "smoke_a-smoke_b-fire", "fire-smoke_a-smoke_b", "plains_smoke_a-fire-smoke_b", "plains_fire-smoke_b-smoke_a"]:
-		_save(order[name], "order_" + name.replace("-", "_"), 4)
+	# Every one of the six depth orders alone (smoke_b-smoke_a-fire is the run's worst, 2.0 in 255), and two with the plains.
+	var names: Array[String] = []
+	for kinds: Array in _permutations(["smoke_a", "fire", "smoke_b"]):
+		names.append("-".join(PackedStringArray(kinds)))
+	names.append_array(["plains_smoke_a-fire-smoke_b", "plains_fire-smoke_b-smoke_a"])
+	for name: String in names:
+		_expect(order.has(name), "no order view %s to keep" % name)
+		if order.has(name):
+			_save(order[name], "order_" + name.replace("-", "_"), 4)
 	var haze: Dictionary = _kept["haze"]
 	_save(haze["add_clear"], "added_card_clear_air", 2)
 	_save(haze["add_hazed"], "added_card_in_haze_h50", 2)
@@ -511,6 +547,6 @@ func _make_stills() -> void:
 
 func _stills_list() -> String:
 	return ("Every view is drawn by the renderer on %s, enlarged with nearest filtering by the factor given.\n" % BACKGROUND_NAME
-			+ "order_* (4x, on grey 0.40): a smoke card (smoke_a, light), a fire card (added) and a second smoke card (smoke_b, dark) on one line from the eye at 3, 4 and 5 m; the name lists them back to front. The centre is the true back-to-front blend in every order. The plains_ views add water, a fall, mist and a glow card nearer than the cards (1 to 1.6 m): the cards still draw above all four.\n"
+			+ "order_* (4x, on grey 0.40; all six depth orders alone, and two with the plains): a smoke card (smoke_a, light), a fire card (added) and a second smoke card (smoke_b, dark) on one line from the eye at 3, 4 and 5 m; the name lists them back to front. The centre is the true back-to-front blend in every order. The plains_ views add water, a fall, mist and a glow card nearer than the cards (1 to 1.6 m): the cards still draw above all four.\n"
 			+ "added_card_clear_air / added_card_in_haze_h50 (2x, on black): an added card 10 m off with no haze, then with the haze taking half there (haze colour %s): half as bright, never greyed.\n" % HAZE_RGB
 			+ "see_through_card_clear_air / see_through_card_in_haze_h50 (2x, on black): a see-through card 10 m off with no haze, then in haze: its colour sinks toward the haze colour and it keeps its see-through value.\n")

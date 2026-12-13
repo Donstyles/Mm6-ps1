@@ -1,5 +1,5 @@
-Story 023 stills. Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-13T19:29:37.
-Every view is drawn by the renderer on black, 160 by 90 enlarged 4x with nearest filtering. A grey smoke card 2.4 m across, 4 m from the eye; the torch (white, energy 0.7, range 10) just under the eye.
+Story 023 stills. Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-13T19:38:12.
+Every view is drawn by the renderer on black, 160 by 90 enlarged 4x with nearest filtering. A grey smoke card 2.4 m across, 4 m from the eye; the torch (white, energy 0.68, range 10.0) just under the eye.
 dark_part_lit_card_torch_off / _on: the lit card in a covered part (baked light 0.192): about 48 in 255 off, about 101 on.
 dark_part_unshaded_card_torch_on: an unshaded card with the same light handed in: stays at 48 under the torch.
 dark_part_unshaded_card_authored_colour: an unshaded card at its authored colour glows in the dark.

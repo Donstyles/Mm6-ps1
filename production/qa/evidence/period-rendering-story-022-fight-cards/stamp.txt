@@ -1,10 +1,11 @@
-Story 022 stills. Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-13T19:29:36.
+Story 022 stills. Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-13T19:38:11.
 Every view is drawn by the renderer on grey 0.40 (the order views) or black (the haze views), enlarged with nearest filtering by the factor given.
-order_* (4x, on grey 0.40): a smoke card (smoke_a, light), a fire card (added) and a second smoke card (smoke_b, dark) on one line from the eye at 3, 4 and 5 m; the name lists them back to front. The centre is the true back-to-front blend in every order. The plains_ views add water, a fall, mist and a glow card nearer than the cards (1 to 1.6 m): the cards still draw above all four.
+order_* (4x, on grey 0.40; all six depth orders alone, and two with the plains): a smoke card (smoke_a, light), a fire card (added) and a second smoke card (smoke_b, dark) on one line from the eye at 3, 4 and 5 m; the name lists them back to front. The centre is the true back-to-front blend in every order. The plains_ views add water, a fall, mist and a glow card nearer than the cards (1 to 1.6 m): the cards still draw above all four.
 added_card_clear_air / added_card_in_haze_h50 (2x, on black): an added card 10 m off with no haze, then with the haze taking half there (haze colour (0.75, 0.78, 0.82)): half as bright, never greyed.
 see_through_card_clear_air / see_through_card_in_haze_h50 (2x, on black): a see-through card 10 m off with no haze, then in haze: its colour sinks toward the haze colour and it keeps its see-through value.
 
 The run's figures:
 smoke, fire, smoke on one line from the eye in 6 depth orders, alone and with water, a fall, mist and a glow nearer: the worst is 2.0 in 255 from the true blend (smoke_b-smoke_a-fire: drew (236.0, 218.0, 201.0), the true blend gives (237.0, 220.0, 202.0)); 5 of 6 orders differ at least 6 from a fixed order by kind
+an added card at h 0.50 over all 3600 pixels it covers: worst 0.5 in 255 at (34, 34) (clear 229, hazed 115, clear x (1 - h) 114.5)
 an added card 10 m off at h 0.50: clear (0.898, 0.698, 0.498, 1.0), hazed (0.451, 0.349, 0.2471, 1.0) at its centre; worst 0.5 in 255 from clear x (1 - h) over 2304 pixels, (39, 39) red: clear 229, hazed 115, clear x (1 - h) 114.5
 a see-through card 10 m off at h 0.50: clear card 0.8 in 255 from alpha x colour; hazed worst 0.7 in 255 from alpha x mix(colour, haze, h), (39, 39) green: hazed 118, expected 118.7
