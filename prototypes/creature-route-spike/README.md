@@ -537,3 +537,12 @@ Verbatim: "20 a second is good". That is panel B: 20 poses a second, jitter 0. `
 and `POSE_JITTER` 0.0, so every render from here on uses the owner's pick unless `--pose_rate` says otherwise.
 Recorded in ADR-0002 (condition 1) and `production/decisions-for-the-owner.md`. Next: the whole look clip at 20 a
 second (`look.gd`), for the owner's yes or no on condition 1.
+
+## Whole look clip at 20 a second (2026-12-13, ADR-0002 condition 1)
+
+The skin B look clip again, all 14.8 s and every move (walk, warning, strike, spell light, hit, death roll), at the
+owner's pick: 20 poses a second, jitter 0. Nothing else changed. **No call of any kind was made to the 3D service.**
+Look at: `shots/for_owner_look_20_a_second.mp4` (960 x 540, 60 fps) and `shots/for_owner_look_20_a_second_stills.jpg`.
+Made with the look.tscn command above (defaults are now 20 and 0) and the two ffmpeg lines of
+`tools/make_skin_b_look.sh`, writing to these new names so the 11-a-second clip stays for comparison.
+The "What still looks bad" list above still holds; only the stutter is meant to be gone.
