@@ -81,3 +81,7 @@ Since 2026-12-14 the art bible's tiles are 512 px at 128 texels a metre; ADR-002
 - Depends on: `production/epics/place-pipeline/story-029-ground-blends-and-photo-textures.md`
 - Depends on: `production/epics/period-rendering/story-028-world-texture-import-settings.md`
 - Unlocks: period rendering story 036; `story-039-long-sight-budgets-measured.md` (its texture figure)
+
+## Lead ruling (2026-12-14, from period-rendering story 036c)
+
+The place bake prints `CompressionSteps.step_4_refusal(place_id, haze_at_100)` in its report when it is not empty, with the place id and the haze figure, so a level designer sees why the place's memory did not drop. Feed `CompressionSteps.place_refused_steps` to `plan()`'s `refused` argument. A test asserts the line for a clear-air place.

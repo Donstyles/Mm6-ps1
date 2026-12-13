@@ -308,3 +308,74 @@ func test_step_three_is_refused_for_cut_out_foliage_atlases_and_says_why() -> vo
 	assert_eq(CompressionSteps.refusal(1, &"far_mass", true), "", "step 1 on a far mass is not refused")
 	for step: int in range(1, CompressionSteps.STEPS + 1):
 		assert_false(CompressionSteps.takes(step, &"foliage_atlas", true), "step %d leaves a cut-out foliage atlas lossless" % step)
+
+
+# Story 036c (036b lead ruling 5): a place whose haze at 100 m is under FAR_MASS_HAZE_LEAST takes no
+# step 4. A manifest with `most` as its haze's top and a 1 m reach: by 100 m the near curve is at
+# `most`, so the haze at 100 m is `most` exactly (under the knee, no climb).
+func _manifest_hazed(most: float) -> PlaceManifest:
+	var manifest: PlaceManifest = PlaceManifest.new()
+	manifest.haze = HazeFigures.new()
+	manifest.haze.reach = 1.0
+	manifest.haze.curve = 1.0
+	manifest.haze.most = most
+	return manifest
+
+
+func test_haze_at_100_metres_is_the_manifests_curve_there() -> void:
+	# Arrange
+	var manifest: PlaceManifest = _manifest_hazed(0.92)
+	manifest.haze.reach = 250.0
+	manifest.haze.curve = 0.8
+	manifest.far_far = 5500.0
+	# Act
+	var haze: float = CompressionSteps.haze_at_nearest(manifest, 1000.0)
+	# Assert
+	assert_almost_eq(haze, HazeFormulas.haze_amount(100.0, 250.0, 0.8, 0.92, 5500.0), 0.000001)
+	assert_eq(CompressionSteps.haze_at_nearest(null, 1000.0), 0.0, "no manifest: no haze")
+	assert_eq(CompressionSteps.haze_at_nearest(PlaceManifest.new(), 1000.0), 0.0, "no haze figures: no haze")
+
+
+func test_clear_air_place_refuses_step_four_naming_the_haze_at_100_metres() -> void:
+	# Arrange
+	var haze: float = CompressionSteps.haze_at_nearest(_manifest_hazed(0.12), 1000.0)
+	# Act
+	var why: String = CompressionSteps.step_4_refusal(&"clear_overlook", haze)
+	var refused: PackedInt32Array = CompressionSteps.place_refused_steps(&"clear_overlook", haze)
+	# Assert
+	assert_ne(why, "", "step 4 is refused under 30 percent haze")
+	assert_true(why.contains("clear_overlook"), "names the place: %s" % why)
+	assert_true(why.contains("0.1200"), "names the haze at 100 m: %s" % why)
+	assert_true(why.contains("100 m"), "says where the haze is read: %s" % why)
+	assert_eq(refused, PackedInt32Array([4]), "step 4, and only it, is refused")
+
+
+func test_clear_air_place_plan_leaves_far_mass_out_of_dxt1() -> void:
+	# Arrange: a budget only step 4 could meet.
+	var rows: Array[Dictionary] = _place()
+	var refused: PackedInt32Array = CompressionSteps.place_refused_steps(&"clear_overlook",
+			CompressionSteps.haze_at_nearest(_manifest_hazed(0.0), 1000.0))
+	var after_three: int = CompressionSteps.plan(rows, 0, PackedInt32Array([4]))["total"]
+	# Act
+	var plan: Dictionary = CompressionSteps.plan(rows, after_three - 1, refused)
+	# Assert
+	assert_eq(plan["refused"], 4, "the plan stops at step 4")
+	assert_eq(plan["steps"], 3, "steps 1 to 3 stand")
+	assert_ne(plan["compressed"].get("far_plain", 0), 4, "the plain far mass is not DXT1")
+	assert_false(plan["fits"], "the place goes back to fewer textures")
+
+
+func test_haze_of_exactly_30_percent_still_takes_step_four() -> void:
+	# Arrange
+	var haze: float = CompressionSteps.haze_at_nearest(_manifest_hazed(0.30), 1000.0)
+	var rows: Array[Dictionary] = _place()
+	# Act
+	var refused: PackedInt32Array = CompressionSteps.place_refused_steps(&"misty_gorge", haze)
+	var plan: Dictionary = CompressionSteps.plan(rows, 0, refused)
+	# Assert
+	assert_eq(haze, 0.30, "the manifest gives 0.30 at 100 m exactly")
+	assert_eq(CompressionSteps.step_4_refusal(&"misty_gorge", haze), "", "0.30 is not under 0.30")
+	assert_eq(CompressionSteps.step_4_refusal(&"misty_gorge", 0.65), "", "more haze takes step 4")
+	assert_eq(refused.size(), 0, "nothing refused")
+	assert_eq(plan["steps"], 4, "step 4 is taken")
+	assert_eq(plan["compressed"]["far_plain"], 4, "the plain far mass is DXT1")

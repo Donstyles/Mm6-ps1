@@ -172,3 +172,4 @@ Run in the same process as `cell_states_world_query_test`, a suite leaks scripts
 - an inner class extending an `@abstract` class such as `LoadingTask` (put the test double in its own file under `tests/support/`).
 
 Avoid both in new suites.
+- a suite holding the place harness and also reading members of a typed knobs resource (`RenderKnobs`, `ViewKnobs`, `ShadowLook`) directly can leave those scripts in use at exit when the file runs alone (found in period-rendering story 039). Read those values through `get` and `call`, or keep the two in separate suites.

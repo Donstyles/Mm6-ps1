@@ -12,7 +12,7 @@
 ## recorded by `_on_place_loaded` and acted on in the next `present`: the place's one sun pointed,
 ## the seven globals and the camera's clear colour from the manifest (story 029). The far picture
 ## (`FarPicture`, a child of `WorldViewport`; story 033) and the far camera, written with the world
-## camera's `far` in `_write_camera` (story 034). Not thread-safe: main thread only.
+## camera's `far` in `_write_camera` (story 034). `make_sun`, each place's Sun (story 039). Not thread-safe: main thread only.
 ##
 ## Example (App at Boot stage 10 (b), then (f); a test hands a `RecordingShaderGlobalWriter`):
 ## [codeblock]
@@ -85,6 +85,13 @@ const NEUTRAL_HAZE_RGB: Vector3 = Vector3.ZERO
 
 ## The sun's shadow reach in metres: one split, fixed by ADR-0002 Decision 11, not data.
 const SUN_SHADOW_REACH: float = 40.0
+## The made sun's energy (story 039). Fixed, not data: the sun takes no colour or brightness of its own
+## into the picture (ADR-0002 Decision 4); the light function's sun branch never reads `LIGHT_COLOR`
+## (`env_ground_light.gdshaderinc`), so this is the engine's own 1.0, set so no scene can change it.
+const SUN_ENERGY: float = 1.0
+## The made sun's cull mask: every one of the 20 render layers, the held-back 1 and 20 too
+## (ADR-0002 Decision 12, Key Interfaces "Light layers").
+const SUN_CULL_MASK: int = (1 << 20) - 1
 ## The sun's soft-shadow blur under Compatibility (Decision 11: 1.0; 0.7 under Mobile and Forward+ is a
 ## later story's). Under Compatibility it changes nothing; it is set, never tuned.
 const SUN_SHADOW_BLUR: float = 1.0
@@ -285,6 +292,27 @@ func hand_sun(sun: DirectionalLight3D) -> void:
 	_sun_pending = sun != null
 
 
+## A new sun for a place, not in the tree and held by nothing here (period-rendering story 039;
+## ADR-0002 Decision 4: every place holds one). App hands it to `WorldStructure.setup` as the
+## `sun_maker` (world-structure story 007 ruling 1), so the render code stays the one maker of a
+## `DirectionalLight3D` (`tools/ci/render_check.sh`). The light has the sun's fixed shadow settings
+## (`_set_sun_fixed`), `light_cull_mask` `SUN_CULL_MASK` (every layer) and `light_energy`
+## `SUN_ENERGY`. It is not pointed and takes no shadow look here: `place_loaded` finds it in the
+## `Place` and the next `present` points it the manifest's way with the look `shadow_look` names.
+## Needs no `setup`.
+##
+## Example:
+## [codeblock]
+## world_structure.setup(..., logger, render_bridge.make_sun)
+## [/codeblock]
+func make_sun() -> DirectionalLight3D:
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	_set_sun_fixed(sun)
+	sun.light_cull_mask = SUN_CULL_MASK
+	sun.light_energy = SUN_ENERGY
+	return sun
+
+
 ## The look last applied to a sun by `present` (its map size and filter), or null when none has been.
 func applied_shadow_look() -> ShadowLook:
 	return _applied_look
@@ -456,13 +484,20 @@ func _apply_shadow_look() -> void:
 	var quality: int = _filter_quality(look.filter)
 	RenderingServer.directional_shadow_atlas_set_size(look.map_size, true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(quality as RenderingServer.ShadowQuality)
-	_sun.shadow_enabled = true
-	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	_sun.directional_shadow_max_distance = SUN_SHADOW_REACH
-	_sun.shadow_normal_bias = 0.0
-	_sun.light_angular_distance = 0.0
-	_sun.shadow_blur = SUN_SHADOW_BLUR
+	_set_sun_fixed(_sun)
 	_applied_look = look
+
+
+# The sun's own fixed settings (ADR-0002 Decision 11): shadow on, one split (orthogonal), reach 40 m,
+# `shadow_normal_bias` 0, `light_angular_distance` 0, `shadow_blur` 1. Set by `make_sun` and again by
+# `_apply_shadow_look`, so a handed sun made elsewhere (a test's) takes them too.
+static func _set_sun_fixed(sun: DirectionalLight3D) -> void:
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = SUN_SHADOW_REACH
+	sun.shadow_normal_bias = 0.0
+	sun.light_angular_distance = 0.0
+	sun.shadow_blur = SUN_SHADOW_BLUR
 
 
 # Story 033: the far picture, a child of WorldViewport, and the camera that looks through it. The

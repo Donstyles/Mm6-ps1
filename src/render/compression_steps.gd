@@ -11,7 +11,8 @@
 ##   2  BPTC  ground, rock, masonry and bark tiles and dressed features
 ##   3  BPTC  foliage atlases (their cut-out edges checked against the lossless edge at the near read);
 ##            REFUSED for cut-out foliage atlases (story 036b lead ruling 1, `STEP_3_CUTOUT_REFUSAL`)
-##   4  DXT1  far-mass tiles with no cut-out, and nothing else
+##   4  DXT1  far-mass tiles with no cut-out, and nothing else; REFUSED for a place whose haze at
+##            100 m is under 30 percent (story 036b lead ruling 5, `step_4_refusal`; story 036c)
 ## Never compressed: figure sheets, the sky, interface pictures and lettering; DXT1 on any near tile,
 ## cut-out or figure. Prop sheets are in no step (story 036 lead ruling needed), so they stay lossless.
 ##
@@ -82,6 +83,56 @@ static func refusal(step: int, kind: StringName, cutout: bool) -> String:
 	if step == 3 and kind == &"foliage_atlas" and cutout:
 		return STEP_3_CUTOUT_REFUSAL
 	return ""
+
+
+## The haze at `FAR_MASS_NEAREST` (100 m) in the place `manifest` gives: `HazeFormulas.haze_amount` over
+## its haze figures, with the haze's end as the bridge writes it (`HazeFormulas.haze_end` of its
+## `far_far`, its `view_far`, then `knob_view_far`, the view knob's). 0.0 with no manifest or no haze
+## figures: such a place stands in clear air (story 036c).
+##
+## Example:
+## [codeblock]
+## var haze: float = CompressionSteps.haze_at_nearest(manifest, view_knobs.view_far)
+## [/codeblock]
+static func haze_at_nearest(manifest: PlaceManifest, knob_view_far: float) -> float:
+	if manifest == null or manifest.haze == null:
+		return 0.0
+	var end: float = HazeFormulas.haze_end(manifest.far_far, manifest.view_far, knob_view_far)
+	return HazeFormulas.haze_amount(FAR_MASS_NEAREST, manifest.haze.reach, manifest.haze.curve,
+			manifest.haze.most, end)
+
+
+## The named refusal of step 4 for place `place_id`, whose haze at 100 m is `haze_at_100`
+## (`haze_at_nearest`), or empty when step 4 stands. Story 036b lead ruling 5 (story 036c): DXT1 on a
+## plain far mass passed the mean judge only under at least `FAR_MASS_HAZE_LEAST` haze at 100 m (with
+## none its masked mean moved 2.48 in 255, over the 2.0 limit), so a place under it takes no step 4.
+## Exactly `FAR_MASS_HAZE_LEAST` takes it. The reason names the place and the figure, for the bake's
+## report line.
+##
+## Example:
+## [codeblock]
+## CompressionSteps.step_4_refusal(&"clear_overlook", 0.12)   # "step 4 (DXT1) is refused for place ..."
+## [/codeblock]
+static func step_4_refusal(place_id: StringName, haze_at_100: float) -> String:
+	if haze_at_100 >= FAR_MASS_HAZE_LEAST:
+		return ""
+	return ("step 4 (DXT1) is refused for place '%s': its haze at %d m is %.4f, under %.2f (story 036b lead"
+			+ " ruling 5); its far mass takes no DXT1 and the place goes back to fewer textures") % [
+			place_id, int(FAR_MASS_NEAREST), haze_at_100, FAR_MASS_HAZE_LEAST]
+
+
+## The steps refused for a whole place, for `plan`'s `refused`: step 4 when `step_4_refusal` names it
+## for `place_id` at `haze_at_100`, else none.
+##
+## Example:
+## [codeblock]
+## var refused: PackedInt32Array = CompressionSteps.place_refused_steps(place_id, haze)
+## var result: Dictionary = CompressionSteps.plan(rows, budget, refused)
+## [/codeblock]
+static func place_refused_steps(place_id: StringName, haze_at_100: float) -> PackedInt32Array:
+	if step_4_refusal(place_id, haze_at_100) != "":
+		return PackedInt32Array([STEPS])
+	return PackedInt32Array()
 
 
 ## The format the engine holds a texture in after `step`: `FORMAT_BPTC_RGBA` or `FORMAT_DXT1`.
