@@ -19,29 +19,25 @@ container, Linux, no graphics card (Mesa llvmpipe under `xvfb-run` for pictures)
 - **The figure route spike** (`prototypes/figure-route-spike/README.md`, third to fifth passes,
   pictures `shots/50` to `shots/54`): the source of the form, shadow, shadow-tone and foot-patch
   figures. It is read, not migrated.
-- **Probes of this record**, kept under `prototypes/adr-probes/adr-0014/` (scripts, the `jolt`
-  probe and the run log). They run on a copy of the spike's fifth pass, its shaders changed only
-  where marked `PROBE`:
-  - P1, the sun's `light_angular_distance` against the shadow's rim (rendered, Compatibility).
-  - P2, a soft skirt round the mover's sun shadow in the ground shader (rendered).
-  - P3, a mover that takes the sun's shadow while its own grown caster is on (rendered).
-  - P4, `AnimationPlayer` in manual mode: frozen, slowed, a long step, a loop, a method key jumped
-    over, 24 figures of 33 bones, `seek` against `advance`, the skeleton's manual modifier mode.
-  - P5, the ground's light through the ground ray's face under Jolt: whether `face_index` is
-    given and right, the cost of 24 rays and lookups, a walk across a sun edge. Headless.
-  - P6, an act's first frame: `play(act, 0.2)` then `seek` (the technical director's case,
-    re-run here) against `play(act, 0.0)` then `seek`; a blend out of an act into a loop driven
-    by `advance`; an act sought past its end; whether the imported model brings a player.
-- The 4.7.2 class reference printed by `godot --doctool` was searched for every engine name used
-  (it carries no descriptions; behaviour is from the probes): `AnimationMixer.callback_mode_process`
+- **Probes of this record**, kept under `prototypes/adr-probes/adr-0014/`, on a copy of the
+  spike's fifth pass (shader changes marked `PROBE`):
+  - P1, `light_angular_distance` against the shadow's rim; P2, a skirt round the sun shadow;
+    P3, a mover taking the sun's shadow with its own grown caster on (all rendered).
+  - P4, a manual `AnimationPlayer`: frozen, slowed, long step, loop, method key, 24 figures of 33
+    bones, `seek` against `advance`, the skeleton's manual modifier mode.
+  - P5 (headless), Jolt's `face_index`: given and right, the cost of 24 rays, a sun-edge walk.
+  - P6 (`prototypes/adr-probes/adr-0014/spike/probe_snap.gd`), an act's first frame:
+    `play(act, 0.2)` or `play(act, 0.0)`, then `seek`; a blend out of an act; a seek past the
+    end; whether the imported model brings a player.
+- Every engine name used was found in the 4.7.2 `godot --doctool` reference (behaviour from the
+  probes): `AnimationMixer.callback_mode_process`
   and `ANIMATION_CALLBACK_MODE_PROCESS_MANUAL` (2), `advance`, `Skeleton3D.modifier_callback_mode_process`
   and `MODIFIER_CALLBACK_MODE_PROCESS_MANUAL` (2), `set_instance_shader_parameter`,
   `SHADOW_CASTING_SETTING_SHADOWS_ONLY`, `intersect_ray`, and the project setting
   `physics/jolt_physics_3d/queries/enable_ray_cast_face_index` (default false).
 
 **Not measured**: anything on a real graphics card (skinning, the skirt's and patch's reads, the
-shadow copy, the look at 540 lines); GPU skinning under Compatibility (from memory, not verified:
-Compatibility skins on the GPU); that a second `MeshInstance3D` sharing the visible one's `skin`
+shadow copy, the look at 540 lines); that Compatibility skins on the GPU (from memory); that a second `MeshInstance3D` sharing the visible one's `skin`
 and `skeleton` is posed in step with it at no extra pose cost on the processor (the spike counted
 draws only), including under the skeleton's manual modifier mode; a 16 by 4 `Image.FORMAT_RGBAF`
 `mover_feet` (ADR-0002 measured 16 by 2 in that float format; RGBA8 cannot hold a world position);
@@ -53,7 +49,7 @@ baked place.
 The coordinating agent (technical director's seat) and this record's author (an architecture
 agent). The owner has delegated design and technical decisions to the agents and may overrule any
 of them. The coordinator's rulings taken here: moving figures are softly shaded at a mild strength
-held as data; the split of work between Figures and Combat presentation (Decision 2); acts snap.
+held as data; the split of work between Figures and Combat presentation (Decision 1); acts snap.
 
 ## Summary
 
@@ -149,22 +145,24 @@ event-driven pictures 31 owns. The split, decided by the coordinator:
 - **Figures** owns every figure's nodes, pose, shown light, shadow copy, foot patch and skirt. The
   pose is a pure function of game state read that frame (Decision 3), so nobody "chooses" a pose.
 - **Combat presentation (31)** owns the pictures of events: effects, cards, marks, flashes, the
-  dim of lights, the sounds. Where a GDD gives the figure itself a look for an event, 31 asks
-  Figures through the one port `FigureLooks`, which Figures owns and which applies in the call
-  (Key Interfaces). 31 reads a figure's shown light for its card through `FigureLightView`.
+  dim of lights, the sounds. It asks Figures for nothing; it only reads `FigureLightView` (a
+  figure's shown light for its card, and this frame's footfalls).
 - **The figure's own looks, found in the GDDs**: the flinch and the larger flinch on a solid or
-  telling blow (Combat presentation rule 23: "Flinches (12's pose)", held for "its moment", 120 or
-  200 ms) are event looks and come through `FigureLooks.flinch`. Everything else is state Figures
-  reads itself: tells, lock, release, open, reel, wary and hunting poses, giving up (Creature
+  telling blow (Combat presentation rule 23, "12's pose") are Creature behaviour's state:
+  `FigureState` carries `flinch: StringName` (`&""`, `&"solid"`, `&"telling"`) and
+  `flinch_elapsed: float`, and Figures shows it as an additive clip over the current act or loop.
+  It never replaces an act's clip, so a tell is never hidden. Figures holds no flinch timer. A
+  reading for the design documents: a solid blow that does not stagger (the creature is in a tell,
+  or `stagger_rest` holds) shows no flinch pose; it shows by Combat presentation's pieces, sound
+  and hold. Everything else is also state Figures reads: tells, lock, release, open, reel, wary and hunting poses, giving up (Creature
   behaviour; rule 39's "Visible equal" column); hurt and failing offsets and the death fall and
   lying pose (roster rule 6 and its Visual/Audio Requirements); the Hobbled limp offset (rule 42).
   The Poisoned drip is 31's pieces, not a figure look.
 
 **Step order in `f6_present`**: `Kit.present`, HUD, **Figures**, Combat presentation, Music,
-Sound, RenderBridge. So a card made by 31 reads this frame's shown light, and a flinch asked by 31
-in its step is applied in the call and shown in the frame of the announcement. An ask of ADR-0004
-(its Decision 2 table) and a note for architecture § 15 and the scene tree ("Figures: creature and
-townsfolk figures; Figures draws, 12 and 13 own the creature, 31 asks event looks").
+Sound, RenderBridge. So a card made by 31 reads this frame's shown light and footfalls. An ask of
+ADR-0004 (its Decision 2 table) and a note for architecture § 15 and the scene tree ("Figures:
+creature and townsfolk figures; Figures draws, 12 and 13 own the creature, 31 reads the light").
 
 **Life of a figure.**
 - **At a place load**, Figures gives a `LoadingTask` (`figures_task`, task id `&"figures"`) that
@@ -209,20 +207,21 @@ townsfolk figures; Figures draws, 12 and 13 own the creature, 31 asks event look
   2.6 MB with the cut's growth (guessed at 10 percent). If ADR-0001 declines the cut, the light
   still has no step: it blends across the whole coarse face, so near a sun edge a figure
   brightens or darkens up to half a face early or late; accepted as the fallback.
-- **The lookup.** Figures asks `GroundLightSource.light_under(position, out)` for a figure that
-  moved this frame (and at its build). The source, an App adapter over `WorldQuery.ground_at` and
-  World structure's loaded chunks, casts one down ray of `figure_light_reach` (8 m, knobs); if the
-  collider is a baked chunk body it takes that chunk's `face_light` at `face_index`, transforms the
-  hit point into the shape's local space (chunks are built in place, so local equals world today;
-  the source owns the transform either way) and interpolates the corners by barycentric weights.
-  P5: `face_index` was given and named the face holding the hit in 1,000 of 1,000 rays with the
-  setting on (-1 with it off); 24 rays cost 0.037 ms a frame and 24 rays with lookups 0.052 ms on
-  the container's processor. These are Figures' own rays in F6, about 24 more against the
-  architecture's 140-a-frame query row (an ask of ADR-0013).
-- **What the ray hits.** The first face hit is the ground: on a bridge, the bridge. A part (a
-  lift, a gate), another body, or a cell not loaded is not a chunk: the source answers "no light"
-  and the figure keeps its last light. A figure over nothing within 8 m (a flier, a long fall)
-  takes the place's `shade_light` (manifest) as its sample, reached by the ease.
+- **The lookup.** For a figure that moved this frame, `GroundLightSource.light_under` reads the
+  creature body's last ground hit, which ADR-0010 Decision 9 keeps (`body`, `kind`, `face_index`,
+  `height`, `by_gap`), with no ray of its own. When `kind == STATIC` and not `by_gap`, the point is
+  `(position.x, height, position.z)` and the light is that chunk's `face_light` at `face_index`,
+  the point taken into the shape's local space by the source (chunks are built in place, so local
+  equals world today) and the corners interpolated by barycentric weights. Otherwise the answer is
+  "no light". One down ray of `figure_light_reach` (8 m) is cast only for a figure built or jumped
+  with no hit kept, and for a card not on a figure. P5: `face_index` named the face holding the
+  hit in 1,000 of 1,000 rays with the setting on (-1 with it off; ADR-0010's P8 agrees); the lookup
+  over 24 figures cost about 0.015 ms a frame on the container's processor (0.052 ms for rays and
+  lookups against 0.037 ms for the rays).
+- **What the hit is.** The first face hit is the ground: on a bridge, the bridge. A part (a lift,
+  a gate), another body, a gap hit or a cell not loaded is not a chunk under the feet: "no light",
+  and the figure keeps its last light. A figure with nothing within 8 m keeps its last light; a
+  figure built with nothing below takes `shade_light`.
 - **Snap or ease.** `FigureLight` starts at the first sample and snaps (takes the sample whole) on
   a build, a load, and any move Creature behaviour marks as a jump (a teleport, a set-down).
   Continuous motion eases: `shown += (sample - shown) * (1 - exp(-world_step / figure_light_ease))`,
@@ -245,10 +244,9 @@ townsfolk figures; Figures draws, 12 and 13 own the creature, 31 asks event look
 - **One `AnimationPlayer` per figure**, `callback_mode_process` manual, made in `Figure.setup`
   before `add_child`; any `AnimationPlayer` or `AnimationTree` in the imported scene is removed
   there (P6: the Needlejaw's scene holds none; an importer may add one). The skeleton's
-  `modifier_callback_mode_process` is manual. Nothing advances a player but `Figures.present` and
-  `FigureLooks.flinch`.
+  `modifier_callback_mode_process` is manual. Nothing advances a player but `Figures.present`.
 - **Clocks**: a figure in the world takes `world_step()`, a staged performer `stage_step()`.
-- **An act** (wind-up, lock, release, open, reel, flinch, death and fall): its clip is started
+- **An act** (wind-up, lock, release, open, reel, death and fall): its clip is started
   with blend 0 (snap) and sought to the act's elapsed world time, `seek(elapsed, true)`, every
   frame. P6, the technical director's case re-run: after `play(act, 0.2)`, `seek(0.25, true)` left
   the old pose (x 0.300 where the act alone gives 10.250); after `play(act, 0.0)` it gave 10.250 at
@@ -261,8 +259,13 @@ townsfolk figures; Figures draws, 12 and 13 own the creature, 31 asks event look
   stride. Blending is allowed only between loops and walks, and out of an act into a loop or
   walk, with `play(clip, blend)` driven by `advance` (P6: 0.2 s out of an act reached the loop
   within 12 frames of 1/60 s; P4: a crossfade under manual advance works). Never into an act.
-- **Offsets**: hurt, failing and limp offsets are additive clips held at full weight, reached in
-  two frames (roster: "1 to 2 frames"), read from the roster's hurt state and Conditions' marks.
+- **Offsets and the flinch**: hurt, failing and limp offsets (held at full weight, reached in two
+  frames: roster "1 to 2 frames") and the flinch (its clip sampled at `flinch_elapsed`) are laid
+  over the act, loop or walk. The player has one clip, so Figures applies them after the player's
+  `seek` or `advance`, in the same step: each bone's pose rotation is multiplied by the offset
+  clip's rotation at that time (`Animation.rotation_track_interpolate`, then
+  `Skeleton3D.set_bone_pose_rotation`). Both names are in the 4.7.2 reference; the result is not
+  measured (Criterion 4).
 - **What P4 measured**: no movement over 30 engine frames without a call; `advance(0)` 30 times
   held the pose; quarter-speed steps reached 0.2500 s of clip; `advance(1.0)` moved 1.0 s and
   `advance(0.1)` (`max_world_step`) 0.1 s; a looped 1.0 s clip given 2.35 s stood at 0.35 s.
@@ -336,8 +339,7 @@ toward lighter). How is ADR-0001's. A worked check, not run: the sRGB-curve rati
 
 P3: a figure taking the sun's shadow, its grown caster on, fell from a mean of 50.0 to 32.4 in 255
 (5th percentile 31.6 to 22.3): the grown shell shadows the whole body. Taking only others' shadows
-is not possible: one sun map, and the shader cannot tell which caster darkened a pixel. The bake's
-shadow is already in `baked_light`. So `v_sun` stays 0. Accepted and to be looked at (Criterion
+is not possible (one sun map; no caster is known per pixel). The bake's shadow is in `baked_light`. So `v_sun` stays 0. Accepted and to be looked at (Criterion
 17): a small creature standing wholly inside a rank-5 creature's shadow stays sunlit; a figure is
 not darkened by its own foot patch, so under cover a body is brighter than the smudge it stands
 in. This answers the second half of ADR-0002's row 10.
@@ -350,27 +352,23 @@ shadow tone 0.12, grown 0.07 m, measured from above with the fifth pass's measur
 | Means | Darkest | Core | Rim (under 0.9, beyond the core) | Extent |
 |---|---|---|---|---|
 | Look C alone (pass 5) | 0.262 | 0.45 m2 | 0.20 m2 | 1.10 by 2.19 m |
-| P1, `light_angular_distance` 1, 2, 5 degrees | 0.262 | 0.45, 0.44, 0.43 | 0.20, 0.21, 0.24 | 1.09 to 1.10 by 2.18 to 2.19 |
+| P1, `light_angular_distance` 1, 2, 5 degrees | 0.262 | 0.43 to 0.45 | 0.20, 0.21, 0.24 | 1.10 by 2.19 |
 | **P2, skirt along 1.0, across 1.3, strength 0.5 (picked)** | **0.262** | **0.45** | **0.98** | **1.48 by 2.19** |
 | P2, skirt 1.15, 1.6, 0.5 | 0.262 | 0.45 | 1.59 | 1.83 by 2.22 |
 | P2, skirt 1.15, 1.6, 0.7 | 0.262 | 0.45 | 2.01 | 1.98 by 2.30 |
-| Look D (pass 5) | 0.262 | 0.42 | 0.26 | not measured |
 
-- The angular distance barely widens the rim under Compatibility (0.20 to 0.24 m2 at 5 degrees),
-  against ADR-0002 Decision 11's sentence (an ask). Looks D and E widen only by coarsening the map.
+- The angular distance barely widens the rim, against ADR-0002 Decision 11's sentence (an ask).
 - **The skirt**: in the ground's sun call, `cut = max(v_sun * (1 - ATTENUATION), v_sun * v_skirt)`,
   where `v_skirt` is the strongest over the listed figures of a soft ellipse on the ground,
   centred where the shadow copy's box projects along the sun onto the ground at the feet, laid
   along the projection's longer axis, half sizes the projection's times `skirt_along` and
   `skirt_across`, full inside 0.3 and gone at 1 (`1 - smoothstep(0.3, 1.0, r)`), faded by height
   like the patch, times `skirt_strength`. Only where the bake found sun, and at most
-  `skirt_strength` of the full shadow, so the engine's true-shaped shadow stays the core and the
-  darkest point is unchanged.
+  `skirt_strength` of the full shadow: the engine's shadow stays the core, the darkest unchanged.
 - Picked: 1.0, 1.3, 0.5 (rim 0.98 m2, five times the spike's), per kind in data; strength 0 turns
-  a kind off, and the render knob `shadow_skirt` all. From above the widening is gentle; from the
-  party's eye at 3.4 m it is not plainly seen (P2's picture). Pushed further it becomes the round
-  patch the owner ruled out: strength above 0.5 or across above 1.6 is not shipped without the art
-  director's look (Criterion 17).
+  a kind off, and the render knob `shadow_skirt` all. From the party's eye at 3.4 m it is not
+  plainly seen (P2). Pushed further it becomes the round patch the owner ruled out: strength above
+  0.5 or across above 1.6 needs the art director's look (Criterion 17).
 - Data: `mover_feet` grows from 16 by 2 to 16 by 4 texels of `FORMAT_RGBAF` (row 2: skirt centre
   x, y, z, strength; row 3: axis x, z, half along, half across). Cost: two more texel reads per
   listed figure per grounded pixel, read only where `v_sun` is above 0; not measured on a card.
@@ -382,11 +380,10 @@ shadow tone 0.12, grown 0.07 m, measured from above with the fifth pass's measur
   `patch_foot_at` (0.45) of the ellipse, at least `patch_min_along` by `patch_min_across` (0.3 by
   0.22 m). Fight pose: 0.63 by 0.56 m, darkest 0.327 (spike pass 5). Never in sun: times `(1 - s)`.
 - **What it multiplies**: the baked share and every moving light's share alike,
-  `* mix(1, shadow_keep, v_patch)` on both terms (the spike's `PATCH_DYN`). Without it, under cover
-  with only the party's light the patch darkens almost nothing. A body keeps the floor under it
-  from the torch and the bounce alike. An ask of ADR-0002.
-- **How dark**: `patch_strength` per kind, 0.85; faint by eye under a bright torch (accepted); at
-  most 1.0, which reaches the shadow tone and never passes it.
+  `* mix(1, shadow_keep, v_patch)` (the spike's `PATCH_DYN`); otherwise, under cover with only the
+  party's light, the patch darkens almost nothing. An ask of ADR-0002.
+- **How dark**: `patch_strength` per kind, 0.85 (faint under a bright torch, accepted); at most
+  1.0, which reaches the shadow tone and never passes it.
 - **Which 16** (the patch and skirt; the engine's core shadow is drawn for every casting figure):
   the casting figures nearest the eye. A listed figure leaves the list only when it is farther than
   the nearest unlisted one by `feet_hysteresis` (2 m, knobs). A figure entering the list has its
@@ -403,9 +400,8 @@ the shadow growth read them); the kind's foot bones and clips exist; clips hold 
 blend-shape tracks only; no shadow mesh, second skin or lower-detail mesh is authored. The texture
 keeps the art bible's surface rules (one ramp family per skin, at most 16 tones, no painted light)
 and, for requirement 3, **no neutral pale field**: a tone above 0.55 in value carries the skin's
-ramp hue at a chroma of at least `ramp_pale_chroma_min` (0.06, a starting figure, not measured),
-except the accent tones the kind's row names. The rules belong to the asset pipeline and the art
-bible's Section 8 (an ask), which records them; this record needs only that they are checked.
+ramp hue at chroma at least `ramp_pale_chroma_min` (0.06, a starting figure), except the kind's
+`accent_tones`. The art bible's Section 8 records the rules (an ask); this record checks them.
 
 **Data** (ADR-0007's forms, the Figures module's `Schema`). `assets/data/figures/figures_kinds.json`,
 one row a figure kind (a roster kind names its figure kind; townsfolk likewise): `id` (the model's
@@ -431,18 +427,18 @@ figure, and are darkened by the patch).
 | ADR-0001 | (a) Write `face_light` on every `CellChunk` from the vertex values at the collision corners | The grid fallback (Alternative 1), written beside the chunk |
 | ADR-0001 | (b) Split walkable ground builder triangles by `sun_share_edge` before collision and navigation | The light blends across coarse faces, up to half a face early or late (Decision 2) |
 | ADR-0001 | (c) Derive `shadow_keep` from the bake, never darker than the baked shadow (Decision 6) | Each place's `shadow_keep` set by hand against a measured broad caster (Criterion 16) |
-| ADR-0001 | (d) Write `shade_light` (median baked light of open ground in full shade) in the manifest | Fliers and empty rays keep their last light |
+| ADR-0001 | (d) Write `shade_light` (median baked light of open ground in full shade) in the manifest | A figure built with nothing below takes the light under the party (one lookup); a figure with nothing within 8 m keeps its last light, as before |
 | ADR-0002 | (a) Row 10 of its asks answered here (Decisions 2, 7) | None needed |
 | ADR-0002 | (b) Decision 5: `spatial_char_mover` gains the form term and instance uniforms `baked_light`, `sun_share`; a `spatial_char_shadow` row | Figures drawn flat and casting from the visible mesh (the thin core returns) |
 | ADR-0002 | (c) Decision 7: the patch darkens moving lights too; the skirt term; `mover_feet` 16 by 4 RGBAF; patch figures per kind from this record's table; `shadow_keep`'s example replaced | Without the patch change, the patch is invisible under the torch; without the skirt, the rim stays 0.20 m2 |
 | ADR-0002 | (d) Decision 11: under Compatibility `light_angular_distance` widened the rim only 0.20 to 0.24 m2 at 5 degrees (P1) | The sentence stays wrong; no effect on this record |
 | ADR-0002 | (e) Render data `shadow_skirt` (true); (f) the warm-up compiles each kind's two materials | The skirt has no global switch; first draws may stutter |
-| ADR-0004 | Decision 2's F6 row: `Kit.present`, HUD, Figures, Combat presentation, Music, Sound, RenderBridge | Figures after Combat presentation: cards take last frame's light and a flinch shows a frame late |
+| ADR-0004 | Decision 2's F6 row: `Kit.present`, HUD, Figures, Combat presentation, Music, Sound, RenderBridge | Figures after Combat presentation: cards take last frame's light and footfalls are a frame late |
 | ADR-0006 | Catalogue rows: `RosterView.creature_made(creature: BearerId, kind_id: StringName)` and `creature_removed(creature: BearerId)`, emitted where the roster makes or removes a creature, Figures R; `area_left` with Figures R (already in ADR-0008) | Figures compares its figures with `RosterView`'s creature list each step and builds or frees the difference |
 | ADR-0008 | `figures_task` in every list after the creatures and before the warm-up; Figures R on `area_left` (already there) | Figures built in its first F6 steps after the load, unwarmed |
-| ADR-0010 | `GroundHit` (or a sibling query) gives `face_index`, the point, and whether the body is a baked chunk and which; `enable_ray_cast_face_index` true; Jolt's memory for it measured | The grid fallback, looked up by position without the ray's face |
-| ADR-0013 | Hard rows: figure animation (0.25 ms for 24 figures of 33 bones), Figures' up to 24 rays a frame in the query row, the skirt's and patch's texel reads, the shadow copy's skinning, `figure_bones_max` | The figures' first values stand unbudgeted; Criteria 18 and 19 set them |
-| Roster's record, ADR-0006 | Creature behaviour's state view gives, per creature: act clip family, act elapsed world time, loop or walk, distance walked this frame, position, facing, and a jump flag; the roster's view gives kind, hurt state, death and its elapsed time | Figures cannot be written |
+| ADR-0010 | Met by its Decision 9 (`GroundHit.body`, `kind`, `face_index`, `by_gap`); no point is needed. The one remaining ask: a read view of each creature body's last ground hit, keyed by `BearerId`, that presentation may read in F6 (its Key Interfaces keep the hit in the walker's state but give no such view) | Figures casts its own `ground_at` for each figure that moved (up to 24 a frame, P5: 0.037 ms), and ADR-0013 budgets them in the query row |
+| ADR-0013 | Hard rows: figure animation (0.25 ms for 24 figures of 33 bones), the skirt's and patch's texel reads, the shadow copy's skinning, `figure_bones_max` | The figures' first values stand unbudgeted; Criteria 18 and 19 set them |
+| Roster's record, Creature behaviour's views, ADR-0006 | Creature behaviour's state view gives, per creature: act clip family, act elapsed world time, loop or walk, distance walked this frame, position, facing, a jump flag, whether it is staged, and `flinch` (`&""`, `&"solid"`, `&"telling"`: the quality of the blow that staggered it) with `flinch_elapsed`; the roster's view gives kind, hurt state, death and its elapsed time | Without the state, Figures cannot be written; without the flinch size, one flinch clip for both sizes, and the larger flinch is then Combat presentation's pieces and sound only |
 | Combat presentation GDD, Sound GDD | A creature's footsteps are asked by Combat presentation from Figures' footfalls (a reading) | Creatures walk silently |
 | Art bible Section 8, asset pipeline | Record Decision 10's skinning and texture checks | The importer checks them unrecorded |
 | Architecture § 15 and scene tree | The Figures module and its step (Decision 1) | The document and the record disagree |
@@ -453,15 +449,15 @@ figure, and are darkened by the patch).
 bake (ADR-0001): vertex light, s; CellChunk.face_light; manifest shadow_keep, shade_light
 load (ADR-0008): ... creatures -> figures_task (slices of 4) -> warm-up
 play:
-  W2/W4  Creature behaviour: act, elapsed, position, distance, jump   (12 owns)
+  W2/W4  Creature behaviour: act, elapsed, flinch, position, distance, jump, last ground hit
   roster: creature_made / creature_removed, hurt, death               (13 owns)
   F0 LeavePlaceTask s2: area_left -> chunks freed (same call)
   F6  Kit, HUD,
       Figures.present: build/free recorded; per figure: pose (act snap+seek | loop/walk advance)
                        light (light_under -> snap or ease) -> instance uniforms
-                       footfalls; 16 listed (hysteresis, fades) -> patch, skirt -> MoverFeet
-      Combat presentation: FigureLooks.flinch (applies in the call); cards read FigureLightView;
-                       footsteps from Figures.footfalls -> SoundRequests
+                       offsets and flinch laid over; footfalls; 16 listed (hysteresis, fades) -> patch, skirt -> MoverFeet
+      Combat presentation: cards read FigureLightView; footsteps from its footfalls
+                       -> SoundRequests
       Music, Sound, RenderBridge
 draw: spatial_char_mover (form, takes no shadow) | spatial_char_shadow (grown, SHADOWS_ONLY)
       ground light function: engine cut, skirt (s > 0), patch (1 - s) on bake and moving lights
@@ -491,20 +487,27 @@ var distance: float              ## Metres walked this frame (WALK only).
 var position: Vector3            ## Feet, world space.
 var facing: Vector3              ## Unit, on the ground plane.
 var jumped: bool                 ## Moved without walking this frame: the light snaps.
+var staged: bool                 ## Takes the stage clock (f4_stage's performers).
+var flinch: StringName           ## &"", &"solid" or &"telling": Creature behaviour's stagger.
+var flinch_elapsed: float        ## World seconds since the flinch began.
 var hurt: int                    ## The roster's hurt state (offset).
 var hobbled: bool                ## Conditions' mark (limp offset).
 var dead: bool
 var dead_elapsed: float          ## World seconds since death: the fall, then the lying pose.
 
 # src/presentation/figures/ground_light_source.gd
-## The baked light of the ground under a point (Decision 2). App adapter over WorldQuery.ground_at
-## and World structure's loaded chunks; tests fake it.
+## The baked light of the ground under a creature (Decision 2). App adapter over ADR-0010's last
+## ground hit of the creature's body (Decision 9: body, kind, face_index, height, by_gap), World
+## structure's loaded chunks, and WorldQuery.ground_at for the rare ray; tests fake it.
 @abstract class_name GroundLightSource
 extends RefCounted
-## One down ray from `point` of `reach`. True and `out` = rgb baked light, a sun share when the
-## first hit is a baked chunk face; false ("no light": keep the last) for a part, a body, a cell
-## not loaded or a gone place. The source transforms the hit into the shape's local space.
-@abstract func light_under(point: Vector3, reach: float, out: GroundLightHit) -> bool
+## From the body's last ground hit, no ray: true and `out` = rgb baked light, a sun share when
+## kind == STATIC and not by_gap, at (position.x, height, position.z); false ("no light": keep the
+## last) otherwise. The source takes the point into the shape's local space.
+@abstract func light_under(creature: BearerId, position: Vector3, out: GroundLightHit) -> bool
+## One down ray of `reach` from `point`: only for a figure built or jumped with no hit kept, and a
+## card not on a figure. Same answer rules.
+@abstract func light_by_ray(point: Vector3, reach: float, out: GroundLightHit) -> bool
 
 # src/presentation/figures/ground_light_hit.gd
 class_name GroundLightHit
@@ -545,8 +548,9 @@ func show_act(clip: StringName, elapsed: float) -> void
 func show_loop(clip: StringName, step: float, rate: float, blend: float) -> void
 ## A walk: advance by distance / stride * length. Returns the foot indices that came down.
 func show_walk(clip: StringName, distance: float, blend: float) -> PackedInt32Array
-## Hurt, failing and limp offsets at full weight, reached over two calls.
-func show_offsets(hurt: int, hobbled: bool) -> void
+## After the act, loop or walk: hurt, failing and limp offsets (full weight, reached over two
+## calls) and the flinch clip at `flinch_elapsed`, multiplied onto the bone poses.
+func show_offsets(hurt: int, hobbled: bool, flinch: StringName, flinch_elapsed: float) -> void
 
 # src/presentation/figures/figure_kind.gd
 ## One row of figures_kinds.json, sealed after Boot (ADR-0007). Fields as Decision 10 lists.
@@ -586,14 +590,6 @@ var half_along: float
 var half_across: float
 var strength: float
 
-# src/presentation/figures/figure_looks.gd
-## The port Combat presentation uses for a figure's own event looks (Decision 1). Applies in the
-## call: the pose is set before it returns, so it shows in this frame.
-class_name FigureLooks
-extends RefCounted
-## Combat presentation rule 23: size &"solid" or &"telling"; held for `hold` world seconds.
-func flinch(creature: BearerId, size: StringName, hold: float) -> void
-
 # src/presentation/figures/figure_light_view.gd
 ## Read view for cards and footsteps.
 class_name FigureLightView
@@ -602,14 +598,21 @@ extends RefCounted
 func light_of(creature: BearerId, out: GroundLightHit) -> bool
 ## The figure's haze colour as last written.
 func haze_of(creature: BearerId) -> Color
-## This frame's footfalls: positions and ground points, filled in Figures' step.
-func footfalls() -> Array[Vector3]
+## This frame's footfalls, filled in Figures' step; `out` is cleared first.
+func footfalls(out: Array[Footfall]) -> void
+
+# src/presentation/figures/footfall.gd
+class_name Footfall
+extends RefCounted
+var creature: BearerId
+var point: Vector3               ## The foot's ground point, world space.
+var ground_kind: StringName      ## From the body's last ground hit (ADR-0010).
 
 # src/presentation/figures/figures.gd
 ## The Figures module (Decision 1).
 class_name Figures
 extends Node3D
-func setup(kinds: Dictionary, knobs: FiguresKnobs, state: FigureStateSource,
+func setup(kinds: Dictionary[StringName, FigureKind], knobs: FiguresKnobs, state: FigureStateSource,
 		ground: GroundLightSource, mover_feet: MoverFeet, models: FigureModels, logger: Log) -> void
 ## Wires R listeners: roster creature_made, creature_removed; World structure area_left.
 func connect_listeners(roster: RosterView, world: WorldStructure) -> void
@@ -617,7 +620,6 @@ func connect_listeners(roster: RosterView, world: WorldStructure) -> void
 func figures_task(roster: RosterView) -> LoadingTask
 ## The f6_present step: recorded builds and frees, then poses, light, footfalls, patches, skirts.
 func present(clocks: ClockView) -> void
-func looks() -> FigureLooks
 func light_view() -> FigureLightView
 func teardown() -> void
 ```
@@ -661,28 +663,25 @@ void fragment() { ALBEDO = vec3(0.0); }
 
 ### Alternative 1: a grid of light samples per cell
 
-A 2D grid at 0.5 m per floor level, sampled by position. 64 KiB per level of a 64 m cell, a height
-test under bridges, values that are not the floor's own. Rejected as the default; kept as the
-fallback for ADR-0001's ask (a) or ADR-0010's.
+A 0.5 m grid per floor level: 64 KiB a level of a cell, a height test under bridges, not the
+floor's own values. Kept only as the fallback for ADR-0001's ask (a).
 
 ### Alternative 2: the nearest vertex, or one light a cell or room
 
-Nearest vertex pops by the full sun step in one frame; one value a cell is wrong beside every wall.
-Rejected.
+Nearest vertex pops by the full sun step; one value a cell is wrong beside every wall.
 
 ### Alternative 3: `light_angular_distance`, or looks D and E, for the rim
 
-P1: 0.20 to 0.24 m2 at 5 degrees. D and E coarsen the whole map and cost shape and crawl. Rejected
-as the means; D and E stay ADR-0002's looks.
+P1: 0.20 to 0.24 m2 at 5 degrees. D and E coarsen the whole map. Rejected as the means.
 
 ### Alternative 4: figures that take shadows
 
-P3: the grown caster shadows the whole body; others' shadows alone are not possible. Rejected.
+P3: the grown caster shadows the whole body; others' shadows alone are not possible.
 
 ### Alternative 5: figures drawn by Combat presentation (the architecture's line)
 
-31 would own a state-driven per-frame driver beside its event pictures, and the card's light and a
-flinch would depend on its internal order. Rejected for the Figures module with a port (Decision 1).
+31 would own a state-driven driver beside its event pictures, and the card's light and footfalls
+would hang on its internal order. Rejected (Decision 1).
 
 ### Alternative 6: engine time, an `AnimationTree`, or crossfades into acts
 
@@ -691,29 +690,29 @@ rule 3 and under `seek` never shows the act (P6). Rejected.
 
 ### Alternative 7: form by a ramp texture or two tones
 
-A band reads as the comic look the owner disliked. Rejected.
+A band reads as the comic look the owner disliked.
 
 ## Consequences
 
 ### Positive
 
 - The figure's light is the floor's own, continuous across sun edges, snapping where a jump is.
-- One code path from flat to softly shaded; the art director's 0.60 is one number.
+- One code path from flat to soft; the art director's 0.60 is one number.
 - The shadow seats the figure at the place's tone, soft and wide at its rim, true in its core.
-- An act shows whole in its first frame; animation can never time the game.
-- The artist authors one mesh, one skin, one sheet.
+- An act shows whole in its first frame; animation never times the game; one mesh, skin, sheet.
 
 ### Negative
 
-- A new module and step, against the architecture's line; a port for 31; two new roster signals.
+- A new module and step, against the architecture's line; two new roster signals; more state asked
+  of Creature behaviour's view (flinch, jump, staged).
 - ADR-0001 writes a corner table and cuts ground collision finer; ADR-0002 changes its light
   function and `mover_feet`; Jolt's face index must be on.
 - A large figure is lit as one; a small creature in a big one's shadow stays sunlit.
-- The skirt costs reads in sun and is quiet by eye; the patch stays faint under a bright torch.
+- The skirt costs reads in sun; the patch stays faint under a bright torch.
 
 ### Neutral
 
-- Figures take no shadow, as ADR-0002 drew them. Heroes have no body in the picture.
+- Figures take no shadow, as ADR-0002 drew them. Heroes have no body shown.
 
 ## Risks
 
@@ -733,13 +732,13 @@ A band reads as the comic look the owner disliked. Rejected.
 | Requirement | GDD rule | How this record satisfies it |
 |---|---|---|
 | TR-roster-012 | `creature-roster-and-threat-reading.md` rules 20, 21 (and rule 6's hurt states, which rule 20 binds) | Decision 3 shows every pose, hurt and failing offset and the death fall from state, an act whole in its first frame; Decision 4 lights the body as one soft shape and Decision 2 as its ground, never a dark cut-out; Decisions 5 and 8 give the shadow, whose outline follows the body's wind-up because the copy is skinned with it. Reading at `read_range` (rule 21) rests on ADR-0002's haze and the art; not measured here |
-| TR-feedback-005 | `combat-presentation-and-feedback.md` rules 8 to 10 (with rule 3) | Decision 3: a pose is never dropped, an act snaps and is sought to its game time (rule 3), clips are named by look family (rule 10); Decision 1: the flinch (rule 23) through `FigureLooks`, shown in its frame; rule 10a's lights light the figure and floor, cast no shadow, and are darkened by the patch (Decision 9) |
+| TR-feedback-005 | `combat-presentation-and-feedback.md` rules 8 to 10 (with rule 3) | Decision 3: a pose is never dropped, an act snaps and is sought to its game time (rule 3), clips are named by look family (rule 10); Decisions 1 and 3: the flinch (rule 23, "12's pose") read from Creature behaviour's state and laid over the act, never hiding a tell (rule 8), shown in its frame; rule 10a's lights light the figure and floor, cast no shadow, and are darkened by the patch (Decision 9) |
 
 ## Performance Implications
 
 | What | Figure | Measured or guessed |
 |---|---|---|
-| Ground light, 24 figures | 0.052 ms a frame for 24 rays and lookups (0.037 for the rays) | Measured, P5, container CPU |
+| Ground light, 24 figures | About 0.015 ms a frame for the lookups; no ray of Figures' own (ADR-0010 Decision 9 keeps each body's hit) | Measured, P5, container CPU |
 | Corner table | 12 bytes a face; 2.4 MB for 200,000 faces, about 2.6 MB with the cut | Counted; growth guessed |
 | Jolt face index memory | Not known | Not measured |
 | Animation, 24 figures, 33 bones | 0.25 ms advanced (worst 0.37 ms); 0.078 ms sought | Measured, P4, no skinning |
@@ -767,7 +766,8 @@ Unit tests (the project's runner):
    `elapsed`.
 4. `FigureAnimator`: `show_loop` with step 0 holds the pose; quarter-speed steps reach a quarter;
    `show_walk` with distance 0 holds; a walk crossing a `foot_downs` mark returns that foot once;
-   an act sought past its end holds its last pose.
+   an act sought past its end holds its last pose; `show_offsets` after a seek changes the bone
+   poses by the offset clip's rotation and leaves the player's clip and position unchanged.
 5. A manual player does not move over 30 engine frames (`await frames(30)`).
 6. The figures schema refuses `form_depth` 1.2, `skirt_strength` 0.8, three feet; clamps
    `form_floor_cover` to `shadow_keep`.
@@ -787,10 +787,12 @@ Integration tests (headless, the runner):
     by more than one `feet_fade` step a frame.
 12. `area_left` in F0: figures freed in that frame's F6, no `GroundLightSource` call reaches a
     freed chunk; `teardown` leaves no orphan nodes (ADR-0005's count).
-13. `FigureLooks.flinch` called from a fake Combat presentation step after Figures' step: the
-    flinch pose is set before the call returns.
-14. With Jolt and the setting on, over a baked test cell, `light_under` gives the floor's vertex
-    colour at that point within 1/255; over a part it returns false. Grep: no
+13. A fake state with `flinch` &"solid" during a wind-up: the wind-up clip stays the player's
+    clip at its elapsed time, and the flinch offset shows in that frame's bone poses; Figures
+    keeps no flinch time of its own.
+14. With Jolt and the setting on, over a baked test cell, `light_under` from a body's last ground
+    hit gives the floor's vertex colour at that point within 1/255; for a part, a gap hit or
+    `NOT_LOADED` it returns false; no ray is cast for a figure with a hit kept. Grep: no
     `animation_finished`, `animation_started`, `TYPE_METHOD` or `AnimationTree` in
     `src/presentation/figures/`.
 
@@ -822,11 +824,11 @@ On a real machine, or by the art director's eye:
 
 Written 2026-12-12; not yet reviewed.
 
-- 2026-12-13, `technical-director`: CONCERNS, 3 blocking, 11 advisory; the core decisions stand.
-  Revised the same day: acts snap and are sought (P6 re-runs the director's probe); the Figures
-  module, its step and its split with Combat presentation stated as a departure; the interfaces
-  written out (state source, light source, port, loading task, listeners, teardown); footfalls;
-  snap on spawn, load and jump; non-chunk grounds and fliers; one corner-light rule with the cut's
-  cost; the 16 listed with hysteresis and fades; accepted looks under shadows; the "not measured"
-  list completed; Depends On widened; a fallback for each ask; Decisions 6, 10 and the
-  requirements map shortened to references.
+- 2026-12-13, `technical-director`: CONCERNS, 3 blocking, 11 advisory; core decisions stand.
+  Revised: acts snap and are sought (P6); the Figures module stated as a departure; interfaces,
+  footfalls, snaps, fliers, the corner rule, the 16 with hysteresis, a fallback for each ask.
+- 2026-12-13, `technical-director`, confirming look: blocking findings closed; six points folded
+  in: the flinch is Creature behaviour's state, laid over the act, and the `FigureLooks` port is
+  gone; the light comes from the last ground hit ADR-0010 Decision 9 keeps, no ray of Figures' own
+  but at a build or jump with no hit; `Footfall`; `staged`; the flier rule and ADR-0001 (d) agree;
+  `kinds` typed.
