@@ -152,7 +152,7 @@ to look the same.
 | **Knowledge Risk** | HIGH (4.7 is past the model's knowledge; see `VERSION.md`) |
 | **References Consulted** | `docs/engine-reference/godot/VERSION.md`, `modules/rendering.md`, `breaking-changes.md`, `current-best-practices.md` |
 | **Post-Cutoff APIs Used** | The shader language's `CURRENT_RENDERER`, `RENDERER_COMPATIBILITY`, `RENDERER_MOBILE` and `RENDERER_FORWARD_PLUS`, as tests for the shader preprocessor (`#if`). The pinned reference does not cover them: NOT SOURCEABLE from `docs/engine-reference/**`. They were measured in 4.7.2 (shadow spike, finding 4). Also measured and not in the reference: `ATTENUATION` in a spatial shader's `light()` function carrying a directional light's shadow under all three renderers, and an omni light's fall-off (light spike, `probe`); `LIGHT_IS_DIRECTIONAL` under all three; `LIGHT_COLOR` as the light's colour through the sRGB curve times energy times PI; how each renderer takes a shader's colour, and Compatibility's own conversion of `ALBEDO` into light (a cubic, light spike, L1); `CUSTOM0` through a varying; `global uniform` with `RenderingServer.global_shader_parameter_add` and `global_shader_parameter_set`, a global `sampler2D` added that way, and that a global uniform array does not compile (shadow spike, `arrays`); `light_cull_mask` against a mesh's layers; `rendering/limits/opengl/max_lights_per_object`; `RenderingServer.directional_shadow_atlas_set_size` and `directional_soft_shadow_filter_set_quality` at run time; `render_mode vertex_lighting` skipping `light()`; `max_lights_per_object` 9 through `override.cfg`, which draws nine lights a mesh (joined spike, M2); `instance uniform` in a spatial shader under Compatibility, at most 16 a shader and 255 instances a scene on llvmpipe (joined spike, M5), and that the engine sorts blended surfaces by the distance from the eye's position to each one's centre (joined spike, M3) |
-| **Verification Required** | (1) frame time of the gorge, and later of a loaded region, on a real graphics card under Compatibility, with grounded surfaces shaded and `fx_lights_max` + 1 lights on (seven at the starting figures, eight at most); (2) the same on the owner's machine with the graphics driver Godot picks there, which on Windows may be the maker's own OpenGL driver or a translation layer over Direct3D 11 (from memory of earlier 4.x versions, not from the pinned reference); (3) Decision 7 in a real place with a floor above a floor: the width of the band that leaks at a roof's edge against `sun_share_edge`; (4) the mover shadow's edge and its crawl on a real graphics card (measured on llvmpipe only, shadow spike `s1` and `s2`); (5) the shade patch's cost on a real graphics card; (6) smooth haze over a wide sky shows no steps in an 8-bit picture on a real screen; (7) no hitch the first time each material is drawn, after the warm-up, with 0 to 8 lights; (8) the small picture's height when the window is not 16 by 9 or not a multiple of 540 lines; (9) Compatibility's colour cubic, its dark end and its adding of a shadowed light's pass as display values, on a real card's driver; (10) the texture import settings named under Implementation Guidelines, on the first imported texture, and what `rendering/textures/default_filters/use_nearest_mipmap_filter` (default false) does, unverified; (13) a foliage cut-out's outline on smaller mip levels; (11) that 20 light layers, less those held back (Decision 12), are enough for the largest place; (12) the cost of the sun's shadow pass indoors, on a real card, before Milestone 3 tunes any light (Decision 4) |
+| **Verification Required** | (1) frame time of the gorge, and later of a loaded region, on a real graphics card under Compatibility, with grounded surfaces shaded and `fx_lights_max` + 1 lights on (seven at the starting figures, eight at most); (2) the same on the owner's machine with the graphics driver Godot picks there, which on Windows may be the maker's own OpenGL driver or a translation layer over Direct3D 11 (from memory of earlier 4.x versions, not from the pinned reference); (3) Decision 7 in a real place with a floor above a floor: the width of the band that leaks at a roof's edge against `sun_share_edge`; (4) the mover shadow's edge and its crawl on a real graphics card (measured on llvmpipe only, shadow spike `s1` and `s2`); (5) the shade patch's cost on a real graphics card; (6) smooth haze over a wide sky shows no steps in an 8-bit picture on a real screen; (7) no hitch the first time each material is drawn, after the warm-up, with 0 to 8 lights; (8) the small picture's height when the window is not 16 by 9 or not a multiple of 540 lines, and the pillarbox past `view_aspect_max` (Decision 8); `view_far` against the largest baked place's haze (Decision 9); (9) Compatibility's colour cubic, its dark end and its adding of a shadowed light's pass as display values, on a real card's driver; (10) the texture import settings named under Implementation Guidelines, on the first imported texture, and what `rendering/textures/default_filters/use_nearest_mipmap_filter` (default false) does, unverified; (13) a foliage cut-out's outline on smaller mip levels; (11) that 20 light layers, less those held back (Decision 12), are enough for the largest place; (12) the cost of the sun's shadow pass indoors, on a real card, before Milestone 3 tunes any light (Decision 4) |
 
 > **Note**: Knowledge Risk is HIGH. This record must be validated again if the project moves to
 > another engine version.
@@ -162,9 +162,9 @@ to look the same.
 | Field | Value |
 |-------|-------|
 | **Depends On** | None |
-| **Enables** | ADR-0001 (how places are made), which bakes light for the picture this record fixes; ADR-0008 (the warm-up as a loading task); ADR-0011 (the world layer under the interface); ADR-0013 (budgets, the reference class, the shares of `instance_uniform_max`); ADR-0014 (how a figure takes a place's light and casts); the code that draws the lights of `design/gdd/combat-presentation-and-feedback.md` rule 10a and of 11 Spells and schools |
+| **Enables** | ADR-0001 (how places are made), which bakes light for the picture this record fixes; ADR-0008 (the warm-up as a loading task); ADR-0011 (the world layer under the interface); ADR-0013 (budgets, the reference class, the shares of `instance_uniform_max`); ADR-0014 (how a figure takes a place's light and casts); ADR-0017 (the render bridge, its F6 step, the perspective camera and its cull mask); the code that draws the lights of `design/gdd/combat-presentation-and-feedback.md` rule 10a and of 11 Spells and schools |
 | **Blocks** | Milestone 2 (the walk): every epic that draws the world. Milestone 3 (the fight): the first creature, its shadow and the first light a burst carries |
-| **Ordering Note** | This record states what the picture needs from a baked place; the record on how places are made depends on this record and carries those needs ("What this record asks of ADR-0001", below), never the other way. Asked by the architecture document, § 14.1, and taken in: the render data as JSON at `assets/data/render/render_knobs.json` (Key Interfaces, Data), and no shader reading `TIME` (Key Interfaces, Time in shaders). ADR-0001 is revised to carry this record's needs before either is accepted, and loses "the ADR on the rendering path" from its own "Enables", so that the two no longer point at each other. The second and third forms ask more of ADR-0001 (the table below). Records written later (ADR-0008, 0011, 0013, 0014) depend on this one, and they and ADR-0007 asked it for changes, taken in on 2026-12-13 ("Review record"); none is depended on. The decision depends on no record; the render-data story uses ADR-0007's table forms, an edge from that story to ADR-0007, not from this record. 4 Period rendering has no design document yet: this record fixes the machinery its document will tune, and the look itself stays the art bible's and the owner's |
+| **Ordering Note** | This record states what the picture needs from a baked place; the record on how places are made depends on this record and carries those needs ("What this record asks of ADR-0001", below), never the other way. Asked by the architecture document, § 14.1, and taken in: the render data as JSON at `assets/data/render/render_knobs.json` (Key Interfaces, Data), and no shader reading `TIME` (Key Interfaces, Time in shaders). ADR-0001 is revised to carry this record's needs before either is accepted, and loses "the ADR on the rendering path" from its own "Enables", so that the two no longer point at each other. The second and third forms ask more of ADR-0001 (the table below). Records written later (ADR-0008, 0011, 0013, 0014) depend on this one, and they and ADR-0007 asked it for changes, taken in on 2026-12-13 ("Review record"); none is depended on. ADR-0017 defines what the camera is set from (the shown pose, the kick, `fov`, near and far) and leans on this record's bridge; it is cited, not depended on, which would close a loop. The decision depends on no record; the render-data story uses ADR-0007's table forms, an edge from that story to ADR-0007, not from this record. 4 Period rendering has no design document yet: this record fixes the machinery its document will tune, and the look itself stays the art bible's and the owner's |
 
 ## Context
 
@@ -672,10 +672,14 @@ What was not known until measured on 2026-12-12:
 8. **The world picture is small and smoothed up.** The world is drawn into its own viewport,
    `WorldViewport` (a `SubViewport`) under `WorldDisplay` (`CanvasLayer` 0), `world_lines` (540)
    lines high and as wide as the window's shape asks (the window's width x 540 / its height,
-   rounded), with four-times multisampling and no other anti-aliasing. Its size is set by the
+   rounded), with four-times multisampling and no other anti-aliasing. Its width is capped at
+   540 x ADR-0017's `view_aspect_max` (4.0 to start, so 2160 pixels; ruling 33): a window wider
+   than that is pillarboxed, the picture centred at the window's full height and the bars at
+   each side black, the window's clear colour, never the haze. Its size is set by the
    project's code on every window resize, never by a container that stretches it. A
    `TextureRect` draws it across the whole window with linear filtering, so a world point maps to
-   the window by one scale (ADR-0011's `UiUnits.world_to_window`). The interface is drawn over
+   the window by one scale and, when pillarboxed, the left bar's width (ADR-0011's
+   `UiUnits.world_to_window`). The interface is drawn over
    it at the window's own resolution, in its own layer (ADR-0011 Decision 1; architecture § 6.3).
    540 lines is the art bible's (amendment of 2026-12-10), not a performance step: no rollback
    lowers it (Migration Plan). Both figures are data, and Settings may later offer others.
@@ -695,7 +699,12 @@ What was not known until measured on 2026-12-12:
    `CUSTOM0.gba`, and movers, figures and cards as an `instance uniform` from
    `haze_colour_at()`. An instance uniform is set on the instance, not held in a material. The
    sky is a mesh with the plain sky shader, and the camera clears to the place's far haze colour
-   behind it. If a later record needs one of the things ruled out here, it says which and why.
+   behind it. The camera's far plane is ADR-0017's `view_far` (1000 m to start). No baked place
+   has haze figures yet; with the look test's (`haze_reach` 125, `haze_curve` 1.15, `haze_most`
+   0.93) the haze reaches its most at about 293 m, and it never takes the whole, so a surface cut
+   at 1000 m would still show 7 in 100 of itself. `view_far` stands until the first big place is
+   baked; the check then is that the largest place's farthest surface seen from any walkable
+   point lies inside `view_far`, else ADR-0017 raises it within its range. If a later record needs one of the things ruled out here, it says which and why.
 
 10. **Surfaces that blend are few and ordered.** A blended surface uses `blend_mix` or
     `blend_add` and no other mode, and writes no depth (`depth_draw_never`). It is plain, with
@@ -948,14 +957,68 @@ window (the screen's own resolution)
 - **Nodes and owners** (architecture § 6.3, § 6.5; ADR-0011 Decision 1): `WorldDisplay`
   (`CanvasLayer` 0) holds `WorldViewport` (`SubViewport`) and the `TextureRect` that draws it;
   each `Place` holds one `Sun` (`DirectionalLight3D`). `RenderBridge`
-  (`src/render/render_bridge.gd`) adds the global shader values at Boot, before any world
-  shader loads; it only records `place_loaded` in its handler (presentation records, ADR-0006),
-  and in its own F6 `present` of that frame points the sun, sets its shadow from `shadow_look`,
-  and sets `shadow_keep` and the haze figures from the manifest; each F6 `present` sets the
-  camera, the light strengths and masks (through `LightPool`, `src/render/light_pool.gd`) and the
-  clocks. `MoverFeet` (`src/render/mover_feet.gd`) owns the `mover_feet` image:
+  (`src/render/render_bridge.gd`, the block below) adds the global shader values at Boot, before
+  any world shader loads; it only records `place_loaded` in its handler (presentation records,
+  ADR-0006), and in its own F6 `present` of that frame points the sun, sets its shadow from
+  `shadow_look`, and sets `shadow_keep` and the haze figures from the manifest; each F6 `present`
+  sets the light strengths and masks (through `LightPool`, `src/render/light_pool.gd`) and the
+  clocks, and last the camera, from what ADR-0017 Decision 6 names: the shown pose plus the kick,
+  and `fov` from `PartyViewSource.fov_deg()`, written only when above 0 (near and far are set once
+  at Boot from `ViewKnobs`). `MoverFeet` (`src/render/mover_feet.gd`) owns the `mover_feet` image:
   `write(patches: Array[FeetPatch], skirts: Array[FeetSkirt])`, 16 entries at most, unused
-  texels at zero strength, called once a frame by Figures in its F6 step (ADR-0014).
+  texels at zero strength, called once a frame by Figures in its F6 step (ADR-0014); the bridge
+  makes it in `setup` and App hands it to Figures at Boot stage 10 (d).
+- **`RenderBridge`** (ruling 21; ADR-0017's additions; ADR-0004 Decision 2 for the F6 order):
+
+  ```gdscript
+  # src/render/render_bridge.gd
+  ## The one writer of the world's camera, sun, dynamic lights and global shader values
+  ## (Decisions 4, 7, 8, 9, 12; the camera as ADR-0017 Decision 6). A Node, not a RefCounted:
+  ## it owns the PartyView subtree and hears the window's resize, and like every Boot node it is
+  ## set up before add_child (ADR-0005); App adds it at Boot stage 10 (f). It is never handed
+  ## the world node or WorldStructure: it reads the held place only through the ledger's view.
+  class_name RenderBridge extends Node
+
+  ## Boot stage 10 (b), right after Save and load, before Sound, Figures, Combat presentation
+  ## and World structure (ruling 21). Adds the global shader values; sizes WorldViewport
+  ## (Decision 8, its aspect capped at view_knobs.view_aspect_max); makes PartyView with its
+  ## Camera3D (ADR-0017 Decision 6; near and far from view_knobs, set here once), MoverFeet,
+  ## ViewKick, PictureView and LightPool.
+  ## knobs: render_knobs.json (ADR-0007). view: the shown pose, at_eyes and fov_deg (ADR-0017).
+  ## view_knobs: view_near, view_far, view_aspect_max (ADR-0017 Decision 9). place: the stage-7
+  ## LoadedPlace ledger's render_view(), the held place's manifest and room_at (an ask of
+  ## ADR-0008). world_viewport and world_picture: WorldDisplay's SubViewport and TextureRect,
+  ## in the tree since stage 9. logger: the log (ADR-0005). The clocks are not handed here:
+  ## present is a step and receives ClockView (ADR-0004).
+  func setup(knobs: RenderKnobs, view: PartyViewSource, view_knobs: ViewKnobs,
+  		place: PlaceRenderView, world_viewport: SubViewport, world_picture: TextureRect,
+  		logger: Log) -> void
+  ## Made once in setup; App hands it to Figures at stage 10 (d), and only to Figures.
+  func mover_feet() -> MoverFeet
+  ## PartyView with its Camera3D, not yet in the tree; World structure's setup takes it at
+  ## stage 10 (e) and puts it under the world.
+  func party_view_node() -> Node3D
+  ## Made once in setup; handed to Combat presentation only (ADR-0017).
+  func view_kick() -> ViewKick
+  ## Made once in setup; handed to Combat presentation only (ADR-0017).
+  func picture_view() -> PictureView
+  ## The WarmUpTask for every loading list (ADR-0008 Decision 4; the warm-up, below).
+  func warm_up_task() -> LoadingTask
+  ## Connected by App to WorldStructure.place_loaded at stage 10 (e). Records the name only;
+  ## the sun, shadow_keep and haze figures are written in this frame's present.
+  func on_place_loaded(place_name: StringName) -> void
+  ## The F6 step, added after Combat presentation and after Sound (ADR-0004 Decision 2): the sun
+  ## if a place_loaded was recorded, light strengths and masks, the clocks' global values, and
+  ## last the camera through _write_camera().
+  func present(clocks: ClockView) -> void
+  ## Private; the one camera write, exactly as ADR-0017 Decision 6 and its Key Interfaces say.
+  ## PictureView reaches it through a Callable only.
+  func _write_camera() -> void
+  ```
+
+  Asked of ADR-0008: a fourth `LoadedPlace` view, `render_view() -> PlaceRenderView`, with
+  `manifest() -> PlaceManifest` (null when no played place is held) and `room_at(point: Vector3)
+  -> int` over the held place's `PlaceCell.rooms`, with the same lifetime as the other three.
 - A place's baked manifest (ADR-0001) gives the sun's direction, `shadow_keep`, the haze
   figures (one set of distances and one colour for the place, and the colour of each room that
   has its own), the rooms with their layers and openings, and each cell's room extents. The
@@ -1824,6 +1887,10 @@ The reviews themselves hold each finding; this says what each round changed.
   engine claims marked; the `shadow_keep` guideline yields if row 12 is refused; row 13 stays a
   warning (`haze_fade_edge` is one global figure). The art director's texture notes taken.
 - 2026-12-13: amended after the architecture review (items B1-1, B1-11, B2-7, B2-10, B2-15).
+- 2026-12-13, second pass: the typed `RenderBridge` block (ruling 21, ADR-0017's additions, a
+  Node added at stage 10 (f), F6 after Sound, camera last); "sets the camera" cites ADR-0017;
+  `view_aspect_max` pillarbox in Decision 8 (ruling 33); `view_far` against the haze; ADR-0017
+  in Enables and the Ordering Note. Asks ADR-0008 for `render_view()`.
 
 ## Related
 
@@ -1838,6 +1905,10 @@ The reviews themselves hold each finding; this says what each round changed.
 - `design/art/art-bible.md`: the two amendments, Section 2 and Section 8's technical view.
 - `design/gdd/combat-presentation-and-feedback.md`: rules 10a and 49, formula 9a, AC-86 to AC-89,
   `shadow_min`, `fx_fade_out`.
+- `docs/architecture/review-rulings-2026-12-13.md`: the architecture review's rulings 1 to 33,
+  cited here as "ruling N".
+- `docs/architecture/adr-0017-the-party-view.md`: what the camera is set from; its asks of this
+  record.
 - `design/gdd/reviews/cross-document-rulings-2026-12-12.md`: rulings R77, R78, R79, R80, R89 and
   R91.
 - `production/roadmap.md`, Milestone 1.
