@@ -102,3 +102,9 @@ nav_agent.navigation_layers = 1 | 2  # Ground + Flying
 - Using `NavigationRegion2D.avoidance_layers` (removed in 4.3)
 - Forgetting to bake navigation mesh after modifying geometry
 - Not setting `navigation_layers` (defaults to all layers)
+
+## Probed on 4.7.2 (2026-12-14, world-structure-and-loading story 002)
+
+- Map setters and `free_rid` apply at the sync that ends the physics tick. Reads in the same call still see the old values.
+- A freed map stays in `get_maps()` until that sync.
+- `map_create()` defaults to async iterations on. Set it off per map when the project wants it off.

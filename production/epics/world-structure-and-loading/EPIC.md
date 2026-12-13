@@ -72,10 +72,10 @@ In dependency order. Manifest Version 2026-12-14.1 on every story.
 
 | # | Story | Type | Estimate | Status | ADR |
 |---|-------|------|----------|--------|-----|
-| 001 | [`CellStates`: query state and navigation readiness per cell, `NOT_LOADED` outside every cell](story-001-cell-states.md) | Logic | S | Ready | ADR-0008, ADR-0010 |
-| 002 | [`NavMaps`: one active map per size class, async off, regions per cell, maps freed at teardown](story-002-nav-maps.md) | Integration | M | Ready | ADR-0008, ADR-0010 |
-| 003 | [`PlaceFiles`: `MemoryPlaceFiles` and a never-blocking `ThreadedPlaceFiles`, each request taken once](story-003-place-files.md) | Integration | M | Ready | ADR-0008 |
-| 004 | [`PlaceCatalog`: manifests read once, bad ones `REFUSED`](story-004-place-catalog.md) | Logic | M | Ready | ADR-0008, ADR-0001 |
+| 001 | [`CellStates`: query state and navigation readiness per cell, `NOT_LOADED` outside every cell](story-001-cell-states.md) | Logic | S | Complete (2026-12-14) | ADR-0008, ADR-0010 |
+| 002 | [`NavMaps`: one active map per size class, async off, regions per cell, maps freed at teardown](story-002-nav-maps.md) | Integration | M | Complete (2026-12-14) | ADR-0008, ADR-0010 |
+| 003 | [`PlaceFiles`: `MemoryPlaceFiles` and a never-blocking `ThreadedPlaceFiles`, each request taken once](story-003-place-files.md) | Integration | M | Complete (2026-12-14) | ADR-0008 |
+| 004 | [`PlaceCatalog`: manifests read once, bad ones `REFUSED`](story-004-place-catalog.md) | Logic | M | Complete (2026-12-14) | ADR-0008, ADR-0001 |
 | 005 | [The `LoadedPlace` ledger, its free order, and its four read views](story-005-loaded-place-ledger-and-views.md) | Integration | L | Ready | ADR-0008, ADR-0010, ADR-0001 |
 | 006 | [`CellJob` and `PartJob`: chunk bodies built in scratch, moved, probed, scene, regions; the in-memory test place](story-006-cell-and-part-jobs.md) | Integration | L | Ready | ADR-0008, ADR-0010, ADR-0001 |
 | 007 | [`PlaceRoot` and `LoadPlaceTask`: a whole place a bounded slice a frame, `cell_loaded` and `place_loaded` at `DONE`; the place harness](story-007-place-root-and-load-place-task.md) | Integration | L | Ready | ADR-0008, ADR-0004, ADR-0005, ADR-0006 |
@@ -116,3 +116,12 @@ Made under the owner's standing instruction ("i auto approve everything", on the
 3. The QA lens the producer applied stands. `/qa-plan` runs before the sprint.
 4. The boot epic owes stories for App's stage 9 `WorldDisplay` and stage 10 (b) render-bridge lines. The lead writes them before story 013.
 5. The Loading screen belongs to the interface-kit and game-flow epics. If it is missing when 013 is built, 013 uses the fallback its story names.
+
+## Lead rulings (2026-12-14, stories 001 to 004)
+
+1. `CellStates.cell_size` is a read-only property, because `PhysicsWorldQuery.setup` reads it as one. The technical director adds `var cell_size: float  # read-only` to ADR-0008's Key Interfaces in its next revision.
+2. The navigation timing probe is in `docs/engine-reference/godot/modules/navigation.md`.
+3. `PlaceCatalog.add_manifest(manifest, report, place_name = &"")` is accepted. Story 007's harness passes the test place's name.
+4. A folder under `assets/baked/` with no `manifest.res` is one `REFUSED`. Accepted.
+5. `test_threaded_files_written_class_comes_back` failed once and has not failed since. Its assertion now names what came back. It stays open in story 003. If it fails again, the run's message is the evidence, and story 012 (a really baked place through `ThreadedPlaceFiles`) does not close until it is explained.
+6. `StandInCellStates` goes when world queries retypes `PhysicsWorldQuery` to `CellStates` (a world-queries follow-up). `StandInGroundKinds` stays until story 005.

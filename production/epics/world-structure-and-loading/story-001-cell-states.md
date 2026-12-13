@@ -1,13 +1,13 @@
 # Story 001: `CellStates` holds each cell's query state and its navigation readiness per size class, answers `NOT_LOADED` outside every cell, and is refilled, never replaced
 
 > **Epic**: World structure and area loading
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/world/`)
 > **Type**: Logic
 > **Estimate**: S
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-14.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-14 (built test-first)
 
 ## Context
 
@@ -34,9 +34,9 @@ Decision 5: only World structure writes `CellStates`; `PhysicsWorldQuery` and `S
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a `CellStates` made with `cell_size` 64 and 4 classes and two cells set (`0_0` `QUERYABLE`, `1_0` `LOADING`), **THEN** `state_at` gives `QUERYABLE` inside `0_0`, `LOADING` inside `1_0`, and `NOT_LOADED` at a point outside both and with no cell set; `cell_size()` gives 64.
-- [ ] **GIVEN** cell `1_0` `LOADING` and class 2 marked ready on cell `0_0` only, **THEN** `nav_ready_at` is false everywhere in `1_0`, false for any unmarked class in `0_0`, true for class 2 in `0_0`, and false outside every cell.
-- [ ] **GIVEN** a filled `CellStates` held by a reader, **WHEN** `clear_all()` runs, **THEN** the reader's reference is the same object, every point reads `NOT_LOADED` and no class is ready; 1,000 calls of `state_at` and `nav_ready_at` after the first allocate nothing.
+- [x] **GIVEN** a `CellStates` made with `cell_size` 64 and 4 classes and two cells set (`0_0` `QUERYABLE`, `1_0` `LOADING`), **THEN** `state_at` gives `QUERYABLE` inside `0_0`, `LOADING` inside `1_0`, and `NOT_LOADED` at a point outside both and with no cell set; `cell_size()` gives 64.
+- [x] **GIVEN** cell `1_0` `LOADING` and class 2 marked ready on cell `0_0` only, **THEN** `nav_ready_at` is false everywhere in `1_0`, false for any unmarked class in `0_0`, true for class 2 in `0_0`, and false outside every cell.
+- [x] **GIVEN** a filled `CellStates` held by a reader, **WHEN** `clear_all()` runs, **THEN** the reader's reference is the same object, every point reads `NOT_LOADED` and no class is ready; 1,000 calls of `state_at` and `nav_ready_at` after the first allocate nothing.
 
 ---
 
@@ -72,7 +72,20 @@ Decision 5: only World structure writes `CellStates`; `PhysicsWorldQuery` and `S
 **Story Type**: Logic
 **Required evidence**: `tests/unit/world/cell_states_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (2026-12-14)
+
+- `tests/unit/world/cell_states_test.gd`: 9 tests, 9 pass (criteria 1 to 3, plus the shared edge, set twice, a flag on a `LOADING` cell, bad class and cell, refill after `clear_all`).
+- `tests/integration/world/cell_states_world_query_test.gd`: 1 test, 1 pass. The real class drops into `PhysicsWorldQuery.setup` where `StandInCellStates` stood: a ray from a `QUERYABLE` cell into a `LOADING` one answers `NOT_LOADED` at the border.
+- Seen failing: `BROKEN res://tests/unit/world/cell_states_test.gd: the suite does not load` (Parse Error: Could not find type "CellStates") before `src/world/cell_states.gd` existed.
+- Deliberate break 1: `nav_ready_at` with the `QUERYABLE` check removed; `test_nav_ready_on_a_cell_that_is_loading_reads_false` FAILED (8 passed, 1 failed). Restored, 9 pass.
+- Deliberate break 2: the `cell_size` getter returning 0.0; `test_physics_world_query_reads_cell_states_and_walls_the_loading_cell` FAILED (no blocking hit, kind 0, x 32.0). Restored, passes.
+
+### Deviations and rulings
+
+- `cell_size` is a read-only property, not a `cell_size()` call as criterion 1 words it. `PhysicsWorldQuery.setup` reads `cells.cell_size` as a property (as `StandInCellStates` has it) and GDScript cannot hold a var and a func of the same name, so a call would break the drop-in. The test reads `cells.cell_size`.
+- Lead ruling needed: accept `CellStates.cell_size` as a read-only property (not `cell_size()`), so the class drops into `PhysicsWorldQuery.setup` unchanged; ADR-0008 Key Interfaces should add `var cell_size: float  # read-only` to `CellStates`.
+- Added beside the record: `class_count()` and `cell_count()` (reads for World structure and tests). `nav_ready_at` is false on a cell that is not `QUERYABLE` even when its flag is set (navigation needs the cell's bodies; ADR-0008 D5 makes ready come after `QUERYABLE`). `set_nav_ready` on a cell never set, or a class out of range, does nothing.
+- What can be removed: `tests/support/fakes/stand_in_cell_states.gd` (`StandInCellStates`) once world queries retypes `PhysicsWorldQuery._cells` and the `setup` parameter from `RefCounted` to `CellStates` and moves `world_query_not_loaded_test.gd` onto `CellStates` (world queries' follow-up, per this story's notes; not done here). `StandInGroundKinds` stays until story 005 builds `GroundKinds`.
 
 ---
 

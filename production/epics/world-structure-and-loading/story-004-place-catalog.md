@@ -1,13 +1,13 @@
 # Story 004: `PlaceCatalog` reads every baked manifest once, refuses a wrong class, a missing file, a duplicate cell id or stale navigation classes, and a refused launch place stops Boot
 
 > **Epic**: World structure and area loading
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/world/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-14.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-14 (built test-first)
 
 ## Context
 
@@ -33,9 +33,9 @@ Decision 11: `PlaceCatalog.load_all` reads every `assets/baked/<place>/manifest.
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** `add_manifest` with a valid two-cell manifest and the matching class list, **THEN** the report holds no entry, `has_place` is true and `manifest_of` gives that manifest; an unknown name gives false and null.
-- [ ] **GIVEN** in turn a resource that is not a `PlaceManifest`, a duplicate cell id, and `nav_classes` that differ from the data list in one figure or in order, **THEN** each adds exactly one `REFUSED` naming the place and the check, and that place's `manifest_of` is null.
-- [ ] **GIVEN** `load_all` over a test folder in `user://` holding one good bake and one whose manifest names a chunk file that does not exist, **THEN** the good place is held, the other is one `REFUSED` naming the missing path, and `is_refused` is true for it and false for the good one and for a name never seen.
+- [x] **GIVEN** `add_manifest` with a valid two-cell manifest and the matching class list, **THEN** the report holds no entry, `has_place` is true and `manifest_of` gives that manifest; an unknown name gives false and null.
+- [x] **GIVEN** in turn a resource that is not a `PlaceManifest`, a duplicate cell id, and `nav_classes` that differ from the data list in one figure or in order, **THEN** each adds exactly one `REFUSED` naming the place and the check, and that place's `manifest_of` is null.
+- [x] **GIVEN** `load_all` over a test folder in `user://` holding one good bake and one whose manifest names a chunk file that does not exist, **THEN** the good place is held, the other is one `REFUSED` naming the missing path, and `is_refused` is true for it and false for the good one and for a name never seen.
 
 ---
 
@@ -70,7 +70,22 @@ Decision 11: `PlaceCatalog.load_all` reads every `assets/baked/<place>/manifest.
 **Story Type**: Logic
 **Required evidence**: `tests/unit/world/place_catalog_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (2026-12-14)
+
+- `tests/unit/world/place_catalog_test.gd`: 12 tests, 12 pass. Criterion 1: a valid two-cell manifest held with no entry; an unknown name false and null. Criterion 2: a null manifest and a `manifest.res` holding a `BoxShape3D` (wrong class), a duplicate cell id, `nav_classes` differing in one figure and in order: each exactly one `REFUSED` naming the place and the check, `manifest_of` null. Criterion 3: `load_all` over `user://place_catalog_test` with a good bake and one whose manifest names a chunk file never written: the good place held, the other one `REFUSED` naming the missing path, `is_refused` true for it and false for the good one and a name never seen. Plus: a name taken from the manifest's folder, the same place added twice (first kept), `add_manifest` not checking paths, a root that does not exist.
+- Seen failing: `BROKEN res://tests/unit/world/place_catalog_test.gd: the suite does not load` before `src/world/place_catalog.gd` existed.
+- Deliberate break 1: the path check skipped (`if false and check_paths:`); `test_load_all_holds_the_good_bake_and_refuses_the_missing_chunk` FAILED (11 passed, 1 failed). Restored, 12 pass.
+- Deliberate break 2: the `NavClass.same_list` check skipped; both `nav_classes` tests FAILED (10 passed, 2 failed). Restored, 12 pass.
+
+### Choices made
+
+- `PlaceManifest` holds no place name, so `add_manifest` takes one: `add_manifest(manifest, report, place_name: StringName = &"")`. When omitted the name is the folder holding `manifest.resource_path` (`res://assets/baked/gate_court/manifest.res` gives `gate_court`), so ADR-0008's two-argument call still works for a loaded manifest; an in-memory manifest with no name and no path is refused.
+- Lead ruling needed: accept `PlaceCatalog.add_manifest(manifest: PlaceManifest, report: ValidationReport, place_name: StringName = &"")` (ADR-0008 Key Interfaces names two arguments, but `PlaceManifest` carries no place name; the harness in story 007 should pass the test place's name).
+- One `REFUSED` per manifest, for the first failed check in the order class, unique cell ids, `nav_classes`, paths (so a manifest with two missing files names the first). The entry's file is the manifest's path, its key path the check (`class`, `cells[N].cell_id`, `nav_classes`, `paths`), its consequence "place <name> cannot be loaded (sys.loading.place_unknown)". Each refusal is also one `warn` line on the `world` tag; `load_all` ends with one `info` count line.
+- A place folder with no `manifest.res` is refused (check `file`); a second manifest under a held name is refused and the first kept; a `root` that does not exist holds and reports nothing.
+- Lead ruling needed: confirm a place folder under `assets/baked/` with no `manifest.res` is one `REFUSED` (chosen), not skipped, since anything in `assets/baked/` is bake output (ADR-0001 D10).
+- The folder is listed with `ResourceLoader.list_directory` (probed on 4.7.2: gives `["a/", "b/"]` for subfolders, `[]` for a missing folder, no error), which the engine note suggests for exported builds; `DirAccess` is not used. Empty paths are not checked. `ResourceLoader.load` of a corrupt manifest prints the engine's own `ERROR:` lines; not tested, since those fail `tests/run.sh`.
+- No `assets/data` file was added, so no Schema registration is owed.
 
 ---
 

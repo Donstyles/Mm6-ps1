@@ -1,13 +1,13 @@
 # Story 003: `PlaceFiles` gives the loader its files: `MemoryPlaceFiles` for tests answers at once, `ThreadedPlaceFiles` loads on threads without ever blocking, and every request is taken exactly once
 
 > **Epic**: World structure and area loading
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/world/`)
 > **Type**: Integration
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-14.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-14 (built test-first)
 
 ## Context
 
@@ -33,9 +33,9 @@ Decision 7: `PlaceFiles` (`@abstract`) has `request`, `status`, `take`, `open_co
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a `MemoryPlaceFiles` with two resources added, **WHEN** each path is requested, **THEN** `status` is `LOADED` at the first poll with progress 1, `take` gives the same object, `open_count()` goes 2, 1, 0; a path never added is `FAILED` and `take` gives null; a path requested twice is `LOADED` twice and must be taken twice.
-- [ ] **GIVEN** three small resources written to `user://` by the test, **WHEN** a `ThreadedPlaceFiles` requests each and the test polls once a frame, **THEN** every `status` call returns without blocking while `IN_FLIGHT`, each reaches `LOADED` within 120 frames, `take` gives a resource of the written class, and a missing path ends `FAILED` with `take` null.
-- [ ] **GIVEN** the same path requested twice on `ThreadedPlaceFiles` while in flight, **THEN** both requests need a take, `open_count()` is 0 only after the second, and a grep of `src/world/` finds no `load_threaded_request` with `use_sub_threads` true and no `load_threaded_get` outside the one guarded call.
+- [x] **GIVEN** a `MemoryPlaceFiles` with two resources added, **WHEN** each path is requested, **THEN** `status` is `LOADED` at the first poll with progress 1, `take` gives the same object, `open_count()` goes 2, 1, 0; a path never added is `FAILED` and `take` gives null; a path requested twice is `LOADED` twice and must be taken twice.
+- [x] **GIVEN** three small resources written to `user://` by the test, **WHEN** a `ThreadedPlaceFiles` requests each and the test polls once a frame, **THEN** every `status` call returns without blocking while `IN_FLIGHT`, each reaches `LOADED` within 120 frames, `take` gives a resource of the written class, and a missing path ends `FAILED` with `take` null.
+- [x] **GIVEN** the same path requested twice on `ThreadedPlaceFiles` while in flight, **THEN** both requests need a take, `open_count()` is 0 only after the second, and a grep of `src/world/` finds no `load_threaded_request` with `use_sub_threads` true and no `load_threaded_get` outside the one guarded call.
 
 ---
 
@@ -70,7 +70,19 @@ Decision 7: `PlaceFiles` (`@abstract`) has `request`, `status`, `take`, `open_co
 **Story Type**: Integration
 **Required evidence**: `tests/integration/world/place_files_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (2026-12-14)
+
+- `tests/integration/world/place_files_test.gd`: 10 tests, 10 pass. Criterion 1: four `MemoryPlaceFiles` tests (two paths, never-added path, twice, empty progress array). Criterion 2: three `ThreadedPlaceFiles` tests over a shape, a navigation mesh and a `NavClass` written to `user://` (each settles within the 120-frame ceiling; every poll in flight timed under 2 ms; the taken class checked; a missing path `FAILED`, take null). Criterion 3: the twice-in-flight test (two takes, `open_count` 0 only after the second, the engine's status `INVALID_RESOURCE` after) and a scan of `res://src/world/` (every `load_threaded_request` passes `false`; one `load_threaded_get`, in `threaded_place_files.gd`). Plus a take with no request open.
+- Seen failing: `BROKEN res://tests/integration/world/place_files_test.gd: the suite does not load` before `place_files.gd`, `memory_place_files.gd` and `threaded_place_files.gd` existed.
+- Deliberate break 1: `ThreadedPlaceFiles._end` erasing the path on any take (`count >= 1`); `test_threaded_files_same_path_twice_in_flight_needs_two_takes` FAILED (`expected 0, got 1`, `no request of the path is left in the loader expected 0, got 3`) and the run failed on the engine's "left at exit" warning for the untaken request. Restored, 10 pass.
+- Deliberate break 2: `load_threaded_request(path, "", true)`; `test_src_world_has_no_sub_threads_and_one_guarded_get` FAILED naming `threaded_place_files.gd:42`. Restored, 10 pass.
+
+### Choices made
+
+- A path that does not exist (`ResourceLoader.exists` false), or that the engine refuses, is answered `FAILED` by `ThreadedPlaceFiles` itself without a threaded request: the engine prints `ERROR:` lines for a missing file (threaded-load spike 5a), which `tests/run.sh` fails on and which would be noise in the game's log. It is still an open request and needs its take.
+- `take` while the engine is still `IN_PROGRESS`, or with no request open, gives null and ends nothing (never blocks). `status` with no request open is `FAILED` with progress 0, on both sources.
+- `status` writes `progress_out[0]`, appending when the array is empty. `ThreadedPlaceFiles` reuses one untyped array for the engine's poll, so a poll allocates nothing.
+- A corrupt or truncated file is not refused in advance: the engine's own `ERROR:` lines for it remain (spike 5a), the status is `FAILED` and `take` null. Not covered by a test, since those lines fail `tests/run.sh`.
 
 ---
 
@@ -78,3 +90,7 @@ Decision 7: `PlaceFiles` (`@abstract`) has `request`, `status`, `take`, `open_co
 
 - Depends on: none
 - Unlocks: `story-007-place-root-and-load-place-task.md`, `story-009-failures-abandon-retry-and-strays.md`, `story-012-real-baked-place-through-threaded-files.md`
+
+### Open: one intermittent (2026-12-14)
+
+In the first full-suite run, `test_threaded_files_written_class_comes_back` failed once (`line 158: a NavClass`), while other builders' suites were also failing mid-edit. It passed in the next full run (2361 passed, 0 failed) and in 8 runs of `tests/integration/world/`. One of those 8 runs ended "TEST RUN FAILED: the engine wrote an error" with all 15 tests passing; 4 more runs could not reproduce it, so its ERROR line was not captured. The assertion now names the status, the frames waited, and the class and script taken, so a recurrence says what came back. Not closed: watch for it under a full run.
