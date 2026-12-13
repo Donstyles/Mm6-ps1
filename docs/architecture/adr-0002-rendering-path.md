@@ -1833,7 +1833,7 @@ one that says why.
 
 ## Validation Criteria
 
-**Conditions of acceptance** (also in Status). B is met (2026-12-13, Last Verified); A is not.
+**Conditions of acceptance** (also in Status). B is met (2026-12-13, Last Verified); A is met (2026-12-13, the owner's "Yes, smooth enough" to the 20-a-second look clip). Accepted.
 
 - **A. The owner's look.** The smallest test that can show it, set up by `art-director` from the
   technical director's review of the second form:

@@ -922,3 +922,30 @@ ADR-0018's `HitResult`; sight and aim from `EyePoseSource` (ruling 26 of
 ADR-0017 and ADR-0018 in Enables.
 2026-12-13, the review's re-grade: TR-behaviour-014's row no longer reads "Partly"; it names
 ADR-0013 Decision 8 for the ray cap's figure.
+
+## Amendment 2026-12-13: the `World3D` that `PhysicsWorldQuery` is handed
+
+Ruled by the technical director on 2026-12-13, on ADR-0002's acceptance the same day (owed to
+world-queries story 014, "App hands the physics world query", and its epic's open question 3).
+Key Interfaces stand; this says where `setup`'s `world` comes from. Where this section and the
+text above differ, this section is the later word.
+
+- `PhysicsWorldQuery.setup(world, ...)` is handed `WorldViewport.find_world_3d()`: the world of
+  ADR-0002's `WorldViewport`, the `SubViewport` under `WorldDisplay` (ADR-0002 Decision 8, Key
+  Interfaces). App reads it once at Boot stage 9, after `WorldDisplay` and `WorldViewport` are in
+  the tree and before `world_query` is built (ADR-0005 Decision 9, stage 9; architecture § 6.6,
+  LP-S6: `SubViewport.world_3d` is null for a viewport with no world of its own, and
+  `find_world_3d()` answers once the viewport is in the tree). The rule holds whether or not the
+  viewport has a world of its own; ADR-0002 does not set one, and this ruling does not either.
+- The `space` of that same `World3D` is the `space` App hands `WorldStructure.setup` at stage
+  10 (e) (ADR-0008), so the chunk bodies the loader enters and the space this query reads are one
+  space; and `PlaceRoot` sits under `WorldViewport` (architecture § 6.3), so the place is drawn in
+  the world its bodies stand in. App takes the world once and hands the same object to both;
+  neither looks it up. The query holds that `World3D` for the run and still reads its direct space
+  state in each call (Guideline 2); no record swaps the viewport's world after stage 9.
+- Story 014's stand-in ("the `World3D` the loader enters chunk bodies into") is the same object,
+  and the wait ends: with ADR-0002 accepted, `WorldDisplay` and `WorldViewport` are no longer
+  blocked, so stage 9 adds them and the query takes the world from the viewport as above.
+- The place harness (ADR-0008 Decision 12) is unchanged: its own `SubViewport` with its own
+  `World3D` stands in for `WorldViewport`, and its `PhysicsWorldQuery` takes that viewport's world
+  by the same rule.

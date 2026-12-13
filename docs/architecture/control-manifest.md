@@ -1,10 +1,10 @@
 # Control Manifest
 
-> **Engine**: Godot 4.7.2 (GDScript; Jolt physics). Renderer: project.yaml says Forward+, but ADR-0002 (Proposed) draws with Compatibility; the renderer is **Blocked until ADR-0002 is accepted**.
+> **Engine**: Godot 4.7.2 (GDScript; Jolt physics). Renderer: Compatibility (`gl_compatibility`), ADR-0002 D1 (Accepted 2026-12-13). `project.godot` and `project.yaml` still say Forward+ until ADR-0002's acceptance story sets them (ADR-0002 Migration Plan).
 > **Last Updated**: 2026-12-13
-> **Manifest Version**: 2026-12-13 (amended the same day after acceptance: the boot epic's rulings, three Required lines, one Forbidden line and two Test Rules lines, marked "boot rulings"; amended again the same day by the technical director: three Required lines from the ADR-0004 and ADR-0005 amendments of 2026-12-13, marked "amendment 2026-12-13"; and again the same day: two Required lines and one Forbidden line from ADR-0011's amendment of 2026-12-13, marked "ADR-0011 amendment 2026-12-13")
-> **ADRs Covered**: ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0015, ADR-0017, ADR-0018 (the thirteen Accepted on 2026-12-13)
-> **ADRs Left Out**: ADR-0001, ADR-0002, ADR-0003, ADR-0014 (Proposed). No rule here comes from them.
+> **Manifest Version**: 2026-12-13.2 (amended the same day after acceptance: the boot epic's rulings, three Required lines, one Forbidden line and two Test Rules lines, marked "boot rulings"; amended again the same day by the technical director: three Required lines from the ADR-0004 and ADR-0005 amendments of 2026-12-13, marked "amendment 2026-12-13"; and again the same day: two Required lines and one Forbidden line from ADR-0011's amendment of 2026-12-13, marked "ADR-0011 amendment 2026-12-13"; version 2026-12-13.2, the same day: ADR-0002 accepted, its rules added under "Rendering (ADR-0002)" and every "Blocked until ADR-0002" lifted)
+> **ADRs Covered**: ADR-0002, ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0015, ADR-0017, ADR-0018 (the thirteen Accepted on 2026-12-13, and ADR-0002, Accepted later the same day)
+> **ADRs Left Out**: ADR-0001, ADR-0003, ADR-0014 (Proposed). No rule here comes from them.
 > **Status**: Active. Regenerate with `/create-control-manifest update` when an ADR changes status or is revised.
 > **Review**: TD-MANIFEST CONCERNS on 2026-12-13 (F1 to F5); regenerate after they are taken.
 
@@ -40,7 +40,7 @@ One folder per module; files and folders snake_case. Each record's Key Interface
 | `src/world/` | World structure (PlaceRoot), place files, cell states, nav maps, the body ledger | ADR-0008 D1, D6 |
 | `src/audio/` | `sound.gd`, `sound_requests.gd`, `voice_output.gd`, `voice_bus_pool.gd`, `engine_voice_output.gd` | ADR-0012 D4, G1 |
 | `src/ui/kit/`, `src/ui/hud/`, `src/ui/screens/` | the interface kit, the HUD, screens | ADR-0011 D3, D7, G1 |
-| `src/render/` | render bridge, `view_kick.gd`, `picture_view.gd`. **Blocked until ADR-0002 is accepted** | ADR-0017 D6 |
+| `src/render/` | `render_bridge.gd`, `light_pool.gd`, `mover_feet.gd`, `instance_slots.gd`, `haze_formulas.gd`, `view_kick.gd`, `picture_view.gd`; `shaders/` (`screen.gdshaderinc`, `env_haze.gdshaderinc`, `env_ground_light.gdshaderinc` and the production shaders) | ADR-0002 Key Interfaces, Migration Plan; ADR-0017 D6 |
 | `src/presentation/combat/` | Combat presentation | ADR-0017 D5 |
 | `src/presentation/figures/` | **Blocked until ADR-0014 is accepted** | ADR-0013 D4 row 15 |
 | `src/benchmark/`, `src/debug/` | benchmark and overlays; left out of the game export preset | ADR-0013 D7, D9 |
@@ -112,7 +112,8 @@ Data never lives in `src/`. Scenes sit beside the script that owns them. `src/co
 - Adding a module: a `Services` field, its stage line, append to `built`, `wire_<module>` in `src/app/wiring.gd`, and its writer and ModeAsker where it has them. (ADR-0005 G13)
 - Save store, `FieldWriter` and the collect step: **Blocked until ADR-0003 is accepted**. (ADR-0005 D6)
 - The master seed kept through a save: **Blocked until ADR-0003 is accepted**. (ADR-0005 D7, D9 stage 7)
-- Boot stage 10 (b), (d) and the render and figure parts of (e): **Blocked until ADR-0002 and ADR-0014 are accepted**. (ADR-0005 D9)
+- Boot stage 9 puts `WorldDisplay` and `WorldViewport` in the tree and builds `instance_slots`; stage 10 (b) is `render_bridge.setup(...)`; stage 10 (f) adds the render bridge. (ADR-0005 D9; ADR-0002 Key Interfaces)
+- Boot stage 10 (d) Figures (with `mover_feet`) and the figure part of (e): **Blocked until ADR-0014 is accepted**. (ADR-0005 D9)
 - App builds the `Deferrer` at the end of Boot stage 2, after `load_all`, from the core knobs record's `deferred_calls_max`, and only when Boot goes on. (ADR-0005 D9; ADR-0006 D8; boot rulings)
 - Until an owner's epic lands, App hands a null object over the narrow base from `src/app/stand_ins/`, or `Callable()` for an `OptionsHandout` slot, and names the owner in `BootStages.NOT_YET_BUILT`; the story that builds the owner deletes the stand-in. (ADR-0005 review record; boot rulings)
 - The whole-game Boot test runs Validation 13 in its staged form: every `Services` field set or on a named Blocked or not-yet-built list; the lists only shrink. (ADR-0005 V13; boot rulings)
@@ -175,7 +176,7 @@ Data never lives in `src/`. Scenes sit beside the script that owns them. `src/co
 - Tests use factories in `tests/support/factories/` and `MemoryDataSource`; only `tests/integration/data/` reads `res://assets/`. (ADR-0007 D12)
 - `tools/data/write_schema_docs.gd` writes `src/<module>/schema.md`. (ADR-0007 D13)
 - Export presets carry `*.json` and `export_filter="all_resources"`. (ADR-0007 Guidelines)
-- Render-data knobs: **Blocked until ADR-0002 is accepted**. (ADR-0007 Depends On, Enables row)
+- Render-data knobs live in `assets/data/render/render_knobs.json`, checked by `RenderSchema`, sealed as `RenderKnobs` after Boot. (ADR-0007 Enables row; ADR-0002 Key Interfaces, Data)
 
 **Forbidden Approaches**
 - Never `has`, `in`, `find` or a dictionary key on an unconverted JSON number. (ADR-0007 D4)
@@ -225,6 +226,49 @@ Data never lives in `src/`. Scenes sit beside the script that owns them. `src/co
 **Performance Guardrails**
 - See Global Performance Budgets.
 
+### Rendering (ADR-0002)
+
+**Required Patterns**
+- The renderer is Compatibility (`gl_compatibility`); its acceptance story sets `renderer/rendering_method` and `renderer/rendering_method.mobile` to `gl_compatibility` and `config/features` to "GL Compatibility", and `project.yaml` to `rendering: "Compatibility"` in the same commit. (ADR-0002 D1, Migration Plan)
+- Every shader drawn into the world picture ends `ALBEDO = to_screen(...)` from `src/render/shaders/screen.gdshaderinc`; a share that scales a dynamic light's added light uses `engine_light()`; the sun's split into `v_lit` and `v_base` keeps `to_light()`. (ADR-0002 D2, Key Interfaces, Guidelines)
+- A world material is a `ShaderMaterial` on one of the project's shaders, each one Grounded or Plain as Decision 5's table lists. (ADR-0002 D5, Guidelines)
+- A grounded shader switches off ambient light and highlights (`ambient_light_disabled`, `specular_disabled`) and takes its light only through the shared `light()` in `env_ground_light.gdshaderinc`; the bake and the haze are added in the sun's call of `light()`, the shade patch in `light()`. (ADR-0002 D5, D7, Guidelines)
+- Every place has exactly one `DirectionalLight3D`, shadow on, its direction from the place's manifest; its shadow settings come from `shadow_look` (`c` to start: 2048 map, soft high, reach 40 m, one split, `shadow_normal_bias` 0, `light_angular_distance` 0), set at run time through `RenderingServer`. (ADR-0002 D4, D11, Key Interfaces)
+- Dynamic lights are `OmniLight3D` with shadow off, `omni_attenuation` 1.0, `omni_range` from `light_reach`, strength handed by the game each frame, hidden at strength 0; the light code asserts every `omni_range` is at most `room_light_reach_max`. (ADR-0002 D4, Key Interfaces, Guidelines)
+- At most `fx_lights_max` + 1 lights visible at once, and that sum never above `max_lights_per_object` (8, the default); the game's own count is the only guard. (ADR-0002 D4, Guidelines)
+- Light layers: 1 and 20 held back, rooms on 2 to 19; a light's `light_cull_mask` is its room's layer plus every room joined to it by an opening within its reach, set from `room_at()` as it moves; a mover's `layers` is its room's; the sun's mask is all layers. (ADR-0002 D12, Key Interfaces, Guidelines)
+- A cell's mesh and a baked-style part's mesh cast nothing; a mover-style part's mesh casts; a figure casts only through its `spatial_char_shadow` copy; a shot, thrown or dropped thing casts only if its smallest width is at least `shadow_min`. (ADR-0002 D6, Guidelines)
+- Every shader in the world picture but the sky's applies `env_haze`; an additive surface multiplies by (1 - h), a see-through card mixes toward the haze colour. Haze distance figures are global shader values added at Boot before any world shader loads and set by RenderBridge; the haze colour comes from the surface's room (per vertex on world meshes, `haze_colour_at()` as an instance uniform on movers, figures, travelling parts and cards). The camera clears to the place's far haze colour. (ADR-0002 D7, D9, Guidelines)
+- The world is drawn into `WorldViewport` at `world_lines` (540) high, as wide as the window's shape asks, never capped, 4x MSAA and no other anti-aliasing, sized by code on every resize. (ADR-0002 D8)
+- A blended surface is plain (a see-through fight card excepted), `blend_mix` or `blend_add`, `depth_draw_never`, in the fixed `render_priority` order: water, falls, mist, glows, then all fight cards at one priority. A card's fade is `instance uniform float fade` on its kind's one shared material. Cut-outs use `ALPHA_SCISSOR_THRESHOLD`. (ADR-0002 D10, Key Interfaces, Guidelines)
+- Instance uniforms are taken through `InstanceSlots.take` and returned with `give_back`, within `instance_uniform_max` (200) and `instance_slot_shares` (figures 24, parts 16, cards 96); past it, a duplicated material, and a debug build warns naming the caller. (ADR-0002 Key Interfaces, Guidelines)
+- `RenderBridge` is the one writer of the world's camera, sun, dynamic lights (through `LightPool`) and global shader values; it records `place_loaded` only, and in its `f6_present` step (after Combat presentation and Sound) points the sun, sets lights and masks, the clocks' globals, and last the camera. (ADR-0002 Key Interfaces; ADR-0004 D2)
+- `MoverFeet` writes the 16 by 4 `mover_feet` texture once a frame from Figures; only casting figures are written; the patch loop stops at `mover_count` and reads nothing when `shade_patch` and `shadow_skirt` are off. (ADR-0002 Key Interfaces, Guidelines)
+- An animated shader takes its time from `world_time`, `stage_time` or `interface_time`, wrapped modulo a whole multiple of its cycle. (ADR-0002 Key Interfaces, Guidelines)
+- Every place change runs the `WarmUpTask`; no material is first drawn in a play frame. (ADR-0002 Key Interfaces, Guidelines)
+- World textures are imported files with mipmaps generated, lossless, `detect_3d/compress_to` off, `fix_alpha_border` on for cut-outs; filtering is chosen in the shader (`filter_linear_mipmap` for world tiles). (ADR-0002 Guidelines)
+- Every shader file starts with a comment naming what it draws, its texture reads and which surfaces use it. (ADR-0002 Guidelines)
+- The bake side (per-vertex `s` and haze colour, rooms and their layers, `shadow_keep`, the manifest's sun and haze figures): **Blocked until ADR-0001 is accepted**. (ADR-0002 "What this record asks of ADR-0001")
+
+**Forbidden Approaches**
+- Never `source_color` on a colour, and never `ALBEDO` without `to_screen()`, in a world-picture shader. (ADR-0002 D2, Guidelines)
+- Never test the renderer anywhere but in `screen.gdshaderinc`, and there only with `#if`. (ADR-0002 D3, Guidelines)
+- Never a `StandardMaterial3D` in the world picture. (ADR-0002 Guidelines)
+- Never `TIME` in a shader; never `render_mode vertex_lighting`; never the bake or haze through `EMISSION`, nor the patch on `ALBEDO`. (ADR-0002 Key Interfaces, Guidelines)
+- Never a `SpotLight3D`, a second `DirectionalLight3D`, an `OmniLight3D` the light code did not make, a dynamic light with a shadow, per-vertex lighting, or a `WorldEnvironment` setting fog, glow, ambient light or tone mapping. (ADR-0002 D4, D9, Guidelines)
+- Never rely on what the engine does past `max_lights_per_object`, and never cut lit meshes into pieces for the lights' sake. (ADR-0002 D4)
+- Never type `shadow_keep` into a scene or knob, and never darken a point past it. (ADR-0002 Guidelines)
+- Never two or more shadow splits; never count on `shadow_blur` or `shadow_bias` under Compatibility. (ADR-0002 D11, Guidelines)
+- Never switch a haze colour when the eye moves; never a haze colour instance uniform on a world mesh; never a material's own copy of the haze distance figures. (ADR-0002 D9, Guidelines)
+- Never fight cards as a MultiMesh or particles; never blend a cut-out. (ADR-0002 D10, Guidelines)
+- Never an orthographic world camera without first checking the sun's shadow under it. (ADR-0002 Guidelines)
+- Never hide anything in the world picture by distance unless the art bible's rule allows it. (ADR-0002 Guidelines)
+
+**Performance Guardrails**
+- Rendering: 9.5 ms main thread and 14 ms GPU a frame at 60 (proposals, advisory); at most 1,000 draw calls and 300,000 primitives in a place's worst view (blocking counts, the sun's shadow pass recorded separately). (ADR-0013 D4 row 16, D5; ADR-0002 Performance Implications)
+- One shadow map of 2048 by 2048; per pixel at most 8 lights and, with patch and skirt on, 64 texel reads. (ADR-0002 Performance Implications)
+- Rollback order if the class misses the floor: `fx_lights_max` 0, then `shade_patch` and `shadow_skirt` off, then Mobile; `world_lines` 540 is never a step. (ADR-0002 Migration Plan)
+
 ---
 
 ## Core Layer Rules
@@ -244,7 +288,7 @@ Data never lives in `src/`. Scenes sit beside the script that owns them. `src/co
 - Place tests use `tests/harness/place_harness.gd` and `MemoryPlaceFiles`, one physics tick per stepped frame for navigation. (ADR-0008 D12)
 - Server calls are made on the main thread only. (ADR-0008 Guidelines)
 - Baked chunks, manifests and loading a baked place: **Blocked until ADR-0001 is accepted**. (ADR-0008 D3, D11)
-- `WarmUpTask` and the render bridge on `place_loaded`: **Blocked until ADR-0002 is accepted**. (ADR-0008 D4)
+- Every loading list runs `RenderBridge.warm_up_task()` (`&"render_warm_up"`) after the creature task and `figures_task`; the render bridge hears `place_loaded` and only records it. (ADR-0008 D4; ADR-0002 Key Interfaces)
 - Store calls, `set_place` and moving a record's place through a `FieldWriter`: **Blocked until ADR-0003 is accepted**. (ADR-0008 D4, D9)
 
 **Forbidden Approaches**
@@ -350,7 +394,7 @@ Data never lives in `src/`. Scenes sit beside the script that owns them. `src/co
 - `set_eyes` is called every frame. (ADR-0017 Guidelines)
 - View knobs live in `assets/data/movement/movement_view.json` with `check_across`; options come through the handout. (ADR-0017 D9)
 - `PartyViewSource` under `src/gameplay/` appears only in `src/gameplay/movement/`. (ADR-0017 Guidelines; ADR-0005 G1)
-- The render bridge camera write, `ViewKick` and `PictureView`: **Blocked until ADR-0002 is accepted**. (ADR-0017 D5, D6)
+- The render bridge makes `ViewKick` and `PictureView` in `setup` and alone writes the camera, last in its `present`. (ADR-0017 D5, D6; ADR-0002 Key Interfaces)
 
 **Forbidden Approaches**
 - Never read the shown or kicked view in play. (ADR-0017 D2)
@@ -493,7 +537,7 @@ Data never lives in `src/`. Scenes sit beside the script that owns them. `src/co
 - Debug overlays live in `src/debug/overlays/`. (ADR-0011 Guidelines)
 - App sets `Window.min_size` once, at the end of Boot stage 2 and only when Boot goes on (`BootStages.stage_2_window`), to `UiFormulas.window_floor(KitKnobs.min_window, usable rect)`; a usable rect with no area (headless 0x0) is no limit. Never at stage 1, never a size in code. (ADR-0011 D2 rule 6; ADR-0011 amendment 2026-12-13)
 - `OverWorld`, `Screens` and `Notices` are plain `KitPiece`s filling the canvas, `anchor_to` `PARENT`; only the kit writes their `place_u`. (ADR-0011 D1; ADR-0011 amendment 2026-12-13)
-- `WorldDisplay`, the world picture and chip placement through it: **Blocked until ADR-0002 is accepted**. (ADR-0011 D1)
+- `WorldDisplay` (`CanvasLayer` 0) holds `WorldViewport` (`SubViewport`) and the `TextureRect` that draws it across the whole window, linear filter, no bars; a world point maps to the window by `UiUnits.world_to_window`. (ADR-0011 D1; ADR-0002 D8)
 
 **Forbidden Approaches**
 - The kit and HUD emit no signal and hold no Deferrer. (ADR-0011 D6)
@@ -514,7 +558,7 @@ Data never lives in `src/`. Scenes sit beside the script that owns them. `src/co
 - Combat presentation's step in f6_present comes before Sound's. (ADR-0004 D2)
 - Combat presentation writes the kick's two angles every frame, before `picture_point`. (ADR-0017 D5, Guidelines)
 - Camera3D and `get_camera_3d` appear only under `src/render/`; `Camera3D.new()` only in `render_bridge.gd`. (ADR-0017 Guidelines)
-- The one `Camera3D` is written once a frame, through `_write_camera` in the render bridge. **Blocked until ADR-0002 is accepted**. (ADR-0017 D6)
+- The one `Camera3D` is written once a frame, through `_write_camera` in the render bridge. (ADR-0017 D6; ADR-0002 Key Interfaces)
 
 **Forbidden Approaches**
 - `ViewKick` and `PictureView` appear only in `src/render/`, `src/presentation/combat/` and `src/app/`. (ADR-0017 Guidelines)
@@ -557,10 +601,12 @@ Sources: `project.yaml` naming; ADR-0006 D2, D3; ADR-0007 D1; ADR-0018 D1.
 | Place load / longest F0 slice / first 10 s | 5 s / 8 ms / no frame over 50 ms | ADR-0013 D6 |
 | Start-up | 3 s target, 10 s ceiling | ADR-0013 D6 |
 | Memory ceiling | 2048 MB | ADR-0013 D12 |
-| Rendering row, draw calls (1000), primitives (300,000), instance uniforms | **Blocked until ADR-0002 is accepted** | ADR-0013 D4 row 16, D5 |
+| Rendering row | 9.5 ms main thread, 14 ms GPU (proposed, advisory) | ADR-0013 D4 row 16, D5 |
+| Draw calls / primitives in a place's worst view | 1,000 / 300,000 (blocking counts) | ADR-0013 D5 |
+| Instance uniforms | `instance_uniform_max` 200: figures 24, parts 16, cards 96 | ADR-0013 D5; ADR-0002 Key Interfaces |
 | Figures row (0.5 ms) and figure caps | **Blocked until ADR-0014 is accepted** | ADR-0013 D4 row 15, D8 |
 | Save size and time (2 MB, 500 ms) | **Blocked until ADR-0003 is accepted** | ADR-0013 D6 |
-| Benchmark run (its gl_compatibility precondition) | **Blocked until ADR-0002 is accepted** | ADR-0013 D9 |
+| Benchmark run | waits for ADR-0002's acceptance story to set `gl_compatibility` (its precondition); flags any other method | ADR-0013 D9; ADR-0002 Performance Implications |
 
 Vsync is on in play. (ADR-0013 D2)
 
@@ -630,14 +676,12 @@ Removed or changed in the pinned engine (from `docs/engine-reference/godot/`), p
 | Save size and time budget | ADR-0003 | ADR-0013 D6 |
 | `PartyBuildTask` from a save, Conditions restore, H&P saved record | ADR-0003 | ADR-0018 D9 |
 | Baked chunks, manifests, baked-place loading, real-place stories | ADR-0001 | ADR-0008 D3, D11; ADR-0010 |
-| `WarmUpTask`, render bridge on `place_loaded` | ADR-0002 | ADR-0008 D4 |
-| `WorldDisplay`, world picture, chip placement | ADR-0002 | ADR-0011 D1 |
-| Render bridge camera, `ViewKick`, `PictureView` | ADR-0002 | ADR-0017 D5, D6 |
-| Render-data knobs | ADR-0002 | ADR-0007 Enables row |
-| Rendering row, draw calls, primitives, instance uniforms, benchmark precondition | ADR-0002 | ADR-0013 D4 row 16, D5, D9 |
 | Figures row, figure caps | ADR-0014 | ADR-0013 D4 row 15, D8 |
 | Creature view fields for Figures | ADR-0014 | ADR-0018 D11 |
-| App Boot stage 10 (b) the render bridge, (d) figures and Combat presentation's render_bridge inputs (view_kick, picture_view, mover_feet), (e) world's party_view node and figures | ADR-0002, ADR-0014 | ADR-0005 D9 |
-| Wiring 16 (Figures: area_left) and 19 (render bridge: place_loaded) | ADR-0014, ADR-0002 | ADR-0006 D4 |
-| f6_present steps of Figures and RenderBridge | ADR-0014, ADR-0002 | ADR-0004 D2 |
+| App Boot stage 10 (d) Figures and its `mover_feet`, (e) the world's figures node | ADR-0014 | ADR-0005 D9 |
+| Wiring 16 (Figures: area_left) | ADR-0014 | ADR-0006 D4 |
+| f6_present step of Figures | ADR-0014 | ADR-0004 D2 |
 | Room sound through LoadedPlace.room_sound_view (rooms come from the baked manifest) | ADR-0001 | ADR-0012 D9, D14; ADR-0008 Key Interfaces |
+| The bake side of rendering: per-vertex `s` and haze colour, rooms and layers, `shadow_keep`, the manifest's sun and haze figures | ADR-0001 | ADR-0002 "What this record asks of ADR-0001" |
+
+Unblocked 2026-12-13 (ADR-0002 Accepted): `src/render/`, `WarmUpTask`, the render bridge on `place_loaded` (wiring 19) and its `f6_present` step, `WorldDisplay` and the world picture, the camera write, `ViewKick`, `PictureView`, render-data knobs, the rendering budget rows and the benchmark's renderer precondition, Boot stage 10 (b) and Combat presentation's `view_kick` and `picture_view` at (d), and the party view node at (e).
