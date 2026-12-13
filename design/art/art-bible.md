@@ -1763,9 +1763,12 @@ That is unmeasured; the grey-box mountain is where it is measured.
 Two thousand 128 px textures with mipmaps come to about 167 MiB. Keeping every
 texture lossless and uncompressed is affordable on PC.
 
-**Texture import** (*engine*). Defaults are `compress/mode = 0`,
+**Texture import** (*engine*). The engine's defaults are `compress/mode = 0`,
 `mipmaps/generate = false`, `detect_3d/compress_to = 1` and
-`process/fix_alpha_border = true`. Textures this small stay lossless: block compression would put its own squares into them, and smoothing does not hide that. The
+`process/fix_alpha_border = true`. World textures switch `mipmaps/generate` on
+(2026-12-13; ADR-0002): linear filtering with mipmaps (Section 6) needs the
+chain, and without it far surfaces sparkle. Interface pictures are not world
+textures: this does not change their import. Textures this small stay lossless: block compression would put its own squares into them, and smoothing does not hide that. The
 default for `detect_3d/compress_to` suggests the editor changes a texture's
 compression once it is used in 3D; that reading is unverified. Each texture's
 import settings must be fixed deliberately and checked on the first asset.
@@ -1936,6 +1939,10 @@ multisampling.
 - "Vertex colours are expected on world geometry" in the art view assumes the
   vertex-light route is at least part of the answer; it is revisited with
   decision 1.
+- 2026-12-13: the technical view's Texture import line listed the engine
+  default, `mipmaps/generate = false`, beside a world filter that needs the
+  chain. World textures now switch it on (ADR-0002); interface pictures are
+  unchanged.
 
 ## 9. Reference Direction
 
