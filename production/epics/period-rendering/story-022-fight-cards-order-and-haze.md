@@ -1,7 +1,7 @@
 # Story 022: Fight cards share one priority above every other blended surface, draw back to front added and see-through together, and take the haze by kind
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: In Review
+> **Status**: Complete
 > **Layer**: Foundation (`src/render/shaders/`)
 > **Type**: Visual/Feel
 > **Estimate**: M
@@ -74,7 +74,7 @@ Combat presentation draws soft things as flat cards facing the view: see-through
 **Story Type**: Visual/Feel
 **Required evidence**: retained screenshots (the three cards in each arrangement, each kind in haze) in `production/qa/evidence/period-rendering-story-022-fight-cards/` with `art-director`'s sign-off in its `evidence.md`; `tests/picture/render_fight_cards_order_and_haze_picture.gd` passing under `bash tests/picture/run_picture.sh`.
 
-**Status**: [x] Created: `tests/picture/render_fight_cards_order_and_haze_picture.gd` passes (36 checks); 9 stills and `stamp.txt` in `production/qa/evidence/period-rendering-story-022-fight-cards/`. The `art-director`'s sign-off in `evidence.md` is owed.
+**Status**: [x] Created: `tests/picture/render_fight_cards_order_and_haze_picture.gd` passes (46 checks); 12 stills and `stamp.txt` in `production/qa/evidence/period-rendering-story-022-fight-cards/`. The `art-director` signed off in `evidence.md`, round 3 (2026-12-14).
 
 ---
 
@@ -135,3 +135,7 @@ Lead ruling needed: both cards turn to the eye in `vertex()` from a unit `QuadMe
 - The corner arcs are not in the pixels. The new whole-card check measures every pixel the added card covers (60 by 60 = 3600, corners and edge band included) against the clear card x (1 - h): worst 0.5 in 255 at (34, 34). The retaken `added_card_in_haze_h50.png` holds exactly two colours, black and (115, 89, 63), over 14400 pixels at 2x, and `added_card_clear_air.png` the same with (229, 178, 127): a flat card. The arcs the review saw are an optical effect of a flat field beside black, not a drawn mark, so no shader fix was made and the check never failed on the real shader (`PICTURE PASS ... 38 checks`). To prove the check can see a corner fault, a deliberate break made the added card's haze distance grow with the distance from the card's centre in the view plane: `PICTURE FAIL an added card at h 0.5: pixel (34, 34) is 20.5 in 255 from the clear card x (1 - h) (over 2); clear 229, hazed 94` (restored byte for byte).
 - All six depth orders alone now have stills (`order_smoke_b_smoke_a_fire`, the run's worst at 2.0 in 255, `order_smoke_b_fire_smoke_a` and `order_fire_smoke_b_smoke_a` added; the other three and the two with plains kept), and the test fails if one is missing (46 checks). `stamp.txt` carries the whole-card figure and its pixel.
 - `evidence.md` was not touched.
+
+## Lead ruling (2026-12-14, after round 3)
+
+1. The art director's round 2 refusal saw corner arcs in `added_card_in_haze_h50.png`. The lead measured the file with Pillow: alpha is 255 on every pixel; there are 2 distinct RGBA values; and the card fills the box from (68,68) to (187,187) completely, 14400 pixels. The arcs came from how the image was shown, not from its pixels. The art director signed off in round 3. Story Complete.
