@@ -1,13 +1,13 @@
 # Story 011: Music is cut under a Stopped level, but not on the title or in other no-world modes
 
 > **Epic**: Sound playback and mix
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/audio/`)
 > **Type**: Logic
 > **Estimate**: S
 > **Milestone**: 1
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -68,7 +68,7 @@ Rule 9: while the level in force is Stopped, music is lowered by `held_music_cut
 **Story Type**: Logic
 **Required evidence**: `tests/unit/sound/sound_music_cut_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing under `bash tests/run.sh`
 
 ---
 
@@ -76,3 +76,10 @@ Rule 9: while the level in force is Stopped, music is lowered by `held_music_cut
 
 - Depends on: `production/epics/sound/story-010-holds-and-resumes-on-three-clocks.md`
 - Unlocks: None
+
+## Completion Notes (2026-12-13)
+
+- Files: `src/audio/sound.gd` (`_on_top_changed(top)` records `top.base_mode_id` only; `_step_music_cut(step)` at the head of `present` moves `_held_music_db` toward `held_music_cut` at `|cut| / duck_attack` dB per second while `level_in_force()` is STOPPED and the base mode is neither `&""` nor in `no_world_modes`, else back to 0 at `|cut| / duck_release`; `_mix_gain(group)` multiplies Music by the cut, used by the per-frame gain and at start); `src/audio/voice_level.gd` (`paused` renamed `is_held` and now filled: true while the voice's sound is HELD, per the 008-010 lead ruling). Test: `tests/unit/sound/sound_music_cut_test.gd` (4 tests).
+- Seen failing first: `SCRIPT ERROR: Invalid call. Nonexistent function '_on_top_changed' in base 'Node (Sound)'.`
+- For the lead: (1) a voice paused by a hold keeps its last pushed gain in `levels()` (story 010's behaviour, unchanged); the test reads an Interface sound to show only Music is cut. (2) Before the first `top_changed` the base mode is `&""`, so nothing is cut (Decision 9).
+- **Wiring owed (App, not built here):** App connects `ModeRequests.top_changed` to `sound._on_top_changed` when it wires Sound (Decision 15; `src/app/wiring_catalogue.gd` lists `top_changed` listeners and should gain a `Sound` row).

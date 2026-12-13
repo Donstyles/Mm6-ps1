@@ -5,7 +5,9 @@
 ## same-frame starts with pending starts ranked by rule 18 (rule 27; story 006); the five groups'
 ## gains and step 0 (rules 3, 4; story 008); the fade spare and sleeping loops' rechecks and
 ## wakes (rule 18; story 009); holds and resumes on three clocks, and rule 7's refusal (rules 6,
-## 7; story 010).
+## 7; story 010); takes never twice running and spreads, read back from `levels()` (rule 15;
+## story 012); `min_gap` and `max_instances` by name and one Voices line per speaker (rules 16,
+## 17; story 013); music cut under a Stopped level outside the no-world modes (rule 9; story 011).
 class_name Sound
 extends Node
 
@@ -35,6 +37,8 @@ var _queue: SoundRequestQueue
 var _takes_loaded: bool = false
 var _streams: Dictionary[StringName, Array] = {}
 var _last_take: Dictionary[StringName, int] = {}
+## Rule 16: each name's last start, on its own clock's time. Cleared on `area_left` (story 026).
+var _last_start: Dictionary[StringName, float] = {}
 var _reported_unknown: Dictionary[StringName, bool] = {}
 var _reported_past_end: Dictionary[StringName, bool] = {}
 var _reported_not_taken: Dictionary[StringName, bool] = {}
@@ -50,6 +54,12 @@ var _recheck_left: float = 0.0
 ## Each group's slider gain times Master's (formula 1), indexed by `SoundKinds.Group`; 1 until the
 ## first `set_options` reaches a step.
 var _group_gain: PackedFloat32Array = PackedFloat32Array()
+## `TopState.base_mode_id` of the last recorded `top_changed`; `&""` (no world) before the first.
+var _base_mode: StringName = &""
+## Rule 9's cut as it stands, in dB: moves toward `held_music_cut` or 0 on the interface clock.
+var _held_music_db: float = 0.0
+## `_held_music_db` as a linear gain, applied to the Music group only.
+var _music_cut_gain: float = 1.0
 
 
 func _init() -> void:
@@ -94,6 +104,12 @@ func _ready() -> void:
 	_output.attach(self)
 
 
+## Connected by App to `ModeRequests.top_changed` (ADR-0012 Decision 9): records only the top's
+## base mode. Sound keeps no copy of the mode stack.
+func _on_top_changed(top: TopState) -> void:
+	_base_mode = top.base_mode_id
+
+
 ## The game's `SoundRequests`, the `SoundRequestQueue` Sound owns.
 func requests() -> SoundRequests:
 	return _queue
@@ -114,6 +130,7 @@ func present(clocks: ClockView) -> void:
 		_apply_options(_pending_options)
 		_pending_options = null
 	var step: float = clocks.interface_step()
+	_step_music_cut(step)
 	for voice: int in _voice_owner.size():
 		var handle: SoundHandle = _voice_owner[voice]
 		if handle != null:
@@ -142,6 +159,9 @@ func levels(out: Array[VoiceLevel]) -> void:
 		row.lean = handle._lean if handle != null else 0.0
 		row.pitch = handle._pitch if handle != null else 1.0
 		row.place_s = handle._place_s if handle != null else 0.0
+		row.take = handle._take if handle != null else 0
+		row.take_db = handle._take_db if handle != null else 0.0
+		row.is_held = handle != null and handle._state == SoundHandle.State.HELD
 
 
 ## Decides one request at once, in the GDD's order (Decision 5). Called only by the queue.
@@ -166,7 +186,8 @@ func _answer(sound_name: StringName, request: SoundRequest) -> SoundHandle:
 	if same_loop != null:
 		return same_loop
 	var takes: Array = _streams[sound_name]
-	var take: AudioStream = takes[_pick_take(sound_name, takes.size())]
+	var take_at: int = _pick_take(sound_name, takes.size())
+	var take: AudioStream = takes[take_at]
 	var length_s: float = take.get_length()
 	var from: float = 0.0
 	if def.takes_from and not def.loop and request.from > 0.0:
@@ -189,6 +210,7 @@ func _answer(sound_name: StringName, request: SoundRequest) -> SoundHandle:
 	var handle: SoundHandle = SoundHandle.new(SoundHandle.State.PLAYING)
 	handle._def = def
 	handle._stream = take
+	handle._take = take_at
 	handle._length_s = length_s
 	handle._from = from
 	handle._pitch = pitch
@@ -202,23 +224,111 @@ func _answer(sound_name: StringName, request: SoundRequest) -> SoundHandle:
 	if _group_gain[def.group] == 0.0:
 		if def.loop:
 			_remember_loop(handle)
+			_commit_take(handle)
 			handle._state = SoundHandle.State.SLEEPING
 			_sleeping.append(handle)
 		else:
 			handle._state = SoundHandle.State.REFUSED
 			handle._refusal = &"volume_zero"
 		return handle
+	if _inside_gap(def):
+		handle._state = SoundHandle.State.REFUSED
+		handle._refusal = &"min_gap"
+		return handle
+	var line: SoundHandle = _line_of(def, request.source_key)
+	if line != null:
+		if line._def.importance > def.importance:
+			handle._state = SoundHandle.State.REFUSED
+			handle._refusal = &"line_taken"
+			return handle
+		_stop(line, false)
+	_limit_instances(def)
 	_remember_loop(handle)
 	if not _admit(handle):
 		if def.loop:
+			_commit_take(handle)
 			handle._state = SoundHandle.State.SLEEPING
 			_sleeping.append(handle)
 		else:
 			handle._state = SoundHandle.State.REFUSED
 			handle._refusal = &"no_voice"
 		return handle
+	_commit_take(handle)
+	_last_start[def.id] = _clock_time(def.clock)
 	_queue.pending.append(handle)
 	return handle
+
+
+## Rule 16: true when `def`'s last start is less than its `min_gap` ago on its own clock. Dropped
+## and not reported (Decision 5).
+func _inside_gap(def: SoundDef) -> bool:
+	if def.min_gap <= 0.0 or not _last_start.has(def.id):
+		return false
+	return _clock_time(def.clock) - _last_start[def.id] < def.min_gap - END_SLACK_S
+
+
+## Rule 17: the Voices line a speaker (`source_key`) has playing or pending, not fading; null when
+## none, when `def` is not in Voices, or when the request names no speaker.
+func _line_of(def: SoundDef, source_key: StringName) -> SoundHandle:
+	if def.group != SoundKinds.Group.VOICES or source_key == &"":
+		return null
+	for live: SoundHandle in _voice_owner:
+		if live != null and live._state != SoundHandle.State.FADING and _is_line(live, source_key):
+			return live
+	for pending: SoundHandle in _queue.pending:
+		if _is_line(pending, source_key):
+			return pending
+	return null
+
+
+func _is_line(handle: SoundHandle, source_key: StringName) -> bool:
+	return handle._def.group == SoundKinds.Group.VOICES and handle._source_key == source_key
+
+
+## Rule 16: while `def`'s name has `max_instances` heard or pending (not fading), its oldest is
+## stopped: a voice fades over `steal_fade`, a pending start Ends now.
+func _limit_instances(def: SoundDef) -> void:
+	var count: int = _instances_of(def.id)
+	while count >= def.max_instances:
+		var oldest: SoundHandle = _instances_of_oldest(def.id)
+		if oldest == null:
+			return
+		_stop(oldest, false)
+		count -= 1
+
+
+func _instances_of(sound_name: StringName) -> int:
+	var count: int = 0
+	for live: SoundHandle in _voice_owner:
+		if live != null and live._state != SoundHandle.State.FADING and live._def.id == sound_name:
+			count += 1
+	for pending: SoundHandle in _queue.pending:
+		if pending._def.id == sound_name:
+			count += 1
+	return count
+
+
+func _instances_of_oldest(sound_name: StringName) -> SoundHandle:
+	var oldest: SoundHandle = null
+	for live: SoundHandle in _voice_owner:
+		if live != null and live._state != SoundHandle.State.FADING and live._def.id == sound_name:
+			if oldest == null or live._order < oldest._order:
+				oldest = live
+	for pending: SoundHandle in _queue.pending:
+		if pending._def.id == sound_name and (oldest == null or pending._order < oldest._order):
+			oldest = pending
+	return oldest
+
+
+## The time of `clock` now, for rule 16's gap.
+func _clock_time(clock: SoundKinds.Clock) -> float:
+	match clock:
+		SoundKinds.Clock.WORLD:
+			return _clocks.world_time()
+		SoundKinds.Clock.STAGE:
+			return _clocks.stage_time()
+		_:
+			return _clocks.interface_time()
 
 
 ## Rule 18 at the call: counts the share's live voices (not fading) and pending starts; when full,
@@ -345,7 +455,8 @@ func _load_takes() -> void:
 		_defs.erase(sound_name)
 
 
-## Rule 15: a take at random, never the last one again.
+## Rule 15: a take at random from the `sound.takes` stream, never the last one heard again. Not
+## recorded as the last until the answer is not Refused (`_commit_take`).
 func _pick_take(sound_name: StringName, count: int) -> int:
 	if count <= 1:
 		return 0
@@ -353,8 +464,12 @@ func _pick_take(sound_name: StringName, count: int) -> int:
 	var pick: int = _chance.next_int(0, count - 2 if last >= 0 else count - 1)
 	if last >= 0 and pick >= last:
 		pick += 1
-	_last_take[sound_name] = pick
 	return pick
+
+
+## Records `handle`'s take as its name's last, once the answer is Playing or Sleeping (rule 15).
+func _commit_take(handle: SoundHandle) -> void:
+	_last_take[handle._def.id] = handle._take
 
 
 ## A uniform draw from -`width` to +`width` (rule 15).
@@ -407,7 +522,7 @@ func _advance(handle: SoundHandle, step: float) -> void:
 		if handle._paused:
 			return
 		handle._place_s += step * handle._pitch
-		var target: float = handle._loudness * _group_gain[handle._def.group] * handle._hold_gain
+		var target: float = handle._loudness * _mix_gain(handle._def.group) * handle._hold_gain
 		if handle._wake_left > 0.0:
 			handle._wake_left = maxf(handle._wake_left - step, 0.0)
 			target *= 1.0 - handle._wake_left / handle._wake_total
@@ -445,6 +560,30 @@ func _write_paused(handle: SoundHandle, paused: bool) -> void:
 		_output.set_paused(handle._voice, paused)
 
 
+## Rule 9: while the level in force is Stopped and the recorded base mode is not a no-world mode
+## (an empty one counts as no-world), the cut moves toward `held_music_cut` at the rate that
+## reaches it in `duck_attack`; otherwise back toward 0 at the rate that lifts it in `duck_release`.
+func _step_music_cut(step: float) -> void:
+	var cutting: bool = _clocks.level_in_force() == ClockView.Level.STOPPED \
+			and _base_mode != &"" and not _knobs.no_world_modes.has(_base_mode)
+	var target: float = _knobs.held_music_cut if cutting else 0.0
+	if _held_music_db == target:
+		return
+	var depth: float = absf(_knobs.held_music_cut)
+	if target < _held_music_db:
+		_held_music_db = maxf(target, _held_music_db - depth * step / maxf(_knobs.duck_attack, END_SLACK_S))
+	else:
+		_held_music_db = minf(target, _held_music_db + depth * step / maxf(_knobs.duck_release, END_SLACK_S))
+	_music_cut_gain = db_to_linear(_held_music_db)
+
+
+## A group's mix gain: its sliders (rules 3, 4) and, for Music, rule 9's cut.
+func _mix_gain(group: SoundKinds.Group) -> float:
+	if group == SoundKinds.Group.MUSIC:
+		return _group_gain[group] * _music_cut_gain
+	return _group_gain[group]
+
+
 ## Rules 3 and 4: each group's slider gain times Master's, from formula 1 (Decision 3).
 func _apply_options(options: SoundOptions) -> void:
 	var steps: int = _knobs.volume_steps
@@ -480,7 +619,7 @@ func _start(handle: SoundHandle) -> void:
 	handle._voice = voice
 	handle._place_s = handle._from
 	handle._hold_gain = 1.0
-	handle._gain = handle._loudness * _group_gain[handle._def.group]
+	handle._gain = handle._loudness * _mix_gain(handle._def.group)
 	_output.start(voice, handle._stream, handle._from, handle._pitch, handle._gain, handle._lean, false)
 
 

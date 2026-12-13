@@ -1,13 +1,13 @@
 # Story 013: `min_gap` and `max_instances` limit each sound by name, on its own clock, and each speaker has one Voices line
 
 > **Epic**: Sound playback and mix
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/audio/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 1
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -68,7 +68,7 @@ Rule 16: per name, `min_gap` drops a repeat (unreported) and `max_instances` fad
 **Story Type**: Logic
 **Required evidence**: `tests/unit/sound/sound_limits_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing under `bash tests/run.sh`
 
 ---
 
@@ -76,3 +76,19 @@ Rule 16: per name, `min_gap` drops a repeat (unreported) and `max_instances` fad
 
 - Depends on: `production/epics/sound/story-010-holds-and-resumes-on-three-clocks.md`
 - Unlocks: None
+
+## Completion Notes (2026-12-13)
+
+- Files: `src/audio/sound.gd` (after volume zero, in Decision 5's order: `_inside_gap` drops a repeat inside `min_gap` on the definition's own clock (`_clock_time`: world, stage or interface time), REFUSED `min_gap`, nothing logged; `_line_of` finds the speaker's live or pending Voices line by `source_key`: a lower line is REFUSED `line_taken` (not logged), the same or higher stops the old one over `steal_fade`; `_limit_instances` stops the oldest of the name while `max_instances` are live (not fading) or pending; `_last_start` per name, recorded only when the start joins the pending list). Schema defaults (`default_min_gap`, `default_max_instances`) were already filled at load (`optional_from_knob`). Test: `tests/unit/sound/sound_limits_test.gd` (6 tests).
+- Seen failing first: `line 100: one plays expected 1, got 20`, `line 101: a repeat inside min_gap is dropped expected &"min_gap", got &""`, `line 128: 0.05 s of world time after the first is dropped expected &"min_gap", got &""`, `line 154: a Detail line under an Action line expected 0, got 1`.
+- Passed at once, so broken on purpose and restored: rule 17 ignoring the speaker: `line 171: expected 1, got 0` (two speakers).
+- Earlier fixtures adjusted for the new limits: `sound_play_outcomes_test.gd` rows `test.bend`, `test.plain`, `test.a`, `test.hum` gain `min_gap` 0; `sound_same_frame_test.gd` asks its ten beds as five `test.bed` and five `test.bed_b` (`max_instances` tops out at 8). Their assertions are unchanged.
+- For the lead: (1) `max_instances` replacement runs before rule 18, so the faded oldest frees its place in the share. (2) A line or instance that is a pending start is ended at once with no call, as `stop` does. (3) `_last_start` is cleared on `area_left` by story 026, not yet.
+
+### Lead rulings (2026-12-13)
+
+- `line_taken` and `min_gap` refusals stay unlogged: both are normal play.
+- The `max_instances` replacement before rule 18's budget check stands.
+- Spreads drawn before later refusals stand: results stay the same for a given seed.
+- A held voice showing its last gain in `levels()` stays as story 010 built it.
+- Owed to sound story 007 (Boot stage 10 Sound and its wiring): connect `ModeRequests.top_changed` to Sound with a `wiring_catalogue.gd` row, and pass the seeded `sound.takes` presentation stream.

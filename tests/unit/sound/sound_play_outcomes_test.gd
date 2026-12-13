@@ -90,13 +90,13 @@ func _only_start() -> VoiceCall:
 
 func _bend_rows(spread: float = 0.0) -> Array:
 	return [
-		SoundDefs.def_row("test.bend", {"takes_pitch": true, "takes_from": true, "pitch_spread": spread}),
-		SoundDefs.def_row("test.plain"),
+		SoundDefs.def_row("test.bend", {"takes_pitch": true, "takes_from": true, "pitch_spread": spread, "min_gap": 0.0}),
+		SoundDefs.def_row("test.plain", {"min_gap": 0.0}),
 	]
 
 
 func test_a_known_name_is_playing_and_an_unknown_one_is_refused_and_reported_once() -> void:
-	_build([SoundDefs.def_row("test.a")])
+	_build([SoundDefs.def_row("test.a", {"min_gap": 0.0})])
 	var known: SoundHandle = _ask(&"test.a")
 	assert_eq(known.state(), SoundHandle.State.PLAYING)
 	assert_eq(known.refusal(), &"")
@@ -199,7 +199,7 @@ func test_a_bad_slot_or_a_placed_request_with_no_position_is_refused_as_a_fault(
 
 
 func test_a_second_loop_of_one_name_for_one_source_returns_the_first_handle() -> void:
-	_build([SoundDefs.def_row("test.hum", {"loop": true})])
+	_build([SoundDefs.def_row("test.hum", {"loop": true, "min_gap": 0.0})])
 	var request: SoundRequest = SoundRequest.new()
 	request.source_key = &"creature_7"
 	var first: SoundHandle = _asks.play(&"test.hum", request)

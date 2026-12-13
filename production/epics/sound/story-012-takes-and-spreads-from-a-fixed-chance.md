@@ -1,13 +1,13 @@
 # Story 012: Takes never repeat twice running, spreads stay in range, and a fixed seed gives the same sequence
 
 > **Epic**: Sound playback and mix
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/audio/`)
 > **Type**: Logic
 > **Estimate**: S
 > **Milestone**: 1
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -69,7 +69,7 @@ Rule 15: a definition with several takes never plays the same take twice running
 **Story Type**: Logic
 **Required evidence**: `tests/unit/sound/sound_takes_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing under `bash tests/run.sh`
 
 ---
 
@@ -77,3 +77,10 @@ Rule 15: a definition with several takes never plays the same take twice running
 
 - Depends on: `production/epics/sound/story-005-asking-for-a-sound-by-name.md`; `production/epics/boot-and-composition-root/story-004-chance-streams-cache-and-reseed.md`
 - Unlocks: None
+
+## Completion Notes (2026-12-13)
+
+- Files: `src/audio/sound.gd` (`_pick_take` no longer records the last take; `_commit_take` records it only when the answer is Playing or Sleeping, so a Refused ask cannot make the next heard take repeat the last heard one; `levels()` fills `take` and `take_db`); `src/audio/sound_handle.gd` (`_take`); `src/audio/voice_level.gd` (`take`, `take_db`). Test: `tests/unit/sound/sound_takes_test.gd` (3 tests: 100 asks on the seeded `sound.takes` presentation stream from `takes_seed`, the same sequence twice, and a refused ask between two heard ones).
+- Seen failing first: `SCRIPT ERROR: Invalid access to property or key 'take' on a base object of type 'RefCounted (VoiceLevel)'.`
+- Broken on purpose and restored: last take recorded at the pick again: `line 150: the take heard after a refused ask is not the last one heard expected anything but 0.0`.
+- For the lead: spreads are still drawn before the later refusals (min_gap, line_taken, rule 18), so a dropped ask consumes draws; the sequence stays deterministic per seed. App's wiring hands Sound `chance_streams.presentation_stream(&"sound.takes", knobs.takes_seed)` (Boot story; not checked here).

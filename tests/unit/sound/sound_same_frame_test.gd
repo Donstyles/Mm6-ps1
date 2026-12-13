@@ -37,7 +37,7 @@ func _row(id: String, importance: String, level_db: float, loop: bool = false) -
 
 func _build() -> void:
 	var rows: Array = [
-		_row("test.a", "action", 0.0), _row("test.bed", "action", 0.0),
+		_row("test.a", "action", 0.0), _row("test.bed", "action", 0.0), _row("test.bed_b", "action", 0.0),
 		_row("test.faint_bed", "detail", -24.0), _row("test.hum", "action", -20.0, true),
 		_row("test.quiet", "action", -18.0), _row("test.mid", "action", -6.0),
 		_row("test.quiet_hum", "action", -18.0, true),
@@ -106,7 +106,7 @@ func test_twelve_requests_with_three_voices_free_rank_against_pending_starts() -
 	_build()
 	var faint_bed: SoundHandle = _ask(&"test.faint_bed")
 	for i: int in 10:
-		_ask(&"test.bed")
+		_ask(&"test.bed" if i < 5 else &"test.bed_b")
 	_sound.present(_view)
 	assert_eq(_starts_of(_calls()), 11, "11 of 14 counted voices live; 3 free")
 	_source.advance(FRAME)

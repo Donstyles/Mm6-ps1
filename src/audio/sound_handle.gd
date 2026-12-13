@@ -10,6 +10,7 @@ var _state: State = State.PLAYING
 var _refusal: StringName = &""
 var _def: SoundDef = null
 var _stream: AudioStream = null
+var _take: int = 0
 var _length_s: float = 0.0
 var _from: float = 0.0
 var _pitch: float = 1.0
