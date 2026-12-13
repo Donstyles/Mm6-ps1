@@ -65,7 +65,7 @@ func _ready() -> void:
 	for n in ["paving", "dressed", "earth", "moss", "rubble"]:
 		tex[n] = _tex("res://textures/%s.png" % n)
 	tex["sky"] = _tex("res://textures/sky.jpg", false)
-	tex["skin"] = _tex("res://model/crea_needlejaw_a_128.png")
+	tex["skin"] = _tex("res://model/pass3/crea_needlejaw_a_128.png")
 	_card_textures()
 	var pj: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/poses.json"))
 	poses = pj["poses"]
@@ -340,7 +340,7 @@ func _feet() -> void:
 func _figure(at: Vector3, yaw_deg: float, form := 3) -> Dictionary:
 	var doc := GLTFDocument.new()
 	var st := GLTFState.new()
-	doc.append_from_file(ProjectSettings.globalize_path("res://model/crea_needlejaw_a.glb"), st)
+	doc.append_from_file(ProjectSettings.globalize_path("res://model/pass3/crea_needlejaw_a.glb"), st)
 	var root: Node3D = doc.generate_scene(st)
 	add_child(root)
 	root.position = at

@@ -2,6 +2,9 @@
 // THIRD PASS: a copy of env_ground_light.gdshaderinc (itself the joined spike's, unchanged) with
 // one addition, marked "FORM", compiled in only by `#define MOVER_FORM`: a soft form term on a
 // mover. Every other line is the joined spike's. Without MOVER_FORM the two files draw the same.
+// FOURTH PASS: `form_depth` (how far toward shadow_keep the form's shade side may go), and
+// `#define PATCH_DYN` (a ground shader's option): the shade patch also takes its share of the
+// light a dynamic light adds, so the foot patch shows under the party's light.
 // env_ground_light: ADR-0002 Decision 7's shared include, built as the record writes it (second
 // form, 2026-12-12): the varyings, the shared fragment() work (results in out arguments, since a
 // function may not write a varying), the shade patch and the light() function, joined in one
@@ -63,11 +66,12 @@ uniform float form_wrap = 0.5;             // A: 0 = Lambert, 1 = half-Lambert's
 uniform vec3 form_floor_cover = vec3(0.55); // B: what the underside keeps of the place's light
 instance uniform float sun_share = 1.0;    // A and 3: the bake's s under the feet, set by the game
 uniform int dyn_wrap = 0;                  // FORM: 1 wraps a dynamic light's facing like A's
+uniform float form_depth = 1.0;            // FORM, fourth pass: 1 = floor at shadow_keep
 varying float v_up;                        // world normal's height, written in fragment()
 
 vec3 form_term(vec3 n_view, vec3 l_view) {
 	float w = clamp((dot(n_view, l_view) + form_wrap) / (1.0 + form_wrap), 0.0, 1.0);
-	vec3 a = mix(shadow_keep, vec3(1.0), w);
+	vec3 a = mix(mix(vec3(1.0), shadow_keep, form_depth), vec3(1.0), w);
 	vec3 b = mix(form_floor_cover, vec3(1.0), 0.5 + 0.5 * v_up);
 	if (form_mode == 1) {
 		return mix(vec3(1.0), a, sun_share);
@@ -152,6 +156,11 @@ void light() {
 			facing = clamp((dot(NORMAL, LIGHT) + form_wrap) / (1.0 + form_wrap), 0.0, 1.0);   // FORM
 		}
 #endif
+#ifdef PATCH_DYN
+		DIFFUSE_LIGHT += LIGHT_COLOR / PI * ATTENUATION * facing * dyn_gain * v_tex
+				* mix(vec3(1.0), shadow_keep, v_patch);                 // PATCH_DYN (fourth pass)
+#else
 		DIFFUSE_LIGHT += LIGHT_COLOR / PI * ATTENUATION * facing * dyn_gain * v_tex;
+#endif
 	}
 }

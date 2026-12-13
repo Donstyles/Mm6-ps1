@@ -31,6 +31,7 @@ ap.add_argument("--min_part", type=int, default=0, help="drop loose parts with f
 ap.add_argument("--teeth", type=int, default=0, help="second pass: teeth on each side of each jaw, added as geometry")
 ap.add_argument("--steps", type=int, default=0, help="second pass: tones per body field; the sheet is then held to a fixed palette")
 ap.add_argument("--leg_mix", type=float, default=0.0, help="third pass: move the reddest field this far toward the body green's hue, at its own brightness")
+ap.add_argument("--leg_green", type=int, default=0, help="fourth pass: the legs' field takes the body green's ramp this many steps darker")
 ap.add_argument("--jaw_from", type=float, default=0.33, help="second pass: texels beyond this z (and above jaw_y) belong to the jaw field")
 args = ap.parse_args()
 
@@ -164,6 +165,23 @@ if args.steps:
             mm = m & (lum >= ql[t]) & (lum <= ql[t + 1])
             flat[mm] = steps[t]
         pal += steps
+        steps_by_field = locals().setdefault("steps_by_field", {})
+        steps_by_field[k] = (steps, m, ql)
+    if args.leg_green:
+        # fourth pass: the legs (the reddest field) go onto the body green's ramp, N steps darker
+        # than the flank: each leg tone is the matching green tone times (step ratio)^N
+        W = np.array([0.3, 0.59, 0.11])
+        g = max(range(K), key=lambda k: cent[k][1] - cent[k][0] - 0.3 * cent[k].sum())
+        b = max(range(K), key=lambda k: cent[k][0] - cent[k][2] - 0.5 * abs(cent[k][0] - cent[k][1]) if k != g else -9)
+        gs = steps_by_field[g][0]
+        ratio = (gs[0] @ W) / max(gs[1] @ W, 1e-3)
+        legs = [np.clip(t * ratio ** args.leg_green, 0, 1) for t in gs]
+        bs, bm, bq = steps_by_field[b]
+        for t in range(args.steps):
+            mm = bm & (lum >= bq[t]) & (lum <= bq[t + 1])
+            flat[mm] = legs[t]
+        pal = [x for x in pal if not any(x is y for y in bs)] + legs
+        print("legs: field %d onto field %d's ramp, %d steps darker (step ratio %.3f): %s" % (b, g, args.leg_green, ratio, [tuple((l * 255).astype(int)) for l in legs]))
     # the jaw: the back's green, two steps darker, so the pale teeth on it are the strongest contrast
     green = max(range(K), key=lambda k: cent[k][1] - cent[k][0] - 0.3 * cent[k].sum())
     jaw_col = np.clip(cent[green] * 0.62, 0, 1)

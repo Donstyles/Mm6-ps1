@@ -45,6 +45,9 @@ timeout 600 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . \
   [--scene probe|pictures]
 ```
 
+The fourth pass, the same way: `res://pass4.tscn` (about 40 seconds; run it whole, since the
+pictures use the probe's picks; the picks are also the defaults, so `--scene pictures` runs alone).
+
 To rebuild the model from the service's rigged file (which is kept in session scratch and not
 committed). Run these from a folder that holds no downloads. They need `pip install trimesh
 pymeshlab xatlas rtree networkx scipy pillow`, and `apt-get install libopengl0` for pymeshlab:
@@ -53,6 +56,7 @@ pymeshlab xatlas rtree networkx scipy pillow`, and `apt-get install libopengl0` 
 python3 -I tools/build_model.py <rigged.glb> model/ --faces 560 --tex 128 --fields 4   # first pass
 python3 -I tools/build_model.py <rigged.glb> model/ --faces 470 --teeth 10 --steps 3 --mottle 0.35   # second pass
 python3 -I tools/build_model.py <rigged.glb> model/ --faces 470 --teeth 10 --steps 3 --mottle 0.35 --leg_mix 0.5   # third pass
+python3 -I tools/build_model.py <rigged.glb> model/ --faces 470 --teeth 10 --steps 3 --mottle 0.35 --leg_green 2   # fourth pass
 python3 -I tools/extract_clips.py data/service_clips.json <rigged.glb> <walking.glb> <animations.glb>
 ```
 
@@ -60,6 +64,8 @@ python3 -I tools/extract_clips.py data/service_clips.json <rigged.glb> <walking.
 
 | File | What it is |
 |---|---|
+| `pass4.gd`, `pass4.tscn` | The fourth pass (a copy of `pass3.gd`, changes marked "fourth pass"): the wall's shadow value, the place's `shadow_keep` matched to it, the grown shadow caster, the foot patch under the party's light, the three-way form choice, pictures 40 to 45 |
+| `shaders/char_shadow_grow.gdshader`, `env_baked_vhaze_form.gdshader` | The fourth pass's shadow-only caster (vertices pushed out along their normals), and the ground on the form include with `PATCH_DYN` |
 | `pass3.gd`, `pass3.tscn` | The third pass: a small walled court with a covered arcade (the stand-in bake, haze colour by room per vertex), the soft form term's measures, moving lights, the shadow under looks C, D and E, the shade patch, and the owner's pictures 30 to 36 |
 | `shaders/env_ground_light_form.gdshaderinc`, `char_mover_form.gdshader` | The third pass's form term: a copy of the joined include with one block added under `#define MOVER_FORM` (marked FORM), and the mover that uses it |
 | `shaders/env_baked_vhaze.gdshader`, `fx_card_add.gdshader` | Copied unchanged from `prototypes/joined-look-spike/shaders/` (a comment line added) |
@@ -70,14 +76,14 @@ python3 -I tools/extract_clips.py data/service_clips.json <rigged.glb> <walking.
 | `main.gd` | (First pass) Loads the glb at run time (`GLTFDocument`), builds the `AnimationLibrary` from data, stages the figure, takes the pictures and measures the outlines |
 | `shaders/figure.gdshader` | The dynamic light spike's `mover.gdshader`, plus a soft per-vertex form term (`form_strength`) and a solid black switch for the outline pictures |
 | `shaders/screen.gdshaderinc`, `ground_light.gdshaderinc` | Copied from `prototypes/dynamic-light-spike/shaders/` (only a comment line added) |
-| `model/crea_needlejaw_a.glb` | The third-pass figure: 584 triangles (470 body, 114 teeth), 811 vertices, 33 joints, skinned with 4 weights a vertex, texture embedded (69 KB). The second pass's is in `model/pass2/` |
-| `model/crea_needlejaw_a_128.png` | Its texture, 128 px, 14 tones, legs moved into the body's olive family |
+| `model/crea_needlejaw_a.glb` | The fourth-pass figure (legs on the green ramp; the third pass's is in `model/pass3/`): 584 triangles (470 body, 114 teeth), 811 vertices, 33 joints, skinned with 4 weights a vertex, texture embedded (69 KB). The second pass's is in `model/pass2/` |
+| `model/crea_needlejaw_a_128.png` | Its texture, 128 px, 14 tones, the legs on the body green's ramp two steps darker |
 | `data/poses.json` | (Second pass: head carried turned, mouth a little open) Key poses (bone turns in degrees) and clips written by hand: idle, fight, bite (tell, lock, release, open, guard), flinch, death |
 | `data/service_clips.json` | The service's clips as joint rotations: `Walking`, `wolf_idle`, `leopard_skill2` (a pounce), `wolf_dead` |
 | `tools/build_model.py` | Cuts the mesh, unwraps it again, bakes and flattens the colour, carries the weights over, writes the glb |
 | `tools/extract_clips.py`, `tools/glb_io.py` | Clips out to JSON; minimal glb reading and writing |
 | `textures/paving_256.png` | Staging ground, reduced from the dynamic light spike's paving |
-| `shots/` | The kept pictures, listed below (third pass at the top level, second in `pass2/`, first in `pass1/`) |
+| `shots/` | The kept pictures, listed below (fourth pass at the top level, then `pass3/`, `pass2/`, `pass1/`) |
 
 ## What was sent to the service
 
@@ -400,14 +406,14 @@ hue at its own brightness, (68, 52, 33) to (61, 55, 34). Still 14 tones.
 
 | File | What is seen |
 |---|---|
-| `shots/30_fight_distance_sun_soft_form.jpg` | From the party's eye at 3.4 m in the sunlit court: the creature three-quarters on, mouth open, teeth pale, legs and belly shaded softer than the back; a faint soft shadow to the right of its jaw |
-| `shots/31_fight_distance_sun_flat_as_pass2.jpg` | The same view with the record's flat mover |
-| `shots/32_soft_form_left_flat_right.jpg` | Left: soft form; right: flat. The difference is small from this side: the soft one's legs, belly and lower flank are darker; the back is the same |
-| `shots/33_covered_party_light_only.jpg` | Deep in the arcade under the dark room haze, lit only by the party's light: warm on the side facing the eye, the jaw and teeth clear, the room falls to near black behind it |
-| `shots/34_covered_spell_passing.jpg` | The same with a kindle shot passing 0.9 m off its flank: a soft orange card and the head, jaw and flank turned orange on the side the light is on |
-| `shots/35_windup_struck_by_kindle_dim_form_chips.jpg` | In sun, the wind-up (jaws raised and open) struck on the flank: a warm glow on its chest from the dim burst light, a faint dim card, dark chips flying off; its shadow under it |
-| `shots/35b_same_at_full_form_not_allowed_during_a_tell.jpg` | The same at full form: a bright fire card over the chest. For comparison only |
-| `shots/36_mid_distance_sun_soft_form.jpg` | 7.2 m, the court and sky: the creature small and clear, the jaw and teeth reading; its shadow is barely there |
+| `shots/pass3/30_fight_distance_sun_soft_form.jpg` | From the party's eye at 3.4 m in the sunlit court: the creature three-quarters on, mouth open, teeth pale, legs and belly shaded softer than the back; a faint soft shadow to the right of its jaw |
+| `shots/pass3/31_fight_distance_sun_flat_as_pass2.jpg` | The same view with the record's flat mover |
+| `shots/pass3/32_soft_form_left_flat_right.jpg` | Left: soft form; right: flat. The difference is small from this side: the soft one's legs, belly and lower flank are darker; the back is the same |
+| `shots/pass3/33_covered_party_light_only.jpg` | Deep in the arcade under the dark room haze, lit only by the party's light: warm on the side facing the eye, the jaw and teeth clear, the room falls to near black behind it |
+| `shots/pass3/34_covered_spell_passing.jpg` | The same with a kindle shot passing 0.9 m off its flank: a soft orange card and the head, jaw and flank turned orange on the side the light is on |
+| `shots/pass3/35_windup_struck_by_kindle_dim_form_chips.jpg` | In sun, the wind-up (jaws raised and open) struck on the flank: a warm glow on its chest from the dim burst light, a faint dim card, dark chips flying off; its shadow under it |
+| `shots/pass3/35b_same_at_full_form_not_allowed_during_a_tell.jpg` | The same at full form: a bright fire card over the chest. For comparison only |
+| `shots/pass3/36_mid_distance_sun_soft_form.jpg` | 7.2 m, the court and sky: the creature small and clear, the jaw and teeth reading; its shadow is barely there |
 
 **Show first:** `32` (soft form against flat, for the owner to choose by eye), `34` (the spell
 light modelling the flank in its own colour in the dark room), `35` (the warning move, the
@@ -434,12 +440,130 @@ shadow, a spell's light and a hit in one frame).
 7. Carried from pass 2, left for the combat room by the art director: open pose against guarded
    outline, the Poisoned sign on the jaw (AC-51), pinched knees, the far front read, flinch and
    death.
-8. One probe reading is unexplained: the floor sample halfway between the eye and the creature
-   under cover showed +0.0 with the party light on, where the pictures show the floor lit. Not
-   followed up.
+8. One probe reading was unexplained: the floor sample halfway between the eye and the creature
+   under cover showed +0.0 with the party light on. Explained in the fourth pass: this pass's
+   ground sheets were wound the wrong way round (see "Fourth pass").
 
 **Verdict.** Fit to show as the creature look test, on the condition that the owner is told two
 things beside it: the soft form against flat is a small difference in sun (`32`), and the wide
 edge leaves this creature a faint shadow at the middle distance. What would make it stronger: a
 real place (the look test's court with growth), the flinch on the hit, and the owner's choice of
 form and shadow edge.
+
+## Fourth pass
+
+The art director's verdict on the third pass: "not yet, one short round away" (the shadow, a
+visible form choice, legs that belong to the body). **No credits spent** (balance 1577). Wall time
+about 15 minutes, 23:45 to 00:00 UTC. All in `pass4.gd`.
+
+### A bug in the third pass, found and fixed
+
+`pass3.gd`'s ground sheets were wound so their front faces looked down. With `cull_disabled`
+they still drew, and the sun's call does not use `NORMAL`, so every sunlit picture was right. But
+`NORMAL` came out flipped, so **a dynamic light never lit the floor** (the art director's "the
+spell warms jaw and chest ... not the floor under it", `pass3/34`) and **the shade patch, which
+draws only on faces looking up, never drew** (`pass3/33`). The third pass's patch measure (0.280)
+read a camera at the ceiling's height and is void. `pass4.gd` winds them the right way; `pass3.gd`
+is left as it was, so its pictures stay reproducible. The record's shaders were not at fault.
+
+### 1. The sun shadow
+
+- **The wall's shadow on the same cobbles** (the arcade roof's baked shadow, from above, no haze,
+  41 by 41 pixel means): **0.256** of the sunlit value (the stand-in bake's ratio is 0.287).
+- **The record's `shadow_keep` (0.30, 0.32, 0.36) gives a broad caster's full shadow 0.553**: a
+  mover's shadow was twice as pale as the place's own baked shadow. A shadow is the same missing
+  sun whoever casts it, so the place's `shadow_keep` must be derived from its bake. A 1.6 m box
+  caster gives: 0.32 → 0.553, 0.20 → 0.423, 0.15 → 0.356, 0.12 → 0.308, **0.10 → 0.273**, 0.08 →
+  0.232. Picked **0.10** (green; 0.094, 0.10, 0.1125 keeping the record's tint). This is data, not
+  code: in the record `shadow_keep` is already the place's manifest figure. **For ADR-0002**: the
+  bake should write `shadow_keep` as its own shade-over-sun ratio, in light, so mover and baked
+  shadows agree; 0.30 to 0.36 suits a place whose bake keeps about 0.55 in shade, not this one.
+- **The core: grown outward.** The visible mesh now casts nothing; a second instance of the same
+  skinned mesh, drawn only into the shadow map (`SHADOWS_ONLY`) with `char_shadow_grow` (every
+  vertex pushed out along its skinned normal), casts instead. The soft filter's edge then grows
+  outward from a slightly fatter outline instead of eating the thin body's core. Core = ground
+  reaching at least 64% of the full depth (pass 3's "under 0.7"), from above, no haze, look C:
+
+  | Caster grown | Fight: darkest | Core | 90% deep | Shadow extent | Wind-up: core |
+  |---|---|---|---|---|---|
+  | 0 | 0.230 | 0.36 m2 | 0.26 m2 | 0.94 by 2.02 m | 0.37 m2 |
+  | 0.04 m | 0.227 | 0.43 m2 | 0.35 m2 | 1.03 by 2.14 m | 0.53 m2 |
+  | **0.07 m (picked)** | **0.227** | **0.45 m2** | 0.37 m2 | 1.10 by 2.19 m | 0.64 m2 |
+  | 0.10 m | 0.227 | 0.48 m2 | 0.40 m2 | 1.15 by 2.24 m | 0.72 m2 |
+  | 0.13 m | 0.227 | 0.51 m2 | 0.42 m2 | 1.21 by 2.29 m | 0.81 m2 |
+
+  Most of the gain (0.19 → 0.36) came from the deeper `shadow_keep`; the growth adds the rest. The
+  darkest point (0.227, over 5 by 5 pixel means) reaches the wall's 0.256 and slightly passes it
+  on dark cobbles. Under looks D and E at 0.07 m: core 0.43 and 0.37 m2. From above the shadow is
+  still the creature's: trunk, jaw as a line, the legs merged into the trunk's shadow (`45`).
+  **Cost**: one more skinned instance per mover (its skinning, 811 vertices here, and one node);
+  the shadow pass draws the grown copy in place of the visible one, so no extra draw in either
+  pass. The shape grows 7 cm all round: a thin part (the jaw) casts a little wider than it is.
+- **From the party's eye, with haze**: at 3.4 m the darkest keeps **0.461**; at 7.2 m **0.585**
+  (the art director's limit was 0.60; it was 0.713).
+
+### Foot patch under cover
+
+The record's shade patch (a term in the ground shader, Decision 7) now draws, with two changes:
+its size, about where the creature stands (an ellipse with half-sizes 0.6 m along and 0.35 m
+across, full inside 30% of that, gone at its edge, centred on the trunk; strength 0.85), and
+`PATCH_DYN`, which lets the patch also take its share of what a dynamic light adds, so it shows
+under the party's light: without it, a patch in a dark room lit only by the torch would darken
+almost nothing. Measured from above with the party's light on: darkest **0.346** with no haze,
+**0.341** under the dark room haze; ground darkened (under 0.9) over **0.69 by 0.68 m** beyond the
+figure's own pixels. `43` against `43b` (patch off). **Cost per mover**: the record's, two texel
+reads per mover per grounded pixel (32 at 16 movers), plus one multiply per dynamic light per
+pixel for `PATCH_DYN`. No decal, no card.
+
+### 2. Legs
+
+`build_model.py --leg_green 2`: the legs take the body green's three tones times the green ramp's
+step ratio (0.92) squared: (44, 47, 28), (48, 51, 30), (52, 55, 32), against the flank's green.
+No red in them; under the party's light and the burst they go warm olive, not orange. Still 14
+tones.
+
+### 3. The three-way choice (`41`)
+
+The eye at right angles to the sun's ground direction (the sun from the left of the frame), the
+creature three-quarters toward the sun's side, the same pose and frame; `form_depth` sets how
+far toward `shadow_keep` the shade side may go (new uniform, FORM block):
+
+| Panel | Setting | Shade side (5th pct) of flat | Median |
+|---|---|---|---|
+| Left | flat | 1.00 | 1.00 |
+| Middle | soft, `form_depth` 0.8 | **0.603** | 0.715 |
+| Right | stronger, `form_depth` 1.0 (the third pass's setting) | **0.468** | 0.625 |
+
+Both stay above the wall's shadow on the ground (0.256). Note the third pass's setting reads 0.59
+from the old view but 0.47 from this one, so "the present 0.59" is the middle panel's figure and
+the third pass's shader is the right panel.
+
+### Pictures (fourth pass)
+
+| File | What is seen |
+|---|---|
+| `shots/40_fight_distance_sun.jpg` | The stand-in court from the party's eye at 3.4 m: the creature three-quarters on, open jaw and teeth, green legs; a dark soft shadow of the trunk and jaw on the cobbles to its right, which seats it |
+| `shots/41_three_ways_flat_present_stronger.jpg` | Flat, soft (0.60) and stronger (0.47), the sun crossing from the left, its shadow falling forward of it. The difference is visible on the belly, lower flank and legs; the back changes little |
+| `shots/42_mid_distance_sun.jpg` | 7.2 m: the creature small, a dark shadow beside it, findable |
+| `shots/43_covered_party_light_foot_patch.jpg` | Deep in the arcade, the party's light only: the floor now lit warm round it, and a dark patch under its body |
+| `shots/43b_covered_party_light_no_patch.jpg` | The same with the patch off, for comparison |
+| `shots/44_windup_struck_by_kindle.jpg` | The wind-up struck by the dim burst: chest lit warm, chips flying, and now an orange pool on the cobbles under it; its shadow beside it |
+| `shots/45_shadow_from_above_caster_grown.jpg` | From above: the shadow of trunk and jaw, legs merged into it |
+
+**Show first** (the art director's order): `40`, `41`, `44`.
+
+### Still fails, by my own eye
+
+1. **The form choice is still a quiet one.** From the party's eye the three panels differ mostly
+   on the belly and legs; the back, which the eye sees most, changes little, because it faces the
+   sun. "Rounder" shows only in the stronger panel, and only a little.
+2. **The deeper shadow is a change of the place's `shadow_keep`**, not of the creature: every
+   mover in this place now casts at 0.10. Right by the rule ("the same missing sun"), but it is a
+   new ask of ADR-0002, and the shadow keeps the soft filter's crawl (look C) and 7 cm of growth.
+3. **The legs merge into the trunk's shadow**; a wind-up's change of outline shows in the
+   shadow's length (core 0.45 → 0.64 m2) more than in its shape.
+4. **The chest under warm light goes tan**: the pale belly field, not the legs, takes the warm
+   lights strongly (`44`).
+5. Waiting for the combat room, as the art director said: court dressing, a flinch, the creature
+   under cover with no moving light; and from before, open against guarded outline, AC-51,
+   knees, far front, death.
