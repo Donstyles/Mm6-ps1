@@ -163,3 +163,12 @@ its story closes (`.claude/docs/run-and-observe.md`).
 The suite runs on every push and pull request. A failed suite blocks merging. The workflow
 downloads the engine from the official release and checks its SHA-512 against the release's own
 list before running it.
+
+## Known leak traps in gdUnit4 on Godot 4.7.2 (found 2026-12-14, world-structure story 008)
+
+Run in the same process as `cell_states_world_query_test`, a suite leaks scripts at exit (27 scripts, exit 3) when it holds either:
+
+- a helper coroutine that returns another coroutine's `await` (await inside the helper and return the value instead), or
+- an inner class extending an `@abstract` class such as `LoadingTask` (put the test double in its own file under `tests/support/`).
+
+Avoid both in new suites.

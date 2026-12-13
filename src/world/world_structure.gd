@@ -96,6 +96,13 @@ func load_place_task(place_name: StringName) -> LoadingTask:
 	return LoadPlaceTask.new(self, place_name)
 
 
+## A new `LeavePlaceTask` (`&"leave_place"`) leaving the held place for `to_place`, for a
+## Loading's `leave_tasks`; `DONE` at once when no place is held. `&""` when the destination is
+## not known (a load).
+func leave_place_task(to_place: StringName) -> LoadingTask:
+	return LeavePlaceTask.new(self, to_place)
+
+
 ## The held place's name; `&""` when none is held.
 func held_place_name() -> StringName:
 	return _ledger.place_name if _ledger != null else &""
@@ -126,6 +133,21 @@ func free_held(mode: FreeMode) -> void:
 	if told:
 		for cell_id: String in cell_ids:
 			cell_unloaded.emit(place_name, cell_id)
+
+
+## True when the held place was played: the level in force became Running with it held and its
+## load `DONE` (Decision 4). False when none is held.
+func held_played() -> bool:
+	return _ledger != null and _ledger.played
+
+
+## `LeavePlaceTask` slice 2, in one call with no query between (Decision 8): announces
+## `area_left` for the held place, then `free_held(TOLD)` (every RID freed, `cell_unloaded` per
+## cell). Story 014 adds the collect in front.
+func leave_held() -> void:
+	var place_name: StringName = held_place_name()
+	area_left.emit(place_name)
+	free_held(FreeMode.TOLD)
 
 
 ## Frees everything World structure holds: the held place (silently), then the class maps. Safe
@@ -211,6 +233,11 @@ func make_sun() -> DirectionalLight3D:
 func put_place_in_tree(place: Node3D) -> void:
 	if place != null and place.get_parent() == null:
 		add_child(place)
+
+
+## `LeavePlaceTask` slice 1 of a played place: announces `place_change_began(from, to)`.
+func announce_change_began(from_place: StringName, to_place: StringName) -> void:
+	place_change_began.emit(from_place, to_place)
 
 
 ## `LoadPlaceTask`'s `DONE`: announces `cell_loaded` per cell of `manifest`, in its order, then
