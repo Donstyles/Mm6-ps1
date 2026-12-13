@@ -2,12 +2,12 @@
 
 ## Status
 
-Proposed
+Accepted (2026-12-13)
 
 > Moved to `Accepted` only by the owner, or by `technical-director` on the owner's explicit
 > confirmation (the template's rule). Until then stories that rest on it are `Blocked`.
 
-Two things must happen before it can be accepted. The second has happened; the first has not.
+Two things had to happen before it could be accepted. Both have.
 
 1. **The owner has seen it.** The owner has seen one real creature drawn this way, with its
    warning move, its shadow, a spell's light and a hit effect, and has not rejected it. This is
@@ -28,7 +28,15 @@ Two things must happen before it can be accepted. The second has happened; the f
    (`prototypes/creature-route-spike/shots/for_owner_smoothness_abc.mp4`) and picked, verbatim:
    "20 a second is good". Figures step at 20 poses a second with no jitter. The condition is
    still open: next is the whole look clip (warning move, shadow, a spell's light, a hit) at
-   20 a second.
+   20 a second. **Met 2026-12-13**: the owner saw that whole clip at 20 a second
+   (`prototypes/creature-route-spike/shots/for_owner_look_20_a_second.mp4`, with its stills) and
+   answered, verbatim: "Yes, smooth enough".
+
+Both conditions are met, so the lead moved this record to Accepted on the owner's answer, under
+the owner's standing instruction to decide ("You have free reign"). Stories that rested on it are
+no longer blocked by it. What the clip still shows plainly (a stiff death roll, a faint close hit,
+a faint soft patch under the roof) is look work for the figure and effect stories, not a
+condition of this record.
 2. **It has been measured on a real graphics card.** The list "Must be measured on a real
    graphics card before acceptance" under Validation Criteria has been run on one. **Met
    2026-12-13**: the owner ran the measuring program (`prototypes/real-card-kit-spike/`, kit

@@ -55,6 +55,8 @@ What did not come out as asked, plainly: the puff of dust is fainter than the ar
 - Creature clip (skin B, `prototypes/creature-route-spike/shots/for_owner_skin_b_clip.mp4`): **no**. In your words: "no animation is too stuttery". Next you see the same creature moving more smoothly, side by side at a few speeds, and pick one.
 - Creature smoothness (`prototypes/creature-route-spike/shots/for_owner_smoothness_abc.mp4`): **B, 20 a second**. In your words: "20 a second is good". Next you see the whole creature clip again at 20 a second.
 - The start-up line that makes "pause when the window loses focus" take effect: **yes**. Added.
+- The whole creature clip at 20 a second (`prototypes/creature-route-spike/shots/for_owner_look_20_a_second.mp4`): **yes**. In your words: "Yes, smooth enough". The way the game draws its world (ADR-0002) is now settled.
+- Putting the game's own start-up stand-in for world questions in place: **yes**. Done.
 
 ## Waiting for your answer
 

@@ -546,3 +546,8 @@ Look at: `shots/for_owner_look_20_a_second.mp4` (960 x 540, 60 fps) and `shots/f
 Made with the look.tscn command above (defaults are now 20 and 0) and the two ffmpeg lines of
 `tools/make_skin_b_look.sh`, writing to these new names so the 11-a-second clip stays for comparison.
 The "What still looks bad" list above still holds; only the stutter is meant to be gone.
+
+### Owner's answer on the 20-a-second look clip (2026-12-13)
+
+Verbatim: "Yes, smooth enough". ADR-0002 condition 1 is met and the record is Accepted. Figures step at 20 poses a
+second, jitter 0. The "What still looks bad" list stays as look work for the figure and effect stories.
