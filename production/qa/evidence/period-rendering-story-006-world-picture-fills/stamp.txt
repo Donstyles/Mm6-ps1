@@ -1,0 +1,5 @@
+Reviewed-Content-Hash: src/render/world_display.gd 04c9b411ce0bdec9c0336a3c7a1a1920854358a0
+Reviewed-Content-Hash: src/render/render_bridge.gd 2a0ced86cacf5bf5a5d6bdcdbf2dd09a5ff7bdba
+Reviewed-Content-Hash: tests/support/render_rig.gd 05d3a8e5c3a091bc18b630f74e1f2f4fe0392658
+Reviewed-Content-Hash: tests/integration/render/render_world_viewport_size_test.gd c5ea99159ba78676956069edc592b7388c77cd53
+Reviewed-Content-Hash: tests/visual/render_world_picture_fill_capture.gd ec808319f5ae3dbfe6b6eec894e871aaee53887d

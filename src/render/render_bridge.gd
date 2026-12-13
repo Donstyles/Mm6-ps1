@@ -3,14 +3,15 @@
 ## A Node, not a RefCounted: it will own the PartyView subtree and hear the window's resize.
 ## Built so far: `setup` with ADR-0002's signature, which makes `MoverFeet` and adds every global
 ## shader value before any world shader loads, and `teardown` (period-rendering story 005); the
-## shader clocks of `present` (story 009). The camera, `ViewKick`, `PictureView`, `LightPool`,
+## shader clocks of `present` (story 009); the size of `WorldViewport`, set in `setup` and again in
+## the frame `present` finds the window resized (story 006, Decision 8). The camera, `ViewKick`, `PictureView`, `LightPool`,
 ## the sun and the warm-up are later stories'. Not thread-safe: main thread only.
 ##
 ## Example (App at Boot stage 10 (b), then (f); a test hands a `RecordingShaderGlobalWriter`):
 ## [codeblock]
-## var bridge: RenderBridge = RenderBridge.new()
-## bridge.setup(render_knobs, keeper, view_knobs, ledger.render_view(), world_viewport,
-##         world_picture, logger)
+## var bridge: RenderBridge = RenderBridge.new(null, window_size)   # App's RootWindowSize
+## bridge.setup(render_knobs, keeper, view_knobs, ledger.render_view(),
+##         world_display.world_viewport(), world_display.world_picture(), logger)
 ## add_child(bridge)
 ## loop.add_step(&"f6_present", bridge.present)
 ## # "Try again" or closing:
@@ -74,12 +75,20 @@ var _world_viewport: SubViewport
 var _world_picture: TextureRect
 var _logger: Log
 var _mover_feet: MoverFeet
+var _window: WindowSize
+# The window size the viewport was last sized for; ZERO before the first sizing.
+var _sized_for: Vector2i = Vector2i.ZERO
 
 
 ## `globals` is where global shader values go; null (App's case) writes the engine's own
-## through a `ShaderGlobalWriter`. Tests hand a `RecordingShaderGlobalWriter`.
-func _init(globals: ShaderGlobalWriter = null) -> void:
+## through a `ShaderGlobalWriter`. Tests hand a `RecordingShaderGlobalWriter`. `window` is the
+## window's size as the kit reads it (ADR-0011's `WindowSize`: App's `RootWindowSize`, a
+## `FixedWindowSize` in tests); with none, `setup` reports one fault when handed a viewport and
+## `WorldViewport` is never sized (story 006; a seam beside ADR-0002's `setup` signature, as
+## `globals` is).
+func _init(globals: ShaderGlobalWriter = null, window: WindowSize = null) -> void:
 	_globals = globals if globals != null else ShaderGlobalWriter.new()
+	_window = window
 
 
 ## Boot stage 10 (b) (ADR-0002 Key Interfaces; ADR-0005: set up before `add_child`). Makes
@@ -87,9 +96,13 @@ func _init(globals: ShaderGlobalWriter = null) -> void:
 ## holds a stale copy: the haze figures with no haze and `shadow_keep` 1 (lead ruling 6), the
 ## patch and skirt values from `knobs` (`shade_patch` off sets `patch_on` 0, `shadow_skirt` off
 ## sets `skirt_on` 0; `mover_count` 0 until Figures' first write), `mover_feet` the `MoverFeet`
-## texture, and the three clocks at 0. Stores `view`, `view_knobs`, `place`, `world_viewport` and
-## `world_picture` for the later stories. A second call on a set-up bridge is one fault and
-## changes nothing.
+## texture, and the three clocks at 0. `MoverFeet` is handed the knobs, this bridge's writer and
+## `logger`, so its `write` sets `mover_count` through the same door (story 004). Stores `view`, `view_knobs`, `place`, `world_viewport` and
+## `world_picture` for the later stories. Sizes `world_viewport` to `knobs.world_lines` high and as
+## wide as the window's shape asks (`world_picture_size`; Decision 8, story 006); `world_picture`
+## already covers the window (`WorldDisplay`). A second call on a set-up bridge is one fault and
+## changes nothing; a bridge made with no `WindowSize` but handed a viewport reports one fault and
+## leaves the viewport's size alone.
 func setup(knobs: RenderKnobs, view: PartyViewSource, view_knobs: ViewKnobs,
 		place: PlaceRenderView, world_viewport: SubViewport, world_picture: TextureRect,
 		logger: Log) -> void:
@@ -104,8 +117,11 @@ func setup(knobs: RenderKnobs, view: PartyViewSource, view_knobs: ViewKnobs,
 	_world_viewport = world_viewport
 	_world_picture = world_picture
 	_logger = logger
-	_mover_feet = MoverFeet.new()
+	_mover_feet = MoverFeet.new(knobs, _globals, logger)
 	_add_globals()
+	if _world_viewport != null and _window == null:
+		logger.fault(_TAG, "setup: no WindowSize handed to the bridge; WorldViewport is not sized")
+	_fit_world_viewport()
 
 
 ## The `MoverFeet` made once in `setup`; App hands it to Figures only (Boot stage 10 (d)). Null
@@ -131,15 +147,36 @@ func teardown() -> void:
 	_world_viewport = null
 	_world_picture = null
 	_logger = null
+	_window = null
+	_sized_for = Vector2i.ZERO
 	_set_up = false
 
 
-## The F6 step (ADR-0004 Decision 2), added after Combat presentation and Sound. So far it writes
-## the shader clocks: `world_time`, `stage_time` and `interface_time` from `clocks`, each wrapped
-## at `SHADER_CLOCK_PERIOD`. Reads time only from the `clocks` it is handed, never a stored one
-## (ADR-0004 Decision 5). Allocates nothing.
+## The F6 step (ADR-0004 Decision 2), added after Combat presentation and Sound. So far: first,
+## when the window's size differs from the one `WorldViewport` was last sized for, sizes it again,
+## so the frame that finds a resize draws at the new size (Decision 8; the kit finds a resize the
+## same way, ADR-0011 Decision 2); then the shader clocks, `world_time`, `stage_time` and
+## `interface_time` from `clocks`, each wrapped at `SHADER_CLOCK_PERIOD`. Reads time only from the
+## `clocks` it is handed, never a stored one (ADR-0004 Decision 5). Allocates nothing.
 func present(clocks: ClockView) -> void:
+	_fit_world_viewport()
 	_write_clocks(clocks)
+
+
+## The size of the world picture for a window of `window_px` (ADR-0002 Decision 8): `world_lines`
+## high and as wide as the window's shape asks, the window's width x `world_lines` / its height,
+## rounded, never capped. ZERO for a window with no area (a minimised window can report 0 by 0).
+##
+## Example:
+## [codeblock]
+## RenderBridge.world_picture_size(Vector2i(1366, 768), 540)    # (960, 540)
+## RenderBridge.world_picture_size(Vector2i(3840, 1080), 540)   # (1920, 540)
+## [/codeblock]
+static func world_picture_size(window_px: Vector2i, world_lines: int) -> Vector2i:
+	if window_px.x <= 0 or window_px.y <= 0:
+		return Vector2i.ZERO
+	var width: int = roundi(float(window_px.x) * float(world_lines) / float(window_px.y))
+	return Vector2i(maxi(1, width), world_lines)
 
 
 ## A clock's seconds wrapped at `SHADER_CLOCK_PERIOD`, in [0, SHADER_CLOCK_PERIOD).
@@ -150,6 +187,21 @@ func present(clocks: ClockView) -> void:
 ## [/codeblock]
 static func wrapped_clock(seconds: float) -> float:
 	return fposmod(seconds, SHADER_CLOCK_PERIOD)
+
+
+# Story 006: sizes WorldViewport when the window's size changed since it was last sized. An empty
+# window keeps the last size. Nothing to size before setup, after teardown or with no window.
+func _fit_world_viewport() -> void:
+	if _world_viewport == null or _window == null or _knobs == null:
+		return
+	var window_px: Vector2i = _window.pixels()
+	if window_px == _sized_for:
+		return
+	var size_px: Vector2i = world_picture_size(window_px, _knobs.world_lines)
+	if size_px == Vector2i.ZERO:
+		return
+	_world_viewport.size = size_px
+	_sized_for = window_px
 
 
 # Story 009: one global write per clock a frame.

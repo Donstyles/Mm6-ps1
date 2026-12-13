@@ -10,6 +10,7 @@
 ## var globals: ShaderGlobalWriter = ShaderGlobalWriter.new()
 ## globals.add_global(&"world_time", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 ## globals.set_float(&"world_time", 10.0)
+## globals.set_int(&"mover_count", 2)
 ## globals.remove_global(&"world_time")
 ## [/codeblock]
 class_name ShaderGlobalWriter
@@ -20,6 +21,12 @@ extends RefCounted
 ## (story 005's `RenderBridge.setup`): under Compatibility the engine reports an error for a global
 ## that was never added (probed on 4.7.2, windowed).
 func set_float(global_name: StringName, value: float) -> void:
+	RenderingServer.global_shader_parameter_set(global_name, value)
+
+
+## Sets the int global `global_name` to `value` (`mover_count`, period-rendering story 004). The
+## global must already have been added, as for `set_float`.
+func set_int(global_name: StringName, value: int) -> void:
 	RenderingServer.global_shader_parameter_set(global_name, value)
 
 

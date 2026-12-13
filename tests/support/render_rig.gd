@@ -1,7 +1,8 @@
 ## Builds a `RenderBridge` with fakes for the period-rendering tests (story 005's shared rig): the
 ## render knobs from `RenderDataFactory` (start values with overrides), a `FixedPartyView`,
 ## `ViewKnobs` at ADR-0017's start values, a `FakePlaceRenderView` with no place held, a
-## `SubViewport` and a `TextureRect` (neither in the tree), and a recording log. The shader stories
+## `SubViewport` and a `TextureRect` (neither in the tree), a `FixedWindowSize` of `WINDOW` the
+## bridge sizes the viewport from (story 006), and a recording log. The shader stories
 ## use it, so their globals come from the bridge's own code, never from a test copy.
 ##
 ## Example:
@@ -20,10 +21,14 @@ var view_knobs: ViewKnobs
 var place: FakePlaceRenderView
 var viewport: SubViewport
 var picture: TextureRect
+var window: FixedWindowSize
 var sink: RecordingLogSink
 var logger: Log
 var bridge: RenderBridge
 var _set_up: bool = false
+
+## The rig's window: 16:9 at 1080 lines, so the viewport is sized 960 by 540 at the start knobs.
+const WINDOW: Vector2i = Vector2i(1920, 1080)
 
 
 ## ADR-0017 Decision 9's start values for `ViewKnobs`.
@@ -44,9 +49,10 @@ func _init(knob_overrides: Dictionary = {}, globals: ShaderGlobalWriter = null) 
 	place = FakePlaceRenderView.new()
 	viewport = SubViewport.new()
 	picture = TextureRect.new()
+	window = FixedWindowSize.new(WINDOW)
 	sink = RecordingLogSink.new()
 	logger = Log.new(sink)
-	bridge = RenderBridge.new(globals)
+	bridge = RenderBridge.new(globals, window)
 
 
 ## Calls the bridge's `setup` with the rig's parts and returns the bridge.

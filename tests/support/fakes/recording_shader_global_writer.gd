@@ -5,6 +5,8 @@ extends ShaderGlobalWriter
 
 ## Every float write in order, `[name: StringName, value: float]`.
 var calls: Array = []
+## Every int write in order, `[name: StringName, value: int]`.
+var int_calls: Array = []
 ## Every global added and not removed since: name to `[type: int, value: Variant]`.
 var added: Dictionary = {}
 ## Every name added, in order (kept after a remove).
@@ -28,6 +30,20 @@ func remove_global(global_name: StringName) -> void:
 ## Records the write in place of setting the engine's global.
 func set_float(global_name: StringName, value: float) -> void:
 	calls.append([global_name, value])
+
+
+## Records the write in place of setting the engine's global.
+func set_int(global_name: StringName, value: int) -> void:
+	int_calls.append([global_name, value])
+
+
+## Every int value written to `global_name`, in order.
+func int_values_of(global_name: StringName) -> Array[int]:
+	var out: Array[int] = []
+	for call: Array in int_calls:
+		if call[0] == global_name:
+			out.append(call[1])
+	return out
 
 
 ## Every value written to `global_name`, in order.
