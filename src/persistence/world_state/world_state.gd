@@ -18,6 +18,14 @@
 class_name WorldState
 extends RefCounted
 
+## Emitted after `clear()` (with an empty `LoadResult`, result `EMPTY`) and, once system 27 builds
+## it, once after a good read; never after a failed read, and never by a read's scratch store
+## (ADR-0003 Decision 12). Holders read their state, or their defaults, when they hear it; no
+## holder reads `game/chance` or draws from a play stream then. A row of ADR-0006's catalogue.
+## Example: App's stage 11 wires Game flow's `_on_loaded` to this signal; the handler takes one
+## `LoadResult` and checks `report.result == LoadResult.Result.EMPTY` for a new game.
+signal loaded(report: LoadResult)
+
 ## The log tag of every line this store writes.
 const TAG: StringName = &"world_state"
 ## The six types a saved field may have (ADR-0003 Decision 2).
@@ -71,6 +79,21 @@ var _loaded_cells: Dictionary = {}
 ## Builds an empty store that reports misuse through `logger`.
 func _init(logger: Log) -> void:
 	_logger = logger
+
+
+## Empties this store in place for a new game (ADR-0003 Decision 12): records, removal marks,
+## makers' counts, loaded-cell counts and the report go; the field table, the required fields and
+## the set of writers stay, so every writer made before still writes its own kinds. Then emits
+## `loaded` once with a new, empty `LoadResult` (result `EMPTY`), so every holder reads its
+## defaults as it reads its state after a load. Any holder may call it; it logs nothing.
+## Example: `store.clear()` (the new-game task, then it writes the master seed).
+func clear() -> void:
+	_records.clear()
+	_removed.clear()
+	_made_counts.clear()
+	_loaded_cells.clear()
+	_report.clear()
+	loaded.emit(LoadResult.new())
 
 
 ## Declares the first field of a new `kind` and returns the caller's writer, through which it
@@ -141,6 +164,53 @@ func record(id: String) -> Dictionary:
 	if not _records.has(id):
 		return {}
 	return _records[id].duplicate(true)
+
+
+## Returns the whole store as one canonical text (ADR-0003 Decision 12, finding 14; GDD rule
+## 39): two stores holding the same things give the same string, character for character,
+## whatever order the calls that filled them came in. It is a JSON array of `[name, content]`
+## sections in this order: "fields" (kind -> field -> { "class", "type", "range" }), "required"
+## (`[id, field]` pairs), "records" (id -> { "kind", "place", "kept", "rest", "unload" }, each
+## class table field -> value), "removed" (id -> kind), "made_counts" (maker id -> count),
+## "loaded_cells" (place -> its cells, sorted) and "report" (the lines in order). Keys are sorted
+## (Decision 7) and each value is written by Decision 2's table: a `float` as the base64 of its 8
+## bytes, a `Vector3` as three JSON numbers, an `int` as a whole number, a `StringName` as a
+## string. A test seam and the read tests' oracle (story 010's ruling): the store never writes it
+## to a file. Asking changes nothing. The set-aside joins it with system 27's set-aside table.
+## Example: `assert_eq(store.dump(), dump_before_the_failed_read)`.
+func dump() -> String:
+	var records: Dictionary = {}
+	for id: String in _records:
+		var held: Dictionary = _records[id]
+		var out: Dictionary = {"kind": String(held["kind"]), "place": String(held["place"])}
+		for table: String in CLASS_TABLES:
+			var fields: Dictionary = {}
+			for field: String in held[table]:
+				fields[field] = _encoded(held[table][field])
+			out[table] = fields
+		records[id] = out
+	var fields_table: Dictionary = {}
+	for kind: StringName in _fields:
+		var declared: Dictionary = {}
+		for field: String in _fields[kind]:
+			var entry: Dictionary = _fields[kind][field]
+			declared[field] = {"class": entry["state_class"], "type": entry["type"],
+					"range": entry["range"]}
+		fields_table[String(kind)] = declared
+	var removed: Dictionary = {}
+	for id: String in _removed:
+		removed[id] = String(_removed[id])
+	var cells: Dictionary = {}
+	for place: StringName in _loaded_cells:
+		var names: Array = _loaded_cells[place].keys()
+		names.sort()
+		cells[String(place)] = names
+	var sections: Array = [
+		["fields", fields_table], ["required", required_fields()], ["records", records],
+		["removed", removed], ["made_counts", _made_counts], ["loaded_cells", cells],
+		["report", _report],
+	]
+	return JSON.stringify(sections, "", true, true)
 
 
 ## Returns a copy of the makers' counts table: maker id -> how many things it has made
@@ -543,6 +613,24 @@ func _refuse(call_name: String, what: String, id: String, why: String) -> bool:
 	_report.append(line)
 	_logger.fault(TAG, line)
 	return false
+
+
+## `value` as Decision 2 writes it: a `float` as the base64 of its 8 bytes (bit for bit, `-0.0`
+## and subnormals included), a `Vector3` as `[x, y, z]`, a `StringName` as a `String`; a `bool`,
+## `int` or `String` as itself.
+static func _encoded(value: Variant) -> Variant:
+	match typeof(value):
+		TYPE_FLOAT:
+			var bytes: PackedByteArray = PackedByteArray()
+			bytes.resize(8)
+			bytes.encode_double(0, value)
+			return Marshalls.raw_to_base64(bytes)
+		TYPE_VECTOR3:
+			var vector: Vector3 = value
+			return [vector.x, vector.y, vector.z]
+		TYPE_STRING_NAME:
+			return String(value)
+	return value
 
 
 ## A record of `kind` with no field set, in the place its id gives (story 004).

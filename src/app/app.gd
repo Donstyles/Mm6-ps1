@@ -69,6 +69,9 @@ var _report: ValidationReport = null
 # The one `PartMover` (stage 9): App's alone, handed to Movement and the creature push when they
 # are built (ADR-0010 Decision 8).
 var _part_mover: PartMover = null
+# The `chance` writer (stage 7): App's alone, handed only to the new-game task when it is built
+# (ADR-0005 Decision 4; ADR-0003 Decision 12); never a `Services` field.
+var _chance_writer: FieldWriter = null
 
 
 ## Optional, before `add_child`: a record with some pre-fillable fields already set.
@@ -92,8 +95,9 @@ func _ready() -> void:
 	stages.stage_4(_services)
 	stages.stage_5(_services)
 	stages.stage_6(_services, self, make_bindings_source)
-	# Stages 7 and 8 are not built; stage 9 builds the mover registry, stage 10 Sound, the kit and
-	# the options handout.
+	_chance_writer = stages.stage_7(_services)
+	# Stage 8 is not built; stage 9 builds the mover registry, stage 10 Sound, the kit and the
+	# options handout.
 	_part_mover = stages.stage_9(_services)
 	stages.stage_10(_services, self, RootWindowSize.new(get_window()))
 	stages.stage_10_check_keys(_services, report)
@@ -150,6 +154,12 @@ func teardown_modules() -> void:
 ## The owners a stand-in was handed for at stage 10 (a test seam).
 func stand_ins_handed() -> Array[StringName]:
 	return _stages.stand_ins_handed
+
+
+## The `chance` writer stage 7 made, which App holds until the new-game task takes it (a test
+## seam; read-only, never handed to a module). Null when the store was prefilled.
+func chance_writer_for_test() -> FieldWriter:
+	return _chance_writer
 
 
 ## The data report Boot made at stage 2, with stage 3's and stage 10's text entries (a test seam).

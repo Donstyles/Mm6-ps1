@@ -183,13 +183,30 @@ func stage_6(services: Services, parent: Node, make_source: Callable) -> void:
 	_append_built(services, [services.input])
 
 
+## Stage 7, the store lines (ADR-0005 Decision 9; ADR-0003 Decision 12; world-state story 011):
+## the one `WorldState` over App's logger, then `chance` registered before any other registration,
+## `master_seed` KEPT `TYPE_INT` in [0, `ChanceStreams.MASTER_SEED_MAX`], and
+## `require("game/chance", "master_seed")`. Returns the `chance` writer, which App alone holds for
+## the new-game task (ADR-0005 Decision 4); a prefilled store is kept and nothing is registered
+## into it (null). The store has no `teardown()`, so it is not appended to `built`. `save_file`,
+## World structure's lines and `game_flow.register_fields` follow here with their stories.
+func stage_7(services: Services) -> FieldWriter:
+	if services.world_state != null:
+		return null
+	services.world_state = WorldState.new(services.logger)
+	var chance: FieldWriter = services.world_state.register(&"chance", "master_seed",
+			StateClass.KEPT, TYPE_INT, [0, ChanceStreams.MASTER_SEED_MAX])
+	services.world_state.require("game/chance", "master_seed")
+	return chance
+
+
 ## Stage 9, the parts built at this milestone, in ADR-0005 Decision 9's order: the `MoverRegistry`
 ## on the collision knobs' grid, with App's logger (ADR-0010 Decision 8 and its 2026-12-13 second
 ## amendment), then `InstanceSlots` from the render knobs (ADR-0002; period-rendering story 011).
 ## Each field is built only if it is null, independently of the other. Returns the registry's
 ## `PartMover`, which App alone holds; a prefilled registry is kept and its mover left to the test
-## (null). Stages 7 and 8 are not built yet (world structure and loading, party movement and view),
-## so this runs after stage 6. The world display, world viewport and `PhysicsWorldQuery` of this
+## (null). Stage 7 holds the store lines only and stage 8 is not built yet (world structure and
+## loading, party movement and view), so this runs after stage 7. The world display, world viewport and `PhysicsWorldQuery` of this
 ## stage are owed to the boot epic and world queries story 014.
 func stage_9(services: Services) -> PartMover:
 	var mover: PartMover = _build_mover_registry(services)

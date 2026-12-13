@@ -1,13 +1,13 @@
 # Story 010: The store reads out whole in a fixed order: a canonical dump where two stores holding the same things give the same text, character for character
 
 > **Epic**: World state and object identity
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (`src/persistence/world_state/`)
 > **Type**: Logic
 > **Estimate**: S
 > **Milestone**: 4
 > **Manifest Version**: 2026-12-14.3
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-14 (built; Complete)
 
 ## Context
 
@@ -32,9 +32,9 @@ Decision 12's guarantees are tested by comparing "the store's canonical dump" be
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** two stores with the same registrations, filled with the same records through calls in two different orders, **THEN** `dump()` of each is the same string.
-- [ ] **GIVEN** a store holding `-0.0`, the smallest subnormal and `0.1` in `float` fields, **THEN** each appears in the dump as the base64 of its 8 bytes, and stores differing only in one bit of one float give different dumps; **AND** `9007199254740991` in an `int` field appears as `9007199254740991` with no fraction.
-- [ ] **GIVEN** a store, **THEN** `dump()` called twice gives the same string and changes nothing; the dump lists, in this order, the field table (kind, field, class, type, range, required), the records by id with their kind, place and fields by class, the removal marks, the makers' counts, the loaded-cell counts and the report lines.
+- [x] **GIVEN** two stores with the same registrations, filled with the same records through calls in two different orders, **THEN** `dump()` of each is the same string.
+- [x] **GIVEN** a store holding `-0.0`, the smallest subnormal and `0.1` in `float` fields, **THEN** each appears in the dump as the base64 of its 8 bytes, and stores differing only in one bit of one float give different dumps; **AND** `9007199254740991` in an `int` field appears as `9007199254740991` with no fraction.
+- [x] **GIVEN** a store, **THEN** `dump()` called twice gives the same string and changes nothing; the dump lists, in this order, the field table (kind, field, class, type, range, required), the records by id with their kind, place and fields by class, the removal marks, the makers' counts, the loaded-cell counts and the report lines.
 
 ---
 
@@ -69,9 +69,22 @@ Decision 12's guarantees are tested by comparing "the store's canonical dump" be
 **Story Type**: Logic
 **Required evidence**: `tests/unit/persistence/world_state_dump_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/persistence/world_state_dump_test.gd` created, 9 of 9 pass.
 
 ---
+
+## Build notes (2026-12-14)
+
+- Built: `WorldState.dump() -> String`, a JSON array of `[name, content]` sections in the stated order: `fields`, `required`, `records`, `removed`, `made_counts`, `loaded_cells` (each place's cells sorted), `report`. `JSON.stringify(sections, "", true, true)`: sorted keys, and `full_precision` so a `Vector3` part is written to the last bit of its widened double. Values by `_encoded`: `float` as base64 of `encode_double`, `Vector3` as `[x, y, z]`, `StringName` as text.
+- Engine, probed on 4.7.2 (the engine reference does not cover these): `JSON.stringify(data, indent = "", sort_keys = true, full_precision = false)`; nested keys sorted; `9007199254740991` written whole. GDScript folds the literals `-0.0` and `0.0` into one constant and reads `4.9e-324` as 0, so the tests build those doubles from bytes with `decode_double`.
+- `required` is its own section, after `fields`: a required mark is per (id, field), not per kind and field.
+- Seen failing before the build: 9 script errors `Nonexistent function 'dump'`, exit 3 (the runner printed 9 passed). Breaks, each restored: keys unsorted failed `test_two_stores_filled_in_different_orders_give_the_same_dump`; a float as a decimal failed `test_each_float_appears_as_the_base64_of_its_eight_bytes` and `test_stores_differing_in_one_bit_of_one_float_give_different_dumps`; cells unsorted failed `test_each_section_holds_what_the_store_holds`; two sections swapped failed `test_dump_lists_its_seven_sections_in_the_stated_order`.
+- Lead ruling needed: whether system 27's body writer also uses `full_precision` true for `Vector3` parts. Default: yes; the dump does now.
+
+## Lead rulings (2026-12-14, after build)
+
+1. System 27's body writer also uses `full_precision` true for `Vector3` parts, as the dump does.
+2. `required` as its own section after `fields`: accepted.
 
 ## Dependencies
 

@@ -1,13 +1,13 @@
 # Story 009: `clear()` empties the one store in place, keeps its field table and writers, and emits `loaded` once with an empty `LoadResult`
 
 > **Epic**: World state and object identity
-> **Status**: Ready
+> **Status**: Complete (2026-12-14)
 > **Layer**: Foundation (`src/persistence/world_state/`)
 > **Type**: Logic
 > **Estimate**: S
 > **Milestone**: 4
 > **Manifest Version**: 2026-12-14.3
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-14 (built; In Review)
 
 ## Context
 
@@ -34,9 +34,9 @@ The store is made once at Boot and no holder ever receives a new one. A new game
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a store with fields registered, records set, a made count, a counted cell and a report line, and a reference to it taken first, **WHEN** `clear()` is called, **THEN** the same object has no records, no counts, no counted cells and an empty report, its field table is unchanged, and a writer made before `clear()` still writes (`set_field` true).
-- [ ] **GIVEN** a listener on `loaded`, **THEN** one `clear()` emits `loaded` exactly once, with a `LoadResult` whose report is empty; two `clear()` calls emit twice; no other call of this epic emits `loaded`.
-- [ ] **GIVEN** `LoadResult.new()`, **THEN** it is a global `class_name` extending `RefCounted` with the result (`LOADED`, `EMPTY`, `NEWER`, `REFUSED`), the copy it came from, the format migrated from, the newer format, and an `Array[String]` of report lines; **AND** `WiringCatalogue.UNBUILT_TYPES` no longer lists `&"LoadResult"`, and the wiring catalogue test passes.
+- [x] **GIVEN** a store with fields registered, records set, a made count, a counted cell and a report line, and a reference to it taken first, **WHEN** `clear()` is called, **THEN** the same object has no records, no counts, no counted cells and an empty report, its field table is unchanged, and a writer made before `clear()` still writes (`set_field` true).
+- [x] **GIVEN** a listener on `loaded`, **THEN** one `clear()` emits `loaded` exactly once, with a `LoadResult` whose report is empty; two `clear()` calls emit twice; no other call of this epic emits `loaded`.
+- [x] **GIVEN** `LoadResult.new()`, **THEN** it is a global `class_name` extending `RefCounted` with the result (`LOADED`, `EMPTY`, `NEWER`, `REFUSED`), the copy it came from, the format migrated from, the newer format, and an `Array[String]` of report lines; **AND** `WiringCatalogue.UNBUILT_TYPES` no longer lists `&"LoadResult"`, and the wiring catalogue test passes.
 
 ---
 
@@ -75,9 +75,20 @@ The store is made once at Boot and no holder ever receives a new one. A new game
 **Story Type**: Logic
 **Required evidence**: `tests/unit/persistence/world_state_clear_test.gd`, must exist and pass under `bash tests/run.sh`; `tests/integration/app/app_wiring_catalogue_test.gd` still passes.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/persistence/world_state_clear_test.gd` created, 11 of 11 pass. `app_wiring_catalogue_test.gd` fails one test (`listed unbuilt type is still unbuilt: LoadResult`) until the lead removes `&"LoadResult"` from `UNBUILT_TYPES`; with that one line, 6 of 6 pass (verified in a scratch copy).
 
 ---
+
+## Build notes (2026-12-14)
+
+- Built: `src/persistence/world_state/load_result.gd` (`LoadResult`, `enum Result { LOADED, EMPTY, NEWER, REFUSED }`, `result`, `copy`, `migrated_from`, `newer_format`, `report: Array[String]`); `WorldState.signal loaded(report: LoadResult)` and `clear()`. `clear()` also empties the removal marks (they are part of the records, story 005), and keeps the required fields with the field table.
+- Seen failing before the build: the suite did not load (`LoadResult` not declared), exit 3. Breaks, each restored: no `emit` failed `test_one_clear_emits_loaded_once_with_an_empty_load_result` (and 2 more); removal marks kept failed `test_clear_empties_records_marks_counts_cells_and_report_of_the_same_object`; the table emptied failed `test_clear_keeps_the_field_table_and_the_required_fields`; a non-empty report failed `test_one_clear_emits_loaded_once_with_an_empty_load_result`.
+- Lead ruling needed: `src/app/wiring_catalogue.gd` line 40, `const UNBUILT_TYPES: Array[StringName] = [&"LoadResult"]` becomes `const UNBUILT_TYPES: Array[StringName] = []` (the builder may not edit `src/app/`). Default: the lead makes the edit; the story is then Complete.
+
+## Lead rulings (2026-12-14, after build)
+
+1. `src/app/wiring_catalogue.gd`'s `UNBUILT_TYPES` is emptied (`LoadResult` exists now): lead edit. `app_wiring_catalogue_test` passes.
+2. `clear()` empties removal marks with the records and keeps the required fields with the field table: accepted.
 
 ## Dependencies
 

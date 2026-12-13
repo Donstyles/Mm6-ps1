@@ -41,6 +41,10 @@ var wiring: Wiring
 var input_reader: InputReader
 ## Input and bindings (stage 6).
 var input: InputSystem
+## The one world-state store (stage 7; ADR-0003 Decision 12), handed to every holder of a saved
+## field and never replaced: a new game `clear()`s it in place. Pre-fillable. Its `chance` writer is
+## App's alone and has no field here (ADR-0005 Decision 4).
+var world_state: WorldState
 ## Where rays are asked. Pre-fillable; null in play until the world-queries epic builds it, and the
 ## stand-in Sound is handed in its place is never stored here (boot story 014).
 var world_query: WorldQuery
