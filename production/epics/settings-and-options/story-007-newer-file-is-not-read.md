@@ -1,7 +1,7 @@
 # Story 007: A file from a newer build is not read: a good .bak is used, else defaults and one notice
 
 > **Epic**: Settings and the options file
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 28, `src/settings/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -63,12 +63,19 @@ A player who runs a newer build and comes back must not have this build guess at
 
 ---
 
+## Completion Notes
+
+**Seen failing first**: `FAIL settings_newer_file_test.gd::test_a_newer_options_file_with_a_good_bak_uses_the_bak_and_tells_nothing` with `line 37: expected 6, got 5`.
+**Built**: the same chain as story 006; a newer file reads as not good (one REFUSED report entry, `schema`), its text is untouched. The `.from-schema-<N>` rename is the Blocked write half and is not built.
+
+---
+
 ## Test Evidence
 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/settings/settings_newer_file_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: tests/unit/settings/settings_newer_file_test.gd (4 tests)
 
 ---
 

@@ -1,7 +1,7 @@
 # Story 012: The OptionsHandout hands every owner its options once at the end of Boot, and each change only to its owner
 
 > **Epic**: Settings and the options file
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (App's `OptionsHandout`, `src/app/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -66,12 +66,20 @@ Owners never hold Settings, and Settings names no owner class. App's `OptionsHan
 
 ---
 
+## Completion Notes
+
+**Seen failing first**: `BROKEN res://tests/unit/app/app_options_handout_test.gd: the suite does not load` (no `OptionsHandout`); after the first build `FAIL test_hand_all_calls_each_of_the_seven_exactly_once` with `got ... [&"feedback", &"feedback", &"flow", ...]` (feedback was handed twice), fixed.
+**Built**: `src/app/options_handout.gd`. Built owners' records come from their own `from_options` (`InputOptions`, `SoundOptions`); the kit gets its four values and Combat presentation its record on `ui`; Hud gets `aim_mark`, Flow the bool. `FeedbackOptions` and `ViewOptions` do not exist, so the handout has two public builder `Callable`s, `feedback_from_options` and `movement_from_options`, empty until those owners land (App sets them to `FeedbackOptions.from_options` / `ViewOptions.from_options`); a slot with an empty builder is skipped. `listen()` connects `options_changed`.
+**Owed**: nothing in `src/app/` was edited. Boot has no stage 10 yet (boot story 014): it must build the handout over Settings, call `hand_all()` at the end of stage 10, and stage 11's `wire_options_handout` (named in `wiring_catalogue.gd`, absent from `wiring.gd`) must call `listen()`. Hud, Sound, CombatPresentation and Movement slots are `Callable()` until built and belong in `BootStages.NOT_YET_BUILT` (not present in `boot_stages.gd` today).
+
+---
+
 ## Test Evidence
 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/app/app_options_handout_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: tests/unit/app/app_options_handout_test.gd (9 tests)
 
 ---
 
@@ -79,3 +87,9 @@ Owners never hold Settings, and Settings names no owner class. App's `OptionsHan
 
 - Depends on: `production/epics/settings-and-options/story-010-options-changed-only-from-the-step.md`
 - Unlocks: `production/epics/boot-and-composition-root/story-014-stage-10-sound-and-kit-show-the-title.md`
+
+### Lead rulings (2026-12-13)
+
+- The two public builder Callables (`feedback_from_options`, `movement_from_options`) stand until `FeedbackOptions` and `ViewOptions` exist; an empty builder skips its slot without a fault.
+- Owed to boot story 014: build the handout over Settings, call `hand_all()` at the end of stage 10, add `wire_options_handout` to `wiring.gd` calling `listen()`, and list the unbuilt slots in a `BootStages.NOT_YET_BUILT` list.
+- The trailing-NUL check (story 006) is owed as a real-disk test through `UserSettingsDisk`.

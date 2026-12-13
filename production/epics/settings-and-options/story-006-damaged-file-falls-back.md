@@ -1,7 +1,7 @@
 # Story 006: A damaged or unreadable main file falls back to a good .bak silently, else to defaults and one notice
 
 > **Epic**: Settings and the options file
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 28, `src/settings/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -64,12 +64,20 @@ A cut, empty or garbled options file must never stop the game. A good older copy
 
 ---
 
+## Completion Notes
+
+**Seen failing first**: `FAIL settings_damaged_file_test.gd::test_a_damaged_main_with_a_good_bak_uses_the_bak_silently` with `line 54: {"schema": 1, "knobs": {"t.vol expected 8, got 5`; also `test_an_unreadable_main_with_a_good_bak_uses_the_bak` `line 66: expected 9, got 5`.
+**Built**: `Settings._resolve` tries main, `.bak`, `.bak.old` (never `.tmp`, `.damaged`), through a loader per file (`_try_options`, `_try_bindings`); `SettingsRead` source and told flags filled; one `warn` line naming `user://<file>` on a fallback; told only when defaults stand and some file existed that was not good. No write, rename or remove.
+**Open**: trailing NUL bytes after whole JSON are not tested here: a GDScript `String` cannot carry a NUL, so the case belongs to the real-disk test (story 013/`UserSettingsDisk`); a lead may check it.
+
+---
+
 ## Test Evidence
 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/settings/settings_damaged_file_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: tests/unit/settings/settings_damaged_file_test.gd (10 tests)
 
 ---
 

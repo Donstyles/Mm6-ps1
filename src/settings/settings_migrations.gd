@@ -14,10 +14,9 @@ func _init(options_steps: Array[Callable], bindings_steps: Array[Callable]) -> v
 	_bindings_steps = bindings_steps
 
 
-## The chains shipped with this build (none yet: both files are at version 1).
+## The chains shipped with this build (`src/settings/migrations/`; none yet: both files are at version 1).
 static func shipped() -> SettingsMigrations:
-	var none: Array[Callable] = []
-	return SettingsMigrations.new(none, none)
+	return SettingsMigrations.new(OptionsSteps.chain(), BindingsSteps.chain())
 
 
 ## This build's version of settings.json.
@@ -46,4 +45,5 @@ func _migrate(steps: Array[Callable], body: Dictionary, from_version: int) -> Va
 		current = steps[index].call(current)
 		if typeof(current) != TYPE_DICTIONARY:
 			return null
+		(current as Dictionary)["schema"] = index + 2
 	return current

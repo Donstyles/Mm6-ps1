@@ -1,0 +1,1 @@
+{"schema": 1, "rows": [{"action": "hero_pick_1", "device": "keys", "slot": 1, "inputs": ["key:F"]}, {"action": "use", "device": "keys", "slot": 1, "inputs": ["key:E"]}]}

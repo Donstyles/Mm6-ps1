@@ -1,7 +1,7 @@
 # Story 008: Every older file version migrates step by step and reads clean; a failing step gives defaults and one fault
 
 > **Epic**: Settings and the options file
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 28, `src/settings/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -65,12 +65,21 @@ An option renamed or an action split must not cost the player their settings: ea
 
 ---
 
+## Completion Notes
+
+**Seen failing first**: `FAIL settings_migrations_test.gd::test_a_version_1_options_file_migrates_to_version_2_and_reads` with `line 100: [] expected 8, got 5`; `test_a_failing_options_step_gives_defaults_and_exactly_one_fault` with `line 135: expected 3, got 0`.
+**Built**: `src/settings/migrations/options_steps.gd` (`OptionsSteps.chain()`) and `bindings_steps.gd` (`BindingsSteps.chain()`), both empty; `SettingsMigrations.shipped()` uses them; `_migrate` stamps `schema` as `index + 2` after each step; a null step is one `fault` and the file is damaged (defaults, told). A migrated bindings body is re-stringified for `check_text`. Fixtures `tests/fixtures/settings/options_v1.json`, `bindings_v1.json`, found by scanning.
+**Bite check**: the fixture test passed at once (no step at version 1), so the bindings fixture's `use` row was changed to `ghost` for one run: `test_every_fixture_file_reads_with_no_refused_entry` and `test_the_bindings_fixture_keeps_every_row_whose_action_exists` failed (`expected 2, got 1`); the fixture was restored.
+**Also fixed** (story 010's code): `step_settings` sorted owner slugs with `Array.sort()`, which does not order `StringName`s by text (`settings_options_changed_test` failed: got `[ui, sound]`); it now uses `sort_custom` over `String`.
+
+---
+
 ## Test Evidence
 
 **Story Type**: Logic
 **Required evidence**: `tests/unit/settings/settings_migrations_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: tests/unit/settings/settings_migrations_test.gd (9 tests)
 
 ---
 

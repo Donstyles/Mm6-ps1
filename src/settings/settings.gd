@@ -1,13 +1,14 @@
 ## Settings (system 28): the player's option values, read once at Boot stage 4 and changed by the
 ## options screens (ADR-0015). Only set values are kept, so a chosen value differs from a default.
-## Reading handles a good main options file; the copies, newer and migrated files and the bindings
-## file come with their own stories, and writing waits for ADR-0003.
+## A read tries each file, then its `.bak` and `.bak.old`, migrates an older one and never reads a
+## newer one; writing waits for ADR-0003.
 class_name Settings
 extends OptionsEditor
 
 const _TAG: StringName = &"settings"
 const _OPTIONS_FILE: String = "settings.json"
 const _BINDINGS_FILE: String = "bindings.json"
+const _COPY_SUFFIXES: Array[String] = [".bak", ".bak.old"]
 
 var _defs: Dictionary = {}  # StringName -> OptionDef
 var _order: Array[OptionDef] = []
@@ -78,11 +79,15 @@ func step_settings(_clocks: ClockView) -> void:
 		return
 	var owners: Array = _changed.keys()
 	_changed.clear()
-	owners.sort()
+	owners.sort_custom(_slug_before)
 	if owners.has(&"settings"):
 		_apply_engine_options()
 	for owner: StringName in owners:
 		options_changed.emit(owner)
+
+
+func _slug_before(a: StringName, b: StringName) -> bool:
+	return String(a) < String(b)
 
 
 func option(option_name: StringName) -> Variant:
@@ -172,23 +177,93 @@ func _typed(option_name: StringName, kind: OptionDef.Kind, zero: Variant) -> Var
 	return option(option_name)
 
 
+# Reads settings.json, then its copies, by ADR-0015 Decision 4's table.
 func _read_options_file(read: SettingsRead) -> void:
-	if not _disk.exists(_OPTIONS_FILE):
-		return
+	var found: Dictionary = _resolve(_OPTIONS_FILE, _try_options, read)
+	read.options_from = found["source"]
+	read.told_options = found["told"]
+	if found["result"] != null:
+		_values = found["result"]
+
+
+# Reads bindings.json, then its copies, by the same table.
+func _read_bindings_file(read: SettingsRead) -> void:
+	var found: Dictionary = _resolve(_BINDINGS_FILE, _try_bindings, read)
+	read.bindings_from = found["source"]
+	read.told_bindings = found["told"]
+	if found["result"] != null:
+		var rows: Array[Dictionary] = []
+		rows.assign(found["result"])
+		_binding_rows = rows
+
+
+# Tries the main file, `.bak`, then `.bak.old` with `loader(file_name, report)`, which returns the
+# checked content or null when that file is not good. Returns {"source", "result", "told"}. Never
+# writes. Told: defaults stand and some file existed that was not good.
+func _resolve(file_name: String, loader: Callable, read: SettingsRead) -> Dictionary:
+	var candidates: Array[String] = [file_name]
+	for suffix: String in _COPY_SUFFIXES:
+		candidates.append(file_name + suffix)
+	var some_bad: bool = false
+	for index: int in candidates.size():
+		if not _disk.exists(candidates[index]):
+			continue
+		var result: Variant = loader.call(candidates[index], read.report)
+		if result == null:
+			some_bad = true
+			continue
+		if index > 0:
+			_logger.warn(_TAG, "user://%s could not be used; read user://%s instead" % [file_name, candidates[index]])
+		return {"source": index, "result": result, "told": false}
+	if some_bad:
+		_logger.warn(_TAG, "user://%s and its copies could not be used; defaults stand" % file_name)
+	return {"source": SettingsRead.Source.DEFAULTS, "result": null, "told": some_bad}
+
+
+# One options file: its values, or null when unreadable, damaged, newer or its migration fails.
+func _try_options(file_name: String, report: ValidationReport) -> Variant:
 	var out: PackedStringArray = PackedStringArray()
-	if _disk.read_text(_OPTIONS_FILE, out) != OK:
-		read.told_options = true
-		return
-	var parsed: Variant = OptionsReader.parse_text(out[0], "user://" + _OPTIONS_FILE, false, read.report)
-	if OptionsReader.state_of(parsed, _migrations.options_version()) != OptionsReader.FileState.GOOD:
-		read.told_options = true
-		return
+	if _disk.read_text(file_name, out) != OK:
+		return null
+	var path: String = "user://" + file_name
+	var parsed: Variant = OptionsReader.parse_text(out[0], path, false, report)
+	var version: int = OptionsReader.schema_of(parsed)
+	var state: OptionsReader.FileState = OptionsReader.state_of(parsed, _migrations.options_version())
+	if state != OptionsReader.FileState.GOOD:
+		report.add_entry(ValidationReport.Outcome.REFUSED, path, "schema",
+			"a version up to %d" % _migrations.options_version(), "version %d" % version, "file not read")
+		return null
+	if version < _migrations.options_version():
+		parsed = _migrations.migrate_options(parsed, version)
+		if parsed == null:
+			_logger.fault(_TAG, "user://%s: a migration step from version %d failed" % [file_name, version])
+			return null
 	var values: Dictionary = {}
-	if not _reader.read_options(parsed, values, read.report):
-		read.told_options = true
-		return
-	_values = values
-	read.options_from = SettingsRead.Source.MAIN
+	if not _reader.read_options(parsed, values, report):
+		return null
+	return values
+
+
+# One bindings file: {"rows": ...}, or null when unreadable, damaged, newer or its migration fails.
+func _try_bindings(file_name: String, report: ValidationReport) -> Variant:
+	var out: PackedStringArray = PackedStringArray()
+	if _disk.read_text(file_name, out) != OK:
+		return null
+	var path: String = "user://" + file_name
+	var text: String = out[0]
+	var parsed: Variant = OptionsReader.parse_text(text, path, true, ValidationReport.new())
+	var version: int = OptionsReader.schema_of(parsed)
+	var state: OptionsReader.FileState = OptionsReader.state_of(parsed, _migrations.bindings_version())
+	if state == OptionsReader.FileState.GOOD and version < _migrations.bindings_version():
+		parsed = _migrations.migrate_bindings(parsed, version)
+		if parsed == null:
+			_logger.fault(_TAG, "user://%s: a migration step from version %d failed" % [file_name, version])
+			return null
+		text = JSON.stringify(parsed)
+	var checked: Variant = _catalog.check_text(_bindings_spec, path, text, report)
+	if state != OptionsReader.FileState.GOOD or checked == null:
+		return null
+	return (checked as Dictionary)["rows"]
 
 
 func _apply_engine_options() -> void:
@@ -206,23 +281,3 @@ func _apply_engine_options() -> void:
 
 func _mark_changed(option_name: StringName) -> void:
 	_changed[(_defs[option_name] as OptionDef).owner_slug] = true
-
-
-# Reads user://bindings.json with the spec App handed in: a bad row is dropped by the check and
-# the rest kept; a refused file (damaged) leaves defaults and is told. Older, newer and copied
-# files are stories 006 to 008.
-func _read_bindings_file(read: SettingsRead) -> void:
-	if not _disk.exists(_BINDINGS_FILE):
-		return
-	var out: PackedStringArray = PackedStringArray()
-	if _disk.read_text(_BINDINGS_FILE, out) != OK:
-		read.told_bindings = true
-		return
-	var checked: Variant = _catalog.check_text(_bindings_spec, "user://" + _BINDINGS_FILE, out[0], read.report)
-	if checked == null:
-		read.told_bindings = true
-		return
-	var rows: Array[Dictionary] = []
-	rows.assign((checked as Dictionary)["rows"])
-	_binding_rows = rows
-	read.bindings_from = SettingsRead.Source.MAIN
