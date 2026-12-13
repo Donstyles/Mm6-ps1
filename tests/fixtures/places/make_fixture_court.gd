@@ -1,6 +1,6 @@
 ## Writes `tests/fixtures/places/fixture_court/layout.tscn`, the layout fixture of place pipeline
-## story 004, through the engine's own saver. Run once from the project folder; the output is
-## committed and the tests only read it:
+## story 004 (with story 008's sun knobs), through the engine's own saver. Run once from the
+## project folder; the output is committed and the tests only read it:
 ## `godot --headless --path . -s res://tests/fixtures/places/make_fixture_court.gd`
 extends SceneTree
 
@@ -12,7 +12,8 @@ func _initialize() -> void:
 	root.name = &"layout"
 	root.place_name = &"fixture_court"
 	root.place_seed = 11
-	root.knobs = [_knob(&"wall_height", 4.0, 2.0, 8.0), _knob(&"ruin", 0.25, 0.0, 1.0)] as Array[PlaceKnob]
+	root.knobs = [_knob(&"wall_height", 4.0, 2.0, 8.0), _knob(&"ruin", 0.25, 0.0, 1.0),
+			_knob(&"sun_yaw", 270.0, 0.0, 360.0), _knob(&"sun_pitch", 30.0, 5.0, 90.0)] as Array[PlaceKnob]
 
 	var gate: PlaceMark = PlaceMark.make(&"gate_foot", PlaceMark.Role.ANCHOR)
 	gate.transform = Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(10, 0, 4))

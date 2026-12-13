@@ -1,0 +1,136 @@
+## The bake of one place (ADR-0001 Decisions 6 and 7): its steps in Decision 6's order, the check
+## that no step reads what a later one writes, the run that stops at the first step that fails,
+## and what the bake writes. `tools/bake_place.gd` is the process that runs it.
+##
+## **The order.** `ORDER` is Decision 6's numbered steps with the bake's checks between them:
+## build (1), the id check (Decision 9), weld (2), cut (3), the room check (Decision 12), light
+## and `s` (4), the walkable `s` split (5), the haze cuts (6), the other `s` splits (7), the two
+## shadow tones, the haze colour (8) and the cells (9). `steps()` lists the steps built so far.
+##
+## Example: `if PlaceBake.check_order(PlaceBake.steps()).is_empty(): PlaceBake.run(context, steps)`.
+class_name PlaceBake
+extends RefCounted
+
+## The bake tool's version, written into the manifest.
+const TOOL_VERSION: String = "place-bake 1"
+## Every step name, in the order the bake runs them.
+const ORDER: Array[StringName] = [&"build", &"ids", &"weld", &"cut", &"rooms", &"light",
+		&"sun_split_walkable", &"haze_cuts", &"sun_split_other", &"shadow_tones", &"haze_colour", &"cells"]
+## Where a place's sources live by default; `%s` is the place's name.
+const LAYOUT_PATH: String = "res://assets/places/%s/layout.tscn"
+const IDS_PATH: String = "res://assets/places/%s/ids.txt"
+const SCRIPT_PATH: String = "res://tools/places/%s/place.gd"
+## Where a place's bake is written by default.
+const OUT_PATH: String = "res://assets/baked/%s"
+## The ground kinds, world-queries story 013's file (ADR-0010 Decision 7).
+const GROUND_KINDS_PATH: String = "res://assets/data/world/world_ground_kinds.json"
+
+
+## Returns the steps built so far, in `ORDER`.
+static func steps() -> Array[BakeStep]:
+	return [PlaceBakeSteps.StepBuild.new(), PlaceBakeSteps.StepIds.new(), PlaceBakeSteps.StepWeld.new(),
+			PlaceBakeSteps.StepCut.new()] as Array[BakeStep]
+
+
+## Returns one line for each fault of the list `steps`: a name not in `ORDER`, a step out of
+## `ORDER`, and a step reading a key no earlier step writes, naming the step and the key.
+static func check_order(steps: Array[BakeStep]) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	var written: Dictionary[StringName, bool] = {}
+	var last: int = -1
+	for step: BakeStep in steps:
+		var at: int = ORDER.find(step.step_name())
+		if at < 0:
+			out.append("step '%s' is not in Decision 6's order" % step.step_name())
+		elif at <= last:
+			out.append("step '%s' comes after '%s' in Decision 6's order" % [step.step_name(), ORDER[last]])
+		last = maxi(last, at)
+		for key: StringName in step.inputs():
+			if not written.has(key):
+				out.append("step '%s' reads '%s', which no earlier step writes" % [step.step_name(), key])
+		for key: StringName in step.outputs():
+			written[key] = true
+	return out
+
+
+## Runs `steps` in turn on `context`, timing each into the report, and stops after the first step
+## that fails the bake.
+static func run(context: BakeContext, steps: Array[BakeStep]) -> void:
+	for line: String in check_order(steps):
+		context.report.fail(line)
+	if context.report.failed():
+		return
+	for step: BakeStep in steps:
+		var start: int = Time.get_ticks_usec()
+		context.begin(step)
+		step.run(context)
+		context.report.add_step(step.step_name(), Time.get_ticks_usec() - start)
+		if context.report.failed():
+			return
+
+
+## Reads the ground kinds' ids from `path` (`{"schema": 1, "rows": [{"id": ...}, ...]}`). A
+## missing file names world-queries story 013, which writes it; any fault is a line in `problems`.
+static func read_ground_kinds(path: String, problems: PackedStringArray) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if not FileAccess.file_exists(path):
+		problems.append("ground kinds: no file at %s; world_ground_kinds.json is written by world-queries story 013 (production/epics/world-queries-and-navigation/story-013-ground-kinds-and-the-fall-out-height.md)" % path)
+		return out
+	var json: JSON = JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK:
+		problems.append("ground kinds: %s line %d: %s" % [path, json.get_error_line(), json.get_error_message()])
+		return out
+	var rows: Variant = (json.data as Dictionary).get("rows") if json.data is Dictionary else null
+	if not rows is Array:
+		problems.append("ground kinds: %s has no 'rows' list" % path)
+		return out
+	for row: Variant in rows:
+		if not row is Dictionary or typeof((row as Dictionary).get("id")) != TYPE_STRING:
+			problems.append("ground kinds: %s has a row with no string 'id'" % path)
+			continue
+		out.append(StringName((row as Dictionary)["id"]))
+	return out
+
+
+## Returns the manifest's fields known after the steps built so far: versions, source hashes,
+## the place's haze colour, rooms, openings, parts and ids. Later stories fill the rest.
+static func manifest_of(context: BakeContext) -> PlaceManifest:
+	var manifest: PlaceManifest = PlaceManifest.new()
+	manifest.engine_version = str(Engine.get_version_info().get("string", ""))
+	manifest.tool_version = TOOL_VERSION
+	manifest.source_hashes = context.report.source_hashes.duplicate()
+	manifest.haze_colour = PlaceBakeSteps.PLACE_HAZE
+	var builder: PlaceBuilder = context.value(&"builder")
+	if builder != null:
+		manifest.rooms = builder.rooms()
+		manifest.openings = builder.openings()
+		manifest.parts = builder.parts()
+	if context.has_value(&"id_list"):
+		manifest.id_list = context.value(&"id_list")
+		manifest.ids_present = context.value(&"ids_present")
+	return manifest
+
+
+## Writes the manifest, the mesh data and the report into `out_dir`; returns one line a fault.
+static func write_outputs(context: BakeContext, out_dir: String) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	var made: Error = DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
+	if made != OK and made != ERR_ALREADY_EXISTS:
+		out.append("cannot make %s: %s" % [out_dir, error_string(made)])
+		return out
+	if not context.report.failed():
+		var saved: Error = ResourceSaver.save(manifest_of(context), out_dir + "/manifest.res")
+		if saved != OK:
+			out.append("cannot write %s/manifest.res: %s" % [out_dir, error_string(saved)])
+		var mesh: BakeMesh = context.value(&"mesh")
+		if mesh != null:
+			saved = ResourceSaver.save(BakeMeshData.of(mesh, context.bake_knobs.cell_size), out_dir + "/bake_mesh.res")
+			if saved != OK:
+				out.append("cannot write %s/bake_mesh.res: %s" % [out_dir, error_string(saved)])
+	var file: FileAccess = FileAccess.open(out_dir + "/report.txt", FileAccess.WRITE)
+	if file == null:
+		out.append("cannot write %s/report.txt" % out_dir)
+	else:
+		file.store_string(context.report.text() + "\n")
+		file.close()
+	return out

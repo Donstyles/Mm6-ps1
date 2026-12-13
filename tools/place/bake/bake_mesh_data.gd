@@ -1,0 +1,29 @@
+## The bake's welded and cut triangles as saved beside the manifest (place pipeline story 007):
+## what two bakes of the same sources are compared by, and what later steps' checks read. A bake
+## tool's file, never read by the game (`assets/baked/<place>/bake_mesh.res`, git-ignored).
+##
+## Example: `(load(path) as BakeMeshData).corners.size() / 3` is the triangle count.
+class_name BakeMeshData
+extends Resource
+
+## Every vertex, by id (`BakeMesh.positions`).
+@export var positions: PackedVector3Array = PackedVector3Array()
+## Three vertex ids per triangle.
+@export var corners: PackedInt32Array = PackedInt32Array()
+## Each triangle's builder triangle.
+@export var sources: PackedInt32Array = PackedInt32Array()
+## Each triangle's cell, x and z, two entries a triangle (ADR-0001 Decision 6, step 9).
+@export var cells: PackedInt32Array = PackedInt32Array()
+
+
+## Returns the data of `mesh`, with each triangle's cell for squares of `cell_size`.
+static func of(mesh: BakeMesh, cell_size: float) -> BakeMeshData:
+	var data: BakeMeshData = BakeMeshData.new()
+	data.positions = mesh.positions.duplicate()
+	data.corners = mesh.corners.duplicate()
+	data.sources = mesh.sources.duplicate()
+	for t: int in mesh.triangle_count():
+		var cell: Vector2i = PlaceCellCut.cell_of(mesh, t, cell_size)
+		data.cells.append(cell.x)
+		data.cells.append(cell.y)
+	return data

@@ -80,3 +80,10 @@ Decision 6 steps 4, 5 and 7 and ADR-0002's asks 1, 2, 6, 12: light is baked over
 - Depends on: `production/epics/place-pipeline/story-006-weld-and-cut-at-cell-borders.md`
 - Depends on: `production/epics/place-pipeline/story-007-the-bake-process.md`
 - Unlocks: `story-009-rooms-openings-and-light-layers.md`, `story-010-haze-colour-and-opening-cuts.md`, `story-011-cells-written-and-packed.md`, `story-012-collision-chunks-kinds-probes-bound.md`, `story-017-gate-court-baked-and-walked.md`, `story-049-corner-and-base-darkening-baked.md`
+
+## Lead rulings (2026-12-14, before building)
+
+1. A place with no open ground takes `shadow_keep_default` 0.32 and `shade_light_default` 0.3, from `tools/place/data/`. These are bake figures (ruling 15).
+2. Baked light is linear light, and the `shadow_keep` ratio is computed on linear light. Story 011 converts it to vertex colour, as light x 2 (period-rendering story 023, ruling 6).
+3. Rays are cast against `TriangleMesh` (`create_from_faces`, `intersect_segment`). The builder probed it on 4.7.2, and it hits both faces. Record the probe in this story's Test Evidence. A unit test must catch it if it ever stops hitting back faces.
+4. Draft tests are in `drafts/place_light_test.gd.txt`. Start from them.

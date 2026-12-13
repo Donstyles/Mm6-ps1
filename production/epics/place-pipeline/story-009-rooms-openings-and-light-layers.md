@@ -82,3 +82,8 @@ Decision 12: rooms and openings declared by the script, the open air resolved la
 - Depends on: `production/epics/place-pipeline/story-006-weld-and-cut-at-cell-borders.md`
 - Depends on: `production/epics/place-pipeline/story-008-light-and-sun-share-in-vertices.md`
 - Unlocks: `story-010-haze-colour-and-opening-cuts.md`, `story-011-cells-written-and-packed.md`, `story-017-gate-court-baked-and-walked.md`, `story-021-room-visibility-table.md`, `story-044-towers-keeps-ramparts.md`, `story-047-roofs-and-houses-three-sizes.md`, `story-057-town-layout-generator.md`, `story-061-dungeon-and-temple-room-graph-generator.md`
+
+## Lead rulings (2026-12-14, before building)
+
+1. The layer-sharing rule follows ADR-0002, which owns it: R + S. ADR-0001 Decision 12, which states it with R alone, is corrected in the technical director's next ADR-0001 revision.
+2. Draft tests are in `drafts/place_rooms_test.gd.txt`. Start from them.

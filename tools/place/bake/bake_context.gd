@@ -1,0 +1,67 @@
+## What a bake's steps share (ADR-0001 Decision 6): the sources' paths, the figures read before
+## the steps, the report, and the values each step writes for later ones.
+##
+## **No look ahead.** `read` answers only a key the current step lists in `inputs()` and an
+## earlier step has written; anything else fails the bake, naming the step and the key, and
+## answers null. `write` takes only a key the current step lists in `outputs()`.
+##
+## Example: `context.begin(step); step.run(context)`; inside, `var mesh: BakeMesh = context.read(&"mesh")`.
+class_name BakeContext
+extends RefCounted
+
+## The report every step adds to.
+var report: BakeReport = BakeReport.new()
+## The place's name.
+var place_name: String = ""
+## The layout scene's path.
+var layout_path: String = ""
+## The place script's path.
+var script_path: String = ""
+## The id list's path.
+var ids_path: String = ""
+## The ground kinds a builder may set (`world_ground_kinds.json`).
+var ground_kinds: Array[StringName] = []
+## The bake's figures.
+var bake_knobs: PlaceBakeKnobs = null
+## The builder's figures.
+var builder_knobs: PlaceBuilderKnobs = null
+
+var _values: Dictionary[StringName, Variant] = {}
+var _step: BakeStep = null
+
+
+## Makes `step` the step now running.
+func begin(step: BakeStep) -> void:
+	_step = step
+
+
+## Returns the value an earlier step wrote under `key`; a key the step does not list, or that no
+## earlier step wrote, fails the bake by name and answers null.
+func read(key: StringName) -> Variant:
+	var label: String = String(_step.step_name()) if _step != null else "(no step)"
+	if _step == null or not _step.inputs().has(key):
+		report.fail("step '%s' reads '%s', which is not among its inputs" % [label, key])
+		return null
+	if not _values.has(key):
+		report.fail("step '%s' reads '%s' before any earlier step wrote it" % [label, key])
+		return null
+	return _values[key]
+
+
+## Writes `value` under `key` for later steps; a key the step does not list fails the bake.
+func write(key: StringName, value: Variant) -> void:
+	var label: String = String(_step.step_name()) if _step != null else "(no step)"
+	if _step == null or not _step.outputs().has(key):
+		report.fail("step '%s' writes '%s', which is not among its outputs" % [label, key])
+		return
+	_values[key] = value
+
+
+## Returns true when some step wrote `key`. For the bake's own writer after the steps, not for steps.
+func has_value(key: StringName) -> bool:
+	return _values.has(key)
+
+
+## Returns what was written under `key`, or null. For the bake's own writer after the steps.
+func value(key: StringName) -> Variant:
+	return _values.get(key)
