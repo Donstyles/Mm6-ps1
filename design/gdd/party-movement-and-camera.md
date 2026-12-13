@@ -425,7 +425,9 @@ a time.
 **21. The view line.** This system offers every other system one line: from
 the view, straight ahead through the middle of the picture. Interaction uses
 it to find what the party points at; Hero actions uses it to aim. How far
-either reaches is theirs.
+either reaches is theirs. While the view is lent or returning (rule 20), the
+view line is the line from the eyes along the party's facing and tilt, not
+the middle of the picture, which is then elsewhere (ruling R99).
 
 **22. What others can read.** Any system may read, each frame: where the body
 is, how fast it is moving and which way, its facing, whether it is on ground,
@@ -991,7 +993,8 @@ Each case names its condition and its exact outcome.
 - **If the body is pressed into a corner or under a low roof**: the view is
   never closer to a wall than `body_radius` (0.4 m), nor closer to a roof than
   0.17 m (`body_height` less `eye_height` less the bob). Period rendering must
-  draw anything further than 0.1 m from the view, so no wall is ever cut open.
+  draw anything further than 0.1 m in front of the view, so no wall is ever
+  cut open.
 - **If a second system asks to borrow the view while it is borrowed**: it is
   refused and told who holds it.
 - **If the player moves `look` while the view is returning**: the hand wins at
@@ -1061,7 +1064,7 @@ their rows; they are left to the next mapping pass:
 | 9 Hits, damage and defence | It depends on this | Hard, by its own document (amended 2026-12-10; this line said "Soft"). A strike touches this system's body, the way the body faces aims the party's own blows, and its pushes go through rule 15. It hears the landing and the return to safe ground and sets what they cost (its rule 23). This system still works without it: nothing then harms the party. |
 | 10 Conditions | It depends on this | Soft. Slows or speeds the party by a modifier, through Heroes and party; leans on `walk_speed_min` as the floor under every slowing condition (`design/gdd/conditions.md`, rule 13). |
 | 13 Creature roster and threat reading | It depends on this | Hard for its read: it reads the view line (rule 21). It also marks which creatures bar the way, and sets the road's width a barring creature may stand across (`bar_road_width`, its rule 20). Written: `design/gdd/creature-roster-and-threat-reading.md`. |
-| 4 Period rendering | It depends on this | Hard. Draws the picture from the view and `view_fov`. Must draw from 0.1 m. |
+| 4 Period rendering | It depends on this | Hard. Draws the picture from the view and `view_fov`. Must draw from 0.1 m in front of the view. |
 | 15 Rest shrines, defeat and return | It depends on this | Hard. Places the party. |
 | 27 Save and load | It depends on this | Hard. Saves rule 23's values and places the party on loading. |
 | 26 World state and object identity | This depends on it | Soft. Rule 23's values are permanent in its terms. |
@@ -1173,7 +1176,8 @@ Knobs that work on each other:
 - `body_height`, `eye_height` and `bob_height`: `eye_height` must stay at
   least 0.15 m under `body_height` (the ranges keep this), and `body_height`
   less `eye_height` less `bob_height` must stay at least 0.1 m, the nearest
-  distance Period rendering draws, or a low roof is cut open. At the
+  distance in front of the view that Period rendering draws, or a low roof
+  is cut open. At the
   starting values it is 0.17 m.
 - `turn_speed_yaw` and `max_world_step`: at the top of both ranges a stalled
   frame can still turn the view 216° at the highest sensitivity (formula 1).
@@ -1584,9 +1588,13 @@ angles to within 0.1° and times to within one step of the world clock.
   **THEN** the body does not move while the view is away. **GIVEN** the
   return, **THEN** the share of the way covered at 0.15 s is one half, and
   0.0 and 1.0 at its start and end.
-- [ ] **AC-23** (rule 21, Logic) **GIVEN** any facing, **THEN** the view line
+- [ ] **AC-23** (rule 21, Logic) **GIVEN** any facing and the view at the
+  eyes, **THEN** the view line
   starts at the view and points where the middle of the picture points: for
   turn 0 and tilt 0, straight ahead and level; for tilt 30° up, 30° up.
+  **GIVEN** the view lent or returning (rule 20), **THEN** the view line
+  starts at the eyes and points along the party's facing and tilt, wherever
+  the middle of the picture points.
 - [ ] **AC-24** (rule 22, Integration) **GIVEN** the party starting from
   standing and walking 3.0 m over
   stone, off a 1 m ledge onto earth, into a creature and through it,
@@ -1772,6 +1780,7 @@ decided here without asking (see Overview).
 | Which further comfort options are needed: a mark at the middle of the picture, a slower turn, a steadier view on movers that turn? | 42 Accessibility options | When it is designed | Open |
 | The 3.5 m in rule 25 is worked from five knobs and the body's width. Should the world be built to it, or should a gap the party must not cross always have a higher far side? | Level designer and owner | Before the first area is built | Open |
 | Is `bob_height` of 0.03 m visible and steady at the picture size Period rendering settles on? | 4 Period rendering | When it is designed | Open |
+| Where does the view line run while the view is lent or returning, and what does "0.1 m from the view" mean? | This document | Now | Decided 2026-12-13 by ruling R99 (ADR-0017): while the view is lent or returning the view line runs from the eyes along the party's facing and tilt, not through the middle of the picture (rule 21); what Period rendering may cut away is a flat plane 0.1 m in front of the view, not a ball round the eye (Edge Cases; Tuning Knobs; Dependencies, 4 Period rendering). Stands until the owner overrules it. |
 
 Decisions made at the revision after the independent review. Each was
 decided 2026-12-12 at revision after independent review, by the agent team;

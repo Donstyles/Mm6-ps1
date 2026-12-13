@@ -7,13 +7,13 @@ Proposed
 > Moved to `Accepted` only by the owner, or by `technical-director` on the owner's explicit
 > confirmation (the template's rule). Until then stories that rest on it are `Blocked`.
 
-**Numbering, for the coordinator.** The architecture document's § 15 (2026-12-13) still lists
-ADR-0017 as "Store platform interface (44)". This record was given the number by its brief; § 15
-needs the row changed and the store interface renumbered.
+**Numbering.** Ruling 17 fixes the number; the store platform interface becomes ADR-0019 in
+architecture version 6.
 
 ## Date
 
-2026-12-13
+2026-12-13 (written; amended the same day after the technical director's review, see Review
+record)
 
 ## Last Verified
 
@@ -48,11 +48,12 @@ in the Review record.
 Movement owns the view's values; the render bridge owns the one `Camera3D` and alone writes it,
 once a frame in `f6_present`. Three poses: the **eye pose** (eyes, facing, tilt, bob, dip,
 smoothing) for aim, Interaction, the read and sight; the **shown pose** (eyes, a borrower's pose,
-or the eased way back) for the listener and Figures; the **drawn pose** (shown plus Combat
-presentation's kick) for the camera only. One staged-mode owner at a time borrows through a
-`ViewLease`; when its mode leaves the stack the view returns over `view_return_time` on the stage
-clock. The camera node is made by the render bridge at Boot before World structure, which adds it
-under `PlaceRoot`.
+or the eased way back) for the listener, Figures and the HUD; the **drawn pose** (shown plus
+Combat presentation's kick) for the camera only. Play modules are typed on `EyePoseSource`, which
+has the eye pose alone (ruling 26). One staged-mode owner at a time borrows through a `ViewLease`;
+when its mode leaves the stack the view returns over `view_return_time` on the stage clock. The
+camera node is made by the render bridge at Boot stage 10 before World structure, which adds it
+under `PlaceRoot` (ruling 21).
 
 ## Engine Compatibility
 
@@ -63,9 +64,9 @@ under `PlaceRoot`.
 | **Layer** | Core (Movement's view) and Foundation (the render bridge's camera) |
 | **Knowledge Risk** | HIGH (4.7 is past the model's knowledge; `VERSION.md`). The record leans on long-standing `Camera3D` members only, each read from the 4.7.2 class reference and probed |
 | **References Consulted** | `docs/engine-reference/godot/VERSION.md`, `breaking-changes.md`, `deprecated-apis.md`, `current-best-practices.md`, `modules/rendering.md` (no `Camera3D` change listed for 4.4 to 4.7 other than the `Compositor` note); the 4.7.2 `--doctool` output |
-| **Post-Cutoff APIs Used** | None. Used and probed: `Camera3D.keep_aspect` (`KEEP_HEIGHT`), `fov`, `near`, `far`, `current`, `doppler_tracking`, `cull_mask`, `unproject_position`, `is_position_behind`, `project_ray_normal`; `Basis.from_euler` |
+| **Post-Cutoff APIs Used** | `@abstract` classes and methods (4.5), as the other records use them; no post-cutoff `Camera3D` member. Used and probed: `Camera3D.keep_aspect` (`KEEP_HEIGHT`), `fov`, `near`, `far`, `current`, `doppler_tracking`, `cull_mask`, `unproject_position`, `is_position_behind`, `project_ray_normal`; `Basis.from_euler`. `Basis`, `Transform3D` and `Vector3` in `ViewPose` are Variant math types, not engine API: principle 9 and ADR-0005 bar engine lookups and global state, not math, so a pure Movement class may use them |
 | **Avoided** | `Camera3D.attributes`, `environment`, `compositor` (null: ADR-0002's shaders draw haze and light); `h_offset`, `v_offset`, `frustum_offset` (a kick turns the view); no `Tween` or interpolation on the camera (§ 16 principle 3) |
-| **Verification Required** | Validation Criteria 9 to 11: depth precision at `view_near` 0.1 m on a real card; the camera stays current across Loading on a real driver; the kick's look |
+| **Verification Required** | Validation Criteria 16 to 18: depth precision at `view_near` 0.1 m on a real card; the camera stays current across Loading on a real driver; the kick's look |
 
 > **Note**: Knowledge Risk is HIGH. This record must be validated again if the project moves to
 > another engine version.
@@ -74,26 +75,26 @@ under `PlaceRoot`.
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0002 (render bridge, F6 step, perspective camera, cull mask), ADR-0004 (phases, clocks, `mode_changed`), ADR-0005 (bases, adapters, Boot stages, capabilities), ADR-0006 (recording listeners, `PartyBodyView`), ADR-0007 (data, `check_across`), ADR-0008 (`PlaceRoot`, `WorldStructure.setup`), ADR-0009 (`LookValue`, Watching), ADR-0010 (`WalkerState.facing`, rays). All Proposed |
-| **Enables** | Movement's view story; Combat presentation's kick story; 39 Staged entrances; ADR-0012's `ListenerView` adapter; ADR-0014's "nearest the eye"; ADR-0011's chip placement |
+| **Depends On** | ADR-0002 (render bridge, F6 step, perspective camera, cull mask), ADR-0004 (phases, clocks, `mode_changed`), ADR-0005 (bases, adapters, Boot stages, capabilities), ADR-0006 (recording listeners, `PartyBodyView`), ADR-0007 (data, `check_across`), ADR-0008 (`PlaceRoot`, `WorldStructure.setup`), ADR-0009 (`LookValue`, Watching), ADR-0010 (`WalkerState.facing`, rays), ADR-0015 (`OptionsHandout`, `OptionsView`, the `movement` rows). All Proposed |
+| **Enables** | ADR-0018 (`bind_view` at stage 9, its Decision 13); Movement's view story; Combat presentation's kick story; 39 Staged entrances; ADR-0011's chip placement and the HUD's aim mark; ADR-0012's `ListenerView` adapter; ADR-0014's "nearest the eye" |
 | **Blocks** | Movement's view story, Combat presentation's kick story, the render bridge's camera story |
-| **Ordering Note** | No record this one depends on depends on it. What it needs from them is under "Asks of other records", each with what this record stands on if refused. ADR-0015 (Settings) is being written now: the field-of-view option is an ask of it, not a dependency |
+| **Ordering Note** | No record this one depends on depends on it (ADR-0015 does not depend on this one); ADR-0018 depends on this one. What it needs from others is under "Asks of other records", each with what this record stands on if refused |
 
 ## Context
 
 ### Problem Statement
 
-The review of 2026-12-13 found TR-feedback-023 (the kick, and aim without it) with no record and
-TR-movement-014 (one borrower, the forced return, the near distance) partly covered. ADR-0002's
-render bridge "sets the camera" in F6 but not from what; ADR-0012 reads "Movement's view, the
-staged camera when system 39 exists"; ADR-0009 points here. Nobody has said which pose each reader
-takes, who may move the view, or which object holds the camera.
+The review of 2026-12-13 found the kick and aim without it (TR-feedback-023, new in that review)
+with no record and TR-movement-014 (one borrower, the forced return, the near distance) partly
+covered. ADR-0002's render bridge "sets the camera" in F6 but not from what; ADR-0012 reads
+"Movement's view, the staged camera when system 39 exists"; ADR-0009 points here. Nobody has said
+which pose each reader takes, who may move the view, or which object holds the camera.
 
 ### Current State
 
-No code exists. ADR-0008's `WorldStructure.setup` already takes `party_view: Node3D`. The review
-ruled that App builds and sets up the owners of `PlaceRoot`'s standing children before World
-structure, without `add_child`, and that `WorldStructure.setup` adds them.
+No code exists. ADR-0008's `WorldStructure.setup` already takes `party_view: Node3D`. Ruling 21
+orders Boot stage 10: the owners of `PlaceRoot`'s standing children are built and set up before
+World structure, without `add_child`, and `WorldStructure.setup` adds them.
 
 ### Constraints
 
@@ -101,16 +102,16 @@ structure, without `add_child`, and that `WorldStructure.setup` adds them.
   not hold a `Camera3D`.
 - Presentation decides nothing (principle 6): the kick changes no outcome.
 - No engine time (principle 3): returns and kicks run on Game flow's clocks.
-- One `Camera3D` draws the world (Movement rule 19, TR-movement-014).
-- The view must be drawn from 0.1 m (Movement, Dependencies, row "4 Period rendering"; Edge Cases,
-  "pressed into a corner"): `body_height - eye_height - bob_height` is 0.17 m and `body_radius`
-  0.4 m at the starting values, both above it.
+- One `Camera3D` draws the world (Movement rule 19).
+- The view is drawn from 0.1 m in front of it (Movement, Dependencies row "4 Period rendering";
+  Edge Cases, "pressed into a corner"; wording by R99 point 13). The near plane's edges and corners
+  reach further than 0.1 m from the eye; Decision 9 checks them.
 
 ### Requirements
 
 Movement rules 1, 3, 9 and 19 to 22 with the view's states and edge cases; Combat presentation
-rule 32 and formula 6; Hero actions rule 14; Game flow rules 5 and 11b. Each is a row of "GDD
-Requirements Addressed".
+rules 32 and 50 and formula 6; Hero actions rule 14; HUD rule 32 (AC-79); Game flow rules 5 and
+11b. Each is a row of "GDD Requirements Addressed".
 
 ## Decision
 
@@ -118,8 +119,8 @@ Requirements Addressed".
 
 - **Movement** (system 2) owns every value of the view (eye pose, borrow, return) through one
   pure object it builds, `PartyViewKeeper` (`extends PartyViewSource`): no node, no engine call.
-- **The render bridge** (ADR-0002) owns the `PartyView` node and its one child `Camera3D`, and is
-  the only code that makes or writes a camera.
+- **The render bridge** (ADR-0002) owns the `PartyView` node and its one child `Camera3D`, and its
+  code alone makes or writes a camera.
 - **Combat presentation** (system 31) owns the kick's values (rule 32, formula 6) and writes them
   into a `ViewKick` record the render bridge owns, as Figures writes ADR-0002's `MoverFeet`.
 
@@ -127,51 +128,69 @@ Why: the GDD gives the view to Movement and the kick to Combat presentation, and
 both away from the engine. The render bridge already writes the camera in F6 (ADR-0002, ADR-0004
 Decision 2), so it stays the one writer.
 
-### Decision 2: three poses, and who reads which
+### Decision 2: three poses, two bases, and who reads which
 
 A pose is a `ViewPose`: an origin, a yaw and a pitch. No roll, ever (Movement rule 3). Yaw is in
 radians about world up; 0 looks along -Z; positive turns left (the probe's convention for
 `Basis.from_euler`); it is the body's `WalkerState.facing` (ADR-0010). Pitch is in radians,
 positive up, held by Movement to `pitch_limit` (rule 3).
 
-| Pose | What it is | Read by |
-|---|---|---|
-| **Eye pose** | Origin: the body's feet + `eye_height` + the step-smoothing gap (rule 9) + the bob (formula 7) + the landing dip (formula 8). Yaw: the body's facing. Pitch: the tilt. Never borrowed, never kicked | The view line (rule 21): Hero actions' aim (rule 14), 5 Interaction, the roster's read (roster rule 18), creature sight when it aims at the party's eyes (ADR-0010 Decision 10); Combat presentation's bearing of a source (rule 32's direction, rule 31's sides) |
-| **Shown pose** | At the eyes: the eye pose. Borrowed: the borrower's pose. Returning: the eased way between them (Decision 4) | The sound listener (ADR-0012's `ListenerView`); Figures' "nearest the eye" (ADR-0014); the render bridge |
-| **Drawn pose** | The shown pose with the kick's two angles added (Decision 5) | Only the `Camera3D`, and through it `PictureView` for marks drawn over the picture (Decision 6) |
+| Pose | What it is | Read by | Typed on, handed how |
+|---|---|---|---|
+| **Eye pose** | Origin: the body's feet + `eye_height` + the step-smoothing gap (rule 9) + the bob (formula 7) + the landing dip (formula 8). Yaw: the body's facing. Pitch: the tilt. Never borrowed, never kicked | The view line (rule 21): Hero actions' aim (rule 14), the roster's read (roster rule 18), creature sight when it aims at the party's eyes (ADR-0010 Decision 10), 5 Interaction; Combat presentation's bearing of a source (rule 32's direction, rule 31's sides) | `EyePoseSource` (ruling 26). Hero actions and the roster by ADR-0018's `bind_view` at stage 9, after Movement; Creature behaviour and Interaction the same way; Combat presentation at stage 10 (d) |
+| **Shown pose** | At the eyes: the eye pose. Borrowed: the borrower's pose. Returning: the eased way between them (Decision 4) | The sound listener (ADR-0012's `ListenerView`); Figures' "nearest the eye" (ADR-0014); the render bridge; the HUD, through `at_eyes()` only | `PartyViewSource`. App's `ListenerView` and Figures adapters and the render bridge at stage 10; the HUD's read view (ruling 18) |
+| **Drawn pose** | The shown pose with the kick's two angles added (Decision 5) | Only the `Camera3D`, and through it `PictureView` for marks drawn over the picture (Decision 6) | Never handed: the render bridge computes it |
 
+`ViewLending` is handed only to staged-mode owners (Decision 3).
+
+- **Play is typed on the eyes only** (ruling 26). `PartyViewSource extends EyePoseSource`; a play
+  module holds an `EyePoseSource` and cannot call `shown_pose`. So "nothing in play reads the shown
+  or kicked view" holds by type; Guideline 2's grep is a second guard.
 - **Bob, dip and smoothing are in the eye pose**: they are the view (rule 19) and run on the world
   clock, so aim stays deterministic. `view_bob` Off moves a shot's start by at most 0.12 m; accepted.
-- **Aim reads the eye pose of the last frame's `w4_bodies`** (Hero actions runs in `w1_heroes`,
-  before this frame's look is applied, ADR-0009): the pose of the picture the player last saw, less
-  the kick. Never the shown pose: while the view returns the world runs, and a shot must leave
-  from the party's eyes, not from where the picture still is.
+- **Which frame each reader sees.** Aim (`w1_heroes`) reads the eye pose of the last frame's
+  `w4_bodies`, before this frame's look is applied (ADR-0009): the pose of the picture the player
+  last saw, less the kick. The roster's read (last in `w4_bodies`) reads this frame's eye pose.
+  Creature sight and Interaction read whichever their phase gives, named in ADR-0018.
+- **During a lend or a return the view line is the eye pose's, not the picture's middle.** The
+  world runs during a return, and a shot must leave from the party's eyes, not from where the
+  picture still is. The HUD's aim mark does not stand meanwhile (ruling 18; HUD rule 32, AC-79),
+  so no mark claims otherwise. Movement rule 21 says the same (R99 point 13).
 - **The sound listener reads the shown pose, not the drawn one**: it hears an entrance from where
   the picture is (as ADR-0012 Decision 14 has it), and does not swing with a kick, which "moves the
   picture and nothing else" (rule 32).
 - **Figures reads the shown pose** for its 16 nearest casters, so the patches follow what is drawn.
 
 Why: a picture that moves for a blow and a staged moment, and an aim that does not, pull apart.
-Handing each reader only its pose makes "nothing in play reads the kicked view" true by
-construction: no play module is handed `ViewKick`, `PictureView` or the camera.
+Two bases and three named poses make each reader's view a matter of type.
 
 ### Decision 3: one borrower, through a lease
 
-- `ViewLending.borrow(mode_id, borrower)` gives a `ViewLease` or null. `ViewLending` is a
-  capability (ADR-0005 Decision 4) App hands only to staged-mode owners (39; tests).
-- **Refused** (null, one `warn`, the holder's name in `out_holder`) when another lease is held
-  (Edge Cases: "refused and told who holds it") or the level in force is not Staged (rule 20). A
-  borrow during a return is allowed: it starts from the shown pose and the return is dropped.
+- `ViewLending.borrow(mode_id, borrower, out_holder)` gives a `ViewLease` or null. `ViewLending` is
+  a capability (ADR-0005 Decision 4) App hands only to staged-mode owners (39; tests).
+- **A borrow settles first** (ruling 31): before judging, `borrow` ends any lease whose mode the
+  keeper has recorded as left or closed, and reads the level from this frame's
+  `ClockView.level_in_force()` (F2 to F7 see this frame's values, ADR-0004). The keeper is handed
+  the `ClockView` at `_init`. So a staged mode entered in this frame's F0 can borrow in its first
+  `f4_stage` step, and a staged mode that REPLACED another can borrow at once. `step_view` does
+  the same settling for a lease nobody replaces.
+- **Refused** (null, one `warn`, the holder's name in `out_holder`) when another lease is still
+  held after settling (Edge Cases: "refused and told who holds it"), or the level in force is not
+  Staged (rule 20; `out_holder` gets `&""`). A borrow during a return is allowed: it starts from
+  the shown pose and the return is dropped.
 - The holder calls `lease.set_pose(origin, yaw, pitch)` from its `f4_stage` step; a fresh lease
   starts at the shown pose and an unset frame keeps the last pose.
 - **Given back**: `lease.give_back()` starts the return (Decision 4) at once.
-- **Forced back**: the keeper listens to `ModeRequests.mode_changed` (ADR-0004) and records it. When
-  the lease's `mode_id` is in `mode_left` or in `closed` (`LEFT`, `REPLACED`, `BASE_REPLACED` or a
-  close from outside), the keeper ends the lease in its next step and starts the return; as a net,
-  it also ends any lease it finds with the level in force Running. A pause over the staged mode
-  does not end the lease.
+- **Forced back**: the keeper's `_on_mode_changed` records each `ModeChange` (ADR-0004). The test
+  is by field: the lease ends when its `mode_id` equals `mode_left` (kinds `LEFT`, `REPLACED`,
+  `BASE_REPLACED`) or is in `closed` (a close from outside: Loading, a load, "Try again", defeat,
+  quit to Title). A pause over the staged mode arrives as `ENTERED` with the lease's mode in
+  neither field, and does not end it. As a net, `step_view` also ends any lease it finds with the
+  level in force Running.
+- A lease outlives its mode from F0 to the end of F4 of the same frame; nothing is drawn in
+  between, so it does not matter.
 - An ended lease ignores `set_pose` with one `fault` log. Nothing of the borrow is saved (rule 23);
-  a load, a new game and "Try again" start At the eyes (ADR-0005 Decision 5).
+  a load, a new game and "Try again" start At the eyes (`reset()`, ADR-0005 Decision 5).
 
 Why: rule 20 makes the return the view's own rule, not the borrower's courtesy; tying it to the
 mode leaving the stack, which Game flow already announces, means a borrower that forgets, or a
@@ -181,13 +200,17 @@ mode closed from outside by Loading, still gives the view back.
 
 - Rule 20's formula, kept by the keeper: `s = clamp(t / view_return_time, 0, 1)`, share
   `w = 3s² - 2s³`, `t` counted on the **stage clock** from the frame the return starts.
+  `view_return_time > 0` is checked at Boot (Decision 9).
 - Origin: `from.origin.lerp(eye.origin, w)`. Yaw: `from.yaw + wrap(eye.yaw - from.yaw) x w`, with
-  `wrap` into (-π, π], so it turns the short way. Pitch the same without the wrap. The target is
-  the live eye pose of each frame (the body may walk while the view comes back).
-- **The hand wins at once** (Edge Cases; AC-34): the first frame Movement turns or tilts the view
-  from `look` during a return, the keeper drops the facing's return: from that frame the shown yaw
-  and pitch are the eye pose's, so the facing changes by exactly the look's amount; the origin
-  finishes its way back.
+  `wrap` into (-π, π], so it turns the short way, and the result wrapped back into [0, 2π). Pitch
+  the same without the wraps. The target is the live eye pose of each frame (the body may walk
+  while the view comes back). `w` rises monotonically from 0 to 1 and is 1 at `s = 1`, so with a
+  moving target there is no overshoot and no jump at the end.
+- **The hand wins at once** (Edge Cases; AC-34): `looked` is true when this frame's `look()` turn
+  or tilt is non-zero after ADR-0009's shaping. The first frame Movement passes `looked` during a
+  return, the keeper drops the facing's return: from that frame the shown yaw and pitch are the eye
+  pose's, and the origin finishes its way back. The picture jumps by the remaining turn; the facing
+  changes by exactly the look's amount (AC-34). A feel question for the game designer (Risks).
 - **Placed during a return** (rule 18, `PartyBodyView.placed`): the return ends at once, At the
   eyes. A placing is behind Loading or after defeat; nothing should glide across it.
 - Why the stage clock: it runs in Running and Staged and stops in Stopped (ADR-0004 Decision 5),
@@ -196,43 +219,52 @@ mode closed from outside by Loading, still gives the view back.
 
 ### Decision 5: the kick is two angles, laid on in F6 by the render bridge
 
-- `ViewKick` holds `yaw_deg` and `pitch_deg`; the render bridge makes it and hands it to Combat
-  presentation only.
+- `ViewKick` holds `yaw_deg`, `pitch_deg` and the frame they were written for; the render bridge
+  makes it and hands it to Combat presentation only (stage 10 (d)).
 - **Combat presentation** computes formula 6 in its F6 step on the **interface clock**, which
-  always runs, so a kick finishes while the world is stopped (rule 32, Edge Cases). It writes the
-  offset once with `set_kick`, before placing any mark, and 0 when `view_kick` is Off. Positive yaw
-  turns left, positive pitch tips up; the source's side is taken from the **eye pose**.
+  always runs, so a kick finishes while the world is stopped (rule 32, Edge Cases). It calls
+  `set_kick` once **every** frame (0 and 0 when no kick, and when `feedback.view_kick` is Off),
+  before placing any mark. Positive yaw turns left, positive pitch tips up; the source's side is
+  taken from the **eye pose**. The render bridge clears nothing.
 - **The render bridge** reads it after Combat presentation in `f6_present` (ADR-0004 Decision 2
   already orders them so) and writes the drawn pose: yaw + `deg_to_rad(yaw_deg)`, pitch +
   `deg_to_rad(pitch_deg)`. Pitch is not clamped to `pitch_limit`: at most 78° at the starting
   values, short of 90°, where the turn would lose its meaning.
 - During a borrow the kick still lays on top of the shown pose. A blow during a staged mode is
   rare (the world is held); if one is announced, it is shown.
+- Formula 6's yardstick (ruling 19, R99 point 12) is `kick_units = tan(kick) / tan(view_fov / 2) x
+  canvas_h / 2`, which the probe measures: 24.5 px for 3° at fov 60 and 540 lines.
 
 Why: a record written by the kick's owner and read by the camera's owner, in an F6 order ADR-0004
 already fixes, needs no new step and no signal; an angle cannot move the eye pose by accident.
 
 ### Decision 6: the camera, and where and when it is written
 
-- **Made at Boot by the render bridge** (stage 10, before World structure, the review's ruling): a
-  `Node3D` named `PartyView` with one child `Camera3D`, set before the tree: perspective,
-  `keep_aspect = KEEP_HEIGHT` (`view_fov` spans the height, rule 19), `near = view_near`,
-  `far = view_far`, doppler off, `cull_mask` per ADR-0002 Decision 12, `current = true`. No
-  `add_child`: `WorldStructure.setup(..., party_view, ...)` adds it under `PlaceRoot`. Measured: it
-  is then the viewport's camera, and a later camera does not take it.
+- **Made at Boot by the render bridge** (stage 10 (b), ruling 21): a `Node3D` named `PartyView`
+  with one child `Camera3D`, set before the tree: perspective, `keep_aspect = KEEP_HEIGHT`
+  (`view_fov` spans the height, rule 19), `near = view_near`, `far = view_far`, doppler off,
+  `cull_mask` per ADR-0002 Decision 12, `current = true`; `fov` is first written by the first
+  `present`. No `add_child`: `WorldStructure.setup(..., party_view, ...)` adds it under `PlaceRoot`
+  at stage 10 (e). `Services.party_view` is this node. Measured: it is then the viewport's camera,
+  and a later camera does not take it.
 - **Written once a frame**, in the render bridge's `present` in `f6_present`, after Combat
   presentation and after Sound: the camera's `transform` (its parent `PartyView` stays at identity)
   from the drawn pose, `Transform3D(Basis.from_euler(Vector3(pitch, yaw, 0.0)), origin)`, and `fov`
   from `PartyViewSource.fov_deg()`. A changed `view_fov` shows from the next drawn frame (Movement
   Edge Cases). `near` and `far` are set once at Boot.
+- **One writing function.** Both `present` and `PictureView` write through one private function of
+  the render bridge, `_write_camera()`, which computes the drawn pose from the shown pose and
+  `ViewKick`. Both writes in a frame give the same values, so "the render bridge alone writes the
+  camera" holds: the code is the bridge's.
 - **Only one `Camera3D` in `WorldViewport`.** Staged entrances borrow (Decision 3); a picture test
   moves the render bridge's own camera.
-- **`PictureView`** (`render_bridge.picture_view()`) is the one way to ask where a world point falls
-  in the drawn picture, for marks drawn over it (ADR-0011's chips, Combat presentation's marks).
-  Before it answers it brings the camera up to this frame's drawn pose (an idempotent write through
-  a `Callable` of the render bridge), so a mark placed in Combat presentation's step, after its
-  `set_kick`, matches the picture drawn at the end of the frame. Marks over the picture follow the
-  picture, kick included: they are presentation, not play.
+- **`PictureView`** (`render_bridge.picture_view()`, handed to Combat presentation at stage 10 (d))
+  is the one way to ask where a world point falls in the drawn picture, for marks drawn over it
+  (ADR-0011's chips under Combat presentation's Marks, its edge marks). Before it answers it calls
+  `_write_camera()` through a `Callable`, so a mark placed after this frame's `set_kick` matches
+  the picture drawn at the end of the frame. A `picture_point` before this frame's `set_kick` (the
+  kit and the HUD run first in `f6_present`) logs one fault and uses last frame's kick. Marks over
+  the picture follow the picture, kick included: they are presentation, not play.
 - **At Title and while Loading** the camera is written as in any frame; what `WorldDisplay` shows
   then is ADR-0002's and ADR-0011's.
 
@@ -251,39 +283,56 @@ Decision 3.
 
 ### Decision 8: order in the frame
 
+Movement has two steps, each in its own phase (ruling 23): its `w4_bodies` step and `step_view`.
+
 ```
+F0  f0_modes      mode_changed: the keeper records
 F2  f2_input      Input records look (ADR-0009)
 F3  w1_heroes     Hero actions reads eye_pose (last frame's) for aim
     w4_bodies     Movement: body, then turn and tilt from look(), then
-                    keeper.set_eyes(...): this frame's eye pose
-F4  f4_stage      count_stage; staged performers (39: lease.set_pose);
-                    then keeper.step_view(clocks): ends a lease whose mode left, advances the
-                    return on the stage clock, computes the shown pose     (new, last in f4_stage)
-F6  f6_present    ... Figures (shown pose); Combat presentation (eye pose for sides;
-                    ViewKick.set_kick; PictureView for marks); Sound (listener: shown pose);
-                    RenderBridge.present: camera from shown pose + ViewKick, fov
+                    keeper.set_eyes(...): this frame's eye pose; the roster's read, last
+F4  f4_stage      count_stage; staged performers (39: borrow settles, then lease.set_pose);
+                    then keeper.step_view(clocks): settles, advances the return on the stage
+                    clock, computes the shown pose                   (Movement's second step)
+F6  f6_present    Kit, HUD (at_eyes); Figures (shown pose); Combat presentation (eye pose for
+                    sides; ViewKick.set_kick; PictureView for marks); Sound (listener: shown
+                    pose); RenderBridge.present: _write_camera()
 ```
 
-`step_view` emits nothing and defers nothing. The keeper's `_on_mode_changed` only records
-(ADR-0006 Decision 5).
+`step_view` emits nothing and defers nothing. `_on_mode_changed` and `set_options` only record
+(ADR-0006 Decision 5; ruling 24).
 
 ### Decision 9: data and options
 
 - **Movement's view knobs**, sealed `ViewKnobs`, in `assets/data/movement/movement_view.json`
   (ADR-0007's form): `eye_height` 1.6, `pitch_limit_deg` 75, `view_return_time` 0.3,
   `step_smooth_time` 0.08, `bob_height` 0.03, `step_length` 1.5, `land_dip_max` 0.12,
-  `land_dip_time` 0.2, `dip_start_speed` 4, with the GDD's safe ranges; and two this record adds:
-  `view_near` 0.1 m (range 0.05 to 0.15) and `view_far` 1000 m (range 300 to 4000; a first setting,
-  to be checked against the largest place's haze, an ask of ADR-0002).
-- **Checked across at Boot** (ADR-0007 `check_across`), refused if false: `view_near > 0` (near 0
-  breaks the depth test, measured); `body_height - eye_height - bob_height >= view_near` and
-  `body_radius > view_near` (Movement Tuning Knobs, "knobs that work on each other"); `view_far >
-  view_near x 1000`.
-- **Options** (stored by ADR-0015): `view_fov` (whole degrees, 50 to 75, 60 at the start),
-  `view_bob` (On) and `view_kick` (On). Movement reads `view_fov` and `view_bob`; Combat
-  presentation reads `view_kick`; each through the read view ADR-0015 gives, every frame, so a
-  change shows from the next drawn frame. `fov_deg()` clamps to 50..75 so the engine's 1..179 guard
-  is never reached.
+  `land_dip_time` 0.2, `dip_start_speed` 4, with the GDD's safe ranges; and three this record adds:
+  `view_near` 0.1 m (range 0.05 to 0.15), `view_far` 1000 m (range 300 to 4000; a first setting,
+  to be checked against the largest place's haze, an ask of ADR-0002) and `view_aspect_max` 2.4
+  (range 1.78 to 4.0: the widest picture, width over height, the checks below allow for).
+- **Checked across at Boot** (ADR-0007 `check_across`), refused if false, with `h =
+  deg_to_rad(75) / 2` (the top of `view_fov`'s range):
+  - `view_near > 0` (near 0 breaks the depth test, measured);
+  - `view_return_time > 0`;
+  - `body_height - eye_height - bob_height >= view_near / cos(h)` (the near plane's top edge,
+    0.126 m at the starting values, under 0.17 m);
+  - `body_radius > view_near x sqrt(1 + (1 + view_aspect_max²) x tan²(h))` (its corners: 0.186 m
+    at 16:9, 0.223 m at 2.4, under 0.4 m);
+  - `view_far > view_near x 1000`.
+- **Options** (ruling 24): `movement.view_fov` (whole degrees, 50 to 75, default 60) and
+  `movement.view_bob` (flag, default on), rows of `movement_options.json`, reach Movement only
+  through App's `OptionsHandout` calling `Movement.set_options(options: ViewOptions)`, which stores
+  them for Movement's next step and hands them to the keeper (`PartyViewKeeper.set_options(options)`,
+  recording only: no signal, no engine call). `ViewOptions` is Movement's typed record, built by its
+  static `from_options(view: OptionsView)` (ADR-0015 Decision 8). `OptionsHandout.hand_all()` runs
+  at the end of stage 10, before frame 1 (ruling 31); tests call `set_options` with a hand-built
+  record. The defaults' one home is the rows (ruling 25): no value is coded. `view_kick` is
+  `feedback.view_kick`, read by Combat presentation from its `FeedbackOptions` (ADR-0015). A change
+  shows from the next drawn frame.
+- `fov_deg()` returns the handed `view_fov`; Settings holds it in the row's range (ruling 28), so
+  the engine's 1 to 179 guard is never reached. Before any `set_options` it logs one fault and
+  returns -1.0, and the render bridge writes `fov` only when the value is above 0.
 - **Fixed in code**: no roll; the easing `3s² - 2s³`; `KEEP_HEIGHT`; one camera.
 
 ### Key Interfaces
@@ -293,7 +342,7 @@ F6  f6_present    ... Figures (shown pose); Combat presentation (eye pose for si
 ## One pose of the view: a point and a facing. No roll.
 class_name ViewPose extends RefCounted
 var origin: Vector3
-## Radians about world up. 0 looks along -Z; positive turns left. The body's facing.
+## Radians about world up, in [0, 2π). 0 looks along -Z; positive turns left. The body's facing.
 var yaw: float
 ## Radians, positive looks up.
 var pitch: float
@@ -307,26 +356,35 @@ func to_transform() -> Transform3D:
 	return Transform3D(Basis.from_euler(Vector3(pitch, yaw, 0.0)), origin)
 
 ## Copies another pose's fields into this one.
-func copy_from(other: ViewPose) -> void
+func copy_from(other: ViewPose) -> void:
+	origin = other.origin
+	yaw = other.yaw
+	pitch = other.pitch
+
+# src/gameplay/movement/eye_pose_source.gd
+## The eyes only (ruling 26). What every play module is handed and typed on.
+## Fake: FixedPartyView (tests/support/fakes/), which serves both bases.
+@abstract class_name EyePoseSource extends RefCounted
+## The eye pose: never borrowed, never kicked. Aim, Interaction, the read, sight, the kick's side.
+@abstract func eye_pose(out: ViewPose) -> void
 
 # src/gameplay/movement/party_view_source.gd
-## Read view of the party view (Decision 2). Movement's PartyViewKeeper implements it;
-## tests use FixedPartyView (tests/support/fakes/).
-@abstract class_name PartyViewSource extends RefCounted
-enum ViewState { AT_EYES = 0, BORROWED = 1, RETURNING = 2 }
-## The eye pose: never borrowed, never kicked. Aim, Interaction, the read, sight.
-@abstract func eye_pose(out: ViewPose) -> void
-## The shown pose: eyes, borrower's pose, or the way back. Listener, Figures, RenderBridge.
+## The whole read view (Decision 2): for the render bridge, App's listener and Figures adapters,
+## and the HUD's read view. Never handed to a play module.
+@abstract class_name PartyViewSource extends EyePoseSource
+## The shown pose: eyes, borrower's pose, or the way back.
 @abstract func shown_pose(out: ViewPose) -> void
-@abstract func view_state() -> PartyViewSource.ViewState
-## The picture's height in degrees, from the view_fov option, clamped to 50..75.
+## True when the shown pose is the eye pose (At the eyes, no lease, no return); the HUD hides
+## its aim mark otherwise (ruling 18, HUD rule 32, AC-79).
+@abstract func at_eyes() -> bool
+## The picture's height in degrees: the handed view_fov; -1.0 (and one fault) before any options.
 @abstract func fov_deg() -> float
 
 # src/gameplay/movement/view_lending.gd
 ## The capability to borrow the view (Decision 3). Handed by App only to staged-mode owners.
 @abstract class_name ViewLending extends RefCounted
-## A lease, or null when refused; on refusal out_holder gets the holder's name (or &"" when
-## the level in force is not Staged).
+## Settles first (ruling 31), then a lease, or null when refused; on refusal out_holder gets
+## the holder's name, or &"" when the level in force is not Staged.
 @abstract func borrow(mode_id: StringName, borrower: StringName,
 		out_holder: Array[StringName]) -> ViewLease
 
@@ -339,20 +397,37 @@ func set_pose(origin: Vector3, yaw: float, pitch: float) -> void
 func give_back() -> void
 ## False once given back or forced back.
 func is_held() -> bool
+## The staged mode the lease was taken for.
 func mode_id() -> StringName
+
+# src/gameplay/movement/view_options.gd
+## Movement's options (ruling 24), handed by App's OptionsHandout.
+class_name ViewOptions extends RefCounted
+var view_fov: int      ## movement.view_fov, whole degrees
+var view_bob: bool     ## movement.view_bob
+## Builds the record from Settings' view; the only code that spells the ids (ADR-0015 D8).
+static func from_options(view: OptionsView) -> ViewOptions
+
+# Movement (its story's class) gains:
+## Stores the options for the next step and hands them to the keeper (ruling 24); records only.
+## func set_options(options: ViewOptions) -> void
 
 # src/gameplay/movement/party_view_keeper.gd
 ## Movement's view (Decisions 1 to 4, 7). Built by Movement in _init; pure, no node.
 class_name PartyViewKeeper extends PartyViewSource
-func _init(knobs: ViewKnobs, options: ViewOptions, logger: Log) -> void
+## clocks: this frame's ClockView, read by borrow() to settle (ruling 31).
+func _init(knobs: ViewKnobs, clocks: ClockView, logger: Log) -> void
+## Stores the options for the next step (ruling 24); records only.
+func set_options(options: ViewOptions) -> void
 ## Movement's adapter for the capability, made once.
 func lending() -> ViewLending
 ## Movement, in w4_bodies, after the body and the look: this frame's eye pose.
-## lift is smoothing gap + bob + dip; looked is true when look turned or tilted the view.
+## lift is smoothing gap + bob + dip; looked is true when this frame's look() turn or tilt is
+## non-zero after ADR-0009's shaping.
 func set_eyes(feet: Vector3, yaw: float, pitch: float, lift: float, looked: bool) -> void
 ## Movement, when the party is placed (rule 18): a return ends at once.
 func placed() -> void
-## Step, last in f4_stage: forced return, the return on the stage clock, the shown pose.
+## Movement's second step, last in f4_stage: settles, the return on the stage clock, the shown pose.
 func step_view(clocks: ClockView) -> void
 ## Recording handler for ModeRequests.mode_changed; App connects it at stage 11.
 func _on_mode_changed(change: ModeChange) -> void
@@ -361,33 +436,34 @@ func reset() -> void
 
 # src/gameplay/movement/view_knobs.gd: ViewKnobs, sealed, one float field per knob of Decision 9.
 
-# ViewOptions: ADR-0015's read view of view_fov and view_bob (an ask). Until it exists, a
-# fixed stand-in with 60 and true.
-
 # src/render/view_kick.gd
 ## The kick on the shown pose this frame (Decision 5). The render bridge owns it; Combat
-## presentation writes it once in its F6 step; nothing else is handed it.
+## presentation writes it every frame in its F6 step; nothing else is handed it.
 class_name ViewKick extends RefCounted
 ## Degrees; positive yaw turns left, positive pitch tips up.
 var yaw_deg: float
 var pitch_deg: float
-func set_kick(yaw: float, pitch: float) -> void
-func clear() -> void
+## The ClockView frame_index the values were written for.
+var written_frame: int
+## Called once every frame, 0 and 0 when there is no kick.
+func set_kick(yaw: float, pitch: float, frame: int) -> void
 
 # src/render/picture_view.gd
 ## Where a world point falls in the drawn picture, kick included. For marks drawn over the
 ## picture only. Holds Callables of the render bridge only.
 class_name PictureView extends RefCounted
-## World point to picture pixels of WorldViewport; first brings the camera to this frame's
-## drawn pose.
+## World point to picture pixels of WorldViewport; first calls the bridge's _write_camera().
+## Before this frame's set_kick: one fault, last frame's kick.
 func picture_point(point: Vector3) -> Vector2
+## True when the point is behind the camera.
 func is_behind(point: Vector3) -> bool
 
 # Additions to ADR-0002's RenderBridge (an ask of ADR-0002):
 #   func setup(..., view: PartyViewSource, knobs: ViewKnobs, ...) -> void
 #   func party_view_node() -> Node3D     # PartyView with its Camera3D; not in the tree yet
 #   func view_kick() -> ViewKick          # made once; handed to Combat presentation only
-#   func picture_view() -> PictureView    # made once
+#   func picture_view() -> PictureView    # made once; handed to Combat presentation only
+#   func _write_camera() -> void          # private; the one camera write (Decision 6)
 ```
 
 ### Implementation Guidelines
@@ -395,30 +471,37 @@ func is_behind(point: Vector3) -> bool
 1. CI grep: `Camera3D` and `get_camera_3d` appear in `src/` only under `src/render/`;
    `Camera3D.new()` only in `render_bridge.gd`.
 2. CI grep: `ViewKick` and `PictureView` appear only under `src/render/`,
-   `src/presentation/combat/` and `src/app/`; under `src/gameplay/`, `shown_pose` appears only in
-   the keeper.
+   `src/presentation/combat/` and `src/app/`; `PartyViewSource` appears under `src/gameplay/` only
+   in `src/gameplay/movement/`.
 3. Movement calls `set_eyes` once every frame in `w4_bodies`, also with the world stopped (held
    values), so the eye pose is always this frame's.
-4. Combat presentation calls `set_kick` before any `picture_point` in its `present`.
-5. Yaw differences are wrapped into (-π, π] before easing; Movement keeps yaw in [0, 2π); pitch is
-   never wrapped.
-6. App's stage 10 builds the render bridge (with the keeper Movement built at stage 9), Figures and
-   Effects' owners, each set up without `add_child`, then World structure with their nodes.
+4. Combat presentation calls `set_kick` once every frame, before any `picture_point`.
+5. Yaw differences are wrapped into (-π, π] before easing; every stored yaw, the shown one
+   included, is wrapped into [0, 2π); pitch is never wrapped.
+6. App's Boot stage 10 follows ruling 21: (a) file source, mode askers, Save and load;
+   (b) `render_bridge` built and set up, making `PartyView` with its camera, `MoverFeet`,
+   `ViewKick`, `PictureView`; (c) the voice pool, voice output, take loader, `ListenerView`
+   adapter, `sound`; (d) `figures` and `combat_presentation` (handed `render_bridge.view_kick()`
+   and `picture_view()`), without `add_child`; (e) `world` set up with
+   `render_bridge.party_view_node()`; (f) `add_child(render_bridge)`, `kit`, `hud`; then
+   `OptionsHandout.hand_all()`. `Services.party_view` is the render bridge's node. The keeper,
+   made by Movement at stage 9, is handed to the render bridge at (b).
 
 ### Asks of other records
 
 | Record | Ask | If refused |
 |---|---|---|
-| ADR-0002 | `RenderBridge.setup` takes `PartyViewSource` and `ViewKnobs`; add `party_view_node()`, `view_kick()`, `picture_view()`; "sets the camera" names this record. Confirm `view_far` against the largest place's haze | The render bridge story carries the additions as written here |
-| ADR-0004 | Decision 2's `f4_stage` row: "then Movement's view step (`PartyViewKeeper.step_view`)", last | The return runs in `w4_bodies` instead and lags the borrower by one frame |
-| ADR-0005 | Decision 9, stage 10: the render bridge, Figures and Effects' owners built before World structure, without `add_child`; `ViewLending` in Decision 4's capabilities; `FixedPartyView` in Decision 3's fakes | None: the review's ruling already requires the order |
-| ADR-0006 | Wiring: `ModeRequests.mode_changed` to `PartyViewKeeper._on_mode_changed` (records) | The keeper polls `ModeRequests.top()` each step, which cannot see a mode under the top |
-| ADR-0008 | `WorldStructure.setup`'s `party_view` is the render bridge's `party_view_node()` | None needed |
-| ADR-0011 | A chip's place is `PictureView.picture_point`, not the camera read directly | Chips read the camera and lag one frame behind the kick |
-| ADR-0012 | Decision 14: App's `ListenerView` adapter reads `PartyViewSource.shown_pose`, which already holds a borrowed view; "the staged camera when system 39 exists" is dropped | None |
-| ADR-0014 | "Nearest the eye" is `shown_pose().origin`, handed through App's adapter | Figures reads the eye pose; patches may switch during an entrance |
-| ADR-0015 | Store `view_fov` (whole degrees, 50 to 75, default 60), `view_bob` (On), `view_kick` (On); give Movement and Combat presentation a read view of them | A fixed stand-in (60, On, On) until Settings is designed |
-| ADR-0010 | Name the facing convention: `WalkerState.facing` 0 looks along -Z, positive turns left | This record's convention binds Movement's story |
+| ADR-0002 | `RenderBridge.setup(..., view: PartyViewSource, knobs: ViewKnobs, ...)`; add `party_view_node()`, `view_kick()`, `picture_view()` and the private `_write_camera()` (Decision 6); "sets the camera" cites ADR-0017; confirm `view_far` against the largest place's haze, and the widest picture aspect against `view_aspect_max` | The render bridge's story carries these additions as written here; `view_far` 1000 and `view_aspect_max` 2.4 stand until measured |
+| ADR-0004 | Decision 2's `f4_stage` row ends with "then Movement's `step_view`" (ruling 23) | None: ruling 23 grants a module a second step |
+| ADR-0005 | Decision 9's stage 10 as ruling 21 (Guideline 6), `Services.party_view` is `render_bridge.party_view_node()`; `ViewLending` in Decision 4's capabilities; `EyePoseSource` and `PartyViewSource` in Decision 3's bases, fake `FixedPartyView` | None: rulings 21 and 26 bind it |
+| ADR-0006 | Wiring: `ModeRequests.mode_changed` to `PartyViewKeeper._on_mode_changed` (R) | `step_view` ends a lease when the level in force is not Staged; a mode closed under another staged mode is then missed until the level changes |
+| ADR-0008 | `WorldStructure.setup`'s `party_view` is `render_bridge.party_view_node()` (ruling 21 (e)) | None: ruling 21 binds it |
+| ADR-0010 | Name the facing convention: `WalkerState.facing` in [0, 2π), 0 looks along -Z, positive turns left | This record's convention binds Movement's story |
+| ADR-0011 | `Hud.setup` takes the party view's read view (`PartyViewSource`); the aim mark stands only while `at_eyes()` (ruling 18, AC-79); a chip's place is `PictureView.picture_point` | None for the aim mark: ruling 18 binds it. For chips: they read the camera and may lag one frame behind the kick |
+| ADR-0012 | Decision 14: App's `ListenerView` adapter reads `PartyViewSource.shown_pose`; "the staged camera when system 39 exists" is dropped | None: the adapter is App's and already reads Movement's view |
+| ADR-0014 | "Nearest the eye" is `PartyViewSource.shown_pose().origin`, through App's adapter | Figures reads the eye pose; patches may switch during an entrance |
+| ADR-0015 | Rows `movement.view_fov` (whole, 50 to 75, default 60) and `movement.view_bob` (flag, default on) in `movement_options.json`; a `movement` row in Decision 8's hand-over table, `Movement.set_options(ViewOptions.from_options(view))`, heard at Movement's next step; `OptionsHandout._init` gains a `movement_set` Callable (ruling 24) | None: ruling 24 binds it |
+| ADR-0018 | `bind_view` (Hero actions and the roster, stage 9) takes `EyePoseSource`, not `PartyViewSource` (ruling 26) | None: ruling 26 binds it; until amended, Guideline 2's grep guards `shown_pose` |
 
 ## Alternatives Considered
 
@@ -451,43 +534,44 @@ glide unseen; the world clock is slowed by a slowed moment and held during `resu
 
 ### Positive
 
-- "Nothing in play reads the kicked view" is enforced by what each module is handed, and checked
-  by a grep.
+- "Nothing in play reads the shown or kicked view" holds by type (`EyePoseSource`), with a grep
+  behind it.
 - A borrower cannot strand the view: the return is the keeper's, tied to Game flow's own
-  announcement.
+  announcement, and a borrow is judged on this frame's state.
 - ADR-0012's listener and ADR-0014's nearest figures get one named pose instead of "Movement's view
   or the staged camera".
 
 ### Negative
 
-- Three poses to learn; a reader that picks the wrong one is a bug the grep only partly catches.
-- During a return the HUD's aim mark (the picture's middle) is off the view line for up to
-  `view_return_time`; the GDD's aim rule holds, the mark does not show it. Asked of the coordinator.
-- Formula 6's `kick_units = kick / view_fov x canvas_h` is a straight-line yardstick; the camera
-  turns, so the picture moves by `tan`: measured 24.5 px for 3° at fov 60 and 540 lines, where the
-  formula gives 27 (0.91 of it). The angle laid on is the GDD's angle; only the yardstick differs.
+- Three poses and two bases to learn.
+- While the view is lent or returning the HUD's aim mark does not stand (ruling 18): the aim stays
+  on the eye pose's line and no mark claims otherwise.
+- A look during a return makes the picture jump by the remaining turn (Decision 4).
 
 ### Neutral
 
-- Stage 10's order changes (the review's ruling).
+- Stage 10's order changes (ruling 21).
 - The kick's pitch may pass `pitch_limit` by up to `kick_max`.
 
 ## Risks
 
 | Risk | What would show it | Fallback |
 |---|---|---|
-| Depth shimmer at near 0.1 m on a real card under Compatibility | Validation 9: z-fighting between a floor and a figure lying on it at 30 m or 100 m | Raise `view_near` toward 0.15 (still under the 0.17 m roof margin), lower `view_far`; if still seen, ask ADR-0002 for a decal offset |
-| `current` lost when `WorldDisplay` or `WorldViewport` is hidden or the place changes | Validation 10 on a real driver; a black picture after Loading | The render bridge calls `make_current()` on `place_loaded` |
+| Depth shimmer at near 0.1 m on a real card under Compatibility | Validation 16: z-fighting between a floor and a figure lying on it at 30 m or 100 m | Raise `view_near` toward 0.13 (the roof check's top at the starting values), lower `view_far`; if still seen, ask ADR-0002 for a decal offset |
+| `current` lost when `WorldDisplay` or `WorldViewport` is hidden or the place changes | Validation 17 on a real driver; a black picture after Loading | The render bridge calls `make_current()` on `place_loaded` |
 | Aim feels off by a frame at high turn speeds | Playtest: shots land where the view was, not where it is | None planned: the eye pose of the last drawn frame is what the player saw |
+| The picture jumps by the remaining turn when the player looks during a return | Playtest: players report a snap after a staged entrance | The keeper keeps easing the remaining turn while the look is added on top; the facing still changes by exactly the look's amount (AC-34) |
 
 ## GDD Requirements Addressed
 
 | TR id | GDD rule | How this record satisfies it |
 |---|---|---|
-| TR-movement-014 | `party-movement-and-camera.md` rules 19, 20 and Dependencies row "4 Period rendering" ("must draw from 0.1 m"); formulas 7, 8 | One camera, written only by the render bridge (Decisions 1, 6); `view_fov` spans the height through `KEEP_HEIGHT`, measured (Decision 6); bob and dip in the eye pose (Decision 2); one borrower, refusal naming the holder, forced eased return over `view_return_time` (Decisions 3, 4); `view_near` 0.1 m with its checks (Decision 9) |
-| TR-feedback-023 | `combat-presentation-and-feedback.md` rule 32 and formula 6 (and rules 34, 36, 38's kicks) | The kick is two angles in `ViewKick`, laid only on the drawn pose; largest, replace-if-larger, `kick_max`, interface clock, `view_kick` Off writes 0; aim and Interaction read the eye pose (Decisions 2, 5) |
-| TR-feedback-012 (kick half) | `combat-presentation-and-feedback.md` rule 32 | As TR-feedback-023 (Decision 5); the vibration half stays ADR-0009 Decision 8's |
-| (Hero actions rule 14) | `hero-actions.md` rule 14 | A shot starts at `eye_pose().origin` along `forward()`, read at the release in `w1_heroes` (Decisions 2, 8) |
+| TR-movement-014 | `party-movement-and-camera.md` rules 19, 20 and Dependencies row "4 Period rendering" (drawn from 0.1 m in front of the view, R99 point 13); formulas 7, 8 | One camera, written only by the render bridge (Decisions 1, 6); `view_fov` spans the height through `KEEP_HEIGHT`, measured (Decision 6); bob and dip in the eye pose (Decision 2); one borrower, refusal naming the holder, forced eased return over `view_return_time` (Decisions 3, 4); `view_near` 0.1 m with its edge and corner checks (Decision 9) |
+| TR-feedback-012 (the kick half) | `combat-presentation-and-feedback.md` rules 32, 33 and formula 6 | The kick is two angles in `ViewKick`, laid only on the drawn pose; largest, replace-if-larger, `kick_max`, interface clock, written 0 when `view_kick` is Off (Decision 5); the vibration half stays ADR-0009 Decision 8's |
+| TR-feedback-023 (new in the 2026-12-13 review) | `combat-presentation-and-feedback.md` rule 32 and formula 6 (and rules 34, 36, 38's kicks) | The kick moves the picture only; aim and Interaction read the eye pose through `EyePoseSource` (Decisions 2, 5) |
+| TR-feedback-019 (in part) | `combat-presentation-and-feedback.md` rule 50 | `view_kick` only: `feedback.view_kick` read by Combat presentation from `FeedbackOptions` (ruling 24), stored by ADR-0015 (Decisions 5, 9) |
+| (Hero actions rule 14) | `hero-actions.md` rule 14 | A shot starts at `eye_pose().origin` along `forward()`, read at the release in `w1_heroes` (Decisions 2, 8). During a return the view line is the eye pose's, not the picture's middle (ruling 18); Movement rule 21 says so (R99 point 13) |
+| (HUD rule 32) | `hud.md` rule 32, AC-79 | `PartyViewSource.at_eyes()`; the HUD hides the aim mark while it is false (Decision 2) |
 
 Every other rule of Movement's that speaks of the view, the look or the camera:
 
@@ -500,14 +584,14 @@ Every other rule of Movement's that speaks of the view, the look or the camera:
 | 9 (step smoothing of the view's height) | Here, Decision 2 (in the eye pose); the walk's pieces are ADR-0010 Decision 5 |
 | 19, 20 | Here (TR-movement-014) |
 | 21 (the view line) | Here, Decision 2 (eye pose, `forward()`); its ray is ADR-0010 Decision 10 |
-| 22 (others read the view line) | Here, `PartyViewSource`; the announcements are ADR-0006's `PartyBodyView` |
+| 22 (others read the view line) | Here, `EyePoseSource`; the announcements are ADR-0006's `PartyBodyView` |
 | 24 (look the same at any frame rate) | ADR-0004 Decision 1 and ADR-0009; bob, dip and smoothing on the world clock, the return on the stage clock, here |
 | Edge Cases, "The view" | Here: `view_bob` Off (Decision 2), `view_fov` changed (Decision 6), corner and roof (Decision 9), second borrower (Decision 3), look while returning (Decision 4), borrowed while falling or riding (Decision 7) |
 
 ## Performance Implications
 
 - Camera write: 0.16 µs a frame (measured, transform and `fov`, headless).
-- `step_view`, `set_eyes` and the three pose reads: a few float operations; under 5 µs a frame
+- `step_view`, `set_eyes` and the pose reads: a few float operations; under 5 µs a frame
   together (guessed, not measured).
 - `PictureView.picture_point`: one camera catch-up and one `unproject_position` a mark; not
   measured; at most rule 28's chips a frame.
@@ -515,53 +599,108 @@ Every other rule of Movement's that speaks of the view, the look or the camera:
 
 ## Migration Plan
 
-None: no code exists yet. The first story builds `ViewPose`, `PartyViewSource`, `PartyViewKeeper`
-with `set_eyes`, `step_view` and the lease, and `FixedPartyView`, with their unit tests. The second
-builds the render bridge's `PartyView` node, its camera write, `ViewKick` and `PictureView`, with
-the integration tests. The kick's formula is Combat presentation's story.
+None: no code exists yet. The first story builds `ViewPose`, `EyePoseSource`, `PartyViewSource`,
+`ViewOptions`, `PartyViewKeeper` with `set_eyes`, `step_view` and the lease, and `FixedPartyView`,
+with their unit tests. The second builds the render bridge's `PartyView` node, `_write_camera`,
+`ViewKick` and `PictureView`, with the integration tests. The kick's formula is Combat
+presentation's story.
 
 ## Validation Criteria
 
-Unit tests on the project's runner (`tests/unit/movement/`, `tests/unit/render/`), no tree:
+Unit tests on the project's runner (`tests/unit/movement/`, `tests/unit/render/`), no tree; the
+keeper is built by hand with a `ClockView` driven by a `ManualClockSource` and options set with a
+hand-built `ViewOptions`:
 
 1. **Eye pose** (AC-21 Logic part): feet (0, 0, 0), yaw 0, pitch 0, lift 0 gives origin (0, 1.6, 0)
    and `forward()` (0, 0, -1); pitch 30° gives (0, 0.5, -0.866); yaw 90° gives (-1, 0, 0) (AC-23).
 2. **Return** (AC-22): a lease sets the pose 5 m away turned 90°; the mode leaves without
-   `give_back`; with a `ManualClockSource` stepping the stage clock by 1/60, the share is 0.0 at the
-   start, 0.5 at 0.15 s, 1.0 at 0.3 s, and the shown pose equals the eye pose from 0.3 s.
+   `give_back`; stepping the stage clock by 1/60, the share is 0.0 at the start, 0.5 at 0.15 s,
+   1.0 at 0.3 s, and the shown pose equals the eye pose from 0.3 s.
 3. **One borrower**: a second `borrow` while one is held returns null and puts the first holder's
-   name in `out_holder`; a `borrow` while the level is Running is refused.
-4. **Hand wins** (AC-34): during a return, `set_eyes(..., looked = true)` with the yaw changed by
+   name in `out_holder`; a `borrow` with the `ManualClockSource` at level Running is refused with
+   `&""`.
+4. **A borrow settles first**: a staged mode entered this frame borrows in its first `f4_stage`
+   step: granted. Staged mode A, holding a lease, is REPLACED by staged mode B; B's borrow in that
+   frame's `f4_stage`: granted, A's lease `is_held()` false.
+5. **Forced back by field**: a lease ends on a `ModeChange` with its mode as `mode_left` of kind
+   `LEFT`, `REPLACED` and `BASE_REPLACED`, and when its mode is in `closed`; an `ENTERED` change
+   (a pause on top) with its mode in neither field leaves it held.
+6. **Hand wins** (AC-34): during a return, `set_eyes(..., looked = true)` with the yaw changed by
    10° gives a shown yaw equal to the eye yaw that frame, while the origin is still between.
-5. **Pause holds**: a Stopped level (stage step 0) for 60 frames leaves the return's share where it
+7. **Pause holds**: a Stopped level (stage step 0) for 60 frames leaves the return's share where it
    was.
-6. **Shortest turn**: from yaw 350° to 10°, the share 0.5 gives 0°, not 180°.
-7. **Kick never reaches play**: with `ViewKick` set to 3°, `eye_pose` and `shown_pose` are unchanged
-   (the keeper never sees `ViewKick`; the test pins it), and the CI greps of Implementation
-   Guidelines 1 and 6 pass.
+8. **Shortest turn**: from yaw 350° to 10°, the share 0.5 gives 0°, not 180°, and every shown yaw
+   is in [0, 2π).
+9. **`placed()` during a return** ends it at once: the next shown pose is the eye pose.
+10. **`reset()`** drops a held lease (`is_held()` false) and the view is At the eyes.
+11. **`at_eyes()`** is false from the frame a lease is taken until the frame the shown pose equals
+    the eye pose, true otherwise.
+12. **Options**: `fov_deg()` before any `set_options` returns -1.0 and logs one fault; after
+    `set_options` with `view_fov` 75 it returns 75.
+13. **Kick never reaches play**: with `ViewKick` set to 3°, `eye_pose` and `shown_pose` are
+    unchanged (the keeper never sees `ViewKick`), and the CI greps of Implementation Guidelines 1
+    and 2 pass.
+14. **Boot checks**: `view_near` 0, `view_return_time` 0, and a `view_near` whose top-edge reach
+    passes the roof margin are each refused by `check_across`.
 
-Integration tests under `scene_root` (`tests/integration/render/`):
+Integration test under `scene_root` (`tests/integration/render/`), headless (the probe ran it):
 
-8. The render bridge's `PartyView` added to a `SubViewport` 960 by 540: the camera is the viewport's
-   camera; with fov 60 a point 30° above the line projects to y = 0 (AC-21's mark, measured in the
-   probe); with `ViewKick` yaw 3°, a point straight ahead moves 24.5 ± 0.5 px, and `eye_pose` is
-   unchanged; with `view_fov` changed to 75, the next `present` sets `fov` 75.
-9. **On a real machine**: at `view_near` 0.1 m and `view_far` 1000 m under Compatibility, a lying
-   figure on a floor and a wall's decal at 30 m and 100 m show no shimmer while the view turns.
-10. **On a real machine**: Title, a load, a place change and back: the picture is drawn by the
-   party's camera after each (no black frame after Loading's last).
-11. **By the owner or the art director**: kicks of 0.6° and 3.0° read as a jolt, not a sway (Combat
-   presentation's feel criteria).
+15. The render bridge's `PartyView` added to a `SubViewport` 960 by 540: the camera is the
+    viewport's camera; with fov 60 a point 30° above the line projects to y = 0 (AC-21's mark);
+    with `ViewKick` yaw 3°, a point straight ahead moves 24.5 ± 0.5 px, and `eye_pose` is
+    unchanged; with `view_fov` changed to 75, the next `present` sets `fov` 75; a
+    `picture_point` before `set_kick` logs one fault.
+
+On a real machine, or by eye:
+
+16. At `view_near` 0.1 m and `view_far` 1000 m under Compatibility, a lying figure on a floor and
+    a wall's decal at 30 m and 100 m show no shimmer while the view turns.
+17. Title, a load, a place change and back: the picture is drawn by the party's camera after each
+    (no black frame after Loading's last).
+18. By the owner or the art director: kicks of 0.6° and 3.0° read as a jolt, not a sway (Combat
+    presentation's feel criteria).
 
 ## Related
 
 - `docs/architecture/architecture.md` § 6.3 (the tree), § 6.5 (the frame order), § 13.4 (owners).
 - ADR-0002 (render bridge), ADR-0004 (phases, clocks), ADR-0005 (Boot, capabilities), ADR-0006
-  (signals), ADR-0008 (`PlaceRoot`), ADR-0009 (look), ADR-0010 (body, rays), ADR-0011 (chips),
-  ADR-0012 (listener), ADR-0014 (Figures), ADR-0015 (options, being written).
+  (signals), ADR-0008 (`PlaceRoot`), ADR-0009 (look), ADR-0010 (body, rays), ADR-0011 (chips, the
+  HUD), ADR-0012 (listener), ADR-0014 (Figures), ADR-0015 (options), ADR-0018 (`bind_view`).
 - `design/gdd/party-movement-and-camera.md` rules 1, 3, 9, 19 to 22; `combat-presentation-and-feedback.md`
-  rule 32, formula 6; `hero-actions.md` rule 14; `game-flow.md` rules 5, 11b.
+  rules 32, 50, formula 6; `hero-actions.md` rule 14; `hud.md` rule 32, AC-79; `game-flow.md`
+  rules 5, 11b. Rulings 17 to 19, 21, 23 to 26, 28, 29, 31; R99 points 11 to 13.
 
 ## Review record
 
-Written 2026-12-13; not yet reviewed.
+Written 2026-12-13. Reviewed 2026-12-13 by the technical director (gate TD-ADR, verdict CONCERNS,
+3 blocking and 15 advisory). Amended the same day; every finding taken:
+
+- B1 (options against ruling 24): taken with rulings 24, 25 and 31: `Movement.set_options` and
+  `PartyViewKeeper.set_options(ViewOptions)`, recording; `ViewOptions.from_options`; the keeper's
+  `_init` takes no options; no coded stand-in (Decision 9, Key Interfaces, ADR-0015 ask).
+- B2 (ruling 18): taken: `at_eyes()` on `PartyViewSource`, the HUD in Decision 2's table, the
+  Negative bullet replaced, Validation 11, ADR-0011 ask citing AC-79.
+- B3 (borrow on stale state): taken with ruling 31: a borrow settles first and reads this frame's
+  `ClockView`, handed at `_init` (Decision 3, Key Interfaces, Validation 4).
+- A1 (stage 10): taken: Guideline 6 as ruling 21; Summary and Decision 6 cite it.
+- A2 (formula 6): taken: the corrected yardstick in Decision 5 (ruling 19); the Negative bullet
+  removed.
+- A3 (numbering): taken: Status note cites ruling 17.
+- A4 (dependencies): taken: ADR-0015 in Depends On, ADR-0018 in Enables.
+- A5 (who is handed what): taken as ruling 26's split: `EyePoseSource`, a column in Decision 2's
+  table, `FixedPartyView` for both; an ask of ADR-0018.
+- A6 (the frame each reader sees): taken in Decision 2.
+- A7 (rule 21's wording): taken: the Hero actions row and Decision 2 cite R99 point 13.
+- A8 (the jump): taken: the sentence, `looked` defined, a Risks row with the coordinator's fallback.
+- A9 (edge values): taken: `view_return_time > 0`, the no-overshoot line, the shown yaw wrapped.
+- A10 (near plane): taken: edge and corner checks with `view_aspect_max`; the GDD sentence by R99
+  point 13.
+- A11 (`PictureView` timing): taken: one `_write_camera()`, `set_kick` every frame, `clear()`
+  removed, the fault before `set_kick`.
+- A12 (post-cutoff): taken: `@abstract` (4.5) named; the math types line.
+- A13 (ids): taken with ruling 29: TR-feedback-012 (kick half) first, TR-feedback-023 marked new,
+  TR-feedback-019 in part.
+- A14 (validation): taken: greps cited as 1 and 2, the fake named, Validation 5, 9, 10 and 12 to 14
+  added, 15 marked headless.
+- A15 (`mode_changed`): taken: the test by field, the F0 to F4 window stated, the ADR-0004 ask's
+  fallback under ruling 23.

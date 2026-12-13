@@ -964,8 +964,10 @@ list of thirty lines is crossed in three seconds with every step still seen.
   goes on, and the screen says which device is expected.
 - **If no input arrives during Capture**: it cancels by itself after
   `capture_timeout`, and the binding is left as it was.
-- **If the stored bindings cannot be read**: the defaults are used and the
-  player is told once.
+- **If the stored bindings cannot be read**: the older copy that Settings
+  keeps of the file is used, and the player is told nothing. Only when
+  neither the file nor an older copy of it can be read are the defaults used,
+  and the player is told once (ADR-0015; ruling R99).
 - **If the stored bindings name an action or input the game no longer has**:
   that entry is dropped and the rest are kept.
 - **If an update adds an action whose default input the player has already
@@ -1397,8 +1399,10 @@ Numbers are checked to within 0.001 unless a criterion says otherwise.
   frame with the press of `attack` arriving first, **THEN** `attack` is
   delivered first.
 - [ ] **AC-36** (stored bindings, Logic) **GIVEN** a stored bindings file that
-  cannot be read, **WHEN** the game starts, **THEN** every binding is its
-  default and one notice is raised. **GIVEN** a stored file naming an action
+  cannot be read and no older copy of it that can, **WHEN** the game starts,
+  **THEN** every binding is its default and one notice is raised; **AND
+  GIVEN** a stored bindings file that cannot be read and an older copy that
+  can, **THEN** the bindings are the older copy's and no notice is raised. **GIVEN** a stored file naming an action
   that does not exist, **THEN** that entry is dropped and the others are kept.
 - [ ] **AC-37** (two devices, Logic) **GIVEN** W is held and the left stick is
   pushed fully forward, **THEN** the length of `move` is 1, not 2.
@@ -1613,3 +1617,4 @@ answer.
 | In Text entry, does Space, or any key that types, fire `confirm`, `back` or `delete` when bound to them? | This document | Now | Decided 2026-12-12 after the second review (ruling R55): no. A key that types a character types it, whatever it is bound to; the three actions fire only from keys that type nothing and from the controller; Space is a typing key (States and Transitions 1; Edge Cases, Text entry; AC-26). Stands until the owner overrules it. |
 | What can each axis action be bound to, and how is a set of four buttons captured? | This document | Now | Decided 2026-12-12 after the second review (ruling R56): `move` and `look` take one stick or four buttons, and only `look` the mouse's movement; `scroll` takes the wheel or two buttons, and keeps its default right stick as the named exception; buttons are captured one direction at a time, up, down, left, right, and a capture given up part way leaves the old binding whole (rules 7 and 8; AC-60). Four buttons on `look` give a rate, as a stick pushed fully. Stands until the owner overrules it. |
 | How is AC-40's prompt change measured? | This document | Now | Decided 2026-12-12 after the second review (ruling R57): by a count of drawn frames, six; the 100 ms figure is ADVISORY until a reference machine is named (ruling R14). Stands until the owner overrules it. |
+| What does "the stored bindings cannot be read" mean, now that Settings keeps an older copy of each file? | This document with 28 Settings | Now | Decided 2026-12-13 by ruling R99 (ADR-0015): a damaged file with a readable older copy gives the older copy's bindings and no notice; only when neither can be read are the defaults used and the player told once (Edge Cases; AC-36). Stands until the owner overrules it. |

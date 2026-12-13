@@ -1346,9 +1346,27 @@ as the records still being written (ADR-0015, ADR-0017, ADR-0018) are reviewed.
     units, stagger 10.9, fall 16.3 or about 33 pixels; 20.2 at 50° and 12.3 at 75°) and the
     yardstick row for a solid blow (3.3 units, 6.5 pixels). AC-48 follows: "0.6°, or about 3.3
     units" (the coordinator's edit; the angles it tests are unchanged).
+13. **Three wordings from the reviews of the new records.** Readings.
+    (a) Input and bindings, Edge Cases, "If the stored bindings cannot be read": Settings keeps an
+    older copy of each file (ADR-0015), so a damaged bindings file with a readable older copy gives
+    the older copy's bindings and no notice; only when neither can be read are the defaults used
+    and the player told once. AC-36 is reworded to match, ruled by the coordinator. Rule 7's last
+    bullet does not restate the case, and the Edge Case that drops an entry naming an action or
+    input the game no longer has is unchanged. A dated row in its Open Questions records it.
+    (b) Party movement and camera's rule 21: while the view is lent or returning (rule 20), the
+    view line runs from the eyes along the party's facing and tilt, not through the middle of the
+    picture, which is then elsewhere (ADR-0017). No Edge Case restates it for aim.
+    (c) Party movement and camera: what Period rendering may cut away is a flat plane 0.1 m in front
+    of the view, not a ball of 0.1 m round the eye. The Edge Case on a corner or low roof, the
+    Tuning Knobs note on `body_height`, `eye_height` and `bob_height`, and the Dependencies row for
+    4 Period rendering now say "in front of the view". No number changes. A dated row in its Open
+    Questions records (b) and (c).
 
-Acceptance criteria whose words changed: two, both by the coordinator after points 11 and 12:
+Acceptance criteria whose words changed: four. Three by the coordinator after points 11, 12 and
+13 (b): Party movement and camera's AC-23 (the view line is the middle of the picture's "with the
+view at the eyes"; lent or returning, it is the eyes' line),
 Combat presentation's AC-48 (the solid blow's figure in units, 3.6 to about 3.3; its angles are
 unchanged) and the HUD's AC-55 (with "Always" the mark shows whenever the HUD is whole "and the
-view is at the eyes (AC-79)"). One criterion was added (the HUD's AC-79). No value in the registry
-changes.
+view is at the eyes (AC-79)"). One by point 13 (a): Input and bindings' AC-36 (no older copy that
+can be read gives the defaults and one notice; a readable older copy gives its bindings and no
+notice). One criterion was added (the HUD's AC-79). No value in the registry changes.
