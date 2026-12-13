@@ -13,8 +13,8 @@
 Every chance stream's seed is derived from the master seed and the stream's name by a hash the project owns, because `String.hash()` is not promised stable across engine versions (architecture § 9). If the hash drifts, the same master seed stops giving the same draws, and a saved game would play out differently after an upgrade. This story builds that pure hash and pins it to published test vectors.
 
 **GDD**: `design/gdd/game-flow.md` (the epic's GDD; it states no criterion for seeds)
-**Requirement**: `TR-boot-???`
-*No registry entry matches (Platform module, no GDD system). The criterion is ADR-0005 Validation 1. It serves TR-hits-015, TR-sound-010 and TR-hud-007, whose stories live in their own epics.*
+**Requirement**: `TR-boot-002`
+*Registered 2026-12-13 (Platform module, no GDD system of its own); text in `docs/architecture/tr-registry.yaml`. The criterion is ADR-0005 Validation 1. It serves TR-hits-015, TR-sound-010 and TR-hud-007, whose stories live in their own epics.*
 
 **ADR Governing Implementation**: ADR-0005: State management and dependency injection
 **ADR Decision Summary**: Decision 7: a stream's seed is `StableHash.stream_seed(seed_value, stream_name)`: FNV-1a 64 over the 8 bytes of `seed_value` (`PackedByteArray.encode_s64`) then the name's UTF-8 bytes, a signed 64-bit `int`, so every bit of a 53-bit seed enters the hash and `RandomNumberGenerator.seed` takes the result exactly.

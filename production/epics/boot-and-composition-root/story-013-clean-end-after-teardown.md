@@ -13,8 +13,8 @@
 A test must leave nothing behind and be able to prove it (ADR-0005 Requirements). A leak in a long-lived service is invisible in play and shows up only as "ObjectDB instances were leaked" at exit, or as one test's state leaking into the next. The epic's Definition of Done asks for a `WeakRef` test proving a clean end after `teardown()`. This story writes it for the whole Milestone 1 Boot: every object App built is gone once teardown has run and the references are dropped.
 
 **GDD**: `design/gdd/game-flow.md` (no criterion for object lifetime)
-**Requirement**: `TR-boot-???`
-*No registry entry matches (Platform module). The criterion is ADR-0005 Decision 10 ("a clean end is proved") with Validation 11 applied to App, and the epic's Definition of Done.*
+**Requirement**: `TR-boot-012`
+*Registered 2026-12-13 (Platform module, no GDD system of its own); text in `docs/architecture/tr-registry.yaml`. The criterion is ADR-0005 Decision 10 ("a clean end is proved") with Validation 11 applied to App, and the epic's Definition of Done.*
 
 **ADR Governing Implementation**: ADR-0005: State management and dependency injection
 **ADR Decision Summary**: Decision 10: every module that connects a signal, stores a `Callable`, holds a `bind_*` partner, keeps a queue or makes engine objects outside the tree has `teardown()`, safe twice, which undoes them. A clean end is proved by `WeakRef`s to everything built, all empty after `teardown` and dropping references (P4); the orphan node count as before (`Performance.OBJECT_ORPHAN_NODE_COUNT` or `Node.get_orphan_node_ids()`); `AudioServer.bus_count` as before. Play code connects named methods only, since `bind` of an object and lambdas using members make cycles.
@@ -45,7 +45,7 @@ A test must leave nothing behind and be able to prove it (ADR-0005 Requirements)
 *Derived from ADR-0005 Decision 10 and Guideline 12:*
 
 - Take the `WeakRef`s by walking `Services.get_property_list()` for object fields, plus `built`, so a field added by a later story is covered without editing the test.
-- This uses story 012's closing path. If story 012 settled the quit in a child engine process, this check runs in that process too and reports through its log; otherwise call `close_if_asked`'s teardown path directly and stop short of `quit()`.
+- This uses story 012's closing path, which runs in a child engine process (ruled 2026-12-13). The check runs in that process: the probe scene takes the `WeakRef`s and counts before Boot, and in its own `_exit_tree` (after App's) frees App, drops `Services`, and prints one marker line per `WeakRef` and count; the parent test asserts the markers and that the child printed no "ObjectDB instances were leaked".
 - A module whose own stories missed a `teardown()` duty shows up here: fix it in that module's epic, never by excusing it in this test (CI/CD Rules: never disable a failing test).
 - `AudioServer.bus_count` matters once Sound's `VoiceBusPool` is built (story 014): the pool removes its buses by name prefix in `teardown` (architecture § 4.3).
 

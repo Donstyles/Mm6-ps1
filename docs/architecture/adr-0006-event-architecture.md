@@ -320,7 +320,7 @@ creature blows in one `w2_creatures` against a sleeping hero. Validation 13 pins
 
 ### Decision 8: the Deferrer's rules
 
-`Deferrer` (`src/core/frame/deferrer.gd`) is made at Boot stage 1, owned by `FrameLoop`, injected
+`Deferrer` (`src/core/frame/deferrer.gd`) is made at Boot stage 2, after the data, owned by `FrameLoop`, injected
 into every holder. § 7.3's nine rules, decided where § 7.3 leaves room (P4 ran this text):
 
 | # | Rule | Decided here |
@@ -910,3 +910,5 @@ ADR-0014 (`61cae16`): Figures is wiring order 16 and R on `area_left`; `creature
 ADR-0005 citations fixed (Decisions 5, 9, 10); ADR-0010 Decision 11's reply path and push accepted.
 2026-12-13: amended after the architecture review (items B1-1, B1-2, B1-3, B2-1, B2-2, B2-14a, B2-14d, B3-3, B3-4, S1, S2, ADR-0018 citation).
 2026-12-13, second pass (rulings in `docs/architecture/review-rulings-2026-12-13.md`): ADR-0015's rows and wiring places (12a, 13a); the party view keeper on `mode_changed` (6a); ADR-0018 owns the views' queries and commands, `change_health`'s `out`; `area_left`'s answers in ADR-0008's words; the render bridge's wire placed; Enables gains ADR-0015, ADR-0017, ADR-0018.
+
+2026-12-13, after acceptance: Decision 8's Deferrer is made at the end of Boot stage 2, after `load_all`, not at stage 1, since `deferred_calls_max` is data read at stage 2 (ADR-0005 Decision 9 changed to match). No rule of the Deferrer changes; ruled by the technical director.

@@ -799,3 +799,5 @@ Confirming look, 2026-12-13, by the technical director: APPROVE (all four blocki
 
 2026-12-13, integration look by the technical director over the seventeen records (APPROVE, eight
 advisory faults, all taken by the coordinator in the reviewer's words): F6 the kit's `set_options` is no longer called an ask; F7 Decision 10's interface and HUD rows cite ADR-0011, which now names those files and ids.
+
+2026-12-13, after acceptance: until the HUD, Combat presentation and Movement are built, App passes `Callable()` for `hud_set`, `feedback_set` and `movement_set`; `OptionsHandout` hands nothing for a slot whose Callable `is_null()`, and a slug's branch (its `from_options`) is added with its owner's class. The whole-game Boot test checks the null slots are exactly the owners on `BootStages.NOT_YET_BUILT` (ADR-0005's review record, ruling 2); ruled by the technical director.

@@ -13,8 +13,8 @@
 Everything a test fakes is held as a narrow `@abstract` base. Two traps make the rules load-bearing: a subclass inherits the base's `_init` parameters (so a base with parameters forces them on every fake), and state on a base leaks between fake and real. This story writes the check once, with this epic's bases (`LogSink`, `ChanceSource`), as a list later stories extend when they add a base.
 
 **GDD**: `design/gdd/game-flow.md` (no criterion for code structure)
-**Requirement**: `TR-boot-???`
-*No registry entry matches (Platform module). The criterion is ADR-0005 Validation 7.*
+**Requirement**: `TR-boot-006`
+*Registered 2026-12-13 (Platform module, no GDD system of its own); text in `docs/architecture/tr-registry.yaml`. The criterion is ADR-0005 Validation 7.*
 
 **ADR Governing Implementation**: ADR-0005: State management and dependency injection
 **ADR Decision Summary**: Decision 3: what a test fakes is held everywhere as a narrow `@abstract` base. Rules: no state and no `_init` parameters (P1: a subclass inherits them); the base declares every signal its listeners connect to and every method a holder calls; a second role is an adapter holding `Callable`s of its owner, never the owner in a `var`.

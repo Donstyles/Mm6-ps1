@@ -350,9 +350,11 @@ pre-fill the fields typed on a narrow base. Every service Node is created in cod
 placed in `app.tscn`, and `setup()` runs before `add_child`. In short:
 
 ```
-Stage 1  log, AppExit adapter, auto_accept_quit off, clocks, Deferrer, ChanceStreams;
+Stage 1  log, AppExit adapter, auto_accept_quit off, clocks, ChanceStreams;
          the physics behaviour check (§ 6.6), every RID of it freed
-Stage 2  DataCatalog.load_all; a refused required file stops Boot after stage 3
+Stage 2  DataCatalog.load_all; a refused required file stops Boot after stage 3; when Boot
+         goes on, the Deferrer, its cap from the core knobs (ADR-0005 D9 and ADR-0006 D8,
+         amended 2026-12-13)
 Stage 3  Text.load_language(lang, report) (the failure screen's words)
 Stage 4  Settings built; both files loaded (ADR-0015)     Stage 5  Game flow
 Stage 6  InputReader; InputSystem with its saved binding rows and InputOptions;
@@ -864,7 +866,7 @@ Owned by ADR-0006 Decisions 2 to 6 and 10. The points code meets first:
 and Conditions rule 21 ("the change in hand") are settled there: an answer runs at the drain
 FrameLoop makes after the phase of the announcement, never inside the announcing step, and re-reads
 every bearer it names before it acts (ruling R97 for the sleeper). The rules in short:
-- One `Deferrer`, made at stage 1, owned by FrameLoop; each holder keeps it in `_deferrer`.
+- One `Deferrer`, made at the end of stage 2 (amended 2026-12-13: its cap is data), owned by FrameLoop; each holder keeps it in `_deferrer`.
 - `defer` always queues, named methods only: a null callable, an empty method name or a name
   beginning with `<` (a lambda) is refused with one fault, nothing queued; a `bind()` is allowed.
 - Only FrameLoop drains, and only FrameLoop calls `enter_phase`; `defer` in `f6_present` or

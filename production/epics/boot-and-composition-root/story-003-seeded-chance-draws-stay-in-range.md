@@ -13,8 +13,8 @@
 Every random number in the game comes from a `ChanceSource` handed to its user. `SeededChance` is the real one: one `RandomNumberGenerator` per stream. Its `next_float` must never reach 1.0, which `randf()` does not promise in the way the game needs, and a master seed must fit the 53 bits a JSON number can carry exactly. This story builds the base, the real source, its test double and the pure master-seed builder.
 
 **GDD**: `design/gdd/game-flow.md` (no criterion for chance)
-**Requirement**: `TR-boot-???`
-*No registry entry matches (Platform module). The criterion is ADR-0005 Validation 4. It serves TR-hits-015 (injectable chance), whose story is in the hits epic.*
+**Requirement**: `TR-boot-003`
+*Registered 2026-12-13 (Platform module, no GDD system of its own); text in `docs/architecture/tr-registry.yaml`. The criterion is ADR-0005 Validation 4. It serves TR-hits-015 (injectable chance), whose story is in the hits epic.*
 
 **ADR Governing Implementation**: ADR-0005: State management and dependency injection
 **ADR Decision Summary**: Decision 7: `next_float()` is `float(rng.randi()) / 4294967296.0`, never `randf()`; `next_int(lo, hi)` is `rng.randi_range(lo, hi)`, inclusive; `master_seed_from(high, low)` takes 21 high bits and 32 low bits, in [0, 2^53 - 1]. Only `src/core/chance/` uses `RandomNumberGenerator`.

@@ -13,8 +13,8 @@
 The reason the game has named streams at all is that a draw for a sound or an effect must never change what the next hit rolls. If streams shared one generator, adding a footstep variation would change combat outcomes from the same master seed. This story proves the separation with the two streams that sit closest: `hits` (play) and `fx` (presentation).
 
 **GDD**: `design/gdd/game-flow.md` (no criterion for chance)
-**Requirement**: `TR-boot-???`
-*No registry entry matches (Platform module). The criterion is ADR-0005 Validation 3. It serves TR-hits-015.*
+**Requirement**: `TR-boot-005`
+*Registered 2026-12-13 (Platform module, no GDD system of its own); text in `docs/architecture/tr-registry.yaml`. The criterion is ADR-0005 Validation 3. It serves TR-hits-015.*
 
 **ADR Governing Implementation**: ADR-0005: State management and dependency injection
 **ADR Decision Summary**: Decision 7: every random number comes from a `ChanceSource` handed to its user; each named stream is its own `SeededChance` over its own `RandomNumberGenerator`, seeded by `StableHash.stream_seed`; play and presentation streams are kept apart so a presentation draw cannot move a play draw.

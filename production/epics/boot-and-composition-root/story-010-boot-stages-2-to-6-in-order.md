@@ -1,4 +1,4 @@
-# Story 010: Boot stages 2 to 6 build data, text, settings, Game flow and input in order
+# Story 010: Boot stages 2 to 6 build data, the Deferrer, text, settings, Game flow and input in order
 
 > **Epic**: Boot, state and the composition root
 > **Status**: Ready
@@ -13,11 +13,11 @@
 Stages 2 to 6 build the Milestone 1 services in their dependency order: the data catalogue, the text tables, Settings with both its files loaded, Game flow, then input. The Boot order is the dependency order of the whole game, and this epic owns it, so it is where a wrong order shows first (EPIC.md Risks). Each module here is built by its own epic; this story is the stage lines that build them, hand each only what earlier stages made, and append them to `built`.
 
 **GDD**: `design/gdd/game-flow.md` (Boot mode)
-**Requirement**: `TR-boot-???`
-*No registry entry matches (Platform module). The criterion is ADR-0005 Decision 9, stages 2 to 6.*
+**Requirement**: `TR-boot-010`
+*Registered 2026-12-13 (Platform module, no GDD system of its own); text in `docs/architecture/tr-registry.yaml`. The criterion is ADR-0005 Decision 9, stages 2 to 6.*
 
 **ADR Governing Implementation**: ADR-0005: State management and dependency injection; ADR-0007: Data, configuration and text; ADR-0015: Settings and the options file; ADR-0004: Frame order, modes and clocks; ADR-0009: Input
-**ADR Decision Summary**: ADR-0005 Decision 9: stage 2 `data_source`; `data` (`DataCatalog`), `load_all(root, schemas)`, each `Schema` made with no arguments; stage 3 `text` (`Text.load_language`); stage 4 `settings = Settings(defs, knobs, data, disk, display, SettingsMigrations.shipped(), bindings_spec, logger)`, `settings.load_files()`; stage 5 `game_flow = GameFlow._init(modes, tuning, clock_writer, clock_view, app_exit, deferrer, logger)`, `clock_source = game_flow.clock_source()` if still null; stage 6 `input_reader` (setup, add_child), `input = InputSystem(defs, tuning, InputOptions.from_options(settings), settings.saved_binding_rows(), input_reader, host, logger)`, `settings.bind_bindings(App's BindingsSource adapter)`. ADR-0007 A1 to A3: App builds one `DataCatalog` and one `Text`, never replaced, and hands each module its own sealed records, never the catalog.
+**ADR Decision Summary**: ADR-0005 Decision 9: stage 2 `data_source`; `data` (`DataCatalog`), `load_all(root, schemas)`, each `Schema` made with no arguments; then, only when Boot goes on, `deferrer = Deferrer(deferred_calls_max from the core knobs record, logger)` (moved from stage 1, ADR-0005 review record 2026-12-13); stage 3 `text` (`Text.load_language`); stage 4 `settings = Settings(defs, knobs, data, disk, display, SettingsMigrations.shipped(), bindings_spec, logger)`, `settings.load_files()`; stage 5 `game_flow = GameFlow._init(modes, tuning, clock_writer, clock_view, app_exit, deferrer, logger)`, `clock_source = game_flow.clock_source()` if still null; stage 6 `input_reader` (setup, add_child), `input = InputSystem(defs, tuning, InputOptions.from_options(settings), settings.saved_binding_rows(), input_reader, host, logger)`, `settings.bind_bindings(App's BindingsSource adapter)`. ADR-0007 A1 to A3: App builds one `DataCatalog` and one `Text`, never replaced, and hands each module its own sealed records, never the catalog.
 **ADR Version**: ADR-0005 2026-12-12; ADR-0007 2026-12-12; ADR-0015 2026-12-13; ADR-0004 2026-12-12; ADR-0009 2026-12-13
 **ADR status check**: all Accepted. ADR-0005 and ADR-0015 name ADR-0003 (Proposed) for their save parts only: `game_flow.register_fields` (stage 7) and the settings write method (ADR-0015 D6) are left out here. Ready (noted in EPIC.md).
 
@@ -38,7 +38,7 @@ Stages 2 to 6 build the Milestone 1 services in their dependency order: the data
 
 *From ADR-0005 Decision 9, stages 2 to 6 ("no object is handed before the stage line that makes it"):*
 
-- [ ] **GIVEN** `App` with a pre-filled `MemoryDataSource` holding every Milestone 1 module's required files from the factories, **WHEN** Boot runs through stage 6, **THEN** `data`, `text`, `settings`, `game_flow`, `clock_source` (Game flow's, as none was pre-filled), `input_reader` and `input` are set, each built from objects of earlier stages only, `settings.bind_bindings` has been called once with App's `BindingsSource` adapter, every one with `teardown()` is in `built` in build order, and no fault is logged.
+- [ ] **GIVEN** `App` with a pre-filled `MemoryDataSource` holding every Milestone 1 module's required files from the factories, **WHEN** Boot runs through stage 6, **THEN** `data`, `deferrer` (its cap the core knobs record's `deferred_calls_max`), `text`, `settings`, `game_flow`, `clock_source` (Game flow's, as none was pre-filled), `input_reader` and `input` are set, each built from objects of earlier stages only, `settings.bind_bindings` has been called once with App's `BindingsSource` adapter, every one with `teardown()` is in `built` in build order, and no fault is logged; and the run's `OS.get_user_data_dir()` is inside the runner's throwaway folder, so no real user file is read or written.
 
 ---
 
@@ -52,7 +52,8 @@ Stages 2 to 6 build the Milestone 1 services in their dependency order: the data
 - App's `BindingsSource` adapter holds `Callable`s of App's methods (ADR-0005 D3 rule 4).
 - Input alone takes its options in `_init` (ruling 31); every other owner gets them through the `OptionsHandout` at the end of stage 10 (story 014).
 - Add each module's `Services` field as its class lands (story 008's rule; Guideline 13).
-- **Gap, decide before /dev-story**: the pre-fillable fields (ADR-0005 D9) do not include Settings' `SettingsDisk` and `DisplayHost` or Input's `InputHost`, so App with real Boot builds `UserSettingsDisk` (it reads and may write `user://settings.json` and `user://bindings.json`) and `EngineDisplayHost` (it may change the window) inside a test. Ask the settings-and-options epic's owner whether those become pre-fillable or the test runs with a custom user dir; the record does not say.
+- **Deferrer (ruled 2026-12-13, technical director)**: built here, at the end of stage 2 after `load_all`, only when `report.stops_boot()` is false; its `deferred_calls_max` comes from the core knobs record (`core_knobs.json`, architecture § 8.1). `Deferrer` itself is the events-and-wiring epic's (ADR-0006 Decision 8). Append it to `built` if it has `teardown()`.
+- **Settings' and Input's devices in Boot tests (ruled 2026-12-13, technical director)**: the pre-fill list is not widened. `SettingsDisk`, `DisplayHost` and `InputHost` are devices handed to one module, like `VoiceOutput` (ADR-0005 Decision 9), so App builds the real ones. This story changes `tests/run.sh` to run the engine with `XDG_DATA_HOME` set to a fresh `mktemp -d` folder, removed at exit, so `user://` is throwaway (probed on 4.7.2: `OS.get_user_data_dir()` follows it), and exports its path as `TEST_USER_ROOT`. A test that boots App asserts `OS.get_user_data_dir()` begins with `TEST_USER_ROOT` and `DisplayServer.get_name()` is `headless` (no window to change), and fails otherwise. Settings' own tests keep `MemorySettingsDisk` and `RecordingDisplayHost`.
 
 ---
 
@@ -68,9 +69,10 @@ Stages 2 to 6 build the Milestone 1 services in their dependency order: the data
 ## Files
 
 - `src/app/boot_stages.gd` (stages 2 to 6)
-- `src/app/services.gd` (fields `data_source`, `data`, `text`, `settings`, `game_flow`, `clock_source`, `input_reader`, `input`)
+- `src/app/services.gd` (fields `data_source`, `data`, `deferrer`, `text`, `settings`, `game_flow`, `clock_source`, `input_reader`, `input`)
 - `src/app/app.gd` (the `BindingsSource` adapter)
 - `tests/integration/app/app_boot_stages_two_to_six_test.gd`
+- `tests/run.sh` (the throwaway `user://` folder) and its line in `tests/README.md`
 
 ---
 
@@ -91,5 +93,5 @@ Stages 2 to 6 build the Milestone 1 services in their dependency order: the data
 
 ## Dependencies
 
-- Depends on: `production/epics/boot-and-composition-root/story-009-boot-stage-1-builds-the-core.md`; across epics, the Milestone 1 stories of `production/epics/data-and-text/EPIC.md`, `production/epics/settings-and-options/EPIC.md`, `production/epics/frame-loop-and-modes/EPIC.md` (`GameFlow`) and `production/epics/input/EPIC.md` (none has stories yet)
+- Depends on: `production/epics/boot-and-composition-root/story-009-boot-stage-1-builds-the-core.md`; across epics, the Milestone 1 stories of `production/epics/data-and-text/EPIC.md`, `production/epics/settings-and-options/EPIC.md`, `production/epics/frame-loop-and-modes/EPIC.md` (`GameFlow`), `production/epics/input/EPIC.md` and `production/epics/events-and-wiring/EPIC.md` (`Deferrer`) (none has stories yet)
 - Unlocks: `production/epics/boot-and-composition-root/story-011-boot-ends-on-title.md`, `production/epics/boot-and-composition-root/story-015-start-up-failure-screen.md`

@@ -395,11 +395,12 @@ audio driver (ADR-0012 measures on it).
 
 ```
 Stage 1  log_sink (ConsoleLogSink), logger; app_exit (App's adapter);
-         get_tree().auto_accept_quit = false; clock_view, then clock_writer(view); deferrer;
+         get_tree().auto_accept_quit = false; clock_view, then clock_writer(view);
          chance (ChanceStreams); physics behaviour check (§ 6.6)
 Stage 2  data_source; data (DataCatalog), load_all(root, schemas), each Schema made with no
          arguments. A refused required file stops Boot after stage 3 (Text, for the failure
-         screen's words; ADR-0007 Decision 8); GameFlow.start is never called
+         screen's words; ADR-0007 Decision 8); GameFlow.start is never called. Then, only
+         when Boot goes on: deferrer (its deferred_calls_max from the core knobs record)
 Stage 3  text (Text.load_language)
 Stage 4  settings = Settings(defs, knobs, data, disk, display, SettingsMigrations.shipped(),
          bindings_spec, logger); settings.load_files() (ADR-0015)
@@ -1001,3 +1002,10 @@ ADR-0015, ADR-0017, ADR-0018; `untyped_declaration` at Error; § 13.4 citations 
 
 2026-12-13, integration look by the technical director over the seventeen records (APPROVE, eight
 advisory faults, all taken by the coordinator in the reviewer's words): F1 stage 10 (d) lists Figures' arguments in ADR-0014's order.
+
+2026-12-13, after acceptance, rulings by the technical director on the boot epic's stories (no decision's substance changes):
+(1) the `deferrer` line moves from stage 1 to the end of stage 2, after `load_all` and only when Boot goes on, because its `deferred_calls_max` is data and the walk's rule is that no object is handed before the line that makes it; nothing holds the Deferrer before stage 5, and the failure screen runs before any FrameLoop.
+(2) Milestone stand-ins: until an owner's epic lands, a stage line that needs an object of that owner gets a null object over the narrow base from `src/app/stand_ins/` (`HeroPicks`, `WorldQuery`, `ListenerView`), and an `OptionsHandout` slot gets `Callable()`. A stand-in is never put in a `Services` field, is named in `BootStages.NOT_YET_BUILT` with its epic, and is deleted by the story that builds the owner. Decision 2's soft-dependency rule is not used for these: the receiving modules never see null.
+(3) Validation 13 runs in a staged form until ADR-0002, ADR-0003 and ADR-0014 are accepted and every owner is built: every field is either set or on one of two named lists (Blocked, with its record; not yet built, with its epic), a field on neither fails, and the lists only shrink. With both lists empty it is Validation 13 as written.
+(4) The pre-fill list is not widened: `SettingsDisk`, `DisplayHost` and `InputHost` are devices handed to one module, like `VoiceOutput`. Tests that boot App run headless under `tests/run.sh`, which gives each run a throwaway `user://` by `XDG_DATA_HOME` (probed on 4.7.2); such a test fails if `OS.get_user_data_dir()` is outside it.
+(5) A real `quit()` (Decision 10, Validation 13's closing frame) is observed in a child engine process, `OS.get_executable_path()` on a test scene, as probes P7 and P8 ran; no quit seam is added to App.

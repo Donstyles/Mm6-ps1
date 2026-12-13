@@ -2,7 +2,7 @@
 
 > **Engine**: Godot 4.7.2 (GDScript; Jolt physics). Renderer: project.yaml says Forward+, but ADR-0002 (Proposed) draws with Compatibility; the renderer is **Blocked until ADR-0002 is accepted**.
 > **Last Updated**: 2026-12-13
-> **Manifest Version**: 2026-12-13
+> **Manifest Version**: 2026-12-13 (amended the same day after acceptance: the boot epic's rulings, three Required lines, one Forbidden line and two Test Rules lines, marked "boot rulings")
 > **ADRs Covered**: ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0015, ADR-0017, ADR-0018 (the thirteen Accepted on 2026-12-13)
 > **ADRs Left Out**: ADR-0001, ADR-0002, ADR-0003, ADR-0014 (Proposed). No rule here comes from them.
 > **Status**: Active. Regenerate with `/create-control-manifest update` when an ADR changes status or is revised.
@@ -110,6 +110,9 @@ Data never lives in `src/`. Scenes sit beside the script that owns them. `src/co
 - Save store, `FieldWriter` and the collect step: **Blocked until ADR-0003 is accepted**. (ADR-0005 D6)
 - The master seed kept through a save: **Blocked until ADR-0003 is accepted**. (ADR-0005 D7, D9 stage 7)
 - Boot stage 10 (b), (d) and the render and figure parts of (e): **Blocked until ADR-0002 and ADR-0014 are accepted**. (ADR-0005 D9)
+- App builds the `Deferrer` at the end of Boot stage 2, after `load_all`, from the core knobs record's `deferred_calls_max`, and only when Boot goes on. (ADR-0005 D9; ADR-0006 D8; boot rulings)
+- Until an owner's epic lands, App hands a null object over the narrow base from `src/app/stand_ins/`, or `Callable()` for an `OptionsHandout` slot, and names the owner in `BootStages.NOT_YET_BUILT`; the story that builds the owner deletes the stand-in. (ADR-0005 review record; boot rulings)
+- The whole-game Boot test runs Validation 13 in its staged form: every `Services` field set or on a named Blocked or not-yet-built list; the lists only shrink. (ADR-0005 V13; boot rulings)
 
 **Forbidden Approaches**
 - Never an `[autoload]` section, `Engine.get_singleton`/`register_singleton`, `get_node` on `/root`, or group lookups; root reach only in `src/app/` and `src/settings/`. (ADR-0005 D1)
@@ -120,6 +123,7 @@ Data never lives in `src/`. Scenes sit beside the script that owns them. `src/co
 - Never `randf`, `randi`, `randomize`, `seed(`, `RandomNumberGenerator.new`, `.shuffle` or `.pick_random` outside `src/core/chance/`. (ADR-0005 D7)
 - Never `print` family outside `src/core/log/`; never a static `Log.` call. (ADR-0005 D8)
 - Play code connects named methods only, never lambdas. (ADR-0005 D10; ADR-0006 D3)
+- A stand-in is never put in a `Services` field, and no module null-checks for or names one; only `src/app/boot_stages.gd` names a stand-in class. (ADR-0005 review record; boot rulings)
 
 **Performance Guardrails**
 - Start-up budgets and the reserve row cover App's work; see Global Performance Budgets. (ADR-0013 D4 row 14, D6)
@@ -600,6 +604,8 @@ Removed or changed in the pinned engine (from `docs/engine-reference/godot/`), p
 - Unit tests do no file or network I/O: use `MemoryDataSource`, `MemoryPlaceFiles` and factories in `tests/support/factories/`. (ADR-0007 D12; ADR-0008 D12)
 - Every base a play module holds has a fake in `tests/support/fakes/`, as named in ADR-0018 G11. (ADR-0005 D3; ADR-0018 G11)
 - Call `teardown()` in `after_each`; a WeakRef test checks a clean end. (ADR-0005 D10)
+- `tests/run.sh` gives each run a throwaway `user://` (`XDG_DATA_HOME`); a test that boots App checks it runs there, headless, and never touches real user files. (ADR-0005 review record; boot rulings)
+- A test that must see a real `quit()` runs App in a child engine process (`OS.get_executable_path()`) and reads its output and exit code; no quit seam is added to App. (ADR-0005 D10; boot rulings)
 - A fault logged in a test fails it. (ADR-0006 D5)
 - Blocking suites assert work done, never time taken; `tests/perf/run_perf.sh` is advisory and never part of `tests/run.sh`. (ADR-0013 D10)
 - A regression test is watched failing before the fix. (test-standards)

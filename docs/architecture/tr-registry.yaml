@@ -1957,3 +1957,118 @@ requirements:
   created: 2026-12-13
   revised: ""
   status: active
+
+# boot (Platform module, src/app/; no GDD system of its own: each requirement is from the ADR named in it,
+# and gdd names design/gdd/game-flow.md, the epic's GDD), 16 requirements
+- id: TR-boot-001
+  system: boot
+  gdd: design/gdd/game-flow.md
+  requirement: "Log is injected, never global; each level recorded in order; faults counted, and a fault fails any test (ADR-0005 D8)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-boot-002
+  system: boot
+  gdd: design/gdd/game-flow.md
+  requirement: "Stream seeds come from a stable FNV-1a 64 hash of the master seed and the stream name, the same on every machine and run (ADR-0005 D7)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-boot-003
+  system: boot
+  gdd: design/gdd/game-flow.md
+  requirement: "Chance draws stay in range (next_float in [0, 1), next_int inclusive); a master seed in 0..MASTER_SEED_MAX is built from two 32-bit words (ADR-0005 D7)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-boot-004
+  system: boot
+  gdd: design/gdd/game-flow.md
+  requirement: "Named chance streams: one instance per name, reseeded in place; a seed out of range is refused with one fault (ADR-0005 D7)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-boot-005
+  system: boot
+  gdd: design/gdd/game-flow.md
+  requirement: "A stream's draws never depend on draws from another stream (ADR-0005 D7)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-boot-006
+  system: boot
+  gdd: design/gdd/game-flow.md
+  requirement: "Every faked dependency is held as a narrow @abstract base with no state and no _init parameters (ADR-0005 D3)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-boot-007
+  system: boot
+  gdd: design/gdd/game-flow.md
+  requirement: "No autoload, global lookup or banned construction in src/; a CI ban check holds it (ADR-0005 D1, G1)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-boot-008
+  system: boot
+  gdd: design/gdd/game-flow.md
+  requirement: "App is the only node of the main scene and the one composition root; a pre-filled narrow-base field is kept, never rebuilt (ADR-0005 D1, D9)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-boot-009
+  system: boot
+  gdd: design/gdd/game-flow.md
+  requirement: "Boot stage 1 builds the log, the exit adapter, the clocks and the chance streams; the engine never quits by itself on a close request (ADR-0005 D9; ADR-0004 D8)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-boot-010
+  system: boot
+  gdd: design/gdd/game-flow.md
+  requirement: "Boot stages 2 to 6 build data, the Deferrer, text, Settings, Game flow and input in dependency order; nothing is handed before the stage line that makes it (ADR-0005 D9)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-boot-011
+  system: boot
+  gdd: design/gdd/game-flow.md
+  requirement: "Boot ends with the wiring, FrameLoop.setup with close_if_asked last in f7_between, and GameFlow.start as App._ready's last statement; Boot is left for Title (ADR-0005 D9; ADR-0004 D4)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-boot-012
+  system: boot
+  gdd: design/gdd/game-flow.md
+  requirement: "A closed game leaves nothing behind: every built object freed, the orphan node count and AudioServer.bus_count as before, no leaked ObjectDB instances (ADR-0005 D10)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-boot-013
+  system: boot
+  gdd: design/gdd/game-flow.md
+  requirement: "Boot stage 10 builds Sound and the kit and hands every built owner its options before frame 1; the windowed game shows the title (ADR-0005 D9; ADR-0015 D8)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-boot-014
+  system: boot
+  gdd: design/gdd/game-flow.md
+  requirement: "The physics behaviour check at Boot stage 1 passes on the pinned engine, frees every RID it makes, and stops Boot on the failure screen on a difference (architecture § 6.6; ADR-0010 D15)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-boot-015
+  system: boot
+  gdd: design/gdd/game-flow.md
+  requirement: "The whole game boots headless to Title with every Services field built or named as Blocked or not yet built, every built object held for teardown, every ModeAsker distinct (ADR-0005 V13)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-boot-016
+  system: boot
+  gdd: design/gdd/game-flow.md
+  requirement: "An exported desktop build carries every data and text file and starts to the title (ADR-0007 G, V16; ADR-0013 D9)"
+  created: 2026-12-13
+  revised: ""
+  status: active

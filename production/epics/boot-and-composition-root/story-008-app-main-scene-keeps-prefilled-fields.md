@@ -13,8 +13,8 @@
 This story stands up the composition root itself: `src/app/app.tscn` holding only `App`, set as the main scene, the typed `Services` record, and the stage runner whose one rule is that a stage builds a field only if it is still null. That rule is what lets a whole-game test hand App a fake log sink, clock source or data source and have Boot build the rest around it. The first stage line built here is the log (stage 1's first two fields); story 009 adds the rest of stage 1.
 
 **GDD**: `design/gdd/game-flow.md` (Boot mode: "by itself" at launch, rule 11a)
-**Requirement**: `TR-boot-???`
-*No registry entry matches (Platform module). The criterion is ADR-0005 Decisions 1 and 9.*
+**Requirement**: `TR-boot-008`
+*Registered 2026-12-13 (Platform module, no GDD system of its own); text in `docs/architecture/tr-registry.yaml`. The criterion is ADR-0005 Decisions 1 and 9.*
 
 **ADR Governing Implementation**: ADR-0005: State management and dependency injection
 **ADR Decision Summary**: Decision 1: `project.godot` has no `[autoload]` section; the main scene `src/app/app.tscn` holds only `App` (`extends Node`). Decision 9: `App._ready()` runs `BootStages` into one `Services` record; a stage builds a field only if it is still null; every module with `teardown()` is appended to `Services.built` as it is built; a test may pre-fill only the fields typed on a narrow base (`log_sink`, `app_exit`, `clock_source`, `data_source`, World structure's file source, `world_query`, `nav_query`) through the optional `App.setup(prefilled)` before `add_child`.

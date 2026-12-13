@@ -13,8 +13,8 @@
 `ChanceStreams` is built at Boot stage 1 and hands each module its named stream. Play streams (`hits`) restart from the master seed on a new game, a load or "Try again"; presentation streams (`sound.takes`, `hud.idle.1` to `.4`, `fx`) are seeded once and never moved by `reseed`, so a sound or an idle animation never shifts what a hit rolls. Holders keep their stream across every reseed because it is refilled in place (ADR-0005 D5, probe P3).
 
 **GDD**: `design/gdd/game-flow.md` (no criterion for chance)
-**Requirement**: `TR-boot-???`
-*No registry entry matches (Platform module). The criterion is ADR-0005 Validation 2. It serves TR-hits-015, TR-sound-010 and TR-hud-007, whose stories are in their own epics.*
+**Requirement**: `TR-boot-004`
+*Registered 2026-12-13 (Platform module, no GDD system of its own); text in `docs/architecture/tr-registry.yaml`. The criterion is ADR-0005 Validation 2. It serves TR-hits-015, TR-sound-010 and TR-hud-007, whose stories are in their own epics.*
 
 **ADR Governing Implementation**: ADR-0005: State management and dependency injection
 **ADR Decision Summary**: Decision 7: `play_stream(stream_name)` makes a stream unseeded until `reseed`; `presentation_stream(stream_name, seed_value)` makes one seeded at once and never reseeded; both cache by name, and asking for a name already made as the other kind logs a fault and returns the existing stream. `reseed(master_seed)` sets every play stream's seed on the same objects; a seed outside [0, 2^53 - 1] logs a fault and changes nothing.

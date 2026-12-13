@@ -13,8 +13,8 @@
 The whole composition-root design (no autoloads, no lookup, no global state, chance only from handed streams) holds only if something stops the first shortcut. ADR-0005 makes that a text check run in CI, `tools/ci/spine_check.sh`, grown from the probe's `spine_grep.sh`. Its Migration Plan puts it in the first stories, beside `Log` and `ChanceStreams`, so it is written into this epic (a scope choice noted in EPIC.md: no other epic owns it). It is typed Integration because its test runs the script over fixture trees on disk, which a unit test may not touch.
 
 **GDD**: `design/gdd/game-flow.md` (no criterion for code checks)
-**Requirement**: `TR-boot-???`
-*No registry entry matches (Platform module). The criterion is ADR-0005 Validation 6.*
+**Requirement**: `TR-boot-007`
+*Registered 2026-12-13 (Platform module, no GDD system of its own); text in `docs/architecture/tr-registry.yaml`. The criterion is ADR-0005 Validation 6.*
 
 **ADR Governing Implementation**: ADR-0005: State management and dependency injection
 **ADR Decision Summary**: Decision 1 and Guideline 1: CI must run `tools/ci/spine_check.sh` and fail on autoloads, singleton and root lookups, group lookups, root reach outside `src/app/` and `src/settings/`, `static var`, `set_meta`, run-time `ProjectSettings.set_setting`, loading a `.gd` by path, static `Log.` calls, `print` outside `src/core/log/`, global random calls outside `src/core/chance/`, `ClockWriter.new(` outside `src/app/`, the Settings names outside their folders, `PartyViewSource` outside its four folders, and a `project.godot` without `debug/gdscript/warnings/untyped_declaration=2`. A bare `get_viewport()` call stays allowed.

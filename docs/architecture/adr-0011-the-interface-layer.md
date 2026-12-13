@@ -942,3 +942,5 @@ advisory faults, all taken by the coordinator in the reviewer's words): F7 the k
 
 2026-12-13, the review's re-grade: Decision 10 cites ADR-0013 Decision 9 (not 7) for leaving
 `src/debug/` out of release exports.
+
+2026-12-13, after acceptance: until Hero actions is built (Milestone 3), App hands `Kit.setup` a `HeroPicks` stand-in from `src/app/stand_ins/` that does nothing (ADR-0005's review record, ruling 2). `Kit` is unchanged and never sees null; ruled by the technical director.

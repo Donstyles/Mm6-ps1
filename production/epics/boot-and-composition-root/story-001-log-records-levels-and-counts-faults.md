@@ -13,8 +13,8 @@
 Every module in the game takes a `Log` as `logger` in its constructor, and every test of every module fails on a logged fault. So `Log`, its sink base and the two test helpers are the first code written: nothing else can be built or tested until they exist (ADR-0005 Migration Plan, "the first story builds `Log`, `LogSink`, `NullLog`, `RecordingLogSink` ...").
 
 **GDD**: `design/gdd/game-flow.md` (the epic's GDD; it states no criterion for the log)
-**Requirement**: `TR-boot-???`
-*No registry entry matches: this module is Platform, with no GDD system of its own, and the epic's one registered requirement (TR-flow-020) is story 015's. The criterion below is ADR-0005 Validation 5. `/architecture-review` should register it.*
+**Requirement**: `TR-boot-001`
+*Registered 2026-12-13 (Platform module, no GDD system of its own); text in `docs/architecture/tr-registry.yaml`. The criterion below is ADR-0005 Validation 5.*
 
 **ADR Governing Implementation**: ADR-0005: State management and dependency injection
 **ADR Decision Summary**: No autoloads and no lookup; App builds every service once into a typed `Services` record and hands each on. Decision 8: `Log` (`info`, `warn`, `fault`) is built at stage 1 over a `LogSink` and handed in every constructor as `logger`; tests use `RecordingLogSink` and assert faults by count; `NullLog` discards.

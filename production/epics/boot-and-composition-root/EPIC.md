@@ -15,7 +15,7 @@ This epic makes the game start. `App` is the only node of `app.tscn`, the main s
 
 ADR-0005 chose this over autoloads because the parse check fails on autoload identifiers, because every module must run in a unit test with fakes, and because a whole-game test must be able to pre-fill the narrow fields of the `Services` record. ADR-0007 Decision 8 adds the stop at start: a refused required data file stops Boot after stage 3, and App shows its own failure screen with Try again and Quit (TR-flow-020).
 
-For Milestone 1, Boot runs the stages that need no Proposed record: stage 1 (log, `AppExit`, clocks, `Deferrer`, chance streams, the physics behaviour check), 2 (data), 3 (text), 4 (Settings), 5 (Game flow), 6 (Input), the Sound and kit parts of stage 10, 11 (wiring), 12 (`FrameLoop.setup`) and 13 (`GameFlow.start`), ending on the Title mode. The play stages (8, 9) fill in as their epics land. The stages resting on ADR-0002, ADR-0003 and ADR-0014 are left out, by name, until those records are accepted.
+For Milestone 1, Boot runs the stages that need no Proposed record: stage 1 (log, `AppExit`, clocks, chance streams, the physics behaviour check), 2 (data, then the `Deferrer`, moved from stage 1 on 2026-12-13 because its cap is data), 3 (text), 4 (Settings), 5 (Game flow), 6 (Input), the Sound and kit parts of stage 10, 11 (wiring), 12 (`FrameLoop.setup`) and 13 (`GameFlow.start`), ending on the Title mode. The play stages (8, 9) fill in as their epics land. The stages resting on ADR-0002, ADR-0003 and ADR-0014 are left out, by name, until those records are accepted.
 
 Risks: Knowledge risk is HIGH (`@abstract` is 4.5). The Boot order is the dependency order of the whole game; this epic owns it, so it is the place a wrong order shows first. It also carries the Milestone 1 exit items that are not a module of their own: the export preset and the first build that starts to the title.
 
@@ -32,8 +32,9 @@ Risks: Knowledge risk is HIGH (`@abstract` is 4.5). The Boot order is the depend
 | TR-ID | Requirement | ADR Coverage |
 |-------|-------------|--------------|
 | TR-flow-020 | Data unreadable at start: no mode entered; a start-up failure screen offers try again or quit | ADR-0004, ADR-0007, ADR-0011 ✅ |
+| TR-boot-001 to TR-boot-016 | This Platform module's own requirements, registered 2026-12-13, one per story (see each story) | ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0010, ADR-0013, ADR-0015 ✅ |
 
-**Requirements covered by Accepted ADRs**: 1 / 1
+**Requirements covered by Accepted ADRs**: 17 / 17
 
 ### Untraced Requirements
 
@@ -64,8 +65,8 @@ Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) 
 | 006 | [Every narrow base is abstract, stateless and takes no _init parameters](story-006-narrow-bases-are-abstract-and-stateless.md) | Logic | Ready | ADR-0005 |
 | 007 | [The ban check finds every planted line and passes a clean tree](story-007-ban-check-finds-planted-lines.md) | Integration | Ready | ADR-0005 |
 | 008 | [App is the only node of the main scene and keeps a pre-filled field](story-008-app-main-scene-keeps-prefilled-fields.md) | Integration | Ready | ADR-0005 |
-| 009 | [Boot stage 1 builds the log, the exit adapter, the clocks, the Deferrer and the chance streams](story-009-boot-stage-1-builds-the-core.md) | Integration | Ready | ADR-0005, ADR-0004 |
-| 010 | [Boot stages 2 to 6 build data, text, settings, Game flow and input in order](story-010-boot-stages-2-to-6-in-order.md) | Integration | Ready | ADR-0005, ADR-0007, ADR-0015, ADR-0004, ADR-0009 |
+| 009 | [Boot stage 1 builds the log, the exit adapter, the clocks and the chance streams](story-009-boot-stage-1-builds-the-core.md) | Integration | Ready | ADR-0005, ADR-0004 |
+| 010 | [Boot stages 2 to 6 build data, the Deferrer, text, settings, Game flow and input in order](story-010-boot-stages-2-to-6-in-order.md) | Integration | Ready | ADR-0005, ADR-0007, ADR-0015, ADR-0004, ADR-0009 |
 | 011 | [Boot ends with the wiring, the frame loop and the launch, and Boot is left for Title](story-011-boot-ends-on-title.md) | Integration | Ready | ADR-0005, ADR-0004, ADR-0006 |
 | 012 | [Closing tears down every module in reverse in the last frame, then quits](story-012-closing-tears-down-in-the-last-frame.md) | Integration | Ready | ADR-0005, ADR-0004 |
 | 013 | [A closed game leaves nothing behind](story-013-clean-end-after-teardown.md) | Integration | Ready | ADR-0005 |
@@ -82,9 +83,9 @@ Build order is the numbering. Choices made under the owner's standing leave ("Yo
 - **Partial dependencies read as the records state them.** ADR-0005 (and ADR-0010, ADR-0011, ADR-0013, ADR-0015) name a Proposed record in Depends On only for one part ("the part resting on it stays blocked until it is accepted"). Stories that build none of that part are Ready; each says so in its ADR status check. `adr-status.sh` lists those dependencies without the scope, so `/story-readiness` may flag them: the record's own wording is the answer.
 - **No Blocked stories are written.** The Blocked Parts above get none until their records are accepted, as this epic and the control manifest say.
 - **Added to scope.** `tools/ci/spine_check.sh` and its CI step (story 007): ADR-0005's Migration Plan puts it in the first stories and no other epic owns it. The physics behaviour check (story 017) is App's per architecture § 4.1.
-- **Requirement IDs.** Only TR-flow-020 is registered for this epic (stories 015, 016); story 012 serves TR-flow-012. The rest carry `TR-boot-???` until `/architecture-review` registers this Platform module's requirements.
+- **Requirement IDs.** TR-flow-020 (stories 015, 016); story 012 serves TR-flow-012; the other sixteen carry TR-boot-001 to TR-boot-016, registered 2026-12-13 by the technical director. A criterion for rule 18's start-up case is owed in `design/gdd/game-flow.md` (the game-designer's, with the owner's approval).
 - **QL-STORY-READY: NOT ASSESSED.** The qa-lead agent could not be reached from the session that wrote the stories; each story's QA Test Cases point to `/qa-plan`.
-- **Open questions inside stories** (each must be ruled before `/dev-story` of that story): the Deferrer's `deferred_calls_max` at stage 1 before data is read (009); Settings' disk and display hosts are not pre-fillable in Boot tests (010); how a test observes a real `quit()` (012); stage 10 arguments from modules Milestone 1 does not build: `HeroPicks`, `WorldQuery`, the keeper-backed `ListenerView`, three `OptionsHandout` owners (014).
+- **Open questions inside stories, ruled 2026-12-13 by the technical director** (dated lines in the ADRs' review records; each story carries its ruling): the `Deferrer` is built at the end of stage 2 from its data cap (009, 010); Boot tests run with a throwaway `user://` from `tests/run.sh`, no new pre-fillable fields (010); a real `quit()` is observed in a child engine process (012, 013); Milestone stand-ins in `src/app/stand_ins/` and `Callable()` handout slots, listed in `BootStages.NOT_YET_BUILT`, never in a `Services` field (014); Validation 13 in a staged form whose null lists only shrink (018); the export templates are installed (019).
 
 ## Definition of Done
 

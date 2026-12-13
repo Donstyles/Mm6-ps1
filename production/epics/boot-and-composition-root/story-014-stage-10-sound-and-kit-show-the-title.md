@@ -13,8 +13,8 @@
 Milestone 1's first exit condition is that the game starts to a title through the real Boot. Story 011 puts Title on top of the mode stack; this story builds the parts of stage 10 that need no Proposed record, so the title is drawn and heard: (c) Sound with its voice pool, output, take loader and App's `ListenerView` adapter, and (f) the kit with the Title owner's `ModeAsker`, then the `OptionsHandout` and `hand_all()`, so every owner holds its options before frame 1. The proof is the game launched windowed, observed, and a retained screenshot of the title.
 
 **GDD**: `design/gdd/game-flow.md` (Title mode: a base mode entered from Boot; rule 11's "Boot to Title")
-**Requirement**: `TR-boot-???`
-*No registry entry matches (Platform module). The criterion is the epic's Definition of Done ("the game launches ... windowed to the Title mode through the real Boot, with a retained screenshot") with ADR-0005 Decision 9, stage 10 (c) and (f).*
+**Requirement**: `TR-boot-013`
+*Registered 2026-12-13 (Platform module, no GDD system of its own); text in `docs/architecture/tr-registry.yaml`. The criterion is the epic's Definition of Done ("the game launches ... windowed to the Title mode through the real Boot, with a retained screenshot") with ADR-0005 Decision 9, stage 10 (c) and (f).*
 
 **ADR Governing Implementation**: ADR-0005: State management and dependency injection; ADR-0011: The interface layer; ADR-0012: Sound; ADR-0015: Settings and the options file
 **ADR Decision Summary**: ADR-0005 Decision 9, stage 10: (c) `VoiceBusPool`, `EngineVoiceOutput`, `ResTakeLoader`, App's `ListenerView` adapter, `sound` (setup, add_child); (f) `kit` (`ModeChoices`, input as `InputActions` and `InputRequests`, `sound.requests()`, Hero actions' `HeroPicks`; each screen owner's `ModeAsker` handed with that screen's define); last `options_handout = OptionsHandout(settings as OptionsView, the seven owners' set_options Callables, logger)` and `options_handout.hand_all()`. ADR-0011: the interface is one `CanvasLayer` at the window's resolution, drawn by kit pieces; each screen is bound to one mode and shown from the kit's step in `f2_input`. ADR-0012: Sound is a Node set up by App at stage 10 and added under App.
@@ -38,7 +38,7 @@ Milestone 1's first exit condition is that the game starts to a title through th
 
 *From the epic's Definition of Done and ADR-0005 Decision 9, stage 10 (c) and (f):*
 
-- [ ] **GIVEN** the real Boot with stage 10's Sound, kit and options handout parts, **WHEN** the game is launched windowed at 1280x720 with `commands.run`, **THEN** the title screen is drawn by the kit and Title is on top, `sound`, `kit` and `options_handout` are set in `Services` and in `built`, `hand_all()` ran once before frame 1, no fault is logged, and a screenshot of the title is retained in `production/qa/evidence/story-014-stage-10-sound-and-kit-show-the-title/`.
+- [ ] **GIVEN** the real Boot with stage 10's Sound, kit and options handout parts, **WHEN** the game is launched windowed at 1280x720 with `commands.run`, **THEN** the title screen is drawn by the kit and Title is on top, `sound`, `kit` and `options_handout` are set in `Services` and in `built`, `hand_all()` ran once before frame 1 and called every non-null slot, the null slots and stand-ins handed are exactly the owners on `BootStages.NOT_YET_BUILT`, no stand-in is in a `Services` field, no fault is logged, and a screenshot of the title is retained in `production/qa/evidence/story-014-stage-10-sound-and-kit-show-the-title/`.
 
 ---
 
@@ -50,7 +50,10 @@ Milestone 1's first exit condition is that the game starts to a title through th
 - `settings` goes as `OptionsEditor` only to the options and bindings screens' owner (system 35, not built): not here.
 - The Title screen and its owner are the title-screen epic's; this story hands the Title owner its `ModeAsker` with the screen's define (Decision 4's table).
 - Screenshot procedure: `.claude/docs/run-and-observe.md` (launch windowed at 1280x720, wait at least 60 frames, capture, `Read` the PNG, retain it under the story's evidence folder).
-- **Open question, rule before /dev-story**: several constructor arguments of stage 10 come from modules Milestone 1 does not build. `Kit.setup` takes `picks: HeroPicks` (Hero actions, Milestone 3); `Sound.setup` takes `query: WorldQuery` (stage 9, Milestone 2) and a `ListenerView` whose App adapter reads Movement's keeper (Milestone 2) and whose rooms come through ADR-0001's manifest (Blocked); `OptionsHandout._init` takes seven owners' `set_options` Callables, three of which (`hud_set`, `feedback_set`, `movement_set`) have no owner yet. No record says what App passes before those owners exist. ADR-0005 Decision 2's soft-dependency rule ("passed as `null`, checked once, and its doc comment says what the module does without it") is the mechanism in the records, but ADR-0011, ADR-0012 and ADR-0015 do not declare these arguments soft. The recommended ruling, for the lead programmer or `/architecture-decision` on those records: declare them soft for Milestone 1 in the receiving modules' records. Do not invent stand-in classes in `src/app/` without that ruling.
+- **Ruled 2026-12-13 (technical director; dated lines in the review records of ADR-0005, ADR-0011, ADR-0012, ADR-0015)**: Milestone stand-ins, not soft dependencies, so `Kit`, `Sound` and `OptionsHandout`'s callers never see null:
+  - `src/app/stand_ins/` holds one null object per missing narrow base: `NoHeroPicks` (`pick` does nothing), `NoWorldQuery` (every query reports no hit and nothing overlapping), `StillListener` (`listener_transform()` is `Transform3D.IDENTITY`, `room_sound_id()` is `&""`; rooms also rest on ADR-0001). Each implements every abstract method of its base, holds nothing, and its doc comment names the owner and epic that replace it.
+  - `OptionsHandout` gets `Callable()` for `hud_set`, `feedback_set` and `movement_set`; it hands nothing for a slot whose Callable `is_null()` (the settings-and-options epic builds that, and adds each slug's `from_options` branch with its owner's class).
+  - `BootStages.NOT_YET_BUILT` names each absent owner (`hero_actions`, `world_query`, `movement`, `hud`, `combat_presentation`) with its epic. A stand-in is handed only where its owner is on that list (a pre-filled `world_query` is handed instead of `NoWorldQuery`), is never put in a `Services` field, and is deleted by the story that builds its owner. Only `boot_stages.gd` names a stand-in class.
 
 ---
 
@@ -67,7 +70,8 @@ Milestone 1's first exit condition is that the game starts to a title through th
 
 - `src/app/boot_stages.gd` (stage 10 (c) and (f))
 - `src/app/services.gd` (fields `sound`, `kit`, `options_handout`)
-- `src/app/app.gd` (the `ListenerView`, `WindowSize` and `ReaderState` adapters)
+- `src/app/app.gd` (the `WindowSize` and `ReaderState` adapters; the keeper-backed `ListenerView` adapter comes with Movement)
+- `src/app/stand_ins/no_hero_picks.gd`, `no_world_query.gd`, `still_listener.gd`
 - `tests/integration/app/app_stage_ten_test.gd`
 - `production/qa/evidence/story-014-stage-10-sound-and-kit-show-the-title/01-title.png`
 

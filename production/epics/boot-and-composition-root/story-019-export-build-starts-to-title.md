@@ -13,8 +13,8 @@
 Milestone 1 ends when a build comes out and starts to the title. Running from the editor hides what export drops: JSON data is not a Godot resource, so an export filter that leaves it out ships a game whose first Boot stops on the failure screen. This story adds the export preset, exports for Linux (the platform the agents' container can run), and proves the exported build loads all data and text and reaches the title. Windows needs a real machine and stays open (ADR-0007 Verification Required).
 
 **GDD**: `design/gdd/game-flow.md` (Title entered from Boot)
-**Requirement**: `TR-boot-???`
-*No registry entry matches (Platform module). The criterion is the epic's Definition of Done ("an export build for at least one desktop platform starts to the title") with ADR-0007 Validation 16.*
+**Requirement**: `TR-boot-016`
+*Registered 2026-12-13 (Platform module, no GDD system of its own); text in `docs/architecture/tr-registry.yaml`. The criterion is the epic's Definition of Done ("an export build for at least one desktop platform starts to the title") with ADR-0007 Validation 16.*
 
 **ADR Governing Implementation**: ADR-0007: Data, configuration and text; ADR-0013: Performance budgets and the reference machine
 **ADR Decision Summary**: ADR-0007 Guidelines: every export preset must use `export_filter="all_resources"` and include `*.json` in its include filter; Validation 16: once the project has `export_presets.cfg`, export for Linux with those filters and run headless with a flag that loads all data and text and quits. ADR-0013 Decision 9: the game export preset leaves out `src/benchmark/`, `src/debug/` and `assets/data/benchmark/`.
@@ -47,7 +47,7 @@ Milestone 1 ends when a build comes out and starts to the title. Running from th
 - The load-and-quit flag is named by ADR-0007 Validation 16 but not specified. A suggested shape, to confirm with the lead programmer when built: a user command-line argument App reads (`OS.get_cmdline_user_args()`, in `src/app/`) that runs stages 1 to 3, leaves the report in the log and quits with 0, or 1 when a `STOP` entry exists.
 - Set `commands.build` in `project.yaml` through `/project-settings` once the preset exists, naming the preset as written (`project.yaml`: "never guess a preset name"). Changing `project.yaml` is that skill's job, not this story's code.
 - Export with `godot --headless --export-release "<preset>" <path>` (and debug, which shows the development Notice); the check script runs both.
-- **Risk to check first**: the export templates must be present in the container. If the agents' network cannot fetch them (the proxy has refused other downloads, tests/README.md), the story cannot close there; record it and run the export on a machine that has them.
+- **Export templates (corrected 2026-12-13)**: the 4.7.2 templates are already installed in the container at `~/.local/share/godot/export_templates/4.7.2.stable`, and `.github/workflows/measure-kit.yml` already exports builds in CI, so no download is needed. Run `godot --version` first and confirm it reads `4.7.2.stable.official.ed1daf0bf`.
 
 ---
 
@@ -64,7 +64,7 @@ Milestone 1 ends when a build comes out and starts to the title. Running from th
 - `export_presets.cfg`
 - `src/app/app.gd` (the load-and-quit flag)
 - `tools/ci/export_check.sh`
-- `tests/integration/export/export_build_test.gd` (runs the check script when templates are present)
+- `tests/integration/export/export_build_test.gd` (runs the check script)
 - `production/qa/evidence/story-019-export-build-starts-to-title/01-exported-title.png`
 
 ---

@@ -923,3 +923,5 @@ defaults, the volume `check_across`, `set_options` only stores), ADR-0017's (lis
 pose) and Boot stage 10's order.
 
 2026-12-13, after acceptance: `SoundDef`'s code sample corrected to ADR-0007 Decision 7 (found writing the control manifest): `name` is `id` (no field shadows an `Object` member) and `takes` is a typed read-only `Array[String]` (no packed arrays in a sealed record). No decision changes; ruled by the technical director.
+
+2026-12-13, after acceptance: until stage 9 builds `world_query` and Movement's keeper exists (Milestone 2), App hands `Sound.setup` a `WorldQuery` stand-in that reports no hit and a `ListenerView` stand-in at the origin with room `&""` (rooms rest on ADR-0001), from `src/app/stand_ins/` (ADR-0005's review record, ruling 2). `Sound` is unchanged and never sees null; ruled by the technical director.

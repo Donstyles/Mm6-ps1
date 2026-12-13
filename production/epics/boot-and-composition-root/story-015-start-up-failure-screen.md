@@ -52,7 +52,7 @@ If a data file the game needs is missing or refused at start, there is no mode t
 - Words: `sys.boot.failed.title`, `.body`, `.try_again`, `.quit` from `Text`; only if the English `sys` table also fails, App's four English lines in code (the only words in the game not from a table). Add the four keys with English notes to the `sys` table (ADR-0007 D9: every English entry has a note).
 - The first `STOP` entry comes from `ValidationReport`; the log's path is what the log reports, never `OS.get_user_data_dir` or `globalize_path`.
 - For the screenshot, start the game with a broken file reachable from a launch argument or a test scene (run-and-observe step 2), never by breaking a shipped data file in the repository.
-- **Gap to note**: game-flow.md has no acceptance criterion of its own for rule 18's start-up case (AC-20 covers a failed Loading only), so this criterion is taken from the rule's text and ADR-0007 Validation 15. An ask of the GDD's owner is to add one.
+- **Gap to note**: game-flow.md has no acceptance criterion of its own for rule 18's start-up case (AC-20 covers a failed Loading only), so this criterion is taken from the rule's text and ADR-0007 Validation 15. Ruled 2026-12-13 (technical director): one criterion is owed, for rule 18's start-up case (the next free AC number). The game-designer writes it as a revision of the Approved GDD, with the owner's approval; this story's criterion stands until then and is checked against it when it lands.
 
 ---
 

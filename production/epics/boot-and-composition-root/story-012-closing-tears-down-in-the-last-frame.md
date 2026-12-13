@@ -49,7 +49,7 @@ Closing the window is never refused and never waits on a mode (Game flow rule 19
 - Order inside the frame (ADR-0004 D8): Game flow reads the close flag first in F0 (step 1a), emits `closing_began`, calls `AppExit.exit_after_frame()`; F1 to F7 run as normal; then this step.
 - `teardown()` emits no signal (a listener may already be torn down), so reverse order is safe.
 - `_exit_tree()`: a report only; it checks a private flag set by `close_if_asked` and logs one fault if it is false.
-- **Gap, decide before /dev-story**: `get_tree().quit()` inside the test runner would end the whole run. The record does not say how the test observes a real quit. The probes (P7, P8) ran App in its own engine process; the recommended way is the same: the suite starts a child `godot --headless` on a small test scene that boots App and asks to close, and reads that process's log and exit code. Agree it with the runner's owner (`tests/README.md`).
+- **Ruled 2026-12-13 (technical director; ADR-0005 review record)**: no quit seam is added to App. The real `quit()` is observed in a child engine process, as probes P7 and P8 ran. `app_closing_test.gd` runs `OS.execute("timeout", ["60", OS.get_executable_path(), "--headless", "--fixed-fps", "60", "--path", <project>, <probe scene>], out, true)`. The probe scene, `tests/integration/app/app_closing_probe.tscn`, is a test-only root that sets up App with a pre-filled `ManualClockSource`, `MemoryDataSource` and a printing `LogSink`, adds it, runs to Title, sends App `NOTIFICATION_WM_CLOSE_REQUEST`, and prints one marker line per fact (each teardown in order, the frame index of the quit, the fault count) from its own `_exit_tree`, which runs after App's. The test asserts the markers, exit code 0, no frame after the closing one, and no "ObjectDB instances were leaked" in the child's output. The child inherits the runner's throwaway `user://` (story 010). The second clause (no `close_if_asked`, one fault from `_exit_tree`) runs in-process: free App without a close and read the `RecordingLogSink`.
 
 ---
 
@@ -67,7 +67,7 @@ Closing the window is never refused and never waits on a mode (Game flow rule 19
 - `src/app/app.gd` (`close_if_asked`, `_exit_tree`)
 - `src/app/boot_stages.gd` (stage 12: `close_if_asked` last in `f7_between`)
 - `tests/integration/app/app_closing_test.gd`
-- a test scene for the child process, under `tests/integration/app/` (if the gap above is settled that way)
+- `tests/integration/app/app_closing_probe.tscn` and its script (the child process's scene)
 
 ---
 

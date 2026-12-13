@@ -11,9 +11,9 @@ blocked until that record is accepted.
 
 ## Coverage Summary
 
-- Total requirements: 270, from 13 design documents
-- ✅ Covered by accepted records: 245 (90.7%)
-- 🟡 Covered, resting on at least one record still Proposed: 25 (9.3%)
+- Total requirements: 286, from 13 design documents
+- ✅ Covered by accepted records: 261 (91.3%)
+- 🟡 Covered, resting on at least one record still Proposed: 25 (8.7%)
 - ⚠️ Partial: 0
 - ❌ Gaps: 0
 - ❓ Not assessed: 0
@@ -309,6 +309,22 @@ names its id.
 | TR-sound-021 | sound-playback-and-mix.md | Sound | The device's pool: `max_voices` (32, with `critical_reserve`) + `interface_voices` (6) + `music_voices` (2, outside rule 18) + fading sounds held to `fade_spare_voices` (4) | ADR-0012 Decision 8 (pool shares) | ✅ Covered |
 | TR-sound-022 | sound-playback-and-mix.md | Sound | Rule 21's announcement made in the frame a Tell-or-above request passes rules 1, 7, 11, 16, heard or not; a caption from it is drawn the frame after the sound starts | ADR-0012 Decision 5 (one burst in Sound's step; `sound_requested`); ADR-0006 catalogue | ✅ Covered |
 | TR-sound-023 | sound-playback-and-mix.md | Sound | Work per frame bounded: each playing Placed sound's wall line at most once per `recheck_time`, none for sleeping loops; each sleeping loop's distance at most once per `recheck_time` | ADR-0012 Decision 8 (sleeping loops, no ray), Decision 10 (`wall_rays_max`) | ✅ Covered |
+| TR-boot-001 | game-flow.md | Boot (Platform) | Log is injected, never global; each level recorded in order; faults counted, and a fault fails any test (ADR-0005 D8) | ADR-0005 Decision 8 | ✅ Covered |
+| TR-boot-002 | game-flow.md | Boot (Platform) | Stream seeds come from a stable FNV-1a 64 hash of the master seed and the stream name, the same on every machine and run (ADR-0005 D7) | ADR-0005 Decision 7 | ✅ Covered |
+| TR-boot-003 | game-flow.md | Boot (Platform) | Chance draws stay in range (next_float in [0, 1), next_int inclusive); a master seed in 0..MASTER_SEED_MAX is built from two 32-bit words (ADR-0005 D7) | ADR-0005 Decision 7 | ✅ Covered |
+| TR-boot-004 | game-flow.md | Boot (Platform) | Named chance streams: one instance per name, reseeded in place; a seed out of range is refused with one fault (ADR-0005 D7) | ADR-0005 Decision 7 | ✅ Covered |
+| TR-boot-005 | game-flow.md | Boot (Platform) | A stream's draws never depend on draws from another stream (ADR-0005 D7) | ADR-0005 Decision 7 | ✅ Covered |
+| TR-boot-006 | game-flow.md | Boot (Platform) | Every faked dependency is held as a narrow @abstract base with no state and no _init parameters (ADR-0005 D3) | ADR-0005 Decision 3 | ✅ Covered |
+| TR-boot-007 | game-flow.md | Boot (Platform) | No autoload, global lookup or banned construction in src/; a CI ban check holds it (ADR-0005 D1, G1) | ADR-0005 Decision 1, G1 | ✅ Covered |
+| TR-boot-008 | game-flow.md | Boot (Platform) | App is the only node of the main scene and the one composition root; a pre-filled narrow-base field is kept, never rebuilt (ADR-0005 D1, D9) | ADR-0005 Decision 1, Decision 9 | ✅ Covered |
+| TR-boot-009 | game-flow.md | Boot (Platform) | Boot stage 1 builds the log, the exit adapter, the clocks and the chance streams; the engine never quits by itself on a close request (ADR-0005 D9; ADR-0004 D8) | ADR-0005 Decision 9; ADR-0004 Decision 8 | ✅ Covered |
+| TR-boot-010 | game-flow.md | Boot (Platform) | Boot stages 2 to 6 build data, the Deferrer, text, Settings, Game flow and input in dependency order; nothing is handed before the stage line that makes it (ADR-0005 D9) | ADR-0005 Decision 9 | ✅ Covered |
+| TR-boot-011 | game-flow.md | Boot (Platform) | Boot ends with the wiring, FrameLoop.setup with close_if_asked last in f7_between, and GameFlow.start as App._ready's last statement; Boot is left for Title (ADR-0005 D9; ADR-0004 D4) | ADR-0005 Decision 9; ADR-0004 Decision 4 | ✅ Covered |
+| TR-boot-012 | game-flow.md | Boot (Platform) | A closed game leaves nothing behind: every built object freed, the orphan node count and AudioServer.bus_count as before, no leaked ObjectDB instances (ADR-0005 D10) | ADR-0005 Decision 10 | ✅ Covered |
+| TR-boot-013 | game-flow.md | Boot (Platform) | Boot stage 10 builds Sound and the kit and hands every built owner its options before frame 1; the windowed game shows the title (ADR-0005 D9; ADR-0015 D8) | ADR-0005 Decision 9; ADR-0015 Decision 8 | ✅ Covered |
+| TR-boot-014 | game-flow.md | Boot (Platform) | The physics behaviour check at Boot stage 1 passes on the pinned engine, frees every RID it makes, and stops Boot on the failure screen on a difference (architecture § 6.6; ADR-0010 D15) | architecture § 6.6; ADR-0010 Decision 15 | ✅ Covered |
+| TR-boot-015 | game-flow.md | Boot (Platform) | The whole game boots headless to Title with every Services field built or named as Blocked or not yet built, every built object held for teardown, every ModeAsker distinct (ADR-0005 V13) | ADR-0005 V13 | ✅ Covered |
+| TR-boot-016 | game-flow.md | Boot (Platform) | An exported desktop build carries every data and text file and starts to the title (ADR-0007 G, V16; ADR-0013 D9) | ADR-0007 G, V16; ADR-0013 Decision 9 | ✅ Covered |
 
 ## Known Gaps
 

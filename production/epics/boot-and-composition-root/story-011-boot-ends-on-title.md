@@ -13,8 +13,8 @@
 The last three stages turn a set of built services into a running game: stage 11 connects every listener in ADR-0006's wiring order (the only place App connects), stage 12 sets up `FrameLoop` with every step in ADR-0004's registration order and adds it to the tree, and stage 13 calls `GameFlow.start`, the last statement of `App._ready()`. "Start-up is done" when that call returns. On frame 1 Boot is on top; in F0 of the next frame Game flow leaves Boot for Title because a Title row exists. This is Milestone 1's "the game starts to a title" as a mode-stack fact; the drawn title is story 014.
 
 **GDD**: `design/gdd/game-flow.md` (Boot mode; rule 11a: Boot is on top "by itself" at launch; rule 11's "Boot to Title")
-**Requirement**: `TR-boot-???`
-*No registry entry matches (Platform module). The criterion is ADR-0004 Decision 4 (Launch) with ADR-0005 Decision 9, stages 11 to 13. TR-flow-009 (the modes and their reasons) is served and owned by the frame-loop-and-modes epic.*
+**Requirement**: `TR-boot-011`
+*Registered 2026-12-13 (Platform module, no GDD system of its own); text in `docs/architecture/tr-registry.yaml`. The criterion is ADR-0004 Decision 4 (Launch) with ADR-0005 Decision 9, stages 11 to 13. TR-flow-009 (the modes and their reasons) is served and owned by the frame-loop-and-modes epic.*
 
 **ADR Governing Implementation**: ADR-0005: State management and dependency injection; ADR-0004: Frame order, modes and clocks; ADR-0006: Event architecture
 **ADR Decision Summary**: ADR-0005 Decision 9: stage 11 `Wiring.wire_<module>()` in ADR-0006's wiring order; stage 12 `frame_loop.setup(deferrer, clock_source, clock_view, logger, true, timer)` (timer null in play), every step in ADR-0004 Decision 2's order, `add_child`; stage 13 `game_flow.start(&"boot", launch_tasks, &"exploring")`, the last statement of `App._ready`. ADR-0004 Decision 4 (Launch): at frame 1's F0 step 1e, when a Title row exists, Boot is left for Title, a base change; `launch_tasks` are not run.
