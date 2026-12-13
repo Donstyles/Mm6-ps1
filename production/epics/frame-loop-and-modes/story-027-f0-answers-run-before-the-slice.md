@@ -1,7 +1,7 @@
 # Story 027: In F0 the answers to a change run before Loading's slice, which sees Loading in force
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 6 Game flow with `FrameLoop` and the `Deferrer`)
 > **Type**: Integration
 > **Estimate**: S
@@ -70,7 +70,7 @@ A slice (an unload among them) must see this frame's level with Loading in force
 **Story Type**: Integration
 **Required evidence**: `tests/integration/flow/flow_f0_order_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/integration/flow/flow_f0_order_test.gd` passes under `bash tests/run.sh`.
 
 ---
 
@@ -78,3 +78,7 @@ A slice (an unload among them) must see this frame's level with Loading in force
 
 - Depends on: `production/epics/frame-loop-and-modes/story-012-loading-runs-one-slice-a-frame.md`, `production/epics/frame-loop-and-modes/story-011-announcements-in-rule-20-order.md`
 - Unlocks: `production/epics/frame-loop-and-modes/story-028-loading-stall-notice.md`
+
+## Completion Notes
+
+Seen-failing (before code; the drain already existed, so only the fault half failed): `FAIL flow_f0_order_test.gd::test_a_call_pending_when_the_slice_begins_is_one_fault  line 121: expected 1, got 0`. The order test passed at once, so the F0 drain in `src/core/frame/frame_loop.gd` was removed on purpose: `FAIL ...test_the_answer_runs_before_the_first_slice_which_sees_loading_in_force  line 114: expected ["answer:exploring", "answer:loading", "begin", "slice:loading:2"], got ["answer:exploring", "begin", "slice:loading:2", "answer:loading"]`; the drain was restored (git diff of that file is empty). Code: `GameFlow.step_loading` logs one fault when `Deferrer.pending()` is not 0.

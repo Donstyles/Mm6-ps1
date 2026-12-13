@@ -35,6 +35,21 @@ const EVENT_HELD: StringName = &"held"
 ## The modes whose names rule 8a gives a rule of their own.
 const MODE_DEFEAT: StringName = &"defeat"
 const MODE_NOTICE: StringName = &"notice"
+const MODE_TITLE: StringName = &"title"
+## The kinds of notice Game flow raises (ADR-0004 Decision 9), and the choices each offers.
+const NOTICE_STALL: StringName = &"stall"
+const NOTICE_FAILURE: StringName = &"failure"
+const NOTICE_QUIT_ONLY: StringName = &"quit_only"
+const CHOICE_KEEP_WAITING: StringName = &"keep_waiting"
+const CHOICE_GIVE_UP: StringName = &"give_up"
+const CHOICE_TRY_AGAIN: StringName = &"try_again"
+const CHOICE_QUIT: StringName = &"quit"
+## Refused: the choice is not one the mode offers.
+const WHY_NOT_OFFERED: StringName = &"not offered"
+## Rule 18's message keys when no task gave one (ADR-0004 amendment 2026-12-13, B).
+const KEY_LOAD_FAILED: StringName = &"sys.flow.load_failed"
+const KEY_LOAD_GIVEN_UP: StringName = &"sys.flow.load_given_up"
+const KEY_PLAY_UNSOUND: StringName = &"sys.flow.play_unsound"
 ## Refused because Game flow is announcing (ADR-0006 Decision 6).
 const WHY_ANNOUNCING: StringName = &"announcing"
 
@@ -53,6 +68,8 @@ class _Entry:
 	var row: ModeRow
 	var owner: ModeAsker
 	var phase: StringName = &""
+	var notice_kind: StringName = &""
+	var notice_choices: Array[StringName] = []
 
 
 ## The one change accepted this frame.
@@ -70,6 +87,9 @@ class _Change:
 	# True when the change replaces the mode on top, `left`, by `row` in one change (rule 8a).
 	var replaces: bool = false
 	var left: ModeRow
+	var notice_kind: StringName = &""
+	var notice_choices: Array[StringName] = []
+	var message_key: StringName = &""
 
 
 ## One live slow request.
@@ -78,6 +98,18 @@ class _Slow:
 	var speed: float = 1.0
 	var duration: float = 0.0
 	var made_at: float = 0.0
+
+
+## The choice adapter: holds only Game flow's method (ADR-0005 Decision 3).
+class _Choices:
+	extends ModeChoices
+	var _choose: Callable
+
+	func _init(choose_with: Callable) -> void:
+		_choose = choose_with
+
+	func choose(mode_id: StringName, choice: StringName) -> RequestAnswer:
+		return _choose.call(mode_id, choice)
 
 
 ## The clock adapter: holds only Game flow's method, never Game flow (ADR-0005 Decision 3).
@@ -101,6 +133,7 @@ var _deferrer: Deferrer
 var _logger: Log
 var _own_asker: ModeAsker = ModeAsker.new(&"game_flow")
 var _source: _Source
+var _choices: _Choices
 # Rule 7's requests: SLOW_SLOTS records made once, the first `_slow_count` live, oldest first.
 var _slows: Array[_Slow] = []
 var _slow_count: int = 0
@@ -126,7 +159,12 @@ var _run: Array[LoadingTask] = []
 var _run_tasks_start: int = 0
 var _run_index: int = 0
 var _run_begun: bool = false
+# True once the run has stopped: every task done and the end asked, or the run abandoned.
 var _run_asked: bool = false
+# Recorded by a notice's choice or by `_on_overflowed`, acted on in the next `step_loading`.
+var _retry: bool = false
+var _give_up: bool = false
+var _overflowed: bool = false
 var _run_then_mode: StringName = &""
 var _last_progress_time: float = 0.0
 # Formula 1's fault, logged once: the stack was found empty after the first mode was applied.
@@ -151,6 +189,7 @@ func _init(modes: Array[ModeRow], tuning: FlowTuning, writer: ClockWriter, clock
 	_deferrer = deferrer
 	_logger = logger
 	_source = _Source.new(_advance)
+	_choices = _Choices.new(_choose)
 	for i: int in SLOW_SLOTS:
 		_slows.append(_Slow.new())
 
@@ -343,6 +382,52 @@ func top() -> TopState:
 	return _top
 
 
+## The adapter App hands to the interface layer for the player's choice on a mode Game flow owns.
+func mode_choices() -> ModeChoices:
+	return _choices
+
+
+## Accepted only when `mode_id` is on top, Game flow owns it and offers `choice`; anything else is
+## refused with one fault. Answered at once, applied at the next F0 (Decision 9). Only the
+## notices Game flow raises are built so far; Pause's and Defeat's choices are story 031's.
+func _choose(mode_id: StringName, choice: StringName) -> RequestAnswer:
+	if _announcing:
+		_logger.fault(&"game_flow", "choose '%s' refused: Game flow is announcing" % choice)
+		return _no(WHY_ANNOUNCING)
+	if _stack.is_empty() or _stack[_stack.size() - 1].row.mode_id != mode_id:
+		_logger.fault(&"game_flow", "choose '%s' refused: '%s' is not on top" % [choice, mode_id])
+		return _no(WHY_NOT_ON_TOP)
+	var entry: _Entry = _stack[_stack.size() - 1]
+	if not is_same(entry.owner, _own_asker) or entry.notice_kind == &"":
+		_logger.fault(&"game_flow", "choose '%s' refused: Game flow does not offer choices on '%s'" % [choice, mode_id])
+		return _no(WHY_NOT_OWNER)
+	if not entry.notice_choices.has(choice):
+		_logger.fault(&"game_flow", "choose '%s' refused: not offered by the %s notice" % [choice, entry.notice_kind])
+		return _no(WHY_NOT_OFFERED)
+	if choice == CHOICE_QUIT:
+		quit_game()
+		return RequestAnswer.new()
+	var refused: RequestAnswer = _settle(entry.row.priority)
+	if refused != null:
+		return refused
+	_accept(entry.row, _own_asker, REASON_RETURNED)
+	_accepted.leaving = true
+	match choice:
+		CHOICE_KEEP_WAITING:
+			_last_progress_time = _clocks.interface_time()
+		CHOICE_GIVE_UP:
+			_give_up = true
+		CHOICE_TRY_AGAIN:
+			_retry = true
+	return RequestAnswer.new()
+
+
+## `Deferrer.overflowed`'s handler (ADR-0006 Decision 8 rule 5): only records. The rest of the
+## frame runs as it is; the next F0 treats it as a failed leave task (rule 17).
+func _on_overflowed(_last_method: StringName, _dropped: int) -> void:
+	_overflowed = true
+
+
 ## First step of `f0_modes` (step 1a, rule 19): when the window asked to close, begins closing in
 ## this frame; the change accepted last frame is not applied and Loading runs no slice. Never
 ## refused, never waits; acts once.
@@ -382,6 +467,11 @@ func _begin_closing() -> void:
 func _abandon_run() -> void:
 	if _run_abandoned or _stack.is_empty() or _stack[0].row.mode_id != &"loading" or _run_asked:
 		return
+	_abandon_begun()
+
+
+# Calls `abandon` on every begun task of the run, once: the current task first, then newest first.
+func _abandon_begun() -> void:
 	_run_abandoned = true
 	var last: int = _run_index if _run_begun else _run_index - 1
 	for i: int in range(mini(last, _run.size() - 1), -1, -1):
@@ -422,6 +512,8 @@ func _apply_accepted() -> void:
 	var entry: _Entry = _Entry.new()
 	entry.row = change.row
 	entry.owner = change.asker
+	entry.notice_kind = change.notice_kind
+	entry.notice_choices = change.notice_choices
 	if not change.row.phases.is_empty():
 		entry.phase = change.row.phases[0]
 	var announced: ModeChange = ModeChange.new()
@@ -450,6 +542,7 @@ func _apply_accepted() -> void:
 	_level = _level_of_stack()
 	_top = _make_top()
 	_top.reasons = [change.reason] as Array[StringName]
+	_top.message_key = change.message_key
 	_announce(announced, level_before != _level)
 
 
@@ -528,26 +621,133 @@ func teardown() -> void:
 ## `DONE`, or at once for a run with no tasks, Game flow asks for the run's `then_mode`. Once closing
 ## began it runs no slice and abandons the begun tasks, once (rule 19).
 func step_loading(clocks_now: ClockView) -> void:
+	if _deferrer.pending() != 0:
+		_logger.fault(&"game_flow", "step_loading: %d deferred calls pending, the drain before it missed them" % _deferrer.pending())
 	if _closing:
 		_abandon_run()
 		return
-	if _stack.is_empty() or _stack[0].row.mode_id != &"loading" or _run_asked:
+	if _overflowed:
+		_overflowed = false
+		_end_play(KEY_PLAY_UNSOUND)
+		return
+	if _stack.is_empty() or _stack[0].row.mode_id != &"loading":
+		return
+	if _stack[_stack.size() - 1].row.mode_id == &"loading":
+		if _retry:
+			_retry = false
+			_restart_run()
+		elif _give_up:
+			_give_up = false
+			_fail_run(KEY_LOAD_GIVEN_UP, _run_index < _run_tasks_start)
+			return
+	if _run_asked:
 		return
 	if _run_index >= _run.size():
-		_end_run()
+		if _stack[_stack.size() - 1].row.mode_id == &"loading":
+			_end_run()
 		return
 	var task: LoadingTask = _run[_run_index]
 	if not _run_begun:
 		task.begin()
 		_run_begun = true
 	var status: LoadingTask.Status = task.run_slice(clocks_now)
+	if status == LoadingTask.Status.FAILED:
+		var key: StringName = task.failure_text_key()
+		_fail_run(key if key != &"" else KEY_LOAD_FAILED, _run_index < _run_tasks_start)
+		return
 	if status == LoadingTask.Status.PROGRESSED or status == LoadingTask.Status.DONE:
 		_last_progress_time = clocks_now.interface_time()
 	if status == LoadingTask.Status.DONE:
 		_run_index += 1
 		_run_begun = false
 		if _run_index >= _run.size():
-			_end_run()
+			# Under a notice the end waits until the notice is left.
+			if _stack[_stack.size() - 1].row.mode_id == &"loading":
+				_end_run()
+			return
+	_check_stall(clocks_now)
+
+
+# Formula 5: no progress for `loading_stall_time` raises the stall notice, once; slices go on.
+func _check_stall(clocks_now: ClockView) -> void:
+	if clocks_now.interface_time() - _last_progress_time < _tuning.loading_stall_time:
+		return
+	if _on_stack(MODE_NOTICE) or _accepted != null:
+		return
+	var choices: Array[StringName] = [CHOICE_KEEP_WAITING, CHOICE_GIVE_UP]
+	_raise_notice(NOTICE_STALL, choices, &"")
+
+
+# Rule 18: the run stops; a failure in `tasks` goes to Title with the message, or offers the
+# failure notice; a failure in `leave_tasks` cannot be retried.
+func _fail_run(key: StringName, in_leave: bool) -> void:
+	if in_leave:
+		_end_play(key)
+		return
+	_stop_run()
+	if _rows.has(MODE_TITLE):
+		_raise_title(key)
+		return
+	var choices: Array[StringName] = [CHOICE_TRY_AGAIN, CHOICE_QUIT]
+	_raise_notice(NOTICE_FAILURE, choices, key)
+
+
+# Rule 17: play is no longer sound; Title with the message, or a notice offering quit only.
+func _end_play(key: StringName) -> void:
+	_stop_run()
+	if _rows.has(MODE_TITLE):
+		_raise_title(key)
+		return
+	var choices: Array[StringName] = [CHOICE_QUIT]
+	_raise_notice(NOTICE_QUIT_ONLY, choices, key)
+
+
+# Lets go of the begun tasks if Loading is the base mode and runs no more slices.
+func _stop_run() -> void:
+	_retry = false
+	_give_up = false
+	_abandon_run()
+	if not _stack.is_empty() and _stack[0].row.mode_id == &"loading":
+		_run_asked = true
+
+
+# "Try again": the same tasks from the first, never the leave tasks; abandons nothing more.
+func _restart_run() -> void:
+	_run_index = _run_tasks_start
+	_run_begun = false
+	_run_asked = false
+	_run_abandoned = false
+	_last_progress_time = _clocks.interface_time()
+
+
+# Title replaces the base mode at once, whatever is on the stack (a base change discards the
+# world), with the message on that change's `TopState`.
+func _raise_title(key: StringName) -> void:
+	_tell_forced_out()
+	_accept(_rows[MODE_TITLE], _own_asker, REASON_ITSELF)
+	_accepted.message_key = key
+
+
+# Game flow's notice over the stack, in one change; it replaces a notice on top (a kit notice's
+# asker is told `displaced`, Decision 9).
+func _raise_notice(kind: StringName, choices: Array[StringName], key: StringName) -> void:
+	if not _rows.has(MODE_NOTICE):
+		_logger.fault(&"game_flow", "no notice row: cannot raise the %s notice" % kind)
+		return
+	if _stack.is_empty():
+		return
+	var row: ModeRow = _rows[MODE_NOTICE]
+	_tell_forced_out()
+	_accept(row, _own_asker, REASON_ITSELF)
+	var top_entry: _Entry = _stack[_stack.size() - 1]
+	if top_entry.row.mode_id == MODE_NOTICE:
+		_accepted.replaces = true
+		_accepted.left = top_entry.row
+		if not is_same(top_entry.owner, _own_asker):
+			asker_told.emit(top_entry.owner, MODE_NOTICE, EVENT_DISPLACED)
+	_accepted.notice_kind = kind
+	_accepted.notice_choices = choices
+	_accepted.message_key = key
 
 
 # Every task is done: asks for the mode Loading ends into, once.
@@ -613,6 +813,16 @@ func _live_speed(now: float) -> float:
 			speed = minf(speed, slow_request.speed)
 	_slow_count = kept
 	return speed
+
+
+# Decision 9: a change Game flow forces in (Title or its own notice) replaces an accepted change;
+# that change's asker, if not Game flow, is told `displaced` once, never dropped silently.
+func _tell_forced_out() -> void:
+	if _accepted == null or is_same(_accepted.asker, _own_asker):
+		return
+	var dropped: _Change = _accepted
+	_accepted = null
+	asker_told.emit(dropped.asker, dropped.row.mode_id, EVENT_DISPLACED)
 
 
 # Rule 9 for a change of `priority` asked now: null when it may go on (nothing pending, or it
@@ -733,6 +943,8 @@ func _make_top() -> TopState:
 	top_now.mode_id = entry.row.mode_id
 	top_now.base_mode_id = _stack[0].row.mode_id
 	top_now.phase = entry.phase
+	top_now.notice_kind = entry.notice_kind
+	top_now.choices = entry.notice_choices
 	if entry.phase == &"":
 		top_now.context = entry.row.context
 	else:

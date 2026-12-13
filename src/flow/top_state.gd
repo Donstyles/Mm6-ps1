@@ -19,3 +19,7 @@ var notice_kind: StringName
 var choices: Array[StringName] = []
 ## True when the top's present phase asks for the HUD's four plates.
 var plates_wanted: bool
+## Rule 18's message as a Text key: set only on the change a Loading failure, a give up or a
+## Deferrer overflow causes (Title entered, or Game flow's `failure` or `quit_only` notice);
+## `&""` on every other `TopState` (ADR-0004 amendment 2026-12-13, B).
+var message_key: StringName

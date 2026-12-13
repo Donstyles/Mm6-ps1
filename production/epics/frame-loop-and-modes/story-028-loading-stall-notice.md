@@ -1,7 +1,7 @@
 # Story 028: A Loading with no progress for loading_stall_time raises the stall notice while its tasks go on
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Logic
 > **Estimate**: S
@@ -69,7 +69,7 @@ A load that reports nothing for 30 s offers the player a way out without stoppin
 **Story Type**: Logic
 **Required evidence**: `tests/unit/flow/flow_loading_stall_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/flow/flow_loading_stall_test.gd` passes under `bash tests/run.sh`.
 
 ---
 
@@ -77,3 +77,7 @@ A load that reports nothing for 30 s offers the player a way out without stoppin
 
 - Depends on: `production/epics/frame-loop-and-modes/story-027-f0-answers-run-before-the-slice.md`
 - Unlocks: `production/epics/frame-loop-and-modes/story-029-failed-task-title-or-try-again.md`
+
+## Completion Notes
+
+Seen-failing (before code): `SCRIPT ERROR: Invalid call. Nonexistent function 'mode_choices' in base 'RefCounted (GameFlow)'` and `FAIL ...test_the_stall_notice_comes_after_the_stall_time_with_two_choices_and_slices_go_on  line 35: expected at most 32.0, got 102.5`. Built: `GameFlow.mode_choices()` adapter (`_Choices`, notice rows only; Pause and Defeat choices stay story 031), `_check_stall`. A run finished under the notice ends when the notice is left (`_end_run` waits for Loading on top). Rig: `tests/support/flow_rig.gd`.

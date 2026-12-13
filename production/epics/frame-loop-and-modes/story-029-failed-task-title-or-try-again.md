@@ -1,7 +1,7 @@
 # Story 029: A failed task goes to Title with a message, or offers try again from the first task, never the leave
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -74,7 +74,7 @@ When a load fails, the player gets a way on: Title with a message, or, with no T
 **Story Type**: Logic
 **Required evidence**: `tests/unit/flow/flow_loading_failure_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/flow/flow_loading_failure_test.gd` passes under `bash tests/run.sh`.
 
 ---
 
@@ -82,3 +82,7 @@ When a load fails, the player gets a way on: Title with a message, or, with no T
 
 - Depends on: `production/epics/frame-loop-and-modes/story-028-loading-stall-notice.md`, `production/epics/frame-loop-and-modes/story-014-closing-begins-in-any-mode.md`
 - Unlocks: `production/epics/frame-loop-and-modes/story-030-leave-failure-give-up-and-overflow-end-play.md`
+
+## Completion Notes
+
+Seen-failing (before code): `SCRIPT ERROR: Invalid access to property or key 'message_key' on a base object of type 'RefCounted (TopState)'` and `FAIL ...test_a_choice_not_offered_is_refused_with_one_fault  line 116: expected true`. Built: `TopState.message_key`, `failure` notice, try again (`_restart_run`), keys in `assets/text/en/sys.json`. Fake: `FailingOnceLoadingTask`. Note: `flow_records_test` field table gained `message_key`.

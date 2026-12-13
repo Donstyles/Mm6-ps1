@@ -15,7 +15,7 @@ const CHANGE_TYPES: Dictionary = {
 const TOP_TYPES: Dictionary = {
 	"mode_id": TYPE_STRING_NAME, "base_mode_id": TYPE_STRING_NAME, "phase": TYPE_STRING_NAME,
 	"context": TYPE_STRING_NAME, "reasons": TYPE_ARRAY, "notice_kind": TYPE_STRING_NAME,
-	"choices": TYPE_ARRAY, "plates_wanted": TYPE_BOOL,
+	"choices": TYPE_ARRAY, "plates_wanted": TYPE_BOOL, "message_key": TYPE_STRING_NAME,
 }
 const ANSWER_TYPES: Dictionary = {"answer": TYPE_INT, "why": TYPE_STRING_NAME}
 const TUNING_TYPES: Dictionary = {
@@ -142,6 +142,7 @@ func test_top_state_fields_and_defaults() -> void:
 	assert_eq(top.reasons.size() + top.choices.size(), 0)
 	assert_eq(top.reasons.get_typed_builtin(), TYPE_STRING_NAME)
 	assert_false(top.plates_wanted)
+	assert_eq(top.message_key, &"")
 
 
 func test_request_answer_fields_and_defaults() -> void:

@@ -1,7 +1,7 @@
 # Story 030: A failed leave task, giving up on one, or a Deferrer overflow ends play: Title, or quit only
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -72,7 +72,7 @@ Some failures leave play unsound: an unload that failed half-way, or a drain tha
 **Story Type**: Logic
 **Required evidence**: `tests/unit/flow/flow_leave_failure_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/flow/flow_leave_failure_test.gd` passes under `bash tests/run.sh`.
 
 ---
 
@@ -80,3 +80,14 @@ Some failures leave play unsound: an unload that failed half-way, or a drain tha
 
 - Depends on: `production/epics/frame-loop-and-modes/story-029-failed-task-title-or-try-again.md`
 - Unlocks: `production/epics/events-and-wiring/story-012-overflow-ends-play-through-the-wire.md`, `production/epics/frame-loop-and-modes/story-031-mode-choices-table.md`
+
+## Completion Notes
+
+Seen-failing (before code): `SCRIPT ERROR: Invalid call. Nonexistent function '_on_overflowed' in base 'RefCounted (GameFlow)'` and `FAIL ...test_a_failed_leave_task_with_no_title_offers_quit_only_and_never_begins_again  line 40: expected &"notice", got &"exploring"`. Built: `_on_overflowed` (records only), `_end_play`, `sys.flow.play_unsound`. Choices for a lead: (1) an overflow or failure with a Title row forces Title with no `entered_from` check (overflow can strike from Exploring) and overwrites a pending change without telling its asker; (2) Game flow's notices replace a notice on top at once (a kit asker is told `displaced`); (3) overflow raised in F2 of frame N is accepted in F0 of N+1 and on top in N+2 (the ADR's "next F0").
+
+**Lead rulings and fix, 2026-12-13:** choices 2 to 5 of the builder's report are accepted
+(choice 3: the overflow is on top one frame later than a literal reading of the AC, following
+ADR-0004's "next F0 treats it as a failed leave task"). Choice 1 is fixed: a forced Title or Game
+flow notice over an accepted change now tells that change's asker `displaced` once
+(`_tell_forced_out`). Two tests in `flow_leave_failure_test.gd`, seen failing first: "line 147:
+expected Array[String](["rig:notice:displaced"]), got Array[String]([])" and the same at line 160.
