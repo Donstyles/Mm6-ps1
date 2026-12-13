@@ -13,7 +13,7 @@ Proposed (revised twice on 2026-12-12, after the technical director's review and
 
 ## Last Verified
 
-2026-12-12 (first form, the review's revision and the confirming look's); amended 2026-12-13. Godot 4.7.2 (4.7.2.stable.official.ed1daf0bf), agents'
+2026-12-12 (first form and two revisions); amended 2026-12-13. Godot 4.7.2 (4.7.2.stable.official.ed1daf0bf), agents'
 cloud container, Linux. Probes are in `/tmp/claude-0/s/486740622801/scratchpad/arch/probe-0004/`
 (a scratch folder a reboot can clear; figures copied here). All MEASURED:
 
@@ -392,13 +392,26 @@ and return a `RequestAnswer`. This record fixes only what the GDD leaves open:
   |---|---|---|
   | `pause` | `resume`, `quit` | leave Pause; `quit_game()` |
   | `defeat` (stand-in, Menu phase) | `try_again`, `quit` | Loading with the launch tasks (rule 11b); `quit_game()` |
-  | `notice`, stall | `keep_waiting`, `give_up` | leave it, stall count from 0; a failure (Decision 4) |
-  | `notice`, failure | `try_again`, `quit` | leave it, restart `tasks`; `quit_game()` |
-  | `notice`, leave failure or overflow | `quit` | `quit_game()` |
-  | `notice`, "controller lost" | `dismiss` | leave it (any input answers it; Pause stays) |
+  | `notice`, kind `stall` | `keep_waiting`, `give_up` | leave it, stall count from 0; a failure (Decision 4) |
+  | `notice`, kind `failure` | `try_again`, `quit` | leave it, restart `tasks`; `quit_game()` |
+  | `notice`, kind `quit_only` (leave failure, overflow) | `quit` | `quit_game()` |
+  | `notice`, kind `controller_lost` | `dismiss` | leave it (any input answers it; Pause stays) |
 
   Pause's and Defeat's choices are their `ModeRow.choices`; a notice's are those Game flow gave it
   when it asked for it. System 35's screens add their own rows later.
+- **Two askers of Notice.** Game flow owns the mode (its row, priority, level, the stack rule); each
+  instance on the stack is owned by the asker whose token asked for it, as for every overlay. The
+  interface kit owns the notice queue and the one Notice screen. A kit notice is asked with the
+  kit's `ModeAsker` and left by the kit with `leave(&"notice", kit_asker)` when the player answers,
+  never through `ModeChoices` (`choose` on it is refused, as above). Game flow's notices are entered
+  with its token, drawn by the same screen and answered through `choose`. `top()` carries
+  `notice_kind` and `choices` when Game flow owns the Notice on top; both are empty otherwise. Both
+  asks are Notice at priority 95, so the priority rule cannot order them; this is its own rule:
+  - **Game flow over the kit**: a Game flow notice asked while a kit notice is on top, or pending,
+    displaces it in one change, announced "replaced on top". The kit's asker is told `displaced`; the kit keeps that notice at the head of its
+    queue and asks again when the top is free. "No mode on the stack twice" stands.
+  - **The kit over Game flow**: a kit notice asked while a Game flow notice is on top, or pending, is
+    refused in its `RequestAnswer`, never told as an event; the kit keeps it queued.
 - **When**: from any step of any phase but `f6_present`, and from drains. A handler never asks; it
   defers a named method that asks (§ 7.1). Save and load's leave of Saving in F7 (§ 5.3) is allowed.
 
@@ -536,6 +549,7 @@ signal closing_began()                           # rule 19
 @abstract func next_phase(mode_id: StringName, asker: ModeAsker) -> RequestAnswer
 ## Rule 7: speed into 0..1, duration cut to slow_max_duration; interface clock.
 @abstract func slow(speed: float, duration: float) -> void
+## notice_kind and choices are set only when Game flow owns the Notice on top.
 @abstract func top() -> TopState
 
 # src/flow/mode_choices.gd
@@ -737,6 +751,11 @@ Unit tests (the project's runner, no tree):
 5a. WHEN Pause is left by `choose(&"pause", &"resume")`, the mode beneath is on top next frame. Each
    row of Decision 9's choice table does what it says. `choose` on a mode not on top, not Game
    flow's, or with a choice it does not offer: refused, one fault, nothing applied.
+5b. With a kit Notice on top, `top()` gives `notice_kind` &"" and no choices; with Game flow's stall
+   notice, `stall` and its two choices.
+5c. A Game flow notice asked over a kit notice: next frame it is on top, one Notice on the
+   stack, the kit told `displaced` once.
+5d. A kit notice asked over a Game flow notice: refused in its answer, no `asker_told`, stack unchanged.
 6. Loading: one task at a time, one slice a frame, `begin` once each; no tasks ends next frame;
    stall at 30 s, not 29 s; done under the notice ends when the notice is left.
 7. Try again after a failure in `tasks`, with a recording leave task: the leave task began once in
@@ -815,6 +834,8 @@ var mode_id: StringName
 var phase: StringName                         # &"" when none
 var context: StringName
 var reasons: Array[StringName] = []           # rule 11a; two at once allowed
+var notice_kind: StringName                   # D9's kinds when Game flow owns the Notice on top; else &""
+var choices: Array[StringName] = []           # that notice's choices; else empty
 
 class_name RequestAnswer extends RefCounted
 enum Answer { YES, NO, HELD }
@@ -850,4 +871,5 @@ N2 advisory. Closed in a second revision, with asks of three sibling records:
 
 Amended 2026-12-13 from the sibling reviews: App wires `overflowed` to `_on_overflowed`
 (ADR-0006); `exit_after_frame` records, `App.close_if_asked` closes last in F7 (ADR-0005);
-`VibrationRequests.vibrate` allowed in F6 (ADR-0009); displacement stated (D9; ADR-0006).
+`VibrationRequests.vibrate` allowed in F6 (ADR-0009); displacement stated (D9; ADR-0006); Notice's
+two askers (D9; V5b to V5d; ADR-0011).
