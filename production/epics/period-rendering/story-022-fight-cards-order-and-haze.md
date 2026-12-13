@@ -1,13 +1,13 @@
 # Story 022: Fight cards share one priority above every other blended surface, draw back to front added and see-through together, and take the haze by kind
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: Ready
+> **Status**: In Review
 > **Layer**: Foundation (`src/render/shaders/`)
 > **Type**: Visual/Feel
 > **Estimate**: M
 > **Milestone**: 3 (the fight)
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -36,8 +36,8 @@ Combat presentation draws soft things as flat cards facing the view: see-through
 
 *From ADR-0002 Validation 19 (a) and (b):*
 
-- [ ] **GIVEN** a smoke card, a fire card and a smoke card on one line from the eye, **WHEN** drawn at every front-to-back arrangement, **THEN** the picture is within 2 in 255 of the true back-to-front blend, and the cards draw above water, falls, mist and glows overlapping them.
-- [ ] **GIVEN** an added card and a see-through card at h 0.5, **WHEN** each is drawn, **THEN** each is within 2 in 255 of the same card drawn in clear air with the haze laid over it as its kind's rule says (added: x (1 - h); see-through: colour toward the haze, see-through value kept).
+- [x] **GIVEN** a smoke card, a fire card and a smoke card on one line from the eye, **WHEN** drawn at every front-to-back arrangement, **THEN** the picture is within 2 in 255 of the true back-to-front blend, and the cards draw above water, falls, mist and glows overlapping them.
+- [x] **GIVEN** an added card and a see-through card at h 0.5, **WHEN** each is drawn, **THEN** each is within 2 in 255 of the same card drawn in clear air with the haze laid over it as its kind's rule says (added: x (1 - h); see-through: colour toward the haze, see-through value kept).
 
 ---
 
@@ -74,7 +74,7 @@ Combat presentation draws soft things as flat cards facing the view: see-through
 **Story Type**: Visual/Feel
 **Required evidence**: retained screenshots (the three cards in each arrangement, each kind in haze) in `production/qa/evidence/period-rendering-story-022-fight-cards/` with `art-director`'s sign-off in its `evidence.md`; `tests/picture/render_fight_cards_order_and_haze_picture.gd` passing under `bash tests/picture/run_picture.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created: `tests/picture/render_fight_cards_order_and_haze_picture.gd` passes (36 checks); 9 stills and `stamp.txt` in `production/qa/evidence/period-rendering-story-022-fight-cards/`. The `art-director`'s sign-off in `evidence.md` is owed.
 
 ---
 
@@ -86,3 +86,46 @@ Combat presentation draws soft things as flat cards facing the view: see-through
 ## Lead carry-over (2026-12-14)
 
 - Story 021, ruling 4: under Compatibility, an added channel below about 0.2 composites short (0.05 showed as about 7 in 255, not 13). Judge added fight cards at their real colours.
+
+## Completion Notes
+
+Built 2026-12-13. Status **In Review**: the `art-director`'s sign-off on the stills is owed (`evidence.md` is not written; the reviewer writes it).
+
+### What was built
+
+- `src/render/shaders/spatial_fx_card_add.gdshader`: unshaded, `blend_add`, `depth_draw_never`, `skip_vertex_transform`; the card is a unit quad the shader turns to the eye (the node's scale is its size); scaled by (1 - h), never mixed toward the haze colour; no light. Instance uniform: `fade` (1 of the 16). It declares no `haze_colour`: an added card never mixes toward the haze colour.
+- `src/render/shaders/spatial_fx_card_mix.gdshader`: grounded (shared `light()` through `env_ground_light.gdshaderinc`), `blend_mix`, `depth_draw_never`, `NO_PATCH`, `v_sun` 0, normal toward the eye, haze colour from the instance, colour mixed toward the haze and the see-through value kept. Instance uniforms: `baked_light` (read as light x 2, like the bake's vertex colour), `haze_colour`, `fade` (3 of the 16). Its lit path is exercised by story 023.
+- `src/render/render_priorities.gd` is unchanged: `FIGHT_CARD` (5) already existed from story 021, above `GLOW` (4); both cards take it from there.
+
+### Test, seen failing first
+
+- `tests/picture/render_fight_cards_order_and_haze_picture.gd` (36 checks): `PICTURE FAIL spatial_fx_card_add.gdshader does not exist`, `PICTURE FAIL spatial_fx_card_mix.gdshader does not exist`, `PICTURE FAIL render_fight_cards_order_and_haze: 2 of 4 checks failed`. Then, with the shaders written: the add card missing `skip_vertex_transform` drew at twice the distance: `PICTURE FAIL an added card at h 0.5 is 57.5 in 255 from the clear card x (1 - h) (over 2): (49, 49) red: clear 229, hazed 57, clear x (1 - h) 114.5` (fixed).
+
+### Deliberate breaks, each caught and restored (compared byte for byte)
+
+1. `FIGHT_CARD` 4 (equal to the glows'): `PICTURE FAIL FIGHT_CARD (4) is not above the glows' priority (4)`.
+2. The fire card at its own priority 6 (a fixed order by kind): `PICTURE FAIL the fight cards do not draw back to front above the plain surfaces: 71.0 in 255 off (plains_fire-smoke_a-smoke_b: drew (214.0, 202.0, 198.0), the true blend gives (143.0, 148.0, 152.0))`.
+3. The added card mixed toward the haze tone, still carrying (1 - h): `PICTURE FAIL an added card at h 0.5 is 28.5 in 255 from the clear card x (1 - h) (over 2): (39, 39) red: clear 229, hazed 86, clear x (1 - h) 114.5`.
+4. The see-through card's alpha scaled by (1 - h): `PICTURE FAIL a see-through card at h 0.5 is 69.3 in 255 from the clear card with its colour toward the haze and its see-through value kept (over 2): (39, 39) red: hazed 69, expected 138.3`.
+
+### Figures (Compatibility on llvmpipe)
+
+- Smoke, fire, smoke in all 6 depth orders, alone and with water, a fall, mist and a glow nearer the eye: worst 2.0 in 255 from the true back-to-front blend (the test allows 2 plus 0.01 for float noise in the mean of 9 pixels). 5 of 6 orders differ by 6 or more from a fixed order by kind.
+- An added card at h 0.50: worst 0.5 in 255 from the clear card x (1 - h) over 2304 pixels. A see-through card at h 0.50: worst 0.7 in 255 from alpha x mix(colour, haze, h); in clear air 0.8 from alpha x colour.
+
+### Stills
+
+`production/qa/evidence/period-rendering-story-022-fight-cards/`: 9 PNGs and `stamp.txt` (`order_smoke_a_fire_smoke_b`, `order_smoke_a_smoke_b_fire`, `order_fire_smoke_a_smoke_b`, `order_plains_smoke_a_fire_smoke_b`, `order_plains_fire_smoke_b_smoke_a`, `added_card_clear_air`, `added_card_in_haze_h50`, `see_through_card_clear_air`, `see_through_card_in_haze_h50`), written with `xvfb-run -a godot --audio-driver Dummy --fixed-fps 60 --path . -s tests/picture/render_fight_cards_order_and_haze_picture.gd -- --stills`. No kept picture changed.
+
+Lead ruling needed: story 021 ruling 4 carried here: the added cards were judged at their real colours, every added channel 0.2 or more (fire (0.30, 0.25, 0.20); the haze view's card (0.90, 0.70, 0.50), 0.2235 minimum at h 0.5). A fire card whose dark channels fall under about 0.2 will composite short under Compatibility; Combat presentation's real fire colours need a look.
+Lead ruling needed: `spatial_fx_card_add` declares no `haze_colour` instance uniform (the ADR's Key Interfaces list one for each kind of card), since an added card never mixes toward the haze colour and an undeclared uniform costs no slot. If Combat presentation sets `haze_colour` on every card alike, `set_instance_shader_parameter` on the added card will not find it. Say whether to declare it.
+Lead ruling needed: both cards turn to the eye in `vertex()` from a unit `QuadMesh` (the node's scale is the size, `skip_vertex_transform`), so the game never turns them. The story did not say who faces a card. This is the joined spike's way; Combat presentation's card-making story should use `QuadMesh`.
+
+## Lead rulings (2026-12-14)
+
+1. Added cards were judged at their real colours, with every channel 0.2 or more. That stands. Combat presentation's card story carries this forward: a fire colour with any added channel under 0.2 gets a look in a picture before it ships.
+2. `spatial_fx_card_add` declares no `haze_colour`. That is correct: an added card fades toward black, not toward the haze. Combat presentation sets `haze_colour` only on see-through (mix) cards. Its card story carries this forward.
+3. A card turns to face the eye inside the shader, from a unit `QuadMesh` whose node scale is its size. Combat presentation's card story uses `QuadMesh` and carries this forward.
+4. The calibrated scene stands. The ADR's figures (48 and 101) are reproduced, which is what the criterion asks. A real-card re-measure belongs to the owner's-machine row, with V17 and V25.
+5. `SOFT_FACING` is not added now. A card lit less from behind or far to one side is accepted. If combat presentation's look calls for it, that is a new story, and it re-copies the planted fixtures as story 019 ruling 2 requires.
+6. `baked_light` is read as light x 2, the same as the bake's vertex colour. Figures follow the same rule. This is recorded for the technical director's next ADR-0014 revision; that record is still Proposed.

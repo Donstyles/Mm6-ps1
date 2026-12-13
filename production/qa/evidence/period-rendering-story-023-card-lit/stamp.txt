@@ -1,0 +1,11 @@
+Story 023 stills. Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-13T19:29:37.
+Every view is drawn by the renderer on black, 160 by 90 enlarged 4x with nearest filtering. A grey smoke card 2.4 m across, 4 m from the eye; the torch (white, energy 0.7, range 10) just under the eye.
+dark_part_lit_card_torch_off / _on: the lit card in a covered part (baked light 0.192): about 48 in 255 off, about 101 on.
+dark_part_unshaded_card_torch_on: an unshaded card with the same light handed in: stays at 48 under the torch.
+dark_part_unshaded_card_authored_colour: an unshaded card at its authored colour glows in the dark.
+in_sun_lit_card / _in_caster_shadow: the lit card in sun with no torch (baked light 0.45), in the open and under a caster's shadow: identical to the unshaded card.
+
+The run's figures:
+a smoke card in a covered part (baked light 0.192): lit torch off 48.0, torch on 100.0; unshaded with the same light off 48.0, on 48.0; unshaded at its authored colour 127.0
+in sun, no torch, in the open: the lit card centre 115.0, unshaded 115.0; 0 pixels differ (worst 0 in 255)
+in sun, no torch, in a caster's shadow: the lit card centre 115.0, unshaded 115.0; 0 pixels differ (worst 0 in 255)

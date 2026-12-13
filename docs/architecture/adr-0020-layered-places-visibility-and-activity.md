@@ -791,3 +791,157 @@ shadow copy casting; no per-frame work for a Dormant creature's figure.
 - 2026-12-14, written by the technical director for the owner's direction of that evening, with
   the coordinator's additions (texture memory a place; the camera's far reach for 2 to 5 km).
   Proposed; the stance on acceptance is in Status.
+
+## Game-designer reading (2026-12-14)
+
+Read against `design/gdd/creature-behaviour.md` rules 3, 6 to 11, 13, 14, 16, 17, 23 and 40 and
+formula 1, and against the owner's three asks: huge layered places in the spirit of a vertical
+undead town, smooth play, and no drawing or simulating of every enemy above or below the party.
+
+### Point (a), Open question 1: Agree with a change
+
+**Agree** that a creature with no route to the party and no sight of it does not sense the party,
+even through a floor. Under the GDD it could only turn Wary, face a point it can never reach, stand
+and go home (rules 14, 16, 17; rule 23: creatures do not jump, climb or drop). Its floor is not
+drawn, so the player never sees that turn. A think spent on it buys nothing the player meets.
+
+**The change.** This is a gap in the GDD, not a departure from it, and the record should say so.
+The GDD's senses measure **flat** distance (rules 6, 7, formula 1) and were written for one floor:
+read literally, a creature 10 m straight below a walking party is at flat distance 0 and hears its
+footsteps at `hear_blocked`, so every crypt under a street would stir at every step. Until the
+GDD is amended (below), "no route, no sight, no sense" is the intended behaviour, and Decision 6's
+straight distance is the right measure. Decision 7's cry, which lists creatures within
+`cry_range` "whatever its tier", must follow the same rule, or a cry fills slots up to
+`creatures_active_ceiling` with creatures that can never arrive.
+
+**Should noise cross floors with no route?** No. It crosses floors along a way only: sound follows
+the way, not the stone. Proposed bounded rule, for a GDD amendment the game-designer drafts for
+the owner:
+
+1. A creature is **across a floor** from the party when the line of rule 6 is cut and their feet
+   differ in height by more than `floor_gap` (proposed 2.5 m: above `creature_step` and the
+   party's `eye_height`, under one storey).
+2. Footsteps (noise from speed, rule 7) never reach a creature across a floor.
+3. A loud event (rule 7: a hero's act released, a landing from more than `loud_landing`) reaches
+   a creature across a floor only when its class's route graph, open edges only, joins its piece
+   to the party's within `hear_range` of path, at noise 1 and without `hear_blocked`. `hear_range`
+   is at most 40 m, under `route_reach_max`, so the cost is already in the activity step's
+   Dijkstra, and such a creature is already a candidate (its straight distance is at most its
+   route cost). No new search.
+4. A cry (rule 11) reaches a pack member across a floor only when that member's route to the
+   crier's piece is within `cry_range` of path: one search bounded by `cry_range`, at most once
+   per crier per `cry_rest`.
+5. No route within those bounds: nothing crosses, and the creature stays in its tier.
+
+The rest is rule 9 unchanged. One blow upstairs makes the floor below Wary: it turns toward the
+sound and stands. A sustained fight fills the meter and brings it Hunting. When the fight stops,
+rule 16 leaves it Wary on the stair after `lose_time`, listening, and rule 14 walks it home. That
+is the vertical town: a fight on one level draws the level below up the stairs, and the player
+hears them coming.
+
+**Should a creature heard through a floor come by route only?** Yes, without exception. Rule 23
+already says so. No creature is placed, dropped or moved nearer to shorten the way, and none comes
+out of a floor that has no way. It walks its route at its own speed, so a player who hears a cry
+below can count the seconds to the stair head and choose to hold the stair or leave. That arrival
+time is the payoff: a threat that is read and answered, not a surprise.
+
+### Point (b), Decisions 5 and 6 against rule 3: Agree with a change
+
+Rule 3 is titled "Thinking and timing are separate". Its substance is the 0.2 s cadence, the
+spread across frames, acts that last exactly their length on the world clock, the step bound and
+the order inside a frame. "Each living creature thinks" states a cadence, not a promise that every
+creature in a place thinks: rule 40 already stops creatures thinking when the party leaves an
+area. **Agree** that "each Active creature thinks" keeps everything rule 3 protects for every
+creature the player can meet, because only a quiet creature leaves Active (Decision 5): Unaware,
+hand Free, on the ground, no running clock. Such a creature stands and begins nothing (rule 13), so
+no tell, lunge or recovery is ever frozen and rule 3's second paragraph holds. A Still creature
+stays Unaware and so stays open (rules 13, 33): an ambush on it is still telling.
+
+Changes asked:
+
+1. **The GDD carries it.** Rules 3 and 40 are amended to name the tiers (each Active creature
+   thinks; Still and Dormant creatures are quiet and keep their record), drafted for the owner
+   with point (a)'s amendment, so a story reading rule 3 alone is not misled.
+2. **Harm keeps rule 10's frame.** Harm to a Still creature makes it Hunting in the frame of the
+   harm, as rule 10 says, and its cry's `cry_delay` counts from that frame. Only its entry into the
+   ring waits for the next `w2_creatures`.
+3. **A creature that can harm the party without a route ranks with those that have one.** Decision
+   6 ranks sight-only candidates after route ones. A creature that sees the party and holds an act
+   whose reach covers it (an archer on a wall, a caster across a shaft) should rank with route and
+   sight candidates, or a vertical place's archers stand Still while ground creatures take the 24
+   slots.
+4. **Report the cap where it shows.** A Still creature in plain view does not notice the party.
+   That is the cap's honest cost and acceptable beyond 24 candidates, but the bake's report should
+   name spots where more than `creatures_active_max` candidates are reachable at once, so the level
+   designer meets it on paper, not in play.
+
+With these changes the game-designer has no design objection to acceptance.
+
+## Art director word (2026-12-14)
+
+Read against the art bible's "Owner ruling 2026-12-14: fidelity" subsections (Sections 1 to 6),
+its haze layer table (Section 2), "Owner direction 2026-12-14: layers, the fold and massive scale"
+(Section 3) and Section 8, and against the owner's six environment pictures of 2026-12-14, taken
+for mood and scale only. This answers Open question 2.
+
+**Decision 4, far forms: accepted, on five conditions.** Under the bible's haze, far forms read
+right. From 1.5 km the air holds 88 to 92 percent of a surface's colour and a layer is "told apart
+mostly by its outline"; from 400 m to 1.5 km it holds 75 to 88 percent, and a 4 m tile is a few
+pixels wide, so its mipmap is already near its mean colour. The owner's valley picture (image 6)
+shows exactly this: the far castle and the mountains are flat lilac shapes, each paler than the one
+before, with no surface in them. A texture adds nothing there. Far forms do not break "one model
+per object": that rule forbids a swap the player watches happen, and a far form is never seen near.
+
+1. **Silhouette first.** Beyond 1.5 km the outline is the whole read, so the top profile must
+   survive, not only the size. The bake draws each far form and its source exterior from the held
+   place's eye samples at the 540-line picture, and fails when an anchored landmark's top profile
+   differs by more than one pixel (a warning at two pixels for the rest). Vertex clustering
+   collapses thin parts (a broken spire, a leaning crown, a bridge's piers); a landmark that fails
+   keeps its own triangles, inside `far_form_triangles_max`.
+2. **The treeline comes too.** Opaque builder triangles alone drop the foliage cards: a wooded
+   ridge reads bald and a Swallowed place reads Kept (Section 3: a state "must be legible from a
+   black silhouette alone"). Tree stands and crowns enter the far form as opaque hulls of their
+   cards' outline, coloured by their atlas's mean; conifer stands keep pointed tops where the grid
+   allows (image 6's far firs).
+3. **Colour from the baked place.** A vertex's colour is the far place's own baked light times its
+   texture's mean, averaged in linear light and weighted by alpha. The place owns its light (Section
+   2); a far form is never relit by the held place. It is rebaked when its source place's light or
+   textures change; a stale far form is a bake warning.
+4. **One air: the held place's.** The colour is in the air, not on the surfaces (Section 4). The far
+   shader uses the held place's haze colour and the world picture's own haze curve (ADR-0002's), by
+   true distance, with the height term if it is adopted (Section 2, low ground paler). The curve
+   reaches `haze_most` at the far end of the reach, not at 1.5 km, so layers at 2, 3.5 and 5 km
+   still step paler, and never passes 92 percent. In the composed frame: a form at one distance
+   shows the same value in either picture (within 1 percent); a landmark stays at least 10 percent
+   of the value range from its haze layer; the last land layer sits within 10 percent of the sky at
+   the horizon across the seam of the two pictures. ADR-0002's picture test checks all three.
+5. **Nearer than 400 m, shown beside the real thing.** Folds run from 300 m. A far form whose
+   nearest view is under 400 m (nearer than the Far band) is shown in the picture test beside its
+   source exterior; if it reads flat, the grid tightens or the layout moves it out.
+
+**Decision 10, compression: lossless first stands; the order is changed.** Past 192 MiB, the least
+seen texel goes first:
+
+1. BPTC for far-mass tiles (more than 100 m from any path, under at least 30 percent haze).
+2. BPTC for ground, rock, masonry and bark tiles and dressed features.
+3. BPTC for foliage atlases, their cut-out edges checked against the lossless edge at the near read.
+4. DXT1 for far-mass tiles with no cut-out, and nothing else.
+
+**Never compressed:**
+
+- **Figure sheets.** The owner's creature reference puts all of a figure's detail in its skin, and
+  a figure is seen at arm's length (the near read, a third of the frame), with face and hands at
+  twice the body's density. Block squares show there first, for about 16 MiB of the example's 133.
+  The ADR's step (2) is struck; a place over budget on figures places fewer kinds.
+- **The sky.** One painted panorama with a low value range and soft edges, seen in every open-air
+  frame and the ground every landmark is measured against; block compression bands it.
+- **Interface pictures and lettering.** Outside this budget; named so no import default reaches them.
+- **DXT1 on any near tile, cut-out or figure.** Its 5-6-5 colour shifts the palette's
+  low-saturation greys (Lichen grey; haze hues at 6 to 25 percent saturation). The step (3) clause
+  "without the art director's ruling" is answered: no.
+
+Each step passes ADR-0002's picture test only if every compressed texture's mean stays within 1
+percent a channel of the lossless one (it still averages to its palette role, Section 4) and no
+block edge shows at the near read. Import settings are per file, so a texture compressed for one
+place is compressed everywhere it is used: the test shows every place that uses it. Once this
+record is Accepted, the art bible's Section 8 lines on lossless textures are brought into line.
