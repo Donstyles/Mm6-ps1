@@ -90,6 +90,11 @@ func paths() -> PackedStringArray:
 	return _paths.duplicate()
 
 
+## How many steps the job runs in all, from start to `DONE`.
+func step_count() -> int:
+	return _cell.chunks.size() + (0 if _cell.chunks.is_empty() else 1) + 1 + _nav_classes.size()
+
+
 ## The next step, or `DONE`.
 func next_step() -> CellJob.Step:
 	if _chunks_done < _cell.chunks.size():

@@ -1,0 +1,296 @@
+## `LoadPlaceTask` (`&"load_place"`; ADR-0008 Decision 4, Key Interfaces): builds a whole place
+## behind Loading, a bounded slice a frame (ADR-0004's `LoadingTask`). Re-run by "try again".
+##
+## - `begin()`: frees a place this run built (`free_held(SILENT)`: it was never played); resolves
+##   the name and finds its manifest (none: the first slice fails `sys.loading.place_unknown`);
+##   makes the `Place` node with `Sun` (from World structure's sun maker), `Cells` and `Parts`
+##   (not yet in the tree), one `CellJob` a
+##   cell and one `PartJob` a part, and the scratch space (`space_create()`, never active, in the
+##   ledger); requests every file, every cell's chunks first; sets every cell `LOADING`.
+## - Each slice: polls each open request once (`FAILED` fails `sys.loading.file_failed`; `LOADED`
+##   is a unit of progress, and a rise of a file's fraction is progress); runs at most
+##   `load_steps_per_slice` steps whose files are in, cells in manifest order then parts; after
+##   the last part puts `Place` under `PlaceRoot`; then waits until every class map with a region of
+##   this place has moved past its largest recorded iteration id (a class with none counts as
+##   synced at once). Then `DONE`: the scratch space freed, every cell navigation-ready for every
+##   class, the ledger `done`, `cell_loaded` per cell and `place_loaded` announced.
+## - `PROGRESSED` when a unit was done or a fraction rose, `WORKING` when not.
+##
+## It never reads machine time and never waits. The store side of `DONE` (`WorldState.cell_loaded`,
+## `game/world.place`) is story 014's; abandon's strays and retry are story 009's.
+##
+## Usage:
+## [codeblock]
+## var task: LoadingTask = world.load_place_task(&"gate_court")
+## flow.request_loading([], [task], &"exploring", asker)
+## (task as LoadPlaceTask).units_done()   # logs and the harness
+## [/codeblock]
+class_name LoadPlaceTask
+extends LoadingTask
+
+## The failure keys this task gives besides the jobs' (Text's `sys` group, ADR-0007).
+const KEY_PLACE_UNKNOWN: StringName = &"sys.loading.place_unknown"
+
+var _world: WorldStructure
+var _place_name: StringName
+var _manifest: PlaceManifest = null
+var _place: Node3D = null
+var _cell_jobs: Array[CellJob] = []
+var _part_jobs: Array[PartJob] = []
+var _part_bodies: Array[RID] = []
+var _scratch: RID = RID()
+# Paths requested and not yet seen LOADED, with the last fraction read for each.
+var _pending: Dictionary[String, float] = {}
+# Paths seen LOADED (their step may run).
+var _arrived: Dictionary[String, bool] = {}
+var _progress: Array[float] = [0.0]
+var _fail_key: StringName = &""
+var _units_done: int = 0
+var _units_total: int = 0
+var _steps_done: int = 0
+var _steps_total: int = 0
+var _in_tree: bool = false
+var _done: bool = false
+
+
+## A task that loads `place_name` into `world`. `&""` is the place the store names (story 014).
+func _init(world: WorldStructure, place_name: StringName) -> void:
+	_world = world
+	_place_name = place_name
+
+
+## The task's name.
+func task_id() -> StringName:
+	return &"load_place"
+
+
+## Starts the load from its start (see the class comment); safe to call again after a failure.
+func begin() -> void:
+	if _world.held_place_name() != &"" or _world.live_rid_count() > 0:
+		_world.free_held(WorldStructure.FreeMode.SILENT)
+	_reset()
+	_manifest = _world.place_catalog().manifest_of(_place_name) if _place_name != &"" else null
+	if _manifest == null:
+		_fail_key = KEY_PLACE_UNKNOWN
+		_world.log_to().warn(WorldStructure.LOG_TAG, "load_place: no manifest for place '%s'" % _place_name)
+		return
+	_place = _make_place_node()
+	var ledger: LoadedPlace = _world.ledger()
+	ledger.hold(_place_name, _manifest, _place)
+	_scratch = PhysicsServer3D.space_create()
+	ledger.add_space(_scratch)
+	for cell: PlaceCell in _manifest.cells:
+		var job: CellJob = CellJob.new(cell, Transform3D.IDENTITY)
+		_cell_jobs.append(job)
+		_steps_total += job.step_count()
+	for part: PlacePart in _manifest.parts:
+		var part_job: PartJob = PartJob.new(part)
+		_part_jobs.append(part_job)
+		_steps_total += part_job.step_count()
+	var files: PlaceFiles = _world.place_files()
+	for cell: PlaceCell in _manifest.cells:
+		for chunk: CellChunk in cell.chunks:
+			_request(files, chunk.path)
+	for job: CellJob in _cell_jobs:
+		for path: String in job.paths():
+			if not _pending.has(path):
+				_request(files, path)
+	for part_job: PartJob in _part_jobs:
+		for path: String in part_job.paths():
+			_request(files, path)
+	_units_total = _pending.size() + _steps_total
+	for cell: PlaceCell in _manifest.cells:
+		_world.cell_states().set_state(cell.cell_id, cell.square, WorldQuery.CellState.LOADING)
+
+
+## One bounded slice (see the class comment).
+func run_slice(_clocks: ClockView) -> LoadingTask.Status:
+	if _fail_key != &"":
+		return LoadingTask.Status.FAILED
+	if _done:
+		return LoadingTask.Status.DONE
+	var progressed: bool = _poll()
+	if _fail_key != &"":
+		return LoadingTask.Status.FAILED
+	var budget: int = _world.tuning().load_steps_per_slice
+	while budget > 0:
+		var ran: int = _run_one_step()
+		if ran < 0:
+			return LoadingTask.Status.FAILED
+		if ran == 0:
+			break
+		budget -= 1
+		progressed = true
+	if _all_steps_done() and not _in_tree:
+		_world.put_place_in_tree(_place)
+		_in_tree = true
+	if _in_tree and _all_steps_done() and _maps_synced():
+		_finish()
+		return LoadingTask.Status.DONE
+	return LoadingTask.Status.PROGRESSED if progressed else LoadingTask.Status.WORKING
+
+
+## Lets go of what the task holds. Story 009 adds the strays and half-made cells; today the
+## files already in are taken, and what was built stays in the ledger (freed by the next leave,
+## `begin()` or teardown).
+func abandon() -> void:
+	var files: PlaceFiles = _world.place_files()
+	for path: String in _pending.keys():
+		if files.status(path, _progress) != PlaceFiles.Status.IN_FLIGHT:
+			files.take(path)
+	_pending.clear()
+
+
+## The first failure's key; `&""` when none.
+func failure_text_key() -> StringName:
+	return _fail_key
+
+
+## Units of progress done: files in, then steps run.
+func units_done() -> int:
+	return _units_done
+
+
+## Units of progress in all: one a file, one a step.
+func units_total() -> int:
+	return _units_total
+
+
+## Main-thread steps run so far (at most `load_steps_per_slice` a slice).
+func steps_done() -> int:
+	return _steps_done
+
+
+## Main-thread steps in all.
+func steps_total() -> int:
+	return _steps_total
+
+
+func _reset() -> void:
+	_manifest = null
+	_place = null
+	_cell_jobs.clear()
+	_part_jobs.clear()
+	_part_bodies.clear()
+	_scratch = RID()
+	_pending.clear()
+	_arrived.clear()
+	_fail_key = &""
+	_units_done = 0
+	_units_total = 0
+	_steps_done = 0
+	_steps_total = 0
+	_in_tree = false
+	_done = false
+
+
+func _make_place_node() -> Node3D:
+	var place: Node3D = Node3D.new()
+	place.name = "Place"
+	var sun: DirectionalLight3D = _world.make_sun()
+	if sun != null:
+		sun.name = "Sun"
+		place.add_child(sun)
+	for child_name: String in ["Cells", "Parts"]:
+		var child: Node3D = Node3D.new()
+		child.name = child_name
+		place.add_child(child)
+	return place
+
+
+func _request(files: PlaceFiles, path: String) -> void:
+	files.request(path)
+	_pending[path] = 0.0
+
+
+# Polls each open request once; true when a file came in or a fraction rose.
+func _poll() -> bool:
+	var progressed: bool = false
+	var files: PlaceFiles = _world.place_files()
+	for path: String in _pending.keys():
+		match files.status(path, _progress):
+			PlaceFiles.Status.LOADED:
+				_pending.erase(path)
+				_arrived[path] = true
+				_units_done += 1
+				progressed = true
+			PlaceFiles.Status.FAILED:
+				_fail_key = CellJob.KEY_FILE_FAILED
+				_world.log_to().warn(WorldStructure.LOG_TAG, "load_place: '%s' failed to load" % path)
+				return progressed
+			_:
+				if _progress[0] > _pending[path]:
+					_pending[path] = _progress[0]
+					progressed = true
+	return progressed
+
+
+# Runs the next step whose file is in: 1 when one ran, 0 when none is ready, -1 on a failure.
+func _run_one_step() -> int:
+	for job: CellJob in _cell_jobs:
+		if job.next_step() == CellJob.Step.DONE:
+			continue
+		if not _ready(job.next_step_path()):
+			return 0
+		if not job.run_step(_world.place_files(), _world.ledger(), _world.world_space(), _scratch,
+				_world.class_maps(), _world.cell_states(), _part_bodies):
+			return _failed(job.fail_key(), "cell %s" % job.cell_id())
+		_count_step()
+		return 1
+	for job: PartJob in _part_jobs:
+		if job.next_step() == CellJob.Step.DONE:
+			continue
+		if not _ready(job.next_step_path()):
+			return 0
+		if not job.run_step(_world.place_files(), _world.ledger(), _world.world_space(), _scratch,
+				_world.part_registrar(), _part_bodies):
+			return _failed(job.fail_key(), "part %s" % job.part_id())
+		_count_step()
+		return 1
+	return 0
+
+
+func _ready(path: String) -> bool:
+	return path == "" or _arrived.has(path)
+
+
+func _count_step() -> void:
+	_steps_done += 1
+	_units_done += 1
+
+
+func _failed(key: StringName, what: String) -> int:
+	_fail_key = key
+	_world.log_to().warn(WorldStructure.LOG_TAG, "load_place: %s of '%s' failed: %s" % [what, _place_name, key])
+	return -1
+
+
+func _all_steps_done() -> bool:
+	return _steps_done >= _steps_total
+
+
+# Decision 4 step 3: every class map with a region of this place has moved past the largest id
+# recorded for it; a class with none counts as synced at once.
+func _maps_synced() -> bool:
+	var maps: NavMaps = _world.class_maps()
+	var ledger: LoadedPlace = _world.ledger()
+	for size_class: int in maps.class_count():
+		var largest: int = ledger.largest_iteration_id(size_class)
+		if largest < 0:
+			continue
+		if NavigationServer3D.map_get_iteration_id(maps.map_of(size_class)) <= largest:
+			return false
+	return true
+
+
+func _finish() -> void:
+	var ledger: LoadedPlace = _world.ledger()
+	ledger.free_space(_scratch)
+	_scratch = RID()
+	var cells: CellStates = _world.cell_states()
+	for cell: PlaceCell in _manifest.cells:
+		for size_class: int in cells.class_count():
+			cells.set_nav_ready(cell.cell_id, size_class, true)
+	ledger.done = true
+	_done = true
+	_world.announce_loaded(_place_name, _manifest)

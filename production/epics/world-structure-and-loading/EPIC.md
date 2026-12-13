@@ -78,7 +78,7 @@ In dependency order. Manifest Version 2026-12-14.1 on every story.
 | 004 | [`PlaceCatalog`: manifests read once, bad ones `REFUSED`](story-004-place-catalog.md) | Logic | M | Complete (2026-12-14) | ADR-0008, ADR-0001 |
 | 005 | [The `LoadedPlace` ledger, its free order, and its four read views](story-005-loaded-place-ledger-and-views.md) | Integration | L | Complete (2026-12-13) | ADR-0008, ADR-0010, ADR-0001 |
 | 006 | [`CellJob` and `PartJob`: chunk bodies built in scratch, moved, probed, scene, regions; the in-memory test place](story-006-cell-and-part-jobs.md) | Integration | L | Complete (2026-12-13) | ADR-0008, ADR-0010, ADR-0001 |
-| 007 | [`PlaceRoot` and `LoadPlaceTask`: a whole place a bounded slice a frame, `cell_loaded` and `place_loaded` at `DONE`; the place harness](story-007-place-root-and-load-place-task.md) | Integration | L | Ready | ADR-0008, ADR-0004, ADR-0005, ADR-0006 |
+| 007 | [`PlaceRoot` and `LoadPlaceTask`: a whole place a bounded slice a frame, `cell_loaded` and `place_loaded` at `DONE`; the place harness](story-007-place-root-and-load-place-task.md) | Integration | L | Complete (2026-12-13) | ADR-0008, ADR-0004, ADR-0005, ADR-0006 |
 | 008 | [`LeavePlaceTask` and `free_held`: the played flag, `place_change_began`, `area_left`, every RID freed, `cell_unloaded`](story-008-leave-place-task-and-free-held.md) | Integration | M | Ready | ADR-0008, ADR-0004, ADR-0006 |
 | 009 | [Failures name their key, abandon keeps finished cells, "try again" rebuilds, strays are taken](story-009-failures-abandon-retry-and-strays.md) | Integration | M | Ready | ADR-0008, ADR-0004 |
 | 010 | [`teardown()` frees everything, safe twice, no leak line at quit](story-010-teardown-frees-everything.md) | Integration | S | Ready | ADR-0008, ADR-0005 |

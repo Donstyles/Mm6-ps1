@@ -7,7 +7,8 @@
 ##
 ## `free_all` frees in Decision 6's order: every cell `NOT_LOADED` in `CellStates`; per cell, per
 ## body `free_rid` and then its shape dropped; per region `free_rid`; per part `remove_part`
-## through the `PartRegistrar`, then its body freed and its shape dropped; the `Place` node removed
+## through the `PartRegistrar`, then its body freed and its shape dropped; any scratch space left
+## (its bodies are freed by then); the `Place` node removed
 ## and `free()`d (never queued); the record cleared. A shape is held here for as long as its body
 ## lives (P2: a body whose only shape reference went lost its collision silently).
 ##
@@ -61,6 +62,7 @@ var _sounds: RoomSounds
 var _cells: Dictionary[String, _Cell] = {}
 var _cell_order: PackedStringArray = PackedStringArray()
 var _parts: Array[_Part] = []
+var _spaces: Array[RID] = []
 var _rid_count: int = 0
 # The tests' seam: when set, `free_all` appends one line per free (criterion 1 of story 005).
 var _free_log: Array[String] = []
@@ -139,12 +141,38 @@ func set_part_picture(part_id: StringName, picture: Node3D) -> void:
 		entry.picture = picture
 
 
+## Enters `space`, a scratch physics space made with `space_create()` for this load's builds
+## (ADR-0008 Decision 6: every scratch space is in the ledger). Freed by `free_space` once its
+## bodies have moved out, or by `free_all` after every body.
+func add_space(space: RID) -> void:
+	_spaces.append(space)
+	_rid_count += 1
+
+
+## Frees scratch space `space` entered with `add_space`; does nothing for one not entered. Every
+## body built in it must have moved to the world space or been freed first (a space freed with
+## bodies in it crashes Jolt, probed on 4.7.2).
+func free_space(space: RID) -> void:
+	var at: int = _spaces.find(space)
+	if at < 0:
+		return
+	_spaces.remove_at(at)
+	PhysicsServer3D.free_rid(space)
+	_rid_count -= 1
+
+
+## The held place's manifest from `hold` on, done or not; null when none is held. For World
+## structure and its tasks (the render bridge reads `render_view().manifest()`).
+func held_manifest() -> PlaceManifest:
+	return _held.manifest
+
+
 ## The cells entered, in entry order (a new array: not for a hot path).
 func cell_ids() -> PackedStringArray:
 	return _cell_order.duplicate()
 
 
-## The bodies and regions entered and not freed (ADR-0008's `live_rid_count` reads it).
+## The bodies, regions and scratch spaces entered and not freed (ADR-0008's `live_rid_count`).
 func rid_count() -> int:
 	return _rid_count
 
@@ -237,7 +265,7 @@ func render_view() -> PlaceRenderView:
 
 ## Tests only: from now on `free_all` appends one line per step to `log` (`free_body <cell> <n>`,
 ## `drop_shape <cell> <n>`, `free_region <cell> <class>`, `free_body <part>`, `drop_shape <part>`,
-## `free_place`), so a test can see each body freed before its shape is dropped.
+## `free_space`, `free_place`), so a test can see each body freed before its shape is dropped.
 func record_free_order(log: Array[String]) -> void:
 	_free_log = log
 	_logging = true
@@ -271,6 +299,11 @@ func free_all(cells: CellStates, parts: PartRegistrar) -> void:
 		_log("free_body %s" % entry.part.id)
 		entry.shape = null
 		_log("drop_shape %s" % entry.part.id)
+	for space: RID in _spaces:
+		PhysicsServer3D.free_rid(space)
+		_rid_count -= 1
+		_log("free_space")
+	_spaces.clear()
 	# A node already freed is never assigned to a typed variable (4.7 reports that as an error).
 	if is_instance_valid(_held.place_node):
 		_free_node(_held.place_node)

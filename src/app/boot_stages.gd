@@ -54,6 +54,7 @@ func stage_1(services: Services, tree: SceneTree, make_app_exit: Callable) -> vo
 static func shipped_schemas() -> Array[Schema]:
 	return [CoreSchema.new(), FlowSchema.new(), SettingsSchema.new(), InputSchema.new(),
 			KitLookSchema.new(), SoundSchema.new(), HitsSchema.new(), CollisionSchema.new(),
+			WorldSchema.new(),
 			RenderSchema.new(), CreaturesSchema.new(), MovementSchema.new()]
 
 

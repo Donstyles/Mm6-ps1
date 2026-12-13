@@ -1,0 +1,6 @@
+{
+	"schema": 1,
+	"knobs": {
+		"load_steps_per_slice": 1
+	}
+}

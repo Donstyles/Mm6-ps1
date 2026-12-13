@@ -49,6 +49,11 @@ func paths() -> PackedStringArray:
 	return _paths.duplicate()
 
 
+## How many steps the job runs in all: three.
+func step_count() -> int:
+	return 3
+
+
 ## The next step (`CHUNK`, `MOVE_AND_PROBE`, `SCENE`), or `DONE`.
 func next_step() -> CellJob.Step:
 	return _step
