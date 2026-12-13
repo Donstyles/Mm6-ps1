@@ -40,6 +40,7 @@ exact samples. Headless `--write-movie` crashes; it needs a display (Xvfb).
 | `t/sendsw.gd` | Send switch Room to Dry on a playing voice | Q11 |
 | `t/stpan.gd` | Panner on a stereo stream | Q12 |
 | `t/wav.gd` | WAV import options; `ResourceLoader.exists` and `load` of a missing file | Q13 |
+| `review/p.gd` | The reviewer's probe: `AudioServer` method list, Dummy driver, bus lookup by a missing name, a tiny pitch, a volume in dB (own `project.godot`; run `timeout 60 godot --headless --path review -s p.gd`; ran from this copy and printed the lines above) | review of the record |
 
 `t/wav.gd` needs a stereo 44.1 kHz WAV at `snd/st.wav` (about 1 s; not kept, a binary) with these
 import options set in the editor or its `.import` file: `force/mono=true`, `force/max_rate=true`,

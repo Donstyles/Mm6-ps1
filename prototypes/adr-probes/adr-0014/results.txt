@@ -1,0 +1,19 @@
+PROTOTYPE - NOT FOR PRODUCTION
+renderer gl_compatibility
+wall shadow on the cobbles keeps 0.256
+P1 angular 0.0 deg: darkest 0.262, core 0.45 m2, deep 0.26 m2, all under 0.9 0.64 m2, rim 0.20 m2, extent 1.10 by 2.19 m; llvmpipe frame 24.82 ms (caster off 26.30)
+P1 angular 0.5 deg: darkest 0.262, core 0.44 m2, deep 0.25 m2, all under 0.9 0.64 m2, rim 0.20 m2, extent 1.09 by 2.18 m; llvmpipe frame 25.87 ms (caster off 25.83)
+P1 angular 1.0 deg: darkest 0.262, core 0.45 m2, deep 0.26 m2, all under 0.9 0.65 m2, rim 0.20 m2, extent 1.09 by 2.18 m; llvmpipe frame 25.78 ms (caster off 25.05)
+P1 angular 2.0 deg: darkest 0.262, core 0.44 m2, deep 0.24 m2, all under 0.9 0.65 m2, rim 0.21 m2, extent 1.10 by 2.18 m; llvmpipe frame 26.25 ms (caster off 25.24)
+P1 angular 3.0 deg: darkest 0.262, core 0.44 m2, deep 0.24 m2, all under 0.9 0.66 m2, rim 0.22 m2, extent 1.09 by 2.19 m; llvmpipe frame 25.75 ms (caster off 25.59)
+P1 angular 5.0 deg: darkest 0.262, core 0.43 m2, deep 0.23 m2, all under 0.9 0.67 m2, rim 0.24 m2, extent 1.10 by 2.19 m; llvmpipe frame 28.47 ms (caster off 25.38)
+  skirt centre (-6.86, -1.86), half sizes 1.25 by 1.06 m from the box's 1.25 by 0.81
+P2 skirt along x1.00 across x1.30 strength 0.50: darkest 0.262, core 0.45 m2, deep 0.26 m2, all under 0.9 1.43 m2, rim 0.98 m2, extent 1.48 by 2.19 m; llvmpipe frame 27.81 ms (off 25.39)
+  skirt centre (-6.86, -1.86), half sizes 1.44 by 1.30 m from the box's 1.25 by 0.81
+P2 skirt along x1.15 across x1.60 strength 0.50: darkest 0.262, core 0.45 m2, deep 0.26 m2, all under 0.9 2.04 m2, rim 1.59 m2, extent 1.83 by 2.22 m; llvmpipe frame 26.12 ms (off 24.68)
+  skirt centre (-6.86, -1.86), half sizes 1.44 by 1.30 m from the box's 1.25 by 0.81
+  skirt centre (-6.86, -1.86), half sizes 1.44 by 1.30 m from the box's 1.25 by 0.81
+P2 skirt along x1.15 across x1.60 strength 0.70: darkest 0.262, core 0.45 m2, deep 0.26 m2, all under 0.9 2.46 m2, rim 2.01 m2, extent 1.98 by 2.30 m; llvmpipe frame 25.24 ms (off 28.81)
+  skirt centre (-6.86, -1.86), half sizes 1.63 by 1.63 m from the box's 1.25 by 0.81
+P2 skirt along x1.30 across x2.00 strength 0.60: darkest 0.262, core 0.45 m2, deep 0.26 m2, all under 0.9 3.39 m2, rim 2.94 m2, extent 2.37 by 2.40 m; llvmpipe frame 27.86 ms (off 25.73)
+P6 figure mean luminance: takes none 50.0; takes the sun's shadow with its own grown caster 32.4 (5th pct 22.3 vs 31.6); takes it, caster off 0.0
