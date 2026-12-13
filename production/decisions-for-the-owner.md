@@ -163,6 +163,16 @@ These came up while the agents wrote the technical records (the rules the code i
 - A creature that chased you far from its home walks back in stretches. On the way it can end in a dead end; it then stands there and tries again later. It is never moved home in one jump, because you could see that. This only matters for creatures given a very long chase distance (over 64 m), and building a place warns about those. (ADR-0010; R98)
 - Only creatures and townspeople get the soft dark smudge at their feet. A lift, a gate or a thrown stone keeps a plain shadow in sunlight and has none in shade. (ADR-0002; R98)
 - Far ground and wall pictures are smoothed with distance so they do not sparkle. Close up they look as before. Pictures on the screen's own panels are not touched. (art bible Section 8; ADR-0002)
+- A creature that lunges or is shoved always travels its full distance, however slowly the game is running. In a very slow moment it only arrives a blink later. (ADR-0010; ADR-0013)
+- Each place knows its own lowest point; nobody marks it by hand. Anything that falls below it has fallen out of the world: you are put back on safe ground, a creature dies. (ADR-0001; ADR-0008; ADR-0010)
+- A staged moment, such as the party's defeat, can keep the four hero plates on the screen when it asks for them. (Game flow; ADR-0011; R99)
+- When a blow kicks the view, shots and spells still fly where you were aiming, never where the kick threw the picture. (ADR-0017)
+- After a staged moment the view glides back to your eyes in a third of a second. For that moment the aim mark in the middle of the picture is hidden, because the middle is not yet where a shot would fly. (ADR-0017; R99)
+- If you move the mouse while the view glides back, your hand wins at once and the picture jumps to where you look. Only playing will tell if that jump feels right. (ADR-0017)
+- You can set how wide the view is (50 to 75 degrees, 60 to start), and turn the walking bob and the view kick off. (ADR-0017; ADR-0015)
+- Your options and your key bindings are kept in two small files beside the saves, never inside a save. If one is damaged the game uses the copy from before your last change; if that is gone too it starts from the standard values and tells you once. Damage to one file never costs you the other. (ADR-0015)
+- An options file written by a newer version of the game is never thrown away by an older version; it is put aside. (ADR-0015)
+- A changed option is stored half a second after you stop changing it, and at once when the game closes. (ADR-0015)
 
 ## Not judged yet, only playing will tell
 

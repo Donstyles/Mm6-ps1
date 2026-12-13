@@ -37,33 +37,1923 @@
 #   its fields sit two columns past the dash. Quote a value that holds ": ". A
 #   line in any other shape is reported as unsupported layout, with its number.
 
-version: 1
-last_updated: ""
+version: 2
+last_updated: "2026-12-13"
 
-requirements: []
+requirements:
 
-# --- EXAMPLE ENTRIES (remove when first real entries are added) ---
-#
-# - id: TR-combat-001
-#   system: combat
-#   gdd: design/gdd/combat-system.md
-#   requirement: "Player takes damage from enemies based on attack power minus defence"
-#   created: 2026-03-10
-#   revised: ""
-#   status: active
-#
-# - id: TR-combat-002
-#   system: combat
-#   gdd: design/gdd/combat-system.md
-#   requirement: "Combo window timing is 0.4 seconds between hits"
-#   created: 2026-03-10
-#   revised: "2026-04-01"
-#   status: active
-#
-# - id: TR-combat-003
-#   system: combat
-#   gdd: design/gdd/combat-system.md
-#   requirement: "Old damage formula using raw stats"
-#   created: 2026-03-10
-#   revised: ""
-#   status: "superseded-by: TR-combat-001"
+# input (input-and-bindings.md), 21 requirements
+- id: TR-input-001
+  system: input
+  gdd: design/gdd/input-and-bindings.md
+  requirement: "Keyboard+mouse and controllers read, no touch; device kind taken from the event's class, never `device == 0` (4.7 device ids)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-input-002
+  system: input
+  gdd: design/gdd/input-and-bindings.md
+  requirement: "Systems read named actions, never keys; the action list is data"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-input-003
+  system: input
+  gdd: design/gdd/input-and-bindings.md
+  requirement: "Contexts; live context from Game flow's top mode, applied at the next input step; held inputs go Waiting on a change, `navigate` included; only `move`, `look`, `scroll` read held inputs at once"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-input-004
+  system: input
+  gdd: design/gdd/input-and-bindings.md
+  requirement: "Default bindings as data; two slots per action per device kind; reserved inputs outside the slots"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-input-005
+  system: input
+  gdd: design/gdd/input-and-bindings.md
+  requirement: "Run-time rebinding with rule 7's checks (clash swap, refused swap, essentials, no typing key on `delete`); Capture with `capture_timeout` on the interface clock, multi-direction capture applied whole"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-input-006
+  system: input
+  gdd: design/gdd/input-and-bindings.md
+  requirement: "Active device by formula 7 (`switch_stick_min`, `switch_mouse_min`, `switch_window`); unchanged during Capture"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-input-007
+  system: input
+  gdd: design/gdd/input-and-bindings.md
+  requirement: "Pointer position given to the interface in units; hidden or shown by active device and context"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-input-008
+  system: input
+  gdd: design/gdd/input-and-bindings.md
+  requirement: "Stick dead zone and response curve computed by our code from raw axes; mouse raw"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-input-009
+  system: input
+  gdd: design/gdd/input-and-bindings.md
+  requirement: "Repeating `navigate` on the interface clock; four directions, vertical on a tie, `repeat` flag"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-input-010
+  system: input
+  gdd: design/gdd/input-and-bindings.md
+  requirement: "Hold or toggle per held action (player option)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-input-011
+  system: input
+  gdd: design/gdd/input-and-bindings.md
+  requirement: "Default keyboard bindings by physical key position; prompts show the letter the player's layout prints"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-input-012
+  system: input
+  gdd: design/gdd/input-and-bindings.md
+  requirement: "`move` length at most 1, keys and stick compared never added; `look` rate and distance kept apart"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-input-013
+  system: input
+  gdd: design/gdd/input-and-bindings.md
+  requirement: "Read every drawn frame; press and release in one frame both delivered; every event stamped on the interface clock and delivered in arrival order; no delay added"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-input-014
+  system: input
+  gdd: design/gdd/input-and-bindings.md
+  requirement: "Focus loss and active-controller loss release held actions as cancelled and are announced to Game flow; on return held keys and buttons are Waiting, sticks count at once; the X11 held-key limit accepted"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-input-015
+  system: input
+  gdd: design/gdd/input-and-bindings.md
+  requirement: "Adding an action is a data row plus a context entry"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-input-016
+  system: input
+  gdd: design/gdd/input-and-bindings.md
+  requirement: "Vibration passed on for other systems, gated by pad ability and the player's on/off and strength"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-input-017
+  system: input
+  gdd: design/gdd/input-and-bindings.md
+  requirement: "At most 0.2 ms a frame (proposal)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-input-018
+  system: input
+  gdd: design/gdd/input-and-bindings.md
+  requirement: "Tests feed synthetic events and a fixed interface clock; no device needed"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-input-019
+  system: input
+  gdd: design/gdd/input-and-bindings.md
+  requirement: "Bindings stored by Settings with the options, never in a save; a file that cannot be read, with no older copy that can, gives defaults and one notice; an entry naming a missing action is dropped, the rest kept"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-input-020
+  system: input
+  gdd: design/gdd/input-and-bindings.md
+  requirement: "In Text entry the field owns every key except those bound to `confirm`/`back` and Tab, Shift+Tab, Up, Down, Page Up, Page Down; `delete`'s keyboard slots fixed to Backspace and Delete and not offered for rebinding; on a pad `delete` is an action"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-input-021
+  system: input
+  gdd: design/gdd/input-and-bindings.md
+  requirement: "Steady state: no new allocation after the first frame, each device read once a frame, no event when nothing changed"
+  created: 2026-12-13
+  revised: ""
+  status: active
+
+# movement (party-movement-and-camera.md), 22 requirements
+- id: TR-movement-001
+  system: movement
+  gdd: design/gdd/party-movement-and-camera.md
+  requirement: "The party is one upright cylinder, flat at both ends, r `body_radius` 0.4, h `body_height` 1.8"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-movement-002
+  system: movement
+  gdd: design/gdd/party-movement-and-camera.md
+  requirement: "One step per drawn frame of `world_step`; no fixed step; same ground at 30, 60, 144 fps"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-movement-003
+  system: movement
+  gdd: design/gdd/party-movement-and-camera.md
+  requirement: "Look from stick (rate, interface clock, a frame counted no longer than `max_world_step`) and mouse (distance); pitch limit; nothing smoothed"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-movement-004
+  system: movement
+  gdd: design/gdd/party-movement-and-camera.md
+  requirement: "Walking speed is H&P's `party_walk_speed` (floor 1.5 m/s), changed only by modifiers (a bow's draw is `act_feet`, R92); start, stop, slow walk"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-movement-005
+  system: movement
+  gdd: design/gdd/party-movement-and-camera.md
+  requirement: "Steps to `step_height` 0.4 m, slopes to `max_slope` 40°, ground tested on the middle line in pieces of `ground_probe_step`, gap under the middle narrower than `body_radius` is ground"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-movement-006
+  system: movement
+  gdd: design/gdd/party-movement-and-camera.md
+  requirement: "Falls, exact height and speed announced; landing charged at the end of the movement phase"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-movement-007
+  system: movement
+  gdd: design/gdd/party-movement-and-camera.md
+  requirement: "Wall slides at any step length; never sticks; swept, no tunnelling"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-movement-008
+  system: movement
+  gdd: design/gdd/party-movement-and-camera.md
+  requirement: "Wading kinds; deep water's edge a wall to the party and creatures, walking, pushed or lunging; shots and sight pass over; a fall onto deep water is no landing"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-movement-009
+  system: movement
+  gdd: design/gdd/party-movement-and-camera.md
+  requirement: "Creatures solid at first, pressed through after `shove_delay`; barring creatures always walls; a creature's top is not ground"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-movement-010
+  system: movement
+  gdd: design/gdd/party-movement-and-camera.md
+  requirement: "Pushes from other systems added to the walk and fading over `push_decay_time`; a weaker push ignored"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-movement-011
+  system: movement
+  gdd: design/gdd/party-movement-and-camera.md
+  requirement: "Riding movers exactly; never crushed; a mover moving up or down onto the body is blocked; a push aside only along the mover's flat movement; blocked reported to the owner; may stop one frame short"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-movement-012
+  system: movement
+  gdd: design/gdd/party-movement-and-camera.md
+  requirement: "Safe ground trails one second on still ground; returns with `fell_out`, `cannot_stand`, `stuck` on the step the cause is met"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-movement-013
+  system: movement
+  gdd: design/gdd/party-movement-and-camera.md
+  requirement: "Placing the party at a point and facing; nearest free ground within `place_search`; a load restores safe ground"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-movement-014
+  system: movement
+  gdd: design/gdd/party-movement-and-camera.md
+  requirement: "The view: one camera, `view_fov` 50 to 75°, drawn from 0.1 m, step bob, landing dip, step smoothing, a borrowed view (one borrower, forced eased return), the view line"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-movement-015
+  system: movement
+  gdd: design/gdd/party-movement-and-camera.md
+  requirement: "Queryable each frame: position, speed and direction, facing, on ground / in air / sliding / on a mover, the view line"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-movement-016
+  system: movement
+  gdd: design/gdd/party-movement-and-camera.md
+  requirement: "Saved: position, facing, area, safe ground; permanent"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-movement-017
+  system: movement
+  gdd: design/gdd/party-movement-and-camera.md
+  requirement: "The world's measure checked on a built place: passages 1.0 x 2.0 m, risers, slopes, platforms 1.6 m, gaps 3.5 / 4.5 m, arrival points on still ground, every walkable face named"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-movement-018
+  system: movement
+  gdd: design/gdd/party-movement-and-camera.md
+  requirement: "A step makes at most 2 world queries plus 3 a piece on open ground, never more than 419 plus 2 a pushing part, the same with 30 creatures as none, no new objects; 0.5 ms advisory"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-movement-019
+  system: movement
+  gdd: design/gdd/party-movement-and-camera.md
+  requirement: "Announces footfall (ground kind), left ground, landed (height, speed), returned (cause), placed, pressed through (which creature), in the order they happened"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-movement-020
+  system: movement
+  gdd: design/gdd/party-movement-and-camera.md
+  requirement: "Each footfall asks for the step of that ground kind, placed at the party; landings louder by speed; the sound listener is the view every frame"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-movement-021
+  system: movement
+  gdd: design/gdd/party-movement-and-camera.md
+  requirement: "The lip carry: past an edge by its middle, the body is carried outward at `slide_speed` until clear of the lip, then falls, height from where the fall began"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-movement-022
+  system: movement
+  gdd: design/gdd/party-movement-and-camera.md
+  requirement: "Each area's data marks its lowest point and the places the party cannot stand (besides deep water)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+
+# flow (game-flow.md), 22 requirements
+- id: TR-flow-001
+  system: flow
+  gdd: design/gdd/game-flow.md
+  requirement: "Modes and phases as data rows (seven fields); adding a mode is data plus an owner"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-flow-002
+  system: flow
+  gdd: design/gdd/game-flow.md
+  requirement: "A mode stack with a base mode at the bottom; `max_stack_depth`"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-flow-003
+  system: flow
+  gdd: design/gdd/game-flow.md
+  requirement: "Three pause levels; the level in force is the most stopped on the stack"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-flow-004
+  system: flow
+  gdd: design/gdd/game-flow.md
+  requirement: "Three clocks: world, stage, interface; reading machine time anywhere else is a fault"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-flow-005
+  system: flow
+  gdd: design/gdd/game-flow.md
+  requirement: "`world_step = min(frame_time, max_world_step) x world_speed x world_running`; `frame_time` never more than `max_play_step` 1.0 s"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-flow-006
+  system: flow
+  gdd: design/gdd/game-flow.md
+  requirement: "Slow requests (slowest wins, cut at `slow_max_duration` on the interface clock); `resume_delay`"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-flow-007
+  system: flow
+  gdd: design/gdd/game-flow.md
+  requirement: "A request answered in its frame, applied at the start of the next; one change a frame; priority; Defeat never lost"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-flow-008
+  system: flow
+  gdd: design/gdd/game-flow.md
+  requirement: "Only the owner leaves its mode; a base change closes overlays top down, \"closed from outside\""
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-flow-009
+  system: flow
+  gdd: design/gdd/game-flow.md
+  requirement: "The combat room's modes (Boot, Loading, Exploring, Pause, Defeat stand-in, Notice owned by Game flow) and their reasons"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-flow-010
+  system: flow
+  gdd: design/gdd/game-flow.md
+  requirement: "Party down leads to Defeat; Watching lasts `party_down_hold` 1.5 s on the stage clock"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-flow-011
+  system: flow
+  gdd: design/gdd/game-flow.md
+  requirement: "No fight mode; nothing queued while the world is stopped; a play press during the resume delay is dropped"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-flow-012
+  system: flow
+  gdd: design/gdd/game-flow.md
+  requirement: "Starting again, pause menu, play-cannot-go-on cases (controller, focus, load, an internal fault handled as a failed leave), closing never refused"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-flow-013
+  system: flow
+  gdd: design/gdd/game-flow.md
+  requirement: "Loading as tasks reporting progress and a result; stall after `loading_stall_time` raises a notice while tasks go on; retry re-runs the load from the first task, never the leave; a leave failure goes to Title or quit-only"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-flow-014
+  system: flow
+  gdd: design/gdd/game-flow.md
+  requirement: "Announcement order: what changed, level if changed, top mode + phase + context + reason"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-flow-015
+  system: flow
+  gdd: design/gdd/game-flow.md
+  requirement: "Play time on `play_step`"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-flow-016
+  system: flow
+  gdd: design/gdd/game-flow.md
+  requirement: "Focus loss enters Pause when `pause_on_focus_loss` is on"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-flow-017
+  system: flow
+  gdd: design/gdd/game-flow.md
+  requirement: "`think_interval >= max_world_step` checked when data is read"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-flow-018
+  system: flow
+  gdd: design/gdd/game-flow.md
+  requirement: "At most 0.05 ms a frame (proposal)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-flow-019
+  system: flow
+  gdd: design/gdd/game-flow.md
+  requirement: "Notice mode owned by Game flow, each notice by its asker; a Game flow notice displaces a kit notice, which keeps its queue head; no notice takes an answer in its first shown frame"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-flow-020
+  system: flow
+  gdd: design/gdd/game-flow.md
+  requirement: "Data unreadable at start: no mode entered; a start-up failure screen offers try again or quit"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-flow-021
+  system: flow
+  gdd: design/gdd/game-flow.md
+  requirement: "Data report notice, non-release builds only, once over the first base mode after Boot"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-flow-022
+  system: flow
+  gdd: design/gdd/game-flow.md
+  requirement: "Announces only on a change and keeps nothing new per frame"
+  created: 2026-12-13
+  revised: ""
+  status: active
+
+# party (heroes-and-party.md), 16 requirements
+- id: TR-party-001
+  system: party
+  gdd: design/gdd/heroes-and-party.md
+  requirement: "Four heroes in fixed slots 1 to 4; a hero is a record of fixed fields and nothing more"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-party-002
+  system: party
+  gdd: design/gdd/heroes-and-party.md
+  requirement: "Callings and the first party are data; a spread not summing to `start_attr_total` refuses the calling; a first party of fewer than four heroes refuses its file and the game does not start"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-party-003
+  system: party
+  gdd: design/gdd/heroes-and-party.md
+  requirement: "Seven attributes; a natural value only rises"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-party-004
+  system: party
+  gdd: design/gdd/heroes-and-party.md
+  requirement: "Edge from a final attribute (formula 2)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-party-005
+  system: party
+  gdd: design/gdd/heroes-and-party.md
+  requirement: "Pools are whole numbers; only this system writes a pool (change health, change mana, spend mana, each with a reason); all three refused while Building or No party"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-party-006
+  system: party
+  gdd: design/gdd/heroes-and-party.md
+  requirement: "Standing/Down read from health; \"party down\" counted at the end of every drawn frame, even with the world stopped, after every call of the frame"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-party-007
+  system: party
+  gdd: design/gdd/heroes-and-party.md
+  requirement: "Four health bands (formula 5); a change of band announced"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-party-008
+  system: party
+  gdd: design/gdd/heroes-and-party.md
+  requirement: "One stat catalogue keyed by name and bearer kind (base, lo/hi, step, tier 0 to 3, owner); a repeat refused; closed after start-up"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-party-009
+  system: party
+  gdd: design/gdd/heroes-and-party.md
+  requirement: "Creature bearers made and dropped by two calls, accepted in every party state; only \"stat changed\" announced for them"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-party-010
+  system: party
+  gdd: design/gdd/heroes-and-party.md
+  requirement: "Modifiers flat or percent with source, stack key, label; percentages add (formula 1); strongest per stack key; `max_modifiers_per_bearer`"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-party-011
+  system: party
+  gdd: design/gdd/heroes-and-party.md
+  requirement: "A list of changes taken whole or refused whole, each judged against the state the earlier ones leave (R91); recomputed once, lower tiers first; one announcement per stat that ended different"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-party-012
+  system: party
+  gdd: design/gdd/heroes-and-party.md
+  requirement: "Nothing hidden: base, every modifier with label, value, source, counted or ignored, and the final value can be listed"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-party-013
+  system: party
+  gdd: design/gdd/heroes-and-party.md
+  requirement: "No clock of its own; pools may change while the world is stopped"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-party-014
+  system: party
+  gdd: design/gdd/heroes-and-party.md
+  requirement: "Announcements in rule 19's fixed order; a listener's answering call runs after the change in hand, FIFO"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-party-015
+  system: party
+  gdd: design/gdd/heroes-and-party.md
+  requirement: "Building step (No party, Building, Live) from new, from a save, on \"Try again\"; the save holds the rule-2 record only; a missing calling refuses the build; nothing announced while building"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-party-016
+  system: party
+  gdd: design/gdd/heroes-and-party.md
+  requirement: "At most 0.5 ms a frame (proposal)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+
+# actions (hero-actions.md), 20 requirements
+- id: TR-actions-001
+  system: actions
+  gdd: design/gdd/hero-actions.md
+  requirement: "Four hands, five states each, as a state machine per hand"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-actions-002
+  system: actions
+  gdd: design/gdd/hero-actions.md
+  requirement: "Ready, and who is up; changes for five causes, next in slot order"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-actions-003
+  system: actions
+  gdd: design/gdd/hero-actions.md
+  requirement: "Two act slots per hero; act definitions are data rows (`id` a letter first, at most 32 characters); a row Hits would refuse or carrying an unknown kind is refused, its slot left empty; at most 512 rows"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-actions-004
+  system: actions
+  gdd: design/gdd/hero-actions.md
+  requirement: "An early press is kept `press_memory` (0.15 s) on the world clock as it stands in the frame of receipt; Input's interface-clock stamp is not used"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-actions-005
+  system: actions
+  gdd: design/gdd/hero-actions.md
+  requirement: "Stepping and picking heroes; one press, one act"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-actions-006
+  system: actions
+  gdd: design/gdd/hero-actions.md
+  requirement: "Wind-up fixed length and release timed on the world clock; `haste` shortens recovery only"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-actions-007
+  system: actions
+  gdd: design/gdd/hero-actions.md
+  requirement: "Aim read at the release from the view: one ray against the world and bodies"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-actions-008
+  system: actions
+  gdd: design/gdd/hero-actions.md
+  requirement: "Hold and recovery timed on the world clock"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-actions-009
+  system: actions
+  gdd: design/gdd/hero-actions.md
+  requirement: "A whiff decided by Hits' answer to a reach or burst; what a hit carries is laid from the answer's hits, a shot's when it arrives"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-actions-010
+  system: actions
+  gdd: design/gdd/hero-actions.md
+  requirement: "A slowing act puts one `act_feet` modifier (formula 4) on `party_walk_speed` from press to release or break; `loose` and `hamstring` 0.75; percentages add"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-actions-011
+  system: actions
+  gdd: design/gdd/hero-actions.md
+  requirement: "Broken acts, barred (`no_acts`), Down and raised, acted on when announced"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-actions-012
+  system: actions
+  gdd: design/gdd/hero-actions.md
+  requirement: "Cover: a held act's effect read by Hits' rule 14"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-actions-013
+  system: actions
+  gdd: design/gdd/hero-actions.md
+  requirement: "Uses from a menu while the world is stopped; draughts in the combat room"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-actions-014
+  system: actions
+  gdd: design/gdd/hero-actions.md
+  requirement: "World stopped: every hand's clock stops; the press memory emptied"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-actions-015
+  system: actions
+  gdd: design/gdd/hero-actions.md
+  requirement: "Its stat `haste` registered in the catalogue"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-actions-016
+  system: actions
+  gdd: design/gdd/hero-actions.md
+  requirement: "Announcements in fixed order (began, released, broken; hand changed; ready; up changed)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-actions-017
+  system: actions
+  gdd: design/gdd/hero-actions.md
+  requirement: "Frame order: clocks, releases due in slot order, holds end, recoveries end, presses in delivery order; first in the world phase"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-actions-018
+  system: actions
+  gdd: design/gdd/hero-actions.md
+  requirement: "Nothing saved; hands rebuilt in the building step"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-actions-019
+  system: actions
+  gdd: design/gdd/hero-actions.md
+  requirement: "At most 0.1 ms a frame (proposal)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-actions-020
+  system: actions
+  gdd: design/gdd/hero-actions.md
+  requirement: "A clock keeps what is left over; an act takes the same world time at any frame rate, to within one frame at the release"
+  created: 2026-12-13
+  revised: ""
+  status: active
+
+# hits (hits-damage-and-defence.md), 23 requirements
+- id: TR-hits-001
+  system: hits
+  gdd: design/gdd/hits-damage-and-defence.md
+  requirement: "Receivers (heroes, creatures) with side, body, \"can be harmed\", \"untouchable\", \"take harm\"; the party is one body holding four receivers"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hits-002
+  system: hits
+  gdd: design/gdd/hits-damage-and-defence.md
+  requirement: "Strikes with fixed fields and limits, four shapes; one outside its limits refused and reported"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hits-003
+  system: hits
+  gdd: design/gdd/hits-damage-and-defence.md
+  requirement: "Reach tested by our own arithmetic on upright cylinder bodies"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hits-004
+  system: hits
+  gdd: design/gdd/hits-damage-and-defence.md
+  requirement: "Shots swept each step; at most `max_shots` 64 in flight, more refused"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hits-005
+  system: hits
+  gdd: design/gdd/hits-damage-and-defence.md
+  requirement: "Bursts to the nearest point of a body, full harm"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hits-006
+  system: hits
+  gdd: design/gdd/hits-damage-and-defence.md
+  requirement: "Direct strikes name receivers; no distance, angle or sight test"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hits-007
+  system: hits
+  gdd: design/gdd/hits-damage-and-defence.md
+  requirement: "Sight: world-only rays; bodies never block"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hits-008
+  system: hits
+  gdd: design/gdd/hits-damage-and-defence.md
+  requirement: "No roll to hit; nearest receivers first (by angle then gap, or by distance)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hits-009
+  system: hits
+  gdd: design/gdd/hits-damage-and-defence.md
+  requirement: "Which hero takes a blow, and the lean, drawn from Hits' chance source"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hits-010
+  system: hits
+  gdd: design/gdd/hits-damage-and-defence.md
+  requirement: "Quality glancing, solid, telling; open from Creature behaviour"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hits-011
+  system: hits
+  gdd: design/gdd/hits-damage-and-defence.md
+  requirement: "Harm, kinds, armour, wards; every hit worked out, then applied in order through H&P's \"change health\" or the roster's call; no other system subtracts health"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hits-012
+  system: hits
+  gdd: design/gdd/hits-damage-and-defence.md
+  requirement: "Jolt and footing; staggers (never for a receiver that went down or died, R97 pt 9); `stagger_rest`; pushes as directed tells"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hits-013
+  system: hits
+  gdd: design/gdd/hits-damage-and-defence.md
+  requirement: "Falls and returns charged in the landings step; `fall_merge_time`"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hits-014
+  system: hits
+  gdd: design/gdd/hits-damage-and-defence.md
+  requirement: "Six stats registered for heroes and creatures; the starting kit's modifiers"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hits-015
+  system: hits
+  gdd: design/gdd/hits-damage-and-defence.md
+  requirement: "One chance source, injectable; the last `account_keep` (32) accounts readable"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hits-016
+  system: hits
+  gdd: design/gdd/hits-damage-and-defence.md
+  requirement: "Announcements: strike resolved (with places, reason), whiff, staggered"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hits-017
+  system: hits
+  gdd: design/gdd/hits-damage-and-defence.md
+  requirement: "World clock only; strikes refused while the world is stopped; a frame's strikes resolve in issue order against that frame's bodies; down earlier gives 0; a striker down earlier in the frame still strikes"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hits-018
+  system: hits
+  gdd: design/gdd/hits-damage-and-defence.md
+  requirement: "Nothing saved; leaving an area spends every shot"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hits-019
+  system: hits
+  gdd: design/gdd/hits-damage-and-defence.md
+  requirement: "At most 0.5 ms a frame (proposal)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hits-020
+  system: hits
+  gdd: design/gdd/hits-damage-and-defence.md
+  requirement: "Hits' answer to the issuer is only recorded; a reach, burst or direct strike's lay comes in the frame of the hit, a shot's one frame later; the lay comes whether the striker stands or not, never on a dead creature"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hits-021
+  system: hits
+  gdd: design/gdd/hits-damage-and-defence.md
+  requirement: "In the AC-47 frame: at most 512 sight rays, 64 shot path tests, and no node added to the tree"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hits-022
+  system: hits
+  gdd: design/gdd/hits-damage-and-defence.md
+  requirement: "With supplied rolls, the same hits and harm at 30, 60 and 144 steps a second"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hits-023
+  system: hits
+  gdd: design/gdd/hits-damage-and-defence.md
+  requirement: "The kinds of harm are a list another system adds to at start-up with a ward stat (Conditions adds `venom`, `ward_venom`); a strike of an unknown kind is refused"
+  created: 2026-12-13
+  revised: ""
+  status: active
+
+# conditions (conditions.md), 20 requirements
+- id: TR-conditions-001
+  system: conditions
+  gdd: design/gdd/conditions.md
+  requirement: "A kind is a data row of its fields, validated at start-up; a refused row leaves the kind absent"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-conditions-002
+  system: conditions
+  gdd: design/gdd/conditions.md
+  requirement: "Three ranks; families; passing and lasting"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-conditions-003
+  system: conditions
+  gdd: design/gdd/conditions.md
+  requirement: "Laying: nine ordered checks; a glancing blow carries nothing unless the kind sticks; immunity told as \"shrugged off\""
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-conditions-004
+  system: conditions
+  gdd: design/gdd/conditions.md
+  requirement: "`hold_body`, `hold_mind` in the catalogue; time worked out once at laying, floor `min_condition_time`"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-conditions-005
+  system: conditions
+  gdd: design/gdd/conditions.md
+  requirement: "One of each kind per bearer; the stronger wins; the clock only runs down; at most 12 a bearer"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-conditions-006
+  system: conditions
+  gdd: design/gdd/conditions.md
+  requirement: "Modifiers put on through Heroes and party; a refusal means not laid"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-conditions-007
+  system: conditions
+  gdd: design/gdd/conditions.md
+  requirement: "Ticks of harm on the world clock, 1 ms allowance, two ticks in a long frame both issued"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-conditions-008
+  system: conditions
+  gdd: design/gdd/conditions.md
+  requirement: "Marks; barring short, capped, never twice running (steadied)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-conditions-009
+  system: conditions
+  gdd: design/gdd/conditions.md
+  requirement: "Ends, cures, going down (passing ends; nothing laid on a Down hero or dead creature), rest"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-conditions-010
+  system: conditions
+  gdd: design/gdd/conditions.md
+  requirement: "Nothing hidden: every condition on a bearer listed by weight, with hold, steadied and immunities"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-conditions-011
+  system: conditions
+  gdd: design/gdd/conditions.md
+  requirement: "Announcements with rule 21's fields; nothing while building; answering calls deferred FIFO"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-conditions-012
+  system: conditions
+  gdd: design/gdd/conditions.md
+  requirement: "Faces ailing and addled for the HUD, heavier first"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-conditions-013
+  system: conditions
+  gdd: design/gdd/conditions.md
+  requirement: "Its two stats; the harm kind `venom` and the ward `ward_venom` added for heroes and creatures"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-conditions-014
+  system: conditions
+  gdd: design/gdd/conditions.md
+  requirement: "Stepped bearer by bearer (heroes in slot order, then creatures in roster order), each in the order laid; laid this frame does not count down; after releases and creature strikes, before movement"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-conditions-015
+  system: conditions
+  gdd: design/gdd/conditions.md
+  requirement: "Saved per hero with order; rebuilt in the building step silently; an unknown kind dropped and reported"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-conditions-016
+  system: conditions
+  gdd: design/gdd/conditions.md
+  requirement: "Ten starting kinds as data; a hero's conditions travel with the party; a creature's go when it is unloaded"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-conditions-017
+  system: conditions
+  gdd: design/gdd/conditions.md
+  requirement: "Text keys `cond.<id>.name`, `.what`, `.ends`"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-conditions-018
+  system: conditions
+  gdd: design/gdd/conditions.md
+  requirement: "At most 0.2 ms a frame (proposal; rule 24's 1 ms the ceiling)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-conditions-019
+  system: conditions
+  gdd: design/gdd/conditions.md
+  requirement: "A reach's or burst's condition laid in the frame of the hit, a shot's one frame later; nothing told for a dead or Down bearer"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-conditions-020
+  system: conditions
+  gdd: design/gdd/conditions.md
+  requirement: "Another system grants and withdraws an immunity by source; a grant ends what it covers; grants are not saved and are granted again in the building step"
+  created: 2026-12-13
+  revised: ""
+  status: active
+
+# behaviour (creature-behaviour.md), 22 requirements
+- id: TR-behaviour-001
+  system: behaviour
+  gdd: design/gdd/creature-behaviour.md
+  requirement: "One cylinder per creature, solid to world and creatures, never walks into the party; a creature bearer in H&P added and removed with the body"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-behaviour-002
+  system: behaviour
+  gdd: design/gdd/creature-behaviour.md
+  requirement: "World clock; a think every `think_interval`, spread over frames; timing every frame, timing before thinking; `max_world_step` at or under `think_interval`, a lower value held"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-behaviour-003
+  system: behaviour
+  gdd: design/gdd/creature-behaviour.md
+  requirement: "No chance; ties by nearness to the party, then placement number"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-behaviour-004
+  system: behaviour
+  gdd: design/gdd/creature-behaviour.md
+  requirement: "Senses: sight (one world ray a think, eye to view point), hearing, nearness, harm, the cry; notice meter"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-behaviour-005
+  system: behaviour
+  gdd: design/gdd/creature-behaviour.md
+  requirement: "Six minds as a state machine per creature"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-behaviour-006
+  system: behaviour
+  gdd: design/gdd/creature-behaviour.md
+  requirement: "`move_speed` a creature stat (0.5 to 12 m/s), changed only by modifiers"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-behaviour-007
+  system: behaviour
+  gdd: design/gdd/creature-behaviour.md
+  requirement: "Keep band; slots round the party; making room"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-behaviour-008
+  system: behaviour
+  gdd: design/gdd/creature-behaviour.md
+  requirement: "Paths per body size, at most one request a think; a queued request or a loading place is a wait, not \"no path\"; far goals walked in legs; a leg that gains nothing is no path"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-behaviour-009
+  system: behaviour
+  gdd: design/gdd/creature-behaviour.md
+  requirement: "Barring creatures keep `bar_gap` from the party, are not pushed, do not chase"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-behaviour-010
+  system: behaviour
+  gdd: design/gdd/creature-behaviour.md
+  requirement: "One hand; act rows; choosing; turn book (`tells_at_once`, `release_gap`); tell, lock, lunge, release, recovery, open"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-behaviour-011
+  system: behaviour
+  gdd: design/gdd/creature-behaviour.md
+  requirement: "A tell ending this frame releases even if broken or killed earlier in the frame"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-behaviour-012
+  system: behaviour
+  gdd: design/gdd/creature-behaviour.md
+  requirement: "Broken tells; staggers; the flinch laid over the act, its size the blow's quality"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-behaviour-013
+  system: behaviour
+  gdd: design/gdd/creature-behaviour.md
+  requirement: "Pushes from Hits slide the creature, `push_share`, fading over `creature_push_time`; walls stop, edges do not"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-behaviour-014
+  system: behaviour
+  gdd: design/gdd/creature-behaviour.md
+  requirement: "Every move tested for ground in pieces of `ground_probe_step`; falls as the party's; a creature fallen out of the area's bottom, or at rest on deep water, dies"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-behaviour-015
+  system: behaviour
+  gdd: design/gdd/creature-behaviour.md
+  requirement: "The five marks read at each think, mark gained and lost heard in their frame"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-behaviour-016
+  system: behaviour
+  gdd: design/gdd/creature-behaviour.md
+  requirement: "Ten announcements in table order; a release: strike and Hits' reply first, then the creature's own"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-behaviour-017
+  system: behaviour
+  gdd: design/gdd/creature-behaviour.md
+  requirement: "Nothing saved; a loaded place's creatures at home and fresh; leaving an area stops their thinking"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-behaviour-018
+  system: behaviour
+  gdd: design/gdd/creature-behaviour.md
+  requirement: "Profiles as data rows; a bad act row refused, a bad profile field clamped"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-behaviour-019
+  system: behaviour
+  gdd: design/gdd/creature-behaviour.md
+  requirement: "Where a shot is aimed (lead), fixed at the lock"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-behaviour-020
+  system: behaviour
+  gdd: design/gdd/creature-behaviour.md
+  requirement: "How many creatures may be awake in a place (closed by reference: a proposed limit, a place with more refused at bake)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-behaviour-021
+  system: behaviour
+  gdd: design/gdd/creature-behaviour.md
+  requirement: "A moving part pushes a creature as it pushes the party; a creature that cannot be pushed blocks the part and the owner puts it back"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-behaviour-022
+  system: behaviour
+  gdd: design/gdd/creature-behaviour.md
+  requirement: "Creature behaviour's view gives presentation, per creature, the act's clip and elapsed time, walking, and the flinch's size and elapsed time"
+  created: 2026-12-13
+  revised: ""
+  status: active
+
+# roster (creature-roster-and-threat-reading.md), 16 requirements
+- id: TR-roster-001
+  system: roster
+  gdd: design/gdd/creature-roster-and-threat-reading.md
+  requirement: "A kind is a data row; a creature is one of a kind; the first four kinds; bad rows refused or clamped"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-roster-002
+  system: roster
+  gdd: design/gdd/creature-roster-and-threat-reading.md
+  requirement: "A creature's stats in H&P's catalogue as a creature bearer; `max_health` added by the roster"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-roster-003
+  system: roster
+  gdd: design/gdd/creature-roster-and-threat-reading.md
+  requirement: "Taking harm; three hurt states"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-roster-004
+  system: roster
+  gdd: design/gdd/creature-roster-and-threat-reading.md
+  requirement: "No number is the player's; the read never says one"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-roster-005
+  system: roster
+  gdd: design/gdd/creature-roster-and-threat-reading.md
+  requirement: "Dying in the frame health reaches 0; behaviour and Conditions act on it"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-roster-006
+  system: roster
+  gdd: design/gdd/creature-roster-and-threat-reading.md
+  requirement: "Immunities; rank 5 immune to the `mind` family and Blinded"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-roster-007
+  system: roster
+  gdd: design/gdd/creature-roster-and-threat-reading.md
+  requirement: "Rank rules checked when the data is read"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-roster-008
+  system: roster
+  gdd: design/gdd/creature-roster-and-threat-reading.md
+  requirement: "Failed checks reported by name with figure and limit, still loaded; no report in a build made to ship"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-roster-009
+  system: roster
+  gdd: design/gdd/creature-roster-and-threat-reading.md
+  requirement: "Villains off the ladder: not checked, no standing"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-roster-010
+  system: roster
+  gdd: design/gdd/creature-roster-and-threat-reading.md
+  requirement: "Standing worked against the party now, again whenever a figure changes, never rolled"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-roster-011
+  system: roster
+  gdd: design/gdd/creature-roster-and-threat-reading.md
+  requirement: "The read: candidates within `read_range`, one world ray each in order, the view line or `read_cone`; `read_time`, `read_linger` on the world clock"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-roster-012
+  system: roster
+  gdd: design/gdd/creature-roster-and-threat-reading.md
+  requirement: "The body says it first (size by rank, the striking part, hurt states shown); seen before it sees (senses checked against `read_range`)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-roster-013
+  system: roster
+  gdd: design/gdd/creature-roster-and-threat-reading.md
+  requirement: "Seven announcements in order; queries for kinds, creatures, and the living in placement order (Conditions rule 24)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-roster-014
+  system: roster
+  gdd: design/gdd/creature-roster-and-threat-reading.md
+  requirement: "Nothing saved; a loaded place's creatures alive and whole"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-roster-015
+  system: roster
+  gdd: design/gdd/creature-roster-and-threat-reading.md
+  requirement: "A place holds at most the proposed creature limit, all may wake; a place with more refused at bake"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-roster-016
+  system: roster
+  gdd: design/gdd/creature-roster-and-threat-reading.md
+  requirement: "Placement checks: a barring kind only where the clear way is its width to under its width plus `bar_way_slack`; a rank 4 or 5 kind seen clearly from `read_range` on every approach"
+  created: 2026-12-13
+  revised: ""
+  status: active
+
+# ui (interface-foundation.md), 18 requirements
+- id: TR-ui-001
+  system: ui
+  gdd: design/gdd/interface-foundation.md
+  requirement: "Two layers: the world picture (540 lines) and the interface at native resolution, each fitted its own way"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-ui-002
+  system: ui
+  gdd: design/gdd/interface-foundation.md
+  requirement: "Interface units; the canvas (`canvas_h` 360 to 480)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-ui-003
+  system: ui
+  gdd: design/gdd/interface-foundation.md
+  requirement: "Sheet frame and edge frame"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-ui-004
+  system: ui
+  gdd: design/gdd/interface-foundation.md
+  requirement: "Supported screens"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-ui-005
+  system: ui
+  gdd: design/gdd/interface-foundation.md
+  requirement: "Every piece from the kit; piece states; unavailable keeps place and focus; target size; plates, sheets, panels"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-ui-006
+  system: ui
+  gdd: design/gdd/interface-foundation.md
+  requirement: "One focus over the engine's split focus; `navigate` and pointer move it; never lost; on the HUD the pointer gets brighter metal, never the hand"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-ui-007
+  system: ui
+  gdd: design/gdd/interface-foundation.md
+  requirement: "Acting; nothing by pointer alone"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-ui-008
+  system: ui
+  gdd: design/gdd/interface-foundation.md
+  requirement: "Layers, one screen one mode, open/close/swap, display stacking"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-ui-009
+  system: ui
+  gdd: design/gdd/interface-foundation.md
+  requirement: "Notices (safe choice, `notice_queue_max`, any-input, \"just made\" over a running world, two askers, no answer in the first frame); message line timed by formula 6, dropped on a base change"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-ui-010
+  system: ui
+  gdd: design/gdd/interface-foundation.md
+  requirement: "Prompts name actions; picture families by device; \"not bound\"; widest width kept; follow the device within `device_swap_time`; prompt row"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-ui-011
+  system: ui
+  gdd: design/gdd/interface-foundation.md
+  requirement: "Every word from a keyed table; keys by group; fallback then `[key]`; missing key logged once; the start-up failure screen the one exception (engine font, code English)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-ui-012
+  system: ui
+  gdd: design/gdd/interface-foundation.md
+  requirement: "Three voices; text size; fitting words; Latin letters left to right"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-ui-013
+  system: ui
+  gdd: design/gdd/interface-foundation.md
+  requirement: "Fields, drafts, the letter board"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-ui-014
+  system: ui
+  gdd: design/gdd/interface-foundation.md
+  requirement: "The kit's cues asked of Sound, one press one cue, on the frame read"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-ui-015
+  system: ui
+  gdd: design/gdd/interface-foundation.md
+  requirement: "Motion on the interface clock; interface motion option off stops it"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-ui-016
+  system: ui
+  gdd: design/gdd/interface-foundation.md
+  requirement: "Every press answers in the frame it is read"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-ui-017
+  system: ui
+  gdd: design/gdd/interface-foundation.md
+  requirement: "The game's own pointer"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-ui-018
+  system: ui
+  gdd: design/gdd/interface-foundation.md
+  requirement: "Keeping the focused row in view"
+  created: 2026-12-13
+  revised: ""
+  status: active
+
+# hud (hud.md), 23 requirements
+- id: TR-hud-001
+  system: hud
+  gdd: design/gdd/hud.md
+  requirement: "One layer, kit pieces only"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hud-002
+  system: hud
+  gdd: design/gdd/hud.md
+  requirement: "Keeps no figure of its own; reads owners at draw time; never shows what rule 35 forbids"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hud-003
+  system: hud
+  gdd: design/gdd/hud.md
+  requirement: "A change shows in the frame it is announced: the HUD draws after all announcements"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hud-004
+  system: hud
+  gdd: design/gdd/hud.md
+  requirement: "Pieces anchored to the edge frame; clear middle; rule 7's table of what shows in which mode"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hud-005
+  system: hud
+  gdd: design/gdd/hud.md
+  requirement: "Four plates in slot order, never moved"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hud-006
+  system: hud
+  gdd: design/gdd/hud.md
+  requirement: "Portraits"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hud-007
+  system: hud
+  gdd: design/gdd/hud.md
+  requirement: "Idle faces; generators seeded by slot"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hud-008
+  system: hud
+  gdd: design/gdd/hud.md
+  requirement: "Tubes in whole pixels, tide mark, band"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hud-009
+  system: hud
+  gdd: design/gdd/hud.md
+  requirement: "A blow, a stagger, Down and raised shown from announcements, with short timers on the interface clock"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hud-010
+  system: hud
+  gdd: design/gdd/hud.md
+  requirement: "Action shape; exact fill; stepped clocks; barred"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hud-011
+  system: hud
+  gdd: design/gdd/hud.md
+  requirement: "The yoke, glyphs, shield sign, pick keys"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hud-012
+  system: hud
+  gdd: design/gdd/hud.md
+  requirement: "Condition marks, at most `marks_shown`, appearing in the frame Conditions announces"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hud-013
+  system: hud
+  gdd: design/gdd/hud.md
+  requirement: "Say line, messages"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hud-014
+  system: hud
+  gdd: design/gdd/hud.md
+  requirement: "The read from Roster's announcements; fitting words; the aim mark when a press in the up hero's slot would not be refused now, and never while the view is lent or returning"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hud-015
+  system: hud
+  gdd: design/gdd/hud.md
+  requirement: "Map corner (slot), corner keys"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hud-016
+  system: hud
+  gdd: design/gdd/hud.md
+  requirement: "A new piece must ask; lasting pieces cover at most `lasting_cover_max` 15% (formula 9)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hud-017
+  system: hud
+  gdd: design/gdd/hud.md
+  requirement: "HUD's own timers on the interface clock; dropped when put away"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hud-018
+  system: hud
+  gdd: design/gdd/hud.md
+  requirement: "Interface sounds through the kit; the up tick at the new slot's pitch, at most one a frame"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hud-019
+  system: hud
+  gdd: design/gdd/hud.md
+  requirement: "Names for pieces, so a test can ask what was drawn"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hud-020
+  system: hud
+  gdd: design/gdd/hud.md
+  requirement: "At most 0.5 ms a frame (proposal)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hud-021
+  system: hud
+  gdd: design/gdd/hud.md
+  requirement: "Saved: nothing beyond options"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hud-022
+  system: hud
+  gdd: design/gdd/hud.md
+  requirement: "Nothing worked out twice in a frame; an unchanged plate is not drawn again"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-hud-023
+  system: hud
+  gdd: design/gdd/hud.md
+  requirement: "A mode's owner may ask for the four plates in a staged mode (stand-in Defeat's Watching), without the HUD naming the mode"
+  created: 2026-12-13
+  revised: ""
+  status: active
+
+# feedback (combat-presentation-and-feedback.md), 24 requirements
+- id: TR-feedback-001
+  system: feedback
+  gdd: design/gdd/combat-presentation-and-feedback.md
+  requirement: "A pure listener: acts only on announcements, decides nothing, changes no state but Game flow slows; with `slowed_moments` Off a fight is the same blow for blow with or without it"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-feedback-002
+  system: feedback
+  gdd: design/gdd/combat-presentation-and-feedback.md
+  requirement: "Every picture begins whole, and every sound is asked for, in the frame of the announcement"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-feedback-003
+  system: feedback
+  gdd: design/gdd/combat-presentation-and-feedback.md
+  requirement: "Two ways for everything that matters: every Tell-or-above sound has a named visible equal; nothing by colour, sound or movement alone"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-feedback-004
+  system: feedback
+  gdd: design/gdd/combat-presentation-and-feedback.md
+  requirement: "Nothing of the party drawn; nothing on or over a creature; effects are pieces with thickness and soft cards"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-feedback-005
+  system: feedback
+  gdd: design/gdd/combat-presentation-and-feedback.md
+  requirement: "Order of weight; heroes' and creatures' looks by `look` word; a pose never dropped; the flinch is Creature behaviour's, laid over the act"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-feedback-006
+  system: feedback
+  gdd: design/gdd/combat-presentation-and-feedback.md
+  requirement: "Moving lights: at most `fx_lights_max` (0 to 7, +1 never above 8) shadowless OmniLight3D; fall per formula 9a"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-feedback-007
+  system: feedback
+  gdd: design/gdd/combat-presentation-and-feedback.md
+  requirement: "A wind-up sound built to its length from parts, entered late with `from`, cut by stop, crest on the release"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-feedback-008
+  system: feedback
+  gdd: design/gdd/combat-presentation-and-feedback.md
+  requirement: "Act began, arc, arrow, ring and burst, whiff, fizzle, broken act, shield, ready"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-feedback-009
+  system: feedback
+  gdd: design/gdd/combat-presentation-and-feedback.md
+  requirement: "Hit effect by quality, stuff not blood, direction, one hit sound a frame for many blows, reeling and dying"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-feedback-010
+  system: feedback
+  gdd: design/gdd/combat-presentation-and-feedback.md
+  requirement: "Harm chips (reading face, bracketed for glancing and ticks, title face for telling, summed per creature per frame) and edge marks (in the edge frame, over a tall message)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-feedback-011
+  system: feedback
+  gdd: design/gdd/combat-presentation-and-feedback.md
+  requirement: "Sound of the blow, cries, creature sounds, rank by pitch"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-feedback-012
+  system: feedback
+  gdd: design/gdd/combat-presentation-and-feedback.md
+  requirement: "Vibration: one at a time, stronger replaces weaker, length on the interface clock, through Input"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-feedback-013
+  system: feedback
+  gdd: design/gdd/combat-presentation-and-feedback.md
+  requirement: "Hero staggered, bands (once per entry, `band_cue_gap`), falls (one `hero.fall` for two), rising, hard landings"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-feedback-014
+  system: feedback
+  gdd: design/gdd/combat-presentation-and-feedback.md
+  requirement: "What a creature's release leaves (fan, shot, stamp ring); conditions on a creature's body, on the read tag and by ear"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-feedback-015
+  system: feedback
+  gdd: design/gdd/combat-presentation-and-feedback.md
+  requirement: "The list of sounds as data: 142 definitions, caption keys `sound.<name>`, per-hero and cross-name limits kept by the asker, `min_gap` 0 on per-hero cues"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-feedback-016
+  system: feedback
+  gdd: design/gdd/combat-presentation-and-feedback.md
+  requirement: "Budgets: 96 pieces, 12 hit effects, drawing at most 1.0 ms; press to wind-up sound leaving the game within 50 ms"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-feedback-017
+  system: feedback
+  gdd: design/gdd/combat-presentation-and-feedback.md
+  requirement: "Slowed moments only through Game flow's `slow`, three cases, `slow_gap`, under the option"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-feedback-018
+  system: feedback
+  gdd: design/gdd/combat-presentation-and-feedback.md
+  requirement: "Bright effects: no whole-picture flash; `flash_max` a second; dim over `bright_cover_max` of the picture; dim while over a creature's tell as seen from the eye, judged each frame; light follows"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-feedback-019
+  system: feedback
+  gdd: design/gdd/combat-presentation-and-feedback.md
+  requirement: "Four options, stored by Settings"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-feedback-020
+  system: feedback
+  gdd: design/gdd/combat-presentation-and-feedback.md
+  requirement: "Clocks: world-clock pieces and lights, interface-clock marks, chips, kick, vibration; still under a panel, marks and chips removed; nothing under a sheet or staged; cleared on area change"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-feedback-021
+  system: feedback
+  gdd: design/gdd/combat-presentation-and-feedback.md
+  requirement: "The account of a blow (words; read on a plain panel off the system menu); developer overlays in non-release builds only"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-feedback-022
+  system: feedback
+  gdd: design/gdd/combat-presentation-and-feedback.md
+  requirement: "Nothing saved"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-feedback-023
+  system: feedback
+  gdd: design/gdd/combat-presentation-and-feedback.md
+  requirement: "View kick: moves the picture only; acts and Interaction aim from the unkicked view; largest of a frame, capped `kick_max`, on the interface clock, under `view_kick`"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-feedback-024
+  system: feedback
+  gdd: design/gdd/combat-presentation-and-feedback.md
+  requirement: "Creature footsteps: from Figures' footfalls of the frame, 31 asks Sound for the step of the ground kind under the creature, placed at it; no new name"
+  created: 2026-12-13
+  revised: ""
+  status: active
+
+# sound (sound-playback-and-mix.md), 23 requirements
+- id: TR-sound-001
+  system: sound
+  gdd: design/gdd/sound-playback-and-mix.md
+  requirement: "Sounds asked for by name; a request carries placement, optional `pitch` and `from` where the definition takes them; definitions are data"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-sound-002
+  system: sound
+  gdd: design/gdd/sound-playback-and-mix.md
+  requirement: "Five groups, each a gain applied per voice; five player volumes on formula 1"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-sound-003
+  system: sound
+  gdd: design/gdd/sound-playback-and-mix.md
+  requirement: "Importance; the voice budget with `critical_reserve`; Critical never refused"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-sound-004
+  system: sound
+  gdd: design/gdd/sound-playback-and-mix.md
+  requirement: "Every sound on one of three clocks; held (fade out, keep place) and resumed, nothing restarted; refused while its clock is stopped"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-sound-005
+  system: sound
+  gdd: design/gdd/sound-playback-and-mix.md
+  requirement: "Sound ignores world speed except definitions with `follows_world_speed`; those stand still at 0"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-sound-006
+  system: sound
+  gdd: design/gdd/sound-playback-and-mix.md
+  requirement: "Music cut under a Stopped level, not in the \"no world\" modes (a data list)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-sound-007
+  system: sound
+  gdd: design/gdd/sound-playback-and-mix.md
+  requirement: "Placement, distance profiles, left/right lean computed by our code; loops sleep beyond `far`"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-sound-008
+  system: sound
+  gdd: design/gdd/sound-playback-and-mix.md
+  requirement: "Walls: a world ray at start and every `recheck_time`; closed doors solid, creatures not"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-sound-009
+  system: sound
+  gdd: design/gdd/sound-playback-and-mix.md
+  requirement: "One room sound per place, three values, moved over `room_change_time`; tail dropped while Stopped"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-sound-010
+  system: sound
+  gdd: design/gdd/sound-playback-and-mix.md
+  requirement: "Takes and spreads from a chance source a test can fix"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-sound-011
+  system: sound
+  gdd: design/gdd/sound-playback-and-mix.md
+  requirement: "Limits per sound by name (`max_instances`, `min_gap`, defaults); one Voices line per speaker"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-sound-012
+  system: sound
+  gdd: design/gdd/sound-playback-and-mix.md
+  requirement: "Lowering by importance with `duck_gain_floor`, worked out once a frame"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-sound-013
+  system: sound
+  gdd: design/gdd/sound-playback-and-mix.md
+  requirement: "No warning loops; nothing by sound alone (visible equal, announcement); nothing waits on a sound"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-sound-014
+  system: sound
+  gdd: design/gdd/sound-playback-and-mix.md
+  requirement: "Stereo/Mono; mute in background; with no device accept and play nothing; a device that appears brings sound back without a restart"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-sound-015
+  system: sound
+  gdd: design/gdd/sound-playback-and-mix.md
+  requirement: "A limiter on the whole mix at `output_ceiling`"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-sound-016
+  system: sound
+  gdd: design/gdd/sound-playback-and-mix.md
+  requirement: "Period limits: mono for placed takes, `period_rate`, one echo, walls change loudness only, no Doppler"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-sound-017
+  system: sound
+  gdd: design/gdd/sound-playback-and-mix.md
+  requirement: "Sources that go away: loops stop over `unload_fade`; a replaced world stops all world and stage sounds at once; nothing saved"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-sound-018
+  system: sound
+  gdd: design/gdd/sound-playback-and-mix.md
+  requirement: "A sound asked in a frame starts with that frame; 50 ms to leaving the machine (advisory)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-sound-019
+  system: sound
+  gdd: design/gdd/sound-playback-and-mix.md
+  requirement: "Levels readable in tests; runs with no audio device"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-sound-020
+  system: sound
+  gdd: design/gdd/sound-playback-and-mix.md
+  requirement: "Sound's own work at most 0.5 ms a frame (proposal)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-sound-021
+  system: sound
+  gdd: design/gdd/sound-playback-and-mix.md
+  requirement: "The device's pool: `max_voices` (32, with `critical_reserve`) + `interface_voices` (6) + `music_voices` (2, outside rule 18) + fading sounds held to `fade_spare_voices` (4)"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-sound-022
+  system: sound
+  gdd: design/gdd/sound-playback-and-mix.md
+  requirement: "Rule 21's announcement made in the frame a Tell-or-above request passes rules 1, 7, 11, 16, heard or not; a caption from it is drawn the frame after the sound starts"
+  created: 2026-12-13
+  revised: ""
+  status: active
+- id: TR-sound-023
+  system: sound
+  gdd: design/gdd/sound-playback-and-mix.md
+  requirement: "Work per frame bounded: each playing Placed sound's wall line at most once per `recheck_time`, none for sleeping loops; each sleeping loop's distance at most once per `recheck_time`"
+  created: 2026-12-13
+  revised: ""
+  status: active
