@@ -234,3 +234,9 @@ These came up while the agents wrote the technical records (the rules the code i
 - How a fight feels: whether waiting for the right moment beats pressing as soon as a hero is ready. This decides if the game works.
 - Whether timing by ear works, with sounds nobody has made yet, alone or four at once.
 - Whether seven looks of one small brass shape can be told apart from the corner of the eye.
+
+## 2026-12-14: decided for you from your references (strike any you don't want)
+
+- **Water** looks like your waterfall-and-pond picture: dark, softly mottled, still, with reeds and lily pads. It is not a flat band of colour.
+- **Waterfalls move**, with a slow downward streak. Water may drift just as slowly. Nothing else in the scenery moves.
+

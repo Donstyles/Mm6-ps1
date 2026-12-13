@@ -1,7 +1,7 @@
 # Story 021: Sky, water, falls, mist and a place's glows are plain: they take no light and no shadow, show what lies beneath, and draw in their fixed order
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: In Review
+> **Status**: Complete
 > **Layer**: Foundation (`src/render/shaders/`)
 > **Type**: Visual/Feel
 > **Estimate**: M
@@ -167,3 +167,16 @@ Lead ruling needed: `RenderBridge`, `ShaderGlobalWriter`, the recording double a
 5. **A sky dome is wound toward the eye inside it.** This is carried to the place-pipeline epic's sky story.
 6. **The edits outside the file list are accepted:** `baked_mesh.gd` with vertex alpha 0, `RenderBridge`, `ShaderGlobalWriter`, the recording double, and the bridge's globals test and probe. Each was needed to carry the two globals, and no earlier picture changed.
 7. **Status stays In Review** until the art-director signs off `evidence.md`.
+8. **Complete (2026-12-14).** The art-director signed off `evidence.md`.
+9. **Water and waterfalls follow the owner's references of 2026-12-14.** This is a lead ruling under the owner's "I approve everything that leads to these goals", and the owner can strike it.
+   - **Water** is a texture: dark, softly mottled, still, with reeds and lily pads at the edge and no drawn shoreline (env-04). It replaces the art bible's flat band.
+   - **A waterfall** is a downward-streaked sheet, lighter at the lip, with broken edges and spray at its foot, and it **moves**: a slow scroll driven by `world_time`, never TIME.
+   - Water may drift just as slowly. Nothing else in the scenery animates.
+   - The place-pipeline epic's water story builds both. The art bible is updated at its fidelity pass.
+10. **Owed onward, none blocking:**
+    - a still with a pool and flecks together (when the fleck values move into place data);
+    - flecks inside a creature's shadow at a canopy's edge, for the technical-artist;
+    - a walking check of far flecks for crawl;
+    - real leaf and bark cards;
+    - mist cards with no visible edge;
+    - level tools that check a fall or mist card ends at the waterline.
