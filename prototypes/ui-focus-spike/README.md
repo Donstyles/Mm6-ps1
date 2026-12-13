@@ -65,7 +65,7 @@ godot --path . -- --suite=demo --way=b --acc=mirror     # or --way=a, or --way=c
   - `crop_q1_s1_4_clicked_B.png`: after a click on B. B has focus, no focus box is drawn anywhere, and only hover shows.
   - `demo_b_mirror.png`: way (b) with one brass hand and the game's pointer.
 
-## What it measured (details in the report)
+## What it measured (details in `REPORT.md`, in this folder)
 
 - **There is still only one engine focus owner.** The split is that focus taken by a click is *hidden*: it is not drawn, and `has_focus(true)` is false. The setting `gui/common/show_focus_state_on_pointer_event` (Never, Text Input Controls, Always; default Text Input Controls) decides this.
 - **Hover is a separate state with its own style.** After a click, nothing marks the focus at all.

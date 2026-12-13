@@ -192,3 +192,5 @@ worked.
 | `get_playback_position()` + `get_time_since_last_mix()` against wall time (RT) | Constant offset +68 ms, spread 4.9 ms. Position alone: spread 93 ms (one Dummy block) |
 | A bus below the voice's bus is removed (indices shift) | The voice keeps playing on its bus. `player.bus` is a name, so it follows |
 | The voice's bus is renamed or removed | Still playing, sent to Master (pan lost at once). A new bus with that name is made: the voice returns to it |
+
+Full report with every figure and the rules for the game: `REPORT.md` in this folder.

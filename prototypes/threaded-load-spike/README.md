@@ -41,4 +41,4 @@ Mesh and texture upload and material compile on a real renderer (headless upload
 
 ## Status
 
-Concluded 2026-12-12. Full report for ADR-0008 kept outside the repository by the studio (threaded-load report).
+Concluded 2026-12-12. Full report for ADR-0008: `REPORT.md` in this folder.

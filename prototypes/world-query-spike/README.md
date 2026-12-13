@@ -21,7 +21,7 @@ Files: `main.gd` (runner, Q1 to Q5, Q9), `lib.gd` (builders and probes), `cast.g
 
 ## Status
 
-Concluded 2026-12-12. Full report with the rules for the game: kept outside the repository by the studio (world-query report for ADR-0004).
+Concluded 2026-12-12. Full report with the rules for the game: `REPORT.md` in this folder.
 
 ## Findings
 

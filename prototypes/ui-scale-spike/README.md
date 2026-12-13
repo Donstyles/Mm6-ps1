@@ -47,8 +47,7 @@ Serif, standing in for the game's faces); the engine's own font is used if absen
 
 ## Findings
 
-llvmpipe (software), Xvfb, shared cloud cores. Full report with every figure:
-`/tmp/claude-0/s/486740622801/scratchpad/arch/ui-scale-report.md` (session scratch; the findings
+llvmpipe (software), Xvfb, shared cloud cores. Full report with every figure: `REPORT.md` in this folder (the findings
 below carry its substance).
 
 1. **Text.** Root content scale, stretch, or a layer/Control scale with `oversampling_override`
