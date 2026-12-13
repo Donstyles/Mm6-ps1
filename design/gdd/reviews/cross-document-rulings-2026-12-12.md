@@ -1046,3 +1046,115 @@ creature roster say the same of a creature.
    how the engine sweeps the body.
 
 No value in the registry changes. The notes on `body_radius` and `body_height` name the shape.
+
+## R97. What the foundation records settled (game-flow, input-and-bindings, conditions, hits-damage-and-defence, creature-behaviour, heroes-and-party, hero-actions, interface-foundation)
+
+Found on 2026-12-12 and 2026-12-13 by the technical records (ADR-0004 to ADR-0007, ADR-0009 and
+ADR-0011) and their reviews, not by a cross-document check. Each found a place where a design
+document was silent, said two things, or needed one sentence more. Each point below was checked
+against the committed record, which is the truth where the two differ.
+
+**From ADR-0004 (frame order, modes and clocks)**
+
+1. **Frame time has a ceiling.** Game flow's formulas 2 and 4 now say `frame_time` is real time
+   since the last frame, never more than `max_play_step` (1.0 s): the engine cuts a longer frame
+   there (Decision 6), so after a long hitch every clock loses the same time. Formula 4's
+   sleeping machine now reads as one frame cut to 1.0 s. Input and bindings names no such
+   variable.
+2. **The stall notice and the tasks.** Game flow's rule 18: the tasks go on working under the
+   stall notice; if the last one finishes while it shows, Loading ends when the notice is left.
+3. **Leaving a place is not retried.** Game flow's rule 18: "try again" runs the load again,
+   never the leaving. A failure while leaving, or giving up while leaving, goes to Title with the
+   message, or, with no Title, to a notice that offers quit only.
+4. **A press during the resume delay.** Game flow's rule 15: a play press that arrives during the
+   resume delay is dropped, as one is while the world is stopped. The delay is 0, so nothing
+   changes in play.
+5. **An internal fault.** Game flow's rule 17 gains a case: when the cap on answers held back in
+   one frame is reached (ADR-0006 Decision 8), play is unsound and it is handled as a failed
+   leave.
+6. **Timing before thinking.** Creature behaviour's rule 3: inside the creatures' step, the times
+   of every creature's act move on first, then the creatures due a think think (Decisions 2
+   and 11).
+
+**From ADR-0006 (events)**
+
+7. **"The change in hand" is settled.** Decision 7: a listener's answer is held and runs at the
+   next drain point after the phase of the announcement, never inside the announcing step.
+   Heroes and party's open question is closed with those words, and Conditions' rule 21 gives the
+   same reading. Conditions had no open question of its own on this.
+8. **A sleeper struck more than once.** Conditions, Edge Cases: blows that land in the same step
+   are simultaneous; each finds the sleeper asleep, and it wakes at that step's drain.
+9. **No stagger for the dead.** Hits, damage and defence's rule 21: a creature that dies of a hit
+   is not also announced as staggered by that hit.
+10. **Nothing is laid on the dead.** Conditions' rule 5, check 2, already answered `cannot bear`
+    for a dead creature. Rule 18 now says so beside the Down hero, with no fault and nothing told.
+11. **A creature's announcements in order.** Creature behaviour's rule 39 was silent. It now says
+    one change announces in the order of its table, and a release is shaped like a hero's: the
+    strike and Hits' reply first, then the creature's own announcements (Decision 11).
+12. **"The party has rested".** Conditions' rule 19 agrees with ADR-0006's list of later
+    records. No change.
+
+**From ADR-0007 (data, configuration and text, Decision 8)**
+
+13. **Data that cannot be read at start.** Game flow's rule 18: before any mode exists, the game
+    says what is wrong and offers to try again or quit (the start-up failure screen). Game flow's
+    notes on the Notice mode add the **data report**, a development aid: in a build that is not a
+    release build only, one Notice over the first base mode entered after Boot, with the counts
+    and one choice, Continue. It joins the Notices R60 lists; R60 itself is not edited.
+14. **The one screen outside the kit.** Interface foundation's rule 31: the start-up failure
+    screen is drawn with the engine's own font and theme and, if the text tables fail too, shows
+    last-resort English lines written in code.
+15. **An act's `id`.** Hero actions' rule 11: it starts with a letter and is at most 32
+    characters. The eight acts of the first party fit.
+16. **A short first party stops the start.** Heroes and party had no line for it. Its Edge Cases
+    now say a first party left with fewer than four heroes refuses its file, and the game does
+    not start.
+
+**From ADR-0005 (state, Decision 7)**
+
+17. **Chance after a load.** A question for the owner, in Hits, damage and defence's Open
+    Questions: does play resume each source of chance where it was saved, or restart it from the
+    master seed? In force: restart from the master seed. No rule changes. Conditions and Creature
+    behaviour draw no chance (ADR-0005 Decision 7 says so), so they carry no line on it.
+
+**From ADR-0009 (input)**
+
+18. **A key held through a focus return on Linux.** Input and bindings' rule 18: on X11 such a
+    key may act as a fresh press after the key-repeat delay (about 0.4 s). A platform limit,
+    accepted.
+19. **DESIGN CHANGE (small). `navigate` waits too.** Input and bindings' rule 17 read every axis
+    pair at once. Now an input held into a new context is Waiting for `navigate` as for button
+    actions; only `move`, `look` and `scroll` read it at once. A held arrow key no longer moves a
+    menu's focus as the menu opens.
+20. **DESIGN CHANGE (small). Arrival order decides.** Input and bindings, Edge Cases: `attack`
+    and `quick_spell` pressed in one frame are delivered in the order they arrived; the old
+    "`attack` first on equal times" no longer applies, as no tie remains.
+21. **DESIGN CHANGE (small). `delete` on the keyboard.** Input and bindings' rule 7, the Text
+    entry state and its Edge Case: on the keyboard `delete` is the field's own erasing, its
+    keyboard slots are fixed to Backspace and Delete and not offered for rebinding; on a
+    controller it stays an action applied to the field. While the player types, Input keeps the
+    keys bound to `confirm` and `back` that type nothing (by default Enter, keypad Enter and Esc)
+    and Tab, Shift+Tab, Up, Down, Page Up and Page Down, for which nothing fires; every other key
+    belongs to the field.
+
+**From ADR-0011 (the interface layer, Decision 6) and ADR-0004 Decision 9**
+
+22. **Two askers of Notice.** Interface foundation's rule 24 and Game flow's notes on the Notice
+    mode: Game flow owns the mode; each notice is owned by whoever asked for it. A notice of Game
+    flow's own displaces an interface notice that is showing or waiting, which keeps the head of
+    its queue and is asked for again when the top is free. An interface notice asked for while
+    one of Game flow's shows waits in the queue.
+23. Interface foundation says nothing about pieces being laid out again when a screen opens, so
+    nothing was added.
+24. **DESIGN CHANGE (small). No answer in a notice's first frame.** Interface foundation's rule 24
+    and Game flow's notes on the Notice mode: a notice takes no answer in the frame it is first
+    shown; the first press that can answer it is read in a later frame, after it has been drawn.
+    An Enter pressed to keep a typed name cannot answer a notice not yet seen. This holds for both
+    kinds of notice.
+
+Acceptance criteria brought in line with items 20 and 21: input-and-bindings AC-35 (arrival
+order, both ways round), AC-57 (Backspace erases in the field and delivers no `delete`; a change
+to a keyboard slot of `delete` is refused as fixed; a controller's `delete` fires once) and
+AC-61 (no keyboard slot of `delete` is offered for Capture).
+
+No value in the registry changes.

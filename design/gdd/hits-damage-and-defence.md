@@ -470,7 +470,9 @@ receiver's footing, the receiver is **staggered**.
   acts (8 or 12). What it costs is theirs to say. It is meant to break off
   an act that is still in its wind-up.
 - A receiver that went down from the blow is not staggered. Nor is one that
-  was immune, or that took a strike with no jolt.
+  was immune, or that took a strike with no jolt. A creature that dies of a
+  hit is not also announced as staggered by that hit (ADR-0006 Decision 11;
+  ruling R97).
 - A receiver that has been staggered cannot be staggered again for
   `stagger_rest` (1.5 s on the world clock). Nothing can be held helpless
   by a rain of light blows: not a creature by the party, and not a hero by a
@@ -2183,6 +2185,7 @@ rulings of 2026-12-12 (see Overview).
 | Does a telling blow slow the world for a moment? | 31 Combat presentation and feedback | When it is designed | Answered 2026-12-12 by 31's rule 48: only when it lands on a creature in its open part, to half speed for 0.10 s, under an option and no more often than once in 3 s. No sound is bent except running wind-up sounds, which keep pace with the world (31's rule 11, Sound's rule 8) |
 | Where does the player read the account of a blow? | 31 and 32 | When each is designed | Partly answered 2026-12-12 by 31's rule 52: 31 owns the words, one line to a blow with no figure unless harm numbers are On. It is read while the world is stopped, from the system menu and from a hero's page; until 32 Hero menus is designed, on a plain panel off the system menu. The pages are 32's |
 | A blow loaded from a save and struck again may land differently, because the source of chance is not saved (rule 28). Is that acceptable? | Owner | Before 27 Save and load is designed | Open. The authoring agent's view: yes |
+| After a load, does play resume each source of chance where it was saved, or restart it from the game's master seed? In force today (ADR-0005 Decision 7): restart from the master seed, so the same save loaded twice gives the same draws. No rule changes. Conditions and Creature behaviour draw no chance, so this is the question's one home | Owner | Before 27 Save and load is designed | Open. Recorded 2026-12-13 (ruling R97) |
 | Heroes and party's catalogue gives each stat one kind of bearer. This document enters each of its six stats once for heroes and once for creatures under the same name. Can the catalogue hold that? | 7 Heroes and party; technical director | Before the first story for this system | Closed 2026-12-12 by the coordinating agent's cross-document ruling: the catalogue is keyed by name and kind of bearer together (Heroes and party, rule 12, as amended). Rule 24 stands |
 | Can the pinned engine test a shot's swept path against the world, and cast the rays that sight needs, within the work AC-47 allows and the time AC-47a asks? NOT SOURCEABLE in part: `docs/engine-reference/godot/modules/physics.md` covers a single ray cast (`intersect_ray`) and says Jolt is the default engine; it has nothing on swept shapes or on the cost of many rays in a frame. This design needs no other physics query: whether a strike touches a body is arithmetic on positions. A shot's path can be tested as a ray with the shot's radius added in arithmetic, if a swept shape proves unsuitable. | Technical director, in an architecture decision record | Before the first story for this system | Open |
 | Every number here is untested. The harm of weapons and creatures, which this document only illustrates, decides whether these values are right. | Systems designer, with 8 and 13 | In the combat room | Open |

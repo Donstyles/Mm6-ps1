@@ -319,7 +319,7 @@ knows nothing else about where a row came from.
 
 | Field | Meaning | Limits |
 |-------|---------|--------|
-| `id` | The row's name | Lower-case letters, digits and underscores; no two alike |
+| `id` | The row's name | Lower-case letters, digits and underscores, starting with a letter, at most 32 characters; no two alike (ADR-0007; ruling R97) |
 | `name_key` | The text key of the act's name | A key under Interface foundation's rule 32 |
 | `look` | One word that 31 Combat presentation and feedback turns into sounds and into what the act leaves in the world | From 31's list: the seven looks of its rule 9 |
 | `is_spell` | Whether `no_spells` bars it | Yes or no |

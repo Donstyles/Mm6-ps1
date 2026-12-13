@@ -481,7 +481,9 @@ raised in the middle of a fight by a draught (Hero actions, rule 24a,
 ruling R37 of 2026-12-12). The lasting ones stay because they
 are the cost of the expedition, not of the fight.
 
-When a creature dies, all its conditions end with it.
+When a creature dies, all its conditions end with it. Nothing can be laid on
+a creature that has died, as on a Down hero: check 2 of rule 5 answers
+`cannot bear`, with no fault and nothing told (ruling R97).
 
 **19. Rest.** When Rest shrines, defeat and return announces that the party
 has rested, every passing condition on every hero ends without a further
@@ -522,7 +524,10 @@ would end it (its cure word's name, rest, harm).
 Nothing is announced for `refused`, `cannot bear` or `weaker`, nor while a
 party is being built (rule 25). A listener that answers an announcement with
 a call of its own has that call run after the change in hand is complete, in
-the order the calls were made, as in Heroes and party's rule 19.
+the order the calls were made, as in Heroes and party's rule 19. Read as
+ADR-0006 Decision 7 settles it (2026-12-12): the call is held and runs at the
+next drain point after the phase of the announcement, never inside the
+announcing step (ruling R97).
 
 **22. Faces.** The art bible says a hero's condition "is read from the face
 before any number" and that portraits "change by swapping painted states"
@@ -993,6 +998,11 @@ Each case names its condition and its exact outcome.
   any other.
 - **If a blow that does harm also lays Asleep**: the sleeper is not woken
   by that blow (rule 16). The next harm wakes it.
+- **If a sleeper is struck more than once in the same step** (two heroes'
+  releases in one frame against one sleeping creature, or two creatures'
+  blows in one frame against a sleeping hero): the blows are simultaneous.
+  Each finds the sleeper asleep, and the sleeper wakes with `woken` at that
+  step's drain, after all of them (rule 16; ADR-0006 Decision 7; ruling R97).
 - **If a hero carries Dazed and is laid Asleep**: `steadied`. A bearer under
   one `no_acts` condition cannot be given another of any kind (rule 15).
 - **If a condition with no blow behind it is laid on an immune bearer**:

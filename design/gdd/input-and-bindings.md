@@ -254,6 +254,11 @@ binding for the essential rule.
   given to `delete`: in Text entry it would type and never erase (ruling
   R55). Such a change is refused with a message, so `delete` always holds a
   key that can fire.
+- **`delete`'s keyboard slots are fixed.** In Text entry the field does its
+  own deleting on the keyboard: Backspace and Delete pass to the field, and
+  `delete`'s keyboard slots are fixed to those two keys and not offered for
+  rebinding. On a controller `delete` stays an action, which Interface
+  foundation applies to the field (ADR-0009 Decisions 2 and 9; ruling R97).
 - **What an axis action can be bound to** (ruling R56):
   - An action with two axes, `move`, `look` or `navigate`, takes either one
     stick or four buttons, one for each direction. Only `look` may take the
@@ -382,7 +387,11 @@ clock in the frame it receives the press and measures from there.
 **17. Changing context.** When the live context changes, every held button of
 the old context is released and marked as cancelled. A button already held when
 the new context starts does not count as pressed until it is released and
-pressed again. Axis pairs are read at once.
+pressed again. Axis pairs are read at once. `navigate` is the exception: an
+input held into a new context is Waiting for `navigate` as for every button
+action, so a held key does not move a menu's focus or start repeats when the
+menu opens. Only `move`, `look` and `scroll` read held inputs at once
+(ADR-0009 Decision 6; ruling R97).
 
 **18. Losing a device or the window.** If the active controller disconnects, or
 the game window loses focus, every held action is released and marked as
@@ -395,6 +404,10 @@ This includes keys that drive `move` or `look`, because whether a key stayed
 down while the window was away cannot be trusted. A stick counts at once,
 because its position is read, not its press. So a player who Alt-Tabs back
 with W held must press W again; a stick still pushed moves the party at once.
+One platform limit is accepted: on Linux (X11) a key still held when the
+window regains focus may act as a fresh press after the system's key-repeat
+delay (about 0.4 s), because the platform reports nothing that marks it as
+held (ADR-0009 Decision 7; ruling R97).
 
 **19. Adding actions.** Another system adds an action by stating its name, its
 context, its kind, a default for both devices and the key of its player-facing
@@ -437,7 +450,7 @@ base context and return to it. There is at most one overlay at a time.
 | Conversation | Game flow enters a conversation | The conversation ends, or it opens a screen | Conversation actions fire. The pointer is free. |
 | Watching | Game flow enters a mode the player only watches, such as a staged entrance | Game flow enters another mode | Only `open_system_menu` fires. It is delivered to Game flow, which opens the pause menu only where the mode allows it; in Defeat's Watching phase Game flow refuses it and the press changes nothing. The pointer is hidden. Every other press is discarded, never saved up. |
 | Blocked | The game launches; or Game flow enters a mode that takes no input, such as loading or a fade | Game flow enters another mode | No action fires. The pointer is hidden. Presses made here are discarded, never saved up. |
-| Text entry (overlay) | Interface foundation asks for it when typing starts in a text field with keyboard and mouse active, from Menu or Conversation (`design/gdd/interface-foundation.md`, rule 39) | Interface foundation ends it: the draft was kept or dropped, or the controller became the active device and its letter board took over (its rule 40) | Keys type. A key that types a character types it, whatever it is bound to; Space is a typing key. Only `confirm`, `back` and `delete` fire, and only from keys that type nothing (by default Enter, Esc, Backspace and Delete) and from the controller (ruling R55). Returns to the context beneath. |
+| Text entry (overlay) | Interface foundation asks for it when typing starts in a text field with keyboard and mouse active, from Menu or Conversation (`design/gdd/interface-foundation.md`, rule 39) | Interface foundation ends it: the draft was kept or dropped, or the controller became the active device and its letter board took over (its rule 40) | Keys type. A key that types a character types it, whatever it is bound to; Space is a typing key. Only `confirm`, `back` and `delete` fire, and only from keys that type nothing (by default Enter, Esc, Backspace and Delete) and from the controller (ruling R55). On the keyboard, `delete` is the field's own erasing: Backspace and Delete erase in the field itself (rule 7, `delete`'s fixed slots). While the player types, Input keeps the keys that type nothing bound to `confirm` and `back` (by default Enter, keypad Enter and Esc) and Tab, Shift+Tab, Up, Down, Page Up and Page Down, for which nothing fires; every other key belongs to the field (ruling R97). Returns to the context beneath. |
 | Capture (overlay) | The player picks a slot on the bindings screen, from Menu | An input is captured, the player cancels, or `capture_timeout` passes | The next input becomes the binding (rule 8). No action fires. Returns to Menu. |
 
 Transitions:
@@ -803,8 +816,9 @@ list of thirty lines is crossed in three seconds with every step still seen.
 - **If two opposite movement keys are held**: the one pressed last counts. When
   it is let go while the first is still held, the first counts again.
 - **If `attack` and `quick_spell` go down in the same frame**: both are
-  delivered, in the order of their press times; if the times are equal,
-  `attack` first. What a second act in one frame does is Hero actions' rule.
+  delivered, in the order their presses arrived. Presses in one frame share
+  that frame's time, and every input has an arrival order, so arrival order
+  decides and no tie remains (ADR-0009 Decision 3; ruling R97). What a second act in one frame does is Hero actions' rule.
 - **If both inputs bound to one action are down**: the action is down once.
   It is released only when both are up.
 - **If the keyboard cannot report three keys held together** (some cannot, for
@@ -913,7 +927,10 @@ list of thirty lines is crossed in three seconds with every step still seen.
   keyboard slot by default, types a space and `confirm` does not fire, and a
   letter the player gives to `delete` types that letter. Only `confirm`,
   `back` and `delete` act, and only from keys that type nothing (by default
-  Enter, Esc, Backspace and Delete) and from the controller (ruling R55).
+  Enter, Esc, Backspace and Delete) and from the controller (ruling R55). On
+  the keyboard, `delete` is the field's own erasing: Backspace and Delete
+  erase in the field itself, and `delete`'s keyboard slots cannot be changed
+  (rule 7; ruling R97).
 - **If the player reaches a text field while using a controller**: Text entry
   does not start. Interface foundation's letter board opens in the Menu
   context instead, whatever mode opened it, Conversation included
@@ -1374,9 +1391,11 @@ Numbers are checked to within 0.001 unless a criterion says otherwise.
   notch down, **THEN** `hero_next` is pressed and released in the same frame.
   **WHEN** five notches down arrive in one frame, **THEN** `hero_next` is
   pressed and released five times in that frame, in order.
-- [ ] **AC-35** (same frame, Logic) **GIVEN** `attack` and `quick_spell` go
-  down in one frame with equal times, **THEN** both are delivered, `attack`
-  first.
+- [ ] **AC-35** (same frame, Logic; ruling R97) **GIVEN** `attack` and
+  `quick_spell` go down in one frame, the press of `quick_spell` arriving
+  first, **THEN** both are delivered, `quick_spell` first. **GIVEN** the same
+  frame with the press of `attack` arriving first, **THEN** `attack` is
+  delivered first.
 - [ ] **AC-36** (stored bindings, Logic) **GIVEN** a stored bindings file that
   cannot be read, **WHEN** the game starts, **THEN** every binding is its
   default and one notice is raised. **GIVEN** a stored file naming an action
@@ -1493,10 +1512,13 @@ Numbers are checked to within 0.001 unless a criterion says otherwise.
   second, **WHEN** this system's work is measured as in AC-43, **THEN** it
   averages under 0.2 ms a frame. ADVISORY until the reference machine is named
   in the Milestone 1 architecture record (performance budget).
-- [ ] **AC-57** (rules 5 and 7, `delete`, Logic) **GIVEN** defaults and Text
-  entry, **WHEN** Backspace is pressed, **THEN** `delete` fires once. **WHEN**
-  the player tries to clear both keyboard slots of `delete`, **THEN** the
-  second change is refused and the reason names `delete`.
+- [ ] **AC-57** (rules 5 and 7, `delete`, Logic; ruling R97) **GIVEN**
+  defaults and Text entry with keyboard and mouse active, **WHEN** Backspace
+  is pressed, **THEN** the field erases one character and no `delete` action
+  is delivered. **WHEN** a change to either keyboard slot of `delete` is asked
+  for, **THEN** it is refused and the reason says the slot is fixed. **GIVEN**
+  a controller button bound to `delete` and Text entry, **WHEN** it is
+  pressed, **THEN** `delete` fires once.
 - [ ] **AC-58** (rules 5 and 7 and States and Transitions 1, the letter
   board, Logic; ruling R30) **GIVEN** defaults, **THEN** `delete` has no
   controller binding; **WHEN** one is given and then cleared, **THEN**
@@ -1534,9 +1556,10 @@ Numbers are checked to within 0.001 unless a criterion says otherwise.
   slot has I for up, K for down, J for left and L for right; **GIVEN**
   Capture on it again, **WHEN** the mouse travels 200 units in 0.1 s,
   **THEN** nothing is captured, a message says `navigate` cannot take the
-  mouse, and Capture goes on. **GIVEN** Capture on a keyboard slot of
-  `delete`, **WHEN** the X key is pressed, **THEN** it is refused with a
-  message and Capture goes on. **GIVEN** Capture on the first slot of
+  mouse, and Capture goes on. **GIVEN** the bindings screen, **THEN** no
+  keyboard slot of `delete` is offered for Capture; **WHEN** a change of one
+  to the X key is asked for directly, **THEN** it is refused as fixed
+  (ruling R97). **GIVEN** Capture on the first slot of
   `look`, **WHEN** the mouse travels 200 units in 0.1 s from the frame
   Capture starts, with no frame between in which it is still, **THEN**
   nothing is captured; **WHEN** it is then still for one frame and travels

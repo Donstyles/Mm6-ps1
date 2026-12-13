@@ -230,6 +230,10 @@ happens in the frame its tell ends.
   damage and defence's rule 27 keep the same order. A tell whose time runs out in a frame releases in that
   frame even if something earlier in the same frame would have broken it: a
   stagger, a mark, a fall or the creature's death (Edge Cases, "The hand").
+  Inside the creatures' part of that order, timing runs first, then
+  thinking: the times of every creature's act move on (tells end, releases
+  happen), then the creatures due a think think (ADR-0004 Decisions 2 and
+  11; ruling R97).
 
 **4. Nothing is left to chance.** No rule in this document draws a number.
 The same creature, in the same place, with the party doing the same thing,
@@ -775,6 +779,12 @@ happens.
 | Hand changed | The creature, the state before and after, and the length of the new state if it is timed |
 | Open began, open ended | The creature and the cause |
 | Gave up | The creature and why: lost the party, or no way |
+
+When one change of a creature makes several announcements, they are made in
+the order of this table (Act began, Aim locked, then Act released or Act
+broken, are the act's), and a release is shaped like a hero's: the strike
+and Hits' reply to the creature first, then the creature's own announcements (ADR-0006
+Decision 11; ruling R97).
 
 Any system may ask, in any frame, for any creature: its body; its mind; its
 hand, the act in hand, how far into the present part it is and how long that

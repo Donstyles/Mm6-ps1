@@ -552,6 +552,18 @@ choices. It must be answered before anything else on the display takes input.
   lost" (Game flow, rule 17), where the player may have no working controller
   to choose with. An any-input notice has exactly one choice, and that choice
   is its safe choice.
+- **Two askers.** Game flow owns the Notice mode (its priority, level and
+  stack rule); each notice shown is owned by whoever asked for it. A notice
+  of Game flow's own (a stall, a failure, quit only, a lost controller)
+  displaces a notice of this system that is showing or waiting; that notice
+  keeps its place at the head of its queue and is asked for again when the
+  top is free. A notice of this system asked for while one of Game flow's
+  shows waits in the queue (ADR-0004 Decision 9; ruling R97).
+- **No answer in the first frame.** A notice takes no answer in the frame it
+  is first shown. The first press that can answer it is one read in a later
+  frame, after it has been drawn, so an Enter pressed to keep a typed name
+  cannot answer a notice the player has not yet seen. This holds for this
+  system's notices and for Game flow's (ADR-0011 Decision 6; ruling R97).
 
 Words that must not stop the world do not go in a notice. They go in the
 message line.
@@ -629,6 +641,11 @@ reads into its rules, its data or its code. It writes a **text key**, and the
 table gives the words for the player's language. This holds from the first
 piece of content, test content in the combat room included. The one exception
 is words the player typed, such as a hero's name, which are stored as typed.
+The start-up failure screen (Game flow, rule 18) is the other exception, to
+this rule and to the kit: it is drawn with the engine's own font and theme,
+and if the text tables cannot be read either it shows last-resort English
+lines written in code, because the kit, the fonts or the tables may be what
+failed (ADR-0007 Decision 8; ruling R97).
 
 **32. Keys.** A key is two to five words in lower-case letters, digits and
 underscores, joined by dots, at most 64 characters: for example

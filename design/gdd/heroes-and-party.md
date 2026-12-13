@@ -916,6 +916,10 @@ to applies 0, and nothing is announced. A Down hero who is harmed applies
 - **If a save names a calling that no longer exists, or does not hold
   exactly four heroes**: the build is refused with that reason and the
   state returns to No party.
+- **If the first party's data (rule 22) is left with fewer than four heroes**
+  once its bad rows are refused: the file is refused and the game does not
+  start. The start-up failure screen offers to try again or quit
+  (`design/gdd/game-flow.md`, rule 18; ADR-0007; ruling R97).
 - **If a build gives a hero no name, or one longer than `hero_name_max`**: a
   new party is refused with that reason. A party from a save is accepted:
   a long name is cut to the limit, an empty one becomes the calling's name,
@@ -1532,7 +1536,7 @@ the answer.
 
 | Question | Owner | Deadline | Resolution |
 |----------|-------|----------|-----------|
-| Can the pinned engine keep these records, announce changes in the same frame, hold back a listener's calls until the change in hand is done, and run a check at the end of a frame? NOT SOURCEABLE: `docs/engine-reference/godot/modules/` has no page for this domain (scripting and data), so feasibility was not checked against the pinned engine. Rules 10, 16, 19 and 20 assume yes. | Technical director, in an architecture decision record | Before the first story for this system | Open |
+| Can the pinned engine keep these records, announce changes in the same frame, hold back a listener's calls until the change in hand is done, and run a check at the end of a frame? NOT SOURCEABLE: `docs/engine-reference/godot/modules/` has no page for this domain (scripting and data), so feasibility was not checked against the pinned engine. Rules 10, 16, 19 and 20 assume yes. | Technical director, in an architecture decision record | Before the first story for this system | Closed 2026-12-12 by ADR-0006 Decision 7: a listener's answer is held and runs at the next drain point after the phase of the announcement, never inside the announcing step. The end-of-frame check is ADR-0004's (`f5_end_frame`). Ruling R97 |
 | Is getting up free? Under this document the cheapest heal raises a hero. If 8 adds no delay and 10 or 15 add no lasting cost, being knocked down has no price and Pillar 2 is weakened. | 8 Hero actions, with 10 and 15 | When each is designed | Open in part. Hero actions (2026-12-12, rule 22): a raised hero's hand recovers for 3.0 s before it can act. Whether 10 or 15 add a lasting cost is still theirs |
 | Are these the right seven attributes and the right names? The owner asked for "a different set" without naming one; the set here is the agent's reading. Renaming is free at any time. Adding or dropping one changes 8, 9, 10 and 11. | Owner | Before 9 is designed | Open |
 | Do blows roll to hit at all? Aim ("how reliably a blow lands") and Fortune both presuppose rolls of chance. Pillar 4 wants a blow to land because it was timed well. If 9 uses no roll to hit, Aim needs another job (for example how much of a blow's force lands) and Fortune should be dropped and its points given back to the spreads. | 9 Hits, damage and defence; 10 Conditions | When 9 is designed | Answered 2026-12-10 by `design/gdd/hits-damage-and-defence.md`, rules 12, 15 and 24, by the authoring agent; the owner has not ruled on it. No roll to hit. Aim sets `keenness`, which makes a hero's blows land cleanly more often; Quickness sets `slip`, which lets a hero half slip a blow; Fortune tips the same roll by its edge and is kept; Brawn sets `might`. Grit is not read there. Rule 4's wording for Aim, "how reliably a blow lands", should be read as how cleanly. Rule 4 now says so: decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule. |

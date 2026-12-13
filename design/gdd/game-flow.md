@@ -297,6 +297,24 @@ Notes on the table:
   their own, so one can be answered over Loading, whose own context takes no
   input. Over a running world a notice is shown only in answer to a press the
   player just made, so it is not a mode the game enters by itself (rule 13).
+  Game flow owns the Notice mode (its priority, level and stack rule); each
+  notice shown is owned by whoever asked for it. A notice of Game flow's own
+  (the stall notice, the offer after a failed load, the notice that offers
+  quit only, the "controller lost" notice) displaces an interface notice that
+  is showing or waiting; the interface notice keeps its place at the head of
+  its queue and is asked for again when the top is free. An interface notice
+  asked for while one of Game flow's shows waits in the queue. A notice takes
+  no answer in the frame it is first shown: the first press that can answer
+  it is read in a later frame, after it has been drawn, so an Enter pressed
+  to keep a typed name cannot answer a notice not yet seen. This holds for
+  Game flow's notices as for the interface's (ADR-0004 Decision 9, ADR-0011
+  Decision 6; ruling R97).
+  **Data report (development builds only).** When values in the game's data
+  were refused, held or reported at start, a build that is not a release
+  build shows one Notice over the first base mode entered after Boot (Title;
+  Loading in the combat room) with the counts and where the list is, and one
+  choice, Continue. A release build never shows it. It is a development aid
+  (ADR-0007 Decision 8; ruling R97).
 
 **11a. Reasons.** These are data beside the mode table, and the only reasons
 Game flow gives.
@@ -389,7 +407,9 @@ whose start is at least `resume_delay` (0 s today) of interface time after the
 start of frame R; at 0 that is frame R itself. Its first step obeys the
 step limit. Input and bindings'
 rule 17 already ensures that a button held while a screen closes does not fire
-an act.
+an act. A play press that arrives during the resume delay is dropped, as one
+is while the world is stopped (rule 14); with the delay at 0 this changes
+nothing in play (ruling R97).
 
 **16. The pause menu.** Game flow reads `open_system_menu` itself. When it
 fires in a mode that allows the pause menu, Pause is entered. Every other
@@ -414,6 +434,10 @@ for its mode like any other system.
   "window in the background". That reason holds until the window has focus
   again. If the option is off, the game goes on.
 - **Loading fails or stalls** (rule 18).
+- **An internal fault leaves play unsound** (the cap on answers held back in
+  one frame is reached; ADR-0006 Decision 8). It is handled as a failed leave
+  (rule 18): to Title with a message, or, with no Title, the notice that
+  offers quit only (ruling R97).
 
 **18. Loading.** Loading is given a list of tasks by other systems (read a
 saved game, load an area) and a base mode to enter when all are done. It ends
@@ -428,7 +452,17 @@ by itself.
 - If no task reports progress for `loading_stall_time`, a Notice over Loading
   offers to keep waiting or to give up. Giving up is treated as a failure: to
   Title, or, with no Title, the offer to try again or quit. The player is never left on a
-  loading screen with no way out.
+  loading screen with no way out. The tasks go on working under the stall
+  notice; if the last one finishes while it shows, Loading ends when the
+  notice is left (ruling R97).
+- Leaving a place is not retried. "Try again" runs the load again, never the
+  leaving. A failure while leaving, or giving up while leaving, cannot be
+  retried: it goes to Title with the message, or, with no Title, to a notice
+  that offers quit only (ruling R97).
+- **Data that cannot be read at start.** If a data file the game needs is
+  missing or refused at start, no mode is entered: before any mode exists,
+  the game says what is wrong and offers to try again or quit, as for a
+  failed load (the start-up failure screen, ADR-0007 Decision 8; ruling R97).
 
 **19. Closing the game.** A request to close the window is never refused and
 never waits on a mode. What is written to disk on the way out is Save and
@@ -570,7 +604,7 @@ The stage clock uses the same limit without the speed:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| frame_time | float | 0 s and up | calculated | Real time since the last frame. |
+| frame_time | float | 0–1.0 s | calculated | Real time since the last frame, never more than `max_play_step` (1.0 s): the engine itself cuts a longer frame there (ADR-0004, Decision 6), so after a long hitch every clock loses the same time. |
 | max_world_step | float | 0.05–0.20 s | data file | The most the world may move forward in one frame. Starting value 0.10 s. Must stay at or under Creature behaviour's `think_interval`. |
 | world_speed | float | 0–1 | calculated | The result of formula 3. |
 | world_running | int | 0 or 1 | calculated | 1 when level_in_force is 0 and at least `resume_delay` of interface time has passed since the start of the first frame of this spell at Running (rule 15); otherwise 0. |
@@ -636,7 +670,7 @@ The play_step formula is defined as:
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| frame_time | float | 0 s and up | calculated | Real time since the last frame. |
+| frame_time | float | 0–1.0 s | calculated | Real time since the last frame, never more than `max_play_step` (1.0 s): the engine itself cuts a longer frame there (ADR-0004, Decision 6), so after a long hitch every clock loses the same time. |
 | max_play_step | float | 1.0 s | constant | A guard for the machine going to sleep and waking. Not a design value, so it is fixed. |
 | level_in_force | int | 0–2 | calculated | The result of formula 1. |
 
@@ -645,8 +679,8 @@ The play_step formula is defined as:
 menus: play time rises by two hours.
 
 Boundaries worked: a stopped world adds nothing. A machine that sleeps for
-eight hours with the game running produces one frame of 28,800 s, which adds
-1 s.
+eight hours with the game running produces one frame, cut to 1.0 s, which
+adds 1 s.
 
 ### 5. A stalled load
 
