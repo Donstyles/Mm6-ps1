@@ -303,7 +303,13 @@ Measured, software GL:
    **Placement checks.** The bake fails a place whose placements of creature kinds number more
    than `creatures_awake_max` (24, ADR-0013's data), and warns of a placement whose `leash_range`
    is more than one `cell_size`, since a walk home from farther is made of 3 x 3-cell legs and can
-   stop in a dead end (ADR-0010 Decision 12).
+   stop in a dead end (ADR-0010 Decision 12). Both from the roster's data and failing the bake,
+   naming the placement: a **barring** kind (roster rule 20, behaviour rule 25) must stand where
+   the clear way, the narrowest span through it of the rule-25 mesh (Decision 15), is at least its
+   width and under its width plus `bar_way_slack`; and, with its body cut from that mesh, every
+   part an arrival reaches must still hold an arrival (system 3's crossings land there). A
+   **rank 4 or 5** kind (roster rule 21) must be seen from the party's eye height at every
+   polygon of that mesh at a path distance of `read_range` on a shortest path from an arrival.
 
 8. **What moves or changes is a part.** The builder has
    `part(id, kind, shades := false, travels := false)` and `end_part()`. Geometry made between
@@ -475,7 +481,10 @@ Measured, software GL:
       0.3667 unsafe). Not measured: edge removal with back faces on (ADR-0010).
     - **Ground kinds.** The builder has `ground(kind)`, the kind under every collision triangle
       built after it (stone, earth, wood, water and so on: rule 25's last row; the list is
-      `assets/data/world/world_ground_kinds.json`, ADR-0010's). An unknown kind fails the bake. The bake orders each chunk's and part's collision triangles by kind and writes a
+      `assets/data/world/world_ground_kinds.json`, ADR-0010's). An unknown kind fails the bake.
+      Ground the party cannot stand is painted with a `cannot_stand` kind; there is no marker
+      volume. A part face of a `cannot_stand` or `wade` kind fails the bake: a moving floor is
+      plain ground. The bake orders each chunk's and part's collision triangles by kind and writes a
       table of face ranges (`ground_kinds`, `ground_face_ends`). A ray's `face_index` then gives the
       kind. Measured: `face_index` is -1 under Jolt unless the project setting
       `physics/jolt_physics_3d/queries/enable_ray_cast_face_index` is on; with it on, 128 of 128
@@ -526,7 +535,13 @@ Measured, software GL:
       0.5 m (half rule 25's 1.0 m passage), `agent_height` 2.0 m, `agent_max_climb` 0.375 m
       (`step_height` 0.4 m rounded down to the 0.125 step, so it errs strict) and `agent_max_slope`
       40° (`max_slope`), and reports every walkable floor it leaves out. A warning to whoever lays
-      out the place, never a failure, never written to the cells.
+      out the place, never a failure, never written to the cells. Of Movement's AC-27 the report
+      lists, from that mesh: passages under 1.0 by 2.0 m, risers over 0.4 m, slopes over 40°; from
+      the parts: a ridden top that holds no 1.6 m disc; from Decision 14: walkable faces with no
+      kind; and walkable edges with walkable ground across within 3.5 m (4.5 m from a part) not
+      more than `step_height` higher, as gap candidates. An arrival not on a chunk (on a part),
+      on a `cannot_stand` or `wade` kind, or without room for a 0.4 by 1.8 m cylinder fails the
+      bake. Which passages and gaps are meant, and so the empty list AC-27 asks, is a person's.
 
 ### Asks of other records
 
@@ -657,7 +672,7 @@ What the bake writes and the game reads. Each line is a `Resource` class; every 
 
 | Class | Fields |
 |---|---|
-| `PlaceManifest` | `engine_version: String`, `tool_version: String`, `source_hashes: PackedStringArray` (SHA-256 hex of layout, script, `ids.txt`, in that order), `sun_direction: Vector3` (unit, toward the sun), `shadow_keep: Color`, `shade_light: Color` (both Decision 6), `haze: HazeFigures`, `haze_colour: Color` (the place's), `rooms: Array[RoomInfo]` (index = room number), `openings: Array[OpeningInfo]`, `cells: Array[PlaceCell]`, `nav_classes: Array[NavClass]`, `parts: Array[PlacePart]`, `id_list: Array[IdEntry]` (every line of `ids.txt`), `ids_present: Array[IdEntry]` (every mark and part id, duplicates kept), `placements: Array[Placement]` (snapped) |
+| `PlaceManifest` | `engine_version: String`, `tool_version: String`, `source_hashes: PackedStringArray` (SHA-256 hex of layout, script, `ids.txt`, in that order), `sun_direction: Vector3` (unit, toward the sun), `shadow_keep: Color`, `shade_light: Color` (both Decision 6), `haze: HazeFigures`, `haze_colour: Color` (the place's), `rooms: Array[RoomInfo]` (index = room number), `openings: Array[OpeningInfo]`, `cells: Array[PlaceCell]`, `nav_classes: Array[NavClass]` (a copy of `world_nav_classes.json`, the source, checked against it at Boot, ADR-0008 Decision 11), `fall_out_height: float` (the lowest collision vertex less `fall_out_margin`, bake data, 5 m to start; Movement rule 17), `parts: Array[PlacePart]`, `id_list: Array[IdEntry]` (every line of `ids.txt`), `ids_present: Array[IdEntry]` (every mark and part id, duplicates kept), `placements: Array[Placement]` (snapped) |
 | `IdEntry` | `id: String`, `status: StringName` (`&"live"`, `&"retired"`; `&""` in `ids_present`), `kind: StringName` |
 | `HazeFigures` | `reach: float`, `curve: float`, `most: float`, `tone_span: Vector2`, `near_colour: Color`, `far_colour: Color`: the global shader values of ADR-0002 Decision 9, named after the look test's `env_haze`, renamed only with ADR-0002 |
 | `RoomInfo` | `name: StringName`, `layer: int` (2 to 19), `boxes: Array[AABB]`, `open_air: bool`, `own_haze: bool`, `haze_colour: Color`, `sound: StringName` (`&""` when none) |
@@ -667,7 +682,7 @@ What the bake writes and the game reads. Each line is a `Resource` class; every 
 | `NavClass` | `name: StringName`, `agent_radius`, `agent_height`, `agent_max_climb`, `agent_max_slope: float` (degrees) |
 | `PlaceCell` | `cell_id: String` (`"<x>_<z>"`), `square: Rect2` (x and z), `bounds: AABB` (the square, with the heights it holds), `scene_path: String`, `chunks: Array[CellChunk]` (empty when no collision), `nav_paths: PackedStringArray` (one per `nav_classes`, same order), `rooms: CellRooms`, `probe: CellProbe` (null when no collision; may hit any chunk) |
 | `CellChunk` | `path: String` (`<cell>/collision_<n>.res`), `triangle_count: int`, `ground_kinds: Array[StringName]`, `ground_face_ends: PackedInt32Array` (one past each kind's last face, within this chunk), `face_light: PackedByteArray` (12 bytes a face; empty when `body_only`), `body_only: bool` (layer 3 when true, else layer 1) |
-| `PlacePart` | `enum Style { MOVER, BAKED }`; `id: String`, `kind: StringName`, `style: Style`, `travels: bool`, `rest_transform: Transform3D`, `start_room: int`, `scene_path`, `shape_path: String`, `ground_kinds: Array[StringName]`, `ground_face_ends: PackedInt32Array` |
+| `PlacePart` | `enum Style { MOVER, BAKED }`; `id: StringName`, `kind: StringName`, `style: Style`, `travels: bool`, `rest_transform: Transform3D`, `start_room: int`, `scene_path`, `shape_path: String`, `ground_kinds: Array[StringName]`, `ground_face_ends: PackedInt32Array` |
 | `Placement` | `id: String`, `kind: StringName`, `transform: Transform3D` (snapped; position and facing), `data: Dictionary`, `arrival: bool` (true for kind `&"arrival"`: ADR-0008 finds it by id with no cell loaded) |
 
 **Part ids the CI check accepts.** The first argument of `part(` must be one of:
@@ -1071,3 +1086,6 @@ Asks of later records, 2026-12-13: ADR-0014 (a) to (d), ADR-0002 rows 12 and 13 
 warning), ADR-0010 (deep water, kinds, classes, bound, leash), ADR-0013 (creatures, route), ADR-0008
 (`body_only`): all taken, none refused (Asks of other records). ADR-0010, after its confirming
 look: the edge wall stops 0.01 m under walkable ground spanning the line (Decision 14).
+
+2026-12-13: amended after the architecture review (items Names 5 to 8; S2 TR-movement-017,
+TR-roster-016, TR-movement-022, TR-behaviour-014; B1-10, B1-15, B1-17).

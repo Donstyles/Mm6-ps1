@@ -66,7 +66,7 @@ Interface rule 34's fallback and rule 33's values, plural forms and number marks
 | Field | Value |
 |-------|-------|
 | **Depends On** | ADR-0004, ADR-0005 |
-| **Enables** | ADR-0008, ADR-0009, ADR-0015 (options file), ADR-0016 (localisation), ADR-0002's render data, every module's first data story |
+| **Enables** | ADR-0008, ADR-0009, ADR-0015 (options file), ADR-0016 (localisation), the render-data story of ADR-0002 (not the record), every module's first data story |
 | **Blocks** | Every story that reads a data file or shows a word; Milestone-1 coding |
 | **Ordering Note** | **ADR-0004** (Proposed): its `ModeRow` and `FlowTuning` take Decision 7's sealed form; Decision 8 uses its `ModeRequests.request` and `top_changed`; a stop at Boot means its frame 1 is never reached. **ADR-0005** is not written. Assumed exactly: (A1) App builds one `DataCatalog` and one `Text` at Boot stages 2 and 3 and keeps them until quit; `Text` refills in place on a change of language. (A2) A module never receives the catalog, a path or a dictionary: App hands it the typed read-only arrays the catalog builds. (A3) A module's `Schema` is a class in its folder, built by App with no arguments. (A4) `Log` reaches both by injection. (A5) `Text` is handed by `setup` to every Node that shows words. If ADR-0005 decides otherwise, Key Interfaces change; the loader and the checks do not |
 
@@ -126,7 +126,8 @@ owner, registry name, bad-value outcome. It may add row and cross-file checks.
   its own file with `extra_rows_file(file_id, version, required, into_table)` (for example
   `items_acts.json` into `actions_acts` when 22 Items gives weapons acts, Hero actions rule 11). Its
   rows are checked by the owner's `RowSpec`, come after the owner's in schema order, share one id
-  space and count toward the row limit.
+  space and count toward the row limit. The means is general: any table may take extra files (for
+  example Conditions' `venom` row into Hits' harm kinds table, ADR-0018).
 
 Why code: a GDD's limits are rules its acceptance criteria test; code types the checks and carries
 the rules no declarative form expresses (Alternative 1). A designer edits only JSON; a new knob is
@@ -533,12 +534,12 @@ the file, so Boot stops naming it. `haze_blend` is held before `haze_blend_side`
 `RenderKnobs` has `room_light_reach_max` and `room_light_reach_max_set` (case f). `HazeFormulas` is
 ADR-0002's.
 
-**Data named by later records** (ADR-0010, ADR-0014; neither asks this record anything):
+**Data named by later records** (ADR-0010, ADR-0011, ADR-0014):
 
-- **File names.** ADR-0010's `assets/data/world/ground_kinds.json` and `nav_classes.json` break
-  Decision 2's rule that a file id begins with the slug and `_`: they are `world_ground_kinds.json`
-  and `world_nav_classes.json` (an ask of ADR-0010). `figures_kinds.json` and `figures_knobs.json`
-  already conform.
+- **File names.** `assets/data/world/world_ground_kinds.json`, `world_nav_classes.json` (ADR-0010,
+  renamed: met), `assets/data/figures/figures_kinds.json`, `figures_knobs.json`.
+- **`assets/data/ui/ui_look.json`** (ADR-0011's `KitLook`): read by `DataCatalog` at stage 2 with the
+  kit's schema like any file; the kit takes the sealed record, never a path or its own loader.
 - **`GroundKind`** (`id`, `footfall`, `wade`, `cannot_stand`): `ident`, a `ref` to the sound
   table's `dotted_key`, two `flag`s. **`NavClass`**: radius and height a multiple of 0.125 is a
   row check that refuses the file (ADR-0010 Decision 12), tested as `x / 0.125 == floor(x / 0.125)`,
@@ -790,4 +791,5 @@ advisory, "the core choices stand". This second form answers each:
 | Confirming look | All fifteen closed. N1 (blocking): the listener records `_posted` and defers `_post_report`, which disconnects and posts (ADR-0006 Decision 5); a refusal or Exploring only logs; ADR-0006 holder ask. N2: `_set` flags sealed; Validation 11 expects them. N3: the faulting getter only on `nullable()` fields. Checked against ADR-0004 `5d39a7e`: `GameFlow.start` never called on a stop; Continue is the kit's, not `ModeChoices` |
 | ADR-0012 review, ruling (d) | Added `dotted_key` (Decision 4's rule, kinds table, `ref`, Key Interfaces, `REFUSE_ROW` row, Validation 7); key patterns match with `\A...\z` (two short probes run on 2026-12-13 and not kept in the repository: the name is free of clashes, the examples behave as stated; Validation 7 restates them as a test). Probe path now `prototypes/adr-probes/adr-0007/` |
 | ADR-0002 diff check, rulings (c), (d); ADR-0010, ADR-0014 | `fade_edge_bound(blend, side)`; no knob count, `shadow_skirt` refuses the file; data of ADR-0010 and ADR-0014 named (file names to `world_` ask, 0.125 check, strength ranges, `FigureKind` index) |
+| 2026-12-13 | Amended after the architecture review (items B1-13, B2-16c, B1-12, B2-15, S3 TR-hits-023; the ADR-0015 item needs no change) |
 | Own checks | H&P rules 3, 12, 22 and Tuning Knobs re-read: TR-party-002 corrected to a refusal; TR-party-008 confirmed. Creature behaviour rule 3 re-read: TR-flow-017 confirmed. `names_final.gd`: no clash |

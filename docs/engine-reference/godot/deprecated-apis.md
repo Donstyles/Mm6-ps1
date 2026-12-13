@@ -1,6 +1,6 @@
 # Godot — Deprecated APIs
 
-Last verified: 2026-10-17 (4.7 rows); 2026-02-12 (rest)
+Last verified: 2026-10-17 (4.7 rows); 2026-02-12 (rest); 2026-12-13 (the `map_force_update` row added, marked not checked)
 
 The 4.7 migration guide lists no formal deprecations; the 4.7 rows below are
 renames and removals from it
@@ -39,6 +39,7 @@ with the "Use Instead" column.
 | `DisplayServer.AccessibilityLiveMode` for `Control.accessibility_live` | `AccessibilityServer.AccessibilityLiveMode` | 4.7 | Enum moved to `AccessibilityServer` |
 | `AudioEffectSpectrumAnalyzer.tap_back_pos` | — | 4.7 | Removed |
 | `EditorSceneFormatImporter.IMPORT_*` constants | `EditorSceneFormatImporter.ImportFlags` enum | 4.7 | Same names, now in an enum |
+| `NavigationServer3D.map_force_update()` | Let the map sync on the next physics tick | not checked | Marked deprecated in the online 4.7 class reference (seen 2026-12-12, `prototypes/threaded-load-spike/REPORT.md`); the 4.7.2 class reference written by `--doctool` carries no mark; the version it was deprecated in was not checked. ADR-0008 avoids the call |
 
 ## Patterns (Not Just APIs)
 

@@ -786,8 +786,10 @@ The spike's report gives the pros and cons of 1 and 2.
 
 Total guessed under the 0.5 ms proposal. Memory: every take is held from Boot; the GDD's open
 question on how many recordings may be held is ADR-0013's. Its Decision 12 answers: the held takes
-stay within 64 MB of the 2,048 MB ceiling. Its Decision 13's 50 ms is the game's share only;
-end-to-end latency stays this record's (Validation 24).
+stay within 64 MB of the 2,048 MB ceiling. Its Decision 13's 50 ms runs from a press to
+the asking frame (the game's share); rule 27's 50 ms, from the asking frame to the sound leaving
+the machine, driver included, is this record's (Validation 24). Press to sound is the two
+together and is not measured end to end.
 
 ## Migration Plan
 
@@ -885,7 +887,7 @@ not targeted yet and stay unmeasured.
 | ADR-0009 | None: `focus_lost`, `focus_regained` are in ADR-0006's Input list | |
 | ADR-0010 | The mask for sound walls; one ray under 5 µs on the reference machine; no hit at a ray's own start | **Met** (ADR-0010 Decisions 1, 2 and 10: `MASK_WORLD`, the start rule, 1.5 to 1.7 µs a ray in its container). Had it been refused: `through_walls` on more definitions (Risk 8) |
 | ADR-0011 | None: the kit's `f2_input` cues are its Decision 6 | |
-| ADR-0015 | Settings calls `Sound.set_options` with the seven options at start and on each change | Later record |
+| ADR-0015 | Settings calls `Sound.set_options` with the seven options at start and on each change | Being written (2026-12-13) |
 | Architecture | § 4: the kit's `f2_input` step as a caller. § 4.3 and its Boot line: Decision 2's two departures. § 13.4: `setup`, `levels(out)`, `place`. § 13.5: the new types. § 19 row 9: closed (MEASURED) | Coordinator |
 | TR registry | TR-sound-002: "groups as per-voice gains", not "as buses" | Coordinator |
 | Sound GDD | Tuning Knobs: `music_voices` as Sound's placeholder until system 37 states its need. § 19 row 25: `keep_level_across_lean`. AC-29a: Validation 24's method | GDD owner |
@@ -899,3 +901,5 @@ nineteen addressed. Confirming look, 2026-12-13: APPROVE; advisories N1 to N6 an
 folded in the same day.
 
 2026-12-13: budget taken from ADR-0013: held takes within 64 MB (Decision 12); its 50 ms the game's share, end-to-end latency this record's (Decision 13) (Performance Implications; Validation 24, 27).
+
+2026-12-13: amended after the architecture review (stage B2 finding 11: the two 50 ms measures told apart; ADR-0015 is being written).

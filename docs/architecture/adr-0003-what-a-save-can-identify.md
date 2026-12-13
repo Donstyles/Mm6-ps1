@@ -26,7 +26,7 @@ Decision 12 checked in the spike's `inplace` run, 79 checks in `--run all` and 2
 `--run kill`, all passing; after the technical director's confirming look, 81 and 2, all passing,
 with a mutation check that a read filling as it goes is caught.
 
-2026-12-13, the same engine, a probe outside the repository: `JSON.stringify` writes the int
+2026-12-13, the same engine, a probe kept at `prototypes/adr-probes/adr-0003/`: `JSON.stringify` writes the int
 9007199254740991 as `9007199254740991` with or without `full_precision`, the float as
 `9007199254740991.0` (with it, `9.007199254740991e+15`); `JSON.parse_string` and `JSON.parse`
 give a float, whose `int()` is exact, and read `1`, `1.0` and `1e0` alike as floats.
@@ -574,8 +574,9 @@ Each row is one change to ADR-0001 as it is written, at the place named.
   `clear()` (new game, in place, any holder; emits `loaded` with an empty report), `require(id, field)` (a
   required game-wide field), `cell_loaded(place, cell)` (a cell already counted: nothing, no
   fault, no second count), `cell_unloaded(place, cell)` (the last cell of a place
-  unloading unloads the place), `unload_place(place)`, and a signal `loaded(report)` after a
-  load or a `clear()`, so that nodes read their state then.
+  unloading unloads the place), `unload_place(place)`, and a signal `loaded(report: LoadResult)` after a
+  load or a `clear()` (an empty `LoadResult` then), so that nodes read their state then (a row of
+  ADR-0006's catalogue, with its holders as listeners).
 - `FieldWriter`, the store's write capability (ADR-0005 Decision 4), made only by `register`:
   `set_field(id: String, kind: StringName, field: String, value: Variant) -> bool` (false and a
   report line when refused), `clear_field(id, field)`, `remove(id, kind)` (a picked-up item),
@@ -1049,3 +1050,5 @@ five advisory findings, all taken as written.
 | CL-1 (closing look). Refusing an id with no record forbade removing or moving a thing never written to | `remove(id, kind)` and `set_place(id, kind, place)`; on no record they make the removal mark or the record of that kind; `clear_field` then does nothing; a wrong kind is refused | Key Interfaces; Validation Criterion 14 |
 
 2026-12-13: budget taken from ADR-0013: 2 MB, written in 500 ms on the reference class, never in a play frame (Performance Implications; Validation Criterion 15; Related).
+
+2026-12-13: amended after the architecture review (stage B1 finding 3: `loaded` is a row of ADR-0006's catalogue; stage B3 finding 4: the JSON probe is kept in the repository).

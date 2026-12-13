@@ -204,9 +204,10 @@ walking into it (ADR-0005 Decision 2, `setup_<base>`; P1). A piece needing more 
 it from its root's `setup`. `KitParts`, built by App at stage 10: `units`, `text`, `look`, `input`
 (`InputActions`, queries only, for button pictures), `logger`. Pieces never call `Focus`.
 
-**`KitLook`** reads `assets/data/ui_look.json` (an ADR-0007 schema the kit owns): per kind and
-state, the texture, nine-slice margins in units and source pixels, tile or stretch per region, the
-shadow, the faces, rule 7's inks, `pointer_size`. Loaded once at stage 10; the art director fills it.
+**`KitLook`** is built at stage 10 from the sealed rows `DataCatalog` reads from
+`assets/data/ui/ui_look.json` with the kit's schema (ADR-0007; no loader of the kit's own): per kind
+and state, the texture, nine-slice margins in units and source pixels, tile or stretch per region,
+the shadow, the faces, rule 7's inks, `pointer_size`. The art director fills it.
 
 **The owner in the editor.** A screen is a `.tscn` under `src/ui/screens/` (the HUD
 `src/ui/hud/hud.tscn`). Opened in the editor, each piece runs its editor path (P4): with no
@@ -353,9 +354,11 @@ catalogue holds listener rows for them only.
 built by App: `instantiate()`, `setup(...)`, `add_child`.
 
 - **Reads** in `present(clocks)` in `f6_present` after `Kit.present`: the owners' read-only views
-  (architecture § 13.4), `KitLayers` (`top_form()`, `base_mode()`), `clocks.level_in_force()`. HUD
-  rules 2 and 3 hold; tube levels go to whole pixels through `UiUnits` (HUD formula 2). Which
-  pieces show follows HUD rule 7's table.
+  (architecture § 13.4), `KitLayers` (`top_form()`, `base_mode()`, `plates_wanted()`, the last
+  being `TopState.plates_wanted` for rule 7's staged-mode plates), `clocks.level_in_force()`, and the
+  `aim_mark` option Settings hands it (stored by ADR-0015). HUD rules 2 and 3 hold; tube levels go to
+  whole pixels through `UiUnits` (HUD formula 2). Which pieces show follows rule 7's table; the HUD
+  names no mode.
 - **Records** only what a query cannot give later ("HUD R" in ADR-0006's catalogue; HUD rules 12 to
   15, 28, 37), in its own fields; `Text.language_changed` sets a flag.
 - **Writes nothing**, calls no command, holds no `Deferrer`, is handed no `ModeRequests`. Cues go
@@ -440,8 +443,13 @@ check. A menu reader is out of scope at the Standard tier (Limitation 4); the pi
 
 - **Unit, headless** (`tests/unit/ui/`), with `FixedWindowSize`, `ScriptedInputActions`, a fake
   `ReaderState`, `RecordingModeRequests` and pieces under `scene_root`; the field with `push_input`
-  key events (P5, P7 ran headless). Validation 1 to 10.
+  key events (P5, P7 ran headless). Validation 1 to 10, among them the HUD's `lasting_cover_max`
+  (HUD formula 9, AC-59) summed from `describe()`'s rects (Validation 9).
 - **Integration**: the combat room with App and the real Game flow (Validation 11, 12).
+- **Developer overlays** (Combat presentation rule 53) are kit pieces in `src/debug/overlays/`, made
+  and wired by App only when `OS.is_debug_build()`, and left out of release exports with the rest
+  of `src/debug/` (ADR-0013 Decision 7). The account of a blow (rule 52) is an ordinary kit panel
+  off the system menu, its words from `Text` keys (ADR-0007).
 - **Pictures, under Xvfb or on a real machine** (`production/qa/evidence/`): the kit sheet, each
   screen and the HUD at 1280x720, 1366x768, 1680x1050, 1920x1080, 2560x1080 and 3840x2160, each text
   size. A person looks at them; nothing automates "looks right" (coding standards).
@@ -535,16 +543,16 @@ func repair() -> void
 @abstract class_name ReaderState extends RefCounted
 @abstract func is_on() -> bool
 
-# src/ui/kit/kit_look.gd: ui_look.json, loaded once at stage 10 (Decision 3)
+# src/ui/kit/kit_look.gd: built at stage 10 from ui_look.json's rows (Decision 3)
 class_name KitLook extends RefCounted
-func load_look(path: String, logger: Log) -> bool  ## false, one fault per bad row (ADR-0007 schema)
+func _init(rows: Array[KitLookEntry], logger: Log) -> void  ## DataCatalog's sealed rows
 func entry(kind: StringName, look: KitPiece.Look) -> KitLookEntry
 func face(voice: StringName) -> Font
 func body_per_em(voice: StringName) -> float       ## per face, fallbacks included
 func ink(ink_id: StringName) -> Color
 func pointer_size() -> float                       ## units
 
-# src/ui/kit/kit_look_entry.gd: one sealed row
+# src/ui/kit/kit_look_entry.gd: one sealed row (the kit's schema: kit_look_schema.gd)
 class_name KitLookEntry extends RefCounted
 var texture: Texture2D; var margins_u: Vector4; var margins_px: Vector4i; var tile_middle: bool
 var tile_edges: bool; var shadow: Texture2D; var shadow_offset_u: Vector2
@@ -629,12 +637,13 @@ func showing(out: Array[StringName]) -> void  ## the HUD draws them (its rule 29
 ## TopState.base_mode_id of the last recorded top_changed; &"" before the first (frame 1's F0),
 ## which no reader sees, as Hud.present first runs in frame 1's F6.
 @abstract func base_mode() -> StringName
+@abstract func plates_wanted() -> bool          ## TopState.plates_wanted of the same record
 
 # src/ui/kit/kit.gd
 class_name Kit extends KitPiece
 func setup(parts: KitParts, window: WindowSize, reader: ReaderState, modes: ModeRequests,
-    choices: ModeChoices, kit_asker: ModeAsker, input: InputSystem, sounds: SoundRequests,
-    picks: HeroPicks) -> void
+    choices: ModeChoices, kit_asker: ModeAsker, input: InputActions, requests: InputRequests,
+    sounds: SoundRequests, picks: HeroPicks) -> void
 func screens() -> Screens
 func notices() -> Notices
 func messages() -> MessageLine
@@ -657,6 +666,7 @@ func setup(parts: KitParts, layers: KitLayers, messages: MessageLine, stats: Par
     hands: HeroHandsView, conditions: ConditionsView, roster: RosterView, sounds: SoundRequests,
     logger: Log) -> void
 func present(clocks: ClockView) -> void            # step, f6_present, after Kit.present
+func set_options(aim_mark: StringName) -> void     # &"when_aiming" or &"always", from Settings
 func _on_language_changed() -> void                # records
 # and one recorder per "HUD R" row of ADR-0006's catalogue, named _on_<signal>; not top_changed,
 # which only the kit records (the HUD reads KitLayers)
@@ -668,8 +678,10 @@ func teardown() -> void
 # ADR-0009's, RecordingModeRequests ADR-0004's and ADR-0005's.
 ```
 
-`Kit.setup` takes `InputSystem` because it calls Input's overlay requests (ADR-0009 Key Interfaces);
-a test passes a recording subclass. `describe` comes from `KitPiece`. One `class_name` per file;
+`Kit.setup` takes `InputActions` (the same object as `parts.input`) and `InputRequests` (ADR-0009),
+never `InputSystem`: on it the kit calls `begin_text_entry()`, `end_text_entry()`,
+`letter_board_opened()`, `letter_board_closed()`, `begin_capture(action, device, slot_index)` and
+`cancel_capture()`; tests pass ADR-0009's fake. `describe` comes from `KitPiece`. One `class_name` per file;
 no type that travels in a signal is an inner class. Every public name was checked against `Object`,
 `Node`, `CanvasItem`, `Control` and `RefCounted` members in the 4.7.2 doctool: none shadows one
 (`shown`, not `visible`; `piece_id`, not `name`; `place_u`, not `position`).
@@ -767,7 +779,7 @@ place moves in quarter units, and the scene file also carries the engine's pixel
 | TR-ui-017 | 45 | D5: a `Node2D` quill at the pointer's pixel, shown only while Free |
 | TR-ui-018 | F7 | D9: lists scroll by `UiFormulas.first_row` |
 | TR-hud-001 | hud 1 | D7: `Hud` is a tree of kit pieces on OverWorld |
-| TR-hud-004 | 4-7, F1, F9 | D7: pieces anchored to the edge frame; rule 7's table from level and `top_form()` |
+| TR-hud-004 | 4-7, F1, F9 | D7: pieces anchored to the edge frame; rule 7's table from level, `top_form()`, `base_mode()` |
 | TR-hud-005 | 8-10, F7 | D3, D7: four plate pieces at fixed unit places, never moved |
 | TR-hud-006 | 11 | D3, D7: `KitPicture` swaps whole pictures; mipmapped art (D2 rule 5) |
 | TR-hud-008 | 12-15, F2 | D7: tube levels in whole pixels via `UiUnits`; tide mark recorded at the blow; band by the plate's art |
@@ -775,6 +787,9 @@ place moves in quarter units, and the scene file also carries the engine's pixel
 | TR-hud-013 | 28, 29, F6-F8 | D6, D7: say line recorded from `press_refused`; messages from `MessageLine`, placed by the HUD |
 | TR-hud-015 | 33, 34 | D7, D5: the map slot reserved by place; corner keys clickable through the kit's `act_id` |
 | TR-hud-019 | 40 | D8: `describe(out)` with rule 40's ids |
+| TR-hud-023 | 7; game-flow 11b | D7: the plates in a staged mode from `KitLayers.plates_wanted()` (`TopState.plates_wanted`), no mode named |
+| TR-hud-016 | 36, F9 | D10, Validation 9: `lasting_cover_max` from `describe()`'s rects |
+| TR-feedback-021 | combat-presentation 52, 53 | D10: overlays debug-only in `src/debug/overlays/`; the account a kit panel with `Text` words |
 | TR-feedback-010 | combat-presentation 28, 29, F3, F4 | D7: chips and edge marks as kit pieces under `Marks`, placed by `world_to_window` and the edge frame |
 | TR-input-007 | input 10 | D5: pointer in window pixels from `InputActions.pointer`, in interface units by `to_units`; shown or hidden by `PointerState.mode`, so by the active device |
 
@@ -860,9 +875,9 @@ class (ADR-0013 Decision 6), recorded by its S6. Not yet measured.
 - **ADR-0006**: met (eef1ab1: kit R on `asker_told`; kit R and HUD R on `Text.language_changed`; the
   `.connect(` exemption removed; the kit and HUD announce nothing). The HUD does not record
   `top_changed` (it reads `KitLayers`); its R on that row can go.
-- **ADR-0007**: open: `ui_look.json` as the kit's schema; `Notices.post` as here (from a drain, never
+- **ADR-0007**: open: `assets/data/ui/ui_look.json`, read by `DataCatalog` with the kit's schema; `Notices.post` as here (from a drain, never
   a handler).
-- **ADR-0009**: none open. Its Decision 2's key list, switch timing and the pad's `delete` are the
+- **ADR-0009**: `InputRequests` with the six calls above, and its fake (Name 2). Otherwise none open. Its Decision 2's key list, switch timing and the pad's `delete` are the
   same as Decision 9 here.
 - **Architecture document**: § 6.3 as Decision 1 lists; § 6.9's Controls row (`FOCUS_ACCESSIBILITY`
   on pieces that take focus, and the guarded `LineEdit`), two rows more (the field's caret timer;
@@ -878,5 +893,8 @@ Written 2026-12-13. Technical director's review the same day: CONCERNS, 4 blocki
 ownership, the HUD handed `ModeRequests`, typing on cover or close, the editor drag), 11 advisory;
 all fixed in d9a2716, with probes P7 and P8. Confirming look: APPROVE; its advisories N1 to N5
 folded in.
+
+2026-12-13: amended after the architecture review (items S1 TR-hud-023, S1 TR-hud-016, S4
+TR-feedback-021, B1-12, B1-16, B3-10).
 
 2026-12-13: budget taken from ADR-0013: a screen's opening frame at most 33.3 ms on the reference class, a named worst case recorded by S6 (Performance Implications; Validation 17; Related).

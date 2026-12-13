@@ -164,7 +164,7 @@ to look the same.
 | **Depends On** | None |
 | **Enables** | ADR-0001 (how places are made), which bakes light for the picture this record fixes; ADR-0007 (the render data's schema); ADR-0008 (the warm-up as a loading task); ADR-0011 (the world layer under the interface); ADR-0013 (budgets, the reference class, the shares of `instance_uniform_max`); ADR-0014 (how a figure takes a place's light and casts); the code that draws the lights of `design/gdd/combat-presentation-and-feedback.md` rule 10a and of 11 Spells and schools |
 | **Blocks** | Milestone 2 (the walk): every epic that draws the world. Milestone 3 (the fight): the first creature, its shadow and the first light a burst carries |
-| **Ordering Note** | This record states what the picture needs from a baked place; the record on how places are made depends on this record and carries those needs ("What this record asks of ADR-0001", below), never the other way. Asked by the architecture document, § 14.1, and taken in: the render data as JSON at `assets/data/render/render_knobs.json` (Key Interfaces, Data), and no shader reading `TIME` (Key Interfaces, Time in shaders). ADR-0001 is revised to carry this record's needs before either is accepted, and loses "the ADR on the rendering path" from its own "Enables", so that the two no longer point at each other. The second and third forms ask more of ADR-0001 (the table below). Records written later (ADR-0007, 0008, 0011, 0013, 0014) depend on this one and asked it for changes, taken in on 2026-12-13 ("Review record"); none is depended on. 4 Period rendering has no design document yet: this record fixes the machinery its document will tune, and the look itself stays the art bible's and the owner's |
+| **Ordering Note** | This record states what the picture needs from a baked place; the record on how places are made depends on this record and carries those needs ("What this record asks of ADR-0001", below), never the other way. Asked by the architecture document, § 14.1, and taken in: the render data as JSON at `assets/data/render/render_knobs.json` (Key Interfaces, Data), and no shader reading `TIME` (Key Interfaces, Time in shaders). ADR-0001 is revised to carry this record's needs before either is accepted, and loses "the ADR on the rendering path" from its own "Enables", so that the two no longer point at each other. The second and third forms ask more of ADR-0001 (the table below). Records written later (ADR-0007, 0008, 0011, 0013, 0014) depend on this one and asked it for changes, taken in on 2026-12-13 ("Review record"); none is depended on. The decision depends on no record; the render-data story uses ADR-0007's table forms, an edge from that story to ADR-0007, not from this record. 4 Period rendering has no design document yet: this record fixes the machinery its document will tune, and the look itself stays the art bible's and the owner's |
 
 ## Context
 
@@ -642,7 +642,7 @@ What was not known until measured on 2026-12-12:
      under Compatibility (M5 (5)) at most 255 instances in the scene can hold instance uniforms;
      past that they silently draw the default and the engine prints an error each frame
      (`buffer_size` changes nothing); a shader may declare at most 16. So at most
-     `instance_uniform_max` (200) instances carry them, counted by the game's own code over every
+     `instance_uniform_max` (200) instances carry them, counted by one `InstanceSlots` (Key Interfaces) over every
      shader in the world viewport, add-ons included. Past it a new mover or card gets its own
      duplicated material with `haze_colour` and `fade` as ordinary values (M3 (d): exact, the same
      draw count), and a debug build warns, naming the caller. The cap may be far lower on a real
@@ -949,8 +949,9 @@ window (the screen's own resolution)
   (`CanvasLayer` 0) holds `WorldViewport` (`SubViewport`) and the `TextureRect` that draws it;
   each `Place` holds one `Sun` (`DirectionalLight3D`). `RenderBridge`
   (`src/render/render_bridge.gd`) adds the global shader values at Boot, before any world
-  shader loads; on `place_loaded` it points the sun and sets its shadow from `shadow_look`, and
-  sets `shadow_keep` and the haze figures from the manifest; in its F6 `present` it sets the
+  shader loads; it only records `place_loaded` in its handler (presentation records, ADR-0006),
+  and in its own F6 `present` of that frame points the sun, sets its shadow from `shadow_look`,
+  and sets `shadow_keep` and the haze figures from the manifest; each F6 `present` sets the
   camera, the light strengths and masks (through `LightPool`, `src/render/light_pool.gd`) and the
   clocks. `MoverFeet` (`src/render/mover_feet.gd`) owns the `mover_feet` image:
   `write(patches: Array[FeetPatch], skirts: Array[FeetSkirt])`, 16 entries at most, unused
@@ -1022,7 +1023,12 @@ window (the screen's own resolution)
   bible's to say; if they do, it is from these clocks. The lights' own flicker, if any, is the
   game code's strength each frame, not a shader's.
 - **Instance uniforms, the cap**: at most `instance_uniform_max` (200, render data) instances
-  carrying instance uniforms in the whole scene at once, counted by the game's own code.
+  carrying instance uniforms in the whole scene at once, counted by one `InstanceSlots`
+  (`src/render/instance_slots.gd`, a `RefCounted` built by App at Boot stage 9 and handed to
+  Figures, the parts' owner and Combat presentation): `take(taker: StringName) -> bool`, false
+  and one log line past the taker's share or the total (the taker then uses the duplicated
+  material), and `give_back(taker: StringName) -> void`. Shares are data
+  (`instance_slot_shares`): figures 24, travelling parts 16, cards 96, 136 of 200.
   Measured on llvmpipe under Compatibility (joined spike, M5 (5)): 255 instances a scene (past
   that, the default is drawn without a word but an error printed each frame; `buffer_size`
   changes nothing) and 16 instance uniforms a shader. The real card's figures are not known.
@@ -1080,6 +1086,7 @@ window (the screen's own resolution)
   | `haze_fade_edge` | 0.7 m | 0.1 to 0.7 m, and never above what the triangle bound allows for the current `haze_blend_side` | Longest edge the bake leaves beside or above an opening within its fade (Decision 7) |
   | `instance_uniform_max` | 200 | 0 to 255, a whole number; 255 is the per-scene cap measured on the container's driver (joined spike, M5 (5)). ADR-0013's S5 sets the value on the class (its measured cap less 8) | Instances carrying instance uniforms at once; past it, a duplicated material (Decision 7) |
   | `room_light_reach_max` | none yet (null): set when 11 Spells and schools gives the party light its reach | 0 m and up, no less than every `omni_range` any light may have | The distance the bake colours rooms with; the light code asserts every `omni_range` is at most it (Decision 12). While null the bake refuses a place with more than one room, naming the knob, and the getter errors when read (ADR-0007, `nullable`) |
+  | `instance_slot_shares` | figures 24, parts 16, cards 96 | each 0 up; their sum at most `instance_uniform_max` | Each taker's share of `InstanceSlots` (ADR-0013 Decision 5) |
   | `room_overlap_warn` | 0.5 cubic metres | 0 and up | Overlap of two rooms' boxes above which the bake warns (Decision 12) |
 
   `shadow_looks`, beside `shadow_look`, lists each look's `map_size` (a whole-number `one_of`:
@@ -1571,7 +1578,7 @@ Housekeeping
 - **Load Time**: The `WarmUpTask` draws each material behind the loading screen with 0 to 8
   lights, each figure kind's two materials and each card's; inside ADR-0013's 5 s a place.
 - **Budgets** (ADR-0013 Decision 5, taken as proposals until its benchmark runs on the class):
-  rendering 10.0 ms of the main thread and 14 ms of GPU a frame at 60; at most 1,000 draw calls
+  rendering 9.5 ms of the main thread (10.0 less Figures' 0.5, ADR-0013 Decision 4) and 14 ms of GPU a frame at 60; at most 1,000 draw calls
   and 300,000 primitives a frame in a place's worst view, the shadowed sun's pass counted
   separately; the game under 2,048 MB. `instance_uniform_max` 200 is shared out as figures 24
   (one instance a figure), travelling parts 16, cards with a fade 96: 136 used, 64 spare, under
@@ -1680,7 +1687,8 @@ What has and has not been measured is listed once, in Last Verified.
    no more in haze than 2 in 255 (they sink into the same air).
 7. **First draw.** After the `WarmUpTask`, on a real graphics card, no frame in the first 10
    seconds of the gorge walk is longer than 33 ms, with a shot's light flying for part of it and
-   one figure of each kind in view.
+   one figure of each kind in view. This 33 ms governs the warm-up's acceptance; the loading
+   gate is 50 ms (ADR-0008 Validation 18, ADR-0013 Decision 6), and both stand.
 8. **The owner's machine.** The first build records its own frame times over a fixed walk of 60
    seconds through the gorge at the window's own size, with the torch on and the name of the
    graphics chip and the driver Godot picked. Pass: ADR-0013 Decision 2's target (95th
@@ -1815,6 +1823,7 @@ The reviews themselves hold each finding; this says what each round changed.
   fail; Decision 6 states the patch is figures' only; one instance a figure (24, 64 spare);
   engine claims marked; the `shadow_keep` guideline yields if row 12 is refused; row 13 stays a
   warning (`haze_fade_edge` is one global figure). The art director's texture notes taken.
+- 2026-12-13: amended after the architecture review (items B1-1, B1-11, B2-7, B2-10, B2-15).
 
 ## Related
 

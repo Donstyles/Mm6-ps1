@@ -60,7 +60,7 @@ stepped by hand. The close request and focus loss are recorded between frames an
 | **Layer** | Foundation |
 | **Knowledge Risk** | HIGH (`VERSION.md`) |
 | **References Consulted** | `VERSION.md`, `breaking-changes.md`, `deprecated-apis.md`, `current-best-practices.md`, `modules/animation.md`, `modules/input.md`, `modules/physics.md`. None covers process order, delta, `time_scale`, pause, `auto_accept_quit` or focus: NOT SOURCEABLE, so probed. Names and defaults checked in the 4.7.2 class reference (`godot --doctool`) |
-| **Post-Cutoff APIs Used** | `@abstract` (4.5; P7, P10). `AnimationMixer.callback_mode_process` manual (P2). `Skeleton3D.modifier_callback_mode_process` manual, `SpringBoneSimulator3D`, `LookAtModifier3D` (4.4+; named in Decision 7, behaviour ADR-0014's) |
+| **Post-Cutoff APIs Used** | `@abstract` (4.5; P7, P10). `AnimationMixer.callback_mode_process` manual (P2). `Skeleton3D.modifier_callback_mode_process` manual, `SpringBoneSimulator3D`, `LookAtModifier3D` (4.4+): none used yet (ADR-0014); a modifier added later sets `relative` explicitly (4.7 changed its default) |
 | **Avoided** | Pause, `process_mode` or `time_scale` to stop the world; `_physics_process`; engine objects on their own time; `NOTIFICATION_APPLICATION_FOCUS_OUT`; deferred calls in play code; physics interpolation |
 | **Verification Required** | Validation 19 to 23 on real machines; P1, P2, P4, P5, P8, P9, P10 again on every engine upgrade |
 
@@ -146,12 +146,12 @@ after the first frame began, records one fault and adds nothing. App registers, 
 | `w1_heroes` | Hero actions | 8 |
 | `w2_creatures` | `PathQueue.serve` (ADR-0010), then Creature behaviour (timing, then thinks: Decision 11), stepping every creature in the roster at the frame's start | ADR-0010, 12 |
 | `w3_conditions` | Conditions | 10 |
-| `w4_bodies` | The parts' owner steps parts; Movement; creatures pushed by parts; the owner settles; creatures walk (ADR-0010 Decision 6). Until system 14 exists a test-only owner steps parts and parts are frozen in play | 14, 2, 12 |
+| `w4_bodies` | The parts' owner steps parts; Movement; creatures pushed by parts; the owner settles; creatures walk (ADR-0010 Decision 6); the roster's read, last. Until system 14 exists a test-only owner steps parts and parts are frozen in play | 14, 2, 12, 13 |
 | `w4_shots`, `w4_landings` | `Hits.step_shots`; `Hits.charge_landings` | 9 |
 | `f4_stage` | `GameFlow.count_stage`, then staged performers (39) | 6, 39 |
 | `f5_end_frame` | `HeroesAndParty.end_frame` | 7 |
 | `f6_present` | `Kit.present`; HUD; Figures (poses, instance uniforms, then one `MoverFeet.write`, ADR-0002's); Combat presentation; Music (37, when written); Sound (last presentation step); RenderBridge (camera, light strengths and masks, global times) | ADR-0011, 30, ADR-0014, 31, 37, 36, 4 |
-| `f7_between` | Save and load, then `App.close_if_asked` (always last) | 27, App |
+| `f7_between` | Save and load; in benchmark builds the benchmark's step; then `App.close_if_asked` (always last) | 27, ADR-0013, App |
 
 In `f6_present` Combat presentation's step is added before Sound's, so a hit's sound is asked for
 and started in the frame of the hit. `SoundRequests.play`, `stop` and `place` are called only from
@@ -239,8 +239,7 @@ task's author does, for one extra argument.
 
 **Launch.** "Start-up is done" means App has finished Boot stages 1 to 13 and called
 `GameFlow.start(boot_mode, launch_tasks, then_mode)` at stage 13; App says it because App runs the
-stages, and collects the launch tasks from their makers (Heroes and party's building step, World
-structure's room and creatures). Start-up failure (a required file refused) is ADR-0007 Decision
+stages, and collects the launch tasks (ADR-0008 Decision 4's combat room list). Start-up failure (a required file refused) is ADR-0007 Decision
 8's: App draws its own screen before frame 1, never calls `start`, and no FrameLoop runs. At frame
 1's F0, step 1e:
 - a Title row exists: Boot is left for Title, a base change (rule 11, "Boot to Title"). Title
@@ -323,7 +322,7 @@ and `VideoStreamPlayer` on the interface clock):
 | Engine source | Rule |
 |---|---|
 | `AnimationPlayer`, `AnimationTree` | Manual callback mode; `advance(step)` from the owning step (P2, exact). ADR-0014 |
-| `Skeleton3D` modifiers (`SpringBoneSimulator3D`, `LookAtModifier3D` transitions) | `MODIFIER_CALLBACK_MODE_PROCESS_MANUAL`, `advance(step)` from the owning step (not measured; ADR-0014) |
+| `Skeleton3D` modifiers (`SpringBoneSimulator3D`, `LookAtModifier3D` transitions) | None used yet (ADR-0014). One added later: `MODIFIER_CALLBACK_MODE_PROCESS_MANUAL`, `advance(step)` from the owning step, and `relative` set explicitly (4.7 changed its default) |
 | `Tween` (the kit makes none, ADR-0011), `Timer`, `SceneTreeTimer`, `AnimatedSprite2D/3D`, `AnimatedTexture`, particles, `RichTextLabel` effects | Not used; a frame or motion is chosen by a step from a clock |
 | GUI's own timers (caret blink, tooltip) | Allowed: interface only, never a rule's timing |
 | Doppler (`AudioStreamPlayer3D`, `Camera3D`) | Off (the default) |
@@ -422,6 +421,8 @@ and return a `RequestAnswer`. This record fixes only what the GDD leaves open:
 is worked out (formula 1), and `mode_changed`, `level_changed` (only if changed) and `top_changed`
 are emitted (rule 20). A phase change emits `mode_changed` (`PHASE_CHANGED`) and `top_changed`.
 `top_changed` is emitted whenever any field of `TopState` changes, `base_mode_id` included.
+`plates_wanted` is set in F0 with the phase, from the row's `phase_plates`; the HUD reads only it
+(ADR-0011 Decision 7) and never names a mode.
 `base_mode_id` is always set once Boot is applied in frame 1's F0 (Frame 1, Decision 5); it is never
 `&""` after that. Readers take the base mode from `top()`, never by rebuilding the stack.
 Records are made per change, never per frame. Defeat's Watching count (rule 11b) is `count_stage` in
@@ -715,6 +716,7 @@ already names (P4, P9), so a second read of real time is not worth having.
 | TR-hud-003 | hud.md 3 | D1: F6 after every announcement; F7 shows none |
 | TR-hud-010 | hud.md 19 to 22 | D1: W1's share read in the same frame's F6 |
 | TR-hud-017 | hud.md 37 | D5, D7: `interface_step()` |
+| TR-hud-023 | hud.md 7; game-flow.md 11b | D9: `TopState.plates_wanted` from the phase's `phase_plates` |
 | TR-feedback-002 | combat-presentation-and-feedback.md 3 | D1: F6 of the event's frame |
 | TR-feedback-017 | combat-presentation-and-feedback.md 48, F8 | D5: `slow` from F6, counted from N+1 |
 | TR-feedback-020 | combat-presentation-and-feedback.md 51 | D5, D9: world and interface steps; level |
@@ -764,6 +766,7 @@ Unit tests (the project's runner, no tree):
 5d. A kit notice asked over a Game flow notice: refused in its answer, no `asker_told`, stack unchanged.
 5e. After each flow in 5 to 14, `top().base_mode_id` equals the bottom of Game flow's stack. The
    first `top_changed` a listener wired at Boot receives has `base_mode_id == boot_mode`.
+5f. Stand-in Defeat: `plates_wanted` true in Watching, false in Menu, each from that phase's F0.
 6. Loading: one task at a time, one slice a frame, `begin` once each; no tasks ends next frame;
    stall at 30 s, not 29 s; done under the notice ends when the notice is left.
 7. Try again after a failure in `tasks`, with a recording leave task: the leave task began once in
@@ -825,6 +828,7 @@ var level: ClockView.Level
 var context: StringName                       # ignored when phases is not empty
 var phases: Array[StringName] = []
 var phase_contexts: Array[StringName] = []
+var phase_plates: Array[bool] = []           # parallel to phases; true asks for the HUD's plates; default false
 var entered_from: Array[StringName] = []      # ids, or &"launch", &"any_with_pause_menu", &"any_but_boot"
 var pause_menu: bool
 var priority: int
@@ -845,6 +849,7 @@ var context: StringName
 var reasons: Array[StringName] = []           # rule 11a; two at once allowed
 var notice_kind: StringName                   # D9's kinds when Game flow owns the Notice on top; else &""
 var choices: Array[StringName] = []           # that notice's choices; else empty
+var plates_wanted: bool                       # the top's present phase asks for the HUD's four plates
 
 class_name RequestAnswer extends RefCounted
 enum Answer { YES, NO, HELD }
@@ -887,3 +892,5 @@ path moved to `prototypes/adr-probes/adr-0004/`.
 Asks of later records, all taken in D2's table, D7 and Key Interfaces: ADR-0014's F6 order and
 Figures' step; ADR-0010's `w4_bodies` order and `PathQueue.serve` first in W2; ADR-0013's `timer`
 on `setup` (no `FixedStepClockSource`); ADR-0011: no kit `Tween`; ADR-0006's wiring order matches.
+2026-12-13: amended after the architecture review (items S1 TR-hud-023, S2 TR-roster-011, B2-3,
+B2-14c, B3-6; B1-2 not applicable: the record lists no listeners).

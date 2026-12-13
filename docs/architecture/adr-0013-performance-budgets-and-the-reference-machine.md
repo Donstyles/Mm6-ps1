@@ -74,8 +74,8 @@ counts only, and a headless timing watch raises advisory alarms.
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0002 (Proposed: the renderer, `instance_uniform_max`), ADR-0004 (Proposed: FrameLoop's phases and steps, the clocks, `max_world_step`), ADR-0010 (Proposed: the spread of thinks and the `PathQueue`, Decision 13; the probe cap, Decision 9; this record fixes only the numbers) |
-| **Enables** | Every story with an "ADVISORY until the reference machine is named" criterion; the Milestone 1 benchmark story; Milestone 2's performance gate (architecture § 19 row 14); ADR-0014's figure rows; `project.yaml`'s `performance` block |
+| **Depends On** | ADR-0002 (Proposed: the renderer, `instance_uniform_max`), ADR-0004 (Proposed: FrameLoop's phases and steps, the clocks, `max_world_step`), ADR-0010 (Proposed: the spread of thinks and the `PathQueue`, Decision 13; the probe cap, Decision 9; this record fixes only the numbers); ADR-0003, ADR-0008, ADR-0011, ADR-0012, ADR-0014 (Proposed: the save, loading, screens, sound and figures it budgets) |
+| **Enables** | Every story with an "ADVISORY until the reference machine is named" criterion; the Milestone 1 benchmark story; Milestone 2's performance gate (architecture § 19 row 14); `project.yaml`'s `performance` block |
 | **Blocks** | The benchmark story; closing any time criterion as met |
 | **Ordering Note** | See Status, "Ordering". Reads ADR-0001, 0003, 0007, 0008, 0009, 0011, 0012 and 0014 as they stand and depends on none; what it needs from them is in "Asks of other records". ADR-0004 is asked for one optional collaborator (FrameTimer); it does not depend on this record, so there is no cycle. Precondition of the benchmark story: `project.godot` set to `gl_compatibility` by ADR-0002's acceptance story |
 
@@ -168,9 +168,9 @@ whether to lower the class (a revision here).
   and thinks, twice the physics ticks at 30: Decision 4's floor table), which makes the next frame
   slower. ADR-0004 Decision 5 step 6 bounds it: `world_step = min(frame_time, max_world_step) x ...`,
   so past 0.1 s frames the work stops growing and the world slows instead; inside that, the caps
-  hold (13 thinks, 1 path, 12 probe rays). The measured work at 0.1 s, about 3.5 ms at x 1.5, is
+  hold (13 thinks, 1 path, 12 probe rays). The measured work at 0.1 s, about 3.4 ms at x 1.5, is
   far under a 0.1 s frame, so the spiral settles. `max_world_step` above 0.10 s (Game flow allows up
-  to 0.20) doubles the worst work (ADR-0010: 108 queries in 0.2 s) and needs a revision here.
+  to 0.20) doubles the per-step work (ADR-0010: the party's 29 queries at 0.1 s; its bound, 419, is capped by `pieces_max`) and needs a revision here.
 - Vsync stays on in play. The benchmark turns it off to see the real cost (Decision 9).
 
 ### Decision 3: proposed times never block; proposed counts do
@@ -209,9 +209,10 @@ hot: plausibly **0.8 to 3** (a boosting i5 may beat it; a 15 W Ryzen may be far 
 | 12 | Sound, 44 voices (TR-sound-020) | 0.5 ms | `play()` and updates for 32 voices under 0.1 ms; worst 40 wall rays about 65 µs (ADR-0010); own GDScript 0.1 to 0.2 ms guessed (ADR-0012) | about 0.25 ms plus the GDScript | Sound (36), ADR-0012 |
 | 13 | FrameLoop, drains, the timer | 0.1 ms | 25 empty steps 13 to 17 µs (ADR-0004 P7); timer 3.1 µs (P1) | about 0.03 ms | ADR-0004, ADR-0006 |
 | 14 | Unlisted: render bridge, kit, Text, F7's record step, GDScript overhead | 1.0 ms reserve | not timed | unknown | ADR-0005 |
-| 15 | Figures: 24 animated, 16 with patch and skirt (ADR-0014) | 0.5 ms | animation of 24 figures of 33 bones 0.25 ms (worst 0.37); 24 ground-light rays with lookups 0.052 ms (ADR-0014 P4, P5) | 0.45 to 0.63 ms | Figures (ADR-0014) |
+| 15 | Figures: 24 animated, 16 with patch and skirt (ADR-0014) | 0.5 ms | animation of 24 figures of 33 bones 0.25 ms (worst 0.37); lookups 0.015 ms (ADR-0014 P5) | 0.40 to 0.58 ms | Figures (ADR-0014) |
 | | **Game code** | **7.15 ms** | | | |
 | 16 | Rendering and the engine (Decision 5) | **9.5 ms** main thread; **14 ms** GPU | nothing (no real card) | unknown: S1 | ADR-0002 |
+| | 0.02 ms unallocated | | | | |
 | | **Frame** | **16.67 ms** | | | |
 
 Rows 1 to 12 sum to 5.55 ms, each its GDD's own proposal (§ 17); row 8 holds at 1 path a frame (Decision 8).
@@ -224,10 +225,10 @@ after a hitch, ADR-0004 P9) and the system's. The GPU runs alongside: 14 ms, 2.7
 short of 60 Hz; ADR-0014's shadow-copy skinning and patch and skirt reads are inside it.
 
 **At the top of the multiplier's range.** The measured parts at 1/60 s (rows 5, 7, 8, 12, 13, 15)
-are 1.3 to 1.6 ms on the container: 1.9 to 2.4 ms at x 1.5, **3.8 to 4.7 ms at x 3**. Rows 8 and 15
-pass their rows first; the 1.0 ms reserve covers them to about x 1.9 (`calibration_ms` 3,860), not
-x 3: at x 3 Figures is up to 1.4 ms over and row 8 up to 1.2. Past x 1.9 is Risks' decision point:
-`anim_far_halve` first (the larger overrun, nothing lost to play), then the creature cap, then Hits'
+are 1.2 to 1.6 ms on the container: 1.8 to 2.3 ms at x 1.5, **3.7 to 4.7 ms at x 3**. Rows 8 and 15
+pass their rows first; the 1.0 ms reserve covers both to about x 2.3 (`calibration_ms` about 4,700:
+(0.91 r - 1.5) + (0.385 r - 0.5) = 1.0), not x 3: at x 3 Figures is up to 0.7 ms over and row 8 up
+to 1.2. Past x 2.3 is Risks' decision point: `anim_far_halve` first (nothing lost to play), then the creature cap, then Hits'
 worst frame; the unmeasured rows are untested.
 
 A row is a mean over a scene. One step may take up to 4 times its row in one frame only in a
@@ -278,7 +279,7 @@ A row is a mean over a scene. One step may take up to 4 times its row in one fra
   of Loading (ADR-0008 Validation 16's streaming line). Container: a chunk build 2.1 ms median,
   3.3 ms worst. **`load_steps_per_slice` starts at 1** (3.3 ms x 1.5 = 5 ms) and is raised only from
   a benchmark file whose S4 shows the longest F0 at or under 4 ms.
-- **After Loading**: no frame over 50 ms in the first 10 s of play (ADR-0008 Validation 18), by S4.
+- **After Loading**: no frame over 50 ms in the first 10 s of play (ADR-0008 Validation 18), by S4: the loading gate. ADR-0002 Validation 7's 33 ms on the gorge walk is the rendering record's stricter check and governs the warm-up's acceptance.
 - **Start-up**: the first drawn frame within **3 s** of launch and Title ready within **10 s**, on
   the class from an SSD, from FrameTimer's marks (P2). ADR-0007's Boot load is not timed yet.
 - **Opening a screen** (ADR-0011) is a named case: its opening frame may take up to **33.3 ms**
@@ -348,20 +349,23 @@ exports (the game preset's exclude filter).
   | Sound wall rays | 8 | 40 | ADR-0010 Decision 10 |
   | Shot rays | 20 | 64 | `max_shots` |
   | Hits' strike sight rays | 16 | 512 | Hits AC-47's frame |
-  | Figures' ground-light rays | 24 | 24 | ADR-0014 |
-  | **Total** | **about 148** | **about 1,019** (bound 1,409 + 2 a pushing part) | |
+  | Figures' ground-light rays | 0 | 24 | only at a build or a jump with no hit kept (ADR-0014) |
+  | Roster's read rays | 1 | 24 | one a candidate, to the first clear one; at most the 24 awake (roster rule 18) |
+  | **Total** | **about 125** | **about 1,043** (bound 1,433 + 2 a pushing part) | |
 
   Container cost: typical about 0.6 to 0.9 ms, most of it the path; worst **about 2.7 to 3.6 ms**
   (ADR-0010's 482 about 0.8 ms, Hits' 512 0.87 to 1.23 ms, a worst path 0.99 to 1.56 ms), spread across
   the callers' rows. **Whose arithmetic governs**: ADR-0010's table for its 482 (bound 872) and the
-  party's 419 + 2 a pushing part, Hits AC-47 for the 512, ADR-0014 for the 24; this table only adds them.
+  party's 419 + 2 a pushing part, Hits AC-47 for the 512, ADR-0014 and roster rule 18 for their 24; this table only adds them.
 - **Named worst frames**, allowed up to 4 times their row in that one frame, never as a mean: (a)
   **Hits' 512 strike sight rays** (AC-47): 0.87 to 1.23 ms container, 1.3 to 1.8 ms at x 1.5, up to
   2.0 ms with shots, at row 5's limit; past x 1.5 the first over it; (b) **a worst path** (1.56 ms): row 8 up
   to 2.9 ms at x 1.5; (c) **row 8 in a 0.1 s frame**: up to 2.3 ms; (d) **opening a screen** (Decision 6); (e) **a blast
   that pushes many creatures** (ADR-0010's walker, beside Hits' (a), not in the every-frame total):
   24 pushed, about 120 queries at 60; bound 24 x 230 = 5,520, only in 0.1 s frames with every piece
-  sliding and retrying. Never capped or delayed (a push is play); times advise (Decision 3).
+  sliding and retrying; a cut-off rest is carried to the next frame, never dropped. Never capped or
+  delayed (a push is play); times advise (Decision 3); (f) **the party's walker at its bound**
+  (ADR-0010 Decision 3), 0.1 s frames only: 419 queries, up to 1.3 ms at x 1.5, inside 4 x row 7.
 
 ### Decision 9: the benchmark
 
@@ -437,7 +441,7 @@ says where the file is, and they send it back in the session.
 ### Decision 10: what CI checks with no graphics card
 
 - **The blocking suites assert work, never time.** Counts of queries, allocations, announcements
-  and steps (Movement AC-39, Hits AC-47, Hero actions AC-54, Conditions AC-55, Game flow AC-30, the
+  and steps (Movement AC-39, Hits AC-47, Hero actions AC-54, Conditions AC-55, Game flow AC-30, Input AC-43, the
   counts of Decision 8) are ordinary tests under `tests/unit/` and `tests/integration/`. No test
   there reads or asserts a time; FrameTimer is not given to those suites.
 - **A timing watch, advisory.** `tests/perf/run_perf.sh` (never `tests/run.sh`) runs headless
@@ -502,8 +506,9 @@ targets; Hero actions' Visual/Audio table; Combat presentation rule 13, `sound_s
 ms is the game's share**: at 60 it is 3 frames, the press waiting for the next F2 (up to 1), the act
 beginning and showing in that frame (1), the frame reaching the screen (1, with vsync and double
 buffering: from memory, not verified). The display's and the system's own latency, and a
-compositor's extra frame on a windowed game, are outside it; **end-to-end latency is ADR-0012
-Validation 24's camera test**. At 30 the game's share is about 100 ms, which this record accepts at
+compositor's extra frame on a windowed game, are outside it; **ADR-0012
+Validation 24 measures Sound rule 27's own 50 ms**, asking frame to sound out, driver included;
+press to sound is the two added, not measured end to end. At 30 the game's share is about 100 ms, which this record accepts at
 the floor. The share holds by ADR-0009 (events read at the next F2), ADR-0004 (F2 before W1, F6 in the
 same frame), Hero actions rule 7 (an act begins in the press's frame), ADR-0011 (the HUD draws in
 that F6) and ADR-0012 (a sound asked in F6 starts that frame); an integration test checks it. The
@@ -579,7 +584,7 @@ class_name BenchmarkReport extends RefCounted
 func setup(timer: FrameTimer, facts: Dictionary, sink: TextSink) -> void
 ## Starts a scene's section; recorded_frames sizes its arrays once.
 func begin_scene(scene_id: StringName, recorded_frames: int) -> void
-## Once a recorded frame, from the benchmark's last f7_between step.
+## Once a recorded frame, from the last f7_between step before App.close_if_asked.
 func frame_recorded(counters: FrameCounters) -> void
 ## Works out median, p95, p99 and worst by nearest rank; writes the scene's lines.
 func end_scene() -> void
@@ -601,7 +606,7 @@ numbers live in ADR-0010's `assets/data/world/world_collision_knobs.json`.
 
 1. FrameLoop calls the timer only through the calls above; off, each is one bool check. Never
    branch play on a time.
-2. The benchmark's per-frame work is the last `f7_between` step, itself timed; arrays sized once a
+2. The benchmark's per-frame work is the last `f7_between` step before `App.close_if_asked`, itself timed; arrays sized once a
    scene, no allocation per frame.
 3. Nothing personal reaches the file (Validation 5 and 7); the greps of Decision 7; the export
    filter and feature check of Decision 9.
@@ -667,7 +672,7 @@ numbers live in ADR-0010's `assets/data/world/world_collision_knobs.json`.
 | Risk | What would show it | Fallback |
 |---|---|---|
 | The class cannot draw ADR-0002's picture at 30 | S1's p99 over 33.3 ms on the class | Decision 1: ADR-0002's rollback order, then the owner chooses the next class up or fewer lines |
-| The multiplier is past 1.9 | `calibration_ms` over 3,860 | Reserve gone: `anim_far_halve`, then the creature cap, then Hits' worst frame to its owner |
+| The multiplier is past 2.3 | `calibration_ms` over 4,700 | Reserve gone: `anim_far_halve`, then the creature cap, then Hits' worst frame to its owner |
 | The instance-uniform cap is far below 200 | S5 | Decision 5's order; the duplicated material keeps every card drawn |
 | Intel's Windows OpenGL driver misdraws or is slow | S1, the renderer line, what the person reports | ADR-0002's Alternative 2 (Mobile) |
 | The relaunch fails on Windows (security software, SmartScreen again) | The end screen never comes; only the launcher ran | `--fixed-fps 60` in a shortcut shipped in the zip; else Alternative 5 |
@@ -758,7 +763,7 @@ On a real machine (one run, nothing pressed):
 | ADR-0002 | Its acceptance story sets `gl_compatibility` (the benchmark's precondition); Decision 5's shares (24 / 16 / 96, 64 spare, as it reads) and shrinking order; the draw-call and primitive ceilings as blocking counts; its rollback order run with this benchmark if S1 fails. If refused: no benchmark runs on another method; the ceilings advise |
 | ADR-0003 | A save of at most 2 MB in at most 500 ms on the class, never inside a play frame; if refused, information, measured by the save story |
 | ADR-0011 | Opening a screen: a named case, its opening frame at most 33.3 ms, recorded by S6. If refused: S6 records it as information |
-| ADR-0012 | Takes within 64 MB; Validation 24 reads `audio_output_latency_ms` and owns end-to-end latency. If refused: sound comes from the spare |
+| ADR-0012 | Takes within 64 MB; Validation 24 reads `audio_output_latency_ms` and measures rule 27's 50 ms. If refused: sound comes from the spare |
 | ADR-0014 | Answered: row 15, 0.5 ms; 24 animated, 16 with patch and skirt; 24 rays in the count; texel reads and shadow-copy skinning in the GPU's 14 ms; `figure_bones_max` 48 kept, the row assuming an average of 33, `anim_far_halve` the first lever |
 | GDD owners | Time criteria wait for the benchmark on the class. Creature behaviour: 24 a place is a content limit. Game flow: `max_world_step` above 0.10 s needs a revision here. Hits: AC-47's 512-ray frame is a named worst frame. If refused: the rows here govern |
 | Coordinator | **Met**: the `performance` and `platform` block. Update `engine.rendering` when `gl_compatibility` is set; if refused, the config misnames the renderer |
@@ -795,3 +800,5 @@ listed; (17) the 50 ms is the game's share (Decision 13); (18) the two `project.
 `PathQueue` and Decision 13, worst 1,019 queries, the reserve to x 1.9); the load fault to the creature task; asks met.
 
 2026-12-13, ADR-0010's seam retry (P12): the party's bound 419, the worst frame's 1,409; AC-39 rewritten to ADR-0010's count by ruling R98, point 18; a blast pushing many creatures named a worst frame.
+
+2026-12-13: amended after the architecture review (items B2-3, 4, 5, 6, 8, 9, 10, 11, 15; S1 TR-input-021; S2 TR-roster-011; Names 12 to 16).

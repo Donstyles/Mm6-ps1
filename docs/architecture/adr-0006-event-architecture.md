@@ -64,7 +64,7 @@ and what each answer may emit, and a wiring test checks the wires and the types 
 | **Knowledge Risk** | HIGH (4.5 to 4.7 are past the model's knowledge, `VERSION.md`) |
 | **References Consulted** | `docs/engine-reference/godot/VERSION.md`, `breaking-changes.md` (`@abstract`, 4.5), `deprecated-apis.md` (callable `connect`; typed connections), `current-best-practices.md` (lambdas, `@abstract`). No module file covers signals, connection order, `ConnectFlags`, reflection of argument types, the call-stack limit or the deferred flush: NOT SOURCEABLE there, so each is probed. The 4.7.2 class reference (`--doctool`) was searched for `Signal`, `Callable`, `Object.get_incoming_connections`, `get_signal_connection_list`, `ConnectFlags`, `max_call_stack` |
 | **Post-Cutoff APIs Used** | `@abstract` classes (4.5): signals on an `@abstract` base heard through a base-typed variable (P1f), a view base parsed (P8). Nothing else newer than 4.4 |
-| **Avoided** | `CONNECT_DEFERRED`, `call_deferred`, `set_deferred` (P3); every connect flag; string `connect` and `emit_signal`; lambdas as handlers or answers (P4, P8); `await` on a signal in game code; `CONNECT_DEFAULT`, which does not exist (P5; § 7.2 names it); inner classes and untyped objects as signal arguments (P7) |
+| **Avoided** | `CONNECT_DEFERRED`, `call_deferred`, `set_deferred` (P3); every connect flag; string `connect` and `emit_signal`; lambdas as handlers or answers (P4, P8); `await` on a signal in game code; `CONNECT_DEFAULT`, which does not exist (P5); inner classes and untyped objects as signal arguments (P7) |
 | **Verification Required** | On every engine upgrade: P1, P1b, P3, P5, P7, P9 again. On the reference machine: P2's costs |
 
 > Knowledge Risk is HIGH. This record must be validated again if the project moves to another
@@ -325,7 +325,7 @@ into every holder. § 7.3's nine rules, decided where § 7.3 leaves room (P4 ran
 | 2 | `defer` always queues; named methods only | Refused, one fault, nothing queued: `is_null()`, empty `get_method()`, or one beginning with `<` (a lambda, bound or not: P4, P8). A named method's `bind()` is allowed. The fault names the target's script path or class and the method |
 | 3 | Only `FrameLoop` drains, at ADR-0004's points | CI grep in `src/` only: `.drain(` and `.enter_phase(` outside `src/core/frame/`. Tests may drain a `Deferrer` they built |
 | 4 | FIFO; calls queued during a drain join it | One loop by index over the growing queue, then clear. `drain()` during a drain: one fault, returns |
-| 5 | More than `deferred_calls_max` (data, 1,000) calls in one drain | **One path in every build, no build flag.** The drain stops, **drops the rest** (a departure from § 7.3, which says only "stops"), logs a fault (which fails any test, through the test logger) and emits `overflowed(last_method: StringName, dropped: int)`. `GameFlow._on_overflowed()` only records; its next F0 treats it as a failed leave task (ADR-0004 Decision 4). The rest of that frame, to F6, runs on the state as it is; that is accepted for one frame |
+| 5 | More than `deferred_calls_max` (data, 1,000) calls in one drain | **One path in every build, no build flag.** The drain stops, **drops the rest**, logs a fault (which fails any test, through the test logger) and emits `overflowed(last_method: StringName, dropped: int)`. `GameFlow._on_overflowed()` only records; its next F0 treats it as a failed leave task (ADR-0004 Decision 4). The rest of that frame, to F6, runs on the state as it is; that is accepted for one frame |
 | 6 | A call whose target was freed is skipped and logged | Targets are modules App holds, so in play this is a bug: logged as a fault. A bearer gone before the drain is the bearer rule's, not this one's (Decision 5) |
 | 7 | Queue empty at the start of `f6_present`; `defer` in `f6_present` or `f7_between` is a fault | `enter_phase` takes a name in `FrameLoop.PHASES` or `&"boot"` (before frame 1); any other is one fault. A non-empty queue at `f6_present` is one fault |
 | 8 | An answer never runs inside an emission | Per owner, with `is_announcing()` |
@@ -409,7 +409,8 @@ document states none, this record proposes one (marked "proposal").
   On a dead creature or a Down hero: `cannot bear`, neutral, no fault, nothing told (check 2).
 - **The roster** (rule 23): `creature_harmed`, then `hurt_state_changed` if it changed or
   `creature_died` if it died (never both), then `read_ended` if a read was up (rule 18: "at once if
-  it dies"; proposal for its place in the burst).
+  it dies"; proposal for its place in the burst). `read_began` and `read_ended` otherwise come
+  from the roster's read step, last in `w4_bodies` (ADR-0004).
 - **Creature behaviour** (rule 39 states none; proposal, for its owner): `mind_changed`, `cried`,
   the act's (`tell_began`, `aim_locked`, `tell_released` or `tell_broken`), `creature_hand_changed`,
   `open_began` or `open_ended`, `gave_up`. A release is shaped like Hero actions': strike, reply,
@@ -436,7 +437,14 @@ Sound's step in `f6_present`, recording listeners only. Sound records `top_chang
 
 **World structure** (ADR-0008 Decision 8): `area_left` in F0, `LeavePlaceTask` slice 2, between
 the collect and the free, played places only. Its answers run at the drain after `step_loading`
-and announce nothing; a listener that must announce on it needs ADR-0008 amended first.
+and announce nothing; a listener that must announce on it needs ADR-0008 amended first. Its other
+signals are announced in F0 by its loading tasks (ADR-0008 Decision 4): `place_change_began`
+(slice 1; Creature population, 47, will move followers in its answer), `cell_unloaded`,
+`cell_loaded`, `place_loaded` (the render bridge records it and points the sun in its own F6 step).
+World structure hears `level_changed` and `closing_began` (R) and `top_changed` (D, a re-asked
+Crossing). `WorldState` and `WorldStructure` own their signals as concrete classes: no narrow
+reader needs a fake of either (tests use the real store and a test place; Decision 2). The type of
+`loaded`'s `report` is asked of ADR-0003, which leaves it untyped; `LoadResult` is assumed.
 
 **Figures** (ADR-0014) records `area_left` and frees its figures in its own F6 step of the same
 frame. A place's creatures are made only by its loading task in F0, which Figures follows with its
@@ -510,6 +518,7 @@ signal press_refused(button: StringName, slot: int, reason: StringName)
 #   src/gameplay/roster/roster_view.gd         @abstract class_name RosterView extends RefCounted
 #   src/gameplay/movement/party_body_view.gd   @abstract class_name PartyBodyView extends RefCounted
 #   ModeRequests (ADR-0004), PartyStats, StrikeSink, ConditionsView (§ 13.4, widened in the Appendix)
+# The views' queries are ADR-0018's (the play modules' contracts).
 
 # src/app/wiring.gd
 ## Every connection in the game; called once by App at Boot stage 11, in the wiring order.
@@ -560,8 +569,8 @@ and the signal names shadow none.
 6. Every answer re-reads its bearers first and does nothing, logged at `info`, if they no longer
    qualify.
 7. Every signal argument type is built-in, a global enum or a global `class_name`.
-8. Presentation holds no `Deferrer`; in `f6_present` it calls only `ModeRequests.slow` and
-   `SoundRequests`. In `f7_between` modules only record.
+8. Presentation holds no `Deferrer`; in `f6_present` it calls only `ModeRequests.slow`,
+   `SoundRequests` and `VibrationRequests.vibrate`. In `f7_between` modules only record.
 9. An announced record is never changed after the emit.
 10. Every listening module has `teardown()` as in Key Interfaces.
 11. Each owner's story includes Validation 2 to 5; each listener's, Validation 6.
@@ -631,7 +640,7 @@ and the signal names shadow none.
 ## Performance Implications
 
 - **CPU**: one emit to 4 listeners 0.75 µs, to 16 2.6 µs; one answer 0.72 µs; an empty drain
-  0.21 µs, thirteen drains a frame about 2.7 µs (MEASURED, container CPU, plain arguments). A busy
+  0.21 µs, eleven drains a frame about 2.3 µs (two in `f0_modes`, one after each of nine phases) (MEASURED, container CPU, plain arguments). A busy
   fight frame of about 60 bursts to about 4 listeners and 20 answers: about 0.06 ms (GUESSED from
   those). The `_announcing` and `_striking` checks: one `bool` each per command (not measured).
 - **Memory**: one reused queue; one record per event that carries one; `bind()` arguments until drained.
@@ -642,7 +651,7 @@ and the signal names shadow none.
 
 None: no code exists yet. In order:
 
-1. `Deferrer` with Validation 1 (P4's prototype is a starting point, outside the repository).
+1. `Deferrer` with Validation 1 (P4's prototype, kept at `prototypes/adr-probes/adr-0006/`, is a starting point).
 2. `src/app/wiring.gd` and `app_wiring_test.gd`, empty, with the order and static checks of
    Decision 10, seeded by the P7 probe and its fixtures, kept under
    `prototypes/adr-probes/adr-0006/`. **The first wiring story turns the Appendix into a typed `const`
@@ -738,11 +747,11 @@ merges them in the wiring order.
 ```
 # base | signal(arguments) | phase | listeners | build
 ModeRequests | mode_changed(change: ModeChange) | f0_modes | Save and load D, kit R | all
-ModeRequests | level_changed(level: ClockView.Level) | f0_modes | (none) | all
-ModeRequests | top_changed(top: TopState) | f0_modes | Input R, kit R, Sound R | all
+ModeRequests | level_changed(level: ClockView.Level) | f0_modes | World structure R | all
+ModeRequests | top_changed(top: TopState) | f0_modes | Input R, World structure D, kit R, Sound R | all
 ModeRequests | top_changed(top: TopState) | f0_modes | data report notice D | debug
 ModeRequests | asker_told(asker: ModeAsker, mode_id: StringName, event: StringName) | f0_modes, any request | every asking module but the kit D (filtered by is_same), kit R | all
-ModeRequests | closing_began() | f0_modes, f2_input | Save and load D | all
+ModeRequests | closing_began() | f0_modes, f2_input | World structure R, Save and load D | all
 InputActions | context_changed(context: StringName) | f2_input | kit R, HUD R | all
 InputActions | focus_lost() | f2_input | Game flow D, Sound R | all
 InputActions | focus_regained() | f2_input | Game flow D, Sound R | all
@@ -762,7 +771,7 @@ PartyStats | band_changed(slot: int, old: int, new: int) | any step, answer | HU
 PartyStats | hero_down(slot: int, reason: StringName) | any step | Hero actions D, Conditions D, HUD R, Combat presentation R | all
 PartyStats | hero_raised(slot: int, reason: StringName) | any step, answer | Hero actions D, Conditions R, HUD R, Combat presentation R | all
 PartyStats | party_down() | f5_end_frame | Game flow D | all
-PartyStats | party_ready() | f0_modes | Hero actions D, HUD R | all
+PartyStats | party_ready() | f0_modes | Hero actions D, Hits D, HUD R | all
 HeroHandsView | act_began(slot: int, act_slot: int, act_id: StringName, windup: float) | w1_heroes | HUD R, Combat presentation R | all
 HeroHandsView | act_released(slot: int, act_id: StringName, fizzled: bool, whiffed: bool, next_length: float) | w1_heroes | Creature behaviour R, HUD R, Combat presentation R | all
 HeroHandsView | act_broken(slot: int, act_id: StringName, during: StringName, cause: StringName) | w1_heroes, answer | HUD R, Combat presentation R | all
@@ -805,8 +814,13 @@ PartyBodyView | landed(height: float, speed: float) | w4_bodies | Creature behav
 PartyBodyView | returned(cause: StringName) | w4_bodies | Hits R, Combat presentation R | all
 PartyBodyView | placed() | w4_bodies, f0_modes | Combat presentation R | all
 PartyBodyView | pressed_through(creature: BearerId) | w4_bodies | Creature behaviour R, Combat presentation R | all
-WorldStructure | area_left(place_name: StringName) | f0_modes | Creature behaviour D, Conditions D, Hits D, the roster D, Figures R, Sound R | all
-SoundRequests | sound_requested(announced: SoundAnnouncement) | f6_present | HUD R, [Captions 42 R] | all
+WorldStructure | area_left(place_name: StringName) | f0_modes | Creature behaviour D, Conditions D, Hits D, the roster D, HUD R, Figures R, Combat presentation R, Sound R | all
+WorldStructure | place_change_began(from_place: StringName, to_place: StringName) | f0_modes | (none) | all
+WorldStructure | cell_unloaded(place_name: StringName, cell_id: String) | f0_modes | (none) | all
+WorldStructure | cell_loaded(place_name: StringName, cell_id: String) | f0_modes | (none) | all
+WorldStructure | place_loaded(place_name: StringName) | f0_modes | render bridge R, [the parts' owner 14 D] | all
+WorldState | loaded(report: LoadResult) | f0_modes | Game flow D | all
+SoundRequests | sound_requested(announced: SoundAnnouncement) | f6_present | [Captions 42 R] | all
 Deferrer | overflowed(last_method: StringName, dropped: int) | any drain | Game flow R (_on_overflowed) | all
 ```
 
@@ -823,6 +837,10 @@ Save and load | mode_changed | asker_told (a request)
 Save and load | closing_began | (none: writes in f7_between)
 every asker | asker_told | asker_told (a re-ask; the one exempt self-edge, Decision 8)
 Game flow | party_down | asker_told (the Defeat request may displace one)
+Game flow | loaded | (none: play time set from the store)
+World structure | top_changed | asker_told (a request)
+Hits | party_ready | (none: accounts emptied)
+the parts' owner | place_loaded | (none: parts moved with move_part)
 Creature behaviour | area_left | (none: ADR-0008 Decision 8)
 Conditions | area_left | (none: ADR-0008 Decision 8)
 Hits | area_left | (none: ADR-0008 Decision 8)
@@ -876,3 +894,4 @@ ADR-0012, ADR-0004 `8667468`).
 ADR-0014 (`61cae16`): Figures is wiring order 16 and R on `area_left`; `creature_made` and
 `creature_removed` reserved, not rowed, as nothing in play makes or removes a creature yet.
 ADR-0005 citations fixed (Decisions 5, 9, 10); ADR-0010 Decision 11's reply path and push accepted.
+2026-12-13: amended after the architecture review (items B1-1, B1-2, B1-3, B2-1, B2-2, B2-14a, B2-14d, B3-3, B3-4, S1, S2, ADR-0018 citation).

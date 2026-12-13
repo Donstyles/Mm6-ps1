@@ -17,7 +17,7 @@ Proposed
 explicitly, physics on the main thread, query edge removal on, navigation async iterations off,
 every shape `backface_collision` on, agents' cloud container (4 shared cores, no graphics card).
 The probes of this record are kept under
-`prototypes/adr-probes/adr-0010/` (P1 to P12, one project). Measured ground before them: the
+`prototypes/adr-probes/adr-0010/` (P1 to P13, one project). Measured ground before them: the
 world-query spike (`prototypes/world-query-spike/`) and the creature-cost spike
 (`prototypes/creature-cost-spike/`, whose `REPORT.md` holds its report). All MEASURED:
 
@@ -35,11 +35,12 @@ world-query spike (`prototypes/world-query-spike/`) and the creature-cost spike
 | P10 window | 3 x 3 cells on their own map: a path 85 to 157 µs up to 60 m, 0.46 to 0.60 ms for 120 m. **Moving that window one cell (3 regions off, 3 on) costs one physics tick of 48 to 88 ms on the main thread** (a tick with no change: under 0.1 ms); with async iterations on, no slow tick, but the iteration id had not moved after 300 ticks (not understood). The whole 156-cell map with `included_regions` = the 3 x 3 round an inner cell: 0.41 to 0.54 ms up to 60 m, 0.92 to 1.09 ms for 120 m; a goal outside those cells gives a path stopping 172 m short, no flag |
 | P11 legs | The whole map with `included_regions` = the 3 x 3 round an inner cell, goals outside it (two cells east, two diagonally, 600 m west): **the path ends within 0.25 m of the window's point nearest the goal, and every polygon on it is in the included regions**, at both radii. Cost 0.49 to 0.64 ms (1.03 to 1.24 ms for the diagonal, a 190 m path inside the window), the same as a path of that length to a goal inside (0.44 to 0.52 ms) |
 | P12 wall seams | A wall of coplanar quads with a seam every 0.5 m, slid along at 30 degrees from 10 start places at 6 step lengths: **without a retry 46 of 60 runs ended more than 0.5 m short (worst 15.2 m), stopped at a seam** (a ghost contact: the rest info gives a tilted normal and the slid cast moves 0); with the walker's one 2 mm step back off the wall (Decision 3), 0 of 60 (the retry taken 108 times; into an inner corner it raises a move's mean from 13.7 to 25.3 queries at 0.1 s, and from 21.1 to 43.0 at 0.2 s). The P1, P9 and seam scenarios with the retry: every end within 1.1 mm of before |
+| P13 lunge | A creature's lunge of 2.5 m in 0.2 s under the 12-piece cap, the cut-off rest carried: ends at the same place on a floor and up 0.4 m stairs at 1/60, 1/30, 0.1 and 0.2 s steps (spread 0.0 mm); capped in 2 frames at 0.1 and 0.2 s, done after 0.3 and 0.6 s |
 
 Not measured: a place from the real bake; the reference machine; GodotPhysics3D; creatures pushed
 by parts, pushed and lunging (they run the same code, Decision 9); the creature-top slide; the
 grid broadphase for creature clipping; Jolt's memory outside Godot's counter; async navigation
-iterations (P10); the path queue (Decision 13); readiness at 144 fps, where 1 or 2 ticks are more
+iterations (with them on, the iteration id had not moved after 300 ticks: not understood, P10); the path queue (Decision 13); readiness at 144 fps, where 1 or 2 ticks are more
 frames; edge walls under real baked bridges and parts crossing them on a real place. The cause of the whole map's path cost (the engine's nearest-point search over every
 polygon) is ASSERTED, not measured.
 
@@ -72,7 +73,7 @@ creature's cell, from a first-in first-out queue served `paths_per_frame_max` a 
 | **References Consulted** | `VERSION.md`, `breaking-changes.md`, `deprecated-apis.md`, `current-best-practices.md`, `modules/physics.md`, `modules/navigation.md`; 4.7.2's class reference from `godot --doctool` for every method and setting named here |
 | **Post-Cutoff APIs Used** | Jolt as a built-in engine (4.4, default 4.6) and `physics/jolt_physics_3d/queries/use_enhanced_internal_edge_removal` and `enable_ray_cast_face_index` (both default false; P8); `navigation/world/map_use_async_iterations`, `region_use_async_iterations` and their per-map and per-region setters (4.4+; P5, P10); `NavigationPathQueryParameters3D.included_regions` (P5, P10); `@abstract` (4.5) |
 | **Avoided** | `CharacterBody3D` and `move_and_slide`; kinematic bodies and `AnimatableBody3D` (one tick late, world-query spike); `_physics_process`; physics on its own thread; `queue_free` of any body; `NavigationAgent3D` and avoidance; `map_get_path`; async path queries; capsules (ride 0.14 m into a riser, creature-cost spike) |
-| **Verification Required** | Validation 20 to 23; P1 to P12 again on every engine upgrade |
+| **Verification Required** | Validation 20 to 23; P1 to P13 again on every engine upgrade |
 
 ## ADR Dependencies
 
@@ -93,7 +94,7 @@ navigation interfaces, and the costs.
 
 ### Current State
 
-No code; two spikes and P1 to P12.
+No code; two spikes and P1 to P13.
 
 ### Constraints
 
@@ -197,7 +198,7 @@ times `normal.y`, plus the across-slope part of the move at `air_control`.
 the step's start. The unlifted flat cylinder overlaps stair noses on every stair (P1), which the
 lift clears; a low roof shortens the lift and so does not count.
 
-**Queries.** Per move: 3 fixed (stuck overlap, push overlap, carry sweep), plus 2 per pushing part.
+**Queries.** Per move: 2 fixed (stuck overlap, push overlap), 3 on a mover (plus the carry sweep), plus 2 per pushing part.
 Per piece: typically 3 (up cast, sweep, ground ray), worst 19 (up cast, a cast with no rest info: only its safe fraction is used; 3 casts and 3 rest infos;
 the seam retry's back-off cast and 3 more casts and rest infos; ground ray and 4 gap rays). Per air round: worst 18 (3 casts, 3 rest infos, ground 5, step-up try
 3 plus ground 4). **Worst per frame: 3 + 2 per pushing part + 19 x 20 + 2 x 18 = 419 + 2 per pushing part. Measured: 5 walking at 60 fps
@@ -247,7 +248,8 @@ where the middle misses.
 
 ### Decision 6: parts, riding, pushing, and who decides a block
 
-A part is a server static body on layer 2, shape from `PartShape`, made by World structure's
+A part is a server static body on layer 2, its id a `StringName` in play code (ADR-0001's
+`PlacePart.id`), shape from `PartShape`, made by World structure's
 loader and entered through `PartRegistrar.add_part`. **Only its owner moves it, through the one
 `PartMover`** (`move_part` records the transform and calls `body_set_state` in the same call).
 The registry keeps per part its transform at the frame's start and now; `PartMotion.moved` is true
@@ -334,10 +336,16 @@ kept (`set_last_ground`), and read through the narrow `BodyGroundView` (ADR-0014
 - **A push or a lunge** (rules 30, 36): `CylinderWalker` with the creature's size and `MASK_BODY`:
   walls and water's edge stop it, edges do not.
 - **The cap counts rays**: at most `probe_rays_max` (12) ground rays a creature a frame, gap rays
-  included; past it the move ends at its last probed piece and the rest is dropped (a creature
-  crossing a gap at full speed in a 0.1 s frame is cut short for that frame).
+  included. A path walk past it ends at its last probed piece and the rest is dropped (at frames
+  over about 0.096 s a creature may walk slower). **A push or lunge past it is carried**: the cut-off
+  rest goes into the next frame's move (`WalkerState.carry_over`) until the whole distance is done,
+  so its distance never depends on the frame rate and only its end comes later (P13: a 2.5 m lunge
+  ends at the same place at every step, done after 0.3 s in 0.1 s frames, 0.6 s in 0.2 s frames).
 - **Falls**: the air step, no steering; the height to Creature behaviour (rule 37).
-- **Figures' light**: no extra ray; `BodyGroundView` gives each body's last ground hit (ADR-0014).
+- **Figures' light**: no extra ray; `BodyGroundView` gives each body's last ground hit (ADR-0014),
+  including the ground kind under a creature's feet that a footfall's sound uses.
+- **Falling out**: the walker reads `GroundKinds.fall_out_height()` (ADR-0008); a body whose feet go
+  below it reports `fell_out`: the party is returned (Movement rule 17), a creature dies (rule 37).
 
 ### Decision 10: shots, aim, sight and the read
 
@@ -434,7 +442,7 @@ the gap rule's two pairs; the exact fall.
 
 ### Decision 15: engine settings and Boot's behaviour check
 
-`project.godot` sets, besides § 6.6's: `enable_ray_cast_face_index` on, both navigation async
+`project.godot` sets, besides § 6.6's (`physics/3d/physics_engine = "Jolt Physics"` among them): `enable_ray_cast_face_index` on, both navigation async
 iterations off. Every shape has `backface_collision` on (ADR-0001). Boot's check (§ 6.6) adds: a
 ray at the floor carries a `face_index` of 0 or more. With back faces on the normals were right at
 walls, risers and ramps (creature-cost spike, 165 contacts; P1).
@@ -487,7 +495,7 @@ var fraction: float
 var part_id: StringName        # &"" unless kind == PART
 var body: RID
 var face_index: int = -1       # set when kind == STATIC
-var ground_kind: StringName    # &"" unless kind == STATIC
+var ground_kind: StringName    # for STATIC and PART hits (a part's baked kinds, through GroundKinds)
 var started_inside: bool       # true when the start rule kept a hit at fraction 0
 
 class_name SweepHit extends RefCounted
@@ -566,7 +574,8 @@ var highest_feet: float
 var last_ground: Vector3
 var part_under: StringName
 var carried: Vector3           # m/s kept after leaving a mover
-var carry_over: Vector3        # motion cut by pieces_max, added to the next step
+var carry_over: Vector3        # motion cut by pieces_max (party) or the ray cap (a creature's
+                               # push or lunge), added to the next step
 var ground: GroundHit          # the last ground hit (BodyGroundView)
 
 class_name WalkEvent extends RefCounted
@@ -641,6 +650,7 @@ class_name ServerNavQuery extends NavQuery
 func setup(maps: NavMaps, cells: CellStates, classes: Array[NavClass], knobs: CollisionKnobs) -> void
 
 # src/core/nav_query/path_queue.gd (Decision 13)
+## Built by App at Boot stage 9 and held in `Services` (ADR-0005); serve registered first in w2_creatures.
 class_name PathQueue extends RefCounted
 func _init(nav: NavQuery, per_frame: int) -> void
 ## Queues or replaces this creature's request, keeping its place in line.
@@ -836,7 +846,8 @@ Unit tests use `FakeWorldQuery`; integration tests build a scratch space or ADR-
 21. (Reference machine) P10's path costs on the real meshes, for ADR-0013.
 22. (Reference machine) Async navigation iterations: whether a region move answers, and in how
     many ticks (the Risks fallback).
-23. (Reference machine) P7 and the party's move costs, for ADR-0013.
+23. (Reference machine) P7 and the party's move costs, for ADR-0013; and a frame with the largest
+    designed count of parts moving at once under Jolt (moves, the creature push and settle), timed.
 
 ## Related
 
@@ -887,3 +898,5 @@ kept; a new probe P12 found walls of coplanar quads stop a slide, fixed by a 2 m
 coordinator (the retry's threshold is `progress_min` 0.1 mm as the probes ran it, measured from the
 piece's start; the retry is taken only when its back-off is clear), which the director said makes
 it APPROVE with no further look.
+2026-12-13: amended after the architecture review (items Names 5, 7, 8, 12; S2 conflict 2; S4
+TR-feedback-024; B3-5, B3-7, B3-8; B1-9); probe P13 for Name 12.

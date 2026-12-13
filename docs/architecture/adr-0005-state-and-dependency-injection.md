@@ -193,9 +193,10 @@ What a test fakes is held, everywhere, as a narrow `@abstract` base:
 | `SaveWriter` | each saving module (adapter) | `RecordingSaveWriter` | here |
 | `CollectStep` | Save and load | `RecordingCollectStep` | here |
 | `WorldQuery`, `NavQuery` | `PhysicsWorldQuery`, `ServerNavQuery` | `FakeWorldQuery`, `FakeNavQuery` | § 13.3; ADR-0010 |
-| `PartyStats`, `PartyPools` | Heroes and party | `FakeParty` | § 13.4 |
-| `StrikeSink` | Hits | `RecordingStrikeSink` | § 13.4 |
-| `ConditionsView`, `ConditionLayer` | Conditions | `RecordingConditionLayer` | § 13.4 |
+| `PartyStats`, `PartyPools` | Heroes and party | `FakeParty` | § 13.4; ADR-0018 |
+| `StrikeSink` | Hits | `RecordingStrikeSink` | § 13.4; ADR-0018 |
+| `ConditionsView`, `ConditionLayer` | Conditions | `RecordingConditionLayer` | § 13.4; ADR-0018 |
+| `InputActions`, `InputHost`, `VibrationRequests`, `InputRequests` | `InputSystem`; `EngineInputHost`; the adapter `InputSystem.vibration()` hands out; `InputSystem.requests()` | `ScriptedInputActions`; `FakeInputHost`; `RecordingVibration`; `RecordingInputRequests` | ADR-0009 |
 | `SoundRequests` | Sound | `RecordingSoundRequests` | § 13.4; ADR-0012 |
 | `VoiceOutput`, `ListenerView`, `TakeLoader` | `EngineVoiceOutput`; App (adapter); `ResTakeLoader` | `RecordingVoiceOutput`; a fixed listener view; `ToneTakeLoader` | ADR-0012 |
 | `ReaderState`, `HeroPicks` | App (adapter); Hero actions (adapter) | `FakeReaderState`; `RecordingHeroPicks` | ADR-0011 |
@@ -231,9 +232,10 @@ object's identity. Who holds which, now:
 |---|---|---|---|
 | `ModeAsker` (ADR-0004), one each | App | Save and load (Saving, a load's Loading); World structure (Crossing and Loading of a place change); the kit, one per screen owner (35 Title, 32 to 34 when designed); Game flow keeps its own private one | 10 (Game flow's: 5) |
 | `ModeChoices` (ADR-0004) | Game flow | The interface layer only (the kit and its screens) | 10 |
-| `ModeRequests` without a token | Game flow | Listeners (HUD, Input, the kit), and Combat presentation for `slow`, which takes no asker; Sound hears only `top_changed`, connected by App | 6 to 11 |
+| `ModeRequests` without a token | Game flow | Listeners (Input, the kit, World structure), and Combat presentation for `slow`, which takes no asker; Sound hears only `top_changed`, connected by App | 6 to 11 |
 | `ClockWriter` | App | Game flow only (a test's `ManualClockSource` in a test) | 1 |
 | `FieldWriter` (ADR-0003) | `WorldState.register` | The registering module; the `chance` writer to the new-game task only | 7, 9, 10 |
+| `InstanceSlots` (ADR-0002) | App | Figures, the parts' owner, Combat presentation | 9 |
 | `PartMover` (ADR-0010) | `MoverRegistry`; App takes it when it builds the registry | The parts' owner only (system 14, when built); App holds it until then | 9 |
 | `PartRegistrar`, `BlockReporter` (ADR-0010) | `MoverRegistry` | World structure's loader and `free_all` only; Movement and Creature behaviour's push only | 9, 10 |
 
@@ -383,32 +385,39 @@ Stage 1  log_sink (ConsoleLogSink), logger; app_exit (App's adapter);
          get_tree().auto_accept_quit = false; clock_view, then clock_writer(view); deferrer;
          chance (ChanceStreams); physics behaviour check (§ 6.6)
 Stage 2  data_source; data (DataCatalog), load_all(root, schemas), each Schema made with no
-         arguments. A refused required file stops here (ADR-0007 Decision 8); GameFlow.start is
-         never called
+         arguments. A refused required file stops Boot after stage 3 (Text, for the failure
+         screen's words; ADR-0007 Decision 8); GameFlow.start is never called
 Stage 3  text (Text.load_language)
-Stage 4  settings
+Stage 4  settings (ADR-0015)
 Stage 5  game_flow = GameFlow._init(modes, tuning, clock_writer, clock_view, app_exit, deferrer,
          logger); clock_source = game_flow.clock_source() if still null;
          game_flow.register_fields comes at stage 7
-Stage 6  input_reader
+Stage 6  input_reader (setup, add_child); input = InputSystem(defs, tuning, options, saved,
+         input_reader, host, logger) (ADR-0009)
 Stage 7  world_state; save_file; App registers `chance` (`master_seed`, kept, `TYPE_INT`,
          `[0, ChanceStreams.MASTER_SEED_MAX]`) and `require(&"game/chance", "master_seed")`, and
-         keeps that writer for the new-game task only; World structure's catalog, cell states and nav maps (ADR-0008);
+         keeps that writer for the new-game task only; World structure's catalog, cell states,
+         nav maps and the `LoadedPlace` ledger (made once, refilled in place; ADR-0008);
          game_flow.register_fields(world_state)
 Stage 8  heroes (stat catalogue opens)
-Stage 9  WorldDisplay and WorldViewport in the tree; mover_registry (App takes its PartMover),
-         world_query, nav_query (Movement and Creature behaviour take them); then roster, conditions, hits, hero_actions, creatures, movement: records, streams, bases;
-         stats registered (catalogue closes); register_fields(world_state); bind_condition_layer,
-         bind_strike_sink
+Stage 9  WorldDisplay and WorldViewport in the tree; mover_registry (App takes its PartMover);
+         world_query (setup takes loaded_place.ground_view()), nav_query; path_queue =
+         PathQueue(nav_query, paths_per_frame_max); instance_slots (ADR-0002); then roster,
+         conditions, hits, hero_actions, creatures (handed path_queue), movement: records,
+         streams, bases; stats registered (catalogue closes); register_fields(world_state);
+         bind_condition_layer, bind_strike_sink
 Stage 10 World structure's file source (ADR-0008); ModeAskers made (Decision 4);
          save_and_load = SaveAndLoad(world_state, save_file, writers in order, game_flow, asker,
-         logger); world (World structure's root, ADR-0008: setup(..., collect_step = save_and_load,
-         ...), add_child); world.register_fields(world_state); save_and_load.bind_places(the class that implements PlaceTasks
-         (ADR-0008)); render_bridge; VoiceBusPool, EngineVoiceOutput, ResTakeLoader and App's
-         ListenerView adapter, then sound (Sound.setup(...), add_child); kit (ModeChoices; each
-         screen owner's ModeAsker handed with that screen's define), then hud (Kit before Hud);
-         figures (App's FigureStateSource and GroundLightSource adapters; setup, add_child);
-         combat_presentation (handed figures.light_view(); setup, add_child)
+         logger). The owners of the nodes under PlaceRoot are set up FIRST, without add_child:
+         figures (App's FigureStateSource and GroundLightSource adapters, instance_slots), the
+         party view (ADR-0017), combat_presentation (figures.light_view(), instance_slots; its
+         Effects node). Then world (World structure's root, ADR-0008: setup(..., collect_step =
+         save_and_load, figures, party view, effects, ...) adds them under PlaceRoot);
+         world.register_fields(world_state); App add_child(world); save_and_load.bind_places(the
+         class that implements PlaceTasks (ADR-0008)). Then render_bridge; VoiceBusPool,
+         EngineVoiceOutput, ResTakeLoader and App's ListenerView adapter, then sound
+         (Sound.setup(...), add_child); kit (ModeChoices, input as InputActions and InputRequests; each screen
+         owner's ModeAsker handed with that screen's define), then hud (Kit before Hud)
 Stage 11 Wiring.wire_<module>() in ADR-0006's wiring order (... 15 HUD, 16 Figures, 17 Combat
          presentation, 18 Sound, 19 the render bridge). wire_figures connects only
          WorldStructure.area_left to Figures._on_area_left(place_name); Figures hears no roster
@@ -416,7 +425,8 @@ Stage 11 Wiring.wire_<module>() in ADR-0006's wiring order (... 15 HUD, 16 Figur
          Sound is not handed ModeRequests
 Stage 12 frame_loop.setup(deferrer, clock_source, clock_view, logger, true, timer), timer an
          ADR-0013 FrameTimer in the benchmark and timing watch, else null; every step in
-         ADR-0004 Decision 2's order, then App.close_if_asked last in f7_between; add_child
+         ADR-0004 Decision 2's order (PathQueue.serve first in w2_creatures), then App.close_if_asked
+         last in f7_between; add_child
 Stage 13 game_flow.start(&"boot", launch_tasks, &"exploring"). Start-up is done when this call
          returns, the last statement of App._ready (ADR-0004 Decision 4, Launch)
 ```
@@ -491,8 +501,10 @@ var text: Text
 var settings: Settings
 var game_flow: GameFlow
 var input_reader: InputReader
+var input: InputSystem
 var world_state: WorldState
 var save_file: SaveFile
+var loaded_place: LoadedPlace         # ADR-0008's ledger, stage 7
 ## ADR-0008's parts of World structure (its catalog, cell states, nav maps and file source, the
 ## last pre-fillable) get fields here, typed by ADR-0008, when it is Accepted.
 var heroes: HeroesAndParty
@@ -505,6 +517,8 @@ var movement: Movement
 var mover_registry: MoverRegistry
 var world_query: WorldQuery          # pre-fillable
 var nav_query: NavQuery              # pre-fillable
+var path_queue: PathQueue
+var instance_slots: InstanceSlots
 var save_and_load: SaveAndLoad
 var world: Node                      # World structure's root; ADR-0008 types it
 var render_bridge: RenderBridge
@@ -512,6 +526,7 @@ var sound: Sound
 var kit: Kit
 var hud: Hud
 var figures: Figures
+var party_view: Node3D               # its owner's class is ADR-0017's
 var combat_presentation: CombatPresentation
 var frame_loop: FrameLoop
 ## Every module with teardown(), in the order built.
@@ -914,3 +929,6 @@ device is handed to Sound only, not a `Services` field.
 `FigureLightView` read by Combat presentation), ADR-0010 (its capabilities and views; the registry
 and queries moved to stage 9, before Movement), ADR-0006's wiring order and `Wiring`, `WorldDisplay`,
 ADR-0013's optional `FrameTimer` at stage 12.
+
+2026-12-13: amended after the architecture review (items Name 9, B1-3 kept, B1-11, B1-14, B1-16,
+B2-12, and the ADR-0015, ADR-0017, ADR-0018 citations).

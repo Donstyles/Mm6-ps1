@@ -17,6 +17,10 @@ Last verified: 2026-10-17 (4.7 changes); 2026-02-12 (rest) | Engine: Godot 4.7
 ### 4.6 Changes
 - **Jolt Physics is the DEFAULT 3D engine** for new projects
   - Existing projects keep their current physics engine setting
+  - The editor writes `physics/3d/physics_engine = "Jolt Physics"` into a project it creates. When
+    the key is absent from `project.godot`, the setting reads `DEFAULT` (probed on 4.7.2 headless,
+    2026-12-12, `prototypes/adr-probes/lp-review/`); which engine `DEFAULT` selects was not checked.
+    A project made by hand must write the key and not rely on the default (ADR-0010 Decision 15)
   - Better determinism, stability, and performance than GodotPhysics3D
   - Some HingeJoint3D properties (`damp`) only work with GodotPhysics3D
   - 2D physics UNCHANGED (still Godot Physics 2D)
