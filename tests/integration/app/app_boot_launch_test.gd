@@ -21,8 +21,10 @@ func _source_with_title() -> MemoryDataSource:
 			memory.put(path, real.read_text(path))
 	var table: Dictionary = JSON.parse_string(memory.read_text(_MODES_FILE))
 	var rows: Array = table["rows"]
-	rows.append(FlowFactory.row_values(&"title"))
-	memory.put(_MODES_FILE, JSON.stringify(table))
+	var has_title: bool = false
+	for row: Dictionary in rows:
+		has_title = has_title or row["mode_id"] == "title"
+	assert_true(has_title, "the shipped mode table has a Title row")
 	return memory
 
 

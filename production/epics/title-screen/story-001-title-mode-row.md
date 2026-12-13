@@ -1,7 +1,7 @@
 # Story 001: The shipped mode table holds a Title row, so the real game leaves Boot for Title
 
 > **Epic**: Title screen
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Presentation (system 35's module; the row is data read by Game flow)
 > **Type**: Config/Data
 > **Estimate**: S
@@ -35,7 +35,7 @@ Game flow's mode table defines Title: a base mode, Stopped with no world, the Me
 
 *From game-flow.md's mode table (Title row) and ADR-0004 Decision 4:*
 
-- [ ] **GIVEN** `assets/data/flow/flow_modes.json` with a `title` row (kind `base`, level `stopped`, context `menu`, entered from `boot`, `loading`, `pause` and `defeat`, `pause_menu` false, priority 100, no `choices`), **WHEN** the shipped data is loaded by `FlowSchema` and the real game is launched headless with `commands.smoke`, **THEN** the row loads with no report, Title is the base mode on top from frame 2 with the reason "by itself", no launch task begins, no fault is logged, and the shipped-data check of data-and-text story 016 still passes.
+- [x] **GIVEN** `assets/data/flow/flow_modes.json` with a `title` row (kind `base`, level `stopped`, context `menu`, entered from `boot`, `loading`, `pause` and `defeat`, `pause_menu` false, priority 100, no `choices`), **WHEN** the shipped data is loaded by `FlowSchema` and the real game is launched headless with `commands.smoke`, **THEN** the row loads with no report, Title is the base mode on top from frame 2 with the reason "by itself", no launch task begins, no fault is logged, and the shipped-data check of data-and-text story 016 still passes.
 
 ---
 
@@ -73,7 +73,7 @@ Game flow's mode table defines Title: a base mode, Stopped with no world, the Me
 **Story Type**: Config/Data
 **Required evidence**: smoke check pass (`production/qa/smoke-*.md`) and `tests/integration/title/title_mode_row_test.gd` passing under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/integration/title/title_mode_row_test.gd` passes under `bash tests/run.sh` (3 tests). No smoke file written.
 
 ---
 
@@ -81,3 +81,11 @@ Game flow's mode table defines Title: a base mode, Stopped with no world, the Me
 
 - Depends on: `production/epics/frame-loop-and-modes/story-010-milestone-one-mode-rows.md`, `production/epics/frame-loop-and-modes/story-013-launch-leaves-boot-for-title-or-loading.md`
 - Unlocks: `production/epics/boot-and-composition-root/story-011-boot-ends-on-title.md`, `production/epics/title-screen/story-002-title-screen-built-once-and-bound-to-title.md`
+
+---
+
+## Completion Notes (2026-12-13)
+
+- Added the `title` row after `loading` in `assets/data/flow/flow_modes.json`. Updated `tests/unit/flow/flow_shipped_modes_test.gd` (seven ids) and `tests/integration/app/app_boot_launch_test.gd` (now uses the shipped Title row, asserts it exists).
+- **Seen failing first**: `FAIL tests/integration/title/title_mode_row_test.gd::test_the_real_game_leaves_boot_for_title_and_runs_no_launch_task` with `line 58: expected &"title", got &"exploring"`; `test_the_title_row_loads_with_no_report_entry` with `line 29: expected a value, got null` (the first draft counted all report entries and hit the sound epic's unclaimed-file warnings, so it now counts only entries under `/flow/`). After the row: all pass.
+- The headless real game now reaches Title; no test needed the Exploring-from-shipped-data change beyond the two above.

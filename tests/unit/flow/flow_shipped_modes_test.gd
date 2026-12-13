@@ -27,13 +27,13 @@ func test_the_files_load_with_no_entry() -> void:
 	assert_eq(_report.entries().size(), 0)
 
 
-func test_exactly_the_six_modes_are_listed() -> void:
+func test_exactly_the_combat_rooms_six_modes_and_title_are_listed() -> void:
 	var ids: Array[String] = []
 	for row: ModeRow in _rows:
 		ids.append(String(row.mode_id))
 	ids.sort()
 
-	assert_eq(ids, ["boot", "defeat", "exploring", "loading", "notice", "pause"] as Array[String])
+	assert_eq(ids, ["boot", "defeat", "exploring", "loading", "notice", "pause", "title"] as Array[String])
 
 
 func test_each_row_has_rule_11s_values() -> void:

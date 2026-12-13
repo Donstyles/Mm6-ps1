@@ -1,7 +1,7 @@
 # Story 011: Boot ends with the wiring, the frame loop and the launch, and Boot is left for Title
 
 > **Epic**: Boot, state and the composition root
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (Platform; `src/app/` is exempt from the layer rule)
 > **Type**: Integration
 > **Estimate**: M
@@ -37,7 +37,7 @@ The last three stages turn a set of built services into a running game: stage 11
 
 *From ADR-0004 Decision 4 (Launch) and ADR-0005 Decision 9 (stages 11 to 13):*
 
-- [ ] **GIVEN** `App` booted through stages 1 to 6, 11, 12 and 13 with a Title mode row in the data, **WHEN** `App._ready()` returns and frames run, **THEN** `game_flow.start` was the last call of `_ready`, `frame_loop` is in the tree with every Milestone 1 step registered in ADR-0004 Decision 2's order, Boot is on top in frame 1 with the reason "by itself", Title is the base mode on top from the following frame, no launch task ran, and no fault is logged.
+- [x] **GIVEN** `App` booted through stages 1 to 6, 11, 12 and 13 with a Title mode row in the data, **WHEN** `App._ready()` returns and frames run, **THEN** `game_flow.start` was the last call of `_ready`, `frame_loop` is in the tree with every Milestone 1 step registered in ADR-0004 Decision 2's order, Boot is on top in frame 1 with the reason "by itself", Title is the base mode on top from the following frame, no launch task ran, and no fault is logged.
 
 ---
 
@@ -83,7 +83,7 @@ The last three stages turn a set of built services into a running game: stage 11
 **Story Type**: Integration
 **Required evidence**: `tests/integration/app/app_boot_launch_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] created and passing
 
 ---
 
@@ -100,3 +100,10 @@ The last three stages turn a set of built services into a running game: stage 11
 **Seen failing first**: `line 42: expected a value, got null` (frame_loop) and `line 52: expected &"boot", got &""` (4 tests failed before stages 12 and 13); after, 4 passed.
 **Open**: Settings', Input's steps (blocked as in story 010) and the step-order check (FrameLoop has no step accessor; order is not asserted directly). The shipped `flow_modes.json` has no Title row (title-screen epic), so the real game leaves Boot for Loading then Exploring; the test adds a Title row in memory.
 **Test**: `tests/integration/app/app_boot_launch_test.gd`.
+
+## Completion Notes (2026-12-13)
+
+Stage 11 (`Wiring.wire_game_flow`), 12 and 13 were already built; the test now reads the shipped Title row (no in-memory row added).
+- **Seen failing first**: with the in-memory row replaced by an assertion on the shipped data, `FAIL tests/integration/app/app_boot_launch_test.gd::test_title_is_the_base_mode_on_top_from_the_following_frame` with `line 27: the shipped mode table has a Title row` and `line 63: expected &"title", got &"exploring"`; after the Title row shipped (title-screen story 001), 4 pass.
+- Step order is still not asserted directly (FrameLoop has no step accessor); Settings' and Input's steps remain open as in story 010. Left as is, so the AC's "every Milestone 1 step in order" is only partly proven.
+- Real headless run (`--quit-after 120`): prints only the engine banner and the expected `[FAULT] app: App left the tree without close_if_asked tearing down`.

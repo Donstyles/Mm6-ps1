@@ -5,6 +5,8 @@
 			"entered_from": ["launch"], "pause_menu": false, "priority": 100},
 		{"mode_id": "loading", "kind": "base", "level": "stopped", "context": "blocked",
 			"entered_from": ["boot", "title", "pause", "defeat", "crossing"], "pause_menu": false, "priority": 100},
+		{"mode_id": "title", "kind": "base", "level": "stopped", "context": "menu",
+			"entered_from": ["boot", "loading", "pause", "defeat"], "pause_menu": false, "priority": 100},
 		{"mode_id": "exploring", "kind": "base", "level": "running", "context": "exploring",
 			"entered_from": ["loading"], "pause_menu": true, "priority": 100},
 		{"mode_id": "pause", "kind": "overlay", "level": "stopped", "context": "menu",
