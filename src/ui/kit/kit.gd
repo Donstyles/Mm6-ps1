@@ -39,6 +39,9 @@ const BACK_CUE: StringName = &"ui_back"
 const FOCUS_CUE: StringName = &"ui_focus"
 ## Rule 41's step cue, asked when left or right changes a stepper's or slider's value.
 const STEP_CUE: StringName = &"ui_step"
+## Rule 41's arrival cue, asked when a screen arrives that no press on a screen opened (a press read
+## on this frame or the one before, as a screen a press opens is shown in the next frame).
+const ARRIVAL_CUE: StringName = &"ui_arrived"
 # The three recorders App wires at stage 11; `teardown` disconnects them. The engine's own
 # connections to the Control (the window's size and visibility) are left to the engine.
 const _RECORDERS: Array[StringName] = [&"_on_mode_changed", &"_on_top_changed", &"_on_asker_told"]
@@ -86,6 +89,12 @@ var _events: Array[ActionEvent] = []
 var _last_focus_cue: float = -INF
 # Formula 9: each shown screen's handle and the interface time its mode came into effect.
 var _arrivals: Dictionary[ScreenHandle, float] = {}
+# Each shown screen's working marks, found once when it is shown (ADR-0011 D6: `present` turns them).
+var _marks: Dictionary[ScreenHandle, Array] = {}
+# Rule 41: the frame index of the last press read on a screen or a notice; the frame now.
+var _press_frame: int = -1000
+var _frame_now: int = 0
+var _messages: MessageLine = null
 
 
 # One recorded `asker_told`.
@@ -130,6 +139,7 @@ func setup(parts: KitParts, window: WindowSize, modes: ModeRequests, input: Inpu
 	add_child(_focus.hand())
 	_screens = Screens.new(modes, mode_ids, knobs.min_target, parts.logger)
 	_notices = Notices.new(knobs.notice_queue_max, parts, parts.logger)
+	_messages = MessageLine.new(knobs, parts.text)
 
 
 ## The kit's screens: `define` at Boot stage 10.
@@ -140,6 +150,11 @@ func screens() -> Screens:
 ## The kit's notice queue: `post` from a step (title story 006 builds its smallest part).
 func notices() -> Notices:
 	return _notices
+
+
+## The message line (rule 25): `post` from a step or an answer; the HUD draws what it shows.
+func messages() -> MessageLine:
+	return _messages
 
 
 ## The one focus.
@@ -175,6 +190,7 @@ func set_options(text_size: UiUnits.TextSize, text_size_set: bool, plain_letteri
 ## is (a notice posted by a screen's `_opened()` shows in the frame that screen opens), and a notice
 ## takes no answer in the frame it is first shown. Steps 4, 6 and 7 come with their stories.
 func step_interface(clocks: ClockView) -> void:
+	_frame_now = clocks.frame_index() if clocks != null else _frame_now + 1
 	_refresh_units()
 	_apply_records()
 	_note_arrivals(clocks)
@@ -195,13 +211,20 @@ func step_interface(clocks: ClockView) -> void:
 
 
 ## The kit's step in `f6_present`, first (Decision 6): formula 9's arrival offset on each shown
-## screen's content, from the interface clock (none with motion off), then the one hand beside the
-## focused piece, then the open top screen's reason line (rule 8). Pressed endings, message times
-## and the rest come with their stories.
+## screen's content, from the interface clock (none with motion off); the working marks of the
+## shown screens, turned on the interface clock (motion on or off); the message line's times
+## (formula 6); then the one hand beside the focused piece, offset with its screen's content (the
+## hand is content, lead ruling 2026-12-13); then the open top screen's reason line (rule 8).
+## Pressed endings and the rest come with their stories.
 func present(clocks: ClockView) -> void:
-	_present_arrivals(clocks)
+	var hand_u: float = _present_arrivals(clocks)
+	_turn_marks(clocks)
+	if _messages != null:
+		_messages.present(clocks.interface_time() if clocks != null else 0.0)
 	if _focus != null:
 		_focus.place_hand()
+		var scale: float = _parts.units.ui_scale() if _parts != null and _parts.units != null else 1.0
+		place_arrival(_focus.hand(), hand_u, scale)
 	_show_reason()
 
 
@@ -231,23 +254,61 @@ func _note_arrivals(clocks: ClockView) -> void:
 		if not shown.has(handle):
 			place_arrival(handle.root().arrival_content(), 0.0, 1.0)
 			_arrivals.erase(handle)
+			_marks.erase(handle)
 	for handle: ScreenHandle in shown:
 		if not _arrivals.has(handle):
 			_arrivals[handle] = now
+			var marks: Array[KitWorkingMark] = []
+			_collect_marks(handle.root(), marks)
+			_marks[handle] = marks
+			if _frame_now - _press_frame > 1:
+				_ask_cue(ARRIVAL_CUE)
+
+
+# The working marks under `node`, in tree order.
+func _collect_marks(node: Node, out: Array[KitWorkingMark]) -> void:
+	for child: Node in node.get_children():
+		var mark: KitWorkingMark = child as KitWorkingMark
+		if mark != null:
+			out.append(mark)
+		_collect_marks(child, out)
+
+
+# Decision 6: each shown screen's working marks, one tick every `working_step` of interface time
+# from the screen's showing (rule 43); they turn with motion off too (lead ruling 2026-12-13).
+func _turn_marks(clocks: ClockView) -> void:
+	if _marks.is_empty() or _parts == null or _parts.units == null:
+		return
+	var step: float = _parts.units.knobs().working_step
+	var now: float = clocks.interface_time() if clocks != null else 0.0
+	for handle: ScreenHandle in _marks:
+		var at: int = UiFormulas.working_position(now - _arrivals.get(handle, now), step,
+				KitWorkingMark.POSITIONS)
+		for mark: KitWorkingMark in _marks[handle]:
+			if is_instance_valid(mark):
+				mark.turn_to(at)
 
 
 # Decision 6 step 4: every shown screen settles on the interface clock, Covered ones included
 # (state 2: it goes on settling beneath); with motion off `settle` is 0 from the first frame.
-func _present_arrivals(clocks: ClockView) -> void:
+# Returns the settle, in units, of the content holding the focused piece (0 when none does), which
+# the brass hand takes.
+func _present_arrivals(clocks: ClockView) -> float:
 	if _arrivals.is_empty() or _parts == null or _parts.units == null:
-		return
+		return 0.0
 	var units: UiUnits = _parts.units
 	var knobs: KitKnobs = units.knobs()
 	var now: float = clocks.interface_time() if clocks != null else 0.0
+	var focused: KitPiece = _focus.focused() if _focus != null else null
+	var hand_u: float = 0.0
 	for handle: ScreenHandle in _arrivals:
 		var settle_u: float = UiFormulas.settle(now - _arrivals[handle], knobs.settle_dist,
 				knobs.arrive_time, units.motion_on())
-		place_arrival(handle.root().arrival_content(), settle_u, units.ui_scale())
+		var content: Control = handle.root().arrival_content()
+		place_arrival(content, settle_u, units.ui_scale())
+		if focused != null and (content == focused or content.is_ancestor_of(focused)):
+			hand_u = settle_u
+	return hand_u
 
 
 ## Records Game flow's `mode_changed` for the next step (ADR-0006: handlers only record).
@@ -284,6 +345,7 @@ func teardown() -> void:
 	_changes.clear()
 	_told.clear()
 	_arrivals.clear()
+	_marks.clear()
 	if _notices != null:
 		_notices.teardown()
 	if _screens != null:
@@ -337,6 +399,7 @@ func _deliver_act() -> void:
 		if event.kind != ActionEvent.Kind.PRESSED or not ACTS.has(event.action):
 			continue
 		var focused: KitPiece = _focus.focused()
+		_press_frame = _frame_now
 		if event.action == &"confirm" and focused != null and focused.is_unavailable():
 			_ask_cue(REFUSAL_CUE)
 			return
@@ -450,6 +513,7 @@ func _answer_notice(fresh: bool) -> void:
 			continue
 		if event.action != &"confirm" and event.action != &"back":
 			continue
+		_press_frame = _frame_now
 		var answer: StringName = notice.safe_choice()
 		if event.action == &"confirm":
 			answer = notice.choice_of(_focus.focused())

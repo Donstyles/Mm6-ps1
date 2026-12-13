@@ -48,6 +48,11 @@ const TITLE_BODY: float = 25.0
 const READING_LINES: float = 12.0
 const HAND_LINES: float = 20.0
 const TITLE_LINES: float = 28.0
+## A turning mark's tick is counted this far into it early, as a fraction of a tick, so interface
+## time summed from frame steps (0.025 + 0.025 + ...) does not lose a tick to rounding.
+const TICK_EPS: float = 0.000001
+## A message's time is spent this many seconds early, for the same reason.
+const TIME_EPS: float = 0.000001
 
 
 ## Formula 1: screen pixels to a unit, `min(w / 640, h / 360)`, not rounded.
@@ -179,6 +184,25 @@ static func settle(t: float, settle_dist: float, arrive_time: float, motion_on: 
 		return 0.0
 	var left: float = 1.0 - minf(1.0, maxf(0.0, t) / arrive_time)
 	return settle_dist * left * left
+
+
+## Formula 6: how long a message of `chars` characters (as shown, in the player's language) shows,
+## `clamp(message_base + chars * message_per_char, message_min, message_max)` seconds.
+## [code]UiFormulas.message_time(39, 1.5, 0.06, 2.0, 8.0)[/code] is 3.84; 5 characters 2.0; 120, 8.0.
+static func message_time(chars: int, message_base: float, message_per_char: float,
+		message_min: float, message_max: float) -> float:
+	return clampf(message_base + float(maxi(0, chars)) * message_per_char, message_min, message_max)
+
+
+## The working mark's position `t` interface seconds after it began to turn: one tick every
+## `working_step` through `positions` (GDD Visual/Audio, Marks: 8), whatever the world does (rule
+## 43) and with interface motion on or off (it is steady work, not a flash; lead ruling 2026-12-13).
+## 0 when `working_step` or `positions` is not above 0.
+## [code]UiFormulas.working_position(1.0, 0.125, 8)[/code] is 0 (eight ticks, once round).
+static func working_position(t: float, working_step: float, positions: int) -> int:
+	if working_step <= 0.0 or positions <= 0:
+		return 0
+	return floori(maxf(0.0, t) / working_step + TICK_EPS) % positions
 
 
 ## Rule 42's count: how many flashes a second a motion makes. A blink (going brighter and back, or

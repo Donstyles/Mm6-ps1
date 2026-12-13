@@ -76,3 +76,9 @@ Rule 25: no message is drawn while a sheet is open; a waiting message shows on t
 
 - Depends on: `production/epics/interface-kit/story-025-message-line-times-and-lines.md`, `production/epics/interface-kit/story-010-a-screen-shows-the-frame-after-its-mode.md`
 - Unlocks: None
+
+### Carried in (2026-12-13)
+
+1. From story 017: move the kit sheet's sample hands under `Sheet` and take a fresh arrival capture into `production/qa/evidence/interface-kit-story-017-hand/` showing the hand settling with its words.
+2. From story 025: a duplicate posted while the same message is waiting folds into the waiting one, test first.
+3. From story 017: the kit sheet's working mark sits half off the sheet at its top right corner (see `interface-kit-story-017-working-mark/mark-2.png`); place it inside the sheet's margin, in the same fresh capture.

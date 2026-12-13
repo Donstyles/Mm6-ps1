@@ -173,6 +173,19 @@
 				9.0
 			],
 			"note": "stand_in"
+		},
+		{
+			"kind": "working_mark",
+			"state": "rest",
+			"ground": "bright_brass",
+			"voice": "small_caps",
+			"ink": "dark_cut",
+			"stroke_u": 0.5,
+			"size_u": [
+				12.0,
+				12.0
+			],
+			"note": "stand_in"
 		}
 	]
 }

@@ -62,6 +62,10 @@ var _sheet: TestSheet = null
 var _second: TestSheet = null
 
 
+# The cues asked while `before_each` opened the sheet.
+var _opening_cues: Array[StringName] = []
+
+
 func before_each() -> void:
 	_sink = RecordingLogSink.new()
 	_logger = Log.new(_sink)
@@ -106,6 +110,10 @@ func before_each() -> void:
 	_sheet.opens = _kit.screens().define(second_def, _second, ModeAsker.new(&"second_owner"))
 	_owner.ask_on = _view.frame_index() + 1
 	_loop.run_frames(2, FRAME_TIME)
+	# Rule 41 (story 017): a screen no press opened asks the arrival cue; kept, then cleared, so each
+	# test counts only the cues of what it does.
+	_opening_cues = _cues()
+	_sounds.calls.clear()
 
 
 func after_each() -> void:
@@ -221,9 +229,10 @@ func _go_to(piece_id: StringName) -> void:
 	_sounds.calls.clear()
 
 
-func test_cues_opening_the_sheet_asked_for_no_cue() -> void:
+func test_cues_opening_the_sheet_asked_for_the_arrival_cue_alone() -> void:
 	assert_eq(_flow.top().mode_id, TEST_MODE)
-	assert_eq(_cues(), [] as Array[StringName], "focus set by a screen opening plays no focus cue")
+	assert_eq(_opening_cues, [&"ui_arrived"] as Array[StringName],
+			"no press opened it: the arrival cue (rule 41); focus set by a screen opening plays no focus cue")
 
 
 func test_cues_focus_moved_by_navigate_down_asks_one_focus_cue_on_that_frame() -> void:

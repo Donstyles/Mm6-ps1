@@ -85,6 +85,7 @@ func before_each() -> void:
 	_owner.handle = _kit.screens().define(def, _sheet, ModeAsker.new(&"test_owner"))
 	_owner.ask_on = _view.frame_index() + 1
 	_loop.run_frames(2, FRAME_TIME)
+	_sounds.calls.clear()  # the arrival cue of the opening, no press opened it (rule 41, story 017)
 
 
 func after_each() -> void:

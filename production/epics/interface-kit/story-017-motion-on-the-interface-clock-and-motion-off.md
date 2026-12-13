@@ -1,7 +1,7 @@
 # Story 017: Interface motion runs on the interface clock, and with motion off a screen is in place on its first frame
 
 > **Epic**: Interface foundation and the kit
-> **Status**: In Progress
+> **Status**: Complete
 > **Layer**: Foundation (system 29's rules; `src/ui/kit/`)
 > **Type**: UI
 > **Estimate**: M
@@ -35,7 +35,7 @@ Rule 43: message times and the working mark run on the interface clock, whatever
 
 *From Interface foundation AC-56 and AC-57:*
 
-- [ ] **GIVEN** a panel open with the world Stopped, and again with the world slowed to a quarter, **THEN** a 39-character message is gone 3.84 s after it showed and the working mark turns one tick every 0.125 s (automated, `tests/integration/ui/ui_motion_clock_test.gd`); **AND GIVEN** interface motion off, **THEN** a screen is in place on its first frame, the brass hand beside a pressed piece stays where it was and rule 41's cues are still asked; **AND GIVEN** motion on, **THEN** in a per-frame capture of a sheet arriving, retained in `production/qa/evidence/interface-kit-story-017-motion/`, every frame shows the whole sheet, none shows its content below its place, and no world pixel shows inside the canvas.
+- [x] **GIVEN** a panel open with the world Stopped, and again with the world slowed to a quarter, **THEN** a 39-character message is gone 3.84 s after it showed and the working mark turns one tick every 0.125 s (automated, `tests/integration/ui/ui_motion_clock_test.gd`); **AND GIVEN** interface motion off, **THEN** a screen is in place on its first frame, the brass hand beside a pressed piece stays where it was and rule 41's cues are still asked; **AND GIVEN** motion on, **THEN** in a per-frame capture of a sheet arriving, retained in `production/qa/evidence/interface-kit-story-017-motion/`, every frame shows the whole sheet, none shows its content below its place, and no world pixel shows inside the canvas.
 
 ---
 
@@ -70,7 +70,7 @@ Rule 43: message times and the working mark run on the interface clock, whatever
 **Story Type**: UI
 **Required evidence**: the per-frame capture in `production/qa/evidence/interface-kit-story-017-motion/` and `tests/integration/ui/ui_motion_clock_test.gd` passing.
 
-**Status**: [~] Partial: `tests/integration/ui/ui_motion_clock_test.gd` (4 tests: arrival and motion-off clauses) passing; per-frame capture retained; AC-56 clauses not built
+**Status**: [x] `tests/integration/ui/ui_motion_clock_test.gd` (11 tests) passing; per-frame capture retained in `interface-kit-story-017-motion/`; working mark pictures in `interface-kit-story-017-working-mark/`
 
 ---
 
@@ -102,3 +102,41 @@ NOT complete. Built and proved (seen-failing lines are in story 016's notes, sam
 4. **Rule 41's arrival cue** for a screen that arrives without a press: built in this story.
 5. **The Arriving state** stays out: `Screens._show` keeps marking OPEN at once (story 010) until a story needs the state; the arrival offset is the kit's alone.
 6. **The message-line clause of AC-56 waits on story 025.** Once 025 lands, this story's last clause is a test only.
+
+## Completion Notes (2026-12-13, after the lead rulings)
+
+All four rulings built, then the message clause once story 025 landed. Test first; seen-failing lines:
+
+- First run of the extended `tests/integration/ui/ui_motion_clock_test.gd`: `SCRIPT ERROR: Parse Error: Could not find type "KitWorkingMark" in the current scope.` and `Could not find type "MessageLine" in the current scope.` (the suite did not load).
+- Mutation, the hand not offset (ruling 1): `line 248: frame 0: the brass hand settles with its words expected Vector2(0, -18), got Vector2(0, 0)` (and frames 1, 2); restored.
+- Mutation, marks not turned (ruling 2): `line 307: Stopped: a tick every 0.125 s expected 16, got 0`, `line 310: ... all 8 positions expected 8, got 1`, `line 420: a quarter: ticks keep coming`; restored.
+- Mutation, marks held with motion off: `line 307: motion off: a tick every 0.125 s expected 16, got 0`; restored.
+- Mutation, marks on the world clock (ruling 3, the quarter rig): `line 422: a quarter: tick 1 on the interface clock expected 0.125 within 0.0001, got 0.15`, `tick 2 ... got 0.65`; restored.
+- Mutation, message times on the world clock: `line 330: Stopped: gone 3.84 s after it showed expected 3.84 within 0.0001, got -1.16` and `a quarter: ... got -1.2`; restored.
+- Mutation, no arrival cue (ruling 4): `line 390: one arrival cue expected [&"ui_arrived"], got []`, `line 290: rule 41's cues are asked expected [&"ui_arrived", &"ui_confirm", &"ui_focus"], got [&"ui_confirm", &"ui_focus"]`; mutation, the cue always asked: `line 402: the confirm cue alone for the press expected [&"ui_arrived", &"ui_confirm"], got [&"ui_arrived", &"ui_confirm", &"ui_arrived"]`; both restored.
+
+**Built.**
+
+1. **The hand is content.** `Kit._present_arrivals` returns the settle of the content holding the focused piece; `Kit.present` places the hand with `Kit.place_arrival` after `Focus.place_hand`, so it settles with its words (0 for a notice's choice, and with motion off).
+2. **The working mark.** `KitWorkingMark` (`src/ui/kit/kit_working_mark.gd`, kind `working_mark`): a brass wheel with a cut spoke, 8 positions, `turn_to`/`position`. `UiFormulas.working_position(t, working_step, positions)` (`TICK_EPS` absorbs summed frame steps). The kit finds each shown screen's marks once when it shows (`_marks`) and turns them in `present` from the interface time since the screen showed; motion on or off. New look row `working_mark/rest` in `assets/data/ui/ui_look.json` (bright_brass, dark_cut, stroke 0.5, 12 by 12 units); no schema change, schema docs not regenerated. The screen owning a mark decides whether it shows; nothing in the game shows one yet.
+3. **A slowed world in the rig.** The test adds a running panel (`test_running`, level running) and the owner's step asks `ModeRequests.slow(0.25, 1.0)` renewed every 20 frames (the rig's `slow_max_duration` is 1 s); the tests assert `world_running`, `world_speed` 0.25 and a world step a quarter of the interface step before and after.
+4. **Rule 41's arrival cue.** `Kit.ARRIVAL_CUE` (`ui_arrived`) is asked when a screen is first shown in `step_interface`, unless a press was read on a screen or a notice on this frame or the one before (`_press_frame`; a screen a press opens shows on the next frame). Asked with motion off too.
+5. **The message clause** (with story 025): `Kit.messages()`; `Kit.present` calls `MessageLine.present(interface_time)`.
+
+Story 015's and 004's tests updated for the cue they now hear: `ui_cues_test.gd` keeps the opening's cues (`_opening_cues`) and clears them; its `test_cues_opening_the_sheet_asked_for_no_cue` became `..._asked_for_the_arrival_cue_alone`; `ui_unavailable_test.gd` clears the opening's cue.
+
+**Evidence.** `production/qa/evidence/interface-kit-story-017-working-mark/mark-0.png` to `mark-7.png` and `mark-N-crop.png` (real renderer, 1280 by 720, t = tick x 0.125 s; positions 0 to 7 printed, `mark-2.png` checked by eye: spoke to the right). Script `tests/visual/kit_working_mark_capture.gd`. The mark is placed at sheet units (600, 12), on the sheet's right edge. The earlier per-frame arrival capture stands.
+
+**Tests.** tests/unit/ui 92; tests/integration/ui 64 (11 in this file, 7 new); tests/integration/title 22; tests/integration/app 83; selfcheck passed; spine_check exit 0.
+
+**Open, for a lead.**
+
+1. The arrival cue's window is "a press on this frame or the frame before"; a screen that a press opens two or more frames later (an owner that waits) would ask the arrival cue.
+2. The per-frame arrival capture (`interface-kit-story-017-motion/`) places only the content; the kit sheet's sample hands are pieces of its root, not the focus hand, so they still sit still while the words settle. Re-capture through a Game flow path, or move the sample hands under `Sheet`?
+3. A booting screen shown with no press (the Title) now asks the arrival cue; confirm that is wanted.
+
+### Lead rulings (2026-12-13, after the second build)
+
+1. The kit sheet's sample hands move under `Sheet`, so the retained arrival capture shows the hand settling with its words; the move and a fresh capture into a new folder (`interface-kit-story-017-hand/`) are owed, carried to story 026's builder as its first item. The behaviour itself is proved by `ui_motion_clock_test.gd` line 248.
+2. A screen opened by a press two or more frames later still asks the arrival cue: accepted.
+3. The Title at boot asks the arrival cue: accepted, as rule 41 reads. Its loudness is a data row (`ui_sounds.json`) for the audio director to tune by ear.
