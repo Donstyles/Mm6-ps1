@@ -346,8 +346,10 @@ a definition that names it is not added (rule 2).
 its source to the listener without meeting solid, fixed parts of the world. A
 closed door is solid; creatures are not. A blocked sound is lowered by
 `blocked_cut`, and it lowers nothing else (rule 19). The line is tried when
-the sound starts and every `recheck_time` after, counted on the interface
-clock; a change takes
+the sound starts and after that no more often than every `recheck_time`,
+counted on the interface clock, with at most `wall_rays_max` (8) rechecks a
+frame, so a recheck can come some frames late (ADR-0012 Decision 10); a
+change takes
 `blocked_fade`. A definition that carries through walls skips this rule.
 
 **13. Direction.** A placed sound leans left or right by the angle between the
@@ -543,7 +545,10 @@ concept's sound proof is heard (Open Questions).
 
 **26. Sources that go away.** A loop stops when its source is removed or its
 area is unloaded, fading over `unload_fade`. A single sound already playing
-finishes where it was. If the whole world is replaced (a load, a return to
+finishes where it was. On a change of place every world and stage sound,
+loops included, ends at once: every change of place is behind Loading, which
+has already held the world, so a fade would never be heard (ADR-0012
+Decision 14). `unload_fade` serves a source removed in play. If the whole world is replaced (a load, a return to
 the title), every world and stage sound stops at once, held ones included.
 Nothing about sound is saved. After a load, loops start again because their
 sources exist again.

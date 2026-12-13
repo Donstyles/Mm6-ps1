@@ -256,7 +256,9 @@ pairing of level, screen on top and base mode has one answer.
   asks today: Game flow's stand-in Defeat asks for them in its Watching
   phase (Game flow, rule 11b; ruling R74). So the four Down plates stay in
   view for the whole of `party_down_hold`, 1.5 s, as the visible equal of
-  the fall cue. Nothing else asks.
+  the fall cue. Nothing else asks. To ask is for the phase's row in Game
+  flow to state `plates` true (Game flow, rule 2a); the HUD reads that one
+  flag for the mode on top and names no mode (ADR-0011 Decision 7).
 
 #### The hero plate
 
@@ -957,8 +959,8 @@ system owns and are listed so that every look has a row.
 | State | Entry Condition | Exit Condition | Behavior |
 |-------|-----------------|----------------|----------|
 | Whole | Rule 7's row 6: Exploring, Running, no screen open | A screen opens; the level leaves Running; the base mode changes | Every piece shows by its own rule. Clicks are taken while the pointer is free |
-| Plates only | Rule 7's rows 4 and 5: Exploring, not Staged, no sheet on top, and either a panel or notice on top or the level Stopped. Or rule 7's row 2 with its exception: Staged by a mode whose owner asks for the plates (today the stand-in Defeat's Watching phase) | The panel or notice closes and the level is Running (to Whole); a sheet opens, the level becomes Staged by a mode that has not asked, the owner stops asking, or the base mode changes (to Away) | The four plates are drawn from what the systems say now. No other piece is drawn. No clicks are taken. The HUD's timers are dropped |
-| Away | Rule 7's rows 1 to 3: the base mode is not Exploring; or the level is Staged by a mode that has not asked for the plates; or a sheet is on top | The cause ends (to whichever row of rule 7 then holds) | Nothing is drawn |
+| Plates only | Rule 7's rows 4 and 5: Exploring, not Staged, no sheet on top, and either a panel or notice on top or the level Stopped. Or rule 7's row 2 with its exception: Staged by a mode whose present phase states `plates` true (today the stand-in Defeat's Watching phase; rule 7) | The panel or notice closes and the level is Running (to Whole); a sheet opens, the level becomes Staged by a mode whose phase states `plates` false, the phase changes to one that states it false, or the base mode changes (to Away) | The four plates are drawn from what the systems say now. No other piece is drawn. No clicks are taken. The HUD's timers are dropped |
+| Away | Rule 7's rows 1 to 3: the base mode is not Exploring; or the level is Staged by a mode whose present phase states `plates` false; or a sheet is on top | The cause ends (to whichever row of rule 7 then holds) | Nothing is drawn |
 
 Each change takes one frame and has no arriving or leaving motion.
 

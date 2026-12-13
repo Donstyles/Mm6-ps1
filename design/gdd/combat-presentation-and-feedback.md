@@ -361,9 +361,9 @@ What it does:
   lights the picture can afford, and how they are drawn, is 4 Period
   rendering's to settle, within what the rendering decision record
   (`docs/architecture/adr-0002-rendering-path.md`) measures. That record
-  today lights a place with no engine light but the sun's shadow, so
-  `fx_lights_max` is a first value until Period rendering admits these
-  lights and measures their cost. One sum is fixed: the rendering path
+  (its Decision 4) gives every place one sun and at most eight lights
+  without shadows, so `fx_lights_max` is a first value until Period
+  rendering measures these lights' cost. One sum is fixed: the rendering path
   lights one piece of the world with at most eight lights besides the sun,
   and the light the party carries is always one of them, so
   `fx_lights_max` + 1 ≤ 8 (ruling R89).
@@ -1105,6 +1105,8 @@ slow the world (its rule 7), and it asks in three cases only.
 - A villain has no standing (the roster's rule 16), so its death is not a
   case here. A villain's moment is 17 Villain encounters', not yet
   written.
+- A slowed moment asked for in a frame begins with the next frame's world
+  step, and its length (formula 8) counts from there (ADR-0004 Decision 5).
 - No slowed moment begins within `slow_gap`, 3.0 s, of the end of the last,
   except a hero's fall, which always may. Formula 8 gives what this costs.
 - Under the option `slowed_moments`, On or Off, On at the start. Off, the
@@ -2257,7 +2259,7 @@ screen and one list on a page. It takes no input of its own.
 | The edge frame, the kit, motion and flashes | `design/gdd/interface-foundation.md` | The edge frame; the kit's vellum and text sizes; interface motion; `flash_max` | Rule dependency |
 | Poses, feedback and effects | `design/art/art-bible.md` | Section 5's poses; "no combat grade, no red wash and no markers in the world"; the Effects line; the amendment of 2026-12-10 | Rule dependency |
 | The pillars and the combat room's test | `design/gdd/game-concept.md` | Pillars 2, 4 and 5; the go/no-go on timing against tells | Rule dependency |
-| What the picture can afford of moving lights | `docs/architecture/adr-0002-rendering-path.md` | What it measures; today no engine light but the sun's shadow (its decision 4). 4 Period rendering settles `fx_lights_max` within it (rule 10a; ruling R77) | Rule dependency |
+| What the picture can afford of moving lights | `docs/architecture/adr-0002-rendering-path.md` | What it measures; one sun in every place and at most eight lights without shadows (its Decision 4). 4 Period rendering settles `fx_lights_max` within it (rule 10a; ruling R77) | Rule dependency |
 
 ## Acceptance Criteria
 

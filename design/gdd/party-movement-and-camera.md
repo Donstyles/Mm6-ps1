@@ -343,6 +343,9 @@ It is kept like this, on each step of the world clock:
 - The body counts how long it has been On ground (the state, not On a
   mover, In the air or Sliding) without a break. Any other state, and a
   place the area marks as one the party cannot stand, set the count to 0.
+  Such a place is ground painted with a kind that says the party cannot
+  stand there, deep water being one (ADR-0010 Decision 7; ADR-0001
+  Decision 14).
 - While the count is at least `safe_ground_time` (1.0 s), safe ground
   becomes the point where the body's feet were `safe_ground_time` earlier,
   with the facing it had then. That point lies on the same unbroken stretch
@@ -364,7 +367,7 @@ name:
 
 | Cause | When |
 |---|---|
-| `fell_out` | On the first step the body's feet are below the lowest point the area allows. |
+| `fell_out` | On the first step the body's feet are below the lowest point the area allows. That point is worked out when the place is built, not marked by hand: the place's lowest solid point less a margin, 5 m to start (ADR-0001, `fall_out_height`). |
 | `cannot_stand` | On the first step the body's feet are below the surface of deep water with its middle over it, or the body stands in a place the area marks as one it cannot stand. |
 | `stuck` | The body has been inside something solid for `stuck_return_time` (2.0 s) on the world clock; or, at once, a body sliding off a creature's top has no room on the side toward where it last stood on ground (rule 14; ruling R71). |
 
@@ -455,7 +458,7 @@ everyone who builds a place:
 | Make every platform the party rides at least this wide (two body widths) | 1.6 m |
 | Make every gap the party must not cross at least this wide, or its far side more than `step_height` higher than the near side | 3.5 m; 4.5 m where a mover's edge is the near side (Edge Cases, "Gaps") |
 | Put every arrival point on still ground with room for the body | Rule 18 |
-| Mark deep water and the lowest point of each area | In the area's data |
+| Mark deep water and the lowest point of each area | In the area's data: deep water, and any place the party cannot stand, is ground painted with a kind that says so; the lowest point is worked out when the place is built (rule 17) |
 | Name the kind of ground underfoot (stone, earth, wood, water and so on) | In the area's data, for footfalls |
 
 `game-designer`, `ux-designer` and `gameplay-programmer` lenses applied by
@@ -517,7 +520,7 @@ They are On ground, with a factor on the speed.
 | 13 Creature roster and threat reading | Which creatures are marked as barring the way | Nothing | System 13 owns the mark. |
 | 14 Shortcuts and mechanisms | Each mover's movement | "Blocked by the party" (rule 16) | System 14 owns the mover as a machine and must stop or turn back a blocked one. This system owns riding. |
 | 5 Interaction, 8 Hero actions | Nothing | The view line (rule 21) | Each owns how far it reaches and what it does with what it finds. |
-| 3 World structure and area loading | Arrival points; the lowest point of each area; deep water; the kind of ground | Requests to be placed are theirs to make | System 3 owns areas. This system owns the body inside them. |
+| 3 World structure and area loading | Arrival points; the lowest point of each area (worked out when the place is built); deep water and places the party cannot stand (kinds of ground); the kind of ground | Requests to be placed are theirs to make | System 3 owns areas. This system owns the body inside them. |
 | 15 Rest shrines, defeat and return; 27 Save and load | Requests to place the party | What is saved (rule 23) | Each owns when the party is placed. |
 | 36 Sound playback and mix | Nothing | The view, as the listener. Footfalls and landings, which this system asks to be heard. | Sound owns how they are mixed. This system owns the list of its own sounds. |
 | 39 Staged entrances | A borrowed view (rule 20) | Where the eyes are, to return to | System 39 owns what the view does while borrowed. |
@@ -1054,7 +1057,7 @@ their rows; they are left to the next mapping pass:
 |--------|-----------|---------------------|
 | 7 Heroes and party | This depends on it | Hard. `party_walk_speed` is a stat in its catalogue and its final value comes from that document's formula 1. Heroes and party's document already expects this: "Adds the party's walking-speed stat at start-up". |
 | 36 Sound playback and mix | It depends on this; this depends on it | Hard for sound: its listener is this system's view. Soft for this system: footfalls and landings are silent without it. The sound document names both halves. |
-| 3 World structure and area loading | This depends on it | Hard. Supplies arrival points, each area's lowest point, deep water and the kind of ground. Must keep rule 25. |
+| 3 World structure and area loading | This depends on it | Hard. Supplies arrival points, each area's lowest point (worked out when the place is built), deep water and the kind of ground (a kind marks where the party cannot stand; rule 17). Must keep rule 25. |
 | 9 Hits, damage and defence | It depends on this | Hard, by its own document (amended 2026-12-10; this line said "Soft"). A strike touches this system's body, the way the body faces aims the party's own blows, and its pushes go through rule 15. It hears the landing and the return to safe ground and sets what they cost (its rule 23). This system still works without it: nothing then harms the party. |
 | 10 Conditions | It depends on this | Soft. Slows or speeds the party by a modifier, through Heroes and party; leans on `walk_speed_min` as the floor under every slowing condition (`design/gdd/conditions.md`, rule 13). |
 | 13 Creature roster and threat reading | It depends on this | Hard for its read: it reads the view line (rule 21). It also marks which creatures bar the way, and sets the road's width a barring creature may stand across (`bar_road_width`, its rule 20). Written: `design/gdd/creature-roster-and-threat-reading.md`. |

@@ -237,7 +237,7 @@ in order, and the first that applies gives the result.
 
 | # | Check | Result | Who is up |
 |---|-------|--------|-----------|
-| 1 | No party is Live, or the world is not Running | Nothing happens and nothing is announced. Input and bindings does not deliver these presses then; this is a guard | Stays |
+| 1 | No party is Live, or the world is not Running | Nothing happens and nothing is announced. Input and bindings does not know whether the world runs; this check is the filter that drops a play press while the world is not Running, the resume delay included (ADR-0009 Decision 3; ruling R97, point 4) | Stays |
 | 2 | Nobody is up | The press is remembered (rule 8) | Still nobody |
 | 3 | The slot of the hero who is up is empty | Refused: `no_act` | Stays |
 | 4 | The act is a spell and the hero carries `no_spells` | Refused: `hushed` | Stays |

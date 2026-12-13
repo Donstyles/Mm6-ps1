@@ -485,7 +485,9 @@ runs.
 - A creature waiting for its path is waiting, not without a path: rule 17's
   timer does not run while its request is queued or while the place is still
   loading. Paths are answered in the order asked, at least one a frame, so
-  every creature is answered within a fraction of a second.
+  every asking creature is answered within 24 frames (0.4 s at 60 frames a
+  second, 0.8 s at 30), and walks its present path meanwhile (ADR-0010
+  Decision 13; ADR-0013 Decision 8).
 - A goal far from the creature (more than about one 64 m square away) is
   walked in legs: each path leads to the nearest reachable point toward the
   goal, and the creature asks again when it gets there. A leg that brings it
@@ -641,7 +643,8 @@ difficulty setting or chance changes that length. It has up to three parts:
   shot or an aimed burst, the point it aims at is fixed at the moment of the
   lock (formula 3).
 - **The lunge**, the last `lunge_time`, inside the locked part. The body
-  moves `lunge_dist` along its fixed facing at a steady speed. It stops early
+  moves `lunge_dist` along its fixed facing at a steady speed (in frames
+  longer than about 0.1 s its end can come late: rule 37). It stops early
   at a wall, at a drop it could not walk down, at another creature, and at
   the party's body.
 
@@ -764,7 +767,12 @@ is set down on walkable ground within `creature_step` below its feet. If
 there is none, a walk or a lunge stops before that piece (rules 23 and 30),
 and a push carries the body on into the air: it falls from that piece on.
 So a fast push cannot carry a creature across a gap, whatever its speed or
-the frame rate (ruling R67).
+the frame rate (ruling R67). One exception to the frame rate's not
+mattering: a frame covers at most 12 pieces of one creature's move
+(ADR-0010 Decision 9). A push or a lunge that needs more is carried into the
+next frames, so it always covers its whole distance, but its end can come
+one or two frames late, and only in frames longer than about 0.1 s. A walk
+by path in such frames may cover less ground.
 
 - Falling breaks a tell (rule 34).
 - Where it lands, it goes on by rules 15 to 18 from there.
@@ -915,7 +923,7 @@ every act needs a clear line.
   can tune harm without moving a tell.
 - `gameplay-programmer`: all of it is on the world clock, and nothing
   depends on the frame rate except through `think_interval`, which is
-  counted in world time. Paths and one ray a think are the only things asked
+  counted in world time, and in frames longer than about 0.1 s (rule 37). Paths and one ray a think are the only things asked
   of the engine (Open Questions).
 - `art-director`: the art bible already asks that "the wind-up must be
   identifiable from one still frame" and that an ordinary creature has "one
@@ -2635,7 +2643,7 @@ until the owner overrules it.
 | **What a broken act does next** (rule 34; States and Transitions 4). | Agent team | This revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: every broken act rests for its `rest`, so a charge broken by sleep is not begun again on waking |
 | **The half-second limit counts releases, not arrivals** (rule 29). A stone may land close to another creature's blow. | Agent team | This revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: releases only; a stone in flight is seen coming |
 | **Order inside one frame and the step bound** (rule 3). | Coordinating agent (rulings R4 and R18) | This revision | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: hero releases, then creature strikes, then condition ticks, then movement; a tell ending in a frame releases in it; `max_world_step` at or under `think_interval`, which is held to it |
-| **Placement check for barring creatures** (formerly AC-41). | Whoever designs 47 | When 47 is designed | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: moved to 47's criteria; rule 25's last bullet is the requirement on 47 |
+| **Placement check for barring creatures** (formerly AC-41). | Whoever designs 47 | When 47 is designed | Decided 2026-12-12 at revision after independent review, by the agent team; the owner may overrule: moved to 47's criteria; rule 25's last bullet is the requirement on 47. Closed 2026-12-13 by reference (ruling R99): the place's bake makes the check and fails a place that breaks it, naming the placement (ADR-0001 Decision 7, "Placement checks"): a barring kind stands where the clear way is at least its width and under its width plus `bar_way_slack`, and with its body in the way every part an arrival reaches still holds an arrival; a rank 4 or 5 kind is seen from the party's eye height from `read_range` on every way from an arrival (the roster's rules 20 and 21) |
 | **AC-75's bound** (at most two bites and two stones) comes from a stepping script that is not kept in the repository. | QA lead | Before AC-75 is automated | Open. The script should be kept under `tests/` beside the criterion |
 | **What follows when no hero is Standing, in the combat room** (Edge Cases, "If no hero is Standing"). | Cross-document review | — | Decided 2026-12-12 at the cross-document review (ruling R36); it stands until the owner overrules it: Game flow's stand-in Defeat (its rule 11b), until 15 Rest shrines, defeat and return adds its own |
 | **A stagger in the frame a tell ends still starts the stagger rest** (Edge Cases, "The hand"; AC-77). | Cross-document review | — | Decided 2026-12-12 at the cross-document review (ruling R43); it stands until the owner overrules it: Hits' `stagger_rest` runs from every stagger Hits announces, whatever this system made of it |

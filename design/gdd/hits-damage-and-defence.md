@@ -259,7 +259,8 @@ clock.
   walls; a receiver that its sides let it harm and that can be harmed, or
   that died or went Down earlier in the same frame (it is touched and takes
   nothing, rule 27); the end of its range. Against the first and the last it is **spent** and harms
-  nobody. Against a receiver it resolves on that receiver alone.
+  nobody. The surface of deep water counts as ground here: a shot is spent
+  there, though it passes over the water's edge (ADR-0010 Decision 7). Against a receiver it resolves on that receiver alone.
 - It passes through receivers it cannot harm. A creature's arrow is not
   stopped by the creature in front of it.
 - It never touches its own striker.
@@ -625,7 +626,9 @@ multiplier; how much armour took off, and whether the leak applied; the ward
 and its percentage; the harm worked out and the harm really taken; the jolt
 against the footing; the push. The last `account_keep` (32) accounts can be
 read by any system. Where the player reads them is for Combat presentation
-and feedback and Hero menus to say. Nothing about a blow is hidden.
+and feedback and Hero menus to say. Nothing about a blow is hidden. The kept
+accounts are emptied each time a party is made ready: a new game, a load, or
+"Try again" (ADR-0005 Decision 5).
 
 **26. What it tells the others.**
 

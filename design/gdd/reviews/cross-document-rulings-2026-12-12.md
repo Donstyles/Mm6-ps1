@@ -1278,3 +1278,54 @@ below was checked against the committed record, which is the truth where the two
 
 Two acceptance criteria's words changed (Sound playback and mix, AC-35, point 15; Party movement
 and camera, AC-39, point 18). No value in the registry changes.
+
+## R99. What the architecture review settled (sound-playback-and-mix, combat-presentation-and-feedback, hero-actions, hits-damage-and-defence, creature-behaviour, game-flow, hud, party-movement-and-camera)
+
+Found on 2026-12-13 by the architecture review, which read the thirteen design documents against
+the fourteen records, not by a cross-document check. Each point below was checked against the
+committed record (commit e6cd6ca), which is the truth where the two differ. Points may be appended
+as the records still being written (ADR-0015, ADR-0017, ADR-0018) are reviewed.
+
+1. **A change of place ends loops at once.** Reading. Sound playback and mix's rule 26: on a change
+   of place every world and stage sound, loops included, ends at once, because every change of
+   place is behind Loading (ADR-0012 Decision 14). `unload_fade` still serves a source removed in
+   play, so its knob row is unchanged.
+2. **Wall rechecks can come late.** Reading. Sound playback and mix's rule 12: the line is tried
+   again no more often than every `recheck_time`, with at most `wall_rays_max` (8) rechecks a frame,
+   so a recheck can come some frames late (ADR-0012 Decision 10). AC-35 already held.
+3. **A slowed moment begins next frame.** Reading. Combat presentation and feedback's rule 48: a
+   slowed moment asked for in a frame begins with the next frame's world step, and formula 8's
+   length counts from there (ADR-0004 Decision 5).
+4. **Lights in a place.** Reading. Combat presentation and feedback's rule 10a and its Dependencies
+   row for the rendering record: every place has one sun and at most eight lights without shadows
+   (ADR-0002 Decision 4); `fx_lights_max` + 1 <= 8 (R89) already followed it.
+5. **Hero actions' check 1 is the filter.** Reading. Hero actions' rule 7, check 1: Input does not
+   know whether the world runs (ADR-0009 Decision 3); this check drops play presses while the world
+   is not Running, the resume delay included (R97 point 4).
+6. **Shots and deep water; accounts on a new party.** Readings. Hits, damage and defence's rule 8:
+   a shot is spent at the surface of deep water and passes over its edge (ADR-0010 Decision 7; R98
+   point 5). Rule 25: the kept accounts are emptied each time a party is made ready, on a new game, a
+   load or "Try again" (ADR-0005 Decision 5).
+7. **DESIGN CHANGE (small, unseen at 20 frames a second and above). Paths in frames; long frames.**
+   Creature behaviour's rule 23: every asking creature is answered within 24 frames (0.4 s at 60,
+   0.8 s at 30) and walks its present path meanwhile (ADR-0010 Decision 13; ADR-0013 Decision 8).
+   Rule 37, with pointers in rule 30 and the gameplay-programmer note: a frame covers at most 12
+   ground pieces of one creature's move (ADR-0010 Decision 9, probe P13); a push or lunge that needs
+   more is carried into the next frames and covers its whole distance, its end coming one or two
+   frames late only in frames longer than about 0.1 s; a path walk then may cover less ground.
+8. **"A mode's owner asks for the plates" is a flag.** Reading. Game flow's rule 2a: each phase
+   states `plates`, false unless stated, true today only for the stand-in Defeat's Watching phase.
+   The HUD's rule 7 and its States table: the HUD reads that one flag for the mode on top and names
+   no mode (ADR-0004 Decision 9; ADR-0011 Decision 7). Rule 2's list of seven things a mode states
+   is unchanged: `plates` is a phase's.
+9. **How a place says where the party cannot be.** Reading. Party movement and camera's rule 17:
+   the lowest point is worked out when the place is built (its lowest solid point less a margin, 5 m
+   to start; ADR-0001 `fall_out_height`), not marked by hand; a place the party cannot stand is
+   ground painted with a kind that says so, deep water being one (ADR-0010 Decision 7; ADR-0001
+   Decision 14). Rule 25's row and the Interactions and Dependencies rows for system 3 say the same.
+10. **The barring and rank 4 or 5 placement checks.** Reading. Creature behaviour's Open Question
+    "Placement check for barring creatures" is closed by reference: the bake fails a place that
+    breaks the checks of the roster's rules 20 and 21 (ADR-0001 Decision 7, "Placement checks").
+    The roster's rules did not say the check was still to be decided, so they are unchanged.
+
+Acceptance criteria whose words changed: none. No value in the registry changes.

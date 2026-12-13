@@ -139,6 +139,11 @@ mode on top. Today only Defeat has phases: Watching, then Menu. Defeat
 moves to Menu when system 15 asks; no press can end its Watching phase, so
 system 15 must end it by itself. In the combat room, where Game flow adds
 Defeat as a stand-in, Game flow ends it after `party_down_hold` (rule 11b).
+Each phase also states `plates`, true or false: whether the HUD shows its
+four plates in that phase (false unless stated; only the stand-in Defeat's
+Watching phase is true today). "A mode's owner asks for the plates" means
+that its phase says so; the HUD reads that one flag for the mode on top and
+names no mode (ADR-0004 Decision 9; ADR-0011 Decision 7).
 
 **3. The stack.** Modes form a stack. The bottom is always a base mode.
 Overlays sit on top of it, each opened from the one beneath.
