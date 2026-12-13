@@ -69,7 +69,7 @@ stepped by hand. The close request and focus loss are recorded between frames an
 | Field | Value |
 |-------|-------|
 | **Depends On** | None |
-| **Enables** | ADR-0005 (step signature; `FrameLoop`, `ClockWriter`, `AppExit`, `ModeAsker`s built at Boot); ADR-0006 (drain points, `enter_phase`, `overflowed` heard by Game flow; it owns the Deferrer's rules and "the change in hand"); ADR-0007 (`ModeRow`, `FlowTuning`); ADR-0008 (the `LoadingTask` contract and run-once list; it writes the place tasks); ADR-0009 (input read in F2, stamped with `interface_time()`, releases on focus loss marked cancelled); ADR-0011 (interface clock; menus act in F2; `ModeChoices`); ADR-0012 (the clocks, `world_running()`, Sound in F6); ADR-0013 (loop and hitch-frame cost); ADR-0014 (world and stage steps; animation and skeleton advanced by hand) |
+| **Enables** | ADR-0005 (step signature; `FrameLoop`, `ClockWriter`, `AppExit`, `ModeAsker`s built at Boot); ADR-0006 (drain points, `enter_phase`, `overflowed` heard by Game flow; it owns the Deferrer's rules and "the change in hand"); ADR-0007 (`ModeRow`, `FlowTuning`); ADR-0008 (the `LoadingTask` contract and run-once list; it writes the place tasks); ADR-0009 (input read in F2, stamped with `interface_time()`, releases on focus loss marked cancelled); ADR-0011 (interface clock; menus act in F2; `ModeChoices`); ADR-0012 (the clocks, `world_running()`, Sound in F6); ADR-0013 (loop and hitch-frame cost); ADR-0014 (world and stage steps; animation and skeleton advanced by hand); ADR-0015 (Settings' two steps); ADR-0017 (`step_view` last in `f4_stage`, `level_in_force()`, `frame_index()`); ADR-0018 (steps, phases, `LoadingTask`) |
 | **Blocks** | Every Milestone-1 story. First: `FrameLoop`, `ClockView`/`ClockWriter`, Game flow's clock and mode stack |
 | **Ordering Note** | Rests on no other record. Takes the frame as architecture document version 3 sets it (§ 5.1, § 6.4, § 6.5, § 6.9, § 7.3, § 13.2 to § 13.5), including § 13.3's `Deferrer` (`defer`, `drain`, `enter_phase`, `pending`) and `Log`, used and not redefined, and the world-query spike (§ 6.6). ADR-0001 to ADR-0003 do not touch the frame |
 
@@ -137,21 +137,22 @@ from a step of the next frame.
 
 A step is a `Callable` of one signature, `func(clocks: ClockView) -> void`, added with
 `add_step(phase, step)`; steps in one phase run in the order added. An unknown phase, or a call
-after the first frame began, records one fault and adds nothing. App registers, at Boot stage 12:
+after the first frame began, records one fault and adds nothing. A module may have more than one
+step, each in a different phase and each listed here (ruling 23). App registers, at Boot stage 12:
 
 | Phase | Steps, in order | Owner |
 |---|---|---|
 | `f0_modes` | `GameFlow.apply_pending`, then `GameFlow.step_loading` | 6 |
-| `f2_input` | `InputSystem.read_input` and delivery, then `Kit.step_interface` | ADR-0009, ADR-0011 |
+| `f2_input` | `InputSystem.read_input` and delivery; `Kit.step_interface`; `Settings.step_settings` (ADR-0015 Decision 8) | ADR-0009, ADR-0011, 28 |
 | `w1_heroes` | Hero actions | 8 |
 | `w2_creatures` | `PathQueue.serve` (ADR-0010), then Creature behaviour (timing, then thinks: Decision 11), stepping every creature in the roster at the frame's start | ADR-0010, 12 |
 | `w3_conditions` | Conditions | 10 |
-| `w4_bodies` | The parts' owner steps parts; Movement; creatures pushed by parts; the owner settles; creatures walk (ADR-0010 Decision 6); the roster's read, last. Until system 14 exists a test-only owner steps parts and parts are frozen in play | 14, 2, 12, 13 |
+| `w4_bodies` | The parts' owner steps parts; Movement; creatures pushed by parts; the owner settles; creatures walk (ADR-0010 Decision 6); `Roster.step_read` last, at most 24 `MASK_WORLD` rays a frame (ADR-0018 Decision 13). Until system 14 exists a test-only owner steps parts and parts are frozen in play | 14, 2, 12, 13 |
 | `w4_shots`, `w4_landings` | `Hits.step_shots`; `Hits.charge_landings` | 9 |
-| `f4_stage` | `GameFlow.count_stage`, then staged performers (39) | 6, 39 |
+| `f4_stage` | `GameFlow.count_stage`; staged performers (39); Movement's `step_view` last, so the shown pose is built from this frame's final eye pose and any lease's pose (ADR-0017 Decision 8) | 6, 39, 2 |
 | `f5_end_frame` | `HeroesAndParty.end_frame` | 7 |
 | `f6_present` | `Kit.present`; HUD; Figures (poses, instance uniforms, then one `MoverFeet.write`, ADR-0002's); Combat presentation; Music (37, when written); Sound (last presentation step); RenderBridge (camera, light strengths and masks, global times) | ADR-0011, 30, ADR-0014, 31, 37, 36, 4 |
-| `f7_between` | Save and load; in benchmark builds the benchmark's step; then `App.close_if_asked` (always last) | 27, ADR-0013, App |
+| `f7_between` | Save and load; `Settings.store_step` (ADR-0015 Decision 7); in benchmark builds the benchmark's step; then `App.close_if_asked` (always last) | 27, 28, ADR-0013, App |
 
 In `f6_present` Combat presentation's step is added before Sound's, so a hit's sound is asked for
 and started in the frame of the hit. `SoundRequests.play`, `stop` and `place` are called only from
@@ -469,9 +470,11 @@ func interface_time() -> float
 func world_speed() -> float
 ## Formula 2's world_running: level Running and resume_delay passed (rule 15).
 func world_running() -> bool
-## The level applied in this frame's F0.
+## Written in F1 from the stack F0 left. From F2 to F7 it is this frame's level and reflects every
+## mode change of this frame, since changes are applied only in F0; in F0 it is last frame's.
 func level_in_force() -> ClockView.Level
-## Frames advanced; in F0 still the previous frame's.
+## Frames advanced, raised in F1: one number for every step from F2 to F7 of a frame; F0's steps
+## still see the previous frame's.
 func frame_index() -> int
 
 # src/core/clock/clock_writer.gd: Game flow only
@@ -813,7 +816,8 @@ before Movement's first story closes, 23 with ADR-0013):
 ## Related
 
 - `docs/architecture/architecture.md` § 5.1, § 6.4, § 6.5, § 6.9, § 7.3, § 11, § 13.2 to § 13.5,
-  § 19 rows 16, 22, 23; `design/gdd/game-flow.md` and the rules cited above; `tests/README.md`
+  § 19 rows 16, 22, 23; `design/gdd/game-flow.md` and the rules cited above; `tests/README.md`;
+  `docs/architecture/review-rulings-2026-12-13.md` (rulings cited by number)
 
 ## Appendix: Game flow's records
 
@@ -894,3 +898,5 @@ Figures' step; ADR-0010's `w4_bodies` order and `PathQueue.serve` first in W2; A
 on `setup` (no `FixedStepClockSource`); ADR-0011: no kit `Tween`; ADR-0006's wiring order matches.
 2026-12-13: amended after the architecture review (items S1 TR-hud-023, S2 TR-roster-011, B2-3,
 B2-14c, B3-6; B1-2 not applicable: the record lists no listeners).
+2026-12-13, second pass: ruling 23 (Settings' two steps, `step_view`, `Roster.step_read` in D2's
+table), ruling 31 (`level_in_force()` and `frame_index()` docs), Enables gains ADR-0015, 0017, 0018.
