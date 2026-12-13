@@ -1,13 +1,13 @@
 # Story 008: Each of the five groups is a gain on every voice, and a group or Master at step 0 refuses singles and sleeps loops
 
 > **Epic**: Sound playback and mix
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/audio/`)
 > **Type**: Logic
 > **Estimate**: S
 > **Milestone**: 1
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -35,7 +35,7 @@ Rules 3 and 4: five groups (Music, Ambience, Effects, Voices, Interface) and Mas
 
 *From Sound AC-03:*
 
-- [ ] **GIVEN** Voices at step 0 and Effects at step 10, **WHEN** a Voices and an Effects test sound are asked for, **THEN** the first is Refused and the second Playing; **GIVEN** Effects at 5 and Master at 10, **THEN** an Ambience test sound's gain is multiplied by 0.1; **GIVEN** Master at 0 and a test loop Playing, **THEN** the loop is Sleeping and uses no voice, and an Effects single asked for is Refused.
+- [x] **GIVEN** Voices at step 0 and Effects at step 10, **WHEN** a Voices and an Effects test sound are asked for, **THEN** the first is Refused and the second Playing; **GIVEN** Effects at 5 and Master at 10, **THEN** an Ambience test sound's gain is multiplied by 0.1; **GIVEN** Master at 0 and a test loop Playing, **THEN** the loop is Sleeping and uses no voice, and an Effects single asked for is Refused.
 
 ---
 
@@ -69,7 +69,7 @@ Rules 3 and 4: five groups (Music, Ambience, Effects, Voices, Interface) and Mas
 **Story Type**: Logic
 **Required evidence**: `tests/unit/sound/sound_groups_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing under `bash tests/run.sh`
 
 ---
 
@@ -77,3 +77,16 @@ Rules 3 and 4: five groups (Music, Ambience, Effects, Voices, Interface) and Mas
 
 - Depends on: `production/epics/sound/story-006-a-sound-starts-in-the-frame-it-is-asked.md`; `production/epics/settings-and-options/story-012-options-handout-hands-each-owner.md`
 - Unlocks: None
+
+## Completion Notes (2026-12-13)
+
+- Files: `src/audio/sound_options.gd` (new: the seven options, `OutputMode`, `from_options(view)` reading `sound.*` only, keeping no reference); `src/audio/sound.gd` (`set_options` only stores; the next `present` applies it to `_group_gain`, a PackedFloat32Array per `SoundKinds.Group` of formula 1's group slider x Master, Effects governing Ambience; each live voice's gain is loudness x that, pushed on change; a request in a group at step 0 or with Master at 0: single Refused `volume_zero`, loop Sleeping; a live loop at step 0 is halted and Sleeping with no voice; a single playing on goes on at gain 0). Test: `tests/unit/sound/sound_groups_test.gd` (5 tests).
+- Seen failing first: `SCRIPT ERROR: Parse Error: Identifier "SoundOptions" not declared in the current scope.`
+- For the lead: (1) before the first `set_options` every slider gain is 1 (as story 005 left it). (2) A loop at step 0 sleeps with a halt and no fade, its gain being 0 already. A sleeping loop wakes through story 009's recheck when its group and Master are above 0.
+- **Boot/wiring owed (story 007 or the options-handout story, not built here):** App's `OptionsHandout` calls `sound.set_options(SoundOptions.from_options(view))` once at the end of Boot stage 10 and on each `sound` change (ADR-0015 Decision 8). Nothing calls it yet.
+
+**Lead rulings, 2026-12-13 (stories 008-010):** the builder's choices are accepted. Choice 5:
+`VoiceLevel.paused` is renamed `is_held` by the next sound story that fills it, so the spine
+check's pause grep stays clean without an exemption. Owed by Boot story 014 or sound story 007:
+App's OptionsHandout calls `sound.set_options(SoundOptions.from_options(view))` at the end of
+stage 10 and on each `sound` change.

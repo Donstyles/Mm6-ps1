@@ -2,7 +2,10 @@
 ## at stage 10: `setup`, then added under App (AudioRoot). Holds every rule and touches no engine
 ## audio API: each step it pushes what each voice should be to its `VoiceOutput` (Decision 4).
 ## Built so far: asking by name with the GDD's outcomes in order (rules 1, 1a; story 005), and
-## same-frame starts with pending starts ranked by rule 18 (rule 27; story 006).
+## same-frame starts with pending starts ranked by rule 18 (rule 27; story 006); the five groups'
+## gains and step 0 (rules 3, 4; story 008); the fade spare and sleeping loops' rechecks and
+## wakes (rule 18; story 009); holds and resumes on three clocks, and rule 7's refusal (rules 6,
+## 7; story 010).
 class_name Sound
 extends Node
 
@@ -42,6 +45,11 @@ var _free_head: int = 0
 var _free_count: int = 0
 var _sleeping: Array[SoundHandle] = []
 var _next_order: int = 0
+var _pending_options: SoundOptions = null
+var _recheck_left: float = 0.0
+## Each group's slider gain times Master's (formula 1), indexed by `SoundKinds.Group`; 1 until the
+## first `set_options` reaches a step.
+var _group_gain: PackedFloat32Array = PackedFloat32Array()
 
 
 func _init() -> void:
@@ -76,6 +84,9 @@ func setup(clocks: ClockView, defs: Array[SoundDef], profiles: Array[SoundProfil
 		_free_ring[voice] = voice
 	_free_head = 0
 	_free_count = voices
+	_group_gain.resize(SoundKinds.Group.size())
+	_group_gain.fill(1.0)
+	_recheck_left = knobs.recheck_time
 
 
 func _ready() -> void:
@@ -88,10 +99,20 @@ func requests() -> SoundRequests:
 	return _queue
 
 
-## Sound's step in f6_present, after HUD and Combat presentation (ADR-0004 Decision 2): reckons
-## each voice's place, ends singles at their end, finishes fades, then starts this frame's pending
-## starts in call order (rule 27) and emits the announcement burst.
+## Called only by App's `OptionsHandout` (ADR-0015 Decision 8): once at the end of Boot stage 10,
+## then on each change. Only stores; the next `present` applies it. No signal, no engine call.
+func set_options(options: SoundOptions) -> void:
+	_pending_options = options
+
+
+## Sound's step in f6_present, after HUD and Combat presentation (ADR-0004 Decision 2): applies
+## stored options, reckons each voice's place, ends singles at their end, finishes fades, starts
+## this frame's pending starts in call order (rule 27), tries the sleeping loops every
+## `recheck_time` (rule 18), then emits the announcement burst.
 func present(clocks: ClockView) -> void:
+	if _pending_options != null:
+		_apply_options(_pending_options)
+		_pending_options = null
 	var step: float = clocks.interface_step()
 	for voice: int in _voice_owner.size():
 		var handle: SoundHandle = _voice_owner[voice]
@@ -100,6 +121,7 @@ func present(clocks: ClockView) -> void:
 	for handle: SoundHandle in _queue.pending:
 		_start(handle)
 	_queue.pending.clear()
+	_recheck(step)
 	_queue.emit_burst()
 
 
@@ -137,6 +159,9 @@ func _answer(sound_name: StringName, request: SoundRequest) -> SoundHandle:
 	if def.placement == SoundKinds.Placement.PLACED and not request.has_position:
 		_log.fault(_TAG, "%s is Placed and was asked for with no position" % sound_name)
 		return SoundHandle.new(SoundHandle.State.REFUSED, &"bad_request")
+	if _clock_held(def.clock):
+		_log.fault(_TAG, "%s asked for while its clock is stopped; refused (rule 7)" % sound_name)
+		return SoundHandle.new(SoundHandle.State.REFUSED, &"clock_stopped")
 	var same_loop: SoundHandle = _loop_of(def, request.source_key)
 	if same_loop != null:
 		return same_loop
@@ -174,6 +199,15 @@ func _answer(sound_name: StringName, request: SoundRequest) -> SoundHandle:
 	handle._loudness = _loudness(handle)
 	handle._order = _next_order
 	_next_order += 1
+	if _group_gain[def.group] == 0.0:
+		if def.loop:
+			_remember_loop(handle)
+			handle._state = SoundHandle.State.SLEEPING
+			_sleeping.append(handle)
+		else:
+			handle._state = SoundHandle.State.REFUSED
+			handle._refusal = &"volume_zero"
+		return handle
 	_remember_loop(handle)
 	if not _admit(handle):
 		if def.loop:
@@ -190,7 +224,7 @@ func _answer(sound_name: StringName, request: SoundRequest) -> SoundHandle:
 ## Rule 18 at the call: counts the share's live voices (not fading) and pending starts; when full,
 ## the new sound displaces the weakest if it is more important, or as important and louder; a
 ## Critical sound is never refused. A pending start's loudness is its own at the call, unblocked
-## (Decision 5). The full shares, reserve and fade spare are story 009's.
+## (Decision 5). A displaced live voice moves to the fade spare (`_keep_fade_spare`).
 func _admit(handle: SoundHandle) -> bool:
 	var share: int = _share_of(handle._def.group)
 	var critical: bool = handle._def.importance == SoundKinds.Importance.CRITICAL
@@ -222,6 +256,7 @@ func _displace(handle: SoundHandle) -> void:
 	else:
 		_fade(handle, _knobs.steal_fade,
 				SoundHandle.State.SLEEPING if handle._def.loop else SoundHandle.State.ENDED)
+		_keep_fade_spare()
 
 
 ## The weaker of `a` and `b` by rule 18: lower importance, then quieter, then older; among Critical
@@ -274,6 +309,7 @@ func _stop(handle: SoundHandle, source_gone: bool) -> void:
 		handle._state = SoundHandle.State.ENDED
 	elif handle._voice != _NO_VOICE and handle._state != SoundHandle.State.FADING:
 		_fade(handle, _knobs.unload_fade if source_gone else _knobs.steal_fade, SoundHandle.State.ENDED)
+		_keep_fade_spare()
 	elif handle._state == SoundHandle.State.SLEEPING:
 		_sleeping.erase(handle)
 		handle._state = SoundHandle.State.ENDED
@@ -337,10 +373,13 @@ func _loudness(handle: SoundHandle) -> float:
 	return SoundFormulas.voice_gain(handle._def.level_db, handle._take_db, 0.0, 0.0, 0.0, near_gain, 1.0, 1.0)
 
 
-## Reckons a voice's place (Decision 8), ends a single at its end, wraps a loop, runs a fade.
+## Reckons a voice's place on the interface clock x pitch while it is not paused (Decision 8),
+## ends a single at its end, wraps a loop, runs a fade, a hold and a wake. A voice Fading out keeps
+## fading on the interface clock and is never held (Decision 6; States).
 func _advance(handle: SoundHandle, step: float) -> void:
-	handle._place_s += step * handle._pitch
 	if handle._state == SoundHandle.State.FADING:
+		if not handle._paused:
+			handle._place_s += step * handle._pitch
 		handle._fade_left -= step
 		if handle._fade_left <= 0.0:
 			_output.halt(handle._voice)
@@ -352,6 +391,31 @@ func _advance(handle: SoundHandle, step: float) -> void:
 				_forget_loop(handle)
 			return
 		_output.set_gain(handle._voice, handle._gain * handle._fade_left / handle._fade_total)
+	else:
+		if handle._def.loop and _group_gain[handle._def.group] == 0.0:
+			_sleep_now(handle)
+			return
+		var held: bool = _clock_held(handle._def.clock)
+		var hold_step: float = step / maxf(_knobs.hold_fade, END_SLACK_S)
+		if held:
+			handle._state = SoundHandle.State.HELD
+			handle._hold_gain = maxf(handle._hold_gain - hold_step, 0.0)
+		else:
+			handle._state = SoundHandle.State.PLAYING
+			handle._hold_gain = minf(handle._hold_gain + hold_step, 1.0)
+		_write_paused(handle, held and handle._hold_gain == 0.0)
+		if handle._paused:
+			return
+		handle._place_s += step * handle._pitch
+		var target: float = handle._loudness * _group_gain[handle._def.group] * handle._hold_gain
+		if handle._wake_left > 0.0:
+			handle._wake_left = maxf(handle._wake_left - step, 0.0)
+			target *= 1.0 - handle._wake_left / handle._wake_total
+		if target != handle._gain:
+			handle._gain = target
+			_output.set_gain(handle._voice, target)
+	if handle._paused:
+		return
 	if handle._def.loop:
 		if handle._length_s > 0.0 and handle._place_s >= handle._length_s:
 			handle._place_s = fmod(handle._place_s, handle._length_s)
@@ -359,6 +423,47 @@ func _advance(handle: SoundHandle, step: float) -> void:
 		_free_voice(handle)
 		handle._state = SoundHandle.State.ENDED
 		_forget_loop(handle)
+
+
+## Rule 6 and Decision 6: world is held while `world_running()` is false, stage while the level in
+## force is Stopped, interface never.
+func _clock_held(clock: SoundKinds.Clock) -> bool:
+	match clock:
+		SoundKinds.Clock.WORLD:
+			return not _clocks.world_running()
+		SoundKinds.Clock.STAGE:
+			return _clocks.level_in_force() == ClockView.Level.STOPPED
+		_:
+			return false
+
+
+## The one writer of a voice's pause: `stream_paused = held OR standing_still` (Decision 6); the
+## standstill term comes with story 030. Writes only on change.
+func _write_paused(handle: SoundHandle, paused: bool) -> void:
+	if paused != handle._paused:
+		handle._paused = paused
+		_output.set_paused(handle._voice, paused)
+
+
+## Rules 3 and 4: each group's slider gain times Master's, from formula 1 (Decision 3).
+func _apply_options(options: SoundOptions) -> void:
+	var steps: int = _knobs.volume_steps
+	var range_db: float = _knobs.slider_range_db
+	var master: float = SoundFormulas.slider_gain(options.master_volume, steps, range_db)
+	var effects: float = SoundFormulas.slider_gain(options.effects_volume, steps, range_db) * master
+	_group_gain[SoundKinds.Group.MUSIC] = SoundFormulas.slider_gain(options.music_volume, steps, range_db) * master
+	_group_gain[SoundKinds.Group.AMBIENCE] = effects
+	_group_gain[SoundKinds.Group.EFFECTS] = effects
+	_group_gain[SoundKinds.Group.VOICES] = SoundFormulas.slider_gain(options.voices_volume, steps, range_db) * master
+	_group_gain[SoundKinds.Group.INTERFACE] = SoundFormulas.slider_gain(options.interface_volume, steps, range_db) * master
+
+
+## A live loop that sleeps now (its group or Master at step 0): halted, its voice freed (States).
+func _sleep_now(handle: SoundHandle) -> void:
+	_output.halt(handle._voice)
+	_free_voice(handle)
+	handle._state = SoundHandle.State.SLEEPING
+	_sleeping.append(handle)
 
 
 ## Starts a pending start on the free voice ended longest ago (Decision 8).
@@ -374,7 +479,8 @@ func _start(handle: SoundHandle) -> void:
 	_voice_owner[voice] = handle
 	handle._voice = voice
 	handle._place_s = handle._from
-	handle._gain = handle._loudness
+	handle._hold_gain = 1.0
+	handle._gain = handle._loudness * _group_gain[handle._def.group]
 	_output.start(voice, handle._stream, handle._from, handle._pitch, handle._gain, handle._lean, false)
 
 
@@ -408,6 +514,65 @@ func _halt_oldest_fading() -> void:
 		oldest._state = oldest._after_fade
 		if oldest._state == SoundHandle.State.SLEEPING:
 			_sleeping.append(oldest)
+		else:
+			_forget_loop(oldest)
+
+
+## Decision 8's fade spare: while more voices fade than `fade_spare_voices`, the oldest fading voice
+## is halted at once (the engine's short ramp).
+func _keep_fade_spare() -> void:
+	var fading: int = 0
+	for handle: SoundHandle in _voice_owner:
+		if handle != null and handle._state == SoundHandle.State.FADING:
+			fading += 1
+	while fading > _knobs.fade_spare_voices:
+		_halt_oldest_fading()
+		fading -= 1
+
+
+## Rule 18: every `recheck_time` on the interface clock each sleeping loop, oldest first, wakes when
+## its group and Master are above step 0 and its share has room and a voice is free.
+func _recheck(step: float) -> void:
+	_recheck_left -= step
+	if _recheck_left > 0.0:
+		return
+	_recheck_left = maxf(_recheck_left + _knobs.recheck_time, 0.0)
+	if _recheck_left == 0.0:
+		_recheck_left = _knobs.recheck_time
+	var at: int = 0
+	while at < _sleeping.size():
+		var handle: SoundHandle = _sleeping[at]
+		if _can_wake(handle):
+			_sleeping.remove_at(at)
+			_wake(handle)
+		else:
+			at += 1
+
+
+func _can_wake(handle: SoundHandle) -> bool:
+	if _free_count == 0 or _group_gain[handle._def.group] == 0.0 or _clock_held(handle._def.clock):
+		return false
+	var share: int = _share_of(handle._def.group)
+	var count: int = 0
+	for live: SoundHandle in _voice_owner:
+		if live != null and live._state != SoundHandle.State.FADING and _share_of(live._def.group) == share:
+			count += 1
+	return count < _share_cap(share, handle._def.importance == SoundKinds.Importance.CRITICAL)
+
+
+## A sleeping loop wakes on the free voice ended longest ago, from a random place drawn from the
+## takes stream, rising from silence over `wake_fade` (States; Decision 8).
+func _wake(handle: SoundHandle) -> void:
+	var voice: int = _take_voice()
+	_voice_owner[voice] = handle
+	handle._voice = voice
+	handle._state = SoundHandle.State.PLAYING
+	handle._hold_gain = 1.0
+	handle._place_s = _chance.next_float() * handle._length_s
+	handle._wake_total = maxf(_knobs.wake_fade, END_SLACK_S)
+	handle._wake_left = handle._wake_total
+	handle._gain = 0.0
+	_output.start(voice, handle._stream, handle._place_s, handle._pitch, 0.0, handle._lean, false)
 
 
 func _take_voice() -> int:
@@ -420,6 +585,7 @@ func _take_voice() -> int:
 
 
 func _free_voice(handle: SoundHandle) -> void:
+	_write_paused(handle, false)
 	_voice_owner[handle._voice] = null
 	_free_ring[(_free_head + _free_count) % _free_ring.size()] = handle._voice
 	_free_count += 1
