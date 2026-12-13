@@ -1,12 +1,12 @@
 # Story 015: A refused required data file stops Boot on the start-up failure screen
 
 > **Epic**: Boot, state and the composition root
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (Platform; `src/app/` is exempt from the layer rule)
 > **Type**: UI
 > **Estimate**: M
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -38,7 +38,7 @@ If a data file the game needs is missing or refused at start, there is no mode t
 
 *From Game flow rule 18 ("Data that cannot be read at start") and ADR-0007 Decision 8 and Validation 15:*
 
-- [ ] **GIVEN** a `MemoryDataSource` in which one required file is broken, **WHEN** the game starts, **THEN** Boot stops after stage 3, no mode is entered (`GameFlow.start` is never called and no `FrameLoop` exists), and the start-up failure screen shows the damaged-data line, the first `STOP` entry and the log's path, with Try again and Quit, focus on Quit; and a screenshot of the screen, launched windowed with a broken file, is retained in `production/qa/evidence/story-015-start-up-failure-screen/`.
+- [x] **GIVEN** a `MemoryDataSource` in which one required file is broken, **WHEN** the game starts, **THEN** Boot stops after stage 3, no mode is entered (`GameFlow.start` is never called and no `FrameLoop` exists), and the start-up failure screen shows the damaged-data line, the first `STOP` entry and the log's path, with Try again and Quit, focus on Quit; and a screenshot of the screen, launched windowed with a broken file, is retained in `production/qa/evidence/story-015-start-up-failure-screen/`.
 
 ---
 
@@ -86,7 +86,7 @@ If a data file the game needs is missing or refused at start, there is no mode t
 **Story Type**: UI
 **Required evidence**: a retained screenshot of the start-up failure screen in `production/qa/evidence/story-015-start-up-failure-screen/`; and `tests/integration/app/app_start_up_failure_test.gd` for the stop, passing under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/integration/app/app_start_up_failure_test.gd`, 5 tests, passing; screenshot `production/qa/evidence/boot-story-015-start-up-failure-screen/01-failure-screen.png`
 
 ---
 
@@ -94,3 +94,21 @@ If a data file the game needs is missing or refused at start, there is no mode t
 
 - Depends on: `production/epics/boot-and-composition-root/story-010-boot-stages-2-to-6-in-order.md`; across epics, the `DataCatalog`, `ValidationReport` and `Text` stories of `production/epics/data-and-text/EPIC.md` (no stories yet)
 - Unlocks: `production/epics/boot-and-composition-root/story-016-failure-screen-try-again-and-quit.md`, `production/epics/boot-and-composition-root/story-017-physics-behaviour-check.md`
+
+---
+
+## Completion Notes (2026-12-13)
+
+Complete: the criterion is met by `tests/integration/app/app_start_up_failure_test.gd` (the real App over a memory copy of the shipped data with `flow/flow_modes.json` replaced by text that is not JSON): the report stops Boot, `Text` is built, Settings, Game flow, the kit and the FrameLoop are not (no FrameLoop anywhere in the tree, so `GameFlow.start` is never called); the screen, under App, shows `sys.boot.failed.title` and `.body` through `Text`, the first `STOP` entry's line, the log's path, Try again and Quit in their `Text` words, focus on Quit. With `en/sys.json` broken too, App's four English lines are shown.
+
+- Seen failing first: `BROKEN  res://tests/integration/app/app_start_up_failure_test.gd: the suite does not load` (no `StartUpFailureScreen`, `Services.start_up_failure`, `App.boot_report`). With `_quit.grab_focus()` removed on purpose: `FAIL ... test_the_failure_screen_shows_its_words_the_first_stop_and_the_log_path_focus_on_quit` (`line 99: focus starts on Quit`); restored.
+- Built: `src/app/start_up_failure_screen.gd` (`StartUpFailureScreen`, engine `Label`s and `Button`s in the default theme, no `_process`; buttons not connected: story 016); `BootStages.stage_3_failure(services, parent, report)`; `App._ready` calls it after stage 3 when the report stops Boot; `Services.start_up_failure`; `App.boot_report()` (a test seam). The four `sys.boot.failed.*` keys were already in `assets/text/en/sys.json` with notes.
+- Folded in, title story 003 ruling 4: `BootStages.stage_10_check_keys(services, report)`, called by App right after stage 10, runs `Text.check_keys` on each screen owner's `text_keys()` (`TitleOwner.text_keys()`, new) into Boot's report. Test: `test_boot_stage_10_checks_each_screen_owners_text_keys_into_the_report` (title.json without `title.load`: exactly one `title.*` WARNING, `title.load`; Boot goes on) and `test_with_the_shipped_text_the_title_keys_raise_no_warning`. Seen failing with the call removed from `App._ready` on purpose: `FAIL ... line 130: the title's one key with no words is reported expected Array[String](["title.load"]), got Array[String]([])`; restored.
+- Real render (1280x720, xvfb, gl_compatibility, windowed): `production/qa/evidence/boot-story-015-start-up-failure-screen/01-failure-screen.png`, launched through `tests/integration/app/start_up_failure_shot.tscn` (a test scene that breaks the file in memory, never in the repository): the four lines, `user://logs/godot.log`, Try again and Quit with Quit's focus frame.
+
+### For the lead
+
+1. **The log's path.** `Log` and `LogSink` report no path, and `src/core/log/` is outside this story's files, so the screen shows the engine's file log setting, `ProjectSettings` `debug/file_logging/log_path` (`user://logs/godot.log`, never absolute). Owed: a path reported by the log itself (a `LogSink` method), then the screen shows that.
+2. **Evidence folder.** The story names `production/qa/evidence/story-015-start-up-failure-screen/`; the screenshot is in `production/qa/evidence/boot-story-015-start-up-failure-screen/` as the build brief asked. Rename either if one name is wanted.
+3. **`ui_cancel`** with the engine defaults (`back`) is not handled yet: it has no act until story 016 gives Try again and Quit theirs.
+4. GDD gap stands: game-flow.md has no criterion for rule 18's start-up case (ruled 2026-12-13, owed to the game-designer).

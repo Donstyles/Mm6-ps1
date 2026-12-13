@@ -2,15 +2,18 @@
 ## Title mode, with the game's name and three entries, "new game", "load" and "quit", in that order.
 ## "New game" and "load" have nothing behind them yet, so they are Unavailable with a reason key and
 ## keep their place and focus (Interface foundation rule 8). "Quit" ends the game through the
-## `GameQuit` its owner hands it (story 005; ADR-0004 amendment 2026-12-13 (A)). Its owner,
-## `TitleOwner`, instantiates it once, calls `setup(parts, quit)` before `add_child` and lends it
+## `GameQuit` its owner hands it (story 005; ADR-0004 amendment 2026-12-13 (A)). When it opens it
+## reads rule 18's message, `top().message_key`, once from the owner's `ModeRequests` and, when set,
+## posts it as one kit notice with one "OK" (story 006; ADR-0004 amendment 2026-12-13 (B)). Its
+## owner, `TitleOwner`, instantiates it once, calls `setup(parts, quit, modes, notices)` before
+## `add_child` and lends it
 ## to the kit. The look is the kit's
 ## stand-in look (story 004 brings the art bible's). A screen emits no signal and connects nothing.
 ##
 ## Example:
 ## [codeblock]
 ## var root: TitleScreen = TitleOwner.SCENE.instantiate() as TitleScreen
-## root.setup(parts, game_flow.game_quit())
+## root.setup(parts, game_flow.game_quit(), game_flow, kit.notices())
 ## var handle: ScreenHandle = kit.screens().define(TitleScreen.definition(), root, asker)
 ## [/codeblock]
 @tool
@@ -31,6 +34,8 @@ const QUIT_ENTRY: StringName = &"quit"
 const _TABLE_PATH: NodePath = ^"Table"
 
 var _quit: GameQuit = null
+var _modes: ModeRequests = null
+var _notices: Notices = null
 
 
 ## Rule 19's definition of the title: mode `title`, a sheet, focus first on "new game", and `back`
@@ -48,11 +53,15 @@ static func definition() -> ScreenDef:
 
 
 ## Before `add_child`: hands `parts` to the root and every piece of the scene, keeps `quit` (the
-## owner's `GameQuit`, passed no further), then marks the entries with nothing behind them
-## Unavailable with their reasons.
-func setup(parts: KitParts, quit: GameQuit) -> void:
+## owner's `GameQuit`), `modes` (the owner's `ModeRequests`, read in `_opened()` only) and
+## `notices` (the kit's queue), each passed no further, then marks the entries with nothing behind
+## them Unavailable with their reasons. Without `modes` or `notices` no message is ever shown.
+func setup(parts: KitParts, quit: GameQuit, modes: ModeRequests = null,
+		notices: Notices = null) -> void:
 	setup_pieces(parts)
 	_quit = quit
+	_modes = modes
+	_notices = notices
 	for entry: StringName in UNAVAILABLE:
 		var piece: KitPiece = Screens.find_piece(self, entry)
 		if piece != null:
@@ -84,6 +93,17 @@ func lay_out(parent_origin_u: Vector2) -> void:
 	if table != null:
 		table.place_u = Rect2(Vector2.ZERO, place_u.size)
 	super.lay_out(parent_origin_u)
+
+
+## Called by the kit in its step when the title comes on top: rule 18's message, read once from
+## `top()` and not kept, is posted as one kit notice; an empty `message_key` shows nothing.
+func _opened() -> void:
+	if _modes == null or _notices == null:
+		return
+	var top: TopState = _modes.top()
+	if top == null or top.message_key == &"":
+		return
+	_notices.post(NoticeRequest.ok(top.message_key))
 
 
 ## Called by the kit from its `f2_input` step only. `confirm` on "quit" ends the game through

@@ -1,7 +1,7 @@
 # Story 009: Every holder's Deferrer is FrameLoop's one Deferrer, and no presentation module holds one
 
 > **Epic**: Events, the Deferrer and the wiring
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (Platform; `src/app/`)
 > **Type**: Integration
 > **Estimate**: S
@@ -78,3 +78,7 @@ A second Deferrer would be drained by nobody, so its answers would never run; a 
 
 - Depends on: `production/epics/events-and-wiring/story-008-wires-match-the-catalogue-in-order.md`
 - Unlocks: `production/epics/events-and-wiring/story-010-teardown-leaves-no-connection.md`
+
+## Completion Notes
+
+Test: app_wiring_test.gd (holders cases). Seen failing by mutation: inverting the identity test gave "presenter (presentation) has a _deferrer expected 2, got 1". Holders found: Game flow, options handout; SettingsNotice and the data report notice are not in Services (skipped). Presentation checked: kit, sound, title_owner.

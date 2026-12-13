@@ -112,8 +112,14 @@ func marked_actions() -> Array[StringName]:
 	return _marked.duplicate()
 
 
-## Lets go of the reader, the host and the bindings.
+## Drops every incoming connection (ADR-0006 Decision 3), then lets go of the reader, the host and
+## the bindings. Safe to call twice; emits nothing.
 func teardown() -> void:
+	for connection: Dictionary in get_incoming_connections():
+		var source: Signal = connection["signal"]
+		var handler: Callable = connection["callable"]
+		if source.is_connected(handler):
+			source.disconnect(handler)
 	_reader = null
 	_host = null
 	_bindings = null

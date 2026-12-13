@@ -65,6 +65,7 @@ var _services: Services = Services.new()
 var _close_requested: bool = false
 var _exit_wished: bool = false
 var _torn_down: bool = false
+var _report: ValidationReport = null
 
 
 ## Optional, before `add_child`: a record with some pre-fillable fields already set.
@@ -79,14 +80,18 @@ func _ready() -> void:
 	var report: ValidationReport = stages.stage_2(_services, not OS.is_debug_build())
 	if not report.stops_boot():
 		stages.stage_2_window(_services, get_window(), DisplayServer.screen_get_usable_rect())
+	_report = report
 	stages.stage_3(_services, report)
 	if report.stops_boot():
+		# ADR-0007 Decision 8: the start-up failure screen, and nothing after stage 3.
+		stages.stage_3_failure(_services, self, report)
 		return
 	stages.stage_4(_services)
 	stages.stage_5(_services)
 	stages.stage_6(_services, self, make_bindings_source)
 	# Stages 7 to 9 are not built; stage 10 builds Sound, the kit and the options handout.
 	stages.stage_10(_services, self, RootWindowSize.new(get_window()))
+	stages.stage_10_check_keys(_services, report)
 	stages.stage_11(_services)
 	stages.stage_12(_services, close_if_asked)
 	add_child(_services.frame_loop)
@@ -140,6 +145,11 @@ func teardown_modules() -> void:
 ## The owners a stand-in was handed for at stage 10 (a test seam).
 func stand_ins_handed() -> Array[StringName]:
 	return _stages.stand_ins_handed
+
+
+## The data report Boot made at stage 2, with stage 3's and stage 10's text entries (a test seam).
+func boot_report() -> ValidationReport:
+	return _report
 
 
 ## Returns the record Boot built, for the wiring test.

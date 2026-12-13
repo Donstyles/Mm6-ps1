@@ -161,7 +161,6 @@ const NOT_YET_WIRED: Array = [
 	[&"place_loaded", "render bridge"],
 	[&"loaded", "Game flow"],
 	[&"sound_requested", "[Captions 42]"],
-	[&"overflowed", "Game flow"],
 ]
 
 ## One row an announcement (a signal with listeners of both builds has a row per build).

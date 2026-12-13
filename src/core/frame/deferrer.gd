@@ -84,6 +84,12 @@ func pending() -> int:
 	return _queue.size()
 
 
+## Boot's `teardown()` (ADR-0006 Decision 3): drops every queued call. Safe to call twice; runs
+## nothing and emits nothing.
+func teardown() -> void:
+	_queue.clear()
+
+
 # Names the target's script path (or class) and the method, for a fault line.
 func _describe(answer: Callable) -> String:
 	var target: Object = answer.get_object()

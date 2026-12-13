@@ -1,7 +1,7 @@
 # Story 013: A re-ask chain through asker_told ends in one frame, bounded by request priority
 
 > **Epic**: Events, the Deferrer and the wiring
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (Platform; Game flow and the Deferrer together)
 > **Type**: Integration
 > **Estimate**: S
@@ -77,3 +77,7 @@
 
 - Depends on: `production/epics/events-and-wiring/story-006-defer-graph-is-acyclic.md`, `production/epics/frame-loop-and-modes/story-023-priority-displaced-and-held-defeat.md`
 - Unlocks: None
+
+## Completion Notes
+
+Passed at once (built by frame-loop 023). Mutation: _settle refusal disabled gave "expected [p30:p30:displaced], got [... 11 entries]" and a fault. Restored.

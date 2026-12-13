@@ -96,6 +96,23 @@ func stage_3(services: Services, report: ValidationReport) -> void:
 	_append_built(services, [services.text])
 
 
+## After stage 3 when `report.stops_boot()` (ADR-0007 Decision 8): the start-up failure screen,
+## built in code with the words from `services.text`, the report's first `STOP` entry and the log's
+## path, added under `parent` and kept in `services.start_up_failure`. Nothing after stage 3 runs.
+func stage_3_failure(services: Services, parent: Node, report: ValidationReport) -> void:
+	if services.start_up_failure != null:
+		return
+	var first_stop: String = ""
+	for entry: ReportEntry in report.entries():
+		if entry.outcome == ValidationReport.Outcome.STOP:
+			first_stop = entry.as_line()
+			break
+	var screen: StartUpFailureScreen = StartUpFailureScreen.new()
+	screen.setup(services.text, first_stop, StartUpFailureScreen.log_path())
+	parent.add_child(screen)
+	services.start_up_failure = screen
+
+
 ## Stage 4: Settings over the option rows, its knobs, the catalogue, the real disk (the user
 ## folder) and window host, the shipped migrations and Input's bindings spec, then both files are
 ## read. Needs `stage_2` to have let Boot go on. Nothing is written.
@@ -182,6 +199,16 @@ func stage_10(services: Services, parent: Node, window: WindowSize,
 	services.options_handout.hand_all()
 
 
+## End of stage 10 (title story 003 ruling 4): `Text.check_keys` on each built screen owner's
+## `text_keys()`, into Boot's `report` (a WARNING per key English has no words for; none stops
+## Boot). Only the title's owner at this milestone.
+func stage_10_check_keys(services: Services, report: ValidationReport) -> void:
+	if services.text == null or report == null:
+		return
+	if services.title_owner != null:
+		services.text.check_keys(services.title_owner.text_keys(), report)
+
+
 # Stage 10 (c): the pool, the output, the take loader, a still listener, then `sound`.
 func _build_sound(services: Services, parent: Node, bus_prefix: StringName) -> void:
 	var knobs: SoundTuning = services.data.knobs(&"sound_knobs") as SoundTuning
@@ -248,13 +275,14 @@ func _build_kit(services: Services, parent: Node, window: WindowSize) -> void:
 
 # Stage 10 (f): each screen owner, its screen defined with the owner's own `ModeAsker` (ADR-0005
 # Decision 4's table). Only the title at this milestone: its owner is also handed Game flow's
-# `GameQuit` (ADR-0005 amendment 2026-12-13), kept in `services.title_owner` and appended to `built`.
+# `GameQuit`, `game_flow` as `ModeRequests` (rule 18's message) and the kit's `Notices` (ADR-0005
+# amendment 2026-12-13), kept in `services.title_owner` and appended to `built`.
 func _build_title(services: Services) -> void:
 	if services.kit == null:
 		return
 	var owner: TitleOwner = TitleOwner.new()
 	if owner.build(services.kit.parts(), services.kit.screens(), ModeAsker.new(&"title"),
-			services.game_flow.game_quit()):
+			services.game_flow.game_quit(), services.game_flow, services.kit.notices()):
 		services.title_owner = owner
 		_append_built(services, [owner])
 
@@ -268,7 +296,7 @@ func stage_11(services: Services) -> void:
 		services.logger.fault(&"app", "stage 11: Game flow or Input was not built, nothing is wired")
 		return
 	var wiring: Wiring = Wiring.new()
-	wiring.wire_game_flow(services.game_flow, services.input)
+	wiring.wire_game_flow(services.game_flow, services.input, services.deferrer)
 	wiring.wire_input(services.input, services.game_flow)
 	if services.options_handout != null:
 		wiring.wire_options_handout(services.options_handout, services.settings)

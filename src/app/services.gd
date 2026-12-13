@@ -50,6 +50,8 @@ var sound: Sound
 var kit: Kit
 ## System 35's stand-in owner of the title (stage 10 (f)); null when the kit refused the title.
 var title_owner: TitleOwner
+## The start-up failure screen, when the data report stopped Boot (ADR-0007 Decision 8); else null.
+var start_up_failure: StartUpFailureScreen
 ## App's one listener of `options_changed` and the hand-over of every owner's options (stage 10).
 var options_handout: OptionsHandout
 ## Every module with `teardown()`, in the order built.

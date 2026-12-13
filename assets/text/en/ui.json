@@ -39,6 +39,10 @@
 			"words": "The north road is shut until the thaw.",
 			"note": "Kit sheet, development text only (interface kit story 007)."
 		},
+		"ui.notice.ok": {
+			"words": "OK",
+			"note": "The one answer of a notice that only needs to be read, such as the loading failure message shown on the title screen (title story 006)."
+		},
 		"ui.settings.unreadable_options": {
 			"words": "Your saved options could not be read, so the standard options are in use.",
 			"note": "Settings story 016: shown once over the first base mode when no options file or older copy could be read."

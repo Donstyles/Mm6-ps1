@@ -1,7 +1,7 @@
 # Story 011: The event ban check finds stray drains, flags, emits, connects and impure handlers
 
 > **Epic**: Events, the Deferrer and the wiring
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (Platform; `tools/ci/`)
 > **Type**: Integration
 > **Estimate**: S
@@ -82,3 +82,7 @@ The wire check sees connections; it cannot see a handler that commands, a module
 
 - Depends on: `production/epics/frame-loop-and-modes/story-005-frame-ban-check-finds-planted-lines.md`
 - Unlocks: None
+
+## Completion Notes
+
+Seen failing: with the old spine_check.sh the event cases fail ("line 123: [drain or enter_phase outside core/frame]" etc.). Fixture tests/fixtures/spine/events_planted (E01-E17, OK lines unreported). Real src and clean tree exit 0.

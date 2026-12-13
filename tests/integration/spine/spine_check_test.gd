@@ -98,3 +98,57 @@ func test_frame_planted_lines_each_appear_under_a_label() -> void:
 	assert_true(out.contains("[engine deferral]"))
 	assert_true(out.contains("[CONNECT_DEFERRED]"))
 	assert_true(out.contains("[shader or resource time]"))
+
+
+# ---- Events story 011: the event rules (ADR-0006 Decisions 3, 5 and 8) ----
+
+const EVENT_PLANTED_COUNT: int = 17
+const EVENT_LABELS: Array[String] = ["[drain or enter_phase outside core/frame]", "[connect flag]",
+		"[emit_signal]", "[connect outside app]", "[handler does more than record or defer]"]
+
+
+func test_event_planted_tree_reports_every_planted_line_and_exits_non_zero() -> void:
+	var result: Dictionary = _run_check("events_planted")
+	var out: String = result["out"]
+
+	assert_ne(result["code"], 0)
+	for index: int in range(1, EVENT_PLANTED_COUNT + 1):
+		assert_true(out.contains("# E%02d" % index), "planted line E%02d not reported" % index)
+
+
+func test_event_planted_lines_appear_under_their_labels() -> void:
+	var out: String = _run_check("events_planted")["out"]
+
+	for label: String in EVENT_LABELS:
+		assert_true(out.contains(label), label)
+	assert_true(_under(out, "[drain or enter_phase outside core/frame]", "# E01"))
+	assert_true(_under(out, "[drain or enter_phase outside core/frame]", "# E02"))
+	assert_true(_under(out, "[connect flag]", "# E03"))
+	assert_true(_under(out, "[emit_signal]", "# E04"))
+	assert_true(_under(out, "[connect outside app]", "# E05"))
+	for index: int in range(6, EVENT_PLANTED_COUNT + 1):
+		assert_true(_under(out, "[handler does more than record or defer]", "# E%02d" % index), "E%02d" % index)
+
+
+func test_event_planted_tree_passes_recording_and_deferring_handlers_and_exempt_folders() -> void:
+	var out: String = _run_check("events_planted")["out"]
+
+	assert_false(out.contains("# OK"), "an exempt or clean line was reported:\n" + out)
+
+
+func test_the_clean_tree_and_the_real_src_pass_the_event_rules() -> void:
+	var clean: Dictionary = _run_check("clean")
+
+	assert_eq(clean["code"], 0)
+	for label: String in EVENT_LABELS:
+		assert_false(String(clean["out"]).contains(label), label)
+
+
+# True when the line holding `marker` is printed after `label` and before the next label.
+func _under(out: String, label: String, marker: String) -> bool:
+	var start: int = out.find(label)
+	if start < 0:
+		return false
+	var next: int = out.find("\n[", start + 1)
+	var section: String = out.substr(start, next - start if next >= 0 else -1)
+	return section.contains(marker)

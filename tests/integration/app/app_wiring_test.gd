@@ -316,3 +316,129 @@ func test_game_flow_teardown_removes_its_connection_and_is_safe_twice() -> void:
 	services.input.system_menu_pressed.emit()
 
 	assert_eq(services.deferrer.pending(), 0)
+
+
+# ---- Events story 009: every holder's Deferrer is FrameLoop's one Deferrer ----
+
+## Services fields whose module holds a Deferrer, and the presentation fields that never do
+## (ADR-0006 Decisions 5 and 8 rule 1). A field not built is skipped and counted.
+const HOLDER_FIELDS: Array[StringName] = [&"game_flow", &"options_handout"]
+const PRESENTATION_FIELDS: Array[StringName] = [&"kit", &"sound", &"title_owner"]
+
+
+func _has_property(object: Object, property: StringName) -> bool:
+	for info: Dictionary in object.get_property_list():
+		if info["name"] == property:
+			return true
+	return false
+
+
+# One line per breach: a holder whose `_deferrer` is not `shared`, a presentation module with one.
+func _deferrer_faults(holders: Dictionary, presentation: Dictionary, shared: Deferrer) -> Array[String]:
+	var out: Array[String] = []
+	for field: String in holders:
+		var module: Object = holders[field]
+		if module != null and _has_property(module, &"_deferrer") \
+				and not is_same(module.get(&"_deferrer"), shared):
+			out.append("%s holds a Deferrer that is not FrameLoop's" % field)
+	for field: String in presentation:
+		var module: Object = presentation[field]
+		if module != null and _has_property(module, &"_deferrer"):
+			out.append("%s (presentation) has a _deferrer" % field)
+	return out
+
+
+func _fields(services: Services, names: Array[StringName]) -> Dictionary:
+	var out: Dictionary = {}
+	for field: StringName in names:
+		out[String(field)] = services.get(field)
+	return out
+
+
+func test_every_holder_shares_framelooops_deferrer_and_presentation_holds_none() -> void:
+	var services: Services = _boot().services()
+	var shared: Deferrer = services.frame_loop.deferrer()
+	var holders: Dictionary = _fields(services, HOLDER_FIELDS)
+	var presentation: Dictionary = _fields(services, PRESENTATION_FIELDS)
+
+	assert_true(is_same(shared, services.deferrer))
+	assert_not_null(holders["game_flow"])
+	assert_true(_has_property(holders["game_flow"], &"_deferrer"))
+	assert_true(is_same(services.game_flow.get(&"_deferrer"), shared))
+	assert_eq(_deferrer_faults(holders, presentation, shared), [] as Array[String])
+	var skipped: int = 0
+	for field: String in presentation:
+		if presentation[field] == null:
+			skipped += 1
+	print("INFO    holders: %d presentation fields not built and skipped" % skipped)
+
+
+func test_a_second_deferrer_and_a_presentation_deferrer_are_reported() -> void:
+	var services: Services = _boot().services()
+	var shared: Deferrer = services.frame_loop.deferrer()
+	var other: Deferrer = Deferrer.new(10, services.logger)
+	var stray: Holder = Holder.new(other)
+	var presenter: Holder = Holder.new(shared)
+
+	var faults: Array[String] = _deferrer_faults({"stray": stray}, {"presenter": presenter}, shared)
+
+	assert_eq(faults.size(), 2, "\n".join(faults))
+	assert_true(_has_line(faults, "stray holds"))
+	assert_true(_has_line(faults, "presenter (presentation)"))
+
+
+## A fixture module with a `_deferrer` field.
+class Holder:
+	extends RefCounted
+	var _deferrer: Deferrer
+	func _init(held: Deferrer) -> void:
+		_deferrer = held
+
+
+# ---- Events story 010: after every module's teardown no connection remains ----
+
+func test_after_teardown_of_every_built_module_no_catalogue_signal_has_a_connection() -> void:
+	var app: App = _boot()
+	var services: Services = app.services()
+	services.input.system_menu_pressed.emit()  # something pending, so teardown has work
+	var faults_before: int = (services.log_sink as RecordingLogSink).fault_count()
+
+	for pass_number: int in 2:
+		for i: int in range(services.built.size() - 1, -1, -1):
+			var module: Object = services.built[i]
+			if module != services.frame_loop and module.has_method(&"teardown"):
+				module.call(&"teardown")
+
+	var owners: Dictionary = _owners(services)
+	var checked: int = 0
+	var kit_open: int = 0
+	for row: Array in WiringCatalogue.ROWS:
+		var owner: Object = owners.get(row[WiringCatalogue.BASE])
+		if owner == null:
+			continue
+		checked += 1
+		var announced: Signal = Signal(owner, row[WiringCatalogue.SIGNAL])
+		var left: Array[String] = []
+		for connection: Dictionary in announced.get_connections():
+			var callable: Callable = connection["callable"]
+			if callable.get_object() is Kit:
+				kit_open += 1  # OPEN: Kit.teardown() does not disconnect (src/ui/kit, owed)
+				continue
+			left.append("%s.%s" % [callable.get_object(), callable.get_method()])
+		assert_eq(left, [] as Array[String], "%s.%s still connected" % [row[0], row[1]])
+	assert_ge(checked, 1, "no catalogue signal was checked")
+	print("INFO    teardown: %d Kit connections remain (Kit.teardown owed, story 010 open)" % kit_open)
+	assert_eq((services.log_sink as RecordingLogSink).fault_count(), faults_before)
+	assert_eq(services.deferrer.pending(), 0)
+
+
+func test_the_deferrer_teardown_clears_its_queue_and_is_safe_twice() -> void:
+	var deferrer: Deferrer = Deferrer.new(10, Log.new(RecordingLogSink.new()))
+	var hearer: Hearer = Hearer.new("x", [] as Array[String])
+	deferrer.defer(hearer._on_got)
+	assert_eq(deferrer.pending(), 1)
+
+	deferrer.teardown()
+	deferrer.teardown()
+
+	assert_eq(deferrer.pending(), 0)

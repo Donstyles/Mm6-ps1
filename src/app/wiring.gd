@@ -10,9 +10,13 @@ var _calls: Dictionary[StringName, Array] = {}
 
 
 ## 1 Game flow: the input announcements it hears, in the owner's declaration order: the system
-## menu (rule 16), focus and the controller (rule 17).
-func wire_game_flow(game_flow: GameFlow, input: InputActions) -> void:
-	_record(&"wire_game_flow", [game_flow, input])
+## menu (rule 16), focus and the controller (rule 17), and the Deferrer's `overflowed` (rule 17,
+## ADR-0006 Decision 3), whose handler only records. `deferrer` is last and may be null while Boot
+## stage 11 does not pass it yet (then `overflowed` stays in `NOT_YET_WIRED`).
+func wire_game_flow(game_flow: GameFlow, input: InputActions, deferrer: Deferrer = null) -> void:
+	_record(&"wire_game_flow", [game_flow, input, deferrer])
+	if deferrer != null:
+		deferrer.overflowed.connect(game_flow._on_overflowed)
 	input.focus_lost.connect(game_flow._on_focus_lost)
 	input.focus_regained.connect(game_flow._on_focus_regained)
 	input.controller_lost.connect(game_flow._on_controller_lost)

@@ -105,4 +105,35 @@ check "ConfigFile or file copy" '(\bConfigFile\b|\bsave_custom\(|DirAccess\.copy
 check "persistence names Settings" '(\bSettings\b|\bOptionsView\b|user://(settings|bindings)\.)' "${persistence_files[@]}"
 check "settings names persistence" '(\bWorldState\b|\bSaveFile\b)' "${settings_files[@]}"
 
+# Event rules (ADR-0006 Decisions 3, 5 and 8; Validation 8 and the CI checks). Only FrameLoop drains
+# and enters phases; no connect flag or emit_signal anywhere; only src/app/ connects; a handler
+# (`func _on_...`) only records or defers a named method, so its body holds none of the listed calls.
+# The body runs from the `func _on_` line to the next non-blank line at the same or a lower indent.
+# A text check: a command called through a helper is for review.
+mapfile -t not_frame < <(gd_except core/frame)
+check "drain or enter_phase outside core/frame" '\.(drain|enter_phase)\(' "${not_frame[@]}"
+check "connect flag" 'CONNECT_(ONE_SHOT|PERSIST|REFERENCE_COUNTED)' "${all[@]}"
+check "emit_signal" '\bemit_signal\(' "${all[@]}"
+check "connect outside app" '\.connect\(' "${not_app[@]}"
+
+# on_bodies <file>...: prints `file:line:text` for each forbidden call inside a `func _on_` body.
+on_bodies() {
+  [ "$#" -eq 0 ] && return
+  awk '
+    function indent_of(s,   m) { match(s, /^[ \t]*/); return RLENGTH }
+    FNR == 1 { inside = 0 }
+    {
+      if (inside && $0 !~ /^[ \t]*$/ && indent_of($0) <= base) inside = 0
+      if (!inside && $0 ~ /^[ \t]*func[ \t]+_on_/) { inside = 1; base = indent_of($0); next }
+      if (inside && $0 ~ /(\.emit\(|(^|[^A-Za-z0-9_])await([^A-Za-z0-9_]|$)|call_deferred|set_deferred|(^|[^A-Za-z0-9_])(request|request_loading|leave|swap|next_phase|choose|next_float|next_int)\()/)
+        print FILENAME ":" FNR ":" $0
+    }' "$@"
+}
+out="$(on_bodies "${all[@]}")"
+if [ -n "$out" ]; then
+  echo "[handler does more than record or defer]"
+  echo "$out"
+  bad=1
+fi
+
 exit "$bad"

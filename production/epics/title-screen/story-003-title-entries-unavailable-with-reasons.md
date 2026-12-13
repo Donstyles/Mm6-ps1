@@ -105,3 +105,10 @@ Still In Progress (ruling 7).
 - Closed: (1) the reason line. `test_the_reason_line_shows_the_focused_entrys_reason_words_and_nothing_on_quit` (real Boot's title): with focus on "new game", then "load", the title's `ReasonLine` shows `title.new_game.unavailable`, then `title.load.unavailable`, in their words from `Text`; on "quit" it is empty. Written after the kit code, so seen failing by removing `_show_reason()` from `Kit.present` on purpose: `FAIL ... test_the_reason_line_shows_the_focused_entrys_reason_words_and_nothing_on_quit`; restored.
 - Changed under (2): the kit now asks for the refusal cue itself on `confirm` over an Unavailable piece (kit 011, proven at the kit with `RecordingSoundRequests`), so `TitleScreen._act` never sees that press. Open: a test of the cue on the title itself, which needs a rig with the real title and a recording `SoundRequests` through `kit.step_interface`; and kit 015's other cues.
 - Open: (3) the Boot key check (boot story 015). (4) Input's `read_input` is now registered at stage 12 (title story 005), so a scripted Input through the real kit step is possible in a child process; this test still drives `Focus` directly.
+
+### Update (2026-12-13, boot story 015 landed)
+
+Still In Progress (ruling 7): kit story 015's cues are open.
+
+- Closed: (3) the Boot key check (ruling 4). Boot stage 10 ends with `BootStages.stage_10_check_keys`, `Text.check_keys` on each screen owner's `text_keys()` (`TitleOwner.text_keys()`) into Boot's report. Proven by `tests/integration/app/app_start_up_failure_test.gd::test_boot_stage_10_checks_each_screen_owners_text_keys_into_the_report` (one title key dropped from `title.json`: exactly that key is reported, Boot goes on) and `::test_with_the_shipped_text_the_title_keys_raise_no_warning`. Seen failing with the call removed from `App._ready` on purpose (`got Array[String]([])`); restored.
+- Open: a test of the refusal cue on the title itself and kit story 015's other cues; (4) a scripted Input through the real kit step (title story 006 now presses Enter in-process through `InputReader.push_event`, so this is possible without a child process).

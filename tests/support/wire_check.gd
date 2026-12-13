@@ -36,6 +36,8 @@ static func check(wiring: Wiring, method: StringName) -> Array[String]:
 	for i: int in params.size():
 		var declared: Array[String] = _declared_signals(globals, String(params[i]["class_name"]))
 		var owner: Object = args[i]
+		if owner == null:
+			continue  # an optional owner not passed yet
 		for signal_info: Dictionary in owner.get_signal_list():
 			var signal_name: String = signal_info["name"]
 			for connection: Dictionary in owner.get_signal_connection_list(signal_name):

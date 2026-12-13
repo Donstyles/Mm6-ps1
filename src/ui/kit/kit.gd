@@ -68,6 +68,7 @@ var _sounds: SoundRequests = null
 var _cue: SoundRequest = SoundRequest.new()
 var _focus: Focus = null
 var _screens: Screens = null
+var _notices: Notices = null
 var _changes: Array[ModeChange] = []
 var _told: Array[_Told] = []
 var _top_record: TopState = null
@@ -115,11 +116,17 @@ func setup(parts: KitParts, window: WindowSize, modes: ModeRequests, input: Inpu
 	_focus = Focus.new(knobs.nav_side_weight, parts)
 	add_child(_focus.hand())
 	_screens = Screens.new(modes, mode_ids, knobs.min_target, parts.logger)
+	_notices = Notices.new(knobs.notice_queue_max, parts, parts.logger)
 
 
 ## The kit's screens: `define` at Boot stage 10.
 func screens() -> Screens:
 	return _screens
+
+
+## The kit's notice queue: `post` from a step (title story 006 builds its smallest part).
+func notices() -> Notices:
+	return _notices
 
 
 ## The one focus.
@@ -151,16 +158,22 @@ func set_options(text_size: UiUnits.TextSize, text_size_set: bool, plain_letteri
 ## The kit's step in `f2_input`, after `read_input` (Decision 6). 1: the window and the options,
 ## refilling `UiUnits` and laying out top down on a change. 2: the recorded mode changes (screens
 ## added, removed, covered). 3: focus repair. 5: this frame's `navigate` and its one act to the top
-## screen. Steps 4, 6 and 7 come with their stories.
+## screen, or to the notice showing. After step 2 the head of the notice queue is shown when none
+## is (a notice posted by a screen's `_opened()` shows in the frame that screen opens), and a notice
+## takes no answer in the frame it is first shown. Steps 4, 6 and 7 come with their stories.
 func step_interface(_clocks: ClockView) -> void:
 	_refresh_units()
 	_apply_records()
+	var fresh: bool = _show_notice()
 	if _focus == null:
 		return
 	_focus.repair()
 	if _input == null:
 		return
 	_focus.read_input(_input)
+	if _notices != null and _notices.showing() != null:
+		_answer_notice(fresh)
+		return
 	_deliver_act()
 
 
@@ -200,6 +213,8 @@ func teardown() -> void:
 	_sounds = null
 	_changes.clear()
 	_told.clear()
+	if _notices != null:
+		_notices.teardown()
 	if _screens != null:
 		_screens.teardown()
 	if _focus != null:
@@ -220,6 +235,9 @@ func _apply_records() -> void:
 	for told: _Told in _told:
 		_screens.apply_told(told.asker, told.mode_id, told.event)
 	_told.clear()
+	if not _changes.is_empty() and _notices != null:
+		# What was beneath the kit's notice changed: it goes unanswered (ADR-0011 D6).
+		_notices.close_from_outside(_focus)
 	if not _changes.is_empty() and _parts != null and _parts.units != null:
 		var holder: KitPiece = _layer_pieces[LAYER_NAMES.find(&"Screens")]
 		var canvas: Rect2 = Rect2(Vector2.ZERO, _parts.units.canvas())
@@ -299,3 +317,40 @@ func _show_reason() -> void:
 		return
 	var focused: KitPiece = _focus.focused() if _focus != null else null
 	line.show_reason(focused.reason_key() if focused != null and focused.is_unavailable() else &"")
+
+
+# The head of the notice queue, shown over the screens when none is: the screen on top is Covered
+# beneath it (ADR-0011 Decision 6 rule 7). True when one was shown in this step.
+func _show_notice() -> bool:
+	if _notices == null or _parts == null or _parts.units == null:
+		return false
+	var holder: KitPiece = _layer_pieces[LAYER_NAMES.find(&"Notices")]
+	if not _notices.show_next(holder, _focus, Rect2(Vector2.ZERO, _parts.units.canvas())):
+		return false
+	var top: ScreenHandle = _screens.top() if _screens != null else null
+	if top != null and top.shown() == ScreenHandle.Shown.OPEN:
+		top.mark_shown(ScreenHandle.Shown.COVERED)
+	return true
+
+
+# Rule 24: this frame's first `confirm` answers the focused choice, `back` the safe one. None in the
+# frame the notice is first shown (`fresh`). The screen beneath opens again with its focus.
+func _answer_notice(fresh: bool) -> void:
+	_input.events(_events)
+	if fresh:
+		return
+	var notice: KitNotice = _notices.showing()
+	for event: ActionEvent in _events:
+		if event.kind != ActionEvent.Kind.PRESSED:
+			continue
+		if event.action != &"confirm" and event.action != &"back":
+			continue
+		var answer: StringName = notice.safe_choice()
+		if event.action == &"confirm":
+			answer = notice.choice_of(_focus.focused())
+			_ask_cue(CONFIRM_CUE)
+		_notices.answer(answer, _focus)
+		var top: ScreenHandle = _screens.top() if _screens != null else null
+		if top != null and top.shown() == ScreenHandle.Shown.COVERED:
+			top.mark_shown(ScreenHandle.Shown.OPEN)
+		return

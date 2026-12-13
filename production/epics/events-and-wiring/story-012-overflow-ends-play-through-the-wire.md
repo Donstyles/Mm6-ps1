@@ -1,7 +1,7 @@
 # Story 012: An overflowing drain reaches Game flow through App's wire, and play ends at the next F0
 
 > **Epic**: Events, the Deferrer and the wiring
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (Platform; `src/app/wiring.gd`)
 > **Type**: Integration
 > **Estimate**: S
@@ -80,3 +80,16 @@ Game flow connects nothing itself: App wires `Deferrer.overflowed` to `GameFlow.
 
 - Depends on: `production/epics/events-and-wiring/story-003-deferrer-overflow-drops-and-reports.md`, `production/epics/events-and-wiring/story-008-wires-match-the-catalogue-in-order.md`, `production/epics/frame-loop-and-modes/story-030-leave-failure-give-up-and-overflow-end-play.md`
 - Unlocks: None
+
+## Completion Notes
+
+Seen failing: Parse Error: Too many arguments for wire_game_flow(). Wire built as wire_game_flow(game_flow, input, deferrer = null); mutation (connect removed) failed 3 of 4 tests. Unlike the story text deferrer is the LAST optional parameter so boot_stages.gd keeps compiling. OPEN: boot_stages.gd stage_11 must pass services.deferrer, then remove [overflowed, "Game flow"] from NOT_YET_WIRED in wiring_catalogue.gd. Overflow is on top one frame later than the AC text (lead ruling, story 030).
+
+### Lead rulings (2026-12-13)
+
+1. **`wire_game_flow(game_flow, input, deferrer = null)`:** accepted for now. The lead passes `services.deferrer` at stage 11 once the boot builder releases `boot_stages.gd`, then takes `[&"overflowed", "Game flow"]` out of `NOT_YET_WIRED` and makes the parameter required.
+2. **Notice or Title one frame later:** stands, per the frame-loop story 030 ruling.
+3. **Edit to `src/input/input_system.gd` for story 010:** accepted; a disconnect loop in its own teardown.
+- Story 010's open clause (Kit.teardown leaves 4 connections) goes to the kit: `Kit.teardown()` disconnects its incoming connections, then the test's Kit exemption goes.
+
+- **Update (lead, 2026-12-13):** Boot stage 11 now passes `services.deferrer` to `wire_game_flow`, and `[&"overflowed", "Game flow"]` is out of `NOT_YET_WIRED`. The open clause is closed; tests/integration/app passes (83). The `deferrer` parameter becomes required when the next story touches `wiring.gd`.
