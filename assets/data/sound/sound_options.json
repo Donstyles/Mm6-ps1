@@ -1,0 +1,12 @@
+{
+	"schema": 1,
+	"rows": [
+		{"id": "sound.master_volume", "kind": "whole", "lo": 0, "hi": 10, "default_number": 10},
+		{"id": "sound.music_volume", "kind": "whole", "lo": 0, "hi": 10, "default_number": 8},
+		{"id": "sound.effects_volume", "kind": "whole", "lo": 0, "hi": 10, "default_number": 10},
+		{"id": "sound.voices_volume", "kind": "whole", "lo": 0, "hi": 10, "default_number": 10},
+		{"id": "sound.interface_volume", "kind": "whole", "lo": 0, "hi": 10, "default_number": 8},
+		{"id": "sound.output_mode", "kind": "word", "words": ["stereo", "mono"], "default_word": "stereo"},
+		{"id": "sound.mute_in_background", "kind": "flag", "default_flag": true}
+	]
+}

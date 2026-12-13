@@ -1,0 +1,87 @@
+{
+	"schema": 1,
+	"rows": [
+		{
+			"kind": "table_top",
+			"state": "rest",
+			"ground": "oak",
+			"note": "stand_in"
+		},
+		{
+			"kind": "plate",
+			"state": "rest",
+			"ground": "vellum",
+			"note": "stand_in"
+		},
+		{
+			"kind": "label",
+			"state": "rest",
+			"ground": "vellum",
+			"voice": "hand",
+			"ink": "ink",
+			"note": "stand_in"
+		},
+		{
+			"kind": "reason_line",
+			"state": "rest",
+			"ground": "vellum",
+			"voice": "reading",
+			"ink": "note_ink",
+			"note": "stand_in"
+		},
+		{
+			"kind": "choice",
+			"state": "rest",
+			"ground": "vellum",
+			"voice": "hand",
+			"ink": "ink",
+			"note": "stand_in"
+		},
+		{
+			"kind": "choice",
+			"state": "focused",
+			"ground": "vellum",
+			"voice": "hand",
+			"ink": "madder",
+			"note": "stand_in"
+		},
+		{
+			"kind": "choice",
+			"state": "pressed",
+			"ground": "vellum",
+			"voice": "hand",
+			"ink": "madder",
+			"note": "stand_in"
+		},
+		{
+			"kind": "choice",
+			"state": "unavailable",
+			"ground": "vellum",
+			"voice": "hand",
+			"ink": "faded_ink",
+			"note": "stand_in"
+		},
+		{
+			"kind": "choice",
+			"state": "unavailable_focused",
+			"ground": "vellum",
+			"voice": "hand",
+			"ink": "faded_ink",
+			"note": "stand_in"
+		},
+		{
+			"kind": "key",
+			"state": "rest",
+			"ground": "bright_brass",
+			"voice": "small_caps",
+			"ink": "dark_cut",
+			"note": "stand_in"
+		},
+		{
+			"kind": "brass_hand",
+			"state": "rest",
+			"ground": "bright_brass",
+			"note": "stand_in"
+		}
+	]
+}

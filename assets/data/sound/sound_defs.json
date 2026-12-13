@@ -1,0 +1,10 @@
+{
+	"schema": 1,
+	"rows": [
+		{"id": "options.sample_master", "group": "interface", "importance": "detail", "clock": "interface", "placement": "flat", "loop": false, "through_walls": false, "takes": ["stand_in.sample_master"], "level_db": -6.0, "min_gap": 0.1, "note": "stand_in"},
+		{"id": "options.sample_music", "group": "music", "importance": "detail", "clock": "interface", "placement": "flat", "loop": false, "through_walls": false, "takes": ["stand_in.sample_music"], "level_db": -6.0, "min_gap": 0.1, "note": "stand_in"},
+		{"id": "options.sample_effects", "group": "effects", "importance": "detail", "clock": "interface", "placement": "flat", "loop": false, "through_walls": false, "takes": ["stand_in.sample_effects"], "level_db": -6.0, "min_gap": 0.1, "note": "stand_in"},
+		{"id": "options.sample_voices", "group": "voices", "importance": "detail", "clock": "interface", "placement": "flat", "loop": false, "through_walls": false, "takes": ["stand_in.sample_voices"], "level_db": -6.0, "min_gap": 0.1, "note": "stand_in"},
+		{"id": "options.sample_interface", "group": "interface", "importance": "detail", "clock": "interface", "placement": "flat", "loop": false, "through_walls": false, "takes": ["stand_in.sample_interface"], "level_db": -6.0, "min_gap": 0.1, "note": "stand_in"}
+	]
+}

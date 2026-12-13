@@ -1,13 +1,13 @@
 # Story 003: The kit's data files are checked at load, and a piece lettered in a pair rule 7 does not hold is refused
 
 > **Epic**: Interface foundation and the kit
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 29's rules; `src/ui/kit/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 1 (title path)
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -72,7 +72,7 @@ The kit's look (textures, nine-slice margins, shadows, faces, rule 7's inks), it
 **Story Type**: Logic
 **Required evidence**: `tests/unit/ui/ui_look_data_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (10 tests)
 
 ---
 
@@ -92,3 +92,12 @@ The kit's look (textures, nine-slice margins, shadows, faces, rule 7's inks), it
   interface-foundation.md is owed.
 - `ui.text_size` "often unset": the settings word option gets the default word `auto`, meaning
   the player has not chosen; formula 5 picks the size while it reads `auto`.
+
+## Completion Notes
+
+**Completed**: 2026-12-13
+- `src/ui/kit/kit_look_schema.gd` (`KitLookSchema`, slug `ui`): six files, `ui_knobs` (31 Design knobs plus `picture_sizes`, each CLAMP to its safe range; `block_w_min` held to `block_w_max`), `ui_look` keyed by kind and state, `ui_faces`, `ui_inks`, `ui_grounds`, `ui_options` (extra rows into `settings_options`). Rule 7's table is two consts, `INK_GROUNDS` and `STATE_INKS`, used by the row check and by `pair_allowed`.
+- Records: `kit_look_entry.gd`, `kit_knobs.gd`, `kit_face.gd`, `kit_tone.gd`, all sealed. `kit_look.gd`: `entry`, `face`, `ink`, `ground`, `pointer_size`, and rule 38's Boot check `check_faces()` (one fault per face lacking a letter), `letters()`, `missing_letters()`.
+- Tests: `tests/unit/ui/ui_look_data_test.gd` (10), factory `tests/support/factories/kit_look_rows.gd`.
+- Seen failing first: `SCRIPT ERROR: Parse Error: Could not find type "KitLookEntry" in the current scope.` The tests then passed at once, so the check was broken on purpose (`faded_ink` added to `STATE_INKS[&"focused"]`): `FAIL    tests/unit/ui/ui_look_data_test.gd::test_a_usable_line_in_faded_ink_is_refused_and_reported` and `8 passed, 2 failed`; restored, 10 passed.
+- Choices for a lead: (1) material and face files are idents resolved by `KitLookEntry.texture_path` and `KitFace.face_path`, so `KitLookEntry` holds `texture_id`/`shadow_id`, not the ADR's `Texture2D`; `KitLook` resolves them. (2) `STATE_INKS`: Rest allows ink, note ink, madder (headings, first letters), dark cut; Focused and Pressed madder or dark cut; both Unavailable states faded ink or dark cut. (3) Voices are title, hand, reading and `small_caps` (the brass cut face). (4) Kinds add `table_top`, `reason_line`, `brass_hand` to rule 6's table. (5) "`canvas_h` limits" read as `min_window` (`min_window_w`, `min_window_h`, 1280x720 to 1920x1080), the record's `min_window: Vector2i`. (6) `pointer_size` is a knob in `ui_knobs` handed to `KitLook`, not a look row. (7) Inks and grounds are whole 0 to 255 r, g, b (no colour field kind). (8) Every Tuning Knobs Design row is in, including those the story did not list (message times, `press_time`, `text_growth`, `working_step` and others). Owed: rule 38's letter list as one line in interface-foundation.md (not written here; design's file).

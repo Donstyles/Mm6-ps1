@@ -1,0 +1,25 @@
+{
+	"schema": 1,
+	"rows": [
+		{
+			"voice": "title",
+			"face": "fallback",
+			"note": "stand_in"
+		},
+		{
+			"voice": "hand",
+			"face": "fallback",
+			"note": "stand_in"
+		},
+		{
+			"voice": "reading",
+			"face": "fallback",
+			"note": "stand_in"
+		},
+		{
+			"voice": "small_caps",
+			"face": "fallback",
+			"note": "stand_in"
+		}
+	]
+}

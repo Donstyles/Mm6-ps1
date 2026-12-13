@@ -1,0 +1,9 @@
+{
+	"schema": 1,
+	"rows": [
+		{"id": "small", "near": 1.0, "far": 12.0},
+		{"id": "medium", "near": 2.0, "far": 30.0},
+		{"id": "large", "near": 4.0, "far": 70.0},
+		{"id": "far", "near": 10.0, "far": 250.0}
+	]
+}

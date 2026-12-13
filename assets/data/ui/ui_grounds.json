@@ -1,0 +1,54 @@
+{
+	"schema": 1,
+	"rows": [
+		{
+			"ground": "vellum",
+			"r": 226,
+			"g": 212,
+			"b": 178,
+			"note": "stand_in"
+		},
+		{
+			"ground": "oak",
+			"r": 92,
+			"g": 62,
+			"b": 36,
+			"note": "stand_in"
+		},
+		{
+			"ground": "bright_brass",
+			"r": 200,
+			"g": 164,
+			"b": 84,
+			"note": "stand_in"
+		},
+		{
+			"ground": "old_brass",
+			"r": 128,
+			"g": 104,
+			"b": 58,
+			"note": "stand_in"
+		},
+		{
+			"ground": "iron",
+			"r": 64,
+			"g": 62,
+			"b": 60,
+			"note": "stand_in"
+		},
+		{
+			"ground": "glass",
+			"r": 150,
+			"g": 170,
+			"b": 168,
+			"note": "stand_in"
+		},
+		{
+			"ground": "leather",
+			"r": 90,
+			"g": 46,
+			"b": 30,
+			"note": "stand_in"
+		}
+	]
+}

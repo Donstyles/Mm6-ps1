@@ -1,0 +1,10 @@
+{
+	"schema": 1,
+	"rows": [
+		{"id": "open_air"},
+		{"id": "wood", "wet_db": -20.0, "decay_s": 0.6, "damping": 0.7},
+		{"id": "stone_hall", "wet_db": -12.0, "decay_s": 2.0, "damping": 0.3},
+		{"id": "cave", "wet_db": -10.0, "decay_s": 3.0, "damping": 0.5},
+		{"id": "small_room", "wet_db": -16.0, "decay_s": 0.4, "damping": 0.5}
+	]
+}

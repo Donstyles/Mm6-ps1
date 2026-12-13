@@ -1,7 +1,7 @@
 # Story 002: The shipped sound data loads clean, with stand-in takes for the kit's cues and the options samples
 
 > **Epic**: Sound playback and mix
-> **Status**: Blocked (Boot registration of SoundSchema)
+> **Status**: Complete
 > **Layer**: Core (data under `assets/`)
 > **Type**: Config/Data
 > **Estimate**: M
@@ -95,3 +95,9 @@ makes that change once the kit builder releases `src/app/boot_stages.gd`. Five s
 the Interface group, Music in the Music group) are accepted over the GDD table's three; the GDD's
 table is the one to bring in line later. The stand-in takes landed with this commit; the five data
 files and `sound_shipped_data_test.gd` are parked outside the repo until then.
+
+**Landed, 2026-12-13 (lead):** the five data files and `sound_shipped_data_test.gd` are back in
+the repo; `SoundSchema` is in Boot stage 2's list and in the shipped-modes test's list. Seen
+failing first: `app_prefilled_services_test.gd` line 34 (five "no schema claims it" warnings in
+Boot's log) and `flow_shipped_modes_test.gd` "line 28: expected 0, got 5". After: 598 passed,
+0 failed. Status: Complete.

@@ -1,13 +1,13 @@
 # Story 004: The shipped kit data loads clean, with stand-in faces and materials marked as stand-ins
 
 > **Epic**: Interface foundation and the kit
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 29's rules; data under `assets/`)
 > **Type**: Config/Data
 > **Estimate**: M
 > **Milestone**: 1 (title path)
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -73,7 +73,7 @@ The kit cannot draw the title without faces and painted art, and none is in the 
 **Story Type**: Config/Data
 **Required evidence**: smoke check pass (`production/qa/smoke-*.md`).
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (5 tests; smoke `production/qa/smoke-2026-12-13-kit-data.md`)
 
 ---
 
@@ -89,3 +89,20 @@ The kit cannot draw the title without faces and painted art, and none is in the 
 - "Boots with no report" needs the kit's schemas registered at Boot stage 2: the builder of this
   story is cleared to add them to `src/app/boot_stages.gd` stage 2 when no other builder holds
   that file.
+
+## Completion Notes
+
+**Completed**: 2026-12-13
+- Shipped `assets/data/ui/`: `ui_knobs.json` (every knob at the GDD's starting value), `ui_look.json` (table top, plate, label, reason line, a choice in its five states, key, brass hand; all `stand_in`), `ui_faces.json` (all four voices `fallback`, `stand_in`), `ui_inks.json` (tones worked to rule 7's contrasts on the vellum tone: 10.0, 6.7, 5.4, 4.2 to 1), `ui_grounds.json` (seven flat stand-in tones), `ui_options.json` (`ui.text_size` word, default `auto`; `ui.plain_lettering` off; `ui.motion` on).
+- `src/app/boot_stages.gd` stage 2 registers `KitLookSchema.new()` (lead ruling).
+- Test: `tests/integration/ui/ui_shipped_look_test.gd` (5). Seen failing first: `FAIL    tests/integration/ui/ui_shipped_look_test.gd::test_the_three_ui_options_ship_with_their_defaults` / `line 58: expected &"auto", got null`.
+- Deviation: no font or material files ship (lead ruling: nothing downloaded). Faces are the engine fallback face; no look row names a material, so pieces draw their ground's flat tone and the mipmap check is vacuous until a material lands. Paths are `res://assets/ui/faces/<id>/<id>.ttf` and `res://assets/ui/materials/<id>/<id>.png` by ident, not stored `res://` paths (story 003 ruling).
+- Question for a lead: the CC0 materials (oak `wood_table_worn`, brass `Metal007`, vellum `Paper002`) are not in the repo. Download them under their licences, or keep flat tones until the art director's art?
+- Follow-up owed by the flow builder: `tests/unit/flow/flow_shipped_modes_test.gd` line 13 loads all of `assets/data` with a fixed schema list and now reports the six kit files as unclaimed (6 entries). Adding `KitLookSchema.new()` to that list fixes it; that file is outside this epic and was not edited.
+
+**Lead rulings, 2026-12-13 (after the build):** stored material and face names resolved by one
+fixed path rule (choice 1), the state-to-ink table (2), the `small_caps` voice and the three
+added kinds (3), the `min_window` and `pointer_size` knobs (4) and whole-number colours (5) are
+accepted. Materials: nothing is downloaded; pieces keep their ground's flat colour until the art
+director's or owner's materials arrive. The lead added `KitLookSchema` and `SoundSchema` to the
+shipped-modes test's schema list (seen failing "line 28: expected 0, got 5" first).

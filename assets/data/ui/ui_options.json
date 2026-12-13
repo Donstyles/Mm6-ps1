@@ -1,0 +1,26 @@
+{
+	"schema": 1,
+	"rows": [
+		{
+			"id": "ui.text_size",
+			"kind": "word",
+			"words": [
+				"auto",
+				"standard",
+				"large",
+				"largest"
+			],
+			"default_word": "auto"
+		},
+		{
+			"id": "ui.plain_lettering",
+			"kind": "flag",
+			"default_flag": false
+		},
+		{
+			"id": "ui.motion",
+			"kind": "flag",
+			"default_flag": true
+		}
+	]
+}
