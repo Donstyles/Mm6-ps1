@@ -40,3 +40,12 @@ extends Resource
 @export var ids_present: Array[IdEntry] = []
 ## The snapped placements.
 @export var placements: Array[PlacementInfo] = []
+## The world camera's `far` for this place, in metres: the longest step-3 ray plus 5 percent, 300 to
+## 4,000 (ADR-0020 Decision 4). 0 until the bake writes it; the render bridge then keeps the knob's.
+@export var view_far: float = 0.0
+## The far picture's camera `near` (90 percent of the nearest far-picture form's nearest distance)
+## and `far` (110 percent of the farthest's, at most 8,000), in metres; both 0 when the place has no
+## far picture (ADR-0020 Decision 4). Added by period-rendering story 033 for the render bridge's
+## first read; the place pipeline's bake writes them.
+@export var far_near: float = 0.0
+@export var far_far: float = 0.0

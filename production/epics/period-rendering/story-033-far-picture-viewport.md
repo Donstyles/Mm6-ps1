@@ -1,7 +1,7 @@
 # Story 033: A far picture, a child of `WorldViewport` with its own `World3D`, holds the sky and the far forms, the world's sky mesh shows it at `SCREEN_UV`, and it stops updating when no far form and no open-air piece is in the row
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (`src/render/`)
 > **Type**: Integration
 > **Estimate**: M
@@ -72,7 +72,7 @@ ADR-0020 Decision 4 and ADR-0002's third amendment: landmarks 2 to 8 km off are 
 **Story Type**: Integration
 **Required evidence**: `tests/integration/render/render_far_picture_test.gd`, must exist and pass under `bash tests/run.sh` (or the picture runner); retained screenshots in `production/qa/evidence/`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing
 
 ---
 
@@ -84,3 +84,19 @@ ADR-0020 Decision 4 and ADR-0002's third amendment: landmarks 2 to 8 km off are 
 - Depends on: `production/epics/place-pipeline/story-022-drawing-follows-the-table.md`
 - Depends on: `production/epics/place-pipeline/story-076-loader-records-piece-rids.md`
 - Unlocks: `story-034-far-camera-and-view-far.md`, `story-035-far-shader-one-air.md`; place pipeline story 077
+
+## Completion Notes (2026-12-14)
+
+Built: `src/render/far_picture.gd` (`FarPicture`), `far_row_source.gd` (`FarRowSource`, the seam for `PieceCuller`), `shaders/spatial_env_sky_far.gdshader`, the bridge's `far_picture()`, `hand_far_row_source()`, the far size in `_fit_world_viewport`, the clear colour in `_apply_place`, the update switch in `present`. `PlaceManifest` gained `view_far`, `far_near`, `far_far` (ADR-0020 Key Interfaces names).
+Tests: `tests/integration/render/render_far_picture_test.gd` (7, headless) and `tests/picture/render_far_picture_picture.gd` (11 checks: clear colour, SCREEN_UV show mean 0.001 in 255, 9 far draw calls and 31,692 primitives with the sky and eight forms, cave switch). Stills in `production/qa/evidence/period-rendering-story-033-far-picture/`.
+Seen failing: the suite did not load ("BROKEN ... the suite does not load") before the code. Deliberate breaks: the show flipped in v (mean 51.6, 3 checks fail); the update switch made a no-op (the update-mode test fails).
+Open: the real `PieceCuller` answer to `FarRowSource`, the loader placing forms under `forms_root()` and giving the sky mesh `world_sky_material()` (place pipeline 022, 076).
+
+## Lead rulings (2026-12-14)
+
+1. `PieceCuller` (place pipeline stories 022 and 076) extends `FarRowSource`. Its `far_picture_wanted()` is true when the eye's row holds a far-form bit or an open-air piece. The App wiring `bridge.hand_far_row_source(culler)` is the lead's (wiring item 20). Until then the far picture always updates. Accepted.
+2. The place loader (world-structure-and-loading epic) puts each FAR-layer far form under `bridge.far_picture().forms_root()`, gives the world's sky mesh `world_sky_material()`, and hands the place's sky to `set_sky_texture()`. Those stories carry it.
+3. The bake writes `view_far`, `far_near` and `far_far` (place pipeline story 072). The other ADR-0020 manifest fields are added by the stories that bake them.
+4. The `render_check.sh` rule banning `far_camera` and `FarCamera` outside the bridge stands. A new owner of the far camera changes the rule in the same commit.
+5. The picture test file at `tests/picture/render_far_camera_picture.gd` is accepted, because the runner reads only `tests/picture/*_picture.gd`. Stills are written by running the suite directly with `-- --stills`.
+6. The `near` 0.1 depth check does not discriminate on llvmpipe. It is kept as a guard, and the measuring epic owns the real-card check.

@@ -1,0 +1,4 @@
+Story 033 stills. Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-13T21:15:04.
+open_air_world_picture.png: the world picture, its sky mesh showing the far picture (a red form up left, a blue one down right, six heavy forms).
+open_air_far_picture.png: the far picture itself.
+cave_world_picture.png: a cave view, the far viewport UPDATE_DISABLED, a box room around the eye.

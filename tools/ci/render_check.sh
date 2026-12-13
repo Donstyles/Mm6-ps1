@@ -80,6 +80,7 @@ check "environment fog, glow, ambient light or tone mapping" '(\.|^)(fog_enabled
 # ADR-0017 Implementation Guidelines 1 and 2: the camera and the view's names stay in their homes.
 check "Camera3D or get_camera_3d outside src/render" '\b(Camera3D|get_camera_3d)\b' "${gd_not_render[@]}"
 check "Camera3D.new outside render_bridge.gd" '\bCamera3D\.new\(' "${gd_not_bridge[@]}"
+check "far camera named outside render_bridge.gd" '\b(far_camera|FarCamera)\b' "${gd_not_bridge[@]}"
 check "ViewKick or PictureView outside its folders" '\b(ViewKick|PictureView)\b' "${not_view_homes[@]}"
 
 exit "$bad"

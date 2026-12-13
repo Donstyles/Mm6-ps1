@@ -92,3 +92,7 @@ Rewritten 2026-12-14 against ADR-0020 Decision 3, which replaces this story's fi
 - Depends on: `production/epics/period-rendering/story-007-the-one-camera-written-last.md`
 - Depends on: `production/epics/period-rendering/story-026-render-ban-checks.md`
 - Unlocks: `story-077-culling-never-changes-the-picture.md`, `story-078-culling-key-in-marking-mode.md`; period rendering stories 032, 033
+
+## Lead rulings (2026-12-14)
+
+1. `PieceCuller` extends `FarRowSource` (`src/render/far_row_source.gd`, period-rendering story 033). `far_picture_wanted()` is true when the eye's row holds a far-form bit or an open-air piece. The App hands it to the bridge with `hand_far_row_source`.

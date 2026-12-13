@@ -1,7 +1,7 @@
 # Story 034: The far camera is written in the same `_write_camera` call as the world camera, with its pose and `fov`, and the world camera's far follows the held place's `view_far`
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (`src/render/`)
 > **Type**: Integration
 > **Estimate**: M
@@ -70,7 +70,7 @@ ADR-0017's amendment of 2026-12-14: `near` is set once at Boot, `far` per place 
 **Story Type**: Integration
 **Required evidence**: `tests/picture/render/far_camera_test.gd`, must exist and pass under the picture runner.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing
 
 ---
 
@@ -81,3 +81,20 @@ ADR-0017's amendment of 2026-12-14: `near` is set once at Boot, `far` per place 
 - Depends on: `production/epics/period-rendering/story-033-far-picture-viewport.md`
 - Depends on: `production/epics/place-pipeline/story-072-view-far-baked-per-place.md`
 - Unlocks: `story-035-far-shader-one-air.md`
+
+## Completion Notes (2026-12-14)
+
+Built in `src/render/render_bridge.gd`: `_write_camera()` (last in `present`) sets the world camera's `far` from the manifest's `view_far` (the knob's with none held or none baked) and writes the far camera's pose, `fov`, `near` and `far` (`far_near`, `far_far`; the world camera's range when the place has no far picture); `far_camera()`; the far sky dome follows its eye. `tools/ci/render_check.sh` gained "far camera named outside render_bridge.gd", planted in `render_ban_check_test.gd`.
+Tests: `tests/integration/render/render_far_camera_test.gd` (8, headless); `tests/picture/render_far_camera_picture.gd` (4 checks). Deviation: the story names `tests/picture/render/far_camera_test.gd`; the picture runner globs only `tests/picture/*_picture.gd`.
+Measured: 60 frames at 3 degrees, worst far-to-world offset 0.50 px (Verification Required 3 holds, no frame late). V4 in the far picture: nearer shows over 1.000 at 2 m, 5 km, near 1,000.
+Seen failing: 2 failed and script errors on the missing `view_far` and `far_camera()` before the code. Deliberate break: the far camera one frame late fails the pair check from frame 1. A break of `near` to 0.1 did NOT fail the V4 check (llvmpipe's depth is finer than the ADR's measure), so V4 here is a pass that does not discriminate; the real card is the measuring epic's.
+Pose: until story 007 the far camera copies the handed world camera as it stands.
+
+## Lead rulings (2026-12-14)
+
+1. `PieceCuller` (place pipeline stories 022 and 076) extends `FarRowSource`. Its `far_picture_wanted()` is true when the eye's row holds a far-form bit or an open-air piece. The App wiring `bridge.hand_far_row_source(culler)` is the lead's (wiring item 20). Until then the far picture always updates. Accepted.
+2. The place loader (world-structure-and-loading epic) puts each FAR-layer far form under `bridge.far_picture().forms_root()`, gives the world's sky mesh `world_sky_material()`, and hands the place's sky to `set_sky_texture()`. Those stories carry it.
+3. The bake writes `view_far`, `far_near` and `far_far` (place pipeline story 072). The other ADR-0020 manifest fields are added by the stories that bake them.
+4. The `render_check.sh` rule banning `far_camera` and `FarCamera` outside the bridge stands. A new owner of the far camera changes the rule in the same commit.
+5. The picture test file at `tests/picture/render_far_camera_picture.gd` is accepted, because the runner reads only `tests/picture/*_picture.gd`. Stills are written by running the suite directly with `-- --stills`.
+6. The `near` 0.1 depth check does not discriminate on llvmpipe. It is kept as a guard, and the measuring epic owns the real-card check.

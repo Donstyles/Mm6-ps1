@@ -82,3 +82,7 @@ The world camera's far is now per place (ADR-0017 amendment 2026-12-14): the ren
 - Depends on: `production/epics/place-pipeline/story-021-room-visibility-table.md`
 - Depends on: `production/epics/place-pipeline/story-070-kingdom-layout-and-far-forms.md`
 - Unlocks: period rendering story 034
+
+## Lead rulings (2026-12-14)
+
+1. `PlaceManifest.view_far`, `far_near` and `far_far` already exist (period-rendering story 033). This story's bake writes all three. `far_near` is 90 percent of the nearest far form's nearest distance, and `far_far` is 110 percent of the farthest's, at most 8,000 m. Both are 0 when the place has no far picture.

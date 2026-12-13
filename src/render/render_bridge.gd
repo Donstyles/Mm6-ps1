@@ -10,8 +10,9 @@
 ## later stories'; `hand_sun` and the sun's shadow look in `present` (story 016); the sun flecks'
 ## pattern and the way to the handed sun (`dapple_pattern`, `sun_toward`; story 021); `place_loaded`
 ## recorded by `_on_place_loaded` and acted on in the next `present`: the place's one sun pointed,
-## the seven globals and the camera's clear colour from the manifest (story 029). Not thread-safe:
-## main thread only.
+## the seven globals and the camera's clear colour from the manifest (story 029). The far picture
+## (`FarPicture`, a child of `WorldViewport`; story 033) and the far camera, written with the world
+## camera's `far` in `_write_camera` (story 034). Not thread-safe: main thread only.
 ##
 ## Example (App at Boot stage 10 (b), then (f); a test hands a `RecordingShaderGlobalWriter`):
 ## [codeblock]
@@ -104,6 +105,14 @@ var _logger: Log
 var _mover_feet: MoverFeet
 var _light_pool: LightPool
 var _warm_up_source: WarmUpSource
+# Stories 033 and 034: the far picture, its camera (the bridge's alone), what answers whether the
+# eye's row wants the far picture, and the place's figures the cameras are written from.
+var _far: FarPicture = null
+var _far_camera: Camera3D = null
+var _far_row: FarRowSource = null
+var _view_far: float = 0.0
+var _far_near: float = 0.0
+var _far_far: float = 0.0
 # Story 021: the sun flecks' pattern, built in `setup` and let go in `teardown`.
 var _dapple_pattern: ImageTexture = null
 var _window: WindowSize
@@ -174,6 +183,7 @@ func setup(knobs: RenderKnobs, view: PartyViewSource, view_knobs: ViewKnobs,
 	_dapple_pattern = ImageTexture.create_from_image(DapplePattern.image())
 	if _world_viewport != null:
 		_world_viewport.add_child(_light_pool.lights_node())
+		_make_far_picture()
 	_add_globals()
 	if _world_viewport != null and _window == null:
 		logger.fault(_TAG, "setup: no WindowSize handed to the bridge; WorldViewport is not sized")
@@ -199,6 +209,33 @@ func mover_feet() -> MoverFeet:
 ## [/codeblock]
 func light_pool() -> LightPool:
 	return _light_pool
+
+
+## The `FarPicture` made in `setup` (story 033): its viewport is a child of `WorldViewport`. The
+## place loader adds far forms under its `forms_root()` and gives the world's sky mesh its
+## `world_sky_material()`. Null before `setup`, after `teardown` and when `setup` was handed no
+## viewport.
+func far_picture() -> FarPicture:
+	return _far
+
+
+## The far picture's camera (story 034), made here and written only here. Exposed for the tests that
+## read it; no play module may (render_check.sh fails any other script that names it). Null as
+## `far_picture()` is.
+func far_camera() -> Camera3D:
+	return _far_camera
+
+
+## Hands the bridge what answers whether the eye's row wants the far picture drawn (ADR-0020
+## Decision 3; `PieceCuller` in time). Each `present` sets the far viewport to update or not from
+## it; with none handed the far picture always updates. Handing another (or null) replaces it.
+##
+## Example:
+## [codeblock]
+## bridge.hand_far_row_source(culler)
+## [/codeblock]
+func hand_far_row_source(source: FarRowSource) -> void:
+	_far_row = source
 
 
 ## Hands the bridge the source of the warm-up's material list (story 025). The real source reads the
@@ -307,12 +344,21 @@ func haze_colour_at(point: Vector3) -> Color:
 func teardown() -> void:
 	if not _set_up:
 		return
+	# The far world's materials read the haze globals: free them before the globals go.
+	if _far != null:
+		_far.teardown()
 	for global_name: StringName in _added:
 		_globals.remove_global(global_name)
 	_added.clear()
 	if _light_pool != null:
 		_light_pool.teardown()
 	_light_pool = null
+	_far = null
+	_far_camera = null
+	_far_row = null
+	_view_far = 0.0
+	_far_near = 0.0
+	_far_far = 0.0
 	_warm_up_source = null
 	_mover_feet = null
 	_dapple_pattern = null
@@ -344,7 +390,8 @@ func teardown() -> void:
 ## the sun pointed, the seven globals, the camera); then the sun's shadow look (story 016);
 ## then, the light pool's
 ## `present` writes the lights from the values handed this frame (story 012); then the shader clocks, `world_time`, `stage_time` and
-## `interface_time` from `clocks`, each wrapped at `SHADER_CLOCK_PERIOD`. Reads time only from the
+## `interface_time` from `clocks`, each wrapped at `SHADER_CLOCK_PERIOD`; then the far picture's
+## update switch (story 033); last the cameras (`_write_camera`, story 034). Reads time only from the
 ## `clocks` it is handed, never a stored one (ADR-0004 Decision 5). Allocates nothing.
 func present(clocks: ClockView) -> void:
 	_fit_world_viewport()
@@ -357,6 +404,9 @@ func present(clocks: ClockView) -> void:
 		if _masks_manifest != null:
 			_light_pool.apply_masks(_masks_manifest, _place)
 	_write_clocks(clocks)
+	if _far != null and _far_row != null:
+		_far.set_updating(_far_row.far_picture_wanted())
+	_write_camera()
 
 
 ## The size of the world picture for a window of `window_px` (ADR-0002 Decision 8): `world_lines`
@@ -411,6 +461,42 @@ func _apply_shadow_look() -> void:
 	_applied_look = look
 
 
+# Story 033: the far picture, a child of WorldViewport, and the camera that looks through it. The
+# camera is current in its own viewport; its pose, fov, near and far are written by `_write_camera`.
+func _make_far_picture() -> void:
+	_far = FarPicture.new()
+	_far.build(_world_viewport, _knobs.msaa)
+	_far_camera = Camera3D.new()
+	_far_camera.name = &"FarCamera"
+	_far_camera.keep_aspect = Camera3D.KEEP_HEIGHT   # doppler stays at its disabled default
+	_far.viewport().add_child(_far_camera)
+	_far.attach_camera(_far_camera)
+
+
+# Story 034: the cameras, written last in `present` (ADR-0017 Decision 6; its amendment 2026-12-14). The
+# world camera's `far` is the held place's baked `view_far` (the knob's with none held, or none baked);
+# the far camera takes the world camera's pose and `fov` as the world camera stands this frame (written
+# by PartyView's owner first, story 007), with `near` and `far` from the manifest's `far_near` and
+# `far_far` (the world camera's own range for a place with no far picture); the far sky dome stands on
+# its eye. One call writes both, so the far picture is never a frame behind the world picture's
+# camera. Allocates nothing.
+func _write_camera() -> void:
+	if _camera == null or not is_instance_valid(_camera):
+		return
+	var far: float = _view_far if _view_far > 0.0 else _view_knobs.view_far
+	if _camera.far != far:
+		_camera.far = far
+	if _far_camera == null:
+		return
+	var pose: Transform3D = _camera.global_transform if _camera.is_inside_tree() else _camera.transform
+	_far_camera.transform = pose
+	_far_camera.fov = _camera.fov
+	var has_far_picture: bool = _far_far > 0.0
+	_far_camera.near = _far_near if has_far_picture else _camera.near
+	_far_camera.far = _far_far if has_far_picture else far
+	_far.follow(pose.origin, _far_camera.far)
+
+
 # Story 021: the way to the handed sun, for the flecks. A DirectionalLight3D shines along its -Z, so
 # the way to it is its +Z, in the world when the sun is in the tree.
 func _write_sun_toward() -> void:
@@ -449,7 +535,12 @@ func _apply_place() -> void:
 	hand_sun(suns[0])
 	_write_manifest_globals(manifest)
 	_masks_manifest = manifest
+	_view_far = manifest.view_far
+	_far_near = manifest.far_near
+	_far_far = manifest.far_far
 	_show_camera(manifest.haze.far_colour)
+	if _far != null:
+		_far.set_clear_colour(manifest.haze.far_colour)
 
 
 # A DirectionalLight3D shines along its -Z, so it looks away from the sun: along -toward.
@@ -520,6 +611,8 @@ func _fit_world_viewport() -> void:
 	if size_px == Vector2i.ZERO:
 		return
 	_world_viewport.size = size_px
+	if _far != null:
+		_far.fit(size_px)
 	_sized_for = window_px
 
 
