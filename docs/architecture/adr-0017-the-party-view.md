@@ -425,6 +425,13 @@ static func from_options(view: OptionsView) -> ViewOptions
 # Movement (its story's class) gains:
 ## Stores the options for the next step and hands them to the keeper (ruling 24); records only.
 ## func set_options(options: ViewOptions) -> void
+## The keeper Movement made in its _init. App reads it at Boot stages 9 and 10 and hands it on
+## as EyePoseSource (play modules) or as PartyViewSource (the render bridge, the HUD, App's
+## listener and figure adapters), and takes lending() from it (ADR-0005 Decision 9).
+## func view_keeper() -> PartyViewKeeper
+## Movement's adapter for pushes on the party (ADR-0010 Decision 11's PushSink), handed to
+## Hits.bind_actors beside Creature behaviour's push_sink() (ADR-0018).
+## func push_sink() -> PushSink
 
 # src/gameplay/movement/party_view_keeper.gd
 ## Movement's view (Decisions 1 to 4, 7). Built by Movement in _init; pure, no node.

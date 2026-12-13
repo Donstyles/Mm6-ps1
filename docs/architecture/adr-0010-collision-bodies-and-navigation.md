@@ -676,7 +676,9 @@ func forget(id: BearerId) -> void
 
 # src/gameplay/hits/strike_issuer.gd (Decision 11)
 @abstract class_name StrikeIssuer extends RefCounted
-## Records only; called from inside the issuer's own strike() for immediate strikes.
+## Records only; called from inside the issuer's own strike() for immediate strikes. The
+## StrikeAnswer is made new for each strike and belongs to the issuer from this call on
+## (ADR-0018 Decision 2).
 @abstract func answered(answer: StrikeAnswer) -> void
 # StrikeAnswer: ticket: int, touched: bool, hits: Array[HitResult] (HitResult is ADR-0018's)
 # Strike shape fields: shape (REACH, SHOT, BURST, DIRECT); reach: feet, facing, striker_radius,
