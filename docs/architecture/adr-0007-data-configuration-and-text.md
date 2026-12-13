@@ -14,8 +14,8 @@ Proposed
 ## Last Verified
 
 2026-12-12, Godot 4.7.2 (4.7.2.stable.official.ed1daf0bf), agents' cloud container, Linux x86_64,
-headless. Probes are outside the repository, in
-`/tmp/claude-0/s/486740622801/scratchpad/arch/probe-0007/proj/`; each script is named where its
+headless. Probes are kept in the repository at `prototypes/adr-probes/adr-0007/` (its README lists
+what was left out: the exported builds); each script is named where its
 result is used. First form: how `JSON` reads numbers, repeated keys, trailing commas, comments and
 its error line; decimals; read-only records and arrays; cost per row; a duplicate-key scan;
 `TranslationServer`; `String.format`; public names. The `--doctool` class reference has no class
@@ -153,8 +153,9 @@ one schema line with the code that reads it.
 | `word` | string | `StringName` | in the schema's list, exact case |
 | `one_of` | number or string | `int` if the list is whole numbers, else as written | the rule below |
 | `ident` | string | `StringName` | the identifier rule |
+| `dotted_key` | string | `StringName` | the dotted-name rule |
 | `text_key` | string | `StringName` | rule 32's key form; no words is a warning (rule 34) |
-| `ref` | string | `StringName` | an `ident` key existing, after refusals, in the named table |
+| `ref` | string | `StringName` | an `ident` or `dotted_key` key existing, after refusals, in the named table |
 | `list_of` | array | typed read-only `Array` | each item; count `min` to `max` |
 | `rows_of` | array of objects | typed read-only `Array` of records | each element a row, refused alone |
 | `object` | object | nested sealed record | its own fields |
@@ -174,13 +175,24 @@ reads as 2^53; (5) then `int()`.
 - Any other `one_of` compares element by element, same type, `==`. A mixed list is a schema fault
   (Validation 9).
 - **Never** `has`, `in`, `find` or a dictionary key on an unconverted JSON value. Key fields,
-  duplicate checks and `ref` targets compare converted values; a `ref` names only an `ident` key.
+  duplicate checks and `ref` targets compare converted values; a `ref` names only an `ident` or `dotted_key` key.
 - Words are safe: `String` and `StringName` match by `==`, by `has` on `Array[StringName]`, and as
   dictionary keys either way (`oneof_probe.gd`, `key_probe.gd`).
 
 **The identifier rule.** Lower-case letters, digits and `_`, a leading letter, at most 32 characters,
 so an id can be a word of a text key and a file id. A schema may add reserved words (roster rule 1).
 Stricter than Hero actions rule 11 (an ask aligns it).
+
+**The dotted-name rule** (`dotted_key`, for Sound rule 32's names such as `creature.rat.windup`):
+one or more segments, each a lower-case letter followed by lower-case letters, digits and `_`,
+joined by single dots; no leading, trailing or doubled dot. The data name is the code name, so no
+stand-in spelling. It may key a table and be a `ref` target, and is checked at load with the same
+outcomes as `ident` (in a table the row is refused; never an unknown name at run time). It differs
+from `ident` in allowing dots and having no 32-character limit, so it is never a word of a text key:
+`text_keys_from_id` is only for `ident`-keyed tables. Every key pattern matches the whole string,
+`\A...\z`, never `^...$`: in the engine's RegEx `$` also accepts a final newline (`a.b` plus a
+newline passed with `$` and failed with `\z`; a ten-line probe run on 2026-12-13, not kept, restated as
+Validation 7's cases).
 
 **Decimals compare exactly.** All 2,000,000 six-place decimals to 2.0 and 200,000 three-place
 decimals to 200.0 read as the correctly rounded double; 13 GDD limits equal the literals
@@ -190,7 +202,7 @@ decimals to 200.0 read as the correctly rounded double; 13 GDD limits equal the 
 
 | Outcome | What happens | GDDs |
 |---|---|---|
-| `REFUSE_ROW` | The row (or `rows_of` element) is dropped and reported; whatever names it gets nothing | Conditions 2; Creature behaviour 27; Hero actions 11; roster 1 |
+| `REFUSE_ROW` | The row (or `rows_of` element) is dropped and reported; whatever names it gets nothing | Conditions 2; Creature behaviour 27; Hero actions 11; roster 1; Sound 32 (a bad dotted name) |
 | `CLAMP` | A value **of the right kind** out of range is held to the nearest limit and reported | Creature behaviour 41; roster 1 (numbers); knobs (§ 8.2) |
 | `REPORT` | Reported with figure and limit, kept. Not run in a release build (roster 15) | roster 10 to 15 |
 | `REFUSE_FILE` | The file is refused | a knob missing, wrong, or not listed, with no default |
@@ -399,6 +411,7 @@ func flag(key: StringName) -> FieldSpec
 func word(key: StringName, words: Array[StringName]) -> FieldSpec
 func one_of(key: StringName, values: Array) -> FieldSpec   ## all whole numbers, or one other kind
 func ident(key: StringName) -> FieldSpec
+func dotted_key(key: StringName) -> FieldSpec   ## e.g. creature.rat.windup; may key a table
 func text_key(key: StringName) -> FieldSpec
 func ref(key: StringName, table_id: StringName) -> FieldSpec
 func list_of(key: StringName, item: FieldSpec, min_count: int, max_count: int) -> FieldSpec
@@ -654,7 +667,9 @@ Loader (unit, `tests/unit/data/`, `MemoryDataSource`):
 
 7. Each kind takes its good values and gives its outcome for each bad one: `whole` takes 3 and 3.0,
    refuses 3.5, `"3"`, `true`, 2^53; **`msaa` takes 4 and 4.0 as `int` 4 and refuses 3, 4.5, `"4"`,
-   `true`**; `map_size` 2048 passes; a two-field key finds `3` repeated as `3.0`.
+   `true`**; `map_size` 2048 passes; a two-field key finds `3` repeated as `3.0`. `dotted_key`
+   takes `a.b_c.d1` and refuses `A.b`, `a..b`, `.a`, `a.`, `a.1b` and `a.b` with a final newline;
+   a `ref` to a refused dotted key is refused in its turn.
 8. A missing required file, an unread version, a repeated key and unparseable text each give one
    `STOP` (with the line for the last two); a missing optional file, an unclaimed file, an unknown
    key and a trailing comma each one `WARNING`; messages match `as_lines`'s form.
@@ -756,4 +771,5 @@ advisory, "the core choices stand". This second form answers each:
 | 14 | Text losses in Negative; extension points in Decision 10 |
 | 15 | Options registration to ADR-0015; registry check to a tooling story; narratives cut |
 | Confirming look | All fifteen closed. N1 (blocking): the listener records `_posted` and defers `_post_report`, which disconnects and posts (ADR-0006 Decision 5); a refusal or Exploring only logs; ADR-0006 holder ask. N2: `_set` flags sealed; Validation 11 expects them. N3: the faulting getter only on `nullable()` fields. Checked against ADR-0004 `5d39a7e`: `GameFlow.start` never called on a stop; Continue is the kit's, not `ModeChoices` |
+| ADR-0012 review, ruling (d) | Added `dotted_key` (Decision 4's rule, kinds table, `ref`, Key Interfaces, `REFUSE_ROW` row, Validation 7); key patterns match with `\A...\z` (two short probes run on 2026-12-13 and not kept in the repository: the name is free of clashes, the examples behave as stated; Validation 7 restates them as a test). Probe path now `prototypes/adr-probes/adr-0007/` |
 | Own checks | H&P rules 3, 12, 22 and Tuning Knobs re-read: TR-party-002 corrected to a refusal; TR-party-008 confirmed. Creature behaviour rule 3 re-read: TR-flow-017 confirmed. `names_final.gd`: no clash |
