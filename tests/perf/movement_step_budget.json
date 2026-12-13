@@ -1,0 +1,8 @@
+{
+	"_note": "Movement's proposed time budget (ADR-0013 Decision 4, Movement's row; GDD AC-39a; TR-movement-018) and the shape of the advisory run (party movement story 014). movement_ms_per_step is judged against the mean of Movement's w4_bodies step. A proposal until the reference machine runs the benchmark; never a gate.",
+	"movement_ms_per_step": 0.5,
+	"crowd": 30,
+	"warm_up_frames": 20,
+	"timed_frames": 600,
+	"frame_time": 0.016666667
+}

@@ -3,7 +3,7 @@
 ## that makes less than `progress_min` is retried once from `ray_recast_offset` back off the last
 ## contact, only when that cast is clear; still no progress and the piece is undone and the walk
 ## ends (ADR-0010 Decision 3 step 2b, Decision 14; Validation 10, the unit share of P1 and P12;
-## Validation 2's blocked retry).
+## Validation 2's blocked retry). `seam_retries_last_step` counts the retries taken (story 025).
 extends "res://tests/support/test_case.gd"
 
 ## The story's tolerance against walls (the radius off the wall, plus at most `skin`).
@@ -98,6 +98,7 @@ func test_a_ghost_contact_at_a_seam_is_retried_once_from_two_millimetres_back() 
 			"the back-off runs along the contact's flat normal")
 	assert_true(-state.feet.z > 0.09, "the retried sweep moves on along the wall, got z %f" % state.feet.z)
 	assert_eq(_walker.pieces_undone_last_step, 0)
+	assert_eq(_walker.seam_retries_last_step, 1, "one retry taken (story 025's count)")
 
 
 func test_a_retry_that_meets_a_ghost_again_is_never_retried() -> void:
@@ -113,6 +114,7 @@ func test_a_retry_that_meets_a_ghost_again_is_never_retried() -> void:
 	assert_eq(_back_offs(), 1, "one retry a piece; a retry is never retried")
 	assert_eq(state.feet, AT_WALL, "no progress after the retry: the piece is undone")
 	assert_eq(_walker.pieces_undone_last_step, 1)
+	assert_eq(_walker.seam_retries_last_step, 1, "the one retry was taken, and it failed")
 
 
 func test_a_second_wall_inside_the_back_off_blocks_the_retry_and_the_piece_is_undone() -> void:
@@ -132,6 +134,7 @@ func test_a_second_wall_inside_the_back_off_blocks_the_retry_and_the_piece_is_un
 	assert_eq(_world.sweeps, _back_off_index() + 1, "no retried sweep follows a blocked back-off")
 	assert_eq(state.feet, AT_WALL, "the piece is undone")
 	assert_eq(_walker.pieces_undone_last_step, 1)
+	assert_eq(_walker.seam_retries_last_step, 0, "a blocked back-off is no retry taken")
 
 
 func test_a_piece_needing_all_three_casts_ends_outside_every_face() -> void:

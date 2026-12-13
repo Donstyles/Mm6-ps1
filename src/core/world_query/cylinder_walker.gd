@@ -95,6 +95,19 @@ var rounds_last_step: int:
 var queries_last_step: int:
 	get:
 		return _queries
+## Seam retries taken in the last `step` (Decision 3 step 2b): a piece's back-off cast was clear
+## and the lifted sweep was cast again from there, whether or not it then made progress; a blocked
+## back-off is none. Read-only, for tests (story 025: P12 prints it; Validation 2's "the retry is
+## not taken when a second wall lies within 2 mm behind").
+##
+## Example:
+## [codeblock]
+## walker.step(state, velocity, dt, WorldQuery.MASK_BODY, events)
+## retries += walker.seam_retries_last_step
+## [/codeblock]
+var seam_retries_last_step: int:
+	get:
+		return _seam_retries
 ## The most queries one walk piece of the last `step` counted (the step's stuck overlap not
 ## included). Read-only, for tests (Decision 3's worst piece).
 var piece_queries_max_last_step: int:
@@ -114,6 +127,7 @@ var _body: BodyKnobs
 # `normal.y` at or above this is walkable (cos of `max_slope_deg`), kept once.
 var _walkable_y: float = 0.0
 var _pieces_undone: int = 0
+var _seam_retries: int = 0
 var _air_time: float = 0.0
 var _rounds: int = 0
 var _queries: int = 0
@@ -195,6 +209,7 @@ func _init(world: WorldQuery, registry: MoverRegistry, blocks: BlockReporter,
 func step(state: WalkerState, flat_velocity: Vector3, dt: float, mask: int,
 		out_events: Array[WalkEvent]) -> void:
 	_pieces_undone = 0
+	_seam_retries = 0
 	_air_time = 0.0
 	_rounds = 0
 	_queries = 0
@@ -570,6 +585,7 @@ func _lifted_sweep(lifted: Vector3, piece: Vector3, mask: int) -> Vector3:
 		back = back.normalized() * _knobs.ray_recast_offset
 		_sweep(end, back, mask, &"")
 		if not _hit.hit:
+			_seam_retries += 1
 			end = _slide_sweep(end + back, piece, mask)
 			if _progress(lifted, end, piece) >= _knobs.progress_min:
 				return end
@@ -799,8 +815,8 @@ func _on_lip(state: WalkerState, at: Vector3, point: Vector3, flat: Vector3, tim
 
 # Decision 4, a creature's top (rule 14): the feet stop on it at `at`, the body stays In the air
 # and is carried toward where it last stood at `slide_speed` until its cylinder is off the top.
-# STUCK when that carry is stopped with the creature still under the middle (ruling R71). Returns
-# the time left after a finished carry, else 0.
+# STUCK, marked `on_creature_top`, when that carry is stopped with the creature still under the
+# middle (ruling R71). Returns the time left after a finished carry, else 0.
 func _on_creature_top(state: WalkerState, at: Vector3, time: float, mask: int,
 		out_events: Array[WalkEvent]) -> float:
 	if state.feet.y - (_top_feet.y + _top_height) > 2.0 * _knobs.skin:
@@ -816,6 +832,7 @@ func _on_creature_top(state: WalkerState, at: Vector3, time: float, mask: int,
 		if middle_gap < _top_radius:
 			var stuck: WalkEvent = WalkEvent.new()
 			stuck.kind = WalkEvent.Kind.STUCK
+			stuck.on_creature_top = true
 			out_events.append(stuck)
 			_ended = true
 			return 0.0

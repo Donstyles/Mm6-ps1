@@ -325,6 +325,7 @@ func step(clocks: ClockView) -> void:
 			through += _ease_out(walk_speed, dt)
 		through = _clip_bodies(through, dt)
 		_count_shoves(move != Vector2.ZERO, dt)
+	var carry_in: Vector3 = body.carry_over
 	_walk_events.clear()
 	_walker.step(body, through, dt, WorldQuery.MASK_BODY, _walk_events)
 	_notes_before_walk = _note_kinds.size()
@@ -334,7 +335,7 @@ func step(clocks: ClockView) -> void:
 		_return_to_safe_ground(cause, clocks.frame_index())
 	elif dt > 0.0:
 		_state.moved = (body.feet - from) / dt
-		_keep_what_the_world_let(was, was_carried, handed, carried_before, dt)
+		_keep_what_the_world_let(was, was_carried, handed, carried_before, carry_in, dt)
 	_look_step(clocks)
 	if cause == &"" and dt > 0.0:
 		_keep_safe_ground(dt)
@@ -587,9 +588,13 @@ func _read_ride(dt: float) -> void:
 # made velocity holds a mover's share, which the world did not take from the walk: the ridden
 # part's carry over `dt` On a mover, the `carried` speed (`carried_before`) In the air. No loss is
 # read in a step whose mover share is split in time (one that left a mover for the air, or landed
-# with a carried speed), nor in one with a part blocked (its walk was not made).
+# with a carried speed), nor in one with a part blocked (its walk was not made). Story 014: the
+# walker's `carry_over` is no loss (ADR-0010 Decision 3: a move cut by `pieces_max` carries its
+# rest into the next step, which catches up): the rest carried out of this step counts as made,
+# and the rest carried in from the last step (`carry_in`), walked on top of this step's walk, does
+# not.
 func _keep_what_the_world_let(was: CylinderWalker.Where, was_carried: bool,
-		handed: Vector3, carried_before: Vector3, dt: float) -> void:
+		handed: Vector3, carried_before: Vector3, carry_in: Vector3, dt: float) -> void:
 	var now: CylinderWalker.Where = _state.body.where
 	if was == CylinderWalker.Where.SLIDING or now == CylinderWalker.Where.SLIDING:
 		return
@@ -601,8 +606,9 @@ func _keep_what_the_world_let(was: CylinderWalker.Where, was_carried: bool,
 		return
 	if carried_before != Vector3.ZERO and now != CylinderWalker.Where.IN_AIR:
 		return
+	var owed: Vector3 = _state.body.carry_over - carry_in
 	var made: Vector3 = Vector3(_state.moved.x, 0.0, _state.moved.z) - _carry / dt \
-			- Vector3(carried_before.x, 0.0, carried_before.z)
+			- Vector3(carried_before.x, 0.0, carried_before.z) + Vector3(owed.x, 0.0, owed.z) / dt
 	var lost: Vector3 = Vector3(handed.x, 0.0, handed.z) - made
 	if lost.length() < LOST_SPEED_MIN:
 		return
@@ -750,9 +756,9 @@ func _stands_at(at: Vector3, along: Vector3) -> bool:
 # Rule 17's cause met along this move, else &"". `fell_out`: the walker's FELL_OUT (the feet first
 # below the place's fall-out height). `cannot_stand`: the walker's CANNOT_STAND (a landing on such
 # ground, no landing announced), or the body ending the move On ground of such a kind. `stuck`: a
-# creature-top carry stopped (ruling R71: the walker's STUCK as the move's last event, the body In
-# the air, which the stuck test's STUCK never is), or the stuck test's overlap (any other STUCK)
-# held for `stuck_return_time` on the world clock; a world step without it sets the count to 0.
+# creature-top carry stopped (ruling R71: a STUCK the walker marks `on_creature_top`; story 011
+# lead ruling 2), or the stuck test's overlap (any other STUCK) held for `stuck_return_time` on the
+# world clock; a world step without it sets the count to 0.
 func _return_cause(dt: float) -> StringName:
 	var body: WalkerState = _state.body
 	if _walked(WalkEvent.Kind.FELL_OUT):
@@ -761,11 +767,9 @@ func _return_cause(dt: float) -> StringName:
 		return CAUSE_CANNOT_STAND
 	if body.where == CylinderWalker.Where.ON_GROUND and _cannot_stand.has(body.ground.ground_kind):
 		return CAUSE_CANNOT_STAND
-	var on_top: bool = not _walk_events.is_empty() \
-			and _walk_events[_walk_events.size() - 1].kind == WalkEvent.Kind.STUCK \
-			and body.where == CylinderWalker.Where.IN_AIR
-	if on_top:
-		return CAUSE_STUCK
+	for event: WalkEvent in _walk_events:
+		if event.kind == WalkEvent.Kind.STUCK and event.on_creature_top:
+			return CAUSE_STUCK
 	if dt <= 0.0:
 		return &""
 	if _walked(WalkEvent.Kind.STUCK):

@@ -1,7 +1,7 @@
 # Story 014: The same recorded input ends in the same place at 30, 60 and 144 steps a second, and each step makes a bounded number of world queries and no new objects
 
 > **Epic**: Party movement and the party view
-> **Status**: Ready
+> **Status**: Complete (2026-12-14)
 > **Layer**: Core (`src/gameplay/movement/`)
 > **Type**: Integration
 > **Estimate**: M
@@ -33,10 +33,10 @@ Rule 24 and the cost of a step, the two proofs the epic's Definition of Done nam
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** the same recorded `move` and stick `look`, values changing only at multiples of 1/6 s, played for 5 s at 30, 60 and 144 frames a second, **THEN** the final places differ by no more than 0.17 m and the final facings by no more than 1 deg; each rate run twice gives identical logs. (AC-26; ADR-0010 Validation 17)
-- [ ] **GIVEN** 144 frames a second and the party walking, **THEN** the eye pose's origin differs between every two frames; **GIVEN** `world_speed` 0.5 and the stick held fully right for 1 s of real time, **THEN** the view has turned 180 deg and the body walking forwards from full speed for that second has covered 2.5 m. (AC-26, AC-04)
-- [ ] **GIVEN** the test place with 30 stand-in creatures within 10 m and again with none, **THEN** one step on open level ground makes no more than 2 queries plus 3 a piece (5 at 60 steps a second; 29 at 9.0 m/s and a 0.10 s step), never more than 419 plus 2 a pushing part, the same count with 30 creatures as none, and the object count (`Performance.OBJECT_COUNT`) is unchanged across 600 steps after the first. (AC-39)
-- [ ] **GIVEN** the same set-up in `tests/perf/`, **THEN** the mean step time is recorded against 0.5 ms (advisory; never in `tests/run.sh`). (AC-39a)
+- [x] **GIVEN** the same recorded `move` and stick `look`, values changing only at multiples of 1/6 s, played for 5 s at 30, 60 and 144 frames a second, **THEN** the final places differ by no more than 0.17 m and the final facings by no more than 1 deg; each rate run twice gives identical logs. (AC-26; ADR-0010 Validation 17)
+- [x] **GIVEN** 144 frames a second and the party walking, **THEN** the eye pose's origin differs between every two frames; **GIVEN** `world_speed` 0.5 and the stick held fully right for 1 s of real time, **THEN** the view has turned 180 deg and the body walking forwards from full speed for that second has covered 2.5 m. (AC-26, AC-04)
+- [x] **GIVEN** the test place with 30 stand-in creatures within 10 m and again with none, **THEN** one step on open level ground makes no more than 2 queries plus 3 a piece (5 at 60 steps a second; 29 at 9.0 m/s and a 0.10 s step), never more than 419 plus 2 a pushing part, the same count with 30 creatures as none, and the object count (`Performance.OBJECT_COUNT`) is unchanged across 600 steps after the first. (AC-39)
+- [x] **GIVEN** the same set-up in `tests/perf/`, **THEN** the mean step time is recorded against 0.5 ms (advisory; never in `tests/run.sh`). (AC-39a)
 
 ---
 
@@ -56,9 +56,27 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Edge cas
 
 **Story Type**: Integration
 **Required evidence**: both integration tests passing under `bash tests/run.sh`; the perf script's output kept in the story's Test Evidence when run.
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (2026-12-14)
+
+- `tests/integration/movement/movement_step_rate_test.gd`: 7 tests (AC-26, AC-04, the 0.20 s step, the `pieces_max` cut). Final places on the course spread 0.035 m (30: z -18.2806, 60: -18.2865, 144: -18.3156), facings 0.0 deg apart, tilts 0.0 deg apart; the same with one 0.20 s step inside.
+- `tests/integration/movement/movement_work_count_test.gd`: 6 tests (AC-39). 5 queries a step at 60 steps a second, 29 at 9.0 m/s over 0.10 s, the same counts with 30 creatures as none, the most on the course 12 (32 with the 0.20 s step), `OBJECT_COUNT` unchanged over 600 steps (direct and through the loop).
+- Support: `tests/support/fixtures/movement_recorded_input.gd` (the recording and each rate's frame times), `MovementTestPlace.course()`, `MovementRig.use_loop` / `loop_frame` (the stepped `FrameLoop` over a `ManualClockSource`, formula 2).
+- `bash tests/run.sh movement`: 216 passed, 0 failed, 16 suites.
+- Perf (advisory, `godot --headless --fixed-fps 60 --path . -s tests/perf/movement_step_perf.gd`, container, `FakeWorldQuery`): `PERF movement_step: mean 0.0765 ms a step over 600 steps, 30 creatures near (proposed 0.50 ms): UNDER; container; ADVISORY: awaiting the reference machine`.
+
+**Found and fixed in `src/gameplay/movement/movement.gd`**: a step whose walk `pieces_max` cut read the carried rest as a wall met and dropped the walk to 0, so the party did not catch up (ADR-0010 Decision 3 says it does). `_keep_what_the_world_let` now counts the walker's `carry_over` out as made and the `carry_over` in as not this step's walk. Seen failing first: the cut run ended 0.533 / 0.622 / 0.679 m behind the plain run at 30 / 60 / 144.
+
+**Not built**: the counting wrapper over a real physics space (the story's "on a real space"); every count here is read from `FakeWorldQuery`'s logs.
+
+**Lead ruling needed**: AC-39 and TR-movement-018 say "never more than 419 plus 2 a pushing part", but world-queries story 024b set the walker's counted worst at 718 plus 2 a pushing part. The suite checks 419 on the course walk (the most seen was 32). Either the GDD's AC-39 and TR-movement-018 change to 718 (with ADR-0010 Decision 3), or the story keeps 419 as a bound for the walked course only.
 
 ---
+
+## Lead rulings (2026-12-14, after build)
+
+1. The bound is 718 plus 2 a pushing part everywhere (ADR-0010 Decision 3 as revised for world-queries 024b). The lead changed AC-39 in the GDD, TR-movement-018 in `tr-registry.yaml` and `requirements-traceability.md`, and this suite's ceiling and test name to 718. The course's measured worst (32) is far below it.
+2. The `pieces_max` catch-up fix in `_keep_what_the_world_let` (carry-over made is distance made; carry-in is not this step's walk) is accepted: it is ADR-0010 Decision 3's "the rest is carried over".
+3. `tests/perf/` holds the advisory timing run outside `run.sh`: accepted (ADR-0013 Decision 10: blocking suites assert work, never time).
 
 ## Dependencies
 

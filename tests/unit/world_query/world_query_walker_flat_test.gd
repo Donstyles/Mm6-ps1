@@ -126,6 +126,17 @@ func test_a_box_through_the_body_at_head_height_is_stuck_once_a_step() -> void:
 	assert_eq(_world.overlaps, 2, "the stuck test is one of the step's two overlaps (stuck, push)")
 
 
+func test_a_stuck_from_being_held_in_a_block_is_not_marked_on_creature_top() -> void:
+	_world.add_box(AABB(Vector3(0.2, 1.0, -1.0), Vector3(1.0, 0.2, 2.0)), &"stone")
+	var state: WalkerState = WalkerBodies.on_ground(Vector3.ZERO)
+
+	_walker.step(state, Vector3(5, 0, 0), 0.1, WorldQuery.MASK_BODY, _events)
+
+	assert_eq(_count(WalkEvent.Kind.STUCK), 1, "set-up: held in the block, one STUCK")
+	for event: WalkEvent in _events:
+		assert_false(event.on_creature_top, "the stuck test's STUCK is not the creature top's")
+
+
 func test_a_low_roof_shortens_the_lift_and_is_not_stuck() -> void:
 	_world.add_plane(Plane(Vector3.DOWN, -1.85))
 	var state: WalkerState = WalkerBodies.on_ground(Vector3.ZERO)

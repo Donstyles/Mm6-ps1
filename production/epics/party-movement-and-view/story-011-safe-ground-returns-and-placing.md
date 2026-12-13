@@ -83,6 +83,8 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Edge cas
 5. `place_at`'s search, one `ground_at` per point tried (up to 160 points): accepted. A placing or return is rare and not a per-step cost; the cost joins the owed ADR-0010 revision as Guideline 6's reading.
 6. The free test is against the world only: accepted. A creature overlapping the placed party is handled by the press-through of story 009.
 
+Lead follow-up (2026-12-14): ruling 2 done. `WalkEvent.on_creature_top` (`src/core/world_query/walk_event.gd`) is set true only on the STUCK `CylinderWalker._on_creature_top` appends; Movement's `_return_cause` reads the flag (a STUCK with `on_creature_top` returns `stuck` at once) and the inference (last event STUCK with the body In the air) is gone. Tests: `world_query_walker_air_contacts_test.gd::test_a_stuck_from_a_stopped_creature_top_carry_is_marked_on_creature_top` and `world_query_walker_flat_test.gd::test_a_stuck_from_being_held_in_a_block_is_not_marked_on_creature_top`, seen failing before the field existed (exit 3, invalid access to `on_creature_top`). Breaks, each restored: the walker setting false failed the first; the stuck test setting true failed the second; Movement reading `not on_creature_top` failed `movement_creatures_test.gd::test_a_barring_creature_against_the_banks_foot_returns_the_party_stuck_with_no_landing` and `movement_safe_ground_test.gd::test_held_inside_a_solid_block_returns_stuck_after_2_s_on_the_world_clock_only`. `bash tests/run.sh movement_safe_ground` 24 passed; `world_query` 288 passed.
+
 ## Dependencies
 
 - Depends on: `production/epics/party-movement-and-view/story-007-announcements-in-the-order-they-happened.md`, `story-008-wading-and-deep-water.md`

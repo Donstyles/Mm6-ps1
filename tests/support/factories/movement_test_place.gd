@@ -18,6 +18,17 @@ const SIDE: float = 4.0
 const LONG: float = 40.0
 ## How deep a box under a top reaches, m.
 const DEEP: float = 100.0
+## Story 014's course (`course()`), m and degrees: the long wall's face, the stair's first face,
+## its risers, their height and depth, the platform's ledge, the slope's foot, angle and rise.
+const COURSE_WALL_X: float = 1.5
+const COURSE_STAIR: float = 4.0
+const COURSE_RISERS: int = 2
+const COURSE_RISER: float = 0.3
+const COURSE_TREAD: float = 0.6
+const COURSE_LEDGE: float = 9.0
+const COURSE_SLOPE: float = 13.0
+const COURSE_SLOPE_DEG: float = 20.0
+const COURSE_SLOPE_RISE: float = 0.5
 
 
 ## A place with only the flat floor at y = 0.
@@ -111,12 +122,34 @@ static func slope_down(degrees: float, top: float, bottom: float) -> FakeWorldQu
 ## `rise` m, with a top beyond it.
 static func slope_up(degrees: float, rise: float) -> FakeWorldQuery:
 	var world: FakeWorldQuery = flat()
+	add_slope_up(world, degrees, rise, NEAR)
+	return world
+
+
+## A slope of `degrees` going up along -Z from the floor at y = 0, its foot at z = -`foot`, rising
+## `rise` m, with a top `LONG` m long beyond it.
+static func add_slope_up(world: FakeWorldQuery, degrees: float, rise: float, foot: float) -> void:
 	var angle: float = deg_to_rad(degrees)
 	var normal: Vector3 = Vector3(0.0, cos(angle), sin(angle))
 	var run: float = rise / tan(angle)
-	world.add_plane(Plane(normal, normal.dot(Vector3(0.0, 0.0, -NEAR))), STONE, 1,
-			AABB(Vector3(-SIDE, -1.0, -NEAR - run), Vector3(2.0 * SIDE, rise + 2.0, run)))
-	world.add_box(AABB(Vector3(-SIDE, 0.0, -NEAR - run - LONG), Vector3(2.0 * SIDE, rise, LONG)), STONE)
+	world.add_plane(Plane(normal, normal.dot(Vector3(0.0, 0.0, -foot))), STONE, 1,
+			AABB(Vector3(-SIDE, -1.0, -foot - run), Vector3(2.0 * SIDE, rise + 2.0, run)))
+	world.add_box(AABB(Vector3(-SIDE, 0.0, -foot - run - LONG), Vector3(2.0 * SIDE, rise, LONG)), STONE)
+
+
+## Party movement story 014's course (AC-26's test place): the floor at y = 0; a long wall whose
+## face is x = `COURSE_WALL_X` (solid on +X); a stair of `COURSE_RISERS` risers `COURSE_RISER` m
+## high and `COURSE_TREAD` m deep up from z = -`COURSE_STAIR` to a platform whose far edge,
+## z = -`COURSE_LEDGE`, is a ledge down to the floor; and a slope of `COURSE_SLOPE_DEG` rising
+## `COURSE_SLOPE_RISE` m from its foot at z = -`COURSE_SLOPE`. The party starts at the origin.
+static func course() -> FakeWorldQuery:
+	var world: FakeWorldQuery = flat()
+	add_long_wall(world, COURSE_WALL_X)
+	for index: int in COURSE_RISERS:
+		var near: float = COURSE_STAIR + COURSE_TREAD * float(index)
+		world.add_box(AABB(Vector3(-SIDE, 0.0, -COURSE_LEDGE),
+				Vector3(2.0 * SIDE, COURSE_RISER * float(index + 1), COURSE_LEDGE - near)), STONE)
+	add_slope_up(world, COURSE_SLOPE_DEG, COURSE_SLOPE_RISE, COURSE_SLOPE)
 	return world
 
 

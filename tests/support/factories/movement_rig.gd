@@ -4,7 +4,10 @@
 ## and a recording log. `frame(dt)` is one frame: the clocks, `read_input`, then Movement's step.
 ## Parts (story 010): `add_part` enters a part in the registry and the fake (a box kept at the
 ## part's origin; the fake's boxes do not turn), and `frame_moving` plays the parts' owner first in
-## the frame (ADR-0010 Decision 6 step 1), `settle` its step 4.
+## the frame (ADR-0010 Decision 6 step 1), `settle` its step 4. The stepped loop (story 014):
+## `use_loop` builds a `FrameLoop` (not engine-driven) over a `ManualClockSource` with Input's step
+## in `f2_input` and Movement's in `w4_bodies`; `loop_frame` runs one frame of it, the world step
+## by Game flow's formula 2.
 class_name MovementRig
 extends RefCounted
 
@@ -43,7 +46,12 @@ var barring: FakeBarringView = FakeBarringView.new()
 ## The parts' owner's `PartMover` (story 010), taken on the first `add_part`.
 var mover: PartMover
 
+## The stepped `FrameLoop` (story 014), null until `use_loop`; freed by `teardown`.
+var loop: FrameLoop
+
 var _writer: ClockWriter
+var _max_world_step: float
+var _source: ManualClockSource
 # Each part's box relative to its transform's origin, and the server bodies made for the parts.
 var _part_boxes: Dictionary[StringName, AABB] = {}
 var _part_bodies: Array[RID] = []
@@ -55,6 +63,7 @@ func _init(place: FakeWorldQuery, feet: Vector3 = Vector3.ZERO, yaw: float = 0.0
 		walk_speed: float = WALK_SPEED_BASE, overrides: Dictionary = {},
 		max_world_step: float = MAX_WORLD_STEP) -> void:
 	world = place
+	_max_world_step = max_world_step
 	_writer = ClockWriter.new(clocks)
 	var logger: Log = Log.new(sink)
 	registry = MoverRegistry.new(clocks, WalkerBodies.GRID, logger)
@@ -135,6 +144,28 @@ func frame_with_step(dt: float, level: ClockView.Level) -> void:
 	movement.step(clocks)
 
 
+## Builds the stepped `FrameLoop` over the rig's clocks (ADR-0004 Decision 1; story 014): a
+## `ManualClockSource` writes the clocks after `f0_modes`, Input's `read_input` runs in `f2_input`
+## and Movement's step in `w4_bodies`. `timer` times the steps when given (the advisory perf run).
+func use_loop(timer: FrameTimer = null) -> FrameLoop:
+	var logger: Log = Log.new(sink)
+	_source = ManualClockSource.new(ClockWriter.new(clocks))
+	loop = FrameLoop.new()
+	loop.setup(Deferrer.new(1000, logger), _source, clocks, logger, false, timer)
+	loop.add_step(&"f2_input", input.read_input)
+	loop.add_step(&"w4_bodies", movement.step)
+	return loop
+
+
+## One frame of the stepped loop: `frame_time` s of the machine's time at `world_speed`, Running.
+## The world step is Game flow's formula 2, `min(frame_time, max_world_step) x world_speed`; the
+## interface step is `frame_time`.
+func loop_frame(frame_time: float, world_speed: float = 1.0) -> void:
+	var capped: float = minf(frame_time, _max_world_step)
+	_source.set_next(capped * world_speed, capped, world_speed)
+	loop.run_frames(1, frame_time)
+
+
 ## Faults logged so far.
 func faults() -> int:
 	return sink.fault_count()
@@ -143,6 +174,9 @@ func faults() -> int:
 ## Ends the rig (ADR-0005 Decision 10).
 func teardown() -> void:
 	movement.teardown()
+	if loop != null:
+		loop.free()
+		loop = null
 	for body: RID in _part_bodies:
 		PhysicsServer3D.free_rid(body)
 	_part_bodies.clear()

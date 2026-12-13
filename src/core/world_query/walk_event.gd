@@ -33,3 +33,8 @@ var speed: float = 0.0
 var rise: float = 0.0
 ## BLOCKED_PART: the part; else &"".
 var part_id: StringName = &""
+## STUCK: true when it is a creature-top carry stopped with the creature still under the body's
+## middle (`CylinderWalker`'s creature top, ruling R71; party movement story 011 lead ruling 2), so
+## Movement returns at once; false for the stuck test's STUCK (the body held in something) and on
+## every other kind.
+var on_creature_top: bool = false

@@ -1,7 +1,7 @@
 # Story 025: On a real space, P1's stairs, ramps and walls and P12's seamed wall end where expected at step lengths 1/240 to 0.2 s, and give identical logs twice
 
 > **Epic**: World queries, bodies and navigation
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: Core (`src/core/world_query/`)
 > **Type**: Integration
 > **Estimate**: M
@@ -85,3 +85,11 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, no agent spawned, 202
 
 - Depends on: `production/epics/world-queries-and-navigation/story-024-walker-queries-are-bounded.md`, `production/epics/world-queries-and-navigation/story-011-physics-ground-and-the-gap-rule.md` (Complete)
 - Unlocks: `production/epics/world-queries-and-navigation/story-026-p3-seams-and-p4-falls-on-a-real-space.md`
+
+## Progress notes (2026-12-14, stopped part way at the coordinator's call)
+
+- Built: `CylinderWalker.seam_retries_last_step` (`src/core/world_query/cylinder_walker.gd`), a read-only count of the seam retries a step took (back-off clear, sweep cast again); a blocked back-off is none. It is what the P12 test prints and what the "second wall within 2 mm behind" case asserts as 0. Test-first in `tests/unit/world_query/world_query_walker_slide_test.gd` (three existing seam tests gained the assertion): seen failing before the counter existed (exit 3, invalid access to `seam_retries_last_step`); break: the count never raised failed `test_a_ghost_contact_at_a_seam_is_retried_once_from_two_millimetres_back` and `test_a_retry_that_meets_a_ghost_again_is_never_retried` (6 of 8), restored.
+- Not built yet: `world_query_walker_p1_test.gd`, `world_query_walker_p12_seams_test.gd` and the scenes factory. A draft factory (`WalkerScenes`: P1 and P12 scenes, the amendment 3 rest-info scenes, a step-at-a-time `Runner` logging feet to 0.000001 m, `where` and events, with the walker's `queries_last_step` beside `PhysicsWorldQuery.engine_queries()` per step) was written and never run; it was taken out of the tree so that an unrun file cannot break the suite. The engine-side tally needs no wrapper: `PhysicsWorldQuery` already counts each engine call.
+- Query bound: ADR-0010 Decision 3's per-frame bound is 718 + 2 per pushing part (revised from 419, stories 024 and 024b); this story names no bound, and any bound it prints uses 718.
+
+Lead ruling needed: the story and producer decision 13 put the shared scenes in `tests/support/factories/walker_scenes.gd`, but this builder may edit only `tests/unit/world_query/` and `tests/integration/world_query/`. Allow `tests/support/factories/` for stories 025 to 028, or accept the factory at `tests/integration/world_query/walker_scenes.gd` (no `_test.gd` suffix, so the runner does not run it as a suite).

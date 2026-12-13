@@ -135,6 +135,24 @@ func test_a_carry_off_a_creature_stopped_by_a_wall_is_stuck() -> void:
 	assert_almost_eq(state.feet.y, 1.0, TOLERANCE, "still on the top")
 
 
+func test_a_stuck_from_a_stopped_creature_top_carry_is_marked_on_creature_top() -> void:
+	_world.add_plane(Plane(Vector3.UP, 0.0), &"stone")
+	_world.add_box(AABB(Vector3(0.45, 1.0, -3), Vector3(1, 3, 6)), &"stone")
+	_registry.set_body(BearerId.for_creature(1), Vector3.ZERO, 0.5, 1.0)
+	var state: WalkerState = _in_air(Vector3(0, 3.0, 0))
+	state.last_ground = Vector3(2, 0, 0)
+
+	for index: int in 60:
+		_walker.step(state, Vector3.ZERO, DT, WorldQuery.MASK_BODY, _events)
+
+	assert_true(_count(WalkEvent.Kind.STUCK) >= 1, "set-up: the carry is stopped over the creature")
+	for event: WalkEvent in _events:
+		if event.kind == WalkEvent.Kind.STUCK:
+			assert_true(event.on_creature_top, "every STUCK here is the creature top's")
+		else:
+			assert_false(event.on_creature_top, "only a STUCK carries the flag, not %d" % event.kind)
+
+
 func test_a_step_runs_at_most_four_rounds_and_ends_valid() -> void:
 	_world = FlickeringGround.new()
 	_world.add_plane(Plane(Vector3.UP, 0.0), &"stone")
