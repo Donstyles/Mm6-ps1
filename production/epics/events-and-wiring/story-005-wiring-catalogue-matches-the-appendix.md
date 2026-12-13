@@ -36,6 +36,7 @@ The wire check compares the real connections with a catalogue. ADR-0006's Migrat
 *From ADR-0006 Migration Plan step 2:*
 
 - [ ] **GIVEN** `src/app/wiring_catalogue.gd` with its `ROWS` and `DEFER_GRAPH` tables, **WHEN** `app_wiring_catalogue_test.gd` parses the two fenced blocks of ADR-0006's Appendix (columns split by ` | `, `#` lines skipped) and compares, **THEN** every Appendix row is a table row with the same base, signal, argument names and types, phase text, listeners in the same order with the same R or D, and build marker, and every defer-graph line likewise, with no extra row on either side; and each listener named blocked (Figures, the render bridge) carries the record that blocks it.
+- [ ] **GIVEN** the parity case above has passed (the passing run's commit is recorded in this story's Completion Notes), **WHEN** the technical director replaces the Appendix's two fenced blocks with a pointer to `wiring_catalogue.gd` (ADR-0006 review record, ruling of 2026-12-13), **THEN** the same change removes the test's Appendix parse, and the test still passes on checks that need no ADR text: every argument type is a built-in or a global class, every phase is in `FrameLoop.PHASES`, `answer` or `any drain`, every listener code is R or D, every build marker is `all` or `debug`, every defer-graph line names a D listener of the signal it hears, and every `NOT_YET_WIRED` pair names a row.
 
 ---
 
@@ -46,7 +47,7 @@ The wire check compares the real connections with a catalogue. ADR-0006's Migrat
 - Shape: `const ROWS: Array = [[&"ModeRequests", &"mode_changed", [[&"change", &"ModeChange"]], &"f0_modes", [[&"party view keeper", &"R"], ...], &"all"], ...]` or a typed equivalent; choose what the wire check (stories 007, 008) reads most simply.
 - Each listener carries the `wire_<module>` name that will wire it (the wiring order of Decision 4), so story 008 can match wires to rows.
 - `NOT_YET_WIRED`: a list of `[signal, listener]` pairs whose listener or owner does not exist yet; it only shrinks, as Boot's `NOT_YET_BUILT` does (boot rulings; the staged form of ADR-0005 Validation 13). Bracketed future listeners (`[Attrition 24 R]`) are kept and listed there.
-- Reading the ADR file in an integration test is allowed (it is the thing compared). When the table becomes the source, the ADR's Appendix should say so: that edit is the technical director's (`/architecture-decision`), noted here, not made by this story.
+- Reading the ADR file in an integration test is allowed while the Appendix is the source (it is the thing compared). Ruled 2026-12-13 by the technical director: the parity case is a one-time migration check. At this story's close the technical director makes the Appendix a pointer to this file (Migration Plan 2), and the parity case is removed in that same change, so the suite never reads a pointer as a table. The builder does not edit the ADR. From then every new or changed row is written in `wiring_catalogue.gd` only.
 
 ---
 

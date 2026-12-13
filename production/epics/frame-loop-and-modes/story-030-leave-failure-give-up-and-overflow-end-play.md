@@ -42,7 +42,7 @@ Some failures leave play unsound: an unload that failed half-way, or a drain tha
 
 *Derived from ADR-0004 Decision 4:*
 
-- `_on_overflowed(_last_method: StringName, _dropped: int)` takes the signal's arguments so the wire check's arity rule passes (events story 012 notes the difference from ADR-0004's Key Interfaces).
+- `_on_overflowed(_last_method: StringName, _dropped: int)` takes the signal's arguments so the wire check's arity rule passes (ADR-0006 Decision 10 rule 2); ADR-0004's Key Interfaces give this signature since the technical director's ruling of 2026-12-13.
 
 ---
 

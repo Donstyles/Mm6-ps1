@@ -74,7 +74,7 @@ Build order is the numbering inside this epic; the order across epics (this epic
 - **Granularity.** `story_granularity: fine`: one criterion a story, each an ADR-0006 Validation item or Migration Plan step.
 - **Staged wire check.** The catalogue carries every Appendix row; pairs whose owner or listener does not exist yet sit in `WiringCatalogue.NOT_YET_WIRED`, which only shrinks (the same staged form as Boot's `NOT_YET_BUILT`). Wiring 16 and 19 stay there, marked Blocked by ADR-0014 and ADR-0002.
 - **Owners' validations stay with the owners.** ADR-0006 Validations 2 to 6 per owner, 7, 10 to 14 belong to each owner's or listener's epic; Validation 15 is in place since commit `b633b1a`.
-- **Asks of the technical director.** Once `wiring_catalogue.gd` exists, ADR-0006's Appendix should point to it (Migration Plan 2); `GameFlow._on_overflowed` takes the signal's two arguments (story 012).
+- **Asks of the technical director, ruled 2026-12-13.** `GameFlow._on_overflowed(_last_method: StringName, _dropped: int)` takes the signal's two arguments (story 012; ADR-0004 Key Interfaces changed to match). ADR-0006's Appendix becomes a pointer to `wiring_catalogue.gd` at story 005's close, made by the technical director in the same change that removes the test's Appendix parse (story 005's second criterion). Both are dated in ADR-0006's review record; stories 001 to 004 are unchanged.
 - **QL-STORY-READY: NOT ASSESSED.** The qa-lead agent could not be reached from the session that wrote the stories; each story's QA Test Cases point to `/qa-plan`.
 
 ## Definition of Done

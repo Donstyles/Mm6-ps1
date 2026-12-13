@@ -581,7 +581,8 @@ func start(boot_mode: StringName, launch_tasks: Array[LoadingTask], then_mode: S
 ## The adapter App hands to the interface layer.
 func mode_choices() -> ModeChoices
 ## App connects Deferrer.overflowed to it; only records; the next F0 fails as a leave task would.
-func _on_overflowed() -> void
+## Takes the signal's two arguments, typed as declared (ADR-0006 Decision 10 rule 2), unused.
+func _on_overflowed(_last_method: StringName, _dropped: int) -> void
 func clock_source() -> ClockSource
 func level_in_force() -> ClockView.Level
 func play_time() -> float
@@ -910,3 +911,5 @@ advisory faults, all taken by the coordinator in the reviewer's words): F3 Decis
 2026-12-13, after the owner's look test, on the `technical-director`'s check of ADR-0002's follow-up: rule 8 says outright that `f6_present` may read `WorldQuery` and `MoverRegistry` (Figures already did; ADR-0006 Decision 8 already let presentation read anything). Changed by the coordinator in the reviewer's words.
 
 2026-12-13, after acceptance: the table row of engine deferrals no longer allows `CONNECT_DEFERRED` in `src/core/frame/` and `src/app/`; ADR-0006 Decision 3 bans every `CONNECT_` flag in `src/`, and its CI grep holds it. Found writing the control manifest; ruled by the technical director.
+
+2026-12-13, after acceptance: Key Interfaces' `_on_overflowed` takes `overflowed`'s two arguments, `(_last_method: StringName, _dropped: int)`, typed as ADR-0006 declares the signal, because ADR-0006 Decision 10 rule 2 needs as many handler parameters as signal arguments and the engine fails a zero-argument handler at emit. Decision 4 is unchanged: the handler only records. Asked by the events-and-wiring stories (012; frame-loop 030); ruled by the technical director.

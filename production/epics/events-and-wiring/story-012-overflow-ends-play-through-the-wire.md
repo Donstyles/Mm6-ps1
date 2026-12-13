@@ -42,7 +42,7 @@ Game flow connects nothing itself: App wires `Deferrer.overflowed` to `GameFlow.
 
 *Derived from ADR-0006 Decision 3 and ADR-0004 Decision 4:*
 
-- `wire_game_flow(game_flow: GameFlow, deferrer: Deferrer, ...)`: `deferrer.overflowed.connect(game_flow._on_overflowed)`. The handler takes the signal's two arguments (`last_method: StringName, dropped: int`) so the arity check of story 007 passes; ADR-0004's Key Interfaces lists it with none, so note the difference to the technical director (`_on_overflowed(_last_method, _dropped)` is the reading taken under the owner's standing leave).
+- `wire_game_flow(game_flow: GameFlow, deferrer: Deferrer, ...)`: `deferrer.overflowed.connect(game_flow._on_overflowed)`. The handler is `_on_overflowed(_last_method: StringName, _dropped: int) -> void`: the signal's two arguments, typed as declared, so story 007's arity and type checks pass (ADR-0006 Decision 10 rules 2 and 3). Ruled by the technical director 2026-12-13; ADR-0004's Key Interfaces now give this signature (dated lines in the review records of ADR-0004 and ADR-0006).
 - Remove the `overflowed` row's pair from `NOT_YET_WIRED`.
 
 ---
