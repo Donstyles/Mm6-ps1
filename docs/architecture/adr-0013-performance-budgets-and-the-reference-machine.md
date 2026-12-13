@@ -17,7 +17,7 @@ the benchmark of Decision 9 has run on a machine of the reference class or on th
 **Ordering, a departure.** Architecture § 15 puts this record after "0010's benchmark" (Wave 7)
 and § 19 rows 15 and 27 say "ADR-0010, then ADR-0013"; it was written alongside ADR-0010 and fixes
 the numbers ADR-0010 lays out. It may not be Accepted before ADR-0010 is Proposed with Decision 8's
-three numbers (true since 2026-12-13, its Decision 9a); a change its review makes is carried here.
+three numbers (true since 2026-12-13, its Decisions 9 and 13); a change its review makes is carried here.
 
 ## Date
 
@@ -52,8 +52,8 @@ The reference machine is a class: a laptop of about 2019 with integrated graphic
 or AMD Vega 8), 4 cores, 8 GB, 1920 by 1080, Windows 10 or 11. The game targets 60 frames a second
 there with the world picture at 540 lines, and must stay playable and correct at 30 under the work
 of a 1/30 s frame. Each system has a time budget a frame (Decision 4: 7.15 ms of game code, 9.5 ms
-left for rendering and the engine); 24 creatures may be awake in a place with at most 3 path
-queries a frame; the game stays under 2,048 MB. Times are proposals until one exported benchmark
+left for rendering and the engine); 24 creatures may be awake in a place with at most 1 path
+query a frame; the game stays under 2,048 MB. Times are proposals until one exported benchmark
 build (debug template), which presses nothing and writes one text file of machine facts and frame
 times, has run on a machine of the class; counts block now. The blocking suites assert work
 counts only, and a headless timing watch raises advisory alarms.
@@ -74,7 +74,7 @@ counts only, and a headless timing watch raises advisory alarms.
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0002 (Proposed: the renderer, `instance_uniform_max`), ADR-0004 (Proposed: FrameLoop's phases and steps, the clocks, `max_world_step`), ADR-0010 (Proposed: the spread of thinks, the `BUSY` path answer and the probe cap, Decision 9a; this record fixes only the numbers) |
+| **Depends On** | ADR-0002 (Proposed: the renderer, `instance_uniform_max`), ADR-0004 (Proposed: FrameLoop's phases and steps, the clocks, `max_world_step`), ADR-0010 (Proposed: the spread of thinks and the `PathQueue`, Decision 13; the probe cap, Decision 9; this record fixes only the numbers) |
 | **Enables** | Every story with an "ADVISORY until the reference machine is named" criterion; the Milestone 1 benchmark story; Milestone 2's performance gate (architecture § 19 row 14); ADR-0014's figure rows; `project.yaml`'s `performance` block |
 | **Blocks** | The benchmark story; closing any time criterion as met |
 | **Ordering Note** | See Status, "Ordering". Reads ADR-0001, 0003, 0007, 0008, 0009, 0011, 0012 and 0014 as they stand and depends on none; what it needs from them is in "Asks of other records". ADR-0004 is asked for one optional collaborator (FrameTimer); it does not depend on this record, so there is no cycle. Precondition of the benchmark story: `project.godot` set to `gl_compatibility` by ADR-0002's acceptance story |
@@ -168,7 +168,7 @@ whether to lower the class (a revision here).
   and thinks, twice the physics ticks at 30: Decision 4's floor table), which makes the next frame
   slower. ADR-0004 Decision 5 step 6 bounds it: `world_step = min(frame_time, max_world_step) x ...`,
   so past 0.1 s frames the work stops growing and the world slows instead; inside that, the caps
-  hold (13 thinks, 3 paths, 12 probe pieces). The measured work at 0.1 s, about 2.7 ms at x 1.5, is
+  hold (13 thinks, 1 path, 12 probe rays). The measured work at 0.1 s, about 3.5 ms at x 1.5, is
   far under a 0.1 s frame, so the spiral settles. `max_world_step` above 0.10 s (Game flow allows up
   to 0.20) doubles the worst work (ADR-0010: 108 queries in 0.2 s) and needs a revision here.
 - Vsync stays on in play. The benchmark turns it off to see the real cost (Decision 9).
@@ -202,7 +202,7 @@ hot: plausibly **0.8 to 3** (a boosting i5 may beat it; a 15 W Ryzen may be far 
 | 5 | Hits, `max_shots` 64 (TR-hits-019, TR-hits-004) | 0.5 ms | 64 shots a step 53 to 77 µs (ADR-0010 P7); strike sight rays: Decision 8's named worst frame | 0.08 to 0.12 ms | Hits (9) |
 | 6 | Conditions (TR-conditions-018) | 0.2 ms (rule 24's 1 ms the ceiling) | not timed | unknown | Conditions (10) |
 | 7 | Movement (TR-movement-018) | 0.5 ms | 5 queries, 7 to 21 µs a move (ADR-0010 P1) | under 0.04 ms | Party movement (2) |
-| 8 | Creature behaviour, 24 awake (TR-behaviour-020) | 1.5 ms | thinks, 2 or 3: 0.15 to 0.32 ms (spike 4c); probes 0.04 to 0.08 ms (spike 3a); clipping 24 bodies 0.13 ms (ADR-0010 P6); mind logic not built | 0.48 to 0.80 ms | Creature behaviour (12); ADR-0010 |
+| 8 | Creature behaviour, 24 awake (TR-behaviour-020) | 1.5 ms | thinks, 2 or 3, 1 with a path: 0.45 to 0.58 ms (ADR-0010 P10, P11 medians; worst of 25 up to 1.56 ms, a named worst frame); probes 0.04 to 0.08 ms (spike 3a); parts sweeps, 48 rays, 0.07 to 0.12 ms; clipping 24 bodies 0.13 ms (ADR-0010 P6); mind logic not built | 1.04 to 1.37 ms | Creature behaviour (12); ADR-0010 |
 | 9 | World queries, all callers | counted inside rows 5, 7, 8, 12, 15 | ray 1.5 to 1.7 µs (ADR-0010 P8), 1.7 to 2.4 with a GDScript loop (spike 1f) | a count (Decision 8) | ADR-0010 |
 | 10 | HUD (TR-hud-020) | 0.5 ms | not timed | unknown | HUD (30) |
 | 11 | Combat presentation, 96 pieces (TR-feedback-016) | 1.0 ms | not timed | unknown | Combat presentation (31) |
@@ -214,7 +214,7 @@ hot: plausibly **0.8 to 3** (a boosting i5 may beat it; a 15 W Ryzen may be far 
 | 16 | Rendering and the engine (Decision 5) | **9.5 ms** main thread; **14 ms** GPU | nothing (no real card) | unknown: S1 | ADR-0002 |
 | | **Frame** | **16.67 ms** | | | |
 
-Rows 1 to 12 sum to 5.55 ms, each its GDD's own proposal (§ 17), kept as no measurement moves it.
+Rows 1 to 12 sum to 5.55 ms, each its GDD's own proposal (§ 17); row 8 holds at 1 path a frame (Decision 8).
 Row 9 is not added: § 17's 0.6 ms counted the callers' queries twice; it becomes a count. Rows 13 and 14 are this record's. Row 15 is
 ADR-0014's ask: its 0.5 ms is **taken from the engine's main-thread share**, since the engine would
 otherwise have advanced the animation itself; so 10.0 ms becomes 9.5. **What is left after game
@@ -224,10 +224,11 @@ after a hitch, ADR-0004 P9) and the system's. The GPU runs alongside: 14 ms, 2.7
 short of 60 Hz; ADR-0014's shadow-copy skinning and patch and skirt reads are inside it.
 
 **At the top of the multiplier's range.** The measured parts at 1/60 s (rows 5, 7, 8, 12, 13, 15)
-are 0.9 to 1.2 ms on the container: 1.3 to 1.8 ms at x 1.5, **2.6 to 3.7 ms at x 3**. At x 3 each
-stays inside its row except Figures (0.8 to 1.3 ms against 0.5) and row 8 at its worst (up to 1.6
-against 1.5): at most about 0.9 ms over, which the 1.0 ms reserve covers. Past x 3 the reserve is gone
-and the unmeasured rows are untested: that is Risks' decision point.
+are 1.3 to 1.6 ms on the container: 1.9 to 2.4 ms at x 1.5, **3.8 to 4.7 ms at x 3**. Rows 8 and 15
+pass their rows first; the 1.0 ms reserve covers them to about x 1.9 (`calibration_ms` 3,860), not
+x 3: at x 3 Figures is up to 1.4 ms over and row 8 up to 1.2. Past x 1.9 is Risks' decision point:
+`anim_far_halve` first (the larger overrun, nothing lost to play), then the creature cap, then Hits'
+worst frame; the unmeasured rows are untested.
 
 A row is a mean over a scene. One step may take up to 4 times its row in one frame only in a
 **named worst frame** (Decision 8), so no step eats the reserve by habit.
@@ -238,10 +239,11 @@ A row is a mean over a scene. One step may take up to 4 times its row in one fra
 |---|---|---|---|
 | 5 Hits, 64 shots | 53 to 77 µs | the same: one ray a shot a step | the same |
 | 7 Movement | 5 queries, 7 to 21 µs | about 11 queries, 20 to 40 µs (inferred) | 23 to 29 queries, 61 to 73 µs (ADR-0010 P1) |
-| 8 thinks | 2 or 3: 0.15 to 0.32 ms | 4 or 5: 0.36 to 0.50 ms (spike 4c, 4 a frame) | 12 or 13, only 3 with a path: about 0.46 ms (inferred: 3 x 96 + 10 x 19 µs) |
+| 8 thinks, 1 with a path | 2 or 3: 0.45 to 0.58 ms | 4 or 5: 0.49 to 0.62 ms | 12 or 13: 0.64 to 0.77 ms (inferred: a path at 0.41 to 0.54 ms, the rest 19 µs) |
+| 8 parts sweeps, 48 rays | 0.07 to 0.12 ms | the same | the same |
 | 8 probes | 0.04 to 0.08 ms | 0.08 to 0.16 ms (inferred) | 0.12 to 0.48 ms (spike 3a) |
 | 8 clipping | 0.13 ms | 0.13 ms | 0.13 ms |
-| Row 8, x 1.5 | 0.48 to 0.80 ms | 0.86 to 1.19 ms | 1.07 to 1.61 ms, over 1.5 at the top: a named worst frame |
+| Row 8, x 1.5 | 1.04 to 1.37 ms | 1.16 to 1.55 ms, over 1.5 at the top in a 33 ms frame | 1.44 to 2.25 ms: a named worst frame |
 | Physics ticks a frame | 1 | 2 (P3) | 6 (P3) |
 
 ### Decision 5: rendering's budget, draw calls, and the instance-uniform cap
@@ -262,8 +264,8 @@ A row is a mean over a scene. One step may take up to 4 times its row in one fra
 - **`instance_uniform_max`** (ADR-0002 Decision 7: 200 in the render data, 255 measured on the
   container's driver). It does **not** cap creatures: past it a mover or card takes its own
   duplicated material (ADR-0002, measured exact, same draw count). The 200 is shared out:
-  **figures 48** (24, each with its shadow copy), **travelling parts 16**, **cards with a fade 96**:
-  160, with 40 spare. S5 measures the real cap on the class. If it is below 200,
+  **figures 24** (one a figure; the shadow copy holds none, ADR-0014 Decision 5), **travelling parts
+  16**, **cards with a fade 96**: 136, with 64 spare. S5 measures the real cap on the class. If it is below 200,
   `instance_uniform_max` becomes the measured value less 8 (a margin for engine-owned instances),
   and the shares shrink in this order: spare, cards, parts. Below 64, ADR-0002 is asked whether
   instance uniforms are worth keeping on that driver.
@@ -308,24 +310,28 @@ exports (the game preset's exclude filter).
 
 ### Decision 8: the creature numbers, the caps and the named worst frames
 
-- **`creatures_awake_max` = 24** living creatures in the held place. Basis: 0.32 to 0.53 ms on the
-  container for 24 (Decision 4), leaving about 0.7 ms of row 8 at x 1.5 for the think's own logic.
-  A content limit, checked by ADR-0001's bake and at load; no creature is put to sleep (rule 3).
+- **`creatures_awake_max` = 24** living creatures in the held place. Basis: 0.69 to 0.91 ms on the
+  container for 24 with 1 path a frame (Decision 4), leaving 0.1 to 0.5 ms of row 8 at x 1.5 for
+  the think's own logic. A content limit: ADR-0001's bake refuses a place past it, and the creature
+  task (systems 12 and 47) logs a fault at load (ADR-0008 refused it: World structure makes none). No creature is put to sleep (rule 3).
 - **Thinks a frame**: at most `ceil(awake x world_step / think_interval) + 1` (rule 3's even
-  spread). With 24: 2 (3) at 60, 4 (5) at 30, 12 (13) in a 0.1 s frame. ADR-0010 Decision 9a lays
-  it out (a ring, a cursor and a carried fraction): it agrees.
-- **`paths_per_frame_max` = 3**, past which `ServerNavQuery` answers `BUSY` and the think keeps its
-  last path (ADR-0010 Decision 9a: agrees). It holds **for ADR-0010's navigation window**
-  (`nav_window` 1: 3 by 3 cells, Decision 12 there): a path there costs 66 to 100 µs, so 3 cost 0.2
-  to 0.3 ms (x 1.5: 0.3 to 0.45 ms). On a whole 156-cell map one path costs 1.9 to 2.5 ms (ADR-0010
-  P5), which is why the window exists. **Rule**: `paths_per_frame_max` x the cost of one path on the
-  window's map stays at or under 0.5 ms on the container; a larger `nav_window` (25 cells, about 0.3
-  ms a path) means 1 path a frame and a revision here.
-- **Ground probes**: at most **12 pieces (1.2 m) a creature a frame** (`probe_pieces_max`; spike 3c:
-  under 0.5 ms at 24 awake, and `creature_speed_max` 12 m/s x 0.1 s is exactly 1.2 m, so none is cut
-  at its speed). Past the cap the move ends at the last probed piece (ADR-0010 Decision 9).
+  spread). With 24: 2 (3) at 60, 4 (5) at 30, 12 (13) in a 0.1 s frame. ADR-0010 Decision 13 lays
+  it out.
+- **`paths_per_frame_max` = 1** (range 1 to 3): past it a request waits in ADR-0010's first-in
+  first-out `PathQueue` (its Decision 13: a wait, not "no way"),
+  and a creature walks its present path meanwhile. One path on ADR-0010's window (`nav_window` 1,
+  its Decision 12) costs 0.41 to 0.54 ms at the median, 0.99 to 1.56 ms at the worst of 25 (ADR-0010 P10, P11). At 2 a frame that is about 1 ms typical
+  and up to about 3.1 ms, every frame while 24 hunt: past row 8. At 1, 0.41 to 0.54 ms typical; the
+  worst lands as a named worst frame. **The wait**: 24 hunting ask 120 paths a second; 1 a frame
+  answers each within 24 frames: 0.4 s at 60, 0.8 s at 30, 2.4 s in 0.1 s frames. **Rule**, replacing
+  the 0.5 ms one: `paths_per_frame_max` x one path's median, with the rest of row 8, stays inside
+  row 8 at x 1.5, and the worst path inside 4 times the row. 2 is tried when S2 on the class shows
+  row 8 has room: a tuning step, not a revision; above 3, or a larger `nav_window`, is a revision.
+- **Ground probes**: at most **12 rays a creature a frame, gap rays counted** (`probe_rays_max`,
+  ADR-0010 Decision 9; spike 3c: under 0.5 ms at 24 awake). Past the cap the move ends at the last
+  probed piece. Plus 2 rays a creature for the parts sweep: 48.
 - **Figures** (ADR-0014): at most **24 figures animated**, **16 with patch and skirt** (the nearest),
-  `figure_bones_max` 48 a figure as ADR-0014 sets it; row 15 assumes the 24 average 33 bones or
+  `figure_bones_max` 48 a figure; row 15 assumes the 24 average 33 bones or
   fewer, and ADR-0014's `anim_far_halve` is the first lever if not.
 - **Hits**: `max_shots` = **64** in flight (TR-hits-004, Hits rule 8): 53 to 77 µs a step (ADR-0010
   P7), inside row 5.
@@ -334,22 +340,25 @@ exports (the game preset's exclude filter).
 
   | Source | Typical | Worst | Source of the worst |
   |---|---|---|---|
-  | Paths | 2 | 3 | the cap |
+  | Paths | 1 | 1 | the cap |
   | Creature sight rays | 2 | 13 | one a think, 0.1 s frame |
-  | Creature probe rays | 24 | 288 | 24 x 12 |
-  | Party move | 5 | 29 | 9 m/s in a 0.1 s frame (ADR-0010 P1) |
+  | Creature probe rays | 24 | 288 | 24 x 12, gap rays counted |
+  | Parts sweeps | 48 | 48 | 2 a creature (ADR-0010) |
+  | Party move | 5 | 29 (bound 279 + 2 a pushing part) | 9 m/s, 0.1 s; bound: `pieces_max` 20 (ADR-0010) |
   | Sound wall rays | 8 | 40 | ADR-0010 Decision 10 |
   | Shot rays | 20 | 64 | `max_shots` |
   | Hits' strike sight rays | 16 | 512 | Hits AC-47's frame |
   | Figures' ground-light rays | 24 | 24 | ADR-0014 |
-  | **Total** | **about 101** | **about 973** | |
+  | **Total** | **about 148** | **about 1,019** (bound 1,269 + 2 a pushing part) | |
 
-  Container cost: typical about 0.3 to 0.5 ms; worst **about 1.7 to 3.5 ms** (941 rays at 1.5 to
-  2.4 µs, 3 paths 0.2 to 1.1 ms, the move 73 µs), spread across the callers' rows.
+  Container cost: typical about 0.6 to 0.9 ms, most of it the path; worst **about 2.7 to 3.6 ms**
+  (ADR-0010's 482 about 0.8 ms, Hits' 512 0.87 to 1.23 ms, a worst path 0.99 to 1.56 ms), spread across
+  the callers' rows. **Whose arithmetic governs**: ADR-0010's table for its 482 (bound 732) and the
+  party's 279 + 2 a pushing part, Hits AC-47 for the 512, ADR-0014 for the 24; this table only adds them.
 - **Named worst frames**, allowed up to 4 times their row in that one frame, never as a mean: (a)
   **Hits' 512 strike sight rays** (AC-47): 0.87 to 1.23 ms container, 1.3 to 1.8 ms at x 1.5, up to
-  2.0 ms with shots, at row 5's limit; past x 1.5 the first over it; (b) **three slow paths**: up to
-  1.7 ms at x 1.5; (c) **row 8 in a 0.1 s frame**: up to 1.6 ms; (d) **opening a screen** (Decision 6).
+  2.0 ms with shots, at row 5's limit; past x 1.5 the first over it; (b) **a worst path** (1.56 ms): row 8 up
+  to 2.9 ms at x 1.5; (c) **row 8 in a 0.1 s frame**: up to 2.3 ms; (d) **opening a screen** (Decision 6).
 
 ### Decision 9: the benchmark
 
@@ -583,7 +592,7 @@ instance uniforms in use. Data (ADR-0007's table form): `assets/data/benchmark/b
 (per scene: id, run, place, route, recorded and warm-up frames, seed, creature count, action
 script) and `benchmark_knobs.json` (`perf_alarm_ratio` 2.0, `instance_probe_max` 512,
 `calibration_rounds` 54,000, `calibration_container_ms` 2,030). Decision 8's three creature
-numbers live in ADR-0010's `collision_knobs.json`.
+numbers live in ADR-0010's `assets/data/world/world_collision_knobs.json`.
 
 ### Implementation Guidelines
 
@@ -655,7 +664,7 @@ numbers live in ADR-0010's `collision_knobs.json`.
 | Risk | What would show it | Fallback |
 |---|---|---|
 | The class cannot draw ADR-0002's picture at 30 | S1's p99 over 33.3 ms on the class | Decision 1: ADR-0002's rollback order, then the owner chooses the next class up or fewer lines |
-| The multiplier is past 3 | `calibration_ms` over 6,090 | Reserve gone: cut the creature cap, then `anim_far_halve`, then Hits' worst frame to its owner |
+| The multiplier is past 1.9 | `calibration_ms` over 3,860 | Reserve gone: `anim_far_halve`, then the creature cap, then Hits' worst frame to its owner |
 | The instance-uniform cap is far below 200 | S5 | Decision 5's order; the duplicated material keeps every card drawn |
 | Intel's Windows OpenGL driver misdraws or is slow | S1, the renderer line, what the person reports | ADR-0002's Alternative 2 (Mobile) |
 | The relaunch fails on Windows (security software, SmartScreen again) | The end screen never comes; only the launcher ran | `--fixed-fps 60` in a shortcut shipped in the zip; else Alternative 5 |
@@ -678,7 +687,7 @@ lines (Decision 9); each work count blocks (Decision 10).
 | TR-hits-004 | `hits-damage-and-defence.md` rule 8 (`max_shots` 64) | Decision 8 keeps 64 inside row 5 (53 to 77 µs a step); S3 runs 64 |
 | TR-hits-019 | `hits-damage-and-defence.md` AC-47a (0.5 ms) | Decision 4 row 5; AC-47's 512-ray frame a named worst frame (Decision 8) |
 | TR-conditions-018 | `conditions.md` AC-56 (0.2 ms; rule 24's 1 ms the ceiling) | Decision 4 row 6 |
-| TR-behaviour-020 | `creature-behaviour.md` rule 3, Open Questions ("how many creatures may think") | Decision 8: 24 awake, thinks spread (ADR-0010 Decision 9a), 3 paths within the window, 12 probe pieces; the floor's growth (Decision 4) |
+| TR-behaviour-020 | `creature-behaviour.md` rule 3, Open Questions ("how many creatures may think") | Decision 8: 24 awake, thinks spread and 1 path a frame (ADR-0010 Decision 13), 12 probe rays; the floor's growth (Decision 4) |
 | TR-hud-020 | `hud.md` rule 41, AC-70 (0.5 ms) | Decision 4 row 10; S3 is AC-70's fight |
 | TR-feedback-016 | `combat-presentation-and-feedback.md` rule 47, AC-83 (96 pieces, 1.0 ms, 50 ms) | Decision 4 row 11; Decision 5's draw calls and shares; S3 reaches 96; Decision 13 |
 | TR-sound-020 | `sound-playback-and-mix.md` AC-35a (0.5 ms) | Decision 4 row 12; 64 MB of takes (Decision 12); S3 |
@@ -713,8 +722,9 @@ Unit tests (project runner, `tests/unit/frame/` and `tests/unit/benchmark/`):
 Integration tests (`tests/integration/`):
 
 8. A frame of 24 awake creatures, 64 shots and a party move in a 0.1 s frame stays within Decision
-   8's worst counts; with 4 creatures asking a path in one frame, the fourth gets `BUSY`.
-9. A place with more than `creatures_awake_max` creatures fails the bake and logs one fault at load.
+   8's worst counts; with 2 creatures asking a path in one frame, the second is served the next frame.
+9. A place with more than `creatures_awake_max` creatures fails ADR-0001's bake; loaded unbaked, the
+   creature task logs one fault at load.
 10. A press of `attack` at F2 leads to the HUD's change and Sound's request in the same frame.
 
 On the container (advisory):
@@ -737,18 +747,18 @@ On a real machine (one run, nothing pressed):
 
 | Record | Ask |
 |---|---|
-| ADR-0004 | An optional trailing `timer: FrameTimer = null` on `FrameLoop.setup`, called around every phase and step (Decision 7). No clock-source change |
-| Architecture | § 6.9: the `frame_timer.gd` exception and the readers' grep. § 15, § 19 rows 15 and 27: this record's ordering (Status). § 17: point to Decision 4; the query row becomes Decision 8's count. § 19 row 14 closes on acceptance |
-| ADR-0010 | Agreed: Decision 9a's spread, `BUSY`, the 12-piece cap. A larger `nav_window` only with a revision here (Decision 8's paths rule); clipping (131 µs) counted in row 8 |
-| ADR-0008 | `load_steps_per_slice` starts at 1, raised only from a benchmark file; a place in 5 s; a fault logged past `creatures_awake_max` |
-| ADR-0001 | The bake refuses more creatures alive at once than `creatures_awake_max` and lists each place's benchmark route |
-| ADR-0002 | Its acceptance story sets `gl_compatibility` (the benchmark's precondition); Decision 5's shares (48 / 16 / 96, 40 spare) and shrinking order; the draw-call and primitive ceilings as blocking counts; its rollback order run with this benchmark if S1 fails |
+| ADR-0004, ADR-0005 | **Met**: the trailing `timer: FrameTimer = null` on `FrameLoop.setup`, around every phase and step (Decision 7); ADR-0005 notes it at stage 12 |
+| Architecture | § 6.9: the `frame_timer.gd` exception and the readers' grep. § 15, § 19 rows 15 and 27: this record's ordering (Status). § 17: point to Decision 4; the query row becomes Decision 8's count. § 19 row 14 closes on acceptance. If refused: this record governs |
+| ADR-0010 | **Agreed**: Decision 13's spread and `PathQueue`, Decision 9's `probe_rays_max` 12 with gap rays, its Performance table; `paths_per_frame_max` 1 (Decision 8); clipping and parts sweeps in row 8. A larger `nav_window` only with a revision here. If refused: S2 re-measures row 8 |
+| ADR-0008 | **Met**: `load_steps_per_slice` starts at 1, raised only from a benchmark file; a place in 5 s. **Refused**: the fault past `creatures_awake_max`; the creature task logs it (Decision 8, Validation 9) |
+| ADR-0001 | The bake refuses more creatures alive at once than `creatures_awake_max` and lists each place's benchmark route. If refused: the load fault is the only check; S2's routes are named here |
+| ADR-0002 | Its acceptance story sets `gl_compatibility` (the benchmark's precondition); Decision 5's shares (24 / 16 / 96, 64 spare, as it reads) and shrinking order; the draw-call and primitive ceilings as blocking counts; its rollback order run with this benchmark if S1 fails. If refused: no benchmark runs on another method; the ceilings advise |
 | ADR-0003 | A save of at most 2 MB in at most 500 ms on the class, never inside a play frame; if refused, information, measured by the save story |
-| ADR-0011 | Opening a screen: a named case, its opening frame at most 33.3 ms, recorded by S6 |
-| ADR-0012 | Takes within 64 MB; Validation 24 reads `audio_output_latency_ms` and owns end-to-end latency |
+| ADR-0011 | Opening a screen: a named case, its opening frame at most 33.3 ms, recorded by S6. If refused: S6 records it as information |
+| ADR-0012 | Takes within 64 MB; Validation 24 reads `audio_output_latency_ms` and owns end-to-end latency. If refused: sound comes from the spare |
 | ADR-0014 | Answered: row 15, 0.5 ms; 24 animated, 16 with patch and skirt; 24 rays in the count; texel reads and shadow-copy skinning in the GPU's 14 ms; `figure_bones_max` 48 kept, the row assuming an average of 33, `anim_far_halve` the first lever |
-| GDD owners | Time criteria wait for the benchmark on the class. Creature behaviour: 24 a place is a content limit. Game flow: `max_world_step` above 0.10 s needs a revision here. Hits: AC-47's 512-ray frame is a named worst frame |
-| Coordinator | Add the `performance` and `platform` block; update `engine.rendering` when `gl_compatibility` is set |
+| GDD owners | Time criteria wait for the benchmark on the class. Creature behaviour: 24 a place is a content limit. Game flow: `max_world_step` above 0.10 s needs a revision here. Hits: AC-47's 512-ray frame is a named worst frame. If refused: the rows here govern |
+| Coordinator | **Met**: the `performance` and `platform` block. Update `engine.rendering` when `gl_compatibility` is set; if refused, the config misnames the renderer |
 
 ## Related
 
@@ -764,25 +774,19 @@ Written 2026-12-12; not yet reviewed at first writing.
 day on the coordinator's rulings; no finding was disagreed with. What changed, by finding:
 (1) memory read 0 in a release export, confirmed by P3: the benchmark uses the debug template, its
 times are debug-template times, a release pass of S2 and S3 runs only near a budget, Validation 11
-checks `static_memory_mb` above 0, Alternative 7; (2) the save ask is 2 MB in 500 ms, never in a
-play frame, with its arithmetic and fallback (Decision 6); (3) the floor: a table at 1/30 and 0.1 s,
+checks `static_memory_mb` above 0, Alternative 7; (2) the save ask, 2 MB in 500 ms (Decision 6); (3) the floor: a table at 1/30 and 0.1 s,
 S2-30 and S2-10, the floor stated under the 1/30 s work, the spiral named and bounded by ADR-0004's
 `max_world_step` cap (Decisions 2, 4); (4) the multiplier's range 0.8 to 3 and the reserve at x 3;
 (5) named worst frames, the query total and its cost, the paths rule against ADR-0010's window
-(Decision 8); (6) `calibration_ms` and the class rule (P4, Decision 1); (7) the driver claim marked
-UNVERIFIED, 540 lines fixed, the owner's choice after ADR-0002's rollback; (8) the relaunch with
+(Decision 8); (6) `calibration_ms` and the class rule (P4, Decision 1); (7) the driver claim UNVERIFIED, 540
+lines fixed; (8) the relaunch with
 `--fixed-fps` (P3) adopted, `FixedStepClockSource` and its ask of ADR-0004 dropped (Alternative 5),
-ticks written per frame; (9) the owner's side: zip, SmartScreen's two clicks, the file beside the
-executable; (10) the game preset's export filter, the feature check; (11) the readers' grep and the
-overlay's exclusion (Decision 7); (12) Validation 7 on the real `read_facts()`; (13) Decision 3:
-times never block, counts do, a ceiling changed only by revision; (14) `gl_compatibility` a
-precondition, other methods flagged; (15) the ordering departure named in Status; (16) `@abstract`
+ticks written per frame; (9) the owner's side; (10) the export filter; (11) the readers' grep (Decision 7); (12) Validation 7 on the real `read_facts()`; (13) Decision 3:
+times never block, counts do, a ceiling changed only by revision; (14) `gl_compatibility` a precondition; (15) the ordering departure named in Status; (16) `@abstract`
 listed; (17) the 50 ms is the game's share (Decision 13); (18) the two `project.yaml` notes
-(Decision 12). Also folded in: ADR-0010's figures (5 queries a walking move, 29 at 0.1 s, 108 at
-0.2 s, clipping 131 µs, paths on the window and on 156 cells) into rows 7 and 8 and Decision 8,
-which now agrees with its Decision 9a; ADR-0014's Figures row (0.5 ms, taken from the engine's
-share) and caps.
+(Decision 12). Also folded in: ADR-0010's figures into rows 7 and 8 and Decision 8, ADR-0014's into row 15.
 
-2026-12-13, `technical-director`, confirming look: APPROVE. Four small points folded in: start-up
-is timed in the launcher; the query table's heading names both frames; the release build's
-relaunch is a Validation line and P3 names its templates; the release-pass claim is softened.
+2026-12-13, `technical-director`, confirming look: APPROVE. Four small points folded in.
+
+2026-12-13, amendment: slots 24 / 16 / 96, 64 spare; ADR-0010's final numbers (1 path a frame, its
+`PathQueue` and Decision 13, worst 1,019 queries, the reserve to x 1.9); the load fault to the creature task; asks met.
