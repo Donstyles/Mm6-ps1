@@ -449,3 +449,54 @@ stepped clip was not re-rendered with a moody skin (`--variant c2_moody_b --part
 prototypes/creature-route-spike/model/needlejaw_c.glb <out_dir> --glb_dir prototypes/creature-route-spike/model`, then
 `--variant c2_moody_<a|b|c> --part skincheck --out <dir>/c2_moody_<a|b|c>` for each, then
 `python3 prototypes/creature-route-spike/tools/make_moody_sheet.py <dir> prototypes/creature-route-spike/shots/for_owner_moody.jpg`.
+
+## Skin B look clip (2026-12-13, ADR-0002 condition 1)
+
+**Why:** ADR-0002's condition 1 asks that the owner see one real creature drawn this way with its warning
+move, its shadow, a spell's light and a hit effect, all together. The owner picked skin B and liked the
+stepped animation, so this stages exactly that creature (`model/needlejaw_c2_moody_b.glb`, stepped at
+`POSE_RATE` 11, `POSE_JITTER` 0.12, `POSE_SEED` 6) in the owner's look's court and corridor, with the owner's
+look's torch, sun and kindle. **No call of any kind was made to the 3D service or any paid service.**
+
+**Look at:** `shots/for_owner_skin_b_clip.mp4` (960 x 540, 60 fps, 14.8 s) and `shots/for_owner_skin_b_stills.jpg`
+(2 x 2, labelled: warning move under the torch, strike in the sun, spell light, hit).
+
+| Time | What happens |
+|---|---|
+| 0.0 to 3.5 s | Court, sun: it walks, side on at 2.4 m, its sun shadow under it (the fit clip's first shot) |
+| 3.5 to 6.6 s | Court, sun, 2.3 m: warning move (crouch, rear with the jaw wide, held), then the strike (lunge, snap at 5.62 s) |
+| 6.6 to 8.8 s | Corridor, torch: it walks in near the mouth; a kindle bolt flies from the party and bursts on it at 7.5 m, full form (orange light on it and both walls, flame card, 6 chips); it flinches |
+| 8.8 to 12.1 s | Corridor, torch, 2.5 m: the soft dark patch under it (no sun under the roof), warning move held, the strike |
+| 12.1 to 14.8 s | A kindle hits it at 2.5 m in the dim form (light at 0.3 share, flame card, dust card, 10 chips); it flinches, rolls onto its side in about 6 held poses and lies dead |
+
+**How it is built (`look.gd`, extends `fit.gd`).** The place, sun, torch, creature, rig, stepped schedule and
+poses are fit.gd's and main.gd's. The kindle (full or dim by formula 9, light, flame card, dust card, chips) is
+copied from the owner's look's `_kindle_final`, with `shaders/fx_card_add.gdshader`,
+`shaders/fx_card_mix_lit_room.gdshader` and `textures/flame.png` copied unchanged. Added here, not in the owner's
+look: the bolt's flight before each burst (20 m a second, its light at 0.6 of the burst's) so the light passes
+over the creature and the walls; a flinch pose with an 8 cm hop back; the death roll. The creature's pose and
+place are stepped (hit, flinch and fall keys forced onto samples); the camera, spell and chips run every frame.
+
+**How to run** (from the repository root, on the software driver):
+
+```
+timeout 1800 xvfb-run -a -s "-screen 0 1280x720x24" godot --path prototypes/creature-route-spike \
+  --rendering-driver opengl3 --rendering-method gl_compatibility res://look.tscn -- --out <scratch dir>
+bash prototypes/creature-route-spike/tools/make_skin_b_look.sh <scratch dir> 60
+```
+
+The render took about 18 minutes here (888 frames). `--only_stills 1` draws only the still frames (a
+minute); `--from <frame>` resumes a run that was cut short. Delete `.godot/` and any `*.uid` afterwards (this
+run made none). The MP4 is 1.25 MB.
+
+**What still looks bad (plainly).**
+- The spell-light still has the creature small (7.5 m, the owner's look's distance for a full burst); the
+  light reads on the walls and floor more than on the creature.
+- The hit at 2.5 m is the dim form by rule, so the flame is a faint orange smudge and the dust card mostly
+  blurs the creature's head; it reads as "something hit it", not as a strong blow.
+- The soft patch under it in the corridor is faint: under the torch it barely separates the feet from the floor.
+- In the sun shot the shadow lies to its right and is soft; it is there but not strong.
+- The death is a stiff roll of the whole body: the legs stay set as if standing and stick out, the near legs
+  dip a little into the floor. A real death pose (legs folding) would need its own key poses.
+- The walk-to-stand change at the far hit and the cut changes are pose jumps (hidden by the flinch and cuts).
+- The flinch pose (head thrown up, jaw half open) is a guess, not reviewed by the art director.
