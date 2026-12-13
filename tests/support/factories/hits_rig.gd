@@ -62,12 +62,19 @@ var _writer: ClockWriter
 ## Builds the module; `bind_now` also hands the actors. `sink`, when given, receives the log.
 ## `chance_source`, when given, is Hits' stream in place of `chance` (a seeded `SeededChance`).
 ## `world_query`, when given, is Hits' world in place of `world` (a test place's real query, which
-## the caller sets up over `registry` after this returns). The clocks start one Running frame in.
+## the caller sets up over `registry` after this returns). `router` and `party_stats`, when given,
+## replace `receivers` and `stats` (story 035's timing hands `QuietReceivers` and
+## `QuietPartyStats`). The clocks start one Running frame in.
 func _init(bind_now: bool = true, tuning: HitsTuning = HitsStrikes.tuning(),
 		sink: RecordingLogSink = null, chance_source: ChanceSource = null,
-		world_query: WorldQuery = null) -> void:
+		world_query: WorldQuery = null, router: RecordingReceivers = null,
+		party_stats: FakePartyStats = null) -> void:
 	if sink != null:
 		log_sink = sink
+	if router != null:
+		receivers = router
+	if party_stats != null:
+		stats = party_stats
 	var logger: Log = Log.new(log_sink)
 	source = chance_source if chance_source != null else chance
 	world_in_use = world_query if world_query != null else world

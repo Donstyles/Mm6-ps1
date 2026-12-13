@@ -1,0 +1,7 @@
+{
+	"_note": "Hits' proposed time budget (ADR-0013 Decision 4 row 5, TR-hits-019) and the shape of the advisory run (GDD AC-47a, story 035). hits_ms_per_frame is judged against the mean; named_worst_frame_factor times it against the worst frame (ADR-0013 Decision 8 (a)). A proposal until the reference machine runs the benchmark; never a gate.",
+	"hits_ms_per_frame": 0.5,
+	"named_worst_frame_factor": 4,
+	"warm_up_frames": 20,
+	"timed_frames": 300
+}
