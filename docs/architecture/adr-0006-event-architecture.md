@@ -15,9 +15,9 @@ Proposed
 
 2026-12-12, against Godot 4.7.2 (4.7.2.stable.official.ed1daf0bf) in the agents' cloud container,
 Linux, headless; re-verified the same day after the technical director's review (P7 to P9 added).
-Probes are outside the repository, in `/tmp/claude-0/s/486740622801/scratchpad/arch/probe-0006/`
-(a scratch folder a reboot can clear; figures copied from their output). The 4.7.2 class reference
-was printed with `godot --doctool` into the same folder and searched for every engine name used.
+The probes ran outside the repository; figures are copied from their output. P7 and its fixtures
+are to be kept under `prototypes/adr-probes/adr-0006/` (Migration step 2). The 4.7.2 class
+reference was printed with `godot --doctool` and searched for every engine name used.
 
 | Probe | How | What it showed (all MEASURED) |
 |---|---|---|
@@ -32,7 +32,7 @@ was printed with `godot --doctool` into the same folder and searched for every e
 | P8 `p8_misc.gd` | a bound lambda; `hero_hands_view.gd` | `lambda.bind(3).get_method()` is `<anonymous lambda>`: refused by `defer`. Decision 11's `HeroHandsView` parses; its 7 signals list in order |
 | P9 `p9_enum_reflect.gd` | an enum-typed signal argument and handlers | An enum argument reflects as `TYPE_INT` with `class_name` `"FxEnumProbe.Kind"`; a plain `int` handler as `TYPE_INT` with `class_name` `""` |
 
-Also used: the technical director's `probe-td6/` (inner classes reflect as their native base).
+Also used: the technical director's own probe (inner classes reflect as their native base).
 Not measured: cost on the reference machine; record arguments built per call; release builds.
 
 ## Decision Makers
@@ -91,18 +91,12 @@ system's announcement, checks a handler's types before the first emit, or says w
 Heroes and party's open question asks the technical director, in an architecture decision record,
 whether the engine can "hold back a listener's calls until the change in hand is done".
 
-### Current State
+### Current State and Constraints
 
 No game code exists. The architecture frames this in § 7 and § 13.4; ADR-0004 places the drains
-and leaves "the change in hand" here (its Decision 11); ADR-0005 calls the wiring at stage 11.
-
-### Constraints
-
-- Godot 4.7.2, GDScript, no autoloads; dependencies through `_init` or `setup`; App is the one
-  composition root (ADR-0005 Decisions 1, 2, 10).
-- `FrameLoop` is the only `_process`; phases and drain points are ADR-0004's.
-- Tests fake a system by its narrow `@abstract` base (ADR-0005 Decision 3), so a signal a listener
-  needs is declared on that base (LP-S1).
+(`FrameLoop` the only `_process`) and leaves "the change in hand" here; ADR-0005 has no autoloads,
+App as the one composition root, the wiring at stage 11, and fakes by narrow `@abstract` base, so a
+signal a listener needs is declared on that base (LP-S1).
 
 ### Requirements
 
@@ -144,7 +138,7 @@ its owner keeps them, because emission is synchronous (P1a).
   Creature behaviour's `tell_began`).
 - **Every argument type is a built-in type, an enum of a global class, or a global `class_name`.**
   Never an inner class, an untyped `Object`, a bare `RefCounted`, a `Dictionary` or an untyped
-  `Array`: reflection reports an inner class as its native base (P7, `probe-td6`), so no check could
+  `Array`: reflection reports an inner class as its native base (P7), so no check could
   tell two of them apart. The wire check (Decision 10) fails any object argument whose reported class
   is not in the global class list, which is how an inner class or a bare `RefCounted` shows.
 - A record announced is made once per event, before the emit; **no listener may change it**.
@@ -156,6 +150,8 @@ its owner keeps them, because emission is synchronous (P1a).
   called from Boot stage 11 (`connect_listeners()`, ADR-0005 Decision 10) in the wiring order of
   Decision 4. No code in `src/` outside `src/app/` calls `.connect(` on a game signal (CI grep;
   the kit's own folder exempt, ADR-0011).
+- **Game flow connects nothing either**: App wires `Deferrer.overflowed` to
+  `GameFlow.on_deferrer_overflowed()` in `wire_game_flow` (ADR-0004 Key Interfaces).
 - **No flags**: `signal.connect(handler)`. `CONNECT_` must not appear in `src/` (CI grep).
 - **Handlers are named methods** `_on_<signal>`; never a lambda. One connection per signal and
   handler (P1h: a second is an engine error, which fails the run).
@@ -218,22 +214,25 @@ Validation 6 (purity) covers commands on owners, and review the rest.
 
 **The bearer rule** (every answer): an answer re-reads, by query, every bearer it was bound to, and
 does nothing, logged at `info`, if that bearer is no longer alive, present or Standing as the answer
-requires. A creature killed, a hero Down, or a bearer unloaded before the drain is ordinary. A
-`BearerId`'s creature number is the roster's placement number, never given to a second creature in
-one place visit; the saved identity is ADR-0003's written id, which is never reused (ADR-0003
-Decisions 4 and 6, "a retired id never comes back"; Decision 5 for things made while playing).
+requires. A creature killed, a hero Down, or a bearer unloaded before the drain is ordinary. The
+rule rests on an **invariant of `BearerId` and the roster** (§ 13.5): a creature number is never
+given to a second creature within one place visit, creatures made in play included. The roster's
+test `roster_bearer_id_test.gd` pins it: kill, unload and make creatures in play in one visit, and
+no number is handed out twice. This is an ask of the roster's story and of architecture § 13.5.
+ADR-0003 stays the rule for saved identity only.
 
 **Presentation only reads** (§ 16 principle 6, Combat presentation rules 1, 2): the kit's
 presentation half, HUD, Combat presentation, Sound's listening side and the render bridge hold no
 `Deferrer` and only record. In `f6_present` they may read anything and call only `ModeRequests.slow`
-(Combat presentation rule 48) and `SoundRequests`, and draw only from presentation streams. F6's
+(Combat presentation rule 48), `SoundRequests` and `VibrationRequests.vibrate` (ADR-0004), and draw only from presentation streams. F6's
 step order puts Combat presentation's `present` before Sound's (ADR-0004 Decision 2, as amended), so
 a sound it asks for is heard in the frame of its event (Combat presentation rule 3). This binds
 ADR-0011's kit and HUD.
 
 **F7**: a module only records in `f7_between` (a save written or failed, `closing_began`'s work);
 its own `f0_modes` or later step acts on it next frame (ADR-0004 Decision 1: F7 announces nothing a
-screen shows).
+screen shows). The one named exception is ADR-0004's last `f7_between` step, `App.close_if_asked`,
+which calls `teardown()` and then `quit()`.
 
 **Faults fail tests**: the test logger (`RecordingLogSink`) fails the test on any fault it did not
 expect. A refused command or a refused `defer` is a fault, never silence.
@@ -324,7 +323,7 @@ into every holder. § 7.3's nine rules, decided where § 7.3 leaves room (P4 ran
 | 2 | `defer` always queues; named methods only | Refused, one fault, nothing queued: `is_null()`, empty `get_method()`, or one beginning with `<` (a lambda, bound or not: P4, P8). A named method's `bind()` is allowed. The fault names the target's script path or class and the method |
 | 3 | Only `FrameLoop` drains, at ADR-0004's points | CI grep in `src/` only: `.drain(` and `.enter_phase(` outside `src/core/frame/`. Tests may drain a `Deferrer` they built |
 | 4 | FIFO; calls queued during a drain join it | One loop by index over the growing queue, then clear. `drain()` during a drain: one fault, returns |
-| 5 | More than `deferred_calls_max` (data, 1,000) calls in one drain | **A fault that fails any test run.** Debug build: App stops play with the fault on screen. Release build: the drain stops, **drops the rest** (a departure from § 7.3, which says only "stops"), and the `Deferrer` emits `overflowed(last_method: StringName, dropped: int)`; Game flow records it and at its next F0 treats it as "play cannot go on" (Title with a message, or the quit-only notice), the path of a failed leave task (ADR-0004 Decision 4). Play does not go on |
+| 5 | More than `deferred_calls_max` (data, 1,000) calls in one drain | **One path in every build, no build flag.** The drain stops, **drops the rest** (a departure from § 7.3, which says only "stops"), logs a fault (which fails any test, through the test logger) and emits `overflowed(last_method: StringName, dropped: int)`. `GameFlow.on_deferrer_overflowed()` only records; its next F0 treats it as a failed leave task (ADR-0004 Decision 4). The rest of that frame, to F6, runs on the state as it is; that is accepted for one frame |
 | 6 | A call whose target was freed is skipped and logged | Targets are modules App holds, so in play this is a bug: logged as a fault. A bearer gone before the drain is the bearer rule's, not this one's (Decision 5) |
 | 7 | Queue empty at the start of `f6_present`; `defer` in `f6_present` or `f7_between` is a fault | `enter_phase` takes a name in `FrameLoop.PHASES` or `&"boot"` (before frame 1); any other is one fault. A non-empty queue at `f6_present` is one fault |
 | 8 | An answer never runs inside an emission | Per owner, with `is_announcing()` |
@@ -336,6 +335,16 @@ emit (Appendix, second block). The longest chain today is three: `strike_resolve
 `_wake` to `mark_lost` to Hero actions' or Creature behaviour's answer, whose signals have only
 recording listeners. `app_wiring_test.gd` checks the graph acyclic from the catalogue (Validation
 9). The cap only detects a bug.
+
+**One self-edge is exempt by name: `asker_told -> asker_told`.** Every answer that makes a Game flow
+request can emit `asker_told` inside `request` (a displaced asker is told in the same frame), and an
+asker's answer to `asker_told` may ask again. That chain is bounded by request priority, per
+ADR-0004's states table, Displaced row: "a request accepted this frame is displaced only by a
+request of higher priority accepted later in the same frame; its asker is told `displaced` once. A
+request not above the one pending is refused in its `RequestAnswer`, never told as a `displaced`
+event." So each `displaced` needs a strictly higher pending priority, and a re-ask chain in one
+frame is at most as long as the number of priority levels. The acyclic check skips that one edge
+for this reason and no other; Validation 17 tests it.
 
 ### Decision 9: the engine's own deferral is not used
 
@@ -366,7 +375,9 @@ check before any emit is in `app_wiring_test.gd`, prototyped as P7:
    `int` that is an enum (P9: `class_name` `"Owner.Enum"`), the handler's must be the same enum. An
    object reported as `RefCounted` or another native class is a failure: an inner class or an
    untyped object.
-4. The catalogue rows (Appendix) and the wires must match one to one, in the wiring order.
+4. The catalogue rows (Appendix) and the wires must match one to one, in the wiring order. Each row
+   carries a build marker, `all` or `debug`: in a debug build every row must be wired; in a release
+   build the `debug` rows must not be.
 
 ### Decision 11: owners' orders, interleavings and directed tells
 
@@ -424,7 +435,7 @@ In a step (phase P):
                    request, and so burst again; answers they defer join this drain
 f0_modes           apply_pending [drain] step_loading [drain]  (pending() must be 0 before slices)
 f6_present         presentation reads; HUD, Combat presentation, Sound, render bridge; defer faults
-f7_between         save; modules only record
+f7_between         save; modules only record; last, App.close_if_asked (teardown, quit)
 (engine idle)      call_deferred / CONNECT_DEFERRED would run here (P3): not used
 ```
 
@@ -434,16 +445,17 @@ f7_between         save; modules only record
 # src/core/frame/deferrer.gd
 ## Holds answers to announcements until FrameLoop drains them (ADR-0006 Decision 8).
 class_name Deferrer extends RefCounted
-## Release builds only: a drain hit deferred_calls_max and dropped the rest. Game flow records it.
+## Every build: a drain hit deferred_calls_max and dropped the rest. App wires it to
+## GameFlow.on_deferrer_overflowed() (wire_game_flow), which records it.
 signal overflowed(last_method: StringName, dropped: int)
-## deferred_calls_max comes from data (1,000); logger receives faults and skips.
+## deferred_calls_max comes from data (1,000); logger receives faults and skips. No build flag.
 func _init(deferred_calls_max: int, logger: Log) -> void
 ## Queues a named method (a named method's bind() allowed); never runs it now. Refuses a null
 ## Callable, an empty method name or a lambda, and any call in f6_present or f7_between: one fault
 ## each, nothing queued.
 func defer(answer: Callable) -> void
 ## FrameLoop only. FIFO, including calls queued meanwhile; a freed target is skipped with a fault;
-## at deferred_calls_max: one fault, the rest dropped, overflowed emitted in a release build.
+## at deferred_calls_max: one fault, the rest dropped, overflowed emitted.
 func drain() -> void
 ## FrameLoop only, before each phase. phase is one of FrameLoop.PHASES; anything else is one
 ## fault. At f6_present a non-empty queue is one fault.
@@ -527,33 +539,16 @@ and the signal names shadow none.
 
 ## Alternatives Considered
 
-### Alternative 1: one global event bus
-
-One object carrying every signal. Pros: one place to connect. Rejected: it hides the owner, makes
-per-owner orders emit-time accidents and, with string events, loses types (§ 7.1).
-
-### Alternative 2: the engine's own deferral
-
-`CONNECT_DEFERRED` or `call_deferred` for answers. Pros: no queue code. Rejected: it runs after F7
-(P3), missing F5's count and F6's picture, with no cap and no lambda refusal.
-
-### Alternative 3: answers at once after the command that announced
-
-The other reading of rule 19: a drain at the end of every outermost command. Pros: a second blow
-finds a woken sleeper. Rejected: drains inside steps break § 7.3 rule 3, and a depth count an early
-`return` leaves stuck (TD B3, LP 5); R97 settles the one outcome that differs.
-
-### Alternative 4: handlers act at once
-
-Handlers call commands. Rejected: it breaks rule 19, nests emissions across owners, and runaway
-recursion has no engine guard (P1b).
-
-### Alternative 5: typed observer interfaces instead of signals
-
-Owners keep `Array[XListener]` of objects implementing an `@abstract` interface. Pros: types
-checked at parse; about the same cost (P2). Cons: one interface per listener kind; registration is
-our code; the fakes and LP-S1 are written for signals. Rejected: Decision 10's check, prototyped
-(P7), gives the same safety before any emit.
+1. **One global event bus.** Rejected: it hides the owner, makes per-owner orders emit-time
+   accidents and, with string events, loses types (§ 7.1).
+2. **The engine's own deferral.** Rejected: it runs after F7 (P3), missing F5's count and F6's
+   picture, with no cap and no lambda refusal.
+3. **Answers at once after the command that announced.** Rejected: drains inside steps break § 7.3
+   rule 3 (TD B3, LP 5); R97 settles the one outcome that differs.
+4. **Handlers act at once.** Rejected: it breaks rule 19 and nests emissions with no engine guard
+   (P1b).
+5. **Typed observer interfaces.** Types checked at parse, same cost (P2), but one interface per
+   listener kind and our own registration. Rejected: Decision 10's check (P7) gives the same safety.
 
 ## Consequences
 
@@ -572,7 +567,9 @@ our code; the fakes and LP-S1 are written for signals. Rejected: Decision 10's c
 ### Neutral (departures from the architecture document, for its owner)
 
 - § 7.2's `CONNECT_DEFAULT` becomes "no flag".
-- § 7.3 rule 5's "stops with a fault" becomes "stops, drops the rest, ends play" (Decision 8).
+- § 7.3 rule 5's "stops with a fault" becomes "stops, drops the rest, faults, ends play next F0"
+  (Decision 8).
+- § 13.5: the `BearerId` invariant of Decision 5 (asked of § 13.5 and the roster's story).
 - § 13.4: `ConditionsView`'s arguments widen; `HeroHandsView`, `CreaturesView`, `RosterView`,
   `PartyBodyView` carry signals; `Deferrer.overflowed` is new.
 - § 7.4 (a): `act_released` comes after the strike (it carries `whiffed`), not before.
@@ -584,7 +581,7 @@ our code; the fakes and LP-S1 are written for signals. Rejected: Decision 10's c
 | An engine upgrade changes listener order or the emission snapshot | Validation 9(a, b); P1 rerun | Owners call listeners from an ordered list for signals with more than one deferring listener |
 | Reflection changes, so the wire check passes a wrong type | P7's planted faults rerun on upgrade | `run.sh` still fails on `Error calling from signal` at the first emit in any test |
 | A handler commands another owner through a helper | Validation 6; the CI text check cannot see it | Review of `_on_` bodies |
-| A drain hits the cap | A fault: tests fail; debug stops; release ends play through Game flow | It is a bug in the defer graph; Validation 9(e) should have caught the cycle |
+| A drain hits the cap | A fault (tests fail) and `overflowed`; Game flow ends play at the next F0 in every build; the rest of that frame runs as it is | It is a bug in the defer graph; Validation 9(e) should have caught the cycle |
 | An answer acts on a bearer that changed | Validation 12 | The bearer rule; the answer is a no-op |
 | § 13.4 and this record drift until the architecture is amended | A story parses against two signatures | This record's Appendix is the newer word for signals |
 | Per-emit cost grows with record arguments | ADR-0013's profile | Plain-value arguments on the hottest signals |
@@ -600,7 +597,7 @@ our code; the fakes and LP-S1 are written for signals. Rejected: Decision 10's c
 | TR-behaviour-016 | creature-behaviour.md rule 39 | Ten signals on `CreaturesView`, order proposed to the owner (Decision 11) |
 | TR-roster-013 | creature-roster-and-threat-reading.md rule 23 | Seven signals on `RosterView`; the roster order of Conditions rule 24 is a query (Decision 11) |
 | TR-flow-014 | game-flow.md rule 20 | ADR-0004's signals on `ModeRequests` in rule 20's order; listeners, record or defer, and their order fixed here (Decisions 4, 11) |
-| TR-feedback-001 | combat-presentation-and-feedback.md rules 1, 2 | Presentation holds no `Deferrer`, only records, and calls only `slow` and `SoundRequests` in F6 (Decision 5); Validation 14 |
+| TR-feedback-001 | combat-presentation-and-feedback.md rules 1, 2 | Presentation holds no `Deferrer`, only records, and calls only `slow`, `SoundRequests` and `vibrate` in F6 (Decision 5); Validation 14 |
 
 ## Performance Implications
 
@@ -618,9 +615,11 @@ None: no code exists yet. In order:
 
 1. `Deferrer` with Validation 1 (P4's prototype is a starting point, outside the repository).
 2. `src/app/wiring.gd` and `app_wiring_test.gd`, empty, with the order and static checks of
-   Decision 10 (P7's prototype). **The first wiring story turns the Appendix into a typed `const`
+   Decision 10, seeded by the P7 probe and its fixtures, kept under
+   `prototypes/adr-probes/adr-0006/`. **The first wiring story turns the Appendix into a typed `const`
    table under `src/app/` (`wiring_catalogue.gd`) that `app_wiring_test.gd` reads**: every row
-   wired, no wire without a row, the wiring order, the types, the defer graph acyclic. From then the
+   wired, no wire without a row, the build marker, the wiring order, the types, the defer graph
+   acyclic. From then the
    file is the source and the Appendix becomes a pointer to it.
 3. Each owner's first story adds its rows and its Validation 2 to 5 tests.
 
@@ -633,7 +632,7 @@ Unit tests (the project's runner, no tree):
 
 1. `Deferrer`: rules 2, 4, 5, 6, 7 as Decision 8 states them: a lambda and a bound lambda refused;
    a named method's `bind` queued; after the cap one fault, the dropped count, `overflowed` emitted
-   with the release flag set; a re-entrant `drain` refused; `enter_phase(&"f6_presnt")` one fault.
+   (one path, no build flag); a re-entrant `drain` refused; `enter_phase(&"f6_presnt")` one fault.
 2. Per owner (Game flow, Heroes and party, Hero actions, Hits, Conditions, Creature behaviour, the
    roster, Movement): a recording listener on every signal; each change in the document gives
    exactly its bursts in Decision 11's order, and none when nothing changed.
@@ -655,8 +654,9 @@ Integration tests (in the tree, `tests/run.sh`):
 
 9. `app_wiring_test.gd` after Boot: (a) three recording listeners run in connection order; (b) every
    signal's `get_connections()` follows the wiring order; (c) Decision 10's checks 1 to 4 against the
-   catalogue; (d) every holder's `_deferrer` `is_same` as `frame_loop.deferrer()`, no presentation
-   module has one; (e) the defer graph is acyclic; (f) after `teardown()` of every module no
+   catalogue, reading each row's build marker; (d) every holder's `_deferrer` `is_same` as `frame_loop.deferrer()`, no presentation
+   module has one; (e) the defer graph is acyclic but for the
+   one self-edge `asker_told -> asker_told`, exempt by name (Decision 8); (f) after `teardown()` of every module no
    connection remains.
 10. Decision 7's worked example with a real `FrameLoop` and modules: the recorded order of bursts
     and answers is as shown; both answers run after W2's last step and before W3's first.
@@ -675,6 +675,12 @@ Integration tests (in the tree, `tests/run.sh`):
     makes `run.sh` exit 3 (in place since `b633b1a`; kept as a regression check).
 16. F0: an answer queued by `apply_pending` runs before `step_loading`; a `pending()` of 1 at
     `step_loading` is one fault.
+17. Re-ask bound: two askers at different priorities each re-ask on `displaced` from their
+    `asker_told` answers in one frame; the drain ends under the cap, one `displaced` is told, and the
+    lower re-ask is refused in its `RequestAnswer`.
+18. `overflowed`: a planted cycle hits the cap; one fault, `GameFlow.on_deferrer_overflowed()`
+    records, and the next F0 takes the failed-leave-task path. Unit, in the roster's story:
+    `roster_bearer_id_test.gd` (Decision 5's invariant).
 
 CI checks (one story adds them to the grep script, `src/` only): `.drain(`, `.enter_phase(` outside
 `src/core/frame/`; `CONNECT_`; `emit_signal(`; `.connect(` outside `src/app/` and the kit's folder;
@@ -694,82 +700,85 @@ On a real machine: P2's costs on the reference machine, when ADR-0013 names one.
 Machine-readable: one row a line, columns split by ` | `, lines starting `#` are comments. Listener
 codes: `R` records, `D` defers. Listeners are in the wiring order (Decision 4). Phase is where the
 owner emits; "answer" means at a drain, from an answer. Future listeners (systems not designed) are
-in brackets and record only until their records say otherwise.
+in brackets and record only until their records say otherwise. Build is `all` or `debug`
+(Decision 10 rule 4): a signal with listeners of both kinds has one row per build, and the test
+merges them in the wiring order.
 
 ```
-# base | signal(arguments) | phase | listeners
-ModeRequests | mode_changed(change: ModeChange) | f0_modes | Save and load D, kit R, Sound R
-ModeRequests | level_changed(level: ClockView.Level) | f0_modes | Input D, Sound R
-ModeRequests | top_changed(top: TopState) | f0_modes | Input D, data report notice D (debug builds), kit R, HUD R
-ModeRequests | asker_told(asker: ModeAsker, mode_id: StringName, event: StringName) | f0_modes, any request | every asking module D (filtered by is_same)
-ModeRequests | closing_began() | f0_modes, f2_input | Save and load D
-PartyStats | attribute_raised(slot: int, attribute: StringName, old: int, new: int, reason: StringName) | any step, answer | HUD R
-PartyStats | stat_changed(bearer: BearerId, stat_name: StringName, old: float, new: float) | any step, answer | HUD R
-PartyStats | health_changed(slot: int, old: int, new: int, applied: int, reason: StringName) | any step, answer | HUD R
-PartyStats | mana_changed(slot: int, old: int, new: int, applied: int, reason: StringName) | any step, answer | HUD R
-PartyStats | band_changed(slot: int, old: int, new: int) | any step, answer | HUD R, Combat presentation R
-PartyStats | hero_down(slot: int, reason: StringName) | any step | Hero actions D, Conditions D, HUD R, Combat presentation R
-PartyStats | hero_raised(slot: int, reason: StringName) | any step, answer | Hero actions D, Conditions R, HUD R, Combat presentation R
-PartyStats | party_down() | f5_end_frame | Game flow D
-PartyStats | party_ready() | f0_modes | Hero actions D, HUD R
-HeroHandsView | act_began(slot: int, act_slot: int, act_id: StringName, windup: float) | w1_heroes | HUD R, Combat presentation R
-HeroHandsView | act_released(slot: int, act_id: StringName, fizzled: bool, whiffed: bool, next_length: float) | w1_heroes | Creature behaviour R, HUD R, Combat presentation R
-HeroHandsView | act_broken(slot: int, act_id: StringName, during: StringName, cause: StringName) | w1_heroes, answer | HUD R, Combat presentation R
-HeroHandsView | hand_changed(slot: int, old_state: int, new_state: int, length: float) | w1_heroes, answer | HUD R, Combat presentation R
-HeroHandsView | hero_ready(slot: int) | w1_heroes, answer | HUD R
-HeroHandsView | up_changed(slot: int, old_slot: int, cause: StringName) | w1_heroes, answer | HUD R
-HeroHandsView | press_refused(button: StringName, slot: int, reason: StringName) | w1_heroes | HUD R
-StrikeSink | staggered(receiver: BearerId) | w1_heroes to w4_landings | Hero actions D, Creature behaviour D, HUD R, Combat presentation R
-StrikeSink | strike_resolved(account: BlowAccount) | w1_heroes to w4_landings | Creature behaviour D, Conditions D, Combat presentation R
-StrikeSink | whiffed(blow: Strike) | w1_heroes to w4_shots | Combat presentation R
-ConditionsView | laid(bearer: BearerId, kind_id: StringName, rank: int, time: float, source: StringName, label: StringName) | w1_heroes to w3_conditions | HUD R, Combat presentation R
-ConditionsView | renewed(bearer: BearerId, kind_id: StringName, rank: int, old_left: float, new_left: float) | w1_heroes to w3_conditions | HUD R
-ConditionsView | replaced(bearer: BearerId, kind_id: StringName, old_rank: int, new_rank: int, time: float, source: StringName, label: StringName) | w1_heroes to w3_conditions | HUD R, Combat presentation R
-ConditionsView | not_laid(bearer: BearerId, kind_id: StringName, rank: int, why: StringName, party_reason: StringName) | w1_heroes to w3_conditions | Combat presentation R
-ConditionsView | ended(bearer: BearerId, kind_id: StringName, rank: int, why: StringName) | w3_conditions, answer | HUD R, Combat presentation R, [Attrition 24 R]
-ConditionsView | ticked(bearer: BearerId, kind_id: StringName, harm: int, mana: int) | w3_conditions | Combat presentation R
-ConditionsView | mark_gained(bearer: BearerId, mark: StringName) | w1_heroes to w3_conditions | Hero actions D, Creature behaviour D, HUD R
-ConditionsView | mark_lost(bearer: BearerId, mark: StringName) | w3_conditions, answer | Hero actions D, Creature behaviour D, HUD R
-ConditionsView | face_changed(slot: int, old: StringName, new: StringName) | w1_heroes to w3_conditions, answer | HUD R
-RosterView | creature_harmed(creature: BearerId, amount: int, reason: StringName, old: int, new: int, limit: int) | w1_heroes to w4_landings | Combat presentation R
-RosterView | hurt_state_changed(creature: BearerId, old: int, new: int) | w1_heroes to w4_landings | HUD R, Combat presentation R
-RosterView | creature_died(kind_id: StringName, creature: BearerId, reason: StringName) | w1_heroes to w4_landings | Creature behaviour D, Conditions D, Combat presentation R, [Creature population 47 R]
-RosterView | read_began(creature: BearerId, name_key: StringName, standing: int, hurt: int) | w4_bodies | HUD R
-RosterView | read_changed(creature: BearerId, name_key: StringName, standing: int, hurt: int) | any step | HUD R
-RosterView | read_ended(creature: BearerId, name_key: StringName, standing: int, hurt: int) | w4_bodies, any step | HUD R
-RosterView | standing_changed(kind_id: StringName, old: int, new: int) | f0_modes | HUD R
-CreaturesView | mind_changed(creature: BearerId, old: int, new: int, cause: StringName) | w2_creatures, answer | Combat presentation R, [Creature population 47 R]
-CreaturesView | cried(creature: BearerId, roused: Array[BearerId]) | w2_creatures, answer | Combat presentation R
-CreaturesView | tell_began(creature: BearerId, act_id: StringName, look: StringName, tell: float, lock_at: float, lunge_at: float) | w2_creatures | Combat presentation R
-CreaturesView | aim_locked(creature: BearerId, act_id: StringName) | w2_creatures | Combat presentation R
-CreaturesView | tell_released(creature: BearerId, act_id: StringName, whiffed: bool, open_length: float, guarded_length: float) | w2_creatures | Combat presentation R
-CreaturesView | tell_broken(creature: BearerId, act_id: StringName, cause: StringName) | answer | Combat presentation R
-CreaturesView | creature_hand_changed(creature: BearerId, old_state: int, new_state: int, length: float) | w2_creatures, answer | Combat presentation R
-CreaturesView | open_began(creature: BearerId, cause: StringName) | w2_creatures, answer | Combat presentation R
-CreaturesView | open_ended(creature: BearerId, cause: StringName) | w2_creatures, answer | Combat presentation R
-CreaturesView | gave_up(creature: BearerId, why: StringName) | w2_creatures, w4_bodies | Combat presentation R, [Creature population 47 R]
-PartyBodyView | footfall(ground_kind: StringName) | w4_bodies | Creature behaviour R, Combat presentation R
-PartyBodyView | left_ground() | w4_bodies | Combat presentation R
-PartyBodyView | landed(height: float, speed: float) | w4_bodies | Creature behaviour R, Hits R, Combat presentation R
-PartyBodyView | returned(cause: StringName) | w4_bodies | Hits R, Combat presentation R
-PartyBodyView | placed() | w4_bodies, f0_modes | Combat presentation R
-PartyBodyView | pressed_through(creature: BearerId) | w4_bodies | Creature behaviour R, Combat presentation R
-Deferrer | overflowed(last_method: StringName, dropped: int) | any drain (release builds) | Game flow R
+# base | signal(arguments) | phase | listeners | build
+ModeRequests | mode_changed(change: ModeChange) | f0_modes | Save and load D, kit R, Sound R | all
+ModeRequests | level_changed(level: ClockView.Level) | f0_modes | Sound R | all
+ModeRequests | top_changed(top: TopState) | f0_modes | Input R, kit R, HUD R | all
+ModeRequests | top_changed(top: TopState) | f0_modes | data report notice D | debug
+ModeRequests | asker_told(asker: ModeAsker, mode_id: StringName, event: StringName) | f0_modes, any request | every asking module D (filtered by is_same) | all
+ModeRequests | closing_began() | f0_modes, f2_input | Save and load D | all
+PartyStats | attribute_raised(slot: int, attribute: StringName, old: int, new: int, reason: StringName) | any step, answer | HUD R | all
+PartyStats | stat_changed(bearer: BearerId, stat_name: StringName, old: float, new: float) | any step, answer | HUD R | all
+PartyStats | health_changed(slot: int, old: int, new: int, applied: int, reason: StringName) | any step, answer | HUD R | all
+PartyStats | mana_changed(slot: int, old: int, new: int, applied: int, reason: StringName) | any step, answer | HUD R | all
+PartyStats | band_changed(slot: int, old: int, new: int) | any step, answer | HUD R, Combat presentation R | all
+PartyStats | hero_down(slot: int, reason: StringName) | any step | Hero actions D, Conditions D, HUD R, Combat presentation R | all
+PartyStats | hero_raised(slot: int, reason: StringName) | any step, answer | Hero actions D, Conditions R, HUD R, Combat presentation R | all
+PartyStats | party_down() | f5_end_frame | Game flow D | all
+PartyStats | party_ready() | f0_modes | Hero actions D, HUD R | all
+HeroHandsView | act_began(slot: int, act_slot: int, act_id: StringName, windup: float) | w1_heroes | HUD R, Combat presentation R | all
+HeroHandsView | act_released(slot: int, act_id: StringName, fizzled: bool, whiffed: bool, next_length: float) | w1_heroes | Creature behaviour R, HUD R, Combat presentation R | all
+HeroHandsView | act_broken(slot: int, act_id: StringName, during: StringName, cause: StringName) | w1_heroes, answer | HUD R, Combat presentation R | all
+HeroHandsView | hand_changed(slot: int, old_state: int, new_state: int, length: float) | w1_heroes, answer | HUD R, Combat presentation R | all
+HeroHandsView | hero_ready(slot: int) | w1_heroes, answer | HUD R | all
+HeroHandsView | up_changed(slot: int, old_slot: int, cause: StringName) | w1_heroes, answer | HUD R | all
+HeroHandsView | press_refused(button: StringName, slot: int, reason: StringName) | w1_heroes | HUD R | all
+StrikeSink | staggered(receiver: BearerId) | w1_heroes to w4_landings | Hero actions D, Creature behaviour D, HUD R, Combat presentation R | all
+StrikeSink | strike_resolved(account: BlowAccount) | w1_heroes to w4_landings | Creature behaviour D, Conditions D, Combat presentation R | all
+StrikeSink | whiffed(blow: Strike) | w1_heroes to w4_shots | Combat presentation R | all
+ConditionsView | laid(bearer: BearerId, kind_id: StringName, rank: int, time: float, source: StringName, label: StringName) | w1_heroes to w3_conditions | HUD R, Combat presentation R | all
+ConditionsView | renewed(bearer: BearerId, kind_id: StringName, rank: int, old_left: float, new_left: float) | w1_heroes to w3_conditions | HUD R | all
+ConditionsView | replaced(bearer: BearerId, kind_id: StringName, old_rank: int, new_rank: int, time: float, source: StringName, label: StringName) | w1_heroes to w3_conditions | HUD R, Combat presentation R | all
+ConditionsView | not_laid(bearer: BearerId, kind_id: StringName, rank: int, why: StringName, party_reason: StringName) | w1_heroes to w3_conditions | Combat presentation R | all
+ConditionsView | ended(bearer: BearerId, kind_id: StringName, rank: int, why: StringName) | w3_conditions, answer | HUD R, Combat presentation R, [Attrition 24 R] | all
+ConditionsView | ticked(bearer: BearerId, kind_id: StringName, harm: int, mana: int) | w3_conditions | Combat presentation R | all
+ConditionsView | mark_gained(bearer: BearerId, mark: StringName) | w1_heroes to w3_conditions | Hero actions D, Creature behaviour D, HUD R | all
+ConditionsView | mark_lost(bearer: BearerId, mark: StringName) | w3_conditions, answer | Hero actions D, Creature behaviour D, HUD R | all
+ConditionsView | face_changed(slot: int, old: StringName, new: StringName) | w1_heroes to w3_conditions, answer | HUD R | all
+RosterView | creature_harmed(creature: BearerId, amount: int, reason: StringName, old: int, new: int, limit: int) | w1_heroes to w4_landings | Combat presentation R | all
+RosterView | hurt_state_changed(creature: BearerId, old: int, new: int) | w1_heroes to w4_landings | HUD R, Combat presentation R | all
+RosterView | creature_died(kind_id: StringName, creature: BearerId, reason: StringName) | w1_heroes to w4_landings | Creature behaviour D, Conditions D, Combat presentation R, [Creature population 47 R] | all
+RosterView | read_began(creature: BearerId, name_key: StringName, standing: int, hurt: int) | w4_bodies | HUD R | all
+RosterView | read_changed(creature: BearerId, name_key: StringName, standing: int, hurt: int) | any step | HUD R | all
+RosterView | read_ended(creature: BearerId, name_key: StringName, standing: int, hurt: int) | w4_bodies, any step | HUD R | all
+RosterView | standing_changed(kind_id: StringName, old: int, new: int) | f0_modes | HUD R | all
+CreaturesView | mind_changed(creature: BearerId, old: int, new: int, cause: StringName) | w2_creatures, answer | Combat presentation R, [Creature population 47 R] | all
+CreaturesView | cried(creature: BearerId, roused: Array[BearerId]) | w2_creatures, answer | Combat presentation R | all
+CreaturesView | tell_began(creature: BearerId, act_id: StringName, look: StringName, tell: float, lock_at: float, lunge_at: float) | w2_creatures | Combat presentation R | all
+CreaturesView | aim_locked(creature: BearerId, act_id: StringName) | w2_creatures | Combat presentation R | all
+CreaturesView | tell_released(creature: BearerId, act_id: StringName, whiffed: bool, open_length: float, guarded_length: float) | w2_creatures | Combat presentation R | all
+CreaturesView | tell_broken(creature: BearerId, act_id: StringName, cause: StringName) | answer | Combat presentation R | all
+CreaturesView | creature_hand_changed(creature: BearerId, old_state: int, new_state: int, length: float) | w2_creatures, answer | Combat presentation R | all
+CreaturesView | open_began(creature: BearerId, cause: StringName) | w2_creatures, answer | Combat presentation R | all
+CreaturesView | open_ended(creature: BearerId, cause: StringName) | w2_creatures, answer | Combat presentation R | all
+CreaturesView | gave_up(creature: BearerId, why: StringName) | w2_creatures, w4_bodies | Combat presentation R, [Creature population 47 R] | all
+PartyBodyView | footfall(ground_kind: StringName) | w4_bodies | Creature behaviour R, Combat presentation R | all
+PartyBodyView | left_ground() | w4_bodies | Combat presentation R | all
+PartyBodyView | landed(height: float, speed: float) | w4_bodies | Creature behaviour R, Hits R, Combat presentation R | all
+PartyBodyView | returned(cause: StringName) | w4_bodies | Hits R, Combat presentation R | all
+PartyBodyView | placed() | w4_bodies, f0_modes | Combat presentation R | all
+PartyBodyView | pressed_through(creature: BearerId) | w4_bodies | Creature behaviour R, Combat presentation R | all
+Deferrer | overflowed(last_method: StringName, dropped: int) | any drain | Game flow R (on_deferrer_overflowed) | all
 ```
 
 The defer graph: for each D listener, the signals its answer may emit (all of them by bursts of its
 own owner, or of an owner it commands). Every signal on the right has only R listeners except
-`mark_lost`, whose answers emit only R-only signals: the graph is acyclic, at most three deep.
+`mark_lost`, whose answers emit only R-only signals, and `asker_told`, whose one self-edge is exempt
+by name and bounded by request priority (Decision 8): apart from it the graph is acyclic, at most
+three deep. Input only records (ADR-0009); its rows are added when ADR-0009's list is final.
 
 ```
 # listener | heard | signals the answer may emit
-Input | level_changed | (none: context recorded for f2_input)
-Input | top_changed | (none)
-data report notice | top_changed | (none: disconnects itself; Notices.post asks for a mode, applied next F0)
-Save and load | mode_changed | (none: requests apply next F0)
+data report notice | top_changed | asker_told (disconnects itself; Notices.post requests a mode)
+Save and load | mode_changed | asker_told (its request may displace one)
 Save and load | closing_began | (none: writes in f7_between)
-every asker | asker_told | (none: requests apply next F0)
-Game flow | party_down | (none: request applies next F0)
+every asker | asker_told | asker_told (a re-ask; the one exempt self-edge, Decision 8)
+Game flow | party_down | asker_told (the Defeat request may displace one)
 Hero actions | hero_down | act_broken, hand_changed, up_changed
 Hero actions | hero_raised | hand_changed, hero_ready, up_changed
 Hero actions | party_ready | hand_changed, hero_ready, up_changed
@@ -791,30 +800,23 @@ Creature behaviour | mark_lost | creature_hand_changed, open_ended
 Written 2026-12-12. Technical director's review (TD-ADR: CONCERNS, 4 blocking, 11 advisory),
 closed the same day:
 
-- 1 (blocking): bursts, (state final, burst) pairs, calls between bursts, per-owner call-back
-  table, Hits' `_striking` guard; Hits' and Hero actions' orders written out (Decisions 6, 11;
-  Validation 4).
-- 2 (blocking): the bearer rule; ids never reused (ADR-0003); listener column in wiring order;
-  `creature_died` sound in it; R97 (i), (ii) as the documents already say (Decisions 4, 5, 11;
-  Validation 12).
-- 3 (blocking): the acyclic defer graph is the bound, checked; the cap fails tests, stops debug
-  play, ends release play through `overflowed` and Game flow (Decision 8, Appendix; Risks).
-- 4 (blocking): global `class_name` rule; assignability; matching through `Wiring.wired_with`;
-  prototyped as P7 (5 of 5 planted faults found); `run.sh` change made (Decisions 2, 10;
-  Validation 15).
-- 5: sleeper settled by R97, both cases (Decision 7; Validation 13).
-- 6: F0's two drains and `step_loading`'s check (ADR-0004); `area_left` for unloaded creatures.
-- 7: faults fail tests (Decision 5).
-- 8: F6 order Combat presentation before Sound; F7 records only (Decision 5).
-- 9: the `_on_` CI text check and what it cannot see (Decision 5).
-- 10: departures listed under Neutral; ADR-0010 precondition in the Ordering Note.
-- 11: ADR-0004's amended names used; `asker_told` stated as the one exception (Decision 1).
-- 12: Rest's "party has rested", `read_ended` on death, both Asleep cases (Decision 11, Appendix).
-- 13: catalogue as a machine-readable Appendix; Migration Plan step 2 makes it a typed table.
-- 14: `enter_phase` checks `FrameLoop.PHASES`; bound lambda measured (P8); `HeroHandsView`
-  parsed (P8); `teardown()`'s doc and body agree.
-- 15: no change needed; the greps are stated as `src/` only (Decision 8 rule 3).
-- From sibling records: ADR-0007's `data_report_notice.gd` added as a holder and a listener, and a
-  module's own answer may disconnect its own handler (Decision 3); checked against ADR-0004
-  `5d39a7e` (F0's two drains, `overflowed`, F6 and F7 rules, `ModeChoices.choose`) and the runner
-  change `b633b1a`.
+- Blocking 1 to 4: bursts and `_striking` (Decisions 6, 11); the bearer rule and R97 (i), (ii)
+  (Decisions 4, 5); the acyclic defer graph as the bound (Decision 8); the global `class_name` wire
+  check, prototyped as P7, and the runner change `b633b1a` (Decisions 2, 10).
+- Advisory 5 to 15: R97's sleeper; F0's drains; faults fail tests; F6 and F7 rules; the `_on_`
+  check; departures; `asker_told` as the exception; ADR-0004's names; catalogue gaps; the Appendix
+  as data; `PHASES`, bound lambda, view parse, `teardown`.
+- From sibling records: ADR-0007's `data_report_notice.gd` as holder and listener (Decision 3).
+
+Confirming look (TD-ADR: CONCERNS, 2 blocking, 5 advisory), closed 2026-12-13:
+
+- N1 (blocking): `asker_told` added to every requesting answer's row; the self-edge exempt by
+  name, bounded by priority per ADR-0004's Displaced row (`301e998`); Validation 17.
+- N2 (blocking): App wires `overflowed` to `GameFlow.on_deferrer_overflowed()` in
+  `wire_game_flow` (Decision 3, Key Interfaces, Appendix).
+- N3, N4: one overflow path in every build, no build flag; the rest of the frame accepted.
+- N5: the `BearerId` invariant, `roster_bearer_id_test.gd`; asks of the roster's story and § 13.5.
+- N6: a `build` column, read by Decision 10 rule 4 and Validation 9.
+- N7: no temporary path cited; P7 seeds Migration step 2 from `prototypes/adr-probes/adr-0006/`.
+- ADR-0009: Input records `top_changed`, does not hear `level_changed`. ADR-0004 `301e998`:
+  `close_if_asked` the one F7 exception; `vibrate` in F6.
