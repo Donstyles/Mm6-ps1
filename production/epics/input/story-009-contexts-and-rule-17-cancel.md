@@ -71,7 +71,7 @@ The same right trigger is `attack` in Exploring and `shown_hero_next` in Menu. W
 **Story Type**: Logic
 **Required evidence**: `tests/unit/input/input_contexts_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [x] `tests/unit/input/input_contexts_test.gd`, 7 tests pass.
+**Status**: [x] `tests/unit/input/input_contexts_test.gd`, 10 tests pass.
 
 ---
 
@@ -87,3 +87,10 @@ The same right trigger is `attack` in Exploring and `shown_hero_next` in Menu. W
 - Seen failing: `SCRIPT ERROR: Invalid call. Nonexistent function '_on_top_changed' in base 'RefCounted (InputSystem)'.` and `line 87: expected ["use:2"], got []`.
 - Built: `_on_top_changed(top)` records the context; `read_input` applies it first (CANCELLED for each Down action, then every held input Waiting, release of a Waiting input is no event), emits `context_changed` before focus signals. Every down input is now noted, bound or not, so a key held into the new context stays quiet.
 - OPEN, so the story is not Complete: (1) the right-trigger clause: analog pulls come with story 012, the test uses key E (`use` in Exploring, `tab_next` in Menu) as the same-input stand-in; (2) W held into Menu fires no `navigate`, and W held back into Exploring moves at once: need `navigate` (016) and `move` (013); `move` must read held state apart from the Waiting set; (3) AC-46 needs story 023's `set_slot`. Overlay end on a base change is for stories 024 and 026.
+
+### Update (stories 012 and 013, 2026-12-13)
+
+- Clause (1), the right trigger: CLOSED. Added `test_a_trigger_held_into_menu_cancels_attack_once_and_fires_the_menu_action_only_after_a_new_pull` and `test_a_fresh_full_pull_in_menu_fires_the_menu_action_once_and_no_attack`. Seen failing before story 012's code: `line 170: expected ["attack:0"], got []`, `line 172: CANCELLED once, first expected ["attack:2"], got []`, `line 188: expected ["shown_hero_next:0"], got []`.
+- Clause (2): HALF closed. `test_w_held_across_menu_and_back_moves_at_once_because_move_reads_held_state_apart_from_waiting` (seen failing: `expected Vector2(0, -1), got Vector2(0, 0)`) covers "held back into Exploring moves at once". "W held into Menu fires no `navigate`" still needs story 016.
+- Clause (3), AC-46: still open, needs story 023's `set_slot`.
+- Status stays In Progress: open are the `navigate` half of (2) and (3).

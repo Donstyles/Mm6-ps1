@@ -2,9 +2,9 @@
 ## context follows Game flow's top at the next input step, and a held action is cancelled and
 ## waits on a change (rule 17).
 ##
-## `use` (key E) in Exploring and `tab_next` (key E) in Menu stand in for the shipped right trigger,
-## which shares `attack` and `shown_hero_next`: analog pulls are story 012. Open here: the `navigate`
-## clause (stories 013 and 016, move and navigate) and AC-46 (story 023's `set_slot`).
+## The right trigger is `attack` in Exploring and `shown_hero_next` in Menu (story 012's pulls).
+## Key E stands in elsewhere. Open here: the `navigate` half of the W clause (story 016) and AC-46
+## (story 023's `set_slot`).
 extends "res://tests/support/test_case.gd"
 
 var _reader: InputReader
@@ -21,8 +21,9 @@ func before_each() -> void:
 	scene_root.add_child(_reader)
 	var defs: Array[ActionDef] = InputDefs.defaults()
 	defs.append(InputDefs.def("tab_next", "button", ["menu"], [["key:E"]], [["pad:right_shoulder"]]))
-	defs.append(InputDefs.def("shown_hero_next", "button", ["menu"], [["key:C"]], []))
-	_system = InputSystem.new(defs, null, InputOptions.new(), [] as Array[Dictionary], _reader, FakeInputHost.new(), logger)
+	defs.append(InputDefs.def("shown_hero_next", "button", ["menu"], [["key:C"]], [["pad:trigger_right"]]))
+	defs.append_array(InputDefs.move_and_look())
+	_system = InputSystem.new(defs, InputDefs.tuning(),  InputOptions.new(), [] as Array[Dictionary], _reader, FakeInputHost.new(), logger)
 	_system.context_changed.connect(_on_context_changed)
 	var made: Array = InputDefs.clocks()
 	_view = made[0]
@@ -155,3 +156,46 @@ func test_two_actions_held_are_both_cancelled_in_one_step() -> void:
 
 	assert_eq(names.size(), 2)
 	assert_true(names.has("use:2") and names.has("attack:2"))
+
+
+func _axis(value: float) -> InputEventJoypadMotion:
+	var event: InputEventJoypadMotion = InputEventJoypadMotion.new()
+	event.axis = JOY_AXIS_TRIGGER_RIGHT
+	event.axis_value = value
+	return event
+
+
+func test_a_trigger_held_into_menu_cancels_attack_once_and_fires_the_menu_action_only_after_a_new_pull() -> void:
+	_reader.push_event(_axis(0.9))
+	assert_eq(_frame(), ["attack:0"])
+	_top(&"menu")
+	assert_eq(_frame(), ["attack:2"], "CANCELLED once, first")
+	assert_eq(_frame(), [])
+	_reader.push_event(_axis(0.95))
+	assert_eq(_frame(), [], "still held, so no shown_hero_next")
+	_reader.push_event(_axis(0.0))
+	assert_eq(_frame(), [], "the let-go of a Waiting input is no event")
+	_reader.push_event(_axis(0.9))
+	assert_eq(_frame(), ["shown_hero_next:0"])
+	assert_eq(_frame(), [])
+
+
+func test_a_fresh_full_pull_in_menu_fires_the_menu_action_once_and_no_attack() -> void:
+	_top(&"menu")
+	_frame()
+	_reader.push_event(_axis(1.0))
+
+	assert_eq(_frame(), ["shown_hero_next:0"])
+	assert_eq(_frame(), [])
+
+
+func test_w_held_across_menu_and_back_moves_at_once_because_move_reads_held_state_apart_from_waiting() -> void:
+	var event: InputEventKey = _key(KEY_W, true)
+	_reader.push_event(event)
+	_frame()
+	_top(&"menu")
+	_frame()
+	assert_eq(_system.move(), Vector2.ZERO)
+	_top(&"exploring")
+	assert_eq(_frame(), [], "the key is Waiting, so it fires no button")
+	assert_eq(_system.move(), Vector2(0.0, -1.0), "and move still reads it as held")

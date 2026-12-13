@@ -94,3 +94,9 @@ During Loading (Blocked) and while the player only watches (Watching), presses a
 - **Reused ActionEvent records:** stands; tests read names at once (the helper in the 008 test).
 - **Lambdas capturing `self` in tests leak:** connect methods. Recorded for builder briefs.
 - Story 009 stays In Progress until stories 012, 013, 016 and 023 close its three open clauses.
+
+### Owed fix done (2026-12-13)
+
+- `InputDefs.defaults()` now has `open_system_menu` in Exploring and Watching with `key:Escape` and `pad:start` reserved (`InputDefs.def` gained a `reserved_pad` argument). The Watching test's own def is gone; it uses the defaults.
+- Seen failing: `line 138: expected ["open_system_menu:0"], got []` (the pad Start test: the factory row had no reserved pad input). The Watching context part was edited in the same step as the first run, so its own failure was not seen alone.
+- Still owed to App: the `top_changed` wiring (see rulings above); not touched.

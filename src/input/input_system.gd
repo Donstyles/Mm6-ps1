@@ -2,7 +2,10 @@
 ## every press, release and cancel an interface-clock stamp and an order (ADR-0009 Decision 3).
 ## Built by this story: button actions in Exploring, focus notes as signals, saved bindings.
 ## Contexts, rule 17 and Blocked or Watching (stories 009, 010) are built here too.
-## Later stories: analog actions (011 on), device switching (015), capture (024).
+## Analog input (stories 011 to 014): sticks and triggers are read raw and shaped by `InputFormulas`;
+## a trigger or stick direction bound to a button is a button with two points; `move` and `look`
+## are worked out once a step from held state, which a context change does not touch.
+## Later stories: device switching (015), capture (024).
 class_name InputSystem
 extends InputActions
 
@@ -28,6 +31,16 @@ var _press_device: Dictionary = {}  # action -> InputCode.DeviceKind of its pres
 var _press_pad: Dictionary = {}  # action -> pad index of its press
 var _pressed_at: Dictionary = {}  # action -> stamp
 var _focus_signals: Array[bool] = []
+var _held: Dictionary = {}  # input code -> press number, for every input down (rule 17 does not touch it)
+var _press_count: int = 0
+var _axes: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]  # by JoyAxis: sticks, then triggers
+var _analog_down: Dictionary = {}  # pull code -> true while past its press point
+var _scratch: Array[int] = []
+var _f32_box: PackedFloat32Array = PackedFloat32Array([0.0])
+var _move: Vector2 = Vector2.ZERO
+var _look_rate: Vector2 = Vector2.ZERO
+var _look_distance: Vector2 = Vector2.ZERO
+var _mouse_moved: Vector2 = Vector2.ZERO
 
 
 ## Builds the bindings from `defs` and `saved` rows (`settings.saved_binding_rows()`).
@@ -50,6 +63,7 @@ func read_input(clocks: ClockView) -> void:
 		_pending_options = null
 	var stamp: float = clocks.interface_time()
 	_context_changed = false
+	_mouse_moved = Vector2.ZERO
 	if _pending_context != _context:
 		_apply_context(stamp)
 	_reader.take(_batch)
@@ -62,6 +76,7 @@ func read_input(clocks: ClockView) -> void:
 				_focus_signals.append(false)
 			RawBatch.Note.FOCUS_IN:
 				_focus_signals.append(true)
+	_work_out_move_and_look()
 	if _context_changed:
 		context_changed.emit(_context)
 	for gained: bool in _focus_signals:
@@ -119,12 +134,12 @@ func pressed_at(action: StringName) -> float:
 
 
 func move() -> Vector2:
-	return Vector2.ZERO
+	return _move
 
 
 func look(out: LookValue) -> void:
-	out.rate = Vector2.ZERO
-	out.distance = Vector2.ZERO
+	out.rate = _look_rate
+	out.distance = _look_distance
 
 
 func scroll() -> float:
@@ -181,6 +196,50 @@ func _handle_event(event: InputEvent, stamp: float) -> void:
 	elif event is InputEventJoypadButton:
 		var button: InputEventJoypadButton = event
 		_change(InputCode.pad_button(button.button_index), button.pressed, kind, pad, stamp)
+	elif event is InputEventJoypadMotion:
+		_handle_axis(event, kind, pad, stamp)
+	elif event is InputEventMouseMotion:
+		_handle_mouse_motion(event)
+
+
+# Stores the reading, then moves every button that rides on this axis (formula 5). A stick's
+# directions all follow its length, so both axes of the stick are looked at.
+func _handle_axis(event: InputEventJoypadMotion, kind: InputCode.DeviceKind, pad: int, stamp: float) -> void:
+	var axis: int = event.axis
+	if axis < 0 or axis >= _axes.size():
+		return
+	_axes[axis] = event.axis_value
+	if _tuning == null:
+		return
+	if axis >= JOY_AXIS_TRIGGER_LEFT:
+		var raw: float = maxf(event.axis_value, 0.0)
+		_follow_pull(InputCode.pad_pull(event.axis, 1), raw, _tuning.trig_press, _tuning.trig_release, kind, pad, stamp)
+		return
+	var stick: int = axis >> 1
+	var scaled: Vector2 = _stick_scaled(stick)
+	for stick_axis: int in [stick * 2, stick * 2 + 1]:
+		var component: float = scaled.x if stick_axis == stick * 2 else scaled.y
+		_follow_pull(InputCode.pad_pull(stick_axis as JoyAxis, -1), maxf(-component, 0.0), _tuning.stick_press, _tuning.stick_release, kind, pad, stamp)
+		_follow_pull(InputCode.pad_pull(stick_axis as JoyAxis, 1), maxf(component, 0.0), _tuning.stick_press, _tuning.stick_release, kind, pad, stamp)
+
+
+func _follow_pull(code: int, raw: float, press_at: float, release_at: float,
+		kind: InputCode.DeviceKind, pad: int, stamp: float) -> void:
+	var was_down: bool = _analog_down.get(code, false)
+	var now_down: bool = InputFormulas.analog_down(raw, was_down,
+			InputFormulas.as_event_float(press_at, _f32_box), InputFormulas.as_event_float(release_at, _f32_box))
+	if now_down == was_down:
+		return
+	_analog_down[code] = now_down
+	_change(code, now_down, kind, pad, stamp)
+
+
+func _handle_mouse_motion(event: InputEventMouseMotion) -> void:
+	if not _bindings.fires_in(&"look", _context):
+		return
+	_bindings.bound(&"look", InputCode.DeviceKind.KEYS_MOUSE, _scratch)
+	if _scratch.has(InputCode.mouse_motion()):
+		_mouse_moved += event.relative
 
 
 func _handle_mouse_button(event: InputEventMouseButton, stamp: float) -> void:
@@ -203,6 +262,12 @@ func _handle_mouse_button(event: InputEventMouseButton, stamp: float) -> void:
 # An input that fires nothing here (Blocked, Watching, bound to nothing) is still noted as down,
 # so rule 17 can make it wait when the context changes.
 func _change(code: int, down: bool, device: InputCode.DeviceKind, pad: int, stamp: float) -> void:
+	if down:
+		if not _held.has(code):
+			_press_count += 1
+			_held[code] = _press_count
+	else:
+		_held.erase(code)
 	if down:
 		if _down_by.has(code) or _waiting.has(code):
 			return
@@ -267,3 +332,58 @@ func _emit(action: StringName, kind: ActionEvent.Kind, device: InputCode.DeviceK
 	event.dir = ActionEvent.Dir.NONE
 	event.repeat = false
 	_count += 1
+
+
+# `move` and `look` read held inputs from `_held` and `_axes`, never from the Waiting set, so a key
+# held across a context change moves at once when its context returns (rule 17).
+func _work_out_move_and_look() -> void:
+	_move = Vector2.ZERO
+	_look_rate = Vector2.ZERO
+	_look_distance = Vector2.ZERO
+	var pad_active: bool = active_device() == InputCode.DeviceKind.PAD
+	if _bindings.fires_in(&"move", _context):
+		var curve_move: float = _tuning.curve_exp_move if _tuning != null else 1.0
+		_move = InputFormulas.combine(_button_direction(&"move"), _stick_shaped(&"move", curve_move), pad_active)
+	if _bindings.fires_in(&"look", _context):
+		var curve_look: float = _tuning.curve_exp_look if _tuning != null else 1.0
+		var shaped: Vector2 = InputFormulas.combine(_button_direction(&"look"), _stick_shaped(&"look", curve_look), pad_active)
+		_look_rate = InputFormulas.look_rate(shaped, _options.look_sens_stick, _options.invert_x_stick, _options.invert_y_stick)
+		_look_distance = InputFormulas.look_distance(_mouse_moved, _options.look_sens_mouse, _options.invert_x_mouse, _options.invert_y_mouse)
+
+
+# Four buttons bound to an action (up, down, left, right), as a direction of length 0 or 1.
+func _button_direction(action: StringName) -> Vector2:
+	var seqs: Array[int] = [0, 0, 0, 0]
+	for device: int in 2:
+		for slot_index: int in [1, 2]:
+			_bindings.slot(action, device as InputCode.DeviceKind, slot_index, _scratch)
+			if _scratch.size() != 4:
+				continue
+			for index: int in 4:
+				seqs[index] = maxi(seqs[index], int(_held.get(_scratch[index], 0)))
+	var x: int = InputFormulas.key_axis(seqs[2], seqs[3])
+	var y: int = InputFormulas.key_axis(seqs[0], seqs[1])
+	return Vector2(x, y).normalized()
+
+
+# The direction of the longest stick bound to `action`, times formula 2's result.
+func _stick_shaped(action: StringName, curve_exp: float) -> Vector2:
+	var best: Vector2 = Vector2.ZERO
+	if _tuning == null:
+		return best
+	for slot_index: int in [1, 2]:
+		_bindings.slot(action, InputCode.DeviceKind.PAD, slot_index, _scratch)
+		if _scratch.size() != 1 or InputCode.kind_of(_scratch[0]) != InputCode.Kind.PAD_STICK:
+			continue
+		var scaled: Vector2 = _stick_scaled(_scratch[0] & 1)
+		var shaped: Vector2 = scaled.normalized() * InputFormulas.stick_shaped(scaled.length(), curve_exp)
+		if shaped.length() > best.length():
+			best = shaped
+	return best
+
+
+# Formula 1 for `stick` (0 left, 1 right): its direction times its scaled length.
+func _stick_scaled(stick: int) -> Vector2:
+	var raw: Vector2 = Vector2(_axes[stick * 2], _axes[stick * 2 + 1])
+	var inner: float = _options.dz_inner_right if stick == 1 else _options.dz_inner_left
+	return raw.normalized() * InputFormulas.stick_scaled(raw.length(), inner, _tuning.dz_outer)

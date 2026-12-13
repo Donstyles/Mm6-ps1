@@ -216,3 +216,9 @@ func _rebuild() -> void:
 func is_button(action: StringName) -> bool:
 	var def: ActionDef = _defs.get(action)
 	return def != null and (def.shape == ActionDef.Shape.BUTTON or def.shape == ActionDef.Shape.HELD)
+
+
+## True when `action` exists and fires in `context`.
+func fires_in(action: StringName, context: StringName) -> bool:
+	var def: ActionDef = _defs.get(action)
+	return def != null and def.contexts.has(context)

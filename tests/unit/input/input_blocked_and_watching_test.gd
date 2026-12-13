@@ -14,16 +14,7 @@ func before_each() -> void:
 	var logger: Log = Log.new(RecordingLogSink.new())
 	_reader.setup(logger)
 	scene_root.add_child(_reader)
-	var defs: Array[ActionDef] = []
-	for def: ActionDef in InputDefs.defaults():
-		if def.id != &"open_system_menu":
-			defs.append(def)
-	defs.append(ActionDef.from_row({
-		"id": "open_system_menu", "shape": "button", "contexts": ["exploring", "watching"],
-		"name_key": "input.open_system_menu.name", "essential_keys": true, "essential_pad": true,
-		"reserved_keys": ["key:Escape"], "reserved_pad": ["pad:start"],
-		"keys_1": [], "keys_2": [], "pad_1": [], "pad_2": [],
-	}))
+	var defs: Array[ActionDef] = InputDefs.defaults()
 	_system = InputSystem.new(defs, null, InputOptions.new(), [] as Array[Dictionary], _reader, FakeInputHost.new(), logger)
 	var made: Array = InputDefs.clocks()
 	_view = made[0]
