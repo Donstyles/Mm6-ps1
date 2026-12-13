@@ -1,7 +1,7 @@
 # Story 014: A close request begins closing in the frame it is read, in any mode, and abandons Loading's tasks
 
 > **Epic**: Frame loop, clocks and modes
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 6 Game flow, `src/flow/`)
 > **Type**: Integration
 > **Estimate**: M
@@ -35,7 +35,7 @@ Closing is never refused and never waits (rule 19). Game flow reads the close re
 
 *From ADR-0004 Validation 14 and GDD AC-21:*
 
-- [ ] **GIVEN** Loading running a recording leave task (done) and a task holding a fake threaded load (begun), with a change accepted last frame, **WHEN** the fake `AppExit` reports a close request before the next frame, **THEN** in that frame no slice runs, each begun task gets one `abandon` (current first, then newest first), last frame's accepted change is not applied, `closing_began` is emitted once and `exit_after_frame` called once, and every phase through `f7_between` runs; **AND** `quit_game()` called from an `f2_input` step does the same; **AND GIVEN** each of Boot, Loading, Exploring and Pause on top in turn, closing begins in the frame the request is read.
+- [x] **GIVEN** Loading running a recording leave task (done) and a task holding a fake threaded load (begun), with a change accepted last frame, **WHEN** the fake `AppExit` reports a close request before the next frame, **THEN** in that frame no slice runs, each begun task gets one `abandon` (current first, then newest first), last frame's accepted change is not applied, `closing_began` is emitted once and `exit_after_frame` called once, and every phase through `f7_between` runs; **AND** `quit_game()` called from an `f2_input` step does the same; **AND GIVEN** each of Boot, Loading, Exploring and Pause on top in turn, closing begins in the frame the request is read.
 
 ---
 
@@ -75,7 +75,17 @@ Closing is never refused and never waits (rule 19). Game flow reads the close re
 **Story Type**: Integration
 **Required evidence**: `tests/integration/flow/flow_closing_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh flow_closing`, 8 tests)
+
+**Seen failing first (test-first):** with `begin_closing_if_asked` and `quit_game` as empty stubs, the
+suite ran 1 passed, 7 failed. Failing line: `line 89: expected Array[String](["load:abandon",
+"leave:abandon"]), got Array[String](["load:run_slice"])`, and `line 91: expected 1, got 0`
+(`closing_began`). Then the code was written. Test-side finding: `quit_game()` from F2 follows an F0
+that already sliced, so that frame's log is `run_slice, abandon, abandon`.
+
+**Close proof:** `tests/integration/app/app_closing_probe.gd` no longer stands in for Game flow; the
+second process sends the window close request and the real Game flow step exits it with code 0, no
+ERROR line (`app_closing_test`).
 
 ---
 
@@ -83,3 +93,10 @@ Closing is never refused and never waits (rule 19). Game flow reads the close re
 
 - Depends on: `production/epics/frame-loop-and-modes/story-013-launch-leaves-boot-for-title-or-loading.md`, `production/epics/frame-loop-and-modes/story-012-loading-runs-one-slice-a-frame.md`
 - Unlocks: `production/epics/boot-and-composition-root/story-012-closing-tears-down-in-the-last-frame.md`
+
+**Ruling, 2026-12-13 (lead):** the builder had `quit_game` refuse with a fault during an
+announcement. That breaks rule 19 ("never refused"). Now a quit asked by a listener during an
+announcement is kept, and the next F0 close step begins closing, the same way as the window's
+request. Test `test_quit_game_asked_while_announcing_is_kept_and_begins_closing_at_the_next_f0`
+was seen failing first ("line 215: the quit is not refused with a fault expected 0, got 1"),
+then passing. 461 tests pass.

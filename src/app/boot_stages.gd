@@ -147,6 +147,7 @@ func stage_12(services: Services, close_if_asked: Callable) -> void:
 	var loop: FrameLoop = FrameLoop.new()
 	loop.setup(services.deferrer, services.clock_source, services.clock_view, services.logger,
 			true, null)
+	loop.add_step(&"f0_modes", services.game_flow.begin_closing_if_asked)
 	loop.add_step(&"f0_modes", services.game_flow.apply_pending)
 	loop.add_step(&"f0_modes", services.game_flow.step_loading)
 	loop.add_step(&"f4_stage", services.game_flow.count_stage)

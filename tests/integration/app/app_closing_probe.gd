@@ -1,6 +1,5 @@
 ## The root of the second engine process that stories 012 and 013 watch (ruling 2026-12-13). It sets
-## up App with shipped data in memory, a manual clock source and a printing log sink, adds it, stands
-## in for Game flow's close step (reads `AppExit`, calls `exit_after_frame()`), sends App the window's
+## up App with shipped data in memory, a manual clock source and a printing log sink, adds it, sends App the window's
 ## close request, and prints one `PROBE` line per fact. Its own `_exit_tree` runs after App's.
 extends Node
 
@@ -67,7 +66,6 @@ func _ready() -> void:
 	_last = Marker.new("last", tree_check)
 	_services.built.insert(0, _first)
 	_services.built.append(_last)
-	_app.services().frame_loop.add_step(&"f0_modes", _hear_close)
 	_take_weak_refs()
 
 
@@ -77,12 +75,6 @@ func _process(_delta: float) -> void:
 		print("PROBE top=%s" % _services.game_flow.top().mode_id)
 		print("PROBE close_sent frame=%d" % _frame)
 		_app.notification(NOTIFICATION_WM_CLOSE_REQUEST)
-
-
-# Stands in for Game flow's F0 close step (the frame-loop epic's): reads the window's wish.
-func _hear_close(_clocks: ClockView) -> void:
-	if _app.app_exit().close_requested():
-		_app.app_exit().exit_after_frame()
 
 
 func _exit_tree() -> void:

@@ -84,6 +84,10 @@ var _launch_tasks: Array[LoadingTask] = []
 var _then_mode: StringName = &""
 var _start_done: bool = false
 var _announcing: bool = false
+var _closing: bool = false
+# Rule 19: a quit asked during an announcement, kept for the next F0 close step.
+var _quit_kept: bool = false
+var _run_abandoned: bool = false
 # Loading's run: leave tasks then tasks as one list, where `tasks` start, the current index, and
 # whether the current task has begun and the run has asked for its mode.
 var _run: Array[LoadingTask] = []
@@ -214,8 +218,55 @@ func top() -> TopState:
 	return _top
 
 
-## First step of `f0_modes`: applies the one change accepted last frame.
+## First step of `f0_modes` (step 1a, rule 19): when the window asked to close, begins closing in
+## this frame; the change accepted last frame is not applied and Loading runs no slice. Never
+## refused, never waits; acts once.
+func begin_closing_if_asked(_clocks_now: ClockView) -> void:
+	if not _closing and (_quit_kept or _app_exit.close_requested()):
+		_begin_closing()
+
+
+## Rules 11b and 19, from a screen's "Quit" (called in F2): begins closing at once and abandons
+## Loading's begun tasks itself, since no later F0 comes this frame. Does nothing once closing began.
+## Asked by a listener during an announcement, it is never refused: it is kept, and the next F0
+## close step begins closing, as it does for the window's request.
+func quit_game() -> void:
+	if _announcing:
+		_quit_kept = true
+		return
+	if _closing:
+		return
+	_begin_closing()
+	_abandon_run()
+
+
+## True once closing began; it never ends.
+func is_closing() -> bool:
+	return _closing
+
+
+# Decision 8: tells the listeners, records the exit wish and applies nothing more.
+func _begin_closing() -> void:
+	_closing = true
+	_accepted = null
+	closing_began.emit()
+	_app_exit.exit_after_frame()
+
+
+# Lets go of every begun task of Loading's run, once: the current task first, then newest first.
+func _abandon_run() -> void:
+	if _run_abandoned or _stack.is_empty() or _stack[0].row.mode_id != &"loading" or _run_asked:
+		return
+	_run_abandoned = true
+	var last: int = _run_index if _run_begun else _run_index - 1
+	for i: int in range(mini(last, _run.size() - 1), -1, -1):
+		_run[i].abandon()
+
+
+## Second step of `f0_modes`: applies the one change accepted last frame; nothing once closing began.
 func apply_pending(_clocks_now: ClockView) -> void:
+	if _closing:
+		return
 	if _accepted != null:
 		_apply_accepted()
 	if _start_done and not _stack.is_empty() and _stack[_stack.size() - 1].row.mode_id == &"boot" \
@@ -295,8 +346,12 @@ func teardown() -> void:
 
 ## Second step of `f0_modes`: while Loading is the base mode, the current task does one slice
 ## (rule 18). A task that becomes current is begun, then sliced in the same frame; after the last
-## `DONE`, or at once for a run with no tasks, Game flow asks for the run's `then_mode`.
+## `DONE`, or at once for a run with no tasks, Game flow asks for the run's `then_mode`. Once closing
+## began it runs no slice and abandons the begun tasks, once (rule 19).
 func step_loading(clocks_now: ClockView) -> void:
+	if _closing:
+		_abandon_run()
+		return
 	if _stack.is_empty() or _stack[0].row.mode_id != &"loading" or _run_asked:
 		return
 	if _run_index >= _run.size():
@@ -441,4 +496,5 @@ func _begin_run(change: _Change) -> void:
 	_run_index = 0
 	_run_begun = false
 	_run_asked = false
+	_run_abandoned = false
 	_last_progress_time = _clocks.interface_time()
