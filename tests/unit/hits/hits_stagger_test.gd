@@ -145,7 +145,7 @@ func test_ac31_a_solid_club_staggers_aldith_and_she_is_announced() -> void:
 	var told: Array[BearerId] = []
 	rig.hits.staggered.connect(func(receiver: BearerId) -> void: told.append(receiver))
 	var issuer: RecordingStrikeIssuer = RecordingStrikeIssuer.new()
-	rig.hits.strike(_blow_on_hero(rig, ALDITH, ROLL_SOLID, CLUB_JOLT, issuer))
+	rig.hits.strike(rig.stand_striker(_blow_on_hero(rig, ALDITH, ROLL_SOLID, CLUB_JOLT, issuer)))
 	assert_eq(rig.log_sink.fault_count(), 0, "no fault: %s" % [rig.faults()])
 	assert_eq(told.size(), 1, "one staggered")
 	if told.size() == 1:
@@ -160,7 +160,7 @@ func test_ac31_a_glancing_club_does_not_stagger_aldith() -> void:
 	var told: Array[BearerId] = []
 	rig.hits.staggered.connect(func(receiver: BearerId) -> void: told.append(receiver))
 	var issuer: RecordingStrikeIssuer = RecordingStrikeIssuer.new()
-	rig.hits.strike(_blow_on_hero(rig, ALDITH, ROLL_GLANCING, CLUB_JOLT, issuer))
+	rig.hits.strike(rig.stand_striker(_blow_on_hero(rig, ALDITH, ROLL_GLANCING, CLUB_JOLT, issuer)))
 	assert_eq(told.size(), 0, "nothing announced")
 	if issuer.answers.size() == 1 and issuer.answers[0].hits.size() == 1:
 		assert_false(issuer.answers[0].hits[0].staggered)
@@ -171,12 +171,12 @@ func test_ac31_a_bite_staggers_tobin_only_when_telling() -> void:
 	_party(solid, TOBIN, TOBIN_FOOTING)
 	var told: Array[BearerId] = []
 	solid.hits.staggered.connect(func(receiver: BearerId) -> void: told.append(receiver))
-	solid.hits.strike(_blow_on_hero(solid, TOBIN, ROLL_SOLID, BITE_JOLT))
+	solid.hits.strike(solid.stand_striker(_blow_on_hero(solid, TOBIN, ROLL_SOLID, BITE_JOLT)))
 	assert_eq(told.size(), 0, "solid: 10 < 15")
 	var telling: HitsRig = _rig()
 	_party(telling, TOBIN, TOBIN_FOOTING)
 	telling.hits.staggered.connect(func(receiver: BearerId) -> void: told.append(receiver))
-	telling.hits.strike(_blow_on_hero(telling, TOBIN, ROLL_TELLING, BITE_JOLT))
+	telling.hits.strike(telling.stand_striker(_blow_on_hero(telling, TOBIN, ROLL_TELLING, BITE_JOLT)))
 	assert_eq(told.size(), 1, "telling: 15 >= 15")
 
 
@@ -185,7 +185,7 @@ func test_the_account_holds_the_jolt_against_the_footing() -> void:
 	_party(rig, ALDITH, ALDITH_FOOTING)
 	var reports: Array[BlowAccount] = []
 	rig.hits.strike_resolved.connect(func(report: BlowAccount) -> void: reports.append(report))
-	rig.hits.strike(_blow_on_hero(rig, ALDITH, ROLL_TELLING, CLUB_JOLT))
+	rig.hits.strike(rig.stand_striker(_blow_on_hero(rig, ALDITH, ROLL_TELLING, CLUB_JOLT)))
 	if not assert_eq(reports.size(), 1) or not assert_eq(reports[0].accounts.size(), 1):
 		return
 	var account: HitAccount = reports[0].accounts[0]
@@ -206,7 +206,7 @@ func test_ac50_a_creature_that_dies_of_the_blow_is_not_staggered_nor_announced()
 	var blow: Strike = HitsStrikes.direct(_named([_wolf()]), issuer, BearerId.hero(CORM))
 	blow.rolls_quality = false
 	blow.jolt = Strike.JOLT_MAX
-	rig.hits.strike(blow)
+	rig.hits.strike(rig.stand_striker(blow))
 	assert_eq(rig.log_sink.fault_count(), 0, "no fault: %s" % [rig.faults()])
 	assert_eq(told.size(), 0, "no staggered announced")
 	if not assert_eq(issuer.answers.size(), 1) or not assert_eq(issuer.answers[0].hits.size(), 1):
@@ -227,7 +227,7 @@ func test_the_same_blow_on_a_creature_that_lives_staggers_it() -> void:
 	var blow: Strike = HitsStrikes.direct(_named([_wolf()]), null, BearerId.hero(CORM))
 	blow.rolls_quality = false
 	blow.jolt = Strike.JOLT_MAX
-	rig.hits.strike(blow)
+	rig.hits.strike(rig.stand_striker(blow))
 	assert_eq(told.size(), 1, "AC-50's blow staggers a wolf that does not die of it")
 
 
@@ -241,7 +241,7 @@ func test_a_blow_of_no_harm_still_staggers() -> void:
 	shove.harm_low = 0
 	shove.harm_high = 0
 	shove.jolt = CLUB_JOLT
-	rig.hits.strike(shove)
+	rig.hits.strike(rig.stand_striker(shove))
 	assert_eq(rig.receivers.harm_calls.size(), 0, "nothing taken (lead ruling 1)")
 	assert_eq(told.size(), 1, "rule 21: the jolt is not harm")
 
@@ -262,7 +262,7 @@ func test_staggered_follows_its_own_hits_harm_and_comes_before_strike_resolved()
 	blow.rolls_quality = false
 	blow.falls_on = Strike.FallsOn.ALL
 	blow.jolt = CLUB_JOLT
-	rig.hits.strike(blow)
+	rig.hits.strike(rig.stand_striker(blow))
 	assert_eq(order, PackedStringArray(["staggered hero 0 announcing=true",
 			"staggered hero 1 announcing=true", "staggered hero 2 announcing=true",
 			"staggered hero 3 announcing=true", "resolved", "answered"]),
@@ -275,10 +275,10 @@ func test_a_strike_from_a_staggered_listener_is_refused() -> void:
 	var rig: HitsRig = _rig()
 	rig.receivers.set_health(_wolf(), HEALTH)
 	rig.hits.staggered.connect(func(_receiver: BearerId) -> void:
-		rig.hits.strike(HitsStrikes.direct(_named([_wolf()]), null)))
+		rig.hits.strike(rig.stand_striker(HitsStrikes.direct(_named([_wolf()]), null))))
 	var blow: Strike = HitsStrikes.direct(_named([_wolf()]), null, BearerId.hero(CORM))
 	blow.rolls_quality = false
 	blow.jolt = CLUB_JOLT
-	rig.hits.strike(blow)
+	rig.hits.strike(rig.stand_striker(blow))
 	assert_eq(rig.log_sink.fault_count(), 1, "one fault (strike_in_progress)")
 	assert_eq(rig.receivers.harm_calls.size(), 1, "the inner strike touched nothing")

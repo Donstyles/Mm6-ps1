@@ -102,7 +102,7 @@ func _kept(rig: HitsRig) -> Array[HitAccount]:
 
 func test_ac39_the_account_holds_every_part_of_ac25s_first_blow() -> void:
 	var rig: HitsRig = _rig()
-	rig.hits.strike(_maul(rig))
+	rig.hits.strike(rig.stand_striker(_maul(rig)))
 	assert_eq(rig.log_sink.fault_count(), 0, "no fault: %s" % [rig.faults()])
 	var kept: Array[HitAccount] = _kept(rig)
 	if not assert_eq(kept.size(), 1, "one hit, one account"):
@@ -140,7 +140,7 @@ func test_the_kept_account_is_the_one_announced() -> void:
 	var rig: HitsRig = _rig()
 	var reports: Array[BlowAccount] = []
 	rig.hits.strike_resolved.connect(func(report: BlowAccount) -> void: reports.append(report))
-	rig.hits.strike(_maul(rig))
+	rig.hits.strike(rig.stand_striker(_maul(rig)))
 	var kept: Array[HitAccount] = _kept(rig)
 	if reports.size() == 1 and reports[0].accounts.size() == 1 and kept.size() == 1:
 		assert_true(is_same(kept[0], reports[0].accounts[0]), "made once, kept as announced")
@@ -150,7 +150,7 @@ func test_the_kept_accounts_are_readable_from_a_strike_resolved_listener() -> vo
 	var rig: HitsRig = _rig()
 	var seen: Array[int] = []
 	rig.hits.strike_resolved.connect(func(_report: BlowAccount) -> void: seen.append(_kept(rig).size()))
-	rig.hits.strike(_maul(rig))
+	rig.hits.strike(rig.stand_striker(_maul(rig)))
 	assert_eq(seen, [1] as Array[int], "kept before it is announced")
 
 
@@ -160,7 +160,7 @@ func test_a_blow_on_all_keeps_one_account_per_hero_in_slot_order() -> void:
 	var blow: Strike = HitsStrikes.direct(_named([BearerId.party()]), null, _wolf())
 	blow.rolls_quality = false
 	blow.falls_on = Strike.FallsOn.ALL
-	rig.hits.strike(blow)
+	rig.hits.strike(rig.stand_striker(blow))
 	var slots: Array[int] = []
 	for account: HitAccount in _kept(rig):
 		slots.append(account.receiver.slot)
@@ -169,7 +169,7 @@ func test_a_blow_on_all_keeps_one_account_per_hero_in_slot_order() -> void:
 
 func test_a_direct_strike_touching_nobody_keeps_no_account() -> void:
 	var rig: HitsRig = _rig()
-	rig.hits.strike(HitsStrikes.direct(_named([_wolf()]), null))
+	rig.hits.strike(rig.stand_striker(HitsStrikes.direct(_named([_wolf()]), null)))
 	assert_eq(_kept(rig).size(), 0)
 
 
@@ -181,7 +181,7 @@ func test_ac39_after_33_hits_32_are_kept_and_the_first_is_gone() -> void:
 	var made: Array[HitAccount] = []
 	rig.hits.strike_resolved.connect(func(report: BlowAccount) -> void: made.append_array(report.accounts))
 	for at: int in 33:
-		rig.hits.strike(HitsStrikes.direct(_named([_wolf()]), null))
+		rig.hits.strike(rig.stand_striker(HitsStrikes.direct(_named([_wolf()]), null)))
 	assert_eq(made.size(), 33, "33 hits")
 	var kept: Array[HitAccount] = _kept(rig)
 	if not assert_eq(kept.size(), 32, "account_keep 32"):
@@ -193,7 +193,7 @@ func test_ac39_after_33_hits_32_are_kept_and_the_first_is_gone() -> void:
 
 func test_accounts_appends_to_out_and_never_clears_it() -> void:
 	var rig: HitsRig = _rig()
-	rig.hits.strike(_maul(rig))
+	rig.hits.strike(rig.stand_striker(_maul(rig)))
 	var out: Array[HitAccount] = [HitAccount.new()]
 	rig.hits.accounts(out)
 	assert_eq(out.size(), 2, "ADR-0018 Decision 5: appends")
@@ -205,7 +205,7 @@ func test_account_keep_is_read_from_the_knobs() -> void:
 	var made: Array[HitAccount] = []
 	rig.hits.strike_resolved.connect(func(report: BlowAccount) -> void: made.append_array(report.accounts))
 	for at: int in 11:
-		rig.hits.strike(HitsStrikes.direct(_named([_wolf()]), null))
+		rig.hits.strike(rig.stand_striker(HitsStrikes.direct(_named([_wolf()]), null)))
 	var kept: Array[HitAccount] = _kept(rig)
 	assert_eq(kept.size(), 8)
 	if kept.size() == 8:
@@ -215,7 +215,7 @@ func test_account_keep_is_read_from_the_knobs() -> void:
 
 func test_kept_accounts_are_emptied_in_hits_own_party_ready_answer() -> void:
 	var rig: HitsRig = _rig()
-	rig.hits.strike(_maul(rig))
+	rig.hits.strike(rig.stand_striker(_maul(rig)))
 	rig.hits._on_party_ready()
 	assert_eq(_kept(rig).size(), 1, "a D handler only defers (ADR-0006)")
 	rig.deferrer.drain()
@@ -278,7 +278,7 @@ func _fight(seed_value: int) -> PackedStringArray:
 				blow.uses_might = true
 				blow.most_receivers = 2
 				blow.jolt = JOLT
-		rig.hits.strike(blow)
+		rig.hits.strike(rig.stand_striker(blow))
 	assert_eq(rig.log_sink.fault_count(), 0, "no fault: %s" % [rig.faults()])
 	return lines
 
@@ -328,7 +328,7 @@ func _reach(issuer: StrikeIssuer) -> Strike:
 func _landed_of(rig: HitsRig, count: int) -> int:
 	var issuer: RecordingStrikeIssuer = RecordingStrikeIssuer.new()
 	for at: int in count:
-		rig.hits.strike(_reach(issuer))
+		rig.hits.strike(rig.stand_striker(_reach(issuer)))
 	var landed: int = 0
 	for answer: StrikeAnswer in issuer.answers:
 		if answer.touched and answer.hits.size() == 1 and answer.hits[0].receiver.equals(_wolf()):
@@ -381,7 +381,7 @@ func test_a_reach_never_touches_its_own_strikers_body() -> void:
 	var issuer: RecordingStrikeIssuer = RecordingStrikeIssuer.new()
 	var blow: Strike = _reach(issuer)
 	blow.most_receivers = 2
-	rig.hits.strike(blow)
+	rig.hits.strike(rig.stand_striker(blow))
 	assert_eq(issuer.answers[0].hits.size(), 1, "the party's body is Corm's own (rule 3)")
 	assert_eq(rig.cover.asks, 0, "the party was not touched")
 
@@ -392,7 +392,7 @@ func test_a_reach_takes_the_smallest_angle_first() -> void:
 	_place(rig, _wolf(), 1.5, 25.0)
 	_place(rig, near_angle, IN_REACH, -5.0)
 	var issuer: RecordingStrikeIssuer = RecordingStrikeIssuer.new()
-	rig.hits.strike(_reach(issuer))
+	rig.hits.strike(rig.stand_striker(_reach(issuer)))
 	if assert_eq(issuer.answers[0].hits.size(), 1):
 		assert_true(issuer.answers[0].hits[0].receiver.equals(near_angle), "rule 13: angle before gap")
 

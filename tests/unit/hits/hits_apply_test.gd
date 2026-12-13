@@ -78,7 +78,7 @@ func test_ac30_a_creature_with_5_health_shows_19_worked_out_5_taken_and_went_dow
 	var rig: HitsRig = _rig()
 	rig.receivers.set_health(_wolf(), WOLF_HEALTH)
 	var issuer: RecordingStrikeIssuer = RecordingStrikeIssuer.new()
-	rig.hits.strike(_maul_on_wolf(rig, issuer))
+	rig.hits.strike(rig.stand_striker(_maul_on_wolf(rig, issuer)))
 	assert_eq(rig.log_sink.fault_count(), 0, "no fault: %s" % [rig.faults()])
 	assert_eq(issuer.answers.size(), 1, "answered once")
 	if issuer.answers.size() != 1:
@@ -102,7 +102,7 @@ func test_ac19_a_blow_on_one_falls_on_the_hero_supplied_and_no_other() -> void:
 	rig.first_party(HERO_HEALTH)
 	rig.chance.ints.assign([WENNA, HARM_10])
 	var issuer: RecordingStrikeIssuer = RecordingStrikeIssuer.new()
-	rig.hits.strike(_blow_on_party(issuer, Strike.FallsOn.ONE))
+	rig.hits.strike(rig.stand_striker(_blow_on_party(issuer, Strike.FallsOn.ONE)))
 	assert_eq(rig.receivers.harm_calls.size(), 1, "one hero hit")
 	if rig.receivers.harm_calls.size() == 1:
 		assert_eq(_harm_line(rig.receivers.harm_calls[0]), "hero 2 8 blow", "Wenna, armour 2")
@@ -118,7 +118,7 @@ func test_ac19_a_blow_on_all_lands_on_the_four_in_slot_order() -> void:
 	rig.first_party(HERO_HEALTH)
 	rig.chance.ints.assign([HARM_10])
 	var issuer: RecordingStrikeIssuer = RecordingStrikeIssuer.new()
-	rig.hits.strike(_blow_on_party(issuer, Strike.FallsOn.ALL))
+	rig.hits.strike(rig.stand_striker(_blow_on_party(issuer, Strike.FallsOn.ALL)))
 	var lines: PackedStringArray = PackedStringArray()
 	for call: Array in rig.receivers.harm_calls:
 		lines.append(_harm_line(call))
@@ -140,7 +140,7 @@ func test_every_hit_is_worked_out_before_the_first_is_applied() -> void:
 	rig.chance.ints.assign([50, HARM_10])
 	var blow: Strike = _blow_on_party(RecordingStrikeIssuer.new(), Strike.FallsOn.ALL)
 	blow.rolls_quality = true
-	rig.hits.strike(blow)
+	rig.hits.strike(rig.stand_striker(blow))
 	var last_worked: int = -1
 	var first_applied: int = -1
 	for at: int in rig.receivers.calls.size():
@@ -163,7 +163,7 @@ func test_draws_per_hit_are_hero_pick_then_quality_then_harm() -> void:
 	blow.rolls_quality = true
 	var accounts: Array[BlowAccount] = []
 	rig.hits.strike_resolved.connect(func(report: BlowAccount) -> void: accounts.append(report))
-	rig.hits.strike(blow)
+	rig.hits.strike(rig.stand_striker(blow))
 	assert_eq(accounts.size(), 1)
 	if accounts.size() != 1 or accounts[0].accounts.size() != 1:
 		return
@@ -187,7 +187,7 @@ func test_strike_resolved_is_announced_once_before_the_one_answer() -> void:
 		reports.append(report))
 	var blow: Strike = _maul_on_wolf(rig, issuer)
 	blow.ticket = 41
-	rig.hits.strike(blow)
+	rig.hits.strike(rig.stand_striker(blow))
 	assert_eq(order, PackedStringArray(["resolved announcing=true", "answered announcing=false"]))
 	assert_false(rig.hits.is_announcing())
 	if reports.size() != 1 or issuer.answers.size() != 1:
@@ -213,13 +213,13 @@ func test_a_strike_made_while_a_strike_is_in_progress_is_refused() -> void:
 	rig.receivers.set_health(_wolf(), 50)
 	var issuer: RecordingStrikeIssuer = RecordingStrikeIssuer.new()
 	issuer.on_answered = func(_answer: StrikeAnswer) -> void:
-		rig.hits.strike(HitsStrikes.direct(_named([_wolf()]), null))
-	rig.hits.strike(HitsStrikes.direct(_named([_wolf()]), issuer))
+		rig.hits.strike(rig.stand_striker(HitsStrikes.direct(_named([_wolf()]), null)))
+	rig.hits.strike(rig.stand_striker(HitsStrikes.direct(_named([_wolf()]), issuer)))
 	assert_eq(rig.log_sink.fault_count(), 1, "one fault")
 	if rig.log_sink.fault_count() == 1:
 		assert_true(rig.faults()[0].contains(String(Hits.FAULT_STRIKE_IN_PROGRESS)), rig.faults()[0])
 	assert_eq(rig.receivers.harm_calls.size(), 1, "the inner strike touched nothing")
-	rig.hits.strike(HitsStrikes.direct(_named([_wolf()]), null))
+	rig.hits.strike(rig.stand_striker(HitsStrikes.direct(_named([_wolf()]), null)))
 	assert_eq(rig.receivers.harm_calls.size(), 2, "after the return a strike is taken again")
 
 
@@ -227,8 +227,8 @@ func test_a_strike_from_a_strike_resolved_listener_is_refused() -> void:
 	var rig: HitsRig = _rig()
 	rig.receivers.set_health(_wolf(), 50)
 	rig.hits.strike_resolved.connect(func(_report: BlowAccount) -> void:
-		rig.hits.strike(HitsStrikes.direct(_named([_wolf()]), null)))
-	rig.hits.strike(HitsStrikes.direct(_named([_wolf()]), null))
+		rig.hits.strike(rig.stand_striker(HitsStrikes.direct(_named([_wolf()]), null))))
+	rig.hits.strike(rig.stand_striker(HitsStrikes.direct(_named([_wolf()]), null)))
 	assert_eq(rig.log_sink.fault_count(), 1)
 	assert_eq(rig.receivers.harm_calls.size(), 1)
 
@@ -238,14 +238,14 @@ func test_a_strike_handed_twice_in_one_frame_is_refused_as_reused() -> void:
 	rig.receivers.set_health(_wolf(), 50)
 	var issuer: RecordingStrikeIssuer = RecordingStrikeIssuer.new()
 	var blow: Strike = HitsStrikes.direct(_named([_wolf()]), issuer)
-	rig.hits.strike(blow)
-	rig.hits.strike(blow)
+	rig.hits.strike(rig.stand_striker(blow))
+	rig.hits.strike(rig.stand_striker(blow))
 	assert_eq(rig.log_sink.fault_count(), 1, "one fault")
 	if rig.log_sink.fault_count() == 1:
 		assert_true(rig.faults()[0].contains(String(Hits.FAULT_STRIKE_REUSED)), rig.faults()[0])
 	assert_eq(rig.receivers.harm_calls.size(), 1, "the second touched nothing")
 	assert_eq(issuer.answers.size(), 1, "and was not answered")
-	rig.hits.strike(HitsStrikes.direct(_named([_wolf()]), issuer))
+	rig.hits.strike(rig.stand_striker(HitsStrikes.direct(_named([_wolf()]), issuer)))
 	assert_eq(rig.receivers.harm_calls.size(), 2, "a new Strike in the same frame is taken")
 
 
@@ -253,9 +253,9 @@ func test_the_frame_list_of_strikes_is_emptied_when_the_frame_moves_on() -> void
 	var rig: HitsRig = _rig()
 	rig.receivers.set_health(_wolf(), 50)
 	var blow: Strike = HitsStrikes.direct(_named([_wolf()]), null)
-	rig.hits.strike(blow)
+	rig.hits.strike(rig.stand_striker(blow))
 	rig.next_frame()
-	rig.hits.strike(blow)
+	rig.hits.strike(rig.stand_striker(blow))
 	assert_eq(rig.log_sink.fault_count(), 0, "ADR-0018 Decision 2: kept for one frame index only")
 	assert_eq(rig.receivers.harm_calls.size(), 2)
 
@@ -267,7 +267,7 @@ func test_a_strike_of_no_harm_lands_without_calling_take_harm() -> void:
 	var shove: Strike = HitsStrikes.direct(_named([_wolf()]), issuer)
 	shove.harm_low = 0
 	shove.harm_high = 0
-	rig.hits.strike(shove)
+	rig.hits.strike(rig.stand_striker(shove))
 	assert_eq(rig.receivers.harm_calls.size(), 0, "nothing to take (rule 17; lead ruling 1)")
 	assert_eq(issuer.answers.size(), 1)
 	if issuer.answers.size() == 1:
@@ -280,7 +280,7 @@ func test_a_named_receiver_that_cannot_be_harmed_is_not_called() -> void:
 	rig.receivers.set_health(BearerId.for_creature(2), 0)
 	rig.receivers.set_health(_wolf(), 50)
 	var issuer: RecordingStrikeIssuer = RecordingStrikeIssuer.new()
-	rig.hits.strike(HitsStrikes.direct(_named([BearerId.for_creature(2), _wolf()]), issuer))
+	rig.hits.strike(rig.stand_striker(HitsStrikes.direct(_named([BearerId.for_creature(2), _wolf()]), issuer)))
 	assert_eq(rig.receivers.harm_calls.size(), 1)
 	if rig.receivers.harm_calls.size() == 1:
 		assert_true((rig.receivers.harm_calls[0][0] as BearerId).equals(_wolf()))
@@ -292,7 +292,7 @@ func test_a_direct_strike_touching_nobody_is_answered_and_not_announced() -> voi
 	var told: Array[String] = []
 	rig.hits.strike_resolved.connect(func(_report: BlowAccount) -> void: told.append("resolved"))
 	rig.hits.whiffed.connect(func(_blow: Strike) -> void: told.append("whiffed"))
-	rig.hits.strike(HitsStrikes.direct(_named([_wolf()]), issuer))
+	rig.hits.strike(rig.stand_striker(HitsStrikes.direct(_named([_wolf()]), issuer)))
 	assert_eq(told.size(), 0, "rule 26: a whiff is a reach or burst that touched nothing")
 	assert_eq(issuer.answers.size(), 1)
 	if issuer.answers.size() == 1:

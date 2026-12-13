@@ -20,6 +20,8 @@ const TOBIN: int = 3
 const FIRST_PARTY_LIMITS: Array[int] = [108, 92, 63, 36]
 ## The `registry_grid` knob's default, metres (ADR-0010 Decision 14).
 const REGISTRY_GRID: float = 4.0
+## The health `stand_striker` gives a striker that has none set: alive, never put down by a test.
+const STRIKER_HEALTH: int = 1000
 ## The `deferred_calls_max` knob's default (ADR-0006 Decision 8).
 const DEFERRED_CALLS_MAX: int = 1000
 
@@ -114,6 +116,17 @@ func release() -> void:
 		var name: StringName = entry["name"]
 		for connection: Dictionary in hits.get_signal_connection_list(name):
 			hits.disconnect(name, connection["callable"])
+
+
+## Hits story 029 (rule 27, ADR-0018 Decision 5): a striker that cannot be harmed and did not go
+## down this frame is refused, and `RecordingReceivers` answers 0 health for a bearer not set. Gives
+## `blow`'s striker `STRIKER_HEALTH` when it has none set, and returns `blow`, so a test that only
+## needs a living striker says so where it strikes.
+func stand_striker(blow: Strike) -> Strike:
+	if blow != null and blow.striker != null and blow.striker.kind != BearerId.Kind.PARTY \
+			and receivers.health_of(blow.striker) == 0:
+		receivers.set_health(blow.striker, STRIKER_HEALTH)
+	return blow
 
 
 ## Moves the clocks on one frame, world Running.

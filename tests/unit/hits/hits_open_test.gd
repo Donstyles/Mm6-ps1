@@ -43,7 +43,7 @@ func _blow_on_wolf(strike_lean: int = 0) -> Strike:
 func _account_of(rig: HitsRig, blow: Strike) -> HitAccount:
 	var reports: Array[BlowAccount] = []
 	rig.hits.strike_resolved.connect(func(report: BlowAccount) -> void: reports.append(report))
-	rig.hits.strike(blow)
+	rig.hits.strike(rig.stand_striker(blow))
 	if reports.size() != 1 or reports[0].accounts.size() != 1:
 		return null
 	return reports[0].accounts[0]
@@ -53,7 +53,7 @@ func _account_of(rig: HitsRig, blow: Strike) -> HitAccount:
 func _hit_of(rig: HitsRig, blow: Strike) -> HitResult:
 	var issuer: RecordingStrikeIssuer = RecordingStrikeIssuer.new()
 	blow.issuer = issuer
-	rig.hits.strike(blow)
+	rig.hits.strike(rig.stand_striker(blow))
 	if issuer.answers.size() != 1 or issuer.answers[0].hits.size() != 1:
 		return null
 	return issuer.answers[0].hits[0]
@@ -142,7 +142,7 @@ func test_a_strike_that_needs_the_open_source_before_bind_actors_logs_one_fault_
 	var issuer: RecordingStrikeIssuer = RecordingStrikeIssuer.new()
 	var blow: Strike = _blow_on_wolf()
 	blow.issuer = issuer
-	rig.hits.strike(blow)
+	rig.hits.strike(rig.stand_striker(blow))
 	assert_eq(rig.log_sink.fault_count(), 1, "one fault")
 	if rig.log_sink.fault_count() == 1:
 		assert_true(rig.faults()[0].contains(String(Hits.FAULT_ACTORS_NOT_BOUND)), rig.faults()[0])
@@ -156,7 +156,7 @@ func test_a_strike_that_needs_no_actor_resolves_before_bind_actors() -> void:
 	rig.receivers.set_health(_wolf(), HEALTH)
 	var blow: Strike = _blow_on_wolf()
 	blow.rolls_quality = false
-	rig.hits.strike(blow)
+	rig.hits.strike(rig.stand_striker(blow))
 	assert_eq(rig.log_sink.fault_count(), 0)
 	assert_eq(rig.receivers.harm_calls.size(), 1)
 

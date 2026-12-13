@@ -134,7 +134,7 @@ func test_a_burst_is_resolved_with_one_sight_ray_per_body_in_its_radius_and_no_f
 	_place(rig, wolf, Vector3(0.0, 0.0, -2.0))
 	_place(rig, BearerId.for_creature(PUP), Vector3(0.0, 0.0, -9.0))
 	var issuer: RecordingStrikeIssuer = RecordingStrikeIssuer.new()
-	rig.hits.strike(HitsStrikes.burst(Vector3.ZERO, BLAST_RADIUS, issuer, BearerId.hero(HitsRig.CORM)))
+	rig.hits.strike(rig.stand_striker(HitsStrikes.burst(Vector3.ZERO, BLAST_RADIUS, issuer, BearerId.hero(HitsRig.CORM))))
 	assert_eq(_hit_ids(issuer.answers[0]), PackedStringArray([wolf.describe()]), "the pup is beyond 3 m")
 	assert_eq(rig.world.rays, 1, "no ray for a body outside the radius")
 	assert_eq(rig.receivers.harm_calls.size(), 1)
@@ -148,7 +148,7 @@ func test_a_burst_whose_centre_is_inside_a_body_touches_it_with_no_sight_ray() -
 	# A wall box enclosing the centre would cut every line out of it; none is cast.
 	rig.world.add_box(AABB(Vector3(-1.0, 0.0, -2.5), Vector3(2.0, 3.0, 1.0)))
 	var issuer: RecordingStrikeIssuer = RecordingStrikeIssuer.new()
-	rig.hits.strike(HitsStrikes.burst(Vector3(0.0, 0.5, -2.0), BLAST_RADIUS, issuer))
+	rig.hits.strike(rig.stand_striker(HitsStrikes.burst(Vector3(0.0, 0.5, -2.0), BLAST_RADIUS, issuer)))
 	assert_eq(_hit_ids(issuer.answers[0]), PackedStringArray([wolf.describe()]), "rule 11's exception")
 	assert_eq(rig.world.rays, 0)
 
@@ -163,7 +163,7 @@ func test_a_burst_never_touches_its_own_striker_even_when_it_names_the_strikers_
 	var blow: Strike = HitsStrikes.burst(Vector3(0.0, 0.8, 0.0), BLAST_RADIUS, issuer, wolf)
 	blow.harms_sides.append(HitsStrikes.SIDE_HOSTILE)
 	blow.most_receivers = 8
-	rig.hits.strike(blow)
+	rig.hits.strike(rig.stand_striker(blow))
 	assert_eq(_hit_ids(issuer.answers[0]), PackedStringArray([pup.describe()]), "Edge Cases, Strikes")
 
 
@@ -174,7 +174,7 @@ func test_a_heros_burst_on_the_partys_own_body_touches_no_hero() -> void:
 	var blow: Strike = HitsStrikes.burst(Vector3(0.0, 0.9, 0.0), BLAST_RADIUS, issuer, BearerId.hero(HitsRig.CORM))
 	blow.harms_sides.append(HitsStrikes.SIDE_PARTY)
 	rig.chance.ints.assign([PICK_FIRST, QUALITY_SOLID, HitsStrikes.HARM])
-	rig.hits.strike(blow)
+	rig.hits.strike(rig.stand_striker(blow))
 	assert_false(issuer.answers[0].touched, "rule 3: no strike harms its own striker; a hero's body is the party's")
 	assert_eq(rig.cover.asks, 0, "the party was not touched")
 
@@ -184,7 +184,7 @@ func test_a_burst_that_touches_nothing_whiffs_and_is_answered_touched_nothing() 
 	var whiffs: Array[Strike] = []
 	rig.hits.whiffed.connect(func(blow: Strike) -> void: whiffs.append(blow))
 	var issuer: RecordingStrikeIssuer = RecordingStrikeIssuer.new()
-	rig.hits.strike(HitsStrikes.burst(Vector3.ZERO, BLAST_RADIUS, issuer))
+	rig.hits.strike(rig.stand_striker(HitsStrikes.burst(Vector3.ZERO, BLAST_RADIUS, issuer)))
 	assert_eq(whiffs.size(), 1, "rule 26")
 	assert_false(issuer.answers[0].touched)
 	assert_eq(rig.faults(), PackedStringArray())
@@ -197,7 +197,7 @@ func test_a_direct_strike_does_not_harm_a_named_receiver_whose_side_it_does_not_
 	rig.receivers.set_health(pup, STAND_IN_HEALTH)
 	var named: Array[BearerId] = [pup, BearerId.hero(HitsRig.TOBIN)]
 	var issuer: RecordingStrikeIssuer = RecordingStrikeIssuer.new()
-	rig.hits.strike(HitsStrikes.direct(named, issuer, wolf))
+	rig.hits.strike(rig.stand_striker(HitsStrikes.direct(named, issuer, wolf)))
 	assert_eq(_hit_ids(issuer.answers[0]), PackedStringArray([BearerId.hero(HitsRig.TOBIN).describe()]),
 			"a hostile creature's strike harms the party, not its own pack (rule 3)")
 
@@ -212,7 +212,7 @@ func test_a_shot_passes_a_receiver_whose_side_it_does_not_name_and_meets_the_nex
 	var blow: Strike = HitsStrikes.shot(Vector3(0.0, 1.0, -4.0), Vector3.BACK, issuer, wolf)
 	blow.rolls_quality = false
 	rig.chance.ints.assign([PICK_FIRST, HitsStrikes.HARM])
-	rig.hits.strike(blow)
+	rig.hits.strike(rig.stand_striker(blow))
 	var clocks: ClockView = ClockView.new()
 	ClockWriter.new(clocks).write(1.0, 1.0, 0.0, 1.0, ClockView.Level.RUNNING, true)
 	rig.hits.step_shots(clocks)

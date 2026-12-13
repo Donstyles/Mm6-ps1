@@ -23,7 +23,11 @@
 ## returns heard in `w4_bodies` by formulas 7 and 8 (rule 23), a landing and a return within
 ## `fall_merge_time` merged per hero. Story 027: each hit's place (rule 26, ruling R24), and each
 ## landing or return that costs anyone is announced as a direct strike with the reason `fall` or
-## `return` (ruling R48), its accounts kept, in `w4_landings` after the frame's shots.
+## `return` (ruling R48), its accounts kept, in `w4_landings` after the frame's shots. Story 029:
+## the frame's went-down list holds every bearer (ADR-0018 Decision 4), so a receiver that went down
+## earlier in the frame is touched for 0 by its later strikes (rule 27, ruling R72), and a striker
+## down since an earlier frame is refused while one put down earlier in this frame still strikes
+## (Decision 5, ruling R26).
 class_name Hits
 extends StrikeSink
 
@@ -108,6 +112,10 @@ var _party_pushed: bool = false
 ## The heroes' ids, made once (architecture section 13.5: owners cache their ids).
 var _hero_ids: Array[BearerId] = []
 # Reused by one strike's work-out; never kept past `strike()`'s return.
+# The hero slots of the frame's went-down list, in order, for rule 14's last-Down shot.
+var _down_slots: Array[int] = []
+# The hero slots one strike put down, sorted into slot order by `_note_downs`.
+var _strike_down_slots: Array[int] = []
 var _touched: Array[BearerId] = []
 var _standing: Array[int] = []
 var _covering: Array[int] = []
@@ -199,7 +207,9 @@ func strike(blow: Strike) -> void:
 	if _handed_before(blow):
 		_refuse(blow, FAULT_STRIKE_REUSED)
 		return
-	var fault: StringName = HitsRules.strike_fault(blow, _tuning, _kinds, _clocks.world_running())
+	var running: bool = _clocks.world_running()
+	var fault: StringName = HitsRules.strike_fault(blow, _tuning, _kinds, running,
+			running and _striker_down_earlier(blow))
 	if fault != &"":
 		_refuse(blow, fault)
 		return
@@ -459,7 +469,7 @@ func _shot_may_harm(blow: Strike, met: BearerId) -> bool:
 	if not _side_harmed(blow, met):
 		return false
 	if met.kind != BearerId.Kind.PARTY:
-		return not _receivers.is_untouchable(met) and _receivers.can_be_harmed(met)
+		return _touchable(met)
 	return _any_hero_standing() or _last_down_now() >= 0
 
 
@@ -473,27 +483,61 @@ func _any_hero_standing() -> bool:
 
 # Rule 14 (ADR-0018 Decision 4): the hero slot that went Down last in this frame, or -1.
 func _last_down_now() -> int:
-	if _store.heroes_down_frame != _clocks.frame_index():
-		return -1
-	return HitsRules.last_down(_store.heroes_down)
+	_down_slots.clear()
+	if _store.went_down_frame == _clocks.frame_index():
+		for bearer: BearerId in _store.went_down:
+			if bearer.kind == BearerId.Kind.HERO:
+				_down_slots.append(bearer.slot)
+	return HitsRules.last_down(_down_slots)
 
 
-# Keeps the heroes this strike put Down, in slot order, in this frame's list (ADR-0018 Decision 4).
+# Rules 2 and 27 (ADR-0018 Decision 4): true when `bearer` is in this frame's went-down list.
+func _down_this_frame(bearer: BearerId) -> bool:
+	if _store.went_down_frame != _clocks.frame_index():
+		return false
+	return _has(_store.went_down, bearer)
+
+
+# Rules 2 and 27 for a hero or a creature a strike may touch: not untouchable, and either able to
+# be harmed now or put down earlier in this frame (touched for 0, ruling R72). One down since an
+# earlier frame is not touched.
+func _touchable(bearer: BearerId) -> bool:
+	if _receivers.is_untouchable(bearer):
+		return false
+	return _receivers.can_be_harmed(bearer) or _down_this_frame(bearer)
+
+
+# Rule 27 (ADR-0018 Decision 5, ruling R26): true when the strike's striker, a hero or a creature,
+# cannot be harmed now and did not go down earlier in this frame, so it went down in an earlier
+# frame. A strike from the world (no striker) or the party's body is never refused for this.
+func _striker_down_earlier(blow: Strike) -> bool:
+	var striker: BearerId = blow.striker
+	if striker == null or striker.kind == BearerId.Kind.PARTY:
+		return false
+	return not _receivers.can_be_harmed(striker) and not _down_this_frame(striker)
+
+
+# Keeps every bearer this strike put down in this frame's list, in the order of its hits, its
+# heroes in slot order among themselves (ADR-0018 Decision 4; story 029 widened it from heroes).
 func _note_downs(results: Array[HitResult]) -> void:
 	var frame: int = _clocks.frame_index()
-	if _store.heroes_down_frame != frame:
-		_store.heroes_down.clear()
-		_store.heroes_down_frame = frame
-	var first: int = _store.heroes_down.size()
+	if _store.went_down_frame != frame:
+		_store.went_down.clear()
+		_store.went_down_frame = frame
+	_strike_down_slots.clear()
 	for result: HitResult in results:
 		if result.went_down and result.receiver.kind == BearerId.Kind.HERO:
-			var at: int = _store.heroes_down.size()
-			_store.heroes_down.append(result.receiver.slot)
-			while at > first and _store.heroes_down[at] < _store.heroes_down[at - 1]:
-				var held: int = _store.heroes_down[at - 1]
-				_store.heroes_down[at - 1] = _store.heroes_down[at]
-				_store.heroes_down[at] = held
-				at -= 1
+			_strike_down_slots.append(result.receiver.slot)
+	_strike_down_slots.sort()
+	var next_hero: int = 0
+	for result: HitResult in results:
+		if not result.went_down:
+			continue
+		if result.receiver.kind == BearerId.Kind.HERO:
+			_store.went_down.append(_hero_ids[_strike_down_slots[next_hero]])
+			next_hero += 1
+		else:
+			_store.went_down.append(result.receiver)
 
 
 # Rule 20 on the receivers in `_touched`: check the actors, work out every hit, apply in order,
@@ -508,7 +552,10 @@ func _resolve_touched(blow: Strike) -> void:
 		if receiver.kind == BearerId.Kind.PARTY:
 			_work_out_party(blow, results, hit_accounts)
 		else:
-			_work_out(blow, receiver, 0.0, results, hit_accounts)
+			# Rule 27 (ruling R72): one put down earlier in this frame is touched for 0. The list is
+			# read first, so a receiver not in it costs no extra question.
+			var for_nothing: bool = _down_this_frame(receiver) and not _receivers.can_be_harmed(receiver)
+			_work_out(blow, receiver, 0.0, results, hit_accounts, for_nothing)
 	_touched.clear()
 	_party_pushed = false
 	for at: int in results.size():
@@ -522,7 +569,8 @@ func _resolve_touched(blow: Strike) -> void:
 
 # Rule 10: the receivers a direct strike names, each once in the order named, leaving out one of
 # a side the strike does not harm (rule 3) and one that is untouchable or cannot be harmed now
-# (rule 2). The party stays one entry; rule 14 picks its heroes when the hit is worked out.
+# (rule 2) unless it was put down earlier in this frame (rule 27: touched for 0). The party stays
+# one entry; rule 14 picks its heroes when the hit is worked out.
 func _gather_direct(blow: Strike, out: Array[BearerId]) -> void:
 	out.clear()
 	for named: BearerId in blow.receivers:
@@ -530,9 +578,8 @@ func _gather_direct(blow: Strike, out: Array[BearerId]) -> void:
 			continue
 		if not _side_harmed(blow, named):
 			continue
-		if named.kind != BearerId.Kind.PARTY:
-			if _receivers.is_untouchable(named) or not _receivers.can_be_harmed(named):
-				continue
+		if named.kind != BearerId.Kind.PARTY and not _touchable(named):
+			continue
 		out.append(named)
 
 
@@ -618,18 +665,20 @@ func _gather_burst(blow: Strike, out: Array[BearerId]) -> void:
 
 
 # Rules 2 and 3 for a reach's or a burst's candidate: not the striker's own body, of a side the
-# strike harms, and (for a creature or a hero) neither untouchable nor unable to be harmed now. The
-# party takes a place only while a hero is Standing: rule 14's "the party is not touched at all"
-# (story 022's lead ruling 2), so a reach or burst passes over it to what is behind. Rule 8's
-# last-Down shot is a shot's alone (`_shot_may_harm`); a reach or burst never touches for 0. Which
-# heroes take the blow is asked when rule 14 picks them (story 010's lead ruling).
+# strike harms, and (for a creature or a hero) not untouchable and either able to be harmed now or
+# put down earlier in this frame (`_touchable`; rule 27, ruling R72: touched for 0, keeping its
+# place under `most_receivers`). The party takes a place only while a hero is Standing: rule 14's
+# "the party is not touched at all" (story 022's lead ruling 2), so a reach or burst passes over it
+# to what is behind. Rule 8's last-Down shot is a shot's alone (`_shot_may_harm`); a reach or burst
+# never touches the party for 0. Which heroes take the blow is asked when rule 14 picks them (story
+# 010's lead ruling).
 func _may_touch(blow: Strike, own: BearerId, id: BearerId) -> bool:
 	if own != null and id.equals(own):
 		return false
 	if not _side_harmed(blow, id):
 		return false
 	if id.kind != BearerId.Kind.PARTY:
-		return not _receivers.is_untouchable(id) and _receivers.can_be_harmed(id)
+		return _touchable(id)
 	return _any_hero_standing()
 
 
@@ -689,7 +738,7 @@ func _work_out_party(blow: Strike, results: Array[HitResult], hit_accounts: Arra
 
 # One hit worked out, nothing applied: open, the lean, quality (formulas 3, 4), harm (formula 5).
 # A receiver immune to the strike's kind (rule 18), or one `for_nothing` touches (rule 27: the
-# last-Down shot), lands with quality NONE and harm 0, draws nothing and asks nothing more; `_apply`
+# last-Down shot; story 029: a receiver put down earlier in the frame), lands with quality NONE and harm 0, draws nothing and asks nothing more; `_apply`
 # then neither harms nor staggers it, and `_push` does not push it.
 func _work_out(blow: Strike, receiver: BearerId, odds: float, results: Array[HitResult],
 		hit_accounts: Array[HitAccount], for_nothing: bool = false) -> void:
