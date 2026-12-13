@@ -4,9 +4,9 @@
 ## masks are Decision 1's; a part is told from a chunk by its body's RID through
 ## `MoverRegistry.part_of`, never by layer.
 ##
-## Built by world queries stories 009 (`ray` and the start rule) and 010 (`sweep`, `overlap`).
-## `ground_at` is story 011's, `NOT_LOADED` story 012's and ground kinds and the fall-out height
-## story 013's; until then `cells` and `kinds` may be null and are not read.
+## Built by world queries stories 009 (`ray` and the start rule), 010 (`sweep`, `overlap`) and 011
+## (`ground_at` and the gap rule). `NOT_LOADED` is story 012's and ground kinds and the fall-out
+## height story 013's; until then `cells` and `kinds` may be null and are not read.
 ##
 ## Engine queries are counted beside each engine call (`ray_queries`, `cast_queries`,
 ## `rest_queries`, `overlap_queries`), so tests assert counts, never times (ADR-0013 Decision 10).
@@ -33,6 +33,10 @@ const INTO_SURFACE: float = -0.01
 ## cylinder meets a handful of bodies at most; triangles of one body each answer, so the count is
 ## of contacts, not bodies. Fixed in code as an engine buffer size, not a tuning value.
 const OVERLAP_RESULTS_MAX: int = 32
+## The gap rule's along direction when `along` has no flat part (a body standing still, or moved
+## straight up or down): -Z, facing 0 (Key Interfaces' facing). Either pair then spans a gap in
+## any direction no wider than `gap_radius * sqrt(2)`; fixed in code with the two pairs (D14).
+const GAP_ALONG_STILL: Vector3 = Vector3(0.0, 0.0, -1.0)
 
 ## Engine rays cast since the last `reset_query_counts` (the query-count seam, ADR-0013 D10).
 var ray_queries: int = 0
@@ -235,12 +239,38 @@ func cylinder_sizes() -> int:
 	return _cylinders.size()
 
 
-## Story 011 builds it. Until then it logs one fault a call and answers no ground.
-func ground_at(_at: Vector3, _top: float, _bottom: float, _gap_radius: float,
-		_along: Vector3, out: GroundHit) -> bool:
-	_logger.fault(&"world_query", "ground_at is not built yet (world queries story 011)")
-	out.found = false
-	return false
+## Ground on the vertical through `at` from `top` down to `bottom`, written to `out`; true when
+## found (Decision 2's `ground_at` row, Decision 5). One engine ray down the middle line in
+## `MASK_WORLD` (layers 1 and 2 whatever the caller moves with: a body-only wall is never ground).
+## On a miss with `gap_radius` > 0, two pairs of rays at plus and minus `gap_radius`: first along
+## `along` (flattened to plan and normalised), then across it. A pair is ground when both its rays
+## hit: the higher hit, its normal, `by_gap` true. A pair stops at its first miss, so the call
+## costs 1 to 5 engine rays, and nothing when `top` is not above `bottom`.
+##
+## The ground rays hit back faces (every shape is two-sided, Decision 15) but not from inside: on
+## Jolt 4.7.2 a down ray starting exactly on a floor then answers it at the start with its normal
+## up, where hitting from inside answers a zero normal (probed, story 011). They take no start rule:
+## Decision 2 counts `ground_at` at 1 ray plus up to 4. `along` with no flat part reads as
+## `GAP_ALONG_STILL`. `ground_kind` stays &"" until story 013; `NOT_LOADED` is story 012's.
+func ground_at(at: Vector3, top: float, bottom: float, gap_radius: float,
+		along: Vector3, out: GroundHit) -> bool:
+	_clear_ground(out, at)
+	if top <= bottom:
+		return false
+	var state: PhysicsDirectSpaceState3D = _world.direct_space_state
+	var middle: Dictionary = _cast_down(state, at.x, at.z, top, bottom)
+	if not middle.is_empty():
+		_fill_ground(out, middle, false)
+		return true
+	if gap_radius <= 0.0:
+		return false
+	var flat: Vector3 = Vector3(along.x, 0.0, along.z)
+	var length: float = flat.length()
+	var dir: Vector3 = flat / length if length > 0.0 else GAP_ALONG_STILL
+	var step: Vector3 = dir * gap_radius
+	if _gap_pair(state, at, step, top, bottom, out):
+		return true
+	return _gap_pair(state, at, Vector3(-step.z, 0.0, step.x), top, bottom, out)
 
 
 ## Every cell is QUERYABLE until `CellStates` is read (story 012).
@@ -264,6 +294,64 @@ func _cast_ray(state: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, mas
 	_ray_params.hit_from_inside = back_faces
 	ray_queries += 1
 	return state.intersect_ray(_ray_params)
+
+
+# One engine ground ray straight down from (x, top, z) to (x, bottom, z) in `MASK_WORLD`: back
+# faces hit, not from inside (see `ground_at`).
+func _cast_down(state: PhysicsDirectSpaceState3D, x: float, z: float, top: float,
+		bottom: float) -> Dictionary:
+	_ray_params.from = Vector3(x, top, z)
+	_ray_params.to = Vector3(x, bottom, z)
+	_ray_params.collision_mask = WorldQuery.MASK_WORLD
+	_ray_params.hit_back_faces = true
+	_ray_params.hit_from_inside = false
+	ray_queries += 1
+	return state.intersect_ray(_ray_params)
+
+
+# One pair of the gap rule at `at + offset` and `at - offset`: ground when both hit, the higher
+# written to `out` (the first on a tie). The second ray is not cast when the first misses.
+func _gap_pair(state: PhysicsDirectSpaceState3D, at: Vector3, offset: Vector3, top: float,
+		bottom: float, out: GroundHit) -> bool:
+	var ahead: Dictionary = _cast_down(state, at.x + offset.x, at.z + offset.z, top, bottom)
+	if ahead.is_empty():
+		return false
+	var behind: Dictionary = _cast_down(state, at.x - offset.x, at.z - offset.z, top, bottom)
+	if behind.is_empty():
+		return false
+	var ahead_point: Vector3 = ahead["position"]
+	var behind_point: Vector3 = behind["position"]
+	_fill_ground(out, ahead if ahead_point.y >= behind_point.y else behind, true)
+	return true
+
+
+# Every field of `out` to "no ground", its point at `at`.
+func _clear_ground(out: GroundHit, at: Vector3) -> void:
+	out.found = false
+	out.kind = WorldQuery.HitKind.STATIC
+	out.point = at
+	out.height = 0.0
+	out.normal = Vector3.ZERO
+	out.ground_kind = &""
+	out.part_id = &""
+	out.body = RID()
+	out.face_index = -1
+	out.by_gap = false
+
+
+# Fills `out` from an engine ground ray's hit; kind by the body's RID (Decision 1).
+func _fill_ground(out: GroundHit, result: Dictionary, by_gap: bool) -> void:
+	var body: RID = result["rid"]
+	var point: Vector3 = result["position"]
+	out.found = true
+	out.point = point
+	out.height = point.y
+	out.normal = result["normal"]
+	out.body = body
+	out.face_index = result["face_index"]
+	out.part_id = _registry.part_of(body) if _registry != null else &""
+	out.kind = WorldQuery.HitKind.PART if out.part_id != &"" else WorldQuery.HitKind.STATIC
+	out.by_gap = by_gap
 
 
 # True when the hit shape is a surface (a trimesh or a height map), false for a convex solid.
