@@ -1,13 +1,13 @@
 # Story 006: The kit stands in its layers with its two steps, and the window never shrinks below 1280x720
 
 > **Epic**: Interface foundation and the kit
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (system 29's rules; `src/ui/kit/`, with App's stage lines)
 > **Type**: Integration
 > **Estimate**: M
 > **Milestone**: 1 (title path)
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -73,7 +73,7 @@ ADR-0011 Decision 1's tree: `InterfaceLayer` (CanvasLayer 10, unscaled) holds `K
 **Story Type**: Integration
 **Required evidence**: `tests/integration/ui/ui_kit_layers_test.gd`, passing under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created: `tests/integration/ui/ui_kit_layers_test.gd` (9 tests) and `tests/unit/ui/ui_formulas_window_test.gd` (5 tests, amendment C's four cases plus the rect's position), passing under `bash tests/run.sh` (682 passed, 0 failed).
 
 ---
 
@@ -98,3 +98,33 @@ The question above is answered and the story is Ready.
 2. **The stage 1 line moves to the end of stage 2** (option a): `BootStages.stage_2_window(services, window, usable)`, called by App right after `stage_2` returns a report that does not stop Boot; it reads `KitKnobs.min_window` from the catalogue, and a missing record is one fault and no floor. `stage_2`'s signature is unchanged. Option b is not taken: the GDD keeps `min_window` in data. ADR-0011 amendment B; ADR-0005 second amendment of the same date.
 3. **An empty usable rect is no limit.** `UiFormulas.window_floor(min_window: Vector2i, usable: Rect2i) -> Vector2i`: no area gives `min_window`, else the smaller each way; nothing logged. Unit cases in ADR-0011 amendment C (add them to the story's test or a `tests/unit/ui/` formula test).
 4. **The builder's defaults are confirmed** (ADR-0011 amendment D): `Kit.setup(parts, window)` now, each other port added by the story that first uses it, in the Key Interfaces' order and with no default value; `OverWorld`, `Screens` and `Notices` are plain `KitPiece`s with `anchor_to` `PARENT` whose `place_u` only the kit sets to the canvas on each change; the rig uses the real `FrameLoop` and a stand-in `read_input` step kept in `tests/`, sets the floor through `BootStages.stage_2_window`, and restores the root window's `min_size` and `size` in teardown.
+
+## Build notes (2026-12-13)
+
+- **Seen failing** (tests written first, `bash tests/run.sh ui_`, before any code):
+  `SCRIPT ERROR: Parse Error: Static function "window_floor()" not found in base "UiFormulas".` and
+  `SCRIPT ERROR: Parse Error: Could not find base class "Kit".`, ending
+  `38 passed, 0 failed, 2 suites do not load, 5 suites, 38 tests run`.
+- **Bites, proved by breaking on purpose and restoring:** the pin set to 1 and `window_floor` made to
+  ignore `has_area()` gave `47 passed, 5 failed` (the pin test, both floor tests in the rig, the two
+  empty-rect unit cases); the kit's change guard removed gave
+  `line 205: no refill without a change expected 3, got 4`.
+- **Built:** `src/ui/kit/kit.gd` (`setup(parts, window)`, `layers`, `set_options` storing only,
+  `step_interface` doing step 1 (units and layout on a window or options change), `present` empty
+  for now, `teardown`), `src/ui/kit/kit_layers.gd` (the abstract view; the kit's inner view reads
+  "no top" until story 010 records `top_changed`), `UiFormulas.window_floor`.
+- **App lines:** `BootStages.stage_2_window(services, window, usable)` added after `stage_2`; a
+  missing record is the catalogue's one fault and no floor (no second fault added). `App._ready`
+  calls it when the report does not stop Boot. `project.godot` gains `[display]`
+  `window/stretch/mode="disabled"`, `window/stretch/scale=1.0` and `[gui]`
+  `common/show_focus_state_on_pointer_event=0`, each with an ADR-0011 comment.
+- **The rig** builds `InterfaceLayer` (layer 10) and a plain `Node2D` named `Pointer` in place of
+  `KitPointer` (story 019); App's stage 10 lines and its `WindowSize` adapter stay Boot story 014's.
+- **For a lead:** App boot tests now set the shared root window's `min_size` (1280x720 headless)
+  and do not put it back; nothing in the suite reads it today.
+
+**Lead rulings, 2026-12-13 (after the build):** choices 1, 2 and 4 are accepted. The tree and
+layer-number checks test the rig's stand-in for App until boot story 014 builds `InterfaceLayer`
+and `Pointer` for real; that story re-runs them against App. Choice 3 (App boot tests leave the
+root window's `min_size` set) is accepted for now; a test that reads the root window must set it
+itself.

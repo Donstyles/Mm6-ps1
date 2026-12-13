@@ -14,6 +14,18 @@ config/name="The Folded Kingdom"
 run/main_scene="res://src/app/app.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
+[display]
+
+; ADR-0011 Decision 2 and Alternative 1: no root stretch; the kit lays out in units at window pixels.
+window/stretch/mode="disabled"
+; ADR-0011 Decision 2: content scale factor 1.
+window/stretch/scale=1.0
+
+[gui]
+
+; ADR-0011 Engine Compatibility (4.7): no engine focus look on a pointer event; the kit draws focus.
+common/show_focus_state_on_pointer_event=0
+
 [debug]
 
 gdscript/warnings/untyped_declaration=2

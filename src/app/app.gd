@@ -62,6 +62,8 @@ func _ready() -> void:
 	var stages: BootStages = BootStages.new()
 	stages.stage_1(_services, get_tree(), _make_app_exit)
 	var report: ValidationReport = stages.stage_2(_services, not OS.is_debug_build())
+	if not report.stops_boot():
+		stages.stage_2_window(_services, get_window(), DisplayServer.screen_get_usable_rect())
 	stages.stage_3(_services, report)
 	if report.stops_boot():
 		return

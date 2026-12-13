@@ -148,5 +148,15 @@ static func line_chars(block_w_u: float, text_size: int, avg_advance_u: float) -
 	return floori(block_w_u / advance)
 
 
+## Decision 2 rule 6 (amended 2026-12-13): the window's floor in pixels, the smaller, each way,
+## of `min_window` and the usable rect's size. A rect with no area (headless: 0x0) is no limit,
+## and the rect's position is not used. Logs nothing.
+## [code]UiFormulas.window_floor(Vector2i(1280, 720), Rect2i(0, 0, 1024, 728))[/code] is 1024x720.
+static func window_floor(min_window: Vector2i, usable: Rect2i) -> Vector2i:
+	if not usable.has_area():
+		return min_window
+	return Vector2i(mini(min_window.x, usable.size.x), mini(min_window.y, usable.size.y))
+
+
 static func _size_factor(text_size: int) -> float:
 	return TEXT_SIZE_FACTORS[clampi(text_size, TEXT_STANDARD, TEXT_LARGEST)]

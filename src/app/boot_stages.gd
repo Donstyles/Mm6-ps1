@@ -52,6 +52,21 @@ func stage_2(services: Services, ship_build: bool) -> ValidationReport:
 	return report
 
 
+## End of stage 2 (ADR-0011 amendment B, ADR-0005 second amendment of 2026-12-13): the window's
+## floor, `UiFormulas.window_floor` of `KitKnobs.min_window` and `usable` (the screen's usable
+## rect). App calls it right after `stage_2` returns a report that does not stop Boot. A missing
+## record is one fault (the catalogue's) and no floor.
+func stage_2_window(services: Services, window: Window, usable: Rect2i) -> void:
+	var record: RefCounted = services.data.knobs(&"ui_knobs")
+	if record == null:
+		return
+	var knobs: KitKnobs = record as KitKnobs
+	if knobs == null:
+		services.logger.fault(&"app", "stage 2: the ui knobs record is not a KitKnobs; no floor")
+		return
+	window.min_size = UiFormulas.window_floor(knobs.min_window, usable)
+
+
 ## Stage 3: the text tables, English then the player's language (English until Settings is built).
 ## Words problems go to `report`; none stops Boot.
 func stage_3(services: Services, report: ValidationReport) -> void:
