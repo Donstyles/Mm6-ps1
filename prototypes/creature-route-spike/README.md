@@ -505,3 +505,28 @@ run made none). The MP4 is 1.25 MB.
 
 Turned down, verbatim: "no animation is too stuttery". The skin and model were not faulted. Next: the same
 creature and moves at smoother pose rates, side by side, for the owner to pick one.
+
+## Smoothness choice (2026-12-13)
+
+**What it shows:** `shots/for_owner_smoothness_abc.mp4` (1920 x 540, 60 fps, 6.6 s), three panels of 640 x 540, the same
+creature, camera, place, sun and motion in each, only the pose rate differs: **A: 15 a second**, **B: 20 a second**,
+**C: smooth** (a new pose every frame, no holding). Content is the first part of the skin B look clip: the sunlit
+court walk (0 to 3.5 s), then the warning move and the strike in the sun (3.5 to 6.6 s, jaw snaps at 5.62 s). The
+earlier clip was 11 a second with jitter 0.12; the owner found it too stuttery. **Jitter is 0 for A and B** (a plain
+even step; a small jitter such as 0.04 was not used), and C has none by nature. Seed 6 is unchanged. Key poses are
+still forced onto a sample, so a held interval around the warning keys can be a little off the plain step. Each
+panel is rendered at 640 wide with the camera keeping its height, so the sides of the 960 x 540 framing are cut.
+
+**Command line** (in `fit.gd`, read by `fit.gd` and `look.gd`; defaults unchanged, 11 and 0.12):
+`--pose_rate <n>` (poses a second; `0` or `smooth` means every frame) and `--pose_jitter <share>`, for example
+`--pose_rate 18 --pose_jitter 0`. `look.gd` also takes `--to <seconds>` (stop early) and `--view_w <px>`.
+
+**How to run** (from the repository root; the three renders run side by side, about 3 minutes in all here):
+
+```
+bash prototypes/creature-route-spike/tools/make_smoothness_abc.sh <scratch dir>
+JITTER=0.04 bash prototypes/creature-route-spike/tools/make_smoothness_abc.sh <scratch dir>   # to try a jitter
+```
+
+The script renders `a`, `b`, `c` under the scratch dir and stitches the MP4 with ffmpeg (`hstack`, labels with
+`drawtext`). Delete `.godot/` and any `*.uid` afterwards.

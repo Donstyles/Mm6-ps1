@@ -91,6 +91,7 @@ func _ready() -> void:
 			if i + 1 < a.size() and not a[i + 1].begins_with("--"):
 				v = a[i + 1]
 			args[a[i].substr(2)] = v
+	_pose_args()
 	out_dir = args.get("out", "")
 	variant = args.get("variant", "c1")
 	route = "c"
@@ -617,6 +618,22 @@ const POSE_RATE := 11.0       # pose samples a second (the one number to tune)
 const POSE_JITTER := 0.12     # each held interval varies by up to this share either way
 const POSE_SEED := 6          # the stutter's random seed (fixed: the same stutter every run)
 var pose_sched := PackedFloat64Array()
+var pose_rate := POSE_RATE        # set from --pose_rate / --pose_jitter by _pose_args(); 0 or "smooth" = every frame
+var pose_jitter := POSE_JITTER
+var pose_smooth := false
+
+
+# --pose_rate <n|smooth> and --pose_jitter <share>; absent keys keep the constants above.
+func _pose_args() -> void:
+	if args.has("pose_rate"):
+		var r: String = args["pose_rate"]
+		if r == "smooth" or float(r) <= 0.0:
+			pose_smooth = true
+		else:
+			pose_rate = float(r)
+	if args.has("pose_jitter"):
+		pose_jitter = float(args["pose_jitter"])
+	print("pose rate %s, jitter %.3f" % ["smooth (every frame)" if pose_smooth else str(pose_rate), pose_jitter])
 
 
 # Sample times from 0 to end: a jittered step, with every time in keys made a sample. A key that
@@ -624,7 +641,7 @@ var pose_sched := PackedFloat64Array()
 func _make_schedule(end: float, keys: Array) -> PackedFloat64Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = POSE_SEED
-	var nom := 1.0 / POSE_RATE
+	var nom := 1.0 / pose_rate
 	var out := PackedFloat64Array([0.0])
 	var is_key := [true]
 	var ks := keys.duplicate()
@@ -634,7 +651,7 @@ func _make_schedule(end: float, keys: Array) -> PackedFloat64Array:
 	while true:
 		while ki < ks.size() and ks[ki] <= last + 1e-6:
 			ki += 1
-		var nxt := last + nom * (1.0 + rng.randf_range(-POSE_JITTER, POSE_JITTER))
+		var nxt := last + nom * (1.0 + rng.randf_range(-pose_jitter, pose_jitter))
 		if ki < ks.size() and ks[ki] <= nxt + 1e-6:
 			var k: float = ks[ki]
 			var m := out.size() - 1
@@ -662,6 +679,8 @@ func _make_schedule(end: float, keys: Array) -> PackedFloat64Array:
 
 # The held sample time for clip time t.
 func _held(t: float) -> float:
+	if pose_smooth:
+		return t
 	var i := pose_sched.bsearch(t + 1e-6, false)
 	return pose_sched[maxi(i - 1, 0)]
 

@@ -17,6 +17,9 @@
 #   timeout 1800 xvfb-run -a -s "-screen 0 1280x720x24" godot --path prototypes/creature-route-spike \
 #     --rendering-driver opengl3 --rendering-method gl_compatibility res://look.tscn -- --out <scratch dir>
 #   (--only_stills 1 draws just the four stills)
+# Options: --pose_rate <n|smooth> --pose_jitter <share> (default 11, 0.12; 0 or smooth = every frame),
+#   --to <seconds> (stop early), --view_w <px> (render width, height stays 540).
+# Smoothness comparison (README "Smoothness choice"): bash tools/make_smoothness_abc.sh
 extends "res://fit.gd"
 
 # ---- the kindle (copied from prototypes/owners-look-spike/main.gd)
@@ -79,6 +82,7 @@ func _ready() -> void:
 			if i + 1 < a.size() and not a[i + 1].begins_with("--"):
 				v = a[i + 1]
 			args[a[i].substr(2)] = v
+	_pose_args()
 	out_dir = args.get("out", "")
 	variant = args.get("variant", "c2_moody_b")
 	route = "c"
@@ -103,6 +107,8 @@ func _ready() -> void:
 	fl.generate_mipmaps()
 	tex["flame"] = ImageTexture.create_from_image(fl)
 	_viewport()
+	if args.has("view_w"):
+		sub.size = Vector2i(int(args["view_w"]), H)   # a narrower render (the camera keeps its height)
 	_sun()
 	_world()
 	cam = Camera3D.new()
@@ -388,7 +394,7 @@ func _part_look() -> void:
 	var still_at := {}
 	for s in LOOK_STILLS:
 		still_at[int(round(float(s[1]) * fps))] = s[0]
-	var n := int(round(L_END * fps))
+	var n := int(round(float(args.get("to", L_END)) * fps))   # --to <seconds>: render only the start
 	var frames := range(int(args.get("from", "0")), n)   # --from <frame>: resume a cut-short run
 	if args.get("only_stills", "") != "":
 		frames = still_at.keys()
