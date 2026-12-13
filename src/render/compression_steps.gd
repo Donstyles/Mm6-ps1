@@ -9,7 +9,8 @@
 ## The art director's order, least seen texel first (2026-12-14):
 ##   1  BPTC  far-mass tiles (more than 100 m from any path, under at least 30 percent haze)
 ##   2  BPTC  ground, rock, masonry and bark tiles and dressed features
-##   3  BPTC  foliage atlases (their cut-out edges checked against the lossless edge at the near read)
+##   3  BPTC  foliage atlases (their cut-out edges checked against the lossless edge at the near read);
+##            REFUSED for cut-out foliage atlases (story 036b lead ruling 1, `STEP_3_CUTOUT_REFUSAL`)
 ##   4  DXT1  far-mass tiles with no cut-out, and nothing else
 ## Never compressed: figure sheets, the sky, interface pictures and lettering; DXT1 on any near tile,
 ## cut-out or figure. Prop sheets are in no step (story 036 lead ruling needed), so they stay lossless.
@@ -44,16 +45,43 @@ const BLOCK_BYTES: PackedInt32Array = [0, 16, 16, 16, 8]
 ## Bytes a lossless texel holds (RGBA8).
 const LOSSLESS_TEXEL_BYTES: int = 4
 const CHANNELS: String = "RGBA"
+## ADR-0020: a far mass stands more than this many metres from any path (its nearest view; story 036b).
+const FAR_MASS_NEAREST: float = 100.0
+## ADR-0020: a far mass stands under at least this much haze; a far-mass step is judged at it (story
+## 036, Lead rulings after the sign-off, 3).
+const FAR_MASS_HAZE_LEAST: float = 0.30
+## A block's side in texels (BPTC and DXT1 alike).
+const BLOCK: int = 4
+## Story 036b lead ruling 1 (2026-12-14): step 3 is refused for cut-out foliage atlases. Judged over
+## the card's own covered pixels (story 036b), BPTC on the stand-in atlas `leafcard.png` put 0.7421
+## percent of the covered pixels off by more than 12 in 255 on story 028's near card at 2.2 m (35,169
+## covered; mean 1.4628) and 0.5728 percent on a leaf card 1 m ahead filling the frame (267,277 covered;
+## mean 1.3685), against the picture test's 0.1 percent; the block-edge contrast over drawn texels rose
+## from 1.005 to 1.239 (llvmpipe, 2026-12-13). The measure stands and is not loosened: a cut-out foliage
+## atlas stays lossless at every step, and a place that needs more savings goes back to fewer textures.
+const STEP_3_CUTOUT_REFUSAL: String = "step 3 (BPTC) is refused for cut-out foliage atlases: off by more than 12 on 0.74 percent of a near card's covered pixels and 0.57 percent at 1 m, against 0.1 percent (story 036b lead ruling 1); the atlas stays lossless"
 
 
 ## Whether `step` takes a texture of `kind` (`cutout`: it has a cut-out edge). Step 4, DXT1, takes
-## only far-mass tiles with no cut-out.
+## only far-mass tiles with no cut-out; no step takes a texture its `refusal()` names (step 3 and a
+## cut-out foliage atlas).
 static func takes(step: int, kind: StringName, cutout: bool) -> bool:
 	if step < 1 or step > STEPS:
 		return false
 	if format_of(step) == Image.FORMAT_DXT1 and cutout:
 		return false
+	if refusal(step, kind, cutout) != "":
+		return false
 	return (STEP_KINDS[step] as Array).has(kind)
+
+
+## The named refusal of `step` for a texture of `kind` (`cutout`: it has a cut-out edge), or empty when
+## the step is not refused for it. One today: `STEP_3_CUTOUT_REFUSAL`, step 3 for a cut-out foliage
+## atlas (story 036b lead ruling 1).
+static func refusal(step: int, kind: StringName, cutout: bool) -> String:
+	if step == 3 and kind == &"foliage_atlas" and cutout:
+		return STEP_3_CUTOUT_REFUSAL
+	return ""
 
 
 ## The format the engine holds a texture in after `step`: `FORMAT_BPTC_RGBA` or `FORMAT_DXT1`.
@@ -165,12 +193,93 @@ static func judge_means(texture: String, step: int, lossless: Image, compressed:
 	return {"passed": passed, "shifts": shifts, "line": line}
 
 
+## A view's figures over the pixels the surface covers only (story 036b): a pixel counts when its alpha
+## is above 0 in either picture (both drawn over a transparent background in the same frame, so the
+## alpha is the coverage mask). Answers `covered` (the count), `mean` (the mean R, G, B difference in
+## steps of 255 over the covered pixels), `share_over` (the share of covered pixels with a channel off
+## by more than `off_steps`) and `worst_diff`; all 0 when nothing is covered.
+##
+## Example:
+## [codeblock]
+## var figures: Dictionary = CompressionSteps.compare_covered(lossless_view, compressed_view, 12)
+## var mean_off: float = figures["mean"]   # over figures["covered"] pixels
+## [/codeblock]
+static func compare_covered(lossless: Image, compressed: Image, off_steps: int) -> Dictionary:
+	var a: PackedByteArray = _rgba8(lossless).get_data()
+	var b: PackedByteArray = _rgba8(compressed).get_data()
+	var covered: int = 0
+	var total: int = 0
+	var over: int = 0
+	var worst: int = 0
+	for i: int in range(0, mini(a.size(), b.size()), 4):
+		if a[i + 3] == 0 and b[i + 3] == 0:
+			continue
+		covered += 1
+		var dr: int = absi(a[i] - b[i])
+		var dg: int = absi(a[i + 1] - b[i + 1])
+		var db: int = absi(a[i + 2] - b[i + 2])
+		total += dr + dg + db
+		var most: int = maxi(dr, maxi(dg, db))
+		if most > off_steps:
+			over += 1
+		worst = maxi(worst, most)
+	if covered == 0:
+		return {"covered": 0, "mean": 0.0, "share_over": 0.0, "worst_diff": 0}
+	return {"covered": covered, "mean": float(total) / float(covered * 3), "share_over": float(over) / float(covered), "worst_diff": worst}
+
+
+## The block-edge contrast of `image`'s top level: the mean step across `BLOCK`-texel block seams over
+## the mean step inside blocks (1 when the seams are like any other texel step; higher when the blocks
+## show). A step between two texels counts only when both are drawn: alpha at least `alpha_floor` (0 to
+## 1) in `alpha_from`'s top level, the lossless texture, so both pictures leave out the same texels
+## (story 036b: transparent texels left out). `alpha_floor` 0 counts every texel.
+static func block_edge_contrast(image: Image, alpha_from: Image, alpha_floor: float) -> float:
+	var top: Image = _rgba8(image)
+	var mask: PackedByteArray = _rgba8(alpha_from).get_data()
+	var data: PackedByteArray = top.get_data()
+	var w: int = top.get_width()
+	var floor_steps: int = ceili(alpha_floor * CHANNEL_RANGE - 0.0001)
+	var seam: float = 0.0
+	var inside: float = 0.0
+	var seams: int = 0
+	var insides: int = 0
+	for y: int in top.get_height():
+		for x: int in range(1, w):
+			var i: int = (y * w + x) * 4
+			if mask[i + 3] < floor_steps or mask[i - 1] < floor_steps:
+				continue
+			var step: int = absi(data[i] - data[i - 4]) + absi(data[i + 1] - data[i - 3]) + absi(data[i + 2] - data[i - 2])
+			if x % BLOCK == 0:
+				seam += step
+				seams += 1
+			else:
+				inside += step
+				insides += 1
+	return (seam / maxf(1.0, seams)) / maxf(0.001, inside / maxf(1.0, insides))
+
+
+## The haze reach (m) at which the near curve (`HazeFormulas.haze_amount`, before its knee) gives
+## `FAR_MASS_HAZE_LEAST` at `FAR_MASS_NEAREST` for `curve`: d / (-ln(1 - h))^(1 / curve).
+static func far_mass_haze_reach(curve: float) -> float:
+	return FAR_MASS_NEAREST / pow(-log(1.0 - FAR_MASS_HAZE_LEAST), 1.0 / maxf(curve, 0.0001))
+
+
 ## Empty when a place that took `steps_taken` steps may be imported, else the problem naming
 ## `SETTING` (BPTC is imported only with it on; it reads false in a new project, ADR-0020 V5).
 static func setting_problem(steps_taken: int, setting_on: bool) -> String:
 	if steps_taken <= 0 or setting_on:
 		return ""
 	return "the place takes compression step %d but %s is off (ADR-0002 amendment 2026-12-14, third)" % [steps_taken, SETTING]
+
+
+## The top level of `image`, decoded, as RGBA8.
+static func _rgba8(image: Image) -> Image:
+	var top: Image = image.duplicate() as Image
+	if top.is_compressed():
+		top.decompress()
+	top.clear_mipmaps()
+	top.convert(Image.FORMAT_RGBA8)
+	return top
 
 
 static func _sum(held: Dictionary) -> int:

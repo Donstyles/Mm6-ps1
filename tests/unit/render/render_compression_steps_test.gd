@@ -70,7 +70,7 @@ func test_each_step_takes_only_its_own_kinds() -> void:
 	for kind: StringName in [&"ground", &"rock", &"masonry", &"bark", &"dressed_feature"]:
 		assert_true(CompressionSteps.takes(2, kind, false), "step 2: %s" % kind)
 	assert_false(CompressionSteps.takes(2, &"foliage_atlas", true), "step 2 leaves foliage")
-	assert_true(CompressionSteps.takes(3, &"foliage_atlas", true), "step 3: foliage atlases")
+	assert_false(CompressionSteps.takes(3, &"foliage_atlas", true), "step 3 is refused for cut-out foliage atlases (story 036b lead ruling 1)")
 	assert_true(CompressionSteps.takes(4, &"far_mass", false), "step 4: far mass with no cut-out")
 	assert_false(CompressionSteps.takes(4, &"far_mass", true), "step 4 never takes a cut-out")
 
@@ -132,7 +132,7 @@ func test_step_four_turns_only_plain_far_mass_to_dxt1() -> void:
 	var compressed: Dictionary = plan["compressed"]
 	assert_eq(compressed["far_plain"], 4, "plain far mass ends DXT1")
 	assert_eq(compressed["far_cut"], 1, "far mass with a cut-out stays BPTC")
-	assert_eq(compressed["leaves"], 3, "foliage at step 3")
+	assert_false(compressed.has("leaves"), "a cut-out foliage atlas stays lossless at every step (story 036b lead ruling 1)")
 	for kind: String in ["prop_sheet", "figure_sheet", "sky", "interface"]:
 		assert_false(compressed.has(kind), "%s stays lossless" % kind)
 
@@ -192,3 +192,119 @@ func test_a_place_that_takes_a_step_needs_the_bptc_import_setting() -> void:
 	assert_eq(CompressionSteps.setting_problem(0, false), "", "no step, no need")
 	assert_eq(CompressionSteps.setting_problem(2, true), "", "set")
 	assert_true(CompressionSteps.setting_problem(1, false).contains(CompressionSteps.SETTING), "names the setting")
+
+
+# --- Story 036b: views judged over the surface's own pixels; far masses at 30 percent haze; transparent
+# texels out of the block-edge contrast ---------------------------------------------------------------
+
+## A 10 by 10 picture: the left `covered_columns` columns opaque `surface`, the rest transparent black.
+func _picture(covered_columns: int, surface: Color) -> Image:
+	var image: Image = Image.create_empty(10, 10, false, Image.FORMAT_RGBA8)
+	image.fill(Color(0, 0, 0, 0))
+	image.fill_rect(Rect2i(0, 0, covered_columns, 10), surface)
+	return image
+
+
+func test_a_view_is_measured_only_over_the_pixels_the_surface_covers() -> void:
+	# Arrange: half the frame covered; the covered half 4 steps off in each colour channel.
+	var lossless: Image = _picture(5, Color8(100, 100, 100, 255))
+	var compressed: Image = _picture(5, Color8(104, 104, 104, 255))
+	# Act
+	var figures: Dictionary = CompressionSteps.compare_covered(lossless, compressed, 12)
+	# Assert: over the frame the mean would be 2.0; over the surface it is 4.0.
+	assert_eq(figures["covered"], 50, "the covered pixel count")
+	assert_almost_eq(figures["mean"], 4.0, 0.0001, "the mean over the covered pixels")
+	assert_almost_eq(figures["share_over"], 0.0, 0.0001, "none off by more than 12")
+
+
+func test_a_pixel_covered_in_either_picture_is_measured() -> void:
+	# Arrange: the compressed picture covers one column more (a cut-out edge that moved).
+	var lossless: Image = _picture(5, Color8(100, 100, 100, 255))
+	var compressed: Image = _picture(6, Color8(100, 100, 100, 255))
+	# Act
+	var figures: Dictionary = CompressionSteps.compare_covered(lossless, compressed, 12)
+	# Assert: 60 covered; the 10 flipped pixels are 100 off.
+	assert_eq(figures["covered"], 60, "covered in either picture")
+	assert_almost_eq(figures["share_over"], 10.0 / 60.0, 0.0001, "the flipped pixels are off by more than 12")
+	assert_almost_eq(figures["mean"], 10.0 * 100.0 / 60.0, 0.0001, "their difference counts in the mean")
+
+
+func test_the_share_off_counts_covered_pixels_over_the_step_limit() -> void:
+	# Arrange: one covered pixel 20 off in red.
+	var lossless: Image = _picture(5, Color8(100, 100, 100, 255))
+	var compressed: Image = _picture(5, Color8(100, 100, 100, 255))
+	compressed.set_pixel(0, 0, Color8(120, 100, 100, 255))
+	# Act
+	var figures: Dictionary = CompressionSteps.compare_covered(lossless, compressed, 12)
+	# Assert
+	assert_almost_eq(figures["share_over"], 1.0 / 50.0, 0.0001, "one of 50")
+	assert_eq(figures["worst_diff"], 20, "the worst pixel")
+
+
+func test_a_picture_with_nothing_covered_measures_nothing() -> void:
+	var figures: Dictionary = CompressionSteps.compare_covered(_picture(0, Color.WHITE), _picture(0, Color.WHITE), 12)
+	assert_eq(figures["covered"], 0, "nothing covered")
+	assert_almost_eq(figures["mean"], 0.0, 0.0001, "no mean")
+	assert_almost_eq(figures["share_over"], 0.0, 0.0001, "no share")
+
+
+## A 16 by 16 texture: the top half opaque and smooth (a ramp of 1 a texel), the bottom half alpha 0
+## with hard steps at every 4-texel block seam.
+func _half_transparent() -> Image:
+	var image: Image = Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+	for y: int in 16:
+		for x: int in 16:
+			if y < 8:
+				image.set_pixel(x, y, Color8(100 + x, 100 + x, 100 + x, 255))
+			else:
+				var block: int = (x / 4) * 60
+				image.set_pixel(x, y, Color8(block, block, block, 0))
+	return image
+
+
+func test_transparent_texels_are_left_out_of_the_block_edge_contrast() -> void:
+	# Arrange
+	var texture: Image = _half_transparent()
+	# Act
+	var drawn_only: float = CompressionSteps.block_edge_contrast(texture, texture, 0.42)
+	var every_texel: float = CompressionSteps.block_edge_contrast(texture, texture, 0.0)
+	# Assert: the opaque ramp alone has seams like any other step (1); the hidden blocks raise it.
+	assert_almost_eq(drawn_only, 1.0, 0.0001, "only the drawn texels")
+	assert_ge(every_texel, 2.0, "with the transparent blocks counted the contrast is %.3f" % every_texel)
+
+
+func test_the_transparent_texels_are_read_from_the_lossless_alpha() -> void:
+	# Arrange: the compressed texture's alpha says opaque everywhere; the lossless one's does not.
+	var lossless: Image = _half_transparent()
+	var compressed: Image = lossless.duplicate() as Image
+	for y: int in range(8, 16):
+		for x: int in 16:
+			var c: Color = compressed.get_pixel(x, y)
+			compressed.set_pixel(x, y, Color(c.r, c.g, c.b, 1.0))
+	# Act
+	var contrast: float = CompressionSteps.block_edge_contrast(compressed, lossless, 0.42)
+	# Assert
+	assert_almost_eq(contrast, 1.0, 0.0001, "the same texels are left out of both pictures")
+
+
+func test_the_far_mass_haze_reach_gives_30_percent_at_100_metres() -> void:
+	# Arrange
+	for curve: float in [1.0, 1.15, 0.8]:
+		# Act
+		var reach: float = CompressionSteps.far_mass_haze_reach(curve)
+		# Assert
+		assert_almost_eq(HazeFormulas.haze_amount(CompressionSteps.FAR_MASS_NEAREST, reach, curve, 0.92, 0.0), CompressionSteps.FAR_MASS_HAZE_LEAST, 0.0001, "curve %.2f" % curve)
+	assert_almost_eq(CompressionSteps.FAR_MASS_NEAREST, 100.0, 0.0001, "ADR-0020: more than 100 m from any path")
+	assert_almost_eq(CompressionSteps.FAR_MASS_HAZE_LEAST, 0.30, 0.0001, "ADR-0020: under at least 30 percent haze")
+
+
+func test_step_three_is_refused_for_cut_out_foliage_atlases_and_says_why() -> void:
+	# Arrange and act
+	var why: String = CompressionSteps.refusal(3, &"foliage_atlas", true)
+	# Assert: a named refusal, with its reason; no other step or kind is refused by it.
+	assert_ne(why, "", "step 3 is refused for a cut-out foliage atlas")
+	assert_true(why.contains("036b"), "the refusal names its ruling: %s" % why)
+	assert_eq(CompressionSteps.refusal(2, &"ground", false), "", "step 2 on ground is not refused")
+	assert_eq(CompressionSteps.refusal(1, &"far_mass", true), "", "step 1 on a far mass is not refused")
+	for step: int in range(1, CompressionSteps.STEPS + 1):
+		assert_false(CompressionSteps.takes(step, &"foliage_atlas", true), "step %d leaves a cut-out foliage atlas lossless" % step)

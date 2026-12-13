@@ -6,20 +6,27 @@ res://assets/art/world/foliage/leafcard.png imported with {"compress/high_qualit
 res://assets/art/world/tiles/paving.png imported with {"compress/high_quality":false,"compress/mode":2}: paving.png-9566ce2dcf8a1706321e03e2b248fe62.s3tc.ctex
 step 1, paving.png as far_mass: lossless format 4, 1048575 bytes; compressed format 22, 349552 bytes
 step 1 passes res://assets/art/world/tiles/paving.png: means moved R -0.174 G +0.002 B -0.209 A +0.000 in 255 (at most 2.55); worst B
-step 1, paving.png as far_mass: block-edge contrast (mean step across 4-texel block seams over within blocks, top level): lossless 1.001, compressed 1.019
-step 1, paving.png as far_mass, far face 100 m: compressed against lossless: mean 0.2848 in 255 (under 2.0), worst 5, 0.0000% of pixels off by more than 12 (under 0.1%)
+step 1, paving.png as far_mass: block-edge contrast (mean step across 4-texel block seams over within blocks, top level, texels with lossless alpha at least 0.00): lossless 1.001, compressed 1.019; every texel counted: lossless 1.001, compressed 1.019
+step 1, paving.png as far_mass, far face 100 m, no haze (printed, not gated): compressed against lossless over 213752 covered pixels (41.23% of the frame): mean 0.6907 in 255 (under 2.0), worst 5, 0.0000% of pixels off by more than 12 (under 0.1%); over the whole frame: mean 0.2848, 0.0000%
+step 1, paving.png as far_mass: the 30 percent view: haze reach 245.09 m, curve 1.15, most 0.92, end 1000.0 m, haze colour (0.69, 0.715, 0.655); haze at 100 m 0.3000
+step 1, paving.png as far_mass, far face 100 m, 30 percent haze: compressed against lossless over 213752 covered pixels (41.23% of the frame): mean 0.4547 in 255 (under 2.0), worst 4, 0.0000% of pixels off by more than 12 (under 0.1%); over the whole frame: mean 0.1875, 0.0000%
 step 2, paving.png as ground: lossless format 4, 1048575 bytes; compressed format 22, 349552 bytes
 step 2 passes res://assets/art/world/tiles/paving.png: means moved R -0.174 G +0.002 B -0.209 A +0.000 in 255 (at most 2.55); worst B
-step 2, paving.png as ground: block-edge contrast (mean step across 4-texel block seams over within blocks, top level): lossless 1.001, compressed 1.019
-step 2, paving.png as ground, near wall 1 m: compressed against lossless: mean 0.7642 in 255 (under 2.0), worst 12, 0.0000% of pixels off by more than 12 (under 0.1%)
-planted flat 4x4 blocks, near wall 1 m: mean 6.1781, 14.7897% of pixels off by more than 12
-step 2, paving.png as ground, near floor: compressed against lossless: mean 0.4354 in 255 (under 2.0), worst 11, 0.0000% of pixels off by more than 12 (under 0.1%)
+step 2, paving.png as ground: block-edge contrast (mean step across 4-texel block seams over within blocks, top level, texels with lossless alpha at least 0.00): lossless 1.001, compressed 1.019; every texel counted: lossless 1.001, compressed 1.019
+step 2, paving.png as ground, near wall 1 m: compressed against lossless over 518400 covered pixels (100.00% of the frame): mean 0.7640 in 255 (under 2.0), worst 12, 0.0000% of pixels off by more than 12 (under 0.1%); over the whole frame: mean 0.7640, 0.0000%
+planted flat 4x4 blocks, near wall 1 m, over 518400 covered pixels: mean 6.1773, 14.7897% of pixels off by more than 12
+step 2, paving.png as ground, near floor: compressed against lossless over 337424 covered pixels (65.09% of the frame): mean 0.6687 in 255 (under 2.0), worst 11, 0.0000% of pixels off by more than 12 (under 0.1%); over the whole frame: mean 0.4352, 0.0000%
+step 3, leafcard.png as foliage_atlas: refused by CompressionSteps: step 3 (BPTC) is refused for cut-out foliage atlases: off by more than 12 on 0.74 percent of a near card's covered pixels and 0.57 percent at 1 m, against 0.1 percent (story 036b lead ruling 1); the atlas stays lossless
 step 3, leafcard.png as foliage_atlas: lossless format 5, 349524 bytes; compressed format 22, 87408 bytes
 step 3 passes res://assets/art/world/foliage/leafcard.png: means moved R -0.225 G -0.122 B -0.192 A +0.031 in 255 (at most 2.55); worst R
-step 3, leafcard.png as foliage_atlas: block-edge contrast (mean step across 4-texel block seams over within blocks, top level): lossless 0.974, compressed 1.241
-step 3, leafcard.png as foliage_atlas, near card: compressed against lossless: mean 0.0997 in 255 (under 2.0), worst 163, 0.0503% of pixels off by more than 12 (under 0.1%)
-step 3, leafcard.png as foliage_atlas: cut-out edge: covered 35104 pixels lossless, 35119 compressed (100.043%), 115 flipped; the lossless edge band of 7833 pixels differs by a mean of 1.674 in 255
+step 3, leafcard.png as foliage_atlas: block-edge contrast (mean step across 4-texel block seams over within blocks, top level, texels with lossless alpha at least 0.42): lossless 1.005, compressed 1.239; every texel counted: lossless 0.974, compressed 1.241
+step 3, leafcard.png as foliage_atlas, near card 2.2 m (printed, not gated: the step is refused): compressed against lossless over 35169 covered pixels (6.78% of the frame): mean 1.4628 in 255 (under 2.0), worst 163, 0.7421% of pixels off by more than 12 (under 0.1%); over the whole frame: mean 0.0992, 0.0503%
+step 3, leafcard.png as foliage_atlas, near card 2.2 m: cut-out edge: covered 35104 pixels lossless, 35119 compressed (100.043%), 115 flipped; the lossless edge band of 7833 pixels differs by a mean of 1.663 in 255
+step 3, leafcard.png as foliage_atlas, leaf card 1 m filling the frame (printed, not gated: the step is refused): compressed against lossless over 267277 covered pixels (51.56% of the frame): mean 1.3685 in 255 (under 2.0), worst 163, 0.5728% of pixels off by more than 12 (under 0.1%); over the whole frame: mean 0.7056, 0.2953%
+step 3, leafcard.png as foliage_atlas, leaf card 1 m filling the frame: cut-out edge: covered 266518 pixels lossless, 266554 compressed (100.014%), 690 flipped; the lossless edge band of 20295 pixels differs by a mean of 2.130 in 255
 step 4, paving.png as far_mass: lossless format 4, 1048575 bytes; compressed format 17, 174776 bytes
 step 4 passes res://assets/art/world/tiles/paving.png: means moved R -1.582 G -0.656 B -1.993 A +0.000 in 255 (at most 2.55); worst B
-step 4, paving.png as far_mass: block-edge contrast (mean step across 4-texel block seams over within blocks, top level): lossless 1.001, compressed 1.088
-step 4, paving.png as far_mass, far face 100 m: compressed against lossless: mean 1.0231 in 255 (under 2.0), worst 14, 0.0145% of pixels off by more than 12 (under 0.1%)
+step 4, paving.png as far_mass: block-edge contrast (mean step across 4-texel block seams over within blocks, top level, texels with lossless alpha at least 0.00): lossless 1.001, compressed 1.088; every texel counted: lossless 1.001, compressed 1.088
+step 4, paving.png as far_mass, far face 100 m, no haze (printed, not gated): compressed against lossless over 213752 covered pixels (41.23% of the frame): mean 2.4812 in 255 (under 2.0), worst 14, 0.0351% of pixels off by more than 12 (under 0.1%); over the whole frame: mean 1.0231, 0.0145%
+step 4, paving.png as far_mass: the 30 percent view: haze reach 245.09 m, curve 1.15, most 0.92, end 1000.0 m, haze colour (0.69, 0.715, 0.655); haze at 100 m 0.3000
+step 4, paving.png as far_mass, far face 100 m, 30 percent haze: compressed against lossless over 213752 covered pixels (41.23% of the frame): mean 1.6347 in 255 (under 2.0), worst 10, 0.0000% of pixels off by more than 12 (under 0.1%); over the whole frame: mean 0.6740, 0.0000%

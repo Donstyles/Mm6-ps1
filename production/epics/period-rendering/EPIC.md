@@ -119,9 +119,9 @@ Build order is the numbering; each story depends only on earlier ones, and cross
 | 034 | [The far camera is written in the same `_write_camera` call as the world camera, with its pose and `fov`, and the world camera's far follows the held place's `view_far`](story-034-far-camera-and-view-far.md) | Integration | Complete | 2 | ADR-0020 (D4), ADR-0017 |
 | 035 | [Far forms take the held place's haze by true distance, paler at each layer and never past 92 percent, and the composed frame passes the art director's value checks](story-035-far-shader-one-air.md) | Visual/Feel | Complete | 2 | ADR-0020 (D4, conditions 4 and 5), ADR-0002 |
 | 036 | [A compression step passes only when each compressed texture's mean stays within 1 percent a channel of its lossless self and no block edge shows at the near read](story-036-compression-steps-pass-the-picture-test.md) | Visual/Feel | Complete | 2 | ADR-0020 (D10), ADR-0002 |
-| 036b | [Compression views are judged over the surface's own pixels, far masses at 30 percent haze, and a leaf card at 1 m](story-036b-compression-views-judge-the-surface-only.md) | Visual/Feel | Ready | 2 | ADR-0020, ADR-0002 |
+| 036b | [Compression views are judged over the surface's own pixels, far masses at 30 percent haze, and a leaf card at 1 m](story-036b-compression-views-judge-the-surface-only.md) | Visual/Feel | Complete | 2 | ADR-0020, ADR-0002 |
 | 037 | [The cut-out shader reads its mip levels, and a far crown keeps at least 95 percent of its outline at 30, 60 and 100 m](story-037-cutout-reads-mip-levels.md) | Visual/Feel | Complete | 2 | ADR-0002 |
-| 038 | [The warm-up compiles the cards' own-values shaders, so no card compiles a shader in play](story-038-warm-up-takes-card-own-shaders.md) | Integration | Ready | 2 | ADR-0002 |
+| 038 | [The warm-up compiles the cards' own-values shaders, so no card compiles a shader in play](story-038-warm-up-takes-card-own-shaders.md) | Integration | Complete | 2 | ADR-0002 |
 
 36 stories: 7 Logic, 14 Integration, 1 UI, 14 Visual/Feel; 3 Blocked (029 and 030 Integration, 031 Logic), 33 Ready (027 advisory). Stories 032 to 036 (added 2026-12-14) carry ADR-0020's rendering work and depend on place pipeline stories 022, 071, 072, 074 and 076; `PieceCuller` itself is place pipeline story 022, code in `src/render/`, signed by this epic's lead.
 

@@ -35,6 +35,7 @@ Past a place's 192 MiB (place pipeline story 074), textures are compressed in th
 - [x] **GIVEN** a step applied to a texture, **THEN** its mean stays within 1 percent a channel of the lossless one, or the step is refused naming the texture.
 - [x] **GIVEN** the near read of each compressed ground, rock, masonry or bark tile, **THEN** no block edge shows (the picture test's near view within its threshold of the lossless picture).
 - [x] **GIVEN** a foliage atlas at step 3, **THEN** its cut-out edge at the near read matches the lossless edge within the picture test's threshold.
+  Note (2026-12-14): superseded by story 036b lead ruling 1: judged over the card's own pixels, step 3 is refused for cut-out foliage atlases, which stay lossless (`CompressionSteps.STEP_3_CUTOUT_REFUSAL`).
 - [ ] (stills kept; art director sign-off owed; no place uses a texture yet, see below) **GIVEN** a step applied, **THEN** the test draws every place that uses the texture, and retained screenshots of lossless against compressed at the near read are in `production/qa/evidence/` with the art director's sign-off.
 
 ---

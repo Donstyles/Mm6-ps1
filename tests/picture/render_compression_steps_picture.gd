@@ -10,19 +10,31 @@
 ## Run: `bash tests/picture/run_picture.sh render_compression_steps`. Retained stills and the run's
 ## figures go to `production/qa/evidence/period-rendering-story-036-compression-steps/` (or `--out
 ## DIR`) only with `-- --stills` given to the suite itself (run godot directly).
+## Story 036b (Lead rulings after the art director's sign-off, 2 to 4): every view's figures are taken
+## only over the pixels the surface covers. Each view is drawn over a transparent background, so the
+## frame's own alpha is the coverage mask drawn in the same frame; a pixel counts when it is covered in
+## either picture (`CompressionSteps.compare_covered`), and the figures print the covered count (the
+## whole-frame figures are printed beside them, not gated). Far masses are judged at 30 percent haze at
+## their nearest view (ADR-0020), their no-haze figures printed beside. Step 3 is judged on a leaf card
+## about 1 m ahead filling the frame as well, and transparent texels are left out of the block-edge
+## contrast (`CompressionSteps.block_edge_contrast`).
 ## Checks:
 ##  1. Each step's import gives `CompressionSteps.format_of(step)` with the lossless mip count.
 ##  2. Each step's texture mean within 1 percent a channel of the lossless one
 ##     (`CompressionSteps.judge_means`; a step past it is refused naming the texture, and fails).
 ##  3. Step 2, the near read of a ground, rock, masonry or bark tile: a wall 1 m ahead, face on, and
-##     story 028's floor, lossless against compressed within the picture test's threshold (mean under
-##     2 in 255, under 0.1 percent of pixels off by more than 12). A planted picture with every 4 by 4
-##     block made flat (block edges and nothing else) must fail the wall's view, else the near read
-##     cannot see a block edge and the check fails.
-##  4. Step 3, the foliage atlas on story 028's near card (`spatial_env_cutout`): the whole view within
-##     the threshold; the cut-out edge band's figures (pixels whose cover differs) are printed.
-##  5. Steps 1 and 4, far-mass tiles at their nearest read (a face 100 m ahead, no haze: the worst
-##     case of "more than 100 m from any path, under at least 30 percent haze"): within the threshold.
+##     story 028's floor, lossless against compressed within the picture test's threshold over the
+##     covered pixels (mean under 2 in 255, under 0.1 percent of pixels off by more than 12). A planted
+##     picture with every 4 by 4 block made flat (block edges and nothing else) must fail the wall's
+##     view under the same masked measure, else the near read cannot see a block edge and the check fails.
+##  4. Step 3 is refused for cut-out foliage atlases (story 036b lead ruling 1): gated, that
+##     `CompressionSteps` names the refusal and takes no cut-out atlas at step 3. The atlas on story
+##     028's near card (`spatial_env_cutout`, 2.2 m) and on a leaf card 1 m ahead filling the frame is
+##     still drawn and its masked figures and cut-out edge band printed, not gated (they are why it is
+##     refused).
+##  5. Steps 1 and 4, far-mass tiles at their nearest view, a face 100 m ahead under 30 percent haze
+##     there (ADR-0020's least; `CompressionSteps.far_mass_haze_reach`): within the threshold over the
+##     covered pixels. The same face with no haze is drawn and printed, not gated.
 ##  6. The places: every place source under `assets/places/` that names a texture of a step is listed;
 ##     a world texture already imported compressed under `assets/art/world/` with no case here fails
 ##     (its views and its places' are owed), and so does `import_s3tc_bptc` off while one is.
@@ -44,7 +56,7 @@ const CUTOUT_SETTINGS: Dictionary = {"process/fix_alpha_border": true}
 const CASES: Array[Dictionary] = [
 	{"texture": TILE, "kind": &"far_mass", "cutout": false, "step": 1, "view": "far"},
 	{"texture": TILE, "kind": &"ground", "cutout": false, "step": 2, "view": "near"},
-	{"texture": CUTOUT, "kind": &"foliage_atlas", "cutout": true, "step": 3, "view": "card"},
+	{"texture": CUTOUT, "kind": &"foliage_atlas", "cutout": true, "step": 3, "view": "card", "refused": true},
 	{"texture": TILE, "kind": &"far_mass", "cutout": false, "step": 4, "view": "far"},
 ]
 const IMPORT_SECONDS: String = "200"
@@ -72,13 +84,21 @@ const FLOOR_LOOK: Vector3 = Vector3(0.0, 0.0, -6.0)
 const CARD_CORNER: Vector3 = Vector3(-1.0, 0.6, -2.2)
 const CARD_SIDE: float = 2.0
 const CARD_LOOK: Vector3 = Vector3(0.0, 1.6, -3.0)
+## Story 036b's leaf card about 1 m ahead filling the frame: 2.6 m square centred on the eye line (at
+## 70 degrees the frame is 1.40 m high and 2.49 m wide at 1 m), about 3.9 pixels a texel of a 256 atlas.
+const NEAR_CARD_CORNER: Vector3 = Vector3(-1.3, 0.3, -1.0)
+const NEAR_CARD_SIDE: float = 2.6
+## The far face's haze colour (the room colour in `CUSTOM0.gba`) for the 30 percent view: a pale
+## grey-green, the far-camera fixture's near haze colour (render_far_camera_picture.gd).
+const FAR_HAZE_COLOUR: Vector3 = Vector3(0.69, 0.715, 0.655)
+## The haze curve of the 30 percent view (the far-camera fixture's).
+const FAR_HAZE_CURVE: float = 1.15
+const HAZE_MOST: float = 0.92
 ## The far-mass face: 100 m ahead, 160 by 90 m, face on.
 const FAR_CORNER: Vector3 = Vector3(-80.0, -40.0, -100.0)
 const FAR_ALONG: Vector3 = Vector3(160.0, 0.0, 0.0)
 const FAR_UP: Vector3 = Vector3(0.0, 90.0, 0.0)
 const FAR_LOOK: Vector3 = Vector3(0.0, 1.6, -100.0)
-## A pixel is covered by the card when a channel is more than this many steps off the background.
-const COVER_STEPS: int = 2
 const SETTLE_FRAMES: int = 4
 ## The stills' close crops: the middle of the frame, blown up with no smoothing.
 const CROP: Rect2i = Rect2i(400, 190, 160, 160)
@@ -250,7 +270,13 @@ func _files(folder: String, endings: Array) -> PackedStringArray:
 func _check_case(case: Dictionary, textures: Dictionary) -> void:
 	var step: int = case["step"]
 	var name: String = "step %d, %s as %s" % [step, String(case["texture"]).get_file(), case["kind"]]
-	_expect(CompressionSteps.takes(step, case["kind"], case["cutout"]), "%s: the step does not take this kind" % name)
+	var refused: bool = case.get("refused", false)
+	if refused:
+		var why: String = CompressionSteps.refusal(step, case["kind"], case["cutout"])
+		_expect(why != "" and not CompressionSteps.takes(step, case["kind"], case["cutout"]), "%s: CompressionSteps does not report step %d refused for a cut-out foliage atlas (story 036b lead ruling 1)" % [name, step])
+		_info("%s: refused by CompressionSteps: %s" % [name, why])
+	else:
+		_expect(CompressionSteps.takes(step, case["kind"], case["cutout"]), "%s: the step does not take this kind" % name)
 	var lossless_texture: Texture2D = load(case["texture"]) as Texture2D
 	var lossless: Image = lossless_texture.get_image()
 	var compressed: Image = textures.get("%s|%s" % [case["texture"], CompressionSteps.import_params(step)["compress/high_quality"]])
@@ -262,8 +288,10 @@ func _check_case(case: Dictionary, textures: Dictionary) -> void:
 	var verdict: Dictionary = CompressionSteps.judge_means(case["texture"], step, lossless, compressed)
 	_info(verdict["line"])
 	_expect(verdict["passed"], verdict["line"])
-	_info("%s: block-edge contrast (mean step across 4-texel block seams over within blocks, top level): lossless %.3f, compressed %.3f" % [
-			name, _seam_ratio(lossless), _seam_ratio(compressed)])
+	var alpha_floor: float = _cut_threshold() if case["cutout"] else 0.0
+	_info("%s: block-edge contrast (mean step across 4-texel block seams over within blocks, top level, texels with lossless alpha at least %.2f): lossless %.3f, compressed %.3f; every texel counted: lossless %.3f, compressed %.3f" % [
+			name, alpha_floor, CompressionSteps.block_edge_contrast(lossless, lossless, alpha_floor), CompressionSteps.block_edge_contrast(compressed, lossless, alpha_floor),
+			CompressionSteps.block_edge_contrast(lossless, lossless, 0.0), CompressionSteps.block_edge_contrast(compressed, lossless, 0.0)])
 	var compressed_texture: ImageTexture = ImageTexture.create_from_image(compressed)
 	match case["view"]:
 		"near":
@@ -271,9 +299,9 @@ func _check_case(case: Dictionary, textures: Dictionary) -> void:
 			var wall_c: Image = await _draw_sheet(compressed_texture, WALL_CORNER, WALL_ALONG, WALL_UP, Vector3.BACK, WALL_LOOK)
 			_judge("%s, near wall 1 m" % name, wall_l, wall_c, true)
 			var planted: Image = await _draw_sheet(ImageTexture.create_from_image(_flat_blocks(lossless)), WALL_CORNER, WALL_ALONG, WALL_UP, Vector3.BACK, WALL_LOOK)
-			var caught: Dictionary = PictureMeasure.compare(wall_l, planted)
-			_info("planted flat 4x4 blocks, near wall 1 m: mean %.4f, %.4f%% of pixels off by more than %d" % [caught["mean"], caught["share_over"] * 100.0, PictureMeasure.OFF_STEPS])
-			_expect(not _within(caught), "the near wall does not see planted block edges (mean %.4f, %.4f%%): the near read cannot judge a step" % [caught["mean"], caught["share_over"] * 100.0])
+			var caught: Dictionary = CompressionSteps.compare_covered(wall_l, planted, PictureMeasure.OFF_STEPS)
+			_info("planted flat 4x4 blocks, near wall 1 m, over %d covered pixels: mean %.4f, %.4f%% of pixels off by more than %d" % [caught["covered"], caught["mean"], caught["share_over"] * 100.0, PictureMeasure.OFF_STEPS])
+			_expect(not _within(caught), "the near wall does not see planted block edges under the masked measure (mean %.4f, %.4f%%): the near read cannot judge a step" % [caught["mean"], caught["share_over"] * 100.0])
 			var floor_l: Image = await _draw_sheet(lossless_texture, FLOOR_CORNER, FLOOR_ALONG, FLOOR_UP, Vector3.UP, FLOOR_LOOK)
 			var floor_c: Image = await _draw_sheet(compressed_texture, FLOOR_CORNER, FLOOR_ALONG, FLOOR_UP, Vector3.UP, FLOOR_LOOK)
 			_judge("%s, near floor" % name, floor_l, floor_c, true)
@@ -281,16 +309,36 @@ func _check_case(case: Dictionary, textures: Dictionary) -> void:
 			_kept["step%d_floor" % step] = [floor_l, floor_c]
 			_kept["planted_wall"] = [wall_l, planted]
 		"card":
-			var card_l: Image = await _draw_card(lossless_texture)
-			var card_c: Image = await _draw_card(compressed_texture)
-			_judge("%s, near card" % name, card_l, card_c, true)
-			_edge_figures(name, card_l, card_c)
+			var card_l: Image = await _draw_card(lossless_texture, CARD_CORNER, CARD_SIDE, CARD_LOOK)
+			var card_c: Image = await _draw_card(compressed_texture, CARD_CORNER, CARD_SIDE, CARD_LOOK)
+			_judge("%s, near card 2.2 m (printed, not gated: the step is refused)" % name, card_l, card_c, not refused)
+			_edge_figures("%s, near card 2.2 m" % name, card_l, card_c)
 			_kept["step%d_card" % step] = [card_l, card_c]
+			var near_l: Image = await _draw_card(lossless_texture, NEAR_CARD_CORNER, NEAR_CARD_SIDE, CARD_LOOK)
+			var near_c: Image = await _draw_card(compressed_texture, NEAR_CARD_CORNER, NEAR_CARD_SIDE, CARD_LOOK)
+			_judge("%s, leaf card 1 m filling the frame (printed, not gated: the step is refused)" % name, near_l, near_c, not refused)
+			_edge_figures("%s, leaf card 1 m filling the frame" % name, near_l, near_c)
+			_kept["step%d_card_1m" % step] = [near_l, near_c]
 		"far":
 			var far_l: Image = await _draw_sheet(lossless_texture, FAR_CORNER, FAR_ALONG, FAR_UP, Vector3.BACK, FAR_LOOK)
 			var far_c: Image = await _draw_sheet(compressed_texture, FAR_CORNER, FAR_ALONG, FAR_UP, Vector3.BACK, FAR_LOOK)
-			_judge("%s, far face 100 m" % name, far_l, far_c, true)
+			_judge("%s, far face 100 m, no haze (printed, not gated)" % name, far_l, far_c, false)
 			_kept["step%d_far" % step] = [far_l, far_c]
+			var reach: float = CompressionSteps.far_mass_haze_reach(FAR_HAZE_CURVE)
+			_set_haze(reach, FAR_HAZE_CURVE, HAZE_MOST)
+			# The haze end of a place with no far picture: the start `view_far` (HazeFormulas.haze_end).
+			var end: float = HazeFormulas.haze_end(0.0, 0.0, _rig.view_knobs.view_far)
+			RenderingServer.global_shader_parameter_set("haze_end", end)
+			var at_nearest: float = HazeFormulas.haze_amount(CompressionSteps.FAR_MASS_NEAREST, reach, FAR_HAZE_CURVE, HAZE_MOST, end)
+			_expect(absf(at_nearest - CompressionSteps.FAR_MASS_HAZE_LEAST) < 0.001, "%s: the haze at %.0f m is %.4f, not %.2f" % [name, CompressionSteps.FAR_MASS_NEAREST, at_nearest, CompressionSteps.FAR_MASS_HAZE_LEAST])
+			var haze_l: Image = await _draw_sheet(lossless_texture, FAR_CORNER, FAR_ALONG, FAR_UP, Vector3.BACK, FAR_LOOK, FAR_HAZE_COLOUR)
+			var haze_c: Image = await _draw_sheet(compressed_texture, FAR_CORNER, FAR_ALONG, FAR_UP, Vector3.BACK, FAR_LOOK, FAR_HAZE_COLOUR)
+			_set_haze(1.0, 1.0, 0.0)
+			RenderingServer.global_shader_parameter_set("haze_end", 0.0)
+			_info("%s: the 30 percent view: haze reach %.2f m, curve %.2f, most %.2f, end %.1f m, haze colour %s; haze at %.0f m %.4f" % [
+					name, reach, FAR_HAZE_CURVE, HAZE_MOST, end, str(FAR_HAZE_COLOUR), CompressionSteps.FAR_MASS_NEAREST, at_nearest])
+			_judge("%s, far face 100 m, 30 percent haze" % name, haze_l, haze_c, true)
+			_kept["step%d_far_haze30" % step] = [haze_l, haze_c]
 
 
 func _within(figures: Dictionary) -> bool:
@@ -298,11 +346,15 @@ func _within(figures: Dictionary) -> bool:
 
 
 func _judge(name: String, lossless: Image, compressed: Image, gate: bool) -> void:
-	_expect(not PictureMeasure.is_blank(lossless) and not PictureMeasure.is_blank(compressed), "%s: drew nothing" % name)
-	var figures: Dictionary = PictureMeasure.compare(lossless, compressed)
-	_info("%s: compressed against lossless: mean %.4f in 255 (under %.1f), worst %d, %.4f%% of pixels off by more than %d (under %.1f%%)" % [
-			name, figures["mean"], PictureMeasure.MEAN_LIMIT, figures["worst_diff"], figures["share_over"] * 100.0,
-			PictureMeasure.OFF_STEPS, PictureMeasure.OFF_SHARE_LIMIT * 100.0])
+	var figures: Dictionary = CompressionSteps.compare_covered(lossless, compressed, PictureMeasure.OFF_STEPS)
+	_expect(figures["covered"] > 0, "%s: drew nothing (no covered pixel)" % name)
+	if not name.contains("near wall"):
+		# Every view but the wall leaves background in the frame: a mask covering it all is no mask.
+		_expect(figures["covered"] < SIZE.x * SIZE.y, "%s: every pixel reads as covered, so the coverage mask was not drawn (a transparent background is needed)" % name)
+	var frame: Dictionary = PictureMeasure.compare(lossless, compressed)
+	_info("%s: compressed against lossless over %d covered pixels (%.2f%% of the frame): mean %.4f in 255 (under %.1f), worst %d, %.4f%% of pixels off by more than %d (under %.1f%%); over the whole frame: mean %.4f, %.4f%%" % [
+			name, figures["covered"], 100.0 * figures["covered"] / float(SIZE.x * SIZE.y), figures["mean"], PictureMeasure.MEAN_LIMIT, figures["worst_diff"],
+			figures["share_over"] * 100.0, PictureMeasure.OFF_STEPS, PictureMeasure.OFF_SHARE_LIMIT * 100.0, frame["mean"], frame["share_over"] * 100.0])
 	if gate:
 		_expect(_within(figures), "%s: a block edge shows (mean %.4f, %.4f%% of pixels off by more than %d): the step is refused for this texture" % [
 				name, figures["mean"], figures["share_over"] * 100.0, PictureMeasure.OFF_STEPS])
@@ -336,7 +388,13 @@ func _edge_figures(name: String, lossless: Image, compressed: Image) -> void:
 
 
 func _covered(data: PackedByteArray, i: int) -> bool:
-	return absi(data[i] - BACKGROUND.r8) > COVER_STEPS or absi(data[i + 1] - BACKGROUND.g8) > COVER_STEPS or absi(data[i + 2] - BACKGROUND.b8) > COVER_STEPS
+	return data[i + 3] > 0
+
+
+# The cut-out shader's own cut threshold (its default), the alpha under which a texel is not drawn.
+func _cut_threshold() -> float:
+	var shader: Shader = load(CUTOUT_SHADER) as Shader
+	return float(RenderingServer.shader_get_parameter_default(shader.get_rid(), &"cut_threshold"))
 
 
 func _on_edge(data: PackedByteArray, w: int, x: int, y: int, here: bool) -> bool:
@@ -345,33 +403,6 @@ func _on_edge(data: PackedByteArray, w: int, x: int, y: int, here: bool) -> bool
 			if _covered(data, ((y + dy) * w + x + dx) * 4) != here:
 				return true
 	return false
-
-
-# The top level's mean step across 4-texel block seams over its mean step inside blocks (1 when the
-# seams are like any other texel step; higher when the blocks show).
-func _seam_ratio(image: Image) -> float:
-	var top: Image = image.duplicate() as Image
-	if top.is_compressed():
-		top.decompress()
-	top.clear_mipmaps()
-	top.convert(Image.FORMAT_RGB8)
-	var data: PackedByteArray = top.get_data()
-	var w: int = top.get_width()
-	var seam: float = 0.0
-	var inside: float = 0.0
-	var seams: int = 0
-	var insides: int = 0
-	for y: int in top.get_height():
-		for x: int in range(1, w):
-			var i: int = (y * w + x) * 3
-			var step: int = absi(data[i] - data[i - 3]) + absi(data[i + 1] - data[i - 2]) + absi(data[i + 2] - data[i - 1])
-			if x % BLOCK == 0:
-				seam += step
-				seams += 1
-			else:
-				inside += step
-				insides += 1
-	return (seam / maxf(1.0, seams)) / maxf(0.001, inside / maxf(1.0, insides))
 
 
 # The planted control: every 4 by 4 block of the top level made its own mean, mipmaps made again.
@@ -397,9 +428,13 @@ func _flat_blocks(image: Image) -> Image:
 func _start() -> void:
 	_rig = RenderRig.new({}, null)
 	_bridge = _rig.set_up()
-	RenderingServer.global_shader_parameter_set("haze_reach", 1.0)
-	RenderingServer.global_shader_parameter_set("haze_curve", 1.0)
-	RenderingServer.global_shader_parameter_set("haze_most", 0.0)
+	_set_haze(1.0, 1.0, 0.0)
+
+
+func _set_haze(reach: float, curve: float, most: float) -> void:
+	RenderingServer.global_shader_parameter_set("haze_reach", reach)
+	RenderingServer.global_shader_parameter_set("haze_curve", curve)
+	RenderingServer.global_shader_parameter_set("haze_most", most)
 
 
 func _stop() -> void:
@@ -415,6 +450,8 @@ func _scene(look: Vector3) -> SubViewport:
 	var viewport: SubViewport = SubViewport.new()
 	viewport.size = SIZE
 	viewport.own_world_3d = true
+	# Story 036b: a transparent background, so the frame's alpha is the surface's coverage mask.
+	viewport.transparent_bg = true
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	var camera: Camera3D = Camera3D.new()
 	camera.fov = FOV
@@ -465,18 +502,18 @@ func _open(_p: Vector3) -> float:
 	return OPEN
 
 
-func _draw_sheet(texture: Texture2D, corner: Vector3, along: Vector3, up: Vector3, normal: Vector3, look: Vector3) -> Image:
+func _draw_sheet(texture: Texture2D, corner: Vector3, along: Vector3, up: Vector3, normal: Vector3, look: Vector3, haze: Vector3 = Vector3.ZERO) -> Image:
 	var viewport: SubViewport = _scene(look)
 	var mesh: VariantMesh = VariantMesh.new()
-	mesh.sheet(corner, along, up, normal, _flat, _open, Vector3.ZERO, 1.0 / TILE_METRES)
+	mesh.sheet(corner, along, up, normal, _flat, _open, haze, 1.0 / TILE_METRES)
 	_body(viewport, mesh.build(), load(BAKED) as Shader, {"albedo_tex": texture})
 	return await _grab(viewport)
 
 
-func _draw_card(texture: Texture2D) -> Image:
-	var viewport: SubViewport = _scene(CARD_LOOK)
+func _draw_card(texture: Texture2D, corner: Vector3, side: float, look: Vector3) -> Image:
+	var viewport: SubViewport = _scene(look)
 	var mesh: VariantMesh = VariantMesh.new()
-	mesh.card(CARD_CORNER, Vector3.RIGHT * CARD_SIDE, Vector3.UP * CARD_SIDE, Vector3.BACK, NO_BAKE, OPEN, Vector3.ZERO)
+	mesh.card(corner, Vector3.RIGHT * side, Vector3.UP * side, Vector3.BACK, NO_BAKE, OPEN, Vector3.ZERO)
 	_body(viewport, mesh.build(), load(CUTOUT_SHADER) as Shader, {"card_tex": texture})
 	return await _grab(viewport)
 
@@ -497,13 +534,30 @@ func _save_stills() -> void:
 	print("PICTURE info: stills saved to ", folder)
 
 
-func _side_by_side(left: Image, right: Image) -> Image:
+func _side_by_side(left_drawn: Image, right_drawn: Image) -> Image:
+	var left: Image = _over_background(left_drawn)
+	var right: Image = _over_background(right_drawn)
 	var gap: int = 8
 	var image: Image = Image.create_empty(left.get_width() + gap + right.get_width(), left.get_height(), false, Image.FORMAT_RGBA8)
 	image.fill(Color.WHITE)
 	image.blit_rect(left, Rect2i(Vector2i.ZERO, left.get_size()), Vector2i.ZERO)
 	image.blit_rect(right, Rect2i(Vector2i.ZERO, right.get_size()), Vector2i(left.get_width() + gap, 0))
 	return image
+
+
+# A drawn picture for the stills: each covered pixel (alpha above 0) as drawn, at full alpha, since a
+# cut-out writes its texel's alpha but an opaque frame shows its colour whole; the background colour
+# where nothing covers.
+func _over_background(drawn: Image) -> Image:
+	var data: PackedByteArray = drawn.get_data()
+	var back: PackedByteArray = PackedByteArray([BACKGROUND.r8, BACKGROUND.g8, BACKGROUND.b8])
+	for i: int in range(0, data.size(), 4):
+		if data[i + 3] == 0:
+			data[i] = back[0]
+			data[i + 1] = back[1]
+			data[i + 2] = back[2]
+		data[i + 3] = 255
+	return Image.create_from_data(drawn.get_width(), drawn.get_height(), false, Image.FORMAT_RGBA8, data)
 
 
 func _crop(image: Image) -> Image:
