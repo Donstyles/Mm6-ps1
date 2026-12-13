@@ -24,6 +24,10 @@ const ARRIVAL_PX: Array[float] = [-18.0, -8.0, -2.0]
 ## A panel over Exploring whose world runs, to be slowed; and a sheet a press on the test sheet opens.
 const RUNNING_MODE: StringName = &"test_running"
 const RUNNING_ID: StringName = &"test_running"
+## A Stopped panel: the message line runs beneath a panel and is held only under a sheet (rule 25,
+## story 026), so AC-56's message clause is checked under panels.
+const PANEL_MODE: StringName = &"test_panel"
+const PANEL_ID: StringName = &"test_panel"
 const SECOND_MODE: StringName = &"test_second"
 const SECOND_ID: StringName = &"test_second"
 ## The working mark's frames: a fifth of `working_step` (0.125 s), so a tick falls on a frame.
@@ -93,6 +97,7 @@ var _table: KitPlate = null
 var _mark: KitWorkingMark = null
 var _handle: ScreenHandle = null
 var _running_handle: ScreenHandle = null
+var _panel_handle: ScreenHandle = null
 var _second_handle: ScreenHandle = null
 var _second: TestSheet = null
 var _harness: DataHarness = null
@@ -107,6 +112,7 @@ func before_each() -> void:
 	var rows: Array[ModeRow] = [FlowFactory.row(&"exploring"), FlowFactory.row(&"notice"),
 			FlowFactory.row(&"conversation", {"mode_id": TEST_MODE}),
 			FlowFactory.row(&"conversation", {"mode_id": RUNNING_MODE, "level": &"running"}),
+			FlowFactory.row(&"conversation", {"mode_id": PANEL_MODE}),
 			FlowFactory.row(&"service", {"mode_id": SECOND_MODE, "entered_from": [TEST_MODE] as Array[StringName]})]
 	_flow = GameFlow.new(rows, FlowFactory.tuning(), ClockWriter.new(_view), _view,
 			RecordingAppExit.new(), deferrer, _logger)
@@ -130,7 +136,10 @@ func before_each() -> void:
 	_table = _sheet.get_node(^"Table") as KitPlate
 	_mark = _table.get_node(^"Mark") as KitWorkingMark
 	_handle = _kit.screens().define(_def(SCREEN_ID, TEST_MODE), _sheet, asker)
-	_running_handle = _kit.screens().define(_def(RUNNING_ID, RUNNING_MODE), _make_sheet(&"RunningSheet"), asker)
+	_running_handle = _kit.screens().define(_def(RUNNING_ID, RUNNING_MODE, ScreenDef.Form.PANEL),
+			_make_sheet(&"RunningSheet"), asker)
+	_panel_handle = _kit.screens().define(_def(PANEL_ID, PANEL_MODE, ScreenDef.Form.PANEL),
+			_make_sheet(&"PanelSheet"), asker)
 	_second = _make_sheet(&"SecondSheet")
 	_second_handle = _kit.screens().define(_def(SECOND_ID, SECOND_MODE), _second, asker)
 	_owner.handle = _handle
@@ -175,11 +184,11 @@ func _build_kit(rows: Array[ModeRow]) -> void:
 	scene_root.add_child(_kit)
 
 
-func _def(screen_id: StringName, mode_id: StringName) -> ScreenDef:
+func _def(screen_id: StringName, mode_id: StringName, form: ScreenDef.Form = ScreenDef.Form.SHEET) -> ScreenDef:
 	var def: ScreenDef = ScreenDef.new()
 	def.screen_id = screen_id
 	def.mode_id = mode_id
-	def.form = ScreenDef.Form.SHEET
+	def.form = form
 	def.first_piece = FIRST
 	def.back_at_last = ScreenDef.BACK_CLOSES
 	return def
@@ -369,6 +378,7 @@ func test_working_mark_turns_a_tick_every_working_step_with_the_world_slowed_to_
 
 
 func test_message_of_39_characters_is_gone_3_84_s_after_it_showed_with_the_world_stopped() -> void:
+	_owner.handle = _panel_handle
 	_open_sheet()
 	var world: float = _view.world_time()
 	_check_message_time("Stopped")

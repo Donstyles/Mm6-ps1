@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://src/ui/kit/kit_title.gd" id="5_title"]
 [ext_resource type="Script" path="res://src/ui/kit/kit_text_block.gd" id="6_block"]
 [ext_resource type="Script" path="res://src/ui/kit/kit_reason_line.gd" id="7_reason"]
+[ext_resource type="Script" path="res://src/ui/kit/kit_working_mark.gd" id="20_mark"]
 
 [node name="KitSheet" type="Control"]
 script = ExtResource("1_sheet")
@@ -114,3 +115,8 @@ script = ExtResource("4_choice")
 piece_id = &"fit"
 place_u = Rect2(290, 236, 118, 20)
 text_key = &"ui.kit_sheet.fit_choice"
+
+[node name="WorkingMark" type="Control" parent="Sheet"]
+script = ExtResource("20_mark")
+piece_id = &"working_mark"
+place_u = Rect2(540, 14, 12, 12)

@@ -185,7 +185,8 @@ func set_options(text_size: UiUnits.TextSize, text_size_set: bool, plain_letteri
 
 ## The kit's step in `f2_input`, after `read_input` (Decision 6). 1: the window and the options,
 ## refilling `UiUnits` and laying out top down on a change. 2: the recorded mode changes (screens
-## added, removed, covered). 3: focus repair. 5: this frame's `navigate` and its one act to the top
+## added, removed, covered; the message line dropped on a base change, held under a sheet). 3: focus
+## repair. 5: this frame's `navigate` and its one act to the top
 ## screen, or to the notice showing. After step 2 the head of the notice queue is shown when none
 ## is (a notice posted by a screen's `_opened()` shows in the frame that screen opens), and a notice
 ## takes no answer in the frame it is first shown. Steps 4, 6 and 7 come with their stories.
@@ -376,6 +377,10 @@ func _apply_records() -> void:
 		var canvas: Rect2 = Rect2(Vector2.ZERO, _parts.units.canvas())
 		for change: ModeChange in _changes:
 			_screens.apply_change(change, holder, _focus, canvas)
+	for change: ModeChange in _changes:
+		# Rule 25, ruling R88: a base mode change drops every message, showing or waiting.
+		if change.kind == ModeChange.Kind.BASE_REPLACED and _messages != null:
+			_messages.drop_all()
 	_changes.clear()
 	if _top_record != null:
 		_view.base = _top_record.base_mode_id
@@ -384,6 +389,9 @@ func _apply_records() -> void:
 	_view.form = top.def().form if top != null else -1
 	# Decision 1's table: a sheet on top fills the canvas, so OverWorld is hidden beneath it.
 	_layer_pieces[LAYER_NAMES.find(&"OverWorld")].visible = _view.form != ScreenDef.Form.SHEET
+	# Rule 25: no message is drawn while a sheet is on top; a waiting one shows once it is gone.
+	if _messages != null:
+		_messages.set_held(_view.form == ScreenDef.Form.SHEET)
 
 
 # Decision 6 steps 5 and 6 and rule 16: this frame's first press of `confirm`, `back` or

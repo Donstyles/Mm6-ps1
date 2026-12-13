@@ -132,3 +132,53 @@ func test_rule_25_the_words_showing_are_the_players_language() -> void:
 	var words: Array[String] = []
 	_line.showing_words(words)
 	assert_eq(words, [MessageTexts.DOOR_WORDS] as Array[String])
+
+
+# Story 026: the three showing and the fourth waiting, as AC-64 and AC-70 give them.
+func _post_four() -> void:
+	_line.post(MessageTexts.DOOR)
+	_line.post(MessageTexts.DONE)
+	_line.post(MessageTexts.LOCK)
+	_line.post(MessageTexts.LONG)
+	_line.present(START)
+
+
+func test_rule_25_a_duplicate_posted_while_it_waits_folds_into_the_waiting_one() -> void:
+	_line.post(MessageTexts.DOOR)
+	_line.post(MessageTexts.DONE)
+	_line.post(MessageTexts.LONG)
+	_line.present(START)
+	_line.post(MessageTexts.LOCK)
+	_line.post(MessageTexts.LOCK)
+	assert_eq(_line.waiting_count(), 1, "the second post folds into the waiting one")
+	_line.present(START + DONE_S)
+	assert_eq(_keys(), [MessageTexts.DOOR, MessageTexts.LONG, MessageTexts.LOCK] as Array[StringName], "shown once")
+	_line.present(START + DOOR_S)
+	assert_eq(_keys(), [MessageTexts.LONG, MessageTexts.LOCK] as Array[StringName], "never shown twice")
+
+
+func test_rule_25_held_under_a_sheet_nothing_shows_and_the_waiting_one_shows_after() -> void:
+	_post_four()
+	assert_eq(_line.waiting_count(), 1, "the fourth waits")
+	_line.set_held(true)
+	var words: Array[String] = []
+	_line.showing_words(words)
+	assert_eq(_keys(), [] as Array[StringName], "nothing drawn while held")
+	assert_eq(words, [] as Array[String], "no words drawn while held")
+	assert_eq(_line.present(START + DONE_S), 0, "a free line shows nothing while held")
+	assert_eq(_keys(), [] as Array[StringName])
+	_line.present(START + LONG_S)
+	assert_eq(_line.waiting_count(), 1, "still waiting, in order")
+	_line.set_held(false)
+	assert_eq(_line.present(START + LONG_S), 1, "shown at the first present after the hold")
+	assert_eq(_keys(), [MessageTexts.LONG] as Array[StringName], "the fourth alone; the three ran out under the sheet")
+
+
+func test_rule_25_drop_all_drops_the_showing_and_the_waiting_for_good() -> void:
+	_post_four()
+	_line.drop_all()
+	assert_eq(_keys(), [] as Array[StringName], "the showing ones dropped")
+	assert_eq(_line.waiting_count(), 0, "the waiting one dropped")
+	_line.present(START + DONE_S)
+	_line.present(START + LONG_S + LONG_S)
+	assert_eq(_keys(), [] as Array[StringName], "the fourth is never drawn")

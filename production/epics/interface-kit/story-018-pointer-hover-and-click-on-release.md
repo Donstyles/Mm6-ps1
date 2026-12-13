@@ -77,3 +77,16 @@ Rule 13: a resting pointer does not take focus when a screen opens; movement pas
 
 - Depends on: `production/epics/interface-kit/story-010-a-screen-shows-the-frame-after-its-mode.md`; `production/epics/input/story-017-pointer-states-and-mouse-mode.md`
 - Unlocks: `production/epics/interface-kit/story-019-the-games-own-pointer.md`, `production/epics/interface-kit/story-043-nothing-by-pointer-alone.md`
+
+## Progress Notes (2026-12-13)
+
+Not started (the builder's turns went to story 026). Found while reading, for whoever starts it:
+
+- **Blocked on Input for the click half (AC-22, AC-23).** `InputActions` gives the kit no mouse button events: `PointerState` carries only `mode` and `position`, and in the `menu` and `conversation` contexts no action is bound to `mouse:left`, so a click produces no `ActionEvent`. The kit cannot see a press or a release, where it was, or when. The change Input would need (not made: `src/input/` is not this epic's): a per-frame list of pointer button events, for example `InputActions.pointer_buttons(out: Array[PointerButton])`, each with the button, press or release, its window-pixel position and a stamp, plus `ScriptedInputActions` support to queue them.
+- **Stamps.** `ActionEvent.stamp` is documented as "the frame's `interface_time()`; every event of a frame shares it", so AC-23's 9.990 / 9.998 / 10.004 s inside one frame cannot occur with the real Input; R62's "by stamp" would always tie and `confirm` would always win. A lead must say whether Input gives per-event times or AC-23 is read with `order`.
+- The hover half (AC-18, AC-19, resize) needs only `pointer().position` and can be built without Input changes.
+
+### Lead rulings (2026-12-13, before the build)
+
+1. **Split.** This story builds hover (AC-18, AC-19, the resize case) now, from `pointer().position`. The click half (AC-22, AC-23) waits on input story 035, which adds a per-frame list of pointer button events.
+2. **AC-23 is judged by event order within a frame**, not by per-event times: ADR-0009 gives every event in a frame the frame's stamp, so "one act a frame" (R62) uses the order the events arrived.

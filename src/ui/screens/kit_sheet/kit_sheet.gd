@@ -7,7 +7,10 @@
 ## inside formula 8's widths, and a choice (`FIT_PATH`) has room for exactly `text_growth` more than
 ## its English words, so a longer language ends it in an ellipsis (rule 37). Development builds only (`allowed()`): App makes and wires
 ## it behind a debug key only when `OS.is_debug_build()`. Its root is a `KitScreen` (story 010;
-## story 007 lead ruling 5); its five hands are a sheet-only exception to `Focus`'s one hand.
+## story 007 lead ruling 5); its five hands are a sheet-only exception to `Focus`'s one hand. They
+## are content, children of `Sheet` (`HAND_HOLDER`, its `arrival_path`), so they settle with their
+## words (story 017 lead ruling 1, built in story 026). `Sheet/WorkingMark` is a working mark at the
+## title's right, inside the sheet.
 @tool
 class_name KitSheet
 extends KitScreen
@@ -22,6 +25,8 @@ const SAMPLE_LOOKS: Array[int] = [KitPiece.Look.REST, KitPiece.Look.FOCUSED, Kit
 const UNAVAILABLE_FROM: int = 3
 ## The choice whose box leaves room for 40% more than its English words and no more (rule 37).
 const FIT_PATH: NodePath = ^"Sheet/Fit"
+## The piece the hands are children of: the sheet's arrival content.
+const HAND_HOLDER: NodePath = ^"Sheet"
 ## Why the unavailable samples cannot be used (development text).
 const REASON_KEY: StringName = &"ui.kit_sheet.reason"
 
@@ -35,9 +40,10 @@ static func allowed() -> bool:
 
 
 ## Before `add_child`: hands the parts to itself and every piece of its scene, sets the five
-## samples' states and makes one brass hand beside each.
+## samples' states and makes one brass hand beside each, under `HAND_HOLDER`.
 func setup(parts: KitParts) -> void:
 	setup_pieces(parts)
+	var holder: Node = get_node(HAND_HOLDER)
 	for index: int in SAMPLE_PATHS.size():
 		var choice: KitChoice = get_node(SAMPLE_PATHS[index]) as KitChoice
 		choice.set_look(SAMPLE_LOOKS[index] as KitPiece.Look)
@@ -48,7 +54,7 @@ func setup(parts: KitParts) -> void:
 		hand.piece_id = StringName("hand_%s" % choice.piece_id)
 		hand.anchor_to = AnchorTo.PARENT
 		hand.setup_piece(parts)
-		add_child(hand)
+		holder.add_child(hand)
 		_choices.append(choice)
 		_hands.append(hand)
 
@@ -61,12 +67,13 @@ func lay_out_sheet() -> void:
 	var whole: Rect2 = Rect2(Vector2.ZERO, _parts.units.canvas())
 	place_u = whole
 	lay_out(Vector2.ZERO)
+	var origin_u: Vector2 = (get_node(HAND_HOLDER) as KitPiece).rect_u().position
 	for index: int in _choices.size():
 		var choice: KitChoice = _choices[index]
 		var hand: KitHand = _hands[index]
 		var place: Rect2 = choice.hand_rect_u()
 		hand.visible = place.has_area()
 		hand.point_from(choice.hand_side())
-		hand.place_u = place
-		hand.lay_out(Vector2.ZERO)
+		hand.place_u = Rect2(place.position - origin_u, place.size)
+		hand.lay_out(origin_u)
 

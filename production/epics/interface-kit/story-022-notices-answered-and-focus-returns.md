@@ -77,3 +77,8 @@ Rule 24: focus starts on the safe choice; `back` answers with it; an any-input n
 
 - Depends on: `production/epics/interface-kit/story-021-notices-are-checked-and-queued.md`
 - Unlocks: `production/epics/interface-kit/story-023-game-flow-notices-and-kit-notices-meet.md`, `production/epics/data-and-text/story-018-data-report-notice-over-first-base-mode.md`
+
+### Carried in from story 026 (2026-12-13)
+
+- Test that a notice over a sheet keeps the message line held.
+- The Pressed hand's tip touches its words on the kit sheet (`interface-kit-story-017-hand/arrival-09.png`): give the hand look row room.

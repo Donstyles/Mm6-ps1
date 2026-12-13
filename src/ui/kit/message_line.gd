@@ -3,8 +3,11 @@
 ## the HUD draws what `showing` lists (its rule 29). At most `message_lines_max` show at once,
 ## counted in messages; later ones wait in the order asked; a message (the same key and values)
 ## posted while it shows shows once and its time starts again. A message's time is measured from
-## the `present` that shows it, by the length of its words as shown, in the player's language.
-## Holding under a sheet and dropping on a base change are story 026's. Emits no signal.
+## the `present` that shows it, by the length of its words as shown, in the player's language. A
+## message posted while the same one waits folds into it (story 025 lead ruling 1). Held (a sheet on
+## top, `set_held`), nothing is drawn and no waiting one shows, while times run on; the first
+## `present` after the hold shows the waiting ones on the free lines. `drop_all` (a base mode change,
+## ruling R88) drops every message, showing or waiting, for good. Emits no signal.
 ##
 ## Example:
 ## [codeblock]
@@ -34,6 +37,7 @@ var _knobs: KitKnobs = null
 var _text: Text = null
 var _showing: Array[_Message] = []
 var _waiting: Array[_Message] = []
+var _held: bool = false
 
 
 ## Builds a line timed by `knobs` (formula 6's four times, `message_lines_max`) whose words come
@@ -44,11 +48,15 @@ func _init(knobs: KitKnobs, text: Text) -> void:
 
 
 ## Asks for a message: the words of `key` with `args`. One now showing with the same key and values
-## has its time start again at the next `present`; any other waits for a free line.
+## has its time start again at the next `present`; one waiting with them takes the post (it shows
+## once); any other waits for a free line.
 func post(key: StringName, args: Dictionary = {}) -> void:
 	for message: _Message in _showing:
 		if message.same(key, args):
 			message.restart = true
+			return
+	for message: _Message in _waiting:
+		if message.same(key, args):
 			return
 	var made: _Message = _Message.new()
 	made.key = key
@@ -58,7 +66,7 @@ func post(key: StringName, args: Dictionary = {}) -> void:
 
 ## The kit's `present` (ADR-0011 Decision 6): restarts the times of repeated messages, removes those
 ## whose formula 6 time has passed by `now` (interface seconds), then shows waiting ones, in order,
-## on the free lines. Returns how many it showed now (rule 41's message cue counts them).
+## on the free lines, unless held. Returns how many it showed now (rule 41's message cue counts them).
 func present(now: float) -> int:
 	for message: _Message in _showing:
 		if message.restart:
@@ -70,7 +78,7 @@ func present(now: float) -> int:
 		if now - message.shown_at + UiFormulas.TIME_EPS >= message.time_s:
 			_showing.remove_at(index)
 		index -= 1
-	var lines_max: int = _knobs.message_lines_max if _knobs != null else 0
+	var lines_max: int = _knobs.message_lines_max if _knobs != null and not _held else 0
 	var shown: int = 0
 	while _showing.size() < lines_max and not _waiting.is_empty():
 		var next: _Message = _waiting.pop_front()
@@ -82,16 +90,39 @@ func present(now: float) -> int:
 	return shown
 
 
-## Fills `out` with the keys of the messages showing, oldest first (cleared first).
+## Rule 25 (ADR-0011 Decision 6): `held` true while a sheet is on top, set by the kit's step from
+## its recorded mode changes. Held, `showing` and `showing_words` list nothing and `present` shows no
+## waiting message; the times of those showing still run on the interface clock.
+func set_held(held: bool) -> void:
+	_held = held
+
+
+## True while a sheet holds the line.
+func is_held() -> bool:
+	return _held
+
+
+## Ruling R88: a base mode change drops every message, showing or waiting; none is ever drawn.
+func drop_all() -> void:
+	_showing.clear()
+	_waiting.clear()
+
+
+## Fills `out` with the keys of the messages drawn now, oldest first (cleared first); none while held.
 func showing(out: Array[StringName]) -> void:
 	out.clear()
+	if _held:
+		return
 	for message: _Message in _showing:
 		out.append(message.key)
 
 
-## Fills `out` with the words of the messages showing, as shown, oldest first (cleared first).
+## Fills `out` with the words of the messages drawn now, as shown, oldest first (cleared first);
+## none while held.
 func showing_words(out: Array[String]) -> void:
 	out.clear()
+	if _held:
+		return
 	for message: _Message in _showing:
 		out.append(message.words)
 
