@@ -500,3 +500,8 @@ run made none). The MP4 is 1.25 MB.
   dip a little into the floor. A real death pose (legs folding) would need its own key poses.
 - The walk-to-stand change at the far hit and the cut changes are pose jumps (hidden by the flinch and cuts).
 - The flinch pose (head thrown up, jaw half open) is a guess, not reviewed by the art director.
+
+### Owner's answer on the skin B look clip (2026-12-13)
+
+Turned down, verbatim: "no animation is too stuttery". The skin and model were not faulted. Next: the same
+creature and moves at smoother pose rates, side by side, for the owner to pick one.

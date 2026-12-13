@@ -21,6 +21,10 @@ Two things must happen before it can be accepted. The second has happened; the f
    (`prototypes/creature-route-spike/shots/for_owner_moody.jpg`, model `needlejaw_c2_moody_b.glb`)
    after liking its stepped animation. The condition is still open: the owner has not yet seen
    that creature with its warning move, its shadow, a spell's light and a hit effect together.
+   On 2026-12-13 the owner saw that clip (`prototypes/creature-route-spike/shots/for_owner_skin_b_clip.mp4`)
+   and turned it down, verbatim: "no animation is too stuttery". The skin and model were not
+   faulted; the stepped animation (11 poses a second, 12 % jitter) is. The condition is still
+   open: next is the same creature at a smoother pose rate.
 2. **It has been measured on a real graphics card.** The list "Must be measured on a real
    graphics card before acceptance" under Validation Criteria has been run on one. **Met
    2026-12-13**: the owner ran the measuring program (`prototypes/real-card-kit-spike/`, kit

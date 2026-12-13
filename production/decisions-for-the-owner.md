@@ -52,6 +52,8 @@ What did not come out as asked, plainly: the puff of dust is fainter than the ar
 ## You decided (2026-12-13)
 
 - Creature skin: **B** (`prototypes/creature-route-spike/shots/for_owner_moody.jpg`, the middle row). Next you see that creature moving, with its warning move, its shadow, a spell's light and a hit, all in one clip.
+- Creature clip (skin B, `prototypes/creature-route-spike/shots/for_owner_skin_b_clip.mp4`): **no**. In your words: "no animation is too stuttery". Next you see the same creature moving more smoothly, side by side at a few speeds, and pick one.
+- The start-up line that makes "pause when the window loses focus" take effect: **yes**. Added.
 
 ## Waiting for your answer
 
