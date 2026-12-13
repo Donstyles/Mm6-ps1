@@ -1,7 +1,7 @@
 # Story 020: Blended ground, cut-out leaves and facing sprays are grounded too: each takes a mover's shadow and the torch's light like the ground
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: In Review
+> **Status**: Complete
 > **Layer**: Foundation (`src/render/shaders/`)
 > **Type**: Visual/Feel
 > **Estimate**: M
@@ -120,3 +120,8 @@ Lead ruling needed: the write guard warned on the three new files in `src/render
 7. **`joint_pull` 0.9, `blend_soft` 0.16, and no sway** are left to the art-director's sign-off on the stills.
 8. **The files the write guard warned on are accepted.** All three shaders and the row edit are named by the story or the brief.
 9. **Status stays In Review** until the art-director signs off `evidence.md`.
+10. **Complete (2026-12-14).** The art-director signed off in `evidence.md`. Ruling 7: `joint_pull` 0.9 and `blend_soft` 0.16 are accepted as starting figures, and no sway is the rule. Owed onward:
+    - **Story 028:** settle the cut-out's and the spray's mipmaps on one choice, or record why they differ, and keep a still of a real leaf card at 1 m.
+    - **Story 021:** keep a still of a spray and a card in flecked shade.
+    - **The first place dressed with blended growth:** judge both blend values there, including a still where all three tiles meet.
+    - **Import or level tools:** check the winding of every sprite mesh.

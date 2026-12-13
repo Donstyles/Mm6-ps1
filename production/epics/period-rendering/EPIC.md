@@ -101,7 +101,7 @@ Build order is the numbering; each story depends only on earlier ones, and cross
 | 017 | [A dynamic light adds its light through the shared `light()`, 127 on a 0.5 grey floor, under the haze and never on it](story-017-dynamic-lights-in-the-shared-light-function.md) | Visual/Feel | Complete | 2 | ADR-0002 |
 | 018 | [In shade a figure keeps a soft patch at its feet, in sun a skirt widens its rim, both off reads nothing](story-018-shade-patch-and-skirt.md) | Visual/Feel | Complete | 3 | ADR-0002 |
 | 019 | [A mover, its skirt and its patch never take a point below `shadow_keep` of each light's pass, and two broken includes fail](story-019-never-past-the-shadow-tone.md) | Visual/Feel | Complete | 3 | ADR-0002 |
-| 020 | [Blended ground, cut-out leaves and facing sprays take a mover's shadow and the torch like the ground](story-020-blend-cutout-and-sprite-surfaces.md) | Visual/Feel | In Review | 2 | ADR-0002 |
+| 020 | [Blended ground, cut-out leaves and facing sprays take a mover's shadow and the torch like the ground](story-020-blend-cutout-and-sprite-surfaces.md) | Visual/Feel | Complete | 2 | ADR-0002 |
 | 021 | [Sky, water, falls, mist and glows are plain, show what lies beneath, and draw in their fixed order](story-021-plain-world-shaders-and-their-order.md) | Visual/Feel | Ready | 2 | ADR-0002 |
 | 022 | [Fight cards share one priority, draw back to front together, and take the haze by kind](story-022-fight-cards-order-and-haze.md) | Visual/Feel | Ready | 3 | ADR-0002 |
 | 023 | [A see-through fight card brightens under the torch in a dark part and does not glow without it](story-023-see-through-card-lit-by-the-torch.md) | Visual/Feel | Ready | 3 | ADR-0002 |
