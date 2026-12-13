@@ -14,58 +14,58 @@ Proposed
 ## Last Verified
 
 2026-12-12, against Godot 4.7.2 (4.7.2.stable.official.ed1daf0bf) in the agents' cloud container,
-Linux, headless. Probes are outside the repository, in
-`/tmp/claude-0/s/486740622801/scratchpad/arch/probe-0006/` (a scratch folder that a reboot can
-clear; the figures below are copied from their output). The 4.7.2 class reference was printed with
-`godot --doctool` into the same folder and searched for every engine name used here.
+Linux, headless; re-verified the same day after the technical director's review (P7 to P9 added).
+Probes are outside the repository, in `/tmp/claude-0/s/486740622801/scratchpad/arch/probe-0006/`
+(a scratch folder a reboot can clear; figures copied from their output). The 4.7.2 class reference
+was printed with `godot --doctool` into the same folder and searched for every engine name used.
 
 | Probe | How | What it showed (all MEASURED) |
 |---|---|---|
-| P1 `p1_signals.gd` | `-s`, an `@abstract` base `ProbeOwnerBase` declaring the signals, a subclass that emits, `RefCounted` listeners | (a) 8 listeners connected in a scrambled order ran in exactly that order, 5 emissions out of 5; `get_connections()` lists them in the same order. (b) A listener that disconnects itself during an emission: the later listeners still run (ABC, then BC). (c) A listener that disconnects a later one during an emission: the later one **still runs in that emission** (ABC, then AC). (d) A listener connected during an emission does not run in it, and runs last in the next (AB, then ABD). (e) Disconnected and connected again goes to the end. (f) A signal declared on the `@abstract` base, emitted by the subclass, is heard through a variable typed on the base. (g) A handler whose parameter types do not match: `connect` returns 0 (OK); at emit the engine prints `ERROR: Error calling from signal ... Cannot convert argument 1 from int to String` and does not call it. The same for a wrong value emitted, or too few arguments. Nothing is caught at parse or at connect. (h) Connecting the same handler twice: the second returns 31 and prints an error; one connection stays. (i) A connection does not keep a `RefCounted` listener alive (reference count 1 with a connection and a stored `Callable` held); dropping the last variable frees it and the engine removes its connections. A stored `Callable` whose target was freed: `is_valid()` false, `is_null()` false. A freed `Node`'s connections are removed too |
-| P1b `p1b_depth.gd` | a handler that emits the same signal, to a set depth; a plain recursive call for comparison | Up to depth 1,023 both run cleanly. From 1,024 (`debug/settings/gdscript/max_call_stack`, default 1024) the engine prints `ERROR: Stack underflow! (Engine Bug)` once per level past it and **goes on running**: no clean stop, no `SCRIPT ERROR`. The engine gives no usable guard against runaway re-entrancy |
-| P2 `p2_errors_cost.gd` | a handler with a runtime error between two good ones; 100,000 emits of a 4-argument typed signal | A handler that fails (a `SCRIPT ERROR`, or a type mismatch) does not stop the emission: the listeners after it run. Cost per emit: 0 listeners 0.13 µs, 1 listener 0.31 to 0.33 µs, 4 listeners 0.75 µs, 16 listeners 2.6 µs; one direct call 0.12 µs; four direct calls in a loop 0.81 to 0.85 µs; `Callable.call` 0.11 µs (loop overhead included in every figure; the container's CPU, not the reference machine) |
-| P3 `p3_deferred.gd` | `--fixed-fps 60`; a node with `_process` (as `FrameLoop`) emitting on a `CONNECT_DEFERRED` connection and calling `call_deferred` in frame 2 | Both ran after that node's `_process` returned and before the next physics tick, in the same engine frame; a `call_deferred` made from inside a deferred call ran in the same flush. So engine deferral runs after F7, outside every phase |
-| P4 `p4_deferrer.gd` with `deferrer.gd` | a prototype of Decision 8's `Deferrer` | Rule 2: queued, not run, until `drain`; a lambda refused with one fault (its method is `<anonymous lambda>`); `bind(7)` keeps the method name and is queued; a null `Callable` refused. Rule 4: A, B queued, A queues C: order A, B, C. Rule 5: a self-requeuing call stops at 1,000 with one fault naming the method; the queue is empty after. Rule 6: a call on a freed target is skipped and logged, no error. Rule 7: `defer` after `enter_phase(&"f6_present")` faults and queues nothing. Rule 8: an answer deferred inside an emission saw the owner not announcing when it ran. `bind()` keeps a `RefCounted` argument alive. Cost: `defer` plus its share of `drain` 0.72 µs an answer; an empty `drain` 0.21 µs |
-| P5 `p5_connect_default.gd` | `connect(cb, CONNECT_DEFAULT)` | Parse error: `Identifier "CONNECT_DEFAULT" not declared`. The 4.7.2 reference lists `ConnectFlags` as `CONNECT_DEFERRED` 1, `CONNECT_PERSIST` 2, `CONNECT_ONE_SHOT` 4, `CONNECT_REFERENCE_COUNTED` 8, `CONNECT_APPEND_SOURCE_OBJECT` 16. The default is no flag (0) |
-| P6 `p6_teardown.gd` | a listener connected to three signals on two owners | `get_incoming_connections()` returns three dictionaries (`signal`, `callable`, `flags`); disconnecting each leaves no connection on either owner |
+| P1 `p1_signals.gd` | `-s`; an `@abstract` base declaring the signals, a subclass that emits, `RefCounted` listeners | (a) 8 listeners connected in a scrambled order ran in that order, 5 emissions of 5; `get_connections()` lists them so. (b) A listener that disconnects itself mid-emission: later ones still run. (c) One that disconnects a later one: the later one **still runs in that emission**. (d) One connected mid-emission does not run in it, and runs last in the next. (e) Disconnected and connected again goes to the end. (f) A signal on the `@abstract` base, emitted by the subclass, is heard through a base-typed variable. (g) A handler with mismatched types: `connect` returns 0; at emit the engine prints `ERROR: Error calling from signal ...`, skips it, and goes on. Also for a wrong value emitted or too few arguments. Nothing is caught at parse or connect. (h) The same handler connected twice: the second returns 31 with an error; one connection stays. (i) A connection does not keep a `RefCounted` listener alive; dropping the last variable frees it and its connections go. A stored `Callable` whose target was freed: `is_valid()` false |
+| P1b `p1b_depth.gd` | a handler that emits the same signal, to a set depth | Clean to depth 1,023. From 1,024 (`max_call_stack`, default 1024) the engine prints `ERROR: Stack underflow! (Engine Bug)` once per level past it and **runs on**. No usable guard |
+| P2 `p2_errors_cost.gd` | a failing handler between two good ones; 100,000 emits, 4 typed arguments | A failing handler does not stop the emission. Per emit: 0 listeners 0.13 µs, 1: 0.31 µs, 4: 0.75 µs, 16: 2.6 µs; one direct call 0.12 µs; four direct calls 0.81 µs (loop overhead included; container CPU) |
+| P3 `p3_deferred.gd` | `--fixed-fps 60`; a node with `_process` emitting on a `CONNECT_DEFERRED` connection and calling `call_deferred` | Both ran after that `_process` returned, before the next physics tick; a `call_deferred` made inside the flush ran in the same flush. Engine deferral runs after F7 |
+| P4 `p4_deferrer.gd`, `deferrer.gd` | a prototype of Decision 8's `Deferrer` | Rules 2, 4, 5, 6, 7, 8 as stated pass. A lambda refused (`<anonymous lambda>`); `bind(7)` on a named method queued; null refused. `bind()` keeps a `RefCounted` argument alive. `defer` plus its drain 0.72 µs an answer; an empty drain 0.21 µs |
+| P5 `p5_connect_default.gd` | `connect(cb, CONNECT_DEFAULT)` | Parse error: not declared. `ConnectFlags` in 4.7.2: `CONNECT_DEFERRED` 1, `_PERSIST` 2, `_ONE_SHOT` 4, `_REFERENCE_COUNTED` 8, `_APPEND_SOURCE_OBJECT` 16; the default is 0 |
+| P6 `p6_teardown.gd` | one listener connected to three signals on two owners | `get_incoming_connections()` gives three (`signal`, `callable`, `flags`); disconnecting each leaves none |
+| P7 `p7_wire_check.gd` with `fx/` | a prototype of Decision 10's static check against a fixture: an `@abstract` base with four signals, a listener with seven handlers, a `FxWiring.wire_listener(listener, owner)` | Passed: a handler taking a global base class of the signal's record type; a typed array of the same element. Failed, one line each: a wrong record type ("FxRecChild is not assignable to FxOther"), a wrong count ("2 handler args for 1 signal args"), the inner-class trap ("signal argument class 'RefCounted' is not a global class_name": both sides reflect as `RefCounted`), a wrong typed array, and a signal declared only on the concrete owner ("not declared on the parameter's type FxOwnerBase"). 5 found, 5 planted |
+| P8 `p8_misc.gd` | a bound lambda; `hero_hands_view.gd` | `lambda.bind(3).get_method()` is `<anonymous lambda>`: refused by `defer`. Decision 11's `HeroHandsView` parses; its 7 signals list in order |
+| P9 `p9_enum_reflect.gd` | an enum-typed signal argument and handlers | An enum argument reflects as `TYPE_INT` with `class_name` `"FxEnumProbe.Kind"`; a plain `int` handler as `TYPE_INT` with `class_name` `""` |
 
-Also used: the lead programmer's probe (`lp-feasibility.md`, third look): a lambda's `get_object()`
-is its defining object and `get_method()` is `"<anonymous lambda>"`; `k.m.bind()` keeps `"m"`.
-
-Not measured: any cost on the reference machine (none is named); emission cost with record
-arguments built per call (the figures above pass four plain values); behaviour in an exported
-release build (the call-stack guard of P1b may differ there).
+Also used: the technical director's `probe-td6/` (inner classes reflect as their native base).
+Not measured: cost on the reference machine; record arguments built per call; release builds.
 
 ## Decision Makers
 
 The coordinating agent of the architecture work, and the agent who wrote this record (the
 lead-programmer role). The owner has delegated design and technical decisions to the agents and
-may overrule any of them. Reviews are listed in the Review record.
+may overrule any of them. The coordinator ruled the design readings marked R97. Reviews are listed
+in the Review record.
 
 ## Summary
 
 Every announcement is a typed, past-tense signal declared on the narrowest base its listeners are
-typed on; there is no event bus. Only App connects, once, at Boot, with no flags, in a fixed wiring
-order that fixes the order listeners run in (connection order, measured). A handler does one of two
-things: it records into its own module's private state, or it defers a named method to the one
-`Deferrer`; it never calls a command, asks Game flow, emits or awaits, and presentation modules only
-record. An answer runs at the next drain point `FrameLoop` makes after the phase in which the
-announcement was made, never inside the announcing step: this settles Heroes and party rule 19 and
-Conditions rule 21. The record lists every announcement the design documents name, with its
-declaring base, signal, typed arguments, phase and listeners.
+typed on; there is no event bus. Only App connects, at Boot, with no flags, in one fixed wiring
+order, which is the order listeners run in. A handler records into its own module's private state
+or defers a named method to the one `Deferrer`; it never commands, asks, emits or awaits, and
+presentation only records. An answer runs at the drain FrameLoop makes after the phase of the
+announcement, never inside the announcing step, and re-reads every bearer it names before it acts;
+this settles Heroes and party rule 19 and Conditions rule 21. Owners announce in bursts, each after
+their own state is final; the catalogue in the Appendix lists every announcement, its listeners
+and what each answer may emit, and a wiring test checks the wires and the types against it.
 
 ## Engine Compatibility
 
 | Field | Value |
 |-------|-------|
 | **Engine** | Godot 4.7.2 |
-| **Domain** | Core (signals, `Callable`, object lifetime, the engine's deferred-call flush) |
+| **Domain** | Core (signals, `Callable`, object lifetime, reflection, the engine's deferred flush) |
 | **Layer** | Foundation |
 | **Knowledge Risk** | HIGH (4.5 to 4.7 are past the model's knowledge, `VERSION.md`) |
-| **References Consulted** | `docs/engine-reference/godot/VERSION.md`, `breaking-changes.md` (`@abstract`, 4.5), `deprecated-apis.md` (string `connect` replaced by `signal.connect(callable)`; typed connections preferred), `current-best-practices.md` (lambdas capture by value; `@abstract`). No module file covers signals, connection order, `ConnectFlags`, the call-stack limit or the deferred flush: NOT SOURCEABLE there, so each is probed (Last Verified). The 4.7.2 class reference (`--doctool`) was searched for `Signal`, `Callable`, `Object.get_incoming_connections`, `ConnectFlags` and `max_call_stack` |
-| **Post-Cutoff APIs Used** | `@abstract` classes (4.5): signals declared on an `@abstract` base and heard through a base-typed variable (P1f). Nothing else used here is newer than 4.4 |
-| **Avoided** | `CONNECT_DEFERRED`, `call_deferred`, `set_deferred` in play and presentation code (P3); `CONNECT_ONE_SHOT`, `CONNECT_REFERENCE_COUNTED`, `CONNECT_PERSIST`; string-based `connect` and `emit_signal`; lambdas as handlers or as deferred answers; `await` on a signal in game code; `CONNECT_DEFAULT`, which does not exist in 4.7.2 (P5; the architecture's § 7.2 names it) |
-| **Verification Required** | On every engine upgrade: P1 (order and mutation during emission), P1g (where a type mismatch is caught), P1i (connections do not keep `RefCounted` alive), P3, P5. On the reference machine: P2's costs |
+| **References Consulted** | `docs/engine-reference/godot/VERSION.md`, `breaking-changes.md` (`@abstract`, 4.5), `deprecated-apis.md` (callable `connect`; typed connections), `current-best-practices.md` (lambdas, `@abstract`). No module file covers signals, connection order, `ConnectFlags`, reflection of argument types, the call-stack limit or the deferred flush: NOT SOURCEABLE there, so each is probed. The 4.7.2 class reference (`--doctool`) was searched for `Signal`, `Callable`, `Object.get_incoming_connections`, `get_signal_connection_list`, `ConnectFlags`, `max_call_stack` |
+| **Post-Cutoff APIs Used** | `@abstract` classes (4.5): signals on an `@abstract` base heard through a base-typed variable (P1f), a view base parsed (P8). Nothing else newer than 4.4 |
+| **Avoided** | `CONNECT_DEFERRED`, `call_deferred`, `set_deferred` (P3); every connect flag; string `connect` and `emit_signal`; lambdas as handlers or answers (P4, P8); `await` on a signal in game code; `CONNECT_DEFAULT`, which does not exist (P5; § 7.2 names it); inner classes and untyped objects as signal arguments (P7) |
+| **Verification Required** | On every engine upgrade: P1, P1b, P3, P5, P7, P9 again. On the reference machine: P2's costs |
 
 > Knowledge Risk is HIGH. This record must be validated again if the project moves to another
 > engine version.
@@ -75,49 +75,42 @@ declaring base, signal, typed arguments, phase and listeners.
 | Field | Value |
 |-------|-------|
 | **Depends On** | ADR-0004, ADR-0005 |
-| **Enables** | Every module that announces or listens: the owners' stories (Heroes and party, Hero actions, Hits, Conditions, Creature behaviour, the roster, Movement, Game flow), and the records that own a signal's final shape or a listener's side (ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012) |
-| **Blocks** | The `Deferrer` story (ADR-0004's migration plan builds it second); every story whose module emits or connects a signal; App's wiring and `app_wiring_test.gd` |
-| **Ordering Note** | ADR-0004 (Proposed) fixes WHEN drains happen: after every phase but `f6_present` and `f7_between`, with `enter_phase` called before each phase. This record fixes WHAT may be deferred, the `Deferrer`'s rules, and the reading of "the change in hand". ADR-0005 (being written at the same time, not yet seen) owns how a listener receives the object it connects to and `teardown`; this record takes the architecture document's § 6.2, § 6.8 and § 11.2 as what it will say, and lists the assumptions under Decision 3. ADR-0011 owns the interface kit's own signals between kit pieces; Decision 5's "presentation only reads" binds it |
+| **Enables** | Every module that announces or listens, and the records that own a signal's final shape or a listener's side: ADR-0008 (`area_left`), ADR-0009 (Input's signals), ADR-0010 (Movement's signals, the strike's reply path, pushes), ADR-0011 (the kit; bound by Decision 5), ADR-0012 (`sound_requested`) |
+| **Blocks** | The `Deferrer` story; every story whose module emits or connects; App's wiring and `app_wiring_test.gd` |
+| **Ordering Note** | ADR-0004 (Proposed, as amended after its review) fixes WHEN drains happen; this record fixes what may be deferred, the `Deferrer`'s rules and the reading of "the change in hand". ADR-0005 (Proposed) owns Boot stages, injection and `teardown()`. **Precondition for Hits' first story**: ADR-0010 settles one reply path from Hits to the issuer of a strike, for an immediate strike and a shot alike (§ 7.3 rule 9's order rests on it) |
 
 ## Context
 
 ### Problem Statement
 
 Thirteen design documents name announcements, their fixed orders, and listeners that "act" when
-they hear them. Heroes and party rule 19 and Conditions rule 21 add that a listener's own call
-"waits until the change in hand has finished and announced, and then runs", in the order made.
-Godot's signals call listeners at once and in order, but nothing in the engine stops a listener
-acting inside another system's announcement, and nothing names when "later" is. Heroes and party's
-own open question asks the technical director, in an architecture decision record, whether the
-pinned engine can "hold back a listener's calls until the change in hand is done". A programmer
-must know, for any event, which object declares the signal, who connects, what a handler may do
-and when an answer runs, before the first owner is written.
+they hear them. Heroes and party rule 19 and Conditions rule 21 add that a listener's call "waits
+until the change in hand has finished and announced, and then runs", in the order made. Godot calls
+listeners at once and in order, but nothing in the engine stops a listener acting inside another
+system's announcement, checks a handler's types before the first emit, or says when "later" is.
+Heroes and party's open question asks the technical director, in an architecture decision record,
+whether the engine can "hold back a listener's calls until the change in hand is done".
 
 ### Current State
 
-No game code exists. The architecture document (version 3) sets the frame of this decision: § 7.1
-(commands, queries, announcements, answers; no bus), § 7.2 (signal rules), § 7.3 (the `Deferrer`
-and its nine rules), § 7.4 (four flows), § 13.4 (signals on the narrow bases), § 16 principles 5,
-6 and 10. ADR-0004 places the drains and leaves the reading of "the change in hand" to this
-record (its Decision 11).
+No game code exists. The architecture frames this in § 7 and § 13.4; ADR-0004 places the drains
+and leaves "the change in hand" here (its Decision 11); ADR-0005 calls the wiring at stage 11.
 
 ### Constraints
 
-- Godot 4.7.2, GDScript, no autoloads; dependencies come in through `_init` or `setup` (§ 6.1,
-  § 6.2). App is the one composition root.
-- `FrameLoop` is the only `_process` in game code; phases and drains are ADR-0004's.
-- Tests fake a system by its narrow `@abstract` base (§ 11.2), so a signal a listener needs must be
-  on that base (LP-S1).
-- Gameplay values are data; every public method can be unit tested without a tree.
+- Godot 4.7.2, GDScript, no autoloads; dependencies through `_init` or `setup`; App is the one
+  composition root (ADR-0005 Decisions 1, 2, 10).
+- `FrameLoop` is the only `_process`; phases and drain points are ADR-0004's.
+- Tests fake a system by its narrow `@abstract` base (ADR-0005 Decision 3), so a signal a listener
+  needs is declared on that base (LP-S1).
 
 ### Requirements
 
-- Every announcement a design document names has one declaring class, one past-tense signal, typed
-  arguments, a fixed place in its owner's order, and a known set of listeners.
+- Every announcement in a design document has one declaring base, one past-tense signal, typed
+  arguments, a place in its owner's order and a known list of listeners.
 - An answer never runs inside the announcement that caused it, and answers run in the order made.
-- Removing presentation changes no outcome (Combat presentation rule 2, § 16 principle 6).
-- A breach of any of these is caught by a test that a programmer can run, not by review alone.
-- Events cost well under the frame budget: the listed CPU rows of § 17 sum to about 6 ms.
+- Removing presentation changes no outcome (Combat presentation rule 2).
+- Every breach of these is caught by a test or a CI check a programmer can run.
 
 ## Decision
 
@@ -125,425 +118,313 @@ record (its Decision 11).
 
 | Kind | Form | Who may send it |
 |---|---|---|
-| **Command** (change state) | A direct call on the owner's method, through the narrow base the caller was given | Code running in a step or in a drained answer; never a handler |
-| **Query** | A direct call returning a value or filling a caller's `out` record | Anyone, any time, handlers included |
-| **Announcement** (something happened) | A typed, past-tense signal declared on the owner's narrowest base (Decision 2) | The owner only, after its state is final (Decision 6) |
-| **Answer** (a change made because of an announcement) | `deferrer.defer(named_method)`; runs at the next drain point (Decision 7) | A handler, in a module that holds the `Deferrer` |
+| **Command** | A direct call on the owner's method, through the narrow base the caller holds | A step, or a drained answer; never a handler |
+| **Query** | A direct call returning a value or filling an `out` record | Anyone, handlers included |
+| **Announcement** | A typed, past-tense signal on the owner's narrowest base (Decision 2) | The owner, in a burst (Decision 6) |
+| **Answer** | `_deferrer.defer(named_method)`; runs at the next drain point (Decision 7) | A handler in a module that holds the `Deferrer` |
 
-A **directed tell**, a design document's "tells" aimed at one receiver (the asker of a strike, the
-owner of a pushed body, Input when a letter board opens), is not an announcement. It is a return
-value, an `out` record, or a command on a narrow interface the receiver handed over at Boot, made
-from inside a step. A directed tell is never a signal that its one receiver must listen to: a
-listener could only defer, and the receiver often must act inside the same step (the issuer of a
-strike lays its condition from the list of hits, Hits rule 26). Decision 11 lists each.
+A **directed tell** (a design document's "tells" aimed at one receiver: the issuer of a strike,
+the owner of a pushed body, Input when a letter board opens) is not an announcement. It is a return
+value, an `out` record, or a command on an interface the receiver handed over at Boot, made inside a
+step. **One exception is kept**: ADR-0004's `asker_told(asker: ModeAsker, ...)`, a signal every
+asking module hears and filters by `is_same` on its own token. It is safe because its listeners
+only record or defer (Decision 5), like any other listener; it is a signal so that Game flow need
+hold no reference to its askers.
 
-**No global event bus.** Why: a bus hides who owns a fact and breaks the fixed announcement orders
-the documents give; a signal on its owner keeps the owner's order, because emission is synchronous
-(P1a).
+**No global event bus.** A bus hides who owns a fact and loses the owners' fixed orders; a signal on
+its owner keeps them, because emission is synchronous (P1a).
 
 ### Decision 2: where a signal is declared, its name and its arguments
 
-- A signal is declared on the **narrowest base its listeners are typed on** (§ 16 principle 10,
-  LP-S1): `ModeRequests`, `PartyStats`, `HeroHandsView`, `StrikeSink`, `ConditionsView`,
-  `RosterView`, `CreaturesView`, `PartyBodyView` (Decision 11 gives each its signals). The concrete
-  owner inherits and emits them (P1f: heard through a base-typed variable). A fake of the base
-  (§ 11.2) emits the same signals. A signal no narrow reader needs stays on the concrete owner.
-- **Names are past tense** and unique across the bases a module may hold together, so a listener's
-  handler names cannot collide: Hero actions' `act_began` and Creature behaviour's `tell_began` are
-  different words for that reason.
-- **Arguments are typed.** Plain values (`int`, `float`, `StringName`, `BearerId`) where the
-  document's "carries" column is three to six fields; a small `RefCounted` record (§ 13.5) where it
-  is a list or more. A record announced is made once per event, before the emit, and **no listener
-  may change it**; a listener that keeps it keeps the reference. Dictionaries and untyped `Array`
-  are never arguments.
+- On the **narrowest base its listeners are typed on** (§ 16 principle 10): `ModeRequests`,
+  `PartyStats`, `HeroHandsView`, `StrikeSink`, `ConditionsView`, `RosterView`, `CreaturesView`,
+  `PartyBodyView`, and `Deferrer` for `overflowed`. The owner inherits and emits them (P1f); the
+  base's fake emits the same. A signal no narrow reader needs stays on the concrete owner.
+- **Past-tense names, unique** across bases a module may hold together (Hero actions' `act_began`,
+  Creature behaviour's `tell_began`).
+- **Every argument type is a built-in type, an enum of a global class, or a global `class_name`.**
+  Never an inner class, an untyped `Object`, a bare `RefCounted`, a `Dictionary` or an untyped
+  `Array`: reflection reports an inner class as its native base (P7, `probe-td6`), so no check could
+  tell two of them apart. The wire check (Decision 10) fails any object argument whose reported class
+  is not in the global class list, which is how an inner class or a bare `RefCounted` shows.
+- A record announced is made once per event, before the emit; **no listener may change it**.
 - A hero is its slot, `int` 0 to 3. A creature or any bearer is a `BearerId` (§ 13.5).
 
 ### Decision 3: who connects, how and when
 
-- **Only App connects**, in one wiring function per listening module
-  (`src/app/wiring.gd`, `func wire_<module>(...)`), called once in Boot after every module is
-  built, in the **wiring order** of Decision 4. Every wire in the game can be read in that one
-  file. A module never connects itself, and no code outside `src/app/` calls `.connect(` on a game
-  signal (CI grep; the interface kit's internal signals are ADR-0011's and are exempt by path).
-- **No flags.** `signal.connect(handler)` with the default, which is no flag (0). `CONNECT_DEFAULT`
-  does not exist in 4.7.2 (P5); the architecture's § 7.2 wording is read as "no flag".
-  `CONNECT_DEFERRED`, `CONNECT_ONE_SHOT`, `CONNECT_REFERENCE_COUNTED` and `CONNECT_PERSIST` are
-  never used (CI grep on `CONNECT_`).
-- **Handlers are named methods**, `_on_<signal>` on the listening module (`_on_hero_down`). Never
-  a lambda: a lambda cannot be found by name in a fault, nor checked by the wiring test.
-- **One connection per signal and handler.** A second `connect` of the same pair is an engine
-  error (P1h); the wiring test fails on any engine error printed during Boot.
-- **No connect or disconnect after Boot** except in `teardown`. P1b to P1e show that a change
-  during an emission is safe in the engine but changes who hears the next one; a fixed wiring is
-  what lets Decision 4 pin the order.
-- **Lifetime.** A connection does **not** keep a `RefCounted` listener alive (P1i). App holds a
-  reference to every module it wires, for the whole run (§ 6.8: objects handed out at Boot live
-  until quit). A listener freed by accident vanishes silently, its connections removed by the
-  engine: the wiring test counts connections after Boot.
-- **Teardown.** A module's `teardown()` disconnects every connection made to it:
-  `for c in get_incoming_connections(): (c["signal"] as Signal).disconnect(c["callable"])` (P6).
-  So App need not keep a list of wires, and a test that wires a module by hand and calls
-  `teardown()` in `after_each` leaves nothing connected.
+- **Only App connects**: `src/app/wiring.gd`, one `wire_<module>` function per listening module,
+  called from Boot stage 11 (`connect_listeners()`, ADR-0005 Decision 10) in the wiring order of
+  Decision 4. No code in `src/` outside `src/app/` calls `.connect(` on a game signal (CI grep;
+  the kit's own folder exempt, ADR-0011).
+- **No flags**: `signal.connect(handler)`. `CONNECT_` must not appear in `src/` (CI grep).
+- **Handlers are named methods** `_on_<signal>`; never a lambda. One connection per signal and
+  handler (P1h: a second is an engine error, which fails the run).
+- **No connect after Boot.** **Disconnect after Boot** only in `teardown()`, or by a module's own
+  answer (never its handler) disconnecting its own handler: a one-shot listener such as ADR-0007's
+  `src/app/data_report_notice.gd`, whose `_post_report` disconnects itself and posts. Never another
+  object's connection, never `CONNECT_ONE_SHOT`. The wiring test checks the catalogue at the end of
+  Boot, before frame 1.
+- **Lifetime**: a connection does not keep a listener alive (P1i); App holds every module until
+  quit (ADR-0005 Decision 6), and the wiring test counts connections against the catalogue.
+- **Teardown**: each listening module's `teardown()` (ADR-0005 Decision 11) disconnects every
+  connection made to it, `for c in get_incoming_connections(): (c["signal"] as Signal).disconnect(c["callable"])`
+  (P6), which are exactly the ones App made for it, and clears its queues and stored callables.
 
-**Assumed of ADR-0005** (not yet seen; taken from the architecture's § 6.2, § 6.8, § 11.2):
-(a) a listener receives each owner it connects to as the narrow `@abstract` base, through `_init` or
-`setup`, before App wires it; (b) App builds modules in Boot order and holds every one until quit;
-(c) owners are refilled in place on new game, load and "Try again", never replaced, so a wire made
-at Boot stays valid for the whole run; (d) every module with listeners or a stored `Callable` has
-`teardown()`, called by App in reverse Boot order on quit and by tests in `after_each`; this record
-adds what that `teardown()` does for connections (above); (e) the `Deferrer` is injected into every
-holder listed in Decision 8 through `_init` or `setup` and kept in a field named `_deferrer`.
+**Assumed of ADR-0005** (read, Decisions 3, 6, 10, 11): a listener receives each owner as its narrow
+base before stage 11; App builds and holds every module until quit; owners are refilled in place, so
+a wire made at Boot stays valid; `teardown()` exists on every module with a connection or stored
+callable, called by App in reverse Boot order and by tests in `after_each`; the `Deferrer` is
+injected into each holder and kept in a field `_deferrer`.
 
-### Decision 4: listener order is connection order, and App's wiring order is fixed
+### Decision 4: listener order is connection order; one wiring order
 
-Godot 4.7.2 calls a signal's listeners in the order they were connected, stably (P1a, 40 calls in
-40), and `get_connections()` lists them in that order. The reference does not promise it (TD A6),
-so `app_wiring_test.gd` pins it: three recording listeners connected in a known order must run in
-that order, and every game signal's `get_connections()` must list its handlers in the wiring order
-below. An engine upgrade that changes it fails that test.
+Godot 4.7.2 calls listeners in connection order, stably (P1a). The reference does not promise it
+(TD A6), so `app_wiring_test.gd` pins it (Validation 9). **The wiring order** is App's order of
+`wire_<module>` calls, the frame order of each module's first step, play before presentation:
 
-**The wiring order**, the order of App's `wire_<module>` calls, is the frame order of each module's
-first step, play before presentation:
+1 Game flow, 2 Input, 3 Hero actions, 4 Creature behaviour, 5 Conditions, 6 Movement, 7 Hits,
+8 Heroes and party, 9 the roster, 10 World structure, 11 Save and load, 12 App's data report notice
+(debug builds only, ADR-0007); 13 the kit, 14 HUD, 15 Combat presentation, 16 Sound, 17 the render
+bridge.
 
-1. Game flow (6), 2. Input (1), 3. Hero actions (8), 4. Creature behaviour (12), 5. Conditions (10),
-6. Movement (2), 7. Hits (9), 8. Heroes and party (7), 9. the roster (13), 10. World structure (3),
-11. Save and load (27); then presentation: 12. the kit (29), 13. HUD (30), 14. Combat presentation
-(31), 15. Sound (36), 16. the render bridge (4).
+Inside one `wire_<module>`, wires follow the order the owner's signals are declared. The
+catalogue's listener column (Appendix) is written in this order everywhere. It decides only the
+order in which answers deferred from one emission run. No outcome may depend on the order in which
+presentation records.
 
-Inside one `wire_<module>` call, wires are made in the order the owner's signals are declared.
-What depends on this order: the order in which answers deferred from **one** emission run (Decision
-7), and nothing else. No outcome may depend on the order in which presentation listeners record;
-they all record before any answer runs.
+**`creature_died` is sound in this order.** Creature behaviour's answer runs first and removes the
+creature's mind; Conditions' answer then ends its conditions and emits `ended` and `mark_lost`;
+`mark_lost`'s Creature behaviour answer then runs in the same drain, re-reads the bearer, finds it
+dead and does nothing (Decision 5's bearer rule). Either order gives the same state.
 
-### Decision 5: what a handler may do
+### Decision 5: what a handler and an answer may do
 
-A handler does exactly one or both of:
+A handler does one or both of:
 
-- **Record**: write its own module's private state. The test of "record": no value that any other
-  module can read through a query changes. A recorded fact is used by the module's own step later
-  (Hits records a landing in `w4_bodies` and charges it in `w4_landings`; Creature behaviour records
-  "act released" as a noise its next think reads; HUD records for its `present`).
-- **Defer**: `_deferrer.defer(_answer_method)` or `_deferrer.defer(_answer_method.bind(args))`.
-  The named method makes the play change when drained.
+- **Record**: write its own module's private state, such that no value any other module can read by
+  query changes. The module's own step uses it later (Hits records a landing in `w4_bodies` and
+  charges it in `w4_landings`; HUD records for its `present`).
+- **Defer**: `_deferrer.defer(_answer)` or `_deferrer.defer(_answer.bind(args))`.
 
-A handler must never: call a command on any owner, its own included; call `ModeRequests.request`
-or any Game flow request (ADR-0004 Decision 9: "a handler defers a named method that asks"); emit a
-signal; `await`; call `call_deferred` or `set_deferred`; read a clock other than through the
-`ClockView` its module already holds; draw from a play chance stream. A handler may call queries.
+A handler must never call a command (its own owner's included), a Game flow request (`request`,
+`request_loading`, `leave`, `swap`, `next_phase`, `choose` on `ModeChoices`), `emit`, `await`,
+`call_deferred`, `set_deferred`, or draw from a chance stream; it may call queries. "Acted on when
+announced" (Hero actions rule 29) means deferred, made at the same phase's drain, in the same
+frame. A **CI text check** over every `func _on_` body in `src/` fails on `.emit(`, `await`,
+`call_deferred`, `set_deferred`, `request(`, `request_loading(`, `leave(`, `swap(`, `next_phase(`,
+`choose(`, `next_float(`, `next_int(`. It cannot see a command called through a helper method, a
+command whose name is not in the list, or a write into another module's record through a reference;
+Validation 6 (purity) covers commands on owners, and review the rest.
 
-If a design document says a listener changes play state "when announced" (Hero actions rule 29:
-"Staggers, marks and hero down are acted on when they are announced"), the listener defers, and
-the change is made at the drain point of the same phase, in the same frame (Decision 7). If the
-document says the listener uses the fact in its own later step, it records.
+**The bearer rule** (every answer): an answer re-reads, by query, every bearer it was bound to, and
+does nothing, logged at `info`, if that bearer is no longer alive, present or Standing as the answer
+requires. A creature killed, a hero Down, or a bearer unloaded before the drain is ordinary. A
+`BearerId`'s creature number is the roster's placement number, never given to a second creature in
+one place visit; the saved identity is ADR-0003's written id, which is never reused (ADR-0003
+Decisions 4 and 6, "a retired id never comes back"; Decision 5 for things made while playing).
 
-**Presentation only reads** (§ 16 principle 6, Combat presentation rules 1 and 2): HUD, Combat
-presentation, Sound's listening side, the render bridge and the kit's presentation half hold no
-`Deferrer` and only record. In their `f6_present` steps they may read anything, and call only
-`ModeRequests.slow` (Combat presentation rule 48, effective next frame) and `SoundRequests`; they
-draw only from presentation chance streams (§ 9). This binds ADR-0011's kit and HUD.
+**Presentation only reads** (§ 16 principle 6, Combat presentation rules 1, 2): the kit's
+presentation half, HUD, Combat presentation, Sound's listening side and the render bridge hold no
+`Deferrer` and only record. In `f6_present` they may read anything and call only `ModeRequests.slow`
+(Combat presentation rule 48) and `SoundRequests`, and draw only from presentation streams. F6's
+step order puts Combat presentation's `present` before Sound's (ADR-0004 Decision 2, as amended), so
+a sound it asks for is heard in the frame of its event (Combat presentation rule 3). This binds
+ADR-0011's kit and HUD.
 
-### Decision 6: how an owner announces
+**F7**: a module only records in `f7_between` (a save written or failed, `closing_began`'s work);
+its own `f0_modes` or later step acts on it next frame (ADR-0004 Decision 1: F7 announces nothing a
+screen shows).
 
-- **State first, then announce.** An owner makes the whole change (every field, every derived
-  value), then emits the change's announcements in its document's fixed order (Decision 11). A
-  listener that queries the owner from its handler sees the state after the change.
-- **One announcing block per change.** The owner sets a private `_announcing` flag before the first
-  emit of a change and clears it after the last; `is_announcing() -> bool` returns it. Only tests and
-  debug asserts call `is_announcing()` (§ 7.3 rule 8); no play rule may branch on it.
-- **No re-entry.** Every command of an announcing owner begins by checking `_announcing`; if it is
-  set, the command records one fault naming the owner and the command, changes nothing, and returns
-  (its neutral answer: `false`, `0`, or nothing). Why: the engine has no usable guard. A handler that
-  calls back into its owner recurses, and past 1,023 levels 4.7.2 prints "Stack underflow (Engine
-  Bug)" and runs on (P1b). The check costs one `bool` read per command.
-- An owner never emits from inside a handler of its own or another owner's signal (Decision 5), so
-  emissions never nest across owners except through commands made inside a step, which finish
-  their own announcing before they return.
-- Emission is synchronous (P1a). A failing handler does not stop the emission (P2): the listeners
-  after it run, so one broken listener cannot hide an announcement from another.
+**Faults fail tests**: the test logger (`RecordingLogSink`) fails the test on any fault it did not
+expect. A refused command or a refused `defer` is a fault, never silence.
+
+### Decision 6: how an owner announces: bursts
+
+- **A burst** is one contiguous run of one owner's own emits. Before a burst the owner's state is
+  final for everything the burst announces. The owner sets `_announcing` around the burst only;
+  `is_announcing()` returns it (tests and debug asserts only).
+- **A change may be a sequence of (state final, burst) pairs.** Calls into other owners happen only
+  between bursts, never while `_announcing` is set. A listener of owner X's burst that queries X sees
+  X's state for that burst; querying another owner, it sees that owner's own current state.
+- **Re-entry**: every command of an announcing owner first checks `_announcing`; if set, it records
+  one fault naming owner and command, changes nothing and returns its neutral answer (`false`, `0` or
+  nothing). The engine has no usable guard (P1b). Owners whose commands may be **called back between
+  their bursts**, and by what:
+
+| Owner | Calls out between its bursts | May be called back between bursts |
+|---|---|---|
+| Hits (`strike`) | `PartyPools.change_health` and `change_mana`, the roster's harm, a push to the body's owner, the reply to the issuer | Nothing on `StrikeSink`: **`strike` while a strike is in progress on the same sink is refused** with one fault (a separate `_striking` flag, set from entry to return, the reply included). A riposte is an answer and is deferred |
+| Hero actions (a release) | `PartyPools.spend_mana`, `StrikeSink.strike`, `ConditionLayer.lay` | Its reply method from Hits |
+| Creature behaviour (a release) | `StrikeSink.strike`, `ConditionLayer.lay` | Its reply method from Hits |
+| Conditions (`lay`, ticks, ends) | `PartyStats.apply` (modifiers), `PartyPools.change_mana`, `StrikeSink.strike` (a harm tick) | `lay` from an issuer's reply during a tick's strike; it must step its bearers over a list taken at the step's start |
+| Heroes and party, the roster, Movement, Game flow | nothing during a change | nothing (leaves) |
+
+- Emission is synchronous (P1a); a failing handler does not stop it (P2).
 
 ### Decision 7: when an answer runs (settles Heroes and party rule 19 and Conditions rule 21)
 
-**An answer to an announcement runs at the next drain point `FrameLoop` makes, which is the end of
-the phase in which the announcement was made (ADR-0004 Decision 1), never inside the announcing
-step.** Answers deferred from one emission run in listener order (Decision 4); answers from
-successive emissions run in the order they were deferred; answers deferred by an answer run in the
-same drain, after those already waiting (Decision 8, rule 4).
+**An answer runs at the next drain point FrameLoop makes, which is the end of the phase in which the
+announcement was made (ADR-0004 Decision 1), never inside the announcing step.** Answers from one
+emission run in listener order (Decision 4); answers from successive emissions in the order
+deferred; answers deferred by an answer join the same drain (Decision 8, rule 4).
 
-Why this meets the rule's words: "the change in hand" is read as the step during which the
-announcement was made. The drain at the end of the phase is never early: by then the change and
-every announcement it made have finished, so the answer "waits until the change in hand has
-finished and announced", and calls "run in the order they were made". Read the other way, "at once
-after the one call that announced", drains would have to run inside steps, at the end of every
-outermost command, which is the `begin_change`/`end_change` pair the reviews rejected (TD B3, LP 5)
-and breaks § 7.3 rule 3, "only FrameLoop drains".
+Why it meets the rule's words: "the change in hand" is the step during which the announcement was
+made. The phase's drain is never early: the change and all its announcements have finished, and
+calls "run in the order they were made". Read as "at once after the one call that announced", drains
+would run inside steps, at the end of every outermost command: the `begin`/`end` pair the reviews
+rejected (TD B3, LP 5), which breaks § 7.3 rule 3, "only FrameLoop drains".
 
-**This answers Heroes and party's open question** (its Open Questions table: "hold back a
-listener's calls until the change in hand is done") **and the architecture's § 19 row 23.**
-Conditions rule 21 cites Heroes and party rule 19 and has the same reading.
+**This answers Heroes and party's open question** ("hold back a listener's calls until the change in
+hand is done") **and the architecture's § 19 row 23.** Conditions rule 21 cites rule 19 and has the
+same reading.
+
+**F0** (ADR-0004 Decision 3, as amended): `apply_pending`, a drain, `step_loading`, a drain;
+`step_loading` faults if `pending()` is not 0. So no answer runs against a world a Loading slice has
+refilled in place. A creature unloaded with its place (Conditions rule 16's `gone`, "with no
+announcement") reaches recorders only through World structure's `area_left` (ADR-0008 owns it).
 
 **Worked example: a hero goes Down in W2, two systems answer.** Frame N, `w2_creatures`:
 
 ```
-W2  Creature behaviour's step: creature 5's tell ends, it releases
-      StrikeSink.strike(blow)                       Hits, inside Creature behaviour's step
-        PartyPools.change_health(2, -14, &"blow")    H&P: health 9 -> 0, Standing -> Down
-          announcing block (rule 19 order):
-            health_changed(2, 9, 0, -9, &"blow")  HUD records
-            band_changed(2, 1, 3)                 HUD records; 31 records
-            hero_down(2, &"blow")                 wiring order: Hero actions defers _down_hand.bind(2)
-                                                                Conditions defers _end_passing.bind(hero 2)
-                                                                HUD records; 31 records
-        staggered(hero 2)                         Hero actions defers _break.bind(2); HUD, 31 record
-        strike_resolved(report)                   Conditions defers _wake_harmed.bind(report); 31 records
-      creature 9 releases in the same W2: its strike at hero 2 asks PartyStats.is_down(2) -> true,
-        so the hit is touched for 0 (Hits rule 27); nothing is laid on a Down hero (Conditions 18)
-    [drain after W2]  pending, in order: _down_hand(2), _end_passing(hero 2), _break(2), _wake_harmed
-      Hero actions._down_hand(2): hand -> Down; announces act_broken (a wind-up in hand), hand_changed
-      Conditions._end_passing(hero 2): passing conditions end, ended(..., &"down"), mark_lost(...)
-      Hero actions._break(2): the hand is already Down, so nothing changes (Hero actions rule 20)
-      Conditions._wake_harmed(report): Asleep on the harmed bearers ends with &"woken"
-W3  Conditions' step: hero 2 carries no passing condition, so nothing of it ticks
+W2  Creature behaviour's step: creature 5's tell ends; it releases
+      StrikeSink.strike(blow)                          Hits: _striking set
+        PartyPools.change_health(2, -14, &"blow")       H&P state: health 9 -> 0, Down
+          H&P burst: health_changed(2, 9, 0, -9, &"blow")   HUD R
+                     band_changed(2, 1, 3)                  HUD R, 31 R
+                     hero_down(2, &"blow")                  Hero actions D _down_hand.bind(2)
+                                                            Conditions D _end_passing.bind(2)
+                                                            HUD R, 31 R
+        no staggered: a receiver that went down from the blow is not staggered (Hits rule 21)
+        Hits burst: strike_resolved(report)            Conditions D _wake.bind(report); 31 R
+        reply to Creature behaviour: nothing to lay on a Down hero (Conditions check 2, cannot bear)
+      creature 9 releases in the same W2: is_down(2) is true, so it is touched for 0 (Hits rule 27)
+    [drain after W2]   _down_hand(2), _end_passing(2), _wake(report), in that order
+      Hero actions: re-reads slot 2 (Down, as required); hand -> Down; burst act_broken, hand_changed
+      Conditions: re-reads slot 2; passing conditions end; burst ended(..., &"down"), mark_lost(...)
+      Conditions._wake: no harmed bearer is asleep; nothing
+W3  Conditions' step: slot 2 has no passing condition to tick
 F5  H&P end_frame: if nobody is Standing, party_down; Game flow defers its Defeat request [drain]
-F6  HUD and 31 present the frame: every announcement above is in it (HUD rule 3)
+F6  HUD and 31 present: every announcement above is in frame N's picture (HUD rule 3)
 ```
 
-Both answers wait until W2 is over, both run before W3, and both are in the picture of frame N.
-
-**What would change if the owners read rule 19 the other way** ("at once, after the one call that
-announced"): the `Deferrer` would need a drain inside every outermost command, nested drains, and
-a begin and end pair that an early `return` can leave open (LP 5); § 7.3 rule 3 and ADR-0004's drain
-list would change. And one outcome would differ, which the owners should know: Conditions ends
-Asleep as an answer to "strike resolved" (Conditions rule 16, the `woken` row), and a sleeping
-creature is open (Creature behaviour rules 33 and 38). Under this record's reading, two heroes'
-releases in one frame against one sleeping creature both find it asleep, because Asleep ends at
-W1's drain; under the other reading the second finds it awake. The same holds for two creature
-strikes in one W2 against a sleeping hero. If the owners want the second strike to find the
-sleeper awake, the remedy is not a different drain: Hits, which is bound to `ConditionLayer` at
-Boot (§ 3.3), would call a command on it ("this bearer took harm") inside the strike, as a
-command, not an answer. That is a change to Conditions rule 16 and Hits rule 26 for their owners;
-this record does not make it.
+**The sleeper (settled, ruling R97).** Conditions ends Asleep as an answer to `strike_resolved`
+(rule 16, `woken`), and a sleeping bearer is open (Creature behaviour rules 33, 38). Blows that land
+in the same step are simultaneous: every one finds the sleeper asleep, and it wakes at that step's
+drain. Both cases: two heroes' releases in one `w1_heroes` against one sleeping creature, and two
+creature blows in one `w2_creatures` against a sleeping hero. Validation 13 pins it.
 
 ### Decision 8: the Deferrer's rules
 
-`Deferrer` (`src/core/frame/deferrer.gd`, `RefCounted`) is made by App at Boot stage 1, owned by
-`FrameLoop`, injected into every holder. Its nine rules are § 7.3's, with these decisions where
-§ 7.3 leaves room. P4 ran a prototype of this text against rules 2, 4, 5, 6, 7 and 8.
+`Deferrer` (`src/core/frame/deferrer.gd`) is made at Boot stage 1, owned by `FrameLoop`, injected
+into every holder. § 7.3's nine rules, decided where § 7.3 leaves room (P4 ran this text):
 
 | # | Rule | Decided here |
 |---|---|---|
-| 1 | One `Deferrer`; every holder's `_deferrer` is `FrameLoop.deferrer()` | Holders: Game flow, Input, Heroes and party, Movement, Hero actions, Hits, Conditions, Creature behaviour, the roster, World structure, Save and load. Presentation (kit, HUD, Combat presentation, Sound, render bridge) never holds it |
-| 2 | `defer(answer)` always queues; named methods only | Refused, with one fault and nothing queued, when `answer.is_null()`, `get_method()` is empty, or `get_method()` begins with `<` (a lambda, P4). `bind()` results are allowed. The fault text names the target's script (`get_script().resource_path`) or class, and the method |
-| 3 | Only `FrameLoop` drains, at ADR-0004's drain points | CI grep: `.drain(` and `.enter_phase(` outside `src/core/frame/` fail |
-| 4 | FIFO; calls queued during a drain run in the same drain, after those waiting | A drain is one loop over the queue by index, read while it grows, then cleared. A `drain()` called during a drain records one fault and returns (it cannot happen through rule 3; the guard costs one `bool`) |
-| 5 | More than `deferred_calls_max` (data, 1,000) calls in one drain: stop with a fault | The fault names the last call run (script and method) and how many calls were dropped. **The rest of the queue is dropped**, not kept: a drain that runs 1,000 answers is a loop, and keeping the rest would fault again at every drain point. Freed targets skipped by rule 6 do not count |
-| 6 | A call whose target was freed (`not answer.is_valid()`) is skipped and logged | Logged at `info`, not a fault: a creature removed before the drain is ordinary. A `bind()` argument is kept alive by the queue (P4); a target is not (P1i) |
-| 7 | Queue empty at the start of `f6_present`; `defer` in `f6_present` or `f7_between` is a fault | `enter_phase(&"f6_present")` with a non-empty queue records one fault naming the count. Before the first frame the phase is `&"boot"` and `defer` queues; frame 1's F0 drain runs it |
-| 8 | An answer never runs inside an emission | Tested per owner with `is_announcing()` (Decision 6) |
-| 9 | Hero down in mid-strike: the strike's announcements, then the issuer's lay, then the answers, FIFO | Integration test; Decision 7's worked example is its script |
+| 1 | One `Deferrer`; each holder's `_deferrer` is `FrameLoop.deferrer()` | Holders: Game flow, Input, Heroes and party, Movement, Hero actions, Hits, Conditions, Creature behaviour, the roster, World structure, Save and load, and `src/app/data_report_notice.gd` (ADR-0007: its handler sets `_posted` and defers `_post_report`, which Decision 5 allows; the answer calls the kit's `Notices.post`, a command, as answers may). Presentation never |
+| 2 | `defer` always queues; named methods only | Refused, one fault, nothing queued: `is_null()`, empty `get_method()`, or one beginning with `<` (a lambda, bound or not: P4, P8). A named method's `bind()` is allowed. The fault names the target's script path or class and the method |
+| 3 | Only `FrameLoop` drains, at ADR-0004's points | CI grep in `src/` only: `.drain(` and `.enter_phase(` outside `src/core/frame/`. Tests may drain a `Deferrer` they built |
+| 4 | FIFO; calls queued during a drain join it | One loop by index over the growing queue, then clear. `drain()` during a drain: one fault, returns |
+| 5 | More than `deferred_calls_max` (data, 1,000) calls in one drain | **A fault that fails any test run.** Debug build: App stops play with the fault on screen. Release build: the drain stops, **drops the rest** (a departure from § 7.3, which says only "stops"), and the `Deferrer` emits `overflowed(last_method: StringName, dropped: int)`; Game flow records it and at its next F0 treats it as "play cannot go on" (Title with a message, or the quit-only notice), the path of a failed leave task (ADR-0004 Decision 4). Play does not go on |
+| 6 | A call whose target was freed is skipped and logged | Targets are modules App holds, so in play this is a bug: logged as a fault. A bearer gone before the drain is the bearer rule's, not this one's (Decision 5) |
+| 7 | Queue empty at the start of `f6_present`; `defer` in `f6_present` or `f7_between` is a fault | `enter_phase` takes a name in `FrameLoop.PHASES` or `&"boot"` (before frame 1); any other is one fault. A non-empty queue at `f6_present` is one fault |
+| 8 | An answer never runs inside an emission | Per owner, with `is_announcing()` |
+| 9 | Hero down mid-strike: the strike's bursts, the issuer's lay, then the answers | Integration; Decision 7's example is its script |
 
-No `begin`/`end` pair exists for callers to forget. `pending() -> int` is for tests and the F6 check.
+**What bounds a drain** is not the cap: it is that the **defer graph is acyclic**. Its nodes are
+signals; an edge runs from a signal to each signal that one of its deferring listeners' answers can
+emit (Appendix, second block). The longest chain today is three: `strike_resolved` to Conditions'
+`_wake` to `mark_lost` to Hero actions' or Creature behaviour's answer, whose signals have only
+recording listeners. `app_wiring_test.gd` checks the graph acyclic from the catalogue (Validation
+9). The cap only detects a bug.
 
 ### Decision 9: the engine's own deferral is not used
 
-`CONNECT_DEFERRED` and `call_deferred` run after `FrameLoop._process` returns, after F7, before
-the next physics tick, in the same engine frame (P3); a deferred call made inside that flush runs in
-the same flush. That is outside every phase: a play change made there is not seen by F5's count nor
-by F6's present of the frame, and lands before the next F0. The game's own `Deferrer` runs answers
-inside the frame order, at named points, with a cap, a fault for lambdas and a skip for freed
-targets. So `CONNECT_DEFERRED`, `call_deferred` and `set_deferred` are banned in `src/` outside
-`src/core/frame/` and `src/app/`, as ADR-0004's Implementation Guideline 4 already greps.
+`CONNECT_DEFERRED` and `call_deferred` run after `FrameLoop._process` returns, after F7 (P3; ADR-0004
+P10 agrees), outside every phase: a change made there misses F5's count and F6's picture. They are
+banned in `src/` outside `src/core/frame/` and `src/app/` (ADR-0004 Guideline 4's grep).
 
-### Decision 10: what the engine does not check, and what our tests check instead
+### Decision 10: the static wire check
 
-The engine checks a handler's argument count and types **only at emit**, prints `ERROR: Error
-calling from signal ...` (not `SCRIPT ERROR`), skips that handler and goes on (P1g, P2). The
-project's `tests/run.sh` fails a run on `SCRIPT ERROR`, `Parse Error`, `Failed to load script` and
-`Compile Error`, so today such a line passes unseen. Therefore:
+The engine checks a handler's arity and types only at emit, and prints `ERROR: Error calling from
+signal` (P1g, P2). `tests/run.sh` now exits 3 on that line, on `Stack underflow`, `Stack overflow`
+and `ObjectDB instances were leaked` (commit `b633b1a`; `tests/support/selfcheck.sh` has fixtures
+for the first and the last; Validation 15). The
+check before any emit is in `app_wiring_test.gd`, prototyped as P7:
 
-- `app_wiring_test.gd` checks every wire statically after Boot: the signal is declared on the
-  declared type of the owner parameter App passed (§ 13.4); the handler is a named method of the
-  listener; the handler's argument count (`Callable.get_argument_count()`) equals the signal's; and
-  each argument's type in the listener's `get_script_method_list()` matches the signal's in the
-  owner's `get_script_signal_list()`. A mismatch fails at the test, not at the first emit in play.
-- **Ask of the runner's owner** (not this record's file): `tests/run.sh` also fails on
-  `Error calling from signal` and on `Stack underflow`.
+1. **Matching a signal to its owner.** Each `wire_<module>` stores its arguments in a test seam,
+   `Wiring.wired_with(method) -> Array`. For each wire method the test reads its parameters from
+   `get_script_method_list()`; each must be typed on a global class. For each argument object it
+   reads the parameter class's script's `get_script_signal_list()` (the signals declared on the
+   narrow base), then every connection on the object (`get_signal_list()`,
+   `get_signal_connection_list()`) whose callable targets another argument of the same call.
+2. Each such connection must have: flags 0; a signal declared on the parameter's class; a handler
+   that is a method of the listener's script; as many handler parameters as signal arguments
+   (script list and `Callable.get_argument_count()`).
+3. **Assignable**, per argument: the same `type`; for an object, both classes global, and walking
+   the signal class's chain of global bases (`ProjectSettings.get_global_class_list()`, field
+   `base`) reaches the handler's class; for a typed array, the same element class, global; for an
+   `int` that is an enum (P9: `class_name` `"Owner.Enum"`), the handler's must be the same enum. An
+   object reported as `RefCounted` or another native class is a failure: an inner class or an
+   untyped object.
+4. The catalogue rows (Appendix) and the wires must match one to one, in the wiring order.
 
-### Decision 11: the announcement catalogue
+### Decision 11: owners' orders, interleavings and directed tells
 
-For every announcement a design document names: the declaring base, the signal, its typed
-arguments, when it is emitted, and its listeners with what each does (R records, D defers). Each
-owner's order is its document's, unit tested with a recording listener (Validation 2). Names on
-bases that the architecture's § 13.4 does not yet show (`HeroHandsView`, `CreaturesView`,
-`RosterView`, `PartyBodyView`) are this record's; their query methods are the owners' stories'.
-Where a design document states no order, the order given is this record's proposal, flagged.
+The Appendix lists every signal: base, typed arguments, phase, listeners in wiring order with R or
+D, and, for each D, what its answer may emit. Orders inside one burst are the documents'; where a
+document states none, this record proposes one (marked "proposal").
 
-**Game flow on `ModeRequests`** (Game flow rule 20; signals and their arguments are ADR-0004's,
-Key Interfaces). Emitted in `f0_modes` by `apply_pending`; answers drain at F0's drain.
+- **Game flow** (rule 20): `mode_changed`, `level_changed` only if changed, `top_changed`; a phase
+  change gives `mode_changed`, `top_changed`. `asker_told`, `closing_began` are bursts of their own.
+- **Heroes and party** (rule 19): `attribute_raised`, `stat_changed` (lowest tier first),
+  `health_changed` or `mana_changed`, `band_changed`, `hero_down` or `hero_raised`; nothing when
+  nothing changed; `party_down` in its own burst at `f5_end_frame`; `party_ready` when building ends.
+- **Hero actions, a release** (rule 28 with Hits rule 26): (1) `spend_mana` if the act costs mana
+  (H&P's burst); (2) `strike` (Hits' and the receivers' bursts, then the reply, in which Hero actions
+  lays what the hits carry: Conditions' bursts); (3) its own state final, then one burst:
+  `act_released` (now knowing `whiffed`), `hand_changed`, `hero_ready`, `up_changed`. A press that
+  begins an act: one burst `act_began`, `hand_changed`, `up_changed`.
+- **Hits, one strike**: for each hit in Hits' order: the receiver's harm call (H&P's or the roster's
+  burst), then Hits' burst `staggered(receiver)` if staggered (never for a receiver that went down
+  or died of the blow, Hits rule 21); a push to the body's owner. After every hit: Hits' burst
+  `strike_resolved`, or `whiffed` if nothing was touched. Then the reply to the issuer.
+- **Conditions** (rule 21): a lay calls `PartyStats.apply` first (H&P's burst, or its refusal), then
+  makes its state final and bursts: `laid`, `renewed`, `replaced` or `not_laid`, then
+  `mark_gained` or `mark_lost`, then `face_changed` (proposal). Nothing while building (rule 25).
+  On a dead creature or a Down hero: `cannot bear`, neutral, no fault, nothing told (check 2).
+- **The roster** (rule 23): `creature_harmed`, then `hurt_state_changed` if it changed or
+  `creature_died` if it died (never both), then `read_ended` if a read was up (rule 18: "at once if
+  it dies"; proposal for its place in the burst).
+- **Creature behaviour** (rule 39 states none; proposal, for its owner): `mind_changed`, `cried`,
+  the act's (`tell_began`, `aim_locked`, `tell_released` or `tell_broken`), `creature_hand_changed`,
+  `open_began` or `open_ended`, `gave_up`. A release is shaped like Hero actions': strike, reply,
+  then its burst.
+- **Movement**: one burst per body move, in the order events happen along it (ADR-0010 confirms).
 
-| Signal | Listeners |
-|---|---|
-| `mode_changed(change: ModeChange)` | Kit: R (screens shown or removed, Interface rule 19); Save and load: D (its Saving rules); Sound: R |
-| `level_changed(level: int)` | Sound: R (holds or releases world sounds in its present, Sound rules 6 to 9); Input: D (context, rule 17) |
-| `top_changed(top: TopState)` | Input: D (the live context from mode and phase); HUD: R (shows or hides itself, HUD rule 7); kit: R |
-| `asker_told(...)` | The asker named in it: D. Arguments per ADR-0004 as amended (the asker token) |
-| `closing_began()` | Save and load: D (what to write in F7, its rule) |
+**Directed tells (calls, not signals)**: Hits rule 26's list of hits to the issuer (ADR-0010: one
+path for both an immediate strike and a shot resolved in `w4_shots`, made after `strike_resolved`);
+a push to Movement or Creature behaviour, recorded for `w4_bodies` (ADR-0010); a letter board opened
+or closed, from the kit to Input in `f2_input` (ADR-0009, ADR-0011).
 
-Order: `mode_changed`, then `level_changed` only if the level changed, then `top_changed`; a phase
-change gives `mode_changed` and `top_changed` (rule 20).
-
-**Heroes and party on `PartyStats`** (H&P rule 19; § 13.4's signals unchanged). Emitted inside
-`change_health`, `change_mana`, `spend_mana`, `apply` and the building step, in whatever step calls
-them; `party_down` in `f5_end_frame`; `party_ready` when building ends (a Loading task in F0).
-
-| Signal | Listeners |
-|---|---|
-| `attribute_raised(slot: int, attribute: StringName, old: int, new: int, reason: StringName)` | HUD: R |
-| `stat_changed(bearer: BearerId, stat_name: StringName, old: float, new: float)` | HUD: R. The only one emitted for a creature bearer (rule 12a) |
-| `health_changed(slot: int, old: int, new: int, applied: int, reason: StringName)` | HUD: R |
-| `mana_changed(slot: int, old: int, new: int, applied: int, reason: StringName)` | HUD: R |
-| `band_changed(slot: int, old: int, new: int)` | HUD: R; Combat presentation: R |
-| `hero_down(slot: int, reason: StringName)` | Hero actions: D (hand to Down, rule 22); Conditions: D (rule 18); HUD: R; Combat presentation: R |
-| `hero_raised(slot: int, reason: StringName)` | Hero actions: D (hand back, rule 22); Conditions: R; HUD: R; Combat presentation: R |
-| `party_down()` | Game flow: D (requests Defeat, its rule 11b; drained at F5, applied at F0 of N+1) |
-| `party_ready()` | Hero actions: D (hands made Ready, its rule 30); HUD: R |
-
-Order per change: `attribute_raised`, `stat_changed` (lowest tier first), `health_changed` or
-`mana_changed`, `band_changed`, `hero_down` or `hero_raised`. Nothing when nothing changed.
-
-**Hero actions on `HeroHandsView`** (Hero actions rule 28). Emitted in `w1_heroes`, and at the
-drains where its answers run (a break, a hand to Down).
-
-| Signal | Listeners |
-|---|---|
-| `act_began(slot: int, act_slot: int, act_id: StringName, windup: float)` | HUD: R; Combat presentation: R |
-| `act_released(slot: int, act_id: StringName, fizzled: bool, whiffed: bool, next_length: float)` | Creature behaviour: R (a noise for its next think, its rule 7); HUD: R; Combat presentation: R |
-| `act_broken(slot: int, act_id: StringName, during: StringName, cause: StringName)` | HUD: R; Combat presentation: R |
-| `hand_changed(slot: int, old_state: int, new_state: int, length: float)` | HUD: R; Combat presentation: R |
-| `hero_ready(slot: int)` | HUD: R |
-| `up_changed(slot: int, old_slot: int, cause: StringName)` (`-1` for nobody) | HUD: R |
-| `press_refused(button: StringName, slot: int, reason: StringName)` (`-1` for nobody) | HUD: R (the reason shown in the frame) |
-
-Order: `act_began`, `act_released` or `act_broken`; `hand_changed`; `hero_ready`; `up_changed`.
-Onboarding (41) and Villain encounters (17) are future listeners and record only.
-
-**Hits on `StrikeSink`** (Hits rule 26; § 13.4's signals unchanged). Emitted inside `strike`, in
-the step that issued it (`w1_heroes`, `w2_creatures`, `w3_conditions` ticks, `w4_landings`), or in
-`w4_shots` for a shot.
-
-| Signal | Listeners |
-|---|---|
-| `staggered(receiver: BearerId)` | Hero actions: D for a hero (break, rule 20); Creature behaviour: D for a creature (rule 34); HUD: R (rule 17); Combat presentation: R |
-| `strike_resolved(account: BlowAccount)` | Conditions: D (`woken`, rule 16); Creature behaviour: D (a creature struck becomes Hunting, its rule 10); Combat presentation: R |
-| `whiffed(blow: Strike)` | Combat presentation: R |
-
-`BlowAccount` here is the strike's whole report (the list of hits with places, shape, kind, reason
-word, origin); its fields are ADR-0010's and Hits' stories' (§ 13.5). Order per strike: for each
-hit, the receiver owner's harm announcements (H&P's or the roster's, inside the harm call), then
-`staggered` if it staggered; after every hit, `strike_resolved`; `whiffed` instead when nothing was
-touched. The issuer's lay of a condition comes after `strike` returns (Decision 11, directed tells).
-
-**Conditions on `ConditionsView`** (Conditions rule 21). Emitted inside `lay`, in `w3_conditions`
-(ticks and ends by time), and at the drains where its answers run (Down, woken, a creature's death).
-§ 13.4's arguments are widened to carry what rule 21 names (source, label, and Heroes and party's
-reason for `modifier refused`).
-
-| Signal | Listeners |
-|---|---|
-| `laid(bearer: BearerId, kind_id: StringName, rank: int, time: float, source: StringName, label: StringName)` | HUD: R; Combat presentation: R |
-| `renewed(bearer: BearerId, kind_id: StringName, rank: int, old_left: float, new_left: float)` | HUD: R |
-| `replaced(bearer: BearerId, kind_id: StringName, old_rank: int, new_rank: int, time: float, source: StringName, label: StringName)` | HUD: R; Combat presentation: R |
-| `not_laid(bearer: BearerId, kind_id: StringName, rank: int, why: StringName, party_reason: StringName)` | Combat presentation: R |
-| `ended(bearer: BearerId, kind_id: StringName, rank: int, why: StringName)` | HUD: R; Combat presentation: R |
-| `ticked(bearer: BearerId, kind_id: StringName, harm: int, mana: int)` | Combat presentation: R |
-| `mark_gained(bearer: BearerId, mark: StringName)` | Hero actions: D (`no_acts` breaks an act, rule 21); Creature behaviour: D (rule 38); HUD: R |
-| `mark_lost(bearer: BearerId, mark: StringName)` | Hero actions: D; Creature behaviour: D; HUD: R |
-| `face_changed(slot: int, old: StringName, new: StringName)` | HUD: R |
-
-Order (proposal; rule 21 gives none): the condition's own announcement, then `mark_gained` or
-`mark_lost`, then `face_changed`. Nothing while a party is being built (rule 25). Attrition (24) is a
-future listener and records only.
-
-**The roster on `RosterView`** (roster rule 23). Emitted inside the roster's harm call, in the
-step of the strike; reads when the party's target changes; standing when the party changes.
-
-| Signal | Listeners |
-|---|---|
-| `creature_harmed(creature: BearerId, amount: int, reason: StringName, old: int, new: int, limit: int)` | Combat presentation: R |
-| `hurt_state_changed(creature: BearerId, old: int, new: int)` | HUD: R; Combat presentation: R |
-| `creature_died(kind_id: StringName, creature: BearerId, reason: StringName)` | Conditions: D (all its conditions end, rule 18); Creature behaviour: D (its mind and body go); Combat presentation: R |
-| `read_began`, `read_changed`, `read_ended` `(creature: BearerId, name_key: StringName, standing: int, hurt: int)` | HUD: R (rule 30) |
-| `standing_changed(kind_id: StringName, old: int, new: int)` | HUD: R |
-
-Order per harm: `creature_harmed`, then `hurt_state_changed` if it changed, or `creature_died` if it
-died (never both). The roster order that Conditions rule 24 steps in is a **query**
-(`RosterView` lists living creatures by placement number), not an announcement. Creature
-population (47) is a future listener.
-
-**Creature behaviour on `CreaturesView`** (Creature behaviour rule 39). Emitted in `w2_creatures`,
-in its walking step in `w4_bodies`, and at the drains where its answers run.
-
-| Signal | Listeners |
-|---|---|
-| `mind_changed(creature: BearerId, old: int, new: int, cause: StringName)` | Combat presentation: R |
-| `cried(creature: BearerId, roused: Array[BearerId])` | Combat presentation: R |
-| `tell_began(creature: BearerId, act_id: StringName, look: StringName, tell: float, lock_at: float, lunge_at: float)` | Combat presentation: R |
-| `aim_locked(creature: BearerId, act_id: StringName)` | Combat presentation: R |
-| `tell_released(creature: BearerId, act_id: StringName, whiffed: bool, open_length: float, guarded_length: float)` | Combat presentation: R |
-| `tell_broken(creature: BearerId, act_id: StringName, cause: StringName)` | Combat presentation: R |
-| `creature_hand_changed(creature: BearerId, old_state: int, new_state: int, length: float)` | Combat presentation: R |
-| `open_began(creature: BearerId, cause: StringName)`, `open_ended(...)` | Combat presentation: R |
-| `gave_up(creature: BearerId, why: StringName)` | Combat presentation: R |
-
-Order (proposal; rule 39 gives none, flagged to its owner): `mind_changed`, `cried`, then the act's
-(`tell_began`, `aim_locked`, `tell_released` or `tell_broken`), `creature_hand_changed`,
-`open_began` or `open_ended`, `gave_up`. The roster (13) and Creature population (47) take these
-announcements in their documents; today they record only.
-
-**Movement on `PartyBodyView`** (Movement rule 22; names confirmed or changed by ADR-0010).
-Emitted in `w4_bodies`.
-
-| Signal | Listeners |
-|---|---|
-| `footfall(ground_kind: StringName)` | Creature behaviour: R (a noise); Combat presentation: R |
-| `left_ground()` | Combat presentation: R |
-| `landed(height: float, speed: float)` | Hits: R (charged in `w4_landings`, Hits rule 23); Creature behaviour: R (a noise); Combat presentation: R |
-| `returned(cause: StringName)` | Hits: R (the return's harm, reason `return`); Combat presentation: R |
-| `placed()` | Combat presentation: R |
-| `pressed_through(creature: BearerId)` | Creature behaviour: R; Combat presentation: R |
-
-**Announcements owned by later records** (listed so no event is lost; the record named confirms the
-names): Input's `window_focus_lost()`, `window_focus_gained()`, `controller_lost()` and
-`device_changed(device: int)`, emitted in `f2_input` (ADR-0009; Game flow records the reason and
-defers its rule-17 check to F2's drain, ADR-0004 Decision 8). Sound's rule-21 announcement,
-`sound_requested(sound_name: StringName, importance: int, source: int, bearing: float, slot: int)`
-on `SoundRequests`, emitted in `f6_present` when a request passes (ADR-0012): an announcement in
-F6 may have only recording listeners (defer faults there), and a listener whose `present` ran
-earlier in F6 shows it next frame. World structure's `area_left` and `area_entered` (ADR-0008).
-
-**Directed tells (calls, not signals)**:
-
-| Document's "tells" | Form | Owner of the shape |
-|---|---|---|
-| Hits rule 26, row 1: the list of hits, to the system that issued the strike, now or when a shot resolves | A call on an interface the issuer handed over in the `Strike` record, made by Hits inside `strike` (or inside `w4_shots` for a shot) after `strike_resolved` is emitted, so the issuer lays its condition after the strike's announcements (§ 7.3 rule 9) | ADR-0010, with this ask: one path for an immediate strike and a shot |
-| Hits rule 26: a push, to Movement or Creature behaviour | A command on the body owner's narrow interface; the owner records it and moves the body in `w4_bodies` | ADR-0010 |
-| Interface rule 40 via Input rule 17: a letter board opened or closed | A command on Input's narrow interface, from the kit in `f2_input` | ADR-0009, ADR-0011 |
-| Game flow rule 10: an asker told "displaced", "held", "closed from outside" | ADR-0004 made it a signal, `asker_told`, filtered by the asker; kept | ADR-0004 |
+**Announcements owned by later records**: Input's focus, controller and device signals (ADR-0009);
+`sound_requested` on `SoundRequests`, emitted in `f6_present`, recording listeners only (ADR-0012);
+World structure's `area_left`, `area_entered` (ADR-0008); Rest shrines' "the party has rested"
+(Conditions rule 19; system 15, not designed: Conditions will defer its ends, Heroes and party
+likely too); Creature population's (47) and Onboarding's (41) listening.
 
 ### Architecture Diagram
 
 ```
-Boot (App)                          build modules -> wire_<module>() x 16 in the wiring order
-                                    (connect, no flags) -> app_wiring_test checks every wire
+Boot stage 11      Wiring.wire_<module>() x 16, wiring order, no flags; app_wiring_test checks
 In a step (phase P):
-  owner.command()  -> state final -> _announcing = true
-                   -> signal.emit(args)  -> listener 1 (wiring order): record | defer(named)
-                                         -> listener 2 ...                  (no command, no emit,
-                                         -> presentation listeners: record    no await)
-                   -> _announcing = false
-  [drain after P]  FrameLoop -> Deferrer.drain(): answers FIFO; an answer may command, request,
-                                and so announce again; answers it defers join this drain
-f6_present         presentation reads and presents; defer is a fault; only slow and SoundRequests
-f7_between         save, if due; defer is a fault
+  owner A: state final -> [burst: _announcing; emit...; clear] -> calls owner B (between bursts)
+     listener (wiring order): record | defer(named)     never: command, request, emit, await
+  owner B: state final -> [burst] -> returns to A -> A: state final -> [burst]
+[drain after P]    Deferrer.drain(): answers FIFO; each re-reads its bearers, then may command,
+                   request, and so burst again; answers they defer join this drain
+f0_modes           apply_pending [drain] step_loading [drain]  (pending() must be 0 before slices)
+f6_present         presentation reads; HUD, Combat presentation, Sound, render bridge; defer faults
+f7_between         save; modules only record
 (engine idle)      call_deferred / CONNECT_DEFERRED would run here (P3): not used
 ```
 
@@ -553,23 +434,24 @@ f7_between         save, if due; defer is a fault
 # src/core/frame/deferrer.gd
 ## Holds answers to announcements until FrameLoop drains them (ADR-0006 Decision 8).
 class_name Deferrer extends RefCounted
+## Release builds only: a drain hit deferred_calls_max and dropped the rest. Game flow records it.
+signal overflowed(last_method: StringName, dropped: int)
 ## deferred_calls_max comes from data (1,000); logger receives faults and skips.
 func _init(deferred_calls_max: int, logger: Log) -> void
-## Queues a named method (bind() allowed). Never runs it now. Refuses a null Callable, an empty
-## method name or a lambda (method name begins with "<"), and any call while the phase is
-## f6_present or f7_between, with one fault each and nothing queued.
+## Queues a named method (a named method's bind() allowed); never runs it now. Refuses a null
+## Callable, an empty method name or a lambda, and any call in f6_present or f7_between: one fault
+## each, nothing queued.
 func defer(answer: Callable) -> void
-## FrameLoop only. Runs the queue first in, first out, including calls queued meanwhile; skips
-## and logs a call whose target was freed; stops with one fault after deferred_calls_max calls and
-## drops the rest; empties the queue.
+## FrameLoop only. FIFO, including calls queued meanwhile; a freed target is skipped with a fault;
+## at deferred_calls_max: one fault, the rest dropped, overflowed emitted in a release build.
 func drain() -> void
-## FrameLoop only, before each phase's steps. At f6_present, a non-empty queue is one fault.
+## FrameLoop only, before each phase. phase is one of FrameLoop.PHASES; anything else is one
+## fault. At f6_present a non-empty queue is one fault.
 func enter_phase(phase: StringName) -> void
-## Calls waiting. Tests and FrameLoop's F6 check.
+## Calls waiting. Tests, and the checks at f0_modes and f6_present.
 func pending() -> int
 
-# The shape of every announcing base (example: Hero actions' view).
-# src/gameplay/hero_actions/hero_hands_view.gd
+# src/gameplay/hero_actions/hero_hands_view.gd (parsed in P8)
 ## Read-only view of the heroes' hands, and the hands' announcements (Hero actions rule 28).
 @abstract class_name HeroHandsView extends RefCounted
 signal act_began(slot: int, act_slot: int, act_id: StringName, windup: float)
@@ -579,261 +461,360 @@ signal hand_changed(slot: int, old_state: int, new_state: int, length: float)
 signal hero_ready(slot: int)
 signal up_changed(slot: int, old_slot: int, cause: StringName)
 signal press_refused(button: StringName, slot: int, reason: StringName)
-## True only while this owner is emitting one change's announcements. Tests and debug asserts only.
+## True only during one burst of this owner's emits. Tests and debug asserts only.
 @abstract func is_announcing() -> bool
-# ... the read-only queries of rule 28 are Hero actions' stories'.
 
-# Likewise, each with is_announcing() and Decision 11's signals:
-#   src/gameplay/creatures/creatures_view.gd     @abstract class_name CreaturesView extends RefCounted
-#   src/gameplay/roster/roster_view.gd           @abstract class_name RosterView extends RefCounted
-#   src/gameplay/movement/party_body_view.gd     @abstract class_name PartyBodyView extends RefCounted
-#   ModeRequests (ADR-0004), PartyStats, StrikeSink, ConditionsView (§ 13.4, widened as above)
+# Likewise, with is_announcing() and the Appendix's signals:
+#   src/gameplay/creatures/creatures_view.gd   @abstract class_name CreaturesView extends RefCounted
+#   src/gameplay/roster/roster_view.gd         @abstract class_name RosterView extends RefCounted
+#   src/gameplay/movement/party_body_view.gd   @abstract class_name PartyBodyView extends RefCounted
+#   ModeRequests (ADR-0004), PartyStats, StrikeSink, ConditionsView (§ 13.4, widened in the Appendix)
 
 # src/app/wiring.gd
-## Every connection in the game. Called once by App in Boot, in the wiring order (Decision 4).
+## Every connection in the game; called once by App at Boot stage 11, in the wiring order.
 class_name Wiring extends RefCounted
-## One per listening module; each connects with no flags, handlers named _on_<signal>.
 func wire_hero_actions(hands: HeroActions, party: PartyStats, hits: StrikeSink,
     conditions: ConditionsView) -> void
-func wire_conditions(conditions: Conditions, party: PartyStats, hits: StrikeSink,
-    roster: RosterView) -> void
-# ... wire_<module> for each module of Decision 4's list.
+# ... one wire_<module> per module of Decision 4.
+## Test seam: the arguments the named wire method was called with (Decision 10).
+func wired_with(method: StringName) -> Array
 
-# A listening module's teardown (every listener has this, ADR-0005):
-## Disconnects every connection made to this object and clears its stored Callables.
+# In every listening module (ADR-0005 Decision 11):
+## Disconnects every connection made to this object (all made by Wiring), and clears this
+## module's queues and stored callables. Safe to call twice.
 func teardown() -> void:
 	for c: Dictionary in get_incoming_connections():
 		(c["signal"] as Signal).disconnect(c["callable"])
+	_clear_own_queues()   # the module's own; named per module
 ```
 
-Handler shape, for programmers (in Conditions):
+A handler and its answer (Conditions):
 
 ```gdscript
-## Heroes and party rule 19 / Conditions rule 18: answer, never act here.
 func _on_hero_down(slot: int, reason: StringName) -> void:
 	_deferrer.defer(_end_passing_on_down.bind(slot))
 
-## Runs at the drain after the phase of the announcement (ADR-0006 Decision 7).
+## Runs at the drain after the phase of the announcement (Decision 7).
 func _end_passing_on_down(slot: int) -> void:
-	...   # a command on its own state; announces ended / mark_lost in its own block
+	if not _party.is_down(slot):
+		_logger.info(&"conditions", "down answer: slot %d no longer Down" % slot)
+		return
+	...   # state final, then one burst: ended, mark_lost, face_changed
 ```
 
-Names checked by eye against `Object`, `RefCounted`, `Node`, `Resource`, `CanvasItem` and
-`Control`: `defer`, `drain`, `enter_phase`, `pending`, `teardown`, `is_announcing`, the signal names
-and `Wiring`'s methods shadow none. `get_incoming_connections` is `Object`'s own and is called, not
-redefined. P4's prototype of `Deferrer` parsed in 4.7.2; the view classes were not parsed.
+Names checked by eye against `Object`, `RefCounted`, `Node`, `Resource`, `CanvasItem`, `Control`:
+`defer`, `drain`, `enter_phase`, `pending`, `overflowed`, `teardown`, `is_announcing`, `wired_with`
+and the signal names shadow none.
 
 ### Implementation Guidelines
 
-1. A module must announce only through signals declared on its narrow base (or on itself when no
-   narrow reader needs them), emitted with `signal.emit(...)`; `emit_signal("...")` must never be
-   used (CI grep).
-2. An owner must finish its whole change before the first emit, and must wrap one change's emits in
-   its `_announcing` flag; every command must refuse with one fault while `_announcing` is set.
-3. Only `src/app/wiring.gd` may call `.connect(` on a game signal (CI grep, kit internals exempt by
-   path); connections must pass no flags; `CONNECT_` must not appear in `src/` (CI grep).
-4. Handlers must be named `_on_<signal>` and must only record into the module's private state or
-   call `_deferrer.defer(...)` with a named method (or its `bind`). They must never call a command,
-   a Game flow request, `emit`, `await`, `call_deferred` or `set_deferred`.
-5. Presentation modules must not hold a `Deferrer` and must not call any command except
-   `ModeRequests.slow` and `SoundRequests` from their `f6_present` step.
-6. `defer` must be given a named method; never a lambda.
-7. No module may rely on its own answer having run inside the step that caused it; within a step it
-   reads owners' current state through queries (§ 6.5).
-8. An announced record must not be changed by anyone after the emit.
-9. Every listening module must have `teardown()` doing Key Interfaces' disconnect loop.
-10. Each owner's story must include the order test and the `is_announcing` test of Validation 2
-    and 3; each listener's story must include the purity test of Validation 5.
+1. Announce only through signals on the narrow base (or the owner, if no narrow reader needs them),
+   with `signal.emit(...)`; never `emit_signal(` (CI grep).
+2. Make state final before each burst; set `_announcing` around the burst only; call other owners
+   only between bursts; refuse every command while `_announcing` is set, with one fault.
+3. Hits must refuse `strike` while `_striking` is set, with one fault.
+4. Only `src/app/wiring.gd` connects game signals; no flags; `CONNECT_` never in `src/` (CI grep).
+5. Handlers are `_on_<signal>` and only record or `_deferrer.defer(named)`; the CI text check of
+   Decision 5 runs on every push.
+6. Every answer re-reads its bearers first and does nothing, logged at `info`, if they no longer
+   qualify.
+7. Every signal argument type is built-in, a global enum or a global `class_name`.
+8. Presentation holds no `Deferrer`; in `f6_present` it calls only `ModeRequests.slow` and
+   `SoundRequests`. In `f7_between` modules only record.
+9. An announced record is never changed after the emit.
+10. Every listening module has `teardown()` as in Key Interfaces.
+11. Each owner's story includes Validation 2 to 5; each listener's, Validation 6.
 
 ## Alternatives Considered
 
 ### Alternative 1: one global event bus
 
-- **Description**: one object with every signal (or `emit(event_name, payload)`), injected
-  everywhere; listeners connect to it.
-- **Pros**: one place to connect; owners need not know listeners.
-- **Cons**: hides which system owns a fact; the fixed per-owner orders become a property of
-  whoever emits first; a fake of one owner would have to drive the bus; a string-named event loses
-  typed arguments.
-- **Estimated Effort**: about the same.
-- **Rejection Reason**: § 7.1 already rejects it; the per-owner orders of five documents are only
-  readable from code when the signals live on the owner.
+One object carrying every signal. Pros: one place to connect. Rejected: it hides the owner, makes
+per-owner orders emit-time accidents and, with string events, loses types (§ 7.1).
 
-### Alternative 2: the engine's own deferral (`CONNECT_DEFERRED`, `call_deferred`)
+### Alternative 2: the engine's own deferral
 
-- **Description**: listeners connect deferred, or handlers call `call_deferred` for their answers.
-- **Pros**: no game code for a queue.
-- **Cons**: runs after F7 (P3), so an answer misses F5's count and F6's picture of the frame and
-  lands outside the phase order; no cap, no fault for a lambda, no named drain points to test.
-- **Estimated Effort**: less code, more breakage.
-- **Rejection Reason**: it breaks the frame order of ADR-0004 and HUD rule 3.
+`CONNECT_DEFERRED` or `call_deferred` for answers. Pros: no queue code. Rejected: it runs after F7
+(P3), missing F5's count and F6's picture, with no cap and no lambda refusal.
 
-### Alternative 3: answers run at once after the one command that announced
+### Alternative 3: answers at once after the command that announced
 
-- **Description**: the "other reading" of rule 19. Each outermost command drains at its end
-  (`begin_change`/`end_change` around commands, or `Deferrer.run(change)`).
-- **Pros**: the answer is as close as it can be to its cause; a second strike in the same step sees
-  a woken sleeper.
-- **Cons**: drains inside steps break § 7.3 rule 3; nesting needs a depth count that an early
-  `return` can leave stuck (LP 5); every command must be wrapped, or the guarantee is lost silently.
-- **Estimated Effort**: higher, and harder to test.
-- **Rejection Reason**: version 1 of the architecture had it and both reviews rejected it (TD B3,
-  LP 5). Decision 7 shows the one outcome that differs and the narrower remedy for it.
+The other reading of rule 19: a drain at the end of every outermost command. Pros: a second blow
+finds a woken sleeper. Rejected: drains inside steps break § 7.3 rule 3, and a depth count an early
+`return` leaves stuck (TD B3, LP 5); R97 settles the one outcome that differs.
 
-### Alternative 4: handlers act at once (no deferral)
+### Alternative 4: handlers act at once
 
-- **Description**: a listener calls commands from its handler.
-- **Pros**: simplest code.
-- **Cons**: breaks rule 19 outright; nests emissions across owners, so the documents' orders mix;
-  runaway re-entrancy has no engine guard (P1b).
-- **Rejection Reason**: contrary to the documents.
+Handlers call commands. Rejected: it breaks rule 19, nests emissions across owners, and runaway
+recursion has no engine guard (P1b).
 
 ### Alternative 5: typed observer interfaces instead of signals
 
-- **Description**: each owner keeps `Array[HandsListener]` of objects implementing an `@abstract`
-  listener interface with one typed method per announcement; it calls them in a loop.
-- **Pros**: argument types and counts are checked at parse, not at emit (P1g); a direct call is
-  cheaper than an emit (0.81 µs for four calls against 0.75 µs for one emit with four listeners:
-  about the same, P2).
-- **Cons**: every listener must implement every method of the interface or the owner must have
-  one interface per listener kind; registration and removal become our code; the architecture,
-  the reviews (LP-S1) and the fakes of § 11.2 are written for signals.
-- **Rejection Reason**: Decision 10's static wiring check gives the parse-time safety for the cost
-  of one test, without the boilerplate.
+Owners keep `Array[XListener]` of objects implementing an `@abstract` interface. Pros: types
+checked at parse; about the same cost (P2). Cons: one interface per listener kind; registration is
+our code; the fakes and LP-S1 are written for signals. Rejected: Decision 10's check, prototyped
+(P7), gives the same safety before any emit.
 
 ## Consequences
 
 ### Positive
 
-- For any event, the catalogue names its base, signal, arguments, phase and listeners.
-- Every answer runs at a named point, in a known order, inside the frame; HUD rule 3 holds.
-- Breaches are caught by tests (Validation), not by review: purity, re-entry, order, wiring.
-- Removing presentation cannot change an outcome: it holds no `Deferrer` and calls no command.
+- For any event the Appendix names base, signal, arguments, phase, listeners and answers' emits.
+- Answers run at named points, in a known order, inside the frame; HUD rule 3 holds.
+- Every rule has a test or a CI check; a drain is bounded by an acyclic graph, checked.
 
 ### Negative
 
-- Every answer is a named method plus a one-line handler: more methods than inline code.
-- Two strikes in one step see a sleeper asleep (Decision 7); the owners may want otherwise.
-- The wiring test does work the engine does not do (argument types), and must be kept.
+- Every answer is a named method plus a one-line handler, and re-reads its bearers.
+- Same-step blows all find a sleeper asleep (R97, accepted).
+- The wiring test does reflection work the engine does not.
 
-### Neutral
+### Neutral (departures from the architecture document, for its owner)
 
-- The architecture's § 7.2 "`CONNECT_DEFAULT`" becomes "no flag"; § 13.4's `ConditionsView`
-  arguments widen; four new view bases carry signals.
+- § 7.2's `CONNECT_DEFAULT` becomes "no flag".
+- § 7.3 rule 5's "stops with a fault" becomes "stops, drops the rest, ends play" (Decision 8).
+- § 13.4: `ConditionsView`'s arguments widen; `HeroHandsView`, `CreaturesView`, `RosterView`,
+  `PartyBodyView` carry signals; `Deferrer.overflowed` is new.
+- § 7.4 (a): `act_released` comes after the strike (it carries `whiffed`), not before.
 
 ## Risks
 
 | Risk | What would show it | Fallback |
 |---|---|---|
-| An engine upgrade changes listener order or emission snapshots | `app_wiring_test.gd`'s order check; P1 rerun | Owners call listeners from an ordered list (Alternative 5) for the signals with more than one deferring listener |
-| A wrong-typed handler is silent in play and in `run.sh` | Decision 10's static check fails; until `run.sh` is changed, nothing else | The runner change asked in Decision 10 |
-| A handler calls a command on another owner (not its own) | The purity test (Validation 5); the per-owner re-entry check catches only its own owner | Review of `_on_` methods; a CI lint over `_on_` bodies if breaches recur |
-| The owners read rule 19 the other way | Their answer to the open question | Hits calls a "took harm" command on `ConditionLayer` inside the strike (Decision 7); the drain stays where it is |
-| A drain runs 1,000 answers in play | A fault naming the method | It is a bug; the rest of the queue is dropped and play goes on |
-| Per-emit cost grows on the reference machine with record arguments | ADR-0013's profile of a busy frame | Plain-value arguments for the hottest signals (`health_changed` already is) |
-| The architecture's § 13.5 types and this record's widened signatures drift | A story's parse fails against § 13.4 | This record's catalogue is the newer word for signals; § 13.4 is amended by its owner |
+| An engine upgrade changes listener order or the emission snapshot | Validation 9(a, b); P1 rerun | Owners call listeners from an ordered list for signals with more than one deferring listener |
+| Reflection changes, so the wire check passes a wrong type | P7's planted faults rerun on upgrade | `run.sh` still fails on `Error calling from signal` at the first emit in any test |
+| A handler commands another owner through a helper | Validation 6; the CI text check cannot see it | Review of `_on_` bodies |
+| A drain hits the cap | A fault: tests fail; debug stops; release ends play through Game flow | It is a bug in the defer graph; Validation 9(e) should have caught the cycle |
+| An answer acts on a bearer that changed | Validation 12 | The bearer rule; the answer is a no-op |
+| § 13.4 and this record drift until the architecture is amended | A story parses against two signatures | This record's Appendix is the newer word for signals |
+| Per-emit cost grows with record arguments | ADR-0013's profile | Plain-value arguments on the hottest signals |
 
 ## GDD Requirements Addressed
 
 | Requirement | GDD rule | How this record satisfies it |
 |---|---|---|
-| TR-party-014 | heroes-and-party.md rule 19 (and its open question) | The nine signals on `PartyStats` in rule 19's order, emitted after the change (Decisions 6, 11); a listener's call waits and runs in order at the next drain point (Decisions 7, 8); Decision 7 answers the open question |
-| TR-actions-016 | hero-actions.md rule 28 (and 29's "acted on when announced") | Seven signals on `HeroHandsView` in rule 28's order (Decision 11); staggers, marks and Down are answered at the same phase's drain, in the same frame (Decisions 5, 7) |
-| TR-hits-016 | hits-damage-and-defence.md rule 26 | `strike_resolved`, `whiffed`, `staggered` on `StrikeSink`, ordered per hit and per strike; the issuer's answer and the push are directed tells, not signals (Decisions 1, 11) |
-| TR-conditions-011 | conditions.md rule 21 | Nine signals on `ConditionsView` with rule 21's fields; nothing while building; listener calls deferred FIFO with rule 19's reading (Decisions 7, 8, 11) |
-| TR-behaviour-016 | creature-behaviour.md rule 39 | Ten signals on `CreaturesView`, in a proposed order flagged to the owner (Decision 11) |
-| TR-roster-013 | creature-roster-and-threat-reading.md rule 23 | Seven signals on `RosterView`, harmed then hurt state or died; the roster order used by Conditions rule 24 is a query, not an announcement (Decision 11) |
-| TR-flow-014 | game-flow.md rule 20 | ADR-0004's three signals on `ModeRequests` in rule 20's order; listeners and their record-or-defer split, and their order, fixed here (Decisions 4, 11) |
-| TR-feedback-001 | combat-presentation-and-feedback.md rules 1, 2 | Presentation holds no `Deferrer`, only records, calls only `slow` and `SoundRequests` in F6 (Decision 5); Validation 12 runs a fight with and without it |
+| TR-party-014 | heroes-and-party.md rule 19 and its open question | Nine signals on `PartyStats` in rule 19's order, one burst per change (Decisions 6, 11); a listener's call waits until the phase's drain and runs in order (Decisions 7, 8); Decision 7 answers the open question |
+| TR-actions-016 | hero-actions.md rules 28, 29 | Seven signals on `HeroHandsView`; a release's order with the strike written out (Decision 11); staggers, marks and Down answered at the same phase's drain (Decisions 5, 7) |
+| TR-hits-016 | hits-damage-and-defence.md rule 26 | `staggered`, `strike_resolved`, `whiffed` on `StrikeSink`, per hit and per strike; the reply and the push are directed tells (Decisions 1, 11) |
+| TR-conditions-011 | conditions.md rule 21 | Nine signals on `ConditionsView` with rule 21's fields; nothing while building; calls deferred FIFO under rule 19's reading (Decisions 7, 8, 11) |
+| TR-behaviour-016 | creature-behaviour.md rule 39 | Ten signals on `CreaturesView`, order proposed to the owner (Decision 11) |
+| TR-roster-013 | creature-roster-and-threat-reading.md rule 23 | Seven signals on `RosterView`; the roster order of Conditions rule 24 is a query (Decision 11) |
+| TR-flow-014 | game-flow.md rule 20 | ADR-0004's signals on `ModeRequests` in rule 20's order; listeners, record or defer, and their order fixed here (Decisions 4, 11) |
+| TR-feedback-001 | combat-presentation-and-feedback.md rules 1, 2 | Presentation holds no `Deferrer`, only records, and calls only `slow` and `SoundRequests` in F6 (Decision 5); Validation 14 |
 
 ## Performance Implications
 
-- **CPU**: one emit with 4 listeners 0.75 µs, with 16 listeners 2.6 µs; one answer (defer plus
-  drain) 0.72 µs; an empty drain 0.21 µs, eleven drains a frame about 2.3 µs (MEASURED on the
-  container's CPU with plain arguments). A busy fight frame of about 60 announcements to about 4
-  listeners and 20 answers: about 0.06 ms (GUESSED from those figures). The re-entry flag costs one
-  `bool` read per command (not measured).
-- **Memory**: one queue array, reused; one record per announced event that carries one (made once,
-  § 7.2); a `bind()` holds its arguments until drained (P4).
-- **Load Time**: wiring at Boot: a few hundred `connect` calls (not measured; expected well under
-  1 ms).
+- **CPU**: one emit to 4 listeners 0.75 µs, to 16 2.6 µs; one answer 0.72 µs; an empty drain
+  0.21 µs, thirteen drains a frame about 2.7 µs (MEASURED, container CPU, plain arguments). A busy
+  fight frame of about 60 bursts to about 4 listeners and 20 answers: about 0.06 ms (GUESSED from
+  those). The `_announcing` and `_striking` checks: one `bool` each per command (not measured).
+- **Memory**: one reused queue; one record per event that carries one; `bind()` arguments until drained.
+- **Load Time**: a few hundred `connect` calls at stage 11 (not measured).
 - **Network**: none.
 
 ## Migration Plan
 
-None: no code exists yet. The first story builds `Deferrer` with Validation 1's tests (P4's
-prototype is a starting point, outside the repository), after `ClockView`/`ClockWriter` and before
-`FrameLoop` (ADR-0004's migration plan). Then `src/app/wiring.gd` with an empty wiring order and
-`app_wiring_test.gd`'s order and static checks, so every later owner's first signal is checked from
-its first story.
+None: no code exists yet. In order:
 
-**Rollback plan**: if the reading of Decision 7 is overruled, only the owners' rules 16 and 26
-change (Decision 7's remedy); the `Deferrer` and the drain points stay.
+1. `Deferrer` with Validation 1 (P4's prototype is a starting point, outside the repository).
+2. `src/app/wiring.gd` and `app_wiring_test.gd`, empty, with the order and static checks of
+   Decision 10 (P7's prototype). **The first wiring story turns the Appendix into a typed `const`
+   table under `src/app/` (`wiring_catalogue.gd`) that `app_wiring_test.gd` reads**: every row
+   wired, no wire without a row, the wiring order, the types, the defer graph acyclic. From then the
+   file is the source and the Appendix becomes a pointer to it.
+3. Each owner's first story adds its rows and its Validation 2 to 5 tests.
+
+**Rollback plan**: if Decision 7's reading is overruled, Hits calls a "took harm" command on
+`ConditionLayer` inside the strike (bound at Boot, § 3.3); the `Deferrer` and drains stay.
 
 ## Validation Criteria
 
 Unit tests (the project's runner, no tree):
 
-1. `Deferrer`: rules 2, 4, 5, 6 and 7 as Decision 8 states them, including a lambda refused with
-   `<anonymous lambda>` in the fault, `bind` allowed, the dropped count after the cap, a re-entrant
-   `drain` refused (P4 passed all but the last, which was not written).
+1. `Deferrer`: rules 2, 4, 5, 6, 7 as Decision 8 states them: a lambda and a bound lambda refused;
+   a named method's `bind` queued; after the cap one fault, the dropped count, `overflowed` emitted
+   with the release flag set; a re-entrant `drain` refused; `enter_phase(&"f6_presnt")` one fault.
 2. Per owner (Game flow, Heroes and party, Hero actions, Hits, Conditions, Creature behaviour, the
-   roster, Movement): a recording listener connected to every signal of its base; each change in the
-   owner's document produces exactly its announcements in Decision 11's order, and none when nothing
-   changed.
-3. Per owner: a listener that defers an answer checking `is_announcing()`: false when drained (rule
-   8); and a listener that calls one of the owner's commands from its handler: one fault, no change.
-4. Per owner: `is_announcing()` is true inside a handler and false before and after the block.
-5. Purity, per listening module: each `_on_` handler is called with argument values from a fixture,
-   with every owner faked (`FakeParty`, `RecordingStrikeSink`, `RecordingConditionLayer`,
-   `RecordingModeRequests`, and fakes of the new views); no command or request is recorded on any
-   fake, and only the module's own state or `pending()` changed.
-6. Presentation modules: built without a `Deferrer`; their handlers pass test 5 with `pending()` not
-   even reachable; their `present` records no command but `slow` and `SoundRequests`.
+   roster, Movement): a recording listener on every signal; each change in the document gives
+   exactly its bursts in Decision 11's order, and none when nothing changed.
+3. Per owner: a handler calling one of the owner's commands during a burst: one fault, no change.
+4. **Between bursts**: inside a strike, the issuer's reply lays a condition (Conditions' `lay`
+   succeeds, `is_announcing()` false on Hits, H&P and Conditions at that point); a `strike` made from
+   that reply is refused with one fault (`_striking`); a hit's `staggered` listener querying the
+   roster sees that hit's harm and not the next hit's.
+5. Per owner: `is_announcing()` true inside a handler, false before and after the burst; an answer
+   checking it when drained sees false (rule 8).
+6. Purity, per listening module: each `_on_` handler called with fixture values, every owner faked
+   (`FakeParty`, `RecordingStrikeSink`, `RecordingConditionLayer`, `RecordingModeRequests`, fakes of
+   the new views): no command or request recorded on any fake.
+7. Presentation modules are built without a `Deferrer` and pass 6.
+8. The CI greps and the `_on_` text check fail on a planted breach of each (a fixture outside
+   `src/`).
 
 Integration tests (in the tree, `tests/run.sh`):
 
-7. `app_wiring_test.gd`: after Boot, (a) three recording listeners run in connection order; (b) every
-   game signal's `get_connections()` lists handlers in the wiring order; (c) every connection's
-   `flags` is 0; (d) Decision 10's static check of declared type, arity and argument types; (e)
-   every holder's `_deferrer` `is_same` as `frame_loop.deferrer()`; (f) no presentation module has a
-   `_deferrer`; (g) after `teardown()` of every module, no connection remains on any owner.
-8. Decision 7's worked example run with a real `FrameLoop`, Heroes and party, Hits, Hero actions,
-   Conditions and a scripted creature: the recorded order of announcements and answers is the one
-   shown; both answers run after the last W2 step and before the first W3 step.
-9. § 7.3 rule 9: a creature strike that downs a hero and lays a condition: strike announcements,
-   then `laid`, then Hero actions' and Conditions' answers.
-10. The reading pinned: two hero releases in one W1 against one sleeping creature both find it open;
-    Asleep ends `woken` at W1's drain. (If the owners overrule, this test changes with them.)
-11. A `defer` from an `f6_present` step records the fault (ADR-0004's Validation 9, shared).
-12. TR-feedback-001: a recorded fight run with `slowed_moments` Off, with and without HUD and Combat
-    presentation built: the play state after every frame (pools, hands, minds, conditions, bodies)
-    is equal.
+9. `app_wiring_test.gd` after Boot: (a) three recording listeners run in connection order; (b) every
+   signal's `get_connections()` follows the wiring order; (c) Decision 10's checks 1 to 4 against the
+   catalogue; (d) every holder's `_deferrer` `is_same` as `frame_loop.deferrer()`, no presentation
+   module has one; (e) the defer graph is acyclic; (f) after `teardown()` of every module no
+   connection remains.
+10. Decision 7's worked example with a real `FrameLoop` and modules: the recorded order of bursts
+    and answers is as shown; both answers run after W2's last step and before W3's first.
+11. § 7.3 rule 9: a creature strike that downs a hero and lays a condition: strike bursts, then
+    `laid`, then the answers.
+12. The bearer rule: a two-hit strike whose first hit kills creature A (no `staggered` for A); A's
+    `creature_died` and `strike_resolved` answers run at the drain, find A dead and do nothing but
+    an `info` line; no condition is laid on A (`cannot bear`, no fault); the second hit's receiver is
+    answered normally.
+13. R97: two hero releases in one `w1_heroes` against one sleeping creature both find it open;
+    Asleep ends `woken` at W1's drain. The same for two creature blows in one `w2_creatures` against
+    a sleeping hero.
+14. TR-feedback-001: a recorded fight with `slowed_moments` Off, with and without HUD and Combat
+    presentation built: the play state after every frame is equal.
+15. The runner: `tests/support/selfcheck.sh`'s fixture with a wrong-typed handler, emitted once,
+    makes `run.sh` exit 3 (in place since `b633b1a`; kept as a regression check).
+16. F0: an answer queued by `apply_pending` runs before `step_loading`; a `pending()` of 1 at
+    `step_loading` is one fault.
 
-CI greps (a story adds them to the grep script): `.drain(` and `.enter_phase(` outside
-`src/core/frame/`; `CONNECT_` in `src/`; `emit_signal(` in `src/`; `.connect(` outside `src/app/`
-and the kit's folder; `call_deferred` and `set_deferred` (ADR-0004's list).
+CI checks (one story adds them to the grep script, `src/` only): `.drain(`, `.enter_phase(` outside
+`src/core/frame/`; `CONNECT_`; `emit_signal(`; `.connect(` outside `src/app/` and the kit's folder;
+`call_deferred`, `set_deferred` (ADR-0004's list); Decision 5's `_on_` text check.
 
-On a real machine: none is needed for correctness (no device is involved). P2's costs again on the
-reference machine when ADR-0013 names one.
+On a real machine: P2's costs on the reference machine, when ADR-0013 names one.
 
 ## Related
 
-- `docs/architecture/architecture.md` § 5.2, § 6.2, § 6.5, § 6.8, § 7.1 to § 7.4, § 11.2, § 13.2 to
-  § 13.5, § 16 principles 5, 6, 10, § 19 rows 16 and 23, § 20, § 21 (TD B3, TD A6, LP 5, LP-S1,
-  LP-S8, LP-V1, LP-V3)
-- ADR-0004 (Decisions 1, 3, 8, 9, 11; Key Interfaces): the phases and drain points this record
-  answers into
-- ADR-0005: lifetime, injection and `teardown` (assumptions under Decision 3)
-- ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012: the later owners of signals listed in Decision 11
-- `design/gdd/heroes-and-party.md` rules 9, 10, 19, 20 and its Open Questions;
-  `conditions.md` rules 16, 18, 21, 22, 25; `hero-actions.md` rules 20 to 22, 28, 29;
-  `hits-damage-and-defence.md` rules 21 to 23, 25 to 27; `creature-behaviour.md` rules 7, 10, 33,
-  34, 38, 39; `creature-roster-and-threat-reading.md` rule 23; `game-flow.md` rules 10, 11b, 17, 20;
-  `party-movement-and-camera.md` rule 22; `combat-presentation-and-feedback.md` rules 1 to 3, 48;
-  `hud.md` rules 3, 7, 17, 30; `sound-playback-and-mix.md` rule 21; `interface-foundation.md` rule 19
-- `tests/README.md` and `tests/run.sh` (the runner; Decision 10's ask)
+- `architecture.md` § 6.2, § 6.5, § 6.8, § 7, § 11.2, § 13, § 16, § 19 row 23, § 20, § 21
+- ADR-0003 Decisions 4 to 6; ADR-0004 Decisions 1 to 4, 8, 9, 11; ADR-0005 Decisions 3, 6, 10, 11;
+  ADR-0007 (the data report notice); ADR-0008 to ADR-0012 for the signals they own
+- The GDD rules cited in the Decisions and the Appendix; ruling R97; `tests/run.sh`
+
+## Appendix: the announcement catalogue
+
+Machine-readable: one row a line, columns split by ` | `, lines starting `#` are comments. Listener
+codes: `R` records, `D` defers. Listeners are in the wiring order (Decision 4). Phase is where the
+owner emits; "answer" means at a drain, from an answer. Future listeners (systems not designed) are
+in brackets and record only until their records say otherwise.
+
+```
+# base | signal(arguments) | phase | listeners
+ModeRequests | mode_changed(change: ModeChange) | f0_modes | Save and load D, kit R, Sound R
+ModeRequests | level_changed(level: ClockView.Level) | f0_modes | Input D, Sound R
+ModeRequests | top_changed(top: TopState) | f0_modes | Input D, data report notice D (debug builds), kit R, HUD R
+ModeRequests | asker_told(asker: ModeAsker, mode_id: StringName, event: StringName) | f0_modes, any request | every asking module D (filtered by is_same)
+ModeRequests | closing_began() | f0_modes, f2_input | Save and load D
+PartyStats | attribute_raised(slot: int, attribute: StringName, old: int, new: int, reason: StringName) | any step, answer | HUD R
+PartyStats | stat_changed(bearer: BearerId, stat_name: StringName, old: float, new: float) | any step, answer | HUD R
+PartyStats | health_changed(slot: int, old: int, new: int, applied: int, reason: StringName) | any step, answer | HUD R
+PartyStats | mana_changed(slot: int, old: int, new: int, applied: int, reason: StringName) | any step, answer | HUD R
+PartyStats | band_changed(slot: int, old: int, new: int) | any step, answer | HUD R, Combat presentation R
+PartyStats | hero_down(slot: int, reason: StringName) | any step | Hero actions D, Conditions D, HUD R, Combat presentation R
+PartyStats | hero_raised(slot: int, reason: StringName) | any step, answer | Hero actions D, Conditions R, HUD R, Combat presentation R
+PartyStats | party_down() | f5_end_frame | Game flow D
+PartyStats | party_ready() | f0_modes | Hero actions D, HUD R
+HeroHandsView | act_began(slot: int, act_slot: int, act_id: StringName, windup: float) | w1_heroes | HUD R, Combat presentation R
+HeroHandsView | act_released(slot: int, act_id: StringName, fizzled: bool, whiffed: bool, next_length: float) | w1_heroes | Creature behaviour R, HUD R, Combat presentation R
+HeroHandsView | act_broken(slot: int, act_id: StringName, during: StringName, cause: StringName) | w1_heroes, answer | HUD R, Combat presentation R
+HeroHandsView | hand_changed(slot: int, old_state: int, new_state: int, length: float) | w1_heroes, answer | HUD R, Combat presentation R
+HeroHandsView | hero_ready(slot: int) | w1_heroes, answer | HUD R
+HeroHandsView | up_changed(slot: int, old_slot: int, cause: StringName) | w1_heroes, answer | HUD R
+HeroHandsView | press_refused(button: StringName, slot: int, reason: StringName) | w1_heroes | HUD R
+StrikeSink | staggered(receiver: BearerId) | w1_heroes to w4_landings | Hero actions D, Creature behaviour D, HUD R, Combat presentation R
+StrikeSink | strike_resolved(account: BlowAccount) | w1_heroes to w4_landings | Creature behaviour D, Conditions D, Combat presentation R
+StrikeSink | whiffed(blow: Strike) | w1_heroes to w4_shots | Combat presentation R
+ConditionsView | laid(bearer: BearerId, kind_id: StringName, rank: int, time: float, source: StringName, label: StringName) | w1_heroes to w3_conditions | HUD R, Combat presentation R
+ConditionsView | renewed(bearer: BearerId, kind_id: StringName, rank: int, old_left: float, new_left: float) | w1_heroes to w3_conditions | HUD R
+ConditionsView | replaced(bearer: BearerId, kind_id: StringName, old_rank: int, new_rank: int, time: float, source: StringName, label: StringName) | w1_heroes to w3_conditions | HUD R, Combat presentation R
+ConditionsView | not_laid(bearer: BearerId, kind_id: StringName, rank: int, why: StringName, party_reason: StringName) | w1_heroes to w3_conditions | Combat presentation R
+ConditionsView | ended(bearer: BearerId, kind_id: StringName, rank: int, why: StringName) | w3_conditions, answer | HUD R, Combat presentation R, [Attrition 24 R]
+ConditionsView | ticked(bearer: BearerId, kind_id: StringName, harm: int, mana: int) | w3_conditions | Combat presentation R
+ConditionsView | mark_gained(bearer: BearerId, mark: StringName) | w1_heroes to w3_conditions | Hero actions D, Creature behaviour D, HUD R
+ConditionsView | mark_lost(bearer: BearerId, mark: StringName) | w3_conditions, answer | Hero actions D, Creature behaviour D, HUD R
+ConditionsView | face_changed(slot: int, old: StringName, new: StringName) | w1_heroes to w3_conditions, answer | HUD R
+RosterView | creature_harmed(creature: BearerId, amount: int, reason: StringName, old: int, new: int, limit: int) | w1_heroes to w4_landings | Combat presentation R
+RosterView | hurt_state_changed(creature: BearerId, old: int, new: int) | w1_heroes to w4_landings | HUD R, Combat presentation R
+RosterView | creature_died(kind_id: StringName, creature: BearerId, reason: StringName) | w1_heroes to w4_landings | Creature behaviour D, Conditions D, Combat presentation R, [Creature population 47 R]
+RosterView | read_began(creature: BearerId, name_key: StringName, standing: int, hurt: int) | w4_bodies | HUD R
+RosterView | read_changed(creature: BearerId, name_key: StringName, standing: int, hurt: int) | any step | HUD R
+RosterView | read_ended(creature: BearerId, name_key: StringName, standing: int, hurt: int) | w4_bodies, any step | HUD R
+RosterView | standing_changed(kind_id: StringName, old: int, new: int) | f0_modes | HUD R
+CreaturesView | mind_changed(creature: BearerId, old: int, new: int, cause: StringName) | w2_creatures, answer | Combat presentation R, [Creature population 47 R]
+CreaturesView | cried(creature: BearerId, roused: Array[BearerId]) | w2_creatures, answer | Combat presentation R
+CreaturesView | tell_began(creature: BearerId, act_id: StringName, look: StringName, tell: float, lock_at: float, lunge_at: float) | w2_creatures | Combat presentation R
+CreaturesView | aim_locked(creature: BearerId, act_id: StringName) | w2_creatures | Combat presentation R
+CreaturesView | tell_released(creature: BearerId, act_id: StringName, whiffed: bool, open_length: float, guarded_length: float) | w2_creatures | Combat presentation R
+CreaturesView | tell_broken(creature: BearerId, act_id: StringName, cause: StringName) | answer | Combat presentation R
+CreaturesView | creature_hand_changed(creature: BearerId, old_state: int, new_state: int, length: float) | w2_creatures, answer | Combat presentation R
+CreaturesView | open_began(creature: BearerId, cause: StringName) | w2_creatures, answer | Combat presentation R
+CreaturesView | open_ended(creature: BearerId, cause: StringName) | w2_creatures, answer | Combat presentation R
+CreaturesView | gave_up(creature: BearerId, why: StringName) | w2_creatures, w4_bodies | Combat presentation R, [Creature population 47 R]
+PartyBodyView | footfall(ground_kind: StringName) | w4_bodies | Creature behaviour R, Combat presentation R
+PartyBodyView | left_ground() | w4_bodies | Combat presentation R
+PartyBodyView | landed(height: float, speed: float) | w4_bodies | Creature behaviour R, Hits R, Combat presentation R
+PartyBodyView | returned(cause: StringName) | w4_bodies | Hits R, Combat presentation R
+PartyBodyView | placed() | w4_bodies, f0_modes | Combat presentation R
+PartyBodyView | pressed_through(creature: BearerId) | w4_bodies | Creature behaviour R, Combat presentation R
+Deferrer | overflowed(last_method: StringName, dropped: int) | any drain (release builds) | Game flow R
+```
+
+The defer graph: for each D listener, the signals its answer may emit (all of them by bursts of its
+own owner, or of an owner it commands). Every signal on the right has only R listeners except
+`mark_lost`, whose answers emit only R-only signals: the graph is acyclic, at most three deep.
+
+```
+# listener | heard | signals the answer may emit
+Input | level_changed | (none: context recorded for f2_input)
+Input | top_changed | (none)
+data report notice | top_changed | (none: disconnects itself; Notices.post asks for a mode, applied next F0)
+Save and load | mode_changed | (none: requests apply next F0)
+Save and load | closing_began | (none: writes in f7_between)
+every asker | asker_told | (none: requests apply next F0)
+Game flow | party_down | (none: request applies next F0)
+Hero actions | hero_down | act_broken, hand_changed, up_changed
+Hero actions | hero_raised | hand_changed, hero_ready, up_changed
+Hero actions | party_ready | hand_changed, hero_ready, up_changed
+Hero actions | staggered | act_broken, hand_changed, up_changed
+Hero actions | mark_gained | act_broken, hand_changed, up_changed
+Hero actions | mark_lost | hand_changed, hero_ready, up_changed
+Conditions | hero_down | ended, mark_lost, face_changed, stat_changed, health_changed, mana_changed, band_changed
+Conditions | strike_resolved | ended, mark_lost, face_changed, stat_changed, health_changed, mana_changed, band_changed
+Conditions | creature_died | ended, mark_lost, stat_changed
+Creature behaviour | staggered | tell_broken, creature_hand_changed, open_began, open_ended
+Creature behaviour | strike_resolved | mind_changed, cried
+Creature behaviour | creature_died | (none)
+Creature behaviour | mark_gained | tell_broken, creature_hand_changed, open_began, open_ended
+Creature behaviour | mark_lost | creature_hand_changed, open_ended
+```
 
 ## Review record
 
-Written 2026-12-12; not yet reviewed.
+Written 2026-12-12. Technical director's review (TD-ADR: CONCERNS, 4 blocking, 11 advisory),
+closed the same day:
+
+- 1 (blocking): bursts, (state final, burst) pairs, calls between bursts, per-owner call-back
+  table, Hits' `_striking` guard; Hits' and Hero actions' orders written out (Decisions 6, 11;
+  Validation 4).
+- 2 (blocking): the bearer rule; ids never reused (ADR-0003); listener column in wiring order;
+  `creature_died` sound in it; R97 (i), (ii) as the documents already say (Decisions 4, 5, 11;
+  Validation 12).
+- 3 (blocking): the acyclic defer graph is the bound, checked; the cap fails tests, stops debug
+  play, ends release play through `overflowed` and Game flow (Decision 8, Appendix; Risks).
+- 4 (blocking): global `class_name` rule; assignability; matching through `Wiring.wired_with`;
+  prototyped as P7 (5 of 5 planted faults found); `run.sh` change made (Decisions 2, 10;
+  Validation 15).
+- 5: sleeper settled by R97, both cases (Decision 7; Validation 13).
+- 6: F0's two drains and `step_loading`'s check (ADR-0004); `area_left` for unloaded creatures.
+- 7: faults fail tests (Decision 5).
+- 8: F6 order Combat presentation before Sound; F7 records only (Decision 5).
+- 9: the `_on_` CI text check and what it cannot see (Decision 5).
+- 10: departures listed under Neutral; ADR-0010 precondition in the Ordering Note.
+- 11: ADR-0004's amended names used; `asker_told` stated as the one exception (Decision 1).
+- 12: Rest's "party has rested", `read_ended` on death, both Asleep cases (Decision 11, Appendix).
+- 13: catalogue as a machine-readable Appendix; Migration Plan step 2 makes it a typed table.
+- 14: `enter_phase` checks `FrameLoop.PHASES`; bound lambda measured (P8); `HeroHandsView`
+  parsed (P8); `teardown()`'s doc and body agree.
+- 15: no change needed; the greps are stated as `src/` only (Decision 8 rule 3).
+- From sibling records: ADR-0007's `data_report_notice.gd` added as a holder and a listener, and a
+  module's own answer may disconnect its own handler (Decision 3); checked against ADR-0004
+  `5d39a7e` (F0's two drains, `overflowed`, F6 and F7 rules, `ModeChoices.choose`) and the runner
+  change `b633b1a`.
