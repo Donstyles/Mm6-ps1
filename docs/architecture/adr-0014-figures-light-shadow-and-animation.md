@@ -262,10 +262,13 @@ creature and townsfolk figures; Figures draws, 12 and 13 own the creature, 31 re
 - **Offsets and the flinch**: hurt, failing and limp offsets (held at full weight, reached in two
   frames: roster "1 to 2 frames") and the flinch (its clip sampled at `flinch_elapsed`) are laid
   over the act, loop or walk. The player has one clip, so Figures applies them after the player's
-  `seek` or `advance`, in the same step: each bone's pose rotation is multiplied by the offset
-  clip's rotation at that time (`Animation.rotation_track_interpolate`, then
-  `Skeleton3D.set_bone_pose_rotation`). Both names are in the 4.7.2 reference; the result is not
-  measured (Criterion 4).
+  `seek` or `advance`, in the same step: each offset bone's pose rotation is set to the current
+  clip's rotation for that bone at the player's position (`Animation.rotation_track_interpolate`
+  on the playing clip, or the bone's rest when the clip has no track for it) times the offset
+  clip's rotation at that time, with `Skeleton3D.set_bone_pose_rotation`. It is never multiplied
+  onto the pose already on the skeleton, so the result does not depend on whether the player
+  wrote the bone this frame. Both names are in the 4.7.2 reference; the result is not measured
+  (Criterion 4).
 - **What P4 measured**: no movement over 30 engine frames without a call; `advance(0)` 30 times
   held the pose; quarter-speed steps reached 0.2500 s of clip; `advance(1.0)` moved 1.0 s and
   `advance(0.1)` (`max_world_step`) 0.1 s; a looped 1.0 s clip given 2.35 s stood at 0.35 s.
@@ -767,7 +770,8 @@ Unit tests (the project's runner):
 4. `FigureAnimator`: `show_loop` with step 0 holds the pose; quarter-speed steps reach a quarter;
    `show_walk` with distance 0 holds; a walk crossing a `foot_downs` mark returns that foot once;
    an act sought past its end holds its last pose; `show_offsets` after a seek changes the bone
-   poses by the offset clip's rotation and leaves the player's clip and position unchanged.
+   poses by the offset clip's rotation and leaves the player's clip and position unchanged,
+   and 30 frames at step 0 with `hurt` set leave every bone pose unchanged.
 5. A manual player does not move over 30 engine frames (`await frames(30)`).
 6. The figures schema refuses `form_depth` 1.2, `skirt_strength` 0.8, three feet; clamps
    `form_floor_cover` to `shadow_keep`.
@@ -832,3 +836,5 @@ Written 2026-12-12; not yet reviewed.
   gone; the light comes from the last ground hit ADR-0010 Decision 9 keeps, no ray of Figures' own
   but at a build or jump with no hit; `Footfall`; `staged`; the flier rule and ADR-0001 (d) agree;
   `kinds` typed.
+- 2026-12-13, `technical-director`, closing look: APPROVE. One point folded in: offsets are set
+  from the clip's rotation times the offset, never multiplied onto the pose on the skeleton.
