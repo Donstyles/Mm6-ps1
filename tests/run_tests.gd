@@ -55,7 +55,7 @@ func _run() -> void:
 	var arguments: PackedStringArray = OS.get_cmdline_user_args()
 	var filter: String = ""
 	var files: Array[String] = []
-	for argument in arguments:
+	for argument: String in arguments:
 		if argument.begins_with(SUITE_ARGUMENT):
 			files.append(argument.trim_prefix(SUITE_ARGUMENT))
 		elif filter == "":
@@ -63,7 +63,7 @@ func _run() -> void:
 	if files.is_empty():
 		_collect(TEST_ROOT, files)
 	files.sort()
-	for path in files:
+	for path: String in files:
 		if filter == "" or path.contains(filter) or _may_match_inside(filter):
 			await _run_suite(path, filter)
 	_limbo.free()
@@ -115,13 +115,13 @@ func _run_suite(path: String, filter: String) -> void:
 		return
 	_suites += 1
 	var names: Array[String] = []
-	for method in script.get_script_method_list():
+	for method: Dictionary in script.get_script_method_list():
 		var method_name: String = method["name"]
 		if method_name.begins_with(TEST_PREFIX):
 			names.append(method_name)
 	names.sort()
 	var wanted_inside: String = filter.get_slice("::", 1) if filter.contains("::") else ""
-	for method_name in names:
+	for method_name: String in names:
 		if wanted_inside != "" and not method_name.contains(wanted_inside):
 			continue
 		await _run_test(script, path, method_name)
@@ -161,7 +161,7 @@ func _run_test(script: Script, path: String, method_name: String) -> void:
 		_passed += 1
 	else:
 		print("FAIL    " + label)
-		for line in failures:
+		for line: String in failures:
 			print("          " + line)
 		_failed += 1
 

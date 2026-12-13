@@ -1,7 +1,7 @@
 # Story 008: App is the only node of the main scene and keeps a pre-filled field
 
 > **Epic**: Boot, state and the composition root
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform; `src/app/` is exempt from the layer rule)
 > **Type**: Integration
 > **Estimate**: M
@@ -37,7 +37,7 @@ This story stands up the composition root itself: `src/app/app.tscn` holding onl
 
 *From ADR-0005 Decision 9 ("a stage builds a field only if it is still null"; "what a test may pre-fill") and Decision 1:*
 
-- [ ] **GIVEN** `App` set up with a `Services` whose `log_sink` is a `RecordingLogSink` and added to the tree, **WHEN** its Boot stages run, **THEN** `services().log_sink` is that same sink, `services().logger` is set and writes to it, and a second App launched with no pre-filled record builds a `ConsoleLogSink` of its own; and `project.godot` names `res://src/app/app.tscn` as `run/main_scene` and has no `[autoload]` section.
+- [x] **GIVEN** `App` set up with a `Services` whose `log_sink` is a `RecordingLogSink` and added to the tree, **WHEN** its Boot stages run, **THEN** `services().log_sink` is that same sink, `services().logger` is set and writes to it, and a second App launched with no pre-filled record builds a `ConsoleLogSink` of its own; and `project.godot` names `res://src/app/app.tscn` as `run/main_scene` and has no `[autoload]` section.
 
 ---
 
@@ -84,7 +84,7 @@ This story stands up the composition root itself: `src/app/app.tscn` holding onl
 **Story Type**: Integration
 **Required evidence**: `tests/integration/app/app_prefilled_services_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -92,3 +92,9 @@ This story stands up the composition root itself: `src/app/app.tscn` holding onl
 
 - Depends on: `production/epics/boot-and-composition-root/story-001-log-records-levels-and-counts-faults.md`
 - Unlocks: `production/epics/boot-and-composition-root/story-009-boot-stage-1-builds-the-core.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `Services` declares only `log_sink`, `logger` and `built` here; later stories add their fields. `BootStages.stage_1` builds a field only if null. `run/main_scene` set; `app.tscn` is one `App` node with no uid line (the editor assigns it).

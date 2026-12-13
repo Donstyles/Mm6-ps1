@@ -54,7 +54,7 @@ func frames(n: int) -> void:
 	if clock == null:
 		await _limbo
 		return
-	for i in n:
+	for i: int in n:
 		await clock.processed
 
 
@@ -67,7 +67,7 @@ func physics_frames(n: int) -> void:
 	if clock == null:
 		await _limbo
 		return
-	for i in n:
+	for i: int in n:
 		await clock.physics_processed
 
 

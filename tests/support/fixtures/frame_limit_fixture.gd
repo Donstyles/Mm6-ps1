@@ -27,7 +27,7 @@ func test_b_waits_on_the_tree_past_its_frame_limit_fails() -> void:
 	_kept_alive.append(self)
 	frame_limit = 3
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
-	for i in 10:
+	for i: int in 10:
 		await tree.process_frame
 	print("SELFCHECK woke after it was abandoned")
 	await frames(1)

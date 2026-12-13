@@ -11,7 +11,7 @@ func test_next_float_over_a_million_draws_stays_in_zero_to_below_one() -> void:
 	var lowest: float = 1.0
 	var highest: float = 0.0
 
-	for i in DRAWS:
+	for i: int in DRAWS:
 		var value: float = chance.next_float()
 		lowest = minf(lowest, value)
 		highest = maxf(highest, value)
@@ -25,7 +25,7 @@ func test_next_int_one_to_three_returns_both_ends() -> void:
 	chance.refill(12345)
 	var seen: Dictionary = {}
 
-	for i in 1000:
+	for i: int in 1000:
 		var value: int = chance.next_int(1, 3)
 		assert_true(value >= 1 and value <= 3, "draw %d out of range" % value)
 		seen[value] = true
@@ -40,7 +40,7 @@ func test_same_seed_gives_the_same_sequence() -> void:
 	a.refill(99)
 	b.refill(99)
 
-	for i in 20:
+	for i: int in 20:
 		assert_eq(a.next_float(), b.next_float())
 
 

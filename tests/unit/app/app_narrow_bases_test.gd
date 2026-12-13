@@ -13,6 +13,7 @@ func _base_witnesses() -> Array[Object]:
 	return [
 		RecordingLogSink.new(),  # LogSink
 		FixedChance.new(),  # ChanceSource
+		RecordingAppExit.new(),  # AppExit
 	]
 
 
@@ -23,7 +24,7 @@ func _base_of(witness: Object) -> Script:
 # Names of the member variables a script declares itself (not its category rows).
 func _declared_vars(script: Script) -> Array[String]:
 	var names: Array[String] = []
-	for property in script.get_script_property_list():
+	for property: Dictionary in script.get_script_property_list():
 		if int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE != 0:
 			names.append(String(property["name"]))
 	return names
@@ -32,27 +33,27 @@ func _declared_vars(script: Script) -> Array[String]:
 # Largest parameter count of any `_init` the script declares; 0 when it declares none.
 func _init_parameter_count(script: Script) -> int:
 	var most: int = 0
-	for method in script.get_script_method_list():
+	for method: Dictionary in script.get_script_method_list():
 		if method["name"] == "_init":
 			most = maxi(most, (method["args"] as Array).size())
 	return most
 
 
 func test_every_base_is_abstract() -> void:
-	for witness in _base_witnesses():
+	for witness: Object in _base_witnesses():
 		var base: Script = _base_of(witness)
 		assert_not_null(base)
 		assert_true(base.is_abstract(), "%s is not @abstract" % base.resource_path)
 
 
 func test_every_base_declares_no_var() -> void:
-	for witness in _base_witnesses():
+	for witness: Object in _base_witnesses():
 		var base: Script = _base_of(witness)
 		assert_eq(_declared_vars(base), [] as Array[String], base.resource_path)
 
 
 func test_every_base_declares_no_init_with_parameters() -> void:
-	for witness in _base_witnesses():
+	for witness: Object in _base_witnesses():
 		var base: Script = _base_of(witness)
 		assert_eq(_init_parameter_count(base), 0, base.resource_path)
 

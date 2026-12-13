@@ -1,0 +1,8 @@
+config_version=5
+
+[autoload]
+Bus="*res://bus.gd"
+
+[debug]
+
+gdscript/warnings/untyped_declaration=1

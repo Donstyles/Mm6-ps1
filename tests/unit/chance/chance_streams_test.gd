@@ -13,7 +13,7 @@ func before_each() -> void:
 
 func _draw_floats(source: ChanceSource, count: int) -> Array[float]:
 	var out: Array[float] = []
-	for i in count:
+	for i: int in count:
 		out.append(source.next_float())
 	return out
 

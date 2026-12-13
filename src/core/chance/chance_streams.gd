@@ -51,7 +51,7 @@ func reseed(master_seed: int) -> void:
 	if master_seed < 0 or master_seed > MASTER_SEED_MAX:
 		_logger.fault(&"chance", "master seed %d is outside 0..%d" % [master_seed, MASTER_SEED_MAX])
 		return
-	for stream_name in _play:
+	for stream_name: StringName in _play:
 		_play[stream_name].refill(StableHash.stream_seed(master_seed, stream_name))
 
 

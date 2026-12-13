@@ -11,7 +11,7 @@ const _PRIME: int = 0x100000001b3
 ## FNV-1a 64 of `bytes`, as a signed 64-bit `int`. The multiply wraps modulo 2^64.
 static func fnv1a64(bytes: PackedByteArray) -> int:
 	var hash_value: int = _OFFSET_BASIS
-	for byte in bytes:
+	for byte: int in bytes:
 		hash_value = (hash_value ^ byte) * _PRIME
 	return hash_value
 

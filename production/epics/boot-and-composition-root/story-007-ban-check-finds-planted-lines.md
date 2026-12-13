@@ -1,7 +1,7 @@
 # Story 007: The ban check finds every planted line and passes a clean tree
 
 > **Epic**: Boot, state and the composition root
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation
 > **Type**: Integration
 > **Estimate**: M
@@ -36,7 +36,7 @@ The whole composition-root design (no autoloads, no lookup, no global state, cha
 
 *From ADR-0005 Validation Criteria item 6:*
 
-- [ ] **GIVEN** `tools/ci/spine_check.sh`, **WHEN** it is run over a fixture tree holding one planted line for each banned pattern of Guideline 1, and over a clean fixture tree that holds App and Settings reaching the root and ADR-0009's `get_viewport().set_input_as_handled()`, **THEN** it reports every planted line and exits non-zero on the first tree, and reports nothing and exits 0 on the clean tree.
+- [x] **GIVEN** `tools/ci/spine_check.sh`, **WHEN** it is run over a fixture tree holding one planted line for each banned pattern of Guideline 1, and over a clean fixture tree that holds App and Settings reaching the root and ADR-0009's `get_viewport().set_input_as_handled()`, **THEN** it reports every planted line and exits non-zero on the first tree, and reports nothing and exits 0 on the clean tree.
 
 ---
 
@@ -81,7 +81,7 @@ The whole composition-root design (no autoloads, no lookup, no global state, cha
 **Story Type**: Integration
 **Required evidence**: `tests/integration/spine/spine_check_test.gd`, must exist and pass under `bash tests/run.sh`; the CI step must run on the real tree.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -89,3 +89,13 @@ The whole composition-root design (no autoloads, no lookup, no global state, cha
 
 - Depends on: None
 - Unlocks: None (every later story's code must pass it)
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `tools/ci/spine_check.sh [root]` grown from the P5 probe; adds the `[untyped_declaration]` check, the Settings-names and `PartyViewSource` folder rules. The options screens' owner's factory file (ADR-0015) has no path yet, so it is not exempted: add it when that file exists.
+- Probe bug found and fixed: `get_tree().get_root()` was never matched (a `\b` after `)`). Planted line P28 caught it; watched fail with the old pattern, then pass.
+- Fixtures: `tests/fixtures/spine/{planted,clean,no_untyped}` each with `.gdignore` (so the editor never parses the deliberate violations). 46 planted lines marked `# P01`..`# P46`; exempt-folder lines marked `# OK` must not be reported.
+- `project.godot` now has `[debug] gdscript/warnings/untyped_declaration=2`. Existing untyped `for` loops in `src/` and `tests/` were typed to satisfy it.
+- CI step "Check the spine bans" added to `.github/workflows/tests.yml` before the suite.

@@ -28,6 +28,9 @@ jobs:
       - name: Import the project once so every resource is registered
         run: godot --headless --path . --import --quit || true
 
+      - name: Check the spine bans (ADR-0005 Guideline 1)
+        run: bash tools/ci/spine_check.sh .
+
       - name: Run the suite
         run: bash tests/run.sh
 

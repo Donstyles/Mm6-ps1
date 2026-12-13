@@ -1,7 +1,7 @@
 # Story 009: Boot stage 1 builds the log, the exit adapter, the clocks and the chance streams
 
 > **Epic**: Boot, state and the composition root
-> **Status**: Ready
+> **Status**: In Review (implemented, pending review)
 > **Layer**: Foundation (Platform; `src/app/` is exempt from the layer rule)
 > **Type**: Integration
 > **Estimate**: M
@@ -38,7 +38,7 @@ Stage 1 makes the things every later stage hands on: the log, App's `AppExit` ad
 
 *From ADR-0005 Decision 9 (stage 1) and ADR-0004 Decision 8:*
 
-- [ ] **GIVEN** `App` added to the tree with nothing pre-filled, **WHEN** Boot stage 1 has run, **THEN** `log_sink`, `logger`, `app_exit`, `clock_view`, `clock_writer` (made over that `clock_view`) and `chance` are set, `deferrer` is still null, `get_tree().auto_accept_quit` is false, every one of them that has `teardown()` is in `built` in the order built, and a `NOTIFICATION_WM_CLOSE_REQUEST` sent to App makes `app_exit.close_requested()` true without quitting the tree.
+- [x] **GIVEN** `App` added to the tree with nothing pre-filled, **WHEN** Boot stage 1 has run, **THEN** `log_sink`, `logger`, `app_exit`, `clock_view`, `clock_writer` (made over that `clock_view`) and `chance` are set, `deferrer` is still null, `get_tree().auto_accept_quit` is false, every one of them that has `teardown()` is in `built` in the order built, and a `NOTIFICATION_WM_CLOSE_REQUEST` sent to App makes `app_exit.close_requested()` true without quitting the tree.
 
 ---
 
@@ -82,7 +82,7 @@ Stage 1 makes the things every later stage hands on: the log, App's `AppExit` ad
 **Story Type**: Integration
 **Required evidence**: `tests/integration/app/app_boot_stage_one_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (`bash tests/run.sh`, 2026-12-13)
 
 ---
 
@@ -90,3 +90,14 @@ Stage 1 makes the things every later stage hands on: the log, App's `AppExit` ad
 
 - Depends on: `production/epics/boot-and-composition-root/story-004-chance-streams-cache-and-reseed.md`, `production/epics/boot-and-composition-root/story-008-app-main-scene-keeps-prefilled-fields.md`; across epics, the stories of `production/epics/frame-loop-and-modes/EPIC.md` that build `ClockView`, `ClockWriter` and `AppExit` (no stories yet)
 - Unlocks: `production/epics/boot-and-composition-root/story-010-boot-stages-2-to-6-in-order.md`, `production/epics/boot-and-composition-root/story-017-physics-behaviour-check.md`
+
+---
+
+## Implementation Notes (as built, 2026-12-13)
+
+- `ClockView`, `ClockWriter` and `AppExit` did not exist (frame-loop epic has no stories yet). Minimal versions were built from ADR-0004 Key Interfaces, with `tests/unit/clock/clock_writer_test.gd` and a `RecordingAppExit` fake; the frame-loop epic should extend, not rewrite them. `AppExit` was added to story 006's witness list.
+- `ClockWriter` sets `ClockView`'s underscore members directly (GDScript has no friend access).
+- The `Deferrer` has no class and no `Services` field yet (ruling: built at end of stage 2); the test asserts `services.get("deferrer")` is null.
+- None of the stage 1 modules has `teardown()`, so `built` stays empty; the test checks the rule generically.
+- `App.exit_wished()` added so the recorded wish is observable (story 012 reads it). `AppExitAdapter` is an inner class holding `Callable`s only, logging a fault if invalid.
+- Not covered: the physics check (story 017). Tests restore `auto_accept_quit` in `after_each`.

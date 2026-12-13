@@ -18,13 +18,13 @@ func test_hits_draws_are_equal_with_and_without_fx_draws_between() -> void:
 
 	streams.reseed(MASTER_SEED)
 	var disturbed: Array[float] = []
-	for i in DRAWS:
+	for i: int in DRAWS:
 		disturbed.append(hits.next_float())
 		fx.next_float()
 		fx.next_int(1, 100)
 	streams.reseed(MASTER_SEED)
 	var undisturbed: Array[float] = []
-	for i in DRAWS:
+	for i: int in DRAWS:
 		undisturbed.append(hits.next_float())
 
 	assert_eq(disturbed.size(), DRAWS)
@@ -39,6 +39,6 @@ func test_fx_draws_are_equal_with_and_without_hits_draws_between() -> void:
 	var alone: ChanceStreams = _make_streams()
 	var fx_b: ChanceSource = alone.presentation_stream(&"fx", FX_SEED_VALUE)
 
-	for i in DRAWS:
+	for i: int in DRAWS:
 		hits.next_float()
 		assert_eq(fx_a.next_float(), fx_b.next_float())

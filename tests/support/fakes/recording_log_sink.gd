@@ -14,7 +14,7 @@ func write(level: int, tag: StringName, text: String) -> void:
 ## Returns how many entries have level `Log.Level.FAULT`.
 func fault_count() -> int:
 	var count: int = 0
-	for entry in entries:
+	for entry: Array in entries:
 		if entry[0] == Log.Level.FAULT:
 			count += 1
 	return count
