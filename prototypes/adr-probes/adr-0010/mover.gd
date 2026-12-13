@@ -33,6 +33,9 @@ var ground_n := Vector3.UP
 var carried := Vector3.ZERO
 var last_ground := Vector3.ZERO
 var no_progress := 0
+var last_contact_n := Vector3.ZERO
+var retry_on_seam := true
+var seam_retries := 0      # pieces saved by the one 2 mm step back off the wall (a ghost contact at a seam)
 var deep := {}             # body RID id -> true: faces of the cannot_stand kind deep_water
 var parts := {}            # body RID id -> [old Transform3D, new Transform3D]  (the registry's frame record)
 var events := []
@@ -47,14 +50,20 @@ func _init(state_: PhysicsDirectSpaceState3D) -> void:
 	shape.height = H
 	q.shape = shape
 	q.collision_mask = 7   # bodies: cells, parts and body-only walls (layer 3)
-	rq.collision_mask = 7
+	rq.collision_mask = 3   # ground and rays: layers 1 and 2 only
 
 
 func centre(f: Vector3, lift: float) -> Vector3:
 	return f + Vector3(0, SKIN + lift + H * 0.5, 0)
 
 
+## MASK_BODY (7) normally; MASK_WORLD (3) for a body on a part (ADR-0010 Decision 7: a part never meets an edge wall).
+func body_mask() -> int:
+	return 3 if on_part.is_valid() else 7
+
+
 func cast(c: Vector3, motion: Vector3, exclude: Array[RID] = []) -> float:
+	q.collision_mask = body_mask()
 	q.transform = Transform3D(Basis(), c)
 	q.motion = motion
 	q.margin = 0.0
@@ -66,6 +75,7 @@ func cast(c: Vector3, motion: Vector3, exclude: Array[RID] = []) -> float:
 
 
 func rest(c: Vector3, exclude: Array[RID] = []) -> Dictionary:
+	q.collision_mask = body_mask()
 	q.transform = Transform3D(Basis(), c)
 	q.motion = Vector3.ZERO
 	q.margin = MARGIN
@@ -78,6 +88,7 @@ func rest(c: Vector3, exclude: Array[RID] = []) -> Dictionary:
 
 
 func overlaps(c: Vector3) -> Array:
+	q.collision_mask = body_mask()
 	q.transform = Transform3D(Basis(), c)
 	q.motion = Vector3.ZERO
 	q.margin = 0.0
@@ -171,6 +182,7 @@ func h_sweep(c: Vector3, motion: Vector3) -> Vector3:
 		if info.is_empty():
 			break
 		var n: Vector3 = info["normal"]
+		last_contact_n = n
 		if n.y >= walk_cos:
 			var proj := remaining - n * remaining.dot(n)
 			var hl := Vector2(proj.x, proj.z).length()
@@ -226,6 +238,17 @@ func walk(dt: float, hvel: Vector3) -> float:
 		var lift := upcast(feet)
 		var c0 := centre(feet, lift)
 		var c1 := h_sweep(c0, piece)
+		if piece.length() > 1e-4 and Vector2(c1.x - c0.x, c1.z - c0.z).length() < 1e-4:
+			# one retry: step 2 mm back off the wall along the contact's flat normal, if there is room
+			var nh := Vector3(last_contact_n.x, 0, last_contact_n.z)
+			if retry_on_seam and nh.length_squared() > 1e-8:
+				nh = nh.normalized() * SKIN * 2.0
+				var fb := cast(c0, nh)
+				var cb := c0 + nh * fb
+				var c2 := h_sweep(cb, piece)
+				if Vector2(c2.x - cb.x, c2.z - cb.z).length() >= 1e-4:
+					c1 = c2
+					seam_retries += 1
 		if piece.length() > 1e-4 and Vector2(c1.x - c0.x, c1.z - c0.z).length() < 1e-4:
 			no_progress += 1
 			break

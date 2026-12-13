@@ -1,0 +1,30 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+ENGINE|Jolt Physics|edge_removal=true|face_index=false
+WATER|water_wade|dt=0.0042|end=(1.5998,-0.4000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_max=8|us_mean=33.6
+WATER|water_wade|dt=0.0069|end=(1.5999,-0.4000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_max=9|us_mean=30.8
+WATER|water_wade|dt=0.0167|end=(1.6000,-0.4000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_max=8|us_mean=42.1
+WATER|water_wade|dt=0.0333|end=(1.5999,-0.4000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_max=9|us_mean=43.8
+WATER|water_wade|dt=0.1000|end=(1.5999,-0.4000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_max=20|us_mean=104.6
+WATER|water_wade|dt=0.2000|end=(1.5999,-0.4000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_max=35|us_mean=210.4
+SPREAD|water_wade|0.0002 m
+WATER|water_wade03|dt=0.0042|end=(0.7998,-0.2000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_max=8|us_mean=39.6
+WATER|water_wade03|dt=0.0069|end=(0.7995,-0.1999,-0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_max=9|us_mean=29.8
+WATER|water_wade03|dt=0.0167|end=(0.8000,-0.2000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_max=8|us_mean=40.0
+WATER|water_wade03|dt=0.0333|end=(0.7997,-0.1999,-0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_max=9|us_mean=36.3
+WATER|water_wade03|dt=0.1000|end=(0.7997,-0.1999,-0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_max=20|us_mean=100.2
+WATER|water_wade03|dt=0.2000|end=(0.7997,-0.1999,-0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_max=35|us_mean=194.8
+SPREAD|water_wade03|0.0005 m
+WATER|water_edge|dt=0.0042|end=(1.6000,-0.4000,4.0503)|state=0|events={  }|landed=[]|blocked_pieces=0|q_max=14|us_mean=31.5
+WATER|water_edge|dt=0.0069|end=(1.6000,-0.4000,4.0508)|state=0|events={  }|landed=[]|blocked_pieces=0|q_max=9|us_mean=31.1
+WATER|water_edge|dt=0.0167|end=(1.6000,-0.4000,4.0498)|state=0|events={  }|landed=[]|blocked_pieces=0|q_max=7|us_mean=34.5
+WATER|water_edge|dt=0.0333|end=(1.6000,-0.4000,4.0498)|state=0|events={  }|landed=[]|blocked_pieces=0|q_max=7|us_mean=37.0
+WATER|water_edge|dt=0.1000|end=(1.6000,-0.4000,4.0498)|state=0|events={  }|landed=[]|blocked_pieces=0|q_max=17|us_mean=98.7
+WATER|water_edge|dt=0.2000|end=(1.6000,-0.4000,4.0498)|state=0|events={  }|landed=[]|blocked_pieces=0|q_max=32|us_mean=198.0
+SPREAD|water_edge|0.0010 m
+WATER|water_fall|dt=0.0042|end=(6.2689,4.9998,0.0000)|state=1|events={ "left_ground": 3, "returned": 2 }|landed=[]|blocked_pieces=0|q_max=7|us_mean=5.1
+WATER|water_fall|dt=0.0069|end=(6.2331,5.0001,0.0000)|state=1|events={ "left_ground": 3, "returned": 2 }|landed=[]|blocked_pieces=0|q_max=7|us_mean=5.5
+WATER|water_fall|dt=0.0167|end=(6.2453,5.0001,0.0000)|state=1|events={ "left_ground": 3, "returned": 2 }|landed=[]|blocked_pieces=0|q_max=7|us_mean=6.5
+WATER|water_fall|dt=0.0333|end=(6.2312,5.0002,0.0000)|state=1|events={ "left_ground": 3, "returned": 2 }|landed=[]|blocked_pieces=0|q_max=7|us_mean=7.4
+WATER|water_fall|dt=0.1000|end=(8.5645,1.0400,0.0000)|state=1|events={ "left_ground": 2, "returned": 1 }|landed=[]|blocked_pieces=0|q_max=16|us_mean=12.6
+WATER|water_fall|dt=0.2000|end=(7.9661,3.2400,0.0000)|state=1|events={ "left_ground": 2, "returned": 1 }|landed=[]|blocked_pieces=0|q_max=25|us_mean=21.2
+SPREAD|water_fall|4.5965 m

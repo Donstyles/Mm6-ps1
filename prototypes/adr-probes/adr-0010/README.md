@@ -22,7 +22,12 @@ gaps (`move`: ledge5, ledge_far, gap03, gap05, gap10), P5 navigation (`nav`), P6
 (`water`: wade in along a shelving bed at wade depths 0.5 and 0.3, pressed along the edge, fall
 onto the surface; log `water.log`), P10 the navigation window (`nav9`, `inc9.gd`, `winmove.gd`;
 logs `nav9.log`, `inc9.log`, `winmove.log`), P11 legs (`leg.gd`: a goal outside the 3 x 3
-included regions; log `leg.log`; run `timeout 300 godot --headless --fixed-fps 60 --path . -s res://leg.gd`).
+included regions; log `leg.log`; run `timeout 300 godot --headless --fixed-fps 60 --path . -s res://leg.gd`),
+P9 bridges and the skirt (`--suite=water --names=water_skirt,bridge_low,bridge_high,bridge_high_wade,ferry`;
+log `bridge.log`), P12 wall seams (`wallseams.gd`; log `wallseams.log`; `--suite=water --names=water_edge
+--seam=<z>` moves the wall's seam). `mover.gd` now has the 2 mm back-off retry, `MASK_WORLD` on a part,
+and ground rays on layers 1 and 2 only; `move4.log` and `water2.log` are the suites rerun with them
+(every end within 1.1 mm of `move3.log` and `water.log`). `seamdbg/` is a debugging trace, not a probe (not kept in the archive).
 
 Logs: `move.log` and `move2.log` (first runs; byte-identical), `move3.log` (after P9's changes to
 `mover.gd`: every line but `lift_roof`, whose code changed before, is the same apart from times).

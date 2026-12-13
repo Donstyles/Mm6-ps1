@@ -170,9 +170,10 @@ func scen(name: String, dt: float) -> Dictionary:
 			d["time"] = 2.0
 			d["script"] = func(t: float) -> Transform3D:
 				return Transform3D(Basis(), Vector3(2.0 * t, 0, 0))
-		"water_wade", "water_wade03", "water_edge", "water_fall":
-			# shore y=0 for x<0; bed shelving 0.25 m per m from x=0; water surface y=0. deep_water is a
-			# closed solid: top at the surface from the line where depth passes wade_depth, skirt down to the bed.
+		"water_wade", "water_wade03", "water_edge", "water_fall", "water_skirt", "bridge_low", "bridge_high", "bridge_high_wade", "ferry":
+			# shore y=0 for x<0; bed shelving 0.25 m per m from x=0; water surface y=0. deep_water: top faces
+			# at the surface from the line where depth passes wade_depth; the edge: a layer 3 wall (water_skirt:
+			# instead a skirt from the surface down to the bed, layer 1, the rejected first shape).
 			var wd := 0.3 if name == "water_wade03" else 0.5
 			var xe := wd / 0.25
 			fl.call(-10, -6, 0, 6)
@@ -181,11 +182,28 @@ func scen(name: String, dt: float) -> Dictionary:
 			g.add_mesh(sp, bed)
 			var deep := PackedVector3Array()
 			Geom.quad(deep, Vector3(xe, 0, -6), Vector3(xe, 0, 6), Vector3(12, 0, 6), Vector3(12, 0, -6))
+			if name == "water_skirt":
+				Geom.quad(deep, Vector3(xe, -wd, -6), Vector3(xe, -wd, 6), Vector3(xe, 0, 6), Vector3(xe, 0, -6))
 			var drid := g.add_mesh(sp, deep)
-			# the edge: a wall on layer 3 (bodies only, not MASK_WORLD) from the bed up to 2 m above the surface
-			var edge := PackedVector3Array()
-			Geom.quad(edge, Vector3(xe, -wd, -6), Vector3(xe, -wd, 6), Vector3(xe, 2.0, 6), Vector3(xe, 2.0, -6))
-			g.add_mesh(sp, edge, Transform3D(), 4)
+			# the edge: a wall on layer 3 (bodies only, not MASK_WORLD) from the bed up to 2 m above the surface,
+			# cut to 0.01 m under a baked deck's lowest face where the deck spans the edge line (z -1..1)
+			var deck_bottom := {"bridge_low": 0.3, "bridge_high": 1.6, "bridge_high_wade": 1.6}.get(name, -1.0) as float
+			if name != "water_skirt":
+				var edge := PackedVector3Array()
+				var cut := minf(2.0, deck_bottom - 0.01) if deck_bottom > 0.0 else 2.0
+				var seam_z := 1.0
+				for a in OS.get_cmdline_user_args():
+					if a.begins_with("--seam="):
+						seam_z = float(a.substr(7))
+				if OS.get_cmdline_user_args().has("--one-quad") and deck_bottom < 0.0:
+					Geom.quad(edge, Vector3(xe, -wd, -6), Vector3(xe, -wd, 6), Vector3(xe, 2.0, 6), Vector3(xe, 2.0, -6))
+				else:
+					Geom.quad(edge, Vector3(xe, -wd, -6), Vector3(xe, -wd, -seam_z), Vector3(xe, 2.0, -seam_z), Vector3(xe, 2.0, -6))
+					Geom.quad(edge, Vector3(xe, -wd, -seam_z), Vector3(xe, -wd, seam_z), Vector3(xe, cut, seam_z), Vector3(xe, cut, -seam_z))
+					Geom.quad(edge, Vector3(xe, -wd, seam_z), Vector3(xe, -wd, 6), Vector3(xe, 2.0, 6), Vector3(xe, 2.0, seam_z))
+				g.add_mesh(sp, edge, Transform3D(), 4)
+			if deck_bottom > 0.0:
+				g.add_mesh(sp, Geom.box_faces(Vector3(-2, deck_bottom, -1), Vector3(8, deck_bottom + 0.2, 1)))
 			d["deep"] = {drid.get_id(): true}
 			d["start"] = Vector3(-3, 0, 0)
 			d["vel"] = Vector3(3, 0, 0)
@@ -194,6 +212,21 @@ func scen(name: String, dt: float) -> Dictionary:
 				d["start"] = Vector3(1.0, -0.25, -4)
 				d["vel"] = Vector3(0.5, 0, 1).normalized() * 3.0
 				d["time"] = 3.0
+			if name == "bridge_low" or name == "bridge_high":
+				d["start"] = Vector3(-1.5, deck_bottom + 0.2, 0)
+				d["time"] = 2.0   # 6 m along the deck, across the edge line at x = 2
+			if name == "bridge_high_wade":
+				d["start"] = Vector3(1.0, -0.25, 0)   # wading under the deck (deck bottom 1.6 m, wall cut at 1.59 m)
+			if name == "ferry":
+				# a part (layer 2) carrying the body from x = -1 to x = 5 across the edge line at deck height
+				var p := g.add_mesh(sp, Geom.box_faces(Vector3(-1, 0.3, -1), Vector3(1, 0.5, 1)), Transform3D(), Geom.LAYER_PART)
+				d["parts"][p.get_id()] = [Transform3D(), Transform3D()]
+				d["part"] = p
+				d["start"] = Vector3(0, 0.5, 0)
+				d["vel"] = Vector3.ZERO
+				d["time"] = 3.0
+				d["script"] = func(t: float) -> Transform3D:
+					return Transform3D(Basis(), Vector3(3.0 * minf(t, 2.0), 0, 0))
 			if name == "water_fall":
 				g.add_mesh(sp, Geom.box_faces(Vector3(4, 0, -1), Vector3(6, 5, 1)))
 				d["start"] = Vector3(5, 5, 0)
@@ -277,7 +310,12 @@ func run_scen(name: String, dt: float) -> Dictionary:
 
 
 func suite_water() -> void:
-	for n in ["water_wade", "water_wade03", "water_edge", "water_fall"]:
+	var only := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--names="):
+			only = a.substr(8)
+	var names := ["water_wade", "water_wade03", "water_edge", "water_fall"] if only == "" else Array(only.split(","))
+	for n in names:
 		var ends := []
 		for dt in DTS:
 			var r := run_scen(n, dt)
