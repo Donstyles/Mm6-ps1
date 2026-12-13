@@ -358,7 +358,8 @@ exports (the game preset's exclude filter).
   | Hits' strike sight rays | 16 | 512 | Hits AC-47's frame |
   | Figures' ground-light rays | 0 | 24 | only at a build or a jump with no hit kept (ADR-0014) |
   | Roster's read rays | 1 | 24 | `Roster.step_read`, last in `w4_bodies`: one `MASK_WORLD` ray a candidate, to the first clear one; at most the 24 awake, no cap of its own (ADR-0018 Decision 13) |
-  | **Total** | **about 125** | **about 1,043** (bound 1,433 + 2 a pushing part) | |
+  | Look lights' stand-off | 1 | 6 rays (and 6 body lists, which are no engine query) | one `MASK_WORLD` ray and one `MoverRegistry.bodies_along` for each look's light alive, each frame; at most `fx_lights_max` (ADR-0002 Decision 4) |
+  | **Total** | **about 126** | **about 1,049** (bound 1,439 + 2 a pushing part) | |
 
   Container cost: typical about 0.6 to 0.9 ms, most of it the path; worst **about 2.7 to 3.6 ms**
   (ADR-0010's 482 about 0.8 ms, Hits' 512 0.87 to 1.23 ms, a worst path 0.99 to 1.56 ms), spread across
@@ -816,3 +817,5 @@ listed; (17) the 50 ms is the game's share (Decision 13); (18) the two `project.
 2026-12-13, second pass: ADR-0018's read rays in Decision 8 (no cap of their own); Settings' steps, `step_view` and the camera write given rows 7 and 14; the 32:9 picture (1920 by 540) and a settings write in Verification Required; Enables gains ADR-0015, ADR-0018.
 
 2026-12-13, the real-card kit, on the `technical-director`'s check of ADR-0002's amendment: scene S5's cap is a count of quads drawing their own colour, not the first quad in the default colour (the engine does not hand out its slots in the order the quads were made; `prototypes/real-card-kit-spike/README.md`, finding 3). One row reworded; no figure changed.
+
+2026-12-13, after the owner's look test, on the `technical-director`'s check of ADR-0002's follow-up: Decision 8's query table gains the look lights' stand-off row (1 typical, 6 worst), and its totals follow (about 126, about 1,049, bound 1,439). Changed by the coordinator in the reviewer's words.

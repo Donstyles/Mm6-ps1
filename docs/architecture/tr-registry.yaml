@@ -1650,9 +1650,9 @@ requirements:
 - id: TR-feedback-004
   system: feedback
   gdd: design/gdd/combat-presentation-and-feedback.md
-  requirement: "Nothing of the party drawn; nothing on or over a creature; effects are pieces with thickness and soft cards"
+  requirement: "Nothing of the party drawn; nothing on or over a creature; effects are pieces with thickness and soft cards; a soft card lives `soft_card_life` 0.3 s, covers at most `soft_card_cover` 0.5 of what lies behind it, and counts as one piece of its blow, cut last (ruling R100)"
   created: 2026-12-13
-  revised: ""
+  revised: 2026-12-13
   status: active
 - id: TR-feedback-005
   system: feedback
@@ -1664,9 +1664,9 @@ requirements:
 - id: TR-feedback-006
   system: feedback
   gdd: design/gdd/combat-presentation-and-feedback.md
-  requirement: "Moving lights: at most `fx_lights_max` (0 to 7, +1 never above 8) shadowless OmniLight3D; fall per formula 9a"
+  requirement: "Moving lights: at most `fx_lights_max` (0 to 7, +1 never above 8) shadowless OmniLight3D; rise and fall per formula 9a, whole in the first frame (`light_start_share`) only beside a carrier drawn at full; one light a carrier, standing `light_stand_off` toward the eye and inside no body, wall or floor (ruling R100)"
   created: 2026-12-13
-  revised: ""
+  revised: 2026-12-13
   status: active
 - id: TR-feedback-007
   system: feedback

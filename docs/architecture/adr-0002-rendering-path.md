@@ -386,9 +386,35 @@ What was not known until measured on 2026-12-12:
      limit: either `fx_lights_max` is cut so the sum stays at 8, or `max_lights_per_object`
      becomes 9 and its cost is measured on a real graphics card.
    - **The game draws the strength it is handed.** The game code fades each light in and out
-     itself (`light_rise`, `light_fade`, formula 9a) and hands the light its strength each frame
-     (Key Interfaces). A light whose strength is 0 is hidden, so it holds no place among the 8.
-     A light that has begun to fade still counts until it is hidden.
+     itself (`light_start_share`, `light_rise`, `light_fade`, formula 9a) and hands the light its
+     strength each frame (Key Interfaces). A look's light starts at `light_start_share` of its
+     peak in its carrier's first frame, 1.0 for the burst of fire, when the carrier is drawn at
+     full as it begins, and rises at the pace of `light_rise` from there; beside a carrier drawn
+     dim from its first frame, in the other comings on, and for every light under Dimmed, it
+     starts at 0 and takes `light_rise` (ruling R100 point 1, in the stricter form its
+     independent check asked for). Nothing in the drawing changes. A light whose strength is 0 is hidden, so it
+     holds no place among the 8. A light that has begun to fade still counts until it is hidden.
+   - **Where a look's light stands** (R100 point 2). One carrier has one light, however many
+     creatures it strikes. A look's light (a burst's or a flying shot's) stands on the eye's
+     side of its carrier's middle, at `light_stand_off` (0.45 m to start) or half the way
+     from there to the eye, whichever is
+     less, and never inside a body, a wall or the floor: if the line from the middle toward the
+     eye meets one nearer, the light stands short of it. The game code that hands the
+     strength works the position each frame with one `WorldQuery.ray` (`MASK_WORLD`) and one
+     `MoverRegistry.bodies_along` over that line, a read in its `f6_present` step like Figures'
+     ground rays: at most `fx_lights_max` of each a frame (ADR-0013 Decision 8 gains the row;
+     Combat presentation's first story owns the calls). In the look test, with the light 0.15 m
+     from the struck point the corridor floor rose 0 in the hit's first frame; at 0.45 m, with
+     the light whole, 9.6 in 255 (full form) and 22.4 in sun.
+   - **The carried light in sun** (R100 point 7; proposed, waiting for the owner's eye). The
+     game code multiplies the party's light's strength by one less the party's sun share (the
+     baked sun share of the ground the party stands on, taken as a mover's `sun_share` is,
+     ADR-0014, and eased over the design's `carried_light_ease`, 0.35 s: with a mover's 0.15 s
+     the look test measured a change of 6.8 in 255 in one frame at a doorway) before handing
+     it over. It is not a shader rule: under Compatibility `light()`
+     cannot tell one light from another, so a shader form would fade every look's light too. No
+     knob of this record's, no shader change, no criterion here. What it does not do: standing in shade beside
+     sunlit ground, the whole light still falls on that sunlit ground.
 
 5. **Two kinds of surface, and every world shader is one or the other.**
    - *Grounded*: shaded, with ambient light and highlights switched off in the shader, and the
@@ -605,15 +631,17 @@ What was not known until measured on 2026-12-12:
 
      A point in the lighter room takes its room's colour unchanged. A point of X behind the
      opening's plane (d < 0, in a room that wraps round) takes w_o = 0, not the full day colour.
-     `haze_blend_side` is in the render data and starts equal to `haze_blend` (4 m); it sets the
+     `haze_blend_side` is in the render data and starts at 1.0 m, a quarter of `haze_blend` (the
+     look test's second judgement: 4 m left a pale band 3 m wide round a door, 16 in 255 from
+     20 m; 1.0 m leaves 3.0 in a band of 0.85 m); it sets the
      sideways and upward reach, `haze_blend` the depth. The fade falls off sideways
      and upward from the opening as well as in depth, so a door in the middle of a long wall of a
      wide hall does not lay a band of day colour along the whole wall.
    - **The cut rule.** The bake cuts every triangle of X that lies within reach of an opening
      (0 ≤ z < hb, x < hs, y < hs) along the planes z = hb, |u| = a, |u| = a + hs, |v| = b and
      |v| = b + hs, and along z = 0 where a mesh crosses the opening's plane. Beside or above the
-     opening (where x > 0 or y > 0) it leaves no edge longer than `haze_fade_edge`, 0.7 m in the
-     render data. It writes the colour at every vertex from the formula. `haze_colour_at()` runs the
+     opening (where x > 0 or y > 0) it leaves no edge longer than `haze_fade_edge`, 0.26 m (the
+     bound at 4 m and 1 m) in the render data. It writes the colour at every vertex from the formula. `haze_colour_at()` runs the
      same formula from the same code.
    - **What follows from it.** Straight behind the opening (x = y = 0) the fade is linear in
      depth, so with the cuts the baked value is exact; that is where the party and creatures
@@ -632,7 +660,10 @@ What was not known until measured on 2026-12-12:
      condition A. If it reads as a fault, the remedy is a shorter sideways and upward reach:
      `haze_blend_side` lowered (the technical director suggests 1 m to start), while the depth
      keeps `haze_blend`. The formula and the cut planes already use it, so the remedy is a data
-     change, not a code change.
+     change, not a code change. Judged a fault in the look test (16.0 in 255 measured at 4 m);
+     `haze_blend_side` is 1.0 m from the start: 3.0 in 255, a band of 0.85 m, the pale ending at
+     4.15 m under a 5 m ceiling, and 3,760 more triangles for a 2 m door (10,752 against 6,992
+     for the door's wall and floor), within ADR-0013 Decision 5's primitives.
    - **Measured and designed.** Measured (M5): a fade linear in depth, in a mouth as wide as the
      passage behind it. Designed, not measured: the sideways and upward fall-off, two openings,
      the cut and edge rules; the rest is in Last Verified. The last resort, if the look fails, is
@@ -742,13 +773,21 @@ What was not known until measured on 2026-12-12:
     - **The engine sorts by distance from the eye's position** to each card's centre, not by depth
       along the view, so two cards at nearly the same distance can swap as the eye moves sideways
       (3 cm apart: a jump of 65 in 255; M3 (a)). A burst's cards are spread in distance; a card
-      lives about 0.12 s, so a rare swap may be accepted.
+      lives about 0.12 s (a soft card 0.3 s), so a rare swap may be accepted.
     - **Haze on fight cards.** An added card is multiplied by (1 − h), never mixed toward the haze
       (1.0 in 255 from the truth at 30 m, against 71.7 for mixing: a grey veil). A see-through
       card has its colour mixed toward the haze and keeps its see-through value (0.2 off, against
       31.9 for scaling it by (1 − h); M3 (b)).
     - **Light on fight cards.** An added card takes no light. A see-through card is lit through
       the shared light function with its baked light handed in, as a mover is (Decision 5).
+    - **Soft cards** (R100 points 3 and 4) are see-through cards (`spatial_fx_card_mix`), never
+      bright and with no dim form: at their thickest at least half of what lies behind them
+      shows (`soft_card_cover`, 0.5, Combat presentation's; a first value), and each lives
+      `soft_card_life` (0.3 s, Combat presentation's), the last `fx_fade_out` of it its fade.
+      Their cost is already counted here: one draw call a card, the light loop on its pixels
+      (Risks), and a slot of the cards' 96 for its whole life: 0.3 s against 0.12 s, so a soft
+      card holds its slot about 2.5 times as long. Past the share a card takes its own
+      duplicated material (Decision 7).
     - **The fade.** A card is at full strength in its first frame and fades over `fx_fade_out`
       (R79), through an `instance uniform float` on one shared material per kind of card, set by
       the game each frame: exact under Compatibility in 4.7.2 (59 of 60 cards within 2 in 255),
@@ -1082,7 +1121,8 @@ window (the screen's own resolution)
   166/255 (day to dark, asks row 13), and λ the largest eigenvalue of the 3 by 3 matrix with 0
   on its diagonal, 1/(blend x side) between depth and each side term, and 1/side² between the
   two side terms (the largest second derivative of w along a line). At 4 m and 4 m it gives
-  0.76 m, so 0.7 m passes; at `haze_blend_side` 2 m, 0.46 m; at 1 m, 0.26 m. ADR-0007 holds
+  0.76 m, so 0.7 m passes; at `haze_blend_side` 2 m, 0.46 m; at 1 m, 0.26 m (the start
+  values). ADR-0007 holds
   `haze_fade_edge` to it at Boot (its `check_across`).
 - **Fight cards**: `spatial_fx_card_add` and `spatial_fx_card_mix`, one shared material for each
   kind of card, every fight card at the same `render_priority` (above water, falls, mist and
@@ -1133,7 +1173,7 @@ window (the screen's own resolution)
   | (none) | `omni_attenuation` = 1.0, fixed | Between 0.5 and 1 the pool is soft with no rim (steepest drop 5 in 255 per 0.25 m); at 0 its edge is a hard disc (9 per 0.25 m at 7.5 m); at 2 it dies early (light spike, `l2m`). 1.0 is the engine's default and what the pictures judged fitting were drawn with (light spike, `shots/01`, `02`, `04`). At 1.0 the visible pool ends before the range: a torch of range 8 at 1.6 m adds +102 under it, +46 at 3 m, +12 at 6 m and 0 by 7 m. So `light_reach` reads as "where the light has gone", and the light is clearly seen to about three quarters of it |
   | `light_colour` | `light_color` | Taken as given. The engine takes it through the sRGB curve and the screen shows it as given, times the texture (light spike, `probe`, L2). A colour is chosen as the tint it should show: (1, 0.86, 0.68) reads warm but not orange |
   | `light_strength`, drawn as `light_now` (formula 9a) | `light_energy = light_now`; the shader's `dyn_gain` = 1.0 | `light_strength` is a share of full sunlight on the same surface: at 1.0 a surface 1 m from the carrier, facing it, is lit as brightly as the sun lights it (full sunlight taken as the bake's light x 2 = 1). Measured: energy 1, white, 1 m over a 0.5 grey floor with no bake shows 127 in 255 at `omni_attenuation` 0.5, 1 and 2 (light spike, `l2m`). The light function divides `LIGHT_COLOR` by PI, so with `dyn_gain` 1 the energy is the share; the fall-off is 1 at 1 m. Where a surface has its bake, the light adds to it (Decision 3) |
-  | `light_rise`, `light_fade`, `light_dim_share`, `fx_lights_max` | none | The game code works `light_now` each frame and hands it over; the renderer only draws the strength it is handed. A light at 0 is hidden |
+  | `light_start_share`, `light_rise`, `light_fade`, `light_dim_share`, `fx_lights_max` | none | The game code works `light_now` each frame and hands it over; the renderer only draws the strength it is handed. A light at 0 is hidden |
 
   The light the party carries is drawn the same way; its figures are 11 Spells and schools'.
   The light spike's torch (energy 1, range 10, colour (1, 0.86, 0.68), at the eye) is a
@@ -1170,8 +1210,9 @@ window (the screen's own resolution)
   | `shadow_skirt` | true | true or false | The skirt on or off for every kind; off sets `skirt_on` 0 (Decision 7; ADR-0014 Decision 8) |
   | `patch_reach_h` | 0.5 m | 0.1 to 1.0 m | How far above or below the feet the patch reaches (Decision 7) |
   | `haze_blend` | 4 m | 1 to 8 m | Depth of the haze colour's fade behind an opening (Decision 7) |
-  | `haze_blend_side` | 4 m | 0.5 m to `haze_blend` | Sideways and upward reach of that fade; lowered if the pale ring round a door reads as a fault (Decision 7) |
-  | `haze_fade_edge` | 0.7 m | 0.1 to 0.7 m, and never above what the triangle bound allows for the current `haze_blend_side` | Longest edge the bake leaves beside or above an opening within its fade (Decision 7) |
+  | `haze_blend_side` | 1.0 m | 0.5 m to `haze_blend` | Sideways and upward reach of that fade; 1.0 m from the look test (Decision 7) |
+  | `light_stand_off` | 0.45 m | 0.25 to 0.6 m | How far a look's light stands toward the eye from its carrier's middle (Decision 4). Below 0.25 m it nears the look test's 0.15 m, where the struck surface hid the light (0 in 255); above 0.6 m the light no longer reads as coming from the burst, and half the way to the eye already bounds it near |
+  | `haze_fade_edge` | 0.26 m | 0.1 to 0.7 m, and never above what the triangle bound allows for the current `haze_blend_side` | Longest edge the bake leaves beside or above an opening within its fade (Decision 7) |
   | `instance_uniform_max` | 200 | 0 to 255, a whole number; 255 is the per-scene cap measured on the container's driver (joined spike, M5 (5)). ADR-0013's S5 sets the value on the class (its measured cap less 8) | Instances carrying instance uniforms at once; past it, a duplicated material (Decision 7) |
   | `room_light_reach_max` | none yet (null): set when 11 Spells and schools gives the party light its reach | 0 m and up, no less than every `omni_range` any light may have | The distance the bake colours rooms with; the light code asserts every `omni_range` is at most it (Decision 12). While null the bake refuses a place with more than one room, naming the knob, and the getter errors when read (ADR-0007, `nullable`) |
   | `instance_slot_shares` | figures 24, parts 16, cards 96 | each 0 up; their sum at most `instance_uniform_max` | Each taker's share of `InstanceSlots` (ADR-0013 Decision 5) |
@@ -1187,8 +1228,8 @@ window (the screen's own resolution)
   where ADR-0001 keeps the bake's figures. These knobs are read by this record and owned by
   Combat presentation's own knobs file, not this one: `fx_lights_max` (6, safe range 0 to 7),
   `shadow_min` (0.15 m), `fx_fade_out` (0.12 s, 0 to 0.3 s), and the light figures
-  (`light_reach`, `light_colour`, `light_strength`, `light_rise`, `light_fade`,
-  `light_dim_share`). Fixed, not knobs: `omni_attenuation` 1.0, `dyn_gain` 1.0, 16 movers in the
+  (`light_reach`, `light_colour`, `light_strength`, `light_start_share`, `light_rise`,
+  `light_fade`, `light_dim_share`) and `soft_card_life` (0.3 s). Fixed, not knobs: `omni_attenuation` 1.0, `dyn_gain` 1.0, 16 movers in the
   patch list. The shadow map's size and filter are set at run time from `shadow_look`, through
   `RenderingServer.directional_shadow_atlas_set_size` and
   `directional_soft_shadow_filter_set_quality`; the map size gave the same edge set that way as
@@ -1636,10 +1677,10 @@ Housekeeping
 | `design/gdd/interface-foundation.md`, rule 1 | The world picture and the interface are separate layers, each fitted to the screen in its own way | Decision 8 |
 | `design/gdd/combat-presentation-and-feedback.md`, rules on bright effects, and `shadow_min` (ruling R80) | No glow, no wash over the picture, no flash of the whole picture; a thing throws a moving shadow only if its smallest width is at least `shadow_min` (0.15 m to start), so an arrow or a bolt throws none | Decision 9; Decision 6 (smallest width, whole movers only) and Decision 11 |
 | `design/gdd/combat-presentation-and-feedback.md`, soft effect cards (ruling R79) | Dust, smoke and spray are see-through cards, fire, sparks and magic added light; soft edges that blend into the picture; full strength in the first frame, fading over `fx_fade_out` | Decisions 5 and 10: two card shaders, one `render_priority` with the engine's sort, haze by kind, the place's light and the torch on see-through cards (their baked light by ADR-0014), the fade as an `instance uniform` (joined spike, M3) |
-| `design/gdd/combat-presentation-and-feedback.md`, rule 10a and formula 9a; rulings R89 and R91 | A look of fire or magic carries a light with `light_colour`, `light_reach`, `light_strength` and `light_fade`; it follows its carrier, rises over `light_rise`, casts no shadow, lights the world and creatures; at most `fx_lights_max` (6 to start, safe range 0 to 7) at once, so `fx_lights_max` + 1 is never above 8 | Decisions 4, 5 and 12; Key Interfaces (the mapping of each figure). The rise and fade are the game code's |
+| `design/gdd/combat-presentation-and-feedback.md`, rule 10a and formula 9a; rulings R89 and R91 | A look of fire or magic carries a light with `light_colour`, `light_reach`, `light_strength` and `light_fade`; it follows its carrier, starts at `light_start_share` of its peak in its carrier's first frame (1.0 for the burst of fire) when the carrier is drawn at full, and rises at the pace of `light_rise` from there (beside a dim carrier, in the other comings on and for every light under Dimmed it starts at 0 and takes `light_rise`; R100 point 1), stands `light_stand_off` toward the eye (R100 point 2), casts no shadow, lights the world and creatures; at most `fx_lights_max` (6 to start, safe range 0 to 7) at once, so `fx_lights_max` + 1 is never above 8 | Decisions 4, 5 and 12; Key Interfaces (the mapping of each figure). The rise and fade are the game code's |
 | `design/gdd/combat-presentation-and-feedback.md`, rule 49 | A light is judged with its carrier; dim form at `light_dim_share` of its strength | Key Interfaces: the renderer draws the strength the game hands it, so rule 49's strength reaches the screen unchanged |
-| `design/gdd/combat-presentation-and-feedback.md`, AC-86 to AC-89 | One light at the burst's centre, the look's colour and reach, no shadow; never more than `fx_lights_max` above 0; the game reads the same at 0; strengths each frame | Decision 4 and Key Interfaces: one `OmniLight3D` a carrier, `shadow_enabled` false, `light_energy` = `light_now`, hidden at 0 |
-| 11 Spells and schools (not written) | The light the party carries (a torch spell): always drawn, outside `fx_lights_max`, lit and put out over no less than `light_rise` (rulings R77 and R78) | Decision 4: the one light outside `fx_lights_max`, drawn as any other, with no shadow; its figures are that system's. Its `omni_range` counts toward R, the room-layer distance (Decision 12) |
+| `design/gdd/combat-presentation-and-feedback.md`, AC-86 to AC-89 | One light a carrier, standing `light_stand_off` toward the eye from the carrier's centre, or half the way to the eye where that is less, or short of a body, wall or floor the line meets sooner (R100 point 2); the look's colour and reach, no shadow; never more than `fx_lights_max` above 0; the game reads the same at 0; strengths each frame | Decision 4 and Key Interfaces: one `OmniLight3D` a carrier, `shadow_enabled` false, `light_energy` = `light_now`, hidden at 0 |
+| 11 Spells and schools (not written) | The light the party carries (a torch spell): always drawn while it is lit, outside `fx_lights_max`, lit and put out over no less than `light_rise` (rulings R77 and R78); proposed, its strength times one less the party's sun share (R100 point 7) | Decision 4: the one light outside `fx_lights_max`, drawn as any other, with no shadow; its figures are that system's; the sun share is applied by the game code to the strength, not by a shader. Its `omni_range` counts toward R, the room-layer distance (Decision 12) |
 | `design/gdd/creature-roster-and-threat-reading.md`, `read_range` | A creature is read at a distance through the place's air | Decision 9: figures take the same haze as the ground |
 | 4 Period rendering | Not written yet; settles what moving lights the picture affords (ruling R77) | This record fixes its machinery and its limit (`fx_lights_max` + 1 at once, never above 8 a mesh); its document tunes the figures |
 
@@ -1711,7 +1752,7 @@ one that says why.
     walks, makes one warning move and strikes. Its look C shadow shows in sun and its patch in
     shade.
   - *The spell and the hit*: the party casts `kindle`. Its burst carries the design's first
-    light (orange, reach 6 m, strength 1.0, rise 0.1 s, fade 0.3 s) and hits the creature with
+    light (orange, reach 6 m, strength 1.0, whole in its first frame, fade 0.3 s) and hits the creature with
     one added card of fire and one see-through card of dust, at full strength in the first
     frame and fading over 0.12 s.
   - *The torch*: on, in the dark part, which has its own dark haze colour from its room.
@@ -1721,8 +1762,8 @@ one that says why.
   - *The door in a long wall*: a door in the middle of a long wall of a wide dark room, seen from
     20 m inside, for the pale ring the fade lays round the door on the inner wall.
     `art-director` judges whether it reads as lit air or as a fault (Decision 7, designed, not
-    measured; worked out at about 55 in 255 paler at the frame). If a fault, `haze_blend_side`
-    is lowered in the render data.
+    measured; worked out at about 55 in 255 paler at the frame). Judged a fault at 4 m (look
+    test, second judgement); 1.0 m taken.
   - *What the owner sees*: a short clip at 960 by 540, smoothed up, and four stills. They answer
     one question: is this the look? A "no" reopens the decisions it names. This is the
     roadmap's Milestone 1.
@@ -1952,6 +1993,17 @@ The reviews themselves hold each finding; this says what each round changed.
   conditions stated), the whole-pixel shortfall is bounded, and a fixture for the torch line;
   that fixture is the patch applied twice, since one with the patch left out could not fail,
   and Criterion 16 (b) states the torch share as a pass line.
+- 2026-12-13, after the owner's look test: A to E, on the technical director's ruling and design
+  ruling R100: `haze_blend_side` 1.0 m and `haze_fade_edge` 0.26 m; `light_start_share`;
+  `light_stand_off` 0.45 m; the carried light in sun on its strength (proposed); soft cards.
+  The technical director's check of it (CONCERNS, two faults, both taken in its words): the
+  stand-off's two reads a light are named and given to ADR-0013 Decision 8 and ADR-0004 rule 8;
+  a soft card holds its slot for its whole life. Then, after the independent check of R100: a
+  look's light starts in one frame only beside a carrier drawn at full; the AC-86 row states the
+  stand-off; the party's light is always drawn while it is lit; `soft_card_cover` is named.
+  The carried light's ease is the design's `carried_light_ease`, 0.35 s. The technical
+  director's re-read (CONCERNS, one wording fault, taken in its words): the stand-off is every
+  look's light's, a flying shot's included, as the knob row and ADR-0013 already had it.
 
 ## Related
 
@@ -1970,6 +2022,6 @@ The reviews themselves hold each finding; this says what each round changed.
   cited here as "ruling N".
 - `docs/architecture/adr-0017-the-party-view.md`: what the camera is set from; its asks of this
   record.
-- `design/gdd/reviews/cross-document-rulings-2026-12-12.md`: rulings R77, R78, R79, R80, R89 and
-  R91.
+- `design/gdd/reviews/cross-document-rulings-2026-12-12.md`: rulings R77, R78, R79, R80, R89,
+  R91 and R100.
 - `production/roadmap.md`, Milestone 1.

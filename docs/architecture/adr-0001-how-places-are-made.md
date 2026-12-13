@@ -423,11 +423,11 @@ Measured, software GL:
     colour(p) = X's colour + sum_o w_o x (Y_o's colour - X's colour) / max(1, sum_o w_o)
     ```
 
-    with hb = `haze_blend` (4 m) and hs = `haze_blend_side` (4 m to start) from the render data.
+    with hb = `haze_blend` (4 m) and hs = `haze_blend_side` (1.0 m to start) from the render data.
     - **The cuts** (Decision 6, step 6): every triangle of X within reach of an opening (0 ≤ d < hb,
       x < hs, y < hs) is cut along d = hb, |u| = a, |u| = a + hs, |v| = b, |v| = b + hs, and along
       d = 0 where a mesh crosses the opening's plane. Beside or above the opening (x > 0 or y > 0)
-      edges are then split until none is longer than `haze_fade_edge` (0.7 m). Straight behind the
+      edges are then split until none is longer than `haze_fade_edge` (0.26 m). Straight behind the
       opening the fade is linear, so the planes alone make it exact. The bake warns of an opening
       whose two rooms' haze colours differ by more than 166 in 255 in a channel, the difference
       `HazeFormulas.fade_edge_bound` assumes (ADR-0002 row 13). It could instead shrink that
@@ -1042,7 +1042,9 @@ record). Also: ground kinds by face index and room sounds reserved in the manife
 the smallest navigation border measured at exact binary cell sizes (probe p5); the probes moved
 into `prototypes/adr-0001-probes/`; the text cut from 83 KB. Then the seven findings of the
 technical director's confirming look (Review record). 2026-12-13: cell collision in chunks
-(ADR-0008's ask).
+(ADR-0008's ask). 2026-12-13: the two start values in Decision 13's fade follow ADR-0002 after the
+owner's look test: `haze_blend_side` 1.0 m (was 4 m) and `haze_fade_edge` 0.26 m (was 0.7 m); the
+technical director ruled it, and nothing else in this record changes.
 
 ## Review record
 

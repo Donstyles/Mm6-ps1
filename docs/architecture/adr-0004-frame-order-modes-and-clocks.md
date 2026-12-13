@@ -618,7 +618,8 @@ No public name shadows a member of `Object`, `RefCounted`, `Node`, `Resource`, `
    `ModeChoices`; a handler defers a named method that asks;
    `f6_present` calls on another owner only `ModeRequests.slow`, `SoundRequests` and
    `VibrationRequests.vibrate` (it makes the engine call itself; all run on the interface clock and
-   change no play state); F7 announces nothing a screen shows.
+   change no play state); reads of `WorldQuery` and `MoverRegistry` are allowed (Figures, Combat
+   presentation); F7 announces nothing a screen shows.
 9. App sets `auto_accept_quit = false` at stage 1; its `_notification` only sets `AppExit`'s flag.
    InputReader records the window focus notifications.
 10. `FrameLoop.setup` stores `driven_by_engine`; `_ready` applies it; `_process` returns when false.
@@ -903,3 +904,5 @@ table), ruling 31 (`level_in_force()` and `frame_index()` docs), Enables gains A
 
 2026-12-13, integration look by the technical director over the seventeen records (APPROVE, eight
 advisory faults, all taken by the coordinator in the reviewer's words): F3 Decision 2's `f4_stage` row names the object that owns `step_view`.
+
+2026-12-13, after the owner's look test, on the `technical-director`'s check of ADR-0002's follow-up: rule 8 says outright that `f6_present` may read `WorldQuery` and `MoverRegistry` (Figures already did; ADR-0006 Decision 8 already let presentation read anything). Changed by the coordinator in the reviewer's words.
