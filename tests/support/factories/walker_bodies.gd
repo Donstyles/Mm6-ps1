@@ -32,6 +32,15 @@ static func party() -> BodyKnobs:
 	return body
 
 
+## A creature's body with the party's size and fall figures: `pieces_max` 0 (capped by
+## `probe_rays_max` ground rays a step; world queries story 021) and no steering in the air.
+static func creature() -> BodyKnobs:
+	var body: BodyKnobs = party()
+	body.pieces_max = 0
+	body.steer_in_air = false
+	return body
+
+
 ## The shipped collision knobs, sealed.
 static func collision() -> CollisionKnobs:
 	return CollisionKnobs.from_row(CollisionData.knobs())

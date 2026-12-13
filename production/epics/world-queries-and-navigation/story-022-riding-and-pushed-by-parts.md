@@ -1,7 +1,7 @@
 # Story 022: The party rides a part (feet and facing), is pushed by parts in `part_id` order, a blocked carry or push is reported, and a body on a part moves with `MASK_WORLD`
 
 > **Epic**: World queries, bodies and navigation
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/core/world_query/`)
 > **Type**: Logic
 > **Estimate**: L
@@ -36,12 +36,12 @@ Rule 16, Decision 6 step 2: the walker's share of parts. A body standing on a pa
 
 *From ADR-0010 Decisions 3, 4, 6, 7 and P2's figures. The test keeps the fake's part box and the registry's part transform in step (one helper moves both).*
 
-- [ ] **GIVEN** the party `ON_MOVER` on a lift part rising at 6 m/s, **WHEN** 60 steps of 1/60 s run, **THEN** at every step's end the feet are on the lift's top within 0.0001 m; **GIVEN** a platform sliding 6 m and turning 90 degrees over 1 s, **THEN** the feet are carried within 0.0001 m of `now * before.inverse() * feet` each step and `facing` has turned by π/2 within 0.0001, wrapped into [0, 2π).
-- [ ] **GIVEN** a lift rising into a roof plane with the party on it, **WHEN** the carry's sweep is blocked, **THEN** the feet stay where they were, the step makes no walk, `report_blocked(&"lift")` is called once that step, and the `PartMover`'s `take_blocked(&"lift")` answers true once.
-- [ ] **GIVEN** two parts, `&"b_block"` and `&"a_door"`, both moving into the standing party in one frame, **THEN** the pushes are taken `&"a_door"` first, each along its own flat displacement plus 0.002 m; **GIVEN** a part moving down onto the party's head, **THEN** it is reported blocked without a push sweep (the narrower reading); **GIVEN** a push into a wall, **THEN** the body stays, the part is reported, and no step ends with the body overlapping (an `overlap` asked after the step is false).
-- [ ] **GIVEN** a layer 3 body-only wall in the fake on the path of a carrying part, **THEN** the party `ON_MOVER` is carried through its line (`MASK_WORLD`); **GIVEN** the party `ON_GROUND`, **THEN** the same wall stops it (`MASK_BODY`).
-- [ ] **GIVEN** the party falling onto a lift that moves down at 2 m/s, **THEN** `LANDED`'s `speed` is the formula 5 speed less 2.0 within 0.01; **GIVEN** the party stepping off a part moving at 3 m/s, **THEN** `carried` holds that 3 m/s and the flat motion in the air includes it.
-- [ ] **GIVEN** a standing party on open floor with no part moved, **THEN** the step makes 2 overlaps (stuck, push) plus 3 queries a piece; **GIVEN** the party `ON_MOVER` on a moved part, **THEN** one more sweep (the carry); **GIVEN** a pushing part, **THEN** 2 more (its sweep and its rest info).
+- [x] **GIVEN** the party `ON_MOVER` on a lift part rising at 6 m/s, **WHEN** 60 steps of 1/60 s run, **THEN** at every step's end the feet are on the lift's top within 0.0001 m; **GIVEN** a platform sliding 6 m and turning 90 degrees over 1 s, **THEN** the feet are carried within 0.0001 m of `now * before.inverse() * feet` each step and `facing` has turned by π/2 within 0.0001, wrapped into [0, 2π).
+- [x] **GIVEN** a lift rising into a roof plane with the party on it, **WHEN** the carry's sweep is blocked, **THEN** the feet stay where they were, the step makes no walk, `report_blocked(&"lift")` is called once that step, and the `PartMover`'s `take_blocked(&"lift")` answers true once.
+- [x] **GIVEN** two parts, `&"b_block"` and `&"a_door"`, both moving into the standing party in one frame, **THEN** the pushes are taken `&"a_door"` first, each along its own flat displacement plus 0.002 m; **GIVEN** a part moving down onto the party's head, **THEN** it is reported blocked without a push sweep (the narrower reading); **GIVEN** a push into a wall, **THEN** the body stays, the part is reported, and no step ends with the body overlapping (an `overlap` asked after the step is false).
+- [x] **GIVEN** a layer 3 body-only wall in the fake on the path of a carrying part, **THEN** the party `ON_MOVER` is carried through its line (`MASK_WORLD`); **GIVEN** the party `ON_GROUND`, **THEN** the same wall stops it (`MASK_BODY`).
+- [x] **GIVEN** the party falling onto a lift that moves down at 2 m/s, **THEN** `LANDED`'s `speed` is the formula 5 speed less 2.0 within 0.01; **GIVEN** the party stepping off a part moving at 3 m/s, **THEN** `carried` holds that 3 m/s and the flat motion in the air includes it.
+- [x] **GIVEN** a standing party on open floor with no part moved, **THEN** the step makes 2 overlaps (stuck, push) plus 3 queries a piece; **GIVEN** the party `ON_MOVER` on a moved part, **THEN** one more sweep (the carry); **GIVEN** a pushing part, **THEN** 2 more (its sweep and its rest info).
 
 ---
 
@@ -79,7 +79,22 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, no agent spawned, 202
 **Story Type**: Logic
 **Required evidence**: `tests/unit/world_query/world_query_walker_parts_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: `bash tests/run.sh world_query_walker_parts` gives 11 passed, 0 failed; `world_query_walker` (016 to 022) 76 passed; the whole `world_query` folder 259 passed; `movement` 145 passed (2026-12-14).
+
+- **Seen failing**: before the walker change, 1 passed (the builder's edge case: a part that moved last frame but not this one does not carry, already true of a walker that ignored parts), 10 failed (no carry, no push, no report; ON_MOVER walked nothing).
+- **Deliberate break 1**: pushes taken in reverse `part_id` order: `test_two_parts_push_in_part_id_order_each_along_its_flat_displacement_plus_2_mm` failed. Restored.
+- **Deliberate break 2**: the narrower reading removed (only a part with no flat displacement blocked): `test_a_part_moving_down_onto_the_head_is_reported_without_a_push_sweep` failed (a 0.022 m push swept and made, nothing reported). First tried with a press moving straight down, which passed (no flat part is blocked anyway); the press now also moves 0.02 m sideways. Restored.
+- **Deliberate break 3**: no `MASK_WORLD` on a mover: `test_a_body_only_wall_is_passed_on_a_part_and_stops_a_body_on_the_ground` failed. Restored.
+- **Deliberate break 4**: the mover's downward speed not taken off `LANDED.speed`: `test_landing_on_a_lift_moving_down_takes_its_speed_off_the_landing_speed` failed. Restored.
+- **Deliberate break 5**: the facing not wrapped: `test_a_sliding_turning_platform_carries_the_feet_and_turns_the_facing_wrapped` failed. Restored: 11 passed.
+
+**Built** (`src/core/world_query/cylinder_walker.gd`): `_parts_step` runs before the rounds. Riding: `ON_MOVER` with `part_under` set and `PartMotion.moved` true goes to `now * before.affine_inverse() * feet` by one sweep from the feet plus `skin` excluding the part; the facing adds the part's yaw (the turned -Z's heading) and is wrapped with `fposmod(..., TAU)`. Pushing: one overlap of the unlifted body, every step (the second fixed query); each overlapping part that is in `moved_parts` and is not `part_under`, in the overlap's `part_id` order, pushes by its flat displacement at the body's middle plus `PUSH_CLEARANCE` (0.002 m, a code constant: Decision 6's 2 mm), swept from the feet plus `skin` excluding it. The narrower reading's exact test: with `d` the part's displacement at the body's middle this frame, `absf(d.y) > Vector2(d.x, d.z).length()` (or no flat part at all) is "up or down onto the body", reported with no sweep; a part that overlaps the body after such a move came toward it. A carry or push sweep that meets anything is not made: `BlockReporter.report_blocked(part_id)` (the `_init` reporter) and a `BLOCKED_PART` event with the part's id. A body `ON_MOVER` at the step's start uses `MASK_WORLD` in place of the handed mask for the whole step. `where` is `ON_MOVER` and `part_under` the part's id when a piece's or a landing's walkable ground is kind `PART`; cleared otherwise (Sliding, leaving the ground, other ground). `LANDED.speed` on a part loses the part's downward speed at the feet (`_part_down_speed`, from its motion over the step's `dt`, floored at 0). On leaving the ground, `carried` is the ridden part's flat velocity this step (the party), or the handed velocity plus it (a creature). `FakeWorldQuery.move_part(part_id, box)` added (the test moves the registry's transform and the fake's box together). Story 016's test: its overlap counts rise from 1 to 2 (4 asserts in `world_query_walker_flat_test.gd`).
+
+- Lead ruling needed: any block (a carry, a push into something, or a part moving up or down onto the body) ends the step before the walk; Decision 6 says so only of a blocked carry. Walking on while a part still overlaps the body would sweep from inside the part (a cast that starts inside passes) and could carry the body through it.
+- Lead ruling needed: the part ridden (`part_under`) is never also a pusher in the same step: its motion is the carry. Otherwise float error on its top (the feet at the top within 1e-7) would make the rider's own lift push it.
+- Lead ruling needed: a body `ON_MOVER` at the step's start keeps `MASK_WORLD` for the whole step, even after it walks off the part onto the ground within that step; a body that walks onto a part within a step keeps the handed mask until the next step.
+- Lead ruling needed: the criterion's "2 more (its sweep and its rest info)" for a pushing part is one `sweep` on `FakeWorldQuery` (the fake has no separate rest info); the test counts that one sweep.
+- Lead ruling needed: criterion 1's "60 steps of 1/60 s" for the turning platform also asserts the yaw wrap with a start facing of 5.5 rad (the QA edge case); the platform's fake box does not turn (the fake's boxes are axis-aligned), so the test keeps the body well inside a 30 m square.
 
 ---
 
@@ -87,3 +102,11 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, no agent spawned, 202
 
 - Depends on: `production/epics/world-queries-and-navigation/story-006-block-reports-and-the-ground-view.md` (Complete), `production/epics/world-queries-and-navigation/story-021-cut-motion-carried-into-next-step.md`
 - Unlocks: `production/epics/world-queries-and-navigation/story-023-parts-push-creatures-out.md`; party movement story 010
+
+## Lead rulings (2026-12-14, after build)
+
+1. Any block (carry, push, or a part moving onto the body from above or below) ends the step before the walk. Accepted; ADR-0010 Decision 6 gets the wider wording at its next revision.
+2. The part ridden is never a pusher in the same step. Accepted.
+3. `MASK_WORLD` holds for the whole step of a body ON_MOVER at the step's start; a body walking onto a part keeps its mask until the next step. Accepted.
+4. A pushing part's "2 more" queries are one `sweep` on the fake. Accepted; story 024 counts against the real space.
+5. Turning parts are tested for real in story 027 (the fake's boxes do not turn).

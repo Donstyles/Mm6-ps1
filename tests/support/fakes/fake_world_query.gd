@@ -115,6 +115,14 @@ func add_part(part_id: StringName, box: AABB, ground_kind: StringName = &"") -> 
 	_shapes[-1].part_id = part_id
 
 
+## Moves the part `part_id`'s box to `box` (a walker test keeps it in step with the registry's
+## transform; world queries story 022). A part not added: nothing happens.
+func move_part(part_id: StringName, box: AABB) -> void:
+	for shape: Shape in _shapes:
+		if shape.part_id == part_id:
+			shape.box = box
+
+
 ## Scripts a ghost contact (P12): a sweep starting within `SEAM_REACH` of `point` whose motion
 ## does not leave along `normal` answers fraction 0 with `normal`, before any shape is asked.
 func add_seam(point: Vector3, normal: Vector3) -> void:

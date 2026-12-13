@@ -79,3 +79,9 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, 2026-12-14). Edge cas
 - Depends on: `production/epics/party-movement-and-view/story-007-announcements-in-the-order-they-happened.md`, `story-008-wading-and-deep-water.md`
 - Other epics: world-queries-and-navigation story 013 (fall-out height, Complete), story 019 (`FELL_OUT`, owed).
 - Unlocks: stories 014, 015.
+
+## Lead rulings carried in (2026-12-14)
+
+- From world-queries 021: a return Movement makes itself (any of the three returns, and `place_at`) clears the walker body's `carry_over`.
+- From story 013: `place_at` calls `keeper.placed()`.
+- From story 005: `start_at` is folded into `place_at` here.

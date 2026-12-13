@@ -38,7 +38,7 @@ func test_a_0_9_m_move_is_nine_pieces_each_up_cast_swept_and_grounded() -> void:
 	assert_eq(_world.up_sweeps(), 9, "an exact multiple of ground_probe_step is 9 pieces, not 10")
 	assert_eq(_world.sweeps - _world.up_sweeps(), 9, "one lifted sweep a piece")
 	assert_eq(_world.grounds, 9, "one ground_at a piece")
-	assert_eq(_world.overlaps, 1, "one stuck overlap a step")
+	assert_eq(_world.overlaps, 2, "the stuck and push overlaps, once a step (story 022)")
 
 
 func test_a_short_move_is_one_piece() -> void:
@@ -48,7 +48,7 @@ func test_a_short_move_is_one_piece() -> void:
 
 	assert_almost_eq(state.feet.x, 5.0 / 60.0, TOLERANCE)
 	assert_eq([_world.up_sweeps(), _world.sweeps - _world.up_sweeps(), _world.grounds, _world.overlaps],
-			[1, 1, 1, 1])
+			[1, 1, 1, 2])
 
 
 func test_a_still_step_is_one_piece_of_length_zero() -> void:
@@ -123,7 +123,7 @@ func test_a_box_through_the_body_at_head_height_is_stuck_once_a_step() -> void:
 	_walker.step(state, Vector3(5, 0, 0), 0.1, WorldQuery.MASK_BODY, _events)
 
 	assert_eq(_count(WalkEvent.Kind.STUCK), 1, "exactly one STUCK for the step")
-	assert_eq(_world.overlaps, 1, "the stuck test is the step's one overlap")
+	assert_eq(_world.overlaps, 2, "the stuck test is one of the step's two overlaps (stuck, push)")
 
 
 func test_a_low_roof_shortens_the_lift_and_is_not_stuck() -> void:
@@ -144,7 +144,7 @@ func test_the_stuck_overlap_reuses_the_first_up_cast() -> void:
 	_walker.step(state, Vector3(3, 0, 0), 0.1, WorldQuery.MASK_BODY, _events)
 
 	assert_eq(_world.up_sweeps(), 3, "one up cast a piece, none extra for the stuck test")
-	assert_eq(_world.overlaps, 1)
+	assert_eq(_world.overlaps, 2, "the stuck and push overlaps")
 
 
 # Each up cast's lift in order: its safe fraction times `step_height` (Decision 3 step 2a).
