@@ -29,6 +29,7 @@ record cites.
 | Record | Folder | Probe scripts |
 |---|---|---|
 | ADR-0001 how places are made | `adr-0001/` | 6 (p1 to p5, plus `fi/p4.gd`) |
+| ADR-0002 rendering path | `adr-0002/probe-0002b/` | 1 (the renderer setting keys and their defaults) |
 | ADR-0003 what a save can identify | `adr-0003/` | 2 |
 | ADR-0004 frame order, modes and clocks | `adr-0004/` | 10 (P1, P2, P4, P4b, P5 to P10) plus 9 helper classes and a C helper |
 | ADR-0005 state and dependency injection | `adr-0005/` | 11 probes, 1 check script (`spine_grep.sh`), fixtures; reviewer's probe in `review/` |

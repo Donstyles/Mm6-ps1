@@ -22,7 +22,8 @@ Two things must happen before it can be accepted. Neither has happened yet.
 2026-12-12 (written); revised the same day after two reviews; rewritten the same day as its
 second form, after the owner's rulings on lights and shadows and two spikes; revised the same
 day as its third form, after the technical director's review of the second form and a third
-spike that ran the second form's parts together ("Review record").
+spike that ran the second form's parts together ("Review record"); amended 2026-12-13 with the
+asks of the records written after it (ADR-0001, ADR-0007, ADR-0008, ADR-0011, ADR-0013, ADR-0014).
 
 ## Last Verified
 
@@ -46,23 +47,15 @@ Measured, and kept in the repository:
 - The second form's parts run together (`prototypes/joined-look-spike/README.md`, pictures in
   its `shots/`). Its scenes are named below as "joined spike, M1" and so on. It measured, on
   llvmpipe under Compatibility only:
-  - M1: Decision 7's light function compiled as written and run with the shade patch, look C and
-    the torch. The yardstick holds; `s6` (a) and (b) and VC16(b) pass with no haze; under haze
-    the shadow and the patch come out lighter than "shadow, then haze"; `to_light()` and
-    `engine_light()` in `v_lit` differ by at most 1 in 255.
-  - M2: nine lights on one mesh and on 8 m pieces, with `max_lights_per_object` 8 and 9.
-  - M3: fight cards (ruling R79): their order, their haze, the place's light on them, and how
-    their fade reaches the shader.
-  - M4: a light carried through a doorway between rooms on light layers; the leak through the
-    shared wall of a joined room; how fast a point's room is found.
-  - M5: the haze colour by room at a cave mouth: the patch under a dark room colour, the colour
-    kept through a saved and reloaded scene, the seam at a hard boundary and a mover crossing
-    it, a boundary 3 m inside, a per-vertex fade over 4 m, and the cap on instance uniforms.
+  - M1: Decision 7's light function with the patch, look C and the torch; M2: nine lights on
+    one mesh; M3: fight cards; M4: a light through a doorway on light layers, the shared wall,
+    finding a point's room; M5: the haze colour by room at a cave mouth and the instance-uniform
+    cap.
 
 Each spike's full report, with the command behind every figure, is summed up in its README.
 
-Measured by the two reviewers of the first form in scratch projects, not kept in the repository
-(the figures are copied here because the scratch files will not outlive the session):
+Measured by the two reviewers of the first form in scratch projects, not kept (so the figures
+are copied here):
 
 | What was tried | Result |
 |---|---|
@@ -91,8 +84,10 @@ shadow still fades with haze in the second form (light spike, `l1`; shadow spike
   pass, indoors and out; a lit see-through card's cost; 9 lights a pixel.
 - The owner's machine, and the owner's look at a real creature (Status, condition 1).
 - A real figure, skinned and animated. Every figure measured was a capsule or a plain shape.
-- How a figure, or a see-through card, gets its baked light (asks of ADR-0001, row 10).
-- Whether figures take other movers' shadows.
+- A figure's light, form term, grown shadow copy, skirt and foot patch are ADR-0014's, measured
+  on llvmpipe only (`prototypes/figure-route-spike/README.md`; `prototypes/adr-probes/adr-0014/`);
+  `mover_feet` at 16 by 4 is not measured (16 by 2 was).
+- Anything on ADR-0013's reference class: no machine of it has run anything.
 - The cut-off of a light's pool at the far door of a joined room (Decision 12): the joined spike
   had no room beyond the joined one.
 - A door that shuts, or shuts while a light is crossing (Decision 12): argued, not run.
@@ -111,6 +106,10 @@ shadow still fades with haze in the second form (light spike, `l1`; shadow spike
 - The steadiness of look E (Decision 11). It is measured only if the owner asks for E.
 - `sun_share_edge` in a real place with a floor above a floor; steps in the haze on a real
   screen; the first-draw hitch; the texture import settings.
+
+Probed 2026-12-13 in 4.7.2 (`prototypes/adr-probes/adr-0002/probe-0002b/`): the defaults
+`rendering/renderer/rendering_method` `forward_plus`, `.mobile` `mobile`, `.web`
+`gl_compatibility`; `max_lights_per_object` 8; `max_renderable_lights` 32.
 
 ## Decision Makers
 
@@ -160,9 +159,9 @@ to look the same.
 | Field | Value |
 |-------|-------|
 | **Depends On** | None |
-| **Enables** | ADR-0001 (how places are made), which bakes light for the picture this record fixes; the ADR on area loading and streaming; the ADR on the performance budget and the reference machine; the record that will say how a figure takes a place's light; the code that draws the lights of `design/gdd/combat-presentation-and-feedback.md` rule 10a and of 11 Spells and schools; ADR-0013, the budgets record, which is asked to set this: "the creature cap plus the cards with a fade sit under `instance_uniform_max`" (Decision 7) |
+| **Enables** | ADR-0001 (how places are made), which bakes light for the picture this record fixes; ADR-0007 (the render data's schema); ADR-0008 (the warm-up as a loading task); ADR-0011 (the world layer under the interface); ADR-0013 (budgets, the reference class, the shares of `instance_uniform_max`); ADR-0014 (how a figure takes a place's light and casts); the code that draws the lights of `design/gdd/combat-presentation-and-feedback.md` rule 10a and of 11 Spells and schools |
 | **Blocks** | Milestone 2 (the walk): every epic that draws the world. Milestone 3 (the fight): the first creature, its shadow and the first light a burst carries |
-| **Ordering Note** | This record states what the picture needs from a baked place; the record on how places are made depends on this record and carries those needs ("What this record asks of ADR-0001", below), never the other way. Asked by the architecture document, § 14.1, and taken in: the render data as JSON at `assets/data/render/render_knobs.json` (Key Interfaces, Data), and no shader reading `TIME` (Key Interfaces, Time in shaders). ADR-0001 is revised to carry this record's needs before either is accepted, and loses "the ADR on the rendering path" from its own "Enables", so that the two no longer point at each other. The second and third forms ask more of ADR-0001 (the table below). 4 Period rendering has no design document yet: this record fixes the machinery its document will tune, and the look itself stays the art bible's and the owner's |
+| **Ordering Note** | This record states what the picture needs from a baked place; the record on how places are made depends on this record and carries those needs ("What this record asks of ADR-0001", below), never the other way. Asked by the architecture document, § 14.1, and taken in: the render data as JSON at `assets/data/render/render_knobs.json` (Key Interfaces, Data), and no shader reading `TIME` (Key Interfaces, Time in shaders). ADR-0001 is revised to carry this record's needs before either is accepted, and loses "the ADR on the rendering path" from its own "Enables", so that the two no longer point at each other. The second and third forms ask more of ADR-0001 (the table below). Records written later (ADR-0007, 0008, 0011, 0013, 0014) depend on this one and asked it for changes, taken in on 2026-12-13 ("Review record"); none is depended on. 4 Period rendering has no design document yet: this record fixes the machinery its document will tune, and the look itself stays the art bible's and the owner's |
 
 ## Context
 
@@ -240,8 +239,10 @@ What was not known until measured on 2026-12-12:
   (ruling R80).
 - The interface is a separate layer at the screen's own resolution (Interface foundation,
   rule 1).
-- The platform is the PC. The target is 60 frames a second. There is no reference machine yet,
-  and nobody knows what machine the owner plays on.
+- The platform is the PC. The reference class is ADR-0013's: a laptop of about 2019 (Intel UHD
+  Graphics 620 or Radeon Vega 8, 4 cores, 8 GB shared) at 1920 by 1080, the world picture at 540
+  lines; target 60 frames a second, floor 30. Nothing has run on one, and nobody knows what
+  machine the owner plays on.
 - Everything measured so far was measured on software drivers. Nothing here is a speed claim,
   and every remark below about cost or about which machines can run what is an expectation
   until Verification Required 1 and 2 are done.
@@ -260,7 +261,7 @@ What was not known until measured on 2026-12-12:
 ## Decision
 
 1. **The renderer is Compatibility** (`gl_compatibility`) on the PC, the game's only platform.
-   `project.yaml`'s `engine.rendering` becomes `"Compatibility"` when this record is accepted.
+   The project's settings and `project.yaml` change with the acceptance story (Migration Plan).
    All three spikes ran on it, on llvmpipe. The record's light function, compiled as written and
    run with the shade patch and look C under Compatibility (joined spike, M1): the yardstick
    holds (mean 0.000, max 1, as the light spike's shader in the same scene); a mover's shadow
@@ -337,7 +338,7 @@ What was not known until measured on 2026-12-12:
 4. **The lights: one sun in every place, and at most eight lights without shadows.**
    - **The sun.** Every place has exactly one `DirectionalLight3D`, indoors and under ground too,
      with its shadow on. It points the way the bake's sun pointed. Its direction is read from the
-     place's baked manifest by the place's loader and is never typed into a scene, so the mover's
+     place's baked manifest by RenderBridge and is never typed into a scene, so the mover's
      shadow and the baked shade cannot disagree. Its call of the light function carries the bake,
      the haze, the movers' shadows and the shade patch (Decision 7): the bake is drawn only
      through it, so a place without it draws only its haze. It takes no colour or brightness of
@@ -365,19 +366,11 @@ What was not known until measured on 2026-12-12:
      lights in view (`max_renderable_lights`, its default).
    - **What guards it is the game's own count.** No more than 8 lights other than the sun are
      ever alive, so the engine never has to leave one out. Nothing else guards it, and nobody
-     may lean on what the engine does past its limit. Measured (joined spike, M2: nine lights on
-     a 16 m floor, limit 8):
-     - the light left out is not the one farthest from the mesh's centre (the light spike's
-       reading). In the one test where a light came into reach, the light that came into reach
-       last was left out; with all nine made at once, one that was neither newest nor farthest
-       was left out. A ninth light simply does not show;
-     - when a drawn light ends, the left-out one appears at full strength in that frame: a pop
-       (+5.3 in 255 on its floor);
-     - cutting the mesh into 8 m pieces does not help. Each piece leaves out its own light, so a
-       pool is cut along the border between two pieces: a seam (94.3 on one side, 98.6 on the
-       other; `prototypes/joined-look-spike/shots/02_nine_lights_on_8m_pieces_seam.jpg`).
-     So lit meshes are not cut into pieces for the lights' sake. How large a world mesh may be
-     is the world-loading decision's (Milestone 2), for its own reasons.
+     may lean on what the engine does past its limit. Measured (joined spike, M2, nine lights on a
+     16 m floor, limit 8): which light is left out is not the farthest one; when a drawn light
+     ends the left-out one pops in at full strength (+5.3 in 255); cutting the mesh into 8 m
+     pieces only moves the cut to the border between pieces (a seam, 94.3 against 98.6). So lit
+     meshes are not cut into pieces for the lights' sake; mesh size is ADR-0001's and ADR-0008's.
    - **Headroom.** With `max_lights_per_object` 9, set through the project's settings, nine
      lights were drawn on one mesh and on 8 m pieces under Compatibility, with no pop, no seam
      and no change in draw calls (joined spike, M2). The cost of nine lights a pixel is not
@@ -408,12 +401,13 @@ What was not known until measured on 2026-12-12:
    | `spatial_env_blend` | Grounded | Ground where two or three tiles run into each other | The blending is done inside the shader and the surface is opaque, so it takes the shadow and the light like any ground (light spike, L3: +24.3 and +26.4 in 255 under a torch) |
    | `spatial_env_cutout` | Grounded | Leaves, ivy, railings and cards that stand on the ground, cut by a threshold | Measured: the card and the ground seen through it take the shadow, and the card takes a torch's light (+24.8) |
    | `spatial_env_sprite` | Grounded | Sprays of leaves that turn to face the eye | Tried (light spike, L3): with the shared include it takes a torch's light (+36.0, where the plain one stays dark), once its quad is wound with its front face to the eye. Every light lights it as if it faced the eye, which suits a soft mass of leaves |
-   | `spatial_char_mover` | Grounded, with its baked light as a uniform | Creatures, townspeople, figures | The light spike's mover shader: the grounded one with the vertex colour replaced by a uniform `baked_light` set by script, and `s` 0. It takes dynamic lights (+53.1). It sets `v_sun` to 0 and compiles the shade patch out (`#define NO_PATCH` before the include, as the joined spike's `char_mover` does), so its own lower body is never darkened by its own patch or shadow. How a figure gets its baked light is not decided here (asks of ADR-0001, row 10) |
+   | `spatial_char_mover` | Grounded, with its baked light handed in | Creatures, townspeople, figures | The grounded shader with the vertex colour replaced by `instance uniform vec3 baked_light` and `instance uniform float sun_share` (the ground under the feet, ADR-0014 Decision 2) beside `haze_colour`: 3 of the 16 a shader allows. It takes dynamic lights (+53.1). `v_sun` 0 and `#define NO_PATCH`: it takes no shadow, its own or another's (ADR-0014 Decision 7). In the sun's call it adds the soft form term (ADR-0014 Decision 4): `form_depth` (data, 0.8 to start) leaves the shade side at 0.60 of flat, never below `shadow_keep`. So a figure, alone of the grounded kinds, does not draw the plain picture. Its visible mesh casts nothing |
+   | `spatial_char_shadow` | Plain, shadow only | A figure's grown copy, never seen | Unshaded; pushes each vertex out along its skinned normal by the kind's `shadow_grow`; `SHADOW_CASTING_SETTING_SHADOWS_ONLY`; holds no instance uniform. It casts the figure's sun shadow from a fatter outline (ADR-0014 Decision 5) |
    | `spatial_env_sky` | Plain | The sky | Nothing casts on it or lights it |
    | `spatial_env_water`, `spatial_env_fall` | Plain | Water, falls, mist | They blend over what is behind them; the shadow and the light show on the ground beneath (light spike, L3: all of water's +13.1 is the floor seen through it). A shot flying over water does not light the water's surface |
    | `spatial_fx_glow` | Plain | A place's glow cards (a brazier, a lit window) | They add light of their own; a shadow or a light on them means nothing |
    | `spatial_fx_card_add` | Plain | Fight cards that add light: fire, sparks, magic (ruling R79) | They add light of their own and take none. Faced to the eye, `blend_add`, `depth_draw_never`. Haze scales them by (1 − h) (Decision 10) |
-   | `spatial_fx_card_mix` | Grounded, with its baked light handed in, `s` 0, no patch | Fight cards seen through: dust, smoke, spray (ruling R79) | They must sit in the place's light and take the torch. Lit through the shared light function, a smoke card in a covered part goes from 48 to 101 in 255 when the torch comes on; an unshaded card with the place's light handed in stays at 48; one at its authored colour glows at 122 in the dark (joined spike, M3 (c), picture 04). `blend_mix`, `depth_draw_never`. In sun with no torch the lit and unshaded cards agree exactly, so the shadowed sun's pass does not draw it twice. How its baked light is found is the figure's open question (asks of ADR-0001, row 10) |
+   | `spatial_fx_card_mix` | Grounded, with its baked light handed in, `s` 0, no patch | Fight cards seen through: dust, smoke, spray (ruling R79) | They must sit in the place's light and take the torch. Lit through the shared light function, a smoke card in a covered part goes from 48 to 101 in 255 when the torch comes on; an unshaded card with the place's light handed in stays at 48; one at its authored colour glows at 122 in the dark (joined spike, M3 (c), picture 04). `blend_mix`, `depth_draw_never`. In sun with no torch the lit and unshaded cards agree exactly, so the shadowed sun's pass does not draw it twice. Its baked light and haze colour are the struck figure's shown ones, or one ground lookup where it is made (ADR-0014 Decision 2) |
 
    There is one shader for each row, not a grounded and a plain copy of each. Far ground beyond
    the shadow's reach uses the grounded ground shaders, which draw the plain picture there. A
@@ -422,15 +416,16 @@ What was not known until measured on 2026-12-12:
 
 6. **Only movers cast, and only the sun's shadow exists.** A cell's mesh and a baked-style
    part's mesh, which the place bake makes, have shadow casting off; a mover-style part's mesh
-   casts (below). A creature and a townsperson have it on. A shot, a thrown or a dropped
+   casts (below). A creature or a townsperson casts through its grown, shadow-only copy, its
+   visible mesh never (ADR-0014 Decision 5). A shot, a thrown or a dropped
    thing casts only if its smallest width is at least `shadow_min` (ruling R80; Combat
    presentation owns the knob, 0.15 m to start). Its smallest width is the least extent of its
    mesh's box in the mesh's own axes. So an arrow or a bolt casts nothing, and a stone 0.2 m
    across casts. The rule is for whole movers, not for parts of a creature: a creature's spear
-   casts with the creature. No shot is put in the shade patch's list (Decision 7): R80 draws
-   nothing under a shot. The
-   party has no body in the
-   picture and casts nothing unless 4 Period rendering's document decides otherwise. A part of a
+   casts with the creature. Only casting figures (creatures, townspeople) are listed for the
+   shade patch and the skirt (Decision 7; ADR-0014 Decision 9); a shot, a thrown thing and a
+   mover part get the engine's shadow alone, so R80 draws nothing under a shot. The party has
+   no body in the picture and casts nothing unless 4 Period rendering's document decides otherwise. A part of a
    place that moves (ADR-0001's lift, gate or wall that opens) is one of two things and never
    both: *baked*, when it shades the bake, casts no engine shadow and leaves its baked shade
    behind when it moves; or a *mover*, when it is left out of the bake's rays and casts the
@@ -457,17 +452,19 @@ What was not known until measured on 2026-12-12:
    //             v_base = 1.0 - v_lit;                                             // the haze: nothing touches it
    //             v_tex  = engine_light(tex) * (1.0 - h) / engine_light(albedo);    // a dynamic light lights this
    //             n_world = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
-   //             v_patch = (1.0 - v_sun) * strongest over the movers of
+   //             v_patch = (1.0 - v_sun) * strongest over the listed figures of
    //                       strength * ellipse(r) * height(|dy|) * smoothstep(0.5, 0.9, n_world.y)
    //                       // signed world n.y: ceilings take no patch (below)
+   //             v_skirt = strongest over the listed figures of the skirt's ellipse
+   //                       * height(|dy|) * skirt strength; 0 where v_sun is 0 or skirt_on is 0
    void light() {
+       vec3 patch = mix(vec3(1.0), shadow_keep, v_patch);
        if (LIGHT_IS_DIRECTIONAL) {                    // the place's sun
-           float cut = v_sun * (1.0 - ATTENUATION);
-           DIFFUSE_LIGHT += v_base + v_lit * mix(vec3(1.0), shadow_keep, cut)
-                                           * mix(vec3(1.0), shadow_keep, v_patch);
+           float cut = max(v_sun * (1.0 - ATTENUATION), v_sun * v_skirt);
+           DIFFUSE_LIGHT += v_base + v_lit * mix(vec3(1.0), shadow_keep, cut) * patch;
        } else {                                       // a dynamic light (Decision 4)
            float facing = max(dot(NORMAL, LIGHT), 0.0);
-           DIFFUSE_LIGHT += LIGHT_COLOR / PI * ATTENUATION * facing * dyn_gain * v_tex;
+           DIFFUSE_LIGHT += LIGHT_COLOR / PI * ATTENUATION * facing * dyn_gain * v_tex * patch;
        }
    }
    ```
@@ -477,32 +474,34 @@ What was not known until measured on 2026-12-12:
    wrote them as code from these lines (its `shaders/env_ground_light.gdshaderinc`), and the
    include hands its results back in `out` arguments.
 
-   **What the function does.** The sun's call lays the shadow and the patch on the lit share of
-   the colour, `v_lit`, which already carries `(1 - h)`. The haze share, `v_base`, is never
-   darkened. Each dynamic light adds to `v_tex`, the texture's share before the haze. So the
-   shadow fades with the haze by itself, and a dynamic light lights the colour under the haze,
-   never the haze. With no haze this is exactly colour = texture x (baked light x sun-shadow
-   factor + sum of the dynamic lights). Under haze it is not quite "shadow, then haze": the
-   shadow comes out 8 to 10 in 255 lighter than that order would give, at haze shares from 0.17
-   to 0.56 (a 4 m slab, joined spike, M1 (5): its full shadow is +8.02 at 10 m, +9.64 at 24 m,
-   +8.88 at 33 m; with no haze the two agree to 0.00). The patch under haze was measured only in
-   a dark covered part under the day's haze, where it nearly vanishes (0.84 kept against 0.41
-   with no haze; row 9 of the asks of ADR-0001, and below); it was not compared there with
-   "shadow, then haze". This is the "fades faster
-   with distance" stated below. It is accepted, not fixed: it was measured to come from the
-   function's form, not from the conversion, and the pictures judged fitting were drawn with it.
-   All of this holds as display values under Compatibility with the sun's shadow on.
+   **What the function does.** The sun's call lays the shadow, the skirt and the patch on the lit
+   share of the colour, `v_lit`, which already carries `(1 - h)`; the haze share, `v_base`, is
+   never darkened. Each dynamic light adds to `v_tex`, the texture's share before the haze, and
+   the patch darkens it too, so a body keeps the floor under it from the torch as from the
+   bounce (ADR-0014 Decision 9). So the shadow fades with the haze by itself, and a dynamic light
+   lights the colour under the haze, never the haze. With no haze this is exactly colour =
+   texture x (baked light x sun-shadow factor + sum of the dynamic lights) x patch. Under haze
+   the shadow comes out 8 to 10 in 255 lighter than "shadow, then haze" (a 4 m slab, joined
+   spike, M1 (5)); accepted, since it comes from the function's form and the pictures judged
+   fitting were drawn with it. All of this holds as display values under Compatibility with the
+   sun's shadow on.
 
-   - `shadow_keep` is the place's figure for how much light a full shadow leaves: three numbers
-     from 0 to 1 (so a shadow may be cooler than the ground), from the manifest, set as a global
-     shader value by the place's loader like the haze figures. It is a share of light, not of
-     the display value: 0.30 to 0.36 shows as about 0.56 of the brightness (the first form's
-     reviewers: 0.562).
-   - The haze share is never darkened, so the shadow fades with the haze by itself; the first
-     form's `v_clear` is gone. Measured (light spike, `l1`): the shadow keeps 0.679 of the
-     display luminance near the eye (h 0.12) and 0.988 at 30 m (h 0.52), against 1.000 on ground
-     with `s` 0; Compatibility, Mobile and Forward+ agree (0.679 and 0.680; 0.988). This fades
-     faster with distance than the first form's function did.
+   **Never darker than the shadow tone.** `cut` is at most `s` (the skirt's strength is at most
+   0.7) and `v_patch` at most `1 - s`, so the product of the two factors is at least
+   (1 − a s)(1 − a (1 − s)) = `shadow_keep` + a² s (1 − s), with a = 1 − `shadow_keep`: never
+   below `shadow_keep`, which it reaches only at s = 0 or 1. A mover, its skirt and its patch together never darken a
+   point past the shadow tone.
+
+   - `shadow_keep` is the place's shadow tone: three numbers from 0 to 1 (so a shadow may be
+     cooler than the ground), a share of light, read from the manifest and set as a global
+     shader value by RenderBridge like the haze figures. It is not an art number: the bake
+     derives it per place from its own shade over its own sun on open ground, so that a mover's
+     full shadow on sunlit open ground matches the place's baked shadow within 0.02 and is never
+     darker (rounded toward lighter; ADR-0014 Decision 6, carried by ADR-0001, asks row 12).
+     Measured: 0.12 (green) left a broad caster's darkest point at 0.262 against the wall's
+     baked 0.256 (`prototypes/figure-route-spike/README.md`, fifth pass).
+   - The shadow fades with the haze: it keeps 0.679 of the display luminance near the eye
+     (h 0.12) and 0.988 at 30 m (h 0.52), the three renderers agreeing (light spike, `l1`).
    - The bake and the haze must be added in the sun's call, never as `EMISSION`: measured wrong
      by a mean of 24.7 in 255, 69% of pixels off by more than 12, under Compatibility with the
      sun's shadow on (light spike, `l1`).
@@ -521,39 +520,35 @@ What was not known until measured on 2026-12-12:
    - The engine fades the shadow out as it nears its reach (full depth to about 33 m, about a
      third at 35 to 37 m, nothing from 39 m at reach 40; shadow spike, S8). That is a second,
      separate fade and is left on.
-   - **The shade patch.** Where the sun does not reach, a mover would float. So a soft dark patch
-     is drawn at its feet: a soft ellipse along the mover's facing
+   - **The shade patch.** Where the sun does not reach, a figure would float. So a soft dark
+     patch is drawn at its feet: an ellipse sized from its feet (ADR-0014 Decision 9), soft
      (`1 - smoothstep(0.3, 1.0, r)`), faded by the surface's height above or below the feet
-     (`1 - smoothstep(0.05, patch_reach_h, |dy|)`, `patch_reach_h` 0.5 m), only on faces looking
-     up (`smoothstep(0.5, 0.9, n.y)`, with `n.y` the world normal's height, signed, so a ceiling
-     takes no patch; the shadow spike used `abs(n.y)`, which also darkened ceilings), times the
-     mover's strength and `(1 - s)`. The point's world position comes from a varying set in
-     `vertex()`, `v_world`. Where movers'
-     patches overlap the strongest is taken. It is applied in `light()` like the shadow, never on
-     `ALBEDO` (on `ALBEDO` it came out much darker than asked: 0.165 kept where 0.405 was meant).
-     The movers come from a 16 by 2 float texture held as a global sampler, for the 16 movers
-     nearest the eye (Key Interfaces); a global uniform array does not compile under
-     Compatibility. Measured (shadow spike, `s5`, first-form light function): a 1.8 m figure,
-     patch 0.6 by 0.5 m, strength 0.85, keeps 0.410, 0.423, 0.458 of the light 0.15 m in front
-     of its feet, 0.63 at 0.30 m, 0.97 at 0.45 m and 1.000 at 0.60 m; 0 pixels changed where
-     `s` is 1. On a stair in shade the figure's own step keeps 0.434, the step below 0.784, the
-     step above 0.837, two steps away 1.000. Its price is up to 32 texture reads a pixel on every
-     grounded pixel, as the loop runs whatever `s` is; that is not measured on a real graphics
-     card, so the patch is a setting that can be turned off (Key Interfaces) and its cost is a
-     Validation Criterion. The haze term the spike put into the patch is left out here, since
-     `v_lit` already carries `(1 - h)`. Measured inside this form's light function (joined
-     spike, M1 (2), no haze): 0.403, 0.405, 0.410 kept 0.15 m before the feet; 0.674 at 0.30 m,
-     0.935 at 0.45 m, 1.000 at 0.60 m; 0 of 133 072 pixels changed where `s` is 1. These are the
-     same figures the first-form function gives in that scene.
-   - **A dark or covered place needs its own dark haze colour.** Under the day's haze, in a dark
-     covered part, the patch keeps 0.806, 0.840, 0.834 at the feet instead of about 0.41 (joined
-     spike, M1 (2)). There the ground is dark and the haze bright, so most of what is seen is
-     haze, which the patch rightly leaves alone; the patch nearly vanishes. So a dungeon's or a
-     covered part's haze is dark. Measured with a dark room colour (joined spike, M5 (3): day
-     colour (0.62, 0.66, 0.70), dark (0.03, 0.03, 0.035), a figure 5 m inside a cave): 0.379,
-     0.381, 0.453 kept 0.15 m before the feet, against 0.419, 0.433, 0.377 with no haze and
-     0.792, 0.828, 0.865 under the day colour. The dark colour brings the patch back to its
-     no-haze strength, within 0.05 on red and green.
+     (`1 - smoothstep(0.05, patch_reach_h, |dy|)`), only on faces looking up (`smoothstep(0.5,
+     0.9, n.y)`, n.y signed, so a ceiling takes none), times the kind's `patch_strength` and
+     `(1 - s)`; the strongest is taken where patches overlap. It is applied in `light()`, never
+     on `ALBEDO` (there it came out far too dark: 0.165 kept where 0.405 was meant). Measured in
+     this function with no haze (joined spike, M1 (2)): 0.403, 0.405, 0.410 kept 0.15 m before the
+     feet, 1.000 at 0.60 m, 0 of 133 072 pixels changed where `s` is 1; the stair and the first
+     form's figures are in `prototypes/soft-shadow-spike/README.md` (`s5`).
+   - **The skirt.** In sun the engine's soft edge is narrow round a thin body, so a soft ellipse
+     on the ground where the shadow copy's box projects along the sun widens the rim (ADR-0014
+     Decision 8: 0.20 to 0.98 square metres in its probe P2, the darkest point unchanged). It is
+     `cut`'s second term, only where `s` is above 0, at most `skirt_strength` of the full shadow,
+     so the engine's true-shaped shadow stays the core. `shadow_skirt` in the render data turns
+     it off for every kind.
+   - **The list.** Both come from `mover_feet`, a 16 by 4 float texture held as a global sampler
+     (a global uniform array does not compile under Compatibility), for the 16 casting figures
+     nearest the eye, with hysteresis and fades so nothing switches in one frame (ADR-0014
+     Decision 9). Rows 0 and 1: the patch; rows 2 and 3: the skirt (Key Interfaces). The sizes
+     and strengths per kind are ADR-0014's (`figures_kinds.json`). The price is up to 64 texel
+     reads a grounded pixel (32 for the patches, 32 more for the skirts where `s` is above 0),
+     not measured on a real card; `shade_patch` and `shadow_skirt` can each be turned off, and
+     the cost is a Validation Criterion.
+   - **A dark or covered place needs its own dark haze colour.** Under the day's bright haze a
+     dark covered part's patch nearly vanishes (0.84 kept at the feet against about 0.41; joined
+     spike, M1 (2)): most of what is seen there is haze, which the patch leaves alone. With a dark
+     room colour it keeps 0.379, 0.381, 0.453, back to its no-haze strength within 0.05 on red
+     and green (M5 (3)). So a dungeon's or a covered part's haze is dark.
    - **The haze colour belongs to the surface's room, not to the eye's place.** The haze
      distance figures stay global, one set for a place (Decision 9). So from inside a cave the
      daylight seen through its mouth keeps the day's haze colour, and from outside the cave's
@@ -599,21 +594,14 @@ What was not known until measured on 2026-12-12:
      same formula from the same code.
    - **What follows from it.** Straight behind the opening (x = y = 0) the fade is linear in
      depth, so with the cuts the baked value is exact; that is where the party and creatures
-     cross. Beside and above the opening the value is a product of two or three linear terms,
-     and a triangle's straight fill misses it. Worked out (not measured): for a triangle with
-     edges no longer than L the miss is at most λ x L² / 6 (a triangle's bound; λ x L² / 8 is a
-     segment's), where λ is the largest second derivative of w along any line: 1/hb² where two
-     terms vary (beside or above), 2/hb² where three do (at a corner of the opening), with hs
-     equal to hb. Taking the full day-to-dark difference as about 166 in 255 (blue, 0.70 − 0.035),
-     with hb 4 m and L 0.7 m: beside the opening 0.0051 of the difference, 0.85 in 255; at a
-     corner 0.0102, 1.7 in 255; both within Criterion 21's 2. At 0.75 m the corner gives 1.95,
-     no margin, so `haze_fade_edge` is 0.7 m. A numeric search over random triangles found real
-     triangles well inside the bound (1.04 in 255 at 0.75 m, three terms). If `haze_blend_side`
-     is shortened, λ grows and `haze_fade_edge` is worked out again from the same bound. Where
-     two openings' reaches overlap the sum is continuous, but it bends where the sum of w passes
-     1; the bake does not cut along that bend, so a triangle across it may miss by more (a few
-     in 255 at 0.7 m, the technical director's estimate). Criterion 21 (d) tests one such point.
-     Not measured.
+     cross. Beside and above it the value is a product of two or three linear terms, and a
+     triangle's straight fill misses it by at most λ x L² / 6 for edges no longer than L, λ the
+     largest second derivative of w along a line (worked out, not measured). With hb = hs = 4 m,
+     a day-to-dark difference of 166 in 255 and L 0.7 m: 0.85 in 255 beside the opening, 1.7 at a
+     corner, within Criterion 21's 2 (0.75 m would leave no margin). `HazeFormulas.fade_edge_bound`
+     (Key Interfaces) works the edge out again for any `haze_blend_side`. Where two openings'
+     reaches overlap the sum bends where the sum of w passes 1, uncut, so a triangle across it
+     may miss by a few in 255 (Criterion 21 (d) tests one such point).
    - **The pale ring round a door.** On the inner wall face, near z = 0, the fade is
      (1 − x/hs)(1 − y/hs): full day colour at the door frame, fading over hs. Seen from 20 m
      inside (h about 0.33) the frame is about 0.33 x 166, about 55 in 255, paler than the wall
@@ -622,76 +610,52 @@ What was not known until measured on 2026-12-12:
      `haze_blend_side` lowered (the technical director suggests 1 m to start), while the depth
      keeps `haze_blend`. The formula and the cut planes already use it, so the remedy is a data
      change, not a code change.
-   - **Measured and designed.** MEASURED (M5): a fade linear in depth, in a mouth as wide as the
-     passage behind it. DESIGNED, NOT MEASURED: the sideways and upward fall-off, two openings,
-     the cut rule, the edge rule.
-   - **Why per vertex, measured (joined spike, M5 (2)).** With a hard boundary the colour steps
-     by h x (day colour − dark colour), measured within about 5 in 255 of that: a hard line of
-     about 30 in 255 at 10 m and 55 to 65 at 20 m (75 to 85 at 30 m from inside). Moving the
-     boundary 3 m inside the mouth does not reduce it (58 against 62 at 20 m) and leaves the
-     first 3 m of the covered floor under the day's grey haze (68 to 94 against 11 to 15): that
-     remedy is measured and rejected. Faded per vertex over 4 m the line becomes a gradient:
-     largest step between samples 0.25 m apart 10.3 at 10 m (9.3 with no colour seam at all)
-     and 19 at 20 m (62 with the hard line); `shots/10_cave_haze_colour_per_vertex.jpg`. An
-     instance uniform on every world mesh was also measured and fails: only 255 instances in the
-     whole scene can hold instance uniforms under Compatibility on this driver, and past that
-     they silently draw the default (below and Key Interfaces).
-   - **Movers, figures and cards keep an instance uniform** `haze_colour`, and do not switch in
-     one frame. The game asks one function, `haze_colour_at(point) -> Color`, which reads the
-     same room data the bake used (the room boxes, the openings and `haze_blend`) and gives the
-     colour of the floor under that point, by the formula above. So a mover walking through a
-     cave mouth changes over the same 4 m as the ground it stands on (designed; not measured:
-     Validation Criterion 21 (a)). With a switch in one frame it jumped by the same
-     amount as the hard line, 25 in 255 at 10 m and about 80 at 30 m (joined spike, M5 (4)). The
-     game sets a mover's `haze_colour` only when the value has changed by more than one step in
-     255, so not every frame for a mover deep inside a room. `haze_colour_at` and the bake must
-     come from one piece of code or one table, or the mover and the floor will disagree
-     (Validation Criterion 21). A MultiMesh of movers takes one value for all its instances
-     (measured), so it must never need two colours; no MultiMesh of movers exists in this
-     record.
+   - **Measured and designed.** Measured (M5): a fade linear in depth, in a mouth as wide as the
+     passage behind it. Designed, not measured: the sideways and upward fall-off, two openings,
+     the cut and edge rules; the rest is in Last Verified. The last resort, if the look fails, is
+     one haze colour for a place, and a covered part that needs its own becomes a place.
+   - **Why per vertex, measured (joined spike, M5 (2)).** A hard colour boundary steps by
+     h x (day colour − dark colour): 55 to 65 in 255 at 20 m. Moving it 3 m inside the mouth does
+     not help and leaves the covered floor under the day's grey (measured and rejected). Faded
+     per vertex over 4 m it becomes a gradient (largest step 19 at 20 m against 62). An instance
+     uniform on every world mesh fails: only 255 instances a scene can hold one on this driver,
+     and past that they silently draw the default.
+   - **Movers, figures and cards keep an instance uniform** `haze_colour`, from one function,
+     `haze_colour_at(point) -> Color`, which reads the same room data the bake used and gives the
+     colour of the floor under that point. So a mover crossing a cave mouth changes over the same
+     4 m as the ground (designed; Validation Criterion 21 (a)); switched in one frame it jumped by
+     25 in 255 at 10 m and about 80 at 30 m (M5 (4)). It is set only when it changes by more than
+     one step in 255. A MultiMesh of movers takes one value for all its instances (measured), so
+     none may need two colours; this record has none.
    - **A part that travels between rooms** (a lift, a gate that swings from a dark room into a
      lit one) is declared so by the place script. It is not baked with a haze colour, and takes
      the instance uniform from `haze_colour_at()` like a mover, and the light layer of the room
      it stands in (asks of ADR-0001, row 5). A part that stays in its room keeps its baked colour
      and its room's layer.
-   - **The cap on instance uniforms**, a rule with a guard like the light count. Measured on
-     llvmpipe under Compatibility (joined spike, M5 (5)): at most 255 instances in the whole scene
-     can hold instance uniforms at once; past that they silently draw the uniform's default and
-     the engine prints an error each frame; raising `buffer_size` changes nothing; a shader may
-     declare at most 16. So at most `instance_uniform_max`, 200 in the render data, instances
-     carry instance uniforms at once (movers, figures, travelling parts, cards with `fade`). The
-     game's own code counts them, over every shader drawn in the world viewport, add-ons
-     included. Past the figure a new mover or card is not refused: it gets its own duplicated
-     material, which carries `haze_colour` and `fade` as ordinary material values (measured in
-     M3 (d): exact under Compatibility, no cap, the same draw count). The count stays, and a
-     debug build warns, naming the caller. So instance uniforms are a saving, not a hard limit.
-     The fallback exists because the cap may be far lower on a real card: if the engine sizes
-     the buffer from the driver's largest uniform block, OpenGL 3.3's floor of 16 KB would give
-     about 64 instances (the technical director's memory of the specification, not measured).
-     255 is this driver's figure; the real card's is not known (condition B). If it is lower
-     than 200, `instance_uniform_max` follows it. The creature cap and the cards with a fade sit
-     under `instance_uniform_max` by the budgets record, ADR-0013 (ADR Dependencies).
-   - **Still not measured.** Any of this on a real card; the look at a real cave mouth with art
-     (condition A); the 30 m view from outside (the spike's sample there was an artefact; the
-     crossing figure at 30 m confirms the prediction); a room with two openings to rooms of
-     different colours; the cost of 2,000 world meshes with the extra vertex channel (expected
-     small, an inference). The last resort, if the look fails, is one haze colour for a place,
-     and a covered part that needs its own becomes a place of its own.
+   - **The cap on instance uniforms**, a rule with a guard like the light count. On llvmpipe
+     under Compatibility (M5 (5)) at most 255 instances in the scene can hold instance uniforms;
+     past that they silently draw the default and the engine prints an error each frame
+     (`buffer_size` changes nothing); a shader may declare at most 16. So at most
+     `instance_uniform_max` (200) instances carry them, counted by the game's own code over every
+     shader in the world viewport, add-ons included. Past it a new mover or card gets its own
+     duplicated material with `haze_colour` and `fade` as ordinary values (M3 (d): exact, the same
+     draw count), and a debug build warns, naming the caller. The cap may be far lower on a real
+     card (OpenGL 3.3's 16 KB uniform-block floor would give about 64, from memory, not
+     measured); ADR-0013's S5 measures it and `instance_uniform_max` follows. ADR-0013 Decision 5
+     shares the 200 out: creature figures 48, travelling parts 16, cards with a fade 96, 40
+     spare (Performance Implications).
    - It passes when: a mover on an upper floor or a bridge changes 0 pixels on a surface below
      whose `s` is 0; a mover's sun shadow on ground in full baked shade changes 0 pixels; on open
      ground, with no haze, a broad caster's full shadow leaves `shadow_keep` of the light, within
-     0.02. Measured with this form's function, the patch and look C (joined spike, M1 (2), no
+     0.02, and so matches the baked shadow beside it. Measured with this form's function, the patch and look C (joined spike, M1 (2), no
      haze): 0 pixels (a mover 3.2 m up over `s` 0 ground), 0 of 133 072 pixels, and 0.316 (green)
      at 10 m and 0.324 at 24 m against 0.32. Under haze the shadow keeps more than `shadow_keep`
      (above), so the depth targets are set with no haze.
-   - **The depth under a figure, `s6` (c), depends on the figure, not on the function.** Under a
-     body 0.24 m deep across the sun's line the shadow keeps 0.335, 0.351, 0.398 against 0.30,
-     0.32, 0.36: it misses, and misses identically with the first-form function in the same
-     scene (joined spike, M1). The body is narrower than look C's 24 cm edge, so its shadow never
-     reaches full depth. The shadow spike met the target (0.304, 0.316, 0.360, `s6`) with its
-     own figure in its own scene. So the target holds only under a body broad enough, and the
-     first real creature is measured against it (Validation Criteria 4). With the patch on, the
-     patch darkens ground in shade by design.
+   - **The depth under a figure, `s6` (c), depends on the figure.** Under a body 0.24 m deep the
+     shadow missed full depth (0.335 against 0.30; joined spike, M1), identically with the first
+     form's function: the body is narrower than look C's 24 cm edge. ADR-0014's grown copy fixes
+     it for figures (darkest 0.262 against the wall's baked 0.256); Validation Criterion 4 checks
+     the first real creature.
    - If it fails in a real place: mover shadows fall only on surfaces the bake marks as open
      ground (every vertex has `s` 1), every other surface is plain, and the owner is asked to
      rule on "Only movers move the shadows" so narrowed. The project's own shadow picture
@@ -699,11 +663,15 @@ What was not known until measured on 2026-12-12:
      is.
 
 8. **The world picture is small and smoothed up.** The world is drawn into its own viewport,
-   `world_lines` (540) lines high and as wide as the window's shape asks, with four-times
-   multisampling and no other anti-aliasing. Its size is set by the project's code, never by a
-   container that stretches it to the window. Its picture is then drawn across the window with
-   linear filtering. The interface is drawn over it at the window's own resolution, in its own
-   layer. Both figures are data, and Settings may later offer others.
+   `WorldViewport` (a `SubViewport`) under `WorldDisplay` (`CanvasLayer` 0), `world_lines` (540)
+   lines high and as wide as the window's shape asks (the window's width x 540 / its height,
+   rounded), with four-times multisampling and no other anti-aliasing. Its size is set by the
+   project's code on every window resize, never by a container that stretches it. A
+   `TextureRect` draws it across the whole window with linear filtering, so a world point maps to
+   the window by one scale (ADR-0011's `UiUnits.world_to_window`). The interface is drawn over
+   it at the window's own resolution, in its own layer (ADR-0011 Decision 1; architecture § 6.3).
+   540 lines is the art bible's (amendment of 2026-12-10), not a performance step: no rollback
+   lowers it (Migration Plan). Both figures are data, and Settings may later offer others.
 
 9. **Nothing else of the engine's lighting is used**: no `WorldEnvironment` fog, glow, tone
    mapping other than linear, ambient light, reflection, screen-space effect, global
@@ -715,7 +683,7 @@ What was not known until measured on 2026-12-12:
    colour before the haze takes it, and the haze is not lit: one omni light 1 m over the floor
    adds 120.5 in 255 at 5 m with haze and 126.0 without, 22.9 against 40.9 at 40 m, and nothing
    where the haze is whole (light spike, L1). A place's haze figures are global shader values,
-   set by the place's loader from the manifest, so that no material can hold a stale copy. The
+   set by RenderBridge from the manifest, so that no material can hold a stale copy. The
    one exception is the haze colour by room (Decision 7): world meshes carry it per vertex in
    `CUSTOM0.gba`, and movers, figures and cards as an `instance uniform` from
    `haze_colour_at()`. An instance uniform is set on the instance, not held in a material. The
@@ -736,55 +704,41 @@ What was not known until measured on 2026-12-12:
       Not measured. `art-director` judges it with the first waterfall or mist that a fight can
       happen behind; if it looks wrong, mist may share the fight cards' priority.
     - **The engine sorts by distance from the eye's position** to each card's centre, not by depth
-      along the view (measured: an off-axis pair was drawn by distance). So two cards at nearly
-      the same distance can swap as the eye moves sideways: a fire and a smoke card 3 cm apart
-      jumped by 65 in 255 at the step where their distances crossed; turning the eye on the spot
-      gave no jump (joined spike, M3 (a)). A burst's cards are spread in distance
-      (Implementation Guidelines). A card lives about 0.12 s, so a rare swap may be accepted.
-    - **Haze on fight cards.** An added card (fire, sparks, magic) is multiplied by (1 − h) and
-      never mixed toward the haze: at 30 m (h 0.50) that is 1.0 in 255 from the truth, and mixing
-      it toward the haze is 71.7 off, a grey veil. A see-through card (dust, smoke) has its
-      colour mixed toward the haze and keeps its see-through value: 0.2 off, where scaling its
-      see-through value by (1 − h) is 31.9 off (joined spike, M3 (b)).
+      along the view, so two cards at nearly the same distance can swap as the eye moves sideways
+      (3 cm apart: a jump of 65 in 255; M3 (a)). A burst's cards are spread in distance; a card
+      lives about 0.12 s, so a rare swap may be accepted.
+    - **Haze on fight cards.** An added card is multiplied by (1 − h), never mixed toward the haze
+      (1.0 in 255 from the truth at 30 m, against 71.7 for mixing: a grey veil). A see-through
+      card has its colour mixed toward the haze and keeps its see-through value (0.2 off, against
+      31.9 for scaling it by (1 − h); M3 (b)).
     - **Light on fight cards.** An added card takes no light. A see-through card is lit through
       the shared light function with its baked light handed in, as a mover is (Decision 5).
     - **The fade.** A card is at full strength in its first frame and fades over `fx_fade_out`
-      (R79). The game sets the card's fade each frame through an `instance uniform float` on one
-      shared material per kind of card. Measured exact under Compatibility in 4.7.2 (59 of 60
-      cards within 2 in 255; the one outside at the dark end), and a value set reaches the next
-      drawn frame. It costs one draw call a card (60 for 60, the engine's counter). Each card
-      with a fade counts against `instance_uniform_max` (Decision 7: at most 255 instances in
-      the scene can hold instance uniforms on the measured driver), so a burst's cards are few
-      and the card cap is set by the budgets record. Not a
-      MultiMesh: it draws its instances in list order, not sorted (a far dark card drew over a
-      near pale one, 129 off), and sorts as one object against other cards (joined spike,
-      M3 (d)). Not particles either: they are expected to share that limit (inferred, not run).
+      (R79), through an `instance uniform float` on one shared material per kind of card, set by
+      the game each frame: exact under Compatibility in 4.7.2 (59 of 60 cards within 2 in 255),
+      one draw call a card. Each card with a fade counts against `instance_uniform_max`
+      (ADR-0013 shares 96 to cards). Not a MultiMesh, which draws its instances in list order (a
+      far dark card over a near pale one, 129 off) and sorts as one object (M3 (d)); not
+      particles, expected to share that limit (inferred).
     - **Cut-outs** are not blended. They use a threshold (`ALPHA_SCISSOR_THRESHOLD`) as the look
       test's do; coverage from alpha and dithered alpha are not used unless a later measurement
       under Compatibility brings them in.
 
 11. **Mover shadows are wide and soft: the engine's own.** The owner chose the wide edge. Under
-    Compatibility the edge is set by the shadow map's texel and the soft filter, and nothing
-    else widens it but `light_angular_distance` (shadow spike, `s1`): `shadow_blur` and
-    `shadow_bias` change nothing there. The setting is the shadow spike's choice, look **C**: a
+    Compatibility the edge is set by the shadow map's texel and the soft filter (shadow spike,
+    `s1`): `shadow_blur` and `shadow_bias` change nothing there, and `light_angular_distance`
+    barely acts (the rim round a figure grew from 0.20 to 0.24 square metres at 5 degrees,
+    ADR-0014's probe P1). The rim is widened by the grown caster and the skirt (Decision 7;
+    ADR-0014 Decisions 5 and 8). The setting is the shadow spike's choice, look **C**: a
     2048 map, the soft filter at high (`SHADOW_QUALITY_SOFT_HIGH`; ultra is the same under
     Compatibility), reach 40 m, one split, `shadow_normal_bias` 0, `light_angular_distance` 0.
     It gives an edge (10 to 90 percent of full depth) of 24.2 cm at 5 m and 24.6 cm at 15 m with
     the sun from the side, and 20 cm with the sun behind the casters (shadow spike, `s1`). At 5 m
     that is 16.3 pixels across the view and 5.3 along it; at 15 m, 5.8 and 0.65.
-    - What it shows (shadow spike, `s3`, `s6`): body and raised arm readable, the arm a pale
-      smudge; the head merges into the shoulders; a beast's legs merge into one band; a spear is
-      a faint dotted trace. Under the body the full depth is kept (`shadow_keep` within 0.02);
-      under the raised arm only about a third of it (0.73 of the light kept instead of 0.32).
-    - Steadiness (shadow spike, `s2`): the eye moving or turning moves the shadow by under
-      0.11 px. A walking caster's edge crawls in steps of up to one texel: 2.7 cm steps, a wobble
-      of 0.70 px about its path at 5 m, 0.12 px at 15 m. Thin parts shimmer as the caster moves:
-      the arm tip's depth runs 0.31 to 0.52 of full, a leg's 0.55 to 0.80, and the 3 cm spear
-      stays under 0.15 in 99 of 120 frames.
-    - Far shadows are shallower than with a crisp map: a standing figure's shadow at 20 m has
-      0.188 of the light lost against 0.421 near (shadow spike, S8).
-    - Two splits are not used: with the same map the near edge doubles (48.2 cm against 23.9 cm)
-      and a beast's shadow never reaches full depth (0.377 of 0.421).
+    - What it shows, its steadiness and its fall-off with distance are in
+      `prototypes/soft-shadow-spike/README.md` (`s2`, `s3`, `s6`, S8): body readable, thin parts
+      melt and shimmer, the edge crawls by 0.70 px at 5 m in 2.7 cm steps; two splits double the
+      near edge and are not used.
     - The owner was shown pictures A to F (`prototypes/soft-shadow-spike/shots/01_row_crisp_to_widest.jpg`)
       and told that C is the default and that D or E can be had by asking. Changing look is one
       line of data (Key Interfaces):
@@ -889,24 +843,21 @@ What was not known until measured on 2026-12-12:
       changes the layers. The rule is safe, not tight: the exact test is the distance from Z to
       the part of P within R of o, and (ii) stands in for it because boxes and rectangles give
       it cheaply.
-    - **Why the second form's test is dropped.** It asked d(P, Q) ≥ R for every P in X's group
-      (X and the rooms joined to it) and every Q in Z's. A light in Q carries X's layer only if
-      Q is joined to X, and then (ii) tests it; otherwise none of the layers it carries is X's,
-      and the pair tests of those rooms already cover it. So P against Q
-      protected nothing. It also counted a light anywhere in P, where only one within R of the
-      opening carries X's layer. With the open air as a room it was ruinous: every house with a
-      door outside has the open air in its group, 0 from the open air in the other's group, so
-      no two such houses could share (ADR-0001's review, finding 1).
+    - **Why the second form's test is dropped.** It asked d(P, Q) ≥ R between every room of X's
+      group (X and the rooms joined to it) and every room of Z's. A light in Q carries X's layer
+      only if Q is joined to X, which (ii) tests, so P against Q protected nothing; and it counted
+      a light anywhere in P, where only one within R of the opening carries X's layer. With the
+      open air a room, no two houses with doors outside could share (ADR-0001's review, finding 1).
     - **Worked example: a street.** R = 10 m. Twenty one-room houses stand in a row, each 8 m
       along the street, 8 m deep and 3 m high, 4 m apart, so one every 12 m. Each has one door,
       1 m wide and 2 m high, in the middle of its street face, opening to the open air, whose
       boxes cover the street and touch every house. Houses i and j are 12|i − j| − 8 m apart:
       4 m next door, 16 m two along, so (i), 10.5 m with S = 0.5 m, holds from two along. For
       (ii), the open air is 0 from every house, so a house's door must be at least 20.5 m from
-      the other house: 7.5 m next door, 19.5 m two along, 31.5 m three along. So two houses share only when three or
-      more apart: three layers for the houses (house i takes i mod 3) and one for the open air,
-      4 in all, the same as without the slack. The second form's test gave 21, every house a layer of its own and the open air
-      one more, and failed the bake. Worked out with a short script, not run in the engine.
+      the other house: 7.5 m next door, 19.5 m two along, 31.5 m three along. So houses share
+      only three or more apart: 3 layers for the houses (i mod 3) and 1 for the open air, 4 in
+      all, as without the slack. The second form's test gave 21 and failed the bake. Worked out
+      with a short script, not run in the engine.
     - **M4 still holds.** The rule decides only which rooms share a layer; the mask rule and a
       mover's layer are unchanged. M4's three rooms each had a layer of their own, so its
       figures stand: no pop at the doorway, the leak through the shared wall, 0 in the room
@@ -925,28 +876,25 @@ What was not known until measured on 2026-12-12:
 
 ### What this record asks of ADR-0001
 
-ADR-0001 is revised to carry these before either record is accepted. It already carries the
-first form's asks (shaded grounded surfaces, the manifest's sun direction, `shadow_keep` and
-haze, `s` in `CUSTOM0.r` with `sun_share_edge`, the shader named on every surface, no baked mesh
-casting, baked and mover parts, one direction between the two records). The third form asks
-these changes to ADR-0001 as it is written now. The second form's row on 8 m pieces is dropped
-(Decision 4: they guard nothing), and the rows after it are numbered again. Row 10 is pending:
-it names a decision still to be made, due before Milestone 3, and ADR-0014 (architecture § 15)
-makes it.
+ADR-0001's fourth form carries rows 1 to 9 and 11 (its "What this record answers"); row 10 is
+answered by ADR-0014; rows 12 and 13 are new. The wording each row stands on is in the Decision
+it names; the rows say only what the bake must do.
 
-| # | Where in ADR-0001 | Change | Why |
-|---|---|---|---|
-| 1 | Constraints, third item ("Surfaces a mover's shadow can fall on are shaded and take nothing from the engine's light but that shadow; the rest are unshaded"), and the same words in GDD Requirements Addressed ("baked light on unshaded materials") and Alternative 5 ("vertex light on unshaded") | "Grounded surfaces are shaded: they take the place's sun, which carries the bake, the haze, a mover's shadow and the shade patch, and the dynamic lights of ADR-0002 Decision 4. Plain surfaces are unshaded" | Decisions 4, 5 and 7 |
-| 2 | Decision 7, the manifest; Implementation Guidelines, "The sun's direction ... must be written to the manifest" | The manifest gives the sun's direction for every place, indoors and under ground too, as the bake used it; where no sun reaches, `s` is 0 on every vertex and the direction is still written. The manifest carries no switch for the sun or its shadow: both are always on | Decision 4: the bake is drawn only through the sun's call of the light function (light spike, Against ADR-0002 item 7) |
-| 3 | Decision 2 (what the layout holds) or Key Interfaces, `PlaceBuilder`; Decision 6's list; Decision 7, the manifest | Add rooms: the builder gains `room(name)`, under which geometry belongs to that room, and `opening(room_a, room_b, door := "")`, where `door` is the placement id of a part that closes it. The place script must call `room()`: rooms are not guessed from the geometry. A triangle belongs to the room it is built under; a wall between two rooms is built once from each side, so each room has its own face of it. A lit world mesh never holds two rooms. The bake gives each room one of the 18 room layers (2 to 19; layers 1 and 20 are held back) by ADR-0002 Decision 12's rule: rooms X and Z share a layer only if they are at least R apart, and each opening of either, into a room P, either has P at least R from the other room or lies at least 2R from it, through walls, where R is `room_light_reach_max` from the render data, and every door counts as open. No room is special by name. It sets each lit mesh's layers to its room's; it fails a place that needs more than 18 and reports how many it used. The manifest lists each room with its layer and its openings | Decision 12. Light spike, L5; joined spike, M4 |
-| 4 | Key Interfaces, `PlaceBuilder`, `room()`; Decision 6's list; Decision 7, the manifest | The place script declares each room's boxes: one or more axis-aligned boxes for a room, given with `room()`. Where boxes of two rooms overlap, `room_at` returns the room declared first, except that an open-air room always resolves last, whatever its order; the bake reports every overlap larger than `room_overlap_warn` (render data, 0.5 cubic metres) between two rooms that are not open air as a warning. The bake checks every grounded triangle's room against `room_at()` and fails where they differ (Decision 12). Add room extents for each cell from those boxes: a cell wholly inside one room holds that room's number; a cell shared by rooms holds a list of axis-aligned boxes, each with its room (a room may have several), and an index of 8 m columns listing the boxes that touch each column. The game's `room_at(point) -> int` reads them | Decision 12. Joined spike, M4 (b): 0.14 to 0.74 us a lookup in GDScript |
-| 5 | Decision 8, parts | A mover part takes the layer of the room it stands in, like any mover. A baked part that stays in its room takes its room's layer like any baked mesh. A part that travels between rooms (row 9), baked or mover, takes the layer of the room it stands in, set at run time like a mover's from `room_at()` at the part's origin: the layer changes in the frame `room_at()` there returns another room. A part whose origin stands in the opening between two rooms takes the room `room_at()` returns there (the room whose box holds the point, the first declared where two overlap and the open air last, Decision 12); a light in either room already holds the other in its mask within reach, so the part is lit from both sides as it crosses (ADR-0001's ruling, taken here) | Decision 12 |
-| 6 | Decision 6's list, the bullet on `s` | No change for the shade patch: it reads `s` and the face's normal, which the bake already writes; the movers' feet come from the game at run time | Decision 7 |
-| 7 | Key Interfaces, `PlaceBuilder`, the `sprite` call; Decision 6's list | `spatial_env_sprite` is now grounded: the bake writes `s` in `CUSTOM0.r` on a sprite's vertices like any grounded surface, and the builder winds each sprite quad with its front face toward the eye (the face its view-space normal (0, 0, 1) names). Wound the other way it draws the same but takes no light (light spike, L3: +0.0) | Decision 5 |
-| 8 | Decision 6's list; the findings on packing (`ARRAY_FLAG_COMPRESS_ATTRIBUTES`); Validation Criteria | Add: grounded meshes carry normals. The packing flags are checked against the picture test with `CUSTOM0` and the normals in place; a flag that changes the picture, or leaves a mesh that cannot be read back, is not used on grounded meshes | Dynamic lights use the normal (`facing`) and the shade patch uses its height (Decision 7). ADR-0001 records that a packed mesh with no normals cannot be read back. Not measured |
-| 9 | Decision 7, the manifest; the place's haze figures; Key Interfaces, `PlaceBuilder`, `room()` | Add: the place script gives a room its own haze colour, or the room takes the place's. The manifest keeps one set of haze distance figures and one haze colour for the place. The bake writes the haze colour per vertex into `CUSTOM0.gba` (`CUSTOM0.r` keeps `s`) on every lit world mesh, plain surface and part, and on the vertices of a MultiMesh of lit world things, from its room; one in no room, and every outdoor one, takes the place's colour. `CUSTOM0` becomes RGBA float (`Mesh.ARRAY_CUSTOM_RGBA_FLOAT`, shifted into the format flags by `Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT`): r is `s`, gba the haze colour, 16 bytes a vertex against 4 for `s` alone, 12 more (measured by ADR-0001, probe-0001); RGBA half is the first saving to try, 8 bytes a vertex (measured there), and whether it keeps the look is not measured, and Validation Criterion 20's packing test covers the format. The place script declares each opening's rectangle (centre, normal, two axes in its plane and two half-sizes), between two rooms or between a room and the outdoors; row 3's `opening()` gains it. Across an opening between two rooms whose colours differ, the colour fades over `haze_blend` (4 m, render data) on the darker room's side, by ADR-0002 Decision 7's formula (depth over `haze_blend`, sideways and upward fall-off over `haze_blend_side`, which starts at 4 m; a point behind the opening's plane takes none; several openings summed and divided by max(1, the sum of weights)). The bake cuts every triangle within reach of an opening along the planes Decision 7 names, leaves no edge longer than `haze_fade_edge` (0.7 m) beside or above an opening, and writes the colour at every vertex from the formula, using the same code as ADR-0002's `haze_colour_at()`. No world mesh carries an instance uniform. A part that travels between rooms (a lift, a gate swinging from a dark room into a lit one) is declared so by the place script, is not baked with a haze colour, and takes the instance uniform from `haze_colour_at()` like a mover, and its light layer from the room it stands in (row 5); a part that stays in its room keeps its baked colour and its room's layer. A dungeon's or a covered part's haze colour is dark. Fallback if the look fails: one colour for a place, and a covered part that needs its own becomes a place of its own | Decision 7. Joined spike, M1: under the day's bright haze a dark covered part's shade patch keeps 0.84 at the feet instead of about 0.41; M5: with a dark room colour it keeps 0.38, and the per-vertex fade turns the seam into a gradient |
-| 10 | Pending: ADR-0014 answers it (architecture § 15), before Milestone 3 | Decide how a figure, and a see-through fight card, gets its baked light: a grid of light samples, or the light of the nearest ground. Decide with it whether a figure takes other movers' shadows | Decision 5 (the mover shader and the see-through card take baked light handed in); Consequences. Blocks the mover shader and the fight cards |
-| 11 | Implementation Guidelines | Add: "A place's fires, braziers and lit windows **must** be baked into its light, with plain glow cards where they show. The bake **must never** put an engine light into a cell" | Decision 4 |
+| # | Ask | Carried in ADR-0001 |
+|---|---|---|
+| 1 | Grounded surfaces shaded: they take the sun, which carries the bake, the haze, a mover's shadow, skirt and patch, and the dynamic lights (Decisions 4, 5, 7). Plain surfaces unshaded | Constraints; Alternative 5 |
+| 2 | The sun's direction in every manifest, indoors and under ground too; no switch for the sun or its shadow (Decision 4) | Decisions 6, 7 |
+| 3 | `room()` and `opening()` with its rectangle; a triangle belongs to the room it is built under; one room a lit mesh; the 18 room layers by Decision 12's rule, failing above 18 and reporting the count; rooms, layers and openings in the manifest | Decisions 6, 7, 12 |
+| 4 | Room boxes, the open air resolved last, `room_overlap_warn`; every grounded triangle checked against `room_at()`, every lit vertex within `room_box_slack`; room extents per cell with the 8 m column index (Decision 12) | Decision 12 |
+| 5 | A part's light layer: its room's, or for a travelling part the room `room_at()` gives at its origin, set at run time | Decision 8 |
+| 6 | `s` and normals as the patch and the skirt read them | Decision 6 |
+| 7 | Sprites grounded and wound front face to the eye (light spike, L3) | Decision 6 |
+| 8 | Grounded meshes carry normals; packing flags chosen by Criterion 20 | Decision 6 |
+| 9 | Haze colour per vertex in `CUSTOM0.gba` (RGBA float), the fade formula, cuts and `haze_fade_edge`, one formula code with `haze_colour_at()`, travelling parts on the instance uniform (Decision 7) | Decisions 6, 8, 12, 13 |
+| 10 | What a figure and a see-through card are lit by | ADR-0014 Decisions 2 and 7: the baked light of the ground under the feet; a figure takes no shadow |
+| 11 | "A place's fires, braziers and lit windows **must** be baked into its light, with plain glow cards where they show. The bake **must never** put an engine light into a cell" | Decision 6 |
+| 12 | `shadow_keep` derived per place from the bake's own shade over its own sun on open ground: a mover's full shadow there within 0.02 of the baked shadow, never darker, rounded toward lighter (Decision 7; ADR-0014 Decision 6) | ADR-0014's ask (c) of ADR-0001; if refused, the tone is set by hand per place and Criterion 4 checks it |
+| 13 | A bake warning for any opening whose two rooms' haze colours differ by more than 166 in 255 in a channel, the difference `HazeFormulas.fade_edge_bound` assumes (Key Interfaces) | Not yet asked; if refused, Criterion 21 (d) stands alone and such a pair can miss by up to 2.6 in 255 at a corner |
 
 ### Architecture Diagram
 
@@ -961,8 +909,8 @@ window (the screen's own resolution)
  │    │     │                      the mover's shadow and the shade patch, and from
  │    │     │                      each dynamic light its light ................. to_screen()
  │    │     └─ plain surfaces    : unshaded (sky, water, falls, glows) .......... to_screen()
- │    ├─ movers: cast the sun's shadow; grounded, baked light as a uniform,
- │    │     v_sun 0, no patch on themselves ..................................... to_screen()
+ │    ├─ figures (ADR-0014): grounded, baked light and sun share as instance uniforms,
+ │    │     form term, v_sun 0, no patch; a grown shadow-only copy casts ........ to_screen()
  │    ├─ fight cards (one render_priority, sorted by the engine; fade an instance
  │    │     uniform): added, unlit, x (1 - h); see-through, lit, colour to haze . to_screen()
  │    ├─ one DirectionalLight3D, pointed by the manifest, shadow on: 2048 map,
@@ -970,9 +918,9 @@ window (the screen's own resolution)
  │    ├─ up to fx_lights_max + 1 (at most 8) OmniLight3D, no shadow: those carried
  │    │     by looks + 1 the party carries, each masked to its room and the rooms
  │    │     joined to it by an opening within its reach
- │    ├─ global shader values: haze figures; shadow_keep; mover_feet (16 x 2 float
- │    │     texture); mover_count
- │    └─ (game code: light strengths, room_at(), masks, card fades, the 16 movers
+ │    ├─ global shader values: haze figures; shadow_keep; mover_feet (16 x 4 float
+ │    │     texture: patches and skirts); mover_count; patch_on; skirt_on; clocks
+ │    └─ (game code: light strengths, room_at(), masks, card fades, the 16 figures
  │          nearest the eye)
  └─ interface layer (29 Interface foundation): drawn sharp over the world picture
 ```
@@ -990,24 +938,56 @@ window (the screen's own resolution)
   arguments), the shade patch and the `light()` function of Decision 7, shared by every
   grounded shader so there is one copy. A shader that defines `NO_PATCH` before the include
   (the mover shader, the see-through card) has no patch and sets `v_sun` 0.
+- **Nodes and owners** (architecture § 6.3, § 6.5; ADR-0011 Decision 1): `WorldDisplay`
+  (`CanvasLayer` 0) holds `WorldViewport` (`SubViewport`) and the `TextureRect` that draws it;
+  each `Place` holds one `Sun` (`DirectionalLight3D`). `RenderBridge`
+  (`src/render/render_bridge.gd`) adds the global shader values at Boot, before any world
+  shader loads; on `place_loaded` it points the sun and sets its shadow from `shadow_look`, and
+  sets `shadow_keep` and the haze figures from the manifest; in its F6 `present` it sets the
+  camera, the light strengths and masks (through `LightPool`, `src/render/light_pool.gd`) and the
+  clocks. `MoverFeet` (`src/render/mover_feet.gd`) owns the `mover_feet` image:
+  `write(patches: Array[FeetPatch], skirts: Array[FeetSkirt])`, 16 entries at most, unused
+  texels at zero strength, called once a frame by Figures in its F6 step (ADR-0014).
 - A place's baked manifest (ADR-0001) gives the sun's direction, `shadow_keep`, the haze
   figures (one set of distances and one colour for the place, and the colour of each room that
-  has its own), the rooms with their
-  layers and openings, and each cell's room extents. The place's loader points the sun and sets
-  the global shader values from it, `shadow_keep` among them.
+  has its own), the rooms with their layers and openings, and each cell's room extents. The
+  haze figures are the global shader values `haze_reach`, `haze_curve`, `haze_most`,
+  `haze_tone_span`, `haze_near_rgb` and `haze_far_rgb`, the look test's `env_haze` names, from
+  ADR-0001's `HazeFigures` (`reach`, `curve`, `most`, `tone_span`, `near_colour`, `far_colour`).
+- **The warm-up** (ADR-0008 Decision 4): `RenderBridge.warm_up_task() -> LoadingTask`, a
+  `WarmUpTask` with `task_id()` `&"render_warm_up"`, put in every loading list after the
+  creature task and after ADR-0014's `figures_task` (`&"figures"`), so it sees every figure. Its
+  `begin()` lists every material the place and its figures use: each cell and part material
+  (both `HAZE_FROM_INSTANCE` variants where used), each figure kind's two materials
+  (`spatial_char_mover`, `spatial_char_shadow`), each card kind and each glow. Each slice makes
+  the next batch visible in `WorldViewport` behind the Loading screen, with the place's sun and
+  its shadow on and with 0 and then 1 to 8 dynamic lights reaching it, and returns; the engine
+  compiles while drawing that frame, after F0, so a slice stays within ADR-0013's 8 ms. It is
+  `DONE` one slice after the last batch was drawn, and frees what it made. Nothing compiles in
+  a play frame (Validation Criterion 7).
 - **Rooms**: `room_at(point: Vector3) -> int`, in the game's render code, from the loaded cells'
   room extents (Decision 12). It returns no room (-1) for a point in no box, and the caller keeps
   the last room it had.
 - **The haze colour** (Decision 7): `env_haze.gdshaderinc` takes it from `CUSTOM0.gba`,
   handed on in a varying, on world meshes (written by the bake from each mesh's room, faded over
   `haze_blend` across an opening), and from `instance uniform vec3 haze_colour` on movers,
-  figures, travelling parts and cards (`#define` picks which; past `instance_uniform_max`, a
-  duplicated material's ordinary `haze_colour` and `fade`). `haze_colour_at(point: Vector3) ->
+  figures, travelling parts and cards (`#define HAZE_FROM_INSTANCE` before the include picks
+  the instance uniform; past `instance_uniform_max`, a duplicated material's ordinary
+  `haze_colour` and `fade`). `haze_colour_at(point: Vector3) ->
   Color`, in the game's render code, runs Decision 7's fade formula over the same room boxes,
   opening rectangles and `haze_blend` the bake used, and gives the colour of the floor under
   the point; it and the bake share one piece of code. An opening is a rectangle: centre c, unit
-  normal n, unit axes u and v, half-sizes a and b. The game sets a mover's `haze_colour` when the value has changed by more than one step
-  in 255, and when a card is made. The haze distance figures stay global.
+  normal n, unit axes u and v, half-sizes a and b. The game sets a mover's `haze_colour` when
+  the value has changed by more than one step in 255, and when a card is made. The haze
+  distance figures stay global. The formula is ADR-0001's `HazeFade.colour_at()`.
+- **`HazeFormulas`** (`src/render/haze_formulas.gd`, static): `fade_edge_bound(blend: float,
+  side: float) -> float`, the longest edge the bake may leave beside or above an opening:
+  sqrt(6 x tolerance / (λ x difference)), with tolerance 2/255 (Criterion 21), difference
+  166/255 (day to dark, asks row 13), and λ the largest eigenvalue of the 3 by 3 matrix with 0
+  on its diagonal, 1/(blend x side) between depth and each side term, and 1/side² between the
+  two side terms (the largest second derivative of w along a line). At 4 m and 4 m it gives
+  0.76 m, so 0.7 m passes; at `haze_blend_side` 2 m, 0.46 m; at 1 m, 0.26 m. ADR-0007 holds
+  `haze_fade_edge` to it at Boot (its `check_across`).
 - **Fight cards**: `spatial_fx_card_add` and `spatial_fx_card_mix`, one shared material for each
   kind of card, every fight card at the same `render_priority` (above water, falls, mist and
   glows), and `instance uniform float fade` (1.0 in the first frame, then down over
@@ -1049,9 +1029,9 @@ window (the screen's own resolution)
   | Design figure | Engine | Rule |
   |---|---|---|
   | `light_reach` (m) | `OmniLight3D.omni_range` | The same number. The engine's fall-off is `max(1 - (d / omni_range)^4, 0)^2 x d^(-omni_attenuation)`, measured within 0.007 at 13 distances from 0.6 to 9.9 m (light spike, `probe`), so the light reaches 0 at its range with no rim |
-  | (none) | `omni_attenuation` = 1.0, fixed | Between 0.5 and 1 the pool is soft with no rim (steepest drop 5 in 255 per 0.25 m); at 0 its edge is a hard disc (9 per 0.25 m at 7.5 m); at 2 it dies early (light spike, `l2m`). 1.0 is chosen because it is what the pictures judged fitting were drawn with (`shots/01_corridor_dark_and_torch.jpg`, `02_shot_passing_figure_and_card.jpg`, `04_lit_and_unlit_surface_kinds.jpg`), and it is the engine's default. At 1.0 the visible pool ends before the range: a torch of range 8 at 1.6 m adds +102 under it, +46 at 3 m, +12 at 6 m and 0 by 7 m. So `light_reach` reads as "where the light has gone", and the light is clearly seen to about three quarters of it |
+  | (none) | `omni_attenuation` = 1.0, fixed | Between 0.5 and 1 the pool is soft with no rim (steepest drop 5 in 255 per 0.25 m); at 0 its edge is a hard disc (9 per 0.25 m at 7.5 m); at 2 it dies early (light spike, `l2m`). 1.0 is the engine's default and what the pictures judged fitting were drawn with (light spike, `shots/01`, `02`, `04`). At 1.0 the visible pool ends before the range: a torch of range 8 at 1.6 m adds +102 under it, +46 at 3 m, +12 at 6 m and 0 by 7 m. So `light_reach` reads as "where the light has gone", and the light is clearly seen to about three quarters of it |
   | `light_colour` | `light_color` | Taken as given. The engine takes it through the sRGB curve and the screen shows it as given, times the texture (light spike, `probe`, L2). A colour is chosen as the tint it should show: (1, 0.86, 0.68) reads warm but not orange |
-  | `light_strength`, drawn as `light_now` (formula 9a) | `light_energy = light_now`; the shader's `dyn_gain` = 1.0 | `light_strength` is a share of full sunlight on the same surface: at 1.0 a surface at the carrier, facing the light, is lit as brightly as the sun lights it. Full sunlight is taken as the bake's light x 2 = 1, the texture shown at its own colour (the look test's lit end, `light_mul` 1.05, 0.98, 0.85 in its `soup.gd`, is near it: read from its code, not measured). Measured: energy 1, white, 1 m straight over a 0.5 grey floor with no bake shows 127 in 255, the texture's own colour, at `omni_attenuation` 0.5, 1 and 2 (light spike, `l2m`, Compatibility). The light function divides `LIGHT_COLOR` (colour x energy x PI) by PI, so with `dyn_gain` 1 the energy is the share. "At the carrier" means 1 m from it: the fall-off `d^-1` is 1 at 1 m, 2 at 0.5 m and 0.5 at 2 m, and the range's window at 1 m keeps 0.992 of it for a reach of 4 m and 0.998 for 6 m (worked from the measured formula). Where a surface already has its bake, the light adds to it (as display values under Compatibility with the sun's shadow on, Decision 3) |
+  | `light_strength`, drawn as `light_now` (formula 9a) | `light_energy = light_now`; the shader's `dyn_gain` = 1.0 | `light_strength` is a share of full sunlight on the same surface: at 1.0 a surface 1 m from the carrier, facing it, is lit as brightly as the sun lights it (full sunlight taken as the bake's light x 2 = 1). Measured: energy 1, white, 1 m over a 0.5 grey floor with no bake shows 127 in 255 at `omni_attenuation` 0.5, 1 and 2 (light spike, `l2m`). The light function divides `LIGHT_COLOR` by PI, so with `dyn_gain` 1 the energy is the share; the fall-off is 1 at 1 m. Where a surface has its bake, the light adds to it (Decision 3) |
   | `light_rise`, `light_fade`, `light_dim_share`, `fx_lights_max` | none | The game code works `light_now` each frame and hands it over; the renderer only draws the strength it is handed. A light at 0 is hidden |
 
   The light the party carries is drawn the same way; its figures are 11 Spells and schools'.
@@ -1064,14 +1044,15 @@ window (the screen's own resolution)
   its room's (ADR-0001); a light's `light_cull_mask` is its room's plus every room joined to it
   by an opening within the light's reach; the sun's mask is all layers; the world camera's
   `cull_mask` holds every room layer; a mover's `layers` is the room it stands in (Decision 12).
-- **The shade patch**: a global `sampler2D` `mover_feet`, a 16 by 2 `Image.FORMAT_RGBAF` texture
-  added once with `global_shader_parameter_add("mover_feet", GLOBAL_VAR_TYPE_SAMPLER2D, ...)`,
-  updated each frame with `ImageTexture.update(image)` and read with `texelFetch`. Row 0: feet
-  x, y, z and the patch's radius along the facing; row 1: facing x, z, the radius across, the
-  strength. A global int `mover_count` (at most 16), a global float `patch_on` and a global float
-  `patch_reach_h`. The game code writes the 16 movers nearest the eye. First figures, from the
-  spike: radius 0.6 m along by 0.5 m across for a 1.8 m figure, strength 0.85, `patch_reach_h`
-  0.5 m. Only movers that cast are written; no shot (Decision 6).
+- **The shade patch and the skirt**: a global `sampler2D` `mover_feet`, a 16 by 4
+  `Image.FORMAT_RGBAF` texture added once with `global_shader_parameter_add("mover_feet",
+  GLOBAL_VAR_TYPE_SAMPLER2D, ...)`, updated each frame with `ImageTexture.update(image)` and
+  read with `texelFetch`. Row 0: feet x, y, z and the patch's half size along the facing; row 1:
+  facing x, z, the half size across, the strength; row 2: the skirt's centre x, y, z and
+  strength; row 3: its axis x, z, half along, half across (ADR-0014 Decision 8). Globals
+  `mover_count` (int, at most 16), `patch_on`, `skirt_on` and `patch_reach_h` (floats). Sizes
+  and strengths per kind are ADR-0014's (`figures_kinds.json`: patch 0.85, skirt 1.0 by 1.3 at
+  0.5 for the first creature). Only casting figures are written (Decision 6).
 - **Data** ("the render data" elsewhere in this record): `assets/data/render/render_knobs.json`, a JSON table like every data table, loaded
   and checked at Boot by the one data loader (the architecture document, § 8). Its schema, its
   ranges and what happens to a missing or out-of-range value (refuse or clamp, and a missing
@@ -1084,18 +1065,23 @@ window (the screen's own resolution)
   | `world_lines` | 540 | 360 to 1080 | Height of the world picture (Decision 8) |
   | `msaa` | 4 | 1, 2 or 4 | Multisampling of the world picture (Decision 8) |
   | `shadow_look` | `"c"` | `"c"`, `"d"`, `"e"` | The mover shadow's look (Decision 11). Each look's map size and filter (`c`: 2048, soft high; `d`: 1024, soft low; `e`: 1024, soft high) are listed in the file beside it. For every look: reach 40 m, one split, `shadow_normal_bias` 0, `light_angular_distance` 0, `shadow_blur` 1.0 (0.7 under Mobile and Forward+), `shadow_bias` the engine's own; these are fixed by Decision 11 and the guidelines, not tuned |
-  | `shade_patch` | true | true or false | The shade patch on or off; off sets `patch_on` 0 and `mover_count` 0, so the loop reads nothing (Decision 7) |
+  | `shade_patch` | true | true or false | The shade patch on or off; off sets `patch_on` 0 and, with `shadow_skirt` off too, `mover_count` 0, so the loop reads nothing (Decision 7) |
+  | `shadow_skirt` | true | true or false | The skirt on or off for every kind; off sets `skirt_on` 0 (Decision 7; ADR-0014 Decision 8) |
   | `patch_reach_h` | 0.5 m | 0.1 to 1.0 m | How far above or below the feet the patch reaches (Decision 7) |
   | `haze_blend` | 4 m | 1 to 8 m | Depth of the haze colour's fade behind an opening (Decision 7) |
   | `haze_blend_side` | 4 m | 0.5 m to `haze_blend` | Sideways and upward reach of that fade; lowered if the pale ring round a door reads as a fault (Decision 7) |
   | `haze_fade_edge` | 0.7 m | 0.1 to 0.7 m, and never above what the triangle bound allows for the current `haze_blend_side` | Longest edge the bake leaves beside or above an opening within its fade (Decision 7) |
-  | `instance_uniform_max` | 200 | 0 to the cap measured on the reference machine | Instances carrying instance uniforms at once; past it, a duplicated material (Decision 7) |
-  | `room_light_reach_max` | none yet: set when 11 Spells and schools gives the party light its reach | no less than every `omni_range` any light may have | The distance the bake colours rooms with; the light code asserts every `omni_range` is at most it (Decision 12) |
+  | `instance_uniform_max` | 200 | 0 to 255, a whole number; 255 is the per-scene cap measured on the container's driver (joined spike, M5 (5)). ADR-0013's S5 sets the value on the class (its measured cap less 8) | Instances carrying instance uniforms at once; past it, a duplicated material (Decision 7) |
+  | `room_light_reach_max` | none yet (null): set when 11 Spells and schools gives the party light its reach | 0 m and up, no less than every `omni_range` any light may have | The distance the bake colours rooms with; the light code asserts every `omni_range` is at most it (Decision 12). While null the bake refuses a place with more than one room, naming the knob, and the getter errors when read (ADR-0007, `nullable`) |
   | `room_overlap_warn` | 0.5 cubic metres | 0 and up | Overlap of two rooms' boxes above which the bake warns (Decision 12) |
 
-  The patch's radius (0.6 m along, 0.5 m across) and strength (0.85) are first figures for a
-  1.8 m figure, written per mover by the game code; whose data holds them for each kind of mover
-  is not decided here. `sun_share_edge` (0.5 m to start, Decision 7) is a bake figure, and goes
+  `shadow_looks`, beside `shadow_look`, lists each look's `map_size` (a whole-number `one_of`:
+  1024, 2048 or 4096) and filter. ADR-0007's `RenderSchema` holds these ranges, `haze_fade_edge`
+  to `HazeFormulas.fade_edge_bound`, and refuses a file missing `msaa`, `shadow_look`,
+  `shadow_looks`, `shade_patch` or `shadow_skirt`. The record `RenderKnobs` is sealed after Boot,
+  so a change of look takes effect at the next start. `world_lines` is the art bible's 540; its
+  range is for a look test, never a performance step. The patch's and the skirt's figures per
+  kind are ADR-0014's data. `sun_share_edge` (0.5 m to start, Decision 7) is a bake figure, and goes
   where ADR-0001 keeps the bake's figures. These knobs are read by this record and owned by
   Combat presentation's own knobs file, not this one: `fx_lights_max` (6, safe range 0 to 7),
   `shadow_min` (0.15 m), `fx_fade_out` (0.12 s, 0 to 0.3 s), and the light figures
@@ -1151,10 +1137,9 @@ Light and shadow
   in, found with `room_at()`. A light's mask must hold its room and every room joined to it by
   an opening within its reach, updated as it moves; a joined room must never be dropped from the
   mask while its opening is within reach and its door open.
-- The mover shader must set `v_sun` to 0 and compile the shade patch out. Its
-  `shadow_normal_bias` 0 was judged free of acne only because figures take no sun shadow; if
-  the record on a figure's light (asks of ADR-0001, row 10) lets figures take shadows, acne must
-  be checked again.
+- The mover shader must set `v_sun` to 0 and compile the shade patch out: figures take no
+  shadow (ADR-0014 Decision 7), which is also why `shadow_normal_bias` 0 shows no acne on them.
+  A figure's visible mesh must never cast; its grown `spatial_char_shadow` copy casts.
 - A shot, a thrown or a dropped thing must cast only if its smallest width (the least extent of
   its mesh's box in its own axes) is at least `shadow_min`; no shot is written to `mover_feet`.
 - The place's sun must take its direction from the manifest and must be present, with its
@@ -1166,12 +1151,12 @@ Light and shadow
   renderers). Two or more splits must not be used.
 - Do not count on `shadow_blur` or `shadow_bias` to change the edge under Compatibility: they
   do nothing there. They do act under Mobile and Forward+.
-- `shadow_keep` must be named for what it is, a share of light. A surface that keeps 0.30 to
-  0.36 of its light shows about 0.56 of its display value (Decision 7).
+- `shadow_keep` must never be typed into a scene or a knob: it comes from the manifest, derived
+  by the bake (Decision 7). Nothing may darken a point past it (the patch and skirt included).
 - The world camera must be a perspective camera. An orthographic view that needs the sun's
   shadow (a map picture, a test) must be checked first: the shadow came out striped under one.
 - The shade patch's loop is the one place a shader may read a texture inside a loop. It must
-  stop at `mover_count`, and it must read nothing when `shade_patch` is off.
+  stop at `mover_count`, and it must read nothing when `shade_patch` and `shadow_skirt` are off.
 - A sprite quad that takes light must be wound with its front face toward the eye.
 
 Haze and the sky
@@ -1183,24 +1168,20 @@ Haze and the sky
   the haze and keep its see-through value.
 - A dark place, or a covered part of a place, must have its own dark haze colour from the place
   data (Decision 7).
-- The haze colour must come from the surface's room, never from the room the eye is in. A world
-  mesh takes it per vertex from the bake (`CUSTOM0.gba`); a world mesh must never carry a haze
-  colour as an instance uniform. A mover, a figure or a card takes it from `haze_colour_at()`,
-  set when it has changed by more than one step in 255. Nothing may switch a haze colour when
-  the eye moves.
-- `haze_colour_at()` and the bake must read one piece of code or one table.
-- No MultiMesh of movers may need two haze colours: an instance uniform holds one value for the
-  whole MultiMesh. A MultiMesh of lit world things takes its colour per vertex.
-- No more than `instance_uniform_max` instances may carry instance uniforms at once. The game
-  code counts them over every shader drawn in the world viewport, add-ons included; past the
-  figure a new mover or card gets its own duplicated material carrying `haze_colour` and `fade`
-  as ordinary material values, and a debug build warns, naming the caller.
-- The bake and `haze_colour_at()` must run Decision 7's fade formula from the same code, and the
-  bake must make the cuts and keep the edge rule (`haze_fade_edge`) it names.
-- A part that travels between rooms must be declared so by the place script, and must take its
-  haze colour from `haze_colour_at()` like a mover, never a baked one.
+- The haze colour must come from the surface's room, never from the room the eye is in: per
+  vertex from the bake on a world mesh, never an instance uniform there; from
+  `haze_colour_at()` on a mover, figure, travelling part or card, set when it changes by more
+  than one step in 255. Nothing may switch a haze colour when the eye moves. The bake and
+  `haze_colour_at()` must run Decision 7's formula from the same code, and the bake must make
+  its cuts and keep `haze_fade_edge`.
+- No MultiMesh of movers may need two haze colours. A MultiMesh of lit world things takes its
+  colour per vertex.
+- No more than `instance_uniform_max` instances may carry instance uniforms at once, counted by
+  the game over every shader in the world viewport, add-ons included; past it a duplicated
+  material, and a debug build warns, naming the caller.
+- A part that travels between rooms must be declared so by the place script.
 - The haze distance figures must be global shader values, added before any world shader loads
-  and set by the place's loader. A material must never carry its own copy. The haze colour on a
+  and set by RenderBridge. A material must never carry its own copy. The haze colour on a
   mover or a card as an `instance uniform` does not break this: an instance uniform is set on
   the instance, not held in a material.
 - The camera's clear colour must be the place's far haze colour.
@@ -1229,7 +1210,8 @@ Textures
 
 - A production texture is an imported file, not an image loaded by script as the look test did.
   Its import must be set on purpose and checked on the first one (Verification Required, 10):
-  mipmaps generated; kept without loss and not block-compressed until a measurement says
+  mipmaps generated (`mipmaps/generate` on: the art bible's linear filtering with mipmaps needs
+  the chain, and without it far tiles sparkle at 540 lines); kept without loss and not block-compressed until a measurement says
   compression leaves the look alone; the editor's change of compression on first use in 3D
   (`detect_3d/compress_to`) switched off; `process/fix_alpha_border` on for cut-outs. The
   setting names are from the art bible's reading of the engine's own class list; what each does
@@ -1243,11 +1225,10 @@ Housekeeping
 
 - Every shader file starts with a comment that says what it draws, what it costs in texture
   reads, and which kinds of surface use it, as the look test's do.
-- Behind the loading screen, before the world is shown, every material the place uses is drawn
-  once in the world viewport, with the place's sun and its shadow on, with one skinned figure of
-  each kind the place holds, and with 0 and then 1 to 8 dynamic lights touching it (under Mobile
-  three pipeline variants were compiled during a shot's flight, light spike, L8; under
-  Compatibility none was logged). Whether that removes every hitch is Verification Required 7.
+- Every place change must run the `WarmUpTask` (Key Interfaces) after `figures_task`; no
+  material may be drawn first in a play frame. (Under Mobile three pipeline variants were
+  compiled during a shot's flight, light spike, L8; under Compatibility none was logged.)
+  Whether that removes every hitch is Verification Required 7.
 
 ## Alternatives Considered
 
@@ -1439,25 +1420,14 @@ Housekeeping
   dungeon and covered part is given a dark haze colour, held by its room and baked per vertex,
   fading over 4 m across an opening (Decision 7; asks of ADR-0001, row 9); with it the patch
   keeps 0.38 (joined spike, M5). Its look is judged at a real cave mouth (condition A).
-- **One more vertex channel on world meshes** (`CUSTOM0.gba`, the haze colour). Its cost over
-  2,000 world meshes is expected small (an inference, not measured).
-- **Instance uniforms are scarce.** Under Compatibility on the measured driver only 255
-  instances in a scene can hold them, so movers, figures and cards with a fade share a counted
-  budget (`instance_uniform_max`, 200); past it each new one gets its own duplicated material,
-  which costs no extra draw (M3 (d)).
-- **`CUSTOM0` grows to RGBA float**: 16 bytes a vertex against 4 for `s` alone (R float), 12 more
-  bytes a vertex than today on grounded and plain
-  world meshes (measured by ADR-0001, probe-0001). RGBA half is the first saving to try: 8
-  bytes a vertex (measured there); whether it keeps the look is not measured.
-- **A light shows through the shared wall of a joined room.** A light lights a room joined to
-  its own by an opening anywhere within its reach behind the shared wall, as well as through
-  the opening (+30 to +37 in 255 measured). Accepted until `art-director` judges it
-  (Validation Criterion 15). A room with no opening to the light stays dark. The art bible
-  says so.
-- **Rooms become part of every place.** The bake must know rooms, openings and room extents,
-  colour the rooms into 18 layers, and the game must set each light's and each mover's layers
-  as they move. A place that needs more than 18 layers fails its bake until a lower reach is
-  set for it, its rooms are merged, or it is split (Decision 12).
+- **Instance uniforms are scarce** (255 a scene on the measured driver): figures, travelling
+  parts and cards share `instance_uniform_max`, and past it take a duplicated material.
+- **`CUSTOM0` grows to RGBA float**: 16 bytes a vertex against 4 for `s` alone (measured by
+  ADR-0001); RGBA half, 8 bytes, is the first saving to try (Criterion 20).
+- **A light shows through the shared wall of a joined room**, anywhere within its reach (+30 to
+  +37 in 255), until `art-director` judges it (Criterion 15); a room with no opening stays dark.
+- **Rooms become part of every place**: rooms, openings and extents in the bake, layers set as
+  lights and movers move; a place needing more than 18 layers fails its bake (Decision 12).
 - **The light count has no safety net.** If the game ever lets a ninth light live with the limit
   at 8, one light is silently left out, and pops in when another ends (Decision 4). The count
   in the game code, and Validation Criterion 13, are the only guard.
@@ -1466,13 +1436,11 @@ Housekeeping
 - **Plain surfaces take no light.** A shot over water does not light the water's surface; a
   plain glow does not brighten under a torch. That is fitting for water and glows (light spike,
   L3), and it is the reason sprays of leaves became grounded.
-- A figure can only be lit from baked data and from the dynamic lights: there is no ambient
-  light. The bake must give figures something to read (a grid of light samples, or the light of
-  the nearest ground). That choice is not made here; it is made in ADR-0001's revision or a
-  record of its own before Milestone 3, and whether a figure takes other movers' shadows is
-  decided with it (asks of ADR-0001, row 10). See-through fight cards wait on the same choice.
-- The shade patch costs up to 32 texture reads on every grounded pixel with 16 movers, whatever
-  `s` is. Not measured on a real card; it can be switched off.
+- A figure is lit only from baked data and the dynamic lights: the ground under its feet
+  (ADR-0014 Decision 2), one sample for the whole body, and it takes no shadow (Decision 7
+  there), so a small creature inside a large one's shadow stays sunlit.
+- The patch and the skirt cost up to 64 texel reads on a grounded pixel with 16 figures. Not
+  measured on a real card; each can be switched off.
 - Expected: Compatibility's picture has 8 bits a colour, so a very smooth, wide haze could show
   steps (Verification Required, 6). The look test's skies are photographs, whose grain hides it.
 - Expected: Compatibility is not where the engine's new work goes first.
@@ -1485,7 +1453,7 @@ Housekeeping
 
 ### Neutral
 
-- `project.yaml` changes from Forward+ to Compatibility.
+- `project.godot` and `project.yaml` change from Forward+ to Compatibility (Migration Plan).
 - Speed is unknown either way until a real graphics card draws a real place.
 - This record replaces these items of the art bible's Section 8 technical view, which was
   written before the look test: multisampling off (now four-times); nearest filtering on every
@@ -1508,13 +1476,10 @@ Housekeeping
   look C, 1.74 px with look D; nothing moves when only the eye does. *Mitigation*: seen on a real
   graphics card with the first creature (Verification Required, 4); look C is the steadiest of
   the wide settings measured.
-- **A real driver adds passes or converts colour differently.** The bake's exactness under
-  Compatibility rests on its cubic and its adding of a shadowed light's pass as display values,
-  both measured only on llvmpipe. Both are expected to be the engine's own behaviour rather
-  than the driver's, so this risk is thought low; that is an inference, and the pinned
-  reference does not cover it. The real-card risk is cost and precision. *Mitigation*:
-  Validation Criterion 17 on a real card, with the first build; it does not hold up
-  acceptance. The shared include is the one place to change.
+- **A real driver adds passes or converts colour differently.** The cubic and the pass rule
+  were measured on llvmpipe only; both are expected to be the engine's own (an inference).
+  *Mitigation*: Validation Criterion 17 with the first build; the shared include is the one
+  place to change.
 - **Seven or eight lights cost too much per pixel on old built-in graphics.** Not measurable on
   software drivers. *Mitigation*: `fx_lights_max` is data (0 to 7) and the game must read the
   same at 0 (Combat presentation, AC-88).
@@ -1524,14 +1489,14 @@ Housekeeping
   spell's light and a hit effect (Status).
 - **The light count is broken in code.** A ninth light is left out without a word. *Mitigation*:
   the count is enforced where lights are made, and Validation Criterion 13 checks it.
-- **The shade patch costs too much.** *Mitigation*: `shade_patch` off; then a plain uniform
-  array set on each grounded material (not tried), or fewer movers.
-- **The sun's shadow pass indoors is paid for nothing.** Kept on so lights look the same
-  everywhere. *Mitigation*: if Verification Required 1 shows it matters, the sun's shadow is
-  switched off where no sun reaches and every light there is tuned again (Compatibility then
-  adds them as light: 34.5 against 43.2 in 255 on the floor 3 m ahead, light spike, L7). That
-  is a change of look the owner sees, and it is hard to make once lights are tuned, so its cost
-  is measured on a real card before Milestone 3 tunes any light (Verification Required 12).
+- **The reference class cannot draw the picture at 30.** *Mitigation*: the rollback order
+  (Migration Plan), each step run with ADR-0013's benchmark on the class; then a lighter picture
+  or the next class up, by ADR-0013 Decision 1.
+- **The patch or the skirt costs too much.** *Mitigation*: the skirt over the 8 nearest, then
+  `shadow_skirt` off (ADR-0014); `shade_patch` off; fewer figures listed.
+- **The sun's shadow pass indoors is paid for nothing.** *Mitigation*: measured on a real card
+  before Milestone 3 tunes any light (Verification Required 12); switching it off where no sun
+  reaches is a change of look the owner sees (Decision 4).
 - **Eighteen layers are not enough.** *Mitigation*: the bake fails and reports it; rooms are
   merged or the place split. Validation Criterion 14 tries the largest place early.
 - **A joined room's leak through the shared wall, or the hard cut-off at its far door, looks
@@ -1561,10 +1526,10 @@ Housekeeping
 | `design/gdd/game-concept.md`, technical risks, item 1 | "unlit vertex-colour shading that can still read dynamic shadows, a low-resolution picture scaled up with smoothing, interface at native resolution, smooth haze" | The whole decision; the shadow half was measured in the spikes and by the reviewers |
 | `design/gdd/interface-foundation.md`, rule 1 | The world picture and the interface are separate layers, each fitted to the screen in its own way | Decision 8 |
 | `design/gdd/combat-presentation-and-feedback.md`, rules on bright effects, and `shadow_min` (ruling R80) | No glow, no wash over the picture, no flash of the whole picture; a thing throws a moving shadow only if its smallest width is at least `shadow_min` (0.15 m to start), so an arrow or a bolt throws none | Decision 9; Decision 6 (smallest width, whole movers only) and Decision 11 |
-| `design/gdd/combat-presentation-and-feedback.md`, soft effect cards (ruling R79) | Dust, smoke and spray are see-through cards, fire, sparks and magic added light; soft edges that blend into the picture; full strength in the first frame, fading over `fx_fade_out` | Decisions 5 and 10: two card shaders, one `render_priority` with the engine's sort, haze by kind, place light and the torch on see-through cards, the fade as an `instance uniform` (joined spike, M3). How a see-through card gets its baked light waits on asks of ADR-0001, row 10 |
-| `design/gdd/combat-presentation-and-feedback.md`, rule 10a and formula 9a; rulings R89 and R91 | A look of fire or magic carries a light with `light_colour`, `light_reach`, `light_strength` and `light_fade`; it follows its carrier, rises over `light_rise`, casts no shadow, lights the world and creatures; at most `fx_lights_max` (6 to start, safe range 0 to 7) at once, so `fx_lights_max` + 1 is never above 8 | Decision 4 (an `OmniLight3D` without shadow; `fx_lights_max` + 1 ≤ `max_lights_per_object`, 8); Decision 5 (what takes the light, figures included); Key Interfaces (the mapping of each figure); Decision 12 (held to its room and the rooms joined to it). The rise and fade are the game code's |
+| `design/gdd/combat-presentation-and-feedback.md`, soft effect cards (ruling R79) | Dust, smoke and spray are see-through cards, fire, sparks and magic added light; soft edges that blend into the picture; full strength in the first frame, fading over `fx_fade_out` | Decisions 5 and 10: two card shaders, one `render_priority` with the engine's sort, haze by kind, the place's light and the torch on see-through cards (their baked light by ADR-0014), the fade as an `instance uniform` (joined spike, M3) |
+| `design/gdd/combat-presentation-and-feedback.md`, rule 10a and formula 9a; rulings R89 and R91 | A look of fire or magic carries a light with `light_colour`, `light_reach`, `light_strength` and `light_fade`; it follows its carrier, rises over `light_rise`, casts no shadow, lights the world and creatures; at most `fx_lights_max` (6 to start, safe range 0 to 7) at once, so `fx_lights_max` + 1 is never above 8 | Decisions 4, 5 and 12; Key Interfaces (the mapping of each figure). The rise and fade are the game code's |
 | `design/gdd/combat-presentation-and-feedback.md`, rule 49 | A light is judged with its carrier; dim form at `light_dim_share` of its strength | Key Interfaces: the renderer draws the strength the game hands it, so rule 49's strength reaches the screen unchanged |
-| `design/gdd/combat-presentation-and-feedback.md`, AC-86 to AC-89 | One light at the burst's centre, the look's colour and reach, no shadow; never more than `fx_lights_max` above 0; the game reads the same at 0; strengths each frame | Decision 4 and Key Interfaces make each checkable from the lights drawn: one `OmniLight3D` a carrier, `shadow_enabled` false, `light_energy` = `light_now`, hidden at 0. AC-88's picture with and without the light is drawn by this path |
+| `design/gdd/combat-presentation-and-feedback.md`, AC-86 to AC-89 | One light at the burst's centre, the look's colour and reach, no shadow; never more than `fx_lights_max` above 0; the game reads the same at 0; strengths each frame | Decision 4 and Key Interfaces: one `OmniLight3D` a carrier, `shadow_enabled` false, `light_energy` = `light_now`, hidden at 0 |
 | 11 Spells and schools (not written) | The light the party carries (a torch spell): always drawn, outside `fx_lights_max`, lit and put out over no less than `light_rise` (rulings R77 and R78) | Decision 4: the one light outside `fx_lights_max`, drawn as any other, with no shadow; its figures are that system's. Its `omni_range` counts toward R, the room-layer distance (Decision 12) |
 | `design/gdd/creature-roster-and-threat-reading.md`, `read_range` | A creature is read at a distance through the place's air | Decision 9: figures take the same haze as the ground |
 | 4 Period rendering | Not written yet; settles what moving lights the picture affords (ruling R77) | This record fixes its machinery and its limit (`fx_lights_max` + 1 at once, never above 8 a mesh); its document tunes the figures |
@@ -1576,20 +1541,31 @@ Housekeeping
   joined spike, M4: a sign that it is small, not a budget figure).
   Draw calls are set by how places are cut (ADR-0001's cells, one room a mesh; piece size is the
   loading decision's), by the number of movers, and by fight cards, one draw call each (60 for
-  60). For lights without shadows the engine's counter shows no extra draw, in all three
+  60); a figure's shadow copy draws in the shadow pass in place of its visible mesh (ADR-0014).
+  For lights without shadows the engine's counter shows no extra draw, in all three
   renderers (light spike, L4); the same counter misses the shadowed sun's pass, so this is the
-  counter's word, not a proof. The game code writes the 16 movers nearest the eye into a 16 by
-  2 texture each frame. None of this is measured as time on a real machine.
+  counter's word, not a proof. Figures writes the 16 casting figures nearest the eye into a 16
+  by 4 texture each frame. None of this is measured as time on a real machine.
 - **GPU**: Under Compatibility the shadowed sun is an extra pass over each mesh it touches
   (proved by sums, not shown by the engine's counter: light spike, `probe6`), indoors as well.
-  Per pixel, up to eight lights in the light function and, with the patch on, up to 32 texture
-  reads; a see-through fight card runs the light loop on its own pixels too. None of this is
+  Per pixel, up to eight lights in the light function and, with the patch and the skirt on, up
+  to 64 texel reads; a see-through fight card runs the light loop on its own pixels too. None of this is
   measured.
-- **Memory**: One shadow map of 2048 by 2048 (a quarter of the first form's 4096). A 16 by 2
+- **Memory**: One shadow map of 2048 by 2048 (a quarter of the first form's 4096). A 16 by 4
   float texture. No light maps, no environment buffers. The world picture is 960 by 540 with
   four samples. One more float channel on grounded vertices.
-- **Load Time**: A warm-up draw of each material behind the loading screen, with 0 to 8 lights,
-  and of each fight card's material.
+- **Load Time**: The `WarmUpTask` draws each material behind the loading screen with 0 to 8
+  lights, each figure kind's two materials and each card's; inside ADR-0013's 5 s a place.
+- **Budgets** (ADR-0013 Decision 5, taken as proposals until its benchmark runs on the class):
+  rendering 10.0 ms of the main thread and 14 ms of GPU a frame at 60; at most 1,000 draw calls
+  and 300,000 primitives a frame in a place's worst view, the shadowed sun's pass counted
+  separately; the game under 2,048 MB. `instance_uniform_max` 200 is shared out as creature
+  figures 48, travelling parts 16, cards with a fade 96 and 40 spare: 200, under the 255
+  measured on the container's driver. A figure holds one instance (its shadow copy none), so 24
+  awake creatures use 24 of their 48. If S5 finds the class's cap below 64, instance uniforms
+  are still kept while it covers the figures and parts (40); below that `instance_uniform_max`
+  is 0 and every mover and card takes the duplicated material (measured exact, the same draw
+  count, M3 (d)), at a material each. The benchmark flags any method but `gl_compatibility`.
 - **Network**: None.
 
 ## Migration Plan
@@ -1599,10 +1575,22 @@ prototypes and are written again to production standard in `src/render/shaders/`
 `to_screen()`, `engine_light()` and the shared light function from the start; none of the
 prototypes' files is copied in.
 
-**Rollback plan**: set the renderer to Mobile (or Forward+) in the project settings, set
-`shadow_blur` to 0.7, and set the strength of each light and each additive effect again by eye.
-The shaders do not change. If a renderer other than Compatibility becomes the shipped one, this
-record is superseded by a new one that says why.
+**The renderer setting.** `project.godot` still says `renderer/rendering_method="forward_plus"`
+and `project.yaml` `engine.rendering: "Forward+"`. This record's acceptance story sets, under
+`[rendering]`, `renderer/rendering_method="gl_compatibility"` and
+`renderer/rendering_method.mobile="gl_compatibility"` (4.7.2's default for the second is
+`mobile`; set so no export picks another), and `config/features` to name "GL Compatibility";
+the coordinator changes `project.yaml` to `rendering: "Compatibility"` in the same commit.
+Neither file is changed before that story.
+
+**Rollback order** (if the reference class misses the floor, ADR-0013 Decision 1): first
+`fx_lights_max` 0; then `shade_patch` and `shadow_skirt` off; then Mobile (Alternative 2). Each
+step is run with ADR-0013's one-file benchmark on a machine of the class, and the order stops at
+the first step that meets the floor. The world picture's 540 lines is not a step: it is the art
+bible's look. Moving to Mobile (or Forward+) means `rendering_method` set to it, `shadow_blur`
+0.7, and each light and additive effect set again by eye; the shaders do not change. If a
+renderer other than Compatibility becomes the shipped one, this record is superseded by a new
+one that says why.
 
 ## Validation Criteria
 
@@ -1645,7 +1633,7 @@ record is superseded by a new one that says why.
      Criterion 16 (a), the shade patch on and off; Verification Required 12, the sun's shadow
      pass indoors;
   6. the cap on instances carrying instance uniforms under Compatibility, on the reference
-     machine (255 on llvmpipe, joined spike M5 (5)); if it is lower than 200,
+     class (255 on llvmpipe, joined spike M5 (5)), by ADR-0013's S5; if it is lower than 200,
      `instance_uniform_max` follows it.
 
 What has and has not been measured is listed once, in Last Verified.
@@ -1666,7 +1654,7 @@ What has and has not been measured is listed once, in Last Verified.
 4. **Decision 7**, in the first place with a floor above a floor: a mover on the upper floor
    changes 0 pixels on a surface below whose `s` is 0; a mover's sun shadow in full baked shade
    changes 0 pixels; on open ground, with no haze, a broad caster's shadow leaves `shadow_keep`
-   of the light within 0.02, and so does the shadow under the first real creature's body (it
+   of the light within 0.02 and is not darker than the baked shadow beside it, and so does the shadow under the first real creature's body (it
    missed under a 0.24 m body in the joined spike, M1); at a roof's edge the band that leaks is
    no wider than `sun_share_edge`.
 5. **The shadow's edge.** At 540 lines, with a mover walking at its own speed across flat sunlit
@@ -1675,13 +1663,14 @@ What has and has not been measured is listed once, in Last Verified.
    shadow spike `s2`); to be measured again on a real graphics card.
 6. **Haze.** In the picture test's views a figure at 30 m differs from the ground beside it by
    no more in haze than 2 in 255 (they sink into the same air).
-7. **First draw.** After the warm-up, on a real graphics card, no frame in the first 10 seconds
-   of the gorge walk is longer than 33 ms, with a shot's light flying for part of it.
+7. **First draw.** After the `WarmUpTask`, on a real graphics card, no frame in the first 10
+   seconds of the gorge walk is longer than 33 ms, with a shot's light flying for part of it and
+   one figure of each kind in view.
 8. **The owner's machine.** The first build records its own frame times over a fixed walk of 60
    seconds through the gorge at the window's own size, with the torch on and the name of the
-   graphics chip and the driver Godot picked. Pass: 95 in 100 frames under 16.7 ms. If not: the
-   same build is run once more with `fx_lights_max` 0 and the torch off, and once under Mobile,
-   and the performance ADR sets the reference machine and the budget from the recordings.
+   graphics chip and the driver Godot picked. Pass: ADR-0013 Decision 2's target (95th
+   percentile at most 16.67 ms, 99th at most 25 ms). The owner's machine is a second data point
+   beside ADR-0013's class; if either misses the floor, the rollback order (Migration Plan).
 9. **The same look.** The owner is shown one view from the look test and the same view from the
    first build side by side and asked one question: is the second the same look? The answer is
    written into this record's Last Verified.
@@ -1714,7 +1703,7 @@ What has and has not been measured is listed once, in Last Verified.
     Verified, and the patch stays on only if the performance ADR's budget allows it. (b) In this
     form's light function, with no haze: a 1.8 m figure in shade with strength 0.85 keeps 0.41 of
     the light (red) 0.15 m before its feet within 0.03, and 1.000 at 0.60 m; 0 pixels changed
-    where `s` is 1. Measured on llvmpipe (joined spike, M1: 0.403 and 1.000; 0 of 133 072).
+    where `s` is 1; under the torch the patch darkens the torch's light by the same share. Measured on llvmpipe (joined spike, M1: 0.403 and 1.000; 0 of 133 072).
     (c) Under the place's own haze colour in a dark covered part, the patch is shown to
     `art-director` and judged by eye. Measured as a figure on llvmpipe (joined spike, M5 (3):
     0.379, 0.381, 0.453 kept against 0.419, 0.433, 0.377 with no haze); not judged by eye.
@@ -1766,167 +1755,56 @@ What has and has not been measured is listed once, in Last Verified.
     pixels. (b) A fixture that must fail: 19 rooms 2 m across in a block of 5 by 4 (one place
     empty), with R = 10 m and S = 0.5 m, so every pair is within R + S (7.2 m at most): the bake reports 19 and fails the place.
     Worked out, not run.
+25. **Never past the shadow tone.** In sun at `s` 0.5 and at 1, a figure with its skirt at
+    strength 0.7 and its patch at 1.0: no ground pixel keeps less than `shadow_keep` of its
+    light, within 1 in 255 (Decision 7's bound). A headless test of the light function's two
+    factors over s from 0 to 1 in steps of 0.05, in `tests/unit/render/`. Not run.
 
 ## Review record
 
-**First form.** `technical-director`, 2026-12-12, sound with changes. Its findings, where each
-was answered in the first form, and what the second form does to each:
+The reviews themselves hold each finding; this says what each round changed.
 
-| Finding | Answered in | Second form |
-|---|---|---|
-| B1 Decision 7: formula, channel, density, haze, pass test, fallback | Decision 7 | Stands. The formula is rewritten (the haze is outside the factor, `v_clear` gone) and measured again |
-| B2 What ADR-0001 must carry; the two records pointing at each other; parts | "What this record asks of ADR-0001"; ADR Dependencies; Decision 6 | Stands. The asks are now a table of eight changes |
-| B3 Every shader as plain or grounded; the shadow in the small multisampled viewport | Decision 5's table; Last Verified | Stands. The sprite row is settled: grounded (light spike, L3) |
-| B4 Missing rules: blended surfaces, cut-outs, haze, sky, distance, shadow settings, textures, figures and effects | Decisions 9 and 10; Key Interfaces; Implementation Guidelines | Stands. Shadow settings changed (Decision 11); rules for lights added |
-| B5 Criteria that could not fail, and missing ones | Validation Criteria 1 to 11 | Stands; criteria 12 to 18 added |
-| A1 Claims with nothing behind them | Marked "expected" throughout; Constraints | Stands |
-| A2 The soft edge | Last Verified; Consequences, "Mover shadows are thin-edged" | Moot: the owner ruled for a wide edge, and the shadow spike measured that Compatibility gives one (Decision 11). The reviewer's doubt that it depends on the renderer holds: Decision 3 |
-| A3 "The same picture" | Summary; Decision 3 | Moot: Decision 3 no longer promises the same picture |
-| A4 How a figure is lit | Consequences; ADR Dependencies | Stands, widened: figures now also take dynamic lights |
-| A5 A fixed sun | Consequences, "The sun stands still" | Stands. Its note on the torch is moot: the torch is now allowed |
-| A6 PC only; the driver on Windows | Decision 1; Verification Required 2 | Stands |
-| A7 The warm-up | Implementation Guidelines, Housekeeping | Stands, widened to 0 to 8 lights |
-| A8 `#if` | Decision 2; Implementation Guidelines | Stands |
-| A9 Which items of the art bible's Section 8 are replaced | Consequences, Neutral | Stands |
-| A10 Woods | Consequences | Stands, eased by the shade patch |
-| A11 The sun's direction | Decision 4 | Stands, for every place indoors too |
-| A12 Depends On; the Summary | ADR Dependencies; Summary | Stands; the Summary is rewritten |
-
-`godot-shader-specialist`, 2026-12-12, measurements of the first form (the table under Last
-Verified):
-
-| Finding | Second form |
-|---|---|
-| Q1 Decision 7 works; the channels a light function can read | Stands |
-| Q2 The small multisampled viewport and how to fill the window | Stands |
-| Q3 Cut-outs take the shadow; cut-out movers cast holed shadows | Stands |
-| Q4 The edge in motion and distance, 4096 map, low soft filter | Moot as a setting: look C replaces it (shadow spike, `s1`, `s2`). Its figures stay as the first form's record |
-| Item 1 Blended surfaces over a shadow; additive surfaces differ by about 35 | Stands (Decision 3) |
-| Item 2 The shadow and the haze, `v_clear` in the function | The function is moot (the haze is outside the factor); the finding that the shadow must fade with the haze stands, and it does (light spike, `l1`; shadow spike, `s6`) |
-| Item 3 Global shader values | Stands; widened to a global sampler (shadow spike, S5) |
-| Item 4 `shadow_blur` does not widen the edge under Compatibility | Stands for Compatibility; moot as a route to width, which now comes from the map's size and filter. Under Mobile and Forward+ `shadow_blur` does act (shadow spike, S7) |
-
-**Second form, 2026-12-12.** This is the record's second form. The owner overruled the first
-form's Decision 4 ("No engine light lights the world"), its consequence "No light the party
-carries" and its thin-edged mover shadow (their words are in the Context). It stands on two
-spikes run the same day under Godot 4.7.2 on llvmpipe: `prototypes/dynamic-light-spike/`
-(lights that move: the shader form, the look, what takes light, limits, walls, renderers,
-flicker, a torch with a shadow) and `prototypes/soft-shadow-spike/` (the wide edge, its
-steadiness and shape, reach, the other renderers, the shade patch). Every item each spike's
-report listed "Against ADR-0002" is answered: Decision 2 (Compatibility lights in the measure of
-light; `engine_light()`; the dark end), Decision 3 (the renderers differ with a light on; the
-shadow's edge needs `shadow_blur` 0.7 elsewhere), Decision 7 (`v_clear` out; the bake and haze in
-the sun's call, never `EMISSION`; the shade patch in `light()` through a global sampler),
-Decision 4 and Performance Implications (the 8-a-mesh and 32-in-view limits; pieces of 8 m; the
-sun in every place), Decision 5 (the sprite takes light), Decision 12 (light layers, since only
-movers cast), Key Interfaces (the texel estimate; normal bias 0), Risks (the patch works; the
-edge crawls by a measured amount).
-
-`technical-director` reviewed the second form on 2026-12-12: concerns; six blocking findings and
-ten advisory. The joined-look spike (`prototypes/joined-look-spike/`) then measured B1 to B5 on
-llvmpipe. What the third form does with each:
-
-| Finding | What was done | Where |
-|---|---|---|
-| B1 The light count and the 8 m pieces | Rule stated: `fx_lights_max` + 1 ≤ `max_lights_per_object`, kept at 8, with `fx_lights_max` 0 to 7 (R89, R91). The game's own count is the guard. What the engine does past its limit is written as measured, so nobody leans on it. 9 measured to work, kept as headroom, not set. 8 m pieces removed as a guard; piece size handed to the loading decision; the asks row dropped and the rows renumbered | Decision 4; asks of ADR-0001; Key Interfaces; Implementation Guidelines; Alternative 9; Consequences; Risks; Validation Criterion 13 |
-| B2 The production function never run | Run by the joined spike (M1) and Decision 1 reworded to what was measured. The "shadow, then haze" sentence corrected: under haze the shadow is 8 to 10 in 255 lighter (a 4 m slab, M1 (5)), accepted; the patch under haze was measured only in a dark covered part under the day's haze, where it nearly vanishes (0.84 kept). `s6` (c) shown to depend on the figure. A dark or covered place needs a dark haze colour: new asks row 9, a Consequence, a guideline | Decisions 1 and 7; asks row 9; Consequences; Validation Criteria 4 and 16 |
-| B3 `to_light` against `engine_light` | `v_lit` and `v_base` keep `to_light()`, as measured; the guideline narrowed to `v_tex` and any share that scales a dynamic light's light; the split exempt, with the measured difference (at most 1 in 255) | Decisions 2 and 7; Implementation Guidelines |
-| B4 R79's fight cards | Two card shaders added to Decision 5's table. One `render_priority` for all fight cards above water, falls, mist and glows, sorted by the engine; it sorts by distance from the eye, so a burst's cards are spread in distance (a starting figure, to settle with the first real effect). Added cards x (1 − h) and unlit; see-through cards lit through the shared function, colour mixed toward the haze, see-through value kept. Fade an `instance uniform`; not a MultiMesh | Decisions 5, 9 and 10; Key Interfaces; Implementation Guidelines; Alternative 10; Validation Criterion 19 |
-| B5 Rooms and layers | Room extents per cell in the bake; `room_at(point) -> int`. A light's mask: its room and every room joined to it by an opening within its reach (measured: no pop). The leak through a joined room's shared wall stated as a known limit, accepted until the art director judges it (second pass, N3); the cut-off at the far door and a shutting door stated as not measured. The layer-sharing rule uses R, the largest range of any light, the party's included, from data, with every door counted open. Art bible line softened to match | Decision 12; asks rows 3 and 4; Key Interfaces; Consequences; Risks; Validation Criteria 14 and 15; `design/art/art-bible.md`, "Only movers move the shadows" |
-| B6 Nothing shown to the owner | Two conditions of acceptance: the owner's look at one real creature (Milestone 1), and the measured list run on a real card. Both stated as not met | Status; Validation Criteria, conditions A and B |
-| A1 R80 | Smallest width against `shadow_min`, defined as the least extent of the mesh's box in its own axes; whole movers only; no shot in the patch list | Decision 6; Key Interfaces; Implementation Guidelines; GDD Requirements |
-| A2 The sun's shadow indoors | Its cost to be confirmed on a real card before Milestone 3 tunes lights; switching it is a look change the owner sees | Decision 4; Verification Required 12; Consequences; Risks |
-| A3 Compatibility on a real card | VC17 kept, run with the first build, not held for acceptance; the risk reworded | Risks; Validation Criterion 17 |
-| A4 Normals and packing | New asks row 8 and Validation Criterion 20 | Asks of ADR-0001; Validation Criteria |
-| A5 Render layers | Layers 1 and 20 held back; rooms on 2 to 19 (18); the camera's mask stated | Decision 12; Key Interfaces; asks row 3; Risks |
-| A6 The mover shader's own settings | `v_sun` 0 and the patch compiled out; acne to be checked again if figures take shadows | Decision 5; Key Interfaces; Implementation Guidelines |
-| A7 "One draw" | Reworded as the engine's counter's word | Performance Implications |
-| A8 The not-measured list | Made the one complete list; Validation Criteria points to it | Last Verified |
-| A9 The figure's light | Pending asks row 10, due before Milestone 3; see-through cards wait on it too | Asks of ADR-0001; Consequences |
-| A10 Small errors | One figure (about 0.56) in both places; the Risks line cites VC17 only; "at no cost" now "no extra draw on llvmpipe"; look E measured only if the owner asks | Decision 7; Implementation Guidelines; Risks; Decisions 11 and 12 |
-
-**Third form, second pass.** `technical-director` reviewed the third form on 2026-12-12:
-concerns; two blocking findings (N1, N2) and seven advisory (N3 to N9). What changed:
-
-| Finding | What was done | Where |
-|---|---|---|
-| N1 "The shadow and the patch are 8 to 10 lighter under haze" | The 8 to 10 is the slab's shadow only (M1 (5)). The patch under haze was measured only in a dark covered part under the day's haze, where it nearly vanishes (0.84 kept against 0.41 with no haze), and not against "shadow, then haze" | Decision 1; Decision 7, "What the function does"; this record's B2 row |
-| N2 A haze colour for each covered part could not be built | (Superseded by the per-vertex colour after M5, below.) Decided: the haze colour belongs to the surface's room, not to the eye's place. The distance figures stay global; the colour is an `instance uniform`, written by the bake on each built part from its room, and set by the game's code on movers, figures and cards from `room_at()` when they change room. An instance uniform is not a material's copy. NOT MEASURED; added to the owner's look test (a cave mouth); fallback: one colour a place, and a covered part that needs its own becomes a place | Decisions 7 and 9; asks row 9; Key Interfaces; Implementation Guidelines; Consequences; Last Verified; Validation Criteria, condition A |
-| N3 The leak described too narrowly, with the wrong reason | "Anywhere within its reach behind the shared wall"; accepted until `art-director` judges it (Criterion 15), not by the owner's ruling. The art bible sentence corrected the same way | Decision 12; Consequences; `design/art/art-bible.md` |
-| N4 R needs one named figure | `room_light_reach_max` in the render data; the bake colours rooms with it; the light code asserts every `omni_range` is at most it | Decision 12; asks row 3; Key Interfaces, Data; Implementation Guidelines |
-| N5 How rooms and boxes are made | One rule: a triangle belongs to the room it is built under; a wall between two rooms is built once from each side. The place script declares each room's boxes; where two rooms' boxes overlap `room_at` returns the room declared first, and the bake warns of overlaps over `room_overlap_warn` (0.5 cubic metres, added after the second pass) | Decision 12; asks rows 3 and 4 |
-| N6 Criterion 13 (b) cited the wrong run | Now cites light spike L4 and M2's case where a drawn light ended and eight remained | Validation Criterion 13 |
-| N7 Condition B left out the costs | Item 5 added: Verification Required 1 with eight lights, Criterion 16 (a), Verification Required 12 | Validation Criteria, condition B |
-| N8 Fight cards over water and mist | Stated as a known limit; `art-director` judges it with the first waterfall or mist a fight can happen behind | Decision 10 |
-| N9 Stale words | "Two spikes" and "the two spikes' shaders" now name three | Context; Migration Plan |
-
-Second pass, technical director: READY (fit to stay Proposed), 2026-12-12; N1 to N9 closed; P1 to P3 applied (superseded by the per-vertex colour after M5, below). P1: "built part" became "every lit world mesh, plain surface and part", and the haze colour is saved in the cell scene as the instance's own shader parameter. P2: the step at a room boundary, a mover's one-frame change, splitting geometry at the boundary, and the first remedy (the boundary a few metres inside the mouth) were stated in Decision 7 and asks row 9. The remedy was then measured and rejected (joined spike, M5: 58 against 62 in 255), and the split is no longer needed (below). P3: no MultiMesh or merged mesh spans two rooms with different haze colours (Implementation Guidelines). N5's overlap volume is named `room_overlap_warn`, 0.5 cubic metres, in the render data.
-
-Haze by room measured (joined spike M5), 2026-12-12: mechanism changed from an instance uniform
-on every world mesh to a baked per-vertex colour; movers and cards keep the instance uniform
-under a counted cap. In detail: world meshes carry the colour in `CUSTOM0.gba`, faded over
-`haze_blend` (4 m) on the darker room's side of an opening; movers, figures and cards take it
-from `haze_colour_at()`, which shares the bake's room data; `instance_uniform_max` (200) guards
-the measured cap of 255 instances a scene; the remedy "boundary a few metres inside the mouth"
-is withdrawn as measured not to work; the cap on a real card joins condition B; Validation
-Criterion 21 added. Where: Decisions 7, 9 and 10; Key Interfaces; Implementation Guidelines;
-asks row 9; Consequences; Risks; conditions A and B; Last Verified.
-
-Confirming look after M5, technical director, 2026-12-12: CONCERNS, one blocking (M5-1) and five
-advisory. What changed:
-- M5-1, the fade's formula: openings are declared rectangles; the fade falls off in depth,
-  sideways and upward; several openings summed; the bake's cut rule and `haze_fade_edge`
-  (0.75 m then, from a segment bound; set to 0.7 m in the last look, below); measured and designed parts marked; a view of a door in a long
-  wall added to condition A; Criterion 21 (d) added. Decision 7; asks row 9; Key Interfaces.
-- M5-2: `CUSTOM0` as RGBA float, 12 more bytes a vertex; RGBA half to try; Criterion 20 covers
-  it. Decision 7; asks row 9; Consequences.
-- M5-3: the mover's 4 m change marked designed, not measured; "measured" now names the patch,
-  the seam, the fade on the floor and the instance-uniform cap.
-- M5-4: past `instance_uniform_max` a duplicated material, not a refusal; the count covers every
-  shader in the world viewport; the 16 KB floor noted; the ask of ADR-0013 in ADR Dependencies;
-  Criterion 21 (c) tests the fallback.
-- M5-5: a part that travels between rooms takes the instance uniform. Decision 7; asks row 9;
-  Implementation Guidelines.
-- M5-6: the N2 row and the second-pass line marked superseded.
-Not yet reviewed.
-
-Last look after M5-1 to M5-6, 2026-12-12: READY; four advisory notes applied.
-
-Asks of the architecture document (§ 14.1) and of ADR-0001's fourth form, 2026-12-12: the render
-data is `assets/data/render/render_knobs.json`, its schema and bad-value rules ADR-0007's, with
-every knob listed once in Key Interfaces, Data; no shader reads `TIME`, animated shaders read
-wrapped `world_time`, `stage_time` or `interface_time` (Key Interfaces, Implementation
-Guidelines, Criteria 22 and 23); the Depends On row says only "None", its explanation moved to
-the Ordering Note, so the dependency script no longer reports a cycle; a travelling part takes
-the light layer of the room it stands in (rows 5 and 9, Decision 7); the format is
-`Mesh.ARRAY_CUSTOM_RGBA_FLOAT` (checked in 4.7.2), 16 bytes a vertex against 4; a part's style
-is marked in the place script (Decision 6). L1: the triangle
-bound λ x L² / 6, `haze_fade_edge` 0.7 m (0.85 in 255 beside, 1.7 at a corner). L2: Criterion
-21 (d) is a headless unit test with fixed points and an overlap point beyond the bend (4 in
-255). L3: `haze_blend_side` in the formula and the cut planes (4 m to start), the remedy for
-the pale ring as a data change; a point behind the opening's plane takes no fade. L4: the N2
-row was already marked superseded in this copy.
-
-From the technical director's review of ADR-0001's fourth form (findings 1, 2, 6, 14, 18),
-2026-12-12: Decision 12's sharing rule is now (i) to (iii), what the mask rule implies, with no
-room special by name; the second form's P-against-Q test is dropped; a worked street of 20
-houses needs 4 layers against 21; a dense town's remedies are stated; M4 stands; Criterion 24
-added. An open-air room resolves last in `room_at` and is left out of `room_overlap_warn`;
-ADR-0001's bake checks every grounded triangle's room (Criterion 21 (e)). Decision 6 and its
-guideline: cell meshes and baked-style parts cast nothing, mover-style parts cast (no
-criterion said otherwise). Row 10 names ADR-0014. "Lit" means grounded, and a plain surface
-under no room takes the place's haze colour. Not yet reviewed.
-
-Confirming look at ADR-0001 (finding N3), 2026-12-12: the sharing rule's premise, every surface
-on Z's layer within `room_box_slack` (S, 0.5 m) of Z's boxes, is stated and rests on ADR-0001's
-vertex check; the distances become R + S in (i) and in (ii)'s room test and 2R + S in (ii)'s
-opening test, S once because lights stand inside the plain boxes and openings are exact. The
-street still needs 4 layers; Criterion 24's figures do not move. Not yet reviewed.
+- **First form**, 2026-12-12. `technical-director`: sound with changes (five blocking, twelve
+  advisory); `godot-shader-specialist` measured it (the table under Last Verified). Answered:
+  Decision 7's formula, channel and pass test; the asks of ADR-0001; every shader plain or
+  grounded; rules for blended surfaces, cut-outs, haze, sky, distance, shadows and textures;
+  criteria that can fail. The owner's rulings then overruled its Decision 4, "No light the party
+  carries" and its thin shadow edge.
+- **Second form**, 2026-12-12, on the dynamic light and soft shadow spikes: every item their
+  reports list "Against ADR-0002" answered (Decisions 2, 3, 4, 5, 7, 12). `technical-director`:
+  concerns (six blocking, ten advisory).
+- **Third form**, 2026-12-12, on the joined look spike (M1 to M4): the light count rule with the
+  game's count its only guard, 8 m pieces dropped; the production function run and the haze
+  figures corrected; `to_light()` kept for the sun's split; fight cards; rooms, masks and
+  layers; two acceptance conditions. `technical-director`: concerns (N1, N2 blocking, N3 to N9),
+  closed in a second pass judged READY.
+- **Haze by room**, 2026-12-12, on M5: the colour per vertex in `CUSTOM0.gba`, movers and cards
+  on an instance uniform under `instance_uniform_max`; the fade formula, cut rule and
+  `haze_fade_edge` 0.7 m by the triangle bound; RGBA float; travelling parts (M5-1 to M5-6;
+  last look READY, L1 to L4).
+- **Asks of the architecture and of ADR-0001's fourth form**, 2026-12-12: the render data as
+  JSON; no shader `TIME`; Depends On "None"; the sharing rule (i) to (iii) with
+  `room_box_slack`, worked on a street (4 layers against 21); the open air resolved last;
+  casting by part style; "lit" means grounded; row 10 named ADR-0014.
+- **Asks of the later records**, 2026-12-13. ADR-0007: ranges as proposals, the 255 bound,
+  `HazeFormulas.fade_edge_bound`, `map_size` a whole-number `one_of`, sealed records, null
+  `room_light_reach_max`. ADR-0008 and ADR-0014 (f): the `WarmUpTask` after `figures_task`.
+  ADR-0011: `WorldDisplay`, `WorldViewport` and the scaling. ADR-0013: the class, the target and
+  floor, the ceilings and shares as proposals, the rollback order, 540 lines not a step.
+  ADR-0014: row 10 answered; the mover shader's form term and instance uniforms; the
+  `spatial_char_shadow` row; the skirt, the patch on moving lights, `mover_feet` 16 by 4; the
+  derived shadow tone and the never-darker bound (Criterion 25); Decision 11's sentence; the
+  `shadow_skirt` knob. ADR-0001: the haze globals' names, `HAZE_FROM_INSTANCE`, asks rows 12
+  and 13. Also: the renderer keys in the Migration Plan, mipmaps on, the Review record and the
+  asks table shortened. Not yet reviewed.
 
 ## Related
 
 - `docs/architecture/adr-0001-how-places-are-made.md`: depends on this record and is revised to
   carry what it asks.
+- ADR-0007, ADR-0008, ADR-0011, ADR-0013 and ADR-0014: their asks of this record (Review record).
+- `prototypes/figure-route-spike/README.md`; `prototypes/adr-probes/adr-0014/`;
+  `prototypes/adr-probes/adr-0002/probe-0002b/`.
 - `prototypes/look-test-room/README.md`, findings 7 and 30; `prototypes/mover-shadow-spike/README.md`;
   `prototypes/dynamic-light-spike/README.md`; `prototypes/soft-shadow-spike/README.md`;
   `prototypes/joined-look-spike/README.md`.
