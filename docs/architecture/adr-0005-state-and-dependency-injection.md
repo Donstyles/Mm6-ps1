@@ -16,8 +16,8 @@ Proposed
 ## Last Verified
 
 2026-12-12 (both forms), against Godot 4.7.2.stable.official.ed1daf0bf, Linux, headless, in the
-agents' cloud container. Probes sit in a scratch folder a reboot can clear
-(`/tmp/claude-0/s/486740622801/scratchpad/arch/probe-0005/`); results are copied here. Each ran
+agents' cloud container. Probes are kept in `prototypes/adr-probes/adr-0005/` (the reviewer's in its
+`review/` folder). Each ran
 as `godot --headless --path <folder> -s <probe>.gd` after `--import` (P7, P8: a main scene, `--fixed-fps 60`).
 
 | Probe | What it showed (all MEASURED) |
@@ -30,7 +30,7 @@ as `godot --headless --path <folder> -s <probe>.gd` after `--import` (P7, P8: a 
 | P5 static state, ban check (`spine_grep.sh`) | A `static var` keeps its value across instances. A `const` container is read-only. The ban check found all 26 planted lines and nothing in a clean tree where App and Settings reach the root and an input reader calls `get_viewport().set_input_as_handled()` and `gui_get_focus_owner()` (re-run 2026-12-13 after narrowing) |
 | P6 RNG | `int` multiply wraps modulo 2^64; FNV-1a 64 gave the published values. `seed` reads back exactly (0, 1, 2^53 - 1, -1, -2^63) and resets the state on the same object. A restored `state` repeats the sequence. Two generators do not disturb each other |
 | P7, P8 quit | After `quit()` in `_process` the frame finishes; children get `_exit_tree` last first, still in the tree; then `App._exit_tree`, where children are out of the tree (`get_tree()` null). `teardown` before `quit()` runs with them in the tree |
-| The review's probe (`td5probe/p.gd`) | `float(2^32 - 1) / 4294967296.0` is 0.99999999976716936, below 1; `randi() / 4294967296` (an `int` divisor) is always 0. JSON: `9007199254740991` parses as a `float` whose `int()` is exact; that `float` stringified without `full_precision` gives `9007199254740991.0`, which does not come back equal |
+| The review's probe (`review/p.gd`) | `float(2^32 - 1) / 4294967296.0` is 0.99999999976716936, below 1; `randi() / 4294967296` (an `int` divisor) is always 0. JSON: `9007199254740991` parses as a `float` whose `int()` is exact; that `float` stringified without `full_precision` gives `9007199254740991.0`, which does not come back equal |
 
 No name this record adds is a member of `Object`, `RefCounted`, `Node`, `Resource`, `CanvasItem`
 or `Control` in the 4.7.2 class reference (`godot --doctool`).
@@ -197,6 +197,8 @@ What a test fakes is held, everywhere, as a narrow `@abstract` base:
 | `StrikeSink` | Hits | `RecordingStrikeSink` | § 13.4 |
 | `ConditionsView`, `ConditionLayer` | Conditions | `RecordingConditionLayer` | § 13.4 |
 | `SoundRequests` | Sound | `RecordingSoundRequests` | § 13.4; ADR-0012 |
+| `VoiceOutput`, `ListenerView`, `TakeLoader` | `EngineVoiceOutput`; App (adapter); `ResTakeLoader` | `RecordingVoiceOutput`; a fixed listener view; `ToneTakeLoader` | ADR-0012 |
+| `ReaderState`, `HeroPicks` | App (adapter); Hero actions (adapter) | `FakeReaderState`; `RecordingHeroPicks` | ADR-0011 |
 
 Rules for a base:
 1. **No state, no `_init` parameters** (P1: a subclass inherits the base's `_init` parameters).
@@ -222,17 +224,18 @@ object's identity. Who holds which, now:
 |---|---|---|---|
 | `ModeAsker` (ADR-0004), one each | App | Save and load (Saving, a load's Loading); World structure (Crossing and Loading of a place change); the kit, one per screen owner (35 Title, 32 to 34 when designed); Game flow keeps its own private one | 10 (Game flow's: 5) |
 | `ModeChoices` (ADR-0004) | Game flow | The interface layer only (the kit and its screens) | 10 |
-| `ModeRequests` without a token | Game flow | Listeners (Sound, HUD, Input, the kit), and Combat presentation for `slow`, which takes no asker | 6 to 10 |
+| `ModeRequests` without a token | Game flow | Listeners (HUD, Input, the kit), and Combat presentation for `slow`, which takes no asker; Sound hears only `top_changed`, connected by App | 6 to 11 |
 | `ClockWriter` | App | Game flow only (a test's `ManualClockSource` in a test) | 1 |
+| `FieldWriter` (ADR-0003) | `WorldState.register` | The registering module; the `chance` writer to the new-game task only | 7, 9, 10 |
 
 Rest shrines (15), People (38), Staged entrances (39) and Title (35) get a `ModeAsker` each when
 designed. A module never passes on, stores another's, or makes a capability. The launch is no
 request: App calls `GameFlow.start(...)` (ADR-0004), so App needs no `ModeAsker`.
 
-Two more writers should follow the rule (asks, not decided here): `WorldState.register` could
-return a per-owner field writer (ADR-0003), and the `MoverRegistry` could hand a part's owner a
-handle per part (ADR-0010). Until then a unit test per writing module checks it sets only kinds it
-registered (Validation 8).
+`WorldState.register` returns a per-owner `FieldWriter` (ADR-0003 Key Interfaces); every store
+write goes through it, and it refuses kinds not registered through it. The `MoverRegistry` could
+hand a part's owner a handle per part (an ask of ADR-0010); until then a unit test per writing
+module checks it sets only kinds it registered (Validation 8).
 
 ### Decision 5: one owner per piece of state, and what each does on new game, load, "Try again"
 
@@ -249,7 +252,7 @@ from a `LoadingTask` slice or the owner's own handler, and announce only what it
 |---|---|---|---|---|---|
 | Game flow (6): modes, clocks, play time | `SaveWriter` (play time) | play time 0 on `WorldState.loaded` | play time from the store on `loaded` | as new game | `RecordingModeRequests`, `ManualClockSource` |
 | `ChanceStreams` | not saved | `reseed(fresh seed)` | `reseed(saved seed)` | `reseed(fresh seed)` | `FixedChance`, `SeededChance` |
-| `WorldState` | is the save | `clear()` in place, then master seed | `SaveFile.read`: checked in a scratch store, **copied into the one store in place** on success (ADR-0003 Decision 12) | as new game | the real one |
+| `WorldState` | is the save | `clear()` in place (emits `loaded` with an empty report), then the master seed through the `chance` writer | `SaveFile.read`: checked in a scratch store, **copied into the one store in place** on success (ADR-0003 Decision 12) | as new game | the real one |
 | Heroes and party (7) | `SaveWriter` (rule-2 record only) | building step, first party (rule 22) | building step from the store (rule 20) | building step, first party | `FakeParty` |
 | Movement (2) | `SaveWriter` (rule 23; its area is World structure's) | `place_at(arrival)` | `place_at(saved)` | `place_at(arrival)` | real, `FakeWorldQuery` |
 | Hero actions (8) | nothing (rule 30) | rebuilt from the party (rule 30) | same | same | real |
@@ -269,18 +272,21 @@ A new game, a load and "Try again" each end in a building step whose last announ
 
 **Who holds `WorldState`**: World structure (all the time, ADR-0008), Save and load, Game flow (to
 read back its one field on `loaded`), the new-game and load tasks, and later the write-through
-owners (14, 23, 38, 47). A module that saves only continuous values does not hold it; it gets it as
-the argument of `write_to`.
+owners (14, 23, 38, 47). A module that saves only continuous values does not hold it; it keeps its
+`FieldWriter` and gets the store as the argument of `write_to`, for reads only.
 
 **Registration**: every module that keeps a saved field has `register_fields(store: WorldState)`,
-called once by App at stage 9 (World structure's and Game flow's at their own stage). It keeps
-nothing. A module writes only kinds it registered.
+called once by App at stage 9 (World structure's and Game flow's at their own stage). It keeps the
+`FieldWriter` that `store.register` returns (further fields and kinds through
+`FieldWriter.register`) and no reference to the store. A module writes only kinds it registered;
+its writer refuses any other.
 
-**Write-through**: a one-off fact is written with `set_field` at the moment it happens, inside the
+**Write-through**: a one-off fact is written with its writer's `set_field` at the moment it happens, inside the
 owner's step. A continuous value is never written every frame.
 
 **Collect**: a continuous value reaches the store only through its owner's `SaveWriter`:
-- `write_to(store)` writes the module's continuous values with `set_field`. It emits nothing,
+- `write_to(store)` writes the module's continuous values with its own `FieldWriter.set_field`;
+  `store` is read only. It emits nothing,
   defers nothing, calls no other module, changes no state, writes only its own kinds.
 - `SaveAndLoad extends CollectStep`. App hands it the writers as an `Array[SaveWriter]` in the fixed
   order: **Game flow, Movement, Hero actions, Conditions, Creature behaviour, Roster, Heroes and
@@ -349,7 +355,9 @@ as `logger`. No static `Log.` call; no `print` outside `src/core/log/`. Tests us
 ### Decision 9: the composition root, its record and the Boot stages
 
 `App._ready()` runs `BootStages` into one `Services` record. A stage builds a field only if it is
-still null. Every module that has `teardown()` is appended to `Services.built` as it is built.
+still null. Every module that has `teardown()` is appended to `Services.built` as it is built. A device
+handed to one module only (Sound's `VoiceBusPool` and `VoiceOutput`) gets no `Services` field: App
+hands it to that module and appends it to `built`.
 
 **What a test may pre-fill.** Only fields typed on a narrow base whose concrete owner App never
 calls beyond that base: `log_sink`, `app_exit`, `clock_source`, `data_source`, World structure's file source (a field ADR-0008 adds),
@@ -372,20 +380,25 @@ Stage 5  game_flow = GameFlow._init(modes, tuning, clock_writer, clock_view, app
          logger); clock_source = game_flow.clock_source() if still null;
          game_flow.register_fields comes at stage 7
 Stage 6  input_reader
-Stage 7  world_state; save_file; World structure's catalog, cell states and nav maps (ADR-0008);
+Stage 7  world_state; save_file; App registers `chance` (`master_seed`, kept, `TYPE_INT`,
+         `[0, ChanceStreams.MASTER_SEED_MAX]`) and `require(&"game/chance", "master_seed")`, and
+         keeps that writer for the new-game task only; World structure's catalog, cell states and nav maps (ADR-0008);
          game_flow.register_fields(world_state)
 Stage 8  heroes (stat catalogue opens)
 Stage 9  roster, conditions, hits, hero_actions, creatures, movement: records, streams, bases;
          stats registered (catalogue closes); register_fields(world_state); bind_condition_layer,
          bind_strike_sink
 Stage 10 WorldLayer, WorldViewport in the tree; mover_registry, world_query, nav_query;
-         World structure's file source (ADR-0008); the voice bus pool; ModeAskers made (Decision 4);
+         World structure's file source (ADR-0008); ModeAskers made (Decision 4);
          save_and_load = SaveAndLoad(world_state, save_file, writers in order, game_flow, asker,
          logger); world (World structure's root, ADR-0008: setup(..., collect_step = save_and_load,
          ...), add_child); save_and_load.bind_places(the class that implements PlaceTasks
-         (ADR-0008)); render_bridge, sound, kit (ModeChoices,
-         screens' askers), hud, combat_presentation (new or instantiate, setup, add_child)
-Stage 11 connect_listeners() (ADR-0006)
+         (ADR-0008)); render_bridge; VoiceBusPool, EngineVoiceOutput, ResTakeLoader and App's
+         ListenerView adapter, then sound (Sound.setup(...), add_child); kit (ModeChoices; each
+         screen owner's ModeAsker handed with that screen's define), then hud (Kit before Hud);
+         combat_presentation (new or instantiate, setup, add_child)
+Stage 11 connect_listeners() (ADR-0006); App connects ModeRequests.top_changed to
+         Sound._on_top_changed(top: TopState); Sound is not handed ModeRequests
 Stage 12 frame_loop.setup(deferrer, clock_source, clock_view, logger, true); every step in
          ADR-0004 Decision 2's order, then App.close_if_asked last in f7_between; add_child
 Stage 13 game_flow.start(&"boot", launch_tasks, &"exploring"). Start-up is done when this call
@@ -558,8 +571,8 @@ func fresh_master_seed() -> int
 static func master_seed_from(high: int, low: int) -> int
 
 # src/persistence/save/save_writer.gd
-## One module's continuous values, written at the collect step. Emits nothing, defers nothing,
-## calls no other module, changes no state, writes only its own registered kinds.
+## One module's continuous values, written at the collect step through the owner's FieldWriter;
+## store is for reads. Emits nothing, defers nothing, calls no other module, changes no state.
 @abstract class_name SaveWriter extends RefCounted
 @abstract func write_to(store: WorldState) -> void
 
@@ -598,9 +611,9 @@ func _init(kinds: Array[ConditionKind], tuning: ConditionsTuning, stats: PartySt
     deferrer: Deferrer, logger: Log) -> void
 ## Once, at stage 9. Before it, step_conditions logs one fault per call and does nothing.
 func bind_strike_sink(sink: StrikeSink) -> void
-## Stage 9: registers its kinds and fields; keeps no reference to the store.
+## Stage 9: registers its kinds and fields; keeps the FieldWriter register returns, never the store.
 func register_fields(store: WorldState) -> void
-## The adapter made in _init; holds Callable(self, "_write_to") only.
+## The adapter made in _init; holds Callable(self, "_write_to") only; _write_to writes through the kept FieldWriter.
 func save_writer() -> SaveWriter
 func step_conditions(clocks: ClockView) -> void      # step, w3_conditions
 ## Disconnects, clears the bound sink, empties its queues. Emits nothing.
@@ -677,7 +690,8 @@ ADR-0007's. Every other name is the architecture document's or this record's; AD
 7. A module must never construct, replace or reassign a service it was handed, nor write another
    module's state or store fields. Refill methods must fill the existing object and run only from a
    `LoadingTask` slice or the owner's own handler.
-8. A module that keeps saved fields must register them in `register_fields`; facts must be written
+8. A module that keeps saved fields must register them in `register_fields` and keep the
+   `FieldWriter` it returns; every store write must go through that writer; facts must be written
    through at once; continuous values only in `write_to`, which must not emit, defer, call another
    module or change state.
 9. A capability must come from App; a module must never pass it on, store another's or make one.
@@ -735,7 +749,6 @@ ADR-0007's. Every other name is the architecture document's or this record's; AD
 | A nested node is set up twice (by its root and by a walk) | A second `setup` call logged | `setup` on a nested node logs a fault on a second call; roots never use `find_children` for this |
 | `Services` grows past what a reader follows | Review | Split by layer; stages unchanged |
 | ADR-0004 renames a type this record uses | Its Accepted text | Rename here (the gate in Status) |
-| ADR-0003 does not emit `loaded` after `clear()` | Its answer | The new-game task calls Game flow's play-time reset through a `Callable` App hands it |
 | The game-designer wants play to resume streams after a load | Their answer to Decision 7's question | Save each stream's `state` (P6: exact) |
 
 ## GDD Requirements Addressed
@@ -766,7 +779,7 @@ None is left uncovered.
 ## Performance Implications
 
 - **CPU**: per frame, one flag test (`close_if_asked`). Boot builds about 40 objects once.
-  `collect()` is one `set_field` per value, inside ADR-0003's measured save. Not measured here.
+  `collect()` is one `FieldWriter.set_field` per value, inside ADR-0003's measured save. Not measured here.
 - **Memory**: one adapter per saving module; one generator per stream (eight now).
 - **Load Time**, **Network**: none.
 
@@ -798,7 +811,7 @@ Unit tests (the project's runner, no tree):
 6. The ban check finds each planted line and nothing in a clean tree that holds ADR-0009's
    `get_viewport().set_input_as_handled()` (P5, as a test of `tools/ci/spine_check.sh`).
 7. Every narrow base: `is_abstract()` true; no `_init` with parameters; no `var`.
-8. Per saving module: `write_to` writes only its registered kinds (`ids_by_kind` of every other kind
+8. Per saving module: its `FieldWriter`'s `set_field` of another module's kind is refused; `write_to` writes only its registered kinds (`ids_by_kind` of every other kind
    unchanged), emits nothing (recording listeners), defers nothing (`pending()` unchanged).
 9. `collect()` with `RecordingSaveWriter`s calls each once, in the fixed order.
 10. Before `bind_*`, a call that needs the partner logs one fault; a second `bind_*` logs a fault.
@@ -839,7 +852,7 @@ On a real machine: none needed.
 |---|---|
 | Architecture § 6.8, § 5.3 | Collect order: Game flow, Movement, Hero actions, Conditions, Creature behaviour, Roster, Heroes and party; three slots empty this pass; Roster not handed the store; § 5.1's stage list as Decision 9 |
 | Architecture § 9, § 13.3, § 20 | `play_stream`/`presentation_stream` in place of `stream(name, presentation_seed)`; § 20's question worded as Decision 7 |
-| ADR-0003 | `clear()` emits `loaded` (an empty report), so a holder reads its defaults on a new game; consider a per-owner field writer from `register` |
+| ADR-0003 | `clear()` emits `loaded`; a per-owner field writer from `register`. Met (ADR-0003, 15f742d and 23e23b8) |
 | ADR-0004 | Decision 8: App's `exit_after_frame` records; `App.close_if_asked` is the last `f7_between` step (add to Decision 2's table) |
 | ADR-0008 | Its assumption "App's `_exit_tree()` calls `teardown()`" becomes Decision 10's closing step; the launch and "Try again" lists begin with the new-game task (clear, master seed, reseed), or Hits draws unseeded |
 | ADR-0010 | Consider a per-part handle for `move_part` |
@@ -875,3 +888,7 @@ Confirming look (2026-12-13; CONCERNS, 1 blocking): C1 the root ban narrowed to 
 line in Validation 6's clean tree, re-run 26 of 26 and clean; C2 ADR-0008's names replaced by
 descriptions; C3 `_exit_tree` reports only; C4 ADR-0004 called Proposed; C5 the example tears down
 its `Deferrer` and asserts on the sink; C6 Validation 4 fixed (`master_seed_from`).
+
+2026-12-13, later: ADR-0003's `FieldWriter` folded in (the 14 edits of its diff check; `chance`
+registered by App at stage 7); ADR-0011's and ADR-0012's stage 10 and fakes asks met; Sound's
+device is handed to Sound only, not a `Services` field.
