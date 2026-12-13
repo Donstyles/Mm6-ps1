@@ -1,7 +1,7 @@
 # Story 025: The one Room bus takes the listener's room values, moves over `room_change_time`, and drops its tail while Stopped
 
 > **Epic**: Sound playback and mix
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/audio/`)
 > **Type**: Integration
 > **Estimate**: M
@@ -68,7 +68,7 @@ Rule 14: one room sound per place, three values (`wet_db`, `decay_s`, `damping`)
 **Story Type**: Integration
 **Required evidence**: `tests/integration/sound/sound_room_test.gd`, passing under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing
 
 ---
 
@@ -76,3 +76,17 @@ Rule 14: one room sound per place, three values (`wet_db`, `decay_s`, `damping`)
 
 - Depends on: `production/epics/sound/story-007-sound-built-at-stage-ten-wired-and-torn-down.md`, `production/epics/sound/story-010-holds-and-resumes-on-three-clocks.md`
 - Unlocks: `production/epics/sound/story-028-rooms-and-lean-by-ear.md`
+
+
+## Completion Notes (2026-12-13)
+
+- Files: `src/audio/sound.gd` (`_step_room`: the room from `ListenerView.room_sound_id()`, an unknown id reported once and treated as Open air; `wet_db`, `decay_s`, `damping` move in a straight line over `room_change_time`, to or from Open air only `wet_db` moves to or from -60 dB (0 linear at the floor); mapping `wet = 10^(wet_db/20)`, `room_size = clamp(decay_s / decay_full_s)`, a room row's `reverb_*` overrides replace the worked values; `_step_room_hold`: Room bus gain = Stopped hold over `hold_fade` times focus gain, the reverb replaced once at 0; `_send_of`: Room for Ambience, Effects and Voices while the echo is above -60 dB, interface-clock Voices Dry while Stopped; `VoiceLevel.to_room` is filled; the old focus-only room gain push is folded in), `src/audio/sound_handle.gd`, `tests/integration/sound/sound_room_test.gd` (4 tests, real `EngineVoiceOutput` and `VoiceBusPool` on Dummy under prefix `snd_room_`).
+- Seen failing first: `line 130: wet_db expected -12.0 within 0.1, got -inf`, `line 175: a line sends to Room when running`, `line 181: Room bus gain is 0 within hold_fade expected 0.0, got 1.0`.
+- Open: none for the stand-in view. Rooms from a baked place stay Blocked on ADR-0001. Whether Stone hall sounds like one is story 028.
+- For the lead: (1) the reverb's pre-delay is passed as 150 ms (the engine default, a constant in `sound.gd`) when a row sets none. (2) A by-ear `reverb_*` override applies only while the room is the one in force, so it drops away during a fade to Open air. (3) Owed to App (src/app): a real `ListenerView` adapter; none written here.
+
+### Lead rulings (2026-12-13, after the build)
+
+1. Room pre-delay of 150 ms (the engine default) and the -60 dB open-air floor stay constants in `sound.gd` for now: accepted. The floor is silence, not a tuning value. If by-ear tuning asks for pre-delay per room, it becomes a room-row field then.
+2. A room row's by-ear `reverb_*` overrides apply only while that room is in force, so they drop away during a fade to Open air: accepted.
+3. Owed to App: a real `ListenerView` adapter, when the party camera exists.

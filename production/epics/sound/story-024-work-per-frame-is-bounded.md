@@ -1,7 +1,7 @@
 # Story 024: Over 600 frames, wall and distance checks stay within their rates, and voices never exceed the pool
 
 > **Epic**: Sound playback and mix
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/audio/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -68,7 +68,7 @@ TR-sound-023: each playing Placed sound's wall line at most once per `recheck_ti
 **Story Type**: Logic
 **Required evidence**: `tests/unit/sound/sound_work_bound_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing
 
 ---
 
@@ -76,3 +76,16 @@ TR-sound-023: each playing Placed sound's wall line at most once per `recheck_ti
 
 - Depends on: `production/epics/sound/story-009-the-voice-budget.md`, `production/epics/sound/story-023-walls-lower-a-placed-sound.md`
 - Unlocks: `production/epics/sound/story-029-sound-cost-advisory.md`
+
+
+## Completion Notes (2026-12-13)
+
+- Files: `src/audio/sound.gd` (`sleeping_checks()` counter read by the test), `tests/unit/sound/sound_work_bound_test.gd` (1 test: 32 Placed loops Playing, 100 Sleeping, 600 frames at 60 a second, plus 40 interface and 12 music asks a second).
+- Seen failing first: `SCRIPT ERROR: Invalid call. Nonexistent function 'sleeping_checks' in base 'Node (Sound)'` (the suite exited 3).
+- Passed at once after the code of 023, so broken on purpose and restored: the next wall line due now instead of after `recheck_time`: `wall line gap at (3.0, 0.0, 0.0) expected at least 0.2499, got 0.0167`.
+- Open: none. Rechecks fall due from the frame they were tried, so a burst of starts spreads over `ceil(32 / wall_rays_max)` frames and stays spread.
+- For the lead: the distance bound is read as a count of sleeper tries per 0.25 s window (at most 100), since a sleeper's own try cannot be seen from outside.
+
+### Lead rulings (2026-12-13, after the build)
+
+1. The distance bound is checked as a count of sleeper tries per 0.25 s window (at most 100), read through `Sound.sleeping_checks()`: accepted. The counter is a test port and costs one integer.

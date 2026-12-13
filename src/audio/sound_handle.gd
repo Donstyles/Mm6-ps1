@@ -31,6 +31,10 @@ var _paused: bool = false
 var _source_key: StringName = &""
 var _slot: int = 0
 var _position: Vector3 = Vector3.ZERO
+var _blocked: bool = false
+var _blocked_db: float = 0.0
+var _to_room: bool = false
+var _next_wall: float = 0.0
 
 
 ## A handle in `state`; `refusal` names the reason when REFUSED.

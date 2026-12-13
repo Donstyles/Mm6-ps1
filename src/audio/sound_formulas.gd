@@ -1,5 +1,5 @@
 ## Sound's formulas (GDD formulas 1 to 6; ADR-0012 Key Interfaces): pure and static, no state, no
-## engine call. Formulas 2, 4 and the angle come with sound story 022; formula 5 with story 014.
+## engine call. Formula 5 came with story 014.
 class_name SoundFormulas
 extends RefCounted
 
@@ -28,6 +28,14 @@ static func voice_gain(level_db: float, take_db: float, duck_db: float, blocked_
 		held_music_db: float, distance: float, group_slider: float, master_slider: float) -> float:
 	return db_to_linear(level_db + take_db + duck_db + blocked_db + held_music_db) \
 			* distance * group_slider * master_slider
+
+
+## Formula 2: a hero's place in the ears, `((2 x slot - 1) / party_size - 1) x party_pan_width`.
+## Slot 1 is the leftmost plate. The caller has already refused a slot outside 1 to `party_size`.
+static func slot_pan(slot: int, party_size: int, party_pan_width: float) -> float:
+	if party_size <= 0:
+		return 0.0
+	return (float(2 * slot - 1) / float(party_size) - 1.0) * party_pan_width
 
 
 ## Formula 4: the pan of a sound at `angle_deg` from the view, `clamp(sin(angle) x pan_width, -1, 1)`.

@@ -7,7 +7,10 @@
 ## wakes (rule 18; story 009); holds and resumes on three clocks, and rule 7's refusal (rules 6,
 ## 7; story 010); takes never twice running and spreads, read back from `levels()` (rule 15;
 ## story 012); `min_gap` and `max_instances` by name and one Voices line per speaker (rules 16,
-## 17; story 013); music cut under a Stopped level outside the no-world modes (rule 9; story 011).
+## 17; story 013); music cut under a Stopped level outside the no-world modes (rule 9; story 011);
+## Slot and Party leans, distance with a moving source and loops that sleep beyond `far` (rules 10,
+## 11, 13; story 022); walls, one ray at a Placed start and rechecks within `wall_rays_max` (rule 12;
+## story 023; story 024's bounds); the one Room bus and sends (rule 14; story 025).
 class_name Sound
 extends Node
 
@@ -17,6 +20,12 @@ const PITCH_LOWEST: float = 0.5
 const PITCH_HIGHEST: float = 2.0
 ## A reckoned place this close to a take's end counts as the end (float sums of frame steps).
 const END_SLACK_S: float = 0.000001
+
+## Rule 14: where an echo's `wet_db` ends in Open air (the GDD's figure, not a tuning knob).
+const ROOM_OPEN_AIR_DB: float = -60.0
+## The engine reverb's own pre-delay in ms, passed when a room row sets none (Decision 11: other
+## settings at the engine's defaults).
+const ROOM_DEFAULT_PREDELAY_MS: float = 150.0
 
 const _TAG: StringName = &"sound"
 const _NO_VOICE: int = -1
@@ -76,6 +85,29 @@ var _focus_gain: float = 1.0
 var _announced: Array[SoundHandle] = []
 ## `_duck_db` as a linear gain, applied to sounds of importance 1 or 2 outside Interface (rule 19).
 var _duck_gain: float = 1.0
+## The interface clock summed over Sound's own steps, for rechecks (rule 12, rule 18).
+var _now: float = 0.0
+## How many sleeping loops were tried for waking so far (story 024 reads it).
+var _sleeping_checks: int = 0
+## Reused by every wall ray (ADR-0010: caller-owned, never made per call).
+var _ray_hit: RayHit = RayHit.new()
+## Rule 14: the room in force (null: Open air or a room with no echo) and the three values as they
+## stand, moving in a straight line from `_room_from` to `_room_to` as `_room_t` goes 0 to 1.
+var _room_target: SoundRoom = null
+var _room_from: Vector3 = Vector3(ROOM_OPEN_AIR_DB, 0.0, 0.0)
+var _room_to: Vector3 = Vector3(ROOM_OPEN_AIR_DB, 0.0, 0.0)
+var _room_now: Vector3 = Vector3(ROOM_OPEN_AIR_DB, 0.0, 0.0)
+var _room_t: float = 1.0
+var _room_snap: bool = false
+var _room_pushed: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, ROOM_DEFAULT_PREDELAY_MS])
+var _room_reported: Dictionary[StringName, bool] = {}
+## True while the echo is above Open air's floor, so sounds that take room sound feed it.
+var _room_active: bool = false
+## The Room bus's Stopped hold gain, 1 to 0 over `hold_fade`; the tail is dropped once it is 0.
+var _room_hold: float = 1.0
+var _room_tail_dropped: bool = false
+var _room_gain_pushed: float = 1.0
+var _stopped: bool = false
 
 
 func _init() -> void:
@@ -207,13 +239,16 @@ func present(clocks: ClockView) -> void:
 		_apply_options(_pending_options)
 		_pending_options = null
 	var step: float = clocks.interface_step()
+	_now += step
 	_step_music_cut(step)
 	_step_duck(step)
 	_step_focus(step)
+	_step_room(step)
 	for voice: int in _voice_owner.size():
 		var handle: SoundHandle = _voice_owner[voice]
 		if handle != null:
 			_advance(handle, step)
+	_recheck_walls()
 	for handle: SoundHandle in _queue.pending:
 		_start(handle)
 	_queue.pending.clear()
@@ -221,6 +256,12 @@ func present(clocks: ClockView) -> void:
 	_mark_heard()
 	_queue.emit_burst()
 	_announced.clear()
+
+
+## How many times a sleeping loop was tried for waking (its distance looked at) so far. For tests
+## of rule 18's bound: each loop at most once per `recheck_time`.
+func sleeping_checks() -> int:
+	return _sleeping_checks
 
 
 ## Refills `out` with one row per voice (Decision 16); rows are made only when the count differs.
@@ -243,6 +284,8 @@ func levels(out: Array[VoiceLevel]) -> void:
 		row.take = handle._take if handle != null else 0
 		row.take_db = handle._take_db if handle != null else 0.0
 		row.is_held = handle != null and handle._state == SoundHandle.State.HELD
+		row.blocked = handle != null and handle._blocked
+		row.to_room = handle != null and handle._to_room
 
 
 ## Decides one request at once, in the GDD's order (Decision 5). Called only by the queue.
@@ -604,6 +647,12 @@ func _advance(handle: SoundHandle, step: float) -> void:
 		if handle._def.loop and _group_gain[handle._def.group] == 0.0:
 			_sleep_now(handle)
 			return
+		if handle._def.placement == SoundKinds.Placement.PLACED:
+			if handle._def.loop and _beyond_far(handle):
+				_sleep_now(handle)
+				return
+			handle._loudness = _loudness(handle)
+			_step_blocked(handle, step)
 		var held: bool = _clock_held(handle._def.clock)
 		var hold_step: float = step / maxf(_knobs.hold_fade, END_SLACK_S)
 		if held:
@@ -613,10 +662,12 @@ func _advance(handle: SoundHandle, step: float) -> void:
 			handle._state = SoundHandle.State.PLAYING
 			handle._hold_gain = minf(handle._hold_gain + hold_step, 1.0)
 		_write_paused(handle, held and handle._hold_gain == 0.0)
+		_update_send(handle)
 		if handle._paused:
 			return
 		handle._place_s += step * handle._pitch
-		var target: float = handle._loudness * _mix_gain(handle._def.group) * _duck_of(handle) * handle._hold_gain
+		var target: float = handle._loudness * _mix_gain(handle._def.group) * _duck_of(handle) \
+				* handle._hold_gain * db_to_linear(handle._blocked_db)
 		if handle._wake_left > 0.0:
 			handle._wake_left = maxf(handle._wake_left - step, 0.0)
 			target *= 1.0 - handle._wake_left / handle._wake_total
@@ -683,13 +734,16 @@ func _step_focus(step: float) -> void:
 		return
 	var move: float = step / maxf(_knobs.focus_fade, END_SLACK_S)
 	_focus_gain = maxf(target, _focus_gain - move) if target < _focus_gain else minf(target, _focus_gain + move)
-	_output.set_room_gain(_focus_gain)
 
 
-## Rule 23 and formula 4: a voice's lean. 0 in Mono and for every placement but Placed (Slot and
-## Party leans are story 022's); a Placed sound leans by `sin(angle) x pan_width`.
+## Rules 10, 13, 23 and formulas 2 and 4: a voice's lean. 0 in Mono, for Flat and for Party; a Slot
+## sound leans by formula 2 and a Placed sound by `sin(angle) x pan_width`.
 func _lean_of(handle: SoundHandle) -> float:
-	if _mono or handle._def.placement != SoundKinds.Placement.PLACED:
+	if _mono:
+		return 0.0
+	if handle._def.placement == SoundKinds.Placement.SLOT:
+		return SoundFormulas.slot_pan(handle._slot, _party_size, _knobs.party_pan_width)
+	if handle._def.placement != SoundKinds.Placement.PLACED:
 		return 0.0
 	var angle: float = SoundFormulas.angle_deg(_listener.listener_transform(), handle._position)
 	return SoundFormulas.pan(angle, _knobs.pan_width)
@@ -777,7 +831,7 @@ func _duck_depth_of(handle: SoundHandle) -> float:
 ## A Placed sound's distance is taken now, from its current position.
 func _ear_gain(handle: SoundHandle) -> float:
 	if handle._def.placement == SoundKinds.Placement.PLACED:
-		return _loudness(handle)
+		return _loudness(handle) * db_to_linear(handle._blocked_db)
 	return handle._loudness
 
 
@@ -836,8 +890,10 @@ func _start(handle: SoundHandle) -> void:
 	handle._place_s = handle._from
 	handle._hold_gain = 1.0
 	handle._lean = _lean_of(handle)
-	handle._gain = handle._loudness * _mix_gain(handle._def.group) * _duck_of(handle)
-	_output.start(voice, handle._stream, handle._from, handle._pitch, handle._gain, handle._lean, false)
+	_try_wall(handle, true)
+	handle._gain = handle._loudness * _mix_gain(handle._def.group) * _duck_of(handle) * db_to_linear(handle._blocked_db)
+	handle._to_room = _send_of(handle)
+	_output.start(voice, handle._stream, handle._from, handle._pitch, handle._gain, handle._lean, handle._to_room)
 
 
 ## A pending start that will never take a voice: a single Ends, a loop sleeps (Decision 5).
@@ -906,7 +962,8 @@ func _recheck(step: float) -> void:
 
 
 func _can_wake(handle: SoundHandle) -> bool:
-	if _free_count == 0 or _group_gain[handle._def.group] == 0.0 or _clock_held(handle._def.clock) or _beyond_far(handle):
+	_sleeping_checks += 1
+	if _beyond_far(handle) or _free_count == 0 or _group_gain[handle._def.group] == 0.0 or _clock_held(handle._def.clock):
 		return false
 	var share: int = _share_of(handle._def.group)
 	var count: int = 0
@@ -928,7 +985,10 @@ func _wake(handle: SoundHandle) -> void:
 	handle._wake_total = maxf(_knobs.wake_fade, END_SLACK_S)
 	handle._wake_left = handle._wake_total
 	handle._gain = 0.0
-	_output.start(voice, handle._stream, handle._place_s, handle._pitch, 0.0, handle._lean, false)
+	handle._loudness = _loudness(handle)
+	_try_wall(handle, true)
+	handle._to_room = _send_of(handle)
+	_output.start(voice, handle._stream, handle._place_s, handle._pitch, 0.0, handle._lean, handle._to_room)
 
 
 func _take_voice() -> int:
@@ -968,3 +1028,144 @@ func _forget_loop(handle: SoundHandle) -> void:
 	var by_source: Dictionary = _loops[handle._def.id]
 	if by_source.get(handle._source_key) == handle:
 		by_source.erase(handle._source_key)
+
+
+## Rule 12: one world ray from the listener to a Placed sound's source with `MASK_WORLD`; any hit,
+## NOT_LOADED included, is a wall. A sound that carries through walls is never tried. At a start
+## (`jump`) the cut is taken at once; the next recheck falls due `recheck_time` later.
+func _try_wall(handle: SoundHandle, jump: bool) -> void:
+	var def: SoundDef = handle._def
+	if def.placement != SoundKinds.Placement.PLACED or def.through_walls or _query == null:
+		return
+	handle._blocked = _query.ray(_listener.listener_transform().origin, handle._position,
+			WorldQuery.MASK_WORLD, _ray_hit)
+	handle._next_wall = _now + _knobs.recheck_time
+	if jump:
+		handle._blocked_db = _knobs.blocked_cut if handle._blocked else 0.0
+
+
+## Rule 12 and Decision 10: at most `wall_rays_max` rechecks a frame, in the order they fell due,
+## each Playing Placed sound at most once per `recheck_time`; none for a sleeping loop. A late
+## recheck keeps its last answer meanwhile.
+func _recheck_walls() -> void:
+	for _ray: int in _knobs.wall_rays_max:
+		var due: SoundHandle = null
+		for handle: SoundHandle in _voice_owner:
+			if handle == null or handle._state != SoundHandle.State.PLAYING or handle._next_wall > _now:
+				continue
+			if handle._def.placement != SoundKinds.Placement.PLACED or handle._def.through_walls:
+				continue
+			if due == null or handle._next_wall < due._next_wall:
+				due = handle
+		if due == null:
+			return
+		_try_wall(due, false)
+
+
+## Rule 12: the cut moves in a straight line, reaching `blocked_cut` or 0 in `blocked_fade`.
+func _step_blocked(handle: SoundHandle, step: float) -> void:
+	var target: float = _knobs.blocked_cut if handle._blocked else 0.0
+	if handle._blocked_db == target:
+		return
+	var move: float = absf(_knobs.blocked_cut) * step / maxf(_knobs.blocked_fade, END_SLACK_S)
+	if target < handle._blocked_db:
+		handle._blocked_db = maxf(target, handle._blocked_db - move)
+	else:
+		handle._blocked_db = minf(target, handle._blocked_db + move)
+
+
+## Rule 14 (Decision 11): the room the listener is in, its three values moved in a straight line over
+## `room_change_time`, the Room bus's hold, and the tail dropped once while Stopped. To or from Open
+## air only `wet_db` moves (to or from -60 dB); the others change at once.
+func _step_room(step: float) -> void:
+	_stopped = _clocks.level_in_force() == ClockView.Level.STOPPED
+	var room: SoundRoom = _room_in_force()
+	if room != _room_target:
+		_room_target = room
+		_room_from = _room_now
+		var from_open: bool = _room_now.x <= ROOM_OPEN_AIR_DB
+		if room == null:
+			_room_to = Vector3(ROOM_OPEN_AIR_DB, _room_now.y, _room_now.z)
+			_room_snap = true
+		else:
+			_room_to = Vector3(room.wet_db, room.decay_s if room.decay_s_set else 0.0,
+					room.damping if room.damping_set else 0.0)
+			_room_snap = from_open
+		_room_t = 0.0
+	if _room_t < 1.0:
+		_room_t = minf(_room_t + step / maxf(_knobs.room_change_time, END_SLACK_S), 1.0)
+		if _room_t >= 1.0:
+			_room_now = _room_to
+		else:
+			var along: Vector3 = _room_from.lerp(_room_to, _room_t)
+			_room_now = Vector3(along.x, _room_to.y if _room_snap else along.y, _room_to.z if _room_snap else along.z)
+	_room_active = _room_now.x > ROOM_OPEN_AIR_DB
+	_push_room()
+	_step_room_hold(step)
+
+
+## The room sound in force: null for no id, an id the table does not hold (reported once), or a room
+## with no echo.
+func _room_in_force() -> SoundRoom:
+	var id: StringName = _listener.room_sound_id()
+	if id == &"":
+		return null
+	for room: SoundRoom in _rooms:
+		if room.id == id:
+			return room if room.wet_db_set else null
+	if not _room_reported.has(id):
+		_room_reported[id] = true
+		_log.warn(_TAG, "no room sound is named %s; Open air is used" % id)
+	return null
+
+
+## Pushes the reverb's values when they changed: `wet` from `wet_db`, `room_size` from `decay_s`
+## over `decay_full_s`, a room row's by-ear overrides replacing the worked values.
+func _push_room() -> void:
+	var wet: float = 0.0 if _room_now.x <= ROOM_OPEN_AIR_DB else db_to_linear(_room_now.x)
+	var size: float = clampf(_room_now.y / maxf(_knobs.decay_full_s, END_SLACK_S), 0.0, 1.0)
+	var damping: float = _room_now.z
+	var predelay: float = ROOM_DEFAULT_PREDELAY_MS
+	if _room_target != null and _room_active:
+		wet = _room_target.reverb_wet if _room_target.reverb_wet_set else wet
+		size = _room_target.reverb_room_size if _room_target.reverb_room_size_set else size
+		predelay = _room_target.reverb_predelay_ms if _room_target.reverb_predelay_ms_set else predelay
+	if wet == _room_pushed[0] and size == _room_pushed[1] and damping == _room_pushed[2] and predelay == _room_pushed[3]:
+		return
+	_room_pushed[0] = wet
+	_room_pushed[1] = size
+	_room_pushed[2] = damping
+	_room_pushed[3] = predelay
+	_output.set_room(wet, size, damping, predelay)
+
+
+## The Room bus's gain is the Stopped hold times the focus gain; it steps to 0 over `hold_fade` while
+## Stopped, then the reverb is replaced once (the tail goes), and it returns over `hold_fade`.
+func _step_room_hold(step: float) -> void:
+	var move: float = step / maxf(_knobs.hold_fade, END_SLACK_S)
+	_room_hold = maxf(_room_hold - move, 0.0) if _stopped else minf(_room_hold + move, 1.0)
+	var gain: float = _room_hold * _focus_gain
+	if gain != _room_gain_pushed:
+		_room_gain_pushed = gain
+		_output.set_room_gain(gain)
+	if _room_hold == 0.0 and not _room_tail_dropped:
+		_room_tail_dropped = true
+		_output.drop_room_tail()
+	elif _room_hold > 0.0:
+		_room_tail_dropped = false
+
+
+## Decision 9's send: Room when the group takes room sound (not Interface, not Music) and the echo
+## is on; interface-clock Voices go Dry while Stopped.
+func _send_of(handle: SoundHandle) -> bool:
+	var group: SoundKinds.Group = handle._def.group
+	if not _room_active or group == SoundKinds.Group.INTERFACE or group == SoundKinds.Group.MUSIC:
+		return false
+	return not (group == SoundKinds.Group.VOICES and handle._def.clock == SoundKinds.Clock.INTERFACE and _stopped)
+
+
+func _update_send(handle: SoundHandle) -> void:
+	var to_room: bool = _send_of(handle)
+	if to_room != handle._to_room:
+		handle._to_room = to_room
+		_output.set_to_room(handle._voice, to_room)

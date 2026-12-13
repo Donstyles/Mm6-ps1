@@ -1,7 +1,7 @@
 # Story 023: A wall between source and listener lowers a placed sound, checked by one world ray at start and every `recheck_time`
 
 > **Epic**: Sound playback and mix
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/audio/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -68,7 +68,7 @@ Rule 12: walls lower a placed sound (closed doors solid, creatures not); a sound
 **Story Type**: Logic
 **Required evidence**: `tests/unit/sound/sound_walls_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing
 
 ---
 
@@ -76,3 +76,17 @@ Rule 12: walls lower a placed sound (closed doors solid, creatures not); a sound
 
 - Depends on: `production/epics/sound/story-022-placement-and-lean.md`, `production/epics/sound/story-014-lowering-by-importance.md`
 - Unlocks: `production/epics/sound/story-024-work-per-frame-is-bounded.md`
+
+
+## Completion Notes (2026-12-13)
+
+- Files: `src/audio/sound.gd` (`_try_wall`: one `MASK_WORLD` ray listener to source, any hit including NOT_LOADED blocks, none for `through_walls`; one ray at each Placed start and wake, taken at once; `_recheck_walls`: at most `wall_rays_max` a frame, oldest due first, each voice due `recheck_time` after its last ray, Playing voices only; `_step_blocked` moves the cut in a straight line over `blocked_fade`; formula 5's `ear_gain` now includes the current cut), `src/audio/sound_handle.gd`, `VoiceLevel.blocked` is filled; `tests/unit/sound/sound_walls_test.gd` (8 tests).
+- Seen failing first: `line 125: blocked expected -9.0 within 0.05, got 0.0`, `line 191: one ray each in the starting step expected 32, got 0`, `line 183: blocked: duck_db 0 expected 0.0 within 0.05, got -4.0`.
+- Passed at once, so broken on purpose and restored: the cut taken in one step: `line 143: no frame drops it more than a tenth: 0.514`.
+- Open: AC-16 in a real place (world-queries epic and a place), as the story says. `Sound` takes a null query as no walls; App passes `NoWorldQuery` until that epic.
+- For the lead: a sound that starts behind a wall starts already cut (no fade in); later changes fade over `blocked_fade`. A late recheck keeps its last answer.
+
+### Lead rulings (2026-12-13, after the build)
+
+1. A sound that starts behind a wall starts already cut, with no fade in. Later changes fade over `blocked_fade`. A late recheck keeps its last answer: accepted.
+2. A null `WorldQuery` means no walls: accepted. App already passes `NoWorldQuery` (`src/app/boot_stages.gd` stage 10), so nothing is owed there.

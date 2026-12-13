@@ -1,7 +1,7 @@
 # Story 022: Slot, Party and Placed sounds lean and fade by formulas 2 to 4, and loops sleep beyond `far`
 
 > **Epic**: Sound playback and mix
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/audio/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -68,7 +68,7 @@ Rules 10, 11 and 13: a hero's slot leans by formula 2; a placed source fades wit
 **Story Type**: Logic
 **Required evidence**: `tests/unit/sound/sound_placement_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing
 
 ---
 
@@ -76,3 +76,17 @@ Rules 10, 11 and 13: a hero's slot leans by formula 2; a placed source fades wit
 
 - Depends on: `production/epics/sound/story-009-the-voice-budget.md`
 - Unlocks: `production/epics/sound/story-023-walls-lower-a-placed-sound.md`, `production/epics/sound/story-027-a-heros-hurt-sound-is-a-slot-sound.md`
+
+
+## Completion Notes (2026-12-13)
+
+- Files: `src/audio/sound_formulas.gd` (`slot_pan`, formula 2), `src/audio/sound.gd` (`_lean_of` gives Slot by formula 2, Party and Flat 0, Placed formula 4, Mono 0; a Placed voice's distance gain is refreshed each frame from the listener, so a moved source or listener fades; a Placed loop now beyond `far` sleeps and frees its voice; `_can_wake` tries distance first), `tests/unit/sound/sound_placement_test.gd` (11 tests).
+- Seen failing first: `line 102: slot 1 expected -0.45 within 0.0001, got 0.0` (and slots 2 to 4), `line 200: moved to 16 m expected 0.25 within 0.0001, got 1.0`, `line 236: voice freed expected 0, got 1`.
+- Passed at once, so broken on purpose and restored: `_beyond_far` returning false: `line 210: asked far away expected 3, got 1` and the drift test failed. (Breaking only `_can_wake`'s distance test did not fail: the per-frame sleep of a far loop catches it, so the two guards cover each other.)
+- Open: none. How a lean sounds is story 028's.
+- For the lead: (1) a Placed loop beyond `far` while playing sleeps at once (checked per frame with the distance already worked out); the GDD names only the start and the recheck of sleepers. (2) `_loudness` of a Placed voice is now refreshed each frame, so rule 18's ranking sees the current distance.
+
+### Lead rulings (2026-12-13, after the build)
+
+1. A Placed loop beyond `far` while playing sleeps at once, checked each frame: accepted. It is the same rule as at start, kept true while the sound plays. A GDD one-liner for the owner adds it to the sleep rule.
+2. A Placed voice's loudness is refreshed each frame, so rule 18's ranking sees the current distance: accepted.

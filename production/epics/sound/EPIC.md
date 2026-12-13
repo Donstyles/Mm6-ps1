@@ -95,10 +95,10 @@ Stories 001 to 007 are the minimum Sound that Boot stage 10 builds; build them f
 | 019 | [With 32 loud sounds at once, the mix never passes `output_ceiling`, and the limiter does not pump](story-019-the-limiter-holds-the-ceiling.md) | Visual/Feel | Ready | 1 | ADR-0012 |
 | 020 | [A hold's fade has no steps, and opening the pause menu over sounds makes no click](story-020-a-hold-fades-without-clicks.md) | Visual/Feel | Ready | 1 | ADR-0012 |
 | 021 | [A sound leaves the machine within 50 ms of being asked, measured on the reference class (advisory)](story-021-latency-advisory.md) | Integration | Ready | 1 (advisory) | ADR-0012, ADR-0013 |
-| 022 | [Slot, Party and Placed sounds lean and fade by formulas 2 to 4, and loops sleep beyond `far`](story-022-placement-and-lean.md) | Logic | Ready | 2 | ADR-0012 |
-| 023 | [A wall between source and listener lowers a placed sound, checked by one world ray at start and every `recheck_time`](story-023-walls-lower-a-placed-sound.md) | Logic | Ready | 2 | ADR-0012, ADR-0010 |
-| 024 | [Over 600 frames, wall and distance checks stay within their rates, and voices never exceed the pool](story-024-work-per-frame-is-bounded.md) | Logic | Ready | 2 | ADR-0012 |
-| 025 | [The one Room bus takes the listener's room values, moves over `room_change_time`, and drops its tail while Stopped](story-025-room-sound-with-a-stand-in-view.md) | Integration | Ready | 2 | ADR-0012 |
+| 022 | [Slot, Party and Placed sounds lean and fade by formulas 2 to 4, and loops sleep beyond `far`](story-022-placement-and-lean.md) | Logic | Complete | 2 | ADR-0012 |
+| 023 | [A wall between source and listener lowers a placed sound, checked by one world ray at start and every `recheck_time`](story-023-walls-lower-a-placed-sound.md) | Logic | Complete | 2 | ADR-0012, ADR-0010 |
+| 024 | [Over 600 frames, wall and distance checks stay within their rates, and voices never exceed the pool](story-024-work-per-frame-is-bounded.md) | Logic | Complete | 2 | ADR-0012 |
+| 025 | [The one Room bus takes the listener's room values, moves over `room_change_time`, and drops its tail while Stopped](story-025-room-sound-with-a-stand-in-view.md) | Integration | Complete | 2 | ADR-0012 |
 | 026 | [A removed source's loop fades out, a replaced world ends every world and stage sound at once, and nothing is saved](story-026-sources-that-go-away.md) | Logic | Ready | 2 | ADR-0012, ADR-0008 |
 | 027 | [When the hero in slot 3 is hurt, that hero's hurt sound is asked as a Slot sound and leans to 0.15](story-027-a-heros-hurt-sound-is-a-slot-sound.md) | Integration | Ready | 2 | ADR-0012, ADR-0018 |
 | 028 | [By ear, a turning lean has no zipper noise and each room sounds like itself](story-028-rooms-and-lean-by-ear.md) | Visual/Feel | Ready | 2 | ADR-0012 |
