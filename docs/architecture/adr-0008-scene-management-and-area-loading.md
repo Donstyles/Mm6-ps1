@@ -291,10 +291,25 @@ flight leaves only an engine warning (P6).
 
 The collect before a place unloads is the first call of `LeavePlaceTask` slice 2, the slice that
 frees: `CollectStep.collect()` (ADR-0005), in F0 with Loading in force, so nothing moves between
-collect and free. Then `area_left(place)`, then the free in the same call. Answers run at the drain
-after `step_loading`: Hits spends every shot (rule 29), Conditions drops the place's creatures'
-conditions (rule 27), Creature behaviour stops their thinking (rule 40), Roster removes their bodies
-and figures. They must not query the world: the old place is `NOT_LOADED`. A place never played gets
+collect and free. Then `area_left(place)`, then the free in the same call.
+
+**What `area_left` may cause** (for ADR-0006's defer graph). Emitter: World structure, in F0,
+`LeavePlaceTask` slice 2, between the collect and the free; played places only. R records only; D
+defers its answer to the drain after `step_loading`.
+
+| Listener | R or D | Its answer | May announce |
+|---|---|---|---|
+| Hits | D | Every shot in flight in that place is spent (rule 29): no hit, no harm | Nothing |
+| Conditions | D | The place's creatures' conditions are gone with them (rule 27); not an ending of rule 16's list. Heroes' conditions travel, untouched | Nothing |
+| Creature behaviour | D | The place's creatures stop thinking (rule 40) | Nothing |
+| Roster | D | The place's creatures end: bodies removed | Nothing |
+| Sound | R | Ends world and stage voices | Nothing |
+| Figures | R | Frees its figures in its next step (ADR-0014) | Nothing |
+
+No answer announces anything: nobody is left in the place to hear. A listener that must announce
+on `area_left` needs an amendment here first, naming the signal.
+
+The answers must not query the world: the old place is `NOT_LOADED`. A place never played gets
 no collect and no `area_left`: nothing happened there, and what later tasks of a failed run made
 (creatures) is theirs to clear in their own `begin()` (ADR-0004: `begin()` leaves a task safe to
 run again). On a LOAD the collect writes values the read then replaces: harmless, and it keeps a
@@ -305,7 +320,7 @@ failed read from losing them (ADR-0003 Decision 12).
 - **A place unloads only inside a Loading** (`LeavePlaceTask` slice 1 or 2, `LoadPlaceTask.begin()`)
   or at teardown. Without streaming all its cells leave in one call, so the store's "last cell out"
   (ADR-0003 Decision 3) is that call.
-- **A record's `place` is moved by the thing's owning system**, `set_place(id, place)` on its own
+- **A record's `place` is moved by the thing's owning system**, `set_place(id, kind, place)` on its own
   `FieldWriter` (ADR-0003 Key Interfaces),
   written through when the thing changes place. A thing that crosses with the party (a follower, 47)
   is moved in its owner's answer to `place_change_began(from, to)`, a frame before the collect and
@@ -498,7 +513,9 @@ func units_total() -> int
 ## System 3: the PlaceRoot node and its loader.
 class_name WorldStructure extends Node3D
 signal place_change_began(from_place: StringName, to_place: StringName)
-signal area_left(place_name: StringName)            # Hits 29, Conditions 27, Behaviour 40
+## F0, LeavePlaceTask slice 2, played places only. D: Hits 29, Conditions 27, Behaviour 40,
+## Roster; R: Sound, Figures. No answer announces anything (Decision 8's table).
+signal area_left(place_name: StringName)
 signal cell_loaded(place_name: StringName, cell_id: String)     # at LoadPlaceTask DONE
 signal cell_unloaded(place_name: StringName, cell_id: String)
 signal place_loaded(place_name: StringName)
@@ -538,7 +555,8 @@ func teardown() -> void
 Names this record relies on, beyond the Ordering Note's: ADR-0004 `request`, `level_changed`,
 `top_changed`, `asker_told` (`&"displaced"`, `&"closed_from_outside"`), `closing_began`,
 `RequestAnswer.Answer`, `step_loading`, `FrameLoop.run_frames`, `Deferrer`; ADR-0003
-`WorldState.register` (returns `FieldWriter`), `FieldWriter.set_field`, `FieldWriter.set_place`,
+`WorldState.register` (returns `FieldWriter`), `FieldWriter.set_field`,
+`FieldWriter.set_place(id, kind, place)`,
 `WorldState.get_field`, `cell_loaded`, `cell_unloaded`; ADR-0002 `room_at`; § 13 `WorldQuery.CellState`, `MoverRegistry.add_part`, `remove_part`,
 `move_part`, `PhysicsWorldQuery`, `ServerNavQuery`, `RecordingCollectStep`, `RecordingModeRequests`.
 
@@ -706,6 +724,7 @@ ADR-0002 (warm-up), ADR-0010 (navigation queries); architecture § 6.3 to § 6.8
 | ADR-0010 | WorldQuery tells a hit's ground kind through the `GroundKinds` view (`ground_kind(body, face_index)`). `ServerNavQuery` rejects a path that ends in or crosses a cell `CellStates` does not mark ready for its class, whatever the engine returns; collision layers of chunks and parts; the sweep across chunk seams; whether it, not World structure, makes the class maps |
 | ADR-0002 | The warm-up as a `LoadingTask` after the creatures in every list |
 | Movement's stories | `place_at` resolves its arrival at its own `begin()`; an unknown id is `FAILED` (`sys.loading.arrival_unknown`) |
+| ADR-0006 | **Met here.** `area_left`'s emitter, step, listeners (R or D) and what each answer may announce (nothing) are in Decision 8's table |
 | ADR-0012 | Sound reads the room at the listener through `RoomSounds.room_sound_at(point)`, wrapped by App's `ListenerView`. Nothing new is asked of ADR-0001: room boxes, cell room extents and `RoomInfo.sound` are baked |
 | Architecture document | § 5.3, § 6.5 F0 item 2 and § 13.2: ADR-0004's two lists and these tasks; § 6.3: Decision 1; § 6.6's removal text names `free_rid` for server bodies; § 6.7: Decision 5; § 10.1: Decision 2; § 19 rows 6 and 26 closed |
 | System 35 (Title) | Pass `leave_place_task` in every Loading it asks for |

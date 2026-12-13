@@ -365,7 +365,9 @@ calls beyond that base: `log_sink`, `app_exit`, `clock_source`, `data_source`, W
 starts them (`game_flow`, `heroes`, `conditions`, ...). So a test that wants a fake for one module
 does not go through App: it builds the two or three objects it needs by hand (Implementation
 Guidelines, the example). App with pre-filled fields is for the few whole-game tests (the wiring
-test, the combat room harness).
+test, the combat room harness). `RecordingVoiceOutput` has no field: it is for Sound's own tests,
+built by hand as in the example; whole-game tests run `EngineVoiceOutput` headless on the Dummy
+audio driver (ADR-0012 measures on it).
 
 ```
 Stage 1  log_sink (ConsoleLogSink), logger; app_exit (App's adapter);
@@ -392,7 +394,7 @@ Stage 10 WorldLayer, WorldViewport in the tree; mover_registry, world_query, nav
          World structure's file source (ADR-0008); ModeAskers made (Decision 4);
          save_and_load = SaveAndLoad(world_state, save_file, writers in order, game_flow, asker,
          logger); world (World structure's root, ADR-0008: setup(..., collect_step = save_and_load,
-         ...), add_child); save_and_load.bind_places(the class that implements PlaceTasks
+         ...), add_child); world.register_fields(world_state); save_and_load.bind_places(the class that implements PlaceTasks
          (ADR-0008)); render_bridge; VoiceBusPool, EngineVoiceOutput, ResTakeLoader and App's
          ListenerView adapter, then sound (Sound.setup(...), add_child); kit (ModeChoices; each
          screen owner's ModeAsker handed with that screen's define), then hud (Kit before Hud);

@@ -578,13 +578,15 @@ Each row is one change to ADR-0001 as it is written, at the place named.
   load or a `clear()`, so that nodes read their state then.
 - `FieldWriter`, the store's write capability (ADR-0005 Decision 4), made only by `register`:
   `set_field(id: String, kind: StringName, field: String, value: Variant) -> bool` (false and a
-  report line when refused), `clear_field(id, field)`, `remove(id)` (a picked-up item),
-  `set_place(id, place)`, `make(maker_id, maker_kind, what, kind) -> String` (counts in the
+  report line when refused), `clear_field(id, field)`, `remove(id, kind)` (a picked-up item),
+  `set_place(id, kind, place)`, `make(maker_id, maker_kind, what, kind) -> String` (counts in the
   store's own table), `rest(kinds: Array[StringName])`. Each refuses, with a report line, a kind
   not registered through it, so an owner writes only its own fields. The writer checks the
-  record's **stored** kind: `set_field` on an existing id of another kind than the one named,
-  and `clear_field`, `remove` or `set_place` on an id with no record, are refused with a report
-  line. `make` checks only `kind`, the made record's kind; `maker_kind` only keys the count (a
+  record's **stored** kind: `set_field`, `remove` or `set_place` naming a kind other than an
+  existing record's is refused with a report line. On an id with no record (a thing with no
+  record starts fresh, Decision 6), `set_place` makes the record of that kind and `remove`
+  makes its removal mark of that kind, so a placed item picked up before any write stays gone;
+  `clear_field` does nothing, with no refusal and no line. `make` checks only `kind`, the made record's kind; `maker_kind` only keys the count (a
   hero's condition `game/party/hero/<slot>#condition#<n>`: the maker's kind is Heroes and
   party's, the made kind Conditions'). The store keeps the identity set of the writers it made
   and refuses a call through any other (GDScript cannot stop `FieldWriter.new()`); `clear()`
@@ -900,10 +902,11 @@ fallback is to stop editing a place's placements once a build has been given to 
     failed read never; the master seed's ends (0 and 2^53 - 1) round-trip and -1 and 2^53
     are refused; 9007199254740991 written, read and written again is byte-identical; two writes
     of an unchanged store are byte-identical. A field made required, or a range narrowed, with
-    no step fails the field-table check. A writer's `set_field` of a kind not registered through
-    it, its `set_field` on an existing id of another stored kind, its `clear_field`, `remove` or
-    `set_place` on an id with no record, and a call to the store through a writer made by a
-    second store are refused. Byte identity is claimed for the seed and for unchanged stores, not for a set-aside
+    no step fails the field-table check. A writer's `set_field`, `remove` or `set_place` naming
+    a kind not registered through it, or another kind than an existing record's, and a call to
+    the store through a writer made by a second store are refused. Allowed on an id with no
+    record: `remove(id, kind)` (the item stays gone after a save and a load) and
+    `set_place(id, kind, place)` (the record is made in that place). Byte identity is claimed for the seed and for unchanged stores, not for a set-aside
     entry's text (Decision 2).
 
 Measurements, not tests: the kill run (16 kills while writing; every kill left a loadable slot in
@@ -1037,3 +1040,4 @@ five advisory findings, all taken as written.
 | 3c. Id-only calls and a named kind could not be checked | The stored kind is checked; a mismatch or a missing record is refused; `game/world.place` set with `set_field`; `clear()` stays on the store | Key Interfaces; Validation Criterion 14 |
 | 3d, 3e. Forged writers; `write_to` | The store refuses writers it did not make; `write_to(store)` reads only | Key Interfaces; Validation Criterion 14 |
 | 1a to 1c, 2, 4. Wording | A JSON-number type says how it takes an `int`; `set_field` never converts; set-aside text not byte-identical; no draws on `loaded`; the scratch store emits nothing; cell counts emptied; silent frees tell the store nothing | Decisions 2 and 12; Not decided here |
+| CL-1 (closing look). Refusing an id with no record forbade removing or moving a thing never written to | `remove(id, kind)` and `set_place(id, kind, place)`; on no record they make the removal mark or the record of that kind; `clear_field` then does nothing; a wrong kind is refused | Key Interfaces; Validation Criterion 14 |
