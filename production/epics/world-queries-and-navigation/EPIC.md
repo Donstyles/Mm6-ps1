@@ -4,10 +4,10 @@
 > **GDD**: docs/architecture/architecture.md (§ 6.6 and § 6.7. Platform module, no system GDD; its requirements are Movement's, Creature behaviour's and Hits')
 > **Architecture Module**: `src/core/world_query/` (`WorldQuery`, `CylinderWalker`, `MoverRegistry` and its narrow views, `PartMover`), `src/core/nav_query/` (`NavQuery`, `PathQueue`)
 > **Milestone**: 2 (The walk) for `WorldQuery`, `CylinderWalker` and the `MoverRegistry`; navigation is first needed at Milestone 3
-> **Status**: Ready (parts Blocked: ADR-0001)
+> **Status**: Ready (ADR-0001 accepted 2026-12-14: no part Blocked)
 > **Engine Risk**: HIGH
-> **Manifest Version**: 2026-12-13
-> **Stories**: 16 stories written, 18 owed (see Stories below)
+> **Manifest Version**: 2026-12-14.2
+> **Stories**: 30 stories written, 5 owed (030 to 034; see Stories below)
 
 ## Overview
 
@@ -49,7 +49,7 @@ TR-movement-001, TR-movement-002, TR-movement-005, TR-movement-006, TR-movement-
 
 Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) marks them. No story is written for these parts until the record is accepted.
 
-- Real-place stories and bake data: **Blocked until ADR-0001 is accepted** (ADR-0010, Depends On and Guidelines). Every query is built and tested on hand-built test geometry now.
+- None since 2026-12-14: ADR-0001 was accepted, and the control manifest (2026-12-14.2) lifts the block on real-place stories and bake data. Story 028 is Ready; owed story 033 is Ready when written.
 
 ## Stories
 
@@ -57,14 +57,14 @@ Stories 001 to 007 deliver the `MoverRegistry` and its views first, so Hits can 
 
 | # | Story | Type | Status | Milestone | ADR |
 |---|-------|------|--------|-----------|-----|
-| 001 | [The collision knobs are one sealed record read at Boot, and a value outside its range is refused](story-001-collision-knobs-checked-at-load.md) | Logic | Ready | 2 | ADR-0010, ADR-0007, ADR-0013 |
+| 001 | [The collision knobs are one sealed record read at Boot, and a value outside its range is refused](story-001-collision-knobs-checked-at-load.md) | Logic | Complete | 2 | ADR-0010, ADR-0007, ADR-0013 |
 | 002 | [The `MoverRegistry` holds every body as an upright cylinder in a 4 m grid, and finds the bodies near a point or in a box](story-002-mover-registry-holds-bodies-in-a-grid.md) | Logic | Complete | 2 | ADR-0010, ADR-0005 |
 | 003 | [`clip_move` stops a body's flat move at the first body it touches and slides it once along that body](story-003-clip-move-stops-a-body-at-another.md) | Logic | Complete | 2 | ADR-0010 |
 | 004 | [`bodies_along` lists the bodies a padded line meets, nearest first, ties by bearer order, the shooter left out](story-004-bodies-along-a-line-in-order.md) | Logic | Complete | 2 | ADR-0010 |
 | 005 | [A part is entered through `PartRegistrar`, moved only through the one `PartMover`, and its motion reads as moved only in the frame it moved](story-005-parts-moved-only-through-the-part-mover.md) | Logic | Complete | 2 | ADR-0010, ADR-0005 |
 | 006 | [A blocked part is reported once and taken once, and each body's last ground hit is read through `BodyGroundView`](story-006-block-reports-and-the-ground-view.md) | Logic | Complete | 2 | ADR-0010, ADR-0005 |
 | 007 | [App builds the `MoverRegistry` at Boot stage 9 from the collision knobs and takes its `PartMover`](story-007-app-builds-the-mover-registry-at-stage-9.md) | Integration | Complete | 2 | ADR-0005, ADR-0010, ADR-0007 |
-| 008 | [`WorldQuery` is whole: its five questions, masks and records, and a `FakeWorldQuery` that answers from scripted shapes and counts each kind of call](story-008-world-query-base-records-and-fake.md) | Logic | Ready | 2 | ADR-0010, ADR-0005 |
+| 008 | [`WorldQuery` is whole: its five questions, masks and records, and a `FakeWorldQuery` that answers from scripted shapes and counts each kind of call](story-008-world-query-base-records-and-fake.md) | Logic | Complete | 2 | ADR-0010, ADR-0005 |
 | 009 | [`PhysicsWorldQuery.ray` keeps to its mask, tells a part from a chunk by its RID, and follows the start rule in every case](story-009-physics-ray-masks-kinds-and-start-rule.md) | Integration | Complete | 2 | ADR-0010 |
 | 010 | [`sweep` stops an upright cylinder short of what it meets, leaving out one part if asked, and only `overlap` says what a cylinder stands inside](story-010-physics-sweep-and-overlap.md) | Integration | Complete | 2 | ADR-0010 |
 | 011 | [`ground_at` finds ground on the middle line, and a gap narrower than the body counts as ground by the gap rule](story-011-physics-ground-and-the-gap-rule.md) | Integration | Complete | 2 | ADR-0010 |
@@ -72,32 +72,32 @@ Stories 001 to 007 deliver the `MoverRegistry` and its views first, so Hits can 
 | 013 | [A hit carries the ground kind of the face it struck, and the fall-out height comes from the held place](story-013-ground-kinds-and-the-fall-out-height.md) | Integration | Complete | 2 | ADR-0010, ADR-0008, ADR-0001 |
 | 014 | [App builds `PhysicsWorldQuery` at Boot stage 9, every owner is handed the real one, and the `NoWorldQuery` stand-in is deleted](story-014-app-hands-the-physics-world-query.md) | Integration | Ready | 2 | ADR-0005, ADR-0010, ADR-0008 |
 | 015 | [No source file outside the world query, navigation and world folders names the physics or navigation servers](story-015-engine-servers-named-only-in-three-folders.md) | Integration | Complete | 2 | ADR-0010 |
+| 016 | [`CylinderWalker` walks flat ground in pieces of at most `ground_probe_step`, each lifted by an up cast, and the stuck test is a lifted overlap](story-016-walker-walks-flat-ground-in-pieces.md) | Logic | Ready | 2 | ADR-0010 |
+| 017 | [A piece's lifted sweep slides at most 3 times, a ghost contact at a seam is retried once from 2 mm back, and a piece with no progress is undone](story-017-lifted-sweep-slides-and-seam-retry.md) | Logic | Ready | 2 | ADR-0010 |
+| 018 | [Each piece's ground decides: walkable, `cannot_stand` and steep rises as walls, Sliding, leaving the ground; gaps by the gap rule](story-018-each-pieces-ground-and-sliding.md) | Logic | Ready | 2 | ADR-0010 |
+| 019 | [The air step falls exactly, `landed(height, speed)` is exact, `cannot_stand` ground is no landing, and feet below the fall-out height report `FELL_OUT`](story-019-air-step-falls-exactly.md) | Logic | Ready | 2 | ADR-0010, ADR-0004 |
+| 020 | [A foot on a lip is carried clear before falling, a wall in the air is a step-up try, a creature's top is no landing, and a step runs at most 4 rounds](story-020-lip-carry-step-up-and-creature-tops.md) | Logic | Ready | 2 | ADR-0010 |
+| 021 | [Motion cut by `pieces_max` or a creature's ray cap is carried into the next step](story-021-cut-motion-carried-into-next-step.md) | Logic | Ready | 2 | ADR-0010, ADR-0013 |
+| 022 | [The party rides a part, is pushed by parts in `part_id` order, a blocked carry is reported, and a body on a part moves with `MASK_WORLD`](story-022-riding-and-pushed-by-parts.md) | Logic | Ready | 2 | ADR-0010 |
+| 023 | [Parts push creatures out (`push_by_part`), clipped against bodies, with no query in a frame where no part moved](story-023-parts-push-creatures-out.md) | Logic | Ready | 2 | ADR-0010 |
+| 024 | [The walker's queries a step are bounded: 2 plus typically 3 a piece, never more than 419 plus 2 a pushing part](story-024-walker-queries-are-bounded.md) | Logic | Ready | 2 | ADR-0010, ADR-0013 |
+| 025 | [On a real space, P1 and P12 end where expected at step lengths 1/240 to 0.2 s, identically twice](story-025-p1-and-p12-on-a-real-space.md) | Integration | Ready | 2 | ADR-0010, ADR-0004 |
+| 026 | [On a real space, P3's chunk seams give no blocked piece or fall, and P4's landings and gaps match](story-026-p3-seams-and-p4-falls-on-a-real-space.md) | Integration | Ready | 2 | ADR-0010 |
+| 027 | [On a real space, P2's moving parts and a door or lift on a creature never leave a body inside a part](story-027-p2-parts-and-doors-on-creatures.md) | Integration | Ready | 2 | ADR-0010 |
+| 028 | [Deep water on a real space: wading stops at the edge wall, a fall onto it is no landing, a bridge deck or carrying part is not blocked](story-028-deep-water-edge-walls-on-a-real-space.md) | Integration | Ready | 2 | ADR-0010, ADR-0001 |
+| 029 | [The size classes are read from `world_nav_classes.json` (0.125 m multiples or refused), and `class_for` picks the smallest that fits](story-029-nav-classes-read-and-class-for.md) | Logic | Ready | 3 | ADR-0010, ADR-0007, ADR-0001 |
 | 035 | [`MoverRegistry` answers a body's feet, radius and height in one lookup, and `bodies_near` gets cheaper, with the same answers and order](story-035-a-bodys-shape-in-one-lookup.md) | Logic | Complete | 2 | ADR-0010, ADR-0013 |
 
 ### Stories owed (not yet written)
 
-The run ran short of turns. These are planned in this order, each depending only on earlier ones; write them with `/create-stories world-queries-and-navigation` (it numbers on from 016 and never rewrites the stories above).
+Stories 016 to 029 were written on 2026-12-14 (Producer decisions below). These are still planned in this order, each depending only on earlier ones; write them with `/create-stories world-queries-and-navigation` (it numbers on from 016 and never rewrites the stories above).
 
 | # | Planned story | Type | Status when written | Milestone | Depends on | ADR |
 |---|---------------|------|---------------------|-----------|------------|-----|
-| 016 | `CylinderWalker` walks flat ground in pieces of at most `ground_probe_step` with an up-cast lift; the stuck test is a lifted overlap (D3 steps 2a, stuck) | Logic | Ready | 2 | 003, 008 | ADR-0010 |
-| 017 | A lifted sweep slides at most 3 times, a seam retries once, and a piece with no progress is undone (D3 step 2b; Validation 10) | Logic | Ready | 2 | 016 | ADR-0010 |
-| 018 | Each piece's ground: walkable sets the feet, `cannot_stand` and a steep rise are walls, steep and not above slides, none leaves the ground; gap widths; the Sliding motion (D3 step 2c, D5; Validation 10) | Logic | Ready | 2 | 017 | ADR-0010 |
-| 019 | The air step falls exactly, `landed(height, speed)` is exact, `cannot_stand` ground is no landing, and feet below the fall-out height report `FELL_OUT` (D4, D9) | Logic | Ready | 2 | 018 | ADR-0010, ADR-0004 |
-| 020 | A foot on a lip is carried clear before falling, a wall in the air is a step-up try, a creature's top is no landing (`stuck` with no room), and a step runs at most 4 rounds (D4; Validation 6) | Logic | Ready | 2 | 019 | ADR-0010 |
-| 021 | Motion cut by `pieces_max` or a creature's ray cap is carried into the next step, so a lunge ends at the same place at every step (D3, D9, P13) | Logic | Ready | 2 | 020 | ADR-0010, ADR-0013 |
-| 022 | The party rides a part (feet and facing), is pushed by parts in `part_id` order, and a blocked carry is reported (D6 step 2, D7's `MASK_WORLD` on a mover) | Logic | Ready | 2 | 006, 021 | ADR-0010 |
-| 023 | Parts push creatures out (`push_by_part`), clipped against bodies, with no query in a frame where no part moved (D6 step 3) | Logic | Ready | 2 | 022 | ADR-0010 |
-| 024 | The walker's queries a step are bounded: typically 3 a piece, at most 419 + 2 per pushing part a frame for the party (D3; ADR-0013 D10 counts) | Logic | Ready | 2 | 023 | ADR-0010, ADR-0013 |
-| 025 | On a real space, P1 and P12 at step lengths 1/240 to 0.2 s end where expected and give identical logs twice (Validation 2) | Integration | Ready | 2 | 024, 011 | ADR-0010, ADR-0004 |
-| 026 | On a real space, P3's seams give no blocked piece or fall, and P4's landing and gaps match (Validations 3, 4) | Integration | Ready | 2 | 025 | ADR-0010 |
-| 027 | On a real space, P2's moving parts and a door or lift closing on a creature never leave a body inside a part, identically twice (Validations 5, 7) | Integration | Ready | 2 | 026 | ADR-0010 |
-| 028 | Deep water: wading stops at the edge wall, a fall onto it is returned `cannot_stand`, a bridge deck and a carrying part are not blocked (Validation 8) | Integration | Blocked (ADR-0001) | 2 | 027, 013 | ADR-0010, ADR-0001 |
-| 029 | The size classes are read from `world_nav_classes.json` (multiples of 0.125 or the file is refused), and `class_for` picks the smallest that fits (D12; Validation 13) | Logic | Ready | 3 | 001 | ADR-0010, ADR-0007 |
-| 030 | `PathQueue` serves first in, first out, `paths_per_frame_max` a frame; a newer ask keeps its place; a forgotten creature is never served; 24 creatures all served within `ceil(24 / paths_per_frame_max)` frames (D13; Validation 11); `FakeNavQuery` | Logic | Ready | 3 | 029 | ADR-0010, ADR-0013 |
+| 030 | `PathQueue` serves first in, first out, `paths_per_frame_max` a frame; a newer ask keeps its place; a forgotten creature (killed, asleep, or moved to Still or Dormant, ADR-0010 sixth amendment) is never served; 24 creatures all served within `ceil(24 / paths_per_frame_max)` frames (D13; Validation 11); `FakeNavQuery` | Logic | Ready | 3 | 029 | ADR-0010, ADR-0013 |
 | 031 | `ServerNavQuery` searches only the 3 x 3 cells round the start and answers `REACHED`, `NEAREST` (also at the window's edge for a far goal), `NONE` or `NOT_READY` (D12; Validation 12, the query's parts) | Integration | Ready | 3 | 030, 012 | ADR-0010, ADR-0008 |
 | 032 | App builds `nav_query` and `path_queue` at stage 9, `PathQueue.serve` runs first in `w2_creatures`, and `area_left` empties the queue (ADR-0005 D9, ADR-0004 D2, D13) | Integration | Ready | 3 | 031, 014 | ADR-0005, ADR-0004, ADR-0010 |
-| 033 | On a real bake, P1 to P4 and P9 give 0 blocked pieces on walkable paths, and P10's path costs are measured (Validations 20, 21) | Integration | Blocked (ADR-0001) | 3 | 028, 032 | ADR-0010, ADR-0001, ADR-0013 |
+| 033 | On a real bake, P1 to P4 and P9 give 0 blocked pieces on walkable paths, and P10's path costs are measured (Validations 20, 21) | Integration | Ready (ADR-0001 accepted 2026-12-14) | 3 | 028, 032 | ADR-0010, ADR-0001, ADR-0013 |
 | 034 | On the reference machine, async navigation iterations and the party's and parts' move costs are measured (advisory) (Validations 22, 23) | Integration | Ready (advisory) | 3 | 032 | ADR-0010, ADR-0013 |
 
 ### Notes from story writing (2026-12-13)
@@ -142,3 +142,30 @@ Written by the producer under the owner's standing instruction: where `/create-s
 5. A blocked-part report is cleared by `take_blocked` (story 006's reading): accepted.
 6. Story 015's server-name check allows Boot story 017's one behaviour-check file by name: accepted.
 7. `BearerId`: whichever story is built first creates it where ADR-0006 places it; the builder checks `src/` first. Hits story 002 is being built now and may create it.
+
+## Producer decisions (2026-12-14)
+
+Stories 016 to 029 written by the producer under the owner's standing instruction ("i auto approve everything", `production/decisions-for-the-owner.md`; `automation: guided`). No agent was spawned; the QA lens was applied by the producer and each story's QA Test Cases says so (QL-STORY-READY: ADEQUATE, gaps named where accepted). Each decision below that touches code is marked in its story "technical director may revise".
+
+1. **Scope**: rows 016 to 029 of "Stories owed" written (029 is the `world_nav_classes.json` row); 030 to 034 stay owed. The Stories line is now 30 written, 5 owed.
+2. **Status changes since the table**: 028 is Ready (ADR-0001 Accepted 2026-12-14; manifest 2026-12-14.2 lifts the block); owed 033 marked Ready likewise; Blocked Parts emptied. Rows 001 and 008 corrected to Complete, as their story files say. Owed 030 names the sixth amendment's Still and Dormant creatures as forgotten.
+3. **Layer**: the new stories say Core, per lead ruling 4.
+4. **Records**: story 016 makes `CylinderWalker`, `WalkerState`, `BodyKnobs` and `WalkEvent` as ADR-0010 Key Interfaces names them, one file each in `src/core/world_query/`. `BodyKnobs` is filled by Movement (party movement story 001) and creature data; tests use the movement GDD's starting values.
+5. **Stuck** (016): the walker reports `STUCK` and still walks the step; Movement owns the `stuck_return_time` timer. The stuck overlap reuses the first piece's up cast (no extra query).
+6. **`FOOTFALL`** is Movement's to emit (party movement story 007); the walker keeps `state.ground` current.
+7. **Counters**: `pieces_undone_last_step` (017) and `queries_last_step` (024) are read-only counters on `CylinderWalker` for tests and the perf watch; the query bound is asserted on the walker's own count by Decision 3's rule (lead ruling 2), the fake's tallies as cross-check. Open for the technical director: an up cast under a roof costs 2 engine queries on `PhysicsWorldQuery`, up to 20 above the counted bound; story 025 prints both.
+8. **Fake**: `FakeWorldQuery` gains a scripted seam (017) and Decision 5's gap rule with a `ground_rays` tally (018), discharging story 011's owed item.
+9. **Air flat motion** (019): a creature (`steer_in_air` false) keeps the velocity it left the ground with in `WalkerState.carried`; the party uses the handed velocity (Movement applies `air_control`); a mover's velocity adds to either (022).
+10. **4 rounds** (020): time left after the fourth round is dropped; only 021's cuts carry.
+11. **Creature cap** (021): `BodyKnobs.pieces_max` 0 means "capped by `probe_rays_max` ground rays a step"; no new field.
+12. **Part box** (023): ADR-0010 names the part's bounding box but the registry keeps none. Reading owed to the technical director; default the builder takes: `PartRegistrar.add_part` gains an optional `local_box`, with an overlap per creature for a part entered without one.
+13. **Shared scenes**: stories 025 to 028 build their geometry in one factory, `tests/support/factories/walker_scenes.gd`; 027 adds `tests/support/fakes/scripted_parts_owner.gd`.
+14. **Nav classes** (029): the file uses `NavClass`'s field names in the `rows` form of `world_ground_kinds.json`, so place pipeline story 013's switch from its stand-in (`tools/place/data/place_nav_knobs.json`) is a path change made by that epic, not here; the existing `NavClass` record is reused. The climb is held to 0.125 too, and the list must rise strictly in radius and height (file order is the class index). `class_for` lives in a new `NavClasses` in `src/core/nav_query/`.
+15. **Estimates** (proposals): 016 M, 017 M, 018 L, 019 M, 020 L, 021 S, 022 L, 023 M, 024 M, 025 M, 026 M, 027 L, 028 M, 029 S. Critical path for party movement: 016, 017 (unlocks its 005), then 018 to 020 (006, 009), 021 and 024 (014), 022 (010), 028 (008).
+
+## Lead rulings (2026-12-14)
+
+1. Story 023's part box: `PartRegistrar.add_part` takes an optional `local_box`. A part added without one falls back to an overlap test per creature. Accepted. The technical director may revise it in ADR-0010's next amendment.
+2. Story 024's count under a roof: the up cast is a motion-only cast with no rest info, so it costs 1 engine query, as Decision 3 counts. `PhysicsWorldQuery` gains a motion-only up cast for this. The bound is asserted on the engine's own count, and story 025 prints both counts.
+3. The two first measurements (the creature-top slide in 020, deep water's return time in 028) report a failure. They never work around it.
+4. The producer's decisions 1 to 15 are accepted.
