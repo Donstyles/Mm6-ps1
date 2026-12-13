@@ -30,6 +30,18 @@ const INT_LIMIT: int = 1 << 53
 const CLASS_TABLES: Array[String] = ["kept", "rest", "unload"]
 ## The first segment of every game-wide id (ADR-0003 Decision 1).
 const GAME_PREFIX: String = "game/"
+## Why a write naming a malformed id is refused.
+const ID_FAULT: String = "the id is not a placed, made or game-wide id"
+## Why a write naming another writer's kind is refused (the kind fills it).
+const NOT_OWNED: String = "the kind '%s' is not registered through this writer"
+## Why a write naming another kind than the stored one is refused (stored, named).
+const OTHER_KIND: String = "the record's kind is '%s', not '%s'"
+## Why a write to a removed thing is refused.
+const REMOVED: String = "the thing was removed for good"
+## The characters of a made id's `n`.
+const DIGITS: String = "0123456789"
+## The characters of a made id's `what` (story 004's id-form ruling).
+const WHAT_CHARS: String = "abcdefghijklmnopqrstuvwxyz0123456789_"
 
 var _logger: Log
 ## kind -> { field: { "state_class": int, "type": int, "range": Array } }.
@@ -43,6 +55,9 @@ var _required: Dictionary = {}
 ## id -> { "kind": StringName, "place": StringName, "kept": {}, "rest": {}, "unload": {} }
 ## (ADR-0003 Decision 1).
 var _records: Dictionary = {}
+## id -> the kind it was removed as: the removal marks (story 005). An id is in `_records` or
+## here, never both.
+var _removed: Dictionary = {}
 ## The store's report: one line per refusal, in order (emptied by `clear()`, story 009).
 var _report: Array[String] = []
 
@@ -128,6 +143,104 @@ func report() -> Array[String]:
 	return _report.duplicate()
 
 
+## Returns what `field` of the record `id` holds, or `default` when there is no record or the
+## field was never set (ADR-0003 Key Interfaces; GDD rule 35). A field not registered for the
+## record's kind gives `default` and logs one fault. Asking changes nothing.
+## Example: `var open: bool = store.get_field("gorge/door/1", "open", false)`.
+func get_field(id: String, field: String, default: Variant) -> Variant:
+	if not _records.has(id):
+		return default
+	var held: Dictionary = _records[id]
+	var kind: StringName = held["kind"]
+	if not _fields.has(kind) or not _fields[kind].has(field):
+		_logger.fault(TAG, "get_field: field '%s' is not registered for kind '%s' (of '%s')"
+				% [field, kind, id])
+		return default
+	var table: Dictionary = held[CLASS_TABLES[_fields[kind][field]["state_class"]]]
+	return table.get(field, default)
+
+
+## Returns the ids of every record of `kind`, and of every removal mark of `kind`, sorted
+## ascending by code point, as a new array the caller may change; `[]` when there is none.
+## Asking changes nothing. Example: `store.ids_by_kind(&"door") == ["gorge/door/1", "vale/door/1"]`.
+func ids_by_kind(kind: StringName) -> Array[String]:
+	var ids: Array[String] = []
+	for id: String in _records:
+		if _records[id]["kind"] == kind:
+			ids.append(id)
+	for id: String in _removed:
+		if _removed[id] == kind:
+			ids.append(id)
+	ids.sort()
+	return ids
+
+
+## Returns the ids of every record whose place is `place`, sorted ascending by code point, as a
+## new array the caller may change; `[]` when there is none. A made or game-wide record whose
+## owner has not placed it has place `&""`, which no place is, so `ids_in_place(&"")` is `[]`.
+## A removal mark is in no place: a removed thing is never built.
+## Example: `store.ids_in_place(&"gorge") == ["gorge/door/1", "gorge/lever/1"]`.
+func ids_in_place(place: StringName) -> Array[String]:
+	var ids: Array[String] = []
+	if place.is_empty():
+		return ids
+	for id: String in _records:
+		if _records[id]["place"] == place:
+			ids.append(id)
+	ids.sort()
+	return ids
+
+
+## True when `id` is in one of the three forms (ADR-0003 Decision 1; story 004's id-form ruling):
+## placed `<place>/<rest>` with a first segment other than `game`, game-wide `game/<rest>`, both
+## with at least two `/`-separated segments, none empty, and no `#`; or made
+## `<valid id>#<what>#<n>` with `what` of `a-z`, `0-9`, `_` and `n` a whole number from 1 with
+## no leading zero. Characters inside a placed segment are ADR-0001's and are not checked here.
+static func _is_valid_id(id: String) -> bool:
+	var last: int = id.rfind("#")
+	if last == -1:
+		var segments: PackedStringArray = id.split("/")
+		if segments.size() < 2:
+			return false
+		for segment: String in segments:
+			if segment.is_empty():
+				return false
+		return true
+	var number: String = id.substr(last + 1)
+	if number.is_empty() or number.begins_with("0") or not _only_chars(number, DIGITS):
+		return false
+	var before: String = id.substr(0, last)
+	var middle: int = before.rfind("#")
+	if middle == -1:
+		return false
+	var what: String = before.substr(middle + 1)
+	if what.is_empty() or not _only_chars(what, WHAT_CHARS):
+		return false
+	return _is_valid_id(before.substr(0, middle))
+
+
+## The place a new record of `id` starts in: its first segment for a placed id; `&""` for a made
+## id (it holds `#`) or a game-wide one, until its owner calls `set_place`.
+static func _place_of_new_record(id: String) -> StringName:
+	if id.contains("#") or id.begins_with(GAME_PREFIX):
+		return &""
+	return StringName(id.get_slice("/", 0))
+
+
+static func _only_chars(text: String, allowed: String) -> bool:
+	for character: String in text:
+		if not allowed.contains(character):
+			return false
+	return true
+
+
+## True when the thing `id` was removed for good with `FieldWriter.remove` (GDD rule 35): its
+## removal mark is kept, by (id, kind), and every owner that builds a placed thing skips it.
+## Asking changes nothing. Example: `if not store.is_removed("gorge/item/ring"): build_ring()`.
+func is_removed(id: String) -> bool:
+	return _removed.has(id)
+
+
 ## True when `kind` was registered through `writer`. Takes the writer from its holder; never
 ## hands one out. Example: `store.is_owned_by(&"door", doors)`.
 func is_owned_by(kind: StringName, writer: FieldWriter) -> bool:
@@ -157,14 +270,26 @@ func _register_through(writer: FieldWriter, kind: StringName, field: String, sta
 
 ## FieldWriter's entry for `FieldWriter.set_field`; not for other callers. The value is checked
 ## against the field's declaration and never converted (ADR-0003 Decision 2); a refusal writes
-## one report line naming the kind and field, logs one fault, and changes nothing. A set on an id
-## with no record makes the record of `kind` (Decision 6); its `place` is `&""` here (story 004).
+## one report line naming the kind and field, logs one fault, and changes nothing. A kind not
+## registered through `writer`, a kind other than the stored one and a removed id are refused the
+## same way; a writer this store did not make logs one fault only (story 005). A set on an id
+## with no record makes the record of `kind` (Decision 6) in the place its id gives (story 004).
+## An id in none of the three forms (Decision 1) is refused.
 func _set_through(writer: FieldWriter, id: String, kind: StringName, field: String,
 		value: Variant) -> bool:
 	if not _writers.has(writer):
-		return _refuse_set(id, kind, field, "the writer was not made by this store")
+		return _foreign("set_field", id)
+	if not _is_valid_id(id):
+		return _refuse_set(id, kind, field, ID_FAULT)
 	if not _fields.has(kind):
 		return _refuse_set(id, kind, field, "the kind is not registered")
+	if _owners[kind] != writer:
+		return _refuse_set(id, kind, field, NOT_OWNED % kind)
+	var stored: StringName = _stored_kind(id)
+	if not stored.is_empty() and stored != kind:
+		return _refuse_set(id, kind, field, OTHER_KIND % [stored, kind])
+	if _removed.has(id):
+		return _refuse_set(id, kind, field, REMOVED)
 	if not _fields[kind].has(field):
 		return _refuse_set(id, kind, field, "the field is not registered for the kind")
 	var declared: Dictionary = _fields[kind][field]
@@ -172,16 +297,122 @@ func _set_through(writer: FieldWriter, id: String, kind: StringName, field: Stri
 	if not why.is_empty():
 		return _refuse_set(id, kind, field, why)
 	if not _records.has(id):
-		_records[id] = {"kind": kind, "place": &"", "kept": {}, "rest": {}, "unload": {}}
+		_records[id] = _new_record(id, kind)
 	_records[id][CLASS_TABLES[declared["state_class"]]][field] = value
 	return true
 
 
-func _refuse_set(id: String, kind: StringName, field: String, why: String) -> bool:
-	var line: String = "set_field refused: %s.%s on '%s': %s" % [kind, field, id, why]
+## FieldWriter's entry for `FieldWriter.clear_field`; not for other callers.
+func _clear_through(writer: FieldWriter, id: String, field: String) -> bool:
+	if not _writers.has(writer):
+		return _foreign("clear_field", id)
+	if not _records.has(id):
+		return true
+	var kind: StringName = _records[id]["kind"]
+	if _owners.get(kind) != writer:
+		return _refuse("clear_field", "%s.%s" % [kind, field], id, NOT_OWNED % kind)
+	if not _fields[kind].has(field):
+		return _refuse("clear_field", "%s.%s" % [kind, field], id,
+				"the field is not registered for the kind")
+	_records[id][CLASS_TABLES[_fields[kind][field]["state_class"]]].erase(field)
+	return true
+
+
+## FieldWriter's entry for `FieldWriter.remove`; not for other callers.
+func _remove_through(writer: FieldWriter, id: String, kind: StringName) -> bool:
+	if not _writers.has(writer):
+		return _foreign("remove", id)
+	var why: String = _write_fault(writer, id, kind)
+	if not why.is_empty():
+		return _refuse("remove", kind, id, why)
+	_records.erase(id)
+	_removed[id] = kind
+	return true
+
+
+## FieldWriter's entry for `FieldWriter.set_place`; not for other callers.
+func _place_through(writer: FieldWriter, id: String, kind: StringName, place: StringName) -> bool:
+	if not _writers.has(writer):
+		return _foreign("set_place", id)
+	var why: String = _write_fault(writer, id, kind)
+	if why.is_empty() and _removed.has(id):
+		why = REMOVED
+	elif why.is_empty() and not _place_of_new_record(id).is_empty():
+		why = "a placed thing's place is its id's"
+	elif why.is_empty() and not _is_place_name(place):
+		why = "'%s' cannot name a place" % place
+	if not why.is_empty():
+		return _refuse("set_place", kind, id, why)
+	if not _records.has(id):
+		_records[id] = _new_record(id, kind)
+	_records[id]["place"] = place
+	return true
+
+
+## FieldWriter's entry for `FieldWriter.rest`; not for other callers. Story 007 adds the clearing.
+func _rest_through(writer: FieldWriter, kinds: Array[StringName]) -> bool:
+	if not _writers.has(writer):
+		return _foreign("rest", "")
+	var foreign: Array[String] = []
+	for kind: StringName in kinds:
+		if _owners.get(kind) != writer:
+			foreign.append(String(kind))
+	if not foreign.is_empty():
+		var line: String = "rest refused: the kinds %s are not registered through this writer" \
+				% ", ".join(foreign)
+		_report.append(line)
+		_logger.fault(TAG, line)
+		return false
+	return true
+
+
+## Empty when `writer` may write `id` as `kind`; otherwise why not: a malformed id, a kind not
+## registered through the writer, or a kind other than the stored one.
+func _write_fault(writer: FieldWriter, id: String, kind: StringName) -> String:
+	if not _is_valid_id(id):
+		return ID_FAULT
+	if _owners.get(kind) != writer:
+		return NOT_OWNED % kind
+	var stored: StringName = _stored_kind(id)
+	if not stored.is_empty() and stored != kind:
+		return OTHER_KIND % [stored, kind]
+	return ""
+
+
+## The kind of the record or removal mark of `id`, or `&""` when there is neither.
+func _stored_kind(id: String) -> StringName:
+	if _records.has(id):
+		return _records[id]["kind"]
+	return _removed.get(id, &"")
+
+
+## True when `place` can name a place: not empty, not `game`, no `/` and no `#`.
+static func _is_place_name(place: StringName) -> bool:
+	return not place.is_empty() and place != &"game" and not String(place).contains("/") \
+			and not String(place).contains("#")
+
+
+## A call through a writer this store did not make: one fault, no report line, nothing changed.
+func _foreign(call_name: String, id: String) -> bool:
+	_logger.fault(TAG, "%s: a writer this store did not make named '%s'" % [call_name, id])
+	return false
+
+
+## A refused write: one report line naming what (`kind` or `kind.field`) and the id, one fault.
+func _refuse(call_name: String, what: String, id: String, why: String) -> bool:
+	var line: String = "%s refused: %s on '%s': %s" % [call_name, what, id, why]
 	_report.append(line)
 	_logger.fault(TAG, line)
 	return false
+
+
+## A record of `kind` with no field set, in the place its id gives (story 004).
+func _new_record(id: String, kind: StringName) -> Dictionary:
+	return {"kind": kind, "place": _place_of_new_record(id), "kept": {}, "rest": {}, "unload": {}}
+
+
+func _refuse_set(id: String, kind: StringName, field: String, why: String) -> bool:
+	return _refuse("set_field", "%s.%s" % [kind, field], id, why)
 
 
 ## Empty when `value` fits the declared field; otherwise why not. Never converts.

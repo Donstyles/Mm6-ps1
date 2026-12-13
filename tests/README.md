@@ -174,3 +174,7 @@ Run in the same process as `cell_states_world_query_test`, a suite leaks scripts
 Avoid both in new suites.
 - a suite holding the place harness and also reading members of a typed knobs resource (`RenderKnobs`, `ViewKnobs`, `ShadowLook`) directly can leave those scripts in use at exit when the file runs alone (found in period-rendering story 039). Read those values through `get` and `call`, or keep the two in separate suites.
 - a threaded load (`ThreadedPlaceFiles`) of a baked cell whose shader is not already held leaks one RefCounted per `#include` at exit on Godot 4.7.2 (4 for `spatial_env_baked`). Load the shader on the main thread and hold it across the load (world structure story 012). In the game the render bridge holds every listed shader from boot (period-rendering story 040).
+
+### Never print an object that may hold a cycle (found 2026-12-14, world-state story 005)
+
+`assert_null(x)` and other asserts print their value when they fail. When `x` is an object in a reference cycle (a deliberate break that made a writer hold its store strongly), the failure message printed the cycle without end and wrote a 5 GB log before the 300 s limit stopped the run. Compare such values to `null` with `assert_true(x == null, "...")` so a failure prints only the message.

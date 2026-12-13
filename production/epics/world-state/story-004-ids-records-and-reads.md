@@ -1,13 +1,13 @@
 # Story 004: Ids and records: the store takes only the three id forms, gives each record its kind and place, and answers `get_field`, `ids_by_kind` and `ids_in_place` in a fixed order
 
 > **Epic**: World state and object identity
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (`src/persistence/world_state/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 4 (pulled forward for world-structure story 014)
 > **Manifest Version**: 2026-12-14.3
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13 (built test-first; 14 of 14 tests pass)
 
 ## Context
 
@@ -34,10 +34,10 @@ The reads are any holder's (Key Interfaces): `get_field(id, field, default)`, `i
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a registered kind, **THEN** `set_field` accepts the ids `gorge/shrine/head_of_the_fall`, `game/party`, `game/party/hero/2` and `game/party#drop#3`, and refuses (false, one report line naming the id, one fault, nothing changed) each of: `""`, `gorge`, `/gorge/a`, `gorge/a/`, `gorge//a`, `game`, `game#drop#1` (its maker part is no id), `gorge/a#drop`, `gorge/a#drop#0`, `gorge/a#drop#x`, `gorge/a#Drop#1` (see the id-form ruling below).
-- [ ] **GIVEN** `gorge/door/1` set through kind `door`, **THEN** its record's kind is `door` and its place is `&"gorge"`; **GIVEN** `game/party` and `game/party#drop#3` set first with no `set_place`, **THEN** each record's place is `&""`.
-- [ ] **GIVEN** records `gorge/door/2`, `gorge/door/1`, `vale/door/1` of kind `door` and `gorge/lever/1` of kind `lever`, **THEN** `ids_by_kind(&"door")` is `["gorge/door/1", "gorge/door/2", "vale/door/1"]`, `ids_in_place(&"gorge")` is `["gorge/door/1", "gorge/door/2", "gorge/lever/1"]`, both sorted ascending, and a kind or place with no record gives `[]`; each call returns a new array the caller may change without changing the store.
-- [ ] **GIVEN** `gorge/door/1.open` set to true, **THEN** `get_field("gorge/door/1", "open", false)` is true, `get_field("gorge/door/2", "open", false)` (no record) is false, and `get_field` of an id with a record but the field never set gives the caller's default; **AND** `get_field` of a field not registered for the record's kind gives the default and logs one fault; no read changes the store (its dump, story 010, is the same before and after).
+- [x] **GIVEN** a registered kind, **THEN** `set_field` accepts the ids `gorge/shrine/head_of_the_fall`, `game/party`, `game/party/hero/2` and `game/party#drop#3`, and refuses (false, one report line naming the id, one fault, nothing changed) each of: `""`, `gorge`, `/gorge/a`, `gorge/a/`, `gorge//a`, `game`, `game#drop#1` (its maker part is no id), `gorge/a#drop`, `gorge/a#drop#0`, `gorge/a#drop#x`, `gorge/a#Drop#1` (see the id-form ruling below).
+- [x] **GIVEN** `gorge/door/1` set through kind `door`, **THEN** its record's kind is `door` and its place is `&"gorge"`; **GIVEN** `game/party` and `game/party#drop#3` set first with no `set_place`, **THEN** each record's place is `&""`.
+- [x] **GIVEN** records `gorge/door/2`, `gorge/door/1`, `vale/door/1` of kind `door` and `gorge/lever/1` of kind `lever`, **THEN** `ids_by_kind(&"door")` is `["gorge/door/1", "gorge/door/2", "vale/door/1"]`, `ids_in_place(&"gorge")` is `["gorge/door/1", "gorge/door/2", "gorge/lever/1"]`, both sorted ascending, and a kind or place with no record gives `[]`; each call returns a new array the caller may change without changing the store.
+- [x] **GIVEN** `gorge/door/1.open` set to true, **THEN** `get_field("gorge/door/1", "open", false)` is true, `get_field("gorge/door/2", "open", false)` (no record) is false, and `get_field` of an id with a record but the field never set gives the caller's default; **AND** `get_field` of a field not registered for the record's kind gives the default and logs one fault; no read changes the store (its dump, story 010, is the same before and after).
 
 ---
 
@@ -48,6 +48,8 @@ The reads are any holder's (Key Interfaces): `get_field(id, field, default)`, `i
 - Lead ruling needed: ADR-0003 names the three forms but not the characters allowed, nor whether the store checks the form at all (ADR-0001's bake checks placed ids). Default: the store checks the form on every write: segments split by `/` are non-empty; a placed id has at least two segments and a first segment that is not `game`; a made id is `<valid id>#<what>#<n>` with `what` from `a-z`, `0-9`, `_` and `n` a whole number from 1 written without leading zeros, and may nest (`gorge/creature/shaman#summon#2#summon#1`); a game-wide id is `game/<rest>` with no `#` unless it is a maker part of a made id. Characters inside a placed segment are ADR-0001's, not checked here.
 - Lead ruling needed: the place of a made or game-wide record before its owner calls `set_place`. Default: `&""`, which no place ever is, so `ids_in_place` never lists it by accident and `unload_place` never clears it until its owner places it.
 - Lead ruling needed: GDD rule 35 also asks "whether an id names a thing that is in the world now" (from the manifests). ADR-0003 has no such read on the store. Default: not here; it belongs with the load's reconciliation (system 27), which reads the manifests.
+
+- Built (2026-12-13): the id form is checked by the private `WorldState._is_valid_id` exactly as the ruling reads (split on the last `#` for `n`, the one before for `what`, the rest checked again as an id, so made ids nest). A refused id gives `set_field refused: <kind>.<field> on '<id>': the id is not a placed, made or game-wide id`. A new record's place is its id's first segment for a placed id and `&""` for an id holding `#` or starting `game/`. `ids_in_place(&"")` is `[]`, so an unplaced record is never listed. `get_field` reads the class table the field is registered in; a field not registered for the record's kind is a fault with no report line, since a read changes nothing. The test's malformed list is criterion 1's plus `game/`, `gorge/a#drop#01`, `gorge/a##1`, `#drop#1`, `gorge/a#drop#1#`, `gorge/a#dr-op#1`, `gorge/a#drop#-1` and `gorge#drop#1`. Until story 010's dump, "no read changes the store" compares a snapshot of every public read (field table, ids by kind, records, report, required fields). `n` has no digit limit: a hand-written made id with an `n` past 2^53 is accepted by `set_field` (no story asks for a cap; `id_length_max` is deferred, EPIC Producer decision 4).
 
 ---
 
@@ -76,7 +78,7 @@ The reads are any holder's (Key Interfaces): `get_field(id, field, default)`, `i
 **Story Type**: Logic
 **Required evidence**: `tests/unit/persistence/world_state_ids_and_reads_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: 14 tests, 14 passed (`bash tests/run.sh world_state_ids_and_reads`)
 
 ---
 
