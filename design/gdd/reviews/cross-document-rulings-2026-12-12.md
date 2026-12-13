@@ -1267,6 +1267,14 @@ below was checked against the committed record, which is the truth where the two
     frame (the coordinator's ruling of 2026-12-13, to keep rendering's share of the frame): with 24
     creatures hunting, each is answered within 24 frames, and keeps walking its present path while
     it waits.
+18. **The party's count of world queries (AC-39).** Party movement and camera's AC-39 set a first
+    count of 8 sweeps and ground probes a step and said the architecture may replace it. ADR-0010
+    (Decision 3, probes P1 and P12) does: on open level ground a step makes 2 world queries plus 3
+    for each piece of the walk (5 at 60 frames a second, 29 at 9.0 m/s in a 0.10 s step), and in no
+    step more than 419 plus 2 for each part pushing the party. The worst case is a walk of 20
+    pieces that slides, steps and retries at a wall's seam in every piece. What the criterion
+    protects is unchanged: the count is the same with thirty creatures as with none, and nothing
+    new is created. AC-39a's 0.5 ms stays advisory.
 
-One acceptance criterion's words changed (Sound playback and mix, AC-35, point 15). No value in the
-registry changes.
+Two acceptance criteria's words changed (Sound playback and mix, AC-35, point 15; Party movement
+and camera, AC-39, point 18). No value in the registry changes.

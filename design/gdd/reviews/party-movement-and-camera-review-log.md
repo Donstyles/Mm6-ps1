@@ -451,7 +451,7 @@ Review mode: lean · Workflow: full
 Scope signal: L
 Specialists: none (stamp after a cross-document ruling; no new review pass)
 Blocking items: 0 | Recommended: 0
-Summary: Ruling R98 carried into this document what the last architecture records settled. In Party movement and camera, the Edge Cases gained the lip carry (a body past an edge is carried outward at `slide_speed` until its foot is clear, then falls), rule 16 was narrowed (a push aside is tried only along the mover's own flat movement, and a blocked mover may stop up to one frame short), and rule 13 now says deep water's edge stops the party and creatures while shots and sight pass over, and a fall onto deep water is no landing and does no fall harm. No value in the registry changed. The verdict of the previous entry stands.
+Summary: Ruling R98 carried into this document what the last architecture records settled. In Party movement and camera, the Edge Cases gained the lip carry (a body past an edge is carried outward at `slide_speed` until its foot is clear, then falls), rule 16 was narrowed (a push aside is tried only along the mover's own flat movement, and a blocked mover may stop up to one frame short), and rule 13 now says deep water's edge stops the party and creatures while shots and sight pass over, and a fall onto deep water is no landing and does no fall harm. The words of acceptance criterion AC-39 changed (R98 point 18): its count of world queries is now the architecture's (ADR-0010 Decision 3), which replaced the first setting of 8 as the criterion allowed; what it protects is unchanged. No value in the registry changed. The verdict of the previous entry stands.
 Prior verdict resolved: Yes
 Findings:
 - none
@@ -469,8 +469,8 @@ Reviewed-Content-Hash: design/gdd/heroes-and-party.md 809f280e1c6794f018c36de368
 Reviewed-Content-Hash: design/gdd/hits-damage-and-defence.md d1ab0b9f4c485c463b7b3f897588eb8deecb04fb
 Reviewed-Content-Hash: design/gdd/hud.md 80f6131de4d0f4ce65c2f6c6df091d5a4f4264e3
 Reviewed-Content-Hash: design/gdd/input-and-bindings.md 020421c038809c12efcecf9299080dc2f6940aef
-Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md 2950ea114b736eb7ff19ba2668f625d2bd650c0e
-Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md c490b5b6b7a5649539bd97a71cc6e264e02e2667
+Reviewed-Content-Hash: design/gdd/party-movement-and-camera.md 72df4b44ef6e1526d26b42ae387372433576c7b8
+Reviewed-Content-Hash: design/gdd/reviews/cross-document-rulings-2026-12-12.md 833964fb9fe6b971d672cc9f6aed80d82af8a00b
 Reviewed-Content-Hash: design/gdd/sound-playback-and-mix.md 6c332a721303d419d4fc459b84aeb940d52e2eb4
 Reviewed-Content-Hash: design/gdd/systems-index.md ee0abd31df88e270e181ef63b723f7cfd130ccf4
 Reviewed-Content-Hash: design/registry/entities.yaml dfa8de9e516323d5ec336ee30ccd11ad1b328068
