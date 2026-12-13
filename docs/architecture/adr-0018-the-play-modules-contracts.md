@@ -353,7 +353,16 @@ the cap of 12, steadied, one `no_acts` at a time, a hero's bar only on a reach, 
 `dose` (rule 9 and formula 4: weaker, renewed, replaced; the clock only runs down);
 `step_condition` (rule 24: count down, ticks due with the 1 ms allowance, ended); `marks_after`
 (the union of marks, for `mark_gained` and `mark_lost` once per change); `cure_reaches` (formula 5);
-`face` (rule 22). Formulas 1 to 3 and 6 in `ConditionsFormulas`.
+`face` (rule 22); `ends_on_rest` (rule 19: every passing condition, and a lasting one whose row
+says `ended_by_rest`). Formulas 1 to 3 and 6 in `ConditionsFormulas`.
+
+**Rest (rule 19).** Conditions' handler `_on_party_rested()` (D) defers the work: on every hero,
+Down ones too, each condition `ends_on_rest` names ends with the reason `&"rest"`, with no further
+tick and no strike; creatures are not rested. The handler is written with the module and stays
+unwired: the announcement's name, its row in ADR-0006's catalogue and its wire at stage 11 are
+the record's for system 15 (Rest shrines, defeat and return, not designed; ADR-0006 Decision 11),
+and if that row carries arguments the handler takes them then. Until it is written,
+`conditions_end_test.gd` connects a stand-in signal to the handler (Conditions AC-43).
 
 ### Decision 9: immunity grants, and the order of the building step
 
@@ -1058,7 +1067,8 @@ func teardown() -> void
 #   (spends the place's shots, ADR-0008 Decision 8).
 # Conditions: _on_hero_down(slot: int, reason: StringName) D; _on_hero_raised(slot: int,
 #   reason: StringName) R; _on_strike_resolved(account: BlowAccount) D; _on_creature_died(
-#   kind_id: StringName, creature: BearerId, reason: StringName) D; _on_area_left(place_name) D.
+#   kind_id: StringName, creature: BearerId, reason: StringName) D; _on_area_left(place_name) D;
+#   _on_party_rested() D, written and left unwired until system 15's record (Decision 8).
 # Roster: _on_area_left(place_name: StringName) D.
 # CreatureBehaviour: _on_act_released(slot: int, act_id: StringName, fizzled: bool,
 #   whiffed: bool, next_length: float) R; _on_staggered(receiver: BearerId) D;
@@ -1208,7 +1218,7 @@ ADR-0017's.
 | TR-hits-023 (new in the 2026-12-13 review) | hits-damage-and-defence.md 18; conditions.md 23 | Decision 7: `hits_kinds.json`, Conditions' `conditions_harm_kinds.json` by `extra_rows_file`, `ward_<id>` rows checked, `ref`s, and `strike()` refusing an unknown kind; `hits_kinds_schema_test.gd`, `hits_strike_fault_test.gd` |
 | TR-conditions-005 | conditions.md 9, 10, F4, F6 | Decision 8: `ConditionRules.dose` (one of each kind, stronger wins, formula 4) and `step_condition` (the clock only runs down), cap 12 in `judge_lay` check 1, formula 6 in `ConditionsFormulas`; `conditions_dose_test.gd` |
 | TR-conditions-008 | conditions.md 13 to 15 | Decision 8: `judge_lay` checks 1 and 5 (a hero's bar needs a reach, shot or burst; steadied; one bar at a time), `hero_bar_time_max` and `bar_rest` from `conditions_knobs.json`, `marks_after`; feet only by modifiers with stack keys; `conditions_bar_test.gd` |
-| TR-conditions-009 | conditions.md 16 to 19, F5 | Partly. Decision 8: `cure` (formula 5; by word or by family, both families in one call), `lift`, ends on harm and down (ADR-0006's answers), nothing laid on a Down hero or dead creature (check 2 through `HarmReceivers`); `conditions_end_test.gd`. **Not satisfied: "the party has rested" (rule 19) waits for system 15's record**, which will announce it |
+| TR-conditions-009 | conditions.md 16 to 19, F5 | Decision 8: `cure` (formula 5; by word or by family, both families in one call), `lift`, ends on harm and down (ADR-0006's answers), nothing laid on a Down hero or dead creature (check 2 through `HarmReceivers`); `conditions_end_test.gd`. Rest (rule 19): `ends_on_rest` and the handler `_on_party_rested` are here and tested with a stand-in; only the announcement's own name and wire wait for system 15's record |
 | TR-conditions-013 | conditions.md 23 | Decision 7: `venom` as Conditions' extra rows into `hits_kinds`, `ward_venom`, `hold_body`, `hold_mind` in `conditions_stats.json` for heroes and creatures; `hits_kinds_schema_test.gd` (Validation 10) |
 | TR-conditions-020 (new in the 2026-12-13 review) | conditions.md 7, 25 | Decision 9: `grant_immunity` and `withdraw_immunity` by source, ending what a grant covers; not saved; granted again in `PartyBuildTask` after Conditions' rebuild; `conditions_grant_test.gd`, `party_build_order_test.gd` |
 | TR-hud-014 | hud.md 30 to 32 | Decision 10: `HeroHandsView.press_check(act_slot)` and `act_aim(slot, act_slot)`, with `hand_of` for a hand winding up a shot or aimed burst; `actions_queries_test.gd` |
@@ -1357,3 +1367,7 @@ stage-9 order; N6 `exclude_addons` stays on. With N1 taken the reviewer's verdic
 2026-12-13, integration look by the technical director over the seventeen records (APPROVE, eight
 advisory faults, all taken by the coordinator in the reviewer's words): F4 the classes' `_on_<signal>` handlers are listed in Key Interfaces from ADR-0006's catalogue; F5
 the stale ask of ADR-0006 reads Met.
+
+2026-12-13, the review's re-grade: Decision 8 names rule 19's rule (`ends_on_rest`) and its
+handler, so TR-conditions-009's row no longer reads "Partly"; system 15's record has only the
+announcement to add.

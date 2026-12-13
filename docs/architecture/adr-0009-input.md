@@ -842,6 +842,7 @@ display server (`DisplayServer.get_name() == "headless"`) `printed_key` returns 
 | TR-input-014 | 18 | Decisions 7 and 8, with the X11 limit (R97 point 18) |
 | TR-input-015 | 19 | Decision 10: an action is a row plus the code that reads it |
 | TR-input-016 | 20 | Decision 8: `vibrate(strength, length)`; cause names are Combat presentation's data (a wording ask) |
+| TR-input-021 | AC-43 | Validation 31: the object count and static memory unchanged after frame 1, each device read once a frame, no signal when nothing changed; a temporary freed inside one frame is held by the code rule there, not by a test |
 | TR-actions-004 | hero-actions.md 7, 8 | Decision 3: presses in arrival order with their stamp; Hero actions drops play presses while `world_running()` is false |
 | TR-ui-010 | interface-foundation.md 26 to 30 | `bound_inputs`, `active_device`, `active_pad`, `printed_key`, `device_changed` give the kit what it draws |
 | TR-feedback-012 | combat-presentation-and-feedback.md 33 | Decision 8: vibration. The view kick is TR-feedback-023, covered by ADR-0017 |
@@ -904,8 +905,15 @@ Integration tests (`tests/integration/input/`, the real `InputSystem`):
 Added by the architecture review (unit, `tests/unit/input/`, Input AC-43, TR-input-021):
 
 31. Every action bound, a `FakeInputHost` pad connected, input held steady after frame 1, 1,000
-    frames: `Performance.OBJECT_COUNT` (read in 4.7.2, measured) unchanged after frame 1,
-    `connected_pads` called once a frame, and no signal of `InputActions` emitted.
+    frames: `Performance.OBJECT_COUNT` and `Performance.MEMORY_STATIC`, each read at the same
+    point of every frame into arrays sized beforehand, unchanged after frame 1; `connected_pads`
+    called once a frame; no signal of `InputActions` emitted. Measured in 4.7.2, headless (probe
+    G): both monitors are steady over 300 idle frames, and the static figure moves when
+    anything is kept (an array that grows, a string built from a changing number). **It does
+    not move for a temporary made and freed inside one frame** (a four-item array, measured),
+    and no monitor a script can read in 4.7.2 does. That part of AC-43 is held by a code rule,
+    checked at code review: `read_input` and what it calls make no `.new(`, no array or
+    dictionary literal, no `duplicate()` and no string; their buffers are made in `_init`.
 
 On a real machine (by hand, recorded in `production/qa/`):
 
@@ -994,3 +1002,6 @@ On a real machine (by hand, recorded in `production/qa/`):
   ids and `InputOptions.from_options`; Decision 11, the diagram and the asks follow ADR-0015's
   route for options and bindings; a row with an unparsable input is dropped; AC-36's older-copy
   reading; ADR-0017 and TR-feedback-023 cited, `look` read in `w4_bodies`; Enables adds ADR-0017.
+- 2026-12-13, the review's re-grade: Validation 31 also reads `Performance.MEMORY_STATIC` (probe
+  G, kept in `prototypes/adr-probes/adr-0009/`), and says plainly what no test can see;
+  TR-input-021 has a row in GDD Requirements Addressed.

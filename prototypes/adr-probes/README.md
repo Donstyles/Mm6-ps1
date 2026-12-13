@@ -36,7 +36,7 @@ record cites.
 | ADR-0006 event architecture | `adr-0006/` | 10 (P1 to P9, P1b) plus fixtures; reviewer's probes in `review/` (2) |
 | ADR-0007 data, configuration and text | `adr-0007/` | 15 probes (`*_probe.gd`, `names_final.gd`) plus fixture classes, a main scene and an export preset |
 | ADR-0008 scene management and area loading | `adr-0008/` | 7 probes, a data generator and a library; reviewer's probe in `review/` |
-| ADR-0009 input | `adr-0009/` | 6 (A to F) plus 20 interface stubs and a C helper |
+| ADR-0009 input | `adr-0009/` | 7 (A to G) plus 20 interface stubs and a C helper |
 | ADR-0010 collision bodies and navigation | `adr-0010/` | 13 probes (P1 to P8, plus P9 deep water, P10 navigation window, P11 far goal walked in legs, P12 wall seams, P13 lunge and push carry-over, and the bridge and skirt run) in one project: `main.gd`, `mover.gd`, `geom.gd`, `inc9.gd`, `winmove.gd`, `leg.gd`, `wallseams.gd`, `lunge.gd`, and their logs |
 | ADR-0011 the interface layer | `adr-0011/` | 7 scripts for P1 to P8 (P4 has none; P3 needs Xvfb, P4 and part of P8 need `--editor`) plus fixtures; reviewer's probe in `review/` |
 | ADR-0012 sound | `adr-0012/` | 11 test scripts (Q1 to Q13) plus a rig library and a main scene (README by the record's author); reviewer's probe in `review/` |

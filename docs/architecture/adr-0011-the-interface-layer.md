@@ -463,7 +463,7 @@ check. A menu reader is out of scope at the Standard tier (Limitation 4); the pi
 - **Integration**: the combat room with App and the real Game flow (Validation 11, 12).
 - **Developer overlays** (Combat presentation rule 53) are kit pieces in `src/debug/overlays/`, made
   and wired by App only when `OS.is_debug_build()`, and left out of release exports with the rest
-  of `src/debug/` (ADR-0013 Decision 7). The account of a blow (rule 52) is an ordinary kit panel
+  of `src/debug/` (ADR-0013 Decision 9). The account of a blow (rule 52) is an ordinary kit panel
   off the system menu, its words from `Text` keys (ADR-0007).
 - **Pictures, under Xvfb or on a real machine** (`production/qa/evidence/`): the kit sheet, each
   screen and the HUD at 1280x720, 1366x768, 1680x1050, 1920x1080, 2560x1080 and 3840x2160, each text
@@ -934,3 +934,6 @@ setters through `OptionsHandout`, the two text keys, `settings_notice.gd`'s post
 
 2026-12-13, integration look by the technical director over the seventeen records (APPROVE, eight
 advisory faults, all taken by the coordinator in the reviewer's words): F7 the kit's and the HUD's option files and ids are named in Decisions 2 and 7.
+
+2026-12-13, the review's re-grade: Decision 10 cites ADR-0013 Decision 9 (not 7) for leaving
+`src/debug/` out of release exports.

@@ -850,6 +850,9 @@ the game believes are ground. **Rejected** (Decision 6, step 3).
 | creature-roster-and-threat-reading.md, Body row | Radius 0.1 to 3 m, height 0.3 to 8 m | Any class in that range (Decision 15) |
 | systems-index.md, systems 26 and 27 | Identity survives an edit of the world | Ids with kinds, listed, checked, in the manifest (Decision 9) |
 | game-concept.md, Milestone 4 | A lift, a far-side gate, shortcuts | Parts, each its own collision body (Decisions 8, 14) |
+| party-movement-and-camera.md, the world's measure (TR-movement-017) | Checked on a built place: passages, risers, slopes, platforms of 1.6 m, gaps, arrival points on still ground, every walkable face named | Decision 15: the bake's report lists each of them, and an arrival point off a chunk fails the bake. Which passages and gaps are meant is a person's to say; first run on the combat room (Movement AC-27) |
+| party-movement-and-camera.md, rule 17 (TR-movement-022); creature-behaviour.md, rule 37 (TR-behaviour-014) | Each area's data marks its lowest point and the ground the party cannot stand | Decision 14: such ground is painted with a `cannot_stand` kind; Key Interfaces: the manifest's `fall_out_height`, the lowest collision vertex less `fall_out_margin` |
+| creature-roster-and-threat-reading.md, rules 20 and 21 (TR-roster-016) | A barring kind only where the clear way fits it; a rank 4 or 5 kind seen clearly from `read_range` on every approach | Decision 7: both are placement checks of the bake, run on a built place with its creature placements |
 
 ## Performance Implications
 - **CPU**: building happens in the tool. At load, one static body per chunk and per part, one
@@ -1089,3 +1092,6 @@ look: the edge wall stops 0.01 m under walkable ground spanning the line (Decisi
 
 2026-12-13: amended after the architecture review (items Names 5 to 8; S2 TR-movement-017,
 TR-roster-016, TR-movement-022, TR-behaviour-014; B1-10, B1-15, B1-17).
+
+2026-12-13, the review's re-grade: those four requirements have rows in GDD Requirements
+Addressed (they were answered in Decisions 7, 14 and 15 but cited only here).

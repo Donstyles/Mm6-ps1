@@ -781,7 +781,7 @@ count calls by kind. `MoverRegistry` and `PathQueue` are real in tests.
 | TR-behaviour-008 | 23 | Decisions 12, 13: classes, the 3 x 3 path window walked in legs, the queue, four answers. **Partly**: R98 is to be carried into the GDD by the coordinator, and the path cost on the real bake and reference machine is Validation 21 for ADR-0013 |
 | TR-behaviour-009 | 25 | Decision 8: `grow_party_by` = `bar_gap`; closed parts are walls to paths (Decision 9) |
 | TR-behaviour-013 | 36, F7 | Decision 9: a push runs `CylinderWalker` with `MASK_BODY` |
-| TR-behaviour-014 | 37 | Decision 9: ground rays a piece with the gap rule, capped by rays; falls by the air step. **Partly**: the cap's figure is ADR-0013's |
+| TR-behaviour-014 | 37 | Decision 9: ground rays a piece with the gap rule, capped by rays; falls by the air step; out of the bottom at `WorldQuery.fall_out_height()` and at rest on deep water it dies (Decisions 7, 9). The cap's figure, `probe_rays_max` 12 a creature a frame, is ADR-0013 Decision 8's |
 | TR-actions-007 | hero-actions.md 14 | Decision 10: one `ray` plus `bodies_along` |
 | TR-roster-011 | creature-roster-and-threat-reading.md 18, F7 | Decision 10: `bodies_along`, one `ray` per candidate in order |
 | TR-sound-008 | sound-playback-and-mix.md 12 | Decisions 1, 2, 10: `MASK_WORLD`, `NOT_LOADED` a wall, the start rule |
@@ -918,3 +918,5 @@ TR-feedback-024; B3-5, B3-7, B3-8; B1-9); probe P13 for Name 12.
 ADR-0018's `HitResult`; sight and aim from `EyePoseSource` (ruling 26 of
 `docs/architecture/review-rulings-2026-12-13.md`); the roster's read counted; `GroundHit.copy_from`;
 ADR-0017 and ADR-0018 in Enables.
+2026-12-13, the review's re-grade: TR-behaviour-014's row no longer reads "Partly"; it names
+ADR-0013 Decision 8 for the ray cap's figure.

@@ -14,6 +14,7 @@ Record: `docs/architecture/adr-0009-input.md`, "Last Verified" (probes A to F). 
 | D `d_parse.gd` | The Key Interfaces in `ki/` parse; no public name shadows an engine base | `-s d_parse.gd` | "(20 stub scripts) parse; no public name shadows an engine base's" |
 | E `e_unicode.gd` | `OS.is_keycode_unicode` for a list of keys | `-s e_unicode.gd` | "true for W, 1, Space, Semicolon, Kp 1; false for Enter, Backspace, Delete, Escape, F5, Shift, Left" |
 | F `f_lineedit.gd` | A focused `LineEdit` with a reader that handles only Enter and Escape | `-s f_lineedit.gd` | "W, Space, A typed 'w a'; Left, Backspace left 'wa', caret 1; Enter gave no `text_submitted`" |
+| G `g_steady_memory.gd` | Whether `Performance.MEMORY_STATIC` and `OBJECT_COUNT` hold still over idle frames, and what each catches (added for Validation 31, 2026-12-13) | `-s g_steady_memory.gd` | "both monitors are steady over 300 idle frames, and the static figure moves when anything is kept ... It does not move for a temporary made and freed inside one frame" |
 
 `run_b.sh` and `xhelper/xkeys.c` serve B; `de.xkb` and `de2.xkb` are German keymap files for a non-US layout
 (the record says that layout "could not be loaded"; no script here reads them).

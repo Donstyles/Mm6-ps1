@@ -621,7 +621,9 @@ func haze_of(creature: BearerId) -> Color
 func footfalls(out: Array[Footfall]) -> void
 ## The figure's extent for Combat presentation's cover and tell tests (its rule 49, formula 9):
 ## the kind's fixed `bounds` box placed at the figure's position and facing, world space; never
-## the engine's per-frame AABB. False if no figure. 31 projects it with ADR-0011's world_to_window.
+## the engine's per-frame AABB. False if no figure. 31 projects its corners with ADR-0017's
+## `PictureView.picture_point`, then ADR-0011's `world_to_window`. Figures steps before 31 in
+## `f6_present` (ADR-0004 Decision 2), so the box is this frame's placement.
 func extent_of(creature: BearerId, out: FigureExtent) -> bool
 
 # src/presentation/figures/footfall.gd
@@ -766,6 +768,8 @@ A band reads as the comic look the owner disliked.
 |---|---|---|
 | TR-roster-012 | `creature-roster-and-threat-reading.md` rules 20, 21 (and rule 6's hurt states, which rule 20 binds) | Decision 3 shows every pose, hurt and failing offset and the death fall from state, an act whole in its first frame; Decision 4 lights the body as one soft shape and Decision 2 as its ground, never a dark cut-out; Decisions 5 and 8 give the shadow, whose outline follows the body's wind-up because the copy is skinned with it. Reading at `read_range` (rule 21) rests on ADR-0002's haze and the art; not measured here |
 | TR-feedback-005 | `combat-presentation-and-feedback.md` rules 8 to 10 (with rule 3) | Decision 3: a pose is never dropped, an act snaps and is sought to its game time (rule 3), clips are named by look family (rule 10); Decisions 1 and 3: the flinch (rule 23, "12's pose") read from Creature behaviour's state and laid over the act, never hiding a tell (rule 8), shown in its frame; rule 10a's lights light the figure and floor, cast no shadow, and are darkened by the patch (Decision 9) |
+| TR-feedback-018 | `combat-presentation-and-feedback.md` rule 49, formula 9 (what the cover and tell tests read) | Key Interfaces: `extent_of` gives the kind's fixed `bounds` box at this frame's placement; Combat presentation projects it through `PictureView.picture_point` (ADR-0017 Decision 6) and judges it each frame. The strength it then asks for reaches the screen by ADR-0002's Key Interfaces |
+| TR-feedback-024 | `combat-presentation-and-feedback.md`, creature footsteps | Decision 3 and Key Interfaces: `footfalls(out)` gives the frame's `Footfall`s, each with its creature, ground point and the `ground_kind` under it from `BodyGroundView.last_ground_of` (ADR-0010 Decision 9); Combat presentation asks Sound for the step (ADR-0012 Decision 5) |
 
 ## Performance Implications
 
@@ -877,3 +881,6 @@ Written 2026-12-12.
   its Decision 11; the diagram's last ground hit read from `BodyGroundView`); `GroundHit` names per
   ADR-0010; `Figures.setup` per ruling 21 (d); Enables and Ordering Note (rulings in
   `docs/architecture/review-rulings-2026-12-13.md`).
+- 2026-12-13, the review's re-grade: `extent_of`'s comment names `PictureView.picture_point` as
+  the projection and says the box is this frame's; TR-feedback-018 and TR-feedback-024 have rows
+  in GDD Requirements Addressed (they were answered but cited only here).
