@@ -47,6 +47,9 @@ var world_query: WorldQuery
 ## Every body as an upright cylinder (stage 9; ADR-0010 Decision 8). Held on its concrete class;
 ## its `PartMover` is App's alone and has no field here (ADR-0005).
 var mover_registry: MoverRegistry
+## How many instance uniforms each taker may hold (stage 9; ADR-0002 Key Interfaces). Handed to
+## Figures, the parts' owner and Combat presentation at stage 10 by their stories.
+var instance_slots: InstanceSlots
 ## Sound (stage 10 (c)), set up and added under App.
 var sound: Sound
 ## The interface's root piece (stage 10 (f)), under the `InterfaceLayer`.

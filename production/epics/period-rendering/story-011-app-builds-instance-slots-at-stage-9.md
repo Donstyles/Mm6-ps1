@@ -1,13 +1,13 @@
 # Story 011: App builds `InstanceSlots` at Boot stage 9 from the render knobs
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (`src/render/`, `src/app/`)
 > **Type**: Integration
 > **Estimate**: S
 > **Milestone**: 3
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-14
 
 ## Context
 
@@ -35,7 +35,7 @@ ADR-0005 Decision 9's stage 9 lists `instance_slots (ADR-0002)` after the world 
 
 *From ADR-0005 Decision 9 (stage 9) and ADR-0002 Key Interfaces:*
 
-- [ ] **GIVEN** Boot run through stage 9 on the shipped data, **WHEN** stage 9 returns, **THEN** `services.instance_slots` is an `InstanceSlots` built from `RenderKnobs.instance_uniform_max` and its shares; **AND GIVEN** the render knobs record is missing, **THEN** stage 9 logs one fault and builds none.
+- [x] **GIVEN** Boot run through stage 9 on the shipped data, **WHEN** stage 9 returns, **THEN** `services.instance_slots` is an `InstanceSlots` built from `RenderKnobs.instance_uniform_max` and its shares; **AND GIVEN** the render knobs record is missing, **THEN** stage 9 logs one fault and builds none.
 
 ---
 
@@ -71,7 +71,7 @@ ADR-0005 Decision 9's stage 9 lists `instance_slots (ADR-0002)` after the world 
 **Story Type**: Integration
 **Required evidence**: `tests/integration/app/app_builds_instance_slots_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (4 tests)
 
 ---
 
@@ -80,3 +80,12 @@ ADR-0005 Decision 9's stage 9 lists `instance_slots (ADR-0002)` after the world 
 - Depends on: `production/epics/period-rendering/story-003-render-knobs-checked-at-load.md`, `story-010-instance-slots-count-takers.md`
 - Other epics: `production/epics/world-queries-and-navigation/story-007-app-builds-the-mover-registry-at-stage-9.md` (adds `stage_9`).
 - Unlocks: stage 10 (d)'s hand-over to Figures and Combat presentation (boot epic, when written).
+
+## Completion Notes (2026-12-14, Complete, built by the lead)
+
+- `BootStages.stage_9` now builds two fields in ADR-0005's order, each only if it is null and independently of the other: the registry (unchanged, moved into `_build_mover_registry`), then `_build_instance_slots` (`InstanceSlots.new(knobs.instance_uniform_max, knobs.instance_slot_shares, services.logger)`). A missing render knobs record is one fault ("stage 9: the render knobs record is missing") and builds no slots; the registry is still built.
+- `Services.instance_slots: InstanceSlots` added. `NOT_YET_BUILT` never named it, so nothing was removed there. `RenderSchema` was already in `shipped_schemas()` (story 003).
+- `InstanceSlots.total()` added, a read of `instance_uniform_max`, so the test can see the total it was built on (the shipped shares sum to 136, under the total of 200, so takes alone cannot show it).
+- Test first: `tests/integration/app/app_builds_instance_slots_test.gd` (4 tests) was seen failing with `SCRIPT ERROR: Invalid access to property or key 'instance_slots' on a base object of type 'RefCounted (Services)'`.
+- Deliberate break: removing the null check on `services.instance_slots` failed `test_stage_9_keeps_prefilled_instance_slots`; restored.
+- `tests/integration/app`: 90 passed; `tests/unit/render`: 45 passed.

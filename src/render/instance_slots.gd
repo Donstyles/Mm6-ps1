@@ -95,6 +95,11 @@ func give_back(taker: StringName) -> void:
 	_held_total -= 1
 
 
+## The most slots held at once, all takers together (`RenderKnobs.instance_uniform_max`).
+func total() -> int:
+	return _total
+
+
 ## How many slots `taker` holds now; 0 for a name with no share.
 func held(taker: StringName) -> int:
 	var at: int = _index_of(taker)

@@ -182,13 +182,22 @@ func stage_6(services: Services, parent: Node, make_source: Callable) -> void:
 	_append_built(services, [services.input])
 
 
-## Stage 9, the part built at this milestone: the `MoverRegistry` on the collision knobs' grid,
-## with App's logger (ADR-0010 Decision 8 and its 2026-12-13 second amendment). Returns its
+## Stage 9, the parts built at this milestone, in ADR-0005 Decision 9's order: the `MoverRegistry`
+## on the collision knobs' grid, with App's logger (ADR-0010 Decision 8 and its 2026-12-13 second
+## amendment), then `InstanceSlots` from the render knobs (ADR-0002; period-rendering story 011).
+## Each field is built only if it is null, independently of the other. Returns the registry's
 ## `PartMover`, which App alone holds; a prefilled registry is kept and its mover left to the test
 ## (null). Stages 7 and 8 are not built yet (world structure and loading, party movement and view),
 ## so this runs after stage 6. The world display, world viewport and `PhysicsWorldQuery` of this
-## stage are owed to period rendering and world queries story 014.
+## stage are owed to the boot epic and world queries story 014.
 func stage_9(services: Services) -> PartMover:
+	var mover: PartMover = _build_mover_registry(services)
+	_build_instance_slots(services)
+	return mover
+
+
+# Stage 9: the registry and its one `PartMover` (null when prefilled or the knobs are missing).
+func _build_mover_registry(services: Services) -> PartMover:
 	if services.mover_registry != null:
 		return null
 	var knobs: CollisionKnobs = services.data.knobs(&"world_collision_knobs") as CollisionKnobs
@@ -197,6 +206,18 @@ func stage_9(services: Services) -> PartMover:
 		return null
 	services.mover_registry = MoverRegistry.new(services.clock_view, knobs.registry_grid, services.logger)
 	return services.mover_registry.take_part_mover()
+
+
+# Stage 9: `InstanceSlots` on the render knobs' total and shares, with App's logger.
+func _build_instance_slots(services: Services) -> void:
+	if services.instance_slots != null:
+		return
+	var knobs: RenderKnobs = services.data.knobs(&"render_knobs") as RenderKnobs
+	if knobs == null:
+		services.logger.fault(&"app", "stage 9: the render knobs record is missing")
+		return
+	services.instance_slots = InstanceSlots.new(knobs.instance_uniform_max,
+			knobs.instance_slot_shares, services.logger)
 
 
 ## Stage 10, the parts built at this milestone, in ruling 21's order: (c) the voice pool, the engine
