@@ -58,6 +58,8 @@ func _run() -> void:
 		code = await _keep(options, views, method, adapter, problem)
 	else:
 		code = await _compare_all(options, views, method, adapter, problem)
+	await process_frame
+	await process_frame
 	_tear_down()
 	quit(code)
 
@@ -127,6 +129,9 @@ func _draw(script: GDScript) -> Image:
 	await RenderingServer.frame_post_draw
 	var image: Image = _display.world_viewport().get_texture().get_image()
 	holder.free()
+	# A frame for the freed materials to go before a later teardown removes the globals they read.
+	await process_frame
+	await process_frame
 	if image != null and not image.is_empty():
 		image.convert(Image.FORMAT_RGBA8)
 	return image
@@ -138,7 +143,7 @@ func _set_up() -> void:
 	_display = WorldDisplay.new()
 	_display.setup(knobs)
 	root.add_child(_display)
-	_bridge = RenderBridge.new(RecordingShaderGlobalWriter.new(), FixedWindowSize.new(WINDOW))
+	_bridge = RenderBridge.new(null, FixedWindowSize.new(WINDOW))
 	_bridge.setup(knobs, FixedPartyView.new(), ViewKnobs.from_row(RenderRig.view_knob_values()),
 			FakePlaceRenderView.new(), _display.world_viewport(), _display.world_picture(), 0,
 			Log.new(RecordingLogSink.new()))

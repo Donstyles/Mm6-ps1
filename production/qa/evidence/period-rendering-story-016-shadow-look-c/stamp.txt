@@ -1,0 +1,4 @@
+Story 016 stills. Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-13T17:51:43.
+look_c_both_distances.png: the full 960 by 540 picture, look C, frame 0: a 2 m slab at 5 m (left) and at 15 m (right) on sunlit ground with the sun from the side at 45 degrees, on the named background near black (0.04, 0.05, 0.05).
+look_c_edge_5m.png, look_c_edge_15m.png: 120 by 60 pixel crops of the shadow's far end, enlarged 6 times with nearest filtering.
+Measured (look C): edge 21.1 cm at 5 m and 19.6 cm at 15 m, wobble 0.44 px at 5 m.

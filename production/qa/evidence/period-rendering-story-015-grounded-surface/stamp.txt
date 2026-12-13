@@ -1,0 +1,8 @@
+Story 015 stills. Godot 4.7.2-stable (official), gl_compatibility, adapter llvmpipe (LLVM 20.1.2, 256 bits), written 2026-12-13T17:51:45.
+Every view is drawn by the renderer (not swatches) on the named background near black (0.04, 0.05, 0.05), enlarged 3 times with nearest filtering.
+plain_corridor_unshaded / plain_corridor_grounded: the same corridor under the unshaded twin and under spatial_env_baked with a sun; they match to 0 in 255.
+caster_over_s0_ground / caster_over_s1_ground: a 6 m box 3.2 m up, sun straight down; the s 0 floor is untouched, the s 1 floor takes the shadow (shadow_keep (0.3, 0.32, 0.36)).
+caster_shadow_under_haze_h12 / h52: the same shadow with the haze taking 0.12 and 0.52 of the ground.
+torch_corridor_with_sun_and_bake: the kept torch corridor view after the sun branch and a baked shade of 0.30.
+torch_on_sunlit_floor / sunlit_floor_no_torch: a torch 1 m over a pale sunlit floor, and the sun alone.
+floor_receding_into_haze: one floor 0 to 400 m in the Spring wood's haze with a torch pool at 3 m and at 40 m.

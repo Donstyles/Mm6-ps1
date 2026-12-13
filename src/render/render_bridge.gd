@@ -7,7 +7,7 @@
 ## the frame `present` finds the window resized (story 006, Decision 8); `LightPool`, made in
 ## `setup` with its `Lights` node under `WorldViewport` and written by `present` (story 012; the
 ## amendment of 2026-12-14). The camera, `ViewKick`, `PictureView`, the sun and the warm-up are
-## later stories'. Not thread-safe: main thread only.
+## later stories'; `hand_sun` and the sun's shadow look in `present` (story 016). Not thread-safe: main thread only.
 ##
 ## Example (App at Boot stage 10 (b), then (f); a test hands a `RecordingShaderGlobalWriter`):
 ## [codeblock]
@@ -66,6 +66,12 @@ const NEUTRAL_HAZE_CURVE: float = 1.0
 const NEUTRAL_TONE_SPAN: Vector2 = Vector2(0.0, 1.0)
 const NEUTRAL_HAZE_RGB: Vector3 = Vector3.ZERO
 
+## The sun's shadow reach in metres: one split, fixed by ADR-0002 Decision 11, not data.
+const SUN_SHADOW_REACH: float = 40.0
+## The sun's soft-shadow blur under Compatibility (Decision 11: 1.0; 0.7 under Mobile and Forward+ is a
+## later story's). Under Compatibility it changes nothing; it is set, never tuned.
+const SUN_SHADOW_BLUR: float = 1.0
+
 const _TAG: StringName = &"render"
 
 var _globals: ShaderGlobalWriter
@@ -81,6 +87,10 @@ var _logger: Log
 var _mover_feet: MoverFeet
 var _light_pool: LightPool
 var _window: WindowSize
+# Story 016: the sun handed to the bridge, waiting for the next `present` to take its shadow look.
+var _sun: DirectionalLight3D = null
+var _sun_pending: bool = false
+var _applied_look: ShadowLook = null
 # The window size the viewport was last sized for; ZERO before the first sizing.
 var _sized_for: Vector2i = Vector2i.ZERO
 
@@ -157,6 +167,26 @@ func light_pool() -> LightPool:
 	return _light_pool
 
 
+## Hands the bridge the place's one `DirectionalLight3D` (a seam ADR-0002 allows: the bridge is the
+## one writer of the sun; story 029 calls this on `place_loaded`, a test hands one it made). The sun's
+## shadow is set from `shadow_look` in the next `present`, not here. Handing another sun (or null)
+## replaces it.
+##
+## Example:
+## [codeblock]
+## bridge.hand_sun(sun)
+## bridge.present(clocks)   # sets the atlas, the soft filter and the sun's fixed shadow settings
+## [/codeblock]
+func hand_sun(sun: DirectionalLight3D) -> void:
+	_sun = sun
+	_sun_pending = sun != null
+
+
+## The look last applied to a sun by `present` (its map size and filter), or null when none has been.
+func applied_shadow_look() -> ShadowLook:
+	return _applied_look
+
+
 ## Removes every global `setup` added and lets go of what it made and was handed (ADR-0005
 ## D10), so a bridge set up next in the same process (Boot's "Try again") adds them again with no
 ## engine error, and tears the `LightPool` down, which takes `Lights` from `WorldViewport` and
@@ -180,6 +210,9 @@ func teardown() -> void:
 	_logger = null
 	_window = null
 	_sized_for = Vector2i.ZERO
+	_sun = null
+	_sun_pending = false
+	_applied_look = null
 	_set_up = false
 
 
@@ -192,6 +225,8 @@ func teardown() -> void:
 ## `clocks` it is handed, never a stored one (ADR-0004 Decision 5). Allocates nothing.
 func present(clocks: ClockView) -> void:
 	_fit_world_viewport()
+	if _sun_pending:
+		_apply_shadow_look()
 	if _light_pool != null:
 		_light_pool.present()
 	_write_clocks(clocks)
@@ -221,6 +256,49 @@ static func world_picture_size(window_px: Vector2i, world_lines: int) -> Vector2
 ## [/codeblock]
 static func wrapped_clock(seconds: float) -> float:
 	return fposmod(seconds, SHADER_CLOCK_PERIOD)
+
+
+# Story 016 (ADR-0002 Decision 11, Key Interfaces): the handed sun's shadow from `shadow_look`. The map
+# size and the soft filter come from `shadow_looks[shadow_look]` through `RenderingServer`, never from
+# a literal; the rest is the sun's own fixed settings: shadow on, one split (orthogonal), reach 40 m,
+# `shadow_normal_bias` 0, `light_angular_distance` 0, `shadow_blur` 1. A look is data: c, d and e differ
+# only by their row.
+func _apply_shadow_look() -> void:
+	_sun_pending = false
+	if _sun == null or not is_instance_valid(_sun) or _knobs == null:
+		return
+	var look: ShadowLook = _knobs.shadow_look_now()
+	if look == null:
+		_logger.fault(_TAG, "present: shadow_look names no look; the sun's shadow is left alone")
+		return
+	var quality: int = _filter_quality(look.filter)
+	RenderingServer.directional_shadow_atlas_set_size(look.map_size, true)
+	RenderingServer.directional_soft_shadow_filter_set_quality(quality as RenderingServer.ShadowQuality)
+	_sun.shadow_enabled = true
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	_sun.directional_shadow_max_distance = SUN_SHADOW_REACH
+	_sun.shadow_normal_bias = 0.0
+	_sun.light_angular_distance = 0.0
+	_sun.shadow_blur = SUN_SHADOW_BLUR
+	_applied_look = look
+
+
+# The engine's quality for a look's filter word (RenderSchema.SHADOW_FILTERS).
+static func _filter_quality(filter: StringName) -> int:
+	match filter:
+		&"hard":
+			return RenderingServer.SHADOW_QUALITY_HARD
+		&"soft_very_low":
+			return RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW
+		&"soft_low":
+			return RenderingServer.SHADOW_QUALITY_SOFT_LOW
+		&"soft_medium":
+			return RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
+		&"soft_high":
+			return RenderingServer.SHADOW_QUALITY_SOFT_HIGH
+		&"soft_ultra":
+			return RenderingServer.SHADOW_QUALITY_SOFT_ULTRA
+	return RenderingServer.SHADOW_QUALITY_SOFT_LOW
 
 
 # Story 006: sizes WorldViewport when the window's size changed since it was last sized. An empty
