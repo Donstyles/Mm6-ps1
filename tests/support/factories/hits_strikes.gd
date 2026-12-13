@@ -24,6 +24,12 @@ const HARM: int = 10
 const LABEL: StringName = &"act.test_blade.name"
 ## Hits' own kind (rule 18).
 const KIND: StringName = &"bodily"
+## AC-11's shot: speed, m/s.
+const SHOT_SPEED: float = 20.0
+## AC-11's shot: radius against bodies, metres.
+const SHOT_RADIUS: float = 0.1
+## AC-11's shot: range, metres.
+const SHOT_RANGE: float = 30.0
 
 
 ## The AC preamble's default strike: a reach of kind `bodily` that does not use might, rolls
@@ -61,6 +67,23 @@ static func direct(named: Array[BearerId], issuer: StrikeIssuer = null, striker:
 	blow.shape = Strike.Shape.DIRECT
 	blow.receivers.assign(named)
 	blow.striker = striker
+	return blow
+
+
+## A shot (rule 8) from `start` along `direction`, otherwise the default strike with the reason
+## `shot`: AC-11's speed 20 m/s, radius 0.1 m, range 30 m and no drop unless given.
+static func shot(start: Vector3, direction: Vector3, issuer: StrikeIssuer = null,
+		striker: BearerId = null, speed: float = SHOT_SPEED, shot_range: float = SHOT_RANGE) -> Strike:
+	var blow: Strike = reach(issuer)
+	blow.shape = Strike.Shape.SHOT
+	blow.start = start
+	blow.direction = direction
+	blow.speed = speed
+	blow.shot_radius = SHOT_RADIUS
+	blow.shot_range = shot_range
+	blow.drop = 0.0
+	blow.striker = striker
+	blow.reason = &"shot"
 	return blow
 
 

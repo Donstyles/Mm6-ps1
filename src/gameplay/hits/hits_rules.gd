@@ -25,6 +25,12 @@ const FAULT_PUSH: StringName = &"push_out_of_limits"
 const FAULT_WORLD_NOT_RUNNING: StringName = &"world_not_running"
 ## `strike_fault`: the striker went down in an earlier frame (rule 27).
 const FAULT_STRIKER_DOWN: StringName = &"striker_down"
+## `shot_fault`: a shot whose direction has no length, or whose speed or range is 0 or less (Edge
+## Cases, "Shots").
+const FAULT_SHOT_PATH: StringName = &"shot_path_out_of_limits"
+## A numerical guard on a shot's flight time, seconds, as ADR-0004's `TIME_EPSILON`: a shot whose
+## time left is within it of the step's is spent at its range on that step. Not a design value.
+const SHOT_TIME_EPSILON: float = 1e-6
 ## Formula 4: the lowest quality roll. The roll is 1 to 100 by the formula, not a Tuning Knob.
 const QUALITY_ROLL_LOW: int = 1
 ## Formula 4: the highest quality roll.
@@ -63,6 +69,22 @@ static func strike_fault(blow: Strike, tuning: HitsTuning, kinds: Dictionary[Str
 	if blow.push < 0.0 or blow.push > Strike.PUSH_MAX:
 		return FAULT_PUSH
 	return &""
+
+
+## Edge Cases, "Shots": the reason a shot must be refused for its path, or `&""`. Run by Hits on a
+## shot handed to `strike()`, after `strike_fault`. Kept apart from `strike_fault` because an act
+## row checked at Boot has no direction yet (it is aimed when loosed).
+static func shot_fault(blow: Strike) -> StringName:
+	if blow.direction.length_squared() == 0.0 or blow.speed <= 0.0 or blow.shot_range <= 0.0:
+		return FAULT_SHOT_PATH
+	return &""
+
+
+## Rule 8: where a shot is after `time` world seconds of flight from `start` at `velocity`,
+## falling at `drop` m/s each second (0 flies straight). Worked from the start every step, so the
+## places a shot passes do not depend on the step rate.
+static func shot_point(start: Vector3, velocity: Vector3, drop: float, time: float) -> Vector3:
+	return start + velocity * time + Vector3.DOWN * (0.5 * drop * time * time)
 
 
 ## Formula 1's gap: the flat distance between two bodies, edge to edge, in metres.

@@ -3,11 +3,39 @@
 class_name HitsStore
 extends RefCounted
 
+## ADR-0018 Decision 1's `ShotsInFlight`: one shot in flight (rule 8), holding the handed-over
+## `Strike` and the striker's numbers taken when it was loosed. Its place is worked out from
+## where it started and how long it has flown, so every step rate puts it in the same places.
+class ShotInFlight:
+	extends RefCounted
+	## The strike, Hits' from `strike()` on (ADR-0018 Decision 2); never written by Hits.
+	var blow: Strike
+	## Where it was loosed, `blow.start`.
+	var start: Vector3
+	## Its velocity when loosed, m/s: `blow.direction` made unit length, times `blow.speed`.
+	var velocity: Vector3
+	## World seconds flown so far.
+	var age: float
+	## World seconds it may fly: `blow.shot_range` over `blow.speed`.
+	var life: float
+	## Rule 8: the striker's `might` when it left; 0 when the strike does not use might.
+	var might: int
+	## Rule 8: the striker's `keenness` when it left; 0 when the strike does not roll quality.
+	var keenness: int
+	## Rule 8: the striker's Fortune edge when it left; 0 when the strike does not roll quality.
+	var fortune_edge: int
+
+
 ## ADR-0018 Decision 2: the instance ids of the Strikes handed to `strike()` in frame
 ## `handed_frame`, so that a Strike handed twice is refused (`strike_reused`).
 var handed: Dictionary[int, bool] = {}
 ## The frame index `handed` belongs to; -1 before the first strike.
 var handed_frame: int = -1
+## Rule 8: the shots in flight, in the order loosed; never more than `max_shots`.
+var shots: Array[ShotInFlight] = []
+## ADR-0018 Decision 2: the instance ids of the Strikes in `shots`, so that one handed again in a
+## later frame is refused (`strike_reused`).
+var flying: Dictionary[int, bool] = {}
 ## Rule 25: the last `account_keep` hit accounts, a ring. Below `account_keep` entries it fills in
 ## order; once full, the oldest is at `kept_oldest` and a new account takes its place.
 var kept: Array[HitAccount] = []
@@ -19,5 +47,7 @@ var kept_oldest: int = 0
 func clear() -> void:
 	handed.clear()
 	handed_frame = -1
+	shots.clear()
+	flying.clear()
 	kept.clear()
 	kept_oldest = 0

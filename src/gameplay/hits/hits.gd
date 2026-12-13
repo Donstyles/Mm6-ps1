@@ -5,13 +5,14 @@
 ## 1: no other system subtracts health), announces `strike_resolved` once, and answers the issuer
 ## once through `StrikeIssuer.answered` (ADR-0010 Decision 11).
 ##
-## Built so far (hits stories 002, 007, 008, 009, 010): refusals, the direct and reach shapes (rules
-## 7, 10, 11, 12, 13; formula 1 on `MoverRegistry` cylinders, one world-only sight ray), rule 14's
-## `one` and `all` on the party, quality with open (rules 15, 16), harm (formula 5), stagger
-## (formula 6, rule 21), the last `account_keep` accounts (rule 25). The burst and shot shapes,
-## sides, the stagger rest and the rest of the world clock, pushes and the touched-for-0 rule
-## arrive with their own stories; until then a burst or shot is refused with one fault,
-## `shape_not_built`.
+## Built so far (hits stories 002, 007 to 012): refusals, the direct and reach shapes (rules 7, 10,
+## 11, 12, 13; formula 1 on `MoverRegistry` cylinders, one world-only sight ray), shots (rule 8:
+## at most `max_shots` in flight, swept once a step in `w4_shots` by one world ray and one
+## `bodies_along`, worked out with the striker's numbers taken when loosed), rule 14's `one` and
+## `all` on the party, quality with open (rules 15, 16), harm (formula 5), stagger (formula 6,
+## rule 21), the last `account_keep` accounts (rule 25). The burst shape, sides, the stagger rest
+## and the rest of the world clock, pushes and the touched-for-0 rule arrive with their own
+## stories; until then a burst is refused with one fault, `shape_not_built`.
 class_name Hits
 extends StrikeSink
 
@@ -31,8 +32,10 @@ const FAULT_ACTORS_NOT_BOUND: StringName = &"actors_not_bound"
 const FAULT_BIND_ACTORS: StringName = &"bind_actors_refused"
 ## Rule 16: a system marked a hero open; the mark is ignored.
 const FAULT_HERO_MARKED_OPEN: StringName = &"hero_marked_open"
-## A shape whose story is not built yet (burst 014, shot 012/015).
+## A shape whose story is not built yet (burst 014).
 const FAULT_SHAPE_NOT_BUILT: StringName = &"shape_not_built"
+## Rule 8: a shot handed while `max_shots` fly; none in flight is removed to make room.
+const FAULT_TOO_MANY_SHOTS: StringName = &"too_many_shots"
 ## Rule 24's stat names Hits reads from Heroes and party's catalogue.
 const STAT_MIGHT: StringName = &"might"
 ## Formula 3: the striker's part of the lean.
@@ -82,6 +85,13 @@ var _reach_ids: Array[BearerId] = []
 var _reach_angles: PackedFloat32Array = PackedFloat32Array()
 var _reach_gaps: PackedFloat32Array = PackedFloat32Array()
 var _sight: RayHit = RayHit.new()
+# Reused by a shot's step (ADR-0010 Decision 10): its world ray and the bodies on its path.
+var _shot_ray: RayHit = RayHit.new()
+var _met_ids: Array[BearerId] = []
+var _met_fractions: PackedFloat32Array = PackedFloat32Array()
+## The shot being worked out, whose striker's numbers were taken when it left (rule 8); null
+## for a strike resolved at once, whose striker is read now.
+var _loosed: HitsStore.ShotInFlight = null
 
 
 ## ADR-0018's constructor (Key Interfaces): the sealed kinds and knobs from `DataCatalog`,
@@ -127,11 +137,14 @@ func is_announcing() -> bool:
 	return _announcing
 
 
-## Resolves a strike at once (rule 27): refuses one while a strike is in progress, one handed
-## before this frame, and one `HitsRules.strike_fault` names, each with one fault, nothing touched
-## and no answer. Otherwise works out every hit, applies each in order, announces
-## `strike_resolved` (or `whiffed` for a reach or burst that touched nobody), then answers the
-## issuer once. The Strike is Hits' from this call on (ADR-0018 Decision 2).
+## Resolves a strike at once (rule 27), a shot when it arrives: refuses one while a strike is in
+## progress, one handed before this frame or held in flight, and one `HitsRules.strike_fault`
+## names, each with one fault, nothing touched and no answer. A shot is also refused for its path
+## (`HitsRules.shot_fault`) or while `max_shots` fly; otherwise it is taken into flight with the
+## striker's numbers now (rule 8) and resolved by `step_shots`. Any other strike works out every
+## hit, applies each in order, announces `strike_resolved` (or `whiffed` for a reach that touched
+## nobody), then answers the issuer once. The Strike is Hits' from this call on (ADR-0018
+## Decision 2).
 func strike(blow: Strike) -> void:
 	if _striking:
 		_refuse(blow, FAULT_STRIKE_IN_PROGRESS)
@@ -146,11 +159,39 @@ func strike(blow: Strike) -> void:
 	if fault != &"":
 		_refuse(blow, fault)
 		return
+	if blow.shape == Strike.Shape.SHOT:
+		_take_shot(blow)
+		return
 	if blow.shape != Strike.Shape.DIRECT and blow.shape != Strike.Shape.REACH:
 		_refuse(blow, FAULT_SHAPE_NOT_BUILT)
 		return
 	_striking = true
 	_resolve(blow)
+	_striking = false
+
+
+## The step in `w4_shots` (ADR-0004 Decision 2; ADR-0010 Decision 10): reads the world step once
+## and moves every shot in flight, in the order loosed, along its path for that time. Each step's
+## segment is one world ray (`MASK_WORLD`) and one `MoverRegistry.bodies_along` padded by the
+## shot's radius, leaving out its striker's own body; the first along the path of the world's
+## hit, a receiver it may harm, or the range's end ends it. On a receiver the strike resolves on
+## that receiver alone and the issuer is answered here, whether the striker stands or not (ADR-0010
+## Decision 11); on the world or at its range it is spent with a whiff and answered `touched =
+## false`. With a world step of 0 no shot moves and nothing is asked (rule 27).
+func step_shots(clocks: ClockView) -> void:
+	var dt: float = clocks.world_step()
+	if dt <= 0.0 or _store.shots.is_empty():
+		return
+	_striking = true
+	var kept: int = 0
+	for at: int in _store.shots.size():
+		var shot: HitsStore.ShotInFlight = _store.shots[at]
+		if _step_shot(shot, dt):
+			_store.shots[kept] = shot
+			kept += 1
+		else:
+			_store.flying.erase(shot.blow.get_instance_id())
+	_store.shots.resize(kept)
 	_striking = false
 
 
@@ -180,6 +221,78 @@ func _resolve(blow: Strike) -> void:
 		_gather_reach(blow, _touched)
 	else:
 		_gather_direct(blow, _touched)
+	_resolve_touched(blow)
+
+
+# Rule 8: a shot past its path check and under `max_shots` is taken into flight, its striker's
+# might, keenness and Fortune edge read now (only those the strike will use); else one fault.
+func _take_shot(blow: Strike) -> void:
+	var fault: StringName = HitsRules.shot_fault(blow)
+	if fault == &"" and _store.shots.size() >= _tuning.max_shots:
+		fault = FAULT_TOO_MANY_SHOTS
+	if fault != &"":
+		_refuse(blow, fault)
+		return
+	var shot: HitsStore.ShotInFlight = HitsStore.ShotInFlight.new()
+	shot.blow = blow
+	shot.start = blow.start
+	shot.velocity = blow.direction.normalized() * blow.speed
+	shot.life = blow.shot_range / blow.speed
+	if blow.uses_might:
+		shot.might = _stat(blow.striker, STAT_MIGHT)
+	if blow.rolls_quality and blow.striker != null:
+		shot.keenness = _stat(blow.striker, STAT_KEENNESS)
+		shot.fortune_edge = _receivers.fortune_edge(blow.striker)
+	_store.shots.append(shot)
+	_store.flying[blow.get_instance_id()] = true
+
+
+# One shot's step of `dt` world seconds (rule 8; ADR-0010 Decision 10). True while it flies on.
+func _step_shot(shot: HitsStore.ShotInFlight, dt: float) -> bool:
+	var blow: Strike = shot.blow
+	var step_time: float = minf(dt, shot.life - shot.age)
+	var at_range: bool = shot.life - shot.age <= dt + HitsRules.SHOT_TIME_EPSILON
+	var from: Vector3 = HitsRules.shot_point(shot.start, shot.velocity, blow.drop, shot.age)
+	var to: Vector3 = HitsRules.shot_point(shot.start, shot.velocity, blow.drop, shot.age + step_time)
+	var wall: float = INF
+	if _world.ray(from, to, WorldQuery.MASK_WORLD, _shot_ray):
+		wall = _shot_ray.fraction
+	_registry.bodies_along(from, to, blow.shot_radius, _own_body(blow.striker), _met_ids, _met_fractions)
+	for index: int in _met_ids.size():
+		if _met_fractions[index] > wall:
+			break
+		var met: BearerId = _met_ids[index]
+		if not _shot_may_harm(met):
+			continue
+		_touched.clear()
+		_touched.append(met)
+		_loosed = shot
+		_resolve_touched(blow)
+		_loosed = null
+		return false
+	if wall <= 1.0 or at_range:
+		_touched.clear()
+		_resolve_touched(blow)
+		return false
+	shot.age += step_time
+	return true
+
+
+# Rule 8: a shot stops at a receiver that can be harmed now (the party while a hero Standing can
+# be) and passes through any other. Sides (rule 3) are story 014's and the last-Down shot story
+# 015's.
+func _shot_may_harm(met: BearerId) -> bool:
+	if met.kind != BearerId.Kind.PARTY:
+		return not _receivers.is_untouchable(met) and _receivers.can_be_harmed(met)
+	for hero: BearerId in _hero_ids:
+		if _receivers.can_be_harmed(hero) and not _receivers.is_untouchable(hero):
+			return true
+	return false
+
+
+# Rule 20 on the receivers in `_touched`: check the actors, work out every hit, apply in order,
+# keep the accounts, announce, answer.
+func _resolve_touched(blow: Strike) -> void:
 	if not _actors_bound and _needs_actors(blow, _touched):
 		_refuse(blow, FAULT_ACTORS_NOT_BOUND)
 		return
@@ -319,7 +432,9 @@ func _work_out(blow: Strike, receiver: BearerId, odds: float, results: Array[Hit
 		lean_value = _lean(blow, receiver, account)
 	result.quality = HitsRules.quality(lean_value, blow.rolls_quality, is_open, _tuning, _chance, account)
 	var kind: HarmKind = _kinds[blow.kind_id]
-	var might: int = _stat(blow.striker, STAT_MIGHT) if blow.uses_might else 0
+	var might: int = 0
+	if blow.uses_might:
+		might = _loosed.might if _loosed != null else _stat(blow.striker, STAT_MIGHT)
 	var armour: int = _stat(receiver, STAT_ARMOUR)
 	var ward: int = 0 if blow.ignores_wards else _stat(receiver, HitsRules.ward_stat_of(kind.id))
 	HitsRules.harm(blow, kind, might, result.quality, armour, ward, _tuning, _chance, account, result)
@@ -330,11 +445,17 @@ func _work_out(blow: Strike, receiver: BearerId, odds: float, results: Array[Hit
 
 
 # Formula 3 with its parts written into the account (lead ruling 3 on story 004). A strike from
-# the world has no keenness and no Fortune edge.
+# the world has no keenness and no Fortune edge; a shot's are those its striker left with (rule 8).
 func _lean(blow: Strike, receiver: BearerId, account: HitAccount) -> int:
-	var keenness: int = _stat(blow.striker, STAT_KEENNESS)
+	var keenness: int = 0
+	var edge_striker: int = 0
+	if _loosed != null:
+		keenness = _loosed.keenness
+		edge_striker = _loosed.fortune_edge
+	elif blow.striker != null:
+		keenness = _stat(blow.striker, STAT_KEENNESS)
+		edge_striker = _receivers.fortune_edge(blow.striker)
 	var slip: int = _stat(receiver, STAT_SLIP)
-	var edge_striker: int = _receivers.fortune_edge(blow.striker) if blow.striker != null else 0
 	var edge_receiver: int = _receivers.fortune_edge(receiver)
 	account.lean_keenness = keenness
 	account.lean_slip = slip
@@ -376,11 +497,11 @@ func _apply(blow: Strike, result: HitResult, account: HitAccount) -> void:
 		_announcing = false
 
 
-# Rule 26: one burst, `strike_resolved` with the whole strike, or `whiffed` for a reach or burst
-# that touched nobody (a direct strike that touched nobody announces nothing).
+# Rule 26: one burst, `strike_resolved` with the whole strike, or `whiffed` for a reach, burst or
+# shot that touched nobody (a direct strike that touched nobody announces nothing).
 func _announce(blow: Strike, results: Array[HitResult], hit_accounts: Array[HitAccount]) -> void:
 	if results.is_empty():
-		if blow.shape == Strike.Shape.REACH or blow.shape == Strike.Shape.BURST:
+		if blow.shape != Strike.Shape.DIRECT:
 			_announcing = true
 			whiffed.emit(blow)
 			_announcing = false
@@ -399,7 +520,8 @@ func _announce(blow: Strike, results: Array[HitResult], hit_accounts: Array[HitA
 	_announcing = false
 
 
-# ADR-0010 Decision 11: one answer, made new, after the announcement and inside `strike()`.
+# ADR-0010 Decision 11: one answer, made new, after the announcement: inside `strike()`, or in
+# `step_shots` for a shot.
 func _answer(blow: Strike, results: Array[HitResult]) -> void:
 	if blow.issuer == null:
 		return
@@ -425,15 +547,15 @@ func _empty_accounts() -> void:
 	_store.kept_oldest = 0
 
 
-# ADR-0018 Decision 2: true when `blow` was handed to `strike()` before in this frame; else
-# keeps it. The list is emptied at the first strike of a new frame index.
+# ADR-0018 Decision 2: true when `blow` was handed to `strike()` before in this frame or is held in
+# flight; else keeps it. The frame's list is emptied at the first strike of a new frame index.
 func _handed_before(blow: Strike) -> bool:
 	var frame: int = _clocks.frame_index()
 	if frame != _store.handed_frame:
 		_store.handed.clear()
 		_store.handed_frame = frame
 	var key: int = blow.get_instance_id()
-	if _store.handed.has(key):
+	if _store.handed.has(key) or _store.flying.has(key):
 		return true
 	_store.handed[key] = true
 	return false

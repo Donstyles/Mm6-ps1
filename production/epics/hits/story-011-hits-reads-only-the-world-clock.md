@@ -1,13 +1,13 @@
 # Story 011: Hits reads no time but the world clock
 
 > **Epic**: Hits, damage and defence
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Feature (`src/gameplay/hits/`)
 > **Type**: Logic
 > **Estimate**: S
 > **Milestone**: 3
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -34,7 +34,7 @@ Rule 27: this system keeps time on Game flow's world clock only. A search of its
 
 *From Hits AC-45 (rule 27, with Game flow's own criterion):*
 
-- [ ] **GIVEN** this system's code, **WHEN** it is searched for any reading of time other than the world clock, **THEN** none is found.
+- [x] **GIVEN** this system's code, **WHEN** it is searched for any reading of time other than the world clock, **THEN** none is found.
 
 ---
 
@@ -67,7 +67,7 @@ Rule 27: this system keeps time on Game flow's world clock only. A search of its
 **Story Type**: Logic
 **Required evidence**: `tests/unit/hits/hits_clock_ban_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: `tests/unit/hits/hits_clock_ban_test.gd`, 6 of 6 under `bash tests/run.sh tests/unit/hits` (152 of 152).
 
 ---
 
@@ -75,3 +75,14 @@ Rule 27: this system keeps time on Game flow's world clock only. A search of its
 
 - Depends on: `production/epics/hits/story-007-every-hit-worked-out-then-applied.md`
 - Unlocks: none
+
+## Completion Notes (2026-12-13, Complete)
+
+- Seen failing first (the test written with its checker's body returning nothing): `line 102: planted 0 (var now: int = Time.get_ticks_msec()): [] expected 1, got 0` and the same for each of the ten planted lines (OS ticks, both deltas, the engine's frame counters, `time_scale`, `FrameTimer`, a node's own `_process`, an engine timer, `clocks.interface_step()`), and `line 112: [] expected 1, got 0` (a planted line in a comment). Then the checker was written: 6 of 6.
+- Broken on purpose after green, each caught, then restored: `Time.get_ticks_usec()` planted in `hits.gd` gave `line 136: res://src/gameplay/hits/hits.gd:431: the engine's Time singleton: ...`; `clocks.interface_time()` planted in `hits_rules.gd` gave `line 136: res://src/gameplay/hits/hits_rules.gd:342: a clock other than the world's: ...`; the `time_scale` pattern taken out of the list gave `line 92: expected 9, got 10` and `line 101: planted 5 (Engine.time_scale = 0.5): [] expected 1, got 0`.
+- Built: the test alone (no game code changed). It reads every `.gd` under `src/gameplay/hits/` (recursively, sorted) as text and reports `file:line: what it reads: the line` for: the engine's `Time` singleton, `OS.get_ticks*`/`get_unix_time`/`get_system_time`, `get_process_delta_time`, `get_physics_process_delta_time`, `Engine.get_frames_drawn`/`get_process_frames`/`get_physics_frames`/`get_frames_per_second`, `time_scale`, `FrameTimer`, `func _process`/`_physics_process`, `create_timer`/`SceneTreeTimer`/`Timer`, and `ClockView`'s other clocks (`interface_step`, `interface_time`, `stage_step`, `stage_time`). World-clock reads (`world_step`, `world_time`, `frame_index`, `world_running`) are shown to pass. As `tools/ci/spine_check.sh`, a match in a comment or string fails too.
+- Lead ruling needed: (1) "any reading of time other than the world clock" is read to include `ClockView`'s stage and interface clocks, not only machine time (ADR-0004 Decision 5 names them separate clocks); `frame_index()` stays allowed, since Hits' `strike_reused` list keys on it (ADR-0018 Decision 2). (2) The check lives in the unit test, as the story's Implementation Notes say, not in `tools/ci/`; `spine_check.sh` already covers machine time for all of `src/`.
+
+## Lead rulings (2026-12-13)
+
+Every "Lead ruling needed" above is accepted as built.
