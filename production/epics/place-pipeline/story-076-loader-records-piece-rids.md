@@ -82,6 +82,7 @@
 - Depends on: `production/epics/place-pipeline/story-068-pieces-and-piece-at.md`
 - Depends on: `production/epics/place-pipeline/story-070-kingdom-layout-and-far-forms.md`
 - Depends on: `production/epics/place-pipeline/story-017-gate-court-baked-and-walked.md`
+- Depends on: `production/epics/world-structure-and-loading/story-005-loaded-place-ledger-and-views.md` and `story-007` there (the ledger and `LoadPlaceTask` this story writes into)
 - Unlocks: `story-022-drawing-follows-the-table.md`, `story-077-culling-never-changes-the-picture.md`; period rendering story 033
 
 ## Lead rulings (2026-12-14)
