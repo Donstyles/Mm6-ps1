@@ -1,13 +1,13 @@
 # Story 024: When the party presses through a creature, a hero's strike hits it whichever way the party faces
 
 > **Epic**: Hits, damage and defence
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Feature (`src/gameplay/hits/`)
 > **Type**: Integration
 > **Estimate**: S
 > **Milestone**: 3
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-14
 
 ## Context
 
@@ -68,7 +68,7 @@ Rule 7 with Party movement and camera's rule 14: bodies that overlap (the party 
 **Story Type**: Integration
 **Required evidence**: `tests/integration/hits/hits_pressing_through_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: `tests/integration/hits/hits_pressing_through_test.gd` (3 tests)
 
 ---
 
@@ -77,3 +77,17 @@ Rule 7 with Party movement and camera's rule 14: bodies that overlap (the party 
 - Depends on: `production/epics/hits/story-013-reach-in-the-world-height-sight-untouchable.md`, `production/epics/hits/story-023-pushes-reach-the-party.md`
 - Other epics: party-movement-and-view (no stories yet): pressing through.
 - Unlocks: none
+
+## Completion Notes (2026-12-14, Complete)
+
+- No code changed. `HitsRules.reach_off_angle` (story 003) already gives 0 when the striker stands inside the receiver's body (`flat_distance <= receiver_radius`), and its unit test exists (`hits_reach_test.gd::test_a_striker_inside_the_receivers_body_passes_the_angle_whatever_its_facing`), so the Implementation Notes' "add the case" was not needed. A gap below zero already passes `gap <= range`.
+- Test: `tests/integration/hits/hits_pressing_through_test.gd`, in `HitsTestPlace`'s open station over a real `PhysicsWorldQuery` and `MoverRegistry`. The party and a stand-in overlap with middles 0.3 m apart; Corm's default reach, facing directly away, hits it (AC-08), and so it does at each of eight facings, each with the stand-in directly behind. A control: bodies that overlap only at their edges (middles 0.7 m apart) keep the angle test, so a creature directly behind is not hit.
+- The test passed on its first run, so it was proved by breaking the code: `reach_off_angle`'s overlap case narrowed to `flat_distance <= 0.0` gave `line 81: the creature is hit`, `line 82: expected 1, got 0`, and `line 92: facing N eighths: the creature is hit` for all eight facings. `hits_rules.gd` was restored from a copy and compared byte for byte.
+- Lead ruling needed:
+  1. **Pressing through is set, not walked.** Movement's `clip_move` with `shove_factor` is not built, so the bodies are placed overlapping in the registry, the state pressing through leaves. Movement's pressing-through story should re-run AC-08 after a real press.
+  2. **"An overlapping body is touched whatever the angle"** (this story's Context) is broader than formula 1, which passes the angle only when the striker's middle is inside the receiver's body. Built as the GDD's formula; the control test pins it. If the Context's wording is meant, formula 1 changes, which is the designer's.
+
+## Lead rulings (2026-12-14)
+
+1. **Pressing through is set up by overlapping bodies in the registry**, since Movement's `clip_move` user is not built. Movement's pressing story re-runs AC-08 after a real press.
+2. **Formula 1 governs:** a receiver is touched whatever the angle only when the striker's middle is inside its body. The story's Context ("any overlapping body") is looser than the GDD; the GDD wins, and the control test pins it.

@@ -171,3 +171,56 @@ func test_ac20_with_all_four_down_the_party_is_not_touched_and_the_strike_goes_o
 	assert_eq(rig.chance.ints_drawn, 1, "only the stand-in's quality roll: no pick is drawn (rule 14)")
 	assert_eq(rig.faults(), PackedStringArray())
 	rig.release()
+
+
+# ---- Lead ruling 2 (2026-12-14) on story 022: a party with no Standing hero takes no place ----
+# Rule 14: "If no hero is Standing the party is not touched at all", so with `most_receivers` 1 a
+# reach or a burst passes over that party and takes the creature behind it. The world strikes
+# (rule 3: it harms both sides). The party stands at the origin, the stand-in 1 m north of it.
+
+func test_ruling_2_a_reach_passes_over_a_party_with_nobody_standing_and_takes_the_creature_behind() -> void:
+	var rig: HitsRig = _all_down_rig()
+	var issuer: RecordingStrikeIssuer = RecordingStrikeIssuer.new()
+	var blow: Strike = HitsStrikes.reach(issuer)
+	HitsStrikes.sides_for(blow)
+	blow.feet = Vector3(0.0, 0.0, ONE_METRE)
+	blow.facing = FACE_NORTH
+	blow.most_receivers = 1
+
+	rig.hits.strike(blow)
+
+	_assert_only_the_creature(rig, issuer, "reach")
+	rig.release()
+
+
+func test_ruling_2_a_burst_passes_over_a_party_with_nobody_standing_and_takes_the_creature_behind() -> void:
+	var rig: HitsRig = _all_down_rig()
+	var issuer: RecordingStrikeIssuer = RecordingStrikeIssuer.new()
+	var blow: Strike = HitsStrikes.burst(Vector3(0.0, 1.0, 0.5), 2.0 * ONE_METRE, issuer)
+	blow.most_receivers = 1
+
+	rig.hits.strike(blow)
+
+	_assert_only_the_creature(rig, issuer, "burst")
+	rig.release()
+
+
+func _all_down_rig() -> HitsRig:
+	var rig: HitsRig = HitsRig.new()
+	rig.first_party(0)
+	rig.registry.set_body(BearerId.party(), Vector3.ZERO, HitsStrikes.PARTY_BODY_RADIUS, PARTY_HEIGHT)
+	rig.receivers.set_health(_wolf, STAND_IN_HEALTH)
+	rig.registry.set_body(_wolf, Vector3(0.0, 0.0, -ONE_METRE), HitsStrikes.STAND_IN_RADIUS,
+			HitsStrikes.STAND_IN_HEIGHT)
+	return rig
+
+
+func _assert_only_the_creature(rig: HitsRig, issuer: RecordingStrikeIssuer, shape: String) -> void:
+	if assert_eq(issuer.answers.size(), 1, "%s: one answer" % shape):
+		var answer: StrikeAnswer = issuer.answers[0]
+		assert_true(answer.touched, "%s: the creature behind was touched" % shape)
+		if assert_eq(answer.hits.size(), 1, "%s: one hit" % shape):
+			assert_eq(answer.hits[0].receiver.describe(), _wolf.describe(),
+					"%s: the creature is taken, not the party" % shape)
+	assert_eq(rig.cover.asks, 0, "%s: no hero can be chosen: cover is not asked" % shape)
+	assert_eq(rig.faults(), PackedStringArray())

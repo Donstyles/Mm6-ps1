@@ -16,7 +16,9 @@
 ## 015: a shot lands in the step of its contact and is spent where a wall meets it or at its range
 ## (`whiff_place`), and rule 14's last-Down shot. Story 016: a receiver immune to the kind is hit
 ## for nothing (rule 18). Story 017: a strike is refused while the world is not Running (rule 27),
-## and `stagger_rest` runs on the world clock per receiver (rule 21). Pushes and the rest of the
+## and `stagger_rest` runs on the world clock per receiver (rule 21). Story 022's ruling 2: a party
+## with no Standing hero takes no place in rule 13's count. Story 023: rule 22's pushes for a reach
+## and a shot, the party's body once per strike; a burst's push (story 028) and the rest of the
 ## touched-for-0 rule arrive with their own stories.
 class_name Hits
 extends StrikeSink
@@ -80,6 +82,8 @@ var _actors_bound: bool = false
 
 var _announcing: bool = false
 var _striking: bool = false
+# Rule 22: the strike being applied has pushed the party's body already (once per strike).
+var _party_pushed: bool = false
 
 ## The heroes' ids, made once (architecture section 13.5: owners cache their ids).
 var _hero_ids: Array[BearerId] = []
@@ -314,10 +318,15 @@ func _shot_may_harm(blow: Strike, met: BearerId) -> bool:
 		return false
 	if met.kind != BearerId.Kind.PARTY:
 		return not _receivers.is_untouchable(met) and _receivers.can_be_harmed(met)
+	return _any_hero_standing() or _last_down_now() >= 0
+
+
+# Rule 14: true while at least one hero can be harmed now and is not untouchable.
+func _any_hero_standing() -> bool:
 	for hero: BearerId in _hero_ids:
 		if _receivers.can_be_harmed(hero) and not _receivers.is_untouchable(hero):
 			return true
-	return _last_down_now() >= 0
+	return false
 
 
 # Rule 14 (ADR-0018 Decision 4): the hero slot that went Down last in this frame, or -1.
@@ -359,6 +368,7 @@ func _resolve_touched(blow: Strike) -> void:
 		else:
 			_work_out(blow, receiver, 0.0, results, hit_accounts)
 	_touched.clear()
+	_party_pushed = false
 	for at: int in results.size():
 		_apply(blow, results[at], hit_accounts[at])
 	_note_downs(results)
@@ -467,7 +477,10 @@ func _gather_burst(blow: Strike, out: Array[BearerId]) -> void:
 
 # Rules 2 and 3 for a reach's or a burst's candidate: not the striker's own body, of a side the
 # strike harms, and (for a creature or a hero) neither untouchable nor unable to be harmed now. The
-# party's heroes are asked when rule 14 picks them (story 010's lead ruling).
+# party takes a place only while a hero is Standing: rule 14's "the party is not touched at all"
+# (story 022's lead ruling 2), so a reach or burst passes over it to what is behind. Rule 8's
+# last-Down shot is a shot's alone (`_shot_may_harm`); a reach or burst never touches for 0. Which
+# heroes take the blow is asked when rule 14 picks them (story 010's lead ruling).
 func _may_touch(blow: Strike, own: BearerId, id: BearerId) -> bool:
 	if own != null and id.equals(own):
 		return false
@@ -475,7 +488,7 @@ func _may_touch(blow: Strike, own: BearerId, id: BearerId) -> bool:
 		return false
 	if id.kind != BearerId.Kind.PARTY:
 		return not _receivers.is_untouchable(id) and _receivers.can_be_harmed(id)
-	return true
+	return _any_hero_standing()
 
 
 # Rule 3: true when `blow` names the side of `receiver`; the party's body is side `party` (rule 4).
@@ -535,7 +548,7 @@ func _work_out_party(blow: Strike, results: Array[HitResult], hit_accounts: Arra
 # One hit worked out, nothing applied: open, the lean, quality (formulas 3, 4), harm (formula 5).
 # A receiver immune to the strike's kind (rule 18), or one `for_nothing` touches (rule 27: the
 # last-Down shot), lands with quality NONE and harm 0, draws nothing and asks nothing more; `_apply`
-# then neither harms nor staggers it, and nothing pushes it.
+# then neither harms nor staggers it, and `_push` does not push it.
 func _work_out(blow: Strike, receiver: BearerId, odds: float, results: Array[HitResult],
 		hit_accounts: Array[HitAccount], for_nothing: bool = false) -> void:
 	var result: HitResult = HitResult.new()
@@ -628,6 +641,53 @@ func _apply(blow: Strike, result: HitResult, account: HitAccount) -> void:
 		_announcing = true
 		staggered.emit(result.receiver)
 		_announcing = false
+	_push(blow, result, account)
+
+
+# Rule 22 (ADR-0010 Decision 11): after the hit's stagger, a strike with a push shoves what it landed
+# on, flat and away from the blow's source, unless the blow was glancing or landed for nothing
+# (immune, rule 18; touched for 0, rule 27). A hit that put its receiver down is still pushed. A
+# hero's hit pushes the party's body through `party_push`, once per strike however many heroes it
+# fell on; a creature's goes to `creature_push`. A hit with no direction (`_push_direction` ZERO)
+# is not pushed. Each pushed hit reports it, and its account shows the speed given.
+func _push(blow: Strike, result: HitResult, account: HitAccount) -> void:
+	if blow.push <= 0.0 or result.quality == HitResult.Quality.NONE \
+			or result.quality == HitResult.Quality.GLANCING:
+		return
+	var body: BearerId = result.receiver
+	if body.kind == BearerId.Kind.HERO:
+		body = BearerId.party()
+	var direction: Vector3 = _push_direction(blow, body)
+	if direction == Vector3.ZERO:
+		return
+	result.pushed = true
+	account.push_speed = blow.push
+	if body.kind != BearerId.Kind.PARTY:
+		_creature_push.push(body, direction, blow.push)
+	elif not _party_pushed:
+		_party_pushed = true
+		_party_push.push(body, direction, blow.push)
+
+
+# Rule 22's source, flat and of unit length, or ZERO for no direction. A reach: from the striker's
+# feet to the body's middle, or along the striker's facing when the two middles are one. A shot:
+# the way it flew in, its velocity when loosed laid flat (a shot fired straight down has none). A
+# burst pushes nothing until story 028 brings its centre and `bearing_dead_zone`; a direct strike
+# names no source in rule 22, so it pushes nothing (story 023's notes).
+func _push_direction(blow: Strike, body: BearerId) -> Vector3:
+	var flat: Vector3 = Vector3.ZERO
+	match blow.shape:
+		Strike.Shape.REACH:
+			flat = _registry.feet_of(body) - blow.feet
+			flat.y = 0.0
+			if flat.is_zero_approx():
+				flat = Vector3(-sin(blow.facing), 0.0, -cos(blow.facing))
+		Strike.Shape.SHOT:
+			if _loosed != null:
+				flat = Vector3(_loosed.velocity.x, 0.0, _loosed.velocity.z)
+	if flat.is_zero_approx():
+		return Vector3.ZERO
+	return flat.normalized()
 
 
 # Rule 26: one burst, `strike_resolved` with the whole strike, or `whiffed` for a reach, burst or

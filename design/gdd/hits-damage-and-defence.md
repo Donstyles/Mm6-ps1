@@ -310,9 +310,11 @@ behind a wall, or out of a shot's path.
 receivers than its "most receivers", it takes the nearest first. For a reach,
 "nearest" is the smallest angle from the middle of the striker's facing, and
 among equal angles the smallest gap. For a burst it is the smallest distance
-from the centre. So a hero's single blow in a crowd falls on the creature the
-party is facing most squarely. That is how the player chooses a target: by
-turning.
+from the centre to the nearest point of each body (formula 9's distance). A
+party with no Standing hero takes no place in this count, because it is not
+touched at all (rule 14). So a hero's single blow in a crowd falls on the
+creature the party is facing most squarely. That is how the player chooses a
+target: by turning.
 
 **14. Who in the party takes a blow.** A blow that touches the party's body
 falls on heroes who are Standing, by the strike's "falls on":
