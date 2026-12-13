@@ -947,6 +947,12 @@ advisory faults, all taken by the coordinator in the reviewer's words): F7 the k
 
 2026-12-13, after acceptance: the Amendment below (A the anchor enum is `KitPiece.AnchorTo`; B `Window.min_size` is set at the end of Boot stage 2, not stage 1; C an empty usable rect is no limit, by `UiFormulas.window_floor`; D story 006's build defaults confirmed), asked by interface-kit story 006; ruled by the technical director. No decision's substance changes.
 
+2026-12-13, after acceptance: `Kit.setup` takes one port the Key Interfaces do not list, `mode_ids` (the `flow_modes` row ids), because `ModeRequests` has no query for its modes and rule 9 / AC-11 needs the list. As built it is `Kit.setup(parts, window, modes, input, sounds, mode_ids)`; the other ports still join by Amendment D.1 below. Interface-kit story 010, Lead ruling 1; recorded by the technical director.
+
+2026-12-13, after acceptance: `Focus`'s constructor is `Focus._init(side_weight, parts)` until the reader interface lands in kit story 037; the Key Interfaces' `_init(reader: ReaderState)` stays the end state. Interface-kit story 008, Lead ruling 1; recorded by the technical director.
+
+2026-12-13, after acceptance: a kit notice posted from a screen's `_opened()` shows in the frame the screen opens only while kit notices do not enter the Notice mode. Once kit stories 021 and 022 make them enter it, as Decision 6 says, such a notice may show one frame later, and that wins over title-screen story 006's same-frame wording. Title-screen story 006, Lead ruling 1; recorded by the technical director.
+
 ## Amendment 2026-12-13: the anchor enum's name, the window floor's stage, an empty usable rect
 
 Ruled by the technical director on 2026-12-13, on three findings from building the kit (asked in

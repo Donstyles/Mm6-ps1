@@ -95,3 +95,4 @@ Seen failing: first run `SCRIPT ERROR: Parse Error: Identifier "SchemaDoc" not d
 4. **Tool using `tests/support/real_schemas.gd`:** acceptable, tools do not ship. Move the scan into `src/core/data/` only if a shipped path needs it.
 5. **Plural rule and number marks:** as built.
 6. **Ban check scope:** only the `JSON.to_native` check excludes `src/persistence/`, as the story says. The ADR summary's wording is a docs fix owed to the TD.
+- **Ruling 6 follow-up (2026-12-13):** the TD found that ADR-0003 Decision 9 (Proposed) lets save code in `src/persistence/` use `JSON.parse_string`, which the all-of-`src/` check bans. No save code exists yet, so nothing fails today. Resolved when ADR-0003 is revised before acceptance: lead leaning is that persistence moves to `JSON.new().parse` (ADR-0007's parser rule, which gives an error line); otherwise the `parse_string` check gains the persistence exclusion. The ADR-0007 note and the manifest line wait for that.
