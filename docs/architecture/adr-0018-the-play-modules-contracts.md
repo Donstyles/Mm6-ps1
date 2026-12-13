@@ -14,12 +14,13 @@ Proposed
 ## Last Verified
 
 2026-12-13, against Godot 4.7.2.stable.official.ed1daf0bf, Linux, headless, in the agents' cloud
-container. One probe, kept in `prototypes/adr-probes/adr-0018/` (`p1.gd`, run as its README
-says):
+container. Two probes, kept in `prototypes/adr-probes/adr-0018/` (P1: `p1.gd`; P2: `p2/`, a
+project of its own; each run as its README says):
 
 | Probe | What it showed (MEASURED) |
 |---|---|
 | P1 typed arrays and records across an `@abstract` base | An `@abstract func apply(changes: Array[ModifierChange], out: ChangeAnswer) -> bool` overridden by a real class and a fake: both called through a variable typed on the base, each filled the caller's `out` record. A `Dictionary[StringName, float]` parameter on an abstract method passed through. An abstract method with a default argument (`b: int = 3`) overridden with the same default: the default reached both overrides (5 and 6), an explicit value too. **An untyped `Array` passed where `Array[ModifierChange]` is declared is a run-time script error** ("does not have the same element type"), so callers build typed arrays |
+| P2 can a warning catch an untyped array before play? | With `debug/gdscript/warnings/untyped_declaration` set to Error, `var a = []` is **refused at parse** ("has no static type", warning treated as error). `var a: Array = []` handed to an `Array[ModifierChange]` parameter through the abstract base **parses and fails only at run time** ("does not have the same element type"), also with every `unsafe_*` warning set to Error. A literal `[ModifierChange.new()]` written in the call takes the parameter's type and runs. So no project setting catches the second case; Guideline 3 says what does |
 
 Taken from other records' probes, not repeated: a subclass missing an abstract override is a parse
 error, and a base may declare signals that fakes emit (ADR-0005 P1); an enum of a global class
@@ -61,7 +62,7 @@ module at all.
 | **References Consulted** | `VERSION.md`; `breaking-changes.md` (4.7: an override of a typed method inherits its return type and needs an explicit `return`); `current-best-practices.md` (`@abstract`); `deprecated-apis.md` (nothing used here); no module file covers this domain. ADR-0005 P1, ADR-0006 P9 |
 | **Post-Cutoff APIs Used** | `@abstract` (4.5; ADR-0005 P1, P1 here); typed `Dictionary[K, V]` (4.4; P1 here) |
 | **Avoided** | Untyped `Array` and `Dictionary` in any signature (P1: an untyped array is a run-time error); variadic parameters; default arguments on abstract methods (they work, P1, but a fake that forgets one compiles and changes a caller's meaning, so none is used); inner classes for any record that crosses an edge (ADR-0006 Decision 2); any engine call in rule code |
-| **Verification Required** | On an engine upgrade: P1 (typed array and typed dictionary parameters through an abstract base) |
+| **Verification Required** | On an engine upgrade: P1 (typed array and typed dictionary parameters through an abstract base) and P2 (what `untyped_declaration` catches) |
 
 > Knowledge Risk is HIGH. This record must be validated again if the project moves to another
 > engine version.
@@ -70,10 +71,10 @@ module at all.
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0017 (`PartyViewSource`), ADR-0003 (what H&P and Conditions save), ADR-0004 (steps and phases), ADR-0005 (bases, adapters, `bind_*`, building step, streams), ADR-0006 (signals, bursts, answers), ADR-0007 (tables, `extra_rows_file`, `ref`), ADR-0010 (bodies, `Strike` shape fields, `StrikeIssuer`, `PushSink`, rays), ADR-0011 (`HeroPicks`), ADR-0014 (the creature view's fields). All Proposed |
+| **Depends On** | ADR-0017 (`EyePoseSource`), ADR-0003 (what H&P and Conditions save), ADR-0004 (steps and phases, `LoadingTask`), ADR-0005 (bases, adapters, `bind_*`, building step, streams), ADR-0006 (signals, bursts, answers), ADR-0007 (tables, `extra_rows_file`, `ref`), ADR-0008 (Decision 4's task lists, the creature task), ADR-0010 (bodies, `Strike` shape fields, `StrikeIssuer`, `PushSink`, `BodyGroundView`, rays), ADR-0011 (`HeroPicks`), ADR-0013 (Decision 8's cap of 24 creatures a place), ADR-0014 (the creature view's fields). All Proposed |
 | **Enables** | The first stories of Heroes and party, Hero actions, Hits, Conditions, Creature behaviour and the roster; the HUD's aim mark (TR-hud-014); Figures' state source (ADR-0014); ADR-0013's read-ray row |
 | **Blocks** | Every story of the six play modules named above |
-| **Ordering Note** | This record takes over `architecture.md` § 13.4's three method lists and § 13.5's "owners' stories" rows. ADR-0017 (the party view, Proposed, written alongside) owns the view line; this record only reads its `PartyViewSource` (Decision 13). No record this one depends on depends on it |
+| **Ordering Note** | This record takes over `architecture.md` § 13.4's three method lists and § 13.5's "owners' stories" rows. ADR-0017 (the party view) owns the view line; play here reads only its narrow `EyePoseSource` (ruling 26; Decision 13). No record this one depends on depends on it |
 
 ## Context
 
@@ -149,6 +150,23 @@ Enums sit on the class that owns the meaning (`PartyStats.Band`, `HeroHandsView.
 Each record's owner is the module whose folder it is in (Key Interfaces); `BearerId` stays
 architecture § 13.5's (`kind`, `slot`, `creature`), unchanged.
 
+**Input and announced records are handed over, not lent.** A `Strike` given to `strike()` belongs
+to Hits from that call on. An issuer makes a new `Strike` for each strike and never touches it
+again. `HitResult`, `HitAccount` and `BlowAccount` are made new for each strike. They are never
+pooled and never refilled, because signals and deferred handlers hold them (ADR-0006 Decision 5).
+`StrikeAnswer.hits` and `LayRequest.hit` share those records read-only. `accounts(out)` appends
+Hits' kept `HitAccount`s, which are never written again after they are made, so a caller may keep
+them. Only records passed as `out` to a query are reused, and only by the caller that made them. A
+callee never keeps an `out` record or one of its `Array` fields past the return.
+
+How the `Strike` rule is held: **handed over, with a check in every build**, not a copy on entry.
+Hits keeps every `Strike` it holds (`ShotsInFlight`) and every one handed to it this frame (a list
+cleared when the frame index moves on); `strike()` given one of those by identity (`is_same`) is
+refused with the fault `strike_reused` (Decision 5), so an issuer that reuses one object is caught
+at its second release in its own unit test. The issuers' release tests also check that two releases
+hand two distinct objects. Why not a copy: it would hide the same bug in the issuer's own
+`whiffed` and answer records, and cost an allocation per strike for every issuer that is right.
+
 `HitResult` is the element of ADR-0010's `StrikeAnswer.hits`, which that record names and leaves
 to Hits; its fields are here.
 
@@ -204,15 +222,21 @@ method taking a `BearerId`: `side_of`, `can_be_harmed`, `is_untouchable`, `is_im
 |---|---|---|
 | Heroes (`kind` HERO) | `HeroesAndParty.hero_receivers()`, an adapter | side `party`; can be harmed while Standing; untouchable false (no designed rule marks a hero; 39's staged moments will); immune to no kind of harm (Hits rule 2: "Heroes have none"); Fortune edge from final Fortune (formula 2); `take_harm` is `change_health(slot, -amount, reason, out)` |
 | Creatures (`kind` CREATURE) | `Roster.creature_receivers()`, an adapter | side from the kind (`hostile` this pass); can be harmed while alive (roster rule 4); untouchable false until 38 or 39 adds a setter; immune by the kind's `immune_to` harm kinds; the kind's Fortune edge; `take_harm` lowers health (roster rules 4 and 7) and bursts `creature_harmed` then `hurt_state_changed` or `creature_died` |
-| The router | App, at stage 9: `Receivers.new(heroes, creatures)` | Sends each call to the implementer of the bearer's kind; the party (`kind` PARTY) is never a receiver (Hits rule 4 picks heroes first), so a call naming it is one fault and the neutral answer |
+| The router | App, at stage 9: `Receivers.new(heroes, creatures, logger)` | Sends each call to the implementer of the bearer's kind; the party (`kind` PARTY) is never a receiver (Hits rule 4 picks heroes first), so a call naming it is one fault and the neutral answer |
 
 Hits and Conditions are each handed the router as `HarmReceivers` in `_init` (Conditions' check 2,
 "cannot be harmed now ... is untouchable", asks the same question Hits does).
 
 **Touched earlier in the frame** (Hits rule 27): every loss of health goes through Hits (rule 1), so
-Hits keeps the bearers whose `HarmTaken.went_down` it saw, with the `frame_index`, in its store. A
-receiver that cannot be harmed and is in that list this frame is touched for 0; one that cannot be
-harmed and is not, is not touched. No receiver keeps a per-frame flag for Hits.
+Hits keeps the bearers whose `HarmTaken.went_down` it saw this frame, in the order it saw them,
+with the `frame_index`, in its store. A receiver that cannot be harmed and is in that list this
+frame is touched for 0; one that cannot be harmed and is not, is not touched. No receiver keeps a
+per-frame flag for Hits.
+
+**The last-Down shot** (Hits rule 14): for the party, when no hero is Standing and a hero went
+Down this frame, a shot touches for 0 the hero who went Down last (the highest slot of one strike),
+from Hits' ordered went-down list (`HitsRules.last_down`); the shot stops there. From the next
+frame on the list is empty and the shot flies on through.
 
 Why one base with a router: a single "take harm" door is Hits rule 1's whole point, and the router
 lets a Hits test pass one recording fake for both kinds.
@@ -229,10 +253,13 @@ fields one to one (Key Interfaces). The label is a text key (`act.<id>.name`,
 before it (rule 13's "made from the hero's name and the act's name"), `-1` for none. Text is
 made only by readers.
 
-`strike()` first runs `HitsRules.strike_fault(blow, tuning, kinds) -> StringName`: a field outside
-rule 5's limits, an unknown kind (Decision 7), an empty label, a strike while the world is not
-Running, or a striker that went down in an earlier frame: refused, reported (a fault), nothing
-touched, and the issuer told nothing. The same static function is the row check that Hero
+`strike()` first refuses, in Hits itself, a `strike` while a strike is in progress on the same sink
+(ADR-0006's re-entrant rule: a `_striking` flag from entry to return, the reply included;
+`strike_in_progress`) and a `Strike` it already holds (`strike_reused`, Decision 2). It then runs
+`HitsRules.strike_fault(blow, tuning, kinds) -> StringName`: a field outside rule 5's limits, an
+unknown kind (Decision 7), an empty label, a strike while the world is not Running, or a striker
+that went down in an earlier frame. Each is refused, reported (one fault), nothing touched, and the
+issuer told nothing. The same static function is the row check that Hero
 actions' and Creature behaviour's schemas run on their act rows at Boot ("a strike Hits would
 refuse", Hero actions rule 11; roster rule 1), so the two checks cannot drift.
 
@@ -243,7 +270,10 @@ is the whole strike's report that `strike_resolved` carries (ADR-0006 announces 
 The rules (Decision 1): `HitsRules.reach_touches`, `burst_touches` (formulas 1 and 9, arithmetic on
 cylinders from the registry); `order_reach`, `order_burst` (rule 13, TR-hits-008: candidates in, the
 first `most_receivers` out, ties by bearer order; no chance); `pick_hero` (rule 14 and formula 2,
-cover first, draws one `next_int`); `lean`, `quality` (formulas 3 and 4, one `next_int(1, 100)`
+cover first; one `next_int(0, n - 1)` over the `n` candidates whenever a `one` blow touches the
+party and `n` is at least 1, **also when `n` is 1**, so the stream's position never depends on how
+many heroes stand or cover; the GDD is silent on this, so it is decided here and pinned by
+`hits_pick_hero_test.gd`; no draw when `n` is 0); `last_down` (rule 14's last-Down shot; no draw); `lean`, `quality` (formulas 3 and 4, one `next_int(1, 100)`
 unless open); `harm` (formula 5, one `next_int(low, high)`, one rounding); `staggers` (formula 6,
 `stagger_rest`); `fall_cost`, `return_cost` (formulas 7 and 8, `fall_merge_time`). Draw order per
 hit is fixed: hero pick, quality, harm, so supplied rolls reproduce a fight (AC-43).
@@ -270,8 +300,15 @@ ADR-0010's record). This record reads no ground kind (Name 7 is ADR-0010's `grou
 ### Decision 7: the kinds of harm
 
 - **The table** `assets/data/hits/hits_kinds.json`, owned by Hits' schema, rows `HarmKind`:
-  `id` (`ident`), `name_key` (`text_key`, `harm.<id>.name`), `armour_meets` (`flag`). Hits' own
-  row: `bodily`, `armour_meets: true`. `REFUSE_ROW` on a bad row.
+  `id` (`ident`) and `armour_meets` (`flag`). Hits' own row: `bodily`, `armour_meets: true`.
+  `REFUSE_ROW` on a bad row. `name_key` is not a field of the file: the record maker fills it from
+  the id, and the `RowSpec` checks it with `text_keys_from_id(["harm.%s.name"])`, for Hits' rows
+  and the extra rows alike.
+- **Ruling 27** (`key_slug_is_file_slug`) is **not turned on** for this table. A kind's name is
+  looked up by its id alone by readers that do not know which owner added it (the account, the
+  hero sheet), and the ids share one space (ADR-0007 Decision 2), so one pattern, `harm.<id>.name`,
+  cannot clash. Under the rule `venom`'s key would have to start `conditions.` and `bodily`'s
+  `hits.`, and every reader would need the adding owner to build a key.
 - **A second owner's rows** by ADR-0007 Decision 2's means: Conditions' schema declares
   `extra_rows_file(&"conditions_harm_kinds", 1, true, &"hits_kinds")`, a file
   `assets/data/conditions/conditions_harm_kinds.json` holding `venom`, `armour_meets: false`
@@ -293,11 +330,15 @@ ADR-0010's record). This record reads no ground kind (Name 7 is ADR-0010's `grou
 `has_mark` (rule 14's question), `carries` and `face_of` (rule 22).
 
 `ConditionLayer` (commands; held by Hits, Hero actions, Creature behaviour, and later 11, 15, 22)
-keeps `lay(request, out)` and adds `cure(request: CureRequest, out: CureAnswer)` (rule 17),
+keeps `lay(request, out)` and adds `cure(request: CureRequest, out: CureAnswer)` (rule 17: a cure
+word, or by family through `families`, which may name `body` and `mind` together, "or both", or
+`boon`; one call, one answer),
 `lift(bearer, kind_id)` (rule 16's `lifted`), `grant_immunity(bearer, target, source)` and
 `withdraw_immunity(bearer, target, source)` (rule 7; Decision 9). `LayRequest` carries rule 5's
 call one to one, the hit's `HitResult` and the strike's shape when it rode on a blow;
-`LayAnswer.result` is one of rule 5's answer words; `ConditionState` is rule 20's line.
+`LayAnswer.result` is one of rule 5's answer words; `ConditionState` is rule 20's line. **Answer
+words are the GDD's words as snake_case ids** (`cannot bear` is `&"cannot_bear"`, `modifier
+refused` is `&"modifier_refused"`), so tests and the HUD's text keys agree.
 
 The rules: `ConditionRules.judge_lay` (rule 5's nine checks in order, TR-conditions-005 and 008:
 the cap of 12, steadied, one `no_acts` at a time, a hero's bar only on a reach, shot or burst);
@@ -333,6 +374,16 @@ by `HeroesAndParty.build_task(from_save: bool)`. Its order, fixed:
    `ConditionLayer.grant_immunity`; the store is for reads.
 3. H&P: finals worked out, pools held once, unset pools filled, Live; `party_ready`.
 
+**When the build fails** (H&P rule 20: "A save that names a calling the data no longer has cannot
+be built. The build is refused with that reason"): H&P checks every saved record in step 1, before
+any part runs. On a failure `run_slice` returns `FAILED` (ADR-0004's `LoadingTask`) with
+`failure_text_key()` `party.build.unknown_calling`; H&P goes back to No party, no part is run and
+nothing is announced; what the player sees is 27's (ADR-0008's failed run). **A restored condition
+whose modifiers H&P refuses** (Conditions' silent restore meeting `max_modifiers_per_bearer`) is
+dropped and reported, as rule 25 drops a saved condition whose kind the data no longer has; the
+others are restored, nothing is announced, and the build goes on. The GDD is silent on this case;
+it is decided here.
+
 Why grants after the restore: a grant runs rule 7 and ends what it covers, so a save made under
 other data can never leave a hero holding a condition it is immune to. Why one task: `party_ready`
 must be the last thing the building announces (ADR-0005 Decision 5), and a split task would let
@@ -346,10 +397,12 @@ in its `party_ready` answer (ADR-0006's catalogue); Hits empties its accounts in
 Interfaces); its enum `Hand` is the meaning of `hand_changed`'s two `int`s.
 
 - **The HUD's aim mark** (TR-hud-014, HUD rule 32) is two queries: `press_check(act_slot)` answers
-  for the hero who is up what rule 7 would answer to a press now: `&""` if the act would begin, else
-  `no_act`, `hushed`, `no_mana`, or `nobody_ready` when nobody is up (a press would be remembered,
-  not begun); `act_aim(slot, act_slot)` answers `NONE`, `REACH`, `SHOT`, `BURST_AROUND`,
-  `BURST_AIMED` or `COVER`. "A hand Winding up such an act" is `hand_of` plus `act_aim`. Pure
+  for the hero who is up what rule 7 would do with a press now: `&""` begins; `not_running` when no
+  party is Live or the world is not Running (rule 7 check 1); `nobody_ready` when nobody is up (a
+  press would be remembered, so here it is a query word, not a rule 7 answer); else `no_act`,
+  `hushed`, `no_mana`, in rule 7's order; `act_aim(slot, act_slot)` answers `NONE`, `REACH`, `SHOT`, `BURST_AROUND`,
+  `BURST_AIMED` or `COVER`. "A hand Winding up such an act" is `hand_of` plus `act_aim`;
+  `burst_point(slot, out: BurstPoint)` gives where an aimed burst in wind-up would fall. Pure
   queries over Hero actions' state, safe in F6.
 - **Picks and steps** (rule 9, TR-actions-005): presses and `hero_next`, `hero_previous`,
   `hero_pick_n` come from `InputActions` events read in Hero actions' `w1_heroes` step, in
@@ -391,29 +444,53 @@ CreatureFacts)` gives kind, hurt state, `alive` and `dead_elapsed` (the roster k
 of death and holds a `ClockView`); ADR-0014's `hobbled` is `ConditionsView.carries(creature,
 &"hobbled")`. Both return false for a creature they do not hold, which is Figures' "free it".
 Also: `is_open`, `mind_of`; `living(out)` in placement order (roster rule 2, Conditions' stepping
-order), `kind_of`, `read_state(out)`. ADR-0006's signals are unchanged.
+order), `kind_of`, `read_state(out)`. ADR-0006's signals are unchanged. A creature's **last ground
+hit** is not in `CreatureLook`: by ruling "Names fixed for all" item 7, Figures reads it from
+ADR-0010's `BodyGroundView.last_ground_of(id, out)` (parts included), which the world query keeps,
+not Creature behaviour (an ask of ADR-0014's play diagram).
 
 ### Decision 12: making and removing a creature
 
 Creature behaviour makes each creature in the place's creature task (ADR-0008 Decision 4), in
-placement order, and for each: takes its `BearerId` from the roster (`Roster.make_creature(kind_id,
-placement) -> BearerId`, which numbers it under § 13.5's invariant), sets its body in the
-`MoverRegistry`, calls `PartyStats.add_creature_bearer(id, bases)` with the bases of the kind's
-row (roster rule 3), and grants the kind's condition immunities (Decision 9). On `area_left` it
-removes the body and calls `remove_creature_bearer(id)`; the roster and Conditions drop theirs in
-their own `area_left` answers (`gone`, no announcement). A creature that dies keeps its bearer and
-body until then (roster rule 7).
+placement order, and for each:
+1. `CreatureMaker.make_creature(kind_id, placement, out: NewCreature) -> bool`: the roster numbers
+   it under § 13.5's invariant, keeps it with health at the kind's `health` held to 1 and
+   `creature_health_max` (what `max_health`'s final is while no modifier exists), and fills `out`
+   with its `BearerId`, the stat bases of the kind's row (roster rule 3's table) and the kind's
+   condition immunities. False with one fault for an unknown kind or a full place.
+   `CreatureMaker` is a narrow base (`src/gameplay/roster/creature_maker.gd`), handed out by the
+   adapter `Roster.creature_maker()` and held by Creature behaviour alone, so Creature behaviour is
+   tested with `RecordingCreatureMaker`, never the concrete roster.
+2. Sets its body in the `MoverRegistry`.
+3. Calls `PartyStats.add_creature_bearer(id, bases)` with those bases plus its own `move_speed`
+   (the profile's, roster rule 3).
+4. Grants each condition immunity with the source `&"roster"` (Decision 9).
 
-### Decision 13: the roster's read step
+On `area_left` it removes the body and calls `remove_creature_bearer(id)`; the roster and
+Conditions drop theirs in their own `area_left` answers (`gone`, no announcement), so the maker has
+no removing call. A creature that dies keeps its bearer and body until then (roster rule 7).
+
+### Decision 13: the roster's read step, and who is handed the eyes
+
+**Hero actions, the roster and Creature behaviour are handed Movement's `EyePoseSource`** (ruling
+26; `src/gameplay/movement/`), whose only method is `eye_pose(out: ViewPose)`. No play module holds
+a `PartyViewSource`. The base is Movement's, built at stage 9, so `bind_view` at stage 9 after
+Movement stands: `HeroActions.bind_view` (the aim, Hero actions rule 14), `Roster.bind_view` (the
+read), `CreatureBehaviour.bind_view` (sight where it aims at the party's eyes, ADR-0010 Decision
+10). The render bridge's `PartyView` (stage 10, ruling 21) is never handed to play. **The aim reads
+last frame's eye pose, a frame old by design**: Hero actions steps in `w1_heroes` and Movement moves
+in `w4_bodies` (ADR-0004 Decision 2). Creature behaviour's sight in `w2_creatures` reads it the same
+way; the roster's read, last in `w4_bodies`, is fresh.
+
 
 Roster rule 18 and formula 7 (TR-roster-011), as ruling Name 11 places it: **`Roster.step_read(clocks:
 ClockView) -> void`, the roster's own step, registered last in `w4_bodies`** (after the creatures
 walk), where ADR-0006 already announces `read_began` and `read_ended`. Contract:
 
-1. Reads the view line from ADR-0017's `PartyViewSource.eye_pose(out: ViewPose)` (origin and
-   `forward()`; the eye pose, never borrowed or kicked, as ADR-0017 Decision 2 names the read
-   among its readers), handed by `Roster.bind_view` at stage 9 since Movement is built after the
-   roster; and each living creature's cylinder from the `MoverRegistry`.
+1. Reads the view line from `EyePoseSource.eye_pose(out: ViewPose)` (origin and `forward()`; the
+   eye pose, never borrowed or kicked), handed by `Roster.bind_view` at stage 9 since Movement is
+   built after the roster; and each living creature's cylinder from the `MoverRegistry`. The pose
+   is this frame's: Movement has moved earlier in `w4_bodies`.
 2. **Candidates** (`RosterRules.read_candidates`, pure arithmetic, no ray): alive, middle within
    `read_range`, and the view line passes through the body (`MoverRegistry.bodies_along` from the
    view point over `read_range`, pad 0) or the angle is within `read_cone`. Ordered by formula 7:
@@ -438,7 +515,7 @@ engine API but `WorldQuery`. A death ends the read at once in the roster's own `
                                          | apply(feet)     spend_mana  strike   lay
                                          v                    |          |        |
  Creature behaviour (w2) --strike/lay--> | PartyStats <-------+          v        v
-   make: Roster.make_creature,           | PartyPools          StrikeSink(Hits)  ConditionLayer(Conditions, w3)
+   make: CreatureMaker.make_creature,    | PartyPools          StrikeSink(Hits)  ConditionLayer(Conditions, w3)
    add_creature_bearer, grants           |    ^   ^                |  ^   |          |  ^
                                          |    |   +--take_harm--- HarmReceivers router (App)
                                          |    |      heroes: H&P adapter   creatures: Roster adapter
@@ -507,21 +584,40 @@ var accepted: bool
 var failed_index: int            ## -1 when accepted
 var reason: StringName           ## rule 13's refusal word for the first failing change
 
-## One modifier as kept: ModifierChange's stat_name, kind, value, source_system, source_item,
-## stack_key, label, and counted: bool (false when rule 15 ignores it).
+## One modifier as kept (rule 13's fields), and whether rule 15 counts it.
 class_name ModifierEntry extends RefCounted
-## Rule 17: bearer, stat_name, base, stat_min, stat_max, step, final_value (float);
-## entries: Array[ModifierEntry] in the order added.
+var stat_name: StringName
+var kind: ModifierChange.Kind
+var value: float
+var source_system: StringName
+var source_item: StringName
+var stack_key: StringName
+var label: StringName            ## a text key
+var counted: bool                ## false when rule 15 ignores it
+
+## Rule 17's listing of one stat on one bearer.
 class_name StatListing extends RefCounted
+var bearer: BearerId
+var stat_name: StringName
+var base: float
+var stat_min: float
+var stat_max: float
+var step: float
+var final_value: float
+var entries: Array[ModifierEntry] = []   ## in the order added
 
 class_name PoolAnswer extends RefCounted
 var applied: int
 var went_down: bool              ## health only: Standing before, 0 after
 var refused: StringName          ## &"" accepted; else the reason (rule 8, rule 12a)
 
-## Rule 2: slot, name_text (String: the player's words, not a key), calling, portrait_set,
-## voice_set.
+## Rule 2's record of one hero.
 class_name HeroRecord extends RefCounted
+var slot: int
+var name_text: String            ## the player's words, not a text key
+var calling: StringName
+var portrait_set: StringName
+var voice_set: StringName
 
 # heroes_and_party.gd (concrete; the parts no base needs yet)
 class_name HeroesAndParty extends PartyStats
@@ -534,6 +630,7 @@ func party_pools() -> PartyPools
 func hero_receivers() -> HarmReceivers
 ## Stage 9: modifier sources, Conditions, granting systems, in that order (Decision 9).
 func bind_build_parts(parts: Array[PartyBuildPart]) -> void
+## PartyBuildTask, task id &"build_party". FAILED with party.build.unknown_calling (Decision 9).
 func build_task(from_save: bool) -> LoadingTask
 ## Rule 5. The amount really added. 18, 19, 23 when designed.
 func raise_natural(slot: int, attribute: StringName, amount: int, reason: StringName) -> int
@@ -569,8 +666,10 @@ static func raise_natural(natural: int, amount: int, natural_max: int) -> int   
 @abstract class_name StrikeSink extends RefCounted
 @abstract func is_announcing() -> bool
 ## Resolves at once (rule 27), a shot when it arrives. Refused (fault, nothing touched) per Decision 5.
+## The Strike is handed over: Hits owns it from this call on (Decision 2).
 @abstract func strike(blow: Strike) -> void
-## The last account_keep hit accounts, oldest first (rule 25).
+## Appends the last account_keep hit accounts, oldest first (rule 25). Kept records, never
+## written again, so the caller may keep them (Decision 2).
 @abstract func accounts(out: Array[HitAccount]) -> void
 @abstract func is_harm_kind(kind_id: StringName) -> bool
 
@@ -584,7 +683,7 @@ static func raise_natural(natural: int, amount: int, natural_max: int) -> int   
 ## Rule 20: health is written only by the owner.
 @abstract func take_harm(bearer: BearerId, amount: int, reason: StringName, out: HarmTaken) -> void
 
-# receivers.gd: App builds it at stage 9; routes by bearer.kind.
+# receivers.gd: App builds it at stage 9; routes by bearer.kind; PARTY is one fault.
 class_name Receivers extends HarmReceivers
 func _init(heroes: HarmReceivers, creatures: HarmReceivers, logger: Log) -> void
 
@@ -645,12 +744,34 @@ var source_point: Vector3        ## rule 22's source
 var hits: Array[HitResult] = []
 var accounts: Array[HitAccount] = []
 
-## Rule 25, one hit, every part by name, each a typed var: label, label_slot, striker, receiver,
-## hero_odds (float), was_open, quality_roll, lean_keenness, lean_slip, lean_fortune,
-## lean_strike, harm_low, harm_high, harm_rolled, might_added, quality_mult (float),
-## armour_taken (float), leak_applied, ward_stat, ward_pct, harm_worked, harm_taken,
-## jolt_worked, footing, staggered, push_speed (float). Whole numbers are int.
+## Rule 25's account of one hit, every part by name. Made once, never written again.
 class_name HitAccount extends RefCounted
+var label: StringName
+var label_slot: int
+var striker: BearerId
+var receiver: BearerId
+var hero_odds: float             ## for a hero: the odds it was this hero; 0 for a creature
+var was_open: bool
+var quality_roll: int            ## 0 when open or not rolled
+var lean_keenness: int
+var lean_slip: int
+var lean_fortune: int
+var lean_strike: int
+var harm_low: int
+var harm_high: int
+var harm_rolled: int
+var might_added: int
+var quality_mult: float
+var armour_taken: float
+var leak_applied: bool
+var ward_stat: StringName        ## ward_<kind>
+var ward_pct: int
+var harm_worked: int
+var harm_taken: int
+var jolt_worked: int
+var footing: int
+var staggered: bool
+var push_speed: float
 
 class_name HarmKind extends RefCounted        ## sealed row of hits_kinds (ADR-0007)
 var id: StringName
@@ -679,8 +800,11 @@ static func order_reach(ids: Array[BearerId], angles: PackedFloat32Array,
     gaps: PackedFloat32Array, most: int, out: Array[BearerId]) -> void
 static func order_burst(ids: Array[BearerId], distances: PackedFloat32Array, most: int,
     out: Array[BearerId]) -> void
-## Rule 14, formula 2: covering first, else any Standing slot. -1 when none.
+## Rule 14, formula 2: covering first, else any Standing slot. One next_int whenever there is
+## at least one candidate, one candidate included (Decision 5). -1 and no draw when none.
 static func pick_hero(standing: Array[int], covering: Array[int], chance: ChanceSource) -> int
+## Rule 14's last-Down shot: the slot that went Down last this frame, -1 when none.
+static func last_down(went_down_this_frame: Array[int]) -> int
 # also: reach_touches, burst_touches, lean, quality, harm, staggers, fall_cost, return_cost
 
 # ---------- src/gameplay/conditions/ ----------
@@ -697,7 +821,7 @@ static func pick_hero(standing: Array[int], covering: Array[int], chance: Chance
 
 # condition_layer.gd
 @abstract class_name ConditionLayer extends ConditionsView
-## Rule 5's nine checks; out.result is the answer word.
+## Rule 5's nine checks; out.result is the answer word (GDD words as snake_case ids).
 @abstract func lay(request: LayRequest, out: LayAnswer) -> void
 @abstract func cure(request: CureRequest, out: CureAnswer) -> void       ## rule 17
 @abstract func lift(bearer: BearerId, kind_id: StringName) -> void       ## rule 16, `lifted`
@@ -720,17 +844,48 @@ var result: StringName           ## refused, cannot_bear, slipped, immune, stead
                                  ## renewed, replaced, laid, modifier_refused
 var party_reason: StringName     ## ChangeAnswer.reason for modifier_refused
 
-## Rule 20's line (Decision 8): kind_id, family, rank, label, source_system, source_item,
-## lasting, time_left, full_time, clock_steps_left (formula 6; 0 lasting), last_tick_harm,
-## marks: Array[StringName], modifiers: Array[ModifierEntry], cure_word, ended_by_rest,
-## ended_by_harm, weight, order_laid.
+## Rule 20's line for one condition.
 class_name ConditionState extends RefCounted
-## hold_body, hold_mind (int); steadied, steadied_left; immune_to: Array[StringName].
+var kind_id: StringName
+var family: StringName           ## body, mind, boon
+var rank: int
+var label: StringName
+var source_system: StringName
+var source_item: StringName
+var lasting: bool
+var time_left: float             ## world seconds; 0 when lasting
+var full_time: float
+var clock_steps_left: int        ## formula 6; 0 when lasting
+var last_tick_harm: int
+var marks: Array[StringName] = []
+var modifiers: Array[ModifierEntry] = []
+var cure_word: StringName
+var ended_by_rest: bool
+var ended_by_harm: bool
+var weight: int
+var order_laid: int
+
+## Rule 20's second bullet: hold per family, steadied, immunities.
 class_name BearerConditions extends RefCounted
-## Rule 17: bearer, cure_word (a family word when by_family), by_family, reach (3 if not
-## given), source_system, label. The answer: ended and too_strong, Array[StringName] each.
+var hold_body: int
+var hold_mind: int
+var steadied: bool
+var steadied_left: float
+var immune_to: Array[StringName] = []    ## kinds and families, every source merged
+
+## Rule 17. By word, or by family; one call, one answer.
 class_name CureRequest extends RefCounted
+var bearer: BearerId
+var cure_word: StringName        ## &"" when by family
+var families: Array[StringName] = []     ## body, mind (together: "or both"), boon; [] by word
+var reach: int = 3               ## the highest rank it ends
+var source_system: StringName
+var source_item: StringName
+var label: StringName
+
 class_name CureAnswer extends RefCounted
+var ended: Array[StringName] = []        ## kind ids
+var too_strong: Array[StringName] = []
 
 # conditions.gd: ADR-0005's example, with `receivers` added and a build part.
 class_name Conditions extends ConditionLayer
@@ -757,11 +912,16 @@ enum Aim { NONE = 0, REACH = 1, SHOT = 2, BURST_AROUND = 3, BURST_AIMED = 4, COV
 @abstract func is_ready(slot: int) -> bool
 @abstract func up_slot() -> int
 @abstract func act_in(slot: int, act_slot: int) -> StringName
-## Rule 7 for the up hero now: &"" begins; no_act, hushed, no_mana; nobody_ready if nobody up.
+## Rule 7 for the up hero now: &"" begins; not_running when no party is Live or the world is
+## not Running; nobody_ready when nobody is up (a press would be remembered); else no_act,
+## hushed, no_mana, in rule 7's order.
 @abstract func press_check(act_slot: int) -> StringName
 @abstract func act_aim(slot: int, act_slot: int) -> HeroHandsView.Aim
 ## Rule 14: where an aimed burst in wind-up would fall now. False when none.
-@abstract func burst_point(slot: int, out_point: Array[Vector3]) -> bool
+@abstract func burst_point(slot: int, out: BurstPoint) -> bool
+
+class_name BurstPoint extends RefCounted
+var point: Vector3
 
 class_name HandState extends RefCounted
 var state: HeroHandsView.Hand
@@ -782,8 +942,8 @@ func _init(acts: Array[ActDef], first_acts: Array[FirstActDef], tuning: ActionsT
     input: InputActions, stats: PartyStats, pools: PartyPools, sink: StrikeSink,
     layer: ConditionLayer, world: WorldQuery, registry: MoverRegistry, deferrer: Deferrer,
     logger: Log) -> void
-## Stage 9, after Movement: aim reads PartyViewSource.eye_pose (ADR-0017 Decision 2).
-func bind_view(view: PartyViewSource) -> void
+## Stage 9, after Movement: the aim reads view.eye_pose, last frame's (Decision 13; ruling 26).
+func bind_view(view: EyePoseSource) -> void
 func hero_picks() -> HeroPicks        ## ADR-0011's port; records the pick for the next w1 step
 func hero_uses() -> HeroUses
 func cover_source() -> CoverSource
@@ -830,23 +990,64 @@ var hurt: int                    ## roster rule 6: 0 hale, 1 hurt, 2 failing
 var alive: bool
 var dead_elapsed: float          ## world seconds since death; 0 while alive
 
-## The read now: creature (null: none up), state (table 3: NONE, SETTLING, UP, LINGERING),
-## name_key, standing, hurt.
+## The read now (roster states table 3).
 class_name ReadState extends RefCounted
+enum State { NONE = 0, SETTLING = 1, UP = 2, LINGERING = 3 }
+var creature: BearerId           ## null: none up
+var state: ReadState.State
+var name_key: StringName
+var standing: StringName
+var hurt: int
 
+# creature_maker.gd: Roster.creature_maker() is the adapter; held by Creature behaviour alone.
+@abstract class_name CreatureMaker extends RefCounted
+## Decision 12: numbers the creature (§ 13.5), keeps it at full health, fills out.
+## False and one fault for an unknown kind or a full place. No removing call: the roster
+## drops its creatures in its own area_left answer.
+@abstract func make_creature(kind_id: StringName, placement: int, out: NewCreature) -> bool
+
+class_name NewCreature extends RefCounted
+var id: BearerId
+var bases: Dictionary[StringName, float] = {}       ## roster rule 3's table, from the kind's row
+var immune_conditions: Array[StringName] = []       ## kinds and families, granted as &"roster"
+
+# roster.gd (concrete). Stage 9, first of the play modules (ADR-0005 Decision 9).
 class_name Roster extends RosterView
-func make_creature(kind_id: StringName, placement: int) -> BearerId   ## numbering, § 13.5
+func _init(kinds: Array[CreatureKindDef], tuning: RosterTuning, stats: PartyStats,
+    world: WorldQuery, registry: MoverRegistry, clocks: ClockView, deferrer: Deferrer,
+    logger: Log) -> void
+func creature_maker() -> CreatureMaker
 func creature_receivers() -> HarmReceivers
-## view: ADR-0017's PartyViewSource (eye_pose).
-func bind_view(view: PartyViewSource) -> void
+## Stage 9, after Movement: the read's view line (Decision 13; ruling 26).
+func bind_view(view: EyePoseSource) -> void
 func step_read(clocks: ClockView) -> void       ## step, last in w4_bodies (Decision 13)
+func teardown() -> void
+
+# creature_behaviour.gd (concrete). Stage 9, after Hits and Hero actions, before Movement.
+class_name CreatureBehaviour extends CreaturesView
+func _init(acts: Array[CreatureActDef], tuning: BehaviourTuning, maker: CreatureMaker,
+    roster: RosterView, stats: PartyStats, layer: ConditionLayer, sink: StrikeSink,
+    world: WorldQuery, registry: MoverRegistry, paths: PathQueue, blocks: BlockReporter,
+    walker_knobs: CollisionKnobs, deferrer: Deferrer, logger: Log) -> void
+## Stage 9, after Movement: sight where it aims at the party's eyes (ADR-0010 Decision 10).
+func bind_view(view: EyePoseSource) -> void
+func open_source() -> OpenSource                 ## Decision 6
+func push_sink() -> PushSink                     ## Hits' creature_push (ADR-0010)
+func issuer() -> StrikeIssuer                    ## ADR-0010; records only
+func creature_task() -> LoadingTask              ## ADR-0008 Decision 4's "creatures" entry
+func step_creatures(clocks: ClockView) -> void   ## step, w2_creatures, after PathQueue.serve
+func push_by_parts(clocks: ClockView) -> void    ## step, w4_bodies (ADR-0010 Decision 6)
+func walk_creatures(clocks: ClockView) -> void   ## step, w4_bodies, before Roster.step_read
+func teardown() -> void
 ```
 
 `CallingDef`, `FirstHeroDef`, `StatDef`, `PartyTuning`, `ActDef`, `FirstActDef`, `ActionsTuning`,
-`HitsTuning`, `ConditionKind`, `ConditionsTuning` and `ConditionsBearer` (one bearer's row in the
-`ConditionsTable` store) are the modules' sealed data records and store rows (ADR-0007 Decision 7);
-their fields are the GDD tables' and the stories'. `burst_point` returns the point in a one-element
-array, as GDScript has no `out` `Vector3`.
+`HitsTuning`, `ConditionKind`, `ConditionsTuning`, `ConditionsBearer` (one bearer's row in the
+`ConditionsTable` store), `CreatureKindDef`, `RosterTuning`, `CreatureActDef` and `BehaviourTuning`
+are the modules' sealed data records and store rows (ADR-0007 Decision 7); their names are fixed
+here, their fields are the GDD tables' and the stories'. `CollisionKnobs`, `PathQueue`,
+`BlockReporter`, `PushSink`, `StrikeIssuer` are ADR-0010's; `EyePoseSource` and `ViewPose` are
+ADR-0017's.
 
 ### Implementation Guidelines
 
@@ -855,14 +1056,19 @@ array, as GDScript has no `out` `Vector3`.
    a `ClockView`, a `Deferrer` or a `Log`. A rule that must report writes a reason into its `out`.
 2. A module's state must live in its one store; only the module writes it; a rule writes only what
    it was handed.
-3. Every cross-edge call takes typed arrays built as typed (`var a: Array[ModifierChange] = []`),
-   never a literal untyped array (P1).
-4. Callers own `out` records and reuse them; a callee clears before filling.
+3. Every cross-edge call takes typed arrays built as typed (`var a: Array[ModifierChange] = []`).
+   An `Array` declared untyped and handed to a typed parameter fails only at run time, and no
+   warning catches it (P2). **The guard is that every caller of a base runs through that base's
+   fake in a unit test, with each array argument made by the caller's own code, not by the test.**
+   `untyped_declaration` set to Error catches the plain `var a = []` at parse (P2); whether the
+   project sets it is a project-wide rule, asked of ADR-0005, not decided here.
+4. Callers own `out` records and reuse them; a callee clears before filling and never keeps one
+   past the return. Records handed in (`Strike`) or announced are made new each time (Decision 2).
 5. Hits must be the only caller of `PartyPools.change_health` with a negative amount; Hero actions'
    draught is the only positive caller today. A CI grep keeps `change_health(` out of every module
    folder but `hits/` and `hero_actions/` and the hero receiver adapter.
 6. Creature behaviour must be the only caller of `add_creature_bearer` and `remove_creature_bearer`
-   (CI grep outside `src/gameplay/creatures/`).
+   (CI grep outside `src/gameplay/creatures/`), and the only holder of `CreatureMaker`.
 7. A modifier change must name a text key label; a `ModifierChange` with an empty label is refused
    by H&P (rule 17).
 8. A new kind of harm must be a row of the adding owner's file declared with `extra_rows_file`
@@ -871,10 +1077,16 @@ array, as GDScript has no `out` `Vector3`.
    `bind_build_parts`; a new modifier source before it.
 10. The roster's read step must never cast more rays than candidates, and must stop at the first
     clear one.
-11. Fakes (`tests/support/fakes/`): `FakeParty` (both party bases), `RecordingStrikeSink`,
-    `RecordingConditionLayer`, `RecordingReceivers`, `FixedCover`, `FixedOpen`,
-    `RecordingHeroPicks` (ADR-0011), `RecordingHeroUses`. Each override of a typed method returns
-    explicitly (`breaking-changes.md`, 4.7).
+11. Fakes (`tests/support/fakes/`), one for every base a play module holds: `FakeParty`
+    (`PartyStats` and `PartyPools`), `RecordingStrikeSink` (`StrikeSink`), `RecordingReceivers`
+    (`HarmReceivers`), `FixedCover` (`CoverSource`), `FixedOpen` (`OpenSource`),
+    `FakeConditionsView` (`ConditionsView`, for readers), `RecordingConditionLayer`
+    (`ConditionLayer`), `FakeHands` (`HeroHandsView`, for the HUD's tests), `RecordingHeroPicks`
+    (`HeroPicks`, ADR-0011), `RecordingHeroUses` (`HeroUses`), `FakeCreaturesView`
+    (`CreaturesView`), `FakeRosterView` (`RosterView`), `RecordingBuildPart` (`PartyBuildPart`),
+    `RecordingCreatureMaker` (`CreatureMaker`), and ADR-0017's `FixedPartyView`, which serves
+    `EyePoseSource`. Each override of a typed method returns explicitly (`breaking-changes.md`,
+    4.7).
 
 ## Alternatives Considered
 
@@ -937,8 +1149,8 @@ array, as GDScript has no `out` `Vector3`.
 |---|---|---|
 | A rule needs state the pure form makes awkward (a recovery's remainder, the read machine) | A rule function grows more than about six parameters | Pass the module's store row as one argument (already allowed by Decision 1) |
 | `Receivers`' routing by `BearerId.kind` hides a wrong kind passed by a caller | A fault from the router in a test | The router faults on PARTY; Hits' unit tests cover hero and creature paths with `RecordingReceivers` |
-| Allocation of `out` records in hot paths (a strike's hits, shots each frame) | ADR-0013's Hits row over 0.5 ms in the benchmark | Pools of records in Hits' store, refilled in place |
-| ADR-0017 (Proposed, written alongside) changes `PartyViewSource` or `ViewPose` | Decision 13 and Hero actions' aim read a name that no longer exists | A one-line amendment here; the contract (a point and a unit direction, read by query in the step) stands |
+| Allocation of records in hot paths (a strike's hits, shots each frame) | ADR-0013's Hits row over 0.5 ms in the benchmark | Pools only of Hits-internal scratch (touch lists, candidate arrays), never of a record that is announced or handed out (Decision 2) |
+| ADR-0017 changes `EyePoseSource` or `ViewPose` | Decision 13, Hero actions' aim and Creature behaviour's sight read a name that no longer exists | A one-line amendment here; the contract (a point and a unit direction, read by query in the step) stands |
 | A granting system that also adds modifiers cannot be split into two parts | Items 22's design wants one call | Items hands two `PartyBuildPart`s, one placed before Conditions and one after |
 | The read's worst case (24 rays) lands in a frame already at ADR-0013's query cap | ADR-0013's worst-frame table | Rays cost 1.5 to 1.7 µs each (ADR-0010 P8): 24 is under 0.05 ms; no cap is added because a cap would change which creature is read |
 
@@ -957,18 +1169,19 @@ array, as GDScript has no `out` `Vector3`.
 | TR-actions-002 | hero-actions.md 3 to 5, F3 | Decision 10: `is_ready`, `up_slot`; `ActionsRules.next_ready` (formula 3) for the five causes; `actions_up_test.gd` |
 | TR-actions-005 | hero-actions.md 9, 10 | Decision 10: steps and picks from `InputActions` in `w1_heroes`; ADR-0011's `HeroPicks.pick` is Hero actions' adapter, recorded and taken in the step; `actions_press_test.gd` |
 | TR-actions-010 | hero-actions.md 19, F4 (R92, R94) | Decision 10: one `apply` ADD at the press and REMOVE at release or break, `party_walk_speed`, PERCENT `ActionsFormulas.feet_percent`, stack key `act_feet`, one source per hand; `actions_feet_test.gd` |
+| TR-actions-020 (new in the 2026-12-13 review) | hero-actions.md 29 | Decision 1: a rule keeps a remainder by returning it in its `out` record; `ActionsRules.advance_hand` counts a recovery from the moment the wind-up ended; `actions_hand_test.gd` (Validation 7: the same world time at 30, 60 and 144 steps a second, to within one frame at the release) |
 | TR-actions-012 | hero-actions.md 23 | Decision 6: `CoverSource.covering(out)`, Hero actions' adapter, handed by `Hits.bind_actors` and read by `HitsRules.pick_hero`; `hits_pick_hero_test.gd` and `actions_cover_test.gd` |
 | TR-actions-013 | hero-actions.md 24, 24a, F6, F7 | Decision 10: `HeroUses` (pause screen owner), `ActionsRules.charge_use` (formula 6), formula 7 in `ActionsFormulas`; knobs `menu_use_time`, `menu_use_limit`, `room_draughts`, `draught_share` in `actions_knobs.json`; `actions_menu_use_test.gd` |
 | TR-hits-001 | hits-damage-and-defence.md 1 to 4 | Decision 4: `HarmReceivers` (side, can be harmed, untouchable, immunity, Fortune edge, take harm) implemented by H&P for heroes and by the roster for creatures, routed by App's `Receivers`; party as one body picks heroes (Decision 5); `hits_receivers_test.gd` |
 | TR-hits-008 | hits-damage-and-defence.md 12, 13 | Decision 5: no roll to hit; `HitsRules.order_reach` and `order_burst` take the nearest first, ties by bearer order; `hits_order_test.gd` |
-| TR-hits-023 | hits-damage-and-defence.md 18; conditions.md 23 | Decision 7: `hits_kinds.json`, Conditions' `conditions_harm_kinds.json` by `extra_rows_file`, `ward_<id>` rows checked, `ref`s, and `strike()` refusing an unknown kind; `hits_kinds_schema_test.gd`, `hits_strike_fault_test.gd` |
+| TR-hits-023 (new in the 2026-12-13 review) | hits-damage-and-defence.md 18; conditions.md 23 | Decision 7: `hits_kinds.json`, Conditions' `conditions_harm_kinds.json` by `extra_rows_file`, `ward_<id>` rows checked, `ref`s, and `strike()` refusing an unknown kind; `hits_kinds_schema_test.gd`, `hits_strike_fault_test.gd` |
 | TR-conditions-005 | conditions.md 9, 10, F4, F6 | Decision 8: `ConditionRules.dose` (one of each kind, stronger wins, formula 4) and `step_condition` (the clock only runs down), cap 12 in `judge_lay` check 1, formula 6 in `ConditionsFormulas`; `conditions_dose_test.gd` |
 | TR-conditions-008 | conditions.md 13 to 15 | Decision 8: `judge_lay` checks 1 and 5 (a hero's bar needs a reach, shot or burst; steadied; one bar at a time), `hero_bar_time_max` and `bar_rest` from `conditions_knobs.json`, `marks_after`; feet only by modifiers with stack keys; `conditions_bar_test.gd` |
-| TR-conditions-009 | conditions.md 16 to 19, F5 | Partly. Decision 8: `cure` (formula 5), `lift`, ends on harm and down (ADR-0006's answers), nothing laid on a Down hero or dead creature (check 2 through `HarmReceivers`); `conditions_end_test.gd`. **Not satisfied: "the party has rested" (rule 19) waits for system 15's record**, which will announce it |
-| TR-conditions-013 | conditions.md 23 | Decision 7: `venom` as Conditions' extra rows into `hits_kinds`, `ward_venom`, `hold_body`, `hold_mind` in `conditions_stats.json` for heroes and creatures |
-| TR-conditions-020 | conditions.md 7, 25 | Decision 9: `grant_immunity` and `withdraw_immunity` by source, ending what a grant covers; not saved; granted again in `PartyBuildTask` after Conditions' rebuild; `conditions_grant_test.gd`, `party_build_order_test.gd` |
+| TR-conditions-009 | conditions.md 16 to 19, F5 | Partly. Decision 8: `cure` (formula 5; by word or by family, both families in one call), `lift`, ends on harm and down (ADR-0006's answers), nothing laid on a Down hero or dead creature (check 2 through `HarmReceivers`); `conditions_end_test.gd`. **Not satisfied: "the party has rested" (rule 19) waits for system 15's record**, which will announce it |
+| TR-conditions-013 | conditions.md 23 | Decision 7: `venom` as Conditions' extra rows into `hits_kinds`, `ward_venom`, `hold_body`, `hold_mind` in `conditions_stats.json` for heroes and creatures; `hits_kinds_schema_test.gd` (Validation 10) |
+| TR-conditions-020 (new in the 2026-12-13 review) | conditions.md 7, 25 | Decision 9: `grant_immunity` and `withdraw_immunity` by source, ending what a grant covers; not saved; granted again in `PartyBuildTask` after Conditions' rebuild; `conditions_grant_test.gd`, `party_build_order_test.gd` |
 | TR-hud-014 | hud.md 30 to 32 | Decision 10: `HeroHandsView.press_check(act_slot)` and `act_aim(slot, act_slot)`, with `hand_of` for a hand winding up a shot or aimed burst; `actions_queries_test.gd` |
-| TR-behaviour-022 | creature-behaviour.md 35, 39; ADR-0014's ask | Decision 11: `CreaturesView.look_of(creature, out: CreatureLook)` with every field ADR-0014 asks, `RosterView.creature_of` for kind, hurt, death and its elapsed time; `behaviour_look_test.gd` |
+| TR-behaviour-022 (new in the 2026-12-13 review) | creature-behaviour.md 35, 39; ADR-0014's ask | Decision 11: `CreaturesView.look_of(creature, out: CreatureLook)` with every field ADR-0014 asks, `RosterView.creature_of` for kind, hurt, death and its elapsed time; `behaviour_look_test.gd` |
 | TR-roster-011 | creature-roster-and-threat-reading.md 18, F7 | Decision 13: `Roster.step_read`, last in `w4_bodies`; candidates by arithmetic, one `MASK_WORLD` ray each in formula 7's order to the first clear; at most 24 rays a frame; `read_time`, `read_linger` on the world clock; `roster_read_test.gd` with `FakeWorldQuery` counting rays |
 
 ## Performance Implications
@@ -999,26 +1212,42 @@ Requirements Addressed" under the file named there, and these checks in particul
 3. `party_listing_test.gd`: formula 1's Corm example lists base 18, three modifiers with one
    ignored, final 19.
 4. `hits_order_test.gd` draws nothing (a `FixedChance` holding no numbers); `hits_pick_hero_test.gd`:
-   a covering Standing hero takes a `one` blow, two covering are drawn between, Down never chosen.
-5. `hits_strike_fault_test.gd`: unknown kind, empty label, a field past its limit, world stopped:
-   one fault each, nothing touched, no reply. `hits_receivers_test.gd`: routing; PARTY a fault; down
-   earlier this frame touched for 0, down in an earlier frame not touched.
+   a covering Standing hero takes a `one` blow, two covering are drawn between, Down never chosen;
+   **one Standing hero still takes one number** from the stream, and none Standing takes none.
+5. `hits_strike_fault_test.gd`: unknown kind, empty label, a field past its limit, world stopped, a
+   `strike` from inside a strike on the same sink (`strike_in_progress`), and the same `Strike`
+   object handed twice (`strike_reused`): one fault each, nothing touched, no reply.
+   `hits_receivers_test.gd`: routing; PARTY a fault; down earlier this frame touched for 0, down in
+   an earlier frame not touched; **a shot meeting the party in the frame its last Standing hero
+   went Down touches the highest slot of that strike for 0**, and flies on the next frame.
+   `actions_release_test.gd` and `behaviour_release_test.gd`: two releases hand `strike()` two
+   distinct `Strike` objects (Decision 2).
 6. `conditions_grant_test.gd`: a grant ends what it covers with `immune`; withdrawing one source
-   keeps another's grant.
+   keeps another's grant. `conditions_cure_test.gd`: a cure by word to a reach; by `body` and
+   `mind` together in one call; nothing to end answers empty lists.
 7. `actions_hand_test.gd`: the same act takes the same world time at 30, 60 and 144 steps a second,
    to within one frame at the release; `actions_press_test.gd`: a `HeroPicks.pick` recorded in F2
-   is taken in W1; `actions_queries_test.gd`: `press_check` gives each of rule 7's words.
+   is taken in W1; `actions_queries_test.gd`: `press_check` gives each of its words, `not_running`
+   while the world is stopped.
 8. `roster_read_test.gd` with `FakeWorldQuery` counting rays: three candidates, the first blocked:
-   two rays, the second read; 24 blocked: 24 rays, no read.
+   two rays, the second read; 24 blocked: 24 rays, no read. `behaviour_make_test.gd` with
+   `RecordingCreatureMaker` and `FakeParty`: per creature, one `make_creature`, one
+   `add_creature_bearer` with the kind's bases and `move_speed`, one grant per immunity with
+   `&"roster"`, in placement order.
+9. Every module that holds a base runs through that base's fake in its own unit tests, with the
+   array arguments its own code builds (Guideline 3, P2).
 
 Integration tests (`tests/integration/`, in the tree):
-9. `party_build_order_test.gd`: a load with a saved condition, the starting kit and a recording
-   granting part: parts run in Decision 9's order, nothing announced before `party_ready`, which is
-   the last announcement.
-10. `hits_kinds_schema_test.gd` (shipped data): `venom` is a kind, `ward_venom` exists for both
+10. `hits_kinds_schema_test.gd` (shipped data): `venom` is a kind, `harm.venom.name` and
+    `harm.bodily.name` exist as text, `ward_venom`, `hold_body` and `hold_mind` exist for both
     bearers, a kind with no ward rows is refused.
-11. The wiring test (ADR-0006 Validation 9) checks `bind_actors`, `bind_view` and
-    `bind_build_parts` were each called once at Boot.
+11. `party_build_order_test.gd`: a load with a saved condition, the starting kit and a
+    `RecordingBuildPart` as the granting part: parts run in Decision 9's order, nothing announced
+    before `party_ready`, which is the last announcement. A save naming an unknown calling: the
+    task is `FAILED` with `party.build.unknown_calling`, no part runs, nothing is announced.
+12. The wiring test (ADR-0006 Validation 9) checks `bind_actors`, each `bind_view` (Hero actions,
+    the roster, Creature behaviour, each handed an `EyePoseSource`) and `bind_build_parts` were
+    each called once at Boot.
 
 Real machine: none. Nothing here needs a graphics card, a sound card or a person's eyes.
 
@@ -1028,24 +1257,58 @@ Real machine: none. Nothing here needs a graphics card, a sound card or a person
   (tables and second owners' rows), ADR-0010 (bodies, `Strike` shape fields, rays), ADR-0011
   (`HeroPicks`), ADR-0013 (budgets, the read rays), ADR-0014 (the creature view's fields), ADR-0017
   (the view line).
-- `architecture.md` § 13.4, § 13.5; review slices 1 to 3 of 2026-12-13; the coordinator's rulings,
-  Names 11 and 12.
+- `architecture.md` § 13.4, § 13.5; review slices 1 to 3 of 2026-12-13; the coordinator's rulings:
+  "Names fixed for all" items 7, 11 and 12, and rulings 26 (`EyePoseSource`), 27
+  (`key_slug_is_file_slug`), 29 (requirement ids) and 30 (this record's five points: its size, the
+  App-built router, grants after the restore and never saved, a creature's immunities as grants with
+  `&"roster"`, one `PartyBuildTask`).
 
 ### Asks of other documents
 
-| Of | Ask |
-|---|---|
-| ADR-0005 | Decision 9, stage 9: `Receivers` built after H&P and the roster; `Hits.bind_actors(...)` after Hero actions, Creature behaviour and Movement; `HeroesAndParty.register_stats` per module and `close_catalogue`; `bind_build_parts` in Decision 9's order. Key Interfaces: `Conditions._init` gains `pools` and `receivers`. Decision 3's table: `HarmReceivers`, `CoverSource`, `OpenSource`, `PartyBuildPart`, `HeroUses` with their fakes. § 13.4's `pools()` read as `party_pools()` |
-| ADR-0006 | Key Interfaces: the views' queries cite this record. `party_ready` gains Hits D (already in its fix list). No signal changes |
-| ADR-0007 | One line that `extra_rows_file` is general (any table may name one), and the `hits_kinds` and `conditions_harm_kinds` files in its list |
-| ADR-0008 | Decision 4's lists read "build party (`PartyBuildTask`, ADR-0018 Decision 9)" for "H&P building; Conditions rebuild" and "build party" |
-| ADR-0010 | `StrikeAnswer.hits: Array[HitResult]`: `HitResult` is defined here |
-| ADR-0013 | Decision 8's query table: the roster's read, at most 24 `MASK_WORLD` rays a frame, usually one |
-| ADR-0014 | Its ask of "the Roster's record" is met by Decision 11 (rename the row to ADR-0018) |
-| ADR-0017 | Met by its `PartyViewSource.eye_pose`; the roster and Hero actions are handed it by `bind_view` at stage 9 (an ask of ADR-0005 as well) |
-| ADR-0004 | Decision 2's `w4_bodies` row ends with "the roster's read step (`Roster.step_read`)" (Name 11) |
-| `architecture.md` | § 13.4, § 13.5 point here; § 4.4 row 12 makes the creature bearer calls (Decision 12) |
+Each ask is complete and final; the last column is what this record stands on if it is refused.
+
+| Of | Ask | If refused |
+|---|---|---|
+| ADR-0004 | None. Decision 2's `w4_bodies` row already ends with "the roster's read, last" (Name 11), which is `Roster.step_read`; `CreatureBehaviour.push_by_parts` and `walk_creatures` are its "creatures pushed by parts" and "creatures walk" | Nothing asked |
+| ADR-0005 | (1) Decision 9, stage 9, in its order (roster, conditions, hits, hero_actions, creatures, movement): after the roster, `receivers = Receivers.new(heroes.hero_receivers(), roster.creature_receivers(), logger)`, handed to Conditions and Hits; `creatures` handed `roster.creature_maker()`; after Movement, `hits.bind_actors(hero_actions.cover_source(), creatures.open_source(), <Movement's PushSink>, creatures.push_sink())`, and `hero_actions.bind_view`, `roster.bind_view`, `creatures.bind_view`, each handed Movement's keeper as `EyePoseSource` (ADR-0017, ruling 26); `heroes.register_stats(rows)` once per module's stats file, then `close_catalogue()`; `heroes.bind_build_parts([hits.build_part(), conditions.build_part()])`. (2) Key Interfaces: `Conditions._init` gains `pools: PartyPools` and `receivers: HarmReceivers` after `stats`. (3) Decision 3's table of bases gains `HarmReceivers`, `CoverSource`, `OpenSource`, `PartyBuildPart`, `HeroUses`, `CreatureMaker`, with the fakes of this record's Guideline 11. (4) Line 216, `HeroesAndParty.pools()`, reads `HeroesAndParty.party_pools()`. (5) Its `project.godot` settings and its ban check: set `debug/gdscript/warnings/untyped_declaration` to Error (2), so `var a = []` is refused at parse (P2) | (1) to (4): this record's Key Interfaces and Decision 13 stand as the contract and App's stories follow them. (5): Guideline 3's rule stands alone (every caller run through its base's fake, arrays built by the caller), which is the only guard P2 found for the typed-but-wrong case anyway |
+| ADR-0006 | (1) Key Interfaces: the views' queries cite this record. (2) `party_ready` gains Hits D (already in its fix list). (3) The line-291 example `PartyPools.change_health(2, -14, &"blow")` gains its `out`: `change_health(2, -14, &"blow", answer)`. No signal, argument or phase changes | (1), (3): this record's signatures stand; the example is read as a sketch. (2): Hits empties its accounts when the building step begins instead (Decision 9) |
+| ADR-0007 | (1) One line that `extra_rows_file` is general (any table may name one). (2) The files `hits_kinds` (`assets/data/hits/hits_kinds.json`) and `conditions_harm_kinds` (`assets/data/conditions/conditions_harm_kinds.json`, into `hits_kinds`) in its list of files. (3) Nothing on ruling 27: `hits_kinds` does not turn `key_slug_is_file_slug` on (Decision 7) | (1), (2): Decision 7 stands, the schemas declare the files as written here. (3): nothing asked |
+| ADR-0008 | (1) Decision 4's lists read "build party (`PartyBuildTask`, `&"build_party"`, ADR-0018 Decision 9)" in place of "H&P building; Conditions rebuild" and "build party" (ruling 30). (2) The "creatures" entry is `CreatureBehaviour.creature_task()`, which makes creatures through `CreatureMaker` (Decision 12). (3) A failed build is a failed run like a failed place: `FAILED` with `party.build.unknown_calling` | Ruling 30 binds (1); for (2) and (3) this record's names stand and ADR-0008's entries are read as these tasks |
+| ADR-0010 | `StrikeAnswer.hits: Array[HitResult]`: `HitResult` is defined here, and is shared read-only (Decision 2) | `HitResult` stays defined here; ADR-0010's comment is read as pointing here |
+| ADR-0013 | Decision 8's query table: the roster's read, at most 24 `MASK_WORLD` rays a frame, usually one | Decision 13's bound (one ray per candidate, at most the place's 24 creatures) stands as this record's own figure |
+| ADR-0014 | (1) Its ask of "the Roster's record" is met by Decision 11 (rename the row to ADR-0018). (2) Its play diagram (line 457) stops listing "last ground hit" among Creature behaviour's state: Figures reads it from ADR-0010's `BodyGroundView.last_ground_of(id, out)` ("Names fixed for all" item 7) | Decision 11's fields stand; `CreatureLook` gains no ground field either way |
+| ADR-0017 | Met by `EyePoseSource.eye_pose` (ruling 26): Hero actions, the roster and Creature behaviour are handed it by `bind_view` at stage 9 (Decision 13). Its ask row may read "Met" | Nothing asked |
+| `architecture.md` | (1) § 13.4 and § 13.5 point here. (2) § 4.4 row 12 (Creature behaviour, line 337): makes the creature bearer calls and holds `CreatureMaker`, `EyePoseSource`, `ConditionLayer` (Decision 12; Key Interfaces). (3) § 4.4 row 13 (Roster, line 338): its interface reads `CreatureMaker.make_creature(kind_id, placement, out)` (adapter `creature_maker()`), `HarmReceivers` for creatures (`creature_receivers()`), `RosterView` queries and the `step_read` step in place of `make(kind_id, placement)`, `harm(...)`, `read(creature)`; its dependencies read `PartyStats` (reads `max_health`), `WorldQuery`, `MoverRegistry`, `EyePoseSource`, `ClockView`, `Deferrer` in place of "`PartyStats` creature bearers", which Creature behaviour makes. (4) Line 1302, `add_creature_bearer(id: BearerId, bases: Dictionary) -> void`, reads `add_creature_bearer(id: BearerId, bases: Dictionary[StringName, float]) -> bool` (with § 13.4's other changes of Decision 3) | This record's Key Interfaces stand; architecture version 6 is read as pointing here |
 
 ## Review record
 
-Written 2026-12-13; not yet reviewed.
+Written 2026-12-13. Reviewed 2026-12-13 by the technical director (gate TD-ADR): **CONCERNS**, 4
+blocking and 16 advisory; the decisions were found sound and no decision was made again. The
+coordinator's rulings 26 to 30 were taken with it. Every finding was taken:
+
+- B1 (ruling 26): every `bind_view` takes `EyePoseSource`; Creature behaviour's `bind_view` added;
+  Decision 13's opening paragraph; Risks row 4; the ADR-0017 ask reads "Met".
+- B2 (ownership): Decision 2's "handed over, not lent" paragraph, in the reviewer's words; the
+  `Strike` rule held by Hits' `strike_reused` check in every build plus the issuers' release tests
+  (Validation 5), not by a copy; Risks row 3's fallback narrowed to Hits-internal scratch.
+- B3 (missing surfaces): `Roster` and `CreatureBehaviour` with typed `_init`s; `CreatureMaker` and
+  `NewCreature` (Decision 12; no removing call, the roster drops its own on `area_left`); a fake for
+  every base (Guideline 11).
+- B4 (ruling 29): TR-hits-023, TR-conditions-020 and TR-behaviour-022 marked new; TR-actions-020
+  added as a row (checked against `requirements-baseline.md`).
+- A1: `press_check` gains `not_running` (rule 7 check 1); `nobody_ready` named a query word.
+- A2: `CureRequest.families` replaces the single family word; both families in one call.
+- A3: the last-Down shot in Decision 4, `HitsRules.last_down`, a test case.
+- A4: GDD silent; one draw whenever there is a candidate, one included; decided in Decision 5, tested.
+- A5: the re-entrant refusal (`strike_in_progress`) in Decision 5 and its test.
+- A6: probed (P2); Guideline 3 rewritten; `untyped_declaration` asked of ADR-0005.
+- A7: every record written as typed `var`s; `BurstPoint` replaces the one-element array.
+- A8: `Receivers.new(heroes, creatures, logger)` in both places.
+- A9: ADR-0005 line 216, ADR-0006 line 291, architecture row 13 and line 1302 added to the asks.
+- A10: ADR-0008 and ADR-0013 in Depends On; the dependency graph sorts with no cycle.
+- A11: the aim reads last frame's eye pose (Decision 13).
+- A12: the build's failure path and a refused restore (Decision 9), with a test.
+- A13: ruling 27 not turned on for `hits_kinds`; `name_key` derived from the id (Decision 7).
+- A14: last ground hit read from `BodyGroundView` (Decision 11); an ask of ADR-0014.
+- A15: TR-conditions-013 names its test; Validation 10 checks `hold_body` and `hold_mind`.
+- A16: answer words are the GDD's words as snake_case ids (Decision 8).

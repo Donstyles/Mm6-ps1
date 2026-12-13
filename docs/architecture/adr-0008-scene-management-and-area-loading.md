@@ -78,7 +78,7 @@ active class map's `map_get_iteration_id` has moved). Every RID World structure 
 | Field | Value |
 |-------|-------|
 | **Depends On** | ADR-0001, ADR-0002 (the `WarmUpTask` in every list; the render bridge on `place_loaded`), ADR-0003, ADR-0004, ADR-0005, ADR-0006 (the catalogue rows of its five signals; R and D listeners), ADR-0007 (all Proposed) |
-| **Enables** | System 3's design document; the place-loading stories; Movement's `place_at` task; the query and navigation stories, which read cell states; the combat room's launch |
+| **Enables** | ADR-0017 (`PlaceRoot`, `setup`'s `party_view`); ADR-0018 (Decision 4's lists, the creature task); System 3's design document; the place-loading stories; Movement's `place_at` task; the query and navigation stories, which read cell states; the combat room's launch |
 | **Blocks** | Every story that loads, leaves or queries a place; the place harness |
 | **Ordering Note** | What each gives: ADR-0001 the baked place (manifest, cells, parts, probes); ADR-0003 `WorldState` and its cell, place and `set_place` calls; ADR-0004 the `LoadingTask` contract, `request_loading(leave_tasks, tasks, then_mode, asker)`, F0's order and closing; ADR-0005 `CollectStep`, `setup` before `add_child`, `teardown()`, `ModeAsker` tokens handed at Boot, and the narrow base `PlaceTasks` that `SaveAndLoad.bind_places` is typed on (ADR-0005 owns the base; this record writes the class that implements it); ADR-0007 `ValidationReport` and the knobs file form. Records written later (ADR-0010 collision and navigation, ADR-0002's warm-up) get asks, never a dependency |
 
@@ -121,12 +121,12 @@ No code. The records in the Ordering Note give the pieces; the threaded-load spi
 
 ```
 WorldViewport (SubViewport)
- +- PlaceRoot (WorldStructure, a Node3D)  set up and added by App at Boot stage 10
+ +- PlaceRoot (WorldStructure, a Node3D)  set up and added by App at Boot stage 10 (e)
      +- Place (Node3D)                    one at a time; none at Title or before the first load
      |   +- Sun (DirectionalLight3D)      from the manifest's sun_direction
      |   +- Cells (Node3D)                cell_<x>_<z>: an instance of cell.scn, meshes only
      |   +- Parts (Node3D)                one picture per part
-     +- Figures, PartyView, Effects       built and set up by their owners first at stage 10;
+     +- Figures, PartyView, Effects       built first (PartyView by the render bridge, 10 (b));
                                           added here by setup; live across places
 ```
 
@@ -160,10 +160,10 @@ The asker builds the lists; World structure makes the two tasks through `PlaceTa
 
 | Case (asker) | `leave_tasks` (run once) | `tasks` (re-run by "try again") | then |
 |---|---|---|---|
-| Crossing in play (World structure, from Crossing) | `leave_place_task(B)` | `load_place_task(B)`; creatures made; Movement's `place_at(arrival id)`; `figures_task`; `WarmUpTask` | Exploring |
-| Load a save (Save and load) | `leave_place_task(&"")` | read; reseed; H&P building; Conditions rebuild; `load_place_task(&"")`; creatures; `place_at(saved)`; `figures_task`; `WarmUpTask` | Exploring |
-| New game (Title's owner, 35) | `leave_place_task(&"")` | new-game task (clear, master seed, reseed); build party; `load_place_task(start)`; creatures; `place_at(start arrival id)`; `figures_task`; `WarmUpTask` | Exploring |
-| Combat room launch (App, `GameFlow.start(boot_mode, launch_tasks, then_mode)`) | none | new-game task (clear, master seed, reseed); build party; `load_place_task(room)`; creatures; `place_at(room arrival id)`; `figures_task`; `WarmUpTask` | Exploring |
+| Crossing in play (World structure, from Crossing) | `leave_place_task(B)` | `load_place_task(B)`; creatures (Creature behaviour's `creature_task()`, ADR-0018 Decision 12); Movement's `place_at(arrival id)`; `figures_task`; `WarmUpTask` | Exploring |
+| Load a save (Save and load) | `leave_place_task(&"")` | read; reseed; build party (`PartyBuildTask`, ADR-0018 Decision 9); `load_place_task(&"")`; creatures; `place_at(saved)`; `figures_task`; `WarmUpTask` | Exploring |
+| New game (Title's owner, 35) | `leave_place_task(&"")` | new-game task (clear, master seed, reseed); build party (`PartyBuildTask`, ADR-0018 Decision 9); `load_place_task(start)`; creatures; `place_at(start arrival id)`; `figures_task`; `WarmUpTask` | Exploring |
+| Combat room launch (App, `GameFlow.start(boot_mode, launch_tasks, then_mode)`) | none | new-game task (clear, master seed, reseed); build party (`PartyBuildTask`, ADR-0018 Decision 9); `load_place_task(room)`; creatures; `place_at(room arrival id)`; `figures_task`; `WarmUpTask` | Exploring |
 | Combat room "Try again" (Game flow's stand-in Defeat) | `leave_place_task(&"")` | as the launch | Exploring |
 
 `figures_task` (`&"figures"`) is ADR-0014's: it builds every figure of the place. `WarmUpTask`
@@ -274,6 +274,11 @@ What each rule rests on:
   from `close_if_asked`, the last `f7_between` step, never from a place task; `_exit_tree()` is the
   net (ADR-0005). `live_rid_count()` gives the ledger's size for tests.
 
+**The ledger's four read views**, made once with it at stage 7 and answering for the held place:
+`ground_view()` (WorldQuery), `room_sound_view()` (Sound), `chunk_light_view()` (Figures) and
+`render_view()` (the render bridge, which never holds the world node). None allocates per call;
+what they answer changes only inside `LeavePlaceTask` and `LoadPlaceTask`.
+
 Parts are made at the manifest's rest transform; the part's owner (14) moves each to its saved
 transform with `move_part` in its answer to `place_loaded`, in Loading, before Exploring.
 
@@ -306,12 +311,14 @@ defers its answer to the drain after `step_loading`.
 |---|---|---|---|
 | Hits | D | Every shot in flight in that place is spent (rule 29): no hit, no harm | Nothing |
 | Conditions | D | The place's creatures' conditions are gone with them (rule 27); not an ending of rule 16's list. Heroes' conditions travel, untouched | Nothing |
-| Creature behaviour | D | The place's creatures stop thinking (rule 40) | Nothing |
-| Roster | D | The place's creatures end: bodies removed | Nothing |
+| Creature behaviour | D | Stops thinking (rule 40); removes the bodies and their stat bearers (ADR-0018 Decision 12) | Nothing |
+| Roster | D | Drops its creatures' records | Nothing |
 | Sound | R | Ends world and stage voices | Nothing |
 | Figures | R | Frees its figures in its next step (ADR-0014) | Nothing |
 | HUD | R | Drops its pieces of the place | Nothing |
 | Combat presentation | R | Drops its pieces of the place | Nothing |
+
+This record relies on no order among these answers: each drops only what it owns, by id.
 
 No answer announces anything: nobody is left in the place to hear. A listener that must announce
 on `area_left` needs an amendment here first, naming the signal.
@@ -375,7 +382,7 @@ frames until `DONE` within its frame limit and asserts no frame count.
 
 ```
  Boot: PlaceCatalog <- manifests (checked) ; NavMaps (active, async off) ; CellStates ;
-       WorldStructure (PlaceRoot) set up, added ; SaveAndLoad.bind_places(place_tasks())
+       stage 10 (e): world.setup ; register_fields ; add_child(world) ; bind_places(place_tasks())
  asker -> request_loading([leave_place_task], [... load_place_task ...], &"exploring", asker)
  F0: apply_pending | drain | step_loading -> current task's slice | drain
    LeavePlaceTask  s1: unplayed: free silent, DONE | played: place_change_began
@@ -481,7 +488,7 @@ class_name PartJob extends RefCounted   # CellJob's methods, for one PlacePart
 func _init(part: PlacePart) -> void
 
 # src/world/loaded_place.gd: the ledger (Decision 6). Made at Boot stage 7, refilled in place,
-# never replaced; written by World structure and its jobs only; read through its three views.
+# never replaced; written by World structure and its jobs only; read through its four views.
 class_name LoadedPlace extends RefCounted
 var place_name: StringName
 var place_node: Node3D
@@ -498,6 +505,8 @@ func ground_view() -> GroundKinds
 func room_sound_view() -> RoomSounds
 ## The read-only view for ADR-0014's GroundLightSource adapter; same lifetime.
 func chunk_light_view() -> ChunkLightView
+## The read-only view for ADR-0002's render bridge (stage 10 (b)); same lifetime.
+func render_view() -> PlaceRenderView
 ## Frees every body (then its shape), region and node it holds, in Decision 6's order.
 func free_all(cells: CellStates, parts: PartRegistrar) -> void
 
@@ -521,8 +530,19 @@ class_name ChunkLightView extends RefCounted
 ## null when body is not a chunk of the held place.
 func chunk_light(body: RID) -> ChunkLight
 
+# src/world/place_render_view.gd
+## The held place for the render bridge (ADR-0002). Both answers change only inside LeavePlaceTask
+## and LoadPlaceTask; neither allocates per call. Faked by FakePlaceRenderView.
+@abstract class_name PlaceRenderView extends RefCounted
+## The held place's PlaceManifest from its load's DONE (before place_loaded is announced) until it
+## is freed; null when no place is held or its load is not DONE.
+@abstract func manifest() -> PlaceManifest
+## The room number at point over the held place's PlaceCell.rooms (ADR-0002 Decision 12's rule;
+## 0.14 to 0.74 us measured there); -1 in no room box, outside every cell, or with no place held.
+@abstract func room_at(point: Vector3) -> int
+
 # src/world/room_sounds.gd
-## Read-only view of the ledger: the room-sound id of the room at a point. Uses ADR-0002's room_at
+## Read-only view of the ledger: the room-sound id of the room at a point. Uses PlaceRenderView.room_at
 ## over the held place's PlaceCell.rooms, then manifest.rooms[room].sound (ADR-0001 Decisions 12,
 ## 14). Called once a frame for the listener. Cost: one room_at (0.14 to 0.74 us, ADR-0002) and one
 ## array read; no allocation.
@@ -560,15 +580,18 @@ signal place_loaded(place_name: StringName)
 ## the place source (catalog, files), the engine world (space, nav_maps, cells, ledger, parts),
 ## the store (store, collect_step), the flow (modes, asker, deferrer), the standing children
 ## (figures, party_view, effects), then tuning and logger. What a test may pre-fill is ADR-0005's.
-## Boot stage 10: the three standing nodes come built and set up, not in the tree; setup adds them
-## under PlaceRoot. The ledger comes from stage 7 (made once, refilled in place, never replaced).
+## Boot stage 10 (e), ruling 21: setup, then register_fields, add_child(world), bind_places. The
+## three standing nodes come built, not in the tree; setup adds them under PlaceRoot. The ledger comes from stage 7 (made once, refilled in place, never replaced).
 func setup(catalog: PlaceCatalog, files: PlaceFiles, space: RID, nav_maps: NavMaps,
     cells: CellStates, ledger: LoadedPlace, parts: PartRegistrar, store: WorldState,
     collect_step: CollectStep,
     modes: ModeRequests, asker: ModeAsker, deferrer: Deferrer, tuning: WorldTuning,
     figures: Node3D, party_view: Node3D, effects: Node3D, logger: Log) -> void
+## party_view: render_bridge.party_view_node(), the Node3D the render bridge made at stage 10 (b).
+## World structure adds it under PlaceRoot; it never makes it and never moves it. Who writes its
+## pose: ADR-0017 Decision 6.
 ## Registers kind world (field place: StringName, kept); keeps the FieldWriter. Called by App right
-## after setup, at stage 10.
+## after setup, before add_child(world), at stage 10 (e).
 func register_fields(store: WorldState) -> void
 func place_tasks() -> PlaceTasks
 ## A crossing in play (Decision 10).
@@ -756,7 +779,8 @@ On a real machine (by hand):
 
 ## Related
 
-ADR-0002 (warm-up), ADR-0010 (navigation queries); architecture § 6.3 to § 6.8, § 10, § 19.
+ADR-0002 (warm-up), ADR-0010 (navigation queries), ADR-0017 (the party view), ADR-0018 (build and
+creature tasks); architecture § 6.3 to § 6.8, § 10, § 19. Rulings: `docs/architecture/review-rulings-2026-12-13.md`.
 
 ### Asks of other records
 
@@ -764,7 +788,7 @@ ADR-0002 (warm-up), ADR-0010 (navigation queries); architecture § 6.3 to § 6.8
 |---|---|
 | ADR-0001 | **A revision of `PlaceCell`**: remove `collision_path: String`, `ground_kinds` and `ground_face_ends`; add `chunks: Array[CellChunk]` (empty when the cell has no collision). New resource `CellChunk`: `path: String` (`<cell>/collision_<n>.res`), `triangle_count: int`, `ground_kinds: Array[StringName]`, `ground_face_ends: PackedInt32Array` (one past each kind's last face, within this chunk). Each chunk at most `collision_chunk_max` triangles (2,500 to start); `probe` per cell, hitting any chunk. Also: walkable floor has collision; arrivals are marked placements. **Met** by ADR-0001 (`5cbed6e`): `chunks: Array[CellChunk]` with these four fields, cut by median halving; a bake check that every navigation polygon has collision under it; `Placement.arrival: bool` |
 | ADR-0003 | **Met (ADR-0003, 15f742d and 23e23b8).** Its open item "when a place unloads; who moves a record's `place`" is closed by Decision 9. `cell_loaded` of a cell already counted is a no-op. The record `game/world` (kind `world`, kept `place: StringName`) |
-| ADR-0005 | (`PlaceTasks` and `bind_places(places: PlaceTasks)` are now in its Key Interfaces.) Its "collect in the first slice of the place-change task" reads "in the slice that frees the place, before `area_left`". `PlaceCatalog` built after stage 2 and before `SaveAndLoad`; `place_catalog`, `nav_maps`, `cells` in `Services` |
+| ADR-0005 | `FakePlaceRenderView` among the faked bases. (`PlaceTasks` and `bind_places(places: PlaceTasks)` are now in its Key Interfaces.) Its "collect in the first slice of the place-change task" reads "in the slice that frees the place, before `area_left`". `PlaceCatalog` built after stage 2 and before `SaveAndLoad`; `place_catalog`, `nav_maps`, `cells` in `Services` |
 | ADR-0010 | **Its asks met**: every cell `QUERYABLE` and navigation-ready before Exploring (Decision 5); `NavMaps.region_of` (Key Interfaces); stable main-thread commit order and layers 1, 2, 3 (Decision 4 (b)). WorldQuery tells a hit's ground kind through the `GroundKinds` view (`ground_kind(body, face_index)`). `ServerNavQuery` rejects a path that ends in or crosses a cell `CellStates` does not mark ready for its class, whatever the engine returns; collision layers of chunks and parts; the sweep across chunk seams; whether it, not World structure, makes the class maps |
 | ADR-0002 | **Met**: `WarmUpTask` in every list after the creatures and `figures_task` (Decision 4) |
 | ADR-0014 | **Met**: `figures_task` in every list after the creatures, before the warm-up; Figures R on `area_left` (Decision 8) |
@@ -772,6 +796,7 @@ ADR-0002 (warm-up), ADR-0010 (navigation queries); architecture § 6.3 to § 6.8
 | ADR-0001 | **Met**: `CellChunk.body_only` (layer 3), `face_light`, `PlaceManifest.fall_out_height`, `PlacePart.id: StringName` |
 | Movement's stories | `place_at` resolves its arrival at its own `begin()`; an unknown id is `FAILED` (`sys.loading.arrival_unknown`) |
 | ADR-0006 | **Met here.** `area_left`'s emitter, step, listeners (R or D) and what each answer may announce (nothing) are in Decision 8's table |
+| ADR-0002 | **Met**: `render_view() -> PlaceRenderView`. `manifest()` is non-null from the load's DONE, before `place_loaded`, so `on_place_loaded` can read the sun |
 | ADR-0012 | Sound reads the room at the listener through `RoomSounds.room_sound_at(point)`, wrapped by App's `ListenerView`. Nothing new is asked of ADR-0001: room boxes, cell room extents and `RoomInfo.sound` are baked |
 | Architecture document | § 5.3, § 6.5 F0 item 2 and § 13.2: ADR-0004's two lists and these tasks; § 6.3: Decision 1; § 6.6's removal text names `free_rid` for server bodies; § 6.7: Decision 5; § 10.1: Decision 2; § 19 rows 6 and 26 closed |
 | System 35 (Title) | Pass `leave_place_task` in every Loading it asks for |
@@ -816,3 +841,7 @@ Every finding is closed in this revision (2026-12-13):
 
 2026-12-13: amended after the architecture review (items B1-1 to B1-7, B1-10, B1-15, B1-17, B3-1,
 B3-7; Names 4, 5, 7, 8, 9, 10).
+
+2026-12-13, second pass: ruling 21 (e) Boot order and `party_view` (ADR-0017's ask); ruling 30's
+`PartyBuildTask` in Decision 4 (ADR-0018's ask); Creature behaviour's creature task and `area_left`
+rows (ADR-0018 Decision 12); ADR-0017 and ADR-0018 under Enables. Also ADR-0002's fourth view, `render_view() -> PlaceRenderView`.

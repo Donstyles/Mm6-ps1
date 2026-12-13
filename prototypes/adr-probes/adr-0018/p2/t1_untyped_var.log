@@ -1,0 +1,7 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+SCRIPT ERROR: Parse Error: Variable "a" has no static type. (Warning treated as error.)
+          at: GDScript::reload (res://t1_untyped_var.gd:3)
+ERROR: Failed to load script "res://t1_untyped_var.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:46)

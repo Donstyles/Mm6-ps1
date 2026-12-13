@@ -1016,9 +1016,11 @@ window (the screen's own resolution)
   func _write_camera() -> void
   ```
 
-  Asked of ADR-0008: a fourth `LoadedPlace` view, `render_view() -> PlaceRenderView`, with
-  `manifest() -> PlaceManifest` (null when no played place is held) and `room_at(point: Vector3)
-  -> int` over the held place's `PlaceCell.rooms`, with the same lifetime as the other three.
+  Asked of ADR-0008, and granted there (its Key Interfaces, `PlaceRenderView`): a fourth
+  `LoadedPlace` view, `render_view() -> PlaceRenderView`, with `manifest() -> PlaceManifest`
+  (the held place's from its load's DONE, so it is there when `place_loaded` is heard; null
+  when no place is held or its load is not DONE) and `room_at(point: Vector3) -> int` over the
+  held place's `PlaceCell.rooms` (-1 in no room), with the same lifetime as the other three.
 - A place's baked manifest (ADR-0001) gives the sun's direction, `shadow_keep`, the haze
   figures (one set of distances and one colour for the place, and the colour of each room that
   has its own), the rooms with their layers and openings, and each cell's room extents. The
@@ -1036,9 +1038,10 @@ window (the screen's own resolution)
   compiles while drawing that frame, after F0, so a slice stays within ADR-0013's 8 ms. It is
   `DONE` one slice after the last batch was drawn, and frees what it made. Nothing compiles in
   a play frame (Validation Criterion 7).
-- **Rooms**: `room_at(point: Vector3) -> int`, in the game's render code, from the loaded cells'
-  room extents (Decision 12). It returns no room (-1) for a point in no box, and the caller keeps
-  the last room it had.
+- **Rooms**: `room_at(point: Vector3) -> int`. The rule is this record's (Decision 12); the
+  function is `PlaceRenderView.room_at` on ADR-0008's ledger, which holds the loaded cells' room
+  extents, so there is one copy of it and the render bridge calls it there. It returns no room
+  (-1) for a point in no box, and the caller keeps the last room it had.
 - **The haze colour** (Decision 7): `env_haze.gdshaderinc` takes it from `CUSTOM0.gba`,
   handed on in a varying, on world meshes (written by the bake from each mesh's room, faded over
   `haze_blend` across an opening), and from `instance uniform vec3 haze_colour` on movers,

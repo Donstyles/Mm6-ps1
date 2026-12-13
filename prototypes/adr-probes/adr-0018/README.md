@@ -24,3 +24,13 @@ The log ends with that script error on purpose.
 
 The class-reference check the record mentions came from `godot --doctool`; that folder is not
 kept.
+
+## `p2/`: does a warning catch an untyped array before play? (P2 in the record)
+
+A second small project with its own `project.godot`, where `untyped_declaration` is set to
+Error; `p2/all_warnings/` is the same with every `unsafe_*` warning at Error too. Its own
+`README.md` has the table of results. Run it the same way (copy out, `--import` once, then
+`-s <t>.gd`). Re-run from the archived copy on 2026-12-13: `t1` is refused at parse, `t2` prints
+the run-time script error and then does not quit by itself (the `timeout` ends it), `t3` and
+`t4` print `ok true`. Line numbers in the kept logs are one lower than in the archived scripts
+because of the header line.
