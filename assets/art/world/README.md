@@ -1,0 +1,36 @@
+# World textures
+
+World surfaces' colour maps and foliage atlases (ADR-0002 Implementation Guidelines, Textures; art
+bible Section 6). Every file here is an imported texture, never an image loaded by script.
+
+## Import settings
+
+Every texture here takes the project's import default for textures (`project.godot`,
+`[importer_defaults]` `texture`, period rendering story 028), so a new file needs no settings of its
+own:
+
+| Setting | Value | Why |
+|---|---|---|
+| `compress/mode` | 0 (lossless) | Kept without loss until a measurement allows block compression (ADR-0020 Decision 10's order). |
+| `mipmaps/generate` | true | Every world texture is read with linear filtering and mipmaps (art bible Section 6). |
+| `detect_3d/compress_to` | 0 (off) | The engine's own default, 1, would switch a texture to VRAM compression on first use in 3D. |
+| `process/fix_alpha_border` | true | A cut-out's colour is carried past its edge, so filtering finds no dark rim. |
+
+Filtering is chosen in each shader, never here (`filter_linear_mipmap` for world tiles; a cut-out as
+`spatial_env_cutout.gdshader` has it). `tests/picture/render_texture_import_picture.gd` checks every
+`.import` file under this folder against the table, and a cut-out under `foliage/` for the last row.
+No texture here is wider than 512 px (art bible Section 6, 2026-12-14). Interface pictures, figure
+sheets and the sky do not live here and carry their own `.import` files.
+
+## Stand-ins
+
+Lead decision 9 (story 028): no production tile exists yet, so the look test's own images are the
+first world textures, copied byte for byte, so the import is checked like with like. The art pipeline
+replaces them.
+
+| File | Copied from | Source and licence |
+|---|---|---|
+| `tiles/paving.png` (512 px) | `prototypes/look-test-room/textures/paving.png` | Poly Haven `grassy_cobblestone`, CC0 |
+| `foliage/leafcard.png` (256 px) | `prototypes/look-test-room/textures/leafcard.png` | ambientCG `LeafSet014`, `LeafSet016`, CC0 |
+
+The processing of both is described in `prototypes/look-test-room/textures/SOURCES.md`.

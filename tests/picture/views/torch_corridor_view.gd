@@ -6,6 +6,9 @@
 ## to black. No haze. Its kept picture is `tests/picture/kept/torch_corridor.png`.
 extends "res://tests/fixtures/render/stand_in_corridor.gd"
 
+## Story 027's mark: the torch is a dynamic light, so the other renderer draws this view and does not
+## compare it (ADR-0002 Decision 3 and Validation 2).
+const HAS_DYNAMIC_LIGHT: bool = true
 const LIT_SHADER: String = "res://tests/fixtures/render/spatial_test_ground_light_vertex.gdshader"
 ## room_light_reach_max is null in the shipped data; the view sets one through the test factory.
 const REACH_MAX: float = 12.0

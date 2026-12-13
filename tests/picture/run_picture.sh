@@ -13,6 +13,15 @@
 #
 # Usage: bash tests/picture/run_picture.sh [filter] [-- extra engine args, e.g. --rendering-method mobile]
 #        bash tests/picture/run_picture.sh --keep <view> --reason "<why the picture changed>"
+#        bash tests/picture/run_picture.sh --renderer mobile [filter]
+#   The third form is the other renderer's run (period rendering story 027; ADR-0002 Validation 2),
+#   ADVISORY and never part of the Compatibility run above: run_picture.gd's views drawn under Mobile
+#   on the container's software Vulkan and compared with the Compatibility kept pictures (mean under
+#   3 in 255; views marked HAS_DYNAMIC_LIGHT or HAS_ADDITIVE_EFFECT drawn, not compared), the same
+#   views drawn once under Forward+ (not compared), and every shader story's suite run under Mobile
+#   and once under Forward+, so every production shader is compiled and drawn under both (each
+#   suite checks only that its views draw there). Here an engine WARNING line fails a suite too. Nothing
+#   is kept.
 #   The second form is the only way a kept picture is replaced: it draws the view twice, keeps it
 #   when the two draws agree within 1 step, and appends the date, the view and the reason to
 #   tests/picture/kept/REPLACED.md. Review the new picture before committing it.
@@ -44,6 +53,9 @@ run_one() {
   if grep -E -q "SCRIPT ERROR|Parse Error|Failed to load script|SHADER ERROR|^ERROR:|Shader uses global parameter" "$log"; then
     echo "PICTURE RUN FAILED: $script: the engine reported an error (see the lines above)"; rc=3
   fi
+  if [ "$no_warnings" -eq 1 ] && grep -E -q "WARNING" "$log"; then
+    echo "PICTURE RUN FAILED: $script: the engine reported a warning under ${extra[*]} (see the lines above)"; rc=3
+  fi
   if ! grep -q "^$needed" "$log"; then
     echo "PICTURE RUN FAILED: $script printed no '$needed' line"; [ "$rc" -eq 0 ] && rc=1
   fi
@@ -51,6 +63,44 @@ run_one() {
 }
 
 extra=()
+no_warnings=0
+if [ "${1:-}" = "--renderer" ]; then
+  if [ "${2:-}" != "mobile" ] || [ "$#" -gt 3 ]; then
+    echo "PICTURE RUN FAILED: usage: bash tests/picture/run_picture.sh --renderer mobile [filter]"; exit 1
+  fi
+  filter="${3:-}"
+  no_warnings=1
+  status=0
+  count=0
+  # keep_worst: the run's status keeps the first failure, and an engine error over any other.
+  keep_worst() { if [ "$rc" -ne 0 ] && { [ "$status" -eq 0 ] || [ "$rc" -eq 3 ]; }; then status="$rc"; fi; }
+  case "tests/picture/run_picture.gd" in *"$filter"*)
+    for method in mobile forward_plus; do
+      extra=(--rendering-method "$method")
+      count=$((count + 1))
+      run_one tests/picture/run_picture.gd "PICTURE PASS" --other "$method"
+      keep_worst
+    done ;;
+  esac
+  for method in mobile forward_plus; do
+    extra=(--rendering-method "$method")
+    for script in tests/picture/*_picture.gd; do
+      [ -e "$script" ] || continue
+      [ "$script" = "tests/picture/run_picture.gd" ] && continue
+      case "$script" in *"$filter"*) ;; *) continue ;; esac
+      count=$((count + 1))
+      run_one "$script" "PICTURE PASS"
+      keep_worst
+    done
+  done
+  [ "$count" -eq 0 ] && { echo "PICTURE RUN FAILED: no picture test matched '$filter'"; exit 1; }
+  if [ "$status" -eq 0 ]; then
+    echo "PICTURE ADVISORY RUN PASSED: $count runs under Mobile and Forward+ (ADR-0002 Validation 2; advisory, never part of the Compatibility run)"
+  else
+    echo "PICTURE ADVISORY RUN FAILED: exit $status (ADR-0002 Validation 2; advisory, never part of the Compatibility run)"
+  fi
+  exit "$status"
+fi
 if [ "${1:-}" = "--keep" ]; then
   if [ "$#" -ne 4 ] || [ "$3" != "--reason" ] || [ -z "$(echo "$4" | tr -d '[:space:]')" ]; then
     echo "PICTURE RUN FAILED: usage: bash tests/picture/run_picture.sh --keep <view> --reason \"<why>\""; exit 1

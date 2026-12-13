@@ -13,6 +13,13 @@
 ##   --keep NAME --reason TEXT   re-keep one view on purpose: draws it twice, keeps it only when the
 ##                 two draws agree within 1 step (the look test's yardstick), and appends the date,
 ##                 the view and the reason to the log. Never done by a normal run.
+##   --other METHOD  the other renderer's run (story 027; ADR-0002 Validation 2, ADVISORY): the
+##                 engine must have been started with `--rendering-method METHOD` (checked). Each
+##                 view is drawn with the sun's `shadow_blur` at `OTHER_SHADOW_BLUR`; under `mobile`
+##                 each unmarked view is compared with its Compatibility kept picture at a mean under
+##                 3 in 255 (`PictureMeasure.judge_other`), a view marked `HAS_DYNAMIC_LIGHT` or
+##                 `HAS_ADDITIVE_EFFECT` is drawn and listed as not compared; under `forward_plus`
+##                 every view is drawn once and none is compared (Decision 3). Nothing is kept.
 ## Exit: 0 every view passed (or the view was kept), 1 a view failed or the arguments were wrong,
 ## 2 no view failed but at least one was NOT RUN (or the keep was refused for the renderer).
 extends SceneTree
@@ -26,10 +33,16 @@ const WINDOW: Vector2i = Vector2i(1920, 1080)
 const SETTLE_FRAMES: int = 8
 ## The look test's yardstick: two draws of one view differ by at most 1 step before it is kept.
 const YARDSTICK_MOST: int = 1
+## ADR-0002 Decision 3: under Mobile and Forward+ a sun's `shadow_blur` of 0.7 matches
+## Compatibility's edge; the other renderer's run sets it on every sun a view makes (story 027).
+const OTHER_SHADOW_BLUR: float = 0.7
+## The other renderer that is compared with the kept pictures; any other is drawn only (Decision 3).
+const OTHER_COMPARED: String = "mobile"
 const LOG_HEADER: String = "# Kept pictures: the replacement log\n\nEach line is one picture kept on purpose with `bash tests/picture/run_picture.sh --keep <view> --reason \"...\"` (period rendering story 013; ADR-0002 Validation 1: kept pictures are replaced only with a written reason). A normal run never writes here.\n\n"
 
 var _display: WorldDisplay = null
 var _bridge: RenderBridge = null
+var _other: String = ""
 
 
 func _initialize() -> void:
@@ -50,11 +63,18 @@ func _run() -> void:
 		print("PICTURE RUN FAILED: no view matched in %s" % options["views"])
 		quit(1)
 		return
+	_other = options["other"]
+	if _other != "" and method != _other:
+		print("PICTURE RUN FAILED: --other %s, but the engine runs '%s' (start it with --rendering-method %s)" % [_other, method, _other])
+		quit(1)
+		return
 	var problem: String = PictureMeasure.renderer_problem(method, adapter)
-	if problem == "":
+	if problem == "" or _other != "":
 		_set_up()
 	var code: int = 0
-	if options["keep"] != "":
+	if _other != "":
+		code = await _other_all(options, views, method)
+	elif options["keep"] != "":
 		code = await _keep(options, views, method, adapter, problem)
 	else:
 		code = await _compare_all(options, views, method, adapter, problem)
@@ -82,6 +102,33 @@ func _compare_all(options: Dictionary, views: Dictionary, method: String, adapte
 	if failed > 0:
 		return 1
 	return 2 if not_run > 0 else 0
+
+
+# The other renderer's run (story 027): every view drawn; under Mobile the unmarked ones compared.
+func _other_all(options: Dictionary, views: Dictionary, method: String) -> int:
+	var counts: Dictionary = {PictureMeasure.PASS: 0, PictureMeasure.FAIL: 0, PictureMeasure.NOT_RUN: 0, PictureMeasure.NOT_COMPARED: 0}
+	var left_out: PackedStringArray = PackedStringArray()
+	for name: String in views:
+		var script: GDScript = views[name]
+		var drawn: Image = await _draw(script)
+		var verdict: Dictionary
+		if method == OTHER_COMPARED:
+			verdict = PictureMeasure.judge_other(name, _load_kept(options["kept"], name), drawn, method,
+					PictureMeasure.view_marks(script.get_script_constant_map()))
+		elif PictureMeasure.is_blank(drawn):
+			verdict = {"status": PictureMeasure.NOT_RUN, "line": "PICTURE NOT RUN view %s: (ADVISORY, %s) the engine drew nothing" % [name, method]}
+		else:
+			verdict = {"status": PictureMeasure.PASS, "line": "PICTURE PASS view %s: (ADVISORY, %s) drawn, not compared (ADR-0002 Decision 3)" % [name, method]}
+		print(verdict["line"])
+		counts[verdict["status"]] += 1
+		if verdict["status"] == PictureMeasure.NOT_COMPARED:
+			left_out.append(name)
+	print("PICTURE SUMMARY (ADVISORY, %s): %d views, %d passed, %d failed, %d not run, %d not compared%s" % [
+			method, views.size(), counts[PictureMeasure.PASS], counts[PictureMeasure.FAIL], counts[PictureMeasure.NOT_RUN],
+			counts[PictureMeasure.NOT_COMPARED], (" (" + ", ".join(left_out) + ")") if not left_out.is_empty() else ""])
+	if counts[PictureMeasure.FAIL] > 0:
+		return 1
+	return 2 if counts[PictureMeasure.NOT_RUN] > 0 else 0
 
 
 func _keep(options: Dictionary, views: Dictionary, method: String, adapter: String, problem: String) -> int:
@@ -124,6 +171,8 @@ func _draw(script: GDScript) -> Image:
 	_display.world_viewport().add_child(holder)
 	var view: RefCounted = script.new()
 	view.call("build", holder)
+	if _other != "":
+		_blur_suns(holder)
 	for _i: int in SETTLE_FRAMES:
 		await process_frame
 	await RenderingServer.frame_post_draw
@@ -135,6 +184,14 @@ func _draw(script: GDScript) -> Image:
 	if image != null and not image.is_empty():
 		image.convert(Image.FORMAT_RGBA8)
 	return image
+
+
+# Every sun under `node` takes the other renderer's blur (ADR-0002 Decision 3).
+func _blur_suns(node: Node) -> void:
+	for child: Node in node.get_children():
+		if child is DirectionalLight3D:
+			(child as DirectionalLight3D).shadow_blur = OTHER_SHADOW_BLUR
+		_blur_suns(child)
 
 
 # WorldDisplay from the start render knobs, sized by the real bridge from a fixed window.
@@ -160,7 +217,7 @@ func _tear_down() -> void:
 
 
 func _parse(args: PackedStringArray) -> Dictionary:
-	var options: Dictionary = {"views": VIEWS_DIR, "kept": KEPT_DIR, "only": "", "keep": "", "reason": ""}
+	var options: Dictionary = {"views": VIEWS_DIR, "kept": KEPT_DIR, "only": "", "keep": "", "reason": "", "other": ""}
 	var i: int = 0
 	while i < args.size():
 		var key: String = args[i].trim_prefix("--")

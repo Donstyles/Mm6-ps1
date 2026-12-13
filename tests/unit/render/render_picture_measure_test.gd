@@ -163,3 +163,68 @@ func test_region_ratio_divides_one_region_mean_by_another() -> void:
 	image.fill_rect(Rect2i(2, 0, 2, 2), Color8(50, 50, 50))
 	assert_almost_eq(PictureMeasure.region_mean(image, Rect2i(0, 0, 2, 2)), 100.0, 0.001)
 	assert_almost_eq(PictureMeasure.region_ratio(image, Rect2i(0, 0, 2, 2), Rect2i(2, 0, 2, 2)), 2.0, 0.001)
+
+
+# --- Period rendering story 027 (ADR-0002 Validation 2): the other renderer against Compatibility ---
+
+func _other(kept: Image, drawn: Image, marks: PackedStringArray = PackedStringArray(), method: String = "mobile") -> Dictionary:
+	return PictureMeasure.judge_other(VIEW, kept, drawn, method, marks)
+
+
+func test_other_renderer_view_within_3_passes_as_advisory() -> void:
+	var kept: Image = _kept()
+	var verdict: Dictionary = _other(kept, _moved(kept, 2))
+	assert_eq(verdict["status"], PictureMeasure.PASS, verdict["line"])
+	assert_true(String(verdict["line"]).contains("ADVISORY"), verdict["line"])
+	assert_almost_eq(verdict["mean"], 2.0, 0.001)
+
+
+func test_other_renderer_mean_exactly_3_fails_as_the_record_says_within_under_3() -> void:
+	var kept: Image = _kept()
+	var verdict: Dictionary = _other(kept, _moved(kept, 3))
+	assert_eq(verdict["status"], PictureMeasure.FAIL, verdict["line"])
+	assert_true(String(verdict["line"]).contains(VIEW), verdict["line"])
+
+
+func test_other_renderer_share_over_12_alone_does_not_fail() -> void:
+	# Validation 2 names a mean only: 2% of pixels off by 20 is a mean of 0.4.
+	var kept: Image = _kept()
+	var verdict: Dictionary = _other(kept, _moved(kept, 20, Rect2i(0, 0, 10, 10)))
+	assert_eq(verdict["status"], PictureMeasure.PASS, verdict["line"])
+
+
+func test_other_renderer_view_with_a_dynamic_light_is_not_compared_by_name() -> void:
+	var kept: Image = _kept()
+	var verdict: Dictionary = _other(kept, _moved(kept, 40), PackedStringArray(["has a dynamic light"]))
+	assert_eq(verdict["status"], PictureMeasure.NOT_COMPARED, verdict["line"])
+	assert_true(String(verdict["line"]).contains("has a dynamic light"), verdict["line"])
+	assert_false(verdict.has("mean"), "a view not compared carries no figures")
+
+
+func test_other_renderer_blank_drawing_is_not_run() -> void:
+	var blank: Image = Image.create(W, H, false, Image.FORMAT_RGBA8)
+	var verdict: Dictionary = _other(_kept(), blank)
+	assert_eq(verdict["status"], PictureMeasure.NOT_RUN, verdict["line"])
+
+
+func test_other_renderer_marked_view_drawn_blank_is_not_run_not_skipped() -> void:
+	var blank: Image = Image.create(W, H, false, Image.FORMAT_RGBA8)
+	var verdict: Dictionary = _other(_kept(), blank, PackedStringArray(["has a dynamic light"]))
+	assert_eq(verdict["status"], PictureMeasure.NOT_RUN, verdict["line"])
+
+
+func test_other_renderer_judge_under_compatibility_is_not_run() -> void:
+	var verdict: Dictionary = _other(_kept(), _kept(), PackedStringArray(), METHOD)
+	assert_eq(verdict["status"], PictureMeasure.NOT_RUN, verdict["line"])
+
+
+func test_other_renderer_missing_kept_picture_is_not_run() -> void:
+	var verdict: Dictionary = _other(null, _kept())
+	assert_eq(verdict["status"], PictureMeasure.NOT_RUN, verdict["line"])
+
+
+func test_view_marks_read_from_the_view_script_constants() -> void:
+	var marks: PackedStringArray = PictureMeasure.view_marks({"HAS_DYNAMIC_LIGHT": true, "HAS_ADDITIVE_EFFECT": true, "EYE": Vector3.ONE})
+	assert_eq(marks, PackedStringArray(["has a dynamic light", "has an additive effect"]))
+	assert_eq(PictureMeasure.view_marks({"HAS_DYNAMIC_LIGHT": false}), PackedStringArray())
+	assert_eq(PictureMeasure.view_marks({}), PackedStringArray())

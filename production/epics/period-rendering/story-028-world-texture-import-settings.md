@@ -1,13 +1,13 @@
 # Story 028: World textures are imported on purpose: the first imported tile and cut-out draw as the look test's script-loaded ones did, and a far crown keeps its outline
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: Ready
+> **Status**: In Review
 > **Layer**: Foundation (`assets/`, `src/render/shaders/`)
 > **Type**: Visual/Feel
 > **Estimate**: S
 > **Milestone**: 2
-> **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Manifest Version**: 2026-12-14.1
+> **Last Updated**: 2026-12-13 (built; art-director sign-off owed)
 
 ## Context
 
@@ -71,7 +71,7 @@ The look test loaded its tiles by script; a production texture is an imported fi
 **Story Type**: Visual/Feel
 **Required evidence**: retained side-by-side stills (tile, cut-out, far crown at 30 m and 60 m) in `production/qa/evidence/period-rendering-story-028-texture-import/` with `art-director`'s sign-off in its `evidence.md`; `tests/picture/render_texture_import_picture.gd` (the mean difference) passing under `bash tests/picture/run_picture.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [~] Created, sign-off owed: `tests/picture/render_texture_import_picture.gd` passes (35 checks) under `bash tests/picture/run_picture.sh`; side-by-side stills (tile, cut-out, crown at 30 m and 60 m), the figures, and the `use_nearest_mipmap_filter` comparison are in `production/qa/evidence/period-rendering-story-028-texture-import/`. `evidence.md` holds an open sign-off section for `art-director`.
 
 ---
 
@@ -79,3 +79,38 @@ The look test loaded its tiles by script; a production texture is an imported fi
 
 - Depends on: `production/epics/period-rendering/story-020-blend-cutout-and-sprite-surfaces.md` (the cut-out shader)
 - Unlocks: every later world texture import.
+
+## Completion Notes
+
+Built 2026-12-13. Status **In Review**: every measured part passes; the far crown's outline is `art-director`'s to judge and sign in `evidence.md`, which the criterion requires. No art-director could be reached from this run.
+
+### What was built
+
+- `project.godot` `[importer_defaults]` `texture`: `compress/mode` 0, `mipmaps/generate` true, `detect_3d/compress_to` 0, `process/fix_alpha_border` true. Godot has no import default for a single folder, so this is the "defaults set once".
+- `assets/art/world/tiles/paving.png` and `assets/art/world/foliage/leafcard.png`: the look test's own images, byte for byte (lead decision 9 as proposed). Their `.import` files were written by the 4.7.2 importer from the default, not by hand. `assets/art/world/README.md` marks them as stand-ins and gives sources, licences and the settings table.
+- `tests/picture/render_texture_import_picture.gd`: (1) the project default and every `.import` under `assets/art/world/` carry the world settings (a cut-out under `foliage/` also the alpha border); each file loads with mipmaps, not block-compressed, and no wider than 512 px; (2) and (3) the imported tile and cut-out against the script-loaded ones; (4) the far crown at 30 m and 60 m, as it is and with mip levels.
+- The setting names were checked against the importer's own output: a scratch project with no default wrote `mipmaps/generate=false` and `detect_3d/compress_to=1`, so those two are the ones that had to be set.
+
+### Test, seen failing first
+
+`bash tests/picture/run_picture.sh render_texture_import`, before any asset or default: `PICTURE FAIL res://assets/art/world/tiles/paving.png has no .import file: a world texture is an imported file` (and the project default unset, the cut-out's file missing): `6 of 7 checks failed`.
+
+### Deliberate break, caught and restored
+
+`process/fix_alpha_border=false` in `leafcard.png.import`: `PICTURE FAIL res://assets/art/world/foliage/leafcard.png.import: process/fix_alpha_border is false, wanted true`, `1 of 26 checks failed`. The file was restored from a copy, and the suite passed again with 35 checks.
+
+### Figures (Compatibility on llvmpipe)
+
+- Tile, near view, imported against script-loaded: mean 0.0000, worst 0 (line: under 1).
+- Cut-out, near view: mean 0.0012, worst 21 (the alpha border at the cut edge only).
+- `use_nearest_mipmap_filter` false (the default) against true, the near tile view, from a scratch copy of the project: mean 0.5222, worst 29. On the floor where two mip levels meet, false blends them and true takes one. It does not touch the cut-out, which reads no mip level.
+- Far crown, pixels covered as it is (`filter_linear`) and with mip levels: 30 m 1105 and 1141; 60 m 279 and 281. The crown does not thin. The mipmapped crown is smoother and flatter inside; the crown as it is shows speckle.
+
+Lead ruling needed: the project-wide import default reaches every texture imported anywhere in the project, not only `assets/art/world/`. Interface pictures, figure sheets and the sky must each carry their own `.import` when they arrive (ADR-0020 Decision 10's "named so no import default reaches them"). `detect_3d/compress_to` 0 only protects them; `mipmaps/generate` true would add a third to their memory unless they set it off. `project.godot` was not in this story's Files list.
+Lead ruling needed (for `art-director`): imported cut-outs carry mip levels (the world default), but `spatial_env_cutout.gdshader` reads `filter_linear`, so those levels are unused memory until the judgement says whether the cut-out moves to `filter_linear_mipmap`. The shader was not changed.
+
+## Lead rulings (2026-12-14)
+
+1. The texture import default in `project.godot` is accepted, even though `project.godot` was not in this story's file list. Godot has no import default for a single folder.
+2. Because the default applies to every texture, interface pictures, figure sheets and the sky must each carry their own `.import`, with mipmaps off and no compression. Place-pipeline story 074 (texture budget and never-compress) adds a check that fails when one of them has no `.import` of its own, or has mipmaps on.
+3. The art director judges the far crown, and with it whether `spatial_env_cutout.gdshader` moves to `filter_linear_mipmap`. Until then the shader is unchanged, and the cut-outs' mip levels are memory that goes unused.

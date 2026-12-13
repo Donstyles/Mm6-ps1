@@ -24,6 +24,15 @@ const PASS: String = "PASS"
 const FAIL: String = "FAIL"
 ## A view that could not be compared: never a pass.
 const NOT_RUN: String = "NOT RUN"
+## A view drawn under the other renderer and left out of the compare by its mark (story 027;
+## ADR-0002 Decision 3: views with a dynamic light or an additive effect are not compared).
+const NOT_COMPARED: String = "NOT COMPARED"
+## ADR-0002 Validation 2: under the other renderer a view's mean difference from its Compatibility
+## picture must be under this, in 8-bit steps. A mean only: no share line is named.
+const OTHER_MEAN_LIMIT: float = 3.0
+## A view script's constants that keep it out of the other renderer's compare, and the words each
+## is reported by (story 027). A view sets them true in its own script.
+const MARKS: Dictionary = {"HAS_DYNAMIC_LIGHT": "has a dynamic light", "HAS_ADDITIVE_EFFECT": "has an additive effect"}
 ## ADR-0002 Validation 1: the mean difference must be under this, in 8-bit steps.
 const MEAN_LIMIT: float = 2.0
 ## ADR-0002 Validation 1: a pixel off by more than this many steps counts against the share.
@@ -229,6 +238,44 @@ static func keep_line(drawn: Image, drawn_minus: Image, reference: Image, refere
 		"judged": judged,
 		"clipped": clipped,
 	}
+
+
+## The marks a view carries, from its script's constant map (`GDScript.get_script_constant_map()`):
+## the words of every `MARKS` constant set true, in `MARKS`' order. Empty for an unmarked view.
+static func view_marks(constants: Dictionary) -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	for key: String in MARKS:
+		if constants.get(key, false) == true:
+			found.append(MARKS[key])
+	return found
+
+
+## The other renderer's verdict on one view (story 027; ADR-0002 Validation 2, ADVISORY): `kept` is
+## the view's Compatibility picture, `drawn` the same view drawn by `method` (Mobile or Forward+),
+## `marks` the view's marks (`view_marks`). NOT RUN when `method` is Compatibility itself, no kept
+## picture exists, or the drawing is missing or blank (a marked view must still draw); NOT COMPARED
+## when the view is marked, naming the marks; FAIL on a size difference or a mean of
+## `OTHER_MEAN_LIMIT` or more; else PASS. Every line says ADVISORY. Same keys as `judge`.
+static func judge_other(view: String, kept: Image, drawn: Image, method: String, marks: PackedStringArray) -> Dictionary:
+	var tag: String = "(ADVISORY, %s against %s)" % [method, METHOD]
+	if method == METHOD:
+		return _verdict(NOT_RUN, view, "%s the renderer is %s itself: run it with --renderer mobile" % [tag, METHOD])
+	if drawn == null or drawn.is_empty() or is_blank(drawn):
+		return _verdict(NOT_RUN, view, "%s the engine drew nothing (a missing or one-colour picture)" % tag)
+	if not marks.is_empty():
+		return _verdict(NOT_COMPARED, view, "%s drawn, not compared: %s (ADR-0002 Decision 3)" % [tag, ", ".join(marks)])
+	if kept == null or kept.is_empty():
+		return _verdict(NOT_RUN, view, "%s no Compatibility picture is kept for it" % tag)
+	if drawn.get_size() != kept.get_size():
+		return _verdict(FAIL, view, "%s the picture is the wrong size: drawn %dx%d, kept %dx%d" % [
+				tag, drawn.get_width(), drawn.get_height(), kept.get_width(), kept.get_height()])
+	var figures: Dictionary = compare(kept, drawn)
+	var ok: bool = figures["mean"] < OTHER_MEAN_LIMIT
+	var text: String = "%s mean %.3f in 255 (under %.3f to pass), %.3f%% of pixels off by more than %d (reported only), worst %d" % [
+			tag, figures["mean"], OTHER_MEAN_LIMIT, figures["share_over"] * 100.0, OFF_STEPS, figures["worst_diff"]]
+	var verdict: Dictionary = _verdict(PASS if ok else FAIL, view, text)
+	verdict.merge(figures)
+	return verdict
 
 
 static func _verdict(status: String, view: String, reason: String) -> Dictionary:

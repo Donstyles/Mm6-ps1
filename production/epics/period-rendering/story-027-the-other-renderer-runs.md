@@ -1,13 +1,13 @@
 # Story 027: The same views draw under Mobile with no error, and stay within 3 in 255 of Compatibility where no dynamic light falls (advisory)
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: Ready (advisory)
+> **Status**: Complete (advisory)
 > **Layer**: Foundation (`tests/`)
 > **Type**: Integration
 > **Estimate**: S
 > **Milestone**: 2
-> **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Manifest Version**: 2026-12-14.1
+> **Last Updated**: 2026-12-13 (built)
 
 ## Context
 
@@ -34,7 +34,7 @@ Compatibility is the target; Mobile and Forward+ run the same shaders and are no
 
 *From ADR-0002 Validation 2:*
 
-- [ ] **GIVEN** every view the picture test holds, **WHEN** the picture runner draws them with `--rendering-method mobile` on the container's software Vulkan driver, **THEN** each draws with no error and no warning in the log, and each view with no dynamic light and no additive effect is within a mean of 3 in 255 of its Compatibility picture; views with a light are drawn and not compared; the result is reported as ADVISORY and never turns the Compatibility run red.
+- [x] **GIVEN** every view the picture test holds, **WHEN** the picture runner draws them with `--rendering-method mobile` on the container's software Vulkan driver, **THEN** each draws with no error and no warning in the log, and each view with no dynamic light and no additive effect is within a mean of 3 in 255 of its Compatibility picture; views with a light are drawn and not compared; the result is reported as ADVISORY and never turns the Compatibility run red.
 
 ---
 
@@ -69,7 +69,7 @@ Compatibility is the target; Mobile and Forward+ run the same shaders and are no
 **Story Type**: Integration (advisory gate)
 **Required evidence**: the Mobile run's report (`bash tests/picture/run_picture.sh --renderer mobile`), kept as `production/qa/evidence/period-rendering-story-027-mobile-runs/report.md`, with every view drawn and every compared view within its line.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created: `production/qa/evidence/period-rendering-story-027-mobile-runs/report.md` (`bash tests/picture/run_picture.sh --renderer mobile`, exit 0, 26 runs, no error or warning). The judging code has unit tests in `tests/unit/render/render_picture_measure_test.gd` (9 new, 26 in the suite).
 
 ---
 
@@ -77,3 +77,34 @@ Compatibility is the target; Mobile and Forward+ run the same shaders and are no
 
 - Depends on: `production/epics/period-rendering/story-013-the-picture-test.md` and the shader stories whose views it runs (014 to 024)
 - Unlocks: none.
+
+## Completion Notes
+
+Built 2026-12-13. Status **Complete (advisory)**: the one criterion has a passing run, kept as the report. It stays ADVISORY until a build machine runs it (ADR-0002 Validation 2).
+
+### What was built
+
+- `PictureMeasure` (`tests/support/picture_measure.gd`): `judge_other()` (mean under `OTHER_MEAN_LIMIT` 3 in 255 against the Compatibility kept picture, no share line; every line says ADVISORY; a blank drawing is NOT RUN even for a marked view), `view_marks()` (reads `HAS_DYNAMIC_LIGHT` and `HAS_ADDITIVE_EFFECT` from a view script's constants), and the status `NOT_COMPARED`.
+- `tests/picture/run_picture.gd`: `--other METHOD`. It checks that the engine runs that method, sets `shadow_blur` 0.7 on every sun a view makes, compares unmarked views under Mobile, and draws without comparing under Forward+. It keeps nothing.
+- `tests/picture/run_picture.sh`: `--renderer mobile [filter]` runs the views under Mobile (compared) and under Forward+ (drawn), then every shader story's suite under Mobile and under Forward+. In this mode a WARNING line fails a run. The default run is unchanged and never calls it.
+- `tests/picture/views/torch_corridor_view.gd`: marked `HAS_DYNAMIC_LIGHT`.
+
+### Test, seen failing first
+
+`bash tests/run.sh tests/unit/render/render_picture_measure_test.gd`: `SCRIPT ERROR: Parse Error: Static function "judge_other()" not found in base "PictureMeasure".` (and `NOT_COMPARED`, `view_marks()`), exit 3.
+
+### Deliberate break, caught and restored
+
+The torch view's mark set false: `PICTURE FAIL view torch_corridor: (ADVISORY, mobile against gl_compatibility) mean 37.759 in 255 (under 3.000 to pass)`, `PICTURE ADVISORY RUN FAILED: exit 1`. The mark was restored and the run passed.
+
+### Figures
+
+`stand_in_corridor` under Mobile against Compatibility: mean 0.360, worst 29, 0.070% over 12. `torch_corridor`: drawn, not compared.
+
+Lead ruling needed: "every view the picture test holds" was read as the views folder (compared) plus every shader story's suite, under Mobile and under Forward+ (drawn only), so every production shader is compiled under both. The two views alone use fixture shaders, so they would not have compiled a production shader. Say whether running all 12 suites twice (about 2.5 minutes) is wanted, or only under Mobile.
+Lead ruling needed: no view yet carries `HAS_ADDITIVE_EFFECT`; the mark is read but nothing sets it. A view with a glow or an added card sets it when one is added.
+
+## Lead rulings (2026-12-14)
+
+1. "Every view the picture test holds" means the views folder plus every shader story's suite, run under both Mobile and Forward+. About 2.5 minutes is accepted: this mode runs only on request, never in the normal Compatibility run.
+2. The additive-effect mark is read but not yet used by any view. Combat presentation's first view with a glow or an added card sets it.

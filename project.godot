@@ -58,3 +58,17 @@ common/physics_jitter_fix=0.0
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+
+[importer_defaults]
+
+; ADR-0002 Implementation Guidelines, Textures (period rendering story 028): every texture imported
+; with no .import of its own takes the world settings: lossless, mipmaps generated, the editor's
+; compression on first use in 3D off, the colour carried past a cut-out's edge. Interface pictures,
+; figure sheets and the sky carry their own .import (ADR-0020 Decision 10: named so no import default
+; reaches them). Names read from the 4.7.2 importer's own .import output (story 028 evidence).
+texture={
+"compress/mode": 0,
+"detect_3d/compress_to": 0,
+"mipmaps/generate": true,
+"process/fix_alpha_border": true
+}
