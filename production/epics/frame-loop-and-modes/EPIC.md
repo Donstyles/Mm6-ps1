@@ -70,46 +70,46 @@ Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) 
 
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
-| 001 | [FrameLoop runs every phase every frame in order, with the Deferrer's drains](story-001-frame-loop-runs-every-phase-in-order.md) | Integration | Ready | ADR-0004, ADR-0006 |
-| 002 | [add_step refuses an unknown phase and a late add, and run_frames refuses a call inside a frame](story-002-add-step-refuses-unknown-and-late.md) | Logic | Ready | ADR-0004 |
-| 003 | [A FrameLoop not driven by the engine runs only the frames a test asks for](story-003-loop-driven-by-hand-in-tests.md) | Integration | Ready | ADR-0004 |
-| 004 | [project.godot pins the physics settings, and their cap equals MAX_FRAME_TIME](story-004-physics-pins-match-the-frame-cap.md) | Logic | Ready | ADR-0004 |
-| 005 | [The frame ban check finds a second _process, machine time and engine-timed objects](story-005-frame-ban-check-finds-planted-lines.md) | Integration | Ready | ADR-0004, ADR-0013 |
-| 006 | [Game flow's records and narrow bases are declared as ADR-0004's Appendix gives them](story-006-game-flow-records-and-bases.md) | Logic | Ready | ADR-0004, ADR-0005, ADR-0006 |
-| 007 | [Game flow answers a request in its frame and applies it at the start of the next](story-007-game-flow-applies-requests-next-frame.md) | Logic | Ready | ADR-0004 |
-| 008 | [Game flow writes the world step by formula 2 and cuts a frame at 1.0 s](story-008-game-flow-writes-the-world-step.md) | Logic | Ready | ADR-0004 |
-| 009 | [Game flow's schema reads its knobs and mode table from data](story-009-flow-schema-reads-knobs-and-modes.md) | Logic | Ready | ADR-0007, ADR-0004 |
-| 010 | [The shipped mode table holds the combat room's six modes with rule 11's values](story-010-milestone-one-mode-rows.md) | Config/Data | Ready | ADR-0007, ADR-0004 |
-| 011 | [A mode change is announced in rule 20's order, each announcement once](story-011-announcements-in-rule-20-order.md) | Logic | Ready | ADR-0004, ADR-0006 |
-| 012 | [Loading runs its tasks one at a time, one slice a frame, and ends after the last](story-012-loading-runs-one-slice-a-frame.md) | Logic | Ready | ADR-0004 |
-| 013 | [The launch announces Boot on frame 1 and leaves it for Title, or for Loading with the launch tasks](story-013-launch-leaves-boot-for-title-or-loading.md) | Integration | Ready | ADR-0004 |
-| 014 | [A close request begins closing in the frame it is read, in any mode, and abandons Loading's tasks](story-014-closing-begins-in-any-mode.md) | Integration | Ready | ADR-0004 |
-| 015 | [The level in force is the most stopped level on the stack, and Stopped when the stack is empty](story-015-level-in-force-from-the-stack.md) | Logic | Ready | ADR-0004 |
-| 016 | [Staged holds the world clock, Stopped holds world and stage, and stopping is prompt](story-016-stopped-and-staged-hold-their-clocks.md) | Logic | Ready | ADR-0004 |
-| 017 | [The slowest live slow request sets world speed, each cut at slow_max_duration on the interface clock](story-017-slow-requests.md) | Logic | Ready | ADR-0004 |
-| 018 | [After Running returns, the world clock waits resume_delay on the interface clock](story-018-resume-delay.md) | Logic | Ready | ADR-0004 |
-| 019 | [Play time adds each frame's time while the level is not Stopped, at most 1.0 s a frame](story-019-play-time.md) | Logic | Ready | ADR-0004 |
-| 020 | [Leaving an overlay puts the mode beneath back on top, and one mode is always on top](story-020-overlays-return-to-the-mode-beneath.md) | Logic | Ready | ADR-0004 |
-| 021 | [A base change closes every overlay from the top down, and the stack refuses a repeat or a mode past its depth](story-021-base-change-closes-overlays.md) | Logic | Ready | ADR-0004, ADR-0005 |
-| 022 | [Only the mode on top can be left, and only by its owner's token](story-022-only-the-owner-leaves.md) | Logic | Ready | ADR-0004, ADR-0005 |
-| 023 | [Two requests in one frame are settled by priority, a displaced asker is told once, and Defeat is never lost](story-023-priority-displaced-and-held-defeat.md) | Logic | Ready | ADR-0004 |
-| 024 | [A swap replaces the top in one change, and only one change is applied a frame](story-024-swap-is-one-change-a-frame.md) | Logic | Ready | ADR-0004 |
-| 025 | [A mode's next phase changes its context in one announcement, and plates_wanted follows the phase](story-025-defeat-phases-and-plates.md) | Logic | Ready | ADR-0004, ADR-0011 |
-| 026 | [Game flow announces only on a change and keeps nothing new per frame](story-026-announces-only-on-a-change.md) | Logic | Ready | ADR-0004, ADR-0013 |
-| 027 | [In F0 the answers to a change run before Loading's slice, which sees Loading in force](story-027-f0-answers-run-before-the-slice.md) | Integration | Ready | ADR-0004, ADR-0006 |
-| 028 | [A Loading with no progress for loading_stall_time raises the stall notice while its tasks go on](story-028-loading-stall-notice.md) | Logic | Ready | ADR-0004 |
-| 029 | [A failed task goes to Title with a message, or offers try again from the first task, never the leave](story-029-failed-task-title-or-try-again.md) | Logic | Ready | ADR-0004 |
-| 030 | [A failed leave task, giving up on one, or a Deferrer overflow ends play: Title, or quit only](story-030-leave-failure-give-up-and-overflow-end-play.md) | Logic | Ready | ADR-0004, ADR-0006 |
-| 031 | [Each choice on a mode Game flow owns does what Decision 9's table says, and anything else is refused](story-031-mode-choices-table.md) | Logic | Ready | ADR-0004, ADR-0005 |
-| 032 | [A Game flow notice displaces a kit notice, a kit notice waits behind one, and a notice over Loading takes Menu input](story-032-game-flow-notices-and-the-kit.md) | Logic | Ready | ADR-0004, ADR-0011 |
-| 033 | [A mode row with no pause level or an unknown input context is refused at start and named in the report](story-033-bad-mode-row-refused-at-start.md) | Logic | Ready | ADR-0007, ADR-0004 |
-| 034 | [open_system_menu puts Pause on top next frame, only where the mode allows it](story-034-system-menu-opens-pause.md) | Integration | Ready | ADR-0004, ADR-0006, ADR-0009 |
-| 035 | [Losing window focus puts Pause on top within two frames when pause_on_focus_loss is on](story-035-focus-loss-pauses.md) | Integration | Ready | ADR-0004, ADR-0006, ADR-0015 |
-| 036 | [A lost controller pauses with its reason and notice, and both rule 17 reasons in one frame pause once](story-036-controller-lost-pauses-with-reasons.md) | Integration | Ready | ADR-0004, ADR-0006 |
-| 037 | [A controller lost during Loading pauses play when it begins, unless a device has answered since](story-037-lost-controller-remembered-through-loading.md) | Logic | Ready | ADR-0004 |
-| 038 | [Party down enters the stand-in Defeat, which holds Watching for party_down_hold of stage clock](story-038-stand-in-defeat-watching-hold.md) | Logic | Ready | ADR-0004, ADR-0006, ADR-0018 |
-| 039 | [FrameTimer, when on, times every step, phase and frame; when off it costs nothing but marks](story-039-frame-timer-times-steps-and-phases.md) | Logic | Ready | ADR-0013, ADR-0004 |
-| 040 | [Game flow's own work averages under 0.05 ms a frame (advisory)](story-040-game-flow-cost-advisory.md) | Logic | Ready | ADR-0013 |
+| 001 | [FrameLoop runs every phase every frame in order, with the Deferrer's drains](story-001-frame-loop-runs-every-phase-in-order.md) | Integration | In Review | ADR-0004, ADR-0006 |
+| 002 | [add_step refuses an unknown phase and a late add, and run_frames refuses a call inside a frame](story-002-add-step-refuses-unknown-and-late.md) | Logic | In Review | ADR-0004 |
+| 003 | [A FrameLoop not driven by the engine runs only the frames a test asks for](story-003-loop-driven-by-hand-in-tests.md) | Integration | In Review | ADR-0004 |
+| 004 | [project.godot pins the physics settings, and their cap equals MAX_FRAME_TIME](story-004-physics-pins-match-the-frame-cap.md) | Logic | In Review | ADR-0004 |
+| 005 | [The frame ban check finds a second _process, machine time and engine-timed objects](story-005-frame-ban-check-finds-planted-lines.md) | Integration | In Review | ADR-0004, ADR-0013 |
+| 006 | [Game flow's records and narrow bases are declared as ADR-0004's Appendix gives them](story-006-game-flow-records-and-bases.md) | Logic | In Review | ADR-0004, ADR-0005, ADR-0006 |
+| 007 | [Game flow answers a request in its frame and applies it at the start of the next](story-007-game-flow-applies-requests-next-frame.md) | Logic | In Review | ADR-0004 |
+| 008 | [Game flow writes the world step by formula 2 and cuts a frame at 1.0 s](story-008-game-flow-writes-the-world-step.md) | Logic | In Review | ADR-0004 |
+| 009 | [Game flow's schema reads its knobs and mode table from data](story-009-flow-schema-reads-knobs-and-modes.md) | Logic | In Review | ADR-0007, ADR-0004 |
+| 010 | [The shipped mode table holds the combat room's six modes with rule 11's values](story-010-milestone-one-mode-rows.md) | Config/Data | In Review | ADR-0007, ADR-0004 |
+| 011 | [A mode change is announced in rule 20's order, each announcement once](story-011-announcements-in-rule-20-order.md) | Logic | In Review | ADR-0004, ADR-0006 |
+| 012 | [Loading runs its tasks one at a time, one slice a frame, and ends after the last](story-012-loading-runs-one-slice-a-frame.md) | Logic | In Review | ADR-0004 |
+| 013 | [The launch announces Boot on frame 1 and leaves it for Title, or for Loading with the launch tasks](story-013-launch-leaves-boot-for-title-or-loading.md) | Integration | In Review | ADR-0004 |
+| 014 | [A close request begins closing in the frame it is read, in any mode, and abandons Loading's tasks](story-014-closing-begins-in-any-mode.md) | Integration | Complete | ADR-0004 |
+| 015 | [The level in force is the most stopped level on the stack, and Stopped when the stack is empty](story-015-level-in-force-from-the-stack.md) | Logic | Complete | ADR-0004 |
+| 016 | [Staged holds the world clock, Stopped holds world and stage, and stopping is prompt](story-016-stopped-and-staged-hold-their-clocks.md) | Logic | Complete | ADR-0004 |
+| 017 | [The slowest live slow request sets world speed, each cut at slow_max_duration on the interface clock](story-017-slow-requests.md) | Logic | Complete | ADR-0004 |
+| 018 | [After Running returns, the world clock waits resume_delay on the interface clock](story-018-resume-delay.md) | Logic | Complete | ADR-0004 |
+| 019 | [Play time adds each frame's time while the level is not Stopped, at most 1.0 s a frame](story-019-play-time.md) | Logic | Complete | ADR-0004 |
+| 020 | [Leaving an overlay puts the mode beneath back on top, and one mode is always on top](story-020-overlays-return-to-the-mode-beneath.md) | Logic | Complete | ADR-0004 |
+| 021 | [A base change closes every overlay from the top down, and the stack refuses a repeat or a mode past its depth](story-021-base-change-closes-overlays.md) | Logic | Complete | ADR-0004, ADR-0005 |
+| 022 | [Only the mode on top can be left, and only by its owner's token](story-022-only-the-owner-leaves.md) | Logic | Complete | ADR-0004, ADR-0005 |
+| 023 | [Two requests in one frame are settled by priority, a displaced asker is told once, and Defeat is never lost](story-023-priority-displaced-and-held-defeat.md) | Logic | Complete | ADR-0004 |
+| 024 | [A swap replaces the top in one change, and only one change is applied a frame](story-024-swap-is-one-change-a-frame.md) | Logic | Complete | ADR-0004 |
+| 025 | [A mode's next phase changes its context in one announcement, and plates_wanted follows the phase](story-025-defeat-phases-and-plates.md) | Logic | Complete | ADR-0004, ADR-0011 |
+| 026 | [Game flow announces only on a change and keeps nothing new per frame](story-026-announces-only-on-a-change.md) | Logic | Complete | ADR-0004, ADR-0013 |
+| 027 | [In F0 the answers to a change run before Loading's slice, which sees Loading in force](story-027-f0-answers-run-before-the-slice.md) | Integration | Complete | ADR-0004, ADR-0006 |
+| 028 | [A Loading with no progress for loading_stall_time raises the stall notice while its tasks go on](story-028-loading-stall-notice.md) | Logic | Complete | ADR-0004 |
+| 029 | [A failed task goes to Title with a message, or offers try again from the first task, never the leave](story-029-failed-task-title-or-try-again.md) | Logic | Complete | ADR-0004 |
+| 030 | [A failed leave task, giving up on one, or a Deferrer overflow ends play: Title, or quit only](story-030-leave-failure-give-up-and-overflow-end-play.md) | Logic | Complete | ADR-0004, ADR-0006 |
+| 031 | [Each choice on a mode Game flow owns does what Decision 9's table says, and anything else is refused](story-031-mode-choices-table.md) | Logic | Complete | ADR-0004, ADR-0005 |
+| 032 | [A Game flow notice displaces a kit notice, a kit notice waits behind one, and a notice over Loading takes Menu input](story-032-game-flow-notices-and-the-kit.md) | Logic | Complete (Game flow half; kit half pending) | ADR-0004, ADR-0011 |
+| 033 | [A mode row with no pause level or an unknown input context is refused at start and named in the report](story-033-bad-mode-row-refused-at-start.md) | Logic | Complete (named in the report; row not dropped, see notes) | ADR-0007, ADR-0004 |
+| 034 | [open_system_menu puts Pause on top next frame, only where the mode allows it](story-034-system-menu-opens-pause.md) | Integration | Complete | ADR-0004, ADR-0006, ADR-0009 |
+| 035 | [Losing window focus puts Pause on top within two frames when pause_on_focus_loss is on](story-035-focus-loss-pauses.md) | Integration | Complete | ADR-0004, ADR-0006, ADR-0015 |
+| 036 | [A lost controller pauses with its reason and notice, and both rule 17 reasons in one frame pause once](story-036-controller-lost-pauses-with-reasons.md) | Integration | Complete | ADR-0004, ADR-0006 |
+| 037 | [A controller lost during Loading pauses play when it begins, unless a device has answered since](story-037-lost-controller-remembered-through-loading.md) | Logic | Complete | ADR-0004 |
+| 038 | [Party down enters the stand-in Defeat, which holds Watching for party_down_hold of stage clock](story-038-stand-in-defeat-watching-hold.md) | Logic | Complete (the `party_down` wire and catalogue row wait for `PartyStats`) | ADR-0004, ADR-0006, ADR-0018 |
+| 039 | [FrameTimer, when on, times every step, phase and frame; when off it costs nothing but marks](story-039-frame-timer-times-steps-and-phases.md) | Logic | Complete | ADR-0013, ADR-0004 |
+| 040 | [Game flow's own work averages under 0.05 ms a frame (advisory)](story-040-game-flow-cost-advisory.md) | Logic | Complete | ADR-0013 |
 
 Build order is the numbering inside this epic. Across epics, the order that unblocks Boot first (written 2026-12-13 by `/create-stories` under the owner's standing leave, "You decide. Strong foundation."):
 

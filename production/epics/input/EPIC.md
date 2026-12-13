@@ -65,36 +65,36 @@ None. The manifest marks nothing in this module Blocked.
 
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
-| 001 | [Every input has one code and one text form, and its device kind comes from the event's class](story-001-input-codes-and-device-from-class.md) | Logic | Ready | ADR-0009 |
-| 002 | [Input's three data files are checked at load, and bad defaults refuse the actions file](story-002-input-data-is-checked-at-load.md) | Logic | Ready | ADR-0009, ADR-0007, ADR-0015 |
-| 003 | [The shipped input files load clean and give every action exactly its default inputs](story-003-shipped-input-data-matches-the-tables.md) | Integration | Ready | ADR-0009, ADR-0007 |
+| 001 | [Every input has one code and one text form, and its device kind comes from the event's class](story-001-input-codes-and-device-from-class.md) | Logic | In Review | ADR-0009 |
+| 002 | [Input's three data files are checked at load, and bad defaults refuse the actions file](story-002-input-data-is-checked-at-load.md) | Logic | In Review | ADR-0009, ADR-0007, ADR-0015 |
+| 003 | [The shipped input files load clean and give every action exactly its default inputs](story-003-shipped-input-data-matches-the-tables.md) | Integration | In Review | ADR-0009, ADR-0007 |
 | 004 | [InputReader buffers every event, marks it handled, and hands frame k exactly the events pushed in frame k](story-004-input-reader-buffers-every-event.md) | Integration | In Review | ADR-0009, ADR-0005, ADR-0004 |
 | 005 | [read_input delivers a press and a release in one frame, every wheel notch, and same-frame presses in arrival order](story-005-read-input-delivers-every-event-in-order.md) | Logic | In Review | ADR-0009, ADR-0004 |
 | 006 | [The player's saved binding rows are checked and applied at construction; a bad row is dropped and the rest kept](story-006-saved-binding-rows-are-applied.md) | Logic | In Review | ADR-0009, ADR-0015, ADR-0007 |
-| 007 | [ScriptedInputActions publishes scripted events and signals only at the next read_input](story-007-scripted-input-actions-for-readers.md) | Logic | Ready | ADR-0009, ADR-0004 |
-| 008 | [An action with two inputs held reports one press at the first and one release at the last](story-008-two-inputs-one-press.md) | Logic | Ready | ADR-0009 |
-| 009 | [The live context follows Game flow's top at the next input step, and a held action is cancelled and waits on a change](story-009-contexts-and-rule-17-cancel.md) | Logic | Ready | ADR-0009, ADR-0004 |
-| 010 | [Blocked and Watching fire nothing, and nothing pressed there fires afterwards](story-010-blocked-and-watching-discard-presses.md) | Logic | Ready | ADR-0009, ADR-0004 |
-| 011 | [The stick dead zone and response curve give the GDD's worked values](story-011-stick-dead-zone-and-curve.md) | Logic | Ready | ADR-0009 |
-| 012 | [A trigger or stick direction is a button with separate press and release points, even inside one frame](story-012-analog-pull-as-a-button.md) | Logic | Ready | ADR-0009 |
-| 013 | [move is never longer than 1, keys and stick compared not added, and the last key pressed wins](story-013-move-is-never-longer-than-one.md) | Logic | Ready | ADR-0009 |
-| 014 | [look gives a stick rate and a raw mouse distance, kept apart, inverted per device and never smoothed](story-014-look-rate-and-distance-kept-apart.md) | Logic | Ready | ADR-0009 |
+| 007 | [ScriptedInputActions publishes scripted events and signals only at the next read_input](story-007-scripted-input-actions-for-readers.md) | Logic | Complete | ADR-0009, ADR-0004 |
+| 008 | [An action with two inputs held reports one press at the first and one release at the last](story-008-two-inputs-one-press.md) | Logic | Complete | ADR-0009 |
+| 009 | [The live context follows Game flow's top at the next input step, and a held action is cancelled and waits on a change](story-009-contexts-and-rule-17-cancel.md) | Logic | Complete (all clauses closed; run /story-done) | ADR-0009, ADR-0004 |
+| 010 | [Blocked and Watching fire nothing, and nothing pressed there fires afterwards](story-010-blocked-and-watching-discard-presses.md) | Logic | Complete | ADR-0009, ADR-0004 |
+| 011 | [The stick dead zone and response curve give the GDD's worked values](story-011-stick-dead-zone-and-curve.md) | Logic | Complete | ADR-0009 |
+| 012 | [A trigger or stick direction is a button with separate press and release points, even inside one frame](story-012-analog-pull-as-a-button.md) | Logic | Complete | ADR-0009 |
+| 013 | [move is never longer than 1, keys and stick compared not added, and the last key pressed wins](story-013-move-is-never-longer-than-one.md) | Logic | Complete | ADR-0009 |
+| 014 | [look gives a stick rate and a raw mouse distance, kept apart, inverted per device and never smoothed](story-014-look-rate-and-distance-kept-apart.md) | Logic | Complete | ADR-0009 |
 | 015 | [The active device switches on a real press or a deliberate move, by formula 7, and never during Capture](story-015-active-device-switches-by-formula-7.md) | Logic | In Review | ADR-0009 |
 | 016 | [navigate fires in four directions and repeats on the interface clock, at most once a frame](story-016-navigate-repeats-on-the-interface-clock.md) | Logic | In Review | ADR-0009, ADR-0004 |
-| 017 | [The pointer is Looking, Free, Hidden or Let go, and Input alone sets the mouse mode through InputHost](story-017-pointer-states-and-mouse-mode.md) | Logic | In Progress | ADR-0009, ADR-0011 |
+| 017 | [The pointer is Looking, Free, Hidden or Let go, and Input alone sets the mouse mode through InputHost](story-017-pointer-states-and-mouse-mode.md) | Logic | In Progress (Validation 26 by hand is open) | ADR-0009, ADR-0011 |
 | 018 | [When Game flow moves from an Exploring mode to a Menu mode, the pointer frees and Exploring actions stop in that frame](story-018-pointer-follows-game-flow-modes.md) | Integration | In Review | ADR-0009, ADR-0004 |
-| 019 | [A held action set to toggle stays down until pressed again, and a context change cancels it](story-019-hold-or-toggle-per-action.md) | Logic | Ready | ADR-0009, ADR-0015 |
-| 020 | [Losing focus cancels what is held and lets the pointer go; on return held keys wait and sticks count at once](story-020-focus-loss-cancels-and-waits.md) | Logic | Ready | ADR-0009, ADR-0004 |
-| 021 | [Losing the active controller cancels its held actions and is announced; on its return held buttons wait](story-021-controller-loss-and-return.md) | Logic | Ready | ADR-0009 |
-| 022 | [Default keys are bound by physical position, and prompts show the letter the player's layout prints](story-022-keys-by-position-prompts-by-printed-letter.md) | Logic | Ready | ADR-0009 |
-| 023 | [A rebind swaps a clash, refuses what rule 7 forbids, and resets per device](story-023-rebinding-keeps-rule-7.md) | Logic | Ready | ADR-0009 |
-| 024 | [Capture takes the next input of the slot's device, times out on the interface clock, and applies a four-way capture whole](story-024-capture-takes-the-next-input.md) | Logic | Ready | ADR-0009 |
-| 025 | [An action added by another system as a data row is listed, rebindable, and swaps on a clash](story-025-a-new-action-is-a-data-row.md) | Logic | Ready | ADR-0009 |
-| 026 | [In Text entry typing keys pass to the field, and only confirm, back and the navigation keys are Input's](story-026-text-entry-passes-typing-keys.md) | Logic | Ready | ADR-0009, ADR-0011 |
+| 019 | [A held action set to toggle stays down until pressed again, and a context change cancels it](story-019-hold-or-toggle-per-action.md) | Logic | Complete | ADR-0009, ADR-0015 |
+| 020 | [Losing focus cancels what is held and lets the pointer go; on return held keys wait and sticks count at once](story-020-focus-loss-cancels-and-waits.md) | Logic | In Progress | ADR-0009, ADR-0004 |
+| 021 | [Losing the active controller cancels its held actions and is announced; on its return held buttons wait](story-021-controller-loss-and-return.md) | Logic | In Progress | ADR-0009 |
+| 022 | [Default keys are bound by physical position, and prompts show the letter the player's layout prints](story-022-keys-by-position-prompts-by-printed-letter.md) | Logic | In Progress | ADR-0009 |
+| 023 | [A rebind swaps a clash, refuses what rule 7 forbids, and resets per device](story-023-rebinding-keeps-rule-7.md) | Logic | Complete | ADR-0009 |
+| 024 | [Capture takes the next input of the slot's device, times out on the interface clock, and applies a four-way capture whole](story-024-capture-takes-the-next-input.md) | Logic | Complete | ADR-0009 |
+| 025 | [An action added by another system as a data row is listed, rebindable, and swaps on a clash](story-025-a-new-action-is-a-data-row.md) | Logic | Complete | ADR-0009 |
+| 026 | [In Text entry typing keys pass to the field, and only confirm, back and the navigation keys are Input's](story-026-text-entry-passes-typing-keys.md) | Logic | Complete | ADR-0009, ADR-0011 |
 | 027 | [Driven by the engine, keys type into the kit's field and Enter fires confirm, not the field's own submit](story-027-text-entry-with-the-kit-field.md) | Integration | Ready | ADR-0009, ADR-0011 |
 | 028 | [Vibration is passed on only to a pad that can, with the option on, at the option's strength, and stops on time](story-028-vibration-is-gated.md) | Logic | Ready | ADR-0009 |
-| 029 | [In steady state Input keeps nothing new, reads each device once a frame, and sends nothing when nothing changed](story-029-steady-state-allocates-nothing.md) | Logic | Ready | ADR-0009, ADR-0013 |
-| 030 | [The ban check finds every planted read of a device outside Input and passes a clean tree](story-030-input-ban-checks.md) | Integration | Ready | ADR-0009 |
+| 029 | [In steady state Input keeps nothing new, reads each device once a frame, and sends nothing when nothing changed](story-029-steady-state-allocates-nothing.md) | Logic | Complete | ADR-0009, ADR-0013 |
+| 030 | [The ban check finds every planted read of a device outside Input and passes a clean tree](story-030-input-ban-checks.md) | Integration | Complete | ADR-0009 |
 | 031 | [Input's step averages under 0.2 ms a frame on the reference machine (advisory)](story-031-input-step-within-its-budget.md) | Integration | Ready | ADR-0013, ADR-0009 |
 | 032 | [With real Game flow and Hero actions, a focus loss during a held attack completes no act and pauses next frame](story-032-cancelled-is-no-release-in-play.md) | Integration | Ready | ADR-0009, ADR-0004 |
 | 033 | [Moving, turning and attacking at once all count in the same frame](story-033-move-turn-and-attack-in-one-frame.md) | Integration | Ready | ADR-0009, ADR-0004 |

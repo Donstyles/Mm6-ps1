@@ -59,21 +59,21 @@ Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) 
 
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
-| 001 | [Log records each level in order and counts faults](story-001-log-records-levels-and-counts-faults.md) | Logic | Ready | ADR-0005 |
-| 002 | [StableHash gives the published FNV-1a 64 values](story-002-stable-hash-gives-published-values.md) | Logic | Ready | ADR-0005 |
-| 003 | [SeededChance draws stay in range and master seeds are built from two words](story-003-seeded-chance-draws-stay-in-range.md) | Logic | Ready | ADR-0005 |
-| 004 | [ChanceStreams cache by name, reseed in place and refuse bad seeds](story-004-chance-streams-cache-and-reseed.md) | Logic | Ready | ADR-0005 |
-| 005 | [A stream's draws are not disturbed by another stream's draws](story-005-streams-do-not-disturb-each-other.md) | Logic | Ready | ADR-0005 |
-| 006 | [Every narrow base is abstract, stateless and takes no _init parameters](story-006-narrow-bases-are-abstract-and-stateless.md) | Logic | Ready | ADR-0005 |
-| 007 | [The ban check finds every planted line and passes a clean tree](story-007-ban-check-finds-planted-lines.md) | Integration | Ready | ADR-0005 |
-| 008 | [App is the only node of the main scene and keeps a pre-filled field](story-008-app-main-scene-keeps-prefilled-fields.md) | Integration | Ready | ADR-0005 |
-| 009 | [Boot stage 1 builds the log, the exit adapter, the clocks and the chance streams](story-009-boot-stage-1-builds-the-core.md) | Integration | Ready | ADR-0005, ADR-0004 |
-| 010 | [Boot stages 2 to 6 build data, the Deferrer, text, settings, Game flow and input in order](story-010-boot-stages-2-to-6-in-order.md) | Integration | Ready | ADR-0005, ADR-0007, ADR-0015, ADR-0004, ADR-0009 |
-| 011 | [Boot ends with the wiring, the frame loop and the launch, and Boot is left for Title](story-011-boot-ends-on-title.md) | Integration | Ready | ADR-0005, ADR-0004, ADR-0006 |
-| 012 | [Closing tears down every module in reverse in the last frame, then quits](story-012-closing-tears-down-in-the-last-frame.md) | Integration | Ready | ADR-0005, ADR-0004 |
-| 013 | [A closed game leaves nothing behind](story-013-clean-end-after-teardown.md) | Integration | Ready | ADR-0005 |
-| 014 | [Stage 10 builds Sound, the kit and the options handout, and the windowed game shows the title](story-014-stage-10-sound-and-kit-show-the-title.md) | UI | Ready | ADR-0005, ADR-0011, ADR-0012, ADR-0015 |
-| 015 | [A refused required data file stops Boot on the start-up failure screen](story-015-start-up-failure-screen.md) | UI | Ready | ADR-0007, ADR-0005, ADR-0004 |
+| 001 | [Log records each level in order and counts faults](story-001-log-records-levels-and-counts-faults.md) | Logic | In Review | ADR-0005 |
+| 002 | [StableHash gives the published FNV-1a 64 values](story-002-stable-hash-gives-published-values.md) | Logic | In Review | ADR-0005 |
+| 003 | [SeededChance draws stay in range and master seeds are built from two words](story-003-seeded-chance-draws-stay-in-range.md) | Logic | In Review | ADR-0005 |
+| 004 | [ChanceStreams cache by name, reseed in place and refuse bad seeds](story-004-chance-streams-cache-and-reseed.md) | Logic | In Review | ADR-0005 |
+| 005 | [A stream's draws are not disturbed by another stream's draws](story-005-streams-do-not-disturb-each-other.md) | Logic | In Review | ADR-0005 |
+| 006 | [Every narrow base is abstract, stateless and takes no _init parameters](story-006-narrow-bases-are-abstract-and-stateless.md) | Logic | In Review | ADR-0005 |
+| 007 | [The ban check finds every planted line and passes a clean tree](story-007-ban-check-finds-planted-lines.md) | Integration | In Review | ADR-0005 |
+| 008 | [App is the only node of the main scene and keeps a pre-filled field](story-008-app-main-scene-keeps-prefilled-fields.md) | Integration | In Review | ADR-0005 |
+| 009 | [Boot stage 1 builds the log, the exit adapter, the clocks and the chance streams](story-009-boot-stage-1-builds-the-core.md) | Integration | In Review | ADR-0005, ADR-0004 |
+| 010 | [Boot stages 2 to 6 build data, the Deferrer, text, settings, Game flow and input in order](story-010-boot-stages-2-to-6-in-order.md) | Integration | Complete | ADR-0005, ADR-0007, ADR-0015, ADR-0004, ADR-0009 |
+| 011 | [Boot ends with the wiring, the frame loop and the launch, and Boot is left for Title](story-011-boot-ends-on-title.md) | Integration | Complete | ADR-0005, ADR-0004, ADR-0006 |
+| 012 | [Closing tears down every module in reverse in the last frame, then quits](story-012-closing-tears-down-in-the-last-frame.md) | Integration | In Review | ADR-0005, ADR-0004 |
+| 013 | [A closed game leaves nothing behind](story-013-clean-end-after-teardown.md) | Integration | In Review | ADR-0005 |
+| 014 | [Stage 10 builds Sound, the kit and the options handout, and the windowed game shows the title](story-014-stage-10-sound-and-kit-show-the-title.md) | UI | In Progress | ADR-0005, ADR-0011, ADR-0012, ADR-0015 |
+| 015 | [A refused required data file stops Boot on the start-up failure screen](story-015-start-up-failure-screen.md) | UI | Complete | ADR-0007, ADR-0005, ADR-0004 |
 | 016 | [Try again on the failure screen reruns Boot cleanly, and Quit closes the game](story-016-failure-screen-try-again-and-quit.md) | Integration | Ready | ADR-0007, ADR-0005 |
 | 017 | [The physics behaviour check passes on the pinned engine, frees every RID, and stops Boot on a difference](story-017-physics-behaviour-check.md) | Integration | Ready | ADR-0010, ADR-0005, ADR-0007 |
 | 018 | [The whole-game Boot test reaches Title headless with every Milestone 1 service built](story-018-whole-game-boot-test.md) | Integration | Ready | ADR-0005, ADR-0004 |

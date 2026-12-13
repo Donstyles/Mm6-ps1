@@ -57,19 +57,19 @@ Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) 
 
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
-| 001 | [The Deferrer queues only named methods and refuses lambdas](story-001-deferrer-queues-only-named-methods.md) | Logic | Ready | ADR-0006 |
-| 002 | [The Deferrer drains first in, first out, and refuses a drain inside a drain](story-002-deferrer-drains-in-order.md) | Logic | Ready | ADR-0006 |
-| 003 | [A drain past the cap drops the rest, logs one fault and emits overflowed](story-003-deferrer-overflow-drops-and-reports.md) | Logic | Ready | ADR-0006, ADR-0004 |
-| 004 | [The Deferrer checks each phase it enters and refuses a defer in f6_present and f7_between](story-004-deferrer-phase-checks.md) | Logic | Ready | ADR-0006, ADR-0004 |
-| 005 | [The announcement catalogue is a typed table that matches ADR-0006's Appendix row for row](story-005-wiring-catalogue-matches-the-appendix.md) | Integration | Ready | ADR-0006 |
-| 006 | [The defer graph is acyclic but for the one exempt self-edge on asker_told](story-006-defer-graph-is-acyclic.md) | Logic | Ready | ADR-0006 |
-| 007 | [The wiring module records its calls, and the static wire check fails every planted fault](story-007-static-wire-check-finds-planted-faults.md) | Integration | Ready | ADR-0006 |
-| 008 | [After Boot the wires match the catalogue one to one, in the wiring order, and listeners run in that order](story-008-wires-match-the-catalogue-in-order.md) | Integration | Ready | ADR-0006 |
-| 009 | [Every holder's Deferrer is FrameLoop's one Deferrer, and no presentation module holds one](story-009-holders-share-the-one-deferrer.md) | Integration | Ready | ADR-0006, ADR-0005 |
-| 010 | [After every module's teardown no connection remains](story-010-teardown-leaves-no-connection.md) | Integration | Ready | ADR-0006, ADR-0005 |
-| 011 | [The event ban check finds stray drains, flags, emits, connects and impure handlers](story-011-event-ban-check-finds-planted-lines.md) | Integration | Ready | ADR-0006 |
-| 012 | [An overflowing drain reaches Game flow through App's wire, and play ends at the next F0](story-012-overflow-ends-play-through-the-wire.md) | Integration | Ready | ADR-0006, ADR-0004 |
-| 013 | [A re-ask chain through asker_told ends in one frame, bounded by request priority](story-013-re-ask-chain-ends-by-priority.md) | Integration | Ready | ADR-0006, ADR-0004 |
+| 001 | [The Deferrer queues only named methods and refuses lambdas](story-001-deferrer-queues-only-named-methods.md) | Logic | In Review | ADR-0006 |
+| 002 | [The Deferrer drains first in, first out, and refuses a drain inside a drain](story-002-deferrer-drains-in-order.md) | Logic | In Review | ADR-0006 |
+| 003 | [A drain past the cap drops the rest, logs one fault and emits overflowed](story-003-deferrer-overflow-drops-and-reports.md) | Logic | In Review | ADR-0006, ADR-0004 |
+| 004 | [The Deferrer checks each phase it enters and refuses a defer in f6_present and f7_between](story-004-deferrer-phase-checks.md) | Logic | In Review | ADR-0006, ADR-0004 |
+| 005 | [The announcement catalogue is a typed table that matches ADR-0006's Appendix row for row](story-005-wiring-catalogue-matches-the-appendix.md) | Integration | In Review | ADR-0006 |
+| 006 | [The defer graph is acyclic but for the one exempt self-edge on asker_told](story-006-defer-graph-is-acyclic.md) | Logic | In Review | ADR-0006 |
+| 007 | [The wiring module records its calls, and the static wire check fails every planted fault](story-007-static-wire-check-finds-planted-faults.md) | Integration | In Review | ADR-0006 |
+| 008 | [After Boot the wires match the catalogue one to one, in the wiring order, and listeners run in that order](story-008-wires-match-the-catalogue-in-order.md) | Integration | In Review | ADR-0006 |
+| 009 | [Every holder's Deferrer is FrameLoop's one Deferrer, and no presentation module holds one](story-009-holders-share-the-one-deferrer.md) | Integration | Complete | ADR-0006, ADR-0005 |
+| 010 | [After every module's teardown no connection remains](story-010-teardown-leaves-no-connection.md) | Integration | Complete | ADR-0006, ADR-0005 |
+| 011 | [The event ban check finds stray drains, flags, emits, connects and impure handlers](story-011-event-ban-check-finds-planted-lines.md) | Integration | Complete | ADR-0006 |
+| 012 | [An overflowing drain reaches Game flow through App's wire, and play ends at the next F0](story-012-overflow-ends-play-through-the-wire.md) | Integration | Complete | ADR-0006, ADR-0004 |
+| 013 | [A re-ask chain through asker_told ends in one frame, bounded by request priority](story-013-re-ask-chain-ends-by-priority.md) | Integration | Complete | ADR-0006, ADR-0004 |
 
 Build order is the numbering inside this epic; the order across epics (this epic's 001 to 004 first of all, since Boot story 010 builds the Deferrer and FrameLoop drains it) is written out in `production/epics/frame-loop-and-modes/EPIC.md`, Stories. Choices made 2026-12-13 by `/create-stories` under the owner's standing leave ("You decide. Strong foundation."):
 

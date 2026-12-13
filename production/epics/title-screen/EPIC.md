@@ -48,12 +48,12 @@ Build order to boot story 014's title: 001 (the Title row; then boot story 011),
 
 | # | Story | Type | Status | Milestone | ADR |
 |---|-------|------|--------|-----------|-----|
-| 001 | [The shipped mode table holds a Title row, so the real game leaves Boot for Title](story-001-title-mode-row.md) | Config/Data | Ready | 1 | ADR-0004, ADR-0007 |
-| 002 | [The title screen is built once by its owner at stage 10 and drawn whenever Title is on top](story-002-title-screen-built-once-and-bound-to-title.md) | Integration | Ready | 1 | ADR-0011, ADR-0005, ADR-0004 |
-| 003 | [The title's "new game" and "load" entries are Unavailable with a reason, and keep their place and focus](story-003-title-entries-unavailable-with-reasons.md) | Integration | Ready | 1 | ADR-0011, ADR-0007 |
+| 001 | [The shipped mode table holds a Title row, so the real game leaves Boot for Title](story-001-title-mode-row.md) | Config/Data | Complete | 1 | ADR-0004, ADR-0007 |
+| 002 | [The title screen is built once by its owner at stage 10 and drawn whenever Title is on top](story-002-title-screen-built-once-and-bound-to-title.md) | Integration | Complete | 1 | ADR-0011, ADR-0005, ADR-0004 |
+| 003 | [The title's "new game" and "load" entries are Unavailable with a reason, and keep their place and focus](story-003-title-entries-unavailable-with-reasons.md) | Integration | In Progress | 1 | ADR-0011, ADR-0007 |
 | 004 | [The title looks like a thing lying on a table, as the art bible describes, at every supported shape](story-004-title-look-follows-the-art-bible.md) | UI | Ready | 1 | ADR-0011 |
-| 005 | [Quit on the title ends the game through Game flow's closing](story-005-quit-from-the-title.md) | Integration | Ready | 1 | ADR-0004, ADR-0005, ADR-0011 |
-| 006 | [The title shows Loading's failure message when a failed launch lands on it](story-006-title-shows-loading-failure-message.md) | Integration | Ready | 1 | ADR-0004, ADR-0005, ADR-0011 |
+| 005 | [Quit on the title ends the game through Game flow's closing](story-005-quit-from-the-title.md) | Integration | Complete | 1 | ADR-0004, ADR-0005, ADR-0011 |
+| 006 | [The title shows Loading's failure message when a failed launch lands on it](story-006-title-shows-loading-failure-message.md) | Integration | Complete | 1 | ADR-0004, ADR-0005, ADR-0011 |
 
 ## Definition of Done
 
