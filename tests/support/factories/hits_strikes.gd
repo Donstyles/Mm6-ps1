@@ -54,6 +54,16 @@ static func reach(issuer: StrikeIssuer = null) -> Strike:
 	return blow
 
 
+## A direct strike (rule 10) naming `named`, otherwise the default strike: no distance, angle or
+## sight is tested. `striker` null is the world.
+static func direct(named: Array[BearerId], issuer: StrikeIssuer = null, striker: BearerId = null) -> Strike:
+	var blow: Strike = reach(issuer)
+	blow.shape = Strike.Shape.DIRECT
+	blow.receivers.assign(named)
+	blow.striker = striker
+	return blow
+
+
 ## Hits' knobs at the GDD's starting values, `overrides` merged over them, as a sealed record.
 static func tuning(overrides: Dictionary = {}) -> HitsTuning:
 	return HitsTuning.from_row(HitsData.knobs(overrides))

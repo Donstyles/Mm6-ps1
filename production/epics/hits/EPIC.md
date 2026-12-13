@@ -80,8 +80,8 @@ Stories 001 to 012 need no other play module: they run on fakes and pure rules, 
 | 004 | [Formulas 3 and 4 make a blow glancing, solid or telling, and a strike that does not roll is solid with no draw](story-004-quality-by-formulas-3-and-4.md) | Logic | Complete | 3 | ADR-0018, ADR-0005 |
 | 005 | [Formula 5 works out the harm of one hit, from roll to rounding, at its edges too](story-005-harm-by-formula-5.md) | Logic | Complete | 3 | ADR-0018 |
 | 006 | [A blow on one hero goes to a covering hero first, and one number is drawn whenever any hero can be chosen](story-006-which-hero-takes-a-blow.md) | Logic | Complete | 3 | ADR-0018, ADR-0005 |
-| 007 | [Hits works out every hit of a strike first, then applies each through `HarmReceivers` in order, and answers the issuer](story-007-every-hit-worked-out-then-applied.md) | Logic | Ready | 3 | ADR-0018, ADR-0006, ADR-0010 |
-| 008 | [A blow on an open creature is telling with no draw, and a hero can never be marked open](story-008-an-open-creature-takes-a-telling-blow.md) | Logic | Ready | 3 | ADR-0018 |
+| 007 | [Hits works out every hit of a strike first, then applies each through `HarmReceivers` in order, and answers the issuer](story-007-every-hit-worked-out-then-applied.md) | Logic | Complete | 3 | ADR-0018, ADR-0006, ADR-0010 |
+| 008 | [A blow on an open creature is telling with no draw, and a hero can never be marked open](story-008-an-open-creature-takes-a-telling-blow.md) | Logic | Complete | 3 | ADR-0018 |
 | 009 | [A blow staggers by formula 6 when its jolt meets the footing, never one that put its receiver down](story-009-a-blow-staggers-by-formula-6.md) | Logic | Ready | 3 | ADR-0018, ADR-0006 |
 | 010 | [Each hit keeps an account of every part by name, the last 32 are readable, and a fixed start gives the same fight](story-010-chance-and-the-account-of-a-blow.md) | Logic | Ready | 3 | ADR-0018, ADR-0005 |
 | 011 | [Hits reads no time but the world clock](story-011-hits-reads-only-the-world-clock.md) | Logic | Ready | 3 | ADR-0004, ADR-0013 |

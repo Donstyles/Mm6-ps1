@@ -50,7 +50,7 @@ func test_hit_account_names_striker_and_receiver() -> void:
 
 
 func test_strike_sink_announces_staggered_with_a_bearer() -> void:
-	var sink: Hits = Hits.new(HitsStrikes.kind_list(), HitsStrikes.tuning(), Log.new(RecordingLogSink.new()))
+	var sink: Hits = HitsRig.new().hits
 	var found: bool = false
 	for entry: Dictionary in sink.get_signal_list():
 		if entry["name"] == "staggered":

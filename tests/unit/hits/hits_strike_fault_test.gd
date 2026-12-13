@@ -9,8 +9,9 @@ func _fault(blow: Strike, world_running: bool = true, striker_down_earlier: bool
 			striker_down_earlier)
 
 
+## A Hits over the rig's doubles whose log writes to `sink`.
 func _hits(sink: RecordingLogSink) -> Hits:
-	return Hits.new(HitsStrikes.kind_list(), HitsStrikes.tuning(), Log.new(sink))
+	return HitsRig.new(true, HitsStrikes.tuning(), sink).hits
 
 
 ## AC-04's five strikes, each with its expected fault, `[Strike, StringName]`.
@@ -121,7 +122,8 @@ func test_each_ac04_strike_is_refused_and_reported_with_the_issuers_name() -> vo
 
 func test_an_acceptable_strike_logs_no_fault() -> void:
 	var sink: RecordingLogSink = RecordingLogSink.new()
-	_hits(sink).strike(HitsStrikes.reach(RecordingStrikeIssuer.new()))
+	var named: Array[BearerId] = [BearerId.for_creature(1)]
+	_hits(sink).strike(HitsStrikes.direct(named, RecordingStrikeIssuer.new()))
 	assert_eq(sink.fault_count(), 0)
 
 
