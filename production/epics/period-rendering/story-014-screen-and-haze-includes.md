@@ -1,13 +1,13 @@
 # Story 014: `to_screen()` hands a display value to the screen as it is, and `env_haze` sinks a plain surface into the place's air from the global haze figures
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: Ready
+> **Status**: In Review
 > **Layer**: Foundation (`src/render/shaders/`)
 > **Type**: Visual/Feel
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13 (built by the shader specialist)
 
 ## Context
 
@@ -74,7 +74,7 @@ Every shader drawn into the world picture works in display values and ends `ALBE
 **Story Type**: Visual/Feel
 **Required evidence**: retained screenshots in `production/qa/evidence/period-rendering-story-014-screen-and-haze/` with `art-director`'s sign-off in its `evidence.md`; the measured checks in `tests/picture/render_screen_and_haze_picture.gd` passing under `bash tests/picture/run_picture.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [~] Picture test and stills exist and pass; `evidence.md` with `art-director` sign-off not yet written
 
 ---
 
@@ -82,3 +82,29 @@ Every shader drawn into the world picture works in display values and ends `ALBE
 
 - Depends on: `production/epics/period-rendering/story-005-render-bridge-adds-the-global-shader-values.md`, `story-013-the-picture-test.md`
 - Unlocks: every later shader story (015 to 024).
+
+---
+
+## Completion Notes
+
+Status is In Review, not Complete: the criterion's `art-director` sign-off is not obtained (no agent could reach one), and the evidence file `evidence.md` is not written. Everything measurable passes.
+
+Built: `src/render/shaders/screen.gdshaderinc` (`to_screen`, `engine_light`, `to_light`, `to_display`), `src/render/shaders/env_haze.gdshaderinc` (six `global uniform` figures, `haze_amount`, `haze_tone`, `apply_haze(rgb, dist, out h)`, `apply_haze_room(...)`, and the two room-colour branches `HAZE_FROM_VERTEX` (CUSTOM0.gba, `HAZE_SET_ROOM(CUSTOM0)` macro) and `HAZE_FROM_INSTANCE` (`instance uniform vec3 haze_colour`)), four fixture shaders in `tests/fixtures/render/`, `tests/picture/render_screen_and_haze_picture.gd` (63 checks) and `tests/picture/run_picture.sh`, stills and `stamp.txt` in `production/qa/evidence/period-rendering-story-014-screen-and-haze/` (looked at: five grey squares sinking from grey into pale green-grey haze; the 300 m one is pale but not the haze whole).
+
+Measured (Compatibility, llvmpipe): ramp 0 to 0.25 shows 65 levels; 0.05 and 0.10, and 0.2 to 1.0, within tolerance; the haze at 8, 20, 38, 120, 300 m shows 130/130/129, 133/134/132, 139/140/137, 166/169/160, 206/209/196, identical to the look test's own `env_haze` (its text read from the prototype and drawn beside it) and within 2 of the same formula worked in the script; h at 300 m is 0.929; with `haze_most` 0.5, h is 0.50. Both room-colour branches draw 111 122 133 as worked.
+
+**Seen failing:** first run, no includes: `SHADER ERROR: Tokenizer: Unknown character #35: '#'  at ... spatial_test_screen.gdshader:7` (include missing). After the includes, but before fixes in the test itself: `PICTURE FAIL to_screen(0.05) shows 54, wanted 7.0 within 2` (31 of 62 failed; cause was views sharing one 3D world, fixed with `own_world_3d`), and `SHADER ERROR: Varying may not be assigned in the 'haze_set_room' function` (fixed with a macro).
+
+**Deliberate breaks, caught, restored (diffed clean):** `to_screen` through `to_light` under Compatibility (`to_screen(0.05) shows 0, wanted 7.0`); `engine_light` as the sRGB curve (`engine_light(0.15) x 40 shows 200, wanted 186.2`; the first test at 0.5 did NOT catch it, so the test now reads at 0.15 lifted by 40); haze tone never reaching the far colour (`120 m channel 0: 157 against the look test's 166`); haze without the `haze_most` cap (first escaped at 300 m, since the curve gives 0.935 there; the test now sets the cap to 0.5 and fails with `h at 300 m with haze_most 0.50 is 0.937`).
+
+Mobile and Forward+: `bash tests/picture/run_picture.sh render_screen_and_haze -- --rendering-method mobile` (and `forward_plus`) compile and draw every quad with no engine error and pass (1 check: near and far quads differ). Story 027 still owns the full other-renderer run.
+
+Lead ruling needed: (1) Story 013 (the picture test) is not built. `run_picture.sh` is the minimal runner this story needed (xvfb, runs `tests/picture/*_picture.gd`, fails on engine errors); story 013 should adopt or replace it, and the manifest and `tests/README.md` still owe their line (lead ruling 5; not edited here). (2) How a room's haze colour combines with the distance tone (ADR-0002 Decision 7) is not decided here: `apply_haze_room` mixes the colour in directly by h, as the story says ("feeds it the place colour directly"); stories 015 and 022 own the rest. (3) The room-colour branches need a define (`HAZE_FROM_VERTEX` or `HAZE_FROM_INSTANCE`); the story called the vertex one the default, but a varying declared and never assigned breaks plain shaders. (4) `to_display` was kept from the spike beside `to_light` (ADR Validation 22 uses it). (5) A shader that includes `env_haze` needs the six globals added first (the bridge does); a global never added draws 0. (6) The `art-director` sign-off. No `src/app/` change needed.
+
+## Lead rulings (2026-12-14)
+
+1. **`tests/picture/run_picture.sh`** is a minimal xvfb runner; story 013 adopts or replaces it and writes the manifest and `tests/README.md` picture-test line (EPIC ruling 5).
+2. **Room colour:** `apply_haze_room` mixes the room colour in by h, as the story says. How Decision 7 combines it with the distance tone is stories 015 and 022's.
+3. **The vertex branch needs `#define HAZE_FROM_VERTEX`.** A varying declared and never written breaks plain shaders, so neither branch is the default. This corrects the story text.
+4. **Globals first:** a shader including `env_haze` needs the six globals added first; `RenderBridge.setup` does this before any world shader loads (story 005). Accepted.
+5. The lead looked at `haze_five_distances.png`: five grey squares sink into pale haze, and the 300 m square is pale but not the haze colour whole. The art-director sign-off in `evidence.md` is still owed; the story stays In Review until it is written.

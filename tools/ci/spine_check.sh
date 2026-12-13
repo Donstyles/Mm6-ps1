@@ -142,5 +142,8 @@ bash "$(dirname "${BASH_SOURCE[0]}")/sound_check.sh" "$root" || bad=1
 bash "$(dirname "${BASH_SOURCE[0]}")/input_check.sh" "$root" || bad=1
 # World query rules (ADR-0010 Guideline 7): engine server names live in world_query_check.sh, same root.
 bash "$(dirname "${BASH_SOURCE[0]}")/world_query_check.sh" "$root" || bad=1
+# Render rules (ADR-0002 Validation 22, Guidelines; ADR-0017 Guidelines 1 and 2): the shader, light
+# and camera bans live in render_check.sh, same root.
+bash "$(dirname "${BASH_SOURCE[0]}")/render_check.sh" "$root" || bad=1
 
 exit "$bad"

@@ -1,13 +1,13 @@
 # Story 026: The render ban check finds every forbidden line planted in a shader or script, `TIME` among them, and passes a clean tree
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (`tools/ci/`)
 > **Type**: Integration
 > **Estimate**: S
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13 (built by the shader specialist)
 
 ## Context
 
@@ -71,7 +71,7 @@ Several of ADR-0002's and ADR-0017's rules are a word that must not appear where
 **Story Type**: Integration
 **Required evidence**: `tests/integration/render/render_ban_check_test.gd`, must exist and pass under `bash tests/run.sh`, with every planted line seen failing.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: `tests/integration/render/render_ban_check_test.gd`
 
 ---
 
@@ -79,3 +79,25 @@ Several of ADR-0002's and ADR-0017's rules are a word that must not appear where
 
 - Depends on: `production/epics/boot-and-composition-root/story-007-ban-check-finds-planted-lines.md` (the ban check it joins)
 - Unlocks: none; it guards every later render story.
+
+---
+
+## Completion Notes
+
+Built: `tools/ci/render_check.sh` (called from `tools/ci/spine_check.sh`), `tests/integration/render/render_ban_check_test.gd` (8 tests; the tree is copied to a scratch folder under the throwaway `user://`, 19 forbidden lines are planted one at a time, 9 allowed homes are planted and must pass).
+
+**Seen failing (before `render_check.sh` existed):** `1 passed, 7 failed`; e.g. `bash: /home/user/Mm6-ps1/tools/ci/render_check.sh: No such file or directory ... expected 1, got 127` for every planted line, `test_the_real_tree_passes ... expected 0, got 127`, `test_spine_check_runs_the_render_check ... spine_check.sh runs it`. Then `8 passed, 0 failed`.
+
+**Deliberate breaks, each caught, then restored (diffed clean):** TIME rule without `\b` (caught by `test_lifetime_does_not_trip_the_time_rule` and the allowed-homes test); `warm_up_task.gd` allowed to make an OmniLight3D (caught by the planted-lines test); renderer test allowed everywhere (caught by the allowed-homes test: `screen.gdshaderinc` planted line no longer proves anything, and the planted renderer lines escape); `vertex_lighting` rule deleted (caught); EMISSION check given no files (caught); spine check pointed at a wrong file name (caught by `test_spine_check_fails_on_a_planted_line_through_the_render_check`, which plants a Camera3D line only the render check knows).
+
+Rules: TIME, source_color (non canvas_item shaders), renderer test outside `screen.gdshaderinc`, `vertex_lighting`, EMISSION in a grounded shader, StandardMaterial3D, SpotLight3D, `DirectionalLight3D.new(` outside `src/render/`, OmniLight3D (`.new(` or a scene node) outside `light_pool.gd`, environment fog/glow/ambient/tonemap assignments, Camera3D or `get_camera_3d` outside `src/render/`, `Camera3D.new(` outside `render_bridge.gd`, `ViewKick`/`PictureView` outside `src/render/`, `src/presentation/combat/`, `src/app/`. Output is `[rule]` then `file:line:text`.
+
+Lead ruling needed: (1) The story AC allows `OmniLight3D.new()` in `warm_up_task.gd`; lead ruling 13 says the warm-up borrows lights from `LightPool`, so the allowance is NOT made (only `light_pool.gd`). Story 025 must borrow, or this line changes. (2) "Grounded shader" has no marker in the records: I take a world shader that defines `void light(` or whose file name holds `grounded`. (3) Who may make the sun: `DirectionalLight3D.new(` is allowed anywhere under `src/render/`; a second sun in a scene is not seen (review). (4) The `WorldEnvironment` rule is any assignment of fog, glow, ambient or tone mapping properties in script or a resource under `src/` or `assets/`; any such line fails, even one that sets a default. (5) Shaders of `shader_type canvas_item` are exempt from the `source_color` rule (the interface's). (6) The check reads `src/` and `assets/` only, so `prototypes/` (which holds `TIME`) is not scanned. (7) No `src/app/` change needed.
+
+## Lead rulings (2026-12-14)
+
+1. **OmniLight3D in `warm_up_task.gd` stays banned.** EPIC lead ruling 13 stands: the warm-up borrows its lights from `LightPool`. Story 025 borrows; the story text's allowance is superseded by this ruling.
+2. **"Grounded shader"** is a world shader that defines `void light(` or whose file name contains `grounded`. Accepted.
+3. **The sun:** `DirectionalLight3D.new` anywhere under `src/render/` is accepted. One sun per scene is the bridge's own rule, proved by story 029, not by a text scan.
+4. **Environment rule:** any assignment of fog, glow, ambient or tonemap properties fails, even one that writes a default. Accepted: the bridge alone sets the environment from the manifest.
+5. **Scope:** `src/` and `assets/`. `prototypes/` are throwaway and are not shipped. Accepted.

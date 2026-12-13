@@ -1,0 +1,7 @@
+story: period-rendering 014 (to_screen, engine_light, env_haze includes)
+date: 2026-12-13T17:04Z
+engine: Godot 4.7.2.stable.official.ed1daf0bf, renderer gl_compatibility, Mesa llvmpipe under xvfb
+command: bash tests/picture/run_picture.sh render_screen_and_haze
+result: PICTURE PASS render_screen_and_haze: 63 checks
+files: haze_five_distances.png (grey 0.5 at 8, 20, 38, 120, 300 m, left to right, sinking into the pale haze), to_screen_ramp.png (0 to 0.25 ramp x4, then flat 0.05 0.10 0.2 0.3 0.5 0.75 1.0)
+art-director sign-off: PENDING (not obtained by this run)
