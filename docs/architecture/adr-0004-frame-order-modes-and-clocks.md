@@ -228,7 +228,7 @@ task's author does, for one extra argument.
 - **The Deferrer overflows**: when `Deferrer.overflowed` is emitted (a drain hit `deferred_calls_max`
   and dropped the rest; the signal is ADR-0006's), play is no longer sound. One path in every build:
   at the cap the Deferrer logs a fault and emits `overflowed`; App wires it (ADR-0006 Decision 3) to
-  `GameFlow.on_deferrer_overflowed()`, which only records; the rest of that frame runs as it is, and
+  `GameFlow._on_overflowed()`, which only records; the rest of that frame runs as it is, and
   the next F0 treats it exactly as a failed leave task.
 - **A displaced Loading request**: Game flow keeps nothing; the asker decides whether to ask again
   (ADR-0008 for World structure).
@@ -555,7 +555,7 @@ func start(boot_mode: StringName, launch_tasks: Array[LoadingTask], then_mode: S
 ## The adapter App hands to the interface layer.
 func mode_choices() -> ModeChoices
 ## App connects Deferrer.overflowed to it; only records; the next F0 fails as a leave task would.
-func on_deferrer_overflowed() -> void
+func _on_overflowed() -> void
 func clock_source() -> ClockSource
 func level_in_force() -> ClockView.Level
 func play_time() -> float
@@ -848,6 +848,6 @@ N2 advisory. Closed in a second revision, with asks of three sibling records:
 - `Deferrer.overflowed` is treated as a failed leave task (D4; V8; ADR-0006).
 - F6 order Combat presentation before Sound; F7 only records (D2; ADR-0006).
 
-Amended 2026-12-13 from the sibling reviews: App wires `overflowed` to `on_deferrer_overflowed`
+Amended 2026-12-13 from the sibling reviews: App wires `overflowed` to `_on_overflowed`
 (ADR-0006); `exit_after_frame` records, `App.close_if_asked` closes last in F7 (ADR-0005);
 `VibrationRequests.vibrate` allowed in F6 (ADR-0009); displacement stated (D9; ADR-0006).
