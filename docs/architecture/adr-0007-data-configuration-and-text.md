@@ -66,7 +66,7 @@ Interface rule 34's fallback and rule 33's values, plural forms and number marks
 | Field | Value |
 |-------|-------|
 | **Depends On** | ADR-0004, ADR-0005 |
-| **Enables** | ADR-0008, ADR-0009, ADR-0015 (options file), ADR-0016 (localisation), the render-data story of ADR-0002 (not the record), every module's first data story |
+| **Enables** | ADR-0008, ADR-0009, ADR-0015 (options file), ADR-0018 (tables, `extra_rows_file`), ADR-0016 (localisation), the render-data story of ADR-0002 (not the record), every module's first data story |
 | **Blocks** | Every story that reads a data file or shows a word; Milestone-1 coding |
 | **Ordering Note** | **ADR-0004** (Proposed): its `ModeRow` and `FlowTuning` take Decision 7's sealed form; Decision 8 uses its `ModeRequests.request` and `top_changed`; a stop at Boot means its frame 1 is never reached. **ADR-0005** is not written. Assumed exactly: (A1) App builds one `DataCatalog` and one `Text` at Boot stages 2 and 3 and keeps them until quit; `Text` refills in place on a change of language. (A2) A module never receives the catalog, a path or a dictionary: App hands it the typed read-only arrays the catalog builds. (A3) A module's `Schema` is a class in its folder, built by App with no arguments. (A4) `Log` reaches both by injection. (A5) `Text` is handed by `setup` to every Node that shows words. If ADR-0005 decides otherwise, Key Interfaces change; the loader and the checks do not |
 
@@ -107,8 +107,8 @@ shape's version) and one of:
 - **A knobs file**: `{"schema": 1, "knobs": {"<key>": <value>, ...}}`.
 - **A table**: `{"schema": 1, "rows": [{"id": "<id>", ...}, ...]}`, in file order.
 
-Not this loader's: saves (ADR-0003), place manifests (ADR-0001, a `Resource`), the player's options
-in `user://` (Settings, with this record's checker, Decision 11).
+Not this loader's: saves (ADR-0003), place manifests (ADR-0001, a `Resource`), the player's
+`user://settings.json` (Settings' own reader on `JsonScan`, ADR-0015 Decision 3).
 
 ### 2. A schema is code in the owning module; it names the required files
 
@@ -126,8 +126,16 @@ owner, registry name, bad-value outcome. It may add row and cross-file checks.
   its own file with `extra_rows_file(file_id, version, required, into_table)` (for example
   `items_acts.json` into `actions_acts` when 22 Items gives weapons acts, Hero actions rule 11). Its
   rows are checked by the owner's `RowSpec`, come after the owner's in schema order, share one id
-  space and count toward the row limit. The means is general: any table may take extra files (for
-  example Conditions' `venom` row into Hits' harm kinds table, ADR-0018).
+  space and count toward the row limit. The means is general: any table may take extra files, not
+  only the settings table; their rows are checked by the table's own `RowSpec` and reported under
+  the file they came from. Files today: `assets/data/hits/hits_kinds.json` (Hits) takes
+  `assets/data/conditions/conditions_harm_kinds.json` (Conditions, `venom`), ADR-0018 Decision 7;
+  `settings_options` takes each owner's `<slug>_options.json`, ADR-0015 Decision 2.
+- **A file's slug** is the slug of the `Schema` that declares the file (its id's part before the
+  slug's `_`); for an extra rows file, the second owner's. **`key_slug_is_file_slug()`**: a table
+  with a `dotted_key` key may require each row's first key part to equal that slug
+  (`movement.view_fov` only in a `movement` file). A row that fails is refused (`REFUSED`), one
+  entry per row naming the file, the key and the expected slug.
 
 Why code: a GDD's limits are rules its acceptance criteria test; code types the checks and carries
 the rules no declarative form expresses (Alternative 1). A designer edits only JSON; a new knob is
@@ -341,12 +349,15 @@ fonts, and whether `TranslationServer` sits behind `Text`. Known extension point
 no room for gender or a context string (a later added argument); pseudo-localisation is cheap to add
 in `Text`.
 
-### 11. One checker for the options file
+### 11. The player's files: `check_text` and `JsonScan`
 
-`DataCatalog.check_text(spec, path, text, report)` checks any text against a `FileSpec`; Settings
-uses it for `user://settings.json` (§ 8.1). It **migrates nothing**: the options file's versions, and
-what a bad option does, are ADR-0015's, with ADR-0003's migration as the model. Combat presentation
-rule 50's four options are rows of `feedback_options.json`; how they reach Settings is ADR-0015's.
+`DataCatalog.check_text(spec, path, text, report)` checks any text against a `FileSpec` by Decisions
+3 to 5; Settings uses it for `user://bindings.json`, so a repeated key refuses that file and a
+trailing comma is a `WARNING`. `user://settings.json` is read leniently by Settings' own
+`OptionsReader` on `JsonScan` (ADR-0015 Decision 3, ruling 28). `check_text` **migrates nothing**.
+Met by ADR-0015: options are rows of each owner's `<slug>_options.json` added by `extra_rows_file`
+with `key_slug_is_file_slug()`, each default only in its row, never in a knobs file (Decision 2,
+ruling 25); versions and migration, ADR-0003's as model, and bad option values (Decisions 3, 4).
 
 ### 12. How a test gives its own data
 
@@ -406,6 +417,9 @@ func max_rows(count: int) -> RowSpec                  ## counts extra files too
 func max_rows_from_knob(file_id: StringName, knob: StringName) -> RowSpec
 func check_row(check: Callable) -> RowSpec            ## func(row: Dictionary, out: CheckSink)
 func text_keys_from_id(patterns: PackedStringArray) -> RowSpec   ## e.g. "cond.%s.name"
+## For a dotted_key key: each row's first key part must equal the slug of the file the row came
+## from (the second owner's for extra rows); otherwise the row is refused (Decision 2).
+func key_slug_is_file_slug() -> RowSpec
 func whole(key: StringName, lo: int, hi: int, unit: StringName = &"") -> FieldSpec
 func number(key: StringName, lo: float, hi: float, unit: StringName = &"") -> FieldSpec
 func flag(key: StringName) -> FieldSpec
@@ -468,6 +482,7 @@ func as_lines() -> PackedStringArray   ## "<file>: <key path>: expected <x>, fou
 
 # src/core/data/json_scan.gd
 class_name JsonScan extends RefCounted
+## Used by src/core/data/ and src/settings/ (ADR-0015 Decision 3).
 ## {"line": int from 1, "what": &"repeated_key" or &"trailing_comma", "key": String}
 static func problems(text: String) -> Array[Dictionary]
 
@@ -610,7 +625,7 @@ ADR-0002's.
 
 ### Positive
 
-- One loader, report form and record form for tables, the options file and text.
+- One loader, report form and record form for tables, the bindings file and text.
 - Each GDD's bad-value rule is written once, at the field, and shown in `schema.md`.
 - The parser's silent behaviours (last key wins, trailing commas, numbers as floats that miss listed
   whole numbers, `int()` wrapping) are each caught or made harmless.
@@ -655,7 +670,7 @@ ADR-0002's.
 | TR-roster-007 | Roster rules 9 to 14 at load | Cross-file checks, `REPORT` |
 | TR-roster-008 | Roster rule 15 (reported, still loads; none in a build made to ship) | `REPORT`; `ship_build` skips it; `OS.is_debug_build()` true in a debug export, false in release (measured) |
 | TR-ui-011 | Interface rules 31 to 34 | Decision 9; CI grep bars `tr(` |
-| TR-feedback-019 | Combat presentation rule 50 | In part: options are checked rows; storing the player's choices is ADR-0015's |
+| TR-feedback-019 | Combat presentation rule 50 | Options are checked rows of `feedback_options.json`; storing the player's choices is ADR-0015's (Decisions 2 to 4) |
 
 ## Performance Implications
 
@@ -693,6 +708,9 @@ Loader (unit, `tests/unit/data/`, `MemoryDataSource`):
    key and a trailing comma each one `WARNING`; messages match `as_lines`'s form.
 9. Schemas test: every `Schema` builds; no mixed `one_of`; every optional knobs field has a default;
    no cycle of knob limits.
+9a. With `key_slug_is_file_slug()`: `hud.aim_mark` in `hud_options.json`, an extra rows file into
+   `settings_options`, passes; `sound.master_volume` there is refused with one entry naming
+   `hud_options.json`, the key and `hud`; an extra file's rows are reported under that file.
 10. Decision 5: (a) an optional table that is not JSON is empty with one `REFUSED`, Boot goes on;
     (b) `world_lines: 540.5` refuses the render file, a word in a `CLAMP` number of a table refuses
     the row; (c) `WHOLE_LIMIT` as `hi` refuses 2^53; (d) `haze_blend_side` 6.0 under `haze_blend`
@@ -762,8 +780,7 @@ actions, Conditions, Creature behaviour, Creature roster, Interface foundation, 
 - **ADR-0005**: A1 to A5.
 - **ADR-0006**: add `src/app/data_report_notice.gd` to Decision 8's holders of `_deferrer`.
 - **ADR-0011**: `Notices.post` callable from a deferred call with a message, counts and one choice.
-- **ADR-0015**: options-file versions and migration (ADR-0003's as model), bad option values, how
-  option rows reach Settings.
+- **ADR-0015**: met (Decisions 2 to 4; see Decision 11).
 - **A tooling story**: the check of schemas against `entities.yaml`.
 
 ## Review record
@@ -792,4 +809,5 @@ advisory, "the core choices stand". This second form answers each:
 | ADR-0012 review, ruling (d) | Added `dotted_key` (Decision 4's rule, kinds table, `ref`, Key Interfaces, `REFUSE_ROW` row, Validation 7); key patterns match with `\A...\z` (two short probes run on 2026-12-13 and not kept in the repository: the name is free of clashes, the examples behave as stated; Validation 7 restates them as a test). Probe path now `prototypes/adr-probes/adr-0007/` |
 | ADR-0002 diff check, rulings (c), (d); ADR-0010, ADR-0014 | `fade_edge_bound(blend, side)`; no knob count, `shadow_skirt` refuses the file; data of ADR-0010 and ADR-0014 named (file names to `world_` ask, 0.125 check, strength ranges, `FigureKind` index) |
 | 2026-12-13 | Amended after the architecture review (items B1-13, B2-16c, B1-12, B2-15, S3 TR-hits-023; the ADR-0015 item needs no change) |
+| 2026-12-13, second pass | Rulings 25, 27, 28 (`docs/architecture/review-rulings-2026-12-13.md`): `key_slug_is_file_slug()` and the file slug defined (Decision 2, Key Interfaces, Validation 9a); `extra_rows_file` general, ADR-0018's two files listed; `JsonScan` used from `src/settings/`; Decision 11 rewritten to ADR-0015 (bindings by `check_text`, options by Settings' reader), its asks met; Enables gains ADR-0018 |
 | Own checks | H&P rules 3, 12, 22 and Tuning Knobs re-read: TR-party-002 corrected to a refusal; TR-party-008 confirmed. Creature behaviour rule 3 re-read: TR-flow-017 confirmed. `names_final.gd`: no clash |

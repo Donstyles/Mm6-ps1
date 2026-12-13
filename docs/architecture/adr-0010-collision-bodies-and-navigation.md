@@ -80,7 +80,7 @@ creature's cell, from a first-in first-out queue served `paths_per_frame_max` a 
 | Field | Value |
 |-------|-------|
 | **Depends On** | ADR-0001 (cells, chunks, parts, `PartShape`, `NavClass`, ground kinds by face range), ADR-0003 (the `FieldWriter` Movement saves through), ADR-0004 (phases, `ClockView`, `max_world_step`), ADR-0005 (narrow bases, fakes, capabilities, `setup`), ADR-0006 (bursts, directed tells), ADR-0007 (data forms), ADR-0008 (`CellStates`, `NavMaps`, `GroundKinds`, `LoadedPlace`, chunk bodies). All Proposed |
-| **Enables** | ADR-0012 (Sound's walls ray: mask and cost); ADR-0013 (query, path and creature figures); ADR-0014 (figures' light from the body's last ground hit); the stories of Movement (2), Hits (9), Creature behaviour (12), Hero actions' aim (8), the roster's read (13), Shortcuts and mechanisms (14, provisional) |
+| **Enables** | ADR-0012 (Sound's walls ray: mask and cost); ADR-0013 (query, path and creature figures); ADR-0014 (figures' light from the body's last ground hit); ADR-0017 (`WalkerState.facing`, rays); ADR-0018 (bodies, `Strike` shape fields, `StrikeIssuer`, `PushSink`, `BodyGroundView`, rays); the stories of Movement (2), Hits (9), Creature behaviour (12), Hero actions' aim (8), the roster's read (13), Shortcuts and mechanisms (14, provisional) |
 | **Blocks** | Movement's body story, Hits' first story (the reply path), Creature behaviour's path and walking stories, Sound's walls story |
 | **Ordering Note** | No record this one depends on depends on it: no cycle. What it needs from records written before it is an ask, each with what this record stands on if refused (Asks of other records). ADR-0003's `register(...) -> FieldWriter` is used as committed |
 
@@ -259,7 +259,8 @@ only when the last move's frame index is this frame's.
 
 1. **The parts' owner moves its parts** (system 14, provisional).
 2. **Movement.** Riding: the feet go to `now * before.inverse() * feet` and the facing turns by
-   the part's turn about up (rule 16), by a `sweep` excluding that part. Pushing: an `overlap` of
+   the part's turn about up (rule 16; the facing convention is `WalkerState.facing`'s: radians in
+   [0, 2π), 0 looking along -Z, positive turning left, so the part's yaw is added and wrapped), by a `sweep` excluding that part. Pushing: an `overlap` of
    the unlifted body lists parts that moved into it, **taken in `part_id` order**; each pushes the
    body by its flat displacement at the body's middle plus 2 mm, swept excluding it. **The
    narrower reading of rule 16, listed for Movement's owner**: a part moving up or down onto the
@@ -357,9 +358,11 @@ kept (`set_last_ground`), and read through the narrow `BodyGroundView` (ADR-0014
   against bodies only.
 - **Sight** (Hits rule 11, Creature behaviour rule 6), **aim** (Hero actions rule 14: one `ray`
   plus `bodies_along`), **the read** (roster rule 18: one `ray` per candidate in the rule's order,
-  stopping at the first clear one) and **sound's walls** (ADR-0012 Decision 10: a ray at every
+  stopping at the first clear one; at most 24 a frame, last in `w4_bodies`, ADR-0018 Decision 13) and **sound's walls** (ADR-0012 Decision 10: a ray at every
   start, up to 32 in a frame, and at most 8 rechecks): each one `ray` with `MASK_WORLD`. A ray costs
-  1.5 to 1.7 µs on 98,000 triangles here (P8); ADR-0012's 5 µs holds on this container.
+  1.5 to 1.7 µs on 98,000 triangles here (P8); ADR-0012's 5 µs holds on this container. A ray
+  aimed at or from the party's eyes starts from Movement's `EyePoseSource.eye_pose(out: ViewPose)`
+  (ADR-0017 Decision 5), never from the shown pose or the camera.
 
 ### Decision 11: the strike's shape fields and the one reply path
 
@@ -523,6 +526,8 @@ var part_id: StringName
 var body: RID
 var face_index: int = -1       # set when kind == STATIC or PART
 var by_gap: bool
+## Copies every field of `other` into this record; allocates nothing (BodyGroundView's `out`).
+func copy_from(other: GroundHit) -> void
 
 class_name CollisionKnobs extends RefCounted   # sealed data, world_collision_knobs.json
 var skin: float                  # 0.001 m
@@ -571,7 +576,9 @@ var pieces_max: int            # party 20; creatures use probe_rays_max instead
 class_name WalkerState extends RefCounted
 var id: BearerId
 var feet: Vector3
-var facing: float              # radians about up
+## Radians in [0, 2π): 0 looks along -Z, positive turns left (counter-clockwise seen from above,
+## as a Node3D's rotation.y). ADR-0017 Decision 1 builds the eye pose from it.
+var facing: float
 var where: CylinderWalker.Where
 var fall_speed: float
 var highest_feet: float
@@ -671,7 +678,7 @@ func forget(id: BearerId) -> void
 @abstract class_name StrikeIssuer extends RefCounted
 ## Records only; called from inside the issuer's own strike() for immediate strikes.
 @abstract func answered(answer: StrikeAnswer) -> void
-# StrikeAnswer: ticket: int, touched: bool, hits: Array[HitResult] (Hits rule 26)
+# StrikeAnswer: ticket: int, touched: bool, hits: Array[HitResult] (HitResult is ADR-0018's)
 # Strike shape fields: shape (REACH, SHOT, BURST, DIRECT); reach: feet, facing, striker_radius,
 #   reach_range, half_angle_deg, band_low, band_high; shot: start, direction, speed, shot_radius,
 #   shot_range, drop; burst: centre, burst_radius; direct: receivers (Array[BearerId]);
@@ -794,7 +801,8 @@ count calls by kind. `MoverRegistry` and `PathQueue` are real in tests.
 
 **Worst frame of queries, not Hits'**: creature rays 288 + parts sweeps 48 + sight 13 + party 29
 (bound 419) + sound 40 + shots 64 = **482 queries, about 0.8 ms (bound 872 + 2 a pushing part,
-about 1.8 ms at 2 µs)**; plus 1 path 0.41 to 0.54 ms (worst 1.56 ms), clipping 0.13 ms, shots' bodies 0.08 ms. Hits AC-47's 512 sight rays
+about 1.8 ms at 2 µs)**, not counting the roster's read (at most 24 rays, which ADR-0013
+Decision 8's table carries); plus 1 path 0.41 to 0.54 ms (worst 1.56 ms), clipping 0.13 ms, shots' bodies 0.08 ms. Hits AC-47's 512 sight rays
 (about 0.8 ms) are Hits'. The final budgets are ADR-0013's.
 
 ## Migration Plan
@@ -904,3 +912,7 @@ piece's start; the retry is taken only when its back-off is clear), which the di
 it APPROVE with no further look.
 2026-12-13: amended after the architecture review (items Names 5, 7, 8, 12; S2 conflict 2; S4
 TR-feedback-024; B3-5, B3-7, B3-8; B1-9); probe P13 for Name 12.
+2026-12-13, second pass: the facing convention named (ADR-0017); `StrikeAnswer.hits` typed with
+ADR-0018's `HitResult`; sight and aim from `EyePoseSource` (ruling 26 of
+`docs/architecture/review-rulings-2026-12-13.md`); the roster's read counted; `GroundHit.copy_from`;
+ADR-0017 and ADR-0018 in Enables.
