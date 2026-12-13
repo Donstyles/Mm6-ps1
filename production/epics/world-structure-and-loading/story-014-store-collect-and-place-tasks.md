@@ -78,7 +78,10 @@ Everything of ADR-0008 that rests on the store, kept out of stories 007 to 013: 
 
 ## Dependencies
 
-- Depends on: ADR-0003 Accepted; `story-008-leave-place-task-and-free-held.md`, `story-009-failures-abandon-retry-and-strays.md`, `story-013-app-builds-world-structure-and-loads-gate-court.md`; the save-and-load epic's `WorldState`, `FieldWriter`, `CollectStep` stories
+- Depends on: ADR-0003 Accepted (2026-12-14); `story-008-leave-place-task-and-free-held.md`, `story-009-failures-abandon-retry-and-strays.md`, `story-013-app-builds-world-structure-and-loads-gate-court.md`
+- Depends on (world-state epic, `production/epics/world-state/`): `story-001-state-class-and-field-registration.md`, `story-002-persistence-barred-call-check.md`, `story-003-set-field-checks-every-value.md`, `story-004-ids-records-and-reads.md`, `story-005-a-writer-writes-only-its-own-kinds.md`, `story-008-cells-and-unload-place.md`, `story-011-app-builds-the-store-at-stage-7.md`
+- Depends on (boot epic, `production/epics/boot-and-composition-root/`): `story-006b-store-and-place-bases-and-fakes.md`
+- Depends on (save-and-load epic, `production/epics/save-and-load/`): `story-001-collect-step-and-bind-places.md`
 - Unlocks: Save and load's `bind_places`; the new-game and load-a-save rows of Decision 4
 
 ## Lead rulings (2026-12-14, after a builder found the store missing)

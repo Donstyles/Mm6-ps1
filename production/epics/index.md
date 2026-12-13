@@ -32,8 +32,8 @@ Rows are in build order: the foundation first, then the walk (Milestone 2), the 
 | [Creature roster and threat reading](creature-roster/EPIC.md) | Feature | 13 Creature roster and threat reading | creature-roster-and-threat-reading.md | Not yet created | Ready (parts Blocked: ADR-0001, ADR-0014) | 3 |
 | [Figures](figures/EPIC.md) | Presentation | none (Figures) | adr-0014-figures-light-shadow-and-animation.md | Not yet created | Blocked: rests on ADR-0014 (Proposed) | 3 |
 | [Combat presentation and feedback](combat-presentation/EPIC.md) | Presentation | 31 Combat presentation and feedback | combat-presentation-and-feedback.md | Not yet created | Ready (parts Blocked: ADR-0014) | 3 |
-| [World state and object identity](world-state/EPIC.md) | Foundation | 26 World state and object identity | world-state-and-object-identity.md | Not yet created | Blocked: rests on ADR-0003 (Proposed) | 4 |
-| [Save and load](save-and-load/EPIC.md) | Core | 27 Save and load | adr-0003-what-a-save-can-identify.md | Not yet created | Blocked: rests on ADR-0003 (Proposed) | 4 |
+| [World state and object identity](world-state/EPIC.md) | Foundation | 26 World state and object identity | world-state-and-object-identity.md | 11 stories | Ready (ADR-0003 Accepted 2026-12-14) | 4 |
+| [Save and load](save-and-load/EPIC.md) | Core | 27 Save and load | adr-0003-what-a-save-can-identify.md | 1 story (slice) | Slice Ready; the rest waits on system 27 GDD | 4 |
 
 ## Gaps
 

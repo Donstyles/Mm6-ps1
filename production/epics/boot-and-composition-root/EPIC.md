@@ -51,7 +51,7 @@ TR-flow-008, TR-hud-002, TR-hud-007, TR-hud-021, TR-movement-004, TR-movement-01
 
 Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) marks them. No story is written for these parts until the record is accepted.
 
-- Save store, `FieldWriter`, the collect step, and the master seed kept through a save: **Blocked until ADR-0003 is accepted** (ADR-0005 D6, D7, D9 stage 7). Boot stage 7's `WorldState` and `SaveFile`, and stage 10 (a)'s Save and load, rest on the same record.
+- Save store, `FieldWriter`, the collect step, and the master seed kept through a save: **Blocked until ADR-0003 is accepted** (ADR-0005 D6, D7, D9 stage 7). Boot stage 7's `WorldState` and `SaveFile`, and stage 10 (a)'s Save and load, rest on the same record. **Unblocked 2026-12-14: ADR-0003 Accepted** (control manifest 2026-12-14.2). Story 006b adds the bases `CollectStep`, `SaveWriter` and `PlaceTasks` with their fakes; stage 7's `WorldState` is world-state story 011; stage 10 (a)'s Save and load is save-and-load story 001; `SaveFile` waits for system 27's GDD.
 - Boot stage 10 (d) Figures and its `mover_feet`, (e) the world's figures node: **Blocked until ADR-0014 is accepted** (ADR-0005 D9).
 - Boot stage 10 (b) the render bridge, Combat presentation's `view_kick` and `picture_view` at (d), and the party view node at (e): **Unblocked 2026-12-13: ADR-0002 Accepted** (ADR-0005 D9; manifest 2026-12-13.2, Blocked Until Accepted). Stories for them can now be written.
 
@@ -65,6 +65,7 @@ Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) 
 | 004 | [ChanceStreams cache by name, reseed in place and refuse bad seeds](story-004-chance-streams-cache-and-reseed.md) | Logic | In Review | ADR-0005 |
 | 005 | [A stream's draws are not disturbed by another stream's draws](story-005-streams-do-not-disturb-each-other.md) | Logic | In Review | ADR-0005 |
 | 006 | [Every narrow base is abstract, stateless and takes no _init parameters](story-006-narrow-bases-are-abstract-and-stateless.md) | Logic | In Review | ADR-0005 |
+| 006b | [The save and place bases `CollectStep`, `SaveWriter` and `PlaceTasks` are abstract and stateless, with their fakes](story-006b-store-and-place-bases-and-fakes.md) | Logic | Ready | ADR-0005, ADR-0003 |
 | 007 | [The ban check finds every planted line and passes a clean tree](story-007-ban-check-finds-planted-lines.md) | Integration | In Review | ADR-0005 |
 | 008 | [App is the only node of the main scene and keeps a pre-filled field](story-008-app-main-scene-keeps-prefilled-fields.md) | Integration | In Review | ADR-0005 |
 | 009 | [Boot stage 1 builds the log, the exit adapter, the clocks and the chance streams](story-009-boot-stage-1-builds-the-core.md) | Integration | In Review | ADR-0005, ADR-0004 |
