@@ -180,8 +180,8 @@ Godot 4.7.2 calls listeners in connection order, stably (P1a). The reference doe
 
 1 Game flow, 2 Input, 3 Hero actions, 4 Creature behaviour, 5 Conditions, 6 Movement, 7 Hits,
 8 Heroes and party, 9 the roster, 10 World structure, 11 Save and load, 12 Settings (no frame step; placed with Save and load, the other store), 13 App's
-data report notice (debug builds only, ADR-0007); 14 the kit, 15 HUD, 16 Combat presentation,
-17 Sound, 18 the render bridge.
+data report notice (debug builds only, ADR-0007); 14 the kit, 15 HUD, 16 Figures (ADR-0014; its F6 step
+runs after HUD's), 17 Combat presentation, 18 Sound, 19 the render bridge.
 
 Inside one `wire_<module>`, wires follow the order the owner's signals are declared. The
 catalogue's listener column (Appendix) is written in this order everywhere. It decides only the
@@ -222,7 +222,7 @@ no number is handed out twice. This is an ask of the roster's story and of archi
 ADR-0003 stays the rule for saved identity only.
 
 **Presentation only reads** (§ 16 principle 6, Combat presentation rules 1, 2): the kit's
-presentation half, HUD, Combat presentation, Sound's listening side and the render bridge hold no
+presentation half, HUD, Figures, Combat presentation, Sound's listening side and the render bridge hold no
 `Deferrer` and only record. The kit and the HUD announce nothing: no signal of theirs is in the
 catalogue (ADR-0011). Sound's one signal is `sound_requested` (below). In `f6_present` they may read anything and call only `ModeRequests.slow`
 (Combat presentation rule 48), `SoundRequests` and `VibrationRequests.vibrate` (ADR-0004), and draw only from presentation streams. F6's
@@ -434,8 +434,17 @@ Sound's step in `f6_present`, recording listeners only. Sound records `top_chang
 the collect and the free, played places only. Its answers run at the drain after `step_loading`
 and announce nothing; a listener that must announce on it needs ADR-0008 amended first.
 
-**Announcements owned by later records**: `area_entered` (ADR-0008); the Figures record's rows
-(ADR-0014); Rest shrines' "the party has rested"
+**Figures** (ADR-0014) records `area_left` and frees its figures in its own F6 step of the same
+frame. A place's creatures are made only by its loading task in F0, which Figures follows with its
+own `figures_task`, and their bodies are removed only on `area_left` (roster rule on death: "the
+body lies where it fell until the place is unloaded"). So no designed rule makes or removes a
+creature in play, and the roster announces neither today: `creature_died` is a death, the body stays.
+**Reserved**: `RosterView.creature_made(creature: BearerId, kind_id: StringName)` and
+`RosterView.creature_removed(creature: BearerId)`, Figures R, get rows when a record (Creature
+population, 47) lets a creature be made or removed in play; a removal on `area_left` is never
+also announced as `creature_removed`.
+
+**Announcements owned by later records**: `area_entered` (ADR-0008); Rest shrines' "the party has rested"
 (Conditions rule 19; system 15, not designed: Conditions will defer its ends, Heroes and party
 likely too); Creature population's (47) and Onboarding's (41) listening.
 
@@ -450,7 +459,7 @@ In a step (phase P):
 [drain after P]    Deferrer.drain(): answers FIFO; each re-reads its bearers, then may command,
                    request, and so burst again; answers they defer join this drain
 f0_modes           apply_pending [drain] step_loading [drain]  (pending() must be 0 before slices)
-f6_present         presentation reads; HUD, Combat presentation, Sound, render bridge; defer faults
+f6_present         presentation reads; kit, HUD, Figures, Combat presentation, Sound; defer faults
 f7_between         save; modules only record; last, App.close_if_asked (teardown, quit)
 (engine idle)      call_deferred / CONNECT_DEFERRED would run here (P3): not used
 ```
@@ -792,7 +801,7 @@ PartyBodyView | landed(height: float, speed: float) | w4_bodies | Creature behav
 PartyBodyView | returned(cause: StringName) | w4_bodies | Hits R, Combat presentation R | all
 PartyBodyView | placed() | w4_bodies, f0_modes | Combat presentation R | all
 PartyBodyView | pressed_through(creature: BearerId) | w4_bodies | Creature behaviour R, Combat presentation R | all
-WorldStructure | area_left(place_name: StringName) | f0_modes | Creature behaviour D, Conditions D, Hits D, the roster D, Sound R, [Figures 14 R] | all
+WorldStructure | area_left(place_name: StringName) | f0_modes | Creature behaviour D, Conditions D, Hits D, the roster D, Figures R, Sound R | all
 SoundRequests | sound_requested(announced: SoundAnnouncement) | f6_present | HUD R, [Captions 42 R] | all
 Deferrer | overflowed(last_method: StringName, dropped: int) | any drain | Game flow R (_on_overflowed) | all
 ```
@@ -860,3 +869,5 @@ Interface and sound pass: the kit records `asker_told`; `Text.language_changed` 
 `focus_regained`, leaves `mode_changed` and `level_changed`; `sound_requested` (ADR-0011 `d9a2716`,
 ADR-0012, ADR-0004 `8667468`).
 `area_left` row added from ADR-0008 Decision 8; no edge in the defer graph. HUD dropped from `top_changed` (it reads `KitLayers.base_mode()`, ADR-0011).
+ADR-0014 (`61cae16`): Figures is wiring order 16 and R on `area_left`; `creature_made` and
+`creature_removed` reserved, not rowed, as nothing in play makes or removes a creature yet.
