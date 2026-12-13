@@ -14,6 +14,10 @@ const LENGTH: float = 4.0
 const WALL_HEIGHT: float = 3.0
 ## How wide a roof or a long wall reaches either side, m.
 const SIDE: float = 4.0
+## How far a step, a ledge's far floor or a gap's far side runs on, m.
+const LONG: float = 40.0
+## How deep a box under a top reaches, m.
+const DEEP: float = 100.0
 
 
 ## A place with only the flat floor at y = 0.
@@ -49,3 +53,68 @@ static func add_long_wall(world: FakeWorldQuery, x: float) -> void:
 static func add_corner(world: FakeWorldQuery, x: float, near: float) -> void:
 	add_long_wall(world, x)
 	world.add_plane(Plane(Vector3(0.0, 0.0, 1.0), -near))
+
+
+## A step ahead `height` m high, its near face at z = -NEAR, running `LONG` m on.
+static func add_step(world: FakeWorldQuery, height: float, ground_kind: StringName = STONE) -> void:
+	world.add_box(AABB(Vector3(-SIDE, 0.0, -NEAR - LONG), Vector3(2.0 * SIDE, height, LONG)), ground_kind)
+
+
+## A place whose top, at y = `height`, ends at the edge z = -NEAR; the floor below is y = 0. The
+## party starts on the top at (0, `height`, 0).
+static func ledge(height: float, top_kind: StringName = STONE,
+		floor_kind: StringName = STONE) -> FakeWorldQuery:
+	var world: FakeWorldQuery = FakeWorldQuery.new()
+	world.add_plane(Plane(Vector3.UP, 0.0), floor_kind)
+	world.add_box(AABB(Vector3(-SIDE, 0.0, -NEAR), Vector3(2.0 * SIDE, height, NEAR + SIDE)), top_kind)
+	return world
+
+
+## A flight of `count` steps going down, each `riser` m, `tread` m deep, from the top at y = 0 whose
+## edge is z = -NEAR; the floor below is y = -`riser` x `count`.
+static func flight_down(riser: float, tread: float, count: int) -> FakeWorldQuery:
+	var world: FakeWorldQuery = FakeWorldQuery.new()
+	world.add_plane(Plane(Vector3.UP, -riser * float(count)), STONE)
+	for index: int in count:
+		var top: float = -riser * float(index)
+		world.add_box(AABB(Vector3(-SIDE, -DEEP, -NEAR - tread * float(index)),
+				Vector3(2.0 * SIDE, DEEP + top, NEAR + SIDE + tread * float(index))), STONE)
+	return world
+
+
+## A level floor at y = 0 with a gap `width` m wide across the way, its near edge at z = -NEAR; the
+## pit's floor is `depth` m down.
+static func floor_gap(width: float, depth: float) -> FakeWorldQuery:
+	var world: FakeWorldQuery = FakeWorldQuery.new()
+	world.add_plane(Plane(Vector3.UP, -depth), STONE)
+	world.add_box(AABB(Vector3(-SIDE, -DEEP, -NEAR), Vector3(2.0 * SIDE, DEEP, NEAR + SIDE)), STONE)
+	world.add_box(AABB(Vector3(-SIDE, -DEEP, -NEAR - width - LONG), Vector3(2.0 * SIDE, DEEP, LONG)), STONE)
+	return world
+
+
+## A slope of `degrees` going down along -Z from the top at y = `top` (its edge at z = -NEAR) to the
+## floor at y = `bottom`; the party starts on the top.
+static func slope_down(degrees: float, top: float, bottom: float) -> FakeWorldQuery:
+	var world: FakeWorldQuery = FakeWorldQuery.new()
+	world.add_plane(Plane(Vector3.UP, bottom), STONE)
+	world.add_box(AABB(Vector3(-SIDE, bottom - DEEP, -NEAR), Vector3(2.0 * SIDE, DEEP + top - bottom,
+			NEAR + SIDE)), STONE)
+	var angle: float = deg_to_rad(degrees)
+	var normal: Vector3 = Vector3(0.0, cos(angle), -sin(angle))
+	var run: float = (top - bottom) / tan(angle)
+	world.add_plane(Plane(normal, normal.dot(Vector3(0.0, top, -NEAR))), STONE, 1,
+			AABB(Vector3(-SIDE, bottom - 1.0, -NEAR - run), Vector3(2.0 * SIDE, top - bottom + 2.0, run)))
+	return world
+
+
+## A slope of `degrees` going up along -Z from the floor at y = 0 (its foot at z = -NEAR), rising
+## `rise` m, with a top beyond it.
+static func slope_up(degrees: float, rise: float) -> FakeWorldQuery:
+	var world: FakeWorldQuery = flat()
+	var angle: float = deg_to_rad(degrees)
+	var normal: Vector3 = Vector3(0.0, cos(angle), sin(angle))
+	var run: float = rise / tan(angle)
+	world.add_plane(Plane(normal, normal.dot(Vector3(0.0, 0.0, -NEAR))), STONE, 1,
+			AABB(Vector3(-SIDE, -1.0, -NEAR - run), Vector3(2.0 * SIDE, rise + 2.0, run)))
+	world.add_box(AABB(Vector3(-SIDE, 0.0, -NEAR - run - LONG), Vector3(2.0 * SIDE, rise, LONG)), STONE)
+	return world

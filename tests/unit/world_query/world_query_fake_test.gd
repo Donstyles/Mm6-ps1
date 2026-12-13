@@ -249,3 +249,17 @@ func test_a_bounded_plane_answers_only_inside_its_bounds() -> void:
 	assert_true(ramp.ground_at(Vector3(1, 5, 0), 5, -5, 0.0, Vector3.ZERO, out), "inside: the plane")
 	assert_almost_eq(out.height, 0.75, TOLERANCE)
 	assert_false(ramp.ground_at(Vector3(3, 5, 0), 5, -5, 0.0, Vector3.ZERO, out), "outside: nothing")
+
+
+func test_a_sweep_onto_a_sloped_plane_reports_the_contact_at_the_rim() -> void:
+	# Party movement story 006, lead ruling 2: the contact is where the cylinder touches (its
+	# lowest rim on the uphill side), not the middle line's point projected onto the plane.
+	var slope: FakeWorldQuery = FakeWorldQuery.new()
+	var normal: Vector3 = Vector3(-sin(PI / 4.0), cos(PI / 4.0), 0)
+	slope.add_plane(Plane(normal, 0.0), &"stone")
+	var out: SweepHit = SweepHit.new()
+
+	assert_true(slope.sweep(Vector3(0, 2, 0), Vector3(0, -3, 0), RADIUS, HEIGHT, WorldQuery.MASK_BODY, &"", out))
+
+	assert_almost_eq(out.point.x, RADIUS, TOLERANCE, "the uphill rim's x")
+	assert_almost_eq(out.point.y, RADIUS, TOLERANCE, "the uphill rim's height")

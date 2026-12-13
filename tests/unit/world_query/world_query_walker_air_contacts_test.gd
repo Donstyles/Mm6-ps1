@@ -10,6 +10,7 @@ const TOLERANCE: float = 0.0001
 ## `slide_speed` as `WalkerBodies.party()` sets it.
 const SLIDE_SPEED: float = 4.0
 const DT: float = 1.0 / 60.0
+const RADIUS: float = 0.4
 
 var _world: FakeWorldQuery
 var _registry: MoverRegistry
@@ -164,6 +165,80 @@ class FlickeringGround:
 			out.found = false
 			return false
 		return found
+
+
+func test_a_1_2_m_gap_with_a_far_floor_0_08_m_lower_is_crossed() -> void:
+	# Party movement story 006, lead ruling 1: the step-up try's forward cast reaches the middle
+	# a radius past the contact, whatever the step's remaining motion.
+	_world.add_box(AABB(Vector3(-5, -1, -3), Vector3(5, 1, 6)), &"stone")
+	_world.add_box(AABB(Vector3(1.2, -3, -3), Vector3(5, 2.92, 6)), &"stone")
+	_world.add_plane(Plane(Vector3.UP, -3.0), &"stone")
+	var state: WalkerState = WalkerBodies.on_ground(Vector3(-0.5, 0, 0))
+
+	for index: int in 60:
+		_walker.step(state, Vector3(5, 0, 0), DT, WorldQuery.MASK_BODY, _events)
+
+	assert_almost_eq(state.feet.y, -0.08, TOLERANCE, "on the far floor, got %s" % state.feet)
+	assert_true(state.feet.x > 1.6, "across, got %s" % state.feet)
+	assert_eq(state.where, CylinderWalker.Where.ON_GROUND)
+
+
+func test_a_level_1_2_m_gap_is_crossed_at_5() -> void:
+	_world.add_box(AABB(Vector3(-5, -1, -3), Vector3(5, 1, 6)), &"stone")
+	_world.add_box(AABB(Vector3(1.2, -3, -3), Vector3(5, 3, 6)), &"stone")
+	_world.add_plane(Plane(Vector3.UP, -3.0), &"stone")
+	var state: WalkerState = WalkerBodies.on_ground(Vector3(-0.5, 0, 0))
+
+	for index: int in 60:
+		_walker.step(state, Vector3(5, 0, 0), DT, WorldQuery.MASK_BODY, _events)
+
+	assert_almost_eq(state.feet.y, 0.0, TOLERANCE, "on the far floor, got %s" % state.feet)
+	assert_true(state.feet.x > 1.6, "across, got %s" % state.feet)
+
+
+func test_crossing_a_1_2_m_gap_no_step_moves_further_than_the_faster_of_walk_and_slide() -> void:
+	# Party movement story 006, lead ruling 5: the step-up's reach finds far ground only; the body
+	# moves on by the step's own motion and the lip carry, never a free jump.
+	_world.add_box(AABB(Vector3(-5, -1, -3), Vector3(5, 1, 6)), &"stone")
+	_world.add_box(AABB(Vector3(1.2, -3, -3), Vector3(5, 3, 6)), &"stone")
+	_world.add_plane(Plane(Vector3.UP, -3.0), &"stone")
+	var state: WalkerState = WalkerBodies.on_ground(Vector3(-0.5, 0, 0))
+	var most: float = maxf(5.0, SLIDE_SPEED) * DT + WalkerBodies.collision().skin
+
+	for index: int in 60:
+		var before: Vector3 = state.feet
+		_walker.step(state, Vector3(5, 0, 0), DT, WorldQuery.MASK_BODY, _events)
+		var moved: float = Vector2(state.feet.x - before.x, state.feet.z - before.z).length()
+		assert_le(moved, most, "step %d moved %f in plan" % [index, moved])
+
+	assert_true(state.feet.x > 1.6, "across, got %s" % state.feet)
+	assert_almost_eq(state.feet.y, 0.0, TOLERANCE, "on the far floor")
+	assert_eq(_count(WalkEvent.Kind.LANDED), 1, "one landing")
+
+
+func test_a_fall_onto_a_45_degree_face_lands_once_at_first_touch_sliding() -> void:
+	# Party movement story 006, lead ruling 2: the rim touches first; ground is asked down the
+	# middle line to the contact less radius x tan(slope).
+	var normal: Vector3 = Vector3(-sin(PI / 4.0), cos(PI / 4.0), 0)
+	_world.add_plane(Plane(normal, 0.0), &"stone", 1, AABB(Vector3(-3, -3, -3), Vector3(6, 6, 6)))
+	_world.add_plane(Plane(Vector3.UP, -3.0), &"stone")
+	var state: WalkerState = _in_air(Vector3(0, 3.0, 0))
+	var touched: bool = false
+
+	for index: int in 120:
+		var was_above: float = state.feet.y
+		_walker.step(state, Vector3.ZERO, DT, WorldQuery.MASK_BODY, _events)
+		if not touched and _count(WalkEvent.Kind.LANDED) == 1:
+			touched = true
+			assert_ge(was_above, RADIUS, "landed in the step the rim touched")
+			assert_eq(state.where, CylinderWalker.Where.SLIDING, "Sliding on the steep face")
+			assert_almost_eq(state.feet.y, state.feet.x, 0.001, "the feet on the face at the middle")
+			assert_almost_eq(_first(WalkEvent.Kind.LANDED).height, 3.0, 0.001, "from 3 m to the middle's ground at the touch")
+
+	assert_true(touched, "landed")
+	assert_eq(_count(WalkEvent.Kind.LANDED), 1, "one landing; none when the slide ends")
+	assert_eq(state.where, CylinderWalker.Where.ON_GROUND, "stands on the floor")
+	assert_almost_eq(state.feet.y, -3.0, TOLERANCE)
 
 
 func _in_air(feet: Vector3) -> WalkerState:

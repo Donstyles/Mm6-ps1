@@ -399,8 +399,8 @@ func _air_step(state: WalkerState, velocity: Vector3, time: float, mask: int,
 		time_left *= 1.0 - fraction
 		var remaining: Vector3 = rest * (1.0 - fraction)
 		if normal.y > FLOOR_NORMAL_Y:
-			if _world.ground_at(at, at.y + LANDING_ABOVE, at.y - LANDING_BELOW, _body.radius,
-					flat, _ground):
+			if _world.ground_at(at, at.y + LANDING_ABOVE, at.y - _landing_depth(normal),
+					_body.radius, flat, _ground):
 				_land(state, at, start.y - at.y, v0, out_events)
 				return 0.0 if _ended else time_left
 			return _on_lip(state, at, _hit.point, flat, time_left, mask)
@@ -524,13 +524,25 @@ func _creature_top(state: WalkerState, start: Vector3, motion: Vector3) -> float
 
 
 # Decision 4, a wall in the air: a step-up try first. Up by at most `step_height` from the contact
-# `at`, forward by the rest's flat part, then ground from the raised bottom down to 0.05 m below the
-# feet: walkable ground that is not `cannot_stand` there is a landing (true).
+# `at`, then a forward cast that reaches the middle at least `radius` past the wall contact
+# (party movement story 006, lead rulings 1 and 5; world queries story 018 rulings 8 and 10): the
+# reach only finds the far side's ground (from the raised bottom down to 0.05 m below the feet;
+# walkable and not `cannot_stand`), it never moves the body. The body moves forward by the rest's
+# flat part only: with ground under the middle there it is a landing; else it is lifted onto the
+# far ground's height In the air, resting on the far side's lip, and the lip carry takes it on in
+# the following rounds at `slide_speed`. True when the try held (`_hit.fraction` is then the share
+# of the rest made).
 func _step_up(state: WalkerState, at: Vector3, remaining: Vector3, dropped: float, v0: float,
 		out_events: Array[WalkEvent]) -> bool:
 	var forward: Vector3 = Vector3(remaining.x, 0.0, remaining.z)
-	if forward.length_squared() < REST_MIN_SQUARED:
+	var asked: float = forward.length()
+	if asked * asked < REST_MIN_SQUARED:
 		return false
+	var direction: Vector3 = forward / asked
+	var contact: Vector3 = _hit.point
+	var reach: float = Vector2(contact.x - at.x, contact.z - at.z).dot(Vector2(direction.x, direction.z)) \
+			+ _body.radius
+	forward = direction * maxf(asked, reach)
 	_world.sweep(at, Vector3.UP * _body.step_height, _body.radius, _body.height, _mask, &"", _hit)
 	var lift: float = (_hit.fraction if _hit.hit else 1.0) * _body.step_height
 	if lift <= STEP_UP_ROOM_MIN:
@@ -541,14 +553,36 @@ func _step_up(state: WalkerState, at: Vector3, remaining: Vector3, dropped: floa
 	if made <= STEP_UP_FRACTION_MIN:
 		return false
 	var ahead: Vector3 = raised + forward * made
-	if not _world.ground_at(ahead, ahead.y, at.y - _knobs.skin - LANDING_BELOW, _body.radius,
-			forward, _ground):
+	var bottom: float = at.y - _knobs.skin - LANDING_BELOW
+	if not _world.ground_at(ahead, ahead.y, bottom, _body.radius, forward, _ground):
 		return false
 	if _ground.normal.y < _walkable_y or _cannot_stand.has(_ground.ground_kind):
 		return false
-	_land(state, ahead, dropped, v0, out_events)
-	_hit.fraction = made
+	var far_height: float = _ground.height
+	var reached: float = made * forward.length()
+	var moved: float = minf(asked, reached)
+	var to: Vector3 = raised + direction * moved
+	_hit.fraction = moved / asked
+	if moved >= reached or (_world.ground_at(to, to.y, bottom, _body.radius, forward, _ground)
+			and _ground.normal.y >= _walkable_y and not _cannot_stand.has(_ground.ground_kind)):
+		_land(state, to, dropped, v0, out_events)
+		return true
+	# On the far side's lip: no fall speed while resting there (as `_on_lip`).
+	state.feet = Vector3(to.x, far_height, to.z)
+	state.fall_speed = 0.0
+	state.highest_feet = maxf(state.highest_feet, state.feet.y)
 	return true
+
+
+# How far below a floor contact in the air the middle line is asked for ground (Decision 4's 0.05
+# m). Party movement story 006, lead ruling 2 (world queries story 018 ruling 9): on a face steeper
+# than walkable the cylinder's rim touches first, `radius x tan(slope)` above the middle's ground,
+# so that drop is added and the touch is a landing (Sliding), not a lip.
+func _landing_depth(normal: Vector3) -> float:
+	if normal.y >= _walkable_y:
+		return LANDING_BELOW
+	var flat: float = Vector2(normal.x, normal.z).length()
+	return LANDING_BELOW + _body.radius * flat / normal.y
 
 
 # Decision 4's landing at `at` (the cast's bottom), `dropped` metres below the step's start, on the

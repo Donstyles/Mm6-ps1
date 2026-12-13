@@ -191,7 +191,12 @@ func sweep(feet: Vector3, motion: Vector3, radius: float, height: float, mask: i
 			out.kind = _kind_of(shape)
 			out.normal = _normal
 			out.part_id = shape.part_id
-			out.point = _contact_point(feet + motion * _t, height, shape)
+			if shape.is_plane:
+				# The touching point of the cylinder (its support toward the plane), not the
+				# middle line projected (party movement story 006, lead ruling 2).
+				out.point = _support(feet + motion * _t, radius, height, shape.plane.normal)
+			else:
+				out.point = _contact_point(feet + motion * _t, height, shape)
 	if out.hit:
 		var length: float = motion.length()
 		out.fraction = maxf(0.0, best - (skin / length if length > 0.0 else 0.0))

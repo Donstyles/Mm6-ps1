@@ -110,17 +110,21 @@ func step(clocks: ClockView) -> void:
 			body.where == CylinderWalker.Where.IN_AIR, walk_speed, dt, _knobs)
 	var pushed: Vector3 = MovementFormulas.push_step(_state.push, dt, _knobs.push_decay_time)
 	var handed: Vector3 = _state.walk
+	if body.where == CylinderWalker.Where.ON_GROUND:
+		handed = MovementFormulas.along_ground(handed, body.ground.normal)
 	if dt > 0.0:
 		handed += pushed / dt
 	var from: Vector3 = body.feet
 	var was: CylinderWalker.Where = body.where
+	var was_carried: bool = was == CylinderWalker.Where.IN_AIR and body.fall_speed <= 0.0
 	_walk_events.clear()
 	_walker.step(body, handed, dt, WorldQuery.MASK_BODY, _walk_events)
 	if dt > 0.0:
 		_state.moved = (body.feet - from) / dt
-		_keep_what_the_world_let(was, handed)
+		_keep_what_the_world_let(was, was_carried, handed)
 	_look_step(clocks)
 	# Seam: story 012 calls `keeper.set_eyes` here.
+	_announce()
 
 
 ## Disconnects every connection made to this module (ADR-0005 Decision 10). Safe to call twice.
@@ -155,6 +159,23 @@ func where() -> CylinderWalker.Where:
 	return _state.body.where
 
 
+# ADR-0010 Decision 3 step 5 and ADR-0006: the move's events, in the order the walker appended
+# them, as one burst once the state is final (every query above already answers the new state).
+# A move with no events emits nothing.
+func _announce() -> void:
+	if _walk_events.is_empty():
+		return
+	_announcing = true
+	for event: WalkEvent in _walk_events:
+		match event.kind:
+			WalkEvent.Kind.LEFT_GROUND:
+				left_ground.emit()
+			WalkEvent.Kind.LANDED:
+				landed.emit(event.height, event.speed)
+	_announcing = false
+	_walk_events.clear()
+
+
 # `walk_slowly` from this frame's press and release events, in order (ADR-0009: events, not
 # `is_down`; a cancelled press is no release, but the action is no longer held).
 func _read_walk_slowly() -> void:
@@ -177,11 +198,16 @@ func _look_step(clocks: ClockView) -> void:
 # Rule 6's "never sticks" (AC-14): on the ground or in the air, the part of the eased walk that
 # the world took away (a wall met) is dropped, so turning away from a wall moves at once. The
 # world's loss is the flat velocity handed less the flat velocity made; only the walk's part along
-# that loss is dropped (a push into a wall never turns the walk). Sliding replaces the motion, so
-# no loss is read there.
-func _keep_what_the_world_let(was: CylinderWalker.Where, handed: Vector3) -> void:
+# that loss is dropped (a push into a wall never turns the walk). Sliding replaces the motion, and
+# so does a carry in the air (a foot on a lip, a creature's top: ADR-0010 Decision 4), which keeps
+# the body In the air with no fall speed; no loss is read in a step that began or ended carried
+# (`was_carried`: In the air with no fall speed at the step's start).
+func _keep_what_the_world_let(was: CylinderWalker.Where, was_carried: bool,
+		handed: Vector3) -> void:
 	var now: CylinderWalker.Where = _state.body.where
 	if was == CylinderWalker.Where.SLIDING or now == CylinderWalker.Where.SLIDING:
+		return
+	if was_carried or (now == CylinderWalker.Where.IN_AIR and _state.body.fall_speed <= 0.0):
 		return
 	var made: Vector3 = Vector3(_state.moved.x, 0.0, _state.moved.z)
 	var lost: Vector3 = Vector3(handed.x, 0.0, handed.z) - made

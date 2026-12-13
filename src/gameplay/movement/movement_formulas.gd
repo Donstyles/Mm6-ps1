@@ -84,6 +84,20 @@ static func target_velocity(walk_speed: float, move: Vector2, yaw: float, carefu
 	return flat.rotated(Vector3.UP, yaw) * speed
 
 
+## Formulas 3 and 4 are measured along the ground underfoot (the Formulas preamble: a slope neither
+## speeds nor slows the party). `CylinderWalker` keeps a piece's flat length up a walkable slope, so
+## the flat walk it is handed is `velocity` shortened until its motion along the plane of
+## `ground_normal` is `velocity`'s length. Level ground, a normal with no upward part, or no
+## velocity changes nothing.
+static func along_ground(velocity: Vector3, ground_normal: Vector3) -> Vector3:
+	var flat: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+	var speed: float = flat.length()
+	if speed <= 0.0 or ground_normal.y <= 0.0:
+		return flat
+	var rise: float = -(ground_normal.x * flat.x + ground_normal.z * flat.z) / ground_normal.y
+	return flat * (speed / sqrt(speed * speed + rise * rise))
+
+
 ## Formula 4: `velocity` moved toward `target` by at most `rate x dt`, never past it. The rate is
 ## `walk_speed / accel_time` while `moving` (move's length above 0), else `walk_speed / stop_time`,
 ## times `air_control` when `in_air`. A step of 0 or less changes nothing.
