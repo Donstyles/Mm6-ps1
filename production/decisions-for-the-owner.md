@@ -14,10 +14,38 @@ The technical plan is written as seventeen records (how a frame runs, how the sy
 The project's rule is that a record only counts as accepted when you say so yourself. The technical director would not take "you have free reign" as that word, so none is accepted yet. (`docs/architecture/acceptance-decision-2026-12-13.md`)
 
 - **Fourteen are ready.** Reply "accept the fourteen" and they are marked accepted. You do not need to read them. (ADR-0004 to ADR-0015, ADR-0017, ADR-0018)
-- **Three wait for something real.** The record for how the picture is drawn waits for two things: you look at one real creature in the game's look (its warning move, its shadow, a spell's light, a hit) and do not turn it down; and one run on a real graphics card. The records for how places are made and what a save holds follow it. (ADR-0002, then ADR-0001, then ADR-0003)
+- **Three wait for something real.** The record for how the picture is drawn waits for two things: you look at one real creature in the game's look (its warning move, its shadow, a spell's light, a hit) and do not turn it down; and one run on a real graphics card. Both are ready for you now: the creature in the next part, the run in the line below. The records for how places are made and what a save holds follow it. (ADR-0002, then ADR-0001, then ADR-0003)
 - **The run on a real graphics card is ready for you.** A small program is built for Windows, Linux and macOS. You start it once and leave its window open for about three minutes; it draws test scenes by itself, closes, and leaves one text file, `folded-kingdom-measure.txt`, which you send back. The file holds the processor, the graphics chip and the measures; no user name and no folder names. It sends nothing anywhere by itself. Get it from `https://github.com/donstyles/mm6-ps1/actions/runs/49064376027` while logged in to GitHub: at the bottom of that page, under "Artifacts", pick your system. A short note beside the program says how to start it. So far it has only run on software drawing in the agents' container (16 measures pass, 4 only inform); the Windows and macOS versions have never been started by anyone. (`prototypes/real-card-kit-spike/`)
 
-Until you answer, design, tests, the creature for you and the build setup go on. What waits is the building of the game proper.
+Until you answer, design, tests and the build setup go on. What waits is the building of the game proper.
+
+## The creature is ready for you to look at (2026-12-13)
+
+This is the first of the two things the picture record waits for. It is a clip of 16 seconds with four stills beside it: `prototypes/owners-look-spike/shots/owners_look_540.mp4`. You stand in a stone corridor by torchlight, a Needlejaw comes in from the sunlit court, you cast fire at it, it bites, you follow it out and kill it in the sun. The clip shows its warning move, its shadow, a spell's light and a hit.
+
+**The one question: is this the look?** If you do not turn it down, that condition is met. Say what you dislike in your own words.
+
+Keep in mind while you look:
+
+- This is the smallest creature in the game, seen from the distance it really fights at. Bigger ones will fill more of the picture.
+- The corridor and the court were dressed quickly to stand behind the creature. They are not a finished place. The court from the earlier look test is still the standard for places.
+- The creature's feet are not made yet.
+- It was drawn by software and not by a graphics card, so nothing about speed can be read from it.
+
+Decided for you around the clip (strike what you dislike; ruling R100 in `design/gdd/reviews/cross-document-rulings-2026-12-12.md`):
+
+- A spell's fire lights the walls from the first instant you see the fire. Before, the light came a blink late and the fire looked pasted onto the picture.
+- Close up, the spell's hit is drawn dim on purpose. A design rule keeps a bright flash from hiding the creature's next warning move. It reads weakly in the clip. Tell us if you think so. The full flash is the one at the far end of the corridor.
+- A heavy blow throws chips that fly, fall and lie for a moment, and a short puff of dust (a third of a second). Neither is ever bright.
+- The creature's skin was made lighter so it can be read under the torch.
+- When the creature bites at your feet, you look down at it. The game does not push you back.
+
+Two things here need your yes. For these two, silence does not count:
+
+- **The party's light gives way to the sun.** It fades by itself as you step into sunlight and comes back in shade, over about a third of a second. You never switch it and the game never puts it out. You see it at the doorway in the clip. Without it the torch washed out the creature's shadow in sunlight and turned the near stone tan.
+- **How dark a creature's skin may be.** The art director proposes a floor: a creature's main colour is never darker than about a third of the way from black to white, so that every creature can be read by torchlight. It goes into the art bible only when you say yes. A truly dark creature would then need its own answer.
+
+What did not come out as asked, plainly: the puff of dust is fainter than the art director wanted; one wall at the doorway brightens in a visible step as the torch passes close to it; for about a second on the way out you see mostly wall; at the bite the creature's back touches the top of the picture. The full list is at the end of `prototypes/owners-look-spike/README.md`.
 
 ## Waiting for your answer
 
@@ -33,7 +61,7 @@ Until you answer, design, tests, the creature for you and the build setup go on.
 
 The design was judged at two gates on 2026-12-12. The first passed. The second ended with concerns and nothing blocking, and the project moved on to technical setup. Normally you would be asked to accept each open point yourself. You told the agents not to ask, so they accepted these for you. Say so if you want any of them handled first, or the move undone. (`production/gate-checks/gate-technical-setup-2026-12-12.md`)
 
-- No creature is approved yet. The first one made lost its long jaw when seen from the front; a second pass fixed that (the head is held turned, the teeth are kept). The art director judged the second pass: it proves the way of making creatures works, but it is not the creature's look yet, because the body is lit flat and looks cut from card, and its shadow is faint. It is reworked with soft shading and shown to you in a real place before anything is built on it.
+- No creature is approved yet. The first one made lost its long jaw when seen from the front; a second pass fixed that (the head is held turned, the teeth are kept). The art director judged the second pass: it proves the way of making creatures works, but it is not the creature's look yet, because the body is lit flat and looks cut from card, and its shadow is faint. It is reworked with soft shading and shown to you in a real place before anything is built on it. Done on 2026-12-13: see "The creature is ready for you to look at" above.
 - Your five answers above are still open. The choice in use stands until you answer.
 - The art bible is one text now (see the next part). One portrait (Tobin, ailing) reads too close to his resting face and is looked at again in the HUD's frame.
 - The estimate for technical setup (four to six working sessions) may be too low. It is checked again halfway.
