@@ -33,6 +33,7 @@ var ground_n := Vector3.UP
 var carried := Vector3.ZERO
 var last_ground := Vector3.ZERO
 var no_progress := 0
+var deep := {}             # body RID id -> true: faces of the cannot_stand kind deep_water
 var parts := {}            # body RID id -> [old Transform3D, new Transform3D]  (the registry's frame record)
 var events := []
 var queries := 0
@@ -45,8 +46,8 @@ func _init(state_: PhysicsDirectSpaceState3D) -> void:
 	shape.radius = R
 	shape.height = H
 	q.shape = shape
-	q.collision_mask = 3
-	rq.collision_mask = 3
+	q.collision_mask = 7   # bodies: cells, parts and body-only walls (layer 3)
+	rq.collision_mask = 7
 
 
 func centre(f: Vector3, lift: float) -> Vector3:
@@ -230,6 +231,9 @@ func walk(dt: float, hvel: Vector3) -> float:
 			break
 		var bottom := c1.y - H * 0.5
 		var g := ground(c1.x, c1.z, bottom, feet.y - STEP - 0.01, piece)
+		if not g.is_empty() and deep.has((g["rid"] as RID).get_id()):
+			blocked_pieces += 1
+			break
 		if not g.is_empty():
 			var gy: float = g["position"].y
 			var gn: Vector3 = g["normal"]
@@ -297,6 +301,13 @@ func air(dt: float, hvel: Vector3) -> float:
 		if n.y > 0.05:
 			var bottom := c.y - H * 0.5
 			var g := ground(c.x, c.z, bottom + 0.01, bottom - 0.05, hvel)
+			if not g.is_empty() and deep.has((g["rid"] as RID).get_id()):
+				events.append(["returned", "cannot_stand"])
+				feet = last_ground
+				state = S.GROUND
+				fall_speed = 0.0
+				carried = Vector3.ZERO
+				return 0.0
 			if not g.is_empty():
 				feet = Vector3(c.x, g["position"].y, c.z)
 				var v_land := speed_after(fall_speed, c_start.y - c.y)
@@ -329,7 +340,7 @@ func air(dt: float, hvel: Vector3) -> float:
 				if f2 > 1e-3:
 					var c2 := cu + hm * f2
 					var g2 := ground(c2.x, c2.z, c2.y - H * 0.5, fe.y - 0.05, hm)
-					if not g2.is_empty() and (g2["normal"] as Vector3).y >= walk_cos:
+					if not g2.is_empty() and (g2["normal"] as Vector3).y >= walk_cos and not deep.has((g2["rid"] as RID).get_id()):
 						feet = Vector3(c2.x, g2["position"].y, c2.z)
 						events.append(["landed", top_y - feet.y, speed_after(fall_speed, c_start.y - c.y)])
 						state = S.GROUND

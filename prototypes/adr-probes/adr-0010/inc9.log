@@ -1,0 +1,17 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+P5b|r=0.375|included_9|10m|points=11|end_to_goal=0.25|us_median=412|us_worst=991
+P5b|r=0.375|included_9|60m_cross_seam|points=54|end_to_goal=0.25|us_median=466|us_worst=562
+P5b|r=0.375|included_9|120m_in_window|points=116|end_to_goal=0.25|us_median=916|us_worst=1192
+P5b|r=0.375|included_9|goal_outside_window|points=71|end_to_goal=172.00|us_median=598|us_worst=718
+P5b|r=0.375|whole_map|10m|points=11|end_to_goal=0.25|us_median=2086|us_worst=2817
+P5b|r=0.375|whole_map|60m_cross_seam|points=54|end_to_goal=0.25|us_median=2238|us_worst=2349
+P5b|r=0.375|whole_map|120m_in_window|points=116|end_to_goal=0.25|us_median=2802|us_worst=3144
+P5b|r=0.375|whole_map|goal_outside_window|points=163|end_to_goal=0.25|us_median=2694|us_worst=2777
+P5b|r=1.000|included_9|10m|points=12|end_to_goal=0.25|us_median=463|us_worst=964
+P5b|r=1.000|included_9|60m_cross_seam|points=57|end_to_goal=0.25|us_median=536|us_worst=616
+P5b|r=1.000|included_9|120m_in_window|points=125|end_to_goal=0.25|us_median=1086|us_worst=1362
+P5b|r=1.000|included_9|goal_outside_window|points=66|end_to_goal=172.00|us_median=677|us_worst=733
+P5b|r=1.000|whole_map|10m|points=12|end_to_goal=0.25|us_median=2437|us_worst=2887
+P5b|r=1.000|whole_map|60m_cross_seam|points=57|end_to_goal=0.25|us_median=2572|us_worst=2704
+P5b|r=1.000|whole_map|120m_in_window|points=125|end_to_goal=0.25|us_median=3259|us_worst=3506
+P5b|r=1.000|whole_map|goal_outside_window|points=199|end_to_goal=0.25|us_median=3224|us_worst=3567

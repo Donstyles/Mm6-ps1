@@ -1,0 +1,9 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+P11|r=0.375|two_cells_east|points=71|end=(448.00,322.00)|end_to_goal=60.00|window_box_nearest_to_goal=(448.00,322.00)|end_to_that=0.25|start_to_goal=186.00|rids_outside_window=0|us_median=567|us_worst=1309
+P11|r=0.375|two_cells_diag|points=107|end=(448.00,448.00)|end_to_goal=84.85|window_box_nearest_to_goal=(448.00,448.00)|end_to_that=0.25|start_to_goal=263.04|rids_outside_window=0|us_median=1026|us_worst=1242
+P11|r=0.375|far_west_600m|points=55|end=(256.00,350.00)|end_to_goal=556.00|window_box_nearest_to_goal=(256.00,350.00)|end_to_that=0.25|start_to_goal=622.63|rids_outside_window=0|us_median=488|us_worst=556
+P11|r=0.375|inside_window|points=58|end=(414.00,330.00)|end_to_goal=0.25|window_box_nearest_to_goal=(414.00,330.00)|end_to_that=0.25|start_to_goal=92.35|rids_outside_window=0|us_median=441|us_worst=522
+P11|r=1.000|two_cells_east|points=66|end=(448.00,322.00)|end_to_goal=60.00|window_box_nearest_to_goal=(448.00,322.00)|end_to_that=0.25|start_to_goal=186.00|rids_outside_window=0|us_median=643|us_worst=1440
+P11|r=1.000|two_cells_diag|points=112|end=(448.00,448.00)|end_to_goal=84.85|window_box_nearest_to_goal=(448.00,448.00)|end_to_that=0.25|start_to_goal=263.04|rids_outside_window=0|us_median=1235|us_worst=1557
+P11|r=1.000|far_west_600m|points=74|end=(256.00,350.00)|end_to_goal=556.00|window_box_nearest_to_goal=(256.00,350.00)|end_to_that=0.25|start_to_goal=622.63|rids_outside_window=0|us_median=561|us_worst=629
+P11|r=1.000|inside_window|points=58|end=(414.00,330.00)|end_to_goal=0.25|window_box_nearest_to_goal=(414.00,330.00)|end_to_that=0.25|start_to_goal=92.35|rids_outside_window=0|us_median=519|us_worst=572

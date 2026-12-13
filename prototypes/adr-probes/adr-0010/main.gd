@@ -30,6 +30,8 @@ func _process(_d: float) -> void:
 		"faceidx": suite_faceidx()
 		"creatures": suite_creatures()
 		"grid": suite_grid()
+		"nav9": await suite_nav9()
+		"water": suite_water()
 	get_tree().quit()
 
 
@@ -168,6 +170,34 @@ func scen(name: String, dt: float) -> Dictionary:
 			d["time"] = 2.0
 			d["script"] = func(t: float) -> Transform3D:
 				return Transform3D(Basis(), Vector3(2.0 * t, 0, 0))
+		"water_wade", "water_wade03", "water_edge", "water_fall":
+			# shore y=0 for x<0; bed shelving 0.25 m per m from x=0; water surface y=0. deep_water is a
+			# closed solid: top at the surface from the line where depth passes wade_depth, skirt down to the bed.
+			var wd := 0.3 if name == "water_wade03" else 0.5
+			var xe := wd / 0.25
+			fl.call(-10, -6, 0, 6)
+			var bed := PackedVector3Array()
+			Geom.quad(bed, Vector3(0, 0, -6), Vector3(12, -3, -6), Vector3(12, -3, 6), Vector3(0, 0, 6))
+			g.add_mesh(sp, bed)
+			var deep := PackedVector3Array()
+			Geom.quad(deep, Vector3(xe, 0, -6), Vector3(xe, 0, 6), Vector3(12, 0, 6), Vector3(12, 0, -6))
+			var drid := g.add_mesh(sp, deep)
+			# the edge: a wall on layer 3 (bodies only, not MASK_WORLD) from the bed up to 2 m above the surface
+			var edge := PackedVector3Array()
+			Geom.quad(edge, Vector3(xe, -wd, -6), Vector3(xe, -wd, 6), Vector3(xe, 2.0, 6), Vector3(xe, 2.0, -6))
+			g.add_mesh(sp, edge, Transform3D(), 4)
+			d["deep"] = {drid.get_id(): true}
+			d["start"] = Vector3(-3, 0, 0)
+			d["vel"] = Vector3(3, 0, 0)
+			d["time"] = 4.0
+			if name == "water_edge":
+				d["start"] = Vector3(1.0, -0.25, -4)
+				d["vel"] = Vector3(0.5, 0, 1).normalized() * 3.0
+				d["time"] = 3.0
+			if name == "water_fall":
+				g.add_mesh(sp, Geom.box_faces(Vector3(4, 0, -1), Vector3(6, 5, 1)))
+				d["start"] = Vector3(5, 5, 0)
+				d["time"] = 2.0
 	return d
 
 
@@ -177,6 +207,7 @@ func run_scen(name: String, dt: float) -> Dictionary:
 	var m := Mover.new(PhysicsServer3D.space_get_direct_state(sp))
 	m.feet = d["start"]
 	m.parts = d["parts"]
+	m.deep = d.get("deep", {})
 	m.last_ground = m.feet
 	m.walk(0.0, Vector3.ZERO)   # place_at's ground probe: sets the ground and the part underfoot
 	var steps := int(round(float(d["time"]) / dt))
@@ -243,6 +274,97 @@ func run_scen(name: String, dt: float) -> Dictionary:
 		"q_max": max_q, "q_mean": float(tot_q) / steps, "us_mean": float(usec) / steps, "us_worst": worst_us,
 		"static_overlap_frames": static_overlap_frames, "part_overlap": max_part_overlap, "lift_err": lift_err,
 		"overlap_static_starts": m.overlap_static}
+
+
+func suite_water() -> void:
+	for n in ["water_wade", "water_wade03", "water_edge", "water_fall"]:
+		var ends := []
+		for dt in DTS:
+			var r := run_scen(n, dt)
+			ends.append(r["end"])
+			print("WATER|%s|dt=%.4f|end=(%.4f,%.4f,%.4f)|state=%d|events=%s|landed=%s|blocked_pieces=%d|q_max=%d|us_mean=%.1f" % [
+				n, dt, r["end"].x, r["end"].y, r["end"].z, r["state"], str(r["events"]), str(r["landed"]), r["blocked_pieces"], r["q_max"], r["us_mean"]])
+		var spread := 0.0
+		for e in ends:
+			for e2 in ends:
+				spread = maxf(spread, (e as Vector3).distance_to(e2))
+		print("SPREAD|%s|%.4f m" % [n, spread])
+
+
+func suite_nav9() -> void:
+	# the navigation window: 3 x 3 cells of the same pillared mesh as suite_nav, at both radii
+	var tree := get_tree()
+	for radius in [0.375, 1.0]:
+		var nm := bake_cell(radius, 1.75 if radius < 0.5 else 3.0, true)
+		var map := NavigationServer3D.map_create()
+		NavigationServer3D.map_set_cell_size(map, 0.125)
+		NavigationServer3D.map_set_cell_height(map, 0.125)
+		NavigationServer3D.map_set_use_async_iterations(map, false)
+		NavigationServer3D.map_set_active(map, true)
+		var regs := []
+		for cx in 3:
+			for cz in 3:
+				var r := NavigationServer3D.region_create()
+				NavigationServer3D.region_set_use_async_iterations(r, false)
+				NavigationServer3D.region_set_transform(r, Transform3D(Basis(), Vector3(cx * 64, 0, cz * 64)))
+				NavigationServer3D.region_set_navigation_mesh(r, nm)
+				NavigationServer3D.region_set_map(r, map)
+				regs.append(r)
+		for k in 3:
+			await tree.physics_frame
+		var qp := NavigationPathQueryParameters3D.new()
+		qp.map = map
+		var qr := NavigationPathQueryResult3D.new()
+		var cases := {"10m": [Vector3(66, 0, 66), Vector3(73, 0, 73)], "60m_cross_seam": [Vector3(104, 0, 66), Vector3(159, 0, 84)],
+			"120m_corner": [Vector3(2, 0, 2), Vector3(185, 0, 100)], "goal_in_pillar": [Vector3(66, 0, 66), Vector3(70, 0, 69.5)]}
+		for c in cases:
+			qp.start_position = cases[c][0]
+			qp.target_position = cases[c][1]
+			var times := []
+			for k in 25:
+				var s0 := Time.get_ticks_usec()
+				NavigationServer3D.query_path(qp, qr)
+				times.append(Time.get_ticks_usec() - s0)
+			times.sort()
+			var endp: Vector3 = qr.path[qr.path.size() - 1] if qr.path.size() > 0 else Vector3.INF
+			print("NAV9|r=%.3f|polys_per_cell=%d|%s|points=%d|end_to_goal=%.2f|us_median=%d|us_worst=%d" % [radius, nm.get_polygon_count(), c, qr.path.size(), endp.distance_to(cases[c][1]), times[12], times[24]])
+		var tc := []
+		for k in 25:
+			var s1 := Time.get_ticks_usec()
+			NavigationServer3D.map_get_closest_point(map, Vector3(100, 0, 100))
+			tc.append(Time.get_ticks_usec() - s1)
+		tc.sort()
+		print("NAV9CLOSEST|r=%.3f|us_median=%d" % [radius, tc[12]])
+		var base_us := []
+		for k in 3:
+			var sb := Time.get_ticks_usec()
+			await tree.physics_frame
+			base_us.append(Time.get_ticks_usec() - sb)
+		print("NAV9TICK|r=%.3f|wall time of a physics tick with no change: %s us" % [radius, str(base_us)])
+		# the window moving one cell: 3 regions off, 3 on; cost of the calls and ticks until answered
+		var extra := []
+		var s2 := Time.get_ticks_usec()
+		for cz in 3:
+			NavigationServer3D.region_set_map(regs[cz], RID())
+			var r := NavigationServer3D.region_create()
+			NavigationServer3D.region_set_use_async_iterations(r, false)
+			NavigationServer3D.region_set_transform(r, Transform3D(Basis(), Vector3(3 * 64, 0, cz * 64)))
+			NavigationServer3D.region_set_navigation_mesh(r, nm)
+			NavigationServer3D.region_set_map(r, map)
+			extra.append(r)
+		var call_us := Time.get_ticks_usec() - s2
+		var id0 := NavigationServer3D.map_get_iteration_id(map)
+		var ticks := 0
+		var tick_us := 0
+		while NavigationServer3D.map_get_iteration_id(map) == id0 and ticks < 10:
+			var s3 := Time.get_ticks_usec()
+			await tree.physics_frame
+			tick_us = Time.get_ticks_usec() - s3
+			ticks += 1
+		print("NAV9MOVE|r=%.3f|6 region_set_map calls %d us|answered after %d physics ticks|last tick wall time %d us" % [radius, call_us, ticks, tick_us])
+		for r in regs + extra:
+			NavigationServer3D.free_rid(r)
+		NavigationServer3D.free_rid(map)
 
 
 func suite_move() -> void:

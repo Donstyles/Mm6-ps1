@@ -1,0 +1,5 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+# The probes here are evidence the architecture records cite. Keep their logs
+# and export presets, which the root ignore rules would drop.
+!*.log
+!export_presets.cfg

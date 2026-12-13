@@ -1,0 +1,151 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ENGINE|Jolt Physics|edge_removal=true|face_index=false
+MOVE|stairs5|dt=0.0042|end=(13.9999,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=5|us_mean=12.4|us_worst=64|static_overlap=145|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|stairs5|dt=0.0069|end=(14.0000,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=5|us_mean=12.6|us_worst=86|static_overlap=88|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|stairs5|dt=0.0167|end=(14.0000,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=8.0|q_max=8|us_mean=21.0|us_worst=63|static_overlap=36|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|stairs5|dt=0.0333|end=(14.0000,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=11.0|q_max=11|us_mean=29.4|us_worst=81|static_overlap=17|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|stairs5|dt=0.1000|end=(14.0000,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=23.0|q_max=23|us_mean=61.0|us_worst=126|static_overlap=5|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|stairs5|dt=0.2000|end=(14.0000,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=44.0|q_max=44|us_mean=112.3|us_worst=228|static_overlap=2|part_overlap=0|lift_err=0.00000|start_overlaps=0
+SPREAD|stairs5|max end distance across step lengths=0.0001 m
+MOVE|stairs9|dt=0.0042|end=(18.0001,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=5|us_mean=11.3|us_worst=73|static_overlap=113|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|stairs9|dt=0.0069|end=(18.0000,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=5|us_mean=12.3|us_worst=86|static_overlap=64|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|stairs9|dt=0.0167|end=(18.0000,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=8.0|q_max=8|us_mean=18.8|us_worst=79|static_overlap=27|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|stairs9|dt=0.0333|end=(18.0000,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=11.0|q_max=11|us_mean=26.9|us_worst=87|static_overlap=14|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|stairs9|dt=0.1000|end=(18.0000,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=29.0|q_max=29|us_mean=72.7|us_worst=162|static_overlap=6|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|stairs9|dt=0.2000|end=(18.0000,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=56.0|q_max=56|us_mean=135.6|us_worst=236|static_overlap=4|part_overlap=0|lift_err=0.00000|start_overlaps=0
+SPREAD|stairs9|max end distance across step lengths=0.0001 m
+MOVE|ramp40|dt=0.0042|end=(10.0000,3.3564,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=7|us_mean=11.0|us_worst=51|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|ramp40|dt=0.0069|end=(10.0000,3.3564,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=5|us_mean=11.2|us_worst=62|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|ramp40|dt=0.0167|end=(10.0000,3.3564,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=7|us_mean=11.0|us_worst=33|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|ramp40|dt=0.0333|end=(10.0000,3.3564,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=8.0|q_max=10|us_mean=18.6|us_worst=55|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|ramp40|dt=0.1000|end=(10.0000,3.3564,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=20.6|q_max=27|us_mean=58.0|us_worst=139|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|ramp40|dt=0.2000|end=(10.0000,3.3564,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=39.2|q_max=52|us_mean=105.5|us_worst=242|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+SPREAD|ramp40|max end distance across step lengths=0.0000 m
+MOVE|ramp45|dt=0.0042|end=(1.9973,0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=381|q_mean=5.0|q_max=7|us_mean=11.9|us_worst=47|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|ramp45|dt=0.0069|end=(1.9792,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=231|q_mean=5.0|q_max=5|us_mean=12.4|us_worst=274|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|ramp45|dt=0.0167|end=(1.9529,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=95|q_mean=5.8|q_max=7|us_mean=20.3|us_worst=59|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|ramp45|dt=0.0333|end=(1.9891,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=47|q_mean=6.5|q_max=10|us_mean=20.7|us_worst=47|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|ramp45|dt=0.1000|end=(1.9172,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=15|q_mean=8.0|q_max=17|us_mean=19.0|us_worst=74|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|ramp45|dt=0.2000|end=(1.9343,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=7|q_mean=14.1|q_max=32|us_mean=35.0|us_worst=61|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+SPREAD|ramp45|max end distance across step lengths=0.0801 m
+MOVE|slide50|dt=0.0042|end=(3.3713,-0.0000,-0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=5|us_mean=12.9|us_worst=78|static_overlap=46|part_overlap=0|lift_err=0.00000|start_overlaps=131
+MOVE|slide50|dt=0.0069|end=(3.3728,-0.0000,-0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=5|us_mean=12.9|us_worst=59|static_overlap=28|part_overlap=0|lift_err=0.00000|start_overlaps=79
+MOVE|slide50|dt=0.0167|end=(3.3808,-0.0000,-0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=5|us_mean=13.8|us_worst=81|static_overlap=11|part_overlap=0|lift_err=0.00000|start_overlaps=33
+MOVE|slide50|dt=0.0333|end=(3.3808,-0.0000,-0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=5|us_mean=14.2|us_worst=60|static_overlap=6|part_overlap=0|lift_err=0.00000|start_overlaps=17
+MOVE|slide50|dt=0.1000|end=(3.3998,-0.0000,-0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=9.1|q_max=11|us_mean=26.6|us_worst=71|static_overlap=2|part_overlap=0|lift_err=0.00000|start_overlaps=5
+MOVE|slide50|dt=0.2000|end=(3.3427,-0.0000,-0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=15.8|q_max=20|us_mean=50.0|us_worst=106|static_overlap=1|part_overlap=0|lift_err=0.00000|start_overlaps=2
+SPREAD|slide50|max end distance across step lengths=0.0571 m
+MOVE|wall30|dt=0.0042|end=(4.5999,0.0000,5.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.9|q_max=7|us_mean=16.4|us_worst=58|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|wall30|dt=0.0069|end=(4.5999,0.0000,5.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.9|q_max=7|us_mean=17.8|us_worst=64|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|wall30|dt=0.0167|end=(4.6000,0.0000,5.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=6.0|q_max=9|us_mean=18.9|us_worst=55|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|wall30|dt=0.0333|end=(4.6000,0.0000,5.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=10.0|q_max=14|us_mean=35.4|us_worst=87|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|wall30|dt=0.1000|end=(4.6000,0.0000,5.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=21.9|q_max=29|us_mean=86.2|us_worst=203|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|wall30|dt=0.2000|end=(4.6000,0.0000,5.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=41.8|q_max=52|us_mean=167.0|us_worst=315|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+SPREAD|wall30|max end distance across step lengths=0.0001 m
+MOVE|corner|dt=0.0042|end=(4.5999,0.0000,1.5999)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=7.9|q_max=10|us_mean=39.0|us_worst=245|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|corner|dt=0.0069|end=(4.5997,0.0000,1.6000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=7.9|q_max=10|us_mean=40.5|us_worst=102|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|corner|dt=0.0167|end=(4.6000,0.0000,1.6000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=7.9|q_max=10|us_mean=46.2|us_worst=120|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|corner|dt=0.0333|end=(4.6000,0.0000,1.6000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=9.3|q_max=16|us_mean=51.4|us_worst=111|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|corner|dt=0.1000|end=(4.6000,0.0000,1.6000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=13.7|q_max=31|us_mean=64.1|us_worst=160|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|corner|dt=0.2000|end=(4.6000,0.0000,1.6000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=21.1|q_max=52|us_mean=91.3|us_worst=244|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+SPREAD|corner|max end distance across step lengths=0.0002 m
+MOVE|tunnel|dt=0.0042|end=(4.5997,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=6|us_mean=20.6|us_worst=53|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|tunnel|dt=0.0069|end=(4.5998,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.9|q_max=10|us_mean=21.9|us_worst=48|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|tunnel|dt=0.0167|end=(4.5997,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=6.7|q_max=11|us_mean=22.3|us_worst=57|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|tunnel|dt=0.0333|end=(4.5997,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=9.1|q_max=20|us_mean=28.6|us_worst=57|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|tunnel|dt=0.1000|end=(4.6000,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=19.0|q_max=57|us_mean=46.8|us_worst=102|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|tunnel|dt=0.2000|end=(4.6000,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=33.6|q_max=108|us_mean=73.4|us_worst=178|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+SPREAD|tunnel|max end distance across step lengths=0.0003 m
+MOVE|ledge5|dt=0.0042|end=(8.9811,-0.0000,0.0000)|state=0|events={ "left_ground": 1, "landed": 1 }|landed=["h=5.0001 v=14.834"]|blocked_pieces=0|q_mean=4.0|q_max=8|us_mean=6.1|us_worst=38|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|ledge5|dt=0.0069|end=(8.9755,-0.0000,0.0000)|state=0|events={ "left_ground": 1, "landed": 1 }|landed=["h=5.0000 v=14.833"]|blocked_pieces=0|q_mean=4.0|q_max=8|us_mean=6.1|us_worst=32|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|ledge5|dt=0.0167|end=(8.9550,-0.0000,0.0000)|state=0|events={ "left_ground": 1, "landed": 1 }|landed=["h=5.0000 v=14.833"]|blocked_pieces=0|q_mean=4.1|q_max=8|us_mean=7.1|us_worst=34|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|ledge5|dt=0.0333|end=(8.9272,-0.0000,0.0000)|state=0|events={ "left_ground": 1, "landed": 1 }|landed=["h=5.0001 v=14.834"]|blocked_pieces=0|q_mean=6.1|q_max=13|us_mean=12.1|us_worst=57|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|ledge5|dt=0.1000|end=(8.9008,-0.0000,0.0000)|state=0|events={ "left_ground": 1, "landed": 1 }|landed=["h=5.0001 v=14.833"]|blocked_pieces=0|q_mean=11.8|q_max=19|us_mean=21.1|us_worst=52|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|ledge5|dt=0.2000|end=(8.8005,-0.0000,0.0000)|state=0|events={ "left_ground": 1, "landed": 1 }|landed=["h=5.0000 v=14.833"]|blocked_pieces=0|q_mean=20.1|q_max=34|us_mean=50.1|us_worst=171|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+SPREAD|ledge5|max end distance across step lengths=0.1807 m
+MOVE|ledge_far|dt=0.0042|end=(13.9811,0.0000,0.0000)|state=0|events={ "left_ground": 1, "landed": 1 }|landed=["h=20.0001 v=29.666"]|blocked_pieces=0|q_mean=3.6|q_max=8|us_mean=5.6|us_worst=41|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|ledge_far|dt=0.0069|end=(13.9755,0.0000,0.0000)|state=0|events={ "left_ground": 1, "landed": 1 }|landed=["h=20.0000 v=29.665"]|blocked_pieces=0|q_mean=3.7|q_max=8|us_mean=5.7|us_worst=44|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|ledge_far|dt=0.0167|end=(13.9549,0.0000,0.0000)|state=0|events={ "left_ground": 1, "landed": 1 }|landed=["h=20.0000 v=29.664"]|blocked_pieces=0|q_mean=3.7|q_max=8|us_mean=6.1|us_worst=37|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|ledge_far|dt=0.0333|end=(13.9272,0.0000,0.0000)|state=0|events={ "left_ground": 1, "landed": 1 }|landed=["h=20.0001 v=29.665"]|blocked_pieces=0|q_mean=5.4|q_max=13|us_mean=10.3|us_worst=77|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|ledge_far|dt=0.1000|end=(13.9009,0.0000,0.0000)|state=0|events={ "left_ground": 1, "landed": 1 }|landed=["h=20.0001 v=29.665"]|blocked_pieces=0|q_mean=10.1|q_max=19|us_mean=20.4|us_worst=98|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|ledge_far|dt=0.2000|end=(13.8005,0.0000,0.0000)|state=0|events={ "left_ground": 1, "landed": 1 }|landed=["h=20.0000 v=29.665"]|blocked_pieces=0|q_mean=17.3|q_max=34|us_mean=38.3|us_worst=134|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+SPREAD|ledge_far|max end distance across step lengths=0.1806 m
+MOVE|seams|dt=0.0042|end=(35.0002,0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=7|us_mean=7.5|us_worst=45|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|seams|dt=0.0069|end=(34.9996,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=5|us_mean=7.1|us_worst=36|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|seams|dt=0.0167|end=(35.0000,0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=7|us_mean=7.6|us_worst=42|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|seams|dt=0.0333|end=(35.0000,0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=8.1|q_max=10|us_mean=12.2|us_worst=55|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|seams|dt=0.1000|end=(35.0000,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=17.2|q_max=19|us_mean=26.7|us_worst=50|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|seams|dt=0.2000|end=(35.0000,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=32.4|q_max=36|us_mean=51.1|us_worst=81|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+SPREAD|seams|max end distance across step lengths=0.0006 m
+MOVE|seams_diag|dt=0.0042|end=(21.0707,-0.0000,1.0711)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=5|us_mean=7.1|us_worst=33|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|seams_diag|dt=0.0069|end=(21.0709,-0.0000,1.0711)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=5|us_mean=7.4|us_worst=35|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|seams_diag|dt=0.0167|end=(21.0711,-0.0000,1.0711)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=5|us_mean=6.9|us_worst=33|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|seams_diag|dt=0.0333|end=(21.0711,-0.0000,1.0711)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=8.0|q_max=8|us_mean=11.8|us_worst=22|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|seams_diag|dt=0.1000|end=(21.0711,-0.0000,1.0711)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=17.0|q_max=17|us_mean=24.3|us_worst=32|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|seams_diag|dt=0.2000|end=(21.0711,-0.0000,1.0711)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=32.0|q_max=32|us_mean=48.7|us_worst=66|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+SPREAD|seams_diag|max end distance across step lengths=0.0004 m
+MOVE|seams_along|dt=0.0042|end=(20.0000,0.0000,7.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=5|us_mean=7.0|us_worst=45|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|seams_along|dt=0.0069|end=(20.0000,0.0000,7.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=5|us_mean=7.2|us_worst=55|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|seams_along|dt=0.0167|end=(20.0000,0.0000,7.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=5|us_mean=8.2|us_worst=89|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|seams_along|dt=0.0333|end=(20.0000,0.0000,7.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=8.0|q_max=8|us_mean=11.8|us_worst=37|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|seams_along|dt=0.1000|end=(20.0000,0.0000,7.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=17.0|q_max=17|us_mean=25.3|us_worst=50|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|seams_along|dt=0.2000|end=(20.0000,0.0000,7.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=32.0|q_max=32|us_mean=49.7|us_worst=80|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+SPREAD|seams_along|max end distance across step lengths=0.0001 m
+MOVE|gap03|dt=0.0042|end=(10.0000,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.1|q_max=7|us_mean=7.1|us_worst=31|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|gap03|dt=0.0069|end=(10.0000,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.1|q_max=7|us_mean=7.3|us_worst=59|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|gap03|dt=0.0167|end=(10.0000,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.1|q_max=7|us_mean=8.3|us_worst=43|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|gap03|dt=0.0333|end=(10.0000,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=8.2|q_max=12|us_mean=12.6|us_worst=40|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|gap03|dt=0.1000|end=(10.0000,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=17.7|q_max=23|us_mean=28.1|us_worst=42|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|gap03|dt=0.2000|end=(10.0000,-0.0000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=33.4|q_max=38|us_mean=51.5|us_worst=65|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+SPREAD|gap03|max end distance across step lengths=0.0000 m
+MOVE|gap05|dt=0.0042|end=(9.9930,-0.0000,0.0000)|state=0|events={ "left_ground": 2, "landed": 2 }|landed=["h=0.0001 v=0.216", "h=0.0001 v=0.216"]|blocked_pieces=0|q_mean=5.0|q_max=12|us_mean=7.6|us_worst=46|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|gap05|dt=0.0069|end=(9.9900,-0.0000,0.0000)|state=0|events={ "left_ground": 2, "landed": 2 }|landed=["h=0.0000 v=0.207", "h=0.0000 v=0.207"]|blocked_pieces=0|q_mean=5.1|q_max=12|us_mean=7.6|us_worst=53|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|gap05|dt=0.0167|end=(9.9885,-0.0000,0.0000)|state=0|events={ "left_ground": 2, "landed": 2 }|landed=["h=0.0000 v=0.205", "h=0.0000 v=0.210"]|blocked_pieces=0|q_mean=5.2|q_max=12|us_mean=8.3|us_worst=53|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|gap05|dt=0.0333|end=(9.9885,-0.0000,0.0000)|state=0|events={ "left_ground": 2, "landed": 2 }|landed=["h=0.0000 v=0.205", "h=0.0000 v=0.200"]|blocked_pieces=0|q_mean=8.5|q_max=18|us_mean=13.4|us_worst=55|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|gap05|dt=0.1000|end=(9.8856,-0.0000,0.0000)|state=0|events={ "left_ground": 2, "landed": 2 }|landed=["h=0.0000 v=0.209", "h=0.0001 v=0.217"]|blocked_pieces=0|q_mean=18.1|q_max=36|us_mean=33.6|us_worst=109|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|gap05|dt=0.2000|end=(9.8810,-0.0000,0.0000)|state=0|events={ "left_ground": 2, "landed": 2 }|landed=["h=0.0000 v=0.196", "h=0.0000 v=0.209"]|blocked_pieces=0|q_mean=33.5|q_max=36|us_mean=70.7|us_worst=138|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+SPREAD|gap05|max end distance across step lengths=0.1119 m
+MOVE|gap10|dt=0.0042|end=(9.6330,-0.0000,-0.0000)|state=0|events={ "left_ground": 1, "landed": 1 }|landed=["h=0.0048 v=0.216"]|blocked_pieces=0|q_mean=5.0|q_max=10|us_mean=8.2|us_worst=48|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|gap10|dt=0.0069|end=(9.5477,-0.0000,-0.0000)|state=0|events={ "left_ground": 1, "landed": 1 }|landed=["h=0.0142 v=0.213"]|blocked_pieces=0|q_mean=5.0|q_max=10|us_mean=8.8|us_worst=66|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|gap10|dt=0.0167|end=(8.7577,0.0000,-0.0003)|state=0|events={ "left_ground": 1, "landed": 1 }|landed=["h=0.0437 v=0.225"]|blocked_pieces=0|q_mean=5.6|q_max=10|us_mean=12.8|us_worst=58|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|gap10|dt=0.0333|end=(8.9111,0.0000,-0.0004)|state=0|events={ "left_ground": 1, "landed": 1 }|landed=["h=0.0930 v=2.031"]|blocked_pieces=0|q_mean=8.1|q_max=13|us_mean=16.7|us_worst=66|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|gap10|dt=0.1000|end=(9.5989,-0.0000,0.0000)|state=0|events={ "left_ground": 1, "landed": 1 }|landed=["h=0.0000 v=2.207"]|blocked_pieces=0|q_mean=16.3|q_max=19|us_mean=31.9|us_worst=85|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|gap10|dt=0.2000|end=(9.6209,-0.0000,0.0000)|state=0|events={ "left_ground": 1, "landed": 1 }|landed=["h=0.0001 v=0.209"]|blocked_pieces=0|q_mean=28.8|q_max=35|us_mean=75.2|us_worst=169|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+SPREAD|gap10|max end distance across step lengths=0.8752 m
+MOVE|lift|dt=0.0042|end=(0.0000,0.2000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=4.7|q_max=5|us_mean=7.7|us_worst=55|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|lift|dt=0.0069|end=(0.0000,0.2000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=4.7|q_max=5|us_mean=7.7|us_worst=37|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|lift|dt=0.0167|end=(0.0000,0.2000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=4.7|q_max=5|us_mean=7.5|us_worst=23|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|lift|dt=0.0333|end=(0.0000,0.2000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=4.7|q_max=5|us_mean=7.8|us_worst=34|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|lift|dt=0.1000|end=(0.0000,0.2000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=4.7|q_max=5|us_mean=8.9|us_worst=34|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|lift|dt=0.2000|end=(0.0000,0.2000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=4.7|q_max=5|us_mean=9.8|us_worst=18|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+SPREAD|lift|max end distance across step lengths=0.0000 m
+MOVE|lift_roof|dt=0.0042|end=(0.0000,2.1750,0.0000)|state=0|events={ "blocked": 1 }|landed=[]|blocked_pieces=0|q_mean=4.1|q_max=5|us_mean=16.8|us_worst=73|static_overlap=0|part_overlap=1|lift_err=0.00000|start_overlaps=657
+MOVE|lift_roof|dt=0.0069|end=(0.0000,2.1583,0.0000)|state=0|events={ "blocked": 1 }|landed=[]|blocked_pieces=0|q_mean=4.1|q_max=5|us_mean=18.0|us_worst=60|static_overlap=0|part_overlap=1|lift_err=0.00000|start_overlaps=394
+MOVE|lift_roof|dt=0.0167|end=(0.0000,2.1000,0.0000)|state=0|events={ "blocked": 1 }|landed=[]|blocked_pieces=0|q_mean=4.1|q_max=5|us_mean=14.8|us_worst=37|static_overlap=0|part_overlap=1|lift_err=0.00000|start_overlaps=165
+MOVE|lift_roof|dt=0.0333|end=(0.0000,2.0000,0.0000)|state=0|events={ "blocked": 1 }|landed=[]|blocked_pieces=0|q_mean=4.1|q_max=5|us_mean=13.0|us_worst=43|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=83
+MOVE|lift_roof|dt=0.1000|end=(0.0000,2.0000,0.0000)|state=0|events={ "blocked": 1, "left_ground": 1, "landed": 1 }|landed=["h=0.1990 v=8.872"]|blocked_pieces=0|q_mean=4.1|q_max=7|us_mean=15.8|us_worst=61|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=24
+MOVE|lift_roof|dt=0.2000|end=(0.0000,1.4000,0.0000)|state=0|events={ "blocked": 1, "left_ground": 1, "landed": 1 }|landed=["h=0.7988 v=10.361"]|blocked_pieces=0|q_mean=4.3|q_max=7|us_mean=16.5|us_worst=64|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=1
+SPREAD|lift_roof|max end distance across step lengths=0.7750 m
+MOVE|slider|dt=0.0042|end=(6.3000,0.2000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=4.5|q_max=5|us_mean=7.2|us_worst=48|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|slider|dt=0.0069|end=(6.3000,0.2000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=4.5|q_max=5|us_mean=7.6|us_worst=97|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|slider|dt=0.0167|end=(6.3000,0.2000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=4.5|q_max=5|us_mean=7.6|us_worst=44|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|slider|dt=0.0333|end=(6.3000,0.2000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=4.5|q_max=5|us_mean=7.5|us_worst=32|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|slider|dt=0.1000|end=(6.3000,0.2000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=4.5|q_max=5|us_mean=8.2|us_worst=15|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|slider|dt=0.2000|end=(6.3000,0.2000,0.0000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=4.5|q_max=5|us_mean=8.3|us_worst=14|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+SPREAD|slider|max end distance across step lengths=0.0000 m
+MOVE|turner|dt=0.0042|end=(-0.0000,0.2000,-0.6000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=5|us_mean=7.6|us_worst=29|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|turner|dt=0.0069|end=(-0.0000,0.2000,-0.6000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=5|us_mean=7.8|us_worst=40|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|turner|dt=0.0167|end=(0.0000,0.2000,-0.6000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=5|us_mean=8.2|us_worst=35|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|turner|dt=0.0333|end=(-0.0000,0.2000,-0.6000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=5|us_mean=7.7|us_worst=15|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|turner|dt=0.1000|end=(-0.0000,0.2000,-0.6000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=5|us_mean=8.1|us_worst=13|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|turner|dt=0.2000|end=(0.0000,0.2000,-0.6000)|state=0|events={  }|landed=[]|blocked_pieces=0|q_mean=5.0|q_max=5|us_mean=9.8|us_worst=13|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+SPREAD|turner|max end distance across step lengths=0.0000 m
+MOVE|pusher|dt=0.0042|end=(0.6000,0.0000,0.0000)|state=0|events={ "blocked": 1 }|landed=[]|blocked_pieces=0|q_mean=4.2|q_max=8|us_mean=8.1|us_worst=78|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|pusher|dt=0.0069|end=(0.5998,0.0000,0.0000)|state=0|events={ "blocked": 1 }|landed=[]|blocked_pieces=0|q_mean=4.3|q_max=8|us_mean=8.1|us_worst=63|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|pusher|dt=0.0167|end=(0.5998,0.0000,0.0000)|state=0|events={ "blocked": 1 }|landed=[]|blocked_pieces=0|q_mean=4.3|q_max=8|us_mean=8.9|us_worst=52|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|pusher|dt=0.0333|end=(0.5998,0.0000,0.0000)|state=0|events={ "blocked": 1 }|landed=[]|blocked_pieces=0|q_mean=4.3|q_max=8|us_mean=9.2|us_worst=65|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|pusher|dt=0.1000|end=(0.5998,0.0000,0.0000)|state=0|events={ "blocked": 1 }|landed=[]|blocked_pieces=0|q_mean=4.4|q_max=6|us_mean=13.8|us_worst=68|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+MOVE|pusher|dt=0.2000|end=(0.6000,0.0000,0.0000)|state=0|events={ "blocked": 1 }|landed=[]|blocked_pieces=0|q_mean=4.6|q_max=8|us_mean=16.7|us_worst=65|static_overlap=0|part_overlap=0|lift_err=0.00000|start_overlaps=0
+SPREAD|pusher|max end distance across step lengths=0.0002 m

@@ -1,0 +1,7 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+P9|reuse_regions_set_map|calls 10 us|answered after 1 ticks|worst tick wall time 49250 us
+P9|async_new_regions|calls 21 us|answered after 300 ticks|worst tick wall time 1036 us
+P9|async_reuse|calls 9 us|answered after 300 ticks|worst tick wall time 945 us
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+# first run (same file, methods list then): new_regions 48332 us worst tick, answered after 1 tick;
+# reuse_regions_set_map 48974 us; set_enabled 87926 us; async_new_regions not answered within 30 ticks, worst tick 1001 us

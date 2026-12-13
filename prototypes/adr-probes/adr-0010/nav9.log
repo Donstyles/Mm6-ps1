@@ -1,0 +1,18 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+ENGINE|Jolt Physics|edge_removal=true|face_index=false
+NAV9|r=0.375|polys_per_cell=512|10m|points=11|end_to_goal=0.25|us_median=87|us_worst=407
+NAV9|r=0.375|polys_per_cell=512|60m_cross_seam|points=54|end_to_goal=0.25|us_median=121|us_worst=200
+NAV9|r=0.375|polys_per_cell=512|120m_corner|points=152|end_to_goal=0.51|us_median=457|us_worst=600
+NAV9|r=0.375|polys_per_cell=512|goal_in_pillar|points=3|end_to_goal=0.91|us_median=85|us_worst=136
+NAV9CLOSEST|r=0.375|us_median=62
+NAV9MOVE|r=0.375|6 region_set_map calls 24 us|answered after 1 physics ticks|last tick wall time 50162 us
+NAV9|r=1.000|polys_per_cell=584|10m|points=12|end_to_goal=0.25|us_median=111|us_worst=461
+NAV9|r=1.000|polys_per_cell=584|60m_cross_seam|points=57|end_to_goal=0.25|us_median=157|us_worst=238
+NAV9|r=1.000|polys_per_cell=584|120m_corner|points=140|end_to_goal=1.04|us_median=597|us_worst=710
+NAV9|r=1.000|polys_per_cell=584|goal_in_pillar|points=4|end_to_goal=1.52|us_median=109|us_worst=208
+NAV9CLOSEST|r=1.000|us_median=87
+NAV9MOVE|r=1.000|6 region_set_map calls 25 us|answered after 1 physics ticks|last tick wall time 68141 us
+NAV9TICK|r=0.375|wall time of a physics tick with no change: [81, 12, 4] us
+NAV9MOVE|r=0.375|6 region_set_map calls 16 us|answered after 1 physics ticks|last tick wall time 49537 us
+NAV9TICK|r=1.000|wall time of a physics tick with no change: [90, 6, 4] us
+NAV9MOVE|r=1.000|6 region_set_map calls 19 us|answered after 1 physics ticks|last tick wall time 69008 us

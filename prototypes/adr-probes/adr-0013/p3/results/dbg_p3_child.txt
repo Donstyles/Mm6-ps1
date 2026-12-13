@@ -1,0 +1,2 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+ticks { 5: 1, 6: 599 } deltas { 0.1: 597, 0.095833: 1, 0.096667: 1, 0.099167: 1 } median_us 204
