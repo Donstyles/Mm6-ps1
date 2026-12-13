@@ -270,7 +270,8 @@ Measured, software GL:
      triangles, since a shared mesh cannot carry two colours in its vertices.
 
 7. **A tool bakes it.** `tools/bake_place.gd` writes to `assets/baked/<place_name>/`: for each
-   cell `cell.scn` (its meshes), `collision.res` and one `nav_<class>.res` per body-size class;
+   cell `cell.scn` (its meshes), `collision_<n>.res` per chunk (Decision 14) and one
+   `nav_<class>.res` per body-size class;
    for each part `parts/<file>.scn` and `parts/<file>.shape.res`; `manifest.res`; the map
    picture; and a report. A cell scene holds no script, no physics body, no texture and no engine
    light: materials and textures are shared files held once.
@@ -413,9 +414,15 @@ Measured, software GL:
 14. **Collision answers queries from the engine's space, and each cell proves it.** The master
     architecture (§ 6.6) holds the engine's space to static bodies under Jolt, physics on the main
     thread.
-    - **A cell's collision** is one `ConcavePolygonShape3D` of its builder triangles that collide
-      (ground, walls, every solid surface; not water, falls, glows or sky), ordered by ground kind
-      (below). The loader makes it one server static body, the cell's own.
+    - **A cell's collision** is its builder triangles that collide (ground, walls, every solid
+      surface; not water, falls, glows or sky), written as **chunks**, each a
+      `ConcavePolygonShape3D` of at most `collision_chunk_max` triangles (2,500 to start; bake
+      data in ADR-0007's form), so the loader builds a cell in short slices (ADR-0008 Decision 3;
+      threaded-load spike). The bake halves the cell's triangles at the median of their middles,
+      along x then z in turn (ties by vertex-table ids), until no group is over the cap; no triangle
+      is split. The bake fails a chunk over the cap, or chunks that do not hold the cell's
+      collision triangles exactly, each once. Each chunk is ordered by ground kind (below) and becomes one server static
+      body, the cell's own. A part is never chunked; one over the cap is reported (a longer slice).
     - **A part's collision** (Decision 8) becomes its own server static body at its rest transform,
       or the transform its saved state gives, recorded against its id in the `MoverRegistry`. A
       ray's result carries `rid` (measured), so the id of what was hit is found from that table.
@@ -425,13 +432,12 @@ Measured, software GL:
       The engine's trimesh is otherwise single-sided: a ray or a sweep from behind a face passes
       through (spike Q7; probes). A floor seen from a pit below, the underside of a bridge the
       party walks under, a parapet built as one face: each would let a stone or a line of sight
-      through. Closed meshes would need collision triangles that are not in the picture, and
-      cannot be had at a cell's border. Measured with it on: a ray from below a floor hits with
+      through (Alternative 8). Measured with it on: a ray from below a floor hits with
       normal (0, -1, 0), and a 0.4 by 1.8 m cylinder cast up stops where it touches (0.3662 safe,
       0.3667 unsafe). Not measured: edge removal with back faces on (ADR-0010).
     - **Ground kinds.** The builder has `ground(kind)`, the kind under every collision triangle
       built after it (stone, earth, wood, water and so on: rule 25's last row; the list is
-      ADR-0010's). The bake orders each cell's and part's collision triangles by kind and writes a
+      ADR-0010's). The bake orders each chunk's and part's collision triangles by kind and writes a
       table of face ranges (`ground_kinds`, `ground_face_ends`). A ray's `face_index` then gives the
       kind. Measured: `face_index` is -1 under Jolt unless the project setting
       `physics/jolt_physics_3d/queries/enable_ray_cast_face_index` is on; with it on, 128 of 128
@@ -443,7 +449,7 @@ Measured, software GL:
       that same triangle first, at least 0.05 m inside its edges, and whose backward ray from the
       middle to the start hits nothing, gives the probe. A cell with collision and no such triangle
       fails the bake. The loader casts the probe with every part's body in `exclude`; it passes
-      only if the hit body is the cell's own, within 0.01 m of the expected point. A cell without
+      only if the hit body is one of the cell's chunks, within 0.01 m of the expected point. A cell without
       collision has no probe; what it is to the loader is ADR-0008's.
     - **The bake's own rays.** The bake runs with `-s`, Jolt set explicitly, physics on the main
       thread and `--fixed-fps 60`, and adds its bodies from its first `_process` call or later,
@@ -471,6 +477,10 @@ Measured, software GL:
       `agent_radius` short of every border, so a class of radius r loses a band r wide each side
       of every border if this rule is broken. Not measured: two cells joined on one map, slopes and
       steps across a border.
+    - **Walkable floor has collision.** For every class, a ray down from 0.25 m above the centre
+      of each navigation polygon, and of each vertex moved 0.05 m toward it, must hit a chunk of
+      that cell or a neighbour within 0.5 m below; a miss fails the bake, naming the cell, the
+      class and the map square (ADR-0008's ask).
     - Parts are left out of navigation; a closed door is a blocked step (architecture § 6.7).
       Navigation links are system 3's and are not baked here.
     - **Rule 25, reported.** The bake also bakes, for its report only, one mesh with `agent_radius`
@@ -484,8 +494,8 @@ Measured, software GL:
 | Record | Ask |
 |---|---|
 | ADR-0002 | Decision 12: own the opening-distance sharing rule, the open air resolved last by `room_at()`, its distances less `room_box_slack`; Decision 6: "every mesh the bake makes casts no shadow" means cells and baked parts; ask row 10: name ADR-0014 |
-| ADR-0010 | Name the body-size classes, the navigation cell size and height, and which class a creature of a given size paths with; the list of ground kinds; collision layers of cells and parts; confirm the sweep's normals and edge removal with back faces on; confirm the border rule with two cells joined on one map |
-| ADR-0008 | Use each cell's probe as the readiness check; say what a cell without collision is; far versions of cells and streaming |
+| ADR-0010 | Name the body-size classes, the navigation cell size and height, and which class a creature of a given size paths with; the list of ground kinds; collision layers of cells and parts; confirm that a seam between chunks never stops a sweep; confirm the sweep's normals and edge removal with back faces on; confirm the border rule with two cells joined on one map |
+| ADR-0008 | Use each cell's probe as the readiness check; say what a cell without collision is; far versions of cells and streaming. Its ask of this record (collision in chunks, `CellChunk`): met, Decision 14 |
 | ADR-0014 | What a figure and a see-through card are lit by; if it needs the bake to write something, it asks this record |
 | Architecture § 6.6 | Run Boot's behaviour check with `backface_collision` on, the configuration the game uses; add `enable_ray_cast_face_index` to the physics settings Boot checks. § 10.3's ground kinds and room sounds are now in the manifest (Decisions 12 and 14) |
 
@@ -529,11 +539,11 @@ assets/places/<name>/layout.tscn      tools/places/<name>/place.gd
                                   |
                                   v
            assets/baked/<name>/   (build output, not committed)
-             <cell>/cell.scn collision.res nav_<class>.res
+             <cell>/cell.scn collision_<n>.res nav_<class>.res
              parts/<file>.scn parts/<file>.shape.res  manifest.res  map  report
                                   |
                                   v
-           the game: cells, parts, placements; one static body per cell and per part;
+           the game: cells, parts, placements; one static body per chunk and per part;
                      a probe ray per cell
 ```
 
@@ -615,9 +625,10 @@ What the bake writes and the game reads. Each line is a `Resource` class; every 
 | `CellRooms` | `single_room: int` (-1 when shared), `boxes: Array[AABB]`, `box_rooms`, `column_starts`, `column_boxes: PackedInt32Array`, `column_origin: Vector2`, `column_count: Vector2i` |
 | `CellProbe` | `from: Vector3`, `direction: Vector3`, `length: float`, `expected_hit: Vector3` |
 | `NavClass` | `name: StringName`, `agent_radius`, `agent_height`, `agent_max_climb`, `agent_max_slope: float` (degrees) |
-| `PlaceCell` | `cell_id: String` (`"<x>_<z>"`), `square: Rect2` (x and z), `bounds: AABB` (the square, with the heights it holds), `scene_path`, `collision_path: String` (`""` when none), `nav_paths: PackedStringArray` (one per `nav_classes`, same order), `rooms: CellRooms`, `probe: CellProbe` (null when no collision), `ground_kinds: Array[StringName]`, `ground_face_ends: PackedInt32Array` (one past each kind's last face) |
+| `PlaceCell` | `cell_id: String` (`"<x>_<z>"`), `square: Rect2` (x and z), `bounds: AABB` (the square, with the heights it holds), `scene_path: String`, `chunks: Array[CellChunk]` (empty when no collision), `nav_paths: PackedStringArray` (one per `nav_classes`, same order), `rooms: CellRooms`, `probe: CellProbe` (null when no collision; may hit any chunk) |
+| `CellChunk` | `path: String` (`<cell>/collision_<n>.res`), `triangle_count: int`, `ground_kinds: Array[StringName]`, `ground_face_ends: PackedInt32Array` (one past each kind's last face, within this chunk) |
 | `PlacePart` | `enum Style { MOVER, BAKED }`; `id: String`, `kind: StringName`, `style: Style`, `travels: bool`, `rest_transform: Transform3D`, `start_room: int`, `scene_path`, `shape_path: String`, `ground_kinds: Array[StringName]`, `ground_face_ends: PackedInt32Array` |
-| `Placement` | `id: String`, `kind: StringName`, `transform: Transform3D`, `data: Dictionary` |
+| `Placement` | `id: String`, `kind: StringName`, `transform: Transform3D` (snapped; position and facing), `data: Dictionary`, `arrival: bool` (true for kind `&"arrival"`: ADR-0008 finds it by id with no cell loaded) |
 
 **Part ids the CI check accepts.** The first argument of `part(` must be one of:
 - a string literal: `part("gorge/lift/east", ...)`;
@@ -786,7 +797,7 @@ the game believes are ground. **Rejected** (Decision 6, step 3).
 | game-concept.md, Milestone 4 | A lift, a far-side gate, shortcuts | Parts, each its own collision body (Decisions 8, 14) |
 
 ## Performance Implications
-- **CPU**: building happens in the tool. At load, one static body per cell and per part, one
+- **CPU**: building happens in the tool. At load, one static body per chunk and per part, one
   probe ray per cell (about 1.5 µs, spike Q8; measured).
 - **Size**: no budget here; Milestone 2 sets one. `CUSTOM0` as RGBA float is 16 bytes a vertex
   against 4 for `s` alone: 12 more (measured; ADR-0002 states the same), about 1.2 MB more per
@@ -838,7 +849,9 @@ the baked cells with the release's files; that needs a store outside the reposit
   baked as one piece and as two cells it shows no step in light at the border.
 - **Cells.** On a fixture of one 100 m triangle across four squares, each cell's collision lies
   inside its square; with only one cell loaded, `ground_at` over its whole square finds ground; no
-  border edge has a vertex on one side that the other lacks.
+  border edge has a vertex on one side that the other lacks. With `collision_chunk_max` 100, a
+  cell of 1,000 collision triangles gives chunks of at most 100 that hold each triangle once, and
+  the bake fails a fixture chunk over the cap.
 - A cell loads without dropping a frame when loaded on a thread (on the reference machine, once
   named, against its frame budget).
 - A fall from the bridge deck costs what the visible height says.
@@ -947,7 +960,7 @@ changes here if that document decides otherwise.
 | 3 World structure | A fixed set of named places, baked offline, joined by passages (the owner, 2026-12-08) | 1, 7, 9 to 11 | Places made at run time: Decisions 7 and 11 revised |
 | 3 | Square cells are the unit of loading; which and when is 3's and ADR-0008's | 6, 7, 14 | Whole places as the unit: cells stay the unit of output; probes run at the place's load |
 | 3 | One sun, haze and set of rooms per place; no room or opening spans two places | 7, 12, 13 | Two places drawn together: the far one's light is 45's and ADR-0008's; a cross-place opening needs a manifest field |
-| 3 | Arrivals are placements; room sounds on rooms; ground kinds per triangle; navigation links not baked | 7, 12, 14, 15 | Each other source adds a builder call and a manifest field |
+| 3 | Arrivals are placements of kind `arrival` (`Placement.arrival`); room sounds on rooms; ground kinds per triangle; navigation links not baked | 7, 12, 14, 15 | Each other source adds a builder call and a manifest field |
 | 26 World state | ADR-0003's ids; a part is a lasting thing; the bake bakes no state | 8, 9 | A new id form revises 8 and 9 with ADR-0003 |
 | 26, 27, 3 | Where a part stands is kept by its owner in the store and collected before its place unloads (the architecture's collect step; when is 27's and ADR-0008's); the bake gives the rest transform | 8, 14 | Not collected: the part comes back at rest; the bake does not change |
 | 27 Save and load | A save holds no baked data; it meets a re-bake through ids and manifests | 7, 9, 10 | Telling the player the world changed: the source hashes serve |
@@ -964,7 +977,8 @@ the architecture's four; Decisions 12 to 15; the two-frame wait replaced by spik
 record). Also: ground kinds by face index and room sounds reserved in the manifest (probe p4);
 the smallest navigation border measured at exact binary cell sizes (probe p5); the probes moved
 into `prototypes/adr-0001-probes/`; the text cut from 83 KB. Then the seven findings of the
-technical director's confirming look (Review record).
+technical director's confirming look (Review record). 2026-12-13: cell collision in chunks
+(ADR-0008's ask).
 
 ## Review record
 
