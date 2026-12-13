@@ -48,14 +48,9 @@ owner has delegated these decisions and may overrule any.
 
 ## Summary
 
-Sound (system 36) is one `Node` reached through one narrow base, `SoundRequests` (`play`, `stop`,
-`place`), by name. It keeps every GDD rule in GDScript on our clocks and pushes the result each
-frame, in its `f6_present` step, to a `VoiceOutput`: in the game a fixed pool of voice buses made
-at Boot (a panner and a player each; loudness on the player; a send to one Room bus or to Dry; a
-limiter and mono switch on our own output bus); in tests a recording stand-in. The spike's pick is
-confirmed, the limiter moved off Master, its four cautions carried. Holds fade, then
-`stream_paused`; `follows_world_speed` is pitch times world speed; a voice's end is reckoned on our
-clock, `finished` never connected. Groups are not buses. Tests read Sound's own levels.
+Sound (system 36) is one `Node` reached through one narrow base, `SoundRequests`, and keeps every
+GDD rule on our clocks, pushing each frame to a fixed pool of voice buses (or, in tests, a
+recording stand-in). The spike's pick is confirmed with the limiter moved off Master.
 
 ## Engine Compatibility
 
@@ -77,13 +72,13 @@ clock, `finished` never connected. Groups are not buses. Tests read Sound's own 
 | **Depends On** | ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010 (Proposed, being written: the walls ray only, Decision 10), ADR-0011 (all Proposed) |
 | **Enables** | Combat presentation's sound stories (system 31, rules 11, 12, 30, 31, 39, 41, 46); the HUD's and the kit's cues; system 37 Music (Decision 8's music voices); system 42 captions (the announcement, Decision 5); ADR-0013 (Sound's budget row) |
 | **Blocks** | Every Sound story; any story that asks for a sound beyond `RecordingSoundRequests` |
-| **Ordering Note** | No record depends on this one, so the edges make no cycle. Asks of ADR-0004, 0005 and 0008 are met; those of ADR-0006 and 0007 are asked, each with a fallback this record stands on (Asks). Until ADR-0010 is written, tests use `FakeWorldQuery`; the walls story waits for its mask |
+| **Ordering Note** | No record depends on this one, so the edges make no cycle. Its asks of ADR-0004 to 0008 are met (Asks). Until ADR-0010 is written, tests use `FakeWorldQuery`; the walls story waits for its mask |
 
 ## Context
 
 ### Problem Statement
 
-The Sound GDD asks, for up to 38 voices, a loudness (formula 6), a lean (formula 2 or 4), a route
+The Sound GDD asks, for up to 44 voices (Decision 2), a loudness (formula 6), a lean (formula 2 or 4), a route
 into one shared echo, a hold that keeps the place, a pitch that follows world speed, a limiter,
 and readable levels with no sound card. `AudioStreamPlayer` has no pan. The spike picked one of
 three ways; this record confirms it and fixes the rest so one programmer can build Sound.
@@ -94,12 +89,7 @@ No code. Architecture § 4.3 holds the spike's pick as a working assumption.
 
 ### Constraints
 
-- Sound is the last presentation step of `f6_present`; `time_scale` stays 1; the tree is never
-  paused (ADR-0004 Decisions 2, 6, 7).
-- Presentation only reads; handlers record; only App connects (ADR-0006 Decisions 3, 5).
-- `setup` before `add_child`; `teardown()`; injected presentation streams (ADR-0005).
-- Data in JSON by ADR-0007's forms; gameplay values never in code.
-- No sound card in CI; `run.sh` runs `--headless --fixed-fps 60` (Q1, Q8).
+No sound card in CI; `run.sh` runs `--headless --fixed-fps 60` (Q1, Q8).
 
 ### Requirements
 
@@ -221,10 +211,13 @@ starts with the live voices. A pending start's loudness is its formula 6 at the 
 **unblocked** (its ray is cast only in the step); a live voice's is from Sound's last step. A
 pending start displaced before it starts never takes a voice: a single goes straight to ENDED, a
 loop to SLEEPING. It is never announced as heard if displaced in its own frame (`heard` false).
+Displacement is final in call order: a live voice displaced by a pending start stays displaced even
+if that start is itself displaced later in the frame, because `play()` answers at once and an
+answer given is never undone. Accepted cost: in a rare pile-up one voice may stand free for a frame.
 
 Outcomes at the call, in the GDD's order, each a reason on the handle: unknown name (rule 1, logged
 once per name, `warn`); a bad slot or a Placed request with no position (`fault`); its clock not
-running (rule 7, `fault`: a world system acted while stopped); `from` at or past the take's end
+running (rule 7, `fault`: an asker asked a world-clock sound for a stopped world, a late record); `from` at or past the take's end
 (`warn` once per name); `pitch` or `from` on a definition that does not take it (dropped, `warn`
 once per name); `pitch` outside 0.5 to 2.0 (held to the nearest end, `warn`); beyond `far` (single
 refused, loop sleeps); a group or Master at step 0 (single refused, loop sleeps); inside `min_gap`
@@ -407,10 +400,8 @@ under `res://assets/audio/`; `level_db` -24 to 6; spreads 0 to 2 semitones and 0
 Load-time `REPORT`s: a Tell or above under `duck_gain_floor` (formula 5); a Tell-or-above loop
 outside Music and Ambience (rule 20).
 
-**The sound's name is dotted** (`hero.fall`), which ADR-0007's identifier rule refuses. Asked of
-ADR-0007 (being amended): a key kind `dotted_key`, lowercase `[a-z0-9_]` segments joined by `.`,
-usable as a key and a `ref` target, pattern-checked at load. If refused: names stay `StringName`s,
-checked by Sound's own loader against the same pattern (a bad one refuses its row, rule 2).
+**The sound's name is dotted** (`hero.fall`): the key field is ADR-0007's `dotted_key` kind,
+checked at load by that record's dotted-name rule, and a `ref` target.
 
 **A missing sound file**: in `_ready`, a take that `ResourceLoader.exists` denies, or that loads as
 no `AudioStream`, is dropped with one `warn` naming file and definition; a definition left with no
@@ -431,17 +422,19 @@ transform and the room sound id of the room it is in. App's adapter reads Moveme
 read a frame. It returns `&""` only for a point in no room box, a room with no sound, or no place
 played. Tests use a settable fake.
 
-Rule 26: on `area_left` (ADR-0008 Decision 8, `WorldStructure.area_left`), Sound records; its next
+Rule 26: on `area_left` (ADR-0008 Decision 8: emitted by World structure in F0, in
+`LeavePlaceTask` slice 2, for played places only), Sound records; its next
 step ends every world and stage voice at once (`stop()`, Q3), forgets sleeping ones, and clears the
 per-name `min_gap` and `max_instances` tables and the one-loop-per-`source_key` table (`BearerId`
 numbers are unique only within a visit, ADR-0006). Ending at once, where rule 26 fades a loop over
 `unload_fade` on an area unload, is inaudible: every place change is behind Loading (ADR-0008
 Decision 2), which has already held the world, so those voices are silent. A source removed in play
-is stopped by its owner (`stop(handle, true)`, `unload_fade`). Nothing is saved.
+is stopped by the presentation step or kit step that asked for it (`stop(handle, true)`,
+`unload_fade`). Nothing is saved.
 
 ### Decision 15: what App wires to Sound
 
-Sound holds no `Deferrer` and connects nothing. App's `wire_sound` (16th in ADR-0006's wiring
+Sound holds no `Deferrer` and connects nothing. App's `wire_sound` (17th in ADR-0006's wiring
 order) connects four signals; each handler only records into Sound's own state:
 
 | Signal | Handler records |
@@ -450,11 +443,8 @@ order) connects four signals; each handler only records into Sound's own state:
 | `InputActions.focus_lost()` / `focus_regained()` | the focus flag (Decision 9); in ADR-0006's list of Input's ten signals (`f2_input`, `InputSystem.read_input`, ADR-0009) |
 | `WorldStructure.area_left(place_name)` | "leave the place" (Decision 14) |
 
-Asked of ADR-0006 (being amended): add Sound as a recorder of `top_changed`, `focus_lost`,
-`focus_regained` and `area_left`; drop Sound from `level_changed` (Sound reads `ClockView`) and
-from `mode_changed`. Fallback if refused: Sound connects nothing at all and reads the same three
-facts in its step from a narrow view App builds over the owners' read views (base mode, focus, a
-place-visit count). No engine signal is connected (Decision 8).
+ADR-0006's catalogue has these four rows, and none for `level_changed` or `mode_changed` (Sound
+reads `ClockView`). No engine signal is connected (Decision 8).
 
 `teardown()`, in order: disconnect its incoming connections (ADR-0006's form); clear queues and
 handles; the output halts every voice and frees its players; then the pool removes its buses (a
@@ -462,8 +452,9 @@ player whose bus is gone falls back to Master, TD probe).
 
 ### Decision 16: tests on the Dummy driver; readable levels
 
-- **Unit**: Sound with `RecordingVoiceOutput`, `FixedChance`, `FakeWorldQuery`, a fake
-  `ListenerView`, `ClockView` from a `ClockWriter`; no tree.
+- **Unit**: Sound with `RecordingVoiceOutput` (for Sound's own tests only, ADR-0005),
+  `FixedChance`, `FakeWorldQuery`, a fake `ListenerView`, `ClockView` from a `ClockWriter`; no tree.
+- **Whole-game tests** run `EngineVoiceOutput` headless on the Dummy driver (ADR-0005).
 - **Integration**: `EngineVoiceOutput` under `scene_root` with a test prefix on Dummy (Q1),
   asserting engine **state** read back (pan, send, `volume_linear`, `pitch_scale`, `stream_paused`,
   reverb, limiter, `bus_count`). **No test asserts on a peak meter, `playing` or the playback
@@ -520,11 +511,14 @@ signal sound_requested(announced: SoundAnnouncement)
 
 # src/audio/sound_request_queue.gd
 ## The game's SoundRequests. Made and owned by Sound in setup(); Sound.requests() hands it out.
-## Holds the handles, the pending starts and the announcements; Sound's step reads and clears
-## them, and calls emit_burst(), the only place sound_requested is emitted.
+## Holds only lists (handles, pending starts, announcements); every play() is decided by
+## Sound._answer(). Sound's step reads and clears the lists and calls emit_burst(), the only
+## place sound_requested is emitted.
 class_name SoundRequestQueue extends SoundRequests
 func _init(sound: Sound) -> void
 func emit_burst() -> void
+# In Sound (internal, called only by its queue):
+#   func _answer(sound_name: StringName, request: SoundRequest) -> SoundHandle
 
 # src/audio/sound_request.gd
 ## A request's placement needs and optional values (rule 1a). Reused by its asker.
@@ -705,8 +699,6 @@ Each `class_name` is its own file. No name shadows `Object`, `RefCounted` or `No
    rays a frame on rechecks.
 8. Sound's handlers **must** only record (ADR-0006 Decision 5); `sound_requested` is emitted only
    by `SoundRequestQueue.emit_burst()` from Sound's step.
-9. Every take **must** be checked with `ResourceLoader.exists` before `load`.
-10. Tests **must not** assert on bus peak meters, `playing` or the playback position (Q8).
 
 ## Alternatives Considered
 
@@ -752,33 +744,32 @@ The spike's report gives the pros and cons of 1 and 2.
 | 6. A real driver's latency passes rule 27's 50 ms target | Validation 24 (AC-29a) | Shorter driver buffer (`audio/driver/output_latency`), measured on the reference machine (ADR-0013) |
 | 7. Device loss or arrival breaks rule 23 | Validation 23 | A restart message, by GDD amendment |
 | 8. ADR-0010 gives no mask or cheap ray | ADR-0010's review | `through_walls` on more definitions |
-| 9. ADR-0006's or ADR-0007's ask is refused | Their amendment | Decisions 15 and 13's fallbacks |
 
 ## GDD Requirements Addressed
 
 | Requirement | GDD rule | How this record satisfies it |
 |---|---|---|
-| TR-sound-001 | sound-playback-and-mix.md rules 1, 1a, 2 | Decision 5 (`play` by name, outcomes, `pitch` and `from` only where taken) and Decision 13 (definitions as data, refused rows) |
-| TR-sound-002 | rules 3, 4, formula 1 | Decision 3: groups as gains on each voice (the registry's "as buses" is asked to be reworded; the GDD does not ask for buses) |
-| TR-sound-003 | rules 5, 18 | Decisions 5 and 8: shares, reserve, comparison over live and pending starts, fade spare |
-| TR-sound-004 | rules 6, 7 | Decision 6: per-voice clock, fade then `stream_paused`, place kept (Q2), rule 7 refusals |
-| TR-sound-005 | rule 8 | Decision 7: `pitch_scale` x world speed for `follows_world_speed` only; pause at speed 0 |
-| TR-sound-006 | rule 9 | Decision 9: `held_music_db` on Stopped levels outside `no_world_modes`, from `TopState.base_mode_id` |
-| TR-sound-007 | rules 10, 11, 13, formulas 2 to 4 | Decisions 9 and 14: our formulas, lean on the panner, `ListenerView` |
-| TR-sound-008 | rule 12 | Decision 10: a ray at every start, at most 8 rechecks a frame; **partly**: the mask is ADR-0010's ask |
-| TR-sound-009 | rule 14 | Decision 11: one Room bus, straight-line change, tail dropped on Stopped (Q6) |
-| TR-sound-010 | rule 15 | Decision 8: `sound.takes` presentation stream; `FixedChance` in tests |
-| TR-sound-011 | rules 16, 17 | Decisions 5 and 8: `min_gap` on the sound's clock, oldest replaced, one Voices line per `source_key` |
-| TR-sound-012 | rule 19, formula 5 | Decision 9: one `duck_db` a frame, steady rate on the interface clock |
-| TR-sound-013 | rules 20 to 22 | Decision 13's load reports (rules 20, 21), Decision 5's announcement, Decision 8 (no wait on an end) |
-| TR-sound-014 | rule 23 | Decisions 9 and 12: Mono by pans 0 and StereoEnhance (Q7); focus fade; output states |
-| TR-sound-015 | rule 24 | Decision 12: `AudioEffectHardLimiter` at `output_ceiling` on the whole mix (Q10) |
-| TR-sound-016 | rule 25 | Decision 13's pipeline rules and the shipped-data test (Validation 12) |
-| TR-sound-017 | rule 26 | Decision 14: `area_left` ends world and stage voices (inaudible behind Loading), clears per-place tables; owners stop their loops |
-| TR-sound-019 | Open Questions (levels readable, no device) | Decisions 4 and 16: `levels()`, the recording device, Dummy-driver tests, engine state read back |
-| TR-feedback-007 | combat-presentation-and-feedback.md rule 11, formula 1 | Decisions 5 and 7: `from`, `stop` within `steal_fade`, start in the frame, pitch x world speed for the four wind-up names; formula 1 itself is Combat presentation's |
-| TR-feedback-011 | rules 30, 31, 39, 41, formulas 5, 7 | Decisions 5, 8, 9: Placed and Slot placement, `pitch` for rank, rule 17 per `source_key`; which sound and how many cry is 31's |
-| TR-feedback-015 | rule 46 | Decision 13: `feedback_sounds.json` as extra rows into `sound_defs`, checked by Sound's row spec |
+| TR-sound-001 | sound-playback-and-mix.md rules 1, 1a, 2 | Decisions 5, 13: `play` by name; definitions as data |
+| TR-sound-002 | rules 3, 4, formula 1 | Decision 3: groups as per-voice gains |
+| TR-sound-003 | rules 5, 18 | Decisions 5, 8: shares, pending starts, fade spare |
+| TR-sound-004 | rules 6, 7 | Decision 6: fade then `stream_paused`, place kept (Q2) |
+| TR-sound-005 | rule 8 | Decision 7: pitch x world speed; pause at 0 |
+| TR-sound-006 | rule 9 | Decision 9: from `TopState.base_mode_id` |
+| TR-sound-007 | rules 10, 11, 13, formulas 2 to 4 | Decisions 9, 14: formulas, panner, `ListenerView` |
+| TR-sound-008 | rule 12 | Decision 10: a ray at every start; **partly**: the mask is ADR-0010's |
+| TR-sound-009 | rule 14 | Decision 11: one Room bus; tail dropped (Q6) |
+| TR-sound-010 | rule 15 | Decision 8: `sound.takes` stream |
+| TR-sound-011 | rules 16, 17 | Decisions 5, 8: `min_gap`, one line per `source_key` |
+| TR-sound-012 | rule 19, formula 5 | Decision 9: one `duck_db` a frame |
+| TR-sound-013 | rules 20 to 22 | Decisions 5, 8, 13: load reports, announcement, no wait on an end |
+| TR-sound-014 | rule 23 | Decisions 4, 9, 12: Mono, focus fade, `has_device()` |
+| TR-sound-015 | rule 24 | Decision 12: hard limiter (Q10) |
+| TR-sound-016 | rule 25 | Decision 13 and Validation 12 |
+| TR-sound-017 | rule 26 | Decision 14: `area_left`, tables cleared |
+| TR-sound-019 | Open Questions (levels, no device) | Decisions 4, 16: `levels()`, recording device, Dummy tests |
+| TR-feedback-007 | combat-presentation-and-feedback.md rule 11, formula 1 | Decisions 5, 7: `from`, `stop`, start in the frame, pitch x speed |
+| TR-feedback-011 | rules 30, 31, 39, 41, formulas 5, 7 | Decisions 5, 8, 9: placement, `pitch`, rule 17 per `source_key` |
+| TR-feedback-015 | rule 46 | Decision 13: `feedback_sounds.json` as extra rows |
 
 ## Performance Implications
 
@@ -821,7 +812,8 @@ Unit tests (runner, `tests/unit/sound/`, `RecordingVoiceOutput`):
    `no_world_modes`, none inside; an empty `base_mode_id` counts as a no-world mode.
 8. Same frame: 12 requests with 3 voices free rank against pending starts with unblocked loudness;
    a pending single displaced in its frame is ENDED, a loop SLEEPING, and neither takes a voice or
-   a `start` call; `stop` on a pending start ends it with no call.
+   a `start` call; `stop` on a pending start ends it with no call. A live voice displaced by a
+   pending start that is itself displaced later in the frame stays displaced (Decision 5).
 9. Walls: every Placed start gets a ray in its step, 32 at once included; rechecks at most
    `wall_rays_max` a frame, each sound at most once per `recheck_time`, none for sleeping loops;
    a backlog stays inside the staleness bound (AC-16's logic, AC-35).
@@ -834,7 +826,7 @@ Integration tests (runner, `tests/integration/sound/`, the Dummy driver):
     after `teardown()`; `_init` faults when a bus with the prefix exists; no
     `default_bus_layout.tres`; every player's `bus` reads back as set.
 12. Shipped data: every take exists and loads; Party, Slot and Placed takes mono; Ambience, Effects
-    and Voices takes at most `period_rate`; every name matches the dotted pattern.
+    and Voices takes at most `period_rate`; every name passes ADR-0007's dotted-name rule.
 13. After a step, pan, send, `volume_linear`, `pitch_scale` and `stream_paused` match `levels()`;
     room values in a straight line; on Stopped a new reverb instance and interface Voices on Dry
     (AC-17); Mono gives pans 0 and StereoEnhance on.
@@ -878,12 +870,12 @@ not targeted yet and stay unmeasured.
 
 ### Asks of other documents
 
-| Of | Ask | Status; fallback if refused |
+| Of | Ask | Status |
 |---|---|---|
 | ADR-0004 | `TopState.base_mode_id`; the callers sentence of Decision 2 | Met (`8667468`, `0d426b9`) |
 | ADR-0005 | Stage 10 builds `VoiceBusPool`, `EngineVoiceOutput`, `ResTakeLoader`, App's `ListenerView` adapter, then `Sound.setup` and `add_child`; stage 11 wires `top_changed`; the three narrow bases. The output is handed only to Sound (no `Services` field; App adds it to `built` for teardown) | Met (`a1bc5bc`) |
-| ADR-0006 | Sound records `top_changed`, `focus_lost`, `focus_regained`, `area_left`; Sound dropped from `level_changed` and `mode_changed`; `sound_requested(announced: SoundAnnouncement)` | Asked; being amended. Fallback: Decision 15's read view |
-| ADR-0007 | Key kind `dotted_key` (Decision 13) | Asked; being amended. Fallback: Sound's own pattern check |
+| ADR-0006 | Sound records `top_changed`, `focus_lost`, `focus_regained`, `area_left`; Sound dropped from `level_changed` and `mode_changed`; `sound_requested(announced: SoundAnnouncement)` in `f6_present` | Met (`eef1ab1`, `90c1933`) |
+| ADR-0007 | Key kind `dotted_key` (Decision 13) | Met (`49016f1`) |
 | ADR-0008 | `RoomSounds.room_sound_at(point)` via `LoadedPlace.room_sound_view()`; `area_left` (Decision 8) | Met (`cbf9694`) |
 | ADR-0009 | None: `focus_lost`, `focus_regained` are in ADR-0006's Input list | |
 | ADR-0010 | The mask for sound walls; one ray under 5 µs on the reference machine; no hit at a ray's own start | Being written. Fallback: `through_walls` on more definitions (Risk 8) |
@@ -898,4 +890,5 @@ not targeted yet and stay unmeasured.
 Written 2026-12-12; not yet reviewed.
 
 Technical director, 2026-12-13: CONCERNS (B1 to B6, A1 to A13). Revised the same day; all
-nineteen addressed. Confirming look pending.
+nineteen addressed. Confirming look, 2026-12-13: APPROVE; advisories N1 to N6 and the size cuts
+folded in the same day.
