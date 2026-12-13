@@ -112,3 +112,7 @@ Still In Progress (ruling 7): kit story 015's cues are open.
 
 - Closed: (3) the Boot key check (ruling 4). Boot stage 10 ends with `BootStages.stage_10_check_keys`, `Text.check_keys` on each screen owner's `text_keys()` (`TitleOwner.text_keys()`) into Boot's report. Proven by `tests/integration/app/app_start_up_failure_test.gd::test_boot_stage_10_checks_each_screen_owners_text_keys_into_the_report` (one title key dropped from `title.json`: exactly that key is reported, Boot goes on) and `::test_with_the_shipped_text_the_title_keys_raise_no_warning`. Seen failing with the call removed from `App._ready` on purpose (`got Array[String]([])`); restored.
 - Open: a test of the refusal cue on the title itself and kit story 015's other cues; (4) a scripted Input through the real kit step (title story 006 now presses Enter in-process through `InputReader.push_event`, so this is possible without a child process).
+
+### Update (2026-12-13, interface kit story 015 partly built)
+
+Still In Progress. The kit's cues for focus, confirm, back, refusal and step are built and tested at the kit (`tests/integration/ui/ui_cues_test.gd`), and the shipped data now defines `ui_refusal` (the real Sound plays it). Open: a test of the refusal cue on the title itself (a rig with the real title, a scripted Input through the real kit step and a recording `SoundRequests`), not written in this pass; and kit 015's remaining cues.

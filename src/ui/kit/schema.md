@@ -117,3 +117,11 @@ Written by `tools/data/write_schema_docs.gd` from `kit_look_schema.gd`. Do not e
 
 Rows join the table `settings_options`, under that table's checks.
 
+## ui_sounds
+
+| File id | Shape | Required | Version |
+| --- | --- | --- | --- |
+| ui_sounds | extra rows | no | 1 |
+
+Rows join the table `sound_defs`, under that table's checks.
+

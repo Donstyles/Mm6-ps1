@@ -1,0 +1,15 @@
+{
+	"schema": 1,
+	"rows": [
+		{"id": "ui_focus", "group": "interface", "importance": "detail", "clock": "interface", "placement": "flat", "loop": false, "through_walls": false, "takes": ["stand_in.ui_focus"], "level_db": -6.0, "min_gap": 0.0, "note": "stand_in"},
+		{"id": "ui_confirm", "group": "interface", "importance": "detail", "clock": "interface", "placement": "flat", "loop": false, "through_walls": false, "takes": ["stand_in.ui_confirm"], "level_db": -6.0, "min_gap": 0.0, "note": "stand_in"},
+		{"id": "ui_back", "group": "interface", "importance": "detail", "clock": "interface", "placement": "flat", "loop": false, "through_walls": false, "takes": ["stand_in.ui_back"], "level_db": -6.0, "min_gap": 0.0, "note": "stand_in"},
+		{"id": "ui_refusal", "group": "interface", "importance": "detail", "clock": "interface", "placement": "flat", "loop": false, "through_walls": false, "takes": ["stand_in.ui_refusal"], "level_db": -6.0, "min_gap": 0.0, "note": "stand_in"},
+		{"id": "ui_page", "group": "interface", "importance": "detail", "clock": "interface", "placement": "flat", "loop": false, "through_walls": false, "takes": ["stand_in.ui_page"], "level_db": -6.0, "min_gap": 0.0, "note": "stand_in"},
+		{"id": "ui_step", "group": "interface", "importance": "detail", "clock": "interface", "placement": "flat", "loop": false, "through_walls": false, "takes": ["stand_in.ui_step"], "level_db": -6.0, "min_gap": 0.0, "note": "stand_in"},
+		{"id": "ui_typed", "group": "interface", "importance": "detail", "clock": "interface", "placement": "flat", "loop": false, "through_walls": false, "takes": ["stand_in.ui_typed"], "level_db": -6.0, "min_gap": 0.0, "note": "stand_in"},
+		{"id": "ui_arrived", "group": "interface", "importance": "detail", "clock": "interface", "placement": "flat", "loop": false, "through_walls": false, "takes": ["stand_in.ui_arrived"], "level_db": -6.0, "min_gap": 0.0, "note": "stand_in"},
+		{"id": "ui_notice", "group": "interface", "importance": "detail", "clock": "interface", "placement": "flat", "loop": false, "through_walls": false, "takes": ["stand_in.ui_notice"], "level_db": -6.0, "min_gap": 0.0, "note": "stand_in"},
+		{"id": "ui_message", "group": "interface", "importance": "detail", "clock": "interface", "placement": "flat", "loop": false, "through_walls": false, "takes": ["stand_in.ui_message"], "level_db": -6.0, "min_gap": 0.0, "note": "stand_in"}
+	]
+}

@@ -108,10 +108,15 @@ static func files(look: Array = look_rows(), knob_overrides: Dictionary = {}) ->
 		ROOT + "ui_inks.json": DataHarness.rows_text(ink_rows()),
 		ROOT + "ui_grounds.json": DataHarness.rows_text(ground_rows()),
 		ROOT + "ui_options.json": DataHarness.rows_text(option_rows()),
+		ROOT + "ui_sounds.json": DataHarness.rows_text([]),
 	}
 
 
-## Loads `files` with the Settings and kit schemas.
+## Loads `files` with the Settings, kit and Sound schemas. Sound's own files (no definitions) are
+## added under any not given, because the kit's `ui_sounds` rows go into Sound's `sound_defs`
+## (interface-kit story 015).
 static func load_files(loaded: Dictionary) -> DataHarness:
-	var schemas: Array[Schema] = [SettingsSchema.new(), KitLookSchema.new()]
-	return DataHarness.run(loaded, schemas)
+	var all: Dictionary = SoundDefs.files([])
+	all.merge(loaded, true)
+	var schemas: Array[Schema] = [SettingsSchema.new(), KitLookSchema.new(), SoundSchema.new()]
+	return DataHarness.run(all, schemas)

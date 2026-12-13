@@ -1,7 +1,7 @@
 # Story 010: After every module's teardown no connection remains
 
 > **Epic**: Events, the Deferrer and the wiring
-> **Status**: In Progress
+> **Status**: Complete
 > **Layer**: Foundation (Platform; `src/app/` and every listening module)
 > **Type**: Integration
 > **Estimate**: S
@@ -83,3 +83,8 @@ A connection does not keep a listener alive (P1i), but one left behind after tea
 ## Completion Notes
 
 Seen failing: "Nonexistent function teardown in base Deferrer" and Input connections left. Built Deferrer.teardown() and Input incoming-connection disconnect. OPEN: Kit.teardown() (src/ui/kit, other builder) leaves 4 connections (mode_changed, top_changed, asker_told); the test counts them and prints INFO until Kit disconnects; then drop the Kit exemption in the test. Also changed app_boot_stage_one_test.gd: Deferrer is now in built after chance.
+
+### Update (2026-12-13, interface kit story 015's builder)
+
+Complete: the open clause is closed. `Kit.teardown()` disconnects every incoming connection to its three recorders (`_on_mode_changed`, `_on_top_changed`, `_on_asker_told`); the engine's own connections to the Control (root window `size_changed`, `visibility_changed`) are left alone, since disconnecting them makes the engine print ERROR lines later. The Kit exemption and the INFO line are gone from `tests/integration/app/app_wiring_test.gd::test_after_teardown_of_every_built_module_no_catalogue_signal_has_a_connection`.
+- Seen failing first (exemption removed, before the kit change): `line 424: ModeRequests.mode_changed still connected expected Array[String]([]), got Array[String](["Kit:<Control#...>._on_mode_changed"])` (and `top_changed` twice, `asker_told`), 24 passed, 1 failed. Bite proved after: with the disconnect disabled on purpose the same test fails again; restored.

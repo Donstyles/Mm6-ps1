@@ -411,7 +411,6 @@ func test_after_teardown_of_every_built_module_no_catalogue_signal_has_a_connect
 
 	var owners: Dictionary = _owners(services)
 	var checked: int = 0
-	var kit_open: int = 0
 	for row: Array in WiringCatalogue.ROWS:
 		var owner: Object = owners.get(row[WiringCatalogue.BASE])
 		if owner == null:
@@ -421,13 +420,9 @@ func test_after_teardown_of_every_built_module_no_catalogue_signal_has_a_connect
 		var left: Array[String] = []
 		for connection: Dictionary in announced.get_connections():
 			var callable: Callable = connection["callable"]
-			if callable.get_object() is Kit:
-				kit_open += 1  # OPEN: Kit.teardown() does not disconnect (src/ui/kit, owed)
-				continue
 			left.append("%s.%s" % [callable.get_object(), callable.get_method()])
 		assert_eq(left, [] as Array[String], "%s.%s still connected" % [row[0], row[1]])
 	assert_ge(checked, 1, "no catalogue signal was checked")
-	print("INFO    teardown: %d Kit connections remain (Kit.teardown owed, story 010 open)" % kit_open)
 	assert_eq((services.log_sink as RecordingLogSink).fault_count(), faults_before)
 	assert_eq(services.deferrer.pending(), 0)
 

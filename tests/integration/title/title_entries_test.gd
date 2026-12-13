@@ -148,3 +148,14 @@ func test_every_word_on_the_screen_is_a_key_of_title_json() -> void:
 	var report: ValidationReport = ValidationReport.new()
 	services.text.check_keys(keys, report)
 	assert_eq(report.entries().size(), 0, "every key passes Text.check_keys")
+
+
+# Title story 005 (its open clause) and interface-kit story 015: the shipped data defines the
+# kit's confirm and refusal cues, so the real game's Sound plays them instead of refusing them.
+func test_in_the_real_game_sound_plays_the_kits_confirm_and_refusal_cues() -> void:
+	var services: Services = _boot_to_title()
+	for cue: StringName in [Kit.CONFIRM_CUE, Kit.REFUSAL_CUE]:
+		var handle: SoundHandle = services.sound.requests().play(cue, SoundRequest.new())
+		assert_ne(handle.state(), SoundHandle.State.REFUSED, "%s refused" % cue)
+	services.frame_loop.run_frames(1, _FRAME_TIME)
+	assert_eq((services.log_sink as RecordingLogSink).fault_count(), 0)

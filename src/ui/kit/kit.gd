@@ -30,8 +30,17 @@ const KIT_ID: StringName = &"kit"
 const ACTS: Array[StringName] = [&"confirm", &"back", &"secondary"]
 ## Rule 41's refusal cue, an Interface sound of Sound's definitions (ADR-0012 Decision 5).
 const REFUSAL_CUE: StringName = &"ui_refusal"
-## Rule 41's confirm cue, asked for each `confirm` the kit delivers to a screen.
+## Rule 41's confirm cue, asked for each `confirm` or `secondary` the kit delivers to a screen.
 const CONFIRM_CUE: StringName = &"ui_confirm"
+## Rule 41's back cue, asked for each `back` the kit delivers to a screen or a notice.
+const BACK_CUE: StringName = &"ui_back"
+## Rule 41's focus cue, asked when `navigate` moves focus, at most once in `focus_cue_gap`.
+const FOCUS_CUE: StringName = &"ui_focus"
+## Rule 41's step cue, asked when left or right changes a stepper's or slider's value.
+const STEP_CUE: StringName = &"ui_step"
+# The three recorders App wires at stage 11; `teardown` disconnects them. The engine's own
+# connections to the Control (the window's size and visibility) are left to the engine.
+const _RECORDERS: Array[StringName] = [&"_on_mode_changed", &"_on_top_changed", &"_on_asker_told"]
 const _NEVER_LAID: Vector2i = Vector2i(-1, -1)
 
 
@@ -73,6 +82,7 @@ var _changes: Array[ModeChange] = []
 var _told: Array[_Told] = []
 var _top_record: TopState = null
 var _events: Array[ActionEvent] = []
+var _last_focus_cue: float = -INF
 
 
 # One recorded `asker_told`.
@@ -161,7 +171,7 @@ func set_options(text_size: UiUnits.TextSize, text_size_set: bool, plain_letteri
 ## screen, or to the notice showing. After step 2 the head of the notice queue is shown when none
 ## is (a notice posted by a screen's `_opened()` shows in the frame that screen opens), and a notice
 ## takes no answer in the frame it is first shown. Steps 4, 6 and 7 come with their stories.
-func step_interface(_clocks: ClockView) -> void:
+func step_interface(clocks: ClockView) -> void:
 	_refresh_units()
 	_apply_records()
 	var fresh: bool = _show_notice()
@@ -170,7 +180,10 @@ func step_interface(_clocks: ClockView) -> void:
 	_focus.repair()
 	if _input == null:
 		return
+	var before: KitPiece = _focus.focused()
+	var before_value: int = _side_value(before)
 	_focus.read_input(_input)
+	_cue_navigation(before, before_value, clocks)
 	if _notices != null and _notices.showing() != null:
 		_answer_notice(fresh)
 		return
@@ -205,9 +218,15 @@ func _on_asker_told(asker: ModeAsker, mode_id: StringName, event: StringName) ->
 	_told.append(told)
 
 
-## Drops the ports and the records, frees the kept screen roots out of the tree and the hand. Safe
-## to call twice; the other nodes go with the tree.
+## Disconnects every connection made to the kit (App's `mode_changed`, `top_changed` and
+## `asker_told` wires, events story 010), drops the ports and the records, frees the kept screen
+## roots out of the tree and the hand. Safe to call twice; the other nodes go with the tree.
 func teardown() -> void:
+	for connection: Dictionary in get_incoming_connections():
+		var announced: Signal = connection["signal"]
+		var callable: Callable = connection["callable"]
+		if _RECORDERS.has(callable.get_method()) and announced.is_connected(callable):
+			announced.disconnect(callable)
 	_window = null
 	_input = null
 	_sounds = null
@@ -269,8 +288,7 @@ func _deliver_act() -> void:
 		if event.action == &"confirm" and focused != null and focused.is_unavailable():
 			_ask_cue(REFUSAL_CUE)
 			return
-		if event.action == &"confirm":
-			_ask_cue(CONFIRM_CUE)
+		_ask_cue(BACK_CUE if event.action == &"back" else CONFIRM_CUE)
 		var used: bool = top.root()._act(event.action, focused, event)
 		if not used and event.action == &"back" and top.def().back_at_last == ScreenDef.BACK_CLOSES:
 			top.close()
@@ -302,6 +320,31 @@ func _ask_cue(cue: StringName) -> void:
 		return
 	_cue.reset()
 	_sounds.play(cue, _cue)
+
+
+# Rule 41: a focus moved by this frame's `navigate` asks the focus cue, at most once in
+# `focus_cue_gap` of interface time; focus unmoved with the focused stepper's or slider's value
+# changed asks the step cue. Focus set any other way (a screen opening or closing, repair, a
+# notice) asks for nothing here.
+func _cue_navigation(before: KitPiece, before_value: int, clocks: ClockView) -> void:
+	var after: KitPiece = _focus.focused()
+	if after != before:
+		var now: float = clocks.interface_time() if clocks != null else 0.0
+		var gap: float = _parts.units.knobs().focus_cue_gap if _parts != null and _parts.units != null else 0.0
+		if clocks == null or now - _last_focus_cue >= gap:
+			_last_focus_cue = now
+			_ask_cue(FOCUS_CUE)
+	elif after != null and _side_value(after) != before_value:
+		_ask_cue(STEP_CUE)
+
+
+# The value a side step changes: a stepper's index, a slider's step, else -1.
+func _side_value(piece: KitPiece) -> int:
+	if piece is KitStepper:
+		return (piece as KitStepper).value_index()
+	if piece is KitSlider:
+		return (piece as KitSlider).step()
+	return -1
 
 
 # Rule 8: the open top screen's reason line shows the focused piece's reason while it is
@@ -349,6 +392,8 @@ func _answer_notice(fresh: bool) -> void:
 		if event.action == &"confirm":
 			answer = notice.choice_of(_focus.focused())
 			_ask_cue(CONFIRM_CUE)
+		else:
+			_ask_cue(BACK_CUE)
 		_notices.answer(answer, _focus)
 		var top: ScreenHandle = _screens.top() if _screens != null else null
 		if top != null and top.shown() == ScreenHandle.Shown.COVERED:

@@ -145,14 +145,26 @@ func set_mono(on: bool) -> void:
 		AudioServer.set_bus_effect_enabled(index, 0, on)
 
 
-## Halts every voice and frees the players; safe twice.
+## Seconds teardown waits for the audio thread after stopping a voice that was playing.
+const _MIX_SETTLE_MSEC: int = 150
+
+
+## Halts every voice and frees the players; safe twice. A voice stopped here is not released by the
+## engine at once: the audio thread fades its playback out on its next mix and only then drops its
+## hold, so a game that exits in the same frame the voice began would end with the playback and its
+## stream still alive (an ObjectDB leak at exit). When a voice was playing, waits one short settle.
 func teardown() -> void:
+	var was_playing: bool = false
 	for player: AudioStreamPlayer in _players:
+		if player.playing:
+			was_playing = true
 		player.stop()
 		if player.get_parent() != null:
 			player.get_parent().remove_child(player)
 		player.free()
 	_players.clear()
+	if was_playing:
+		OS.delay_msec(_MIX_SETTLE_MSEC)
 
 
 func _reverb() -> AudioEffectReverb:

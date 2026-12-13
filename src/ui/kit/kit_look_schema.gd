@@ -134,6 +134,9 @@ func _init() -> void:
 	table_file(&"ui_grounds", 1, true, grounds, KitTone.from_ground_row)
 
 	extra_rows_file(&"ui_options", 1, true, &"settings_options")
+	# Rule 41's ten cues, rows of Sound's `sound_defs` (ADR-0012 Decision 13; story 015). Not
+	# required: a load without Sound's schema (the kit's own test harness) has no `sound_defs`.
+	extra_rows_file(&"ui_sounds", 1, false, &"sound_defs")
 
 
 ## True when rule 7 lets `state` letter in `ink` on `ground`.

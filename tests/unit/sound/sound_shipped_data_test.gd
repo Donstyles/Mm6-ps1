@@ -14,6 +14,11 @@ const SAMPLES: Dictionary = {
 	&"options.sample_interface": SoundKinds.Group.INTERFACE,
 }
 const DEFS_FILE: String = "res://assets/data/sound/sound_defs.json"
+## Interface foundation rule 41's ten kit cues, rows of the kit's own file declared into
+## `sound_defs` (ADR-0012 Decision 13; interface-kit story 015; title story 005).
+const KIT_CUES: Array[StringName] = [&"ui_focus", &"ui_confirm", &"ui_back", &"ui_refusal", &"ui_page",
+		&"ui_step", &"ui_typed", &"ui_arrived", &"ui_notice", &"ui_message"]
+const KIT_CUES_FILE: String = "res://assets/data/ui/ui_sounds.json"
 
 var _report: ValidationReport
 var _catalog: DataCatalog
@@ -89,7 +94,25 @@ func test_every_stand_in_definition_says_so_in_its_note() -> void:
 	if not parsed is Dictionary:
 		return
 	var rows: Array = parsed["rows"]
+	var kit_parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(KIT_CUES_FILE))
+	if kit_parsed is Dictionary:
+		rows.append_array(kit_parsed["rows"])
 	assert_eq(rows.size(), _defs().size())
 	for row: Dictionary in rows:
 		var stand_in: bool = String(row["takes"][0]).begins_with("stand_in.")
 		assert_true(not stand_in or row.get("note", "") == "stand_in", str(row["id"]))
+
+
+func test_the_kits_ten_cues_are_interface_sounds_on_the_interface_clock_with_stand_in_takes() -> void:
+	var found: Array[StringName] = []
+	for def: SoundDef in _defs():
+		if not KIT_CUES.has(def.id):
+			continue
+		found.append(def.id)
+		assert_eq(def.group, SoundKinds.Group.INTERFACE, str(def.id))
+		assert_true(def.has_clock and def.clock == SoundKinds.Clock.INTERFACE, str(def.id))
+		assert_eq(def.placement, SoundKinds.Placement.FLAT, str(def.id))
+		assert_false(def.loop, str(def.id))
+		assert_eq(def.takes, ["res://assets/audio/stand_in/%s.wav" % def.id] as Array[String], str(def.id))
+	assert_eq(found.size(), KIT_CUES.size(), "found %s" % str(found))
+	assert_true(found.has(Kit.CONFIRM_CUE) and found.has(Kit.REFUSAL_CUE))

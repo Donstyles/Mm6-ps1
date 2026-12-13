@@ -196,6 +196,7 @@ func test_unavailable_with_focus_the_reason_line_shows_its_reason_words_and_is_e
 
 func test_unavailable_confirm_asks_for_the_refusal_cue_once_and_nothing_else_happens() -> void:
 	_navigate_down()
+	_sounds.calls.clear()  # the focus cue of the move (story 015)
 	var top_before: TopState = _flow.top()
 	_input.press(&"confirm", _view.interface_time())
 	_loop.run_frames(1, FRAME_TIME)

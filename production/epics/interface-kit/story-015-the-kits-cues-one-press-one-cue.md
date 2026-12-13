@@ -1,7 +1,7 @@
 # Story 015: Each of rule 41's ten moments asks Sound for exactly one interface cue, on the frame it is read
 
 > **Epic**: Interface foundation and the kit
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: Foundation (system 29's rules; `src/ui/kit/`)
 > **Type**: Integration
 > **Estimate**: M
@@ -78,3 +78,21 @@ Rule 41: the kit's cues (focus moved, act confirmed, back, refusal, page, step, 
 
 - Depends on: `production/epics/interface-kit/story-011-unavailable-keeps-place-focus-and-reason.md`; `production/epics/sound/story-002-shipped-sound-data-and-stand-in-takes.md`, `production/epics/sound/story-005-asking-for-a-sound-by-name.md`
 - Unlocks: `production/epics/interface-kit/story-039-every-press-answers-within-three-frames.md`
+
+## Completion Notes (2026-12-13)
+
+NOT complete. Built and tested: five of rule 41's ten moments.
+
+- Built in `src/ui/kit/kit.gd`: `FOCUS_CUE` (`ui_focus`), `BACK_CUE` (`ui_back`), `STEP_CUE` (`ui_step`) beside `CONFIRM_CUE` and `REFUSAL_CUE`. Step 6: a focus moved by this frame's `navigate` asks the focus cue at most once in `focus_cue_gap` of interface time; focus unmoved with the focused stepper's index or slider's step changed asks the step cue; focus set by a screen opening or closing, by repair or by a pointer `move_to` asks nothing. A delivered `back` asks the back cue, `confirm` and `secondary` the confirm cue; `confirm` on an Unavailable piece the refusal cue alone; a notice answered by `back` now asks the back cue. `assets/data/ui/ui_sounds.json` holds all ten definitions (Interface group, interface clock, flat, no loop, `min_gap` 0, `note: stand_in`, each on the existing stand-in take of its name), declared in `src/ui/kit/kit_look_schema.gd`; `src/ui/kit/schema.md` regenerated.
+- Tests: `tests/integration/ui/ui_cues_test.gd` (11). Seen failing first: `BROKEN  res://tests/integration/ui/ui_cues_test.gd: the suite does not load` (`Cannot find member "FOCUS_CUE" in base "Kit"`, `BACK_CUE`, `STEP_CUE`). The tests that passed once the constants existed (opening asks nothing, a confirm that opens a sheet asks only the confirm cue) were proved by a mutant asking the focus cue on every focus change: 9 of 11 failed; restored. `tests/unit/sound/sound_shipped_data_test.gd::test_the_kits_ten_cues_are_interface_sounds_on_the_interface_clock_with_stand_in_takes` seen failing first: `line 117: found [] expected 10, got 0`.
+- Changed: `ui_unavailable_test.gd`'s refusal test clears the calls after its `navigate` (that move now asks a focus cue). `tests/support/factories/kit_look_rows.gd` loads Sound's schema and its empty files, and an empty `ui_sounds.json`, because the kit's rows go into `sound_defs`.
+- Open: (1) page cue (tabs, story 033); (2) typed cue (letter board, story 042); (3) arrival cue for a screen opened by an `open_` action while exploring, not by a press (story 016 / the exploring open path); (4) notice cue for a notice raised by a `use` press while exploring (stories 021 to 024); (5) message cue (story 025); (6) "a screen definition that removes the refusal cue is refused": `ScreenDef` has no cue field yet, since a screen's own cue for an act is not built; (7) AC-59 over every kit-sheet piece, usable and Unavailable, with a tab action; (8) the gap in force is `focus_cue_gap` only, not the smaller of it and Input's `nav_repeat_interval` (the kit holds no Input tuning).
+
+### Lead rulings (2026-12-13)
+
+1. **`ui_sounds` not required:** stands, so catalogs without `SoundSchema` still load.
+2. **Quit-frame leak:** a sound-side fix, not a silenced cue. A closing frame may ask for a cue; Sound's teardown must free a voice that is still playing.
+3. **`secondary` gets the confirm cue:** yes.
+4. **`secondary` on an Unavailable piece:** a refusal, the same as `confirm`.
+5. **Gap in force:** owed. The kit reads Input's `nav_repeat_interval` (through the input port) and uses the smaller of it and `focus_cue_gap`.
+6. Stories 012 to 014 stay Ready; 014 waits on story 032.

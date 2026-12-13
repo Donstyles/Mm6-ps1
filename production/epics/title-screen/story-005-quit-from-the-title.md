@@ -1,7 +1,7 @@
 # Story 005: Quit on the title ends the game through Game flow's closing
 
 > **Epic**: Title screen
-> **Status**: In Progress
+> **Status**: Complete
 > **Layer**: Presentation (`src/ui/screens/title/`)
 > **Type**: Integration
 > **Estimate**: S
@@ -81,7 +81,7 @@ The epic says "Quit works." ADR-0004 Decision 8: beginning to close is step 1a (
 **Story Type**: Integration
 **Required evidence**: `tests/integration/title/title_quit_test.gd` and `tests/unit/flow/flow_game_quit_test.gd`, passing under `bash tests/run.sh`.
 
-**Status**: [ ] Partly: `tests/integration/title/title_quit_test.gd` (3 tests) and `tests/unit/flow/flow_game_quit_test.gd` (3 tests), passing; the confirm cue in the real game is open
+**Status**: [x] `tests/integration/title/title_quit_test.gd` (3 tests) and `tests/unit/flow/flow_game_quit_test.gd` (3 tests), passing; the confirm cue plays in the real game and the exit leaks nothing (`tests/integration/sound/sound_teardown_leak_test.gd`)
 
 ---
 
@@ -109,3 +109,17 @@ NOT complete: one clause of the criterion is open. Everything else is met.
 5. **Probe pressing Enter through `InputReader.push_event`:** fine.
 6. **Title owner's `ModeRequests`:** goes with title story 006.
 - **Open:** the confirm cue cannot play in the real game until the sound data ships kit-cue rows (`ui_confirm`, `ui_refusal`). Owed to the sound epic's shipped data.
+
+### Update (2026-12-13, interface kit story 015's builder)
+
+NOT complete (reopened in the same pass). The cue clause is met, but it breaks the quit test: now that `ui_confirm` really plays, `tests/integration/title/title_quit_test.gd::test_quit_on_the_title_closes_the_game_after_that_frame_with_code_zero` fails with `WARNING: 2 ObjectDB instances were leaked at exit` (the cue's voice started in the closing frame is not freed before exit; likely Sound or `VoiceBusPool` teardown in `src/audio/`, not touched here). Open: that leak. The kit's ten cue definitions ship as `assets/data/ui/ui_sounds.json`, declared by `KitLookSchema` as `extra_rows_file(&"ui_sounds", 1, false, &"sound_defs")` (ADR-0012 Decision 13), each on the existing stand-in take `assets/audio/stand_in/<id>.wav` (no new audio made). In the real booted game Sound now plays `ui_confirm` and `ui_refusal` instead of refusing them: `tests/integration/title/title_entries_test.gd::test_in_the_real_game_sound_plays_the_kits_confirm_and_refusal_cues`.
+- Seen failing first: `line 159: ui_confirm refused expected anything but 0` and the same for `ui_refusal`.
+- The child-process probe does not watch `Sound.levels`; the cue is proven asked (kit, `ui_unavailable_test.gd`, `ui_cues_test.gd`) and played by the real Sound (above). A lead may want the probe check too.
+
+### Update (2026-12-13, exit leak fixed)
+
+Complete: the leak was the only open clause.
+- Cause: `EngineVoiceOutput.teardown` stopped and freed the players, but the engine does not release a stopped voice at once. The audio thread fades the playback out on its next mix and only then drops the `AudioServer`'s hold. When the game exits in the frame the voice began (the Quit press asks `ui_confirm` and App tears down and quits that frame), the `AudioStreamPlaybackWAV` and its `AudioStreamWAV` (`assets/audio/stand_in/ui_confirm.wav`) were still held at exit: `2 ObjectDB instances were leaked`, `1 resources still in use`. Not the pool, the loader or App's order; clearing `player.stream` did not help, a wait for a mix did.
+- Fix: `EngineVoiceOutput.teardown` (`src/audio/engine_voice_output.gd`) notes whether any player was playing and, if so, waits `_MIX_SETTLE_MSEC` (150) after freeing them. A teardown with nothing playing waits for nothing. The cue is still asked and played in the closing frame.
+- Seen failing first: new test `tests/integration/sound/sound_teardown_leak_test.gd` (probe `sound_teardown_probe.tscn`: real game, `ui_confirm`-class cue asked, `quit_game()` the same frame) against the unfixed code: `WARNING: 2 ObjectDB instances were leaked at exit` and `ERROR: 1 resources still in use at exit`. Passes 8 of 8 runs with the fix (50 ms passed 2 of 3, so 150).
+- Note: the wait is a fixed settle, not an observed event; the engine exposes no call that says the audio thread has dropped a playback.
