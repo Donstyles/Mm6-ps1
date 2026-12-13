@@ -1,7 +1,7 @@
 # Story 021: A sound leaves the machine within 50 ms of being asked, measured on the reference class (advisory)
 
 > **Epic**: Sound playback and mix
-> **Status**: Ready
+> **Status**: Ready (waiting on the owner's machine and a listener; see story 018 lead rulings)
 > **Layer**: Core (`src/audio/`)
 > **Type**: Integration
 > **Estimate**: S

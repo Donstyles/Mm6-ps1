@@ -1,7 +1,7 @@
 # Story 020: A hold's fade has no steps, and opening the pause menu over sounds makes no click
 
 > **Epic**: Sound playback and mix
-> **Status**: Ready
+> **Status**: Ready (waiting on the owner's machine and a listener; see story 018 lead rulings)
 > **Layer**: Core (`src/audio/`)
 > **Type**: Visual/Feel
 > **Estimate**: S

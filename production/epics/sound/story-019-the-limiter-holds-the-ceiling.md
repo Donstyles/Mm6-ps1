@@ -1,7 +1,7 @@
 # Story 019: With 32 loud sounds at once, the mix never passes `output_ceiling`, and the limiter does not pump
 
 > **Epic**: Sound playback and mix
-> **Status**: Ready
+> **Status**: Ready (waiting on the owner's machine and a listener; see story 018 lead rulings)
 > **Layer**: Core (`src/audio/`)
 > **Type**: Visual/Feel
 > **Estimate**: S

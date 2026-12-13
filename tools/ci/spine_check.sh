@@ -136,4 +136,7 @@ if [ -n "$out" ]; then
   bad=1
 fi
 
+# Sound rules (ADR-0012): the audio bans live in sound_check.sh and run on the same root.
+bash "$(dirname "${BASH_SOURCE[0]}")/sound_check.sh" "$root" || bad=1
+
 exit "$bad"
