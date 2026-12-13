@@ -31,6 +31,9 @@ jobs:
       - name: Check the spine bans (ADR-0005 Guideline 1)
         run: bash tools/ci/spine_check.sh .
 
+      - name: Check the persistence bans (ADR-0003 Decision 9)
+        run: bash tools/ci/persistence_call_check.sh .
+
       - name: Run the suite
         run: bash tests/run.sh
 

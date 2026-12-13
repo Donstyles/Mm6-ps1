@@ -1,13 +1,13 @@
 # Story 001: `StateClass` and the field table: `WorldState.register` makes an owner's `FieldWriter`, `FieldWriter.register` adds its further fields and kinds, and `require` marks a required game-wide field
 
 > **Epic**: World state and object identity
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (`src/persistence/world_state/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 4 (pulled forward for world-structure story 014)
 > **Manifest Version**: 2026-12-14.3
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13 (built test-first; 17 of 17 tests pass)
 
 ## Context
 
@@ -37,11 +37,11 @@ This story builds the table only: no value is set here (story 003), and the writ
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a new `WorldState`, **WHEN** `register(&"door", "open", StateClass.KEPT, TYPE_BOOL)` is called, **THEN** it returns a `FieldWriter` (not null), logs no fault, and the field table lists `door.open` as KEPT, `TYPE_BOOL`, no range.
-- [ ] **GIVEN** `door` registered, **WHEN** `register(&"door", "locked", StateClass.KEPT, TYPE_BOOL)` is called on the store, **THEN** it returns null, logs exactly one fault naming `door`, and the table is unchanged; **AND** the first writer's `register(&"door", "locked", StateClass.KEPT, TYPE_BOOL)` returns true and adds the field, and its `register(&"lever", "pulled", StateClass.REST, TYPE_BOOL)` adds a second kind owned by the same writer.
-- [ ] **GIVEN** a new store, **THEN** `register` refuses (null, one fault, table unchanged) each of: a type outside the six (`TYPE_ARRAY`, `TYPE_DICTIONARY`, `TYPE_OBJECT`, `TYPE_VECTOR2`); a range on a non-`int` field; a range whose ends are not two `int`s with low <= high; a range end below -2^53 or above 2^53; an empty kind or an empty field name. `FieldWriter.register` refuses the same cases with false, and refuses a field already registered for that kind.
-- [ ] **GIVEN** `chance` registered first with `master_seed`, KEPT, `TYPE_INT`, range `[0, 9007199254740991]`, **WHEN** `require(&"game/chance", "master_seed")` is called, **THEN** the field table marks that (id, field) required; **AND** `require` of a field not registered for any kind, or of an id that is not game-wide (`gorge/door/1`), logs one fault and marks nothing.
-- [ ] **GIVEN** the script of `StateClass`, **THEN** it is an enum `{ KEPT, REST, UNLOAD }` and nothing else; **AND** no script in `src/persistence/world_state/` declares a `static var`.
+- [x] **GIVEN** a new `WorldState`, **WHEN** `register(&"door", "open", StateClass.KEPT, TYPE_BOOL)` is called, **THEN** it returns a `FieldWriter` (not null), logs no fault, and the field table lists `door.open` as KEPT, `TYPE_BOOL`, no range.
+- [x] **GIVEN** `door` registered, **WHEN** `register(&"door", "locked", StateClass.KEPT, TYPE_BOOL)` is called on the store, **THEN** it returns null, logs exactly one fault naming `door`, and the table is unchanged; **AND** the first writer's `register(&"door", "locked", StateClass.KEPT, TYPE_BOOL)` returns true and adds the field, and its `register(&"lever", "pulled", StateClass.REST, TYPE_BOOL)` adds a second kind owned by the same writer.
+- [x] **GIVEN** a new store, **THEN** `register` refuses (null, one fault, table unchanged) each of: a type outside the six (`TYPE_ARRAY`, `TYPE_DICTIONARY`, `TYPE_OBJECT`, `TYPE_VECTOR2`); a range on a non-`int` field; a range whose ends are not two `int`s with low <= high; a range end below -2^53 or above 2^53; an empty kind or an empty field name. `FieldWriter.register` refuses the same cases with false, and refuses a field already registered for that kind.
+- [x] **GIVEN** `chance` registered first with `master_seed`, KEPT, `TYPE_INT`, range `[0, 9007199254740991]`, **WHEN** `require(&"game/chance", "master_seed")` is called, **THEN** the field table marks that (id, field) required; **AND** `require` of a field not registered for any kind, or of an id that is not game-wide (`gorge/door/1`), logs one fault and marks nothing.
+- [x] **GIVEN** the script of `StateClass`, **THEN** it is an enum `{ KEPT, REST, UNLOAD }` and nothing else; **AND** no script in `src/persistence/world_state/` declares a `static var`.
 
 ---
 
@@ -55,6 +55,10 @@ This story builds the table only: no value is set here (story 003), and the writ
 - Lead ruling needed: GDD rule 15 gives each field a declared default; ADR-0003's `register` takes none and `get_field(id, field, default)` takes the default from the caller. Default: follow ADR-0003 (the caller's default); the GDD's declared default waits for a revision of ADR-0003 by the technical director.
 - Lead ruling needed: GDD rule 36 lets a system declare kinds "when the game starts, and at no other time"; ADR-0003 does not close registration. Default: registration stays open in this story; nothing refuses a late `register`.
 - Lead ruling needed: `require(id, field)` on a game-wide id whose kind is not yet known (ADR-0003 says only "a required game-wide field"). Default: `require` checks that `field` is registered for some kind and that `id` starts with `game/`; which kind the record has is checked when the save is read (system 27's read story).
+
+- Lead ruling needed: the writer cannot hold `Callable`s of the store's methods, as the note above asks, because invoking one needs `.call(`, which Decision 9 bars in `src/persistence/` whatever its arguments (story 002), and a `var` back to the store is a cycle with the store's set of writers. Default: `FieldWriter` holds `weakref(store)` and calls the store's `_register_through(writer, ...)`; a writer whose store is gone logs one fault and refuses. Built so (2026-12-13).
+- Lead ruling needed: `StateClass` is a script whose only content is the unnamed `enum { KEPT, REST, UNLOAD }` (so `StateClass.KEPT` reads as in ADR-0003), which makes `StateClass` an object type, not the enum's type. Default: `register`'s `state_class` parameter is typed `int` (a `StateClass` value), and a value outside the three is refused with one fault. Built so (2026-12-13).
+- Built (2026-12-13): `WorldState.field_table() -> Dictionary` (a deep copy, kind -> field -> `{state_class, type, range}`), `required_fields() -> Array` (sorted `[id, field]` pairs) and `is_owned_by(kind, writer) -> bool` are the table's reads; none hands out a writer. `require` of a field already marked is no fault. The writer's write calls are not stubbed here; each comes with its story.
 
 ---
 
@@ -85,9 +89,15 @@ This story builds the table only: no value is set here (story 003), and the writ
 **Story Type**: Logic
 **Required evidence**: `tests/unit/persistence/world_state_registration_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: 17 tests, 17 passed (`bash tests/run.sh world_state_registration`)
 
 ---
+
+## Lead rulings (2026-12-14, after build)
+
+1. `FieldWriter` holds `weakref(store)` and calls the store's `_register_through`, as built; stored `Callable`s would need `.call(`, which Decision 9 bars here. A writer whose store is gone logs one fault and refuses. Joins the owed ADR-0003 revision (with `is_removed`).
+2. `register`'s `state_class` is typed `int` (a `StateClass` value), as built; a value outside the three is refused with one fault.
+3. The added reads (`field_table`, `required_fields`, `is_owned_by`, `record`, `report`) are accepted; each returns a copy. They join the ADR-0003 revision's Key Interfaces.
 
 ## Dependencies
 

@@ -1,13 +1,13 @@
 # Story 002: Save code names only the engine members Decision 9 allows: a CI check over `src/persistence/` finds every planted barred line and passes the real folder
 
 > **Epic**: World state and object identity
-> **Status**: Ready
+> **Status**: Complete (2026-12-14)
 > **Layer**: Foundation (`tools/ci/`, over `src/persistence/`)
 > **Type**: Integration
 > **Estimate**: S
 > **Milestone**: 4 (pulled forward for world-structure story 014)
 > **Manifest Version**: 2026-12-14.3
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13 (built test-first)
 
 ## Context
 
@@ -34,9 +34,9 @@ A save may be shared, downloaded or edited by hand, and ten of the engine's read
 
 ## Acceptance Criteria
 
-- [ ] **GIVEN** a fixture folder holding one planted line for each barred name of Decision 9 (`get_var`, `bytes_to_var`, `decode_var`, `base64_to_variant`, `str_to_var`, `to_native`, `dict_to_inst`, `ConfigFile`, `ResourceLoader`, `load(`, `PackedScene`, `ClassDB`, `Expression`, `set_script`, `source_code`, `GDScript`, `load_resource_pack`, `instantiate`, `call(`, `callv`, `call_deferred`, `Callable(`, `set_indexed`, `get_indexed`, `.script`, `set_meta`, `execute`, `get_node`, `parse_expressions_for_values`, `instance_from_id`) and one each of `OS.get_name()`, `JSON.to_native(x)`, `FileAccess.get_file_as_string(p)` and `var id := "%s#%s" % [a, b]; var v := bytes_to_var(x)`, **WHEN** the check runs over it, **THEN** it exits non-zero and names every planted line (file and line number), none missed.
-- [ ] **GIVEN** a fixture folder of clean lines: every allowed member of Decision 9's table, a `#` inside a string (`"%s#%s#%d"`), a barred word inside a comment, `Variant.Type` in a signature, and a `Class.member` of a class declared in that folder, **THEN** the check exits 0 and flags nothing.
-- [ ] **GIVEN** the real `src/persistence/` (empty or not), **THEN** the check exits 0; **AND** the CI step that runs `tools/ci/spine_check.sh` also runs this check, so a push with a barred line in `src/persistence/` fails.
+- [x] **GIVEN** a fixture folder holding one planted line for each barred name of Decision 9 (`get_var`, `bytes_to_var`, `decode_var`, `base64_to_variant`, `str_to_var`, `to_native`, `dict_to_inst`, `ConfigFile`, `ResourceLoader`, `load(`, `PackedScene`, `ClassDB`, `Expression`, `set_script`, `source_code`, `GDScript`, `load_resource_pack`, `instantiate`, `call(`, `callv`, `call_deferred`, `Callable(`, `set_indexed`, `get_indexed`, `.script`, `set_meta`, `execute`, `get_node`, `parse_expressions_for_values`, `instance_from_id`) and one each of `OS.get_name()`, `JSON.to_native(x)`, `FileAccess.get_file_as_string(p)` and `var id := "%s#%s" % [a, b]; var v := bytes_to_var(x)`, **WHEN** the check runs over it, **THEN** it exits non-zero and names every planted line (file and line number), none missed.
+- [x] **GIVEN** a fixture folder of clean lines: every allowed member of Decision 9's table, a `#` inside a string (`"%s#%s#%d"`), a barred word inside a comment, `Variant.Type` in a signature, and a `Class.member` of a class declared in that folder, **THEN** the check exits 0 and flags nothing.
+- [x] **GIVEN** the real `src/persistence/` (empty or not), **THEN** the check exits 0; **AND** the CI step that runs `tools/ci/spine_check.sh` also runs this check, so a push with a barred line in `src/persistence/` fails.
 
 ---
 
@@ -46,6 +46,13 @@ A save may be shared, downloaded or edited by hand, and ten of the engine's read
 - "Save classes": a `Class.member` is allowed when `Class` is declared by `class_name` in a script under `src/persistence/` (so `StateClass.KEPT`, `LoadResult.Result.LOADED`), or the file's own constants.
 - Lead ruling needed: Decision 9 fails "any `Class.member` whose class is any capitalised identifier ... other than the file's own constants and the save classes", which would flag `Variant.Type` in `register`'s signature (Key Interfaces) and `Log.Level` if save code logs by level. Default: `Variant.Type` is allowed as a type in a signature or a `var` declaration only; `Log` is reached only through the injected `logger` instance (no `Log.` member in save code), so no allowance is needed for it.
 - Lead ruling needed: whether the check lives in `spine_check.sh` or its own script. Default: its own script, `tools/ci/persistence_call_check.sh`, run by the same CI step, so Decision 9's table and its barred list are in one file that an engine upgrade re-reads (Verification Required 7).
+
+- Built (2026-12-13): `tools/ci/persistence_call_check.sh [root]` reads every `.gd` under `<root>/src/persistence/`, prints each offending line once as `<file>:<line>: [reasons] <text>` and exits 1, else 0. A barred name matches at the start of an identifier, so `bytes_to_var_with_objects`, `get_node_or_null` and `preload(` count too. Barred names are matched with string contents kept; the `Class.member` rule ignores string contents. Fixtures: `tests/fixtures/persistence_planted/planted/` (39 marked lines: Decision 9's 30 names, the story's four lines and five more forms) and `.../clean/` (with a save class `SaveThing`), under one `.gdignore`.
+- Lead ruling needed: wiring the check into CI needs an edit to `.github/workflows/tests.yml`, outside this builder's files. Default: replace the step's `run: bash tools/ci/spine_check.sh .` line with these three lines (same step, same indentation):
+  `        run: |`
+  `          bash tools/ci/spine_check.sh .`
+  `          bash tools/ci/persistence_call_check.sh .`
+  Until it is applied, the third criterion's CI half is open and this story stays In Review.
 
 ---
 
@@ -76,9 +83,14 @@ A save may be shared, downloaded or edited by hand, and ten of the engine's read
 **Story Type**: Integration
 **Required evidence**: `tests/integration/spine/persistence_call_check_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: 5 tests, 5 passed (`bash tests/run.sh persistence_call_check`). The CI half of the third criterion is open (Lead ruling needed below).
 
 ---
+
+## Lead rulings (2026-12-14, after build)
+
+1. CI: `.github/workflows/tests.yml` gains its own step, "Check the persistence bans (ADR-0003 Decision 9)", right after the spine step, running `bash tools/ci/persistence_call_check.sh .`. A separate step names the failing check in the CI log. Lead edit. Criterion 3 closed.
+2. The check also flagging `bytes_to_var_with_objects`, `get_node_or_null` and `preload(` (a barred name matched at an identifier's start): accepted; all three are barred in save code anyway.
 
 ## Dependencies
 
