@@ -4,15 +4,18 @@
 ## walker made once; a step allocates nothing but the events it appends. Not thread-safe: one
 ## walker a body, stepped on the main thread in `w4_bodies`.
 ##
-## Built so far (world queries stories 016, 017): the On ground walk on level ground in pieces of
-## at most `ground_probe_step`, each lifted by an up cast; the lifted sweep's slides, seam retry and
-## undo; the stuck test. Later stories fill the marked seams: the ground cases and Sliding (018), the
-## air step (019, 020), carry-over (021), parts (022, 023).
+## Built so far (world queries stories 016 to 020): up to 4 walk or air rounds a step; the On
+## ground and Sliding walk in pieces of at most `ground_probe_step`, each lifted by an up cast; the
+## lifted sweep's slides, seam retry and undo; each piece's ground (walkable, `cannot_stand` and
+## steep rises as walls, Sliding, leaving the ground); the air step's exact fall, landing,
+## `cannot_stand`, fall-out, lip carry, step-up try and creature tops; the stuck test; the body and
+## its ground written back to the registry. Later stories fill the marked seams: carry-over (021),
+## parts (022, 023).
 ##
 ## Example:
 ## [codeblock]
 ## var walker: CylinderWalker = CylinderWalker.new(world, registry, registry.block_reporter(),
-##         collision_knobs, movement_knobs.body)
+##         collision_knobs, movement_knobs.body, catalog.records(&"world_ground_kinds"))
 ## var events: Array[WalkEvent] = []
 ## walker.step(state, Vector3(run_speed, 0.0, 0.0), world_step, WorldQuery.MASK_BODY, events)
 ## [/codeblock]
@@ -31,6 +34,26 @@ const PIECE_COUNT_SLACK: float = 0.000001
 ## Casts a lifted sweep makes at most, the first included (Decision 3 step 2b's "at most 3 slides";
 ## Decision 14: fixed in code, not data). Decision 3 counts 3 casts a lifted sweep.
 const SLIDES_MAX: int = 3
+## Normals arrive as float32 (`Vector3`): a slope of exactly `max_slope_deg` reads its `normal.y`
+## up to this much under the float64 cosine, and is still walkable.
+const WALKABLE_SLACK: float = 0.000001
+## A contact whose normal rises more than this is a floor contact in the air (Decision 4), else a
+## wall.
+const FLOOR_NORMAL_Y: float = 0.05
+## A floor contact in the air asks for ground on the middle line from this far above the contact...
+const LANDING_ABOVE: float = 0.01
+## ...to this far below it (Decision 4: `ground_at` 0.05 m down).
+const LANDING_BELOW: float = 0.05
+## Walk or air rounds a step runs at most (Decision 3; Decision 14: fixed in code). Time left
+## after the last is dropped (producer decision 10).
+const ROUNDS_MAX: int = 4
+## A step-up try in the air needs at least this much room above the contact, m (the P1 probe's).
+const STEP_UP_ROOM_MIN: float = 0.01
+## A step-up try's forward cast must make at least this fraction of its motion (the P1 probe's).
+const STEP_UP_FRACTION_MIN: float = 0.001
+## A floor contact in the air reached within this many `skin`s of drop is one the body already
+## rests on (a lip, a creature's top): reaching it costs no time.
+const RESTING_DROP_SKINS: float = 2.0
 ## A rest of motion shorter than this (squared, m^2) is not cast.
 const REST_MIN_SQUARED: float = 0.000000000001
 
@@ -39,6 +62,15 @@ const REST_MIN_SQUARED: float = 0.000000000001
 var pieces_undone_last_step: int:
 	get:
 		return _pieces_undone
+## Seconds of the last `step` handed to the air step after the body left the ground (0 when it did
+## not). Read-only: a test reading of the hand-over (story 018).
+var air_time_last_step: float:
+	get:
+		return _air_time
+## Walk or air rounds the last `step` ran, 1 to `ROUNDS_MAX`. Read-only, for tests.
+var rounds_last_step: int:
+	get:
+		return _rounds
 
 var _world: WorldQuery
 var _registry: MoverRegistry
@@ -48,6 +80,24 @@ var _body: BodyKnobs
 # `normal.y` at or above this is walkable (cos of `max_slope_deg`), kept once.
 var _walkable_y: float = 0.0
 var _pieces_undone: int = 0
+var _air_time: float = 0.0
+var _rounds: int = 0
+# True once this step's stuck test was made (the first walk piece of the step).
+var _stuck_tested: bool = false
+# The step ends at once (FELL_OUT, CANNOT_STAND, STUCK on a creature).
+var _ended: bool = false
+var _near: Array[BearerId] = []
+var _shape: BodyShape = BodyShape.new()
+# The creature top found by `_creature_top`: its feet and radius.
+var _top_feet: Vector3 = Vector3.ZERO
+var _top_radius: float = 0.0
+var _top_height: float = 0.0
+# Set by `_carry`: the carry's sweep made less than it was asked.
+var _carry_stopped: bool = false
+# The mask of the step being run (the step-up try's casts use it).
+var _mask: int = 0
+# Ids of the ground kinds no body stands, walks or lands on (Decision 7), read once.
+var _cannot_stand: Dictionary[StringName, bool] = {}
 # The last lifted sweep's last contact normal, and whether the piece was undone.
 var _contact_normal: Vector3 = Vector3.ZERO
 var _contacted: bool = false
@@ -59,19 +109,26 @@ var _parts: Array[StringName] = []
 
 
 ## Holds the world, the registry, the block reporter and the two knob records; all are read, none
-## is changed here. `body` is this body's figures (the party's from Movement's knobs).
+## is changed here but the registry's body for the stepped state. `body` is this body's figures
+## (the party's from Movement's knobs); `kinds` is the sealed `GroundKind` rows of
+## `world_ground_kinds.json` (the catalog's records), of which the `cannot_stand` ids are kept.
 func _init(world: WorldQuery, registry: MoverRegistry, blocks: BlockReporter,
-		knobs: CollisionKnobs, body: BodyKnobs) -> void:
+		knobs: CollisionKnobs, body: BodyKnobs, kinds: Array) -> void:
 	_world = world
 	_registry = registry
 	_blocks = blocks
 	_knobs = knobs
 	_body = body
-	_walkable_y = cos(deg_to_rad(body.max_slope_deg))
+	_walkable_y = cos(deg_to_rad(body.max_slope_deg)) - WALKABLE_SLACK
+	for kind: GroundKind in kinds:
+		if kind.cannot_stand:
+			_cannot_stand[kind.id] = true
 
 
 ## Moves `state` by `flat_velocity` (its y is ignored) for `dt` with `mask`; appends events in the
-## order they happened to `out_events`. On ground or Sliding the move is the walk of Decision 3.
+## order they happened to `out_events`. On ground or Sliding the move is the walk of Decision 3;
+## Sliding replaces the motion by the fall line's (rule 10). At the end the body and its last ground
+## are written to the registry under `state.id` (none when `state.id` is null).
 ##
 ## Example:
 ## [codeblock]
@@ -80,19 +137,48 @@ func _init(world: WorldQuery, registry: MoverRegistry, blocks: BlockReporter,
 func step(state: WalkerState, flat_velocity: Vector3, dt: float, mask: int,
 		out_events: Array[WalkEvent]) -> void:
 	_pieces_undone = 0
-	var motion: Vector3 = Vector3(flat_velocity.x, 0.0, flat_velocity.z) * dt
-	match state.where:
-		Where.ON_GROUND, Where.SLIDING:
-			# Seam (story 018): Sliding replaces the motion by the fall line's before walking.
-			_walk(state, motion, mask, out_events)
-		_:
-			# Seams: ON_MOVER is story 022's, IN_AIR the air step of story 019.
-			pass
+	_air_time = 0.0
+	_rounds = 0
+	_stuck_tested = false
+	_ended = false
+	_mask = mask
+	var velocity: Vector3 = Vector3(flat_velocity.x, 0.0, flat_velocity.z)
+	var time_left: float = dt
+	while _rounds < ROUNDS_MAX and time_left > 0.0 and not _ended:
+		_rounds += 1
+		match state.where:
+			Where.ON_GROUND:
+				time_left = _walk(state, velocity, time_left, mask, out_events)
+			Where.SLIDING:
+				time_left = _walk(state, _slide_velocity(state, velocity), time_left, mask, out_events)
+			Where.IN_AIR:
+				time_left = _air_step(state, velocity, time_left, mask, out_events)
+			_:
+				# Seam: ON_MOVER is story 022's.
+				time_left = 0.0
+	if state.id != null:
+		_registry.set_body(state.id, state.feet, _body.radius, _body.height)
+		_registry.set_last_ground(state.id, state.ground)
+
+
+# Rule 10: down the fall line at `slide_speed x normal.y`, plus the across-slope part of the handed
+# velocity at `air_control` (Decision 3's Sliding).
+func _slide_velocity(state: WalkerState, velocity: Vector3) -> Vector3:
+	var normal: Vector3 = state.ground.normal
+	var down: Vector3 = Vector3(normal.x, 0.0, normal.z)
+	if down.length_squared() == 0.0:
+		return velocity * _body.air_control
+	down = down.normalized()
+	var across: Vector3 = velocity - down * velocity.dot(down)
+	return down * (_body.slide_speed * normal.y) + across * _body.air_control
 
 
 # Decision 3 step 2: the flat motion in `n = clamp(ceil(length / ground_probe_step), 1,
-# pieces_max)` pieces; each is lifted by its up cast, swept, then grounded.
-func _walk(state: WalkerState, motion: Vector3, mask: int, out_events: Array[WalkEvent]) -> void:
+# pieces_max)` pieces; each is lifted by its up cast, swept, then grounded. Returns the time left
+# for the air step when the body left the ground, else 0.
+func _walk(state: WalkerState, velocity: Vector3, dt: float, mask: int,
+		out_events: Array[WalkEvent]) -> float:
+	var motion: Vector3 = velocity * dt
 	var length: float = motion.length()
 	var whole: int = ceili(length / _body.ground_probe_step - PIECE_COUNT_SLACK)
 	var pieces: int = clampi(whole, 1, _body.pieces_max)
@@ -101,22 +187,32 @@ func _walk(state: WalkerState, motion: Vector3, mask: int, out_events: Array[Wal
 		# Cut by `pieces_max`: pieces stay at most `ground_probe_step`; the rest is story 021's
 		# carry-over (dropped until then).
 		piece = motion * (_body.ground_probe_step / length)
+	# The time one piece takes: its share of the motion's length, or of `dt` when still.
+	var piece_time: float = dt / float(pieces)
+	if length > 0.0:
+		piece_time = dt * piece.length() / length
 	var along: Vector3 = piece.normalized()
 	for index: int in pieces:
 		var start: Vector3 = state.feet
 		var lift: float = _up_cast(start, mask)
-		if index == 0:
+		if not _stuck_tested:
+			_stuck_tested = true
 			_stuck_test(state, start, lift, mask, out_events)
-		var lifted: Vector3 = start + Vector3.UP * lift
+		# The up cast's own safe place: it started `skin` above the feet.
+		var lifted: Vector3 = start + Vector3.UP * (_knobs.skin + lift)
 		var end: Vector3 = lifted
 		if piece.length_squared() > 0.0:
 			end = _lifted_sweep(lifted, piece, mask)
 			if _blocked:
 				# Undone whole: the feet stay where the piece started, and the walk ends.
 				_pieces_undone += 1
-				return
-		if not _ground_piece(state, start, lift, end, along):
-			return
+				return 0.0
+		if not _ground_piece(state, start, end, along):
+			if state.where == Where.IN_AIR:
+				_left_ground(state, velocity, out_events)
+				return maxf(dt - piece_time * float(index + 1), 0.0)
+			return 0.0
+	return 0.0
 
 
 # Decision 3 step 2a: a sweep straight up by `step_height` from the feet plus `skin`; the lift is
@@ -131,7 +227,7 @@ func _up_cast(feet: Vector3, mask: int) -> float:
 # something. Reported; the step still walks (Movement owns the return timer).
 func _stuck_test(state: WalkerState, feet: Vector3, lift: float, mask: int,
 		out_events: Array[WalkEvent]) -> void:
-	if _world.overlap(feet + Vector3.UP * lift, _body.radius, _body.height, mask, _parts):
+	if _world.overlap(feet + Vector3.UP * (_knobs.skin + lift), _body.radius, _body.height, mask, _parts):
 		var event: WalkEvent = WalkEvent.new()
 		event.kind = WalkEvent.Kind.STUCK
 		event.ground_kind = state.ground.ground_kind
@@ -205,30 +301,265 @@ func _progress(from: Vector3, to: Vector3, piece: Vector3) -> float:
 	return Vector2(to.x - from.x, to.z - from.z).dot(direction)
 
 
-# Decision 3 step 2c: ground on the middle line from the lifted bottom to the old feet less
-# `step_height` less 0.01 m, with the gap rule at the radius. False when the walk ends here.
-func _ground_piece(state: WalkerState, start: Vector3, lift: float, end: Vector3,
-		along: Vector3) -> bool:
-	var found: bool = _world.ground_at(end, start.y + lift,
+# Decision 3 step 2c: ground on the middle line from the lifted bottom at the piece's end to the
+# old feet less `step_height` less 0.01 m, with the gap rule at the radius. False when the walk
+# ends here: a wall (the piece undone) or no ground (`where` is then IN_AIR, the feet at the piece's
+# end at the old height).
+func _ground_piece(state: WalkerState, start: Vector3, end: Vector3, along: Vector3) -> bool:
+	var found: bool = _world.ground_at(end, end.y,
 			start.y - _body.step_height - GROUND_BELOW_STEP, _body.radius, along, _ground)
 	if not found:
-		return _no_ground(state)
+		state.feet = Vector3(end.x, start.y, end.z)
+		state.where = Where.IN_AIR
+		return false
+	if _cannot_stand.has(_ground.ground_kind):
+		# Decision 7: never stepped onto; a wall, not a fall.
+		_pieces_undone += 1
+		return false
 	if _ground.normal.y < _walkable_y:
-		return _steep_ground(state)
+		if _ground.height > start.y + GROUND_BELOW_STEP:
+			_pieces_undone += 1
+			return false
+		state.feet = Vector3(end.x, _ground.height, end.z)
+		state.where = Where.SLIDING
+		state.ground.copy_from(_ground)
+		return true
 	state.feet = Vector3(end.x, _ground.height, end.z)
+	state.where = Where.ON_GROUND
 	state.ground.copy_from(_ground)
+	if _ground.kind != WorldQuery.HitKind.PART:
+		state.last_ground = state.feet
 	return true
 
 
-# Seam (story 018): no ground under the middle puts the body In the air from this piece. Until
-# then the piece is undone and the walk ends, as at a wall.
-func _no_ground(_state: WalkerState) -> bool:
-	_pieces_undone += 1
-	return false
+# No ground under the middle (Decision 3 step 2c, "None"): LEFT_GROUND, In the air from this piece
+# with no fall speed yet; the step's remaining time goes to the air step's round.
+func _left_ground(state: WalkerState, velocity: Vector3, out_events: Array[WalkEvent]) -> void:
+	state.fall_speed = 0.0
+	state.highest_feet = state.feet.y
+	if not _body.steer_in_air:
+		# A creature keeps the flat velocity it left with (producer decision 9).
+		state.carried = velocity
+	var event: WalkEvent = WalkEvent.new()
+	event.kind = WalkEvent.Kind.LEFT_GROUND
+	event.ground_kind = state.ground.ground_kind
+	out_events.append(event)
 
 
-# Seam (story 018): steep ground is a wall when above the feet, else Sliding; `cannot_stand` is a
-# wall. Until then the piece is undone and the walk ends, as at a wall.
-func _steep_ground(_state: WalkerState) -> bool:
-	_pieces_undone += 1
-	return false
+# Decision 4: the air step for `time`. The fall is exact within the step; the motion (the flat
+# velocity times `time`, less the drop) is one sweep from the feet plus `skin` with up to
+# `SLIDES_MAX` casts. A creature's top met first holds the feet; a floor contact with ground on the
+# middle line is the landing, one with none a lip; a wall is first a step-up try, else the rest
+# turns along it. Feet first below the fall-out height report FELL_OUT and end the step. Returns
+# the time left for another round (after a landing or a finished carry), else 0.
+func _air_step(state: WalkerState, velocity: Vector3, time: float, mask: int,
+		out_events: Array[WalkEvent]) -> float:
+	_air_time = time
+	var flat: Vector3 = (velocity if _body.steer_in_air else Vector3.ZERO) + state.carried
+	var v0: float = state.fall_speed
+	var t1: float = clampf((_body.fall_speed_max - v0) / _body.fall_accel, 0.0, time)
+	var drop: float = v0 * t1 + _body.fall_accel * t1 * t1 * 0.5 + _body.fall_speed_max * (time - t1)
+	var start: Vector3 = state.feet + Vector3.UP * _knobs.skin
+	var at: Vector3 = start
+	var rest: Vector3 = flat * time + Vector3.DOWN * drop
+	var time_left: float = time
+	var top_fraction: float = _creature_top(state, start, rest)
+	for cast: int in SLIDES_MAX:
+		if rest.length_squared() < REST_MIN_SQUARED:
+			break
+		var reach: float = top_fraction if cast == 0 else 1.0
+		_world.sweep(at, rest * reach, _body.radius, _body.height, mask, &"", _hit)
+		if not _hit.hit:
+			at += rest * reach
+			if reach < 1.0:
+				return _on_creature_top(state, at, time_left * (1.0 - reach), mask, out_events)
+			rest = Vector3.ZERO
+			break
+		var fraction: float = _hit.fraction * reach
+		var normal: Vector3 = _hit.normal
+		if normal.y > FLOOR_NORMAL_Y and drop * fraction <= RESTING_DROP_SKINS * _knobs.skin:
+			# Already resting on the floor it touches (the cast starts `skin` above it): reaching
+			# it takes no time and no move.
+			fraction = 0.0
+		at += rest * fraction
+		time_left *= 1.0 - fraction
+		var remaining: Vector3 = rest * (1.0 - fraction)
+		if normal.y > FLOOR_NORMAL_Y:
+			if _world.ground_at(at, at.y + LANDING_ABOVE, at.y - LANDING_BELOW, _body.radius,
+					flat, _ground):
+				_land(state, at, start.y - at.y, v0, out_events)
+				return 0.0 if _ended else time_left
+			return _on_lip(state, at, _hit.point, flat, time_left, mask)
+		if _step_up(state, at, remaining, start.y - at.y, v0, out_events):
+			return time_left * (1.0 - _hit.fraction)
+		var flat_normal: Vector3 = Vector3(normal.x, 0.0, normal.z)
+		if flat_normal.length_squared() == 0.0:
+			break
+		flat_normal = flat_normal.normalized()
+		rest = remaining - flat_normal * remaining.dot(flat_normal)
+	var was_above: float = state.feet.y
+	state.feet = at - Vector3.UP * _knobs.skin
+	state.fall_speed = minf(v0 + _body.fall_accel * time, _body.fall_speed_max)
+	state.highest_feet = maxf(state.highest_feet, state.feet.y)
+	var fall_out: float = _world.fall_out_height()
+	if was_above >= fall_out and state.feet.y < fall_out:
+		var event: WalkEvent = WalkEvent.new()
+		event.kind = WalkEvent.Kind.FELL_OUT
+		out_events.append(event)
+		_ended = true
+	return 0.0
+
+
+# Decision 4, the foot on a lip: a floor contact at `at` (the cast's bottom) with nothing under
+# the middle. The body is carried outward, away from where it last stood, at `slide_speed` until
+# its middle is a radius past the contact `point` (its foot clear), then falls; no fall speed is
+# kept while it rests on the lip. Returns the time left after a finished carry, else 0.
+func _on_lip(state: WalkerState, at: Vector3, point: Vector3, flat: Vector3, time: float,
+		mask: int) -> float:
+	var out: Vector3 = _flat_direction(at - state.last_ground, flat)
+	# The foot rests on the lip: the cast's bottom `skin` above the contact.
+	at.y = point.y + _knobs.skin
+	var need: float = _body.radius - Vector2(at.x - point.x, at.z - point.z).dot(Vector2(out.x, out.z)) \
+			+ _knobs.skin
+	return _carry(state, at, out, maxf(need, 0.0), time, mask)
+
+
+# Decision 4, a creature's top (rule 14): the feet stop on it at `at`, the body stays In the air
+# and is carried toward where it last stood at `slide_speed` until its cylinder is off the top.
+# STUCK when that carry is stopped with the creature still under the middle (ruling R71). Returns
+# the time left after a finished carry, else 0.
+func _on_creature_top(state: WalkerState, at: Vector3, time: float, mask: int,
+		out_events: Array[WalkEvent]) -> float:
+	if state.feet.y - (_top_feet.y + _top_height) > 2.0 * _knobs.skin:
+		var event: WalkEvent = WalkEvent.new()
+		event.kind = WalkEvent.Kind.ON_CREATURE_TOP
+		out_events.append(event)
+	var toward: Vector3 = _flat_direction(state.last_ground - at, at - _top_feet)
+	var flat_gap: float = Vector2(at.x - _top_feet.x, at.z - _top_feet.z).length()
+	var need: float = _body.radius + _top_radius - flat_gap + _knobs.skin
+	var left: float = _carry(state, at, toward, maxf(need, 0.0), time, mask)
+	if _carry_stopped:
+		var middle_gap: float = Vector2(state.feet.x - _top_feet.x, state.feet.z - _top_feet.z).length()
+		if middle_gap < _top_radius:
+			var stuck: WalkEvent = WalkEvent.new()
+			stuck.kind = WalkEvent.Kind.STUCK
+			out_events.append(stuck)
+			_ended = true
+			return 0.0
+	return left
+
+
+# Carries the body resting at `at` along the flat unit `direction` at `slide_speed` for at most
+# `time`, at most `need` metres, by a lifted-style sweep with slides; no fall speed while carried.
+# Sets `_carry_stopped` when the sweep made less than it was asked. Returns the time left once
+# `need` is covered, else 0 (the carry goes on next step).
+func _carry(state: WalkerState, at: Vector3, direction: Vector3, need: float, time: float,
+		mask: int) -> float:
+	_carry_stopped = false
+	var asked: float = minf(need, _body.slide_speed * time)
+	var end: Vector3 = at
+	if asked > 0.0 and direction.length_squared() > 0.0:
+		end = _slide_sweep(at, direction * asked, mask)
+	_carry_stopped = Vector2(end.x - at.x, end.z - at.z).length() + _knobs.progress_min < asked
+	state.feet = end - Vector3.UP * _knobs.skin
+	state.fall_speed = 0.0
+	if _carry_stopped or asked < need:
+		return 0.0
+	return maxf(time - asked / _body.slide_speed, 0.0)
+
+
+# The flat unit direction of `first`, else of `second`, else -Z.
+func _flat_direction(first: Vector3, second: Vector3) -> Vector3:
+	var flat: Vector3 = Vector3(first.x, 0.0, first.z)
+	if flat.length_squared() > REST_MIN_SQUARED:
+		return flat.normalized()
+	flat = Vector3(second.x, 0.0, second.z)
+	if flat.length_squared() > REST_MIN_SQUARED:
+		return flat.normalized()
+	return Vector3(0.0, 0.0, -1.0)
+
+
+# The fraction of `motion` from `start` (the cast's bottom) at which the bottom first reaches the
+# top of another body overlapping it in plan (read from the registry, never the engine: Decision
+# 8); 1.0 when none. Keeps that body's feet and radius for `_on_creature_top`.
+func _creature_top(state: WalkerState, start: Vector3, motion: Vector3) -> float:
+	if motion.y >= 0.0:
+		return 1.0
+	var best: float = 1.0
+	var middle: Vector3 = start + motion * 0.5
+	_registry.bodies_near(middle, motion.length() * 0.5 + _body.radius, _near)
+	for id: BearerId in _near:
+		if state.id != null and id.equals(state.id):
+			continue
+		if not _registry.body_shape(id, _shape):
+			continue
+		var top: float = _shape.feet.y + _shape.height
+		if start.y < top - _knobs.skin or start.y + motion.y >= top:
+			continue
+		# The cast's bottom stops `skin` above the top, so the feet stand on it.
+		var fraction: float = clampf((start.y - top - _knobs.skin) / -motion.y, 0.0, 1.0)
+		var there: Vector3 = start + motion * fraction
+		if Vector2(there.x - _shape.feet.x, there.z - _shape.feet.z).length() >= _body.radius + _shape.radius:
+			continue
+		if fraction < best:
+			best = fraction
+			_top_feet = _shape.feet
+			_top_radius = _shape.radius
+			_top_height = _shape.height
+	return best
+
+
+# Decision 4, a wall in the air: a step-up try first. Up by at most `step_height` from the contact
+# `at`, forward by the rest's flat part, then ground from the raised bottom down to 0.05 m below the
+# feet: walkable ground that is not `cannot_stand` there is a landing (true).
+func _step_up(state: WalkerState, at: Vector3, remaining: Vector3, dropped: float, v0: float,
+		out_events: Array[WalkEvent]) -> bool:
+	var forward: Vector3 = Vector3(remaining.x, 0.0, remaining.z)
+	if forward.length_squared() < REST_MIN_SQUARED:
+		return false
+	_world.sweep(at, Vector3.UP * _body.step_height, _body.radius, _body.height, _mask, &"", _hit)
+	var lift: float = (_hit.fraction if _hit.hit else 1.0) * _body.step_height
+	if lift <= STEP_UP_ROOM_MIN:
+		return false
+	var raised: Vector3 = at + Vector3.UP * lift
+	_world.sweep(raised, forward, _body.radius, _body.height, _mask, &"", _hit)
+	var made: float = _hit.fraction if _hit.hit else 1.0
+	if made <= STEP_UP_FRACTION_MIN:
+		return false
+	var ahead: Vector3 = raised + forward * made
+	if not _world.ground_at(ahead, ahead.y, at.y - _knobs.skin - LANDING_BELOW, _body.radius,
+			forward, _ground):
+		return false
+	if _ground.normal.y < _walkable_y or _cannot_stand.has(_ground.ground_kind):
+		return false
+	_land(state, ahead, dropped, v0, out_events)
+	_hit.fraction = made
+	return true
+
+
+# Decision 4's landing at `at` (the cast's bottom), `dropped` metres below the step's start, on the
+# ground in `_ground`. `cannot_stand` ground is no landing: CANNOT_STAND, the body resting at the
+# contact for its owner to return it (rule 17), and the step ends. Else LANDED(height, speed), and
+# the body is On ground (Sliding on steep ground).
+func _land(state: WalkerState, at: Vector3, dropped: float, v0: float,
+		out_events: Array[WalkEvent]) -> void:
+	state.feet = Vector3(at.x, _ground.height, at.z)
+	state.fall_speed = 0.0
+	state.carried = Vector3.ZERO
+	state.ground.copy_from(_ground)
+	state.where = Where.ON_GROUND
+	var event: WalkEvent = WalkEvent.new()
+	event.ground_kind = _ground.ground_kind
+	if _cannot_stand.has(_ground.ground_kind):
+		event.kind = WalkEvent.Kind.CANNOT_STAND
+		out_events.append(event)
+		_ended = true
+		return
+	event.kind = WalkEvent.Kind.LANDED
+	event.height = maxf(state.highest_feet - state.feet.y, 0.0)
+	event.speed = minf(sqrt(v0 * v0 + 2.0 * _body.fall_accel * maxf(dropped, 0.0)), _body.fall_speed_max)
+	out_events.append(event)
+	if _ground.normal.y < _walkable_y:
+		state.where = Where.SLIDING
+	elif _ground.kind != WorldQuery.HitKind.PART:
+		state.last_ground = state.feet

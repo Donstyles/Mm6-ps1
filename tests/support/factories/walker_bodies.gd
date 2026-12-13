@@ -37,11 +37,26 @@ static func collision() -> CollisionKnobs:
 	return CollisionKnobs.from_row(CollisionData.knobs())
 
 
-## A walker for the party over `world`, with a fresh registry and its block reporter.
-static func walker(world: WorldQuery, body: BodyKnobs = null) -> CylinderWalker:
-	var registry: MoverRegistry = MoverRegistry.new(ClockView.new(), GRID)
-	return CylinderWalker.new(world, registry, registry.block_reporter(), collision(),
-			party() if body == null else body)
+## The starting ground kinds as sealed-shape records (`CollisionData.ground_kind_rows`):
+## `deep_water` is the one `cannot_stand` kind.
+static func kinds() -> Array:
+	var records: Array = []
+	for row: Dictionary in CollisionData.ground_kind_rows():
+		var kind: GroundKind = GroundKind.new()
+		kind.id = StringName(row["id"])
+		kind.wade = row["wade"]
+		kind.cannot_stand = row["cannot_stand"]
+		records.append(kind)
+	return records
+
+
+## A walker for the party over `world`, with `registry` (null: a fresh one) and its block
+## reporter.
+static func walker(world: WorldQuery, body: BodyKnobs = null,
+		registry: MoverRegistry = null) -> CylinderWalker:
+	var held: MoverRegistry = MoverRegistry.new(ClockView.new(), GRID) if registry == null else registry
+	return CylinderWalker.new(world, held, held.block_reporter(), collision(),
+			party() if body == null else body, kinds())
 
 
 ## A state On ground with its feet at `feet`.

@@ -6,7 +6,8 @@
 ##
 ## Example:
 ## [codeblock]
-## var walker: CylinderWalker = CylinderWalker.new(world, registry, blocks, collision, knobs.body)
+## var walker: CylinderWalker = CylinderWalker.new(world, registry, blocks, collision, knobs.body,
+##         catalog.records(&"world_ground_kinds"))
 ## [/codeblock]
 class_name BodyKnobs
 extends RefCounted

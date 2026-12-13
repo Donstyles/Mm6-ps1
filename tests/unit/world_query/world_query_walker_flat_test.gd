@@ -9,6 +9,8 @@ extends "res://tests/support/test_case.gd"
 const TOLERANCE: float = 0.0001
 ## The middle line's ray ends this far below the old feet less `step_height` (Decision 3 step 2c).
 const BELOW_STEP: float = 0.01
+## The up cast starts `skin` above the feet, so the lifted bottom is the feet plus skin plus lift.
+const SKIN: float = 0.001
 
 var _world: FakeWorldQuery
 var _walker: CylinderWalker
@@ -69,8 +71,8 @@ func test_every_ground_ask_runs_from_the_lifted_bottom_to_below_a_step() -> void
 	var lifts: PackedFloat64Array = _lifts()
 	assert_eq(_world.grounds, lifts.size(), "one ground ask a piece")
 	for index: int in _world.grounds:
-		assert_almost_eq(_world.ground_tops[index], 0.0 + lifts[index], TOLERANCE,
-				"ground ask %d starts at the feet plus that piece's lift" % index)
+		assert_almost_eq(_world.ground_tops[index], 0.0 + SKIN + lifts[index], TOLERANCE,
+				"ground ask %d starts at the lifted bottom: the feet plus skin plus the lift" % index)
 		assert_almost_eq(_world.ground_bottoms[index], 0.0 - WalkerBodies.STEP_HEIGHT - BELOW_STEP,
 				TOLERANCE, "ground ask %d ends 0.41 below the piece's starting feet" % index)
 		assert_almost_eq(_world.ground_gap_radii[index], WalkerBodies.RADIUS, TOLERANCE,

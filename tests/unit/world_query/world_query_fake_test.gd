@@ -196,3 +196,56 @@ func test_a_seam_stops_a_sweep_starting_at_it_but_not_one_leaving_or_starting_aw
 	assert_false(leaving, "a cast leaving along the ghost's normal passes it")
 	assert_false(away, "a sweep starting 2 mm off the seam passes it")
 	assert_eq(_query.sweep_motions.size(), 3, "every sweep is logged")
+
+
+func test_the_gap_rule_casts_the_along_pair_then_the_across_pair() -> void:
+	var gaps: FakeWorldQuery = FakeWorldQuery.new()
+	gaps.add_box(AABB(Vector3(-5, -1, -5), Vector3(5, 1, 10)), &"stone")
+	gaps.add_box(AABB(Vector3(0.3, -1, -5), Vector3(5, 1.1, 10)), &"earth")
+	var out: GroundHit = GroundHit.new()
+
+	var along: bool = gaps.ground_at(Vector3(0.15, 0.5, 0), 0.5, -0.5, 0.4, Vector3(2, 0, 0), out)
+	var along_rays: int = gaps.ground_rays
+
+	assert_true(along, "a 0.3 m gap under the middle is ground by the along pair")
+	assert_true(out.by_gap)
+	assert_almost_eq(out.height, 0.1, TOLERANCE, "the higher hit of the pair")
+	assert_eq(out.ground_kind, &"earth")
+	assert_eq(along_rays, 3, "the middle ray and one pair")
+
+	gaps.ground_rays = 0
+	var across: bool = gaps.ground_at(Vector3(0.15, 0.5, 0), 0.5, -0.5, 0.4, Vector3(0, 0, 1), out)
+	assert_true(across, "moving along the gap, the across pair spans it")
+	assert_eq(gaps.ground_rays, 4, "the middle ray, the along pair's first miss, the across pair")
+
+	gaps.ground_rays = 0
+	var still: bool = gaps.ground_at(Vector3(0.15, 0.5, 0), 0.5, -0.5, 0.4, Vector3.UP, out)
+	assert_true(still, "no flat part reads as -Z: the across pair then spans x")
+	assert_eq(gaps.ground_rays, 4)
+
+	gaps.ground_rays = 0
+	var none: bool = gaps.ground_at(Vector3(0.15, 0.5, 0), 0.5, -0.5, 0.0, Vector3(1, 0, 0), out)
+	assert_false(none, "no gap rule at gap_radius 0")
+	assert_eq(gaps.ground_rays, 1)
+
+
+func test_a_wide_gap_is_not_ground_and_costs_three_rays() -> void:
+	var gaps: FakeWorldQuery = FakeWorldQuery.new()
+	gaps.add_box(AABB(Vector3(-5, -1, -5), Vector3(5, 1, 10)))
+	gaps.add_box(AABB(Vector3(0.9, -1, -5), Vector3(5, 1, 10)))
+	var out: GroundHit = GroundHit.new()
+
+	assert_false(gaps.ground_at(Vector3(0.45, 0.5, 0), 0.5, -0.5, 0.4, Vector3(1, 0, 0), out))
+	assert_false(out.found)
+	assert_eq(gaps.ground_rays, 3, "each pair stops at its first miss")
+
+
+func test_a_bounded_plane_answers_only_inside_its_bounds() -> void:
+	var ramp: FakeWorldQuery = FakeWorldQuery.new()
+	var normal: Vector3 = Vector3(-0.6, 0.8, 0)
+	ramp.add_plane(Plane(normal, 0.0), &"stone", 1, AABB(Vector3(0, -1, -1), Vector3(2, 3, 2)))
+	var out: GroundHit = GroundHit.new()
+
+	assert_true(ramp.ground_at(Vector3(1, 5, 0), 5, -5, 0.0, Vector3.ZERO, out), "inside: the plane")
+	assert_almost_eq(out.height, 0.75, TOLERANCE)
+	assert_false(ramp.ground_at(Vector3(3, 5, 0), 5, -5, 0.0, Vector3.ZERO, out), "outside: nothing")

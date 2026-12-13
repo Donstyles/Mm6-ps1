@@ -91,6 +91,8 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, no agent spawned, 202
 
 **Built**: `src/core/world_query/cylinder_walker.gd` (`CylinderWalker`, `Where`), `walker_state.gd` (`WalkerState`), `walk_event.gd` (`WalkEvent`). `BodyKnobs` is the one record at `src/core/world_query/body_knobs.gd` (made by the movement builder, moved there by the lead); no second knobs record and no field added. Test set-up shared in `tests/support/factories/walker_bodies.gd` (`WalkerBodies`: the party's figures, the shipped collision knobs, a walker over a fake and a real `MoverRegistry`). `FakeWorldQuery` logs every sweep (start, motion, answered fraction) and every `ground_at` (`at`, top, bottom, gap radius), with `up_sweeps()` and `clear_log()`.
 
+**Amended by story 018**: the ground ray's top is the lifted bottom (the feet plus `skin` plus the lift), and `_init` takes a sixth argument, the `GroundKind` rows; this story's test was changed to add `skin` to the expected top. See story 018's Lead ruling needed lines.
+
 **Seams left for later stories** (each a private method, never a partial rule): `_no_ground` and `_steep_ground` undo the piece and end the walk, as at a wall, until story 018; Sliding walks the handed motion until 018 replaces it; ON_MOVER and IN_AIR do nothing until stories 022 and 019; motion cut by `pieces_max` is dropped until story 021.
 
 - Lead ruling needed: the piece count is `clampi(ceili(length / ground_probe_step - 0.000001), 1, pieces_max)`: the 1e-6 slack (`PIECE_COUNT_SLACK`) makes a decimal exact multiple (0.9 m in 0.1 m pieces, 9.000000000000002 in binary) 9 pieces, not 10, as the QA edge case asks; a piece can then be at most 1e-6 x `ground_probe_step` longer than the knob.

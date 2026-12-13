@@ -25,6 +25,9 @@ class Shape:
 	var part_id: StringName = &""
 	## The ground kind its faces report.
 	var ground_kind: StringName = &""
+	## A plane's bounds: when it has a size, the plane's face answers only inside it (in plan for
+	## sweeps and overlaps), so a ramp can end. The bounds' own sides are not faces.
+	var bounds: AABB = AABB()
 
 
 ## Whether every ray hits (Sound's script); when false, rays answer from the shapes.
@@ -39,6 +42,8 @@ var sweeps: int = 0
 var overlaps: int = 0
 ## `ground_at` calls so far.
 var grounds: int = 0
+## Rays cast inside `ground_at` (1 to 5 a call by Decision 5; 0 for a scripted answer).
+var ground_rays: int = 0
 ## `cell_state` calls so far.
 var cell_asks: int = 0
 ## `fall_out_height` calls so far.
@@ -66,6 +71,8 @@ var ground_bottoms: PackedFloat64Array = PackedFloat64Array()
 ## Each `ground_at`'s `gap_radius`, in the order asked.
 var ground_gap_radii: PackedFloat64Array = PackedFloat64Array()
 
+## The gap rule's along direction when `along` has no flat part (`PhysicsWorldQuery`'s).
+const GAP_ALONG_STILL: Vector3 = Vector3(0.0, 0.0, -1.0)
 ## How near a sweep's start must be to a seam's point for the ghost contact to answer, m.
 const SEAM_REACH: float = 0.001
 ## A sweep whose direction leaves the ghost's normal by more than this cosine is not stopped by it
@@ -80,11 +87,14 @@ var _t: float = INF
 var _normal: Vector3 = Vector3.ZERO
 
 
-## Adds a plane, solid behind `plane.normal`, on `layer` (1 a chunk).
-func add_plane(plane: Plane, ground_kind: StringName = &"", layer: int = 1) -> void:
+## Adds a plane, solid behind `plane.normal`, on `layer` (1 a chunk); `bounds` with a size limits
+## where its face answers (a ramp's run).
+func add_plane(plane: Plane, ground_kind: StringName = &"", layer: int = 1,
+		bounds: AABB = AABB()) -> void:
 	var shape: Shape = Shape.new()
 	shape.is_plane = true
 	shape.plane = plane
+	shape.bounds = bounds
 	shape.layer = layer
 	shape.ground_kind = ground_kind
 	_shapes.append(shape)
@@ -125,6 +135,7 @@ func clear_log() -> void:
 	sweeps = 0
 	overlaps = 0
 	grounds = 0
+	ground_rays = 0
 
 
 ## Sweeps asked straight up (no flat part, rising): the walker's up casts.
@@ -170,6 +181,8 @@ func sweep(feet: Vector3, motion: Vector3, radius: float, height: float, mask: i
 		_t = INF
 		if shape.is_plane:
 			_sweep_plane(feet, motion, radius, height, shape.plane)
+			if _t < INF and not _in_bounds(shape, _support(feet, radius, height, shape.plane.normal) + motion * _t):
+				_t = INF
 		else:
 			_sweep_box(feet, motion, radius, height, shape.box)
 		if _t < best:
@@ -202,9 +215,12 @@ func overlap(feet: Vector3, radius: float, height: float, mask: int,
 	return any
 
 
-## Copies `ground_script` when set; else casts down the middle line through layers 1 and 2.
+## Copies `ground_script` when set; else casts down the middle line through layers 1 and 2, and
+## on a miss with `gap_radius` > 0 follows Decision 5 as `PhysicsWorldQuery` does: the along pair
+## (`along` flattened; -Z when it has no flat part), then the across pair, each stopping at its
+## first miss; a pair whose rays both hit is ground (the higher, `by_gap`). Counts `ground_rays`.
 func ground_at(at: Vector3, top: float, bottom: float, gap_radius: float,
-		_along: Vector3, out: GroundHit) -> bool:
+		along: Vector3, out: GroundHit) -> bool:
 	grounds += 1
 	ground_ats.append(at)
 	ground_tops.append(top)
@@ -213,19 +229,19 @@ func ground_at(at: Vector3, top: float, bottom: float, gap_radius: float,
 	if ground_script != null:
 		out.copy_from(ground_script)
 		return out.found
-	var down: RayHit = RayHit.new()
-	_cast_ray(Vector3(at.x, top, at.z), Vector3(at.x, bottom, at.z), WorldQuery.MASK_WORLD, down)
-	out.found = down.hit
-	out.kind = down.kind
-	out.point = down.point
-	out.height = down.point.y
-	out.normal = down.normal
-	out.ground_kind = down.ground_kind
-	out.part_id = down.part_id
-	out.body = RID()
-	out.face_index = down.face_index
-	out.by_gap = false
-	return out.found
+	_clear_ground(out, at)
+	if top <= bottom:
+		return false
+	if _ground_ray(at, top, bottom, out):
+		return true
+	if gap_radius <= 0.0:
+		return false
+	var flat: Vector3 = Vector3(along.x, 0.0, along.z)
+	var dir: Vector3 = flat.normalized() if flat.length_squared() > 0.0 else GAP_ALONG_STILL
+	var step: Vector3 = dir * gap_radius
+	if _gap_pair(at, step, top, bottom, out):
+		return true
+	return _gap_pair(at, Vector3(-step.z, 0.0, step.x), top, bottom, out)
 
 
 ## Answers `cell`.
@@ -238,6 +254,61 @@ func cell_state(_at: Vector3) -> WorldQuery.CellState:
 func fall_out_height() -> float:
 	fall_out_asks += 1
 	return fall_out
+
+
+func _clear_ground(out: GroundHit, at: Vector3) -> void:
+	out.found = false
+	out.kind = WorldQuery.HitKind.STATIC
+	out.point = at
+	out.height = 0.0
+	out.normal = Vector3.ZERO
+	out.ground_kind = &""
+	out.part_id = &""
+	out.body = RID()
+	out.face_index = -1
+	out.by_gap = false
+
+
+# One ground ray down through (at.x, at.z) in layers 1 and 2; fills `out` on a hit.
+func _ground_ray(at: Vector3, top: float, bottom: float, out: GroundHit) -> bool:
+	ground_rays += 1
+	var down: RayHit = RayHit.new()
+	if not _cast_ray(Vector3(at.x, top, at.z), Vector3(at.x, bottom, at.z), WorldQuery.MASK_WORLD, down):
+		return false
+	out.found = true
+	out.kind = down.kind
+	out.point = down.point
+	out.height = down.point.y
+	out.normal = down.normal
+	out.ground_kind = down.ground_kind
+	out.part_id = down.part_id
+	out.body = RID()
+	out.face_index = down.face_index
+	out.by_gap = false
+	return true
+
+
+# One gap pair at `at + offset` and `at - offset`: ground when both hit, the higher kept (the first
+# on a tie); the second ray is not cast when the first misses.
+func _gap_pair(at: Vector3, offset: Vector3, top: float, bottom: float, out: GroundHit) -> bool:
+	var first: GroundHit = GroundHit.new()
+	if not _ground_ray(at + offset, top, bottom, first):
+		return false
+	var second: GroundHit = GroundHit.new()
+	if not _ground_ray(at - offset, top, bottom, second):
+		return false
+	out.copy_from(first if first.height >= second.height else second)
+	out.by_gap = true
+	return true
+
+
+func _in_bounds(shape: Shape, point: Vector3) -> bool:
+	if not shape.is_plane or shape.bounds.size == Vector3.ZERO:
+		return true
+	var lo: Vector3 = shape.bounds.position - Vector3.ONE * 0.000001
+	var hi: Vector3 = shape.bounds.end + Vector3.ONE * 0.000001
+	return point.x >= lo.x and point.x <= hi.x and point.z >= lo.z and point.z <= hi.z \
+			and point.y >= lo.y and point.y <= hi.y
 
 
 # A scripted ghost contact at a seam: fraction 0 with the seam's normal (see `add_seam`).
@@ -276,6 +347,8 @@ func _cast_ray(from: Vector3, to: Vector3, mask: int, out: RayHit) -> bool:
 		var inside: bool = false
 		if shape.is_plane:
 			_cast_plane(from, motion, shape.plane)
+			if _t < INF and not _in_bounds(shape, from + motion * _t):
+				_t = INF
 		else:
 			inside = _slab(from, motion, shape.box.position, shape.box.end) == 2
 			if inside:
@@ -418,7 +491,8 @@ func _slab(origin: Vector3, motion: Vector3, lo: Vector3, hi: Vector3) -> int:
 
 func _overlaps(feet: Vector3, radius: float, height: float, shape: Shape) -> bool:
 	if shape.is_plane:
-		return shape.plane.distance_to(_support(feet, radius, height, shape.plane.normal)) < 0.0
+		var support: Vector3 = _support(feet, radius, height, shape.plane.normal)
+		return shape.plane.distance_to(support) < 0.0 and _in_bounds(shape, support)
 	var lo: Vector3 = shape.box.position
 	var hi: Vector3 = shape.box.end
 	if feet.y >= hi.y or feet.y + height <= lo.y:
