@@ -1,0 +1,23 @@
+{
+ "_comment": "PROTOTYPE - NOT FOR PRODUCTION. Route b's sprite sheets: rows are directions (camera at k * 45 degrees round from the creature's face, counter-clockwise seen from above), columns are frames.",
+ "cell": [
+  576,
+  288
+ ],
+ "cell_m": [
+  2.40000009536743,
+  1.20000004768372
+ ],
+ "dirs": 8,
+ "elev": 12.0,
+ "frames": {
+  "bite": 6,
+  "idle": 6,
+  "tell": 6,
+  "walk": 8
+ },
+ "ground": 0.8,
+ "idle_len": 2.6,
+ "walk_len": 0.6667,
+ "walk_speed": 0.502280751250218
+}
