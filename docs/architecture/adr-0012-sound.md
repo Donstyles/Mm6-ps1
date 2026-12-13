@@ -406,7 +406,7 @@ under `res://assets/audio/`; `level_db` -24 to 6; spreads 0 to 2 semitones and 0
 Load-time `REPORT`s: a Tell or above under `duck_gain_floor` (formula 5); a Tell-or-above loop
 outside Music and Ambience (rule 20).
 
-**The sound's name is dotted** (`hero.fall`): the key field is ADR-0007's `dotted_key` kind,
+**The sound's name is dotted** (`hero.fall`): the key field, `id`, is ADR-0007's `dotted_key` kind,
 checked at load by that record's dotted-name rule, and a `ref` target.
 
 **A missing sound file**: in `_ready`, a take that `ResourceLoader.exists` denies, or that loads as
@@ -565,10 +565,10 @@ var heard: bool                       # false at step 0, Master 0, no device, ba
 
 # Sealed records (ADR-0007 Decision 7). A nullable() float adds <key>_set: bool.
 class_name SoundDef extends RefCounted       # src/audio/sound_def.gd
-var name: StringName; var group: SoundKinds.Group; var placement: SoundKinds.Placement
+var id: StringName; var group: SoundKinds.Group; var placement: SoundKinds.Placement
 var clock: SoundKinds.Clock; var has_clock: bool; var importance: SoundKinds.Importance
 var follows_world_speed: bool; var loop: bool; var through_walls: bool
-var takes_pitch: bool; var takes_from: bool; var takes: PackedStringArray
+var takes_pitch: bool; var takes_from: bool; var takes: Array[String]   # typed, read-only (ADR-0007 D7)
 var level_db: float; var pitch_spread: float; var level_spread: float
 var profile: StringName; var max_instances: int; var min_gap: float
 var visible_equivalent: String; var caption_key: StringName
@@ -921,3 +921,5 @@ folded in the same day.
 2026-12-13, second pass: took ADR-0015's asks (`from_options`, the seven option rows with their
 defaults, the volume `check_across`, `set_options` only stores), ADR-0017's (listener on the shown
 pose) and Boot stage 10's order.
+
+2026-12-13, after acceptance: `SoundDef`'s code sample corrected to ADR-0007 Decision 7 (found writing the control manifest): `name` is `id` (no field shadows an `Object` member) and `takes` is a typed read-only `Array[String]` (no packed arrays in a sealed record). No decision changes; ruled by the technical director.

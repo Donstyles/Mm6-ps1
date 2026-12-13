@@ -331,7 +331,7 @@ and `VideoStreamPlayer` on the interface clock):
 | Doppler (`AudioStreamPlayer3D`, `Camera3D`) | Off (the default) |
 | `NavigationAgent3D` avoidance | Not used; paths come from `NavQuery` in a step (ADR-0010) |
 | Shader `TIME` | Not used. Shader code lives only in `.gdshader`/`.gdshaderinc`; the grep also covers `.tres`/`.tscn` and VisualShader time inputs |
-| `call_deferred`, `set_deferred`, `CONNECT_DEFERRED` | Run after F7, outside the phases (P10); not in `src/` but `src/core/frame/` and `src/app/` |
+| `call_deferred`, `set_deferred` (`CONNECT_DEFERRED`: never, ADR-0006 Decision 3) | Run after F7, outside the phases (P10); not in `src/` but `src/core/frame/` and `src/app/` |
 | `AudioStreamPlayer` | Held and resumed by Sound in F6 (ADR-0012) |
 | Physics ticks | Harmless: nothing simulated; queries from steps |
 
@@ -908,3 +908,5 @@ table), ruling 31 (`level_in_force()` and `frame_index()` docs), Enables gains A
 advisory faults, all taken by the coordinator in the reviewer's words): F3 Decision 2's `f4_stage` row names the object that owns `step_view`.
 
 2026-12-13, after the owner's look test, on the `technical-director`'s check of ADR-0002's follow-up: rule 8 says outright that `f6_present` may read `WorldQuery` and `MoverRegistry` (Figures already did; ADR-0006 Decision 8 already let presentation read anything). Changed by the coordinator in the reviewer's words.
+
+2026-12-13, after acceptance: the table row of engine deferrals no longer allows `CONNECT_DEFERRED` in `src/core/frame/` and `src/app/`; ADR-0006 Decision 3 bans every `CONNECT_` flag in `src/`, and its CI grep holds it. Found writing the control manifest; ruled by the technical director.
