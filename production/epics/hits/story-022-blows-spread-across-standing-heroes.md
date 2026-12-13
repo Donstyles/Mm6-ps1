@@ -1,13 +1,13 @@
 # Story 022: Over thousands of blows on one hero, each Standing hero takes an even share, from in front or behind, and none falls on the Down
 
 > **Epic**: Hits, damage and defence
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Feature (`src/gameplay/hits/`)
 > **Type**: Integration
 > **Estimate**: S
 > **Milestone**: 3
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -68,7 +68,7 @@ Rules 4 and 14 with Heroes and party: the party is one body holding four receive
 **Story Type**: Integration
 **Required evidence**: `tests/integration/hits/hits_party_spread_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: `tests/integration/hits/hits_party_spread_test.gd` (5 tests)
 
 ---
 
@@ -77,3 +77,26 @@ Rules 4 and 14 with Heroes and party: the party is one body holding four receive
 - Depends on: `production/epics/hits/story-006-which-hero-takes-a-blow.md`, `production/epics/hits/story-019-harm-reaches-heroes-through-change-health.md`
 - Other epics: heroes-and-party (no stories yet).
 - Unlocks: none
+
+## Completion Notes (2026-12-13, Complete)
+
+- No code changed. Rule 14's even pick over Standing slots (`HitsRules.pick_hero`, story 006) and the Down filter in `Hits._work_out_party` already held. The test passed on its first run, so it was proved by breaking the code on purpose and watching it fail, then restoring `hits.gd` and `hits_rules.gd` from copies (compared byte for byte afterwards).
+- The shares seen with seed 22022: in front and behind alike, Aldith 25.05%, Corm 25.23%, Wenna 24.88%, Tobin 24.85% of 4,000; with Aldith Down, Corm 33.20%, Wenna 32.77%, Tobin 34.03% of 3,000. Front and behind give the same counts because the draws are the same and direction plays no part, which is the rule.
+- Bounds and why they cannot flake: the GDD's bounds are asserted as written (22% to 28% of 4,000; 29% to 38% of 3,000). The seed is fixed, so every run draws the same numbers and gives the same counts. The bounds are also wide for any seed: one standard deviation of a share is 0.68 points at 4,000 and odds 1/4 (bounds 4.4 deviations each side) and 0.86 points at 3,000 and odds 1/3 (5.0 below, 5.4 above). The file runs its 17,000 strikes in about 1.6 s, engine start included.
+- Seen failing (deliberate breaks, each caught, each restored):
+  - **Down heroes chosen** (`_work_out_party` keeps every hero not untouchable): `line 106: Aldith Down: none falls on slot 0, Down expected 0, got 733`, `line 103: Aldith Down: slot 1 took 0.2570 expected at least 0.29`, `line 147: every blow on Wenna expected 3000, got 744`, `line 168: the party is not touched expected 1, got 2`, `line 170: no hero can be chosen: cover is not asked expected 0, got 1`.
+  - **A biased pick** (`pick_hero` over `0..size` clamped, so the last slot comes twice as often): `line 104: in front: slot 3 took 0.3922 expected at most 0.28`, `line 103: in front: slot 1 took 0.1955 expected at least 0.22`, the same behind, and `line 104: Aldith Down: slot 3 took 0.4987 expected at most 0.38`.
+  - **A formation** (a reach from behind falls only on slots 0 and 1): `line 104: behind: slot 0 took 0.4993 expected at most 0.28`, `line 103: behind: slot 2 took 0.0000 expected at least 0.22`; the front test still passed, which is why both sides are tested.
+  - **A pick drawn when none can be chosen** (`pick_hero` draws before returning -1): `line 171: only the stand-in's quality roll: no pick is drawn (rule 14) expected 1, got 2`.
+  - **`falls_on` ignored** (always `all`): `line 99: in front: every blow fell on one hero expected 0, got 4000`, and the same behind and with Aldith Down.
+- The test: a real `SeededChance` refilled with a fixed seed, a real `MoverRegistry`, `FakeWorldQuery` on open ground. A stand-in 1 m north of the party (facing it) or 1 m south (facing it) lands reaches of harm 0 to 0 on `one`, each in its own frame; shares are counted from each answer's hit list. Harm 0 makes no "take harm" call, which is asserted. With all four Down, the world's direct strike naming the party and a stand-in (over `FixedChance`) touches the stand-in only, asks no cover and draws only the stand-in's quality roll.
+- Lead ruling needed:
+  1. **Real Heroes and party is not built.** Down is `RecordingReceivers` health 0 (ADR-0018 Decision 4: `can_be_harmed` false), as in story 021.
+  2. **"Goes on to its other receivers" is shown with a direct strike** naming the party and a stand-in. A reach or burst whose nearest receiver is a party with no Standing hero still counts the party toward `most_receivers` (`_may_touch` answers true for the party's body), so with `most_receivers` 1 a creature behind it is not taken. Rule 14 says "the party is not touched at all", which may mean the party should not take a place in rule 13's count. If so, `_may_touch` should leave out a party with no Standing hero (outside the last-Down shot's frame); that is a code change for a later story and a GDD one-liner for rule 13.
+  3. **Three Down** uses the same 3,000 blows as Aldith Down; the AC gives no count for it.
+
+## Lead rulings (2026-12-14)
+
+1. **Down through `RecordingReceivers`:** as story 021's ruling 1.
+2. **A party with no Standing hero takes no place in rule 13's count.** Rule 14 says "If no hero is Standing the party is not touched at all", so a reach or burst passes over it and may take the creature behind. The one exception is rule 8's last-Down shot, in the frame its last hero went Down. Today `_may_touch` answers true for that party; the fix is owed and is handed to the next Hits builder, with a test that fails first (`most_receivers` 1, a party with nobody Standing in front, a creature behind it: the creature is taken).
+3. **Three Down over 3,000 blows:** accepted; the AC names no count for that case.
