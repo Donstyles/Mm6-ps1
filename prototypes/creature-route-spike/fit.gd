@@ -614,8 +614,8 @@ func _part_skincheck() -> void:
 # each held interval is the nominal one times (1 + a seeded random share within +-POSE_JITTER).
 # Key poses (the warning's start, crouch, rear, end of the hold, lunge, snap, recover) are forced
 # onto a sample, so the snap is never lost between two samples.
-const POSE_RATE := 11.0       # pose samples a second (the one number to tune)
-const POSE_JITTER := 0.12     # each held interval varies by up to this share either way
+const POSE_RATE := 20.0       # pose samples a second; the owner's pick, 2026-12-13: "20 a second is good"
+const POSE_JITTER := 0.0      # each held interval varies by up to this share either way (0: a plain even step)
 const POSE_SEED := 6          # the stutter's random seed (fixed: the same stutter every run)
 var pose_sched := PackedFloat64Array()
 var pose_rate := POSE_RATE        # set from --pose_rate / --pose_jitter by _pose_args(); 0 or "smooth" = every frame

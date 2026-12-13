@@ -1,6 +1,6 @@
 # PROTOTYPE - NOT FOR PRODUCTION
 # The owner's look again, with the creature the owner picked: route C's C2 model with moody skin B
-# (model/needlejaw_c2_moody_b.glb), moved in the stepped mode (fit.gd: POSE_RATE 11, POSE_JITTER 0.12,
+# (model/needlejaw_c2_moody_b.glb), moved in the stepped mode (fit.gd: POSE_RATE 20, POSE_JITTER 0,
 # POSE_SEED 6). One continuous clip on a fixed clock, in the same court and corridor as the fit clip
 # (copied from prototypes/owners-look-spike/), showing ADR-0002 condition 1 all together:
 #   0.0 s   court, sun: it walks, side on (its sun shadow)
@@ -17,7 +17,7 @@
 #   timeout 1800 xvfb-run -a -s "-screen 0 1280x720x24" godot --path prototypes/creature-route-spike \
 #     --rendering-driver opengl3 --rendering-method gl_compatibility res://look.tscn -- --out <scratch dir>
 #   (--only_stills 1 draws just the four stills)
-# Options: --pose_rate <n|smooth> --pose_jitter <share> (default 11, 0.12; 0 or smooth = every frame),
+# Options: --pose_rate <n|smooth> --pose_jitter <share> (default 20, 0, the owner's pick; 0 or smooth = every frame),
 #   --to <seconds> (stop early), --view_w <px> (render width, height stays 540).
 # Smoothness comparison (README "Smoothness choice"): bash tools/make_smoothness_abc.sh
 extends "res://fit.gd"

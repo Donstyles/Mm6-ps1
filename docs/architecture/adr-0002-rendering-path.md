@@ -23,8 +23,12 @@ Two things must happen before it can be accepted. The second has happened; the f
    that creature with its warning move, its shadow, a spell's light and a hit effect together.
    On 2026-12-13 the owner saw that clip (`prototypes/creature-route-spike/shots/for_owner_skin_b_clip.mp4`)
    and turned it down, verbatim: "no animation is too stuttery". The skin and model were not
-   faulted; the stepped animation (11 poses a second, 12 % jitter) is. The condition is still
-   open: next is the same creature at a smoother pose rate.
+   faulted; the stepped animation (11 poses a second, 12 % jitter) is. On 2026-12-13 the owner
+   saw the same creature at 15, 20 and every frame side by side
+   (`prototypes/creature-route-spike/shots/for_owner_smoothness_abc.mp4`) and picked, verbatim:
+   "20 a second is good". Figures step at 20 poses a second with no jitter. The condition is
+   still open: next is the whole look clip (warning move, shadow, a spell's light, a hit) at
+   20 a second.
 2. **It has been measured on a real graphics card.** The list "Must be measured on a real
    graphics card before acceptance" under Validation Criteria has been run on one. **Met
    2026-12-13**: the owner ran the measuring program (`prototypes/real-card-kit-spike/`, kit

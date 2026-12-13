@@ -517,7 +517,7 @@ even step; a small jitter such as 0.04 was not used), and C has none by nature. 
 still forced onto a sample, so a held interval around the warning keys can be a little off the plain step. Each
 panel is rendered at 640 wide with the camera keeping its height, so the sides of the 960 x 540 framing are cut.
 
-**Command line** (in `fit.gd`, read by `fit.gd` and `look.gd`; defaults unchanged, 11 and 0.12):
+**Command line** (in `fit.gd`, read by `fit.gd` and `look.gd`; defaults now 20 and 0, the owner's pick):
 `--pose_rate <n>` (poses a second; `0` or `smooth` means every frame) and `--pose_jitter <share>`, for example
 `--pose_rate 18 --pose_jitter 0`. `look.gd` also takes `--to <seconds>` (stop early) and `--view_w <px>`.
 
@@ -530,3 +530,10 @@ JITTER=0.04 bash prototypes/creature-route-spike/tools/make_smoothness_abc.sh <s
 
 The script renders `a`, `b`, `c` under the scratch dir and stitches the MP4 with ffmpeg (`hstack`, labels with
 `drawtext`). Delete `.godot/` and any `*.uid` afterwards.
+
+### Owner's pick (2026-12-13)
+
+Verbatim: "20 a second is good". That is panel B: 20 poses a second, jitter 0. `fit.gd`'s `POSE_RATE` is now 20.0
+and `POSE_JITTER` 0.0, so every render from here on uses the owner's pick unless `--pose_rate` says otherwise.
+Recorded in ADR-0002 (condition 1) and `production/decisions-for-the-owner.md`. Next: the whole look clip at 20 a
+second (`look.gd`), for the owner's yes or no on condition 1.
