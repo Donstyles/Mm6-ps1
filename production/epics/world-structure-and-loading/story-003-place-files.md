@@ -94,3 +94,7 @@ Decision 7: `PlaceFiles` (`@abstract`) has `request`, `status`, `take`, `open_co
 ### Open: one intermittent (2026-12-14)
 
 In the first full-suite run, `test_threaded_files_written_class_comes_back` failed once (`line 158: a NavClass`), while other builders' suites were also failing mid-edit. It passed in the next full run (2361 passed, 0 failed) and in 8 runs of `tests/integration/world/`. One of those 8 runs ended "TEST RUN FAILED: the engine wrote an error" with all 15 tests passing; 4 more runs could not reproduce it, so its ERROR line was not captured. The assertion now names the status, the frames waited, and the class and script taken, so a recurrence says what came back. Not closed: watch for it under a full run.
+
+## Lead ruling (2026-12-14, after the verify)
+
+The full suite in a clean worktree failed `test_threaded_files_load_three_written_resources_without_blocking` at "settled within 120 frames ... got 121": the machine was loaded by other builds. A frame count or a microsecond clock is not deterministic, which breaks the test standards. The ceiling is now a 1,800-frame hang guard, and the per-poll clock check is removed. "Never blocks" is proved from the source by `test_src_world_has_no_sub_threads_and_one_guarded_get`. The earlier one-off failure of `test_threaded_files_written_class_comes_back` stays open (Lead ruling 5 of 2026-12-14).
