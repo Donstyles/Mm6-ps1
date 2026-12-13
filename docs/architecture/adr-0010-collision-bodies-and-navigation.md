@@ -980,3 +980,10 @@ Found by world queries stories 009 and 010, probed headless on 4.7.2 with Jolt n
 - Key Interfaces gains `MoverRegistry.body_of_part(part_id) -> RID` (sweep's `exclude_part`).
   `PhysicsWorldQuery.setup` types `cells` and `kinds` as `RefCounted` until `CellStates` and
   `GroundKinds` are built, then they are retyped.
+
+## Amendment 2026-12-13 (fourth): reading a body back
+
+Hits story 010 (AC-09, the reach gather) and story 027 (a hit's place) read a receiver's cylinder.
+Key Interfaces gains, on `MoverRegistry`: `has_body(id) -> bool`, `feet_of(id) -> Vector3`,
+`radius_of(id) -> float`, `height_of(id) -> float`, each as last given to `set_body` (zero with no
+body). Reads only; `set_body` stays the body owner's alone.

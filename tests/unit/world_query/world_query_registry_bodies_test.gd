@@ -188,3 +188,23 @@ func _names(ids: Array[BearerId]) -> String:
 	for id: BearerId in ids:
 		names.append(id.describe())
 	return "[%s]" % ", ".join(names)
+
+
+## Hits story 010 (AC-09) and 027 read a body's cylinder back: as last set, or nothing once removed.
+func test_a_body_reads_back_as_last_set_and_reads_as_absent_once_removed() -> void:
+	var id: BearerId = BearerId.for_creature(7)
+	_registry.set_body(id, Vector3(1.0, 0.5, 2.0), RADIUS, HEIGHT)
+	_registry.set_body(id, Vector3(3.0, 0.25, -1.0), 0.6, 2.4)
+
+	assert_true(_registry.has_body(id))
+	assert_eq(_registry.feet_of(id), Vector3(3.0, 0.25, -1.0))
+	assert_eq(_registry.radius_of(id), 0.6)
+	assert_eq(_registry.height_of(id), 2.4)
+	assert_true(_registry.has_body(BearerId.for_creature(7)), "any BearerId equal to it reads the same body")
+
+	_registry.remove_body(id)
+
+	assert_false(_registry.has_body(id))
+	assert_eq(_registry.feet_of(id), Vector3.ZERO)
+	assert_eq(_registry.radius_of(id), 0.0)
+	assert_eq(_registry.height_of(id), 0.0)

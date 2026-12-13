@@ -264,6 +264,31 @@ func nearest_point(id: BearerId, to: Vector3) -> Vector3:
 	return _nearest_on(body, to)
 
 
+## True when `id` has a body (set by `set_body` and not removed). Hits reads a receiver's cylinder
+## through this and the three below (hits stories 010 and 027; ADR-0010 amendment 2026-12-13, fourth).
+## Example: `if registry.has_body(id): var middle := registry.feet_of(id) + Vector3.UP * registry.height_of(id) * 0.5`
+func has_body(id: BearerId) -> bool:
+	return _bodies.has(_key(id))
+
+
+## The feet (middle of the bottom) of `id`'s body as last given to `set_body`; zero with no body.
+func feet_of(id: BearerId) -> Vector3:
+	var body: _Body = _bodies.get(_key(id))
+	return body.feet if body != null else Vector3.ZERO
+
+
+## The radius of `id`'s body as last set; 0 with no body.
+func radius_of(id: BearerId) -> float:
+	var body: _Body = _bodies.get(_key(id))
+	return body.radius if body != null else 0.0
+
+
+## The height of `id`'s body as last set; 0 with no body.
+func height_of(id: BearerId) -> float:
+	var body: _Body = _bodies.get(_key(id))
+	return body.height if body != null else 0.0
+
+
 ## The `part_id` of the part whose server body is `body`; &"" when the RID is not a part's
 ## (ADR-0010 Decision 2: a hit tells a part from a chunk by its RID).
 func part_of(body: RID) -> StringName:
