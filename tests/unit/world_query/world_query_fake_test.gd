@@ -174,3 +174,25 @@ func test_ground_hit_copy_from_copies_every_field() -> void:
 	for property: Dictionary in from.get_property_list():
 		if int(property["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:
 			assert_eq(into.get(property["name"]), from.get(property["name"]), property["name"])
+
+
+func test_a_seam_stops_a_sweep_starting_at_it_but_not_one_leaving_or_starting_away() -> void:
+	var seam: Vector3 = Vector3(0, 0.4, 0)
+	var ghost: Vector3 = Vector3(-0.866, 0, 0.5).normalized()
+	_query.add_seam(seam, ghost)
+	var out: SweepHit = SweepHit.new()
+
+	var stopped: bool = _query.sweep(seam + Vector3(0, 0, -0.0009), Vector3(0, 0, -0.1), RADIUS,
+			HEIGHT, WorldQuery.MASK_BODY, &"", out)
+	var stopped_fraction: float = out.fraction
+	var stopped_normal: Vector3 = out.normal
+	var leaving: bool = _query.sweep(seam, ghost * 0.002, RADIUS, HEIGHT, WorldQuery.MASK_BODY, &"", out)
+	var away: bool = _query.sweep(seam + ghost * 0.002, Vector3(0, 0, -0.1), RADIUS, HEIGHT,
+			WorldQuery.MASK_BODY, &"", out)
+
+	assert_true(stopped, "a sweep starting within 1 mm of the seam meets the ghost")
+	assert_eq(stopped_fraction, 0.0)
+	assert_true(stopped_normal.distance_to(ghost) < TOLERANCE, "with the seam's normal")
+	assert_false(leaving, "a cast leaving along the ghost's normal passes it")
+	assert_false(away, "a sweep starting 2 mm off the seam passes it")
+	assert_eq(_query.sweep_motions.size(), 3, "every sweep is logged")

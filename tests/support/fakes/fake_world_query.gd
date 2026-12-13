@@ -4,7 +4,9 @@
 ## and parts (an upright cylinder against a plane or a box, with the box's rounded corners), and
 ## every call is counted by kind. The start rule and the gap rule are the real query's (stories 009,
 ## 011): a ray starting inside a box hits at fraction 0, a plane is solid behind its normal, and
-## `ground_script` scripts a `ground_at` answer where a walker test needs one.
+## `ground_script` scripts a `ground_at` answer where a walker test needs one. Every sweep and
+## `ground_at` is also logged with its figures (the walker's tests read the pieces from the logs),
+## and `add_seam` scripts a ghost contact at a coplanar seam (world queries story 017, P12).
 class_name FakeWorldQuery
 extends WorldQuery
 
@@ -49,8 +51,30 @@ var fall_out: float = -INF
 var ground_script: GroundHit = null
 ## Metres a sweep stops short of its contact (`CollisionKnobs.skin`'s starting value).
 var skin: float = 0.001
+## Each sweep's `feet`, in the order asked.
+var sweep_starts: PackedVector3Array = PackedVector3Array()
+## Each sweep's `motion`, in the order asked.
+var sweep_motions: PackedVector3Array = PackedVector3Array()
+## Each sweep's answered safe fraction, in the order asked.
+var sweep_fractions: PackedFloat64Array = PackedFloat64Array()
+## Each `ground_at`'s `at`, in the order asked.
+var ground_ats: PackedVector3Array = PackedVector3Array()
+## Each `ground_at`'s `top`, in the order asked.
+var ground_tops: PackedFloat64Array = PackedFloat64Array()
+## Each `ground_at`'s `bottom`, in the order asked.
+var ground_bottoms: PackedFloat64Array = PackedFloat64Array()
+## Each `ground_at`'s `gap_radius`, in the order asked.
+var ground_gap_radii: PackedFloat64Array = PackedFloat64Array()
+
+## How near a sweep's start must be to a seam's point for the ghost contact to answer, m.
+const SEAM_REACH: float = 0.001
+## A sweep whose direction leaves the ghost's normal by more than this cosine is not stopped by it
+## (a back-off cast moves away; a slide along the ghost's face is still stopped).
+const SEAM_LEAVING: float = 0.001
 
 var _shapes: Array[Shape] = []
+var _seam_points: PackedVector3Array = PackedVector3Array()
+var _seam_normals: PackedVector3Array = PackedVector3Array()
 # The nearest contact of the shape being cast; filled by the helpers below.
 var _t: float = INF
 var _normal: Vector3 = Vector3.ZERO
@@ -81,6 +105,37 @@ func add_part(part_id: StringName, box: AABB, ground_kind: StringName = &"") -> 
 	_shapes[-1].part_id = part_id
 
 
+## Scripts a ghost contact (P12): a sweep starting within `SEAM_REACH` of `point` whose motion
+## does not leave along `normal` answers fraction 0 with `normal`, before any shape is asked.
+func add_seam(point: Vector3, normal: Vector3) -> void:
+	_seam_points.append(point)
+	_seam_normals.append(normal.normalized())
+
+
+## Clears the sweep and `ground_at` logs and the call counts (a test's set-up made calls).
+func clear_log() -> void:
+	sweep_starts.clear()
+	sweep_motions.clear()
+	sweep_fractions.clear()
+	ground_ats.clear()
+	ground_tops.clear()
+	ground_bottoms.clear()
+	ground_gap_radii.clear()
+	rays = 0
+	sweeps = 0
+	overlaps = 0
+	grounds = 0
+
+
+## Sweeps asked straight up (no flat part, rising): the walker's up casts.
+func up_sweeps() -> int:
+	var count: int = 0
+	for motion: Vector3 in sweep_motions:
+		if motion.x == 0.0 and motion.z == 0.0 and motion.y > 0.0:
+			count += 1
+	return count
+
+
 ## Fills `out` with the scripted answer when `hit` is set, else the nearest shape in `mask`.
 func ray(from: Vector3, to: Vector3, mask: int, out: RayHit) -> bool:
 	rays += 1
@@ -103,6 +158,11 @@ func sweep(feet: Vector3, motion: Vector3, radius: float, height: float, mask: i
 	out.point = feet + motion
 	out.normal = Vector3.ZERO
 	out.part_id = &""
+	sweep_starts.append(feet)
+	sweep_motions.append(motion)
+	if _ghost(feet, motion, out):
+		sweep_fractions.append(out.fraction)
+		return true
 	var best: float = INF
 	for shape: Shape in _shapes:
 		if not _in_mask(shape, mask) or (shape.part_id != &"" and shape.part_id == exclude_part):
@@ -122,6 +182,7 @@ func sweep(feet: Vector3, motion: Vector3, radius: float, height: float, mask: i
 	if out.hit:
 		var length: float = motion.length()
 		out.fraction = maxf(0.0, best - (skin / length if length > 0.0 else 0.0))
+	sweep_fractions.append(out.fraction)
 	return out.hit
 
 
@@ -142,9 +203,13 @@ func overlap(feet: Vector3, radius: float, height: float, mask: int,
 
 
 ## Copies `ground_script` when set; else casts down the middle line through layers 1 and 2.
-func ground_at(at: Vector3, top: float, bottom: float, _gap_radius: float,
+func ground_at(at: Vector3, top: float, bottom: float, gap_radius: float,
 		_along: Vector3, out: GroundHit) -> bool:
 	grounds += 1
+	ground_ats.append(at)
+	ground_tops.append(top)
+	ground_bottoms.append(bottom)
+	ground_gap_radii.append(gap_radius)
 	if ground_script != null:
 		out.copy_from(ground_script)
 		return out.found
@@ -173,6 +238,22 @@ func cell_state(_at: Vector3) -> WorldQuery.CellState:
 func fall_out_height() -> float:
 	fall_out_asks += 1
 	return fall_out
+
+
+# A scripted ghost contact at a seam: fraction 0 with the seam's normal (see `add_seam`).
+func _ghost(feet: Vector3, motion: Vector3, out: SweepHit) -> bool:
+	if motion.length_squared() == 0.0:
+		return false
+	for index: int in _seam_points.size():
+		var normal: Vector3 = _seam_normals[index]
+		if feet.distance_to(_seam_points[index]) <= SEAM_REACH \
+				and motion.normalized().dot(normal) <= SEAM_LEAVING:
+			out.hit = true
+			out.fraction = 0.0
+			out.point = feet
+			out.normal = normal
+			return true
+	return false
 
 
 func _cast_ray(from: Vector3, to: Vector3, mask: int, out: RayHit) -> bool:

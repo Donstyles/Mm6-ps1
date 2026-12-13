@@ -1,13 +1,13 @@
 # Story 016: `CylinderWalker` walks flat ground in pieces of at most `ground_probe_step`, each lifted by an up cast, and the stuck test is a lifted overlap
 
 > **Epic**: World queries, bodies and navigation
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Core (`src/core/world_query/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 2
 > **Manifest Version**: 2026-12-14.2
-> **Last Updated**: 2026-12-14 (written by the producer)
+> **Last Updated**: 2026-12-14 (built; written by the producer)
 
 ## Context
 
@@ -37,10 +37,10 @@ The first walker story: the records (`CylinderWalker`, `WalkerState`, `BodyKnobs
 
 *From ADR-0010 Decision 3 (pieces, up cast, stuck test) and Validation 10. Party knobs in every test: radius 0.4, height 1.8, `step_height` 0.4, `max_slope_deg` 40, `ground_probe_step` 0.1, `pieces_max` 20 (movement GDD Tuning Knobs); `skin` 0.001 from the shipped collision knobs.*
 
-- [ ] **GIVEN** a `FakeWorldQuery` floor plane at y 0 and nothing else, a `WalkerState` On ground with feet (0, 0, 0), **WHEN** `step` is called with flat velocity (9, 0, 0), `dt` 0.1 and `MASK_BODY`, **THEN** the feet end at (0.9, 0, 0) within 0.0001 m, `where` is `ON_GROUND`, `state.ground.found` is true, no event is appended, and the fake counted 9 up sweeps, 9 lifted sweeps, 9 `ground_at` calls and 1 overlap; **AND WHEN** called with (5, 0, 0) and `dt` 1/60, **THEN** 1 piece (1 up sweep, 1 lifted sweep, 1 `ground_at`, 1 overlap) and the feet at x 0.08333 within 0.0001 m.
-- [ ] **GIVEN** the same floor, **WHEN** a step's flat motion is 0 (still), **THEN** it still makes exactly 1 piece of length 0 (n is at least 1): the feet do not move and ground is asked once; **AND GIVEN** every `ground_at` the walker makes, **THEN** its `top` is the feet's y plus that piece's lift, its `bottom` is the piece's starting feet y less 0.41, and its `gap_radius` is the body's radius 0.4.
-- [ ] **GIVEN** a roof plane at y 2.0 over the floor (a 2.0 m passage, rule 25), **WHEN** the party walks 1.0 m under it, **THEN** every up cast's lift is below 0.2 m and above 0.19 m, the walk is not stopped, and the feet end 1.0 m on; **AND GIVEN** no roof, **THEN** every lift is 0.4 m within 0.0001 m.
-- [ ] **GIVEN** a box 0.05 m high whose top edge overlaps the unlifted cylinder's base by 0.1 m (a stair nose, P1), **WHEN** a step starts there, **THEN** no `STUCK` event; **GIVEN** a box overlapping the cylinder between 1.0 and 1.2 m above the feet, **THEN** exactly one `STUCK` event is appended for that step; **GIVEN** a roof at 1.85 m (a lift of 0.05 m less `skin`), **THEN** no `STUCK` event.
+- [x] **GIVEN** a `FakeWorldQuery` floor plane at y 0 and nothing else, a `WalkerState` On ground with feet (0, 0, 0), **WHEN** `step` is called with flat velocity (9, 0, 0), `dt` 0.1 and `MASK_BODY`, **THEN** the feet end at (0.9, 0, 0) within 0.0001 m, `where` is `ON_GROUND`, `state.ground.found` is true, no event is appended, and the fake counted 9 up sweeps, 9 lifted sweeps, 9 `ground_at` calls and 1 overlap; **AND WHEN** called with (5, 0, 0) and `dt` 1/60, **THEN** 1 piece (1 up sweep, 1 lifted sweep, 1 `ground_at`, 1 overlap) and the feet at x 0.08333 within 0.0001 m.
+- [x] **GIVEN** the same floor, **WHEN** a step's flat motion is 0 (still), **THEN** it still makes exactly 1 piece of length 0 (n is at least 1): the feet do not move and ground is asked once; **AND GIVEN** every `ground_at` the walker makes, **THEN** its `top` is the feet's y plus that piece's lift, its `bottom` is the piece's starting feet y less 0.41, and its `gap_radius` is the body's radius 0.4.
+- [x] **GIVEN** a roof plane at y 2.0 over the floor (a 2.0 m passage, rule 25), **WHEN** the party walks 1.0 m under it, **THEN** every up cast's lift is below 0.2 m and above 0.19 m, the walk is not stopped, and the feet end 1.0 m on; **AND GIVEN** no roof, **THEN** every lift is 0.4 m within 0.0001 m.
+- [x] **GIVEN** a box 0.05 m high whose top edge overlaps the unlifted cylinder's base by 0.1 m (a stair nose, P1), **WHEN** a step starts there, **THEN** no `STUCK` event; **GIVEN** a box overlapping the cylinder between 1.0 and 1.2 m above the feet, **THEN** exactly one `STUCK` event is appended for that step; **GIVEN** a roof at 1.85 m (a lift of 0.05 m less `skin`), **THEN** no `STUCK` event.
 
 ---
 
@@ -83,7 +83,19 @@ QL-STORY-READY: ADEQUATE (QA lens applied by the producer, no agent spawned, 202
 **Story Type**: Logic
 **Required evidence**: `tests/unit/world_query/world_query_walker_flat_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: `bash tests/run.sh world_query_walker_flat` gives 10 passed, 0 failed (2026-12-14).
+
+- **Seen failing**: before `CylinderWalker`, `WalkerState` and `WalkEvent` existed the suite did not load ("Could not find type WalkEvent"; 0 tests run).
+- **Deliberate break 1**: the piece count's float slack removed (`ceili(length / ground_probe_step)`): `test_a_0_9_m_move_is_nine_pieces_each_up_cast_swept_and_grounded` and `test_the_stuck_overlap_reuses_the_first_up_cast` failed (0.9 / 0.1 counted 10 pieces). Restored: 10 passed.
+- **Deliberate break 2**: the stuck test run on every piece (`if true:` for `if index == 0:`): 3 tests failed (`..._stuck_once_a_step`, `..._reuses_the_first_up_cast`, the nine-piece count). Restored: 10 passed.
+
+**Built**: `src/core/world_query/cylinder_walker.gd` (`CylinderWalker`, `Where`), `walker_state.gd` (`WalkerState`), `walk_event.gd` (`WalkEvent`). `BodyKnobs` is the one record at `src/core/world_query/body_knobs.gd` (made by the movement builder, moved there by the lead); no second knobs record and no field added. Test set-up shared in `tests/support/factories/walker_bodies.gd` (`WalkerBodies`: the party's figures, the shipped collision knobs, a walker over a fake and a real `MoverRegistry`). `FakeWorldQuery` logs every sweep (start, motion, answered fraction) and every `ground_at` (`at`, top, bottom, gap radius), with `up_sweeps()` and `clear_log()`.
+
+**Seams left for later stories** (each a private method, never a partial rule): `_no_ground` and `_steep_ground` undo the piece and end the walk, as at a wall, until story 018; Sliding walks the handed motion until 018 replaces it; ON_MOVER and IN_AIR do nothing until stories 022 and 019; motion cut by `pieces_max` is dropped until story 021.
+
+- Lead ruling needed: the piece count is `clampi(ceili(length / ground_probe_step - 0.000001), 1, pieces_max)`: the 1e-6 slack (`PIECE_COUNT_SLACK`) makes a decimal exact multiple (0.9 m in 0.1 m pieces, 9.000000000000002 in binary) 9 pieces, not 10, as the QA edge case asks; a piece can then be at most 1e-6 x `ground_probe_step` longer than the knob.
+- Lead ruling needed: the walker does not yet write the body back to the registry (`MoverRegistry.set_body`, `set_last_ground`); no story of 016 to 024 names who does each step. Default proposed: the walker writes both at the end of `step` (story 022 or 024 to own it).
+- Lead ruling needed: story 018's `cannot_stand` test needs the ground kind's flags, but `CylinderWalker._init` (Key Interfaces) takes no `GroundKinds`. Proposed for 018: an extra `_init` argument `kinds: GroundKinds`, or `GroundHit` carrying a `cannot_stand` flag filled by the query.
 
 ---
 

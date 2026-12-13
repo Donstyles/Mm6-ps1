@@ -72,8 +72,8 @@ Stories 001 to 007 deliver the `MoverRegistry` and its views first, so Hits can 
 | 013 | [A hit carries the ground kind of the face it struck, and the fall-out height comes from the held place](story-013-ground-kinds-and-the-fall-out-height.md) | Integration | Complete | 2 | ADR-0010, ADR-0008, ADR-0001 |
 | 014 | [App builds `PhysicsWorldQuery` at Boot stage 9, every owner is handed the real one, and the `NoWorldQuery` stand-in is deleted](story-014-app-hands-the-physics-world-query.md) | Integration | Ready | 2 | ADR-0005, ADR-0010, ADR-0008 |
 | 015 | [No source file outside the world query, navigation and world folders names the physics or navigation servers](story-015-engine-servers-named-only-in-three-folders.md) | Integration | Complete | 2 | ADR-0010 |
-| 016 | [`CylinderWalker` walks flat ground in pieces of at most `ground_probe_step`, each lifted by an up cast, and the stuck test is a lifted overlap](story-016-walker-walks-flat-ground-in-pieces.md) | Logic | Ready | 2 | ADR-0010 |
-| 017 | [A piece's lifted sweep slides at most 3 times, a ghost contact at a seam is retried once from 2 mm back, and a piece with no progress is undone](story-017-lifted-sweep-slides-and-seam-retry.md) | Logic | Ready | 2 | ADR-0010 |
+| 016 | [`CylinderWalker` walks flat ground in pieces of at most `ground_probe_step`, each lifted by an up cast, and the stuck test is a lifted overlap](story-016-walker-walks-flat-ground-in-pieces.md) | Logic | Complete | 2 | ADR-0010 |
+| 017 | [A piece's lifted sweep slides at most 3 times, a ghost contact at a seam is retried once from 2 mm back, and a piece with no progress is undone](story-017-lifted-sweep-slides-and-seam-retry.md) | Logic | Complete | 2 | ADR-0010 |
 | 018 | [Each piece's ground decides: walkable, `cannot_stand` and steep rises as walls, Sliding, leaving the ground; gaps by the gap rule](story-018-each-pieces-ground-and-sliding.md) | Logic | Ready | 2 | ADR-0010 |
 | 019 | [The air step falls exactly, `landed(height, speed)` is exact, `cannot_stand` ground is no landing, and feet below the fall-out height report `FELL_OUT`](story-019-air-step-falls-exactly.md) | Logic | Ready | 2 | ADR-0010, ADR-0004 |
 | 020 | [A foot on a lip is carried clear before falling, a wall in the air is a step-up try, a creature's top is no landing, and a step runs at most 4 rounds](story-020-lip-carry-step-up-and-creature-tops.md) | Logic | Ready | 2 | ADR-0010 |
@@ -169,3 +169,15 @@ Stories 016 to 029 written by the producer under the owner's standing instructio
 2. Story 024's count under a roof: the up cast is a motion-only cast with no rest info, so it costs 1 engine query, as Decision 3 counts. `PhysicsWorldQuery` gains a motion-only up cast for this. The bound is asserted on the engine's own count, and story 025 prints both counts.
 3. The two first measurements (the creature-top slide in 020, deep water's return time in 028) report a failure. They never work around it.
 4. The producer's decisions 1 to 15 are accepted.
+
+## Lead rulings (2026-12-14, stories 016 and 017)
+
+1. Piece count `clampi(ceili(length / ground_probe_step - 0.000001), 1, pieces_max)`. Accepted.
+2. The walker writes the body back (`MoverRegistry.set_body`, `set_last_ground`) at the end of `step`. Story 018 builds it, because it is the first story whose ground must last to the next step.
+3. `CylinderWalker._init` takes `kinds: GroundKinds`, injected. Tests hand `StandInGroundKinds`, the game hands world structure's real view (world-structure story 005). Story 018 adds the argument.
+4. "At most 3 slides" is at most 3 casts per lifted sweep, the first and up to 2 turns. That matches Decision 3's count and story 024's bound. Accepted.
+5. Progress is measured along the piece's own flat direction. Accepted.
+6. The wall turn removes the part along the contact's flat normal and drops y. Accepted. It agrees with the plane projection on an upright wall.
+7. Criterion 3's 30 degrees is the ghost normal's tilt off the wall's, with motion parallel to the wall. Accepted.
+8. The fake's ghost lets a sweep leave along its normal. Accepted.
+9. Criterion 2's slope case uses a 0.02 m lift under a roof box. Accepted, because the full lift cannot meet the slope within one piece.
