@@ -1,0 +1,4 @@
+; PROTOTYPE - NOT FOR PRODUCTION
+config_version=5
+[application]
+run/main_scene="res://n.tscn"

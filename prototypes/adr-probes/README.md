@@ -36,9 +36,10 @@ record cites.
 | ADR-0007 data, configuration and text | `adr-0007/` | 15 probes (`*_probe.gd`, `names_final.gd`) plus fixture classes, a main scene and an export preset |
 | ADR-0008 scene management and area loading | `adr-0008/` | 7 probes, a data generator and a library; reviewer's probe in `review/` |
 | ADR-0009 input | `adr-0009/` | 6 (A to F) plus 20 interface stubs and a C helper |
+| ADR-0010 collision bodies and navigation | `adr-0010/` | 8 suites (P1 to P8) in one project: `main.gd`, `mover.gd`, `geom.gd`, two logs |
 | ADR-0011 the interface layer | `adr-0011/` | 7 scripts for P1 to P8 (P4 has none; P3 needs Xvfb, P4 and part of P8 need `--editor`) plus fixtures; reviewer's probe in `review/` |
 | ADR-0012 sound | `adr-0012/` | 11 test scripts (Q1 to Q13) plus a rig library and a main scene (README by the record's author); reviewer's probe in `review/` |
-| ADR-0013 performance budgets and the reference machine | `adr-0013/` | 2 (P1, P2) |
+| ADR-0013 performance budgets and the reference machine | `adr-0013/` | 2 (P1, P2); reviewer's memory probe in `review/` |
 | ADR-0014 figures, light, shadow and animation | `adr-0014/` | 5 probes (P1 to P3 render, needs Xvfb; P4 and P5 headless) in `spike/` (overlay on `prototypes/figure-route-spike/`) and `jolt/`; reviewer's probe in `review/` |
 
 Note: `prototypes/adr-0001-probes/` is an earlier, separate copy of ADR-0001's probes that the
