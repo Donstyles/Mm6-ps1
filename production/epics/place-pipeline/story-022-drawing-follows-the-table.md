@@ -95,4 +95,4 @@ Rewritten 2026-12-14 against ADR-0020 Decision 3, which replaces this story's fi
 
 ## Lead rulings (2026-12-14)
 
-1. `PieceCuller` extends `FarRowSource` (`src/render/far_row_source.gd`, period-rendering story 033). `far_picture_wanted()` is true when the eye's row holds a far-form bit or an open-air piece. The App hands it to the bridge with `hand_far_row_source`.
+1. `PieceCuller` extends `DrawnPieces` (`src/render/drawn_pieces.gd`, period-rendering story 032), which extends `FarRowSource` (story 033). The bridge runs its `cull_step` before the light pool presents. `far_picture_wanted()` is true when the eye's row holds a far-form bit or an open-air piece. The App hands it to the bridge with `hand_far_row_source`.

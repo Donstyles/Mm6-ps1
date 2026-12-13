@@ -486,6 +486,8 @@ func _write_camera() -> void:
 	var far: float = _view_far if _view_far > 0.0 else _view_knobs.view_far
 	if _camera.far != far:
 		_camera.far = far
+	if _far != null:
+		_far.set_world_sky_distance(far * FarPicture.SKY_RADIUS_SHARE)
 	if _far_camera == null:
 		return
 	var pose: Transform3D = _camera.global_transform if _camera.is_inside_tree() else _camera.transform
@@ -541,6 +543,7 @@ func _apply_place() -> void:
 	_show_camera(manifest.haze.far_colour)
 	if _far != null:
 		_far.set_clear_colour(manifest.haze.far_colour)
+		_far.set_haze_end(HazeFormulas.far_haze_end(manifest.far_far, manifest.view_far, _view_knobs.view_far))
 
 
 # A DirectionalLight3D shines along its -Z, so it looks away from the sun: along -toward.

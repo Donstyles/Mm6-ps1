@@ -26,6 +26,9 @@ const FORMS_NAME: StringName = &"FarForms"
 const SKY_RADIUS_SHARE: float = 0.99
 const _SKY_SHADER: String = "res://src/render/shaders/spatial_env_sky.gdshader"
 const _WORLD_SKY_SHADER: String = "res://src/render/shaders/spatial_env_sky_far.gdshader"
+const _FAR_FORM_SHADER: String = "res://src/render/shaders/spatial_env_far.gdshader"
+const _HAZE_END: StringName = &"haze_end"
+const _SKY_DISTANCE: StringName = &"sky_distance"
 const _DOME_RINGS: int = 16
 const _DOME_SEGMENTS: int = 32
 
@@ -34,6 +37,7 @@ var _forms: Node3D = null
 var _sky: MeshInstance3D = null
 var _sky_material: ShaderMaterial = null
 var _world_sky_material: ShaderMaterial = null
+var _far_form_material: ShaderMaterial = null
 var _env: Environment = null
 var _updating: bool = true
 
@@ -92,6 +96,8 @@ func build(world_viewport: SubViewport, msaa: int) -> void:
 	_world_sky_material = ShaderMaterial.new()
 	_world_sky_material.shader = load(_WORLD_SKY_SHADER) as Shader
 	_world_sky_material.set_shader_parameter(&"far_picture", _viewport.get_texture())
+	_far_form_material = ShaderMaterial.new()
+	_far_form_material.shader = load(_FAR_FORM_SHADER) as Shader
 	_env = Environment.new()
 	_env.background_mode = Environment.BG_COLOR
 	world_viewport.add_child(_viewport)
@@ -121,6 +127,35 @@ func texture() -> ViewportTexture:
 ## The material the world picture's sky mesh uses: it shows `texture()` at `SCREEN_UV`.
 func world_sky_material() -> ShaderMaterial:
 	return _world_sky_material
+
+
+## The one material every far form draws with, in either picture (story 035; ADR-0020 Decision 4,
+## condition 4): the plain far shader, its colour the vertex colour sunk into the held place's air.
+## The place loader gives it to each far form, world layer and far layer alike, so a form at one
+## distance shows one value in both pictures.
+##
+## Example:
+## [codeblock]
+## far_form_mesh.material_override = bridge.far_picture().far_form_material()
+## [/codeblock]
+func far_form_material() -> ShaderMaterial:
+	return _far_form_material
+
+
+## Sets the far end of the reach in metres, where the far haze reaches `haze_most` (the bridge, in
+## the `present` after `place_loaded`, from `HazeFormulas.far_haze_end`). A call that changes
+## nothing writes nothing.
+func set_haze_end(end: float) -> void:
+	if _far_form_material != null and _far_form_material.get_shader_parameter(_HAZE_END) != end:
+		_far_form_material.set_shader_parameter(_HAZE_END, end)
+
+
+## Stands the world picture's sky mesh `distance` m from the eye along each view ray (story 035): the
+## bridge hands 0.99 of the world camera's far, so every world surface stands in front of it. A call
+## that changes nothing writes nothing.
+func set_world_sky_distance(distance: float) -> void:
+	if _world_sky_material != null and _world_sky_material.get_shader_parameter(_SKY_DISTANCE) != distance:
+		_world_sky_material.set_shader_parameter(_SKY_DISTANCE, distance)
 
 
 ## The `Environment` the far camera clears with (a plain colour, no other effect).
@@ -182,4 +217,5 @@ func teardown() -> void:
 	_sky = null
 	_sky_material = null
 	_world_sky_material = null
+	_far_form_material = null
 	_env = null

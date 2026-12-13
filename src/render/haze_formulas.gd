@@ -18,6 +18,9 @@ const COLOUR_DIFFERENCE: float = 166.0 / 255.0
 ## A straight fill over an edge of length L misses a smooth value by at most
 ## lambda x L^2 / 6 (ADR-0002 Decision 7, "What follows from it"); this is that 6.
 const FILL_ERROR_DIVISOR: float = 6.0
+## The most haze a far form ever takes, 92 percent (ADR-0020 Decision 4, the art director's
+## condition 4; art bible Section 2, "the ceiling"). The record's figure, not a tuning value.
+const FAR_HAZE_CEILING: float = 0.92
 
 
 ## The longest edge (m) the bake may leave beside or above an opening within its haze fade, for a
@@ -43,3 +46,39 @@ static func fade_edge_bound(blend: float, side: float) -> float:
 	var c: float = 1.0 / (side * side)
 	var lambda: float = (c + sqrt(c * c + 8.0 * a * a)) * 0.5
 	return sqrt(FILL_ERROR_DIVISOR * EDGE_TOLERANCE / (lambda * COLOUR_DIFFERENCE))
+
+
+## The share of a far form's colour the held place's air takes at `dist` m (ADR-0020 Decision 4,
+## condition 4; story 035): the world picture's own curve, 1 - exp(-(dist / r)^curve), with its
+## reach r stretched so the curve reaches `most` (at most `FAR_HAZE_CEILING`) at `end` m, the far end
+## of the reach, and held there past it. r = end / (-ln(1 - most))^(1 / curve). `most` at or below 0
+## gives 0; an `end` at or below 0 holds every form at the most. The twin of the shader's
+## `far_haze_amount` in `env_haze.gdshaderinc`; a test holds the two to one curve.
+##
+## Example:
+## [codeblock]
+## HazeFormulas.far_haze_amount(3500.0, 5500.0, 1.15, 0.92)   # about 0.72
+## [/codeblock]
+static func far_haze_amount(dist: float, end: float, curve: float, most: float) -> float:
+	var top: float = minf(most, FAR_HAZE_CEILING)
+	if top <= 0.0:
+		return 0.0
+	if end <= 0.0:
+		return top
+	var reach: float = end / pow(-log(1.0 - top), 1.0 / maxf(curve, 0.0001))
+	return minf(1.0 - exp(-pow(maxf(dist, 0.0) / reach, curve)), top)
+
+
+## The far end of the reach the far haze is spread over (story 035): the place's `far_far` when it
+## has a far picture, else its baked `view_far`, else the view knob's `view_far`.
+##
+## Example:
+## [codeblock]
+## HazeFormulas.far_haze_end(manifest.far_far, manifest.view_far, view_knobs.view_far)
+## [/codeblock]
+static func far_haze_end(far_far: float, view_far: float, knob_view_far: float) -> float:
+	if far_far > 0.0:
+		return far_far
+	if view_far > 0.0:
+		return view_far
+	return knob_view_far

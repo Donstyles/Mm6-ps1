@@ -54,6 +54,21 @@ vec3 apply_haze_room(vec3 rgb, float dist, vec3 haze_rgb, out float h) {
 	return mix(rgb, haze_rgb, h);
 }
 
+// The share of a far form's colour the air takes dist metres off (ADR-0020 Decision 4, the art
+// director's condition 4; story 035): the same curve as haze_amount(), its reach stretched so it
+// reaches haze_most (never past 0.92) at end metres, the far end of the reach, and holds there.
+// The twin of HazeFormulas.far_haze_amount; tests/unit/render/render_far_haze_test.gd holds the curve.
+const float FAR_HAZE_CEILING = 0.92;
+float far_haze_amount(float dist, float end) {
+	float top = min(haze_most, FAR_HAZE_CEILING);
+	if (top <= 0.0) {
+		return 0.0;
+	}
+	float curve = max(haze_curve, 0.0001);
+	float reach = max(end, 0.0001) / pow(-log(1.0 - top), 1.0 / curve);
+	return min(1.0 - exp(-pow(max(dist, 0.0) / reach, curve)), top);
+}
+
 #ifdef HAZE_FROM_INSTANCE
 instance uniform vec3 haze_colour = vec3(0.0);
 
