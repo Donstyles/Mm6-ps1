@@ -9,62 +9,51 @@ Proposed
 
 ## Date
 
-2026-12-12
+2026-12-12 (revised 2026-12-13 after the technical director's review)
 
 ## Last Verified
 
-2026-12-12, against Godot 4.7.2 (4.7.2.stable.official.ed1daf0bf) in the agents' cloud container,
-Linux, headless, no graphics card. Two sources:
+2026-12-13, Godot 4.7.2 (4.7.2.stable.official.ed1daf0bf), agents' cloud container, Linux, headless,
+no graphics card. Sources: the threaded-load spike (`prototypes/threaded-load-spike/README.md`);
+this record's probes in `/tmp/claude-0/s/486740622801/scratchpad/arch/probe-0008/` (scratch, a
+reboot can clear it; Jolt on the main thread, edge removal on, navigation async off,
+`--fixed-fps 60`); the reviewer's map probe `.../arch/td8probe/q.gd`, re-run by this record's author.
 
-1. **The threaded-load spike** (`prototypes/threaded-load-spike/README.md`; its full report is kept
-   outside the repository by the studio). Its measured findings are taken as given and not
-   repeated: background loading of a cell's files costs the main thread nothing visible; the Jolt
-   trimesh is built on the main thread when a body first enters a space (7.7 ms for 10,082
-   triangles, 35 ms for 40,328), the same for a node and a server body; a build on a worker thread
-   was not kept in 13 of 100 tries (rejected); collision cut into chunks of about 2,500 triangles,
-   built one a frame in a scratch space and then moved to the world together, gave a worst slice of
-   3.3 to 3.5 ms; a navigation region is never ready in the call that adds it (with async
-   iterations off, at the next physics tick); `map_force_update` is deprecated; `use_sub_threads`
-   leaves dependencies cached for good; there is no cancel call, and a request nobody collects
-   keeps its resource; the type hint is not checked.
-2. **This record's probes**, in `/tmp/claude-0/s/486740622801/scratchpad/arch/probe-0008/` (a
-   scratch folder a reboot can clear; figures copied from their output). Its `project.godot`
-   names Jolt, physics on the main thread, edge removal on, and both navigation async settings off.
-   All runs `--headless --fixed-fps 60`.
+From the spike, taken as given: files load on threads at no visible main-thread cost; the Jolt
+trimesh is built on the main thread when a body first enters a space (7.7 ms for 10,082 triangles,
+35 ms for 40,328), node or server body alike; a worker-thread build failed 13 in 100; chunks of about
+2,500 triangles built one a frame in a scratch space, then moved, gave a worst slice of 3.3 to 3.5
+ms; a region is ready at the next physics tick with async off; `map_force_update` is deprecated;
+`use_sub_threads` leaves dependencies cached; no cancel call; the type hint is not checked.
 
-| Probe | How | What it showed (MEASURED) |
-|---|---|---|
-| P1 `p1_swap.gd` | Place A (server floor body at y 0, server navigation region, mesh, light) under `PlaceRoot`; in one call: free A by hand, build B (floor at y 5) | In that call: before the swap the ray hits y 0; between free and add it misses; after the add it hits y 5. The whole swap took 165 µs for this small place. A path asked in the same call still ran on A's freed region (ends at y 0); from the next frame it runs on B (y 5). The map's iteration id moved from 1 to 2 at the next tick |
-| P2 `p2_free.gd` | A place with a `StaticBody3D` node, a server body, a `NavigationRegion3D` node, a server region, an `OmniLight3D` and a `DirectionalLight3D`; `queue_free` against `remove_child` + `free` | `queue_free`: the node body still answers rays in the same call, nodes and lights are still valid; all gone next frame. `free`: node body and lights gone in the same call. Either way the server body and the server region **stay**: the body answers rays and the region stays on the map after the nodes are gone, frames later |
-| P2 (shape on the node) | The server body's shape held only in the place node's metadata | When the node was freed the shape was released, and the body silently lost its collision (ray misses) while its RID stayed valid. A body's shape must be held by whoever holds the body, for as long as the body lives |
-| P3 `p2_free.gd --leak` | A server body and a region left unfreed until exit | Region left: `ERROR: 1 RID allocations of type '11NavRegion3D' were leaked at exit`. Body left, its shape held by a script object freed late at exit: **the engine crashed with signal 11, 3 runs of 3**. Body left with its shape released first: `ERROR: 1 RID allocations of type 'P10JoltBody3D' were leaked at exit`, no crash |
-| P4 `p4_order.gd` | A place subtree (`Place` > `Cells` > two cells, `Parts` > one part) added, removed, freed | `add_child`: `_enter_tree` parent first, in order; `_ready` children first (cell_0_0, cell_1_0, Cells, part_lift, Parts, Place). `remove_child`: `_exit_tree` children first, last child first (part_lift, Parts, cell_1_0, cell_0_0, Cells, Place). `free` of a subtree still in the tree: the root's `NOTIFICATION_PREDELETE` comes **before** its children's `_exit_tree` |
-| P5 `p5_gen.gd`, `p5_harness.gd` | A generated two-cell place (each cell: `cell.scn`, two collision chunks of 4,096 triangles, `nav_small.res`); a hand-stepped loop runs a sliced place task (chunks into a scratch space, move and probe, instance, add, region, wait for navigation); real threaded files against a synchronous file source; three runs | Threaded files, frames stepped by hand inside one engine frame: the files arrived after 30, 36 and 42 stepped frames (wall time decides, not frames). Synchronous source: at stepped frame 1, every run. **Stepped frames never make navigation ready** (iteration id stayed 0 after 400); one awaited engine frame made it ready. One slice per engine frame with threaded files: 24, 28 and 31 frames. After `abandon()` (requests collected, RIDs freed, nodes freed) the ray missed; 2 of 8 files were still in the cache until the task object was dropped and one frame passed, then 0 of 8 |
-| P6 `p6_exit.gd` | Quit with four threaded requests in progress, never collected | No crash (3 of 3); `WARNING: 4 ObjectDB instances were leaked at exit`. Under `--fixed-fps 60`, two frames were not enough for three of the four files to finish: frames there take almost no wall time |
-| P7 `p7_quit.gd` | A node holding a server body, its shape and a region, freed at quit with the tree | Not freed by hand: two `RID allocations ... leaked at exit` errors, no crash. Freed in `_exit_tree`: no message, 3 of 3 |
+| Probe | What it showed (MEASURED) |
+|---|---|
+| P1 swap in one call | Ray hits A's floor, misses after the free, hits B's after the add; 165 µs. A path in that call still used A's freed region; B's from the next frame |
+| P2 `queue_free` vs `free` | Queue-freed node body still answers in the same call; `free` removes it at once. Either way server bodies and regions stay, frames later. A body whose only shape reference was node metadata lost its collision silently when the node went |
+| P3 leaks at exit | Region left: a `11NavRegion3D` leak line. Body left while its shape lived in a late-freed script object: signal 11 crash, 3 of 3. Body left with the shape released first: a leak line, no crash |
+| P4 tree order | `_ready` and `_exit_tree` children first; a subtree freed in the tree gets its root's predelete before its children's `_exit_tree` |
+| P5 hand-stepped harness | Threaded files arrived at stepped frames 30, 36, 42; synchronous at frame 1 every run. Hand-stepped frames never sync navigation (id 0 after 400); one engine tick does. After `abandon()` no ray hit; cache empty a frame after the task was dropped |
+| P6 quit, requests in flight | No crash, 3 of 3; a `4 ObjectDB instances` warning |
+| P7 node holding body, shape, region at quit | Not freed: two leak lines, no crash. Freed in `_exit_tree`: clean, 3 of 3 |
+| P8 `begin()` cost, progress | 200 `load_threaded_request` calls: 386, 403, 436 µs. Shapes, navigation meshes and a scene without external files report progress 0.00 then 1.00 only |
+| Q class maps, async off | A map never made active: id 0 at every tick, region or not. Active, empty or with an empty region: 0, then 1 at the second physics tick |
 
-The 4.7.2 class reference (`godot --doctool`) was searched for every engine name used here.
-Not measured: mesh and texture upload, material compile and the picture (headless); a cold or slow
-disk; the owner's machine; Windows and macOS; any timing on the reference machine (none is named).
+Every engine name used was found in the 4.7.2 class reference (`godot --doctool`). Not measured: the
+render side, a cold disk, the owner's machine, Windows, macOS.
 
 ## Decision Makers
 
-The coordinating agent of the architecture work, and the agent who wrote this record (the
-lead-programmer role). The owner has delegated design and technical decisions to the agents and
-may overrule any of them. Reviews are listed in the Review record.
+The architecture coordinator and this record's author (lead-programmer role), under the owner's
+delegation; the owner may overrule.
 
 ## Summary
 
-A whole place loads behind the Loading screen; nothing streams during play until a real machine
-has measured the render side. World structure owns `PlaceRoot` and swaps one `Place` node under it,
-built from ADR-0001's baked files, never by `change_scene_to_*`. It hands Game flow two kinds of
-Loading task: `LeavePlaceTask` (run once: tell travellers, collect, `area_left`, then free every
-body, region and node by hand in one slice) and `LoadPlaceTask` (re-run by "try again": threaded
-requests, then one main-thread step a slice: collision chunks built in a scratch space, moved to the
-world and proved by the cell's probe ray, scenes instanced, navigation regions added, and the task
-ends only when every class map has synced). A cell answers queries only when its probe has hit its
-own body; its navigation answers only after its map's iteration id has moved. Every RID World
-structure makes is in one ledger and freed by hand, before its shape is dropped.
+A whole place loads behind the Loading screen; nothing streams in play. World structure is the `PlaceRoot` node and swaps one `Place` node under
+it, never by `change_scene_to_*`. It hands Loading two tasks: `LeavePlaceTask` (run once: tell
+travellers, collect, `area_left`, free everything by hand in one slice) and `LoadPlaceTask` (re-run by
+"try again": threaded requests, then one main-thread step a slice: collision chunks built in a
+scratch space, moved and proved by the cell's probe, scenes instanced, regions added; done when every
+active class map's `map_get_iteration_id` has moved). Every RID World structure makes is in one ledger and freed by hand.
 
 ## Engine Compatibility
 
@@ -74,10 +63,10 @@ structure makes is in one ledger and freed by hand, before its shape is dropped.
 | **Domain** | Core (scene tree, resource loading), Physics, Navigation |
 | **Layer** | Core (World structure, system 3) |
 | **Knowledge Risk** | HIGH (4.5 to 4.7 are past the model's knowledge, `VERSION.md`; Jolt default from 4.6) |
-| **References Consulted** | `docs/engine-reference/godot/VERSION.md`, `breaking-changes.md`, `deprecated-apis.md`, `current-best-practices.md`, `modules/physics.md`, `modules/navigation.md`. None covers `ResourceLoader.load_threaded_*`, freeing server RIDs, tree callback order or navigation map sync timing: NOT SOURCEABLE there, so each is from the spike or probed (Last Verified) |
-| **Post-Cutoff APIs Used** | `NavigationServer3D.map_set_use_async_iterations`, `region_set_use_async_iterations` and the project settings `navigation/world/map_use_async_iterations`, `navigation/world/region_use_async_iterations` (present in the 4.7.2 class reference; behaviour MEASURED by the spike and P1); Jolt as the 3D engine (`modules/physics.md`; MEASURED). `@abstract` (4.5) for `PlaceFiles` |
-| **Avoided** | `NavigationServer3D.map_force_update` (deprecated in 4.7, the spike); `use_sub_threads = true` (dependencies stay cached, the spike); `change_scene_to_file` / `change_scene_to_packed`; `queue_free` for place content (P2); `StaticBody3D` and `NavigationRegion3D` nodes for cells and parts (P2, the spike's slicing); `PhysicsServer3D` calls from a worker thread (the spike); `load_threaded_get` before `LOADED` (it blocks) |
-| **Verification Required** | On a real machine: the render side of a cell's arrival (Validation 15); a cold disk (Validation 16). On every engine upgrade: P1 to P7 and the spike's Q2, Q5, Q6 again |
+| **References Consulted** | `docs/engine-reference/godot/`: `VERSION.md`, `breaking-changes.md`, `deprecated-apis.md`, `current-best-practices.md`, `modules/physics.md`, `modules/navigation.md`. None covers threaded loading, freeing server RIDs, tree order or map sync, so each is measured |
+| **Post-Cutoff APIs Used** | `NavigationServer3D.map_set_use_async_iterations`, `region_set_use_async_iterations`, the settings `navigation/world/map_use_async_iterations` and `region_use_async_iterations` (in the 4.7.2 class reference; behaviour MEASURED: spike, P1, Q); Jolt (`modules/physics.md`; MEASURED). `@abstract` (4.5) |
+| **Avoided** | `map_force_update` (deprecated in 4.7); `use_sub_threads = true`; `change_scene_to_*`; `queue_free` for place content; `StaticBody3D` and `NavigationRegion3D` nodes for cells and parts; server calls from a worker thread; `load_threaded_get` before the status has left `IN_PROGRESS` (it blocks) |
+| **Verification Required** | On a real machine: the render side of a cell's arrival and a cold disk (Validation 16, 17). On every engine upgrade: P1 to P8, Q and the spike's Q2, Q5, Q6 again |
 
 > Knowledge Risk is HIGH. This record must be validated again if the project moves to another
 > engine version.
@@ -86,56 +75,43 @@ structure makes is in one ledger and freed by hand, before its shape is dropped.
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0004 (Proposed): the `LoadingTask` contract, `request_loading` with its run-once and retried lists, F0's order, closing. ADR-0007 (Proposed): the `ValidationReport` and the data loader for this record's one knobs file. ADR-0001 (Proposed): what a baked place is on disk. ADR-0003 (Proposed): `WorldState`, its cell and place calls, the `place` field |
-| **Enables** | The design document of system 3 (World structure); the place-loading stories; Movement's `place_at` task (arrival points); the navigation and query stories, which read cell states; the combat room's launch |
-| **Blocks** | Every story that loads, leaves or queries a place; the combat room harness |
-| **Ordering Note** | ADR-0005 (state and dependency injection, Proposed) was committed while this record was written; it is not a dependency here (it depends on ADR-0004 and ADR-0003, as this record does). This record follows its Decisions 2 and 11 and its `CollectStep`, `bind_places` and teardown rules, and names the base `bind_places` takes (`PlaceTasks`). Where it was read before it was final, the assumptions are listed under "What this record assumes". ADR-0010 (collision and navigation) is written after this one: what this record needs from it is stated as asks, never as a dependency. ADR-0004 is newer than the architecture document's § 6.5 and § 13.2 on who runs the loading step: Game flow does, and this record follows ADR-0004 |
+| **Depends On** | ADR-0001, ADR-0003, ADR-0004, ADR-0005, ADR-0007 (all Proposed) |
+| **Enables** | System 3's design document; the place-loading stories; Movement's `place_at` task; the query and navigation stories, which read cell states; the combat room's launch |
+| **Blocks** | Every story that loads, leaves or queries a place; the place harness |
+| **Ordering Note** | What each gives: ADR-0001 the baked place (manifest, cells, parts, probes); ADR-0003 `WorldState` and its cell, place and `set_place` calls; ADR-0004 the `LoadingTask` contract, `request_loading(leave_tasks, tasks, then_mode, asker)`, F0's order and closing; ADR-0005 `CollectStep`, `setup` before `add_child`, `teardown()`, `ModeAsker` tokens handed at Boot, and the narrow base `PlaceTasks` that `SaveAndLoad.bind_places` is typed on (ADR-0005 owns the base; this record writes the class that implements it); ADR-0007 `ValidationReport` and the knobs file form. Records written later (ADR-0010 collision and navigation, ADR-0002's warm-up) get asks, never a dependency |
 
 ## Context
 
 ### Problem Statement
 
-The game is first-person and party-based, made of a fixed set of baked places (ADR-0001). The
-player crosses from one place to another, loads saved games, and in the combat room starts again
-after a defeat. Each of these tears down one place and builds another while every service lives on.
-Four things can go wrong silently: a query that sees a cell that is not there yet (or no longer);
-a creature that paths into a cell whose navigation has not synced; a body or region that outlives
-its place (it answers rays for good, or crashes the engine at exit, P3); and values of things in the
-old place that are never written to the store before it is freed. The architecture (§ 6.3, § 6.6,
-§ 6.7, § 6.8, § 10.1) drew the frame; ADR-0004 made a place change a Loading task. This record
-decides the loader, the place's tasks, readiness, and the test harness, so a programmer can build
-all three from it alone.
+Crossing between baked places (ADR-0001), loading a save and the combat room's "try again" each
+tear one place down and build another while every service lives on. Four failures are silent: a
+query seeing a cell not yet or no longer there; a path into a cell whose navigation has not synced;
+a body or region outliving its place (P2, P3); the old place's values never written to the store.
+This record decides the loader, the place's Loading tasks, readiness and the test harness.
 
 ### Current State
 
-No code. ADR-0001 fixes the baked files: per cell `cell.scn` (meshes only), `collision.res` (one
-`ConcavePolygonShape3D`, `backface_collision` on), one `nav_<class>.res` per size class, a probe;
-per part a picture scene and a shape; a typed `PlaceManifest`. ADR-0003 gives `WorldState` with
-`cell_loaded`, `cell_unloaded`, `unload_place`, `set_place`. ADR-0004 gives `LoadingTask` (`begin`,
-`run_slice`, `abandon`, `failure_text_key`, `task_id`) and `request_loading(leave_tasks, tasks,
-then_mode, asker)`. The threaded-load spike has reported (Last Verified).
+No code. The records in the Ordering Note give the pieces; the threaded-load spike has reported.
 
 ### Constraints
 
-- Godot 4.7.2, Jolt, physics on the main thread; queries from `_process` see static changes in the
-  same call (architecture § 6.6).
-- One `_process` in game code (FrameLoop). Loading runs in F0, one slice a frame, one task at a
-  time; a slice never waits on a thread (ADR-0004 Decision 4).
-- No machine time in game code (ADR-0004 Guideline 4): a slice cannot be bounded by milliseconds
-  measured at run time, only by a count of steps from data.
-- No autoloads; dependencies by `_init` or `setup`; injected objects refilled in place (§ 6.8).
-- Tests run under `--fixed-fps 60`, where a frame takes almost no wall time (P6): anything that
-  waits on wall time (a threaded file) is not deterministic in frames.
+- Jolt, physics on the main thread; queries from `_process` see static changes in the same call (§ 6.6).
+- Loading runs in F0, one slice a frame, one task at a time; a slice never waits on a thread; a
+  deferred call pending when `step_loading` starts is a fault (ADR-0004 Decisions 3, 4).
+- No machine time in game code (ADR-0004): a slice is bounded by a step count from data.
+- The world clock stopped in Loading does not stop the engine's physics ticks (ADR-0004 pins 60 a
+  second); navigation sync happens on those ticks (P5, Q).
+- Tests run under `--fixed-fps 60`, where a frame takes almost no wall time (P5, P6).
 
 ### Requirements
 
-- A place is fully queryable and its navigation answers before Exploring is entered.
-- No query ever sees a body of a cell marked not ready, nor misses a cell marked ready.
+- Every cell of the place is queryable and its navigation answers before Exploring.
+- No query sees a body of a cell marked not ready, nor misses a cell marked ready.
 - Continuous values of the place left are in the store before anything of it is freed (TD-S1).
-- Leaving a place happens once per Loading, whatever retries follow.
-- Nothing World structure makes outlives its place, an abandoned Loading, or the game.
-- Shots spent, creature conditions dropped and creatures stopped when the party leaves an area.
-- A test can load one place with fakes around it and count frames.
+- Leaving happens once per Loading; a retry never clears state it should keep.
+- Nothing World structure makes outlives its place, an abandoned Loading or the game.
+- A test loads one place, with no file on disk, and counts frames.
 
 ## Decision
 
@@ -143,667 +119,584 @@ then_mode, asker)`. The threaded-load spike has reported (Last Verified).
 
 ```
 WorldViewport (SubViewport)
- +- PlaceRoot (WorldStructure, a Node3D) made by App at Boot stage 10: World structure itself
+ +- PlaceRoot (WorldStructure, a Node3D)  set up and added by App at Boot stage 10
      +- Place (Node3D)                    one at a time; none at Title or before the first load
-     |   +- Sun (DirectionalLight3D)      made by the loader from the manifest's sun_direction
+     |   +- Sun (DirectionalLight3D)      from the manifest's sun_direction
      |   +- Cells (Node3D)                cell_<x>_<z>: an instance of cell.scn, meshes only
-     |   +- Parts (Node3D)                parts/<file>.scn pictures, one per part
-     +- Figures (Node3D)                  made at Boot; creature figures (31 draws, 13 owns)
-     +- PartyView (Node3D)                made at Boot; camera and party light (2, 4)
-     +- Effects (Node3D)                  made at Boot; effect pieces, fx light pool (31)
+     |   +- Parts (Node3D)                one picture per part
+     +- Figures, PartyView, Effects       made at Boot by their owners; live across places
 ```
 
-`Place` holds only what the bake made; `Figures`, `PartyView` and `Effects` are made once at Boot by
-their owners and live across places. A place change frees one `Place` and adds another. Cell and
-part collision are server static bodies and navigation regions are server regions: none is a node
-(Decision 6). There is no `change_scene_to_*` anywhere in game code. Why: App and every service
-survive a place change (§ 6.3); P1 measured the swap in one call, with queries seeing old, nothing,
-then new, in that order; keeping the camera and the light pool out of `Place` means no owner
-rebuilds them per place.
+World structure is the `PlaceRoot` node itself (ADR-0005 lists it among the Nodes set up before
+`add_child`). `Place` holds only what the bake made; cell and part collision are server bodies and
+navigation regions are server regions, none a node (Decision 6). A place change frees one `Place` and
+adds another; no `change_scene_to_*` in game code. Why: App and every service survive (§ 6.3); P1
+measured the swap in one call, queries seeing old, nothing, then new. A fight changes nothing in the
+tree (Game flow rule 13). The Sun's other settings are ADR-0002's, set by RenderBridge on
+`place_loaded`.
 
-World structure is a `Node3D` named `PlaceRoot` (ADR-0005 lists it among the Nodes built with
-`setup` before `add_child`): the place root and the loader are one object, so nothing else holds
-the tree's place. Its tasks reach Save and load through a narrow base, `PlaceTasks` (Decision 4).
+### Decision 2: a whole place loads behind Loading
 
-A fight is not a mode and changes nothing in the tree (Game flow rule 13). The Sun's settings
-beyond its direction are ADR-0002's; RenderBridge sets them when it hears `place_loaded`.
+Every cell and part is built inside one `LoadPlaceTask`, with Loading the base mode. No cell loads or
+unloads during Exploring. Why: the physics and file side of a cell's arrival slices to 3.5 ms (spike),
+but mesh upload and material compile, the likeliest large costs, cannot be seen headless
+(Validation 16). Streaming, if that check passes, is an amendment reusing `CellJob`.
 
-### Decision 2: a whole place loads behind Loading; nothing streams in play yet
+### Decision 3: the bake cuts each cell's collision into chunks (a revision of ADR-0001)
 
-Every cell and part of a place is built inside one `LoadPlaceTask`, while Loading is the base mode
-and the world is stopped. No cell loads or unloads during Exploring. Why: the spike measured that
-the physics and file side of a cell's arrival can be sliced to 3.5 ms on this container, but the
-costs most likely to be large (mesh and texture upload, material compile on instance and first
-draw) cannot be seen headless. The floor the architecture fixed holds until a real machine measures
-them (Validation 15).
-
-The loader is built so that streaming is an addition, not a change: the unit of work is a
-`CellJob` (one cell's files and steps), and `LoadPlaceTask` only runs a list of them. Streaming,
-if Validation 15 passes, adds a step registered in `f0_modes` between `apply_pending` and
-`step_loading` (ADR-0004 Decision 3 names that slot) that runs the same jobs for cells near the
-party, within the same per-frame step count; `LoadPlaceTask`, `LeavePlaceTask`, the cell states and
-every caller stay as they are.
-
-### Decision 3: the bake cuts each cell's collision into chunks (an ask of ADR-0001)
-
-Each cell's collision is written as several `ConcavePolygonShape3D` files of at most
-`collision_chunk_max` triangles (2,500 to start; ADR-0001's bake data), each with its own ground-kind
-face ranges. The loader builds one server static body per chunk. One chunk is also accepted (a
-bake made before this ask lands loads correctly, with longer slices).
-
-Why the bake and not the loader: the cost being sliced is the Jolt build, which the engine does per
-shape when its body enters a space; to split it the loader would have to make new shapes from the
-faces on the main thread (GDScript over every triangle, not measured) or on a thread (server and
-shape calls from a thread are not documented as safe, and the spike's worker build failed 13 times
-in 100). The bake is offline and deterministic, already cuts triangles at cell borders by rule
-(ADR-0001 Decision 6), already writes the ground-kind face table that the ray's `face_index` needs,
-and that table must follow the cut: a face index is per shape. Measured gain: a cell's worst slice
-fell from 8 ms (one shape) to 3.3 ms (chunks), and from 35 to 3.5 ms for a cell four times larger.
+Each cell's collision is written as several `ConcavePolygonShape3D` chunks of at most
+`collision_chunk_max` triangles (2,500 to start, bake data), each with its own ground-kind face
+table. The loader makes one server static body per chunk; a cell with one chunk still loads (longer
+slice). Why: the cost sliced is the Jolt build, per shape; the bake already writes the face table,
+which must follow the cut (Alternative 3). Measured: worst slice 8 ms to 3.3 ms, and 35 ms to 3.5
+ms for a cell four times larger (spike). The exact fields are under Asks.
 
 ### Decision 4: the place's Loading tasks
 
-World structure writes two task classes. Whoever asks for a Loading builds the lists:
+The asker builds the lists; World structure makes the two tasks through `PlaceTasks`:
 
-| Case (asker) | `leave_tasks` (run once) | `tasks` (re-run by "try again") | `then_mode` |
+| Case (asker) | `leave_tasks` (run once) | `tasks` (re-run by "try again") | then |
 |---|---|---|---|
-| Crossing to another place in play (World structure, from Crossing) | `leave_place_task(to)` | `load_place_task(to)`; creatures made (47, or 12 until then); `Movement.place_at(arrival)`; ADR-0002's warm-up | Exploring |
-| Load a saved game (Save and load) | `leave_place_task(&"")` | read the save; `ChanceStreams.reseed`; H&P building; Conditions rebuild; `load_place_task(&"")`; creatures made; `place_at(saved)`; warm-up | Exploring |
-| New game (Title's owner, 35) | `leave_place_task(&"")` | new-game store; reseed; build party; `load_place_task(start)`; creatures; `place_at(start arrival)`; warm-up | Exploring |
-| Combat room launch (App at Boot stage 13) | none | build party; `load_place_task(room)`; creatures; `place_at(room arrival)`; warm-up | Exploring |
-| Combat room "Try again" from Defeat (Game flow's stand-in) | `leave_place_task(&"")` | as the launch | Exploring |
+| Crossing in play (World structure, from Crossing) | `leave_place_task(B)` | `load_place_task(B)`; creatures made; Movement's `place_at(arrival id)`; ADR-0002's warm-up | Exploring |
+| Load a save (Save and load) | `leave_place_task(&"")` | read; reseed; H&P building; Conditions rebuild; `load_place_task(&"")`; creatures; `place_at(saved)`; warm-up | Exploring |
+| New game (Title's owner, 35) | `leave_place_task(&"")` | new-game task (clear, master seed, reseed); build party; `load_place_task(start)`; creatures; `place_at(start arrival id)`; warm-up | Exploring |
+| Combat room launch (App, `GameFlow.start(boot_mode, launch_tasks, then_mode)`) | none | new-game task (clear, master seed, reseed); build party; `load_place_task(room)`; creatures; `place_at(room arrival id)`; warm-up | Exploring |
+| Combat room "Try again" (Game flow's stand-in Defeat) | `leave_place_task(&"")` | as the launch | Exploring |
 
-`load_place_task(&"")` reads the place to load from the store at `begin()` (Decision 9), so a load
-can be asked for before the save is read. Save and load gets both task makers through the narrow
-base `PlaceTasks` (`@abstract`, `RefCounted`: `leave_place_task`, `load_place_task`), an adapter
-World structure makes once (`place_tasks()`); App passes it to `SaveAndLoad.bind_places(places:
-PlaceTasks)` at Boot stage 10 (ADR-0005 Decision 2 asks this record to name the base). Title's owner
-and App's launch use the same base. `leave_place_task` does nothing and reports `DONE` in its
-first slice when no place is held, so an asker may always pass it.
+Walk-throughs that follow from the lists: at launch and from Title no place is held, so the first
+`leave_place_task` reports `DONE` in its first slice. Loading a save whose place is the one held frees
+it and builds it again: deliberate, since the store is replaced and nothing in the old build is worth
+reusing. `load_place_task(&"")` reads the place from the store at `begin()` (Decision 9), after the
+read. **Movement's `place_at` task resolves its arrival at its own `begin()`**, by
+`WorldStructure.arrival(arrival_id, out)`, when B is held; an id B does not have is `FAILED` with
+`sys.loading.arrival_unknown`, never the origin (an ask of Movement's stories).
+
+**The played flag.** World structure marks the held place *played* when the level in force first
+becomes Running with it held and its load `DONE` (heard from ADR-0004's `level_changed`; the handler
+only records). A place never played has had nothing happen in it.
 
 **`LeavePlaceTask`** (`task_id` `&"leave_place"`), in `leave_tasks`:
 
 | | What it does |
 |---|---|
-| `begin()` | Notes the place held (or none) and the destination; touches nothing |
-| Slice 1 | No place held: `DONE`. Else: announces `place_change_began(from, to)`; returns `PROGRESSED`. F0's drain then runs the answers (owners of things that cross with the party set their record's `place`, Decision 9) |
-| Slice 2 | In this order, in one call, with no query between: `CollectStep.collect()`; announces `area_left(from)`; marks every cell `NOT_LOADED` in `CellStates` (queries and paths are closed from here); for each cell and part: `body_set_collision_layer(body, 0)`, `free_rid(body)`, then its shapes are dropped; `MoverRegistry.remove_part` for each part; `NavigationServer3D.free_rid` for each region; `PlaceRoot.remove_child(Place)`, `Place.free()`; `WorldState.cell_unloaded(place, cell)` for each cell (the last one unloads the place, ADR-0003 Decision 3); announces `cell_unloaded` per cell; returns `DONE` |
-| `abandon()` | Nothing to let go: it holds no request or half-made thing. If abandoned between slices 1 and 2 (closing), the place stays held and is freed by teardown |
-| `failure_text_key()` | Never `FAILED` (every call it makes is to memory it owns) |
+| `begin()` | Notes the place held, if any, and the destination; touches nothing |
+| Slice 1 | No place held: `DONE`. Held but not played: frees it as `free_held(silent)` does (Decision 6: no collect, no announcement, no store call); `DONE`. Played: announces `place_change_began(from, to)`; `PROGRESSED`. Owners of things that cross with the party answer at the drain after `step_loading` (ADR-0004 Decision 3 step 4), so before slice 2; they do nothing when `to` is `&""` (a load: the read replaces the store) |
+| Slice 2 | In one call, no query between: `CollectStep.collect()`; announce `area_left(from)`; `free_held(told)`: every cell `NOT_LOADED` in `CellStates`, every body and region freed (Decision 6), parts out of the `MoverRegistry`, `Place` removed and freed, then `WorldState.cell_unloaded` per cell (the last unloads the place, ADR-0003 Decision 3) and `cell_unloaded` announced per cell; `DONE` |
+| `abandon()` | Nothing: it holds no request or half-made thing. Abandoned between slices (closing), the place stays held and teardown frees it |
+| `failure_text_key()` | Never `FAILED`: every call it makes is to memory it owns |
 
-Why one slice for the unload: a cell must never be half in the space while marked not ready (§ 6.6,
-TD-R3), and the whole unload is cheap: 0.13 to 0.22 ms per cell of four chunk bodies (spike, MEASURED
-on the container), so 5 ms for 25 cells. Why a separate first slice: answers to an announcement are
-deferred to the drain after the step (§ 7.3), so the travellers' `set_place` must land a frame before
-the collect and the unload, or the unload would clear their lost-on-unload state.
+Why the unload in one slice: a cell must never be half in the space while marked not ready (§ 6.6),
+and it is cheap: 0.13 to 0.22 ms a cell of four chunk bodies (spike), about 5 ms for 25 cells
+(GUESSED from that). Why slice 1 apart: answers are deferred to the drain after the step (§ 7.3), so
+the travellers' `set_place` must land before the collect and the unload.
 
 **`LoadPlaceTask`** (`task_id` `&"load_place"`), in `tasks`:
 
 | | What it does |
 |---|---|
-| `begin()` | If World structure still holds a place (a place this run loaded, before a retry): frees it as slice 2 above does, but without collect (that place was never played: no Exploring has been entered since it was made). Then: resolves the place name (`&""`: the store's `game/world` field `place`); finds its manifest in the `PlaceCatalog` (none: `FAILED` at the first slice with `sys.loading.place_unknown`); makes a new `Place` node (not yet in the tree), the Sun from the manifest, and one `CellJob` per cell and one `PartJob` per part; creates the scratch space (`PhysicsServer3D.space_create()`, never made active); asks `PlaceFiles.request` for every file of the place, chunks first, then scenes, navigation, parts; sets every cell `LOADING` |
-| Each slice | 1. Polls every open request once: `FAILED` fails the task naming the file (`sys.loading.file_failed`); `LOADED` counts one unit. 2. Runs at most `load_steps_per_slice` main-thread steps (1 to start) whose files are in, in this order per cell: (a) per chunk: take the shape, check `is ConcavePolygonShape3D`, make the body shape first in the scratch space (the Jolt build, one chunk a step); (b) every chunk body to the world space, then the cell's probe ray with every part's body excluded: it must hit one of this cell's bodies within 0.01 m of the expected point, else `FAILED` naming the cell (`sys.loading.cell_probe_failed`); the cell becomes `QUERYABLE`, `WorldState.cell_loaded`, `cell_loaded` announced; (c) take the scene, check `is PackedScene`, `instantiate()`, add under `Place/Cells`; (d) per size class: take the navigation mesh, check `is NavigationMesh`, `region_create`, async off, transform, mesh, map; record the map's iteration id. Per part, after every cell: shape body in the scratch space, then to the world at its rest transform with `MoverRegistry.add_part`, picture instanced under `Place/Parts`. Then `Place` (with the Sun) is added under `PlaceRoot`. 3. Once every step is done: when each class map's `map_get_iteration_id` has moved past the largest id recorded for it, every cell is marked navigation-ready for that class. 4. Returns `PROGRESSED` when any unit was done this slice, `WORKING` when none, `DONE` when all are: the scratch space is freed, `game/world.place` is written (write-through), `place_loaded(place)` is announced |
-| `abandon()` | Lets go of what is in hand: every open request is collected if it has finished (`LOADED` or `FAILED`), the rest are handed to World structure's stray list (Decision 7); bodies still in the scratch space are freed, their shapes dropped, the scratch space freed. Cells that are already `QUERYABLE` stay, as part of the place World structure holds; the next `leave_place_task` or `LoadPlaceTask.begin()` frees them. Half-made cells (chunks built, probe not passed) are freed and set `NOT_LOADED` |
-| `failure_text_key()` | The key of the first failure: `sys.loading.place_unknown`, `sys.loading.file_failed`, `sys.loading.wrong_type`, `sys.loading.cell_probe_failed` (Text's `sys` group, ADR-0007) |
+| `begin()` | If a place is held (only a place this run built, before a retry): `free_held(silent)`, since it was never played. Takes finished strays (Decision 7). Resolves the name (`&""`: the store's `game/world.place`); finds its manifest (none: the first slice fails with `sys.loading.place_unknown`); makes the `Place` node and Sun (not yet in the tree), one `CellJob` per cell and one `PartJob` per part, the scratch space (`space_create()`, never active); requests every file, chunks first (P8: 200 requests in 0.4 ms); sets every cell `LOADING` |
+| Each slice | 1. Polls each open request once: `FAILED` fails the task (`sys.loading.file_failed`); `LOADED` is a unit of progress, and so is a rise of the file's progress fraction (P8: it rarely moves; it costs nothing to count). 2. Runs at most `load_steps_per_slice` main-thread steps whose files are in, per cell in this order: (a) per chunk: take the shape, check `is ConcavePolygonShape3D` (else `sys.loading.wrong_type`), make the body shape first in the scratch space (the Jolt build); (b) every chunk body to the world space, then check each with `body_get_space` (else `sys.loading.cell_probe_failed`), then the probe ray with every part's body excluded: it must hit one of this cell's bodies within 0.01 m of the expected point (else the same key); the cell is `QUERYABLE`; (c) take the scene, check `is PackedScene`, `instantiate()`, add under `Place/Cells`; (d) per size class with a mesh in this cell: take it, check `is NavigationMesh`, make the region (async off, transform, mesh, the class map), record the map's id. Then per part: body built in the scratch space, moved to the world at its rest transform, `MoverRegistry.add_part`, picture under `Place/Parts`. Then `Place` goes under `PlaceRoot`. 3. When every step is done, for each class map: if no region of that class was added in this place, it counts as synced at once; else synced when `map_get_iteration_id(map)` has moved past the largest id recorded for it. 4. `PROGRESSED` if a unit was done, `WORKING` if none, `DONE` when all are: the scratch space freed, every cell marked navigation-ready, then **the store is told**: `WorldState.cell_loaded` and the `cell_loaded` announcement for every cell, `game/world.place` written through, `place_loaded(place)` announced |
+| `abandon()` | Lets go of what is in hand: finished requests are taken, the rest go to the stray list; bodies in the scratch space are freed, then their shapes dropped, then the scratch space. Cells already `QUERYABLE` stay in the held place (finished work), freed by the next `leave_place_task` or `begin()`. Half-made cells are freed and set `NOT_LOADED`. After `DONE` it has nothing in hand |
+| `failure_text_key()` | The first failure's key, as above (Text's `sys` group, ADR-0007) |
 
-Progress units are files done, steps done and one per class map synced (the spike's count: on a
-nine-cell place it moved every frame and never went back). The task also exposes `units_done()`
-and `units_total()` for logs and a later bar.
-
-Why these steps and this order: it is the order the spike measured best (chunk builds alone carry
-the Jolt cost; the move, the probe, instancing, adding and regions each cost 0.1 ms or less). Why a
-step count from data: a slice cannot be timed in game code; the count is the knob ADR-0013 tunes on
-the reference machine (the spike: one step a slice, 74 to 77 frames for nine cells; a 4 ms budget,
-15 to 18 frames). Why the place goes into the tree last: nothing is drawn until every cell is in,
-and the warm-up (ADR-0002) sees the whole place.
+The store hears of a cell only at `DONE`, so a failed or retried load never makes the store unload a
+place (which would clear a traveller's lost-on-unload state), and an unplayed place is freed with no
+store call. ADR-0003's `cell_loaded` of a cell already counted must then be a no-op (a retry after a
+later task failed tells it twice; an ask). Why this step order: the spike's best (chunk builds carry
+the Jolt cost; the other steps cost 0.1 ms or less). Why a count from data: a slice cannot be timed
+in game code; ADR-0013 tunes it (spike: one step a slice, 74 to 77 frames for nine cells; a 4 ms
+budget, 15 to 18). Why the place goes into the tree last: nothing is drawn until every cell is in,
+and the warm-up sees the whole place.
 
 ### Decision 5: when a cell may be queried, and when its navigation answers
 
-`CellStates` (`src/world/cell_states.gd`) holds, per cell of the held place: `WorldQuery.CellState`
-(`NOT_LOADED`, `LOADING`, `QUERYABLE`) and one navigation-ready flag per size class. Only World
-structure writes it. `PhysicsWorldQuery` and `ServerNavQuery` read it.
+`CellStates` holds per cell of the held place a `WorldQuery.CellState` (`NOT_LOADED`, `LOADING`,
+`QUERYABLE`) and one navigation-ready flag per size class. Only World structure writes it;
+`PhysicsWorldQuery` and `ServerNavQuery` read it.
 
-- **Queries.** A cell is `QUERYABLE` from the call in which its probe ray hit one of its own bodies
-  (§ 6.6's guard, now with chunk bodies), and stops being so in the call its bodies leave. The
-  probe is ADR-0001's per cell. **A cell with no collision** (no probe) becomes `QUERYABLE` when its
-  scene is added: a ray passes through it, which is its truth; `ground_at` over it finds no ground,
-  which Movement and creatures read as a fall, so the bake must not leave walkable floor without
-  collision (ADR-0001 already fails a lit triangle outside a room; this is an ask, below).
-- **Navigation.** The project sets `navigation/world/map_use_async_iterations` and
-  `navigation/world/region_use_async_iterations` to false, and World structure also sets async off
-  on each class map and region it makes. A cell's navigation for a class is ready when that class
-  map's iteration id has moved past the id recorded when the cell's region was added: with async
-  off that is the next physics tick (the spike: every run; P1). Until then, and from the call it is
-  marked `NOT_LOADED`, **NavQuery rejects any path that ends in or passes through a cell not ready
-  for its class**, whatever the engine returns: the engine was measured answering on a freed region
-  for one tick (P1, the spike) and giving an empty or cut path before sync. `map_force_update` is not
-  used (deprecated).
-- **Before Exploring.** `LoadPlaceTask` ends only when every class map has synced, so in a whole-place
-  load every cell is queryable and every cell's navigation answers before Movement's `place_at`
-  and before the world runs. § 6.6's rule "`place_at` only after the arrival cell is `QUERYABLE`"
-  holds by order.
+- **Queries.** A cell is `QUERYABLE` from the call in which every chunk body is in the world space
+  and its probe hit one of them, and stops in the call its bodies leave. A cell with no collision (no
+  chunk, no probe) is `QUERYABLE` once its scene is in: a ray passes through it, which is its truth.
+- **Navigation.** The project sets both `navigation/world/*_use_async_iterations` to false. `NavMaps`
+  makes one map per size class at Boot with `map_create()`, `map_set_active(map, true)`,
+  `map_set_use_async_iterations(map, false)`, and the cell size and height the bake used; each region
+  is made with async off. Q measured that a map never made active never syncs (its id stays 0). A
+  cell's navigation for a class is ready when `map_get_iteration_id(map)` has moved past the id
+  recorded when its region was added: the next physics tick (spike; P1). NavQuery's rule for a path
+  through a cell not ready is ADR-0010's (an ask): the engine answered on a freed region for one tick
+  (P1) and gave empty or cut paths before sync (spike).
+- **Before Exploring** every cell is `QUERYABLE` and navigation-ready, since `LoadPlaceTask` ends only
+  then and `place_at` runs after it (§ 6.6's "`place_at` after the arrival cell is queryable" holds by
+  order).
 
-### Decision 6: cells and parts as server bodies; every RID in one ledger
+### Decision 6: server bodies; every RID in one ledger; how a place is freed
 
-Cell chunks and parts are static bodies made through `PhysicsServer3D` (shape first, transform,
-then space), and regions through `NavigationServer3D`. None is a node. World structure keeps, per
-held place, a `LoadedPlace` record: for each cell its bodies and the shapes those bodies use, its
-regions, its scene node; for each part its body, shape and picture node. Every body, region and
-scratch space it makes is in this record (the ledger) from the call that makes it until the call
-that frees it.
+Cell chunks and parts are static bodies made through `PhysicsServer3D` (shape, transform, then
+space); regions through `NavigationServer3D`. World structure keeps one `LoadedPlace` record per held
+place: per cell its bodies and the shapes they use, its regions, its scene node; per part its body,
+shape and picture. Every body, region and scratch space is entered in it in the call that makes it
+and leaves it in the call that frees it. `free_held(mode)` frees a held place: every cell
+`NOT_LOADED`, then per body `free_rid` and then its shape dropped, per region `free_rid`, parts out
+of the registry, `Place` removed and `free()`d, the record cleared; with `told` it then tells the
+store and announces `cell_unloaded` (only for a place whose load reached `DONE`); with `silent` it
+does neither.
 
-Rules, each from a measurement:
-- **Free by hand, never with the node.** P2: freeing or queue-freeing the nodes leaves server bodies
-  answering rays and regions on the map, for good. Every RID is freed with `free_rid` by the code
-  that made it.
-- **Hold the shape while the body lives; free the body first.** P2: when a server body's only shape
-  reference was released, the body lost its collision silently. P3: a body left at exit while its
-  shape lived on in a script object crashed the engine (3 of 3). The ledger holds the shapes, and
-  every free is: collision layer 0, `free_rid(body)`, then drop the shape.
-- **`free()`, never `queue_free()`, for place content.** P2: queue-freed node content still answered
-  in the same call; `free()` is seen at once (world-query spike). The `Place` is removed from
-  `PlaceRoot` and freed in the same call as its bodies.
-- **No work in tree callbacks under `Place`.** P4: `_exit_tree` runs children first, last child
-  first, and a subtree freed in the tree gets its root's predelete before its children's
-  `_exit_tree`. ADR-0001 already puts no script in a cell scene; part pictures carry none either.
-  All tear-down is World structure's explicit order.
-- **Teardown.** `WorldStructure.teardown()` frees the held place as `LeavePlaceTask` slice 2 does
-  (no collect, no announcement), every scratch space, the class maps, and collects every stray
-  request that has finished; it is safe to call twice. App calls it in reverse Boot order from its
-  `_exit_tree()` (ADR-0005 Decision 11), while the tree and the servers still exist. P7: freed so,
-  no leak message; not freed, `RID allocations ... leaked at exit`.
-  `live_rid_count()` returns the ledger's size, for tests.
+What each rule rests on:
+- **Free server RIDs by hand.** P2: freeing nodes leaves server bodies and regions in place.
+- **Hold the shape while its body lives.** P2: a body whose only shape reference went lost its
+  collision silently.
+- **Free everything before the engine shuts down.** P3: a body left at exit while its shape lived in a
+  late-freed script object crashed the engine; P7: freed in `_exit_tree`, no message; left, a leak
+  line. These are exit-path effects only: a killed process frees nothing and needs nothing.
+- **No layer change first.** P1: after `free_rid` a ray in the same call already misses, so a
+  collision layer 0 step before it adds nothing; it is dropped.
+- **`free()`, never `queue_free()`**, for place content. P2: queue-freed content still answered in
+  the same call.
+- **No work in tree callbacks under `Place`.** P4's order is not one to rely on; cell scenes and
+  part pictures carry no script, and World structure frees in its own order.
+- **Teardown.** `WorldStructure.teardown()` (safe twice) does `free_held(silent)`, frees scratch
+  spaces and the class maps, takes finished strays, disconnects. App calls it in reverse Boot order
+  from `close_if_asked`, the last `f7_between` step, never from a place task; `_exit_tree()` is the
+  net (ADR-0005). `live_rid_count()` gives the ledger's size for tests.
 
-Parts: the loader makes each part's body at the manifest's rest transform and registers it with
-`MoverRegistry.add_part(part_id, body, rest_transform)`. The part's owner (system 14) moves it to its
-saved transform with `move_part` in its answer to `place_loaded`, which runs in F0's drain while the
-world is stopped, before Exploring.
+Parts are made at the manifest's rest transform; the part's owner (14) moves each to its saved
+transform with `move_part` in its answer to `place_loaded`, in Loading, before Exploring.
 
-### Decision 7: threaded files, and what happens to a request nobody wants
+### Decision 7: files, and requests nobody wants
 
-`PlaceFiles` (`@abstract`) is how the loader gets files: `request(path)`, `status(path)`,
-`take(path)`. Two implementations:
+`PlaceFiles` (`@abstract`) gives the loader files: `request`, `status`, `take`.
+- `ThreadedPlaceFiles` (the game): `load_threaded_request(path, "", false)`, `load_threaded_get_status`
+  with its progress array, and `load_threaded_get` only once the status has left `IN_PROGRESS`. It
+  counts requests per path: a second request of a path in flight joins it and needs its own take.
+- `MemoryPlaceFiles` (tests): a table from path to a resource built in memory; `LOADED` at once. P5:
+  a synchronous source gives the same frame count every run; threaded files took 30 to 42 stepped
+  frames.
 
-- `ThreadedPlaceFiles` (the game): `ResourceLoader.load_threaded_request(path, "", false)`
-  (`use_sub_threads` always false), `load_threaded_get_status`, and `load_threaded_get` only after
-  the status is `LOADED` (earlier it blocks). It counts requests per path, because a second request of
-  a path in flight joins it and then needs its own `take` (the spike).
-- `SyncPlaceFiles` (tests and tools): `ResourceLoader.load` at `request`; the status is `LOADED` or
-  `FAILED` at once. P5: with it, a hand-stepped place load takes the same number of frames every run;
-  with threaded files it took 30 to 42 stepped frames, decided by wall time.
-
-The loader checks every taken resource's class itself (the type hint is not checked, the spike).
-There is no cancel. `WorldStructure` keeps a **stray list**: requests that an abandoned task left in
-flight. At every `LoadPlaceTask.begin()` and slice, and at teardown, World structure polls each stray
-once and takes it when it has finished, dropping the result. A path requested again while it is a
-stray is simply counted twice and taken twice. At exit, a stray still in flight leaves only an engine
-warning (P6: no crash).
+The loader checks each resource's class itself. There is no cancel, so World structure keeps a
+**stray list** of requests an abandoned task left in flight, polls each once in every later
+`LoadPlaceTask.begin()` and slice and at teardown, and takes it when finished. At exit a stray in
+flight leaves only an engine warning (P6).
 
 ### Decision 8: collect, then `area_left`, then free
 
-The collect of continuous values before a place unloads is `LeavePlaceTask` slice 2's first call:
-`CollectStep.collect()` (Save and load's, handed to World structure at Boot, § 3.3). It runs in F0
-with Loading in force and the world stopped (ADR-0004 Decision 3), so nothing moves between collect
-and free. Then `area_left(place)` is announced, then the place is freed in the same call. Listeners
-of `area_left` record and defer (§ 7.3); their answers run at F0's drain, after the free: Hits
-spends every shot in flight (rule 29), Conditions drops the conditions of the place's creatures (rule
-27), Creature behaviour stops their thinking (rule 40), Roster removes their bodies and figures.
-None of those answers may query the world: every cell of the old place is `NOT_LOADED` by then.
-
-`LoadPlaceTask.begin()` freeing a place left by a failed run announces `area_left` too, so the same
-listeners clear what that run made, but does not collect: that place was never played. On LOAD, the
-collect of `leave_place_task` writes values that the read then replaces (TD-S1, § 5.3): harmless, and
-it is what keeps a failed read from losing them (ADR-0003 Decision 12).
+The collect before a place unloads is the first call of `LeavePlaceTask` slice 2, the slice that
+frees: `CollectStep.collect()` (ADR-0005), in F0 with Loading in force, so nothing moves between
+collect and free. Then `area_left(place)`, then the free in the same call. Answers run at the drain
+after `step_loading`: Hits spends every shot (rule 29), Conditions drops the place's creatures'
+conditions (rule 27), Creature behaviour stops their thinking (rule 40), Roster removes their bodies
+and figures. They must not query the world: the old place is `NOT_LOADED`. A place never played gets
+no collect and no `area_left`: nothing happened there, and what later tasks of a failed run made
+(creatures) is theirs to clear in their own `begin()` (ADR-0004: `begin()` leaves a task safe to
+run again). On a LOAD the collect writes values the read then replaces: harmless, and it keeps a
+failed read from losing them (ADR-0003 Decision 12).
 
 ### Decision 9: when a place unloads, and who moves a record's `place`
 
-- **A place unloads only inside a Loading**, in `LeavePlaceTask` slice 2 (or in `LoadPlaceTask.begin()`
-  for a place a failed run left, or at teardown). With no streaming, every cell of a place leaves in
-  that one call, so the store's "last cell out" (ADR-0003 Decision 3) is that call, and lost-on-unload
-  state of records whose `place` is the place left is cleared then.
-- **A record's `place` is moved by the system that owns the thing**, with `WorldState.set_place(id,
-  place)`, written through at the moment the thing changes place. A thing that crosses with the party
-  (a follower, 47; anything else a later design names) is moved by its owner in its deferred answer to
-  `place_change_began(from, to)`, so before the next frame's collect and unload. World structure moves
-  no other system's record. Why: ADR-0003 says the field is set by the owning system; only the owner
-  knows whether its thing goes along.
-- **Which place the party is in** is World structure's own game-wide record, `game/world` (kind
-  `world`), kept field `place` (`StringName`), written through when a `LoadPlaceTask` is `DONE`. A
-  save therefore names its place, and `load_place_task(&"")` reads it after the read.
+- **A place unloads only inside a Loading** (`LeavePlaceTask` slice 1 or 2, `LoadPlaceTask.begin()`)
+  or at teardown. Without streaming all its cells leave in one call, so the store's "last cell out"
+  (ADR-0003 Decision 3) is that call.
+- **A record's `place` is moved by the thing's owning system**, `WorldState.set_place(id, place)`,
+  written through when the thing changes place. A thing that crosses with the party (a follower, 47)
+  is moved in its owner's answer to `place_change_began(from, to)`, a frame before the collect and
+  unload; nothing when `to` is `&""`. World structure moves no other system's record. Why: ADR-0003
+  gives the field to the owner; only it knows whether its thing goes along.
+- **Where the party is** is World structure's game-wide record `game/world` (kind `world`), kept field
+  `place` (`StringName`), written through at `LoadPlaceTask` `DONE`.
 
-### Decision 10: a displaced Loading request
+### Decision 10: a displaced crossing
 
-ADR-0004 keeps nothing for a displaced request. World structure asks for a crossing as Crossing (an
-overlay, priority 80), then Loading from Crossing (Game flow rule 11's notes). Its rule:
-
-- When its `request_loading` is answered `NO`, or it is told `displaced` for it, it keeps the
-  crossing pending and asks again, by a deferred call, the next time `top_changed` shows Crossing on
-  top with World structure as its owner. It never asks in the frame it was refused or displaced.
-- When it is told `closed_from_outside` for Crossing (a base change, such as a load or Title), or the
-  game begins closing, it drops the pending crossing. Nothing else is kept.
-
-Why: what can displace it is a Notice (95), a Defeat (90) or closing, all of higher priority. After a
-Notice the party still stands at the crossing with the world stopped under Crossing, and nobody else
-would end it. After a Defeat, closing or a base change, the crossing no longer applies.
+World structure asks for Crossing (overlay, priority 80), then for Loading from it (Game flow rule
+11's notes). If that request is answered `NO` or later told `displaced` (ADR-0004 keeps nothing), it
+keeps the crossing pending and asks again by a deferred call the next time `top_changed` shows its
+own Crossing on top; never in the frame it was refused. Told `closed_from_outside` for Crossing, or
+on `closing_began`, it drops it. Why: after a Notice the party would stand under Crossing with
+nobody to end it; after a Defeat, base change or closing the crossing no longer applies.
 
 ### Decision 11: manifests are read once at Boot
 
-`PlaceCatalog` reads every `assets/baked/<place>/manifest.res` at Boot (a stage after ADR-0007's data,
-before Save and load needs the manifests and before stage 10). For each it checks: the file is a
-`PlaceManifest`; every path it names exists (`ResourceLoader.exists`); cell ids are unique; every
-manifest's `nav_classes` are equal, by name and figures, in the same order (the class maps are made
-from them, Decision 5). A manifest that fails is `REFUSED` in ADR-0007's `ValidationReport`, naming
-the file and the check; its place cannot be loaded (`sys.loading.place_unknown`). A refused
-launch place is a `STOP`. Manifests are kept until quit and handed to `SaveFile.read` (ADR-0003). Why
-at Boot: ADR-0003's load check reads every manifest whether its place is loaded or not; a broken
-place is then found at start, not on arrival. ADR-0007 leaves manifests to World structure (its
-Decision 1).
+`PlaceCatalog.load_all` reads every `assets/baked/<place>/manifest.res` in a Boot stage after the
+data and before Save and load. Per manifest it checks: the class is `PlaceManifest`; every path
+exists; cell ids are unique; every manifest's `nav_classes` are equal (names, figures, order). A
+failure is `REFUSED` in ADR-0007's `ValidationReport`, naming the file and the check; that place
+cannot be loaded (`sys.loading.place_unknown`). A refused launch place is a `STOP`. `add_manifest`
+runs the same checks but the paths' existence, for tests. Manifests are kept until quit and handed
+to `SaveFile.read` (ADR-0003), whose load check reads every manifest.
 
-### Decision 12: the harness and how tests drive a place
+### Decision 12: the harness, and how tests drive a place
 
-`tests/harness/place_harness.tscn` with `place_harness.gd`: a root that builds, under the test's
-`scene_root`, a `SubViewport` with its own `World3D`, a `WorldStructure` (set up, then added under it), a real `MoverRegistry`,
-`CellStates`, `PhysicsWorldQuery`, `ServerNavQuery` (or `FakeNavQuery`), a real `WorldState`, a
-`RecordingCollectStep`, `SyncPlaceFiles`, a `PlaceCatalog` over a test place, a `FrameLoop` with
-`driven_by_engine` false and a real `GameFlow` (or a `RecordingModeRequests` when only a task is under
-test). It exposes `step(n)`: for each frame, `frame_loop.run_frames(1, 1.0 / 60.0)` then
-`await physics_frames(1)`. Why the await: P5 measured that hand-stepped frames never sync navigation;
-one engine physics tick does. Without navigation in the test, `run_frames(n)` alone is enough.
-
-Test places are written by `tests/support/factories/test_place_maker.gd` into `user://test_places/`
-at the suite's `before_each` (a manifest, cells with chunked collision, navigation per class, a part),
-as P5's generator did. Baked game places are build output and are not used by tests.
-
-A test that must use `ThreadedPlaceFiles` awaits engine frames until the task is `DONE`, within its
-frame limit, and asserts nothing about how many frames it took (P5, P6).
+`tests/harness/place_harness.gd` (a script; no scene file) builds under the test's `scene_root` a
+`SubViewport` with its own `World3D`, and in it a set-up `WorldStructure` with: a `PlaceCatalog` given
+one test place by `add_manifest`; `MemoryPlaceFiles`; `NavMaps`, `CellStates`, a real `MoverRegistry`,
+`PhysicsWorldQuery`, a real `WorldState`, a `RecordingCollectStep`, a `RecordingModeRequests` (or
+the real `GameFlow` with a `FrameLoop` set up with `driven_by_engine` false). The test place comes
+from `tests/support/factories/test_place_maker.gd`: two cells with two chunk shapes each, one
+navigation mesh per class, one part, built in memory, no file written. `step(n)` runs, per frame,
+`frame_loop.run_frames(1, 1.0 / 60.0)` then `await physics_frames(1)`: P5 measured that hand-stepped
+frames never sync navigation, and one engine tick does. A test of `ThreadedPlaceFiles` awaits engine
+frames until `DONE` within its frame limit and asserts no frame count.
 
 ### Architecture Diagram
 
 ```
- Boot:  PlaceCatalog <- assets/baked/*/manifest.res (checked; ValidationReport)
-        NavMaps (one map per class, async off) ; CellStates ; PlaceRoot under WorldViewport
-
- asker -> ModeRequests.request_loading([leave_place_task], [... load_place_task ...], Exploring)
-
- F0  GameFlow.step_loading -> current task:
-     LeavePlaceTask   s1: place_change_began -> [drain: owners set_place]
-                      s2: collect -> area_left -> cells NOT_LOADED -> bodies layer 0, free_rid,
-                          drop shapes -> parts out of MoverRegistry -> regions free_rid
-                          -> Place freed -> WorldState.cell_unloaded x N -> [drain: shots spent,
-                          conditions dropped, creatures removed]
-     LoadPlaceTask    begin: requests (PlaceFiles), scratch space, jobs
-                      slice: poll -> 1 step: chunk build (scratch) | move + probe -> QUERYABLE,
-                             cell_loaded | instance | add | regions -> ... -> parts -> Place added
-                             -> class maps synced -> nav ready -> DONE: game/world.place,
-                             place_loaded
- Queries:  PhysicsWorldQuery --reads--> CellStates (NOT_LOADED is a wall)
-           ServerNavQuery   --reads--> CellStates (path through a not-ready cell is rejected)
+ Boot: PlaceCatalog <- manifests (checked) ; NavMaps (active, async off) ; CellStates ;
+       WorldStructure (PlaceRoot) set up, added ; SaveAndLoad.bind_places(place_tasks())
+ asker -> request_loading([leave_place_task], [... load_place_task ...], &"exploring", asker)
+ F0: apply_pending | drain | step_loading -> current task's slice | drain
+   LeavePlaceTask  s1: unplayed: free silent, DONE | played: place_change_began
+                   [drain: owners set_place]
+                   s2: collect -> area_left -> free_held(told) -> cell_unloaded x N
+                   [drain: shots spent, conditions dropped, creatures removed]
+   LoadPlaceTask   begin: free a failed run's place silently; requests; scratch space; jobs
+                   slices: poll -> steps: chunk build | move, body_get_space, probe -> QUERYABLE
+                           | instance | add | regions -> parts -> Place added -> maps synced
+                   DONE: nav ready; store told of every cell; game/world.place; place_loaded
+ Reads: PhysicsWorldQuery and ServerNavQuery -> CellStates
 ```
 
 ### Key Interfaces
 
 ```gdscript
-# src/world/place_tasks.gd
-## The narrow base Save and load, Title's owner and App's launch are given (bind_places).
-@abstract class_name PlaceTasks extends RefCounted
-## Always safe to pass in leave_tasks: does nothing when no place is held.
-## to_place is told to place_change_began; &"" when not known yet (a load).
-@abstract func leave_place_task(to_place: StringName) -> LoadingTask
-## &"" means the place named by the store's game/world record, read at begin().
-@abstract func load_place_task(place_name: StringName) -> LoadingTask
+# PlaceTasks: ADR-0005's narrow base (its Key Interfaces); SaveAndLoad.bind_places is typed on it.
+#   @abstract func leave_place_task(to_place: StringName) -> LoadingTask
+#   @abstract func load_place_task(place_name: StringName) -> LoadingTask
+
+# src/world/world_place_tasks.gd
+## World structure's adapter for PlaceTasks, made once in setup. Holds only Callables of World
+## structure's methods, never World structure in a var (ADR-0005 Decision 3).
+class_name WorldPlaceTasks extends PlaceTasks
+func _init(make_leave: Callable, make_load: Callable) -> void
+## Always safe in leave_tasks: DONE at once when no place is held. &"" when the destination is
+## not known (a load); owners then do nothing.
+func leave_place_task(to_place: StringName) -> LoadingTask
+## &"" means the place the store's game/world record names, read at begin().
+func load_place_task(place_name: StringName) -> LoadingTask
 
 # src/world/place_files.gd
-## How the loader gets baked files. The game uses ThreadedPlaceFiles; tests SyncPlaceFiles.
+## How the loader gets baked files.
 @abstract class_name PlaceFiles extends RefCounted
 enum Status { IN_FLIGHT, LOADED, FAILED }
 ## Starts loading path. A path asked twice must be taken twice.
 @abstract func request(path: String) -> void
-## One poll; never blocks.
-@abstract func status(path: String) -> PlaceFiles.Status
-## Only after status() said LOADED or FAILED; null when FAILED. Ends one request of path.
+## One poll; never blocks. progress_out[0] gets the fraction, 0 to 1.
+@abstract func status(path: String, progress_out: Array) -> PlaceFiles.Status
+## Only after status() left IN_FLIGHT; null when FAILED. Ends one request of path.
 @abstract func take(path: String) -> Resource
-## Requests made and not yet taken, all paths together (tests and teardown).
+## Requests made and not yet taken.
 @abstract func open_count() -> int
-
-# src/world/threaded_place_files.gd: ResourceLoader.load_threaded_*, use_sub_threads false
-class_name ThreadedPlaceFiles extends PlaceFiles
-# src/world/sync_place_files.gd: ResourceLoader.load at request; deterministic in frames
-class_name SyncPlaceFiles extends PlaceFiles
+class_name ThreadedPlaceFiles extends PlaceFiles   # load_threaded_*, use_sub_threads false
+class_name MemoryPlaceFiles extends PlaceFiles     # tests: path -> resource, LOADED at once
+func add_resource(path: String, res: Resource) -> void   # MemoryPlaceFiles only
 
 # src/world/place_catalog.gd
 ## Every place's manifest, read and checked once at Boot (Decision 11). Read-only after.
 class_name PlaceCatalog extends RefCounted
 func _init(logger: Log) -> void
-## Reads every <root>/<place>/manifest.res; a failed check adds a REFUSED entry naming the file.
+## Reads every <root>/<place>/manifest.res; a failed check adds a REFUSED entry.
 func load_all(root: String, report: ValidationReport) -> void
+## Tests: the same checks but the paths' existence.
+func add_manifest(manifest: PlaceManifest, report: ValidationReport) -> void
 func has_place(place_name: StringName) -> bool
-## null when the place is unknown or was refused.
-func manifest_of(place_name: StringName) -> PlaceManifest
-## For SaveFile.read (ADR-0003).
-func manifests() -> Array[PlaceManifest]
-## The size classes every manifest shares, in order.
+func manifest_of(place_name: StringName) -> PlaceManifest   # null when unknown or refused
+func manifests() -> Array[PlaceManifest]                   # for SaveFile.read (ADR-0003)
 func nav_classes() -> Array[NavClass]
 
 # src/world/cell_states.gd
-## Per cell of the held place: its query state and its navigation readiness per class.
-## Written only by World structure; read by PhysicsWorldQuery and ServerNavQuery.
+## Per cell of the held place: query state and navigation readiness per class. Written by
+## World structure only; read by PhysicsWorldQuery and ServerNavQuery. Refilled, never replaced.
 class_name CellStates extends RefCounted
 func _init(cell_size: float, class_count: int) -> void
-## NOT_LOADED for a point in no cell of the held place.
-func state_at(point: Vector3) -> WorldQuery.CellState
-## True only when the cell holding point is QUERYABLE and its navigation for the class synced.
+func state_at(point: Vector3) -> WorldQuery.CellState   # NOT_LOADED outside every cell
 func nav_ready_at(point: Vector3, size_class: int) -> bool
-## World structure only.
 func set_state(cell_id: String, square: Rect2, state: WorldQuery.CellState) -> void
 func set_nav_ready(cell_id: String, size_class: int, nav_ready: bool) -> void
-## Every cell NOT_LOADED and forgotten, in place (refilled, never replaced: § 6.8).
 func clear_all() -> void
 
 # src/world/nav_maps.gd
-## One NavigationServer3D map per size class, async iterations off, made at Boot.
+## One active NavigationServer3D map per size class, async off, made at Boot (Decision 5).
 class_name NavMaps extends RefCounted
 func _init(classes: Array[NavClass], cell_size: float, cell_height: float) -> void
 func map_of(size_class: int) -> RID
 func class_count() -> int
-## Frees every map. Called by World structure's teardown.
 func teardown() -> void
 
 # src/world/world_tuning.gd: assets/data/world/world_knobs.json (ADR-0007's form)
 class_name WorldTuning extends RefCounted
-var load_steps_per_slice: int     # whole, 1 to 64; main-thread steps per LoadPlaceTask slice
+var load_steps_per_slice: int     # whole, 1 to 64
+
+# src/world/cell_job.gd: one cell's files and steps; the unit streaming would reuse
+class_name CellJob extends RefCounted
+enum Step { CHUNK, MOVE_AND_PROBE, SCENE, NAV, DONE }
+func _init(cell: PlaceCell, origin: Transform3D) -> void
+## The cell's file paths, chunks first.
+func paths() -> PackedStringArray
+## The next step, or DONE; next_step_ready() is true when that step's file is in.
+func next_step() -> CellJob.Step
+func next_step_ready(files: PlaceFiles) -> bool
+## Runs one step; false with fail_key set on a failure.
+func run_step(files: PlaceFiles, ledger: LoadedPlace, space: RID, scratch: RID,
+    maps: NavMaps, cells: CellStates, part_bodies: Array[RID]) -> bool
+func fail_key() -> StringName
+class_name PartJob extends RefCounted   # the same shape for one PlacePart
+func _init(part: PlacePart) -> void
+
+# src/world/loaded_place.gd: the ledger (Decision 6). World structure and its jobs only.
+class_name LoadedPlace extends RefCounted
+var place_name: StringName
+var place_node: Node3D
+var done: bool          # the load reached DONE (the store was told)
+var played: bool        # Decision 4, the played flag
+func add_body(cell_id: String, body: RID, shape: Shape3D) -> void
+func add_region(cell_id: String, size_class: int, region: RID, iteration_id: int) -> void
+func add_part(part_id: StringName, body: RID, shape: Shape3D, picture: Node3D) -> void
+func cell_ids() -> PackedStringArray
+func rid_count() -> int
+## Frees every body (then its shape), region and node it holds, in Decision 6's order.
+func free_all(cells: CellStates, registry: MoverRegistry) -> void
+
+# src/world/leave_place_task.gd and load_place_task.gd (ADR-0004's LoadingTask)
+class_name LeavePlaceTask extends LoadingTask
+func _init(world: WorldStructure, to_place: StringName) -> void
+class_name LoadPlaceTask extends LoadingTask
+func _init(world: WorldStructure, place_name: StringName) -> void
+## LoadPlaceTask only: progress units, for logs and the harness (reached on the concrete class).
+func units_done() -> int
+func units_total() -> int
 
 # src/world/world_structure.gd
-## System 3: the PlaceRoot node and its loader. Holds the place, writes CellStates, makes and
-## frees every body and region. Built by App at Boot stage 10: setup, then add_child under the
-## WorldViewport.
+## System 3: the PlaceRoot node and its loader.
 class_name WorldStructure extends Node3D
-## Announced in LeavePlaceTask's first slice; owners of things that cross set their place here.
 signal place_change_began(from_place: StringName, to_place: StringName)
-## Hits rule 29, Conditions rule 27, Creature behaviour rule 40. After collect, before the free.
-signal area_left(place_name: StringName)
-signal cell_loaded(place_name: StringName, cell_id: String)
+signal area_left(place_name: StringName)            # Hits 29, Conditions 27, Behaviour 40
+signal cell_loaded(place_name: StringName, cell_id: String)     # at LoadPlaceTask DONE
 signal cell_unloaded(place_name: StringName, cell_id: String)
-## Every cell queryable and its navigation ready; parts' owners move parts to saved transforms.
 signal place_loaded(place_name: StringName)
-## Before add_child; stores references only (ADR-0005 Decision 2). space is the world's
-## physics space; figures, party_view and effects are made by their owners and added as children.
+## Before add_child; stores references only (ADR-0005). The parameters travel in these groups:
+## the place source (catalog, files), the engine world (space, nav_maps, cells, registry),
+## the store (store, collect_step), the flow (modes, asker, deferrer), the standing children
+## (figures, party_view, effects), then tuning and logger. What a test may pre-fill is ADR-0005's.
 func setup(catalog: PlaceCatalog, files: PlaceFiles, space: RID, nav_maps: NavMaps,
     cells: CellStates, registry: MoverRegistry, store: WorldState, collect_step: CollectStep,
     modes: ModeRequests, asker: ModeAsker, deferrer: Deferrer, tuning: WorldTuning,
     figures: Node3D, party_view: Node3D, effects: Node3D, logger: Log) -> void
-## The adapter made once; App hands it to SaveAndLoad.bind_places and to the launch.
 func place_tasks() -> PlaceTasks
-## A crossing in play (Decision 10): asks for Crossing, then Loading, as World structure.
+## A crossing in play (Decision 10).
 func cross_to(place_name: StringName, arrival_id: String) -> void
-## The transform of an arrival placement of the held place; false when it has none of that id.
+## An arrival placement of the held place; false when it has none of that id.
 func arrival(arrival_id: String, out: Array[Transform3D]) -> bool
-## &"" when none is held.
-func held_place_name() -> StringName
-## Bodies, regions and scratch spaces now made and not freed (tests: 0 after teardown).
+func held_place_name() -> StringName     # &"" when none
 func live_rid_count() -> int
-## Frees the held place, scratch spaces, class maps; takes finished strays; disconnects.
 func teardown() -> void
 
-# src/world/leave_place_task.gd and load_place_task.gd: LoadingTask (ADR-0004)
-class_name LeavePlaceTask extends LoadingTask
-class_name LoadPlaceTask extends LoadingTask
-## Progress units for logs and a later bar.
-func units_done() -> int
-func units_total() -> int
+# tests/harness/place_harness.gd
+class_name PlaceHarness extends RefCounted
+func _init(scene_root: Node, place: TestPlace) -> void
+func world() -> WorldStructure
+func cells() -> CellStates
+func collect_calls() -> int              # from the RecordingCollectStep
+func load_task() -> LoadPlaceTask        # the concrete task, for units_done()
+## Per frame: run_frames(1, 1.0 / 60.0), then await physics_frames(1).
+func step(n: int) -> void
+func teardown() -> void
 ```
 
-ADR-0004 names relied on: `LoadingTask` (`Status`, `begin`, `run_slice`, `abandon`,
-`failure_text_key`, `task_id`), `ModeRequests.request_loading(leave_tasks, tasks, then_mode,
-asker)`, `request`, `leave`, `top_changed`, `asker_told` (`&"displaced"`, `&"closed_from_outside"`),
-`closing_began`, `RequestAnswer`, `ModeAsker`, `ClockView`, `GameFlow.start(boot_mode, launch_tasks,
-then_mode, refusal_text_key)`, `GameFlow.step_loading`, `apply_pending`, the phase `f0_modes`, the
-`Deferrer`. ADR-0001 names: `PlaceManifest`, `PlaceCell`, `PlacePart`, `CellProbe`, `NavClass`,
-`Placement`. ADR-0003: `WorldState.cell_loaded`, `cell_unloaded`, `set_place`, `set_field`,
-`get_field`, `register`. ADR-0005: `CollectStep.collect`, `SaveAndLoad.bind_places`, `setup`
-before `add_child`, `teardown()` from App's `_exit_tree()`, `Services`. Architecture § 13:
-`WorldQuery.CellState`, `MoverRegistry.add_part`, `remove_part`, `move_part`, `PhysicsWorldQuery`,
-`ServerNavQuery`.
+Names this record relies on, beyond the Ordering Note's: ADR-0004 `request`, `level_changed`,
+`top_changed`, `asker_told` (`&"displaced"`, `&"closed_from_outside"`), `closing_began`,
+`RequestAnswer.Answer`, `step_loading`, `FrameLoop.run_frames`, `Deferrer`; ADR-0003 `set_field`,
+`get_field`, `register`; § 13 `WorldQuery.CellState`, `MoverRegistry.add_part`, `remove_part`,
+`move_part`, `PhysicsWorldQuery`, `ServerNavQuery`, `RecordingCollectStep`, `RecordingModeRequests`.
 
-No public name above shadows a method or property of `Object`, `RefCounted`, `Node`, `Node3D` or
-`Resource` (checked by eye against the 4.7.2 class reference: `held_place_name`, not `get_place`;
-`teardown`, not `free`; `place_name`, not `name`; `setup` is the house's own Node convention).
+No public name shadows a member of `Object`, `RefCounted`, `Node`, `Node3D` or `Resource` (checked by
+eye against the 4.7.2 class reference; `place_name`, not `name`; `teardown`, not `free`).
 
 ### Implementation Guidelines
 
-1. Game code **must never** call `change_scene_to_file` or `change_scene_to_packed` (CI grep in `src/`).
-2. Every body, region and space World structure makes **must** be entered in the ledger in the call
-   that makes it and freed with `free_rid` by World structure; freeing a node is never how a server
-   RID goes. A body **must** be freed before its shape is dropped, and its collision layer set to 0
-   first.
-3. A cell's bodies **must** leave the space in the same call as its state becomes `NOT_LOADED`, with
-   no query between. `queue_free` **must not** be used for anything under `PlaceRoot`; `remove_child`
-   then `free()` in the call.
+1. Game code **must never** call `change_scene_to_file` or `change_scene_to_packed` (CI grep).
+2. Every body, region and space World structure makes **must** be in the ledger from the call that
+   makes it, and freed with `free_rid` by World structure; a shape **must** be dropped only after its
+   body is freed.
+3. A cell's bodies **must** leave the space in the call its state becomes `NOT_LOADED`, with no query
+   between. Nothing under `PlaceRoot` is `queue_free`d.
 4. No script under `Place` may do work in `_ready`, `_enter_tree`, `_exit_tree` or on predelete.
-5. `load_threaded_request` **must** pass `use_sub_threads` false; `load_threaded_get` **must** be
-   called only after the status is `LOADED` or `FAILED`; every request **must** be taken exactly
-   once, by the task or through the stray list. Every taken resource's class **must** be checked.
-6. `PhysicsServer3D` and `NavigationServer3D` calls **must** be made on the main thread only.
-7. A slice **must** do at most `load_steps_per_slice` main-thread steps and poll each open request
-   once. It **must never** read machine time.
-8. Navigation maps and regions **must** have async iterations off; `map_force_update` **must not** be
-   used. NavQuery **must** reject a path through a cell that `CellStates` does not mark ready for the
-   class.
-9. `CollectStep.collect()` **must** be the first call of `LeavePlaceTask` slice 2, before `area_left`;
-   `area_left` **must** be announced before the free, in the same call. Answers to `area_left` **must
-   not** query the world.
-10. A record's `place` **must** be set only by the thing's owning system (`game/world.place` is World
-    structure's own).
-11. `WorldStructure.teardown()` **must** run before the tree is freed at quit, and **must** leave
-    `live_rid_count()` at 0.
-12. Tests **must** use `SyncPlaceFiles` when they count frames, and **must** await one engine physics
-    tick per stepped frame when navigation is in the test.
+5. `use_sub_threads` **must** be false; `load_threaded_get` only after the status left
+   `IN_PROGRESS`; every request taken exactly once; every taken resource's class checked.
+6. Server calls **must** be on the main thread.
+7. A slice **must** do at most `load_steps_per_slice` main-thread steps, poll each open request once,
+   and never read machine time.
+8. Class maps **must** be active with async off; regions async off; `map_force_update` never used.
+9. `collect()` **must** come first in the freeing slice, before `area_left`; `area_left` before the
+   free, in the same call; answers to `area_left` **must not** query the world.
+10. The store **must** hear of a cell only at `LoadPlaceTask` `DONE`; an unplayed place **must** be
+    freed with no collect, no announcement and no store call.
+11. A record's `place` **must** be set only by its owner (`game/world.place` is World structure's).
+12. `teardown()` **must** leave `live_rid_count()` at 0.
+13. Tests that count frames **must** use `MemoryPlaceFiles`, and **must** await one physics tick per
+    stepped frame when navigation is in the test.
 
 ## Alternatives Considered
 
-### Alternative 1: a packed scene per place, swapped with `change_scene_to_packed`
-
-- **Description**: each place a scene with `StaticBody3D` and `NavigationRegion3D` nodes; the
-  engine's scene change swaps it.
-- **Pros**: the engine's own path; least code.
-- **Cons**: replaces the whole tree, so App and every service would have to live outside it, against
-  § 6.1 and § 6.3. Node bodies build their Jolt shape inside `add_child`, so a cell cannot be sliced
-  (spike: `full.scn` worst slice 12.6 ms; one whole shape 8 to 35 ms in a frame). Navigation nodes
-  still need a sync. The scene change happens at the end of the frame, outside F0.
-- **Rejection Reason**: breaks the composition root and the slicing the spike measured.
-
-### Alternative 2: stream cells during play from the start
-
-- **Description**: load cells near the party in the background while Exploring.
-- **Pros**: no loading screen inside a large place; the spike measured the physics and file side
-  feasible (worst slice 3.5 ms).
-- **Cons**: the render side (mesh upload, texture upload, first draw and shader compile) is not
-  measured and is the likeliest large cost; a hitch in play is a player-facing failure the loading
-  screen hides. It also brings cell-level unloads within a place, and creatures at cell borders.
-- **Rejection Reason**: not rejected for good; deferred to Validation 15. Decision 2 keeps the door
-  open without changing callers.
-
-### Alternative 3: the loader cuts collision into chunks at run time
-
-- **Description**: keep one collision file per cell; the loader splits its faces into chunk shapes.
-- **Pros**: no change to ADR-0001.
-- **Cons**: the split runs in GDScript over every triangle on the main thread (not measured), or on a
-  thread where shape calls are not documented safe; the ground-kind face table would be rebuilt at
-  run time; the probe's expected triangle moves between shapes.
-- **Rejection Reason**: the bake does it once, offline, deterministic, beside the face table it
-  already writes (Decision 3).
-
-### Alternative 4: navigation with async iterations on, readiness by waiting frames
-
-- **Description**: keep the 4.7.2 default and wait some frames, or call `map_force_update`.
-- **Cons**: with async on, readiness counts wall time on a thread (spike: 2 to 4 frames paced, 0 to
-  over 30 unpaced), so tests cannot count it; `map_force_update` does not help with async on and is
-  deprecated.
-- **Rejection Reason**: async off gives the next physics tick, every time (Decision 5).
-
-### Alternative 5: unload by `queue_free` of the place and let the engine tidy up
-
-- **Cons**: P2: queue-freed content answers queries for the rest of the call; server bodies and
-  regions are not freed with nodes at all; P3: a body left at exit crashed the engine.
-- **Rejection Reason**: Decision 6.
+| Alternative | Rejection reason |
+|---|---|
+| 1. A packed scene per place, `change_scene_to_packed` | Replaces the whole tree (§ 6.1, § 6.3); node bodies build their Jolt shape inside `add_child`, so a cell cannot be sliced (spike: 12.6 ms worst); lands outside F0 |
+| 2. Stream cells in play now | The render side is unmeasured and the likeliest large cost; a hitch in play is a player-facing failure. Deferred to Validation 16 |
+| 3. The loader cuts collision at run time | GDScript over every triangle on the main thread, or shape calls on a thread; the face table rebuilt. The bake does it once (Decision 3) |
+| 4. Navigation async on, wait for readiness | Readiness counts wall time (spike: 2 to over 30 frames); `map_force_update` deprecated. Async off gives the next tick (Decision 5) |
+| 5. `queue_free` and let the engine tidy up | Queue-freed content answers in the same call; server RIDs outlive nodes; a body left at exit crashed (P2, P3) |
 
 ## Consequences
 
 ### Positive
 
-- One unload path, run once per Loading; retries cannot repeat it (ADR-0004's two lists).
-- Queries and paths are closed by one table at the same call as bodies and regions come and go.
-- Loading is sliced to the spike's best order; a nine-cell place loaded in about 1.2 s on the
-  container at one step a slice, worst slice 3.3 to 8.9 ms.
-- Tests load a real place deterministically, with no wall-time waits.
-- Streaming can be added as one step in `f0_modes`, with no caller changed.
+- One unload path, run once per Loading; a retry never unloads in the store.
+- Queries and paths close through one table in the call bodies and regions come and go.
+- Loading is sliced in the spike's best order: a nine-cell place in about 1.2 s on the container at
+  one step a slice, worst step 3.3 ms (3.5 ms for a cell four times larger).
+- Tests load a place from memory, deterministic in frames.
 
 ### Negative
 
-- Every place change shows the loading screen, even inside one large region.
-- The loader holds a ledger and frees everything by hand: more code than nodes would need.
+- Every place change shows the loading screen.
+- The loader frees everything by hand: more code than nodes would need.
 - A partial place left by a failure that goes to Title stays in memory, unseen, until the next
-  Loading's `leave_place_task` (an ask of system 35: always pass it).
-- One extra frame per place change (the travellers' slice).
+  Loading's `leave_place_task` frees it silently.
+- One more frame per played place change (the travellers' slice).
 
 ### Neutral
 
-- The bake writes more, smaller collision files per cell (ADR-0001 ask).
-- Manifests are held for the whole game (small: placements, rooms, cells).
+- The bake writes more, smaller collision files (ADR-0001 revision).
+- Manifests are held for the whole game (small).
 
 ## Risks
 
 | Risk | What would show it | Fallback |
 |---|---|---|
-| Mesh upload or shader compile makes a cell's `instantiate` or `add_child` long on a real card | Validation 15: a slice over about 8 ms that stays on a second run | Behind Loading it only lengthens the load; split instancing (one surface a step) or warm materials earlier (ADR-0002). Streaming stays off |
-| A slow or cold disk makes files arrive over many frames | Validation 16: `frames_longest_without_progress` large | Progress counts files; the stall notice (30 s) is the floor; the bar moves on steps |
-| An engine upgrade changes when a region syncs or when a body is queryable | P1, the spike's Q6, the cell probe failing the load | The probe fails loudly; navigation readiness is a table the engine cannot bypass |
-| A system leaves a server RID unfreed (World structure is not the only maker: the Boot check, ADR-0010) | `RID allocations ... leaked at exit` in a test run; a crash at exit (P3) | Ask of `tests/run.sh`'s owner to fail a run on that line; `live_rid_count()` tests |
-| A stray request still in flight at exit | `ObjectDB instances were leaked at exit` warning | Harmless (P6: no crash); a release build may wait for strays in teardown with a cap |
-| Chunk seams inside a cell stop the party's sweep | ADR-0010's sweep tests across chunk seams | The world-query spike found none across cell seams (same kind of seam); fewer, larger chunks |
-| A follower's owner sets `place` too late | A follower's lost-on-unload state cleared on crossing | The travellers' slice is a frame before the unload; a test (Validation 9) |
-| The architecture's § 5.3 and § 6.5 still describe the unload as World structure's own F0 step | A reader follows the older text | This record and ADR-0004 are the newer word; an ask of the architecture document |
+| Mesh upload or shader compile makes `instantiate` or `add_child` long on a real card | Validation 16 | Behind Loading it only lengthens the load; split instancing per surface; warm earlier (ADR-0002) |
+| A cold disk makes one file take many seconds; a shape's progress fraction does not move (P8) | Validation 17; the stall notice during real work | Chunks keep files small; the notice offers "keep waiting" |
+| An engine upgrade changes sync or query timing | P1, Q, the spike's Q6; the cell probe fails the load | The probe fails loudly; readiness is a table the engine cannot bypass |
+| A server RID left by any system | A `RID allocations` line at exit (P3, P7) | Ask of `tests/run.sh`'s owner; `live_rid_count()` tests |
+| Chunk seams stop the party's sweep | ADR-0010's sweep tests | None found across cell seams (same kind of seam); fewer chunks |
 
 ## GDD Requirements Addressed
 
 | TR id | GDD rule | How this record satisfies it |
 |---|---|---|
-| TR-flow-012 | `game-flow.md` rules 15 to 17, 19: starting again, pause menu, fatal stop, closing | Rule 19 during Loading: `abandon()` lets go of every request and half-made cell (Decisions 4, 7), and teardown frees every RID before quit, measured without leak or crash (Decision 6, P6, P7). Rule 17's failed load: every place failure is a `FAILED` with a text key (Decision 4). Rules 15 and 16 change no scene and are ADR-0004's |
-| TR-flow-013 | `game-flow.md` rule 18, formula 5: Loading as tasks with progress and a result; stall after `loading_stall_time` | `LeavePlaceTask` and `LoadPlaceTask` report `PROGRESSED` for every file, step and synced map, `WORKING` only while waiting, `FAILED` with a key, `DONE` at the end; the leave runs once and the load is safe to re-run (Decision 4) |
-| TR-movement-013 | `party-movement-and-camera.md` rule 18: placing the party at a point on arriving, on loading, after defeat | Arrival points are manifest placements read by `WorldStructure.arrival` (Decision 4); `place_at` is a task after `LoadPlaceTask`, which ends only when every cell is queryable and its navigation ready (Decision 5) |
-| TR-hits-018 | `hits-damage-and-defence.md` rules 28, 29: shots not saved; leaving an area spends shots | `area_left` is announced in `LeavePlaceTask` after the collect and before the free, and on a failed run's place in `LoadPlaceTask.begin()`; Hits spends shots in its answer (Decision 8) |
-| TR-conditions-016 | `conditions.md` rules 26, 27: roster bearers; a creature's conditions go with it when unloaded | `area_left` precedes the unload; Conditions drops the place's creatures' conditions in its answer; heroes' conditions are untouched (Decision 8) |
-| TR-behaviour-017 | `creature-behaviour.md` rule 40: nothing saved this pass; at home on load; stop thinking on leaving | Creatures are made by a task after `LoadPlaceTask` (Decision 4), so a loaded place starts them at home; on `area_left` Creature behaviour stops their thinking (Decision 8) |
+| TR-flow-012 | `game-flow.md` rules 15 to 17, 19 | Rule 19 in Loading: `abandon()` lets go of requests and half-made cells and teardown frees every RID (Decisions 4, 6, 7; P6, P7). Closing between the leave's two slices skips the collect: harmless on the assumption that Save and load writes nothing on the way out (system 27's rule). Rule 17's failed load: every failure is `FAILED` with a key; a failed crossing goes to Title (rule 18) with A already left and collected. Rules 15 and 16 are ADR-0004's |
+| TR-flow-013 | `game-flow.md` rule 18, formula 5 | Each task reports `PROGRESSED` per file, step and synced map, `WORKING` only while waiting, `FAILED` with a key; the leave is run once and the load is safe to re-run (Decision 4) |
+| TR-movement-013 | `party-movement-and-camera.md` rule 18 | Enabled: arrivals are manifest placements read by `arrival()` when B is held; `place_at` runs after `LoadPlaceTask`, when every cell is ready (Decisions 4, 5); the placing is Movement's |
+| TR-hits-018 | `hits-damage-and-defence.md` rule 29 (rule 28 is ADR-0003's) | `area_left` is announced after the collect and before the free of a played place; Hits spends shots in its answer (Decision 8) |
+| TR-conditions-016 | `conditions.md` rules 26, 27 | `area_left` precedes the unload; Conditions drops the place's creatures' conditions in its answer (Decision 8) |
+| TR-behaviour-017 | `creature-behaviour.md` rule 40 | Enabled: creatures are made by a task after `LoadPlaceTask` (47, 12), so they start at home; `area_left` stops their thinking (Decisions 4, 8) |
 
 ## Performance Implications
 
-- **CPU, loading**: one main-thread step a slice (data). Worst step: a chunk build, 2.1 ms median,
-  3.3 ms worst (3.5 ms for a four-times-larger cell); others 0.1 ms or less (spike, MEASURED on the
-  container). A nine-cell place: 74 to 77 frames, 1.2 s (MEASURED). On the reference machine:
-  not measured (ADR-0013).
-- **CPU, leaving**: 0.13 to 0.22 ms per cell with four chunk bodies (spike, MEASURED); a small place
-  swapped whole in 165 µs (P1, MEASURED). A 25-cell place about 5 ms in one slice (GUESSED from the
-  per-cell figure).
-- **CPU, play**: one `CellStates` lookup per query and per path (GUESSED: a dictionary read, well
-  under 1 µs); no streaming cost.
-- **Memory**: one place at a time; resources leave the cache once the ledger and the nodes drop
-  them (spike Q4, MEASURED; P5: one frame after the task is dropped).
-- **Load Time**: see above; the render side (upload, compile, warm-up) is NOT MEASURED.
-- **Network**: none.
+- **Loading**: one main-thread step a slice (data). Worst step a chunk build, 2.1 ms median, 3.3 ms
+  worst; others 0.1 ms or less (spike, MEASURED on the container). Nine cells: 74 to 77 frames, 1.2 s
+  (MEASURED). `begin()` issuing 200 requests: 0.4 ms (P8, MEASURED). Reference machine: not measured.
+- **Leaving**: 0.13 to 0.22 ms a cell (spike); a small place swapped in 165 µs (P1); 25 cells about
+  5 ms in one slice (GUESSED).
+- **Play**: one `CellStates` read per query and path (GUESSED: well under 1 µs).
+- **Memory**: one place at a time; the cache empties a frame after the ledger lets go (P5).
+- **Render side**: NOT MEASURED. **Network**: none.
 
 ## Migration Plan
 
-None: no code exists. The first stories, in order: `PlaceCatalog` with its Boot checks and the test
-place maker; `CellStates`, `NavMaps` and `PlaceFiles` (both forms); `LoadPlaceTask` on the place
-harness with `SyncPlaceFiles`; `LeavePlaceTask` with a `RecordingCollectStep`; the combat room's
-launch list. Until ADR-0001's chunk ask lands, a cell's single collision file is loaded as one chunk.
+None: no code exists. Until ADR-0001's revision lands, a cell's one collision file loads as one chunk.
 
 ## Validation Criteria
 
-Unit tests (project runner, no tree unless stated):
+Unit tests (project runner):
 
-1. `CellStates`: a point in no cell is `NOT_LOADED`; `nav_ready_at` is false for a `LOADING` cell and
-   for a cell whose class is not marked; `clear_all` keeps the same object.
-2. `LeavePlaceTask` with no place held: `DONE` in the first slice, no collect, no announcement.
-3. `PlaceCatalog`: a manifest of the wrong class, a missing cell file, a duplicate cell id and
-   unequal `nav_classes` each add one `REFUSED` entry naming the file; a refused launch place is a
-   `STOP`.
+1. `CellStates`: `NOT_LOADED` outside every cell; `nav_ready_at` false for a `LOADING` cell and an
+   unmarked class; `clear_all` keeps the object.
+2. `NavMaps`: each map is active; with a region added, `map_get_iteration_id` moves within two physics
+   ticks (in the tree, awaiting ticks).
+3. `LeavePlaceTask`: no place held, `DONE` in slice 1; an unplayed place, `DONE` in slice 1 with no
+   collect, no announcement, no store call.
+4. `PlaceCatalog`: wrong class, missing file, duplicate cell id, unequal `nav_classes` each add one
+   `REFUSED`; a refused launch place is a `STOP`.
 
-Integration tests (place harness, `SyncPlaceFiles`, `--fixed-fps 60`):
+Integration tests (place harness, `MemoryPlaceFiles`, `--fixed-fps 60`):
 
-4. A two-cell test place loads: frame count the same on three runs; before `DONE` no cell answers a
-   ray; each cell's ray hits in the slice its probe passed; `place_loaded` once; Exploring entered.
-5. Navigation: a path across both cells is rejected by NavQuery until `DONE`, and found after it;
-   with stepped frames and no engine tick, `DONE` never comes (P5).
-6. Leaving: `RecordingCollectStep` counts one collect before `area_left`; `area_left` once; in the
-   same call every ray into the old place misses and every cell is `NOT_LOADED`; `live_rid_count()`
-   is 0 after, and `WorldState` has cleared the place's lost-on-unload fields.
-7. Try again: a `FAILED` third task, then "try again": the collect ran once in all, the place was
-   loaded twice, `live_rid_count()` equals one place's count, `area_left` was announced for the first
-   load's place.
-8. Abandon: closing in the frame after `begin()` (requests in flight): `abandon()` once; no ray hits;
-   `PlaceFiles.open_count()` is 0 once every stray has been taken; no cached file of the place one
-   frame later.
-9. Travellers: a test owner that sets a record's `place` in answer to `place_change_began` keeps its
-   lost-on-unload field across the crossing; one that does not, loses it.
-10. Displaced: a crossing's Loading displaced by a Notice is asked again when the Notice is left, once;
+5. The test place loads in the same frame count on three runs; no cell answers a ray before its
+   probe step; `cell_loaded` and `place_loaded` only at `DONE`; Exploring follows.
+6. A class with no region in the place does not hold `DONE` back.
+7. Leaving a played place: one collect before `area_left`; in that call every ray into it misses and
+   every cell is `NOT_LOADED`; `live_rid_count()` 0; the store has cleared the place's lost-on-unload
+   fields.
+8. Try again: a later task `FAILED`, then "try again": one collect in all, the place loaded twice,
+   `live_rid_count()` one place's worth, no `cell_unloaded` reached the store.
+9. Travellers: an owner that sets `place` in answer to `place_change_began` keeps its lost-on-unload
+   field across a crossing, and across a crossing whose load fails once and is retried; one that does
+   not, loses it.
+10. Abandon at closing, requests in flight: no ray hits after; `open_count()` 0 once strays are taken;
+    nothing of the place cached a frame later.
+11. Displaced: a crossing's Loading displaced by a Notice is asked again once when the Notice is left;
     dropped when Crossing is closed from outside.
-11. Failures: a missing file, a texture where a shape is expected, and a probe moved off its triangle
-    each give `FAILED` with their key and leave `live_rid_count()` at the count of cells already
-    queryable.
-12. Teardown at quit: the harness quits with a place held; the engine prints no `RID allocations`
-    line (P7).
-13. Threaded files: `ThreadedPlaceFiles` loads the test place within the frame limit and gives the same
-    cell states as `SyncPlaceFiles`; no frame count asserted.
-14. Lifecycle: a CI grep finds no `change_scene_to`, no `queue_free` in `src/world/`, and no
-    `_exit_tree`/`_ready` in any script a cell or part scene uses.
+12. Failures: a missing file, a texture where a shape is expected, a chunk body not in the world, a
+    probe off its triangle, an unknown arrival id in `place_at`: each `FAILED` with its key.
+13. Teardown at quit with a place held: no `RID allocations` line (P7).
+14. `ThreadedPlaceFiles` loads the test place (written to disk for this one test) within the frame
+    limit, with the same cell states as `MemoryPlaceFiles`.
+15. CI grep: no `change_scene_to`; no `queue_free` in `src/world/`; no tree callback in a script a
+    cell or part scene uses.
 
-On a real machine (owner's or the reference machine, by hand):
+On a real machine (by hand):
 
-15. **The render side of a cell's arrival** (the streaming decision): in `prototypes/threaded-load-spike/`,
-    after `godot --headless --path . -s res://gen.gd`, run `godot --path . -s res://main.gd --
-    --suite=q3 --paced` with a window, then `--suite=q7 --paced`; read `step_instantiate`,
-    `step_add_child` and `worst_interval_from_request`. Streaming may be proposed (an amendment) only
-    if no slice or frame interval stays over about 8 ms on a second run, and no hitch is seen when a
-    cell appears. Use the render thread model the game ships.
-16. A cold disk: after a reboot, `--suite=q7 --paced` first; compare `total_wall` and
-    `frames_longest_without_progress` with the spike's report.
-17. The first place change in a real build: no hitch over 50 ms in the first 10 s after Exploring
-    (with ADR-0002's warm-up in the task list).
+16. The render side of a cell's arrival, by the manual check in `prototypes/threaded-load-spike/README.md`
+    (suites `q3` and `q7`, windowed, paced). Streaming may be proposed only if no slice or frame
+    interval stays over about 8 ms on a second run and no hitch is seen.
+17. A cold disk: the same README's `q7` after a reboot; compare `total_wall` and
+    `frames_longest_without_progress` with the spike.
 
 ## Related
 
-- ADR-0001 (the baked place), ADR-0003 (the store, the `place` field), ADR-0004 (Loading and F0),
-  ADR-0007 (the report and the knobs file); ADR-0002 (the warm-up task), ADR-0010 (navigation queries,
-  collision layers, the sweep), ADR-0005 (injection, `CollectStep`, teardown).
-- Architecture § 5.3, § 6.3, § 6.5 to § 6.8, § 10, § 11, § 13.3, § 19 rows 6 and 26.
-- `prototypes/threaded-load-spike/README.md`.
+ADR-0002 (warm-up), ADR-0010 (navigation queries); architecture § 6.3 to § 6.8, § 10, § 19.
 
 ### Asks of other records
 
 | Record | Ask |
 |---|---|
-| ADR-0001 | Decision 7, Key Interfaces: per cell, `collision_paths` (or `chunks: Array[CellChunk]` with `path`, `ground_kinds`, `ground_face_ends`), each chunk at most `collision_chunk_max` triangles (2,500 to start), cut by a deterministic rule; the probe stays per cell and may hit any chunk. A walkable floor must have collision (a cell with none is crossed by rays and is a fall). Arrivals as placements of a kind the manifest marks. "What a cell without collision is" and "far versions and streaming": answered here (Decisions 2, 5) |
-| ADR-0003 | "When a place unloads; who moves a record's `place`": answered (Decision 9). The game-wide record `game/world`, kind `world`, field `place` (kept, `StringName`) |
-| ADR-0004 | None needed; this record uses Decisions 3, 4 and 8 as written. A progress fraction on `LoadingTask` only if ADR-0011 shows a bar |
-| ADR-0005 | `bind_places(places: PlaceTasks)` in place of `RefCounted` (its Key Interfaces ask). Its "collect in the first slice of the place-change task" should read "in the slice that frees the place, before `area_left`": `LeavePlaceTask`'s first slice only announces `place_change_began` (Decision 4). Build `PlaceCatalog` in a Boot stage after the data (stage 2) and before `SaveAndLoad` (stage 10); add `nav_maps`, `cells` and `place_catalog` to `Services` |
-| ADR-0010 | Collision layers of cell chunks and parts; the sweep across chunk seams; `ServerNavQuery` reads `CellStates` and rejects paths through cells not ready; whether it, not World structure, makes the class maps (`NavMaps` can move) |
-| ADR-0002 | The warm-up as a `LoadingTask` placed after the creatures in every list (Decision 4) |
-| Architecture document | § 5.3 PLACE CHANGE and § 6.5 F0 item 2, § 13.2's "World structure's one loading step": replace with ADR-0004's two lists and this record's tasks; § 6.3's tree with Decision 1 (`Place` under `PlaceRoot`); § 6.7's "not measured" with Decision 5; § 10.1's streaming line with Decision 2; § 19 rows 6 and 26 closed |
-| System 35 (Title) | Always pass `leave_place_task` when asking for a Loading (a failed load to Title leaves a partial place held) |
-| `tests/run.sh` owner | Fail a run whose engine output holds `RID allocations of type` (a leaked server RID, P3, P7) |
+| ADR-0001 | **A revision of `PlaceCell`**: remove `collision_path: String`, `ground_kinds` and `ground_face_ends`; add `chunks: Array[CellChunk]` (empty when the cell has no collision). New resource `CellChunk`: `path: String` (`<cell>/collision_<n>.res`), `triangle_count: int`, `ground_kinds: Array[StringName]`, `ground_face_ends: PackedInt32Array` (one past each kind's last face, within this chunk). Each chunk at most `collision_chunk_max` triangles (bake data, 2,500 to start), split by a deterministic rule of ADR-0001's choosing. `probe` stays per cell and may hit any chunk. Decision 7's file list and Decision 14's "one shape per cell" change with it. Also: walkable floor must have collision; arrivals are placements of a kind the manifest marks |
+| ADR-0003 | Its open item "when a place unloads; who moves a record's `place`" is closed by Decision 9. `cell_loaded` of a cell already counted is a no-op. The record `game/world` (kind `world`, kept `place: StringName`) |
+| ADR-0005 | (`PlaceTasks` and `bind_places(places: PlaceTasks)` are now in its Key Interfaces.) Its "collect in the first slice of the place-change task" reads "in the slice that frees the place, before `area_left`". `PlaceCatalog` built after stage 2 and before `SaveAndLoad`; `place_catalog`, `nav_maps`, `cells` in `Services` |
+| ADR-0010 | `ServerNavQuery` rejects a path that ends in or crosses a cell `CellStates` does not mark ready for its class, whatever the engine returns; collision layers of chunks and parts; the sweep across chunk seams; whether it, not World structure, makes the class maps |
+| ADR-0002 | The warm-up as a `LoadingTask` after the creatures in every list |
+| Movement's stories | `place_at` resolves its arrival at its own `begin()`; an unknown id is `FAILED` (`sys.loading.arrival_unknown`) |
+| Architecture document | § 5.3, § 6.5 F0 item 2 and § 13.2: ADR-0004's two lists and these tasks; § 6.3: Decision 1; § 6.6's removal text names `free_rid` for server bodies; § 6.7: Decision 5; § 10.1: Decision 2; § 19 rows 6 and 26 closed |
+| System 35 (Title) | Pass `leave_place_task` in every Loading it asks for |
+| `tests/run.sh` owner | Fail a run whose output holds `RID allocations of type` |
 
-### What this record assumes of systems 3, 26 and 27, and of ADR-0005
+### What this record assumes of systems 3, 26, 27 and ADR-0005
 
 Added to ADR-0001's list and the architecture's § 10.3:
 
 | Who | Assumed | If decided otherwise |
 |---|---|---|
-| 3 World structure | A place change in play goes Exploring, Crossing, Loading (Game flow rule 11's notes); no seamless crossing | A seamless crossing needs streaming (Decision 2) and removes Decision 10 |
-| 3 | The party is in one place at a time; a place is loaded whole | Two places drawn at once revise Decisions 1 and 9 |
-| 3 | Arrival points are placements of the manifest | Another source adds a manifest field and changes `arrival` only |
-| 26 World state | `game/world` may be registered as a game-wide record by World structure | Another owner of "where the party is" takes the field |
-| 27 Save and load | A save is refused during Loading; a load's request passes `leave_place_task(&"")` then reads | If a save may happen mid-load, the collect order changes |
-| ADR-0005 | As committed: `CollectStep.collect()`; World structure a Node set up before `add_child`; App's `_exit_tree()` calls `teardown()` in reverse Boot order; `ModeAsker` tokens made at Boot by App; `SaveAndLoad.bind_places` once at stage 10 | `setup`'s parameter list changes; the loader does not |
+| 3 World structure | A place change in play is Exploring, Crossing, Loading; the party is in one place, loaded whole; arrivals are manifest placements | Seamless crossing needs streaming and removes Decision 10; another arrival source changes `arrival` only |
+| 26 World state | World structure registers `game/world` | Another owner takes the field |
+| 27 Save and load | A save is refused during Loading; nothing is written on the way out of a closing Loading | A save mid-load changes the collect's place; a write on close needs the collect run first |
+| ADR-0005 | Owns `PlaceTasks`; `WorldPlaceTasks` holds Callables only; teardown from `close_if_asked` | The adapter follows the base |
 
 ## Review record
 
-Written 2026-12-12; not yet reviewed.
+Written 2026-12-12. Technical director's review, 2026-12-12: CONCERNS, 2 blocking, 15 advisory.
+Every finding is closed in this revision (2026-12-13):
+
+| Finding | Answer |
+|---|---|
+| B1 Inactive class map never syncs | Maps made active with async off; `map_get_iteration_id` named; a class with no region counts as synced; the reviewer's probe re-run |
+| B2 ADR-0005 used but not declared; mutual types | ADR-0005 owns `PlaceTasks`; listed under Depends On; this record writes `WorldPlaceTasks`; the harness reaches the concrete task |
+| A3 Arrival not resolvable when the list is built | `place_at` resolves at its own `begin()`; unknown id `FAILED` |
+| A4 Leave collects an unplayed place | Played flag; unplayed freed silently |
+| A5 Retry can clear a traveller's state | Store told only at `DONE`; no store call for an unplayed place |
+| A6 Empty destination on a load | Owners do nothing when `to` is `&""` |
+| A7 Probe proves one chunk | Every chunk's space checked after the move |
+| A8 Stall against one long read | A rise of the fraction counts; P8 found it rarely moves; cold-disk check kept |
+| A9 `begin()` unmeasured | 200 requests in 0.4 ms (P8) |
+| A10 8.9 ms against 3.3 ms | The 8.9 ms (a whole place's worst slice with loader threads busy) dropped; worst step stated |
+| A11 Interfaces not enough | Task constructors, `LoadedPlace`, `CellJob`, `PartJob`, `PlaceHarness`; `setup`'s groups named |
+| A12 Test place on disk | `MemoryPlaceFiles`, `add_manifest`, a harness script |
+| A13 Implicit walk-throughs | Same place reloaded; first launch |
+| A14 Engine-claim wording | Each rule tied to its probe; a killed process; layer step dropped; ticks run in Loading |
+| A15 Requirements over-claimed | "Enabled" rows; rule 28 is ADR-0003's; the on-exit assumption; Title after a failed crossing |
+| A16 Asks | ADR-0001 as a revision with exact fields; ADR-0003 open item closed; § 6.6 `free_rid` |
+| A17 Length and scope | Path rule moved to ADR-0010; streaming one sentence; hand procedures point at the spike README |
