@@ -1,13 +1,13 @@
 # Story 001: Hits' knobs and kinds of harm are checked at load, and a kind added twice is refused
 
 > **Epic**: Hits, damage and defence
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Feature (`src/gameplay/hits/`)
 > **Type**: Logic
 > **Estimate**: M
 > **Milestone**: 3
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -74,7 +74,7 @@ Rule 18: every strike's harm is of one kind, and the kinds are a list another sy
 **Story Type**: Logic
 **Required evidence**: `tests/unit/hits/hits_data_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created, 8 tests passing (`bash tests/run.sh tests/unit/hits`, exit 0)
 
 ---
 
@@ -82,3 +82,19 @@ Rule 18: every strike's harm is of one kind, and the kinds are a list another sy
 
 - Depends on: the data-and-text epic's `DataCatalog`, schema and `extra_rows_file` (`src/core/data/`, built); `FakePartyStats` (`tests/support/fakes/fake_party_stats.gd`, present)
 - Unlocks: `production/epics/hits/story-002-a-strike-outside-its-limits-is-refused.md`, `production/epics/hits/story-004-quality-by-formulas-3-and-4.md`
+
+## Completion Notes (2026-12-13, In Progress)
+
+- Seen failing first: `SCRIPT ERROR: Parse Error: Could not find type "HarmKind" in the current scope.` (test and factory written before any Hits code). The two duplicate-kind tests then passed at once, so the code was broken on purpose (`hits_kinds` keyed by `id` and `armour_meets`): `line 89: fire is held once expected [&"bodily", &"fire"], got [&"bodily", &"fire", &"fire"]` and `line 105: expected [&"bodily"], got [&"bodily", &"bodily"]`; restored, 8 of 8 pass.
+- Built: `hits_kinds` (Decision 7: `id` ident, `armour_meets` flag, `name_key` filled from the id and checked as `harm.<id>.name`, ruling 27 not on), `hits_tuning` (all 24 knobs of Tuning Knobs, CLAMP to the GDD's safe ranges; `glance_line` held below `telling_line` by a knobs row check), sealed `HarmKind` and `HitsTuning`, `HitsTuning.HARM_CAP` = 999 (a constant, not a knob), shipped `hits_kinds.json` and `hits_tuning.json`, `src/gameplay/hits/schema.md` generated.
+- Proven: a second owner's `extra_rows_file(..., &"hits_kinds")` row joins after Hits' own; a second owner naming `fire` again, or naming `bodily`, is refused with one REFUSED entry naming that owner's file (AC-29's second half).
+- Files: `src/gameplay/hits/harm_kind.gd`, `hits_tuning.gd`, `hits_schema.gd`, `schema.md`; `assets/data/hits/hits_kinds.json`, `hits_tuning.json`; `tests/support/factories/hits_data.gd`; `tests/unit/hits/hits_data_test.gd`; with `.uid` files.
+- Not done, needs a lead: (1) AC-29's first half (`ward_fire` final value 0 for heroes and creatures) and `hits_stats.json` need Heroes and party's `StatDef` record and stat row spec (ADR-0018 D3, `register_stats(rows: Array[StatDef])`), unbuilt; Hits should not invent them. (2) ADR-0018 D7's "a kind whose two ward rows are missing is refused (REFUSE_ROW)" cannot be built on the catalog as it is: a cross-file check sees `DataView`, which cannot list tables (each owner's `<slug>_stats` is its own table), and an across-file `refuse_row` only reports, it cannot drop a row. A `src/core/data/` change or an ADR amendment is needed. (3) Two red tests until a lead lands two lines outside this story's folders: `src/app/boot_stages.gd:60` adds `HitsSchema.new()` to `schemas` (else `app_prefilled_services_test` sees "no schema claims it" for both hits files), and `assets/text/en/harm.json` gives `harm.bodily.name` English words and a note (else `shipped_data_test.test_every_key_named_by_data_has_english_words` fails). (4) The starting kit table (rule 24) is left to story 020.
+
+
+### Lead rulings (2026-12-13, after the build)
+
+1. App loads `HitsSchema` (`src/app/boot_stages.gd` stage 2) and `assets/text/en/harm.json` gives `harm.bodily.name` its English words: both added by the lead, so `tests/integration/app` and `tests/integration/data` pass.
+2. **AC-29's first half moves to story 020** (six stats and the starting kit), which already depends on heroes-and-party: the `ward_<kind>` stats and `hits_stats.json` need H&P's `StatDef` and `register_stats` (ADR-0018 Decision 3). Hits does not declare a provisional stats spec.
+3. **The missing-ward-rows refusal (ADR-0018 Decision 7) moves to story 020** too, and needs a cross-table check in `src/core/data/` that can see every owner's `<slug>_stats` table and drop the kind; that loader change is owed to the data-and-text epic before 020.
+4. With those moved, every clause left in this story is met. Status: Complete.

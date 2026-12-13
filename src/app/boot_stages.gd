@@ -58,7 +58,7 @@ func stage_2(services: Services, ship_build: bool) -> ValidationReport:
 	if services.data == null:
 		services.data = DataCatalog.new(services.data_source, services.logger, ship_build)
 	var schemas: Array[Schema] = [CoreSchema.new(), FlowSchema.new(), SettingsSchema.new(),
-			InputSchema.new(), KitLookSchema.new(), SoundSchema.new()]
+			InputSchema.new(), KitLookSchema.new(), SoundSchema.new(), HitsSchema.new()]
 	var report: ValidationReport = services.data.load_all(DATA_ROOT, schemas)
 	if report.stops_boot():
 		return report

@@ -1,0 +1,29 @@
+{
+	"schema": 1,
+	"knobs": {
+		"glance_line": 20,
+		"telling_line": 95,
+		"glance_mult": 0.5,
+		"telling_mult": 1.5,
+		"lean_per_edge": 4,
+		"fortune_lean": 2,
+		"lean_limit": 40,
+		"might_per_edge": 2,
+		"armour_leak": 0.25,
+		"ward_min": -100,
+		"ward_max": 90,
+		"turned_share": 0.5,
+		"bearing_dead_zone": 0.2,
+		"hero_footing": 20,
+		"stagger_rest": 1.5,
+		"max_targets_limit": 8,
+		"safe_fall": 3.0,
+		"fall_pct_start": 5,
+		"fall_double_m": 2.5,
+		"fall_pct_max": 100,
+		"return_pct": 15,
+		"fall_merge_time": 1.0,
+		"max_shots": 64,
+		"account_keep": 32
+	}
+}

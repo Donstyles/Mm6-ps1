@@ -81,3 +81,8 @@ Rule 24 and formula 10: `might`, `keenness`, `slip`, `armour`, `footing` and `wa
 - Depends on: `production/epics/hits/story-001-hits-data-and-kinds-checked-at-load.md`, `production/epics/hits/story-019-harm-reaches-heroes-through-change-health.md`
 - Other epics: heroes-and-party (no stories yet): `register_stats`, `bind_build_parts`, the build task and `party_ready`. Cannot be built until they exist.
 - Unlocks: none
+
+### Carried in from story 001 (2026-12-13)
+
+- AC-29's first half: `ward_fire` (and every `ward_<kind>`) ends at 0 for heroes and creatures, and `hits_stats.json` ships, through heroes-and-party's `StatDef` and `register_stats`.
+- ADR-0018 Decision 7's refusal of a kind whose two `ward_<id>` rows are missing. It needs a cross-table check in `src/core/data/` (owed to data-and-text before this story).
