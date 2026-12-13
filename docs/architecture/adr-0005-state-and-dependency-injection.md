@@ -1046,3 +1046,16 @@ this section and the text above differ, this section is the later word.
   rule 6, as amended). A missing `ui_knobs` record is one fault and no floor.
 - It is a separate `BootStages` method so `stage_2`'s signature stays as it is; App calls it right
   after `stage_2` returns a report that does not stop Boot. Stage 1 sets no window size.
+
+## Amendment 2026-12-13 (third): `next_int(lo, lo)` is still one draw
+
+Found by Hits story 006 (AC-60, ruling R99 point 14) and probed by the lead on 4.7.2:
+`RandomNumberGenerator.randi_range(a, a)` returns `a` without moving the generator, while
+`randi_range(0, 1)` and `randf_range(a, a)` move it. A stream's place would then hang on how many
+choices there were (one standing hero against two). Decision: `SeededChance.next_int(lo, hi)` with
+`lo == hi` calls `rng.randi()` once and returns `lo`; otherwise it is `rng.randi_range(lo, hi)` as
+above. Ranges of 1 and 2 are always one draw. A wider range of n is `randi_range`'s rejection
+loop, which takes a second draw with odds of (2^32 mod n) / 2^32 (under 1 in 700 million for n up to
+6); accepted as it stands, and named here so no test claims more.
+Test: `tests/unit/chance/chance_seeded_chance_test.gd`
+`test_next_int_with_lo_equal_to_hi_still_moves_the_stream_by_one_draw`.

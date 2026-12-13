@@ -97,3 +97,18 @@ func test_fixed_chance_returns_the_values_a_test_sets() -> void:
 	assert_eq(chance.next_float(), 0.75)
 	assert_eq(chance.next_float(), 0.75)
 	assert_eq(chance.next_int(1, 6), 3)
+
+
+## Hits ruling R99 point 14 and AC-60: every next_int is one draw, even when lo == hi.
+## RandomNumberGenerator.randi_range(a, a) does not move the generator on 4.7.2.
+func test_next_int_with_lo_equal_to_hi_still_moves_the_stream_by_one_draw() -> void:
+	var one_choice: SeededChance = SeededChance.new(NullLog.new())
+	var two_choices: SeededChance = SeededChance.new(NullLog.new())
+	one_choice.refill(7)
+	two_choices.refill(7)
+
+	assert_eq(one_choice.next_int(4, 4), 4)
+	two_choices.next_int(0, 1)
+
+	assert_eq(one_choice.next_float(), two_choices.next_float(),
+			"next_int(4, 4) did not take exactly one draw from the stream")

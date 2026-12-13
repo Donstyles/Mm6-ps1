@@ -35,8 +35,13 @@ func next_float() -> float:
 
 
 ## Returns an int from `lo` to `hi`, both included. Unseeded: one fault, `lo`.
+## `lo == hi` still takes one draw and returns `lo`: `randi_range(a, a)` leaves the generator
+## where it was on 4.7.2, and the stream's place must not hang on how many choices there were.
 func next_int(lo: int, hi: int) -> int:
 	if not _seeded:
 		_logger.fault(&"chance", "next_int drawn before the stream was seeded")
+		return lo
+	if lo == hi:
+		_rng.randi()
 		return lo
 	return _rng.randi_range(lo, hi)
