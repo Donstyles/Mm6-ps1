@@ -117,9 +117,10 @@ Build order is the numbering; each story depends only on earlier ones, and cross
 | 032 | [`LightPool` leaves a play light unlit for the frame when its piece is hidden and its reach touches no drawn piece, and its handle stays valid](story-032-light-pool-leaves-hidden-lights-unlit.md) | Integration | Complete | 2 | ADR-0020 (D3), ADR-0002 |
 | 033 | [A far picture, a child of `WorldViewport` with its own `World3D`, holds the sky and the far forms, the world's sky mesh shows it at `SCREEN_UV`, and it stops updating when no far form and no open-air piece is in the row](story-033-far-picture-viewport.md) | Integration | Complete | 2 | ADR-0020 (D3, D4), ADR-0002 |
 | 034 | [The far camera is written in the same `_write_camera` call as the world camera, with its pose and `fov`, and the world camera's far follows the held place's `view_far`](story-034-far-camera-and-view-far.md) | Integration | Complete | 2 | ADR-0020 (D4), ADR-0017 |
-| 035 | [Far forms take the held place's haze by true distance, paler at each layer and never past 92 percent, and the composed frame passes the art director's value checks](story-035-far-shader-one-air.md) | Visual/Feel | In Review (art director sign-off owed) | 2 | ADR-0020 (D4, conditions 4 and 5), ADR-0002 |
+| 035 | [Far forms take the held place's haze by true distance, paler at each layer and never past 92 percent, and the composed frame passes the art director's value checks](story-035-far-shader-one-air.md) | Visual/Feel | In Progress (rework: one air, one curve) | 2 | ADR-0020 (D4, conditions 4 and 5), ADR-0002 |
 | 036 | [A compression step passes only when each compressed texture's mean stays within 1 percent a channel of its lossless self and no block edge shows at the near read](story-036-compression-steps-pass-the-picture-test.md) | Visual/Feel | Ready | 2 | ADR-0020 (D10), ADR-0002 |
 | 037 | [The cut-out shader reads its mip levels, and a far crown keeps at least 95 percent of its outline at 30, 60 and 100 m](story-037-cutout-reads-mip-levels.md) | Visual/Feel | Complete | 2 | ADR-0002 |
+| 038 | [The warm-up compiles the cards' own-values shaders, so no card compiles a shader in play](story-038-warm-up-takes-card-own-shaders.md) | Integration | Ready | 2 | ADR-0002 |
 
 36 stories: 7 Logic, 14 Integration, 1 UI, 14 Visual/Feel; 3 Blocked (029 and 030 Integration, 031 Logic), 33 Ready (027 advisory). Stories 032 to 036 (added 2026-12-14) carry ADR-0020's rendering work and depend on place pipeline stories 022, 071, 072, 074 and 076; `PieceCuller` itself is place pipeline story 022, code in `src/render/`, signed by this epic's lead.
 
@@ -183,3 +184,9 @@ On the story writer's numbered decisions (the stories cite them by these numbers
     - Answered 2026-12-14: the lead set it to 12 m in the shipped file (ADR-0002 amendment 2026-12-14, second). 11 Spells and schools may change it later.
 13. The warm-up borrows its lights from `LightPool` rather than making its own; the guideline stands.
 14. A base owned by an epic with no stories yet (`PartyViewSource`, `ViewKnobs`, `PlaceRenderView` and their fakes) is made by whichever story first needs it, in the folder its owning ADR names, and that story says so.
+
+## Lead rulings (2026-12-14, one air)
+
+1. ADR-0002 is amended for one air (`docs/architecture/adr-0002-amendment-2026-12-14-one-air-haze.md`). The control manifest is 2026-12-14.3.
+2. Owed: the warm-up list leaves out the cards' own-values shaders (`spatial_fx_card_*_own`), so the first card past the cap could compile in play (Validation 7). Story 038 adds them to the warm-up list.
+3. Story 014's "h 0.93 at 300 m" picture check runs with `haze_end` 0, so it tests only the fog branch. The story 035 rework sets `haze_end` in that check, or adds one that does.

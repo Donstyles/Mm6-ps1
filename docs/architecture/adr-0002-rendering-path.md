@@ -6,6 +6,8 @@ Accepted (2026-12-13)
 
 **Amended 2026-12-14:** light masks now go over a chain of openings, and the rule for when two rooms may share a light layer changes. See `adr-0002-amendment-2026-12-14-light-mask-chain.md`, which supersedes Decision 12's one-step mask and the Known limits line on the far-door cut.
 
+**Amended 2026-12-14 (one air):** every surface at one distance takes the same haze, world picture and far picture alike: the near curve to a 0.60 knee, then an even climb to min(`haze_most`, 0.92) at the haze end the bridge writes as the global `haze_end` (`far_far`, else `view_far`, else the knob), with a fog place marked by `haze_end` 0. One `haze_amount` in `env_haze.gdshaderinc`, twin `HazeFormulas.haze_amount`; it also names `HAZE_FROM_UNIFORM`. See `adr-0002-amendment-2026-12-14-one-air-haze.md`, which supersedes Decision 9's haze curve and its worked example, and the far-form curve of the 2026-12-14 (third) amendment.
+
 > Moved to `Accepted` only by the owner, or by `technical-director` on the owner's explicit
 > confirmation (the template's rule). Until then stories that rest on it are `Blocked`.
 
@@ -1200,7 +1202,9 @@ window (the screen's own resolution)
   `haze_blend` across an opening), and from `instance uniform vec3 haze_colour` on movers,
   figures, travelling parts and cards (`#define HAZE_FROM_INSTANCE` before the include picks
   the instance uniform; past `instance_uniform_max`, a duplicated material's ordinary
-  `haze_colour` and `fade`). `haze_colour_at(point: Vector3) ->
+  `haze_colour` and `fade`, on the kind's own-values shader, where `#define HAZE_FROM_UNIFORM`
+  before the include picks an ordinary `uniform vec3 haze_colour`: period-rendering story 024,
+  lead rulings 1 and 2; amendment 2026-12-14, one air). `haze_colour_at(point: Vector3) ->
   Color`, in the game's render code, runs Decision 7's fade formula over the same room boxes,
   opening rectangles and `haze_blend` the bake used, and gives the colour of the floor under
   the point; it and the bake share one piece of code. An opening is a rectangle: centre c, unit
