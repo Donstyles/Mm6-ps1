@@ -1,13 +1,13 @@
 # Story 025: An action added by another system as a data row is listed, rebindable, and swaps on a clash
 
 > **Epic**: Input and bindings
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (`src/input/`)
 > **Type**: Logic
 > **Estimate**: S
 > **Milestone**: 1
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -67,7 +67,7 @@ Later systems add actions (rule 19). Adding one must be a data row plus a contex
 **Story Type**: Logic
 **Required evidence**: `tests/unit/input/input_added_action_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/input/input_added_action_test.gd`, 4 tests pass.
 
 ---
 
@@ -75,3 +75,9 @@ Later systems add actions (rule 19). Adding one must be a data row plus a contex
 
 - Depends on: `production/epics/input/story-023-rebinding-keeps-rule-7.md`
 - Unlocks: None
+
+## Completion Notes
+
+- Seen failing: the first run gave `SCRIPT ERROR: Invalid access to property or key 'reserved_keys' on a base object of type 'Dictionary'.` at `ActionDef.from_row` (exit 3): `ActionDefs.row` leaves out `reserved_keys` and `reserved_pad`, which the schema defaults; the test now merges those two empty lists into the row. No assertion failed against Input's behaviour, because story 023 had already built `set_slot`; that is the story's point (no change to `src/input/`).
+- Built: test only. The extra row `test_wave` (Exploring button, G and the right stick click) is made with the `ActionDefs` factory and appended to `InputDefs.shipped()`; it is listed with its defaults and nothing to save, fires in Exploring and not in Menu, is rebound to H, and set to E swaps with `use`, the result naming `use`.
+- `src/input/` was not changed for this story.

@@ -9,7 +9,8 @@
 ## threshold or mouse travel inside `switch_window`; `navigate` (016) repeats on the interface clock;
 ## the pointer (017) is worked out once a step and written to the host on a change.
 ## After a controller loss, the first meaningful input (the same inputs as rule 9) emits
-## `input_arrived_after_loss` once. Later stories: capture (024).
+## `input_arrived_after_loss` once. Rebinding (023): `set_slot` and the resets change `Bindings` at
+## once and emit `bindings_changed` once per change at the next `read_input`. Later: capture (024).
 class_name InputSystem
 extends InputActions
 
@@ -72,6 +73,8 @@ var _device: InputCode.DeviceKind = InputCode.DeviceKind.KEYS_MOUSE
 var _device_at_start: InputCode.DeviceKind = InputCode.DeviceKind.KEYS_MOUSE
 var _pad: int = -1  # the pad that last produced meaningful input
 var _capture_live: bool = false
+var _bindings_owed: int = 0  # bindings_changed signals the next read_input emits
+var _revision_seen: int = 0  # the Bindings revision last counted
 var _frame_travel: float = 0.0  # mouse distance moved in this step's batch
 var _travel_times: PackedFloat64Array = PackedFloat64Array()  # ring: the stamp of each step with travel
 var _travel_dists: PackedFloat64Array = PackedFloat64Array()  # ring: that step's travel
@@ -155,6 +158,10 @@ func read_input(clocks: ClockView) -> void:
 			controller_lost.emit()
 	if _arrival_now:
 		input_arrived_after_loss.emit()
+	var owed: int = _bindings_owed
+	_bindings_owed = 0
+	for _change_index: int in owed:
+		bindings_changed.emit()
 	if _device != _device_at_start:
 		device_changed.emit(_device)
 	if _click_guard > 0:
@@ -176,6 +183,45 @@ func set_capture_live(live: bool) -> void:
 ## Only stores the options for the next `read_input`: no signal, no engine call.
 func set_options(options: InputOptions) -> void:
 	_pending_options = options
+
+
+## Sets one slot under rule 7 (ADR-0009 Decision 9) and fills `out` at once; an applied change
+## emits `bindings_changed` at the next `read_input`. The kit's direct change; Capture uses it too.
+func set_slot(action: StringName, device: InputCode.DeviceKind, index: int, codes: Array[int], out: RebindResult) -> void:
+	_bindings.set_slot(action, device, index, codes, out)
+	if out.outcome != RebindResult.Outcome.REFUSED and _bindings.revision() != _revision_seen:
+		_revision_seen = _bindings.revision()
+		_bindings_owed += 1
+
+
+## Puts `action`'s slots back to their defaults through rule 7.
+func reset_action_bindings(action: StringName) -> void:
+	_bindings.reset_action(action)
+	_note_reset()
+
+
+## Puts every slot on `device` back to its default.
+func reset_device_bindings(device: InputCode.DeviceKind) -> void:
+	_bindings.reset_device(device)
+	_note_reset()
+
+
+## Puts every binding back to its default.
+func reset_all_bindings() -> void:
+	_bindings.reset_all()
+	_note_reset()
+
+
+## Fills `out` with one slot (`index` 1 or 2) of `action` on `device`, for the bindings screen.
+func bound_slot(action: StringName, device: InputCode.DeviceKind, index: int, out: Array[int]) -> void:
+	_bindings.slot(action, device, index, out)
+
+
+# One reset is one change, whatever it touched; a reset that changed nothing emits nothing.
+func _note_reset() -> void:
+	if _bindings.revision() != _revision_seen:
+		_revision_seen = _bindings.revision()
+		_bindings_owed += 1
 
 
 ## Fills `out` with the rows of every slot that differs from the defaults.

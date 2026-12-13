@@ -76,3 +76,40 @@ static func free_pointer() -> ActionDef:
 static func clocks() -> Array:
 	var view: ClockView = ClockView.new()
 	return [view, ClockWriter.new(view)]
+
+
+## Every row of the shipped `input_actions.json`, built in memory (no file read); the integration
+## test `input_shipped_data_test.gd` holds the file to the GDD's tables.
+static func shipped() -> Array[ActionDef]:
+	var rows: Array[Dictionary] = [
+		{"id": "move", "shape": "pair", "contexts": ["exploring"], "name_key": "action.move.name", "essential_keys": true, "essential_pad": true, "reserved_keys": [], "reserved_pad": [], "keys_1": ["key:W", "key:S", "key:A", "key:D"], "keys_2": ["key:Up", "key:Down", "key:Left", "key:Right"], "pad_1": ["pad:left_stick"], "pad_2": []},
+		{"id": "look", "shape": "pair", "contexts": ["exploring"], "name_key": "action.look.name", "essential_keys": true, "essential_pad": true, "reserved_keys": [], "reserved_pad": [], "keys_1": ["mouse:motion"], "keys_2": [], "pad_1": ["pad:right_stick"], "pad_2": []},
+		{"id": "walk_slowly", "shape": "held", "contexts": ["exploring"], "name_key": "action.walk_slowly.name", "essential_keys": false, "essential_pad": false, "reserved_keys": [], "reserved_pad": [], "keys_1": ["key:Shift@left"], "keys_2": [], "pad_1": ["pad:left_stick_click"], "pad_2": []},
+		{"id": "attack", "shape": "button", "contexts": ["exploring"], "name_key": "action.attack.name", "essential_keys": true, "essential_pad": true, "reserved_keys": [], "reserved_pad": [], "keys_1": ["mouse:left"], "keys_2": [], "pad_1": ["pad:trigger_right"], "pad_2": []},
+		{"id": "quick_spell", "shape": "button", "contexts": ["exploring"], "name_key": "action.quick_spell.name", "essential_keys": true, "essential_pad": true, "reserved_keys": [], "reserved_pad": [], "keys_1": ["mouse:right"], "keys_2": [], "pad_1": ["pad:trigger_left"], "pad_2": []},
+		{"id": "hero_previous", "shape": "button", "contexts": ["exploring"], "name_key": "action.hero_previous.name", "essential_keys": false, "essential_pad": false, "reserved_keys": [], "reserved_pad": [], "keys_1": ["wheel:up"], "keys_2": [], "pad_1": ["pad:left_shoulder"], "pad_2": []},
+		{"id": "hero_next", "shape": "button", "contexts": ["exploring"], "name_key": "action.hero_next.name", "essential_keys": false, "essential_pad": false, "reserved_keys": [], "reserved_pad": [], "keys_1": ["wheel:down"], "keys_2": [], "pad_1": ["pad:right_shoulder"], "pad_2": []},
+		{"id": "hero_pick_1", "shape": "button", "contexts": ["exploring"], "name_key": "action.hero_pick_1.name", "essential_keys": false, "essential_pad": false, "reserved_keys": [], "reserved_pad": [], "keys_1": ["key:1"], "keys_2": [], "pad_1": [], "pad_2": []},
+		{"id": "hero_pick_2", "shape": "button", "contexts": ["exploring"], "name_key": "action.hero_pick_2.name", "essential_keys": false, "essential_pad": false, "reserved_keys": [], "reserved_pad": [], "keys_1": ["key:2"], "keys_2": [], "pad_1": [], "pad_2": []},
+		{"id": "hero_pick_3", "shape": "button", "contexts": ["exploring"], "name_key": "action.hero_pick_3.name", "essential_keys": false, "essential_pad": false, "reserved_keys": [], "reserved_pad": [], "keys_1": ["key:3"], "keys_2": [], "pad_1": [], "pad_2": []},
+		{"id": "hero_pick_4", "shape": "button", "contexts": ["exploring"], "name_key": "action.hero_pick_4.name", "essential_keys": false, "essential_pad": false, "reserved_keys": [], "reserved_pad": [], "keys_1": ["key:4"], "keys_2": [], "pad_1": [], "pad_2": []},
+		{"id": "use", "shape": "button", "contexts": ["exploring"], "name_key": "action.use.name", "essential_keys": true, "essential_pad": true, "reserved_keys": [], "reserved_pad": [], "keys_1": ["key:E"], "keys_2": [], "pad_1": ["pad:a"], "pad_2": []},
+		{"id": "free_pointer", "shape": "held", "contexts": ["exploring"], "name_key": "action.free_pointer.name", "essential_keys": false, "essential_pad": false, "reserved_keys": [], "reserved_pad": [], "keys_1": ["key:Alt@left"], "keys_2": [], "pad_1": [], "pad_2": []},
+		{"id": "open_hero_menus", "shape": "button", "contexts": ["exploring"], "name_key": "action.open_hero_menus.name", "essential_keys": false, "essential_pad": false, "reserved_keys": [], "reserved_pad": [], "keys_1": ["key:Tab"], "keys_2": [], "pad_1": ["pad:y"], "pad_2": []},
+		{"id": "open_map", "shape": "button", "contexts": ["exploring"], "name_key": "action.open_map.name", "essential_keys": false, "essential_pad": false, "reserved_keys": [], "reserved_pad": [], "keys_1": ["key:M"], "keys_2": [], "pad_1": ["pad:back"], "pad_2": []},
+		{"id": "open_system_menu", "shape": "button", "contexts": ["exploring", "watching"], "name_key": "action.open_system_menu.name", "essential_keys": false, "essential_pad": false, "reserved_keys": ["key:Escape"], "reserved_pad": ["pad:start"], "keys_1": [], "keys_2": [], "pad_1": [], "pad_2": []},
+		{"id": "navigate", "shape": "directions", "contexts": ["menu", "conversation"], "name_key": "action.navigate.name", "essential_keys": true, "essential_pad": true, "reserved_keys": [], "reserved_pad": [], "keys_1": ["key:Up", "key:Down", "key:Left", "key:Right"], "keys_2": ["key:W", "key:S", "key:A", "key:D"], "pad_1": ["pad:dpad_up", "pad:dpad_down", "pad:dpad_left", "pad:dpad_right"], "pad_2": ["pad:left_stick"]},
+		{"id": "confirm", "shape": "button", "contexts": ["menu", "conversation", "text_entry"], "name_key": "action.confirm.name", "essential_keys": true, "essential_pad": true, "reserved_keys": [], "reserved_pad": [], "keys_1": ["key:Enter"], "keys_2": ["key:Space"], "pad_1": ["pad:a"], "pad_2": []},
+		{"id": "back", "shape": "button", "contexts": ["menu", "conversation", "text_entry"], "name_key": "action.back.name", "essential_keys": true, "essential_pad": true, "reserved_keys": ["key:Escape"], "reserved_pad": ["pad:start"], "keys_1": ["mouse:right"], "keys_2": [], "pad_1": ["pad:b"], "pad_2": []},
+		{"id": "tab_previous", "shape": "button", "contexts": ["menu"], "name_key": "action.tab_previous.name", "essential_keys": false, "essential_pad": false, "reserved_keys": [], "reserved_pad": [], "keys_1": ["key:Q"], "keys_2": [], "pad_1": ["pad:left_shoulder"], "pad_2": []},
+		{"id": "tab_next", "shape": "button", "contexts": ["menu"], "name_key": "action.tab_next.name", "essential_keys": false, "essential_pad": false, "reserved_keys": [], "reserved_pad": [], "keys_1": ["key:E"], "keys_2": [], "pad_1": ["pad:right_shoulder"], "pad_2": []},
+		{"id": "shown_hero_previous", "shape": "button", "contexts": ["menu"], "name_key": "action.shown_hero_previous.name", "essential_keys": false, "essential_pad": false, "reserved_keys": [], "reserved_pad": [], "keys_1": ["key:Z"], "keys_2": [], "pad_1": ["pad:trigger_left"], "pad_2": []},
+		{"id": "shown_hero_next", "shape": "button", "contexts": ["menu"], "name_key": "action.shown_hero_next.name", "essential_keys": false, "essential_pad": false, "reserved_keys": [], "reserved_pad": [], "keys_1": ["key:C"], "keys_2": [], "pad_1": ["pad:trigger_right"], "pad_2": []},
+		{"id": "secondary", "shape": "button", "contexts": ["menu"], "name_key": "action.secondary.name", "essential_keys": false, "essential_pad": false, "reserved_keys": [], "reserved_pad": [], "keys_1": ["key:F"], "keys_2": [], "pad_1": ["pad:x"], "pad_2": []},
+		{"id": "scroll", "shape": "one_axis", "contexts": ["menu"], "name_key": "action.scroll.name", "essential_keys": false, "essential_pad": false, "reserved_keys": [], "reserved_pad": [], "keys_1": ["wheel:up", "wheel:down"], "keys_2": ["key:PageUp", "key:PageDown"], "pad_1": ["pad:right_stick"], "pad_2": []},
+		{"id": "delete", "shape": "button", "contexts": ["text_entry"], "name_key": "action.delete.name", "essential_keys": true, "essential_pad": false, "reserved_keys": [], "reserved_pad": [], "keys_1": ["key:Backspace"], "keys_2": ["key:Delete"], "pad_1": [], "pad_2": []},
+	]
+	var defs: Array[ActionDef] = []
+	for row: Dictionary in rows:
+		defs.append(ActionDef.from_row(row))
+	return defs

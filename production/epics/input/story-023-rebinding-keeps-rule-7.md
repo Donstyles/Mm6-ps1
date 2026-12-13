@@ -1,13 +1,13 @@
 # Story 023: A rebind swaps a clash, refuses what rule 7 forbids, and resets per device
 
 > **Epic**: Input and bindings
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (`src/input/`)
 > **Type**: Logic
 > **Estimate**: L
 > **Milestone**: 1
 > **Manifest Version**: 2026-12-13
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -69,7 +69,7 @@ The player may rebind anything except the reserved inputs, and the game must nev
 **Story Type**: Logic
 **Required evidence**: `tests/unit/input/input_rebinding_test.gd`, must exist and pass under `bash tests/run.sh`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] `tests/unit/input/input_rebinding_test.gd`, 18 tests pass.
 
 ---
 
@@ -77,3 +77,20 @@ The player may rebind anything except the reserved inputs, and the game must nev
 
 - Depends on: `production/epics/input/story-006-saved-binding-rows-are-applied.md`, `production/epics/input/story-009-contexts-and-rule-17-cancel.md`
 - Unlocks: `production/epics/input/story-024-capture-takes-the-next-input.md`, `production/epics/input/story-025-a-new-action-is-a-data-row.md`
+
+## Completion Notes
+
+- Seen failing (test written first): `SCRIPT ERROR: Invalid call. Nonexistent function 'set_slot' in base 'RefCounted (InputSystem)'.` (the run exits 3), then after the first build `line 232: expected 5, got 0` (the mouse's movement accepted on `move`).
+- Built: `Bindings.set_slot` (checks in ADR order: RESERVED, OTHER_SLOT, NOT_FOR_ACTION, TYPING_KEY, FIXED, REPEATED_DIRECTION, then clash with SWAPPED or TAKEN, NEW_CLASH by ruling R54, ESSENTIAL with reserved inputs counted), applied whole on a trial copy or not at all, a refusal logged on the `input` tag; `reset_action` (each slot through `set_slot`), `reset_device`, `reset_all`, `revision()`. `InputSystem.set_slot`, `reset_action_bindings`, `reset_device_bindings`, `reset_all_bindings` and `bound_slot`; `bindings_changed` is emitted once per applied change (a reset is one change, a reset that changes nothing emits nothing) in the next `read_input`, after `input_arrived_after_loss`.
+- Tests: one per GDD criterion (`test_ac07_...` to `test_ac59_...`), Semicolon on `delete` refused `TYPING_KEY` with `EngineInputHost` headless and with the fake, plus other-slot, may-not-hold, repeated direction, TAKEN, the resets and the signal count. `InputDefs.shipped()` (tests/support/factories/input_defs.gd) builds every shipped row in memory.
+- Deviations for a lead: (1) `InputSystem.set_slot` and `bound_slot` are public calls not in ADR-0009's Key Interfaces; the kit needs a direct change (AC-61's "asked for directly") and one slot for the bindings screen. (2) `src/input/input_requests.gd` (in this story's Files) is not created: the ADR's `InputRequests` holds only overlay calls, so it comes with story 024 (Capture) and 026 (Text entry). (3) Which actions may hold the mouse's movement (`look`), may not hold a typing key and have fixed keyboard slots (`delete`) are consts in `bindings.gd` naming rulings R55, R56 and R97, not data columns. (4) Decision 9 step 4's "the reader's taken set is rebuilt" is left to story 026, which owns `set_key_passthrough`.
+- Swap of a multi-input slot: when the other action's slot holds the whole input, it takes this slot's old inputs; when both are four-input slots it takes the old input at the same position; otherwise it loses the input (its slot is cleared, as a slot of several inputs is no longer whole) and the essential check applies.
+
+### Lead rulings (2026-12-13, after the build)
+
+1. **AC-61 against ADR-0009's order:** the ADR order stands (TYPING_KEY before FIXED). X on `delete` is refused either way; only the reason word differs. A GDD one-liner for the owner aligns AC-61. Recorded in ADR-0009's review record.
+2. **`InputSystem.set_slot` and `bound_slot`:** approved, added to ADR-0009 by a dated note.
+3. **`input_requests.gd`:** moves to story 024 and 026, where its overlay calls live.
+4. **Rule 7's structural limits as constants in `bindings.gd`:** accepted. They are rules of the game's controls, not tuning values.
+5. **Decision 9's fourth step (the reader's taken set rebuilt):** owed to story 026, with `set_key_passthrough`.
+6. **Swap rule for slots of several inputs** (as built: one-input slot takes the old inputs; two four-input slots swap by position; otherwise the other slot is cleared and the essential check applies): accepted. A GDD one-liner for the owner records it.

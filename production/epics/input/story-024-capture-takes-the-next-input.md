@@ -78,3 +78,7 @@ On the bindings screen the player presses the new input (rule 8). Capture is an 
 
 - Depends on: `production/epics/input/story-023-rebinding-keeps-rule-7.md`, `production/epics/input/story-016-navigate-repeats-on-the-interface-clock.md`
 - Unlocks: None
+
+### Carried in from story 023 (2026-12-13)
+
+Capture applies through `InputSystem.set_slot` (whole at once or refused). `input_requests.gd` is created here (with story 026). AC-61's X on `delete` is refused as TYPING_KEY by ADR-0009's order (lead ruling, story 023).

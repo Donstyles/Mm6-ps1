@@ -1007,3 +1007,11 @@ On a real machine (by hand, recorded in `production/qa/`):
 - 2026-12-13, the review's re-grade: Validation 31 also reads `Performance.MEMORY_STATIC` (probe
   G, kept in `prototypes/adr-probes/adr-0009/`), and says plainly what no test can see;
   TR-input-021 has a row in GDD Requirements Addressed.
+- 2026-12-13, lead note from input story 023's build: `InputSystem.set_slot(action, device, slot,
+  inputs)` and `InputSystem.bound_slot(action, device, slot)` join the Key Interfaces as the
+  bindings screen's direct change (AC-61's "asked for directly") and its read of one slot; Capture
+  (story 024) applies through `set_slot`. Decision 9's order stands as written: a typing key on
+  `delete` is refused as TYPING_KEY before the FIXED check, so AC-61's "X refused as fixed" reads
+  as "refused" (GDD one-liner owed). Rule 7's structural limits (only `look` holds mouse travel;
+  `delete` takes no typing key and has fixed keyboard slots) stay constants in `bindings.gd`, not
+  data columns.

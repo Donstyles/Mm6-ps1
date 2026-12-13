@@ -76,3 +76,7 @@ The one exception to "every event is handled": in Text entry, keys other than th
 
 - Depends on: `production/epics/input/story-023-rebinding-keeps-rule-7.md`, `production/epics/input/story-016-navigate-repeats-on-the-interface-clock.md`
 - Unlocks: `production/epics/input/story-027-text-entry-with-the-kit-field.md`
+
+### Carried in from story 023 (2026-12-13)
+
+Decision 9's fourth step, the reader's taken set rebuilt after a binding change, is built here with `set_key_passthrough`. `input_requests.gd` is shared with story 024.

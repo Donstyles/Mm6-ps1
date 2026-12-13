@@ -1,7 +1,7 @@
 # Story 009: The live context follows Game flow's top at the next input step, and a held action is cancelled and waits on a change
 
 > **Epic**: Input and bindings
-> **Status**: In Progress (open clauses below)
+> **Status**: Complete (all clauses closed; run /story-done)
 > **Layer**: Foundation (`src/input/`)
 > **Type**: Logic
 > **Estimate**: M
@@ -99,3 +99,8 @@ The same right trigger is `attack` in Exploring and `shown_hero_next` in Menu. W
 
 - Clause (2), "W held into Menu fires no navigate": CLOSED by `test_w_held_into_menu_fires_no_navigate_until_it_is_let_go_and_pressed_again` (seen failing with the Waiting filter broken: `line 197: W is Waiting: no navigate expected [], got ["navigate:0"]`). Clause (1) closed earlier.
 - Open: clause (3), AC-46, needs story 023's `set_slot`. Status stays In Progress.
+
+### Update (story 023, 2026-12-13)
+
+- Clause (3), AC-46: CLOSED by `test_ac46_pad_confirm_given_the_right_face_button_moves_back_in_every_shared_context` in `tests/unit/input/input_rebinding_test.gd`: after the pad's first `confirm` slot is set to the right face button, `confirm` fires on it in Menu, Conversation and Text entry, `back` fires on the bottom face button in all three, and `use` keeps it in Exploring. Seen failing before story 023's code: `SCRIPT ERROR: Invalid call. Nonexistent function 'set_slot' in base 'RefCounted (InputSystem)'.`
+- Every clause is now closed.
