@@ -12,7 +12,8 @@
 ## recorded by `_on_place_loaded` and acted on in the next `present`: the place's one sun pointed,
 ## the seven globals and the camera's clear colour from the manifest (story 029). The far picture
 ## (`FarPicture`, a child of `WorldViewport`; story 033) and the far camera, written with the world
-## camera's `far` in `_write_camera` (story 034). `make_sun`, each place's Sun (story 039). Not thread-safe: main thread only.
+## camera's `far` in `_write_camera` (story 034). `make_sun`, each place's Sun (story 039). Every shader in `WarmUpSource.SHADERS` held from `setup`
+## to `teardown` (`held_shaders`, story 040). Not thread-safe: main thread only.
 ##
 ## Example (App at Boot stage 10 (b), then (f); a test hands a `RecordingShaderGlobalWriter`):
 ## [codeblock]
@@ -126,6 +127,10 @@ var _far_near: float = 0.0
 var _far_far: float = 0.0
 # Story 021: the sun flecks' pattern, built in `setup` and let go in `teardown`.
 var _dapple_pattern: ImageTexture = null
+# Story 040: every shader in `WarmUpSource.SHADERS`, loaded on the main thread in `setup` and let go
+# in `teardown`, so a place loaded later on a loader thread finds each one already held (Godot 4.7.2
+# leaks one RefCounted per `#include` when a shader is first loaded on a loader thread).
+var _held_shaders: Array[Shader] = []
 var _window: WindowSize
 # Story 029: the place_loaded recorded and not yet acted on, the way to the sun the manifest gave
 # (it replaces the handed sun's basis once a manifest is loaded), and the camera the bridge was
@@ -174,7 +179,9 @@ func _init(globals: ShaderGlobalWriter = null, window: WindowSize = null) -> voi
 ## wide as the window's shape asks (`world_picture_size`; Decision 8, story 006); `world_picture`
 ## already covers the window (`WorldDisplay`). A second call on a set-up bridge is one fault and
 ## changes nothing; a bridge made with no `WindowSize` but handed a viewport reports one fault and
-## leaves the viewport's size alone.
+## leaves the viewport's size alone. After the globals, loads every shader in
+## `WarmUpSource.SHADERS` on the main thread and holds it until `teardown` (`held_shaders`, story 040),
+## so no place loaded later on a loader thread is the first to load one.
 func setup(knobs: RenderKnobs, view: PartyViewSource, view_knobs: ViewKnobs,
 		place: PlaceRenderView, world_viewport: SubViewport, world_picture: TextureRect,
 		fx_lights_max: int, logger: Log) -> void:
@@ -196,9 +203,17 @@ func setup(knobs: RenderKnobs, view: PartyViewSource, view_knobs: ViewKnobs,
 		_world_viewport.add_child(_light_pool.lights_node())
 		_make_far_picture()
 	_add_globals()
+	_hold_shaders()
 	if _world_viewport != null and _window == null:
 		logger.fault(_TAG, "setup: no WindowSize handed to the bridge; WorldViewport is not sized")
 	_fit_world_viewport()
+
+
+## The shaders `setup` loaded and holds, one per path of `WarmUpSource.SHADERS` in its order (story
+## 040; world-structure story 012, lead ruling 2). A copy: editing it changes nothing held. Empty
+## before `setup` and after `teardown`. Tests read it; no play module needs it.
+func held_shaders() -> Array[Shader]:
+	return _held_shaders.duplicate()
 
 
 ## The `MoverFeet` made once in `setup`; App hands it to Figures only (Boot stage 10 (d)). Null
@@ -372,7 +387,8 @@ func haze_colour_at(point: Vector3) -> Color:
 ## Removes every global `setup` added and lets go of what it made and was handed (ADR-0005
 ## D10), so a bridge set up next in the same process (Boot's "Try again") adds them again with no
 ## engine error, and tears the `LightPool` down, which takes `Lights` from `WorldViewport` and
-## frees it. App frees the node after. Does nothing on a bridge not set up.
+## frees it. Lets go of every held shader (story 040). App frees the node after. Does nothing on a
+## bridge not set up.
 func teardown() -> void:
 	if not _set_up:
 		return
@@ -394,6 +410,7 @@ func teardown() -> void:
 	_warm_up_source = null
 	_mover_feet = null
 	_dapple_pattern = null
+	_held_shaders.clear()
 	_knobs = null
 	_view = null
 	_view_knobs = null
@@ -413,6 +430,18 @@ func teardown() -> void:
 	_clear_env = null
 	_masks_manifest = null
 	_set_up = false
+
+
+# Story 040: loads each path of `WarmUpSource.SHADERS` here, on the main thread, after the globals are
+# added, and holds it until `teardown`. A path that does not load as a `Shader` is one fault each and
+# is left out.
+func _hold_shaders() -> void:
+	for path: String in WarmUpSource.SHADERS:
+		var shader: Shader = ResourceLoader.load(path) as Shader
+		if shader == null:
+			_logger.fault(_TAG, "setup: the listed shader %s did not load" % path)
+			continue
+		_held_shaders.append(shader)
 
 
 ## The F6 step (ADR-0004 Decision 2), added after Combat presentation and Sound. So far: first,

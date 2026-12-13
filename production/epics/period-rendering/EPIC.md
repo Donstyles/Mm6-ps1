@@ -124,7 +124,7 @@ Build order is the numbering; each story depends only on earlier ones, and cross
 | 037 | [The cut-out shader reads its mip levels, and a far crown keeps at least 95 percent of its outline at 30, 60 and 100 m](story-037-cutout-reads-mip-levels.md) | Visual/Feel | Complete | 2 | ADR-0002 |
 | 038 | [The warm-up compiles the cards' own-values shaders, so no card compiles a shader in play](story-038-warm-up-takes-card-own-shaders.md) | Integration | Complete | 2 | ADR-0002 |
 | 039 | [The render bridge makes the place's Sun, so no light is made outside src/render](story-039-render-bridge-makes-the-sun.md) | Integration | Complete | 2 | ADR-0008, ADR-0002 |
-| 040 | [The render bridge holds every listed shader from boot, so no thread-loaded place leaks](story-040-bridge-holds-every-shader-from-boot.md) | Integration | Ready | 2 | ADR-0002, ADR-0008 |
+| 040 | [The render bridge holds every listed shader from boot, so no thread-loaded place leaks](story-040-bridge-holds-every-shader-from-boot.md) | Integration | Complete | 2 | ADR-0002, ADR-0008 |
 
 36 stories: 7 Logic, 14 Integration, 1 UI, 14 Visual/Feel; 3 Blocked (029 and 030 Integration, 031 Logic), 33 Ready (027 advisory). Stories 032 to 036 (added 2026-12-14) carry ADR-0020's rendering work and depend on place pipeline stories 022, 071, 072, 074 and 076; `PieceCuller` itself is place pipeline story 022, code in `src/render/`, signed by this epic's lead.
 

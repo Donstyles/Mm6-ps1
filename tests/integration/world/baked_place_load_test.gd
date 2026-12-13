@@ -26,7 +26,7 @@ const FRAME_LIMIT: int = 600
 ## The cells' shader. Godot 4.7.2 leaks one RefCounted per `#include` (4 here) when a shader is
 ## first loaded on a loader thread (probed 2026-12-13: a threaded load of the shader alone leaks 4;
 ## a synchronous load, or a threaded load of a cell with the shader already held, leaks none). The
-## game holds its shaders from warm-up (Lead ruling needed, story 012); the threaded tests hold it
+## game holds its shaders from the render bridge's setup (render story 040); this suite has no bridge, so the threaded tests hold it
 ## the same way, loaded on the main thread before the place.
 const CELL_SHADER: String = "res://src/render/shaders/spatial_env_baked.gdshader"
 
