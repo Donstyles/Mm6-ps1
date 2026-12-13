@@ -1,0 +1,92 @@
+# Story 012: Closing tears down every module in reverse in the last frame, then quits
+
+> **Epic**: Boot, state and the composition root
+> **Status**: Ready
+> **Layer**: Foundation (Platform; `src/app/` is exempt from the layer rule)
+> **Type**: Integration
+> **Estimate**: M
+> **Manifest Version**: 2026-12-13
+> **Last Updated**: Not started (set by /dev-story)
+
+## Context
+
+Closing the window is never refused and never waits on a mode (Game flow rule 19). The engine makes the safe moment narrow: in `App._exit_tree()` every child is already out of the tree and `get_tree()` is null, so teardown there runs out of the tree and prints engine errors (probe P8). So App tears down inside the last frame instead: Game flow hears the close in F0 and calls `exit_after_frame()`, the rest of the frame runs, and App's `close_if_asked`, the last `f7_between` step, tears down every built module in reverse order with everything still in the tree, then quits. `_exit_tree()` only reports.
+
+**GDD**: `design/gdd/game-flow.md` (rule 19: closing the game; AC-21: "the game begins closing in that frame and no mode refuses")
+**Requirement**: `TR-flow-012` (served: "closing never refused"; its Game flow side, AC-21 in each mode, is the frame-loop-and-modes epic's story)
+*Requirement text lives in `docs/architecture/tr-registry.yaml`, read fresh at review time.*
+
+**ADR Governing Implementation**: ADR-0005: State management and dependency injection; ADR-0004: Frame order, modes and clocks
+**ADR Decision Summary**: ADR-0005 Decision 10 (At quit): App's `AppExit` adapter records `exit_after_frame()` and does not quit at once; `App.close_if_asked(clocks)` is the last step of `f7_between`; if an exit was asked it calls `teardown()` on `Services.built` in reverse order, FrameLoop excepted, then `get_tree().quit()`; nothing runs after that frame; `App._exit_tree()` does no real work and, if `close_if_asked` did not tear down, logs one fault through `Log`. ADR-0004 Decision 8 is changed to match: App records, its last `f7_between` step tears down and quits.
+**ADR Version**: ADR-0005 2026-12-12; ADR-0004 2026-12-12
+**ADR status check**: both Accepted; ADR-0005's ADR-0003 dependency covers the save (Save and load's F7 write before this step is not built here). Ready (noted in EPIC.md).
+
+**Engine**: Godot 4.7.2 | **Risk**: HIGH
+**Engine Notes**: Probes P7, P8: after `quit()` in `_process` the frame finishes; children get `_exit_tree` last first, still in the tree; then `App._exit_tree`, where children are out of the tree. `teardown` before `quit()` runs with them in the tree. ADR-0004 P5: nothing runs after that frame. FrameLoop is excepted because it is running the step; the engine frees it at quit and its method `Callable`s hold no reference (P4). Verify P8 again on every engine upgrade.
+
+**Control Manifest Rules (Foundation)**:
+- Required: in f7_between a module only records; `App.close_if_asked` is last in F7. (ADR-0004 D2, D8)
+- Required: `teardown()` is safe to call twice and emits nothing. (ADR-0005 D10)
+- Required: `auto_accept_quit = false`; `_notification` only sets the AppExit flag. (ADR-0004 D8)
+- Forbidden: real work in `App._exit_tree()`. (ADR-0005 D10)
+- Guardrail: one flag test a frame for `close_if_asked` (ADR-0005 Performance Implications), inside FrameLoop's 0.1 ms. (ADR-0013 D4 row 13)
+
+---
+
+## Acceptance Criteria
+
+*From ADR-0005 Decision 10 (At quit) and Game flow rule 19:*
+
+- [ ] **GIVEN** the booted game with Title on top, **WHEN** the window is asked to close, **THEN** in that same frame `close_if_asked`, registered last in `f7_between`, calls `teardown()` on every module in `built` in reverse build order except FrameLoop, with every node still in the tree, then calls `get_tree().quit()`; no later frame runs; `_exit_tree()` logs no fault; and in a run where `close_if_asked` did not tear down, `_exit_tree()` logs exactly one fault and does nothing else.
+
+---
+
+## Implementation Notes
+
+*Derived from ADR-0005 Decision 10 and ADR-0004 Decision 8:*
+
+- `App.close_if_asked(clocks: ClockView) -> void`: a step `func(clocks: ClockView) -> void`, registered at stage 12 as the last `f7_between` step, after Save and load's step when that exists. Per frame it is one flag test.
+- Order inside the frame (ADR-0004 D8): Game flow reads the close flag first in F0 (step 1a), emits `closing_began`, calls `AppExit.exit_after_frame()`; F1 to F7 run as normal; then this step.
+- `teardown()` emits no signal (a listener may already be torn down), so reverse order is safe.
+- `_exit_tree()`: a report only; it checks a private flag set by `close_if_asked` and logs one fault if it is false.
+- **Gap, decide before /dev-story**: `get_tree().quit()` inside the test runner would end the whole run. The record does not say how the test observes a real quit. The probes (P7, P8) ran App in its own engine process; the recommended way is the same: the suite starts a child `godot --headless` on a small test scene that boots App and asks to close, and reads that process's log and exit code. Agree it with the runner's owner (`tests/README.md`).
+
+---
+
+## Out of Scope
+
+- Story 013: the clean-end proof with `WeakRef`s and the orphan count.
+- Story 016: the failure screen's Quit, which runs before any FrameLoop exists.
+- Game flow's step 1a, `closing_began` and `quit_game()`: the frame-loop-and-modes epic (its AC-21 story).
+- What Save and load writes on the way out: Blocked until ADR-0003 is accepted.
+
+---
+
+## Files
+
+- `src/app/app.gd` (`close_if_asked`, `_exit_tree`)
+- `src/app/boot_stages.gd` (stage 12: `close_if_asked` last in `f7_between`)
+- `tests/integration/app/app_closing_test.gd`
+- a test scene for the child process, under `tests/integration/app/` (if the gap above is settled that way)
+
+---
+
+## QA Test Cases
+
+*Test cases not yet defined: run /qa-plan to generate them.* (QL-STORY-READY: NOT ASSESSED; the qa-lead agent could not be reached from the session that wrote this story.)
+
+---
+
+## Test Evidence
+
+**Story Type**: Integration
+**Required evidence**: `tests/integration/app/app_closing_test.gd`, must exist and pass under `bash tests/run.sh`.
+
+**Status**: [ ] Not yet created
+
+---
+
+## Dependencies
+
+- Depends on: `production/epics/boot-and-composition-root/story-011-boot-ends-on-title.md`; across epics, Game flow's close handling in `production/epics/frame-loop-and-modes/EPIC.md` (no stories yet)
+- Unlocks: `production/epics/boot-and-composition-root/story-013-clean-end-after-teardown.md`

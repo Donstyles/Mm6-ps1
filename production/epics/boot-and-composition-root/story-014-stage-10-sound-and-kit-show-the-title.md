@@ -1,0 +1,94 @@
+# Story 014: Stage 10 builds Sound, the kit and the options handout, and the windowed game shows the title
+
+> **Epic**: Boot, state and the composition root
+> **Status**: Ready
+> **Layer**: Foundation (Platform; `src/app/` is exempt from the layer rule)
+> **Type**: UI
+> **Estimate**: M
+> **Manifest Version**: 2026-12-13
+> **Last Updated**: Not started (set by /dev-story)
+
+## Context
+
+Milestone 1's first exit condition is that the game starts to a title through the real Boot. Story 011 puts Title on top of the mode stack; this story builds the parts of stage 10 that need no Proposed record, so the title is drawn and heard: (c) Sound with its voice pool, output, take loader and App's `ListenerView` adapter, and (f) the kit with the Title owner's `ModeAsker`, then the `OptionsHandout` and `hand_all()`, so every owner holds its options before frame 1. The proof is the game launched windowed, observed, and a retained screenshot of the title.
+
+**GDD**: `design/gdd/game-flow.md` (Title mode: a base mode entered from Boot; rule 11's "Boot to Title")
+**Requirement**: `TR-boot-???`
+*No registry entry matches (Platform module). The criterion is the epic's Definition of Done ("the game launches ... windowed to the Title mode through the real Boot, with a retained screenshot") with ADR-0005 Decision 9, stage 10 (c) and (f).*
+
+**ADR Governing Implementation**: ADR-0005: State management and dependency injection; ADR-0011: The interface layer; ADR-0012: Sound; ADR-0015: Settings and the options file
+**ADR Decision Summary**: ADR-0005 Decision 9, stage 10: (c) `VoiceBusPool`, `EngineVoiceOutput`, `ResTakeLoader`, App's `ListenerView` adapter, `sound` (setup, add_child); (f) `kit` (`ModeChoices`, input as `InputActions` and `InputRequests`, `sound.requests()`, Hero actions' `HeroPicks`; each screen owner's `ModeAsker` handed with that screen's define); last `options_handout = OptionsHandout(settings as OptionsView, the seven owners' set_options Callables, logger)` and `options_handout.hand_all()`. ADR-0011: the interface is one `CanvasLayer` at the window's resolution, drawn by kit pieces; each screen is bound to one mode and shown from the kit's step in `f2_input`. ADR-0012: Sound is a Node set up by App at stage 10 and added under App.
+**ADR Version**: ADR-0005 2026-12-12; ADR-0011 2026-12-13; ADR-0012 2026-12-12; ADR-0015 2026-12-13
+**ADR status check**: all Accepted. ADR-0011 names ADR-0002 (Proposed) for the world picture (`WorldDisplay`, chip placement), which this story does not build; ADR-0015 names ADR-0003 for its write method; ADR-0005 for the save. Stage 10 (a), (b), (d), (e) are Blocked and left out. Ready (noted in EPIC.md).
+
+**Engine**: Godot 4.7.2 | **Risk**: HIGH
+**Engine Notes**: ADR-0011 HIGH: 4.5 AccessKit, 4.6 split focus, 4.7 `offset_transform_*` and new stretch defaults. ADR-0012 MEDIUM: 4.7 removes `AudioEffectSpectrumAnalyzer` (check `breaking-changes.md`); the whole-game test runs `EngineVoiceOutput` headless on the Dummy audio driver. Probe P2: Nodes get `setup` before `add_child`.
+
+**Control Manifest Rules**:
+- Required (Foundation): adding a module means a `Services` field, its stage line, its append to `built`, its `wire_<module>`, and its ModeAsker where it asks. (ADR-0005 G13)
+- Required (Foundation): options reach an owner only through App's `OptionsHandout` calling its `set_options`, which only stores. (ADR-0015 D8)
+- Required (Foundation): a capability is an object App hands you; never pass it on, store it elsewhere or make one. (ADR-0005 D4)
+- Forbidden (Foundation): an owner holding Settings or `OptionsView`. (ADR-0015 D8, G6)
+- Forbidden (Foundation): stage 10 connecting anything (stage 11 does). (ADR-0005 D9)
+- Guardrail: start-up 3 s target, 10 s ceiling. (ADR-0013 D6)
+
+---
+
+## Acceptance Criteria
+
+*From the epic's Definition of Done and ADR-0005 Decision 9, stage 10 (c) and (f):*
+
+- [ ] **GIVEN** the real Boot with stage 10's Sound, kit and options handout parts, **WHEN** the game is launched windowed at 1280x720 with `commands.run`, **THEN** the title screen is drawn by the kit and Title is on top, `sound`, `kit` and `options_handout` are set in `Services` and in `built`, `hand_all()` ran once before frame 1, no fault is logged, and a screenshot of the title is retained in `production/qa/evidence/story-014-stage-10-sound-and-kit-show-the-title/`.
+
+---
+
+## Implementation Notes
+
+*Derived from ADR-0005 Decision 9 stage 10, ADR-0011 Decisions 1 and 6, ADR-0012, ADR-0015 Decision 8:*
+
+- Order inside stage 10 is ruling 21's: (c) before (f); the `OptionsHandout` is last, then `hand_all()`. `VoiceBusPool` and `VoiceOutput` get no `Services` field: App hands them to Sound and appends them to `built` (Decision 9).
+- `settings` goes as `OptionsEditor` only to the options and bindings screens' owner (system 35, not built): not here.
+- The Title screen and its owner are the title-screen epic's; this story hands the Title owner its `ModeAsker` with the screen's define (Decision 4's table).
+- Screenshot procedure: `.claude/docs/run-and-observe.md` (launch windowed at 1280x720, wait at least 60 frames, capture, `Read` the PNG, retain it under the story's evidence folder).
+- **Open question, rule before /dev-story**: several constructor arguments of stage 10 come from modules Milestone 1 does not build. `Kit.setup` takes `picks: HeroPicks` (Hero actions, Milestone 3); `Sound.setup` takes `query: WorldQuery` (stage 9, Milestone 2) and a `ListenerView` whose App adapter reads Movement's keeper (Milestone 2) and whose rooms come through ADR-0001's manifest (Blocked); `OptionsHandout._init` takes seven owners' `set_options` Callables, three of which (`hud_set`, `feedback_set`, `movement_set`) have no owner yet. No record says what App passes before those owners exist. ADR-0005 Decision 2's soft-dependency rule ("passed as `null`, checked once, and its doc comment says what the module does without it") is the mechanism in the records, but ADR-0011, ADR-0012 and ADR-0015 do not declare these arguments soft. The recommended ruling, for the lead programmer or `/architecture-decision` on those records: declare them soft for Milestone 1 in the receiving modules' records. Do not invent stand-in classes in `src/app/` without that ruling.
+
+---
+
+## Out of Scope
+
+- The HUD (stage 10 (f)'s `hud`): Milestone 2, the HUD epic.
+- Stage 10 (a) Save and load and World structure's file source, (b) the render bridge, (d) Figures and Combat presentation, (e) the world: Blocked until ADR-0003, ADR-0002 and ADR-0014 are accepted (control manifest).
+- Wiring Sound's `top_changed` and the options handout's `options_changed` (stage 11 rows 18 and 12a): the events-and-wiring epic, called from story 011's stage 11.
+- The title screen's look and entries: `production/epics/title-screen/EPIC.md`.
+
+---
+
+## Files
+
+- `src/app/boot_stages.gd` (stage 10 (c) and (f))
+- `src/app/services.gd` (fields `sound`, `kit`, `options_handout`)
+- `src/app/app.gd` (the `ListenerView`, `WindowSize` and `ReaderState` adapters)
+- `tests/integration/app/app_stage_ten_test.gd`
+- `production/qa/evidence/story-014-stage-10-sound-and-kit-show-the-title/01-title.png`
+
+---
+
+## QA Test Cases
+
+*Test cases not yet defined: run /qa-plan to generate them.* (QL-STORY-READY: NOT ASSESSED; the qa-lead agent could not be reached from the session that wrote this story.)
+
+---
+
+## Test Evidence
+
+**Story Type**: UI
+**Required evidence**: a retained screenshot of the title screen in `production/qa/evidence/story-014-stage-10-sound-and-kit-show-the-title/`; and `tests/integration/app/app_stage_ten_test.gd` for the `Services` and `hand_all` checks, passing under `bash tests/run.sh`.
+
+**Status**: [ ] Not yet created
+
+---
+
+## Dependencies
+
+- Depends on: `production/epics/boot-and-composition-root/story-011-boot-ends-on-title.md`; across epics, the Milestone 1 stories of `production/epics/sound/EPIC.md`, `production/epics/interface-kit/EPIC.md`, `production/epics/settings-and-options/EPIC.md` (`OptionsHandout`) and `production/epics/title-screen/EPIC.md` (none has stories yet)
+- Unlocks: `production/epics/boot-and-composition-root/story-018-whole-game-boot-test.md`

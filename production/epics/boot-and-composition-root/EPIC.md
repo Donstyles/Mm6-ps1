@@ -7,7 +7,7 @@
 > **Status**: Ready (parts Blocked: ADR-0002, ADR-0003, ADR-0014)
 > **Engine Risk**: HIGH
 > **Manifest Version**: 2026-12-13
-> **Stories**: Not yet created: run `/create-stories boot-and-composition-root`
+> **Stories**: 19 stories (see Stories below)
 
 ## Overview
 
@@ -51,6 +51,40 @@ Marked as `docs/architecture/control-manifest.md` (Manifest Version 2026-12-13) 
 
 - Save store, `FieldWriter`, the collect step, and the master seed kept through a save: **Blocked until ADR-0003 is accepted** (ADR-0005 D6, D7, D9 stage 7). Boot stage 7's `WorldState` and `SaveFile`, and stage 10 (a)'s Save and load, rest on the same record.
 - Boot stage 10 (b) the render bridge, (d) Figures and Combat presentation's render-bridge inputs (`view_kick`, `picture_view`, `mover_feet`), (e) the world's party-view node and figures: **Blocked until ADR-0002 and ADR-0014 are accepted** (ADR-0005 D9).
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | [Log records each level in order and counts faults](story-001-log-records-levels-and-counts-faults.md) | Logic | Ready | ADR-0005 |
+| 002 | [StableHash gives the published FNV-1a 64 values](story-002-stable-hash-gives-published-values.md) | Logic | Ready | ADR-0005 |
+| 003 | [SeededChance draws stay in range and master seeds are built from two words](story-003-seeded-chance-draws-stay-in-range.md) | Logic | Ready | ADR-0005 |
+| 004 | [ChanceStreams cache by name, reseed in place and refuse bad seeds](story-004-chance-streams-cache-and-reseed.md) | Logic | Ready | ADR-0005 |
+| 005 | [A stream's draws are not disturbed by another stream's draws](story-005-streams-do-not-disturb-each-other.md) | Logic | Ready | ADR-0005 |
+| 006 | [Every narrow base is abstract, stateless and takes no _init parameters](story-006-narrow-bases-are-abstract-and-stateless.md) | Logic | Ready | ADR-0005 |
+| 007 | [The ban check finds every planted line and passes a clean tree](story-007-ban-check-finds-planted-lines.md) | Integration | Ready | ADR-0005 |
+| 008 | [App is the only node of the main scene and keeps a pre-filled field](story-008-app-main-scene-keeps-prefilled-fields.md) | Integration | Ready | ADR-0005 |
+| 009 | [Boot stage 1 builds the log, the exit adapter, the clocks, the Deferrer and the chance streams](story-009-boot-stage-1-builds-the-core.md) | Integration | Ready | ADR-0005, ADR-0004 |
+| 010 | [Boot stages 2 to 6 build data, text, settings, Game flow and input in order](story-010-boot-stages-2-to-6-in-order.md) | Integration | Ready | ADR-0005, ADR-0007, ADR-0015, ADR-0004, ADR-0009 |
+| 011 | [Boot ends with the wiring, the frame loop and the launch, and Boot is left for Title](story-011-boot-ends-on-title.md) | Integration | Ready | ADR-0005, ADR-0004, ADR-0006 |
+| 012 | [Closing tears down every module in reverse in the last frame, then quits](story-012-closing-tears-down-in-the-last-frame.md) | Integration | Ready | ADR-0005, ADR-0004 |
+| 013 | [A closed game leaves nothing behind](story-013-clean-end-after-teardown.md) | Integration | Ready | ADR-0005 |
+| 014 | [Stage 10 builds Sound, the kit and the options handout, and the windowed game shows the title](story-014-stage-10-sound-and-kit-show-the-title.md) | UI | Ready | ADR-0005, ADR-0011, ADR-0012, ADR-0015 |
+| 015 | [A refused required data file stops Boot on the start-up failure screen](story-015-start-up-failure-screen.md) | UI | Ready | ADR-0007, ADR-0005, ADR-0004 |
+| 016 | [Try again on the failure screen reruns Boot cleanly, and Quit closes the game](story-016-failure-screen-try-again-and-quit.md) | Integration | Ready | ADR-0007, ADR-0005 |
+| 017 | [The physics behaviour check passes on the pinned engine, frees every RID, and stops Boot on a difference](story-017-physics-behaviour-check.md) | Integration | Ready | ADR-0010, ADR-0005, ADR-0007 |
+| 018 | [The whole-game Boot test reaches Title headless with every Milestone 1 service built](story-018-whole-game-boot-test.md) | Integration | Ready | ADR-0005, ADR-0004 |
+| 019 | [An exported Linux build starts to the title](story-019-export-build-starts-to-title.md) | Integration | Ready | ADR-0007, ADR-0013 |
+
+Build order is the numbering. Choices made under the owner's standing leave ("You decide. Strong foundation.") by `/create-stories` on 2026-12-13:
+
+- **Granularity.** `story_granularity: fine` (one criterion a story), so the suggested eight-story split became nineteen. Each criterion is an ADR Validation item or a Definition of Done line, since `design/gdd/game-flow.md` states criteria only for Game flow itself.
+- **Partial dependencies read as the records state them.** ADR-0005 (and ADR-0010, ADR-0011, ADR-0013, ADR-0015) name a Proposed record in Depends On only for one part ("the part resting on it stays blocked until it is accepted"). Stories that build none of that part are Ready; each says so in its ADR status check. `adr-status.sh` lists those dependencies without the scope, so `/story-readiness` may flag them: the record's own wording is the answer.
+- **No Blocked stories are written.** The Blocked Parts above get none until their records are accepted, as this epic and the control manifest say.
+- **Added to scope.** `tools/ci/spine_check.sh` and its CI step (story 007): ADR-0005's Migration Plan puts it in the first stories and no other epic owns it. The physics behaviour check (story 017) is App's per architecture § 4.1.
+- **Requirement IDs.** Only TR-flow-020 is registered for this epic (stories 015, 016); story 012 serves TR-flow-012. The rest carry `TR-boot-???` until `/architecture-review` registers this Platform module's requirements.
+- **QL-STORY-READY: NOT ASSESSED.** The qa-lead agent could not be reached from the session that wrote the stories; each story's QA Test Cases point to `/qa-plan`.
+- **Open questions inside stories** (each must be ruled before `/dev-story` of that story): the Deferrer's `deferred_calls_max` at stage 1 before data is read (009); Settings' disk and display hosts are not pre-fillable in Boot tests (010); how a test observes a real `quit()` (012); stage 10 arguments from modules Milestone 1 does not build: `HeroPicks`, `WorldQuery`, the keeper-backed `ListenerView`, three `OptionsHandout` owners (014).
 
 ## Definition of Done
 
