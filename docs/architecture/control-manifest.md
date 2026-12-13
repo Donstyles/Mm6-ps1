@@ -1,6 +1,6 @@
 # Control Manifest
 
-> **Engine**: Godot 4.7.2 (GDScript; Jolt physics). Renderer: Compatibility (`gl_compatibility`), ADR-0002 D1 (Accepted 2026-12-13). `project.godot` and `project.yaml` still say Forward+ until ADR-0002's acceptance story sets them (ADR-0002 Migration Plan).
+> **Engine**: Godot 4.7.2 (GDScript; Jolt physics). Renderer: Compatibility (`gl_compatibility`), ADR-0002 D1 (Accepted 2026-12-13). `project.godot` and `project.yaml` set it (period rendering story 001, 2026-12-13); a windowed run reports driver `opengl3`.
 > **Last Updated**: 2026-12-13
 > **Manifest Version**: 2026-12-13.2 (amended the same day after acceptance: the boot epic's rulings, three Required lines, one Forbidden line and two Test Rules lines, marked "boot rulings"; amended again the same day by the technical director: three Required lines from the ADR-0004 and ADR-0005 amendments of 2026-12-13, marked "amendment 2026-12-13"; and again the same day: two Required lines and one Forbidden line from ADR-0011's amendment of 2026-12-13, marked "ADR-0011 amendment 2026-12-13"; version 2026-12-13.2, the same day: ADR-0002 accepted, its rules added under "Rendering (ADR-0002)" and every "Blocked until ADR-0002" lifted)
 > **ADRs Covered**: ADR-0002, ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0015, ADR-0017, ADR-0018 (the thirteen Accepted on 2026-12-13, and ADR-0002, Accepted later the same day)

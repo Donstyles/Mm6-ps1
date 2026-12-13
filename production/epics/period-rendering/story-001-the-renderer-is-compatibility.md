@@ -1,13 +1,13 @@
 # Story 001: The renderer is Compatibility: both renderer keys, the feature tag and `project.yaml` change in one commit, and the running engine reports `gl_compatibility`
 
 > **Epic**: Period rendering and the render bridge
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Foundation (project settings; ADR-0002 and the manifest's "Rendering (ADR-0002)")
 > **Type**: Integration
 > **Estimate**: S
 > **Milestone**: 2 (critical path: every later picture, and ADR-0013's benchmark, needs it)
 > **Manifest Version**: 2026-12-13.2
-> **Last Updated**: Not started (set by /dev-story)
+> **Last Updated**: 2026-12-13
 
 ## Context
 
@@ -37,8 +37,8 @@ Every earlier screenshot in `production/qa/evidence/` was taken with the rendere
 
 *From ADR-0002 Migration Plan and Last Verified (the check left to this story):*
 
-- [ ] **GIVEN** `project.godot` with `renderer/rendering_method="gl_compatibility"` and `renderer/rendering_method.mobile="gl_compatibility"` under `[rendering]`, `config/features=PackedStringArray("4.7", "GL Compatibility")`, and `project.yaml` with `rendering: "Compatibility"`, **WHEN** the engine starts under `bash tests/run.sh`, **THEN** `ProjectSettings` gives `gl_compatibility` for both keys, the feature list names "GL Compatibility" and not "Forward Plus", `RenderingServer.get_current_rendering_method()` is `gl_compatibility`, and the `rendering:` line of `project.yaml` reads `"Compatibility"`.
-- [ ] **GIVEN** the same files, **WHEN** the game is launched windowed under xvfb with no `--rendering-method` or `--rendering-driver` argument, **THEN** it reports method `gl_compatibility` and driver `opengl3`, the title shows, and the whole `bash tests/run.sh` passes as it did before the change.
+- [x] **GIVEN** `project.godot` with `renderer/rendering_method="gl_compatibility"` and `renderer/rendering_method.mobile="gl_compatibility"` under `[rendering]`, `config/features=PackedStringArray("4.7", "GL Compatibility")`, and `project.yaml` with `rendering: "Compatibility"`, **WHEN** the engine starts under `bash tests/run.sh`, **THEN** `ProjectSettings` gives `gl_compatibility` for both keys, the feature list names "GL Compatibility" and not "Forward Plus", `RenderingServer.get_current_rendering_method()` is `gl_compatibility`, and the `rendering:` line of `project.yaml` reads `"Compatibility"`.
+- [x] **GIVEN** the same files, **WHEN** the game is launched windowed under xvfb with no `--rendering-method` or `--rendering-driver` argument, **THEN** it reports method `gl_compatibility` and driver `opengl3`, the title shows, and the whole `bash tests/run.sh` passes as it did before the change.
 
 ---
 
@@ -77,7 +77,7 @@ Every earlier screenshot in `production/qa/evidence/` was taken with the rendere
 **Story Type**: Integration
 **Required evidence**: `tests/integration/render/render_renderer_is_compatibility_test.gd`, must exist and pass under `bash tests/run.sh` (seen failing first, before the files change). Because the change is player-observable, also a retained title screenshot under the project setting with its method and driver line, in `production/qa/evidence/period-rendering-story-001-compatibility/`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing: `tests/integration/render/render_renderer_is_compatibility_test.gd` (5 tests); title screenshot, method and driver line and stamp in `production/qa/evidence/period-rendering-story-001-compatibility/`.
 
 ---
 
@@ -85,3 +85,23 @@ Every earlier screenshot in `production/qa/evidence/` was taken with the rendere
 
 - Depends on: none.
 - Unlocks: every other story of this epic; the benchmark run in `production/epics/measuring-and-budgets/EPIC.md` (its `gl_compatibility` precondition).
+
+---
+
+## Completion Notes (2026-12-13)
+
+Complete: both criteria met.
+
+- **Built**: `project.godot`: `config/features=PackedStringArray("4.7", "GL Compatibility")`, and under `[rendering]` `renderer/rendering_method="gl_compatibility"` and `renderer/rendering_method.mobile="gl_compatibility"` (the form the editor writes). `project.yaml`: `rendering: "Compatibility"`. Nothing else in either file was changed; `max_lights_per_object` and `max_renderable_lights` are not written (the test checks both stay 8 and 32 and are absent from the file). The `[navigation]` and Jolt lines in `project.godot` are world queries story 009's, not this story's.
+- **Test**: `tests/integration/render/render_renderer_is_compatibility_test.gd`, 5 tests: both keys, the feature list (has "GL Compatibility", lacks "Forward Plus"), `RenderingServer.get_current_rendering_method()`, the one `rendering:` line of `project.yaml`, and the two light limits at their unwritten defaults.
+- **Seen failing first** (before the files changed): `line 24: rendering/renderer/rendering_method expected "gl_compatibility", got "forward_plus"`; `line 25: ... .mobile expected "gl_compatibility", got "mobile"`; `line 30: features ["4.7", "Forward Plus"] lack GL Compatibility`; `line 35: expected "gl_compatibility", got "forward_plus"`; `line 45: expected "Compatibility", got "Forward+"` (1 passed, 4 failed). Broken on purpose after green (the `.mobile` line removed, `project.yaml` set back to `Forward+`): 2 failed, the same lines 25 and 45; restored.
+- **Probes (4.7.2, this container)**: before the change, windowed under xvfb with no override the engine ran `Vulkan 1.4.318 - Forward+` on llvmpipe (method `forward_plus`, driver `vulkan`). After it, with no `--rendering-method` or `--rendering-driver`: `OpenGL API 4.5 (Core Profile) Mesa 25.2.8 - Compatibility - Using Device: Mesa - llvmpipe` and `PROBE method=gl_compatibility driver=opengl3`. Headless reports the configured method and driver name (`gl_compatibility`, `opengl3` after; `forward_plus`, `vulkan` before).
+- **Run result: OBSERVED**: the title screen under the project's own setting: the sheet plate with "The Folded Kingdom", the hand on "New game" (struck through, unavailable), "Load" struck through, "Quit", and the reason line "Comes with the first place" on the brown table. `production/qa/evidence/period-rendering-story-001-compatibility/01-title-under-project-setting-1152x648.png` (Movie Maker frame 89 of 90, 1152x648, the project's unset viewport size). Against `title-story-002-title-screen-shown/01-real-game-title-1152x648.png` it differs only in the box (327, 488) to (497, 502), the reason line interface-kit story 011 added after that shot; against the same launch under Forward+ it is within 1 in 255. The method and driver lines are in `method-and-driver.txt` beside it; `stamp.txt` hashes the three files.
+- **Visual captures**: every script under `tests/visual/` and the title were run in two scratch copies of the project, Forward+ (no override) and Compatibility (this change). All exited 0 with the same log lines (the container's missing sound card, and App's known fault when `--quit-after` ends the title run). Pixel differences between the two renderers are at most 2 in 255 everywhere (anti-aliased text edges); 36 of the 139 images are identical. No capture behaves differently, so no before and after pair is kept.
+- **Suite**: `bash tests/run.sh` 1541 passed, 0 failed, 222 suites (1488 and 217 before this run's three stories); `tests/support/selfcheck.sh` and `tools/ci/spine_check.sh .` pass. One mid-run full suite showed 4 spine failures from `src/core/world_query/physics_world_query.gd:24` (another builder's in-progress doc comment holding `print(`); fixed by them, green on re-run.
+- **Owed (coordinator)**: the control manifest's Engine line and the measuring epic's "benchmark waits" line (Implementation Notes). The commit, when the owner asks: `chore: set the renderer to Compatibility (ADR-0002 acceptance)`, body `Story: period-rendering-001`.
+- **Side observation, not this story's**: the committed evidence in `interface-kit-story-007-five-states`, `-010-screen-shown` and `-012-sheet-frame` differs from today's render under either renderer (up to 181 in 255 over large areas), so those shots predate later kit look changes.
+
+## Lead rulings (2026-12-13)
+
+Accepted as built; the screenshot was looked at by the lead (title under Compatibility, same as Forward+ within 1 in 255). The stale evidence of interface-kit stories 007, 010 and 012 (older than later look changes) is owed a retake, not caused by this change.

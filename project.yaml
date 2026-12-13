@@ -38,7 +38,7 @@ engine:
   name: "Godot"
   version: "4.7.2"
   language: "GDScript"
-  rendering: "Forward+"
+  rendering: "Compatibility"
   physics: "Jolt"
 
 specialists:

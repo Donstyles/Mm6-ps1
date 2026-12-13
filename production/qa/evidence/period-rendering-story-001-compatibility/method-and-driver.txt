@@ -1,0 +1,9 @@
+# Windowed run under xvfb, no --rendering-method or --rendering-driver, 2026-12-13, Godot 4.7.2
+# xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --windowed --resolution 1280x720 -s <probe printing RenderingServer.get_current_rendering_method() and get_current_rendering_driver_name()>
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+PROBE method=gl_compatibility driver=opengl3 setting=gl_compatibility mobile=gl_compatibility features=["4.7", "GL Compatibility"]
+# Title run (01-title-under-project-setting-1152x648.png, Movie Maker frame 89 of 90):
+# xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --windowed --resolution 1280x720 --write-movie <scratch>/title.png --quit-after 90
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+Movie Maker mode enabled, recording movie in 1152×648 @ 60 FPS...
+Done recording movie at path: <scratch>/title.png

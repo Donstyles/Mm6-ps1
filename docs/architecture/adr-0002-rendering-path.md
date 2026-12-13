@@ -2115,3 +2115,12 @@ The reviews themselves hold each finding; this says what each round changed.
 - `design/gdd/reviews/cross-document-rulings-2026-12-12.md`: rulings R77, R78, R79, R80, R89,
   R91 and R100.
 - `production/roadmap.md`, Milestone 1.
+
+## Amendment 2026-12-13: `haze_fade_edge` starts at 0.25 m
+
+Found by period rendering story 002: this record's own triangle bound at `haze_blend_side` 1 m and
+side 4 gives 0.2549 m, so the start value 0.26 m given above (Decision 7's example, the knob table,
+the review record's R100) sits just above its own bound and would miss the fade by about 2.08 in 255
+at a corner, over Validation Criterion 21's 2. Ruling: `haze_fade_edge` starts at **0.25 m** (misses
+by at most 1.92 in 255); read every "0.26 m" for `haze_fade_edge` above as 0.25 m. The measured
+shadow figures of 0.262 are a different quantity and do not change.
