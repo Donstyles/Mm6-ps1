@@ -104,7 +104,9 @@ No code. Architecture § 4.2 row 28: `src/settings/`, `option`, `set_option`, `o
 
 ### Requirements
 
-Read at stage 4, bindings to `InputSystem` at stage 6 (review rulings, Name 9); an outcome for a
+Read at stage 4, bindings to `InputSystem` at stage 6 (ruling 9 of the review's rulings,
+`docs/architecture/review-rulings-2026-12-13.md`, where every ruling this record cites by number
+is kept); an outcome for a
 missing, damaged, older and newer file; per-option outcomes for bad values; every owner's options
 delivered before frame 1 and on change, engine options to the engine; unit tests with no file I/O.
 
@@ -158,8 +160,8 @@ Input's Player knobs' starting values leave `input_knobs.json`. A limit that mus
 the `OptionDef`s and returns the set values and a `ValidationReport`. No `FileSpec` is built at run
 time; `check_text` is not used for this file. Text is parsed with `JSON.new().parse`, then ADR-0007's
 `JsonScan` reports a **repeated key** as a `WARNING` with its line; the parser has kept the last
-value (F11), and the reader reads that. The top level must be an object with a whole `schema` and a
-`knobs` object, else the file is damaged (Decision 4).
+value (F11), and the reader reads that. The top level must be an object with a `knobs` object, and
+its version is first decided by `OptionsReader.schema_of`, before migration (Decision 4).
 
 Every JSON number arrives as a `float` (F11; ADR-0007 Decision 4). A whole number is told by
 ADR-0007 Decision 4's rule: finite first (`1e400` reads as `inf`, F11), then `x == floor(x)`, then
@@ -170,7 +172,7 @@ the range compared as a float, then `int()`.
 | A name no row has | **Dropped**, `WARNING`; gone at the next write |
 | A number or whole number out of range | **Clamped** to the nearer end, `CLAMPED` (Sound's `step` knob: "A value outside the range is brought to its nearest end") |
 | Wrong kind, `NaN` or infinite, a fraction in a `whole`, a word not listed (exact case) | **That option unset**, its default holds, `REFUSED`; never rounded |
-| An `idents` item that is not an identifier (ADR-0007's identifier rule) | **That item dropped alone**, `REFUSED`; items past `max_items` dropped; the owner drops items it does not know |
+| An `idents` item that is not an identifier (ADR-0007's identifier rule) | **That item dropped alone**, `REFUSED`; a repeated item kept once, at its first place, before `max_items` counts; items past `max_items` dropped; the owner drops items it does not know |
 | Absent | Unset |
 
 Settings keeps only set values: `option_is_set` tells "the player chose Standard" from "never
@@ -181,14 +183,17 @@ of range is held and stored; an unknown name or the wrong kind is refused (`fals
 `bindings.json` is read with `DataCatalog.check_text` and `InputSchema.saved_bindings_spec(actions,
 version)`, which App builds at stage 4 from the stage 2 `ActionDef`s and hands to Settings (Settings
 names no Input class). A row naming an action, or an input whose text form no longer parses, is
-dropped and the rest kept (Input Edge Cases; ADR-0009's spec).
+dropped and the rest kept (Input Edge Cases; ADR-0009's spec). For `bindings.json` ADR-0007's rules
+hold whole: a repeated key refuses the file (Decision 4: damaged); a trailing comma is a warning in
+both files (the parser accepts one and `JsonScan` reports it, measured in ADR-0007 Decision 3).
 
 ### 4. The states of a file, and what a read does
 
-Per file, as ADR-0003 Decision 8: **good** (an object with a whole `schema` from 1 to this build's
-version that migrates and reads), **newer** (`schema` a whole number above this build's),
-**damaged** (opens and fails any other check, a top-level array or `"schema": "1"` included, F5,
-F11), **unreadable** (exists, cannot be opened) or **missing**. Trailing NUL bytes after whole JSON
+Per file, as ADR-0003 Decision 8. The version is decided first, for both files, by
+`OptionsReader.schema_of` on the parsed text, before migration and before `check_text`: **good**
+(`schema_of` from 1 to this build's version, and the file migrates and reads), **newer**
+(`schema_of` above this build's), **damaged** (`schema_of` -1, or it fails any later check, a
+top-level array or `"schema": "1"` included, F5, F11), **unreadable** (exists, cannot be opened) or **missing**. Trailing NUL bytes after whole JSON
 read as good (F5). A read tries main, then `.bak`, then `.bak.old`; never `.tmp`, `.damaged` or
 `.from-schema-<N>`; and never writes, renames or removes.
 
@@ -316,18 +321,21 @@ later offer others") is one row and one `DisplayHost` call.
 
 ### 10. The options known today
 
-Names and choices only; defaults and ranges are the GDDs', written in the rows.
+Full ids, as the owners' records spell them; defaults and ranges are the GDDs', written in the
+rows. Paths are under `res://`. Those marked * follow ADR-0007 Decision 1's rule
+(`assets/data/<slug>/<slug>_<name>.json`) because the owner's record does not yet name the file; the
+owner's record fixes the folder.
 
 | File | Options | GDD |
 |---|---|---|
-| `feedback_options.json` | `harm_numbers`, `view_kick`, `slowed_moments` (flags); `bright_effects` (`full`, `dimmed`) | Combat presentation rule 50 |
-| `ui_options.json` | `text_size` (`standard`, `large`, `largest`; often unset); `plain_lettering`, `motion` (flags) | Interface rules 35, 36; ADR-0011 Decision 2 |
-| `hud_options.json` | `aim_mark` (`when_aiming`, `always`) | HUD rule 39, Dependencies row 28 |
-| `sound_options.json` | five volumes (whole, 0 to `volume_steps`); `output_mode` (`stereo`, `mono`); `mute_in_background` (flag) | Sound rules 4, 23 |
-| `input_options.json` | `dz_inner_left`, `dz_inner_right`, `look_sens_stick`, `look_sens_mouse`, `vibration_strength` (numbers); four `invert_<axis>_<device>` and `vibration_enabled` (flags); `toggles` (idents) | Input Tuning Knobs (Player), rule 13 |
-| `flow_options.json` | `pause_on_focus_loss` (flag) | Game flow Tuning Knobs |
-| `movement_options.json` | `view_fov` (whole, 50 to 75), `view_bob` (flag) | Party movement and camera rule 19; ruling 24 |
-| `settings_options.json` | `window_mode`, `vsync` | provisional (Decision 9) |
+| `assets/data/feedback/feedback_options.json` * | `feedback.harm_numbers`, `feedback.view_kick`, `feedback.slowed_moments` (flags); `feedback.bright_effects` (`full`, `dimmed`) | Combat presentation rule 50 |
+| `assets/data/ui/ui_options.json` * (the kit's data folder, ADR-0011) | `ui.text_size` (`standard`, `large`, `largest`; often unset); `ui.plain_lettering`, `ui.motion` (flags) | Interface rules 35, 36; ADR-0011 Decision 2 |
+| `assets/data/hud/hud_options.json` * | `hud.aim_mark` (`when_aiming`, `always`) | HUD rule 39, Dependencies row 28 |
+| `assets/data/sound/sound_options.json` (ADR-0012 Decision 13) | `sound.master_volume`, `sound.music_volume`, `sound.effects_volume` (Effects and Ambience), `sound.voices_volume`, `sound.interface_volume` (whole, 0 to `volume_steps`); `sound.output_mode` (`stereo`, `mono`); `sound.mute_in_background` (flag) | Sound rules 4, 23 |
+| `assets/data/input/input_options.json` (ADR-0009 Decision 10) | `input.dz_inner_left`, `input.dz_inner_right`, `input.look_sens_stick`, `input.look_sens_mouse`, `input.vibration_strength` (numbers); `input.invert_x_mouse`, `input.invert_y_mouse`, `input.invert_x_stick`, `input.invert_y_stick`, `input.vibration_enabled` (flags); `input.toggles` (idents) | Input Tuning Knobs (Player), rule 13 |
+| `assets/data/flow/flow_options.json` * | `flow.pause_on_focus_loss` (flag) | Game flow Tuning Knobs |
+| `assets/data/movement/movement_options.json` * | `movement.view_fov` (whole, 50 to 75), `movement.view_bob` (flag) | Party movement and camera rule 19; ruling 24 |
+| `assets/data/settings/settings_options.json` (this record) | `settings.window_mode`, `settings.vsync` | provisional (Decision 9) |
 
 ### Architecture Diagram
 
@@ -370,12 +378,17 @@ static func from_row(row: Dictionary) -> OptionDef
 # src/settings/options_reader.gd: pure (no engine call, no file); Decision 3's rules.
 class_name OptionsReader extends RefCounted
 func _init(defs: Array[OptionDef]) -> void
+## The file's version before migration: a finite whole `schema` of 1 or more, else -1 (damaged);
+## used for both files, before migration and before `check_text`.
+static func schema_of(parsed: Variant) -> int
 ## Reads a parsed settings.json (after migration). Fills out_set with each accepted value,
 ## converted (int, float, bool, StringName, Array[StringName]), keyed by option id; reports
-## every drop, clamp and refusal. False when the shape is wrong (not an object, no whole
-## schema, knobs not an object): the file is damaged.
+## every drop, clamp and refusal. False when the shape is wrong (not an object, knobs not an
+## object): the file is damaged.
 func read_file(parsed: Variant, out_set: Dictionary, report: ValidationReport) -> bool
 ## One value, by the same rules: the converted (maybe clamped) value, or null when refused.
+## Takes `int` or `float` for WHOLE and NUMBER (an `int` for a NUMBER becomes `float`); `NAN`
+## and `INF` refused; `bool` is never a number.
 func check_value(option_name: StringName, value: Variant, report: ValidationReport) -> Variant
 
 # src/settings/options_view.gd. Faked by FixedOptions (values set by hand; announce(owner) emits).
@@ -642,9 +655,13 @@ Unit tests on the project's runner, with `MemorySettingsDisk`, `RecordingDisplay
 
 1. `OptionsReader`: an unknown name dropped; a number and a whole number out of range clamped; a
    fraction in a `whole`, `1e400`, a string for a flag, an unlisted or wrongly cased word each unset
-   only that option; an `idents` list with one bad item keeps the others; past `max_items` cut.
+   only that option; an `idents` list with one bad item keeps the others; a repeated `idents` item
+   kept once, at its first place, before `max_items` counts; past `max_items` cut. `check_value`:
+   `7` and `7.0` accepted for a whole; `NAN`, `INF` and `true` refused for a number.
 2. `OptionsReader`: a repeated key reads the last value and reports one `WARNING` with its line; a
-   top-level array, a string `schema` and a missing `knobs` make the file damaged.
+   top-level array and a missing `knobs` make the file damaged. `schema_of`: `"1"`, `1.5`, `0`,
+   `-1`, `1e400` and a missing `schema` give -1; `2` with one step gives newer, for both files. A
+   repeated key in `bindings.json` makes it damaged; a trailing comma in either file is a warning.
 3. No files: every option unset with its default; no notice; no write in 600 frames.
 4. Set values read back; `option_is_set` true for them only; a reset unsets.
 5. Damaged main (cut, empty, an array, control bytes): a good `.bak` is used silently; with none,
@@ -772,6 +789,8 @@ blocking and 15 advisory. All taken, with the coordinator's rulings 17 to 32:
 | 14 | Folders per platform | Decision 1, Engine Compatibility UNVERIFIED row; Validation 18 |
 | 15 | Paths in log lines | Guideline 1 |
 | 16 | Containment of `OptionsEditor` and window calls | Guideline 6; ADR-0005 ask |
-| 17 | Dependencies and ruling citations | Depends On adds ADR-0013, ADR-0017; rulings cited |
+| 17 | Dependencies and ruling citations | Depends On adds ADR-0013; ADR-0017 is under Enables (it depends on this record); rulings cited |
 | 18 | Key Interfaces gaps | `SettingsRead` fields, `RecordingBindingsSource`, field doc comments, `ViewOptions` pointer |
 | 19 | Manual criteria; probe output | Validation 17 to 20 marked manual with evidence; Last Verified says how to repeat F5 and F8 |
+
+Confirming look, 2026-12-13, by the technical director: APPROVE (all four blocking findings closed); its new advisories N1 to N4 taken (N1 `schema_of` in Key Interfaces, Decision 4, Validation 2; N2 Decision 3, Validation 2; N3 `check_value`, Validation 1; N4 Decision 3, Validation 1). Decision 10 then given the full option ids and file paths of ADR-0009 and ADR-0012.

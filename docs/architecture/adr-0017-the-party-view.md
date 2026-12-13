@@ -7,7 +7,8 @@ Proposed
 > Moved to `Accepted` only by the owner, or by `technical-director` on the owner's explicit
 > confirmation (the template's rule). Until then stories that rest on it are `Blocked`.
 
-**Numbering.** Ruling 17 fixes the number; the store platform interface becomes ADR-0019 in
+**Numbering.** Ruling 17 (rulings by number: `docs/architecture/review-rulings-2026-12-13.md`)
+fixes the number; the store platform interface becomes ADR-0019 in
 architecture version 6.
 
 ## Date
@@ -308,18 +309,24 @@ F6  f6_present    Kit, HUD (at_eyes); Figures (shown pose); Combat presentation 
   (ADR-0007's form): `eye_height` 1.6, `pitch_limit_deg` 75, `view_return_time` 0.3,
   `step_smooth_time` 0.08, `bob_height` 0.03, `step_length` 1.5, `land_dip_max` 0.12,
   `land_dip_time` 0.2, `dip_start_speed` 4, with the GDD's safe ranges; and three this record adds:
-  `view_near` 0.1 m (range 0.05 to 0.15), `view_far` 1000 m (range 300 to 4000; a first setting,
-  to be checked against the largest place's haze, an ask of ADR-0002) and `view_aspect_max` 2.4
-  (range 1.78 to 4.0: the widest picture, width over height, the checks below allow for).
+  `view_near` 0.1 m (range 0.05 to 0.12: at the starting values of the other knobs every value in
+  it passes both checks below; the corner check refuses above 0.120 m, the top-edge check above
+  0.135 m), `view_far` 1000 m (range 300 to 4000; a first setting, to be checked against the
+  largest place's haze, an ask of ADR-0002) and `view_aspect_max` 4.0 (range 1.78 to 5.0: the
+  widest picture, width over height; 4.0 covers a 32:9 window; ruling 33).
 - **Checked across at Boot** (ADR-0007 `check_across`), refused if false, with `h =
   deg_to_rad(75) / 2` (the top of `view_fov`'s range):
   - `view_near > 0` (near 0 breaks the depth test, measured);
   - `view_return_time > 0`;
-  - `body_height - eye_height - bob_height >= view_near / cos(h)` (the near plane's top edge,
-    0.126 m at the starting values, under 0.17 m);
-  - `body_radius > view_near x sqrt(1 + (1 + view_aspect_max²) x tan²(h))` (its corners: 0.186 m
-    at 16:9, 0.223 m at 2.4, under 0.4 m);
+  - `body_height - eye_height - bob_height >= view_near / cos(h)` (the near plane's top edge:
+    `0.1 / cos(37.5°)` = 0.126 m at the starting values, under 0.17 m);
+  - `body_radius > view_near x sqrt(1 + (1 + view_aspect_max²) x tan²(h))` (its corners:
+    `0.1 x sqrt(1 + (1 + 4.0²) x tan²(37.5°))` = 0.332 m at the starting values, under 0.4 m;
+    at the top of `view_aspect_max`'s range, above about 4.95, this check refuses `view_near` 0.1);
   - `view_far > view_near x 1000`.
+- **`view_aspect_max` is held by the render bridge** (ruling 33, an ask of ADR-0002): it sizes
+  `WorldViewport` no wider than `view_aspect_max`, and a wider window is pillarboxed. So the corner
+  check describes a limit the code enforces.
 - **Options** (ruling 24): `movement.view_fov` (whole degrees, 50 to 75, default 60) and
   `movement.view_bob` (flag, default on), rows of `movement_options.json`, reach Movement only
   through App's `OptionsHandout` calling `Movement.set_options(options: ViewOptions)`, which stores
@@ -332,7 +339,8 @@ F6  f6_present    Kit, HUD (at_eyes); Figures (shown pose); Combat presentation 
   shows from the next drawn frame.
 - `fov_deg()` returns the handed `view_fov`; Settings holds it in the row's range (ruling 28), so
   the engine's 1 to 179 guard is never reached. Before any `set_options` it logs one fault and
-  returns -1.0, and the render bridge writes `fov` only when the value is above 0.
+  returns -1.0 (one fault, on the first call only), and the render bridge writes `fov` only when
+  the value is above 0.
 - **Fixed in code**: no roll; the easing `3s² - 2s³`; `KEEP_HEIGHT`; one camera.
 
 ### Key Interfaces
@@ -377,7 +385,8 @@ func copy_from(other: ViewPose) -> void:
 ## True when the shown pose is the eye pose (At the eyes, no lease, no return); the HUD hides
 ## its aim mark otherwise (ruling 18, HUD rule 32, AC-79).
 @abstract func at_eyes() -> bool
-## The picture's height in degrees: the handed view_fov; -1.0 (and one fault) before any options.
+## The picture's height in degrees: the handed view_fov. Before any options: -1.0, with one
+## fault, on the first call only.
 @abstract func fov_deg() -> float
 
 # src/gameplay/movement/view_lending.gd
@@ -443,9 +452,9 @@ class_name ViewKick extends RefCounted
 ## Degrees; positive yaw turns left, positive pitch tips up.
 var yaw_deg: float
 var pitch_deg: float
-## The ClockView frame_index the values were written for.
-var written_frame: int
-## Called once every frame, 0 and 0 when there is no kick.
+## The ClockView frame_index() the values were written for; -1 before the first write.
+var written_frame: int = -1
+## Called once every frame, 0 and 0 when there is no kick; frame is ClockView.frame_index().
 func set_kick(yaw: float, pitch: float, frame: int) -> void
 
 # src/render/picture_view.gd
@@ -453,7 +462,8 @@ func set_kick(yaw: float, pitch: float, frame: int) -> void
 ## picture only. Holds Callables of the render bridge only.
 class_name PictureView extends RefCounted
 ## World point to picture pixels of WorldViewport; first calls the bridge's _write_camera().
-## Before this frame's set_kick: one fault, last frame's kick.
+## This frame is the render bridge's ClockView.frame_index(); a written_frame that differs is
+## "before this frame's set_kick": one fault, last frame's kick.
 func picture_point(point: Vector3) -> Vector2
 ## True when the point is behind the camera.
 func is_behind(point: Vector3) -> bool
@@ -481,8 +491,8 @@ func is_behind(point: Vector3) -> bool
 6. App's Boot stage 10 follows ruling 21: (a) file source, mode askers, Save and load;
    (b) `render_bridge` built and set up, making `PartyView` with its camera, `MoverFeet`,
    `ViewKick`, `PictureView`; (c) the voice pool, voice output, take loader, `ListenerView`
-   adapter, `sound`; (d) `figures` and `combat_presentation` (handed `render_bridge.view_kick()`
-   and `picture_view()`), without `add_child`; (e) `world` set up with
+   adapter, `sound`; (d) `figures` and `combat_presentation` (handed the keeper as `EyePoseSource`,
+   `render_bridge.view_kick()` and `picture_view()`), without `add_child`; (e) `world` set up with
    `render_bridge.party_view_node()`; (f) `add_child(render_bridge)`, `kit`, `hud`; then
    `OptionsHandout.hand_all()`. `Services.party_view` is the render bridge's node. The keeper,
    made by Movement at stage 9, is handed to the render bridge at (b).
@@ -491,13 +501,13 @@ func is_behind(point: Vector3) -> bool
 
 | Record | Ask | If refused |
 |---|---|---|
-| ADR-0002 | `RenderBridge.setup(..., view: PartyViewSource, knobs: ViewKnobs, ...)`; add `party_view_node()`, `view_kick()`, `picture_view()` and the private `_write_camera()` (Decision 6); "sets the camera" cites ADR-0017; confirm `view_far` against the largest place's haze, and the widest picture aspect against `view_aspect_max` | The render bridge's story carries these additions as written here; `view_far` 1000 and `view_aspect_max` 2.4 stand until measured |
+| ADR-0002 | `RenderBridge.setup(..., view: PartyViewSource, knobs: ViewKnobs, ...)`; add `party_view_node()`, `view_kick()`, `picture_view()` and the private `_write_camera()` (Decision 6); "sets the camera" cites ADR-0017; confirm `view_far` against the largest place's haze; cap `WorldViewport`'s aspect at `view_aspect_max` (wider windows are pillarboxed; ruling 33) | The render bridge's story carries these additions as written here; `view_far` 1000 stands until measured; without the cap the corner check holds at the starting values for any window up to about 4.95 to 1 (0.4 m at 4.95), so only a wider window could clip a wall |
 | ADR-0004 | Decision 2's `f4_stage` row ends with "then Movement's `step_view`" (ruling 23) | None: ruling 23 grants a module a second step |
 | ADR-0005 | Decision 9's stage 10 as ruling 21 (Guideline 6), `Services.party_view` is `render_bridge.party_view_node()`; `ViewLending` in Decision 4's capabilities; `EyePoseSource` and `PartyViewSource` in Decision 3's bases, fake `FixedPartyView` | None: rulings 21 and 26 bind it |
-| ADR-0006 | Wiring: `ModeRequests.mode_changed` to `PartyViewKeeper._on_mode_changed` (R) | `step_view` ends a lease when the level in force is not Staged; a mode closed under another staged mode is then missed until the level changes |
+| ADR-0006 | Wiring: `ModeRequests.mode_changed` to `PartyViewKeeper._on_mode_changed` (R) | `step_view` ends a lease when the level in force is Running (Decision 3's net); a staged mode closed while another staged mode stays is then missed until the level runs |
 | ADR-0008 | `WorldStructure.setup`'s `party_view` is `render_bridge.party_view_node()` (ruling 21 (e)) | None: ruling 21 binds it |
 | ADR-0010 | Name the facing convention: `WalkerState.facing` in [0, 2π), 0 looks along -Z, positive turns left | This record's convention binds Movement's story |
-| ADR-0011 | `Hud.setup` takes the party view's read view (`PartyViewSource`); the aim mark stands only while `at_eyes()` (ruling 18, AC-79); a chip's place is `PictureView.picture_point` | None for the aim mark: ruling 18 binds it. For chips: they read the camera and may lag one frame behind the kick |
+| ADR-0011 | `Hud.setup` takes the party view's read view (`PartyViewSource`); the aim mark stands only while `at_eyes()` (ruling 18, AC-79); a chip's place is `PictureView.picture_point` | None for the aim mark: ruling 18 binds it. For chips: `PictureView` is this record's and stands; ADR-0011 only names it |
 | ADR-0012 | Decision 14: App's `ListenerView` adapter reads `PartyViewSource.shown_pose`; "the staged camera when system 39 exists" is dropped | None: the adapter is App's and already reads Movement's view |
 | ADR-0014 | "Nearest the eye" is `PartyViewSource.shown_pose().origin`, through App's adapter | Figures reads the eye pose; patches may switch during an entrance |
 | ADR-0015 | Rows `movement.view_fov` (whole, 50 to 75, default 60) and `movement.view_bob` (flag, default on) in `movement_options.json`; a `movement` row in Decision 8's hand-over table, `Movement.set_options(ViewOptions.from_options(view))`, heard at Movement's next step; `OptionsHandout._init` gains a `movement_set` Callable (ruling 24) | None: ruling 24 binds it |
@@ -557,7 +567,7 @@ glide unseen; the world clock is slowed by a slowed moment and held during `resu
 
 | Risk | What would show it | Fallback |
 |---|---|---|
-| Depth shimmer at near 0.1 m on a real card under Compatibility | Validation 16: z-fighting between a floor and a figure lying on it at 30 m or 100 m | Raise `view_near` toward 0.13 (the roof check's top at the starting values), lower `view_far`; if still seen, ask ADR-0002 for a decal offset |
+| Depth shimmer at near 0.1 m on a real card under Compatibility | Validation 16: z-fighting between a floor and a figure lying on it at 30 m or 100 m | Raise `view_near` toward 0.12 (the top of its range, where the corner check stops it), lower `view_far`; if still seen, ask ADR-0002 for a decal offset |
 | `current` lost when `WorldDisplay` or `WorldViewport` is hidden or the place changes | Validation 17 on a real driver; a black picture after Loading | The render bridge calls `make_current()` on `place_loaded` |
 | Aim feels off by a frame at high turn speeds | Playtest: shots land where the view was, not where it is | None planned: the eye pose of the last drawn frame is what the player saw |
 | The picture jumps by the remaining turn when the player looks during a return | Playtest: players report a snap after a staged entrance | The keeper keeps easing the remaining turn while the look is added on top; the facing still changes by exactly the look's amount (AC-34) |
@@ -649,7 +659,9 @@ Integration test under `scene_root` (`tests/integration/render/`), headless (the
     viewport's camera; with fov 60 a point 30° above the line projects to y = 0 (AC-21's mark);
     with `ViewKick` yaw 3°, a point straight ahead moves 24.5 ± 0.5 px, and `eye_pose` is
     unchanged; with `view_fov` changed to 75, the next `present` sets `fov` 75; a
-    `picture_point` before `set_kick` logs one fault.
+    `picture_point` before `set_kick` logs one fault; with a `FixedPartyView` whose `fov_deg()` is
+    -1.0, `present` leaves the camera's `fov` unchanged and the bridge logs nothing further (the
+    keeper's one fault is the record).
 
 On a real machine, or by eye:
 
@@ -668,7 +680,9 @@ On a real machine, or by eye:
   HUD), ADR-0012 (listener), ADR-0014 (Figures), ADR-0015 (options), ADR-0018 (`bind_view`).
 - `design/gdd/party-movement-and-camera.md` rules 1, 3, 9, 19 to 22; `combat-presentation-and-feedback.md`
   rules 32, 50, formula 6; `hero-actions.md` rule 14; `hud.md` rule 32, AC-79; `game-flow.md`
-  rules 5, 11b. Rulings 17 to 19, 21, 23 to 26, 28, 29, 31; R99 points 11 to 13.
+  rules 5, 11b. R99 points 11 to 13.
+- The rulings cited by number (17 to 19, 21, 23 to 26, 28, 29, 31, 33) are in
+  `docs/architecture/review-rulings-2026-12-13.md`.
 
 ## Review record
 
@@ -704,3 +718,7 @@ Written 2026-12-13. Reviewed 2026-12-13 by the technical director (gate TD-ADR, 
   added, 15 marked headless.
 - A15 (`mode_changed`): taken: the test by field, the F0 to F4 window stated, the ADR-0004 ask's
   fallback under ruling 23.
+
+Confirming look, 2026-12-13, by the technical director: APPROVE (B1 to B3 closed). Its seven
+advisory faults N1 to N7 were taken: N1 and N2 with ruling 33 (`view_aspect_max` 4.0, pillarbox
+by ADR-0002, `view_near` range 0.05 to 0.12), N3 to N7 as written.
