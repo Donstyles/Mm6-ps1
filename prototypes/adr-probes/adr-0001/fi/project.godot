@@ -1,0 +1,9 @@
+; PROTOTYPE - NOT FOR PRODUCTION
+config_version=5
+
+[application]
+config/name="probe0001fi"
+
+[physics]
+3d/physics_engine="Jolt Physics"
+jolt_physics_3d/queries/enable_ray_cast_face_index=true

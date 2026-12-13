@@ -1,0 +1,43 @@
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+# ADR probes
+
+The small probe scripts behind the measured claims in the architecture decision records
+(`docs/architecture/adr-NNNN-*.md`, "Last Verified"). They were written in a scratch folder that a
+reboot can clear; this folder keeps them so the evidence can be run again.
+
+Throwaway code. The game never uses it, and it is never migrated into `src/`.
+
+**Question:** can each measured claim in a record be run again?
+
+**Status:** concluded for the records listed below. A probe is rerun only when a record's claim is
+doubted or the engine version changes.
+
+## Running a probe
+
+```
+cd <repo root>
+godot --headless --path prototypes/adr-probes/adr-NNNN --import     # once, for folders whose probes use class_name
+timeout 60 godot --headless --path prototypes/adr-probes/adr-NNNN -s <probe>.gd
+```
+
+Add `--fixed-fps 60` where the record says so (most do), `--audio-driver Dummy` where sound is
+involved (none of these probes use sound), and any `-- args` the folder's README names. Running
+creates `.godot/` and `*.uid` files; delete them afterwards (they are not kept in git).
+Each folder's README says which probes were run from this copy and whether they printed what the
+record cites.
+
+| Record | Folder | Probe scripts |
+|---|---|---|
+| ADR-0001 how places are made | `adr-0001/` | 6 (p1 to p5, plus `fi/p4.gd`) |
+| ADR-0003 what a save can identify | `adr-0003/` | 2 |
+| ADR-0004 frame order, modes and clocks | `adr-0004/` | 10 (P1, P2, P4, P4b, P5 to P10) plus 9 helper classes and a C helper |
+| ADR-0005 state and dependency injection | `adr-0005/` | 11 probes, 1 check script (`spine_grep.sh`), fixtures; reviewer's probe in `review/` |
+| ADR-0006 event architecture | `adr-0006/` | 10 (P1 to P9, P1b) plus fixtures; reviewer's probes in `review/` (2) |
+| ADR-0007 data, configuration and text | `adr-0007/` | 15 probes (`*_probe.gd`, `names_final.gd`) plus fixture classes, a main scene and an export preset |
+| ADR-0008 scene management and area loading | `adr-0008/` | 7 probes, a data generator and a library; reviewer's probe in `review/` |
+| ADR-0009 input | `adr-0009/` | 6 (A to F) plus 20 interface stubs and a C helper |
+| ADR-0011 the interface layer | `adr-0011/` | 7 scripts for P1 to P8 (P4 has none; P3 needs Xvfb, P4 and part of P8 need `--editor`) plus fixtures; reviewer's probe in `review/` |
+| ADR-0012 sound | `adr-0012/` | written by the record's author |
+
+Note: `prototypes/adr-0001-probes/` is an earlier, separate copy of ADR-0001's probes that the
+record names; `adr-0001/` here is the scratch-folder set it was made from.

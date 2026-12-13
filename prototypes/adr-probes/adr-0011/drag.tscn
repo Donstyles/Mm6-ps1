@@ -1,0 +1,19 @@
+; PROTOTYPE - NOT FOR PRODUCTION
+[gd_scene format=3 uid="uid://dy64usurj5fis"]
+
+[ext_resource type="Script" uid="uid://bjpdjv2qmy8do" path="res://drag_driver.gd" id="1"]
+[ext_resource type="Script" uid="uid://dojpgageqoutm" path="res://drag_piece.gd" id="2"]
+
+[node name="Root" type="Control" unique_id=1275966408]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("1")
+
+[node name="Piece" type="Control" parent="." unique_id=1715752791]
+anchors_preset = 0
+offset_left = 101.0
+offset_top = 52.0
+offset_right = 221.0
+offset_bottom = 100.0
+script = ExtResource("2")
+place_u = Rect2(33.75, 17.5, 40, 16)

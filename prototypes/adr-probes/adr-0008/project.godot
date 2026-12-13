@@ -1,0 +1,16 @@
+; PROTOTYPE - NOT FOR PRODUCTION
+; probe for ADR-0008, outside the repository
+config_version=5
+
+[application]
+config/name="probe-0008"
+config/features=PackedStringArray("4.7")
+
+[navigation]
+world/map_use_async_iterations=false
+world/region_use_async_iterations=false
+
+[physics]
+3d/physics_engine="Jolt Physics"
+3d/run_on_separate_thread=false
+jolt_physics_3d/queries/use_enhanced_internal_edge_removal=true
