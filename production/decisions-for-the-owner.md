@@ -11,6 +11,8 @@ If you read only three lines, read these: no numbers for health, mana or damage 
 
 - Shadow softness: three choices sent; the middle one is in use, an edge about a hand wide (24 cm).
 - Pictures of a torch and a flying spell lighting a corridor, with no shadows from those lights.
+- Creature shading, sent 2026-12-13 (pictures 50, 52, 53, 54 in `prototypes/figure-route-spike/shots/`): moving creatures are softly shaded at a mild strength (picture 52, panel B). The difference from flat (panel A) is small, and it is one number, changed in a minute. Say A, B or C if you care; otherwise B stays.
+- A creature's shadow in sun is as dark as a wall's shadow beside it, never darker, with a soft edge. Under a roof it throws no shadow, only a faint dark smudge under its feet.
 - Look tests 5 and 6: the gorge with the stone bridge, the castle and the two waterfalls.
 - The redrawn map: an inked sheet on an oak board, north as a drawn compass rose.
 - A hero is never dead: they are knocked down and get up, or are brought back at a shrine. So your gravestone picture has no use yet. If you want death in the game, say so and we add a use for it.
@@ -38,7 +40,7 @@ On 2026-12-12 the art bible was brought into one text. Nothing you ruled was los
 - Smoothed textures are something the game takes from its references, no longer something it avoids. What it avoids is one tiny texture smeared over a large surface.
 - For players who cannot tell red from brown or yellow from cream: a tube's level, its tide mark and its cap shape carry the meaning, and "ready" is told by the action piece's shape, never by its brass colour alone.
 
-Still yours to say, from a picture: whether moving figures are softly shaded (the art bible's proposal, now being tried) or flat.
+Decided for you, from the pictures sent on 2026-12-13 (see "Waiting for your answer"): moving figures are softly shaded at a mild strength. Flat stays one number away.
 
 ## The fight
 
