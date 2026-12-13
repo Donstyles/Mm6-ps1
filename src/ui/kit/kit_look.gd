@@ -1,6 +1,7 @@
 ## The kit's look, built at stage 10 from the catalogue's sealed rows (ADR-0011 Decision 3): each
-## piece kind's entry per state, the voices' faces, rule 7's inks, the ground tones and
-## `pointer_size`. `check_faces` is rule 38's Boot check (Decision 9).
+## piece kind's entry per state, the voices' faces and each face's body per em (measured once,
+## here), rule 7's inks, the ground tones and `pointer_size`. Which face a piece letters in under
+## plain lettering is `UiFormulas.lettering_voice`. `check_faces` is rule 38's Boot check (Decision 9).
 class_name KitLook
 extends RefCounted
 
@@ -9,10 +10,14 @@ const LETTER_FIRST: int = 0x20
 const LETTER_LAST: int = 0x17F
 const CONTROL_FIRST: int = 0x7F
 const CONTROL_LAST: int = 0x9F
+## The size a face is measured at for its body per em (ADR-0011 Decision 2 rule 3).
+const PROBE_PX: int = 100
 const _TAG: StringName = &"ui"
 
 var _entries: Dictionary = {}  # "kind|look" -> KitLookEntry
 var _faces: Dictionary = {}  # voice -> Font
+var _per_em: Dictionary = {}  # voice -> float, measured once at load
+var _fallback_per_em: float = 0.0
 var _inks: Dictionary = {}  # ink -> Color
 var _grounds: Dictionary = {}  # ground -> Color
 var _pointer_size: float
@@ -33,6 +38,8 @@ func _init(entries: Array[KitLookEntry], faces: Array[KitFace], inks: Array[KitT
 			_logger.fault(_TAG, "the %s voice's face %s could not be loaded" % [row.voice, row.face_id])
 			font = ThemeDB.fallback_font
 		_faces[row.voice] = font
+		_per_em[row.voice] = measure_per_em(font)
+	_fallback_per_em = measure_per_em(ThemeDB.fallback_font)
 	for row: KitTone in inks:
 		_inks[row.id] = row.color
 	for row: KitTone in grounds:
@@ -47,6 +54,18 @@ func entry(kind: StringName, look: int) -> KitLookEntry:
 ## The face of `voice`; the engine's fallback face when the data names none.
 func face(voice: StringName) -> Font:
 	return _faces.get(voice, ThemeDB.fallback_font)
+
+
+## The body per em of `voice`'s face (ADR-0011 Decision 2 rule 3): its ascent plus descent at
+## `PROBE_PX` over `PROBE_PX`, measured once when the look was built; the engine's fallback face's
+## when the data names none.
+func body_per_em(voice: StringName) -> float:
+	return _per_em.get(voice, _fallback_per_em)
+
+
+## A face's ascent plus descent at `PROBE_PX`, over `PROBE_PX`.
+static func measure_per_em(font: Font) -> float:
+	return (font.get_ascent(PROBE_PX) + font.get_descent(PROBE_PX)) / float(PROBE_PX)
 
 
 ## The colour of rule 7's `ink_id`.

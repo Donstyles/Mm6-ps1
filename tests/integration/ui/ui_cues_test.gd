@@ -249,6 +249,18 @@ func test_cues_focus_moves_a_gap_apart_ask_one_cue_each() -> void:
 	assert_eq(_cues(), [Kit.FOCUS_CUE, Kit.FOCUS_CUE] as Array[StringName])
 
 
+func test_cues_a_repeat_interval_under_the_gap_lets_two_moves_that_far_apart_each_ask_a_cue() -> void:
+	var gap: float = _kit.parts().units.knobs().focus_cue_gap
+	var repeat: float = gap - 0.01
+	var apart: float = gap - 0.005
+	_input.set_nav_repeat_interval(repeat)
+	_navigate(ActionEvent.Dir.DOWN, apart)
+	_navigate(ActionEvent.Dir.DOWN, apart)
+	assert_eq(_focused_id(), ROWS[2], "two moves made")
+	assert_eq(_cues(), [Kit.FOCUS_CUE, Kit.FOCUS_CUE] as Array[StringName],
+			"the gap in force is the smaller of focus_cue_gap and nav_repeat_interval (ruling 5)")
+
+
 func test_cues_confirm_on_a_usable_row_asks_only_the_confirm_cue() -> void:
 	_press(&"confirm")
 	assert_eq(_sheet.acts, [&"confirm"] as Array[StringName])

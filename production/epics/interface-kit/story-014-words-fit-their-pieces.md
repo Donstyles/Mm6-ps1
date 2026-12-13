@@ -78,3 +78,7 @@ Rule 37: words fit; a one-line piece that cannot hold its words ends in an ellip
 
 - Depends on: `production/epics/interface-kit/story-013-three-voices-measured-on-the-kit-sheet.md`, `production/epics/interface-kit/story-032-rows-scroll-into-view.md`
 - Unlocks: None
+
+### Carried in from story 013 (2026-12-13)
+
+The kit sheet's `KitTextBlock` is 520 units wide, over formula 8's block width: at Standard a line runs about 135 characters and the block ends on a lone "it." at Standard and Largest. Fix the width here. The reason line starts 6 px left of the other words because its look row has no margins: check it here too.

@@ -2,7 +2,8 @@
 ## system's screenshots are taken. Story 007 shows a choice in each of rule 7's five states, a
 ## label and a plate on the table top. Story 012: the table is the sheet frame of formula 3 (its
 ## scene anchors it to the frame at 640 by 360 units) and the sheet lies on it; outside the frame
-## the canvas shows what is behind the interface (the world, once ADR-0002 lands). Development builds only (`allowed()`): App makes and wires
+## the canvas shows what is behind the interface (the world, once ADR-0002 lands). Story 013: the title is a `KitTitle` (title voice), the sheet holds a reason line and a
+## text block in the reading face, so the three voices are measured on it. Development builds only (`allowed()`): App makes and wires
 ## it behind a debug key only when `OS.is_debug_build()`. Its root is a `KitScreen` (story 010;
 ## story 007 lead ruling 5); its five hands are a sheet-only exception to `Focus`'s one hand.
 @tool

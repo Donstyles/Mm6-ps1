@@ -14,10 +14,38 @@
 			"note": "stand_in"
 		},
 		{
+			"kind": "title",
+			"state": "rest",
+			"ground": "vellum",
+			"voice": "title",
+			"ink": "ink",
+			"margins_u": [
+				2.0,
+				0.0,
+				2.0,
+				0.0
+			],
+			"note": "stand_in"
+		},
+		{
 			"kind": "label",
 			"state": "rest",
 			"ground": "vellum",
 			"voice": "hand",
+			"ink": "ink",
+			"margins_u": [
+				2.0,
+				0.0,
+				2.0,
+				0.0
+			],
+			"note": "stand_in"
+		},
+		{
+			"kind": "text_block",
+			"state": "rest",
+			"ground": "vellum",
+			"voice": "reading",
 			"ink": "ink",
 			"margins_u": [
 				2.0,

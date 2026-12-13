@@ -34,7 +34,8 @@ const REFUSAL_CUE: StringName = &"ui_refusal"
 const CONFIRM_CUE: StringName = &"ui_confirm"
 ## Rule 41's back cue, asked for each `back` the kit delivers to a screen or a notice.
 const BACK_CUE: StringName = &"ui_back"
-## Rule 41's focus cue, asked when `navigate` moves focus, at most once in `focus_cue_gap`.
+## Rule 41's focus cue, asked when `navigate` moves focus, at most once in the smaller of
+## `focus_cue_gap` and Input's `nav_repeat_interval`.
 const FOCUS_CUE: StringName = &"ui_focus"
 ## Rule 41's step cue, asked when left or right changes a stepper's or slider's value.
 const STEP_CUE: StringName = &"ui_step"
@@ -322,8 +323,8 @@ func _ask_cue(cue: StringName) -> void:
 	_sounds.play(cue, _cue)
 
 
-# Rule 41: a focus moved by this frame's `navigate` asks the focus cue, at most once in
-# `focus_cue_gap` of interface time; focus unmoved with the focused stepper's or slider's value
+# Rule 41: a focus moved by this frame's `navigate` asks the focus cue, at most once in the gap in
+# force, the smaller of `focus_cue_gap` and Input's `nav_repeat_interval` (story 015 ruling 5); focus unmoved with the focused stepper's or slider's value
 # changed asks the step cue. Focus set any other way (a screen opening or closing, repair, a
 # notice) asks for nothing here.
 func _cue_navigation(before: KitPiece, before_value: int, clocks: ClockView) -> void:
@@ -331,6 +332,8 @@ func _cue_navigation(before: KitPiece, before_value: int, clocks: ClockView) -> 
 	if after != before:
 		var now: float = clocks.interface_time() if clocks != null else 0.0
 		var gap: float = _parts.units.knobs().focus_cue_gap if _parts != null and _parts.units != null else 0.0
+		if _input != null:
+			gap = minf(gap, _input.nav_repeat_interval())
 		if clocks == null or now - _last_focus_cue >= gap:
 			_last_focus_cue = now
 			_ask_cue(FOCUS_CUE)

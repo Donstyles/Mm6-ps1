@@ -5,11 +5,10 @@
 class_name KitLettered
 extends KitPiece
 
-# The size a face is measured at to find its body per em (story 013 measures the real faces).
-const _PROBE_PX: int = 64
-
 var _line: TextLine = TextLine.new()
 var _font_px: int = 0
+var _font: Font = null
+var _line_px: int = 0
 
 
 ## The colour of the words in the drawn state: rule 7's ink of the look row.
@@ -31,17 +30,48 @@ func font_px() -> int:
 	return _font_px
 
 
+## Rule 35's lines apart in whole pixels at the last lay out: the voice's fixed spacing, the face
+## giving the body and the kit the leading (lead ruling 2026-12-13). 0 before the first lay out.
+func line_px() -> int:
+	return _line_px
+
+
+## The voice whose face the words are set in: the look row's, the hand swapped for the reading face
+## under plain lettering (rule 35). `&""` when the row letters nothing.
+func lettering_voice() -> StringName:
+	var row: KitLookEntry = entry_now()
+	if row == null or row.voice == &"" or _parts == null or _parts.units == null:
+		return &""
+	return UiFormulas.lettering_voice(row.voice, _parts.units.plain_lettering())
+
+
+## The face the words are set in at the last lay out; the engine's fallback face before it.
+func lettering_font() -> Font:
+	return _font if _font != null else ThemeDB.fallback_font
+
+
 func _reset_lettering() -> void:
 	_line.clear()
+	if _measure_lettering():
+		_line.add_string(_words(), _font, _font_px)
+
+
+# Works out the face, the pixel size and the lines apart from the look row's voice, the text size
+# and plain lettering (Decision 2 rules 3 and 4). False when the piece letters nothing.
+func _measure_lettering() -> bool:
 	_font_px = 0
+	_line_px = 0
+	_font = null
 	var row: KitLookEntry = entry_now()
 	if row == null or row.voice == &"" or _parts.units == null or _parts.units.ui_scale() <= 0.0:
-		return
-	var font: Font = _parts.look.face(row.voice)
-	var per_em: float = font.get_height(_PROBE_PX) / float(_PROBE_PX)
-	_font_px = _parts.units.font_px(UiFormulas.voice_body(row.voice, _parts.units.text_size()), per_em)
-	if _font_px > 0:
-		_line.add_string(_words(), font, _font_px)
+		return false
+	var units: UiUnits = _parts.units
+	var voice: StringName = lettering_voice()
+	_font = _parts.look.face(voice)
+	_font_px = units.font_px(UiFormulas.voice_body(row.voice, units.text_size(), units.plain_lettering()),
+			_parts.look.body_per_em(voice))
+	_line_px = roundi(UiFormulas.voice_lines(row.voice, units.text_size(), units.plain_lettering()) * units.ui_scale())
+	return _font_px > 0
 
 
 func _draw() -> void:

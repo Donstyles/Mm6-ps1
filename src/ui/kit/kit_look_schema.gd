@@ -6,9 +6,10 @@
 class_name KitLookSchema
 extends Schema
 
-## The kinds of rule 6's table, and the kit's own parts that have a look of their own.
+## The kinds of rule 6's table, and the kit's own parts that have a look of their own (`title`: a
+## screen's title in the title voice, rule 35; story 013).
 const KINDS: Array[StringName] = [
-	&"plate", &"label", &"text_block", &"choice", &"key", &"toggle", &"stepper", &"slider", &"list",
+	&"plate", &"title", &"label", &"text_block", &"choice", &"key", &"toggle", &"stepper", &"slider", &"list",
 	&"grid", &"tabs", &"bar", &"action_shape", &"picture", &"mark", &"prompt", &"text_field",
 	&"working_mark", &"notice", &"message_line", &"pointer", &"table_top", &"reason_line", &"brass_hand",
 ]

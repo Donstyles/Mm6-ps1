@@ -82,3 +82,7 @@ The art bible's Section 7 makes every piece a made thing of the world (oak, old 
 
 - Depends on: `production/epics/title-screen/story-003-title-entries-unavailable-with-reasons.md`; `production/epics/interface-kit/story-004-shipped-look-with-stand-in-faces-and-materials.md`, `production/epics/interface-kit/story-012-sheet-frame-on-screen.md`; `production/epics/boot-and-composition-root/story-014-stage-10-sound-and-kit-show-the-title.md` (the real Boot draws it)
 - Unlocks: None
+
+### Carried in from interface-kit story 013 (2026-12-13)
+
+The title's first letter in madder (GDD rule 35) is built here, with the art-bible look.

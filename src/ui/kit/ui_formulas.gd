@@ -41,6 +41,13 @@ const TEXT_SIZE_FACTORS: Array[float] = [1.0, 1.5, 2.0]
 ## and the title face. Story 013 measures them on the kit sheet.
 const HAND_BODY: float = 17.0
 const TITLE_BODY: float = 25.0
+## Rule 35's lines apart in units (starting figures): the reading face's at Standard (it follows
+## the text size, rule 36), the hand face's (`hand_line_pitch`) and the title face's. Lead ruling
+## 2026-12-13 (story 013): these fixed spacings win; the face gives the body and the kit adds the
+## leading up to them.
+const READING_LINES: float = 12.0
+const HAND_LINES: float = 20.0
+const TITLE_LINES: float = 28.0
 
 
 ## Formula 1: screen pixels to a unit, `min(w / 640, h / 360)`, not rounded.
@@ -166,15 +173,40 @@ static func _size_factor(text_size: int) -> float:
 	return TEXT_SIZE_FACTORS[clampi(text_size, TEXT_STANDARD, TEXT_LARGEST)]
 
 
-## Rule 35: the body in units a voice letters at. The reading face and its small capitals follow
-## the text size (rule 36); the hand and title faces keep their own.
-static func voice_body(voice: StringName, text_size: int) -> float:
+## Rule 35: the body in units a voice letters at. The reading face follows the text size (rule
+## 36); the hand and title faces keep their own; the small capitals are the reading face's Standard
+## body at every size (lead ruling 2026-12-13). With `plain` on the hand is set at the reading
+## face's Large body (rule 35's plain lettering).
+## [code]UiFormulas.voice_body(&"hand", UiFormulas.TEXT_LARGEST, true)[/code] is 15.
+static func voice_body(voice: StringName, text_size: int, plain: bool = false) -> float:
 	match voice:
 		&"hand":
-			return HAND_BODY
+			return reading_body(TEXT_LARGE) if plain else HAND_BODY
 		&"title":
 			return TITLE_BODY
+		&"small_caps":
+			return READING_BODY
 	return reading_body(text_size)
+
+
+## Rule 35's lines apart in units for a voice, read as `voice_body`: the reading face's 12 times
+## the text size's factor; the hand's 20 (with `plain`, the reading face's at Large, 18); the
+## title's 28; the small capitals' 12.
+static func voice_lines(voice: StringName, text_size: int, plain: bool = false) -> float:
+	match voice:
+		&"hand":
+			return READING_LINES * _size_factor(TEXT_LARGE) if plain else HAND_LINES
+		&"title":
+			return TITLE_LINES
+		&"small_caps":
+			return READING_LINES
+	return READING_LINES * _size_factor(text_size)
+
+
+## Rule 35's plain lettering: the voice whose face a piece of `voice` letters in. With `plain` on
+## the hand face is swapped for the upright reading face; every other voice keeps its own.
+static func lettering_voice(voice: StringName, plain: bool) -> StringName:
+	return &"reading" if plain and voice == &"hand" else voice
 
 
 ## Formula 4: the score of a candidate rect for a move from the focus rect in `dir` (absolute
