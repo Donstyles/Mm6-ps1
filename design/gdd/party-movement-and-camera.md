@@ -1690,7 +1690,7 @@ angles to within 0.1° and times to within one step of the world clock.
   queries (sweeps, rest tests and ground rays counted together) plus 3 for
   each piece of the walk (the step's walk divided by `ground_probe_step`,
   rounded up: 9 pieces at 9.0 m/s and a 0.10 s step, so 29; 5 at 60 frames a
-  second), in no step more than 419 plus 2 for each part pushing the party,
+  second), in no step more than 718 plus 2 for each part pushing the party,
   the same number with thirty creatures as with none, and creates no new
   objects. The counts are the architecture's (ADR-0010, Decision 3), which
   replaced the first setting of 8 as this criterion allowed (ruling R98,

@@ -616,13 +616,23 @@ Each row is one change to ADR-0001 as it is written, at the place named.
 ### Key Interfaces
 
 - `WorldState` is an instance that callers are given, never a global:
-  `register(kind: StringName, field: String, state_class: StateClass, type: Variant.Type,
-  int_range := []) -> FieldWriter` (an `int` field may carry a narrower range, Decision 12):
+  `register(kind: StringName, field: String, state_class: int, type: Variant.Type,
+  int_range := []) -> FieldWriter` (an `int` field may carry a narrower range, Decision 12;
+  `state_class` is typed `int`, a `StateClass` value, since `StateClass` is a script holding an
+  unnamed enum and so not the enum's type; a value outside the three is refused with one fault):
   the first call makes the caller's writer; a kind already registered is refused (null and a
   fault), so an owner registers its further fields and kinds on its writer,
   `FieldWriter.register(` the same arguments `) -> bool`.
-  `get_field(id, field, default)`, `ids_by_kind(kind) -> Array[String]`,
-  `ids_in_place(place) -> Array[String]`,
+  Reads, for any holder; each changes nothing and each answer that is a container is a copy:
+  `get_field(id, field, default) -> Variant`, `ids_by_kind(kind) -> Array[String]` (removal marks
+  included), `ids_in_place(place) -> Array[String]` (removal marks never, so a removed thing is
+  never built), `is_removed(id: String) -> bool` (true when the id carries a removal mark made by
+  `FieldWriter.remove`; every owner that builds a placed thing skips such an id),
+  `field_table() -> Dictionary` (kind to field to its declaration), `required_fields() -> Array`
+  (every required `[id, field]`, sorted), `is_owned_by(kind: StringName, writer: FieldWriter) ->
+  bool` (takes the writer from its holder, never hands one out), `record(id: String) ->
+  Dictionary` (the record, or `{}`), `report() -> Array[String]` (one line per refused write, in
+  order),
   `clear()` (new game, in place, any holder; emits `loaded` with an empty report), `require(id, field)` (a
   required game-wide field), `cell_loaded(place, cell)` (a cell already counted: nothing, no
   fault, no second count), `cell_unloaded(place, cell)` (the last cell of a place
@@ -631,15 +641,23 @@ Each row is one change to ADR-0001 as it is written, at the place named.
   ADR-0006's catalogue, with its holders as listeners).
 - `FieldWriter`, the store's write capability (ADR-0005 Decision 4), made only by `register`:
   `set_field(id: String, kind: StringName, field: String, value: Variant) -> bool` (false and a
-  report line when refused), `clear_field(id, field)`, `remove(id, kind)` (a picked-up item),
-  `set_place(id, kind, place)`, `make(maker_id, maker_kind, what, kind) -> String` (counts in the
-  store's own table), `rest(kinds: Array[StringName])`. Each refuses, with a report line, a kind
+  report line when refused), `clear_field(id, field) -> bool`, `remove(id, kind) -> bool` (a
+  picked-up item), `set_place(id, kind, place) -> bool`, `make(maker_id, maker_kind, what, kind)
+  -> String` (counts in the store's own table), `rest(kinds: Array[StringName]) -> bool`; each
+  `bool` says whether the call was done. `set_place` refuses a place that cannot be named (`&""`,
+  `game`, a name holding `/` or `#`) and an id already placed. The writer reaches its store
+  through `weakref(store)` and calls the store's own entry for each write (stored `Callable`s
+  would need `.call(`, which Decision 9 bars in `src/persistence/`, and a plain reference back to
+  the store would be a cycle with its set of writers); a writer whose store is gone logs one fault
+  and refuses. Each refuses, with a report line, a kind
   not registered through it, so an owner writes only its own fields. The writer checks the
   record's **stored** kind: `set_field`, `remove` or `set_place` naming a kind other than an
   existing record's is refused with a report line. On an id with no record (a thing with no
   record starts fresh, Decision 6), `set_place` makes the record of that kind and `remove`
   makes its removal mark of that kind, so a placed item picked up before any write stays gone;
-  `clear_field` does nothing, with no refusal and no line. `make` checks only `kind`, the made record's kind; `maker_kind` only keys the count (a
+  `clear_field` does nothing, with no refusal and no line. `make` checks only `kind`, the made record's kind. **The makers' counts are keyed by
+  maker id alone** (Decision 5's table, maker id to count: the only keying that cannot hand out a
+  duplicate id); `maker_kind` does not key the count (a
   hero's condition `game/party/hero/<slot>#condition#<n>`: the maker's kind is Heroes and
   party's, the made kind Conditions'). The store keeps the identity set of the writers it made
   and refuses a call through any other (GDScript cannot stop `FieldWriter.new()`); `clear()`
@@ -657,7 +675,8 @@ Each row is one change to ADR-0001 as it is written, at the place named.
   `LoadResult` holds the result (`loaded`, `empty`, `newer` with its format, `refused`), which copy it came from, the format it
   was migrated from, and the report: every refusal with its reason, every set-aside, restoration
   and drop.
-- `enum StateClass { KEPT, REST, UNLOAD }`
+- `StateClass`: a script whose only content is the unnamed `enum { KEPT, REST, UNLOAD }`, read as
+  `StateClass.KEPT`; parameters that take one are typed `int` (world-state story 001).
 
 The names are the shape of the work, not code to copy: the spike's `persistence/` files are
 prototype code and are rewritten (`.claude/rules/prototype-code.md`).
@@ -1108,7 +1127,7 @@ five advisory findings, all taken as written.
 | Finding | Answer | Where |
 |---|---|---|
 | 3a. Nobody could write the master seed | App registers `chance` first at Boot, with `require`; its writer goes only to the new-game task, which "Try again" also uses | Decision 12; Key Interfaces |
-| 3b. `make` had two kinds to check | Only the made record's kind; the maker's kind keys the count | Key Interfaces |
+| 3b. `make` had two kinds to check | Only the made record's kind; the maker's kind keys the count (corrected 2026-12-14: the count is keyed by maker id alone, Decision 5) | Key Interfaces |
 | 3c. Id-only calls and a named kind could not be checked | The stored kind is checked; a mismatch or a missing record is refused; `game/world.place` set with `set_field`; `clear()` stays on the store | Key Interfaces; Validation Criterion 14 |
 | 3d, 3e. Forged writers; `write_to` | The store refuses writers it did not make; `write_to(store)` reads only | Key Interfaces; Validation Criterion 14 |
 | 1a to 1c, 2, 4. Wording | A JSON-number type says how it takes an `int`; `set_field` never converts; set-aside text not byte-identical; no draws on `loaded`; the scratch store emits nothing; cell counts emptied; silent frees tell the store nothing | Decisions 2 and 12; Not decided here |
@@ -1138,3 +1157,26 @@ ADR-0010's Movement fields through the `FieldWriter`; ADR-0018 Decision 9's buil
 the store; ADR-0008's `LeavePlaceTask` order (collect, `area_left`, free, `cell_unloaded`).
 
 2026-12-14: accepted on the owner's standing approval (quoted under Status).
+
+## Revision (2026-12-14)
+
+Owed listings written into Key Interfaces by the technical director from the lead's rulings; the
+decisions are unchanged.
+
+- `WorldState.is_removed(id: String) -> bool`, a read for any holder. World-state story 005 (ruled
+  at its default; world-state EPIC lead rulings), story 005 lead ruling 3.
+- `FieldWriter` reaches its store through `weakref(store)` and calls the store's own entry; a
+  writer whose store is gone logs one fault and refuses. World-state story 001 lead ruling 1.
+- `register`'s `state_class` typed `int` (a `StateClass` value), a value outside the three refused
+  with one fault; `StateClass` described as the script with the unnamed enum. Story 001 lead
+  ruling 2.
+- The reads `field_table`, `required_fields`, `is_owned_by`, `record`, `report`, each answering a
+  copy. Story 001 lead ruling 3.
+- `clear_field`, `remove`, `set_place` and `rest` return `bool` (done or refused); `set_place`
+  refuses a place that cannot be named (`&""`, `game`, `/` or `#` in it) and an id already placed;
+  removal marks show in `ids_by_kind`, never in `ids_in_place`. Story 005 lead rulings 1 to 3 and
+  its default for `set_place` on a placed id; story 004's reads listed with them.
+- The makers' counts are keyed by maker id alone, as Decision 5 says; Key Interfaces' "`maker_kind`
+  only keys the count" is withdrawn, and the review record's finding 3b notes it. Story 005 lead
+  ruling 5.
+

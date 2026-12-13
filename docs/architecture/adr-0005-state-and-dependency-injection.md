@@ -680,8 +680,10 @@ class_name SaveAndLoad extends CollectStep
 ## writers in the fixed order, empty slots left out.
 func _init(store: WorldState, save_file: SaveFile, writers: Array[SaveWriter],
     modes: ModeRequests, asker: ModeAsker, logger: Log) -> void
-## Once, at stage 10.
+## Once, at stage 10. A second call, or null, logs one fault and binds nothing.
 func bind_places(places: PlaceTasks) -> void
+## True once bind_places has kept a partner (tests; system 27's guards). Asking changes nothing.
+func places_bound() -> bool
 func collect() -> void
 func teardown() -> void
 
@@ -1072,3 +1074,12 @@ director. Decision 9 changes in two lines:
 - Stage 10 (d): `render_bridge.light_pool()` is handed to Combat presentation and to the party
   light's owner (system 11, Spells and schools, or the Milestone 2 torch story until it is built),
   and to nobody else.
+
+## Revision (2026-12-14)
+
+- Key Interfaces gains `SaveAndLoad.places_bound() -> bool`, a read that is true once
+  `bind_places` has kept a partner, for Validation 10's second-bind test and system 27's later
+  guards; `bind_places`' comment states that a second call or a null logs one fault and binds
+  nothing (Decision 2's `bind_*` rule). Save-and-load story 001, ruled at its default (save-and-load
+  EPIC lead rulings: the listing owed at this record's next revision).
+

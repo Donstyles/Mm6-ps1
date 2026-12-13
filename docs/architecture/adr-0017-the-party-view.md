@@ -395,6 +395,12 @@ func copy_from(other: ViewPose) -> void:
 ## The picture's height in degrees: the handed view_fov. Before any options: -1.0, with one
 ## fault, on the first call only.
 @abstract func fov_deg() -> float
+## AC-19, rule 17: how far the picture is still the region's far-haze colour after a return to
+## safe ground: 1.0 on the frame of the return, falling linearly to 0.0 over `return_fade` (s) on
+## the stage clock (as the view return, Decision 4), then cleared to 0.0; 0.0 when there was no
+## return; at `return_fade` 0, 1.0 for that one frame only. Movement hands it; the render bridge
+## draws it (Decision 5: every write to the picture is the bridge's). A placing gives no fade.
+@abstract func return_fade_amount() -> float
 
 # src/gameplay/movement/view_lending.gd
 ## The capability to borrow the view (Decision 3). Handed by App only to staged-mode owners.
@@ -451,8 +457,11 @@ func lending() -> ViewLending
 ## lift is smoothing gap + bob + dip; looked is true when this frame's look() turn or tilt is
 ## non-zero after ADR-0009's shaping.
 func set_eyes(feet: Vector3, yaw: float, pitch: float, lift: float, looked: bool) -> void
-## Movement, when the party is placed (rule 18): a return ends at once.
+## Movement, when the party is placed (rule 18): a return ends at once. Starts no fade.
 func placed() -> void
+## Movement, when the party is returned to safe ground (rule 17): a view return ends at once, as
+## placed() does, and the return fade starts at 1.0 (return_fade_amount).
+func returned() -> void
 ## Movement's second step, last in f4_stage: settles, the return on the stage clock, the shown pose.
 func step_view(clocks: ClockView) -> void
 ## Recording handler for ModeRequests.mode_changed; App connects it at stage 11.
@@ -762,3 +771,15 @@ lines above differ, this amendment governs.
   (ADR-0020 Decision 4), in the same `_write_camera` call: the same shown pose and `fov`, its
   `near` and `far` from the manifest (`far_near`, `far_far`). It is the render bridge's alone, like
   the world camera; no play module reads it. Decision 1's "one camera" still holds for the world.
+
+## Revision (2026-12-14)
+
+- `PartyViewSource` gains `return_fade_amount() -> float`, the return fade of party-movement AC-19
+  and rule 17 (`return_fade`, 0.15 s), named here as the party-movement EPIC's lead ruling 4 asked
+  (Movement hands the amount through `PartyViewSource`; the render bridge draws it). Story 013 lead
+  ruling 2 waited on this name. By the lead's ruling of 2026-12-14: the amount falls linearly over
+  `return_fade` on the stage clock, as the view return, and is cleared to 0.0 after it; Movement
+  tells the keeper of a return through a new `PartyViewKeeper.returned()`, which also ends a view
+  return as `placed()` does; `placed()` starts no fade (so a return calls `returned()`, not
+  `placed()`, from then on). Built by party-movement story 013b (written by the lead).
+

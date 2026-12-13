@@ -188,7 +188,7 @@ step in `w4_bodies`, for one `world_step`:
 4. **Creatures**: before the pieces the flat motion is clipped against other bodies (Decision 8).
 5. One burst (ADR-0006) after the state is final, events in the order they happened along the move.
 
-**`pieces_max`** (party 20, data): 17 m/s (run 9 plus push 8) over 0.10 s is 17 pieces, so the cap
+**`pieces_max`** (party 20, data), counted across all of a step's walk rounds (a walk after an air round has only the pieces the earlier walks left): 17 m/s (run 9 plus push 8) over 0.10 s is 17 pieces, so the cap
 is never reached at the starting `max_world_step`. Above 0.118 s it can be: a move cut by the cap
 ends at its last piece and the rest of the distance is carried into the next step's motion, so the
 player sees the party fall behind its speed for that one long frame and catch up in the next.
@@ -201,10 +201,12 @@ the step's start. The unlifted flat cylinder overlaps stair noses on every stair
 lift clears; a low roof shortens the lift and so does not count.
 
 **Queries.** Per move: 2 fixed (stuck overlap, push overlap), 3 on a mover (plus the carry sweep), plus 2 per pushing part.
-Per piece: typically 3 (up cast, sweep, ground ray), worst 19 (up cast, a cast with no rest info: only its safe fraction is used; 3 casts and 3 rest infos;
-the seam retry's back-off cast and 3 more casts and rest infos; ground ray and 4 gap rays). Per air round: worst 18 (3 casts, 3 rest infos, ground 5, step-up try
-3 plus ground 4). **Worst per frame: 3 + 2 per pushing part + 19 x 20 + 2 x 18 = 419 + 2 per pushing part. Measured: 5 walking at 60 fps
-(7 to 21 µs); 23 to 29 at 7 to 9 m/s in 0.1 s (61 to 73 µs).**
+Per piece: typically 3 (up cast, sweep, ground ray), worst 32 (up cast, a cast with no rest info: only its safe fraction is used; 3 casts and 3 rest infos;
+the seam retry's back-off cast and 3 more casts and rest infos; under a roof's front face the same lifted sweep once more unlifted, 13; ground ray and 4 gap rays).
+`pieces_max` counts the pieces of all of a step's walk rounds. Per air round: worst 25 (3 casts and 3 rest infos; one step-up try a round, at its first wall cast:
+up cast 1, forward cast and rest info 2, ground 5, and a second ground 5 when it holds; a floor contact's ground 5; a lip or creature-top carry's 3 casts and rest
+infos). **Worst per frame: 3 + 2 per pushing part + 32 x 20 + 3 x 25 = 718 + 2 per pushing part** (20 pieces across the walk rounds and an air round in each of
+the other 3 of the 4 rounds). **Measured: 5 walking at 60 fps (7 to 21 µs); 23 to 29 at 7 to 9 m/s in 0.1 s (61 to 73 µs).**
 
 Why pieces with an up cast: one sweep per whole move snagged on stairs (creature-cost spike); a
 fixed lift of `step_height` blocks every 2.0 m passage of rule 25. Why the middle line: rule 9.
@@ -215,10 +217,14 @@ The fall is integrated exactly within the step: with `v0` the fall speed at its 
 `t1 = clamp((fall_speed_max - v0) / fall_accel, 0, dt)`, the drop is
 `v0 t1 + fall_accel t1^2 / 2 + fall_speed_max (dt - t1)` and the speed after is
 `min(v0 + fall_accel dt, fall_speed_max)`. The flat part keeps the speed it left with, steered at
-`air_control`. The motion is one `sweep` with up to 3 slides:
+`air_control`. The motion is one `sweep` with up to 3 slides. A contact is a **floor contact**
+when its normal's y is above 0.05 (P1's figure, `FLOOR_NORMAL_Y`); any other contact is a **wall
+contact**:
 
-- **Floor contact with ground on the middle line** (`ground_at` 0.05 m down, gap rule on): the
-  landing. `landed(height, speed)`: `height` = highest feet since leaving the ground less the
+- **Floor contact with ground on the middle line** (`ground_at` down the middle line to the
+  contact less the landing depth, gap rule on: 0.05 m on a walkable face, 0.05 m + `radius x
+  tan(slope)` on a steeper one, since the rim touches that far above the middle's ground): the
+  landing; on a steep face it is `landed` once, at the first touch, and the body is Sliding. `landed(height, speed)`: `height` = highest feet since leaving the ground less the
   landing feet; `speed` = `min(sqrt(v0^2 + 2 fall_accel d), fall_speed_max)` with `d` the drop in
   this step to the touch, less a mover's own downward speed when landing on one. Both exact (P4).
   **On ground of a `cannot_stand` kind there is no landing**: no `landed`, so no fall harm; the
@@ -230,8 +236,15 @@ The fall is integrated exactly within the step: with `v0` the fall speed at its 
   lip (at most `body_radius`, so within 0.1 s), and then falls. Its height counts from where the
   fall began. Why: a flat cylinder dropped at once sinks into the ledge.
 - **Wall contact**: first a step-up try (Edge Cases, "Gaps": the far side within `step_height`
-  above the feet, with room, and not `cannot_stand`); walkable ground there is a landing.
-  Otherwise the motion slides along the wall.
+  above the feet, with room, and not `cannot_stand`), one a round at its first wall cast. Its
+  forward cast reaches the middle at least `radius` past the wall contact (`(contact - at)` along
+  the motion plus `radius`), whatever the remaining motion; the reach only finds far ground and
+  costs no time. **No free move**: the body moves forward only by the step's remaining flat
+  motion. Walkable ground under the middle there is a landing; else the body is lifted onto the
+  far ground's height In the air with no fall speed, resting on the far side's lip, and the lip
+  carry (outward from `last_ground`, at `slide_speed`) takes it on in the following rounds, the
+  landing reported when it comes down past the edge. With no far ground, the motion slides along
+  the wall.
 - **A creature's top** (rule 14): the feet stop on that top, the body stays In the air and is
   carried toward where it last stood on ground; if that motion is stopped while the creature is
   still under the middle, the body is returned with `stuck` (ruling R71). NOT MEASURED
@@ -266,16 +279,27 @@ only when the last move's frame index is this frame's.
    the unlifted body lists parts that moved into it, **taken in `part_id` order**; each pushes the
    body by its flat displacement at the body's middle plus 2 mm, swept excluding it. **The
    narrower reading of rule 16, listed for Movement's owner**: a part moving up or down onto the
-   body is blocked, and a sideways push is tried only along the part's flat displacement. A
-   blocked carry leaves the body where it was and ends Movement's step that frame. Every block is
-   told through `BlockReporter.report_blocked(part_id)`.
+   body is blocked, and a sideways push is tried only along the part's flat displacement. **Any
+   block (a carry, a push, or a part moving up or down onto the body) ends Movement's step that
+   frame, before the walk**; a blocked carry leaves the body where it was. Every block is
+   told through `BlockReporter.report_blocked(part_id)`. **The part ridden is never a pusher in
+   the same step**: its motion is the carry. A body On a mover at the step's start keeps
+   `MASK_WORLD` for the whole step, even after it walks off onto ground; a body that walks onto a
+   part within a step keeps the mask it was handed until the next step.
 3. **Creatures pushed by parts.** For each part that moved this frame (none: no work, no query),
    the registry lists every creature (awake or not) whose cylinder meets the part's bounding box,
-   in bearer order; each is tested
-   with `overlap` and pushed as in step 2 with its own size (`CylinderWalker.push_by_part`), its push then clipped by `clip_move` against other bodies; a
-   creature that cannot be pushed clear of both is reported through `BlockReporter`. Parts never pass through creatures.
-   Cost when parts move: one box test per creature near a moved part, then 3 queries (overlap,
-   sweep, overlap) per creature touched.
+   in bearer order. **The part's bounding box** is the `local_box` handed to
+   `PartRegistrar.add_part(part_id, body, xform, local_box)`, in the part's frame, moved by its
+   transform now and grown by merging it with the same box at its frame-start transform; a part
+   added without a box (`AABB()`, the default) sends every creature on to the `overlap`. Each
+   creature listed is tested
+   with `overlap` and pushed as in step 2 with its own size (`CylinderWalker.push_by_part`), its push then clipped by `clip_move` against other bodies, **taking
+   `clip_move`'s fraction only** (no slide: `slid_motion` is not swept against the world); a
+   creature that cannot be pushed clear of both is reported through `BlockReporter`. With any push
+   made, one `overlap` after: **when a pushing part is still met, the creature is not moved at all
+   and only that part is reported** (a second part that pushed it cleanly is not reported). Parts never pass through creatures.
+   Cost when parts move: one box test per creature near a moved part (every creature, for a part
+   with no box), then 3 queries (overlap, sweep, overlap) per creature touched.
 4. **The parts' owner settles**: each part reported blocked goes back to its frame-start transform
    (`PartMover.take_blocked`, `frame_start_xform`), and the owner stops it or turns it back.
 5. **Creatures walk** (ADR-0004).
@@ -484,6 +508,10 @@ const MASK_BODY := 7
 ## sorted by part_id.
 @abstract func overlap(feet: Vector3, radius: float, height: float, mask: int,
 		out_parts: Array[StringName]) -> bool
+## Decision 3 step 2a's up cast: the safe fraction (1.0 when clear) of the cylinder at `feet`
+## swept straight up by `rise`. One engine motion cast, no rest info (counted 1).
+@abstract func up_cast_fraction(feet: Vector3, rise: float, radius: float, height: float,
+		mask: int) -> float
 ## Ground on the vertical through `at` from `top` down to `bottom`; the gap rule when
 ## `gap_radius` > 0, along and across `along`. NOT_LOADED is a wall, never a fall.
 @abstract func ground_at(at: Vector3, top: float, bottom: float, gap_radius: float,
@@ -634,7 +662,8 @@ var now: Transform3D
 
 ## World structure's loader and free_all only.
 @abstract class_name PartRegistrar extends RefCounted
-@abstract func add_part(part_id: StringName, body: RID, xform: Transform3D) -> void
+## `local_box`: the part's box in its own frame (Decision 6 step 3); AABB() means no box.
+@abstract func add_part(part_id: StringName, body: RID, xform: Transform3D, local_box: AABB = AABB()) -> void
 @abstract func remove_part(part_id: StringName) -> void
 ## Movement and the creature push only; cleared when the owner takes it.
 @abstract class_name BlockReporter extends RefCounted
@@ -705,7 +734,12 @@ count calls by kind. `MoverRegistry` and `PathQueue` are real in tests.
    with `WorldState.register(...)` and writes them only through the returned `FieldWriter`
    (`set_field`, `clear_field`, `set_place`, `remove`; ADR-0003). In the air, sliding or on a
    mover, safe ground is saved. The registry saves nothing; a part's state is its owner's.
-6. `place_at` runs one `ground_at` and refuses a point on a part (Edge Cases, "Movers").
+6. `place_at` runs one `ground_at` per point it tries and refuses a point on a part (Edge Cases,
+   "Movers"). Its search out to `place_search` tries up to 160 points (10 rings x 16 turns), each
+   with a `ground_at`, an up sweep and an overlap. Counted by Decision 3's rule (`ground_at` up
+   to 5, a sweep that hits 2, an overlap 1: 8 a point), a refusal or a return to blocked safe
+   ground costs up to 160 x 8 = 1,280 queries in one call. Accepted: a placing or a return is rare
+   and is not a per-step cost.
 7. A CI grep fails `PhysicsServer3D`, `NavigationServer3D` or `PhysicsDirectSpaceState3D` outside
    `src/core/world_query/`, `src/core/nav_query/` and `src/world/`.
 8. **Movement's first story may start on test geometry** before the real-bake check; the first
@@ -794,18 +828,18 @@ count calls by kind. `MoverRegistry` and `PathQueue` are real in tests.
 
 | What | Figure |
 |---|---|
-| Party move | typical 2 + 3 a piece: 5 queries at 60 fps (7 to 21 µs), 29 at 9 m/s in 0.1 s (73 µs); worst 3 + 19 a piece, `pieces_max` 20: 419 + 2 a pushing part |
+| Party move | typical 2 + 3 a piece: 5 queries at 60 fps (7 to 21 µs), 29 at 9 m/s in 0.1 s (73 µs); worst 3 + 32 a piece x 20 (`pieces_max`, across the step's walk rounds) + 25 an air round x 3: 718 + 2 a pushing part (revised 2026-12-14 from 419) |
 | Creature rays | `probe_rays_max` 12 a creature, gap rays included: 288; plus 2 a creature for the parts sweep: 48; sight 1 a think: at most 13 |
 | Creatures pushed by parts | 0 when no part moved; 3 queries per creature touched |
-| Creature pushes and lunges (the walker) | pieces bounded by `probe_rays_max` 12 a creature, worst 19 queries a piece: about 230 a creature pushed in one frame (typically 5: one piece at 60 fps). Ruled by the coordinator: the ray cap stands and the cut-off rest is carried into the next frames' moves, so a push's distance never depends on the frame rate and only its end may come a frame or two late, in frames over about 0.096 s; ADR-0013 lists a blast that pushes many creatures as a named worst frame |
+| Creature pushes and lunges (the walker) | pieces bounded by `probe_rays_max` 12 a creature, worst 32 queries a piece (Decision 3, revised 2026-12-14 from 19): 12 x 32 = 384, about 380 a creature pushed in one frame, **provisional** (this row's own arithmetic until Creature behaviour names the creature walker's bound, world-queries story 024 ruling 3; was 12 x 19 = 228, about 230) (typically 5: one piece at 60 fps). Ruled by the coordinator: the ray cap stands and the cut-off rest is carried into the next frames' moves, so a push's distance never depends on the frame rate and only its end may come a frame or two late, in frames over about 0.096 s; ADR-0013 lists a blast that pushes many creatures as a named worst frame |
 | Paths | one path 0.41 to 0.54 ms to 60 m, 0.92 to 1.09 ms at 120 m (P10); a goal outside the window costs the same (P11: 0.49 to 0.64 ms). worst of 25 per query 0.99 to 1.56 ms (P10, P11), so 2 a frame could reach about 3.1 ms. **ADR-0013 holds the number and fixes 1 to start; this record holds the layout** |
 | Rays | 1.5 to 1.7 µs each on 98,000 triangles (P8); sweeps 0.7 µs, 6 at a wall, 11 skimming (creature-cost spike) |
 | Shots | 64 rays plus the grid: 53 to 77 µs |
 | Clipping | 131 µs all pairs (P6) |
 
 **Worst frame of queries, not Hits'**: creature rays 288 + parts sweeps 48 + sight 13 + party 29
-(bound 419) + sound 40 + shots 64 = **482 queries, about 0.8 ms (bound 872 + 2 a pushing part,
-about 1.8 ms at 2 µs)**, not counting the roster's read (at most 24 rays, which ADR-0013
+(bound 718) + sound 40 + shots 64 = **482 queries, about 0.8 ms (bound 288 + 48 + 13 + 718 + 40 + 64 =
+1171 + 2 a pushing part, about 2.3 ms at 2 µs; 872 and about 1.8 ms before the 2026-12-14 revision)**, not counting the roster's read (at most 24 rays, which ADR-0013
 Decision 8's table carries); plus 1 path 0.41 to 0.54 ms (worst 1.56 ms), clipping 0.13 ms, shots' bodies 0.08 ms. Hits AC-47's 512 sight rays
 (about 0.8 ms) are Hits'. The final budgets are ADR-0013's.
 
@@ -882,7 +916,7 @@ Architecture § 6.6, § 6.7, § 13.3, § 13.5, § 17, § 19. ADR-0001, 0003 to 0
 | ADR-0006 | The reply path is `StrikeIssuer.answered`; pushes are `PushSink.push`; Movement's burst order is Decision 3 step 5 | Hits holds a Callable per issuer, same timing |
 | ADR-0008 | **Met** (d54063f): every cell `QUERYABLE` and nav-ready before Exploring; `NavMaps.region_of`; chunk bodies in a stable order on the main thread; `body_only` chunks on layer 3 | If cells ever stream: neighbours `QUERYABLE` before the party can reach the border at 17 m/s |
 | ADR-0012 | Met | None needed |
-| ADR-0013 | **Met**: Decision 13's spread and `PathQueue`, Decision 9's `probe_rays_max` 12 with gap rays, the Performance table, `paths_per_frame_max` 1 to start. the party's bound 419 + 2 a pushing part (177a8df) | None needed |
+| ADR-0013 | **Met**: Decision 13's spread and `PathQueue`, Decision 9's `probe_rays_max` 12 with gap rays, the Performance table, `paths_per_frame_max` 1 to start. the party's bound 718 + 2 a pushing part (419 at 177a8df; revised 2026-12-14, world-queries story 024b) | None needed |
 | ADR-0014 | Met (`BodyGroundView`) | None needed |
 | Architecture | § 13.3 signatures as Key Interfaces; § 17's query row as the Performance table; § 19 row 15 to ADR-0013 | Key Interfaces here govern |
 
@@ -909,7 +943,7 @@ nearest point); `OUT_OF_WINDOW` dropped; a creature at rest on deep water dies (
 Confirming look, 2026-12-13: CONCERNS (N1 blocking: the edge wall across bridges). Third pass:
 N1 to N11 and four follow-ups taken; N1 proved by a probe (bridges, a ferry part); the skirt run
 kept; a new probe P12 found walls of coplanar quads stop a slide, fixed by a 2 mm back-off retry
-(the party's bound rises to 419); `paths_per_frame_max` 1 as ADR-0013 fixed it. Closing look,
+(the party's bound rises to 419; 718 since the revision of 2026-12-14); `paths_per_frame_max` 1 as ADR-0013 fixed it. Closing look,
 2026-12-13: no blocking finding left; its six replacement texts C1 to C6 applied as written by the
 coordinator (the retry's threshold is `progress_min` 0.1 mm as the probes ran it, measured from the
 piece's start; the retry is taken only when its back-off is clear), which the director said makes
@@ -1015,3 +1049,48 @@ lines above differ, this amendment governs.
 - **Decision 12 is unchanged**: paths stay in the 3 x 3 window. The bake's route graph (ADR-0020
   Decision 6) is a separate, coarser answer, "is there any way from this piece to that one", used
   only to rank creatures, never to path.
+
+## Revision (2026-12-14)
+
+Owed revisions written in by the technical director from the lead's rulings in the stories named.
+Where the text above was changed, the change is made in place; this list says what moved.
+
+- **Decision 3, Queries**: worst piece 19 to 32 (the roof front face's unlifted re-sweep, 13),
+  worst air round 18 to 25 (one step-up try a round, its up cast 1, forward cast and rest info 2,
+  ground 5 and a second ground 5 when it holds), worst per frame 3 + 2 a pushing part + 32 x 20 +
+  3 x 25 = 718 + 2 a pushing part (was 3 + 19 x 20 + 2 x 18 = 419); the old air-round line's "step-up
+  try 3 plus ground 4" is gone. World-queries story 024b (wording), story 024 lead rulings 1 and 2,
+  story 018 lead ruling 7 (the re-sweep).
+- **Decision 3, `pieces_max`**: counted across all of a step's walk rounds. Story 024b; story 024
+  lead ruling 1.
+- **Decision 4**: a contact in the air is a floor contact when its normal's y is above 0.05, else a
+  wall contact. World-queries story 019 lead ruling 9.
+- **Decision 6 step 2**: any block (carry, push, or a part moving up or down onto the body) ends
+  Movement's step before the walk, not only a blocked carry. World-queries story 022 lead ruling 1.
+- **Decision 6 step 3 and Key Interfaces**: the part's box is `PartRegistrar.add_part`'s new
+  `local_box: AABB = AABB()`, in the part's frame, moved by its transform now and merged with its
+  frame-start box; a part with no box sends every creature to the `overlap`; the push takes
+  `clip_move`'s fraction only; with a pushing part still met after, the creature is not moved and
+  only that part is reported. World-queries story 023 lead rulings 1 to 4 (and the epic's lead
+  ruling 1 of 2026-12-14).
+- **Guideline 6**: `place_at` runs one `ground_at` per point tried, up to 160 points (10 rings x 16
+  turns to `place_search`); counted by Decision 3's rule, 160 x 8 = 1,280 queries in one call,
+  accepted as rare. Party-movement story 011 lead ruling 5; the count by the coordinator's lead
+  ruling of 2026-12-14.
+- **Decision 4, steep landing and the step-up**: the landing depth is 0.05 m on a walkable face and
+  0.05 m + `radius x tan(slope)` on a steeper one; the step-up's forward cast reaches the middle at
+  least `radius` past the wall contact at no time cost; no free move, the far lip taken on by the
+  lip carry. World-queries story 018 lead rulings 8 to 10, written in by the lead's ruling of
+  2026-12-14.
+- **Decision 6 step 2**: the part ridden is never a pusher in the same step; `MASK_WORLD` holds for
+  the whole step of a body On a mover at its start. World-queries story 022 lead rulings 2 and 3.
+- **Key Interfaces**: `WorldQuery.up_cast_fraction(feet, rise, radius, height, mask) -> float`, the
+  motion-only up cast (one engine cast, no rest info), so an up cast costs 1 query on the real
+  space as Decision 3 counts it. World-queries EPIC lead ruling 2 (2026-12-14); the name is the
+  technical director's.
+- **Performance Implications**: the party row reads 718; the creature walker row reads 32 a piece
+  (12 x 32 = 384, about 380, by the row's own arithmetic, provisional until Creature behaviour names
+  the creature walker's bound); the worst frame of queries' bound is
+  288 + 48 + 13 + 718 + 40 + 64 = 1171 + 2 a pushing part, about 2.3 ms at 2 µs (was 872, about
+  1.8 ms). The ADR-0013 row of Asks of other records and the Review record's 419 note the new figure.
+  ADR-0013's figures built on 419 are revised the same day.

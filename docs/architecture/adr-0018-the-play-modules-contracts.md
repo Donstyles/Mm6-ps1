@@ -1082,6 +1082,21 @@ func teardown() -> void
 #   _on_party_ready() D; _on_staggered(receiver) D; _on_mark_gained(bearer, mark) D;
 #   _on_mark_lost(bearer, mark) D.
 # The catalogue governs: a row added or changed there changes this list.
+
+# src/gameplay/movement/party_body_view.gd (signals and is_announcing() are ADR-0006's)
+## The party's body, read only, as the last move left it. Movement extends it.
+@abstract class_name PartyBodyView extends RefCounted
+## Where the bottom of the body's middle line stands.
+@abstract func feet() -> Vector3
+## The velocity over the last world step that moved the body, m/s; kept while the world is held.
+@abstract func velocity() -> Vector3
+## The turn (yaw), radians in [0, 2π): 0 looks along -Z, positive turns left (ADR-0017 Decision 2).
+@abstract func facing() -> float
+## The tilt, radians, positive looks up.
+@abstract func tilt() -> float
+## On ground, on a mover, in the air or sliding (ADR-0010's CylinderWalker.Where).
+@abstract func where() -> CylinderWalker.Where
+## Fake: FixedPartyBodyView (tests/support/fakes/).
 ```
 
 `CallingDef`, `FirstHeroDef`, `StatDef`, `PartyTuning`, `ActDef`, `FirstActDef`, `ActionsTuning`,
@@ -1407,3 +1422,11 @@ lines above differ, this amendment governs.
   (`floor_gap`, 2.5 m); a loud event reaches it only by a route within `hear_range` of path, and a
   cry only by a route within `cry_range` of path. Creature behaviour's sense and cry code reads the
   route answer from `CreatureActivity`, never a new search per think.
+
+## Revision (2026-12-14)
+
+- Key Interfaces gains `PartyBodyView`'s queries, which ADR-0006 leaves to this record: `feet() ->
+  Vector3`, `velocity() -> Vector3` (the last moved step's, kept while held), `facing() -> float`
+  (yaw), `tilt() -> float`, `where() -> CylinderWalker.Where`. Its six signals and
+  `is_announcing()` stay ADR-0006's. Party-movement story 005 lead ruling 3.
+

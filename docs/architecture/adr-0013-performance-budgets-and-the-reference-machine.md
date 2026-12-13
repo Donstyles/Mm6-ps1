@@ -175,7 +175,7 @@ whether to lower the class (a revision here).
   so past 0.1 s frames the work stops growing and the world slows instead; inside that, the caps
   hold (13 thinks, 1 path, 12 probe rays). The measured work at 0.1 s, about 3.4 ms at x 1.5, is
   far under a 0.1 s frame, so the spiral settles. `max_world_step` above 0.10 s (Game flow allows up
-  to 0.20) doubles the per-step work (ADR-0010: the party's 29 queries at 0.1 s; its bound, 419, is held by `pieces_max`) and needs a revision here.
+  to 0.20) doubles the per-step work (ADR-0010: the party's 29 queries at 0.1 s; its bound, 718, is held by `pieces_max` counted across a step's walk rounds) and needs a revision here.
 - Vsync stays on in play. The benchmark turns it off to see the real cost (Decision 9).
 
 ### Decision 3: proposed times never block; proposed counts do
@@ -354,30 +354,34 @@ exports (the game preset's exclude filter).
   | Creature sight rays | 2 | 13 | one a think, 0.1 s frame |
   | Creature probe rays | 24 | 288 | 24 x 12, gap rays counted |
   | Parts sweeps | 48 | 48 | 2 a creature (ADR-0010) |
-  | Party move | 5 | 29 (bound 419 + 2 a pushing part) | 9 m/s, 0.1 s; bound: 19 a piece, `pieces_max` 20 (ADR-0010 P12) |
+  | Party move | 5 | 29 (bound 718 + 2 a pushing part) | 9 m/s, 0.1 s; bound: 3 + 32 a piece x `pieces_max` 20 + 25 an air round x 3 = 718 (ADR-0010 Decision 3, revised 2026-12-14) |
   | Sound wall rays | 8 | 40 | ADR-0010 Decision 10 |
   | Shot rays | 20 | 64 | `max_shots` |
   | Hits' strike sight rays | 16 | 512 | Hits AC-47's frame |
   | Figures' ground-light rays | 0 | 24 | only at a build or a jump with no hit kept (ADR-0014) |
   | Roster's read rays | 1 | 24 | `Roster.step_read`, last in `w4_bodies`: one `MASK_WORLD` ray a candidate, to the first clear one; at most the 24 awake, no cap of its own (ADR-0018 Decision 13) |
   | Look lights' stand-off | 1 | 6 rays (and 6 body lists, which are no engine query) | one `MASK_WORLD` ray and one `MoverRegistry.bodies_along` for each look's light alive, each frame; at most `fx_lights_max` (ADR-0002 Decision 4) |
-  | **Total** | **about 126** | **about 1,049** (bound 1,439 + 2 a pushing part) | |
+  | **Total** | **about 126** | **about 1,049** (bound 1,049 - 29 + 718 = 1,738 + 2 a pushing part) | |
 
   Container cost: typical about 0.6 to 0.9 ms, most of it the path; worst **about 2.7 to 3.6 ms**
   (ADR-0010's 482 about 0.8 ms, Hits' 512 0.87 to 1.23 ms, a worst path 0.99 to 1.56 ms), spread across
-  the callers' rows. **Whose arithmetic governs**: ADR-0010's table for its 482 (bound 872) and the
-  party's 419 + 2 a pushing part, Hits AC-47 for the 512, ADR-0014 and ADR-0018 for their 24; this table only adds them. The roster's 24 count against
+  the callers' rows. **Whose arithmetic governs**: ADR-0010's table for its 482 (bound 1,171) and the
+  party's 718 + 2 a pushing part, Hits AC-47 for the 512, ADR-0014 and ADR-0018 for their 24; this table only adds them. The roster's 24 count against
   `creatures_awake_max`, the count that blocks; this record adds no cap of the read's own.
 - **Named worst frames**, allowed up to 4 times their row in that one frame, never as a mean: (a)
   **Hits' 512 strike sight rays** (AC-47): 0.87 to 1.23 ms container, 1.3 to 1.8 ms at x 1.5, up to
   2.0 ms with shots, at row 5's limit; past x 1.5 the first over it; (b) **a worst path** (1.56 ms): row 8 up
   to 2.9 ms at x 1.5; (c) **row 8 in a 0.1 s frame**: up to 2.3 ms; (d) **opening a screen** (Decision 6); (e) **a blast
   that pushes many creatures** (ADR-0010's walker, beside Hits' (a), not in the every-frame total):
-  24 pushed, about 120 queries at 60; bound 24 x 230 = 5,520, only in 0.1 s frames with every piece
+  24 pushed, about 120 queries at 60; bound 24 x 384 = 9,216, **provisional** (the rows' own arithmetic, 12 pieces x 32 a creature, ADR-0010's walker row, until Creature behaviour names the creature walker's bound; 5,520 from 24 x 230 before the 2026-12-14 revision), only in 0.1 s frames with every piece
   sliding and retrying; a cut-off rest is carried to the next frame, never dropped. Capped at
   `probe_rays_max` a frame like any creature move, the rest carried (ADR-0010 Decision 9), so a push
   is never shortened, only its end may come a frame or two late; times advise (Decision 3); (f) **the party's walker at its bound**
-  (ADR-0010 Decision 3), 0.1 s frames only: 419 queries, up to 1.3 ms at x 1.5, inside 4 x row 7.
+  (ADR-0010 Decision 3), 0.1 s frames only: 718 queries, 718 x 2 µs = 1.44 ms container, up to about 2.2 ms at x 1.5
+  (1.44 x 1.5 = 2.15). **(f) has its own allowance of 2.2 ms**, not 4 x row 7 (2.0 ms); row 7 stays
+  0.5 ms. Why: it is reachable only in 0.1 s frames (the spiral's cap), where the frame has already
+  missed, and only with a roof edge at every one of 20 pieces; built scenes measure far below it
+  (162 queries with a roof edge at every piece).
 
 ### Decision 9: the benchmark
 
@@ -700,7 +704,7 @@ lines (Decision 9); each work count blocks (Decision 10).
 | TR | GDD rule | How |
 |---|---|---|
 | TR-input-017 | `input-and-bindings.md` AC-56 (0.2 ms) | Decision 4 row 1 |
-| TR-movement-018 | `party-movement-and-camera.md` AC-39a (0.5 ms) | Decision 4 row 7, with the floor's figures; AC-39's count blocks. AC-39 now carries ADR-0010's count: 2 queries plus 3 a piece on open ground (29 at 9 m/s, 0.1 s), 419 + 2 a pushing part at worst (ruling R98, point 18, as AC-39 allowed) |
+| TR-movement-018 | `party-movement-and-camera.md` AC-39a (0.5 ms) | Decision 4 row 7, with the floor's figures; AC-39's count blocks. AC-39 now carries ADR-0010's count: 2 queries plus 3 a piece on open ground (29 at 9 m/s, 0.1 s), 718 + 2 a pushing part at worst (419 before the 2026-12-14 revision) (ruling R98, point 18, as AC-39 allowed) |
 | TR-flow-018 | `game-flow.md` AC-34 (0.05 ms) | Decision 4 row 2; FrameTimer times its steps (Decision 7) |
 | TR-party-016 | `heroes-and-party.md` AC-26 (0.5 ms) | Decision 4 row 3; FrameTimer instead of the editor's profiler (Alternative 4) |
 | TR-actions-019 | `hero-actions.md` AC-55 (0.1 ms) | Decision 4 row 4; AC-54's counts and container time as evidence (Decision 11) |
@@ -812,7 +816,7 @@ listed; (17) the 50 ms is the game's share (Decision 13); (18) the two `project.
 2026-12-13, amendment: slots 24 / 16 / 96, 64 spare; ADR-0010's final numbers (1 path a frame, its
 `PathQueue` and Decision 13, worst 1,019 queries, the reserve to x 1.9); the load fault to the creature task; asks met.
 
-2026-12-13, ADR-0010's seam retry (P12): the party's bound 419, the worst frame's 1,409; AC-39 rewritten to ADR-0010's count by ruling R98, point 18; a blast pushing many creatures named a worst frame.
+2026-12-13, ADR-0010's seam retry (P12): the party's bound 419, the worst frame's 1,409 (718 and, with the later look-lights row, 1,738 since the revision of 2026-12-14); AC-39 rewritten to ADR-0010's count by ruling R98, point 18; a blast pushing many creatures named a worst frame.
 
 2026-12-13: amended after the architecture review (items B2-3, 4, 5, 6, 8, 9, 10, 11, 15; S1 TR-input-021; S2 TR-roster-011; Names 12 to 16).
 
@@ -820,7 +824,7 @@ listed; (17) the 50 ms is the game's share (Decision 13); (18) the two `project.
 
 2026-12-13, the real-card kit, on the `technical-director`'s check of ADR-0002's amendment: scene S5's cap is a count of quads drawing their own colour, not the first quad in the default colour (the engine does not hand out its slots in the order the quads were made; `prototypes/real-card-kit-spike/README.md`, finding 3). One row reworded; no figure changed.
 
-2026-12-13, after the owner's look test, on the `technical-director`'s check of ADR-0002's follow-up: Decision 8's query table gains the look lights' stand-off row (1 typical, 6 worst), and its totals follow (about 126, about 1,049, bound 1,439). Changed by the coordinator in the reviewer's words.
+2026-12-13, after the owner's look test, on the `technical-director`'s check of ADR-0002's follow-up: Decision 8's query table gains the look lights' stand-off row (1 typical, 6 worst), and its totals follow (about 126, about 1,049, bound 1,439; 1,738 since the revision of 2026-12-14). Changed by the coordinator in the reviewer's words.
 
 ## Amendment 2026-12-14: activity tiers, culling, far forms, place size and texture memory (ADR-0020)
 
@@ -864,3 +868,35 @@ technical director for the owner's direction of 2026-12-14, with the coordinator
   Decision 4). S1 records the far picture's draw calls with the world's.
 - **Decision 9** gains scene **S2-layers**: a two-floor place, 200 placements, 24 Active hunting;
   row 8 at or under S2's (information until the class runs it).
+
+## Revision (2026-12-14)
+
+The party's worst per frame in ADR-0010 Decision 3 rose from 419 to 718 + 2 a pushing part
+(world-queries story 024b; story 024 lead ruling 1: the walker was capped, then the figure revised
+once to the capped count, including story 018 ruling 7's unlifted re-sweep). Every figure here
+built on 419 is recomputed with 718; the typical figures (5, 29) and the measured times do not
+change. Changed in place:
+
+- **Decision 2**, the spiral: the party's bound reads 718, held by `pieces_max` counted across a
+  step's walk rounds.
+- **Decision 8, Party move row**: bound 3 + 32 x 20 + 3 x 25 = 3 + 640 + 75 = 718 + 2 a pushing part
+  (was 3 + 19 x 20 + 2 x 18 = 419).
+- **Decision 8, Total row**: bound 1,049 - 29 + 718 = 1,738 + 2 a pushing part (was 1,049 - 29 + 419
+  = 1,439). With the ADR-0020 amendment's worst of about 1,073 (the roster's read at 48), which
+  governs, the bound is 1,073 - 29 + 718 = 1,762 + 2 a pushing part (it would have been 1,463 with
+  419; the amendment named no bound).
+- **Decision 8, Whose arithmetic governs**: ADR-0010's worst frame of queries, bound 288 + 48 + 13 +
+  718 + 40 + 64 = 1,171 (was 872); its 482 typical-worst is unchanged.
+- **Decision 8, named worst frame (e)**: ADR-0010's creature walker row now reads 32 a piece, so
+  the blast's bound is 24 x (12 x 32) = 24 x 384 = 9,216 (was 24 x 230 = 5,520, from 12 x 19 = 228).
+  **Provisional**: the rows' own arithmetic, until Creature behaviour names the creature walker's
+  bound (world-queries story 024 lead ruling 3). No new figure now (lead ruling, 2026-12-14).
+- **Decision 8, named worst frame (f)**: 718 x 2 µs = 1.44 ms on the container, x 1.5 = 2.15 ms,
+  about 2.2 ms (was 419 x 2 µs = 0.84 ms, x 1.5 = 1.26 ms, about 1.3 ms). That is over 4 x row 7
+  (4 x 0.5 = 2.0 ms) by about 0.15 ms. **Lead ruling (2026-12-14)**: (f) gets its own allowance of
+  2.2 ms and row 7 is not raised. It is reachable only in 0.1 s frames (the spiral's cap), where
+  the frame has already missed, and only with a roof edge at every one of 20 pieces; built-scene
+  measures are far below (162 queries with a roof edge at every piece). Times stay proposed and
+  advise (Decision 3); the count of 718 blocks.
+- **GDD Requirements Addressed, TR-movement-018**: 718 + 2 a pushing part at worst.
+- **Review record**: the 419 and 1,439 notes keep their history and name the new figures.

@@ -314,7 +314,7 @@ requirements:
 - id: TR-movement-018
   system: movement
   gdd: design/gdd/party-movement-and-camera.md
-  requirement: "A step makes at most 2 world queries plus 3 a piece on open ground, never more than 419 plus 2 a pushing part, the same with 30 creatures as none, no new objects; 0.5 ms advisory"
+  requirement: "A step makes at most 2 world queries plus 3 a piece on open ground, never more than 718 plus 2 a pushing part, the same with 30 creatures as none, no new objects; 0.5 ms advisory"
   created: 2026-12-13
   revised: ""
   status: active
