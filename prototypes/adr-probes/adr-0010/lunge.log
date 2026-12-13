@@ -1,0 +1,11 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+P13|floor|dt=0.0167|end=(2.5000,-0.0000)|frames capped=0|lunge done after 0.200 s
+P13|floor|dt=0.0333|end=(2.5000,-0.0000)|frames capped=0|lunge done after 0.200 s
+P13|floor|dt=0.1000|end=(2.5000,-0.0000)|frames capped=2|lunge done after 0.300 s
+P13|floor|dt=0.2000|end=(2.5000,-0.0000)|frames capped=2|lunge done after 0.600 s
+P13|floor|end spread across steps=0.0000 m
+P13|stairs|dt=0.0167|end=(2.5000,1.2000)|frames capped=0|lunge done after 0.200 s
+P13|stairs|dt=0.0333|end=(2.5000,1.2000)|frames capped=0|lunge done after 0.200 s
+P13|stairs|dt=0.1000|end=(2.5000,1.2000)|frames capped=2|lunge done after 0.300 s
+P13|stairs|dt=0.2000|end=(2.5000,1.2000)|frames capped=2|lunge done after 0.600 s
+P13|stairs|end spread across steps=0.0000 m

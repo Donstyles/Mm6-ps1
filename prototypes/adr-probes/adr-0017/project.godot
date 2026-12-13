@@ -1,0 +1,7 @@
+; PROTOTYPE - NOT FOR PRODUCTION
+config_version=5
+[application]
+config/name="probe0017"
+run/main_scene=""
+[rendering]
+renderer/rendering_method="gl_compatibility"

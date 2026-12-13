@@ -27,7 +27,8 @@ P9 bridges and the skirt (`--suite=water --names=water_skirt,bridge_low,bridge_h
 log `bridge.log`), P12 wall seams (`wallseams.gd`; log `wallseams.log`; `--suite=water --names=water_edge
 --seam=<z>` moves the wall's seam). `mover.gd` now has the 2 mm back-off retry, `MASK_WORLD` on a part,
 and ground rays on layers 1 and 2 only; `move4.log` and `water2.log` are the suites rerun with them
-(every end within 1.1 mm of `move3.log` and `water.log`). `seamdbg/` is a debugging trace, not a probe (not kept in the archive).
+(every end within 1.1 mm of `move3.log` and `water.log`). `seamdbg/` is a debugging trace, not a probe (not kept in the archive). P13 lunge (`lunge.gd`; log `lunge.log`): a 2.5 m
+lunge in 0.2 s under the 1.2 m a frame cap, the rest carried; same end at every step. Run: `timeout 120 godot --headless --fixed-fps 60 --path . -s res://lunge.gd` (needs `geom.gd` and `mover.gd` beside it).
 
 Logs: `move.log` and `move2.log` (first runs; byte-identical), `move3.log` (after P9's changes to
 `mover.gd`: every line but `lift_roof`, whose code changed before, is the same apart from times).

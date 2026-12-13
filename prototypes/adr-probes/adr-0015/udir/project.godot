@@ -1,0 +1,6 @@
+; PROTOTYPE - NOT FOR PRODUCTION
+config_version=5
+[application]
+config/name="Working Title"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="folded_kingdom"

@@ -1,0 +1,11 @@
+# PROTOTYPE - NOT FOR PRODUCTION
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+RealParty apply=false idx=1 reason=zero
+ bearer=true default=5 explicit=7
+FakeParty apply=true idx=-1 reason=
+ bearer=true default=6 explicit=10
+SCRIPT ERROR: Invalid type in function 'apply' in base 'RefCounted (RealParty)'. The array of argument 1 (Array) does not have the same element type as the expected typed array argument.
+          at: _init (res://p1.gd:15)
+          GDScript backtrace (most recent call first):
+              [0] _init (res://p1.gd:15)
