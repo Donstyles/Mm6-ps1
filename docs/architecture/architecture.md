@@ -354,7 +354,8 @@ Stage 1  log, AppExit adapter, auto_accept_quit off, clocks, ChanceStreams;
          the physics behaviour check (§ 6.6), every RID of it freed
 Stage 2  DataCatalog.load_all; a refused required file stops Boot after stage 3; when Boot
          goes on, the Deferrer, its cap from the core knobs (ADR-0005 D9 and ADR-0006 D8,
-         amended 2026-12-13)
+         amended 2026-12-13), then the window's min_size from the kit's min_window
+         (ADR-0011 D2 rule 6, amended 2026-12-13)
 Stage 3  Text.load_language(lang, report) (the failure screen's words)
 Stage 4  Settings built; both files loaded (ADR-0015)     Stage 5  Game flow
 Stage 6  InputReader; InputSystem with its saved binding rows and InputOptions;

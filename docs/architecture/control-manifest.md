@@ -2,7 +2,7 @@
 
 > **Engine**: Godot 4.7.2 (GDScript; Jolt physics). Renderer: project.yaml says Forward+, but ADR-0002 (Proposed) draws with Compatibility; the renderer is **Blocked until ADR-0002 is accepted**.
 > **Last Updated**: 2026-12-13
-> **Manifest Version**: 2026-12-13 (amended the same day after acceptance: the boot epic's rulings, three Required lines, one Forbidden line and two Test Rules lines, marked "boot rulings"; amended again the same day by the technical director: three Required lines from the ADR-0004 and ADR-0005 amendments of 2026-12-13, marked "amendment 2026-12-13")
+> **Manifest Version**: 2026-12-13 (amended the same day after acceptance: the boot epic's rulings, three Required lines, one Forbidden line and two Test Rules lines, marked "boot rulings"; amended again the same day by the technical director: three Required lines from the ADR-0004 and ADR-0005 amendments of 2026-12-13, marked "amendment 2026-12-13"; and again the same day: two Required lines and one Forbidden line from ADR-0011's amendment of 2026-12-13, marked "ADR-0011 amendment 2026-12-13")
 > **ADRs Covered**: ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0015, ADR-0017, ADR-0018 (the thirteen Accepted on 2026-12-13)
 > **ADRs Left Out**: ADR-0001, ADR-0002, ADR-0003, ADR-0014 (Proposed). No rule here comes from them.
 > **Status**: Active. Regenerate with `/create-control-manifest update` when an ADR changes status or is revised.
@@ -491,6 +491,8 @@ Data never lives in `src/`. Scenes sit beside the script that owns them. `src/co
 - One `queue_redraw` per change. (ADR-0011 Guidelines)
 - Textures use mipmaps with `TEXTURE_FILTER_LINEAR_WITH_MIPMAPS`. (ADR-0011 Guidelines)
 - Debug overlays live in `src/debug/overlays/`. (ADR-0011 Guidelines)
+- App sets `Window.min_size` once, at the end of Boot stage 2 and only when Boot goes on (`BootStages.stage_2_window`), to `UiFormulas.window_floor(KitKnobs.min_window, usable rect)`; a usable rect with no area (headless 0x0) is no limit. Never at stage 1, never a size in code. (ADR-0011 D2 rule 6; ADR-0011 amendment 2026-12-13)
+- `OverWorld`, `Screens` and `Notices` are plain `KitPiece`s filling the canvas, `anchor_to` `PARENT`; only the kit writes their `place_u`. (ADR-0011 D1; ADR-0011 amendment 2026-12-13)
 - `WorldDisplay`, the world picture and chip placement through it: **Blocked until ADR-0002 is accepted**. (ADR-0011 D1)
 
 **Forbidden Approaches**
@@ -500,6 +502,7 @@ Data never lives in `src/`. Scenes sit beside the script that owns them. `src/co
 - Never a Container, Theme resource or Label in a kit piece. (ADR-0011 D2, D3)
 - Never root stretch, `content_scale_factor`, `oversampling_override`, MSDF fonts, `gui_disable_input` or erasing `ui_*` actions. (ADR-0011 Alternatives)
 - Never write `scale`, `rotation` or anchors. (ADR-0011 Guidelines)
+- A type, enum or constant declared in a `KitPiece` subclass never reuses an enum or constant name of `Control`, `CanvasItem`, `Node` or `Object` (hence `KitPiece.AnchorTo`, not `Anchor`). (ADR-0011 Key Interfaces; ADR-0011 amendment 2026-12-13)
 - Interface code never reads the camera. (ADR-0011; registry `interface_reading_camera`)
 
 **Performance Guardrails**

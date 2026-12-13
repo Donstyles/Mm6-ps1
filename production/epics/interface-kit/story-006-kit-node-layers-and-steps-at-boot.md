@@ -18,7 +18,7 @@ ADR-0011 Decision 1's tree: `InterfaceLayer` (CanvasLayer 10, unscaled) holds `K
 *(Requirement text lives in `docs/architecture/tr-registry.yaml`.)*
 
 **ADR Governing Implementation**: ADR-0011: The interface layer; ADR-0004: Frame order, modes and clocks; ADR-0005: State management and dependency injection
-**ADR Decision Summary**: ADR-0011 Decision 1 (the tree), Decision 2 rule 6 (App sets `Window.min_size` at stage 1 to the smaller of `min_window` and the usable rect), Decision 6's step table (`Kit.step_interface` in `f2_input` after `read_input`; `Kit.present` first in `f6_present`), Key Interfaces `Kit.setup(...)` and `set_options(...)` (only stores). ADR-0004 Decision 2: steps registered by App at stage 12 in the table's order.
+**ADR Decision Summary**: ADR-0011 Decision 1 (the tree), Decision 2 rule 6 (App sets `Window.min_size` at the end of stage 2 (amendment 2026-12-13) to the smaller of `min_window` and the usable rect), Decision 6's step table (`Kit.step_interface` in `f2_input` after `read_input`; `Kit.present` first in `f6_present`), Key Interfaces `Kit.setup(...)` and `set_options(...)` (only stores). ADR-0004 Decision 2: steps registered by App at stage 12 in the table's order.
 **ADR Version**: ADR-0011 2026-12-13; ADR-0004 2026-12-12; ADR-0005 2026-12-12
 **ADR status check**: all Accepted. `WorldDisplay` (ADR-0002) is not built: the layer at 0 is left out. Ready.
 
@@ -44,7 +44,7 @@ ADR-0011 Decision 1's tree: `InterfaceLayer` (CanvasLayer 10, unscaled) holds `K
 ## Implementation Notes
 
 - `src/ui/kit/kit.gd` (`Kit.setup`, `step_interface`, `present`, `set_options`, `teardown`), `kit_layers.gd`; App's `WindowSize` adapter is listed in Boot story 014's files.
-- `min_size` at stage 1 is a line in `boot_stages.gd` (Boot epic's file, named here because ADR-0011 Decision 2 rule 6 gives it).
+- `min_size` is set at the end of stage 2 by `BootStages.stage_2_window` in `boot_stages.gd` (Boot epic's file, named here because ADR-0011 Decision 2 rule 6 gives it), with `UiFormulas.window_floor` in `ui_formulas.gd` and its unit test; ruled 2026-12-13, see Rulings below. Where this story says "stage 1" for `min_size` (the Decision Summary, Files), read "end of stage 2".
 
 ---
 
@@ -57,7 +57,7 @@ ADR-0011 Decision 1's tree: `InterfaceLayer` (CanvasLayer 10, unscaled) holds `K
 
 ## Files
 
-- `src/ui/kit/kit.gd`, `src/ui/kit/kit_layers.gd`, `project.godot`, `src/app/boot_stages.gd` (stage 1 `min_size`)
+- `src/ui/kit/kit.gd`, `src/ui/kit/kit_layers.gd`, `project.godot`, `src/app/boot_stages.gd` (`stage_2_window`), `src/app/app.gd` (calls it after stage 2)
 - `tests/integration/ui/ui_kit_layers_test.gd`
 
 ---
@@ -89,3 +89,12 @@ ADR-0011 Decision 1's tree: `InterfaceLayer` (CanvasLayer 10, unscaled) holds `K
 **Probe (4.7.2 headless, the test runner's display):** `DisplayServer.screen_get_usable_rect()` is `[P: (0, 0), S: (0, 0)]`, so "the smaller of `min_window` and the usable rect" is 0x0 headless and would hold nothing; the headless root window takes `min_size` and clamps scripted `size` writes (see the run below). The test therefore needs the usable-rect rule to ignore an empty rect (a one-line choice for the lead: "an empty usable rect counts as no limit").
 
 Other choices the builder will make unless told otherwise: `Kit.setup` takes `parts` and `window` now and gains its other ports (`ReaderState`, `ModeRequests`, `ModeChoices`, `ModeAsker`, `InputRequests`, `SoundRequests`, `HeroPicks`) with the stories that use them; `OverWorld`, `Screens` and `Notices` are `KitPiece`s filling the canvas (the ADR draws them as `Control`, but the kit lays them out); the test's App is a rig with the real `FrameLoop` and a stand-in `read_input` step, as Input's `read_input` is not yet registered at stage 12.
+
+## Rulings (2026-12-13, technical director; ADR-0011 Amendment 2026-12-13)
+
+The question above is answered and the story is Ready.
+
+1. **The anchor enum** is `KitPiece.AnchorTo` (same values), as built; `KitPiece.Anchor` collides with `Control.Anchor` on 4.7.2. ADR-0011 amendment A.
+2. **The stage 1 line moves to the end of stage 2** (option a): `BootStages.stage_2_window(services, window, usable)`, called by App right after `stage_2` returns a report that does not stop Boot; it reads `KitKnobs.min_window` from the catalogue, and a missing record is one fault and no floor. `stage_2`'s signature is unchanged. Option b is not taken: the GDD keeps `min_window` in data. ADR-0011 amendment B; ADR-0005 second amendment of the same date.
+3. **An empty usable rect is no limit.** `UiFormulas.window_floor(min_window: Vector2i, usable: Rect2i) -> Vector2i`: no area gives `min_window`, else the smaller each way; nothing logged. Unit cases in ADR-0011 amendment C (add them to the story's test or a `tests/unit/ui/` formula test).
+4. **The builder's defaults are confirmed** (ADR-0011 amendment D): `Kit.setup(parts, window)` now, each other port added by the story that first uses it, in the Key Interfaces' order and with no default value; `OverWorld`, `Screens` and `Notices` are plain `KitPiece`s with `anchor_to` `PARENT` whose `place_u` only the kit sets to the canvas on each change; the rig uses the real `FrameLoop` and a stand-in `read_input` step kept in `tests/`, sets the floor through `BootStages.stage_2_window`, and restores the root window's `min_size` and `size` in teardown.

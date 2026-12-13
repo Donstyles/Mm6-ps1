@@ -944,3 +944,84 @@ advisory faults, all taken by the coordinator in the reviewer's words): F7 the k
 `src/debug/` out of release exports.
 
 2026-12-13, after acceptance: until Hero actions is built (Milestone 3), App hands `Kit.setup` a `HeroPicks` stand-in from `src/app/stand_ins/` that does nothing (ADR-0005's review record, ruling 2). `Kit` is unchanged and never sees null; ruled by the technical director.
+
+2026-12-13, after acceptance: the Amendment below (A the anchor enum is `KitPiece.AnchorTo`; B `Window.min_size` is set at the end of Boot stage 2, not stage 1; C an empty usable rect is no limit, by `UiFormulas.window_floor`; D story 006's build defaults confirmed), asked by interface-kit story 006; ruled by the technical director. No decision's substance changes.
+
+## Amendment 2026-12-13: the anchor enum's name, the window floor's stage, an empty usable rect
+
+Ruled by the technical director on 2026-12-13, on three findings from building the kit (asked in
+`production/epics/interface-kit/story-006-kit-node-layers-and-steps-at-boot.md`). Decisions 1 to 10
+stand; this section renames one type, moves one line and fills one gap. Where this section and the
+text above differ, this section is the later word.
+
+**A. `KitPiece.Anchor` is named `KitPiece.AnchorTo`.** On 4.7.2 an enum named `Anchor` declared in
+a `Control` subclass collides with the engine's `Control.Anchor`; the parser reports "Value of type
+KitPiece.Anchor cannot be assigned to a variable of type Control.Anchor". The enum is `AnchorTo`,
+with the same ten names and numbers (`PARENT = 0` to `EDGE_BOTTOM_RIGHT = 9`, equal to
+`UiFormulas.ANCHOR_*`); the exported field stays `anchor_to`, typed `KitPiece.AnchorTo`. Read every
+`KitPiece.Anchor` above (Decision 3, Key Interfaces, the TR-ui-003 row) as `KitPiece.AnchorTo`.
+The Key Interfaces' check that no public name shadows an engine member covered members only: from
+this date a type, enum or constant declared in a `KitPiece` subclass is also checked against the
+enum and constant names of `Control`, `CanvasItem`, `Node` and `Object` in the 4.7.2 doctool.
+`KitPiece.Look` parses on 4.7.2 and is kept.
+
+**B. `Window.min_size` is set at the end of Boot stage 2, not at stage 1.** Decision 2 rule 6 put
+the line at stage 1, but `min_window` is a Design knob of `assets/data/ui/ui_knobs.json`
+(`min_window_w`, `min_window_h`, held as `KitKnobs.min_window`), which the catalogue reads at stage 2,
+and the GDD's Tuning Knobs table keeps every Design value in data. Ruled:
+
+- The line runs at the end of stage 2, after `load_all` and only when the report lets Boot go on:
+  the placement of the Deferrer's line (ADR-0005 review record, ruling 1, and its amendment of this
+  date). It reads `KitKnobs` from the catalogue (`data.knobs(&"ui_knobs")`); a missing record is one
+  fault and the window gets no floor.
+- It is a `BootStages` method in `src/app/boot_stages.gd`, `stage_2_window(services: Services,
+  window: Window, usable: Rect2i) -> void`, which App calls right after `stage_2` returns a report
+  that does not stop Boot, handing the root `Window` and
+  `DisplayServer.screen_get_usable_rect()`. `stage_2`'s signature and callers are unchanged. The
+  size is `UiFormulas.window_floor` (C).
+- When Boot stops at stage 2, no floor is set; the failure screen draws at the window's size.
+- Stages 1 to 13 run in `App._ready`, before the first frame is drawn, so the floor is in place
+  before the player can drag; the move changes no behaviour the player sees.
+
+Not chosen: `min_window` as a fixed design value in code (the GDD keeps it in data with a safe
+range, the coding standard forbids a hard-coded tuning value, and the knob and its record exist);
+the line at stage 10 with the kit (later than it needs to be, for no gain).
+
+**C. An empty usable rect is no limit.** On 4.7.2 headless (the test runner's display)
+`DisplayServer.screen_get_usable_rect()` returns a rect of size 0x0; taken as written, rule 6's
+"smaller of" gives a 0x0 floor that holds nothing. A usable rect with no area says nothing about
+the screen, so it is not a limit and the floor is `min_window`. The rule is a pure formula:
+
+```gdscript
+# src/ui/kit/ui_formulas.gd
+## Decision 2 rule 6 (amended 2026-12-13): the window's floor in pixels, the smaller, each way,
+## of min_window and the usable rect's size. A rect with no area (headless: 0x0) is no limit.
+static func window_floor(min_window: Vector2i, usable: Rect2i) -> Vector2i
+```
+
+`usable.has_area()` false gives `min_window`; otherwise each axis takes the smaller of the two
+sizes (the rect's position is not used). Nothing is logged: an empty rect is the headless display's
+normal answer, not a fault. Unit cases: 0x0 gives 1280x720; 1366x728 gives 1280x720; 1024x728
+gives 1024x720; a rect 1920 wide and 0 high gives 1280x720.
+
+**D. Story 006's build defaults, confirmed.** These shape the build, not the decisions:
+
+1. `Kit.setup` grows with its stories. Story 006 builds `setup(parts: KitParts, window:
+   WindowSize)`. Each other port of the Key Interfaces' signature (`reader`, `modes`, `choices`,
+   `kit_asker`, `input`, `requests`, `sounds`, `picks`) is added by the first story that uses it,
+   at its place in that signature's order and with no default value, so a caller that leaves one
+   out fails to parse rather than handing null. The signature above is the end state; App's stage
+   10 line (Boot story 014) and the tests follow each step. Reason: `ReaderState`, `InputRequests`
+   and `HeroPicks` do not exist yet, and a port nothing uses is untested code.
+2. `OverWorld`, `Screens` and `Notices` are plain `KitPiece`s (the base script, no kind of rule 6),
+   so Decision 1's "(Control)" reads "(KitPiece)". They keep Decision 3's zero minimum size and
+   `MOUSE_FILTER_IGNORE`, and Guideline 2 (position and size only in `lay_out`). Each takes no
+   focus and draws nothing. Each fills the canvas: `anchor_to` is `PARENT`, and the kit, their only
+   writer, sets their `place_u` to `Rect2(Vector2.ZERO, units.canvas())` on each change before it
+   lays them out. The `Kit` places itself the same way.
+3. Story 006's test is a rig over the real `FrameLoop`, its steps added with `add_step` in Decision
+   6's order, with a stand-in `read_input` step in `f2_input` ahead of `Kit.step_interface`,
+   because Input's step is not yet registered at stage 12. The stand-in lives in the test or
+   `tests/support/`, never in `src/`. The rig sets the floor through `BootStages.stage_2_window`
+   (B), not by writing `min_size` itself, so the test runs the shipped line; it puts the root
+   window's `min_size` and `size` back in its teardown, because every test shares that window.

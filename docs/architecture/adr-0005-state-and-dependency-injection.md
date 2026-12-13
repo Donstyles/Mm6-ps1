@@ -1012,6 +1012,8 @@ advisory faults, all taken by the coordinator in the reviewer's words): F1 stage
 
 2026-12-13, after acceptance: the Amendment below (`GameQuit`; Title's owner holds `ModeRequests`), with ADR-0004's amendment of the same date; ruled by the technical director.
 
+2026-12-13, after acceptance: the second Amendment below (stage 2 ends with the window floor), with ADR-0011's amendment of the same date; ruled by the technical director. No decision's substance changes.
+
 ## Amendment 2026-12-13: `GameQuit`, and what Title's owner is handed
 
 Ruled by the technical director on 2026-12-13 with ADR-0004's amendment of the same date (asked by
@@ -1031,3 +1033,16 @@ them. Where this section and the text above differ, this section is the later wo
 - A screen owner gives what it was handed to its own screen root through the root's
   `setup(parts, ...ports)` (ADR-0011 Decision 6 rule 1). The root is part of the owner's module,
   so this is not "passing it on" in Decision 4's sense; the root never passes it further.
+
+## Amendment 2026-12-13 (second): the window floor ends stage 2
+
+Ruled by the technical director on 2026-12-13 with ADR-0011's amendment of the same date (part B,
+asked by interface-kit story 006). Decision 9 stands; this adds one line to its stage list. Where
+this section and the text above differ, this section is the later word.
+
+- Decision 9, stage 2 gains a last line, after the Deferrer and likewise only when Boot goes on:
+  `stage_2_window(services, root window, DisplayServer.screen_get_usable_rect())` sets
+  `Window.min_size` to `UiFormulas.window_floor(KitKnobs.min_window, usable)` (ADR-0011 Decision 2
+  rule 6, as amended). A missing `ui_knobs` record is one fault and no floor.
+- It is a separate `BootStages` method so `stage_2`'s signature stays as it is; App calls it right
+  after `stage_2` returns a report that does not stop Boot. Stage 1 sets no window size.
